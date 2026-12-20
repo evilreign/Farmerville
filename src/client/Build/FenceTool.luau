@@ -1,0 +1,416 @@
+-- Fence drawing tool: click to start, click to end; the run is split into
+-- sections of at most 8 studs (n = ceil(L / 8), each L / n long), exactly like
+-- the server does. Ends snap to existing fence ends within 2 studs and to the
+-- grid; directions snap to 15 degree steps unless Shift is held.
+--   local tool = FenceTool.new(ctx)
+--     ctx = { itemId, plotCF, groundY, landSize: () -> number, snapStep: () -> number,
+--             itemsFolder: () -> Instance?, notify: (string, string) -> () }
+--   tool:update(hitPosition?, freeAngle)   every frame
+--   tool:click()                           start / commit
+--   tool:endChain()                        stop chaining (Esc / right-click)
+--   tool:destroy()
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Placement = require(script.Parent.Placement)
+local Net = require(script.Parent.Parent.Net)
+local State = require(script.Parent.Parent.State)
+local Util = require(script.Parent.Parent.Util)
+local Theme = require(script.Parent.Parent.UI.Theme)
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Catalog = require(Shared.Config.Catalog)
+local Models = require(Shared.Models)
+
+local FenceTool = {}
+FenceTool.__index = FenceTool
+
+local SECTION = Catalog.FENCE_SECTION_LENGTH
+local END_SNAP = 2
+local ANGLE_STEP = 15
+local REBUILD_INTERVAL = 0.06
+
+local function flat(v: Vector3, y: number): Vector3
+	return Vector3.new(v.X, y, v.Z)
+end
+
+local function marker(color: Color3, size: number): Part
+	local p = Instance.new("Part")
+	p.Name = "FenceMarker"
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.new(size, size, size)
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0.15
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	return p
+end
+
+function FenceTool.new(ctx: { [string]: any })
+	local self = setmetatable({}, FenceTool)
+	self.ctx = ctx
+	self.itemId = ctx.itemId
+	self.start = nil :: Vector3?
+	self.finish = nil :: Vector3?
+	self.cursorValid = false
+	self.runValid = false
+	self.sections = 0
+	self.sectionLength = 0
+	self.busy = false
+	self.ends = {} :: { Vector3 }
+	self.extraEnds = {} :: { Vector3 }
+	self.endsDirty = true
+	self.lastEndsScan = 0
+	self.preview = nil :: Model?
+	self.previewKey = ""
+	self.lastBuild = 0
+	self.connections = {}
+
+	local folder = Placement.clientFolder()
+	self.startMarker = marker(Color3.fromRGB(255, 206, 100), 1.1)
+	self.startMarker.Parent = nil
+	self.cursorMarker = marker(Color3.fromRGB(255, 250, 235), 0.9)
+	self.cursorMarker.Parent = folder
+
+	-- floating length label
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "FenceLabel"
+	gui.Size = UDim2.fromOffset(300, 54)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.MaxDistance = 600
+	gui.Adornee = self.cursorMarker
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.BackgroundColor3 = Color3.fromRGB(30, 22, 16)
+	label.BackgroundTransparency = 0.15
+	label.Size = UDim2.fromScale(1, 1)
+	label.FontFace = Theme.Fonts.bodyHeavy
+	label.TextSize = 17
+	label.TextColor3 = Color3.fromRGB(250, 240, 220)
+	label.TextWrapped = true
+	label.RichText = true
+	label.Text = ""
+	label.Parent = gui
+	Theme.corner(label, 10)
+	Theme.stroke(label, Theme.Colors.gold, 1.5, 0.2)
+	gui.Parent = self.cursorMarker
+	self.label = label
+	self.labelGui = gui
+
+	local items = ctx.itemsFolder()
+	if items then
+		table.insert(self.connections, items.ChildAdded:Connect(function()
+			self.endsDirty = true
+		end))
+		table.insert(self.connections, items.ChildRemoved:Connect(function()
+			self.endsDirty = true
+		end))
+	end
+	return self
+end
+
+function FenceTool:setItem(itemId: string)
+	self.itemId = itemId
+	self.previewKey = ""
+end
+
+function FenceTool:height(): number
+	local item = Catalog.get(self.itemId)
+	local stats = item and item.stats :: any
+	return if stats and stats.height then stats.height else 5
+end
+
+-- Collects the end points of every fence section on the plot.
+function FenceTool:scanEnds()
+	local now = os.clock()
+	if not self.endsDirty and now - self.lastEndsScan < 1 then
+		return
+	end
+	self.endsDirty = false
+	self.lastEndsScan = now
+	local ends = {}
+	local items = self.ctx.itemsFolder()
+	if items then
+		for _, child in items:GetChildren() do
+			local len = child:GetAttribute("FenceLength")
+			if child:IsA("Model") and type(len) == "number" then
+				local pivot = child:GetPivot()
+				table.insert(ends, (pivot * CFrame.new(len / 2, 0, 0)).Position)
+				table.insert(ends, (pivot * CFrame.new(-len / 2, 0, 0)).Position)
+			end
+		end
+	end
+	for _, p in self.extraEnds do
+		table.insert(ends, p)
+	end
+	self.ends = ends
+end
+
+function FenceTool:nearestEnd(point: Vector3): Vector3?
+	local best, bestDist = nil, END_SNAP * END_SNAP
+	for _, e in self.ends do
+		local dx, dz = e.X - point.X, e.Z - point.Z
+		local d = dx * dx + dz * dz
+		if d <= bestDist then
+			best, bestDist = e, d
+		end
+	end
+	if self.start then
+		-- also allow closing onto the start of the current chain
+		local s = self.chainStart
+		if s then
+			local dx, dz = s.X - point.X, s.Z - point.Z
+			if dx * dx + dz * dz <= bestDist then
+				best = s
+			end
+		end
+	end
+	return best
+end
+
+function FenceTool:clearPreview()
+	if self.preview then
+		self.preview:Destroy()
+		self.preview = nil
+	end
+	self.previewKey = ""
+end
+
+function FenceTool:buildPreview(n: number, len: number)
+	self:clearPreview()
+	local model = Instance.new("Model")
+	model.Name = "FencePreview"
+	local ok, first = pcall(Models.buildFence, self.itemId, len)
+	if not ok or not first then
+		return
+	end
+	-- ghost styling on the first section, then clone it
+	for _, d in first:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			if d.Name == "Root" then
+				d.Transparency = 1
+			elseif d.Transparency < 1 then
+				d.Transparency = 0.35 + d.Transparency * 0.65
+			end
+		elseif d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Sparkles") then
+			d:Destroy()
+		end
+	end
+	first.Name = "Section1"
+	first.Parent = model
+	for i = 2, n do
+		local c = first:Clone()
+		c.Name = "Section" .. i
+		c.Parent = model
+	end
+	local highlight = Instance.new("Highlight")
+	highlight.FillTransparency = 0.8
+	highlight.OutlineTransparency = 0.1
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Adornee = model
+	highlight.Parent = model
+	model.Parent = Placement.clientFolder()
+	self.preview = model
+end
+
+function FenceTool:update(hit: Vector3?, freeAngle: boolean)
+	local ctx = self.ctx
+	local groundY: number = ctx.groundY
+	self:scanEnds()
+	if not hit then
+		self.cursorMarker.Transparency = 1
+		self.labelGui.Enabled = false
+		self.finish = nil
+		return
+	end
+	self.cursorMarker.Transparency = 0.15
+	local raw = flat(hit, groundY)
+	local snappedEnd = self:nearestEnd(raw)
+	local point: Vector3
+	if snappedEnd then
+		point = flat(snappedEnd, groundY)
+	else
+		local step = if freeAngle then 0.25 else ctx.snapStep()
+		point = Placement.snapPoint(raw, step, ctx.plotCF)
+		point = flat(point, groundY)
+		if self.start and not freeAngle then
+			-- angle snap relative to the plot axes
+			local rot = Placement.plotRotation(ctx.plotCF)
+			local rel = rot:VectorToObjectSpace(point - self.start)
+			local length = Vector2.new(rel.X, rel.Z).Magnitude
+			if length > 0.01 then
+				local angle = math.atan2(rel.Z, rel.X)
+				local stepRad = math.rad(ANGLE_STEP)
+				angle = math.floor(angle / stepRad + 0.5) * stepRad
+				local s = math.max(step, 0.25)
+				length = math.max(s, math.floor(length / s + 0.5) * s)
+				local dir = rot:VectorToWorldSpace(Vector3.new(math.cos(angle), 0, math.sin(angle)))
+				point = flat(self.start + dir * length, groundY)
+			end
+		end
+	end
+	self.finish = point
+	self.cursorMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
+	self.cursorMarker.Color = if snappedEnd then Color3.fromRGB(110, 220, 255) else Color3.fromRGB(255, 250, 235)
+
+	local landSize = ctx.landSize()
+	local plotCF = ctx.plotCF
+	local inside = Placement.isValid(CFrame.new(point), Vector3.new(0.1, 1, 0.1), plotCF, landSize, groundY)
+	self.cursorValid = inside
+
+	if not self.start then
+		self:clearPreview()
+		self.labelGui.Enabled = true
+		self.label.TextColor3 = if inside then Color3.fromRGB(250, 240, 220) else Color3.fromRGB(255, 140, 120)
+		local owned = State.count(self.itemId)
+		self.label.Text = if inside
+			then string.format("Click to start a fence  <font color=\"#CEBCA0\">(own %d)</font>", owned)
+			else "Start inside your land"
+		self.sections = 0
+		return
+	end
+
+	local delta = point - self.start
+	local length = Vector2.new(delta.X, delta.Z).Magnitude
+	if length < 1 then
+		self:clearPreview()
+		self.sections = 0
+		self.runValid = false
+		self.labelGui.Enabled = true
+		self.label.TextColor3 = Color3.fromRGB(250, 240, 220)
+		self.label.Text = "Move to draw the fence"
+		return
+	end
+	local n = math.ceil(length / SECTION - 1e-6)
+	local len = length / n
+	self.sections = n
+	self.sectionLength = len
+	local dir = Vector3.new(delta.X, 0, delta.Z).Unit
+	local height = self:height()
+
+	local valid = true
+	local cfs = {}
+	for i = 1, n do
+		local center = self.start + dir * (len * (i - 0.5))
+		local cf = CFrame.fromMatrix(flat(center, groundY), dir, Vector3.yAxis)
+		cfs[i] = cf
+		if not Placement.isValid(cf, Vector3.new(len, height, 1.2), plotCF, landSize, groundY) then
+			valid = false
+		end
+	end
+	local owned = State.count(self.itemId)
+	local enough = owned >= n
+	self.runValid = valid
+
+	local key = string.format("%s|%d|%d", self.itemId, n, math.floor(len * 50 + 0.5))
+	local now = os.clock()
+	if key ~= self.previewKey and (now - self.lastBuild >= REBUILD_INTERVAL or not self.preview) then
+		self.lastBuild = now
+		self:buildPreview(n, len)
+		self.previewKey = key
+	end
+	local preview = self.preview
+	if preview then
+		for i = 1, n do
+			local section = preview:FindFirstChild("Section" .. i) :: Model?
+			if section then
+				section:PivotTo(cfs[i])
+			end
+		end
+		local highlight = preview:FindFirstChildOfClass("Highlight")
+		Placement.setGhostValid(highlight, valid and enough)
+	end
+
+	self.labelGui.Enabled = true
+	local good = valid and enough
+	self.label.TextColor3 = if good then Color3.fromRGB(250, 240, 220) else Color3.fromRGB(255, 140, 120)
+	local status = if not valid then "  <font color=\"#FF8C78\">outside your land</font>" elseif not enough then "  <font color=\"#FF8C78\">need more</font>" else ""
+	self.label.Text = string.format("%s studs  |  %d section%s  |  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status)
+end
+
+function FenceTool:click()
+	if self.busy then
+		return
+	end
+	local point = self.finish
+	if not point then
+		return
+	end
+	local notify = self.ctx.notify
+	if not self.start then
+		if not self.cursorValid then
+			notify("Start the fence inside your unlocked land.", "error")
+			return
+		end
+		self.start = point
+		self.chainStart = point
+		self.startMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
+		self.startMarker.Parent = Placement.clientFolder()
+		return
+	end
+	if self.sections < 1 then
+		return
+	end
+	if not self.runValid then
+		notify("That fence would go outside your land.", "error")
+		return
+	end
+	local owned = State.count(self.itemId)
+	if owned < self.sections then
+		local item = Catalog.get(self.itemId)
+		notify(string.format("You need %d sections of %s but have %d. Buy more at Fenwick's Fencing.", self.sections, if item then item.name else "fence", owned), "error")
+		return
+	end
+	self.busy = true
+	local a, b = self.start :: Vector3, point
+	local result = Net.call("PlaceFence", { itemId = self.itemId, a = a, b = b })
+	self.busy = false
+	if result.ok then
+		-- remember the new ends right away so the next run snaps before replication
+		table.insert(self.extraEnds, a)
+		table.insert(self.extraEnds, b)
+		self.endsDirty = true
+		self:clearPreview()
+		local closed = self.chainStart and (Vector2.new(b.X - self.chainStart.X, b.Z - self.chainStart.Z).Magnitude < 0.05)
+		if closed then
+			-- the pen is closed: stop chaining
+			self:endChain()
+			notify("Pen closed! Click a fence section to see its size.", "success")
+		else
+			self.start = b
+			self.startMarker.CFrame = CFrame.new(b + Vector3.new(0, 0.4, 0))
+		end
+	end
+end
+
+function FenceTool:endChain()
+	self.start = nil
+	self.chainStart = nil
+	self.startMarker.Parent = nil
+	self:clearPreview()
+end
+
+function FenceTool:hasStart(): boolean
+	return self.start ~= nil
+end
+
+function FenceTool:destroy()
+	for _, c in self.connections do
+		c:Disconnect()
+	end
+	self.connections = {}
+	self:clearPreview()
+	self.startMarker:Destroy()
+	self.cursorMarker:Destroy()
+end
+
+return FenceTool

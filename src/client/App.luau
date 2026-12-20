@@ -1,0 +1,182 @@
+-- Client bootstrap: wires the network, state, HUD, shops, build mode and animator.
+--   App.start()   call once from the LocalScript
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
+
+local Context = require(script.Parent.Context)
+local Net = require(script.Parent.Net)
+local State = require(script.Parent.State)
+local Animator = require(script.Parent.Animator)
+local Notifications = require(script.Parent.UI.Notifications)
+local Window = require(script.Parent.UI.Window)
+local Hud = require(script.Parent.UI.Hud)
+local ShopWindow = require(script.Parent.UI.ShopWindow)
+local Inventory = require(script.Parent.UI.Inventory)
+local CrateReveal = require(script.Parent.UI.CrateReveal)
+local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
+local BuildMode = require(script.Parent.Build.BuildMode)
+local Placement = require(script.Parent.Build.Placement)
+
+local App = {}
+local started = false
+
+local function teleportHome()
+	if not State.current.plotId then
+		Notifications.show(if State.received then "You don't have a plot yet - all 12 are taken right now." else "Still loading your farm...", "info")
+		return
+	end
+	Window.close()
+	local result = Net.call("TeleportHome", {})
+	if result.ok then
+		Notifications.show("Welcome home!", "success")
+	end
+end
+
+local function devCoins()
+	local result = Net.call("DevAddCoins", {})
+	if result.ok then
+		Notifications.show("+100,000 coins (Studio only)", "success")
+	end
+end
+
+-- Outside build mode a click on any fence section shows the pen pop-up.
+local function inspectAt(position: Vector2, isViewportPoint: boolean)
+	if BuildMode.active then
+		return
+	end
+	local ray = Placement.screenRay(position, isViewportPoint)
+	if not ray then
+		return
+	end
+	local result = Placement.raycast(ray, "select", nil)
+	if not result then
+		return
+	end
+	local model = Placement.placedModelFrom(result.Instance)
+	if model and Placement.isFence(model) then
+		local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
+		EnclosurePopup.show(model, viewportPos)
+	end
+end
+
+function App.start(player: Player?)
+	if started then
+		return
+	end
+	started = true
+	local localPlayer = player or Players.LocalPlayer
+	Context.player = localPlayer
+	Context.playerGui = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui")
+
+	Net.setErrorHandler(function(message, kind)
+		Notifications.show(message, kind)
+	end)
+	Notifications.init()
+	Window.init()
+
+	Hud.init({
+		onBuild = function()
+			Window.close()
+			BuildMode.toggle()
+		end,
+		onInventory = function()
+			Inventory.toggle()
+		end,
+		onHome = teleportHome,
+		onDevCoins = devCoins,
+	})
+	BuildMode.Changed:Connect(function(active)
+		Hud.setBuildActive(active)
+		if active then
+			EnclosurePopup.hide()
+		end
+	end)
+	Inventory.setPlaceHandler(function(itemId)
+		BuildMode.enter(itemId)
+	end)
+
+	-- network
+	local welcomed = false
+	Net.StateChanged:Connect(function(raw)
+		State.set(raw)
+		if not welcomed then
+			welcomed = true
+			local plotId = State.current.plotId
+			if plotId then
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. Press B to build.", plotId), "success")
+			else
+				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
+			end
+		end
+	end)
+	Net.Notify:Connect(function(message, kind)
+		Notifications.show(message, kind)
+	end)
+	Net.CrateOpened:Connect(function(info)
+		CrateReveal.fromServer(info)
+	end)
+	Net.init()
+
+	-- shops
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
+		if who ~= localPlayer then
+			return
+		end
+		local shopId = prompt:GetAttribute("ShopId")
+		if type(shopId) == "string" then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			ShopWindow.open(shopId, prompt.Parent)
+		end
+	end)
+
+	-- keyboard shortcuts and world clicks
+	local mouseDown: Vector2? = nil
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
+			return
+		end
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.B then
+			Window.close()
+			BuildMode.toggle()
+		elseif key == Enum.KeyCode.I then
+			Inventory.toggle()
+		elseif key == Enum.KeyCode.H then
+			teleportHome()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local down = mouseDown
+			mouseDown = nil
+			if down and not BuildMode.active then
+				local up = UserInputService:GetMouseLocation()
+				if (up - down).Magnitude <= 8 then
+					inspectAt(up, true)
+				end
+			end
+		end
+	end)
+	UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
+		if not processedByUI and not BuildMode.active then
+			inspectAt(position, false)
+		end
+	end)
+
+	-- respawns: nothing in the UI depends on the character, but leave build
+	-- mode's ghost alone and just make sure windows are not stuck open
+	localPlayer.CharacterAdded:Connect(function()
+		EnclosurePopup.hide()
+	end)
+
+	Animator.start()
+end
+
+return App

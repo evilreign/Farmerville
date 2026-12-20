@@ -1,0 +1,79 @@
+-- Small formatting and instance helpers used across the client.
+local Util = {}
+
+-- 1234567 -> "1,234,567"
+function Util.commas(n: number): string
+	n = math.floor((n or 0) + 0.5)
+	local negative = n < 0
+	local s = tostring(math.abs(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if out:sub(1, 1) == "," then
+		out = out:sub(2)
+	end
+	return (negative and "-" or "") .. out
+end
+
+-- 1500 -> "1.5K", 2500000 -> "2.5M"
+function Util.compact(n: number): string
+	n = n or 0
+	local a = math.abs(n)
+	local function fmt(v: number, suffix: string): string
+		local s = string.format(v >= 100 and "%.0f" or "%.1f", v)
+		s = s:gsub("%.0$", "")
+		return s .. suffix
+	end
+	if a >= 1e9 then
+		return fmt(n / 1e9, "B")
+	elseif a >= 1e6 then
+		return fmt(n / 1e6, "M")
+	elseif a >= 1e4 then
+		return fmt(n / 1e3, "K")
+	end
+	return Util.commas(n)
+end
+
+-- seconds -> "4:05" or "1:02:03"
+function Util.clock(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	local h = seconds // 3600
+	local m = (seconds % 3600) // 60
+	local s = seconds % 60
+	if h > 0 then
+		return string.format("%d:%02d:%02d", h, m, s)
+	end
+	return string.format("%d:%02d", m, s)
+end
+
+-- Rounds to one decimal and drops a trailing ".0".
+function Util.round1(n: number): string
+	local s = string.format("%.1f", n)
+	return (s:gsub("%.0$", ""))
+end
+
+-- Walks up from inst to find the nearest Model that has the attribute set,
+-- stopping (exclusive) at stopAt.
+function Util.ancestorWithAttribute(inst: Instance?, attribute: string, stopAt: Instance?): Model?
+	local current = inst
+	while current and current ~= stopAt and current ~= workspace do
+		if current:IsA("Model") and current:GetAttribute(attribute) ~= nil then
+			return current
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+-- 1.50 -> "1.5", 2.00 -> "2", 1.75 -> "1.75"
+function Util.trimNumber(n: number, decimals: number): string
+	local s = string.format("%." .. decimals .. "f", n)
+	if s:find("%.") then
+		s = s:gsub("0+$", ""):gsub("%.$", "")
+	end
+	return s
+end
+
+function Util.isAlive(inst: Instance?): boolean
+	return inst ~= nil and inst.Parent ~= nil
+end
+
+return Util

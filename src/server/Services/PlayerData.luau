@@ -1,0 +1,333 @@
+-- PlayerData: loads, keeps and saves each player's farm data.
+--
+-- DataStore "FarmervillePlayers_v1", key "u_<UserId>". Data is a plain table
+-- (numbers, strings, arrays, string-keyed dictionaries) so it saves as JSON:
+--   {
+--     version = 1,
+--     coins = number,
+--     inventory = { [itemId] = count },
+--     landTier = number, barnTier = number,
+--     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
+--     items = { { uid, id, x, y, z, yaw, len? } }  -- plot-local placed items
+--   }
+--
+-- Profiles are keyed by the player object, so the logic works with any
+-- table that has UserId and Name (used by the offline tests).
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Config = Shared.Config
+local Catalog = require(Config.Catalog)
+local Progression = require(Config.Progression)
+
+local PlayerData = {}
+
+PlayerData.STORE_NAME = "FarmervillePlayers_v1"
+PlayerData.SCHEMA_VERSION = 1
+PlayerData.AUTOSAVE_SECONDS = 120
+PlayerData.LOAD_RETRIES = 4
+
+PlayerData.STARTER_GIFT = {
+	fence_t1 = 24,
+	water_trough_small = 1,
+	feeder_trough = 1,
+	deco_hay_bale = 2,
+	deco_bench = 1,
+	land_path_cobble = 12,
+}
+
+type Profile = {
+	data: any,
+	dirty: boolean,
+	canSave: boolean, -- false when loading failed, so real data is never overwritten
+	saving: boolean,
+	lastSave: number,
+}
+
+local profiles: { [any]: Profile } = {}
+local store: any = nil
+local storeUnavailable = false
+local warnedUnavailable = false
+
+local function warnUnavailable(reason: any)
+	storeUnavailable = true
+	if not warnedUnavailable then
+		warnedUnavailable = true
+		warn("[PlayerData] DataStores unavailable, using default data and not saving:", reason)
+	end
+end
+
+local function getStore()
+	if store or storeUnavailable then
+		return store
+	end
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(PlayerData.STORE_NAME)
+	end)
+	if ok and result then
+		store = result
+	else
+		warnUnavailable(result)
+	end
+	return store
+end
+
+-- Errors that mean "this place cannot use DataStores at all" (Studio without
+-- API access, unpublished place), as opposed to a temporary failure.
+local function isAccessError(err: any): boolean
+	local s = string.lower(tostring(err))
+	return string.find(s, "studio", 1, true) ~= nil
+		or string.find(s, "not allowed", 1, true) ~= nil
+		or string.find(s, "403", 1, true) ~= nil
+		or string.find(s, "publish", 1, true) ~= nil
+end
+
+local function keyFor(userId: number): string
+	return "u_" .. tostring(userId)
+end
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+function PlayerData.defaultData()
+	return {
+		version = PlayerData.SCHEMA_VERSION,
+		coins = Progression.STARTING_COINS,
+		inventory = table.clone(PlayerData.STARTER_GIFT),
+		landTier = 1,
+		barnTier = 1,
+		barn = nil,
+		items = {},
+	}
+end
+
+-- Fills missing fields and drops anything invalid from loaded data.
+function PlayerData.sanitize(raw: any)
+	local data = PlayerData.defaultData()
+	if type(raw) ~= "table" then
+		return data
+	end
+	if finite(raw.coins) then
+		data.coins = math.max(0, math.floor(raw.coins))
+	end
+	if type(raw.inventory) == "table" then
+		local inv = {}
+		for id, count in raw.inventory do
+			if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
+				inv[id] = math.floor(count)
+			end
+		end
+		data.inventory = inv
+	end
+	if finite(raw.landTier) then
+		data.landTier = math.clamp(math.floor(raw.landTier), 1, #Progression.LAND_TIERS)
+	end
+	if finite(raw.barnTier) then
+		data.barnTier = math.clamp(math.floor(raw.barnTier), 1, #Progression.BARN_TIERS)
+	end
+	if type(raw.barn) == "table" and finite(raw.barn.x) and finite(raw.barn.z) and finite(raw.barn.yaw) then
+		data.barn = { x = raw.barn.x, z = raw.barn.z, yaw = raw.barn.yaw }
+	end
+	if type(raw.items) == "table" then
+		local items, seen = {}, {}
+		for _, rec in raw.items do
+			if
+				type(rec) == "table"
+				and type(rec.uid) == "string"
+				and not seen[rec.uid]
+				and type(rec.id) == "string"
+				and Catalog.get(rec.id)
+				and finite(rec.x)
+				and finite(rec.y)
+				and finite(rec.z)
+				and finite(rec.yaw)
+				and (rec.len == nil or (finite(rec.len) and rec.len > 0))
+			then
+				seen[rec.uid] = true
+				table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len })
+			end
+		end
+		data.items = items
+	end
+	return data
+end
+
+-- Loads (or creates) a player's data. Yields while the DataStore answers.
+function PlayerData.load(player: any)
+	if profiles[player] then
+		return profiles[player].data
+	end
+	local profile: Profile = { data = nil, dirty = false, canSave = false, saving = false, lastSave = os.clock() }
+	local ds = getStore()
+	if ds then
+		local key = keyFor(player.UserId)
+		local loaded, raw = false, nil
+		for attempt = 1, PlayerData.LOAD_RETRIES do
+			local ok, result = pcall(function()
+				return ds:GetAsync(key)
+			end)
+			if ok then
+				loaded, raw = true, result
+				break
+			elseif isAccessError(result) then
+				warnUnavailable(result)
+				break
+			else
+				warn(string.format("[PlayerData] load attempt %d for %s failed: %s", attempt, key, tostring(result)))
+				if attempt < PlayerData.LOAD_RETRIES then
+					task.wait(attempt * 1.5)
+				end
+			end
+		end
+		profile.data = PlayerData.sanitize(raw)
+		profile.canSave = loaded
+		if not loaded and not storeUnavailable then
+			warn("[PlayerData] could not load data for " .. key .. "; this session will not be saved")
+		end
+	else
+		profile.data = PlayerData.defaultData()
+	end
+	profiles[player] = profile
+	return profile.data
+end
+
+function PlayerData.get(player: any)
+	local p = profiles[player]
+	return p and p.data
+end
+
+function PlayerData.markDirty(player: any)
+	local p = profiles[player]
+	if p then
+		p.dirty = true
+	end
+end
+
+function PlayerData.isLoaded(player: any): boolean
+	return profiles[player] ~= nil
+end
+
+-- A plain copy of the data as stored.
+function PlayerData.serialize(data: any)
+	local inv = {}
+	for id, count in data.inventory do
+		if count > 0 then
+			inv[id] = count
+		end
+	end
+	local items = {}
+	for _, rec in data.items do
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len })
+	end
+	return {
+		version = PlayerData.SCHEMA_VERSION,
+		coins = data.coins,
+		inventory = inv,
+		landTier = data.landTier,
+		barnTier = data.barnTier,
+		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
+		items = items,
+		savedAt = os.time(),
+	}
+end
+
+function PlayerData.save(player: any): boolean
+	local p = profiles[player]
+	if not p or not p.canSave or storeUnavailable then
+		return false
+	end
+	local ds = getStore()
+	if not ds or p.saving then
+		return false
+	end
+	p.saving = true
+	local snapshot = PlayerData.serialize(p.data)
+	local key = keyFor(player.UserId)
+	local ok, err = false, nil
+	for attempt = 1, 3 do
+		ok, err = pcall(function()
+			ds:UpdateAsync(key, function(_old)
+				return snapshot
+			end)
+		end)
+		if ok then
+			break
+		end
+		warn(string.format("[PlayerData] save attempt %d for %s failed: %s", attempt, key, tostring(err)))
+		if isAccessError(err) then
+			warnUnavailable(err)
+			break
+		end
+		if attempt < 3 then
+			task.wait(attempt)
+		end
+	end
+	p.saving = false
+	if ok then
+		p.dirty = false
+		p.lastSave = os.clock()
+	end
+	return ok
+end
+
+-- Saves and forgets a player's data (on leave).
+function PlayerData.release(player: any)
+	if profiles[player] then
+		PlayerData.save(player)
+		profiles[player] = nil
+	end
+end
+
+function PlayerData.saveAll()
+	for player in profiles do
+		PlayerData.save(player)
+	end
+end
+
+-- Autosave dirty profiles every AUTOSAVE_SECONDS (driven by Heartbeat so it
+-- never blocks anything) and save everyone when the server shuts down.
+function PlayerData.start()
+	local RunService = game:GetService("RunService")
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < PlayerData.AUTOSAVE_SECONDS then
+			return
+		end
+		acc = 0
+		for player, p in profiles do
+			if p.dirty and p.canSave then
+				task.spawn(PlayerData.save, player)
+			end
+		end
+	end)
+	pcall(function()
+		game:BindToClose(function()
+			local threads = 0
+			for player in profiles do
+				threads += 1
+				task.spawn(function()
+					PlayerData.save(player)
+					threads -= 1
+				end)
+			end
+			local t0 = os.clock()
+			while threads > 0 and os.clock() - t0 < 25 do
+				task.wait(0.1)
+			end
+		end)
+	end)
+end
+
+-- For tests.
+function PlayerData._reset()
+	profiles = {}
+	store = nil
+	storeUnavailable = false
+	warnedUnavailable = false
+end
+
+return PlayerData
