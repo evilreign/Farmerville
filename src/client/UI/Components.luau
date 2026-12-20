@@ -53,7 +53,7 @@ function C.label(props: { [string]: any }): TextLabel
 	p.BorderSizePixel = 0
 	p.FontFace = p.FontFace or Fonts.body
 	p.TextColor3 = p.TextColor3 or Colors.text
-	p.TextSize = p.TextSize or 16
+	p.TextSize = p.TextSize or Theme.TextSize.body
 	p.TextWrapped = if p.TextWrapped == nil then true else p.TextWrapped
 	p.TextXAlignment = p.TextXAlignment or Enum.TextXAlignment.Left
 	p.TextYAlignment = p.TextYAlignment or Enum.TextYAlignment.Center
@@ -174,23 +174,24 @@ function C.panel(opts: { [string]: any }): (Frame, Frame)
 		Active = opts.active ~= false,
 		Parent = holder,
 	})
-	if opts.style == "parchment" then
-		Theme.parchmentPanel(body, radius)
-		Theme.stroke(body, Colors.goldDark, 1.5, 0.3)
+	if opts.style == "parchment" or opts.style == "card" then
+		Theme.cardPanel(body, radius)
+		Theme.stroke(body, Colors.line, 1.5, 0)
 	else
-		Theme.woodPanel(body, radius)
+		Theme.frostedPanel(body, radius)
 	end
 	return holder, body
 end
 
--- An inset area (slightly darker), used inside wood panels.
+-- An inset area (a soft grey-green well), used inside frosted panels.
 function C.inset(props: { [string]: any }): Frame
+	local radius = props.radius
+	props.radius = nil
 	local f = C.frame(props)
+	f.BackgroundColor3 = Colors.inset
 	f.BackgroundTransparency = 0
-	f.BackgroundColor3 = Colors.woodDeep
-	f.BackgroundTransparency = 0.35
-	Theme.corner(f, props.radius or Theme.Radius.medium)
-	Theme.stroke(f, Colors.shadow, 1, 0.5)
+	Theme.corner(f, radius or Theme.Radius.medium)
+	Theme.stroke(f, Colors.line, 1, 0.2)
 	return f
 end
 
@@ -206,9 +207,9 @@ export type ButtonApi = {
 	enabled: boolean,
 }
 
-local NORMAL = Color3.fromRGB(238, 238, 238)
+local NORMAL = Color3.fromRGB(246, 246, 246)
 local HOVER = Color3.fromRGB(255, 255, 255)
-local PRESSED = Color3.fromRGB(205, 205, 205)
+local PRESSED = Color3.fromRGB(220, 220, 220)
 
 -- opts: text, style, size, position, anchor, textSize, font, onClick, parent, layoutOrder, radius
 function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
@@ -224,7 +225,7 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 		LayoutOrder = opts.LayoutOrder or 0,
 		Text = opts.text or "",
 		FontFace = opts.font or Fonts.bodyHeavy,
-		TextSize = opts.textSize or 18,
+		TextSize = math.max(opts.textSize or 18, Theme.TextSize.label),
 		TextWrapped = true,
 		RichText = opts.richText == true,
 		ZIndex = opts.ZIndex or 1,
@@ -232,14 +233,14 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 	})
 	Theme.corner(btn, opts.radius or Theme.Radius.small + 2)
 	local gradient = Theme.gradient(btn, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
-	local stroke = Theme.stroke(btn, Color3.new(0, 0, 0), 2, 0.05)
+	local stroke = Theme.stroke(btn, Color3.new(0, 0, 0), 1.5, 0.1)
 	-- a thin inner shine line on the top edge
 	local shine = C.frame({
 		Name = "Shine",
-		BackgroundTransparency = 0.72,
+		BackgroundTransparency = 0.6,
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		Size = UDim2.new(1, -10, 0, 2),
-		Position = UDim2.fromOffset(5, 2),
+		Size = UDim2.new(1, -14, 0, 2),
+		Position = UDim2.fromOffset(7, 2),
 		ZIndex = btn.ZIndex,
 		Parent = btn,
 	})
@@ -254,6 +255,13 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 		gradient.Color = ColorSequence.new(s.top, s.bottom)
 		stroke.Color = s.stroke
 		btn.TextColor3 = s.text
+		-- a faint darker outline keeps white text crisp on accent colours
+		if s.textStroke then
+			btn.TextStrokeColor3 = s.textStroke
+			btn.TextStrokeTransparency = 0.7
+		else
+			btn.TextStrokeTransparency = 1
+		end
 	end
 	function api.setEnabled(on: boolean)
 		api.enabled = on
@@ -347,7 +355,7 @@ function C.coin(size: number, props: { [string]: any }?): Frame
 	end
 	Theme.corner(coin, 999)
 	Theme.gradient(coin, Color3.fromRGB(255, 226, 120), Color3.fromRGB(196, 132, 36), 120)
-	Theme.stroke(coin, Color3.fromRGB(122, 78, 20), math.max(1, size / 14), 0)
+	Theme.stroke(coin, Color3.fromRGB(176, 120, 24), math.max(1, size / 14), 0)
 	local face = C.frame({
 		Name = "Face",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -360,7 +368,7 @@ function C.coin(size: number, props: { [string]: any }?): Frame
 	})
 	Theme.corner(face, 999)
 	Theme.gradient(face, Color3.fromRGB(214, 150, 46), Color3.fromRGB(255, 220, 110), 120)
-	Theme.stroke(face, Color3.fromRGB(170, 112, 30), math.max(1, size / 20), 0.2)
+	Theme.stroke(face, Color3.fromRGB(196, 140, 40), math.max(1, size / 20), 0.2)
 	local shine = C.frame({
 		Name = "Shine",
 		Position = UDim2.fromScale(0.2, 0.14),
@@ -393,7 +401,7 @@ function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
 	local coin = C.coin(textSize + 2)
 	coin.LayoutOrder = 1
 	coin.Parent = row
-	local color = o.color or Colors.ink
+	local color = o.color or Colors.text
 	local text = C.label({
 		Name = "Amount",
 		Text = Util.commas(amount),
@@ -410,7 +418,7 @@ function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
 		frame = row,
 		set = function(n: number, affordable: boolean?)
 			text.Text = Util.commas(n)
-			text.TextColor3 = if affordable == false then Colors.red else color
+			text.TextColor3 = if affordable == false then Colors.coralDeep else color
 		end,
 	}
 	row.Parent = o.Parent
@@ -422,7 +430,7 @@ end
 ---------------------------------------------------------------------------
 function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?): Frame
 	local o = opts or {}
-	local textSize = o.textSize or 13
+	local textSize = math.max(o.textSize or 14, Theme.TextSize.label)
 	local pill = C.frame({
 		Name = o.Name or "Pill",
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -456,17 +464,34 @@ function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?):
 	return pill
 end
 
+-- Readable rarity badge: a light tint of the rarity colour, a rarity-coloured
+-- border and a darkened rarity colour for the text (>= 4.5:1).
+function C.rarityColors(rarityName: string?): (Color3, Color3, Color3)
+	local info = Rarity.get(rarityName or "Common")
+	local bg = Theme.tint(info.color, 0.8)
+	local fg = Theme.readableOn(Theme.shade(info.color, -0.35), bg, 4.8)
+	local border = Theme.shade(info.color, -0.08)
+	return bg, fg, border
+end
+
+-- Text colour for a rarity name written directly on a light panel.
+function C.rarityTextColor(rarityName: string?, background: Color3?): Color3
+	local info = Rarity.get(rarityName or "Common")
+	return Theme.readableOn(Theme.shade(info.color, -0.35), background or Colors.panel, 4.8)
+end
+
 function C.rarityPill(rarityName: string?, opts: { [string]: any }?): Frame
 	local info = Rarity.get(rarityName or "Common")
 	local o = opts or {}
-	o.stroke = info.color
-	return C.pill(string.upper(info.name), info.darkColor, info.color, o)
+	local bg, fg, border = C.rarityColors(info.name)
+	o.stroke = border
+	return C.pill(string.upper(info.name), bg, fg, o)
 end
 
 function C.divider(props: { [string]: any }?): Frame
 	local p = props or {}
-	p.BackgroundTransparency = p.BackgroundTransparency or 0.55
-	p.BackgroundColor3 = p.BackgroundColor3 or Colors.gold
+	p.BackgroundTransparency = p.BackgroundTransparency or 0.2
+	p.BackgroundColor3 = p.BackgroundColor3 or Colors.lineStrong
 	p.Size = p.Size or UDim2.new(1, 0, 0, 1)
 	local f = C.frame(p)
 	f.BackgroundTransparency = p.BackgroundTransparency
@@ -482,15 +507,15 @@ function C.divider(props: { [string]: any }?): Frame
 end
 
 ---------------------------------------------------------------------------
--- Scrolling area with a slim brass scrollbar
+-- Scrolling area with a slim soft scrollbar
 ---------------------------------------------------------------------------
 function C.scroll(props: { [string]: any }): ScrollingFrame
 	local p = props
 	p.BackgroundTransparency = p.BackgroundTransparency or 1
 	p.BorderSizePixel = 0
 	p.ScrollBarThickness = p.ScrollBarThickness or 8
-	p.ScrollBarImageColor3 = p.ScrollBarImageColor3 or Colors.gold
-	p.ScrollBarImageTransparency = p.ScrollBarImageTransparency or 0.2
+	p.ScrollBarImageColor3 = p.ScrollBarImageColor3 or Colors.textFaint
+	p.ScrollBarImageTransparency = p.ScrollBarImageTransparency or 0.45
 	p.CanvasSize = p.CanvasSize or UDim2.new()
 	p.AutomaticCanvasSize = p.AutomaticCanvasSize or Enum.AutomaticSize.Y
 	p.ScrollingDirection = p.ScrollingDirection or Enum.ScrollingDirection.Y
@@ -517,7 +542,7 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 		local _, b = C.button({
 			Name = "Tab_" .. name,
 			text = name,
-			style = "wood",
+			style = "neutral",
 			textSize = 16,
 			Size = UDim2.fromOffset(o.width or 150, 36),
 			LayoutOrder = i,
@@ -535,7 +560,7 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 		end
 		api.selected = name
 		for n, b in api.buttons do
-			b.setStyle(if n == name then "primary" else "wood")
+			b.setStyle(if n == name then "primary" else "neutral")
 		end
 		onSelect(name)
 	end
@@ -560,8 +585,8 @@ function C.segmented(parent: Instance, values: { number }, onChange: (number) ->
 		local _, b = C.button({
 			Name = "Q" .. v,
 			text = (o.prefix or "x") .. tostring(v),
-			style = "wood",
-			textSize = 14,
+			style = "neutral",
+			textSize = 15,
 			Size = UDim2.new(width, -4, 1, 0),
 			LayoutOrder = i,
 			radius = 999,
@@ -575,12 +600,12 @@ function C.segmented(parent: Instance, values: { number }, onChange: (number) ->
 	function api.set(v: number)
 		api.value = v
 		for value, b in api.buttons do
-			b.setStyle(if value == v then "primary" else "wood")
+			b.setStyle(if value == v then "primary" else "neutral")
 		end
 		onChange(v)
 	end
 	for value, b in api.buttons do
-		b.setStyle(if value == api.value then "primary" else "wood")
+		b.setStyle(if value == api.value then "primary" else "neutral")
 	end
 	return api
 end
@@ -617,6 +642,14 @@ function C.glow(parent: Instance, color: Color3, props: { [string]: any }?): Fra
 	end
 	holder.Parent = parent
 	return holder
+end
+
+-- A small key-cap hint ("B", "K") for HUD buttons on keyboards.
+function C.keyHint(key: string, props: { [string]: any }?): Frame
+	local o = props or {}
+	o.textSize = o.textSize or 14
+	o.stroke = o.stroke or Colors.lineStrong
+	return C.pill(key, Colors.white, Colors.text, o)
 end
 
 return C

@@ -14,9 +14,9 @@ local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
 
 local KINDS = {
-	info = { accent = Color3.fromRGB(110, 170, 226), icon = "i", duration = 3.5 },
-	success = { accent = Color3.fromRGB(128, 196, 88), icon = "+", duration = 3.2 },
-	error = { accent = Color3.fromRGB(226, 96, 76), icon = "!", duration = 4.5 },
+	info = { accent = Theme.Colors.skyDark, soft = Theme.Colors.sky, icon = "i", duration = 3.5 },
+	success = { accent = Theme.Colors.leafDark, soft = Theme.Colors.leaf, icon = "+", duration = 3.2 },
+	error = { accent = Theme.Colors.coralDark, soft = Theme.Colors.coral, icon = "!", duration = 4.5 },
 }
 
 function Notifications.init()
@@ -28,7 +28,7 @@ function Notifications.init()
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 14),
-		Size = UDim2.fromOffset(520, 400),
+		Size = UDim2.new(0, 520, 0.6, 0),
 		Parent = root,
 	})
 	Theme.list(holder, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
@@ -87,7 +87,7 @@ function Notifications.show(message: string, kind: string?)
 
 	local toast = C.frame({
 		Name = "Toast",
-		Size = UDim2.fromOffset(460, 0),
+		Size = UDim2.new(1, -40, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = counter,
 	})
@@ -96,14 +96,14 @@ function Notifications.show(message: string, kind: string?)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 0.04,
-		BackgroundColor3 = Colors.woodDark,
+		BackgroundColor3 = Colors.panel,
 		Position = UDim2.fromOffset(0, -20),
 		Parent = toast,
 	})
-	Theme.corner(body, 12)
-	Theme.gradient(body, Colors.wood, Colors.woodDeep)
-	Theme.stroke(body, style.accent, 1.5, 0.2)
-	Theme.padding(body, 10, 14, 10, 12)
+	Theme.corner(body, 16)
+	Theme.gradient(body, Colors.panelTop, Theme.tint(style.soft, 0.9))
+	Theme.stroke(body, style.soft, 1.5, 0.35)
+	Theme.padding(body, 10, 16, 10, 12)
 	Theme.list(body, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
 	local badge = C.frame({
@@ -115,7 +115,7 @@ function Notifications.show(message: string, kind: string?)
 		Parent = body,
 	})
 	Theme.corner(badge, 999)
-	Theme.stroke(badge, Theme.shade(style.accent, -0.45), 1.5, 0)
+	Theme.stroke(badge, Theme.tint(style.soft, 0.5), 2, 0)
 	C.label({
 		Text = style.icon,
 		FontFace = Fonts.numberHeavy,
@@ -129,7 +129,7 @@ function Notifications.show(message: string, kind: string?)
 		Name = "Message",
 		Text = message,
 		FontFace = Fonts.bodyBold,
-		TextSize = 18,
+		TextSize = 17,
 		TextColor3 = Colors.text,
 		Size = UDim2.new(1, -40, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,

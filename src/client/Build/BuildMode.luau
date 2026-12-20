@@ -8,6 +8,12 @@
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G cycle grid (4 / 1 / free), X / Esc / right-click cancel, Delete store,
 -- M move selected, Enter confirm, Shift (fences) free angle.
+--
+-- Grounding: every model's pivot is its base (Build.root), so ghosts are
+-- pivoted straight onto the surface found by Placement.groundPoint (the
+-- placement raycast, then a downward probe at the snapped XZ). Moving an
+-- item or the barn re-grounds it under the cursor; the CFrame sent to the
+-- server is exactly the ghost's base CFrame.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -219,7 +225,7 @@ local function showActionBar(model: Model)
 		{ text = "Move", style = "primary", fn = function()
 			beginMove(model)
 		end },
-		{ text = "Rotate", style = "wood", fn = function()
+		{ text = "Rotate", style = "neutral", fn = function()
 			rotateSelected(90)
 		end },
 	}
@@ -227,7 +233,7 @@ local function showActionBar(model: Model)
 		table.insert(buttons, { text = "Store", style = "danger", fn = storeSelected })
 	end
 	if isFence then
-		table.insert(buttons, { text = "Pen info", style = "blue", fn = function()
+		table.insert(buttons, { text = "Pen info", style = "secondary", fn = function()
 			local camera = workspace.CurrentCamera
 			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
 			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
@@ -246,9 +252,9 @@ local function showActionBar(model: Model)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, root.Size.Y / 2 + 1.5, 0)
 	gui.Size = UDim2.fromOffset((#buttons * 96 + 16) * scale, 60 * scale)
 	gui.ClipsDescendants = false
-	local frame = C.frame({ Name = "Bar", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.12, BackgroundColor3 = Theme.Colors.woodDark, Parent = gui })
-	Theme.corner(frame, 14)
-	Theme.stroke(frame, Theme.Colors.gold, 1.5, 0.2)
+	local frame = C.frame({ Name = "Bar", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.06, BackgroundColor3 = Theme.Colors.panel, Parent = gui })
+	Theme.corner(frame, 16)
+	Theme.stroke(frame, Theme.Colors.line, 1, 0)
 	local uiScale = Instance.new("UIScale")
 	uiScale.Scale = scale
 	local inner = C.frame({ Name = "Inner", Size = UDim2.fromScale(1 / scale, 1 / scale), Parent = frame })
@@ -433,13 +439,14 @@ local function update()
 		if not s.ghost or not ray then
 			return
 		end
+		-- The ghost's pivot is its base: put it exactly on the surface under
+		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
-		local point = surfacePoint(ray, exclude)
-		if not point then
+		local base = Placement.groundPoint(ray, snapStep(), s.plotCF, s.groundY, exclude)
+		if not base then
 			return
 		end
-		local snapped = Placement.snapPoint(point, snapStep(), s.plotCF)
-		local cf = Placement.makeCFrame(snapped, s.yaw, s.plotCF)
+		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
 			s.ghost:PivotTo(cf)
@@ -756,7 +763,7 @@ function BuildMode.enter(itemId: string?)
 	local player = Context.player
 	local character = player and player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp and (hrp.Position - plotCF.Position).Magnitude > 260 then
+	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > 260 then
 		notify("Build mode works on your own plot. Press My Plot to go home.", "info")
 	end
 

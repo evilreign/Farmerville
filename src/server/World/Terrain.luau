@@ -1,21 +1,24 @@
--- Meadow terrain for the whole Farmerville world.
+--!native
+-- Meadow terrain for the Farmerville starting world (round 2: soft and painterly).
 --
--- Layout (see Shared.Config.WorldLayout):
---   * The village square (|x|, |z| <= VILLAGE_HALF + 40) is perfectly flat Grass
---     with its top exactly at Y = 0.
---   * Outside it the meadow rolls gently, then rises into hills, ridges and a
---     raised rim toward the world edge, all from one deterministic height
---     function so other builders can ask Terrain.groundHeightAt(x, z).
---   * The four country lanes stay at Y = 0 (within ~17 studs of their centre
---     line) and blend smoothly into the meadow beyond.
---   * Water: a main pond south-west of the village fed by a meandering stream
---     that runs down out of the southern hills (it never crosses a lane), a small
---     spring pool at the stream's source, and a forest pond to the north-east.
+-- Layout comes from Shared.Config.WorldLayout:
+--   * Inside VILLAGE_RADIUS the meadow is level at Y = 0 with very gentle swells
+--     and dips (at most about 3 studs) that fade smoothly to exactly 0 near plot
+--     claims, paths and the market.
+--   * Plot claims (distanceToPlot < 6), paths (distanceToPath < 4) and the market
+--     (distanceToMarket < 6) are exactly flat with the surface at Y = 0.
+--   * Beyond the village a soft ring of rounded green hills (40-70 studs) frames
+--     the horizon, cresting near WORLD_HALF and rolling off just past it.
+--   * The creek (WorldLayout.CREEK) is carved as a natural channel with sloped
+--     sandy banks. Its water surface steps down at a few small riffles from
+--     upstream to downstream so it reads as flowing; CreekFlow parts add drifting
+--     foam flecks and riffle splashes. Where paths cross the creek the path stops
+--     at each bank and the village's bridges span the water.
 --
--- Terrain is built from 20-stud columns (10-stud where slopes are steeper),
--- material chosen per column by slope, height, wetness and noise, then rock
--- outcrops are layered on with FillBall and the water is carved in with
--- FillBall (water) + FillCylinder (air) so beds and banks are smooth.
+-- Every height comes from one deterministic function (Terrain.groundHeightAt),
+-- usable straight after require, before build. The whole world is written with
+-- Terrain:WriteVoxels in 256-stud chunks (about 140 calls in total), with
+-- fractional occupancy so flat ground sits exactly at Y = 0 and slopes are smooth.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
@@ -23,13 +26,25 @@ local Build = require(ReplicatedStorage.Shared.Util.Build)
 
 local Terrain = {}
 
-local SEED = 41729
-local WORLD_HALF = WorldLayout.WORLD_HALF -- 1200
-local FLAT_HALF = WorldLayout.VILLAGE_HALF + 40 -- 680
-local BASE_Y = -48 -- bottom of every terrain column
-local COL = 20 -- column size (1200 - 680 = 520 = 26 * 20, so columns align with the flat square)
+local floor, ceil, abs, max, min, sqrt = math.floor, math.ceil, math.abs, math.max, math.min, math.sqrt
+local M = Enum.Material
 
-local floor, abs, max, min, sqrt = math.floor, math.abs, math.max, math.min, math.sqrt
+local SEED = 52817
+local VILLAGE_RADIUS = WorldLayout.VILLAGE_RADIUS -- 1080
+local WORLD_HALF = WorldLayout.WORLD_HALF -- 1400
+local EDGE_RADIUS = WORLD_HALF + 80 -- no terrain beyond this radius
+local CREEK_HALF = WorldLayout.CREEK_WIDTH / 2
+local BANK = WorldLayout.CREEK_BANK
+local PLOT_HALF = WorldLayout.PLOT_MAX_SIZE / 2
+local MARKET_OUTER = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2 -- 105
+local MARKET_INNER = WorldLayout.MARKET_INNER_RADIUS -- 87
+local VOXEL = 4
+local CHUNK = 128 -- studs per WriteVoxels chunk side (32 voxels); small chunks keep hill columns tight
+local FLOOR_Y = -16 -- bottom of the terrain in the village
+
+-- Creek fades out (the valley closes and the channel rises) toward the world edge.
+local CREEK_FADE_START = 1250
+local CREEK_FADE_END = 1350
 
 local function clamp01(t: number): number
 	return if t < 0 then 0 elseif t > 1 then 1 else t
@@ -65,25 +80,24 @@ do
 	end
 end
 
-local function hash(ix: number, iz: number): number
-	return perm[perm[(ix % 256) + 1] + (iz % 256) + 1]
-end
-
 local function vnoise(x: number, z: number): number
 	local ix, iz = floor(x), floor(z)
 	local fx, fz = x - ix, z - iz
 	local ux = fx * fx * (3 - 2 * fx)
 	local uz = fz * fz * (3 - 2 * fz)
-	local a = values[hash(ix, iz) + 1]
-	local b = values[hash(ix + 1, iz) + 1]
-	local c = values[hash(ix, iz + 1) + 1]
-	local d = values[hash(ix + 1, iz + 1) + 1]
+	local hx0 = perm[(ix % 256) + 1]
+	local hx1 = perm[((ix + 1) % 256) + 1]
+	local zi0, zi1 = (iz % 256) + 1, ((iz + 1) % 256) + 1
+	local a = values[perm[hx0 + zi0] + 1]
+	local b = values[perm[hx1 + zi0] + 1]
+	local c = values[perm[hx0 + zi1] + 1]
+	local d = values[perm[hx1 + zi1] + 1]
 	local top = a + (b - a) * ux
 	local bottom = c + (d - c) * ux
 	return top + (bottom - top) * uz
 end
 
--- Fractal noise, roughly in [-1, 1]. Each octave is rotated to hide the lattice.
+-- Fractal noise, roughly in [-1, 1] (rarely beyond). Octaves are rotated to hide the lattice.
 local function fbm(x: number, z: number, octaves: number): number
 	local sum, amp, norm = 0, 1, 0
 	local cx, cz = x, z
@@ -91,7 +105,6 @@ local function fbm(x: number, z: number, octaves: number): number
 		sum += vnoise(cx, cz) * amp
 		norm += amp
 		amp *= 0.5
-		-- rotate ~37 degrees and double frequency
 		cx, cz = (cx * 0.8 - cz * 0.6) * 2.03 + 17.3, (cx * 0.6 + cz * 0.8) * 2.03 - 9.1
 	end
 	return sum / norm * 1.6
@@ -99,571 +112,699 @@ end
 Terrain.noise = fbm
 
 -------------------------------------------------------------------------------
--- Base meadow height (no water shaping)
+-- Fast plot distance (same result as WorldLayout.distanceToPlot, no CFrame math)
 -------------------------------------------------------------------------------
-local LANE_HALF = 9
-local lanes = {}
-for _, seg in WorldLayout.PATHS do
-	-- Country lanes are the segments that leave the village square.
-	local outside = max(abs(seg.b.X), abs(seg.b.Z)) > WorldLayout.VILLAGE_HALF + 1
-	if outside then
-		table.insert(lanes, { ax = seg.a.X, az = seg.a.Z, bx = seg.b.X, bz = seg.b.Z, half = seg.width / 2 })
-	end
+type PlotRec = { x: number, z: number, c: number, s: number }
+local plotRecs: { PlotRec } = {}
+for _, plot in WorldLayout.PLOTS do
+	table.insert(plotRecs, { x = plot.center.X, z = plot.center.Z, c = math.cos(plot.yaw), s = math.sin(plot.yaw) })
 end
 
-local function laneDistance(x: number, z: number): number
+local function plotDistance(x: number, z: number): number
 	local best = math.huge
-	for _, l in lanes do
-		local abx, abz = l.bx - l.ax, l.bz - l.az
-		local len2 = abx * abx + abz * abz
-		local t = clamp01(((x - l.ax) * abx + (z - l.az) * abz) / len2)
-		local dx, dz = x - (l.ax + abx * t), z - (l.az + abz * t)
-		local d = sqrt(dx * dx + dz * dz) - l.half + LANE_HALF
-		if d < best then
-			best = d
+	for _, p in plotRecs do
+		local dx, dz = x - p.x, z - p.z
+		-- Quick reject: anything further than the claim's diagonal plus margin.
+		if abs(dx) < best + PLOT_HALF * 1.42 and abs(dz) < best + PLOT_HALF * 1.42 then
+			local ax = abs(p.c * dx - p.s * dz)
+			local az = abs(p.s * dx + p.c * dz)
+			local d: number
+			if ax < PLOT_HALF and az < PLOT_HALF then
+				d = -min(PLOT_HALF - ax, PLOT_HALF - az)
+			else
+				local qx, qz = max(ax - PLOT_HALF, 0), max(az - PLOT_HALF, 0)
+				d = sqrt(qx * qx + qz * qz)
+			end
+			if d < best then
+				best = d
+			end
 		end
 	end
 	return best
 end
 
-local function roundedDistance(x: number, z: number): number
-	local ax, az = abs(x), abs(z)
-	return (ax ^ 4 + az ^ 4) ^ 0.25
-end
-
-local function natural0(x: number, z: number): number
-	local ax, az = abs(x), abs(z)
-	local dSq = max(ax, az)
-	if dSq <= FLAT_HALF then
-		return 0
-	end
-	local dR = roundedDistance(x, z)
-
-	-- Gentle roll just outside the village, a little dip-and-swell meadow.
-	local near = smoothstep(FLAT_HALF, FLAT_HALF + 110, dSq)
-	local h = near * (fbm(x / 170, z / 170, 3) * 3.2 + 1.2)
-
-	-- Hillocks in the mid meadow.
-	local mid = smoothstep(720, 920, dR)
-	h += mid * max(0, fbm(x / 130 - 9.4, z / 130 + 2.7, 3) + 0.15) * 16
-
-	-- Hills and ridges toward the edge (ridged noise).
-	local hillW = smoothstep(840, 1160, dR)
-	local r = 1 - abs(fbm(x / 290 + 11.2, z / 290 - 7.7, 3))
-	h += hillW * (r * r * 50 + fbm(x / 95 + 3.1, z / 95 + 5.3, 2) * 7)
-
-	-- A raised rim that frames the world.
-	h += smoothstep(990, 1200, dR) * 26
-
-	-- Keep the country lanes at Y = 0, blending out over ~65 studs.
-	local ld = laneDistance(x, z)
-	local f = 1 - smoothstep(LANE_HALF + 8, LANE_HALF + 72, ld)
-	if f > 0 then
-		h = h * (1 - f)
-	end
-	return h
-end
-
 -------------------------------------------------------------------------------
--- Water features (precomputed at require time, deterministic)
+-- Creek index: distance to the water edge plus arc length along the creek
 -------------------------------------------------------------------------------
--- Each carve "lobe" is a water ball whose centre sits c studs above the water
--- level, plus an air cylinder of the same radius above the level. The water
--- surface radius is sqrt(r^2 - c^2); between that and r there is a flat shore
--- shelf exactly at the water level.
-export type Lobe = { x: number, z: number, r: number, c: number, level: number, wr: number, kind: string }
-
-local lobes: { Lobe } = {}
-local ponds = {}
-local streamSamples = {} -- { x, z, level, r }
-
-local function addLobe(x: number, z: number, r: number, c: number, level: number, kind: string): Lobe
-	local lobe = { x = x, z = z, r = r, c = c, level = level, wr = sqrt(r * r - c * c), kind = kind }
-	table.insert(lobes, lobe)
-	return lobe
+type CSeg = { ax: number, az: number, bx: number, bz: number, s0: number, len: number }
+local CREEK_CELL = 64
+local creekGrid: { [number]: { CSeg } } = {}
+local creekSegs: { CSeg } = {}
+local creekLength = 0
+local function cellKey(ix: number, iz: number): number
+	return (ix + 1000) * 4096 + (iz + 1000)
 end
-
-local function makePond(name: string, cx: number, cz: number, shape: { { number } }, levelOffset: number)
-	-- Water level: lowest natural height across the pond footprint, minus a little.
-	local lowest = math.huge
-	for _, s in shape do
-		lowest = min(lowest, natural0(cx + s[1], cz + s[2]))
-	end
-	local level = lowest + levelOffset
-	local pond = { name = name, x = cx, z = cz, level = level, lobes = {}, outer = 0 }
-	for _, s in shape do
-		local r = s[3]
-		local lobe = addLobe(cx + s[1], cz + s[2], r, r * 0.5, level, "pond")
-		table.insert(pond.lobes, lobe)
-		pond.outer = max(pond.outer, sqrt(s[1] * s[1] + s[2] * s[2]) + r)
-	end
-	table.insert(ponds, pond)
-	return pond
-end
-
--- Main pond, south-west of the village (between the west and south lanes).
-local mainPond = makePond("MeadowPond", -812, 372, {
-	{ 0, 0, 34 },
-	{ 26, -14, 26 },
-	{ -24, 12, 28 },
-	{ 8, 26, 24 },
-	{ -10, -24, 22 },
-	{ 40, 8, 18 },
-}, -0.5)
-
--- Forest pond to the north-east.
-local forestPond = makePond("ForestPond", 905, -640, {
-	{ 0, 0, 26 },
-	{ 18, 12, 20 },
-	{ -16, -10, 20 },
-	{ 4, -20, 16 },
-}, -0.5)
-
--- Stream: from a spring high in the southern hills down into the main pond.
-local STREAM_POINTS = {
-	Vector3.new(-318, 0, 1092),
-	Vector3.new(-372, 0, 1030),
-	Vector3.new(-430, 0, 978),
-	Vector3.new(-512, 0, 942),
-	Vector3.new(-566, 0, 880),
-	Vector3.new(-640, 0, 846),
-	Vector3.new(-716, 0, 808),
-	Vector3.new(-752, 0, 742),
-	Vector3.new(-792, 0, 684),
-	Vector3.new(-778, 0, 610),
-	Vector3.new(-810, 0, 540),
-	Vector3.new(-798, 0, 470),
-	Vector3.new(-806, 0, 412),
-}
-
 do
-	-- Catmull-Rom through the control points, sampled every ~4 studs, with a
-	-- small sideways wobble for a natural meander.
-	local pts = STREAM_POINTS
-	local raw = {}
+	local pts = WorldLayout.CREEK
 	for i = 1, #pts - 1 do
-		local p0 = pts[max(1, i - 1)]
-		local p1 = pts[i]
-		local p2 = pts[i + 1]
-		local p3 = pts[min(#pts, i + 2)]
-		local segLen = (p2 - p1).Magnitude
-		local steps = max(2, floor(segLen / 4))
-		for s = 0, steps - 1 do
-			local t = s / steps
-			local t2, t3 = t * t, t * t * t
-			local p = (p1 * 2 + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 + (p1 * 3 - p0 - p2 * 3 + p3) * t3) * 0.5
-			table.insert(raw, p)
-		end
-	end
-	table.insert(raw, pts[#pts])
-
-	local dist = 0
-	local level = math.huge
-	for i, p in raw do
-		if i > 1 then
-			dist += (p - raw[i - 1]).Magnitude
-		end
-		local dir
-		if i < #raw then
-			dir = raw[i + 1] - p
-		else
-			dir = p - raw[i - 1]
-		end
-		dir = Vector3.new(dir.X, 0, dir.Z).Unit
-		local side = Vector3.new(-dir.Z, 0, dir.X)
-		local wobble = math.sin(dist / 23) * 3.2 + math.sin(dist / 9.5 + 1.3) * 1.1
-		local q = p + side * wobble
-		-- The stream follows the valley floor, always flowing downhill.
-		level = min(level, natural0(q.X, q.Z) - 1.8)
-		level = max(level, mainPond.level)
-		-- Width varies gently along the stream; narrow at the spring.
-		local r = 8 + math.sin(dist / 41) * 1.4 + smoothstep(0, 120, dist) * 1.6
-		table.insert(streamSamples, { x = q.X, z = q.Z, level = level, r = r })
-	end
-	-- Spring pool at the source.
-	local first = streamSamples[1]
-	addLobe(first.x - 4, first.z + 6, 13, 6.5, first.level, "spring")
-	-- Every 2nd stream sample becomes a carve lobe.
-	for i, s in streamSamples do
-		if i % 2 == 1 or i == #streamSamples then
-			addLobe(s.x, s.z, s.r, s.r * 0.5, s.level, "stream")
-		end
-	end
-end
-
--- Spatial hash of stream samples (for valley blending) and lobes (for queries).
-local BUCKET = 32
-local VALLEY_RADIUS = 76
-local sampleBuckets: { [number]: { any } } = {}
-local lobeBuckets: { [number]: { Lobe } } = {}
-
-local function bucketKey(bx: number, bz: number): number
-	return (bx + 1000) * 4096 + (bz + 1000)
-end
-
-local function insertRadius(buckets, item, x: number, z: number, radius: number)
-	for bx = floor((x - radius) / BUCKET), floor((x + radius) / BUCKET) do
-		for bz = floor((z - radius) / BUCKET), floor((z + radius) / BUCKET) do
-			local k = bucketKey(bx, bz)
-			local list = buckets[k]
-			if not list then
-				list = {}
-				buckets[k] = list
+		local a, b = pts[i], pts[i + 1]
+		local len = (b - a).Magnitude
+		if len > 1e-4 then
+			local seg: CSeg = { ax = a.X, az = a.Y, bx = b.X, bz = b.Y, s0 = creekLength, len = len }
+			table.insert(creekSegs, seg)
+			creekLength += len
+			local pad = 4
+			for ix = floor((min(a.X, b.X) - pad) / CREEK_CELL), floor((max(a.X, b.X) + pad) / CREEK_CELL) do
+				for iz = floor((min(a.Y, b.Y) - pad) / CREEK_CELL), floor((max(a.Y, b.Y) + pad) / CREEK_CELL) do
+					local k = cellKey(ix, iz)
+					local bucket = creekGrid[k]
+					if not bucket then
+						bucket = {}
+						creekGrid[k] = bucket
+					end
+					table.insert(bucket, seg)
+				end
 			end
-			table.insert(list, item)
 		end
 	end
 end
 
-for _, s in streamSamples do
-	insertRadius(sampleBuckets, s, s.x, s.z, VALLEY_RADIUS)
-end
-for _, l in lobes do
-	insertRadius(lobeBuckets, l, l.x, l.z, l.r + 40)
-end
-
-local EMPTY = {}
-local function bucketAt(buckets, x: number, z: number)
-	return buckets[bucketKey(floor(x / BUCKET), floor(z / BUCKET))] or EMPTY
-end
-
--------------------------------------------------------------------------------
--- Final height (meadow + water shaping), before carving
--------------------------------------------------------------------------------
-local function shapedHeight(x: number, z: number): number
-	if abs(x) <= FLAT_HALF and abs(z) <= FLAT_HALF then
-		return 0
-	end
-	local h = natural0(x, z)
-	-- Ponds sit in a soft, level hollow.
-	for _, pond in ponds do
-		local dx, dz = x - pond.x, z - pond.z
-		local d = sqrt(dx * dx + dz * dz)
-		if d < pond.outer + 80 then
-			local w = 1 - smoothstep(pond.outer - 4, pond.outer + 80, d)
-			h = lerp(h, pond.level + 1.6, w)
+-- Returns (distance to the water edge, negative in the water; arc length of the
+-- nearest point; nearest segment). Searches up to `range` studs.
+local function creekQuery(x: number, z: number, range: number): (number, number, CSeg?)
+	local best, bestS, bestSeg = math.huge, 0, nil
+	local cx, cz = floor(x / CREEK_CELL), floor(z / CREEK_CELL)
+	local r = ceil(range / CREEK_CELL)
+	for ix = cx - r, cx + r do
+		for iz = cz - r, cz + r do
+			local bucket = creekGrid[cellKey(ix, iz)]
+			if bucket then
+				for _, sg in bucket do
+					local abx, abz = sg.bx - sg.ax, sg.bz - sg.az
+					local t = clamp01(((x - sg.ax) * abx + (z - sg.az) * abz) / (sg.len * sg.len))
+					local dx, dz = x - (sg.ax + abx * t), z - (sg.az + abz * t)
+					local d2 = dx * dx + dz * dz
+					if d2 < best then
+						best, bestS, bestSeg = d2, sg.s0 + sg.len * t, sg
+					end
+				end
+			end
 		end
 	end
-	-- The stream runs in a shallow valley.
-	local best, bestLevel = math.huge, 0
-	for _, s in bucketAt(sampleBuckets, x, z) do
-		local dx, dz = x - s.x, z - s.z
-		local d2 = dx * dx + dz * dz
-		if d2 < best then
-			best = d2
-			bestLevel = s.level
+	if bestSeg == nil then
+		return math.huge, 0, nil
+	end
+	return sqrt(best) - CREEK_HALF, bestS, bestSeg
+end
+
+-- Point and flow direction on the creek at arc length s.
+local function creekPointAt(s: number): (Vector2, Vector2)
+	for _, sg in creekSegs do
+		if s <= sg.s0 + sg.len then
+			local t = clamp01((s - sg.s0) / sg.len)
+			local dir = Vector2.new(sg.bx - sg.ax, sg.bz - sg.az) / sg.len
+			return Vector2.new(sg.ax + (sg.bx - sg.ax) * t, sg.az + (sg.bz - sg.az) * t), dir
 		end
 	end
-	if best < VALLEY_RADIUS * VALLEY_RADIUS then
-		local w = 1 - smoothstep(10, VALLEY_RADIUS, sqrt(best))
-		h = lerp(h, bestLevel + 1.6, w)
+	local last = creekSegs[#creekSegs]
+	return Vector2.new(last.bx, last.bz), Vector2.new(last.bx - last.ax, last.bz - last.az) / last.len
+end
+
+-- Coarse distance fields (16-stud grid, filled lazily, bilinear) for the wide,
+-- smooth blend weights; exact queries are only made close to a feature.
+local function coarseField(query: (number, number) -> number, cellSize: number?): (number, number) -> number
+	local FIELD_CELL = cellSize or 16
+	local cache: { [number]: number } = {}
+	local function at(ix: number, iz: number): number
+		local k = cellKey(ix, iz)
+		local v = cache[k]
+		if v == nil then
+			v = min(query(ix * FIELD_CELL, iz * FIELD_CELL), 400)
+			cache[k] = v
+		end
+		return v :: number
 	end
-	return h
+	return function(x: number, z: number): number
+		local fx, fz = x / FIELD_CELL, z / FIELD_CELL
+		local gx, gz = floor(fx), floor(fz)
+		fx -= gx
+		fz -= gz
+		local a, b = at(gx, gz), at(gx + 1, gz)
+		local c, d = at(gx, gz + 1), at(gx + 1, gz + 1)
+		return lerp(lerp(a, b, fx), lerp(c, d, fx), fz)
+	end
+end
+local coarseCreekDistance = coarseField(function(x, z)
+	local d = creekQuery(x, z, 192)
+	return d
+end)
+local coarsePathDistance = coarseField(function(x, z)
+	return WorldLayout.distanceToPath(x, z, 192)
+end)
+
+local function arcOf(p: Vector2): number
+	local _, s = creekQuery(p.X, p.Y, 64)
+	return s
 end
 
 -------------------------------------------------------------------------------
--- Rock outcrops (precomputed)
+-- Water surface: steps down gently at small riffles from upstream to downstream.
 -------------------------------------------------------------------------------
-local outcrops = {} -- { x, y, z, r, material }
-local outcropBuckets: { [number]: { any } } = {}
+local WATER_TOP = -0.8 -- upstream pool level
+local RIFFLE_DROP = 0.7 -- each riffle lowers the water by this much
+local RIFFLE_LENGTH = 14 -- the step is eased over this many studs of creek
+
+-- Riffles sit at roughly 1/4, 1/2 and 3/4 of the creek's run through the
+-- village, nudged at least 60 studs away from the bridges.
+local riffleArcs: { number } = {}
 do
-	local rng = Random.new(SEED + 7)
-	local tries = 0
-	local clusters = 0
-	while clusters < 46 and tries < 3000 do
-		tries += 1
-		local x = rng:NextNumber(-WORLD_HALF + 30, WORLD_HALF - 30)
-		local z = rng:NextNumber(-WORLD_HALF + 30, WORLD_HALF - 30)
-		local dR = roundedDistance(x, z)
-		local h = shapedHeight(x, z)
-		local ok = dR > 860 and h > 22 and laneDistance(x, z) > 60
-		if ok then
-			for _, l in lobes do
-				if (Vector3.new(x - l.x, 0, z - l.z)).Magnitude < l.r + 40 then
-					ok = false
+	local sIn, sOut = math.huge, -math.huge
+	for _, sg in creekSegs do
+		local r = sqrt(sg.ax * sg.ax + sg.az * sg.az)
+		if r < VILLAGE_RADIUS - 40 then
+			sIn = min(sIn, sg.s0)
+			sOut = max(sOut, sg.s0 + sg.len)
+		end
+	end
+	if sIn < sOut then
+		local bridgeArcs = {}
+		for _, b in WorldLayout.BRIDGES do
+			table.insert(bridgeArcs, arcOf(b.position))
+		end
+		for _, f in { 0.22, 0.5, 0.78 } do
+			local s = sIn + (sOut - sIn) * f
+			for _ = 1, 20 do
+				local clash = false
+				for _, bs in bridgeArcs do
+					if abs(bs - s) < 60 then
+						clash = true
+						s = if s < bs then bs - 61 else bs + 61
+					end
+				end
+				if not clash then
 					break
 				end
 			end
+			table.insert(riffleArcs, s)
 		end
-		if ok then
-			clusters += 1
-			local count = rng:NextInteger(2, 5)
-			local material = if h > 45 then Enum.Material.Slate else Enum.Material.Rock
-			for _ = 1, count do
-				local ox, oz = rng:NextNumber(-14, 14), rng:NextNumber(-14, 14)
-				local r = rng:NextNumber(4.5, 11)
-				local gx, gz = x + ox, z + oz
-				local gy = shapedHeight(gx, gz)
-				local o = { x = gx, z = gz, y = gy - r * rng:NextNumber(0.35, 0.65), r = r, material = material }
-				table.insert(outcrops, o)
-				insertRadius(outcropBuckets, o, gx, gz, r)
-			end
-		end
+		table.sort(riffleArcs)
 	end
 end
 
--------------------------------------------------------------------------------
--- Public queries
--------------------------------------------------------------------------------
+local function waterSurfaceAt(s: number): number
+	local level = WATER_TOP
+	for _, rs in riffleArcs do
+		level -= RIFFLE_DROP * smoothstep(rs - RIFFLE_LENGTH / 2, rs + RIFFLE_LENGTH / 2, s)
+	end
+	return level
+end
 
--- Water info at a point: returns (state, level) where state is "water",
--- "shore" (the flat shelf at the water's edge) or nil.
-local function waterAt(x: number, z: number): (string?, number, number)
-	local state, level, depth = nil, 0, 0
-	for _, l in bucketAt(lobeBuckets, x, z) do
-		local dx, dz = x - l.x, z - l.z
-		local d2 = dx * dx + dz * dz
-		if d2 <= l.r * l.r then
-			if d2 <= l.wr * l.wr then
-				local dep = sqrt(l.r * l.r - d2) - l.c
-				if state ~= "water" or dep > depth then
-					depth = dep
-				end
-				state = "water"
-				level = l.level
-			elseif state == nil then
-				state = "shore"
-				level = l.level
+-------------------------------------------------------------------------------
+-- Height model
+-------------------------------------------------------------------------------
+-- Village swells: very gentle, at most about +-3 studs.
+local function swellAt(x: number, z: number): number
+	local n = fbm(x / 230 + 31.7, z / 230 - 12.4, 3) * 2.0 + fbm(x / 90 - 4.2, z / 90 + 8.8, 2) * 0.5
+	return math.clamp(n, -3, 3)
+end
+
+-- Soft rounded hills beyond the village: rise from the village edge, crest
+-- near WORLD_HALF and roll off just past it.
+local function hillAt(x: number, z: number, r: number): number
+	if r < VILLAGE_RADIUS - 100 then
+		return 0
+	end
+	local warp = fbm(x / 260 - 7.1, z / 260 + 3.3, 2) * 50
+	local rr = r + warp
+	local rise = smoothstep(VILLAGE_RADIUS - 60, WORLD_HALF - 30, rr)
+	if rise <= 0 then
+		return 0
+	end
+	rise = rise ^ 1.35
+	local fall = 1 - smoothstep(WORLD_HALF + 10, EDGE_RADIUS + 10, r)
+	local crest = 50 + fbm(x / 320 + 2.2, z / 320 - 5.5, 3) * 14 -- 36-64 typical
+	local knolls = max(0, fbm(x / 140 + 9.1, z / 140 + 1.7, 2) + 0.2) * 12 -- rounded bumps on top
+	return (crest + knolls * rise) * rise * fall
+end
+
+-- Both noises are large-scale and smooth, so they are sampled on a cached
+-- 8-stud grid and interpolated (identical results every call).
+local swellField = coarseField(swellAt, 8)
+local hillField = coarseField(function(x, z)
+	return hillAt(x, z, sqrt(x * x + z * z))
+end, 8)
+
+-- Full evaluation of a column. Returns:
+--   height, water level (or nil), plot distance, path distance, creek distance, radius
+local function evaluate(x: number, z: number): (number, number?, number, number, number, number)
+	local r = sqrt(x * x + z * z)
+	local dPlot = plotDistance(x, z)
+	local dMarket = r - MARKET_OUTER
+	if dPlot < -12 then
+		-- Deep inside a plot claim: flat, nothing else nearby matters.
+		return 0, nil, dPlot, math.huge, math.huge, r
+	end
+	local dPath = coarsePathDistance(x, z)
+	if dPath < 32 then
+		dPath = WorldLayout.distanceToPath(x, z, 64)
+	end
+	if dMarket < 6 then
+		return 0, nil, dPlot, dPath, math.huge, r
+	end
+	local hillZone = r > VILLAGE_RADIUS - 120
+	local dc, s = coarseCreekDistance(x, z), 0
+	if dc < 48 then
+		dc, s = creekQuery(x, z, 64)
+	end
+
+	-- Village swells, fading to exactly 0 near plots, paths, market and creek.
+	local h = 0
+	local wv = smoothstep(6, 70, dPlot) * smoothstep(4, 46, dPath) * smoothstep(6, 70, dMarket) * smoothstep(BANK, BANK + 40, dc)
+	if wv > 0 then
+		h = swellField(x, z) * wv
+	end
+
+	-- Hills, opening into a soft valley along the creek until near the edge.
+	if hillZone then
+		local closing = smoothstep(CREEK_FADE_START + 40, WORLD_HALF + 30, r)
+		local valley = lerp(smoothstep(BANK + 2, BANK + 130, dc), 1, closing)
+		local wh = smoothstep(6, 120, dPlot) * smoothstep(4, 70, dPath) * valley
+		if wh > 0 then
+			h += hillField(x, z) * wh
+		end
+	end
+
+	-- Creek channel and banks.
+	local water: number? = nil
+	if dc < BANK then
+		local c = 1 - smoothstep(CREEK_FADE_START, CREEK_FADE_END, r)
+		if c > 0 then
+			local surf = waterSurfaceAt(s)
+			local carved: number
+			if dc < 0 then
+				local u = clamp01((dc + CREEK_HALF) / CREEK_HALF) -- 0 at the centre line, 1 at the water edge
+				local wobble = fbm(x / 18, z / 18, 1) * 0.5
+				carved = surf - (1.1 + 3.6 * (1 - u * u)) + wobble * (1 - u)
+			else
+				carved = lerp(surf - 1.1, h, smoothstep(0, BANK, dc))
+			end
+			h = lerp(h, carved, c)
+			if dc < 0 and h < surf - 0.05 then
+				water = surf
 			end
 		end
 	end
-	return state, level, depth
+	return h, water, dPlot, dPath, dc, r
 end
 
--- Approximate terrain surface height at (x, z), from the same functions used to
--- build it. In water it returns the bed height (see Terrain.isWater /
--- Terrain.waterLevelAt for the surface).
+-- Terrain surface height at (x, z). Exactly 0 on plot claims, paths and the
+-- market (except where a path crosses the creek: the bridge spans that gap).
 function Terrain.groundHeightAt(x: number, z: number): number
-	local state, level, depth = waterAt(x, z)
-	local h
-	if state == "water" then
-		h = level - depth
-	elseif state == "shore" then
-		h = level
-	else
-		h = shapedHeight(x, z)
+	if x * x + z * z > EDGE_RADIUS * EDGE_RADIUS then
+		return 0
 	end
-	for _, o in bucketAt(outcropBuckets, x, z) do
-		local dx, dz = x - o.x, z - o.z
-		local d2 = dx * dx + dz * dz
-		if d2 < o.r * o.r then
-			h = max(h, o.y + sqrt(o.r * o.r - d2))
-		end
-	end
+	local h = evaluate(x, z)
 	return h
 end
 
+-- True if (x, z) is creek water.
 function Terrain.isWater(x: number, z: number): boolean
-	return (waterAt(x, z)) == "water"
+	local _, w = evaluate(x, z)
+	return w ~= nil
 end
 
--- Water surface height at (x, z), or nil if the point is not in water.
+-- Water surface Y at (x, z), or nil when there is no water.
 function Terrain.waterLevelAt(x: number, z: number): number?
-	local state, level = waterAt(x, z)
-	if state == "water" then
-		return level
-	end
-	return nil
+	local _, w = evaluate(x, z)
+	return w
 end
 
--- Approximate horizontal distance from (x, z) to the nearest water edge.
--- Negative inside water. Returns 999 when no water is within ~40 studs.
+-- Distance to the creek's water edge (negative in the water). Huge if far.
 function Terrain.distanceToWater(x: number, z: number): number
-	local best = 999
-	for _, l in bucketAt(lobeBuckets, x, z) do
-		local dx, dz = x - l.x, z - l.z
-		local d = sqrt(dx * dx + dz * dz) - l.wr
-		if d < best then
-			best = d
-		end
-	end
-	return best
+	local dc = creekQuery(x, z, 192)
+	return dc
 end
 
--- Approximate slope (rise over run) at a point.
+-- Approximate slope (rise over run) at (x, z).
 function Terrain.slopeAt(x: number, z: number): number
-	local e = 5
+	local e = 2
 	local hx = Terrain.groundHeightAt(x + e, z) - Terrain.groundHeightAt(x - e, z)
 	local hz = Terrain.groundHeightAt(x, z + e) - Terrain.groundHeightAt(x, z - e)
 	return sqrt(hx * hx + hz * hz) / (2 * e)
 end
 
--- Distance from the nearest country lane's edge (lanes are WorldLayout's
--- out-of-village path segments).
-function Terrain.laneDistance(x: number, z: number): number
-	return laneDistance(x, z) - LANE_HALF
+function Terrain.roundedDistance(x: number, z: number): number
+	return sqrt(x * x + z * z)
 end
 
-Terrain.roundedDistance = roundedDistance
+function Terrain.laneDistance(x: number, z: number): number
+	return WorldLayout.distanceToPath(x, z)
+end
 
--- Water features, for the nature scatter (reeds, lily pads, willows) and the
--- village worker. Ponds: { name, x, z, level, outer, lobes = { {x, z, r, wr, level} } }.
--- Stream: ordered samples { x, z, level, r } from the spring down to the main pond.
-Terrain.PONDS = ponds
-Terrain.STREAM = streamSamples
-Terrain.LOBES = lobes
-Terrain.OUTCROPS = outcrops
+-- Creek helpers for other builders (stones, reeds, bridges).
+Terrain.CREEK_LENGTH = creekLength
+Terrain.RIFFLES = {} :: { { position: Vector3, direction: Vector3, arc: number } }
+for _, s in riffleArcs do
+	local p, d = creekPointAt(s)
+	table.insert(Terrain.RIFFLES, { position = Vector3.new(p.X, waterSurfaceAt(s), p.Y), direction = Vector3.new(d.X, 0, d.Y), arc = s })
+end
+-- Water surface Y and flow direction at the creek point nearest (x, z).
+function Terrain.creekFlowAt(x: number, z: number): (number, Vector3)
+	local _, s, sg = creekQuery(x, z, 256)
+	if not sg then
+		return WATER_TOP, Vector3.new(1, 0, 0)
+	end
+	return waterSurfaceAt(s), Vector3.new(sg.bx - sg.ax, 0, sg.bz - sg.az) / sg.len
+end
+-- Back-compat with round-1 callers: no ponds, streams or terrain outcrops now.
+Terrain.PONDS = {}
+Terrain.STREAM = {}
+Terrain.OUTCROPS = {}
 
 -------------------------------------------------------------------------------
--- Build
+-- Materials
 -------------------------------------------------------------------------------
-local M = Enum.Material
+-- Junction aprons: paths widen a little where they meet another path or the
+-- market lane, and at each plot's front gate.
+local junctions: { Vector2 } = {}
+for _, p in WorldLayout.PATHS do
+	table.insert(junctions, p.points[#p.points])
+	table.insert(junctions, p.points[1])
+end
 
-local function columnMaterial(x: number, z: number, h: number): Enum.Material
-	local dR = roundedDistance(x, z)
-	-- Wet edges
-	local dw = Terrain.distanceToWater(x, z)
-	if dw < 14 then
-		local n = fbm(x / 14, z / 14, 2)
-		if dw < 7 then
-			return if n > 0.1 then M.Sand else M.Mud
+local function junctionWiden(x: number, z: number): number
+	local best = math.huge
+	for _, j in junctions do
+		local dx, dz = x - j.X, z - j.Y
+		local d2 = dx * dx + dz * dz
+		if d2 < best then
+			best = d2
 		end
-		return if n > 0.25 then M.Mud else M.LeafyGrass
 	end
+	return 4 * (1 - smoothstep(0, 24, sqrt(best)))
+end
 
-	local e = 6
-	local sx = shapedHeight(x + e, z) - shapedHeight(x - e, z)
-	local sz = shapedHeight(x, z + e) - shapedHeight(x, z - e)
-	local slope = sqrt(sx * sx + sz * sz) / (2 * e)
+local meadowPatchField = coarseField(function(x, z)
+	return fbm(x / 64 - 8.8, z / 64 + 14.2, 3)
+end, 8)
+local hillPatchField = coarseField(function(x, z)
+	return fbm(x / 95 + 12.1, z / 95 - 4.4, 3)
+end, 8)
 
-	if slope > 0.95 then
-		return M.Rock
-	elseif slope > 0.72 and h > 30 then
-		return if h > 50 and fbm(x / 60, z / 60, 2) > -0.1 then M.Slate else M.Rock
-	elseif h > 66 and slope > 0.45 then
-		return M.Slate
+local function materialAt(x: number, z: number, h: number, water: number?, dPlot: number, dPath: number, dc: number, r: number): Enum.Material
+	-- Creek bed and banks.
+	if dc < BANK + 2 and r < CREEK_FADE_END then
+		if dc < 0 then
+			local u = (dc + CREEK_HALF) / CREEK_HALF
+			if u < 0.55 + fbm(x / 10, z / 10, 1) * 0.15 then
+				return M.Mud
+			end
+			return M.Sand
+		end
+		local n = fbm(x / 9 + 3.3, z / 9 - 1.1, 2)
+		if dc < 1.6 + n * 1.2 then
+			return M.Sand
+		elseif dc < BANK * 0.75 then
+			return if n > 0.15 then M.LeafyGrass else M.Ground
+		else
+			return if n > -0.3 then M.LeafyGrass else M.Grass
+		end
 	end
-
-	local patch = fbm(x / 46 + 40, z / 46 - 12, 3)
-	local hollow = fbm(x / 170, z / 170, 3) -- same field as the near-village roll
-	local forest = smoothstep(760, 940, dR)
-
-	if forest > 0.5 then
-		-- Forest floor: leafy undergrowth with bare earth patches.
-		if patch > 0.42 then
+	-- Plot claims and the market interior stay clean Grass (repainted later).
+	if dPlot < 2 or r < MARKET_INNER then
+		return M.Grass
+	end
+	-- Sandy dirt paths with soft irregular edges and a leafy edge band.
+	if dPath < 12 then
+		local edgeNoise = fbm(x / 11 + 5.5, z / 11 + 2.5, 2) * 1.2
+		local e = dPath - edgeNoise - junctionWiden(x, z)
+		if e < 0 then
 			return M.Ground
-		elseif patch < -0.5 and slope > 0.25 then
-			return M.Rock
+		elseif e < 2.2 + fbm(x / 7 - 2.1, z / 7 + 6.3, 1) * 0.9 then
+			return M.LeafyGrass
 		end
-		return if fbm(x / 30 - 3, z / 30 + 8, 2) > -0.35 then M.LeafyGrass else M.Grass
 	end
-
-	if patch > 0.62 then
-		return M.Ground
-	elseif patch < -0.68 then
-		return M.Mud
-	elseif hollow < -0.32 then
+	-- Hills: grass with more leafy patches higher up and on slopes.
+	if h > 4 then
+		local n = hillPatchField(x, z)
+		local threshold = 0.5 - smoothstep(4, 60, h) * 0.6
+		return if n > threshold then M.LeafyGrass else M.Grass
+	end
+	-- Meadow: bright Grass broken up by darker soft LeafyGrass patches.
+	local n = meadowPatchField(x, z)
+	if n > 0.3 then
 		return M.LeafyGrass
-	elseif slope > 0.32 then
-		return if patch > 0.2 then M.Ground else M.LeafyGrass
 	end
 	return M.Grass
 end
 
+-- Terrain material painted at (x, z) by this module (before plots/market repaint).
+function Terrain.surfaceMaterialAt(x: number, z: number): Enum.Material
+	local h, w, dPlot, dPath, dc, r = evaluate(x, z)
+	return materialAt(x, z, h, w, dPlot, dPath, dc, r)
+end
+
+-------------------------------------------------------------------------------
+-- Creek flow cues (foam flecks drifting downstream, riffle splashes, stones)
+-------------------------------------------------------------------------------
+local SPARKLES = "rbxasset://textures/particles/sparkles_main.dds"
+local FOAM = Color3.fromRGB(255, 255, 255)
+local STONE = Color3.fromRGB(150, 150, 176)
+local MOSS = Color3.fromRGB(120, 180, 70)
+
+local function carrier(model: Model, name: string, cf: CFrame, size: Vector3): Part
+	return Build.part({
+		Name = name,
+		Size = size,
+		CFrame = cf,
+		Transparency = 1,
+		decor = true,
+		Parent = model,
+	})
+end
+
+local function buildCreekFlow(parent: Instance)
+	local model = Build.model("CreekFlow")
+	local rng = Random.new(SEED + 7)
+	local emitters = 0
+
+	-- Drifting foam flecks every ~40 studs.
+	local s = 20
+	while s < creekLength do
+		local p, d = creekPointAt(s)
+		local r = p.Magnitude
+		if r < CREEK_FADE_START - 20 and Terrain.isWater(p.X, p.Y) then
+			local surf = waterSurfaceAt(s)
+			local pos = Vector3.new(p.X, surf + 0.12, p.Y)
+			local cf = CFrame.lookAt(pos, pos + Vector3.new(d.X, 0, d.Y))
+			local part = carrier(model, "FoamEmitter", cf, Vector3.new(CREEK_HALF * 1.1, 0.2, 3))
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "Foam"
+			e.Texture = SPARKLES
+			e.Color = ColorSequence.new(FOAM)
+			e.LightEmission = 0.2
+			e.LightInfluence = 0.8
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.2, 0.72),
+				NumberSequenceKeypoint.new(0.75, 0.8),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			e.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.18),
+				NumberSequenceKeypoint.new(1, 0.32),
+			})
+			e.EmissionDirection = Enum.NormalId.Front
+			e.Speed = NumberRange.new(2.2, 3.4)
+			e.SpreadAngle = Vector2.new(6, 0)
+			e.Lifetime = NumberRange.new(3.5, 4.5)
+			e.Rate = 2.5
+			e.Rotation = NumberRange.new(0, 360)
+			e.RotSpeed = NumberRange.new(-20, 20)
+			e.Orientation = Enum.ParticleOrientation.FacingCamera
+			e.LockedToPart = false
+			e.Parent = part
+			emitters += 1
+		end
+		s += 40
+	end
+
+	-- Riffles: small white splashes across the step, plus a few smooth stones.
+	for _, rf in Terrain.RIFFLES do
+		local pos = rf.position
+		local dir = rf.direction
+		local side = Vector3.new(-dir.Z, 0, dir.X)
+		for i = -1, 1 do
+			local p = pos + side * (i * CREEK_HALF * 0.55) + Vector3.new(0, 0.1, 0)
+			-- Aim mostly up with a downstream lean.
+			local cf = CFrame.lookAt(p, p + (dir * 0.6 + Vector3.new(0, 1, 0)).Unit)
+			local part = carrier(model, "SplashEmitter", cf, Vector3.new(3, 0.6, 0.6))
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "Splash"
+			e.Texture = SPARKLES
+			e.Color = ColorSequence.new(FOAM)
+			e.LightEmission = 0.2
+			e.LightInfluence = 0.8
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.55),
+				NumberSequenceKeypoint.new(0.6, 0.7),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			e.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.22),
+				NumberSequenceKeypoint.new(1, 0.4),
+			})
+			e.EmissionDirection = Enum.NormalId.Front
+			e.Speed = NumberRange.new(2.5, 4.5)
+			e.SpreadAngle = Vector2.new(25, 25)
+			e.Acceleration = Vector3.new(0, -14, 0)
+			e.Lifetime = NumberRange.new(0.5, 0.9)
+			e.Rate = 7
+			e.Rotation = NumberRange.new(0, 360)
+			e.Parent = part
+			emitters += 1
+		end
+		-- Rounded lilac-grey stones breaking the surface at the step.
+		for _ = 1, 5 do
+			local off = side * rng:NextNumber(-CREEK_HALF * 0.85, CREEK_HALF * 0.85) + dir * rng:NextNumber(-3, 3)
+			local d = rng:NextNumber(1.4, 2.6)
+			local c = pos + off
+			Build.ball({
+				Name = "RiffleStone",
+				Diameter = d,
+				CFrame = CFrame.new(c.X, pos.Y - d * 0.3, c.Z),
+				Color = Build.vary(STONE, rng, 0.02, 0.05, 0.06),
+				Material = M.SmoothPlastic,
+				decor = true,
+				Parent = model,
+			})
+			if rng:NextNumber() < 0.5 then
+				Build.ball({
+					Name = "Moss",
+					Diameter = d * 0.62,
+					CFrame = CFrame.new(c.X, pos.Y - d * 0.3 + d * 0.26, c.Z),
+					Color = Build.vary(MOSS, rng, 0.02, 0.05, 0.06),
+					Material = M.SmoothPlastic,
+					decor = true,
+					Parent = model,
+				})
+			end
+		end
+	end
+
+	model.Parent = parent
+	return emitters
+end
+
+-------------------------------------------------------------------------------
+-- Build
+-------------------------------------------------------------------------------
+Terrain.lastStats = { calls = 0, chunks = 0, voxels = 0, seconds = 0, emitters = 0 }
+
 function Terrain.build(parent: Instance?)
-	local terrain = (workspace:FindFirstChildOfClass("Terrain") or workspace.Terrain) :: Terrain
 	local t0 = os.clock()
-	terrain:Clear()
+	local terrain = (workspace:FindFirstChildOfClass("Terrain") or (workspace :: any).Terrain) :: Terrain
+	local calls, chunks, voxels = 0, 0, 0
+	local evalTime, voxelTime = 0, 0
+	local lastYield = os.clock()
+	local N = CHUNK // VOXEL -- columns per chunk side
+	local startC = -ceil(EDGE_RADIUS / CHUNK) * CHUNK
 
-	-- 1. The village square: perfectly flat grass, top at Y = 0.
-	local chunk = FLAT_HALF * 2 / 4 -- 340
-	for i = 0, 3 do
-		for j = 0, 3 do
-			local cx = -FLAT_HALF + chunk * (i + 0.5)
-			local cz = -FLAT_HALF + chunk * (j + 0.5)
-			terrain:FillBlock(CFrame.new(cx, BASE_Y / 2, cz), Vector3.new(chunk, -BASE_Y, chunk), M.Grass)
-		end
-	end
+	for cx0 = startC, -startC - CHUNK, CHUNK do
+		for cz0 = startC, -startC - CHUNK, CHUNK do
+			-- Skip chunks entirely outside the world disc.
+			local nx = math.clamp(0, cx0, cx0 + CHUNK)
+			local nz = math.clamp(0, cz0, cz0 + CHUNK)
+			if nx * nx + nz * nz < EDGE_RADIUS * EDGE_RADIUS then
+				-- Pass 1: evaluate every column.
+				local tp = os.clock()
+				local heights = table.create(N * N, 0)
+				local waters = table.create(N * N, false) :: { any }
+				local mats = table.create(N * N, M.Air) :: { Enum.Material }
+				local present = table.create(N * N, false)
+				local hiY, loY = -math.huge, math.huge
+				for i = 0, N - 1 do
+					local x = cx0 + i * VOXEL + VOXEL / 2
+					for k = 0, N - 1 do
+						local z = cz0 + k * VOXEL + VOXEL / 2
+						local idx = i * N + k + 1
+						if x * x + z * z < EDGE_RADIUS * EDGE_RADIUS then
+							local h, w, dPlot, dPath, dc, r = evaluate(x, z)
+							heights[idx] = h
+							waters[idx] = w or false
+							mats[idx] = materialAt(x, z, h, w, dPlot, dPath, dc, r)
+							present[idx] = true
+							hiY = max(hiY, h, w or h)
+							loY = min(loY, h)
+						end
+					end
+				end
+				if hiY > -math.huge then
+					-- Floor: deep enough under the lowest column (and the village floor)
+					-- that neighbouring chunks never show a gap.
+					local bottom = min(FLOOR_Y, floor((loY - 10) / VOXEL) * VOXEL)
+					if loY > 20 then
+						bottom = floor((loY - 24) / VOXEL) * VOXEL
+					end
+					local top = ceil((hiY + 0.01) / VOXEL) * VOXEL + VOXEL
+					local ny = (top - bottom) // VOXEL
 
-	-- 2. Meadow cells. Each cell is a column up to its low edge plus a terrain
-	-- wedge rising to its high edge along the steeper axis, so slopes are
-	-- smooth ramps instead of stair steps. Very steep cells split into four.
-	-- (A wedge's full-height face is at local +Z and it slopes down to -Z.)
-	local function fillCell(x0: number, z0: number, size: number)
-		local cx, cz = x0 + size / 2, z0 + size / 2
-		local h00 = shapedHeight(x0, z0)
-		local h10 = shapedHeight(x0 + size, z0)
-		local h01 = shapedHeight(x0, z0 + size)
-		local h11 = shapedHeight(x0 + size, z0 + size)
-		local lo = min(h00, h10, h01, h11)
-		local hi = max(h00, h10, h01, h11)
-		if size > 10 and (hi - lo > 12 or (hi - lo > 2 and Terrain.distanceToWater(cx, cz) < 20)) then
-			local q = size / 2
-			fillCell(x0, z0, q)
-			fillCell(x0 + q, z0, q)
-			fillCell(x0, z0 + q, q)
-			fillCell(x0 + q, z0 + q, q)
-			return
-		end
-		local hc = shapedHeight(cx, cz)
-		local material = columnMaterial(cx, cz, hc)
-		if hi - lo <= 1.2 then
-			local h = (h00 + h10 + h01 + h11 + hc * 4) / 8
-			terrain:FillBlock(CFrame.new(cx, (BASE_Y + h) / 2, cz), Vector3.new(size, h - BASE_Y, size), material)
-			return
-		end
-		-- Edge averages
-		local west, east = (h00 + h01) / 2, (h10 + h11) / 2
-		local north, south = (h00 + h10) / 2, (h01 + h11) / 2
-		local low, high, yaw
-		if abs(east - west) >= abs(south - north) then
-			if east > west then
-				low, high, yaw = west, east, math.pi / 2 -- uphill toward +X
-			else
-				low, high, yaw = east, west, -math.pi / 2
+					evalTime += os.clock() - tp
+					tp = os.clock()
+					-- Pass 2: voxel arrays [x][y][z].
+					local matArr = table.create(N)
+					local occArr = table.create(N)
+					for i = 1, N do
+						local mx = table.create(ny)
+						local ox = table.create(ny)
+						for j = 1, ny do
+							mx[j] = table.create(N, M.Air)
+							ox[j] = table.create(N, 0)
+						end
+						matArr[i] = mx
+						occArr[i] = ox
+						for k = 1, N do
+							local idx = (i - 1) * N + k
+							if present[idx] then
+								local h = heights[idx]
+								local w = waters[idx]
+								local mat = mats[idx]
+								for j = 1, ny do
+									local y0 = bottom + (j - 1) * VOXEL
+									if y0 >= h and (not w or y0 >= w) then
+										break
+									end
+									local solid = clamp01((h - y0) / VOXEL)
+									if w and w > y0 then
+										local wf = clamp01((w - y0) / VOXEL)
+										if solid >= 0.5 then
+											mx[j][k] = mat
+											ox[j][k] = solid
+										elseif wf > solid then
+											mx[j][k] = M.Water
+											ox[j][k] = wf
+										elseif solid > 0 then
+											mx[j][k] = mat
+											ox[j][k] = solid
+										end
+									elseif solid > 0 then
+										mx[j][k] = mat
+										ox[j][k] = solid
+									end
+								end
+							end
+						end
+					end
+					local region = Region3.new(Vector3.new(cx0, bottom, cz0), Vector3.new(cx0 + CHUNK, top, cz0 + CHUNK))
+					voxelTime += os.clock() - tp
+					terrain:WriteVoxels(region, VOXEL, matArr, occArr)
+					calls += 1
+					chunks += 1
+					voxels += N * N * ny
+				end
+				if os.clock() - lastYield > 0.2 then
+					task.wait()
+					lastYield = os.clock()
+				end
 			end
-		else
-			if south > north then
-				low, high, yaw = north, south, 0 -- uphill toward +Z
-			else
-				low, high, yaw = south, north, math.pi
-			end
-		end
-		-- Lift the ramp so its mid-height matches the centre sample.
-		local adjust = hc - (low + high) / 2
-		low += adjust
-		high += adjust
-		terrain:FillBlock(CFrame.new(cx, (BASE_Y + low) / 2, cz), Vector3.new(size, low - BASE_Y, size), material)
-		if high - low > 0.05 then
-			terrain:FillWedge(
-				CFrame.new(cx, (low + high) / 2, cz) * CFrame.Angles(0, yaw, 0),
-				Vector3.new(size, high - low, size),
-				material
-			)
 		end
 	end
 
-	local n = floor(WORLD_HALF * 2 / COL)
-	local half = COL / 2
-	for i = 0, n - 1 do
-		local x0 = -WORLD_HALF + i * COL
-		for j = 0, n - 1 do
-			local z0 = -WORLD_HALF + j * COL
-			local cx, cz = x0 + half, z0 + half
-			if not (abs(cx) < FLAT_HALF and abs(cz) < FLAT_HALF) then
-				fillCell(x0, z0, COL)
-				Build.throttle(400)
-			end
-		end
-	end
+	local emitters = buildCreekFlow(parent or workspace)
 
-	-- 3. Rock outcrops layered on the hills, each with a grassy/mossy skirt.
-	for _, o in outcrops do
-		terrain:FillBall(Vector3.new(o.x, o.y, o.z), o.r, o.material)
-	end
-
-	-- 4. Water: all water balls first, then the air above every water level.
-	for _, l in lobes do
-		terrain:FillBall(Vector3.new(l.x, l.level + l.c, l.z), l.r, M.Water)
-	end
-	for _, l in lobes do
-		local top = 14
-		terrain:FillCylinder(CFrame.new(l.x, l.level + top / 2, l.z), top, l.r, M.Air)
-	end
-
-	if parent then
-		terrain:SetAttribute("FV_TerrainBuildSeconds", os.clock() - t0)
-	end
+	local seconds = os.clock() - t0
+	Terrain.lastStats = { calls = calls, chunks = chunks, voxels = voxels, seconds = seconds, emitters = emitters, evalSeconds = evalTime, voxelSeconds = voxelTime }
+	print(string.format("[Farmerville] Terrain: %d WriteVoxels calls, %d voxels, %d creek emitters, %.2fs", calls, voxels, emitters, seconds))
 end
 
 return Terrain

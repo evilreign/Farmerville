@@ -16,6 +16,7 @@
 local Build = require(script.Parent.Util.Build)
 local Catalog = require(script.Parent.Config.Catalog)
 local Progression = require(script.Parent.Config.Progression)
+local Style = require(script.Parent.Util.Style)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
 -- staying inside `size`. rng is seeded per item id so the same item always
@@ -84,6 +85,7 @@ function Models.build(itemId: string): Model
 	end
 	Build.root(model, item.size)
 	model:SetAttribute("ItemId", itemId)
+	Style.apply(model)
 	return model
 end
 
@@ -109,6 +111,7 @@ function Models.buildFence(itemId: string, length: number): Model
 	Build.root(model, Vector3.new(length, height, 1.2))
 	model:SetAttribute("ItemId", itemId)
 	model:SetAttribute("FenceLength", length)
+	Style.apply(model)
 	return model
 end
 
@@ -135,6 +138,7 @@ function Models.buildBarn(tierNumber: number): Model
 	local root = Build.root(model, Vector3.new(footprint.X, totalHeight, footprint.Y))
 	root.CanQuery = false -- the barn is selected through its walls/floors, not its bounding box
 	model:SetAttribute("BarnTier", tierNumber)
+	Style.apply(model)
 	return model
 end
 
@@ -157,6 +161,7 @@ function Models.buildCrate(crateId: string): Model
 	end
 	Build.root(model, size)
 	model:SetAttribute("CrateId", crateId)
+	Style.apply(model)
 	return model
 end
 

@@ -187,7 +187,7 @@ function Net.dispatch(player: any, action: any, payload: any)
 	if type(result) ~= "table" or type(result.ok) ~= "boolean" then
 		return Net.fail("Something went wrong. Please try again.")
 	end
-	-- Read-only actions (GetEnclosure, TeleportHome) set noStateChange.
+	-- Read-only actions (GetEnclosure, TeleportHome, TeleportToShop) set noStateChange.
 	if result.ok and not result.noStateChange then
 		PlayerData.markDirty(player)
 		Net.pushState(player)

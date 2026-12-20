@@ -39,10 +39,19 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
 | `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
-| `TeleportHome` | `{}` | – |
+| `TeleportHome` | `{}` | – (moves the character to the front of its own plot) |
+| `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
+Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's
+position is where the bottom of the item goes: send Y = 0 (plot-local, which is world
+Y = 0) for the ground, or the top of a floor/item to stack. Heights within 0.15 studs of
+the ground (down to −1) are snapped to exactly 0 so bases sit flush. The barn and fences
+always stand at Y = 0.
+Plots are rotated (`WorldLayout.PLOTS[i].cframe` has an arbitrary yaw); all footprint
+checks happen in plot-local space, so clients should snap/rotate relative to the plot's
+cframe for nice alignment.
 The server checks the item's rotated footprint is inside the unlocked land
 square and that it is between the ground and `Progression.MAX_BUILD_HEIGHT`.
 Items may overlap and may be stacked on barns, floors or other items.
@@ -52,12 +61,12 @@ Items may overlap and may be stacked on barns, floors or other items.
 ```
 Workspace.Plots
   Plot_<id>  (Model, attributes: PlotId, OwnerUserId (0 if free), OwnerName, LandTier, LandSize)
-    Land     (Folder: the unlocked ground pad, border and corner markers; pad parts have attribute BuildSurface = true)
-    Locked   (Folder: the still-locked land visuals)
+    Land     (Folder: the unlocked ground pad (Pad, top at Y = 0, attribute BuildSurface = true), log edging, corner posts with lanterns)
+    Locked   (Folder: ClaimMarkers (flag stakes + string round the claim, gap at the front gate) and Scatter (boulders, bushes, flowers))
     Barn     (Model from Models.buildBarn, attributes Uid = "barn", BarnTier)
     Items    (Folder)
       <Model> (from Models.build / Models.buildFence, attributes Uid, ItemId, [FenceLength])
-    Sign     (Model: the owner sign at the plot's front)
+    Sign     (Model: the owner sign inside the claim near its front, beside the village's gate; Board has SurfaceGui SignGui_Front with Title/Subtitle labels)
 ```
 
 Placed fence sections run along their model's local X axis; the two ends are
@@ -65,6 +74,10 @@ Placed fence sections run along their model's local X axis; the two ends are
 
 ## Shops
 
-Shop NPCs live under `Workspace.Pavilion.NPCs`. Each has a `ProximityPrompt`
+`TeleportToShop` reads `Workspace.Market.ShopSpots.<shopId>`: a BasePart (or Model) resting on
+the ground in front of each stall with its LookVector facing the NPC. If missing, the server
+falls back to a point on the market lane.
+
+Shop NPCs live under `Workspace.Market.NPCs`. Each has a `ProximityPrompt`
 with attribute `ShopId` (see `src/shared/Config/Shops.luau`). The client listens
 to `ProximityPromptService.PromptTriggered` and opens the matching shop window.

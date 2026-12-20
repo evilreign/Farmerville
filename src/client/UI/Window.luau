@@ -16,27 +16,30 @@ local Fonts = Theme.Fonts
 
 Window.current = nil :: any
 
-local screenRoot: Frame? = nil
-local dim: TextButton? = nil
+local screenRoot: Frame? = nil -- windows (respects the top bar)
+local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
 
 function Window.init()
 	if screenRoot then
 		return
 	end
-	local _, root = C.screen("FV_Windows", 20, true)
+	-- The dim layer covers the whole screen; windows live in a second
+	-- ScreenGui that keeps clear of the Roblox top bar on every device.
+	local _, dimRoot = C.screen("FV_WindowDim", 20, true)
+	local _, root = C.screen("FV_Windows", 21)
 	screenRoot = root
 	local d = C.make("TextButton", {
 		Name = "Dim",
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.fromRGB(10, 7, 5),
+		BackgroundColor3 = Colors.dim,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		Visible = false,
 		ZIndex = 0,
-		Parent = root,
+		Parent = dimRoot,
 	})
 	-- tapping outside the window closes it
 	d.Activated:Connect(function()
@@ -93,7 +96,7 @@ function Window.open(def: { [string]: any })
 		end
 	end
 	serial += 1
-	local accent: Color3 = def.accent or Colors.gold
+	local accent: Color3 = def.accent or Colors.leaf
 	local width = def.width or 1000
 	local height = def.height or 640
 
@@ -108,13 +111,15 @@ function Window.open(def: { [string]: any })
 	})
 	local constraint = Instance.new("UISizeConstraint")
 	constraint.MaxSize = Vector2.new(width, height)
-	constraint.MinSize = Vector2.new(math.min(560, width), math.min(360, height))
+	-- small enough for phones in landscape (the root is already UI-scaled)
+	constraint.MinSize = Vector2.new(math.min(480, width), math.min(300, height))
 	constraint.Parent = holder
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.9
 	scale.Parent = holder
 
-	-- Header: a carved plank with the shop's accent colour band and brass rivets
+	-- Header: a soft wash of the shop's accent colour over the frosted panel,
+	-- an accent badge, dark slate title text and a hairline underneath.
 	local header = C.frame({
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, 74),
@@ -124,52 +129,60 @@ function Window.open(def: { [string]: any })
 		Parent = body,
 	})
 	Theme.corner(header, Theme.Radius.large)
+	local wash = Theme.tint(accent, 0.8)
 	Theme.gradientSeq(header, {
-		{ 0, Theme.shade(accent, 0.12) },
-		{ 0.55, accent },
-		{ 1, Theme.shade(accent, -0.35) },
-	}, 90)
+		{ 0, wash },
+		{ 0.6, Theme.tint(accent, 0.9) },
+		{ 1, Colors.panel },
+	}, 0)
 	-- square off the header's bottom corners
 	local headerFill = C.frame({
 		Name = "Fill",
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.new(0, 0, 1, -16),
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 1, -18),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.shade(accent, -0.35),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 2,
 		Parent = header,
 	})
-	headerFill.BorderSizePixel = 0
-	-- dark wood strip under the header with a brass line
-	local trim = C.frame({
-		Name = "Trim",
-		Size = UDim2.new(1, 0, 0, 5),
+	Theme.gradientSeq(headerFill, {
+		{ 0, wash },
+		{ 0.6, Theme.tint(accent, 0.9) },
+		{ 1, Colors.panel },
+	}, 0)
+	local hairline = C.frame({
+		Name = "Hairline",
+		Size = UDim2.new(1, 0, 0, 2),
 		Position = UDim2.new(0, 0, 1, 0),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Colors.gold,
+		BackgroundTransparency = 0.35,
+		BackgroundColor3 = accent,
 		ZIndex = 3,
 		Parent = header,
 	})
-	Theme.gradient(trim, Colors.goldBright, Colors.goldDark)
-	-- rivets
-	for i, x in { 14, -14 } do
-		local rivet = C.frame({
-			Name = "Rivet" .. i,
-			Size = UDim2.fromOffset(8, 8),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(if x > 0 then 0 else 1, x, 0, 14),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Colors.goldBright,
-			ZIndex = 3,
-			Parent = header,
-		})
-		Theme.corner(rivet, 999)
-		Theme.stroke(rivet, Colors.goldDark, 1, 0)
-	end
+	local hairFade = Instance.new("UIGradient")
+	hairFade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.7, 0.4),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	hairFade.Parent = hairline
+	-- accent badge
+	local badge = C.frame({
+		Name = "Badge",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 20, 0.5, 0),
+		Size = UDim2.fromOffset(10, 40),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = accent,
+		ZIndex = 3,
+		Parent = header,
+	})
+	Theme.corner(badge, 999)
+	Theme.gradient(badge, Theme.shade(accent, 0.2), Theme.shade(accent, -0.15))
 
 	local titleBlock = C.frame({
 		Name = "TitleBlock",
-		Position = UDim2.fromOffset(28, 8),
+		Position = UDim2.fromOffset(42, 8),
 		Size = UDim2.new(1, -110, 1, -12),
 		ZIndex = 3,
 		Parent = header,
@@ -179,13 +192,11 @@ function Window.open(def: { [string]: any })
 		Name = "Title",
 		Text = def.title or "",
 		FontFace = Fonts.headingHeavy,
-		TextSize = 30,
-		TextColor3 = Colors.white,
-		TextStrokeColor3 = Color3.fromRGB(30, 18, 10),
-		TextStrokeTransparency = 0.55,
+		TextSize = 26,
+		TextColor3 = Colors.text,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, 0, 0, 36),
+		Size = UDim2.new(1, 0, 0, 32),
 		LayoutOrder = 1,
 		ZIndex = 3,
 		Parent = titleBlock,
@@ -195,8 +206,7 @@ function Window.open(def: { [string]: any })
 		Text = def.subtitle or "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Color3.fromRGB(255, 244, 224),
-		TextTransparency = 0.1,
+		TextColor3 = Colors.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, 0, 0, 20),
@@ -246,7 +256,7 @@ function Window.open(def: { [string]: any })
 
 	if dim then
 		dim.Visible = true
-		Theme.tween(dim, 0.2, { BackgroundTransparency = 0.45 })
+		Theme.tween(dim, 0.2, { BackgroundTransparency = 0.62 })
 	end
 	Theme.tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
 	Theme.tween(holder, 0.22, { Position = UDim2.fromScale(0.5, 0.5) })

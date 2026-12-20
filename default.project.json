@@ -23,11 +23,12 @@
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 256,
-        "StreamingTargetRadius": 1024
+        "StreamingTargetRadius": 1400
       },
       "Terrain": {
         "$properties": {
-          "Decoration": true
+          "Decoration": true,
+          "GrassLength": 0.55
         }
       }
     },
@@ -39,28 +40,52 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "ClockTime": 15.2,
-        "GeographicLatitude": 35,
-        "Brightness": 3,
-        "ExposureCompensation": 0.1,
-        "Ambient": [0.204, 0.180, 0.173],
-        "OutdoorAmbient": [0.518, 0.471, 0.408],
-        "ColorShift_Top": [1.0, 0.894, 0.745],
-        "ColorShift_Bottom": [0, 0, 0],
+        "ClockTime": 14.4,
+        "GeographicLatitude": 30,
+        "Brightness": 2.6,
+        "ExposureCompensation": 0.15,
+        "Ambient": [
+          0.376,
+          0.392,
+          0.439
+        ],
+        "OutdoorAmbient": [
+          0.588,
+          0.62,
+          0.69
+        ],
+        "ColorShift_Top": [
+          1.0,
+          0.941,
+          0.839
+        ],
+        "ColorShift_Bottom": [
+          0,
+          0,
+          0
+        ],
         "EnvironmentDiffuseScale": 1,
         "EnvironmentSpecularScale": 1,
-        "ShadowSoftness": 0.25,
+        "ShadowSoftness": 0.55,
         "GlobalShadows": true
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Offset": 0.2,
-          "Color": [0.8, 0.737, 0.643],
-          "Decay": [0.431, 0.447, 0.502],
-          "Glare": 0.35,
-          "Haze": 1.6
+          "Density": 0.32,
+          "Offset": 0.12,
+          "Color": [
+            0.808,
+            0.871,
+            0.933
+          ],
+          "Decay": [
+            0.69,
+            0.745,
+            0.839
+          ],
+          "Glare": 0.15,
+          "Haze": 1.35
         }
       },
       "Sky": {
@@ -75,33 +100,37 @@
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.55,
-          "Size": 28,
-          "Threshold": 1.7
+          "Intensity": 0.42,
+          "Size": 40,
+          "Threshold": 1.25
         }
       },
       "SunRays": {
         "$className": "SunRaysEffect",
         "$properties": {
-          "Intensity": 0.06,
-          "Spread": 0.75
+          "Intensity": 0.04,
+          "Spread": 0.9
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.02,
-          "Contrast": 0.12,
-          "Saturation": 0.1,
-          "TintColor": [1.0, 0.961, 0.902]
+          "Brightness": 0.03,
+          "Contrast": 0.02,
+          "Saturation": 0.18,
+          "TintColor": [
+            1.0,
+            0.98,
+            0.941
+          ]
         }
       },
       "DepthOfField": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FarIntensity": 0.15,
-          "FocusDistance": 70,
-          "InFocusRadius": 140,
+          "FarIntensity": 0.28,
+          "FocusDistance": 90,
+          "InFocusRadius": 260,
           "NearIntensity": 0
         }
       }

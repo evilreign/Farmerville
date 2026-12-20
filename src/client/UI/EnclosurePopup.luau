@@ -108,8 +108,8 @@ local function line(parent: Instance, text: string, opts: { [string]: any }): Te
 		Name = opts.Name or "Line",
 		Text = text,
 		FontFace = opts.font or Fonts.bodyBold,
-		TextSize = opts.size or 15,
-		TextColor3 = opts.color or Colors.ink,
+		TextSize = opts.size or 16,
+		TextColor3 = opts.color or Colors.text,
 		TextXAlignment = opts.align or Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -120,7 +120,39 @@ local function line(parent: Instance, text: string, opts: { [string]: any }): Te
 end
 
 local function hex(c: Color3): string
-	return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+	return Theme.hex(c)
+end
+
+-- Status pill colours: soft tint background, dark readable text.
+local STATUS = {
+	measuring = { bg = Colors.inset, fg = Colors.textDim, stroke = Colors.line },
+	error = { bg = Colors.coralSoft, fg = Colors.coralDeep, stroke = Colors.coral },
+	enclosed = { bg = Colors.leafSoft, fg = Colors.leafDeep, stroke = Colors.leaf },
+	open = { bg = Colors.skySoft, fg = Colors.skyDeep, stroke = Colors.sky },
+}
+
+local function paintStatus(pill: Frame, kind: string, text: string)
+	local st = STATUS[kind] or STATUS.measuring
+	pill.BackgroundColor3 = st.bg
+	local stroke = pill:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = st.stroke
+	end
+	local label = pill:FindFirstChild("Text") :: TextLabel?
+	if label then
+		label.Text = text
+		label.TextColor3 = st.fg
+	end
+end
+
+-- Top of the usable screen in the popup's (full-screen, UI-scaled) space:
+-- keeps the card clear of the Roblox top bar.
+local function safeTop(scale: number): number
+	local inset = Vector2.new(0, 58)
+	pcall(function()
+		inset = game:GetService("GuiService"):GetGuiInset()
+	end)
+	return inset.Y / math.max(scale, 0.01) + 10
 end
 
 function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
@@ -145,15 +177,16 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	end)
 	local virtualSize = viewport / s
 	local pos = (screenPosition or viewport / 2) / s
+	local top = safeTop(s)
 	local x = math.clamp(pos.X + 24, 12, math.max(12, virtualSize.X - CARD_W - 12))
-	local y = math.clamp(pos.Y - 60, 12, math.max(12, virtualSize.Y - 330))
+	local y = math.clamp(pos.Y - 60, top, math.max(top, virtualSize.Y - 350))
 
 	local holder, body = C.panel({
 		Name = "EnclosureCard",
 		Position = UDim2.fromOffset(x, y),
 		Size = UDim2.fromOffset(CARD_W, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		style = "parchment",
+		style = "card",
 		shadowStrength = 1.3,
 		Parent = root,
 	})
@@ -166,13 +199,13 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	Theme.list(body, Enum.FillDirection.Vertical, 6)
 
 	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
-	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = body })
-	local statusPill = C.pill("MEASURING...", Colors.woodDark, Colors.text, { textSize = 12, Parent = header })
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body })
+	local statusPill = C.pill("MEASURING...", Colors.inset, Colors.textDim, { textSize = 14, stroke = Colors.line, Parent = header })
 	local close = C.closeButton(header, function()
 		EnclosurePopup.hide()
 	end)
-	close.Size = UDim2.fromOffset(28, 28)
-	close.TextSize = 14
+	close.Size = UDim2.fromOffset(30, 30)
+	close.TextSize = 18
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, 0, 0, -2)
 
@@ -185,7 +218,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	})
 	Theme.list(content, Enum.FillDirection.Vertical, 6)
 	line(content, if item then item.name else "Fence", { font = Fonts.heading, size = 18, order = 1 })
-	line(content, "Measuring the pen...", { color = Colors.inkSoft, order = 2 })
+	line(content, "Measuring the pen...", { color = Colors.textDim, order = 2 })
 
 	current = { maid = maid, card = holder, uid = uid }
 
@@ -212,7 +245,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 
 	-- outline the connected sections
 	local sections = EnclosurePopup.connectedSections(fence)
-	local outlineColor = Color3.fromRGB(255, 220, 120)
+	local outlineColor = Color3.fromRGB(255, 236, 170)
 	local boxes = {}
 	for _, section in sections do
 		local box = Instance.new("SelectionBox")
@@ -236,11 +269,9 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 				child:Destroy()
 			end
 		end
-		local pillText = statusPill:FindFirstChild("Text") :: TextLabel
 		if not result.ok then
-			statusPill.BackgroundColor3 = Colors.redDark
-			pillText.Text = "ERROR"
-			line(content, result.error or "Couldn't measure this fence.", { color = Colors.red, order = 1 })
+			paintStatus(statusPill, "error", "ERROR")
+			line(content, result.error or "Couldn't measure this fence.", { color = Colors.coralDeep, order = 1 })
 			return
 		end
 		local fenceName = if type(result.fenceName) == "string" then result.fenceName elseif item then item.name else "Fence"
@@ -250,8 +281,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		local sectionCount = tonumber(result.sections) or #sections
 
 		if result.enclosed then
-			statusPill.BackgroundColor3 = Colors.greenDark
-			pillText.Text = "ENCLOSED PEN"
+			paintStatus(statusPill, "enclosed", "ENCLOSED PEN")
 			local units = tonumber(result.units) or 0
 			local big = C.frame({ Name = "Big", Size = UDim2.new(1, 0, 0, 62), LayoutOrder = 1, Parent = content })
 			Theme.list(big, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
@@ -260,7 +290,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 				Text = Util.round1(units),
 				FontFace = Fonts.numberHeavy,
 				TextSize = 56,
-				TextColor3 = Colors.ink,
+				TextColor3 = Colors.text,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 62),
 				TextWrapped = false,
@@ -272,7 +302,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 				Text = "units",
 				FontFace = Fonts.heading,
 				TextSize = 24,
-				TextColor3 = Colors.inkSoft,
+				TextColor3 = Colors.textDim,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 46),
 				TextWrapped = false,
@@ -280,25 +310,24 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 				Parent = big,
 			})
 			local area = tonumber(result.areaStuds) or units * Progression.SQ_STUDS_PER_UNIT
-			line(content, string.format("%s square studs  |  %d sections", Util.commas(area), sectionCount), { color = Colors.inkSoft, order = 2 })
-			line(content, string.format("%s  |  Tier %d", fenceName, tier), { order = 3 })
-			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font> animals", hex(Theme.shade(rarityInfo.color, -0.25)), rarityInfo.name), { rich = true, size = 17, order = 4 })
-			local divider = C.divider({ LayoutOrder = 5, BackgroundColor3 = Colors.goldDark })
+			line(content, string.format("%s square studs  ·  %d sections", Util.commas(area), sectionCount), { color = Colors.textDim, order = 2 })
+			line(content, string.format("%s  ·  Tier %d", fenceName, tier), { order = 3 })
+			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font> animals", hex(C.rarityTextColor(rarityInfo.name, Colors.card)), rarityInfo.name), { rich = true, size = 17, order = 4 })
+			local divider = C.divider({ LayoutOrder = 5 })
 			divider.Parent = content
-			line(content, "1 unit = 4 x 4 studs. An animal needing 15 units fits in a 20 unit pen.", { font = Fonts.body, size = 13, color = Colors.inkSoft, order = 6 })
+			line(content, "1 unit = 4 x 4 studs. An animal needing 15 units fits in a 20 unit pen.", { font = Fonts.body, size = 14, color = Colors.textDim, order = 6 })
 			for _, box in boxes do
 				box.Color3 = Color3.fromRGB(140, 230, 110)
 				box.SurfaceColor3 = Color3.fromRGB(140, 230, 110)
 			end
 		else
-			statusPill.BackgroundColor3 = Color3.fromRGB(150, 100, 30)
-			pillText.Text = "OPEN FENCE"
+			paintStatus(statusPill, "open", "OPEN FENCE")
 			line(content, fenceName, { font = Fonts.heading, size = 18, order = 1 })
 			line(content, "Not a closed pen yet - connect the ends to enclose an area.", { order = 2 })
 			line(content, string.format("This run has %d section%s. Tip: in build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s"), {
 				font = Fonts.body,
-				size = 13,
-				color = Colors.inkSoft,
+				size = 14,
+				color = Colors.textDim,
 				order = 3,
 			})
 		end

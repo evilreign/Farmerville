@@ -1,4 +1,7 @@
--- Client bootstrap: wires the network, state, HUD, shops, build mode and animator.
+-- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
+-- the travel menu and the animator.
+-- Keys: B build, I bag, K travel menu (market stalls / square / home), H home,
+--       F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -8,6 +11,7 @@ local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
+local Flight = require(script.Parent.Flight)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
@@ -15,6 +19,8 @@ local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
+local TeleportMenu = require(script.Parent.UI.TeleportMenu)
+local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 
@@ -83,9 +89,27 @@ function App.start(player: Player?)
 		onInventory = function()
 			Inventory.toggle()
 		end,
+		onMarket = function()
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			TeleportMenu.toggle()
+		end,
+		onFly = function()
+			Flight.toggle()
+		end,
 		onHome = teleportHome,
 		onDevCoins = devCoins,
 	})
+	TeleportMenu.setHomeHandler(teleportHome)
+
+	-- flight (F / HUD button / mobile buttons)
+	Flight.init(localPlayer)
+	FlightControls.init()
+	Flight.Changed:Connect(function(flying, fast)
+		Hud.setFlying(flying, fast)
+		FlightControls.setVisible(flying)
+	end)
 	BuildMode.Changed:Connect(function(active)
 		Hud.setBuildActive(active)
 		if active then
@@ -104,7 +128,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. Press B to build.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. B to build, F to fly, K to travel.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
@@ -150,7 +174,13 @@ function App.start(player: Player?)
 			Inventory.toggle()
 		elseif key == Enum.KeyCode.H then
 			teleportHome()
+		elseif key == Enum.KeyCode.K then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			TeleportMenu.toggle()
 		end
+		-- F (flight) and V (fast flight) are handled by Flight
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then

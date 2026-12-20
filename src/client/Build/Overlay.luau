@@ -15,10 +15,11 @@ local folder: Folder? = nil
 local shownKey = ""
 
 local GRID = 4
-local MINOR_COLOR = Color3.fromRGB(255, 244, 214)
-local MAJOR_COLOR = Color3.fromRGB(255, 228, 160)
-local EDGE_COLOR = Color3.fromRGB(255, 200, 96)
-local CLAIM_COLOR = Color3.fromRGB(200, 230, 255)
+-- soft, light colours that read on the bright grass without looking harsh
+local MINOR_COLOR = Color3.fromRGB(255, 255, 248)
+local MAJOR_COLOR = Color3.fromRGB(238, 252, 224)
+local EDGE_COLOR = Color3.fromRGB(176, 236, 150)
+local CLAIM_COLOR = Color3.fromRGB(206, 232, 255)
 
 local function linePart(parent: Instance, cf: CFrame, size: Vector3, color: Color3, transparency: number, neon: boolean)
 	local p = Instance.new("Part")

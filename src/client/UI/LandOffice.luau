@@ -24,8 +24,8 @@ local function statRow(parent: Instance, label: string, layoutOrder: number): Te
 	C.label({
 		Text = label,
 		FontFace = Fonts.bodyBold,
-		TextSize = 15,
-		TextColor3 = Colors.inkSoft,
+		TextSize = 16,
+		TextColor3 = Colors.textDim,
 		Size = UDim2.new(0.55, 0, 1, 0),
 		TextWrapped = false,
 		Parent = row,
@@ -34,8 +34,8 @@ local function statRow(parent: Instance, label: string, layoutOrder: number): Te
 		Name = "Value",
 		Text = "",
 		FontFace = Fonts.number,
-		TextSize = 15,
-		TextColor3 = Colors.ink,
+		TextSize = 16,
+		TextColor3 = Colors.text,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -51,7 +51,7 @@ local function sectionTitle(parent: Instance, text: string, layoutOrder: number)
 		Text = text,
 		FontFace = Fonts.headingHeavy,
 		TextSize = 22,
-		TextColor3 = Colors.ink,
+		TextColor3 = Colors.text,
 		Size = UDim2.new(1, 0, 0, 28),
 		LayoutOrder = layoutOrder,
 		Parent = parent,
@@ -68,17 +68,17 @@ local function pips(parent: Instance, count: number, layoutOrder: number)
 			Name = "Pip" .. i,
 			Size = UDim2.new(1 / count, -4, 0, 10),
 			BackgroundTransparency = 0,
-			BackgroundColor3 = Colors.parchmentDark,
+			BackgroundColor3 = Colors.insetDeep,
 			LayoutOrder = i,
 			Parent = row,
 		})
 		Theme.corner(pip, 999)
-		Theme.stroke(pip, Colors.goldDark, 1, 0.4)
+		Theme.stroke(pip, Colors.line, 1, 0)
 		list[i] = pip
 	end
 	return function(filled: number)
 		for i, pip in list do
-			pip.BackgroundColor3 = if i <= filled then Colors.gold else Colors.parchmentDark
+			pip.BackgroundColor3 = if i <= filled then Colors.leaf else Colors.insetDeep
 		end
 	end
 end
@@ -88,7 +88,7 @@ local function column(parent: Instance, name: string, position: UDim2, size: UDi
 		Name = name,
 		Position = position,
 		Size = size,
-		style = "parchment",
+		style = "card",
 		shadowStrength = 0.8,
 		Parent = parent,
 	})
@@ -124,22 +124,22 @@ function LandOffice.open(shop: any)
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromOffset(190, 190),
 				BackgroundTransparency = 0,
-				BackgroundColor3 = Color3.fromRGB(150, 138, 110),
+				BackgroundColor3 = Color3.new(1, 1, 1),
 				Parent = mapHolder,
 			})
-			Theme.corner(map, 8)
-			Theme.stroke(map, Colors.goldDark, 2, 0.2)
-			Theme.gradient(map, Color3.fromRGB(168, 150, 116), Color3.fromRGB(132, 118, 92), 45)
+			Theme.corner(map, 10)
+			Theme.stroke(map, Colors.lineStrong, 1.5, 0)
+			Theme.gradient(map, Color3.fromRGB(226, 236, 216), Color3.fromRGB(204, 218, 194), 45)
 			local nextSquare = C.frame({
 				Name = "Next",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				BackgroundTransparency = 0.55,
-				BackgroundColor3 = Color3.fromRGB(150, 196, 96),
+				BackgroundColor3 = Colors.leaf,
 				Parent = map,
 			})
-			Theme.corner(nextSquare, 4)
-			local nextStroke = Theme.stroke(nextSquare, Color3.fromRGB(240, 250, 210), 2, 0.1)
+			Theme.corner(nextSquare, 6)
+			local nextStroke = Theme.stroke(nextSquare, Colors.leafDark, 2, 0.2)
 			local currentSquare = C.frame({
 				Name = "Current",
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -148,20 +148,20 @@ function LandOffice.open(shop: any)
 				BackgroundColor3 = Color3.new(1, 1, 1),
 				Parent = map,
 			})
-			Theme.corner(currentSquare, 4)
-			Theme.gradient(currentSquare, Color3.fromRGB(118, 164, 70), Color3.fromRGB(84, 128, 50), 45)
-			Theme.stroke(currentSquare, Color3.fromRGB(46, 74, 30), 1.5, 0)
+			Theme.corner(currentSquare, 6)
+			Theme.gradient(currentSquare, Color3.fromRGB(150, 205, 110), Color3.fromRGB(98, 170, 82), 45)
+			Theme.stroke(currentSquare, Colors.leafDark, 1.5, 0)
 			local barnDot = C.frame({
 				Name = "Barn",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromOffset(14, 18),
 				BackgroundTransparency = 0,
-				BackgroundColor3 = Color3.fromRGB(142, 52, 40),
+				BackgroundColor3 = Color3.fromRGB(196, 82, 64),
 				Parent = currentSquare,
 			})
-			Theme.corner(barnDot, 3)
-			Theme.stroke(barnDot, Color3.fromRGB(70, 24, 18), 1, 0)
+			Theme.corner(barnDot, 4)
+			Theme.stroke(barnDot, Colors.white, 1.5, 0)
 
 			local landSize = statRow(land, "Current size", 4)
 			local landUnits = statRow(land, "Usable area", 5)
@@ -194,13 +194,14 @@ function LandOffice.open(shop: any)
 				Parent = barnTop,
 			})
 			Theme.corner(previewArea, 10)
-			Viewport.backdrop(previewArea, Color3.fromRGB(150, 190, 220))
-			Theme.stroke(previewArea, Colors.goldDark, 1.5, 0.3)
-			local previewCaption = C.pill("NEXT TIER", Color3.fromRGB(40, 30, 22), Colors.goldBright, {
+			Viewport.backdrop(previewArea, Colors.sky)
+			Theme.stroke(previewArea, Colors.line, 1.5, 0)
+			local previewCaption = C.pill("NEXT TIER", Colors.white, Colors.text, {
 				Position = UDim2.fromOffset(6, 6),
 				ZIndex = 3,
-				textSize = 11,
-				transparency = 0.2,
+				textSize = 14,
+				transparency = 0.05,
+				stroke = Colors.line,
 				Parent = previewArea,
 			})
 			local previewCaptionText = previewCaption:FindFirstChild("Text") :: TextLabel
@@ -218,7 +219,7 @@ function LandOffice.open(shop: any)
 				Text = "",
 				FontFace = Fonts.heading,
 				TextSize = 19,
-				TextColor3 = Colors.ink,
+				TextColor3 = Colors.text,
 				Size = UDim2.new(1, 0, 0, 26),
 				TextWrapped = false,
 				TextTruncate = Enum.TextTruncate.AtEnd,
@@ -231,14 +232,14 @@ function LandOffice.open(shop: any)
 			local barnPen = statRow(nowBox, "Outdoor pen", 5)
 			local barnTotal = statRow(nowBox, "Total space", 6)
 
-			local divider = C.divider({ LayoutOrder = 4, BackgroundColor3 = Colors.goldDark })
+			local divider = C.divider({ LayoutOrder = 4 })
 			divider.Parent = barn
 			local nextTitle = C.label({
 				Name = "NextTitle",
 				Text = "",
 				FontFace = Fonts.heading,
 				TextSize = 17,
-				TextColor3 = Colors.ink,
+				TextColor3 = Colors.text,
 				Size = UDim2.new(1, 0, 0, 24),
 				LayoutOrder = 5,
 				Parent = barn,
@@ -247,9 +248,9 @@ function LandOffice.open(shop: any)
 				Name = "NextStats",
 				Text = "",
 				FontFace = Fonts.bodyBold,
-				TextSize = 15,
-				TextColor3 = Colors.inkSoft,
-				Size = UDim2.new(1, 0, 0, 40),
+				TextSize = 16,
+				TextColor3 = Colors.textDim,
+				Size = UDim2.new(1, 0, 0, 44),
 				TextYAlignment = Enum.TextYAlignment.Top,
 				RichText = true,
 				LayoutOrder = 6,
@@ -296,7 +297,7 @@ function LandOffice.open(shop: any)
 					if not landBusy then
 						landApi.setText("Expand Land")
 						landApi.setEnabled(true)
-						landApi.setStyle(if affordable then "success" else "wood")
+						landApi.setStyle(if affordable then "primary" else "neutral")
 					end
 				else
 					nextSquare.Visible = false
@@ -337,8 +338,8 @@ function LandOffice.open(shop: any)
 					nextTitle.Text = string.format("Next: %s (Tier %d)", nextBarn.name, nextBarn.tier)
 					local landOk = s.landTier >= nextBarn.minLandTier
 					local requirement = if landOk
-						then string.format("<font color=\"#4E8C38\">Land tier %d needed - done</font>", nextBarn.minLandTier)
-						else string.format("<font color=\"#C04A3A\">Needs land tier %d (you have %d)</font>", nextBarn.minLandTier, s.landTier)
+						then string.format("<font color=\"%s\">Land tier %d needed - done</font>", Theme.hex(Colors.leafDeep), nextBarn.minLandTier)
+						else string.format("<font color=\"%s\">Needs land tier %d (you have %d)</font>", Theme.hex(Colors.coralDeep), nextBarn.minLandTier, s.landTier)
 					nextStats.Text = string.format(
 						"%d x %d  |  %s units per level x2  |  pen %s units\n%s",
 						nextBarn.width,
@@ -353,7 +354,7 @@ function LandOffice.open(shop: any)
 					if not barnBusy then
 						barnApi.setText("Upgrade Barn")
 						barnApi.setEnabled(true)
-						barnApi.setStyle(if affordable and landOk then "success" else "wood")
+						barnApi.setStyle(if affordable and landOk then "primary" else "neutral")
 					end
 				else
 					nextTitle.Text = "Your barn is the grandest in the valley!"

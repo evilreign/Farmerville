@@ -1,7 +1,7 @@
 --!strict
--- The shop stalls in the central pavilion. The pavilion is octagonal with 8
--- stalls; 6 are open now and 2 are reserved for future shops.
--- stall = which of the 8 pavilion bays (1 faces south towards spawn, then
+-- The shop stalls in the central farmers market. The market has 8
+-- stalls in a ring around a fountain; 6 are open now and 2 are reserved for future shops.
+-- stall = which of the 8 market ring slots (1 is just right of the south entrance, then
 -- clockwise seen from above).
 
 export type Shop = {
