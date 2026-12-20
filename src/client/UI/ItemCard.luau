@@ -1,0 +1,391 @@
+-- Item cards for shops and the inventory.
+--   ItemCard.shop(item, opts)       -> Frame (buy card with quantity and price)
+--   ItemCard.inventory(item, opts)  -> Frame, api { setCount(n) }
+--   ItemCard.statLines(item)        -> { string }
+--   ItemCard.accentFor(item)        -> Color3 (rarity colour, water blue for water)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(script.Parent.Theme)
+local C = require(script.Parent.Components)
+local Viewport = require(script.Parent.Viewport)
+local Notifications = require(script.Parent.Notifications)
+local Net = require(script.Parent.Parent.Net)
+local State = require(script.Parent.Parent.State)
+local Util = require(script.Parent.Parent.Util)
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Rarity = require(Shared.Config.Rarity)
+local Catalog = require(Shared.Config.Catalog)
+local Models = require(Shared.Models)
+
+local ItemCard = {}
+local Colors = Theme.Colors
+local Fonts = Theme.Fonts
+
+local WATER_ACCENT = Color3.fromRGB(86, 168, 220)
+local WATER_DARK = Color3.fromRGB(22, 58, 86)
+
+ItemCard.QUANTITIES = {
+	Fence = { 1, 10, 25 },
+	Food = { 1, 10, 50 },
+}
+
+function ItemCard.accentFor(item: Catalog.Item): Color3
+	if item.category == "Water" or not item.rarity then
+		return WATER_ACCENT
+	end
+	return Rarity.get(item.rarity).color
+end
+
+function ItemCard.darkFor(item: Catalog.Item): Color3
+	if item.category == "Water" or not item.rarity then
+		return WATER_DARK
+	end
+	return Rarity.get(item.rarity).darkColor
+end
+
+local function footprint(item: Catalog.Item): string
+	return string.format("%s x %s studs", Util.round1(item.size.X), Util.round1(item.size.Z))
+end
+
+function ItemCard.statLines(item: Catalog.Item): { string }
+	local stats = (item.stats or {}) :: { [string]: any }
+	local lines = {}
+	if item.category == "Fence" then
+		table.insert(lines, string.format("Tier %d  |  holds up to %s animals", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
+		table.insert(lines, string.format("%d-stud section  |  %s studs tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
+	elseif item.category == "Water" then
+		table.insert(lines, string.format("Capacity %s  |  Efficiency x%s", Util.commas(stats.capacity or 0), Util.trimNumber(stats.efficiency or 1, 2)))
+		table.insert(lines, "Footprint " .. footprint(item))
+	elseif item.category == "Feeder" then
+		table.insert(lines, string.format("Holds %s portions of food", Util.commas(stats.capacity or 0)))
+		table.insert(lines, "Footprint " .. footprint(item))
+	elseif item.category == "Food" then
+		table.insert(lines, string.format("Food tier: %s", stats.foodTier or item.rarity or "Common"))
+		table.insert(lines, "Price per portion  |  kept in your bag")
+	elseif item.category == "Decoration" then
+		table.insert(lines, string.format("Theme: %s", item.theme or "Decor"))
+		table.insert(lines, "Footprint " .. footprint(item))
+	else
+		table.insert(lines, "Footprint " .. footprint(item))
+		table.insert(lines, "Always in stock")
+	end
+	return lines
+end
+
+-- Builds the 3D model used in previews for an item id. Each item is built
+-- once and cloned afterwards (cloning is much cheaper than rebuilding).
+local templates: { [string]: Model } = {}
+function ItemCard.buildPreview(itemId: string): Model?
+	local item = Catalog.get(itemId)
+	if not item then
+		return nil
+	end
+	local template = templates[itemId]
+	if not template then
+		if item.category == "Fence" then
+			template = Models.buildFence(itemId, Catalog.FENCE_SECTION_LENGTH)
+		else
+			template = Models.build(itemId)
+		end
+		templates[itemId] = template
+	end
+	return template:Clone()
+end
+
+-- The preview block shared by both card types.
+local function previewArea(parent: Instance, item: Catalog.Item, group: string, height: number, layoutOrder: number): Frame
+	local accent = ItemCard.accentFor(item)
+	local area = C.frame({
+		Name = "PreviewArea",
+		Size = UDim2.new(1, 0, 0, height),
+		LayoutOrder = layoutOrder,
+		ClipsDescendants = true,
+		Parent = parent,
+	})
+	Theme.corner(area, Theme.Radius.medium)
+	Viewport.backdrop(area, accent)
+	C.glow(area, accent, { Size = UDim2.fromScale(1.1, 1.3), Position = UDim2.fromScale(0.5, 0.62) })
+	-- a soft ground ellipse under the model
+	local floor = C.frame({
+		Name = "Floor",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.84),
+		Size = UDim2.fromScale(0.62, 0.12),
+		BackgroundTransparency = 0.7,
+		BackgroundColor3 = Color3.fromRGB(10, 6, 4),
+		ZIndex = 1,
+		Parent = area,
+	})
+	Theme.corner(floor, 999)
+	local isFence = item.category == "Fence"
+	Viewport.create(area, function()
+		return ItemCard.buildPreview(item.id)
+	end, {
+		group = group,
+		ZIndex = 2,
+		pitch = if isFence then 14 else 20,
+		zoom = if isFence then 0.92 else 1,
+	})
+	-- brass inner frame
+	Theme.stroke(area, Theme.shade(accent, -0.3), 1.5, 0.35)
+	return area
+end
+
+---------------------------------------------------------------------------
+-- Shop card
+---------------------------------------------------------------------------
+-- opts: group (viewport group), maid, LayoutOrder, Parent, onBought(qty)
+function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
+	local accent = ItemCard.accentFor(item)
+	local holder, body = C.panel({
+		Name = "Card_" .. item.id,
+		Size = UDim2.fromOffset(220, 340),
+		style = "parchment",
+		radius = Theme.Radius.medium,
+		shadowStrength = 0.8,
+		shadowOffset = 4,
+		LayoutOrder = opts.LayoutOrder or 0,
+	})
+	-- rarity border
+	local border = body:FindFirstChildOfClass("UIStroke")
+	if border then
+		border.Color = accent
+		border.Thickness = 2.5
+		border.Transparency = 0
+	end
+	Theme.padding(body, 8)
+	Theme.list(body, Enum.FillDirection.Vertical, 5, Enum.HorizontalAlignment.Center)
+
+	local area = previewArea(body, item, opts.group, 130, 1)
+	if item.rarity and item.category ~= "Water" then
+		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 11, Parent = area })
+	else
+		C.pill("WATER", WATER_DARK, WATER_ACCENT, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 11, stroke = WATER_ACCENT, Parent = area })
+	end
+	local ownedPill = C.pill("Owned 0", Color3.fromRGB(30, 22, 16), Colors.text, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 6),
+		ZIndex = 3,
+		textSize = 11,
+		transparency = 0.25,
+		Parent = area,
+	})
+	local ownedText = ownedPill:FindFirstChild("Text") :: TextLabel
+
+	C.label({
+		Name = "ItemName",
+		Text = item.name,
+		FontFace = Fonts.heading,
+		TextSize = 16,
+		TextColor3 = Colors.ink,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, 0, 0, 20),
+		LayoutOrder = 2,
+		Parent = body,
+	})
+	C.label({
+		Name = "Description",
+		Text = item.description,
+		FontFace = Fonts.body,
+		TextSize = 13,
+		TextColor3 = Colors.inkSoft,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Size = UDim2.new(1, 0, 0, 32),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		LayoutOrder = 3,
+		Parent = body,
+	})
+	local statBox = C.frame({
+		Name = "Stats",
+		Size = UDim2.new(1, 0, 0, 38),
+		BackgroundTransparency = 0.82,
+		BackgroundColor3 = Theme.shade(accent, -0.5),
+		LayoutOrder = 4,
+		Parent = body,
+	})
+	Theme.corner(statBox, 6)
+	Theme.padding(statBox, 2, 6, 2, 6)
+	Theme.list(statBox, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	for i, line in ItemCard.statLines(item) do
+		C.label({
+			Name = "Stat" .. i,
+			Text = line,
+			FontFace = Fonts.bodyBold,
+			TextSize = 12,
+			TextColor3 = Theme.shade(Colors.ink, 0.1),
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Size = UDim2.new(1, 0, 0, 16),
+			LayoutOrder = i,
+			Parent = statBox,
+		})
+	end
+
+	local quantities = ItemCard.QUANTITIES[item.category]
+	local quantity = 1
+	local priceApi
+	local buyApi
+	local function refresh()
+		local total = item.price * quantity
+		local affordable = State.current.coins >= total
+		if priceApi then
+			priceApi.set(total, affordable)
+		end
+		ownedText.Text = "Owned " .. Util.compact(State.count(item.id))
+		if buyApi and not buyApi.busy then
+			buyApi.setStyle(if affordable then "success" else "wood")
+		end
+	end
+	if quantities then
+		C.segmented(body, quantities, function(v)
+			quantity = v
+			refresh()
+		end, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 26) })
+	else
+		C.frame({ Name = "Spacer", Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 5, Parent = body })
+	end
+
+	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 6, Parent = body })
+	local _, pApi = C.price(item.price, { textSize = 18, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
+	priceApi = pApi
+	local buyButton, bApi = C.button({
+		Name = "Buy",
+		text = "Buy",
+		style = "success",
+		Size = UDim2.fromOffset(84, 38),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0.5, 0),
+		textSize = 18,
+		Parent = bottom,
+	})
+	buyApi = bApi :: any
+	local cardScale = Instance.new("UIScale")
+	cardScale.Parent = holder
+	buyButton.Activated:Connect(function()
+		if buyApi.busy then
+			return
+		end
+		buyApi.busy = true
+		buyApi.setBusy(true)
+		local qty = quantity
+		local result = Net.call("BuyItem", { itemId = item.id, quantity = qty })
+		buyApi.busy = false
+		buyApi.setBusy(false)
+		refresh()
+		if result.ok then
+			Notifications.show(string.format("Bought %s%s", if qty > 1 then qty .. "x " else "", item.name), "success")
+			cardScale.Scale = 1.06
+			Theme.tween(cardScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+			if opts.onBought then
+				opts.onBought(qty)
+			end
+		end
+	end)
+
+	refresh()
+	if opts.maid then
+		opts.maid:give(State.Changed:Connect(refresh))
+	end
+	holder.Parent = opts.Parent
+	return holder
+end
+
+---------------------------------------------------------------------------
+-- Inventory card
+---------------------------------------------------------------------------
+-- opts: group, Parent, LayoutOrder, count, onPlace(itemId)
+function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
+	local accent = ItemCard.accentFor(item)
+	local holder, body = C.panel({
+		Name = "Inv_" .. item.id,
+		Size = UDim2.fromOffset(176, 236),
+		style = "parchment",
+		radius = Theme.Radius.medium,
+		shadowStrength = 0.7,
+		shadowOffset = 3,
+		LayoutOrder = opts.LayoutOrder or 0,
+	})
+	local border = body:FindFirstChildOfClass("UIStroke")
+	if border then
+		border.Color = accent
+		border.Thickness = 2.5
+		border.Transparency = 0
+	end
+	Theme.padding(body, 7)
+	Theme.list(body, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Center)
+	local area = previewArea(body, item, opts.group, 112, 1)
+	local countPill = C.pill("x0", Color3.fromRGB(30, 22, 16), Colors.goldBright, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -5, 0, 5),
+		ZIndex = 3,
+		textSize = 14,
+		transparency = 0.15,
+		stroke = Colors.goldDark,
+		Parent = area,
+	})
+	local countText = countPill:FindFirstChild("Text") :: TextLabel
+	if item.rarity and item.category ~= "Water" then
+		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(5, 5), ZIndex = 3, textSize = 10, Parent = area })
+	end
+	C.label({
+		Name = "ItemName",
+		Text = item.name,
+		FontFace = Fonts.heading,
+		TextSize = 14,
+		TextColor3 = Colors.ink,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Size = UDim2.new(1, 0, 0, 34),
+		LayoutOrder = 2,
+		Parent = body,
+	})
+	C.label({
+		Name = "Category",
+		Text = if item.category == "Decoration" then (item.theme or "") .. " decoration" else item.category,
+		FontFace = Fonts.bodyBold,
+		TextSize = 12,
+		TextColor3 = Colors.inkSoft,
+		Size = UDim2.new(1, 0, 0, 14),
+		LayoutOrder = 3,
+		Parent = body,
+	})
+	if item.placeable then
+		C.button({
+			Name = "Place",
+			text = "Place",
+			style = "primary",
+			Size = UDim2.new(1, 0, 0, 34),
+			textSize = 16,
+			LayoutOrder = 4,
+			Parent = body,
+			onClick = function()
+				if opts.onPlace then
+					opts.onPlace(item.id)
+				end
+			end,
+		})
+	else
+		C.label({
+			Name = "Note",
+			Text = "Feeds your animals (coming soon)",
+			FontFace = Fonts.body,
+			TextSize = 12,
+			TextColor3 = Colors.inkSoft,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Size = UDim2.new(1, 0, 0, 34),
+			LayoutOrder = 4,
+			Parent = body,
+		})
+	end
+	local api = {}
+	function api.setCount(n: number)
+		countText.Text = "x" .. Util.compact(n)
+	end
+	api.setCount(opts.count or 0)
+	holder.Parent = opts.Parent
+	return holder, api
+end
+
+return ItemCard

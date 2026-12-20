@@ -1,2 +1,4 @@
--- Runs on each player's device when they join.
-print("Farmerville client started")
+-- Farmerville client entry point (StarterPlayerScripts.Client).
+-- All the work happens in the App module and its siblings.
+local App = require(script:WaitForChild("App"))
+App.start()

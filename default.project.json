@@ -18,6 +18,93 @@
           "$path": "src/client"
         }
       }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 256,
+        "StreamingTargetRadius": 1024
+      },
+      "Terrain": {
+        "$properties": {
+          "Decoration": true
+        }
+      }
+    },
+    "MaterialService": {
+      "$properties": {
+        "Use2022Materials": true
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 15.2,
+        "GeographicLatitude": 35,
+        "Brightness": 3,
+        "ExposureCompensation": 0.1,
+        "Ambient": [0.204, 0.180, 0.173],
+        "OutdoorAmbient": [0.518, 0.471, 0.408],
+        "ColorShift_Top": [1.0, 0.894, 0.745],
+        "ColorShift_Bottom": [0, 0, 0],
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.25,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.3,
+          "Offset": 0.2,
+          "Color": [0.8, 0.737, 0.643],
+          "Decay": [0.431, 0.447, 0.502],
+          "Glare": 0.35,
+          "Haze": 1.6
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "SunAngularSize": 12,
+          "MoonAngularSize": 9,
+          "StarCount": 3000,
+          "CelestialBodiesShown": true
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.55,
+          "Size": 28,
+          "Threshold": 1.7
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.75
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.12,
+          "Saturation": 0.1,
+          "TintColor": [1.0, 0.961, 0.902]
+        }
+      },
+      "DepthOfField": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.15,
+          "FocusDistance": 70,
+          "InFocusRadius": 140,
+          "NearIntensity": 0
+        }
+      }
     }
   }
 }

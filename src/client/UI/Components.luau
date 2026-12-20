@@ -1,0 +1,622 @@
+-- Reusable UI building blocks in the Farmerville style.
+local Theme = require(script.Parent.Theme)
+local Context = require(script.Parent.Parent.Context)
+local Util = require(script.Parent.Parent.Util)
+
+local Shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared") or game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Rarity = require(Shared.Config.Rarity)
+
+local C = {}
+local Colors = Theme.Colors
+local Fonts = Theme.Fonts
+
+---------------------------------------------------------------------------
+-- Generic creator
+---------------------------------------------------------------------------
+function C.make(className: string, props: { [string]: any }?, children: { Instance }?): any
+	local inst = Instance.new(className :: any)
+	local parent = nil
+	if props then
+		for k, v in props do
+			if k == "Parent" then
+				parent = v
+			else
+				(inst :: any)[k] = v
+			end
+		end
+	end
+	if children then
+		for _, child in children do
+			child.Parent = inst
+		end
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+function C.frame(props: { [string]: any }?): Frame
+	local p = props or {}
+	if p.BackgroundTransparency == nil then
+		p.BackgroundTransparency = 1
+	end
+	if p.BorderSizePixel == nil then
+		p.BorderSizePixel = 0
+	end
+	return C.make("Frame", p)
+end
+
+function C.label(props: { [string]: any }): TextLabel
+	local p = props
+	p.BackgroundTransparency = p.BackgroundTransparency or 1
+	p.BorderSizePixel = 0
+	p.FontFace = p.FontFace or Fonts.body
+	p.TextColor3 = p.TextColor3 or Colors.text
+	p.TextSize = p.TextSize or 16
+	p.TextWrapped = if p.TextWrapped == nil then true else p.TextWrapped
+	p.TextXAlignment = p.TextXAlignment or Enum.TextXAlignment.Left
+	p.TextYAlignment = p.TextYAlignment or Enum.TextYAlignment.Center
+	p.Size = p.Size or UDim2.new(1, 0, 0, (p.TextSize :: number) + 6)
+	return C.make("TextLabel", p)
+end
+
+---------------------------------------------------------------------------
+-- Scaled screens: every ScreenGui gets a root frame whose UIScale keeps the
+-- layout at roughly 1280 x 760 "virtual" pixels on any device.
+---------------------------------------------------------------------------
+local scaledRoots: { { root: Frame, scale: UIScale, destroyed: boolean } } = {}
+C.currentScale = 1
+
+local function computeScale(viewport: Vector2): number
+	if viewport.X <= 1 or viewport.Y <= 1 then
+		return 1
+	end
+	return math.clamp(math.min(viewport.X / 1280, viewport.Y / 760), 0.55, 1.25)
+end
+
+local function applyScale(s: number)
+	C.currentScale = s
+	for i = #scaledRoots, 1, -1 do
+		local entry = scaledRoots[i]
+		if entry.root.Parent then
+			entry.scale.Scale = s
+			entry.root.Size = UDim2.fromScale(1 / s, 1 / s)
+		elseif not entry.root:IsDescendantOf(game) and entry.destroyed then
+			table.remove(scaledRoots, i)
+		end
+	end
+end
+
+local cameraConn: RBXScriptConnection? = nil
+local function watchCamera()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	if cameraConn then
+		cameraConn:Disconnect()
+	end
+	local function update()
+		local ok, size = pcall(function()
+			return camera.ViewportSize
+		end)
+		if ok and typeof(size) == "Vector2" then
+			applyScale(computeScale(size))
+		end
+	end
+	cameraConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+	update()
+end
+
+local watching = false
+function C.screen(name: string, displayOrder: number, fullScreen: boolean?): (ScreenGui, Frame)
+	if not watching then
+		watching = true
+		watchCamera()
+		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = displayOrder
+	if fullScreen then
+		gui.IgnoreGuiInset = true
+	else
+		gui.IgnoreGuiInset = false
+		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	end
+	local root = C.frame({
+		Name = "Root",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1 / C.currentScale, 1 / C.currentScale),
+		Parent = gui,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Scale = C.currentScale
+	scale.Parent = root
+	local entry = { root = root, scale = scale, destroyed = false }
+	table.insert(scaledRoots, entry)
+	gui.Destroying:Connect(function()
+		entry.destroyed = true
+	end)
+	gui.Parent = Context.playerGui
+	return gui, root
+end
+
+---------------------------------------------------------------------------
+-- Panels
+---------------------------------------------------------------------------
+-- Returns (holder, body). The holder carries the soft shadow; put content in body.
+function C.panel(opts: { [string]: any }): (Frame, Frame)
+	local holder = C.frame({
+		Name = opts.Name or "Panel",
+		Size = opts.Size or UDim2.fromOffset(300, 200),
+		Position = opts.Position or UDim2.new(),
+		AnchorPoint = opts.AnchorPoint or Vector2.zero,
+		AutomaticSize = opts.AutomaticSize or Enum.AutomaticSize.None,
+		LayoutOrder = opts.LayoutOrder or 0,
+		ZIndex = opts.ZIndex or 1,
+		Parent = opts.Parent,
+	})
+	local radius = opts.radius or Theme.Radius.large
+	if opts.shadow ~= false then
+		Theme.shadow(holder, radius, opts.shadowStrength or 1, opts.shadowOffset or 6)
+	end
+	local body = C.frame({
+		Name = "Body",
+		Size = UDim2.fromScale(1, 1),
+		AutomaticSize = opts.AutomaticSize or Enum.AutomaticSize.None,
+		ZIndex = 1,
+		-- Active so clicks on the panel never fall through to the world or the dim layer
+		Active = opts.active ~= false,
+		Parent = holder,
+	})
+	if opts.style == "parchment" then
+		Theme.parchmentPanel(body, radius)
+		Theme.stroke(body, Colors.goldDark, 1.5, 0.3)
+	else
+		Theme.woodPanel(body, radius)
+	end
+	return holder, body
+end
+
+-- An inset area (slightly darker), used inside wood panels.
+function C.inset(props: { [string]: any }): Frame
+	local f = C.frame(props)
+	f.BackgroundTransparency = 0
+	f.BackgroundColor3 = Colors.woodDeep
+	f.BackgroundTransparency = 0.35
+	Theme.corner(f, props.radius or Theme.Radius.medium)
+	Theme.stroke(f, Colors.shadow, 1, 0.5)
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Buttons
+---------------------------------------------------------------------------
+export type ButtonApi = {
+	button: TextButton,
+	setEnabled: (boolean) -> (),
+	setText: (string) -> (),
+	setStyle: (string) -> (),
+	setBusy: (boolean) -> (),
+	enabled: boolean,
+}
+
+local NORMAL = Color3.fromRGB(238, 238, 238)
+local HOVER = Color3.fromRGB(255, 255, 255)
+local PRESSED = Color3.fromRGB(205, 205, 205)
+
+-- opts: text, style, size, position, anchor, textSize, font, onClick, parent, layoutOrder, radius
+function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
+	local styleName = opts.style or "primary"
+	local btn = C.make("TextButton", {
+		Name = opts.Name or "Button",
+		AutoButtonColor = false,
+		BackgroundColor3 = NORMAL,
+		BorderSizePixel = 0,
+		Size = opts.Size or UDim2.fromOffset(140, 44),
+		Position = opts.Position or UDim2.new(),
+		AnchorPoint = opts.AnchorPoint or Vector2.zero,
+		LayoutOrder = opts.LayoutOrder or 0,
+		Text = opts.text or "",
+		FontFace = opts.font or Fonts.bodyHeavy,
+		TextSize = opts.textSize or 18,
+		TextWrapped = true,
+		RichText = opts.richText == true,
+		ZIndex = opts.ZIndex or 1,
+		Selectable = true,
+	})
+	Theme.corner(btn, opts.radius or Theme.Radius.small + 2)
+	local gradient = Theme.gradient(btn, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+	local stroke = Theme.stroke(btn, Color3.new(0, 0, 0), 2, 0.05)
+	-- a thin inner shine line on the top edge
+	local shine = C.frame({
+		Name = "Shine",
+		BackgroundTransparency = 0.72,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.new(1, -10, 0, 2),
+		Position = UDim2.fromOffset(5, 2),
+		ZIndex = btn.ZIndex,
+		Parent = btn,
+	})
+	Theme.corner(shine, 2)
+	local scale = Instance.new("UIScale")
+	scale.Parent = btn
+
+	local api = { button = btn, enabled = true } :: any
+	local currentStyle = styleName
+	local function paint()
+		local s = Theme.ButtonStyles[if api.enabled then currentStyle else "disabled"] or Theme.ButtonStyles.primary
+		gradient.Color = ColorSequence.new(s.top, s.bottom)
+		stroke.Color = s.stroke
+		btn.TextColor3 = s.text
+	end
+	function api.setEnabled(on: boolean)
+		api.enabled = on
+		btn.Active = on
+		paint()
+	end
+	function api.setText(text: string)
+		btn.Text = text
+	end
+	function api.setStyle(name: string)
+		currentStyle = name
+		paint()
+	end
+	local busyText: string? = nil
+	function api.setBusy(busy: boolean)
+		if busy then
+			busyText = btn.Text
+			btn.Text = "..."
+			api.setEnabled(false)
+		else
+			if busyText then
+				btn.Text = busyText
+				busyText = nil
+			end
+			api.setEnabled(true)
+		end
+	end
+	paint()
+
+	btn.MouseEnter:Connect(function()
+		if api.enabled then
+			Theme.tween(btn, 0.12, { BackgroundColor3 = HOVER })
+			Theme.tween(scale, 0.12, { Scale = 1.03 })
+		end
+	end)
+	btn.MouseLeave:Connect(function()
+		Theme.tween(btn, 0.15, { BackgroundColor3 = NORMAL })
+		Theme.tween(scale, 0.15, { Scale = 1 })
+	end)
+	btn.MouseButton1Down:Connect(function()
+		if api.enabled then
+			btn.BackgroundColor3 = PRESSED
+			Theme.tween(scale, 0.06, { Scale = 0.95 })
+		end
+	end)
+	btn.MouseButton1Up:Connect(function()
+		Theme.tween(btn, 0.12, { BackgroundColor3 = NORMAL })
+		Theme.tween(scale, 0.12, { Scale = 1 }, Enum.EasingStyle.Back)
+	end)
+	if opts.onClick then
+		btn.Activated:Connect(function()
+			if api.enabled then
+				opts.onClick()
+			end
+		end)
+	end
+	btn.Parent = opts.Parent
+	return btn, api :: ButtonApi
+end
+
+-- A round close (X) button for window corners.
+function C.closeButton(parent: Instance, onClick: () -> ()): TextButton
+	local btn, _ = C.button({
+		Name = "Close",
+		text = "X",
+		style = "danger",
+		Size = UDim2.fromOffset(40, 40),
+		textSize = 18,
+		radius = 999,
+		onClick = onClick,
+		Parent = parent,
+	})
+	return btn
+end
+
+---------------------------------------------------------------------------
+-- Coins & prices
+---------------------------------------------------------------------------
+-- A drawn gold coin (no image assets): rim, face, inner ring and a shine.
+function C.coin(size: number, props: { [string]: any }?): Frame
+	local coin = C.frame({
+		Name = "Coin",
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+	})
+	if props then
+		for k, v in props do
+			(coin :: any)[k] = v
+		end
+	end
+	Theme.corner(coin, 999)
+	Theme.gradient(coin, Color3.fromRGB(255, 226, 120), Color3.fromRGB(196, 132, 36), 120)
+	Theme.stroke(coin, Color3.fromRGB(122, 78, 20), math.max(1, size / 14), 0)
+	local face = C.frame({
+		Name = "Face",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = coin.ZIndex,
+		Parent = coin,
+	})
+	Theme.corner(face, 999)
+	Theme.gradient(face, Color3.fromRGB(214, 150, 46), Color3.fromRGB(255, 220, 110), 120)
+	Theme.stroke(face, Color3.fromRGB(170, 112, 30), math.max(1, size / 20), 0.2)
+	local shine = C.frame({
+		Name = "Shine",
+		Position = UDim2.fromScale(0.2, 0.14),
+		Size = UDim2.fromScale(0.26, 0.16),
+		BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Rotation = -30,
+		ZIndex = coin.ZIndex,
+		Parent = coin,
+	})
+	Theme.corner(shine, 999)
+	return coin
+end
+
+export type PriceApi = { frame: Frame, set: (number, boolean?) -> () }
+
+-- A coin + amount row. set(amount, affordable)
+function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
+	local o = opts or {}
+	local textSize = o.textSize or 18
+	local row = C.frame({
+		Name = "Price",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, textSize + 6),
+		LayoutOrder = o.LayoutOrder or 0,
+		Position = o.Position or UDim2.new(),
+		AnchorPoint = o.AnchorPoint or Vector2.zero,
+	})
+	Theme.list(row, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local coin = C.coin(textSize + 2)
+	coin.LayoutOrder = 1
+	coin.Parent = row
+	local color = o.color or Colors.ink
+	local text = C.label({
+		Name = "Amount",
+		Text = Util.commas(amount),
+		FontFace = Fonts.number,
+		TextSize = textSize,
+		TextColor3 = color,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, textSize + 4),
+		TextWrapped = false,
+		LayoutOrder = 2,
+		Parent = row,
+	})
+	local api = {
+		frame = row,
+		set = function(n: number, affordable: boolean?)
+			text.Text = Util.commas(n)
+			text.TextColor3 = if affordable == false then Colors.red else color
+		end,
+	}
+	row.Parent = o.Parent
+	return row, api
+end
+
+---------------------------------------------------------------------------
+-- Pills, rarity tags, dividers
+---------------------------------------------------------------------------
+function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?): Frame
+	local o = opts or {}
+	local textSize = o.textSize or 13
+	local pill = C.frame({
+		Name = o.Name or "Pill",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, textSize + 10),
+		BackgroundTransparency = o.transparency or 0,
+		BackgroundColor3 = bg,
+		LayoutOrder = o.LayoutOrder or 0,
+		Position = o.Position or UDim2.new(),
+		AnchorPoint = o.AnchorPoint or Vector2.zero,
+		ZIndex = o.ZIndex or 1,
+	})
+	Theme.corner(pill, 999)
+	Theme.padding(pill, 0, 10, 0, 10)
+	if o.stroke then
+		Theme.stroke(pill, o.stroke, 1.5, 0)
+	end
+	C.label({
+		Name = "Text",
+		Text = text,
+		FontFace = Fonts.bodyHeavy,
+		TextSize = textSize,
+		TextColor3 = fg,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = pill.ZIndex,
+		Parent = pill,
+	})
+	pill.Parent = o.Parent
+	return pill
+end
+
+function C.rarityPill(rarityName: string?, opts: { [string]: any }?): Frame
+	local info = Rarity.get(rarityName or "Common")
+	local o = opts or {}
+	o.stroke = info.color
+	return C.pill(string.upper(info.name), info.darkColor, info.color, o)
+end
+
+function C.divider(props: { [string]: any }?): Frame
+	local p = props or {}
+	p.BackgroundTransparency = p.BackgroundTransparency or 0.55
+	p.BackgroundColor3 = p.BackgroundColor3 or Colors.gold
+	p.Size = p.Size or UDim2.new(1, 0, 0, 1)
+	local f = C.frame(p)
+	f.BackgroundTransparency = p.BackgroundTransparency
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0),
+		NumberSequenceKeypoint.new(0.8, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	g.Parent = f
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Scrolling area with a slim brass scrollbar
+---------------------------------------------------------------------------
+function C.scroll(props: { [string]: any }): ScrollingFrame
+	local p = props
+	p.BackgroundTransparency = p.BackgroundTransparency or 1
+	p.BorderSizePixel = 0
+	p.ScrollBarThickness = p.ScrollBarThickness or 8
+	p.ScrollBarImageColor3 = p.ScrollBarImageColor3 or Colors.gold
+	p.ScrollBarImageTransparency = p.ScrollBarImageTransparency or 0.2
+	p.CanvasSize = p.CanvasSize or UDim2.new()
+	p.AutomaticCanvasSize = p.AutomaticCanvasSize or Enum.AutomaticSize.Y
+	p.ScrollingDirection = p.ScrollingDirection or Enum.ScrollingDirection.Y
+	p.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	p.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+	return C.make("ScrollingFrame", p)
+end
+
+---------------------------------------------------------------------------
+-- Tabs: a row of pill buttons. Returns { select(name), buttons }
+---------------------------------------------------------------------------
+function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), opts: { [string]: any }?)
+	local o = opts or {}
+	local row = C.frame({
+		Name = "Tabs",
+		Size = o.Size or UDim2.new(1, 0, 0, 40),
+		Position = o.Position or UDim2.new(),
+		LayoutOrder = o.LayoutOrder or 0,
+		Parent = parent,
+	})
+	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local api = { buttons = {}, selected = nil :: string? }
+	for i, name in names do
+		local _, b = C.button({
+			Name = "Tab_" .. name,
+			text = name,
+			style = "wood",
+			textSize = 16,
+			Size = UDim2.fromOffset(o.width or 150, 36),
+			LayoutOrder = i,
+			radius = 999,
+			Parent = row,
+			onClick = function()
+				api.select(name)
+			end,
+		})
+		api.buttons[name] = b
+	end
+	function api.select(name: string)
+		if api.selected == name then
+			return
+		end
+		api.selected = name
+		for n, b in api.buttons do
+			b.setStyle(if n == name then "primary" else "wood")
+		end
+		onSelect(name)
+	end
+	return api
+end
+
+---------------------------------------------------------------------------
+-- Segmented selector (e.g. quantity 1 / 10 / 25). Returns { value, set }
+---------------------------------------------------------------------------
+function C.segmented(parent: Instance, values: { number }, onChange: (number) -> (), opts: { [string]: any }?)
+	local o = opts or {}
+	local row = C.frame({
+		Name = "Segmented",
+		Size = o.Size or UDim2.new(1, 0, 0, 28),
+		LayoutOrder = o.LayoutOrder or 0,
+		Parent = parent,
+	})
+	Theme.list(row, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local api = { value = values[1], buttons = {} }
+	local width = 1 / #values
+	for i, v in values do
+		local _, b = C.button({
+			Name = "Q" .. v,
+			text = (o.prefix or "x") .. tostring(v),
+			style = "wood",
+			textSize = 14,
+			Size = UDim2.new(width, -4, 1, 0),
+			LayoutOrder = i,
+			radius = 999,
+			Parent = row,
+			onClick = function()
+				api.set(v)
+			end,
+		})
+		api.buttons[v] = b
+	end
+	function api.set(v: number)
+		api.value = v
+		for value, b in api.buttons do
+			b.setStyle(if value == v then "primary" else "wood")
+		end
+		onChange(v)
+	end
+	for value, b in api.buttons do
+		b.setStyle(if value == api.value then "primary" else "wood")
+	end
+	return api
+end
+
+-- A small radial-ish glow made of stacked circles (no images needed).
+function C.glow(parent: Instance, color: Color3, props: { [string]: any }?): Frame
+	local holder = C.frame({
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 1,
+	})
+	if props then
+		for k, v in props do
+			(holder :: any)[k] = v
+		end
+	end
+	for i, t in { 0.9, 0.84, 0.76, 0.68 } do
+		local s = 1 - (i - 1) * 0.2
+		local ring = C.frame({
+			Name = "Ring" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(s, s),
+			BackgroundTransparency = t,
+			BackgroundColor3 = color,
+			ZIndex = holder.ZIndex,
+			Parent = holder,
+		})
+		Theme.corner(ring, 999)
+		local ar = Instance.new("UIAspectRatioConstraint")
+		ar.Parent = ring
+	end
+	holder.Parent = parent
+	return holder
+end
+
+return C

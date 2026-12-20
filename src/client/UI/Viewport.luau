@@ -1,0 +1,247 @@
+-- 3D previews in ViewportFrames.
+--   Viewport.create(parent, buildFn, opts) -> ViewportFrame
+--     buildFn() returns a Model (Models.build etc.). The model is built a few
+--     per frame from a queue so opening a big shop never hitches.
+--     opts: group (string), spin (bool, default true), size, position, zindex,
+--           yaw (deg), pitch (deg), zoom (multiplier), speed (deg/s)
+--   Viewport.setGroupActive(group, on)  only active groups spin
+--   The camera orbits the model (cheap) instead of moving its parts.
+local RunService = game:GetService("RunService")
+
+local Theme = require(script.Parent.Theme)
+
+local Viewport = {}
+
+type Entry = {
+	vp: ViewportFrame,
+	camera: Camera,
+	group: string,
+	spin: boolean,
+	yaw: number,
+	pitch: number,
+	speed: number,
+	zoom: number,
+	center: Vector3,
+	distance: number,
+	ready: boolean,
+	scroller: ScrollingFrame?,
+	scrollerChecked: boolean,
+}
+
+local entries: { Entry } = {}
+local activeGroups: { [string]: boolean } = {}
+local buildQueue: { { entry: Entry, build: () -> Model? } } = {}
+local loopStarted = false
+
+local FOV = 28
+
+local function placeCamera(entry: Entry)
+	local yaw = math.rad(entry.yaw)
+	local pitch = math.rad(entry.pitch)
+	-- Front of models faces -Z, so the default view comes from -Z, slightly right.
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
+	entry.camera.CFrame = CFrame.lookAt(entry.center + dir * entry.distance, entry.center)
+end
+
+local function frameModel(entry: Entry, model: Model)
+	local root = model.PrimaryPart
+	local center: Vector3
+	local size: Vector3
+	if root then
+		center = root.CFrame.Position
+		size = root.Size
+	else
+		local cf, s = model:GetBoundingBox()
+		center = cf.Position
+		size = s
+	end
+	-- Fit the bounding sphere, but a sphere is conservative so pull in a bit.
+	local radius = math.max(size.Magnitude / 2, 0.5)
+	local fit = radius / math.tan(math.rad(FOV / 2))
+	entry.center = center - Vector3.new(0, size.Y * 0.04, 0)
+	entry.distance = fit * 0.86 * entry.zoom
+	entry.camera.FieldOfView = FOV
+	entry.camera.Focus = CFrame.new(center)
+	placeCamera(entry)
+end
+
+local function onScreen(entry: Entry): boolean
+	local vp = entry.vp
+	-- every ancestor must be visible and enabled
+	local node: Instance? = vp
+	while node do
+		if node:IsA("GuiObject") then
+			if not node.Visible then
+				return false
+			end
+		elseif node:IsA("LayerCollector") then
+			if not node.Enabled then
+				return false
+			end
+			break
+		end
+		node = node.Parent
+	end
+	if not node then
+		return false
+	end
+	if not entry.scrollerChecked then
+		entry.scrollerChecked = true
+		entry.scroller = vp:FindFirstAncestorWhichIsA("ScrollingFrame")
+	end
+	local scroller = entry.scroller
+	if scroller then
+		local ok, inside = pcall(function()
+			local p, s = vp.AbsolutePosition, vp.AbsoluteSize
+			local sp, ss = scroller.AbsolutePosition, scroller.AbsoluteSize
+			return not (p.Y > sp.Y + ss.Y or p.Y + s.Y < sp.Y or p.X > sp.X + ss.X or p.X + s.X < sp.X)
+		end)
+		return ok and inside
+	end
+	return true
+end
+
+local function step(dt: number)
+	-- build queued models: a small time budget per frame
+	local budgetEnd = os.clock() + 0.006
+	while #buildQueue > 0 and os.clock() < budgetEnd do
+		local job = table.remove(buildQueue, 1) :: any
+		local entry: Entry = job.entry
+		if entry.vp.Parent then
+			local ok, model = pcall(job.build)
+			if ok and model then
+				model:PivotTo(CFrame.new())
+				for _, d in model:GetDescendants() do
+					-- lights and particles do nothing useful in a ViewportFrame
+					if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
+						d:Destroy()
+					end
+				end
+				model.Parent = entry.vp
+				frameModel(entry, model)
+				entry.ready = true
+			elseif not ok then
+				warn("[Viewport] build failed:", model)
+			end
+		end
+	end
+	-- spin visible previews in active groups
+	for i = #entries, 1, -1 do
+		local entry = entries[i]
+		if not entry.vp.Parent then
+			table.remove(entries, i)
+		elseif entry.spin and entry.ready and activeGroups[entry.group] and onScreen(entry) then
+			entry.yaw = (entry.yaw + entry.speed * dt) % 360
+			placeCamera(entry)
+		end
+	end
+end
+
+local function ensureLoop()
+	if loopStarted then
+		return
+	end
+	loopStarted = true
+	RunService.RenderStepped:Connect(step)
+end
+
+function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]: any }?): ViewportFrame
+	ensureLoop()
+	local o = opts or {}
+	local vp = Instance.new("ViewportFrame")
+	vp.Name = o.Name or "Preview"
+	vp.BackgroundTransparency = 1
+	vp.BorderSizePixel = 0
+	vp.Size = o.Size or UDim2.fromScale(1, 1)
+	vp.Position = o.Position or UDim2.new()
+	vp.AnchorPoint = o.AnchorPoint or Vector2.zero
+	vp.ZIndex = o.ZIndex or 2
+	vp.LayoutOrder = o.LayoutOrder or 0
+	-- warm late-afternoon studio light to match the world
+	vp.Ambient = Color3.fromRGB(150, 138, 124)
+	vp.LightColor = Color3.fromRGB(255, 236, 206)
+	vp.LightDirection = Vector3.new(-0.55, -1, 0.45)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = FOV
+	camera.Parent = vp
+	vp.CurrentCamera = camera
+	local entry: Entry = {
+		vp = vp,
+		camera = camera,
+		group = o.group or "default",
+		spin = o.spin ~= false,
+		yaw = o.yaw or 32,
+		pitch = o.pitch or 20,
+		speed = o.speed or 28,
+		zoom = o.zoom or 1,
+		center = Vector3.zero,
+		distance = 10,
+		ready = false,
+		scroller = nil,
+		scrollerChecked = false,
+	}
+	table.insert(entries, entry)
+	table.insert(buildQueue, { entry = entry, build = build })
+	vp.Parent = parent
+	return vp
+end
+
+-- Builds immediately (for single, important previews such as the crate reveal).
+function Viewport.createNow(parent: Instance, build: () -> Model?, opts: { [string]: any }?): ViewportFrame
+	local vp = Viewport.create(parent, function()
+		return nil
+	end, opts)
+	local entry = entries[#entries]
+	local ok, model = pcall(build)
+	if ok and model then
+		model:PivotTo(CFrame.new())
+		for _, d in model:GetDescendants() do
+			if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
+				d:Destroy()
+			end
+		end
+		model.Parent = vp
+		frameModel(entry, model)
+		entry.ready = true
+	elseif not ok then
+		warn("[Viewport] build failed:", model)
+	end
+	return vp
+end
+
+function Viewport.setGroupActive(group: string, on: boolean)
+	activeGroups[group] = on or nil
+end
+
+-- Removes every queued build for a group (window closed before they built).
+function Viewport.cancelGroup(group: string)
+	for i = #buildQueue, 1, -1 do
+		if buildQueue[i].entry.group == group then
+			table.remove(buildQueue, i)
+		end
+	end
+	activeGroups[group] = nil
+end
+
+-- A soft rarity-coloured backdrop behind a preview.
+function Viewport.backdrop(parent: Instance, color: Color3): Frame
+	local f = Instance.new("Frame")
+	f.Name = "Backdrop"
+	f.BackgroundColor3 = Color3.new(1, 1, 1)
+	f.BorderSizePixel = 0
+	f.Size = UDim2.fromScale(1, 1)
+	f.ZIndex = 1
+	Theme.corner(f, Theme.Radius.medium)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.shade(color, -0.55)),
+		ColorSequenceKeypoint.new(0.55, Theme.shade(color, -0.25)),
+		ColorSequenceKeypoint.new(1, Theme.shade(color, 0.15)),
+	})
+	g.Rotation = -90
+	g.Parent = f
+	f.Parent = parent
+	return f
+end
+
+return Viewport
