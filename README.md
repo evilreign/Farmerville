@@ -23,7 +23,7 @@ Edits you save in `src/` appear in Studio right away.
 The world is built by scripts when the game starts, so the place looks empty in Edit mode.
 
 1. Connect Rojo as above (the lighting, sky and post effects appear straight away).
-2. Press **Play**. The server builds the meadow, village, pavilion and plots in a few seconds; the Output window prints each step and "server ready".
+2. Press **Play**. The server builds the meadow, village, market and plots in a few seconds; the Output window prints each step and "server ready".
 3. You appear at the front of your own plot (or at the market if all 12 plots are taken). The farmers market with the shops is in the middle of the village. Press **H** to go home at any time.
 4. For the best look, set Studio's graphics quality high (File > Studio Settings > Rendering > Edit/Play quality level 21) so Future lighting, shadows and grass show fully.
 
