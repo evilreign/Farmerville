@@ -1,145 +1,239 @@
 --!strict
 -- The shape of the Farmerville starting world. Every builder reads its numbers
--- from here so the village, plots, paths and nature never overlap.
+-- from here so the market, plots, paths, creek and nature never overlap.
 --
--- Coordinates: the plaza centre is (0, 0, 0). The meadow surface is at Y = 0.
--- +X is east, -Z is north (Roblox's default camera faces -Z).
+-- Coordinates: the farmers market centre is (0, 0, 0). Plot land and paths sit
+-- at Y = 0 (the meadow may roll gently elsewhere). +X is east, +Z is south.
 --
--- The village is a 4 x 4 grid of cells. The middle 2 x 2 cells are the central
--- plaza with the pavilion; the 12 cells around it are the farm plots. Paths run
--- along every grid line, so every plot has a path on all four sides.
+-- Layout: a small farmers market in the middle, ringed by a market lane.
+-- Twelve farm plots are scattered in two loose rings (5 inner, 7 outer), each
+-- turned to face the market, with at least ~140 studs of countryside between
+-- neighbouring plot claims. Winding dirt paths (PathNetwork.luau, generated
+-- by a clearance-weighted router) lead from each plot's front gate to the
+-- market. A creek meanders between the two rings of farms.
+
+local PathNetwork = require(script.Parent.PathNetwork)
 
 local WorldLayout = {}
 
 WorldLayout.GROUND_Y = 0
 
--- Grid
-WorldLayout.CELL_SIZE = 320 -- studs per grid cell
-WorldLayout.GRID_COUNT = 4 -- 4 x 4 cells
-WorldLayout.VILLAGE_HALF = WorldLayout.CELL_SIZE * WorldLayout.GRID_COUNT / 2 -- 640
-
--- Paths
-WorldLayout.PATH_WIDTH = 26 -- the cobbled walking surface
-WorldLayout.VERGE_WIDTH = 19 -- grass/hedge/lamp strip each side of a path, before a plot claim starts ((320 - 256 - 26) / 2)
--- A plot's maximum claim is the cell minus path and verges on both sides.
+-- Plots
 WorldLayout.PLOT_MAX_SIZE = 256
+local HALF = WorldLayout.PLOT_MAX_SIZE / 2
 
--- Central plaza: the square inside the inner ring path.
-WorldLayout.PLAZA_HALF = WorldLayout.CELL_SIZE - WorldLayout.PATH_WIDTH / 2 -- 307
-WorldLayout.PAVILION_RADIUS = 70 -- outer radius of the octagonal pavilion roof
-WorldLayout.PAVILION_CENTER = Vector3.new(0, 0, 0)
+-- Market (replaces the old pavilion): a cosy square inside the market lane.
+WorldLayout.MARKET_CENTER = Vector3.new(0, 0, 0)
+WorldLayout.MARKET_RADIUS = 96 -- centre line of the market lane ring
+WorldLayout.MARKET_LANE_WIDTH = 18
+WorldLayout.MARKET_INNER_RADIUS = WorldLayout.MARKET_RADIUS - WorldLayout.MARKET_LANE_WIDTH / 2 -- 87: the market itself lives inside this
+-- Back-compat names used by older code.
+WorldLayout.PAVILION_CENTER = WorldLayout.MARKET_CENTER
+WorldLayout.PAVILION_RADIUS = WorldLayout.MARKET_INNER_RADIUS
 
--- Meadow and forest around the village
-WorldLayout.WORLD_HALF = 1200 -- terrain extends from -1200 to +1200 on X and Z
-WorldLayout.FOREST_INNER = 760 -- trees thicken into forest beyond this distance from centre (square distance)
-WorldLayout.BOUNDARY_HALF = 1150 -- invisible walls keep players inside
+-- Paths and creek
+WorldLayout.PATH_WIDTH = 14 -- winding sandy dirt paths
+WorldLayout.CREEK_WIDTH = 16 -- water surface width (banks extend a few studs further)
+WorldLayout.CREEK_BANK = 6 -- sloped bank each side of the water
 
--- Spawn: on the plaza, south of the pavilion, facing it.
-WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, 150), Vector3.new(0, 1, 0))
+-- World size: the village reaches about 1,050 studs from the centre. Beyond it
+-- there is only a gentle ring of hills and scattered trees framing the view.
+WorldLayout.VILLAGE_RADIUS = 1080
+WorldLayout.WORLD_HALF = 1400
+WorldLayout.BOUNDARY_RADIUS = 1250 -- invisible wall ring keeps players in the village
+
+-- Spawn: on the market lane, south of the market, facing it.
+WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, 118), Vector3.new(0, 1, 0))
 
 export type PlotInfo = {
 	id: number,
 	center: Vector3, -- centre of the plot's max claim, on the ground
-	cframe: CFrame, -- at center, LookVector points out of the plot's front (towards the plaza side path)
-	gridX: number,
-	gridZ: number,
+	cframe: CFrame, -- at center; LookVector points out of the plot's front gate (towards the market)
+	yaw: number,
+	front: Vector3, -- point on the claim edge in the middle of the front side
+}
+
+-- Hand-picked organic positions (verified: min gap between claims ~146 studs,
+-- market clear radius ~280). turn = degrees of jitter away from facing the market.
+local PLOT_SPOTS = {
+	{ x = -374, z = 193, turn = 13 },
+	{ x = 68, z = 415, turn = -13 },
+	{ x = 426, z = 95, turn = -12 },
+	{ x = 222, z = -348, turn = -7 },
+	{ x = -282, z = -291, turn = 3 },
+	{ x = 40, z = 864, turn = 6 },
+	{ x = 690, z = 487, turn = 10 },
+	{ x = 836, z = -268, turn = -12 },
+	{ x = 274, z = -802, turn = 13 },
+	{ x = -449, z = -704, turn = -1 },
+	{ x = -892, z = -61, turn = -6 },
+	{ x = -642, z = 572, turn = -12 },
 }
 
 local plots: { PlotInfo } = {}
-
--- Cell centre coordinate for index 0..3 -> -480, -160, 160, 480
-local function cellCenter(index: number): number
-	return (index - WorldLayout.GRID_COUNT / 2 + 0.5) * WorldLayout.CELL_SIZE
+for id, spot in PLOT_SPOTS do
+	local center = Vector3.new(spot.x, WorldLayout.GROUND_Y, spot.z)
+	-- CFrame.Angles(0, yaw, 0) looks along (-sin yaw, 0, -cos yaw); this yaw faces the market.
+	local yaw = math.atan2(spot.x, spot.z) + math.rad(spot.turn)
+	local cf = CFrame.new(center) * CFrame.Angles(0, yaw, 0)
+	table.insert(plots, {
+		id = id,
+		center = center,
+		cframe = cf,
+		yaw = yaw,
+		front = (cf * CFrame.new(0, 0, -HALF)).Position,
+	})
 end
-WorldLayout.cellCenter = cellCenter
+WorldLayout.PLOTS = plots
+WorldLayout.PLOT_COUNT = #plots
 
+---------------------------------------------------------------------------
+-- Paths (Vector2 polylines in XZ). PATHS[i] = { plot = id, points = {...}, width }
+-- Each starts just outside a plot's front gate and ends on the market lane
+-- ring or where it joins another path.
+---------------------------------------------------------------------------
+export type Path = { plot: number, points: { Vector2 }, width: number }
+local paths: { Path } = {}
+for _, p in PathNetwork.PATHS do
+	table.insert(paths, { plot = p.plot, points = p.points, width = WorldLayout.PATH_WIDTH })
+end
+WorldLayout.PATHS = paths
+WorldLayout.CREEK = PathNetwork.CREEK -- Vector2 polyline, flows from the first point to the last
+-- Where a path crosses the creek: { position: Vector2, pathAngle: number (radians, atan2(dx, dz) of the path) }
+WorldLayout.BRIDGES = PathNetwork.BRIDGES
+
+-- The market lane ring as a closed polyline (for builders that want to treat it like a path).
 do
-	local id = 0
-	-- Ordered row by row, north to south, west to east, skipping the plaza.
-	for gz = 0, WorldLayout.GRID_COUNT - 1 do
-		for gx = 0, WorldLayout.GRID_COUNT - 1 do
-			local isPlaza = (gx == 1 or gx == 2) and (gz == 1 or gz == 2)
-			if not isPlaza then
-				id += 1
-				local center = Vector3.new(cellCenter(gx), WorldLayout.GROUND_Y, cellCenter(gz))
-				-- Front faces towards the plaza: pick the dominant axis towards the centre.
-				local toCenter = -center
-				local facing: Vector3
-				if math.abs(toCenter.X) > math.abs(toCenter.Z) then
-					facing = Vector3.new(math.sign(toCenter.X), 0, 0)
-				elseif math.abs(toCenter.Z) > math.abs(toCenter.X) then
-					facing = Vector3.new(0, 0, math.sign(toCenter.Z))
-				else
-					-- Corner plots: face north/south towards the plaza row.
-					facing = Vector3.new(0, 0, math.sign(toCenter.Z))
+	local ring = {}
+	for i = 0, 48 do
+		local a = i / 48 * math.pi * 2
+		table.insert(ring, Vector2.new(math.sin(a) * WorldLayout.MARKET_RADIUS, math.cos(a) * WorldLayout.MARKET_RADIUS))
+	end
+	WorldLayout.MARKET_RING = ring
+end
+
+---------------------------------------------------------------------------
+-- Fast distance queries (segment spatial hash).
+---------------------------------------------------------------------------
+type Seg = { ax: number, az: number, bx: number, bz: number, width: number }
+local CELL = 64
+
+local function buildIndex(polylines: { { points: { Vector2 }, width: number } })
+	local grid: { [number]: { Seg } } = {}
+	local function key(ix: number, iz: number): number
+		return (ix + 1000) * 4096 + (iz + 1000)
+	end
+	for _, line in polylines do
+		local pts = line.points
+		for i = 1, #pts - 1 do
+			local a, b = pts[i], pts[i + 1]
+			local seg: Seg = { ax = a.X, az = a.Y, bx = b.X, bz = b.Y, width = line.width }
+			local pad = 8
+			local x0 = math.floor((math.min(a.X, b.X) - pad) / CELL)
+			local x1 = math.floor((math.max(a.X, b.X) + pad) / CELL)
+			local z0 = math.floor((math.min(a.Y, b.Y) - pad) / CELL)
+			local z1 = math.floor((math.max(a.Y, b.Y) + pad) / CELL)
+			for ix = x0, x1 do
+				for iz = z0, z1 do
+					local k = key(ix, iz)
+					local bucket = grid[k]
+					if not bucket then
+						bucket = {}
+						grid[k] = bucket
+					end
+					table.insert(bucket, seg)
 				end
-				table.insert(plots, {
-					id = id,
-					center = center,
-					cframe = CFrame.lookAt(center, center + facing),
-					gridX = gx,
-					gridZ = gz,
-				})
 			end
 		end
 	end
+	-- Distance from (x, z) to the nearest segment centre line and that segment's
+	-- width; searches up to maxRange studs away (math.huge if none found).
+	return function(x: number, z: number, maxRange: number?): (number, number)
+		local range = maxRange or 256
+		local best, bestWidth = math.huge, 0
+		local cx, cz = math.floor(x / CELL), math.floor(z / CELL)
+		local r = math.ceil(range / CELL)
+		for ix = cx - r, cx + r do
+			for iz = cz - r, cz + r do
+				local bucket = grid[key(ix, iz)]
+				if bucket then
+					for _, s in bucket do
+						local abx, abz = s.bx - s.ax, s.bz - s.az
+						local len2 = abx * abx + abz * abz
+						local t = if len2 > 0 then math.clamp(((x - s.ax) * abx + (z - s.az) * abz) / len2, 0, 1) else 0
+						local dx, dz = x - (s.ax + abx * t), z - (s.az + abz * t)
+						local d = math.sqrt(dx * dx + dz * dz)
+						if d < best then
+							best, bestWidth = d, s.width
+						end
+					end
+				end
+			end
+		end
+		return best, bestWidth
+	end
 end
 
-WorldLayout.PLOTS = plots
-WorldLayout.PLOT_COUNT = #plots -- 12
+local pathLines = {}
+for _, p in paths do
+	table.insert(pathLines, { points = p.points, width = p.width })
+end
+table.insert(pathLines, { points = WorldLayout.MARKET_RING, width = WorldLayout.MARKET_LANE_WIDTH })
+local pathQuery = buildIndex(pathLines)
+local creekQuery = buildIndex({ { points = WorldLayout.CREEK, width = WorldLayout.CREEK_WIDTH } })
 
--- Path centre lines. Each entry is a straight segment from a to b on the ground.
--- Paths run on every grid line from -640 to 640, except through the plaza
--- interior, where the plaza paving takes over.
-export type PathSegment = { a: Vector3, b: Vector3, width: number }
-local paths: { PathSegment } = {}
-do
-	local H = WorldLayout.VILLAGE_HALF
-	local C = WorldLayout.CELL_SIZE
-	local W = WorldLayout.PATH_WIDTH
-	for i = 0, WorldLayout.GRID_COUNT do
-		local line = -H + i * C -- -640, -320, 0, 320, 640
-		if line == 0 then
-			-- The middle line is split by the plaza.
-			table.insert(paths, { a = Vector3.new(0, 0, -H), b = Vector3.new(0, 0, -C), width = W })
-			table.insert(paths, { a = Vector3.new(0, 0, C), b = Vector3.new(0, 0, H), width = W })
-			table.insert(paths, { a = Vector3.new(-H, 0, 0), b = Vector3.new(-C, 0, 0), width = W })
-			table.insert(paths, { a = Vector3.new(C, 0, 0), b = Vector3.new(H, 0, 0), width = W })
+-- Distance from (x, z) to the nearest path EDGE (negative = on the path). Huge if far away.
+function WorldLayout.distanceToPath(x: number, z: number, maxRange: number?): number
+	local d, w = pathQuery(x, z, maxRange)
+	return d - w / 2
+end
+
+-- Distance from (x, z) to the creek's water edge (negative = in the water).
+function WorldLayout.distanceToCreek(x: number, z: number, maxRange: number?): number
+	local d, w = creekQuery(x, z, maxRange)
+	return d - w / 2
+end
+
+-- Signed distance to the nearest plot claim (negative = inside a claim), and that plot's id.
+function WorldLayout.distanceToPlot(x: number, z: number): (number, number)
+	local best, bestId = math.huge, 0
+	for _, plot in plots do
+		local lp = plot.cframe:PointToObjectSpace(Vector3.new(x, 0, z))
+		local ax, az = math.abs(lp.X), math.abs(lp.Z)
+		local d: number
+		if ax < HALF and az < HALF then
+			d = -math.min(HALF - ax, HALF - az)
 		else
-			table.insert(paths, { a = Vector3.new(line, 0, -H), b = Vector3.new(line, 0, H), width = W })
-			table.insert(paths, { a = Vector3.new(-H, 0, line), b = Vector3.new(H, 0, line), width = W })
+			local qx, qz = math.max(ax - HALF, 0), math.max(az - HALF, 0)
+			d = math.sqrt(qx * qx + qz * qz)
+		end
+		if d < best then
+			best, bestId = d, plot.id
 		end
 	end
-	-- Country lanes leading out of the village into the meadow (north, south, east, west).
-	table.insert(paths, { a = Vector3.new(0, 0, -H), b = Vector3.new(0, 0, -H - 260), width = 18 })
-	table.insert(paths, { a = Vector3.new(0, 0, H), b = Vector3.new(0, 0, H + 260), width = 18 })
-	table.insert(paths, { a = Vector3.new(-H, 0, 0), b = Vector3.new(-H - 260, 0, 0), width = 18 })
-	table.insert(paths, { a = Vector3.new(H, 0, 0), b = Vector3.new(H + 260, 0, 0), width = 18 })
+	return best, bestId
 end
-WorldLayout.PATHS = paths
 
--- Returns true if a world XZ point is on a path, the plaza, or inside any plot's max claim.
--- Nature scatter uses this to keep trees and bushes off the village.
+-- Distance from the market's outer edge (outside of the market lane). Negative = inside.
+function WorldLayout.distanceToMarket(x: number, z: number): number
+	return math.sqrt(x * x + z * z) - (WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2)
+end
+
+-- True if (x, z) is inside a plot claim, the market, on a path or in the creek
+-- (including its banks), expanded by margin. Scatter code uses this.
 function WorldLayout.isReserved(x: number, z: number, margin: number?): boolean
 	local m = margin or 0
-	-- Whole village square (plots, plaza, paths) is reserved.
-	local H = WorldLayout.VILLAGE_HALF + WorldLayout.PATH_WIDTH / 2 + m
-	if math.abs(x) <= H and math.abs(z) <= H then
+	if WorldLayout.distanceToMarket(x, z) < m then
 		return true
 	end
-	-- Country lanes
-	for _, seg in paths do
-		local a, b = seg.a, seg.b
-		local abx, abz = b.X - a.X, b.Z - a.Z
-		local len2 = abx * abx + abz * abz
-		local t = math.clamp(((x - a.X) * abx + (z - a.Z) * abz) / len2, 0, 1)
-		local px, pz = a.X + abx * t, a.Z + abz * t
-		local dx, dz = x - px, z - pz
-		if dx * dx + dz * dz <= (seg.width / 2 + m) ^ 2 then
-			return true
-		end
+	if WorldLayout.distanceToPath(x, z, m + 40) < m then
+		return true
 	end
-	return false
+	if WorldLayout.distanceToCreek(x, z, m + 40) < m + WorldLayout.CREEK_BANK then
+		return true
+	end
+	local dp = WorldLayout.distanceToPlot(x, z)
+	return dp < m
 end
 
 return WorldLayout

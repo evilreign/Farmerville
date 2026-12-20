@@ -63,7 +63,7 @@ function Inventory.open()
 	Window.open({
 		title = "Your Bag",
 		subtitle = "Everything you own that isn't placed yet. Press Place to put it on your plot.",
-		accent = Color3.fromRGB(120, 92, 60),
+		accent = Theme.Colors.sky,
 		build = function(win)
 			local content = win.content
 			local filter: string? = nil
@@ -73,7 +73,7 @@ function Inventory.open()
 				Name = "Summary",
 				Text = "",
 				FontFace = Fonts.bodyBold,
-				TextSize = 15,
+				TextSize = 16,
 				TextColor3 = Colors.textDim,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				AnchorPoint = Vector2.new(1, 0),
@@ -84,20 +84,21 @@ function Inventory.open()
 			local scroll = C.scroll({ Name = "Grid", Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50), Parent = content })
 			Theme.padding(scroll, 8, 14, 14, 8)
 			local layout = Instance.new("UIGridLayout")
-			layout.CellSize = UDim2.fromOffset(176, 236)
+			layout.CellSize = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y)
 			layout.CellPadding = UDim2.fromOffset(12, 14)
 			layout.SortOrder = Enum.SortOrder.LayoutOrder
 			layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			layout.Parent = scroll
 			local empty = C.label({
 				Name = "Empty",
-				Text = "Nothing here yet. Visit the shops in the pavilion to stock up!",
+				Text = "Nothing here yet. Visit the farmers market shops to stock up! (Press K to travel there.)",
 				FontFace = Fonts.heading,
 				TextSize = 20,
 				TextColor3 = Colors.textDim,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Position = UDim2.fromOffset(0, 160),
 				Size = UDim2.new(1, 0, 0, 30),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				Visible = false,
 				Parent = content,
 			})
@@ -136,7 +137,7 @@ function Inventory.open()
 					end
 				end
 				empty.Visible = #owned == 0
-				summary.Text = string.format("%d kinds  |  %s items", #owned, Util.commas(total))
+				summary.Text = string.format("%d kinds  ·  %s items", #owned, Util.commas(total))
 			end
 
 			local names = {}

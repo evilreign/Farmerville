@@ -1,54 +1,59 @@
--- Runtime look settings for the meadow: terrain water, terrain material colours
--- and clouds. Lighting and post effects are set by the integrator in
--- default.project.json (Future lighting, Atmosphere, Bloom, SunRays,
--- ColorCorrection, DepthOfField, Sky, golden hour).
+-- Runtime look settings for the meadow (round 2: soft and painterly): terrain
+-- material colours, creek water and clouds. Lighting, post effects and the
+-- terrain grass blades (Decoration, GrassLength) are set in default.project.json.
 --
--- Palette: warm late-afternoon meadow (docs/ART_STYLE.md). Grass is a lush,
--- slightly olive green rather than lime, so it sits well under the golden
--- ColorCorrection tint; earth tones lean warm brown; rocks are warm grey.
+-- The Grass material colour is tuned to match the grass blades (the blades take
+-- their colour from it), so where the engine fades blades out with distance the
+-- ground still reads as the same soft, slightly yellow-green grass.
 
 local Atmosphere = {}
 
 local M = Enum.Material
 
 Atmosphere.MATERIAL_COLORS = {
-	[M.Grass] = Color3.fromRGB(94, 128, 52), -- meadow grass (lush, a touch olive)
-	[M.LeafyGrass] = Color3.fromRGB(76, 108, 44), -- hollows, forest floor, undergrowth
-	[M.Ground] = Color3.fromRGB(112, 92, 66), -- bare warm earth patches
-	[M.Mud] = Color3.fromRGB(84, 68, 52), -- wet banks
-	[M.Sand] = Color3.fromRGB(184, 166, 128), -- pond beaches (muted, not yellow)
-	[M.Rock] = Color3.fromRGB(122, 116, 106), -- warm fieldstone grey
-	[M.Slate] = Color3.fromRGB(94, 98, 100), -- hill tops
+	-- Meadow
+	[M.Grass] = Color3.fromRGB(128, 186, 74), -- bright soft yellow-green meadow (matches the blades)
+	[M.LeafyGrass] = Color3.fromRGB(100, 160, 62), -- darker soft patches, path edges, hill flanks
+	-- Paths and creek
+	[M.Ground] = Color3.fromRGB(218, 194, 150), -- warm sandy dirt paths (palette: sandy path)
+	[M.Sand] = Color3.fromRGB(212, 198, 160), -- creek shore, a touch paler than the paths
+	[M.Mud] = Color3.fromRGB(138, 124, 98), -- soft grey-brown creek bed
+	-- Soft defaults for materials other builders may paint (market paving, plazas).
+	[M.Pavement] = Color3.fromRGB(206, 198, 182),
+	[M.Cobblestone] = Color3.fromRGB(190, 180, 168),
+	[M.Limestone] = Color3.fromRGB(224, 214, 190),
+	[M.Sandstone] = Color3.fromRGB(214, 176, 132),
+	[M.Rock] = Color3.fromRGB(150, 150, 176), -- lilac grey
+	[M.Slate] = Color3.fromRGB(140, 142, 166),
+	[M.Basalt] = Color3.fromRGB(128, 128, 150),
+	[M.Brick] = Color3.fromRGB(196, 120, 96),
+	[M.WoodPlanks] = Color3.fromRGB(176, 128, 86), -- warm timber
+	[M.Snow] = Color3.fromRGB(244, 246, 250),
 }
 
 function Atmosphere.build(_parent: Instance?)
-	local terrain = (workspace:FindFirstChildOfClass("Terrain") or workspace.Terrain) :: Terrain
+	local terrain = (workspace:FindFirstChildOfClass("Terrain") or (workspace :: any).Terrain) :: Terrain
 
-	-- Water: clear, slightly green-teal pond water with a soft reflection.
-	terrain.WaterColor = Color3.fromRGB(46, 84, 78)
-	terrain.WaterReflectance = 0.55
-	terrain.WaterTransparency = 0.42
-	terrain.WaterWaveSize = 0.07
-	terrain.WaterWaveSpeed = 7
+	-- Creek water: clear, bright and slightly teal, with a soft reflection and
+	-- small lively ripples.
+	terrain.WaterColor = Color3.fromRGB(92, 170, 196)
+	terrain.WaterTransparency = 0.6
+	terrain.WaterReflectance = 0.4
+	terrain.WaterWaveSize = 0.08
+	terrain.WaterWaveSpeed = 10
 
 	for material, color in Atmosphere.MATERIAL_COLORS do
 		terrain:SetMaterialColor(material, color)
 	end
 
-	-- Animated grass blades on Grass terrain (may be Studio-only on some
-	-- engine versions; set Decoration = true in default.project.json too).
-	pcall(function()
-		(terrain :: any).Decoration = true
-	end)
-
-	-- Soft fair-weather clouds catching the warm sun.
+	-- Soft, fluffy fair-weather clouds.
 	local clouds = terrain:FindFirstChildOfClass("Clouds")
 	if not clouds then
 		clouds = Instance.new("Clouds")
 	end
-	clouds.Cover = 0.52
-	clouds.Density = 0.6
-	clouds.Color = Color3.fromRGB(255, 244, 228)
+	clouds.Cover = 0.5
+	clouds.Density = 0.5
+	clouds.Color = Color3.fromRGB(255, 250, 242)
 	clouds.Enabled = true
 	clouds.Parent = terrain
 end

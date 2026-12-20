@@ -157,9 +157,9 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 	vp.AnchorPoint = o.AnchorPoint or Vector2.zero
 	vp.ZIndex = o.ZIndex or 2
 	vp.LayoutOrder = o.LayoutOrder or 0
-	-- warm late-afternoon studio light to match the world
-	vp.Ambient = Color3.fromRGB(150, 138, 124)
-	vp.LightColor = Color3.fromRGB(255, 236, 206)
+	-- soft, bright daylight to match the painterly world
+	vp.Ambient = Color3.fromRGB(168, 170, 178)
+	vp.LightColor = Color3.fromRGB(255, 246, 228)
 	vp.LightDirection = Vector3.new(-0.55, -1, 0.45)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV
@@ -223,7 +223,7 @@ function Viewport.cancelGroup(group: string)
 	activeGroups[group] = nil
 end
 
--- A soft rarity-coloured backdrop behind a preview.
+-- A soft, light rarity-tinted backdrop behind a preview (sky-like wash).
 function Viewport.backdrop(parent: Instance, color: Color3): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Backdrop"
@@ -234,9 +234,9 @@ function Viewport.backdrop(parent: Instance, color: Color3): Frame
 	Theme.corner(f, Theme.Radius.medium)
 	local g = Instance.new("UIGradient")
 	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Theme.shade(color, -0.55)),
-		ColorSequenceKeypoint.new(0.55, Theme.shade(color, -0.25)),
-		ColorSequenceKeypoint.new(1, Theme.shade(color, 0.15)),
+		ColorSequenceKeypoint.new(0, Theme.tint(color, 0.42)),
+		ColorSequenceKeypoint.new(0.55, Theme.tint(color, 0.68)),
+		ColorSequenceKeypoint.new(1, Theme.tint(color, 0.9)),
 	})
 	g.Rotation = -90
 	g.Parent = f

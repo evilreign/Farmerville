@@ -16,9 +16,11 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Build = require(Shared.Util.Build)
+local Style = require(Shared.Util.Style)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
+local Shops = require(Config.Shops)
 local Models = require(Shared.Models)
 local FenceGraph = require(Shared.FenceGraph)
 
@@ -31,23 +33,41 @@ PlotService.TOLERANCE = 0.25
 PlotService.SNAP_DIST = 0.75
 PlotService.FENCE_DEPTH = 1.2
 PlotService.BARN_BACK_GAP = 6
+PlotService.GROUND_SNAP = 0.15 -- requested heights within this of the ground snap flush to it
+PlotService.debugFills = nil :: { any }?
 local CLAIM = WorldLayout.PLOT_MAX_SIZE
 local CLAIM_HALF = CLAIM / 2
 local SECTION = Catalog.FENCE_SECTION_LENGTH
 
--- Palette (docs/ART_STYLE.md)
-local OAK = Color3.fromRGB(139, 104, 72)
-local TIMBER = Color3.fromRGB(86, 62, 44)
-local STONE = Color3.fromRGB(150, 144, 132)
-local SLATE = Color3.fromRGB(74, 80, 88)
-local IRON = Color3.fromRGB(46, 46, 50)
-local BRASS = Color3.fromRGB(212, 168, 78)
-local CREAM = Color3.fromRGB(236, 226, 204)
-local LAMP = Color3.fromRGB(255, 196, 128)
-local MEADOW = Color3.fromRGB(104, 140, 60)
-local LEAF = Color3.fromRGB(62, 102, 46)
-local SOIL = Color3.fromRGB(92, 72, 52)
-local FLAG = Color3.fromRGB(206, 92, 52)
+-- Palette (docs/ART_STYLE.md v2: soft and painterly)
+local TRUNK = Color3.fromRGB(120, 86, 64)
+local TIMBER = Color3.fromRGB(176, 128, 86)
+local CUT_WOOD = Color3.fromRGB(222, 190, 140)
+local CREAM = Color3.fromRGB(244, 236, 214)
+local ROCK = Color3.fromRGB(150, 150, 176)
+local MOSS = Color3.fromRGB(120, 180, 70)
+local LEAF_LIGHT = Color3.fromRGB(150, 205, 80)
+local LEAF_MID = Color3.fromRGB(104, 172, 64)
+local LEAF_DEEP = Color3.fromRGB(62, 124, 52)
+local BLOSSOM = Color3.fromRGB(246, 186, 206)
+local LAMP = Color3.fromRGB(255, 214, 150)
+local LAMP_GLASS = Color3.fromRGB(255, 238, 206)
+local LANTERN_METAL = Color3.fromRGB(84, 102, 106) -- soft teal-grey, never black
+local SIGN_TEXT = Color3.fromRGB(44, 58, 68) -- dark slate on cream
+local SIGN_SUBTEXT = Color3.fromRGB(46, 110, 76) -- deep green on cream
+local FLOWER_COLORS = {
+	Color3.fromRGB(246, 186, 206),
+	Color3.fromRGB(250, 222, 110),
+	Color3.fromRGB(250, 248, 240),
+	Color3.fromRGB(186, 160, 232),
+	Color3.fromRGB(244, 150, 120),
+}
+local FLAG_COLORS = {
+	Color3.fromRGB(240, 150, 110),
+	Color3.fromRGB(246, 206, 96),
+	Color3.fromRGB(120, 176, 214),
+	Color3.fromRGB(246, 186, 206),
+}
 
 type PlotState = {
 	info: any,
@@ -177,128 +197,160 @@ local function worldCF(state: PlotState, x: number, y: number, z: number, yaw: n
 	return state.info.cframe * localCFrame(x, y, z, yaw or 0)
 end
 
+-- Tests set PlotService.debugFills = {} to record every terrain fill.
+local function fillBlock(state: PlotState, cf: CFrame, size: Vector3, material: Enum.Material)
+	Workspace.Terrain:FillBlock(cf, size, material)
+	local log = PlotService.debugFills
+	if log then
+		table.insert(log, { plot = state.info.id, kind = "Block", cframe = cf, size = size, material = material })
+	end
+end
+
+local function fillCylinder(state: PlotState, cf: CFrame, height: number, radius: number, material: Enum.Material)
+	Workspace.Terrain:FillCylinder(cf, height, radius, material)
+	local log = PlotService.debugFills
+	if log then
+		table.insert(log, { plot = state.info.id, kind = "Cylinder", cframe = cf, height = height, radius = radius, material = material })
+	end
+end
+
+-- Repaints the whole claim flat at Y = 0, aligned with the (rotated) plot:
+-- anything above the ground is cleared, the locked remainder is LeafyGrass
+-- with a few soft bare patches, and the unlocked land is Grass (the material
+-- that grows grass blades, tinted by the terrain builder).
 local function paintTerrain(state: PlotState, tier: number)
-	local terrain = Workspace.Terrain
-	local center = state.info.center
+	local cf = state.info.cframe
 	local size = Progression.LAND_TIERS[tier].size
 	local half = size / 2
-	-- Locked remainder: grass with scattered bare ground.
-	terrain:FillBlock(CFrame.new(center.X, -2, center.Z), Vector3.new(CLAIM, 4, CLAIM), Enum.Material.Grass)
+	-- Clear gentle meadow swells that would poke up into the plot.
+	fillBlock(state, cf * CFrame.new(0, 15, 0), Vector3.new(CLAIM + 4, 30, CLAIM + 4), Enum.Material.Air)
+	-- Locked remainder: a 4-stud slab with its top exactly at Y = 0.
+	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(CLAIM, 4, CLAIM), Enum.Material.LeafyGrass)
 	local rng = Random.new(state.info.id * 977 + 3)
 	local placed = 0
-	for _ = 1, 120 do
-		if placed >= 26 then
+	for _ = 1, 80 do
+		if placed >= 7 then
 			break
 		end
-		local x = rng:NextNumber(-CLAIM_HALF + 8, CLAIM_HALF - 8)
-		local z = rng:NextNumber(-CLAIM_HALF + 8, CLAIM_HALF - 8)
-		local r = rng:NextNumber(3, 7)
-		if math.abs(x) > half + r + 2 or math.abs(z) > half + r + 2 then
+		local x = rng:NextNumber(-CLAIM_HALF + 10, CLAIM_HALF - 10)
+		local z = rng:NextNumber(-CLAIM_HALF + 10, CLAIM_HALF - 10)
+		local r = rng:NextNumber(3, 6)
+		if math.abs(x) > half + r + 3 or math.abs(z) > half + r + 3 then
 			placed += 1
-			local p = state.info.cframe:PointToWorldSpace(Vector3.new(x, 0, z))
-			terrain:FillCylinder(CFrame.new(p.X, -2, p.Z), 4, r, Enum.Material.Ground)
+			fillCylinder(state, cf * CFrame.new(x, -2, z), 4, r, Enum.Material.Ground)
 		end
 	end
-	-- Unlocked land: lush leafy grass, top surface at Y = 0.
-	terrain:FillBlock(CFrame.new(center.X, -2, center.Z), Vector3.new(size, 4, size), Enum.Material.LeafyGrass)
+	-- Unlocked land.
+	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(size, 4, size), Enum.Material.Grass)
 end
 
--- A small iron lantern with a glowing filament, base centred at `base`.
+-------------------------------------------------------------------------------
+-- Small soft props (everything rounded, see docs/ART_STYLE.md)
+-------------------------------------------------------------------------------
+local UPRIGHT_X = CFrame.Angles(0, 0, math.rad(90)) -- cylinder axis Y -> X
+local UPRIGHT_Z = CFrame.Angles(math.rad(90), 0, 0) -- cylinder axis Y -> Z
+
+local function leafColor(rng: Random): Color3
+	local r = rng:NextNumber()
+	local base = if r < 0.34 then LEAF_LIGHT elseif r < 0.72 then LEAF_MID else LEAF_DEEP
+	return Build.vary(base, rng, 0.015, 0.05, 0.06)
+end
+
+-- A round bush: a few overlapping balls, deeper at the bottom, sunlit on top.
+local function bush(parent: Instance, at: CFrame, rng: Random, scale: number)
+	local d0 = rng:NextNumber(1.5, 2.0) * scale
+	Build.ball({ Name = "Bush", Diameter = d0, CFrame = at * CFrame.new(0, d0 * 0.38, 0), Color = Build.vary(LEAF_DEEP, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
+	local n = rng:NextInteger(2, 3)
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + rng:NextNumber(-0.5, 0.5)
+		local d = d0 * rng:NextNumber(0.6, 0.8)
+		local off = d0 * 0.36
+		Build.ball({
+			Name = "Bush",
+			Diameter = d,
+			CFrame = at * CFrame.new(math.cos(a) * off, d * 0.42, math.sin(a) * off),
+			Color = Build.vary(LEAF_MID, rng, 0.015, 0.05, 0.06),
+			decor = true,
+			Parent = parent,
+		})
+	end
+	local dt = d0 * 0.62
+	Build.ball({ Name = "BushTop", Diameter = dt, CFrame = at * CFrame.new(d0 * 0.08, d0 * 0.62, -d0 * 0.05), Color = Build.vary(LEAF_LIGHT, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
+end
+
+-- A little clump of wildflowers: a leafy ball with a few round blossoms.
+local function flowers(parent: Instance, at: CFrame, rng: Random, scale: number?)
+	local s = scale or 1
+	Build.ball({ Name = "FlowerLeaves", Diameter = 0.75 * s, CFrame = at * CFrame.new(0, 0.22 * s, 0), Color = leafColor(rng), decor = true, Parent = parent })
+	local col = FLOWER_COLORS[rng:NextInteger(1, #FLOWER_COLORS)]
+	for i = 1, 3 do
+		local a = (i / 3) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+		Build.ball({
+			Name = "Blossom",
+			Diameter = rng:NextNumber(0.26, 0.36) * s,
+			CFrame = at * CFrame.new(math.cos(a) * 0.26 * s, rng:NextNumber(0.42, 0.6) * s, math.sin(a) * 0.26 * s),
+			Color = Build.vary(col, rng, 0.01, 0.05, 0.05),
+			decor = true,
+			Parent = parent,
+		})
+	end
+end
+
+-- A rounded lilac-grey boulder with a soft moss cap.
+local function boulder(parent: Instance, at: CFrame, rng: Random, d: number)
+	Build.ball({ Name = "Boulder", Diameter = d, CFrame = at * CFrame.new(0, d * 0.3, 0), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06), decor = true, Parent = parent })
+	if rng:NextNumber() < 0.6 then
+		local d2 = d * rng:NextNumber(0.55, 0.7)
+		Build.ball({
+			Name = "Boulder",
+			Diameter = d2,
+			CFrame = at * CFrame.new(d * 0.45, d2 * 0.28, d * 0.2),
+			Material = Enum.Material.Limestone,
+			Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06),
+			decor = true,
+			Parent = parent,
+		})
+	end
+	Build.ball({ Name = "Moss", Diameter = d * 0.62, CFrame = at * CFrame.new(-d * 0.06, d * 0.58, -d * 0.04), Color = Build.vary(MOSS, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
+end
+
+-- A small soft lantern (base at `base`): rounded cap, glass drum and a warm glow.
 local function lantern(parent: Instance, base: CFrame, rng: Random, range: number)
-	local glassColor = Color3.fromRGB(255, 232, 190)
-	Build.part({ Name = "LanternBase", Size = Vector3.new(0.9, 0.14, 0.9), CFrame = base * CFrame.new(0, 0.07, 0), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = parent })
-	Build.part({
-		Name = "LanternGlass",
-		Size = Vector3.new(0.62, 0.9, 0.62),
-		CFrame = base * CFrame.new(0, 0.59, 0),
-		Material = Enum.Material.Glass,
-		Color = glassColor,
-		Transparency = 0.45,
-		decor = true,
-		Parent = parent,
-	})
-	for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
-		Build.part({
-			Name = "LanternBar",
-			Size = Vector3.new(0.1, 1.0, 0.1),
-			CFrame = base * CFrame.new(c[1] * 0.36, 0.6, c[2] * 0.36),
-			Material = Enum.Material.Metal,
-			Color = IRON,
-			decor = true,
-			Parent = parent,
-		})
+	local metal = Build.vary(LANTERN_METAL, rng, 0.005, 0.03, 0.04)
+	local function cyl(name: string, y: number, h: number, d: number, props: { [string]: any }?)
+		local p: { [string]: any } = { Name = name, Height = h, Diameter = d, CFrame = base * CFrame.new(0, y, 0), Material = Enum.Material.Metal, Color = metal, decor = true, Parent = parent }
+		if props then
+			for k, v in props do
+				p[k] = v
+			end
+		end
+		return Build.cylinder(p)
 	end
-	Build.part({ Name = "LanternRoof", Size = Vector3.new(1.0, 0.14, 1.0), CFrame = base * CFrame.new(0, 1.15, 0) * CFrame.Angles(0, math.rad(45), 0), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = parent })
-	Build.part({ Name = "LanternCap", Size = Vector3.new(0.42, 0.3, 0.42), CFrame = base * CFrame.new(0, 1.36, 0), Material = Enum.Material.CorrodedMetal, Color = Build.vary(IRON, rng, 0, 0.05, 0.05), decor = true, Parent = parent })
-	local flame = Build.part({
-		Name = "Flame",
-		Size = Vector3.new(0.16, 0.32, 0.16),
-		CFrame = base * CFrame.new(0, 0.5, 0),
-		Material = Enum.Material.Neon,
-		Color = LAMP,
-		decor = true,
-		Parent = parent,
-	})
-	Build.light(flame, "Point", { Range = range, Brightness = 1.1, Color = LAMP, Shadows = false })
+	cyl("LanternBase", 0.08, 0.16, 0.82)
+	cyl("LanternRing", 0.2, 0.08, 0.74)
+	cyl("LanternGlass", 0.58, 0.72, 0.62, { Material = Enum.Material.Glass, Color = LAMP_GLASS, Transparency = 0.35 })
+	cyl("LanternRing", 0.96, 0.08, 0.74)
+	cyl("LanternRoof", 1.06, 0.12, 0.96)
+	Build.ball({ Name = "LanternDome", Diameter = 0.64, CFrame = base * CFrame.new(0, 1.12, 0), Material = Enum.Material.Metal, Color = metal, decor = true, Parent = parent })
+	Build.ball({ Name = "LanternKnob", Diameter = 0.22, CFrame = base * CFrame.new(0, 1.5, 0), Material = Enum.Material.Metal, Color = metal, decor = true, Parent = parent })
+	local flame = Build.ball({ Name = "Flame", Diameter = 0.3, CFrame = base * CFrame.new(0, 0.55, 0), Material = Enum.Material.Neon, Color = LAMP, decor = true, Parent = parent })
+	Build.light(flame, "Point", { Range = range, Brightness = 0.9, Color = LAMP, Shadows = false })
 end
 
--- A tuft of grass blades (2 to 3 thin wedges) at a world CFrame on the ground.
-local function tuft(parent: Instance, at: CFrame, rng: Random, scale: number)
-	local blades = rng:NextInteger(2, 3)
-	for i = 1, blades do
-		local h = rng:NextNumber(0.7, 1.3) * scale
-		Build.wedge({
-			Name = "Tuft",
-			Size = Vector3.new(0.06, h, rng:NextNumber(0.4, 0.7) * scale),
-			CFrame = at * CFrame.Angles(0, (i / blades) * math.pi * 2 + rng:NextNumber(-0.4, 0.4), 0) * CFrame.new(0, h / 2 - 0.05, 0.12) * CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), 0, 0),
-			Material = Enum.Material.Grass,
-			Color = Build.vary(if rng:NextNumber() < 0.5 then MEADOW else LEAF, rng, 0.02, 0.08, 0.1),
-			decor = true,
-			Parent = parent,
-		})
-	end
-end
-
+-- A round timber corner post on a stone footing, topped with a lantern.
 local function cornerPost(parent: Instance, state: PlotState, x: number, z: number, rng: Random)
-	local base = worldCF(state, x, 0, z, math.rad(rng:NextNumber(-3, 3)))
-	Build.part({
-		Name = "PostFooting",
-		Size = Vector3.new(2.4, 0.7, 2.4),
-		CFrame = base * CFrame.new(0, 0.1, 0) * CFrame.Angles(math.rad(rng:NextNumber(-1.5, 1.5)), math.rad(rng:NextNumber(-6, 6)), 0),
-		Material = Enum.Material.Cobblestone,
-		Color = Build.vary(STONE, rng, 0.01, 0.04, 0.07),
-		Parent = parent,
-	})
-	Build.part({
-		Name = "Post",
-		Size = Vector3.new(1.5, 3.2, 1.5),
-		CFrame = base * CFrame.new(0, 0.45 + 1.6, 0),
-		Material = Enum.Material.Limestone,
-		Color = Build.vary(Color3.fromRGB(178, 170, 154), rng, 0.01, 0.04, 0.06),
-		Parent = parent,
-	})
-	Build.part({
-		Name = "PostCap",
-		Size = Vector3.new(1.95, 0.35, 1.95),
-		CFrame = base * CFrame.new(0, 3.65 + 0.175, 0),
-		Material = Enum.Material.Slate,
-		Color = Build.vary(SLATE, rng, 0.01, 0.04, 0.06),
-		Parent = parent,
-	})
-	Build.part({
-		Name = "Moss",
-		Size = Vector3.new(1.3, 0.12, 0.7),
-		CFrame = base * CFrame.new(0.4, 0.5, 0.75) * CFrame.Angles(0, math.rad(rng:NextNumber(-20, 20)), 0),
-		Material = Enum.Material.Grass,
-		Color = Build.vary(Color3.fromRGB(84, 112, 52), rng),
-		decor = true,
-		Parent = parent,
-	})
-	tuft(parent, base * CFrame.new(-1.3, 0, -1.1), rng, 1)
-	lantern(parent, base * CFrame.new(0, 4.0, 0), rng, 12)
+	local base = worldCF(state, x, 0, z, rng:NextNumber(0, math.pi * 2))
+	Build.cylinder({ Name = "PostFooting", Height = 0.4, Diameter = 2.0, CFrame = base * CFrame.new(0, 0.2, 0), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.05), Parent = parent })
+	Build.cylinder({ Name = "Post", Height = 3.6, Diameter = 1.0, CFrame = base * CFrame.new(0, 0.4 + 1.8, 0), Material = Enum.Material.Wood, Color = Build.vary(TIMBER, rng, 0.01, 0.04, 0.05), Parent = parent })
+	Build.cylinder({ Name = "PostCollar", Height = 0.2, Diameter = 1.18, CFrame = base * CFrame.new(0, 3.55, 0), Material = Enum.Material.Wood, Color = Build.vary(TRUNK, rng, 0.01, 0.04, 0.05), decor = true, Parent = parent })
+	Build.cylinder({ Name = "PostCap", Height = 0.22, Diameter = 1.3, CFrame = base * CFrame.new(0, 4.11, 0), Material = Enum.Material.Wood, Color = Build.vary(TRUNK, rng, 0.01, 0.04, 0.05), decor = true, Parent = parent })
+	lantern(parent, base * CFrame.new(0, 4.22, 0), rng, 14)
+	bush(parent, base * CFrame.new(1.4, 0, 0.9), rng, 0.6)
+	flowers(parent, base * CFrame.new(-1.2, 0, 1.1), rng, 1)
+	Build.ball({ Name = "Pebble", Diameter = 0.6, CFrame = base * CFrame.new(0.3, 0.2, -1.25), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06), decor = true, Parent = parent })
 end
 
--- The unlocked land: invisible build pad, timber edging and corner posts.
+-- The unlocked land: invisible build pad, rounded log edging and corner posts.
 local function buildLand(state: PlotState, tier: number)
 	state.land:ClearAllChildren()
 	local size = Progression.LAND_TIERS[tier].size
@@ -308,45 +360,52 @@ local function buildLand(state: PlotState, tier: number)
 	local pad = Build.part({
 		Name = "Pad",
 		Size = Vector3.new(size, 1, size),
-		CFrame = worldCF(state, 0, -0.5, 0),
+		CFrame = worldCF(state, 0, -0.5, 0), -- top face exactly at ground level
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = true,
 		CastShadow = false,
-		Material = Enum.Material.Grass,
 	})
 	pad:SetAttribute("BuildSurface", true)
 	pad.Parent = state.land
 
-	-- Timber edging: low beams sunk flush with the ground, sun-bleached caps.
+	-- Log edging: round timber logs resting on the ground just outside the land,
+	-- with lighter cut ends where they meet, and the odd flower clump.
 	local edging = Build.folder("Edging", state.land)
-	local pieceLen = 16
-	local count = math.max(1, math.floor(size / pieceLen + 0.5))
-	pieceLen = size / count
+	local logD = 0.8
+	local count = math.max(1, math.floor(size / 16 + 0.5))
+	local pieceLen = size / count
 	for side = 0, 3 do
-		local yaw = side * math.pi / 2
-		local sideCF = state.info.cframe * CFrame.Angles(0, yaw, 0)
+		local sideCF = state.info.cframe * CFrame.Angles(0, side * math.pi / 2, 0)
 		for i = 1, count do
 			local along = -half + (i - 0.5) * pieceLen
-			local cf = sideCF * CFrame.new(along, 0, -half - 0.5)
-			Build.part({
-				Name = "Beam",
-				Size = Vector3.new(pieceLen - 0.08, 0.55, 1.0),
-				CFrame = cf * CFrame.new(0, -0.1, 0) * CFrame.Angles(0, math.rad(rng:NextNumber(-0.25, 0.25)), 0),
+			local cf = sideCF * CFrame.new(along, logD / 2, -half - logD / 2 - 0.05)
+			local len = pieceLen - 0.25
+			Build.cylinder({
+				Name = "Log",
+				Height = len,
+				Diameter = logD * rng:NextNumber(0.94, 1.04),
+				CFrame = cf * CFrame.Angles(0, math.rad(rng:NextNumber(-0.3, 0.3)), 0) * UPRIGHT_X,
 				Material = Enum.Material.Wood,
-				Color = Build.vary(TIMBER, rng, 0.01, 0.05, 0.08),
+				Color = Build.vary(TIMBER, rng, 0.01, 0.05, 0.06),
 				decor = true,
 				Parent = edging,
 			})
-			Build.part({
-				Name = "BeamCap",
-				Size = Vector3.new(pieceLen - 0.3, 0.08, 0.62),
-				CFrame = cf * CFrame.new(0, 0.2, 0),
-				Material = Enum.Material.WoodPlanks,
-				Color = Build.vary(Color3.fromRGB(168, 134, 98), rng, 0.01, 0.05, 0.07),
-				decor = true,
-				Parent = edging,
-			})
+			for _, e in { -1, 1 } do
+				Build.cylinder({
+					Name = "LogEnd",
+					Height = 0.06,
+					Diameter = logD * 0.78,
+					CFrame = cf * CFrame.new(e * (len / 2 + 0.01), 0, 0) * UPRIGHT_X,
+					Material = Enum.Material.Wood,
+					Color = Build.vary(CUT_WOOD, rng, 0.01, 0.04, 0.04),
+					decor = true,
+					Parent = edging,
+				})
+			end
+			if i % 3 == 2 then
+				flowers(edging, sideCF * CFrame.new(along + rng:NextNumber(-4, 4), 0, -half - 1.6), rng, 0.9)
+			end
 		end
 	end
 
@@ -356,58 +415,59 @@ local function buildLand(state: PlotState, tier: number)
 	end
 end
 
-local function surveyStake(parent: Instance, state: PlotState, x: number, z: number, rng: Random, tall: number)
+-- A slim stake with a little triangular pennant and a ball finial.
+local function flagStake(parent: Instance, state: PlotState, x: number, z: number, rng: Random, tall: number)
 	local base = worldCF(state, x, 0, z, rng:NextNumber(0, math.pi * 2))
-	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, math.rad(rng:NextNumber(-4, 4)))
-	Build.part({ Name = "Mound", Size = Vector3.new(1.0, 0.2, 1.0), CFrame = base * CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0.6, 0), Material = Enum.Material.Ground, Color = Build.vary(SOIL, rng), decor = true, Parent = parent })
-	Build.part({
-		Name = "Stake",
-		Size = Vector3.new(0.32, tall, 0.32),
-		CFrame = base * tilt * CFrame.new(0, tall / 2 - 0.2, 0),
-		Material = Enum.Material.Wood,
-		Color = Build.vary(Color3.fromRGB(176, 140, 100), rng),
-		Parent = parent,
-	})
-	Build.part({ Name = "PaintMark", Size = Vector3.new(0.34, 0.3, 0.34), CFrame = base * tilt * CFrame.new(0, tall - 0.35, 0), Material = Enum.Material.SmoothPlastic, Color = FLAG, decor = true, Parent = parent })
-	Build.part({
-		Name = "Flag",
-		Size = Vector3.new(0.04, 0.6, 1.0),
-		CFrame = base * tilt * CFrame.new(0, tall - 0.75, 0.52) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0),
+	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-3, 3)), 0, math.rad(rng:NextNumber(-3, 3)))
+	Build.cylinder({ Name = "Stake", Height = tall, Diameter = 0.3, CFrame = base * tilt * CFrame.new(0, tall / 2, 0), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.04, 0.05), Parent = parent })
+	Build.ball({ Name = "Finial", Diameter = 0.42, CFrame = base * tilt * CFrame.new(0, tall + 0.1, 0), Color = Build.vary(CREAM, rng, 0.01, 0.03, 0.03), decor = true, Parent = parent })
+	local col = FLAG_COLORS[rng:NextInteger(1, #FLAG_COLORS)]
+	-- Right-triangle pennant: the full-height edge against the stake.
+	Build.wedge({
+		Name = "Pennant",
+		Size = Vector3.new(0.05, 0.75, 1.15),
+		CFrame = base * tilt * CFrame.new(0, tall - 0.5, -0.15 - 0.575) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))),
 		Material = Enum.Material.Fabric,
-		Color = Build.vary(FLAG, rng, 0.01, 0.06, 0.06),
+		Color = Build.vary(col, rng, 0.01, 0.04, 0.04),
 		decor = true,
 		Parent = parent,
 	})
-	Build.part({
-		Name = "Ribbon",
-		Size = Vector3.new(0.03, 0.12, 0.7),
-		CFrame = base * tilt * CFrame.new(0, tall - 1.3, 0.3) * CFrame.Angles(math.rad(-25), 0, 0),
-		Material = Enum.Material.Fabric,
-		Color = CREAM,
-		decor = true,
-		Parent = parent,
-	})
+	flowers(parent, base * CFrame.new(0.6, 0, 0.45), rng, 0.8)
 end
 
--- Survey stakes, string line around the full claim (built once per plot).
+-- Flag stakes and a soft string line around the full claim (built once per
+-- plot). The front edge leaves a gap for the village's farm gate.
+local GATE_GAP = 12
 local function buildClaimMarkers(state: PlotState)
 	local markers = Build.folder("ClaimMarkers", state.locked)
 	local rng = Random.new(state.info.id * 53 + 11)
 	local e = CLAIM_HALF - 1.5
-	local pts = { { -e, -e }, { e, -e }, { e, e }, { -e, e } }
-	for i, p in pts do
-		surveyStake(markers, state, p[1], p[2], rng, 3.4)
-		local q = pts[i % 4 + 1]
-		-- a smaller stake halfway along each edge
-		surveyStake(markers, state, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, rng, 2.4)
-		-- survey string, sagging very slightly between stakes
+	local function stringLine(p: { number }, q: { number })
 		local a = state.info.cframe:PointToWorldSpace(Vector3.new(p[1], 1.9, p[2]))
 		local b = state.info.cframe:PointToWorldSpace(Vector3.new(q[1], 1.9, q[2]))
-		Build.beam(a, b, { Name = "SurveyString", Width = 0.05, Thickness = 0.05, Material = Enum.Material.Fabric, Color = Color3.fromRGB(226, 214, 184), decor = true, Parent = markers })
+		Build.cylinderBetween(a, b, 0.06, { Name = "ClaimString", Material = Enum.Material.Fabric, Color = CREAM, decor = true, Parent = markers })
+	end
+	-- Corners (front = -Z) going round: front-left, front-right, back-right, back-left.
+	local fl, fr, br, bl = { -e, -e }, { e, -e }, { e, e }, { -e, e }
+	for _, p in { fl, fr, br, bl } do
+		flagStake(markers, state, p[1], p[2], rng, 3.4)
+	end
+	-- Gate posts either side of the front opening, and mid stakes on the other sides.
+	local gl, gr = { -GATE_GAP, -e }, { GATE_GAP, -e }
+	flagStake(markers, state, gl[1], gl[2], rng, 2.6)
+	flagStake(markers, state, gr[1], gr[2], rng, 2.6)
+	stringLine(fl, gl)
+	stringLine(gr, fr)
+	for _, pair in { { fr, br }, { br, bl }, { bl, fl } } do
+		local p, q = pair[1], pair[2]
+		local m = { (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 }
+		flagStake(markers, state, m[1], m[2], rng, 2.4)
+		stringLine(p, m)
+		stringLine(m, q)
 	end
 end
 
--- Stones and grass tufts in the still-locked ring (rebuilt on land upgrades).
+-- Boulders, bushes and wildflowers in the still-locked ring (rebuilt on land upgrades).
 local function buildLockedScatter(state: PlotState, tier: number)
 	local old = state.locked:FindFirstChild("Scatter")
 	if old then
@@ -420,29 +480,25 @@ local function buildLockedScatter(state: PlotState, tier: number)
 	end
 	local rng = Random.new(state.info.id * 7 + 5)
 	local placed = 0
-	for _ = 1, 200 do
-		if placed >= 22 then
+	for _ = 1, 240 do
+		if placed >= 26 then
 			break
 		end
-		local x = rng:NextNumber(-CLAIM_HALF + 4, CLAIM_HALF - 4)
-		local z = rng:NextNumber(-CLAIM_HALF + 4, CLAIM_HALF - 4)
-		if math.abs(x) > half + 4 or math.abs(z) > half + 4 then
+		local x = rng:NextNumber(-CLAIM_HALF + 5, CLAIM_HALF - 5)
+		local z = rng:NextNumber(-CLAIM_HALF + 5, CLAIM_HALF - 5)
+		local clearOfGate = math.abs(x) > GATE_GAP + 6 or z > -CLAIM_HALF + 30
+		if (math.abs(x) > half + 5 or math.abs(z) > half + 5) and clearOfGate then
 			placed += 1
 			local at = worldCF(state, x, 0, z, rng:NextNumber(0, math.pi * 2))
-			if rng:NextNumber() < 0.45 then
-				local s = rng:NextNumber(0.8, 1.8)
-				Build.part({
-					Name = "Stone",
-					Size = Vector3.new(s * 1.3, s * 0.7, s),
-					CFrame = at * CFrame.new(0, s * 0.12, 0) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), 0, math.rad(rng:NextNumber(-12, 12))),
-					Material = Enum.Material.Rock,
-					Color = Build.vary(STONE, rng, 0.01, 0.05, 0.1),
-					decor = true,
-					Parent = folder,
-				})
-				tuft(folder, at * CFrame.new(s * 0.7, 0, 0), rng, 0.8)
+			local roll = rng:NextNumber()
+			if roll < 0.28 then
+				boulder(folder, at, rng, rng:NextNumber(1.4, 2.8))
+				flowers(folder, at * CFrame.new(-1.6, 0, 0.6), rng, 0.9)
+			elseif roll < 0.62 then
+				bush(folder, at, rng, rng:NextNumber(0.8, 1.3))
 			else
-				tuft(folder, at, rng, rng:NextNumber(0.9, 1.4))
+				flowers(folder, at, rng, rng:NextNumber(0.9, 1.2))
+				flowers(folder, at * CFrame.new(rng:NextNumber(0.8, 1.6), 0, rng:NextNumber(-1, 1)), rng, 0.8)
 			end
 		end
 	end
@@ -463,114 +519,82 @@ local function addSignGui(board: BasePart, face: Enum.NormalId, title: string, s
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 60
-	gui.LightInfluence = 0.6
+	gui.LightInfluence = 0.4
 	gui.MaxDistance = 300
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Name = "Title"
 	titleLabel.BackgroundTransparency = 1
-	titleLabel.Size = UDim2.fromScale(0.9, 0.52)
-	titleLabel.Position = UDim2.fromScale(0.05, 0.1)
-	titleLabel.Font = Enum.Font.Merriweather
+	titleLabel.Size = UDim2.fromScale(0.92, 0.5)
+	titleLabel.Position = UDim2.fromScale(0.04, 0.1)
+	titleLabel.Font = Enum.Font.FredokaOne
 	titleLabel.TextScaled = true
-	titleLabel.TextColor3 = CREAM
-	titleLabel.TextStrokeColor3 = Color3.fromRGB(40, 28, 20)
-	titleLabel.TextStrokeTransparency = 0.6
+	titleLabel.TextColor3 = SIGN_TEXT
+	titleLabel.TextStrokeTransparency = 1
 	titleLabel.Text = title
 	titleLabel.Parent = gui
 	local sub = Instance.new("TextLabel")
 	sub.Name = "Subtitle"
 	sub.BackgroundTransparency = 1
-	sub.Size = UDim2.fromScale(0.8, 0.22)
-	sub.Position = UDim2.fromScale(0.1, 0.66)
-	sub.Font = Enum.Font.Merriweather
+	sub.Size = UDim2.fromScale(0.8, 0.24)
+	sub.Position = UDim2.fromScale(0.1, 0.64)
+	sub.Font = Enum.Font.GothamMedium
 	sub.TextScaled = true
-	sub.TextColor3 = BRASS
+	sub.TextColor3 = SIGN_SUBTEXT
+	sub.TextStrokeTransparency = 1
 	sub.Text = subtitle
 	sub.Parent = gui
 	gui.Parent = board
 end
 
--- The owner sign at the front of the land, facing the path.
+-- The owner sign: a rounded cream board framed in timber on two round posts,
+-- inside the claim near its front, beside the village's farm gate.
+PlotService.SIGN_X = 19
+PlotService.SIGN_Z = -CLAIM_HALF + 5
 local function buildSign(state: PlotState)
 	if state.sign then
 		state.sign:Destroy()
 	end
-	local half = landHalf(state.visualTier)
-	local z = math.max(-half - 4, -CLAIM_HALF + 1.5)
-	local base = worldCF(state, 16, 0, z)
+	local base = worldCF(state, PlotService.SIGN_X, 0, PlotService.SIGN_Z)
 	local rng = Random.new(state.info.id * 17 + 1)
 	local sign = Build.model("Sign")
-	-- Posts with stone footings
-	for _, sx in { -3, 3 } do
-		Build.part({
-			Name = "Footing",
-			Size = Vector3.new(1.4, 0.5, 1.4),
-			CFrame = base * CFrame.new(sx, 0.1, 0) * CFrame.Angles(0, math.rad(rng:NextNumber(-8, 8)), 0),
-			Material = Enum.Material.Cobblestone,
-			Color = Build.vary(STONE, rng),
-			Parent = sign,
-		})
-		Build.part({
-			Name = "SignPost",
-			Size = Vector3.new(0.7, 7.4, 0.7),
-			CFrame = base * CFrame.new(sx, 3.7, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-0.8, 0.8))),
-			Material = Enum.Material.Wood,
-			Color = Build.vary(TIMBER, rng),
-			Parent = sign,
-		})
-		tuft(sign, base * CFrame.new(sx + 0.6, 0, -0.7), rng, 1.1)
+	local boardY = 3.7
+	local boardW, boardH = 6.0, 2.6
+	local timber = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04)
+	-- Posts (behind the board) on stone footings, with ball finials.
+	for _, sx in { -3.3, 3.3 } do
+		Build.cylinder({ Name = "Footing", Height = 0.3, Diameter = 1.2, CFrame = base * CFrame.new(sx, 0.15, 0.45), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.05), decor = true, Parent = sign })
+		local post = Build.cylinder({ Name = "SignPost", Height = 5.2, Diameter = 0.6, CFrame = base * CFrame.new(sx, 2.6, 0.45), Material = Enum.Material.Wood, Color = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04), Parent = sign })
+		post.CanQuery = false -- never blocks build-mode raycasts
+		Build.ball({ Name = "Finial", Diameter = 0.82, CFrame = base * CFrame.new(sx, 5.35, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
+		bush(sign, base * CFrame.new(sx + (if sx > 0 then 0.9 else -0.9), 0, 0.2), rng, 0.65)
 	end
-	-- Crossbeam and a little shingle roof
-	Build.part({ Name = "Crossbeam", Size = Vector3.new(8.4, 0.6, 0.8), CFrame = base * CFrame.new(0, 7.1, 0), Material = Enum.Material.Wood, Color = Build.vary(TIMBER, rng), Parent = sign })
-	for _, dir in { -1, 1 } do
-		Build.part({
-			Name = "Roof",
-			Size = Vector3.new(9.2, 0.18, 1.0),
-			CFrame = base * CFrame.new(0, 7.62, dir * 0.4) * CFrame.Angles(math.rad(dir * 28), 0, 0),
-			Material = Enum.Material.RoofShingles,
-			Color = Build.vary(Color3.fromRGB(112, 78, 58), rng),
-			decor = true,
-			Parent = sign,
-		})
+	-- Timber backing (a rounded "pill" one rim wider than the board).
+	Build.part({ Name = "Backing", Size = Vector3.new(boardW, boardH + 0.36, 0.2), CFrame = base * CFrame.new(0, boardY, 0.22), Material = Enum.Material.Wood, Color = timber, decor = true, Parent = sign })
+	for _, e in { -1, 1 } do
+		Build.cylinder({ Name = "BackingEnd", Height = 0.2, Diameter = boardH + 0.36, CFrame = base * CFrame.new(e * boardW / 2, boardY, 0.22) * UPRIGHT_Z, Material = Enum.Material.Wood, Color = timber, decor = true, Parent = sign })
 	end
-	Build.part({ Name = "RoofRidge", Size = Vector3.new(9.4, 0.22, 0.3), CFrame = base * CFrame.new(0, 7.88, 0), Material = Enum.Material.Wood, Color = TIMBER, decor = true, Parent = sign })
-	-- Chains and the hanging board
-	for _, cx in { -2.2, 2.2 } do
-		Build.part({ Name = "Chain", Size = Vector3.new(0.08, 0.95, 0.08), CFrame = base * CFrame.new(cx, 6.3, 0), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = sign })
-	end
-	local board = Build.part({
-		Name = "Board",
-		Size = Vector3.new(5.6, 2.6, 0.3),
-		CFrame = base * CFrame.new(0, 4.55, 0),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(70, 50, 36),
-		Parent = sign,
-	})
-	local trimColor = Build.vary(OAK, rng)
-	for _, t in { { 0, 1.36, 5.9, 0.2 }, { 0, -1.36, 5.9, 0.2 }, { 2.9, 0, 0.2, 2.9 }, { -2.9, 0, 0.2, 2.9 } } do
-		Build.part({
-			Name = "Trim",
-			Size = Vector3.new(t[3], t[4], 0.42),
-			CFrame = base * CFrame.new(t[1], 4.55 + t[2], 0),
-			Material = Enum.Material.Wood,
-			Color = trimColor,
-			decor = true,
-			Parent = sign,
-		})
+	-- The cream board itself, with rounded ends.
+	local board = Build.part({ Name = "Board", Size = Vector3.new(boardW, boardH, 0.3), CFrame = base * CFrame.new(0, boardY, 0), Color = CREAM, Parent = sign })
+	board.CanQuery = false
+	for _, e in { -1, 1 } do
+		Build.cylinder({ Name = "BoardEnd", Height = 0.3, Diameter = boardH, CFrame = base * CFrame.new(e * boardW / 2, boardY, 0) * UPRIGHT_Z, Color = CREAM, decor = true, Parent = sign })
 	end
 	local title, subtitle = signText(state)
 	addSignGui(board, Enum.NormalId.Front, title, subtitle)
-	addSignGui(board, Enum.NormalId.Back, title, subtitle)
-	-- Bracket arm with a hanging lantern off the right post
-	Build.part({ Name = "Bracket", Size = Vector3.new(1.8, 0.16, 0.16), CFrame = base * CFrame.new(3.35 + 0.9, 6.4, 0), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = sign })
-	Build.part({ Name = "BracketBrace", Size = Vector3.new(1.3, 0.12, 0.12), CFrame = base * CFrame.new(3.35 + 0.55, 5.95, 0) * CFrame.Angles(0, 0, math.rad(38)), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = sign })
-	Build.part({ Name = "Hook", Size = Vector3.new(0.06, 0.5, 0.06), CFrame = base * CFrame.new(4.95, 6.1, 0), Material = Enum.Material.Metal, Color = IRON, decor = true, Parent = sign })
-	lantern(sign, base * CFrame.new(4.95, 4.4, 0), rng, 10)
-	-- A few wildflowers at the foot
-	for i = 1, 4 do
-		local fx = rng:NextNumber(-2.4, 2.4)
-		local col = ({ Color3.fromRGB(236, 196, 72), Color3.fromRGB(226, 226, 214), Color3.fromRGB(176, 120, 196), Color3.fromRGB(214, 96, 86) })[i]
-		Build.ball({ Name = "Flower", Diameter = 0.35, CFrame = base * CFrame.new(fx, 0.55, rng:NextNumber(-0.9, -0.5)), Material = Enum.Material.SmoothPlastic, Color = Build.vary(col, rng), decor = true, Parent = sign })
+	local backing = sign:FindFirstChild("Backing") :: BasePart
+	addSignGui(backing, Enum.NormalId.Back, title, subtitle)
+	-- A leafy garland with a few blossoms along the top.
+	for i = 0, 6 do
+		local gx = -boardW / 2 - 0.4 + i * (boardW + 0.8) / 6
+		local gy = boardY + boardH / 2 + 0.12 - math.sin(i / 6 * math.pi) * 0.05
+		Build.ball({ Name = "Garland", Diameter = rng:NextNumber(0.5, 0.66), CFrame = base * CFrame.new(gx, gy, 0.05), Color = leafColor(rng), decor = true, Parent = sign })
+		if i % 2 == 1 then
+			Build.ball({ Name = "GarlandBlossom", Diameter = 0.3, CFrame = base * CFrame.new(gx + 0.15, gy + 0.18, -0.2), Color = Build.vary(BLOSSOM, rng, 0.01, 0.04, 0.04), decor = true, Parent = sign })
+		end
+	end
+	-- Wildflowers at the foot.
+	for _, fx in { -1.6, 0.2, 1.8 } do
+		flowers(sign, base * CFrame.new(fx + rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.9, -0.5)), rng, 0.9)
 	end
 	sign.WorldPivot = base
 	sign.Parent = state.model
@@ -592,14 +616,23 @@ local function refreshLand(state: PlotState, tier: number)
 	buildLand(state, tier)
 	buildLockedScatter(state, tier)
 	buildSign(state)
+	-- Share the world's soft finish (Style skips parts it has already styled).
+	Style.apply(state.land)
+	Style.apply(state.locked)
+	if state.sign then
+		Style.apply(state.sign)
+	end
 	setAttributes(state)
 end
 
 -------------------------------------------------------------------------------
 -- Barn and item models
 -------------------------------------------------------------------------------
+-- Models from Build.root have their pivot at the base of their Root, so a
+-- pivot at plot-local Y puts the model's bottom exactly at that height. The
+-- barn always stands on the ground (Y = 0).
 local function barnCF(state: PlotState, barn: any): CFrame
-	return worldCF(state, barn.x, 0, barn.z, barn.yaw)
+	return worldCF(state, barn.x, WorldLayout.GROUND_Y, barn.z, barn.yaw)
 end
 
 local function spawnBarn(state: PlotState)
@@ -696,7 +729,7 @@ end
 local function frontSpawnCFrame(state: PlotState): CFrame
 	local half = landHalf(state.visualTier)
 	local z = math.max(-half - 10, -CLAIM_HALF + 4)
-	local pos = state.info.cframe:PointToWorldSpace(Vector3.new(0, 4, z))
+	local pos = state.info.cframe:PointToWorldSpace(Vector3.new(0, WorldLayout.GROUND_Y + 3, z))
 	local inward = -state.info.cframe.LookVector
 	return CFrame.lookAt(pos, pos + inward)
 end
@@ -704,17 +737,21 @@ PlotService.frontSpawnCFrame = function(plotId: number)
 	return frontSpawnCFrame(plots[plotId])
 end
 
+local function moveCharacter(player: any, cf: CFrame): boolean
+	local character = player.Character
+	if typeof(character) ~= "Instance" or not character:IsA("Model") then
+		return false
+	end
+	character:PivotTo(cf)
+	return true
+end
+
 local function moveCharacterHome(player: any)
 	local state = plotOf[player]
 	if not state then
 		return false
 	end
-	local character = player.Character
-	if typeof(character) ~= "Instance" or not character:IsA("Model") then
-		return false
-	end
-	character:PivotTo(frontSpawnCFrame(state))
-	return true
+	return moveCharacter(player, frontSpawnCFrame(state))
 end
 
 local function hookCharacter(player: any)
@@ -831,9 +868,20 @@ local function removeRecordFromData(data: any, uid: string)
 end
 
 -- Converts a world CFrame to plot-local x, y, z, yaw.
+-- Heights just above or below the ground snap to it, so bases sit flush and
+-- nothing is ever sunk (heights further below are rejected by recordValid).
+local function snapHeight(y: number): number
+	if y < PlotService.GROUND_SNAP and y >= -1 then
+		return 0
+	end
+	return y
+end
+PlotService.snapHeight = snapHeight
+
+-- Converts a world CFrame (model pivot = model base) to plot-local x, y, z, yaw.
 local function toLocal(state: PlotState, cf: CFrame): (number, number, number, number)
 	local l = state.info.cframe:ToObjectSpace(cf)
-	return l.X, l.Y, l.Z, normYaw(yawOf(l))
+	return l.X, snapHeight(l.Y), l.Z, normYaw(yawOf(l))
 end
 
 Net.register("Place", function(player, payload)
@@ -1202,6 +1250,77 @@ Net.register("TeleportHome", function(player)
 		return Net.fail(err :: string)
 	end
 	if not moveCharacterHome(player) then
+		return Net.fail("You can't travel right now.")
+	end
+	return { ok = true, noStateChange = true }
+end)
+
+-- Where TeleportToShop puts a player (CFrame of the character pivot, 3 studs
+-- above the ground, facing the shop), or nil for an unknown shop id.
+function PlotService.shopTeleportCFrame(shopId: string): CFrame?
+	local up = Vector3.new(0, 3, 0)
+	if shopId == "square" then
+		local spawn = WorldLayout.SPAWN_CFRAME
+		local p = spawn.Position
+		local ground = Vector3.new(p.X, WorldLayout.GROUND_Y, p.Z)
+		local look = Vector3.new(spawn.LookVector.X, 0, spawn.LookVector.Z)
+		if look.Magnitude < 1e-3 then
+			look = Vector3.new(0, 0, -1)
+		end
+		return CFrame.lookAt(ground + up, ground + up + look.Unit)
+	end
+	local index = nil
+	for i, shop in Shops do
+		if shop.id == shopId then
+			index = i
+			break
+		end
+	end
+	if not index then
+		return nil
+	end
+	local market = Workspace:FindFirstChild("Market")
+	local spots = market and market:FindFirstChild("ShopSpots")
+	local spot = spots and spots:FindFirstChild(shopId)
+	if spot and (spot:IsA("BasePart") or spot:IsA("Model")) then
+		-- The spot rests on the ground in front of the stall, facing the NPC.
+		local spotCF: CFrame, ground: Vector3
+		if spot:IsA("BasePart") then
+			spotCF = spot.CFrame
+			ground = spot.CFrame.Position - Vector3.new(0, spot.Size.Y / 2, 0)
+		else
+			spotCF = (spot :: Model):GetPivot()
+			ground = spotCF.Position
+		end
+		local look = Vector3.new(spotCF.LookVector.X, 0, spotCF.LookVector.Z)
+		if look.Magnitude < 1e-3 then
+			look = Vector3.new(-ground.X, 0, -ground.Z)
+		end
+		if look.Magnitude < 1e-3 then
+			look = Vector3.new(0, 0, -1)
+		end
+		return CFrame.lookAt(ground + up, ground + up + look.Unit)
+	end
+	-- Fallback: a point on the market lane, spread round the ring by shop order,
+	-- facing the middle of the market.
+	local angle = (index - 1) / #Shops * math.pi * 2
+	local c = WorldLayout.MARKET_CENTER
+	local r = WorldLayout.MARKET_RADIUS
+	local ground = Vector3.new(c.X + math.sin(angle) * r, WorldLayout.GROUND_Y, c.Z + math.cos(angle) * r)
+	local target = Vector3.new(c.X, ground.Y, c.Z)
+	return CFrame.lookAt(ground + up, target + up)
+end
+
+Net.register("TeleportToShop", function(player, payload)
+	local shopId = Net.check.string(payload.shopId, 32)
+	if not shopId then
+		return Net.fail("Bad request.")
+	end
+	local cf = PlotService.shopTeleportCFrame(shopId)
+	if not cf then
+		return Net.fail("That shop doesn't exist.")
+	end
+	if not moveCharacter(player, cf) then
 		return Net.fail("You can't travel right now.")
 	end
 	return { ok = true, noStateChange = true }

@@ -45,20 +45,20 @@ local function playOne(info: { [string]: any })
 		Name = "Reveal",
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.fromRGB(8, 6, 4),
+		BackgroundColor3 = Colors.dim,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 1,
 		Parent = screen,
 	}))
-	Theme.tween(overlay, 0.3, { BackgroundTransparency = 0.2 })
+	Theme.tween(overlay, 0.3, { BackgroundTransparency = 0.18 })
 
 	local stage = C.frame({
 		Name = "Stage",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.46),
-		Size = UDim2.fromOffset(420, 420),
+		Position = UDim2.new(0.5, 0, 0.5, 4),
+		Size = UDim2.fromOffset(360, 360),
 		ZIndex = 2,
 		Parent = overlay,
 	})
@@ -68,8 +68,9 @@ local function playOne(info: { [string]: any })
 		Text = "Opening " .. (if crate then crate.name else "Crate") .. "...",
 		FontFace = Fonts.headingHeavy,
 		TextSize = 30,
-		TextColor3 = Colors.goldBright,
-		TextStrokeTransparency = 0.5,
+		TextColor3 = Colors.white,
+		TextStrokeColor3 = Colors.dim,
+		TextStrokeTransparency = 0.3,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0, -6),
@@ -114,12 +115,12 @@ local function playOne(info: { [string]: any })
 	rays.Visible = false
 
 	-- the crate, with a pulsing gold glow
-	local glow = C.glow(stage, Colors.goldBright, { Size = UDim2.fromScale(0.8, 0.8), ZIndex = 3 })
+	local glow = C.glow(stage, Colors.white, { Size = UDim2.fromScale(0.8, 0.8), ZIndex = 3 })
 	local crateHolder = C.frame({
 		Name = "CrateHolder",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(300, 300),
+		Size = UDim2.fromOffset(270, 270),
 		ZIndex = 4,
 		Parent = stage,
 	})
@@ -213,7 +214,7 @@ local function playOne(info: { [string]: any })
 		Name = "ItemHolder",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(340, 340),
+		Size = UDim2.fromOffset(300, 300),
 		ZIndex = 4,
 		Parent = stage,
 	})
@@ -256,7 +257,8 @@ local function playOne(info: { [string]: any })
 	end
 
 	title.Text = if order >= 5 then "Incredible find!" elseif order >= 4 then "Amazing!" elseif order >= 3 then "Nice find!" else "You found..."
-	title.TextColor3 = color
+	-- bright rarity colour on the dark backdrop, with a soft outline
+	title.TextColor3 = Theme.shade(color, 0.25)
 
 	local info2 = C.frame({
 		Name = "Info",

@@ -24,7 +24,7 @@ The world is built by scripts when the game starts, so the place looks empty in 
 
 1. Connect Rojo as above (the lighting, sky and post effects appear straight away).
 2. Press **Play**. The server builds the meadow, village, pavilion and plots in a few seconds; the Output window prints each step and "server ready".
-3. You appear at the front of your own plot (or on the plaza if all 12 plots are taken). The pavilion with the shops is in the middle of the village. Press **H** to go home at any time.
+3. You appear at the front of your own plot (or at the market if all 12 plots are taken). The farmers market with the shops is in the middle of the village. Press **H** to go home at any time.
 4. For the best look, set Studio's graphics quality high (File > Studio Settings > Rendering > Edit/Play quality level 21) so Future lighting, shadows and grass show fully.
 
 DataStores only save in Studio if you turn on **Game Settings > Security > Enable Studio Access to API Services** (the place must be published first). Without it everything still works; progress just resets each Play.
@@ -37,6 +37,8 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **B** | Build mode on/off |
 | **I** | Inventory (bag) |
 | **H** | Teleport to your plot |
+| **K** | Travel menu: jump to any shop, the market square or your plot |
+| **F** | Fly on/off (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
@@ -50,13 +52,13 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ## What is in the world
 
-- **Layout** (`src/shared/Config/WorldLayout.luau`): a 4 x 4 grid of 320-stud cells. The middle four cells are the plaza with the pavilion; the 12 cells around it are plots. Cobbled paths run between every plot, and lanes lead out into the meadow.
+- **Layout** (`src/shared/Config/WorldLayout.luau`): a small farmers market in the middle, with 12 plots scattered around it in two loose rings, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market, and a creek with footbridges flows between the farms. Cottages, a windmill, a water mill, orchards and gardens fill the space in between.
 - **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Space units**: 1 unit = a 4 x 4 stud square. Fence pens, barn floors and barn pens all report units.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), water containers, feed (food by rarity plus feeders), Builder's Yard (paths, hedges, trees), and the Land & Barn Office. Two more stalls are ready for the animal trader and produce market.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): every item is modelled from parts, so there are no uploaded assets to manage.
-- **Look**: Future lighting, 2022 materials, atmosphere, bloom, sun rays, colour grading and depth of field are set in `default.project.json`. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
+- **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 
 ## Where code goes
 

@@ -172,8 +172,11 @@ function Build.root(model: Model, size: Vector3): Part
 		CastShadow = false,
 		Parent = model,
 	})
+	-- The pivot must sit at the Root's BOTTOM, so PivotTo(groundCFrame) puts the
+	-- model's base flush on the ground. With a PrimaryPart, a model's pivot is
+	-- PrimaryPart.CFrame * PrimaryPart.PivotOffset, so set the offset explicitly.
+	root.PivotOffset = CFrame.new(0, -size.Y / 2, 0)
 	model.PrimaryPart = root
-	model.WorldPivot = CFrame.new()
 	return root
 end
 

@@ -22,8 +22,11 @@ local ItemCard = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WATER_ACCENT = Color3.fromRGB(86, 168, 220)
-local WATER_DARK = Color3.fromRGB(22, 58, 86)
+local WATER_ACCENT = Theme.Colors.sky
+local WATER_DARK = Theme.Colors.skyDeep
+
+ItemCard.SHOP_CARD = Vector2.new(232, 376)
+ItemCard.INVENTORY_CARD = Vector2.new(184, 252)
 
 ItemCard.QUANTITIES = {
 	Fence = { 1, 10, 25 },
@@ -45,24 +48,24 @@ function ItemCard.darkFor(item: Catalog.Item): Color3
 end
 
 local function footprint(item: Catalog.Item): string
-	return string.format("%s x %s studs", Util.round1(item.size.X), Util.round1(item.size.Z))
+	return string.format("%s x %s", Util.round1(item.size.X), Util.round1(item.size.Z))
 end
 
 function ItemCard.statLines(item: Catalog.Item): { string }
 	local stats = (item.stats or {}) :: { [string]: any }
 	local lines = {}
 	if item.category == "Fence" then
-		table.insert(lines, string.format("Tier %d  |  holds up to %s animals", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
-		table.insert(lines, string.format("%d-stud section  |  %s studs tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
+		table.insert(lines, string.format("Tier %d · up to %s", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
+		table.insert(lines, string.format("%d-stud section · %s tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
 	elseif item.category == "Water" then
-		table.insert(lines, string.format("Capacity %s  |  Efficiency x%s", Util.commas(stats.capacity or 0), Util.trimNumber(stats.efficiency or 1, 2)))
+		table.insert(lines, string.format("Holds %s · x%s efficient", Util.compact(stats.capacity or 0), Util.trimNumber(stats.efficiency or 1, 2)))
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Feeder" then
-		table.insert(lines, string.format("Holds %s portions of food", Util.commas(stats.capacity or 0)))
+		table.insert(lines, string.format("Holds %s food portions", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Food" then
 		table.insert(lines, string.format("Food tier: %s", stats.foodTier or item.rarity or "Common"))
-		table.insert(lines, "Price per portion  |  kept in your bag")
+		table.insert(lines, "Per portion · kept in your bag")
 	elseif item.category == "Decoration" then
 		table.insert(lines, string.format("Theme: %s", item.theme or "Decor"))
 		table.insert(lines, "Footprint " .. footprint(item))
@@ -112,8 +115,8 @@ local function previewArea(parent: Instance, item: Catalog.Item, group: string, 
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.84),
 		Size = UDim2.fromScale(0.62, 0.12),
-		BackgroundTransparency = 0.7,
-		BackgroundColor3 = Color3.fromRGB(10, 6, 4),
+		BackgroundTransparency = 0.82,
+		BackgroundColor3 = Theme.Colors.shadow,
 		ZIndex = 1,
 		Parent = area,
 	})
@@ -127,8 +130,8 @@ local function previewArea(parent: Instance, item: Catalog.Item, group: string, 
 		pitch = if isFence then 14 else 20,
 		zoom = if isFence then 0.92 else 1,
 	})
-	-- brass inner frame
-	Theme.stroke(area, Theme.shade(accent, -0.3), 1.5, 0.35)
+	-- soft inner frame
+	Theme.stroke(area, Theme.tint(accent, 0.4), 1.5, 0.2)
 	return area
 end
 
@@ -140,8 +143,8 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 	local accent = ItemCard.accentFor(item)
 	local holder, body = C.panel({
 		Name = "Card_" .. item.id,
-		Size = UDim2.fromOffset(220, 340),
-		style = "parchment",
+		Size = UDim2.fromOffset(ItemCard.SHOP_CARD.X, ItemCard.SHOP_CARD.Y),
+		style = "card",
 		radius = Theme.Radius.medium,
 		shadowStrength = 0.8,
 		shadowOffset = 4,
@@ -159,16 +162,17 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 
 	local area = previewArea(body, item, opts.group, 130, 1)
 	if item.rarity and item.category ~= "Water" then
-		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 11, Parent = area })
+		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, Parent = area })
 	else
-		C.pill("WATER", WATER_DARK, WATER_ACCENT, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 11, stroke = WATER_ACCENT, Parent = area })
+		C.pill("WATER", Theme.tint(WATER_ACCENT, 0.8), WATER_DARK, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, stroke = WATER_ACCENT, Parent = area })
 	end
-	local ownedPill = C.pill("Owned 0", Color3.fromRGB(30, 22, 16), Colors.text, {
+	local ownedPill = C.pill("Owned 0", Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -6, 0, 6),
 		ZIndex = 3,
-		textSize = 11,
-		transparency = 0.25,
+		textSize = 14,
+		transparency = 0.08,
+		stroke = Colors.line,
 		Parent = area,
 	})
 	local ownedText = ownedPill:FindFirstChild("Text") :: TextLabel
@@ -177,11 +181,11 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 		Name = "ItemName",
 		Text = item.name,
 		FontFace = Fonts.heading,
-		TextSize = 16,
-		TextColor3 = Colors.ink,
+		TextSize = 17,
+		TextColor3 = Colors.text,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 22),
 		LayoutOrder = 2,
 		Parent = body,
 	})
@@ -189,19 +193,19 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 		Name = "Description",
 		Text = item.description,
 		FontFace = Fonts.body,
-		TextSize = 13,
-		TextColor3 = Colors.inkSoft,
+		TextSize = 16,
+		TextColor3 = Colors.textDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		Size = UDim2.new(1, 0, 0, 32),
+		Size = UDim2.new(1, 0, 0, 40),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 3,
 		Parent = body,
 	})
 	local statBox = C.frame({
 		Name = "Stats",
-		Size = UDim2.new(1, 0, 0, 38),
-		BackgroundTransparency = 0.82,
-		BackgroundColor3 = Theme.shade(accent, -0.5),
+		Size = UDim2.new(1, 0, 0, 42),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.tint(accent, 0.9),
 		LayoutOrder = 4,
 		Parent = body,
 	})
@@ -213,11 +217,11 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 			Name = "Stat" .. i,
 			Text = line,
 			FontFace = Fonts.bodyBold,
-			TextSize = 12,
-			TextColor3 = Theme.shade(Colors.ink, 0.1),
+			TextSize = 14,
+			TextColor3 = Colors.textDim,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			Size = UDim2.new(1, 0, 0, 16),
+			Size = UDim2.new(1, 0, 0, 18),
 			LayoutOrder = i,
 			Parent = statBox,
 		})
@@ -235,16 +239,16 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 		end
 		ownedText.Text = "Owned " .. Util.compact(State.count(item.id))
 		if buyApi and not buyApi.busy then
-			buyApi.setStyle(if affordable then "success" else "wood")
+			buyApi.setStyle(if affordable then "primary" else "neutral")
 		end
 	end
 	if quantities then
 		C.segmented(body, quantities, function(v)
 			quantity = v
 			refresh()
-		end, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 26) })
+		end, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 30) })
 	else
-		C.frame({ Name = "Spacer", Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 5, Parent = body })
+		C.frame({ Name = "Spacer", Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 5, Parent = body })
 	end
 
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 6, Parent = body })
@@ -300,8 +304,8 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	local accent = ItemCard.accentFor(item)
 	local holder, body = C.panel({
 		Name = "Inv_" .. item.id,
-		Size = UDim2.fromOffset(176, 236),
-		style = "parchment",
+		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
+		style = "card",
 		radius = Theme.Radius.medium,
 		shadowStrength = 0.7,
 		shadowOffset = 3,
@@ -316,28 +320,28 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	Theme.padding(body, 7)
 	Theme.list(body, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Center)
 	local area = previewArea(body, item, opts.group, 112, 1)
-	local countPill = C.pill("x0", Color3.fromRGB(30, 22, 16), Colors.goldBright, {
+	local countPill = C.pill("x0", Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -5, 0, 5),
 		ZIndex = 3,
-		textSize = 14,
-		transparency = 0.15,
-		stroke = Colors.goldDark,
+		textSize = 15,
+		transparency = 0.05,
+		stroke = Colors.line,
 		Parent = area,
 	})
 	local countText = countPill:FindFirstChild("Text") :: TextLabel
 	if item.rarity and item.category ~= "Water" then
-		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(5, 5), ZIndex = 3, textSize = 10, Parent = area })
+		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(5, 5), ZIndex = 3, textSize = 14, Parent = area })
 	end
 	C.label({
 		Name = "ItemName",
 		Text = item.name,
 		FontFace = Fonts.heading,
-		TextSize = 14,
-		TextColor3 = Colors.ink,
+		TextSize = 15,
+		TextColor3 = Colors.text,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 38),
 		LayoutOrder = 2,
 		Parent = body,
 	})
@@ -345,9 +349,9 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 		Name = "Category",
 		Text = if item.category == "Decoration" then (item.theme or "") .. " decoration" else item.category,
 		FontFace = Fonts.bodyBold,
-		TextSize = 12,
-		TextColor3 = Colors.inkSoft,
-		Size = UDim2.new(1, 0, 0, 14),
+		TextSize = 14,
+		TextColor3 = Colors.textDim,
+		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 3,
 		Parent = body,
 	})
@@ -356,7 +360,7 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 			Name = "Place",
 			text = "Place",
 			style = "primary",
-			Size = UDim2.new(1, 0, 0, 34),
+			Size = UDim2.new(1, 0, 0, 36),
 			textSize = 16,
 			LayoutOrder = 4,
 			Parent = body,
@@ -371,10 +375,10 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 			Name = "Note",
 			Text = "Feeds your animals (coming soon)",
 			FontFace = Fonts.body,
-			TextSize = 12,
-			TextColor3 = Colors.inkSoft,
+			TextSize = 14,
+			TextColor3 = Colors.textDim,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(1, 0, 0, 34),
+			Size = UDim2.new(1, 0, 0, 36),
 			LayoutOrder = 4,
 			Parent = body,
 		})

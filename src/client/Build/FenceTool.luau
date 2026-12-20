@@ -33,6 +33,11 @@ local function flat(v: Vector3, y: number): Vector3
 	return Vector3.new(v.X, y, v.Z)
 end
 
+local LABEL_TEXT = Theme.Colors.text
+local LABEL_BAD = Theme.Colors.coralDeep
+local HEX_FAINT = Theme.hex(Theme.Colors.textFaint)
+local HEX_BAD = Theme.hex(Theme.Colors.coralDeep)
+
 local function marker(color: Color3, size: number): Part
 	local p = Instance.new("Part")
 	p.Name = "FenceMarker"
@@ -86,18 +91,18 @@ function FenceTool.new(ctx: { [string]: any })
 	gui.Adornee = self.cursorMarker
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
-	label.BackgroundColor3 = Color3.fromRGB(30, 22, 16)
-	label.BackgroundTransparency = 0.15
+	label.BackgroundColor3 = Theme.Colors.panel
+	label.BackgroundTransparency = 0.06
 	label.Size = UDim2.fromScale(1, 1)
 	label.FontFace = Theme.Fonts.bodyHeavy
 	label.TextSize = 17
-	label.TextColor3 = Color3.fromRGB(250, 240, 220)
+	label.TextColor3 = LABEL_TEXT
 	label.TextWrapped = true
 	label.RichText = true
 	label.Text = ""
 	label.Parent = gui
-	Theme.corner(label, 10)
-	Theme.stroke(label, Theme.Colors.gold, 1.5, 0.2)
+	Theme.corner(label, 14)
+	Theme.stroke(label, Theme.Colors.line, 1.5, 0)
 	gui.Parent = self.cursorMarker
 	self.label = label
 	self.labelGui = gui
@@ -149,6 +154,20 @@ function FenceTool:scanEnds()
 		table.insert(ends, p)
 	end
 	self.ends = ends
+end
+
+-- Ground height under a point: the surface found by a downward probe (the
+-- plot pad, terrain, a barn floor), ignoring other placed items so fences
+-- never perch on decorations. Falls back to the plot's build height.
+function FenceTool:groundAt(p: Vector3): number
+	local ctx = self.ctx
+	local groundY: number = ctx.groundY
+	local items = ctx.itemsFolder()
+	local y = Placement.surfaceYAt(p.X, p.Z, groundY + 6, if items then { items } else nil)
+	if not y or math.abs(y - groundY) > 6 then
+		return groundY
+	end
+	return y
 end
 
 function FenceTool:nearestEnd(point: Vector3): Vector3?
@@ -258,9 +277,10 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 			end
 		end
 	end
+	point = flat(point, self:groundAt(point))
 	self.finish = point
 	self.cursorMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
-	self.cursorMarker.Color = if snappedEnd then Color3.fromRGB(110, 220, 255) else Color3.fromRGB(255, 250, 235)
+	self.cursorMarker.Color = if snappedEnd then Color3.fromRGB(110, 200, 250) else Color3.fromRGB(255, 252, 240)
 
 	local landSize = ctx.landSize()
 	local plotCF = ctx.plotCF
@@ -270,10 +290,10 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	if not self.start then
 		self:clearPreview()
 		self.labelGui.Enabled = true
-		self.label.TextColor3 = if inside then Color3.fromRGB(250, 240, 220) else Color3.fromRGB(255, 140, 120)
+		self.label.TextColor3 = if inside then LABEL_TEXT else LABEL_BAD
 		local owned = State.count(self.itemId)
 		self.label.Text = if inside
-			then string.format("Click to start a fence  <font color=\"#CEBCA0\">(own %d)</font>", owned)
+			then string.format("Click to start a fence  <font color=\"%s\">(own %d)</font>", HEX_FAINT, owned)
 			else "Start inside your land"
 		self.sections = 0
 		return
@@ -286,7 +306,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		self.sections = 0
 		self.runValid = false
 		self.labelGui.Enabled = true
-		self.label.TextColor3 = Color3.fromRGB(250, 240, 220)
+		self.label.TextColor3 = LABEL_TEXT
 		self.label.Text = "Move to draw the fence"
 		return
 	end
@@ -301,7 +321,8 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	local cfs = {}
 	for i = 1, n do
 		local center = self.start + dir * (len * (i - 0.5))
-		local cf = CFrame.fromMatrix(flat(center, groundY), dir, Vector3.yAxis)
+		-- each section's base sits on the ground under its middle
+		local cf = CFrame.fromMatrix(flat(center, self:groundAt(center)), dir, Vector3.yAxis)
 		cfs[i] = cf
 		if not Placement.isValid(cf, Vector3.new(len, height, 1.2), plotCF, landSize, groundY) then
 			valid = false
@@ -332,9 +353,9 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 
 	self.labelGui.Enabled = true
 	local good = valid and enough
-	self.label.TextColor3 = if good then Color3.fromRGB(250, 240, 220) else Color3.fromRGB(255, 140, 120)
-	local status = if not valid then "  <font color=\"#FF8C78\">outside your land</font>" elseif not enough then "  <font color=\"#FF8C78\">need more</font>" else ""
-	self.label.Text = string.format("%s studs  |  %d section%s  |  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status)
+	self.label.TextColor3 = if good then LABEL_TEXT else LABEL_BAD
+	local status = if not valid then string.format("  <font color=\"%s\">outside your land</font>", HEX_BAD) elseif not enough then string.format("  <font color=\"%s\">need more</font>", HEX_BAD) else ""
+	self.label.Text = string.format("%s studs  ·  %d section%s  ·  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status)
 end
 
 function FenceTool:click()

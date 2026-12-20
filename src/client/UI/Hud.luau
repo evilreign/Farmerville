@@ -1,6 +1,12 @@
--- The always-on HUD: coins, plot info chip, Build / Bag / Home buttons, dev tools.
---   Hud.init({ onBuild, onInventory, onHome, onDevCoins })
+-- The always-on HUD: coins, plot info chip, the button dock (Build / Bag /
+-- Market / Fly / My Plot), a "Flying" indicator and Studio dev tools.
+--   Hud.init({ onBuild, onInventory, onMarket, onFly, onHome, onDevCoins })
 --   Hud.setBuildActive(on)
+--   Hud.setFlying(on, fast?)
+--   Hud.setMarketActive(on)
+-- Everything sits in a ScreenGui that respects the Roblox top bar
+-- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
+-- column when the screen is short, so it never runs into the coin panel.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,8 +23,11 @@ local Hud = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local buildButtonApi: any = nil
-local buildHalo: Frame? = nil
+type DockButton = { button: TextButton, api: any, label: TextLabel, halo: Frame?, setActive: (boolean) -> () }
+
+local dock: { [string]: DockButton } = {}
+local flyIndicator: Frame? = nil
+local flyIndicatorText: TextLabel? = nil
 
 local function isTouch(): boolean
 	local ok, touch = pcall(function()
@@ -27,45 +36,50 @@ local function isTouch(): boolean
 	return ok and touch == true
 end
 
--- A big square HUD button with an icon, a label and an optional key hint.
-local function hudButton(parent: Instance, icon: string, label: string, key: string?, layoutOrder: number, onClick: () -> ())
-	local size = if isTouch() then 92 else 82
+Hud.BUTTON_SIZE = 80
+
+-- A square dock button: soft white tile with an icon, a label and a key hint.
+local function hudButton(parent: Instance, id: string, icon: string, label: string, key: string?, layoutOrder: number, onClick: () -> ()): DockButton
 	local holder = C.frame({
 		Name = label .. "Holder",
-		Size = UDim2.fromOffset(size, size),
+		Size = UDim2.fromScale(1, 1),
 		LayoutOrder = layoutOrder,
 		Parent = parent,
 	})
+	-- a soft green halo behind the tile while the tool is active
+	local halo = C.glow(holder, Colors.leaf, { Name = "ActiveHalo", Size = UDim2.fromScale(1.45, 1.45), ZIndex = 0, Visible = false })
 	local btn, api = C.button({
-		Name = label,
+		Name = id,
 		text = "",
-		style = "wood",
+		style = "neutral",
 		Size = UDim2.fromScale(1, 1),
-		radius = 16,
+		radius = 18,
 		ZIndex = 1,
 		Parent = holder,
 		onClick = onClick,
 	})
+	-- soft drop shadow under the tile
+	Theme.shadow(holder, 18, 0.9, 3)
 	C.label({
 		Name = "Icon",
 		Text = icon,
 		FontFace = Fonts.bodyBold,
-		TextSize = 34,
-		TextColor3 = Colors.white,
+		TextSize = 32,
+		TextColor3 = Colors.text,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 8),
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 38),
 		ZIndex = 2,
 		Parent = btn,
 	})
-	C.label({
+	local text = C.label({
 		Name = "Label",
 		Text = label,
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 15,
 		TextColor3 = Colors.text,
-		TextStrokeTransparency = 0.6,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -6),
 		Size = UDim2.new(1, 0, 0, 18),
@@ -73,21 +87,35 @@ local function hudButton(parent: Instance, icon: string, label: string, key: str
 		Parent = btn,
 	})
 	if key and not isTouch() then
-		local hint = C.pill(key, Colors.woodDeep, Colors.goldBright, {
+		local hint = C.keyHint(key, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 4, 0, -4),
-			textSize = 12,
-			stroke = Colors.gold,
+			Position = UDim2.new(1, 6, 0, -6),
 			ZIndex = 3,
 			Parent = btn,
 		})
 		hint.Name = "KeyHint"
 	end
-	return btn, api
+	local entry: DockButton = {
+		button = btn,
+		api = api,
+		label = text,
+		halo = halo,
+		setActive = function(_: boolean) end,
+	}
+	entry.setActive = function(on: boolean)
+		api.setStyle(if on then "primary" else "neutral")
+		text.TextColor3 = if on then Colors.textOnAccent else Colors.text
+		text.TextStrokeColor3 = Theme.ButtonStyles.primary.textStroke
+		text.TextStrokeTransparency = if on then 0.7 else 1
+		halo.Visible = on
+	end
+	dock[id] = entry
+	return entry
 end
 
 function Hud.init(handlers: { [string]: any })
 	local _, root = C.screen("FV_Hud", 10)
+	dock = {}
 
 	---------------------------------------------------------------------------
 	-- Coins
@@ -95,33 +123,30 @@ function Hud.init(handlers: { [string]: any })
 	local topLeft = C.frame({
 		Name = "TopLeft",
 		Position = UDim2.fromOffset(16, 12),
-		Size = UDim2.fromOffset(340, 200),
+		Size = UDim2.fromOffset(420, 140),
 		Parent = root,
 	})
 	Theme.list(topLeft, Enum.FillDirection.Vertical, 8)
 
-	local coinHolder, coinBody = C.panel({
+	local _, coinBody = C.panel({
 		Name = "Coins",
-		Size = UDim2.fromOffset(240, 58),
+		Size = UDim2.fromOffset(236, 56),
 		radius = 999,
 		LayoutOrder = 1,
-		shadowStrength = 1.2,
+		shadowStrength = 1,
 		shadowOffset = 4,
 		Parent = topLeft,
 	})
-	local _ = coinHolder
-	local coin = C.coin(40, { Position = UDim2.new(0, 9, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), ZIndex = 2 })
+	local coin = C.coin(38, { Position = UDim2.new(0, 9, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), ZIndex = 2 })
 	coin.Parent = coinBody
 	local amount = C.label({
 		Name = "Amount",
 		Text = "0",
 		FontFace = Fonts.numberHeavy,
-		TextSize = 28,
-		TextColor3 = Colors.goldBright,
-		TextStrokeColor3 = Color3.fromRGB(40, 24, 10),
-		TextStrokeTransparency = 0.4,
-		Position = UDim2.fromOffset(58, 0),
-		Size = UDim2.new(1, -70, 1, 0),
+		TextSize = 26,
+		TextColor3 = Colors.text,
+		Position = UDim2.fromOffset(56, 0),
+		Size = UDim2.new(1, -68, 1, 0),
 		TextWrapped = false,
 		TextScaled = false,
 		ZIndex = 2,
@@ -130,22 +155,32 @@ function Hud.init(handlers: { [string]: any })
 	local amountScale = Instance.new("UIScale")
 	amountScale.Parent = amount
 
-	-- floating "+1,500" / "-300" text
+	-- floating "+1,500" / "-300" text, on its own little pill so it reads over the world
+	local deltaPill = C.frame({
+		Name = "DeltaPill",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 10, 0.5, 0),
+		Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Colors.white,
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = coinBody,
+	})
+	Theme.corner(deltaPill, 999)
+	Theme.padding(deltaPill, 0, 10, 0, 10)
 	local deltaLabel = C.label({
 		Name = "Delta",
 		Text = "",
 		FontFace = Fonts.numberHeavy,
-		TextSize = 20,
-		TextColor3 = Colors.green,
-		TextStrokeTransparency = 0.3,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(1, 10, 0.5, 0),
-		Size = UDim2.fromOffset(160, 26),
+		TextSize = 18,
+		TextColor3 = Colors.leafDeep,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
 		TextTransparency = 1,
-		TextStrokeColor3 = Color3.fromRGB(20, 14, 8),
 		TextWrapped = false,
 		ZIndex = 3,
-		Parent = coinBody,
+		Parent = deltaPill,
 	})
 
 	local shown = Instance.new("NumberValue")
@@ -181,10 +216,12 @@ function Hud.init(handlers: { [string]: any })
 		amountScale.Scale = 1.12
 		Theme.tween(amountScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		deltaLabel.Text = (if delta > 0 then "+" else "-") .. Util.commas(math.abs(delta))
-		deltaLabel.TextColor3 = if delta > 0 then Color3.fromRGB(150, 230, 110) else Color3.fromRGB(255, 130, 110)
+		deltaLabel.TextColor3 = if delta > 0 then Colors.leafDeep else Colors.coralDeep
 		deltaLabel.TextTransparency = 0
-		deltaLabel.Position = UDim2.new(1, 10, 0.5, 0)
-		Theme.tween(deltaLabel, 1.2, { TextTransparency = 1, Position = UDim2.new(1, 10, 0.5, -26) }, Enum.EasingStyle.Quad)
+		deltaPill.BackgroundTransparency = 0.08
+		deltaPill.Position = UDim2.new(1, 10, 0.5, 0)
+		Theme.tween(deltaLabel, 1.2, { TextTransparency = 1 }, Enum.EasingStyle.Quad)
+		Theme.tween(deltaPill, 1.2, { BackgroundTransparency = 1, Position = UDim2.new(1, 10, 0.5, -24) }, Enum.EasingStyle.Quad)
 	end
 
 	---------------------------------------------------------------------------
@@ -194,13 +231,13 @@ function Hud.init(handlers: { [string]: any })
 		Name = "PlotChip",
 		Size = UDim2.fromOffset(0, 32),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.25,
-		BackgroundColor3 = Colors.woodDeep,
+		BackgroundTransparency = 0.08,
+		BackgroundColor3 = Colors.panel,
 		LayoutOrder = 2,
 		Parent = topLeft,
 	})
 	Theme.corner(chip, 999)
-	Theme.stroke(chip, Colors.brassStroke, 1.5, 0.35)
+	Theme.stroke(chip, Colors.line, 1, 0)
 	Theme.padding(chip, 0, 14, 0, 12)
 	local chipText = C.label({
 		Name = "Text",
@@ -221,7 +258,7 @@ function Hud.init(handlers: { [string]: any })
 	local devButton, devApi = C.button({
 		Name = "DevCoins",
 		text = "Dev: +100k coins",
-		style = "blue",
+		style = "secondary",
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
 		LayoutOrder = 3,
@@ -243,36 +280,80 @@ function Hud.init(handlers: { [string]: any })
 	end)
 
 	---------------------------------------------------------------------------
-	-- Main buttons (left middle, clear of the jump button on phones)
+	-- Dock (left side, under the coin panel; wraps into two columns)
 	---------------------------------------------------------------------------
+	local size = if isTouch() then 84 else Hud.BUTTON_SIZE
 	local stack = C.frame({
 		Name = "Buttons",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 16, 0.46, 0),
-		Size = UDim2.fromOffset(100, 320),
+		Position = UDim2.fromOffset(16, 164),
+		Size = UDim2.new(0, size * 2 + 14, 1, -176),
 		Parent = root,
 	})
-	Theme.list(stack, Enum.FillDirection.Vertical, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	local buildBtn, bApi = hudButton(stack, "🔨", "Build", "B", 1, function()
-		if handlers.onBuild then
-			handlers.onBuild()
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(size, size)
+	grid.CellPadding = UDim2.fromOffset(14, 12)
+	grid.FillDirection = Enum.FillDirection.Vertical
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	grid.VerticalAlignment = Enum.VerticalAlignment.Top
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = stack
+
+	local function call(name: string)
+		return function()
+			local fn = handlers[name]
+			if fn then
+				fn()
+			end
 		end
-	end)
-	buildButtonApi = bApi
-	-- a soft gold halo behind the Build button while build mode is on
-	local halo = C.glow(buildBtn.Parent :: Instance, Colors.goldBright, { Size = UDim2.fromScale(1.6, 1.6), ZIndex = 0, Visible = false })
-	halo.Name = "ActiveHalo"
-	buildHalo = halo
-	hudButton(stack, "🎒", "Bag", "I", 2, function()
-		if handlers.onInventory then
-			handlers.onInventory()
-		end
-	end)
-	hudButton(stack, "🏡", "My Plot", "H", 3, function()
-		if handlers.onHome then
-			handlers.onHome()
-		end
-	end)
+	end
+	hudButton(stack, "Build", "🔨", "Build", "B", 1, call("onBuild"))
+	hudButton(stack, "Bag", "🎒", "Bag", "I", 2, call("onInventory"))
+	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
+	hudButton(stack, "Fly", "🕊", "Fly", "F", 4, call("onFly"))
+	hudButton(stack, "Home", "🏡", "My Plot", "H", 5, call("onHome"))
+
+	---------------------------------------------------------------------------
+	-- Flying indicator (top right, below the top bar)
+	---------------------------------------------------------------------------
+	local indicator = C.frame({
+		Name = "FlyingIndicator",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 12),
+		Size = UDim2.fromOffset(0, 38),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Colors.panel,
+		BackgroundTransparency = 0.06,
+		Visible = false,
+		Parent = root,
+	})
+	Theme.corner(indicator, 999)
+	Theme.stroke(indicator, Colors.sky, 2, 0.1)
+	Theme.padding(indicator, 0, 16, 0, 10)
+	Theme.list(indicator, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local dot = C.frame({
+		Name = "Dot",
+		Size = UDim2.fromOffset(12, 12),
+		BackgroundColor3 = Colors.sky,
+		BackgroundTransparency = 0,
+		LayoutOrder = 1,
+		Parent = indicator,
+	})
+	Theme.corner(dot, 999)
+	local indicatorText = C.label({
+		Name = "Text",
+		Text = "Flying",
+		FontFace = Fonts.bodyHeavy,
+		TextSize = 16,
+		TextColor3 = Colors.text,
+		RichText = true,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 38),
+		TextWrapped = false,
+		LayoutOrder = 2,
+		Parent = indicator,
+	})
+	flyIndicator = indicator
+	flyIndicatorText = indicatorText
 
 	---------------------------------------------------------------------------
 	-- State
@@ -285,13 +366,15 @@ function Hud.init(handlers: { [string]: any })
 			chipText.Text = "Connecting..."
 		elseif s.plotId then
 			local barn = Progression.BARN_TIERS[s.barnTier]
-			local size = State.landSize()
+			local landSize = State.landSize()
 			chipText.Text = string.format(
-				"<font color=\"#FCDA80\">Plot %d</font>  |  Land %dx%d  |  %s <font color=\"#CEBCA0\">(T%d)</font>",
+				"<font color=\"%s\"><b>Plot %d</b></font>  ·  Land %dx%d  ·  %s <font color=\"%s\">(T%d)</font>",
+				Theme.hex(Colors.leafDeep),
 				s.plotId,
-				size,
-				size,
+				landSize,
+				landSize,
 				barn.name,
+				Theme.hex(Colors.textFaint),
 				barn.tier
 			)
 		else
@@ -303,12 +386,34 @@ function Hud.init(handlers: { [string]: any })
 end
 
 function Hud.setBuildActive(on: boolean)
-	if buildButtonApi then
-		buildButtonApi.setStyle(if on then "primary" else "wood")
+	local b = dock.Build
+	if b then
+		b.setActive(on)
 	end
-	if buildHalo then
-		buildHalo.Visible = on
+end
+
+function Hud.setMarketActive(on: boolean)
+	local b = dock.Market
+	if b then
+		b.setActive(on)
 	end
+end
+
+function Hud.setFlying(on: boolean, fast: boolean?)
+	local b = dock.Fly
+	if b then
+		b.setActive(on)
+	end
+	if flyIndicator and flyIndicatorText then
+		flyIndicator.Visible = on
+		local keys = if isTouch() then "" else string.format("  <font color=\"%s\">Space up · Ctrl down · V %s · F land</font>", Theme.hex(Colors.textFaint), if fast then "slow" else "fast")
+		flyIndicatorText.Text = (if fast then "Flying fast" else "Flying") .. keys
+	end
+end
+
+-- For tests.
+function Hud._dock()
+	return dock
 end
 
 return Hud

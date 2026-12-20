@@ -26,10 +26,10 @@ local Fonts = Theme.Fonts
 local CATEGORY_ORDER = { Fence = 1, Water = 2, Feeder = 3, Landscaping = 4, Decoration = 5 }
 
 local HINTS = {
-	select = "Click an item on your plot to select it  |  pick something below to place it  |  B to leave build mode",
-	place = "Click to place  |  R / T rotate 15°  |  Q / E rotate 90°  |  G grid: %s  |  X or right-click to put away",
-	move = "Click to drop it here  |  R / T rotate 15°  |  Q / E rotate 90°  |  G grid: %s  |  X to cancel",
-	fence = "Click to start, click again to finish (keeps chaining)  |  Shift: free angle  |  G grid: %s  |  X or right-click to stop",
+	select = "Click an item on your plot to select it  ·  M move  ·  pick something below to place it  ·  B to leave",
+	place = "Click to place (snaps to the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X put away",
+	move = "Click to drop it here (follows the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X cancel",
+	fence = "Click to start, click again to finish (keeps chaining)  ·  Shift: free angle  ·  G grid: %s  ·  X stop",
 }
 local TOUCH_HINTS = {
 	select = "Tap an item on your plot to select it, or pick something below to place it",
@@ -83,11 +83,13 @@ function BuildUI.create(callbacks: { [string]: any })
 	})
 	self.selectApi = selectApi
 	C.label({ Text = "✋", TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 40), ZIndex = 2, Parent = selectBtn })
-	C.label({
+	self.selectLabel = C.label({
 		Text = "Select",
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 15,
-		TextColor3 = Colors.ink,
+		TextColor3 = Colors.textOnAccent,
+		TextStrokeColor3 = Theme.ButtonStyles.primary.textStroke,
+		TextStrokeTransparency = 0.7,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -8),
@@ -111,7 +113,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.slotsFrame = slotsFrame
 	self.emptyLabel = C.label({
 		Name = "Empty",
-		Text = "Your bag has nothing to place yet. Visit the pavilion shops!",
+		Text = "Your bag has nothing to place yet. Visit the farmers market (K)!",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.textDim,
@@ -133,7 +135,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	local _, gridApi = C.button({
 		Name = "Grid",
 		text = "Grid: 4",
-		style = "wood",
+		style = "neutral",
 		Size = UDim2.fromOffset(112, 40),
 		textSize = 15,
 		LayoutOrder = 1,
@@ -165,13 +167,13 @@ function BuildUI.create(callbacks: { [string]: any })
 		Position = UDim2.new(0.5, 0, 1, -142),
 		Size = UDim2.fromOffset(0, 34),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.2,
-		BackgroundColor3 = Colors.woodDeep,
+		BackgroundTransparency = 0.06,
+		BackgroundColor3 = Colors.panel,
 		Active = true,
 		Parent = root,
 	})
 	Theme.corner(hint, 999)
-	Theme.stroke(hint, Colors.gold, 1.5, 0.35)
+	Theme.stroke(hint, Colors.line, 1, 0)
 	Theme.padding(hint, 0, 18, 0, 18)
 	self.hintText = C.label({
 		Name = "Text",
@@ -184,11 +186,11 @@ function BuildUI.create(callbacks: { [string]: any })
 		TextWrapped = false,
 		Parent = hint,
 	})
-	local titlePill = C.pill("BUILD MODE", Theme.shade(Colors.gold, -0.35), Colors.goldBright, {
+	local titlePill = C.pill("BUILD MODE", Colors.leafSoft, Colors.leafDeep, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0, -6),
-		textSize = 12,
-		stroke = Colors.gold,
+		textSize = 14,
+		stroke = Colors.leaf,
 		Parent = hint,
 	})
 	self.titlePillText = titlePill:FindFirstChild("Text") :: TextLabel
@@ -213,16 +215,16 @@ function BuildUI.create(callbacks: { [string]: any })
 	local function touchButton(text: string, style: string, order: number, fn: () -> ())
 		C.button({ Name = "T" .. order, text = text, style = style, textSize = 22, LayoutOrder = order, radius = 16, Parent = touch, onClick = fn })
 	end
-	touchButton("↺ 15°", "wood", 1, function()
+	touchButton("↺ 15°", "neutral", 1, function()
 		callbacks.onRotate(-15)
 	end)
-	touchButton("↻ 15°", "wood", 2, function()
+	touchButton("↻ 15°", "neutral", 2, function()
 		callbacks.onRotate(15)
 	end)
-	touchButton("↺ 90°", "wood", 3, function()
+	touchButton("↺ 90°", "neutral", 3, function()
 		callbacks.onRotate(-90)
 	end)
-	touchButton("↻ 90°", "wood", 4, function()
+	touchButton("↻ 90°", "neutral", 4, function()
 		callbacks.onRotate(90)
 	end)
 	touchButton("✔", "success", 5, function()
@@ -274,36 +276,46 @@ function BuildUI:makeSlot(item: Catalog.Item)
 		Size = UDim2.fromOffset(92, 92),
 		BorderSizePixel = 0,
 	})
-	Theme.corner(btn, 12)
-	Theme.gradient(btn, Theme.shade(accent, -0.35), Theme.shade(accent, -0.68))
-	local stroke = Theme.stroke(btn, accent, 2, 0.1)
+	Theme.corner(btn, 14)
+	Theme.gradient(btn, Theme.tint(accent, 0.88), Theme.tint(accent, 0.6))
+	local stroke = Theme.stroke(btn, Theme.shade(accent, -0.1), 2, 0.1)
 	Viewport.create(btn, function()
 		return ItemCard.buildPreview(item.id)
 	end, { group = "buildbar", spin = false, ZIndex = 2, yaw = 30, pitch = 22 })
-	local countPill = C.pill("x0", Color3.fromRGB(26, 18, 12), Colors.goldBright, {
+	local countPill = C.pill("x0", Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -4, 0, 4),
-		textSize = 12,
-		transparency = 0.15,
+		textSize = 14,
+		transparency = 0.05,
+		stroke = Colors.line,
 		ZIndex = 3,
 		Parent = btn,
 	})
-	local name = C.label({
+	-- name on a frosted strip so it reads over the 3D preview
+	local nameStrip = C.frame({
+		Name = "NameStrip",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 3, 1, -3),
+		Size = UDim2.new(1, -6, 0, 20),
+		BackgroundColor3 = Colors.white,
+		BackgroundTransparency = 0.12,
+		ZIndex = 3,
+		Parent = btn,
+	})
+	Theme.corner(nameStrip, 8)
+	C.label({
 		Text = item.name,
 		FontFace = Fonts.bodyHeavy,
-		TextSize = 11,
-		TextColor3 = Colors.white,
-		TextStrokeTransparency = 0.3,
+		TextSize = 14,
+		TextColor3 = Colors.text,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 3, 1, -2),
-		Size = UDim2.new(1, -6, 0, 14),
+		Position = UDim2.fromOffset(3, 0),
+		Size = UDim2.new(1, -6, 1, 0),
 		ZIndex = 3,
-		Parent = btn,
+		Parent = nameStrip,
 	})
-	local _ = name
 	local scale = Instance.new("UIScale")
 	scale.Parent = btn
 	btn.MouseEnter:Connect(function()
@@ -346,10 +358,13 @@ end
 function BuildUI:paintSlots()
 	for id, slot in self.slots do
 		local selected = (self.mode == "place" or self.mode == "fence") and self.itemId == id
-		slot.stroke.Color = if selected then Colors.goldBright else slot.accent
+		slot.stroke.Color = if selected then Colors.leafDark else Theme.shade(slot.accent, -0.1)
 		slot.stroke.Thickness = if selected then 4 else 2
 	end
-	self.selectApi.setStyle(if self.mode == "select" then "primary" else "wood")
+	local selecting = self.mode == "select"
+	self.selectApi.setStyle(if selecting then "primary" else "neutral")
+	self.selectLabel.TextColor3 = if selecting then Colors.textOnAccent else Colors.text
+	self.selectLabel.TextStrokeTransparency = if selecting then 0.7 else 1
 end
 
 function BuildUI:updateHint()

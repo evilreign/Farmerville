@@ -1,1618 +1,1359 @@
--- Everything that grows in the meadow around the village: trees (oak, birch,
--- pine, willow), bushes and berry bushes, hedgerows along the country lanes,
--- wildflower patches, tall grass, ferns, reeds, cattails and lily pads, mushrooms,
--- fallen logs, stumps, mossy boulders, old dry-stone walls with a stile, a few
--- cheap ambient particle effects, and the invisible world boundary.
+-- Everything that grows in the Farmerville meadow, in the soft painterly style
+-- of the player's reference picture (docs/ART_STYLE.md):
 --
--- Nothing is placed inside the village square or on the country lanes
--- (WorldLayout.isReserved). Every object sits on Terrain.groundHeightAt.
--- Small detail is decor (no collision, raycast or shadow); big trunks, boulders,
--- logs, hedge cores and wall stones collide. Tree canopies cast shadows from
--- their largest leaf balls only, which gives dappled shade without the cost of
--- every ball casting.
+--   * Stylized trees: 2-3 slender, gently curving trunks splitting from a small
+--     root flare, thin tapering branches, and a big loose canopy of many
+--     overlapping leaf clumps coloured by height (deep undersides, mid greens,
+--     lime sunlit tops) with small clumps poking out so the outline stays soft.
+--     Variants: green broadleaf, autumn orange, pink-white blossom, and big old
+--     landmark oaks.
+--   * Trees stand in KEY AREAS only: small groves between farms, irregular
+--     rows and short avenues along the winding paths, creek-bank trees leaning
+--     over the water, landmark oaks near the market, a tree or two by each plot
+--     corner, and a sparse, cheap frame on the hill ring.
+--   * Round bush clusters (some flowering or with berries), lilac-grey boulders
+--     with moss caps, wildflower clusters and soft grass tufts in the meadow,
+--     reeds, cattails, ferns and lily pads along the creek.
+--   * An invisible boundary wall ring.
 --
--- Deterministic: the same seed always grows the same meadow.
+-- Nothing is placed inside a plot claim, the market, on a path or in the creek
+-- (WorldLayout), except creek plants. Everything sits on Terrain.groundHeightAt.
+-- Detail parts are decor (no collision, query or shadow); trunks and big
+-- boulders collide; only the upper, larger canopy clumps cast shadows.
+-- Deterministic: fixed seeds always grow the same meadow.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Build = require(ReplicatedStorage.Shared.Util.Build)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
-local Terrain = require(script.Parent:FindFirstChild("Terrain") or script.Parent:WaitForChild("Terrain"))
+
+local Terrain: any = nil
+do
+	local mod = script.Parent:FindFirstChild("Terrain") or script.Parent:WaitForChild("Terrain", 5)
+	if mod then
+		local ok, result = pcall(require, mod)
+		if ok then
+			Terrain = result
+		else
+			warn("[Nature] could not require Terrain: " .. tostring(result))
+		end
+	end
+end
 
 local Nature = {}
 
-local SEED = 90217
+local SEED = 52031
 local M = Enum.Material
 local rgb = Color3.fromRGB
 local V3 = Vector3.new
+local V2 = Vector2.new
 local UP = Vector3.yAxis
-local abs, max, min, sqrt, rad, pi = math.abs, math.max, math.min, math.sqrt, math.rad, math.pi
-local WORLD_HALF = WorldLayout.WORLD_HALF
-local VILLAGE_EDGE = WorldLayout.VILLAGE_HALF + WorldLayout.PATH_WIDTH / 2 -- 653
+local sqrt, sin, cos, pi, rad = math.sqrt, math.sin, math.cos, math.pi, math.rad
+local min, max, clamp, floor = math.min, math.max, math.clamp, math.floor
+local TAU = pi * 2
+
+local VILLAGE_RADIUS = WorldLayout.VILLAGE_RADIUS
+local BOUNDARY_RADIUS = WorldLayout.BOUNDARY_RADIUS
+local CREEK_HALF = WorldLayout.CREEK_WIDTH / 2
+local MARKET_OUTER = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2
 
 -------------------------------------------------------------------------------
--- Palette (docs/ART_STYLE.md, varied per part)
+-- Palette (docs/ART_STYLE.md)
 -------------------------------------------------------------------------------
 local C = {
-	oakBark = rgb(86, 62, 44),
-	oakBarkLight = rgb(112, 86, 62),
-	birchBark = rgb(224, 218, 204),
-	birchBand = rgb(58, 54, 50),
-	pineBark = rgb(98, 66, 48),
-	willowBark = rgb(92, 78, 60),
-	leafDeep = rgb(62, 102, 46),
-	leafMid = rgb(88, 130, 54),
-	leafLight = rgb(124, 162, 72),
-	leafSun = rgb(146, 174, 78),
-	birchLeaf = rgb(132, 168, 74),
-	willowLeaf = rgb(128, 158, 72),
-	pineDeep = rgb(44, 74, 46),
-	pineMid = rgb(58, 92, 52),
-	autumnGold = rgb(186, 148, 56),
-	autumnRust = rgb(178, 98, 48),
-	stem = rgb(84, 118, 48),
-	grassBlade = rgb(98, 136, 56),
-	grassDry = rgb(170, 160, 96),
-	fern = rgb(70, 112, 48),
-	reed = rgb(108, 130, 66),
-	reedDry = rgb(156, 148, 90),
-	cattail = rgb(96, 62, 40),
-	lily = rgb(72, 110, 48),
-	stone = rgb(150, 144, 132),
-	stoneDark = rgb(112, 108, 100),
-	slate = rgb(96, 100, 104),
-	moss = rgb(84, 110, 50),
-	deadWood = rgb(104, 84, 64),
-	cutWood = rgb(176, 140, 98),
-	plank = rgb(139, 104, 72),
+	trunk = rgb(120, 86, 64),
+	trunkDark = rgb(98, 70, 54),
+	leafLight = rgb(150, 205, 80),
+	leafMid = rgb(104, 172, 64),
+	leafDeep = rgb(62, 124, 52),
+	leafSun = rgb(176, 220, 96),
+	autumnLight = rgb(246, 176, 64),
+	autumnMid = rgb(240, 150, 50),
+	autumnDeep = rgb(226, 110, 40),
+	autumnSun = rgb(252, 200, 90),
+	blossomLight = rgb(255, 228, 236),
+	blossomMid = rgb(246, 186, 206),
+	blossomDeep = rgb(222, 150, 178),
+	blossomSun = rgb(255, 242, 246),
+	rock = rgb(150, 150, 176),
+	rockDark = rgb(128, 128, 156),
+	moss = rgb(120, 180, 70),
+	stem = rgb(96, 150, 62),
+	grass = rgb(128, 190, 70),
+	grassLight = rgb(160, 210, 90),
+	reed = rgb(126, 168, 78),
+	reedDry = rgb(196, 184, 120),
+	cattail = rgb(128, 86, 58),
+	lily = rgb(92, 160, 70),
+	fern = rgb(84, 150, 62),
+}
+
+local FLOWER_COLOURS = {
+	rgb(250, 248, 240), -- white
+	rgb(255, 220, 90), -- yellow
+	rgb(246, 170, 200), -- pink
+	rgb(190, 160, 230), -- lilac
+	rgb(232, 110, 100), -- soft red
+	rgb(130, 190, 240), -- sky blue
+}
+local FLOWER_CENTRE = rgb(255, 206, 70)
+
+type Palette = { deep: Color3, mid: Color3, light: Color3, sun: Color3 }
+local PALETTES: { [string]: Palette } = {
+	green = { deep = C.leafDeep, mid = C.leafMid, light = C.leafLight, sun = C.leafSun },
+	oak = { deep = C.leafDeep, mid = C.leafMid, light = C.leafLight, sun = C.leafSun },
+	autumn = { deep = C.autumnDeep, mid = C.autumnMid, light = C.autumnLight, sun = C.autumnSun },
+	blossom = { deep = C.blossomDeep, mid = C.blossomMid, light = C.blossomLight, sun = C.blossomSun },
 }
 
 -------------------------------------------------------------------------------
--- Helpers
+-- Ground queries (Terrain is rebuilt by another module; fall back gracefully)
 -------------------------------------------------------------------------------
-local rng = Random.new(SEED)
-
-local function vary(color: Color3, h: number?, s: number?, v: number?): Color3
-	return Build.vary(color, rng, h, s, v)
-end
-
-local function lerpColor(a: Color3, b: Color3, t: number): Color3
-	return a:Lerp(b, t)
-end
-
-local function smoothstep(e0: number, e1: number, x: number): number
-	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-
-local function tilt(deg: number): CFrame
-	local r = rad(deg)
-	return CFrame.Angles(rng:NextNumber(-r, r), 0, rng:NextNumber(-r, r))
-end
-
-local function yaw(a: number): CFrame
-	return CFrame.Angles(0, a, 0)
-end
-
-local function randYaw(): CFrame
-	return CFrame.Angles(0, rng:NextNumber(0, 2 * pi), 0)
-end
-
 local function ground(x: number, z: number): number
-	return Terrain.groundHeightAt(x, z)
+	if Terrain and Terrain.groundHeightAt then
+		local ok, h = pcall(Terrain.groundHeightAt, x, z)
+		if ok and type(h) == "number" then
+			return h
+		end
+	end
+	return WorldLayout.GROUND_Y
 end
 
-local function groundPoint(x: number, z: number): Vector3
-	return V3(x, ground(x, z), z)
+local function inWater(x: number, z: number): boolean
+	if WorldLayout.distanceToCreek(x, z, 40) < 0 then
+		return true
+	end
+	if Terrain and Terrain.isWater then
+		local ok, w = pcall(Terrain.isWater, x, z)
+		if ok and w then
+			return true
+		end
+	end
+	return false
 end
 
--- Inside the playable world, off the village and lanes, and (by default) dry.
-local function free(x: number, z: number, margin: number, waterMargin: number?): boolean
-	if abs(x) > WORLD_HALF - 4 or abs(z) > WORLD_HALF - 4 then
+local function waterLevel(x: number, z: number): number
+	if Terrain and Terrain.waterLevelAt then
+		local ok, l = pcall(Terrain.waterLevelAt, x, z)
+		if ok and type(l) == "number" then
+			return l
+		end
+	end
+	return -1.5
+end
+
+local function nearBridge(x: number, z: number, r: number): boolean
+	for _, b in WorldLayout.BRIDGES do
+		local dx, dz = x - b.position.X, z - b.position.Y
+		if dx * dx + dz * dz < r * r then
+			return true
+		end
+	end
+	return false
+end
+
+-- Clearance test. m = margin from plots/market/paths; creekMin = minimum
+-- distance from the creek's water edge (defaults to past the bank).
+local function clear(x: number, z: number, m: number, creekMin: number?): boolean
+	if WorldLayout.distanceToMarket(x, z) < m then
 		return false
 	end
-	if WorldLayout.isReserved(x, z, margin) then
+	if WorldLayout.distanceToPath(x, z, m + 40) < m then
 		return false
 	end
-	if Terrain.distanceToWater(x, z) < (waterMargin or 3) then
+	local cm = creekMin or (m + WorldLayout.CREEK_BANK)
+	if WorldLayout.distanceToCreek(x, z, cm + 40) < cm then
+		return false
+	end
+	if (WorldLayout.distanceToPlot(x, z)) < m then
 		return false
 	end
 	return true
 end
 
-local function leafBall(parent: Instance, pos: Vector3, d: number, color: Color3, shadow: boolean?): Part
-	local b = Build.ball({
-		Name = "Leaves",
+-------------------------------------------------------------------------------
+-- Occupancy grid so trees, bushes and rocks don't overlap
+-------------------------------------------------------------------------------
+local OCC_CELL = 24
+local OCC_MAXR = 16
+local occ: { [number]: { { number } } } = {}
+
+local function okey(ix: number, iz: number): number
+	return ix * 65536 + iz
+end
+
+local function occFree(x: number, z: number, r: number): boolean
+	local reach = r + OCC_MAXR
+	local x0, x1 = floor((x - reach) / OCC_CELL), floor((x + reach) / OCC_CELL)
+	local z0, z1 = floor((z - reach) / OCC_CELL), floor((z + reach) / OCC_CELL)
+	for ix = x0, x1 do
+		for iz = z0, z1 do
+			local bucket = occ[okey(ix, iz)]
+			if bucket then
+				for _, o in bucket do
+					local dx, dz = x - o[1], z - o[2]
+					local rr = r + o[3]
+					if dx * dx + dz * dz < rr * rr then
+						return false
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
+local function occAdd(x: number, z: number, r: number)
+	local k = okey(floor(x / OCC_CELL), floor(z / OCC_CELL))
+	local bucket = occ[k]
+	if not bucket then
+		bucket = {}
+		occ[k] = bucket
+	end
+	table.insert(bucket, { x, z, min(r, OCC_MAXR) })
+end
+
+-------------------------------------------------------------------------------
+-- Small geometry helpers
+-------------------------------------------------------------------------------
+local function lerpColor(a: Color3, b: Color3, t: number): Color3
+	return a:Lerp(b, clamp(t, 0, 1))
+end
+
+local function bezier(p0: Vector3, p1: Vector3, p2: Vector3, t: number): Vector3
+	local u = 1 - t
+	return p0 * (u * u) + p1 * (2 * u * t) + p2 * (t * t)
+end
+
+local function decorBall(parent: Instance, pos: Vector3, d: number, color: Color3, material: Enum.Material?): Part
+	return Build.ball({
+		Name = "Ball",
 		Diameter = d,
-		CFrame = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), 0),
-		Material = if rng:NextNumber() < 0.8 then M.LeafyGrass else M.Grass,
+		CFrame = CFrame.new(pos),
 		Color = color,
+		Material = material or M.SmoothPlastic,
 		decor = true,
 		Parent = parent,
 	})
-	if shadow then
-		b.CastShadow = true
-	end
-	return b
 end
 
--- A tapered bark limb from a to b, overlapping its start a little so joints close.
-local function limb(parent: Instance, a: Vector3, b: Vector3, d: number, color: Color3, collide: boolean?): Part
-	if abs(b.X - a.X) + abs(b.Z - a.Z) < 0.01 then
-		b += V3(0.02, 0, 0.01) -- avoid an exactly vertical lookAt
+-- A cylinder from a to b, extended by `overlap` studs at b so chained
+-- segments meet without a visible gap.
+local function limb(parent: Instance, a: Vector3, b: Vector3, d: number, color: Color3, solid: boolean, overlap: number?): Part
+	local dir = b - a
+	if dir.Magnitude < 1e-3 then
+		dir = UP * 0.01
 	end
-	local dir = (b - a).Unit
-	local p = Build.cylinderBetween(a - dir * (d * 0.3), b, d, {
-		Name = if collide then "Trunk" else "Branch",
-		Material = M.Wood,
+	local bb = b + dir.Unit * (overlap or 0)
+	local p = Build.cylinderBetween(a, bb, d, {
+		Name = "Limb",
 		Color = color,
-		decor = not collide,
+		Material = M.SmoothPlastic,
+		decor = not solid,
 		Parent = parent,
 	})
-	if collide then
-		p.CanQuery = false
+	if solid then
+		p.CastShadow = true
 	end
 	return p
 end
 
--- A tent (two wedges back to back) with its base centred on cf.
--- A WedgePart's full-height face is at local +Z and its slope faces -Z.
-local function tent(parent: Instance, cf: CFrame, w: number, h: number, d: number, color: Color3, material: Enum.Material, shadow: boolean?)
-	local a = Build.wedge({
-		Name = "Needles",
-		Size = V3(w, h, d / 2),
-		CFrame = cf * CFrame.new(0, h / 2, -d / 4),
-		Material = material,
+-- A tapering blade (grass, reed leaf, fern frond): a thin wedge whose point is
+-- at the top, rotated by yaw and tilted outward by tilt radians.
+local function blade(parent: Instance, base: Vector3, yaw: number, tilt: number, length: number, width: number, color: Color3)
+	local cf = CFrame.new(base) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(-tilt, 0, 0) * CFrame.new(0, length / 2, 0)
+	return Build.wedge({
+		Name = "Blade",
+		Size = V3(0.1, length, width),
+		CFrame = cf,
 		Color = color,
+		Material = M.SmoothPlastic,
 		decor = true,
 		Parent = parent,
 	})
-	local b = Build.wedge({
-		Name = "Needles",
-		Size = V3(w, h, d / 2),
-		CFrame = cf * CFrame.new(0, h / 2, d / 4) * yaw(pi),
-		Material = material,
-		Color = vary(color, 0.01, 0.04, 0.05),
-		decor = true,
-		Parent = parent,
-	})
-	if shadow then
-		a.CastShadow = true
-		b.CastShadow = true
-	end
-end
-
-local function canopyColor(base: Color3, autumn: boolean): Color3
-	if autumn then
-		return vary(if rng:NextNumber() < 0.5 then C.autumnGold else C.autumnRust, 0.02, 0.08, 0.08)
-	end
-	return vary(base, 0.02, 0.08, 0.08)
 end
 
 -------------------------------------------------------------------------------
 -- Trees
 -------------------------------------------------------------------------------
-local function buildOak(parent: Instance, pos: Vector3, s: number, near: boolean, autumn: boolean)
-	local m = Build.model("Oak", parent)
-	local bark = vary(C.oakBark, 0.01, 0.06, 0.08)
-	local lean = V3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * 0.12
-	local function jit(a: number): Vector3
-		return V3(rng:NextNumber(-a, a), 0, rng:NextNumber(-a, a))
+export type TreeOptions = {
+	kind: string?, -- "green" | "autumn" | "blossom" | "oak"
+	height: number?, -- studs (green 28-45, oak 45-60)
+	lean: Vector3?, -- horizontal offset of the canopy from the base (studs)
+	simple: boolean?, -- cheap far-away version
+	seed: number?,
+	rng: Random?,
+	name: string?,
+}
+
+-- Canopy radius for a given kind and height (placement uses this to keep
+-- canopies out of plot claims).
+local function canopyRadius(kind: string, height: number): number
+	if kind == "oak" then
+		return height * 0.5
 	end
-	local p0 = pos - UP * (1.4 * s)
-	local p1 = p0 + UP * (6 * s) + lean * (5 * s)
-	local p2 = p1 + UP * (4.6 * s) + lean * (6 * s) + jit(0.6 * s)
-	local p3 = p2 + UP * (3.4 * s) + jit(0.8 * s)
-	local branchCount, extraBalls
-	if near then
-		limb(m, p0, p1, 3.4 * s, bark, true)
-		limb(m, p1, p2, 2.6 * s, vary(bark, 0.01, 0.04, 0.05), true)
-		limb(m, p2, p3, 1.9 * s, vary(bark, 0.01, 0.04, 0.05))
-		-- Root flares
-		local a0 = rng:NextNumber(0, 2 * pi)
-		for i = 0, 2 do
-			local a = a0 + i * 2.09 + rng:NextNumber(-0.3, 0.3)
-			local dir = V3(math.cos(a), 0, math.sin(a))
-			limb(m, pos + UP * (1.6 * s) + dir * (0.5 * s), pos - UP * (0.4 * s) + dir * (2.9 * s), 1.25 * s, vary(C.oakBark, 0.01, 0.05, 0.1))
-		end
-		branchCount, extraBalls = 4, 3
-	else
-		limb(m, p0, p1, 3.2 * s, bark, true)
-		limb(m, p1, p3, 2.2 * s, vary(bark, 0.01, 0.04, 0.05))
-		branchCount, extraBalls = 2, 2
-	end
-	-- Crown: central mass + a ball at the end of each branch + a few sunlit tops.
-	local top = p3 + UP * (2.2 * s)
-	leafBall(m, top, 12.5 * s, canopyColor(C.leafMid, autumn), true)
-	local a0 = rng:NextNumber(0, 2 * pi)
-	for i = 1, branchCount do
-		local a = a0 + i * (2 * pi / branchCount) + rng:NextNumber(-0.4, 0.4)
-		local dir = V3(math.cos(a), 0, math.sin(a))
-		local from = p1:Lerp(p2, rng:NextNumber(0.5, 1))
-		local to = from + dir * (rng:NextNumber(5, 7) * s) + UP * (rng:NextNumber(3, 5) * s)
-		limb(m, from, to, 1.0 * s, vary(bark, 0.01, 0.04, 0.06))
-		local shade = if i % 2 == 0 then C.leafDeep else C.leafMid
-		leafBall(m, to + UP * (1.2 * s), rng:NextNumber(8, 10) * s, canopyColor(shade, autumn), near and i == 1)
-	end
-	for _ = 1, extraBalls do
-		local a = rng:NextNumber(0, 2 * pi)
-		local off = V3(math.cos(a), 0, math.sin(a)) * (rng:NextNumber(2.5, 5) * s) + UP * (rng:NextNumber(2.5, 4.5) * s)
-		leafBall(m, top + off, rng:NextNumber(6.5, 8.5) * s, canopyColor(C.leafLight, autumn))
-	end
-	if near then
-		-- Shaded underside mass (darker) so the crown reads as volume.
-		leafBall(m, top - UP * (3.2 * s) + V3(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)) * s, 8 * s, canopyColor(C.leafDeep, autumn):Lerp(rgb(40, 60, 32), 0.25))
-	end
-	return m
+	return height * 0.34
 end
+Nature.canopyRadius = canopyRadius
 
-local function buildBirch(parent: Instance, pos: Vector3, s: number, near: boolean, autumn: boolean)
-	local m = Build.model("Birch", parent)
-	local bark = vary(C.birchBark, 0.01, 0.03, 0.04)
-	local lean = V3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * 0.1
-	local p0 = pos - UP * (1 * s)
-	local p1 = p0 + UP * (8 * s) + lean * (8 * s)
-	local p2 = p1 + UP * (7.5 * s) + lean * (6 * s) + V3(rng:NextNumber(-0.5, 0.5), 0, rng:NextNumber(-0.5, 0.5)) * s
-	local bands
-	if near then
-		limb(m, p0, p1, 1.5 * s, bark, true)
-		limb(m, p1, p2, 1.1 * s, vary(bark, 0.01, 0.03, 0.04))
-		bands = 3
-	else
-		limb(m, p0, p2, 1.35 * s, bark, true)
-		bands = 1
-	end
-	-- Dark bark bands (thin rings slightly wider than the trunk).
-	for _ = 1, bands do
-		local a, b, d
-		local t = rng:NextNumber(0.15, 0.9)
-		if near and t > 0.5 then
-			a, b, d = p1, p2, 1.1 * s
-			t = (t - 0.5) * 2
-		elseif near then
-			a, b, d = p0, p1, 1.5 * s
-			t = t * 2
-		else
-			a, b, d = p0, p2, 1.35 * s
-		end
-		local c = a:Lerp(b, t)
-		local dir = (b - a).Unit
-		Build.cylinderBetween(c - dir * (0.18 * s), c + dir * (0.18 * s), d + 0.1, {
-			Name = "BarkBand",
-			Material = M.Wood,
-			Color = vary(C.birchBand, 0.01, 0.04, 0.08),
-			decor = true,
-			Parent = m,
-		})
-	end
-	local ballCount = if near then 6 else 4
-	if near then
-		for i = 1, 2 do
-			local a = rng:NextNumber(0, 2 * pi)
-			local from = p1:Lerp(p2, rng:NextNumber(0.3, 0.8))
-			local to = from + V3(math.cos(a), 0, math.sin(a)) * (3.5 * s) + UP * (3 * s)
-			limb(m, from, to, 0.5 * s, vary(bark, 0.01, 0.03, 0.05))
-			if i == 1 then
-				leafBall(m, to, 5.5 * s, canopyColor(C.birchLeaf, autumn))
-				ballCount -= 1
-			end
-		end
-	end
-	-- Light airy crown: smaller balls stacked in a tall oval.
-	for i = 1, ballCount do
-		local t = (i - 1) / max(1, ballCount - 1)
-		local a = rng:NextNumber(0, 2 * pi)
-		local r = (1 - abs(t - 0.4)) * 2.6 * s
-		local p = p2 + UP * ((t * 7 - 2.5) * s) + V3(math.cos(a), 0, math.sin(a)) * r
-		local light = lerpColor(C.birchLeaf, C.leafSun, t * 0.6)
-		leafBall(m, p, rng:NextNumber(5, 6.8) * s * (1 - t * 0.25), canopyColor(light, autumn), i == 2)
-	end
-	return m
-end
+-- Builds one stylized tree with its base at `base` (on the ground). Returns the Model.
+function Nature.buildTree(parent: Instance?, base: Vector3, opts: TreeOptions?): Model
+	local o: TreeOptions = opts or {}
+	local kind = o.kind or "green"
+	local rng = o.rng or Random.new(o.seed or 1)
+	local simple = o.simple == true
+	local isOak = kind == "oak"
+	local H = o.height or (if isOak then rng:NextNumber(46, 58) else rng:NextNumber(28, 44))
+	local lean = o.lean or Vector3.zero
+	local pal = PALETTES[kind] or PALETTES.green
 
-local function buildPine(parent: Instance, pos: Vector3, s: number, near: boolean)
-	local m = Build.model("Pine", parent)
-	local height = 27 * s
-	local base = pos - UP * (1.2 * s)
-	limb(m, base, base + UP * height, 1.9 * s, vary(C.pineBark, 0.01, 0.05, 0.07), true)
-	local tiers = if near then 4 else 3
-	local y0 = 6 * s
-	local yawBase = rng:NextNumber(0, pi)
-	local cf0 = CFrame.new(base) * tilt(1.5)
-	for k = 0, tiers - 1 do
-		local t = k / tiers
-		local w = (14 - t * 10) * s
-		local h = (9.5 - t * 2.5) * s
-		local y = y0 + t * (height - y0 - 6 * s)
-		local color = lerpColor(C.pineDeep, C.pineMid, t + rng:NextNumber(-0.15, 0.15))
-		color = vary(color, 0.01, 0.06, 0.07)
-		local cf = cf0 * CFrame.new(0, y, 0) * yaw(yawBase + k * rad(37))
-		local material = M.LeafyGrass
-		tent(m, cf, w, h, w, color, material, k == 0)
-		if near then
-			tent(m, cf * yaw(pi / 2), w, h, w, vary(color, 0.01, 0.04, 0.05), material)
-		end
-		-- Far pines use one tent per tier; the 37 degree twist per tier fills the silhouette.
-	end
-	if near then
-		-- Root collar
-		Build.cylinder({
-			Name = "Collar",
-			Height = 1.2 * s,
-			Diameter = 3.0 * s,
-			CFrame = CFrame.new(pos + UP * (0.1 * s)),
-			Material = M.Wood,
-			Color = vary(C.pineBark, 0.01, 0.05, 0.1),
-			decor = true,
-			Parent = m,
-		})
-	end
-	return m
-end
+	local R = canopyRadius(kind, H) * (if isOak then 1 else rng:NextNumber(0.88, 1.04))
+	local Ry = R * (if isOak then 0.56 else rng:NextNumber(0.66, 0.78))
+	local cc = base + V3(lean.X, H - Ry, lean.Z) -- canopy centre
 
-local function buildWillow(parent: Instance, pos: Vector3, s: number)
-	local m = Build.model("Willow", parent)
-	local bark = vary(C.willowBark, 0.01, 0.05, 0.08)
-	local lean = V3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * 0.18
-	local p0 = pos - UP * (1.2 * s)
-	local p1 = p0 + UP * (4.5 * s) + lean * (4 * s)
-	local p2 = p1 + UP * (3.5 * s) + lean * (4 * s)
-	limb(m, p0, p1, 3.6 * s, bark, true)
-	limb(m, p1, p2, 2.6 * s, vary(bark, 0.01, 0.04, 0.05), true)
-	local crown = {}
-	local a0 = rng:NextNumber(0, 2 * pi)
-	for i = 1, 3 do
-		local a = a0 + i * 2.09 + rng:NextNumber(-0.3, 0.3)
-		local dir = V3(math.cos(a), 0, math.sin(a))
-		local to = p2 + dir * (5.5 * s) + UP * (4 * s)
-		limb(m, p2, to, 1.1 * s, vary(bark, 0.01, 0.04, 0.05))
-		local c = to + UP * (0.5 * s)
-		leafBall(m, c, 9 * s, canopyColor(C.willowLeaf, false), i == 1)
-		table.insert(crown, c)
-	end
-	local top = p2 + UP * (6 * s)
-	leafBall(m, top, 10 * s, canopyColor(C.willowLeaf, false):Lerp(C.leafSun, 0.2), true)
-	-- Hanging curtains of leaves around the crown.
-	for i = 1, 9 do
-		local a = a0 + i * (2 * pi / 9) + rng:NextNumber(-0.15, 0.15)
-		local dir = V3(math.cos(a), 0, math.sin(a))
-		local r = rng:NextNumber(6, 8.5) * s
-		local hangTop = top + dir * r - UP * (1.5 * s)
-		local len = min(rng:NextNumber(8, 11) * s, hangTop.Y - pos.Y - 1.5)
-		if len > 2 then
-			local cf = CFrame.lookAt(hangTop, hangTop + dir) -- facing outward
-				* CFrame.Angles(rad(rng:NextNumber(6, 12)), 0, 0) -- skirt flares outward at the bottom
-				* CFrame.new(0, -len / 2, 0)
-			Build.part({
-				Name = "Curtain",
-				Size = V3(rng:NextNumber(2.2, 3.4) * s, len, 0.35),
-				CFrame = cf,
-				Material = M.LeafyGrass,
-				Color = vary(lerpColor(C.willowLeaf, C.leafSun, rng:NextNumber(0, 0.4)), 0.02, 0.06, 0.08),
-				decor = true,
-				Parent = m,
-			})
-		end
-	end
-	return m
-end
+	local model = Build.model(o.name or (if isOak then "Oak" else "Tree"))
 
--------------------------------------------------------------------------------
--- Shrubs and hedges
--------------------------------------------------------------------------------
-local BERRY_COLORS = { rgb(178, 34, 40), rgb(64, 62, 140), rgb(122, 28, 64) }
+	local trunkCol = Build.vary(C.trunk, rng, 0.01, 0.05, 0.05)
+	local trunkLow = lerpColor(trunkCol, C.trunkDark, 0.5)
 
-local function buildBush(parent: Instance, pos: Vector3, s: number, berries: boolean, balls: number?)
-	local m = Build.model(if berries then "BerryBush" else "Bush", parent)
-	local n = balls or rng:NextInteger(3, 5)
-	local base = vary(if rng:NextNumber() < 0.5 then C.leafDeep else C.leafMid, 0.02, 0.08, 0.08)
-	local surface = {}
-	for i = 1, n do
-		local a = rng:NextNumber(0, 2 * pi)
-		local r = if i == 1 then 0 else rng:NextNumber(1.2, 2.2) * s
-		local d = (if i == 1 then rng:NextNumber(4.6, 5.6) else rng:NextNumber(3, 4.4)) * s
-		local p = pos + V3(math.cos(a) * r, d * 0.28 + (if i == 1 then 0.3 * s else 0), math.sin(a) * r)
-		local color = if i == 1 then base else vary(base, 0.02, 0.06, 0.1)
-		leafBall(m, p, d, color, i == 1)
-		table.insert(surface, { p = p, r = d / 2 })
-	end
-	if berries then
-		local berry = BERRY_COLORS[rng:NextInteger(1, #BERRY_COLORS)]
-		for _ = 1, rng:NextInteger(5, 8) do
-			local b = surface[rng:NextInteger(1, #surface)]
-			local dir = V3(rng:NextNumber(-1, 1), rng:NextNumber(0.1, 1), rng:NextNumber(-1, 1)).Unit
-			Build.ball({
-				Name = "Berry",
-				Diameter = rng:NextNumber(0.32, 0.45),
-				CFrame = CFrame.new(b.p + dir * (b.r * 0.97)),
-				Material = M.SmoothPlastic,
-				Color = vary(berry, 0.01, 0.05, 0.08),
-				decor = true,
-				Parent = m,
-			})
-		end
-	end
-	return m
-end
-
--- A hedgerow from a to b (ground points): a dense core block per segment with
--- lumpy leaf balls on top.
-local function buildHedge(parent: Instance, a: Vector3, b: Vector3)
-	local m = Build.model("Hedgerow", parent)
-	local len = (b - a).Magnitude
-	local dir = (b - a).Unit
-	local segs = math.max(1, math.floor(len / 11))
-	local segLen = len / segs
-	local base = vary(C.leafDeep, 0.02, 0.06, 0.06)
-	for i = 0, segs - 1 do
-		local c = a + dir * (segLen * (i + 0.5))
-		local gy = ground(c.X, c.Z)
-		local h = rng:NextNumber(4.2, 5.2)
-		local cf = CFrame.lookAt(V3(c.X, gy + h / 2 - 0.4, c.Z), V3(c.X, gy + h / 2 - 0.4, c.Z) + dir) * tilt(1.5)
-		local core = Build.part({
-			Name = "HedgeCore",
-			Size = V3(3.6, h, segLen + 1.2),
-			CFrame = cf,
-			Material = M.LeafyGrass,
-			Color = vary(base, 0.015, 0.05, 0.07),
-			Parent = m,
-		})
-		core.CanQuery = false
-		for k = 0, 1 do
-			local p = cf * CFrame.new(rng:NextNumber(-0.5, 0.5), h / 2 - 0.4, (k - 0.5) * segLen * 0.55)
-			leafBall(m, p.Position, rng:NextNumber(4, 5), vary(if k == 0 then C.leafMid else C.leafDeep, 0.02, 0.06, 0.08))
-		end
-	end
-	return m
-end
-
--------------------------------------------------------------------------------
--- Flowers and small growth
--------------------------------------------------------------------------------
-local FLOWER_KINDS = { "poppy", "daisy", "cornflower", "lupin", "buttercup" }
-local LUPIN_COLORS = { rgb(128, 90, 180), rgb(204, 122, 172), rgb(226, 214, 232), rgb(96, 104, 196) }
-
-local function stemPart(parent: Instance, base: Vector3, h: number): CFrame
-	local cf = CFrame.new(base) * tilt(9) * CFrame.new(0, h / 2, 0)
-	Build.part({
-		Name = "Stem",
-		Size = V3(0.1, h, 0.1),
-		CFrame = cf,
-		Color = vary(C.stem, 0.02, 0.08, 0.1),
-		decor = true,
-		Parent = parent,
+	-- Root flare: a half-sunk dome and a few roots spreading into the ground.
+	local nT = if isOak then 1 elseif simple then rng:NextInteger(1, 2) else rng:NextInteger(2, 3)
+	local d0 = if isOak then H * 0.085 elseif nT == 1 then H * 0.058 else H * 0.042
+	local flareD = d0 * (if nT > 1 then 2.2 else 1.7)
+	local dome = Build.ball({
+		Name = "Flare",
+		Diameter = flareD,
+		CFrame = CFrame.new(base + V3(0, -flareD * 0.18, 0)),
+		Color = trunkLow,
+		Parent = model,
 	})
-	return cf * CFrame.new(0, h / 2, 0)
-end
-
-local function buildFlower(parent: Instance, x: number, z: number, kind: string)
-	local base = V3(x, ground(x, z) - 0.15, z)
-	if kind == "poppy" then
-		local top = stemPart(parent, base, rng:NextNumber(1.3, 2))
-		Build.cylinder({
-			Name = "Petals",
-			Height = 0.14,
-			Diameter = rng:NextNumber(0.6, 0.85),
-			CFrame = top * tilt(15),
-			Color = vary(rgb(200, 46, 34), 0.012, 0.08, 0.08),
-			decor = true,
-			Parent = parent,
-		})
-	elseif kind == "daisy" then
-		local top = stemPart(parent, base, rng:NextNumber(0.9, 1.5))
-		local cf = top * tilt(18)
-		Build.cylinder({
-			Name = "Petals",
-			Height = 0.1,
-			Diameter = rng:NextNumber(0.6, 0.8),
-			CFrame = cf,
-			Color = vary(rgb(238, 232, 216), 0.01, 0.04, 0.03),
-			decor = true,
-			Parent = parent,
-		})
-		Build.cylinder({
-			Name = "Centre",
-			Height = 0.18,
-			Diameter = 0.26,
-			CFrame = cf * CFrame.new(0, 0.05, 0),
-			Color = vary(rgb(230, 176, 40), 0.01, 0.06, 0.06),
-			decor = true,
-			Parent = parent,
-		})
-	elseif kind == "cornflower" then
-		local top = stemPart(parent, base, rng:NextNumber(1.2, 1.9))
-		Build.ball({
-			Name = "Head",
-			Diameter = rng:NextNumber(0.42, 0.55),
-			CFrame = top,
-			Color = vary(rgb(70, 104, 204), 0.015, 0.08, 0.08),
-			decor = true,
-			Parent = parent,
-		})
-	elseif kind == "lupin" then
-		local top = stemPart(parent, base, rng:NextNumber(1.4, 2.2))
-		local spike = rng:NextNumber(0.9, 1.4)
-		Build.cylinder({
-			Name = "Spike",
-			Height = spike,
-			Diameter = rng:NextNumber(0.38, 0.5),
-			CFrame = top * CFrame.new(0, spike / 2 - 0.1, 0),
-			Color = vary(LUPIN_COLORS[rng:NextInteger(1, #LUPIN_COLORS)], 0.012, 0.06, 0.07),
-			decor = true,
-			Parent = parent,
-		})
-	else -- buttercup
-		local top = stemPart(parent, base, rng:NextNumber(0.8, 1.3))
-		Build.ball({
-			Name = "Head",
-			Diameter = rng:NextNumber(0.3, 0.4),
-			CFrame = top,
-			Color = vary(rgb(242, 198, 46), 0.01, 0.05, 0.05),
-			decor = true,
-			Parent = parent,
-		})
-	end
-end
-
-local function buildFlowerPatch(parent: Instance, cx: number, cz: number, radius: number, count: number)
-	local m = Build.model("Wildflowers", parent)
-	local main = FLOWER_KINDS[rng:NextInteger(1, #FLOWER_KINDS)]
-	local second = FLOWER_KINDS[rng:NextInteger(1, #FLOWER_KINDS)]
-	local placed = 0
-	for _ = 1, count * 2 do
-		if placed >= count then
-			break
-		end
-		-- Gaussian-ish clustering toward the centre.
-		local a = rng:NextNumber(0, 2 * pi)
-		local r = radius * (rng:NextNumber() + rng:NextNumber()) / 2
-		local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
-		if free(x, z, 1, 1.5) then
-			local roll = rng:NextNumber()
-			local kind = if roll < 0.6 then main elseif roll < 0.9 then second else FLOWER_KINDS[rng:NextInteger(1, #FLOWER_KINDS)]
-			buildFlower(m, x, z, kind)
-			placed += 1
+	dome.CastShadow = false
+	local baseAng = rng:NextNumber(0, TAU)
+	if not simple then
+		local nR = if isOak then 5 else 3
+		for i = 1, nR do
+			local a = baseAng + (i + rng:NextNumber(-0.3, 0.3)) * TAU / nR + 0.4
+			local dir = V3(cos(a), 0, sin(a))
+			local top = base + UP * (d0 * 0.9) + dir * (d0 * 0.2)
+			local foot = base + dir * (flareD * rng:NextNumber(0.7, 1.0)) - UP * (d0 * 0.15)
+			limb(model, top, foot, d0 * rng:NextNumber(0.38, 0.5), trunkLow, false, d0 * 0.1)
 		end
 	end
-	return m
-end
 
--- Tall grass tuft: three thin blades fanned around.
-local function buildTuft(parent: Instance, x: number, z: number, s: number?)
-	local scale = s or 1
-	local base = V3(x, ground(x, z) - 0.2, z)
-	local dry = rng:NextNumber() < 0.35
-	local color = if dry then C.grassDry else C.grassBlade
-	local a0 = rng:NextNumber(0, 2 * pi)
-	for i = 0, 2 do
-		local h = rng:NextNumber(1.8, 3) * scale
-		local cf = CFrame.new(base) * yaw(a0 + i * 2.1) * CFrame.Angles(rad(rng:NextNumber(8, 22)), 0, 0) * CFrame.new(0, h / 2, 0)
-		Build.wedge({
-			Name = "Blade",
-			Size = V3(0.12, h, rng:NextNumber(0.6, 0.9) * scale),
-			CFrame = cf,
-			Material = M.Grass,
-			Color = vary(color, 0.02, 0.08, 0.1),
-			decor = true,
-			Parent = parent,
-		})
-	end
-end
-
-local function buildFern(parent: Instance, x: number, z: number, s: number)
-	local m = Build.model("Fern", parent)
-	local base = V3(x, ground(x, z) - 0.1, z)
-	local a0 = rng:NextNumber(0, 2 * pi)
-	local n = 5
-	local color = vary(C.fern, 0.02, 0.08, 0.08)
-	for i = 1, n do
-		local len = rng:NextNumber(2.6, 3.6) * s
-		local cf = CFrame.new(base)
-			* yaw(a0 + i * (2 * pi / n) + rng:NextNumber(-0.2, 0.2))
-			* CFrame.Angles(rad(rng:NextNumber(30, 50)), 0, 0) -- tip rises up and out along -Z
-			* CFrame.new(0, 0, -len / 2)
-		-- Wedge turned on its side so the triangle lies flat: full width at the
-		-- base (+Z), tapering to the tip (-Z).
-		Build.wedge({
-			Name = "Frond",
-			Size = V3(0.08, rng:NextNumber(0.9, 1.2) * s, len),
-			CFrame = cf * CFrame.Angles(0, 0, pi / 2),
-			Material = M.LeafyGrass,
-			Color = vary(color, 0.015, 0.05, 0.08),
-			decor = true,
-			Parent = m,
-		})
-	end
-	return m
-end
-
-local function buildReeds(parent: Instance, base: Vector3)
-	local m = Build.model("Reeds", parent)
-	local blades = rng:NextInteger(4, 6)
-	for i = 1, blades do
-		local h = rng:NextNumber(3.5, 6.2)
-		local off = V3(rng:NextNumber(-1.2, 1.2), 0, rng:NextNumber(-1.2, 1.2))
-		local cf = CFrame.new(base + off - UP * 0.4) * tilt(10) * CFrame.new(0, h / 2, 0)
-		Build.part({
-			Name = "Reed",
-			Size = V3(0.18, h, 0.22),
-			CFrame = cf,
-			Material = M.Grass,
-			Color = vary(if rng:NextNumber() < 0.3 then C.reedDry else C.reed, 0.02, 0.08, 0.08),
-			decor = true,
-			Parent = m,
-		})
-		if i <= 2 and rng:NextNumber() < 0.8 then
-			Build.cylinder({
-				Name = "Cattail",
-				Height = rng:NextNumber(1.0, 1.4),
-				Diameter = 0.42,
-				CFrame = cf * CFrame.new(0, h / 2 - 1.1, 0),
-				Material = M.Fabric,
-				Color = vary(C.cattail, 0.01, 0.06, 0.08),
-				decor = true,
-				Parent = m,
-			})
-		end
-	end
-	return m
-end
-
-local function buildLily(parent: Instance, x: number, z: number, level: number)
-	local d = rng:NextNumber(1.4, 2.6)
-	Build.cylinder({
-		Name = "LilyPad",
-		Height = 0.1,
-		Diameter = d,
-		CFrame = CFrame.new(x, level + 0.06, z) * tilt(2),
-		Material = M.LeafyGrass,
-		Color = vary(C.lily, 0.02, 0.08, 0.08),
-		decor = true,
-		Parent = parent,
-	})
-	if rng:NextNumber() < 0.18 then
-		Build.ball({
-			Name = "LilyFlower",
-			Diameter = 0.55,
-			CFrame = CFrame.new(x + rng:NextNumber(-0.3, 0.3), level + 0.25, z + rng:NextNumber(-0.3, 0.3)),
-			Material = M.SmoothPlastic,
-			Color = if rng:NextNumber() < 0.5 then rgb(236, 186, 204) else rgb(240, 234, 222),
-			decor = true,
-			Parent = parent,
-		})
-	end
-end
-
-local MUSHROOM_CAPS = { rgb(146, 98, 62), rgb(172, 54, 40), rgb(196, 170, 128), rgb(120, 80, 54) }
-
-local function buildMushrooms(parent: Instance, x: number, z: number)
-	local m = Build.model("Mushrooms", parent)
-	local cap = MUSHROOM_CAPS[rng:NextInteger(1, #MUSHROOM_CAPS)]
-	for _ = 1, rng:NextInteger(2, 4) do
-		local px, pz = x + rng:NextNumber(-1.2, 1.2), z + rng:NextNumber(-1.2, 1.2)
-		local s = rng:NextNumber(0.6, 1.2)
-		local base = V3(px, ground(px, pz) - 0.1, pz)
-		local h = 0.8 * s
-		local cf = CFrame.new(base) * tilt(10)
-		Build.cylinder({
-			Name = "Stalk",
-			Height = h,
-			Diameter = 0.3 * s,
-			CFrame = cf * CFrame.new(0, h / 2, 0),
-			Material = M.SmoothPlastic,
-			Color = vary(rgb(226, 214, 190), 0.01, 0.04, 0.04),
-			decor = true,
-			Parent = m,
-		})
-		Build.cylinder({
-			Name = "Cap",
-			Height = 0.3 * s,
-			Diameter = 0.95 * s,
-			CFrame = cf * CFrame.new(0, h, 0),
-			Material = M.SmoothPlastic,
-			Color = vary(cap, 0.01, 0.06, 0.08),
-			decor = true,
-			Parent = m,
-		})
-	end
-	return m
-end
-
--------------------------------------------------------------------------------
--- Logs, stumps, rocks, walls
--------------------------------------------------------------------------------
-local function buildLog(parent: Instance, x: number, z: number, s: number)
-	local m = Build.model("FallenLog", parent)
-	local len = rng:NextNumber(10, 17) * s
-	local d = rng:NextNumber(2, 2.8) * s
-	local a = rng:NextNumber(0, 2 * pi)
-	local dir = V3(math.cos(a), 0, math.sin(a))
-	local pa, pb = x - dir.X * len / 2, z - dir.Z * len / 2
-	local qa, qb = x + dir.X * len / 2, z + dir.Z * len / 2
-	local A = V3(pa, ground(pa, pb) + d * 0.32, pb)
-	local B = V3(qa, ground(qa, qb) + d * 0.32, qb)
-	local bark = vary(C.deadWood, 0.01, 0.06, 0.08)
-	local log = Build.cylinderBetween(A, B, d, { Name = "Log", Material = M.Wood, Color = bark, Parent = m })
-	log.CanQuery = false
-	local axis = (B - A).Unit
-	for _, e in { { A, -1 }, { B, 1 } } do
-		Build.cylinderBetween(e[1] + axis * (e[2] * 0.02), e[1] + axis * (e[2] * 0.14), d * 0.86, {
-			Name = "CutFace",
-			Material = M.Wood,
-			Color = vary(C.cutWood, 0.01, 0.06, 0.08),
-			decor = true,
-			Parent = m,
-		})
-	end
-	-- Moss along the top and a broken branch stub.
-	local mid = (A + B) / 2
-	local mossCf = CFrame.lookAt(mid + UP * (d * 0.42), mid + UP * (d * 0.42) + axis)
-	Build.part({
-		Name = "Moss",
-		Size = V3(d * 0.6, 0.25, len * rng:NextNumber(0.4, 0.7)),
-		CFrame = mossCf * CFrame.new(0, 0, rng:NextNumber(-len * 0.15, len * 0.15)),
-		Material = M.LeafyGrass,
-		Color = vary(C.moss, 0.02, 0.06, 0.08),
-		decor = true,
-		Parent = m,
-	})
-	local stubBase = A:Lerp(B, rng:NextNumber(0.25, 0.75))
-	local side = axis:Cross(UP).Unit * (if rng:NextNumber() < 0.5 then 1 else -1)
-	limb(m, stubBase, stubBase + side * (d * 0.9) + UP * (d * 0.9), d * 0.32, vary(bark, 0.01, 0.04, 0.06))
-	return m
-end
-
-local function buildStump(parent: Instance, x: number, z: number, s: number)
-	local m = Build.model("Stump", parent)
-	local d = rng:NextNumber(2.6, 3.6) * s
-	local h = rng:NextNumber(1.6, 2.6) * s
-	local gy = ground(x, z)
-	local cf = CFrame.new(x, gy - 0.4, z) * tilt(3)
-	local stump = Build.cylinder({
-		Name = "Stump",
-		Height = h + 0.4,
-		Diameter = d,
-		CFrame = cf * CFrame.new(0, (h + 0.4) / 2, 0),
-		Material = M.Wood,
-		Color = vary(C.oakBark, 0.01, 0.06, 0.08),
-		Parent = m,
-	})
-	stump.CanQuery = false
-	Build.cylinder({
-		Name = "CutFace",
-		Height = 0.12,
-		Diameter = d * 0.84,
-		CFrame = cf * CFrame.new(0, h + 0.42, 0),
-		Material = M.Wood,
-		Color = vary(C.cutWood, 0.01, 0.06, 0.1),
-		decor = true,
-		Parent = m,
-	})
-	local a0 = rng:NextNumber(0, 2 * pi)
-	for i = 0, 2 do
-		local a = a0 + i * 2.09
-		local dir = V3(math.cos(a), 0, math.sin(a))
-		local base = V3(x, gy, z)
-		limb(m, base + UP * (h * 0.7) + dir * (d * 0.3), base - UP * 0.3 + dir * (d * 0.95), d * 0.34, vary(C.oakBark, 0.01, 0.05, 0.1))
-	end
-	if rng:NextNumber() < 0.6 then
-		Build.ball({
-			Name = "Moss",
-			Diameter = d * 0.55,
-			CFrame = cf * CFrame.new(d * 0.32, h * 0.35, 0),
-			Material = M.LeafyGrass,
-			Color = vary(C.moss, 0.02, 0.06, 0.08),
-			decor = true,
-			Parent = m,
-		})
-	end
-	return m
-end
-
-local function rockColor(): Color3
-	local r = rng:NextNumber()
-	if r < 0.5 then
-		return vary(C.stone, 0.01, 0.04, 0.08)
-	elseif r < 0.8 then
-		return vary(C.stoneDark, 0.01, 0.04, 0.08)
-	end
-	return vary(C.slate, 0.01, 0.04, 0.06)
-end
-
-local ROCK_MATERIALS = { M.Rock, M.Rock, M.Slate, M.Basalt, M.Limestone }
-
--- Mossy boulder: two or three interlocking rotated blocks with a moss cap.
-local function buildBoulder(parent: Instance, x: number, z: number, s: number, mossy: boolean)
-	local m = Build.model("Boulder", parent)
-	local gy = ground(x, z)
-	local material = ROCK_MATERIALS[rng:NextInteger(1, #ROCK_MATERIALS)]
-	local color = rockColor()
-	local topY = gy
-	for i = 1, rng:NextInteger(2, 3) do
-		local size = V3(rng:NextNumber(3.5, 6.5), rng:NextNumber(2.5, 4.5), rng:NextNumber(3.5, 6)) * s
-		local off = if i == 1 then Vector3.zero else V3(rng:NextNumber(-1.8, 1.8), rng:NextNumber(-0.6, 0.4), rng:NextNumber(-1.8, 1.8)) * s
-		local cf = CFrame.new(V3(x, gy + size.Y * 0.25, z) + off)
-			* CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 2 * pi), rng:NextNumber(-0.5, 0.5))
-		local p = Build.part({
-			Name = "Rock",
-			Size = size,
-			CFrame = cf,
-			Material = material,
-			Color = vary(color, 0.01, 0.03, 0.06),
-			Parent = m,
-		})
-		p.CanQuery = false
+	-- Trunks: each a bezier curve split into tapering cylinders.
+	local anchors: { Vector3 } = {}
+	local segs = if simple then 2 else 3
+	for i = 1, nT do
+		local ai = baseAng + (i - 1) * TAU / nT + rng:NextNumber(-0.35, 0.35)
+		local out = V3(cos(ai), 0, sin(ai))
+		local start = base + out * (if nT > 1 then d0 * 0.35 else 0)
+		local topY = if isOak then -Ry * 0.35 else -Ry * 0.2 + rng:NextNumber(-0.12, 0.12) * Ry
 		if i > 1 then
-			p.CastShadow = false
+			topY -= rng:NextNumber(0, 0.12) * H
 		end
-		topY = max(topY, gy + size.Y * 0.25 + off.Y + size.Y * 0.4)
+		local top = cc + out * (R * (if nT > 1 then rng:NextNumber(0.22, 0.38) else 0.05)) + V3(0, topY, 0)
+		local side = V3(-out.Z, 0, out.X) * rng:NextNumber(-1, 1) * R * 0.12
+		local ctrl = start:Lerp(top, 0.45) + out * (R * (if isOak then 0.05 else rng:NextNumber(0.12, 0.3))) + side
+		local pts = {}
+		for k = 0, segs do
+			local p = bezier(start, ctrl, top, k / segs)
+			if k > 0 and k < segs then
+				p += V3(rng:NextNumber(-0.4, 0.4), 0, rng:NextNumber(-0.4, 0.4))
+			end
+			pts[k + 1] = p
+		end
+		local diam = {}
+		for k = 0, segs do
+			diam[k + 1] = d0 * (1 - 0.62 * k / segs) * (if i > 1 then 0.9 else 1)
+		end
+		for k = 1, segs do
+			local col = lerpColor(trunkLow, trunkCol, (k - 1) / segs + 0.3)
+			limb(model, pts[k], pts[k + 1], (diam[k] + diam[k + 1]) / 2, col, true, diam[k + 1] * 0.25)
+			if k < segs and (not simple) and k == 1 then
+				local j = decorBall(model, pts[k + 1], (diam[k] + diam[k + 1]) / 2 * 1.02, col)
+				j.Name = "Joint"
+			end
+		end
+
+		-- Branches reaching up and out into the canopy.
+		local nb = if isOak then 6 elseif simple then 1 elseif nT == 3 then rng:NextInteger(1, 2) else rng:NextInteger(1, 3)
+		for j = 1, nb do
+			local fromK = if isOak then segs + 1 else (if j % 2 == 1 then segs else segs + 1)
+			local from = pts[fromK]
+			local bd = diam[fromK] * (if isOak then 0.75 else 0.62)
+			local ba = if isOak then ai + j * TAU / nb + rng:NextNumber(-0.3, 0.3) else ai + rng:NextNumber(-1.3, 1.3)
+			local bout = V3(cos(ba), 0, sin(ba))
+			local tip = cc + bout * (R * rng:NextNumber(0.5, 0.78)) + UP * (Ry * rng:NextNumber(-0.2, 0.35))
+			if simple then
+				limb(model, from, tip, bd, trunkCol, false, 0)
+			else
+				local mid = from:Lerp(tip, 0.5) + UP * ((tip - from).Magnitude * 0.12)
+				limb(model, from, mid, bd, trunkCol, isOak, bd * 0.3)
+				limb(model, mid, tip, bd * 0.6, trunkCol, false, 0)
+			end
+			table.insert(anchors, tip)
+		end
+		if simple then
+			table.insert(anchors, top)
+		end
 	end
-	if mossy then
-		local d = rng:NextNumber(2.4, 3.8) * s
-		Build.ball({
-			Name = "Moss",
+
+	-- Canopy: many overlapping leaf clumps.
+	type Clump = { pos: Vector3, d: number, core: boolean? }
+	local clumps: { Clump } = {}
+	table.insert(clumps, { pos = cc - UP * (Ry * 0.12), d = min(R, Ry) * 1.75, core = true })
+	for _, a in anchors do
+		table.insert(clumps, { pos = a + rng:NextUnitVector() * (R * 0.1), d = R * (if simple then rng:NextNumber(0.8, 1.0) else rng:NextNumber(0.55, 0.78)) })
+		if (not simple) and rng:NextNumber() < 0.4 then
+			table.insert(clumps, { pos = a + rng:NextUnitVector() * (R * 0.25), d = R * rng:NextNumber(0.4, 0.55) })
+		end
+	end
+	local nFill = if simple then rng:NextInteger(3, 5) elseif isOak then rng:NextInteger(20, 26) else rng:NextInteger(7, 10)
+	local phase = rng:NextNumber(0, TAU)
+	for idx = 0, nFill - 1 do
+		local y = 1 - (idx + 0.5) / nFill * 1.55
+		local r = sqrt(max(0, 1 - y * y))
+		local phi = idx * 2.39996 + phase
+		local f = rng:NextNumber(0.6, 0.84)
+		local pos = cc + V3(cos(phi) * r * R * f, y * Ry * f, sin(phi) * r * R * f)
+		table.insert(clumps, { pos = pos, d = R * rng:NextNumber(0.46, 0.66) * (if simple then 1.2 else 1) })
+	end
+	local nPoke = if simple then 0 elseif isOak then rng:NextInteger(6, 9) else rng:NextInteger(3, 5)
+	for _ = 1, nPoke do
+		local phi = rng:NextNumber(0, TAU)
+		local y = rng:NextNumber(-0.25, 0.85)
+		local r = sqrt(max(0, 1 - y * y))
+		local f = rng:NextNumber(0.96, 1.08)
+		table.insert(clumps, { pos = cc + V3(cos(phi) * r * R * f, y * Ry * f, sin(phi) * r * R * f), d = R * rng:NextNumber(0.2, 0.32) })
+	end
+
+	local bottom = cc.Y - Ry
+	local shadowCount = 0
+	for _, c in clumps do
+		local t = clamp((c.pos.Y - bottom) / (2 * Ry) + rng:NextNumber(-0.08, 0.08), 0, 1)
+		local col: Color3
+		if c.core then
+			col = lerpColor(pal.deep, pal.mid, 0.25)
+		elseif t < 0.45 then
+			col = lerpColor(pal.deep, pal.mid, t / 0.45)
+		elseif t < 0.8 then
+			col = lerpColor(pal.mid, pal.light, (t - 0.45) / 0.35)
+		else
+			col = lerpColor(pal.light, pal.sun, (t - 0.8) / 0.2)
+		end
+		if kind == "blossom" and t < 0.32 and rng:NextNumber() < 0.55 then
+			col = lerpColor(C.leafDeep, C.leafMid, rng:NextNumber())
+		end
+		col = Build.vary(col, rng, 0.012, 0.05, 0.05)
+		local ball = decorBall(model, c.pos, c.d, col)
+		ball.Name = "Leaves"
+		local casts
+		if simple then
+			casts = c.core == true
+		else
+			casts = (not c.core) and t > 0.5 and c.d > R * 0.4
+		end
+		if casts then
+			ball.CastShadow = true
+			shadowCount += 1
+		end
+	end
+	if shadowCount == 0 and not simple then
+		-- Always cast at least a soft canopy shadow from the core.
+		for _, p in model:GetChildren() do
+			if p.Name == "Leaves" then
+				(p :: BasePart).CastShadow = true
+				break
+			end
+		end
+	end
+
+	model.WorldPivot = CFrame.new(base)
+	if parent then
+		model.Parent = parent
+	end
+	return model
+end
+
+-------------------------------------------------------------------------------
+-- Bushes, rocks, flowers, grass, creek plants
+-------------------------------------------------------------------------------
+local BUSH_DOTS = {
+	berry = { rgb(214, 70, 82), rgb(170, 60, 120) },
+	pink = { rgb(246, 170, 200), rgb(255, 214, 228) },
+	white = { rgb(252, 250, 244), rgb(255, 238, 200) },
+	yellow = { rgb(255, 220, 90), rgb(255, 236, 150) },
+}
+local BUSH_DOT_KINDS = { "berry", "pink", "white", "yellow" }
+
+-- A soft round bush cluster. size ~ 2.5-6 studs. dots: nil | "berry" | "pink" | "white" | "yellow"
+local function bush(parent: Instance, rng: Random, x: number, z: number, size: number, dots: string?)
+	local g = ground(x, z)
+	local model = Build.model("Bush", parent)
+	local n = clamp(floor(size * 0.9 + rng:NextInteger(1, 3)), 3, 7)
+	local dark = Build.vary(lerpColor(C.leafDeep, C.leafMid, rng:NextNumber(0.2, 0.7)), rng, 0.01, 0.05, 0.05)
+	local light = Build.vary(lerpColor(C.leafMid, C.leafLight, rng:NextNumber(0.3, 0.9)), rng, 0.01, 0.05, 0.05)
+	local balls: { { pos: Vector3, d: number } } = {}
+	for i = 1, n do
+		local d, ox, oz
+		if i == 1 then
+			d, ox, oz = size, 0, 0
+		else
+			local a = rng:NextNumber(0, TAU)
+			local r = size * rng:NextNumber(0.3, 0.55)
+			d = size * rng:NextNumber(0.5, 0.8)
+			ox, oz = cos(a) * r, sin(a) * r
+		end
+		local pos = V3(x + ox, g + d * 0.32, z + oz)
+		local t = clamp((pos.Y + d * 0.5 - g) / (size * 0.95), 0, 1)
+		local ball = decorBall(model, pos, d, Build.vary(lerpColor(dark, light, t), rng, 0.008, 0.03, 0.04))
+		ball.Name = "Leaves"
+		if i == 1 and size >= 3.5 then
+			ball.CastShadow = true
+		end
+		table.insert(balls, { pos = pos, d = d })
+	end
+	if dots then
+		local cols = BUSH_DOTS[dots] or BUSH_DOTS.pink
+		local nd = rng:NextInteger(4, 8)
+		for _ = 1, nd do
+			local b = balls[rng:NextInteger(1, #balls)]
+			local dir = rng:NextUnitVector()
+			dir = V3(dir.X, math.abs(dir.Y) * 0.8 + 0.25, dir.Z).Unit
+			local dd = if dots == "berry" then rng:NextNumber(0.3, 0.42) else rng:NextNumber(0.4, 0.6)
+			decorBall(model, b.pos + dir * (b.d * 0.48), dd, Build.vary(cols[rng:NextInteger(1, #cols)], rng, 0.01, 0.05, 0.04)).Name = "Blossom"
+		end
+	end
+	return model
+end
+
+-- One rounded lilac-grey boulder with a mossy cap, buried ~20% of its height.
+local function boulder(parent: Instance, rng: Random, x: number, z: number, size: number)
+	local g = ground(x, z)
+	local model = Build.model("Boulder", parent)
+	local body = Build.vary(lerpColor(C.rock, C.rockDark, rng:NextNumber(0, 0.5)), rng, 0.01, 0.04, 0.05)
+	local c = V3(x, g + size * 0.3, z)
+	local main = Build.ball({
+		Name = "Rock",
+		Diameter = size,
+		CFrame = CFrame.new(c),
+		Color = body,
+		Material = M.Limestone,
+		Parent = model,
+	})
+	main.CanCollide = size >= 3
+	main.CanQuery = size >= 3
+	main.CastShadow = size >= 4
+	-- Moss cap: a slightly smaller ball raised so only its top pokes through.
+	decorBall(model, c + UP * (size * 0.2), size * 0.82, Build.vary(C.moss, rng, 0.015, 0.06, 0.05)).Name = "Moss"
+	local lumps = if size > 2.5 then rng:NextInteger(1, 2) else 0
+	for _ = 1, lumps do
+		local a = rng:NextNumber(0, TAU)
+		local d = size * rng:NextNumber(0.5, 0.72)
+		local p = V3(x + cos(a) * size * 0.38, 0, z + sin(a) * size * 0.38)
+		p = V3(p.X, ground(p.X, p.Z) + d * 0.28, p.Z)
+		local lump = Build.ball({
+			Name = "Rock",
 			Diameter = d,
-			CFrame = CFrame.new(x + rng:NextNumber(-0.8, 0.8) * s, topY - d * 0.3, z + rng:NextNumber(-0.8, 0.8) * s),
-			Material = M.LeafyGrass,
-			Color = vary(C.moss, 0.02, 0.06, 0.08),
-			decor = true,
-			Parent = m,
+			CFrame = CFrame.new(p),
+			Color = Build.vary(body, rng, 0.008, 0.03, 0.05),
+			Material = M.Limestone,
+			Parent = model,
 		})
+		Build.decor(lump)
+		lump.CanCollide = d >= 3
+		if rng:NextNumber() < 0.5 then
+			decorBall(model, p + UP * (d * 0.2), d * 0.82, Build.vary(C.moss, rng, 0.015, 0.06, 0.05)).Name = "Moss"
+		end
 	end
-	return m
+	return model
 end
 
-local function buildStoneCluster(parent: Instance, x: number, z: number)
-	local m = Build.model("Stones", parent)
-	for _ = 1, rng:NextInteger(3, 5) do
-		local px, pz = x + rng:NextNumber(-2.5, 2.5), z + rng:NextNumber(-2.5, 2.5)
-		local size = V3(rng:NextNumber(0.8, 2), rng:NextNumber(0.5, 1.2), rng:NextNumber(0.8, 1.8))
-		Build.part({
-			Name = "Stone",
-			Size = size,
-			CFrame = CFrame.new(px, ground(px, pz) + size.Y * 0.2, pz) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
-			Material = ROCK_MATERIALS[rng:NextInteger(1, #ROCK_MATERIALS)],
-			Color = rockColor(),
-			decor = true,
-			Parent = m,
-		})
+-- A small group of 2-5 boulders around (x, z). Returns false if it didn't fit.
+local function boulderGroup(parent: Instance, rng: Random, x: number, z: number, scale: number, creekMin: number?): boolean
+	if not clear(x, z, 6, creekMin) or inWater(x, z) or not occFree(x, z, 4) then
+		return false
 	end
-	return m
+	local n = rng:NextInteger(2, 5)
+	for i = 1, n do
+		local size = (if i == 1 then rng:NextNumber(4, 7) else rng:NextNumber(1.4, 3.6)) * scale
+		local a = rng:NextNumber(0, TAU)
+		local r = if i == 1 then 0 else rng:NextNumber(2.5, 6) * scale
+		local bx, bz = x + cos(a) * r, z + sin(a) * r
+		if clear(bx, bz, size * 0.5 + 1, creekMin) and not inWater(bx, bz) then
+			boulder(parent, rng, bx, bz, size)
+			occAdd(bx, bz, size * 0.5)
+		end
+	end
+	return true
 end
 
--- An old dry-stone wall following points (ground XZ), with an optional gap.
-local function buildWall(parent: Instance, pts: { Vector3 }, gapAt: number?)
-	local m = Build.model("StoneWall", parent)
-	local total = 0
-	local lengths = {}
-	for i = 1, #pts - 1 do
-		lengths[i] = (pts[i + 1] - pts[i]).Magnitude
-		total += lengths[i]
-	end
-	local function at(d: number): (Vector3, Vector3)
-		for i = 1, #pts - 1 do
-			if d <= lengths[i] or i == #pts - 1 then
-				local t = math.clamp(d / lengths[i], 0, 1)
-				return pts[i]:Lerp(pts[i + 1], t), (pts[i + 1] - pts[i]).Unit
-			end
-			d -= lengths[i]
-		end
-		return pts[#pts], (pts[#pts] - pts[#pts - 1]).Unit
-	end
-	local step = 3.1
-	local d = 0
-	local gapFrom = if gapAt then gapAt * total - 3 else -1
-	local gapTo = if gapAt then gapAt * total + 3 else -1
-	while d < total do
-		if not (d > gapFrom and d < gapTo) then
-			local p, dir = at(d)
-			local gy = ground(p.X, p.Z)
-			local base = CFrame.lookAt(V3(p.X, gy, p.Z), V3(p.X, gy, p.Z) + dir)
-			-- Bottom course (large stones)
-			local s1 = V3(2.4 + rng:NextNumber(0, 0.4), 1.4, step + rng:NextNumber(0.1, 0.5))
-			local b = Build.part({
-				Name = "WallStone",
-				Size = s1,
-				CFrame = base * CFrame.new(rng:NextNumber(-0.1, 0.1), 0.45, 0) * tilt(3),
-				Material = if rng:NextNumber() < 0.7 then M.Rock else M.Slate,
-				Color = rockColor(),
-				Parent = m,
-			})
-			b.CanQuery = false
-			-- Second course, offset half a stone
-			local s2 = V3(2.1, 1.15, step * rng:NextNumber(0.9, 1.1))
-			local mid = Build.part({
-				Name = "WallStone",
-				Size = s2,
-				CFrame = base * CFrame.new(rng:NextNumber(-0.12, 0.12), 1.65, step / 2) * tilt(3),
-				Material = M.Rock,
-				Color = rockColor(),
-				Parent = m,
-			})
-			mid.CanQuery = false
-			-- Coping stones on edge
-			Build.part({
-				Name = "Coping",
-				Size = V3(2.3, 0.75, step * 0.95),
-				CFrame = base * CFrame.new(0, 2.55, rng:NextNumber(-0.2, 0.2)) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), 0, rng:NextNumber(-0.08, 0.08)),
-				Material = if rng:NextNumber() < 0.5 then M.Slate else M.Rock,
-				Color = rockColor(),
-				decor = true,
-				Parent = m,
-			})
-			if rng:NextNumber() < 0.14 then
-				Build.part({
-					Name = "Moss",
-					Size = V3(1.8, 0.2, rng:NextNumber(1.2, 2.6)),
-					CFrame = base * CFrame.new(0, 3.0, 0) * tilt(4),
-					Material = M.LeafyGrass,
-					Color = vary(C.moss, 0.02, 0.06, 0.08),
-					decor = true,
-					Parent = m,
-				})
-			end
-		end
-		d += step
-	end
-	-- A wooden stile over the gap.
-	if gapAt then
-		local p, dir = at(gapAt * total)
-		local gy = ground(p.X, p.Z)
-		local base = CFrame.lookAt(V3(p.X, gy, p.Z), V3(p.X, gy, p.Z) + dir)
-		for _, side in { -2.6, 2.6 } do
-			Build.part({
-				Name = "StilePost",
-				Size = V3(0.6, 4.6, 0.6),
-				CFrame = base * CFrame.new(0, 1.9, side) * tilt(2),
-				Material = M.Wood,
-				Color = vary(C.plank, 0.01, 0.06, 0.1),
-				Parent = m,
-			})
-		end
-		Build.part({
-			Name = "StileRail",
-			Size = V3(0.4, 0.4, 6.0),
-			CFrame = base * CFrame.new(0, 3.9, 0),
-			Material = M.Wood,
-			Color = vary(lerpColor(C.plank, rgb(176, 150, 118), 0.4), 0.01, 0.04, 0.06),
-			decor = true,
-			Parent = m,
-		})
-		for _, side in { -1, 1 } do
-			for k = 1, 2 do
-				local step = Build.part({
-					Name = "StileStep",
-					Size = V3(1.1, 0.3, 4.6),
-					CFrame = base * CFrame.new(side * (2.4 - k * 0.8), 0.7 * k, 0) * tilt(1.5),
-					Material = M.WoodPlanks,
-					Color = vary(C.plank, 0.01, 0.06, 0.1),
-					Parent = m,
-				})
-				step.CanQuery = false
-			end
-		end
-	end
-	return m
-end
-
--------------------------------------------------------------------------------
--- Ambient particles (built-in textures, low rates)
--------------------------------------------------------------------------------
-local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
-
-local function emitterPart(parent: Instance, name: string, cf: CFrame, size: Vector3): Part
-	return Build.part({
-		Name = name,
-		Size = size,
-		CFrame = cf,
-		Transparency = 1,
+-- One wildflower. style: "ball" | "disc" | "daisy"
+local function flower(parent: Instance, rng: Random, x: number, g: number, z: number, color: Color3)
+	local h = rng:NextNumber(0.7, 1.5)
+	local tilt = CFrame.Angles(rng:NextNumber(-0.15, 0.15), 0, rng:NextNumber(-0.15, 0.15))
+	local baseCF = CFrame.new(x, g - 0.1, z) * tilt
+	Build.cylinder({
+		Name = "Stem",
+		Height = h,
+		Diameter = 0.12,
+		CFrame = baseCF * CFrame.new(0, h / 2, 0),
+		Color = Build.vary(C.stem, rng, 0.01, 0.05, 0.05),
 		decor = true,
 		Parent = parent,
 	})
+	local head = (baseCF * CFrame.new(0, h, 0)).Position
+	local r = rng:NextNumber()
+	if r < 0.45 then
+		decorBall(parent, head, rng:NextNumber(0.42, 0.62), color).Name = "Petals"
+	else
+		Build.cylinder({
+			Name = "Petals",
+			Height = 0.12,
+			Diameter = rng:NextNumber(0.7, 1.0),
+			CFrame = CFrame.new(head) * tilt,
+			Color = color,
+			decor = true,
+			Parent = parent,
+		})
+		if r > 0.8 then
+			decorBall(parent, head + UP * 0.06, 0.32, FLOWER_CENTRE).Name = "Centre"
+		end
+	end
 end
 
-local function addButterflies(parent: Instance, pos: Vector3)
-	local p = emitterPart(parent, "Butterflies", CFrame.new(pos + UP * 2.5), V3(24, 3, 24))
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Butterflies"
-	e.Texture = SPARKLE
-	e.Shape = Enum.ParticleEmitterShape.Box
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	e.Rate = 1.5
-	e.Lifetime = NumberRange.new(4, 7)
-	e.Speed = NumberRange.new(0.8, 2)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = V3(0, 0.15, 0)
-	e.Drag = 0.6
-	e.RotSpeed = NumberRange.new(-120, 120)
-	e.Rotation = NumberRange.new(0, 360)
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.22),
-		NumberSequenceKeypoint.new(0.5, 0.32),
-		NumberSequenceKeypoint.new(1, 0.22),
-	})
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, 0.1),
-		NumberSequenceKeypoint.new(0.85, 0.1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rgb(255, 236, 170)),
-		ColorSequenceKeypoint.new(0.5, rgb(255, 196, 120)),
-		ColorSequenceKeypoint.new(1, rgb(250, 250, 236)),
-	})
-	e.LightInfluence = 1
-	e.LightEmission = 0.1
-	e.Parent = p
+-- A cluster of 3-8 wildflowers around (x, z), mostly one or two colours.
+local function flowerCluster(parent: Instance, rng: Random, x: number, z: number, n: number, spread: number?)
+	local g = ground(x, z)
+	local c1 = FLOWER_COLOURS[rng:NextInteger(1, #FLOWER_COLOURS)]
+	local c2 = FLOWER_COLOURS[rng:NextInteger(1, #FLOWER_COLOURS)]
+	local s = spread or 2
+	for _ = 1, n do
+		local a = rng:NextNumber(0, TAU)
+		local r = rng:NextNumber(0, s)
+		local col = if rng:NextNumber() < 0.7 then c1 else c2
+		flower(parent, rng, x + cos(a) * r, g, z + sin(a) * r, Build.vary(col, rng, 0.01, 0.05, 0.04))
+	end
 end
 
-local function addFireflies(parent: Instance, pos: Vector3, size: Vector3)
-	local p = emitterPart(parent, "Fireflies", CFrame.new(pos + UP * 3), size)
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Fireflies"
-	e.Texture = SPARKLE
-	e.Shape = Enum.ParticleEmitterShape.Box
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	e.Rate = 3
-	e.Lifetime = NumberRange.new(3, 6)
-	e.Speed = NumberRange.new(0.3, 1)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Drag = 1
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.5, 0.28),
-		NumberSequenceKeypoint.new(1, 0.1),
-	})
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.3, 0.2),
-		NumberSequenceKeypoint.new(0.7, 0.2),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Color = ColorSequence.new(rgb(255, 214, 120))
-	e.LightEmission = 1
-	e.LightInfluence = 0
-	e.Parent = p
+-- A one-part flower dot for the far meadow (reads as a speck of colour).
+local function flowerDot(parent: Instance, rng: Random, x: number, z: number)
+	local d = rng:NextNumber(0.55, 0.8)
+	decorBall(parent, V3(x, ground(x, z) + d * 0.3, z), d, Build.vary(FLOWER_COLOURS[rng:NextInteger(1, #FLOWER_COLOURS)], rng, 0.01, 0.05, 0.04)).Name = "FlowerDot"
 end
 
-local function addLeafFall(parent: Instance, pos: Vector3)
-	local p = emitterPart(parent, "LeafFall", CFrame.new(pos), V3(50, 2, 50))
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "LeafFall"
-	e.Texture = SPARKLE
-	e.Shape = Enum.ParticleEmitterShape.Box
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	e.Rate = 2
-	e.Lifetime = NumberRange.new(7, 11)
-	e.Speed = NumberRange.new(0.5, 1.5)
-	e.SpreadAngle = Vector2.new(60, 60)
-	e.EmissionDirection = Enum.NormalId.Bottom
-	e.Acceleration = V3(0.6, -1.2, 0.3)
-	e.Drag = 0.8
-	e.RotSpeed = NumberRange.new(-90, 90)
-	e.Rotation = NumberRange.new(0, 360)
-	e.Size = NumberSequence.new(0.35)
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.1, 0.15),
-		NumberSequenceKeypoint.new(0.85, 0.15),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rgb(196, 160, 64)),
-		ColorSequenceKeypoint.new(0.5, rgb(184, 112, 52)),
-		ColorSequenceKeypoint.new(1, rgb(132, 150, 64)),
-	})
-	e.LightInfluence = 1
-	e.Parent = p
+-- A soft tuft of 2-3 grass blades in a fan.
+local function grassTuft(parent: Instance, rng: Random, x: number, z: number)
+	local g = ground(x, z) - 0.1
+	local n = rng:NextInteger(2, 3)
+	local yaw0 = rng:NextNumber(0, TAU)
+	local col = Build.vary(lerpColor(C.grass, C.grassLight, rng:NextNumber()), rng, 0.01, 0.05, 0.05)
+	for i = 1, n do
+		local yaw = yaw0 + (i - 1) * TAU / n + rng:NextNumber(-0.4, 0.4)
+		blade(parent, V3(x, g, z), yaw, rng:NextNumber(0.2, 0.45), rng:NextNumber(1.3, 2.2), rng:NextNumber(0.4, 0.6), Build.vary(col, rng, 0.006, 0.03, 0.05))
+	end
+end
+
+-- A fern: 5-7 fronds radiating from a small centre.
+local function fern(parent: Instance, rng: Random, x: number, z: number)
+	local g = ground(x, z) - 0.05
+	local model = Build.model("Fern", parent)
+	local n = rng:NextInteger(5, 7)
+	local yaw0 = rng:NextNumber(0, TAU)
+	local col = Build.vary(C.fern, rng, 0.01, 0.05, 0.05)
+	for i = 1, n do
+		blade(model, V3(x, g, z), yaw0 + i * TAU / n + rng:NextNumber(-0.2, 0.2), rng:NextNumber(0.8, 1.1), rng:NextNumber(2.2, 3.2), rng:NextNumber(0.6, 0.8), Build.vary(col, rng, 0.006, 0.04, 0.06))
+	end
+end
+
+-- Reeds and cattails at the water's edge.
+local function reedClump(parent: Instance, rng: Random, x: number, z: number)
+	local g = ground(x, z)
+	local wl = waterLevel(x, z)
+	local model = Build.model("Reeds", parent)
+	local n = rng:NextInteger(4, 7)
+	for _ = 1, n do
+		local a = rng:NextNumber(0, TAU)
+		local r = rng:NextNumber(0, 1.6)
+		local bx, bz = x + cos(a) * r, z + sin(a) * r
+		local bottom = g - 0.2
+		local top = max(bottom + rng:NextNumber(3, 5), wl + rng:NextNumber(2.5, 4))
+		local tipLean = V3(rng:NextNumber(-0.5, 0.5), 0, rng:NextNumber(-0.5, 0.5))
+		local col = lerpColor(C.reed, C.reedDry, rng:NextNumber(0, 0.35))
+		limb(model, V3(bx, bottom, bz), V3(bx, top, bz) + tipLean, rng:NextNumber(0.16, 0.22), Build.vary(col, rng, 0.01, 0.04, 0.05), false, 0)
+	end
+	local nc = rng:NextInteger(1, 3)
+	for _ = 1, nc do
+		local a = rng:NextNumber(0, TAU)
+		local bx, bz = x + cos(a) * 0.8, z + sin(a) * 0.8
+		local bottom = g - 0.2
+		local top = max(bottom + rng:NextNumber(3.8, 5.2), wl + 3.2)
+		limb(model, V3(bx, bottom, bz), V3(bx, top, bz), 0.16, Build.vary(C.reed, rng, 0.01, 0.04, 0.05), false, 0)
+		Build.cylinder({
+			Name = "Cattail",
+			Height = 1.2,
+			Diameter = 0.45,
+			CFrame = CFrame.new(bx, top - 0.9, bz),
+			Color = Build.vary(C.cattail, rng, 0.01, 0.04, 0.05),
+			decor = true,
+			Parent = model,
+		})
+	end
+end
+
+local function lilyPads(parent: Instance, rng: Random, x: number, z: number)
+	local model = Build.model("LilyPads", parent)
+	local n = rng:NextInteger(3, 6)
+	for _ = 1, n do
+		local a = rng:NextNumber(0, TAU)
+		local r = rng:NextNumber(0, 3.5)
+		local px, pz = x + cos(a) * r, z + sin(a) * r
+		if WorldLayout.distanceToCreek(px, pz, 40) < -1.8 then
+			local wl = waterLevel(px, pz)
+			local d = rng:NextNumber(1.6, 3)
+			Build.cylinder({
+				Name = "Pad",
+				Height = 0.12,
+				Diameter = d,
+				CFrame = CFrame.new(px, wl + 0.07, pz),
+				Color = Build.vary(C.lily, rng, 0.012, 0.05, 0.06),
+				decor = true,
+				Parent = model,
+			})
+			if rng:NextNumber() < 0.25 then
+				decorBall(model, V3(px + d * 0.15, wl + 0.3, pz), 0.6, if rng:NextNumber() < 0.6 then C.blossomMid else rgb(252, 250, 244)).Name = "LilyFlower"
+			end
+		end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Polyline walking
+-------------------------------------------------------------------------------
+-- Calls fn(pos: Vector2, dir: Vector2) at irregular arc-length intervals.
+local function walkPolyline(points: { Vector2 }, rng: Random, minGap: number, maxGap: number, fn: (Vector2, Vector2) -> ())
+	local nextAt = rng:NextNumber(0, maxGap)
+	local acc = 0
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local seg = (b - a).Magnitude
+		if seg > 1e-3 then
+			local dir = (b - a) / seg
+			while nextAt <= acc + seg do
+				fn(a + dir * (nextAt - acc), dir)
+				nextAt += rng:NextNumber(minGap, maxGap)
+			end
+			acc += seg
+		end
+	end
+end
+
+local function allPaths(): { { points: { Vector2 }, width: number } }
+	local list = {}
+	for _, p in WorldLayout.PATHS do
+		table.insert(list, { points = p.points, width = p.width })
+	end
+	table.insert(list, { points = WorldLayout.MARKET_RING, width = WorldLayout.MARKET_LANE_WIDTH })
+	return list
 end
 
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
-function Nature.build(parent: Instance)
-	rng = Random.new(SEED)
-	local root = Build.model("Nature", parent)
-	local F = {
-		trees = Build.folder("Trees", root),
-		bushes = Build.folder("Bushes", root),
-		hedges = Build.folder("Hedgerows", root),
-		flowers = Build.folder("Flowers", root),
-		grass = Build.folder("TallGrass", root),
-		forestFloor = Build.folder("ForestFloor", root),
-		water = Build.folder("WaterPlants", root),
-		rocks = Build.folder("Rocks", root),
-		walls = Build.folder("StoneWalls", root),
-		wood = Build.folder("DeadWood", root),
-		ambient = Build.folder("Ambient", root),
-		boundary = Build.folder("Boundary", root),
-	}
+function Nature.build(parent: Instance?)
+	table.clear(occ)
+	local nature = Build.model("Nature")
+	local treesG = Build.model("Trees", nature)
+	local bushesG = Build.model("Bushes", nature)
+	local rocksG = Build.model("Boulders", nature)
+	local flowersG = Build.model("Flowers", nature)
+	local grassG = Build.model("GrassTufts", nature)
+	local creekG = Build.model("Creekside", nature)
+	local boundaryG = Build.model("Boundary", nature)
 
-	local treeSpots = {} -- for undergrowth around trees
-	local function chooseSpecies(x: number, z: number, dR: number, h: number): string
-		local dw = Terrain.distanceToWater(x, z)
-		if dw < 26 and rng:NextNumber() < 0.7 then
-			return "willow"
+	local treeCount = 0
+	local section = "landmark"
+	local bySection: { [string]: number } = {}
+	local treeSites: { { x: number, z: number, R: number, kind: string } } = {}
+
+	-- Tries to grow a tree at (x, z). lean = horizontal canopy offset.
+	-- creekTree = true allows the trunk on the creek bank.
+	local function tryTree(rng: Random, x: number, z: number, kind: string, height: number, lean: Vector3?, creekTree: boolean?, simple: boolean?): boolean
+		local R = canopyRadius(kind, height)
+		local lv = lean or Vector3.zero
+		local trunkClear = if kind == "oak" then 10 else 6
+		if creekTree then
+			if not clear(x, z, trunkClear, 3) then
+				return false
+			end
+		elseif not clear(x, z, trunkClear) then
+			return false
 		end
-		local pineBias = smoothstep(880, 1150, dR) * 0.55 + (if h > 40 then 0.25 else 0)
+		if inWater(x, z) then
+			return false
+		end
+		local cx, cz = x + lv.X, z + lv.Z
+		if (WorldLayout.distanceToPlot(cx, cz)) < R + 3 then
+			return false
+		end
+		if WorldLayout.distanceToMarket(cx, cz) < R + 3 then
+			return false
+		end
+		if WorldLayout.distanceToPath(cx, cz, R + 40) < R * 0.55 then
+			return false
+		end
+		if not occFree(x, z, R * 0.45) then
+			return false
+		end
+		local g = ground(x, z)
+		local seed = floor(x * 7.31 + z * 13.17) + SEED
+		Nature.buildTree(treesG, V3(x, g, z), {
+			kind = kind,
+			height = height,
+			lean = lv,
+			simple = simple,
+			rng = Random.new(seed),
+		})
+		occAdd(x, z, R * 0.45)
+		treeCount += 1
+		bySection[section] = (bySection[section] or 0) + 1
+		table.insert(treeSites, { x = x, z = z, R = R, kind = kind })
+		Build.throttle(4)
+		return true
+	end
+
+	local function pickKind(rng: Random, x: number, z: number): string
 		local r = rng:NextNumber()
-		if r < 0.12 + pineBias then
-			return "pine"
-		elseif r < 0.12 + pineBias + 0.26 then
-			return "birch"
+		if WorldLayout.distanceToMarket(x, z) < 260 and r < 0.3 then
+			return "blossom"
 		end
-		return "oak"
-	end
-
-	local function plantTree(species: string, x: number, z: number, s: number, near: boolean)
-		local pos = groundPoint(x, z)
-		local autumn = rng:NextNumber() < 0.05
-		if species == "pine" then
-			buildPine(F.trees, pos, s, near)
-		elseif species == "birch" then
-			buildBirch(F.trees, pos, s, near, autumn)
-		elseif species == "willow" then
-			buildWillow(F.trees, pos, s)
-		else
-			buildOak(F.trees, pos, s, near, autumn)
+		if r < 0.15 then
+			return "autumn"
 		end
-		table.insert(treeSpots, { x = x, z = z, s = s, near = near, species = species })
-		Build.throttle(60)
+		if r < 0.19 then
+			return "blossom"
+		end
+		return "green"
 	end
 
 	---------------------------------------------------------------------------
-	-- 1. Forest ring (jittered grid, thickening outward, with clearings)
+	-- 1. Landmark oaks near the market lane and at a few focal spots.
 	---------------------------------------------------------------------------
-	local SP = 54
-	for gx = -WORLD_HALF, WORLD_HALF - SP, SP do
-		for gz = -WORLD_HALF, WORLD_HALF - SP, SP do
-			local x = gx + rng:NextNumber(4, SP - 4)
-			local z = gz + rng:NextNumber(4, SP - 4)
-			local dR = Terrain.roundedDistance(x, z)
-			local dSq = max(abs(x), abs(z))
-			local density = smoothstep(735, 900, dR)
-			if Terrain.noise(x / 160 + 50, z / 160 - 20, 2) > 0.5 then
-				density *= 0.3 -- forest glades
+	do
+		local rng = Random.new(SEED + 1)
+		local placed = 0
+		local start = rng:NextNumber(0, TAU)
+		for i = 0, 35 do
+			if placed >= 3 then
+				break
 			end
-			local roll = rng:NextNumber()
-			if dSq > 700 and roll < density * 0.97 and free(x, z, 22, 9) and Terrain.laneDistance(x, z) > 16 and Terrain.slopeAt(x, z) < 0.9 then
-				local h = ground(x, z)
-				local species = chooseSpecies(x, z, dR, h)
-				local near = dR < 905
-				local s = rng:NextNumber(0.95, 1.5)
-				plantTree(species, x, z, s, near)
+			local a = start + i * TAU / 36 * 7 -- hop around the ring
+			local H = rng:NextNumber(50, 58)
+			local R = canopyRadius("oak", H)
+			local rr = MARKET_OUTER + R + rng:NextNumber(6, 14)
+			if tryTree(rng, sin(a) * rr, cos(a) * rr, "oak", H) then
+				placed += 1
 			end
 		end
+		-- Focal oaks: the open spots farthest from everything inside the village.
+		local focal = 0
+		for _ = 1, 400 do
+			if focal >= 4 then
+				break
+			end
+			local a = rng:NextNumber(0, TAU)
+			local r = sqrt(rng:NextNumber(0.08, 0.8)) * VILLAGE_RADIUS
+			local x, z = sin(a) * r, cos(a) * r
+			local H = rng:NextNumber(46, 56)
+			local R = canopyRadius("oak", H)
+			if clear(x, z, R + 20) and tryTree(rng, x, z, "oak", H) then
+				focal += 1
+			end
+		end
 	end
 
 	---------------------------------------------------------------------------
-	-- 2. Meadow tree clusters near the village
+	-- 2. Groves of 3-6 trees in the countryside between farms.
 	---------------------------------------------------------------------------
-	local clusters = 0
-	local tries = 0
-	local clusterCenters = {}
-	while clusters < 26 and tries < 2000 do
-		tries += 1
-		local x = rng:NextNumber(-900, 900)
-		local z = rng:NextNumber(-900, 900)
-		local dR = Terrain.roundedDistance(x, z)
-		local dSq = max(abs(x), abs(z))
-		if dSq > 700 and dR < 880 and free(x, z, 40, 14) and Terrain.laneDistance(x, z) > 30 then
-			clusters += 1
-			table.insert(clusterCenters, V3(x, 0, z))
-			local n = rng:NextInteger(1, 5)
-			for k = 1, n do
-				local a = rng:NextNumber(0, 2 * pi)
-				local r = if k == 1 then 0 else rng:NextNumber(12, 26)
-				local tx, tz = x + math.cos(a) * r, z + math.sin(a) * r
-				if free(tx, tz, 26, 9) and Terrain.laneDistance(tx, tz) > 16 then
-					local sr = rng:NextNumber()
-					local species = if sr < 0.55 then "oak" elseif sr < 0.85 then "birch" else "pine"
-					if Terrain.distanceToWater(tx, tz) < 26 then
-						species = "willow"
+	local groveCentres: { Vector2 } = {}
+	section = "groves"
+	do
+		local rng = Random.new(SEED + 2)
+		local MAX_GROVES = 17
+		for _ = 1, 5000 do
+			if #groveCentres >= MAX_GROVES then
+				break
+			end
+			local a = rng:NextNumber(0, TAU)
+			local r = sqrt(rng:NextNumber(0.03, 1)) * (VILLAGE_RADIUS - 40)
+			local x, z = sin(a) * r, cos(a) * r
+			local dp = WorldLayout.distanceToPlot(x, z)
+			-- Between farms, near where players walk (not out in empty meadow).
+			local near = min(dp, WorldLayout.distanceToPath(x, z, 160))
+			if dp > 34 and near < 130 and clear(x, z, 26) then
+				local ok = true
+				for _, c in groveCentres do
+					if (c - V2(x, z)).Magnitude < 125 then
+						ok = false
+						break
 					end
-					local s = if k == 1 then rng:NextNumber(1.15, 1.55) else rng:NextNumber(0.75, 1.2)
-					plantTree(species, tx, tz, s, true)
+				end
+				if ok then
+					table.insert(groveCentres, V2(x, z))
 				end
 			end
 		end
-	end
-
-	-- Willows along the main pond and the stream.
-	for _, pond in Terrain.PONDS do
-		for i = 1, 5 do
-			local a = i * (2 * pi / 5) + rng:NextNumber(-0.4, 0.4)
-			local r = pond.outer + rng:NextNumber(8, 18)
-			local x, z = pond.x + math.cos(a) * r, pond.z + math.sin(a) * r
-			if free(x, z, 22, 8) then
-				plantTree("willow", x, z, rng:NextNumber(1, 1.35), true)
-			end
-		end
-	end
-	for i = 20, #Terrain.STREAM, 34 do
-		local s = Terrain.STREAM[i]
-		local side = if (i // 34) % 2 == 0 then 1 else -1
-		local x, z = s.x + side * rng:NextNumber(14, 20), s.z + rng:NextNumber(-6, 6)
-		if free(x, z, 22, 8) then
-			plantTree(if rng:NextNumber() < 0.6 then "willow" else "birch", x, z, rng:NextNumber(0.9, 1.25), true)
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 3. Bushes: under meadow trees, along the forest edge, in the forest
-	---------------------------------------------------------------------------
-	for _, t in treeSpots do
-		if t.near and rng:NextNumber() < 0.45 then
-			for _ = 1, rng:NextInteger(1, 2) do
-				local a = rng:NextNumber(0, 2 * pi)
-				local r = rng:NextNumber(5, 9) * t.s
-				local x, z = t.x + math.cos(a) * r, t.z + math.sin(a) * r
-				if free(x, z, 6, 3) then
-					buildBush(F.bushes, groundPoint(x, z), rng:NextNumber(0.8, 1.3), rng:NextNumber() < 0.25)
-				end
-			end
-		end
-	end
-	local placed = 0
-	tries = 0
-	while placed < 110 and tries < 3000 do
-		tries += 1
-		local x, z = rng:NextNumber(-WORLD_HALF, WORLD_HALF), rng:NextNumber(-WORLD_HALF, WORLD_HALF)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 715 and dR < 1000 and max(abs(x), abs(z)) > 690 and free(x, z, 12, 4) then
-			placed += 1
-			local inForest = dR > 900
-			buildBush(F.bushes, groundPoint(x, z), rng:NextNumber(0.8, 1.4), rng:NextNumber() < 0.3, if inForest then 3 else nil)
-			Build.throttle(80)
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 4. Hedgerows along the country lanes (with field gates left as gaps)
-	---------------------------------------------------------------------------
-	local H = WorldLayout.VILLAGE_HALF
-	for _, lane in WorldLayout.PATHS do
-		local outside = max(abs(lane.b.X), abs(lane.b.Z)) > H + 1
-		if outside then
-			local dir = (lane.b - lane.a).Unit
-			local side = V3(-dir.Z, 0, dir.X)
-			for _, sgn in { -1, 1 } do
-				local off = side * (sgn * (lane.width / 2 + 20))
-				local d = 50
-				while d < 250 do
-					local len = rng:NextNumber(36, 62)
-					local a = lane.a + dir * d + off
-					local b = lane.a + dir * min(d + len, 252) + off
-					local mid = (a + b) / 2
-					if free(a.X, a.Z, 4, 6) and free(b.X, b.Z, 4, 6) and free(mid.X, mid.Z, 4, 6) then
-						buildHedge(F.hedges, a, b)
-					end
-					d += len + rng:NextNumber(10, 18) -- gap for a field gate
-				end
-			end
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 5. Wildflowers: village-edge belt, lane sides, meadow, pond shores
-	---------------------------------------------------------------------------
-	local patchCenters = {}
-	local function tryPatch(x: number, z: number, radius: number, count: number)
-		if free(x, z, 2, 3) and Terrain.slopeAt(x, z) < 0.5 then
-			buildFlowerPatch(F.flowers, x, z, radius, count)
-			table.insert(patchCenters, groundPoint(x, z))
-			Build.throttle(10)
-			return true
-		end
-		return false
-	end
-	-- Belt around the village square (the first thing players see over the edge).
-	placed, tries = 0, 0
-	while placed < 46 and tries < 2000 do
-		tries += 1
-		local edge = VILLAGE_EDGE + rng:NextNumber(10, 110)
-		local along = rng:NextNumber(-edge, edge)
-		local sideIdx = rng:NextInteger(1, 4)
-		local x, z
-		if sideIdx == 1 then
-			x, z = along, -edge
-		elseif sideIdx == 2 then
-			x, z = along, edge
-		elseif sideIdx == 3 then
-			x, z = -edge, along
-		else
-			x, z = edge, along
-		end
-		if tryPatch(x, z, rng:NextNumber(4, 8), rng:NextInteger(8, 14)) then
-			placed += 1
-		end
-	end
-	-- Along both sides of each lane.
-	for _, lane in WorldLayout.PATHS do
-		local outside = max(abs(lane.b.X), abs(lane.b.Z)) > H + 1
-		if outside then
-			local dir = (lane.b - lane.a).Unit
-			local side = V3(-dir.Z, 0, dir.X)
-			for _ = 1, 7 do
-				local p = lane.a + dir * rng:NextNumber(20, 250) + side * ((if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(13, 17))
-				tryPatch(p.X, p.Z, rng:NextNumber(3, 5), rng:NextInteger(6, 10))
-			end
-		end
-	end
-	-- Scattered meadow patches and forest-glade patches.
-	placed, tries = 0, 0
-	while placed < 26 and tries < 2000 do
-		tries += 1
-		local x, z = rng:NextNumber(-1000, 1000), rng:NextNumber(-1000, 1000)
-		if Terrain.roundedDistance(x, z) < 1000 and tryPatch(x, z, rng:NextNumber(4, 9), rng:NextInteger(8, 14)) then
-			placed += 1
-		end
-	end
-	-- Pond shores
-	for _, pond in Terrain.PONDS do
-		for i = 1, 4 do
-			local a = i * (pi / 2) + rng:NextNumber(-0.5, 0.5)
-			local r = pond.outer + rng:NextNumber(4, 12)
-			tryPatch(pond.x + math.cos(a) * r, pond.z + math.sin(a) * r, 4, 9)
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 6. Tall grass tufts
-	---------------------------------------------------------------------------
-	placed, tries = 0, 0
-	while placed < 120 and tries < 3000 do
-		tries += 1
-		local edge = VILLAGE_EDGE + rng:NextNumber(4, 140)
-		local along = rng:NextNumber(-edge, edge)
-		local k = rng:NextInteger(1, 4)
-		local x = if k == 1 then along elseif k == 2 then along elseif k == 3 then -edge else edge
-		local z = if k == 1 then -edge elseif k == 2 then edge else along
-		if free(x, z, 1, 2) then
-			buildTuft(F.grass, x, z)
-			placed += 1
-		end
-	end
-	for _, t in treeSpots do
-		if t.near and rng:NextNumber() < 0.4 then
-			local a = rng:NextNumber(0, 2 * pi)
-			local r = rng:NextNumber(2.5, 4) * t.s
-			local x, z = t.x + math.cos(a) * r, t.z + math.sin(a) * r
-			if free(x, z, 1, 2) then
-				buildTuft(F.grass, x, z, 1.1)
-			end
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 7. Forest floor: ferns, mushrooms, logs, stumps
-	---------------------------------------------------------------------------
-	placed, tries = 0, 0
-	while placed < 85 and tries < 4000 do
-		tries += 1
-		local x, z = rng:NextNumber(-WORLD_HALF, WORLD_HALF), rng:NextNumber(-WORLD_HALF, WORLD_HALF)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 800 and dR < 1120 and free(x, z, 14, 4) and Terrain.slopeAt(x, z) < 0.7 then
-			placed += 1
-			buildFern(F.forestFloor, x, z, rng:NextNumber(0.8, 1.3))
-			if rng:NextNumber() < 0.5 then
-				buildFern(F.forestFloor, x + rng:NextNumber(-4, 4), z + rng:NextNumber(-4, 4), rng:NextNumber(0.7, 1.1))
-			end
-			Build.throttle(40)
-		end
-	end
-	placed, tries = 0, 0
-	while placed < 34 and tries < 3000 do
-		tries += 1
-		local x, z = rng:NextNumber(-WORLD_HALF, WORLD_HALF), rng:NextNumber(-WORLD_HALF, WORLD_HALF)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 760 and dR < 1100 and free(x, z, 10, 6) and Terrain.slopeAt(x, z) < 0.35 then
-			placed += 1
-			if rng:NextNumber() < 0.55 then
-				buildLog(F.wood, x, z, rng:NextNumber(0.85, 1.3))
-			else
-				buildStump(F.wood, x, z, rng:NextNumber(0.8, 1.3))
-			end
-			if rng:NextNumber() < 0.7 then
-				buildMushrooms(F.forestFloor, x + rng:NextNumber(-4, 4), z + rng:NextNumber(-4, 4))
-			end
-		end
-	end
-	placed, tries = 0, 0
-	while placed < 26 and tries < 3000 do
-		tries += 1
-		local x, z = rng:NextNumber(-WORLD_HALF, WORLD_HALF), rng:NextNumber(-WORLD_HALF, WORLD_HALF)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 820 and dR < 1150 and free(x, z, 10, 4) then
-			placed += 1
-			buildMushrooms(F.forestFloor, x, z)
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 8. Rocks: mossy boulders and stone clusters
-	---------------------------------------------------------------------------
-	placed, tries = 0, 0
-	while placed < 90 and tries < 4000 do
-		tries += 1
-		local x, z = rng:NextNumber(-WORLD_HALF, WORLD_HALF), rng:NextNumber(-WORLD_HALF, WORLD_HALF)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 720 and free(x, z, 14, 5) then
-			placed += 1
-			local s = if dR > 950 then rng:NextNumber(1, 2.2) else rng:NextNumber(0.6, 1.3)
-			buildBoulder(F.rocks, x, z, s, rng:NextNumber() < 0.7)
-			if rng:NextNumber() < 0.5 then
-				buildStoneCluster(F.rocks, x + rng:NextNumber(-6, 6), z + rng:NextNumber(-6, 6))
-			end
-			if dR < 950 and rng:NextNumber() < 0.6 then
-				buildTuft(F.grass, x + rng:NextNumber(-3, 3), z + rng:NextNumber(-3, 3))
-			end
-		end
-	end
-	-- Rocks around outcrops on the hills
-	for i, o in Terrain.OUTCROPS do
-		if i % 5 == 0 then
-			local x, z = o.x + rng:NextNumber(-o.r - 4, o.r + 4), o.z + rng:NextNumber(-o.r - 4, o.r + 4)
-			if free(x, z, 10, 4) then
-				buildStoneCluster(F.rocks, x, z)
-			end
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 9. Old dry-stone walls with a stile, out in the meadow
-	---------------------------------------------------------------------------
-	local walls = 0
-	tries = 0
-	while walls < 6 and tries < 600 do
-		tries += 1
-		local x, z = rng:NextNumber(-960, 960), rng:NextNumber(-960, 960)
-		local dR = Terrain.roundedDistance(x, z)
-		if dR > 720 and dR < 960 and max(abs(x), abs(z)) > 700 then
-			-- Run roughly tangential to the village so it reads as an old field boundary.
-			local radial = V3(x, 0, z).Unit
-			local tangent = V3(-radial.Z, 0, radial.X)
-			local len = rng:NextNumber(55, 110)
-			local pts = {}
-			local ok = true
-			local n = 5
-			for k = 0, n do
-				local t = k / n - 0.5
-				local bend = math.sin(k * 1.3 + rng:NextNumber(0, 0.6)) * 4
-				local p = V3(x, 0, z) + tangent * (t * len) + radial * bend
-				if not free(p.X, p.Z, 8, 6) or Terrain.slopeAt(p.X, p.Z) > 0.35 then
-					ok = false
+		for gi, c in groveCentres do
+			local n = rng:NextInteger(3, 5)
+			local autumnGrove = rng:NextNumber() < 0.15
+			local grown = 0
+			for _ = 1, n * 4 do
+				if grown >= n then
 					break
 				end
-				table.insert(pts, p)
-			end
-			if ok then
-				walls += 1
-				buildWall(F.walls, pts, if walls % 2 == 1 then rng:NextNumber(0.35, 0.65) else nil)
-				-- Ground contact: grass tufts and a flower clump along the wall.
-				for _ = 1, 4 do
-					local p = pts[rng:NextInteger(1, #pts)]
-					buildTuft(F.grass, p.X + rng:NextNumber(-2.5, 2.5), p.Z + rng:NextNumber(-2.5, 2.5))
+				local a = rng:NextNumber(0, TAU)
+				local r = if grown == 0 then rng:NextNumber(0, 4) else rng:NextNumber(10, 28)
+				local x, z = c.X + cos(a) * r, c.Y + sin(a) * r
+				local kind = if autumnGrove and rng:NextNumber() < 0.7 then "autumn" else pickKind(rng, x, z)
+				local H = if grown == 0 then rng:NextNumber(38, 45) else rng:NextNumber(28, 42)
+				-- Edge trees lean slightly outward toward the light.
+				local out = V3(x - c.X, 0, z - c.Y)
+				local lean = if out.Magnitude > 1 then out.Unit * rng:NextNumber(1, 4) else Vector3.zero
+				if tryTree(rng, x, z, kind, H, lean) then
+					grown += 1
 				end
+			end
+			if gi % 6 == 0 then
+				task.wait()
 			end
 		end
 	end
 
 	---------------------------------------------------------------------------
-	-- 10. Water plants: reeds and cattails at the edges, lily pads on ponds
+	-- 3. Trees lining the winding paths (irregular, sometimes an avenue).
 	---------------------------------------------------------------------------
-	for _, pond in Terrain.PONDS do
-		for _, lobe in pond.lobes do
-			local steps = math.floor(lobe.wr * 2 * pi / 7)
-			for k = 1, steps do
-				local a = k * (2 * pi / steps) + rng:NextNumber(-0.1, 0.1)
-				local r = lobe.wr + rng:NextNumber(-0.5, 1.5)
-				local x, z = lobe.x + math.cos(a) * r, lobe.z + math.sin(a) * r
-				-- Only on the true outer edge (not inside a neighbouring lobe's water).
-				if not Terrain.isWater(x + math.cos(a) * 1.5, z + math.sin(a) * 1.5) and rng:NextNumber() < 0.55 then
-					buildReeds(F.water, V3(x, pond.level, z))
-				end
-			end
-		end
-		local lilies = 0
-		tries = 0
-		while lilies < 26 and tries < 400 do
-			tries += 1
-			local lobe = pond.lobes[rng:NextInteger(1, #pond.lobes)]
-			local a = rng:NextNumber(0, 2 * pi)
-			local r = rng:NextNumber(0.3, 0.92) * lobe.wr
-			local x, z = lobe.x + math.cos(a) * r, lobe.z + math.sin(a) * r
-			if Terrain.isWater(x, z) and Terrain.distanceToWater(x, z) < -2 then
-				lilies += 1
-				buildLily(F.water, x, z, pond.level)
-				-- small clusters
-				if rng:NextNumber() < 0.5 then
-					buildLily(F.water, x + rng:NextNumber(-2.5, 2.5), z + rng:NextNumber(-2.5, 2.5), pond.level)
-				end
-			end
-		end
-		addFireflies(F.ambient, V3(pond.x, pond.level, pond.z), V3(pond.outer * 1.6, 4, pond.outer * 1.6))
-	end
-	-- Stream banks
-	local stream = Terrain.STREAM
-	for i = 3, #stream - 3, 5 do
-		local s = stream[i]
-		local nxt = stream[i + 1]
-		local dir = V3(nxt.x - s.x, 0, nxt.z - s.z)
-		if dir.Magnitude > 0.01 then
-			dir = dir.Unit
-			local side = V3(-dir.Z, 0, dir.X)
-			local sgn = if rng:NextNumber() < 0.5 then 1 else -1
-			local wr = s.r * 0.866
-			local p = V3(s.x, 0, s.z) + side * (sgn * (wr + rng:NextNumber(-0.3, 1.2)))
-			if rng:NextNumber() < 0.6 then
-				buildReeds(F.water, V3(p.X, s.level, p.Z))
-			end
-			if rng:NextNumber() < 0.2 then
-				local q = V3(s.x, 0, s.z) + side * (sgn * (wr + rng:NextNumber(4, 7)))
-				if free(q.X, q.Z, 2, 2) then
-					buildFlowerPatch(F.flowers, q.X, q.Z, 3, 6)
-				end
-			end
-			if rng:NextNumber() < 0.15 then
-				local q = V3(s.x, 0, s.z) + side * (-sgn * (wr + rng:NextNumber(2, 4)))
-				if free(q.X, q.Z, 2, 1) then
-					buildBoulder(F.rocks, q.X, q.Z, rng:NextNumber(0.4, 0.7), true)
-				end
-			end
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 11. Ambient life
-	---------------------------------------------------------------------------
-	for i, p in patchCenters do
-		if i % 7 == 1 then
-			addButterflies(F.ambient, p)
-		end
-	end
-	local leafSpots = 0
-	for i, t in treeSpots do
-		if leafSpots < 10 and i % 37 == 0 and t.species ~= "pine" then
-			leafSpots += 1
-			addLeafFall(F.ambient, groundPoint(t.x, t.z) + UP * (16 * t.s))
-		end
-	end
-
-	---------------------------------------------------------------------------
-	-- 12. Invisible boundary walls
-	---------------------------------------------------------------------------
-	local B = WorldLayout.BOUNDARY_HALF
-	local wallHeight = 700
-	local halfLen = B + 4
-	for _, axis in { "x", "z" } do
-		for _, sgn in { -1, 1 } do
-			for _, part in { -1, 1 } do
-				-- Two halves per side (a part may be at most 2048 studs long).
-				local along = part * halfLen / 2
-				local cf, size
-				if axis == "x" then
-					cf = CFrame.new(sgn * (B + 2), wallHeight / 2 - 100, along)
-					size = V3(4, wallHeight, halfLen)
+	section = "paths"
+	do
+		local rng = Random.new(SEED + 3)
+		for _, p in WorldLayout.PATHS do
+			local avenueLeft = 0
+			walkPolyline(p.points, rng, 56, 100, function(pos: Vector2, dir: Vector2)
+				local perp = V2(-dir.Y, dir.X)
+				local sides: { number }
+				if avenueLeft > 0 then
+					sides = { 1, -1 }
+					avenueLeft -= 1
+				elseif rng:NextNumber() < 0.12 then
+					avenueLeft = rng:NextInteger(2, 4)
+					sides = { 1, -1 }
+				elseif rng:NextNumber() < 0.3 then
+					return -- an open gap
 				else
-					cf = CFrame.new(along, wallHeight / 2 - 100, sgn * (B + 2))
-					size = V3(halfLen, wallHeight, 4)
+					sides = { if rng:NextNumber() < 0.5 then 1 else -1 }
 				end
-				Build.part({
-					Name = "BoundaryWall",
-					Size = size,
-					CFrame = cf,
-					Transparency = 1,
-					CanCollide = true,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = F.boundary,
-				})
+				for _, s in sides do
+					local off = p.width / 2 + rng:NextNumber(10, 16)
+					local q = pos + perp * (s * off) + dir * rng:NextNumber(-4, 4)
+					local kind = pickKind(rng, q.X, q.Y)
+					local H = rng:NextNumber(28, 40)
+					-- lean the canopy away from the path a little
+					local lean = V3(perp.X * s, 0, perp.Y * s) * rng:NextNumber(2, 5)
+					tryTree(rng, q.X, q.Y, kind, H, lean)
+				end
+			end)
+		end
+		-- A few blossom trees around the outside of the market lane.
+		local placed = 0
+		local a0 = rng:NextNumber(0, TAU)
+		for i = 0, 23 do
+			if placed >= 7 then
+				break
+			end
+			local a = a0 + i * TAU / 24 + rng:NextNumber(-0.08, 0.08)
+			local H = rng:NextNumber(28, 34)
+			local R = canopyRadius("blossom", H)
+			local rr = MARKET_OUTER + rng:NextNumber(11, 15)
+			local lean = V3(sin(a), 0, cos(a)) * (R * 0.6)
+			if tryTree(rng, sin(a) * rr, cos(a) * rr, "blossom", H, lean) then
+				placed += 1
 			end
 		end
 	end
 
-	return root
+	---------------------------------------------------------------------------
+	-- 4. Creek-bank trees, some leaning over the water.
+	---------------------------------------------------------------------------
+	section = "creek"
+	do
+		local rng = Random.new(SEED + 4)
+		walkPolyline(WorldLayout.CREEK, rng, 55, 100, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 26) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local off = CREEK_HALF + rng:NextNumber(7, 11)
+			local q = pos + perp * (s * off)
+			local kind = if rng:NextNumber() < 0.15 then "autumn" else "green"
+			local H = rng:NextNumber(28, 40)
+			-- lean toward the water
+			local lean = V3(-perp.X * s, 0, -perp.Y * s) * rng:NextNumber(4, 9)
+			tryTree(rng, q.X, q.Y, kind, H, lean, true)
+		end)
+	end
+
+	---------------------------------------------------------------------------
+	-- 5. One or two trees by each plot's corners, outside the claim.
+	---------------------------------------------------------------------------
+	section = "plotCorners"
+	do
+		local rng = Random.new(SEED + 5)
+		local HALF = WorldLayout.PLOT_MAX_SIZE / 2
+		for _, plot in WorldLayout.PLOTS do
+			local corners = { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }
+			rng:Shuffle(corners)
+			local want = rng:NextInteger(1, 2)
+			local got = 0
+			for _, cn in corners do
+				if got >= want then
+					break
+				end
+				local H = rng:NextNumber(30, 42)
+				local R = canopyRadius("green", H)
+				local push = R + rng:NextNumber(5, 10)
+				local local3 = V3(cn[1] * (HALF + push * 0.75), 0, cn[2] * (HALF + push * 0.75))
+				local w = plot.cframe:PointToWorldSpace(local3)
+				if tryTree(rng, w.X, w.Z, pickKind(rng, w.X, w.Z), H) then
+					got += 1
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- 6. A sparse, cheap frame of trees on the hill ring.
+	---------------------------------------------------------------------------
+	section = "hillRing"
+	do
+		local rng = Random.new(SEED + 6)
+		local placed = 0
+		for i = 0, 140 do
+			if placed >= 26 then
+				break
+			end
+			local a = i / 140 * TAU * 3 + rng:NextNumber(-0.05, 0.05)
+			local r = rng:NextNumber(VILLAGE_RADIUS + 10, BOUNDARY_RADIUS + 60)
+			local x, z = sin(a) * r, cos(a) * r
+			local kind = if rng:NextNumber() < 0.18 then "autumn" else "green"
+			if tryTree(rng, x, z, kind, rng:NextNumber(32, 44), nil, false, true) then
+				placed += 1
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- Bushes: at tree bases, along paths, at plot corners, by the creek.
+	---------------------------------------------------------------------------
+	local bushCount = 0
+	local function tryBush(rng: Random, x: number, z: number, size: number, creekMin: number?): boolean
+		if not clear(x, z, size * 0.6 + 1, creekMin) or inWater(x, z) or not occFree(x, z, size * 0.5) then
+			return false
+		end
+		local dots: string? = nil
+		local r = rng:NextNumber()
+		if r < 0.28 then
+			dots = BUSH_DOT_KINDS[rng:NextInteger(2, 4)]
+		elseif r < 0.38 then
+			dots = "berry"
+		end
+		bush(bushesG, rng, x, z, size, dots)
+		occAdd(x, z, size * 0.5)
+		bushCount += 1
+		Build.throttle(20)
+		return true
+	end
+	do
+		local rng = Random.new(SEED + 7)
+		for _, t in treeSites do
+			local n = if t.kind == "oak" then rng:NextInteger(2, 4) else rng:NextInteger(0, 1)
+			for _ = 1, n do
+				local a = rng:NextNumber(0, TAU)
+				local r = rng:NextNumber(3, 7) * (if t.kind == "oak" then 1.6 else 1)
+				local creekMin = if WorldLayout.distanceToCreek(t.x, t.z, 40) < 20 then 2 else nil
+				tryBush(rng, t.x + cos(a) * r, t.z + sin(a) * r, rng:NextNumber(2.6, 4.8), creekMin)
+			end
+		end
+		for _, p in allPaths() do
+			walkPolyline(p.points, rng, 34, 70, function(pos: Vector2, dir: Vector2)
+				local perp = V2(-dir.Y, dir.X)
+				local s = if rng:NextNumber() < 0.5 then 1 else -1
+				local size = rng:NextNumber(2.4, 4.2)
+				local q = pos + perp * (s * (p.width / 2 + size * 0.6 + rng:NextNumber(1.5, 4)))
+				tryBush(rng, q.X, q.Y, size)
+				if rng:NextNumber() < 0.35 then
+					local q2 = q + dir * rng:NextNumber(3, 5) + perp * (s * rng:NextNumber(0.5, 2))
+					tryBush(rng, q2.X, q2.Y, size * 0.7)
+				end
+			end)
+		end
+		local HALF = WorldLayout.PLOT_MAX_SIZE / 2
+		for _, plot in WorldLayout.PLOTS do
+			for _, cn in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+				local n = rng:NextInteger(1, 2)
+				for _ = 1, n do
+					local lx = cn[1] * (HALF + rng:NextNumber(4, 10))
+					local lz = cn[2] * (HALF + rng:NextNumber(4, 10))
+					if rng:NextNumber() < 0.5 then
+						lx = cn[1] * (HALF - rng:NextNumber(0, 14) + 7)
+					else
+						lz = cn[2] * (HALF - rng:NextNumber(0, 14) + 7)
+					end
+					local w = plot.cframe:PointToWorldSpace(V3(lx, 0, lz))
+					tryBush(rng, w.X, w.Z, rng:NextNumber(2.6, 4.4))
+				end
+			end
+		end
+		walkPolyline(WorldLayout.CREEK, rng, 22, 48, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 18) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(4, 8)))
+			tryBush(rng, q.X, q.Y, rng:NextNumber(2.4, 4), 2.5)
+		end)
+	end
+
+	---------------------------------------------------------------------------
+	-- Boulders: grove edges, creek, path bends.
+	---------------------------------------------------------------------------
+	local boulderGroups = 0
+	do
+		local rng = Random.new(SEED + 8)
+		for _, c in groveCentres do
+			if rng:NextNumber() < 0.6 then
+				local a = rng:NextNumber(0, TAU)
+				local r = rng:NextNumber(26, 36)
+				if boulderGroup(rocksG, rng, c.X + cos(a) * r, c.Y + sin(a) * r, rng:NextNumber(0.8, 1.2)) then
+					boulderGroups += 1
+				end
+			end
+		end
+		walkPolyline(WorldLayout.CREEK, rng, 90, 160, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 24) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(4, 7)))
+			if boulderGroup(rocksG, rng, q.X, q.Y, rng:NextNumber(0.6, 1), 2) then
+				boulderGroups += 1
+			end
+		end)
+		-- Path bends: outside of turns sharper than ~25 degrees.
+		for _, p in WorldLayout.PATHS do
+			local pts = p.points
+			local lastAt = -1e9
+			local acc = 0
+			for i = 4, #pts - 3 do
+				acc += (pts[i] - pts[i - 1]).Magnitude
+				local d1 = pts[i] - pts[i - 3]
+				local d2 = pts[i + 3] - pts[i]
+				if d1.Magnitude > 1 and d2.Magnitude > 1 and acc - lastAt > 90 then
+					local u1, u2 = d1.Unit, d2.Unit
+					local turn = math.acos(clamp(u1:Dot(u2), -1, 1))
+					if turn > rad(25) then
+						local cross = u1.X * u2.Y - u1.Y * u2.X
+						local perp = V2(-u1.Y, u1.X)
+						local s = if cross > 0 then -1 else 1 -- outside of the bend
+						local q = pts[i] + perp * (s * (p.width / 2 + rng:NextNumber(6, 10)))
+						if boulderGroup(rocksG, rng, q.X, q.Y, rng:NextNumber(0.6, 0.9)) then
+							boulderGroups += 1
+							lastAt = acc
+						end
+					end
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- Wildflowers: denser along paths, the market approaches and the creek,
+	-- sparse in open meadow; plus grass tufts and flower dots further out.
+	---------------------------------------------------------------------------
+	local flowerClusters, tufts, dots = 0, 0, 0
+	local function tryFlowers(rng: Random, x: number, z: number, n: number, creekMin: number?)
+		if not clear(x, z, 2.6, creekMin) or inWater(x, z) or not occFree(x, z, 0.5) then
+			return
+		end
+		flowerCluster(flowersG, rng, x, z, n)
+		flowerClusters += 1
+		Build.throttle(30)
+	end
+	local function tryTuft(rng: Random, x: number, z: number)
+		if not clear(x, z, 1.2) or inWater(x, z) or not occFree(x, z, 0.3) then
+			return
+		end
+		grassTuft(grassG, rng, x, z)
+		tufts += 1
+		Build.throttle(60)
+	end
+	do
+		local rng = Random.new(SEED + 9)
+		for _, p in allPaths() do
+			walkPolyline(p.points, rng, 16, 32, function(pos: Vector2, dir: Vector2)
+				local nearMarket = WorldLayout.distanceToMarket(pos.X, pos.Y) < 220
+				if rng:NextNumber() > (if nearMarket then 0.65 else 0.35) then
+					return
+				end
+				local perp = V2(-dir.Y, dir.X)
+				local s = if rng:NextNumber() < 0.5 then 1 else -1
+				local q = pos + perp * (s * (p.width / 2 + rng:NextNumber(2, 9)))
+				tryFlowers(rng, q.X, q.Y, if nearMarket then rng:NextInteger(3, 5) else 3)
+				if rng:NextNumber() < 0.5 then
+					local q2 = pos + perp * (s * (p.width / 2 + rng:NextNumber(1.5, 6))) + dir * rng:NextNumber(-4, 4)
+					tryTuft(rng, q2.X, q2.Y)
+				end
+			end)
+		end
+		walkPolyline(WorldLayout.CREEK, rng, 24, 46, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 16) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(2.5, 8)))
+			tryFlowers(rng, q.X, q.Y, rng:NextInteger(3, 4), 2)
+		end)
+		-- Around tree and grove bases.
+		for _, t in treeSites do
+			if rng:NextNumber() < 0.3 then
+				local a = rng:NextNumber(0, TAU)
+				local r = rng:NextNumber(5, 12)
+				tryFlowers(rng, t.x + cos(a) * r, t.z + sin(a) * r, rng:NextInteger(3, 4))
+			end
+		end
+		-- Open meadow: a little of everything, weighted toward where players walk.
+		for _ = 1, 9000 do
+			Build.throttle(400)
+			local a = rng:NextNumber(0, TAU)
+			local r = sqrt(rng:NextNumber(0.01, 1)) * (VILLAGE_RADIUS + 20)
+			local x, z = sin(a) * r, cos(a) * r
+			local dPath = WorldLayout.distanceToPath(x, z, 160)
+			local dPlot = WorldLayout.distanceToPlot(x, z)
+			local near = min(dPath, dPlot, WorldLayout.distanceToMarket(x, z))
+			local w = if near < 60 then 1 elseif near < 160 then 0.55 else 0.3
+			if rng:NextNumber() < w then
+				local roll = rng:NextNumber()
+				if roll < 0.025 then
+					tryFlowers(rng, x, z, rng:NextInteger(3, 4))
+				elseif roll < 0.095 then
+					tryTuft(rng, x, z)
+				elseif roll < 0.14 then
+					if clear(x, z, 1.5) and not inWater(x, z) and occFree(x, z, 0.4) then
+						flowerDot(flowersG, rng, x, z)
+						dots += 1
+					end
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- Creek plants: reeds and cattails, lily pads, ferns.
+	---------------------------------------------------------------------------
+	local creekCounts = { reeds = 0, lily = 0, ferns = 0 }
+	do
+		local rng = Random.new(SEED + 10)
+		walkPolyline(WorldLayout.CREEK, rng, 22, 44, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 16) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(-1.5, 2)))
+			if WorldLayout.distanceToPath(q.X, q.Y, 40) > 3 and (WorldLayout.distanceToPlot(q.X, q.Y)) > 3 then
+				reedClump(creekG, rng, q.X, q.Y)
+				creekCounts.reeds += 1
+			end
+			Build.throttle(20)
+		end)
+		walkPolyline(WorldLayout.CREEK, rng, 60, 120, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 20) or rng:NextNumber() < 0.35 then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local q = pos + perp * rng:NextNumber(-(CREEK_HALF - 4), CREEK_HALF - 4)
+			lilyPads(creekG, rng, q.X, q.Y)
+			creekCounts.lily += 1
+		end)
+		walkPolyline(WorldLayout.CREEK, rng, 50, 90, function(pos: Vector2, dir: Vector2)
+			if pos.Magnitude > VILLAGE_RADIUS + 60 or nearBridge(pos.X, pos.Y, 16) then
+				return
+			end
+			local perp = V2(-dir.Y, dir.X)
+			local s = if rng:NextNumber() < 0.5 then 1 else -1
+			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(3, 7)))
+			if clear(q.X, q.Y, 2, 2) and not inWater(q.X, q.Y) and occFree(q.X, q.Y, 1) then
+				fern(creekG, rng, q.X, q.Y)
+				occAdd(q.X, q.Y, 1.2)
+				creekCounts.ferns += 1
+			end
+		end)
+		-- Ferns in the shade of groves.
+		for _, c in groveCentres do
+			local n = rng:NextInteger(0, 2)
+			for _ = 1, n do
+				local a = rng:NextNumber(0, TAU)
+				local r = rng:NextNumber(4, 18)
+				local x, z = c.X + cos(a) * r, c.Y + sin(a) * r
+				if clear(x, z, 2) and not inWater(x, z) and occFree(x, z, 1) then
+					fern(creekG, rng, x, z)
+					occAdd(x, z, 1.2)
+					creekCounts.ferns += 1
+				end
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- Boundary: invisible collision wall ring.
+	---------------------------------------------------------------------------
+	do
+		local N = 64
+		local seg = 2 * BOUNDARY_RADIUS * sin(pi / N) + 2
+		for i = 0, N - 1 do
+			local a = (i + 0.5) / N * TAU
+			local x, z = sin(a) * BOUNDARY_RADIUS, cos(a) * BOUNDARY_RADIUS
+			local g = ground(x, z)
+			Build.part({
+				Name = "Wall",
+				Size = V3(seg, 260, 4),
+				CFrame = CFrame.lookAt(V3(x, g + 110, z), V3(0, g + 110, 0)),
+				Transparency = 1,
+				CanCollide = true,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = boundaryG,
+			})
+		end
+	end
+
+	nature.WorldPivot = CFrame.new()
+	nature.Parent = parent or workspace
+	Nature.stats = {
+		trees = treeCount,
+		treesBySection = bySection,
+		groves = #groveCentres,
+		bushes = bushCount,
+		boulderGroups = boulderGroups,
+		flowerClusters = flowerClusters,
+		flowerDots = dots,
+		grassTufts = tufts,
+		reedClumps = creekCounts.reeds,
+		lilyClusters = creekCounts.lily,
+		ferns = creekCounts.ferns,
+	}
+	return nature
 end
 
 return Nature

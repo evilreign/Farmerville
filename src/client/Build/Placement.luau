@@ -11,10 +11,17 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 
 local Placement = {}
 
-Placement.VALID_COLOR = Color3.fromRGB(110, 235, 120)
-Placement.INVALID_COLOR = Color3.fromRGB(255, 80, 70)
-Placement.SELECT_COLOR = Color3.fromRGB(255, 214, 110)
-Placement.HOVER_COLOR = Color3.fromRGB(255, 246, 220)
+Placement.VALID_COLOR = Color3.fromRGB(130, 220, 120)
+Placement.INVALID_COLOR = Color3.fromRGB(240, 110, 92)
+Placement.SELECT_COLOR = Color3.fromRGB(120, 196, 240)
+Placement.HOVER_COLOR = Color3.fromRGB(240, 248, 255)
+
+-- How far above the aimed point the ground probe starts, and how far down
+-- it looks. Every placed model's pivot is its BASE (Build.root sets the
+-- Root's PivotOffset to its bottom), so a pivot at the probed surface height
+-- puts the item flush on the ground: no Size.Y / 2 offsets anywhere.
+Placement.PROBE_UP = 1.5
+Placement.PROBE_DOWN = 400
 
 ---------------------------------------------------------------------------
 -- Plot geometry
@@ -173,8 +180,9 @@ function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?):
 		end
 		if mode == "surface" and part.Name == "Root" then
 			skip = true
-		elseif part:IsA("BasePart") and part.Transparency >= 1 and part.Name ~= "Root" and not part.CanCollide then
-			-- invisible helpers (trigger volumes, prompt anchors)
+		elseif part:IsA("BasePart") and part.Transparency >= 1 and part.Name ~= "Root" and not part.CanCollide and part:GetAttribute("BuildSurface") ~= true then
+			-- invisible helpers (trigger volumes, prompt anchors); the invisible
+			-- plot build pad (BuildSurface) is a real surface and is kept
 			skip = true
 		end
 		if not skip then
@@ -183,6 +191,92 @@ function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?):
 		table.insert(exclude, part)
 	end
 	return nil
+end
+
+-- True if a part is something an item may stand on when probing straight
+-- down: not a Root box, not an invisible helper, not a barn wall or roof
+-- (the barn's floors are BuildSurface parts and do count).
+function Placement.isStandable(part: Instance): boolean
+	if not part:IsA("BasePart") then
+		return part:IsA("Terrain")
+	end
+	if part:IsA("Terrain") then
+		return true
+	end
+	if part:GetAttribute("BuildSurface") == true then
+		return true
+	end
+	if part.Name == "Root" then
+		return false
+	end
+	if part.Transparency >= 1 and not part.CanCollide then
+		return false
+	end
+	if Placement.barnModelFrom(part) then
+		return false
+	end
+	return true
+end
+
+-- Probes straight down at (x, z) from fromY and returns the height of the
+-- first standable surface (terrain, the plot pad, barn floors, the tops of
+-- other items), or nil if there is nothing below.
+function Placement.surfaceYAt(x: number, z: number, fromY: number, extraExclude: { Instance }?): number?
+	local exclude = baseExcludes(extraExclude)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local origin = Vector3.new(x, fromY, z)
+	local direction = Vector3.new(0, -Placement.PROBE_DOWN, 0)
+	for _ = 1, 10 do
+		params.FilterDescendantsInstances = exclude
+		local result = workspace:Raycast(origin, direction, params)
+		if not result then
+			return nil
+		end
+		local part = result.Instance
+		-- only upward-facing hits count as a floor
+		if Placement.isStandable(part) and result.Normal.Y > 0.35 then
+			return result.Position.Y
+		end
+		table.insert(exclude, part)
+	end
+	return nil
+end
+
+-- The ground point for an item aimed at by `ray`, with its XZ snapped to the
+-- plot grid. Returns the base position (pivot) for the item: X/Z snapped, Y
+-- exactly on the surface under the snapped point. `exclude` holds models to
+-- ignore (the item being moved). fallbackY is used if nothing is hit at all.
+function Placement.groundPoint(ray: Ray, step: number, plotCF: CFrame, fallbackY: number, exclude: { Instance }?): (Vector3?, RaycastResult?)
+	local hit = Placement.raycast(ray, "surface", exclude)
+	local point: Vector3?
+	local probeFrom: number
+	if hit then
+		point = hit.Position
+		if hit.Normal.Y > 0.6 then
+			-- a floor: probe from a little above it, so small steps and slopes
+			-- under the snapped point are followed
+			probeFrom = hit.Position.Y + Placement.PROBE_UP
+		else
+			-- a wall or the side of something: drop to whatever floor is under it
+			point = hit.Position + hit.Normal * 0.05
+			probeFrom = hit.Position.Y + 0.25
+		end
+	else
+		point = Placement.rayPlane(ray, fallbackY)
+		probeFrom = fallbackY + Placement.PROBE_UP
+	end
+	if not point then
+		return nil, hit
+	end
+	local snapped = Placement.snapPoint(point, step, plotCF)
+	local y = Placement.surfaceYAt(snapped.X, snapped.Z, probeFrom, exclude)
+	if not y then
+		-- nothing under the snapped point (e.g. off an edge): keep the hit height
+		y = if hit then hit.Position.Y else fallbackY
+	end
+	return Vector3.new(snapped.X, y :: number, snapped.Z), hit
 end
 
 -- The barn model (attribute BarnTier) that a part belongs to, if any.
