@@ -1,0 +1,13 @@
+# Roblox place/model files built locally
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+sourcemap.json
