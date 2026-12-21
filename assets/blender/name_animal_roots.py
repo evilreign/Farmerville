@@ -2,9 +2,9 @@
 
     python assets/blender/name_animal_roots.py
 
-Roblox Studio's importer names an imported model after the file's single
-root node. The animal generators export a root armature called "Armature",
-so every animal came in as "Armature" and Animals.sortImported() couldn't
+Roblox Studio's importer names an imported model after the file's scene
+(or its single root node). The animal generators exported the scene as
+"Scene" with a root called "Armature", so every animal came in as "Scene" and Animals.sortImported() couldn't
 tell them apart. This renames that root node to the file name
 (Horse_Bay.glb -> "Horse_Bay"). Bone nodes, skins and clips are untouched.
 Run it after horse.py / cow.py. Standard library only; safe to run twice.

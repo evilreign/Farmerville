@@ -327,13 +327,13 @@ function Animals.sortImported(): number
 	end
 	local unnamed = 0
 	for _, child in workspace:GetChildren() do
-		if child.Name == "Armature" and child:IsA("Model") then
+		if (child.Name == "Armature" or child.Name == "Scene") and child:IsA("Model") then
 			unnamed += 1
 		end
 	end
 	if unnamed > 0 then
 		warn(string.format(
-			"[Farmerville] %d model(s) named 'Armature' in Workspace: animals imported from old files. Delete them, git pull, and import assets/Animals again.",
+			"[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace: animals imported from old files. Delete them, git pull, and import assets/Animals again.",
 			unnamed
 		))
 	end

@@ -41,7 +41,7 @@ in another tool; the game doesn't need them.)
 
    This moves the 8 models into `ReplicatedStorage.Assets.Animals` and prints
    how many it moved and how many bones it found. It should say 8. If your
-   animals came in named `Armature` (files from before Dec 21), delete them,
+   animals came in named `Scene` or `Armature` (files from before Dec 21), delete them,
    pull, and import again. If it says **NO BONES**, the rig was dropped on
    import: import again and keep the rig.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
