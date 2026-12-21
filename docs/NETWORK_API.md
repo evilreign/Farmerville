@@ -81,3 +81,13 @@ falls back to a point on the market lane.
 Shop NPCs live under `Workspace.Market.NPCs`. Each has a `ProximityPrompt`
 with attribute `ShopId` (see `src/shared/Config/Shops.luau`). The client listens
 to `ProximityPromptService.PromptTriggered` and opens the matching shop window.
+
+## Chase actions (docs/CHASE.md)
+
+| action | payload | extra result fields |
+|---|---|---|
+| `ChaseBegin` | `{ animal: Model }` a model tagged `FV_WildAnimal` within reach | `token, points: { Vector3 }, speed, chase (Difficulty.Chase), variant, playerSpeed, playerStrength` |
+| `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean` |
+| `ChaseCancel` | `{ token }` | – |
+| `ChaseDevSpawn` | `{ variant? }` Studio only: a wild animal in front of you | – |
+| `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |
