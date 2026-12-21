@@ -1,0 +1,85 @@
+--!strict
+-- Turns the player's stats and the animal's stats into the numbers of one
+-- chase. Pure functions, used by the client to run it and by the server to
+-- check the result.
+--
+-- Speed (player Speed vs animal speed) sets the key prompts:
+--   * how long each key window is open,
+--   * how many hits it takes to close the gap,
+--   * how many misses lose the animal,
+--   * how many different keys can come up.
+-- Strength (player Strength vs animal strength) sets the finale: the time
+-- allowed for the 20 Space presses.
+
+local Config = require(script.Parent.Config)
+
+local Difficulty = {}
+
+export type Chase = {
+	speedRatio: number, -- player speed / animal speed
+	strengthRatio: number, -- player strength / animal strength
+	promptWindow: number, -- seconds each key stays open
+	hitsNeeded: number, -- hits to close the gap and reach the finale
+	missesAllowed: number, -- one more miss than this and it gets away
+	keyPools: number, -- how many of Config.KEY_POOLS to draw keys from
+	finalePresses: number, -- always Config.FINALE_PRESSES (20)
+	finaleWindow: number, -- seconds to land all the presses
+	label: string, -- "Easy" | "Fair" | "Hard" | "Brutal", for the title card
+	score: number, -- 0 (trivial) .. 1 (brutal), for effects that scale with it
+}
+
+local function clamp(x: number, a: number, b: number): number
+	return math.max(a, math.min(b, x))
+end
+
+function Difficulty.compute(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): Chase
+	local sr = clamp(playerSpeed / math.max(animalSpeed, 0.1), 0.25, 4)
+	local tr = clamp(playerStrength / math.max(animalStrength, 0.1), 0.25, 4)
+
+	-- Window: 1.05 s at an even match, shrinking as the animal gets faster.
+	local window = clamp(1.05 * sr ^ 0.75, 0.42, 1.9)
+	local hits = math.round(clamp(5 / sr ^ 0.7, 3, 9))
+	local misses = math.round(clamp(2 * sr ^ 0.8, 1, 4))
+	local pools = if sr >= 1.15 then 1 elseif sr >= 0.8 then 2 else 3
+
+	-- Finale: 4 s for 20 presses at an even match (5 presses a second).
+	local finaleWindow = clamp(4.0 * tr ^ 0.65, 2.2, 8)
+
+	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5).
+	local s = 0.5 - 0.35 * (math.log(sr) / math.log(2)) * 0.6 - 0.35 * (math.log(tr) / math.log(2)) * 0.4
+	s = clamp(s, 0, 1)
+	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
+
+	return {
+		speedRatio = sr,
+		strengthRatio = tr,
+		promptWindow = window,
+		hitsNeeded = hits,
+		missesAllowed = misses,
+		keyPools = pools,
+		finalePresses = Config.FINALE_PRESSES,
+		finaleWindow = finaleWindow,
+		label = label,
+		score = s,
+	}
+end
+
+-- Gap (0 = touching, 1 = about to lose it) after `hits` and `misses`.
+-- Starts at 0.75; each hit closes 1/hitsNeeded of it, each miss opens a share
+-- of the rest towards 1.
+function Difficulty.gap(chase: Chase, hits: number, misses: number): number
+	local closed = math.clamp(hits / chase.hitsNeeded, 0, 1)
+	local opened = math.clamp(misses / (chase.missesAllowed + 1), 0, 1)
+	return math.clamp(0.75 * (1 - closed) + 0.25 * opened + 0.5 * opened * (1 - closed), 0, 1)
+end
+
+-- Server check of a finished chase: did the reported numbers add up to a catch?
+function Difficulty.isCatch(chase: Chase, hits: number, misses: number, presses: number, finaleTime: number): boolean
+	return hits >= chase.hitsNeeded
+		and misses <= chase.missesAllowed
+		and presses >= chase.finalePresses
+		and finaleTime <= chase.finaleWindow + 0.25 -- latency slack
+		and finaleTime >= chase.finalePresses * 0.045 -- faster than ~22 presses/s isn't human
+end
+
+return Difficulty

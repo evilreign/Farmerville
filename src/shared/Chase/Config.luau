@@ -1,0 +1,74 @@
+--!strict
+-- Tuning for the wild animal chase (docs/CHASE.md). Server and client both
+-- read this, so the server can check what the client reports.
+
+local Config = {}
+
+-- Player stats (Player attributes "Speed" and "Strength", set by the server).
+Config.PLAYER_DEFAULTS = { speed = 10, strength = 10 }
+
+-- Trigger: walking within this many studs of a wild animal's pivot (plus
+-- half its length) starts the chase.
+Config.TRIGGER_DISTANCE = 9
+-- After a chase ends (caught or escaped) the player can't start another for
+-- this long, and an escaped animal ignores that player for ESCAPE_COOLDOWN.
+Config.PLAYER_COOLDOWN = 4
+Config.ESCAPE_COOLDOWN = 20
+
+-- Intro timeline (seconds from the start of the cinematic).
+Config.INTRO = {
+	notice = 0, -- the player spots the animal
+	bolt = 1.15, -- the animal turns and bolts
+	launch = 1.9, -- the player launches after it
+	length = 2.7, -- the chase (first key) starts here
+}
+
+-- Chase phase: one key prompt after another.
+Config.PROMPT_GAP = 0.55 -- seconds between one prompt ending and the next
+Config.FIRST_PROMPT_DELAY = 0.35
+
+-- Keys a prompt can ask for, easiest pool first. Harder chases draw from
+-- more of the list. Gamepad and touch players get the matching button.
+Config.KEY_POOLS = {
+	{ Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D },
+	{ Enum.KeyCode.Q, Enum.KeyCode.E },
+	{ Enum.KeyCode.F, Enum.KeyCode.R },
+}
+-- Gamepad button for each key.
+Config.GAMEPAD = {
+	[Enum.KeyCode.W] = Enum.KeyCode.ButtonY,
+	[Enum.KeyCode.A] = Enum.KeyCode.ButtonX,
+	[Enum.KeyCode.S] = Enum.KeyCode.ButtonA,
+	[Enum.KeyCode.D] = Enum.KeyCode.ButtonB,
+	[Enum.KeyCode.Q] = Enum.KeyCode.ButtonL1,
+	[Enum.KeyCode.E] = Enum.KeyCode.ButtonR1,
+	[Enum.KeyCode.F] = Enum.KeyCode.ButtonL2,
+	[Enum.KeyCode.R] = Enum.KeyCode.ButtonR2,
+} :: { [Enum.KeyCode]: Enum.KeyCode }
+
+-- A hit in the first PERFECT_FRACTION of the window counts as "Perfect".
+Config.PERFECT_FRACTION = 0.45
+
+-- Distance to the animal during the chase, in studs from the player's root to
+-- the animal's tail end. gap 0 = CLOSE_GAP, gap 1 = FAR_GAP.
+Config.CLOSE_GAP = 2.5
+Config.FAR_GAP = 16
+
+-- Finale: press Space PRESSES times inside the timing window.
+Config.FINALE_PRESSES = 20
+Config.FINALE_KEY = Enum.KeyCode.Space
+Config.FINALE_GAMEPAD = Enum.KeyCode.ButtonA
+Config.FINALE_LEAD_IN = 1.1 -- the dive / grab before the bar starts
+
+-- Outcome cinematics.
+Config.SUCCESS_LENGTH = 3.6
+Config.FAIL_LENGTH = 3.0
+
+-- Chase ground speed limits (studs per second).
+Config.MIN_CHASE_SPEED = 18
+Config.MAX_CHASE_SPEED = 30
+
+-- How long the flee path is (studs). Long enough for the slowest chase.
+Config.PATH_LENGTH = 520
+
+return Config

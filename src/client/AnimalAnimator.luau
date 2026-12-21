@@ -45,6 +45,15 @@ type Entry = {
 }
 
 local entries: { [Model]: Entry } = {}
+
+-- Client-side takeover of one animal (the chase cinematic): `fn(dt)` returns
+-- the clip to play and its playback rate. The caller moves the model itself;
+-- the server's movement attributes are ignored while an override is set.
+export type Override = (dt: number) -> (string, number)
+local overrides: { [Model]: Override } = {}
+function AnimalAnimator.setOverride(model: Model, fn: Override?)
+	overrides[model] = fn
+end
 local speciesCache: { [string]: SpeciesClips | false } = {}
 local warned: { [string]: boolean } = {}
 
@@ -282,6 +291,7 @@ end
 
 local function remove(model: Instance)
 	entries[model :: Model] = nil
+	overrides[model :: Model] = nil
 end
 
 local function step(dt: number)
@@ -302,6 +312,14 @@ local function step(dt: number)
 				e.bones = findBones(model)
 			end
 		end
+		local override = overrides[model]
+		if override then
+			e.active = true
+			e.interval = 0
+			if not e.bones then
+				e.bones = findBones(model)
+			end
+		end
 		if not e.active then
 			continue
 		end
@@ -316,7 +334,9 @@ local function step(dt: number)
 		local clip = if state == "Graze" then "Graze" else "Idle"
 		local rate = 1
 		local start = model:GetAttribute("MoveStart") :: number?
-		if start and (state == "Walk" or state == "Run") then
+		if override then
+			clip, rate = override(dt)
+		elseif start and (state == "Walk" or state == "Run") then
 			local from = model:GetAttribute("MoveFrom") :: Vector3?
 			local to = model:GetAttribute("MoveTo") :: Vector3?
 			local v = (model:GetAttribute("MoveSpeed") :: number?) or spec.walkSpeed

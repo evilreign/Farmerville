@@ -24,6 +24,7 @@ local FarmPanel = require(script.Parent.UI.FarmPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
+local Chase = require(script.Parent.Chase.Controller)
 
 local App = {}
 local started = false
@@ -221,6 +222,7 @@ function App.start(player: Player?)
 
 	Animator.start()
 	AnimalAnimator.start()
+	Chase.start()
 end
 
 return App
