@@ -258,7 +258,7 @@ local function runAlong(session: Session, fromDistance: number)
 		while session.moving and session.animal.Parent and s < sampler.length do
 			local nextS = math.min(sampler.length, s + 18)
 			local target = sampler:at(nextS)
-			local dur = Animals.moveTo(session.animal, target, "Run", session.speed)
+			local dur = Animals.moveTo(session.animal, target, "Flee", session.speed)
 			task.wait(dur)
 			s = nextS
 		end
@@ -288,7 +288,7 @@ local function endSession(session: Session, caught: boolean, distance: number?)
 		session.moving = false
 		cancelMove(animal) -- or the run's last leg snaps it ahead later
 		animal:PivotTo(CFrame.lookAt(pos, pos + dir))
-		Animals.setState(animal, "Idle")
+		Animals.setState(animal, "Exhausted")
 		animal:SetAttribute("Caught", true)
 		CollectionService:RemoveTag(animal, ChaseService.TAG)
 		local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
@@ -393,7 +393,7 @@ local function begin(player: Player, payload: any): any
 	-- Stop it where clients see it (the path starts there).
 	cancelMove(animal)
 	animal:PivotTo(here)
-	Animals.setState(animal, "Idle")
+	Animals.setState(animal, "Startle")
 	-- It bolts on the intro's cue, for everyone watching.
 	task.delay(Config.INTRO.bolt, function()
 		if session.running then

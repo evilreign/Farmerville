@@ -97,7 +97,6 @@ local function run(animal: Model, info: { [string]: any })
 	local chase = info.chase :: Difficulty.Chase
 	local variantName = info.variant :: string
 	local profile = AnimalStats.get(variantName)
-	local species = Animals.SPECIES[profile.species] or Animals.SPECIES.Horse
 	local sampler = Path.sampler(points)
 	local rng = Random.new()
 	local _, animalSize = animal:GetBoundingBox()
@@ -478,12 +477,26 @@ local function run(animal: Model, info: { [string]: any })
 
 	-- The animal: its clip and rate each frame (AnimalAnimator poses the bones).
 	AnimalAnimator.setOverride(animal, function(_dt: number)
-		if animalV < 0.5 then
-			return "Idle", 1
+		local ts = scene.timeScale
+		if not introFlags.bolt then
+			-- Startle plays once (rear / head toss) when the player is spotted.
+			return if introFlags.notice then "Startle" else "Idle", ts
 		end
-		local clip = if animalV < species.runSpeed * 0.6 then "Walk" else "Run"
-		local base = if clip == "Run" then species.runSpeed else species.walkSpeed
-		return clip, math.clamp(animalV / base, 0.3, MAX_ANIMAL_CLIP_RATE) * scene.timeScale
+		if phase == "finale" then
+			return "Struggle", ts
+		end
+		if phase == "success" and animalV < 3 then
+			return "Exhausted", ts
+		end
+		if animalV < 0.5 then
+			return "Idle", ts
+		end
+		local walk = Animals.speed(profile.species, "Walk")
+		if animalV < walk * 1.6 then
+			return "Walk", math.clamp(animalV / walk, 0.3, MAX_ANIMAL_CLIP_RATE) * ts
+		end
+		local flee = Animals.speed(profile.species, "Flee")
+		return "Flee", math.clamp(animalV / flee, 0.5, MAX_ANIMAL_CLIP_RATE) * ts
 	end)
 
 	-- Frame step ---------------------------------------------------------------
@@ -574,7 +587,7 @@ local function run(animal: Model, info: { [string]: any })
 			animalTarget = speed
 		end
 		if phase == "finale" then
-			animalTarget = speed * 0.55 -- dragging the player along
+			animalTarget = speed * 0.22 -- bucking in place, dragging the player along
 		elseif phase == "success" then
 			animalTarget = 0
 		elseif phase == "fail" then
@@ -633,7 +646,8 @@ local function run(animal: Model, info: { [string]: any })
 			acf = CFrame.new(apos.X, groundY(apos), apos.Z) * rot
 		end
 		if phase == "finale" or (phase == "success" and phaseTime < 1) then
-			local b = profile.cinematic.buck * (if phase == "success" then 1 - phaseTime else 1)
+			-- The Struggle clip does the bucking; this adds a little whole-body sway.
+			local b = 0.35 * profile.cinematic.buck * (if phase == "success" then 1 - phaseTime else 1)
 			local t = os.clock()
 			acf *= CFrame.Angles(math.sin(t * 8.5) * 0.07 * b, math.sin(t * 3.1) * 0.05 * b, math.sin(t * 6.2) * 0.06 * b)
 		end

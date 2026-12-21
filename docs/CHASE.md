@@ -96,10 +96,11 @@ Sprint_B, Boost, Dash, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B and Fa
 They carry markers (`FootL`, `FootR`, `Grab`, `Impact`, `Cheer`) that trigger
 the dust puffs, the impact frame and so on.
 
-The animals play their own Run, Walk and Idle clips through `AnimalAnimator`
-(the existing horse and cow setup). While you hang on, the whole animal model
-bucks and sways. There is no new bone animation for the animals, because
-bucking and rearing clips would need the animals moved to the Animator first.
+The animals play their own clips through their Animator (made in the animals
+thread, see docs/ANIMALS.md): **Startle** when you spot them (the horse rears,
+the cow tosses its head), **Flee** for the chase, **Struggle** while you hang
+on, and **Exhausted** after a catch. The chase picks them through
+`AnimalAnimator.setOverride`.
 
 ### Editing the animations
 
@@ -150,6 +151,4 @@ catch only shows a "You caught..." message.
 
 - No sounds. No audio assets in the project could be checked, and they need
   ids from the Creator Store.
-- Animal-specific moves such as a rear on the bolt or a real buck: see
-  Animations above.
 - Catching doesn't give you anything yet.
