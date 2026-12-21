@@ -40,9 +40,10 @@ in another tool; the game doesn't need them.)
    ```
 
    This moves the 8 models into `ReplicatedStorage.Assets.Animals` and prints
-   how many it moved and how many bones it found. It should say 8. If your
-   animals came in named `Scene` or `Armature` (files from before Dec 21), delete them,
-   pull, and import again. If it says **NO BONES**, the rig was dropped on
+   how many it moved and how many bones it found. It should say 8. Importing
+   a newer version of the files replaces the old models of the same name.
+   If you have animals named `Scene` or `Armature` (files from before Dec 21),
+   delete them. If it says **NO BONES**, the rig was dropped on
    import: import again and keep the rig.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
@@ -55,7 +56,7 @@ Press **Play**, then in the Command Bar:
 require(game.ReplicatedStorage.Shared.Animals).demo()
 ```
 
-Every variant appears in a ring 30 studs in front of you and wanders around:
+Every variant appears in a ring about 45 studs in front of you and wanders around:
 grazing, idling, walking and now and then running. They are in
 `Workspace.AnimalDemo` and vanish when you stop. During Play the Command Bar
 runs on the client unless you switch it to **Server** on the Test tab; the
@@ -87,7 +88,7 @@ and plots code.
   from the clip data, every frame within 60 studs of the camera, 15 times a
   second out to 160 studs, and not at all beyond that. The server's
   end-of-leg snap keeps far animals in the right place.
-- **Light assets.** One mesh (about 3,000 triangles), one 512 x 512 texture
+- **Light assets.** One mesh (3,000 to 3,800 triangles), one 512 x 512 texture
   and 24 bones per animal. No Animator, no Humanoid, no physics, no
   collisions (they are anchored and `CanCollide` is off).
 - **Speeds match the clips.** Each species lists the ground speed of its Walk

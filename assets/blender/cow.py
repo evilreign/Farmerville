@@ -3,7 +3,12 @@
     /tmp/bvenv/bin/python assets/blender/cow.py              # textures + model + clips + checks
     /tmp/bvenv/bin/python assets/blender/cow.py --preview    # ...and the lineup / motion previews
 
-Follows assets/blender/ANIMAL_SPEC.md.
+Follows assets/blender/ANIMAL_SPEC.md, except for size: the cow is built at
+real size next to a Roblox R15 player (about 5.2 studs tall):
+    about 4.2 studs at the back, 4.85 to the horn tips, 7.3 long (nose to
+    tail; about 6.9 nose to rump), 2.4 wide.
+The anatomy is authored in a compact design space and mapped to studs by
+`warp` (smaller head, longer body, neck and legs, then a uniform scale).
 
 Mesh: the cow is described as a signed distance field (rounded boxes,
 ellipsoids and round cones blended with smooth-min, so every join is a soft
@@ -29,11 +34,15 @@ Legs are solved with 2-bone IK every frame so planted hooves do not slide:
 the hoof pivots on its heel/toe at the ends of the stance.
 
 Ground speeds (studs per second at normal playback):
-    Walk  1.02 studs/s   (24-frame loop, 0.66 stud hoof excursion, duty 0.65)
-    Run   4.29 studs/s   (14-frame loop, 1.0 stud hoof excursion, duty 0.40)
-Planted sole points slip < 0.002 studs/frame (a single frame at the heel/toe
-pivot reaches ~0.008); the lowest hoof vertex dips to about -0.03 when a hoof
-rolls over its rounded heel/toe.
+    Walk  2.00 studs/s   (24-frame loop, 1.30 stud hoof excursion, duty 0.65)
+    Run   8.36 studs/s   (14-frame loop, 1.95 stud hoof excursion, duty 0.40)
+Planted sole points slip at most ~0.008 studs/frame in Walk (only on the
+frames where a hoof pivots on its heel/toe; ~0.018 in Run); the lowest hoof
+vertex dips to about -0.05 (Walk) / -0.09 (Run) when a hoof rolls over its
+rounded heel/toe.
+
+Graze: the neck reaches forward and down; the muzzle touches the grass about
+1.1 to 1.5 studs in front of the front hooves (checked after export).
 
 Orientation: the cow looks along +Y in Blender (= -Z, Roblox forward, after
 the Y-up glTF export). The animal's left side (bones *L) is at -X in Blender.
@@ -74,9 +83,10 @@ REQUIRED_BONES = [
 CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96}
 
 # Gait parameters (excursion = how far a planted hoof travels under the body).
-WALK = dict(duty=0.65, exc=0.66, lift=0.17, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
+# exc / lift are in studs (final size).
+WALK = dict(duty=0.65, exc=1.30, lift=0.34, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
 GRAZE = dict(spine=-2.5, chest=-7.0, chest_z=-0.05, neck=-60, neck_fwd=0.06, head=-15, stretch=0.2)
-RUN = dict(duty=0.40, exc=1.0, lift=0.30, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
+RUN = dict(duty=0.40, exc=1.95, lift=0.58, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
 
 
 def ground_speed(g, frames):
@@ -177,7 +187,71 @@ def rot_z(deg):
 LEG_X = 0.36
 SIDES = {"L": -1.0, "R": 1.0}  # the animal's left is -X (it faces +Y)
 
-FRONT = dict(shoulder=(0.72, 1.25), knee=(0.77, 0.55), fet=(0.74, 0.21), hoof=0.76)
+# ---------------------------------------------------------------------------
+# Design space -> final (stud) space.
+#
+# All anatomy, paint and weight numbers below are authored in a compact
+# "design" space (a 2.2-high toy cow). `warp` maps design points to the final
+# model: a smaller head (scaled about the Head joint), a longer body and neck,
+# longer legs (the leg between the fetlock and the belly is stretched), then a
+# uniform scale to Roblox size. Everything that is evaluated on the final mesh
+# (SDF, paint, weights) is evaluated at `unwarp(P)`, so the cow keeps its
+# look; bones are placed with `warp`. All warps are smooth and monotone.
+# ---------------------------------------------------------------------------
+
+SCALE = 1.72  # uniform design -> studs
+HEAD_S = 0.88  # head size relative to the design
+HEAD_C = np.array([0.0, 1.38, 2.0])  # head pivot (Head bone head, design)
+BODY_SY = 1.14  # body length stretch
+NECK_DY = 0.26  # extra neck length (design units), blended in over y 0.7..1.4
+LEG_DZ = 0.24  # extra leg length (design units), blended in over z 0.22..0.8
+
+
+def _ss(e0, e1, x):
+	t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+	return t * t * (3 - 2 * t)
+
+
+def _head_k(y):
+	return 1.0 - (1.0 - HEAD_S) * _ss(1.15, 1.5, y)
+
+
+def warp(P):
+	"""Design -> final (studs). P (N, 3) or (3,)."""
+	P = np.asarray(P, float)
+	one = P.ndim == 1
+	P = np.atleast_2d(P).copy()
+	k = _head_k(P[:, 1])
+	P = HEAD_C + (P - HEAD_C) * k[:, None]
+	P[:, 1] = BODY_SY * P[:, 1] + NECK_DY * _ss(0.7, 1.4, P[:, 1])
+	P[:, 2] = P[:, 2] + LEG_DZ * _ss(0.22, 0.8, P[:, 2])
+	P *= SCALE
+	return P[0] if one else P
+
+
+def unwarp(Q):
+	"""Final (studs) -> design. Inverse of `warp` (fixed-point iterations)."""
+	Q = np.asarray(Q, float)
+	one = Q.ndim == 1
+	Q = np.atleast_2d(Q) / SCALE
+	z = Q[:, 2].copy()
+	y = Q[:, 1] / BODY_SY
+	for _ in range(40):
+		z = Q[:, 2] - LEG_DZ * _ss(0.22, 0.8, z)
+		y = (Q[:, 1] - NECK_DY * _ss(0.7, 1.4, y)) / BODY_SY
+	P = np.stack([Q[:, 0], y, z], 1)
+	yd = P[:, 1].copy()
+	for _ in range(40):
+		yd = HEAD_C[1] + (P[:, 1] - HEAD_C[1]) / _head_k(yd)
+	P = HEAD_C + (P - HEAD_C) / _head_k(yd)[:, None]
+	return P[0] if one else P
+
+
+def final_bone_table():
+	"""bone_table() mapped to final space."""
+	return {n: (tuple(warp(h)), tuple(warp(t)), p) for n, (h, t, p) in bone_table().items()}
+
+FRONT = dict(shoulder=(0.72, 1.25), knee=(0.81, 0.55), fet=(0.74, 0.21), hoof=0.76)
 BACK = dict(shoulder=(-0.72, 1.35), knee=(-0.90, 0.60), fet=(-0.80, 0.21), hoof=-0.78)
 
 
@@ -289,7 +363,7 @@ def build_parts():
 	add(Part("fringe", lambda P: sd_ellipsoid(P, (0, 1.79, 2.33), (0.25, 0.14, 0.1)), 0.06, head_w, "fringe"))
 	for s, sx in SIDES.items():
 		# Horns: short, curving up and slightly forward.
-		h0, h1, h2 = (sx * 0.25, 1.5, 2.3), (sx * 0.43, 1.5, 2.43), (sx * 0.47, 1.58, 2.57)
+		h0, h1, h2 = (sx * 0.25, 1.5, 2.3), (sx * 0.43, 1.5, 2.43), (sx * 0.48, 1.6, 2.64)
 		add(Part("horn" + s, (lambda h0, h1, h2: lambda P: np.minimum(sd_roundcone(P, h0, h1, 0.07, 0.05), sd_roundcone(P, h1, h2, 0.05, 0.03)))(h0, h1, h2),
 			0.04, const_w(Head=1), "horn"))
 		# Ears: flattened ellipsoids, drooping a little.
@@ -360,7 +434,7 @@ def surface_nets(parts, lo, hi, h):
 	F = np.empty(len(G))
 	step = 400000
 	for i in range(0, len(G), step):
-		F[i:i + step] = full_sdf(parts, G[i:i + step])
+		F[i:i + step] = full_sdf(parts, unwarp(G[i:i + step]))
 	F = F.reshape(nx, ny, nz)
 	G = G.reshape(nx, ny, nz, 3)
 	inside = F < 0
@@ -448,7 +522,9 @@ def clear_scene():
 
 
 def build_mesh(parts):
-	verts, quads = surface_nets(parts, (-0.85, -1.5, -0.05), (0.85, 2.35, 2.75), VOXEL)
+	lo = (-0.85 * SCALE, -1.5 * BODY_SY * SCALE, -0.05 * SCALE)
+	hi = (0.85 * SCALE, (2.35 * BODY_SY + NECK_DY) * SCALE, (2.8 + LEG_DZ) * SCALE)
+	verts, quads = surface_nets(parts, lo, hi, VOXEL * SCALE)
 	verts = laplacian_smooth(verts, quads)
 	verts[:, 2] = np.maximum(verts[:, 2], 0.0)
 	me = bpy.data.meshes.new("Body")
@@ -487,7 +563,7 @@ def unwrap(ob):
 	me = ob.data
 	uv = me.uv_layers.active.data
 	for poly in me.polygons:
-		c = poly.center
+		c = Vector(unwarp(np.array(poly.center[:])))
 		if c.y > 1.4 and c.z > 1.5:
 			s = 1.9 if c.y > 1.65 else 1.5
 		elif c.z < 0.25:
@@ -699,7 +775,7 @@ def paint(parts, P, N, variant):
 
 	# Horns: ivory to a darker tip.
 	horn = (region == "horn")
-	ht = smoothstep(0.3, 0.5, ax) * smoothstep(2.35, 2.58, z)
+	ht = smoothstep(0.3, 0.5, ax) * smoothstep(2.38, 2.65, z)
 	col = np.where(horn[:, None], mix(rgb(240, 230, 204), rgb(150, 130, 108), ht), col)
 
 	# Hooves.
@@ -719,7 +795,7 @@ def paint(parts, P, N, variant):
 def make_texture(parts, ob, variant, raster):
 	P, N, M = raster
 	img = np.zeros((TEX, TEX, 3))
-	img[M] = paint(parts, P[M], N[M], variant)
+	img[M] = paint(parts, unwarp(P[M]), N[M], variant)
 	img = dilate(img, M)
 	path = os.path.join(OUT_TEX, f"{SPECIES}_{variant}.png")
 	os.makedirs(OUT_TEX, exist_ok=True)
@@ -759,7 +835,7 @@ def set_variant_image(mat, image_path):
 # ---------------------------------------------------------------------------
 
 def build_armature():
-	B = bone_table()
+	B = final_bone_table()
 	ad = bpy.data.armatures.new("Armature")
 	arm = bpy.data.objects.new("Armature", ad)
 	bpy.context.scene.collection.objects.link(arm)
@@ -784,7 +860,7 @@ def build_armature():
 
 def skin(parts, ob, arm):
 	me = ob.data
-	P = np.array([v.co[:] for v in me.vertices])
+	P = unwarp(np.array([v.co[:] for v in me.vertices]))
 	D = np.stack([p.sdf(P) for p in parts], 1)
 	dmin = D.min(1, keepdims=True)
 	taus = np.array([p.tau for p in parts])
@@ -881,13 +957,16 @@ def rot2(v, ang):
 LEGS = {}
 for _s, _sx in SIDES.items():
 	for _fb, _L, _par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
+		_fet = warp((_sx * LEG_X, *_L["fet"]))
+		_gnd = warp((_sx * LEG_X, _L["hoof"], 0.0))
 		LEGS[_fb + _s] = dict(
-			x=_sx * LEG_X, fb=_fb, parent=_par,
+			x=float(_fet[0]), fb=_fb, parent=_par,
 			up=f"Leg{_fb}{_s}_Upper", lo=f"Leg{_fb}{_s}_Lower", ho=f"Leg{_fb}{_s}_Hoof",
-			g=_L["hoof"], fet=Vector(_L["fet"]),
+			g=float(_gnd[1]), fet=Vector((float(_fet[1]), float(_fet[2]))),
 		)
-TOE = 0.11
-HEEL = -0.11
+TOE = 0.115 * SCALE * BODY_SY  # edge of the flat sole (hooves are stretched with the body)
+HEEL = -TOE
+SHIFT_MAX = 0.18 * SCALE  # how far a shoulder / hip may slide toward a far hoof
 
 
 class Animator:
@@ -972,7 +1051,8 @@ class Animator:
 	def body_basis(self, clip, t):
 		basis = {}
 		for name, (R, tr) in self.body(clip, t).items():
-			basis[name] = self.rig.basis_from_axes(name, R, tr)
+			# Translations are authored in design units.
+			basis[name] = self.rig.basis_from_axes(name, R, None if tr is None else tr * SCALE)
 		return basis
 
 	# -- legs --
@@ -1009,7 +1089,7 @@ class Animator:
 		d = (Fp - s2).length
 		shift = Vector((0, 0))
 		if d > lim:
-			shift = (Fp - s2).normalized() * min(d - lim, 0.18)
+			shift = (Fp - s2).normalized() * min(d - lim, SHIFT_MAX)
 		return Fp, th, shift
 
 	def solve_leg(self, basis, P, leg, key, F, theta):
@@ -1023,7 +1103,7 @@ class Animator:
 		d = (F - s2).length
 		shift3 = Vector((0, 0, 0))
 		if d > lim:
-			sh = (F - s2).normalized() * min(d - lim, 0.18)
+			sh = (F - s2).normalized() * min(d - lim, SHIFT_MAX)
 			shift3 = Vector((0, sh.x, sh.y))
 		S = S + shift3
 		s2 = Vector((S.y, S.z))
@@ -1272,6 +1352,11 @@ def verify(paths, speeds):
 		kb = os.path.getsize(path) / 1024
 		if kb > 1536:
 			errors.append(f"{name}: {kb:.0f} KB > 1.5 MB")
+		if not 1500 <= tris <= 3500:
+			errors.append(f"{name}: {tris} triangles (want 1,500..3,500)")
+		# Size limits (studs): R15 player is ~5.2 tall; cow ~7 long, ~4.1 at the back, horns ~4.8.
+		if not (6.4 <= size[1] <= 7.8 and 4.4 <= size[2] <= 5.2 and 2.0 <= size[0] <= 3.2):
+			errors.append(f"{name}: size {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} outside the expected range")
 		ngroups = len(ob.vertex_groups)
 		rows.append((name, tris, len(bones), ngroups, " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb))
 		# Hoof checks on the variant files (Walk and Run), plus graze muzzle height.
@@ -1295,7 +1380,7 @@ def gait_checks(arm, ob, speeds, errors):
 	# glTF import is Y-up converted back to Z-up, so rest positions are in Blender axes.
 	hoof_ids = {}
 	for key, leg in LEGS.items():
-		m = (co_rest[:, 2] < 0.05) & (np.abs(co_rest[:, 0] - leg["x"]) < 0.2) & (np.abs(co_rest[:, 1] - leg["g"]) < 0.25)
+		m = (co_rest[:, 2] < 0.05) & (np.abs(co_rest[:, 0] - leg["x"]) < 0.2 * SCALE) & (np.abs(co_rest[:, 1] - leg["g"]) < 0.25 * SCALE)
 		hoof_ids[key] = np.nonzero(m)[0]
 	for clip in ("Walk", "Run"):
 		act = find_action(clip)
@@ -1325,15 +1410,24 @@ def gait_checks(arm, ob, speeds, errors):
 			errors.append(f"Walk: hoof below ground ({lo:.3f})")
 		if clip == "Walk" and max(lows) > 0.03:
 			errors.append(f"Walk: no hoof on the ground at some frame ({max(lows):.3f})")
+	# Graze: the muzzle must reach down to the grass in front of the front hooves.
 	act = find_action("Graze")
 	assign(arm, act)
-	mz = []
-	for f in (0, 24, 48, 72):
+	muzzle = unwarp(co_rest)[:, 1] > 1.9
+	front_y = max(LEGS["FL"]["g"], LEGS["FR"]["g"])
+	mz, my = [], []
+	for f in range(0, CLIPS["Graze"] + 1, 8):
 		bpy.context.scene.frame_set(f)
 		co = eval_verts(ob)
-		head = co[co_rest[:, 1] > 1.9]
+		head = co[muzzle]
 		mz.append(head[:, 2].min())
-	print(f"Graze: muzzle lowest z {min(mz):.3f}..{max(mz):.3f}")
+		my.append(head[:, 1].mean())
+	print(f"Graze: muzzle lowest z {min(mz):.3f}..{max(mz):.3f}, muzzle centre y {min(my):.2f}..{max(my):.2f} "
+		f"(front hooves at y {front_y:.2f})")
+	if max(mz) > 0.25 * SCALE:
+		errors.append(f"Graze: muzzle does not reach the grass (lowest z up to {max(mz):.2f})")
+	if min(my) < front_y + 0.2:
+		errors.append(f"Graze: muzzle not in front of the front hooves (y {min(my):.2f} vs {front_y:.2f})")
 
 
 # ---------------------------------------------------------------------------
@@ -1438,22 +1532,71 @@ def apply_basis(arm, basis):
 		pb.matrix_basis = basis.get(pb.name, Matrix.Identity(4))
 
 
+def capsule_player(x, y):
+	"""A plain 5.2-stud capsule standing in for a Roblox R15 player (preview only)."""
+	me = bpy.data.meshes.new("Player")
+	ob = bpy.data.objects.new("Player", me)
+	bpy.context.scene.collection.objects.link(ob)
+	r, h = 0.85, 5.2
+	verts, faces = [], []
+	rings, seg = 24, 32
+	for i in range(rings + 1):
+		a = math.pi * i / rings  # 0 at top
+		zc = (h - r) if a < math.pi / 2 else r
+		for j in range(seg):
+			b = 2 * math.pi * j / seg
+			verts.append((r * math.sin(a) * math.cos(b), r * math.sin(a) * math.sin(b), zc + r * math.cos(a)))
+	for i in range(rings):
+		for j in range(seg):
+			k = (j + 1) % seg
+			faces.append((i * seg + j, (i + 1) * seg + j, (i + 1) * seg + k, i * seg + k))
+	me.from_pydata(verts, [], faces)
+	me.shade_smooth()
+	m = bpy.data.materials.new("PlayerMat")
+	m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.95, 0.75, 0.2, 1)
+	me.materials.append(m)
+	ob.location = (x, y, 0)
+	return ob
+
+
+def grid_tiles(tiles, w, h, cols, out_path):
+	rows = (len(tiles) + cols - 1) // cols
+	sheet = np.ones((rows * h, cols * w, 4), np.float32)
+	for i, p in enumerate(tiles):
+		im = bpy.data.images.load(p)
+		px = np.array(im.pixels[:], np.float32).reshape(h, w, 4)
+		r, c = divmod(i, cols)
+		sheet[(rows - 1 - r) * h:(rows - r) * h, c * w:(c + 1) * w] = px
+		bpy.data.images.remove(im)
+	for c in range(1, cols):
+		sheet[:, c * w - 1:c * w + 1] = 1
+	for r in range(1, rows):
+		sheet[r * h - 1:r * h + 1, :] = 1
+	out = bpy.data.images.new("sheet", cols * w, rows * h, alpha=False)
+	out.pixels.foreach_set(sheet.ravel())
+	out.filepath_raw = out_path
+	out.file_format = "PNG"
+	out.save()
+	bpy.data.images.remove(out)
+
+
 def previews(ob, arm, anim, tex_paths, extra=False):
 	os.makedirs(OUT_PREV, exist_ok=True)
 	sc = bpy.context.scene
+	k = SCALE * 1.08  # preview framing scale relative to the old toy-sized cow
 	# Hide the source objects.
 	for o in (ob, arm):
 		o.hide_render = True
 	setup_render((1600, 640), 24)
 	cows = []
-	xs = [-5.4, -1.8, 1.8, 5.4]
+	xs = [-4.8 * k, -1.6 * k, 1.6 * k, 4.8 * k]
 	for i, v in enumerate(VARIANTS):
 		a2, b2 = variant_copy(ob, arm, tex_paths[v], v)
 		a2.location = (xs[i], 0, 0)
 		a2.rotation_euler = (0, 0, math.radians(-130))
 		apply_basis(a2, {})
 		cows.append((a2, b2))
-	camera((0, -19, 3.2), (0, 0, 1.25), lens=45)
+	camera((0.6 * k, -20 * k, 3.2 * k), (0.6 * k, 0, 1.25 * k), lens=45)
 	render(os.path.join(OUT_PREV, "cow_lineup.png"))
 	for a2, b2 in cows:
 		bpy.data.objects.remove(b2)
@@ -1462,37 +1605,45 @@ def previews(ob, arm, anim, tex_paths, extra=False):
 	tiles = []
 	a2, b2 = variant_copy(ob, arm, tex_paths["Holstein"], "M")
 	sc.render.resolution_x, sc.render.resolution_y = 400, 320
-	camera((9.5, 0.35, 1.25), (0, 0.35, 1.15), lens=50)
+	camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.15 * k), lens=50)
 	frames = [("Walk", f) for f in (0, 6, 12, 18)] + [("Run", f) for f in (0, 4, 7, 11)]
 	for clip, f in frames:
 		apply_basis(a2, anim.pose(clip, f))
 		p = f"/tmp/cow_tile_{clip}_{f}.png"
 		render(p)
 		tiles.append(p)
-	sheet = np.zeros((640, 1600, 4), np.float32)
-	for i, p in enumerate(tiles):
-		im = bpy.data.images.load(p)
-		px = np.array(im.pixels[:], np.float32).reshape(320, 400, 4)
-		r, c = divmod(i, 4)
-		sheet[(1 - r) * 320:(2 - r) * 320, c * 400:(c + 1) * 400] = px
-		bpy.data.images.remove(im)
-	sheet[:, 399:401] = sheet[:, 1199:1201] = sheet[:, 799:801] = (1, 1, 1, 1)
-	sheet[319:321, :] = (1, 1, 1, 1)
-	out = bpy.data.images.new("sheet", 1600, 640, alpha=False)
-	out.pixels.foreach_set(sheet.ravel())
-	out.filepath_raw = os.path.join(OUT_PREV, "cow_motion.png")
-	out.file_format = "PNG"
-	out.save()
+	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, "cow_motion.png"))
+	# Graze: side and three-quarter views, two moments of the loop.
+	tiles = []
+	for f in (0, 48):
+		apply_basis(a2, anim.pose("Graze", f))
+		camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.0 * k), lens=50)
+		p = f"/tmp/cow_graze_side_{f}.png"
+		render(p)
+		tiles.append(p)
+		camera((6.0 * k, 7.5 * k, 2.6 * k), (0, 0.6 * k, 0.9 * k), lens=50)
+		p = f"/tmp/cow_graze_34_{f}.png"
+		render(p)
+		tiles.append(p)
+	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, "cow_graze.png"))
+	# Scale shot: the cow beside a 5.2-stud capsule player (not exported).
+	apply_basis(a2, {})
+	player = capsule_player(0.0, 6.4)
+	sc.render.resolution_x, sc.render.resolution_y = 960, 540
+	camera((19.0, 1.9, 2.8), (0.0, 1.9, 2.4), lens=50)
+	render(os.path.join(OUT_PREV, "cow_scale.png"))
+	bpy.data.objects.remove(player)
 	if extra:
 		# Debug renders (not committed): close-ups and the other clips.
 		sc.render.resolution_x, sc.render.resolution_y = 640, 480
+		camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.15 * k), lens=50)
 		for clip, f in (("Graze", 0), ("Idle", 0)):
 			apply_basis(a2, anim.pose(clip, f))
 			render(f"/tmp/cow_side_{clip}.png")
 		apply_basis(a2, {})
-		camera((3.2, 5.2, 2.6), (0, 1.5, 1.6), lens=50)
+		camera((3.2 * k, 5.2 * k, 2.6 * k), (0, 1.5 * k, 1.6 * k), lens=50)
 		render("/tmp/cow_face.png")
-		camera((-4.5, -6.5, 3.0), (0, -0.2, 1.0), lens=45)
+		camera((-4.5 * k, -6.5 * k, 3.0 * k), (0, -0.2 * k, 1.0 * k), lens=45)
 		render("/tmp/cow_rear.png")
 
 
