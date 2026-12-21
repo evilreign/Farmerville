@@ -183,6 +183,17 @@ function Assets.sortImported(from: Instance?): number
 					local parts = child:GetDescendants()
 					table.insert(parts, child)
 					local soft = SOFT[pair[2]] == true
+					-- Foliage cards: full-detail meshes so Studio's automatic
+					-- simplification doesn't weld card copies and swap detail
+					-- levels while you walk (dark/light flicker).
+					for _, d in parts do
+						if d:IsA("MeshPart") and (soft or nameHas(d.Name, LEAF_HINTS)) then
+							pcall(function()
+								(d :: any).RenderFidelity = Enum.RenderFidelity.Precise
+								;(d :: any).DoubleSided = false
+							end)
+						end
+					end
 					for _, d in parts do
 						if d:IsA("SurfaceAppearance") then
 							local partName = (d.Parent :: Instance).Name

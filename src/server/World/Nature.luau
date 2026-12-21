@@ -8,16 +8,16 @@
 -- Layout (well spaced trees, about 90-130 in all):
 --   * a few landmark oaks at open focal spots near the market and between farms
 --   * small loose groves of 2-3 trees in the countryside between plots
---   * single trees along the winding paths, a few by the creek, blossom trees
+--   * single trees along the winding paths, blossom trees
 --     on the market approaches, young trees near some plot corners
 --   * an outer ring of woodland round the village edge (inside the boundary)
 --     and up on the ring of hills just beyond it, so every side is framed
 --   * trees keep apart: each reserves 0.9 x its canopy radius, so canopies
 --     at most just touch (no dense clumps)
---   * bushes at tree bases and path edges, flower patches along paths, the
---     creek and the market approaches, sparse single flowers in the meadow
+--   * bushes at tree bases and path edges, flower patches along paths and
+--     the market approaches, sparse single flowers in the meadow
 --   * grass tufts scattered sparsely over the meadow
---   * rock groups at grove edges and creek bends
+--   * rock groups at grove edges and in the open meadow
 --   * an invisible boundary wall ring
 --
 -- Output (every placed asset is its own Model, so it can be moved on its own
@@ -29,7 +29,7 @@
 -- Nothing is placed inside a plot's full 256 x 256 claim (plus a 10-stud
 -- margin and the corridor in front of its gate: WorldLayout.inPlotKeepOut),
 -- inside the market or within 12 studs of its lane (inMarketKeepOut), on a
--- path or in the creek. Every asset's bounding-box bottom sits on
+-- path. Every asset's bounding-box bottom sits on
 -- Terrain.groundHeightAt (rocks are sunk a little on purpose); after the
 -- terrain is written WorldBuilder snaps everything onto the real surface.
 -- Deterministic: fixed seeds.
@@ -59,7 +59,7 @@ local SEED = 63117
 local V3 = Vector3.new
 local V2 = Vector2.new
 local sqrt, sin, cos, pi = math.sqrt, math.sin, math.cos, math.pi
-local min, max, floor = math.min, math.max, math.floor
+local min, floor = math.min, math.floor
 local TAU = pi * 2
 local function clamp01(t: number): number
 	return math.clamp(t, 0, 1)
@@ -67,8 +67,7 @@ end
 
 local VILLAGE_RADIUS = WorldLayout.VILLAGE_RADIUS
 local BOUNDARY_RADIUS = WorldLayout.BOUNDARY_RADIUS
-local CREEK_HALF = WorldLayout.CREEK_WIDTH / 2
-local MARKET_OUTER = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2
+local MARKET_OUTER = WorldLayout.MARKET_OUTER_RADIUS
 local CLAIM_HALF = WorldLayout.PLOT_MAX_SIZE / 2
 local MEADOW_RADIUS = min(VILLAGE_RADIUS, BOUNDARY_RADIUS - 30)
 -- Outer ring of trees (village edge and the hill crests beyond the boundary).
@@ -103,19 +102,6 @@ local function ground(x: number, z: number): number
 	return WorldLayout.GROUND_Y
 end
 
-local function inWater(x: number, z: number): boolean
-	if WorldLayout.distanceToCreek(x, z, 40) < 0 then
-		return true
-	end
-	if Terrain and Terrain.isWater then
-		local ok, w = pcall(Terrain.isWater, x, z)
-		if ok and w then
-			return true
-		end
-	end
-	return false
-end
-
 -- Lowest ground under a disc of radius r (5 samples): used to sink wide
 -- assets on slopes so no side floats.
 local function lowGround(x: number, z: number, r: number): number
@@ -131,25 +117,14 @@ local function lowGround(x: number, z: number, r: number): number
 	return low
 end
 
-local function nearBridge(x: number, z: number, r: number): boolean
-	for _, b in WorldLayout.BRIDGES do
-		local dx, dz = x - b.position.X, z - b.position.Y
-		if dx * dx + dz * dz < r * r then
-			return true
-		end
-	end
-	return false
-end
-
 local SPAWN_POS = WorldLayout.SPAWN_CFRAME.Position
 local function nearSpawn(x: number, z: number, r: number): boolean
 	local dx, dz = x - SPAWN_POS.X, z - SPAWN_POS.Z
 	return dx * dx + dz * dz < r * r
 end
 
--- Clearance test. m = margin from plots/market/paths; creekMin = minimum
--- distance from the creek's water edge (defaults to past the bank).
-local function clear(x: number, z: number, m: number, creekMin: number?): boolean
+-- Clearance test. m = margin from plots/market/paths.
+local function clear(x: number, z: number, m: number): boolean
 	if x * x + z * z > MEADOW_RADIUS * MEADOW_RADIUS then
 		return false
 	end
@@ -157,10 +132,6 @@ local function clear(x: number, z: number, m: number, creekMin: number?): boolea
 		return false
 	end
 	if WorldLayout.distanceToPath(x, z, m + 40) < m then
-		return false
-	end
-	local cm = creekMin or (m + WorldLayout.CREEK_BANK)
-	if WorldLayout.distanceToCreek(x, z, cm + 40) < cm then
 		return false
 	end
 	if (WorldLayout.distanceToPlot(x, z)) < m then
@@ -171,10 +142,7 @@ local function clear(x: number, z: number, m: number, creekMin: number?): boolea
 	if WorldLayout.inKeepOut(x, z, 0) then
 		return false
 	end
-	if nearSpawn(x, z, 14 + m) or nearBridge(x, z, 18 + m) then
-		return false
-	end
-	return not inWater(x, z)
+	return not nearSpawn(x, z, 14 + m)
 end
 
 -------------------------------------------------------------------------------
@@ -414,14 +382,14 @@ function Nature.build(parent: Instance?): Folder
 	local byKind: { [string]: number } = {}
 	local treeSites: { { x: number, z: number, R: number, H: number } } = {}
 
-	-- Tries to grow a tree at (x, z). creekTree allows the trunk on the bank.
-	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number, creekTree: boolean?): boolean
+	-- Tries to grow a tree at (x, z).
+	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number): boolean
 		if not haveTrees or treeCount >= Nature.MAX_TREES then
 			return false
 		end
 		local R = canopyRadius(kind, H)
 		local trunkClear = if kind == "landmark" then 10 elseif kind == "young" then 4 else 6
-		if not clear(x, z, trunkClear, if creekTree then 3 else nil) then
+		if not clear(x, z, trunkClear) then
 			return false
 		end
 		-- Keep canopies off plot land (and its margin) and the market.
@@ -643,29 +611,6 @@ function Nature.build(parent: Instance?): Folder
 	end
 
 	---------------------------------------------------------------------------
-	-- 5. A few trees by the creek (birches where we have them).
-	---------------------------------------------------------------------------
-	section = "creek"
-	local creekBends: { Vector2 } = {}
-	if haveTrees or haveRocks then
-		local rng = Random.new(SEED + 5)
-		local creekTrees = 0
-		walkPolyline(WorldLayout.CREEK, rng, 70, 120, function(pos: Vector2, dir: Vector2)
-			if pos.Magnitude > MEADOW_RADIUS - 20 or nearBridge(pos.X, pos.Y, 30) then
-				return
-			end
-			local perp = V2(-dir.Y, dir.X)
-			local s = if rng:NextNumber() < 0.5 then 1 else -1
-			local q = pos + perp * (s * (CREEK_HALF + rng:NextNumber(8, 12)))
-			table.insert(creekBends, pos + perp * (-s * (CREEK_HALF + rng:NextNumber(3, 5))))
-			local kind = if rng:NextNumber() < 0.45 then "birch" elseif rng:NextNumber() < 0.2 then "autumn" else "green"
-			if creekTrees < 8 and rng:NextNumber() < 0.6 and tryTree(rng, q.X, q.Y, kind, rng:NextNumber(28, 40), true) then
-				creekTrees += 1
-			end
-		end)
-	end
-
-	---------------------------------------------------------------------------
 	-- 5b. Outer ring: trees round the edge of the village and up on the ring of
 	--     hills, in loose pairs and singles (never a regular row), so the
 	--     village is framed by woodland from every direction.
@@ -686,10 +631,7 @@ function Nature.build(parent: Instance?): Folder
 			if WorldLayout.distanceToPath(x, z, 60) < 8 then
 				return false
 			end
-			if WorldLayout.distanceToCreek(x, z, 60) < WorldLayout.CREEK_BANK + 6 or inWater(x, z) then
-				return false
-			end
-			if nearBridge(x, z, 24) or nearSpawn(x, z, 30) then
+			if nearSpawn(x, z, 30) then
 				return false
 			end
 			-- Not on steep hillsides (trunks would hang over the slope).
@@ -828,14 +770,14 @@ function Nature.build(parent: Instance?): Folder
 	task.wait()
 
 	---------------------------------------------------------------------------
-	-- 8. Rocks: small groups at grove edges and creek bends.
+	-- 8. Rocks: small groups at grove edges and in the open meadow.
 	---------------------------------------------------------------------------
 	local rockGroups = 0
-	local function rockGroup(rng: Random, x: number, z: number, creekSide: boolean?): boolean
+	local function rockGroup(rng: Random, x: number, z: number): boolean
 		if not haveRocks then
 			return false
 		end
-		if not clear(x, z, 2, if creekSide then 1 else nil) or not occFree(x, z, 3) then
+		if not clear(x, z, 2) or not occFree(x, z, 3) then
 			return false
 		end
 		local n = rng:NextInteger(2, 4)
@@ -845,7 +787,7 @@ function Nature.build(parent: Instance?): Folder
 			local a = rng:NextNumber(0, TAU)
 			local r = if i == 1 then 0 else rng:NextNumber(H * 0.6 + 2, H + 5)
 			local bx, bz = x + cos(a) * r, z + sin(a) * r
-			if clear(bx, bz, 1, if creekSide then 0.5 else nil) and occFree(bx, bz, H * 0.4) then
+			if clear(bx, bz, 1) and occFree(bx, bz, H * 0.4) then
 				local m = placeAt("Rocks", pickTemplate("Rocks", rng), bx, bz, H, rng, H * 0.18, H * 0.5)
 				if m then
 					occAdd(bx, bz, H * 0.45)
@@ -873,11 +815,6 @@ function Nature.build(parent: Instance?): Folder
 				end
 			end
 		end
-		for i, b in creekBends do
-			if i % 2 == 1 then
-				rockGroup(rng, b.X, b.Y, true)
-			end
-		end
 		-- A couple of lone groups in the open meadow between farms.
 		local extra = 0
 		for _ = 1, 200 do
@@ -894,7 +831,7 @@ function Nature.build(parent: Instance?): Folder
 	task.wait()
 
 	---------------------------------------------------------------------------
-	-- 9. Flowers: patches along paths, the creek and market approaches;
+	-- 9. Flowers: patches along paths and the market approaches;
 	--    sparse singles in the meadow.
 	---------------------------------------------------------------------------
 	local flowerPatches = 0
@@ -909,7 +846,7 @@ function Nature.build(parent: Instance?): Folder
 			local a = rng:NextNumber(0, TAU)
 			local r = if i == 1 then 0 else rng:NextNumber(0.8, spread)
 			local fx, fz = x + cos(a) * r, z + sin(a) * r
-			if clear(fx, fz, margin or 0.6, 1) then
+			if clear(fx, fz, margin or 0.6) then
 				local t = if rng:NextNumber() < 0.8 then main else pickTemplate("Flowers", rng)
 				if placeAt("Flowers", t, fx, fz, rng:NextNumber(SIZES.flower[1], SIZES.flower[2]), rng) then
 					any = true
@@ -930,19 +867,10 @@ function Nature.build(parent: Instance?): Folder
 				flowerPatch(rng, q.X, q.Y, rng:NextInteger(3, 5), 2.2)
 			end)
 		end
-		walkPolyline(WorldLayout.CREEK, rng, 30, 55, function(pos: Vector2, dir: Vector2)
-			if pos.Magnitude > MEADOW_RADIUS - 20 then
-				return
-			end
-			local perp = V2(-dir.Y, dir.X)
-			local s = if rng:NextNumber() < 0.5 then 1 else -1
-			local q = pos + perp * (s * (CREEK_HALF + WorldLayout.CREEK_BANK + rng:NextNumber(1, 4)))
-			flowerPatch(rng, q.X, q.Y, rng:NextInteger(3, 6), 2.6)
-		end)
 		-- Market approaches: a ring of patches just outside the market lane.
 		local a0 = rng:NextNumber(0, TAU)
-		for i = 0, 35 do
-			local a = a0 + i * TAU / 36 + rng:NextNumber(-0.04, 0.04)
+		for i = 0, 23 do
+			local a = a0 + i * TAU / 24 + rng:NextNumber(-0.06, 0.06)
 			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(1.5, 8)
 			flowerPatch(rng, sin(a) * rr, cos(a) * rr, rng:NextInteger(3, 6), 2.5)
 		end

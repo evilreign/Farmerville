@@ -55,6 +55,15 @@ much grass and too tall", "everything is in the ground".
 6. **Density over emptiness.** Fill space near players with life: flowers,
    bushes, props, small buildings, fences, carts, crates. Keep the far
    background simple and cheap.
+7. **Player scale.** A Roblox character is about 5 studs tall. Buildings are
+   sized to it: a cottage door is about 8 studs tall, so the village
+   buildings are 1.4x the size the `Building_*` meshes were modelled at (the
+   well 1.25x, the beehive stands 1.2x; see `Village.BUILDING_SCALE`).
+8. **Ground is one clean surface.** Terrain is written in a single voxel pass
+   (`World/Terrain.luau`), including the market floor (one Brick plaza, a
+   Cobblestone lane round it), flush at Y = 0. Do not paint or dig terrain
+   afterwards with `Fill*` calls: they voxelise differently and leave dips
+   and patchy material blends. There is no water on the map.
 
 ## Engine features
 

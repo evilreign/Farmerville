@@ -1148,7 +1148,7 @@ Net.register("TeleportHome", function(player)
 end)
 
 -- "market" lands this far south of the market centre (on the walkway).
-PlotService.MARKET_TELEPORT_RADIUS = 58
+PlotService.MARKET_TELEPORT_RADIUS = WorldLayout.MARKET_INNER_RADIUS - 14 -- 44: just inside the entrance arch
 
 -- Where TeleportToShop puts a player (CFrame of the character pivot, 3 studs
 -- above the ground, facing the shop), or nil for an unknown shop id.

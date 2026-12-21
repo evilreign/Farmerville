@@ -1,7 +1,8 @@
 -- Market.luau
 -- Builds the farmers market in the middle of Farmerville: a cosy open-air
--- square paved in soft warm brick (terrain Brick with a pale Cobblestone edge
--- ring; the paved lane round it fades into the dirt paths), a stone fountain,
+-- square paved in soft warm brick (terrain Brick, painted by Terrain.luau in
+-- its voxel pass, flush with the meadow; the pale Cobblestone lane round it
+-- fades into the dirt paths), a stone fountain,
 -- five market stalls (one per shop in Config/Shops.luau), shopkeepers with
 -- shop prompts, garlands of string lights and bunting, cafe tables, a produce
 -- cart, hay and crates. There is NO nature in the market (no trees, bushes,
@@ -19,14 +20,16 @@
 -- Usage (server):  require(script.Parent.Market).build(workspace)
 --
 -- Layout (top view, +X east, +Z south, origin = market centre):
---   * Everything lives inside WorldLayout.MARKET_INNER_RADIUS (87).
---   * Fountain at the centre (rim radius ~11.5), benches at r 20.
---   * Five stalls on a ring of radius 38, each facing the centre. Stall k sits
+--   * Everything lives inside WorldLayout.MARKET_INNER_RADIUS (58).
+--   * Fountain at the centre (rim radius 8..11.5), flagstones round it,
+--     benches at r 17.5.
+--   * Five stalls on a ring of radius 34, each facing the centre. Stall k sits
 --     at angle 36 - (k - 1) * 72 degrees, where angle = atan2(x, z) (0 = south,
 --     towards spawn).
 --   * Five open walkways at the multiples of 72 degrees (between the stalls)
---     lead from the lane to the fountain; the south one has the entrance arch.
---   * Behind each stall (r 48..84) a themed cluster of props.
+--     lead from the lane to the fountain; the south one has the entrance arch
+--     (r 55) and lamps at its mouth.
+--   * Behind each stall (r 44..54) a themed cluster of props.
 --
 -- Output (Studio-editable: every container is a Folder, every object is one
 -- Model; part-built ones have a PrimaryPart "Root" whose pivot sits on the
@@ -61,8 +64,7 @@ local Market = {}
 local PI = math.pi
 local M = Enum.Material
 
-local INNER_R = WorldLayout.MARKET_INNER_RADIUS -- 87
-local STALL_R = 38
+local STALL_R = 34
 local STALL_COUNT = 5
 local STEP_DEG = 360 / STALL_COUNT
 local MAX_LIGHTS = 16
@@ -1569,33 +1571,10 @@ local function flagstones(folder: Instance)
 	end
 	for i = 0, 23 do
 		local a = i * 2 * PI / 24 + jit(3)
-		stone(polar(a, 14.8 + rng:NextNumber(-0.6, 0.6)), rng:NextNumber(2.4, 3.2))
+		stone(polar(a, 13.3 + rng:NextNumber(-0.4, 0.4)), rng:NextNumber(2.2, 2.8))
 		if i % 2 == 0 then
-			stone(polar(a + 0.13, 17.6 + rng:NextNumber(-0.6, 0.6)), rng:NextNumber(1.8, 2.6))
+			stone(polar(a + 0.13, 15.4 + rng:NextNumber(-0.4, 0.4)), rng:NextNumber(1.6, 2.2))
 		end
-	end
-end
-
--- The market floor: a soft warm brick plaza (terrain Brick, tinted by
--- Atmosphere.MATERIAL_COLORS) with a neat pale Cobblestone edge ring at the
--- market's rim. The lane round it is Cobblestone too (Terrain.luau), fading
--- into the sandy dirt paths that lead in. Each layer is one full voxel layer
--- (Y -4..0) so the surface sits exactly at ground level.
-Market.PLAZA_MATERIAL = Enum.Material.Brick
-Market.PLAZA_EDGE_MATERIAL = Enum.Material.Cobblestone
-Market.PLAZA_EDGE_WIDTH = 3.5
-local function paveTerrain()
-	local terrain = workspace:FindFirstChildOfClass("Terrain")
-	if not terrain then
-		return
-	end
-	local ok, err = pcall(function()
-		terrain:FillCylinder(CFrame.new(0, GY + 8, 0), 16, INNER_R + 1, Enum.Material.Air)
-		terrain:FillCylinder(CFrame.new(0, GY - 2, 0), 4, INNER_R + 1, Market.PLAZA_EDGE_MATERIAL)
-		terrain:FillCylinder(CFrame.new(0, GY - 2, 0), 4, INNER_R + 1 - Market.PLAZA_EDGE_WIDTH, Market.PLAZA_MATERIAL)
-	end)
-	if not ok then
-		warn("[Market] terrain paving failed:", err)
 	end
 end
 
@@ -1648,7 +1627,7 @@ local function polarCF(angle: number, r: number, away: boolean?): CFrame
 	return if away then f * CFrame.Angles(0, PI, 0) else f
 end
 
--- A themed cluster behind stall k (between the stall back and the lane),
+-- A themed cluster behind stall k (r 44..54, between the stall back and the lane),
 -- clear of the walkways at the gap angles (+-36 degrees from the stall).
 -- No plants: the market is a brick plaza. Imported props replace the part
 -- builds where they exist (bench, barrel, cart, crate stack, notice board).
@@ -1669,60 +1648,60 @@ local function backCluster(k: number, shop: any)
 	local kind = (k - 1) % 5 + 1
 	if kind == 1 then
 		-- A bench and a cafe table.
-		benchAt(atCF(13, 58, true))
-		local c = at(-14, 70)
+		benchAt(atCF(13, 45, true))
+		local c = at(-14, 49.6)
 		object("CafeTable", D, CFrame.new(c), function()
 			cafeSet(c, true, BUNTING[1])
 		end)
 	elseif kind == 2 then
 		-- Cafe corner: two tables with umbrellas and a barrel.
-		for i, spot in { { -10, 60 }, { 9, 68 } } do
+		for i, spot in { { -10, 45.7 }, { 9, 48.8 } } do
 			local c = at(spot[1], spot[2])
 			object("CafeTable", D, CFrame.new(c), function()
 				cafeSet(c, true, BUNTING[(k + i) % #BUNTING + 1])
 			end)
 		end
-		local bc = CFrame.new(at(-1, 76))
+		local bc = CFrame.new(at(-1, 49.5))
 		propOr("Prop_Barrel", bc, "Barrel", function()
 			barrel(bc, 0.9, "apples")
 		end)
 	elseif kind == 3 then
 		-- Produce cart and a water trough.
-		local cc = atCF(-8, 62) * CFrame.Angles(0, PI / 2, 0)
+		local cc = atCF(-8, 46.5) * CFrame.Angles(0, PI / 2, 0)
 		propOr("Prop_Cart", cc, "ProduceCart", function()
 			produceCart(cc)
 		end, 9)
-		local tb = atCF(6, 58, true)
+		local tb = atCF(6, 45, true)
 		object("WaterTrough", D, tb, function()
 			trough(tb, 4.0, true)
 		end)
 	elseif kind == 4 then
 		-- Hay bales, barrels and crates of produce.
-		local hb = atCF(-7, 62) * CFrame.Angles(0, 0.3, 0)
+		local hb = atCF(-7, 46.5) * CFrame.Angles(0, 0.3, 0)
 		object("RoundBales", D, hb, function()
 			roundBale(hb, 3.2)
 			roundBale(hb * CFrame.new(0, 0, 3.4) * CFrame.Angles(0, -0.5, 0), 3.0)
 		end)
-		local bb = CFrame.new(at(7, 61))
+		local bb = CFrame.new(at(7, 46.1))
 		propOr("Prop_Barrel", bb, "Barrels", function()
 			barrel(bb, 1.0, "carrots")
 			barrel(bb * CFrame.new(2.1, 0, 1.0), 0.9, "water")
 		end)
-		local cb = atCF(11, 71)
+		local cb = atCF(11, 50)
 		propOr("Prop_Crate_Stack", cb, "ProduceCrates", function()
 			crate(cb * CFrame.new(0, 0.8, 0), Vector3.new(2.6, 1.6, 1.8), "carrots")
 			crate(cb * CFrame.new(2.8, 0.8, 0.4) * CFrame.Angles(0, jit(10), 0), Vector3.new(2.6, 1.6, 1.8), "apples")
 			crate(cb * CFrame.new(1.4, 2.4, 0.2) * CFrame.Angles(0, jit(10), 0), Vector3.new(2.4, 1.4, 1.6), "potatoes")
 		end)
-		benchAt(atCF(-14, 72, true))
+		benchAt(atCF(-15, 50.4, true))
 	else
 		-- A bench, a cafe table and a board of the week's news.
-		benchAt(atCF(8, 60, true))
-		local c = at(13, 72)
+		benchAt(atCF(8, 45.7, true))
+		local c = at(16, 50.4)
 		object("CafeTable", D, CFrame.new(c), function()
 			cafeSet(c, true, BUNTING[3])
 		end)
-		local cbd = atCF(-14, 60, true)
+		local cbd = atCF(-14, 45.7, true)
 		propOr("Prop_NoticeBoard", cbd, "Chalkboard", function()
 			chalkboard(cbd, "Fresh stock\nevery day!")
 		end)
@@ -1731,7 +1710,7 @@ local function backCluster(k: number, shop: any)
 	local extras = { "Prop_Crate_A", "Prop_Sack_Pile", "Prop_Basket_Produce", "Prop_Barrel", "Prop_Planter" }
 	local name = extras[(k - 1) % #extras + 1]
 	if propTemplate(name) then
-		propOr(name, atCF(-2 + rng:NextNumber(-3, 3), 80, true) * CFrame.Angles(0, jit(25), 0), string.gsub(name, "^Prop_", ""), nil)
+		propOr(name, atCF(-2 + rng:NextNumber(-3, 3), 53.5, true) * CFrame.Angles(0, jit(25), 0), string.gsub(name, "^Prop_", ""), nil)
 	end
 	local _ = shop
 end
@@ -1740,7 +1719,6 @@ function Market.build(parent: Instance?): Folder
 	local root = parent or workspace
 	lightCount = 0
 	rng = Random.new(20261220)
-	paveTerrain()
 	local model = Build.folder("Market", nil)
 	cur = model
 
@@ -1816,7 +1794,7 @@ function Market.build(parent: Instance?): Folder
 	-- open); imported planters (no plants of their own) alternate with them.
 	for k = 1, STALL_COUNT do
 		local a = stallAngle(k)
-		local b = polarCF(a, 20)
+		local b = polarCF(a, 17.5)
 		if k % 2 == 0 and propTemplate("Prop_Planter") then
 			propOr("Prop_Planter", b, "Planter", nil)
 		else
@@ -1833,9 +1811,9 @@ function Market.build(parent: Instance?): Folder
 	end
 	for _, a in gaps do
 		local side = Vector3.new(math.cos(a), 0, -math.sin(a))
-		lamp("Post", polar(a, 27) + side * 5.5, -side)
+		lamp("Post", polar(a, 22) + side * 5.5, -side)
 	end
-	local archFrame = polarCF(0, 79)
+	local archFrame = polarCF(0, 55)
 	object("EntranceArch", D, archFrame, function()
 		entranceArch(archFrame)
 	end)
@@ -1846,7 +1824,7 @@ function Market.build(parent: Instance?): Folder
 	-- A market sign just inside the arch, greeting arrivals.
 	local signT = propTemplate("Prop_Market_Sign")
 	if signT then
-		local ms = spawnAsset(signT, polarCF(math.rad(10), 70, true), D, "MarketSign", nil)
+		local ms = spawnAsset(signT, polarCF(math.rad(12), 47, true), D, "MarketSign", nil)
 		local board = ms:FindFirstChild("Sign", true)
 		if board and board:IsA("BasePart") then
 			surfaceText(board, Enum.NormalId.Back, "Farmerville Market", COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
@@ -1860,7 +1838,7 @@ function Market.build(parent: Instance?): Folder
 	for g, a in gaps do
 		if g ~= 1 then
 			for _, side in { -1, 1 } do
-				local p = polar(a, 81.5) + Vector3.new(math.cos(a), 0, -math.sin(a)) * side * 7.5
+				local p = polar(a, 55.5) + Vector3.new(math.cos(a), 0, -math.sin(a)) * side * 7.5
 				local name = if side == 1 then "Prop_Bunting_Pole" else "Prop_Planter"
 				if propTemplate(name) then
 					propOr(name, facing(p, CENTER), string.gsub(name, "^Prop_", ""), nil)

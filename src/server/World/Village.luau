@@ -2,8 +2,8 @@
 --
 -- Runs after Terrain.build and Nature.build, before the market and the plots.
 -- Everything here dresses the six winding dirt paths (WorldLayout.PATHS,
--- painted into the terrain by Terrain.luau), the market lane ring, the creek
--- and the countryside between the market and the farm plots:
+-- painted into the terrain by Terrain.luau), the market lane ring and the
+-- countryside between the market and the farm plots:
 --
 --   * Path dressing: soft edge stones, rail fences on bends, signposts at
 --     junctions, prop vignettes (barrels, produce crates, carts, hay bales,
@@ -11,31 +11,29 @@
 --   * Plot fronts: a sandy connector from each path start to the claim edge
 --     (~26 studs), a timber farm gate with a "Plot N" sign just outside the
 --     claim, a mailbox.
---   * Footbridges at every WorldLayout.BRIDGES point.
 --   * About a dozen filler buildings with no gameplay purpose (cottages,
---     windmill, water mill on the creek, shed, greenhouse, well, hay barn,
---     orchard, vegetable garden, beehive garden), each facing a path and
---     linked to it by a stepping-stone footpath.
+--     windmill, shed, greenhouse, well, hay barn, orchard, vegetable garden,
+--     beehive garden), each facing a path and linked to it by a
+--     stepping-stone footpath. Buildings are sized for a 5-stud Roblox
+--     player (a cottage door is about 8 studs tall): see BUILDING_SCALE.
 --   * Trees, bushes, flowers, rocks and lamps come from imported assets via
 --     Shared.Util.Assets. If an asset category is not imported yet, nothing
 --     is placed for it (no placeholder geometry, no spheres anywhere).
 --
 -- Output (Studio-editable): Folder "Village" with sub-Folders. Every object
--- (one building, bench, bridge, gate, sign, cart...) is ONE Model directly in
+-- (one building, bench, gate, sign, cart...) is ONE Model directly in
 -- its folder with an invisible PrimaryPart "Root" whose pivot sits on the
 -- ground, so it moves as one piece. Loose single parts (edge stones, stepping
 -- stones, connector strips) sit directly in their folders. Moving parts are
 -- tagged sub-Models (FV_Spin) inside their building.
 --
 -- Imported building assets (Buildings/Building_*: cottages, shed,
--- greenhouse, well, beehives, hay barn, windmill with spinning "Blades",
--- water mill with a spinning "Wheel", footbridge stretched to each span)
+-- greenhouse, well, beehives, hay barn, windmill with spinning "Blades")
 -- replace the part-built structures when present (docs/ASSETS.md).
 --
 -- Nothing is placed inside a plot claim (plus its 10-stud margin and front
 -- approach, except each plot's own gate, connector, mailbox and lamp), no
--- nature goes in or near the market, and nothing goes in the creek water
--- (except the bridges). All lights have Shadows = false. Every random
+-- nature goes in or near the market. All lights have Shadows = false. Every random
 -- choice comes from fixed seeds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -400,12 +398,12 @@ end
 -- category has not been imported.
 -------------------------------------------------------------------------------
 local function plant(category: string, pos: Vector3, height: number, rng: Random, contains: string?, sink: number?): Model?
-	-- Never in a plot claim, the creek or the market; trees also keep off the paths.
+	-- Never in a plot claim or the market; trees also keep off the paths.
 	local x, z = pos.X, pos.Z
 	local r = if category == "Trees" then 3 elseif category == "Bushes" then 1.5 else 0.6
 	-- Plot claims (+ margin and front approach) and the market (+ margin)
 	-- never get nature.
-	if WL.inKeepOut(x, z, r) or WL.distanceToCreek(x, z, 40) < r + 1 then
+	if WL.inKeepOut(x, z, r) then
 		return nil
 	end
 	if category == "Trees" and WL.distanceToPath(x, z, 40) < 4 then
@@ -459,7 +457,6 @@ Village.BUILDING_ASSETS = {
 	beehives = { "Building_Beehives" },
 	haybarn = { "Building_HayBarn" },
 	windmill = { "Building_Windmill" },
-	watermill = { "Building_Watermill" },
 }
 local assetTurn: { [string]: number } = {}
 
@@ -508,17 +505,17 @@ local function fitScale(template: Instance, want: number?): number
 	return 1
 end
 
--- Spawns an imported asset with its base on `base` (a ground CFrame) and its
--- front facing base.LookVector.
-local function spawnAsset(template: Instance, base: CFrame, folder: Instance, name: string, want: number?): Model
-	local m = Assets.spawn(template, base * ANG(0, pi, 0), fitScale(template, want), folder)
+-- Spawns an imported asset with its base on `base` (a ground CFrame), its
+-- front facing base.LookVector, scaled by `scale`.
+local function spawnAsset(template: Instance, base: CFrame, folder: Instance, name: string, scale: number): Model
+	local m = Assets.spawn(template, base * ANG(0, pi, 0), scale, folder)
 	m.Name = name
 	return m
 end
 
--- Tags a spinning child (windmill "Blades", water mill "Wheel") for the
+-- Tags a spinning child (the windmill's "Blades") for the
 -- client Animator (FV_Spin). The spin axis is the part's thinnest horizontal
--- side (a wheel or a sail cross is flat along its axle).
+-- side (a sail cross is flat along its axle).
 local function tagSpin(m: Instance, childName: string, speed: number): boolean
 	local sub = m:FindFirstChild(childName, true)
 	if not sub then
@@ -537,6 +534,30 @@ local function tagSpin(m: Instance, childName: string, speed: number): boolean
 	sub:SetAttribute("SpinSpeed", speed)
 	sub:AddTag("FV_Spin")
 	return true
+end
+
+-- Scales a part-built object Model by k about `pivot` (its ground CFrame):
+-- every part's size and offset from the pivot, light ranges and attachment
+-- offsets. Its Root keeps the pivot.
+local function scaleObject(m: Model, pivot: CFrame, k: number)
+	if k == 1 then
+		return
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= k
+			d.CFrame = pivot * CF(rel.Position * k) * rel.Rotation
+		elseif d:IsA("Attachment") then
+			d.Position *= k
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			d.Range = math.min(d.Range * k, 60)
+		end
+	end
+	local root = m.PrimaryPart
+	if root then
+		root.PivotOffset = root.CFrame:ToObjectSpace(pivot)
+	end
 end
 
 -------------------------------------------------------------------------------
@@ -585,32 +606,13 @@ end
 -------------------------------------------------------------------------------
 -- Layout queries
 -------------------------------------------------------------------------------
-local bridgeZones: { { x: number, z: number, r: number } } = {}
-
-local function nearBridge(x: number, z: number, extra: number): boolean
-	for _, b in bridgeZones do
-		local dx, dz = x - b.x, z - b.z
-		local r = b.r + extra
-		if dx * dx + dz * dz < r * r then
-			return true
-		end
-	end
-	return false
-end
-
 -- True if a prop of radius r centred at (x, z) stays clear of plot claims, the
--- market, the creek (and its banks), bridges and (with pathMin) the paths.
+-- market and (with pathMin) the paths.
 local function clearAt(x: number, z: number, r: number, pathMin: number?): boolean
 	if WL.distanceToMarket(x, z) < r + 0.5 then
 		return false
 	end
 	if WL.inPlotKeepOut(x, z, r) then
-		return false
-	end
-	if WL.distanceToCreek(x, z, 60) < r + WL.CREEK_BANK + 1.5 then
-		return false
-	end
-	if nearBridge(x, z, r) then
 		return false
 	end
 	if pathMin and WL.distanceToPath(x, z, 60) < r + pathMin then
@@ -1101,200 +1103,6 @@ local function plotGate(plot, path, rng: Random)
 	end
 	occAdd(lp.X, lp.Z, 1.2)
 	return gate
-end
-
--------------------------------------------------------------------------------
--- Footbridges
--------------------------------------------------------------------------------
-local function creekTangentAt(x: number, z: number): Vector2
-	local best, bd = V2(1, 0), math.huge
-	local pts = WL.CREEK
-	for i = 1, #pts - 1 do
-		local a, b = pts[i], pts[i + 1]
-		local ab = b - a
-		local l2 = ab:Dot(ab)
-		if l2 > 0 then
-			local t = math.clamp(((x - a.X) * ab.X + (z - a.Y) * ab.Y) / l2, 0, 1)
-			local px, pz = a.X + ab.X * t, a.Y + ab.Y * t
-			local d = (px - x) ^ 2 + (pz - z) ^ 2
-			if d < bd then
-				bd, best = d, ab.Unit
-			end
-		end
-	end
-	return best
-end
-
--- Imported footbridge (Building_Footbridge: deck along its local Z, about 30
--- studs long and 8 wide). It is stretched along Z to `span` studs (parts are
--- lengthened, not scaled up, so the deck keeps its width and height) and laid
--- along the path direction D, its base on the lower bank.
-local function assetBridge(template: Instance, index: number, center: Vector3, D: Vector3, span: number, baseY: number): Model
-	local rot = CFrame.lookAt(Vector3.zero, D).Rotation -- local Z along the path (deck is symmetric)
-	local m = Assets.spawn(template, CF(center.X, baseY - 0.3, center.Z) * rot, 1, nil)
-	m.Name = "Bridge_" .. index
-	local bbCf, bbSize = m:GetBoundingBox()
-	local frameCF = CF(bbCf.Position) * rot
-	local length = bbSize.Z
-	if length > 1 then
-		local k = span / length
-		for _, d in m:GetDescendants() do
-			if d:IsA("BasePart") then
-				local lc = frameCF:ToObjectSpace(d.CFrame)
-				-- How much each of the part's own axes lies along the deck.
-				local along = lc:VectorToObjectSpace(Vector3.zAxis)
-				local function f(c: number): number
-					return 1 + (k - 1) * c * c
-				end
-				d.Size = V3(d.Size.X * f(along.X), d.Size.Y * f(along.Y), d.Size.Z * f(along.Z))
-				d.CFrame = frameCF * (CF(lc.X, lc.Y, lc.Z * k) * lc.Rotation)
-			end
-		end
-		m:SetAttribute("SpanScale", k)
-	end
-	m.Parent = F.bridges
-	return m
-end
-
-local function footbridge(info, index: number, rng: Random)
-	local pos = info.position
-	local ang = info.pathAngle
-	local D = V3(sin(ang), 0, cos(ang))
-	local tan = creekTangentAt(pos.X, pos.Y)
-	local sinT = abs(D.X * tan.Y - D.Z * tan.X)
-	local crossing = (WL.CREEK_WIDTH + 2 * WL.CREEK_BANK) / max(sinT, 0.55)
-	local H = math.clamp(crossing / 2 + 5, 16, 34)
-	local rise = math.clamp(H * 0.17, 2.4, 4.2)
-	local deckW = 9
-	local endA = pos - V2(D.X, D.Z) * H
-	local endB = pos + V2(D.X, D.Z) * H
-	local yA = ground(endA.X, endA.Y)
-	local yB = ground(endB.X, endB.Y)
-	local center = V3(pos.X, (yA + yB) / 2, pos.Y)
-	local bcf = CFrame.lookAt(center, center + D) -- local -Z = along the path
-	local function deckY(v: number): number
-		local t = (v + H) / (2 * H)
-		local base = yA + (yB - yA) * t
-		return base + 0.2 + rise * (1 - (v / H) ^ 2)
-	end
-	local function P3(u: number, y: number, v: number): Vector3
-		local p = bcf * V3(u, 0, -v)
-		return V3(p.X, y, p.Z)
-	end
-	local corners = {}
-	for _, sv in { -1, 1 } do
-		for _, su in { -1, 1 } do
-			table.insert(corners, { su = su, sv = sv, p = P3(su * (deckW / 2 + 3.2), 0, sv * (H + 1.0)) })
-		end
-	end
-	local template = Assets.get("Buildings", "Building_Footbridge")
-	local m: Model
-	if template then
-		m = assetBridge(template, index, center, D, 2 * H + 2, min(yA, yB))
-	else
-		m = object("Bridge_" .. index, F.bridges, bcf, function(m)
-			local wood = vary(PAL.timber, rng)
-			local dark = vary(PAL.timberDark, rng)
-			local N = ceil(2 * H / 2.1)
-			local step = 2 * H / N
-			for i = 0, N - 1 do
-				local v0 = -H + i * step
-				local v1 = v0 + step
-				local a = P3(0, deckY(v0), v0)
-				local b = P3(0, deckY(v1), v1)
-				local dir = (b - a).Unit
-				local nrm = (bcf.RightVector):Cross(dir)
-				if nrm.Y < 0 then
-					nrm = -nrm
-				end
-				local plank = SLAB(m, a - nrm * 0.3, b - nrm * 0.3 + dir * 0.06, deckW, 0.6, nrm, vary(wood, rng, 0.01, 0.04, 0.07), MAT.Wood, 2)
-				if plank then
-					plank.Name = "Deck"
-					plank.CanCollide = true
-				end
-				Build.throttle()
-			end
-			-- Fascia beams along both deck edges.
-			for _, su in { -1, 1 } do
-				local prev: Vector3? = nil
-				for i = 0, 8 do
-					local v = -H + i * (2 * H / 8)
-					local p = P3(su * (deckW / 2 + 0.1), deckY(v) - 0.65, v)
-					if prev then
-						SLAB(m, prev, p, 0.5, 0.9, nil, dark, MAT.Wood)
-					end
-					prev = p
-				end
-			end
-			-- Under-arch beams following the arc.
-			for _, su in { -0.3, 0.3 } do
-				local prev: Vector3? = nil
-				for i = 0, 6 do
-					local v = -H * 0.85 + i * (H * 1.7 / 6)
-					local p = P3(su * deckW, deckY(v) - 1.4 - 0.5 * (1 - (v / H) ^ 2), v)
-					if prev then
-						ROD(m, prev, p, 0.8, dark, MAT.Wood)
-					end
-					prev = p
-				end
-			end
-			-- Stone abutments at both ends, reaching down into the bank.
-			for _, sv in { -1, 1 } do
-				local v = sv * (H - 1.5)
-				local y = deckY(v)
-				local c = P3(0, 0, v)
-				local gy = ground(c.X, c.Z)
-				local bottom = min(gy, y - 1.6) - 1.2
-				local h = y - 0.2 - bottom
-				P(m, V3(deckW + 2.4, h, 3.2), bcf.Rotation + V3(c.X, bottom + h / 2, c.Z), vary(PAL.stone, rng), MAT.Limestone, 2)
-				for _, su in { -1, 1 } do
-					local pc = P3(su * (deckW / 2 + 1.2), 0, v)
-					P(m, V3(2.6, h + 0.6, 3.4), bcf.Rotation + V3(pc.X, bottom + (h + 0.6) / 2, pc.Z), vary(PAL.stoneWarm, rng), MAT.Limestone, 2)
-				end
-			end
-			-- Railings: square posts following the arch, a top rail and a mid rail.
-			local postN = ceil(2 * H / 4.4)
-			for _, su in { -1, 1 } do
-				local prevTop: Vector3? = nil
-				local prevMid: Vector3? = nil
-				for i = 0, postN do
-					local v = -H + 1.2 + i * ((2 * H - 2.4) / postN)
-					local y = deckY(v)
-					local u = su * (deckW / 2 - 0.35)
-					local isEnd = i == 0 or i == postN
-					local hPost = if isEnd then 4.2 else 3.4
-					local w = if isEnd then 0.8 else 0.5
-					P(m, V3(w, hPost, w), bcf.Rotation + P3(u, y + hPost / 2 - 0.1, v), wood, MAT.Wood, 2)
-					P(m, V3(w + 0.25, 0.25, w + 0.25), bcf.Rotation + P3(u, y + hPost - 0.05, v), dark, MAT.Wood)
-					local top = P3(u, y + 3.1, v)
-					local mid = P3(u, y + 1.7, v)
-					if prevTop then
-						SLAB(m, prevTop, top, 0.42, 0.32, nil, wood, MAT.Wood, 2)
-						ROD(m, prevMid :: Vector3, mid, 0.26, wood, MAT.Wood)
-					end
-					prevTop, prevMid = top, mid
-				end
-			end
-		end)
-	end
-	m:SetAttribute("BridgeIndex", index)
-	m:SetAttribute("BridgeX", pos.X)
-	m:SetAttribute("BridgeZ", pos.Y)
-	-- Garden lamps on two diagonal corners, flowers on the others.
-	for _, c in corners do
-		local p = c.p
-		if WL.distanceToCreek(p.X, p.Z, 40) > 1 and WL.distanceToPath(p.X, p.Z, 40) > 0.6 then
-			if c.su == c.sv then
-				lamp("Garden", gp(p.X, p.Z), -D * c.sv, rng)
-			else
-				plant("Flowers", gp(p.X, p.Z), 1.8, rng)
-				plant("Bushes", gp(p.X + D.X * c.sv * 2.5, p.Z + D.Z * c.sv * 2.5), 3.2, rng)
-			end
-		end
-	end
-	table.insert(bridgeZones, { x = pos.X, z = pos.Y, r = H + 4 })
-	occAdd(pos.X, pos.Y, H + 3)
-	return m
 end
 
 -------------------------------------------------------------------------------
@@ -1854,105 +1662,50 @@ function Structures.windmill(m, cf: CFrame, rng: Random, depth: number, G)
 	prop("Crate", G(4.2, -7.4) * ANG(0, 0.3, 0), rng, "grain")
 end
 
--- Water mill: house on the bank, wheel (FV_Spin) at its back over the water edge.
-function Structures.watermill(m, cf: CFrame, rng: Random, depth: number, G, extra)
-	local W, D, H = 13, 10, 8
-	local wheelZ = extra and extra.wheelZ or (D / 2 + 3)
-	plinth(m, cf, W + 1.2, D + 1.2, depth, rng)
-	P(m, V3(W, 2.6, D), cf * CF(0, 1.3, 0), vary(PAL.stone, rng), MAT.Limestone, true)
-	P(m, V3(W - 0.2, H - 2.6, D - 0.2), cf * CF(0, 2.6 + (H - 2.6) / 2, 0), vary(PAL.cream, rng), MAT.Plaster, true)
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			P(m, V3(0.9, H - 2.6, 0.9), cf * CF(sx * (W / 2 - 0.1), 2.6 + (H - 2.6) / 2, sz * (D / 2 - 0.1)), vary(PAL.timber, rng), MAT.Wood)
-		end
-	end
-	for _, sz in { -1, 1 } do
-		P(m, V3(W, 0.55, 0.55), cf * CF(0, 2.6, sz * D / 2), vary(PAL.timber, rng), MAT.Wood)
-	end
-	gableRoof(m, cf, W - 0.2, D - 0.2, H, 4.6, 1.2, PAL.roofTerra, rng)
-	local paint = pick(rng, PAINT_COLORS)
-	local face = CFrame.lookAt((cf * CF(0, 0, -D / 2)).Position, (cf * CF(0, 0, -D / 2 - 1)).Position)
-	door(m, face, 2.8, 5.6, paint, rng)
-	wallLantern(m, face * CF(-2.4, 5.0, 0), rng)
-	for _, sx in { -1, 1 } do
-		local wf = CFrame.lookAt((cf * CF(sx * 4, 5.0, -D / 2)).Position, (cf * CF(sx * 4, 5.0, -D / 2 - 1)).Position)
-		window(m, wf, 2.0, 2.0, true, rng, paint)
-	end
-	-- Wheel (tagged sub-Model).
-	local wheelY = extra and extra.wheelY or 4.4
-	local wc = cf * V3(-W * 0.15, 0, wheelZ)
-	local hub = CFrame.lookAt(V3(wc.X, wheelY, wc.Z), V3(wc.X, wheelY, wc.Z) + cf.LookVector)
-	local wheel = Build.model("Wheel", m)
-	local R1 = 5.4
-	local wood = vary(PAL.timber, rng)
-	CY(wheel, 3.0, 1.2, hub * ANG(pi / 2, 0, 0), vary(PAL.timberDark, rng), MAT.Wood)
-	for _, sz in { -1.1, 1.1 } do
-		local prev: Vector3? = nil
-		for i = 0, 10 do
-			local a = i / 10 * pi * 2
-			local p = hub * V3(cos(a) * R1, sin(a) * R1, sz)
-			if prev then
-				ROD(wheel, prev, p, 0.45, wood, MAT.Wood)
-			end
-			prev = p
-		end
-		for i = 0, 2 do
-			local a = i / 3 * pi
-			ROD(wheel, hub * V3(cos(a) * R1, sin(a) * R1, sz), hub * V3(-cos(a) * R1, -sin(a) * R1, sz), 0.35, vary(PAL.timberDark, rng), MAT.Wood)
-		end
-	end
-	for i = 0, 9 do
-		local a = (i + 0.5) / 10 * pi * 2
-		local c = hub * CF(cos(a) * (R1 - 0.2), sin(a) * (R1 - 0.2), 0) * ANG(0, 0, a)
-		P(wheel, V3(1.3, 0.2, 2.4), c, vary(wood, rng, 0.01, 0.03, 0.05), MAT.Wood)
-	end
-	wheel.WorldPivot = hub
-	wheel:SetAttribute("SpinAxis", Vector3.zAxis)
-	wheel:SetAttribute("SpinSpeed", -24)
-	wheel:AddTag("FV_Spin")
-	-- Axle from the wall.
-	ROD(m, cf * V3(-W * 0.15, wheelY - cf.Position.Y, D / 2), V3(wc.X, wheelY, wc.Z), 0.7, vary(PAL.timberDark, rng), MAT.Wood)
-	-- Flume delivering water over the top of the wheel.
-	local topY = wheelY + R1 + 0.9
-	local fa = cf * V3(-W * 0.15 + 1.0, 0, wheelZ)
-	local fb = cf * V3(W * 0.55, 0, wheelZ)
-	local a3, b3 = V3(fa.X, topY, fa.Z), V3(fb.X, topY + 0.6, fb.Z)
-	SLAB(m, a3, b3, 1.8, 0.25, UP, wood, MAT.Wood)
-	for _, sz in { -0.85, 0.85 } do
-		local off = cf.LookVector * sz
-		SLAB(m, a3 + off + V3(0, 0.45, 0), b3 + off + V3(0, 0.45, 0), 0.2, 0.8, UP, wood, MAT.Wood)
-	end
-	local wtr = SLAB(m, a3 + V3(0, 0.3, 0), b3 + V3(0, 0.3, 0), 1.4, 0.12, UP, PAL.waterLight, MAT.Glass)
-	if wtr then
-		wtr.Name = "Water"
-		wtr.Transparency = 0.35
-	end
-	local fall = P(m, V3(0.15, 1.4, 1.2), CF(a3 + V3(0, -0.5, 0)) * cf.Rotation, RGB(196, 234, 240), MAT.Glass)
-	fall.Name = "Water"
-	fall.Transparency = 0.45
-	local postBase = V3(fb.X, ground(fb.X, fb.Z) - 0.6, fb.Z)
-	P(m, V3(0.6, topY + 0.5 - postBase.Y, 0.6), CF((postBase + V3(fb.X, topY + 0.5, fb.Z)) / 2) * cf.Rotation, wood, MAT.Wood, 2)
-	-- Grain sacks and a crate at the front.
-	for k = 1, 3 do
-		local g = G(-W / 2 - 1.5 + k * 0.4, -D / 2 - 1.2 - k * 0.6)
-		CY(m, 1.6, 1.4, g * CF(0, 0.8, 0), vary(RGB(226, 212, 176), rng), MAT.Fabric)
-		CY(m, 0.4, 0.8, g * CF(0, 1.8, 0), vary(RGB(226, 212, 176), rng), MAT.Fabric)
-	end
-	prop("Crate", G(W / 2 + 1.9, -D / 2 + 1), rng, "grain")
-end
-
--- Footprint radius, half-extents (for grounding) and builder for each kind.
+-- Footprint radius, half-extents (for grounding) and builder for each kind, at
+-- the size the part-built structures are designed at. `scale` sizes the
+-- building for a 5-stud Roblox player (BUILDING_SCALE below): the imported
+-- asset is scaled by it, the part build is built at design size and then
+-- scaled about its base, and the footprint (radius, hx, hz) used for spacing
+-- and grounding is scaled too.
 local KINDS = {
 	cottage = { radius = 16, hx = 10.5, hz = 8, build = Structures.cottage, plinth = true, name = "Cottage" },
 	shed = { radius = 8, hx = 5, hz = 4, build = Structures.shed, plinth = true, name = "Shed" },
-	greenhouse = { radius = 11, hx = 7.5, hz = 5, build = Structures.greenhouse, plinth = true, name = "Greenhouse" },
-	well = { radius = 6.5, hx = 3.2, hz = 3.2, build = Structures.well, plinth = true, name = "Well" },
+	greenhouse = { radius = 11, hx = 7.5, hz = 5.3, build = Structures.greenhouse, plinth = true, name = "Greenhouse" },
+	well = { radius = 6.5, hx = 3.4, hz = 3.2, build = Structures.well, plinth = true, name = "Well" },
 	beehives = { radius = 11, hx = 6, hz = 6, build = Structures.beehives, plinth = false, name = "BeehiveGarden" },
-	haybarn = { radius = 14, hx = 8, hz = 5.5, build = Structures.haybarn, plinth = false, name = "HayBarn" },
-	orchard = { radius = 19, hx = 15, hz = 17, build = Structures.orchard, plinth = false, name = "Orchard" },
-	vegetables = { radius = 13, hx = 9, hz = 10, build = Structures.vegetables, plinth = false, name = "VegetableGarden" },
-	windmill = { radius = 16, hx = 7, hz = 7, build = Structures.windmill, plinth = true, name = "Windmill" },
+	haybarn = { radius = 13, hx = 10, hz = 7.5, build = Structures.haybarn, plinth = false, name = "HayBarn" },
+	orchard = { radius = 22, hx = 16.6, hz = 17, build = Structures.orchard, plinth = false, name = "Orchard" },
+	vegetables = { radius = 19, hx = 14.3, hz = 14.1, build = Structures.vegetables, plinth = false, name = "VegetableGarden" },
+	windmill = { radius = 16, hx = 7.8, hz = 7.8, build = Structures.windmill, plinth = true, name = "Windmill" },
 }
+
+-- Size multipliers. The Building_* assets were modelled at 1 stud = 1 m, which
+-- reads small next to a 5-stud Roblox player: at 1.4x a cottage door is about
+-- 8 studs tall. Buildings with doors (cottages, shed, greenhouse, hay barn,
+-- windmill) all get 1.4x so they stay in proportion with each other; the
+-- well and the beehive stands are waist-to-chest-high objects already, so
+-- they grow less. The orchard and vegetable garden are planted plots (trees
+-- and beds at their natural size) and are not scaled.
+Village.BUILDING_SCALE = {
+	cottage = 1.4,
+	shed = 1.4,
+	greenhouse = 1.4,
+	haybarn = 1.4,
+	windmill = 1.4,
+	well = 1.25,
+	beehives = 1.2,
+	orchard = 1,
+	vegetables = 1,
+}
+for kindName, kind in KINDS do
+	local k = Village.BUILDING_SCALE[kindName] or 1
+	kind.scale = k
+	kind.designHx, kind.designHz = kind.hx, kind.hz
+	kind.radius *= k
+	kind.hx *= k
+	kind.hz *= k
+end
 
 -------------------------------------------------------------------------------
 -- Build
@@ -1963,14 +1716,12 @@ function Village.build(parent: Instance?): Folder
 	root:SetAttribute("UsesTerrainHeights", terrainModule ~= nil)
 	table.clear(occ)
 	table.clear(lamps)
-	table.clear(bridgeZones)
 	table.clear(mounds)
 	-- Keep the spawn pad clear.
 	local spawnPos = WL.SPAWN_CFRAME.Position
 	occAdd(spawnPos.X, spawnPos.Z, 12)
 
 	F.buildings = Build.folder("Buildings", root)
-	F.bridges = Build.folder("Bridges", root)
 	F.gates = Build.folder("Gates", root)
 	F.signs = Build.folder("Signposts", root)
 	F.props = Build.folder("Props", root)
@@ -2040,14 +1791,6 @@ function Village.build(parent: Instance?): Folder
 			end
 		end
 		return false
-	end
-
-	-- 2. Bridges.
-	do
-		local rng = Random.new(SEED + 1)
-		for i, b in WL.BRIDGES do
-			footbridge(b, i, rng)
-		end
 	end
 
 	-- 3. Plot gates.
@@ -2306,12 +2049,12 @@ function Village.build(parent: Instance?): Folder
 			while t < len - 2 do
 				local wob = (if k % 2 == 0 then 1 else -1) * 0.45 + sin(t * 0.15) * 0.6
 				local p = a + dir * t + nrm * wob
-				if not WL.inPlotKeepOut(p.X, p.Y, 1) and WL.distanceToCreek(p.X, p.Y, 40) > WL.CREEK_BANK + 1 and WL.distanceToPath(p.X, p.Y, 40) > -0.5 and WL.distanceToMarket(p.X, p.Y) > 1 then
+				if not WL.inPlotKeepOut(p.X, p.Y, 1) and WL.distanceToPath(p.X, p.Y, 40) > -0.5 and WL.distanceToMarket(p.X, p.Y) > 1 then
 					local st = CY(F.footpaths, 0.25, rng:NextNumber(1.7, 2.3), CF(p.X, ground(p.X, p.Y) + 0.05, p.Y), vary(PAL.stoneWarm, rng, 0.02, 0.04, 0.05), MAT.Limestone)
 					st.Name = "SteppingStone"
 					if rng:NextNumber() < 0.2 then
 						local q = p + nrm * (if wob > 0 then 2.0 else -2.0)
-						if WL.distanceToPath(q.X, q.Y, 40) > 1 and WL.distanceToPlot(q.X, q.Y) > 2 and WL.distanceToCreek(q.X, q.Y, 40) > WL.CREEK_BANK + 1 then
+						if WL.distanceToPath(q.X, q.Y, 40) > 1 and WL.distanceToPlot(q.X, q.Y) > 2 then
 							plant("Flowers", gp(q.X, q.Y), 1.5, rng)
 						end
 					end
@@ -2339,10 +2082,7 @@ function Village.build(parent: Instance?): Folder
 					if dPlot > 18 then
 						local dPath = WL.distanceToPath(jx, jz, 160)
 						if dPath > 12 and dPath < 80 then
-							local dCreek = WL.distanceToCreek(jx, jz, 120)
-							if dCreek > 18 then
-								table.insert(candidates, { x = jx, z = jz, dPlot = dPlot, dPath = dPath, dCreek = dCreek, r = r, jitter = rng:NextNumber(0, 18) })
-							end
+							table.insert(candidates, { x = jx, z = jz, dPlot = dPlot, dPath = dPath, r = r, jitter = rng:NextNumber(0, 18) })
 						end
 					end
 				end
@@ -2354,13 +2094,10 @@ function Village.build(parent: Instance?): Folder
 		local placedList = {}
 		local function siteOK(c, kind): boolean
 			local rad0 = kind.radius
-			if c.dPlot < rad0 + 12 or c.dPath < rad0 + 6 or c.dCreek < rad0 + 10 then
+			if c.dPlot < rad0 + 12 or c.dPath < rad0 + 6 then
 				return false
 			end
 			if WL.distanceToMarket(c.x, c.z) < rad0 + 10 then
-				return false
-			end
-			if nearBridge(c.x, c.z, rad0 + 12) then
 				return false
 			end
 			if nearTrunk(c.x, c.z, rad0) then
@@ -2408,17 +2145,49 @@ function Village.build(parent: Instance?): Folder
 			local m: Model
 			if template then
 				-- Imported building: same spot and facing, base just below the
-				-- lowest ground under the footprint so no corner floats.
-				m = spawnAsset(template, CF(c.x, gmin - 0.1, c.z) * flat.Rotation, F.buildings, kind.name, max(kind.hx, kind.hz) * 2)
+				-- lowest ground under the footprint so no corner floats. Brought
+				-- to its design size if it is far off, then scaled by kind.scale.
+				local k = fitScale(template, max(kind.designHx, kind.designHz) * 2) * kind.scale
+				m = spawnAsset(template, CF(c.x, gmin - 0.1, c.z) * flat.Rotation, F.buildings, kind.name, k)
 				m:SetAttribute("FV_Building", true)
 				if kindName == "windmill" then
 					tagSpin(m, "Blades", 18)
 				end
 			else
+				-- Part build: built at design size, then scaled about its base.
+				-- The props, pots and plants it sets round itself (separate
+				-- objects at player size) move out with it.
+				local k = kind.scale
+				local extras = {}
+				for _, folder in { F.props, F.plants, F.lamps } do
+					for _, ch in folder:GetChildren() do
+						extras[ch] = true
+					end
+				end
 				m = object(kind.name, F.buildings, cf, function(m)
-					kind.build(m, cf, Random.new(SEED + 1000 + placed * 37), depth, makeG(cf))
+					kind.build(m, cf, Random.new(SEED + 1000 + placed * 37), depth / k, makeG(cf))
 				end)
+				scaleObject(m, cf, k)
+				if k ~= 1 then
+					for _, folder in { F.props, F.plants, F.lamps } do
+						for _, ch in folder:GetChildren() do
+							if not extras[ch] and (ch:IsA("Model") or ch:IsA("BasePart")) then
+								local pv = ch:GetPivot()
+								local rel = cf:PointToObjectSpace(pv.Position)
+								local p = cf * V3(rel.X * k, 0, rel.Z * k)
+								if WL.inKeepOut(p.X, p.Z, 1) or WL.distanceToPath(p.X, p.Z, 40) < 1 then
+									-- Pushed onto a path or plot land: drop it.
+									ch:Destroy()
+								else
+									local lift = pv.Position.Y - ground(pv.Position.X, pv.Position.Z)
+									ch:PivotTo(CF(p.X, ground(p.X, p.Z) + lift, p.Z) * pv.Rotation)
+								end
+							end
+						end
+					end
+				end
 			end
+			m:SetAttribute("BuildingScale", kind.scale)
 			occAdd(c.x, c.z, kind.radius)
 			placed += 1
 			table.insert(placedList, { x = c.x, z = c.z, kind = kindName })
@@ -2473,108 +2242,6 @@ function Village.build(parent: Instance?): Folder
 			Build.throttle(2)
 		end
 
-		-- Water mill on the creek bank (wheel at the water's edge).
-		do
-			local kind = { radius = 12, hx = 7.5, hz = 6 }
-			local cl = makeLine(WL.CREEK, WL.CREEK_WIDTH, false, nil, -1)
-			local wheelDist = WL.CREEK_WIDTH / 2 + 2.0
-			local houseDist = WL.CREEK_WIDTH / 2 + WL.CREEK_BANK + 1.5 + 5
-			local best, bestScore = nil, math.huge
-			local s = 40
-			while s < cl.len - 40 do
-				local c = lineAt(cl, s)
-				local d = lineDir(cl, s, 6)
-				for _, side in { -1, 1 } do
-					local n = leftOf(d) * side
-					local hx, hz = c.X + n.X * houseDist, c.Y + n.Z * houseDist
-					local r = sqrt(hx * hx + hz * hz)
-					if r < 430 and WL.distanceToMarket(hx, hz) > 30 then
-						local dPlot = WL.distanceToPlot(hx, hz)
-						local dPath = WL.distanceToPath(hx, hz, 160)
-						if dPlot > 26 and dPath > 20 and dPath < 80 and not nearBridge(hx, hz, 30) and not nearTrunk(hx, hz, 10) and occFree(hx, hz, 24) then
-							local okCurve = true
-							for _, ds in { -10, -6, -3, 0, 3, 6, 10 } do
-								local qx = c.X + n.X * wheelDist + d.X * ds
-								local qz = c.Y + n.Z * wheelDist + d.Y * ds
-								if WL.distanceToCreek(qx, qz, 40) < 1.6 then
-									okCurve = false
-									break
-								end
-							end
-							if okCurve then
-								local score = dPath + r * 0.05
-								if score < bestScore then
-									bestScore = score
-									best = { x = hx, z = hz, n = n }
-								end
-							end
-						end
-					end
-				end
-				s += 12
-			end
-			if best then
-				-- Front faces the land, back (and the wheel) faces the creek.
-				local flat = CFrame.lookAt(V3(best.x, 0, best.z), V3(best.x, 0, best.z) + best.n)
-				local gmin, gmax = math.huge, -math.huge
-				for _, sx in { -1, 0, 1 } do
-					for _, sz in { -1, 0, 1 } do
-						local p = flat * V3(sx * kind.hx, 0, sz * kind.hz)
-						local h = ground(p.X, p.Z)
-						gmin, gmax = min(gmin, h), max(gmax, h)
-					end
-				end
-				local floorY = gmax + 0.35
-				local cf = CF(best.x, floorY, best.z) * flat.Rotation
-				local wheelZ = houseDist - wheelDist
-				local wc = cf * V3(0, 0, wheelZ)
-				local bankY = ground(wc.X, wc.Z)
-				local extra = { wheelZ = wheelZ, wheelY = max(bankY, -1.5) + 5.4 + 0.3 }
-				local template = buildingTemplate("watermill")
-				local mill: Model
-				if template then
-					-- The imported mill has its wheel on its +X side: turn that
-					-- side to the creek and slide the mill so the wheel hangs
-					-- over the water's edge; its front then runs along the bank.
-					local wheelX = 6.75
-					local wheelPart = template:FindFirstChild("Wheel", true)
-					if wheelPart and wheelPart:IsA("BasePart") then
-						local tcf = if template:IsA("Model") then (template :: Model):GetBoundingBox() else (template :: BasePart).CFrame
-						wheelX = tcf:PointToObjectSpace(wheelPart.CFrame.Position).X
-					end
-					local creekPt = V3(best.x, 0, best.z) - best.n * houseDist
-					local centre = creekPt + best.n * (wheelDist + wheelX)
-					local look = V3(best.n.Z, 0, -best.n.X)
-					local low = math.huge
-					for _, lx in { -8, -3, 2 } do
-						for _, lz in { -6, 0, 6 } do
-							local p = centre + (-best.n) * -lx + look * lz
-							low = min(low, ground(p.X, p.Z))
-						end
-					end
-					local baseCF = CFrame.lookAt(V3(centre.X, low - 0.1, centre.Z), V3(centre.X, low - 0.1, centre.Z) + look)
-					mill = spawnAsset(template, baseCF, F.buildings, "WaterMill", 20)
-					mill:SetAttribute("FV_Building", true)
-					tagSpin(mill, "Wheel", -24)
-				else
-					mill = object("WaterMill", F.buildings, cf, function(m)
-						Structures.watermill(m, cf, Random.new(SEED + 900), floorY - gmin + 0.8, makeG(cf), extra)
-					end)
-				end
-				-- On the creek bank: the ground snap would see the channel bed.
-				mill:SetAttribute("FV_NoSnap", true)
-				occAdd(best.x, best.z, 14)
-				placed += 1
-				local np = nearestPathPoint(best.x, best.z)
-				if np then
-					local frontPt = cf * V3(0, 0, -(kind.hz + 2.5))
-					local dir2 = V2(np.X - frontPt.X, np.Y - frontPt.Z)
-					if dir2.Magnitude > 1 then
-						footpath(frontPt, np - dir2.Unit * (WL.PATH_WIDTH / 2 - 0.5))
-					end
-				end
-			end
-		end
 		root:SetAttribute("FillerBuildings", placed)
 		root:SetAttribute("NatureObstacles", #trunks)
 	end
@@ -2690,7 +2357,7 @@ function Village.build(parent: Instance?): Folder
 						local x, z = c.X + n.X * off, c.Y + n.Z * off
 						local dp = WL.distanceToPath(x, z, 30)
 						if dp > -1.0 and not WL.inPlotKeepOut(x, z, 0.8) and WL.distanceToMarket(x, z) > -7.5
-							and WL.distanceToCreek(x, z, 40) > WL.CREEK_BANK + 0.5 and not nearBridge(x, z, 1) and occFree(x, z, 0.8) then
+							and occFree(x, z, 0.8) then
 							edgeStone(F.edging, gp(x, z), rng)
 							occAdd(x, z, 0.8)
 						end

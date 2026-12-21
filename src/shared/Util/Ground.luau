@@ -62,8 +62,8 @@ function Ground.available(): boolean
 	return Ground.override ~= nil or terrainParams() ~= nil
 end
 
--- Y of the visible terrain surface at (x, z) (water ignored: you stand on the
--- creek bed), or nil if nothing was hit (no terrain there, or no physics).
+-- Y of the visible terrain surface at (x, z) (terrain water is ignored), or
+-- nil if nothing was hit (no terrain there, or no physics).
 function Ground.terrainY(x: number, z: number): number?
 	local override = Ground.override
 	if override then
@@ -215,7 +215,7 @@ function Ground.characterCFrame(character: Instance?, position: Vector3, look: V
 	local groundY = position.Y
 	if g ~= nil and g > groundY - 8 then
 		-- Stand on whichever is higher: the terrain or the floor we were given
-		-- (a bridge deck or a stone pad flush with the ground).
+		-- (a deck or a stone pad flush with the ground).
 		groundY = math.max(groundY, g)
 	end
 	local p = Vector3.new(position.X, groundY + Ground.feetToPivot(character), position.Z)
