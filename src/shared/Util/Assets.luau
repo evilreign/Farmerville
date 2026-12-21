@@ -88,6 +88,9 @@ function Assets.pick(category: string, rng: Random, contains: string?): Instance
 	return list[rng:NextInteger(1, #list)]
 end
 
+-- Categories whose whole mesh is see-through cards (leaf clumps, petals, blades).
+local SOFT = { Bushes = true, Flowers = true, Grass = true }
+
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
 -- collide, glowing lamp parts get a warm light. Category tunes collisions.
 local function prepare(model: Model, category: string)
@@ -117,7 +120,7 @@ local function prepare(model: Model, category: string)
 			-- plugin permissions (the bake command runs with them); at runtime
 			-- this quietly does nothing and the imported setting is kept.
 			local partName = (d.Parent :: Instance).Name
-			if nameHas(partName, LEAF_HINTS) or nameHas(partName, GLOW_HINTS) then
+			if SOFT[category] or nameHas(partName, LEAF_HINTS) or nameHas(partName, GLOW_HINTS) then
 				pcall(function()
 					(d :: any).AlphaMode = Enum.AlphaMode.Transparency
 				end)
@@ -165,10 +168,14 @@ function Assets.sortImported(from: Instance?): number
 					if old and old ~= child then
 						old:Destroy()
 					end
-					for _, d in child:GetDescendants() do
+					-- Single-mesh files import as a lone MeshPart, so include it.
+					local parts = child:GetDescendants()
+					table.insert(parts, child)
+					local soft = SOFT[pair[2]] == true
+					for _, d in parts do
 						if d:IsA("SurfaceAppearance") then
 							local partName = (d.Parent :: Instance).Name
-							if nameHas(partName, LEAF_HINTS) or nameHas(partName, GLOW_HINTS) then
+							if soft or nameHas(partName, LEAF_HINTS) or nameHas(partName, GLOW_HINTS) then
 								local ok = pcall(function()
 									(d :: any).AlphaMode = Enum.AlphaMode.Transparency
 								end)
@@ -180,7 +187,7 @@ function Assets.sortImported(from: Instance?): number
 							-- Some imports keep the colour map on MeshPart.TextureID.
 							-- Move it into a SurfaceAppearance so leaf cards get
 							-- cut-out alpha instead of showing as dark squares.
-							if nameHas(d.Name, LEAF_HINTS) or nameHas(d.Name, GLOW_HINTS) then
+							if soft or nameHas(d.Name, LEAF_HINTS) or nameHas(d.Name, GLOW_HINTS) then
 								pcall(function()
 									if d.TextureID == "" then
 										return
