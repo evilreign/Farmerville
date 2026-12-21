@@ -784,10 +784,27 @@ function Controller.start()
 	end)
 end
 
+-- The Command Bar gets its own fresh copy of these modules, where Net was
+-- never started, so the dev helpers call the Request remote directly.
+local function devRequest(action: string, payload: { [string]: any }): { [string]: any }
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local request = remotes and remotes:FindFirstChild("Request")
+	if not request or not request:IsA("RemoteFunction") then
+		return { ok = false, error = "The server hasn't made its remotes yet. Try again in a moment." }
+	end
+	local ok, result = pcall(function()
+		return request:InvokeServer(action, payload)
+	end)
+	if not ok or type(result) ~= "table" then
+		return { ok = false, error = tostring(result) }
+	end
+	return result
+end
+
 -- Studio Command Bar (client side while playing):
 --   require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devSpawn()
 function Controller.devSpawn(variant: string?)
-	local r = Net.request("ChaseDevSpawn", { variant = variant })
+	local r = devRequest("ChaseDevSpawn", { variant = variant })
 	if r.ok then
 		print("[Farmerville] Chase: a wild animal is waiting in front of you. Walk up to it!")
 	else
@@ -797,7 +814,7 @@ end
 
 --   ...Controller).devStats(20, 5)   -- fast but weak; try other numbers
 function Controller.devStats(speed: number?, strength: number?)
-	local r = Net.request("ChaseDevStats", { speed = speed, strength = strength })
+	local r = devRequest("ChaseDevStats", { speed = speed, strength = strength })
 	if r.ok then
 		print(string.format("[Farmerville] Chase stats now Speed %s, Strength %s", tostring(player:GetAttribute("Speed")), tostring(player:GetAttribute("Strength"))))
 	else
