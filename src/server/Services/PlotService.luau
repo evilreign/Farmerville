@@ -1,4 +1,4 @@
--- PlotService: the 12 farm plots, their visuals, ownership and every build
+-- PlotService: the farm plots (WorldLayout.PLOTS, 6 of them), their visuals, ownership and every build
 -- action (place, fence, move, store, upgrades, enclosure queries).
 -- Contract: docs/NETWORK_API.md ("Plots in the workspace" and Actions).
 --
@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
+local Assets = require(Shared.Util.Assets)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
@@ -45,23 +46,11 @@ local TIMBER = Color3.fromRGB(176, 128, 86)
 local CUT_WOOD = Color3.fromRGB(222, 190, 140)
 local CREAM = Color3.fromRGB(244, 236, 214)
 local ROCK = Color3.fromRGB(150, 150, 176)
-local MOSS = Color3.fromRGB(120, 180, 70)
-local LEAF_LIGHT = Color3.fromRGB(150, 205, 80)
-local LEAF_MID = Color3.fromRGB(104, 172, 64)
-local LEAF_DEEP = Color3.fromRGB(62, 124, 52)
-local BLOSSOM = Color3.fromRGB(246, 186, 206)
 local LAMP = Color3.fromRGB(255, 214, 150)
 local LAMP_GLASS = Color3.fromRGB(255, 238, 206)
 local LANTERN_METAL = Color3.fromRGB(84, 102, 106) -- soft teal-grey, never black
 local SIGN_TEXT = Color3.fromRGB(44, 58, 68) -- dark slate on cream
 local SIGN_SUBTEXT = Color3.fromRGB(46, 110, 76) -- deep green on cream
-local FLOWER_COLORS = {
-	Color3.fromRGB(246, 186, 206),
-	Color3.fromRGB(250, 222, 110),
-	Color3.fromRGB(250, 248, 240),
-	Color3.fromRGB(186, 160, 232),
-	Color3.fromRGB(244, 150, 120),
-}
 local FLAG_COLORS = {
 	Color3.fromRGB(240, 150, 110),
 	Color3.fromRGB(246, 206, 96),
@@ -250,68 +239,46 @@ end
 local UPRIGHT_X = CFrame.Angles(0, 0, math.rad(90)) -- cylinder axis Y -> X
 local UPRIGHT_Z = CFrame.Angles(math.rad(90), 0, 0) -- cylinder axis Y -> Z
 
-local function leafColor(rng: Random): Color3
-	local r = rng:NextNumber()
-	local base = if r < 0.34 then LEAF_LIGHT elseif r < 0.72 then LEAF_MID else LEAF_DEEP
-	return Build.vary(base, rng, 0.015, 0.05, 0.06)
-end
-
--- A round bush: a few overlapping balls, deeper at the bottom, sunlit on top.
-local function bush(parent: Instance, at: CFrame, rng: Random, scale: number)
-	local d0 = rng:NextNumber(1.5, 2.0) * scale
-	Build.ball({ Name = "Bush", Diameter = d0, CFrame = at * CFrame.new(0, d0 * 0.38, 0), Color = Build.vary(LEAF_DEEP, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
-	local n = rng:NextInteger(2, 3)
-	for i = 1, n do
-		local a = (i / n) * math.pi * 2 + rng:NextNumber(-0.5, 0.5)
-		local d = d0 * rng:NextNumber(0.6, 0.8)
-		local off = d0 * 0.36
-		Build.ball({
-			Name = "Bush",
-			Diameter = d,
-			CFrame = at * CFrame.new(math.cos(a) * off, d * 0.42, math.sin(a) * off),
-			Color = Build.vary(LEAF_MID, rng, 0.015, 0.05, 0.06),
-			decor = true,
-			Parent = parent,
-		})
+-- Vegetation and rocks come only from imported assets (Util/Assets.luau).
+-- If a category hasn't been imported, nothing is placed (no stand-in balls).
+local function placeAsset(category: string, parent: Instance, at: CFrame, rng: Random, height: number, sink: number?): Model?
+	local template = Assets.pick(category, rng)
+	if not template then
+		return nil
 	end
-	local dt = d0 * 0.62
-	Build.ball({ Name = "BushTop", Diameter = dt, CFrame = at * CFrame.new(d0 * 0.08, d0 * 0.62, -d0 * 0.05), Color = Build.vary(LEAF_LIGHT, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
+	local h = Assets.templateHeight(template)
+	local scale = if h > 0 then height / h else 1
+	local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local ok, model = pcall(Assets.spawn, template, at * CFrame.new(0, -(sink or 0), 0) * yaw, scale, parent)
+	if not ok then
+		warn("[PlotService] could not place " .. template.Name .. ": " .. tostring(model))
+		return nil
+	end
+	return model
 end
 
--- A little clump of wildflowers: a leafy ball with a few round blossoms.
+-- A round bush (imported asset), about 4 studs tall at scale 1.
+local function bush(parent: Instance, at: CFrame, rng: Random, scale: number)
+	placeAsset("Bushes", parent, at, rng, math.max(2.4, rng:NextNumber(3.6, 4.6) * scale))
+end
+
+-- A little patch of one or two wildflowers (imported assets).
 local function flowers(parent: Instance, at: CFrame, rng: Random, scale: number?)
 	local s = scale or 1
-	Build.ball({ Name = "FlowerLeaves", Diameter = 0.75 * s, CFrame = at * CFrame.new(0, 0.22 * s, 0), Color = leafColor(rng), decor = true, Parent = parent })
-	local col = FLOWER_COLORS[rng:NextInteger(1, #FLOWER_COLORS)]
-	for i = 1, 3 do
-		local a = (i / 3) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-		Build.ball({
-			Name = "Blossom",
-			Diameter = rng:NextNumber(0.26, 0.36) * s,
-			CFrame = at * CFrame.new(math.cos(a) * 0.26 * s, rng:NextNumber(0.42, 0.6) * s, math.sin(a) * 0.26 * s),
-			Color = Build.vary(col, rng, 0.01, 0.05, 0.05),
-			decor = true,
-			Parent = parent,
-		})
+	placeAsset("Flowers", parent, at, rng, rng:NextNumber(1.5, 2.2) * s)
+	if rng:NextNumber() < 0.5 then
+		local a = rng:NextNumber(0, math.pi * 2)
+		placeAsset("Flowers", parent, at * CFrame.new(math.cos(a) * 0.9 * s, 0, math.sin(a) * 0.9 * s), rng, rng:NextNumber(1.4, 2.0) * s)
 	end
 end
 
--- A rounded lilac-grey boulder with a soft moss cap.
+-- A lilac-grey rock (imported asset), d studs tall, sunk a little.
 local function boulder(parent: Instance, at: CFrame, rng: Random, d: number)
-	Build.ball({ Name = "Boulder", Diameter = d, CFrame = at * CFrame.new(0, d * 0.3, 0), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06), decor = true, Parent = parent })
-	if rng:NextNumber() < 0.6 then
-		local d2 = d * rng:NextNumber(0.55, 0.7)
-		Build.ball({
-			Name = "Boulder",
-			Diameter = d2,
-			CFrame = at * CFrame.new(d * 0.45, d2 * 0.28, d * 0.2),
-			Material = Enum.Material.Limestone,
-			Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06),
-			decor = true,
-			Parent = parent,
-		})
+	placeAsset("Rocks", parent, at, rng, d, d * 0.15)
+	if rng:NextNumber() < 0.5 then
+		local d2 = d * rng:NextNumber(0.45, 0.65)
+		placeAsset("Rocks", parent, at * CFrame.new(d * 0.7, 0, d * 0.3), rng, d2, d2 * 0.15)
 	end
-	Build.ball({ Name = "Moss", Diameter = d * 0.62, CFrame = at * CFrame.new(-d * 0.06, d * 0.58, -d * 0.04), Color = Build.vary(MOSS, rng, 0.015, 0.05, 0.05), decor = true, Parent = parent })
 end
 
 -- A small soft lantern (base at `base`): rounded cap, glass drum and a warm glow.
@@ -331,9 +298,10 @@ local function lantern(parent: Instance, base: CFrame, rng: Random, range: numbe
 	cyl("LanternGlass", 0.58, 0.72, 0.62, { Material = Enum.Material.Glass, Color = LAMP_GLASS, Transparency = 0.35 })
 	cyl("LanternRing", 0.96, 0.08, 0.74)
 	cyl("LanternRoof", 1.06, 0.12, 0.96)
-	Build.ball({ Name = "LanternDome", Diameter = 0.64, CFrame = base * CFrame.new(0, 1.12, 0), Material = Enum.Material.Metal, Color = metal, decor = true, Parent = parent })
-	Build.ball({ Name = "LanternKnob", Diameter = 0.22, CFrame = base * CFrame.new(0, 1.5, 0), Material = Enum.Material.Metal, Color = metal, decor = true, Parent = parent })
-	local flame = Build.ball({ Name = "Flame", Diameter = 0.3, CFrame = base * CFrame.new(0, 0.55, 0), Material = Enum.Material.Neon, Color = LAMP, decor = true, Parent = parent })
+	cyl("LanternCap", 1.2, 0.12, 0.62)
+	cyl("LanternCap", 1.3, 0.1, 0.38)
+	cyl("LanternKnob", 1.42, 0.14, 0.16)
+	local flame = cyl("Flame", 0.55, 0.32, 0.2, { Material = Enum.Material.Neon, Color = LAMP })
 	Build.light(flame, "Point", { Range = range, Brightness = 0.9, Color = LAMP, Shadows = false })
 end
 
@@ -347,7 +315,7 @@ local function cornerPost(parent: Instance, state: PlotState, x: number, z: numb
 	lantern(parent, base * CFrame.new(0, 4.22, 0), rng, 14)
 	bush(parent, base * CFrame.new(1.4, 0, 0.9), rng, 0.6)
 	flowers(parent, base * CFrame.new(-1.2, 0, 1.1), rng, 1)
-	Build.ball({ Name = "Pebble", Diameter = 0.6, CFrame = base * CFrame.new(0.3, 0.2, -1.25), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.06), decor = true, Parent = parent })
+	placeAsset("Rocks", parent, base * CFrame.new(0.3, 0, -1.25), rng, 0.8, 0.1)
 end
 
 -- The unlocked land: invisible build pad, rounded log edging and corner posts.
@@ -415,12 +383,12 @@ local function buildLand(state: PlotState, tier: number)
 	end
 end
 
--- A slim stake with a little triangular pennant and a ball finial.
+-- A slim stake with a little triangular pennant and a turned cap.
 local function flagStake(parent: Instance, state: PlotState, x: number, z: number, rng: Random, tall: number)
 	local base = worldCF(state, x, 0, z, rng:NextNumber(0, math.pi * 2))
 	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-3, 3)), 0, math.rad(rng:NextNumber(-3, 3)))
 	Build.cylinder({ Name = "Stake", Height = tall, Diameter = 0.3, CFrame = base * tilt * CFrame.new(0, tall / 2, 0), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.04, 0.05), Parent = parent })
-	Build.ball({ Name = "Finial", Diameter = 0.42, CFrame = base * tilt * CFrame.new(0, tall + 0.1, 0), Color = Build.vary(CREAM, rng, 0.01, 0.03, 0.03), decor = true, Parent = parent })
+	Build.cylinder({ Name = "Finial", Height = 0.16, Diameter = 0.42, CFrame = base * tilt * CFrame.new(0, tall + 0.08, 0), Color = Build.vary(CREAM, rng, 0.01, 0.03, 0.03), decor = true, Parent = parent })
 	local col = FLAG_COLORS[rng:NextInteger(1, #FLAG_COLORS)]
 	-- Right-triangle pennant: the full-height edge against the stake.
 	Build.wedge({
@@ -560,12 +528,13 @@ local function buildSign(state: PlotState)
 	local boardY = 3.7
 	local boardW, boardH = 6.0, 2.6
 	local timber = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04)
-	-- Posts (behind the board) on stone footings, with ball finials.
+	-- Posts (behind the board) on stone footings, with turned caps.
 	for _, sx in { -3.3, 3.3 } do
 		Build.cylinder({ Name = "Footing", Height = 0.3, Diameter = 1.2, CFrame = base * CFrame.new(sx, 0.15, 0.45), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.05), decor = true, Parent = sign })
 		local post = Build.cylinder({ Name = "SignPost", Height = 5.2, Diameter = 0.6, CFrame = base * CFrame.new(sx, 2.6, 0.45), Material = Enum.Material.Wood, Color = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04), Parent = sign })
 		post.CanQuery = false -- never blocks build-mode raycasts
-		Build.ball({ Name = "Finial", Diameter = 0.82, CFrame = base * CFrame.new(sx, 5.35, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
+		Build.cylinder({ Name = "Finial", Height = 0.22, Diameter = 0.82, CFrame = base * CFrame.new(sx, 5.31, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
+		Build.cylinder({ Name = "Finial", Height = 0.14, Diameter = 0.46, CFrame = base * CFrame.new(sx, 5.49, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
 		bush(sign, base * CFrame.new(sx + (if sx > 0 then 0.9 else -0.9), 0, 0.2), rng, 0.65)
 	end
 	-- Timber backing (a rounded "pill" one rim wider than the board).
@@ -583,15 +552,6 @@ local function buildSign(state: PlotState)
 	addSignGui(board, Enum.NormalId.Front, title, subtitle)
 	local backing = sign:FindFirstChild("Backing") :: BasePart
 	addSignGui(backing, Enum.NormalId.Back, title, subtitle)
-	-- A leafy garland with a few blossoms along the top.
-	for i = 0, 6 do
-		local gx = -boardW / 2 - 0.4 + i * (boardW + 0.8) / 6
-		local gy = boardY + boardH / 2 + 0.12 - math.sin(i / 6 * math.pi) * 0.05
-		Build.ball({ Name = "Garland", Diameter = rng:NextNumber(0.5, 0.66), CFrame = base * CFrame.new(gx, gy, 0.05), Color = leafColor(rng), decor = true, Parent = sign })
-		if i % 2 == 1 then
-			Build.ball({ Name = "GarlandBlossom", Diameter = 0.3, CFrame = base * CFrame.new(gx + 0.15, gy + 0.18, -0.2), Color = Build.vary(BLOSSOM, rng, 0.01, 0.04, 0.04), decor = true, Parent = sign })
-		end
-	end
 	-- Wildflowers at the foot.
 	for _, fx in { -1.6, 0.2, 1.8 } do
 		flowers(sign, base * CFrame.new(fx + rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.9, -0.5)), rng, 0.9)
@@ -1279,8 +1239,11 @@ function PlotService.shopTeleportCFrame(shopId: string): CFrame?
 	if not index then
 		return nil
 	end
-	local market = Workspace:FindFirstChild("Market")
-	local spots = market and market:FindFirstChild("ShopSpots")
+	-- The market lives in workspace.World (built or baked by WorldBuilder);
+	-- older layouts put it straight in the workspace.
+	local world = Workspace:FindFirstChild("World")
+	local market = (world and world:FindFirstChild("Market")) or Workspace:FindFirstChild("Market")
+	local spots = market and (market:FindFirstChild("ShopSpots") or market:FindFirstChild("ShopSpots", true))
 	local spot = spots and spots:FindFirstChild(shopId)
 	if spot and (spot:IsA("BasePart") or spot:IsA("Model")) then
 		-- The spot rests on the ground in front of the stall, facing the NPC.

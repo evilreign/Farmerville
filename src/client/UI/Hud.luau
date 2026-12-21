@@ -1,6 +1,6 @@
 -- The always-on HUD: coins, plot info chip, the button dock (Build / Bag /
--- Market / Fly / My Plot), a "Flying" indicator and Studio dev tools.
---   Hud.init({ onBuild, onInventory, onMarket, onFly, onHome, onDevCoins })
+-- My Farm / Market / Fly / My Plot), a "Flying" indicator and Studio dev tools.
+--   Hud.init({ onBuild, onInventory, onFarm, onMarket, onFly, onHome, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -308,9 +308,10 @@ function Hud.init(handlers: { [string]: any })
 	end
 	hudButton(stack, "Build", "🔨", "Build", "B", 1, call("onBuild"))
 	hudButton(stack, "Bag", "🎒", "Bag", "I", 2, call("onInventory"))
-	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Fly", "🕊", "Fly", "F", 4, call("onFly"))
-	hudButton(stack, "Home", "🏡", "My Plot", "H", 5, call("onHome"))
+	hudButton(stack, "Farm", "🌾", "My Farm", "U", 3, call("onFarm"))
+	hudButton(stack, "Market", "🧺", "Market", "K", 4, call("onMarket"))
+	hudButton(stack, "Fly", "🕊", "Fly", "F", 5, call("onFly"))
+	hudButton(stack, "Home", "🏡", "My Plot", "H", 6, call("onHome"))
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, below the top bar)

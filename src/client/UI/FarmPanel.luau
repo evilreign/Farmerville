@@ -1,5 +1,8 @@
--- Land & Barn Office: expand the plot's land and upgrade the barn.
---   LandOffice.open(shop)
+-- "My Farm" window: expand your plot's land and upgrade your barn.
+-- Opened from the HUD "My Farm" button or the U key (there is no land office
+-- stall anymore).
+--   FarmPanel.TITLE
+--   FarmPanel.open() / FarmPanel.toggle() / FarmPanel.isOpen()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -15,7 +18,8 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 
-local LandOffice = {}
+local FarmPanel = {}
+FarmPanel.TITLE = "My Farm"
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -97,14 +101,83 @@ local function column(parent: Instance, name: string, position: UDim2, size: UDi
 	return body
 end
 
-function LandOffice.open(shop: any)
+function FarmPanel.isOpen(): boolean
+	return Window.current ~= nil and Window.current.title ~= nil and Window.current.title.Text == FarmPanel.TITLE
+end
+
+-- Shown instead of the upgrade columns while the player has no plot.
+local function noPlotCard(win)
+	local _, card = C.panel({
+		Name = "NoPlot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -40, 1, -30),
+		style = "card",
+		Parent = win.content,
+	})
+	Theme.padding(card, 24)
+	Theme.list(card, Enum.FillDirection.Vertical, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	C.label({
+		Name = "Icon",
+		Text = "🏡",
+		TextSize = 54,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 64),
+		LayoutOrder = 1,
+		Parent = card,
+	})
+	C.label({
+		Name = "Headline",
+		Text = if State.received then "All six farms are taken right now" else "Loading your farm...",
+		FontFace = Fonts.heading,
+		TextSize = 24,
+		TextColor3 = Colors.text,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = card,
+	})
+	C.label({
+		Name = "Body",
+		Text = if State.received
+			then "As soon as a plot frees up it will be yours. Until then, enjoy the farmers market and explore the valley!"
+			else "Hang on a moment while we fetch your land and barn.",
+		FontFace = Fonts.body,
+		TextSize = 17,
+		TextColor3 = Colors.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 3,
+		Parent = card,
+	})
+	C.button({ text = "Okay!", style = "primary", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
+end
+
+function FarmPanel.open()
+	local hasPlot = State.current.plotId ~= nil
 	Window.open({
-		title = shop.title,
-		subtitle = shop.tagline,
-		accent = shop.accent,
-		width = 1040,
-		height = 660,
+		title = FarmPanel.TITLE,
+		subtitle = if hasPlot
+			then string.format("Plot %d · grow your land and raise a grander barn.", State.current.plotId)
+			else "Grow your land and raise a grander barn.",
+		accent = Colors.leaf,
+		width = if hasPlot then 1040 else 640,
+		height = if hasPlot then 660 else 440,
 		build = function(win)
+			if not hasPlot then
+				noPlotCard(win)
+				-- reopen with the full panel if a plot arrives while this is showing
+				local reopened = false
+				win.maid:give(State.Changed:Connect(function()
+					if not reopened and State.current.plotId ~= nil and Window.current == win then
+						reopened = true
+						task.defer(FarmPanel.open)
+					end
+				end))
+				return
+			end
 			local content = win.content
 			local scroll = C.scroll({ Name = "Scroll", Size = UDim2.fromScale(1, 1), Parent = content })
 			local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, 520), Parent = scroll })
@@ -396,11 +469,16 @@ function LandOffice.open(shop: any)
 
 			refresh()
 			win.maid:give(State.Changed:Connect(refresh))
-			if not State.current.plotId then
-				Notifications.show("You need a plot first. All plots are taken right now.", "info")
-			end
 		end,
 	})
 end
 
-return LandOffice
+function FarmPanel.toggle()
+	if FarmPanel.isOpen() then
+		Window.close()
+	else
+		FarmPanel.open()
+	end
+end
+
+return FarmPanel

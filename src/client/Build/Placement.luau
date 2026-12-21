@@ -132,6 +132,69 @@ local function baseExcludes(extra: { Instance }?): { Instance }
 	return list
 end
 
+-- World vegetation (imported trees, bushes, flowers, rocks: Models of
+-- MeshParts under workspace.World.Nature, or workspace.Nature in older
+-- builds). Raycasts look through it when the hit lies outside the player's
+-- own plot, so a canopy in front of the camera never swallows a click or
+-- becomes a surface to place on. Inside the plot it counts like anything else.
+function Placement.natureFolders(): { Instance }
+	local out = {}
+	local world = workspace:FindFirstChild("World")
+	local a = world and world:FindFirstChild("Nature")
+	if a then
+		table.insert(out, a)
+	end
+	local b = workspace:FindFirstChild("Nature")
+	if b and b ~= a then
+		table.insert(out, b)
+	end
+	return out
+end
+
+function Placement.isNature(part: Instance): boolean
+	for _, folder in Placement.natureFolders() do
+		if part:IsDescendantOf(folder) then
+			return true
+		end
+	end
+	return false
+end
+
+-- True if a world point is outside the local player's unlocked land square
+-- (or the player has no plot).
+function Placement.outsideOwnPlot(point: Vector3): boolean
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	if not plotCF then
+		return true
+	end
+	local half = State.landSize() / 2
+	local lp = plotCF:PointToObjectSpace(point)
+	return math.abs(lp.X) > half or math.abs(lp.Z) > half
+end
+
+local function skipNature(result: RaycastResult): boolean
+	return Placement.isNature(result.Instance) and Placement.outsideOwnPlot(result.Position)
+end
+
+-- What to add to a raycast exclude list after skipping a hit: the whole
+-- vegetation object (its outermost Model) for nature, else just the part.
+local function excludeTarget(part: Instance): Instance
+	if not Placement.isNature(part) then
+		return part
+	end
+	local best: Instance = part
+	local current = part.Parent
+	while current and current ~= workspace do
+		if current:IsA("Model") then
+			best = current
+		elseif current:IsA("Folder") then
+			break
+		end
+		current = current.Parent
+	end
+	return best
+end
+
 -- mode "surface": skips item Root boxes so items can be stacked on real surfaces.
 -- mode "select":  keeps Root hits (items are selected through their Root).
 function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?): RaycastResult?
@@ -140,7 +203,7 @@ function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?):
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.IgnoreWater = true
 	local direction = ray.Direction.Unit * 1500
-	for _ = 1, 6 do
+	for _ = 1, 10 do
 		params.FilterDescendantsInstances = exclude
 		local result = workspace:Raycast(ray.Origin, direction, params)
 		if not result then
@@ -180,6 +243,8 @@ function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?):
 		end
 		if mode == "surface" and part.Name == "Root" then
 			skip = true
+		elseif skipNature(result) then
+			skip = true
 		elseif part:IsA("BasePart") and part.Transparency >= 1 and part.Name ~= "Root" and not part.CanCollide and part:GetAttribute("BuildSurface") ~= true then
 			-- invisible helpers (trigger volumes, prompt anchors); the invisible
 			-- plot build pad (BuildSurface) is a real surface and is kept
@@ -188,7 +253,7 @@ function Placement.raycast(ray: Ray, mode: string, extraExclude: { Instance }?):
 		if not skip then
 			return result
 		end
-		table.insert(exclude, part)
+		table.insert(exclude, excludeTarget(part))
 	end
 	return nil
 end
@@ -236,10 +301,10 @@ function Placement.surfaceYAt(x: number, z: number, fromY: number, extraExclude:
 		end
 		local part = result.Instance
 		-- only upward-facing hits count as a floor
-		if Placement.isStandable(part) and result.Normal.Y > 0.35 then
+		if Placement.isStandable(part) and result.Normal.Y > 0.35 and not skipNature(result) then
 			return result.Position.Y
 		end
-		table.insert(exclude, part)
+		table.insert(exclude, excludeTarget(part))
 	end
 	return nil
 end

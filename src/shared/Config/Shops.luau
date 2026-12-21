@@ -1,8 +1,7 @@
 --!strict
--- The shop stalls in the central farmers market. The market has 8
--- stalls in a ring around a fountain; 6 are open now and 2 are reserved for future shops.
--- stall = which of the 8 market ring slots (1 is just right of the south entrance, then
--- clockwise seen from above).
+-- The shop stalls in the central farmers market: 5 stalls around a fountain.
+-- stall = which market slot (1 faces spawn, then clockwise seen from above).
+-- Land and barn upgrades live in the "My Farm" panel, not a shop.
 
 export type Shop = {
 	id: string,
@@ -53,13 +52,13 @@ local Shops: { Shop } = {
 	{
 		id = "feed",
 		stall = 4,
-		title = "Golden Grain Feed Co.",
+		title = "Golden Grain Food Co.",
 		npcName = "Barley",
-		tagline = "Feed for every rarity, and troughs to serve it in.",
+		tagline = "Everything your animals eat, and the troughs to serve it in. Fresh food arrives soon!",
 		open = true,
 		accent = Color3.fromRGB(214, 164, 60),
 		outfit = { shirt = Color3.fromRGB(214, 164, 60), pants = Color3.fromRGB(70, 90, 120), skin = Color3.fromRGB(240, 204, 172) },
-		categories = { "Food", "Feeder" },
+		categories = { "Feeder" }, -- food goes on sale once animals arrive
 	},
 	{
 		id = "builder",
@@ -72,39 +71,9 @@ local Shops: { Shop } = {
 		outfit = { shirt = Color3.fromRGB(220, 120, 50), pants = Color3.fromRGB(64, 70, 84), skin = Color3.fromRGB(176, 128, 96) },
 		categories = { "Landscaping" },
 	},
-	{
-		id = "land",
-		stall = 6,
-		title = "Land & Barn Office",
-		npcName = "Mayor Hollis",
-		tagline = "Grow your land and raise a bigger barn.",
-		open = true,
-		accent = Color3.fromRGB(64, 96, 70),
-		outfit = { shirt = Color3.fromRGB(52, 64, 90), pants = Color3.fromRGB(40, 40, 48), skin = Color3.fromRGB(224, 180, 150) },
-		categories = {},
-	},
-	{
-		id = "animals",
-		stall = 7,
-		title = "Animal Trader",
-		npcName = "Coming Soon",
-		tagline = "Opening soon: bring your animals home from distant worlds.",
-		open = false,
-		accent = Color3.fromRGB(120, 100, 80),
-		outfit = { shirt = Color3.fromRGB(120, 100, 80), pants = Color3.fromRGB(60, 50, 40), skin = Color3.fromRGB(200, 160, 130) },
-		categories = {},
-	},
-	{
-		id = "produce",
-		stall = 8,
-		title = "Produce Market",
-		npcName = "Coming Soon",
-		tagline = "Opening soon: sell milk, truffles and more from your animals.",
-		open = false,
-		accent = Color3.fromRGB(150, 80, 60),
-		outfit = { shirt = Color3.fromRGB(150, 80, 60), pants = Color3.fromRGB(60, 50, 40), skin = Color3.fromRGB(200, 160, 130) },
-		categories = {},
-	},
+
+
+
 }
 
 return Shops
