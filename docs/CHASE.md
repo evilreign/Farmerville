@@ -75,7 +75,7 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
 | `src/client/Chase/QteUI/` | VS title screen, key prompts, chase meter, the Space bar, result splash (comic style) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
-| `src/shared/Chase/Animations/*.rbxmx` | The 13 player clips (KeyframeSequences) |
+| `src/shared/Chase/Animations/*.rbxmx` | The 14 player clips (KeyframeSequences) |
 | `assets/animation/chase_r15.py` | Generates those clips and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
 
 The style is action movie / comic book / anime: ink outlines on the player
