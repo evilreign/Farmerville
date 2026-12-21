@@ -11,6 +11,7 @@ local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
+local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local Flight = require(script.Parent.Flight)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
@@ -219,6 +220,7 @@ function App.start(player: Player?)
 	end)
 
 	Animator.start()
+	AnimalAnimator.start()
 end
 
 return App
