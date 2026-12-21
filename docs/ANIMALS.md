@@ -40,14 +40,16 @@ in another tool; the game doesn't need them.)
    ```
 
    This moves the 8 models into `ReplicatedStorage.Assets.Animals` and prints
-   how many bones it found. If it says **NO BONES**, the rig was dropped on
+   how many it moved and how many bones it found. It should say 8. If your
+   animals came in named `Scene` or `Armature` (files from before Dec 21), delete them,
+   pull, and import again. If it says **NO BONES**, the rig was dropped on
    import: import again and keep the rig.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
 
 ### See them move
 
-Press **Play**, then in the Command Bar (it runs on the server during Play):
+Press **Play**, then in the Command Bar:
 
 ```lua
 require(game.ReplicatedStorage.Shared.Animals).demo()
@@ -55,7 +57,10 @@ require(game.ReplicatedStorage.Shared.Animals).demo()
 
 Every variant appears in a ring 30 studs in front of you and wanders around:
 grazing, idling, walking and now and then running. They are in
-`Workspace.AnimalDemo` and vanish when you stop.
+`Workspace.AnimalDemo` and vanish when you stop. During Play the Command Bar
+runs on the client unless you switch it to **Server** on the Test tab; the
+demo works either way (from the client only you see the animals). The Output
+window says how many it spawned and where, or why it couldn't.
 
 ## Using animals in code (server)
 
@@ -108,6 +113,7 @@ horses and cows. Don't extend it to new species.
 ```
 python assets/blender/horse.py --preview
 python assets/blender/cow.py --preview
+python assets/blender/name_animal_roots.py  # name each file's root after the file, so Studio names the model
 python assets/blender/clips_to_luau.py   # re-bake the clip data the game uses
 ```
 
