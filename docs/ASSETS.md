@@ -9,7 +9,9 @@ everywhere.
 ## One-time import (about 10 minutes)
 
 1. `git pull`, then connect Rojo as usual (`rojo serve`, then **Connect** in Studio).
-2. In Studio: **Home > Import 3D** (or **File > Import 3D**). Pick a `.glb` from
+2. In Studio: **File > Import**, the **Import** button on the toolbar, or
+   **Ctrl+M** (Cmd+M on Mac). Roblox renamed "Import 3D" to just "Import".
+   Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks` or `assets/Lamps`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
@@ -26,7 +28,9 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    and turns on see-through edges for leaves, petals, grass and lamp glass.
-5. If any leaves still show as solid squares, select the `SurfaceAppearance`
+5. Leaves, petals and grass show dark boxes around them in the import window
+   and right after import. That is expected: step 4 fixes it. If any still
+   show as solid squares after step 4, select the `SurfaceAppearance`
    inside that `Leaves` / `Petals` / `Grass` / `Glass` part and set
    **AlphaMode** to **Transparency**.
 6. Bake the world (next section) and save the place.
