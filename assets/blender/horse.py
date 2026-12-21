@@ -8,19 +8,20 @@ Follows assets/blender/ANIMAL_SPEC.md.
 Modelling: the horse is a signed distance field made of soft primitives
 (ellipsoids and round cones, blended with smooth unions), laid out with real
 horse anatomy in "design units" (metres of a 1.6 m horse) and scaled by
-K = 4.7 / 1.6 into studs. Barrel and deep girth, defined withers, sloping
-shoulder blades, rounded croup and quarters, a neck set high on the chest
-that is deep at the base with an arched crest and a fine throatlatch, and a
-long head built in its own frame (broad flat forehead, round jowls, straight
-face, soft muzzle with nostril wings and carved nostrils, lips and chin, eyes
-on the sides, ears on the poll). Long legs with forearm, knee, cannon,
-fetlock, sloped pastern and hoof in front, and gaskin, hock, cannon, fetlock,
-pastern and hoof behind. Chunky soft mane clumps falling to the right, a
-forelock, a full tail. Meshed with surface nets, smoothed, decimated
-(symmetric) to ~3,800 triangles and smart-UV unwrapped.
+K = 5.6 / 1.6 into studs. An athletic sport-horse build with heroic
+proportions: a deep girth right behind the elbows and a lean barrel that tucks
+up to the flank, a deep but narrow chest, a strong arched neck, big defined
+shoulders (long sloping blade, point of shoulder, triceps mass) and heavy
+hindquarters (round quarter, hamstring mass, stifle). Thick muscular forearms
+and gaskins taper to strong clean cannons with knobbly knees and hocks, round
+fetlocks, sloped pasterns and solid hooves. A long head built in its own frame
+(broad flat forehead, round jowls, straight face, soft muzzle with nostrils,
+lips and chin, eyes on the sides, ears on the poll). Chunky soft mane clumps
+falling to the right, a forelock, a full tail. Meshed with surface nets,
+smoothed, decimated (symmetric) to ~4,500 triangles and smart-UV unwrapped.
 
-Size (rest pose): 4.7 studs at the withers, ears 6.55 studs up, 8.2 studs
-nose to tail, 1.8 wide (an R15 player is about 5.2 studs tall).
+Size (rest pose): 5.63 studs at the withers, ears 7.68 studs up, 9.69 studs
+nose to tail, 2.14 wide (an R15 player is about 5.2 studs tall).
 
 Painting: every texel of the 512 x 512 texture is mapped back to its 3D rest
 position and normal, and coloured from that: soft light-top / darker-belly
@@ -39,14 +40,32 @@ Clips are posed with an analytic 2-bone leg IK in the side plane (front
 knees point forward so the cannon folds backwards; hocks point backwards so
 the cannon folds forwards), planted hooves move backwards at exactly the
 ground speed, and the body height follows from what the planted legs can
-reach. All clips loop (first frame == last frame), in place. Graze stretches
-the neck forward and down so the muzzle crops the grass well in front of the
-front hooves.
+reach. Legs in the air can follow the body (`air_leg`: a target relative to
+the shoulder / hip, blended in and out of the planted spot). In place, no
+root motion. Every clip loops (first frame == last frame) except Startle.
+
+    Idle       72 frames (3.0 s)  breathing, head move, ear flicks, tail swish
+    Walk       24 frames (1.0 s)  four-beat lateral walk, duty 0.62
+    Run        14 frames (0.583 s) transverse gallop, gathered suspension, duty 0.24
+    Graze      96 frames (4.0 s)  neck forward and down, muzzle on the grass in
+                                  front of the hooves, chewing
+    Startle    31 frames (1.29 s, one-shot) flinch back onto the haunches, an
+                                  explosive rear (overshoot to 56 deg), two
+                                  foreleg strikes with the head tossed and the
+                                  mouth open, heavy landing, settle to the stand
+    Flee       12 frames (0.5 s)  flat-out gallop: longer reach, long suspension,
+                                  back stretching and gathering, neck stretched
+                                  forward, ears pinned, tail streaming, duty 0.22
+    Struggle   24 frames (1.0 s)  bronc buck: gather, head plunges, both hind legs
+                                  lash out behind, land, rock back with a head
+                                  toss and pawing; body twists, head thrashes
+    Exhausted  72 frames (3.0 s)  head hung low, mouth open, ears flopped, four
+                                  heaving breaths, weight rocking side to side
 
 Ground speeds (studs per second at normal playback):
-    Walk   3.40 studs/s  (1.0 s cycle, four-beat lateral walk, duty 0.62)
-    Run   16.00 studs/s  (0.5833 s cycle = 14 frames, transverse gallop with a
-                          gathered suspension phase, duty 0.24)
+    Walk    4.05 studs/s
+    Run    19.00 studs/s
+    Flee   26.00 studs/s
 
 Units: 1 m = 1 stud. Facing +Y in Blender (-Z in Roblox), ground at z = 0.
 """
@@ -76,12 +95,16 @@ FPS = 24
 TEX = 512
 SEED = 1907
 VOXEL = 0.0115  # design units
-TARGET_TRIS = 3300
+TARGET_TRIS = 4000
 
-WALK_SPEED = 3.4
+WALK_SPEED = 4.05
 WALK_FRAMES = 24
-RUN_SPEED = 16.0
+RUN_SPEED = 19.0
 RUN_FRAMES = 14
+FLEE_SPEED = 26.0
+FLEE_FRAMES = 12
+STARTLE_FRAMES = 31
+STRUGGLE_FRAMES = 24
 
 REQUIRED_BONES = [
 	"Root", "Hips", "Spine", "Chest", "Neck", "Head", "EarL", "EarR",
@@ -89,7 +112,8 @@ REQUIRED_BONES = [
 	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
 	"Tail1", "Tail2", "Tail3",
 ]
-CLIPS = ["Idle", "Walk", "Run", "Graze"]
+CLIPS = ["Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted"]
+ONE_SHOTS = {"Startle"}
 
 # Horse's left is -X (it faces +Y, so +X is its right).
 SIDES = {"L": -1.0, "R": 1.0}
@@ -97,7 +121,7 @@ SIDES = {"L": -1.0, "R": 1.0}
 # The horse is modelled in "design units" (metres of a real horse, 1.60 at
 # the withers) and scaled by K into studs, so it stands 4.7 studs at the
 # withers next to a 5.2-stud R15 player.
-K = 4.7 / 1.6
+K = 5.6 / 1.6
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +204,7 @@ def ramp(x, a, b):
 # Head frame: HEAD0 sits inside the cranium just in front of the poll, HD runs
 # down the straight face to the muzzle, HF points out of the forehead.
 HEAD_ANG = -50.0
-HEAD0 = np.array([0.0, 1.26, 1.975])
+HEAD0 = np.array([0.0, 1.245, 1.94])
 HD = np.array([0.0, math.cos(math.radians(HEAD_ANG)), math.sin(math.radians(HEAD_ANG))])
 HF = np.array([0.0, -math.sin(math.radians(HEAD_ANG)), math.cos(math.radians(HEAD_ANG))])
 HR = rot_x(HEAD_ANG)
@@ -201,7 +225,7 @@ def hs(*r):
 # Neck: rotation pivot low in the chest (where the neck vertebrae dive in front
 # of the shoulder blades) up to the poll.
 NECK_BASE = np.array([0.0, 0.70, 1.25])
-POLL = np.array([0.0, 1.20, 2.00])
+POLL = np.array([0.0, 1.185, 1.965])
 MUZZLE = hp(0.55)
 NECK_ANG = math.degrees(math.atan2(POLL[2] - NECK_BASE[2], POLL[1] - NECK_BASE[1]))
 
@@ -210,7 +234,7 @@ FX = 0.165
 BX = 0.160
 FRONT_HOOF_Y = 0.645
 HIND_HOOF_Y = -0.635
-HOOF_H = 0.09
+HOOF_H = 0.10
 
 
 def body_weights(P):
@@ -238,27 +262,33 @@ def neck_weights(P):
 def build_prims():
 	P = []
 	add = lambda fn, k, bones, label: P.append(Prim(fn, k, bones, label))
-	# ---- body: barrel, deep girth, chest, withers, shoulders, croup, quarters
-	add(ellipsoid((0, -0.02, 1.21), (0.295, 0.55, 0.345)), 0.0, body_weights, "body")  # barrel
-	add(ellipsoid((0, 0.04, 1.03), (0.285, 0.42, 0.20)), 0.12, body_weights, "body")  # belly / girth
-	add(ellipsoid((0, 0.43, 1.19), (0.245, 0.31, 0.36)), 0.12, body_weights, "body")  # forehand
-	add(ellipsoid((0, 0.65, 1.10), (0.20, 0.13, 0.20)), 0.10, body_weights, "body")  # breast
+	# ---- body: an athletic sport-horse frame. Deep girth right behind the
+	# elbows, a lean barrel that tucks up towards the flank (the long axis tips
+	# nose-down so the belly line rises to the stifle), defined withers, a big
+	# rounded croup and heavy hindquarters, a deep but narrow chest.
+	add(ellipsoid((0, -0.03, 1.25), (0.225, 0.55, 0.29), rot_x(-10)), 0.0, body_weights, "body")  # barrel
+	add(ellipsoid((0, 0.24, 1.06), (0.20, 0.24, 0.19)), 0.11, body_weights, "body")  # girth
+	add(ellipsoid((0, 0.43, 1.21), (0.205, 0.30, 0.35)), 0.10, body_weights, "body")  # forehand
+	add(ellipsoid((0, 0.655, 1.11), (0.178, 0.13, 0.20)), 0.09, body_weights, "body")  # breast
 	add(ellipsoid((0, 0.33, 1.47), (0.10, 0.26, 0.13), rot_x(-12)), 0.08, body_weights, "body")  # withers
-	add(ellipsoid((0, -0.44, 1.31), (0.285, 0.38, 0.27)), 0.12, body_weights, "body")  # croup
-	add(ellipsoid((0, -0.655, 1.24), (0.235, 0.165, 0.24)), 0.10, body_weights, "body")  # buttocks
+	add(ellipsoid((0, -0.44, 1.325), (0.262, 0.38, 0.265)), 0.10, body_weights, "body")  # croup
+	add(ellipsoid((0, -0.65, 1.225), (0.215, 0.17, 0.26)), 0.09, body_weights, "body")  # buttocks
 	for side, s in SIDES.items():
 		fl = f"LegF{side}_"
 		bl = f"LegB{side}_"
-		add(ellipsoid((s * 0.165, 0.54, 1.28), (0.095, 0.15, 0.31), rot_x(36)), 0.10, {"Chest": 0.75, fl + "Upper": 0.25}, "body")  # shoulder blade
-		add(ellipsoid((s * 0.165, 0.62, 0.99), (0.10, 0.13, 0.15)), 0.08, {"Chest": 0.5, fl + "Upper": 0.5}, "body")  # point of shoulder / elbow
-		add(ellipsoid((s * 0.155, -0.53, 1.10), (0.155, 0.29, 0.34), rot_x(8)), 0.10, {"Hips": 0.55, bl + "Upper": 0.45}, "body")  # thigh
-	# ---- neck: deep at the base, set high on the chest, arched crest, fine throat
-	nr = rot_x(NECK_ANG)
-	ax = (POLL - NECK_BASE) / np.linalg.norm(POLL - NECK_BASE)
-	add(ellipsoid((0, 0.60, 1.37), (0.20, 0.31, 0.29), rot_x(44)), 0.12, neck_weights, "body")
-	add(ellipsoid((0, 0.86, 1.62), (0.152, 0.28, 0.205), rot_x(46)), 0.10, neck_weights, "body")
-	add(ellipsoid((0, 1.05, 1.84), (0.10, 0.22, 0.14), rot_x(48)), 0.08, neck_weights, "body")
-	add(ellipsoid((0, 0.76, 1.74), (0.09, 0.42, 0.105), rot_x(34)), 0.10, neck_weights, "body")  # crest
+		# shoulder: long sloping blade, a bulging point of shoulder and the triceps mass behind the elbow
+		add(ellipsoid((s * 0.158, 0.53, 1.28), (0.092, 0.16, 0.33), rot_x(36)), 0.07, {"Chest": 0.75, fl + "Upper": 0.25}, "body")
+		add(ellipsoid((s * 0.158, 0.645, 1.05), (0.094, 0.10, 0.125)), 0.06, {"Chest": 0.45, fl + "Upper": 0.55}, "body")
+		add(ellipsoid((s * 0.152, 0.49, 1.00), (0.098, 0.13, 0.15), rot_x(-15)), 0.06, {"Chest": 0.5, fl + "Upper": 0.5}, "body")
+		# hindquarters: big round quarter, hamstring mass down the back of the thigh, stifle at the flank
+		add(ellipsoid((s * 0.15, -0.50, 1.13), (0.155, 0.30, 0.345), rot_x(8)), 0.07, {"Hips": 0.55, bl + "Upper": 0.45}, "body")
+		add(ellipsoid((s * 0.122, -0.675, 1.00), (0.118, 0.13, 0.27), rot_x(-8)), 0.06, {"Hips": 0.35, bl + "Upper": 0.65}, "body")
+		add(ellipsoid((s * 0.165, -0.37, 1.04), (0.075, 0.10, 0.11)), 0.06, {"Hips": 0.4, bl + "Upper": 0.6}, "body")
+	# ---- neck: strong and deep at the base, set high on the chest, arched crest, fine throat
+	add(ellipsoid((0, 0.60, 1.37), (0.21, 0.32, 0.30), rot_x(44)), 0.11, neck_weights, "body")
+	add(ellipsoid((0, 0.86, 1.62), (0.162, 0.29, 0.222), rot_x(46)), 0.10, neck_weights, "body")
+	add(ellipsoid((0, 1.04, 1.81), (0.106, 0.22, 0.145), rot_x(48)), 0.08, neck_weights, "body")
+	add(ellipsoid((0, 0.76, 1.73), (0.098, 0.42, 0.118), rot_x(33)), 0.10, neck_weights, "body")  # crest
 	# ---- head: broad flat forehead, round jowls, long straight face, soft muzzle
 	add(ellipsoid(hp(0.04, 0.0), hs(0.112, 0.13, 0.115), HR), 0.06, {"Head": 1.0}, "head")  # cranium / poll
 	add(ellipsoid(hp(0.15, 0.04), hs(0.112, 0.16, 0.07), HR), 0.06, {"Head": 1.0}, "head")  # flat forehead
@@ -278,34 +308,37 @@ def build_prims():
 		add(cone(eb, et, 0.04, 0.008), 0.03, {ear: 1.0}, "ear")
 		mid = eb + (et - eb) * 0.42
 		add(ellipsoid(mid, (0.047, 0.027, 0.085), ear_rot(s)), 0.025, {ear: 1.0}, "ear")
-	# ---- legs: long, clean, with knees / hocks, fetlocks, sloped pasterns
+	# ---- legs: powerful forearms and gaskins tapering to strong clean cannons,
+	# knobbly knees and hocks, round fetlocks, sloped pasterns, solid hooves
 	for side, s in SIDES.items():
 		fl = f"LegF{side}_"
 		bl = f"LegB{side}_"
 		x = s * FX
 		hy = FRONT_HOOF_Y
-		add(ellipsoid((x, 0.57, 0.84), (0.078, 0.095, 0.16)), 0.08, {fl + "Upper": 1.0}, "leg")  # forearm muscle
-		add(cone((x, 0.57, 0.92), (x, 0.59, 0.52), 0.078, 0.052), 0.05, {fl + "Upper": 1.0}, "leg")  # forearm
-		add(ellipsoid((x, 0.595, 0.49), (0.056, 0.062, 0.066)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
-		add(cone((x, 0.592, 0.46), (x, 0.588, 0.19), 0.044, 0.042), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, 0.583, 0.165), (0.052, 0.062, 0.056)), 0.03, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, 0.592, 0.15), (x, hy - 0.012, 0.085), 0.044, 0.049), 0.025, {fl + "Hoof": 1.0}, "leg")  # pastern
-		add(hoof(x, hy, HOOF_H, 0.07, 0.056, 0.014), 0.02, {fl + "Hoof": 1.0}, "hoof")
+		add(ellipsoid((x, 0.585, 0.81), (0.096, 0.115, 0.21)), 0.06, {fl + "Upper": 1.0}, "leg")  # forearm muscle
+		add(cone((x, 0.572, 0.95), (x, 0.596, 0.53), 0.09, 0.056), 0.05, {fl + "Upper": 1.0}, "leg")  # forearm
+		add(ellipsoid((x, 0.603, 0.49), (0.064, 0.072, 0.076)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
+		add(cone((x, 0.594, 0.45), (x, 0.586, 0.19), 0.051, 0.048), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
+		add(cone((x, 0.566, 0.43), (x, 0.566, 0.21), 0.036, 0.036), 0.03, {fl + "Lower": 1.0}, "leg")  # tendons
+		add(ellipsoid((x, 0.578, 0.168), (0.062, 0.072, 0.064)), 0.03, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, 0.592, 0.15), (x, hy - 0.01, 0.09), 0.052, 0.058), 0.025, {fl + "Hoof": 1.0}, "leg")  # pastern
+		add(hoof(x, hy, HOOF_H, 0.082, 0.064, 0.016), 0.02, {fl + "Hoof": 1.0}, "hoof")
 		x = s * BX
 		hy = HIND_HOOF_Y
-		add(cone((x, -0.475, 0.98), (x, -0.700, 0.58), 0.115, 0.062), 0.08, {bl + "Upper": 1.0}, "leg")  # gaskin
-		add(ellipsoid((x, -0.720, 0.535), (0.054, 0.075, 0.07)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
-		add(ellipsoid((x, -0.770, 0.575), (0.032, 0.04, 0.045)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
-		add(cone((x, -0.715, 0.50), (x, -0.692, 0.19), 0.047, 0.043), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, -0.690, 0.165), (0.052, 0.062, 0.056)), 0.03, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, -0.683, 0.15), (x, hy - 0.012, 0.085), 0.044, 0.048), 0.025, {bl + "Hoof": 1.0}, "leg")  # pastern
-		add(hoof(x, hy, HOOF_H, 0.068, 0.055, 0.014), 0.02, {bl + "Hoof": 1.0}, "hoof")
+		add(cone((x, -0.49, 0.96), (x, -0.705, 0.58), 0.125, 0.066), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
+		add(ellipsoid((x, -0.655, 0.78), (0.088, 0.10, 0.16), rot_x(-18)), 0.05, {bl + "Upper": 1.0}, "leg")  # gaskin muscle
+		add(ellipsoid((x, -0.722, 0.535), (0.062, 0.084, 0.08)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
+		add(ellipsoid((x, -0.785, 0.58), (0.038, 0.046, 0.055)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
+		add(cone((x, -0.715, 0.50), (x, -0.692, 0.19), 0.054, 0.048), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, -0.69, 0.168), (0.062, 0.072, 0.064)), 0.03, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, -0.683, 0.15), (x, hy - 0.012, 0.09), 0.052, 0.057), 0.025, {bl + "Hoof": 1.0}, "leg")  # pastern
+		add(hoof(x, hy, HOOF_H, 0.08, 0.063, 0.016), 0.02, {bl + "Hoof": 1.0}, "hoof")
 	# ---- tail: dock set high on the croup, then a full fall of soft hair
 	add(cone((0, -0.74, 1.52), (0, -0.86, 1.38), 0.06, 0.068), 0.05, tail_root_weights, "tail")
-	add(cone((0, -0.86, 1.38), (0, -0.95, 1.02), 0.08, 0.12), 0.04, {"Tail2": 1.0}, "tail")
-	add(cone((0, -0.95, 1.02), (0, -0.98, 0.56), 0.12, 0.055), 0.04, {"Tail3": 1.0}, "tail")
-	for (x, y, z, r, b) in ((-0.05, -0.92, 1.16, (0.07, 0.08, 0.17), "Tail2"), (0.055, -0.95, 1.00, (0.075, 0.085, 0.19), "Tail2"),
-			(-0.045, -0.97, 0.80, (0.072, 0.078, 0.17), "Tail3"), (0.042, -0.98, 0.66, (0.06, 0.068, 0.13), "Tail3")):
+	add(cone((0, -0.86, 1.38), (0, -0.94, 1.02), 0.08, 0.12), 0.04, {"Tail2": 1.0}, "tail")
+	add(cone((0, -0.94, 1.02), (0, -0.96, 0.56), 0.12, 0.055), 0.04, {"Tail3": 1.0}, "tail")
+	for (x, y, z, r, b) in ((-0.05, -0.91, 1.16, (0.07, 0.08, 0.17), "Tail2"), (0.055, -0.94, 1.00, (0.075, 0.085, 0.19), "Tail2"),
+			(-0.045, -0.955, 0.80, (0.072, 0.078, 0.17), "Tail3"), (0.042, -0.96, 0.66, (0.06, 0.068, 0.13), "Tail3")):
 		add(ellipsoid((x, y, z), r, rot_x(-6)), 0.04, {b: 1.0}, "tail")
 	return P
 
@@ -748,9 +781,9 @@ class Painter:
 		col = mix(col, C(v["muzzle"]) * 0.5, mouth * 0.7)
 		# ears: darker inner face, dark tips
 		ear = lab == "ear"
-		inner = ear * smoothstep(0.1, 0.6, n[:, 1]) * smoothstep(2.09, 2.12, z)
+		inner = ear * smoothstep(0.1, 0.6, n[:, 1]) * smoothstep(2.055, 2.085, z)
 		col = mix(col, C(v["inner_ear"]), inner * 0.85)
-		tip = ear * smoothstep(2.16, 2.23, z)
+		tip = ear * smoothstep(2.125, 2.195, z)
 		col = mix(col, C(v["mane"]), tip * 0.55)
 		# --- mane and tail: painted strands, darker roots, light tips
 		hair = self.hair
@@ -824,8 +857,8 @@ def bone_table():
 		"Head": (tuple(POLL), tuple(MUZZLE), "Neck"),
 		"Jaw": (tuple(jaw0), tuple(jaw1), "Head"),
 		"Tail1": ((0, -0.74, 1.52), (0, -0.86, 1.38), "Hips"),
-		"Tail2": ((0, -0.86, 1.38), (0, -0.95, 1.02), "Tail1"),
-		"Tail3": ((0, -0.95, 1.02), (0, -0.98, 0.58), "Tail2"),
+		"Tail2": ((0, -0.86, 1.38), (0, -0.94, 1.02), "Tail1"),
+		"Tail3": ((0, -0.94, 1.02), (0, -0.96, 0.58), "Tail2"),
 	}
 	for side, s in SIDES.items():
 		eb, et = ear_points(s)
@@ -842,8 +875,8 @@ def bone_table():
 
 
 # toe pivot used for heel-off (front edge of the hoof sole), design units
-TOE_FRONT = FRONT_HOOF_Y + 0.066
-TOE_BACK = HIND_HOOF_Y + 0.064
+TOE_FRONT = FRONT_HOOF_Y + 0.078
+TOE_BACK = HIND_HOOF_Y + 0.076
 
 
 def build_armature():
@@ -1071,50 +1104,77 @@ def breathe_body(t, cycles=2):
 	return b
 
 
-def build_clip(rig, name, n, fn):
+def build_clip(rig, name, n, fn, loop=True):
 	"""fn(t) -> (body dict, legs dict, dz_desired). Body height is limited by
-	what the planted legs can reach, smoothed, then legs solved by IK."""
+	what the planted legs can reach, smoothed, then legs solved by IK.
+
+	A leg entry is either (C target, hoof angle, planted) in studs, or
+	("rel", f) for a leg in the air: f(A) -> (C target, hoof angle) is called
+	with the leg's upper-bone head A (shoulder / hip, studs) in the final body
+	pose, so a hoof can follow the body. dz may be ("reach", frac, dz_max): as
+	high as the planted legs reach at frac of their full length.
+	Looping clips sample t = f / n for n frames (the baker repeats frame 0);
+	one-shots (loop=False) sample n + 1 frames, t = 0 .. 1 inclusive."""
 	frames = []
 	limits = []
-	for f in range(n):
+	count = n if loop else n + 1
+	for f in range(count):
 		t = f / n
 		body, legs, dz = fn(t)
+		frac = 0.997
+		if isinstance(dz, tuple):
+			frac, dz = dz[1], dz[2]
 		dz *= K  # clip functions work in design units
 		for spec in body.values():
 			if "loc" in spec:
 				spec["loc"] = spec["loc"] * K
 		body.setdefault("Hips", {})
 		lim = 9.0
-		for key, (Ct, phi, planted) in legs.items():
-			if not planted:
+		for key, lv in legs.items():
+			if lv[0] == "rel" or not lv[2]:
 				continue
+			Ct = lv[0]
 			lg = rig.legs[key]
 			b0 = dict(body)
-			b0["Hips"] = dict(body["Hips"], loc=Vector((0, body["Hips"].get("loc", Vector()).y, 0)))
+			hl = body["Hips"].get("loc", Vector())
+			b0["Hips"] = dict(body["Hips"], loc=Vector((hl.x, hl.y, 0)))
 			A = rig.shoulder(b0, key)
-			Lmax = (lg.L1 + lg.L2) * 0.997
+			Lmax = (lg.L1 + lg.L2) * frac
 			dy = A.y - Ct.y
 			if abs(dy) < Lmax:
 				lim = min(lim, Ct.z + math.sqrt(Lmax ** 2 - dy * dy) - A.z)
 		frames.append((body, legs, dz))
 		limits.append(lim)
-	dzs = np.array([min(fr[2], lim) for fr, lim in zip(frames, limits)])
-	# circular smoothing, then re-apply the hard reach limit
+	limits = np.array(limits)
+	dzs = np.minimum(np.array([fr[2] for fr in frames]), limits)
+	# smoothing (circular for loops), then re-apply the hard reach limit
 	k = np.array([0.15, 0.7, 0.15])
 	for _ in range(2):
-		dzs = k[0] * np.roll(dzs, 1) + k[1] * dzs + k[2] * np.roll(dzs, -1)
-	dzs = np.minimum(dzs, np.array(limits))
+		if loop:
+			dzs = k[0] * np.roll(dzs, 1) + k[1] * dzs + k[2] * np.roll(dzs, -1)
+		else:
+			pad = np.concatenate([dzs[:1], dzs, dzs[-1:]])
+			dzs = k[0] * pad[:-2] + k[1] * pad[1:-1] + k[2] * pad[2:]
+	if not loop:  # a one-shot starts and ends exactly on its keyed pose
+		dzs[0], dzs[-1] = frames[0][2], frames[-1][2]
+	dzs = np.minimum(dzs, limits)
 	out = []
 	maxerr = 0.0
 	for f, ((body, legs, _), dz) in enumerate(zip(frames, dzs)):
 		hl = body["Hips"].get("loc", Vector())
-		body["Hips"] = dict(body["Hips"], loc=Vector((0, hl.y, float(dz))))
-		basis, posed, err = rig.solve(body, {k: (v[0], v[1]) for k, v in legs.items()})
-		maxerr = max([maxerr] + list(err.values()))
+		body["Hips"] = dict(body["Hips"], loc=Vector((hl.x, hl.y, float(dz))))
+		targets = {}
+		for key, lv in legs.items():
+			if lv[0] == "rel":
+				targets[key] = lv[1](rig.shoulder(body, key))
+			else:
+				targets[key] = (lv[0], lv[1])
+		basis, posed, err = rig.solve(body, targets)
+		maxerr = max([maxerr] + [e for k2, e in err.items() if legs[k2][0] != "rel" and legs[k2][2]])
 		if "--debug" in sys.argv and max(err.values()) > 0.01:
-			print("    ", name, f, {k: round(e, 3) for k, e in err.items()}, {k: v[2] for k, v in legs.items()})
+			print("    ", name, f, {k2: round(e, 3) for k2, e in err.items()})
 		out.append(basis)
-	print(f"  {name}: {n} frames, max leg IK error {maxerr * 100:.2f} cm, body dz {dzs.min():+.3f}..{dzs.max():+.3f}")
+	print(f"  {name}: {count} frames, max planted-leg IK error {maxerr * 100:.2f} cm, body dz {dzs.min():+.3f}..{dzs.max():+.3f}")
 	return out
 
 
@@ -1235,13 +1295,185 @@ def clip_graze(rig):
 	return build_clip(rig, "Graze", n, fn)
 
 
-def bake_action(arm, name, frames):
+def clip_flee(rig):
+	"""Flat-out chase gallop: longer reach, a long suspension, the whole body
+	stretching and gathering, neck stretched forward, ears pinned, tail streaming."""
+	g = dict(duty=0.22, travel=FLEE_SPEED * 0.22 * FLEE_FRAMES / FPS, reach_f=0.37, reach_b=0.50,
+		heel_f=48, heel_b=42, lift_f=0.36, lift_b=0.30, flex_f=128, flex_b=95, peak_f=0.30, peak_b=0.34)
+	phase = {"BL": 0.0, "BR": 0.09, "FL": 0.33, "FR": 0.42}
+
+	def fn(t):
+		legs = {k: gait_leg(rig.legs[k], (t - ph) % 1.0, g) for k, ph in phase.items()}
+		c = lambda d: math.cos(math.tau * (t - d))
+		body = {
+			"Hips": {"rot": qx(9.0 * c(0.04)) @ qz(1.5 * math.sin(math.tau * t))},
+			# back flexes: rounded when the hind legs reach under, flat when stretched
+			"Spine": {"rot": qx(-5.0 * c(0.25))},
+			"Chest": {"rot": qx(3.5 * c(0.2))},
+			"Neck": {"rot": qx(-27 + 10 * c(0.2))},
+			"Head": {"rot": qx(19 - 7 * c(0.28))},
+			"Jaw": {"rot": qx(-4 - 3 * c(0.3))},
+			"EarL": {"rot": qy(-14) @ qx(58)}, "EarR": {"rot": qy(14) @ qx(58)},
+			"Tail1": {"rot": qx(-62 + 7 * c(0.5))},
+			"Tail2": {"rot": qx(-18 + 10 * c(0.62)) @ qz(5 * math.sin(math.tau * t))},
+			"Tail3": {"rot": qx(-6 + 14 * c(0.78)) @ qz(8 * math.sin(math.tau * t - 0.8))},
+		}
+		dz = 0.02 + 0.085 * c(0.86)
+		return body, legs, dz
+	return build_clip(rig, "Flee", FLEE_FRAMES, fn)
+
+
+def air_leg(rig, key, off_fn, rest, air):
+	"""A leg that lifts off its rest spot into a body-relative pose and back:
+	off_fn(A) -> (C target, hoof angle) in the air, blended by air (0..1)."""
+	if air <= 1e-4:
+		return rest
+	Cr, pr = rest[0], rest[1]
+
+	def f(A):
+		Ca, pa = off_fn(A)
+		return Cr.lerp(Ca, air), pr + (pa - pr) * air
+	return ("rel", f)
+
+
+def V(y, z):
+	return Vector((0.0, y * K, z * K))
+
+
+def clip_startle(rig):
+	"""One-shot spook into a full rear: a flinch back onto the haunches
+	(anticipation), an explosive rise past vertical-ish with overshoot, two
+	strikes of the forelegs in the air with the head thrown, then a heavy
+	landing that compresses the front end before settling into the stand."""
+	n = STARTLE_FRAMES
+
+	def fn(w):
+		pitch = curve([(0, 0), (0.07, -5), (0.15, 8), (0.30, 56), (0.37, 49), (0.45, 54), (0.56, 48),
+			(0.70, 16), (0.78, -6), (0.86, 2.5), (0.93, -0.5), (1, 0)], w)
+		hy = curve([(0, 0), (0.07, 0.03), (0.30, -0.11), (0.58, -0.11), (0.78, -0.02), (1, 0)], w)
+		dz = curve([(0, 0), (0.07, -0.05), (0.15, -0.07), (0.30, 0.06), (0.40, 0.03), (0.58, 0.04), (0.72, -0.05),
+			(0.79, -0.075), (0.88, 0.005), (1, 0)], w)
+		up = sstep((w - 0.13) / 0.17) * (1 - sstep((w - 0.62) / 0.16))  # how much of the rear
+		spook = math.sin(math.pi * min(w / 0.13, 1.0)) ** 2  # 0 at the first frame, peak at 0.065
+		# foreleg strikes while up: left and right in alternation, two each
+		pw = lambda ph: math.sin(math.tau * ((w - 0.28) / 0.17 - ph)) * sstep((w - 0.26) / 0.06) * (1 - sstep((w - 0.58) / 0.06))
+		legs = {k: leg_rest(lg) for k, lg in rig.legs.items()}
+		for key, ph in (("FL", 0.0), ("FR", 0.5)):
+			lg = rig.legs[key]
+			air = sstep((w - 0.11) / 0.09) * (1 - sstep((w - 0.66) / 0.12))
+			p = pw(ph)
+
+			def off(A, p=p, w=w):
+				# tucked high under the chest, striking forward-down on each beat
+				fold = V(0.30 + 0.22 * max(p, 0) - 0.05 * max(-p, 0), -0.50 - 0.20 * max(p, 0) + 0.08 * max(-p, 0))
+				reach = V(0.30, -0.85)  # reaching down for the landing
+				land = sstep((w - 0.58) / 0.12)
+				return A + fold.lerp(reach, land), -95 + 55 * max(p, 0) + 75 * land
+			legs[key] = air_leg(rig, key, off, legs[key], air)
+		toss = math.sin(math.tau * (w - 0.30) / 0.26) * up
+		body = {
+			"Hips": {"rot": qx(pitch), "loc": Vector((0, hy, 0))},
+			"Spine": {"rot": qx(4 * up)},
+			"Chest": {"rot": qx(6 * up - 3 * spook)},
+			# spook: head flung up; in the air the neck arches against the climb and tosses
+			"Neck": {"rot": qz(16 * toss) @ qx(22 * spook - 30 * up + 8 * math.sin(math.tau * (w - 0.3) / 0.17) * up)},
+			"Head": {"rot": qz(-10 * toss) @ qx(-10 * spook + 14 * up)},
+			"Jaw": {"rot": qx(-20 * bump(w, 0.42, 0.10))},
+			"EarL": {"rot": qx(-18 * spook + 45 * up) @ qy(-12 * up)},
+			"EarR": {"rot": qx(-18 * spook + 45 * up) @ qy(12 * up)},
+			"Tail1": {"rot": qx(-40 * spook - max(pitch, 0) - 38 * up)},
+			"Tail2": {"rot": qx(-10 * up) @ qz(14 * math.sin(math.tau * w * 2.5) * up)},
+			"Tail3": {"rot": qx(-8 * up) @ qz(18 * math.sin(math.tau * w * 2.5 - 1.0) * up)},
+		}
+		return body, legs, dz
+	return build_clip(rig, "Startle", n, fn, loop=False)
+
+
+def clip_struggle(rig):
+	"""Looping bronc buck in place: gather, plunge the head down and fire both
+	hind legs out behind, land, rock back onto the haunches with a head toss.
+	The body twists and the head thrashes side to side all the way."""
+	n = STRUGGLE_FRAMES
+
+	def fn(w):
+		pitch = curve([(0, 7), (0.12, 11), (0.30, -24), (0.42, -29), (0.58, -6), (0.74, 13), (0.86, 15), (1, 7)], w)
+		hy = curve([(0, -0.02), (0.30, 0.09), (0.45, 0.09), (0.62, 0.0), (0.80, -0.06), (1, -0.02)], w)
+		dz = curve([(0, -0.07), (0.12, -0.09), (0.30, 0.22), (0.42, 0.26), (0.58, -0.02), (0.66, -0.10), (0.84, -0.06), (1, -0.07)], w)
+		kick = curve([(0, 0), (0.24, 0), (0.40, 1), (0.48, 0.85), (0.58, 0), (1, 0)], w)
+		legs = {k: leg_rest(lg) for k, lg in rig.legs.items()}
+		for key, d in (("BL", 0.0), ("BR", 0.03)):
+			air = sstep((w - 0.20 - d) / 0.08) * (1 - sstep((w - 0.52 - d) / 0.08))
+			k = curve([(0, 0), (0.24 + d, 0), (0.40 + d, 1), (0.48 + d, 0.85), (0.58, 0), (1, 0)], w)
+
+			def off(A, k=k):
+				# hooves fly out behind: folded under, then lashing back and up
+				return A + V(-0.25 - 0.72 * k, -0.80 + 0.34 * k), -20 - 50 * k
+			legs[key] = air_leg(rig, key, off, legs[key], air)
+		for key, d in (("FL", 0.0), ("FR", 0.05)):
+			air = sstep((w - 0.66 - d) / 0.07) * (1 - sstep((w - 0.88 - d * 0.5) / 0.08))
+			p = math.sin(math.tau * (w - 0.70 - d) / 0.2)
+
+			def off(A, p=p):
+				return A + V(0.28 + 0.12 * p, -0.62 + 0.06 * p), -80 + 30 * p
+			legs[key] = air_leg(rig, key, off, legs[key], air)
+		twist = math.sin(math.tau * (w + 0.05))
+		thrash = math.sin(math.tau * (w + 0.15))
+		body = {
+			"Hips": {"rot": qx(pitch) @ qz(10 * twist) @ qy(5 * math.sin(math.tau * (w - 0.1))), "loc": Vector((0, hy, 0))},
+			"Spine": {"rot": qx(-5 * kick) @ qz(-5 * twist)},
+			"Chest": {"rot": qz(-4 * twist) @ qy(-4 * math.sin(math.tau * (w - 0.1)))},
+			# head plunges between the forelegs at the buck, flung up on the rock back
+			"Neck": {"rot": qz(24 * thrash) @ qx(curve([(0, 4), (0.20, 8), (0.38, -40), (0.52, -34), (0.72, 18), (0.86, 20), (1, 4)], w))},
+			"Head": {"rot": qz(-16 * math.sin(math.tau * (w + 0.05))) @ qx(curve([(0, 2), (0.38, 22), (0.55, 12), (0.78, -12), (1, 2)], w))},
+			"Jaw": {"rot": qx(-14 * bump(w, 0.78, 0.08) - 6 * bump(w, 0.4, 0.06))},
+			"EarL": {"rot": qy(-16) @ qx(55)}, "EarR": {"rot": qy(16) @ qx(55)},
+			"Tail1": {"rot": qx(-45 * kick - 15) @ qz(25 * math.sin(math.tau * 2 * w))},
+			"Tail2": {"rot": qx(-15 * kick) @ qz(25 * math.sin(math.tau * 2 * w - 0.9))},
+			"Tail3": {"rot": qz(30 * math.sin(math.tau * 2 * w - 1.8))},
+		}
+		return body, legs, dz
+	return build_clip(rig, "Struggle", n, fn)
+
+
+def clip_exhausted(rig):
+	"""Spent: head hung low, mouth open, ears flopped sideways, deep fast
+	breaths that heave the belly and chest, the weight rocking slowly
+	from side to side, one hind leg resting."""
+	n = 72
+
+	def fn(t):
+		br = math.sin(math.tau * 4 * t)  # four heavy breaths in the loop
+		inh = max(br, 0.0)
+		sway = math.sin(math.tau * t)
+		legs = {k: leg_rest(lg) for k, lg in rig.legs.items()}
+		legs["FL"] = leg_rest(rig.legs["FL"], 0.07)
+		legs["FR"] = leg_rest(rig.legs["FR"], -0.02)
+		lr = leg_rest(rig.legs["BL"], 0.05, -20.0)
+		legs["BL"] = (lr[0], lr[1], False)
+		body = {
+			"Hips": {"rot": qx(0.8 + 1.0 * br) @ qy(3.0 * sway), "loc": Vector((0.03 * sway, -0.02, 0))},
+			# belly and ribs heave: the back rounds and drops with every breath
+			"Spine": {"rot": qx(-3.0 * br)},
+			"Chest": {"rot": qx(0.5 + 3.0 * br) @ qy(-1.5 * sway)},
+			"Neck": {"rot": qz(5 * math.sin(math.tau * t + 0.6)) @ qx(-46 + 5 * math.sin(math.tau * 4 * t - 0.7))},
+			"Head": {"rot": qz(3 * sway) @ qx(16 + 3 * math.sin(math.tau * 4 * t - 1.1))},
+			"Jaw": {"rot": qx(-7 - 7 * inh)},
+			"EarL": {"rot": qy(-38) @ qx(22)}, "EarR": {"rot": qy(38) @ qx(22)},
+			"Tail1": {"rot": qx(5) @ qz(3 * sway)},
+			"Tail2": {"rot": qz(3 * math.sin(math.tau * t - 0.6))},
+			"Tail3": {"rot": qz(4 * math.sin(math.tau * t - 1.2))},
+		}
+		return body, legs, -0.012 - 0.012 * br
+	return build_clip(rig, "Exhausted", n, fn)
+
+
+def bake_action(arm, name, frames, loop=True):
 	ad = arm.animation_data_create()
 	ad.action = None
-	n = len(frames)
+	n = len(frames) if loop else len(frames) - 1
 	prev = {}
-	for f in range(n + 1):  # last frame == first frame
-		basis = frames[f % n]
+	for f in range(n + 1):  # loops: last frame == first frame
+		basis = frames[f % len(frames)]
 		for pb in arm.pose.bones:
 			loc, q = basis.get(pb.name, (Vector(), Quaternion()))
 			q = q.copy()
@@ -1341,8 +1573,8 @@ def verify(paths, speeds):
 		extra = clip is not None and len(acts) != 1
 		kb = os.path.getsize(path) / 1024
 		size = mx - mn
-		# horse-sized next to a 5.2-stud R15 player: ears ~6.5 up, ~8 studs nose to tail
-		size_ok = 6.2 <= size.z <= 6.9 and 7.6 <= size.y <= 8.5 and 1.6 <= size.x <= 2.2
+		# a big sport horse next to a 5.2-stud R15 player: ears ~7.6 up, ~9.5 studs nose to tail
+		size_ok = 7.3 <= size.z <= 8.0 and 9.1 <= size.y <= 10.1 and 1.9 <= size.x <= 2.5
 		ok = (not missing and not miss_act and not extra and kb < 1536 and abs(minz) <= 0.02
 			and len(meshes) == 1 and size_ok)
 		ok_all &= ok
@@ -1350,13 +1582,13 @@ def verify(paths, speeds):
 		# motion checks on one variant file
 		if base == f"{SPECIES}_Bay.glb":
 			body = meshes[0]
-			for cname in ("Walk", "Run", "Idle", "Graze"):
+			for cname in CLIPS:
 				act = acts[have.index(cname)]
 				f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
 				cos = eval_minz(arm, body, act, range(f0, f1 + 1))
 				lows = [c[:, 1 if False else 2].min() for c in cos]
 				first_last = np.abs(cos[0] - cos[-1]).max()
-				msg = f"  {cname:6} lowest vertex per frame: min {min(lows):+.3f} max {max(lows):+.3f}  first/last frame max diff {first_last:.4f}"
+				msg = f"  {cname:9} lowest vertex per frame: min {min(lows):+.3f} max {max(lows):+.3f}  first/last frame max diff {first_last:.4f}"
 				if cname in speeds:
 					# hoof slide: vertices near the ground, per foot, frame to frame
 					v = speeds[cname]
@@ -1368,9 +1600,13 @@ def verify(paths, speeds):
 							slide.append(np.abs(vy - (-v)).max())
 					# glTF import is Y-up -> Blender Z-up again, forward stays +Y
 					msg += f"  planted-hoof speed error max {max(slide) if slide else float('nan'):.3f} studs/s (target {v})"
-				if cname == "Walk" and min(lows) < -0.05:
+				# walk: never below -0.05; other clips only small hoof rolls / tail tips
+				if min(lows) < (-0.05 if cname == "Walk" else -0.08):
 					ok_all = False
 					msg += "  BELOW GROUND"
+				if cname not in ONE_SHOTS and first_last > 1e-3:
+					ok_all = False
+					msg += "  NOT LOOPING"
 				print(msg)
 	print()
 	print(f"{'file':26} {'tris':>5} {'bones':>5} {'minZ':>6} {'size (x y z)':>18} {'KB':>6}  ok  actions")
@@ -1499,6 +1735,24 @@ def still(path, var, clip, frame, yaw, cam, res=(1000, 600), samples=16, extra=N
 	render(path)
 
 
+def contact_sheet(path, rows, cell=(400, 320), cam=None):
+	"""rows: list of [(clip, frame, variant), ...]; side view cells, first row on top."""
+	cw, ch = cell
+	nc = max(len(r) for r in rows)
+	sheet = np.ones((ch * len(rows), cw * nc, 4))
+	for r, row in enumerate(rows):
+		for c, (clip, f, var) in enumerate(row):
+			p = f"/tmp/horse_cell_{clip}_{f}.png"
+			still(p, var, clip, f, -90, cam[clip] if isinstance(cam, dict) else cam, cell, 10)
+			y0 = (len(rows) - 1 - r) * ch  # bpy pixel rows start at the bottom
+			sheet[y0:y0 + ch, c * cw:(c + 1) * cw] = load_png(p)
+	im = bpy.data.images.new("sheet", cw * nc, ch * len(rows))
+	im.pixels.foreach_set(sheet.ravel().astype(np.float32))
+	im.filepath_raw = path
+	im.file_format = "PNG"
+	im.save()
+
+
 def previews():
 	os.makedirs(OUT_PREV, exist_ok=True)
 	t0 = time.time()
@@ -1508,39 +1762,33 @@ def previews():
 	setup_render((1600, 640), 16)
 	names = list(VARIANTS)
 	for i, v in enumerate(names):
-		arm, acts = import_horse(os.path.join(OUT_ANIM, f"{SPECIES}_{v}.glb"), ((i - 1.5) * 8.6, 0, 0), -68)
+		arm, acts = import_horse(os.path.join(OUT_ANIM, f"{SPECIES}_{v}.glb"), ((i - 1.5) * 10.4, 0, 0), -68)
 		set_action(arm, acts["Idle"])
 	bpy.context.scene.frame_set(0)
-	camera((0, -52.0, 9.0), (0, 0, 3.2), 50)
+	camera((0, -62.0, 10.5), (0, 0, 3.8), 50)
 	render(os.path.join(OUT_PREV, f"{name}_lineup.png"))
 	print(f"  lineup rendered ({time.time() - t0:.0f}s)")
-	# motion contact sheet: side view, 4 walk + 4 run frames
-	cells = []
-	for clip, frames, var in (("Walk", [0, 6, 12, 18], "Bay"), ("Run", [0, 4, 7, 11], "Chestnut")):
-		for f in frames:
-			p = f"/tmp/horse_cell_{clip}_{f}.png"
-			still(p, var, clip, f, -90, ((0.3, -14.5, 3.4), (0.3, 0, 3.1), 40), (400, 320), 10)
-			cells.append(load_png(p))
-	sheet = np.ones((640, 1600, 4))
-	for i, c in enumerate(cells):
-		r, col = divmod(i, 4)
-		# bpy pixel rows start at the bottom: walk (row 0) goes on top
-		sheet[(1 - r) * 320:(2 - r) * 320, col * 400:(col + 1) * 400] = c
-	im = bpy.data.images.new("sheet", 1600, 640)
-	im.pixels.foreach_set(sheet.ravel().astype(np.float32))
-	im.filepath_raw = os.path.join(OUT_PREV, f"{name}_motion.png")
-	im.file_format = "PNG"
-	im.save()
+	# motion contact sheet: side view, 4 frames each of Walk, Run and Flee
+	side = ((0.4, -17.5, 4.1), (0.4, 0, 3.7), 40)
+	contact_sheet(os.path.join(OUT_PREV, f"{name}_motion.png"), [
+		[("Walk", f, "Bay") for f in (0, 6, 12, 18)],
+		[("Run", f, "Chestnut") for f in (0, 4, 7, 11)],
+		[("Flee", f, "Grey") for f in (0, 3, 6, 9)]], cam=side)
 	print(f"  motion sheet rendered ({time.time() - t0:.0f}s)")
-	# mid-gallop side still
-	still(os.path.join(OUT_PREV, f"{name}_gallop_side.png"), "Grey", "Run", 12, -90, ((0.3, -17.0, 3.6), (0.3, 0, 3.2), 40))
+	# chase clips: Startle (rear), Struggle (buck), Exhausted
+	tall = ((0.0, -21.0, 4.9), (0.0, 0, 4.6), 40)
+	contact_sheet(os.path.join(OUT_PREV, f"{name}_action.png"), [
+		[("Startle", f, "Black") for f in (2, 7, 11, 17, 22)],
+		[("Struggle", f, "Chestnut") for f in (0, 6, 10, 15, 19)],
+		[("Exhausted", f, "Bay") for f in (0, 5, 9, 14, 40)]], cam={"Startle": tall, "Struggle": tall, "Exhausted": side})
+	print(f"  action sheet rendered ({time.time() - t0:.0f}s)")
 	# graze: side view, muzzle on the grass in front of the front hooves
-	still(os.path.join(OUT_PREV, f"{name}_graze.png"), "Black", "Graze", 30, -90, ((0.8, -16.0, 3.4), (0.8, 0, 2.6), 40))
+	still(os.path.join(OUT_PREV, f"{name}_graze.png"), "Black", "Graze", 30, -90, ((0.9, -19.0, 4.0), (0.9, 0, 3.1), 40))
 	# head close-up (side)
-	still(os.path.join(OUT_PREV, f"{name}_head.png"), "Bay", "Idle", 0, -90, ((3.7, -7.6, 5.2), (3.5, 0, 4.95), 50), (800, 600))
+	still(os.path.join(OUT_PREV, f"{name}_head.png"), "Bay", "Idle", 0, -90, ((4.5, -9.0, 6.2), (4.3, 0, 5.85), 50), (800, 600))
 	# scale check next to a 5.2-stud capsule "player"
-	still(os.path.join(OUT_PREV, f"{name}_scale.png"), "Chestnut", "Idle", 0, -90, ((1.6, -19.0, 3.4), (1.6, 0, 3.1), 40),
-		extra=lambda: capsule_player((7.4, 0.0)))
+	still(os.path.join(OUT_PREV, f"{name}_scale.png"), "Chestnut", "Idle", 0, -90, ((2.0, -22.5, 4.0), (2.0, 0, 3.6), 40),
+		extra=lambda: capsule_player((9.0, 0.0)))
 	print(f"  previews done ({time.time() - t0:.0f}s)")
 
 
@@ -1582,8 +1830,9 @@ def build_scene():
 	arm = build_armature()
 	skin(body, arm, prims)
 	rig = Rig(arm)
-	clips = {"Idle": clip_idle(rig), "Walk": clip_walk(rig), "Run": clip_run(rig), "Graze": clip_graze(rig)}
-	acts = {k: bake_action(arm, k, fr) for k, fr in clips.items()}
+	clips = {"Idle": clip_idle(rig), "Walk": clip_walk(rig), "Run": clip_run(rig), "Graze": clip_graze(rig),
+		"Startle": clip_startle(rig), "Flee": clip_flee(rig), "Struggle": clip_struggle(rig), "Exhausted": clip_exhausted(rig)}
+	acts = {k: bake_action(arm, k, fr, loop=k not in ONE_SHOTS) for k, fr in clips.items()}
 	return body, arm, texnode, tex_paths, acts
 
 
@@ -1609,11 +1858,11 @@ def main():
 			export(p, "ACTIVE_ACTIONS", c)
 			paths.append(p)
 		print(f"  exported {len(paths)} files ({time.time() - t0:.0f}s)")
-		verify(paths, {"Walk": WALK_SPEED, "Run": RUN_SPEED})
+		verify(paths, {"Walk": WALK_SPEED, "Run": RUN_SPEED, "Flee": FLEE_SPEED})
 	if "--preview" in args or "--preview-only" in args:
 		previews()
 	print()
-	print(f"Ground speed  Walk: {WALK_SPEED:.2f} studs/s   Run: {RUN_SPEED:.2f} studs/s")
+	print(f"Ground speed  Walk: {WALK_SPEED:.2f} studs/s   Run: {RUN_SPEED:.2f} studs/s   Flee: {FLEE_SPEED:.2f} studs/s")
 	print(f"done in {time.time() - t0:.0f}s")
 
 

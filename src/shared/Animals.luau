@@ -6,21 +6,25 @@
 --
 --   ReplicatedStorage.Assets.Animals          (Folder)
 --     Horse_Bay, Cow_Holstein, ...            (rigged Models, one per colour)
+--     Clips                                   (Folder)
+--       Horse_Walk, Cow_Flee, ...             (animations Studio imported from
+--                                              assets/Animals/Clips/*.glb)
 --
--- See docs/ANIMALS.md for the import steps. The animations are NOT imported
--- into Studio: they are baked into Luau data (Shared.AnimalClips.<Species>,
--- made by assets/blender/clips_to_luau.py) and the client poses the bones
--- itself, so there is no Animation Editor step and nothing to publish.
+-- The animations are ordinary Roblox animations played through an Animator
+-- (src/client/AnimalAnimator.luau). Studio imports them together with the
+-- rig, so they match however it converted the bones, and they can be opened
+-- and edited in the Animation Editor. See docs/ANIMALS.md for the import
+-- steps and for publishing them before the game goes live.
 --
 -- How it stays cheap with many animals:
 --   * The server never moves an animal every frame. To walk somewhere it sets
 --     a few attributes once per leg (from, to, start time, speed, gait) and
 --     snaps the model to the end point when the leg is over.
---   * Each client slides the animals near it along that leg and poses their
---     bones from the clip data (src/client/AnimalAnimator.luau). Animals far
---     from the camera are not animated at all.
---   * One mesh and one texture per animal. No Animator, no physics, no
---     Humanoid, no collisions.
+--   * Each client slides the animals near it along that leg and plays their
+--     animations locally (src/client/AnimalAnimator.luau). Animals far from
+--     the camera are not animated at all.
+--   * One mesh, one texture and one AnimationController per animal. No
+--     Humanoid, no physics, no collisions.
 --
 -- Command bar while playing (server side), to see them move:
 --   require(game.ReplicatedStorage.Shared.Animals).demo()
@@ -32,32 +36,55 @@ local RunService = game:GetService("RunService")
 local Animals = {}
 
 Animals.TAG = "FV_Animal"
-Animals.CLIPS = { "Idle", "Walk", "Run", "Graze" }
+Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted" }
+-- Clips that play once instead of looping.
+Animals.ONE_SHOT = { Startle = true } :: { [string]: boolean }
 
 export type Species = {
-	-- Ground speed (studs/s) of the Walk and Run clips at playback speed 1.
-	-- The client scales playback by actualSpeed / clipSpeed so hooves don't slide.
+	-- Ground speed (studs/s) of the Walk, Run and Flee clips at playback speed
+	-- 1 and scale 1. The client scales playback by actualSpeed / clipSpeed so
+	-- hooves don't slide.
 	walkSpeed: number,
 	runSpeed: number,
-}
-
-export type ClipData = {
-	fps: number,
-	rest: { [string]: { number } },
-	clips: { [string]: { frames: number, tracks: { [string]: { number } } } },
+	fleeSpeed: number,
+	-- Size multiplier applied when spawning (1 = the size in the .glb). Speeds
+	-- above are multiplied by it too (see Animals.speed).
+	scale: number,
+	-- Extra turn (degrees) if a species ever imports facing the wrong way.
+	yawOffset: number,
+	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
+	-- "Publishing"). In Studio the imported clips play without them.
+	clipIds: { [string]: string },
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
 Animals.SPECIES = {
 	Horse = {
-		walkSpeed = 3.4,
-		runSpeed = 16,
+		walkSpeed = 4.05,
+		runSpeed = 19,
+		fleeSpeed = 26,
+		scale = 1,
+		yawOffset = 0,
+		clipIds = {
+			-- Walk = "rbxassetid://1234567890",
+		},
 	},
 	Cow = {
 		walkSpeed = 2.0,
 		runSpeed = 8.36,
+		fleeSpeed = 12.94,
+		scale = 1,
+		yawOffset = 0,
+		clipIds = {},
 	},
 } :: { [string]: Species }
+
+-- Ground speed of a gait for a species, including its scale.
+function Animals.speed(species: string, gait: string): number
+	local spec = Animals.SPECIES[species] or Animals.SPECIES.Horse
+	local v = if gait == "Flee" then spec.fleeSpeed elseif gait == "Run" then spec.runSpeed else spec.walkSpeed
+	return v * spec.scale
+end
 
 -- "Horse_Bay" -> "Horse"
 function Animals.speciesOf(name: string): string
@@ -84,22 +111,43 @@ function Animals.list(species: string?): { Model }
 	return out
 end
 
--- The baked clips of a species (Shared.AnimalClips.<Species>), or nil.
-local clipCache: { [string]: ClipData | false } = {}
-function Animals.clipData(species: string): ClipData?
-	local cached = clipCache[species]
-	if cached == nil then
-		local mod = script.Parent:FindFirstChild("AnimalClips")
-		local m = mod and mod:FindFirstChild(species)
-		if m and m:IsA("ModuleScript") then
-			local data = (require(m) :: any) :: ClipData
-			clipCache[species] = data
-			return data
-		end
-		clipCache[species] = false
-		return nil
+-- Where a clip comes from: a published id ("rbxassetid://..."), or the
+-- imported animation instance in Assets.Animals.Clips, or nil.
+function Animals.clipSource(species: string, clip: string): (string | Instance)?
+	local spec = Animals.SPECIES[species]
+	if spec and spec.clipIds[clip] then
+		return spec.clipIds[clip]
 	end
-	return if cached == false then nil else cached :: ClipData
+	local f = Animals.folder()
+	local clips = f and f:FindFirstChild("Clips")
+	local inst = clips and clips:FindFirstChild(species .. "_" .. clip)
+	if inst and inst:IsA("Animation") then
+		return if inst.AnimationId ~= "" then inst.AnimationId else nil
+	end
+	return inst
+end
+
+-- Bones of a model parent-first, with each bone's rest CFrame in the space
+-- of the part the bones hang from (Transforms ignored).
+local function restBones(model: Model): (BasePart?, { [string]: CFrame })
+	local rest: { [string]: CFrame } = {}
+	local part: BasePart? = nil
+	local function walk(b: Bone, parentCf: CFrame)
+		local cf = parentCf * b.CFrame
+		rest[b.Name] = cf
+		for _, c in b:GetChildren() do
+			if c:IsA("Bone") then
+				walk(c, cf)
+			end
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("Bone") and d.Parent and d.Parent:IsA("BasePart") and (part == nil or d.Parent == part) then
+			part = d.Parent :: BasePart
+			walk(d, CFrame.identity)
+		end
+	end
+	return part, rest
 end
 
 -- Clones a variant and stands it on the ground at `cframe` (its hooves at
@@ -118,10 +166,11 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 		return nil
 	end
 	local model = template:Clone()
+	local species = Animals.speciesOf(template.Name)
+	local spec = Animals.SPECIES[species]
 	for _, d in model:GetDescendants() do
-		if d:IsA("Animator") or d:IsA("AnimationController") or d:IsA("Humanoid") then
-			-- The client poses the bones itself; an Animator would fight it.
-			d:Destroy()
+		if d:IsA("Humanoid") then
+			d:Destroy() -- far more expensive than an AnimationController
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
 			d.CanCollide = false
@@ -132,36 +181,46 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	if not model.PrimaryPart then
 		model.PrimaryPart = model:FindFirstChildWhichIsA("BasePart", true)
 	end
+	local controller = model:FindFirstChildOfClass("AnimationController")
+	if not controller then
+		controller = Instance.new("AnimationController")
+		;(controller :: Instance).Parent = model
+	end
+	if not (controller :: Instance):FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = controller
+	end
+	if spec and spec.scale ~= 1 then
+		model:ScaleTo(model:GetScale() * spec.scale)
+	end
 	-- Normalise the pivot to the hooves (ground centre of the bounding box),
 	-- facing where the head is. Studio may turn or mirror an imported rig, so
 	-- the facing comes from the bones rather than the file's axes.
 	local bbCf, bbSize = model:GetBoundingBox()
 	local pivot = model:GetPivot()
 	local ground = Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
-	local head = model:FindFirstChild("Head", true)
-	local hips = model:FindFirstChild("Hips", true)
 	local forward: Vector3? = nil
-	if head and hips and head:IsA("Bone") and hips:IsA("Bone") then
-		local d = head.WorldPosition - hips.WorldPosition
+	local part, rest = restBones(model)
+	local headCf, hipsCf = rest["Head"], rest["Hips"]
+	if part and headCf and hipsCf then
+		local d = part.CFrame:VectorToWorldSpace(headCf.Position - hipsCf.Position)
 		d = Vector3.new(d.X, 0, d.Z)
 		if d.Magnitude > 0.1 then
 			forward = d.Unit
 		end
 	end
-	if forward then
-		model.WorldPivot = CFrame.lookAt(ground, ground + forward)
-	else
-		model.WorldPivot = CFrame.new(ground) * (pivot - pivot.Position)
-	end
+	local base = if forward then CFrame.lookAt(ground, ground + forward) else CFrame.new(ground) * (pivot - pivot.Position)
+	local yaw = if spec then spec.yawOffset else 0
+	model.WorldPivot = base * CFrame.Angles(0, math.rad(yaw), 0)
 	model:PivotTo(cframe)
-	model:SetAttribute("Species", Animals.speciesOf(template.Name))
+	model:SetAttribute("Species", species)
 	model:SetAttribute("AnimalState", "Idle")
 	CollectionService:AddTag(model, Animals.TAG)
 	model.Parent = parent or workspace
 	return model
 end
 
--- Server: set what the animal does while standing still ("Idle" or "Graze").
+-- Server: set what the animal does while standing still: "Idle", "Graze",
+-- "Exhausted", "Struggle" (loops) or "Startle" (plays once, then idles).
 function Animals.setState(model: Model, state: string)
 	model:SetAttribute("MoveStart", nil)
 	model:SetAttribute("AnimalState", state)
@@ -180,9 +239,8 @@ Animals.flatYaw = flatYaw
 -- there). The animal turns to face it, the clients animate the leg, and the
 -- server snaps the model to the target when it arrives. Returns the travel
 -- time in seconds. `speed` defaults to the species' natural speed for `gait`.
-function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run", speed: number?): number
-	local species = Animals.SPECIES[model:GetAttribute("Species") :: string] or Animals.SPECIES.Horse
-	local v = speed or (if gait == "Run" then species.runSpeed else species.walkSpeed)
+function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
+	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait)
 	local from = model:GetPivot().Position
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local duration = dist / math.max(v, 0.01)
@@ -220,17 +278,22 @@ function Animals.wander(
 	task.spawn(function()
 		task.wait(rng:NextNumber(0, 3))
 		while running and model.Parent do
+			-- Mostly walking about: a short graze now and then, brief idles,
+			-- and the odd run.
 			local roll = rng:NextNumber()
-			if roll < 0.45 then
-				Animals.setState(model, if rng:NextNumber() < 0.6 then "Graze" else "Idle")
-				task.wait(rng:NextNumber(4, 10))
+			if roll < 0.12 then
+				Animals.setState(model, "Graze")
+				task.wait(rng:NextNumber(3, 6))
+			elseif roll < 0.3 then
+				Animals.setState(model, "Idle")
+				task.wait(rng:NextNumber(1.5, 4))
 			else
 				local a = rng:NextNumber(0, math.pi * 2)
 				local r = radius * math.sqrt(rng:NextNumber())
 				local x, z = centre.X + math.cos(a) * r, centre.Z + math.sin(a) * r
 				local g = groundAt
 				local y = if g then g(x, z) else centre.Y
-				local gait: "Walk" | "Run" = if roll > 0.88 then "Run" else "Walk"
+				local gait: "Walk" | "Run" = if roll > 0.9 then "Run" else "Walk"
 				task.wait(Animals.moveTo(model, Vector3.new(x, y, z), gait) + 0.05)
 			end
 		end
@@ -299,66 +362,154 @@ function Animals.demo(position: Vector3?): { Model }
 	return out
 end
 
--- Command bar (Edit mode) after importing: moves Horse_*/Cow_* models from
--- Workspace into ReplicatedStorage.Assets.Animals. A file that came in as a
--- lone MeshPart is wrapped in a Model. Returns how many it moved.
+-- Animation objects Studio may produce when it imports a .glb with animation.
+local function isAnimationObject(d: Instance): boolean
+	return d:IsA("KeyframeSequence") or d:IsA("CurveAnimation") or d:IsA("AnimationClip") or (d:IsA("Animation") and d.AnimationId ~= "")
+end
+
+local function clipName(name: string): (string?, string?)
+	local species, clip = string.match(name, "^([^_]+)_(.+)$")
+	if species and clip and Animals.SPECIES[species] and table.find(Animals.CLIPS, clip) then
+		return species, clip
+	end
+	return nil, nil
+end
+
+-- Command bar (Edit mode) after importing (docs/ANIMALS.md):
+--   * moves the Horse_*/Cow_* variant models from Workspace into
+--     ReplicatedStorage.Assets.Animals (a lone MeshPart is wrapped in a Model);
+--   * for every imported clip model (Horse_Walk, Cow_Flee, ...) finds the
+--     animation Studio imported with it, inside the model or saved under
+--     ServerStorage.RBX_ANIMSAVES, puts a copy in Assets.Animals.Clips named
+--     after the clip, and deletes the clip model (only its animation is used).
+-- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
-	local root = ReplicatedStorage:FindFirstChild("Assets")
-	if not root then
-		root = Instance.new("Folder")
-		;(root :: Instance).Name = "Assets"
-		;(root :: Instance).Parent = ReplicatedStorage
+	local function folderIn(parent: Instance, name: string): Instance
+		local f = parent:FindFirstChild(name)
+		if not f then
+			f = Instance.new("Folder")
+			;(f :: Instance).Name = name
+			;(f :: Instance).Parent = parent
+		end
+		return f :: Instance
 	end
-	local f = (root :: Instance):FindFirstChild("Animals")
-	if not f then
-		f = Instance.new("Folder")
-		;(f :: Instance).Name = "Animals"
-		;(f :: Instance).Parent = root
-	end
-	local moved = 0
-	local bones = 0
+	local root = folderIn(ReplicatedStorage, "Assets")
+	local f = folderIn(root, "Animals")
+	local clips = folderIn(f, "Clips")
+	local saves = game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+
+	local moved, bones = 0, 0
+	local found: { string } = {}
+	local noAnim: { string } = {}
 	for _, child in workspace:GetChildren() do
-		if (child:IsA("Model") or child:IsA("MeshPart")) and Animals.SPECIES[Animals.speciesOf(child.Name)] then
-			local model: Model
-			if child:IsA("Model") then
-				model = child
-			else
-				model = Instance.new("Model")
-				model.Name = child.Name
-				child.Parent = model
-				model.PrimaryPart = child :: BasePart
-			end
-			local old = (f :: Instance):FindFirstChild(model.Name)
-			if old and old ~= model then
-				old:Destroy()
-			end
-			for _, d in model:GetDescendants() do
-				if d:IsA("Bone") then
-					bones += 1
+		if not ((child:IsA("Model") or child:IsA("MeshPart")) and Animals.SPECIES[Animals.speciesOf(child.Name)]) then
+			continue
+		end
+		local species, clip = clipName(child.Name)
+		if species and clip then
+			-- A clip file: keep only its animation.
+			local anim: Instance? = nil
+			for _, d in child:GetDescendants() do
+				if isAnimationObject(d) then
+					anim = d
+					break
+				elseif d:IsA("ObjectValue") then
+					local v = d.Value
+					if v and isAnimationObject(v) then
+						anim = v -- AnimSaves keeps a reference to the saved clip
+						break
+					end
 				end
 			end
-			model.Parent = f
-			moved += 1
+			if not anim and saves then
+				local own = saves:FindFirstChild(child.Name)
+				for _, d in (if own then own:GetDescendants() else {}) do
+					if isAnimationObject(d) then
+						anim = d
+						break
+					end
+				end
+			end
+			if anim then
+				local old = clips:FindFirstChild(child.Name)
+				if old then
+					old:Destroy()
+				end
+				local copy = (anim :: Instance):Clone()
+				copy.Name = child.Name
+				copy.Parent = clips
+				table.insert(found, child.Name .. " (" .. copy.ClassName .. ")")
+				child:Destroy()
+			else
+				local classes = {}
+				for _, d in child:GetDescendants() do
+					if not d:IsA("BasePart") and not d:IsA("Bone") and not table.find(classes, d.ClassName) then
+						table.insert(classes, d.ClassName)
+					end
+				end
+				table.insert(noAnim, child.Name .. " [contains: " .. table.concat(classes, ", ") .. "]")
+			end
+			continue
 		end
+		local model: Model
+		if child:IsA("Model") then
+			model = child
+		else
+			model = Instance.new("Model")
+			model.Name = child.Name
+			child.Parent = model
+			model.PrimaryPart = child :: BasePart
+		end
+		local old = f:FindFirstChild(model.Name)
+		if old and old ~= model then
+			old:Destroy()
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("Bone") then
+				bones += 1
+			end
+		end
+		model.Parent = f
+		moved += 1
 	end
-	local unnamed = 0
+
+	local leftovers = 0
 	for _, child in workspace:GetChildren() do
 		if (child.Name == "Armature" or child.Name == "Scene") and child:IsA("Model") then
-			unnamed += 1
+			leftovers += 1
 		end
 	end
-	if unnamed > 0 then
-		warn(string.format(
-			"[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace: animals imported from old files. Delete them, git pull, and import assets/Animals again.",
-			unnamed
-		))
+	if leftovers > 0 then
+		warn(string.format("[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace are animals from old files: delete them.", leftovers))
 	end
+
 	print(string.format(
-		"[Farmerville] Moved %d animal models into ReplicatedStorage.Assets.Animals (%d bones found%s)",
+		"[Farmerville] Animals: moved %d models into ReplicatedStorage.Assets.Animals (%d bones)%s",
 		moved,
 		bones,
-		if moved > 0 and bones == 0 then ": NO BONES, re-import with the rig kept, see docs/ANIMALS.md" else ""
+		if moved > 0 and bones == 0 then " - NO BONES, re-import with the rig kept" else ""
 	))
+	if #found > 0 then
+		print("[Farmerville] Animal clips imported: " .. table.concat(found, ", "))
+	end
+	if #noAnim > 0 then
+		warn("[Farmerville] No animation found in: " .. table.concat(noAnim, "; ") .. ". Re-import those files with animation import on (docs/ANIMALS.md).")
+	end
+	local missing = {}
+	for species in Animals.SPECIES do
+		if #Animals.list(species) > 0 then
+			for _, clip in Animals.CLIPS do
+				if not Animals.clipSource(species, clip) then
+					table.insert(missing, species .. "_" .. clip)
+				end
+			end
+		end
+	end
+	if #missing > 0 then
+		warn("[Farmerville] Animal clips still missing: " .. table.concat(missing, ", "))
+	else
+		print("[Farmerville] All animal clips are ready.")
+	end
 	return moved
 end
 
