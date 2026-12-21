@@ -191,8 +191,8 @@ local decorations = {
 	{ "deco_rose_arch", "Rose Arbor Arch", "Garden", "Rare", 3000, Vector3.new(8, 11, 4), "A white arch climbing with roses." },
 	{ "deco_sundial", "Bronze Sundial", "Garden", "Rare", 2400, Vector3.new(4, 4, 4), "A bronze dial on a stone plinth." },
 	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13, 10), "Glass panes, white iron and potted plants." },
-	{ "deco_cherry_tree", "Cherry Blossom Tree", "Garden", "Legendary", 32000, Vector3.new(18, 20, 18), "Drifting pink blossom all year round." },
-	{ "deco_eternal_bloom", "Eternal Bloom Tree", "Garden", "Mythic", 120000, Vector3.new(20, 24, 20), "A tree of glowing petals that never fall." },
+	{ "deco_golden_maple", "Golden Maple", "Garden", "Legendary", 32000, Vector3.new(18, 22, 18), "A painted autumn tree in warm gold and amber." },
+	{ "deco_grand_oak", "Grand Old Oak", "Garden", "Mythic", 120000, Vector3.new(24, 30, 24), "A huge storybook oak that crowns any farm." },
 	-- Rustic
 	{ "deco_hay_bale", "Hay Bale Stack", "Rustic", "Common", 180, Vector3.new(6, 4, 4), "Golden bales tied with twine." },
 	{ "deco_barrel", "Oak Barrel", "Rustic", "Common", 220, Vector3.new(3, 4, 3), "An iron-banded cask." },
@@ -272,7 +272,7 @@ export type Crate = {
 }
 
 Catalog.CRATES = {
-	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 1500, rarityBoost = 1, color = Color3.fromRGB(120, 180, 90), description = "Pots, topiary, arches and blossom trees." },
+	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 1500, rarityBoost = 1, color = Color3.fromRGB(120, 180, 90), description = "Pots, topiary, arches and grand trees." },
 	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 1500, rarityBoost = 1, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
 	{ id = "crate_lighting", name = "Lighting Crate", themes = { "Lighting" }, price = 2000, rarityBoost = 1, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
 	{ id = "crate_water", name = "Water Feature Crate", themes = { "Water" }, price = 2500, rarityBoost = 1, color = Color3.fromRGB(86, 168, 220), description = "Birdbaths, wells, ponds and fountains." },

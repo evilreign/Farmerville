@@ -90,7 +90,7 @@ function Inventory.open()
 			layout.Parent = scroll
 			local empty = C.label({
 				Name = "Empty",
-				Text = "Nothing here yet. Visit the farmers market shops to stock up! (Press K to travel there.)",
+				Text = "Nothing here yet. Visit the farmers market shops to stock up! (Press K to go there.)",
 				FontFace = Fonts.heading,
 				TextSize = 20,
 				TextColor3 = Colors.textDim,

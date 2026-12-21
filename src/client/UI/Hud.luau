@@ -1,6 +1,9 @@
--- The always-on HUD: coins, plot info chip, the button dock (Build / Bag /
--- My Farm / Market / Fly / My Plot), a "Flying" indicator and Studio dev tools.
---   Hud.init({ onBuild, onInventory, onFarm, onMarket, onFly, onHome, onDevCoins })
+-- The always-on HUD: coins, plot info chip, the button dock (Bag / My Farm /
+-- Market / Fly / My Plot), a "Flying" indicator and Studio dev tools. There is
+-- no Build button: picking an item in the Bag enters build mode (B still
+-- toggles it from the keyboard), and the Bag button lights up while building.
+-- The Market button teleports straight to the farmers market.
+--   Hud.init({ onInventory, onFarm, onMarket, onFly, onHome, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -306,12 +309,11 @@ function Hud.init(handlers: { [string]: any })
 			end
 		end
 	end
-	hudButton(stack, "Build", "🔨", "Build", "B", 1, call("onBuild"))
-	hudButton(stack, "Bag", "🎒", "Bag", "I", 2, call("onInventory"))
-	hudButton(stack, "Farm", "🌾", "My Farm", "U", 3, call("onFarm"))
-	hudButton(stack, "Market", "🧺", "Market", "K", 4, call("onMarket"))
-	hudButton(stack, "Fly", "🕊", "Fly", "F", 5, call("onFly"))
-	hudButton(stack, "Home", "🏡", "My Plot", "H", 6, call("onHome"))
+	hudButton(stack, "Bag", "🎒", "Bag", "I", 1, call("onInventory"))
+	hudButton(stack, "Farm", "🌾", "My Farm", "U", 2, call("onFarm"))
+	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
+	hudButton(stack, "Fly", "🕊", "Fly", "F", 4, call("onFly"))
+	hudButton(stack, "Home", "🏡", "My Plot", "H", 5, call("onHome"))
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, below the top bar)
@@ -386,8 +388,9 @@ function Hud.init(handlers: { [string]: any })
 	refresh()
 end
 
+-- Build mode is entered from the Bag, so the Bag button shows it.
 function Hud.setBuildActive(on: boolean)
-	local b = dock.Build
+	local b = dock.Bag
 	if b then
 		b.setActive(on)
 	end

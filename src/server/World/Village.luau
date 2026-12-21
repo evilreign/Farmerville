@@ -27,8 +27,15 @@
 -- stones, connector strips) sit directly in their folders. Moving parts are
 -- tagged sub-Models (FV_Spin) inside their building.
 --
--- Nothing is placed inside a plot claim, inside the market or in the creek
--- water (except the bridges). All lights have Shadows = false. Every random
+-- Imported building assets (Buildings/Building_*: cottages, shed,
+-- greenhouse, well, beehives, hay barn, windmill with spinning "Blades",
+-- water mill with a spinning "Wheel", footbridge stretched to each span)
+-- replace the part-built structures when present (docs/ASSETS.md).
+--
+-- Nothing is placed inside a plot claim (plus its 10-stud margin and front
+-- approach, except each plot's own gate, connector, mailbox and lamp), no
+-- nature goes in or near the market, and nothing goes in the creek water
+-- (except the bridges). All lights have Shadows = false. Every random
 -- choice comes from fixed seeds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,6 +97,7 @@ local PAL = {
 	stoneWarm = RGB(222, 210, 188),
 	sand = RGB(214, 190, 146),
 	water = RGB(92, 170, 196),
+	waterLight = RGB(150, 214, 220), -- clear light water for small water parts
 	glow = RGB(255, 214, 150),
 	windowLit = RGB(255, 228, 172),
 	lampPaint = RGB(50, 82, 72),
@@ -173,6 +181,10 @@ local function ground(x: number, z: number): number
 	end
 	return h
 end
+
+-- Ground height the Village builds on (terrain height field plus its own
+-- mounds). WorldBuilder's ground snap compares objects against this.
+Village.groundAt = ground
 
 local function gp(x: number, z: number): Vector3
 	return V3(x, ground(x, z), z)
@@ -391,7 +403,9 @@ local function plant(category: string, pos: Vector3, height: number, rng: Random
 	-- Never in a plot claim, the creek or the market; trees also keep off the paths.
 	local x, z = pos.X, pos.Z
 	local r = if category == "Trees" then 3 elseif category == "Bushes" then 1.5 else 0.6
-	if WL.distanceToPlot(x, z) < r or WL.distanceToCreek(x, z, 40) < r + 1 or WL.distanceToMarket(x, z) < -6 then
+	-- Plot claims (+ margin and front approach) and the market (+ margin)
+	-- never get nature.
+	if WL.inKeepOut(x, z, r) or WL.distanceToCreek(x, z, 40) < r + 1 then
 		return nil
 	end
 	if category == "Trees" and WL.distanceToPath(x, z, 40) < 4 then
@@ -429,6 +443,100 @@ local function lamp(contains: string, pos: Vector3, look: Vector3, rng: Random, 
 	local m = Assets.spawn(template, CF(pos) * ANG(0, yaw, 0), scale, F.lamps)
 	table.insert(lamps, { pos = pos, line = lineIndex, s = s })
 	return m
+end
+
+-------------------------------------------------------------------------------
+-- Imported building assets (category "Buildings", docs/ASSETS.md). Each one
+-- replaces its part-built structure when it has been imported; otherwise the
+-- part build is used. Assets import facing +Z; the village frames face the
+-- path along their LookVector (-Z), so assets are turned half a turn.
+-------------------------------------------------------------------------------
+Village.BUILDING_ASSETS = {
+	cottage = { "Building_Cottage_A", "Building_Cottage_B", "Building_Cottage_C" },
+	shed = { "Building_Shed" },
+	greenhouse = { "Building_Greenhouse" },
+	well = { "Building_Well" },
+	beehives = { "Building_Beehives" },
+	haybarn = { "Building_HayBarn" },
+	windmill = { "Building_Windmill" },
+	watermill = { "Building_Watermill" },
+}
+local assetTurn: { [string]: number } = {}
+
+-- Next imported template for a building kind (cycles through variants), or nil.
+local function buildingTemplate(kindName: string): Instance?
+	local names = Village.BUILDING_ASSETS[kindName]
+	if not names then
+		return nil
+	end
+	local n = assetTurn[kindName] or 0
+	for i = 1, #names do
+		local t = Assets.get("Buildings", names[(n + i - 1) % #names + 1])
+		if t then
+			assetTurn[kindName] = n + i
+			return t
+		end
+	end
+	return nil
+end
+
+local function templateSize(template: Instance): Vector3
+	if template:IsA("Model") then
+		local _, size = template:GetBoundingBox()
+		return size
+	elseif template:IsA("BasePart") then
+		return template.Size
+	end
+	return Vector3.zero
+end
+
+-- Scale for a template whose widest side should be about `want` studs:
+-- 1 unless it is far off (outside 0.5x..2x).
+local function fitScale(template: Instance, want: number?): number
+	if not want then
+		return 1
+	end
+	local size = templateSize(template)
+	local have = max(size.X, size.Z)
+	if have <= 0 then
+		return 1
+	end
+	local ratio = want / have
+	if ratio > 2 or ratio < 0.5 then
+		return ratio
+	end
+	return 1
+end
+
+-- Spawns an imported asset with its base on `base` (a ground CFrame) and its
+-- front facing base.LookVector.
+local function spawnAsset(template: Instance, base: CFrame, folder: Instance, name: string, want: number?): Model
+	local m = Assets.spawn(template, base * ANG(0, pi, 0), fitScale(template, want), folder)
+	m.Name = name
+	return m
+end
+
+-- Tags a spinning child (windmill "Blades", water mill "Wheel") for the
+-- client Animator (FV_Spin). The spin axis is the part's thinnest horizontal
+-- side (a wheel or a sail cross is flat along its axle).
+local function tagSpin(m: Instance, childName: string, speed: number): boolean
+	local sub = m:FindFirstChild(childName, true)
+	if not sub then
+		return false
+	end
+	local size: Vector3
+	if sub:IsA("BasePart") then
+		size = sub.Size
+	elseif sub:IsA("Model") then
+		local _, s2 = sub:GetBoundingBox()
+		size = s2
+	else
+		return false
+	end
+	sub:SetAttribute("SpinAxis", if size.X < size.Z then Vector3.xAxis else Vector3.zAxis)
+	sub:SetAttribute("SpinSpeed", speed)
+	sub:AddTag("FV_Spin")
+	return true
 end
 
 -------------------------------------------------------------------------------
@@ -496,7 +604,7 @@ local function clearAt(x: number, z: number, r: number, pathMin: number?): boole
 	if WL.distanceToMarket(x, z) < r + 0.5 then
 		return false
 	end
-	if WL.distanceToPlot(x, z) < r + 1.5 then
+	if WL.inPlotKeepOut(x, z, r) then
 		return false
 	end
 	if WL.distanceToCreek(x, z, 60) < r + WL.CREEK_BANK + 1.5 then
@@ -575,12 +683,13 @@ end
 -------------------------------------------------------------------------------
 
 -- A flat limestone edge stone (one loose part), partly sunk into the grass.
-local function edgeStone(parent, pos: Vector3, rng: Random)
+local function edgeStone(parent, pos: Vector3, rng: Random): BasePart
 	local d = rng:NextNumber(1.2, 2.1)
 	local h = rng:NextNumber(0.35, 0.55)
 	local col = if rng:NextNumber() < 0.5 then vary(PAL.stoneWarm, rng, 0.02, 0.05, 0.06) else vary(PAL.rock, rng, 0.02, 0.05, 0.06)
 	local s = CY(parent, h, d, CF(pos + V3(0, h * 0.2, 0)) * ANG(rng:NextNumber(-0.12, 0.12), rng:NextNumber(0, pi), rng:NextNumber(-0.12, 0.12)), col, MAT.Limestone)
 	s.Name = "EdgeStone"
+	return s
 end
 
 -- Produce heaped in a container opening. cf = centre of the opening (Y up).
@@ -751,7 +860,7 @@ local function troughParts(m, g: CFrame, rng: Random)
 	local col = vary(PAL.stone, rng)
 	P(m, V3(4.4, 1.4, 1.9), g * CF(0, 0.7, 0), col, MAT.Limestone, 2)
 	P(m, V3(4.6, 0.25, 2.1), g * CF(0, 1.35, 0), vary(PAL.stoneWarm, rng), MAT.Limestone)
-	P(m, V3(4.0, 0.1, 1.5), g * CF(0, 1.42, 0), PAL.water, MAT.Glass).Transparency = 0.25
+	P(m, V3(4.0, 0.1, 1.5), g * CF(0, 1.42, 0), PAL.waterLight, MAT.Glass).Transparency = 0.3
 end
 
 local PROP_BUILDERS = {
@@ -900,7 +1009,10 @@ local function plotGate(plot, path, rng: Random)
 			local t = (i - 0.4) / 4
 			local c = Fr + L * (reach * t) + R * side * rng:NextNumber(6.6, 7.4)
 			if WL.distanceToPlot(c.X, c.Z) > 1.5 then
-				edgeStone(F.edging, gp(c.X, c.Z), rng)
+				local stone = edgeStone(F.edging, gp(c.X, c.Z), rng)
+				if stone then
+					stone:SetAttribute("PlotId", plot.id) -- part of the plot's entrance
+				end
 			end
 		end
 	end
@@ -983,7 +1095,10 @@ local function plotGate(plot, path, rng: Random)
 	mbox:SetAttribute("PlotId", plot.id)
 	occAdd(mb.X, mb.Z, 1.4)
 	local lp = Fr + L * 6 - R * 13.5
-	lamp("Garden", gp(lp.X, lp.Z), R, rng)
+	local gateLamp = lamp("Garden", gp(lp.X, lp.Z), R, rng)
+	if gateLamp then
+		gateLamp:SetAttribute("PlotId", plot.id) -- part of the plot's entrance
+	end
 	occAdd(lp.X, lp.Z, 1.2)
 	return gate
 end
@@ -1008,6 +1123,37 @@ local function creekTangentAt(x: number, z: number): Vector2
 		end
 	end
 	return best
+end
+
+-- Imported footbridge (Building_Footbridge: deck along its local Z, about 30
+-- studs long and 8 wide). It is stretched along Z to `span` studs (parts are
+-- lengthened, not scaled up, so the deck keeps its width and height) and laid
+-- along the path direction D, its base on the lower bank.
+local function assetBridge(template: Instance, index: number, center: Vector3, D: Vector3, span: number, baseY: number): Model
+	local rot = CFrame.lookAt(Vector3.zero, D).Rotation -- local Z along the path (deck is symmetric)
+	local m = Assets.spawn(template, CF(center.X, baseY - 0.3, center.Z) * rot, 1, nil)
+	m.Name = "Bridge_" .. index
+	local bbCf, bbSize = m:GetBoundingBox()
+	local frameCF = CF(bbCf.Position) * rot
+	local length = bbSize.Z
+	if length > 1 then
+		local k = span / length
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				local lc = frameCF:ToObjectSpace(d.CFrame)
+				-- How much each of the part's own axes lies along the deck.
+				local along = lc:VectorToObjectSpace(Vector3.zAxis)
+				local function f(c: number): number
+					return 1 + (k - 1) * c * c
+				end
+				d.Size = V3(d.Size.X * f(along.X), d.Size.Y * f(along.Y), d.Size.Z * f(along.Z))
+				d.CFrame = frameCF * (CF(lc.X, lc.Y, lc.Z * k) * lc.Rotation)
+			end
+		end
+		m:SetAttribute("SpanScale", k)
+	end
+	m.Parent = F.bridges
+	return m
 end
 
 local function footbridge(info, index: number, rng: Random)
@@ -1036,95 +1182,101 @@ local function footbridge(info, index: number, rng: Random)
 		return V3(p.X, y, p.Z)
 	end
 	local corners = {}
-	local m = object("Bridge_" .. index, F.bridges, bcf, function(m)
-		local wood = vary(PAL.timber, rng)
-		local dark = vary(PAL.timberDark, rng)
-		local N = ceil(2 * H / 2.1)
-		local step = 2 * H / N
-		for i = 0, N - 1 do
-			local v0 = -H + i * step
-			local v1 = v0 + step
-			local a = P3(0, deckY(v0), v0)
-			local b = P3(0, deckY(v1), v1)
-			local dir = (b - a).Unit
-			local nrm = (bcf.RightVector):Cross(dir)
-			if nrm.Y < 0 then
-				nrm = -nrm
-			end
-			local plank = SLAB(m, a - nrm * 0.3, b - nrm * 0.3 + dir * 0.06, deckW, 0.6, nrm, vary(wood, rng, 0.01, 0.04, 0.07), MAT.Wood, 2)
-			if plank then
-				plank.Name = "Deck"
-				plank.CanCollide = true
-			end
-			Build.throttle()
-		end
-		-- Fascia beams along both deck edges.
+	for _, sv in { -1, 1 } do
 		for _, su in { -1, 1 } do
-			local prev: Vector3? = nil
-			for i = 0, 8 do
-				local v = -H + i * (2 * H / 8)
-				local p = P3(su * (deckW / 2 + 0.1), deckY(v) - 0.65, v)
-				if prev then
-					SLAB(m, prev, p, 0.5, 0.9, nil, dark, MAT.Wood)
-				end
-				prev = p
-			end
+			table.insert(corners, { su = su, sv = sv, p = P3(su * (deckW / 2 + 3.2), 0, sv * (H + 1.0)) })
 		end
-		-- Under-arch beams following the arc.
-		for _, su in { -0.3, 0.3 } do
-			local prev: Vector3? = nil
-			for i = 0, 6 do
-				local v = -H * 0.85 + i * (H * 1.7 / 6)
-				local p = P3(su * deckW, deckY(v) - 1.4 - 0.5 * (1 - (v / H) ^ 2), v)
-				if prev then
-					ROD(m, prev, p, 0.8, dark, MAT.Wood)
+	end
+	local template = Assets.get("Buildings", "Building_Footbridge")
+	local m: Model
+	if template then
+		m = assetBridge(template, index, center, D, 2 * H + 2, min(yA, yB))
+	else
+		m = object("Bridge_" .. index, F.bridges, bcf, function(m)
+			local wood = vary(PAL.timber, rng)
+			local dark = vary(PAL.timberDark, rng)
+			local N = ceil(2 * H / 2.1)
+			local step = 2 * H / N
+			for i = 0, N - 1 do
+				local v0 = -H + i * step
+				local v1 = v0 + step
+				local a = P3(0, deckY(v0), v0)
+				local b = P3(0, deckY(v1), v1)
+				local dir = (b - a).Unit
+				local nrm = (bcf.RightVector):Cross(dir)
+				if nrm.Y < 0 then
+					nrm = -nrm
 				end
-				prev = p
+				local plank = SLAB(m, a - nrm * 0.3, b - nrm * 0.3 + dir * 0.06, deckW, 0.6, nrm, vary(wood, rng, 0.01, 0.04, 0.07), MAT.Wood, 2)
+				if plank then
+					plank.Name = "Deck"
+					plank.CanCollide = true
+				end
+				Build.throttle()
 			end
-		end
-		-- Stone abutments at both ends, reaching down into the bank.
-		for _, sv in { -1, 1 } do
-			local v = sv * (H - 1.5)
-			local y = deckY(v)
-			local c = P3(0, 0, v)
-			local gy = ground(c.X, c.Z)
-			local bottom = min(gy, y - 1.6) - 1.2
-			local h = y - 0.2 - bottom
-			P(m, V3(deckW + 2.4, h, 3.2), bcf.Rotation + V3(c.X, bottom + h / 2, c.Z), vary(PAL.stone, rng), MAT.Limestone, 2)
+			-- Fascia beams along both deck edges.
 			for _, su in { -1, 1 } do
-				local pc = P3(su * (deckW / 2 + 1.2), 0, v)
-				P(m, V3(2.6, h + 0.6, 3.4), bcf.Rotation + V3(pc.X, bottom + (h + 0.6) / 2, pc.Z), vary(PAL.stoneWarm, rng), MAT.Limestone, 2)
+				local prev: Vector3? = nil
+				for i = 0, 8 do
+					local v = -H + i * (2 * H / 8)
+					local p = P3(su * (deckW / 2 + 0.1), deckY(v) - 0.65, v)
+					if prev then
+						SLAB(m, prev, p, 0.5, 0.9, nil, dark, MAT.Wood)
+					end
+					prev = p
+				end
 			end
-		end
-		-- Railings: square posts following the arch, a top rail and a mid rail.
-		local postN = ceil(2 * H / 4.4)
-		for _, su in { -1, 1 } do
-			local prevTop: Vector3? = nil
-			local prevMid: Vector3? = nil
-			for i = 0, postN do
-				local v = -H + 1.2 + i * ((2 * H - 2.4) / postN)
+			-- Under-arch beams following the arc.
+			for _, su in { -0.3, 0.3 } do
+				local prev: Vector3? = nil
+				for i = 0, 6 do
+					local v = -H * 0.85 + i * (H * 1.7 / 6)
+					local p = P3(su * deckW, deckY(v) - 1.4 - 0.5 * (1 - (v / H) ^ 2), v)
+					if prev then
+						ROD(m, prev, p, 0.8, dark, MAT.Wood)
+					end
+					prev = p
+				end
+			end
+			-- Stone abutments at both ends, reaching down into the bank.
+			for _, sv in { -1, 1 } do
+				local v = sv * (H - 1.5)
 				local y = deckY(v)
-				local u = su * (deckW / 2 - 0.35)
-				local isEnd = i == 0 or i == postN
-				local hPost = if isEnd then 4.2 else 3.4
-				local w = if isEnd then 0.8 else 0.5
-				P(m, V3(w, hPost, w), bcf.Rotation + P3(u, y + hPost / 2 - 0.1, v), wood, MAT.Wood, 2)
-				P(m, V3(w + 0.25, 0.25, w + 0.25), bcf.Rotation + P3(u, y + hPost - 0.05, v), dark, MAT.Wood)
-				local top = P3(u, y + 3.1, v)
-				local mid = P3(u, y + 1.7, v)
-				if prevTop then
-					SLAB(m, prevTop, top, 0.42, 0.32, nil, wood, MAT.Wood, 2)
-					ROD(m, prevMid :: Vector3, mid, 0.26, wood, MAT.Wood)
+				local c = P3(0, 0, v)
+				local gy = ground(c.X, c.Z)
+				local bottom = min(gy, y - 1.6) - 1.2
+				local h = y - 0.2 - bottom
+				P(m, V3(deckW + 2.4, h, 3.2), bcf.Rotation + V3(c.X, bottom + h / 2, c.Z), vary(PAL.stone, rng), MAT.Limestone, 2)
+				for _, su in { -1, 1 } do
+					local pc = P3(su * (deckW / 2 + 1.2), 0, v)
+					P(m, V3(2.6, h + 0.6, 3.4), bcf.Rotation + V3(pc.X, bottom + (h + 0.6) / 2, pc.Z), vary(PAL.stoneWarm, rng), MAT.Limestone, 2)
 				end
-				prevTop, prevMid = top, mid
 			end
-		end
-		for _, sv in { -1, 1 } do
+			-- Railings: square posts following the arch, a top rail and a mid rail.
+			local postN = ceil(2 * H / 4.4)
 			for _, su in { -1, 1 } do
-				table.insert(corners, { su = su, sv = sv, p = P3(su * (deckW / 2 + 3.2), 0, sv * (H + 1.0)) })
+				local prevTop: Vector3? = nil
+				local prevMid: Vector3? = nil
+				for i = 0, postN do
+					local v = -H + 1.2 + i * ((2 * H - 2.4) / postN)
+					local y = deckY(v)
+					local u = su * (deckW / 2 - 0.35)
+					local isEnd = i == 0 or i == postN
+					local hPost = if isEnd then 4.2 else 3.4
+					local w = if isEnd then 0.8 else 0.5
+					P(m, V3(w, hPost, w), bcf.Rotation + P3(u, y + hPost / 2 - 0.1, v), wood, MAT.Wood, 2)
+					P(m, V3(w + 0.25, 0.25, w + 0.25), bcf.Rotation + P3(u, y + hPost - 0.05, v), dark, MAT.Wood)
+					local top = P3(u, y + 3.1, v)
+					local mid = P3(u, y + 1.7, v)
+					if prevTop then
+						SLAB(m, prevTop, top, 0.42, 0.32, nil, wood, MAT.Wood, 2)
+						ROD(m, prevMid :: Vector3, mid, 0.26, wood, MAT.Wood)
+					end
+					prevTop, prevMid = top, mid
+				end
 			end
-		end
-	end)
+		end)
+	end
 	m:SetAttribute("BridgeIndex", index)
 	m:SetAttribute("BridgeX", pos.X)
 	m:SetAttribute("BridgeZ", pos.Y)
@@ -1419,7 +1571,7 @@ end
 function Structures.well(m, cf: CFrame, rng: Random, depth: number, G)
 	local stone = vary(PAL.stone, rng)
 	CY(m, 2.4 + depth, 5.0, cf * CF(0, (2.4 - depth) / 2, 0), stone, MAT.Limestone, true)
-	CY(m, 0.2, 4.2, cf * CF(0, 2.15, 0), RGB(70, 120, 140), MAT.Glass)
+	CY(m, 0.2, 4.2, cf * CF(0, 2.15, 0), PAL.waterLight, MAT.Glass).Transparency = 0.3
 	for i = 0, 9 do
 		local a = i / 10 * pi * 2
 		P(m, V3(1.5, 0.55, 0.9), cf * CF(cos(a) * 2.3, 2.55, sin(a) * 2.3) * ANG(0, -a + pi / 2, 0), vary(PAL.stoneWarm, rng), MAT.Limestone)
@@ -1770,12 +1922,14 @@ function Structures.watermill(m, cf: CFrame, rng: Random, depth: number, G, extr
 		local off = cf.LookVector * sz
 		SLAB(m, a3 + off + V3(0, 0.45, 0), b3 + off + V3(0, 0.45, 0), 0.2, 0.8, UP, wood, MAT.Wood)
 	end
-	local wtr = SLAB(m, a3 + V3(0, 0.3, 0), b3 + V3(0, 0.3, 0), 1.4, 0.12, UP, PAL.water, MAT.Glass)
+	local wtr = SLAB(m, a3 + V3(0, 0.3, 0), b3 + V3(0, 0.3, 0), 1.4, 0.12, UP, PAL.waterLight, MAT.Glass)
 	if wtr then
-		wtr.Transparency = 0.2
+		wtr.Name = "Water"
+		wtr.Transparency = 0.35
 	end
-	local fall = P(m, V3(0.15, 1.4, 1.2), CF(a3 + V3(0, -0.5, 0)) * cf.Rotation, RGB(170, 220, 236), MAT.Glass)
-	fall.Transparency = 0.35
+	local fall = P(m, V3(0.15, 1.4, 1.2), CF(a3 + V3(0, -0.5, 0)) * cf.Rotation, RGB(196, 234, 240), MAT.Glass)
+	fall.Name = "Water"
+	fall.Transparency = 0.45
 	local postBase = V3(fb.X, ground(fb.X, fb.Z) - 0.6, fb.Z)
 	P(m, V3(0.6, topY + 0.5 - postBase.Y, 0.6), CF((postBase + V3(fb.X, topY + 0.5, fb.Z)) / 2) * cf.Rotation, wood, MAT.Wood, 2)
 	-- Grain sacks and a crate at the front.
@@ -2152,7 +2306,7 @@ function Village.build(parent: Instance?): Folder
 			while t < len - 2 do
 				local wob = (if k % 2 == 0 then 1 else -1) * 0.45 + sin(t * 0.15) * 0.6
 				local p = a + dir * t + nrm * wob
-				if WL.distanceToPlot(p.X, p.Y) > 2 and WL.distanceToCreek(p.X, p.Y, 40) > WL.CREEK_BANK + 1 and WL.distanceToPath(p.X, p.Y, 40) > -0.5 and WL.distanceToMarket(p.X, p.Y) > 1 then
+				if not WL.inPlotKeepOut(p.X, p.Y, 1) and WL.distanceToCreek(p.X, p.Y, 40) > WL.CREEK_BANK + 1 and WL.distanceToPath(p.X, p.Y, 40) > -0.5 and WL.distanceToMarket(p.X, p.Y) > 1 then
 					local st = CY(F.footpaths, 0.25, rng:NextNumber(1.7, 2.3), CF(p.X, ground(p.X, p.Y) + 0.05, p.Y), vary(PAL.stoneWarm, rng, 0.02, 0.04, 0.05), MAT.Limestone)
 					st.Name = "SteppingStone"
 					if rng:NextNumber() < 0.2 then
@@ -2250,9 +2404,21 @@ function Village.build(parent: Instance?): Folder
 			local floorY = if kind.plinth then gmax + 0.35 else ground(c.x, c.z)
 			local depth = floorY - gmin + 0.8
 			local cf = CF(c.x, floorY, c.z) * flat.Rotation
-			local m = object(kind.name, F.buildings, cf, function(m)
-				kind.build(m, cf, Random.new(SEED + 1000 + placed * 37), depth, makeG(cf))
-			end)
+			local template = buildingTemplate(kindName)
+			local m: Model
+			if template then
+				-- Imported building: same spot and facing, base just below the
+				-- lowest ground under the footprint so no corner floats.
+				m = spawnAsset(template, CF(c.x, gmin - 0.1, c.z) * flat.Rotation, F.buildings, kind.name, max(kind.hx, kind.hz) * 2)
+				m:SetAttribute("FV_Building", true)
+				if kindName == "windmill" then
+					tagSpin(m, "Blades", 18)
+				end
+			else
+				m = object(kind.name, F.buildings, cf, function(m)
+					kind.build(m, cf, Random.new(SEED + 1000 + placed * 37), depth, makeG(cf))
+				end)
+			end
 			occAdd(c.x, c.z, kind.radius)
 			placed += 1
 			table.insert(placedList, { x = c.x, z = c.z, kind = kindName })
@@ -2364,9 +2530,39 @@ function Village.build(parent: Instance?): Folder
 				local wc = cf * V3(0, 0, wheelZ)
 				local bankY = ground(wc.X, wc.Z)
 				local extra = { wheelZ = wheelZ, wheelY = max(bankY, -1.5) + 5.4 + 0.3 }
-				object("WaterMill", F.buildings, cf, function(m)
-					Structures.watermill(m, cf, Random.new(SEED + 900), floorY - gmin + 0.8, makeG(cf), extra)
-				end)
+				local template = buildingTemplate("watermill")
+				local mill: Model
+				if template then
+					-- The imported mill has its wheel on its +X side: turn that
+					-- side to the creek and slide the mill so the wheel hangs
+					-- over the water's edge; its front then runs along the bank.
+					local wheelX = 6.75
+					local wheelPart = template:FindFirstChild("Wheel", true)
+					if wheelPart and wheelPart:IsA("BasePart") then
+						local tcf = if template:IsA("Model") then (template :: Model):GetBoundingBox() else (template :: BasePart).CFrame
+						wheelX = tcf:PointToObjectSpace(wheelPart.CFrame.Position).X
+					end
+					local creekPt = V3(best.x, 0, best.z) - best.n * houseDist
+					local centre = creekPt + best.n * (wheelDist + wheelX)
+					local look = V3(best.n.Z, 0, -best.n.X)
+					local low = math.huge
+					for _, lx in { -8, -3, 2 } do
+						for _, lz in { -6, 0, 6 } do
+							local p = centre + (-best.n) * -lx + look * lz
+							low = min(low, ground(p.X, p.Z))
+						end
+					end
+					local baseCF = CFrame.lookAt(V3(centre.X, low - 0.1, centre.Z), V3(centre.X, low - 0.1, centre.Z) + look)
+					mill = spawnAsset(template, baseCF, F.buildings, "WaterMill", 20)
+					mill:SetAttribute("FV_Building", true)
+					tagSpin(mill, "Wheel", -24)
+				else
+					mill = object("WaterMill", F.buildings, cf, function(m)
+						Structures.watermill(m, cf, Random.new(SEED + 900), floorY - gmin + 0.8, makeG(cf), extra)
+					end)
+				end
+				-- On the creek bank: the ground snap would see the channel bed.
+				mill:SetAttribute("FV_NoSnap", true)
 				occAdd(best.x, best.z, 14)
 				placed += 1
 				local np = nearestPathPoint(best.x, best.z)
@@ -2493,7 +2689,7 @@ function Village.build(parent: Instance?): Folder
 						local off = line.width / 2 + rng:NextNumber(-0.3, 0.9)
 						local x, z = c.X + n.X * off, c.Y + n.Z * off
 						local dp = WL.distanceToPath(x, z, 30)
-						if dp > -1.0 and WL.distanceToPlot(x, z) > 2 and WL.distanceToMarket(x, z) > -7.5
+						if dp > -1.0 and not WL.inPlotKeepOut(x, z, 0.8) and WL.distanceToMarket(x, z) > -7.5
 							and WL.distanceToCreek(x, z, 40) > WL.CREEK_BANK + 0.5 and not nearBridge(x, z, 1) and occFree(x, z, 0.8) then
 							edgeStone(F.edging, gp(x, z), rng)
 							occAdd(x, z, 0.8)

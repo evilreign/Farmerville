@@ -20,10 +20,11 @@ Edits you save in `src/` appear in Studio right away.
 
 ## Seeing the starting world
 
+The trees, bushes, flowers, grass, rocks, lamps, village buildings, market stalls, market props and shopkeepers are 3D meshes in `assets/` that need a one-time import in Studio (**File > Import**, or Ctrl+M). Follow [docs/ASSETS.md](docs/ASSETS.md) first. Any building, stall, prop or shopkeeper that isn't imported yet is built from parts instead.
 The trees, bushes, flowers, grass, rocks and lamps are 3D meshes in `assets/` that need a one-time import in Studio (**File > Import**, or Ctrl+M). Follow [docs/ASSETS.md](docs/ASSETS.md) first. The horses and cows are rigged and animated and have their own steps in [docs/ANIMALS.md](docs/ANIMALS.md).
 
 1. Connect Rojo as above (the lighting, sky and post effects appear straight away).
-2. Bake the world once so you can see and move everything in Edit mode. In the Command Bar run `require(game.ServerScriptService.Server.WorldBuilder).bake()`, then save the place. Every tree, building, lamp and bridge is its own Model in `Workspace.World`, so you can move each one on its own.
+2. Bake the world once so you can see and move everything in Edit mode. In the Command Bar run `require(game.ServerScriptService.Server.WorldBuilder).bake()`, then save the place. Every tree, building, lamp and bridge is its own Model in `Workspace.World`, so you can move each one on its own. The bake also seats every object on the real terrain surface. If you move things by hand later, run `require(game.ServerScriptService.Server.WorldBuilder).snapToGround()` to put them back on the ground (it prints how many moved), then save.
 3. Press **Play**. If the world is baked, the server uses it; otherwise it builds the world from code. The Output window prints each step and "server ready".
 4. You appear at the front of your own plot (or at the market if all 6 plots are taken). The farmers market with the shops is in the middle of the village. Press **H** to go home at any time. Set the server size to 6 players in Game Settings (Places, then the place's settings).
 5. For the best look, set Studio's graphics quality high (File > Studio Settings > Rendering > Edit/Play quality level 21) so Future lighting, shadows and grass show fully.
@@ -35,10 +36,10 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Key | What it does |
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
+| **I** | Bag: pick an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
-| **I** | Inventory (bag) |
 | **H** | Teleport to your plot |
-| **K** | Travel menu: jump to any shop, the market square or your plot |
+| **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | My Farm: expand your plot and upgrade your barn |
 | **F** | Fly on/off (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
@@ -54,7 +55,7 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ## What is in the world
 
-- **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market, and a creek with footbridges flows between the farms. Cottages, a windmill, a water mill and gardens fill the space in between. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
+- **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market's brick plaza, and a creek with footbridges flows between the farms. Cottages, a windmill, a water mill and gardens fill the space in between, and woodland rings the village. Plots (their full 256 x 256 expansion area plus a margin and the approach to the gate) and the market are kept free of trees, bushes, flowers and rocks. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
 - **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Space units**: 1 unit = a 4 x 4 stud square. Fence pens, barn floors and barn pens all report units.

@@ -28,7 +28,16 @@
       "Terrain": {
         "$properties": {
           "Decoration": true,
-          "GrassLength": 0.35
+          "GrassLength": 0.3,
+          "WaterColor": [
+            0.33,
+            0.66,
+            0.66
+          ],
+          "WaterTransparency": 0.5,
+          "WaterReflectance": 0.35,
+          "WaterWaveSize": 0.12,
+          "WaterWaveSpeed": 12
         }
       }
     },

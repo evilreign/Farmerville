@@ -7,6 +7,10 @@
 --      workspace.World as Baked, then reminds you to save the place.
 --   WorldBuilder.clear()       -> removes the baked world (and, by default, the terrain)
 --   WorldBuilder.isBaked()     -> true if workspace.World is a baked world
+--   WorldBuilder.snapToGround() -> Studio command bar: re-seats every object in
+--      an already-baked world (including ones you moved by hand) on the real
+--      terrain surface and prints how many moved:
+--        require(game.ServerScriptService.Server.WorldBuilder).snapToGround()
 --
 -- Hierarchy produced (containers are Folders, every object is a Model directly
 -- inside a Folder, so each tree, lamp, building, bench, bridge or stall can be
@@ -36,6 +40,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
+local Ground = require(Shared.Util.Ground)
 local WorldLayout = require(Shared.Config.WorldLayout)
 
 local WorldBuilder = {}
@@ -468,6 +473,140 @@ function WorldBuilder.structure(world: Instance): StructureStats
 end
 
 -------------------------------------------------------------------------------
+-- Ground snapping (safety net, see Shared/Util/Ground.luau)
+--
+-- Builders place things on the analytic height field (Terrain.groundHeightAt).
+-- After the terrain is written, every object's bounding-box bottom is moved
+-- onto the surface the engine really built (a downward raycast against
+-- Terrain only). Each object keeps its designed relation to the ground: the
+-- offset "bottom minus analytic ground" (rocks and plinths are sunk a little,
+-- an NPC stands on a deck) is stored once in the attribute FV_GroundOffset and
+-- reused by later snaps, so a re-snap after hand edits keeps those sinks.
+-- Things that rest on other objects or hang in the air (offset above 0.6
+-- studs) are left alone, as are bridges, the boundary wall and creek emitters.
+-------------------------------------------------------------------------------
+WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, CreekFlow = true, Bridges = true, ShopSpots = true, Creek = true }
+local REST_LIMIT = 0.6 -- an object whose bottom is more than this above the ground rests on something else
+
+-- Analytic ground: the Terrain module's height field plus the Village's own
+-- mounds (the windmill rise). Falls back to WorldLayout.GROUND_Y.
+local function analyticGround(): (number, number) -> number
+	local modules = worldModules()
+	local terrainFn: any = nil
+	local villageFn: any = nil
+	if modules then
+		local t = modules:FindFirstChild("Terrain")
+		if t then
+			local ok, mod = pcall(require, t)
+			if ok and type(mod) == "table" and type((mod :: any).groundHeightAt) == "function" then
+				terrainFn = (mod :: any).groundHeightAt
+			end
+		end
+		local v = modules:FindFirstChild("Village")
+		if v then
+			local ok, mod = pcall(require, v)
+			if ok and type(mod) == "table" and type((mod :: any).groundAt) == "function" then
+				villageFn = (mod :: any).groundAt
+			end
+		end
+	end
+	return function(x: number, z: number): number
+		local fn = villageFn or terrainFn
+		if fn then
+			local ok, h = pcall(fn, x, z)
+			if ok and type(h) == "number" and h == h then
+				return h
+			end
+		end
+		return WorldLayout.GROUND_Y
+	end
+end
+
+-- How far below the ground an object may intentionally sit.
+local function maxSink(obj: Instance, folderName: string, height: number): number
+	local category = obj:GetAttribute("AssetCategory")
+	if category == "Rocks" then
+		return math.max(0.6, height * 0.35)
+	elseif folderName == "Buildings" or obj:GetAttribute("FV_Building") == true then
+		return 2.5 -- stone plinths reach a little into the ground
+	end
+	return REST_LIMIT
+end
+
+export type SnapStats = { checked: number, moved: number, resting: number, missed: number, maxDelta: number }
+
+function WorldBuilder.snapToGround(world: Instance?, opts: { quiet: boolean? }?): SnapStats
+	local o = opts or {}
+	local root = world or Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	local stats: SnapStats = { checked = 0, moved = 0, resting = 0, missed = 0, maxDelta = 0 }
+	if not root then
+		warn("[Farmerville] snapToGround: there is no workspace.World to snap")
+		return stats
+	end
+	local analytic = analyticGround()
+	local function snapOne(obj: Instance, folderName: string)
+		local cf, size = Ground.bounds(obj)
+		if not (cf and size) then
+			return
+		end
+		stats.checked += 1
+		local radius = if obj:GetAttribute("AssetCategory") == "Trees" then 1.5 else nil
+		local offset = obj:GetAttribute("FV_GroundOffset")
+		if type(offset) ~= "number" then
+			local height = Ground.boxHeight(cf, size)
+			local bottom = cf.Position.Y - height / 2
+			local g = Ground.footprintY(cf, size, radius, analytic) or WorldLayout.GROUND_Y
+			local raw = bottom - g
+			local sink = maxSink(obj, folderName, height)
+			if raw > REST_LIMIT or raw < -(sink + 6) then
+				-- Resting on something else, hanging, or deliberately deep.
+				stats.resting += 1
+				return
+			end
+			offset = math.max(raw, -sink)
+			obj:SetAttribute("FV_GroundOffset", math.floor((offset :: number) * 100 + 0.5) / 100)
+		end
+		local delta = Ground.snap(obj, { offset = offset :: number, radius = radius })
+		if delta == nil then
+			stats.missed += 1
+		elseif delta ~= 0 then
+			stats.moved += 1
+			stats.maxDelta = math.max(stats.maxDelta, math.abs(delta))
+		end
+	end
+	local function visit(container: Instance)
+		for _, c in container:GetChildren() do
+			if c:IsA("Folder") then
+				if not WorldBuilder.NO_SNAP_FOLDERS[c.Name] then
+					visit(c)
+				end
+			elseif c:GetAttribute("FV_NoSnap") ~= true then
+				if c:IsA("Model") or (c:IsA("BasePart") and c.Transparency < 1) then
+					snapOne(c, container.Name)
+				end
+			end
+		end
+		Build.throttle(20)
+	end
+	visit(root)
+	if not o.quiet then
+		log(string.format(
+			"snapToGround: %d objects checked, %d moved onto the terrain surface (largest move %.2f studs), %d resting on other objects, %d not over terrain",
+			stats.checked,
+			stats.moved,
+			stats.maxDelta,
+			stats.resting,
+			stats.missed
+		))
+		if stats.missed == stats.checked and stats.checked > 0 and Ground.available() then
+			warn("[Farmerville] snapToGround found no terrain under any object: build or bake the terrain first")
+		end
+	end
+	WorldBuilder.lastSnap = stats
+	return stats
+end
+
+-------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
 local function countParts(inst: Instance): number
@@ -551,6 +690,14 @@ function WorldBuilder.build(opts: BuildOptions?): Folder
 	timed("Structure", function()
 		structure = WorldBuilder.structure(world)
 	end)
+
+	-- Seat every object on the terrain surface the engine really built.
+	if not (o.skip and o.skip.Snap) then
+		timed("Snap", function()
+			task.wait() -- let the terrain voxels settle before raycasting
+			WorldBuilder.snapToGround(world, { quiet = o.quiet })
+		end)
+	end
 
 	local parts = countParts(world)
 	WorldBuilder.lastStats = {
@@ -636,7 +783,12 @@ function WorldBuilder.bake(): Folder
 			end
 		end
 	end
+	local sn = WorldBuilder.lastSnap
+	if sn then
+		table.insert(lines, string.format("  Ground snap: %d of %d objects moved onto the real terrain surface (largest %.2f studs).", sn.moved, sn.checked, sn.maxDelta))
+	end
 	table.insert(lines, "  Every object in workspace.World is its own Model: click it and move it.")
+	table.insert(lines, "  Moved things by hand? Re-seat them on the ground with WorldBuilder.snapToGround().")
 	table.insert(lines, "  Plots are still built when the game runs (they depend on owners).")
 	table.insert(lines, "  >>> Now SAVE the place (File > Save, or Ctrl+S) to keep the baked world. <<<")
 	table.insert(lines, "  To rebuild later, run the same command again (it replaces the old world).")

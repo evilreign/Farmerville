@@ -1,7 +1,8 @@
-# Mesh assets (trees, bushes, flowers, grass, rocks, lamps)
+# Mesh assets (nature, buildings, market stalls, props, shopkeepers)
 
-The plants, rocks and lamps in the world are real 3D meshes made in Blender, not
-shapes built from parts. They live in `assets/` as `.glb` files with their
+The plants, rocks, lamps, village buildings, market stalls, market props and
+shopkeepers in the world are real 3D meshes made in Blender, not shapes built
+from parts. They live in `assets/` as `.glb` files with their
 painted textures baked in. Roblox can't load a mesh from a Git repo, so they
 have to be imported into the place once. After that the world builder uses them
 everywhere.
@@ -13,13 +14,20 @@ everywhere.
    **Ctrl+M** (Cmd+M on Mac). Roblox renamed "Import 3D" to just "Import".
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
-   `assets/Rocks` or `assets/Lamps`. You can select several files at once.
+   `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
+   `assets/Props` and `assets/NPCs`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
-     `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`.
+     `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
+     `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
-3. Repeat until all 31 files are in (9 trees, 6 bushes, 6 flowers, 3 grass tufts,
-   4 rocks, 3 lamps).
+3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
+   6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 33 village/market files
+   (11 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers).
+   Studio lists each as a model of MeshParts in the Explorer; that is normal.
+   The pink blossom tree (`Tree_Blossom_A`) was removed. If you imported it
+   before, delete it from `ReplicatedStorage.Assets.Trees` (the game ignores it
+   either way).
 4. In the **Command Bar** (View > Command Bar) run:
 
    ```lua
@@ -27,7 +35,9 @@ everywhere.
    ```
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
-   and turns on see-through edges for leaves, petals, grass and lamp glass.
+   (`Trees`, `Bushes`, `Flowers`, `Grass`, `Rocks`, `Lamps`, `Buildings`,
+   `Stalls`, `Props`, `NPCs`) and turns on see-through edges for leaves,
+   petals, grass and glass.
 5. Leaves, petals and grass show dark boxes around them in the import window
    and right after import. That is expected: step 4 fixes it. If any still
    show as solid squares after step 4, select the `SurfaceAppearance`
@@ -57,9 +67,35 @@ require(game.ServerScriptService.Server.WorldBuilder).bake()
   reconnect Rojo (or reopen the place) before baking again.
 - `require(game.ServerScriptService.Server.WorldBuilder).clear()` removes the
   baked world.
+- The bake ends by resting every object on the visible ground. If you sculpt
+  the terrain or something looks sunk or floating later, run
 
-Without imported assets the world still builds, just with no trees, bushes,
-flowers, rocks or lamps (there are no stand-in shapes on purpose).
+  ```lua
+  require(game.ServerScriptService.Server.WorldBuilder).snapToGround()
+  ```
+
+  It drops or lifts each tree, rock, building, stall and prop so its bottom
+  sits on the terrain (rocks and buildings keep a small intended sink) and
+  prints how many it moved. Creek water, bridges and the watermill are left
+  alone.
+
+Without imported nature assets the world still builds, just with no trees,
+bushes, flowers, rocks or lamps (there are no stand-in shapes on purpose).
+Without `Buildings`, `Stalls`, `Props` or `NPCs` the village and market fall
+back to the older part-built versions, so importing them is optional but makes
+everything match the soft look of the trees.
+
+How the village/market assets are used:
+
+- `Building_Cottage_A/B/C` alternate for houses; `Building_Windmill` blades and
+  `Building_Watermill` wheel spin in Play; `Building_Footbridge` is stretched
+  to span the creek.
+- `Stall_<Shop>` replace the market stalls; the shop name is written on the
+  stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
+  shop's **Shop** prompt.
+- `Market_Fountain` is the plaza centrepiece (its `Water` part is restyled as
+  water); `Prop_…` items (benches, barrels, carts, crates, planters, bunting
+  poles, notice board, market sign) are scattered around the plaza.
 
 ## Making more assets
 
@@ -71,7 +107,8 @@ files. Previews of every asset are in `assets/previews/`.
 Rules for new assets:
 
 - Name the file `<Category prefix>_<Name>.glb`, origin at the bottom centre,
-  1 m = 1 stud.
+  1 m = 1 stud. Buildings, stalls, props and NPCs face +Z (front of a stall,
+  door of a house); the builder turns them to face the path or plaza.
 - Name the mesh parts `Trunk`, `Leaves`, `Stems`, `Petals`, `Grass`, `Rock`,
   `Post` or `Glass`. Parts named Leaves/Petals/Grass get no collision and see-through
   edges, and parts named Glass/Bulb/Glow/Flame get a warm light.

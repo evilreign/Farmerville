@@ -1,6 +1,6 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
--- the travel menu and the animator.
--- Keys: B build, I bag, K travel menu (market stalls / square / home), H home,
+-- market/home teleports and the animator.
+-- Keys: B build, I bag (pick an item to build it), K teleport to the market, H home,
 --       U My Farm (land + barn upgrades), F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -20,7 +20,6 @@ local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
-local TeleportMenu = require(script.Parent.UI.TeleportMenu)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
@@ -40,6 +39,20 @@ local function teleportHome()
 		Notifications.show("Welcome home!", "success")
 	end
 end
+
+-- Market button / K: straight into the farmers market square.
+App.MARKET_SHOP_ID = "market"
+local function travelToMarket()
+	if BuildMode.active then
+		BuildMode.exit()
+	end
+	Window.close()
+	local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
+	if result.ok then
+		Notifications.show("Welcome to the farmers market!", "success")
+	end
+end
+App.travelToMarket = travelToMarket
 
 local function devCoins()
 	local result = Net.call("DevAddCoins", {})
@@ -84,19 +97,10 @@ function App.start(player: Player?)
 	Window.init()
 
 	Hud.init({
-		onBuild = function()
-			Window.close()
-			BuildMode.toggle()
-		end,
 		onInventory = function()
 			Inventory.toggle()
 		end,
-		onMarket = function()
-			if BuildMode.active then
-				BuildMode.exit()
-			end
-			TeleportMenu.toggle()
-		end,
+		onMarket = travelToMarket,
 		onFly = function()
 			Flight.toggle()
 		end,
@@ -109,7 +113,6 @@ function App.start(player: Player?)
 		end,
 		onDevCoins = devCoins,
 	})
-	TeleportMenu.setHomeHandler(teleportHome)
 
 	-- flight (F / HUD button / mobile buttons)
 	Flight.init(localPlayer)
@@ -136,7 +139,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. B to build, U for My Farm, F to fly, K to travel.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your bag, U for My Farm, F to fly, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
@@ -183,10 +186,7 @@ function App.start(player: Player?)
 		elseif key == Enum.KeyCode.H then
 			teleportHome()
 		elseif key == Enum.KeyCode.K then
-			if BuildMode.active then
-				BuildMode.exit()
-			end
-			TeleportMenu.toggle()
+			travelToMarket()
 		elseif key == Enum.KeyCode.U then
 			if BuildMode.active then
 				BuildMode.exit()
