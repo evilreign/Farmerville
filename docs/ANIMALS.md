@@ -40,7 +40,9 @@ in another tool; the game doesn't need them.)
    ```
 
    This moves the 8 models into `ReplicatedStorage.Assets.Animals` and prints
-   how many bones it found. If it says **NO BONES**, the rig was dropped on
+   how many it moved and how many bones it found. It should say 8. If your
+   animals came in named `Armature` (files from before Dec 21), delete them,
+   pull, and import again. If it says **NO BONES**, the rig was dropped on
    import: import again and keep the rig.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
@@ -111,6 +113,7 @@ horses and cows. Don't extend it to new species.
 ```
 python assets/blender/horse.py --preview
 python assets/blender/cow.py --preview
+python assets/blender/name_animal_roots.py  # name each file's root after the file, so Studio names the model
 python assets/blender/clips_to_luau.py   # re-bake the clip data the game uses
 ```
 
