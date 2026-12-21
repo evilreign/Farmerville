@@ -1,0 +1,1517 @@
+"""Farmerville cow generator (Blender 5.x, run as a Python module).
+
+    /tmp/bvenv/bin/python assets/blender/cow.py              # textures + model + clips + checks
+    /tmp/bvenv/bin/python assets/blender/cow.py --preview    # ...and the lineup / motion previews
+
+Follows assets/blender/ANIMAL_SPEC.md.
+
+Mesh: the cow is described as a signed distance field (rounded boxes,
+ellipsoids and round cones blended with smooth-min, so every join is a soft
+fillet), polygonised with surface nets, smoothed, then decimated to about
+3,000 triangles in Blender. Hoof soles are cut flat at z = 0.
+
+Texture: smart-UV unwrap (face islands enlarged so the eyes get more texels),
+then every texel is painted from its 3D rest position and normal: soft base
+coat with a light-top / darker-belly wash, variant patterns (Holstein patches,
+Jersey shading, Highland strokes, Galloway belt), pink muzzle, eyes with a
+highlight, ivory horns, dark hooves, pink udder and inner ears. No noise.
+
+Rig: the shared 24-bone quadruped armature plus one extra bone, `Jaw` (child
+of Head), used for chewing. Weights come from the same SDF parts (each part
+knows its bone or bone gradient), blended softly where parts meet.
+
+Clips (24 fps, first frame == last frame, in place):
+    Idle   frames 0..72   breathing, look around, ear flicks, tail swish
+    Walk   frames 0..24   four-beat lateral walk (LH, LF, RH, RF)
+    Run    frames 0..14   lumbering right-lead canter with a short suspension
+    Graze  frames 0..96   head down at the grass, chewing, tail swish
+Legs are solved with 2-bone IK every frame so planted hooves do not slide:
+the hoof pivots on its heel/toe at the ends of the stance.
+
+Ground speeds (studs per second at normal playback):
+    Walk  1.02 studs/s   (24-frame loop, 0.66 stud hoof excursion, duty 0.65)
+    Run   4.29 studs/s   (14-frame loop, 1.0 stud hoof excursion, duty 0.40)
+Planted sole points slip < 0.002 studs/frame (a single frame at the heel/toe
+pivot reaches ~0.008); the lowest hoof vertex dips to about -0.03 when a hoof
+rolls over its rounded heel/toe.
+
+Orientation: the cow looks along +Y in Blender (= -Z, Roblox forward, after
+the Y-up glTF export). The animal's left side (bones *L) is at -X in Blender.
+1 m = 1 stud; origin on the ground between the hooves.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import random
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+OUT_ANIMALS = os.path.join(ROOT, "Animals")
+OUT_CLIPS = os.path.join(OUT_ANIMALS, "Clips")
+OUT_TEX = os.path.join(ROOT, "textures")
+OUT_PREV = os.path.join(ROOT, "previews")
+
+SPECIES = "Cow"
+VARIANTS = ["Holstein", "Brown", "Highland", "Belted"]
+FPS = 24
+TEX = 512
+VOXEL = 0.02
+TARGET_TRIS = 3000
+
+REQUIRED_BONES = [
+	"Root", "Hips", "Spine", "Chest", "Neck", "Head", "EarL", "EarR",
+	"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
+	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
+	"Tail1", "Tail2", "Tail3",
+]
+CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96}
+
+# Gait parameters (excursion = how far a planted hoof travels under the body).
+WALK = dict(duty=0.65, exc=0.66, lift=0.17, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
+GRAZE = dict(spine=-2.5, chest=-7.0, chest_z=-0.05, neck=-60, neck_fwd=0.06, head=-15, stretch=0.2)
+RUN = dict(duty=0.40, exc=1.0, lift=0.30, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
+
+
+def ground_speed(g, frames):
+	return g["exc"] / (g["duty"] * frames / FPS)
+
+
+# ---------------------------------------------------------------------------
+# Signed distance primitives (numpy, P is (N, 3))
+# ---------------------------------------------------------------------------
+
+def _len(a):
+	return np.sqrt(np.sum(a * a, axis=-1))
+
+
+def sd_ellipsoid(P, c, r, rot=None):
+	q = P - np.asarray(c)
+	if rot is not None:
+		q = q @ np.asarray(rot)  # rows: world -> local (rot is local->world)
+	r = np.asarray(r)
+	k0 = _len(q / r)
+	k1 = _len(q / (r * r))
+	return k0 * (k0 - 1.0) / np.maximum(k1, 1e-9)
+
+
+def sd_roundbox(P, c, half, rad):
+	q = np.abs(P - np.asarray(c)) - (np.asarray(half) - rad)
+	return _len(np.maximum(q, 0.0)) + np.minimum(np.max(q, axis=-1), 0.0) - rad
+
+
+def sd_roundcone(P, a, b, r1, r2):
+	a = np.asarray(a, float)
+	b = np.asarray(b, float)
+	ba = b - a
+	l2 = float(ba @ ba)
+	rr = r1 - r2
+	a2 = l2 - rr * rr
+	il2 = 1.0 / l2
+	pa = P - a
+	y = pa @ ba
+	z = y - l2
+	w = pa * l2 - np.outer(y, ba)
+	x2 = np.sum(w * w, axis=-1)
+	y2 = y * y * l2
+	z2 = z * z * l2
+	k = np.sign(rr) * rr * rr * x2
+	d3 = (np.sqrt(np.maximum(x2 * a2 * il2, 0)) + y * rr) * il2 - r1
+	d1 = np.sqrt(x2 + z2) * il2 - r2
+	d2 = np.sqrt(x2 + y2) * il2 - r1
+	return np.where(np.sign(z) * a2 * z2 > k, d1, np.where(np.sign(y) * a2 * y2 < k, d2, d3))
+
+
+def sd_hoof(P, c):
+	"""Rounded, slightly oval cylinder, a little wider at the sole."""
+	q = P - np.asarray(c)
+	h = 0.13
+	widen = 1.0 + 0.12 * np.clip((0.0 - q[:, 2]) / h, -1, 1)
+	rxy = np.sqrt((q[:, 0] / 0.95) ** 2 + (q[:, 1] / 1.08) ** 2) / widen
+	rr = 0.06
+	dx = rxy - (0.155 - rr)
+	dz = np.abs(q[:, 2]) - (h - rr)
+	return np.minimum(np.maximum(dx, dz), 0) + np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dz, 0) ** 2) - rr
+
+
+def seg_t(P, a, b):
+	a = np.asarray(a, float)
+	ba = np.asarray(b, float) - a
+	return np.clip(((P - a) @ ba) / float(ba @ ba), 0.0, 1.0)
+
+
+def smin(a, b, k):
+	if k <= 0:
+		return np.minimum(a, b)
+	h = np.maximum(k - np.abs(a - b), 0.0) / k
+	return np.minimum(a, b) - h * h * k * 0.25
+
+
+def smoothstep(e0, e1, x):
+	t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+	return t * t * (3 - 2 * t)
+
+
+def rot_y(deg):
+	a = math.radians(deg)
+	c, s = math.cos(a), math.sin(a)
+	return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def rot_z(deg):
+	a = math.radians(deg)
+	c, s = math.cos(a), math.sin(a)
+	return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+# ---------------------------------------------------------------------------
+# Anatomy: bones and SDF parts
+# ---------------------------------------------------------------------------
+
+LEG_X = 0.36
+SIDES = {"L": -1.0, "R": 1.0}  # the animal's left is -X (it faces +Y)
+
+FRONT = dict(shoulder=(0.72, 1.25), knee=(0.77, 0.55), fet=(0.74, 0.21), hoof=0.76)
+BACK = dict(shoulder=(-0.72, 1.35), knee=(-0.90, 0.60), fet=(-0.80, 0.21), hoof=-0.78)
+
+
+def bone_table():
+	"""name -> (head, tail, parent)."""
+	B = {
+		"Root": ((0, 0, 0), (0, 0.4, 0), None),
+		"Hips": ((0, -0.6, 1.6), (0, -0.05, 1.62), "Root"),
+		"Spine": ((0, -0.05, 1.62), (0, 0.5, 1.65), "Hips"),
+		"Chest": ((0, 0.5, 1.65), (0, 0.85, 1.72), "Spine"),
+		"Neck": ((0, 0.85, 1.72), (0, 1.38, 2.0), "Chest"),
+		"Head": ((0, 1.38, 2.0), (0, 2.0, 1.9), "Neck"),
+		"Jaw": ((0, 1.72, 1.76), (0, 2.12, 1.68), "Head"),
+		"Tail1": ((0, -1.1, 2.0), (0, -1.24, 1.72), "Hips"),
+		"Tail2": ((0, -1.24, 1.72), (0, -1.28, 1.38), "Tail1"),
+		"Tail3": ((0, -1.28, 1.38), (0, -1.28, 1.02), "Tail2"),
+	}
+	for s, sx in SIDES.items():
+		B["Ear" + s] = ((sx * 0.36, 1.52, 2.17), (sx * 0.70, 1.50, 2.07), "Head")
+		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
+			x = sx * LEG_X
+			sh = (x, *L["shoulder"])
+			kn = (x, *L["knee"])
+			fe = (x, *L["fet"])
+			gr = (x, L["hoof"], 0.0)
+			n = f"Leg{fb}{s}_"
+			B[n + "Upper"] = (sh, kn, par)
+			B[n + "Lower"] = (kn, fe, n + "Upper")
+			B[n + "Hoof"] = (fe, gr, n + "Lower")
+	return B
+
+
+BONE_ORDER = [
+	"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "EarL", "EarR",
+	"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
+	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
+	"Tail1", "Tail2", "Tail3",
+]
+
+
+class Part:
+	def __init__(self, name, sdf, k, bones, region, tau=0.02):
+		self.name = name
+		self.sdf = sdf  # P -> d
+		self.k = k  # smooth-min radius with what came before
+		self.bones = bones  # P -> {bone: weight array}
+		self.region = region
+		self.tau = tau
+
+
+def torso_w(P):
+	y = P[:, 1]
+	wh = np.clip((0.15 - y) / 0.65, 0, 1)
+	wc = np.clip((y - 0.15) / 0.45, 0, 1)
+	return {"Hips": wh, "Chest": wc, "Spine": 1 - wh - wc}
+
+
+def head_w(P):
+	j = smoothstep(1.76, 1.68, P[:, 2]) * smoothstep(1.78, 1.92, P[:, 1])
+	return {"Head": 1 - j, "Jaw": j}
+
+
+def chain_w(a, b, bone, parent=None, child=None, top=0.3, bottom=0.25):
+	"""Weights along a round cone: blends into the parent at the top and the child at the bottom."""
+	def f(P):
+		t = seg_t(P, a, b)
+		w = {bone: np.ones(len(P))}
+		if parent:
+			wp = 0.5 * np.clip(1 - t / top, 0, 1) if parent != "_full" else 0
+			w[parent] = wp
+			w[bone] = w[bone] - wp
+		if child:
+			wc = 0.5 * np.clip((t - (1 - bottom)) / bottom, 0, 1)
+			w[child] = wc
+			w[bone] = w[bone] - wc
+		return w
+	return f
+
+
+def const_w(**kw):
+	def f(P):
+		return {b: np.full(len(P), float(v)) for b, v in kw.items()}
+	return f
+
+
+def build_parts():
+	B = bone_table()
+	parts = []
+	add = parts.append
+	# Torso: boxy-but-rounded barrel, round belly, withers and hip humps.
+	add(Part("barrel", lambda P: sd_roundbox(P, (0, -0.1, 1.52), (0.6, 1.05, 0.58), 0.42), 0, torso_w, "torso"))
+	add(Part("belly", lambda P: sd_ellipsoid(P, (0, -0.08, 1.25), (0.66, 0.9, 0.45)), 0.25, torso_w, "torso"))
+	add(Part("withers", lambda P: sd_ellipsoid(P, (0, 0.5, 1.98), (0.45, 0.42, 0.22)), 0.15, torso_w, "torso"))
+	add(Part("hipbump", lambda P: sd_ellipsoid(P, (0, -0.78, 1.98), (0.5, 0.38, 0.22)), 0.15, torso_w, "torso"))
+	# Neck and dewlap.
+	na, nb = (0, 0.7, 1.6), (0, 1.35, 1.98)
+
+	def neck_w(P):
+		t = seg_t(P, na, nb)
+		wc = np.clip(1 - t / 0.45, 0, 1)
+		wh = np.clip((t - 0.8) / 0.2, 0, 1) * 0.5
+		return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
+	add(Part("neck", lambda P: sd_roundcone(P, na, nb, 0.47, 0.36), 0.12, neck_w, "torso"))
+	add(Part("dewlap", lambda P: sd_ellipsoid(P, (0, 1.1, 1.5), (0.2, 0.26, 0.2)), 0.12,
+		lambda P: {"Neck": smoothstep(0.95, 1.3, P[:, 1]), "Chest": 1 - smoothstep(0.95, 1.3, P[:, 1])}, "torso"))
+	# Head: big rounded skull, broad muzzle, a soft forelock.
+	add(Part("skull", lambda P: sd_roundbox(P, (0, 1.58, 2.06), (0.37, 0.33, 0.32), 0.26), 0.1, head_w, "head"))
+	add(Part("muzzle", lambda P: sd_roundbox(P, (0, 1.98, 1.8), (0.31, 0.22, 0.22), 0.19), 0.14, head_w, "head"))
+	add(Part("fringe", lambda P: sd_ellipsoid(P, (0, 1.79, 2.33), (0.25, 0.14, 0.1)), 0.06, head_w, "fringe"))
+	for s, sx in SIDES.items():
+		# Horns: short, curving up and slightly forward.
+		h0, h1, h2 = (sx * 0.25, 1.5, 2.3), (sx * 0.43, 1.5, 2.43), (sx * 0.47, 1.58, 2.57)
+		add(Part("horn" + s, (lambda h0, h1, h2: lambda P: np.minimum(sd_roundcone(P, h0, h1, 0.07, 0.05), sd_roundcone(P, h1, h2, 0.05, 0.03)))(h0, h1, h2),
+			0.04, const_w(Head=1), "horn"))
+		# Ears: flattened ellipsoids, drooping a little.
+		ea = Vector(B["Ear" + s][0])
+		eb = Vector(B["Ear" + s][1])
+		erot = rot_z(sx * 8) @ rot_y(sx * 16)
+		ec = (sx * 0.55, 1.5, 2.12)
+		add(Part("ear" + s, (lambda ec, erot: lambda P: sd_ellipsoid(P, ec, (0.2, 0.065, 0.11), erot))(ec, erot), 0.04,
+			(lambda a, b, bn: lambda P: (lambda t: {bn: smoothstep(0.0, 0.35, t), "Head": 1 - smoothstep(0.0, 0.35, t)})(seg_t(P, a, b)))(ea, eb, "Ear" + s),
+			"ear"))
+	# Udder and teats (pink, between the hind legs).
+	add(Part("udder", lambda P: sd_ellipsoid(P, (0, -0.4, 0.88), (0.25, 0.25, 0.17)), 0.1, const_w(Hips=1), "udder"))
+	for tx in (-0.09, 0.09):
+		for ty in (-0.49, -0.31):
+			add(Part("teat", (lambda tx, ty: lambda P: sd_roundcone(P, (tx, ty, 0.82), (tx, ty, 0.68), 0.05, 0.042))(tx, ty), 0.03, const_w(Hips=1), "udder"))
+	# Tail: thin hanging rope with a tuft, kept clear of the rump.
+	t0, t1, t2, t3 = B["Tail1"][0], B["Tail1"][1], B["Tail2"][1], B["Tail3"][1]
+	add(Part("tail1", lambda P: sd_roundcone(P, t0, t1, 0.075, 0.055), 0.06, chain_w(t0, t1, "Tail1", parent="Hips", child="Tail2"), "tail"))
+	add(Part("tail2", lambda P: sd_roundcone(P, t1, t2, 0.055, 0.05), 0.03, chain_w(t1, t2, "Tail2", parent="Tail1", child="Tail3"), "tail"))
+	add(Part("tail3", lambda P: sd_roundcone(P, t2, t3, 0.05, 0.048), 0.03, chain_w(t2, t3, "Tail3", parent="Tail2"), "tail"))
+	add(Part("tuft", lambda P: sd_ellipsoid(P, (0, -1.28, 0.97), (0.1, 0.1, 0.17)), 0.05, const_w(Tail3=1), "tuft"))
+	# Legs.
+	for s, sx in SIDES.items():
+		x = sx * LEG_X
+		for fb, L, par, r_top in (("F", FRONT, "Chest", 0.2), ("B", BACK, "Hips", 0.27)):
+			n = f"Leg{fb}{s}_"
+			sh = (x, *L["shoulder"])
+			kn = (x, *L["knee"])
+			fe = (x, *L["fet"])
+			up, lo, ho = n + "Upper", n + "Lower", n + "Hoof"
+			if fb == "B":
+				add(Part("thigh" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.27, 0.42, 0.42)))((x * 1.05, -0.68, 1.3)), 0.12,
+					const_w(**{par: 0.6, up: 0.4}), "torso"))
+
+			def upper_w(P, sh=sh, kn=kn, par=par, up=up, lo=lo):
+				t = seg_t(P, sh, kn)
+				wp = np.clip(1 - t / 0.45, 0, 1)
+				wl = 0.5 * np.clip((t - 0.8) / 0.2, 0, 1)
+				return {par: wp, up: 1 - wp - wl, lo: wl}
+			add(Part("upper" + fb + s, (lambda sh, kn, r: lambda P: sd_roundcone(P, sh, kn, r, 0.16))(sh, kn, r_top), 0.17, upper_w, "leg"))
+			add(Part("lower" + fb + s, (lambda kn, fe: lambda P: sd_roundcone(P, kn, fe, 0.15, 0.125))(kn, fe), 0.06,
+				chain_w(kn, fe, lo, parent=up, child=ho, top=0.25, bottom=0.25), "leg"))
+			hc = (x, L["hoof"], 0.08)
+			add(Part("hoof" + fb + s, (lambda hc: lambda P: sd_hoof(P, hc))(hc), 0.04,
+				(lambda lo, ho: lambda P: {ho: smoothstep(0.24, 0.17, P[:, 2]), lo: 1 - smoothstep(0.24, 0.17, P[:, 2])})(lo, ho), "hoof"))
+	return parts
+
+
+def full_sdf(parts, P):
+	d = None
+	for p in parts:
+		v = p.sdf(P)
+		d = v if d is None else smin(d, v, p.k)
+	# Flat hoof soles on the ground plane.
+	return np.maximum(d, -P[:, 2])
+
+
+# ---------------------------------------------------------------------------
+# Surface nets
+# ---------------------------------------------------------------------------
+
+def surface_nets(parts, lo, hi, h):
+	xs = np.arange(lo[0], hi[0] + h, h)
+	ys = np.arange(lo[1], hi[1] + h, h)
+	zs = np.arange(lo[2], hi[2] + h, h)
+	nx, ny, nz = len(xs), len(ys), len(zs)
+	G = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), axis=-1).reshape(-1, 3)
+	F = np.empty(len(G))
+	step = 400000
+	for i in range(0, len(G), step):
+		F[i:i + step] = full_sdf(parts, G[i:i + step])
+	F = F.reshape(nx, ny, nz)
+	G = G.reshape(nx, ny, nz, 3)
+	inside = F < 0
+	acc = np.zeros((nx - 1, ny - 1, nz - 1, 3))
+	cnt = np.zeros((nx - 1, ny - 1, nz - 1))
+	for ax in range(3):
+		sl0 = [slice(None)] * 3
+		sl1 = [slice(None)] * 3
+		sl0[ax] = slice(0, -1)
+		sl1[ax] = slice(1, None)
+		f0, f1 = F[tuple(sl0)], F[tuple(sl1)]
+		cross = inside[tuple(sl0)] != inside[tuple(sl1)]
+		t = np.where(cross, f0 / np.where(cross, f0 - f1, 1.0), 0.0)
+		pt = G[tuple(sl0)] + (G[tuple(sl1)] - G[tuple(sl0)]) * t[..., None]
+		pt = pt * cross[..., None]
+		others = [a for a in range(3) if a != ax]
+		for d0 in (0, 1):
+			for d1 in (0, 1):
+				sl = [slice(None)] * 3
+				sl[others[0]] = slice(d0, d0 + (F.shape[others[0]] - 1))
+				sl[others[1]] = slice(d1, d1 + (F.shape[others[1]] - 1))
+				acc += pt[tuple(sl)]
+				cnt += cross[tuple(sl)]
+	has = cnt > 0
+	idx = -np.ones(cnt.shape, dtype=np.int64)
+	idx[has] = np.arange(int(has.sum()))
+	verts = acc[has] / cnt[has][:, None]
+	quads = []
+	for ax in range(3):
+		o = [a for a in range(3) if a != ax]
+		sl0 = [slice(None)] * 3
+		sl1 = [slice(None)] * 3
+		sl0[ax] = slice(0, -1)
+		sl1[ax] = slice(1, None)
+		cross = inside[tuple(sl0)] != inside[tuple(sl1)]
+		ins0 = inside[tuple(sl0)]
+		# Only edges with all four neighbouring cells inside the grid.
+		m = np.zeros_like(cross)
+		inner = [slice(None)] * 3
+		inner[o[0]] = slice(1, -1)
+		inner[o[1]] = slice(1, -1)
+		m[tuple(inner)] = cross[tuple(inner)]
+		e = np.argwhere(m)
+		c = e.copy()
+
+		def cell(d0, d1):
+			cc = c.copy()
+			cc[:, o[0]] -= d0
+			cc[:, o[1]] -= d1
+			return idx[cc[:, 0], cc[:, 1], cc[:, 2]]
+		q = np.stack([cell(1, 1), cell(0, 1), cell(0, 0), cell(1, 0)], axis=1)
+		flip = ins0[e[:, 0], e[:, 1], e[:, 2]]
+		# Orientation: inside at the low end -> outward normal along +ax.
+		v = verts[q]
+		nrm = np.cross(v[:, 2] - v[:, 0], v[:, 3] - v[:, 1])
+		want = np.where(flip, 1.0, -1.0)
+		bad = np.sign(nrm[:, ax]) != want
+		q[bad] = q[bad][:, ::-1]
+		quads.append(q)
+	return verts, np.concatenate(quads)
+
+
+def laplacian_smooth(verts, faces, iters=4, lam=0.5, mu=-0.53):
+	"""Taubin smoothing (no shrinking)."""
+	n = len(verts)
+	e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 3]], faces[:, [3, 0]]])
+	e = np.concatenate([e, e[:, ::-1]])
+	deg = np.bincount(e[:, 0], minlength=n).astype(float)
+	V = verts.copy()
+	for _ in range(iters):
+		for f in (lam, mu):
+			s = np.zeros_like(V)
+			np.add.at(s, e[:, 0], V[e[:, 1]])
+			avg = s / np.maximum(deg, 1)[:, None]
+			V = V + f * (avg - V)
+	return V
+
+
+# ---------------------------------------------------------------------------
+# Blender mesh
+# ---------------------------------------------------------------------------
+
+def clear_scene():
+	bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def build_mesh(parts):
+	verts, quads = surface_nets(parts, (-0.85, -1.5, -0.05), (0.85, 2.35, 2.75), VOXEL)
+	verts = laplacian_smooth(verts, quads)
+	verts[:, 2] = np.maximum(verts[:, 2], 0.0)
+	me = bpy.data.meshes.new("Body")
+	me.from_pydata(verts.tolist(), [], quads.tolist())
+	me.validate()
+	me.update()
+	ob = bpy.data.objects.new("Body", me)
+	bpy.context.scene.collection.objects.link(ob)
+	raw = len(me.polygons) * 2
+	mod = ob.modifiers.new("Decimate", "DECIMATE")
+	mod.ratio = TARGET_TRIS / raw
+	mod.use_symmetry = True
+	mod.symmetry_axis = "X"
+	mod.use_collapse_triangulate = True
+	dg = bpy.context.evaluated_depsgraph_get()
+	me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+	ob.modifiers.clear()
+	ob.data = me2
+	bpy.data.meshes.remove(me)
+	me2.name = "Body"
+	for v in me2.vertices:
+		if v.co.z < 0:
+			v.co.z = 0.0
+	me2.shade_smooth()
+	return ob
+
+
+def unwrap(ob):
+	bpy.context.view_layer.objects.active = ob
+	ob.select_set(True)
+	bpy.ops.object.mode_set(mode="EDIT")
+	bpy.ops.mesh.select_all(action="SELECT")
+	bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+	bpy.ops.object.mode_set(mode="OBJECT")
+	# Give the face (eyes, muzzle) more texels, then repack.
+	me = ob.data
+	uv = me.uv_layers.active.data
+	for poly in me.polygons:
+		c = poly.center
+		if c.y > 1.4 and c.z > 1.5:
+			s = 1.9 if c.y > 1.65 else 1.5
+		elif c.z < 0.25:
+			s = 1.3  # hooves
+		else:
+			continue
+		for li in poly.loop_indices:
+			uv[li].uv = uv[li].uv * s
+	bpy.ops.object.mode_set(mode="EDIT")
+	bpy.ops.mesh.select_all(action="SELECT")
+	bpy.ops.uv.select_all(action="SELECT")
+	bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.006)
+	bpy.ops.object.mode_set(mode="OBJECT")
+
+
+# ---------------------------------------------------------------------------
+# Texture painting
+# ---------------------------------------------------------------------------
+
+def rasterize(ob, res):
+	"""Per texel: rest position, normal and a filled mask (bottom-up rows)."""
+	me = ob.data
+	me.calc_loop_triangles()
+	uvd = me.uv_layers.active.data
+	co = np.array([v.co[:] for v in me.vertices])
+	vn = np.array([v.normal[:] for v in me.vertices])
+	P = np.zeros((res, res, 3))
+	N = np.zeros((res, res, 3))
+	M = np.zeros((res, res), bool)
+	for tri in me.loop_triangles:
+		uv = np.array([uvd[li].uv[:] for li in tri.loops]) * res - 0.5
+		vi = list(tri.vertices)
+		x0, y0 = np.floor(uv.min(0)).astype(int)
+		x1, y1 = np.ceil(uv.max(0)).astype(int)
+		x0, y0 = max(x0 - 1, 0), max(y0 - 1, 0)
+		x1, y1 = min(x1 + 1, res - 1), min(y1 + 1, res - 1)
+		xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+		px = np.stack([xs.ravel(), ys.ravel()], 1).astype(float)
+		a, b, c = uv
+		v0, v1 = b - a, c - a
+		den = v0[0] * v1[1] - v1[0] * v0[1]
+		if abs(den) < 1e-12:
+			continue
+		d = px - a
+		l1 = (d[:, 0] * v1[1] - v1[0] * d[:, 1]) / den
+		l2 = (v0[0] * d[:, 1] - d[:, 0] * v0[1]) / den
+		l0 = 1 - l1 - l2
+		# Slightly generous so edges are covered (dilation fills the rest).
+		ok = (l0 > -0.02) & (l1 > -0.02) & (l2 > -0.02)
+		if not ok.any():
+			continue
+		L = np.stack([l0, l1, l2], 1)[ok]
+		pi = px[ok].astype(int)
+		P[pi[:, 1], pi[:, 0]] = L @ co[vi]
+		N[pi[:, 1], pi[:, 0]] = L @ vn[vi]
+		M[pi[:, 1], pi[:, 0]] = True
+	N /= np.maximum(_len(N), 1e-9)[..., None]
+	return P, N, M
+
+
+def dilate(img, mask, iters=8):
+	img = img.copy()
+	mask = mask.copy()
+	for _ in range(iters):
+		acc = np.zeros_like(img)
+		cnt = np.zeros(mask.shape)
+		for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+			m = np.roll(np.roll(mask, dy, 0), dx, 1)
+			acc += np.roll(np.roll(img, dy, 0), dx, 1) * m[..., None]
+			cnt += m
+		new = (~mask) & (cnt > 0)
+		img[new] = acc[new] / cnt[new][:, None]
+		mask = mask | new
+	img[~mask] = img[mask].mean(0)
+	return img
+
+
+def rgb(*c):
+	return np.array(c, float) / 255.0
+
+
+def mix(a, b, t):
+	t = np.asarray(t)[..., None] if np.ndim(t) else t
+	return a * (1 - t) + b * t
+
+
+def feature_points(parts):
+	"""Eye centres on the head surface (found by marching out from the skull)."""
+	pts = {}
+	for s, sx in SIDES.items():
+		o = np.array([sx * 0.1, 1.62, 2.1])
+		d = np.array([sx * 0.62, 0.62, 0.12])
+		d /= np.linalg.norm(d)
+		ts = np.linspace(0, 0.8, 801)
+		P = o + ts[:, None] * d
+		f = full_sdf(parts, P)
+		i = int(np.argmax(f > 0))
+		pts["eye" + s] = P[i]
+		pts["eyedir" + s] = d
+	return pts
+
+
+def paint(parts, P, N, variant):
+	"""Paint every texel from its rest position and normal."""
+	n = len(P)
+	x, y, z = P[:, 0], P[:, 1], P[:, 2]
+	ax = np.abs(x)
+	nz = N[:, 2]
+	D = np.stack([p.sdf(P) for p in parts], 1)
+	region = np.array([p.region for p in parts])[np.argmin(D, 1)]
+	pname = np.array([p.name for p in parts])[np.argmin(D, 1)]
+	fp = feature_points(parts)
+
+	def soft_ell(c, r, edge=0.25):
+		q = _len((P - np.asarray(c)) / np.asarray(r))
+		return smoothstep(1 + edge, 1 - edge, q)
+
+	is_leg = np.isin(region, ["leg", "hoof"])
+	is_head = np.isin(region, ["head", "fringe", "ear", "horn"]) | (y > 1.45) & (z > 1.45)
+	if variant == "Holstein":
+		base = rgb(246, 240, 226)
+		dark = rgb(54, 52, 60)
+		# Soft black patches: a sum of blobs, thresholded with a soft edge.
+		rng = random.Random(7)
+		field = np.zeros(n)
+		blobs = [
+			((0.5, 0.35, 1.75), 0.42), ((0.55, -0.55, 1.55), 0.38), ((-0.55, 0.05, 1.7), 0.45),
+			((-0.45, -0.75, 1.9), 0.3), ((0.2, -0.15, 2.1), 0.32), ((-0.6, 0.6, 1.35), 0.26),
+			((0.62, -0.1, 1.15), 0.22), ((0, 1.1, 1.9), 0.3), ((-0.35, -0.95, 1.2), 0.3),
+			((-0.64, 0.5, 1.55), 0.3), ((-0.66, -0.4, 1.4), 0.26),
+		]
+		for c, r in blobs:
+			c = np.array(c) + np.array([rng.uniform(-0.03, 0.03) for _ in range(3)])
+			field = np.maximum(field, 1 - _len((P - c) / np.array([r, r * 1.25, r])))
+		patch = smoothstep(0.03, 0.08, field) * smoothstep(0.55, 0.7, z)
+		# Face: black ears and a patch around the left eye, white blaze.
+		eye_patch = soft_ell(fp["eyeL"] + np.array([0.02, -0.02, 0.03]), (0.16, 0.2, 0.17), 0.15)
+		ears = np.isin(region, ["ear"]).astype(float)
+		poll = soft_ell((0, 1.45, 2.2), (0.45, 0.22, 0.25), 0.2)
+		patch = np.where(is_head, np.maximum.reduce([eye_patch, ears, poll]), patch)
+		col = mix(base, dark, patch)
+		muzzle_c = rgb(236, 168, 168)
+		tuft_c = rgb(70, 66, 74)
+	elif variant == "Brown":
+		base = rgb(196, 138, 84)
+		col = np.tile(base, (n, 1))
+		# Jersey: darker face and haunches, pale belly and inner legs.
+		col = mix(col, rgb(150, 98, 60), 0.55 * smoothstep(1.5, 1.85, y) * is_head)
+		col = mix(col, rgb(170, 112, 66), 0.45 * smoothstep(-0.5, -1.0, y) * (z > 0.8))
+		col = mix(col, rgb(232, 202, 156), 0.55 * smoothstep(1.0, 0.8, z) * smoothstep(-0.1, -0.6, nz) * (~is_leg))
+		col = mix(col, rgb(226, 194, 150), 0.35 * is_leg * smoothstep(0.75, 0.35, z))
+		muzzle_c = rgb(214, 156, 150)
+		tuft_c = rgb(92, 62, 44)
+	elif variant == "Highland":
+		base = rgb(206, 112, 52)
+		col = np.tile(base, (n, 1))
+		# Shaggy coat: long soft brush strokes running down the body.
+		# Layered shaggy locks: each row lighter at its root, deeper at its tip.
+		f = (z * 5.5 + 0.22 * np.sin(17 * ax + 9 * y) + 0.12 * np.sin(23 * y - 7 * ax)) % 1.0
+		lock = smoothstep(0.0, 0.18, f) * (1 - f)
+		col = col * (0.95 + 0.11 * lock)[:, None]
+		col = mix(col, rgb(226, 132, 64), 0.25 * (0.5 + 0.5 * np.sin(13 * y + 11 * ax)))
+		col = mix(col, rgb(236, 156, 84), 0.45 * smoothstep(0.2, 0.9, nz))
+		col = mix(col, rgb(170, 84, 38), 0.4 * smoothstep(0.9, 0.4, z))
+		fringe = (pname == "fringe") | (soft_ell((0, 1.8, 2.3), (0.3, 0.2, 0.15), 0.2) > 0.5)
+		col = mix(col, rgb(240, 164, 92), 0.7 * fringe)
+		muzzle_c = rgb(204, 146, 124)
+		tuft_c = rgb(232, 148, 80)
+	else:  # Belted
+		base = rgb(56, 52, 60)
+		col = np.tile(base, (n, 1))
+		col = mix(col, rgb(78, 72, 82), 0.5 * smoothstep(0.3, 1.0, nz))
+		yb = -0.08 + 0.05 * np.sin(z * 5 + ax * 3)
+		belt = smoothstep(0.46, 0.38, np.abs(y - yb)) * smoothstep(0.72, 0.86, z) * (np.isin(region, ["torso", "udder"]))
+		col = mix(col, rgb(246, 238, 220), belt)
+		muzzle_c = rgb(178, 132, 136)
+		tuft_c = rgb(60, 56, 64)
+
+	# Painterly light wash: lighter on top, a little deeper underneath.
+	shade = 0.92 + 0.1 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
+	col = col * shade[:, None]
+
+	# Muzzle: pink-ish nose pad with a softer ring; nostrils.
+	if variant == "Brown":
+		ring = soft_ell((0, 2.08, 1.8), (0.4, 0.26, 0.29), 0.2) * is_head
+		col = mix(col, rgb(240, 226, 204), ring)
+	pad = soft_ell((0, 2.16, 1.82), (0.34, 0.16, 0.23), 0.2) * is_head
+	col = mix(col, muzzle_c, pad)
+	for sx in (-1, 1):
+		nost = soft_ell((sx * 0.12, 2.2, 1.84), (0.05, 0.08, 0.035), 0.3) * is_head
+		col = mix(col, muzzle_c * 0.6, nost)
+	mouth = soft_ell((0, 2.12, 1.66), (0.22, 0.12, 0.012), 0.6) * is_head
+	col = mix(col, muzzle_c * 0.7, 0.6 * mouth)
+
+	# Eyes: big dark ovals with a white highlight and a soft lid line.
+	for s in SIDES:
+		c = fp["eye" + s]
+		e = soft_ell(c, (0.06, 0.085, 0.095), 0.12)
+		col = mix(col, rgb(36, 28, 30), e)
+		hl = soft_ell(c + np.array([0, 0.03, 0.035]), (0.04, 0.025, 0.025), 0.3)
+		col = mix(col, rgb(252, 250, 246), hl * e)
+		lid = soft_ell(c + np.array([0, -0.005, 0.03]), (0.08, 0.11, 0.1), 0.1) * (1 - e)
+		col = mix(col, col * 0.75, 0.5 * lid * smoothstep(c[2] + 0.04, c[2] + 0.09, z))
+
+	# Inner ears: pink on the forward-facing side.
+	ear = (region == "ear")
+	inner = ear * smoothstep(0.2, 0.6, N[:, 1]) * smoothstep(0.62, 0.5, _len(np.stack([ax - 0.6, (y - 1.5) * 1.6, (z - 2.08) * 1.4], 1)) * 3.2)
+	col = mix(col, rgb(240, 170, 170), 0.85 * inner)
+
+	# Horns: ivory to a darker tip.
+	horn = (region == "horn")
+	ht = smoothstep(0.3, 0.5, ax) * smoothstep(2.35, 2.58, z)
+	col = np.where(horn[:, None], mix(rgb(240, 230, 204), rgb(150, 130, 108), ht), col)
+
+	# Hooves.
+	hoof = smoothstep(0.215, 0.185, z)
+	col = mix(col, rgb(84, 70, 66) * (0.9 + 0.15 * smoothstep(0, 0.2, z))[:, None], hoof)
+
+	# Udder and teats.
+	ud = (region == "udder") & (z < 0.98)
+	col = np.where(ud[:, None], mix(rgb(240, 176, 176), rgb(226, 150, 156), smoothstep(0.9, 0.7, z)), col)
+
+	# Tail tuft.
+	tuft = (region == "tuft") | ((region == "tail") & (z < 1.12))
+	col = np.where(tuft[:, None], tuft_c * (0.92 + 0.12 * smoothstep(0.8, 1.1, z))[:, None], col)
+	return np.clip(col, 0, 1)
+
+
+def make_texture(parts, ob, variant, raster):
+	P, N, M = raster
+	img = np.zeros((TEX, TEX, 3))
+	img[M] = paint(parts, P[M], N[M], variant)
+	img = dilate(img, M)
+	path = os.path.join(OUT_TEX, f"{SPECIES}_{variant}.png")
+	os.makedirs(OUT_TEX, exist_ok=True)
+	name = f"{SPECIES}_{variant}"
+	im = bpy.data.images.get(name) or bpy.data.images.new(name, TEX, TEX, alpha=False)
+	rgba = np.concatenate([img, np.ones((TEX, TEX, 1))], -1).astype(np.float32)
+	im.pixels.foreach_set(rgba.ravel())
+	im.filepath_raw = path
+	im.file_format = "PNG"
+	im.save()
+	return path
+
+
+def make_material(image_path):
+	mat = bpy.data.materials.new(SPECIES)
+	nt = mat.node_tree
+	bsdf = nt.nodes.get("Principled BSDF")
+	tex = nt.nodes.new("ShaderNodeTexImage")
+	tex.name = "Tex"
+	tex.image = bpy.data.images.load(image_path, check_existing=True)
+	nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+	bsdf.inputs["Roughness"].default_value = 0.85
+	if "Specular IOR Level" in bsdf.inputs:
+		bsdf.inputs["Specular IOR Level"].default_value = 0.2
+	mat.use_backface_culling = True
+	return mat
+
+
+def set_variant_image(mat, image_path):
+	img = bpy.data.images.load(image_path, check_existing=True)
+	img.reload()
+	mat.node_tree.nodes["Tex"].image = img
+
+
+# ---------------------------------------------------------------------------
+# Armature and weights
+# ---------------------------------------------------------------------------
+
+def build_armature():
+	B = bone_table()
+	ad = bpy.data.armatures.new("Armature")
+	arm = bpy.data.objects.new("Armature", ad)
+	bpy.context.scene.collection.objects.link(arm)
+	bpy.context.view_layer.objects.active = arm
+	arm.select_set(True)
+	bpy.ops.object.mode_set(mode="EDIT")
+	for name in BONE_ORDER:
+		h, t, par = B[name]
+		eb = ad.edit_bones.new(name)
+		eb.head = h
+		eb.tail = t
+		eb.roll = 0.0
+		eb.use_deform = True
+		if par:
+			eb.parent = ad.edit_bones[par]
+			eb.use_connect = False
+	bpy.ops.object.mode_set(mode="OBJECT")
+	for pb in arm.pose.bones:
+		pb.rotation_mode = "QUATERNION"
+	return arm
+
+
+def skin(parts, ob, arm):
+	me = ob.data
+	P = np.array([v.co[:] for v in me.vertices])
+	D = np.stack([p.sdf(P) for p in parts], 1)
+	dmin = D.min(1, keepdims=True)
+	taus = np.array([p.tau for p in parts])
+	M = np.exp(-(D - dmin) / taus)
+	M[(D - dmin) > 4 * taus] = 0
+	W = {b: np.zeros(len(P)) for b in BONE_ORDER}
+	for j, p in enumerate(parts):
+		m = M[:, j]
+		if not m.any():
+			continue
+		for b, w in p.bones(P).items():
+			W[b] += m * w
+	names = list(W)
+	A = np.stack([W[b] for b in names], 1)
+	A = np.maximum(A, 0)
+	A /= A.sum(1, keepdims=True)
+	# Keep the 4 largest, drop tiny ones, renormalise.
+	order = np.argsort(-A, 1)
+	keep = np.zeros_like(A, bool)
+	np.put_along_axis(keep, order[:, :4], True, 1)
+	A = np.where(keep & (A > 0.02), A, 0)
+	A /= A.sum(1, keepdims=True)
+	groups = {b: ob.vertex_groups.new(name=b) for b in names}
+	for vi in range(len(P)):
+		for bj in np.nonzero(A[vi])[0]:
+			groups[names[bj]].add([vi], float(A[vi, bj]), "REPLACE")
+	mod = ob.modifiers.new("Armature", "ARMATURE")
+	mod.object = arm
+	ob.parent = arm
+	return A, names
+
+
+# ---------------------------------------------------------------------------
+# Animation: FK + leg IK
+# ---------------------------------------------------------------------------
+
+def Rx(deg):
+	return Matrix.Rotation(math.radians(deg), 3, "X")
+
+
+def Ry(deg):
+	return Matrix.Rotation(math.radians(deg), 3, "Y")
+
+
+def Rz(deg):
+	return Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
+class Rig:
+	def __init__(self, arm):
+		self.arm = arm
+		self.rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+		self.parent = {b.name: (b.parent.name if b.parent else None) for b in arm.data.bones}
+		self.length = {b.name: b.length for b in arm.data.bones}
+
+	def basis_from_axes(self, bone, R=None, t=None):
+		"""Rotation R (3x3, armature axes) and translation t (armature axes), relative to the parent."""
+		r3 = self.rest[bone].to_3x3()
+		inv = r3.inverted()
+		M = Matrix.Identity(4)
+		if R is not None:
+			M = (inv @ R @ r3).to_4x4()
+		if t is not None:
+			M.translation = inv @ Vector(t)
+		return M
+
+	def fk(self, basis, upto=None):
+		P = {}
+		for name in BONE_ORDER:
+			par = self.parent[name]
+			B = basis.get(name, Matrix.Identity(4))
+			if par is None:
+				P[name] = self.rest[name] @ B
+			else:
+				P[name] = P[par] @ self.rest[par].inverted() @ self.rest[name] @ B
+		return P
+
+	def frame0(self, P, name):
+		"""Bone matrix with an identity basis, given the posed parent."""
+		par = self.parent[name]
+		return P[par] @ self.rest[par].inverted() @ self.rest[name]
+
+
+def ease(s):
+	return s * s * (3 - 2 * s)
+
+
+def rot2(v, ang):
+	"""Rotate a (y, z) vector by ang (radians, y toward z)."""
+	c, s = math.cos(ang), math.sin(ang)
+	return Vector((v[0] * c - v[1] * s, v[0] * s + v[1] * c))
+
+
+LEGS = {}
+for _s, _sx in SIDES.items():
+	for _fb, _L, _par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
+		LEGS[_fb + _s] = dict(
+			x=_sx * LEG_X, fb=_fb, parent=_par,
+			up=f"Leg{_fb}{_s}_Upper", lo=f"Leg{_fb}{_s}_Lower", ho=f"Leg{_fb}{_s}_Hoof",
+			g=_L["hoof"], fet=Vector(_L["fet"]),
+		)
+TOE = 0.11
+HEEL = -0.11
+
+
+class Animator:
+	def __init__(self, rig):
+		self.rig = rig
+		self.reach = {}
+		for k, leg in LEGS.items():
+			self.reach[k] = rig.length[leg["up"]] + rig.length[leg["lo"]]
+
+	# -- per clip body motion (armature-axis rotations relative to the parent) --
+	def body(self, clip, t):
+		"""t in [0,1) of the loop. Returns {bone: (R, translation)}."""
+		tau = 2 * math.pi
+		b = {}
+		if clip == "Idle":
+			br = math.sin(tau * t * 3)  # 3 breaths per loop
+			b["Spine"] = (Rx(0.6 * br), None)
+			b["Chest"] = (Rx(0.5 * br), Vector((0, 0, 0.006 * br)))
+			look = math.sin(tau * t)
+			b["Neck"] = (Rz(7 * look) @ Rx(2 * math.sin(tau * t * 2)), None)
+			b["Head"] = (Rz(5 * look) @ Ry(-5 * math.sin(tau * t + 0.6)) @ Rx(3 * math.sin(tau * t * 2 + 1.0)), None)
+			b["Jaw"] = (Rx(-2.5 * max(0, math.sin(tau * t * 6))), None)
+			flickL = self.pulse(t, 0.28, 0.06)
+			flickR = self.pulse(t, 0.68, 0.06)
+			b["EarL"] = (Ry(-25 * flickL) @ Rz(-12 * flickL + 4 * math.sin(tau * t)), None)
+			b["EarR"] = (Ry(25 * flickR) @ Rz(12 * flickR - 4 * math.sin(tau * t)), None)
+			sw = math.sin(tau * t * 2)
+			swish = self.pulse(t, 0.5, 0.12)
+			b["Tail1"] = (Ry(8 * sw + 20 * swish), None)
+			b["Tail2"] = (Ry(10 * math.sin(tau * t * 2 - 0.7) + 25 * self.pulse(t, 0.53, 0.12)), None)
+			b["Tail3"] = (Ry(12 * math.sin(tau * t * 2 - 1.4) + 25 * self.pulse(t, 0.56, 0.12)), None)
+		elif clip == "Walk":
+			two = math.sin(tau * (2 * t + 0.1))
+			b["Hips"] = (Rx(1.2 * math.sin(tau * 2 * t)) @ Ry(2.0 * math.sin(tau * t)), Vector((0, 0, -0.02 - 0.015 * math.cos(tau * 2 * t))))
+			b["Spine"] = (Ry(-1.5 * math.sin(tau * t)) @ Rz(1.5 * math.sin(tau * t)), None)
+			b["Chest"] = (Ry(-1.0 * math.sin(tau * t)) @ Rz(1.5 * math.sin(tau * t)), None)
+			b["Neck"] = (Rx(-3 + 4 * two) @ Rz(-2.5 * math.sin(tau * t)), None)
+			b["Head"] = (Rx(-2 * two), None)
+			b["EarL"] = (Rz(-6 * math.sin(tau * t)), None)
+			b["EarR"] = (Rz(6 * math.sin(tau * t + 0.5)), None)
+			b["Tail1"] = (Ry(10 * math.sin(tau * t)), None)
+			b["Tail2"] = (Ry(12 * math.sin(tau * t - 0.8)), None)
+			b["Tail3"] = (Ry(14 * math.sin(tau * t - 1.6)), None)
+		elif clip == "Run":
+			c = math.cos(tau * (t - 0.02))
+			b["Hips"] = (Rx(6.5 * c), Vector((0, 0, -0.05 + 0.055 * math.cos(tau * (t - 0.93)))))
+			b["Spine"] = (Rx(-2.5 * math.cos(tau * (t - 0.1))), None)
+			b["Chest"] = (Rx(-2.0 * math.cos(tau * (t - 0.15))), None)
+			b["Neck"] = (Rx(-8 - 6.0 * math.cos(tau * (t - 0.1))), None)
+			b["Head"] = (Rx(4 + 3 * math.cos(tau * (t - 0.25))), None)
+			b["EarL"] = (Rz(-20 - 6 * c) @ Ry(-8), None)
+			b["EarR"] = (Rz(20 + 6 * c) @ Ry(8), None)
+			b["Tail1"] = (Rx(-35 - 8 * math.cos(tau * (t - 0.2))) @ Ry(5 * math.sin(tau * t)), None)
+			b["Tail2"] = (Rx(-12 - 8 * math.cos(tau * (t - 0.35))), None)
+			b["Tail3"] = (Rx(-8 - 10 * math.cos(tau * (t - 0.5))), None)
+		elif clip == "Graze":
+			nib = math.sin(tau * t * 4)
+			chew = math.sin(tau * t * 10)
+			side = math.sin(tau * t)
+			G = GRAZE
+			b["Spine"] = (Rx(G["spine"]), None)
+			b["Chest"] = (Rx(G["chest"] + 0.4 * math.sin(tau * t * 3)), Vector((0, 0, G["chest_z"])))
+			b["Neck"] = (Rz(6 * side) @ Rx(G["neck"] + 2.5 * nib), Vector((0, G["neck_fwd"], 0)))
+			b["Head"] = (Rz(4 * math.sin(tau * t + 0.8)) @ Rx(G["head"] + 3 * math.sin(tau * t * 4 + 0.6)), Vector((0, G["stretch"], 0)))
+			b["Jaw"] = (Rz(3 * math.sin(tau * t * 10 + 1.2)) @ Rx(-4 - 4 * chew), None)
+			flick = self.pulse(t, 0.4, 0.05)
+			b["EarL"] = (Ry(-10) @ Rz(-20 * flick), None)
+			b["EarR"] = (Ry(10) @ Rz(25 * self.pulse(t, 0.8, 0.05)), None)
+			b["Tail1"] = (Ry(9 * math.sin(tau * t * 2)), None)
+			b["Tail2"] = (Ry(12 * math.sin(tau * t * 2 - 0.8) + 25 * self.pulse(t, 0.3, 0.1)), None)
+			b["Tail3"] = (Ry(14 * math.sin(tau * t * 2 - 1.6) + 30 * self.pulse(t, 0.33, 0.1)), None)
+		return b
+
+	@staticmethod
+	def pulse(t, c, w):
+		"""Smooth periodic bump centred at c with half-width w (loops at 1)."""
+		d = (t - c + 0.5) % 1.0 - 0.5
+		if abs(d) >= w:
+			return 0.0
+		return 0.5 * (1 + math.cos(math.pi * d / w))
+
+	def body_basis(self, clip, t):
+		basis = {}
+		for name, (R, tr) in self.body(clip, t).items():
+			basis[name] = self.rig.basis_from_axes(name, R, tr)
+		return basis
+
+	# -- legs --
+	def shoulder(self, P, leg):
+		return self.rig.frame0(P, leg["up"]).translation
+
+	def stance(self, P, leg, key, g):
+		"""Planted hoof with its centre at ground y = g. Returns (F, theta, shift)."""
+		S = self.shoulder(P, leg)
+		lim = 0.995 * self.reach[key]
+		F0 = Vector((g + (leg["fet"][0] - leg["g"]), leg["fet"][1]))  # (y, z)
+		s2 = Vector((S.y, S.z))
+		if (F0 - s2).length <= lim:
+			return F0, 0.0, Vector((0, 0))
+		ahead = g > S.y
+		piv = Vector((g + (HEEL if ahead else TOE), 0.0))
+		sign = 1.0 if ahead else -1.0
+		maxang = math.radians(35)
+
+		def F(th):
+			return piv + rot2(F0 - piv, th)
+		lo_, hi_ = 0.0, maxang
+		if (F(sign * hi_) - s2).length > lim:
+			th = sign * hi_
+		else:
+			for _ in range(30):
+				mid = 0.5 * (lo_ + hi_)
+				if (F(sign * mid) - s2).length > lim:
+					lo_ = mid
+				else:
+					hi_ = mid
+			th = sign * hi_
+		Fp = F(th)
+		d = (Fp - s2).length
+		shift = Vector((0, 0))
+		if d > lim:
+			shift = (Fp - s2).normalized() * min(d - lim, 0.18)
+		return Fp, th, shift
+
+	def solve_leg(self, basis, P, leg, key, F, theta):
+		rig = self.rig
+		up, lo, ho = leg["up"], leg["lo"], leg["ho"]
+		# Optional shoulder slide toward the target (scapula/hip motion).
+		M0 = rig.frame0(P, up)
+		S = M0.translation
+		s2 = Vector((S.y, S.z))
+		lim = 0.995 * self.reach[key]
+		d = (F - s2).length
+		shift3 = Vector((0, 0, 0))
+		if d > lim:
+			sh = (F - s2).normalized() * min(d - lim, 0.18)
+			shift3 = Vector((0, sh.x, sh.y))
+		S = S + shift3
+		s2 = Vector((S.y, S.z))
+		L1, L2 = rig.length[up], rig.length[lo]
+		dv = F - s2
+		d = min(dv.length, L1 + L2 - 1e-4)
+		a = math.acos(max(-1, min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))))
+		phi = math.atan2(dv.y, dv.x)
+		cands = [s2 + L1 * Vector((math.cos(phi + a), math.sin(phi + a))), s2 + L1 * Vector((math.cos(phi - a), math.sin(phi - a)))]
+		# Front knees bulge forward (lower leg folds back), hocks bulge back.
+		if leg["fb"] == "F":
+			K = max(cands, key=lambda k: k.x)
+		else:
+			K = min(cands, key=lambda k: k.x)
+		x = S.x
+		K3 = Vector((x, K.x, K.y))
+		F3 = Vector((x, F.x, F.y))
+		# Upper.
+		r3 = M0.to_3x3()
+		y0 = r3 @ Vector((0, 1, 0))
+		q = y0.rotation_difference((K3 - S).normalized())
+		Bu = (r3.inverted() @ q.to_matrix() @ r3).to_4x4()
+		Bu.translation = r3.inverted() @ shift3
+		basis[up] = Bu
+		P[up] = M0 @ Bu
+		# Lower.
+		M1 = rig.frame0(P, lo)
+		r3 = M1.to_3x3()
+		q = (r3 @ Vector((0, 1, 0))).rotation_difference((F3 - M1.translation).normalized())
+		Bl = (r3.inverted() @ q.to_matrix() @ r3).to_4x4()
+		basis[lo] = Bl
+		P[lo] = M1 @ Bl
+		# Hoof: rest direction in armature space rotated by theta about X.
+		M2 = rig.frame0(P, ho)
+		r3 = M2.to_3x3()
+		rest_dir = (rig.rest[ho].to_3x3() @ Vector((0, 1, 0)))
+		want = Matrix.Rotation(theta, 3, "X") @ rest_dir
+		q = (r3 @ Vector((0, 1, 0))).rotation_difference(want)
+		# Keep the hoof's roll matching the rest frame (rotation about X only).
+		Bh = (r3.inverted() @ q.to_matrix() @ r3).to_4x4()
+		basis[ho] = Bh
+		P[ho] = M2 @ Bh
+
+	def pose(self, clip, f):
+		n = CLIPS[clip]
+		t = (f % n) / n
+		basis = self.body_basis(clip, t)
+		P = self.rig.fk(basis)
+		gait = WALK if clip == "Walk" else RUN if clip == "Run" else None
+		for key, leg in LEGS.items():
+			if gait is None:
+				F, th, _ = self.stance(P, leg, key, leg["g"])
+			else:
+				F, th = self.gait_target(clip, gait, key, leg, t, P)
+			self.solve_leg(basis, P, leg, key, F, th)
+		return basis
+
+	def gait_target(self, clip, g, key, leg, t, P):
+		duty, E = g["duty"], g["exc"]
+		u = (t - g["phase"][key]) % 1.0
+		if u < duty:
+			s = u / duty
+			gy = leg["g"] + E / 2 - E * s
+			F, th, _ = self.stance(P, leg, key, gy)
+			return F, th
+		s = (u - duty) / (1 - duty)
+		# Stance solutions at lift-off and touch-down (body pose at those times).
+		t_lift = (t - (u - duty)) % 1.0
+		t_touch = (t + (1 - u)) % 1.0
+		Pl = self.rig.fk(self.body_basis(clip, t_lift))
+		Pt = self.rig.fk(self.body_basis(clip, t_touch))
+		F1, th1, _ = self.stance(Pl, leg, key, leg["g"] - E / 2)
+		F0, th0, _ = self.stance(Pt, leg, key, leg["g"] + E / 2)
+		e = ease(s)
+		F = F1.lerp(F0, e)
+		F.y += g["lift"] * math.sin(math.pi * s) ** 0.9 * (1.0 if leg["fb"] == "F" else 0.85)
+		# Pull the hoof slightly under the body mid-swing (tucked).
+		th = th1 + (th0 - th1) * e - math.radians(g["flex"]) * math.sin(math.pi * min(1.0, s * 1.15)) ** 1.2
+		return F, th
+
+	def make_action(self, clip):
+		arm = self.rig.arm
+		act = bpy.data.actions.new(clip)
+		act.use_fake_user = True
+		arm.animation_data_create()
+		arm.animation_data.action = act
+		n = CLIPS[clip]
+		prevq = {}
+		for f in range(n + 1):
+			basis = self.pose(clip, f)
+			for pb in arm.pose.bones:
+				B = basis.get(pb.name, Matrix.Identity(4))
+				loc, q, _ = B.decompose()
+				if pb.name in prevq and prevq[pb.name].dot(q) < 0:
+					q = -q
+				prevq[pb.name] = q
+				pb.rotation_quaternion = q
+				pb.location = loc
+				pb.scale = (1, 1, 1)
+				pb.keyframe_insert("rotation_quaternion", frame=f)
+				pb.keyframe_insert("location", frame=f)
+		act.use_frame_range = True
+		act.frame_start = 0
+		act.frame_end = n
+		for fc in iter_fcurves(act):
+			for kp in fc.keyframe_points:
+				kp.interpolation = "LINEAR"
+		return act
+
+
+def iter_fcurves(act):
+	if hasattr(act, "fcurves") and len(getattr(act, "fcurves", [])):
+		yield from act.fcurves
+		return
+	for layer in act.layers:
+		for strip in layer.strips:
+			for cb in strip.channelbags:
+				yield from cb.fcurves
+
+
+# ---------------------------------------------------------------------------
+# Build / export
+# ---------------------------------------------------------------------------
+
+def build_all():
+	clear_scene()
+	parts = build_parts()
+	ob = build_mesh(parts)
+	unwrap(ob)
+	raster = rasterize(ob, TEX)
+	tex_paths = {v: make_texture(parts, ob, v, raster) for v in VARIANTS}
+	mat = make_material(tex_paths[VARIANTS[0]])
+	ob.data.materials.append(mat)
+	arm = build_armature()
+	skin(parts, ob, arm)
+	rig = Rig(arm)
+	anim = Animator(rig)
+	return parts, ob, arm, mat, anim, tex_paths
+
+
+def export(path, arm, ob):
+	bpy.ops.object.select_all(action="DESELECT")
+	arm.select_set(True)
+	ob.select_set(True)
+	bpy.context.view_layer.objects.active = arm
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	bpy.ops.export_scene.gltf(
+		filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+		export_apply=False, export_skins=True, export_animations=True,
+		export_animation_mode="ACTIONS", export_force_sampling=True,
+		export_def_bones=True, export_materials="EXPORT", export_image_format="AUTO",
+		export_normals=True, export_texcoords=True,
+	)
+	return path
+
+
+def remove_actions():
+	for a in list(bpy.data.actions):
+		bpy.data.actions.remove(a)
+
+
+def export_all(ob, arm, mat, anim, tex_paths):
+	paths = []
+	# Clip files: Holstein texture, exactly one action each.
+	set_variant_image(mat, tex_paths[VARIANTS[0]])
+	for clip in CLIPS:
+		remove_actions()
+		anim.make_action(clip)
+		paths.append(export(os.path.join(OUT_CLIPS, f"{SPECIES}_{clip}.glb"), arm, ob))
+	remove_actions()
+	for clip in CLIPS:
+		anim.make_action(clip)
+	arm.animation_data.action = bpy.data.actions["Idle"]
+	for v in VARIANTS:
+		set_variant_image(mat, tex_paths[v])
+		paths.append(export(os.path.join(OUT_ANIMALS, f"{SPECIES}_{v}.glb"), arm, ob))
+	return paths
+
+
+# ---------------------------------------------------------------------------
+# Checks (re-import every file)
+# ---------------------------------------------------------------------------
+
+def find_action(name):
+	for a in bpy.data.actions:
+		if a.name == name or a.name.startswith(name + "_") or a.name.split("|")[0] == name:
+			return a
+	return None
+
+
+def assign(arm, act):
+	ad = arm.animation_data or arm.animation_data_create()
+	ad.action = act
+	if hasattr(ad, "action_slot") and act.slots and ad.action_slot is None:
+		ad.action_slot = act.slots[0]
+
+
+def eval_verts(ob):
+	dg = bpy.context.evaluated_depsgraph_get()
+	ev = ob.evaluated_get(dg)
+	me = ev.to_mesh()
+	co = np.array([(ev.matrix_world @ v.co)[:] for v in me.vertices])
+	ev.to_mesh_clear()
+	return co
+
+
+def verify(paths, speeds):
+	rows = []
+	errors = []
+	for path in paths:
+		clear_scene()
+		bpy.ops.import_scene.gltf(filepath=path)
+		name = os.path.splitext(os.path.basename(path))[0]
+		arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
+		meshes = [o for o in bpy.context.scene.collection.objects if o.type == "MESH"]
+		if len(arms) != 1 or len(meshes) != 1:
+			errors.append(f"{name}: expected 1 armature + 1 mesh, got {len(arms)} / {len(meshes)}")
+			continue
+		arm, ob = arms[0], meshes[0]
+		bones = [b.name for b in arm.data.bones]
+		for b in REQUIRED_BONES:
+			if b not in bones:
+				errors.append(f"{name}: missing bone {b}")
+		ob.data.calc_loop_triangles()
+		tris = len(ob.data.loop_triangles)
+		acts = {a.name: (int(a.frame_range[0]), int(a.frame_range[1])) for a in bpy.data.actions}
+		is_clip = os.path.basename(os.path.dirname(path)) == "Clips"
+		want = [name.split("_", 1)[1]] if is_clip else list(CLIPS)
+		for w in want:
+			if not find_action(w):
+				errors.append(f"{name}: missing action {w}")
+		if is_clip and len(acts) != 1:
+			errors.append(f"{name}: expected exactly one action, got {list(acts)}")
+		# Rest pose.
+		ad = arm.animation_data
+		if ad:
+			ad.action = None
+		for pb in arm.pose.bones:
+			pb.matrix_basis = Matrix.Identity(4)
+		bpy.context.view_layer.update()
+		co = eval_verts(ob)
+		minz = co[:, 2].min()
+		size = co.max(0) - co.min(0)
+		if abs(minz) > 0.02:
+			errors.append(f"{name}: rest min z {minz:.3f}")
+		kb = os.path.getsize(path) / 1024
+		if kb > 1536:
+			errors.append(f"{name}: {kb:.0f} KB > 1.5 MB")
+		ngroups = len(ob.vertex_groups)
+		rows.append((name, tris, len(bones), ngroups, " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb))
+		# Hoof checks on the variant files (Walk and Run), plus graze muzzle height.
+		if name == f"{SPECIES}_{VARIANTS[0]}":
+			gait_checks(arm, ob, speeds, errors)
+	print()
+	print(f"{'file':18} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'KB':>6}  actions")
+	for r in rows:
+		print(f"{r[0]:18} {r[1]:5d} {r[2]:5d} {r[3]:4d} {r[5]:6.3f} {r[6][0]:6.2f} {r[6][1]:6.2f} {r[6][2]:6.2f}  {r[7]:6.0f}  {r[4]}")
+	if errors:
+		print("\nERRORS:")
+		for e in errors:
+			print("  " + e)
+		raise SystemExit(1)
+	print("\nall checks passed")
+	return rows
+
+
+def gait_checks(arm, ob, speeds, errors):
+	co_rest = np.array([v.co[:] for v in ob.data.vertices])
+	# glTF import is Y-up converted back to Z-up, so rest positions are in Blender axes.
+	hoof_ids = {}
+	for key, leg in LEGS.items():
+		m = (co_rest[:, 2] < 0.05) & (np.abs(co_rest[:, 0] - leg["x"]) < 0.2) & (np.abs(co_rest[:, 1] - leg["g"]) < 0.25)
+		hoof_ids[key] = np.nonzero(m)[0]
+	for clip in ("Walk", "Run"):
+		act = find_action(clip)
+		assign(arm, act)
+		n = CLIPS[clip]
+		g = WALK if clip == "Walk" else RUN
+		v = speeds[clip]
+		lows = []
+		slide = []
+		prev = None
+		allids = np.concatenate(list(hoof_ids.values()))
+		for f in range(n + 1):
+			bpy.context.scene.frame_set(f)
+			co = eval_verts(ob)
+			lows.append(co[allids, 2].min())
+			c = co[allids]
+			if prev is not None:
+				# Sole points on the ground in both frames must move back at the ground speed.
+				both = (c[:, 2] < 0.004) & (prev[:, 2] < 0.004)
+				if both.any():
+					slide.append(np.abs((c[both, 1] - prev[both, 1]) + v / FPS).max())
+			prev = c
+		slide = max(slide) if slide else 0.0
+		lo = min(lows)
+		print(f"{clip}: lowest hoof z over the loop {lo:.3f} (highest frame-min {max(lows):.3f}), max planted sole slip {slide:.4f} studs/frame, ground speed {v:.2f} studs/s")
+		if clip == "Walk" and lo < -0.05:
+			errors.append(f"Walk: hoof below ground ({lo:.3f})")
+		if clip == "Walk" and max(lows) > 0.03:
+			errors.append(f"Walk: no hoof on the ground at some frame ({max(lows):.3f})")
+	act = find_action("Graze")
+	assign(arm, act)
+	mz = []
+	for f in (0, 24, 48, 72):
+		bpy.context.scene.frame_set(f)
+		co = eval_verts(ob)
+		head = co[co_rest[:, 1] > 1.9]
+		mz.append(head[:, 2].min())
+	print(f"Graze: muzzle lowest z {min(mz):.3f}..{max(mz):.3f}")
+
+
+# ---------------------------------------------------------------------------
+# Previews (Cycles, low samples; this machine has no GPU for EEVEE)
+# ---------------------------------------------------------------------------
+
+def setup_render(res, samples=20):
+	sc = bpy.context.scene
+	sc.render.engine = "CYCLES"
+	sc.cycles.device = "CPU"
+	sc.cycles.samples = samples
+	sc.cycles.use_denoising = True
+	sc.cycles.max_bounces = 4
+	sc.render.threads_mode = "FIXED"
+	sc.render.threads = 2
+	sc.render.resolution_x, sc.render.resolution_y = res
+	sc.render.resolution_percentage = 100
+	sc.view_settings.view_transform = "Standard"
+	world = bpy.data.worlds.new("Sky")
+	nt = world.node_tree
+	bg = nt.nodes["Background"]
+	tc = nt.nodes.new("ShaderNodeTexCoord")
+	sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+	ramp = nt.nodes.new("ShaderNodeValToRGB")
+	nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+	nt.links.new(sep.outputs["Z"], ramp.inputs[0])
+	ramp.color_ramp.elements[0].position = 0.5
+	ramp.color_ramp.elements[0].color = (0.5, 0.72, 1.0, 1)
+	ramp.color_ramp.elements[1].position = 0.7
+	ramp.color_ramp.elements[1].color = (0.12, 0.38, 0.9, 1)
+	nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+	bg.inputs["Strength"].default_value = 1.6
+	bg2 = nt.nodes.new("ShaderNodeBackground")
+	nt.links.new(ramp.outputs["Color"], bg2.inputs["Color"])
+	bg2.inputs["Strength"].default_value = 0.9
+	lp = nt.nodes.new("ShaderNodeLightPath")
+	mixs = nt.nodes.new("ShaderNodeMixShader")
+	nt.links.new(lp.outputs["Is Camera Ray"], mixs.inputs["Fac"])
+	nt.links.new(bg.outputs["Background"], mixs.inputs[1])
+	nt.links.new(bg2.outputs["Background"], mixs.inputs[2])
+	nt.links.new(mixs.outputs["Shader"], nt.nodes["World Output"].inputs["Surface"])
+	sc.world = world
+	sun_d = bpy.data.lights.new("Sun", "SUN")
+	sun_d.energy = 3.6
+	sun_d.angle = math.radians(12)
+	sun_d.color = (1.0, 0.96, 0.88)
+	sun = bpy.data.objects.new("Sun", sun_d)
+	sun.rotation_euler = (math.radians(50), 0, math.radians(35))
+	sc.collection.objects.link(sun)
+	gme = bpy.data.meshes.new("Ground")
+	s = 400
+	gme.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
+	g = bpy.data.objects.new("Ground", gme)
+	sc.collection.objects.link(g)
+	gm = bpy.data.materials.new("Ground")
+	gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.2, 0.45, 0.07, 1)
+	gm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
+	gme.materials.append(gm)
+
+
+def camera(loc, target, lens=50, ortho=None):
+	sc = bpy.context.scene
+	cd = bpy.data.cameras.new("Cam")
+	cd.lens = lens
+	if ortho:
+		cd.type = "ORTHO"
+		cd.ortho_scale = ortho
+	cam = bpy.data.objects.new("Cam", cd)
+	sc.collection.objects.link(cam)
+	cam.location = loc
+	cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+	sc.camera = cam
+	return cam
+
+
+def render(path):
+	bpy.context.scene.render.filepath = path
+	bpy.ops.render.render(write_still=True)
+
+
+def variant_copy(ob, arm, tex_path, name):
+	"""A posable copy (armature + body) with its own material."""
+	a2 = arm.copy()
+	a2.data = arm.data
+	a2.animation_data_clear()
+	bpy.context.scene.collection.objects.link(a2)
+	a2.hide_render = False
+	b2 = ob.copy()
+	b2.hide_render = False
+	b2.data = ob.data.copy()
+	b2.parent = a2
+	b2.modifiers["Armature"].object = a2
+	bpy.context.scene.collection.objects.link(b2)
+	m = ob.data.materials[0].copy()
+	m.node_tree.nodes["Tex"].image = bpy.data.images.load(tex_path, check_existing=True)
+	b2.data.materials[0] = m
+	return a2, b2
+
+
+def apply_basis(arm, basis):
+	for pb in arm.pose.bones:
+		pb.matrix_basis = basis.get(pb.name, Matrix.Identity(4))
+
+
+def previews(ob, arm, anim, tex_paths, extra=False):
+	os.makedirs(OUT_PREV, exist_ok=True)
+	sc = bpy.context.scene
+	# Hide the source objects.
+	for o in (ob, arm):
+		o.hide_render = True
+	setup_render((1600, 640), 24)
+	cows = []
+	xs = [-5.4, -1.8, 1.8, 5.4]
+	for i, v in enumerate(VARIANTS):
+		a2, b2 = variant_copy(ob, arm, tex_paths[v], v)
+		a2.location = (xs[i], 0, 0)
+		a2.rotation_euler = (0, 0, math.radians(-130))
+		apply_basis(a2, {})
+		cows.append((a2, b2))
+	camera((0, -19, 3.2), (0, 0, 1.25), lens=45)
+	render(os.path.join(OUT_PREV, "cow_lineup.png"))
+	for a2, b2 in cows:
+		bpy.data.objects.remove(b2)
+		bpy.data.objects.remove(a2)
+	# Motion contact sheet: 4 Walk frames on top, 4 Run frames below (side view).
+	tiles = []
+	a2, b2 = variant_copy(ob, arm, tex_paths["Holstein"], "M")
+	sc.render.resolution_x, sc.render.resolution_y = 400, 320
+	camera((9.5, 0.35, 1.25), (0, 0.35, 1.15), lens=50)
+	frames = [("Walk", f) for f in (0, 6, 12, 18)] + [("Run", f) for f in (0, 4, 7, 11)]
+	for clip, f in frames:
+		apply_basis(a2, anim.pose(clip, f))
+		p = f"/tmp/cow_tile_{clip}_{f}.png"
+		render(p)
+		tiles.append(p)
+	sheet = np.zeros((640, 1600, 4), np.float32)
+	for i, p in enumerate(tiles):
+		im = bpy.data.images.load(p)
+		px = np.array(im.pixels[:], np.float32).reshape(320, 400, 4)
+		r, c = divmod(i, 4)
+		sheet[(1 - r) * 320:(2 - r) * 320, c * 400:(c + 1) * 400] = px
+		bpy.data.images.remove(im)
+	sheet[:, 399:401] = sheet[:, 1199:1201] = sheet[:, 799:801] = (1, 1, 1, 1)
+	sheet[319:321, :] = (1, 1, 1, 1)
+	out = bpy.data.images.new("sheet", 1600, 640, alpha=False)
+	out.pixels.foreach_set(sheet.ravel())
+	out.filepath_raw = os.path.join(OUT_PREV, "cow_motion.png")
+	out.file_format = "PNG"
+	out.save()
+	if extra:
+		# Debug renders (not committed): close-ups and the other clips.
+		sc.render.resolution_x, sc.render.resolution_y = 640, 480
+		for clip, f in (("Graze", 0), ("Idle", 0)):
+			apply_basis(a2, anim.pose(clip, f))
+			render(f"/tmp/cow_side_{clip}.png")
+		apply_basis(a2, {})
+		camera((3.2, 5.2, 2.6), (0, 1.5, 1.6), lens=50)
+		render("/tmp/cow_face.png")
+		camera((-4.5, -6.5, 3.0), (0, -0.2, 1.0), lens=45)
+		render("/tmp/cow_rear.png")
+
+
+def main():
+	args = sys.argv[1:]
+	parts, ob, arm, mat, anim, tex_paths = build_all()
+	me = ob.data
+	me.calc_loop_triangles()
+	print(f"Body: {len(me.vertices)} verts, {len(me.loop_triangles)} tris")
+	speeds = {"Walk": ground_speed(WALK, CLIPS["Walk"]), "Run": ground_speed(RUN, CLIPS["Run"])}
+	if "--no-export" not in args:
+		paths = export_all(ob, arm, mat, anim, tex_paths)
+		verify(paths, speeds)
+	if "--preview" in args or "--extra" in args:
+		# Re-build for the previews (verify cleared the scene).
+		parts, ob, arm, mat, anim, tex_paths = build_all()
+		previews(ob, arm, anim, tex_paths, extra="--extra" in args)
+	print(f"Ground speed: Walk {speeds['Walk']:.2f} studs/s, Run {speeds['Run']:.2f} studs/s")
+
+
+if __name__ == "__main__":
+	main()
