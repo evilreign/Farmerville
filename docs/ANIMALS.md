@@ -47,7 +47,7 @@ in another tool; the game doesn't need them.)
 
 ### See them move
 
-Press **Play**, then in the Command Bar (it runs on the server during Play):
+Press **Play**, then in the Command Bar:
 
 ```lua
 require(game.ReplicatedStorage.Shared.Animals).demo()
@@ -55,7 +55,10 @@ require(game.ReplicatedStorage.Shared.Animals).demo()
 
 Every variant appears in a ring 30 studs in front of you and wanders around:
 grazing, idling, walking and now and then running. They are in
-`Workspace.AnimalDemo` and vanish when you stop.
+`Workspace.AnimalDemo` and vanish when you stop. During Play the Command Bar
+runs on the client unless you switch it to **Server** on the Test tab; the
+demo works either way (from the client only you see the animals). The Output
+window says how many it spawned and where, or why it couldn't.
 
 ## Using animals in code (server)
 

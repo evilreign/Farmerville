@@ -225,41 +225,61 @@ function Animals.wander(
 end
 
 -- Command bar (while playing): spawns every imported variant in a ring near
--- the first player (or `position`) and lets them wander, to check the rig,
--- the clips and the speeds. Returns the models.
+-- you (or `position`) and lets them wander, to check the rig, the clips and
+-- the speeds. Works from the server or the client side of the Command Bar
+-- (from the client the animals exist only on your screen). Returns the models.
 function Animals.demo(position: Vector3?): { Model }
-	assert(RunService:IsServer(), "Run Animals.demo() on the server (Command Bar during Play)")
+	local variants = Animals.list()
+	if #variants == 0 then
+		warn(
+			"[Farmerville] Animal demo: no animals in ReplicatedStorage.Assets.Animals. "
+				.. "Import the .glb files from assets/Animals, run Animals.sortImported() in Edit mode, save, then Play."
+		)
+		return {}
+	end
+	local Players = game:GetService("Players")
+	local player = if RunService:IsClient() then Players.LocalPlayer else Players:GetPlayers()[1]
 	local centre = position
 	if not centre then
-		local Players = game:GetService("Players")
-		local p = Players:GetPlayers()[1]
-		local char = p and p.Character
+		local char = player and player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		centre = if root then root.Position + root.CFrame.LookVector * 30 - Vector3.new(0, 3, 0) else Vector3.new(0, 0, 0)
+		centre = if root then root.Position + root.CFrame.LookVector * 30 else Vector3.new(0, 0, 0)
 	end
 	local c = centre :: Vector3
 	local folder = workspace:FindFirstChild("AnimalDemo") or Instance.new("Folder")
 	folder.Name = "AnimalDemo"
 	folder.Parent = workspace
+	local ignore: { Instance } = { folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { folder }
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true -- skip leaves, grass and other see-through decor
+	params.IgnoreWater = true
 	local function groundAt(x: number, z: number): number
-		local hit = workspace:Raycast(Vector3.new(x, c.Y + 60, z), Vector3.new(0, -200, 0), params)
-		return if hit then hit.Position.Y else c.Y
+		local hit = workspace:Raycast(Vector3.new(x, c.Y + 40, z), Vector3.new(0, -120, 0), params)
+		return if hit then hit.Position.Y else c.Y - 3
 	end
 	local out = {}
-	local variants = Animals.list()
 	for i, t in variants do
-		local a = (i / math.max(#variants, 1)) * math.pi * 2
+		local a = (i / #variants) * math.pi * 2
 		local x, z = c.X + math.cos(a) * 12, c.Z + math.sin(a) * 12
 		local m = Animals.spawn(t, CFrame.new(x, groundAt(x, z), z) * CFrame.Angles(0, -a, 0), folder)
 		if m then
-			Animals.wander(m, c, 40, groundAt)
+			Animals.wander(m, Vector3.new(c.X, groundAt(c.X, c.Z), c.Z), 40, groundAt)
 			table.insert(out, m)
 		end
 	end
-	print(string.format("[Farmerville] Animal demo: %d animals in Workspace.AnimalDemo", #out))
+	print(string.format(
+		"[Farmerville] Animal demo (%s): %d animals in Workspace.AnimalDemo near %s",
+		if RunService:IsServer() then "server" else "client",
+		#out,
+		tostring(Vector3.new(math.round(c.X), math.round(c.Y), math.round(c.Z)))
+	))
 	return out
 end
 
