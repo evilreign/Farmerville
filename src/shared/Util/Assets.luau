@@ -155,6 +155,7 @@ function Assets.sortImported(from: Instance?): number
 		end
 	end
 	local moved = 0
+	local alphaFixed = 0
 	for _, child in source:GetChildren() do
 		if child:IsA("Model") or child:IsA("MeshPart") then
 			for _, pair in PREFIXES do
@@ -168,8 +169,28 @@ function Assets.sortImported(from: Instance?): number
 						if d:IsA("SurfaceAppearance") then
 							local partName = (d.Parent :: Instance).Name
 							if nameHas(partName, LEAF_HINTS) or nameHas(partName, GLOW_HINTS) then
-								pcall(function()
+								local ok = pcall(function()
 									(d :: any).AlphaMode = Enum.AlphaMode.Transparency
+								end)
+								if ok then
+									alphaFixed += 1
+								end
+							end
+						elseif d:IsA("MeshPart") and not d:FindFirstChildOfClass("SurfaceAppearance") then
+							-- Some imports keep the colour map on MeshPart.TextureID.
+							-- Move it into a SurfaceAppearance so leaf cards get
+							-- cut-out alpha instead of showing as dark squares.
+							if nameHas(d.Name, LEAF_HINTS) or nameHas(d.Name, GLOW_HINTS) then
+								pcall(function()
+									if d.TextureID == "" then
+										return
+									end
+									local sa = Instance.new("SurfaceAppearance")
+									;(sa :: any).ColorMap = d.TextureID
+									;(sa :: any).AlphaMode = Enum.AlphaMode.Transparency
+									sa.Parent = d
+									d.TextureID = ""
+									alphaFixed += 1
 								end)
 							end
 						end
@@ -181,7 +202,11 @@ function Assets.sortImported(from: Instance?): number
 			end
 		end
 	end
-	print(string.format("[Farmerville] Moved %d imported assets into ReplicatedStorage.Assets", moved))
+	print(string.format(
+		"[Farmerville] Moved %d imported assets into ReplicatedStorage.Assets and set see-through edges on %d leaf/petal/grass/glass parts",
+		moved,
+		alphaFixed
+	))
 	return moved
 end
 

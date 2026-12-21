@@ -28,7 +28,9 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    and turns on see-through edges for leaves, petals, grass and lamp glass.
-5. If any leaves still show as solid squares, select the `SurfaceAppearance`
+5. Leaves, petals and grass show dark boxes around them in the import window
+   and right after import. That is expected: step 4 fixes it. If any still
+   show as solid squares after step 4, select the `SurfaceAppearance`
    inside that `Leaves` / `Petals` / `Grass` / `Glass` part and set
    **AlphaMode** to **Transparency**.
 6. Bake the world (next section) and save the place.
