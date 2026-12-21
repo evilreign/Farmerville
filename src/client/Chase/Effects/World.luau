@@ -48,6 +48,11 @@ local TUNING = {
 	auraLightBrightness = { 0.4, 3 },
 	godRayHeight = 70,
 	maxRings = 6,
+	-- Comic look: dust is flat-shaded, puffy and squash-wobbles; sparks are big stars.
+	dustLightInfluence = 0.5,
+	dustSquash = { { 0, 0.25 }, { 0.3, -0.2 }, { 0.65, 0.12 }, { 1, 0 } },
+	sparkSize = 1.8, -- multiplier on spark sizes
+	starPops = { hit = 3, perfect = 6, grab = 10, press = 1, success = 14 },
 }
 
 export type World = {
@@ -172,8 +177,9 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	local hoofDust = emitter(hoofPart, "Dust", {
 		texture = TEX.smoke,
 		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 0.9 * dustScale }, { 0.35, 2.2 * dustScale }, { 1, 3.6 * dustScale } }),
-		transparency = Util.numSeq({ { 0, 0.75 }, { 0.12, 0.38 }, { 0.6, 0.62 }, { 1, 1 } }),
+		size = Util.numSeq({ { 0, 1.1 * dustScale }, { 0.3, 2.8 * dustScale }, { 1, 4.2 * dustScale } }),
+		transparency = Util.numSeq({ { 0, 0.6 }, { 0.1, 0.18 }, { 0.65, 0.4 }, { 1, 1 } }),
+		squash = Util.numSeq(TUNING.dustSquash),
 		lifetime = NumberRange.new(0.9, 1.8),
 		speed = NumberRange.new(2, 6),
 		spread = Vector2.new(45, 25),
@@ -181,7 +187,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		accel = Vector3.new(0, 1.6, 0),
 		drag = 2.4,
 		rotSpeed = NumberRange.new(-40, 40),
-		lightInfluence = 0.85,
+		lightInfluence = TUNING.dustLightInfluence,
 	})
 	hoofDust.Shape = Enum.ParticleEmitterShape.Box
 	hoofDust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
@@ -210,8 +216,10 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	local footDust = emitter(footPart, "Puff", {
 		texture = TEX.smoke,
 		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 0.5 }, { 1, 2.1 } }),
-		transparency = Util.numSeq({ { 0, 0.5 }, { 0.5, 0.7 }, { 1, 1 } }),
+		size = Util.numSeq({ { 0, 0.7 }, { 0.4, 1.9 }, { 1, 2.6 } }),
+		transparency = Util.numSeq({ { 0, 0.25 }, { 0.5, 0.45 }, { 1, 1 } }),
+		squash = Util.numSeq(TUNING.dustSquash),
+		lightInfluence = TUNING.dustLightInfluence,
 		lifetime = NumberRange.new(0.5, 0.9),
 		speed = NumberRange.new(1.5, 4),
 		spread = Vector2.new(70, 70),
@@ -232,8 +240,10 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 			emitter(a, "Ring", {
 				texture = TEX.smoke,
 				color = Util.colorSeq(dust, dustDark),
-				size = Util.numSeq({ { 0, 0.8 * dustScale }, { 1, 3.2 * dustScale } }),
-				transparency = Util.numSeq({ { 0, 0.45 }, { 0.5, 0.65 }, { 1, 1 } }),
+				size = Util.numSeq({ { 0, 1.1 * dustScale }, { 0.4, 3 * dustScale }, { 1, 4 * dustScale } }),
+				transparency = Util.numSeq({ { 0, 0.2 }, { 0.5, 0.42 }, { 1, 1 } }),
+				squash = Util.numSeq(TUNING.dustSquash),
+				lightInfluence = TUNING.dustLightInfluence,
 				lifetime = NumberRange.new(0.6, 1.2),
 				speed = NumberRange.new(14, 22),
 				spread = Vector2.new(14, 6),
@@ -247,8 +257,10 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	local burstCloud = emitter(burstPart, "Cloud", {
 		texture = TEX.smoke,
 		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 1.5 * dustScale }, { 0.4, 4 * dustScale }, { 1, 6 * dustScale } }),
-		transparency = Util.numSeq({ { 0, 0.6 }, { 0.15, 0.35 }, { 1, 1 } }),
+		size = Util.numSeq({ { 0, 2 * dustScale }, { 0.35, 5 * dustScale }, { 1, 7 * dustScale } }),
+		transparency = Util.numSeq({ { 0, 0.4 }, { 0.12, 0.15 }, { 0.7, 0.45 }, { 1, 1 } }),
+		squash = Util.numSeq(TUNING.dustSquash),
+		lightInfluence = TUNING.dustLightInfluence,
 		lifetime = NumberRange.new(1.2, 2.2),
 		speed = NumberRange.new(3, 8),
 		spread = Vector2.new(80, 80),
@@ -276,10 +288,10 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		return {
 			texture = TEX.sparkle,
 			color = Util.colorSeq(Color3.new(1, 1, 1), color),
-			size = Util.numSeq({ { 0, 0.7 }, { 0.3, 0.5 }, { 1, 0 } }),
+			size = Util.numSeq({ { 0, 0.7 * TUNING.sparkSize }, { 0.3, 0.5 * TUNING.sparkSize }, { 1, 0 } }),
 			transparency = Util.numSeq({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }),
-			lifetime = NumberRange.new(0.3, 0.65),
-			speed = NumberRange.new(12, 24),
+			lifetime = NumberRange.new(0.35, 0.75),
+			speed = NumberRange.new(14, 30),
 			spread = Vector2.new(180, 180),
 			drag = 6,
 			accel = Vector3.new(0, -6, 0),
@@ -294,7 +306,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		return {
 			texture = TEX.sparkle,
 			color = Util.colorSeq(Color3.new(1, 1, 1), color),
-			size = Util.numSeq({ { 0, 0.35 }, { 1, 0 } }),
+			size = Util.numSeq({ { 0, 0.35 * TUNING.sparkSize }, { 1, 0 } }),
 			transparency = Util.numSeq({ { 0, 0 }, { 1, 1 } }),
 			lifetime = NumberRange.new(0.18, 0.32),
 			speed = NumberRange.new(30, 55),
@@ -313,6 +325,23 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	local sparkGold = emitter(lightPart, "SparkGold", sparkSpec(COLORS.gold))
 	local streakWhite = emitter(lightPart, "StreakWhite", streakSpec(COLORS.white))
 	local streakGold = emitter(lightPart, "StreakGold", streakSpec(COLORS.goldDeep))
+	-- Big four-point twinkles that pop in place (anime "kira" stars).
+	local starPop = emitter(lightPart, "StarPop", {
+		texture = TEX.sparkle,
+		color = Util.colorSeq(Color3.new(1, 1, 1), COLORS.gold),
+		size = Util.numSeq({ { 0, 0 }, { 0.15, 3.4 }, { 0.45, 2.2 }, { 1, 0 } }),
+		transparency = Util.numSeq({ { 0, 0 }, { 0.6, 0.1 }, { 1, 1 } }),
+		lifetime = NumberRange.new(0.25, 0.45),
+		speed = NumberRange.new(2, 9),
+		spread = Vector2.new(180, 180),
+		drag = 8,
+		lightEmission = 1,
+		lightInfluence = 0,
+		brightness = 4,
+		rotation = NumberRange.new(-20, 20),
+		rotSpeed = NumberRange.new(-60, 60),
+		zOffset = 2,
+	})
 	local flashLight = Instance.new("PointLight")
 	flashLight.Brightness = 0
 	flashLight.Range = 14
@@ -575,8 +604,11 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		end)
 	end
 
-	local function sparksAt(pos: Vector3, gold: boolean, sparks: number, streaks: number)
+	local function sparksAt(pos: Vector3, gold: boolean, sparks: number, streaks: number, stars: number?)
 		lightPart.CFrame = CFrame.new(pos)
+		if stars and stars > 0 then
+			starPop:Emit(stars)
+		end
 		if gold then
 			sparkGold:Emit(sparks)
 			streakGold:Emit(streaks)
@@ -620,7 +652,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 	function self.hit(perfect: boolean)
 		local chest = scene.playerCF.Position + Vector3.new(0, 0.6, 0)
-		sparksAt(chest, perfect, if perfect then 26 else 14, if perfect then 18 else 10)
+		sparksAt(chest, perfect, if perfect then 30 else 16, if perfect then 20 else 10, if perfect then TUNING.starPops.perfect else TUNING.starPops.hit)
 		bubble(chest, 1, if perfect then 11 else 7, if perfect then 0.4 else 0.3, if perfect then COLORS.gold else COLORS.white)
 		local g = playerGround()
 		footPart.CFrame = travelCF(g + Vector3.new(0, 0.1, 0))
@@ -655,7 +687,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 	function self.grab()
 		local c = contactPoint()
-		sparksAt(c, true, 40, 30)
+		sparksAt(c, true, 44, 30, TUNING.starPops.grab)
 		sparksAt(c, false, 20, 16)
 		bubble(c, 1.5, 16, 0.5, COLORS.white)
 		shockwave(travelCF(c) * CFrame.Angles(math.rad(90), 0, 0), 10, 0.45, COLORS.white, true, 0.3)
@@ -669,7 +701,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		local prog = Util.clamp01(count / math.max(presses, 1))
 		auraTarget = 0.3 + 0.7 * prog
 		local c = contactPoint()
-		sparksAt(c + Vector3.new(0, 0.4, 0), prog > 0.5, 4 + math.floor(prog * 8), 3 + math.floor(prog * 6))
+		sparksAt(c + Vector3.new(0, 0.4, 0), prog > 0.5, 4 + math.floor(prog * 8), 3 + math.floor(prog * 6), TUNING.starPops.press)
 		if count % 5 == 0 then
 			shockwave(travelCF(c) * CFrame.Angles(math.rad(90), 0, 0), 5 + prog * 6, 0.35, COLORS.gold, true, 0.18)
 			lightPulse(flashLight, 3 + prog * 3, 12, 0.3)
@@ -684,7 +716,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		for _, e in confetti do
 			e:Emit(22)
 		end
-		sparksAt(center, true, 50, 40)
+		sparksAt(center, true, 50, 40, TUNING.starPops.success)
 		bubble(center, 2, 22, 0.7, COLORS.gold)
 		local ground = Vector3.new(center.X, scene.animalCF.Position.Y + 0.12, center.Z)
 		shockwave(CFrame.new(ground), animalL * 2 + 10, 0.8, COLORS.gold, true, 0.4)

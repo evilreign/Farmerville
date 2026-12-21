@@ -13,6 +13,7 @@ return {
 	Chase_Sprint = 0,
 	Chase_Sprint_B = 0,
 	Chase_Boost = 0,
+	Chase_Dash = 0,
 	Chase_Stumble = 0,
 	Chase_Dive = 0,
 	Chase_Leap = 0,

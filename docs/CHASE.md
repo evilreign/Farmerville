@@ -72,11 +72,17 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/server/Services/ChaseService.luau` | Wild animal spawns, player stats, the chase requests, the animal's run for other players |
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
-| `src/client/Chase/Effects/` | Letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
-| `src/client/Chase/QteUI.luau` | Title card, key prompts, chase meter, the Space bar, result banner |
+| `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
+| `src/client/Chase/QteUI/` | VS title screen, key prompts, chase meter, the Space bar, result splash (comic style) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
 | `src/shared/Chase/Animations/*.rbxmx` | The 13 player clips (KeyframeSequences) |
 | `assets/animation/chase_r15.py` | Generates those clips and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
+
+The style is action movie / comic book / anime: ink outlines on the player
+and the animal, freeze frames with comic panels and captions on the bolt,
+bullet time on the dive, impact frames, afterimages, sound-effect words in
+the world (WHOOSH!, ZOOM!, GOTCHA!, NEIGH!/MOO!), manga speed lines, and a
+fighting-game "VS" title screen. A Perfect key hit plays an anime dash.
 
 Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks the dive or the leap for the grab, one of two
@@ -85,8 +91,8 @@ victory animations, and one of two sprint styles.
 ## Animations
 
 The player's clips are standard Roblox animations: KeyframeSequences played
-through the character's Animator. There are 13: Notice, Launch, Sprint,
-Sprint_B, Boost, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B and Fail.
+through the character's Animator. There are 14: Notice, Launch, Sprint,
+Sprint_B, Boost, Dash, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B and Fail.
 They carry markers (`FootL`, `FootR`, `Grab`, `Impact`, `Cheer`) that trigger
 the dust puffs, the impact frame and so on.
 

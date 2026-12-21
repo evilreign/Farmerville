@@ -13,15 +13,20 @@ local TUNING = {
 	displayOrder = 55,
 	letterboxEase = 5, -- 1/s, how fast the bars slide to their target
 	lines = {
-		count = 44,
-		innerRadius = 0.28, -- fraction of the screen diagonal where a streak starts
-		outerRadius = 0.62,
-		length = { 0.06, 0.2 }, -- fraction of the diagonal
-		thickness = { 1.5, 4 }, -- pixels (scaled by screen height / 1080)
-		speed = { 1.6, 3.2 }, -- lifecycles per second at full intensity
-		maxOpacity = 0.55,
+		count = 64,
+		minActive = 0.45, -- fraction of the lines in use at low intensity (all of them at full + bursts)
+		innerRadius = 0.26, -- fraction of the screen diagonal where a streak starts
+		outerRadius = 0.66,
+		length = { 0.08, 0.26 }, -- fraction of the diagonal
+		thickness = { 1.5, 6.5 }, -- pixels (scaled by screen height / 1080)
+		speed = { 1.6, 3.4 }, -- lifecycles per second at full intensity
+		maxOpacity = 0.72,
 		ease = 6,
 		color = Color3.fromRGB(255, 252, 240),
+		-- Manga style: black ink lines on a bright scene, white on a dark one
+		-- (setInk 1 = ink). Burst colours tint on top.
+		inkColor = Color3.fromRGB(18, 12, 22),
+		inkOpacity = 0.85, -- ink reads stronger than white, so it is drawn a little lighter
 	},
 	vignette = {
 		depth = 0.34, -- fraction of the screen the edge gradient covers
@@ -34,6 +39,7 @@ export type Screen = {
 	gui: ScreenGui,
 	setLetterbox: (fraction: number) -> (),
 	setSpeedLines: (intensity: number) -> (),
+	setInk: (amount: number) -> (),
 	burstLines: (amount: number, duration: number, color: Color3?) -> (),
 	setVignette: (opacity: number) -> (),
 	pulseVignette: (color: Color3, opacity: number, duration: number) -> (),
@@ -143,6 +149,7 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 	local speedTarget, speed = 0, 0
 	local burst, burstDecay = 0, 1
 	local lineColor = L.color
+	local ink, inkTarget = 0, 0
 	local vigTarget, vigBase = 0, 0
 	local pulseColor, pulse, pulseDecay = vig.color, 0, 1
 	local flashColor, flashAlpha, flashDecay = Color3.new(1, 1, 1), 0, 1
@@ -156,6 +163,9 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 	end
 	function self.setSpeedLines(intensity: number)
 		speedTarget = Util.clamp01(intensity)
+	end
+	function self.setInk(amount: number)
+		inkTarget = Util.clamp01(amount)
 	end
 	function self.burstLines(amount: number, duration: number, color: Color3?)
 		if amount >= burst then
@@ -225,12 +235,17 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 		speed = Util.damp(speed, speedTarget, L.ease, dt)
 		burst = math.max(0, burst - burstDecay * dt)
 		local intensity = math.clamp(speed + burst, 0, 1.4)
-		local color = L.color:Lerp(lineColor, math.clamp(burst * 1.5, 0, 1))
+		ink = Util.damp(ink, inkTarget, 8, dt)
+		local base = L.color:Lerp(L.inkColor, ink)
+		-- Bursts tint white ink toward their colour; black ink keeps its weight.
+		local color = base:Lerp(lineColor, math.clamp(burst * 1.5, 0, 1) * (1 - 0.6 * ink))
+		local opacity = L.maxOpacity * Util.lerp(1, L.inkOpacity, ink)
 		local visible = intensity > 0.02
+		local active = math.floor(#lines * math.clamp(L.minActive + (1 - L.minActive) * intensity, 0, 1) + 0.5)
 		local cx, cy = w * 0.5, h * 0.5
-		for _, line in lines do
+		for i, line in lines do
 			local f = line.frame
-			if not visible then
+			if not visible or i > active then
 				f.Visible = false
 				continue
 			end
@@ -247,7 +262,7 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 			f.Rotation = math.deg(line.angle)
 			f.BackgroundColor3 = color
 			local fade = math.sin(math.pi * p)
-			f.BackgroundTransparency = 1 - math.clamp(L.maxOpacity * intensity * line.alpha * fade, 0, 0.9)
+			f.BackgroundTransparency = 1 - math.clamp(opacity * intensity * line.alpha * fade, 0, 0.9)
 			f.Visible = true
 		end
 	end

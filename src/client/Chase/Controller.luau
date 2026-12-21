@@ -49,6 +49,7 @@ local RENDER_NAME = "FV_ChaseStep"
 local SHOT_VARIANTS = 3
 local MAX_ANIMAL_CLIP_RATE = 2.2 -- above this the animal's legs look like a blur
 local PLAYER_SPRING = 5.5 -- how quickly the player closes on the gap target (1/s)
+local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Fail" }
 local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after launching
 
 local player = Players.LocalPlayer
@@ -176,7 +177,15 @@ local function run(animal: Model, info: { [string]: any })
 	}
 
 	local cine = Cinematic.new(scene)
-	local ui = QteUI.new(player:WaitForChild("PlayerGui") :: PlayerGui)
+	local okUi, uiOrErr = pcall(QteUI.new, player:WaitForChild("PlayerGui") :: PlayerGui)
+	if not okUi then
+		-- Nothing else owns the cinematic yet: put the camera / Lighting / FX back.
+		pcall(function()
+			cine:destroy()
+		end)
+		error(uiOrErr, 0)
+	end
+	local ui = uiOrErr :: QteUI.Ui
 
 	-- Animation helpers --------------------------------------------------------
 	local function play(name: string, fade: number?, speedMul: number?, timePos: number?): AnimationTrack?
@@ -211,8 +220,12 @@ local function run(animal: Model, info: { [string]: any })
 		end
 	end
 	for clip, ci in AnimationInfo do
+		-- One connection per marker name: a clip can list the same marker more
+		-- than once (Stumble, Dive), and each connection fires on every one.
+		local seen: { [string]: boolean } = {}
 		for _, m in ci.markers do
-			if m.name == "FootL" or m.name == "FootR" then
+			if (m.name == "FootL" or m.name == "FootR") and not seen[m.name] then
+				seen[m.name] = true
 				local side = if m.name == "FootL" then "L" else "R"
 				onMarker(clip, m.name, function()
 					cine:event("footstep", { side = side, who = "player" })
@@ -227,6 +240,11 @@ local function run(animal: Model, info: { [string]: any })
 				grabbed = true
 				cine:event("grab")
 			end
+		end)
+	end
+	for _, clip in { "Chase_Dive", "Chase_Leap" } do
+		onMarker(clip, "Land", function()
+			cine:event("land")
 		end)
 	end
 	onMarker("Chase_Fail", "Impact", function()
@@ -329,9 +347,14 @@ local function run(animal: Model, info: { [string]: any })
 				grabbed = true
 				cine:event("grab")
 			end
-			play("Chase_Hold", 0.2)
+			stop("Chase_Dive", 0.15)
+			stop("Chase_Leap", 0.15)
+			play("Chase_Hold", 0.15)
 			local t0 = os.clock()
 			ui:finale(chase.finalePresses, chase.finaleWindow, function(count: number)
+				if done or phase ~= "finale" then
+					return
+				end
 				presses = count
 				play("Chase_Tug", 0.04)
 				cine:event("press", { count = count, presses = chase.finalePresses })
@@ -366,8 +389,13 @@ local function run(animal: Model, info: { [string]: any })
 			if hit then
 				hits += 1
 				scene.gap = Difficulty.gap(chase, hits, misses)
-				play("Chase_Boost", 0.06)
 				cine:event("hit", { quality = quality or "Good", gap = scene.gap })
+				if quality == "Perfect" and tracks.Chase_Dash then
+					play("Chase_Dash", 0.04)
+					cine:event("dash", { gap = scene.gap })
+				else
+					play("Chase_Boost", 0.06)
+				end
 			else
 				misses += 1
 				scene.gap = Difficulty.gap(chase, hits, misses)
@@ -483,6 +511,15 @@ local function run(animal: Model, info: { [string]: any })
 				if t.IsPlaying then
 					t:AdjustSpeed(base * scene.timeScale)
 				end
+			end
+		end
+		-- One-shot clips that should hold their last pose until the next clip
+		-- takes over (otherwise the default idle pose pops in between).
+		for _, name in HOLD_AT_END do
+			local t = tracks[name]
+			if t and t.IsPlaying and t.Length > 0 and t.TimePosition >= t.Length - 0.04 and baseSpeed[t] ~= 0 then
+				baseSpeed[t] = 0
+				t:AdjustSpeed(0)
 			end
 		end
 		local dt = dtReal * scene.timeScale
@@ -711,7 +748,7 @@ local function tryBegin(animal: Model)
 		pcall(function()
 			game:GetService("ContextActionService"):UnbindAction("FV_ChaseQTE") -- QteUI's key sink
 			local gui = player:FindFirstChildOfClass("PlayerGui")
-			for _, name in { "FV_ChaseQTE", "ChaseCinematic" } do
+			for _, name in { "FV_ChaseQTE", "ChaseCinematic", "ChaseComic" } do
 				local leftover = gui and gui:FindFirstChild(name)
 				if leftover then
 					leftover:Destroy()
