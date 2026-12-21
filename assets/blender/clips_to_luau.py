@@ -1,6 +1,9 @@
 """Bake the animal clips into Luau data modules, so the game can play them
 without importing any animation into Studio.
 
+Only for the current horses and cows. Project rule: new animals and future
+animation work use Roblox's own animation system, not baked clip data.
+
     python assets/blender/clips_to_luau.py            # every species in assets/Animals
     python assets/blender/clips_to_luau.py Horse      # one species
 

@@ -94,11 +94,14 @@ and plots code.
 Follow `assets/blender/ANIMAL_SPEC.md` (same bone names, same four clip names,
 facing +Y in Blender, origin at the hooves). Copy `horse.py` or `cow.py` as a
 start, run it with Blender's Python (`python assets/blender/<species>.py
---preview` with the `bpy` module, or `blender -b -P`), then run
-`python assets/blender/clips_to_luau.py` to bake its clips into
-`src/shared/AnimalClips/<Species>.luau`, and add the species with its printed
-walk/run speeds to `Animals.SPECIES` in `src/shared/Animals.luau`. The import
-steps above are the same, and the runtime needs no other change.
+--preview` with the `bpy` module, or `blender -b -P`), and add the species with its printed walk/run speeds to `Animals.SPECIES`
+in `src/shared/Animals.luau`.
+
+**Project rule: new animals and any future animation work use Roblox's own
+animation system** (animations imported into Studio, played through an
+`Animator`), not clip data baked into code. The baked approach
+(`clips_to_luau.py`, `src/shared/AnimalClips/`) is kept only for the current
+horses and cows. Don't extend it to new species.
 
 ## Regenerating
 
