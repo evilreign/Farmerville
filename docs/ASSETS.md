@@ -35,7 +35,7 @@ everywhere.
 4. In the **Command Bar** (View > Command Bar) run:
 
    ```lua
-   require(game.ServerScriptService.Server.WorldBuilder).sortAssets()
+   require(game.ServerScriptService.Server.Fresh).sortAssets()
    ```
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
@@ -62,22 +62,27 @@ after pulling this version: it removes the old `Creek` folder, bridges and
 water mill and rewrites the terrain without the creek.
 
 ```lua
-require(game.ServerScriptService.Server.WorldBuilder).bake()
+require(game.ServerScriptService.Server.Fresh).bake()
 ```
 
 - Run it again any time to throw away the baked world and build a fresh one
   (it asks nothing, so save first if you hand-moved things you want to keep).
 - When `Workspace.World` is baked, Play uses it as is and only builds the plots.
   Without a bake, the world is built from code at the start of each Play.
-- Studio caches scripts in the command bar. After pulling new code, stop and
-  reconnect Rojo (or reopen the place) before baking again.
-- `require(game.ServerScriptService.Server.WorldBuilder).clear()` removes the
+- Always bake through `Server.Fresh`. Studio's Command Bar keeps the first
+  copy of every script it has run, so the plain `WorldBuilder` command can
+  quietly rebuild the world with old code after a `git pull`. `Fresh` swaps in
+  brand-new copies of the scripts every time.
+- The bake summary prints the code version and a terrain check (no water,
+  market floor flat solid Brick). If a line says BAD, tell Claude. When you
+  press Play with a world baked by older code, the Output warns you to re-bake.
+- `require(game.ServerScriptService.Server.Fresh).clear()` removes the
   baked world.
 - The bake ends by resting every object on the visible ground. If you sculpt
   the terrain or something looks sunk or floating later, run
 
   ```lua
-  require(game.ServerScriptService.Server.WorldBuilder).snapToGround()
+  require(game.ServerScriptService.Server.Fresh).snapToGround()
   ```
 
   It drops or lifts each tree, rock, building, stall and prop so its bottom

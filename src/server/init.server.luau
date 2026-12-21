@@ -31,6 +31,13 @@ local WorldBuilder = require(script.WorldBuilder)
 if WorldBuilder.isBaked() then
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME) :: Instance
 	print(string.format("[Farmerville] using the baked world (baked %s)", tostring(world:GetAttribute("BakedAt"))))
+	if world:GetAttribute("BakedVersion") ~= WorldBuilder.VERSION then
+		warn(string.format(
+			"[Farmerville] The baked world is out of date (baked with %s, code is %s). In Edit mode run: require(game.ServerScriptService.Server.Fresh).bake() and save.",
+			tostring(world:GetAttribute("BakedVersion") or "an older version"),
+			WorldBuilder.VERSION
+		))
+	end
 	-- Terrain look settings (water colour, material colours, clouds) are cheap
 	-- and are re-applied in case the place was saved without them.
 	local atmosphere = script:FindFirstChild("World") and script.World:FindFirstChild("Atmosphere")

@@ -1,8 +1,9 @@
 -- WorldBuilder: builds (or bakes) the whole Farmerville starting world.
 --
 --   WorldBuilder.build(opts?)  -> builds everything into workspace.World
---   WorldBuilder.bake()        -> Studio Edit mode, from the Command Bar:
---        require(game.ServerScriptService.Server.WorldBuilder).bake()
+--   WorldBuilder.bake()        -> Studio Edit mode, from the Command Bar. Use
+--      the Fresh runner so Studio's module cache can't run old code:
+--        require(game.ServerScriptService.Server.Fresh).bake()
 --      Clears any old baked world and the terrain, builds everything, marks
 --      workspace.World as Baked, then reminds you to save the place.
 --   WorldBuilder.clear()       -> removes the baked world (and, by default, the terrain)
@@ -10,7 +11,7 @@
 --   WorldBuilder.snapToGround() -> Studio command bar: re-seats every object in
 --      an already-baked world (including ones you moved by hand) on the real
 --      terrain surface and prints how many moved:
---        require(game.ServerScriptService.Server.WorldBuilder).snapToGround()
+--        require(game.ServerScriptService.Server.Fresh).snapToGround()
 --
 -- Hierarchy produced (containers are Folders, every object is a Model directly
 -- inside a Folder, so each tree, lamp, building, bench, signpost or stall can be
@@ -43,6 +44,9 @@ local Ground = require(Shared.Util.Ground)
 local WorldLayout = require(Shared.Config.WorldLayout)
 
 local WorldBuilder = {}
+
+-- Bumped with every world change, so the bake summary shows which code ran.
+WorldBuilder.VERSION = "2026-12-21 r6 (flat village, no creek, solid brick market)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
@@ -742,6 +746,71 @@ local function setSelection(list: { Instance })
 	end)
 end
 
+-- Reads the terrain Studio actually holds after a bake and checks the things
+-- the owner cares about: no water anywhere, and the market is one flat, solid
+-- Brick floor at Y = 0. Returns a list of report lines. Needs real terrain
+-- (Studio); in tests ReadVoxels may be unavailable and it reports that.
+function WorldBuilder.verifyTerrain(): { string }
+	local lines = {}
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	local ok, err = pcall(function()
+		assert(terrain, "no Terrain")
+		local M = Enum.Material
+		-- 1. Water anywhere in the world (Y -24..16, in 256-stud tiles).
+		local water = 0
+		local half = 1024
+		for x0 = -half, half - 256, 256 do
+			for z0 = -half, half - 256, 256 do
+				local region = Region3.new(Vector3.new(x0, -24, z0), Vector3.new(x0 + 256, 16, z0 + 256))
+				local mats = terrain:ReadVoxels(region, 4)
+				for _, plane in mats do
+					for _, row in plane do
+						for _, m in row do
+							if m == M.Water then
+								water += 1
+							end
+						end
+					end
+				end
+			end
+		end
+		table.insert(lines, string.format("  %s Water voxels in the world: %d", if water == 0 then "OK " else "BAD", water))
+
+		-- 2. Market floor: every 4x4 column inside the paved circle must be a
+		-- full Brick voxel in Y -4..0 with nothing solid above it.
+		local R = WorldLayout.MARKET_OUTER_RADIUS or WorldLayout.MARKET_RADIUS
+		local lim = math.floor(R / 4) * 4
+		local region = Region3.new(Vector3.new(-lim, -8, -lim), Vector3.new(lim, 8, lim))
+		local mats, occ = terrain:ReadVoxels(region, 4)
+		-- y layers: [-8,-4], [-4,0], [0,4], [4,8]
+		local cols, notBrick, notFull, above = 0, 0, 0, 0
+		for i = 1, #mats do
+			for k = 1, #mats[i][1] do
+				local cx = -lim + (i - 0.5) * 4
+				local cz = -lim + (k - 0.5) * 4
+				if cx * cx + cz * cz < (R - 3) * (R - 3) then
+					cols += 1
+					if mats[i][2][k] ~= M.Brick then
+						notBrick += 1
+					end
+					if occ[i][2][k] < 0.99 then
+						notFull += 1
+					end
+					if occ[i][3][k] > 0.01 or occ[i][4][k] > 0.01 then
+						above += 1
+					end
+				end
+			end
+		end
+		local good = notBrick == 0 and notFull == 0 and above == 0
+		table.insert(lines, string.format("  %s Market floor: %d columns checked, %d not Brick, %d not full (dips), %d with ground above Y=0 (bumps)", if good then "OK " else "BAD", cols, notBrick, notFull, above))
+	end)
+	if not ok then
+		table.insert(lines, "  (Terrain check skipped: " .. tostring(err) .. ")")
+	end
+	return lines
+end
+
 function WorldBuilder.bake(): Folder
 	local t0 = os.clock()
 	print("[Farmerville] Baking the world... this takes a little while, Studio may pause briefly.")
@@ -750,6 +819,7 @@ function WorldBuilder.bake(): Folder
 	local world = WorldBuilder.build({ replace = true, quiet = true })
 	world:SetAttribute("Baked", true)
 	world:SetAttribute("BakedAt", os.time())
+	world:SetAttribute("BakedVersion", WorldBuilder.VERSION)
 	setSelection({})
 
 	local s = WorldBuilder.lastStats or {}
@@ -757,6 +827,7 @@ function WorldBuilder.bake(): Folder
 	local lines = {
 		"",
 		"==================== Farmerville world baked ====================",
+		"  Code version: " .. WorldBuilder.VERSION,
 		string.format("  Time: %.1fs   Parts: %d", os.clock() - t0, s.parts or 0),
 		string.format("  Folders: %d   Objects (Models): %d   Groups converted: %d", st.folders or 0, st.objects or 0, st.converted or 0),
 	}
@@ -779,6 +850,10 @@ function WorldBuilder.bake(): Folder
 	if sn then
 		table.insert(lines, string.format("  Ground snap: %d of %d objects moved onto the real terrain surface (largest %.2f studs).", sn.moved, sn.checked, sn.maxDelta))
 	end
+	table.insert(lines, "  Terrain check:")
+	for _, l in WorldBuilder.verifyTerrain() do
+		table.insert(lines, l)
+	end
 	table.insert(lines, "  Every object in workspace.World is its own Model: click it and move it.")
 	table.insert(lines, "  Moved things by hand? Re-seat them on the ground with WorldBuilder.snapToGround().")
 	table.insert(lines, "  Plots are still built when the game runs (they depend on owners).")
@@ -789,7 +864,7 @@ function WorldBuilder.bake(): Folder
 	return world
 end
 
--- Command bar: require(game.ServerScriptService.Server.WorldBuilder).sortAssets()
+-- Command bar: require(game.ServerScriptService.Server.Fresh).sortAssets()
 -- Moves freshly imported asset models from Workspace into ReplicatedStorage.Assets.
 function WorldBuilder.sortAssets(): number
 	local Assets = require(game:GetService("ReplicatedStorage").Shared.Util.Assets)
