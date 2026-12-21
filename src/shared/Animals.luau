@@ -6,19 +6,20 @@
 --
 --   ReplicatedStorage.Assets.Animals          (Folder)
 --     Horse_Bay, Cow_Holstein, ...            (rigged Models, one per colour)
---     Clips                                   (Folder, optional)
---       Horse_Walk, Cow_Run, ...              (KeyframeSequence / CurveAnimation)
 --
--- See docs/ANIMALS.md for the import steps.
+-- See docs/ANIMALS.md for the import steps. The animations are NOT imported
+-- into Studio: they are baked into Luau data (Shared.AnimalClips.<Species>,
+-- made by assets/blender/clips_to_luau.py) and the client poses the bones
+-- itself, so there is no Animation Editor step and nothing to publish.
 --
 -- How it stays cheap with many animals:
 --   * The server never moves an animal every frame. To walk somewhere it sets
 --     a few attributes once per leg (from, to, start time, speed, gait) and
 --     snaps the model to the end point when the leg is over.
---   * Each client slides the animals near it along that leg and plays the
---     clips locally (src/client/AnimalAnimator.luau). Animals far from the
---     camera are not animated at all.
---   * One mesh, one texture and one Animator per animal. No physics, no
+--   * Each client slides the animals near it along that leg and poses their
+--     bones from the clip data (src/client/AnimalAnimator.luau). Animals far
+--     from the camera are not animated at all.
+--   * One mesh and one texture per animal. No Animator, no physics, no
 --     Humanoid, no collisions.
 --
 -- Command bar while playing (server side), to see them move:
@@ -38,9 +39,11 @@ export type Species = {
 	-- The client scales playback by actualSpeed / clipSpeed so hooves don't slide.
 	walkSpeed: number,
 	runSpeed: number,
-	-- Published animation ids (rbxassetid://...) by clip name. Optional: when a
-	-- clip has no id, the client uses the KeyframeSequence in Assets.Animals.Clips.
-	clipIds: { [string]: string },
+}
+
+export type ClipData = {
+	fps: number,
+	clips: { [string]: { frames: number, tracks: { [string]: { number } } } },
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
@@ -48,14 +51,10 @@ Animals.SPECIES = {
 	Horse = {
 		walkSpeed = 1.5,
 		runSpeed = 7.5,
-		clipIds = {
-			-- Idle = "rbxassetid://...",
-		},
 	},
 	Cow = {
 		walkSpeed = 1.02,
 		runSpeed = 4.29,
-		clipIds = {},
 	},
 } :: { [string]: Species }
 
@@ -84,17 +83,22 @@ function Animals.list(species: string?): { Model }
 	return out
 end
 
--- The clip source for species/clip: a published id string, or a
--- KeyframeSequence/CurveAnimation instance, or nil if it isn't imported.
-function Animals.clipSource(species: string, clip: string): (string | Instance)?
-	local spec = Animals.SPECIES[species]
-	if spec and spec.clipIds[clip] then
-		return spec.clipIds[clip]
+-- The baked clips of a species (Shared.AnimalClips.<Species>), or nil.
+local clipCache: { [string]: ClipData | false } = {}
+function Animals.clipData(species: string): ClipData?
+	local cached = clipCache[species]
+	if cached == nil then
+		local mod = script.Parent:FindFirstChild("AnimalClips")
+		local m = mod and mod:FindFirstChild(species)
+		if m and m:IsA("ModuleScript") then
+			local data = (require(m) :: any) :: ClipData
+			clipCache[species] = data
+			return data
+		end
+		clipCache[species] = false
+		return nil
 	end
-	local f = Animals.folder()
-	local clips = f and f:FindFirstChild("Clips")
-	local inst = clips and clips:FindFirstChild(species .. "_" .. clip)
-	return inst
+	return if cached == false then nil else cached :: ClipData
 end
 
 -- Clones a variant and stands it on the ground at `cframe` (its hooves at
@@ -114,7 +118,10 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	end
 	local model = template:Clone()
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("Animator") or d:IsA("AnimationController") or d:IsA("Humanoid") then
+			-- The client poses the bones itself; an Animator would fight it.
+			d:Destroy()
+		elseif d:IsA("BasePart") then
 			d.Anchored = true
 			d.CanCollide = false
 			d.CanTouch = false
@@ -257,9 +264,8 @@ function Animals.demo(position: Vector3?): { Model }
 end
 
 -- Command bar (Edit mode) after importing: moves Horse_*/Cow_* models from
--- Workspace into ReplicatedStorage.Assets.Animals, and copies animation clips
--- saved by the Animation Editor (ServerStorage.RBX_ANIMSAVES) whose names are
--- <Species>_<Clip> into ReplicatedStorage.Assets.Animals.Clips.
+-- Workspace into ReplicatedStorage.Assets.Animals. A file that came in as a
+-- lone MeshPart is wrapped in a Model. Returns how many it moved.
 function Animals.sortImported(): number
 	local root = ReplicatedStorage:FindFirstChild("Assets")
 	if not root then
@@ -273,58 +279,37 @@ function Animals.sortImported(): number
 		;(f :: Instance).Name = "Animals"
 		;(f :: Instance).Parent = root
 	end
-	local clips = (f :: Instance):FindFirstChild("Clips")
-	if not clips then
-		clips = Instance.new("Folder")
-		;(clips :: Instance).Name = "Clips"
-		;(clips :: Instance).Parent = f
-	end
-
-	local function isClipName(name: string): boolean
-		local species, clip = string.match(name, "^([^_]+)_(.+)$")
-		if species == nil or clip == nil then
-			return false
-		end
-		return Animals.SPECIES[species] ~= nil and table.find(Animals.CLIPS, clip) ~= nil
-	end
-
-	local moved, clipCount = 0, 0
+	local moved = 0
+	local bones = 0
 	for _, child in workspace:GetChildren() do
-		if child:IsA("Model") and Animals.SPECIES[Animals.speciesOf(child.Name)] and not isClipName(child.Name) then
-			local old = (f :: Instance):FindFirstChild(child.Name)
-			if old and old ~= child then
+		if (child:IsA("Model") or child:IsA("MeshPart")) and Animals.SPECIES[Animals.speciesOf(child.Name)] then
+			local model: Model
+			if child:IsA("Model") then
+				model = child
+			else
+				model = Instance.new("Model")
+				model.Name = child.Name
+				child.Parent = model
+				model.PrimaryPart = child :: BasePart
+			end
+			local old = (f :: Instance):FindFirstChild(model.Name)
+			if old and old ~= model then
 				old:Destroy()
 			end
-			child.Parent = f
+			for _, d in model:GetDescendants() do
+				if d:IsA("Bone") then
+					bones += 1
+				end
+			end
+			model.Parent = f
 			moved += 1
 		end
 	end
-	local saves = game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
-	if saves then
-		for _, d in saves:GetDescendants() do
-			if (d:IsA("KeyframeSequence") or d:IsA("CurveAnimation")) and isClipName(d.Name) then
-				local old = (clips :: Instance):FindFirstChild(d.Name)
-				if old then
-					old:Destroy()
-				end
-				d:Clone().Parent = clips
-				clipCount += 1
-			end
-		end
-	end
-	local have = {}
-	for species in Animals.SPECIES do
-		for _, clip in Animals.CLIPS do
-			if Animals.clipSource(species, clip) then
-				table.insert(have, species .. "_" .. clip)
-			end
-		end
-	end
 	print(string.format(
-		"[Farmerville] Moved %d animal models and %d clips into ReplicatedStorage.Assets.Animals. Clips ready: %s",
+		"[Farmerville] Moved %d animal models into ReplicatedStorage.Assets.Animals (%d bones found%s)",
 		moved,
-		clipCount,
-		if #have > 0 then table.concat(have, ", ") else "none yet"
+		bones,
+		if moved > 0 and bones == 0 then ": NO BONES, re-import with the rig kept, see docs/ANIMALS.md" else ""
 	))
 	return moved
 end

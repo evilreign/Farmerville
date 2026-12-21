@@ -1,15 +1,16 @@
 --!strict
--- Plays the walk/run/idle/graze clips on farm animals (models tagged
--- FV_Animal, see src/shared/Animals.luau) and slides moving animals along the
--- leg the server set, so the server never has to move them every frame.
+-- Animates farm animals (models tagged FV_Animal, see src/shared/Animals.luau):
+-- poses their bones from the baked clip data (Shared.AnimalClips.<Species>)
+-- and slides moving animals along the leg the server set, so the server never
+-- has to move them every frame. No Animator or uploaded animations involved.
 --
 -- Cost control:
 --   * Animals further than ANIMATE_DISTANCE from the camera are skipped
---     entirely (tracks stopped, no movement updates). They still pop to the
---     right spot because the server snaps them at the end of every leg.
---   * Tracks load the first time an animal comes close, not on spawn.
---   * Only nearby animals that are walking or running are re-positioned
---     each frame (one PivotTo each). Standing animals cost a table lookup.
+--     entirely. They still end up in the right spot because the server snaps
+--     them at the end of every leg.
+--   * Animals beyond FULL_RATE_DISTANCE are posed FAR_RATE times a second
+--     instead of every frame.
+--   * Clip data is turned into CFrames once per species, on first use.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,150 +20,155 @@ local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("A
 local AnimalAnimator = {}
 
 local ANIMATE_DISTANCE = 160
+local FULL_RATE_DISTANCE = 60
+local FAR_RATE = 15 -- poses per second beyond FULL_RATE_DISTANCE
 local CHECK_INTERVAL = 0.5 -- seconds between distance checks per animal
-local FADE = 0.25
+local FADE = 0.25 -- seconds to blend from one clip to the next
+
+type Clip = { frames: number, fps: number, tracks: { [string]: { CFrame } } }
+type SpeciesClips = { clips: { [string]: Clip }, bones: { string } }
 
 type Entry = {
 	model: Model,
 	species: string,
-	animator: Animator?,
-	tracks: { [string]: AnimationTrack },
-	current: string?,
+	bones: { [string]: Bone }?,
+	clip: string?,
+	time: number, -- seconds into the current clip (already scaled by speed)
+	prevClip: string?,
+	prevTime: number,
+	fade: number, -- 0..1, weight of the current clip over prevClip
 	active: boolean,
 	nextCheck: number,
+	interval: number,
+	sinceUpdate: number,
 }
 
 local entries: { [Model]: Entry } = {}
-local animationCache: { [string]: Animation } = {}
+local speciesCache: { [string]: SpeciesClips | false } = {}
 local warned: { [string]: boolean } = {}
 
--- Animation object for species/clip (published id, or a registered clip).
-local function animationFor(species: string, clip: string): Animation?
-	local key = species .. "_" .. clip
-	local cached = animationCache[key]
-	if cached then
-		return cached
+local function speciesClips(species: string): SpeciesClips?
+	local cached = speciesCache[species]
+	if cached ~= nil then
+		return if cached then cached else nil
 	end
-	local source = Animals.clipSource(species, clip)
-	local id: string? = nil
-	if typeof(source) == "string" then
-		id = source
-	elseif typeof(source) == "Instance" then
-		local ok, result = pcall(function()
-			return game:GetService("AnimationClipProvider"):RegisterAnimationClip(source :: any)
-		end)
-		if ok then
-			id = result
-		end
-	end
-	if not id then
-		if not warned[key] then
-			warned[key] = true
-			warn("[Farmerville] No animation for " .. key .. " (see docs/ANIMALS.md, step 3)")
+	local data = Animals.clipData(species)
+	if not data then
+		speciesCache[species] = false
+		if not warned[species] then
+			warned[species] = true
+			warn("[Farmerville] No clip data for " .. species .. " (Shared.AnimalClips." .. species .. ")")
 		end
 		return nil
 	end
-	local anim = Instance.new("Animation")
-	anim.AnimationId = id
-	animationCache[key] = anim
-	return anim
-end
-
-local function ensureAnimator(model: Model): Animator?
-	local controller = model:FindFirstChildOfClass("AnimationController")
-	if not controller then
-		-- A Humanoid would also work but is far more expensive.
-		controller = Instance.new("AnimationController")
-		;(controller :: Instance).Parent = model
-	end
-	local animator = (controller :: Instance):FindFirstChildOfClass("Animator")
-	if not animator then
-		animator = Instance.new("Animator")
-		;(animator :: Instance).Parent = controller
-	end
-	return animator :: Animator
-end
-
-local function track(e: Entry, clip: string): AnimationTrack?
-	local t = e.tracks[clip]
-	if t then
-		return t
-	end
-	local animator = e.animator
-	if not animator then
-		return nil
-	end
-	local anim = animationFor(e.species, clip)
-	if not anim then
-		return nil
-	end
-	local ok, loaded = pcall(function()
-		return animator:LoadAnimation(anim)
-	end)
-	if not ok then
-		return nil
-	end
-	loaded.Looped = true
-	loaded.Priority = Enum.AnimationPriority.Core
-	e.tracks[clip] = loaded
-	return loaded
-end
-
-local function play(e: Entry, clip: string, speed: number)
-	if e.current ~= clip then
-		local old = e.current and e.tracks[e.current]
-		if old then
-			old:Stop(FADE)
-		end
-		local t = track(e, clip)
-		if t then
-			-- Start idle-type clips at a random point so herds don't move in sync.
-			t:Play(FADE, 1, speed)
-			if clip == "Idle" or clip == "Graze" then
-				t.TimePosition = math.random() * math.max(t.Length, 0.1)
+	local out: SpeciesClips = { clips = {}, bones = {} }
+	local seen: { [string]: boolean } = {}
+	for name, c in data.clips do
+		local tracks: { [string]: { CFrame } } = {}
+		for bone, flat in c.tracks do
+			local list: { CFrame } = {}
+			for i = 1, #flat, 7 do
+				table.insert(list, CFrame.new(flat[i], flat[i + 1], flat[i + 2], flat[i + 3], flat[i + 4], flat[i + 5], flat[i + 6]))
+			end
+			tracks[bone] = list
+			if not seen[bone] then
+				seen[bone] = true
+				table.insert(out.bones, bone)
 			end
 		end
-		e.current = clip
-	else
-		local t = e.tracks[clip]
-		if t and math.abs(t.Speed - speed) > 0.02 then
-			t:AdjustSpeed(speed)
+		out.clips[name] = { frames = c.frames, fps = data.fps, tracks = tracks }
+	end
+	speciesCache[species] = out
+	return out
+end
+
+local function findBones(model: Model): { [string]: Bone }
+	local bones = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Bone") then
+			bones[d.Name] = d
+		end
+	end
+	return bones
+end
+
+-- Pose of one bone in a clip at `t` seconds (looping), or nil = rest pose.
+local function sample(clip: Clip, bone: string, t: number): CFrame?
+	local list = clip.tracks[bone]
+	if not list then
+		return nil
+	end
+	local n = #list
+	if n == 1 then
+		return list[1]
+	end
+	local f = (t * clip.fps) % clip.frames
+	local i = math.floor(f)
+	local a = list[i + 1]
+	local b = list[math.min(i + 2, n)]
+	return a:Lerp(b, f - i)
+end
+
+local IDENTITY = CFrame.identity
+
+local function pose(e: Entry, sc: SpeciesClips)
+	local bones = e.bones
+	if not bones then
+		return
+	end
+	local cur = if e.clip then sc.clips[e.clip] else nil
+	local prev = if e.fade < 1 and e.prevClip then sc.clips[e.prevClip] else nil
+	for _, name in sc.bones do
+		local bone = bones[name]
+		if bone then
+			local cf = (if cur then sample(cur, name, e.time) else nil) or IDENTITY
+			if prev then
+				local pcf = sample(prev, name, e.prevTime) or IDENTITY
+				cf = pcf:Lerp(cf, e.fade)
+			end
+			bone.Transform = cf
 		end
 	end
 end
 
-local function stopAll(e: Entry)
-	for _, t in e.tracks do
-		t:Stop(0)
+local function setClip(e: Entry, clip: string)
+	if e.clip == clip then
+		return
 	end
-	e.current = nil
+	e.prevClip = e.clip
+	e.prevTime = e.time
+	e.fade = if e.prevClip then 0 else 1
+	e.clip = clip
+	-- Start idle-type clips at a random point so herds don't move in sync.
+	e.time = if clip == "Idle" or clip == "Graze" then math.random() * 10 else 0
 end
 
 local function add(model: Instance)
 	if not model:IsA("Model") or entries[model] then
 		return
 	end
-	local species = model:GetAttribute("Species") :: string? or Animals.speciesOf(model.Name)
+	local species = (model:GetAttribute("Species") :: string?) or Animals.speciesOf(model.Name)
 	entries[model] = {
 		model = model,
 		species = species,
-		animator = nil,
-		tracks = {},
-		current = nil,
+		bones = nil,
+		clip = nil,
+		time = 0,
+		prevClip = nil,
+		prevTime = 0,
+		fade = 1,
 		active = false,
 		nextCheck = 0,
+		interval = 0,
+		sinceUpdate = 0,
 	}
 end
 
 local function remove(model: Instance)
-	local e = entries[model :: Model]
-	if e then
-		stopAll(e)
-		entries[model :: Model] = nil
-	end
+	entries[model :: Model] = nil
 end
 
-local function step()
+local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -173,40 +179,52 @@ local function step()
 	for model, e in entries do
 		if now >= e.nextCheck then
 			e.nextCheck = now + CHECK_INTERVAL * (0.8 + math.random() * 0.4)
-			local near = (model:GetPivot().Position - camPos).Magnitude < ANIMATE_DISTANCE
-			if near and not e.active then
-				e.active = true
-				e.animator = e.animator or ensureAnimator(model)
-			elseif not near and e.active then
-				e.active = false
-				stopAll(e)
+			local dist = (model:GetPivot().Position - camPos).Magnitude
+			e.interval = if dist < FULL_RATE_DISTANCE then 0 else 1 / FAR_RATE
+			e.active = dist < ANIMATE_DISTANCE
+			if e.active and not e.bones then
+				e.bones = findBones(model)
 			end
 		end
 		if not e.active then
 			continue
 		end
-		local state = (model:GetAttribute("AnimalState") :: string?) or "Idle"
+		local sc = speciesClips(e.species)
 		local spec = Animals.SPECIES[e.species]
+		if not sc or not spec then
+			continue
+		end
+
+		-- Which clip, how fast, and where the model is along its leg.
+		local state = (model:GetAttribute("AnimalState") :: string?) or "Idle"
+		local clip = if state == "Graze" then "Graze" else "Idle"
+		local rate = 1
 		local start = model:GetAttribute("MoveStart") :: number?
-		if start and (state == "Walk" or state == "Run") and spec then
+		if start and (state == "Walk" or state == "Run") then
 			local from = model:GetAttribute("MoveFrom") :: Vector3?
 			local to = model:GetAttribute("MoveTo") :: Vector3?
 			local v = (model:GetAttribute("MoveSpeed") :: number?) or spec.walkSpeed
 			if from and to then
-				local dist = (to - from).Magnitude
-				local dur = dist / math.max(v, 0.01)
+				local dur = (to - from).Magnitude / math.max(v, 0.01)
 				local alpha = if dur > 0 then math.clamp((serverNow - start) / dur, 0, 1) else 1
-				local pos = from:Lerp(to, alpha)
-				model:PivotTo(CFrame.new(pos) * Animals.flatYaw(from, to))
+				model:PivotTo(CFrame.new(from:Lerp(to, alpha)) * Animals.flatYaw(from, to))
 				if alpha < 1 then
-					local clipSpeed = if state == "Run" then spec.runSpeed else spec.walkSpeed
-					play(e, state, v / clipSpeed)
-				else
-					play(e, "Idle", 1)
+					clip = state
+					rate = v / (if state == "Run" then spec.runSpeed else spec.walkSpeed)
 				end
 			end
-		else
-			play(e, if state == "Graze" then "Graze" else "Idle", 1)
+		end
+		setClip(e, clip)
+
+		e.time += dt * rate
+		e.prevTime += dt
+		if e.fade < 1 then
+			e.fade = math.min(1, e.fade + dt / FADE)
+		end
+		e.sinceUpdate += dt
+		if e.sinceUpdate >= e.interval then
+			e.sinceUpdate = 0
+			pose(e, sc)
 		end
 	end
 end
@@ -222,7 +240,8 @@ function AnimalAnimator.start()
 	end
 	CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Animals.TAG):Connect(remove)
-	RunService.RenderStepped:Connect(step)
+	-- Heartbeat is the last step before the frame renders.
+	RunService.Heartbeat:Connect(step)
 end
 
 return AnimalAnimator
