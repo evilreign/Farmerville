@@ -20,7 +20,7 @@ Edits you save in `src/` appear in Studio right away.
 
 ## Seeing the starting world
 
-The trees, bushes, flowers, grass, rocks and lamps are 3D meshes in `assets/` that need a one-time **Import 3D** in Studio. Follow [docs/ASSETS.md](docs/ASSETS.md) first.
+The trees, bushes, flowers, grass, rocks and lamps are 3D meshes in `assets/` that need a one-time import in Studio (**File > Import**, or Ctrl+M). Follow [docs/ASSETS.md](docs/ASSETS.md) first.
 
 1. Connect Rojo as above (the lighting, sky and post effects appear straight away).
 2. Bake the world once so you can see and move everything in Edit mode. In the Command Bar run `require(game.ServerScriptService.Server.WorldBuilder).bake()`, then save the place. Every tree, building, lamp and bridge is its own Model in `Workspace.World`, so you can move each one on its own.
