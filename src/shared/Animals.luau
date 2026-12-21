@@ -43,18 +43,19 @@ export type Species = {
 
 export type ClipData = {
 	fps: number,
+	rest: { [string]: { number } },
 	clips: { [string]: { frames: number, tracks: { [string]: { number } } } },
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
 Animals.SPECIES = {
 	Horse = {
-		walkSpeed = 1.5,
-		runSpeed = 7.5,
+		walkSpeed = 3.4,
+		runSpeed = 16,
 	},
 	Cow = {
-		walkSpeed = 1.02,
-		runSpeed = 4.29,
+		walkSpeed = 2.0,
+		runSpeed = 8.36,
 	},
 } :: { [string]: Species }
 
@@ -131,12 +132,27 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	if not model.PrimaryPart then
 		model.PrimaryPart = model:FindFirstChildWhichIsA("BasePart", true)
 	end
-	-- Normalise the pivot to the hooves: ground centre of the bounding box,
-	-- facing the model's own forward (the Blender files face -Z here).
+	-- Normalise the pivot to the hooves (ground centre of the bounding box),
+	-- facing where the head is. Studio may turn or mirror an imported rig, so
+	-- the facing comes from the bones rather than the file's axes.
 	local bbCf, bbSize = model:GetBoundingBox()
 	local pivot = model:GetPivot()
 	local ground = Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
-	model.WorldPivot = CFrame.new(ground) * (pivot - pivot.Position)
+	local head = model:FindFirstChild("Head", true)
+	local hips = model:FindFirstChild("Hips", true)
+	local forward: Vector3? = nil
+	if head and hips and head:IsA("Bone") and hips:IsA("Bone") then
+		local d = head.WorldPosition - hips.WorldPosition
+		d = Vector3.new(d.X, 0, d.Z)
+		if d.Magnitude > 0.1 then
+			forward = d.Unit
+		end
+	end
+	if forward then
+		model.WorldPivot = CFrame.lookAt(ground, ground + forward)
+	else
+		model.WorldPivot = CFrame.new(ground) * (pivot - pivot.Position)
+	end
 	model:PivotTo(cframe)
 	model:SetAttribute("Species", Animals.speciesOf(template.Name))
 	model:SetAttribute("AnimalState", "Idle")
@@ -243,7 +259,7 @@ function Animals.demo(position: Vector3?): { Model }
 	if not centre then
 		local char = player and player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		centre = if root then root.Position + root.CFrame.LookVector * 30 else Vector3.new(0, 0, 0)
+		centre = if root then root.Position + root.CFrame.LookVector * 45 else Vector3.new(0, 0, 0)
 	end
 	local c = centre :: Vector3
 	local folder = workspace:FindFirstChild("AnimalDemo") or Instance.new("Folder")
@@ -267,10 +283,10 @@ function Animals.demo(position: Vector3?): { Model }
 	local out = {}
 	for i, t in variants do
 		local a = (i / #variants) * math.pi * 2
-		local x, z = c.X + math.cos(a) * 12, c.Z + math.sin(a) * 12
+		local x, z = c.X + math.cos(a) * 20, c.Z + math.sin(a) * 20
 		local m = Animals.spawn(t, CFrame.new(x, groundAt(x, z), z) * CFrame.Angles(0, -a, 0), folder)
 		if m then
-			Animals.wander(m, Vector3.new(c.X, groundAt(c.X, c.Z), c.Z), 40, groundAt)
+			Animals.wander(m, Vector3.new(c.X, groundAt(c.X, c.Z), c.Z), 60, groundAt)
 			table.insert(out, m)
 		end
 	end

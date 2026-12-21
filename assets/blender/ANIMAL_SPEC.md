@@ -35,14 +35,14 @@ different texture. 3 to 4 per species.
   mane, tail, horns, udder all painted on it). One draw call per animal.
 - Soft, rounded, stylized forms that match the trees (`assets/previews/trees_closeup.png`):
   chunky smooth shapes, no sharp edges, no realism. Smooth shading.
-- 1,500 to 3,500 triangles. Closed, single-sided, normals outwards.
+- 1,500 to 4,500 triangles. Closed, single-sided, normals outwards.
 - Units: 1 m = 1 stud. Origin at the ground between the hooves, ground at
   z = 0 in the rest pose (hooves touch z = 0, never below).
 - Facing: the animal looks along **+Y** in Blender (becomes Roblox's forward
   -Z after the glTF Y-up export). Left/right symmetric about x = 0.
-- Size: horse about 2.4 studs at the withers / 3.2 at the ears, 3.6 long
-  (a little larger than real horses relative to the Roblox R15 character, 5
-  studs tall, reads well); cow about 2.2 at the back, 3.4 long, stockier.
+- Size: real size next to a Roblox R15 player (about 5.2 studs tall).
+  Horse about 4.7 studs at the withers, 6.5 at the ears, 8.2 nose to tail;
+  cow about 4.2 at the back, 4.85 to the horn tips, 6.85 nose to rump.
 
 ## Armature (exact bone names, shared by all four-legged animals)
 
