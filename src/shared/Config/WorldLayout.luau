@@ -212,6 +212,47 @@ function WorldLayout.distanceToMarket(x: number, z: number): number
 	return math.sqrt(x * x + z * z) - (WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2)
 end
 
+---------------------------------------------------------------------------
+-- Keep-out zones for decoration (trees, bushes, flowers, grass tufts, rocks,
+-- props). Plots: the full 256 x 256 claim (all the land a farm can expand
+-- into) plus PLOT_KEEP_OUT studs, and the front approach (a corridor from the
+-- gate out along the plot's LookVector). Market: the whole market and its
+-- lane plus MARKET_KEEP_OUT studs. Builders may still put their own village
+-- furniture (gates, mailboxes, lamps) in the margins.
+---------------------------------------------------------------------------
+WorldLayout.PLOT_KEEP_OUT = 10
+WorldLayout.PLOT_APPROACH_LENGTH = 44 -- studs in front of the claim edge
+WorldLayout.PLOT_APPROACH_HALF_WIDTH = 15
+WorldLayout.MARKET_KEEP_OUT = 12
+
+-- True if (x, z) (with a footprint radius r) is on a plot claim, its margin,
+-- or its front approach.
+function WorldLayout.inPlotKeepOut(x: number, z: number, r: number?): boolean
+	local rr = r or 0
+	local d = WorldLayout.distanceToPlot(x, z)
+	if d < WorldLayout.PLOT_KEEP_OUT + rr then
+		return true
+	end
+	for _, plot in plots do
+		local lp = plot.cframe:PointToObjectSpace(Vector3.new(x, 0, z))
+		-- In front of the plot: local -Z beyond the claim edge.
+		if lp.Z < -HALF + 1 and lp.Z > -HALF - WorldLayout.PLOT_APPROACH_LENGTH - rr and math.abs(lp.X) < WorldLayout.PLOT_APPROACH_HALF_WIDTH + rr then
+			return true
+		end
+	end
+	return false
+end
+
+-- True if (x, z) (radius r) is inside the market, its lane or the margin round it.
+function WorldLayout.inMarketKeepOut(x: number, z: number, r: number?): boolean
+	return WorldLayout.distanceToMarket(x, z) < WorldLayout.MARKET_KEEP_OUT + (r or 0)
+end
+
+-- True if decoration may not go at (x, z): plot or market keep-out.
+function WorldLayout.inKeepOut(x: number, z: number, r: number?): boolean
+	return WorldLayout.inMarketKeepOut(x, z, r) or WorldLayout.inPlotKeepOut(x, z, r)
+end
+
 -- True if (x, z) is inside a plot claim, the market, on a path or in the creek
 -- (including its banks), expanded by margin. Scatter code uses this.
 function WorldLayout.isReserved(x: number, z: number, margin: number?): boolean

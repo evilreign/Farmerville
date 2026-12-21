@@ -5,16 +5,18 @@
 -- ReplicatedStorage.Assets. If a category has not been imported, nothing is
 -- placed for it: there is no fallback geometry (no spheres, ever).
 --
--- Layout (fewer, larger, well-placed trees):
+-- Layout (well spaced trees, about 90-130 in all):
 --   * a few landmark oaks at open focal spots near the market and between farms
---   * small groves of 3-5 trees in the countryside between neighbouring plots
+--   * small loose groves of 2-3 trees in the countryside between plots
 --   * single trees along the winding paths, a few by the creek, blossom trees
---     on the market approaches, young trees by some plot corners
---   * bushes at tree bases, path edges and plot corners
---   * flower patches along paths, the creek and the market approaches, sparse
---     single flowers in the meadow
---   * grass tufts scattered sparsely over the meadow (also further out, so the
---     meadow still reads as grassy in the distance)
+--     on the market approaches, young trees near some plot corners
+--   * an outer ring of woodland round the village edge (inside the boundary)
+--     and up on the ring of hills just beyond it, so every side is framed
+--   * trees keep apart: each reserves 0.9 x its canopy radius, so canopies
+--     at most just touch (no dense clumps)
+--   * bushes at tree bases and path edges, flower patches along paths, the
+--     creek and the market approaches, sparse single flowers in the meadow
+--   * grass tufts scattered sparsely over the meadow
 --   * rock groups at grove edges and creek bends
 --   * an invisible boundary wall ring
 --
@@ -24,9 +26,13 @@
 --     Trees, Bushes, Flowers, Grass, Rocks (Folders of asset Models)
 --     Boundary (Folder of invisible wall parts)
 --
--- Nothing is placed inside a plot claim, the market, on a path or in the creek.
--- Every asset's bounding-box bottom sits on Terrain.groundHeightAt (rocks are
--- sunk a little on purpose). Deterministic: fixed seeds.
+-- Nothing is placed inside a plot's full 256 x 256 claim (plus a 10-stud
+-- margin and the corridor in front of its gate: WorldLayout.inPlotKeepOut),
+-- inside the market or within 12 studs of its lane (inMarketKeepOut), on a
+-- path or in the creek. Every asset's bounding-box bottom sits on
+-- Terrain.groundHeightAt (rocks are sunk a little on purpose); after the
+-- terrain is written WorldBuilder snaps everything onto the real surface.
+-- Deterministic: fixed seeds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -65,6 +71,9 @@ local CREEK_HALF = WorldLayout.CREEK_WIDTH / 2
 local MARKET_OUTER = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2
 local CLAIM_HALF = WorldLayout.PLOT_MAX_SIZE / 2
 local MEADOW_RADIUS = min(VILLAGE_RADIUS, BOUNDARY_RADIUS - 30)
+-- Outer ring of trees (village edge and the hill crests beyond the boundary).
+local OUTER_INNER_RADIUS = VILLAGE_RADIUS - 110 -- 570
+local OUTER_MAX_RADIUS = WorldLayout.WORLD_HALF - 40 -- 880
 
 -- Sizes (studs tall) from the art brief.
 Nature.SIZES = {
@@ -155,6 +164,11 @@ local function clear(x: number, z: number, m: number, creekMin: number?): boolea
 		return false
 	end
 	if (WorldLayout.distanceToPlot(x, z)) < m then
+		return false
+	end
+	-- Plot claims (+ margin and front approach) and the market (+ margin)
+	-- are kept completely free of nature.
+	if WorldLayout.inKeepOut(x, z, 0) then
 		return false
 	end
 	if nearSpawn(x, z, 14 + m) or nearBridge(x, z, 18 + m) then
@@ -360,7 +374,12 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
-Nature.MAX_TREES = 66
+Nature.MAX_TREES = 128
+-- Each tree reserves a disc of TREE_SPACING x its canopy radius; two trees
+-- stay at least the sum of their discs apart (about one canopy diameter).
+local TREE_SPACING = 0.9
+-- Trees reserved for the outer ring round the village edge and hills.
+Nature.OUTER_TREES = 48
 
 function Nature.build(parent: Instance?): Folder
 	table.clear(occ)
@@ -405,11 +424,12 @@ function Nature.build(parent: Instance?): Folder
 		if not clear(x, z, trunkClear, if creekTree then 3 else nil) then
 			return false
 		end
-		-- Keep canopies off plot land and the market.
-		if (WorldLayout.distanceToPlot(x, z)) < R * 0.8 + 2 or WorldLayout.distanceToMarket(x, z) < R * 0.7 then
+		-- Keep canopies off plot land (and its margin) and the market.
+		if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or WorldLayout.inMarketKeepOut(x, z, R * 0.6) then
 			return false
 		end
-		if not occFree(x, z, R * 0.5) then
+		-- Spread out: neighbouring canopies may only just touch.
+		if not occFree(x, z, R * TREE_SPACING) then
 			return false
 		end
 		if kind == "autumn" and not hasAutumn then
@@ -424,7 +444,7 @@ function Nature.build(parent: Instance?): Folder
 			return false
 		end
 		model:SetAttribute("FootprintRadius", R)
-		occAdd(x, z, R * 0.5)
+		occAdd(x, z, R * TREE_SPACING)
 		gridAdd(smallOcc, x, z, if kind == "landmark" then 4 else 2.2)
 		table.insert(Nature.OBSTACLES, { x, z, if kind == "landmark" then 4 else 2.5 })
 		treeCount += 1
@@ -540,7 +560,7 @@ function Nature.build(parent: Instance?): Folder
 		-- One autumn grove as an accent; the rest are mixed.
 		local autumnIndex = if #groveCentres > 0 then rng:NextInteger(1, #groveCentres) else 0
 		for gi, c in groveCentres do
-			local want = rng:NextInteger(3, 4)
+			local want = rng:NextInteger(2, 3)
 			local autumnGrove = gi == autumnIndex
 			local grown = 0
 			for _ = 1, want * 6 do
@@ -548,7 +568,7 @@ function Nature.build(parent: Instance?): Folder
 					break
 				end
 				local ang = rng:NextNumber(0, TAU)
-				local r = if grown == 0 then rng:NextNumber(0, 4) else rng:NextNumber(12, 26)
+				local r = if grown == 0 then rng:NextNumber(0, 4) else rng:NextNumber(24, 40)
 				local x, z = c.X + cos(ang) * r, c.Y + sin(ang) * r
 				local kind = if autumnGrove and rng:NextNumber() < 0.7 then "autumn" else pickKind(rng, x, z)
 				local H = if grown == 0 then rng:NextNumber(38, SIZES.tree[2]) else normalHeight(rng)
@@ -573,7 +593,7 @@ function Nature.build(parent: Instance?): Folder
 				if got >= 1 then
 					break
 				end
-				local push = rng:NextNumber(8, 14)
+				local push = rng:NextNumber(13, 20)
 				local w = plot.cframe:PointToWorldSpace(V3(cn[1] * (CLAIM_HALF + push), 0, cn[2] * (CLAIM_HALF + push)))
 				if tryTree(rng, w.X, w.Z, "young", rng:NextNumber(SIZES.young[1], SIZES.young[2])) then
 					got += 1
@@ -615,7 +635,7 @@ function Nature.build(parent: Instance?): Folder
 			end
 			local a = a0 + i * TAU / 30 + rng:NextNumber(-0.05, 0.05)
 			local H = rng:NextNumber(26, 32)
-			local rr = MARKET_OUTER + rng:NextNumber(14, 24)
+			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(10, 20)
 			if tryTree(rng, sin(a) * rr, cos(a) * rr, if hasBlossom then "blossom" else "green", H) then
 				placed += 1
 			end
@@ -643,6 +663,113 @@ function Nature.build(parent: Instance?): Folder
 				creekTrees += 1
 			end
 		end)
+	end
+
+	---------------------------------------------------------------------------
+	-- 5b. Outer ring: trees round the edge of the village and up on the ring of
+	--     hills, in loose pairs and singles (never a regular row), so the
+	--     village is framed by woodland from every direction.
+	---------------------------------------------------------------------------
+	section = "outer"
+	if haveTrees then
+		local rng = Random.new(SEED + 11)
+		local startCount = treeCount
+		local budget = Nature.OUTER_TREES
+		local function outerClear(x: number, z: number, R: number): boolean
+			local r = sqrt(x * x + z * z)
+			if r > OUTER_MAX_RADIUS then
+				return false
+			end
+			if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or WorldLayout.inMarketKeepOut(x, z, R) then
+				return false
+			end
+			if WorldLayout.distanceToPath(x, z, 60) < 8 then
+				return false
+			end
+			if WorldLayout.distanceToCreek(x, z, 60) < WorldLayout.CREEK_BANK + 6 or inWater(x, z) then
+				return false
+			end
+			if nearBridge(x, z, 24) or nearSpawn(x, z, 30) then
+				return false
+			end
+			-- Not on steep hillsides (trunks would hang over the slope).
+			if Terrain and Terrain.slopeAt then
+				local ok, sl = pcall(Terrain.slopeAt, x, z)
+				if ok and type(sl) == "number" and sl > 0.55 then
+					return false
+				end
+			end
+			return occFree(x, z, R * TREE_SPACING)
+		end
+		local function growOuter(x: number, z: number, kind: string, H: number): boolean
+			if treeCount >= Nature.MAX_TREES or treeCount - startCount >= budget then
+				return false
+			end
+			local R = canopyRadius(kind, H)
+			if not outerClear(x, z, R) then
+				return false
+			end
+			if kind == "autumn" and not hasAutumn then
+				kind = "green"
+			elseif kind == "birch" and not hasBirch then
+				kind = "green"
+			elseif kind == "blossom" and not hasBlossom then
+				kind = "green"
+			end
+			local model = placeAt("Trees", treeTemplate(kind, rng), x, z, H, rng, 0.1, 0)
+			if not model then
+				return false
+			end
+			model:SetAttribute("FootprintRadius", R)
+			occAdd(x, z, R * TREE_SPACING)
+			gridAdd(smallOcc, x, z, 2.2)
+			table.insert(Nature.OBSTACLES, { x, z, 2.5 })
+			treeCount += 1
+			bySection[section] = (bySection[section] or 0) + 1
+			byKind[kind] = (byKind[kind] or 0) + 1
+			table.insert(treeSites, { x = x, z = z, R = R, H = H })
+			return true
+		end
+		local function outerKind(): string
+			local roll = rng:NextNumber()
+			return if roll < 0.18 then "autumn" elseif roll < 0.32 then "birch" else "green"
+		end
+		-- Two bands: the village edge just inside the boundary, and the hill
+		-- crests just outside it (seen from everywhere, never reached).
+		local bands = {
+			{ r0 = OUTER_INNER_RADIUS, r1 = BOUNDARY_RADIUS - 14, share = 0.6 },
+			{ r0 = BOUNDARY_RADIUS + 12, r1 = OUTER_MAX_RADIUS, share = 0.4 },
+		}
+		for _, band in bands do
+			local want = floor(budget * band.share + 0.5)
+			local got = 0
+			local slots = want * 2
+			local a0 = rng:NextNumber(0, TAU)
+			for i = 0, slots - 1 do
+				if got >= want then
+					break
+				end
+				-- Evenly round the ring with jitter, so there are no bare sides.
+				local a = a0 + (i + rng:NextNumber(-0.35, 0.35)) / slots * TAU
+				for _ = 1, 6 do
+					local r = rng:NextNumber(band.r0, band.r1)
+					local x, z = sin(a) * r, cos(a) * r
+					local H = rng:NextNumber(SIZES.tree[1], SIZES.tree[2]) * (if band.r0 > BOUNDARY_RADIUS then 1.1 else 1)
+					if growOuter(x, z, outerKind(), H) then
+						got += 1
+						-- Sometimes a companion tree nearby (a loose pair).
+						if rng:NextNumber() < 0.35 then
+							local ca = rng:NextNumber(0, TAU)
+							local cr = rng:NextNumber(26, 40)
+							if growOuter(x + cos(ca) * cr, z + sin(ca) * cr, outerKind(), normalHeight(rng)) then
+								got += 1
+							end
+						end
+						break
+					end
+				end
+			end
+		end
 	end
 
 	task.wait()
@@ -692,7 +819,7 @@ function Nature.build(parent: Instance?): Folder
 			for _, cn in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
 				local n = rng:NextInteger(1, 2)
 				for _ = 1, n do
-					local w = plot.cframe:PointToWorldSpace(V3(cn[1] * (CLAIM_HALF + rng:NextNumber(3, 7)), 0, cn[2] * (CLAIM_HALF + rng:NextNumber(3, 7))))
+					local w = plot.cframe:PointToWorldSpace(V3(cn[1] * (CLAIM_HALF + rng:NextNumber(9, 15)), 0, cn[2] * (CLAIM_HALF + rng:NextNumber(9, 15))))
 					tryBush(rng, w.X, w.Z, nil, 1)
 				end
 			end
@@ -816,7 +943,7 @@ function Nature.build(parent: Instance?): Folder
 		local a0 = rng:NextNumber(0, TAU)
 		for i = 0, 35 do
 			local a = a0 + i * TAU / 36 + rng:NextNumber(-0.04, 0.04)
-			local rr = MARKET_OUTER + rng:NextNumber(2.5, 9)
+			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(1.5, 8)
 			flowerPatch(rng, sin(a) * rr, cos(a) * rr, rng:NextInteger(3, 6), 2.5)
 		end
 		-- Around the tree bases and rocks.

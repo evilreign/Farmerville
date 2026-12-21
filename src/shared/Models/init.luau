@@ -76,7 +76,8 @@ Models.ASSET_OVERRIDES = {
 	land_tree_oak = { category = "Trees", names = { "Tree_Oak_Large", "Tree_Broadleaf_A" }, contains = { "Oak", "Broadleaf" } },
 	land_tree_birch = { category = "Trees", names = { "Tree_Birch_A" }, contains = { "Birch" } },
 	land_tree_pine = { category = "Trees", names = { "Tree_Young_A" }, contains = { "Young" } }, -- no pine asset exists
-	deco_cherry_tree = { category = "Trees", names = { "Tree_Blossom_A" }, contains = { "Blossom", "Cherry" } },
+	deco_golden_maple = { category = "Trees", names = { "Tree_Autumn_B", "Tree_Autumn_A" }, contains = { "Autumn" } },
+	deco_grand_oak = { category = "Trees", names = { "Tree_Oak_Large" }, contains = { "Oak" } },
 } :: { [string]: AssetOverride }
 
 -- Returns the imported template to use for an item, or nil.

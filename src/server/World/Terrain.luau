@@ -10,11 +10,11 @@
 --   * Just beyond the village a soft ring of rounded green hills (about 35-60
 --     studs) frames the view, cresting near WORLD_HALF (920). No terrain beyond
 --     EDGE_RADIUS (950).
---   * The creek (WorldLayout.CREEK) is carved as a natural channel with sloped
---     sandy banks. Its water surface steps down at a few small riffles so it
---     reads as flowing; foam and splash emitters (Folder "CreekFlow") add
---     drifting flecks. It runs out between the hills through a soft valley and
---     fades out before the world edge. Bridges (Village) span the path crossings.
+--   * The creek (WorldLayout.CREEK) is carved as a natural channel about 7 studs
+--     deep with sloped sandy banks, filled with whole voxels of water up to
+--     Y = 0 (see "Water" below for why). It runs out between the hills through
+--     a soft valley and fades out before the world edge. Bridges (Village)
+--     span the path crossings.
 --   * Ground cover: most of the village is LeafyGrass (no grass blades), with
 --     irregular soft patches of Grass (the only material that grows blades,
 --     about 30% of the open meadow). Both are coloured the same soft bright
@@ -45,6 +45,7 @@ local BANK = WorldLayout.CREEK_BANK
 local PLOT_HALF = WorldLayout.PLOT_MAX_SIZE / 2
 local MARKET_OUTER = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2 -- 105
 local MARKET_INNER = WorldLayout.MARKET_INNER_RADIUS -- 87
+local LANE_BLEND = 22 -- the paved lane fades into the dirt paths over this many studs
 local VOXEL = 4
 local CHUNK = 128 -- studs per WriteVoxels chunk side (32 voxels); small chunks keep hill columns tight
 local FLOOR_Y = -16 -- bottom of the terrain in the village
@@ -259,61 +260,31 @@ local coarsePathDistance = coarseField(function(x, z)
 	return WorldLayout.distanceToPath(x, z, 192)
 end)
 
-local function arcOf(p: Vector2): number
-	local _, s = creekQuery(p.X, p.Y, 64)
-	return s
-end
 
 -------------------------------------------------------------------------------
--- Water surface: steps down gently at small riffles from upstream to downstream.
+-- Water. Smooth terrain stores ONE material per 4-stud voxel, and water is
+-- meshed differently from solid materials (it renders roughly half a voxel
+-- lower than a solid with the same occupancy). The old creek wrote a single
+-- 0.8-occupancy water voxel on top of partially filled bed voxels: the water
+-- ended up as a thin, broken sheet with air pockets underneath and patchy
+-- edges, and from most angles there was no water to see.
+--
+-- Now the water fills WHOLE voxels from the bed up to the voxel boundary at
+-- WATER_VOXEL_TOP (Y = 0, level with the meadow), at full occupancy. Bed
+-- voxels under the water keep their fractional occupancy (the water fills the
+-- rest of the cell). The channel is carved about 7 studs deep in the middle,
+-- so there are always one to two full voxel layers of water and the creek is
+-- clearly visible: a flat, clear, gently rippling sheet a little below the
+-- bank tops. The surface is one level along the whole creek (voxels cannot
+-- hold sub-voxel steps); the terrain water waves give it motion.
 -------------------------------------------------------------------------------
-local WATER_TOP = -0.8 -- upstream pool level
-local RIFFLE_DROP = 0.7 -- each riffle lowers the water by this much
-local RIFFLE_LENGTH = 14 -- the step is eased over this many studs of creek
-
--- Riffles sit at roughly 1/4, 1/2 and 3/4 of the creek's run through the
--- village, nudged at least 60 studs away from the bridges.
+local WATER_VOXEL_TOP = 0 -- water fills voxels up to this boundary
+local WATER_TOP = -1 -- where the visible water surface sits (approximately)
+local CREEK_DEPTH = 6 -- extra depth at the centre line (bed at about -7)
 local riffleArcs: { number } = {}
-do
-	local sIn, sOut = math.huge, -math.huge
-	for _, sg in creekSegs do
-		local r = sqrt(sg.ax * sg.ax + sg.az * sg.az)
-		if r < VILLAGE_RADIUS - 40 then
-			sIn = min(sIn, sg.s0)
-			sOut = max(sOut, sg.s0 + sg.len)
-		end
-	end
-	if sIn < sOut then
-		local bridgeArcs = {}
-		for _, b in WorldLayout.BRIDGES do
-			table.insert(bridgeArcs, arcOf(b.position))
-		end
-		for _, f in { 0.22, 0.5, 0.78 } do
-			local s = sIn + (sOut - sIn) * f
-			for _ = 1, 20 do
-				local clash = false
-				for _, bs in bridgeArcs do
-					if abs(bs - s) < 60 then
-						clash = true
-						s = if s < bs then bs - 61 else bs + 61
-					end
-				end
-				if not clash then
-					break
-				end
-			end
-			table.insert(riffleArcs, s)
-		end
-		table.sort(riffleArcs)
-	end
-end
 
-local function waterSurfaceAt(s: number): number
-	local level = WATER_TOP
-	for _, rs in riffleArcs do
-		level -= RIFFLE_DROP * smoothstep(rs - RIFFLE_LENGTH / 2, rs + RIFFLE_LENGTH / 2, s)
-	end
-	return level
+local function waterSurfaceAt(_s: number): number
+	return WATER_TOP
 end
 
 -------------------------------------------------------------------------------
@@ -397,18 +368,18 @@ local function evaluate(x: number, z: number): (number, number?, number, number,
 	if dc < BANK then
 		local c = 1 - smoothstep(CREEK_FADE_START, CREEK_FADE_END, r)
 		if c > 0 then
-			local surf = waterSurfaceAt(s)
 			local carved: number
 			if dc < 0 then
 				local u = clamp01((dc + CREEK_HALF) / CREEK_HALF) -- 0 at the centre line, 1 at the water edge
-				local wobble = fbm(x / 18, z / 18, 1) * 0.5
-				carved = surf - (1.1 + 3.6 * (1 - u * u)) + wobble * (1 - u)
+				local wobble = fbm(x / 18, z / 18, 1) * 0.6
+				carved = -(1.0 + CREEK_DEPTH * (1 - u * u)) + wobble * (1 - u)
 			else
-				carved = lerp(surf - 1.1, h, smoothstep(0, BANK, dc))
+				carved = lerp(-1.0, h, smoothstep(0, BANK, dc))
 			end
 			h = lerp(h, carved, c)
-			if dc < 0 and h < surf - 0.05 then
-				water = surf
+			-- Water wherever the top water voxel would not be mostly bed.
+			if dc < 0 and h < WATER_VOXEL_TOP - VOXEL * 0.5 then
+				water = WATER_TOP
 			end
 		end
 	end
@@ -502,8 +473,10 @@ local function materialAt(x: number, z: number, h: number, water: number?, dPlot
 	-- Creek bed and banks.
 	if dc < BANK + 2 and r < CREEK_FADE_END then
 		if dc < 0 then
+			-- A light sandy bed (it shows through the clear water) with a soft
+			-- darker band of mud only along the deepest middle.
 			local u = (dc + CREEK_HALF) / CREEK_HALF
-			if u < 0.55 + fbm(x / 10, z / 10, 1) * 0.15 then
+			if u < 0.3 + fbm(x / 10, z / 10, 1) * 0.12 then
 				return M.Mud
 			end
 			return M.Sand
@@ -526,6 +499,16 @@ local function materialAt(x: number, z: number, h: number, water: number?, dPlot
 		local edgeNoise = fbm(x / 11 + 5.5, z / 11 + 2.5, 2) * 1.2
 		local e = dPath - edgeNoise - junctionWiden(x, z)
 		if e < 0 then
+			-- The market lane is paved (pale Cobblestone, matching the plaza's
+			-- edge ring) and the paving breaks up into the sandy dirt paths
+			-- over about 22 studs, in soft irregular patches.
+			if r < MARKET_OUTER + LANE_BLEND then
+				local t = smoothstep(MARKET_OUTER - 4, MARKET_OUTER + LANE_BLEND, r)
+				local n = fbm(x / 6 + 11.3, z / 6 - 4.7, 2) * 0.5 + 0.5
+				if n > t then
+					return M.Cobblestone
+				end
+			end
 			return M.Ground
 		elseif e < 2.2 + fbm(x / 7 - 2.1, z / 7 + 6.3, 1) * 0.9 then
 			return M.LeafyGrass
@@ -550,118 +533,18 @@ function Terrain.surfaceMaterialAt(x: number, z: number): Enum.Material
 end
 
 -------------------------------------------------------------------------------
--- Creek flow cues (foam flecks drifting downstream, riffle splashes)
+-- Creek flow cues: none. The old foam/splash ParticleEmitters drew small dark
+-- squares over the creek (they read as "black boxes"); the creek's motion now
+-- comes from the terrain water itself (WaterWaveSize / WaterWaveSpeed, set in
+-- default.project.json and Atmosphere.luau). This only removes the emitter
+-- Folder an older bake left behind.
 -------------------------------------------------------------------------------
--- Each emitter is its own small Model (an invisible carrier Part as its
--- PrimaryPart plus the ParticleEmitter) directly inside the "CreekFlow" Folder,
--- so it can be selected and moved on its own in Studio.
-local SPARKLES = "rbxasset://textures/particles/sparkles_main.dds"
-local FOAM = Color3.fromRGB(255, 255, 255)
-
-local function emitterModel(folder: Folder, name: string, cf: CFrame, size: Vector3): Part
-	local model = Build.model(name)
-	local part = Build.part({
-		Name = "Carrier",
-		Size = size,
-		CFrame = cf,
-		Transparency = 1,
-		Anchored = true,
-		decor = true,
-		Parent = model,
-	})
-	model.PrimaryPart = part
-	model.Parent = folder
-	return part
-end
-
 local function buildCreekFlow(parent: Instance): number
 	local folder = parent:FindFirstChild("CreekFlow")
 	if folder then
 		folder:Destroy()
 	end
-	folder = Build.folder("CreekFlow")
-	local emitters = 0
-
-	-- Drifting foam flecks every ~36 studs of creek inside the world.
-	local s = 18
-	while s < creekLength do
-		local p, d = creekPointAt(s)
-		local r = p.Magnitude
-		if r < CREEK_FADE_START - 20 and Terrain.isWater(p.X, p.Y) then
-			local surf = waterSurfaceAt(s)
-			local pos = Vector3.new(p.X, surf + 0.12, p.Y)
-			local cf = CFrame.lookAt(pos, pos + Vector3.new(d.X, 0, d.Y))
-			local part = emitterModel(folder, "FoamEmitter", cf, Vector3.new(CREEK_HALF * 1.1, 0.2, 3))
-			local e = Instance.new("ParticleEmitter")
-			e.Name = "Foam"
-			e.Texture = SPARKLES
-			e.Color = ColorSequence.new(FOAM)
-			e.LightEmission = 0.2
-			e.LightInfluence = 0.8
-			e.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.2, 0.72),
-				NumberSequenceKeypoint.new(0.75, 0.8),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			e.Size = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.18),
-				NumberSequenceKeypoint.new(1, 0.32),
-			})
-			e.EmissionDirection = Enum.NormalId.Front
-			e.Speed = NumberRange.new(2.2, 3.4)
-			e.SpreadAngle = Vector2.new(6, 0)
-			e.Lifetime = NumberRange.new(3.5, 4.5)
-			e.Rate = 2.5
-			e.Rotation = NumberRange.new(0, 360)
-			e.RotSpeed = NumberRange.new(-20, 20)
-			e.Orientation = Enum.ParticleOrientation.FacingCamera
-			e.LockedToPart = false
-			e.Parent = part
-			emitters += 1
-		end
-		s += 36
-	end
-
-	-- Riffles: small white splashes across each step.
-	for _, rf in Terrain.RIFFLES do
-		local pos = rf.position
-		local dir = rf.direction
-		local side = Vector3.new(-dir.Z, 0, dir.X)
-		for i = -1, 1 do
-			local p = pos + side * (i * CREEK_HALF * 0.55) + Vector3.new(0, 0.1, 0)
-			-- Aim mostly up with a downstream lean.
-			local cf = CFrame.lookAt(p, p + (dir * 0.6 + Vector3.new(0, 1, 0)).Unit)
-			local part = emitterModel(folder, "SplashEmitter", cf, Vector3.new(3, 0.6, 0.6))
-			local e = Instance.new("ParticleEmitter")
-			e.Name = "Splash"
-			e.Texture = SPARKLES
-			e.Color = ColorSequence.new(FOAM)
-			e.LightEmission = 0.2
-			e.LightInfluence = 0.8
-			e.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.55),
-				NumberSequenceKeypoint.new(0.6, 0.7),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			e.Size = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.22),
-				NumberSequenceKeypoint.new(1, 0.4),
-			})
-			e.EmissionDirection = Enum.NormalId.Front
-			e.Speed = NumberRange.new(2.5, 4.5)
-			e.SpreadAngle = Vector2.new(25, 25)
-			e.Acceleration = Vector3.new(0, -14, 0)
-			e.Lifetime = NumberRange.new(0.5, 0.9)
-			e.Rate = 7
-			e.Rotation = NumberRange.new(0, 360)
-			e.Parent = part
-			emitters += 1
-		end
-	end
-
-	folder.Parent = parent
-	return emitters
+	return 0
 end
 
 -------------------------------------------------------------------------------
@@ -742,21 +625,19 @@ function Terrain.build(parent: Instance?)
 								local mat = mats[idx]
 								for j = 1, ny do
 									local y0 = bottom + (j - 1) * VOXEL
-									if y0 >= h and (not w or y0 >= w) then
+									if y0 >= h and (not w or y0 >= WATER_VOXEL_TOP) then
 										break
 									end
 									local solid = clamp01((h - y0) / VOXEL)
-									if w and w > y0 then
-										local wf = clamp01((w - y0) / VOXEL)
+									if w and y0 < WATER_VOXEL_TOP then
+										-- Under the water line: bed where the cell is
+										-- mostly bed, otherwise a FULL water voxel.
 										if solid >= 0.5 then
 											mx[j][k] = mat
 											ox[j][k] = solid
-										elseif wf > solid then
+										else
 											mx[j][k] = M.Water
-											ox[j][k] = wf
-										elseif solid > 0 then
-											mx[j][k] = mat
-											ox[j][k] = solid
+											ox[j][k] = 1
 										end
 									elseif solid > 0 then
 										mx[j][k] = mat

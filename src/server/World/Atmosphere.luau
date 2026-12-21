@@ -22,27 +22,32 @@ Atmosphere.MATERIAL_COLORS = {
 	[M.Mud] = Color3.fromRGB(138, 124, 98), -- soft grey-brown creek bed
 	-- Soft defaults for materials other builders may paint (market paving, plazas).
 	[M.Pavement] = Color3.fromRGB(206, 198, 182),
-	[M.Cobblestone] = Color3.fromRGB(190, 180, 168),
+	[M.Cobblestone] = Color3.fromRGB(206, 196, 180), -- plaza edge ring: warm pale stone
 	[M.Limestone] = Color3.fromRGB(224, 214, 190),
 	[M.Sandstone] = Color3.fromRGB(214, 176, 132),
 	[M.Rock] = Color3.fromRGB(150, 150, 176), -- lilac grey
 	[M.Slate] = Color3.fromRGB(140, 142, 166),
 	[M.Basalt] = Color3.fromRGB(128, 128, 150),
-	[M.Brick] = Color3.fromRGB(196, 120, 96),
+	-- Market plaza: soft warm terracotta-sand brick (the old red was harsh).
+	[M.Brick] = Color3.fromRGB(214, 168, 136),
 	[M.WoodPlanks] = Color3.fromRGB(176, 128, 86), -- warm timber
 	[M.Snow] = Color3.fromRGB(244, 246, 250),
 }
 
+Atmosphere.WATER_COLOR = Color3.new(0.33, 0.66, 0.66)
+
 function Atmosphere.build(_parent: Instance?)
 	local terrain = (workspace:FindFirstChildOfClass("Terrain") or (workspace :: any).Terrain) :: Terrain
 
-	-- Creek water: clear, bright and slightly teal, with a soft reflection and
-	-- small lively ripples.
-	terrain.WaterColor = Color3.fromRGB(92, 170, 196)
-	terrain.WaterTransparency = 0.6
-	terrain.WaterReflectance = 0.4
-	terrain.WaterWaveSize = 0.08
-	terrain.WaterWaveSpeed = 10
+	-- Creek water: clear soft blue-green, see-through enough to show the
+	-- sandy bed, with a soft reflection and small lively ripples (the ripples
+	-- are what make the creek read as flowing). Same values as the Terrain
+	-- node in default.project.json.
+	terrain.WaterColor = Atmosphere.WATER_COLOR
+	terrain.WaterTransparency = 0.5
+	terrain.WaterReflectance = 0.35
+	terrain.WaterWaveSize = 0.12
+	terrain.WaterWaveSpeed = 12
 
 	for material, color in Atmosphere.MATERIAL_COLORS do
 		terrain:SetMaterialColor(material, color)

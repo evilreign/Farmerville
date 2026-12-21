@@ -17,7 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
-local Assets = require(Shared.Util.Assets)
+local Ground = require(Shared.Util.Ground)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
@@ -204,9 +204,12 @@ local function fillCylinder(state: PlotState, cf: CFrame, height: number, radius
 end
 
 -- Repaints the whole claim flat at Y = 0, aligned with the (rotated) plot:
--- anything above the ground is cleared, the locked remainder is LeafyGrass
--- with a few soft bare patches, and the unlocked land is Grass (the material
--- that grows grass blades, tinted by the terrain builder).
+-- anything above the ground is cleared, the locked remainder is wild Grass
+-- (the material that grows blades) with a few soft bare patches, and the
+-- unlocked land is LeafyGrass: a mown, blade-free build surface, so grass
+-- blades never hide the bottom of a barn, fence or item standing on it.
+-- Every slab is one full 4-stud voxel layer (Y -4..0) on the voxel grid, so
+-- the rendered surface sits exactly at Y = 0.
 local function paintTerrain(state: PlotState, tier: number)
 	local cf = state.info.cframe
 	local size = Progression.LAND_TIERS[tier].size
@@ -214,7 +217,7 @@ local function paintTerrain(state: PlotState, tier: number)
 	-- Clear gentle meadow swells that would poke up into the plot.
 	fillBlock(state, cf * CFrame.new(0, 15, 0), Vector3.new(CLAIM + 4, 30, CLAIM + 4), Enum.Material.Air)
 	-- Locked remainder: a 4-stud slab with its top exactly at Y = 0.
-	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(CLAIM, 4, CLAIM), Enum.Material.LeafyGrass)
+	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(CLAIM, 4, CLAIM), Enum.Material.Grass)
 	local rng = Random.new(state.info.id * 977 + 3)
 	local placed = 0
 	for _ = 1, 80 do
@@ -229,8 +232,8 @@ local function paintTerrain(state: PlotState, tier: number)
 			fillCylinder(state, cf * CFrame.new(x, -2, z), 4, r, Enum.Material.Ground)
 		end
 	end
-	-- Unlocked land.
-	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(size, 4, size), Enum.Material.Grass)
+	-- Unlocked land: mown, blade-free.
+	fillBlock(state, cf * CFrame.new(0, -2, 0), Vector3.new(size, 4, size), Enum.Material.LeafyGrass)
 end
 
 -------------------------------------------------------------------------------
@@ -239,47 +242,8 @@ end
 local UPRIGHT_X = CFrame.Angles(0, 0, math.rad(90)) -- cylinder axis Y -> X
 local UPRIGHT_Z = CFrame.Angles(math.rad(90), 0, 0) -- cylinder axis Y -> Z
 
--- Vegetation and rocks come only from imported assets (Util/Assets.luau).
--- If a category hasn't been imported, nothing is placed (no stand-in balls).
-local function placeAsset(category: string, parent: Instance, at: CFrame, rng: Random, height: number, sink: number?): Model?
-	local template = Assets.pick(category, rng)
-	if not template then
-		return nil
-	end
-	local h = Assets.templateHeight(template)
-	local scale = if h > 0 then height / h else 1
-	local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
-	local ok, model = pcall(Assets.spawn, template, at * CFrame.new(0, -(sink or 0), 0) * yaw, scale, parent)
-	if not ok then
-		warn("[PlotService] could not place " .. template.Name .. ": " .. tostring(model))
-		return nil
-	end
-	return model
-end
-
--- A round bush (imported asset), about 4 studs tall at scale 1.
-local function bush(parent: Instance, at: CFrame, rng: Random, scale: number)
-	placeAsset("Bushes", parent, at, rng, math.max(2.4, rng:NextNumber(3.6, 4.6) * scale))
-end
-
--- A little patch of one or two wildflowers (imported assets).
-local function flowers(parent: Instance, at: CFrame, rng: Random, scale: number?)
-	local s = scale or 1
-	placeAsset("Flowers", parent, at, rng, rng:NextNumber(1.5, 2.2) * s)
-	if rng:NextNumber() < 0.5 then
-		local a = rng:NextNumber(0, math.pi * 2)
-		placeAsset("Flowers", parent, at * CFrame.new(math.cos(a) * 0.9 * s, 0, math.sin(a) * 0.9 * s), rng, rng:NextNumber(1.4, 2.0) * s)
-	end
-end
-
--- A lilac-grey rock (imported asset), d studs tall, sunk a little.
-local function boulder(parent: Instance, at: CFrame, rng: Random, d: number)
-	placeAsset("Rocks", parent, at, rng, d, d * 0.15)
-	if rng:NextNumber() < 0.5 then
-		local d2 = d * rng:NextNumber(0.45, 0.65)
-		placeAsset("Rocks", parent, at * CFrame.new(d * 0.7, 0, d * 0.3), rng, d2, d2 * 0.15)
-	end
-end
+-- No vegetation, rocks or other assets are placed inside a plot claim: the
+-- whole 256 x 256 claim is the owner's (current and future) land.
 
 -- A small soft lantern (base at `base`): rounded cap, glass drum and a warm glow.
 local function lantern(parent: Instance, base: CFrame, rng: Random, range: number)
@@ -313,9 +277,6 @@ local function cornerPost(parent: Instance, state: PlotState, x: number, z: numb
 	Build.cylinder({ Name = "PostCollar", Height = 0.2, Diameter = 1.18, CFrame = base * CFrame.new(0, 3.55, 0), Material = Enum.Material.Wood, Color = Build.vary(TRUNK, rng, 0.01, 0.04, 0.05), decor = true, Parent = parent })
 	Build.cylinder({ Name = "PostCap", Height = 0.22, Diameter = 1.3, CFrame = base * CFrame.new(0, 4.11, 0), Material = Enum.Material.Wood, Color = Build.vary(TRUNK, rng, 0.01, 0.04, 0.05), decor = true, Parent = parent })
 	lantern(parent, base * CFrame.new(0, 4.22, 0), rng, 14)
-	bush(parent, base * CFrame.new(1.4, 0, 0.9), rng, 0.6)
-	flowers(parent, base * CFrame.new(-1.2, 0, 1.1), rng, 1)
-	placeAsset("Rocks", parent, base * CFrame.new(0.3, 0, -1.25), rng, 0.8, 0.1)
 end
 
 -- The unlocked land: invisible build pad, rounded log edging and corner posts.
@@ -371,9 +332,6 @@ local function buildLand(state: PlotState, tier: number)
 					Parent = edging,
 				})
 			end
-			if i % 3 == 2 then
-				flowers(edging, sideCF * CFrame.new(along + rng:NextNumber(-4, 4), 0, -half - 1.6), rng, 0.9)
-			end
 		end
 	end
 
@@ -400,7 +358,6 @@ local function flagStake(parent: Instance, state: PlotState, x: number, z: numbe
 		decor = true,
 		Parent = parent,
 	})
-	flowers(parent, base * CFrame.new(0.6, 0, 0.45), rng, 0.8)
 end
 
 -- Flag stakes and a soft string line around the full claim (built once per
@@ -435,40 +392,14 @@ local function buildClaimMarkers(state: PlotState)
 	end
 end
 
--- Boulders, bushes and wildflowers in the still-locked ring (rebuilt on land upgrades).
-local function buildLockedScatter(state: PlotState, tier: number)
+-- The still-locked ring of the claim stays EMPTY: it is land the owner will
+-- expand into, so no bushes, flowers or rocks are scattered there any more
+-- (vegetation lives between the plots, see Nature.luau). This only removes a
+-- Scatter folder left by older versions.
+local function buildLockedScatter(state: PlotState, _tier: number)
 	local old = state.locked:FindFirstChild("Scatter")
 	if old then
 		old:Destroy()
-	end
-	local folder = Build.folder("Scatter", state.locked)
-	local half = landHalf(tier)
-	if half >= CLAIM_HALF - 6 then
-		return
-	end
-	local rng = Random.new(state.info.id * 7 + 5)
-	local placed = 0
-	for _ = 1, 240 do
-		if placed >= 26 then
-			break
-		end
-		local x = rng:NextNumber(-CLAIM_HALF + 5, CLAIM_HALF - 5)
-		local z = rng:NextNumber(-CLAIM_HALF + 5, CLAIM_HALF - 5)
-		local clearOfGate = math.abs(x) > GATE_GAP + 6 or z > -CLAIM_HALF + 30
-		if (math.abs(x) > half + 5 or math.abs(z) > half + 5) and clearOfGate then
-			placed += 1
-			local at = worldCF(state, x, 0, z, rng:NextNumber(0, math.pi * 2))
-			local roll = rng:NextNumber()
-			if roll < 0.28 then
-				boulder(folder, at, rng, rng:NextNumber(1.4, 2.8))
-				flowers(folder, at * CFrame.new(-1.6, 0, 0.6), rng, 0.9)
-			elseif roll < 0.62 then
-				bush(folder, at, rng, rng:NextNumber(0.8, 1.3))
-			else
-				flowers(folder, at, rng, rng:NextNumber(0.9, 1.2))
-				flowers(folder, at * CFrame.new(rng:NextNumber(0.8, 1.6), 0, rng:NextNumber(-1, 1)), rng, 0.8)
-			end
-		end
 	end
 end
 
@@ -535,7 +466,6 @@ local function buildSign(state: PlotState)
 		post.CanQuery = false -- never blocks build-mode raycasts
 		Build.cylinder({ Name = "Finial", Height = 0.22, Diameter = 0.82, CFrame = base * CFrame.new(sx, 5.31, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
 		Build.cylinder({ Name = "Finial", Height = 0.14, Diameter = 0.46, CFrame = base * CFrame.new(sx, 5.49, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
-		bush(sign, base * CFrame.new(sx + (if sx > 0 then 0.9 else -0.9), 0, 0.2), rng, 0.65)
 	end
 	-- Timber backing (a rounded "pill" one rim wider than the board).
 	Build.part({ Name = "Backing", Size = Vector3.new(boardW, boardH + 0.36, 0.2), CFrame = base * CFrame.new(0, boardY, 0.22), Material = Enum.Material.Wood, Color = timber, decor = true, Parent = sign })
@@ -552,10 +482,6 @@ local function buildSign(state: PlotState)
 	addSignGui(board, Enum.NormalId.Front, title, subtitle)
 	local backing = sign:FindFirstChild("Backing") :: BasePart
 	addSignGui(backing, Enum.NormalId.Back, title, subtitle)
-	-- Wildflowers at the foot.
-	for _, fx in { -1.6, 0.2, 1.8 } do
-		flowers(sign, base * CFrame.new(fx + rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.9, -0.5)), rng, 0.9)
-	end
 	sign.WorldPivot = base
 	sign.Parent = state.model
 	state.sign = sign
@@ -697,12 +623,18 @@ PlotService.frontSpawnCFrame = function(plotId: number)
 	return frontSpawnCFrame(plots[plotId])
 end
 
+-- Teleport CFrames are "3 studs above the intended ground point". The
+-- character is stood on the REAL ground there instead: a downward raycast
+-- against the terrain finds the visible surface, and the pivot height comes
+-- from the character's own rig (HipHeight), so no avatar ends up in the
+-- ground. Without a terrain hit (offline tests) the intended point is used.
 local function moveCharacter(player: any, cf: CFrame): boolean
 	local character = player.Character
 	if typeof(character) ~= "Instance" or not character:IsA("Model") then
 		return false
 	end
-	character:PivotTo(cf)
+	local groundPoint = cf.Position - Vector3.new(0, 3, 0)
+	character:PivotTo(Ground.characterCFrame(character, groundPoint, cf.LookVector))
 	return true
 end
 
@@ -1215,10 +1147,21 @@ Net.register("TeleportHome", function(player)
 	return { ok = true, noStateChange = true }
 end)
 
+-- "market" lands this far south of the market centre (on the walkway).
+PlotService.MARKET_TELEPORT_RADIUS = 58
+
 -- Where TeleportToShop puts a player (CFrame of the character pivot, 3 studs
 -- above the ground, facing the shop), or nil for an unknown shop id.
 function PlotService.shopTeleportCFrame(shopId: string): CFrame?
 	local up = Vector3.new(0, 3, 0)
+	if shopId == "market" then
+		-- Straight into the market square: on the south walkway inside the
+		-- entrance arch, facing the fountain.
+		local c = WorldLayout.MARKET_CENTER
+		local ground = Vector3.new(c.X, WorldLayout.GROUND_Y, c.Z + PlotService.MARKET_TELEPORT_RADIUS)
+		local target = Vector3.new(c.X, ground.Y, c.Z)
+		return CFrame.lookAt(ground + up, target + up)
+	end
 	if shopId == "square" then
 		local spawn = WorldLayout.SPAWN_CFRAME
 		local p = spawn.Position

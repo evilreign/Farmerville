@@ -1,26 +1,36 @@
 -- Market.luau
--- Builds the farmers market in the middle of Farmerville (round 3): a cosy
--- open-air square with a stone fountain, five timber market stalls with
--- striped canopies (one per shop in Config/Shops.luau), shopkeeper NPCs with
--- shop prompts, garlands of string lights and bunting across the walkways,
--- cafe tables, a produce cart, hay and crates. Trees, bushes, flowers and
--- lamps come from imported assets (Shared.Util.Assets); if they are not
--- imported yet, none are placed (no placeholder geometry, no spheres).
+-- Builds the farmers market in the middle of Farmerville: a cosy open-air
+-- square paved in soft warm brick (terrain Brick with a pale Cobblestone edge
+-- ring; the paved lane round it fades into the dirt paths), a stone fountain,
+-- five market stalls (one per shop in Config/Shops.luau), shopkeepers with
+-- shop prompts, garlands of string lights and bunting, cafe tables, a produce
+-- cart, hay and crates. There is NO nature in the market (no trees, bushes,
+-- flowers, grass tufts or rocks); lamps come from imported assets.
+--
+-- Imported assets (docs/ASSETS.md) replace the part-built versions when they
+-- exist in ReplicatedStorage.Assets: Stalls/Stall_<Shop> (title written on
+-- its "Sign" part), NPCs/NPC_<Shop> (static figures; an invisible
+-- HumanoidRootPart carries the shop prompt), Props/Market_Fountain (its
+-- "Water" part is made to look like water) and Props/Prop_* (benches, carts,
+-- crates, barrels, sacks, baskets, planters, notice board, bunting poles, a
+-- market sign), scattered round the stalls and the plaza edge. Assets import
+-- facing +Z and are turned so their fronts face the market centre.
 --
 -- Usage (server):  require(script.Parent.Market).build(workspace)
 --
 -- Layout (top view, +X east, +Z south, origin = market centre):
 --   * Everything lives inside WorldLayout.MARKET_INNER_RADIUS (87).
---   * Fountain at the centre (rim radius ~11.5), benches and planters at r 19.
+--   * Fountain at the centre (rim radius ~11.5), benches at r 20.
 --   * Five stalls on a ring of radius 38, each facing the centre. Stall k sits
 --     at angle 36 - (k - 1) * 72 degrees, where angle = atan2(x, z) (0 = south,
 --     towards spawn).
 --   * Five open walkways at the multiples of 72 degrees (between the stalls)
 --     lead from the lane to the fountain; the south one has the entrance arch.
---   * Behind each stall (r 48..84) a themed cluster of props and plants.
+--   * Behind each stall (r 48..84) a themed cluster of props.
 --
 -- Output (Studio-editable: every container is a Folder, every object is one
--- Model with a PrimaryPart "Root" whose pivot sits on the ground):
+-- Model; part-built ones have a PrimaryPart "Root" whose pivot sits on the
+-- ground):
 --   Market (Folder)
 --     Stalls     Models "Stall_<shopId>" (attribute ShopId)
 --     NPCs       NPC Models (attribute ShopId; HumanoidRootPart has a
@@ -28,11 +38,10 @@
 --     ShopSpots  invisible Parts named by shop id (attribute ShopId), on the
 --                ground ~8 studs in front of each counter, LookVector pointing
 --                at the NPC. Used for teleporting players to shops.
---     Decor      fountain, arch, benches, planters, cafe sets, carts, crates,
---                garlands... one Model each
---     Plants     imported tree / bush / flower assets (one Model each)
+--     Decor      fountain, arch, benches, cafe sets, carts, crates, garlands,
+--                props... one Model each
 --     Lamps      imported lamp assets
---     Paving     loose flagstone Parts
+--     Paving     loose flagstone Parts (a pale ring round the fountain)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -269,19 +278,74 @@ local function surfaceText(p: BasePart, face: Enum.NormalId, text: string, color
 end
 
 -------------------------------------------------------------------------------
--- Imported assets (plants and lamps). Nothing is placed when the category is
--- empty.
+-- Imported assets. The market is a brick plaza: NO nature assets (trees,
+-- bushes, flowers, grass, rocks) are placed anywhere in it. Lamps, and the
+-- market's own building/prop assets (Stalls, NPCs, Props; see docs/ASSETS.md)
+-- are used when they have been imported, otherwise the part-built versions.
 -------------------------------------------------------------------------------
 
 local folders: { [string]: Instance } = {}
 
-local function plant(category: string, pos: Vector3, height: number, contains: string?, spread: number?)
-	return Assets.place(category, rng, pos, {
-		contains = contains,
-		height = height,
-		scaleRange = NumberRange.new(1 - (spread or 0.12), 1 + (spread or 0.12)),
-		parent = folders.Plants,
-	})
+-- Shop id -> imported asset names.
+Market.STALL_ASSETS = { decor = "Stall_Decor", fences = "Stall_Fences", water = "Stall_Water", feed = "Stall_Food", builder = "Stall_Builder" }
+Market.NPC_ASSETS = { decor = "NPC_Decor", fences = "NPC_Fences", water = "NPC_Water", feed = "NPC_Food", builder = "NPC_Builder" }
+
+local function templateSize(template: Instance): Vector3
+	if template:IsA("Model") then
+		local _, size = template:GetBoundingBox()
+		return size
+	elseif template:IsA("BasePart") then
+		return template.Size
+	end
+	return Vector3.zero
+end
+
+-- Scale that brings a template to roughly `want` studs (its widest horizontal
+-- side, or its height when byHeight). Assets made at the right size keep
+-- scale 1; only ones that are far off (outside 0.5x..2x) are rescaled.
+local function fitScale(template: Instance, want: number?, byHeight: boolean?): number
+	if not want then
+		return 1
+	end
+	local size = templateSize(template)
+	local have = if byHeight then size.Y else math.max(size.X, size.Z)
+	if have <= 0 then
+		return 1
+	end
+	local ratio = want / have
+	if ratio > 2 or ratio < 0.5 then
+		return ratio
+	end
+	return 1
+end
+
+-- Places an imported asset with its base on the ground CFrame `base`, its
+-- front facing base.LookVector (assets import facing +Z, so they are turned
+-- half a turn). Returns the new Model (its own object in `folder`).
+local function spawnAsset(template: Instance, base: CFrame, folder: Instance, name: string?, want: number?, byHeight: boolean?): Model
+	local m = Assets.spawn(template, base * CFrame.Angles(0, PI, 0), fitScale(template, want, byHeight), folder)
+	if name then
+		m.Name = name
+	end
+	return m
+end
+
+-- An imported market prop by name (category Props), or nil.
+local function propTemplate(name: string): Instance?
+	return Assets.get("Props", name)
+end
+
+-- Places prop `name` at `base` if it has been imported; otherwise builds the
+-- part version with `fallback` (an object() builder) when one is given.
+local function propOr(name: string, base: CFrame, objName: string, fallback: (() -> ())?, want: number?): Model?
+	local t = propTemplate(name)
+	if t then
+		return spawnAsset(t, base, folders.Decor, objName, want)
+	end
+	if fallback then
+		return object(objName, folders.Decor, base, fallback)
+	end
+	return nil
 end
 
 -- Lamps: picks a template matching `contains`, sizes it by its kind (a garden
@@ -496,13 +560,6 @@ local function bench(base: CFrame, len: number?)
 	part({ Name = "Seat", Size = Vector3.new(L, 1.7, 1.6), CFrame = base * CFrame.new(0, 0.85, 0), Transparency = 1, CanQuery = false, CastShadow = false })
 end
 
--- Round stone planter with a soil top (plants come from assets).
-local function roundPlanter(center: Vector3, radius: number, height: number)
-	cyl({ Height = height, Diameter = radius * 2, CFrame = CFrame.new(center + Vector3.new(0, height / 2, 0)), Material = M.Limestone, Color = vary(COL.rock) })
-	cyl({ Height = 0.3, Diameter = radius * 2 + 0.5, CFrame = CFrame.new(center + Vector3.new(0, height - 0.1, 0)), Material = M.Limestone, Color = vary(COL.rockLight), decor = true })
-	cyl({ Height = 0.1, Diameter = radius * 2 - 0.6, CFrame = CFrame.new(center + Vector3.new(0, height + 0.06, 0)), Material = M.Sand, Color = vary(COL.soil), decor = true })
-end
-
 -- Terracotta pot with soil (a plant asset is placed on top separately).
 local function pot(base: CFrame, s: number)
 	cyl({ Height = 0.9 * s, Diameter = 1.0 * s, CFrame = base * CFrame.new(0, 0.45 * s, 0), Material = M.Plaster, Color = vary(COL.terracotta) })
@@ -510,20 +567,17 @@ local function pot(base: CFrame, s: number)
 	cyl({ Height = 0.06, Diameter = 0.9 * s, CFrame = base * CFrame.new(0, 0.95 * s, 0), Material = M.Sand, Color = vary(COL.soil), decor = true })
 end
 
--- A potted plant: the pot is a Decor object, the plant an asset on its soil.
-local function pottedPlant(base: CFrame, s: number)
-	object("FlowerPot", folders.Decor, base, function()
-		pot(base, s)
-	end)
-	plant("Flowers", (base * CFrame.new(0, 0.97 * s, 0)).Position, 1.6 * s, nil, 0.1)
-end
-
 -------------------------------------------------------------------------------
 -- Fountain (centre)
 -------------------------------------------------------------------------------
 
+-- Fountain water: a light, clear blue-green Glass sheet. (The old darker
+-- teal with reflectance read as a dark disc from most angles.)
+local WATER_LOOK = { Material = M.Glass, Color = rgb(150, 214, 220), Transparency = 0.35, Reflectance = 0.04 }
+Market.WATER_LOOK = WATER_LOOK
+
 local function waterDisc(y: number, d: number, h: number?)
-	cyl({ Name = "Water", Height = h or 0.2, Diameter = d, CFrame = CFrame.new(0, y, 0), Material = M.Glass, Color = COL.water, Transparency = 0.3, Reflectance = 0.08, decor = true })
+	cyl({ Name = "Water", Height = h or 0.2, Diameter = d, CFrame = CFrame.new(0, y, 0), Material = WATER_LOOK.Material, Color = WATER_LOOK.Color, Transparency = WATER_LOOK.Transparency, Reflectance = WATER_LOOK.Reflectance, decor = true })
 end
 
 local function waterCurtain(r: number, yTop: number, yBottom: number, count: number)
@@ -534,30 +588,11 @@ local function waterCurtain(r: number, yTop: number, yBottom: number, count: num
 			Size = Vector3.new(2 * PI * r / count * 0.98, yTop - yBottom, 0.08),
 			CFrame = CFrame.new(polar(a, r, GY + (yTop + yBottom) / 2)) * CFrame.Angles(0, a, 0),
 			Material = M.Glass,
-			Color = COL.waterLight,
-			Transparency = 0.55,
+			Color = rgb(196, 234, 240),
+			Transparency = 0.5,
 			decor = true,
 		})
 	end
-end
-
-local function dripRing(y: number, diameter: number, fall: number, rate: number)
-	local p = cyl({ Name = "DripRing", Height = 0.2, Diameter = diameter, CFrame = CFrame.new(0, y, 0), Transparency = 1, decor = true })
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Drips"
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Shape = Enum.ParticleEmitterShape.Cylinder
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-	e.Rate = rate
-	e.Lifetime = NumberRange.new(fall * 0.12, fall * 0.16)
-	e.Speed = NumberRange.new(0.3, 0.6)
-	e.Acceleration = Vector3.new(0, -18, 0)
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.1) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.9) })
-	e.Color = ColorSequence.new(rgb(225, 245, 252))
-	e.LightEmission = 0.3
-	e.Parent = p
 end
 
 local function buildFountain()
@@ -586,44 +621,17 @@ local function buildFountain()
 	cyl({ Height = 0.3, Diameter = 9.0, CFrame = CFrame.new(0, GY + 7.55, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
 	waterDisc(GY + 7.6, 8.0, 0.12)
 	waterCurtain(4.62, 7.5, 2.0, 14)
-	dripRing(GY + 7.4, 9.4, 5.5, 18)
 	-- Upper pedestal and bowl.
 	cyl({ Height = 2.6, Diameter = 1.4, CFrame = CFrame.new(0, GY + 8.8, 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
 	cyl({ Height = 0.4, Diameter = 1.9, CFrame = CFrame.new(0, GY + 8.0, 0), Material = M.Limestone, Color = vary(COL.rockLight), decor = true })
 	cyl({ Height = 0.6, Diameter = 4.6, CFrame = CFrame.new(0, GY + 10.3, 0), Material = M.Limestone, Color = vary(COL.rockLight) })
 	waterDisc(GY + 10.62, 4.1, 0.08)
 	waterCurtain(2.42, 10.55, 7.6, 10)
-	dripRing(GY + 10.4, 5.0, 3, 10)
 	-- Finial with a soft upward spray.
 	cyl({ Height = 0.9, Diameter = 0.8, CFrame = CFrame.new(0, GY + 11.0, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
-	local spout = cyl({ Name = "Spout", Height = 0.5, Diameter = 1.1, CFrame = CFrame.new(0, GY + 11.6, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
-	local spray = Instance.new("ParticleEmitter")
-	spray.Name = "Spray"
-	spray.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	spray.Rate = 16
-	spray.Lifetime = NumberRange.new(0.8, 1.2)
-	spray.Speed = NumberRange.new(5, 7)
-	spray.SpreadAngle = Vector2.new(14, 14)
-	spray.Acceleration = Vector3.new(0, -20, 0)
-	spray.EmissionDirection = Enum.NormalId.Top
-	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.12) })
-	spray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
-	spray.Color = ColorSequence.new(rgb(225, 245, 252))
-	spray.LightEmission = 0.35
-	spray.Parent = spout
-	local mistPart = part({ Name = "Sparkle", Size = Vector3.new(16, 0.2, 16), CFrame = CFrame.new(0, GY + 2.3, 0), Transparency = 1, decor = true })
-	local mist = Instance.new("ParticleEmitter")
-	mist.Name = "Sparkle"
-	mist.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	mist.Rate = 5
-	mist.Lifetime = NumberRange.new(0.8, 1.4)
-	mist.Speed = NumberRange.new(0.3, 1.0)
-	mist.EmissionDirection = Enum.NormalId.Top
-	mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0) })
-	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
-	mist.Color = ColorSequence.new(rgb(240, 250, 255))
-	mist.LightEmission = 0.5
-	mist.Parent = mistPart
+	-- (No particle sprays: the built-in sparkle texture showed as small dark
+	-- squares in play tests. The water curtains carry the look.)
+	cyl({ Name = "Spout", Height = 0.5, Diameter = 1.1, CFrame = CFrame.new(0, GY + 11.6, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
 	local glow = part({ Name = "UnderGlow", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(0, GY + 2.6, 0), Transparency = 1, decor = true })
 	pointLight(glow, 16, 0.6)
 end
@@ -939,9 +947,6 @@ PROPS.decor = function(L, shop)
 			part({ Size = Vector3.new(0.3, 3.4, 0.3), CFrame = standBase * CFrame.new(x, 1.7, 0.9), Material = M.Wood, Color = vary(COL.timber), decor = true })
 		end
 	end)
-	for i = 0, 2 do
-		plant("Flowers", (standBase * CFrame.new((i - 1) * 0.3, 1.02 + i * 1.1 + 0.6, i * 0.5)).Position, 1.0, nil, 0.1)
-	end
 	local _ = shop
 end
 
@@ -1090,9 +1095,56 @@ PROPS.builder = function(L, _shop)
 	end)
 end
 
+-- Imported stall (Stall_<Shop>): same spot and facing as the part-built one,
+-- with the shop title on the front face of its "Sign" MeshPart. A few market
+-- props (when imported) stand beside it. Returns nil if not imported.
+local function assetStall(k: number, shop: any, parent: Instance, frame: CFrame): Model?
+	local template = Assets.get("Stalls", Market.STALL_ASSETS[shop.id] or "")
+	if not template then
+		return nil
+	end
+	local m = spawnAsset(template, frame, parent, "Stall_" .. shop.id, HALF_W * 2 + 1)
+	Market.styleFountainWater(m) -- e.g. the water stall's trough
+	m:SetAttribute("ShopId", shop.id)
+	m:SetAttribute("Stall", k)
+	m:SetAttribute("FromAsset", true)
+	local sign = m:FindFirstChild("Sign", true)
+	if sign and sign:IsA("BasePart") then
+		-- The asset's front is its +Z side: the Back face of the MeshPart.
+		surfaceText(sign, Enum.NormalId.Back, shop.title, COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
+	end
+	return m
+end
+
+-- Market props beside a stall's front corners (only the imported ones).
+local STALL_SIDE_PROPS = {
+	decor = { "Prop_Basket_Produce", "Prop_Crate_A" },
+	fences = { "Prop_Crate_Stack", "Prop_Barrel" },
+	water = { "Prop_Barrel", "Prop_Crate_A" },
+	feed = { "Prop_Sack_Pile", "Prop_Basket_Produce" },
+	builder = { "Prop_Crate_Stack", "Prop_Sack_Pile" },
+}
+local function stallSideProps(shop: any, frame: CFrame)
+	local list = STALL_SIDE_PROPS[shop.id] or { "Prop_Crate_A", "Prop_Barrel" }
+	for i, name in list do
+		local t = propTemplate(name)
+		if t then
+			local sx = if i == 1 then 1 else -1
+			local base = frame * CFrame.new(sx * (HALF_W + 2.6), 0, -2.4) * CFrame.Angles(0, math.rad(sx * -20 + rng:NextNumber(-8, 8)), 0)
+			spawnAsset(t, base, folders.Decor, string.gsub(name, "^Prop_", ""), nil)
+		end
+	end
+end
+
 local function buildStall(k: number, shop: any, parent: Instance, frame: CFrame): Model
 	local function L(x: number, y: number, z: number): CFrame
 		return frame * CFrame.new(x, y, z)
+	end
+	local fromAsset = assetStall(k, shop, parent, frame)
+	if fromAsset then
+		-- (The part-built stall has its own floor displays at these spots.)
+		stallSideProps(shop, frame)
+		return fromAsset
 	end
 	local m = object("Stall_" .. shop.id, parent, frame, function()
 		stallFrame(L, shop)
@@ -1108,9 +1160,6 @@ local function buildStall(k: number, shop: any, parent: Instance, frame: CFrame)
 	end)
 	m:SetAttribute("ShopId", shop.id)
 	m:SetAttribute("Stall", k)
-	-- Flowers at the stall's front corners (assets).
-	plant("Flowers", L(8.2, 0, 1.4).Position, 1.6)
-	plant("Flowers", L(-8.0, 0, 1.6).Position, 1.6)
 	return m
 end
 
@@ -1220,7 +1269,100 @@ local function rigBottom(rig: Model): number?
 	return low
 end
 
-local function buildNPC(k: number, shop: any, parent: Instance, frame: CFrame): Model
+-- Name tag and the shop ProximityPrompt ("ShopPrompt", attribute ShopId) on
+-- the NPC's HumanoidRootPart: ShopWindow opens from the prompt and measures
+-- the distance to its parent part, so both NPC kinds work the same way.
+local function shopUI(rig: Model, shop: any, hrp: BasePart, head: BasePart?, tagOffset: number)
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.new(8, 0, 2, 0)
+	tag.StudsOffset = Vector3.new(0, tagOffset, 0)
+	tag.MaxDistance = 60
+	tag.AlwaysOnTop = false
+	tag.LightInfluence = 0
+	tag.Adornee = head or hrp
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "NpcName"
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Size = UDim2.fromScale(1, 0.58)
+	nameLabel.FontFace = Font.fromEnum(SIGN_FONT)
+	nameLabel.TextScaled = true
+	nameLabel.Text = shop.npcName
+	nameLabel.TextColor3 = rgb(255, 252, 240)
+	nameLabel.TextStrokeColor3 = rgb(40, 56, 48)
+	nameLabel.TextStrokeTransparency = 0.25
+	nameLabel.Parent = tag
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Name = "ShopTitle"
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Position = UDim2.fromScale(0, 0.6)
+	titleLabel.Size = UDim2.fromScale(1, 0.4)
+	titleLabel.FontFace = Font.fromEnum(SIGN_FONT)
+	titleLabel.TextScaled = true
+	titleLabel.Text = shop.open and shop.title or (shop.title .. " (soon)")
+	titleLabel.TextColor3 = rgb(236, 248, 226)
+	titleLabel.TextStrokeColor3 = rgb(40, 56, 48)
+	titleLabel.TextStrokeTransparency = 0.35
+	titleLabel.Parent = tag
+	tag.Parent = head or hrp
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ShopPrompt"
+	prompt.ActionText = shop.open and "Shop" or "Coming soon"
+	prompt.ObjectText = shop.title
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("ShopId", shop.id)
+	prompt.Parent = hrp
+
+end
+
+-- Imported shopkeeper figure (NPC_<Shop>), standing behind the counter and
+-- facing the customers. An invisible anchored "HumanoidRootPart" carries the
+-- prompt, so shops open exactly like with the part-built rigs. nil if the
+-- asset was not imported.
+local function assetNPC(k: number, shop: any, parent: Instance, frame: CFrame, floorY: number): Model?
+	local template = Assets.get("NPCs", Market.NPC_ASSETS[shop.id] or "")
+	if not template then
+		return nil
+	end
+	local base = CFrame.new((frame * CFrame.new(0, 0, NPC_Z)).Position.X, floorY, (frame * CFrame.new(0, 0, NPC_Z)).Position.Z) * frame.Rotation
+	local m = spawnAsset(template, base, parent, shop.npcName, 5.4, true)
+	m:SetAttribute("ShopId", shop.id)
+	m:SetAttribute("Stall", k)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanTouch = false
+		end
+	end
+	local cf, size = m:GetBoundingBox()
+	local bottom = cf.Position.Y - size.Y / 2
+	local hrp = Build.part({
+		Name = "HumanoidRootPart",
+		Size = Vector3.new(2, 2, 1),
+		CFrame = CFrame.new(cf.Position.X, bottom + 3, cf.Position.Z) * frame.Rotation,
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	hrp.Anchored = true
+	m.PrimaryPart = hrp
+	local head = m:FindFirstChild("Head", true)
+	local headPart = if head and head:IsA("BasePart") then head else nil
+	local top = cf.Position.Y + size.Y / 2
+	shopUI(m, shop, hrp, headPart, if headPart then 2.8 else (top - hrp.Position.Y) + 1.2)
+	return m
+end
+
+local function buildNPC(k: number, shop: any, parent: Instance, frame: CFrame, stallFromAsset: boolean?): Model
+	local deckY = frame.Position.Y + DECK_TOP
+	local fromAsset = assetNPC(k, shop, parent, frame, if stallFromAsset then frame.Position.Y else deckY)
+	if fromAsset then
+		return fromAsset
+	end
 	local rig = makeRig(shop)
 	rig.Name = shop.npcName
 	rig:SetAttribute("ShopId", shop.id)
@@ -1263,48 +1405,7 @@ local function buildNPC(k: number, shop: any, parent: Instance, frame: CFrame): 
 		Build.part({ Name = "ApronBib", Size = Vector3.new(1.1, 0.9, 0.08), CFrame = base * CFrame.new(0, 0.95, -0.6), Material = M.Fabric, Color = apron, decor = true, Parent = rig })
 	end
 
-	local tag = Instance.new("BillboardGui")
-	tag.Name = "NameTag"
-	tag.Size = UDim2.new(8, 0, 2, 0)
-	tag.StudsOffset = Vector3.new(0, 2.8, 0)
-	tag.MaxDistance = 60
-	tag.AlwaysOnTop = false
-	tag.LightInfluence = 0
-	tag.Adornee = head or hrp
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Name = "NpcName"
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Size = UDim2.fromScale(1, 0.58)
-	nameLabel.FontFace = Font.fromEnum(SIGN_FONT)
-	nameLabel.TextScaled = true
-	nameLabel.Text = shop.npcName
-	nameLabel.TextColor3 = rgb(255, 252, 240)
-	nameLabel.TextStrokeColor3 = rgb(40, 56, 48)
-	nameLabel.TextStrokeTransparency = 0.25
-	nameLabel.Parent = tag
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Name = "ShopTitle"
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.Position = UDim2.fromScale(0, 0.6)
-	titleLabel.Size = UDim2.fromScale(1, 0.4)
-	titleLabel.FontFace = Font.fromEnum(SIGN_FONT)
-	titleLabel.TextScaled = true
-	titleLabel.Text = shop.open and shop.title or (shop.title .. " (soon)")
-	titleLabel.TextColor3 = rgb(236, 248, 226)
-	titleLabel.TextStrokeColor3 = rgb(40, 56, 48)
-	titleLabel.TextStrokeTransparency = 0.35
-	titleLabel.Parent = tag
-	tag.Parent = head or hrp
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "ShopPrompt"
-	prompt.ActionText = shop.open and "Shop" or "Coming soon"
-	prompt.ObjectText = shop.title
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	prompt:SetAttribute("ShopId", shop.id)
-	prompt.Parent = hrp
+	shopUI(rig, shop, hrp, head, 2.8)
 	return rig
 end
 
@@ -1460,9 +1561,9 @@ local function entranceArch(frame: CFrame)
 	end
 end
 
--- Rounded flagstones: a ring around the fountain plaza and stepping stones
--- along each walkway (loose parts).
-local function flagstones(folder: Instance, gapAngles: { number })
+-- Rounded pale flagstones inlaid in the brick: a soft ring around the
+-- fountain (loose parts).
+local function flagstones(folder: Instance)
 	local function stone(p: Vector3, d: number)
 		cyl({ Name = "Flagstone", Height = 0.3, Diameter = d, CFrame = CFrame.new(p.X, GY, p.Z), Material = M.Limestone, Color = vary(COL.stoneCream:Lerp(COL.rockLight, rng:NextNumber(0, 0.6)), 0.01, 0.03, 0.04), decor = true, Parent = folder })
 	end
@@ -1473,30 +1574,53 @@ local function flagstones(folder: Instance, gapAngles: { number })
 			stone(polar(a + 0.13, 17.6 + rng:NextNumber(-0.6, 0.6)), rng:NextNumber(1.8, 2.6))
 		end
 	end
-	for _, a in gapAngles do
-		local r = 22
-		local k = 0
-		while r < 84 do
-			local side = (k % 2 == 0) and 1.2 or -1.2
-			local p = polar(a, r) + Vector3.new(math.cos(a), 0, -math.sin(a)) * side
-			stone(p, rng:NextNumber(2.4, 3.3))
-			r += rng:NextNumber(6, 8)
-			k += 1
-		end
-	end
 end
 
+-- The market floor: a soft warm brick plaza (terrain Brick, tinted by
+-- Atmosphere.MATERIAL_COLORS) with a neat pale Cobblestone edge ring at the
+-- market's rim. The lane round it is Cobblestone too (Terrain.luau), fading
+-- into the sandy dirt paths that lead in. Each layer is one full voxel layer
+-- (Y -4..0) so the surface sits exactly at ground level.
+Market.PLAZA_MATERIAL = Enum.Material.Brick
+Market.PLAZA_EDGE_MATERIAL = Enum.Material.Cobblestone
+Market.PLAZA_EDGE_WIDTH = 3.5
 local function paveTerrain()
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
 	if not terrain then
 		return
 	end
 	local ok, err = pcall(function()
-		terrain:FillCylinder(CFrame.new(0, GY + 8, 0), 16, INNER_R, Enum.Material.Air)
-		terrain:FillCylinder(CFrame.new(0, GY - 2, 0), 4, INNER_R, Enum.Material.Sandstone)
+		terrain:FillCylinder(CFrame.new(0, GY + 8, 0), 16, INNER_R + 1, Enum.Material.Air)
+		terrain:FillCylinder(CFrame.new(0, GY - 2, 0), 4, INNER_R + 1, Market.PLAZA_EDGE_MATERIAL)
+		terrain:FillCylinder(CFrame.new(0, GY - 2, 0), 4, INNER_R + 1 - Market.PLAZA_EDGE_WIDTH, Market.PLAZA_MATERIAL)
 	end)
 	if not ok then
 		warn("[Market] terrain paving failed:", err)
+	end
+end
+
+-- Makes an imported asset's "Water" part(s) (the fountain's basin, the water
+-- stall's trough) read as clear water.
+function Market.styleFountainWater(fountain: Instance)
+	for _, d in fountain:GetDescendants() do
+		if d:IsA("BasePart") and string.find(string.lower(d.Name), "water", 1, true) then
+			local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+			if sa then
+				sa:Destroy()
+			end
+			if d:IsA("MeshPart") then
+				pcall(function()
+					d.TextureID = ""
+				end)
+			end
+			d.Material = WATER_LOOK.Material
+			d.Color = WATER_LOOK.Color
+			d.Transparency = WATER_LOOK.Transparency
+			d.Reflectance = WATER_LOOK.Reflectance
+			d.CanCollide = false
+			d.CastShadow = false
+			d:SetAttribute("FV_Styled", true) -- keep this exact look (Style skips it)
+		end
 	end
 end
 
@@ -1526,6 +1650,8 @@ end
 
 -- A themed cluster behind stall k (between the stall back and the lane),
 -- clear of the walkways at the gap angles (+-36 degrees from the stall).
+-- No plants: the market is a brick plaza. Imported props replace the part
+-- builds where they exist (bench, barrel, cart, crate stack, notice board).
 local function backCluster(k: number, shop: any)
 	local angle = stallAngle(k)
 	local D = folders.Decor
@@ -1535,20 +1661,21 @@ local function backCluster(k: number, shop: any)
 	local function atCF(dAngleDeg: number, r: number, away: boolean?): CFrame
 		return polarCF(angle + math.rad(dAngleDeg), r, away)
 	end
+	local function benchAt(b: CFrame)
+		propOr("Prop_Bench", b, "Bench", function()
+			bench(b, 5)
+		end, 5.5)
+	end
 	local kind = (k - 1) % 5 + 1
 	if kind == 1 then
-		-- Shady blossom tree with a bench and a cafe table.
-		plant("Trees", at(2, 66), 22, "Blossom")
-		local b = atCF(13, 58, true)
-		object("Bench", D, b, function()
-			bench(b, 5)
-		end)
+		-- A bench and a cafe table.
+		benchAt(atCF(13, 58, true))
 		local c = at(-14, 70)
 		object("CafeTable", D, CFrame.new(c), function()
 			cafeSet(c, true, BUNTING[1])
 		end)
 	elseif kind == 2 then
-		-- Cafe corner: two tables with umbrellas, a barrel and a pot.
+		-- Cafe corner: two tables with umbrellas and a barrel.
 		for i, spot in { { -10, 60 }, { 9, 68 } } do
 			local c = at(spot[1], spot[2])
 			object("CafeTable", D, CFrame.new(c), function()
@@ -1556,74 +1683,56 @@ local function backCluster(k: number, shop: any)
 			end)
 		end
 		local bc = CFrame.new(at(-1, 76))
-		object("Barrel", D, bc, function()
+		propOr("Prop_Barrel", bc, "Barrel", function()
 			barrel(bc, 0.9, "apples")
 		end)
-		pottedPlant(CFrame.new(at(4, 78)), 1.3)
-		plant("Trees", at(-14, 78), 20, "Young")
 	elseif kind == 3 then
-		-- Produce cart and a tree.
+		-- Produce cart and a water trough.
 		local cc = atCF(-8, 62) * CFrame.Angles(0, PI / 2, 0)
-		object("ProduceCart", D, cc, function()
+		propOr("Prop_Cart", cc, "ProduceCart", function()
 			produceCart(cc)
-		end)
-		plant("Trees", at(10, 72), 24, nil)
+		end, 9)
 		local tb = atCF(6, 58, true)
 		object("WaterTrough", D, tb, function()
 			trough(tb, 4.0, true)
 		end)
 	elseif kind == 4 then
-		-- Hay bales, barrels and crates of produce, an autumn tree.
+		-- Hay bales, barrels and crates of produce.
 		local hb = atCF(-7, 62) * CFrame.Angles(0, 0.3, 0)
 		object("RoundBales", D, hb, function()
 			roundBale(hb, 3.2)
 			roundBale(hb * CFrame.new(0, 0, 3.4) * CFrame.Angles(0, -0.5, 0), 3.0)
 		end)
 		local bb = CFrame.new(at(7, 61))
-		object("Barrels", D, bb, function()
+		propOr("Prop_Barrel", bb, "Barrels", function()
 			barrel(bb, 1.0, "carrots")
 			barrel(bb * CFrame.new(2.1, 0, 1.0), 0.9, "water")
 		end)
 		local cb = atCF(11, 71)
-		object("ProduceCrates", D, cb, function()
+		propOr("Prop_Crate_Stack", cb, "ProduceCrates", function()
 			crate(cb * CFrame.new(0, 0.8, 0), Vector3.new(2.6, 1.6, 1.8), "carrots")
 			crate(cb * CFrame.new(2.8, 0.8, 0.4) * CFrame.Angles(0, jit(10), 0), Vector3.new(2.6, 1.6, 1.8), "apples")
 			crate(cb * CFrame.new(1.4, 2.4, 0.2) * CFrame.Angles(0, jit(10), 0), Vector3.new(2.4, 1.4, 1.6), "potatoes")
 		end)
-		plant("Trees", at(-2, 76), 24, "Autumn")
-		local b = atCF(-14, 72, true)
-		object("Bench", D, b, function()
-			bench(b, 5)
-		end)
+		benchAt(atCF(-14, 72, true))
 	else
-		-- A bench under a tree, a cafe table and a chalkboard of the week's news.
-		plant("Trees", at(-4, 70), 24, "Broadleaf")
-		local b = atCF(8, 60, true)
-		object("Bench", D, b, function()
-			bench(b, 5)
-		end)
+		-- A bench, a cafe table and a board of the week's news.
+		benchAt(atCF(8, 60, true))
 		local c = at(13, 72)
 		object("CafeTable", D, CFrame.new(c), function()
 			cafeSet(c, true, BUNTING[3])
 		end)
 		local cbd = atCF(-14, 60, true)
-		object("Chalkboard", D, cbd, function()
+		propOr("Prop_NoticeBoard", cbd, "Chalkboard", function()
 			chalkboard(cbd, "Fresh stock\nevery day!")
 		end)
 	end
-	-- Soft border toward the lane: bushes and flowers, leaving walkways open.
-	for _, d in { -20, -10, 0, 10, 20 } do
-		local p = at(d + rng:NextNumber(-2, 2), 83)
-		if rng:NextNumber() < 0.55 then
-			plant("Bushes", p, rng:NextNumber(3, 4.2))
-		else
-			plant("Flowers", p, 1.8)
-			plant("Flowers", p + Vector3.new(rng:NextNumber(-1.8, 1.8), 0, rng:NextNumber(-1.8, 1.8)), 1.5)
-		end
+	-- Extra imported props along the back of the cluster, if any.
+	local extras = { "Prop_Crate_A", "Prop_Sack_Pile", "Prop_Basket_Produce", "Prop_Barrel", "Prop_Planter" }
+	local name = extras[(k - 1) % #extras + 1]
+	if propTemplate(name) then
+		propOr(name, atCF(-2 + rng:NextNumber(-3, 3), 80, true) * CFrame.Angles(0, jit(25), 0), string.gsub(name, "^Prop_", ""), nil)
 	end
-	-- Flowers along the stall's back corners.
-	plant("Flowers", at(-11, 47), 1.6)
-	plant("Flowers", at(11, 47), 1.6)
 	local _ = shop
 end
 
@@ -1639,28 +1748,28 @@ function Market.build(parent: Instance?): Folder
 	local npcs = Build.folder("NPCs", model)
 	local spots = Build.folder("ShopSpots", model)
 	folders.Decor = Build.folder("Decor", model)
-	folders.Plants = Build.folder("Plants", model)
 	folders.Lamps = Build.folder("Lamps", model)
 	local paving = Build.folder("Paving", model)
 	local D = folders.Decor
 
+	-- Fountain: the imported Market_Fountain if there is one, else the part build.
 	local base0 = CFrame.new(CENTER)
-	object("Fountain", D, base0, buildFountain)
-	-- Planting ring round the fountain step (assets).
-	for i = 0, 9 do
-		local a = i * 2 * PI / 10 + jit(6)
-		if i % 2 == 0 then
-			plant("Bushes", polar(a, 12.6), 3.2)
-		else
-			plant("Flowers", polar(a, 12.4), 1.8)
-		end
+	local fountainT = propTemplate("Market_Fountain")
+	if fountainT then
+		-- Front towards the entrance arch (south, +Z).
+		local f = spawnAsset(fountainT, CFrame.lookAt(CENTER, CENTER + Vector3.new(0, 0, 1)), D, "Fountain", 21)
+		Market.styleFountainWater(f)
+	else
+		object("Fountain", D, base0, buildFountain)
 	end
 
+	local stallFromAsset: { [number]: boolean } = {}
 	for _, shop in Shops do
 		local k = shop.stall
 		local frame = stallFrameCF(k)
-		buildStall(k, shop, stalls, frame)
-		local npc = buildNPC(k, shop, npcs, frame)
+		local stall = buildStall(k, shop, stalls, frame)
+		stallFromAsset[k] = stall:GetAttribute("FromAsset") == true
+		local npc = buildNPC(k, shop, npcs, frame, stallFromAsset[k])
 		-- Teleport spot on the ground ~8 studs in front of the counter, facing the NPC.
 		local spotPos = (frame * CFrame.new(0, 0.1, COUNTER_Z - 0.9 - 8)).Position
 		local npcPos = (npc.PrimaryPart :: BasePart).CFrame.Position
@@ -1678,14 +1787,16 @@ function Market.build(parent: Instance?): Folder
 		backCluster(k, shop)
 	end
 
-	-- Garlands across each walkway between neighbouring stalls' front posts.
+	-- Garlands across each walkway between neighbouring part-built stalls'
+	-- front posts (imported stalls have their own shapes, so bunting poles
+	-- mark their walkways instead).
 	local used: { [number]: boolean } = {}
 	for _, shop in Shops do
 		used[shop.stall] = true
 	end
 	for k = 1, STALL_COUNT do
 		local k2 = k % STALL_COUNT + 1
-		if used[k] and used[k2] then
+		if used[k] and used[k2] and not stallFromAsset[k] and not stallFromAsset[k2] then
 			local f1 = stallFrameCF(k)
 			local f2 = stallFrameCF(k2)
 			-- Stall k's left post (x = -POST_X) neighbours stall k+1's right post (x = +POST_X).
@@ -1701,21 +1812,17 @@ function Market.build(parent: Instance?): Folder
 		end
 	end
 
-	-- Benches and planters around the fountain at the stall angles (the
-	-- walkway ends stay open).
+	-- Benches round the fountain at the stall angles (the walkway ends stay
+	-- open); imported planters (no plants of their own) alternate with them.
 	for k = 1, STALL_COUNT do
 		local a = stallAngle(k)
-		if k % 2 == 1 then
-			local b = polarCF(a, 20)
-			object("Bench", D, b, function()
-				bench(b, 6)
-			end)
+		local b = polarCF(a, 20)
+		if k % 2 == 0 and propTemplate("Prop_Planter") then
+			propOr("Prop_Planter", b, "Planter", nil)
 		else
-			local c = polar(a, 20)
-			object("Planter", D, CFrame.new(c), function()
-				roundPlanter(c, 2.2, 1.3)
-			end)
-			plant("Bushes", c + Vector3.new(0, 1.36, 0), 2.6)
+			propOr("Prop_Bench", b, "Bench", function()
+				bench(b, 6)
+			end, 6.5)
 		end
 	end
 
@@ -1735,18 +1842,29 @@ function Market.build(parent: Instance?): Folder
 	for _, sx in { -1, 1 } do
 		local p = (archFrame * CFrame.new(sx * 11, 0, 0)).Position
 		lamp("Garden", p, archFrame.LookVector)
-		plant("Bushes", (archFrame * CFrame.new(sx * 9, 0, 2.2)).Position, 3.4)
-		plant("Bushes", (archFrame * CFrame.new(sx * 9, 0, -2.2)).Position, 3.0)
+	end
+	-- A market sign just inside the arch, greeting arrivals.
+	local signT = propTemplate("Prop_Market_Sign")
+	if signT then
+		local ms = spawnAsset(signT, polarCF(math.rad(10), 70, true), D, "MarketSign", nil)
+		local board = ms:FindFirstChild("Sign", true)
+		if board and board:IsA("BasePart") then
+			surfaceText(board, Enum.NormalId.Back, "Farmerville Market", COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
+		end
 	end
 
-	flagstones(paving, gaps)
+	flagstones(paving)
 
-	-- Potted plants flanking each walkway mouth at the lane edge (not the arch).
+	-- At each walkway mouth on the plaza edge: imported bunting poles and
+	-- planters either side (nothing when they are not imported).
 	for g, a in gaps do
 		if g ~= 1 then
 			for _, side in { -1, 1 } do
-				local p = polar(a, 83.5) + Vector3.new(math.cos(a), 0, -math.sin(a)) * side * 7.5
-				pottedPlant(CFrame.new(p), 1.4)
+				local p = polar(a, 81.5) + Vector3.new(math.cos(a), 0, -math.sin(a)) * side * 7.5
+				local name = if side == 1 then "Prop_Bunting_Pole" else "Prop_Planter"
+				if propTemplate(name) then
+					propOr(name, facing(p, CENTER), string.gsub(name, "^Prop_", ""), nil)
+				end
 			end
 		end
 	end

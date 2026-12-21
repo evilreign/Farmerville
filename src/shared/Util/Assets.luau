@@ -1,11 +1,13 @@
 --!strict
--- Imported art assets (trees, bushes, flowers, grass tufts, rocks, lamps).
+-- Imported art assets (trees, bushes, flowers, grass tufts, rocks, lamps,
+-- village buildings, market stalls, market props and shopkeeper figures).
 --
 -- The meshes are made in Blender (see assets/ and docs/ASSETS.md) and imported
 -- into Studio once with Import 3D. After importing, they live in:
 --
 --   ReplicatedStorage.Assets            (Folder)
---     Trees, Bushes, Flowers, Grass, Rocks, Lamps   (Folders)
+--     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
+--     Buildings, Stalls, Props, NPCs               (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -16,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -38,6 +40,10 @@ function Assets.folder(): Folder?
 end
 
 -- All templates in a category, sorted by name (stable for seeded picks).
+-- Assets the owner removed from the game. They are skipped even if an older
+-- import is still sitting in ReplicatedStorage.Assets.
+Assets.RETIRED = { Tree_Blossom_A = true }
+
 function Assets.list(category: string): { Instance }
 	local root = Assets.folder()
 	local folder = root and root:FindFirstChild(category)
@@ -46,7 +52,7 @@ function Assets.list(category: string): { Instance }
 	end
 	local out = {}
 	for _, child in folder:GetChildren() do
-		if child:IsA("Model") or child:IsA("BasePart") then
+		if (child:IsA("Model") or child:IsA("BasePart")) and not Assets.RETIRED[child.Name] then
 			table.insert(out, child)
 		end
 	end
@@ -140,6 +146,11 @@ local PREFIXES = {
 	{ "GrassTuft_", "Grass" },
 	{ "Rock_", "Rocks" },
 	{ "Lamp_", "Lamps" },
+	{ "Building_", "Buildings" },
+	{ "Stall_", "Stalls" },
+	{ "Prop_", "Props" },
+	{ "Market_", "Props" },
+	{ "NPC_", "NPCs" },
 }
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace
