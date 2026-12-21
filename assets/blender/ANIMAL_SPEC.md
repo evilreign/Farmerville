@@ -15,7 +15,10 @@ Roblox runtime (`src/client/Animals.luau`) can drive them all.
   Each holds the skinned mesh, the armature and all clips.
 - Clip files: `assets/Animals/Clips/<Species>_<Clip>.glb`, e.g.
   `Horse_Walk.glb`: the same armature and mesh with exactly one action, so
-  importers that take one animation track per file still work.
+  each clip can be imported into Studio on its own. Project rule: new animals
+  and any future animation work use Roblox's own animation system. Only the
+  current horses and cows play from baked clip data (`clips_to_luau.py`,
+  `src/shared/AnimalClips/`); don't extend that to new species.
 - Previews: `assets/previews/<species>_lineup.png` (all variants side by
   side, 1600 x 640) and `assets/previews/<species>_motion.png` (a contact
   sheet: 4 frames of Walk on one row, 4 frames of Run on the next).
