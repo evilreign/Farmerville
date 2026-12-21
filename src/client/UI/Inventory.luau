@@ -28,7 +28,6 @@ local FILTERS = {
 	{ name = "Fences", category = "Fence" },
 	{ name = "Water", category = "Water" },
 	{ name = "Feeders", category = "Feeder" },
-	{ name = "Food", category = "Food" },
 	{ name = "Landscape", category = "Landscaping" },
 	{ name = "Decor", category = "Decoration" },
 }

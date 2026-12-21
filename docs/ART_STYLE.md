@@ -13,11 +13,11 @@ much grass and too tall", "everything is in the ground".
 
 ## Rules
 
-1. **Rounded shapes first.** Prefer balls, cylinders and wedges over plain
-   blocks for anything organic or decorative. Where a block is needed (walls,
+1. **Soft, with edges used sparingly.** Prefer cylinders and wedges over plain
+   blocks for decorative shapes, but crisp edges are fine in moderation. No
+   random spheres. Where a block is needed (walls,
    planks), soften it: rounded corner posts (cylinders), cap rails, bevel
-   strips, a ball or cylinder where edges meet. Foliage is always clusters of
-   overlapping balls.
+   strips, a ball or cylinder where edges meet. Foliage comes from the imported mesh assets.
 2. **Calm materials.** Use `SmoothPlastic`, `Plastic`, `Wood`, `Plaster`,
    `Sand`, `Limestone`, `Sandstone`, `Concrete`, `Fabric`, `Metal`, `Marble`,
    `Glass`, `Neon` (glow only), `ForceField` (magic only). Avoid `WoodPlanks`,
@@ -61,8 +61,12 @@ much grass and too tall", "everything is in the ground".
 - Lighting is set in `default.project.json` (Future, soft shadows, bright
   sky fill, Atmosphere haze, Bloom, gentle DepthOfField). Do not change
   Lighting from scripts.
-- Terrain grass blades: `Terrain.Decoration` with `GrassLength` 0.55, set in
-  the project file. Only the `Grass` terrain material grows blades.
+- Terrain grass blades: `Terrain.Decoration` with `GrassLength` 0.35, set in
+  the project file. Only the `Grass` terrain material grows blades, so most
+  ground is `LeafyGrass` with `Grass` only in soft patches.
+- Trees, bushes, flowers, grass tufts, rocks and lamps are imported mesh
+  assets (see `docs/ASSETS.md`), placed through `src/shared/Util/Assets.luau`.
+  Never build foliage or flowers out of spheres.
 - Built-in particle textures only:
   `rbxasset://textures/particles/sparkles_main.dds`, `fire_main.dds`,
   `smoke_main.dds`.

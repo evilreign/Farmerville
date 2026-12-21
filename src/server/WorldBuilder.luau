@@ -1,0 +1,655 @@
+-- WorldBuilder: builds (or bakes) the whole Farmerville starting world.
+--
+--   WorldBuilder.build(opts?)  -> builds everything into workspace.World
+--   WorldBuilder.bake()        -> Studio Edit mode, from the Command Bar:
+--        require(game.ServerScriptService.Server.WorldBuilder).bake()
+--      Clears any old baked world and the terrain, builds everything, marks
+--      workspace.World as Baked, then reminds you to save the place.
+--   WorldBuilder.clear()       -> removes the baked world (and, by default, the terrain)
+--   WorldBuilder.isBaked()     -> true if workspace.World is a baked world
+--
+-- Hierarchy produced (containers are Folders, every object is a Model directly
+-- inside a Folder, so each tree, lamp, building, bench, bridge or stall can be
+-- clicked and moved on its own in Studio):
+--
+--   workspace.World (Folder, attributes Baked/BakedAt when baked)
+--     Creek    (Folder: creek flow emitters from Terrain)
+--     Nature   (Folder: Trees, Bushes, Flowers, Grass, Rocks, Boundary)
+--     Village  (Folder of Folders of object Models)
+--     Market   (Folder of Folders of object Models)
+--     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
+--
+-- After building, a structure pass is the safety net: any Model that only
+-- groups other objects becomes a Folder (same name, attributes, tags and
+-- children). Builders can mark a Model explicitly with the attribute
+-- FV_Container = true (always a Folder) or FV_Object = true (never split).
+-- Loose parts left in a converted group are gathered into one Model per
+-- cluster of touching parts (a bench made of loose planks stays one bench).
+-- NPC rigs (Humanoid), models with a PrimaryPart, imported assets and FV_Spin /
+-- FV_Bob sub-models are never split.
+--
+-- Plots are NOT part of the world: PlotService builds them at runtime.
+
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Build = require(Shared.Util.Build)
+local Style = require(Shared.Util.Style)
+local WorldLayout = require(Shared.Config.WorldLayout)
+
+local WorldBuilder = {}
+
+WorldBuilder.WORLD_NAME = "World"
+-- Built in this order. Nature goes before Village (Village avoids trees/rocks).
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market" }
+-- Where each builder's output ends up inside World.
+local CONTAINER_OF = {
+	Terrain = "Creek",
+	Nature = "Nature",
+	Village = "Village",
+	Market = "Market",
+}
+
+-- Group names builders commonly use for containers (always Folders).
+WorldBuilder.CONTAINER_NAMES = {
+	Nature = true, Village = true, Market = true, Spawn = true, Creek = true,
+	Trees = true, Bushes = true, Flowers = true, Grass = true, Rocks = true, Boulders = true,
+	GrassTufts = true, Creekside = true, Boundary = true, CreekFlow = true,
+	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true, Bridges = true,
+	Fences = true, Buildings = true, Footpaths = true, Props = true, PathPlants = true,
+	Bunting = true, Stalls = true, NPCs = true, ShopSpots = true, Square = true,
+	Decorations = true, Decor = true, Plants = true, Benches = true,
+}
+
+local function log(msg: string)
+	print("[Farmerville] " .. msg)
+end
+
+local function timed(label: string, fn: () -> ()): boolean
+	local t0 = os.clock()
+	local ok, err = pcall(fn)
+	if ok then
+		log(string.format("%s built in %.2fs", label, os.clock() - t0))
+	else
+		warn(string.format("[Farmerville] %s failed after %.2fs: %s", label, os.clock() - t0, tostring(err)))
+	end
+	return ok
+end
+
+local function worldModules(): Instance?
+	return script.Parent:FindFirstChild("World")
+end
+
+-------------------------------------------------------------------------------
+-- Spawn pad: a round light-stone pad on the market lane, its top flush with
+-- the ground, rimmed with soft stones and an inlaid sun motif.
+-------------------------------------------------------------------------------
+function WorldBuilder.buildSpawn(parent: Instance): Model
+	local spawnCF = WorldLayout.SPAWN_CFRAME
+	local pos = spawnCF.Position
+	local look = spawnCF.LookVector
+	local facing = Vector3.new(look.X, 0, look.Z)
+	if facing.Magnitude < 1e-3 then
+		facing = Vector3.new(0, 0, -1)
+	end
+	local groundY = WorldLayout.GROUND_Y
+	local centre = Vector3.new(pos.X, groundY, pos.Z)
+	local base = CFrame.lookAt(centre, centre + facing.Unit)
+
+	local STONE_LIGHT = Color3.fromRGB(232, 224, 204)
+	local STONE_RIM = Color3.fromRGB(196, 192, 206) -- pale lilac grey
+	local SAGE = Color3.fromRGB(150, 186, 130)
+	local CREAM = Color3.fromRGB(246, 238, 218)
+	local SUN = Color3.fromRGB(246, 206, 120)
+
+	local model = Build.model("SpawnPlaza")
+	local PAD_THICK = 0.4
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "SpawnLocation"
+	spawn.Shape = Enum.PartType.Cylinder
+	spawn.Size = Vector3.new(PAD_THICK, 12, 12)
+	-- Cylinder axis is its X; turn it upright. Top surface exactly at ground level.
+	spawn.CFrame = base * CFrame.new(0, -PAD_THICK / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
+	spawn.Anchored = true
+	spawn.CanTouch = true -- SpawnLocations need touch to work
+	spawn.Material = Enum.Material.Limestone
+	spawn.Color = STONE_LIGHT
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.BottomSurface = Enum.SurfaceType.Smooth
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.AllowTeamChangeOnTouch = false
+	spawn.Enabled = true
+	for _, child in spawn:GetChildren() do
+		if child:IsA("Decal") then
+			child:Destroy()
+		end
+	end
+	spawn.Parent = model
+
+	local rng = Random.new(2024)
+	-- Thin inlays sit just above the pad (0.02 studs) so they never flicker.
+	local function inlay(name: string, diameter: number, top: number, color: Color3, material: Enum.Material?)
+		local thick = 0.04
+		return Build.cylinder({
+			Name = name,
+			Height = thick,
+			Diameter = diameter,
+			CFrame = base * CFrame.new(0, top - thick / 2, 0),
+			Material = material or Enum.Material.SmoothPlastic,
+			Color = color,
+			decor = true,
+			Parent = model,
+		})
+	end
+	inlay("SageRing", 10.4, 0.02, SAGE)
+	inlay("StoneField", 9.8, 0.03, STONE_LIGHT, Enum.Material.Limestone)
+	inlay("SunRing", 4.2, 0.04, SUN)
+	inlay("SunCentre", 3.4, 0.05, CREAM)
+	-- Sun rays: small rounded lozenges around the centre.
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		local long = i % 2 == 0
+		local r0, r1 = 2.5, if long then 4.2 else 3.5
+		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+		local p0 = dir * r0 + Vector3.new(0, 0.045, 0)
+		local p1 = dir * r1 + Vector3.new(0, 0.045, 0)
+		local w = if long then 0.36 else 0.26
+		Build.beam(base * p0, base * p1, { Name = "SunRay", Width = w, Thickness = 0.03, Color = SUN, decor = true, Parent = model })
+		Build.cylinder({ Name = "SunRayTip", Height = 0.03, Diameter = w, CFrame = base * CFrame.new(p1), Color = SUN, decor = true, Parent = model })
+	end
+	-- A ring of rounded rim stones around the pad, resting on the ground.
+	local stones = 18
+	for i = 1, stones do
+		local a = (i + rng:NextNumber(-0.15, 0.15)) / stones * math.pi * 2
+		local d = rng:NextNumber(1.5, 1.9)
+		local h = 0.22
+		Build.cylinder({
+			Name = "RimStone",
+			Height = h,
+			Diameter = d,
+			CFrame = base * CFrame.new(math.sin(a) * 6.9, h / 2, math.cos(a) * 6.9),
+			Material = Enum.Material.Limestone,
+			Color = Build.vary(STONE_RIM, rng, 0.01, 0.03, 0.05),
+			Parent = model,
+		})
+	end
+	model.WorldPivot = base
+	model.Parent = parent
+	return model
+end
+
+-------------------------------------------------------------------------------
+-- Structure pass
+-------------------------------------------------------------------------------
+local function horizontalSpan(minV: Vector3, maxV: Vector3): number
+	return math.max(maxV.X - minV.X, maxV.Z - minV.Z)
+end
+
+-- World-space AABB of a part (rotation aware).
+local function partAABB(p: BasePart): (Vector3, Vector3)
+	local cf = p.CFrame
+	local s = p.Size / 2
+	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+	local hx = math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z
+	local hy = math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z
+	local hz = math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z
+	local h = Vector3.new(hx, hy, hz)
+	return cf.Position - h, cf.Position + h
+end
+
+-- AABB of all parts under an instance (and itself). nil if no parts.
+local function instAABB(inst: Instance): (Vector3?, Vector3?)
+	local minV: Vector3?, maxV: Vector3? = nil, nil
+	local function add(p: BasePart)
+		local a, b = partAABB(p)
+		minV = if minV then minV:Min(a) else a
+		maxV = if maxV then maxV:Max(b) else b
+	end
+	if inst:IsA("BasePart") then
+		add(inst)
+	end
+	for _, d in inst:GetDescendants() do
+		if d:IsA("BasePart") then
+			add(d)
+		end
+	end
+	return minV, maxV
+end
+
+local function isTaggedAnimated(m: Instance): boolean
+	return m:HasTag("FV_Spin") or m:HasTag("FV_Bob")
+end
+
+-- Decides whether a Model is a pure grouping container (true) or an object.
+local classifyCache: { [Instance]: boolean } = {}
+local function isContainer(m: Model): boolean
+	local cached = classifyCache[m]
+	if cached ~= nil then
+		return cached
+	end
+	local result: boolean
+	if m:GetAttribute("FV_Container") == true then
+		result = true
+	elseif m:GetAttribute("FV_Object") == true or m:GetAttribute("AssetName") ~= nil or m:GetAttribute("ItemId") ~= nil then
+		result = false
+	elseif m:FindFirstChildOfClass("Humanoid") or m:FindFirstChildOfClass("AnimationController") or isTaggedAnimated(m) then
+		result = false
+	elseif m:FindFirstChildOfClass("Folder") and not m:FindFirstChildWhichIsA("BasePart") then
+		-- Groups Folders and no parts of its own: a container.
+		result = true
+	elseif m.PrimaryPart then
+		result = false
+	elseif WorldBuilder.CONTAINER_NAMES[m.Name] then
+		result = true
+	else
+		result = false
+		local children = m:GetChildren()
+		local physical = 0
+		local largest = 0
+		local childContainer = false
+		for _, c in children do
+			if c:IsA("Model") then
+				physical += 1
+				if isContainer(c) then
+					childContainer = true
+				end
+				local a, b = instAABB(c)
+				if a and b then
+					largest = math.max(largest, horizontalSpan(a, b))
+				end
+			elseif c:IsA("BasePart") then
+				physical += 1
+				local a, b = partAABB(c)
+				largest = math.max(largest, horizontalSpan(a, b))
+			end
+		end
+		if childContainer then
+			result = true
+		elseif physical >= 2 then
+			-- Scattered group: spread far wider than any one of its pieces.
+			local a, b = instAABB(m)
+			if a and b then
+				local span = horizontalSpan(a, b)
+				result = span >= 60 and largest * 3 < span
+			end
+		end
+	end
+	classifyCache[m] = result
+	return result
+end
+
+-- Gathers loose parts directly inside `folder` into one Model per cluster of
+-- touching parts. Invisible parts and very large parts (floors, walls) are
+-- never merged. Returns the number of Models made.
+local function clusterLooseParts(folder: Instance): number
+	local parts: { BasePart } = {}
+	for _, c in folder:GetChildren() do
+		if c:IsA("BasePart") and c.Transparency < 1 and not c:IsA("SpawnLocation") then
+			local a, b = partAABB(c)
+			if horizontalSpan(a, b) <= 40 then
+				table.insert(parts, c)
+			end
+		end
+	end
+	if #parts < 2 then
+		return 0
+	end
+	local parent: { number } = {}
+	local function find(i: number): number
+		while parent[i] ~= i do
+			parent[i] = parent[parent[i]]
+			i = parent[i]
+		end
+		return i
+	end
+	local mins: { Vector3 }, maxs: { Vector3 } = {}, {}
+	local CELL = 8
+	local grid: { [number]: { number } } = {}
+	local PAD = 0.05
+	for i, p in parts do
+		parent[i] = i
+		local a, b = partAABB(p)
+		mins[i] = a - Vector3.one * PAD
+		maxs[i] = b + Vector3.one * PAD
+	end
+	local function key(ix: number, iz: number): number
+		return (ix + 32768) * 65536 + (iz + 32768)
+	end
+	for i = 1, #parts do
+		local a, b = mins[i], maxs[i]
+		local seen: { [number]: boolean } = {}
+		for ix = math.floor(a.X / CELL), math.floor(b.X / CELL) do
+			for iz = math.floor(a.Z / CELL), math.floor(b.Z / CELL) do
+				local k = key(ix, iz)
+				local bucket = grid[k]
+				if bucket then
+					for _, j in bucket do
+						if not seen[j] then
+							seen[j] = true
+							local c, d = mins[j], maxs[j]
+							if a.X <= d.X and b.X >= c.X and a.Y <= d.Y and b.Y >= c.Y and a.Z <= d.Z and b.Z >= c.Z then
+								local ri, rj = find(i), find(j)
+								if ri ~= rj then
+									parent[ri] = rj
+								end
+							end
+						end
+					end
+					table.insert(bucket, i)
+				else
+					grid[k] = { i }
+				end
+			end
+		end
+	end
+	local groups: { [number]: { number } } = {}
+	for i = 1, #parts do
+		local r = find(i)
+		local g = groups[r]
+		if not g then
+			g = {}
+			groups[r] = g
+		end
+		table.insert(g, i)
+	end
+	local made = 0
+	for _, g in groups do
+		if #g >= 2 then
+			local biggest, bigVol = parts[g[1]], -1
+			local lo, hi = mins[g[1]], maxs[g[1]]
+			for _, i in g do
+				local p = parts[i]
+				local vol = p.Size.X * p.Size.Y * p.Size.Z
+				if vol > bigVol then
+					biggest, bigVol = p, vol
+				end
+				lo, hi = lo:Min(mins[i]), hi:Max(maxs[i])
+			end
+			local model = Instance.new("Model")
+			local name = biggest.Name
+			if name == "Part" or name == "" then
+				-- Generic part names: call it after its group ("Fences" -> "Fence").
+				name = string.gsub(folder.Name, "s$", "")
+			end
+			model.Name = name
+			model:SetAttribute("FV_Object", true) -- a cluster is never split again
+			for _, i in g do
+				parts[i].Parent = model
+			end
+			local c = (lo + hi) / 2
+			model.WorldPivot = CFrame.new(c.X, lo.Y + PAD, c.Z)
+			model.Parent = folder
+			made += 1
+		end
+	end
+	return made
+end
+
+local function toFolder(m: Model): Folder
+	local f = Instance.new("Folder")
+	f.Name = m.Name
+	for k, v in m:GetAttributes() do
+		f:SetAttribute(k, v)
+	end
+	for _, tag in m:GetTags() do
+		f:AddTag(tag)
+	end
+	for _, c in m:GetChildren() do
+		c.Parent = f
+	end
+	f.Parent = m.Parent
+	m:Destroy()
+	return f
+end
+
+export type StructureStats = { folders: number, objects: number, converted: number, clustered: number, looseParts: number }
+
+-- Walks a container (Folder) and enforces the hierarchy below it.
+local function enforce(container: Instance, stats: StructureStats)
+	local hadLoose = false
+	for _, c in container:GetChildren() do
+		if c:IsA("Model") then
+			if isContainer(c) then
+				local f = toFolder(c)
+				stats.converted += 1
+				-- Parts that were loose in a grouping Model get clustered.
+				stats.clustered += clusterLooseParts(f)
+				enforce(f, stats)
+			else
+				stats.objects += 1
+			end
+		elseif c:IsA("Folder") then
+			enforce(c, stats)
+		elseif c:IsA("BasePart") then
+			hadLoose = true
+		end
+	end
+	if container:IsA("Folder") then
+		stats.folders += 1
+	end
+	if hadLoose then
+		for _, c in container:GetChildren() do
+			if c:IsA("BasePart") then
+				stats.looseParts += 1
+			end
+		end
+	end
+	Build.throttle(50)
+end
+
+-- Ensures every direct child of `world` is a Folder and every object is a
+-- Model directly inside a Folder. Returns counts.
+function WorldBuilder.structure(world: Instance): StructureStats
+	table.clear(classifyCache)
+	local stats: StructureStats = { folders = 0, objects = 0, converted = 0, clustered = 0, looseParts = 0 }
+	for _, c in world:GetChildren() do
+		if c:IsA("Model") and not c:FindFirstChildOfClass("Humanoid") then
+			-- Top level children are always containers.
+			local f = toFolder(c)
+			stats.converted += 1
+			stats.clustered += clusterLooseParts(f)
+		end
+	end
+	-- Loose top-level parts or object models go into a Misc folder.
+	local misc: Folder? = nil
+	for _, c in world:GetChildren() do
+		if c:IsA("BasePart") or c:IsA("Model") then
+			if not misc then
+				misc = Build.folder("Misc", world)
+			end
+			c.Parent = misc
+		end
+	end
+	enforce(world, stats)
+	table.clear(classifyCache)
+	return stats
+end
+
+-------------------------------------------------------------------------------
+-- Build
+-------------------------------------------------------------------------------
+local function countParts(inst: Instance): number
+	local n = 0
+	for _, d in inst:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+export type BuildOptions = {
+	replace: boolean?, -- destroy an existing workspace.World first (default true)
+	skip: { [string]: boolean }?, -- builder names to skip (e.g. { Terrain = true })
+	quiet: boolean?,
+}
+
+function WorldBuilder.build(opts: BuildOptions?): Folder
+	local o = opts or {}
+	local t0 = os.clock()
+	local existing = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	if existing and o.replace ~= false then
+		existing:Destroy()
+		existing = nil
+	end
+	local world = (existing or Build.folder(WorldBuilder.WORLD_NAME)) :: Folder
+	world.Parent = Workspace
+
+	local modules = worldModules()
+	for _, name in WorldBuilder.ORDER do
+		if o.skip and o.skip[name] then
+			continue
+		end
+		local module = modules and modules:FindFirstChild(name)
+		if not (module and module:IsA("ModuleScript")) then
+			warn("[Farmerville] World." .. name .. " not found, skipping")
+			continue
+		end
+		local containerName = CONTAINER_OF[name]
+		local target: Instance = world
+		if name == "Terrain" then
+			-- Terrain voxels go into workspace.Terrain; its creek flow
+			-- emitters land in their own Folder.
+			local creek = world:FindFirstChild("Creek") or Build.folder("Creek", world)
+			target = creek
+		end
+		timed(name, function()
+			local builder = require(module) :: any
+			builder.build(target)
+		end)
+		-- Safety: a builder that ignored the parent and put its container in
+		-- the workspace gets moved into World.
+		if containerName and name ~= "Terrain" and not world:FindFirstChild(containerName) then
+			local stray = Workspace:FindFirstChild(containerName)
+			if stray and stray ~= world then
+				stray.Parent = world
+			end
+		end
+	end
+
+	if not (o.skip and o.skip.Spawn) then
+		timed("Spawn", function()
+			local spawnFolder = world:FindFirstChild("Spawn") or Build.folder("Spawn", world)
+			WorldBuilder.buildSpawn(spawnFolder)
+		end)
+	end
+
+	-- The shared soft finish (docs/ART_STYLE.md). Style marks parts with
+	-- FV_Styled, so re-running is harmless.
+	timed("Style", function()
+		for _, child in world:GetChildren() do
+			if child:IsA("Model") and child:FindFirstChildOfClass("Humanoid") then
+				continue
+			end
+			Style.apply(child, 2000)
+		end
+	end)
+
+	local structure: StructureStats? = nil
+	timed("Structure", function()
+		structure = WorldBuilder.structure(world)
+	end)
+
+	local parts = countParts(world)
+	WorldBuilder.lastStats = {
+		seconds = os.clock() - t0,
+		parts = parts,
+		structure = structure,
+		perContainer = {},
+	}
+	for _, c in world:GetChildren() do
+		WorldBuilder.lastStats.perContainer[c.Name] = countParts(c)
+	end
+	if not o.quiet then
+		log(string.format("world ready in %.2fs (%d parts)", os.clock() - t0, parts))
+	end
+	return world
+end
+
+-------------------------------------------------------------------------------
+-- Bake (Studio Edit mode)
+-------------------------------------------------------------------------------
+function WorldBuilder.isBaked(): boolean
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	return world ~= nil and world:GetAttribute("Baked") == true
+end
+
+-- Removes the baked world. clearTerrain defaults to true.
+function WorldBuilder.clear(clearTerrain: boolean?)
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	if world then
+		world:Destroy()
+	end
+	-- Old runtime-era containers, if a previous version left any behind.
+	for _, name in { "Nature", "Village", "Market", "SpawnPlaza", "CreekFlow" } do
+		local old = Workspace:FindFirstChild(name)
+		if old and not old:IsA("Terrain") then
+			old:Destroy()
+		end
+	end
+	if clearTerrain ~= false then
+		local terrain = Workspace:FindFirstChildOfClass("Terrain")
+		if terrain then
+			terrain:Clear()
+		end
+	end
+end
+
+local function setSelection(list: { Instance })
+	pcall(function()
+		(game:GetService("Selection") :: any):Set(list)
+	end)
+end
+
+function WorldBuilder.bake(): Folder
+	local t0 = os.clock()
+	print("[Farmerville] Baking the world... this takes a little while, Studio may pause briefly.")
+	setSelection({})
+	WorldBuilder.clear(true)
+	local world = WorldBuilder.build({ replace = true, quiet = true })
+	world:SetAttribute("Baked", true)
+	world:SetAttribute("BakedAt", os.time())
+	setSelection({})
+
+	local s = WorldBuilder.lastStats or {}
+	local st = s.structure or {}
+	local lines = {
+		"",
+		"==================== Farmerville world baked ====================",
+		string.format("  Time: %.1fs   Parts: %d", os.clock() - t0, s.parts or 0),
+		string.format("  Folders: %d   Objects (Models): %d   Groups converted: %d", st.folders or 0, st.objects or 0, st.converted or 0),
+	}
+	for name, n in s.perContainer or {} do
+		table.insert(lines, string.format("    World.%s: %d parts", name, n))
+	end
+	local modules = worldModules()
+	local natureModule = modules and modules:FindFirstChild("Nature")
+	if natureModule then
+		local ok, Nature = pcall(require, natureModule)
+		local ns = ok and (Nature :: any).stats
+		if ns then
+			table.insert(lines, string.format("  Nature: %d trees, %d bushes, %d flowers, %d grass tufts, %d rocks", ns.trees or 0, ns.bushes or 0, ns.flowers or 0, ns.grassTufts or 0, ns.rocks or 0))
+			if ns.trees == 0 and ns.bushes == 0 and ns.flowers == 0 then
+				table.insert(lines, "  (No vegetation: import the assets into ReplicatedStorage.Assets, then bake again.)")
+			end
+		end
+	end
+	table.insert(lines, "  Every object in workspace.World is its own Model: click it and move it.")
+	table.insert(lines, "  Plots are still built when the game runs (they depend on owners).")
+	table.insert(lines, "  >>> Now SAVE the place (File > Save, or Ctrl+S) to keep the baked world. <<<")
+	table.insert(lines, "  To rebuild later, run the same command again (it replaces the old world).")
+	table.insert(lines, "==================================================================")
+	print(table.concat(lines, "\n"))
+	return world
+end
+
+-- Command bar: require(game.ServerScriptService.Server.WorldBuilder).sortAssets()
+-- Moves freshly imported asset models from Workspace into ReplicatedStorage.Assets.
+function WorldBuilder.sortAssets(): number
+	local Assets = require(game:GetService("ReplicatedStorage").Shared.Util.Assets)
+	return Assets.sortImported(workspace)
+end
+
+return WorldBuilder

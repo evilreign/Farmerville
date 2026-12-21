@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- the travel menu and the animator.
 -- Keys: B build, I bag, K travel menu (market stalls / square / home), H home,
---       F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U My Farm (land + barn upgrades), F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -20,6 +20,7 @@ local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local TeleportMenu = require(script.Parent.UI.TeleportMenu)
+local FarmPanel = require(script.Parent.UI.FarmPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
@@ -29,7 +30,7 @@ local started = false
 
 local function teleportHome()
 	if not State.current.plotId then
-		Notifications.show(if State.received then "You don't have a plot yet - all 12 are taken right now." else "Still loading your farm...", "info")
+		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
 		return
 	end
 	Window.close()
@@ -99,6 +100,12 @@ function App.start(player: Player?)
 			Flight.toggle()
 		end,
 		onHome = teleportHome,
+		onFarm = function()
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			FarmPanel.toggle()
+		end,
 		onDevCoins = devCoins,
 	})
 	TeleportMenu.setHomeHandler(teleportHome)
@@ -128,7 +135,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. B to build, F to fly, K to travel.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. B to build, U for My Farm, F to fly, K to travel.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
@@ -179,6 +186,11 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			TeleportMenu.toggle()
+		elseif key == Enum.KeyCode.U then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			FarmPanel.toggle()
 		end
 		-- F (flight) and V (fast flight) are handled by Flight
 	end)

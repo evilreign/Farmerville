@@ -20,12 +20,13 @@ Edits you save in `src/` appear in Studio right away.
 
 ## Seeing the starting world
 
-The world is built by scripts when the game starts, so the place looks empty in Edit mode.
+The trees, bushes, flowers, grass, rocks and lamps are 3D meshes in `assets/` that need a one-time **Import 3D** in Studio. Follow [docs/ASSETS.md](docs/ASSETS.md) first.
 
 1. Connect Rojo as above (the lighting, sky and post effects appear straight away).
-2. Press **Play**. The server builds the meadow, village, market and plots in a few seconds; the Output window prints each step and "server ready".
-3. You appear at the front of your own plot (or at the market if all 12 plots are taken). The farmers market with the shops is in the middle of the village. Press **H** to go home at any time.
-4. For the best look, set Studio's graphics quality high (File > Studio Settings > Rendering > Edit/Play quality level 21) so Future lighting, shadows and grass show fully.
+2. Bake the world once so you can see and move everything in Edit mode. In the Command Bar run `require(game.ServerScriptService.Server.WorldBuilder).bake()`, then save the place. Every tree, building, lamp and bridge is its own Model in `Workspace.World`, so you can move each one on its own.
+3. Press **Play**. If the world is baked, the server uses it; otherwise it builds the world from code. The Output window prints each step and "server ready".
+4. You appear at the front of your own plot (or at the market if all 6 plots are taken). The farmers market with the shops is in the middle of the village. Press **H** to go home at any time. Set the server size to 6 players in Game Settings (Places, then the place's settings).
+5. For the best look, set Studio's graphics quality high (File > Studio Settings > Rendering > Edit/Play quality level 21) so Future lighting, shadows and grass show fully.
 
 DataStores only save in Studio if you turn on **Game Settings > Security > Enable Studio Access to API Services** (the place must be published first). Without it everything still works; progress just resets each Play.
 
@@ -38,6 +39,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **I** | Inventory (bag) |
 | **H** | Teleport to your plot |
 | **K** | Travel menu: jump to any shop, the market square or your plot |
+| **U** | My Farm: expand your plot and upgrade your barn |
 | **F** | Fly on/off (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |
@@ -52,12 +54,12 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ## What is in the world
 
-- **Layout** (`src/shared/Config/WorldLayout.luau`): a small farmers market in the middle, with 12 plots scattered around it in two loose rings, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market, and a creek with footbridges flows between the farms. Cottages, a windmill, a water mill, orchards and gardens fill the space in between.
+- **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market, and a creek with footbridges flows between the farms. Cottages, a windmill, a water mill and gardens fill the space in between. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
 - **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Space units**: 1 unit = a 4 x 4 stud square. Fence pens, barn floors and barn pens all report units.
-- **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), water containers, feed (food by rarity plus feeders), Builder's Yard (paths, hedges, trees), and the Land & Barn Office. Two more stalls are ready for the animal trader and produce market.
-- **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): every item is modelled from parts, so there are no uploaded assets to manage.
+- **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), water containers, Golden Grain Food Co. (feeders now; food arrives with the animals) and the Builder's Yard (paths, hedges, trees). Plot expansions and barn upgrades are in the My Farm panel (**U**).
+- **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).
 - **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 
 ## Where code goes

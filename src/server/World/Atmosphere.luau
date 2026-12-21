@@ -1,10 +1,12 @@
--- Runtime look settings for the meadow (round 2: soft and painterly): terrain
--- material colours, creek water and clouds. Lighting, post effects and the
--- terrain grass blades (Decoration, GrassLength) are set in default.project.json.
+-- Runtime look settings for the meadow (round 3): terrain material colours,
+-- creek water and clouds. Lighting, post effects and the terrain grass blades
+-- (Decoration, GrassLength) are set in default.project.json.
 --
--- The Grass material colour is tuned to match the grass blades (the blades take
--- their colour from it), so where the engine fades blades out with distance the
--- ground still reads as the same soft, slightly yellow-green grass.
+-- Ground cover is mostly LeafyGrass (no blades) with soft patches of Grass (the
+-- only material that grows blades). Both get almost the same soft, bright
+-- painterly green from the reference image, so a patch of blades blends into
+-- the surrounding ground without a colour edge. The blades take their colour
+-- from the Grass material colour.
 
 local Atmosphere = {}
 
@@ -12,8 +14,8 @@ local M = Enum.Material
 
 Atmosphere.MATERIAL_COLORS = {
 	-- Meadow
-	[M.Grass] = Color3.fromRGB(128, 186, 74), -- bright soft yellow-green meadow (matches the blades)
-	[M.LeafyGrass] = Color3.fromRGB(100, 160, 62), -- darker soft patches, path edges, hill flanks
+	[M.LeafyGrass] = Color3.fromRGB(128, 192, 72), -- the main ground: soft bright painterly green
+	[M.Grass] = Color3.fromRGB(126, 190, 70), -- blade patches: matched to LeafyGrass so they blend
 	-- Paths and creek
 	[M.Ground] = Color3.fromRGB(218, 194, 150), -- warm sandy dirt paths (palette: sandy path)
 	[M.Sand] = Color3.fromRGB(212, 198, 160), -- creek shore, a touch paler than the paths

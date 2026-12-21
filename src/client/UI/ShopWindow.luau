@@ -8,7 +8,6 @@ local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local ItemCard = require(script.Parent.ItemCard)
 local CrateReveal = require(script.Parent.CrateReveal)
-local LandOffice = require(script.Parent.LandOffice)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -22,6 +21,7 @@ local Rarity = require(Shared.Config.Rarity)
 local Models = require(Shared.Models)
 
 local ShopWindow = {}
+ShopWindow.FOOD_SOON_TEXT = "Fresh food for every animal is coming soon!"
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -98,6 +98,37 @@ local function tipStrip(parent: Instance, text: string, accent: Color3, layoutOr
 	return strip
 end
 
+-- A friendly "coming soon" strip: a tinted card with a stamp pill and a line of text.
+local function comingSoonBanner(parent: Instance, text: string, accent: Color3, layoutOrder: number?): Frame
+	local bg = Theme.tint(accent, 0.8)
+	local strip = C.frame({
+		Name = "ComingSoon",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = bg,
+		LayoutOrder = layoutOrder or 0,
+		Parent = parent,
+	})
+	Theme.corner(strip, 14)
+	Theme.stroke(strip, accent, 2, 0)
+	Theme.padding(strip, 12, 16, 12, 16)
+	Theme.list(strip, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	C.pill("COMING SOON", Colors.white, Theme.readableOn(Theme.shade(accent, -0.45), Colors.white), { textSize = 15, stroke = accent, LayoutOrder = 1, Parent = strip })
+	C.label({
+		Name = "Text",
+		Text = text,
+		FontFace = Fonts.heading,
+		TextSize = 19,
+		TextColor3 = Theme.readableOn(Colors.text, bg),
+		Size = UDim2.new(1, -160, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = strip,
+	})
+	return strip
+end
+
 -- Keeps `below` directly under the auto-sized `strip` (the strip's height
 -- depends on how the tip wraps on this screen).
 local function stackBelow(strip: Frame, below: GuiObject, gap: number)
@@ -125,13 +156,26 @@ local function sortedItems(category: string): { Catalog.Item }
 end
 
 -- A column: optional tip on top, grid filling the rest.
-local function categoryPage(parent: Instance, win, category: string, accent: Color3): Frame
+local function categoryPage(parent: Instance, win, category: string, accent: Color3, banner: string?): Frame
 	local page = C.frame({ Name = "Page_" .. category, Size = UDim2.fromScale(1, 1), Parent = parent })
 	local tip = CATEGORY_TIPS[category]
 	local g = grid(page, ItemCard.SHOP_CARD, {})
-	if tip then
-		local strip = tipStrip(page, tip, accent)
-		stackBelow(strip, g, 8)
+	if tip or banner then
+		-- the banner (if any) sits above the tip; both auto-size to their text
+		local header = C.frame({
+			Name = "Header",
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Parent = page,
+		})
+		Theme.list(header, Enum.FillDirection.Vertical, 8)
+		if banner then
+			comingSoonBanner(header, banner, accent, 1)
+		end
+		if tip then
+			tipStrip(header, tip, accent, 2)
+		end
+		stackBelow(header, g, 8)
 	end
 	for i, item in sortedItems(category) do
 		ItemCard.shop(item, { group = win.group, maid = win.maid, LayoutOrder = i, Parent = g })
@@ -507,9 +551,20 @@ local function openStock(shop: Shops.Shop)
 		subtitle = shop.tagline,
 		accent = shop.accent,
 		build = function(win)
-			local categories = shop.categories
-			if #categories == 1 then
-				categoryPage(win.content, win, categories[1], shop.accent)
+			-- Food is not on sale yet: never list it, and tell feed-shop visitors it is on the way
+			local categories = {}
+			for _, cat in shop.categories do
+				if cat ~= "Food" then
+					table.insert(categories, cat)
+				end
+			end
+			local banner = if shop.id == "feed" then ShopWindow.FOOD_SOON_TEXT else nil
+			if #categories == 0 then
+				local holder = C.frame({ Name = "Empty", Size = UDim2.fromScale(1, 1), Parent = win.content })
+				Theme.padding(holder, 8, 14, 14, 8)
+				comingSoonBanner(holder, banner or "New stock is on its way!", shop.accent)
+			elseif #categories == 1 then
+				categoryPage(win.content, win, categories[1], shop.accent, banner)
 			else
 				local names = {}
 				local byName = {}
@@ -519,7 +574,7 @@ local function openStock(shop: Shops.Shop)
 					byName[n] = cat
 				end
 				tabbedPages(win, names, function(name, page)
-					categoryPage(page, win, byName[name], shop.accent)
+					categoryPage(page, win, byName[name], shop.accent, banner)
 				end)
 			end
 		end,
@@ -562,7 +617,7 @@ local function openComingSoon(shop: Shops.Shop)
 				Parent = card,
 			})
 			C.label({
-				Text = "This stall is being set up. In the meantime, grow your land, raise a bigger barn and get your pens ready!",
+				Text = "This stall is being set up. In the meantime, open My Farm (U) to grow your land and raise a bigger barn, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
 				TextColor3 = Colors.textDim,
@@ -588,9 +643,7 @@ function ShopWindow.open(shopId: string, anchor: Instance?)
 		Notifications.show("This stall isn't open.", "info")
 		return
 	end
-	if shop.id == "land" then
-		LandOffice.open(shop)
-	elseif not shop.open then
+	if not shop.open then
 		openComingSoon(shop)
 	elseif shop.id == "decor" then
 		openDecor(shop)

@@ -1,24 +1,31 @@
 --!native
--- Meadow terrain for the Farmerville starting world (round 2: soft and painterly).
+-- Meadow terrain for the Farmerville starting world (round 3: small 6-plot map).
 --
 -- Layout comes from Shared.Config.WorldLayout:
---   * Inside VILLAGE_RADIUS the meadow is level at Y = 0 with very gentle swells
---     and dips (at most about 3 studs) that fade smoothly to exactly 0 near plot
---     claims, paths and the market.
+--   * Inside VILLAGE_RADIUS (680) the meadow is level at Y = 0 with very gentle
+--     swells and dips (at most about 3 studs) that fade smoothly to exactly 0
+--     near plot claims, paths and the market.
 --   * Plot claims (distanceToPlot < 6), paths (distanceToPath < 4) and the market
 --     (distanceToMarket < 6) are exactly flat with the surface at Y = 0.
---   * Beyond the village a soft ring of rounded green hills (40-70 studs) frames
---     the horizon, cresting near WORLD_HALF and rolling off just past it.
+--   * Just beyond the village a soft ring of rounded green hills (about 35-60
+--     studs) frames the view, cresting near WORLD_HALF (920). No terrain beyond
+--     EDGE_RADIUS (950).
 --   * The creek (WorldLayout.CREEK) is carved as a natural channel with sloped
---     sandy banks. Its water surface steps down at a few small riffles from
---     upstream to downstream so it reads as flowing; CreekFlow parts add drifting
---     foam flecks and riffle splashes. Where paths cross the creek the path stops
---     at each bank and the village's bridges span the water.
+--     sandy banks. Its water surface steps down at a few small riffles so it
+--     reads as flowing; foam and splash emitters (Folder "CreekFlow") add
+--     drifting flecks. It runs out between the hills through a soft valley and
+--     fades out before the world edge. Bridges (Village) span the path crossings.
+--   * Ground cover: most of the village is LeafyGrass (no grass blades), with
+--     irregular soft patches of Grass (the only material that grows blades,
+--     about 30% of the open meadow). Both are coloured the same soft bright
+--     green by Atmosphere, so patches blend without a colour edge. Paths are
+--     sandy Ground with a LeafyGrass edge band.
 --
 -- Every height comes from one deterministic function (Terrain.groundHeightAt),
--- usable straight after require, before build. The whole world is written with
--- Terrain:WriteVoxels in 256-stud chunks (about 140 calls in total), with
--- fractional occupancy so flat ground sits exactly at Y = 0 and slopes are smooth.
+-- usable straight after require, before build. The world is written with
+-- Terrain:WriteVoxels in 128-stud chunks with fractional occupancy, so flat
+-- ground sits exactly at Y = 0 and slopes are smooth. build() does not depend on
+-- the game running (works from a Studio Edit-mode bake).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
@@ -30,9 +37,9 @@ local floor, ceil, abs, max, min, sqrt = math.floor, math.ceil, math.abs, math.m
 local M = Enum.Material
 
 local SEED = 52817
-local VILLAGE_RADIUS = WorldLayout.VILLAGE_RADIUS -- 1080
-local WORLD_HALF = WorldLayout.WORLD_HALF -- 1400
-local EDGE_RADIUS = WORLD_HALF + 80 -- no terrain beyond this radius
+local VILLAGE_RADIUS = WorldLayout.VILLAGE_RADIUS -- 680
+local WORLD_HALF = WorldLayout.WORLD_HALF -- 920
+local EDGE_RADIUS = WORLD_HALF + 30 -- 950: no terrain beyond this radius
 local CREEK_HALF = WorldLayout.CREEK_WIDTH / 2
 local BANK = WorldLayout.CREEK_BANK
 local PLOT_HALF = WorldLayout.PLOT_MAX_SIZE / 2
@@ -43,8 +50,8 @@ local CHUNK = 128 -- studs per WriteVoxels chunk side (32 voxels); small chunks 
 local FLOOR_Y = -16 -- bottom of the terrain in the village
 
 -- Creek fades out (the valley closes and the channel rises) toward the world edge.
-local CREEK_FADE_START = 1250
-local CREEK_FADE_END = 1350
+local CREEK_FADE_START = WORLD_HALF - 100 -- 820
+local CREEK_FADE_END = WORLD_HALF - 20 -- 900
 
 local function clamp01(t: number): number
 	return if t < 0 then 0 elseif t > 1 then 1 else t
@@ -318,22 +325,23 @@ local function swellAt(x: number, z: number): number
 	return math.clamp(n, -3, 3)
 end
 
--- Soft rounded hills beyond the village: rise from the village edge, crest
--- near WORLD_HALF and roll off just past it.
+-- Soft rounded hills just beyond the village: rise from about VILLAGE_RADIUS,
+-- crest near WORLD_HALF and ease down a little toward the terrain's edge (the
+-- crest hides the edge from anywhere inside the boundary ring).
 local function hillAt(x: number, z: number, r: number): number
-	if r < VILLAGE_RADIUS - 100 then
+	if r < VILLAGE_RADIUS - 90 then
 		return 0
 	end
-	local warp = fbm(x / 260 - 7.1, z / 260 + 3.3, 2) * 50
+	local warp = fbm(x / 180 - 7.1, z / 180 + 3.3, 2) * 36
 	local rr = r + warp
-	local rise = smoothstep(VILLAGE_RADIUS - 60, WORLD_HALF - 30, rr)
+	local rise = smoothstep(VILLAGE_RADIUS - 30, WORLD_HALF - 50, rr)
 	if rise <= 0 then
 		return 0
 	end
-	rise = rise ^ 1.35
-	local fall = 1 - smoothstep(WORLD_HALF + 10, EDGE_RADIUS + 10, r)
-	local crest = 50 + fbm(x / 320 + 2.2, z / 320 - 5.5, 3) * 14 -- 36-64 typical
-	local knolls = max(0, fbm(x / 140 + 9.1, z / 140 + 1.7, 2) + 0.2) * 12 -- rounded bumps on top
+	rise = rise ^ 1.3
+	local fall = 1 - 0.45 * smoothstep(WORLD_HALF, EDGE_RADIUS + 20, r)
+	local crest = 44 + fbm(x / 220 + 2.2, z / 220 - 5.5, 3) * 12 -- ~32-56 typical
+	local knolls = max(0, fbm(x / 100 + 9.1, z / 100 + 1.7, 2) + 0.2) * 10 -- rounded bumps on top
 	return (crest + knolls * rise) * rise * fall
 end
 
@@ -361,7 +369,7 @@ local function evaluate(x: number, z: number): (number, number?, number, number,
 	if dMarket < 6 then
 		return 0, nil, dPlot, dPath, math.huge, r
 	end
-	local hillZone = r > VILLAGE_RADIUS - 120
+	local hillZone = r > VILLAGE_RADIUS - 100
 	local dc, s = coarseCreekDistance(x, z), 0
 	if dc < 48 then
 		dc, s = creekQuery(x, z, 64)
@@ -376,8 +384,8 @@ local function evaluate(x: number, z: number): (number, number?, number, number,
 
 	-- Hills, opening into a soft valley along the creek until near the edge.
 	if hillZone then
-		local closing = smoothstep(CREEK_FADE_START + 40, WORLD_HALF + 30, r)
-		local valley = lerp(smoothstep(BANK + 2, BANK + 130, dc), 1, closing)
+		local closing = smoothstep(CREEK_FADE_START + 30, EDGE_RADIUS, r)
+		local valley = lerp(smoothstep(BANK + 2, BANK + 90, dc), 1, closing)
 		local wh = smoothstep(6, 120, dPlot) * smoothstep(4, 70, dPath) * valley
 		if wh > 0 then
 			h += hillField(x, z) * wh
@@ -443,14 +451,6 @@ function Terrain.slopeAt(x: number, z: number): number
 	return sqrt(hx * hx + hz * hz) / (2 * e)
 end
 
-function Terrain.roundedDistance(x: number, z: number): number
-	return sqrt(x * x + z * z)
-end
-
-function Terrain.laneDistance(x: number, z: number): number
-	return WorldLayout.distanceToPath(x, z)
-end
-
 -- Creek helpers for other builders (stones, reeds, bridges).
 Terrain.CREEK_LENGTH = creekLength
 Terrain.RIFFLES = {} :: { { position: Vector3, direction: Vector3, arc: number } }
@@ -466,10 +466,6 @@ function Terrain.creekFlowAt(x: number, z: number): (number, Vector3)
 	end
 	return waterSurfaceAt(s), Vector3.new(sg.bx - sg.ax, 0, sg.bz - sg.az) / sg.len
 end
--- Back-compat with round-1 callers: no ponds, streams or terrain outcrops now.
-Terrain.PONDS = {}
-Terrain.STREAM = {}
-Terrain.OUTCROPS = {}
 
 -------------------------------------------------------------------------------
 -- Materials
@@ -494,11 +490,12 @@ local function junctionWiden(x: number, z: number): number
 	return 4 * (1 - smoothstep(0, 24, sqrt(best)))
 end
 
-local meadowPatchField = coarseField(function(x, z)
-	return fbm(x / 64 - 8.8, z / 64 + 14.2, 3)
-end, 8)
-local hillPatchField = coarseField(function(x, z)
-	return fbm(x / 95 + 12.1, z / 95 - 4.4, 3)
+-- Grass (blade) patches: a broad soft noise broken up by a finer one, so the
+-- patches have irregular, organic outlines. GRASS_THRESHOLD is tuned so about
+-- 30% of the open meadow grows blades.
+local GRASS_THRESHOLD = 0.22
+local grassPatchField = coarseField(function(x, z)
+	return fbm(x / 70 - 8.8, z / 70 + 14.2, 3) + fbm(x / 22 + 3.1, z / 22 - 6.7, 2) * 0.3
 end, 8)
 
 local function materialAt(x: number, z: number, h: number, water: number?, dPlot: number, dPath: number, dc: number, r: number): Enum.Material
@@ -514,17 +511,17 @@ local function materialAt(x: number, z: number, h: number, water: number?, dPlot
 		local n = fbm(x / 9 + 3.3, z / 9 - 1.1, 2)
 		if dc < 1.6 + n * 1.2 then
 			return M.Sand
-		elseif dc < BANK * 0.75 then
-			return if n > 0.15 then M.LeafyGrass else M.Ground
-		else
-			return if n > -0.3 then M.LeafyGrass else M.Grass
+		elseif dc < BANK * 0.75 and n < 0.15 then
+			return M.Ground
 		end
+		return M.LeafyGrass
 	end
-	-- Plot claims and the market interior stay clean Grass (repainted later).
+	-- Plot claims and the market interior: plain LeafyGrass (PlotService and the
+	-- market repaint them).
 	if dPlot < 2 or r < MARKET_INNER then
-		return M.Grass
+		return M.LeafyGrass
 	end
-	-- Sandy dirt paths with soft irregular edges and a leafy edge band.
+	-- Sandy dirt paths with soft irregular edges and a LeafyGrass edge band.
 	if dPath < 12 then
 		local edgeNoise = fbm(x / 11 + 5.5, z / 11 + 2.5, 2) * 1.2
 		local e = dPath - edgeNoise - junctionWiden(x, z)
@@ -534,18 +531,16 @@ local function materialAt(x: number, z: number, h: number, water: number?, dPlot
 			return M.LeafyGrass
 		end
 	end
-	-- Hills: grass with more leafy patches higher up and on slopes.
-	if h > 4 then
-		local n = hillPatchField(x, z)
-		local threshold = 0.5 - smoothstep(4, 60, h) * 0.6
-		return if n > threshold then M.LeafyGrass else M.Grass
-	end
-	-- Meadow: bright Grass broken up by darker soft LeafyGrass patches.
-	local n = meadowPatchField(x, z)
-	if n > 0.3 then
+	-- Hills: no blades (far away, cheap).
+	if h > 4 or r > VILLAGE_RADIUS then
 		return M.LeafyGrass
 	end
-	return M.Grass
+	-- Open meadow: LeafyGrass with irregular soft Grass patches, kept off the
+	-- immediate path edges and plot claim borders.
+	if dPath > 5 and dPlot > 6 and grassPatchField(x, z) > GRASS_THRESHOLD then
+		return M.Grass
+	end
+	return M.LeafyGrass
 end
 
 -- Terrain material painted at (x, z) by this module (before plots/market repaint).
@@ -555,31 +550,40 @@ function Terrain.surfaceMaterialAt(x: number, z: number): Enum.Material
 end
 
 -------------------------------------------------------------------------------
--- Creek flow cues (foam flecks drifting downstream, riffle splashes, stones)
+-- Creek flow cues (foam flecks drifting downstream, riffle splashes)
 -------------------------------------------------------------------------------
+-- Each emitter is its own small Model (an invisible carrier Part as its
+-- PrimaryPart plus the ParticleEmitter) directly inside the "CreekFlow" Folder,
+-- so it can be selected and moved on its own in Studio.
 local SPARKLES = "rbxasset://textures/particles/sparkles_main.dds"
 local FOAM = Color3.fromRGB(255, 255, 255)
-local STONE = Color3.fromRGB(150, 150, 176)
-local MOSS = Color3.fromRGB(120, 180, 70)
 
-local function carrier(model: Model, name: string, cf: CFrame, size: Vector3): Part
-	return Build.part({
-		Name = name,
+local function emitterModel(folder: Folder, name: string, cf: CFrame, size: Vector3): Part
+	local model = Build.model(name)
+	local part = Build.part({
+		Name = "Carrier",
 		Size = size,
 		CFrame = cf,
 		Transparency = 1,
+		Anchored = true,
 		decor = true,
 		Parent = model,
 	})
+	model.PrimaryPart = part
+	model.Parent = folder
+	return part
 end
 
-local function buildCreekFlow(parent: Instance)
-	local model = Build.model("CreekFlow")
-	local rng = Random.new(SEED + 7)
+local function buildCreekFlow(parent: Instance): number
+	local folder = parent:FindFirstChild("CreekFlow")
+	if folder then
+		folder:Destroy()
+	end
+	folder = Build.folder("CreekFlow")
 	local emitters = 0
 
-	-- Drifting foam flecks every ~40 studs.
-	local s = 20
+	-- Drifting foam flecks every ~36 studs of creek inside the world.
+	local s = 18
 	while s < creekLength do
 		local p, d = creekPointAt(s)
 		local r = p.Magnitude
@@ -587,7 +591,7 @@ local function buildCreekFlow(parent: Instance)
 			local surf = waterSurfaceAt(s)
 			local pos = Vector3.new(p.X, surf + 0.12, p.Y)
 			local cf = CFrame.lookAt(pos, pos + Vector3.new(d.X, 0, d.Y))
-			local part = carrier(model, "FoamEmitter", cf, Vector3.new(CREEK_HALF * 1.1, 0.2, 3))
+			local part = emitterModel(folder, "FoamEmitter", cf, Vector3.new(CREEK_HALF * 1.1, 0.2, 3))
 			local e = Instance.new("ParticleEmitter")
 			e.Name = "Foam"
 			e.Texture = SPARKLES
@@ -616,10 +620,10 @@ local function buildCreekFlow(parent: Instance)
 			e.Parent = part
 			emitters += 1
 		end
-		s += 40
+		s += 36
 	end
 
-	-- Riffles: small white splashes across the step, plus a few smooth stones.
+	-- Riffles: small white splashes across each step.
 	for _, rf in Terrain.RIFFLES do
 		local pos = rf.position
 		local dir = rf.direction
@@ -628,7 +632,7 @@ local function buildCreekFlow(parent: Instance)
 			local p = pos + side * (i * CREEK_HALF * 0.55) + Vector3.new(0, 0.1, 0)
 			-- Aim mostly up with a downstream lean.
 			local cf = CFrame.lookAt(p, p + (dir * 0.6 + Vector3.new(0, 1, 0)).Unit)
-			local part = carrier(model, "SplashEmitter", cf, Vector3.new(3, 0.6, 0.6))
+			local part = emitterModel(folder, "SplashEmitter", cf, Vector3.new(3, 0.6, 0.6))
 			local e = Instance.new("ParticleEmitter")
 			e.Name = "Splash"
 			e.Texture = SPARKLES
@@ -654,35 +658,9 @@ local function buildCreekFlow(parent: Instance)
 			e.Parent = part
 			emitters += 1
 		end
-		-- Rounded lilac-grey stones breaking the surface at the step.
-		for _ = 1, 5 do
-			local off = side * rng:NextNumber(-CREEK_HALF * 0.85, CREEK_HALF * 0.85) + dir * rng:NextNumber(-3, 3)
-			local d = rng:NextNumber(1.4, 2.6)
-			local c = pos + off
-			Build.ball({
-				Name = "RiffleStone",
-				Diameter = d,
-				CFrame = CFrame.new(c.X, pos.Y - d * 0.3, c.Z),
-				Color = Build.vary(STONE, rng, 0.02, 0.05, 0.06),
-				Material = M.SmoothPlastic,
-				decor = true,
-				Parent = model,
-			})
-			if rng:NextNumber() < 0.5 then
-				Build.ball({
-					Name = "Moss",
-					Diameter = d * 0.62,
-					CFrame = CFrame.new(c.X, pos.Y - d * 0.3 + d * 0.26, c.Z),
-					Color = Build.vary(MOSS, rng, 0.02, 0.05, 0.06),
-					Material = M.SmoothPlastic,
-					decor = true,
-					Parent = model,
-				})
-			end
-		end
 	end
 
-	model.Parent = parent
+	folder.Parent = parent
 	return emitters
 end
 
@@ -699,6 +677,9 @@ function Terrain.build(parent: Instance?)
 	local lastYield = os.clock()
 	local N = CHUNK // VOXEL -- columns per chunk side
 	local startC = -ceil(EDGE_RADIUS / CHUNK) * CHUNK
+	-- Start from empty terrain so a re-bake leaves nothing behind from an older,
+	-- larger world.
+	terrain:Clear()
 
 	for cx0 = startC, -startC - CHUNK, CHUNK do
 		for cz0 = startC, -startC - CHUNK, CHUNK do

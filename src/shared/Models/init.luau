@@ -17,6 +17,7 @@ local Build = require(script.Parent.Util.Build)
 local Catalog = require(script.Parent.Config.Catalog)
 local Progression = require(script.Parent.Config.Progression)
 local Style = require(script.Parent.Util.Style)
+local Assets = require(script.Parent.Util.Assets)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
 -- staying inside `size`. rng is seeded per item id so the same item always
@@ -68,12 +69,71 @@ local function placeholder(model: Model, size: Vector3)
 	})
 end
 
+-- Imported art (ReplicatedStorage.Assets) replaces the procedural model when
+-- available: Assets.Items.<itemId> if it exists, else one of these.
+type AssetOverride = { category: string, names: { string }, contains: { string } }
+Models.ASSET_OVERRIDES = {
+	land_tree_oak = { category = "Trees", names = { "Tree_Oak_Large", "Tree_Broadleaf_A" }, contains = { "Oak", "Broadleaf" } },
+	land_tree_birch = { category = "Trees", names = { "Tree_Birch_A" }, contains = { "Birch" } },
+	land_tree_pine = { category = "Trees", names = { "Tree_Young_A" }, contains = { "Young" } }, -- no pine asset exists
+	deco_cherry_tree = { category = "Trees", names = { "Tree_Blossom_A" }, contains = { "Blossom", "Cherry" } },
+} :: { [string]: AssetOverride }
+
+-- Returns the imported template to use for an item, or nil.
+function Models.assetTemplate(itemId: string): Instance?
+	local exact = Assets.get("Items", itemId)
+	if exact and (exact:IsA("Model") or exact:IsA("BasePart")) then
+		return exact
+	end
+	local o = Models.ASSET_OVERRIDES[itemId]
+	if not o then
+		return nil
+	end
+	for _, name in o.names do
+		local t = Assets.get(o.category, name)
+		if t and (t:IsA("Model") or t:IsA("BasePart")) then
+			return t
+		end
+	end
+	for _, t in Assets.list(o.category) do
+		local lower = string.lower(t.Name)
+		for _, word in o.contains do
+			if string.find(lower, string.lower(word), 1, true) then
+				return t
+			end
+		end
+	end
+	return nil
+end
+
+-- Fills `model` with a copy of the asset, uniformly scaled so its height
+-- matches the item's catalog height, base on Y = 0, centred on the origin.
+local function buildFromAsset(model: Model, template: Instance, size: Vector3): boolean
+	local h = Assets.templateHeight(template)
+	local scale = if h > 0 then size.Y / h else 1
+	local ok, result = pcall(Assets.spawn, template, CFrame.new(), scale, nil)
+	if not ok or typeof(result) ~= "Instance" then
+		warn("[Models] asset override failed for", template.Name, result)
+		return false
+	end
+	local spawned = result :: any
+	for _, child in spawned:GetChildren() do
+		child.Parent = model
+	end
+	model:SetAttribute("AssetName", template.Name)
+	spawned:Destroy()
+	return true
+end
+
 function Models.build(itemId: string): Model
 	local item = Catalog.get(itemId)
 	assert(item, "unknown item " .. itemId)
 	local model = Build.model(item.name)
 	local builder = itemBuilders[itemId]
-	if builder then
+	local template = Models.assetTemplate(itemId)
+	if template and buildFromAsset(model, template, item.size) then
+		-- built from the imported asset
+	elseif builder then
 		local ok, err = pcall(builder, model, item.size, Random.new(seedFor(itemId)))
 		if not ok then
 			warn("[Models] builder error for", itemId, err)

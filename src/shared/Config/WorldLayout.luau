@@ -6,11 +6,10 @@
 -- at Y = 0 (the meadow may roll gently elsewhere). +X is east, +Z is south.
 --
 -- Layout: a small farmers market in the middle, ringed by a market lane.
--- Twelve farm plots are scattered in two loose rings (5 inner, 7 outer), each
--- turned to face the market, with at least ~140 studs of countryside between
--- neighbouring plot claims. Winding dirt paths (PathNetwork.luau, generated
+-- Six farm plots sit in one loose ring around the market, each turned to face
+-- it, with at least ~100 studs of countryside between neighbouring claims. Winding dirt paths (PathNetwork.luau, generated
 -- by a clearance-weighted router) lead from each plot's front gate to the
--- market. A creek meanders between the two rings of farms.
+-- market. A creek meanders between the market and the farms.
 
 local PathNetwork = require(script.Parent.PathNetwork)
 
@@ -36,11 +35,11 @@ WorldLayout.PATH_WIDTH = 14 -- winding sandy dirt paths
 WorldLayout.CREEK_WIDTH = 16 -- water surface width (banks extend a few studs further)
 WorldLayout.CREEK_BANK = 6 -- sloped bank each side of the water
 
--- World size: the village reaches about 1,050 studs from the centre. Beyond it
--- there is only a gentle ring of hills and scattered trees framing the view.
-WorldLayout.VILLAGE_RADIUS = 1080
-WorldLayout.WORLD_HALF = 1400
-WorldLayout.BOUNDARY_RADIUS = 1250 -- invisible wall ring keeps players in the village
+-- World size: the village reaches about 620 studs from the centre. Beyond it
+-- there is only a gentle ring of hills framing the view.
+WorldLayout.VILLAGE_RADIUS = 680
+WorldLayout.WORLD_HALF = 920
+WorldLayout.BOUNDARY_RADIUS = 760 -- invisible wall ring keeps players in the village
 
 -- Spawn: on the market lane, south of the market, facing it.
 WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, 118), Vector3.new(0, 1, 0))
@@ -53,21 +52,15 @@ export type PlotInfo = {
 	front: Vector3, -- point on the claim edge in the middle of the front side
 }
 
--- Hand-picked organic positions (verified: min gap between claims ~146 studs,
--- market clear radius ~280). turn = degrees of jitter away from facing the market.
+-- Hand-picked organic positions (verified: min gap between claims ~100 studs,
+-- market clear radius ~316, farthest claim corner ~617 from the centre). turn = degrees of jitter away from facing the market.
 local PLOT_SPOTS = {
-	{ x = -374, z = 193, turn = 13 },
-	{ x = 68, z = 415, turn = -13 },
-	{ x = 426, z = 95, turn = -12 },
-	{ x = 222, z = -348, turn = -7 },
-	{ x = -282, z = -291, turn = 3 },
-	{ x = 40, z = 864, turn = 6 },
-	{ x = 690, z = 487, turn = 10 },
-	{ x = 836, z = -268, turn = -12 },
-	{ x = 274, z = -802, turn = 13 },
-	{ x = -449, z = -704, turn = -1 },
-	{ x = -892, z = -61, turn = -6 },
-	{ x = -642, z = 572, turn = -12 },
+	{ x = -192, z = -408, turn = 4 },
+	{ x = -467, z = -51, turn = 0 },
+	{ x = -252, z = 392, turn = 5 },
+	{ x = 177, z = 414, turn = -11 },
+	{ x = 449, z = 39, turn = 7 },
+	{ x = 280, z = -360, turn = -2 },
 }
 
 local plots: { PlotInfo } = {}
@@ -89,7 +82,7 @@ WorldLayout.PLOT_COUNT = #plots
 
 ---------------------------------------------------------------------------
 -- Paths (Vector2 polylines in XZ). PATHS[i] = { plot = id, points = {...}, width }
--- Each starts just outside a plot's front gate and ends on the market lane
+-- Each starts ~26 studs outside a plot's front gate and ends on the market lane
 -- ring or where it joins another path.
 ---------------------------------------------------------------------------
 export type Path = { plot: number, points: { Vector2 }, width: number }

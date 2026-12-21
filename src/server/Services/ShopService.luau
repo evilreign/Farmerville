@@ -167,6 +167,10 @@ Net.register("BuyItem", function(player, payload)
 	if item.price <= 0 then
 		return Net.fail("That item isn't for sale.")
 	end
+	if item.category == "Food" then
+		-- Food goes on sale once animals arrive.
+		return Net.fail("Food isn't on sale yet. It arrives with the animals!")
+	end
 	if item.category == "Decoration" then
 		if not ShopService.isInRotation(item.id) then
 			return Net.fail("That decoration isn't in stock right now.")

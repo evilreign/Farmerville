@@ -43,7 +43,8 @@ local function shopById(id: string): Shops.Shop?
 	return nil
 end
 
--- Shops in stall order (stall 1 first).
+-- Shops in stall order (stall 1 first). Every entry in Shops.luau is a stall
+-- in the farmers market (5 of them).
 function TeleportMenu.destinations(): { Shops.Shop }
 	local list = table.clone(Shops)
 	table.sort(list, function(a, b)
