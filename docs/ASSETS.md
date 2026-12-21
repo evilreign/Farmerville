@@ -22,8 +22,12 @@ everywhere.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
-   6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 33 village/market files
-   (11 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers).
+   6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers).
+   `Building_Watermill` and `Building_Footbridge` are no longer used (the
+   creek was removed); skip them, or delete them from
+   `ReplicatedStorage.Assets.Buildings` if you imported them before (the game
+   ignores them either way).
    Studio lists each as a model of MeshParts in the Explorer; that is normal.
    The pink blossom tree (`Tree_Blossom_A`) was removed. If you imported it
    before, delete it from `ReplicatedStorage.Assets.Trees` (the game ignores it
@@ -53,7 +57,9 @@ imported meshes are kept.
 
 Baking builds the whole world once in Edit mode, so you can see it, select any
 tree, building or lamp and move it on its own. Every object is its own Model
-inside `Workspace.World` (Creek, Nature, Village, Market, Spawn folders).
+inside `Workspace.World` (Nature, Village, Market, Spawn folders). Re-bake
+after pulling this version: it removes the old `Creek` folder, bridges and
+water mill and rewrites the terrain without the creek.
 
 ```lua
 require(game.ServerScriptService.Server.WorldBuilder).bake()
@@ -76,8 +82,7 @@ require(game.ServerScriptService.Server.WorldBuilder).bake()
 
   It drops or lifts each tree, rock, building, stall and prop so its bottom
   sits on the terrain (rocks and buildings keep a small intended sink) and
-  prints how many it moved. Creek water, bridges and the watermill are left
-  alone.
+  prints how many it moved.
 
 Without imported nature assets the world still builds, just with no trees,
 bushes, flowers, rocks or lamps (there are no stand-in shapes on purpose).
@@ -87,15 +92,19 @@ everything match the soft look of the trees.
 
 How the village/market assets are used:
 
-- `Building_Cottage_A/B/C` alternate for houses; `Building_Windmill` blades and
-  `Building_Watermill` wheel spin in Play; `Building_Footbridge` is stretched
-  to span the creek.
+- `Building_Cottage_A/B/C` alternate for houses; `Building_Windmill` blades
+  spin in Play. The builder scales the buildings up to suit a 5-stud player
+  (cottages, shed, greenhouse, hay barn and windmill 1.4x, so a cottage door
+  is about 8 studs; well 1.25x; beehives 1.2x), so keep importing them at
+  scale 1.
 - `Stall_<Shop>` replace the market stalls; the shop name is written on the
   stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
   shop's **Shop** prompt.
 - `Market_Fountain` is the plaza centrepiece (its `Water` part is restyled as
   water); `Prop_…` items (benches, barrels, carts, crates, planters, bunting
-  poles, notice board, market sign) are scattered around the plaza.
+  poles, notice board, market sign) are scattered around the plaza. The
+  plaza is a round brick square about 116 studs across inside a 12-stud paved
+  lane (`WorldLayout.MARKET_RADIUS` = 64).
 
 ## Making more assets
 
@@ -113,3 +122,8 @@ Rules for new assets:
   `Post` or `Glass`. Parts named Leaves/Petals/Grass get no collision and see-through
   edges, and parts named Glass/Bulb/Glow/Flame get a warm light.
 - Keep a tree under about 10k triangles and a flower or grass clump under 1k.
+- Foliage cards (leaves, petals, grass) are two copies, front and back, pushed
+  a hair apart. Their normals don't follow the cards: grass and petals point
+  mostly up, leaves point out from the canopy and up. No normal points edge-on
+  or behind its own face. Without this, cards flip between dark and light as
+  you walk past them. `trees.py` and `small_assets.py` do this for you.

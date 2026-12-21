@@ -1,5 +1,5 @@
--- Runtime look settings for the meadow (round 3): terrain material colours,
--- creek water and clouds. Lighting, post effects and the terrain grass blades
+-- Runtime look settings for the meadow (round 3): terrain material colours
+-- and clouds. There is no water on the map. Lighting, post effects and the terrain grass blades
 -- (Decoration, GrassLength) are set in default.project.json.
 --
 -- Ground cover is mostly LeafyGrass (no blades) with soft patches of Grass (the
@@ -16,13 +16,13 @@ Atmosphere.MATERIAL_COLORS = {
 	-- Meadow
 	[M.LeafyGrass] = Color3.fromRGB(128, 192, 72), -- the main ground: soft bright painterly green
 	[M.Grass] = Color3.fromRGB(126, 190, 70), -- blade patches: matched to LeafyGrass so they blend
-	-- Paths and creek
+	-- Paths
 	[M.Ground] = Color3.fromRGB(218, 194, 150), -- warm sandy dirt paths (palette: sandy path)
-	[M.Sand] = Color3.fromRGB(212, 198, 160), -- creek shore, a touch paler than the paths
-	[M.Mud] = Color3.fromRGB(138, 124, 98), -- soft grey-brown creek bed
+	[M.Sand] = Color3.fromRGB(212, 198, 160),
+	[M.Mud] = Color3.fromRGB(138, 124, 98),
 	-- Soft defaults for materials other builders may paint (market paving, plazas).
 	[M.Pavement] = Color3.fromRGB(206, 198, 182),
-	[M.Cobblestone] = Color3.fromRGB(206, 196, 180), -- plaza edge ring: warm pale stone
+	[M.Cobblestone] = Color3.fromRGB(206, 196, 180), -- market lane: warm pale stone
 	[M.Limestone] = Color3.fromRGB(224, 214, 190),
 	[M.Sandstone] = Color3.fromRGB(214, 176, 132),
 	[M.Rock] = Color3.fromRGB(150, 150, 176), -- lilac grey
@@ -34,20 +34,8 @@ Atmosphere.MATERIAL_COLORS = {
 	[M.Snow] = Color3.fromRGB(244, 246, 250),
 }
 
-Atmosphere.WATER_COLOR = Color3.new(0.33, 0.66, 0.66)
-
 function Atmosphere.build(_parent: Instance?)
 	local terrain = (workspace:FindFirstChildOfClass("Terrain") or (workspace :: any).Terrain) :: Terrain
-
-	-- Creek water: clear soft blue-green, see-through enough to show the
-	-- sandy bed, with a soft reflection and small lively ripples (the ripples
-	-- are what make the creek read as flowing). Same values as the Terrain
-	-- node in default.project.json.
-	terrain.WaterColor = Atmosphere.WATER_COLOR
-	terrain.WaterTransparency = 0.5
-	terrain.WaterReflectance = 0.35
-	terrain.WaterWaveSize = 0.12
-	terrain.WaterWaveSpeed = 12
 
 	for material, color in Atmosphere.MATERIAL_COLORS do
 		terrain:SetMaterialColor(material, color)

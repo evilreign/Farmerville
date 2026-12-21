@@ -25,6 +25,9 @@ import bpy  # noqa: I001  (bpy must be imported before bmesh/mathutils)
 import bmesh
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from glb_names import name_single_mesh  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 TEX = os.path.join(ROOT, "textures")
@@ -122,10 +125,17 @@ class MB:
         self.nrms.append(list(nrms) if nrms else None)
 
     def dface(self, pts, uvs, nrms=None):
-        """Double-sided face (front + back copy with flipped winding)."""
-        self.face(pts, uvs, nrms)
+        """Double-sided face (front + back copy with flipped winding).
+
+        The two copies are pushed DFACE_GAP apart, each along its own winding
+        normal, so the copy that faces the camera is always the nearer one:
+        coincident copies z-fight (and, wherever the far copy wins, it is lit
+        with the other side's normal: the dark/light patches seen in Studio)."""
+        pts = [Vector(p) for p in pts]
+        fn = newell_normal(pts)
         r = list(reversed(range(len(pts))))
-        self.face([pts[i] for i in r], [uvs[i] for i in r], [nrms[i] for i in r] if nrms else None)
+        self.face([p + fn * DFACE_GAP for p in pts], uvs, nrms)
+        self.face([pts[i] - fn * DFACE_GAP for i in r], [uvs[i] for i in r], [nrms[i] for i in r] if nrms else None)
 
     def grid(self, rows, uvrows, nrmrows=None, double=True):
         """rows: list of rows of points (same length). Builds quads between rows."""
@@ -138,7 +148,13 @@ class MB:
                     n = [nrmrows[j][i], nrmrows[j][i + 1], nrmrows[j + 1][i + 1], nrmrows[j + 1][i]]
                 (self.dface if double else self.face)(p, u, n)
 
-    def build(self, name, merge=True):
+    def build(self, name, merge=True, foliage=False):
+        """foliage=True: replace the authored normals with soft, mostly-up foliage
+        normals (see foliage_normal), the same on both copies of every card."""
+        if foliage:
+            self.foliage_normals()
+        else:
+            self.face_safe_normals()
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(v) for v in self.verts], [], self.faces)
         uvl = me.uv_layers.new(name="UVMap")
@@ -170,6 +186,88 @@ class MB:
                 bm.to_mesh(me)
                 bm.free()
         return obj
+
+
+    def _centre(self):
+        xs = [v.x for v in self.verts]
+        ys = [v.y for v in self.verts]
+        zs = [v.z for v in self.verts]
+        c = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)))
+        r = max(max(xs) - min(xs), max(ys) - min(ys)) / 2
+        return c, max(r, 1e-3)
+
+    def foliage_normals(self):
+        c, r = self._centre()
+        for fi, f in enumerate(self.faces):
+            fn = newell_normal([self.verts[i] for i in f])
+            self.nrms[fi] = [face_safe(foliage_normal(self.verts[i], c, r), fn) for i in f]
+
+    def face_safe_normals(self):
+        for fi, f in enumerate(self.faces):
+            if self.nrms[fi]:
+                fn = newell_normal([self.verts[i] for i in f])
+                self.nrms[fi] = [face_safe(Vector(n).normalized(), fn) for n in self.nrms[fi]]
+
+
+# Foliage normals (grass cards, petals). Roblox lights every card with its
+# vertex normals; cards whose normals point sideways or at random flip between
+# bright and dark as the camera moves. Instead every card gets the normal of a
+# soft dome over the clump: mostly up, leaning a little outward at the rim, so
+# the whole tuft lights as one soft volume from any side.
+FOLIAGE_UP = 0.85
+FOLIAGE_OUT = 0.3
+# Every normal is kept at least this far on its own face's side (dot with the
+# winding normal), never exactly edge-on: renderers that flip normals by face
+# side (double-sided / back-face handling, LOD welding) can't flip them then.
+# Copies only differ where this kicks in, and only by a few degrees.
+FACE_SAFE_DOT = 0.15
+# Half the distance between the front and back copy of a double-sided card.
+DFACE_GAP = 0.008
+UPV = Vector((0, 0, 1))
+
+
+def newell_normal(pts):
+    n = Vector((0, 0, 0))
+    for i, p in enumerate(pts):
+        q = pts[(i + 1) % len(pts)]
+        n.x += (p.y - q.y) * (p.z + q.z)
+        n.y += (p.z - q.z) * (p.x + q.x)
+        n.z += (p.x - q.x) * (p.y + q.y)
+    return n.normalized() if n.length > 1e-12 else UPV.copy()
+
+
+def foliage_normal(p, centre, radius):
+    d = Vector((p.x - centre.x, p.y - centre.y, 0))
+    out = d / radius if d.length < radius else d.normalized()
+    return (UPV * FOLIAGE_UP + out * FOLIAGE_OUT).normalized()
+
+
+def face_safe(n, fn, min_dot=FACE_SAFE_DOT):
+    """Smallest tilt of unit normal n toward face normal fn so that n.fn >= min_dot."""
+    d = n.dot(fn)
+    if d >= min_dot:
+        return n
+    if 1 - d * d < 1e-6:
+        return fn.copy()
+    t = -d + min_dot * math.sqrt((1 - d * d) / (1 - min_dot * min_dot))
+    m = n + fn * t
+    m = m.normalized() if m.length > 1e-6 else fn.copy()
+    if m.z < 0 and n.z >= 0:
+        # Don't let the tilt drop a foliage normal below the horizon when the
+        # face still leans sideways enough (cards facing down-and-out): tilt
+        # toward the face's horizontal direction instead, which keeps z >= 0.
+        h = Vector((fn.x, fn.y, 0))
+        if h.length > min_dot * 1.05:
+            h.normalize()
+            lo, hi = 0.0, 1000.0
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                if (n + h * mid).normalized().dot(fn) >= min_dot:
+                    hi = mid
+                else:
+                    lo = mid
+            return (n + h * hi).normalized()
+    return m
 
 
 def soft_normal(face_n, up=Vector((0, 0, 1)), k=0.65):
@@ -483,7 +581,7 @@ FLOWERS = {
 def build_flower(name):
     sm, pm = FLOWERS[name]()
     stems = sm.build("Stems")
-    petals = pm.build("Petals")
+    petals = pm.build("Petals", foliage=True)
     stems.data.materials.append(tex_material("small_stems", tex("small_foliage.png"), alpha=False))
     petals.data.materials.append(tex_material("small_petals", tex("small_petals.png"), alpha=True, rough=0.8))
     return ground_and_centre([stems, petals])
@@ -528,7 +626,7 @@ def build_grass(name):
     else:  # GrassTuft_C: low wide patch of several small tufts
         for (x, y, h) in ((0, 0, 1.15), (0.9, 0.35, 0.9), (-0.8, 0.45, 0.95), (0.25, -0.85, 0.8), (-0.4, -0.5, 0.75)):
             tuft_cards(mb, rng, (x, y, 0), 2 if h < 1 else 3, h, 1.1 * h + 0.2, A if rng.random() < 0.7 else B, segs=2, outward=0.3)
-    g = mb.build("Grass")
+    g = mb.build("Grass", foliage=True)
     g.data.materials.append(tex_material("small_grass", tex("small_grass.png"), alpha=True, rough=0.9))
     return ground_and_centre([g])
 
@@ -1116,6 +1214,7 @@ def export_asset(name, objs, folder):
         export_cameras=False,
         export_lights=False,
     )
+    name_single_mesh(path)  # lone mesh -> node/mesh named after the file (Studio part name)
     return path
 
 

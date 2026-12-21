@@ -1,6 +1,6 @@
 --!strict
 -- The shape of the Farmerville starting world. Every builder reads its numbers
--- from here so the market, plots, paths, creek and nature never overlap.
+-- from here so the market, plots, paths and nature never overlap.
 --
 -- Coordinates: the farmers market centre is (0, 0, 0). Plot land and paths sit
 -- at Y = 0 (the meadow may roll gently elsewhere). +X is east, +Z is south.
@@ -9,7 +9,8 @@
 -- Six farm plots sit in one loose ring around the market, each turned to face
 -- it, with at least ~100 studs of countryside between neighbouring claims. Winding dirt paths (PathNetwork.luau, generated
 -- by a clearance-weighted router) lead from each plot's front gate to the
--- market. A creek meanders between the market and the farms.
+-- market. There is no water anywhere on the map: open meadow fills the
+-- countryside between the market and the farms.
 
 local PathNetwork = require(script.Parent.PathNetwork)
 
@@ -21,19 +22,19 @@ WorldLayout.GROUND_Y = 0
 WorldLayout.PLOT_MAX_SIZE = 256
 local HALF = WorldLayout.PLOT_MAX_SIZE / 2
 
--- Market (replaces the old pavilion): a cosy square inside the market lane.
+-- Market (replaces the old pavilion): a cosy brick square inside a paved
+-- market lane. Its floor is painted by Terrain.luau, flush at Y = 0.
 WorldLayout.MARKET_CENTER = Vector3.new(0, 0, 0)
-WorldLayout.MARKET_RADIUS = 96 -- centre line of the market lane ring
-WorldLayout.MARKET_LANE_WIDTH = 18
-WorldLayout.MARKET_INNER_RADIUS = WorldLayout.MARKET_RADIUS - WorldLayout.MARKET_LANE_WIDTH / 2 -- 87: the market itself lives inside this
+WorldLayout.MARKET_RADIUS = 64 -- centre line of the market lane ring
+WorldLayout.MARKET_LANE_WIDTH = 12
+WorldLayout.MARKET_INNER_RADIUS = WorldLayout.MARKET_RADIUS - WorldLayout.MARKET_LANE_WIDTH / 2 -- 58: the market itself lives inside this
+WorldLayout.MARKET_OUTER_RADIUS = WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2 -- 70: outside edge of the lane
 -- Back-compat names used by older code.
 WorldLayout.PAVILION_CENTER = WorldLayout.MARKET_CENTER
 WorldLayout.PAVILION_RADIUS = WorldLayout.MARKET_INNER_RADIUS
 
--- Paths and creek
+-- Paths
 WorldLayout.PATH_WIDTH = 14 -- winding sandy dirt paths
-WorldLayout.CREEK_WIDTH = 16 -- water surface width (banks extend a few studs further)
-WorldLayout.CREEK_BANK = 6 -- sloped bank each side of the water
 
 -- World size: the village reaches about 620 studs from the centre. Beyond it
 -- there is only a gentle ring of hills framing the view.
@@ -41,8 +42,8 @@ WorldLayout.VILLAGE_RADIUS = 680
 WorldLayout.WORLD_HALF = 920
 WorldLayout.BOUNDARY_RADIUS = 760 -- invisible wall ring keeps players in the village
 
--- Spawn: on the market lane, south of the market, facing it.
-WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, 118), Vector3.new(0, 1, 0))
+-- Spawn: just outside the market lane, south of the market, facing it.
+WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, WorldLayout.MARKET_OUTER_RADIUS + 13), Vector3.new(0, 1, 0))
 
 export type PlotInfo = {
 	id: number,
@@ -82,18 +83,52 @@ WorldLayout.PLOT_COUNT = #plots
 
 ---------------------------------------------------------------------------
 -- Paths (Vector2 polylines in XZ). PATHS[i] = { plot = id, points = {...}, width }
--- Each starts ~26 studs outside a plot's front gate and ends on the market lane
--- ring or where it joins another path.
+-- Each starts ~26 studs outside a plot's front gate and ends on the centre
+-- line of the market lane ring.
+--
+-- The generated polylines (PathNetwork.luau) end on the ring of radius
+-- PATH_NETWORK_END_RADIUS (the lane of the older, larger market). Each is
+-- continued here with a short smooth curve (a quadratic Bezier that leaves
+-- along the path's own heading and arrives heading straight for the centre)
+-- in to the lane at MARKET_RADIUS, so the paths are unchanged out in the
+-- countryside and meet the smaller market neatly.
 ---------------------------------------------------------------------------
+WorldLayout.PATH_NETWORK_END_RADIUS = 96
 export type Path = { plot: number, points: { Vector2 }, width: number }
+
+local function continueToLane(points: { Vector2 }): { Vector2 }
+	local out = table.clone(points)
+	local n = #out
+	local e = out[n]
+	if n < 2 or e.Magnitude <= WorldLayout.MARKET_RADIUS + 1 then
+		return out
+	end
+	-- Heading of the last few studs of the path.
+	local back = out[1]
+	for i = n - 1, 1, -1 do
+		if (e - out[i]).Magnitude >= 4 then
+			back = out[i]
+			break
+		end
+	end
+	local heading = (e - back).Unit
+	local gap = e.Magnitude - WorldLayout.MARKET_RADIUS
+	local ctrl = e + heading * gap * 0.5
+	local finish = ctrl.Unit * WorldLayout.MARKET_RADIUS
+	local steps = math.max(4, math.ceil(gap / 3))
+	for i = 1, steps do
+		local t = i / steps
+		local u = 1 - t
+		table.insert(out, e * (u * u) + ctrl * (2 * u * t) + finish * (t * t))
+	end
+	return out
+end
+
 local paths: { Path } = {}
 for _, p in PathNetwork.PATHS do
-	table.insert(paths, { plot = p.plot, points = p.points, width = WorldLayout.PATH_WIDTH })
+	table.insert(paths, { plot = p.plot, points = continueToLane(p.points), width = WorldLayout.PATH_WIDTH })
 end
 WorldLayout.PATHS = paths
-WorldLayout.CREEK = PathNetwork.CREEK -- Vector2 polyline, flows from the first point to the last
--- Where a path crosses the creek: { position: Vector2, pathAngle: number (radians, atan2(dx, dz) of the path) }
-WorldLayout.BRIDGES = PathNetwork.BRIDGES
 
 -- The market lane ring as a closed polyline (for builders that want to treat it like a path).
 do
@@ -173,17 +208,10 @@ for _, p in paths do
 end
 table.insert(pathLines, { points = WorldLayout.MARKET_RING, width = WorldLayout.MARKET_LANE_WIDTH })
 local pathQuery = buildIndex(pathLines)
-local creekQuery = buildIndex({ { points = WorldLayout.CREEK, width = WorldLayout.CREEK_WIDTH } })
 
 -- Distance from (x, z) to the nearest path EDGE (negative = on the path). Huge if far away.
 function WorldLayout.distanceToPath(x: number, z: number, maxRange: number?): number
 	local d, w = pathQuery(x, z, maxRange)
-	return d - w / 2
-end
-
--- Distance from (x, z) to the creek's water edge (negative = in the water).
-function WorldLayout.distanceToCreek(x: number, z: number, maxRange: number?): number
-	local d, w = creekQuery(x, z, maxRange)
 	return d - w / 2
 end
 
@@ -209,7 +237,7 @@ end
 
 -- Distance from the market's outer edge (outside of the market lane). Negative = inside.
 function WorldLayout.distanceToMarket(x: number, z: number): number
-	return math.sqrt(x * x + z * z) - (WorldLayout.MARKET_RADIUS + WorldLayout.MARKET_LANE_WIDTH / 2)
+	return math.sqrt(x * x + z * z) - WorldLayout.MARKET_OUTER_RADIUS
 end
 
 ---------------------------------------------------------------------------
@@ -253,17 +281,14 @@ function WorldLayout.inKeepOut(x: number, z: number, r: number?): boolean
 	return WorldLayout.inMarketKeepOut(x, z, r) or WorldLayout.inPlotKeepOut(x, z, r)
 end
 
--- True if (x, z) is inside a plot claim, the market, on a path or in the creek
--- (including its banks), expanded by margin. Scatter code uses this.
+-- True if (x, z) is inside a plot claim, the market or on a path, expanded by
+-- margin. Scatter code uses this.
 function WorldLayout.isReserved(x: number, z: number, margin: number?): boolean
 	local m = margin or 0
 	if WorldLayout.distanceToMarket(x, z) < m then
 		return true
 	end
 	if WorldLayout.distanceToPath(x, z, m + 40) < m then
-		return true
-	end
-	if WorldLayout.distanceToCreek(x, z, m + 40) < m + WorldLayout.CREEK_BANK then
 		return true
 	end
 	local dp = WorldLayout.distanceToPlot(x, z)

@@ -13,11 +13,10 @@
 --        require(game.ServerScriptService.Server.WorldBuilder).snapToGround()
 --
 -- Hierarchy produced (containers are Folders, every object is a Model directly
--- inside a Folder, so each tree, lamp, building, bench, bridge or stall can be
+-- inside a Folder, so each tree, lamp, building, bench, signpost or stall can be
 -- clicked and moved on its own in Studio):
 --
 --   workspace.World (Folder, attributes Baked/BakedAt when baked)
---     Creek    (Folder: creek flow emitters from Terrain)
 --     Nature   (Folder: Trees, Bushes, Flowers, Grass, Rocks, Boundary)
 --     Village  (Folder of Folders of object Models)
 --     Market   (Folder of Folders of object Models)
@@ -49,8 +48,8 @@ WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
 WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market" }
 -- Where each builder's output ends up inside World.
+-- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
-	Terrain = "Creek",
 	Nature = "Nature",
 	Village = "Village",
 	Market = "Market",
@@ -58,10 +57,10 @@ local CONTAINER_OF = {
 
 -- Group names builders commonly use for containers (always Folders).
 WorldBuilder.CONTAINER_NAMES = {
-	Nature = true, Village = true, Market = true, Spawn = true, Creek = true,
+	Nature = true, Village = true, Market = true, Spawn = true,
 	Trees = true, Bushes = true, Flowers = true, Grass = true, Rocks = true, Boulders = true,
-	GrassTufts = true, Creekside = true, Boundary = true, CreekFlow = true,
-	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true, Bridges = true,
+	GrassTufts = true, Boundary = true,
+	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true,
 	Fences = true, Buildings = true, Footpaths = true, Props = true, PathPlants = true,
 	Bunting = true, Stalls = true, NPCs = true, ShopSpots = true, Square = true,
 	Decorations = true, Decor = true, Plants = true, Benches = true,
@@ -483,9 +482,9 @@ end
 -- an NPC stands on a deck) is stored once in the attribute FV_GroundOffset and
 -- reused by later snaps, so a re-snap after hand edits keeps those sinks.
 -- Things that rest on other objects or hang in the air (offset above 0.6
--- studs) are left alone, as are bridges, the boundary wall and creek emitters.
+-- studs) are left alone, as are the boundary wall and the shop spots.
 -------------------------------------------------------------------------------
-WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, CreekFlow = true, Bridges = true, ShopSpots = true, Creek = true }
+WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true }
 local REST_LIMIT = 0.6 -- an object whose bottom is more than this above the ground rests on something else
 
 -- Analytic ground: the Terrain module's height field plus the Village's own
@@ -647,20 +646,13 @@ function WorldBuilder.build(opts: BuildOptions?): Folder
 			continue
 		end
 		local containerName = CONTAINER_OF[name]
-		local target: Instance = world
-		if name == "Terrain" then
-			-- Terrain voxels go into workspace.Terrain; its creek flow
-			-- emitters land in their own Folder.
-			local creek = world:FindFirstChild("Creek") or Build.folder("Creek", world)
-			target = creek
-		end
 		timed(name, function()
 			local builder = require(module) :: any
-			builder.build(target)
+			builder.build(world)
 		end)
 		-- Safety: a builder that ignored the parent and put its container in
 		-- the workspace gets moved into World.
-		if containerName and name ~= "Terrain" and not world:FindFirstChild(containerName) then
+		if containerName and not world:FindFirstChild(containerName) then
 			local stray = Workspace:FindFirstChild(containerName)
 			if stray and stray ~= world then
 				stray.Parent = world
@@ -730,7 +722,7 @@ function WorldBuilder.clear(clearTerrain: boolean?)
 		world:Destroy()
 	end
 	-- Old runtime-era containers, if a previous version left any behind.
-	for _, name in { "Nature", "Village", "Market", "SpawnPlaza", "CreekFlow" } do
+	for _, name in { "Nature", "Village", "Market", "SpawnPlaza" } do
 		local old = Workspace:FindFirstChild(name)
 		if old and not old:IsA("Terrain") then
 			old:Destroy()

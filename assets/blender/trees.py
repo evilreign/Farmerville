@@ -33,6 +33,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tree_textures as TT  # noqa: E402
+from glb_names import name_single_mesh  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 OUT_TREES = os.path.join(ROOT, "Trees")
@@ -72,7 +73,7 @@ class MeshBuilder:
 			if p.z < z0:
 				p.z = z0
 
-	def to_object(self, name: str, material) -> bpy.types.Object:
+	def to_object(self, name: str, material, foliage=False) -> bpy.types.Object:
 		me = bpy.data.meshes.new(name)
 		me.from_pydata([tuple(p) for p in self.verts], [], self.faces)
 		me.update()
@@ -87,12 +88,75 @@ class MeshBuilder:
 			for k in range(poly.loop_total):
 				loop_normals.append(tuple(self.nors[fi][k]))
 				li += 1
+		if foliage:
+			loop_normals = foliage_loop_normals(me, loop_normals)
 		me.shade_smooth()
 		me.normals_split_custom_set(loop_normals)
 		me.materials.append(material)
 		ob = bpy.data.objects.new(name, me)
 		bpy.context.scene.collection.objects.link(ob)
 		return ob
+
+
+# Foliage normals. Roblox lights each leaf card with its vertex normals, so a
+# card whose normal points down or edge-on reads as a dark patch that flips to
+# light as the camera moves. The canopy normals (ellipsoid / lobes, see Canopy)
+# are remapped into the upper hemisphere: straight-down becomes a little above
+# the horizon, the sides lean up, the top stays up. The painted tone rows in the
+# atlas still keep the underside darker. Both copies of every card keep the same
+# normal, except that each normal is kept at least FACE_SAFE_DOT on its own
+# face's side (never edge-on or behind the face), so renderers that flip normals
+# by face side can't flip them.
+CANOPY_Z_MIN = 0.06  # z of the remapped normal for a straight-down canopy normal
+FACE_SAFE_DOT = 0.15
+
+
+def canopy_up(n: Vector) -> Vector:
+	n = n.normalized()
+	z = CANOPY_Z_MIN + (1 - CANOPY_Z_MIN) * (n.z + 1) / 2
+	h = Vector((n.x, n.y, 0))
+	if h.length < 1e-6:
+		return UP.copy() if n.z > 0 else Vector((1, 0, 0)) * math.sqrt(1 - z * z) + UP * z
+	return h.normalized() * math.sqrt(max(0.0, 1 - z * z)) + UP * z
+
+
+def face_safe(n: Vector, fn: Vector, min_dot=FACE_SAFE_DOT) -> Vector:
+	"""Smallest tilt of unit normal n toward face normal fn so that n.fn >= min_dot."""
+	d = n.dot(fn)
+	if d >= min_dot:
+		return n
+	if 1 - d * d < 1e-6:
+		return fn.copy()
+	t = -d + min_dot * math.sqrt((1 - d * d) / (1 - min_dot * min_dot))
+	m = n + fn * t
+	m = m.normalized() if m.length > 1e-6 else fn.copy()
+	if m.z < 0 and n.z >= 0:
+		# Don't let the tilt drop a foliage normal below the horizon when the
+		# face still leans sideways enough (cards facing down-and-out): tilt
+		# toward the face's horizontal direction instead, which keeps z >= 0.
+		h = Vector((fn.x, fn.y, 0))
+		if h.length > min_dot * 1.05:
+			h.normalize()
+			lo, hi = 0.0, 1000.0
+			for _ in range(40):
+				mid = (lo + hi) / 2
+				if (n + h * mid).normalized().dot(fn) >= min_dot:
+					hi = mid
+				else:
+					lo = mid
+			return (n + h * hi).normalized()
+	return m
+
+
+def foliage_loop_normals(me, loop_normals):
+	out = []
+	li = 0
+	for poly in me.polygons:
+		fn = poly.normal.copy()
+		for _ in range(poly.loop_total):
+			out.append(tuple(face_safe(canopy_up(Vector(loop_normals[li])), fn)))
+			li += 1
+	return out
 
 
 def bezier(p0, p1, p2, p3, n):
@@ -620,7 +684,7 @@ def make_asset(name: str, spec: dict, kind: str):
 		bark = material(f"Bark_{spec['bark']}", tex_path(f"Bark_{spec['bark']}"), alpha=False)
 		objs.append(trunk_mb.to_object("Trunk", bark))
 	leafmat = material(f"Leaves_{spec['palette']}", tex_path(f"Leaves_{spec['palette']}"), alpha=True)
-	objs.append(leaf_mb.to_object("Leaves", leafmat))
+	objs.append(leaf_mb.to_object("Leaves", leafmat, foliage=True))
 	return objs
 
 
@@ -643,6 +707,7 @@ def export_asset(name: str, objs, folder: str) -> str:
 		export_image_format="AUTO",
 		export_animations=False,
 	)
+	name_single_mesh(path)  # bushes: lone mesh -> node/mesh named after the file
 	return path
 
 
@@ -677,7 +742,7 @@ def verify(paths):
 				if m and m.use_nodes:
 					imgs += [n.image.name for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
 			info.append(f"{o.name}:{tri}tri[{','.join(imgs) or 'NO TEXTURE'}]")
-			if tri >= 20000 or not imgs or o.name not in ("Trunk", "Leaves"):
+			if tri >= 20000 or not imgs or o.name not in ("Trunk", "Leaves", name):
 				ok = False
 		cx, cy = (minx + maxx) / 2, (miny + maxy) / 2
 		if abs(minz) > 0.02:
