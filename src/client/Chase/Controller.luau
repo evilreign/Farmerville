@@ -685,13 +685,17 @@ local function tryBegin(animal: Model)
 	busy = true
 	local result = Net.request("ChaseBegin", { animal = animal })
 	if not result.ok then
+		warn("[Farmerville] Chase didn't start:", result.error)
 		localCooldown[animal] = os.clock() + 3
 		busy = false
 		return
 	end
+	-- canChase() says no while busy, so check the character with busy off.
+	busy = false
 	local char, _, _ = canChase()
 	busy = true
 	if not char then
+		warn("[Farmerville] Chase cancelled: your character can't chase right now (flying, building, seated or no character).")
 		task.spawn(Net.request, "ChaseCancel", { token = result.token })
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
