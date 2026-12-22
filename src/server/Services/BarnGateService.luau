@@ -62,7 +62,8 @@ local function add(inst: Instance)
 			end
 		end
 	end
-	local anchor = model:FindFirstChildWhichIsA("BasePart", true)
+	-- A hinge post, because the leaves (and anything on them) swing away.
+	local anchor = model:FindFirstChildWhichIsA("BasePart") or model:FindFirstChildWhichIsA("BasePart", true)
 	if not anchor then
 		return
 	end
