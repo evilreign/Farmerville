@@ -530,6 +530,9 @@ end
 -- prof: left-half profile points {u, v} measured from the outer wall face at
 -- the eave (u = 0, v = 0) to the ridge (u = W/2, v = R).
 ---------------------------------------------------------------------------
+-- How far the floors and foundation reach below the barn's pivot.
+local SKIRT = 3
+
 local ROOF_T = 0.8
 local OH_Z = 1.1
 
@@ -576,8 +579,10 @@ local function roof(prof: { { number } })
 				slab((pa + pb) / 2 + n * (ROOF_T / 2 + 0.05) + V3(0, 0, zE * (D / 2 + OH_Z + 0.15)), dir, n, V3(len, ROOF_T + 0.55, 0.3), MAT.Wood, vary(S.cream, 0.03), DECOR)
 			end
 			if i == 1 and not S.gambrel then
-				-- Eave fascia and rafter tails
-				slab(pa + dir * 0.15 + n * (ROOF_T / 2 - 0.05), dir, n, V3(0.3, ROOF_T + 0.6, zLen + 0.2), MAT.Wood, vary(S.cream, 0.03), DECOR)
+				-- Eave fascia and rafter tails. The fascia caps the sheathing's
+				-- cut edge from just outside it: had its face sat exactly on
+				-- the edge face, the two would flicker against each other.
+				slab(pa - dir * 0.1 + n * (ROOF_T / 2 - 0.05), dir, n, V3(0.3, ROOF_T + 0.6, zLen + 0.2), MAT.Wood, vary(S.cream, 0.03), DECOR)
 				local z = -D / 2 + 1.2
 				while z <= D / 2 - 1.2 do
 					slab((pa + pa0) / 2 - n * 0.36 + V3(0, 0, z), dir, n, V3(ohLen + 0.3, 0.65, 0.45), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
@@ -1059,7 +1064,11 @@ function Barn.build(model: Model, tier: any, rng: Random)
 	blk(V3(bw + 1, 0.3, 0.9), CF(bx, 0.15, D / 2 + 0.45), MAT.Slate, vary(stepCol, 0.05), DECOR)
 
 	-- Ground floor --------------------------------------------------------------
-	floorPart("Floor", V3(iw, yF, id), V3(bx, yF / 2, 0), MAT.WoodPlanks, vary(PAL.oak, 0.03), "Ground")
+	-- The floor reaches SKIRT studs below the pivot, and a stone foundation
+	-- fills the whole footprint under the walls, so no grass or gap shows
+	-- when the plot raises the barn onto the drawn ground (see PlotService).
+	blk(V3(W, SKIRT, D), CF(bx, -SKIRT / 2, 0), MAT.Cobblestone, vary(PAL.stone, 0.04), { name = "Foundation" })
+	floorPart("Floor", V3(iw, yF + SKIRT, id), V3(bx, (yF - SKIRT) / 2, 0), MAT.WoodPlanks, vary(PAL.oak, 0.03), "Ground")
 	do
 		local n = math.clamp(math.floor(iw / 7 + 0.5), 4, 7)
 		local sw = iw / n
@@ -1242,13 +1251,9 @@ function Barn.build(model: Model, tier: any, rng: Random)
 
 	-- PEN ---------------------------------------------------------------------------
 	local px0, px1 = x1, F / 2
-	floorPart("Floor", V3(P, 0.3, D), V3((px0 + px1) / 2, 0.15, 0), MAT.Ground, vary(PAL.earth:Lerp(PAL.straw, 0.25), 0.03), "Pen")
-	-- straw scatter
-	for _ = 1, 3 + math.floor(t / 3) do
-		local sx = R:NextNumber(px0 + 2, px1 - 2)
-		local sz = R:NextNumber(-D / 2 + 3, D / 2 - 3)
-		blk(V3(R:NextNumber(2.5, 5), 0.06, R:NextNumber(1.8, 3.5)), CF(sx, 0.32, sz) * CFrame.Angles(0, R:NextNumber() * math.pi, 0), MAT.Grass, vary(PAL.straw, 0.08), DECOR)
-	end
+	floorPart("Floor", V3(P, 0.3 + SKIRT, D), V3((px0 + px1) / 2, (0.3 - SKIRT) / 2, 0), MAT.Ground, vary(PAL.earth:Lerp(PAL.straw, 0.25), 0.03), "Pen")
+	-- (No straw scatter: its flat pale boards read as a trap door beside the
+	-- barn. Owner asked for it gone.)
 	-- No fence around the pen: players fence their own pens (owner's request).
 	-- PenGate still marks the middle of the pen's front edge for other code.
 	local gx = px0 + P / 2
