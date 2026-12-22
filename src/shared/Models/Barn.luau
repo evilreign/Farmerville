@@ -1,24 +1,24 @@
 -- Barn builder: one function builds any of the 11 barn tiers from
 -- Progression.BARN_TIERS. Every tier shares the same helpers (walls, windows,
--- doors, roof, fences) so the whole progression reads as one consistent,
+-- doors, roof) so the whole progression reads as one consistent,
 -- hand-built style that simply grows grander with each upgrade.
 --
 -- Coordinate contract (Models.buildBarn relies on it):
 --   * built around the origin, ground at Y = 0, front faces -Z
 --   * total footprint F = width + penDepth (X) by depth (Z), centred on the origin
 --   * barn building: X in [-F/2, -F/2 + width], pen: X in [-F/2 + width, F/2]
+--   * the pen has no fence: players build their own
 --   * placeable floors are Parts named "Floor" with attribute BuildSurface = true
 --     (and FloorLevel = "Ground" | "Upper" | "Pen")
 --
 -- Tier themes:
---   1-3   gable roof, board-and-batten timber, rustic post-and-rail paddock
+--   1-3   gable roof, board-and-batten timber
 --   4-5   + fieldstone plinth, pen lean-to, loft hay door with hoist beam
 --   6-8   gambrel roof, slate, cupola + weathervane, rows of windows,
---         X-braced doors, white paddock fence, full-length pen awning
+--         X-braced doors, full-length pen awning
 --   9-11  fieldstone ground storey with quoins, timber upper storey, recessed
 --         entry porch with pediment, lanterns, flower boxes, clerestory
---         ribbon windows, 2-3 cupolas with copper roofs, estate fence with stone
---         pillars; tier 11 gets a gilded weathervane and brass accents.
+--         ribbon windows, 2-3 cupolas with copper roofs; tier 11 gets a gilded weathervane and brass accents.
 
 local Build = require(script.Parent.Parent.Util.Build)
 
@@ -196,7 +196,6 @@ local function makeStyle(t: number, W: number)
 	s.clerestory = t >= 9
 	s.gilded = t == 11
 	s.quoins = t >= 9
-	s.fence = t <= 3 and "rustic" or (t <= 8 and "timber" or "estate")
 	s.posts = W >= 36
 	s.stepStones = t >= 6
 	s.stoneTrough = t >= 9
@@ -675,75 +674,6 @@ local function cupola(cx: number, cz: number, cw: number, ridgeY: number, tanU: 
 	tri(V3(cx, yc, cz), V3(half, 0, 0), V3(0, rr, 0), depth, capMat, vary(capCol, 0.03), DECOR)
 	blk(V3(0.35, 0.35, depth + 0.1), CF(cx, yc + rr, cz), MAT.Metal, S.gilded and PAL.gold or vary(capCol, 0.03), DECOR)
 	return V3(cx, yc + rr, cz)
-end
-
----------------------------------------------------------------------------
--- Fences (pen)
----------------------------------------------------------------------------
-local function fenceRails(a: Vector3, b: Vector3, style: string)
-	local ys
-	local col
-	if style == "rustic" then
-		ys = { 1.6, 3.3 }
-		col = PAL.oak
-	elseif style == "timber" then
-		ys = { 1.3, 2.6, 3.9 }
-		col = S.t >= 6 and S.cream or PAL.oakLight
-	else
-		ys = { 1.3, 2.6, 3.9 }
-		col = S.cream
-	end
-	for _, y in ys do
-		bar(V3(a.X, y, a.Z), V3(b.X, y, b.Z), 0.32, 0.55, MAT.Wood, vary(col, 0.05), { name = "Fence" })
-	end
-end
-
-local function fencePost(p: Vector3, style: string, pillar: boolean)
-	if style == "rustic" then
-		local cf = CF(p.X, 2.2, p.Z) * CFrame.Angles(jitter(2.5), 0, jitter(2.5))
-		cyl(cf, 4.4, 0.8, MAT.Wood, vary(PAL.timber:Lerp(PAL.oak, 0.5), 0.07), { name = "Fence" })
-	elseif style == "timber" or not pillar then
-		local col = (S.t >= 6) and S.cream or PAL.oak
-		local h = 4.8
-		blk(V3(0.8, h, 0.8), CF(p.X, h / 2, p.Z) * CFrame.Angles(0, jitter(2), 0), MAT.Wood, vary(col, 0.05), { name = "Fence" })
-		blk(V3(1.0, 0.25, 1.0), CF(p.X, h + 0.12, p.Z), MAT.Wood, vary(col, 0.04), DECOR)
-	else
-		blk(V3(1.8, 5.6, 1.8), CF(p.X, 2.8, p.Z), MAT.Cobblestone, vary(PAL.stone, 0.05), { name = "Fence" })
-		blk(V3(2.2, 0.45, 2.2), CF(p.X, 5.82, p.Z), MAT.Limestone, vary(PAL.limestone, 0.04), DECOR)
-		ball(V3(p.X, 6.45, p.Z), 0.8, MAT.Metal, S.metal, { decor = true, refl = S.gilded and 0.25 or nil })
-	end
-end
-
--- Straight run of posts and continuous rails from a to b (Y ignored).
-local function fenceRun(a: Vector3, b: Vector3, style: string, skipStart: boolean, skipEnd: boolean, pillarEnds: boolean)
-	local len = (b - a).Magnitude
-	local n = math.max(1, math.floor(len / (style == "rustic" and 7 or (style == "timber" and 8 or 10)) + 0.5))
-	for i = 0, n do
-		if not ((i == 0 and skipStart) or (i == n and skipEnd)) then
-			local p = a:Lerp(b, i / n)
-			fencePost(p, style, pillarEnds and (i == 0 or i == n))
-		end
-	end
-	fenceRails(a, b, style)
-end
-
-local function gate(hinge: Vector3, width: number, style: string)
-	local col = style == "rustic" and PAL.oak or ((S.t >= 6) and S.cream or PAL.oakLight)
-	local lcf = CF(hinge.X, 0, hinge.Z) * CFrame.Angles(0, rad(-72), 0)
-	local h = style == "rustic" and 3.8 or 4.2
-	blk(V3(0.4, h, 0.4), lcf * CF(0.35, h / 2 + 0.3, 0), MAT.Wood, vary(col, 0.04), { name = "Gate" })
-	blk(V3(0.4, h, 0.4), lcf * CF(width - 0.35, h / 2 + 0.3, 0), MAT.Wood, vary(col, 0.04), { name = "Gate" })
-	for _, y in { 0.9, 2.4, h } do
-		blk(V3(width - 0.4, 0.4, 0.3), lcf * CF(width / 2, y, 0), MAT.Wood, vary(col, 0.04), { name = "Gate" })
-	end
-	local d = V3(width - 1.0, h - 0.9, 0)
-	local c = lcf:PointToWorldSpace(V3(width / 2, (0.9 + h) / 2, 0))
-	slab(c, lcf:VectorToWorldSpace(d.Unit), lcf:VectorToWorldSpace(V3(0, 0, 1)), V3(d.Magnitude, 0.25, 0.35), MAT.Wood, vary(col, 0.04), DECOR)
-	if S.t >= 6 then
-		for _, y in { 0.9, h } do
-			blk(V3(1.1, 0.18, 0.36), lcf * CF(0.75, y, 0), MAT.Metal, S.metal, DECOR)
-		end
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -1346,27 +1276,9 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		local sz = R:NextNumber(-D / 2 + 3, D / 2 - 3)
 		blk(V3(R:NextNumber(2.5, 5), 0.06, R:NextNumber(1.8, 3.5)), CF(sx, 0.32, sz) * CFrame.Angles(0, R:NextNumber() * math.pi, 0), MAT.Grass, vary(PAL.straw, 0.08), DECOR)
 	end
-	-- fence
-	local fy = 0
-	local inset = 0.6
-	local fl, fr = px0 + 0.5, px1 - inset
-	local ff, fb = -D / 2 + inset, D / 2 - inset
-	local gw = 6
+	-- No fence around the pen: players fence their own pens (owner's request).
+	-- PenGate still marks the middle of the pen's front edge for other code.
 	local gx = px0 + P / 2
-	local style = S.fence
-	local pillars = style == "estate"
-	-- front run, split by the gate
-	fenceRun(V3(fl, fy, ff), V3(gx - gw / 2, fy, ff), style, false, false, pillars)
-	fenceRun(V3(gx + gw / 2, fy, ff), V3(fr, fy, ff), style, false, true, pillars)
-	fenceRun(V3(fr, fy, ff), V3(fr, fy, fb), style, false, true, pillars)
-	fenceRun(V3(fr, fy, fb), V3(fl, fy, fb), style, false, false, pillars)
-	if style ~= "estate" then
-		-- heavier gate posts
-		for s = -1, 1, 2 do
-			blk(V3(1.1, 5.4, 1.1), CF(gx + s * (gw / 2 + 0.1), 2.7, ff), MAT.Wood, vary(PAL.timber, 0.05), { name = "Fence" })
-		end
-	end
-	gate(V3(gx - gw / 2 + 0.6, 0, ff), gw - 1.2, style)
 	local gateCenter = V3(gx, 0.3, -D / 2)
 
 	-- shelter

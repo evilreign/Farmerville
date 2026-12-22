@@ -393,7 +393,19 @@ function FenceTool:click()
 	end
 	self.busy = true
 	local a, b = self.start :: Vector3, point
-	local result = Net.call("PlaceFence", { itemId = self.itemId, a = a, b = b })
+	-- Send the ground height each previewed section stands on, so the server
+	-- places the fence exactly where the ghost was.
+	local ys = {}
+	local delta = b - a
+	local length = Vector2.new(delta.X, delta.Z).Magnitude
+	if length >= 1 then
+		local n = math.ceil(length / SECTION - 1e-6)
+		local dir = Vector3.new(delta.X, 0, delta.Z).Unit
+		for i = 1, n do
+			ys[i] = self:groundAt(a + dir * (length / n * (i - 0.5)))
+		end
+	end
+	local result = Net.call("PlaceFence", { itemId = self.itemId, a = a, b = b, ys = ys })
 	self.busy = false
 	if result.ok then
 		-- remember the new ends right away so the next run snaps before replication

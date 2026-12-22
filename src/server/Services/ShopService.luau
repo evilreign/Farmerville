@@ -237,7 +237,7 @@ function ShopService.start()
 			for _, player in Players:GetPlayers() do
 				if PlayerData.get(player) then
 					Net.pushState(player)
-					Net.notify(player, "Rosie's Curiosities has fresh stock!", "info")
+					Net.notify(player, "Diana's Decorations has fresh stock!", "info")
 				end
 			end
 		end

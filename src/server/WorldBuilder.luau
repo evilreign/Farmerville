@@ -46,7 +46,7 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r7 (brick floor part, steady foliage, unified lighting)"
+WorldBuilder.VERSION = "2026-12-22 r8 (market on its floor, no barn fence)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
@@ -488,7 +488,9 @@ end
 -- Things that rest on other objects or hang in the air (offset above 0.6
 -- studs) are left alone, as are the boundary wall and the shop spots.
 -------------------------------------------------------------------------------
-WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true }
+-- The market stands on its own flat brick floor part, so it isn't snapped to
+-- the terrain (that would sink everything into the floor).
+WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true, Market = true }
 local REST_LIMIT = 0.6 -- an object whose bottom is more than this above the ground rests on something else
 
 -- Analytic ground: the Terrain module's height field plus the Village's own
