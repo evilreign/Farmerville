@@ -33,6 +33,7 @@ local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 local World1 = require(script.Parent.World1)
+local LevelUp = require(script.Parent.LevelUp)
 
 local App = {}
 local started = false
@@ -250,6 +251,7 @@ function App.start(player: Player?)
 	BarnGates.start()
 	Chase.start()
 	World1.start(localPlayer)
+	LevelUp.start()
 end
 
 return App

@@ -1,4 +1,4 @@
--- The always-on HUD: coins, plot info chip, the button dock (Inventory / My Farm /
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), plot info chip, the button dock (Inventory / My Farm /
 -- Market / My Plot), a "Flying" indicator and Studio dev tools. There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
@@ -123,7 +124,7 @@ function Hud.init(handlers: { [string]: any })
 	local topLeft = C.frame({
 		Name = "TopLeft",
 		Position = UDim2.fromOffset(16, 12),
-		Size = UDim2.fromOffset(420, 140),
+		Size = UDim2.fromOffset(420, 192),
 		Parent = root,
 	})
 	Theme.list(topLeft, Enum.FillDirection.Vertical, 8)
@@ -224,6 +225,8 @@ function Hud.init(handlers: { [string]: any })
 		Theme.tween(deltaPill, 1.2, { BackgroundTransparency = 1, Position = UDim2.new(1, 10, 0.5, -24) }, Enum.EasingStyle.Quad)
 	end
 
+	LevelBars.mount(topLeft, 2)
+
 	---------------------------------------------------------------------------
 	-- Plot chip
 	---------------------------------------------------------------------------
@@ -233,7 +236,7 @@ function Hud.init(handlers: { [string]: any })
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 0.08,
 		BackgroundColor3 = Colors.panel,
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		Parent = topLeft,
 	})
 	Theme.corner(chip, 999)
@@ -261,7 +264,7 @@ function Hud.init(handlers: { [string]: any })
 		style = "secondary",
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 3,
+		LayoutOrder = 4,
 		Parent = topLeft,
 	})
 	devButton.Visible = false
@@ -285,8 +288,8 @@ function Hud.init(handlers: { [string]: any })
 	local size = if isTouch() then 84 else Hud.BUTTON_SIZE
 	local stack = C.frame({
 		Name = "Buttons",
-		Position = UDim2.fromOffset(16, 164),
-		Size = UDim2.new(0, size * 2 + 14, 1, -176),
+		Position = UDim2.fromOffset(16, 216),
+		Size = UDim2.new(0, size * 2 + 14, 1, -228),
 		Parent = root,
 	})
 	local grid = Instance.new("UIGridLayout")

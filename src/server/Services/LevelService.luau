@@ -10,6 +10,7 @@
 --   LevelService.addTrainingBoost(fn)         fn(player, stat) -> multiplier, 1 = no boost
 --   LevelService.earnCoins(player, amount)    -> coins paid, with the rebirth bonus. For anything a
 --                                                player earns by playing; not refunds or admin gifts.
+--   LevelService.skipLevel(player, stat)      admin menu: up one level
 --   LevelService.LevelledUp / Rebirthed       BindableEvents: (player, stat, level) / (player, count)
 --
 -- Request: Rebirth { confirmed = true } -> { rebirths }
@@ -78,19 +79,10 @@ function LevelService.info(player: any, stat: Levels.Stat): any
 	return if data then describe(data.levels[stat], data.rebirths) else nil
 end
 
-function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
-	local data = PlayerData.get(player)
-	if not data then
-		return Net.fail("Your farm is still loading. Try again in a moment.")
-	end
-	if not Levels.isStat(stat) or not Net.check.finite(baseXp) or baseXp < 0 then
-		warn("[LevelService] bad award:", stat, baseXp)
-		return Net.fail("Something went wrong. Please try again.")
-	end
+-- `gained` is the final XP, multipliers included.
+local function apply(player: any, data: any, stat: Levels.Stat, gained: number): any
 	local limit = Levels.limit(data.rebirths)
-	local before: Levels.Entry = data.levels[stat]
-	local gained = if before.level >= limit then 0 else baseXp * LevelService.trainingMultiplier(player, stat)
-	local after, levelsGained = Levels.add(before, gained, limit)
+	local after, levelsGained = Levels.add(data.levels[stat], gained, limit)
 	data.levels[stat] = after
 	if gained > 0 then
 		PlayerData.markDirty(player)
@@ -107,6 +99,31 @@ function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 	result.levelsGained = levelsGained
 	result.atLimit = after.level >= limit
 	return result
+end
+
+function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
+	local data = PlayerData.get(player)
+	if not data then
+		return Net.fail("Your farm is still loading. Try again in a moment.")
+	end
+	if not Levels.isStat(stat) or not Net.check.finite(baseXp) or baseXp < 0 then
+		warn("[LevelService] bad award:", stat, baseXp)
+		return Net.fail("Something went wrong. Please try again.")
+	end
+	if data.levels[stat].level >= Levels.limit(data.rebirths) then
+		return apply(player, data, stat, 0)
+	end
+	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat))
+end
+
+-- Admin menu: up one level in a stat, never past the limit.
+function LevelService.skipLevel(player: any, stat: Levels.Stat): any
+	local data = PlayerData.get(player)
+	local entry: Levels.Entry = data.levels[stat]
+	if entry.level >= Levels.limit(data.rebirths) then
+		return apply(player, data, stat, 0)
+	end
+	return apply(player, data, stat, Levels.needed(entry.level) - entry.xp)
 end
 
 function LevelService.coinMultiplier(player: any): number

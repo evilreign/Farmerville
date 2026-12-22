@@ -7,7 +7,7 @@
 --       Adds an R15 dummy "ChaseRig" to Workspace and puts every clip in
 --       ServerStorage.RBX_ANIMSAVES.ChaseRig, where the Animation Editor
 --       lists saved animations for that rig. Select ChaseRig, open the
---       Animation Editor, then "..." > Load and pick a Chase_ clip.
+--       Animation Editor, then "..." > Load and pick a clip.
 --       (Running it again resets the clips there to the generated versions.)
 --
 --   require(game.ReplicatedStorage.Shared.Chase.EditorSetup).useEdits()
@@ -99,7 +99,7 @@ function EditorSetup.setup()
 		v.Parent = rig
 	end
 	print(string.format(
-		"[Farmerville] %d chase clips ready in ServerStorage.RBX_ANIMSAVES.%s. Select %s in Workspace, open the Animation Editor, then ... > Load.",
+		"[Farmerville] %d player clips ready in ServerStorage.RBX_ANIMSAVES.%s. Select %s in Workspace, open the Animation Editor, then ... > Load.",
 		n,
 		RIG_NAME,
 		RIG_NAME
@@ -116,7 +116,7 @@ function EditorSetup.useEdits()
 	end
 	local n = 0
 	for _, kfs in saves:GetChildren() do
-		if kfs:IsA("KeyframeSequence") and string.sub(kfs.Name, 1, 6) == "Chase_" then
+		if kfs:IsA("KeyframeSequence") and ClipBuilder.info(kfs.Name) then
 			local old = (target :: Instance):FindFirstChild(kfs.Name)
 			if old then
 				old:Destroy()
