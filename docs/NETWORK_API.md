@@ -22,6 +22,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
+  animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -87,7 +88,8 @@ to `ProximityPromptService.PromptTriggered` and opens the matching shop window.
 | action | payload | extra result fields |
 |---|---|---|
 | `ChaseBegin` | `{ animal: Model }` a model tagged `FV_WildAnimal` within reach | `token, points: { Vector3 }, speed, chase (Difficulty.Chase), variant, playerSpeed, playerStrength` |
-| `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean` |
+| `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?` (`animal` when a new one went into the bag) |
 | `ChaseCancel` | `{ token }` | – |
-| `ChaseDevSpawn` | `{ variant? }` Studio only: a wild animal in front of you | – |
+| `ChaseDevSpawn` | `{ variant?, size? }` Studio only: a wild animal in front of you | – |
+| `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter | `name` |
 | `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |
