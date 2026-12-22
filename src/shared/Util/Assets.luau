@@ -7,7 +7,8 @@
 --
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
---     Buildings, Stalls, Props, NPCs, Water, UI    (Folders)
+--     Buildings, Stalls, Props, NPCs, Water, UI,
+--     World1 (the meadow valley, W1_...)           (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -18,7 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water", "UI" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water", "UI", "World1" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -107,7 +108,7 @@ local function prepare(model: Model, category: string)
 			local leafy = nameHas(d.Name, LEAF_HINTS)
 			if category == "Flowers" or category == "Grass" or leafy then
 				d.CanCollide = false
-				d.CastShadow = category == "Trees" or category == "Bushes"
+				d.CastShadow = category == "Trees" or category == "Bushes" or category == "World1"
 			end
 			if category == "Flowers" or category == "Grass" then
 				d.CanQuery = false
@@ -200,6 +201,7 @@ local PREFIXES = {
 	{ "Trough_", "Water" },
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
+	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "UI_", "UI" }, -- flat panels that only carry a picture (client UI/Art.luau)
 }
 function Assets.sortImported(from: Instance?): number

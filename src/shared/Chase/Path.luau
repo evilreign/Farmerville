@@ -16,6 +16,7 @@
 
 local Config = require(script.Parent.Config)
 local WorldLayout = require(script.Parent.Parent.Config.WorldLayout)
+local World1Layout = require(script.Parent.Parent.Config.World1Layout)
 local AnimalNav = require(script.Parent.Parent.AnimalNav)
 local PenWalk = require(script.Parent.Parent.PenWalk)
 
@@ -27,6 +28,7 @@ local LOOK_AGAIN = 12 -- studs between looks at what is around
 local MAX_CLIMB = 3.2 -- largest ground change per step
 local TURNS = { 0, 12, -12, 24, -24, 40, -40, 60, -60, 85, -85, 115, -115 }
 local EDGE = WorldLayout.BOUNDARY_RADIUS - 40
+local VALLEY_EDGE = 16 -- studs from the valley's walls where a chase starts turning back in
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -34,6 +36,12 @@ end
 
 local function rotate(dir: Vector3, degrees: number): Vector3
 	return (CFrame.Angles(0, math.rad(degrees), 0) * dir).Unit
+end
+
+-- How far a World 1 point is beyond the valley floor (negative = inside it).
+local function pastValley(at: Vector3): number
+	local p = World1Layout.toLocal(at)
+	return math.max(World1Layout.floorDistance(p.X, p.Z), p.Z - World1Layout.BARRIER_Z)
 end
 
 -- Plans a flee path starting at `start` (ground point under the animal),
@@ -50,6 +58,7 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 	local weaveRate = rng:NextNumber(0.045, 0.07) -- radians of phase per stud
 	local travelled = 0
 	-- The smooth curve through the points cuts corners a little.
+	local inWorld1 = World1Layout.contains(start)
 	local side = body.side + 0.5 + math.min(body.spine * 0.3, 2)
 
 	-- What is in the way is looked up once every couple of steps.
@@ -76,11 +85,20 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 						local np = Vector3.new(nx, gy, nz)
 						local r = flat(np).Magnitude
 						local score = open * 1.0 - math.abs(turn) * 0.09
-						if r > EDGE then
+						if inWorld1 then
+							-- In the valley: away from its walls, and never out to the hub.
+							local over = pastValley(np) + VALLEY_EDGE
+							if over > 0 then
+								score -= over * 2.5
+							end
+							if over > VALLEY_EDGE - 4 and over > pastValley(pos) + VALLEY_EDGE then
+								score = -math.huge -- right at the wall: only ways back in
+							end
+						elseif r > EDGE then
 							-- Near the boundary: prefer turning back inwards.
 							score -= (r - EDGE) * 2 + math.max(0, d:Dot(flat(np).Unit)) * 30
 						end
-						if r < WorldLayout.MARKET_INNER_RADIUS then
+						if not inWorld1 and r < WorldLayout.MARKET_INNER_RADIUS then
 							score -= 25 -- keep the stampede out of the market stalls
 						end
 						if score > bestScore then

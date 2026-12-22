@@ -21,6 +21,7 @@
 --     Nature   (Folder: Trees, Bushes, Flowers, Grass, Rocks, Boundary)
 --     Village  (Folder of Folders of object Models)
 --     Market   (Folder of Folders of object Models)
+--     World1   (Folder: the hub and meadow valley, 5000 studs east; World/World1.luau)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --
 -- After building, a structure pass is the safety net: any Model that only
@@ -46,17 +47,18 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r9 (edge rocks, barn on the drawn ground)"
+WorldBuilder.VERSION = "2026-12-22 r10 (World 1: hub and meadow valley)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
-WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market" }
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1" }
 -- Where each builder's output ends up inside World.
 -- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
 	Nature = "Nature",
 	Village = "Village",
 	Market = "Market",
+	World1 = "World1",
 }
 
 -- Group names builders commonly use for containers (always Folders).
@@ -489,8 +491,9 @@ end
 -- studs) are left alone, as are the boundary wall and the shop spots.
 -------------------------------------------------------------------------------
 -- The market stands on its own flat brick floor part, so it isn't snapped to
--- the terrain (that would sink everything into the floor).
-WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true, Market = true }
+-- the terrain (that would sink everything into the floor). World 1 stands its
+-- own things on its own terrain.
+WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true, Market = true, World1 = true }
 local REST_LIMIT = 0.6 -- an object whose bottom is more than this above the ground rests on something else
 
 -- Analytic ground: the Terrain module's height field plus the Village's own
@@ -711,6 +714,18 @@ function WorldBuilder.build(opts: BuildOptions?): Folder
 		log(string.format("world ready in %.2fs (%d parts)", os.clock() - t0, parts))
 	end
 	return world
+end
+
+-- Adds World 1 to a world that was baked before it existed.
+function WorldBuilder.ensureWorld1()
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	local modules = worldModules()
+	local module = modules and modules:FindFirstChild("World1")
+	if world and module and not world:FindFirstChild("World1") then
+		timed("World1", function()
+			(require(module) :: any).build(world)
+		end)
+	end
 end
 
 -------------------------------------------------------------------------------

@@ -15,18 +15,18 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Water` and `assets/UI`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Water`, `assets/UI` and `assets/World1`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Trough_…`,
-     `Bucket_…`, `Well_…`, `UI_…`.
+     `Bucket_…`, `Well_…`, `UI_…`, `W1_…`.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
    (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 8 water files (6 troughs,
    the bucket and the farm well) and 2 UI pictures (`UI_BagInterior`,
-   `UI_InventoryIcons`).
+   `UI_InventoryIcons`) and 14 World 1 files.
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
    creek was removed); skip them, or delete them from
    `ReplicatedStorage.Assets.Buildings` if you imported them before (the game
@@ -43,7 +43,7 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    (`Trees`, `Bushes`, `Flowers`, `Grass`, `Rocks`, `Lamps`, `Buildings`,
-   `Stalls`, `Props`, `NPCs`, `Water`, `UI`) and turns on see-through edges for leaves,
+   `Stalls`, `Props`, `NPCs`, `Water`, `UI`, `World1`) and turns on see-through edges for leaves,
    petals, grass and glass.
 5. Leaves, petals and grass show dark boxes around them in the import window
    and right after import. That is expected: step 4 fixes it. If any still
@@ -121,6 +121,15 @@ How the village/market assets are used:
 versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
+
+## World 1 assets
+
+`assets/World1` holds the pieces made for the meadow valley (by
+`assets/blender/world1.py`): the animal tunnel, three cliffs and an outcrop, the zone gate,
+the lodge, lookout tower and wagon, a hollow log, stump, giant mushrooms, rail fence and
+poplar. In `W1_CaveMouth` keep the part names `Void`, `SwirlGlow` and `Glow`: the game uses
+them. Until they are imported the valley still works, with plain dark doorways for tunnels.
+See [WORLD1.md](WORLD1.md).
 
 ## UI pictures
 

@@ -29,6 +29,7 @@ local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
+local World1 = require(script.Parent.World1)
 
 local App = {}
 local started = false
@@ -245,6 +246,7 @@ function App.start(player: Player?)
 	Animator.start()
 	AnimalAnimator.start()
 	Chase.start()
+	World1.start(localPlayer)
 end
 
 return App

@@ -46,6 +46,7 @@ if WorldBuilder.isBaked() then
 			(require(atmosphere) :: any).build(world)
 		end)
 	end
+	WorldBuilder.ensureWorld1()
 else
 	timed("World", function()
 		WorldBuilder.build()
@@ -62,6 +63,7 @@ local AnimalService = require(Services.AnimalService)
 local ChaseService = require(Services.ChaseService)
 local WaterService = require(Services.WaterService)
 local FarmAnimalService = require(Services.FarmAnimalService)
+local World1Service = require(Services.World1Service)
 
 PlayerData.start()
 ShopService.init()
@@ -69,8 +71,9 @@ timed("Plots", PlotService.init)
 ShopService.start()
 WaterService.start()
 AnimalService.start()
-timed("Wild animals", ChaseService.start)
+ChaseService.start()
 FarmAnimalService.start()
+timed("World 1 animals", World1Service.start)
 
 -------------------------------------------------------------------------------
 -- Players (including anyone who joined while the world was building)

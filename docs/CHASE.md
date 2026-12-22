@@ -42,9 +42,8 @@ tough grab (3.1 s for 20 presses).
 ## Trying it in Studio
 
 1. Import the animals first, if you haven't yet (docs/ANIMALS.md).
-2. Press **Play**. The server spawns two wild animals in each meadow between
-   the market and the farms (`Workspace.WildAnimals`). The Output window says
-   how many.
+2. Press **Play**. The wild animals live in the World 1 meadow ([WORLD1.md](WORLD1.md),
+   `Workspace.WildAnimals`). The Output window says how many.
 3. To get one right in front of you, open the Command Bar while playing (it
    runs on the client) and run:
 
@@ -72,7 +71,7 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/shared/Chase/AnimalStats.luau` | Animal stats and per-creature cinematic knobs |
 | `src/shared/Chase/Difficulty.luau` | Stats to chase numbers; server-side catch check |
 | `src/shared/Chase/Path.luau` | Flee path planner (server) and smooth sampler (both) |
-| `src/server/Services/ChaseService.luau` | Wild animal spawns, player stats, the chase requests, the animal's run for other players |
+| `src/server/Services/ChaseService.luau` | Wild animals, player stats, the chase requests, the animal's run for other players |
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
 | `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
@@ -144,7 +143,7 @@ time.
 The client reports its hits, misses and presses. The server checks that they
 add up to a catch for that chase's difficulty and that it took a believable
 amount of time. A caught animal stays for a few seconds and then leaves its
-meadow, and a new one turns up there about 45 seconds later.
+meadow, and another comes out of a tunnel to take its place.
 `ChaseService.Caught` fires `(player, variantName, profile)` for whatever
 should happen on a catch later (taming, adding it to the farm). Right now a
 catch only shows a "You caught..." message.
