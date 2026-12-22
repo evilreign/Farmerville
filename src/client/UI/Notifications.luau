@@ -1,23 +1,20 @@
 -- Toast notifications: stack at the top centre, slide in, auto-dismiss.
+-- Each one is a Bubble, so it is as wide as its message.
 --   Notifications.init()
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Bubble = require(script.Parent.Bubble)
 
 local Notifications = {}
-local Colors = Theme.Colors
-local Fonts = Theme.Fonts
 
 local container: Frame? = nil
 local counter = 0
 local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
 
-local KINDS = {
-	info = { accent = Theme.Colors.skyDark, soft = Theme.Colors.sky, icon = "i", duration = 3.5 },
-	success = { accent = Theme.Colors.leafDark, soft = Theme.Colors.leaf, icon = "+", duration = 3.2 },
-	error = { accent = Theme.Colors.coralDark, soft = Theme.Colors.coral, icon = "!", duration = 4.5 },
-}
+-- Seconds each kind stays up.
+local KINDS = { info = 3.5, success = 3.2, error = 4.5 }
 
 function Notifications.init()
 	if container then
@@ -68,7 +65,6 @@ function Notifications.show(message: string, kind: string?)
 	end
 	recent[message] = now
 
-	local style = KINDS[kind or "info"] or KINDS.info
 	counter += 1
 
 	-- trim old toasts
@@ -85,61 +81,25 @@ function Notifications.show(message: string, kind: string?)
 		dismiss(existing[i])
 	end
 
+	-- The list places the toast; the bubble slides within it.
 	local toast = C.frame({
 		Name = "Toast",
-		Size = UDim2.new(1, -40, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(),
+		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = counter,
 	})
-	local body = C.frame({
+	local body = Bubble.create({
 		Name = "Body",
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 0.04,
-		BackgroundColor3 = Colors.panel,
+		text = message,
+		kind = if KINDS[kind or ""] then kind else "info",
+		icon = true,
 		Position = UDim2.fromOffset(0, -20),
 		Parent = toast,
-	})
-	Theme.corner(body, 16)
-	Theme.gradient(body, Colors.panelTop, Theme.tint(style.soft, 0.9))
-	Theme.stroke(body, style.soft, 1.5, 0.35)
-	Theme.padding(body, 10, 16, 10, 12)
-	Theme.list(body, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-
-	local badge = C.frame({
-		Name = "Badge",
-		Size = UDim2.fromOffset(28, 28),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = style.accent,
-		LayoutOrder = 1,
-		Parent = body,
-	})
-	Theme.corner(badge, 999)
-	Theme.stroke(badge, Theme.tint(style.soft, 0.5), 2, 0)
-	C.label({
-		Text = style.icon,
-		FontFace = Fonts.numberHeavy,
-		TextSize = 18,
-		TextColor3 = Colors.white,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromScale(1, 1),
-		Parent = badge,
-	})
-	C.label({
-		Name = "Message",
-		Text = message,
-		FontFace = Fonts.bodyBold,
-		TextSize = 17,
-		TextColor3 = Colors.text,
-		Size = UDim2.new(1, -40, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 2,
-		Parent = body,
-	})
+	}).frame
 	toast.Parent = holder
 	Theme.tween(body, 0.35, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
 
-	task.delay(style.duration, function()
+	task.delay(KINDS[kind or "info"] or KINDS.info, function()
 		if toast.Parent then
 			dismiss(toast)
 		end

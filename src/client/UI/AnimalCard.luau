@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Bubble = require(script.Parent.Bubble)
 local ItemCard = require(script.Parent.ItemCard)
 local Viewport = require(script.Parent.Viewport)
 local Util = require(script.Parent.Parent.Util)
@@ -133,68 +134,49 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	return holder, api
 end
 
-local TOOLTIP_SIZE = Vector2.new(250, 152)
+-- Room to leave for the tooltip when choosing which side of the card it goes.
+local TOOLTIP_ROOM = Vector2.new(300, 120)
+
+-- Players choose animal names, so they can't be allowed to act as rich text.
+local function plain(text: string): string
+	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
+end
 
 function AnimalCard.tooltip(parent: Frame)
-	local tip, body = C.panel({
+	local bubble = Bubble.create({
 		Name = "AnimalTooltip",
-		Size = UDim2.fromOffset(TOOLTIP_SIZE.X, TOOLTIP_SIZE.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		richText = true,
+		maxWidth = TOOLTIP_ROOM.X - 28,
 		ZIndex = 20,
-		active = false, -- never takes the hover away from the card under it
+		Visible = false,
 		Parent = parent,
 	})
-	tip.Visible = false
-	Theme.padding(body, 12, 14, 12, 14)
-	Theme.list(body, Enum.FillDirection.Vertical, 6)
-	local title = C.label({
-		Name = "Title",
-		Text = "",
-		FontFace = Fonts.heading,
-		TextSize = 18,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		LayoutOrder = 1,
-		Parent = body,
-	})
-	local function row(name: string, order: number): TextLabel
-		local line = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = order, Parent = body })
-		C.label({ Name = "Label", Text = name, TextColor3 = Colors.textDim, Size = UDim2.fromScale(0.6, 1), Parent = line })
-		return C.label({
-			Name = "Value",
-			Text = "",
-			FontFace = Fonts.bodyHeavy,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Position = UDim2.fromScale(0.4, 0),
-			Size = UDim2.fromScale(0.6, 1),
-			Parent = line,
-		})
+	local tip = bubble.frame
+	local faint = Theme.hex(Colors.textDim)
+	local function row(name: string, value: string): string
+		return string.format("\n<font color=\"%s\">%s:</font> %s", faint, name, plain(value))
 	end
-	local size = row("Size", 2)
-	local space = row("Space needed", 3)
-	local product = row("Produces", 4)
 
 	local shownFor: Frame? = nil
 	local api = {}
 	function api.show(record: AnimalInfo.AnimalRecord, card: Frame)
 		local needs = AnimalInfo.derive(record.variant, record.size)
-		title.Text = record.name
 		local class = AnimalInfo.sizeClass(record.size)
-		size.Text = AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else "")
-		space.Text = Util.round1(needs.space)
-		product.Text = needs.product
+		bubble.setText(
+			string.format("<font size=\"19\">%s</font>", plain(record.name))
+				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
+				.. row("Space needed", Util.round1(needs.space))
+				.. row("Produces", needs.product)
+		)
 		-- Beside the card, on whichever side has room. Absolute positions are
 		-- in screen pixels; offsets inside the window are before its UIScale.
 		local scale = card.AbsoluteSize.X / card.Size.X.Offset
 		local at = (card.AbsolutePosition - parent.AbsolutePosition) / scale
 		local cardSize = card.AbsoluteSize / scale
 		local area = parent.AbsoluteSize / scale
-		local x = at.X + cardSize.X + 8
-		if x + TOOLTIP_SIZE.X > area.X then
-			x = at.X - TOOLTIP_SIZE.X - 8
-		end
-		tip.Position = UDim2.fromOffset(x, math.clamp(at.Y + 20, 0, math.max(area.Y - TOOLTIP_SIZE.Y, 0)))
+		local onRight = at.X + cardSize.X + 8 + TOOLTIP_ROOM.X <= area.X
+		tip.AnchorPoint = Vector2.new(if onRight then 0 else 1, 0)
+		tip.Position = UDim2.fromOffset(if onRight then at.X + cardSize.X + 8 else at.X - 8, math.clamp(at.Y + 20, 0, math.max(area.Y - TOOLTIP_ROOM.Y, 0)))
 		tip.Visible = true
 		shownFor = card
 	end
