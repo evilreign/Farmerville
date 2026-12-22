@@ -1,0 +1,282 @@
+--!strict
+-- AnimalNav: what the world looks like to a walking animal, wild, loose, on a
+-- farm or in a chase. It answers two questions:
+--
+--   * How high is the ground here? The terrain, plus flat things lying on it
+--     (paths, paving). Never the top of a tree, rock, trough or roof.
+--   * What is in the way? Everything solid, and bushes. Animals walk through
+--     flowers and grass, and nothing else.
+--
+--   AnimalNav.ground(x, z, fallback)           -> Y to stand on
+--   AnimalNav.body(model)                      -> { side, spine, height }
+--   AnimalNav.around(x, z, radius, height, ignore?) -> outlines of what is in the way
+--   AnimalNav.walls(outlines, p)               -> the same as walls for PenWalk
+--   AnimalNav.footing(from, dir, want)         -> how far before water or a cliff
+--   AnimalNav.freeSpot(centre, radius, body, rng) -> a point with room for its body
+--
+-- Nothing here runs per frame except ground().
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
+local PenWalk = require(script.Parent.PenWalk)
+local Ground = require(script.Parent.Util.Ground)
+
+local AnimalNav = {}
+
+AnimalNav.PADDING = 0.7 -- studs kept between an animal's body and anything else
+AnimalNav.STEP_UP = 0.85 -- flat things up to this high are walked over (paths, paving)
+local ASSET_STEP = 0.25 -- a rock or a prop is only ignored when it barely shows
+local LOW = 3 -- small animals don't slip under rails and benches lower than this
+local SKIRT = 1.5 -- a tree's leaves are in the way where they hang lower than this
+local MAX_SLOPE = 0.55 -- rise per stud an animal will walk
+local PASSABLE = { Flowers = true, Grass = true }
+
+export type Outline = { x: number, z: number, yaw: number, sx: number, sz: number }
+export type Body = {
+	side: number, -- half its width, plus padding
+	spine: number, -- how much further its nose and tail reach
+	height: number,
+}
+
+-- The imported asset a part belongs to, if any ("Trees", "Rocks", ...).
+local function categoryOf(part: Instance): string?
+	local at: Instance? = part
+	while at and at ~= workspace do
+		local category = at:GetAttribute("AssetCategory")
+		if type(category) == "string" then
+			return category
+		end
+		at = at.Parent
+	end
+	return nil
+end
+
+-------------------------------------------------------------------------------
+-- The ground
+-------------------------------------------------------------------------------
+local solidOnly = RaycastParams.new()
+solidOnly.FilterType = Enum.RaycastFilterType.Exclude
+solidOnly.RespectCanCollide = true
+solidOnly.IgnoreWater = true
+
+function AnimalNav.ground(x: number, z: number, fallback: number): number
+	local y = Ground.terrainY(x, z)
+	if not y then
+		return fallback
+	end
+	-- Something flat on top of it?
+	local hit = workspace:Raycast(Vector3.new(x, y + AnimalNav.STEP_UP, z), Vector3.new(0, -AnimalNav.STEP_UP, 0), solidOnly)
+	if hit and hit.Position.Y > y and not categoryOf(hit.Instance) then
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		if not (model and model:FindFirstChildOfClass("Humanoid")) then
+			return hit.Position.Y
+		end
+	end
+	return y
+end
+
+local function isWater(x: number, z: number): boolean
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { terrain }
+	params.IgnoreWater = false
+	local hit = workspace:Raycast(Vector3.new(x, Ground.CAST_TOP, z), Vector3.new(0, -Ground.CAST_DEPTH, 0), params)
+	return hit ~= nil and hit.Material == Enum.Material.Water
+end
+AnimalNav.isWater = isWater
+
+-- How far an animal can go along `dir` before water or ground that is too steep.
+function AnimalNav.footing(from: Vector2, dir: Vector2, want: number): number
+	local last = Ground.terrainY(from.X, from.Y)
+	local travelled = 0
+	while travelled < want do
+		local nextT = math.min(want, travelled + 4)
+		local p = from + dir * nextT
+		local y = Ground.terrainY(p.X, p.Y)
+		if last and (not y or math.abs(y - last) > math.max(0.5, (nextT - travelled) * MAX_SLOPE) or isWater(p.X, p.Y)) then
+			return travelled
+		end
+		last = y
+		travelled = nextT
+	end
+	return want
+end
+
+-------------------------------------------------------------------------------
+-- An animal's body
+-------------------------------------------------------------------------------
+-- Measured from the model at its real size, so any species works.
+function AnimalNav.body(model: Model): Body
+	local pivot = model:GetPivot()
+	local halfWidth, halfLength, height = 0.3, 0.3, 0.5
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			local r, u, l, half = rel.RightVector, rel.UpVector, rel.LookVector, d.Size / 2
+			halfWidth = math.max(halfWidth, math.abs(rel.X) + math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z)
+			halfLength = math.max(halfLength, math.abs(rel.Z) + math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z)
+			height = math.max(height, rel.Y + math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z)
+		end
+	end
+	return { side = halfWidth + AnimalNav.PADDING, spine = math.max(halfLength - halfWidth, 0), height = height }
+end
+
+-------------------------------------------------------------------------------
+-- What is in the way
+-------------------------------------------------------------------------------
+-- A part's outline on the ground, between the heights `low` and `high`: the
+-- box around it, and for a mesh (a trunk with branches, a well) the box
+-- around what is really there at that height.
+local function outlineOf(part: BasePart, low: number, high: number): Outline?
+	local cf, size = part.CFrame, part.Size
+	-- Turn the box with whichever of the part's axes lies flattest.
+	local axis = cf.RightVector
+	for _, v in { cf.UpVector, cf.LookVector } do
+		if math.abs(v.Y) < math.abs(axis.Y) - 1e-3 then
+			axis = v
+		end
+	end
+	local yaw = math.atan2(-axis.Z, axis.X)
+	local frame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
+	local rel = frame:ToObjectSpace(cf)
+	local r, u, l = rel.RightVector, rel.UpVector, rel.LookVector
+	local hx = (math.abs(r.X) * size.X + math.abs(u.X) * size.Y + math.abs(l.X) * size.Z) / 2
+	local hy = (math.abs(r.Y) * size.X + math.abs(u.Y) * size.Y + math.abs(l.Y) * size.Z) / 2
+	local hz = (math.abs(r.Z) * size.X + math.abs(u.Z) * size.Y + math.abs(l.Z) * size.Z) / 2
+	local bottom, top = math.max(low, cf.Position.Y - hy), math.min(high, cf.Position.Y + hy)
+	if bottom >= top then
+		return nil
+	end
+	local x0, x1, z0, z1 = -hx, hx, -hz, hz
+	if part:IsA("MeshPart") and math.max(hx, hz) < 200 then
+		-- Push a flat plate at it from all four sides.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { part }
+		local tall = math.max(top - bottom, 0.1)
+		local middle = (bottom + top) / 2 - cf.Position.Y
+		local function reach(from: Vector3, plate: Vector3, along: Vector3): number?
+			local hit = workspace:Blockcast(frame * CFrame.new(from), plate, frame:VectorToWorldSpace(along), params)
+			return if hit then hit.Distance else nil
+		end
+		local wide, deep = 2 * hx + 2, 2 * hz + 2
+		local a = reach(Vector3.new(-hx - 1, middle, 0), Vector3.new(0.1, tall, deep), Vector3.new(wide, 0, 0))
+		local b = reach(Vector3.new(hx + 1, middle, 0), Vector3.new(0.1, tall, deep), Vector3.new(-wide, 0, 0))
+		local c = reach(Vector3.new(0, middle, -hz - 1), Vector3.new(wide, tall, 0.1), Vector3.new(0, 0, deep))
+		local d = reach(Vector3.new(0, middle, hz + 1), Vector3.new(wide, tall, 0.1), Vector3.new(0, 0, -deep))
+		if not (a or b or c or d) then
+			return nil -- nothing of it at this height
+		end
+		if a and b and c and d then
+			x0, x1 = a - hx - 0.95, hx + 0.95 - b
+			z0, z1 = c - hz - 0.95, hz + 0.95 - d
+		end
+	end
+	local centre = frame * Vector3.new((x0 + x1) / 2, 0, (z0 + z1) / 2)
+	return { x = centre.X, z = centre.Z, yaw = yaw, sx = math.max(x1 - x0, 0.1), sz = math.max(z1 - z0, 0.1) }
+end
+
+-- Outlines are kept for a while: nearly everything in the world stands still.
+type Seen = { cf: CFrame, size: Vector3, tall: number, outline: Outline | false }
+local seen: { [BasePart]: Seen } = {}
+local seenSince = 0
+local KEEP_SECONDS = 180
+
+local function obstacle(part: BasePart, height: number): Outline?
+	-- Heights in a few steps, so that animals of about the same size share.
+	local tall = LOW
+	while tall < height do
+		tall *= 1.5
+	end
+	local known = seen[part]
+	if known and known.tall == tall and known.cf == part.CFrame and known.size == part.Size then
+		return if known.outline then known.outline else nil
+	end
+	local outline: Outline? = nil
+	local category = categoryOf(part)
+	local solid = part.CanCollide
+	if not (category and PASSABLE[category]) and (solid or category == "Bushes" or category == "Trees") then
+		local at = part.Position
+		local y = Ground.terrainY(at.X, at.Z) or (at.Y - Ground.boxHeight(part.CFrame, part.Size) / 2)
+		local top = at.Y + Ground.boxHeight(part.CFrame, part.Size) / 2
+		local step = if category then ASSET_STEP else AnimalNav.STEP_UP
+		if top > y + step then
+			outline = outlineOf(part, y + 0.2, y + (if solid or category == "Bushes" then tall else SKIRT))
+		end
+	end
+	seen[part] = { cf = part.CFrame, size = part.Size, tall = tall, outline = outline or false }
+	return outline
+end
+
+-- Everything in the way of an animal `height` studs tall, within `radius`
+-- studs of (x, z). `ignore` leaves out what the caller knows better itself.
+function AnimalNav.around(x: number, z: number, radius: number, height: number, ignore: { Instance }?): { Outline }
+	if os.clock() - seenSince > KEEP_SECONDS then
+		seenSince = os.clock()
+		table.clear(seen)
+	end
+	local skip: { Instance } = if ignore then table.clone(ignore) else {}
+	for _, m in CollectionService:GetTagged("FV_Animal") do
+		table.insert(skip, m)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	local y = Ground.terrainY(x, z) or 0
+	local box = Vector3.new(radius * 2, 80 + height * 2, radius * 2)
+	local out: { Outline } = {}
+	for _, part in workspace:GetPartBoundsInBox(CFrame.new(x, y, z), box, params) do
+		if not part:IsA("Terrain") then
+			local outline = obstacle(part, height)
+			if outline then
+				table.insert(out, outline)
+			end
+		end
+	end
+	return out
+end
+
+-- Something that ended up on top of the animal doesn't trap it.
+function AnimalNav.walls(outlines: { Outline }, p: Vector2): { PenWalk.Wall }
+	local walls: { PenWalk.Wall } = {}
+	for _, o in outlines do
+		if not PenWalk.inRectangle(p, o.x, o.z, o.yaw, o.sx, o.sz) then
+			for _, w in PenWalk.rectangle(o.x, o.z, o.yaw, o.sx, o.sz) do
+				table.insert(walls, w)
+			end
+		end
+	end
+	return walls
+end
+
+-- A point within `radius` of `centre` where the whole animal fits whichever
+-- way it faces; the centre itself if that is free. Nil if there is none.
+function AnimalNav.freeSpot(centre: Vector2, radius: number, body: Body, rng: Random): Vector2?
+	local reach = body.side + body.spine
+	local outlines = AnimalNav.around(centre.X, centre.Y, radius + reach, body.height)
+	for try = 0, 30 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = if try == 0 then 0 else radius * math.sqrt(rng:NextNumber())
+		local p = centre + Vector2.new(math.cos(a), math.sin(a)) * r
+		local inside = false
+		for _, o in outlines do
+			inside = inside or PenWalk.inRectangle(p, o.x, o.z, o.yaw, o.sx, o.sz)
+		end
+		if not inside and PenWalk.wallDistance(AnimalNav.walls(outlines, p), p) >= reach and not isWater(p.X, p.Y) then
+			return p
+		end
+	end
+	return nil
+end
+
+return AnimalNav

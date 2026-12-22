@@ -149,13 +149,28 @@ On the client, `AnimalAnimator.setOverride(model, fn)` lets the chase take an
 animal over (`fn(dt)` returns a clip name and playback rate), and
 `AnimalAnimator.track(model, clip)` returns the `AnimationTrack` for a clip.
 
+## Where they can walk
+
+Wild, loose, farm and chased animals all follow the same rules:
+
+- They stand on the terrain, or on flat things lying on it such as paths. Never
+  on a tree, rock, trough or roof.
+- They walk through flowers and grass, and around everything else: trees, bushes,
+  rocks, lamps, fences, buildings, stalls, props and troughs.
+- The room they need is measured from the model at its real size
+  (`AnimalNav.body`), so a new species needs no settings. Nose and tail stay
+  clear while they turn too.
+
+`src/shared/AnimalNav.luau` finds the ground and what is in the way.
+`src/shared/PenWalk.luau` does the geometry on the result.
+
 ## Animals on a farm
 
 A caught animal goes from the bag onto bought land (**Place** on its card).
 `src/server/Services/FarmAnimalService.luau` runs them:
 
 - In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
-  never cross it. `src/shared/PenWalk.luau` works out where they can walk.
+  never cross it.
 - At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
 - Outside a fence they roam at normal speed. One that walks off the bought land

@@ -1,9 +1,9 @@
 --!strict
 -- The flee path of a chase: where the wild animal runs (and the player runs
--- after it). The server plans it once with raycasts against the world and
+-- after it). The server plans it once around everything in the way (AnimalNav), and
 -- sends the points to the client, so both run along the same line.
 --
---   local points = Path.plan(start, awayFrom, weave, seed, ignore)   -- server
+--   local points = Path.plan(start, awayFrom, weave, seed, body)   -- server
 --   local s = Path.sampler(points)                                   -- both
 --   local pos, dir = s:at(distance)   -- smooth point and heading along it
 --   s.length                          -- total length in studs
@@ -16,11 +16,14 @@
 
 local Config = require(script.Parent.Config)
 local WorldLayout = require(script.Parent.Parent.Config.WorldLayout)
+local AnimalNav = require(script.Parent.Parent.AnimalNav)
+local PenWalk = require(script.Parent.Parent.PenWalk)
 
 local Path = {}
 
 local STEP = 6
 local LOOK_AHEAD = 26 -- studs of clear space wanted ahead
+local LOOK_AGAIN = 12 -- studs between looks at what is around
 local MAX_CLIMB = 3.2 -- largest ground change per step
 local TURNS = { 0, 12, -12, 24, -24, 40, -40, 60, -60, 85, -85, 115, -115 }
 local EDGE = WorldLayout.BOUNDARY_RADIUS - 40
@@ -33,44 +36,10 @@ local function rotate(dir: Vector3, degrees: number): Vector3
 	return (CFrame.Angles(0, math.rad(degrees), 0) * dir).Unit
 end
 
-function Path.params(ignore: { Instance }): RaycastParams
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true -- leaves, grass and decor don't block
-	params.IgnoreWater = false
-	return params
-end
-
--- Ground under (x, z) near height y, or nil when it's water or a void.
-function Path.ground(x: number, z: number, y: number, params: RaycastParams): number?
-	local hit = workspace:Raycast(Vector3.new(x, y + 30, z), Vector3.new(0, -90, 0), params)
-	if not hit or hit.Material == Enum.Material.Water then
-		return nil
-	end
-	return hit.Position.Y
-end
-
--- How many studs are open ahead of `pos` along `dir` (up to LOOK_AHEAD),
--- tested at knee and chest height.
-local function clearance(pos: Vector3, dir: Vector3, params: RaycastParams): number
-	local best = LOOK_AHEAD
-	for _, h in { 1.4, 3.5 } do
-		local hit = workspace:Raycast(pos + Vector3.new(0, h, 0), dir * LOOK_AHEAD, params)
-		if hit then
-			-- A gentle slope hit at knee height isn't a wall.
-			if not (h < 2 and hit.Normal.Y > 0.7) then
-				best = math.min(best, hit.Distance)
-			end
-		end
-	end
-	return best
-end
-
 -- Plans a flee path starting at `start` (ground point under the animal),
--- heading away from `awayFrom`. `weave` 0..1 is how much it zig-zags.
-function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: number, ignore: { Instance }, length: number?): { Vector3 }
-	local params = Path.params(ignore)
+-- heading away from `awayFrom`, wide enough for `body`. `weave` 0..1 is how
+-- much it zig-zags.
+function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: number, body: AnimalNav.Body, length: number?): { Vector3 }
 	local rng = Random.new(seed)
 	local total = length or Config.PATH_LENGTH
 	local dir = flat(start - awayFrom)
@@ -80,30 +49,48 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 	local phase = rng:NextNumber(0, math.pi * 2)
 	local weaveRate = rng:NextNumber(0.045, 0.07) -- radians of phase per stud
 	local travelled = 0
+	-- The smooth curve through the points cuts corners a little.
+	local side = body.side + 0.5 + math.min(body.spine * 0.3, 2)
+
+	-- What is in the way is looked up once every couple of steps.
+	local lookedAt: Vector3? = nil
+	local outlines: { AnimalNav.Outline } = {}
 	while travelled < total do
+		if not lookedAt or flat(pos - lookedAt).Magnitude > LOOK_AGAIN then
+			lookedAt = pos
+			outlines = AnimalNav.around(pos.X, pos.Z, LOOK_AHEAD + LOOK_AGAIN + STEP + side, body.height)
+		end
+		local here = Vector2.new(pos.X, pos.Z)
+		local walls = AnimalNav.walls(outlines, here)
 		local wantTurn = math.sin(phase + travelled * weaveRate) * 9 * weave
 		local bestScore, bestDir, bestPos = -math.huge, nil :: Vector3?, nil :: Vector3?
-		for _, turn in TURNS do
-			local d = rotate(dir, turn + wantTurn)
-			local nx, nz = pos.X + d.X * STEP, pos.Z + d.Z * STEP
-			local gy = Path.ground(nx, nz, pos.Y, params)
-			if gy and math.abs(gy - pos.Y) <= MAX_CLIMB then
-				local open = clearance(pos, d, params)
-				if open >= STEP + 1 then
-					local np = Vector3.new(nx, gy, nz)
-					local r = flat(np).Magnitude
-					local score = open * 1.0 - math.abs(turn) * 0.09
-					if r > EDGE then
-						-- Near the boundary: prefer turning back inwards.
-						score -= (r - EDGE) * 2 + math.max(0, d:Dot(flat(np).Unit)) * 30
-					end
-					if r < WorldLayout.MARKET_INNER_RADIUS then
-						score -= 25 -- keep the stampede out of the market stalls
-					end
-					if score > bestScore then
-						bestScore, bestDir, bestPos = score, d, np
+		-- Only when there is no way through with room to spare does it squeeze.
+		for _, room in { 1, 0.5, 0.2 } do
+			for _, turn in TURNS do
+				local d = rotate(dir, turn + wantTurn)
+				local nx, nz = pos.X + d.X * STEP, pos.Z + d.Z * STEP
+				local gy = AnimalNav.ground(nx, nz, pos.Y)
+				if math.abs(gy - pos.Y) <= MAX_CLIMB and not AnimalNav.isWater(nx, nz) then
+					local open = PenWalk.open(walls, here, Vector2.new(d.X, d.Z), LOOK_AHEAD, side * room)
+					if open >= STEP + 1 then
+						local np = Vector3.new(nx, gy, nz)
+						local r = flat(np).Magnitude
+						local score = open * 1.0 - math.abs(turn) * 0.09
+						if r > EDGE then
+							-- Near the boundary: prefer turning back inwards.
+							score -= (r - EDGE) * 2 + math.max(0, d:Dot(flat(np).Unit)) * 30
+						end
+						if r < WorldLayout.MARKET_INNER_RADIUS then
+							score -= 25 -- keep the stampede out of the market stalls
+						end
+						if score > bestScore then
+							bestScore, bestDir, bestPos = score, d, np
+						end
 					end
 				end
+			end
+			if bestDir then
+				break
 			end
 		end
 		if not bestDir or not bestPos then

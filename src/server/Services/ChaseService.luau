@@ -35,6 +35,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
+local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
@@ -90,30 +91,14 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local function ignoreList(): { Instance }
-	local list: { Instance } = {}
-	if folder then
-		table.insert(list, folder)
-	end
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(list, p.Character)
-		end
-	end
-	for _, m in CollectionService:GetTagged(Animals.TAG) do
-		table.insert(list, m)
-	end
-	return list
-end
-
 -- Cancels the snap Animals.moveTo schedules at the end of the current leg.
 local function cancelMove(animal: Model)
 	animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)
 end
 
-local function groundAt(x: number, z: number, y: number?): number
-	local params = Path.params(ignoreList())
-	return Path.ground(x, z, y or WorldLayout.GROUND_Y, params) or (y or WorldLayout.GROUND_Y)
+-- `p` moved onto the ground there.
+local function onGround(p: Vector3): Vector3
+	return Vector3.new(p.X, AnimalNav.ground(p.X, p.Z, p.Y), p.Z)
 end
 
 -------------------------------------------------------------------------------
@@ -132,9 +117,7 @@ local function startWander(model: Model, centre: Vector3, radius: number?)
 	if stop then
 		stop()
 	end
-	wanderStops[model] = Animals.wander(model, centre, radius or ZONE_WANDER, function(x, z)
-		return groundAt(x, z, centre.Y)
-	end)
+	wanderStops[model] = Animals.wander(model, centre, radius or ZONE_WANDER)
 end
 
 local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: string?, size: number?): Model?
@@ -155,12 +138,17 @@ local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: str
 		local a = rng:NextNumber(0, math.pi * 2)
 		local r = ZONE_WANDER * 0.6 * math.sqrt(rng:NextNumber())
 		local x, zz = z.centre.X + math.cos(a) * r, z.centre.Z + math.sin(a) * r
-		cf = CFrame.new(x, groundAt(x, zz, z.centre.Y), zz) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+		cf = CFrame.new(x, z.centre.Y, zz) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	end
 	local model = Animals.spawn(variant, cf :: CFrame, folder, size or AnimalInfo.rollSize(rng))
 	if not model then
 		return nil
 	end
+	-- Not inside a tree or a rock: the nearest free spot will do.
+	local want = (cf :: CFrame).Position
+	local spot = AnimalNav.freeSpot(Vector2.new(want.X, want.Z), if zone then ZONE_WANDER else 12, AnimalNav.body(model), rng)
+	local stand = onGround(if spot then Vector3.new(spot.X, want.Y, spot.Y) else want)
+	model:PivotTo((cf :: CFrame).Rotation + stand)
 	model.Name = variant.Name
 	model:SetAttribute("Variant", variant.Name)
 	model:SetAttribute("Wild", true)
@@ -173,7 +161,7 @@ local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: str
 		table.insert(zone.animals, model)
 		startWander(model, zone.centre)
 	else
-		startWander(model, (cf :: CFrame).Position)
+		startWander(model, stand)
 	end
 	return model
 end
@@ -224,7 +212,7 @@ local function buildZones()
 		end
 		local mid = (a + b) / 2
 		local x, z = math.sin(mid) * ZONE_RADIUS_FROM_CENTRE, math.cos(mid) * ZONE_RADIUS_FROM_CENTRE
-		local zone: Zone = { centre = Vector3.new(x, groundAt(x, z), z), animals = {} }
+		local zone: Zone = { centre = onGround(Vector3.new(x, WorldLayout.GROUND_Y, z)), animals = {} }
 		table.insert(zones, zone)
 	end
 end
@@ -263,7 +251,7 @@ local function runAlong(session: Session, fromDistance: number)
 		local sampler = session.sampler
 		session.moving = true
 		while session.moving and session.animal.Parent and s < sampler.length do
-			local nextS = math.min(sampler.length, s + 18)
+			local nextS = math.min(sampler.length, s + 9) -- short legs, to follow the bends
 			local target = sampler:at(nextS)
 			local dur = Animals.moveTo(session.animal, target, "Flee", session.speed)
 			task.wait(dur)
@@ -294,6 +282,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 	animal:SetAttribute("ChasedBy", nil)
 	if caught then
 		local pos, dir = session.sampler:at(math.clamp(distance or 0, 0, session.sampler.length))
+		pos = onGround(pos)
 		session.moving = false
 		cancelMove(animal) -- or the run's last leg snaps it ahead later
 		animal:PivotTo(CFrame.lookAt(pos, pos + dir))
@@ -397,7 +386,7 @@ local function begin(player: Player, payload: any): any
 	local chase = Difficulty.compute(ps, pt, profile.speed, profile.strength)
 	nextToken += 1
 	local seed = math.random(1, 2 ^ 30)
-	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, ignoreList())
+	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal))
 	local sampler = Path.sampler(points)
 	local session: Session = {
 		player = player,
@@ -491,7 +480,7 @@ function ChaseService.spawnNear(player: Player?, variant: string?, size: number?
 	end
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
 	local pos = root.Position + look * 26
-	local ground = Vector3.new(pos.X, groundAt(pos.X, pos.Z, root.Position.Y - 3), pos.Z)
+	local ground = onGround(pos - Vector3.new(0, 3, 0))
 	local model = spawnWild(nil, CFrame.lookAt(ground, ground + look), Random.new(), variant, size)
 	if model then
 		print(string.format("[Farmerville] Chase: spawned a %s wild %s in front of %s. Walk up to it!", AnimalInfo.sizeText(Animals.sizeOf(model)), model.Name, p.Name))
