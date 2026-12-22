@@ -6,6 +6,8 @@
 --   AnimalInfo.derive("Horse_Bay", 1.67)  -> { space, maxWater, maxFood, ... }
 --   AnimalInfo.rollSize(rng)              -> 1, 1.24, 2.32, ...
 --   AnimalInfo.label("Horse_Bay")         -> "Bay Horse"
+--   AnimalInfo.label("Horse_Bay", 2.3)    -> "Big Bay Horse"
+--   AnimalInfo.sizeClass(2.3)             -> { id = "Big", name = "Big", ... } or nil
 --
 -- A captured animal is saved as an AnimalRecord (PlayerData, data.animals).
 -- Only what can't be worked out is saved; the rest comes from derive(), so
@@ -77,15 +79,48 @@ AnimalInfo.MAX_NAME_LENGTH = 24
 AnimalInfo.BASE_CHANCE = 0.33
 AnimalInfo.DOUBLE_CHANCE = 0.05
 
+-- Animals over these sizes belong to a class with its own wording, for every
+-- species. Nothing extra is saved: the size is, and the class follows from it.
+-- Use `id` for rules that depend on the class (special items later).
+export type SizeClass = {
+	id: string,
+	name: string,
+	above: number, -- the size must be more than this
+}
+
+-- Largest first.
+AnimalInfo.SIZE_CLASSES = {
+	{ id = "Gigantic", name = "Gigantic", above = 5 },
+	{ id = "Huge", name = "Huge", above = 3 },
+	{ id = "Big", name = "Big", above = 2 },
+} :: { SizeClass }
+
+-- The class of an animal this size, or nil for an ordinary one.
+function AnimalInfo.sizeClass(size: number): SizeClass?
+	for _, class in AnimalInfo.SIZE_CLASSES do
+		if size > class.above then
+			return class
+		end
+	end
+	return nil
+end
+
+-- "Wild Horse" -> "Big Wild Horse" when the size has a class.
+function AnimalInfo.withClass(name: string, size: number): string
+	local class = AnimalInfo.sizeClass(size)
+	return if class then class.name .. " " .. name else name
+end
+
 -- "Horse_Bay" -> "Horse"
 function AnimalInfo.speciesOf(variant: string): string
 	return string.match(variant, "^([^_]+)") or variant
 end
 
--- "Horse_Bay" -> "Bay Horse". The name an animal has until the player renames it.
-function AnimalInfo.label(variant: string): string
+-- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
+-- it. With a size, the class comes first: "Big Bay Horse".
+function AnimalInfo.label(variant: string, size: number?): string
 	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
-	return if species and colour then colour .. " " .. species else variant
+	return AnimalInfo.withClass(if species and colour then colour .. " " .. species else variant, size or 1)
 end
 
 local function round1(n: number): number
