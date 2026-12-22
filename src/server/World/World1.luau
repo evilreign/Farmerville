@@ -1,6 +1,6 @@
--- World 1: the hub and the Zone 1 meadow valley (shape in
--- Shared/Config/World1Layout.luau, new assets in assets/World1, made by
--- assets/blender/world1.py).
+-- World 1: the hub and the meadow valley with its four zones (shape in
+-- Shared/Config/World1Layout.luau, assets in assets/World1). What makes each
+-- zone look different is in SCENERY.
 --
 --   World1.build(parent)  -> writes the terrain and builds parent.World1:
 --     Cliffs, Tunnels, Trees, Plants, Rocks, Props, Hub, Gate, Boundary
@@ -23,7 +23,6 @@ local Layout = require(Shared.Config.World1Layout)
 local World1 = {}
 
 World1.NAME = "World1"
-World1.BARRIER_NAME = "Zone1Barrier"
 World1.stats = {} :: { [string]: number }
 
 local SEED = 90417
@@ -35,6 +34,132 @@ local FLOOR_Y = -16
 
 local folders: { [string]: Folder } = {}
 local missing: { [string]: boolean } = {}
+
+-------------------------------------------------------------------------------
+-- Scenery: one accent per zone on the same green meadow. Asset names are from
+-- category World1 unless a category is given. Numbers are how often (trees,
+-- bushes) or how many (the rest).
+-------------------------------------------------------------------------------
+type Prop = {
+	name: string,
+	count: number,
+	r: number, -- room it takes, studs from its middle
+	near: number?, -- only this close to the valley's edge, so the middle stays open to run in
+	inward: boolean?, -- its front faces the trail
+	row: number?, -- built as a run of this many pieces side by side...
+	step: number?, -- ...this far apart
+	scale: NumberRange?,
+}
+type Scenery = {
+	trees: { [string]: number }, -- on the hills
+	shade: { string }, -- single trees on the valley floor
+	shadeCount: number,
+	bushes: { [string]: number },
+	tufts: { [string]: number }, -- low plants all over the floor
+	flowers: { string }, -- its own kinds; the rest are the farm world's
+	flowerCount: number, -- drifts of flowers
+	rocks: { [string]: number },
+	rockCount: number,
+	props: { Prop },
+	acrossTrail: { { name: string, along: number } }?, -- stands over the trail, `along` studs in
+	paved: boolean?,
+}
+local SCENERY: { Scenery } = {
+	{ -- Clover Meadow: the sunny edge of the farmland
+		trees = { W1_Tree_Clover_A = 5, W1_Tree_Clover_B = 4, W1_Tree_Apple = 2, W1_Tree_Sapling = 1 },
+		shade = { "W1_Tree_Apple", "W1_Tree_Clover_A" },
+		shadeCount = 5,
+		bushes = { W1_Bush_Clover = 1 },
+		tufts = { W1_CloverPatch = 3, ["Grass/"] = 2 },
+		flowers = { "W1_Flowers_Sunflower", "W1_Flowers_CloverBloom" },
+		flowerCount = 25,
+		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
+		rockCount = 4,
+		props = {
+			{ name = "W1_Windpump", count = 1, r = 9, near = 30, inward = true },
+			{ name = "W1_StoneWall", count = 4, r = 15, near = 40, row = 3, step = 11.6 },
+			{ name = "W1_Stile", count = 1, r = 5, near = 40 },
+			{ name = "W1_Beehives", count = 3, r = 6, near = 30, inward = true },
+			{ name = "W1_HayRick", count = 3, r = 7, near = 40 },
+			{ name = "W1_RoundBales", count = 3, r = 7, near = 46 },
+			{ name = "W1_Scarecrow", count = 2, r = 5, near = 46, inward = true },
+			{ name = "W1_PumpkinPatch", count = 2, r = 7, near = 40 },
+			{ name = "W1_Stump", count = 2, r = 5, near = 34 },
+		},
+	},
+	{ -- Willow Brook: ponds, reeds and willows
+		trees = { W1_Tree_Willow = 3, W1_Tree_Alder = 5, W1_Tree_Fern = 2, W1_Tree_Clover_B = 1 },
+		shade = { "W1_Tree_Willow", "W1_Tree_Alder", "W1_Tree_Fern" },
+		shadeCount = 7,
+		bushes = { W1_Bush_Fern = 3, W1_Bush_Clover = 1 },
+		tufts = { W1_Reeds = 1, ["Grass/"] = 3, W1_CloverPatch = 1 },
+		flowers = { "W1_Flowers_Iris", "W1_Flowers_Marigold" },
+		flowerCount = 26,
+		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
+		rockCount = 5,
+		props = {
+			{ name = "W1_MossyLog", count = 4, r = 8, near = 40 },
+			{ name = "W1_HollowLog", count = 2, r = 8, near = 34 },
+			{ name = "W1_Stump", count = 2, r = 5, near = 34 },
+			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
+		},
+		acrossTrail = { { name = "W1_WillowArch", along = 200 } },
+	},
+	{ -- Mossy Ruins: what is left of an old village
+		trees = { W1_Tree_Ancient = 3, W1_Tree_Cypress = 4, W1_Tree_Twisted = 3, W1_Tree_Alder = 1 },
+		shade = { "W1_Tree_Ancient", "W1_Tree_Twisted", "W1_Tree_Cypress" },
+		shadeCount = 5,
+		bushes = { W1_Bush_Ivy = 3, W1_Bush_Fern = 1 },
+		tufts = { ["Grass/"] = 3, W1_CloverPatch = 1 },
+		flowers = { "W1_Flowers_Foxglove", "W1_Flowers_Windflower" },
+		flowerCount = 24,
+		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
+		rockCount = 5,
+		props = {
+			{ name = "W1_StandingStones", count = 3, r = 9, near = 44 },
+			{ name = "W1_Column", count = 6, r = 4, near = 44 },
+			{ name = "W1_ColumnFallen", count = 4, r = 8, near = 46 },
+			{ name = "W1_RuinSteps", count = 2, r = 9, near = 24, inward = true },
+			{ name = "W1_StoneWell", count = 1, r = 7, near = 50 },
+			{ name = "W1_Urn", count = 5, r = 3.5, near = 40 },
+			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
+		},
+		acrossTrail = { { name = "W1_RuinArch", along = 190 } },
+		paved = true,
+	},
+	{ -- Windy Highlands: pines, boulders and open sky
+		trees = { W1_Tree_Pine_A = 5, W1_Tree_Pine_B = 4, W1_Tree_Windswept = 2 },
+		shade = { "W1_Tree_Windswept", "W1_Tree_Pine_B" },
+		shadeCount = 6,
+		bushes = { W1_Bush_Juniper = 1 },
+		tufts = { W1_TallGrass = 3, ["Grass/"] = 2 },
+		flowers = { "W1_Flowers_Heather", "W1_Flowers_Thistle" },
+		flowerCount = 24,
+		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
+		rockCount = 9,
+		props = {
+			{ name = "W1_Watchtower", count = 1, r = 14, near = 36, inward = true },
+			{ name = "W1_BigBoulders", count = 4, r = 10, near = 44 },
+			{ name = "W1_BalancedRock", count = 2, r = 8, near = 44 },
+			{ name = "W1_Cairn", count = 5, r = 5, near = 60 },
+			{ name = "W1_WindPennants", count = 4, r = 5, near = 40, inward = true },
+			{ name = "W1_Snag", count = 3, r = 6, near = 40 },
+		},
+	},
+}
+
+local function zoneIndex(z: number): number
+	for i = #Layout.ZONES, 2, -1 do
+		if z < Layout.ZONES[i].top then
+			return i
+		end
+	end
+	return 1
+end
+
+local function scenery(z: number): Scenery
+	return SCENERY[zoneIndex(z)]
+end
 
 -------------------------------------------------------------------------------
 -- Terrain (one voxel pass, like World/Terrain.luau)
@@ -51,6 +176,10 @@ local function materialAt(x: number, z: number, d: number): Enum.Material
 			return M.Ground
 		end
 	elseif math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
+		-- An old paved road, half grown over, runs through the ruins.
+		if scenery(z).paved and math.noise(x / 7, z / 7, 8.8) > -0.18 then
+			return M.Cobblestone
+		end
 		return M.Ground
 	end
 	if d < -3 and z < Layout.BARRIER_Z and math.noise(x / 38 + 2.2, z / 38, 1.3) > 0.02 then
@@ -142,13 +271,31 @@ local function groundY(x: number, z: number): number
 	return Ground.terrainY(p.X, p.Z) or Layout.groundHeight(x, z)
 end
 
+-- Studio can turn a model half round as it imports it. How far this template is
+-- turned (radians): measured on the tunnel, whose black opening is in front of
+-- its throat, and the same for everything that was imported with it. Models
+-- split from a pack are already put right (attribute FrontFixed).
+local function importTurn(template: Instance): number
+	if template:GetAttribute("FrontFixed") or not (template.Parent and template.Parent.Name == "World1") then
+		return 0
+	end
+	local measure = Assets.get("World1", "W1_CaveMouth")
+	local void = measure and measure:FindFirstChild("Void", true)
+	local throat = measure and measure:FindFirstChild("Throat", true)
+	if not (measure and measure:IsA("Model") and void and throat and void:IsA("BasePart") and throat:IsA("BasePart")) then
+		return 0
+	end
+	local ahead = measure:GetPivot():VectorToObjectSpace(void.Position - throat.Position)
+	return -math.round(math.atan2(ahead.X, ahead.Z) / (math.pi / 2)) * (math.pi / 2)
+end
+
 -- Puts one asset at a local point, turned so its front (+Z) faces `yaw`.
 local function put(template: Instance?, folder: string, x: number, z: number, yaw: number, scale: number?, sink: number?): Model?
 	if not template then
 		return nil
 	end
 	local at = Layout.toWorld(x, groundY(x, z) - (sink or 0), z)
-	local model = Assets.spawn(template, CFrame.new(at) * CFrame.Angles(0, yaw, 0), scale, folders[folder])
+	local model = Assets.spawn(template, CFrame.new(at) * CFrame.Angles(0, yaw + importTurn(template), 0), scale, folders[folder])
 	World1.stats[folder] = (World1.stats[folder] or 0) + 1
 	return model
 end
@@ -159,6 +306,24 @@ local function new(name: string): Instance?
 		missing[name] = true
 	end
 	return t
+end
+
+-- A weighted pick. A name ending in "/" is any asset of that category.
+local function choose(from: { [string]: number }, rng: Random): Instance?
+	local names, total = {}, 0
+	for name, weight in from do
+		table.insert(names, name)
+		total += weight
+	end
+	table.sort(names) -- the same every time for the same seed
+	local roll = rng:NextNumber() * total
+	for i, name in names do
+		roll -= from[name]
+		if roll <= 0 or i == #names then
+			return if string.sub(name, -1) == "/" then Assets.pick(string.sub(name, 1, -2), rng) else new(name)
+		end
+	end
+	return nil
 end
 
 -- Yaw that turns an asset's front towards the local direction (dx, dz).
@@ -242,7 +407,7 @@ end
 local function buildTunnels(rng: Random)
 	for _, t in Layout.TUNNELS do
 		take(t.x, t.z, 24)
-		local template = new("W1_CaveMouth")
+		local template = (if t.kind == "B" then new("W1_CaveMouth_B") else nil) or new("W1_CaveMouth")
 		local holder: Instance
 		local yaw = facing(t.inward.X, t.inward.Z)
 		if template then
@@ -297,8 +462,11 @@ end
 -------------------------------------------------------------------------------
 local CLIFFS = {
 	{ name = "W1_Cliff_A", width = 40 },
+	{ name = "W1_Cliff_D", width = 36 },
 	{ name = "W1_Cliff_B", width = 31 },
+	{ name = "W1_Cliff_E", width = 30 },
 	{ name = "W1_Cliff_C", width = 48 },
+	{ name = "W1_Cliff_F", width = 46 },
 	{ name = "W1_Outcrop", width = 23 },
 }
 
@@ -307,6 +475,7 @@ local CLIFFS = {
 local function cliffLine(rng: Random, length: number, at: (number) -> (number, number, number, number), blocked: (number) -> boolean)
 	local s = 0
 	local last = 0
+	local narrow = #CLIFFS
 	while s < length do
 		local pick = rng:NextInteger(1, #CLIFFS)
 		if pick == last then
@@ -316,7 +485,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		local scale = rng:NextNumber(0.85, 1.1)
 		local w = cliff.width * scale
 		if s + w > length + 6 then
-			cliff = CLIFFS[4]
+			cliff = CLIFFS[narrow]
 			w = cliff.width * scale
 		end
 		local mid = s + w / 2
@@ -332,7 +501,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		local template = new(cliff.name)
 		if template then
 			local p = Layout.toWorld(cx, -0.4, cz)
-			Assets.spawn(template, CFrame.new(p) * CFrame.Angles(0, facing(ix, iz) + rng:NextNumber(-0.12, 0.12), 0), scale, folders.Cliffs)
+			Assets.spawn(template, CFrame.new(p) * CFrame.Angles(0, facing(ix, iz) + importTurn(template) + rng:NextNumber(-0.12, 0.12), 0), scale, folders.Cliffs)
 			World1.stats.Cliffs = (World1.stats.Cliffs or 0) + 1
 		end
 		take(cx, cz, 9)
@@ -343,6 +512,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 end
 
 local function buildCliffs(rng: Random)
+	local waterfallX = -14
 	local startZ = Layout.BARRIER_Z - 14
 	for side = -1, 1, 2 do
 		cliffLine(rng, startZ - Layout.VALLEY_END_Z, function(s)
@@ -352,6 +522,11 @@ local function buildCliffs(rng: Random)
 			local n = Vector3.new(-side, 0, -slope).Unit
 			return side * Layout.halfWidth(z, side), z, n.X, n.Z
 		end, function(s)
+			for i = 2, #Layout.ZONES do
+				if math.abs(startZ - s - Layout.ZONES[i].top) < 12 then
+					return true -- the gate's own rocks stand here
+				end
+			end
 			for _, t in Layout.TUNNELS do
 				if t.inward.X == -side and math.abs(startZ - s - t.z) < Layout.TUNNEL_HALF_WIDTH - 1 then
 					return true
@@ -363,9 +538,12 @@ local function buildCliffs(rng: Random)
 	-- The far end.
 	cliffLine(rng, Layout.VALLEY_HALF_WIDTH * 2 - 10, function(s)
 		return s - Layout.VALLEY_HALF_WIDTH + 5, Layout.VALLEY_END_Z, 0, 1
-	end, function()
-		return false
+	end, function(s)
+		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - waterfallX) < 20
 	end)
+	-- The end of the valley: a waterfall between the cliffs.
+	put(new("W1_WaterfallCliff"), "Cliffs", waterfallX, Layout.VALLEY_END_Z - 7, 0, nil, 0.4)
+	take(waterfallX, Layout.VALLEY_END_Z - 7, 20)
 	-- Round the hub, leaving the barrier's side open.
 	local gap = 0.62 -- radians each side of north
 	local arc = TAU - gap * 2
@@ -407,6 +585,8 @@ local function buildHub(rng: Random)
 		old("Lamps", "Lamp_Post_A", s * 14, 17, 0)
 	end
 	old("Props", "Prop_Bench", -17.5, -9, facing(17, 9))
+	put(new("W1_Signpost"), "Hub", -14, -31, facing(14, 31))
+	take(-14, -31, 3)
 	old("Props", "Prop_NoticeBoard", 15, -29, facing(-15, 29))
 	old("Props", "Prop_Barrel", -22, -13, 0)
 	old("Props", "Prop_Crate_Stack", 24, 3, 0.4)
@@ -419,7 +599,7 @@ local function buildHub(rng: Random)
 		local x, z = math.sin(a) * r, math.cos(a) * r
 		if free(x, z, 1.6) and math.abs(x) > 9 then
 			local soft = rng:NextNumber() < 0.75
-			local t = Assets.pick(if soft then "Flowers" else "Bushes", rng)
+			local t = if soft then Assets.pick("Flowers", rng) else choose(SCENERY[1].bushes, rng)
 			if t then
 				put(t, "Plants", x, z, rng:NextNumber(0, TAU), if soft then rng:NextNumber(1, 1.4) else rng:NextNumber(0.7, 1))
 			end
@@ -457,13 +637,15 @@ local function label(face: Enum.NormalId, parent: BasePart, big: string, small: 
 	gui.Parent = parent
 end
 
-local function buildGate()
-	local z = Layout.BARRIER_Z
+local function buildGate(zone: Layout.Zone)
+	local z = zone.top
+	local title = "ZONE " .. zone.id
 	local gate = put(new("W1_ZoneGate"), "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
 	local board = gate and gate:FindFirstChild("Sign", true)
 	if gate and board and board:IsA("BasePart") then
+		gate.Name = "Gate_" .. zone.id
 		for _, d in gate:GetDescendants() do
 			if d:IsA("BasePart") and d.Name == "Glow" then
 				local light = Instance.new("PointLight")
@@ -483,16 +665,18 @@ local function buildGate()
 			decor = true,
 			Parent = gate,
 		})
-		label(Enum.NormalId.Back, plate, "ZONE 1", "The Meadow", Color3.fromRGB(58, 38, 24))
+		label(Enum.NormalId.Back, plate, title, zone.name, Color3.fromRGB(58, 38, 24))
 	end
 
 	-- The barrier itself. Solid by default; each player's own client opens it
 	-- for them when they may pass, and World1Service checks on the server.
 	local holder = Build.model("Barrier")
 	holder:SetAttribute("FV_Object", true)
+	-- Between zones it reaches into the invisible walls, so there is no gap.
+	local width = Layout.BARRIER_WIDTH + (if zone.id > 1 then 4 else 0)
 	local barrier = Build.part({
-		Name = World1.BARRIER_NAME,
-		Size = Vector3.new(Layout.BARRIER_WIDTH, Layout.BARRIER_HEIGHT, 1),
+		Name = "Zone" .. zone.id .. "Barrier",
+		Size = Vector3.new(width, Layout.BARRIER_HEIGHT, 1),
 		CFrame = CFrame.new(Layout.toWorld(0, Layout.BARRIER_HEIGHT / 2, z)),
 		Material = M.Glass,
 		Color = Color3.fromRGB(176, 226, 255),
@@ -500,19 +684,25 @@ local function buildGate()
 		noShadow = true,
 		Parent = holder,
 	})
+	barrier:SetAttribute("Zone", zone.id)
 	barrier:AddTag("W1_Barrier")
-	barrier:SetAttribute("Zone", 1)
 	-- Clear plates carry the words, so they stay crisp whatever the glass does.
-	for s = -1, 1, 2 do
-		local words = Build.part({
+	local function words(side: number, big: string, small: string?)
+		local plate = Build.part({
 			Name = "Words",
-			Size = Vector3.new(22, 7, 0.05),
-			CFrame = CFrame.new(Layout.toWorld(0, 6.8, z + s * 0.6)),
+			Size = Vector3.new(24, 7, 0.05),
+			CFrame = CFrame.new(Layout.toWorld(0, 6.8, z + side * 0.6)),
 			Transparency = 1,
 			decor = true,
 			Parent = holder,
 		})
-		label(if s == 1 then Enum.NormalId.Back else Enum.NormalId.Front, words, if s == 1 then "ZONE 1" else "BACK TO THE HUB", nil, Color3.new(1, 1, 1))
+		label(if side == 1 then Enum.NormalId.Back else Enum.NormalId.Front, plate, big, small, Color3.new(1, 1, 1))
+	end
+	words(1, title)
+	if zone.id == 1 then
+		words(-1, "MEADOW GATE", "Bring your animal through here to claim it")
+	else
+		words(-1, "ZONE " .. zone.id - 1, "This way to the Meadow Gate")
 	end
 	holder.Parent = folders.Gate
 end
@@ -520,103 +710,156 @@ end
 -------------------------------------------------------------------------------
 -- Planting
 -------------------------------------------------------------------------------
+-- Willow Brook's ponds, each with its own company.
+local function buildPonds(top: number, rng: Random)
+	local pond = new("W1_Pond")
+	if not pond then
+		return
+	end
+	local function near(name: string, x: number, z: number, yaw: number, r: number, scale: number?)
+		if free(x, z, r) and Layout.floorDistance(x, z) < -2 then
+			put(new(name), "Props", x, z, yaw, scale)
+			take(x, z, r)
+		end
+	end
+	for i, spot in { { -51, 105 }, { 50, 172 }, { -46, 268 } } do
+		local x, z = spot[1], top - spot[2]
+		local inward = if x < 0 then 1 else -1
+		put(pond, "Props", x, z, 0)
+		if i == 1 then
+			near("W1_Jetty", x + inward * 19, z + 3, facing(-inward, 0), 4)
+			near("W1_Rowboat", x + inward * 21, z - 12, 0.5, 5)
+		elseif i == 2 then
+			near("W1_SteppingStones", x + inward * 26, z - 6, math.pi / 2, 4)
+			near("W1_Rowboat", x + inward * 21, z + 10, -0.7, 5)
+		else
+			near("W1_Footbridge", x + inward * 26, z, math.pi / 2, 7)
+		end
+		take(x, z, 17)
+		for _ = 1, 9 do
+			local a = rng:NextNumber(0, TAU)
+			near("W1_Reeds", x + math.cos(a) * 19.5, z + math.sin(a) * 15.5, rng:NextNumber(0, TAU), 1.8, rng:NextNumber(0.9, 1.3))
+		end
+		for _ = 1, 2 do
+			local a = rng:NextNumber(0, TAU)
+			near("W1_Tree_Willow", x + math.cos(a) * 27, z + math.sin(a) * 25, rng:NextNumber(0, TAU), 7, 0.9)
+		end
+	end
+end
+
 local function plant(rng: Random)
 	-- Trees on the hills behind the cliffs, thickest near the rim.
-	local want, tries = 215, 0
+	local want, tries = 345, 0
 	local count = 0
-	while count < want and tries < 6000 do
+	while count < want and tries < 12000 do
 		tries += 1
 		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 70, Layout.VALLEY_HALF_WIDTH + 70)
 		local z = rng:NextNumber(Layout.VALLEY_END_Z - 66, Layout.HUB_RADIUS + 66)
 		local d = Layout.floorDistance(x, z)
-		if d > 23 and d < 68 and free(x, z, 6.6) then
-			local template: Instance?
-			local scale = rng:NextNumber(0.85, 1.15)
-			local roll = rng:NextNumber()
-			if roll < 0.42 then
-				template = new("W1_Poplar")
-			elseif roll < 0.58 then
-				template = Assets.get("Trees", "Tree_Birch_A")
-			elseif roll < 0.68 then
-				template = Assets.pick("Trees", rng, "Autumn")
-			else
-				template = Assets.pick("Trees", rng, "Broadleaf")
-			end
-			put(template, "Trees", x, z, rng:NextNumber(0, TAU), scale, 0.8)
-			take(x, z, 6.6)
+		if d > 23 and d < 68 and free(x, z, 7.4) then
+			-- The woods of neighbouring zones run into each other.
+			local template = choose(scenery(z + rng:NextNumber(-24, 24)).trees, rng)
+			put(template, "Trees", x, z, rng:NextNumber(0, TAU), rng:NextNumber(0.85, 1.2), 0.8)
+			take(x, z, 7.4)
 			count += 1
 		end
 	end
 
 	-- Undergrowth on the slopes, so the gaps between the cliffs are green banks.
 	count, tries = 0, 0
-	while count < 110 and tries < 6000 do
+	while count < 210 and tries < 12000 do
 		tries += 1
 		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 24, Layout.VALLEY_HALF_WIDTH + 24)
 		local z = rng:NextNumber(Layout.VALLEY_END_Z - 22, Layout.HUB_RADIUS + 22)
 		local d = Layout.floorDistance(x, z)
 		if d > 7 and d < 23 and free(x, z, 3) then
-			put(Assets.pick("Bushes", rng), "Plants", x, z, rng:NextNumber(0, TAU), rng:NextNumber(1, 1.7), 0.5)
+			put(choose(scenery(z).bushes, rng), "Plants", x, z, rng:NextNumber(0, TAU), rng:NextNumber(1, 1.7), 0.5)
 			take(x, z, 3)
 			count += 1
 		end
 	end
 
-	-- Room for a prop on the valley floor: off the trail and out of the tunnels' way.
-	local function open(x: number, z: number, r: number): boolean
-		return z < Layout.BARRIER_Z - 24
-			and Layout.floorDistance(x, z) < -r
-			and math.abs(x - Layout.trailX(z)) > 9 + r
-			and not Layout.inTunnelLane(x, z, r)
-			and free(x, z, r)
-	end
-	local function scatter(n: number, r: number, near: number?, fn: (number, number) -> ())
-		local placed = 0
-		for _ = 1, n * 40 do
-			if placed >= n then
-				break
-			end
-			local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH, Layout.VALLEY_HALF_WIDTH)
-			local z = rng:NextNumber(Layout.VALLEY_END_Z, Layout.BARRIER_Z)
-			-- `near`: only this close to the edge, so the middle stays open to run in.
-			if open(x, z, r) and (not near or Layout.floorDistance(x, z) > -near) then
-				fn(x, z)
-				take(x, z, r)
-				placed += 1
-			end
-		end
-	end
 	local function spin(): number
 		return rng:NextNumber(0, TAU)
 	end
-	for _, prop in { { "W1_HollowLog", 6, 8 }, { "W1_Mushrooms", 6, 7 }, { "W1_Stump", 7, 5 } } :: { any } do
-		scatter(prop[2], prop[3], 34, function(x, z)
-			put(new(prop[1]), "Props", x, z, spin(), rng:NextNumber(0.85, 1.1))
-		end)
-	end
-	scatter(9, 7, 42, function(x, z) -- lone trees for shade
-		put(Assets.pick("Trees", rng, "Broadleaf"), "Trees", x, z, spin(), rng:NextNumber(0.75, 0.95))
-	end)
-	scatter(18, 5, 26, function(x, z)
-		put(Assets.pick("Rocks", rng), "Rocks", x, z, spin(), rng:NextNumber(0.8, 1.3), 0.3)
-	end)
-	scatter(64, 3.4, 20, function(x, z)
-		put(Assets.pick("Bushes", rng, if rng:NextNumber() < 0.4 then "Flowering" else nil), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.3))
-	end)
-	-- Flowers in drifts of one kind, all over the meadow.
-	scatter(46, 4, nil, function(cx, cz)
-		local kind = Assets.pick("Flowers", rng)
-		for _ = 1, rng:NextInteger(4, 7) do
-			local a, r = spin(), rng:NextNumber(0, 7)
-			local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
-			if Layout.floorDistance(x, z) < -2 and math.abs(x - Layout.trailX(z)) > 9 then
-				put(kind, "Plants", x, z, spin(), rng:NextNumber(1, 1.5))
+	for i, zone in Layout.ZONES do
+		local look = SCENERY[i]
+		-- Room for a prop on the valley floor: off the trail, clear of the gates
+		-- and out of the tunnels' way.
+		local function open(x: number, z: number, r: number): boolean
+			return Layout.zoneDistance(x, z, zone.id) < -r
+				and z < zone.top - 24
+				and z > zone.bottom + 18
+				and math.abs(x - Layout.trailX(z)) > 9 + r
+				and not Layout.inTunnelLane(x, z, r)
+				and free(x, z, r)
+		end
+		local function scatter(n: number, r: number, near: number?, fn: (number, number) -> ())
+			local placed = 0
+			for _ = 1, n * 60 do
+				if placed >= n then
+					break
+				end
+				local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH, Layout.VALLEY_HALF_WIDTH)
+				local z = rng:NextNumber(zone.bottom, zone.top)
+				if open(x, z, r) and (not near or Layout.floorDistance(x, z) > -near - r) then
+					fn(x, z)
+					take(x, z, r)
+					placed += 1
+				end
 			end
 		end
-	end)
-	scatter(150, 1.5, nil, function(x, z)
-		put(Assets.pick("Grass", rng), "Plants", x, z, spin(), rng:NextNumber(1, 1.6))
-	end)
+
+		for _, item in look.acrossTrail or {} do
+			local z = zone.top - item.along
+			local x = Layout.trailX(z)
+			local along = Vector2.new(Layout.trailX(z + 4) - Layout.trailX(z - 4), 8)
+			put(new(item.name), "Props", x, z, facing(along.X, along.Y))
+			take(x, z, 19)
+		end
+		if zone.id == 2 then
+			buildPonds(zone.top, rng)
+		end
+		for _, prop in look.props do
+			local range = prop.scale or NumberRange.new(0.9, 1.1)
+			scatter(prop.count, prop.r, prop.near, function(x, z)
+				local row = prop.row or 1
+				-- A run of pieces follows the valley; the rest face any way they like.
+				local yaw = if prop.inward then facing(Layout.trailX(z) - x, 0) + rng:NextNumber(-0.35, 0.35)
+					elseif row > 1 then math.pi / 2 + rng:NextNumber(-0.5, 0.5)
+					else spin()
+				local scale = if row > 1 then 1 else rng:NextNumber(range.Min, range.Max)
+				for k = 1, row do
+					local off = (k - (row + 1) / 2) * (prop.step or 0)
+					put(new(prop.name), "Props", x + math.cos(yaw) * off, z - math.sin(yaw) * off, yaw, scale)
+				end
+			end)
+		end
+		scatter(look.shadeCount, 7, 42, function(x, z) -- lone trees for shade
+			put(new(look.shade[rng:NextInteger(1, #look.shade)]), "Trees", x, z, spin(), rng:NextNumber(0.75, 0.95))
+		end)
+		scatter(look.rockCount, 7, 26, function(x, z)
+			put(choose(look.rocks, rng), "Rocks", x, z, spin(), rng:NextNumber(0.7, 1.1), 0.3)
+		end)
+		scatter(28, 3.4, 20, function(x, z)
+			put(choose(look.bushes, rng), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.3))
+		end)
+		-- Flowers in drifts of one kind.
+		scatter(look.flowerCount, 4, nil, function(cx, cz)
+			local own = if rng:NextNumber() < 0.65 then new(look.flowers[rng:NextInteger(1, #look.flowers)]) else nil
+			local kind = own or Assets.pick("Flowers", rng)
+			for _ = 1, rng:NextInteger(4, 7) do
+				local a, r = spin(), rng:NextNumber(0, 7)
+				local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
+				if Layout.floorDistance(x, z) < -2 and math.abs(x - Layout.trailX(z)) > 9 then
+					put(kind, "Plants", x, z, spin(), rng:NextNumber(1, 1.5))
+				end
+			end
+		end)
+		scatter(80, 1.6, nil, function(x, z)
+			put(choose(look.tufts, rng), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.5))
+		end)
+	end
 end
 
 -------------------------------------------------------------------------------
@@ -636,7 +879,7 @@ local function buildBoundary()
 		table.insert(points, Vector2.new(-math.sin(a), -math.cos(a)) * (Layout.HUB_RADIUS + OUT))
 	end
 	table.insert(points, Vector2.new(half, Layout.BARRIER_Z))
-	local steps = 60
+	local steps = math.ceil((Layout.BARRIER_Z - Layout.VALLEY_END_Z) / 13)
 	for i = 1, steps do
 		local z = Layout.BARRIER_Z + (Layout.VALLEY_END_Z - Layout.BARRIER_Z) * i / steps
 		table.insert(points, Vector2.new(Layout.halfWidth(z, 1) + OUT, z - (if i == steps then OUT else 0)))
@@ -678,7 +921,9 @@ function World1.build(parent: Instance?): Folder
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
 	buildTunnels(Random.new(SEED + 1))
-	buildGate()
+	for _, zone in Layout.ZONES do
+		buildGate(zone)
+	end
 	buildCliffs(Random.new(SEED + 2))
 	buildHub(Random.new(SEED + 3))
 	plant(Random.new(SEED + 4))

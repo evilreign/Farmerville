@@ -216,7 +216,7 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 			return
 		end
 		makeRope(lead)
-		Net.notify(player, "Lasso on! Lead it back through the barrier to the hub to keep it.", "info")
+		Net.notify(player, "Lasso on! Take it back to the Meadow Gate to claim it.", "info")
 		follow(lead)
 	end)
 end
