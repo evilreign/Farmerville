@@ -273,7 +273,7 @@ function RopeMesh.loop(parent: Instance): Loop
 			m.Size = baseSize * k
 			local centreOff = Vector3.new(0, 0, LOOP_CENTRE_Z * m.Size.Z)
 			m.CFrame = frame * CFrame.new(-centreOff)
-			return frame:PointToWorldSpace(LOOP_TAIL * radius)
+			return (frame :: CFrame) * (LOOP_TAIL * radius)
 		end
 		local r = ring :: Rope
 		r:setPath(RopeMesh.circle(centre, n, radius, 16))
