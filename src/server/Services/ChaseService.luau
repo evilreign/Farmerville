@@ -313,8 +313,9 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 			end
 		end
 		if not handled then
-			record = AnimalService.capture(session.player, variant, Animals.sizeOf(animal))
-			Net.notify(session.player, "You caught the " .. profile.cinematic.displayName .. "!", "success")
+			local size = Animals.sizeOf(animal)
+			record = AnimalService.capture(session.player, variant, size)
+			Net.notify(session.player, "You caught the " .. AnimalInfo.withClass(profile.cinematic.displayName, size) .. "!", "success")
 		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
 		local zone = zoneOf[animal]

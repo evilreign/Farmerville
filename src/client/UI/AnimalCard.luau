@@ -71,7 +71,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(record.variant),
+		Text = AnimalInfo.label(record.variant, record.size),
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
 		TextColor3 = Colors.textDim,

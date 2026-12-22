@@ -2255,9 +2255,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				tween(gs, 0.16, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end)
 
-			-- caption box: "You have wrangled a Wild Horse!" and its size
-			local article = if string.find(string.lower(string.sub(name, 1, 1)), "[aeiou]") then "an" else "a"
-			local cap = caption(g, "You have wrangled " .. article .. " " .. profile.cinematic.displayName .. "!", 36, PAPER, INK, 78, -2)
+			-- caption box: "You have wrangled a Wild Horse!" (or "a Big Wild
+			-- Horse!") and its size
+			local caught = AnimalInfo.withClass(profile.cinematic.displayName, size or 1)
+			local article = if string.find(string.lower(string.sub(caught, 1, 1)), "[aeiou]") then "an" else "a"
+			local cap = caption(g, "You have wrangled " .. article .. " " .. caught .. "!", 36, PAPER, INK, 78, -2)
 			cap.Position = UDim2.new(0.5, 0, 0.5, 120)
 			cap.Visible = false
 			local cs = uiScale(cap, 0.3)

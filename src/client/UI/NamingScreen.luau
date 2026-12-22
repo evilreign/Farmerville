@@ -81,7 +81,7 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 	})
 	C.label({
 		Name = "Prompt",
-		Text = "Name your new animal!",
+		Text = "Name your new " .. AnimalInfo.withClass("animal", record.size) .. "!",
 		FontFace = Fonts.heading,
 		TextSize = 28,
 		TextColor3 = WHITE,
