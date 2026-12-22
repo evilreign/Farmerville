@@ -3,6 +3,9 @@
 --
 --   ChaseService.start()             after the world and plots are built
 --   ChaseService.Caught              BindableEvent: (player, variantName, profile) on every catch
+--   ChaseService.catchHandlers       array of fn(player, model) -> boolean, tried in order on a catch.
+--                                    The first to return true has dealt with it. If none does, the
+--                                    animal is new: it goes into the player's bag (AnimalService).
 --   ChaseService.spawnNear(player?)  Command Bar helper (server): a wild animal 26 studs ahead
 --
 -- What it does:
@@ -13,9 +16,9 @@
 --     "Speed" and "Strength" (Config.PLAYER_DEFAULTS; nothing raises them yet).
 --   * Requests (through Net, see docs/NETWORK_API.md):
 --       ChaseBegin   { animal: Model }  -> { token, points, speed, chase, variant }
---       ChaseResult  { token, hits, misses, presses, finaleTime, distance } -> { caught }
+--       ChaseResult  { token, hits, misses, presses, finaleTime, distance } -> { caught, animal? }
 --       ChaseCancel  { token }
---       ChaseDevSpawn {}                 Studio only: spawnNear(you)
+--       ChaseDevSpawn { variant?, size? } Studio only: spawnNear(you)
 --       ChaseDevStats { speed, strength } Studio only: set your stats
 --   * While a chase runs the server runs the animal along the same flee path
 --     the client gets, so other players see it bolt with the player behind it.
@@ -30,6 +33,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
+local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
@@ -37,12 +41,14 @@ local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
 local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
+local AnimalService = require(script.Parent.AnimalService)
 local Net = require(script.Parent.Net)
 
 local ChaseService = {}
 
 ChaseService.TAG = "FV_WildAnimal"
 ChaseService.Caught = Instance.new("BindableEvent")
+ChaseService.catchHandlers = {} :: { (Player, Model) -> boolean }
 
 -- Meadow zones between the market and the farms: midway (in angle) between
 -- neighbouring plots, RADIUS studs from the centre.
@@ -144,7 +150,7 @@ local function startWander(model: Model, centre: Vector3)
 	end)
 end
 
-local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: string?): Model?
+local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: string?, size: number?): Model?
 	local variant = pickVariant(rng)
 	if variantName then
 		local f = Animals.folder()
@@ -164,7 +170,7 @@ local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: str
 		local x, zz = z.centre.X + math.cos(a) * r, z.centre.Z + math.sin(a) * r
 		cf = CFrame.new(x, groundAt(x, zz, z.centre.Y), zz) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	end
-	local model = Animals.spawn(variant, cf :: CFrame, folder)
+	local model = Animals.spawn(variant, cf :: CFrame, folder, size or AnimalInfo.rollSize(rng))
 	if not model then
 		return nil
 	end
@@ -174,11 +180,6 @@ local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: str
 	local profile = AnimalStats.get(variant.Name)
 	model:SetAttribute("AnimalSpeed", profile.speed)
 	model:SetAttribute("AnimalStrength", profile.strength)
-	-- Size multiplier shown on the SUCCESS screen. Always 1 for now; size
-	-- variety comes later.
-	if model:GetAttribute("Size") == nil then
-		model:SetAttribute("Size", 1)
-	end
 	CollectionService:AddTag(model, ChaseService.TAG)
 	if zone then
 		zoneOf[model] = zone
@@ -276,17 +277,19 @@ local function runAlong(session: Session, fromDistance: number)
 	end)
 end
 
-local function endSession(session: Session, caught: boolean, distance: number?)
+-- Returns the new animal's record when a catch put one in the player's bag.
+local function endSession(session: Session, caught: boolean, distance: number?): AnimalInfo.AnimalRecord?
 	if sessions[session.player] ~= session then
-		return
+		return nil
 	end
 	sessions[session.player] = nil
 	session.running = false
 	cooldownUntil[session.player] = os.clock() + Config.PLAYER_COOLDOWN
 	local animal = session.animal
 	if not animal.Parent then
-		return
+		return nil
 	end
+	local record: AnimalInfo.AnimalRecord? = nil
 	animal:SetAttribute("ChasedBy", nil)
 	if caught then
 		local pos, dir = session.sampler:at(math.clamp(distance or 0, 0, session.sampler.length))
@@ -298,7 +301,20 @@ local function endSession(session: Session, caught: boolean, distance: number?)
 		CollectionService:RemoveTag(animal, ChaseService.TAG)
 		local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 		local profile = AnimalStats.get(variant)
-		Net.notify(session.player, "You caught the " .. profile.cinematic.displayName .. "!", "success")
+		local handled = false
+		for _, handler in ChaseService.catchHandlers do
+			local ok, result = pcall(handler, session.player, animal)
+			if not ok then
+				warn("[Farmerville] Chase: a catch handler failed:", result)
+			elseif result then
+				handled = true
+				break
+			end
+		end
+		if not handled then
+			record = AnimalService.capture(session.player, variant, Animals.sizeOf(animal))
+			Net.notify(session.player, "You caught the " .. profile.cinematic.displayName .. "!", "success")
+		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
 		local zone = zoneOf[animal]
 		task.delay(CAUGHT_LINGER, function()
@@ -330,6 +346,7 @@ local function endSession(session: Session, caught: boolean, distance: number?)
 			settle()
 		end
 	end
+	return record
 end
 
 local function begin(player: Player, payload: any): any
@@ -441,8 +458,8 @@ local function result(player: Player, payload: any): any
 	if caught and os.clock() - session.startedAt < minTime then
 		caught = false
 	end
-	endSession(session, caught, distance)
-	return { ok = true, noStateChange = true, caught = caught }
+	local record = endSession(session, caught, distance)
+	return { ok = true, noStateChange = true, caught = caught, animal = record }
 end
 
 local function cancel(player: Player, payload: any): any
@@ -457,8 +474,9 @@ end
 -- Studio helpers
 -------------------------------------------------------------------------------
 -- Spawns a wild animal 26 studs in front of `player` (default: the first
--- player) facing away from them. `variant` e.g. "Horse_Bay" (default random).
-function ChaseService.spawnNear(player: Player?, variant: string?): Model?
+-- player) facing away from them. `variant` e.g. "Horse_Bay" and `size` e.g. 2.5
+-- are random by default.
+function ChaseService.spawnNear(player: Player?, variant: string?, size: number?): Model?
 	local p = player or Players:GetPlayers()[1]
 	local root = p and rootOf(p)
 	if not root then
@@ -468,9 +486,9 @@ function ChaseService.spawnNear(player: Player?, variant: string?): Model?
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
 	local pos = root.Position + look * 26
 	local ground = Vector3.new(pos.X, groundAt(pos.X, pos.Z, root.Position.Y - 3), pos.Z)
-	local model = spawnWild(nil, CFrame.lookAt(ground, ground + look), Random.new(), variant)
+	local model = spawnWild(nil, CFrame.lookAt(ground, ground + look), Random.new(), variant, size)
 	if model then
-		print(string.format("[Farmerville] Chase: spawned a wild %s in front of %s. Walk up to it!", model.Name, p.Name))
+		print(string.format("[Farmerville] Chase: spawned a %s wild %s in front of %s. Walk up to it!", AnimalInfo.sizeText(Animals.sizeOf(model)), model.Name, p.Name))
 	else
 		warn("[Farmerville] Chase: no animals imported (see docs/ANIMALS.md).")
 	end
@@ -497,7 +515,8 @@ function ChaseService.start()
 		if not RunService:IsStudio() then
 			return Net.fail("Studio only.")
 		end
-		local m = ChaseService.spawnNear(player, Net.check.string(payload.variant))
+		local size = if Net.check.finite(payload.size) then math.clamp(payload.size, 1, 20) else nil
+		local m = ChaseService.spawnNear(player, Net.check.string(payload.variant), size)
 		return if m then { ok = true, noStateChange = true } else Net.fail("No animals imported yet (see docs/ANIMALS.md).")
 	end)
 	Net.register("ChaseDevStats", function(player, payload)

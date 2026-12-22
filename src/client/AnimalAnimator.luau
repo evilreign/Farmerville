@@ -256,7 +256,7 @@ local function step(dt: number)
 			local start = model:GetAttribute("MoveStart") :: number?
 			local from = model:GetAttribute("MoveFrom") :: Vector3?
 			local to = model:GetAttribute("MoveTo") :: Vector3?
-			local natural = Animals.speed(e.species, state)
+			local natural = Animals.speed(e.species, state, Animals.sizeOf(model))
 			local v = (model:GetAttribute("MoveSpeed") :: number?) or natural
 			if start and from and to then
 				local dur = (to - from).Magnitude / math.max(v, 0.01)

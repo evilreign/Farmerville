@@ -21,6 +21,7 @@ local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
+local NamingScreen = require(script.Parent.UI.NamingScreen)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
@@ -175,7 +176,7 @@ function App.start(player: Player?)
 			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
 			return
 		end
-		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() then
 			return
 		end
 		local key = input.KeyCode

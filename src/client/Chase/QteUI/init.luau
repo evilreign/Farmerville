@@ -52,6 +52,7 @@ local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Comic = require(script:WaitForChild("Comic"))
+local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 
 local QteUI = {}
 
@@ -2264,7 +2265,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				cap.Visible = true
 				tween(cs, 0.22, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end)
-			local sizeCap = caption(g, string.format("SIZE  %.1f", size or 1), 30, YELLOW, INK, 78, 2)
+			local sizeCap = caption(g, "SIZE  " .. AnimalInfo.sizeText(size or 1), 30, YELLOW, INK, 78, 2)
 			sizeCap.Position = UDim2.new(0.5, 0, 0.5, 186)
 			sizeCap.Visible = false
 			local ss = uiScale(sizeCap, 0.3)
