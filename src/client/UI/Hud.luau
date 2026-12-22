@@ -1,9 +1,9 @@
 -- The always-on HUD: coins, plot info chip, the button dock (Inventory / My Farm /
--- Market / Fly / My Plot), a "Flying" indicator and Studio dev tools. There is
+-- Market / My Plot), a "Flying" indicator and Studio dev tools. There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onFarm, onMarket, onFly, onHome, onDevCoins })
+--   Hud.init({ onInventory, onFarm, onMarket, onHome, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -312,16 +312,15 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
 	hudButton(stack, "Farm", "🌾", "My Farm", "U", 2, call("onFarm"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Fly", "🕊", "Fly", "F", 4, call("onFly"))
-	hudButton(stack, "Home", "🏡", "My Plot", "H", 5, call("onHome"))
+	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
 
 	---------------------------------------------------------------------------
-	-- Flying indicator (top right, below the top bar)
+	-- Flying indicator (top right, left of the Admin button)
 	---------------------------------------------------------------------------
 	local indicator = C.frame({
 		Name = "FlyingIndicator",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 12),
+		Position = UDim2.new(1, -120, 0, 12),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = Colors.panel,
@@ -404,10 +403,6 @@ function Hud.setMarketActive(on: boolean)
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)
-	local b = dock.Fly
-	if b then
-		b.setActive(on)
-	end
 	if flyIndicator and flyIndicatorText then
 		flyIndicator.Visible = on
 		local keys = if isTouch() then "" else string.format("  <font color=\"%s\">Space up · Ctrl down · V %s · F land</font>", Theme.hex(Colors.textFaint), if fast then "slow" else "fast")

@@ -8,6 +8,9 @@
 --                                    animal is new: it goes into the player's bag (AnimalService).
 --   ChaseService.setLoose(model, centre, radius)  a player's runaway joins the wild ones
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
+--   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
+--                                    zone, so they never count towards normal spawning
+--   ChaseService.crowdSize() / clearCrowd()
 --   ChaseService.spawnNear(player?)  Command Bar helper (server): a wild animal 26 studs ahead
 --
 -- What it does:
@@ -492,6 +495,105 @@ function ChaseService.spawnNear(player: Player?, variant: string?, size: number?
 		warn("[Farmerville] Chase: no animals imported (see docs/ANIMALS.md).")
 	end
 	return model
+end
+
+-- The admin panel's crowd (AdminService).
+local CROWD_INNER, CROWD_OUTER = 12, 75 -- studs from the centre
+local CROWD_WALL_GAP = -8 -- floorDistance: this far inside the valley's edge
+local CROWD_TRIES = 300 -- other spots to try, each a bit further out up to CROWD_FURTHEST
+local CROWD_FURTHEST = 300
+local CROWD_PER_STEP = 4
+local crowd: { [Model]: boolean } = {}
+local crowdPending = 0
+local crowdRun = 0 -- goes up on a clear, which stops crowds still spawning
+
+function ChaseService.crowdSize(): number
+	local n = crowdPending
+	for model in crowd do
+		if model.Parent then
+			n += 1
+		else
+			crowd[model] = nil
+		end
+	end
+	return n
+end
+
+-- Whether a crowd around `centre` may use a spot. In World 1 that is only the
+-- walkable floor of the valley, not the hub or behind the walls.
+local function crowdFilter(centre: Vector3): (Vector3) -> boolean
+	local module = Shared:WaitForChild("Config"):FindFirstChild("World1Layout")
+	local layout = module and (require :: any)(module)
+	if not layout or not layout.contains(centre) then
+		return function()
+			return true
+		end
+	end
+	return function(at)
+		local p = layout.toLocal(at)
+		return p.Z < layout.BARRIER_Z and layout.floorDistance(p.X, p.Z) < CROWD_WALL_GAP
+	end
+end
+
+-- Spawns `count` random wild animals spread evenly around `centre`, a few at a
+-- time. Returns how many are on their way (0 when no animals are imported).
+function ChaseService.spawnCrowd(centre: Vector3, count: number): number
+	if #Animals.list() == 0 then
+		return 0
+	end
+	local run = crowdRun
+	crowdPending += count
+	task.spawn(function()
+		local rng = Random.new()
+		local usable = crowdFilter(centre)
+		local function around(a: number, r: number): Vector3
+			return Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+		end
+		for i = 1, count do
+			if run ~= crowdRun then
+				return
+			end
+			-- the golden angle gives an even spread
+			local at = around(i * 2.39996, CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count))
+			for try = 1, CROWD_TRIES do
+				if usable(at) then
+					break
+				end
+				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, math.min(CROWD_OUTER + try * 5, CROWD_FURTHEST)))
+			end
+			local ok, model = pcall(function()
+				if not usable(at) then
+					return nil
+				end
+				return spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng)
+			end)
+			crowdPending -= 1
+			if not ok then
+				warn("[Farmerville] Chase: couldn't spawn an animal:", model)
+			elseif model then
+				crowd[model] = true
+			end
+			if i % CROWD_PER_STEP == 0 then
+				task.wait()
+			end
+		end
+	end)
+	return count
+end
+
+-- Removes the crowd, except animals being chased or already caught.
+function ChaseService.clearCrowd(): number
+	crowdRun += 1
+	crowdPending = 0
+	local removed = 0
+	for model in crowd do
+		if model.Parent and not model:GetAttribute("ChasedBy") and not model:GetAttribute("Caught") then
+			crowd[model] = nil
+			removeWild(model)
+			removed += 1
+		end
+	end
+	return removed
 end
 
 function ChaseService.start()
