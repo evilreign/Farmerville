@@ -7,21 +7,24 @@
 --   * built around the origin, ground at Y = 0, front faces -Z
 --   * total footprint F = width + penDepth (X) by depth (Z), centred on the origin
 --   * barn building: X in [-F/2, -F/2 + width], pen: X in [-F/2 + width, F/2]
---   * the pen has no fence: players build their own
+--   * the pen strip is plain grass with only the well on it: no fence, floor,
+--     shelter or feeder (players fence their own pens)
 --   * placeable floors are Parts named "Floor" with attribute BuildSurface = true
---     (and FloorLevel = "Ground" | "Upper" | "Pen")
+--     (and FloorLevel = "Ground" | "Upper")
+--   * each ground-floor doorway has a "BarnGate" model (see addGate)
 --
 -- Tier themes:
 --   1-3   gable roof, board-and-batten timber
---   4-5   + fieldstone plinth, pen lean-to, loft hay door with hoist beam
+--   4-5   + fieldstone plinth, loft hay door with hoist beam
 --   6-8   gambrel roof, slate, cupola + weathervane, rows of windows,
---         X-braced doors, full-length pen awning
+--         X-braced doors
 --   9-11  fieldstone ground storey with quoins, timber upper storey, recessed
 --         entry porch with pediment, lanterns, flower boxes, clerestory
 --         ribbon windows, 2-3 cupolas with copper roofs; tier 11 gets a gilded weathervane and brass accents.
 
 local Build = require(script.Parent.Parent.Util.Build)
 local Well = require(script.Parent.Well)
+local Assets = require(script.Parent.Parent.Util.Assets)
 
 local Barn = {}
 
@@ -185,8 +188,6 @@ local function makeStyle(t: number, W: number)
 	s.upperSideWindows = t >= 4 and t <= 8
 	s.gableVent = t >= 2
 	s.hayDoor = t >= 4
-	s.leanTo = t == 4 or t == 5
-	s.awning = t >= 6
 	s.cupolas = t >= 10 and 3 or (t == 9 and 2 or (t >= 6 and 1 or 0))
 	s.xBrace = t >= 6
 	s.porch = t >= 9
@@ -196,7 +197,6 @@ local function makeStyle(t: number, W: number)
 	s.gilded = t == 11
 	s.quoins = t >= 9
 	s.posts = W >= 36
-	s.stepStones = t >= 6
 	s.secondSideDoor = t >= 8
 	s.rafterSp = 5
 	s.ww = t <= 3 and 3 or (t <= 8 and 3.4 or 3.6)
@@ -680,90 +680,111 @@ local function cupola(cx: number, cz: number, cw: number, ridgeY: number, tanU: 
 end
 
 ---------------------------------------------------------------------------
--- Pen furniture
+-- Doorway gates
+--
+-- Every ground-floor doorway gets a "BarnGate" model (attribute Door =
+-- "Front" | "Back" | "Side1" | "Side2") holding hinge posts and one or two
+-- "Leaf" models. A leaf's pivot is its hinge at floor height, Y up, in the
+-- closed position; its number attribute OpenAngle is the turn about the
+-- pivot's Y axis (degrees) that swings it outwards. Leaf parts collide. The
+-- leaf look comes from Prop_Barn_Gate (made in Blender, assets/blender/
+-- market.py) stretched to the doorway; without that asset a part leaf in the
+-- same design is built. Opening and closing live in the farm code.
 ---------------------------------------------------------------------------
-local function hayFeeder(pos: Vector3)
-	local w, d, h = 3.0, 4.2, 3.6
-	local wood = PAL.timber:Lerp(PAL.oak, 0.4)
-	for _, s in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		blk(V3(0.45, h, 0.45), CF(pos + V3(s[1] * w / 2, h / 2, s[2] * d / 2)), MAT.Wood, vary(wood, 0.05), { name = "Feeder" })
+local GATE_H = 4.2
+local GATE_T = 0.3
+
+-- Imported leaf stretched to w x h, hinge foot at `hinge`, running along +X.
+local function gateLeafFromAsset(leaf: Model, hinge: CFrame, w: number, h: number): boolean
+	local template = Assets.get("Props", "Prop_Barn_Gate")
+	if not template then
+		return false
 	end
-	for s = -1, 1, 2 do
-		blk(V3(0.3, 0.35, d + 0.4), CF(pos + V3(s * w / 2, h - 0.2, 0)), MAT.Wood, vary(wood, 0.05), DECOR)
-		-- slatted V-rack sides
-		local c = pos + V3(s * w * 0.28, h * 0.62, 0)
-		local dir = V3(-s * 0.45, 1, 0).Unit
-		local nrm = V3(dir.Y, -dir.X, 0) * s
-		slab(c, dir, nrm, V3(2.2, 0.18, d - 0.2), MAT.WoodPlanks, vary(wood, 0.05), DECOR)
+	local m = Assets.spawn(template, CFrame.new(), 1, nil)
+	local bcf, bsize = m:GetBoundingBox()
+	local sx, sy = w / math.max(bsize.X, 1e-3), h / math.max(bsize.Y, 1e-3)
+	local sz = GATE_T * 1.6 / math.max(bsize.Z, 1e-3)
+	local function stretch(v: Vector3, r: CFrame): number
+		local a = r:VectorToWorldSpace(v)
+		return math.abs(a.X) * sx + math.abs(a.Y) * sy + math.abs(a.Z) * sz
 	end
-	blk(V3(w - 0.4, 0.4, d - 0.2), CF(pos + V3(0, 0.6, 0)), MAT.WoodPlanks, vary(wood, 0.05), DECOR)
-	blk(V3(w - 0.6, 1.3, d - 0.6), CF(pos + V3(0, 1.4, 0)) * CFrame.Angles(0, 0, jitter(3)), MAT.Grass, vary(PAL.straw, 0.06), DECOR)
-	if S.t >= 4 then
-		-- little shed roof over the rack
-		local dir = V3(1, -0.35, 0).Unit
-		slab(pos + V3(0, h + 0.55, 0), dir, V3(-dir.Y, dir.X, 0), V3(w + 1.4, 0.3, d + 1.0), S.roofMat, vary(S.roofColor, 0.05), DECOR)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = bcf:ToObjectSpace(d.CFrame)
+			local r = rel - rel.Position
+			local p = rel.Position
+			d.Size = Vector3.new(d.Size.X * stretch(Vector3.xAxis, r), d.Size.Y * stretch(Vector3.yAxis, r), d.Size.Z * stretch(Vector3.zAxis, r))
+			d.CFrame = hinge * CFrame.new((p.X + bsize.X / 2) * sx, (p.Y + bsize.Y / 2) * sy, p.Z * sz) * r
+			d.Anchored = true
+			d.CanCollide = true
+			d.CanQuery = true
+			d.Parent = leaf
+		end
 	end
-	-- a spare bale with twine bands
-	local bp = pos + V3(-w / 2 - 1.8, 0.75, -d / 2 + 0.6)
-	local bcf = CF(bp) * CFrame.Angles(0, jitter(12), 0)
-	blk(V3(2.2, 1.4, 1.5), bcf, MAT.Grass, vary(PAL.straw, 0.06), { name = "HayBale" })
-	blk(V3(0.12, 1.45, 1.55), bcf * CF(-0.5, 0, 0), MAT.Fabric, PAL.timber, DECOR)
-	blk(V3(0.12, 1.45, 1.55), bcf * CF(0.5, 0, 0), MAT.Fabric, PAL.timber, DECOR)
-	blk(V3(1.6, 0.3, 1.2), CF(pos + V3(w / 2 + 0.6, 0.38, d / 2 - 0.2)) * CFrame.Angles(0, jitter(30), jitter(5)), MAT.Grass, vary(PAL.straw, 0.08), DECOR)
+	m:Destroy()
+	return true
 end
 
--- Open shelter roof off the barn's pen wall: lean-to (tiers 4-5) or awning (6+).
-local function penShelter(z0: number, z1: number, depth: number, yHigh: number, drop: number)
-	local x1 = K.x1
-	local yLow = yHigh - drop
-	local xo = x1 + depth
-	local zc, zl = (z0 + z1) / 2, z1 - z0
-	local timber = PAL.timber
-	blk(V3(0.6, 0.8, zl + 0.6), CF(x1 + 0.3, yHigh - 0.55, zc), MAT.Wood, vary(timber, 0.04), DECOR)
-	local n = math.max(1, math.floor(zl / 12 + 0.5))
-	local postTop = yLow - 0.9
-	for i = 0, n do
-		local z = z0 + zl * i / n
-		local px = xo - 0.5
-		if S.t >= 9 then
-			blk(V3(1.5, 1.6, 1.5), CF(px, 0.8, z), MAT.Cobblestone, vary(PAL.stone, 0.05), { name = "ShelterPost" })
-			blk(V3(0.9, postTop - 1.6, 0.9), CF(px, 1.6 + (postTop - 1.6) / 2, z), MAT.Wood, vary(timber, 0.05), { name = "ShelterPost" })
-		else
-			blk(V3(0.9, postTop, 0.9), CF(px, postTop / 2, z) * CFrame.Angles(0, jitter(2), 0), MAT.Wood, vary(timber, 0.05), { name = "ShelterPost" })
-			blk(V3(1.4, 0.4, 1.4), CF(px, 0.2, z), MAT.Cobblestone, vary(PAL.stone, 0.05), DECOR)
+-- Part leaf in the same design: stiles, three rails, pickets, Z brace.
+local function gateLeafFromParts(leaf: Model, hinge: CFrame, w: number, h: number)
+	local function piece(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?)
+		local part = Build.part({ Name = "GatePart", Size = size, CFrame = cf, Material = mat or MAT.Wood, Color = color, CanCollide = true })
+		part.Parent = leaf
+	end
+	local dark, mid, light = vary(PAL.timber, 0.04), vary(PAL.oak, 0.04), vary(PAL.oak:Lerp(S.cream, 0.35), 0.04)
+	piece(V3(0.36, h, GATE_T), hinge * CF(0.18, h / 2, 0), dark)
+	piece(V3(0.36, h, GATE_T), hinge * CF(w - 0.18, h / 2, 0), dark)
+	for _, y in { 0.55, h * 0.54, h - 0.2 } do
+		piece(V3(w - 0.6, 0.34, GATE_T * 0.9), hinge * CF(w / 2, y, -0.02), mid)
+	end
+	local n = math.max(2, math.floor((w - 0.72) / 0.8 + 0.5))
+	local pw = (w - 0.72) / n
+	for k = 0, n - 1 do
+		piece(V3(pw * 0.62, h - 0.65, GATE_T * 0.6), hinge * CF(0.36 + pw * (k + 0.5), 0.25 + (h - 0.65) / 2, 0.06), light, MAT.WoodPlanks)
+	end
+	local dx, dy = w - 0.72, h * 0.54 - 0.55
+	local ang = math.atan2(dy, dx)
+	piece(V3(math.sqrt(dx * dx + dy * dy), 0.3, GATE_T * 0.8), hinge * CF(w / 2, (0.55 + h * 0.54) / 2, -0.17) * CFrame.Angles(0, 0, ang), mid)
+	for _, y in { 0.75, h - 0.45 } do
+		piece(V3(1.4, 0.2, GATE_T + 0.08), hinge * CF(0.75, y, -0.02), S.metal, MAT.Metal)
+	end
+end
+
+-- Gate across the opening a..b of the wall frame `cf` (local X along the
+-- wall, -Z outward, outer face at z = 0).
+-- A single leaf hinges on the low-X jamb unless hingeHigh is set (side doors
+-- hinge away from the well, which stands beside their low-X jamb).
+local function addGate(cf: CFrame, a: number, b: number, door: string, double: boolean, hingeHigh: boolean?)
+	local gate = Instance.new("Model")
+	gate.Name = "BarnGate"
+	gate:SetAttribute("Door", door)
+	local y = 0.4 -- the ground deck's top
+	local z = WALL_T * 0.5
+	local inset = 0.3
+	local span = (b - a) - 2 * inset
+	local leaves = if double
+		then { { a + inset, 0, 90 }, { b - inset, math.pi, -90 } }
+		elseif hingeHigh then { { b - inset, math.pi, -90 } }
+		else { { a + inset, 0, 90 } }
+	local w = if double then span / 2 - 0.05 else span - 0.1
+	for i, spec in leaves do
+		local hinge = cf * CF(spec[1], y, z) * CFrame.Angles(0, spec[2], 0)
+		local leaf = Instance.new("Model")
+		leaf.Name = "Leaf"
+		leaf:SetAttribute("OpenAngle", spec[3])
+		if not gateLeafFromAsset(leaf, hinge, w, GATE_H) then
+			gateLeafFromParts(leaf, hinge, w, GATE_H)
 		end
-		-- knee braces to the beam
-		for s = -1, 1, 2 do
-			if (i == 0 and s > 0) or (i == n and s < 0) or (i > 0 and i < n and s > 0) then
-				bar(V3(px, postTop - 2.2, z), V3(px, postTop - 0.3, z + s * 1.9), 0.35, 0.35, MAT.Wood, vary(timber, 0.05), DECOR)
-			end
+		leaf.WorldPivot = hinge
+		leaf.Parent = gate
+		-- hinge post, outside the leaf
+		local post = Build.part({ Name = "HingePost", Size = V3(0.3, GATE_H + 0.3, 0.5), CFrame = hinge * CF(-0.16, (GATE_H + 0.3) / 2, 0), Material = MAT.Wood, Color = vary(PAL.timber, 0.04), CanCollide = true })
+		post.Parent = gate
+		if i == 1 then
+			gate.WorldPivot = cf * CF((a + b) / 2, y, z)
 		end
 	end
-	blk(V3(0.9, 0.9, zl + 1.0), CF(xo - 0.5, postTop + 0.45, zc), MAT.Wood, vary(timber, 0.04), DECOR)
-	-- roof
-	local pa = V3(x1, yHigh, 0)
-	local pb = V3(xo + 0.6, yLow - 0.2, 0)
-	local dir = (pb - pa).Unit
-	local nrm = V3(-dir.Y, dir.X, 0)
-	local len = (pb - pa).Magnitude
-	local rl = zl + 1.6
-	local rs = slab(V3(0, 0, zc) + (pa + pb) / 2 + nrm * 0.25, dir, nrm, V3(len, 0.5, rl), S.roofMat, vary(S.roofColor, 0.04), { name = "ShelterRoof", query = false })
-	rs.CastShadow = true
-	slab(V3(0, 0, zc) + (pa + pb) / 2 - nrm * 0.06, dir, nrm, V3(len - 0.4, 0.12, rl - 0.4), MAT.WoodPlanks, vary(PAL.oak, 0.05), DECOR)
-	local rows = math.max(2, math.floor(len / 1.75))
-	local sp = len / rows
-	local a = rad(3.5)
-	local up = -dir
-	local ca, sa = math.cos(a), math.sin(a)
-	local rowDir = up * ca - nrm * sa
-	local rowN = nrm * ca + up * sa
-	-- rows laid from the low (outer) edge upward toward the wall
-	for k = 0, rows - 1 do
-		local rowW = sp + 0.45
-		local lowEdge = pb + up * (k * sp - (k == 0 and 0.1 or 0)) + nrm * (0.5 + 0.08 + rowW * sa)
-		slab(V3(0, 0, zc) + lowEdge + rowDir * (rowW / 2), rowDir, rowN, V3(rowW, 0.18, rl + 0.05), S.roofMat, vary(S.roofColor, 0.075), DECOR)
-	end
-	slab(V3(0, 0, zc) + pb + nrm * 0.15, dir, nrm, V3(0.3, 0.9, rl + 0.1), MAT.Wood, vary(S.cream, 0.03), DECOR)
+	gate.Parent = M
 end
 
 ---------------------------------------------------------------------------
@@ -881,7 +902,6 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		table.insert(reserved.right, { a - sdw - 1.2, b + 1, 0, sdh + 1.5 })
 		table.insert(sideDoorCenters, V3(x1, yF, -D / 2 + c))
 	end
-	-- (lean-to / awning attaches just under the belt; keep windows below it)
 	addWindows(ops.right, reserved.right, D, lowLo, lowHi, ww, S.sp, 4, { shutters = S.shutters, pad = shPad })
 	if S.upperSideWindows then
 		addWindows(ops.right, reserved.right, D, upLo, upHi, ww, S.sp, 4, { shutters = S.upperShutters, pad = S.upperShutters and shPad or 1 })
@@ -902,6 +922,7 @@ function Barn.build(model: Model, tier: any, rng: Random)
 	-- Build the walls ------------------------------------------------------
 	local timberSpec = { mat = MAT.WoodPlanks, outer = S.red, innerMat = MAT.WoodPlanks, inner = PAL.oak, battens = true }
 	local stoneSpec = { mat = MAT.Cobblestone, outer = PAL.stone, innerMat = MAT.Plaster, inner = PAL.plaster, battens = false }
+	local sideN = 0
 	for name, cf in frames do
 		local len = lens[name]
 		local o = ops[name]
@@ -936,8 +957,15 @@ function Barn.build(model: Model, tier: any, rng: Random)
 				ribbonDecor(cf, op)
 			elseif op.kind == "bigdoor" then
 				bigDoorDecor(cf, op)
+				addGate(cf, op.a, op.b, "Front", true)
 			elseif op.kind == "door" then
 				smallDoorDecor(cf, op)
+				if name == "back" then
+					addGate(cf, op.a, op.b, "Back", false)
+				else
+					sideN += 1
+					addGate(cf, op.a, op.b, "Side" .. sideN, false, true)
+				end
 			end
 		end
 	end
@@ -1022,6 +1050,7 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		wallPieces(recess, pw, 0, rTop, rOps, stoneSpec)
 		band(recess, pw, rOps, 0.35, 0.7, 0.32, MAT.Slate, PAL.slate, DECOR)
 		bigDoorDecor(recess, rOps[1])
+		addGate(recess, rOps[1].a, rOps[1].b, "Front", true)
 		local retL = CF(x0 + a, 0, -D / 2 + WALL_T) * CFrame.Angles(0, -math.pi / 2, 0)
 		local retR = CF(x0 + b, 0, -D / 2 + pd) * CFrame.Angles(0, math.pi / 2, 0)
 		wallPieces(retL, pd - WALL_T, 0, rTop, {}, stoneSpec)
@@ -1251,38 +1280,15 @@ function Barn.build(model: Model, tier: any, rng: Random)
 
 	-- PEN ---------------------------------------------------------------------------
 	local px0, px1 = x1, F / 2
-	floorPart("Floor", V3(P, 0.3 + SKIRT, D), V3((px0 + px1) / 2, (0.3 - SKIRT) / 2, 0), MAT.Ground, vary(PAL.earth:Lerp(PAL.straw, 0.25), 0.03), "Pen")
-	-- (No straw scatter: its flat pale boards read as a trap door beside the
-	-- barn. Owner asked for it gone.)
-	-- No fence around the pen: players fence their own pens (owner's request).
-	-- PenGate still marks the middle of the pen's front edge for other code.
+	-- Nothing stands on or comes off the pen side (owner's request): no pen
+	-- floor, shelter, hay feeder or stepping stones. The strip is plain plot
+	-- grass; only the well stands there. PenGate still marks the middle of the
+	-- strip's front edge for other code.
 	local gx = px0 + P / 2
-	local gateCenter = V3(gx, 0.3, -D / 2)
-
-	-- shelter
-	if S.leanTo then
-		local depth = math.min(P * 0.6, 13)
-		penShelter(D * 0.02, D / 2 - 3, depth, G - 0.6, depth * 0.38)
-	elseif S.awning then
-		local depth = math.min(P * 0.42, 13)
-		penShelter(-D / 2 + 4, D / 2 - 4, depth, G - 0.6, depth * 0.3)
-	end
+	local gateCenter = V3(gx, 0, -D / 2)
 	-- the working well, clear of every window and doorway (see Well.luau)
 	local wellPos = Well.position(x1, -D / 2 + sideDoors[1], sdw)
 	Well.build(model, wellPos)
-	hayFeeder(V3(px1 - 3.0, 0.3, D / 2 - 4.2))
-	-- stepping stones from the side door to the gate
-	if S.stepStones then
-		local from = V3(px0 + 1.8, 0, -D / 2 + D * 0.3)
-		local to = V3(gx, 0, -D / 2 + 2.5)
-		local n = math.max(4, math.floor((to - from).Magnitude / 2.4))
-		for i = 0, n do
-			local p = from:Lerp(to, i / n) + V3(R:NextNumber(-0.3, 0.3), 0, R:NextNumber(-0.3, 0.3))
-			if (p - wellPos).Magnitude > 4.2 then -- not under the well
-				blk(V3(R:NextNumber(1.4, 1.9), 0.14, R:NextNumber(1.2, 1.6)), CF(p.X, 0.34, p.Z) * CFrame.Angles(0, R:NextNumber() * math.pi, 0), MAT.Slate, vary(PAL.stone, 0.07), DECOR)
-			end
-		end
-	end
 
 	-- Metadata for the integrator ------------------------------------------------
 	model:SetAttribute("FrontDoor", frontDoorCenter)

@@ -1099,6 +1099,36 @@ PROPS.builder = function(L, _shop)
 	end)
 end
 
+-- The same dressing behind every imported stall (owner's request: the backs
+-- were bare): Prop_Stall_Back, a trellis with roses, planters, a crate and
+-- two lanterns, against the stall's back, facing away from the plaza.
+local function stallBack(stall: Model, frame: CFrame, parent: Instance)
+	local template = propTemplate("Prop_Stall_Back")
+	if not template then
+		return
+	end
+	local ok, bcf, bsize = pcall(function()
+		return stall:GetBoundingBox()
+	end)
+	if not ok then
+		return
+	end
+	-- Deepest point of the stall behind its spot, in the frame's +Z (away
+	-- from the plaza).
+	local back = 0
+	for _, x in { -0.5, 0.5 } do
+		for _, z in { -0.5, 0.5 } do
+			for _, y in { -0.5, 0.5 } do
+				local p = frame:PointToObjectSpace(bcf:PointToWorldSpace(bsize * Vector3.new(x, y, z)))
+				back = math.max(back, p.Z)
+			end
+		end
+	end
+	local base = frame * CFrame.new(0, 0, back + 1.2) * CFrame.Angles(0, PI, 0)
+	local m = spawnAsset(template, base, parent, "StallBack", 12.5)
+	m:SetAttribute("FV_NoSnap", true)
+end
+
 -- Imported stall (Stall_<Shop>): same spot and facing as the part-built one,
 -- with the shop title on the front face of its "Sign" MeshPart. A few market
 -- props (when imported) stand beside it. Returns nil if not imported.
@@ -1114,10 +1144,31 @@ local function assetStall(k: number, shop: any, parent: Instance, frame: CFrame)
 	m:SetAttribute("FromAsset", true)
 	local sign = m:FindFirstChild("Sign", true)
 	if sign and sign:IsA("BasePart") then
-		-- The asset's front is its +Z side: the Back face of the MeshPart.
-		surfaceText(sign, Enum.NormalId.Back, shop.title, COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
+		-- The sign board hangs over the stall's front. If it ended up behind
+		-- the stall (an import can come in turned around: Diana's stall
+		-- faced away from the plaza), turn the stall about its spot.
+		if frame:PointToObjectSpace(sign.Position).Z > 0 then
+			m:PivotTo(frame * CFrame.Angles(0, PI, 0) * frame:ToObjectSpace(m:GetPivot()))
+		end
+		-- Title on whichever face of the board looks at the plaza. (A fixed
+		-- face put the titles on the backs of the boards.)
+		surfaceText(sign, Market.faceToward(sign, frame.LookVector), shop.title, COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
 	end
+	stallBack(m, frame, parent)
 	return m
+end
+
+-- The face of `part` whose outward normal points most along `dir`.
+function Market.faceToward(part: BasePart, dir: Vector3): Enum.NormalId
+	local best, bestDot = Enum.NormalId.Front, -math.huge
+	for _, id in Enum.NormalId:GetEnumItems() do
+		local n = part.CFrame:VectorToWorldSpace(Vector3.FromNormalId(id))
+		local d = n:Dot(dir)
+		if d > bestDot then
+			best, bestDot = id, d
+		end
+	end
+	return best
 end
 
 -- Market props beside a stall's front corners (only the imported ones).
