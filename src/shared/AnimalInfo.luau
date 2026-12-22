@@ -21,7 +21,7 @@ export type AnimalRecord = {
 	water: number, -- current amount, 0..maxWater
 	food: number, -- current amount, 0..maxFood
 	grow: number, -- seconds of growth so far
-	placed: { x: number, z: number, yaw: number }?, -- plot-local; nil = in the bag
+	placed: { x: number, z: number, yaw: number, loose: boolean? }?, -- plot-local; nil = in the bag; loose = ran off
 }
 
 export type Needs = {

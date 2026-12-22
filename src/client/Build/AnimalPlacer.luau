@@ -1,0 +1,344 @@
+-- Puts an animal from the bag onto your farm: a see-through preview follows
+-- the cursor, a bar says whether the spot is fenced in, and a spot that isn't
+-- asks first, because the animal can run away.
+--   AnimalPlacer.start(uid)   uid of an AnimalRecord that is in the bag
+--   AnimalPlacer.stop()
+--   AnimalPlacer.active       boolean
+--
+-- Click to place, R / Shift+R / Q / E to turn, X / Esc / right-click to cancel.
+-- On touch screens a tap aims and the Place button confirms.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Placement = require(script.Parent.Placement)
+local Overlay = require(script.Parent.Overlay)
+local State = require(script.Parent.Parent.State)
+local Net = require(script.Parent.Parent.Net)
+local Maid = require(script.Parent.Parent.Maid)
+local Util = require(script.Parent.Parent.Util)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local C = require(script.Parent.Parent.UI.Components)
+local Notifications = require(script.Parent.Parent.UI.Notifications)
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local AnimalInfo = require(Shared.AnimalInfo)
+local Animals = require(Shared.Animals)
+local FenceGraph = require(Shared.FenceGraph)
+
+local AnimalPlacer = {}
+AnimalPlacer.active = false
+
+local Colors = Theme.Colors
+local Fonts = Theme.Fonts
+
+local session: any = nil
+
+local function findRecord(uid: string): AnimalInfo.AnimalRecord?
+	for _, rec in State.current.animals do
+		if rec.uid == uid then
+			return rec
+		end
+	end
+	return nil
+end
+
+-- The fences standing on the player's plot, as a graph in plot-local space.
+local function fenceGraph(plotCF: CFrame)
+	local segments = {}
+	local plot = State.plotModel()
+	local items = plot and plot:FindFirstChild("Items")
+	for _, model in (if items then items:GetChildren() else {}) do
+		local length = model:GetAttribute("FenceLength")
+		if model:IsA("Model") and type(length) == "number" then
+			local rel = plotCF:ToObjectSpace(model:GetPivot())
+			local a, b = rel * Vector3.new(-length / 2, 0, 0), rel * Vector3.new(length / 2, 0, 0)
+			table.insert(segments, { id = model, a = Vector2.new(a.X, a.Z), b = Vector2.new(b.X, b.Z) })
+		end
+	end
+	return FenceGraph.build(segments)
+end
+
+function AnimalPlacer.stop()
+	local s = session
+	if not s then
+		return
+	end
+	session = nil
+	AnimalPlacer.active = false
+	Overlay.hide()
+	s.maid:clean()
+end
+
+local send: (boolean) -> ()
+
+-- "No fence here!" with the choice to go ahead.
+local function warnUnfenced()
+	local s = session
+	local maid = Maid.new()
+	s.warning = maid
+	s.maid:give(maid)
+	local function closeWarning()
+		maid:clean()
+		if session == s then
+			s.warning = nil
+		end
+	end
+	local gui, root = C.screen("FV_AnimalWarning", 40, true)
+	maid:give(gui)
+	C.make("TextButton", {
+		Name = "Dim",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Colors.dim,
+		BackgroundTransparency = 0.5,
+		Size = UDim2.fromScale(1, 1),
+		Parent = root,
+	})
+	local _, body = C.panel({
+		Name = "Warning",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(460, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		style = "card",
+		ZIndex = 2,
+		Parent = root,
+	})
+	Theme.padding(body, 20, 22, 22, 22)
+	Theme.list(body, Enum.FillDirection.Vertical, 12)
+	C.label({ Text = "This spot isn't fenced in!", FontFace = Fonts.heading, TextSize = 24, TextColor3 = Colors.coralDeep, LayoutOrder = 1, Parent = body })
+	C.label({
+		Text = string.format(
+			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, you'll have to win the chase again to get it back.",
+			s.record.name
+		),
+		FontFace = Fonts.body,
+		TextSize = 18,
+		TextColor3 = Colors.text,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = body,
+	})
+	local row = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 3, Parent = body })
+	Theme.list(row, Enum.FillDirection.Horizontal, 12)
+	C.button({ text = "Pick another spot", style = "primary", Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row, onClick = closeWarning })
+	C.button({
+		text = "Place anyway",
+		style = "danger",
+		Size = UDim2.new(0.5, -6, 1, 0),
+		LayoutOrder = 2,
+		Parent = row,
+		onClick = function()
+			closeWarning()
+			send(true)
+		end,
+	})
+end
+
+send = function(confirmed: boolean)
+	local s = session
+	if not s or s.busy or not s.cf then
+		return
+	end
+	if not s.valid then
+		Notifications.show("Animals can only live on land you've bought (the glowing border).", "error")
+		return
+	end
+	s.busy = true
+	local result = Net.call("PlaceAnimal", { uid = s.record.uid, cframe = s.cf, confirmed = confirmed })
+	if session ~= s then
+		return
+	end
+	s.busy = false
+	if not result.ok then
+		return
+	end
+	if result.needsConfirm then
+		warnUnfenced()
+		return
+	end
+	Notifications.show(s.record.name .. " is on your farm! Click it to see how it's doing.", "success")
+	AnimalPlacer.stop()
+end
+
+local function buildBar(s: any)
+	local gui, root = C.screen("FV_AnimalPlacer", 16)
+	s.maid:give(gui)
+	local _, body = C.panel({
+		Name = "Bar",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -20),
+		Size = UDim2.fromOffset(620, 76),
+		Parent = root,
+	})
+	Theme.padding(body, 10, 14, 10, 18)
+	C.label({
+		Text = string.format("Placing %s  ·  needs %s space", s.record.name, Util.round1(AnimalInfo.derive(s.record.variant, s.record.size).space)),
+		FontFace = Fonts.heading,
+		TextSize = 18,
+		TextColor3 = Colors.text,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, -220, 0, 26),
+		Parent = body,
+	})
+	s.status = C.label({
+		Name = "Status",
+		Text = "",
+		FontFace = Fonts.bodyBold,
+		TextSize = 16,
+		Position = UDim2.fromOffset(0, 30),
+		Size = UDim2.new(1, -220, 0, 22),
+		Parent = body,
+	})
+	local buttons = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(206, 44), Parent = body })
+	Theme.list(buttons, Enum.FillDirection.Horizontal, 8)
+	C.button({ text = "Cancel", style = "neutral", Size = UDim2.fromOffset(99, 44), textSize = 16, LayoutOrder = 1, Parent = buttons, onClick = AnimalPlacer.stop })
+	C.button({
+		text = "Place",
+		style = "primary",
+		Size = UDim2.fromOffset(99, 44),
+		textSize = 16,
+		LayoutOrder = 2,
+		Parent = buttons,
+		onClick = function()
+			send(false)
+		end,
+	})
+end
+
+local function update()
+	local s = session
+	if not s or s.warning or s.busy then
+		return
+	end
+	local ray
+	if s.touchPoint then
+		ray = Placement.screenRay(s.touchPoint, false)
+	elseif UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+		local camera = workspace.CurrentCamera
+		ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
+	else
+		ray = Placement.screenRay(UserInputService:GetMouseLocation(), true)
+	end
+	local point = ray and Placement.rayPlane(ray, s.groundY)
+	if not point then
+		return
+	end
+	s.cf = Placement.makeCFrame(point, s.yaw, s.plotCF)
+	s.ghost:PivotTo(s.cf)
+
+	local now = os.clock()
+	if now >= s.nextGraph then
+		s.nextGraph = now + 1
+		s.graph = fenceGraph(s.plotCF)
+	end
+	local p = s.plotCF:PointToObjectSpace(point)
+	local half = State.landSize() / 2
+	s.valid = math.abs(p.X) <= half and math.abs(p.Z) <= half
+	local fenced = s.valid and FenceGraph.enclosureAt(s.graph, p.X, p.Z) ~= nil
+	Placement.setGhostValid(s.highlight, fenced)
+	if s.valid and not fenced then
+		s.highlight.FillColor = Colors.gold
+		s.highlight.OutlineColor = Colors.gold
+	end
+	s.status.Text = if not s.valid then "Outside your land" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
+	s.status.TextColor3 = if fenced then Colors.leafDeep else Colors.coralDeep
+end
+
+function AnimalPlacer.start(uid: string)
+	AnimalPlacer.stop()
+	local record = findRecord(uid)
+	if not record or record.placed then
+		return
+	end
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	if not plotCF then
+		Notifications.show("You need a plot to put animals on.", "info")
+		return
+	end
+	local model = Animals.build(record.variant, record.size)
+	if not model then
+		Notifications.show("This animal's model hasn't been imported yet.", "error")
+		return
+	end
+	local ghost, highlight = Placement.makeGhost(model)
+	local maid = Maid.new()
+	maid:give(ghost)
+	local s = {
+		maid = maid,
+		record = record,
+		plotCF = plotCF,
+		groundY = Placement.groundY(State.plotModel(), plotCF),
+		ghost = ghost,
+		highlight = highlight,
+		yaw = 0,
+		cf = nil,
+		valid = false,
+		busy = false,
+		graph = nil,
+		nextGraph = 0,
+	} :: any
+	session = s
+	AnimalPlacer.active = true
+	buildBar(s)
+	Overlay.show(plotCF, State.landSize(), s.groundY)
+	maid:give(RunService.RenderStepped:Connect(update))
+
+	local mouseDown: Vector2? = nil
+	local rightDown: Vector2? = nil
+	maid:give(UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
+			s.touchPoint = nil
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			rightDown = UserInputService:GetMouseLocation()
+		elseif not processed and input.UserInputType == Enum.UserInputType.Keyboard then
+			local key = input.KeyCode
+			local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+			if key == Enum.KeyCode.R then
+				s.yaw += if shift then -15 else 15
+			elseif key == Enum.KeyCode.Q then
+				s.yaw -= 90
+			elseif key == Enum.KeyCode.E then
+				s.yaw += 90
+			elseif key == Enum.KeyCode.X or key == Enum.KeyCode.Escape then
+				AnimalPlacer.stop()
+			end
+		end
+	end))
+	maid:give(UserInputService.InputEnded:Connect(function(input)
+		local up = UserInputService:GetMouseLocation()
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local down = mouseDown
+			mouseDown = nil
+			if down and (up - down).Magnitude <= 8 and not s.warning then
+				send(false)
+			end
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			-- a quick right-click, not a camera drag
+			local down = rightDown
+			rightDown = nil
+			if down and (up - down).Magnitude <= 6 and not s.warning then
+				AnimalPlacer.stop()
+			end
+		end
+	end))
+	maid:give(UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
+		if not processedByUI then
+			s.touchPoint = position
+		end
+	end))
+	-- Moved to another plot, or the animal went out some other way.
+	maid:give(State.Changed:Connect(function()
+		local rec = findRecord(uid)
+		if session == s and not s.busy and (not rec or rec.placed or Placement.plotFrame(State.current.plotId) ~= plotCF) then
+			AnimalPlacer.stop()
+		end
+	end))
+end
+
+return AnimalPlacer

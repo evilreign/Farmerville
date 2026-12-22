@@ -1133,7 +1133,7 @@ end
 
 -- The pen around a plot-local point on the player's plot, or nil when the
 -- point isn't inside a closed fence. See FenceGraph.enclosureAt.
-function PlotService.penAt(player: any, x: number, z: number)
+function PlotService.penAt(player: any, x: number, z: number): any
 	local state = plotOf[player]
 	if not state then
 		return nil

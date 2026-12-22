@@ -9,8 +9,9 @@
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
 --     items = { { uid, id, x, y, z, yaw, len? } }  -- plot-local placed items
---     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw }? } }
---                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag
+--     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
+--                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
+--                             -- loose = it ran off the farm and has to be caught again
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -122,7 +123,7 @@ local function cleanAnimal(rec: any)
 	local needs = AnimalInfo.derive(rec.variant, size)
 	local placed = nil
 	if type(rec.placed) == "table" and finite(rec.placed.x) and finite(rec.placed.z) then
-		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0 }
+		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil }
 	end
 	return {
 		uid = rec.uid,
@@ -274,7 +275,7 @@ function PlayerData.serialize(data: any)
 			water = rec.water,
 			food = rec.food,
 			grow = rec.grow,
-			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw } or nil,
+			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose } or nil,
 		})
 	end
 	return {

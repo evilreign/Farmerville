@@ -144,6 +144,22 @@ On the client, `AnimalAnimator.setOverride(model, fn)` lets the chase take an
 animal over (`fn(dt)` returns a clip name and playback rate), and
 `AnimalAnimator.track(model, clip)` returns the `AnimationTrack` for a clip.
 
+## Animals on a farm
+
+A caught animal goes from the bag onto bought land (**Place** on its card).
+`src/server/Services/FarmAnimalService.luau` runs them:
+
+- In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
+  never cross it. `src/shared/PenWalk.luau` works out where they can walk.
+- At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
+  what leaves the trough is exactly what the animal gains.
+- Outside a fence they roam at normal speed. One that walks off the bought land
+  is loose until its owner wins the chase again.
+- Hunger, thirst and growing only run while the owner is in the game and the
+  animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
+
+Click one of your animals for its panel.
+
 ## Why they are cheap
 
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg

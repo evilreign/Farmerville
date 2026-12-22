@@ -22,7 +22,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
-  animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag
+  animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -93,3 +93,16 @@ to `ProximityPromptService.PromptTriggered` and opens the matching shop window.
 | `ChaseDevSpawn` | `{ variant?, size? }` Studio only: a wild animal in front of you | – |
 | `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter | `name` |
 | `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |
+
+## Farm animals (FarmAnimalService)
+
+| action | payload | extra result fields |
+|---|---|---|
+| `PlaceAnimal` | `{ uid, cframe, confirmed? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent |
+| `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
+
+Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
+`OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Water`, `Food`, `Grow` (seconds of
+growth; these three update every 5 seconds), `Penned` and `Loose`. A loose animal also has the
+`FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
+the bag.
