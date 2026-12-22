@@ -66,6 +66,11 @@ Every variant appears in a ring about 45 studs in front of you and wanders
 around: mostly walking, with short grazes and idles and the odd run. They are
 in `Workspace.AnimalDemo` and vanish when you stop.
 
+Each species has fixed built-in stats in `Animals.SPECIES` (`stats =
+{ speed, strength }`, the same for every horse, every cow, and so on), read
+with `Animals.stats("Horse")`. Each animal also carries a `Size` attribute
+(`Animals.sizeOf(model)`), 1.0 for now.
+
 If an animal ever faces the wrong way, set `yawOffset = 180` for its species
 in `src/shared/Animals.luau`. `scale` there makes a species bigger or smaller
 without re-importing (its speeds follow).

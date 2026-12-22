@@ -52,6 +52,10 @@ export type Species = {
 	scale: number,
 	-- Extra turn (degrees) if a species ever imports facing the wrong way.
 	yawOffset: number,
+	-- Built-in stats, the same for every animal of the species, on the same
+	-- scale as the player's stats (10 = an average farmer). The chase compares
+	-- them with the player's Speed and Strength.
+	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
 	clipIds: { [string]: string },
@@ -65,6 +69,7 @@ Animals.SPECIES = {
 		fleeSpeed = 26,
 		scale = 1,
 		yawOffset = 0,
+		stats = { speed = 14, strength = 9 },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -75,9 +80,22 @@ Animals.SPECIES = {
 		fleeSpeed = 12.94,
 		scale = 1,
 		yawOffset = 0,
+		stats = { speed = 7, strength = 15 },
 		clipIds = {},
 	},
 } :: { [string]: Species }
+
+-- Built-in speed and strength of a species ("Horse") or variant ("Horse_Bay").
+-- Every animal of a species has the same numbers.
+function Animals.stats(nameOrSpecies: string): { speed: number, strength: number }
+	local spec = Animals.SPECIES[Animals.speciesOf(nameOrSpecies)]
+	return if spec then spec.stats else { speed = 10, strength = 10 }
+end
+
+-- Size of one animal (the "Size" attribute; 1.0 for now).
+function Animals.sizeOf(model: Model): number
+	return (model:GetAttribute("Size") :: number?) or 1
+end
 
 -- Ground speed of a gait for a species, including its scale.
 function Animals.speed(species: string, gait: string): number
@@ -210,10 +228,23 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	end
 	local base = if forward then CFrame.lookAt(ground, ground + forward) else CFrame.new(ground) * (pivot - pivot.Position)
 	local yaw = if spec then spec.yawOffset else 0
-	model.WorldPivot = base * CFrame.Angles(0, math.rad(yaw), 0)
+	local wanted = base * CFrame.Angles(0, math.rad(yaw), 0)
+	-- A Model with a PrimaryPart ignores WorldPivot and pivots on the
+	-- PrimaryPart's own pivot (its centre, turned however the importer left
+	-- it), which sank the animals into the ground and walked them backwards.
+	-- Set the PrimaryPart's PivotOffset so the model's pivot is the hooves.
+	local primary = model.PrimaryPart
+	if primary then
+		primary.PivotOffset = primary.CFrame:ToObjectSpace(wanted)
+	else
+		model.WorldPivot = wanted
+	end
 	model:PivotTo(cframe)
 	model:SetAttribute("Species", species)
 	model:SetAttribute("AnimalState", "Idle")
+	-- Per-creature size (1.0 for now; later animals can vary, see
+	-- Animals.sizeOf). Speed and strength are per species (Animals.stats).
+	model:SetAttribute("Size", 1.0)
 	CollectionService:AddTag(model, Animals.TAG)
 	model.Parent = parent or workspace
 	return model
