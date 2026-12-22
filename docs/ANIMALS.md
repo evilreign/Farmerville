@@ -10,14 +10,33 @@ species.
 | Species | Variants (`assets/Animals/`) | Clips (`assets/Animals/Clips/`) |
 |---|---|---|
 | Horse | `Horse_Bay`, `Horse_Chestnut`, `Horse_Black`, `Horse_Grey` | `Horse_<Clip>` for each clip below |
-| Cow | `Cow_Holstein`, `Cow_Brown`, `Cow_Highland`, `Cow_Belted` | `Cow_<Clip>` for each clip below |
+| Cow | `Cow_Holstein`, `Cow_Brown`, `Cow_Highland`, `Cow_Belted`, `Cow_Bull` (own body) | `Cow_<Clip>` for each clip below |
+| Sheep | `Sheep_White`, `Sheep_Cream`, `Sheep_Black`, `Sheep_Suffolk` | `Sheep_<Clip>` |
+| Goat | `Goat_White`, `Goat_Brown`, `Goat_Black`, `Goat_Pied` | `Goat_<Clip>` |
+| Pig | `Pig_Pink`, `Pig_Spotted`, `Pig_Black`, `Pig_Saddleback`, `Pig_Hog` (own body, wild boar) | `Pig_<Clip>` |
+| Buffalo | `Buffalo_Brown`, `Buffalo_Dark`, `Buffalo_Tan`, `Buffalo_White` | `Buffalo_<Clip>` |
+| Donkey | `Donkey_Grey`, `Donkey_Brown`, `Donkey_Black`, `Donkey_Spotted` | `Donkey_<Clip>` |
+| Llama | `Llama_White`, `Llama_Brown`, `Llama_Black`, `Llama_Patched` | `Llama_<Clip>` |
+| Chicken | `Chicken_White`, `Chicken_Brown`, `Chicken_Black`, `Chicken_Speckled` | `Chicken_<Clip>` |
+| Duck | `Duck_White`, `Duck_Mallard`, `Duck_Brown`, `Duck_Black` | `Duck_<Clip>` |
+| Turkey | `Turkey_Bronze`, `Turkey_White`, `Turkey_Black`, `Turkey_Slate` | `Turkey_<Clip>` |
+| Ostrich | `Ostrich_Black`, `Ostrich_Grey`, `Ostrich_Tan`, `Ostrich_White` | `Ostrich_<Clip>` |
+| Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
+| Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
+| Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
 while held, worn out after the catch). `Startle` plays once; the rest loop.
 
-Previews: `assets/previews/horse_*.png` and `cow_*.png` (`*_action.png` shows
-the chase clips, `*_scale.png` the size next to a player).
+`Cow_Bull` and `Pig_Hog` have their own body but share their species' rig,
+clips, speeds and stats, so they play the `Cow_*` and `Pig_*` clips. Birds
+use a two-legged rig with wings (see `assets/blender/ANIMAL_SPEC.md`);
+rabbits and frogs hop inside their Walk, Run and Flee clips.
+
+Previews: `assets/previews/<species>_*.png` (`*_lineup.png` shows the
+variants, `*_action.png` the chase clips, `*_scale.png` the size next to a
+player).
 
 The animations are ordinary Roblox animations: Studio imports them from the
 clip files together with the rig, the game plays them through an `Animator`,
@@ -29,9 +48,12 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 8 files in `assets/Animals/` **and**
-   the 16 files in `assets/Animals/Clips/`. You can select them all at once
-   (or do it in two goes).
+1. **File > Import** (Ctrl+M). Select the 62 files in `assets/Animals/` **and**
+   the 120 files in `assets/Animals/Clips/`. That's a lot for one import
+   window, so do it a few species at a time (for example everything starting
+   with `Sheep_` and `Goat_` in both folders, then the next few). If horses
+   and cows are already imported and sorted, keep them and import only the
+   new species plus `Cow_Bull.glb`.
 2. In the import window:
    - Keep the file names as the model names (`Horse_Bay`, `Horse_Walk`, ...).
    - Leave the scale at 1 (the files are in studs already).
@@ -45,8 +67,8 @@ plus any `Scene` or `Armature` models in Workspace.
    require(game.ReplicatedStorage.Shared.Animals).sortImported()
    ```
 
-   It moves the 8 animals into `ReplicatedStorage.Assets.Animals`, takes the
-   animation out of each of the 16 clip imports into
+   It moves the animals into `ReplicatedStorage.Assets.Animals`, takes the
+   animation out of each clip import into
    `ReplicatedStorage.Assets.Animals.Clips`, and deletes the leftover clip
    models. The Output window (Window > Output, or View > Output) lists the
    clips it found and any that are still missing, with what Studio put in
@@ -183,8 +205,9 @@ Click one of your animals for its panel.
 ## Adding more animals
 
 Follow `assets/blender/ANIMAL_SPEC.md` (same bone names, same clip names,
-facing +Y in Blender, origin at the hooves). Copy `horse.py` or `cow.py` as a
-start and add the species with its printed speeds to `Animals.SPECIES` in
+facing +Y in Blender, origin at the hooves). Copy the closest generator as a
+start (`cow.py` for hoofed animals, `bird_common.py` for birds, `rabbit.py`
+for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 `src/shared/Animals.luau` and its needs to `AnimalInfo.SPECIES` in
 `src/shared/AnimalInfo.luau`. The import steps above are the same.
 
@@ -193,6 +216,10 @@ start and add the species with its printed speeds to `Animals.SPECIES` in
 ```
 /tmp/bvenv/bin/python assets/blender/horse.py --preview   # or any Python with the bpy module
 /tmp/bvenv/bin/python assets/blender/cow.py --preview
+/tmp/bvenv/bin/python assets/blender/cow.py --bull        # Cow_Bull
+# and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
+# turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
+# rabbit.py, the small birds need bird_common.py)
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 ```
 

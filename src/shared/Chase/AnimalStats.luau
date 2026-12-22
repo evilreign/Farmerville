@@ -60,11 +60,143 @@ AnimalStats.SPECIES = {
 			tagline = "Slow but stubborn",
 		},
 	},
+	Sheep = {
+		cinematic = {
+			displayName = "Wild Sheep",
+			dustColor = Color3.fromRGB(186, 170, 132),
+			buck = 0.5,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Fluffy and flighty",
+		},
+	},
+	Goat = {
+		cinematic = {
+			displayName = "Wild Goat",
+			dustColor = Color3.fromRGB(170, 150, 116),
+			buck = 0.8,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Nimble and headstrong",
+		},
+	},
+	Pig = {
+		cinematic = {
+			displayName = "Wild Pig",
+			dustColor = Color3.fromRGB(150, 120, 90),
+			buck = 0.7,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Slippery when caught",
+		},
+	},
+	Buffalo = {
+		cinematic = {
+			displayName = "Wild Buffalo",
+			dustColor = Color3.fromRGB(170, 140, 100),
+			buck = 0.9,
+			weave = 0.25,
+			chaseSpeedScale = 1.0,
+			tagline = "A mountain of muscle",
+		},
+	},
+	Donkey = {
+		cinematic = {
+			displayName = "Wild Donkey",
+			dustColor = Color3.fromRGB(186, 164, 124),
+			buck = 0.8,
+			weave = 0.35,
+			chaseSpeedScale = 1.0,
+			tagline = "Stubborn to the bone",
+		},
+	},
+	Llama = {
+		cinematic = {
+			displayName = "Wild Llama",
+			dustColor = Color3.fromRGB(190, 170, 130),
+			buck = 0.6,
+			weave = 0.45,
+			chaseSpeedScale = 1.0,
+			tagline = "Watch out for spit",
+		},
+	},
+	Chicken = {
+		cinematic = {
+			displayName = "Wild Chicken",
+			dustColor = Color3.fromRGB(196, 180, 140),
+			buck = 0.4,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "All feathers and panic",
+		},
+	},
+	Duck = {
+		cinematic = {
+			displayName = "Wild Duck",
+			dustColor = Color3.fromRGB(176, 164, 128),
+			buck = 0.4,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Waddles faster than you think",
+		},
+	},
+	Turkey = {
+		cinematic = {
+			displayName = "Wild Turkey",
+			dustColor = Color3.fromRGB(180, 160, 120),
+			buck = 0.5,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Proud and puffed up",
+		},
+	},
+	Ostrich = {
+		cinematic = {
+			displayName = "Wild Ostrich",
+			dustColor = Color3.fromRGB(200, 176, 130),
+			buck = 0.8,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Fastest legs on the farm",
+		},
+	},
+	Emu = {
+		cinematic = {
+			displayName = "Wild Emu",
+			dustColor = Color3.fromRGB(196, 170, 126),
+			buck = 0.7,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Shaggy and speedy",
+		},
+	},
+	Rabbit = {
+		cinematic = {
+			displayName = "Wild Rabbit",
+			dustColor = Color3.fromRGB(180, 166, 128),
+			buck = 0.5,
+			weave = 1.0,
+			chaseSpeedScale = 1.0,
+			tagline = "Zigs, zags and gone",
+		},
+	},
+	Frog = {
+		cinematic = {
+			displayName = "Wild Frog",
+			dustColor = Color3.fromRGB(120, 130, 90),
+			buck = 0.5,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Hop, hop, hop away",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).
 AnimalStats.VARIANTS = {
 	Cow_Highland = { cinematic = { displayName = "Wild Highland Cow" } },
+	Cow_Bull = { cinematic = { displayName = "Wild Bull", tagline = "Horns first, questions later", buck = 1.0 } },
+	Pig_Hog = { cinematic = { displayName = "Wild Hog", tagline = "Tusks and temper", buck = 0.9 } },
 } :: { [string]: any }
 
 local FALLBACK = {

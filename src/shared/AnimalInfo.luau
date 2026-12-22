@@ -64,7 +64,132 @@ AnimalInfo.SPECIES = {
 		growSeconds = 30 * 60,
 		product = AnimalInfo.PRODUCT_WIP,
 	},
+	Sheep = {
+		space = 8,
+		maxWater = 60,
+		maxFood = 60,
+		waterPerHour = 18,
+		foodPerHour = 12,
+		growSeconds = 25 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Goat = {
+		space = 8,
+		maxWater = 60,
+		maxFood = 60,
+		waterPerHour = 18,
+		foodPerHour = 12,
+		growSeconds = 25 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Pig = {
+		space = 10,
+		maxWater = 80,
+		maxFood = 90,
+		waterPerHour = 25,
+		foodPerHour = 20,
+		growSeconds = 25 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Buffalo = {
+		space = 24,
+		maxWater = 160,
+		maxFood = 150,
+		waterPerHour = 45,
+		foodPerHour = 30,
+		growSeconds = 45 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Donkey = {
+		space = 16,
+		maxWater = 90,
+		maxFood = 90,
+		waterPerHour = 28,
+		foodPerHour = 18,
+		growSeconds = 40 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Llama = {
+		space = 14,
+		maxWater = 80,
+		maxFood = 80,
+		waterPerHour = 22,
+		foodPerHour = 16,
+		growSeconds = 40 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Chicken = {
+		space = 2,
+		maxWater = 20,
+		maxFood = 20,
+		waterPerHour = 8,
+		foodPerHour = 6,
+		growSeconds = 10 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Duck = {
+		space = 2,
+		maxWater = 25,
+		maxFood = 20,
+		waterPerHour = 10,
+		foodPerHour = 6,
+		growSeconds = 12 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Turkey = {
+		space = 4,
+		maxWater = 30,
+		maxFood = 30,
+		waterPerHour = 10,
+		foodPerHour = 8,
+		growSeconds = 20 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Ostrich = {
+		space = 16,
+		maxWater = 80,
+		maxFood = 90,
+		waterPerHour = 25,
+		foodPerHour = 20,
+		growSeconds = 45 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Emu = {
+		space = 12,
+		maxWater = 70,
+		maxFood = 70,
+		waterPerHour = 22,
+		foodPerHour = 16,
+		growSeconds = 40 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Rabbit = {
+		space = 2,
+		maxWater = 15,
+		maxFood = 15,
+		waterPerHour = 6,
+		foodPerHour = 5,
+		growSeconds = 10 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
+	Frog = {
+		space = 1,
+		maxWater = 20,
+		maxFood = 10,
+		waterPerHour = 10,
+		foodPerHour = 3,
+		growSeconds = 15 * 60,
+		product = AnimalInfo.PRODUCT_WIP,
+	},
 } :: { [string]: Needs }
+
+-- Variants whose name isn't "<colour> <species>".
+AnimalInfo.LABELS = {
+	Cow_Bull = "Bull",
+	Pig_Hog = "Hog",
+	Duck_Mallard = "Mallard Duck",
+	Frog_Tree = "Tree Frog",
+} :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
 AnimalInfo.START_WATER = 10
@@ -120,7 +245,8 @@ end
 -- it. With a size, the class comes first: "Big Bay Horse".
 function AnimalInfo.label(variant: string, size: number?): string
 	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
-	return AnimalInfo.withClass(if species and colour then colour .. " " .. species else variant, size or 1)
+	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. species else variant
+	return AnimalInfo.withClass(name, size or 1)
 end
 
 local function round1(n: number): number
