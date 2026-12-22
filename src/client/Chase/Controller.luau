@@ -40,6 +40,7 @@ local Types = require(script.Parent.Types)
 local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
+local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 
 local Controller = {}
 
@@ -100,6 +101,7 @@ local function run(animal: Model, info: { [string]: any })
 	local sampler = Path.sampler(points)
 	local rng = Random.new()
 	local _, animalSize = animal:GetBoundingBox()
+	local animalScale = Animals.sizeOf(animal)
 	local halfLen = math.max(animalSize.X, animalSize.Z) / 2
 	local hipOffset = (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight) + root.Size.Y / 2
 
@@ -280,10 +282,20 @@ local function run(animal: Model, info: { [string]: any })
 	local promptTimer: thread? = nil
 	local reported = false
 	local caughtOnServer: boolean? = nil
+	local newAnimal: any = nil -- its record, once the server has put it in the bag
 
 	local function setPhase(p: Types.Phase)
 		phase = p
 		phaseTime = 0
+	end
+
+	-- After the SUCCESS screen and the server's answer, whichever is later.
+	local function nameNewAnimal()
+		if done and newAnimal then
+			local record = newAnimal
+			newAnimal = nil
+			NamingScreen.open(record)
+		end
 	end
 
 	local function report(success: boolean)
@@ -301,6 +313,8 @@ local function run(animal: Model, info: { [string]: any })
 				distance = animalS,
 			})
 			caughtOnServer = r.ok and r.caught == true
+			newAnimal = r.ok and r.animal or nil
+			nameNewAnimal()
 			if success and not caughtOnServer then
 				warn("[Farmerville] Chase: the server didn't accept the catch:", r.error)
 			end
@@ -328,7 +342,7 @@ local function run(animal: Model, info: { [string]: any })
 			play("Chase_Fail", 0.15)
 			cine:event("fail", { reason = reason or "finale" })
 		end
-		ui:result(success, profile, Animals.sizeOf(animal))
+		ui:result(success, profile, animalScale)
 		report(success)
 	end
 
@@ -466,6 +480,7 @@ local function run(animal: Model, info: { [string]: any })
 			reported = true
 			task.spawn(Net.request, "ChaseCancel", { token = token })
 		end
+		nameNewAnimal()
 		localCooldown[animal] = os.clock() + Config.ESCAPE_COOLDOWN
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
@@ -492,11 +507,11 @@ local function run(animal: Model, info: { [string]: any })
 		if animalV < 0.5 then
 			return "Idle", ts
 		end
-		local walk = Animals.speed(profile.species, "Walk")
+		local walk = Animals.speed(profile.species, "Walk", animalScale)
 		if animalV < walk * 1.6 then
 			return "Walk", math.clamp(animalV / walk, 0.3, MAX_ANIMAL_CLIP_RATE) * ts
 		end
-		local flee = Animals.speed(profile.species, "Flee")
+		local flee = Animals.speed(profile.species, "Flee", animalScale)
 		return "Flee", math.clamp(animalV / flee, 0.5, MAX_ANIMAL_CLIP_RATE) * ts
 	end)
 
@@ -718,7 +733,7 @@ end
 -- Trigger
 -------------------------------------------------------------------------------
 local function canChase(): (Model?, Humanoid?, BasePart?)
-	if busy or Flight.isFlying() or BuildMode.active then
+	if busy or Flight.isFlying() or BuildMode.active or NamingScreen.isOpen() then
 		return nil, nil, nil
 	end
 	local char = player.Character
@@ -806,6 +821,11 @@ local function scan()
 	local bestD = math.huge
 	for _, inst in CollectionService:GetTagged(WILD_TAG) do
 		if inst:IsA("Model") and inst:IsDescendantOf(workspace) and not inst:GetAttribute("ChasedBy") and not inst:GetAttribute("Caught") then
+			-- A runaway from someone else's farm is theirs to catch.
+			local ownerId = inst:GetAttribute("OwnerUserId")
+			if ownerId and ownerId ~= player.UserId then
+				continue
+			end
 			if (localCooldown[inst] or 0) <= now then
 				local pivot = inst:GetPivot().Position
 				local d = flat(pivot - root.Position).Magnitude
@@ -859,8 +879,8 @@ end
 
 -- Studio Command Bar (client side while playing):
 --   require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devSpawn()
-function Controller.devSpawn(variant: string?)
-	local r = devRequest("ChaseDevSpawn", { variant = variant })
+function Controller.devSpawn(variant: string?, size: number?)
+	local r = devRequest("ChaseDevSpawn", { variant = variant, size = size })
 	if r.ok then
 		print("[Farmerville] Chase: a wild animal is waiting in front of you. Walk up to it!")
 	else

@@ -69,11 +69,36 @@ in `Workspace.AnimalDemo` and vanish when you stop.
 Each species has fixed built-in stats in `Animals.SPECIES` (`stats =
 { speed, strength }`, the same for every horse, every cow, and so on), read
 with `Animals.stats("Horse")`. Each animal also carries a `Size` attribute
-(`Animals.sizeOf(model)`), 1.0 for now.
+(`Animals.sizeOf(model)`); see below.
 
 If an animal ever faces the wrong way, set `yawOffset = 180` for its species
 in `src/shared/Animals.luau`. `scale` there makes a species bigger or smaller
 without re-importing (its speeds follow).
+
+### Size and needs
+
+Every wild animal rolls its size when it appears (`AnimalInfo.rollSize` in
+`src/shared/AnimalInfo.luau`), and the model is that big in the world. 33% are
+exactly 1x, the smallest. The rest are bigger, in steps of 0.01, and get
+exponentially rarer: 5% reach 2x, 0.37% reach 3x, 0.03% reach 4x, with no
+maximum. Change `BASE_CHANCE` and `DOUBLE_CHANCE` there to retune it.
+
+The same file holds what each species needs at 1x. All of it is multiplied by
+the animal's size, except the harvest time:
+
+| | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
+|---|---|---|---|---|---|---|
+| Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
+| Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
+
+A caught animal goes into the player's bag with 10 water and 10 food, and the
+player names it. Catches are saved with the player's farm (`data.animals`).
+
+To try a size in Studio, while playing:
+
+```lua
+require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devSpawn("Cow_Highland", 2.5)
+```
 
 ### Editing an animation
 
@@ -119,6 +144,22 @@ On the client, `AnimalAnimator.setOverride(model, fn)` lets the chase take an
 animal over (`fn(dt)` returns a clip name and playback rate), and
 `AnimalAnimator.track(model, clip)` returns the `AnimationTrack` for a clip.
 
+## Animals on a farm
+
+A caught animal goes from the bag onto bought land (**Place** on its card).
+`src/server/Services/FarmAnimalService.luau` runs them:
+
+- In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
+  never cross it. `src/shared/PenWalk.luau` works out where they can walk.
+- At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
+  what leaves the trough is exactly what the animal gains.
+- Outside a fence they roam at normal speed. One that walks off the bought land
+  is loose until its owner wins the chase again.
+- Hunger, thirst and growing only run while the owner is in the game and the
+  animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
+
+Click one of your animals for its panel.
+
 ## Why they are cheap
 
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg
@@ -139,7 +180,8 @@ animal over (`fn(dt)` returns a clip name and playback rate), and
 Follow `assets/blender/ANIMAL_SPEC.md` (same bone names, same clip names,
 facing +Y in Blender, origin at the hooves). Copy `horse.py` or `cow.py` as a
 start and add the species with its printed speeds to `Animals.SPECIES` in
-`src/shared/Animals.luau`. The import steps above are the same.
+`src/shared/Animals.luau` and its needs to `AnimalInfo.SPECIES` in
+`src/shared/AnimalInfo.luau`. The import steps above are the same.
 
 ## Regenerating
 

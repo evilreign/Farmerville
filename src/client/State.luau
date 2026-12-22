@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local AnimalInfo = require(Shared.AnimalInfo)
 local Signal = require(script.Parent.Signal)
 
 export type PlayerState = {
@@ -15,6 +16,7 @@ export type PlayerState = {
 	landTier: number,
 	barnTier: number,
 	shopRotation: { endsAt: number, items: { string } },
+	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	isStudio: boolean,
 }
 
@@ -28,6 +30,7 @@ State.current = {
 	landTier = 1,
 	barnTier = 1,
 	shopRotation = { endsAt = 0, items = {} },
+	animals = {},
 	isStudio = false,
 } :: PlayerState
 
@@ -50,6 +53,7 @@ local function sanitize(raw: any): PlayerState
 			endsAt = tonumber(rotation.endsAt) or 0,
 			items = if type(rotation.items) == "table" then rotation.items else {},
 		},
+		animals = if type(s.animals) == "table" then s.animals else {},
 		isStudio = s.isStudio == true,
 	}
 end

@@ -10,6 +10,9 @@
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
 --     items = { { uid, id, x, y, z, yaw, len?, water? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
+--     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
+--                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
+--                             -- loose = it ran off the farm and has to be caught again
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -20,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
+local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local Water = require(Config.Water)
@@ -104,6 +108,35 @@ function PlayerData.defaultData()
 		barn = nil,
 		items = {},
 		bucket = { tier = 1, water = 0 },
+		animals = {},
+	}
+end
+
+-- A clean copy of a saved animal, or nil if it can't be used.
+local function cleanAnimal(rec: any)
+	if
+		type(rec) ~= "table"
+		or type(rec.uid) ~= "string"
+		or type(rec.variant) ~= "string"
+		or not AnimalInfo.SPECIES[AnimalInfo.speciesOf(rec.variant)]
+	then
+		return nil
+	end
+	local size = if finite(rec.size) then math.max(1, rec.size) else 1
+	local needs = AnimalInfo.derive(rec.variant, size)
+	local placed = nil
+	if type(rec.placed) == "table" and finite(rec.placed.x) and finite(rec.placed.z) then
+		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil }
+	end
+	return {
+		uid = rec.uid,
+		variant = rec.variant,
+		size = size,
+		name = if type(rec.name) == "string" and rec.name ~= "" then rec.name else AnimalInfo.label(rec.variant),
+		water = math.clamp(if finite(rec.water) then rec.water else AnimalInfo.START_WATER, 0, needs.maxWater),
+		food = math.clamp(if finite(rec.food) then rec.food else AnimalInfo.START_FOOD, 0, needs.maxFood),
+		grow = if finite(rec.grow) then math.max(0, rec.grow) else 0,
+		placed = placed,
 	}
 end
 
@@ -162,6 +195,16 @@ function PlayerData.sanitize(raw: any)
 	if type(raw.bucket) == "table" and finite(raw.bucket.tier) and finite(raw.bucket.water) then
 		local tier = math.clamp(math.floor(raw.bucket.tier), 1, #Water.BUCKETS)
 		data.bucket = { tier = tier, water = math.clamp(raw.bucket.water, 0, Water.BUCKETS[tier].capacity) }
+	end
+	if type(raw.animals) == "table" then
+		local seen = {}
+		for _, rec in raw.animals do
+			local animal = cleanAnimal(rec)
+			if animal and not seen[animal.uid] then
+				seen[animal.uid] = true
+				table.insert(data.animals, animal)
+			end
+		end
 	end
 	return data
 end
@@ -233,6 +276,19 @@ function PlayerData.serialize(data: any)
 	for _, rec in data.items do
 		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, water = rec.water })
 	end
+	local animals = {}
+	for _, rec in data.animals do
+		table.insert(animals, {
+			uid = rec.uid,
+			variant = rec.variant,
+			size = rec.size,
+			name = rec.name,
+			water = rec.water,
+			food = rec.food,
+			grow = rec.grow,
+			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose } or nil,
+		})
+	end
 	return {
 		version = PlayerData.SCHEMA_VERSION,
 		coins = data.coins,
@@ -242,6 +298,7 @@ function PlayerData.serialize(data: any)
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
+		animals = animals,
 		savedAt = os.time(),
 	}
 end

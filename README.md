@@ -49,6 +49,8 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **M** / **Delete** | Move / store the selected item |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
+| Bag > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
+| Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Click any fence | Pop-up with the pen's size in units |
 
 In Studio a **Dev: +100k coins** button appears for testing.

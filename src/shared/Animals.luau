@@ -92,16 +92,18 @@ function Animals.stats(nameOrSpecies: string): { speed: number, strength: number
 	return if spec then spec.stats else { speed = 10, strength = 10 }
 end
 
--- Size of one animal (the "Size" attribute; 1.0 for now).
+-- Size of one animal (the "Size" attribute, 1 = the smallest). Wild animals
+-- roll theirs with AnimalInfo.rollSize.
 function Animals.sizeOf(model: Model): number
 	return (model:GetAttribute("Size") :: number?) or 1
 end
 
--- Ground speed of a gait for a species, including its scale.
-function Animals.speed(species: string, gait: string): number
+-- Ground speed of a gait for a species, including its scale and (optionally)
+-- one animal's size: longer legs cover more ground per stride.
+function Animals.speed(species: string, gait: string, size: number?): number
 	local spec = Animals.SPECIES[species] or Animals.SPECIES.Horse
 	local v = if gait == "Flee" then spec.fleeSpeed elseif gait == "Run" then spec.runSpeed else spec.walkSpeed
-	return v * spec.scale
+	return v * spec.scale * (size or 1)
 end
 
 -- "Horse_Bay" -> "Horse"
@@ -168,9 +170,10 @@ local function restBones(model: Model): (BasePart?, { [string]: CFrame })
 	return part, rest
 end
 
--- Clones a variant and stands it on the ground at `cframe` (its hooves at
--- cframe.Y, facing cframe.LookVector).
-function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance?): Model?
+-- Clones a variant at `size` (default 1) with its pivot at the hooves, facing
+-- where its head is. Not tagged or parented, so nothing animates it: use it
+-- for previews, and Animals.spawn for animals in the world.
+function Animals.build(variant: string | Model, size: number?): Model?
 	local template: Model? = nil
 	if typeof(variant) == "Instance" then
 		template = variant
@@ -207,8 +210,9 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	if not (controller :: Instance):FindFirstChildOfClass("Animator") then
 		Instance.new("Animator").Parent = controller
 	end
-	if spec and spec.scale ~= 1 then
-		model:ScaleTo(model:GetScale() * spec.scale)
+	local scale = (if spec then spec.scale else 1) * (size or 1)
+	if scale ~= 1 then
+		model:ScaleTo(model:GetScale() * scale)
 	end
 	-- Normalise the pivot to the hooves (ground centre of the bounding box),
 	-- facing where the head is. Studio may turn or mirror an imported rig, so
@@ -239,12 +243,21 @@ function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance
 	else
 		model.WorldPivot = wanted
 	end
-	model:PivotTo(cframe)
 	model:SetAttribute("Species", species)
+	-- Speed and strength are per species (Animals.stats); only size varies.
+	model:SetAttribute("Size", size or 1)
+	return model
+end
+
+-- Builds a variant at `size` (default 1) and stands it on the ground at
+-- `cframe` (its hooves at cframe.Y, facing cframe.LookVector).
+function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance?, size: number?): Model?
+	local model = Animals.build(variant, size)
+	if not model then
+		return nil
+	end
+	model:PivotTo(cframe)
 	model:SetAttribute("AnimalState", "Idle")
-	-- Per-creature size (1.0 for now; later animals can vary, see
-	-- Animals.sizeOf). Speed and strength are per species (Animals.stats).
-	model:SetAttribute("Size", 1.0)
 	CollectionService:AddTag(model, Animals.TAG)
 	model.Parent = parent or workspace
 	return model
@@ -269,9 +282,9 @@ Animals.flatYaw = flatYaw
 -- Server: walk or run in a straight line to `target` (Y is the ground height
 -- there). The animal turns to face it, the clients animate the leg, and the
 -- server snaps the model to the target when it arrives. Returns the travel
--- time in seconds. `speed` defaults to the species' natural speed for `gait`.
+-- time in seconds. `speed` defaults to the animal's natural speed for `gait`.
 function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
-	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait)
+	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local from = model:GetPivot().Position
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local duration = dist / math.max(v, 0.01)
@@ -291,6 +304,29 @@ function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "F
 		end
 	end)
 	return duration
+end
+
+-- Where an animal really is right now. While it walks, the server's own pivot
+-- stays at the start of the leg (clients slide the model along in between).
+function Animals.currentCFrame(model: Model): CFrame
+	local start = model:GetAttribute("MoveStart")
+	local from = model:GetAttribute("MoveFrom")
+	local to = model:GetAttribute("MoveTo")
+	local v = model:GetAttribute("MoveSpeed")
+	if type(start) == "number" and typeof(from) == "Vector3" and typeof(to) == "Vector3" and type(v) == "number" then
+		local dur = (to - from).Magnitude / math.max(v, 0.01)
+		local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
+		return CFrame.new(from:Lerp(to, alpha)) * flatYaw(from, to)
+	end
+	return model:GetPivot()
+end
+
+-- Server: stops a walking animal where it is, standing.
+function Animals.halt(model: Model)
+	local here = Animals.currentCFrame(model)
+	model:SetAttribute("MoveToken", ((model:GetAttribute("MoveToken") :: number?) or 0) + 1)
+	Animals.setState(model, "Idle")
+	model:PivotTo(here)
 end
 
 -- Server: a calm wander inside a circle (radius in studs, centre on the

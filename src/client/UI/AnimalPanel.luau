@@ -1,0 +1,257 @@
+-- The corner panel for one of your own animals: click it to open.
+--   AnimalPanel.pick(ray, before?) -> Model?   your animal under a screen ray, if nothing
+--                                              nearer than `before` studs is in front of it
+--   AnimalPanel.show(model) / AnimalPanel.hide()
+--
+-- Everything shown comes from the model's attributes, which the server updates
+-- every few seconds (FarmAnimalService); in between the numbers run on here.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Theme = require(script.Parent.Theme)
+local C = require(script.Parent.Components)
+local Notifications = require(script.Parent.Notifications)
+local Net = require(script.Parent.Parent.Net)
+local Util = require(script.Parent.Parent.Util)
+local Maid = require(script.Parent.Parent.Maid)
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local AnimalInfo = require(Shared.AnimalInfo)
+local Animals = require(Shared.Animals)
+
+local AnimalPanel = {}
+local Colors = Theme.Colors
+local Fonts = Theme.Fonts
+
+local WIDTH = 330
+
+local root: Frame? = nil
+local current: { maid: any, model: Model }? = nil
+
+local function attr(model: Model, name: string): number
+	return tonumber(model:GetAttribute(name)) or 0
+end
+
+function AnimalPanel.pick(ray: Ray, before: number?): Model?
+	local folder = workspace:FindFirstChild("FarmAnimals")
+	if not folder then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	-- A little wider than a point, so a moving animal is easy to click.
+	local hit = workspace:Spherecast(ray.Origin, 0.6, ray.Direction.Unit * 900, params)
+	if not hit or (before and hit.Distance > before + 1) then
+		return nil
+	end
+	local model = Util.ancestorWithAttribute(hit.Instance, "AnimalUid", folder)
+	if model and model:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+		return model
+	end
+	return nil
+end
+
+function AnimalPanel.hide()
+	if current then
+		local c = current
+		current = nil
+		c.maid:clean()
+	end
+end
+
+-- "Hunger   82 / 100   -20 per hour" over a bar.
+local function meter(parent: Instance, name: string, color: Color3, order: number)
+	local row = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = order, Parent = parent })
+	C.label({ Text = name, FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.5, 0, 0, 22), Parent = row })
+	local value = C.label({
+		Name = "Value",
+		Text = "",
+		FontFace = Fonts.bodyBold,
+		TextSize = 16,
+		TextColor3 = Colors.text,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		RichText = true,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0.85, 0, 0, 22),
+		Parent = row,
+	})
+	local track = C.inset({ Name = "Track", radius = 999, Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 12), Parent = row })
+	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), Parent = track })
+	Theme.corner(fill, 999)
+	return function(amount: number, full: number, perHour: number)
+		local share = if full > 0 then math.clamp(amount / full, 0, 1) else 0
+		fill.Size = UDim2.fromScale(share, 1)
+		fill.BackgroundColor3 = if share <= 0.25 then Colors.coral else color
+		value.Text = string.format(
+			"%s / %s  <font color=\"%s\">-%s per hour</font>",
+			Util.commas(amount),
+			Util.commas(full),
+			Theme.hex(Colors.textFaint),
+			Util.round1(perHour)
+		)
+	end
+end
+
+function AnimalPanel.show(model: Model)
+	if current and current.model == model then
+		return
+	end
+	AnimalPanel.hide()
+	if not root then
+		local _, r = C.screen("FV_AnimalPanel", 15)
+		root = r
+	end
+	local maid = Maid.new()
+	current = { maid = maid, model = model }
+
+	local variant = tostring(model:GetAttribute("Variant") or model.Name)
+	local size = Animals.sizeOf(model)
+	local info = AnimalInfo.derive(variant, size)
+
+	-- Bottom-right corner; on touch screens the jump button is there, so higher up.
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local holder, body = C.panel({
+		Name = "AnimalPanel",
+		AnchorPoint = if touch then Vector2.new(1, 0.5) else Vector2.new(1, 1),
+		Position = if touch then UDim2.new(1, -16, 0.42, 0) else UDim2.new(1, -16, 1, -16),
+		Size = UDim2.fromOffset(WIDTH, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		style = "card",
+		Parent = root,
+	})
+	maid:give(holder)
+	Theme.padding(body, 14, 16, 16, 16)
+	Theme.list(body, Enum.FillDirection.Vertical, 8)
+
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1, Parent = body })
+	local title = C.label({
+		Name = "Name",
+		Text = "",
+		FontFace = Fonts.heading,
+		TextSize = 22,
+		TextColor3 = Colors.text,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, -40, 0, 26),
+		Parent = header,
+	})
+	C.label({
+		Name = "Kind",
+		Text = AnimalInfo.label(variant) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.round1(info.space) .. " space",
+		FontFace = Fonts.bodyBold,
+		TextSize = 15,
+		TextColor3 = Colors.textDim,
+		TextWrapped = false,
+		Position = UDim2.fromOffset(0, 26),
+		Size = UDim2.new(1, 0, 0, 20),
+		Parent = header,
+	})
+	local close = C.closeButton(header, AnimalPanel.hide)
+	close.Size = UDim2.fromOffset(30, 30)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.new(1, 0, 0, -2)
+
+	local setFood = meter(body, "Hunger", Colors.gold, 2)
+	local setWater = meter(body, "Thirst", Colors.sky, 3)
+
+	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Parent = body })
+	C.label({ Text = "Harvestable in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
+	local harvestText = C.label({
+		Name = "Time",
+		Text = "",
+		FontFace = Fonts.number,
+		TextSize = 16,
+		TextColor3 = Colors.leafDeep,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0.6, 0, 1, 0),
+		Parent = harvest,
+	})
+	local status = C.label({
+		Name = "Status",
+		Text = "",
+		FontFace = Fonts.bodyBold,
+		TextSize = 15,
+		TextColor3 = Colors.textDim,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 5,
+		Parent = body,
+	})
+	local bagButton, bagApi
+	bagButton, bagApi = C.button({
+		Name = "ToBag",
+		text = "Put in bag",
+		style = "neutral",
+		Size = UDim2.new(1, 0, 0, 40),
+		textSize = 16,
+		LayoutOrder = 6,
+		Parent = body,
+		onClick = function()
+			bagApi.setBusy(true)
+			local name = model:GetAttribute("AnimalName")
+			local result = Net.call("StoreAnimal", { uid = model:GetAttribute("AnimalUid") })
+			if result.ok then
+				Notifications.show(tostring(name) .. " is back in your bag.", "success")
+				if current and current.model == model then
+					AnimalPanel.hide()
+				end
+			else
+				bagApi.setBusy(false)
+			end
+		end,
+	})
+
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = Color3.fromRGB(255, 236, 170)
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Adornee = model
+	outline.Parent = root
+	maid:give(outline)
+
+	-- Grow, Water and Food arrive together, so one clock covers them all.
+	local syncedAt = os.clock()
+	for _, name in { "Water", "Food", "Grow" } do
+		maid:give(model:GetAttributeChangedSignal(name):Connect(function()
+			syncedAt = os.clock()
+		end))
+	end
+	local function refresh()
+		local loose = model:GetAttribute("Loose") == true
+		local since = if loose then 0 else math.min(os.clock() - syncedAt, 10)
+		title.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant))
+		setFood(math.max(0, attr(model, "Food") - info.foodPerHour * since / 3600), info.maxFood, info.foodPerHour)
+		setWater(math.max(0, attr(model, "Water") - info.waterPerHour * since / 3600), info.maxWater, info.waterPerHour)
+		local left = info.growSeconds - attr(model, "Grow") - since
+		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
+		bagButton.Visible = not loose
+		if loose then
+			status.Text = "On the loose! Win the chase to get it back."
+			status.TextColor3 = Colors.coralDeep
+		elseif model:GetAttribute("Penned") then
+			status.Text = "Safe inside a fence"
+			status.TextColor3 = Colors.leafDeep
+		else
+			status.Text = "Not fenced in: it can run away"
+			status.TextColor3 = Colors.coralDeep
+		end
+	end
+	refresh()
+	task.spawn(function()
+		while current and current.maid == maid do
+			if not model:IsDescendantOf(workspace) or not model:GetAttribute("AnimalUid") then
+				AnimalPanel.hide()
+				return
+			end
+			refresh()
+			task.wait(0.25)
+		end
+	end)
+end
+
+return AnimalPanel
