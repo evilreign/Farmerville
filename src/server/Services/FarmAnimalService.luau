@@ -1,0 +1,666 @@
+--!strict
+-- The animals living on players' farms: placing them from the bag, wandering,
+-- running off, hunger, thirst and drinking.
+--
+--   FarmAnimalService.start()          after ChaseService exists
+--   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
+--   FarmAnimalService.release(player)  before PlotService.release: saves where they stand
+--
+-- Requests (docs/NETWORK_API.md):
+--   PlaceAnimal { uid, cframe, confirmed? } -> { needsConfirm? }
+--   StoreAnimal { uid }
+--
+-- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
+--   placed = { x, z, yaw, loose? }   plot-local; nil = in the bag
+-- and, while it is out, a model in Workspace.FarmAnimals with the attributes
+--   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size,
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, Loose
+-- which is all the client's panel reads.
+--
+-- How they behave:
+--   * Inside a closed fence: a slow wander. They never cross a fence; they
+--     walk up to it and turn round. At THIRSTY of full or less they walk to a
+--     trough in the same pen and drink, unit for unit.
+--   * Not fenced in: they roam at normal speed. One that walks off the bought
+--     land is loose: ChaseService takes it over, and its owner has to win the
+--     chase again. It then goes back in the bag.
+-- The server only decides one leg at a time (Animals.moveTo); nothing here
+-- runs per frame.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local Animals = require(Shared.Animals)
+local AnimalInfo = require(Shared.AnimalInfo)
+local PenWalk = require(Shared.PenWalk)
+local Ground = require(Shared.Util.Ground)
+local Catalog = require(Shared.Config.Catalog)
+local Progression = require(Shared.Config.Progression)
+local WorldLayout = require(Shared.Config.WorldLayout)
+
+local Net = require(script.Parent.Net)
+local PlayerData = require(script.Parent.PlayerData)
+local PlotService = require(script.Parent.PlotService)
+local AnimalService = require(script.Parent.AnimalService)
+local ChaseService = require(script.Parent.ChaseService)
+-- Troughs and their water. Until that service is in the game, animals just
+-- find nothing to drink.
+local waterModule = script.Parent:FindFirstChild("WaterService")
+local WaterService: any = if waterModule then require(waterModule) :: any else nil
+
+local FarmAnimalService = {}
+
+FarmAnimalService.THIRSTY = 0.75 -- drinks at 25% below full
+FarmAnimalService.PEN_PACE = 0.45 -- walking speed in a pen, of the normal walk
+FarmAnimalService.DRINK_SECONDS = 8 -- to drink from empty to full
+FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water again
+FarmAnimalService.SYNC_SECONDS = 5
+
+local PADDING = 0.7 -- studs kept between an animal's body and a fence's centre line
+
+type Animal = {
+	player: any,
+	rec: any,
+	info: any,
+	model: Model,
+	plot: any, -- PlotService state
+	side: number, -- half its width, plus padding
+	reach: number, -- half its length, plus padding
+	heading: number, -- radians, plot-local
+	penned: boolean?,
+	alive: boolean, -- its brain is running
+	interrupted: boolean, -- the plot changed: stop and think again
+	nextDrink: number,
+}
+
+type Solid = { x: number, z: number, yaw: number, sx: number, sz: number }
+type Layout = { fences: { PenWalk.Wall }, solids: { Solid } }
+
+local folder: Folder? = nil
+local farms: { [any]: { [string]: Animal } } = {}
+local layouts: { [any]: Layout } = {}
+local rng = Random.new()
+
+local function infoOf(rec: any): any
+	return AnimalInfo.derive(rec.variant, rec.size)
+end
+
+local function plotOf(player: any): any
+	local id = PlotService.getPlotId(player)
+	return if id then PlotService.getPlotState(id) else nil
+end
+
+-------------------------------------------------------------------------------
+-- What is in the way on a plot
+-------------------------------------------------------------------------------
+-- The barn building without its open pen (see the contract in Models/Barn.luau).
+local function barnSolid(plot: any): Solid?
+	local barn = plot.data and plot.data.barn
+	if not barn then
+		return nil
+	end
+	local tier = Progression.BARN_TIERS[plot.data.barnTier]
+	local footprint = Progression.barnFootprint(tier)
+	local offset = CFrame.Angles(0, barn.yaw, 0) * Vector3.new(-footprint.X / 2 + tier.width / 2, 0, 0)
+	return { x = barn.x + offset.X, z = barn.z + offset.Z, yaw = barn.yaw, sx = tier.width, sz = tier.depth }
+end
+
+local function layoutOf(player: any, plot: any): Layout
+	local cached = layouts[player]
+	if cached then
+		return cached
+	end
+	local solids: { Solid } = {}
+	local barn = barnSolid(plot)
+	if barn then
+		table.insert(solids, barn)
+	end
+	-- The well stands outside the barn's walls and moves with it.
+	local well = plot.barn and plot.barn:FindFirstChild("WellSpot", true)
+	if well then
+		local rel = plot.info.cframe:ToObjectSpace(well.CFrame)
+		table.insert(solids, { x = rel.X, z = rel.Z, yaw = PlotService.yawOf(rel), sx = 5.4, sz = 4.7 })
+	end
+	for _, rec in plot.records do
+		local item = Catalog.get(rec.id)
+		-- Flat things (paths) and things up on a roof or floor don't block.
+		if item and item.category ~= "Fence" and item.size.Y > 0.8 and rec.y < 2 then
+			table.insert(solids, { x = rec.x, z = rec.z, yaw = rec.yaw, sx = item.size.X, sz = item.size.Z })
+		end
+	end
+	local layout: Layout = { fences = PlotService.fencesOf(player), solids = solids }
+	layouts[player] = layout
+	return layout
+end
+
+-- Everything an animal at `p` can't walk through. Something built on top of
+-- an animal doesn't trap it.
+local function wallsFor(layout: Layout, p: Vector2): { PenWalk.Wall }
+	local walls = table.clone(layout.fences)
+	for _, s in layout.solids do
+		if not PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
+			for _, w in PenWalk.rectangle(s.x, s.z, s.yaw, s.sx, s.sz) do
+				table.insert(walls, w)
+			end
+		end
+	end
+	return walls
+end
+
+local function landHalf(plot: any): number
+	return Progression.LAND_TIERS[plot.data.landTier].size / 2
+end
+
+local function onLand(plot: any, p: Vector2): boolean
+	local half = landHalf(plot)
+	return math.abs(p.X) <= half and math.abs(p.Y) <= half
+end
+
+-------------------------------------------------------------------------------
+-- Position and movement
+-------------------------------------------------------------------------------
+-- A plot-local point on the ground you see: the terrain surface isn't exactly
+-- flat, so a fixed height would sink hooves into it.
+local function groundPoint(plot: any, p: Vector2): Vector3
+	local flat = plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, WorldLayout.GROUND_Y, p.Y))
+	return Vector3.new(flat.X, Ground.terrainY(flat.X, flat.Z) or flat.Y, flat.Z)
+end
+
+local function positionOf(a: Animal): (Vector2, number)
+	local rel = a.plot.info.cframe:ToObjectSpace(Animals.currentCFrame(a.model))
+	return Vector2.new(rel.X, rel.Z), PlotService.yawOf(rel)
+end
+
+local function savePosition(a: Animal)
+	if a.rec.placed and not a.rec.placed.loose then
+		local p, yaw = positionOf(a)
+		a.rec.placed.x, a.rec.placed.z, a.rec.placed.yaw = p.X, p.Y, yaw
+	end
+end
+
+local function worldPoint(a: Animal, p: Vector2): Vector3
+	return groundPoint(a.plot, p)
+end
+
+local function direction(heading: number): Vector2
+	return Vector2.new(math.cos(heading), math.sin(heading))
+end
+
+-- Waits, but not past a change to the plot. False when interrupted.
+local function rest(a: Animal, seconds: number): boolean
+	local untilT = os.clock() + seconds
+	while a.alive and not a.interrupted do
+		local left = untilT - os.clock()
+		if left <= 0 then
+			return true
+		end
+		task.wait(math.min(left, 0.25))
+	end
+	return false
+end
+
+-- Walks one straight leg. False when it was stopped on the way.
+local function walk(a: Animal, target: Vector2, gait: "Walk" | "Run", speed: number): boolean
+	local from = positionOf(a)
+	local d = target - from
+	if d.Magnitude < 0.05 then
+		return true
+	end
+	a.heading = math.atan2(d.Y, d.X)
+	local seconds = Animals.moveTo(a.model, worldPoint(a, target), gait, speed)
+	if rest(a, seconds + 0.05) then
+		return true
+	end
+	if a.model.Parent then
+		Animals.halt(a.model)
+	end
+	return false
+end
+
+local function paceOf(a: Animal, gait: string, penned: boolean): number
+	local v = Animals.speed(a.model:GetAttribute("Species") :: string, gait, a.rec.size)
+	return if penned then v * FarmAnimalService.PEN_PACE else v
+end
+
+-- One bit of everyday life: graze, stand, or walk a little way.
+local function wanderStep(a: Animal, p: Vector2, penned: boolean)
+	local roll = rng:NextNumber()
+	if roll < (if penned then 0.25 else 0.12) then
+		Animals.setState(a.model, "Graze")
+		rest(a, rng:NextNumber(4, if penned then 10 else 6))
+		return
+	elseif roll < (if penned then 0.45 else 0.3) then
+		Animals.setState(a.model, "Idle")
+		rest(a, rng:NextNumber(1.5, 5))
+		return
+	end
+
+	local walls = wallsFor(layoutOf(a.player, a.plot), p)
+	local want = if penned then rng:NextNumber(6, 18) else rng:NextNumber(14, 40)
+	-- Its nose must stay clear too, unless the pen is too tight for that.
+	local nose = math.max(a.reach - a.side, 0)
+	local heading, travel, blocked = nil :: number?, 0, false
+	for _, spare in { nose, 0 } do
+		for try = 1, 10 do
+			local h = a.heading + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi)
+			local open = PenWalk.open(walls, p, direction(h), want + spare, a.side) - spare
+			if open >= 1.5 then
+				heading, travel, blocked = h, math.min(open, want), open < want - 0.1
+				break
+			end
+		end
+		if heading then
+			break
+		end
+	end
+	if not heading then
+		Animals.setState(a.model, "Graze") -- no room to walk
+		rest(a, rng:NextNumber(5, 9))
+		return
+	end
+
+	local target = p + direction(heading) * travel
+	local gait: "Walk" | "Run" = if not penned and roll > 0.9 then "Run" else "Walk"
+	if walk(a, target, gait, paceOf(a, gait, penned)) and blocked then
+		-- Up against a fence: look at it for a moment, then turn round.
+		a.heading = heading + math.pi + rng:NextNumber(-0.7, 0.7)
+		rest(a, rng:NextNumber(0.4, 1.4))
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Drinking
+-------------------------------------------------------------------------------
+-- A place to stand at the trough facing it, and the way there.
+local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vector2 }?, Vector2?)
+	local layout = layoutOf(a.player, a.plot)
+	local walls = wallsFor(layout, p)
+	local body = a.reach - PADDING
+	local centre = Vector2.new(trough.x, trough.z)
+	local c, s = math.cos(trough.yaw), math.sin(trough.yaw)
+	local axisX, axisZ = Vector2.new(c, -s), Vector2.new(s, c)
+	local spots: { Vector2 } = {}
+	for _, side in { 1, -1 } do
+		table.insert(spots, centre + axisZ * side * (trough.sizeZ / 2 + body * 0.9))
+		table.insert(spots, centre + axisX * side * (trough.sizeX / 2 + body * 0.9))
+	end
+	table.sort(spots, function(q, r)
+		return (q - p).Magnitude < (r - p).Magnitude
+	end)
+	for _, spot in spots do
+		local toTrough = centre - spot
+		local there = PlotService.penAt(a.player, spot.X, spot.Y)
+		if
+			there
+			and there.key == pen.key
+			and PenWalk.firstHit(layout.fences, spot, toTrough.Unit) > toTrough.Magnitude
+		then
+			-- Squeeze past things if keeping its full distance leaves no way.
+			for _, side in { a.side, math.min(a.side, 0.6) } do
+				local route = PenWalk.route(walls, p, spot, side)
+				if route then
+					return route, centre
+				end
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- Goes to the nearest trough with water in the same pen and drinks until
+-- full. False when there is nothing to drink or no way to it.
+local function drink(a: Animal, p: Vector2, pen: any): boolean
+	local troughs = {}
+	for _, t in (if WaterService then WaterService.troughs(a.player) else {}) do
+		if t.penKey == pen.key and t.water > 0 then
+			table.insert(troughs, t)
+		end
+	end
+	table.sort(troughs, function(q, r)
+		return (Vector2.new(q.x, q.z) - p).Magnitude < (Vector2.new(r.x, r.z) - p).Magnitude
+	end)
+	for _, trough in troughs do
+		local route, centre = wayToTrough(a, p, pen, trough)
+		if route and centre then
+			local speed = paceOf(a, "Walk", true)
+			for _, corner in route do
+				if not walk(a, corner, "Walk", speed) then
+					return true
+				end
+			end
+			-- Turn to the trough: one small slow step towards it.
+			local here = positionOf(a)
+			if not walk(a, here + (centre - here).Unit * 0.3, "Walk", 0.35) then
+				return true
+			end
+			Animals.setState(a.model, "Graze") -- head down
+			local rec, full = a.rec, a.info.maxWater
+			while rec.water < full - 1e-3 and rest(a, 0.5) do
+				local sip = math.min(full * 0.5 / FarmAnimalService.DRINK_SECONDS, full - rec.water)
+				local taken = WaterService.drink(a.player, trough.uid, sip)
+				if taken <= 0 then
+					break
+				end
+				rec.water = math.min(full, rec.water + taken)
+				a.model:SetAttribute("Water", rec.water)
+				PlayerData.markDirty(a.player)
+			end
+			return true
+		end
+	end
+	return false
+end
+
+-------------------------------------------------------------------------------
+-- One animal's life
+-------------------------------------------------------------------------------
+local function setPenned(a: Animal, penned: boolean)
+	if a.penned == penned then
+		return
+	end
+	if a.penned and not penned then
+		Net.notify(a.player, a.rec.name .. " isn't fenced in any more and can run away!", "error")
+	end
+	a.penned = penned
+	a.model:SetAttribute("Penned", penned)
+end
+
+-- Off the land: from here on it is ChaseService's, until its owner catches it.
+local function runOff(a: Animal, p: Vector2)
+	a.alive = false
+	a.rec.placed.loose = true
+	a.model:SetAttribute("Loose", true)
+	a.model:SetAttribute("Penned", false)
+	Animals.halt(a.model)
+	local out = if p.Magnitude > 0.1 then p.Unit else Vector2.new(0, -1)
+	ChaseService.setLoose(a.model, worldPoint(a, p + out * 20), 18)
+	PlayerData.markDirty(a.player)
+	Net.notify(a.player, a.rec.name .. " ran off your farm! Chase it down to get it back.", "error")
+end
+
+local function live(a: Animal)
+	rest(a, rng:NextNumber(0.5, 2))
+	while a.alive and a.model.Parent do
+		a.interrupted = false
+		local p = positionOf(a)
+		if not onLand(a.plot, p) then
+			runOff(a, p)
+			return
+		end
+		local pen = PlotService.penAt(a.player, p.X, p.Y)
+		setPenned(a, pen ~= nil)
+		local thirsty = a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY
+		if pen and thirsty and os.clock() >= a.nextDrink then
+			if not drink(a, p, pen) or a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY then
+				a.nextDrink = os.clock() + FarmAnimalService.DRINK_RETRY
+			end
+		else
+			wanderStep(a, p, pen ~= nil)
+		end
+		task.wait()
+	end
+end
+
+local function syncStats(a: Animal)
+	local m, rec = a.model, a.rec
+	m:SetAttribute("AnimalName", rec.name)
+	m:SetAttribute("Water", rec.water)
+	m:SetAttribute("Food", rec.food)
+	m:SetAttribute("Grow", rec.grow)
+end
+
+-- Puts a record's animal into the world. Nil when its model isn't imported.
+local function putOut(player: any, plot: any, rec: any): Animal?
+	local placed = rec.placed
+	local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+	local at = upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z))
+	local model = Animals.spawn(rec.variant, at, folder, rec.size)
+	if not model then
+		return nil
+	end
+	model.Name = rec.variant
+	local _, size = model:GetBoundingBox()
+	local a: Animal = {
+		player = player,
+		rec = rec,
+		info = infoOf(rec),
+		model = model,
+		plot = plot,
+		side = math.min(size.X, size.Z) / 2 + PADDING,
+		reach = math.max(size.X, size.Z) / 2 + PADDING,
+		heading = -placed.yaw - math.pi / 2,
+		penned = nil,
+		alive = true,
+		interrupted = false,
+		nextDrink = 0,
+	}
+	model:SetAttribute("Variant", rec.variant)
+	model:SetAttribute("AnimalUid", rec.uid)
+	model:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("OwnerName", tostring(player.Name))
+	syncStats(a)
+	farms[player][rec.uid] = a
+	return a
+end
+
+-- Takes an animal's model out of the world; its record stays.
+local function takeIn(a: Animal)
+	a.alive = false
+	local farm = farms[a.player]
+	if farm and farm[a.rec.uid] == a then
+		farm[a.rec.uid] = nil
+	end
+	if a.model.Parent then
+		if a.rec.placed and a.rec.placed.loose then
+			ChaseService.remove(a.model)
+		else
+			a.model:Destroy()
+		end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Requests
+-------------------------------------------------------------------------------
+local function place(player: any, payload: any): any
+	local plot = plotOf(player)
+	local farm = farms[player]
+	if not plot or not farm then
+		return Net.fail("You don't have a plot right now.")
+	end
+	local uid = Net.check.string(payload.uid)
+	local cf = Net.check.cframe(payload.cframe)
+	local rec = uid and AnimalService.find(player, uid)
+	if not rec or not cf then
+		return Net.fail("That animal isn't in your bag.")
+	end
+	if rec.placed then
+		return Net.fail(rec.name .. " is already out.")
+	end
+	local rel = plot.info.cframe:ToObjectSpace(cf)
+	local p = Vector2.new(rel.X, rel.Z)
+	if not onLand(plot, p) then
+		return Net.fail("Animals can only live on land you've bought.")
+	end
+	local layout = layoutOf(player, plot)
+	for _, s in layout.solids do
+		if PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
+			return Net.fail("Something is in the way there.")
+		end
+	end
+	if PenWalk.wallDistance(layout.fences, p) < 1 then
+		return Net.fail("That's right on the fence. Pick a spot inside it.")
+	end
+	local pen = PlotService.penAt(player, p.X, p.Y)
+	if pen then
+		local used = 0
+		for _, other in farm do
+			if other.alive then
+				local q = positionOf(other)
+				local theirs = PlotService.penAt(player, q.X, q.Y)
+				if theirs and theirs.key == pen.key then
+					used += other.info.space
+				end
+			end
+		end
+		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
+		local need = infoOf(rec).space
+		if need > free + 0.05 then
+			return Net.fail(string.format("%s needs %.4g space, and this pen has %.4g left.", rec.name, need, free))
+		end
+	elseif payload.confirmed ~= true then
+		return { ok = true, noStateChange = true, needsConfirm = true }
+	end
+	rec.placed = { x = p.X, z = p.Y, yaw = PlotService.yawOf(rel) }
+	local a = putOut(player, plot, rec)
+	if not a then
+		rec.placed = nil
+		return Net.fail("This animal's model hasn't been imported yet (docs/ANIMALS.md).")
+	end
+	setPenned(a, pen ~= nil)
+	task.spawn(live, a)
+	return { ok = true }
+end
+
+local function store(player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	local farm = farms[player]
+	local a = uid and farm and farm[uid]
+	if not a then
+		return Net.fail("That animal isn't on your farm.")
+	end
+	if a.rec.placed.loose then
+		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
+	end
+	takeIn(a)
+	a.rec.placed = nil
+	return { ok = true }
+end
+
+-- ChaseService asks this first on every catch.
+local function caught(player: any, model: Model): boolean
+	local uid = model:GetAttribute("AnimalUid")
+	if type(uid) ~= "string" then
+		return false -- a wild one
+	end
+	local farm = farms[player]
+	local a = farm and farm[uid]
+	if a and a.model == model then
+		farm[uid] = nil
+		a.alive = false
+		a.rec.placed = nil
+		model:SetAttribute("AnimalUid", nil) -- ChaseService fades the model out
+		PlayerData.markDirty(player)
+		Net.pushState(player)
+		Net.notify(player, "You got " .. a.rec.name .. " back! It's in your bag.", "success")
+	end
+	return true
+end
+
+-------------------------------------------------------------------------------
+-- Hunger, thirst and growing
+-------------------------------------------------------------------------------
+-- Once a second for every animal at home on its farm.
+function FarmAnimalService.advance(rec: any, info: any, seconds: number)
+	rec.water = math.max(0, rec.water - info.waterPerHour * seconds / 3600)
+	rec.food = math.max(0, rec.food - info.foodPerHour * seconds / 3600)
+	rec.grow = math.min(info.growSeconds, rec.grow + seconds)
+end
+
+local function clockLoop()
+	local last, sinceSync = os.clock(), 0
+	while true do
+		task.wait(1)
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		sinceSync += dt
+		local sync = sinceSync >= FarmAnimalService.SYNC_SECONDS
+		if sync then
+			sinceSync = 0
+		end
+		for player, farm in farms do
+			for _, a in farm do
+				if a.alive then
+					FarmAnimalService.advance(a.rec, a.info, dt)
+				end
+				if sync then
+					syncStats(a)
+					if a.alive then
+						savePosition(a)
+					end
+					PlayerData.markDirty(player)
+				end
+			end
+		end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Lifecycle
+-------------------------------------------------------------------------------
+function FarmAnimalService.load(player: any)
+	local plot = plotOf(player)
+	local data = PlayerData.get(player)
+	if not plot or not data or farms[player] then
+		return
+	end
+	farms[player] = {}
+	for _, rec in data.animals do
+		if rec.placed then
+			local loose = rec.placed.loose
+			if loose then
+				-- Still out there: it waits in the meadow in front of the farm.
+				rec.placed.x = rng:NextNumber(-40, 40)
+				rec.placed.z = -WorldLayout.PLOT_MAX_SIZE / 2 - 14
+			end
+			local a = putOut(player, plot, rec)
+			if not a then
+				warn("[FarmAnimalService] no model for", rec.variant)
+			elseif loose then
+				a.alive = false
+				a.model:SetAttribute("Loose", true)
+				a.model:SetAttribute("Penned", false)
+				ChaseService.setLoose(a.model, a.model:GetPivot().Position, 14)
+			else
+				task.spawn(live, a)
+			end
+		end
+	end
+end
+
+function FarmAnimalService.release(player: any)
+	local farm = farms[player]
+	if farm then
+		for _, a in table.clone(farm) do
+			savePosition(a)
+			takeIn(a)
+		end
+	end
+	farms[player] = nil
+	layouts[player] = nil
+end
+
+function FarmAnimalService.start()
+	local f = Workspace:FindFirstChild("FarmAnimals")
+	if not f then
+		f = Instance.new("Folder")
+		;(f :: Instance).Name = "FarmAnimals"
+		;(f :: Instance).Parent = Workspace
+	end
+	folder = f :: Folder
+
+	PlotService.LayoutChanged.Event:Connect(function(player)
+		layouts[player] = nil
+		for _, a in farms[player] or {} do
+			a.interrupted = true
+		end
+	end)
+	table.insert(ChaseService.catchHandlers, caught)
+	Net.register("PlaceAnimal", place)
+	Net.register("StoreAnimal", store)
+	task.spawn(clockLoop)
+end
+
+return FarmAnimalService

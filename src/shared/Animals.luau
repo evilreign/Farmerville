@@ -306,6 +306,29 @@ function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "F
 	return duration
 end
 
+-- Where an animal really is right now. While it walks, the server's own pivot
+-- stays at the start of the leg (clients slide the model along in between).
+function Animals.currentCFrame(model: Model): CFrame
+	local start = model:GetAttribute("MoveStart")
+	local from = model:GetAttribute("MoveFrom")
+	local to = model:GetAttribute("MoveTo")
+	local v = model:GetAttribute("MoveSpeed")
+	if type(start) == "number" and typeof(from) == "Vector3" and typeof(to) == "Vector3" and type(v) == "number" then
+		local dur = (to - from).Magnitude / math.max(v, 0.01)
+		local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
+		return CFrame.new(from:Lerp(to, alpha)) * flatYaw(from, to)
+	end
+	return model:GetPivot()
+end
+
+-- Server: stops a walking animal where it is, standing.
+function Animals.halt(model: Model)
+	local here = Animals.currentCFrame(model)
+	model:SetAttribute("MoveToken", ((model:GetAttribute("MoveToken") :: number?) or 0) + 1)
+	Animals.setState(model, "Idle")
+	model:PivotTo(here)
+end
+
 -- Server: a calm wander inside a circle (radius in studs, centre on the
 -- ground). Mostly grazing and walking, with the odd run. One task per animal
 -- that sleeps between legs, so it costs nothing per frame. `groundAt` can

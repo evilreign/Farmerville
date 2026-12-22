@@ -21,10 +21,12 @@ local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
+local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
+local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 
 local App = {}
@@ -63,9 +65,10 @@ local function devCoins()
 	end
 end
 
--- Outside build mode a click on any fence section shows the pen pop-up.
+-- Outside build mode a click on one of your animals shows how it is doing, and
+-- a click on any fence section shows the pen pop-up.
 local function inspectAt(position: Vector2, isViewportPoint: boolean)
-	if BuildMode.active then
+	if BuildMode.active or AnimalPlacer.active then
 		return
 	end
 	local ray = Placement.screenRay(position, isViewportPoint)
@@ -73,6 +76,11 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 		return
 	end
 	local result = Placement.raycast(ray, "select", nil)
+	local animal = AnimalPanel.pick(ray, if result then result.Distance else nil)
+	if animal then
+		AnimalPanel.show(animal)
+		return
+	end
 	if not result then
 		return
 	end
@@ -127,10 +135,19 @@ function App.start(player: Player?)
 		Hud.setBuildActive(active)
 		if active then
 			EnclosurePopup.hide()
+			AnimalPanel.hide()
+			AnimalPlacer.stop()
 		end
 	end)
 	Inventory.setPlaceHandler(function(itemId)
 		BuildMode.enter(itemId)
+	end)
+	Inventory.setAnimalPlaceHandler(function(uid)
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		AnimalPanel.hide()
+		AnimalPlacer.start(uid)
 	end)
 
 	-- network

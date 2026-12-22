@@ -25,6 +25,7 @@ local AnimalAnimator = {}
 
 local ANIMATE_DISTANCE = 200
 local CHECK_INTERVAL = 0.5 -- seconds between distance checks per animal
+local TURN_RATE = 5 -- how quickly a walking animal swings round to a new heading
 local FADE = 0.25 -- seconds to blend from one clip to the next
 
 type Entry = {
@@ -36,6 +37,7 @@ type Entry = {
 	oneShotDone: string?, -- a one-shot state whose clip has finished
 	active: boolean,
 	nextCheck: number,
+	yaw: number?, -- which way it faces while walking (it turns, not snaps)
 }
 
 local entries: { [Model]: Entry } = {}
@@ -251,6 +253,7 @@ local function step(dt: number)
 		local rate = 1
 		if override then
 			clip, rate = override(dt)
+			e.yaw = nil
 		elseif state == "Walk" or state == "Run" or state == "Flee" then
 			clip = "Idle"
 			local start = model:GetAttribute("MoveStart") :: number?
@@ -261,12 +264,24 @@ local function step(dt: number)
 			if start and from and to then
 				local dur = (to - from).Magnitude / math.max(v, 0.01)
 				local alpha = if dur > 0 then math.clamp((serverNow - start) / dur, 0, 1) else 1
-				model:PivotTo(CFrame.new(from:Lerp(to, alpha)) * Animals.flatYaw(from, to))
+				local flatLeg = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+				if flatLeg.Magnitude > 1e-3 then
+					local want = math.atan2(-flatLeg.X, -flatLeg.Z)
+					local look = model:GetPivot().LookVector
+					local yaw = e.yaw or math.atan2(-look.X, -look.Z)
+					local off = (want - yaw + math.pi) % (2 * math.pi) - math.pi
+					yaw += off * (1 - math.exp(-TURN_RATE * dt))
+					e.yaw = yaw
+					model:PivotTo(CFrame.new(from:Lerp(to, alpha)) * CFrame.Angles(0, yaw, 0))
+				end
 				if alpha < 1 then
 					clip = state
 					rate = v / natural
 				end
 			end
+		else
+			local look = model:GetPivot().LookVector
+			e.yaw = math.atan2(-look.X, -look.Z)
 		end
 		play(e, oneShot(e, clip), rate)
 	end

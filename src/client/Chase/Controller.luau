@@ -821,6 +821,11 @@ local function scan()
 	local bestD = math.huge
 	for _, inst in CollectionService:GetTagged(WILD_TAG) do
 		if inst:IsA("Model") and inst:IsDescendantOf(workspace) and not inst:GetAttribute("ChasedBy") and not inst:GetAttribute("Caught") then
+			-- A runaway from someone else's farm is theirs to catch.
+			local ownerId = inst:GetAttribute("OwnerUserId")
+			if ownerId and ownerId ~= player.UserId then
+				continue
+			end
 			if (localCooldown[inst] or 0) <= now then
 				local pivot = inst:GetPivot().Position
 				local d = flat(pivot - root.Position).Magnitude

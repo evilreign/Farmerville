@@ -21,6 +21,12 @@
 --     segments: { { id = any, a = Vector2, b = Vector2 } }
 --     returns { enclosed = boolean, area = number (square studs),
 --               boundaryIds = { id } } -- sections that wall the pen in
+--
+--   FenceGraph.enclosureAt(graph, x, z)   -- graph = FenceGraph.build(segments)
+--     returns the pen a point is in: { key = string, area = number,
+--       boundaryIds = { id }, loops = { { Vector2 } } }, or nil when the point
+--       is not fenced in. loops[1] is the outer wall, the rest are holes. Two
+--       points are in the same pen exactly when their keys are equal.
 
 local FenceGraph = {}
 
@@ -417,6 +423,8 @@ function FenceGraph.build(segments: { any })
 	end
 
 	return {
+		xs = vx,
+		ys = vy,
 		faces = faces,
 		heFace = heFace,
 		edgeIds = edgeIds,
@@ -489,6 +497,44 @@ function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
 	end
 	local area, ids = describeFace(graph, bestFace)
 	return { enclosed = true, area = area, boundaryIds = ids }
+end
+
+-- The pen containing a point: the smallest bounded face around it (a smaller
+-- pen inside a bigger one wins, and the bigger one's area excludes it).
+function FenceGraph.enclosureAt(graph, x: number, z: number)
+	local best, bestArea = nil, math.huge
+	for f, face in graph.faces do
+		if face.bounded and face.area < bestArea and pointInLoop(x, z, graph.xs, graph.ys, face.loop) then
+			best, bestArea = f, face.area
+		end
+	end
+	if not best then
+		return nil
+	end
+	local area, ids = describeFace(graph, best)
+	local loops = {}
+	local function addLoop(loop: { number })
+		local points = {}
+		for _, v in loop do
+			table.insert(points, Vector2.new(graph.xs[v], graph.ys[v]))
+		end
+		table.insert(loops, points)
+	end
+	addLoop(graph.faces[best].loop)
+	for _, hole in graph.faces[best].holes do
+		addLoop(graph.faces[hole].loop)
+	end
+	local names = {}
+	for _, id in ids do
+		table.insert(names, tostring(id))
+	end
+	table.sort(names)
+	return {
+		key = string.format("%s:%d", table.concat(names, ","), math.floor(area * 10 + 0.5)),
+		area = area,
+		boundaryIds = ids,
+		loops = loops,
+	}
 end
 
 function FenceGraph.findEnclosure(segments: { any }, segmentId: any)

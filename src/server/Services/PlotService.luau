@@ -36,6 +36,9 @@ PlotService.FENCE_DEPTH = 1.2
 PlotService.BARN_BACK_GAP = 6
 PlotService.GROUND_SNAP = 0.15 -- requested heights within this of the ground snap flush to it
 PlotService.debugFills = nil :: { any }?
+-- Fires (player) whenever something on that player's plot is placed, moved,
+-- stored or upgraded, after the change is made.
+PlotService.LayoutChanged = Instance.new("BindableEvent")
 local CLAIM = WorldLayout.PLOT_MAX_SIZE
 local CLAIM_HALF = CLAIM / 2
 local SECTION = Catalog.FENCE_SECTION_LENGTH
@@ -71,6 +74,8 @@ type PlotState = {
 	records: { [string]: any },
 	models: { [string]: Model },
 	visualTier: number,
+	fences: { any }?, -- cached fence segments and graph, nil after a change
+	fenceGraph: any?,
 }
 
 local plots: { PlotState } = {}
@@ -571,6 +576,15 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
+-- Call after any change to what stands on a plot.
+local function layoutChanged(state: PlotState)
+	state.fences = nil
+	state.fenceGraph = nil
+	if state.owner then
+		PlotService.LayoutChanged:Fire(state.owner)
+	end
+end
+
 -------------------------------------------------------------------------------
 -- Plot lifecycle
 -------------------------------------------------------------------------------
@@ -696,6 +710,7 @@ function PlotService.claim(player: any): number?
 			warn("[PlotService] could not place saved item", rec.id, err)
 		end
 	end
+	layoutChanged(state)
 	hookCharacter(player)
 	Net.notify(player, string.format("Welcome to your farm on plot %d!", state.info.id), "success")
 	return state.info.id
@@ -723,6 +738,8 @@ function PlotService.release(player: any)
 	end
 	state.owner = nil
 	state.data = nil
+	state.fences = nil
+	state.fenceGraph = nil
 	refreshLand(state, 1)
 end
 
@@ -805,6 +822,7 @@ Net.register("Place", function(player, payload)
 	end
 	table.insert(data.items, rec)
 	spawnItem(state, rec)
+	layoutChanged(state)
 	return { ok = true, uid = rec.uid }
 end)
 
@@ -921,6 +939,7 @@ Net.register("PlaceFence", function(player, payload)
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
 	end
+	layoutChanged(state)
 	return { ok = true, uids = uids }
 end)
 
@@ -956,6 +975,7 @@ local function moveBarn(state: PlotState, cf: CFrame)
 	if state.barn then
 		state.barn:PivotTo(barnCF(state, new))
 	end
+	layoutChanged(state)
 	return { ok = true, moved = #moves }
 end
 
@@ -983,6 +1003,7 @@ Net.register("Move", function(player, payload)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
 	syncModel(state, rec)
+	layoutChanged(state)
 	return { ok = true }
 end)
 
@@ -1006,6 +1027,7 @@ Net.register("Store", function(player, payload)
 	removeRecordFromData(data, uid)
 	despawnItem(state, uid)
 	data.inventory[rec.id] = (data.inventory[rec.id] or 0) + 1
+	layoutChanged(state)
 	return { ok = true }
 end)
 
@@ -1025,6 +1047,7 @@ Net.register("UpgradeLand", function(player)
 	data.coins -= nextTier.cost
 	data.landTier = nextTier.tier
 	refreshLand(state, data.landTier)
+	layoutChanged(state)
 	return { ok = true }
 end)
 
@@ -1094,8 +1117,48 @@ Net.register("UpgradeBarn", function(player)
 		syncModel(state, m.rec)
 	end
 	spawnBarn(state)
+	layoutChanged(state)
 	return { ok = true }
 end)
+
+-- A plot's fence sections as segments { id, a, b } in plot-local XZ, and their
+-- FenceGraph. Worked out once and kept until something on the plot changes.
+local function fencesOf(state: PlotState): ({ any }, any)
+	local segments = state.fences
+	if not segments then
+		segments = {}
+		for _, r in state.records do
+			if Catalog.get(r.id).category == "Fence" then
+				local a, b = fenceEnds(r)
+				table.insert(segments, { id = r.uid, a = a, b = b })
+			end
+		end
+		state.fences = segments
+		state.fenceGraph = FenceGraph.build(segments)
+	end
+	return segments, state.fenceGraph
+end
+
+-- The player's fence sections (see fencesOf), or an empty list without a plot.
+function PlotService.fencesOf(player: any): { any }
+	local state = plotOf[player]
+	if not state then
+		return {}
+	end
+	local segments = fencesOf(state)
+	return segments
+end
+
+-- The pen around a plot-local point on the player's plot, or nil when the
+-- point isn't inside a closed fence. See FenceGraph.enclosureAt.
+function PlotService.penAt(player: any, x: number, z: number): any
+	local state = plotOf[player]
+	if not state then
+		return nil
+	end
+	local _, graph = fencesOf(state)
+	return FenceGraph.enclosureAt(graph, x, z)
+end
 
 -- Enclosure info for any fence section in any plot.
 function PlotService.getEnclosure(uid: string)
@@ -1109,14 +1172,8 @@ function PlotService.getEnclosure(uid: string)
 	if not state or Catalog.get(rec.id).category ~= "Fence" then
 		return nil
 	end
-	local segments = {}
-	for _, r in state.records do
-		if Catalog.get(r.id).category == "Fence" then
-			local a, b = fenceEnds(r)
-			table.insert(segments, { id = r.uid, a = a, b = b })
-		end
-	end
-	local result = FenceGraph.findEnclosure(segments, uid)
+	local _, graph = fencesOf(state)
+	local result = FenceGraph.findEnclosureInGraph(graph, uid)
 	local lowest = Catalog.get(rec.id)
 	if result.enclosed then
 		lowest = nil

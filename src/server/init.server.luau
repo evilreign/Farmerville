@@ -60,6 +60,7 @@ local ShopService = require(Services.ShopService)
 local PlotService = require(Services.PlotService)
 local AnimalService = require(Services.AnimalService)
 local ChaseService = require(Services.ChaseService)
+local FarmAnimalService = require(Services.FarmAnimalService)
 
 PlayerData.start()
 ShopService.init()
@@ -67,6 +68,7 @@ timed("Plots", PlotService.init)
 ShopService.start()
 AnimalService.start()
 timed("Wild animals", ChaseService.start)
+FarmAnimalService.start()
 
 -------------------------------------------------------------------------------
 -- Players (including anyone who joined while the world was building)
@@ -86,10 +88,12 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	PlotService.claim(player)
+	FarmAnimalService.load(player)
 	Net.pushState(player)
 end
 
 local function onPlayerRemoving(player: Player)
+	FarmAnimalService.release(player)
 	PlotService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)

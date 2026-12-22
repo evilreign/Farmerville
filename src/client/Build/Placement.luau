@@ -124,6 +124,11 @@ local function baseExcludes(extra: { Instance }?): { Instance }
 	if clientFolder then
 		table.insert(list, clientFolder)
 	end
+	-- Animals wander: never build on top of one, and click what is behind it.
+	local animals = workspace:FindFirstChild("FarmAnimals")
+	if animals then
+		table.insert(list, animals)
+	end
 	if extra then
 		for _, inst in extra do
 			table.insert(list, inst)

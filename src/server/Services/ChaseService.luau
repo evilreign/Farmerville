@@ -6,6 +6,8 @@
 --   ChaseService.catchHandlers       array of fn(player, model) -> boolean, tried in order on a catch.
 --                                    The first to return true has dealt with it. If none does, the
 --                                    animal is new: it goes into the player's bag (AnimalService).
+--   ChaseService.setLoose(model, centre, radius)  a player's runaway joins the wild ones
+--   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnNear(player?)  Command Bar helper (server): a wild animal 26 studs ahead
 --
 -- What it does:
@@ -104,21 +106,6 @@ local function ignoreList(): { Instance }
 	return list
 end
 
--- Where clients see the animal right now. Mid-leg the server's pivot is still
--- at the leg's start (it only snaps at the ends; clients slide it in between).
-local function currentCF(animal: Model): CFrame
-	local start = animal:GetAttribute("MoveStart")
-	local from = animal:GetAttribute("MoveFrom")
-	local to = animal:GetAttribute("MoveTo")
-	local v = animal:GetAttribute("MoveSpeed")
-	if type(start) == "number" and typeof(from) == "Vector3" and typeof(to) == "Vector3" and type(v) == "number" then
-		local dur = (to - from).Magnitude / math.max(v, 0.01)
-		local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
-		return CFrame.new(from:Lerp(to, alpha)) * Animals.flatYaw(from, to)
-	end
-	return animal:GetPivot()
-end
-
 -- Cancels the snap Animals.moveTo schedules at the end of the current leg.
 local function cancelMove(animal: Model)
 	animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)
@@ -140,12 +127,12 @@ local function pickVariant(rng: Random): Model?
 	return all[rng:NextInteger(1, #all)]
 end
 
-local function startWander(model: Model, centre: Vector3)
+local function startWander(model: Model, centre: Vector3, radius: number?)
 	local stop = wanderStops[model]
 	if stop then
 		stop()
 	end
-	wanderStops[model] = Animals.wander(model, centre, ZONE_WANDER, function(x, z)
+	wanderStops[model] = Animals.wander(model, centre, radius or ZONE_WANDER, function(x, z)
 		return groundAt(x, z, centre.Y)
 	end)
 end
@@ -208,6 +195,20 @@ local function removeWild(model: Model)
 	end
 	model:Destroy()
 end
+
+-- A player's own animal has run off their farm (FarmAnimalService): it roams
+-- around `centre` like a wild one until its owner (its OwnerUserId attribute)
+-- wins the chase.
+function ChaseService.setLoose(model: Model, centre: Vector3, radius: number)
+	local profile = AnimalStats.get((model:GetAttribute("Variant") :: string?) or model.Name)
+	model:SetAttribute("AnimalSpeed", profile.speed)
+	model:SetAttribute("AnimalStrength", profile.strength)
+	CollectionService:AddTag(model, ChaseService.TAG)
+	startWander(model, centre, radius)
+end
+
+-- Takes a wild or loose animal out of the world.
+ChaseService.remove = removeWild
 
 local function buildZones()
 	local plots = WorldLayout.PLOTS
@@ -359,6 +360,10 @@ local function begin(player: Player, payload: any): any
 		return Net.fail("That animal can't be chased.")
 	end
 	local animal = inst :: Model
+	local ownerId = animal:GetAttribute("OwnerUserId")
+	if ownerId and ownerId ~= player.UserId then
+		return Net.fail("That animal belongs to " .. tostring(animal:GetAttribute("OwnerName")) .. ".")
+	end
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
@@ -378,7 +383,7 @@ local function begin(player: Player, payload: any): any
 		return Net.fail("No character.")
 	end
 	local _, size = animal:GetBoundingBox()
-	local here = currentCF(animal)
+	local here = Animals.currentCFrame(animal)
 	local apos = here.Position
 	local flatDist = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(apos.X, 0, apos.Z)).Magnitude
 	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 8 then
