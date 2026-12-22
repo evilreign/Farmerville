@@ -886,7 +886,8 @@ function Controller.start()
 	end
 	started = true
 	LeadRopes.start()
-	(Net.AnimalClaimed :: any):Connect(function(record)
+	local claimed = Net.AnimalClaimed :: any
+	claimed:Connect(function(record)
 		table.insert(pendingNames, record)
 		openNextName()
 	end)
