@@ -16,8 +16,8 @@
 -- out of the zone releases. TravelService.onTravel releases too. Outside
 -- World 1 (the farm world, admin spawns) a catch is claimed at once.
 --
--- The rope is a Beam from the player's hand to the animal's neck bone. It
--- doesn't pull anything: the server walks the animal after the player with
+-- The rope (tag FV_Lassoed, drawn by each client from the Blender rope
+-- pieces) runs from the player's hand to the animal's neck. It doesn't pull anything: the server walks the animal after the player with
 -- Animals.moveTo, so its Walk / Run clips play as usual.
 
 local CollectionService = game:GetService("CollectionService")
@@ -34,6 +34,8 @@ local Net = require(script.Parent.Net)
 
 local LeadService = {}
 
+LeadService.ROPE_TAG = "FV_Lassoed"
+
 export type Hooks = {
 	setLoose: (Model, Vector3, number) -> (), -- turns it wild again
 	remove: (Model) -> (), -- takes it out of the world
@@ -45,14 +47,13 @@ type Lead = {
 	variant: string,
 	size: number,
 	running: boolean,
-	rope: { Instance },
+	roped: boolean,
 }
 
 local FOLLOW_GAP = 3.5 -- studs between the player and the animal's near end
 local TICK = 0.25
 local SNAP_DISTANCE = 30 -- further behind than this: it catches up by appearing right behind
 local MAX_CLIP_RATE = 2 -- never trot faster than this many times its own Run speed (no gliding)
-local ROPE_COLOR = Color3.fromRGB(150, 108, 62)
 
 local hooks: Hooks? = nil
 local leads: { [Player]: Lead } = {}
@@ -73,64 +74,11 @@ local function lengthOf(animal: Model): number
 	return math.max(size.X, size.Z)
 end
 
--- The neck (or head) bone, else an attachment at the front top of the body.
-local function neckOf(animal: Model): Attachment?
-	local best: Attachment? = nil
-	for _, d in animal:GetDescendants() do
-		if d:IsA("Bone") then
-			local n = string.lower(d.Name)
-			if string.find(n, "neck") then
-				return d
-			elseif not best and string.find(n, "head") then
-				best = d
-			end
-		end
-	end
-	if best then
-		return best
-	end
-	local part = animal.PrimaryPart or animal:FindFirstChildWhichIsA("BasePart", true)
-	if not part then
-		return nil
-	end
-	local cf, size = animal:GetBoundingBox()
-	local pivot = animal:GetPivot()
-	local front = cf.Position + pivot.LookVector * size.Z * 0.35 + Vector3.yAxis * size.Y * 0.3
-	local a = Instance.new("Attachment")
-	a.Name = "FV_LassoNeck"
-	a.WorldPosition = front
-	a.Parent = part
-	return a
-end
-
+-- The rope is drawn by every client (src/client/Chase/LeadRopes.luau) from
+-- the Blender rope pieces, for each animal with this tag and LedBy set.
 local function makeRope(lead: Lead)
-	local char = lead.player.Character
-	local hand = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
-	local neck = neckOf(lead.animal)
-	if not hand or not hand:IsA("BasePart") or not neck then
-		return
-	end
-	local grip = Instance.new("Attachment")
-	grip.Name = "FV_LassoGrip"
-	grip.Position = Vector3.new(0, -hand.Size.Y * 0.4, 0)
-	grip.Parent = hand
-	local beam = Instance.new("Beam")
-	beam.Name = "FV_Lasso"
-	beam.Attachment0 = grip
-	beam.Attachment1 = neck
-	beam.Color = ColorSequence.new(ROPE_COLOR)
-	beam.Width0 = 0.14
-	beam.Width1 = 0.14
-	beam.FaceCamera = true
-	beam.Segments = 12
-	beam.LightInfluence = 1
-	beam.Texture = ""
-	beam.Transparency = NumberSequence.new(0)
-	beam.Parent = hand
-	lead.rope = { grip, beam }
-	if neck.Name == "FV_LassoNeck" then
-		table.insert(lead.rope, neck)
-	end
+	CollectionService:AddTag(lead.animal, LeadService.ROPE_TAG)
+	lead.roped = true
 end
 
 local function stop(lead: Lead)
@@ -138,11 +86,11 @@ local function stop(lead: Lead)
 	if leads[lead.player] == lead then
 		leads[lead.player] = nil
 	end
-	for _, inst in lead.rope do
-		inst:Destroy()
-	end
-	table.clear(lead.rope)
 	local animal = lead.animal
+	if lead.roped then
+		lead.roped = false
+		CollectionService:RemoveTag(animal, LeadService.ROPE_TAG)
+	end
 	if animal.Parent then
 		animal:SetAttribute("LedBy", nil)
 	end
@@ -208,7 +156,7 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 	if old then
 		LeadService.release(player)
 	end
-	local lead: Lead = { player = player, animal = animal, variant = variant, size = size, running = true, rope = {} }
+	local lead: Lead = { player = player, animal = animal, variant = variant, size = size, running = true, roped = false }
 	leads[player] = lead
 	-- Keeps clearCrowd and spawn caps off it (it is still marked Caught).
 	animal:SetAttribute("LedBy", player.UserId)

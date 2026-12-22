@@ -42,6 +42,7 @@ local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
 local Lasso = require(script.Parent.Lasso)
+local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 
 local Controller = {}
@@ -884,6 +885,7 @@ function Controller.start()
 		return
 	end
 	started = true
+	LeadRopes.start()
 	(Net.AnimalClaimed :: any):Connect(function(record)
 		table.insert(pendingNames, record)
 		openNextName()
