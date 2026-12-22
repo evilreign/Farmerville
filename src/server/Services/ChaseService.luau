@@ -554,7 +554,7 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 				end
 				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, math.min(CROWD_OUTER + try * 5, CROWD_FURTHEST)))
 			end
-			local ok, model = pcall(function()
+			local ok, model = pcall(function(): Model?
 				if not usable(at) then
 					return nil
 				end
