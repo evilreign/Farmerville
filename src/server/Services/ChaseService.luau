@@ -500,7 +500,8 @@ end
 -- The admin panel's crowd (AdminService).
 local CROWD_INNER, CROWD_OUTER = 12, 75 -- studs from the centre
 local CROWD_WALL_GAP = -8 -- floorDistance: this far inside the valley's edge
-local CROWD_TRIES = 60 -- other spots to try, each a bit further out
+local CROWD_TRIES = 300 -- other spots to try, each a bit further out up to CROWD_FURTHEST
+local CROWD_FURTHEST = 300
 local CROWD_PER_STEP = 4
 local crowd: { [Model]: boolean } = {}
 local crowdPending = 0
@@ -558,7 +559,7 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 				if usable(at) then
 					break
 				end
-				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, CROWD_OUTER + try * 5))
+				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, math.min(CROWD_OUTER + try * 5, CROWD_FURTHEST)))
 			end
 			local ok, model = pcall(function()
 				if not usable(at) then
