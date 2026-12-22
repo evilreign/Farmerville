@@ -473,7 +473,7 @@ local function place(player: any, payload: any): any
 	local cf = Net.check.cframe(payload.cframe)
 	local rec = uid and AnimalService.find(player, uid)
 	if not rec or not cf then
-		return Net.fail("That animal isn't in your bag.")
+		return Net.fail("That animal isn't in your inventory.")
 	end
 	if rec.placed then
 		return Net.fail(rec.name .. " is already out.")
@@ -553,7 +553,7 @@ local function caught(player: any, model: Model): boolean
 		model:SetAttribute("AnimalUid", nil) -- ChaseService fades the model out
 		PlayerData.markDirty(player)
 		Net.pushState(player)
-		Net.notify(player, "You got " .. a.rec.name .. " back! It's in your bag.", "success")
+		Net.notify(player, "You got " .. a.rec.name .. " back! It's in your inventory.", "success")
 	end
 	return true
 end

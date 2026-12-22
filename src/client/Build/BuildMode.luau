@@ -204,7 +204,7 @@ local function storeSelected()
 	s.busy = false
 	if result.ok then
 		local item = itemId and Catalog.get(itemId)
-		notify("Stored " .. (if item then item.name else "item") .. " in your bag.", "success")
+		notify("Stored " .. (if item then item.name else "item") .. " in your inventory.", "success")
 		deselect()
 	end
 end

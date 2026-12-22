@@ -65,7 +65,7 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Food" then
 		table.insert(lines, string.format("Food tier: %s", stats.foodTier or item.rarity or "Common"))
-		table.insert(lines, "Per portion · kept in your bag")
+		table.insert(lines, "Per portion · kept in your inventory")
 	elseif item.category == "Decoration" then
 		table.insert(lines, string.format("Theme: %s", item.theme or "Decor"))
 		table.insert(lines, "Footprint " .. footprint(item))
