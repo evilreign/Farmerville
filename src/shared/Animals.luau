@@ -381,6 +381,10 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	else
 		model.WorldPivot = wanted
 	end
+	-- Streams in and out as a whole. Otherwise the model reaches a client long
+	-- before its mesh and bones do (World 1 is 5000 studs away), and a clip
+	-- started on the empty model may never move the bones: the animal glides.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Species", species)
 	-- Speed and strength are per species (Animals.stats); only size varies.
 	model:SetAttribute("Size", size or 1)

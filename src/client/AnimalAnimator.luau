@@ -9,6 +9,14 @@
 -- registered with AnimationClipProvider (that only works in Studio; publish
 -- the clips before going live, docs/ANIMALS.md).
 --
+-- Animals pass straight through each other: they have no collisions, and
+-- AnimalNav leaves them out of what is in the way.
+--
+-- Workspace.ClientAnimatorThrottling is Disabled in default.project.json:
+-- with it on, Roblox updates the poses of animals that are small on screen
+-- less often when many are near, while this script still slides them every
+-- frame, so they seem to glide.
+--
 -- Cost control:
 --   * Animals further than ANIMATE_DISTANCE from the camera are skipped and
 --     their tracks stopped. They still end up in the right spot because the
@@ -68,15 +76,19 @@ function AnimalAnimator.setOverride(model: Model, fn: Override?)
 	overrides[model] = fn
 end
 
-local animationCache: { [string]: Animation | false } = {}
+local RETRY = 3 -- seconds before looking again for a clip that wasn't there
+local animationCache: { [string]: Animation } = {}
+local retryAt: { [string]: number } = {} -- it may just not have replicated yet
 local warned: { [string]: boolean } = {}
 
 -- Shared Animation object for species/clip, or nil if the clip isn't available.
 local function animationFor(species: string, clip: string): Animation?
 	local key = species .. "_" .. clip
 	local cached = animationCache[key]
-	if cached ~= nil then
-		return if cached then cached else nil
+	if cached then
+		return cached
+	elseif os.clock() < (retryAt[key] or 0) then
+		return nil
 	end
 	local source = Animals.clipSource(species, clip)
 	local id: string? = nil
@@ -94,7 +106,7 @@ local function animationFor(species: string, clip: string): Animation?
 		end
 	end
 	if not id then
-		animationCache[key] = false
+		retryAt[key] = os.clock() + RETRY
 		if not warned[key] then
 			warned[key] = true
 			warn("[Farmerville] No animation for " .. key .. " (docs/ANIMALS.md, import steps)")
@@ -150,7 +162,9 @@ end
 local function play(e: Entry, clip: string, rate: number)
 	if e.current == clip then
 		local t = e.tracks[clip]
-		if t and math.abs(t.Speed - rate) > 0.02 then
+		if t and not t.IsPlaying and not Animals.ONE_SHOT[clip] then
+			t:Play(FADE, 1, rate) -- a loop that something else stopped
+		elseif t and math.abs(t.Speed - rate) > 0.02 then
 			t:AdjustSpeed(rate)
 		end
 		return
@@ -258,7 +272,7 @@ local function step(dt: number)
 		if now >= e.nextCheck or (override and not e.active) then
 			e.nextCheck = now + CHECK_INTERVAL * (0.8 + math.random() * 0.4)
 			local near = override ~= nil or (model:GetPivot().Position - camPos).Magnitude < ANIMATE_DISTANCE
-			if near and not e.active then
+			if near and not e.active and model:FindFirstChildWhichIsA("Bone", true) then
 				e.active = true
 				e.animator = e.animator or findAnimator(model)
 			elseif not near and e.active then
