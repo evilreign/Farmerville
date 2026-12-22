@@ -23,6 +23,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -98,6 +100,23 @@ falls back to a point on the market lane.
 Shop NPCs live under `Workspace.Market.NPCs`. Each has a `ProximityPrompt`
 with attribute `ShopId` (see `src/shared/Config/Shops.luau`). The client listens
 to `ProximityPromptService.PromptTriggered` and opens the matching shop window.
+
+## Worlds and tickets
+
+Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worlds.luau`.
+
+| action | payload | extra result fields |
+|---|---|---|
+| `UsePortal` | `{ worldId }` 0 is the farm world. Only within 40 studs of a portal | – |
+| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone | – |
+
+- There is no action for using a ticket. The zone barrier's server code calls
+  `TicketService.trySpend(player, worldId, zoneId)` as the player walks in.
+- The Player attributes `TicketsZone1` to `TicketsZone3` mirror the World 1 tickets.
+- `TravelService.onTravel(fn)` runs `fn(player, fromWorldId, toWorldId)` just before a
+  player changes world, through the portal or the Home and Market buttons.
+- Portals are Models tagged `FV_WorldPortal` with the attribute `WorldId`, in
+  `Workspace.World.Portal`.
 
 ## Chase actions (docs/CHASE.md)
 

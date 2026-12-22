@@ -62,6 +62,8 @@ local AnimalService = require(Services.AnimalService)
 local ChaseService = require(Services.ChaseService)
 local WaterService = require(Services.WaterService)
 local FarmAnimalService = require(Services.FarmAnimalService)
+local TravelService = require(Services.TravelService)
+local TicketService = require(Services.TicketService)
 
 PlayerData.start()
 ShopService.init()
@@ -71,6 +73,9 @@ WaterService.start()
 AnimalService.start()
 timed("Wild animals", ChaseService.start)
 FarmAnimalService.start()
+TravelService.start()
+TicketService.start()
+timed("Portals", require(script.World.Portal).ensure)
 
 -------------------------------------------------------------------------------
 -- Players (including anyone who joined while the world was building)
@@ -91,12 +96,14 @@ local function onPlayerAdded(player: Player)
 	end
 	PlotService.claim(player)
 	FarmAnimalService.load(player)
+	TicketService.load(player)
 	Net.pushState(player)
 end
 
 local function onPlayerRemoving(player: Player)
 	FarmAnimalService.release(player)
 	PlotService.release(player)
+	TravelService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)
 	handled[player] = nil

@@ -36,6 +36,8 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Key | What it does |
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
+| Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
+| Walk up to Tilly beside the portal, press **E** | Buy zone tickets |
 | **I** | Inventory: pick an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
 | **H** | Teleport to your plot |

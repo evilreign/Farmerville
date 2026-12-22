@@ -21,6 +21,7 @@
 --     Nature   (Folder: Trees, Bushes, Flowers, Grass, Rocks, Boundary)
 --     Village  (Folder of Folders of object Models)
 --     Market   (Folder of Folders of object Models)
+--     Portal   (Folder: the portal and ticket booth of every world)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --
 -- After building, a structure pass is the safety net: any Model that only
@@ -46,22 +47,23 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r9 (edge rocks, barn on the drawn ground)"
+WorldBuilder.VERSION = "2026-12-22 r10 (world portal and ticket seller)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
-WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market" }
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "Portal" }
 -- Where each builder's output ends up inside World.
 -- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
 	Nature = "Nature",
 	Village = "Village",
 	Market = "Market",
+	Portal = "Portal",
 }
 
 -- Group names builders commonly use for containers (always Folders).
 WorldBuilder.CONTAINER_NAMES = {
-	Nature = true, Village = true, Market = true, Spawn = true,
+	Nature = true, Village = true, Market = true, Portal = true, Spawn = true,
 	Trees = true, Bushes = true, Flowers = true, Grass = true, Rocks = true, Boulders = true,
 	GrassTufts = true, Boundary = true,
 	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true,

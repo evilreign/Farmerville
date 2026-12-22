@@ -1,0 +1,139 @@
+--!strict
+-- The worlds behind the portal, their zones and the tickets that open them.
+--
+-- World 0 is the farm world (the market and the plots). The other worlds are
+-- areas of the same place, reached through the portal. A zone's barrier takes
+-- one of that zone's tickets each time a player walks in (TicketService).
+--
+-- To open a new world or zone, set open = true. Prices are placeholders:
+-- change them here and nowhere else.
+
+export type Zone = {
+	id: number,
+	name: string,
+	price: number, -- coins per ticket
+	open: boolean, -- false = "Coming soon", no tickets sold
+	blurb: string,
+}
+export type World = {
+	id: number,
+	name: string,
+	theme: string,
+	blurb: string,
+	open: boolean, -- false = "Coming soon" in the portal
+	color: Color3,
+	zones: { Zone },
+}
+
+local Worlds = {}
+
+Worlds.HOME = 0
+Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
+
+Worlds.TICKET_SELLER = {
+	name = "Tilly",
+	title = "Zone Tickets",
+	tagline = "One ticket gets you into a zone once. You can carry 3 at a time.",
+	accent = Color3.fromRGB(96, 156, 208),
+}
+
+Worlds.LIST = {
+	{
+		id = 0,
+		name = "Farmerville",
+		theme = "Home",
+		blurb = "The farmers market and everyone's farms.",
+		open = true,
+		color = Color3.fromRGB(232, 178, 84),
+		zones = {},
+	},
+	{
+		id = 1,
+		name = "World 1",
+		theme = "Meadow",
+		blurb = "Catch wild meadow animals in the valley.",
+		open = true,
+		color = Color3.fromRGB(112, 184, 92),
+		zones = {
+			{ id = 1, name = "Zone 1", price = 500, open = true, blurb = "The meadow valley" },
+			{ id = 2, name = "Zone 2", price = 2500, open = false, blurb = "Further into the wild" },
+			{ id = 3, name = "Zone 3", price = 10000, open = false, blurb = "Where few have been" },
+		},
+	},
+	{
+		id = 2,
+		name = "World 2",
+		theme = "Unexplored",
+		blurb = "Nobody has mapped this one yet.",
+		open = false,
+		color = Color3.fromRGB(232, 140, 72),
+		zones = {},
+	},
+	{
+		id = 3,
+		name = "World 3",
+		theme = "Unexplored",
+		blurb = "Strange lights have been seen here.",
+		open = false,
+		color = Color3.fromRGB(158, 122, 200),
+		zones = {},
+	},
+} :: { World }
+
+function Worlds.get(worldId: any): World?
+	for _, world in Worlds.LIST do
+		if world.id == worldId then
+			return world
+		end
+	end
+	return nil
+end
+
+function Worlds.zone(worldId: any, zoneId: any): Zone?
+	local world = Worlds.get(worldId)
+	if world then
+		for _, zone in world.zones do
+			if zone.id == zoneId then
+				return zone
+			end
+		end
+	end
+	return nil
+end
+
+-- Key of a zone's tickets in saved data and in PlayerState.tickets.
+function Worlds.ticketKey(worldId: number, zoneId: number): string
+	return worldId .. "_" .. zoneId
+end
+
+function Worlds.ticketTotal(tickets: { [string]: number }): number
+	local total = 0
+	for _, count in tickets do
+		total += count
+	end
+	return total
+end
+
+-- A clean copy of saved tickets: known zones only, never more than the limit.
+function Worlds.cleanTickets(raw: any): { [string]: number }
+	local out = {}
+	local room = Worlds.MAX_TICKETS
+	if type(raw) == "table" then
+		for _, world in Worlds.LIST do
+			for _, zone in world.zones do
+				local key = Worlds.ticketKey(world.id, zone.id)
+				local count = raw[key]
+				if type(count) == "number" and count == count and count >= 1 then
+					local kept = math.min(math.floor(count), room)
+					if kept > 0 then
+						out[key] = kept
+						room -= kept
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+return Worlds

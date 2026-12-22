@@ -21,12 +21,14 @@ local Ground = require(Shared.Util.Ground)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
+local Worlds = require(Config.Worlds)
 local Shops = require(Config.Shops)
 local Models = require(Shared.Models)
 local FenceGraph = require(Shared.FenceGraph)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local TravelService = require(script.Parent.TravelService)
 
 local PlotService = {}
 
@@ -679,6 +681,7 @@ local function moveCharacter(player: any, cf: CFrame): boolean
 	if typeof(character) ~= "Instance" or not character:IsA("Model") then
 		return false
 	end
+	TravelService.leaving(player, Worlds.HOME) -- every spot below is in the farm world
 	local groundPoint = cf.Position - Vector3.new(0, 3, 0)
 	character:PivotTo(Ground.characterCFrame(character, groundPoint, cf.LookVector))
 	return true

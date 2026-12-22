@@ -15,17 +15,18 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Water` and `assets/UI`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water` and `assets/UI`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
-     `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Trough_…`,
+     `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Portal_…`, `Trough_…`,
      `Bucket_…`, `Well_…`, `UI_…`.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
    (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 8 water files (6 troughs,
-   the bucket and the farm well) and 2 UI pictures (`UI_BagInterior`,
+   the bucket and the farm well), 3 portal files (`Portal_Arch`,
+   `Stall_Tickets`, `NPC_Tickets`) and 2 UI pictures (`UI_BagInterior`,
    `UI_InventoryIcons`).
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
    creek was removed); skip them, or delete them from
@@ -43,7 +44,7 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    (`Trees`, `Bushes`, `Flowers`, `Grass`, `Rocks`, `Lamps`, `Buildings`,
-   `Stalls`, `Props`, `NPCs`, `Water`, `UI`) and turns on see-through edges for leaves,
+   `Stalls`, `Props`, `NPCs`, `Portal`, `Water`, `UI`) and turns on see-through edges for leaves,
    petals, grass and glass.
 5. Leaves, petals and grass show dark boxes around them in the import window
    and right after import. That is expected: step 4 fixes it. If any still
@@ -121,6 +122,18 @@ How the village/market assets are used:
 versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
+
+## World portal
+
+`Portal_Arch`, `Stall_Tickets` and `NPC_Tickets` are made by
+`assets/blender/portal.py` and placed by `src/server/World/Portal.luau`. Until
+they are imported, simple part-built versions stand in.
+
+- Keep the mesh names. The game makes `Runes`, `Crystals` and every `Swirl…`
+  part glow (Neon), spins `SwirlArms1`, `SwirlArms2` and `SwirlArms3` round
+  `SwirlCore`, and adds the particles itself.
+- `Crystals`, `Sign` and `Tickets` sit on the front of their model. The game
+  uses them to turn each one the right way round.
 
 ## UI pictures
 

@@ -1,0 +1,178 @@
+-- TravelService: moving players between worlds through the portal.
+--
+--   TravelService.travel(player, worldId) -> (ok, message?)   0 = the farm world
+--   TravelService.worldOf(player) -> number     the world the player stands in
+--   TravelService.isReady(worldId) -> boolean   open, and really built
+--   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
+--       before a player changes world, also by the Home and Market buttons
+--   TravelService.leaving(player, toWorldId)    fires it for other teleports
+--
+-- World 1's own spots come from Shared/Config/World1Layout (ARRIVAL_CFRAME,
+-- PORTAL_CFRAME, SELLER_CFRAME: on the ground, LookVector = front).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local Config = Shared.Config
+local Ground = require(Shared.Util.Ground)
+local WorldLayout = require(Config.WorldLayout)
+local Worlds = require(Config.Worlds)
+
+local Net = require(script.Parent.Net)
+
+local TravelService = {}
+
+TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
+TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
+
+export type Spots = { arrival: CFrame, portal: CFrame, seller: CFrame }
+
+-- Where a world's portal, ticket seller and arrival spot are (nil: no such world yet).
+function TravelService.spots(worldId: number): Spots?
+	if worldId == Worlds.HOME then
+		return { arrival = WorldLayout.PORTAL_ARRIVAL_CFRAME, portal = WorldLayout.PORTAL_CFRAME, seller = WorldLayout.TICKET_SELLER_CFRAME }
+	end
+	local module = Config:FindFirstChild("World" .. worldId .. "Layout")
+	if module then
+		local layout = require(module) :: any
+		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME, seller = layout.SELLER_CFRAME }
+	end
+	return nil
+end
+
+-- A world can be in the code but missing from an older baked place. Never send
+-- anyone where there is no ground to stand on.
+local ready: { [number]: boolean } = {}
+function TravelService.isReady(worldId: number): boolean
+	local world = Worlds.get(worldId)
+	if not (world and world.open) then
+		return false
+	end
+	if not ready[worldId] then
+		local spots = TravelService.spots(worldId)
+		local hit = spots and Workspace:Raycast(spots.arrival.Position + Vector3.new(0, 6, 0), Vector3.new(0, -16, 0))
+		ready[worldId] = hit ~= nil
+	end
+	return ready[worldId]
+end
+
+local function rootOf(player: any): (Model?, BasePart?)
+	local character = player.Character
+	if not character or not character.Parent then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or (humanoid and humanoid.Health <= 0) then
+		return nil, nil
+	end
+	return character, root
+end
+
+-- Worlds are thousands of studs apart, so the nearest portal decides.
+function TravelService.worldOf(player: any): number
+	local _, root = rootOf(player)
+	local best, bestDistance = Worlds.HOME, math.huge
+	if root then
+		for _, world in Worlds.LIST do
+			local spots = TravelService.spots(world.id)
+			local distance = if spots then (spots.portal.Position - root.CFrame.Position).Magnitude else math.huge
+			if distance < bestDistance then
+				best, bestDistance = world.id, distance
+			end
+		end
+	end
+	return best
+end
+
+local listeners: { (any, number, number) -> () } = {}
+function TravelService.onTravel(fn: (any, number, number) -> ())
+	table.insert(listeners, fn)
+end
+
+function TravelService.leaving(player: any, toWorldId: number)
+	local from = TravelService.worldOf(player)
+	if from == toWorldId then
+		return
+	end
+	for _, fn in listeners do
+		local ok, err = pcall(fn, player, from, toWorldId)
+		if not ok then
+			warn("[Travel] onTravel listener failed: " .. tostring(err))
+		end
+	end
+end
+
+local travelling: { [any]: boolean } = {}
+
+function TravelService.travel(player: any, worldId: number): (boolean, string?)
+	local world = Worlds.get(worldId)
+	if not world then
+		return false, "That world doesn't exist."
+	end
+	if not TravelService.isReady(worldId) then
+		return false, world.name .. " isn't open yet."
+	end
+	if travelling[player] then
+		return false, "You're already on your way."
+	end
+	if not rootOf(player) then
+		return false, "You can't travel right now."
+	end
+	local arrival = (TravelService.spots(worldId) :: Spots).arrival
+	travelling[player] = true
+	pcall(function()
+		player:RequestStreamAroundAsync(arrival.Position, TravelService.STREAM_TIMEOUT)
+	end)
+	travelling[player] = nil
+	-- They may have died or left while the area was streaming in.
+	local character = rootOf(player)
+	if not character then
+		return false, "You can't travel right now."
+	end
+	TravelService.leaving(player, worldId)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Sit = false
+	end
+	character:PivotTo(Ground.characterCFrame(character, arrival.Position, arrival.LookVector))
+	return true, nil
+end
+
+Net.register("UsePortal", function(player, payload)
+	local worldId = Net.check.int(payload.worldId, 0, 100)
+	if not worldId then
+		return Net.fail("That world doesn't exist.")
+	end
+	local here = TravelService.worldOf(player)
+	if worldId == here then
+		return Net.fail("You're already here.")
+	end
+	local _, root = rootOf(player)
+	local spots = TravelService.spots(here) :: Spots
+	if not root or (root.CFrame.Position - spots.portal.Position).Magnitude > TravelService.PORTAL_REACH then
+		return Net.fail("Walk up to the portal first.")
+	end
+	local ok, message = TravelService.travel(player, worldId)
+	if not ok then
+		return Net.fail(message :: string)
+	end
+	return { ok = true, noStateChange = true }
+end)
+
+function TravelService.start()
+	Net.addStateProvider(function(_player, state)
+		-- String keys, because a table with gaps doesn't survive a remote.
+		state.worlds = {}
+		for _, world in Worlds.LIST do
+			state.worlds[tostring(world.id)] = TravelService.isReady(world.id)
+		end
+	end)
+end
+
+function TravelService.release(player: any)
+	travelling[player] = nil
+end
+
+return TravelService
