@@ -59,11 +59,13 @@ local PlayerData = require(Services.PlayerData)
 local ShopService = require(Services.ShopService)
 local PlotService = require(Services.PlotService)
 local ChaseService = require(Services.ChaseService)
+local WaterService = require(Services.WaterService)
 
 PlayerData.start()
 ShopService.init()
 timed("Plots", PlotService.init)
 ShopService.start()
+WaterService.start()
 timed("Wild animals", ChaseService.start)
 
 -------------------------------------------------------------------------------

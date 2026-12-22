@@ -19,6 +19,7 @@ local Hud = require(script.Parent.UI.Hud)
 local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
+local WaterUI = require(script.Parent.UI.WaterUI)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
@@ -124,6 +125,8 @@ function App.start(player: Player?)
 	end)
 	BuildMode.Changed:Connect(function(active)
 		Hud.setBuildActive(active)
+		-- E rotates in build mode, so it must not also fill buckets or open shops
+		ProximityPromptService.Enabled = not active
 		if active then
 			EnclosurePopup.hide()
 		end
@@ -220,6 +223,7 @@ function App.start(player: Player?)
 		EnclosurePopup.hide()
 	end)
 
+	WaterUI.start(localPlayer)
 	Animator.start()
 	AnimalAnimator.start()
 	Chase.start()

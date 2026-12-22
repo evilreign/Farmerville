@@ -1,0 +1,105 @@
+--!strict
+-- The water system's numbers: troughs, buckets and how fast water moves.
+-- The meshes come from assets/blender/water.py. WaterService runs the rules.
+
+local Water = {}
+
+export type Trough = {
+	id: string,
+	name: string,
+	price: number,
+	capacity: number,
+	size: Vector3, -- exactly the mesh's size, so it is placed unscaled
+	asset: string,
+	-- Inside of the basin, for the water surface: length (X) and width (Z) at
+	-- the floor and when full, and the heights of both.
+	basin: { floor: Vector2, full: Vector2, floorY: number, fullY: number, round: boolean? },
+	color: Color3, -- for the stand-in built from parts until the mesh is imported
+	material: Enum.Material,
+	description: string,
+}
+
+Water.TROUGHS = {
+	{
+		id = "trough_plastic", name = "Plastic Trough", price = 500, capacity = 200,
+		size = Vector3.new(6.565, 2.2, 3.1), asset = "Trough_Plastic",
+		basin = { floor = Vector2.new(5.1, 2.2), full = Vector2.new(5.4, 2.5), floorY = 0.32, fullY = 1.9 },
+		color = Color3.fromRGB(68, 142, 210), material = Enum.Material.SmoothPlastic,
+		description = "A light moulded tub with carry grips.",
+	},
+	{
+		id = "trough_wooden", name = "Wooden Trough", price = 1500, capacity = 600,
+		size = Vector3.new(7.8, 2.65, 3.66), asset = "Trough_Wooden",
+		basin = { floor = Vector2.new(6.66, 2.5), full = Vector2.new(6.66, 2.5), floorY = 0.82, fullY = 2.25 },
+		color = Color3.fromRGB(176, 128, 86), material = Enum.Material.Wood,
+		description = "Oak planks strapped with iron.",
+	},
+	{
+		id = "trough_aluminum", name = "Aluminum Trough", price = 4000, capacity = 1500,
+		size = Vector3.new(10.435, 2.6, 4.53), asset = "Trough_Aluminum",
+		basin = { floor = Vector2.new(9.45, 3.85), full = Vector2.new(9.45, 3.85), floorY = 0.27, fullY = 2.3, round = true },
+		color = Color3.fromRGB(190, 200, 210), material = Enum.Material.Metal,
+		description = "A ribbed stock tank that never rusts.",
+	},
+	{
+		id = "trough_concrete", name = "Concrete Trough", price = 9000, capacity = 3000,
+		size = Vector3.new(12, 2.8, 5.188), asset = "Trough_Concrete",
+		basin = { floor = Vector2.new(10.25, 3.25), full = Vector2.new(10.6, 3.6), floorY = 0.77, fullY = 2.5 },
+		color = Color3.fromRGB(184, 181, 177), material = Enum.Material.Concrete,
+		description = "Thick cast walls that shrug off big animals.",
+	},
+	{
+		id = "trough_gilded", name = "Gilded Wooden Trough", price = 25000, capacity = 5000,
+		size = Vector3.new(12.65, 3.8, 4.85), asset = "Trough_Gilded",
+		basin = { floor = Vector2.new(11.05, 3.25), full = Vector2.new(11.3, 3.5), floorY = 1.17, fullY = 2.95 },
+		color = Color3.fromRGB(214, 164, 72), material = Enum.Material.Wood,
+		description = "Dark walnut bound in gold.",
+	},
+	{
+		id = "trough_marble", name = "Marble Trough", price = 60000, capacity = 8000,
+		size = Vector3.new(14.8, 3.7, 5.8), asset = "Trough_Marble",
+		basin = { floor = Vector2.new(12.75, 3.75), full = Vector2.new(13.1, 4.1), floorY = 1.52, fullY = 3.35 },
+		color = Color3.fromRGB(240, 240, 242), material = Enum.Material.Marble,
+		description = "Carved white marble on twin pedestals.",
+	},
+} :: { Trough }
+
+Water.TROUGHS_BY_ID = {} :: { [string]: Trough }
+for _, t in Water.TROUGHS do
+	Water.TROUGHS_BY_ID[t.id] = t
+end
+
+-- What saves from before the six troughs turn into: the new trough nearest in
+-- price, never a cheaper one unless nothing dearer exists.
+Water.REPLACED = {
+	water_bucket = "trough_plastic",
+	water_trough_small = "trough_wooden",
+	water_trough_stone = "trough_aluminum",
+	water_rain_barrel = "trough_aluminum",
+	water_auto = "trough_concrete",
+	water_pump = "trough_gilded",
+	water_spring = "trough_marble",
+} :: { [string]: string }
+
+-- Buckets, by tier. Upgrades go at the end of this list.
+export type Bucket = {
+	tier: number,
+	name: string,
+	capacity: number,
+	fillRate: number, -- units per second at the well
+	pourRate: number, -- units per second into a trough
+	asset: string,
+	color: Color3,
+}
+
+Water.BUCKETS = {
+	{ tier = 1, name = "Plastic Bucket", capacity = 100, fillRate = 12.5, pourRate = 50, asset = "Bucket_Plastic", color = Color3.fromRGB(220, 80, 68) },
+} :: { Bucket }
+
+Water.WELL_ASSET = "Well_Farm"
+Water.WELL_REACH = 8 -- studs from the middle of the well
+Water.TROUGH_REACH = 6 -- studs beyond the end of a trough
+Water.PROMPT_TAG = "FV_WaterPrompt" -- prompts that only their OwnerUserId may see
+Water.INACTIVE_MESSAGE = "Enclose a fence around the trough to activate it!"
+
+return Water

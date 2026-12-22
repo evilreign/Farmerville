@@ -43,7 +43,7 @@ local Shops: { Shop } = {
 		stall = 3,
 		title = "Wells & Troughs",
 		npcName = "Marina",
-		tagline = "Bigger tanks, smarter pumps. Keep your animals happy and watered.",
+		tagline = "Six troughs, from plastic to marble. Fence one in and fill it from your well.",
 		open = true,
 		accent = Color3.fromRGB(70, 130, 180),
 		outfit = { shirt = Color3.fromRGB(70, 130, 180), pants = Color3.fromRGB(60, 66, 80), skin = Color3.fromRGB(140, 96, 70) },

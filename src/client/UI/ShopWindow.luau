@@ -36,7 +36,7 @@ local CATEGORY_TITLES = {
 
 local CATEGORY_TIPS = {
 	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in units (1 unit = 4 x 4 studs). An enclosure counts as the lowest tier used in it.",
-	Water = "Water needs no rarity: bigger containers hold more and efficient ones make it last longer.",
+	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
 	Feeder = "Feeders hold food portions for your animals. Bigger feeders need refilling less often.",
 	Food = "Rarer animals need rarer food. Each tier also feeds every animal below it.",
 	Landscaping = "Paths, hedges, walls and trees are always in stock. Stack, rotate and move them freely in build mode.",

@@ -8,7 +8,8 @@
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
---     items = { { uid, id, x, y, z, yaw, len? } }  -- plot-local placed items
+--     items = { { uid, id, x, y, z, yaw, len?, water? } }  -- plot-local placed items
+--     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -21,6 +22,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
+local Water = require(Config.Water)
 
 local PlayerData = {}
 
@@ -31,7 +33,7 @@ PlayerData.LOAD_RETRIES = 4
 
 PlayerData.STARTER_GIFT = {
 	fence_t1 = 24,
-	water_trough_small = 1,
+	trough_plastic = 1,
 	feeder_trough = 1,
 	deco_hay_bale = 2,
 	deco_bench = 1,
@@ -101,6 +103,7 @@ function PlayerData.defaultData()
 		barnTier = 1,
 		barn = nil,
 		items = {},
+		bucket = { tier = 1, water = 0 },
 	}
 end
 
@@ -115,9 +118,10 @@ function PlayerData.sanitize(raw: any)
 	end
 	if type(raw.inventory) == "table" then
 		local inv = {}
-		for id, count in raw.inventory do
+		for savedId, count in raw.inventory do
+			local id = Water.REPLACED[savedId] or savedId
 			if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
-				inv[id] = math.floor(count)
+				inv[id] = (inv[id] or 0) + math.floor(count)
 			end
 		end
 		data.inventory = inv
@@ -139,7 +143,7 @@ function PlayerData.sanitize(raw: any)
 				and type(rec.uid) == "string"
 				and not seen[rec.uid]
 				and type(rec.id) == "string"
-				and Catalog.get(rec.id)
+				and Catalog.get(Water.REPLACED[rec.id] or rec.id)
 				and finite(rec.x)
 				and finite(rec.y)
 				and finite(rec.z)
@@ -147,10 +151,17 @@ function PlayerData.sanitize(raw: any)
 				and (rec.len == nil or (finite(rec.len) and rec.len > 0))
 			then
 				seen[rec.uid] = true
-				table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len })
+				local id = Water.REPLACED[rec.id] or rec.id
+				local trough = Water.TROUGHS_BY_ID[id]
+				local water = if trough and finite(rec.water) then math.clamp(rec.water, 0, trough.capacity) else nil
+				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, water = water })
 			end
 		end
 		data.items = items
+	end
+	if type(raw.bucket) == "table" and finite(raw.bucket.tier) and finite(raw.bucket.water) then
+		local tier = math.clamp(math.floor(raw.bucket.tier), 1, #Water.BUCKETS)
+		data.bucket = { tier = tier, water = math.clamp(raw.bucket.water, 0, Water.BUCKETS[tier].capacity) }
 	end
 	return data
 end
@@ -220,7 +231,7 @@ function PlayerData.serialize(data: any)
 	end
 	local items = {}
 	for _, rec in data.items do
-		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len })
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, water = rec.water })
 	end
 	return {
 		version = PlayerData.SCHEMA_VERSION,
@@ -230,6 +241,7 @@ function PlayerData.serialize(data: any)
 		barnTier = data.barnTier,
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
+		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		savedAt = os.time(),
 	}
 end

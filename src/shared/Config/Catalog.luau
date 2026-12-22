@@ -3,7 +3,7 @@
 --
 -- Categories:
 --   Fence       placed as straight runs inside a plot; joined runs make enclosures
---   Water       placeable water containers (no rarity: bigger / more efficient costs more)
+--   Water       placeable troughs (no rarity: bigger costs more)
 --   Feeder      placeable food containers
 --   Food        consumable food, kept in the inventory (not placed)
 --   Landscaping placeable paths, hedges, walls and plants (Builder's Yard)
@@ -13,6 +13,8 @@
 -- when placed with no rotation. Models are built to fit inside it, with the
 -- model pivot at the bottom centre.
 
+local Water = require(script.Parent.Water)
+
 local Catalog = {}
 
 export type Item = {
@@ -20,7 +22,7 @@ export type Item = {
 	name: string,
 	category: "Fence" | "Water" | "Feeder" | "Food" | "Landscaping" | "Decoration",
 	theme: string?, -- decorations only: which crate category it belongs to
-	rarity: string?, -- nil for water containers
+	rarity: string?, -- nil for troughs
 	price: number,
 	placeable: boolean,
 	size: Vector3,
@@ -66,29 +68,19 @@ for i, f in fences do
 end
 
 ---------------------------------------------------------------------------
--- Water containers: capacity is how much water it holds; efficiency is a
--- multiplier on how long that water lasts for animals.
+-- Troughs: defined in Config/Water.luau with the rest of the water system.
 ---------------------------------------------------------------------------
-local water = {
-	{ "water_bucket", "Wooden Water Bucket", 150, Vector3.new(3, 3, 3), 25, 1.0, "A banded oak bucket. Small but handy." },
-	{ "water_trough_small", "Timber Water Trough", 600, Vector3.new(8, 3, 4), 80, 1.0, "A plank trough for a small pen." },
-	{ "water_trough_stone", "Stone Water Trough", 1800, Vector3.new(12, 4, 5), 200, 1.1, "Carved granite. Keeps water cool and clean." },
-	{ "water_rain_barrel", "Rain Barrel Collector", 3500, Vector3.new(5, 8, 5), 150, 1.3, "Gutter-fed barrel that tops itself up." },
-	{ "water_auto", "Copper Auto-Waterer", 8000, Vector3.new(6, 6, 6), 300, 1.5, "Float-valve bowls that refill as animals drink." },
-	{ "water_pump", "Windmill Well Pump", 25000, Vector3.new(12, 30, 12), 800, 1.75, "A tall windmill that pumps groundwater into a tank." },
-	{ "water_spring", "Spring Reservoir", 75000, Vector3.new(16, 7, 16), 2000, 2.0, "A stone-lined spring pool. Never runs dry for long." },
-}
-for _, w in water do
+for _, t in Water.TROUGHS do
 	add({
-		id = w[1],
-		name = w[2],
+		id = t.id,
+		name = t.name,
 		category = "Water",
 		rarity = nil,
-		price = w[3],
+		price = t.price,
 		placeable = true,
-		size = w[4],
-		description = w[7],
-		stats = { capacity = w[5], efficiency = w[6] },
+		size = t.size,
+		description = t.description,
+		stats = { capacity = t.capacity },
 	})
 end
 
