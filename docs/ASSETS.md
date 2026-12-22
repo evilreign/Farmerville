@@ -117,7 +117,7 @@ How the village/market assets are used:
 
 `assets/Water` holds the farm well, the plastic bucket and the six shop troughs
 (made by `assets/blender/water.py`). Until they are imported, simple part-built
-versions stand in. The meshes have no water in them: the game adds the surface
+versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 

@@ -211,28 +211,47 @@ def bucket_plastic(b):
     k.cyl(0.085, 0.5, (-0.25, 0, 2.0), "trim_white", sides=8, axis="X")
 
 
+def k_shaft(N, c0, c1):
+    """Stone that fades to black going down, so a shallow well reads as a deep one."""
+    stone = B.k_stone(N, c0, c1, mortar=(120, 110, 100))
+    return N.mix(N.maprange(N.z, 2.75, 3.4), (0.0, 0.0, 0.0, 1.0), stone)
+
+
+def k_black(N):
+    return N.mix(0.0, (0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0))
+
+
+B.KINDS.update(shaft=k_shaft, black=k_black)
+B.PAINTS.update({"shaft": ("shaft", dict(c0=(130, 116, 98), c1=(168, 152, 128))), "black": ("black", {})})
+B.FINISH.update({"shaft": dict(edge_amt=0.0, top=0.0), "black": dict(ao_amt=0.0, edge_amt=0.0, top=0.0)})
+
+
 def well_farm(b):
+    """The hole is a black disc 2.6 studs up: above any ground that rises inside the ring."""
     k = b.k("Body")
-    n = 18
-    k.lathe([(1.45, 0.3), (2.1, 0.0), (2.16, 0.0), (2.1, 1.95), (2.34, 2.02), (2.34, 2.4), (1.4, 2.4), (1.4, 1.2)], n, "stone_warm",
-            closed=True, rot=math.pi / n)
-    k.lathe([(0.0, 0.0), (1.5, 0.0), (1.5, 1.8), (0.0, 1.8)], n, "water")
+    n = 20
+    rot = math.pi / n
+    # stepped footing, drum and coping
+    k.lathe([(1.5, 0.0), (2.34, 0.0), (2.34, 0.5), (2.12, 0.62), (2.08, 2.98), (2.3, 3.06), (2.3, 3.5), (1.5, 3.5), (1.5, 3.3)], n,
+            "stone_warm", closed=True, rot=rot)
+    k.lathe([(1.5, 3.34), (1.47, 3.34), (1.44, 2.55), (1.5, 2.55)], n, "shaft", closed=True, rot=rot)
+    k.lathe([(0.0, 2.5), (1.5, 2.5), (1.5, 2.6), (0.0, 2.6)], n, "black", rot=rot)
     for s in (-1, 1):
-        k.box((0.46, 0.46, 4.4), (s * 1.95, 0, 2.3 + 2.0), "timber_v", 0.07)
-        k.box((0.62, 0.9, 0.3), (s * 1.95, 0, 2.5), "timber", 0.05)
+        k.box((0.48, 0.48, 5.4), (s * 1.92, 0, 3.3 + 2.7), "timber_v", 0.07)
+        k.box((0.66, 0.95, 0.32), (s * 1.92, 0, 3.62), "timber", 0.05)
         for t in (-1, 1):
-            k.beam((s * 1.95, t * 0.15, 5.2), (s * 1.95, t * 1.05, 6.05), 0.24, 0.24, (1, 0, 0), "timber", 0.04)
-    k.box((4.9, 0.42, 0.4), (0, 0, 6.1), "timber", 0.07)
+            k.beam((s * 1.92, t * 0.15, 7.7), (s * 1.92, t * 1.05, 8.55), 0.24, 0.24, (1, 0, 0), "timber", 0.04)
+    k.box((4.9, 0.42, 0.42), (0, 0, 8.6), "timber", 0.07)
     # windlass with a wound rope, crank and an empty hook for the player's bucket
-    k.cyl(0.24, 3.6, (-1.8, 0, 4.5), "oak", sides=10, axis="X")
-    k.cyl(0.38, 1.3, (-0.65, 0, 4.5), "rope", sides=12, axis="X")
-    k.tube([(1.9, 0, 4.5), (2.45, 0, 4.5), (2.45, 0, 3.8), (2.75, 0, 3.8)], 0.07, "metal", sides=6)
-    k.cyl(0.05, 1.3, (0.2, -0.36, 3.1), "rope", sides=6)
-    k.tube([(0.2, -0.36, 3.12), (0.2, -0.36, 2.95), (0.32, -0.36, 2.82), (0.2, -0.36, 2.7), (0.09, -0.36, 2.8)], 0.045, "metal", sides=5)
+    k.cyl(0.25, 3.6, (-1.8, 0, 6.4), "oak", sides=10, axis="X")
+    k.cyl(0.4, 1.3, (-0.65, 0, 6.4), "rope", sides=12, axis="X")
+    k.tube([(1.9, 0, 6.4), (2.45, 0, 6.4), (2.45, 0, 5.6), (2.75, 0, 5.6)], 0.07, "metal", sides=6)
+    k.cyl(0.05, 1.8, (0.2, -0.38, 4.5), "rope", sides=6)
+    k.tube([(0.2, -0.38, 4.52), (0.2, -0.38, 4.35), (0.32, -0.38, 4.22), (0.2, -0.38, 4.1), (0.09, -0.38, 4.2)], 0.045, "metal", sides=5)
     # barn-red gable ends under a shingle roof
     for s in (-1, 1):
-        k.prism([(-1.35, 6.2), (1.35, 6.2), (0.0, 7.5)], s * 2.15 - 0.09, s * 2.15 + 0.09, "planks_red", axis="X")
-    B.roof_gable(b, "Body", "shingle", "X", 1.45, -2.6, 2.6, 6.15, 1.45, 0.45, 3, thick=0.2, barge="trim_cream", kit_wood="Body")
+        k.prism([(-1.35, 8.7), (1.35, 8.7), (0.0, 10.1)], s * 2.15 - 0.09, s * 2.15 + 0.09, "planks_red", axis="X")
+    B.roof_gable(b, "Body", "shingle", "X", 1.45, -2.6, 2.6, 8.65, 1.55, 0.45, 3, thick=0.2, barge="trim_cream", kit_wood="Body")
 
 
 # name: (builder, texture size)
@@ -287,7 +306,14 @@ BASINS = {
 }
 
 
-def previews():
+def previews(which=("troughs", "well")):
+    if "troughs" in which:
+        preview_troughs()
+    if "well" in which:
+        preview_well()
+
+
+def preview_troughs():
     SA.clear_scene()
     SA.setup_preview_scene((1500, 750), 16)
     bpy.context.scene.render.threads = 4
@@ -296,13 +322,16 @@ def previews():
         place(n, x, y, water=BASINS[n])
     B.figure(-17.0, 0)
     SA.render(os.path.join(SA.PREV, "troughs_lineup.png"), (1.0, -32, 17), (1.0, 5.0, 0.6), 30)
+
+
+def preview_well():
     SA.clear_scene()
     SA.setup_preview_scene((1200, 700), 16)
     bpy.context.scene.render.threads = 4
     place("Well_Farm", -2.5, 0, yaw=0.35)
     place("Bucket_Plastic", 3.0, -3.0, yaw=0.4, scale=1.0)
     B.figure(4.6, 0.5)
-    SA.render(os.path.join(SA.PREV, "well_bucket.png"), (3.5, -18, 8.5), (1.2, 0, 3.7), 32)
+    SA.render(os.path.join(SA.PREV, "well_bucket.png"), (3.5, -19, 12.0), (1.2, 0, 4.6), 30)
 
 
 def main():
@@ -317,7 +346,7 @@ def main():
         B.OUT_DIR = OUT_DIR
         B.verify(names)
     if "--no-preview" not in args:
-        previews()
+        previews([w for w in ("troughs", "well") if any(w.rstrip("s") in n.lower() or (w == "well" and "Bucket" in n) for n in names)])
 
 
 if __name__ == "__main__":
