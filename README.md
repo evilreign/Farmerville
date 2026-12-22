@@ -36,6 +36,8 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Key | What it does |
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
+| Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
+| Walk up to Tilly beside the portal, press **E** | Buy zone tickets |
 | **I** | Inventory: pick an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
 | **H** | Teleport to your plot |
@@ -62,6 +64,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 ## What is in the world
 
 - **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market's brick plaza (about 116 studs across, flush with the ground, ringed by a paved lane). There is no water: open meadow fills the countryside. Cottages, a windmill and gardens, scaled for a 5-stud player, fill the space in between, and woodland rings the village. Plots (their full 256 x 256 expansion area plus a margin and the approach to the gate) and the market are kept free of trees, bushes, flowers and rocks. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
+- **World 1** (`docs/WORLD1.md`): a hub and a long meadow valley, 5,000 studs to the east, where the wild animals live.
 - **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Space units**: 1 unit = a 4 x 4 stud square. Fence pens, barn floors and barn pens all report units.

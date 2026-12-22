@@ -18,8 +18,8 @@
 -- which is all the client's panel reads.
 --
 -- How they behave:
---   * Inside a closed fence: a slow wander. They never cross a fence; they
---     walk up to it and turn round. At THIRSTY of full or less they walk to a
+--   * Inside a closed fence or the barn: a slow wander. They never cross a
+--     fence or go out of a barn door; they walk up to it and turn round. At THIRSTY of full or less they walk to a
 --     trough in the same pen and drink, unit for unit.
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
 --     land is loose: ChaseService takes it over, and its owner has to win the
@@ -35,6 +35,7 @@ local Animals = require(Shared.Animals)
 local AnimalInfo = require(Shared.AnimalInfo)
 local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
+local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -77,10 +78,13 @@ type Animal = {
 
 type Solid = AnimalNav.Outline
 type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, barn: Solid? }
+-- The barn as it was last seen, to take the animals in it along when it moves.
+type Barn = { at: { x: number, z: number, yaw: number }, tier: Progression.BarnTier }
 
 local folder: Folder? = nil
 local farms: { [any]: { [string]: Animal } } = {}
 local layouts: { [any]: Layout } = {}
+local barns: { [any]: Barn } = {}
 local rng = Random.new()
 
 local function infoOf(rec: any): any
@@ -95,16 +99,9 @@ end
 -------------------------------------------------------------------------------
 -- What is in the way on a plot
 -------------------------------------------------------------------------------
--- The barn building without its open pen (see the contract in Models/Barn.luau).
-local function barnSolid(plot: any): Solid?
-	local barn = plot.data and plot.data.barn
-	if not barn then
-		return nil
-	end
-	local tier = Progression.BARN_TIERS[plot.data.barnTier]
-	local footprint = Progression.barnFootprint(tier)
-	local offset = CFrame.Angles(0, barn.yaw, 0) * Vector3.new(-footprint.X / 2 + tier.width / 2, 0, 0)
-	return { x = barn.x + offset.X, z = barn.z + offset.Z, yaw = barn.yaw, sx = tier.width, sz = tier.depth }
+local function barnOf(plot: any): Barn?
+	local at = plot.data and plot.data.barn
+	return if at then { at = at, tier = Progression.BARN_TIERS[plot.data.barnTier] } else nil
 end
 
 local function layoutOf(player: any, plot: any): Layout
@@ -113,7 +110,8 @@ local function layoutOf(player: any, plot: any): Layout
 		return cached
 	end
 	local solids: { Solid } = {}
-	local barn = barnSolid(plot)
+	local here = barnOf(plot)
+	local barn: Solid? = if here then BarnPen.building(here.at, here.tier) else nil
 	if barn then
 		table.insert(solids, barn)
 	end
@@ -125,8 +123,8 @@ local function layoutOf(player: any, plot: any): Layout
 	end
 	for _, rec in plot.records do
 		local item = Catalog.get(rec.id)
-		-- Flat things (paths) and things up on a roof or floor don't block.
-		if item and item.category ~= "Fence" and item.size.Y > 0.8 and rec.y < 2 then
+		-- Flat things (paths) and things upstairs or on a roof don't block.
+		if item and item.category ~= "Fence" and item.size.Y > 0.8 and rec.y < 5 then
 			table.insert(solids, { x = rec.x, z = rec.z, yaw = rec.yaw, sx = item.size.X, sz = item.size.Z })
 		end
 	end
@@ -139,6 +137,13 @@ end
 local function wallsFor(a: Animal, p: Vector2, radius: number): { PenWalk.Wall }
 	local layout = layoutOf(a.player, a.plot)
 	local walls = table.clone(layout.fences)
+	local here = barnOf(a.plot)
+	local indoors = here ~= nil and BarnPen.contains(here.at, here.tier, p.X, p.Y)
+	if here and indoors then
+		for _, w in BarnPen.edges(here.at, here.tier) do
+			table.insert(walls, w)
+		end
+	end
 	local function add(solids: { Solid })
 		for _, w in AnimalNav.walls(solids, p) do
 			table.insert(walls, w)
@@ -146,8 +151,9 @@ local function wallsFor(a: Animal, p: Vector2, radius: number): { PenWalk.Wall }
 	end
 	add(layout.solids)
 
-	-- The rest of the world: what stands in the barn's pen, and trees and rocks
-	-- around the farm. The player's own items are in the layout already.
+	-- The rest of the world: stairs and posts for an animal in the barn, trees
+	-- and rocks around the farm for one that isn't. The player's own items are in
+	-- the layout already.
 	local frame = a.plot.info.cframe
 	local plotYaw = PlotService.yawOf(frame)
 	local centre = frame:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
@@ -155,7 +161,7 @@ local function wallsFor(a: Animal, p: Vector2, radius: number): { PenWalk.Wall }
 	for _, o in AnimalNav.around(centre.X, centre.Z, radius, a.height, { a.plot.items }) do
 		local rel = frame:PointToObjectSpace(Vector3.new(o.x, 0, o.z))
 		local barn = layout.barn
-		if not (barn and PenWalk.inRectangle(Vector2.new(rel.X, rel.Z), barn.x, barn.z, barn.yaw, barn.sx, barn.sz)) then
+		if indoors or not (barn and PenWalk.inRectangle(Vector2.new(rel.X, rel.Z), barn.x, barn.z, barn.yaw, barn.sx, barn.sz)) then
 			table.insert(nearby, { x = rel.X, z = rel.Z, yaw = o.yaw - plotYaw, sx = o.sx, sz = o.sz })
 		end
 	end
@@ -542,15 +548,16 @@ local function place(player: any, payload: any): any
 		return Net.fail("Animals can only live on land you've bought.")
 	end
 	local layout = layoutOf(player, plot)
+	local pen = PlotService.penAt(player, p.X, p.Y)
+	local indoors = pen ~= nil and pen.key == BarnPen.KEY
 	for _, s in layout.solids do
-		if PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
+		if not (indoors and s == layout.barn) and PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
 			return Net.fail("Something is in the way there.")
 		end
 	end
 	if PenWalk.wallDistance(layout.fences, p) < 1 then
 		return Net.fail("That's right on the fence. Pick a spot inside it.")
 	end
-	local pen = PlotService.penAt(player, p.X, p.Y)
 	if pen then
 		local used = 0
 		for _, other in farm do
@@ -565,7 +572,7 @@ local function place(player: any, payload: any): any
 		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
 		local need = infoOf(rec).space
 		if need > free + 0.05 then
-			return Net.fail(string.format("%s needs %.4g space, and this pen has %.4g left.", rec.name, need, free))
+			return Net.fail(string.format("%s needs %.4g space, and %s has %.4g left.", rec.name, need, if indoors then "your barn" else "this pen", free))
 		end
 	elseif payload.confirmed ~= true then
 		return { ok = true, noStateChange = true, needsConfirm = true }
@@ -576,11 +583,20 @@ local function place(player: any, payload: any): any
 		rec.placed = nil
 		return Net.fail("This animal's model hasn't been imported yet (docs/ANIMALS.md).")
 	end
-	local solids = AnimalNav.walls(layout.solids, p)
-	if PenWalk.bodyDistance(solids, p, a.heading, a.spine) < a.side - AnimalNav.PADDING then
+	local solids = if indoors then wallsFor(a, p, a.side + a.spine + 2) else AnimalNav.walls(layout.solids, p)
+	local fits = PenWalk.bodyDistance(solids, p, a.heading, a.spine) >= a.side - AnimalNav.PADDING
+	if fits and indoors then
+		-- Not under the stairs either, and not with its head through the ceiling.
+		local world = a.model:GetPivot()
+		fits = a.height < (barnOf(plot) :: Barn).tier.groundHeight - 1
+		for _, o in AnimalNav.around(world.X, world.Z, a.side + a.spine, a.height, { plot.items }) do
+			fits = fits and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
+		end
+	end
+	if not fits then
 		takeIn(a)
 		rec.placed = nil
-		return Net.fail("Something is in the way there.")
+		return Net.fail(if indoors then rec.name .. " doesn't fit there. Try a more open spot." else "Something is in the way there.")
 	end
 	setPenned(a, pen ~= nil)
 	task.spawn(live, a)
@@ -664,6 +680,31 @@ end
 -------------------------------------------------------------------------------
 -- Lifecycle
 -------------------------------------------------------------------------------
+-- The barn was moved or upgraded: the animals in it keep their place in it.
+local function barnMoved(player: any)
+	local plot, farm, old = plotOf(player), farms[player], barns[player]
+	local new = if plot then barnOf(plot) else nil
+	if not plot or not farm or not new then
+		return
+	end
+	barns[player] = new
+	if not old or (old.tier == new.tier and old.at.x == new.at.x and old.at.z == new.at.z and old.at.yaw == new.at.yaw) then
+		return
+	end
+	for _, a in farm do
+		local p, yaw = positionOf(a)
+		if a.alive and BarnPen.contains(old.at, old.tier, p.X, p.Y) then
+			local q = BarnPen.fromBuilding(new.at, new.tier, BarnPen.toBuilding(old.at, old.tier, p.X, p.Y))
+			local turned = yaw + new.at.yaw - old.at.yaw
+			Animals.halt(a.model)
+			local upright = plot.info.cframe * CFrame.Angles(0, turned, 0)
+			a.model:PivotTo(upright - upright.Position + groundPoint(plot, q))
+			a.heading = -turned - math.pi / 2
+			savePosition(a)
+		end
+	end
+end
+
 function FarmAnimalService.load(player: any)
 	local plot = plotOf(player)
 	local data = PlayerData.get(player)
@@ -671,6 +712,7 @@ function FarmAnimalService.load(player: any)
 		return
 	end
 	farms[player] = {}
+	barns[player] = barnOf(plot)
 	for _, rec in data.animals do
 		if rec.placed then
 			local loose = rec.placed.loose
@@ -710,6 +752,7 @@ function FarmAnimalService.release(player: any)
 	end
 	farms[player] = nil
 	layouts[player] = nil
+	barns[player] = nil
 end
 
 function FarmAnimalService.start()
@@ -723,6 +766,7 @@ function FarmAnimalService.start()
 
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
+		barnMoved(player)
 		for _, a in farms[player] or {} do
 			a.interrupted = true
 			a.nextDrink = 0

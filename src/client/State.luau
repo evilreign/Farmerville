@@ -17,6 +17,8 @@ export type PlayerState = {
 	barnTier: number,
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
+	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
 }
@@ -32,6 +34,8 @@ State.current = {
 	barnTier = 1,
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
+	tickets = {},
+	worlds = {},
 	isStudio = false,
 	isAdmin = false,
 } :: PlayerState
@@ -56,6 +60,8 @@ local function sanitize(raw: any): PlayerState
 			items = if type(rotation.items) == "table" then rotation.items else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
+		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		worlds = if type(s.worlds) == "table" then s.worlds else {},
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 	}

@@ -1,10 +1,10 @@
 --!strict
 -- Published asset ids of the player chase clips (docs/CHASE.md, "Publishing").
 --
--- In Studio the clips play straight from the KeyframeSequences in
--- Shared.Chase.Animations, so these can stay 0 while you test and edit.
--- A live game can only play uploaded animations: right-click each
--- KeyframeSequence in ReplicatedStorage > Shared > Chase > Animations,
+-- In Studio the clips play from KeyframeSequences built at runtime
+-- (Shared.Chase.ClipBuilder), so these can stay 0 while you test and edit.
+-- A live game can only play uploaded animations: run EditorSetup.setup(),
+-- right-click each clip in ServerStorage > RBX_ANIMSAVES > ChaseRig,
 -- choose "Save to Roblox", and paste the number here. Re-publish (and update
 -- the number) whenever a clip changes.
 return {
@@ -21,5 +21,6 @@ return {
 	Chase_Tug = 0,
 	Chase_Victory = 0,
 	Chase_Victory_B = 0,
+	Chase_Lasso = 0,
 	Chase_Fail = 0,
 } :: { [string]: number }

@@ -7,7 +7,8 @@
 --
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
---     Buildings, Stalls, Props, NPCs, Water, UI    (Folders)
+--     Buildings, Stalls, Props, NPCs, Portal, Water,
+--     World1 (the meadow valley, W1_...)           (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -18,7 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water", "UI" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -107,7 +108,7 @@ local function prepare(model: Model, category: string)
 			local leafy = nameHas(d.Name, LEAF_HINTS)
 			if category == "Flowers" or category == "Grass" or leafy then
 				d.CanCollide = false
-				d.CastShadow = category == "Trees" or category == "Bushes"
+				d.CastShadow = category == "Trees" or category == "Bushes" or category == "World1"
 			end
 			if category == "Flowers" or category == "Grass" then
 				d.CanQuery = false
@@ -177,6 +178,15 @@ function Assets.prepareTemplates(): number
 			end
 		end
 	end
+	-- The portal's ring needs a hole players can walk up to, so its collision
+	-- has to follow the mesh instead of wrapping round it.
+	local arch = Assets.get("Portal", "Portal_Arch")
+	local stone = arch and arch:FindFirstChild("Stone", true)
+	if stone then
+		pcall(function()
+			(stone :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+		end)
+	end
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
 end
@@ -197,10 +207,11 @@ local PREFIXES = {
 	{ "Prop_", "Props" },
 	{ "Market_", "Props" },
 	{ "NPC_", "NPCs" },
+	{ "Portal_", "Portal" },
 	{ "Trough_", "Water" },
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
-	{ "UI_", "UI" }, -- flat panels that only carry a picture (client UI/Art.luau)
+	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 }
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace

@@ -9,6 +9,7 @@
 -- The core logic works on a data table + a player key, so it can be tested
 -- with plain tables standing in for Player objects.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
@@ -21,12 +22,17 @@ local Ground = require(Shared.Util.Ground)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
+local Worlds = require(Config.Worlds)
 local Shops = require(Config.Shops)
 local Models = require(Shared.Models)
 local FenceGraph = require(Shared.FenceGraph)
+local AnimalNav = require(Shared.AnimalNav)
+local BarnPen = require(Shared.BarnPen)
+local BarnGate = require(Shared.BarnGate)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local TravelService = require(script.Parent.TravelService)
 
 local PlotService = {}
 
@@ -568,6 +574,13 @@ local function spawnBarn(state: PlotState)
 	local lift = PlotService.barnLift(cf, Progression.barnFootprint(barnTierInfo(data)))
 	model:SetAttribute("GroundLift", lift)
 	model:PivotTo(cf + Vector3.new(0, lift, 0))
+	for _, d in model:GetDescendants() do
+		if d:GetAttribute("FloorLevel") == "Ground" then
+			CollectionService:AddTag(d, AnimalNav.FLOOR_TAG)
+		elseif d.Name == BarnGate.MODEL_NAME and d:IsA("Model") then
+			CollectionService:AddTag(d, BarnGate.TAG)
+		end
+	end
 	model.Parent = state.model
 	state.barn = model
 end
@@ -679,6 +692,7 @@ local function moveCharacter(player: any, cf: CFrame): boolean
 	if typeof(character) ~= "Instance" or not character:IsA("Model") then
 		return false
 	end
+	TravelService.leaving(player, Worlds.HOME) -- every spot below is in the farm world
 	local groundPoint = cf.Position - Vector3.new(0, 3, 0)
 	character:PivotTo(Ground.characterCFrame(character, groundPoint, cf.LookVector))
 	return true
@@ -1005,7 +1019,10 @@ local function moveBarn(state: PlotState, cf: CFrame)
 		syncModel(state, m.rec)
 	end
 	if state.barn then
-		state.barn:PivotTo(barnCF(state, new))
+		local target = barnCF(state, new)
+		local lift = PlotService.barnLift(target, Progression.barnFootprint(tierInfo))
+		state.barn:SetAttribute("GroundLift", lift)
+		state.barn:PivotTo(target + Vector3.new(0, lift, 0))
 	end
 	layoutChanged(state)
 	return { ok = true, moved = #moves }
@@ -1181,12 +1198,17 @@ function PlotService.fencesOf(player: any): { any }
 	return segments
 end
 
--- The pen around a plot-local point on the player's plot, or nil when the
--- point isn't inside a closed fence. See FenceGraph.enclosureAt.
+-- The pen around a plot-local point on the player's plot: the barn (its key is
+-- BarnPen.KEY) or a closed fence (see FenceGraph.enclosureAt). Nil when the
+-- point is in neither.
 function PlotService.penAt(player: any, x: number, z: number): any
 	local state = plotOf[player]
 	if not state then
 		return nil
+	end
+	local barn, tier = state.data.barn, barnTierInfo(state.data)
+	if barn and BarnPen.contains(barn, tier, x, z) then
+		return { key = BarnPen.KEY, area = BarnPen.area(tier), boundaryIds = {}, loops = {} }
 	end
 	local _, graph = fencesOf(state)
 	return FenceGraph.enclosureAt(graph, x, z)

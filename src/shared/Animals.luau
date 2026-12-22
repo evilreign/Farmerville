@@ -91,21 +91,21 @@ Animals.SPECIES = {
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
 	-- species' rig, clips, speeds and stats.
 	Sheep = {
-		walkSpeed = 1.46,
-		runSpeed = 5.79,
-		fleeSpeed = 9.41,
+		walkSpeed = 1.2,
+		runSpeed = 4.71,
+		fleeSpeed = 8.53,
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 8, strength = 6 },
 		clipIds = {},
 	},
 	Goat = {
-		walkSpeed = 1.92,
-		runSpeed = 7.71,
-		fleeSpeed = 12.12,
+		walkSpeed = 1.46,
+		runSpeed = 5.83,
+		fleeSpeed = 9.09,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 13, strength = 9 },
+		stats = { speed = 8, strength = 9 },
 		clipIds = {},
 	},
 	Pig = {
@@ -589,7 +589,8 @@ end
 --   * for every imported clip model (Horse_Walk, Cow_Flee, ...) finds the
 --     animation Studio imported with it, inside the model or saved under
 --     ServerStorage.RBX_ANIMSAVES, puts a copy in Assets.Animals.Clips named
---     after the clip, and deletes the clip model (only its animation is used).
+--     after the clip, and deletes the clip model (only its animation is used);
+--   * removes the duplicate animations inside the variant models.
 -- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
 	local function folderIn(parent: Instance, name: string): Instance
@@ -675,6 +676,11 @@ function Animals.sortImported(): number
 		for _, d in model:GetDescendants() do
 			if d:IsA("Bone") then
 				bones += 1
+			elseif isAnimationObject(d) then
+				-- Variant files carry every clip too. The game plays the one
+				-- shared copy in Clips, so drop these duplicates instead of
+				-- sending them to every player.
+				d:Destroy()
 			end
 		end
 		model.Parent = f

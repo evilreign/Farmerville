@@ -24,8 +24,10 @@ local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local AnimalNav = require(Shared.AnimalNav)
+local BarnPen = require(Shared.BarnPen)
 local FenceGraph = require(Shared.FenceGraph)
-local Ground = require(Shared.Util.Ground)
+local Progression = require(Shared.Config.Progression)
 
 local AnimalPlacer = {}
 AnimalPlacer.active = false
@@ -42,6 +44,19 @@ local function findRecord(uid: string): AnimalInfo.AnimalRecord?
 		end
 	end
 	return nil
+end
+
+-- Is a plot-local point inside the player's barn?
+local function inBarn(plotCF: CFrame, p: Vector3): boolean
+	local plot = State.plotModel()
+	local barn = plot and plot:FindFirstChild("Barn")
+	local tier = barn and Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
+	if not barn or not barn:IsA("Model") or not tier then
+		return false
+	end
+	local rel = plotCF:ToObjectSpace(barn:GetPivot())
+	local look = rel.LookVector
+	return BarnPen.contains({ x = rel.X, z = rel.Z, yaw = math.atan2(-look.X, -look.Z) }, tier, p.X, p.Z)
 end
 
 -- The fences standing on the player's plot, as a graph in plot-local space.
@@ -229,7 +244,7 @@ local function update()
 	if not point then
 		return
 	end
-	point = Vector3.new(point.X, Ground.terrainY(point.X, point.Z) or point.Y, point.Z)
+	point = Vector3.new(point.X, AnimalNav.ground(point.X, point.Z, point.Y), point.Z)
 	s.cf = Placement.makeCFrame(point, s.yaw, s.plotCF)
 	s.ghost:PivotTo(s.cf)
 
@@ -241,13 +256,14 @@ local function update()
 	local p = s.plotCF:PointToObjectSpace(point)
 	local half = State.landSize() / 2
 	s.valid = math.abs(p.X) <= half and math.abs(p.Z) <= half
-	local fenced = s.valid and FenceGraph.enclosureAt(s.graph, p.X, p.Z) ~= nil
+	local indoors = s.valid and inBarn(s.plotCF, p)
+	local fenced = indoors or (s.valid and FenceGraph.enclosureAt(s.graph, p.X, p.Z) ~= nil)
 	Placement.setGhostValid(s.highlight, fenced)
 	if s.valid and not fenced then
 		s.highlight.FillColor = Colors.gold
 		s.highlight.OutlineColor = Colors.gold
 	end
-	s.status.Text = if not s.valid then "Outside your land" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
+	s.status.Text = if not s.valid then "Outside your land" elseif indoors then "In the barn" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
 	s.status.TextColor3 = if fenced then Colors.leafDeep else Colors.coralDeep
 end
 

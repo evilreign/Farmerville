@@ -6,19 +6,25 @@
 
 Follows assets/blender/ANIMAL_SPEC.md (adapted from cow.py). Size next to a
 Roblox R15 player (5.2 studs): about 3.0 studs at the top of the fleece,
-4.3 long (nose to tail), 2.0 wide. Authored directly in studs (SCALE = 1).
+4.3 long (nose to tail), 2.2 wide. Authored directly in studs (SCALE = 1).
+Proportions of a well-fleeced Suffolk / Texel type, a little chibi: a big,
+deep, round fleece, a smaller face poking out of the wool, short slim legs.
 
-Mesh: a signed distance field (a fleece made of ~50 soft wool lumps on a body
-ellipsoid, smooth-min blended so the silhouette reads as a fluffy cloud; a
-woolly neck ruff, a long Roman-nosed face with a woolly topknot, flat ears
-held out sideways, a woolly hanging tail, slim legs with woolly britches),
-polygonised with surface nets, smoothed and decimated to 2,600 triangles.
-Hoof soles are cut flat at z = 0.
+Mesh: a signed distance field: a deep cloud-like fleece (a body ellipsoid
+covered with ~90 big wool lumps spread by blue-noise sampling, the lower rim
+lumps hanging down over the tops of the legs, soft smooth-min creases), a
+short neck buried in the wool with a ruff of curls framing the face, a round
+skull with a woolly topknot, a short broad muzzle, flat droopy ears held out
+sideways, a short woolly dock of a tail, slim shins under woolly sleeves and
+britches. Polygonised with surface nets, smoothed and decimated to 3,600
+triangles. Hoof soles are cut flat at z = 0.
 
 Texture: smart-UV unwrap (face enlarged), every texel painted from its 3D
-rest position: wool with lighter lump crowns, deeper creases and soft curl
-waves; a soft wool/skin edge from the SDF part distances; nose pad, eyes with a
-highlight, pink inner ears, dark hooves. Variants (colour only):
+rest position: wool lighter on the lump crowns and warm-shadowed in the
+creases between lumps, with soft curly locks (3D cell noise); a soft
+wool/skin edge from the SDF part distances; nose pad, eyes with a highlight
+(a pale rim on the dark faces), pink inner ears, dark hooves. Variants
+(colour only):
     White    white wool, pale pink face and legs
     Cream    warm cream wool, tan face and legs
     Black    dark wool with sun-bleached tips, dark face and legs
@@ -35,7 +41,7 @@ Clips (24 fps, first frame == last frame, in place):
     Startle   frames 0..30 (1.25 s, NOT looped; starts and ends at the stand)
               flinch with a bleat, bunch up (back hunched), a startled bounce
               straight up with all four hooves tucked together under the
-              fleece (~0.6 studs), squashy landing, wool-shaking shiver, settle
+              fleece (~0.7 studs), squashy landing, wool-shaking shiver, settle
     Flee      frames 0..12 (0.5 s)  flat-out bounding gallop, head forward, ears
               pinned back, tail lifted, spine flex
     Struggle  frames 0..24 (1 s)    plunge, buck and twist sideways, both hinds
@@ -44,9 +50,9 @@ Clips (24 fps, first frame == last frame, in place):
 Legs are solved with 2-bone IK every frame so planted hooves do not slide.
 
 Ground speeds (studs per second at normal playback):
-    Walk   1.46 studs/s   (24-frame loop, 0.95 stud hoof excursion, duty 0.65)
-    Run    5.79 studs/s   (14-frame loop, 1.35 stud hoof excursion, duty 0.40)
-    Flee   9.41 studs/s   (12-frame loop, 1.60 stud hoof excursion, duty 0.34)
+    Walk   1.20 studs/s   (24-frame loop, 0.78 stud hoof excursion, duty 0.65)
+    Run    4.71 studs/s   (14-frame loop, 1.10 stud hoof excursion, duty 0.40)
+    Flee   8.53 studs/s   (12-frame loop, 1.45 stud hoof excursion, duty 0.34)
 
 Orientation: the sheep looks along +Y in Blender (= -Z, Roblox forward, after
 the Y-up glTF export). The animal's left side (bones *L) is at -X in Blender.
@@ -76,7 +82,7 @@ VARIANTS = ["White", "Cream", "Black", "Suffolk"]
 FPS = 24
 TEX = 512
 VOXEL = 0.022
-TARGET_TRIS = 2600
+TARGET_TRIS = 3600
 
 REQUIRED_BONES = [
 	"Root", "Hips", "Spine", "Chest", "Neck", "Head", "EarL", "EarR",
@@ -89,11 +95,11 @@ ONESHOT = {"Startle"}  # not looped: frame 0 and the last frame are both the neu
 
 # Gait parameters (excursion = how far a planted hoof travels under the body).
 # exc / lift are in studs (final size).
-WALK = dict(duty=0.65, exc=0.95, lift=0.24, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
-GRAZE = dict(spine=-3.0, chest=-12.0, chest_z=-0.1, neck=-64, neck_fwd=0.22, head=8, stretch=0.3)
-RUN = dict(duty=0.40, exc=1.35, lift=0.42, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
+WALK = dict(duty=0.65, exc=0.78, lift=0.2, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
+GRAZE = dict(spine=-4.0, chest=-13.0, chest_z=-0.16, neck=-55, neck_fwd=0.12, head=4, stretch=0.14)
+RUN = dict(duty=0.40, exc=1.1, lift=0.34, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
 # Flee: bounding gallop with a gathered suspension after the front pair.
-FLEE = dict(duty=0.34, exc=1.6, lift=0.55, flex=100, phase={"BL": 0.0, "BR": 0.10, "FL": 0.38, "FR": 0.48})
+FLEE = dict(duty=0.34, exc=1.45, lift=0.44, flex=100, phase={"BL": 0.0, "BR": 0.10, "FL": 0.38, "FR": 0.48})
 GAITS = {"Walk": WALK, "Run": RUN, "Flee": FLEE}
 
 
@@ -223,7 +229,7 @@ def rot_z(deg):
 # Anatomy: bones and SDF parts
 # ---------------------------------------------------------------------------
 
-LEG_X = 0.32
+LEG_X = 0.36
 SIDES = {"L": -1.0, "R": 1.0}  # the animal's left is -X (it faces +Y)
 
 # ---------------------------------------------------------------------------
@@ -255,36 +261,42 @@ def final_bone_table():
 	"""bone_table() mapped to final space."""
 	return {n: (tuple(warp(h)), tuple(warp(t)), p) for n, (h, t, p) in bone_table().items()}
 
-FRONT = dict(shoulder=(0.84, 1.78), knee=(0.93, 0.74), fet=(0.86, 0.17), hoof=0.88)
-BACK = dict(shoulder=(-0.92, 1.88), knee=(-1.10, 0.74), fet=(-1.00, 0.17), hoof=-0.98)
 
-# Fleece: a soft cloud of wool lumps over the body ellipsoid (also used by the paint).
-FLEECE_C = np.array([0.0, -0.15, 1.93])
-FLEECE_R = np.array([0.72, 1.32, 0.82])
+# Short, slim legs: only the shins and hooves show below the fleece.
+FRONT = dict(shoulder=(0.9, 1.45), knee=(0.97, 0.6), fet=(0.93, 0.15), hoof=0.95)
+BACK = dict(shoulder=(-0.92, 1.5), knee=(-1.1, 0.62), fet=(-1.0, 0.15), hoof=-1.0)
+
+# Fleece: a deep, round cloud of big wool lumps over a body ellipsoid (also used by the paint).
+FLEECE_C = np.array([0.0, -0.12, 1.77])
+FLEECE_R = np.array([0.88, 1.58, 1.0])
 
 
 def _fleece_lumps():
-	rng = random.Random(11)
+	"""Big wool lumps spread evenly (greedy blue noise) over the right half of the
+	body ellipsoid and mirrored. The lower rim lumps hang a little lower, so the
+	fleece skirt droops over the tops of the legs."""
+	rng = np.random.default_rng(5)
+	d = rng.normal(size=(6000, 3))
+	d /= np.linalg.norm(d, axis=1, keepdims=True)
+	d[:, 0] = np.abs(d[:, 0])
 	pts = []
-	n = 60
-	ga = math.pi * (3 - math.sqrt(5))
-	for i in range(n):
-		zz = 1 - 2 * (i + 0.5) / n  # unit sphere, golden spiral
-		r = math.sqrt(max(0.0, 1 - zz * zz))
-		a = ga * i
-		d = np.array([r * math.cos(a), r * math.sin(a), zz])
-		if d[2] < -0.72:
-			continue  # the belly stays smooth
-		if abs(d[0]) < 0.25 and d[1] > 0.75 and d[2] < 0.4:
-			continue  # leave the brisket for the neck
-		p = FLEECE_C + d * FLEECE_R * 0.96
-		rad = 0.28 + 0.05 * rng.random() + 0.02 * max(d[2], 0)
-		pts.append((p, rad))
-	# Symmetrise (mirror each lump).
+	for u in d:
+		if u[2] < -0.8:
+			continue  # under the belly (never seen; keeps the legs clean)
+		p = FLEECE_C + u * FLEECE_R * 0.86
+		if p[0] < 0.14:
+			p[0] = 0.0
+		if any(np.linalg.norm(p - q) < 0.46 for q, _, _ in pts):
+			continue
+		rad = 0.33 + 0.06 * rng.random() + 0.03 * max(u[2], 0.0)
+		if u[2] < -0.3:
+			p = p + np.array([0.04 * np.sign(u[0]), 0.0, -0.1 * (1 - u[2] * u[2])])
+			rad += 0.02
+		pts.append((p, rad, u))
 	out = []
-	for p, rad in pts:
+	for p, rad, _ in pts:
 		out.append((p, rad))
-		if abs(p[0]) > 0.08:
+		if p[0] > 0.0:
 			q = p.copy()
 			q[0] = -q[0]
 			out.append((q, rad))
@@ -292,44 +304,60 @@ def _fleece_lumps():
 
 
 LUMPS = _fleece_lumps()
-HEAD_LUMPS = [((0.0, 1.62, 2.72), 0.17), ((-0.13, 1.7, 2.68), 0.13), ((0.13, 1.7, 2.68), 0.13),
-	((0.0, 1.76, 2.69), 0.12), ((-0.16, 1.57, 2.64), 0.13), ((0.16, 1.57, 2.64), 0.13)]
+# Woolly topknot on the poll and a ruff of curls framing the face.
+HEAD_LUMPS = [((0.0, 1.62, 2.58), 0.19), ((-0.15, 1.6, 2.52), 0.15), ((0.15, 1.6, 2.52), 0.15),
+	((0.0, 1.76, 2.56), 0.13), ((-0.1, 1.73, 2.53), 0.11), ((0.1, 1.73, 2.53), 0.11)]
+RUFF_LUMPS = []
+for _a in range(9):
+	_ang = math.radians(-100 + 25 * _a)  # around the neck, from one cheek over the top to the other
+	RUFF_LUMPS.append(((0.34 * math.sin(_ang), 1.42, 2.25 + 0.34 * math.cos(_ang)), 0.2))
+for _sx in (-1, 1):
+	RUFF_LUMPS.append(((_sx * 0.22, 1.34, 1.88), 0.22))
+RUFF_LUMPS.append(((0.0, 1.38, 1.8), 0.24))
+EAR_C = 0.43  # |x| of the ear centre
+
+
+def _lumps_sdf(P, lumps, k):
+	d = None
+	for c, r in lumps:
+		ds = _len(P - np.asarray(c)) - r
+		d = ds if d is None else smin(d, ds, k)
+	return d
 
 
 def sd_fleece(P):
 	d = sd_ellipsoid(P, FLEECE_C, FLEECE_R)
-	# Only lumps near the query matter; mask the rest for speed.
 	for c, r in LUMPS:
 		q = P - c
 		ds = np.sqrt(np.sum(q * q, -1)) - r
-		d = smin(d, ds, 0.06)
+		d = smin(d, ds, 0.13)
 	return d
 
 
 def sd_topknot(P):
-	d = None
-	for c, r in HEAD_LUMPS:
-		ds = _len(P - np.asarray(c)) - r
-		d = ds if d is None else smin(d, ds, 0.07)
-	return d
+	return _lumps_sdf(P, HEAD_LUMPS, 0.06)
+
+
+def sd_ruff(P):
+	return _lumps_sdf(P, RUFF_LUMPS, 0.07)
 
 
 def bone_table():
 	"""name -> (head, tail, parent)."""
 	B = {
 		"Root": ((0, 0, 0), (0, 0.4, 0), None),
-		"Hips": ((0, -0.85, 2.0), (0, -0.1, 2.02), "Root"),
-		"Spine": ((0, -0.1, 2.02), (0, 0.5, 2.05), "Hips"),
-		"Chest": ((0, 0.5, 2.05), (0, 0.9, 2.1), "Spine"),
-		"Neck": ((0, 0.9, 2.1), (0, 1.58, 2.47), "Chest"),
-		"Head": ((0, 1.58, 2.47), (0, 2.3, 2.25), "Neck"),
-		"Jaw": ((0, 1.95, 2.2), (0, 2.33, 2.12), "Head"),
-		"Tail1": ((0, -1.5, 2.22), (0, -1.68, 2.0), "Hips"),
-		"Tail2": ((0, -1.68, 2.0), (0, -1.75, 1.8), "Tail1"),
-		"Tail3": ((0, -1.75, 1.8), (0, -1.77, 1.58), "Tail2"),
+		"Hips": ((0, -0.95, 1.85), (0, -0.15, 1.88), "Root"),
+		"Spine": ((0, -0.15, 1.88), (0, 0.45, 1.9), "Hips"),
+		"Chest": ((0, 0.45, 1.9), (0, 0.8, 1.95), "Spine"),
+		"Neck": ((0, 0.8, 1.95), (0, 1.5, 2.3), "Chest"),
+		"Head": ((0, 1.5, 2.3), (0, 2.3, 2.1), "Neck"),
+		"Jaw": ((0, 1.95, 2.06), (0, 2.32, 2.0), "Head"),
+		"Tail1": ((0, -1.55, 2.08), (0, -1.67, 1.93), "Hips"),
+		"Tail2": ((0, -1.67, 1.93), (0, -1.71, 1.82), "Tail1"),
+		"Tail3": ((0, -1.71, 1.82), (0, -1.72, 1.72), "Tail2"),
 	}
 	for s, sx in SIDES.items():
-		B["Ear" + s] = ((sx * 0.2, 1.64, 2.58), (sx * 0.56, 1.6, 2.5), "Head")
+		B["Ear" + s] = ((sx * 0.2, 1.74, 2.42), (sx * 0.62, 1.72, 2.26), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			x = sx * LEG_X
 			sh = (x, *L["shoulder"])
@@ -363,13 +391,13 @@ class Part:
 
 def torso_w(P):
 	y = P[:, 1]
-	wh = np.clip((0.0 - y) / 0.75, 0, 1)
-	wc = np.clip((y - 0.2) / 0.5, 0, 1)
+	wh = np.clip((-0.1 - y) / 0.8, 0, 1)
+	wc = np.clip((y - 0.25) / 0.5, 0, 1)
 	return {"Hips": wh, "Chest": wc, "Spine": 1 - wh - wc}
 
 
 def head_w(P):
-	j = smoothstep(2.21, 2.13, P[:, 2]) * smoothstep(1.92, 2.06, P[:, 1])
+	j = smoothstep(2.15, 2.06, P[:, 2]) * smoothstep(1.95, 2.08, P[:, 1])
 	return {"Head": 1 - j, "Jaw": j}
 
 
@@ -396,73 +424,73 @@ def const_w(**kw):
 	return f
 
 
+NECK_A, NECK_B = (0, 0.75, 1.95), (0, 1.42, 2.28)
+
+
+def neck_w(P):
+	t = seg_t(P, NECK_A, NECK_B)
+	wc = np.clip(1 - t / 0.55, 0, 1)
+	wh = np.clip((t - 0.85) / 0.15, 0, 1) * 0.5
+	return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
+
+
 def build_parts():
 	B = bone_table()
 	parts = []
 	add = parts.append
-	# Fleece: one cloud of wool lumps.
+	# Fleece: one deep cloud of wool lumps.
 	add(Part("fleece", sd_fleece, 0, torso_w, "wool", tau=0.03))
-	# Neck (woolly, a soft ruff at the front).
-	na, nb = (0, 0.8, 2.05), (0, 1.52, 2.44)
-
-	def neck_w(P):
-		t = seg_t(P, na, nb)
-		wc = np.clip(1 - t / 0.5, 0, 1)
-		wh = np.clip((t - 0.8) / 0.2, 0, 1) * 0.5
-		return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-	add(Part("neck", lambda P: sd_roundcone(P, na, nb, 0.5, 0.3), 0.14, neck_w, "wool"))
-	add(Part("ruff", lambda P: smin(_len(P - np.array([0, 1.15, 2.0])) - 0.3,
-		np.minimum(_len(P - np.array([-0.16, 1.05, 2.15])) - 0.27, _len(P - np.array([0.16, 1.05, 2.15])) - 0.27), 0.1), 0.1,
-		lambda P: {"Neck": smoothstep(0.9, 1.3, P[:, 1]), "Chest": 1 - smoothstep(0.9, 1.3, P[:, 1])}, "wool"))
-	# Head: a long, gently Roman-nosed face, woolly topknot.
-	add(Part("skull", lambda P: sd_ellipsoid(P, (0, 1.72, 2.5), (0.25, 0.31, 0.265)), 0.1, head_w, "head"))
-	add(Part("face", lambda P: sd_roundcone(P, (0, 1.82, 2.46), (0, 2.2, 2.24), 0.215, 0.145), 0.1, head_w, "head"))
-	add(Part("nose", lambda P: sd_ellipsoid(P, (0, 2.24, 2.22), (0.155, 0.135, 0.13)), 0.08, head_w, "head"))
-	add(Part("cheek", lambda P: sd_ellipsoid(P, (0, 1.86, 2.32), (0.21, 0.24, 0.15)), 0.08, head_w, "head"))
-	add(Part("topknot", sd_topknot, 0.06, const_w(Head=1), "wool"))
+	# Short woolly neck, mostly buried in the fleece, and a ruff of curls around the face.
+	add(Part("neck", lambda P: sd_roundcone(P, NECK_A, NECK_B, 0.5, 0.34), 0.12, neck_w, "wool", tau=0.03))
+	add(Part("ruff", sd_ruff, 0.08, neck_w, "wool", tau=0.03))
+	# Head: a round skull and a short, broad muzzle poking out of the wool.
+	add(Part("skull", lambda P: sd_ellipsoid(P, (0, 1.72, 2.33), (0.28, 0.32, 0.29)), 0.1, head_w, "head"))
+	add(Part("face", lambda P: sd_roundcone(P, (0, 1.86, 2.31), (0, 2.18, 2.14), 0.23, 0.18), 0.1, head_w, "head"))
+	add(Part("nose", lambda P: sd_ellipsoid(P, (0, 2.24, 2.12), (0.185, 0.14, 0.145)), 0.08, head_w, "head"))
+	add(Part("cheek", lambda P: sd_ellipsoid(P, (0, 1.9, 2.2), (0.215, 0.24, 0.15)), 0.08, head_w, "head"))
+	add(Part("topknot", sd_topknot, 0.05, const_w(Head=1), "wool"))
 	for s, sx in SIDES.items():
-		# Ears: long, flat, held out to the side and drooping a little.
+		# Ears: soft, flat, held out sideways and drooping.
 		ea = Vector(B["Ear" + s][0])
 		eb = Vector(B["Ear" + s][1])
-		erot = rot_z(-sx * 6) @ rot_y(sx * 18)
-		ec = (sx * 0.4, 1.62, 2.54)
-		add(Part("ear" + s, (lambda ec, erot: lambda P: sd_ellipsoid(P, ec, (0.19, 0.075, 0.068), erot))(ec, erot), 0.035,
+		erot = rot_y(sx * 32) @ rot_z(-sx * 8)
+		ec = (sx * EAR_C, 1.73, 2.34)
+		add(Part("ear" + s, (lambda ec, erot: lambda P: sd_ellipsoid(P, ec, (0.22, 0.09, 0.06), erot))(ec, erot), 0.035,
 			(lambda a, b, bn: lambda P: (lambda t: {bn: smoothstep(0.0, 0.35, t), "Head": 1 - smoothstep(0.0, 0.35, t)})(seg_t(P, a, b)))(ea, eb, "Ear" + s),
 			"ear"))
-	# Tail: a woolly hanging tail.
+	# Tail: a short, fat woolly dock hanging over the rump.
 	t0, t1, t2, t3 = B["Tail1"][0], B["Tail1"][1], B["Tail2"][1], B["Tail3"][1]
-	add(Part("tail1", lambda P: sd_roundcone(P, t0, t1, 0.15, 0.14), 0.08, chain_w(t0, t1, "Tail1", parent="Hips", child="Tail2"), "wool"))
-	add(Part("tail2", lambda P: sd_roundcone(P, t1, t2, 0.14, 0.13), 0.05, chain_w(t1, t2, "Tail2", parent="Tail1", child="Tail3"), "wool"))
-	add(Part("tail3", lambda P: sd_roundcone(P, t2, t3, 0.13, 0.11), 0.05, chain_w(t2, t3, "Tail3", parent="Tail2"), "wool"))
-	# Legs: slim, with woolly "britches" at the top.
+	add(Part("tail1", lambda P: sd_roundcone(P, t0, t1, 0.19, 0.18), 0.12, chain_w(t0, t1, "Tail1", parent="Hips", child="Tail2"), "wool"))
+	add(Part("tail2", lambda P: sd_roundcone(P, t1, t2, 0.18, 0.16), 0.06, chain_w(t1, t2, "Tail2", parent="Tail1", child="Tail3"), "wool"))
+	add(Part("tail3", lambda P: sd_roundcone(P, t2, t3, 0.16, 0.13), 0.05, chain_w(t2, t3, "Tail3", parent="Tail2"), "wool"))
+	# Legs: slim shins under woolly sleeves / britches that hang from the fleece.
 	for s, sx in SIDES.items():
 		x = sx * LEG_X
-		for fb, L, par, r_top in (("F", FRONT, "Chest", 0.14), ("B", BACK, "Hips", 0.17)):
+		for fb, L, par, r_top in (("F", FRONT, "Chest", 0.14), ("B", BACK, "Hips", 0.16)):
 			n = f"Leg{fb}{s}_"
 			sh = (x, *L["shoulder"])
 			kn = (x, *L["knee"])
 			fe = (x, *L["fet"])
 			up, lo, ho = n + "Upper", n + "Lower", n + "Hoof"
 			if fb == "B":
-				add(Part("britches" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.27, 0.36, 0.42)))((x * 1.05, -1.02, 1.5)), 0.12,
-					const_w(**{par: 0.55, up: 0.45}), "wool", tau=0.03))
+				add(Part("britches" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.27, 0.34, 0.34)))((x * 1.05, -1.0, 0.9)), 0.1,
+					const_w(**{par: 0.6, up: 0.4}), "wool", tau=0.03))
 			else:
-				add(Part("sleeve" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.2, 0.24, 0.32)))((x * 1.02, 0.84, 1.45)), 0.1,
-					const_w(**{par: 0.5, up: 0.5}), "wool", tau=0.03))
+				add(Part("sleeve" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.23, 0.26, 0.3)))((x * 1.02, 0.92, 0.88)), 0.1,
+					const_w(**{par: 0.6, up: 0.4}), "wool", tau=0.03))
 
 			def upper_w(P, sh=sh, kn=kn, par=par, up=up, lo=lo):
 				t = seg_t(P, sh, kn)
 				wp = np.clip(1 - t / 0.45, 0, 1)
 				wl = 0.5 * np.clip((t - 0.8) / 0.2, 0, 1)
 				return {par: wp, up: 1 - wp - wl, lo: wl}
-			add(Part("upper" + fb + s, (lambda sh, kn, r: lambda P: sd_roundcone(P, sh, kn, r, 0.1))(sh, kn, r_top), 0.1, upper_w, "leg"))
-			add(Part("lower" + fb + s, (lambda kn, fe: lambda P: sd_roundcone(P, kn, fe, 0.092, 0.078))(kn, fe), 0.04,
+			add(Part("upper" + fb + s, (lambda sh, kn, r: lambda P: sd_roundcone(P, sh, kn, r, 0.105))(sh, kn, r_top), 0.08, upper_w, "leg"))
+			add(Part("lower" + fb + s, (lambda kn, fe: lambda P: sd_roundcone(P, kn, fe, 0.105, 0.088))(kn, fe), 0.04,
 				chain_w(kn, fe, lo, parent=up, child=ho, top=0.25, bottom=0.25), "leg"))
 			hc = (x, L["hoof"], HOOF_H)
 			add(Part("hoof" + fb + s, (lambda hc: lambda P: sd_hoof(P, hc))(hc), 0.03,
 				(lambda lo, ho: lambda P: {ho: smoothstep(0.2, 0.13, P[:, 2]), lo: 1 - smoothstep(0.2, 0.13, P[:, 2])})(lo, ho), "hoof"))
 	return parts
-
 
 def full_sdf(parts, P):
 	d = None
@@ -574,8 +602,8 @@ def clear_scene():
 
 
 def build_mesh(parts):
-	lo = (-1.15, -2.1, -0.05)
-	hi = (1.15, 2.55, 3.25)
+	lo = (-1.3, -2.15, -0.05)
+	hi = (1.3, 2.6, 3.25)
 	verts, quads = surface_nets(parts, lo, hi, VOXEL * SCALE)
 	verts = laplacian_smooth(verts, quads)
 	verts[:, 2] = np.maximum(verts[:, 2], 0.0)
@@ -616,8 +644,8 @@ def unwrap(ob):
 	uv = me.uv_layers.active.data
 	for poly in me.polygons:
 		c = Vector(unwarp(np.array(poly.center[:])))
-		if c.y > 1.5 and c.z > 2.05:
-			s = 1.9 if c.y > 1.8 else 1.5
+		if c.y > 1.75 and c.z > 1.92:
+			s = 2.0 if c.y > 1.95 else 1.5
 		elif c.z < 0.16:
 			s = 1.3  # hooves
 		else:
@@ -693,6 +721,24 @@ def dilate(img, mask, iters=8):
 	return img
 
 
+def worley(P, cell, seed=0):
+	"""Nearest and second-nearest distances to jittered feature points (3D cell noise)."""
+	rng = np.random.default_rng(seed)
+	J = rng.random((64, 64, 64, 3))
+	g = np.floor(P / cell).astype(int)
+	f1 = np.full(len(P), 9.0)
+	f2 = np.full(len(P), 9.0)
+	for dx in (-1, 0, 1):
+		for dy in (-1, 0, 1):
+			for dz in (-1, 0, 1):
+				c = g + np.array([dx, dy, dz])
+				j = J[c[:, 0] % 64, c[:, 1] % 64, c[:, 2] % 64]
+				d = _len(P - (c + j) * cell)
+				f2 = np.where(d < f1, f1, np.minimum(f2, d))
+				f1 = np.minimum(f1, d)
+	return f1, f2
+
+
 def rgb(*c):
 	return np.array(c, float) / 255.0
 
@@ -706,8 +752,8 @@ def feature_points(parts):
 	"""Eye centres on the head surface (found by marching out from the skull)."""
 	pts = {}
 	for s, sx in SIDES.items():
-		o = np.array([sx * 0.05, 1.86, 2.47])
-		d = np.array([sx * 0.8, 0.42, 0.18])
+		o = np.array([sx * 0.05, 1.93, 2.37])
+		d = np.array([sx * 0.8, 0.45, 0.2])
 		d /= np.linalg.norm(d)
 		ts = np.linspace(0, 0.6, 601)
 		P = o + ts[:, None] * d
@@ -720,7 +766,7 @@ def feature_points(parts):
 
 VARIANT_COLS = {
 	# wool, face/legs skin, nose, hoof
-	"White": (rgb(248, 240, 222), rgb(230, 202, 186), rgb(214, 160, 160), rgb(96, 84, 80)),
+	"White": (rgb(248, 242, 226), rgb(230, 188, 172), rgb(214, 160, 160), rgb(96, 84, 80)),
 	"Cream": (rgb(240, 222, 190), rgb(206, 168, 132), rgb(150, 108, 98), rgb(84, 70, 64)),
 	"Black": (rgb(78, 68, 72), rgb(60, 54, 58), rgb(44, 40, 44), rgb(52, 46, 48)),
 	"Suffolk": (rgb(244, 238, 222), rgb(58, 54, 60), rgb(40, 36, 42), rgb(46, 42, 46)),
@@ -749,12 +795,21 @@ def paint(parts, P, N, variant):
 	wool = smoothstep(0.025, -0.025, dw - ds)
 	# Wool: each lump lighter on its crown, a little deeper in the creases,
 	# plus soft curly locks (long waves, no noise).
+	allumps = LUMPS + [(np.asarray(c), r) for c, r in HEAD_LUMPS + RUFF_LUMPS]
+	DL = np.stack([_len(P - np.asarray(c)) - r for c, r in allumps], 1)
+	DL.sort(1)
 	lump = np.zeros(n)
-	for c, r in LUMPS + [(np.asarray(c), r) for c, r in HEAD_LUMPS]:
-		lump = np.maximum(lump, 1 - _len(P - c) / (r + 0.12))
-	curl = 0.5 + 0.5 * np.sin(31 * x + 7 * np.sin(17 * z)) * np.sin(29 * y + 6 * np.sin(19 * x)) * np.sin(27 * z + 5 * np.sin(13 * y))
-	wcol = wool_c * (0.8 + 0.2 * smoothstep(0.05, 0.4, lump) + 0.04 * curl)[:, None]
-	wcol = mix(wcol, wool_c * 1.04, 0.35 * smoothstep(0.2, 0.9, nz))
+	for c, r in allumps:
+		lump = np.maximum(lump, 1 - _len(P - np.asarray(c)) / (r + 0.12))
+	# Creases where two big lumps meet, and small curly locks (cell noise) everywhere.
+	crease = smoothstep(0.09, 0.0, DL[:, 1] - DL[:, 0])
+	f1, f2 = worley(P, 0.12, seed=3)
+	lock = smoothstep(0.0, 0.08, f2 - f1)  # 0 on the seams between locks
+	tip = smoothstep(0.09, 0.0, f1)  # the round crown of each lock
+	warm = wool_c * rgb(236, 224, 200) / rgb(248, 242, 226)
+	wcol = wool_c * (0.86 + 0.12 * smoothstep(0.05, 0.45, lump) - 0.035 * (1 - lock) + 0.02 * tip)[:, None]
+	wcol = mix(wcol, warm * 0.8, 0.45 * crease)
+	wcol = mix(wcol, wool_c * 1.04, 0.3 * smoothstep(0.2, 0.9, nz))
 	if variant == "Black":
 		wcol = mix(wcol, rgb(110, 92, 86), 0.25 * smoothstep(0.3, 0.9, nz))  # sun-bleached tips
 	# Skin (face, ears, legs).
@@ -769,18 +824,22 @@ def paint(parts, P, N, variant):
 
 	is_head = (region == "head") | (region == "ear")
 	# Nose pad and nostrils, a soft mouth line.
-	pad = soft_ell((0, 2.34, 2.24), (0.13, 0.09, 0.09), 0.3) * is_head
+	pad = soft_ell((0, 2.38, 2.14), (0.14, 0.085, 0.09), 0.3) * is_head
 	col = mix(col, nose_c, 0.8 * pad)
 	for sx in (-1, 1):
-		nost = soft_ell((sx * 0.06, 2.355, 2.25), (0.028, 0.03, 0.022), 0.4) * is_head
+		nost = soft_ell((sx * 0.062, 2.385, 2.155), (0.028, 0.03, 0.022), 0.4) * is_head
 		col = mix(col, nose_c * 0.55, nost)
-	mouth = soft_ell((0, 2.3, 2.135), (0.12, 0.08, 0.008), 0.6) * is_head
+	mouth = soft_ell((0, 2.33, 2.03), (0.12, 0.08, 0.008), 0.6) * is_head
 	col = mix(col, nose_c * 0.6, 0.7 * mouth)
 
 	# Eyes: dark ovals with a white highlight and a soft lid line.
 	for s in SIDES:
 		c = fp["eye" + s]
-		e = soft_ell(c, (0.045, 0.06, 0.06), 0.14)
+		e = soft_ell(c, (0.06, 0.075, 0.08), 0.14)
+		if variant in ("Black", "Suffolk"):
+			# A pale rim so the eye reads on a dark face.
+			rim = soft_ell(c, (0.068, 0.086, 0.092), 0.12)
+			col = mix(col, rgb(150, 136, 128), 0.7 * rim)
 		col = mix(col, rgb(34, 26, 28), e)
 		hl = soft_ell(c + np.array([0, 0.02, 0.022]), (0.03, 0.018, 0.018), 0.3)
 		col = mix(col, rgb(252, 250, 246), hl * e)
@@ -789,8 +848,8 @@ def paint(parts, P, N, variant):
 
 	# Inner ears: pink on the forward/underside.
 	ear = (region == "ear")
-	inner = ear * smoothstep(0.1, 0.6, N[:, 1] - 0.4 * nz) * smoothstep(0.55, 0.3, _len(np.stack([(ax - 0.42) * 0.9, (y - 1.62) * 2.2, (z - 2.53) * 2.2], 1)))
-	ear_in = rgb(238, 168, 170) if variant in ("White", "Cream") else rgb(150, 100, 104)
+	inner = ear * smoothstep(0.1, 0.6, N[:, 1] - 0.4 * nz) * smoothstep(0.55, 0.3, _len(np.stack([(ax - EAR_C) * 0.9, (y - 1.73) * 2.2, (z - 2.34) * 2.2], 1)))
+	ear_in = {"White": rgb(238, 168, 170), "Cream": rgb(226, 160, 150), "Black": rgb(118, 88, 92), "Suffolk": rgb(96, 74, 78)}[variant]
 	col = mix(col, ear_in, 0.8 * inner)
 
 	# Hooves.

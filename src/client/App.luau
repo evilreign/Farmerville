@@ -12,6 +12,7 @@ local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
+local BarnGates = require(script.Parent.BarnGates)
 local Flight = require(script.Parent.Flight)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
@@ -26,10 +27,12 @@ local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
+local WorldUI = require(script.Parent.UI.WorldUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
+local World1 = require(script.Parent.World1)
 
 local App = {}
 local started = false
@@ -241,9 +244,12 @@ function App.start(player: Player?)
 	end)
 
 	WaterUI.start(localPlayer)
+	WorldUI.start(localPlayer)
 	Animator.start()
 	AnimalAnimator.start()
+	BarnGates.start()
 	Chase.start()
+	World1.start(localPlayer)
 end
 
 return App

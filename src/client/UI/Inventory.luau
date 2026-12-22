@@ -11,12 +11,14 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
-local Art = require(script.Parent.Art)
+local BagBackground = require(script.Parent.BagBackground)
+local Viewport = require(script.Parent.Viewport)
 local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Rarity = require(Shared.Config.Rarity)
+local Animals = require(Shared.Animals)
 
 local Inventory = {}
 local WINDOW_NAME = "Inventory"
@@ -33,24 +35,49 @@ function Inventory.setAnimalPlaceHandler(fn: (string) -> ())
 end
 
 -- The tabs across the top. Every item category belongs to exactly one of them.
-type Tab = { name: string, icon: string, emoji: string, categories: { string }, animals: boolean? }
+type Tab = { name: string, icon: () -> Model?, categories: { string }, animals: boolean? }
+local group: ({ string }) -> Model
 local TABS: { Tab } = {
-	{ name = "Animals", icon = "animals", emoji = "🐄", categories = {}, animals = true },
-	{ name = "Fences", icon = "fences", emoji = "🚧", categories = { "Fence" } },
-	{ name = "Food & Water", icon = "food_water", emoji = "💧", categories = { "Water", "Feeder", "Food" } },
-	{ name = "Landscape & Decor", icon = "decor", emoji = "🌳", categories = { "Landscaping", "Decoration" } },
+	{
+		name = "Animals",
+		icon = function()
+			return Animals.build("Cow_Holstein")
+		end,
+		categories = {},
+		animals = true,
+	},
+	{
+		name = "Fences",
+		icon = function()
+			return group({ "fence_t2" })
+		end,
+		categories = { "Fence" },
+	},
+	{
+		name = "Food & Water",
+		icon = function()
+			return group({ "trough_wooden", "feeder_pail" })
+		end,
+		categories = { "Water", "Feeder", "Food" },
+	},
+	{
+		name = "Landscape & Decor",
+		icon = function()
+			return group({ "land_tree_oak", "deco_lamp_post" })
+		end,
+		categories = { "Landscaping", "Decoration" },
+	},
 }
 
 -- Leather browns behind the window, and the two looks of a tab.
-local LINING_TOP = Color3.fromRGB(92, 60, 36)
 local LINING_BOTTOM = Color3.fromRGB(58, 36, 22)
 local RIM = Color3.fromRGB(132, 84, 48)
 local TITLE_GOLD = Color3.fromRGB(255, 208, 84)
 local CREAM = Color3.fromRGB(255, 240, 212)
-local TAB_COLOR = Color3.fromRGB(50, 30, 18)
-local TAB_HOVER = Color3.fromRGB(78, 49, 30)
+local TAB_COLOR = Color3.fromRGB(198, 150, 100)
+local TAB_HOVER = Color3.fromRGB(220, 174, 124)
 local TAB_SELECTED = Color3.fromRGB(255, 212, 104)
-local TAB_SELECTED_TEXT = Color3.fromRGB(44, 26, 12)
+local TITLE_EDGE = Color3.fromRGB(44, 26, 12)
 
 local INSET = 42 -- from the window's edge to its contents, clear of the leather rim
 local TITLE_HEIGHT = 50
@@ -97,33 +124,41 @@ function Inventory.baggedAnimals()
 	return out
 end
 
--- The brown leather behind everything. Drawn plainly until the picture is imported.
-local function bagBackground(parent: Frame)
-	local art = Art.image(parent, "UI_BagInterior", {
-		ScaleType = Enum.ScaleType.Slice,
-		SliceCenter = Art.BAG_SLICE,
-	})
-	if art then
-		Theme.corner(art, Theme.Radius.large)
-		return
+-- The items standing side by side, as one model for a tab icon.
+function group(itemIds: { string }): Model
+	local model = Instance.new("Model")
+	local x = 0
+	for _, id in itemIds do
+		local part = ItemCard.buildPreview(id)
+		if part then
+			local _, size = part:GetBoundingBox()
+			part:PivotTo(CFrame.new())
+			local box, _ = part:GetBoundingBox()
+			local corner = Vector3.new(box.X - size.X / 2, box.Y - size.Y / 2, box.Z)
+			part:PivotTo(CFrame.new(Vector3.new(x, 0, 0) - corner))
+			part.Parent = model
+			x += size.X + 1
+		end
 	end
-	local rim = C.frame({ Name = "Rim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = RIM, Parent = parent })
-	Theme.corner(rim, Theme.Radius.large)
-	local lining = C.frame({
-		Name = "Lining",
-		Position = UDim2.fromOffset(20, 20),
-		Size = UDim2.new(1, -40, 1, -40),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = rim,
+	return model
+end
+
+local function tabIcon(tile: GuiObject, tab: Tab, viewportGroup: string)
+	Viewport.create(tile, tab.icon, {
+		Name = "Icon",
+		group = viewportGroup,
+		spin = false,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 4),
+		Size = UDim2.new(1, -20, 0, 86),
+		yaw = 28,
+		pitch = 14,
+		zoom = 0.9,
 	})
-	Theme.corner(lining, Theme.Radius.small)
-	Theme.gradient(lining, LINING_TOP, LINING_BOTTOM)
-	Theme.stroke(lining, LINING_BOTTOM, 3)
 end
 
 -- One big icon tile per tab, sharing the full width. Returns select(tab).
-local function tabRow(parent: Frame, onSelect: (Tab) -> ()): (Tab) -> ()
+local function tabRow(parent: Frame, viewportGroup: string, onSelect: (Tab) -> ()): (Tab) -> ()
 	local row = C.frame({
 		Name = "Tabs",
 		Position = UDim2.fromOffset(INSET, INSET + TITLE_HEIGHT),
@@ -159,30 +194,13 @@ local function tabRow(parent: Frame, onSelect: (Tab) -> ()): (Tab) -> ()
 		})
 		Theme.corner(tile, Theme.Radius.medium)
 		local stroke = Theme.stroke(tile, RIM, 2)
-		local iconProps = {
-			Name = "Icon",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 4),
-			Size = UDim2.fromOffset(86, 86),
-			ImageRectOffset = Vector2.new(Art.ICONS[tab.icon] * Art.ICON_SIZE, 0),
-			ImageRectSize = Vector2.new(Art.ICON_SIZE, Art.ICON_SIZE),
-		}
-		if not Art.image(tile, "UI_InventoryIcons", iconProps) then
-			C.label({
-				Name = "Icon",
-				Text = tab.emoji,
-				TextSize = 56,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				Position = UDim2.fromOffset(0, 4),
-				Size = UDim2.new(1, 0, 0, 86),
-				Parent = tile,
-			})
-		end
-		local label = C.label({
+		tabIcon(tile, tab, viewportGroup)
+		C.label({
 			Name = "Label",
 			Text = tab.name,
 			FontFace = Fonts.bodyHeavy,
 			TextSize = 19,
+			TextColor3 = Theme.ButtonText,
 			TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Position = UDim2.new(0, 0, 1, -32),
@@ -192,8 +210,6 @@ local function tabRow(parent: Frame, onSelect: (Tab) -> ()): (Tab) -> ()
 		paint[tab] = function(hover: boolean)
 			local on = selected == tab
 			tile.BackgroundColor3 = if on then TAB_SELECTED elseif hover then TAB_HOVER else TAB_COLOR
-			tile.BackgroundTransparency = if on then 0 else 0.15
-			label.TextColor3 = if on then TAB_SELECTED_TEXT else CREAM
 			stroke.Color = if on then CREAM else RIM
 		end
 		paint[tab](false)
@@ -237,7 +253,7 @@ function Inventory.open()
 		bare = true,
 		build = function(win)
 			local panel = win.content
-			bagBackground(panel)
+			BagBackground.create(panel)
 			local edge = win.body:FindFirstChildOfClass("UIStroke")
 			if edge then
 				edge.Color = LINING_BOTTOM
@@ -254,7 +270,7 @@ function Inventory.open()
 				ZIndex = 2,
 				Parent = panel,
 			})
-			Theme.textStroke(title, TAB_SELECTED_TEXT, 2, 0)
+			Theme.textStroke(title, TITLE_EDGE, 2, 0)
 			local close = C.closeButton(panel, win.close, true)
 			close.AnchorPoint = Vector2.new(1, 0)
 			close.Position = UDim2.new(1, -INSET, 0, INSET - 6)
@@ -352,7 +368,7 @@ function Inventory.open()
 				empty.Visible = #owned + #animals == 0
 			end
 
-			local select = tabRow(panel, function(tab)
+			local select = tabRow(panel, win.group, function(tab)
 				current = tab
 				lastTab = tab
 				tooltip.hide()

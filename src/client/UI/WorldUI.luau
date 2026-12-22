@@ -1,0 +1,360 @@
+-- The world portal's menu and the ticket seller's shop.
+--   WorldUI.start(player)   hooks the two prompts (PortalPrompt, TicketPrompt),
+--                           walking into the swirl, and the portal's glow
+--   WorldUI.openPortal(portal) / WorldUI.openTickets(anchor)
+--
+-- The portals and booths are built by server/World/Portal.luau. Worlds, zones,
+-- prices and the ticket limit come from Shared/Config/Worlds.luau.
+local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Worlds = require(Shared.Config.Worlds)
+
+local Theme = require(script.Parent.Theme)
+local C = require(script.Parent.Components)
+local Window = require(script.Parent.Window)
+local Notifications = require(script.Parent.Notifications)
+local Net = require(script.Parent.Parent.Net)
+local State = require(script.Parent.Parent.State)
+local Context = require(script.Parent.Parent.Context)
+
+local WorldUI = {}
+
+local Colors = Theme.Colors
+local Fonts = Theme.Fonts
+local PORTAL_TAG = "FV_WorldPortal"
+local PORTAL_BLUE = Color3.fromRGB(72, 150, 236)
+local WALK_AWAY = 40 -- studs from the portal or booth at which its window closes
+
+local function rootPart(): BasePart?
+	local character = Context.player and Context.player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function closeWhenFar(win: any, position: Vector3)
+	win.maid:give(RunService.Heartbeat:Connect(function()
+		local root = rootPart()
+		if root and (root.Position - position).Magnitude > WALK_AWAY then
+			win.close()
+		end
+	end))
+end
+
+local function centred(props: { [string]: any }): TextLabel
+	props.TextXAlignment = Enum.TextXAlignment.Center
+	return C.label(props)
+end
+
+-- Three equal cards side by side.
+local function cardRow(win: any, top: number): Frame
+	local row = C.frame({ Name = "Cards", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
+	Theme.list(row, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+	return row
+end
+
+local function card(row: Frame, order: number): Frame
+	local _, body = C.panel({
+		Name = "Card" .. order,
+		Size = UDim2.new(1 / 3, -10, 1, -8),
+		LayoutOrder = order,
+		style = "card",
+		shadowStrength = 0.6,
+		Parent = row,
+	})
+	Theme.padding(body, 14)
+	return body
+end
+
+-- A turning swirl in the world's colour. Grey when the world isn't open.
+local function swirlBadge(parent: Instance, color: Color3, win: any)
+	local holder = C.frame({ Name = "Swirl", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(112, 112), Parent = parent })
+	for i, size in { 1, 0.78, 0.55, 0.3 } do
+		local ring = C.frame({
+			Name = "Ring" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(size, size),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			Parent = holder,
+		})
+		Theme.corner(ring, 999)
+		local g = Theme.gradient(ring, Theme.shade(color, 0.15 + i * 0.15), Theme.shade(color, -0.5 + i * 0.1), 0)
+		if i == 1 then
+			Theme.stroke(ring, Color3.fromRGB(140, 140, 166), 6)
+		end
+		local turn = TweenService:Create(g, TweenInfo.new(9 - i * 1.7, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
+		turn:Play()
+		win.maid:give(function()
+			turn:Cancel()
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Travelling
+---------------------------------------------------------------------------
+local flash: Frame? = nil
+local travelling = false
+
+local function travelTo(world: Worlds.World)
+	if travelling then
+		return
+	end
+	travelling = true
+	Window.close()
+	if not flash then
+		local _, root = C.screen("FV_PortalFlash", 60, true)
+		local f = C.frame({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = root })
+		Theme.gradientSeq(f, { { 0, Color3.fromRGB(190, 232, 255) }, { 0.5, Color3.fromRGB(70, 150, 240) }, { 1, Color3.fromRGB(190, 232, 255) } }, 35)
+		flash = f
+	end
+	local screen = flash :: Frame
+	Theme.tween(screen, 0.35, { BackgroundTransparency = 0 }).Completed:Wait()
+	local result = Net.call("UsePortal", { worldId = world.id })
+	if result.ok then
+		task.wait(0.25) -- the character's new position reaches us just after the reply
+		Notifications.show("Welcome to " .. world.name .. "!", "success")
+	end
+	Theme.tween(screen, 0.6, { BackgroundTransparency = 1 })
+	travelling = false
+end
+
+---------------------------------------------------------------------------
+-- Portal menu
+---------------------------------------------------------------------------
+function WorldUI.openPortal(portal: Model)
+	local here = portal:GetAttribute("WorldId")
+	local hereWorld = Worlds.get(here)
+	if travelling or not hereWorld then
+		return
+	end
+	local win = Window.open({
+		name = "WorldPortal",
+		title = "World Portal",
+		subtitle = "You are in " .. hereWorld.name .. ". Where to?",
+		accent = PORTAL_BLUE,
+		width = 860,
+		height = 500,
+		build = function(win)
+			local row = cardRow(win, 0)
+			local order = 0
+			for _, world in Worlds.LIST do
+				-- In the farm world: Worlds 1 to 3. In a world: home takes its place.
+				if world.id == here then
+					continue
+				end
+				order += 1
+				local open = State.current.worlds[tostring(world.id)] == true
+				local body = card(row, order)
+				swirlBadge(body, if open then world.color else Color3.fromRGB(176, 182, 188), win)
+				centred({ Text = world.name, FontFace = Fonts.headingHeavy, TextSize = 24, Position = UDim2.fromOffset(0, 124), Parent = body })
+				centred({ Text = if open then world.theme else "Coming soon", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 154), Parent = body })
+				centred({ Text = world.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 182), Size = UDim2.new(1, 0, 0, 60), TextYAlignment = Enum.TextYAlignment.Top, Parent = body })
+				local _, go = C.button({
+					Name = "Go",
+					text = if not open then "Coming soon" elseif world.id == Worlds.HOME then "Go home" else "Travel",
+					style = "blue",
+					textSize = 20,
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.fromScale(0.5, 1),
+					Size = UDim2.new(1, 0, 0, 50),
+					Parent = body,
+					onClick = function()
+						travelTo(world)
+					end,
+				})
+				go.setEnabled(open)
+			end
+		end,
+	})
+	closeWhenFar(win, portal:GetPivot().Position)
+end
+
+---------------------------------------------------------------------------
+-- Ticket shop
+---------------------------------------------------------------------------
+function WorldUI.openTickets(anchor: BasePart)
+	local seller = Worlds.TICKET_SELLER
+	local world = Worlds.get(1) :: Worlds.World
+	local win = Window.open({
+		name = "Tickets",
+		title = seller.name .. "'s " .. seller.title,
+		subtitle = seller.tagline,
+		accent = seller.accent,
+		width = 860,
+		height = 500,
+		build = function(win)
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.6, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local coins, coinsApi = C.price(State.current.coins, { textSize = 20 })
+			coins.AnchorPoint = Vector2.new(1, 0)
+			coins.Position = UDim2.new(1, -4, 0, 2)
+			coins.Parent = win.content
+
+			local row = cardRow(win, 42)
+			local refreshers = {}
+			for i, zone in world.zones do
+				local body = card(row, i)
+				local ready = zone.open and State.current.worlds[tostring(world.id)] == true
+
+				-- the ticket itself, with a notch at each side
+				local ticket = C.frame({
+					Name = "Ticket",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 4),
+					Size = UDim2.new(1, -16, 0, 96),
+					BackgroundTransparency = 0,
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					ClipsDescendants = true,
+					Parent = body,
+				})
+				Theme.corner(ticket, 10)
+				local tint = if ready then world.color else Color3.fromRGB(176, 182, 188)
+				Theme.gradient(ticket, Theme.tint(tint, 0.45), Theme.tint(tint, 0.2))
+				for _, x in { 0, 1 } do
+					local notch = C.frame({ Name = "Notch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 0, BackgroundColor3 = Colors.card, Parent = ticket })
+					Theme.corner(notch, 999)
+				end
+				centred({ Text = string.upper(world.name), FontFace = Fonts.bodyBold, TextSize = 15, Position = UDim2.fromOffset(0, 16), Parent = ticket })
+				centred({ Text = zone.name, FontFace = Fonts.headingHeavy, TextSize = 32, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
+
+				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 108), Parent = body })
+				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 136), Parent = body })
+				local price, priceApi = C.price(zone.price, { textSize = 24 })
+				price.AnchorPoint = Vector2.new(0.5, 1)
+				price.Position = UDim2.new(0.5, 0, 1, -64)
+				price.Visible = ready
+				price.Parent = body
+
+				local buying = false
+				local refresh
+				local _, buy = C.button({
+					Name = "Buy",
+					style = "gold",
+					textSize = 20,
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.fromScale(0.5, 1),
+					Size = UDim2.new(1, 0, 0, 50),
+					Parent = body,
+					onClick = function()
+						if buying then
+							return
+						end
+						buying = true
+						refresh()
+						local result = Net.call("BuyTicket", { worldId = world.id, zoneId = zone.id })
+						buying = false
+						if result.ok then
+							Notifications.show(zone.name .. " ticket bought. Hand it in by walking into " .. zone.name .. ".", "success")
+						end
+						if not win.closed then
+							refresh()
+						end
+					end,
+				})
+				function refresh()
+					local tickets = State.current.tickets
+					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
+					local full = Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
+					local afford = State.current.coins >= zone.price
+					owned.Text = if ready then "You have " .. count else "Coming soon"
+					priceApi.set(zone.price, afford)
+					buy.setText(if not ready then "Coming soon" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" else "Buy ticket")
+					buy.setEnabled(ready and not buying and not full and afford)
+				end
+				table.insert(refreshers, refresh)
+			end
+
+			local function refreshAll()
+				carrying.Text = string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
+				coinsApi.set(State.current.coins)
+				for _, refresh in refreshers do
+					refresh()
+				end
+			end
+			refreshAll()
+			win.maid:give(State.Changed:Connect(refreshAll))
+		end,
+	})
+	closeWhenFar(win, anchor.Position)
+end
+
+---------------------------------------------------------------------------
+-- Prompts, walking into the swirl, and the breathing glow
+---------------------------------------------------------------------------
+local started = false
+
+-- The portal whose swirl the player is pressed up against, if any.
+local function touchedPortal(position: Vector3): Model?
+	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
+		local gate = portal:FindFirstChild("Gate")
+		if gate and gate:IsA("BasePart") then
+			local p = gate.CFrame:PointToObjectSpace(position)
+			if math.abs(p.X) < 6 and math.abs(p.Y) < 8 and math.abs(p.Z) < 1.9 then
+				return portal
+			end
+		end
+	end
+	return nil
+end
+
+local function breathe(portal: Instance)
+	local info = TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local function glow(d: Instance)
+		if d:IsA("PointLight") and d.Parent and d.Parent.Name == "Light" then
+			TweenService:Create(d, info, { Brightness = d.Brightness * 1.7, Range = d.Range + 4 }):Play()
+		elseif d:IsA("BasePart") and d.Name == "Runes" then
+			TweenService:Create(d, info, { Color = Color3.fromRGB(28, 104, 190) }):Play()
+		end
+	end
+	for _, d in portal:GetDescendants() do
+		glow(d)
+	end
+	portal.DescendantAdded:Connect(glow)
+end
+
+function WorldUI.start(player: Player)
+	if started then
+		return
+	end
+	started = true
+
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
+		if who ~= player then
+			return
+		end
+		if prompt.Name == "PortalPrompt" then
+			local portal = prompt:FindFirstAncestorOfClass("Model")
+			if portal then
+				WorldUI.openPortal(portal)
+			end
+		elseif prompt.Name == "TicketPrompt" and prompt.Parent and prompt.Parent:IsA("BasePart") then
+			WorldUI.openTickets(prompt.Parent)
+		end
+	end)
+
+	CollectionService:GetInstanceAddedSignal(PORTAL_TAG):Connect(breathe)
+	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
+		breathe(portal)
+	end
+
+	-- Walking into the swirl opens the menu once, until the player steps back.
+	local inside = false
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local root = rootPart()
+			local portal = root and touchedPortal(root.Position)
+			if portal and not inside and ProximityPromptService.Enabled and not Window.isOpen() then
+				WorldUI.openPortal(portal)
+			end
+			inside = portal ~= nil
+		end
+	end)
+end
+
+return WorldUI

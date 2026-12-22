@@ -898,11 +898,80 @@ def P_market_sign():
     return [a.build("Arch", mat("small")), s.build("Sign", mat("small")), f.build("Garland", mat("small"))]
 
 
+def P_barn_gate():
+    """One leaf of a barn doorway gate (round 10): a framed picket leaf with a
+    Z brace and iron strap hinges. 4 studs wide, 4.2 tall; the game stretches
+    it to each doorway's width. The hinge side is -X."""
+    a, b = Acc(), Acc()
+    L, H = 4.0, 4.2
+    for x in (-L / 2 + 0.18, L / 2 - 0.18):  # stiles
+        a.add(box(0.36, 0.3, H, 0.05), M(x, 0, H / 2), "wood_dark")
+    for z in (0.55, 2.25, H - 0.2):  # rails
+        a.add(box(L - 0.5, 0.26, 0.34, 0.04), M(0, -0.03, z), "wood")
+    n = 5
+    for k in range(n):  # pickets with rounded tops
+        x = -L / 2 + 0.36 + (k + 0.5) * (L - 0.72) / n
+        a.add(box(0.5, 0.16, H - 0.65, 0.04), M(x, 0.06, 0.25 + (H - 0.65) / 2), "wood_light")
+    ang = math.degrees(math.atan2(2.25 - 0.55, L - 0.72))  # Z brace, low at the hinge
+    ln = math.hypot(L - 0.72, 2.25 - 0.55)
+    a.add(box(ln, 0.24, 0.3, 0.04), M(0, -0.17, (0.55 + 2.25) / 2, ry=-ang), "wood")
+    a.add(box(ln, 0.24, 0.3, 0.04), M(0, -0.17, (2.25 + H - 0.2) / 2, ry=-ang), "wood")
+    for z in (0.75, H - 0.45):  # strap hinges
+        b.add(box(1.5, 0.36, 0.2, 0.03), M(-L / 2 + 0.75, -0.02, z), "iron")
+        b.add(cyl(0.12, 0.12, 0.5, 6, 0.02), M(-L / 2, 0, z - 0.25), "iron", "cyl")
+    b.add(box(0.5, 0.4, 0.24, 0.03), M(L / 2 - 0.3, -0.05, 2.25), "iron")  # latch
+    b.add(cyl(0.09, 0.09, 0.35, 6, 0.01), M(L / 2 - 0.3, -0.28, 2.1, rx=90), "gold", "cyl")
+    return [a.build("Gate", mat("small")), b.build("Hardware", mat("small"))]
+
+
+def P_stall_back():
+    """Dressing for the back of every market stall (round 10): a white garden
+    trellis with climbing roses, two flower planters, a crate of produce and a
+    pair of lanterns. Front (-Y) faces away from the stall's back wall."""
+    tr, pl, gr, fl, la, gl = Acc(), Acc(), Acc(), Acc(), Acc(), Acc()
+    W, H = 12.0, 4.6
+    rng = random.Random(77)
+    for x in (-W / 2, -W / 6, W / 6, W / 2):  # trellis posts
+        tr.add(box(0.32, 0.32, H + 0.4, 0.05), M(x, 0.3, (H + 0.4) / 2), "white")
+        tr.add(box(0.5, 0.5, 0.25, 0.05), M(x, 0.3, H + 0.5), "white")
+    tr.add(box(W + 0.5, 0.3, 0.3, 0.05), M(0, 0.3, H + 0.2), "white")
+    tr.add(box(W + 0.2, 0.22, 0.22, 0.04), M(0, 0.3, 1.0), "white")
+    for i in range(9):  # diagonal lattice, kept inside the frame
+        x = -W / 2 + 1.6 + i * (W - 3.2) / 8
+        for sgn in (-1, 1):
+            tr.add(box(4.4, 0.1, 0.16, 0.02), M(x, 0.36, 2.6, ry=sgn * 45), "white")
+    for i in range(26):  # climbing greenery and roses
+        x = rng.uniform(-W / 2 + 0.3, W / 2 - 0.3)
+        z = rng.uniform(1.6, H + 0.3)
+        leafy_plant(gr, M(x, 0.1, z, rx=80), n=4, length=0.7, width=0.36, up=20, seed=100 + i)
+        if rng.random() < 0.6:
+            flower_head(fl, M(x + rng.uniform(-0.3, 0.3), -0.05, z + rng.uniform(-0.2, 0.3), rx=80 + rng.uniform(-15, 15)),
+                        0.26, 5, rng.choice(["rose", "pink", "white", "yellow"]))
+    for x in (-3.6, 3.6):  # planters along the base
+        L, Wd, Hp = 4.2, 1.3, 1.0
+        pl.add(box(L, Wd, Hp, 0.08), M(x, -0.6, Hp / 2), "planks", "box", top="soil")
+        pl.add(box(L + 0.2, Wd + 0.2, 0.14, 0.04), M(x, -0.6, Hp + 0.07), "wood_light", "box", top="soil")
+        for k in range(7):
+            px = x - L / 2 + 0.4 + k * (L - 0.8) / 6
+            leafy_plant(gr, M(px, -0.6, Hp + 0.1), n=5, length=0.55, width=0.28, up=45, seed=k + int(x * 10))
+            zt = Hp + rng.uniform(0.5, 0.9)
+            gr.add(cyl(0.025, 0.02, zt - Hp, 4, 0), M(px, -0.6, Hp), "leaf_dark", "cyl")
+            flower_head(fl, M(px, -0.6, zt), 0.24, 5, rng.choice(["pink", "yellow", "purple", "white", "red"]))
+    crate(pl, M(0, -0.7, 0, rz=4), 1.9, 1.4, 1.1)
+    produce_fill(fl, M(0, -0.7, 0.75, rz=4), 1.7, 1.2, 0.0, "apple", rng)
+    for x in (-W / 2, W / 2):  # lanterns on brackets at the outer posts
+        tr.add(box(0.14, 1.0, 0.14, 0.02), M(x, -0.2, H - 0.2), "iron")
+        lantern(la, gl, M(x, -0.65, H - 0.25), 0.9)
+    return [tr.build("Trellis", mat("small")), pl.build("Planters", mat("small")), gr.build("Greenery", mat("small")),
+            fl.build("Flowers", mat("small")), la.build("Lanterns", mat("small")), gl.build("Glass", mat("small"))]
+
+
 PROPS = {
     "Market_Fountain": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
     "Prop_Barrel": P_barrel, "Prop_Sack_Pile": P_sack_pile, "Prop_Basket_Produce": P_basket,
     "Prop_Bench": P_bench, "Prop_Cart": P_cart, "Prop_Planter": P_planter,
     "Prop_NoticeBoard": P_notice_board, "Prop_Bunting_Pole": P_bunting_pole, "Prop_Market_Sign": P_market_sign,
+    "Prop_Barn_Gate": P_barn_gate, "Prop_Stall_Back": P_stall_back,
 }
 
 # STALLS and NPCS are appended below (market_stalls / market_npcs sections).
