@@ -101,6 +101,8 @@ local WORDS: { [string]: { string } } = {
 	press = { "BAM!", "POW!", "WHAM!", "KRAK!", "THWACK!", "BOOM!", "SMASH!" },
 	success = { "YEEHAW!" },
 	cheer = { "WOO-HOO!", "YAHOO!" },
+	lassoThrow = { "FWIP!", "WHIRR!" },
+	lassoTight = { "YOINK!", "LASSOED!", "GOT 'EM!" },
 	fail = { "...whiff" },
 	impact = { "WHAM!", "SPLAT!" },
 }
@@ -380,6 +382,14 @@ function Effects.new(scene: Types.Scene): Fx
 				comic.pulse(1)
 				screen.flash(COLORS.gold, 0.18, 0.3)
 				comic.word(wordFor("cheer"), "cheer", playerHead, true)
+			elseif name == "lassoThrow" then
+				comic.pulse(1)
+				comic.word(wordFor("lassoThrow"), "whoosh", playerHead, true)
+			elseif name == "lassoTight" then
+				focusBeat("cheer")
+				comic.pulse(2)
+				screen.flash(COLORS.gold, 0.15, 0.25)
+				comic.word(wordFor("lassoTight"), "grab", animalHead, true)
 			elseif name == "impact" then
 				impactFrame("impact", playerGround)
 				aberration("impact", 0.8)

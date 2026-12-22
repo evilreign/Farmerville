@@ -41,6 +41,7 @@ local Types = require(script.Parent.Types)
 local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
+local Lasso = require(script.Parent.Lasso)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 
 local Controller = {}
@@ -49,13 +50,17 @@ local WILD_TAG = "FV_WildAnimal"
 local SCAN_INTERVAL = 0.15
 local RENDER_NAME = "FV_ChaseStep"
 local SHOT_VARIANTS = 3
-local MAX_ANIMAL_CLIP_RATE = 3 -- small animals scurry fast; above this the legs are a blur
+local MAX_ANIMAL_CLIP_RATE = 2.2 -- small animals scurry fast; above this the legs are a blur
 local PLAYER_SPRING = 5.5 -- how quickly the player closes on the gap target (1/s)
-local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Fail" }
+local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Lasso", "Chase_Fail" }
 local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after launching
 
 local player = Players.LocalPlayer
 local busy = false
+local LASSO_AT = 2.0 -- s into the success phase: the lasso throw starts
+local LASSO_STEP_BACK = 3.2 -- studs the player steps out to the side to throw
+local inCinematic = false -- a chase cinematic is on screen
+local pendingName: any = nil -- a claimed animal to name once it ends
 local localCooldown: { [Model]: number } = {}
 local started = false
 
@@ -235,10 +240,31 @@ local function run(animal: Model, info: { [string]: any })
 	onMarker("Chase_Victory_B", "Cheer", function()
 		cine:event("cheer")
 	end)
+	-- The lasso: drawn by Lasso, timed by the Chase_Lasso clip's markers.
+	local lasso: Lasso.Lasso? = nil
+	local lassoStarted = false
+	onMarker("Chase_Lasso", "LassoSwing", function()
+		if lasso then
+			lasso:swing()
+			cine:event("lassoSwing")
+		end
+	end)
+	onMarker("Chase_Lasso", "LassoThrow", function()
+		if lasso then
+			lasso:throw()
+			cine:event("lassoThrow")
+		end
+	end)
+	onMarker("Chase_Lasso", "LassoTight", function()
+		if lasso then
+			lasso:tight()
+			cine:event("lassoTight")
+		end
+	end)
 
 	local sprintSpeed = function(v: number): number
 		local gs = (AnimationInfo.Chase_Sprint and AnimationInfo.Chase_Sprint.groundSpeed) or 13.5
-		return math.clamp(v / gs, 0.7, 2.2)
+		return math.clamp(v / gs, 0.45, 2.2)
 	end
 	local sprintName = if scene.variant == 2 then "Chase_Sprint_B" else "Chase_Sprint"
 
@@ -257,23 +283,14 @@ local function run(animal: Model, info: { [string]: any })
 	local introFlags: { [string]: boolean } = {}
 	local side = if rng:NextNumber() < 0.5 then 1 else -1 -- which flank the player grabs
 	local done = false
+	inCinematic = true
 	local promptTimer: thread? = nil
 	local reported = false
 	local caughtOnServer: boolean? = nil
-	local newAnimal: any = nil -- its record, once the server has put it in the bag
 
 	local function setPhase(p: Types.Phase)
 		phase = p
 		phaseTime = 0
-	end
-
-	-- After the SUCCESS screen and the server's answer, whichever is later.
-	local function nameNewAnimal()
-		if done and newAnimal then
-			local record = newAnimal
-			newAnimal = nil
-			NamingScreen.open(record)
-		end
 	end
 
 	local function report(success: boolean)
@@ -291,8 +308,8 @@ local function run(animal: Model, info: { [string]: any })
 				distance = animalS,
 			})
 			caughtOnServer = r.ok and r.caught == true
-			newAnimal = r.ok and r.animal or nil
-			nameNewAnimal()
+			-- The naming screen comes through Net.AnimalClaimed: straight
+			-- after the cinematic outside World 1, at the barrier inside it.
 			if success and not caughtOnServer then
 				warn("[Farmerville] Chase: the server didn't accept the catch:", r.error)
 			end
@@ -402,7 +419,7 @@ local function run(animal: Model, info: { [string]: any })
 				end)
 				return
 			end
-			promptTimer = task.delay(Config.PROMPT_GAP, function()
+			promptTimer = task.delay(chase.promptGap or Config.PROMPT_GAP, function()
 				promptTimer = nil
 				nextPrompt()
 			end)
@@ -427,6 +444,10 @@ local function run(animal: Model, info: { [string]: any })
 			c:Disconnect()
 		end
 		AnimalAnimator.setOverride(animal, nil)
+		if lasso then
+			lasso:destroy()
+			lasso = nil
+		end
 		pcall(function()
 			cine:destroy()
 		end)
@@ -458,7 +479,12 @@ local function run(animal: Model, info: { [string]: any })
 			reported = true
 			task.spawn(Net.request, "ChaseCancel", { token = token })
 		end
-		nameNewAnimal()
+		inCinematic = false
+		if pendingName then
+			local record = pendingName
+			pendingName = nil
+			NamingScreen.open(record)
+		end
 		localCooldown[animal] = os.clock() + Config.ESCAPE_COOLDOWN
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
@@ -600,9 +626,19 @@ local function run(animal: Model, info: { [string]: any })
 			wantS = animalS - halfLen * (1 - 0.55 * a) - (1 - a) * Config.CLOSE_GAP
 			lateral = side * a * (math.min(animalSize.X, animalSize.Z) * 0.5 + 0.9)
 		end
+		local backOff = 0 -- 0..1: stepping back from the animal to throw the lasso
 		if phase == "success" then
-			wantS = math.min(playerS + playerV * dt, animalS - halfLen * 0.4)
-			lateral = side * (math.min(animalSize.X, animalSize.Z) * 0.5 + 1.1)
+			-- Start the lasso throw once the victory pose has landed.
+			if not lassoStarted and phaseTime >= LASSO_AT then
+				lassoStarted = true
+				if tracks.Chase_Lasso then
+					lasso = Lasso.new(character, animal, workspace)
+					play("Chase_Lasso", 0.3)
+				end
+			end
+			backOff = if lasso then smooth((phaseTime - LASSO_AT) / 0.45) else 0
+			wantS = math.min(playerS + playerV * dt, animalS - halfLen * (0.4 - 0.3 * backOff))
+			lateral = side * (math.min(animalSize.X, animalSize.Z) * 0.5 + 1.1 + LASSO_STEP_BACK * backOff)
 		end
 		if phase == "fail" then
 			-- Let go and tumble to a stop.
@@ -667,7 +703,7 @@ local function run(animal: Model, info: { [string]: any })
 			-- Face the animal's flank while hanging on.
 			local toA = flat(acf.Position - pcf.Position)
 			if toA.Magnitude > 0.2 then
-				pcf = CFrame.lookAt(pcf.Position, pcf.Position + pdir:Lerp(toA.Unit, if phase == "success" then 0.8 else 0.45))
+				pcf = CFrame.lookAt(pcf.Position, pcf.Position + pdir:Lerp(toA.Unit, if phase == "success" then 0.8 + 0.2 * backOff else 0.45))
 			end
 		end
 		root.CFrame = pcf
@@ -682,6 +718,9 @@ local function run(animal: Model, info: { [string]: any })
 			toOutcome(false, "misses")
 		end
 
+		if lasso then
+			lasso:update(dtReal)
+		end
 		cine:update(dtReal, phase, phaseTime)
 
 		if (phase == "success" and phaseTime >= Config.SUCCESS_LENGTH) or (phase == "fail" and phaseTime >= Config.FAIL_LENGTH) then
@@ -818,6 +857,13 @@ function Controller.start()
 		return
 	end
 	started = true
+	(Net.AnimalClaimed :: any):Connect(function(record)
+		if inCinematic then
+			pendingName = record
+		else
+			NamingScreen.open(record)
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(SCAN_INTERVAL)

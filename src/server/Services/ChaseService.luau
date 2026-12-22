@@ -5,7 +5,9 @@
 --   ChaseService.Caught              BindableEvent: (player, variantName, profile) on every catch
 --   ChaseService.catchHandlers       array of fn(player, model) -> boolean, tried in order on a catch.
 --                                    The first to return true has dealt with it. If none does, the
---                                    animal is new: it goes into the player's bag (AnimalService).
+--                                    animal is new: in a World 1 zone it goes on the lasso and is
+--                                    claimed at the barrier (LeadService); anywhere else it goes
+--                                    into the player's bag at once.
 --   ChaseService.setLoose(model, centre, radius)  a player's runaway joins the wild ones
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnNear(player?)  Command Bar helper (server): a wild animal 26 studs ahead
@@ -44,7 +46,7 @@ local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
 local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
-local AnimalService = require(script.Parent.AnimalService)
+local LeadService = require(script.Parent.LeadService)
 local Net = require(script.Parent.Net)
 
 local ChaseService = {}
@@ -73,6 +75,7 @@ type Session = {
 	running: boolean, -- the chase is still on
 	moving: boolean, -- the server is running the animal along the path
 	onArrive: (() -> ())?, -- after an escape: what to do at the end of the path
+	led: boolean?, -- caught and now on the lasso
 }
 
 local folder: Folder? = nil
@@ -245,7 +248,10 @@ end
 -- are still a sprint for the player and fast ones stay readable.
 function ChaseService.chaseSpeed(profile: AnimalStats.Profile): number
 	local flee = Animals.speed(profile.species, "Flee")
-	return math.clamp(flee * profile.cinematic.chaseSpeedScale, Config.MIN_CHASE_SPEED, Config.MAX_CHASE_SPEED)
+	-- Small animals get a lower floor: never more than MAX_FLEE_CLIP_RATE times
+	-- their own flee speed, or the Flee clip can't keep up with the ground.
+	local floor = math.min(Config.MIN_CHASE_SPEED, flee * Config.MAX_FLEE_CLIP_RATE)
+	return math.clamp(flee * profile.cinematic.chaseSpeedScale, floor, Config.MAX_CHASE_SPEED)
 end
 
 -- Runs the animal along the flee path from `fromDistance`, one leg per few points.
@@ -305,18 +311,29 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 				break
 			end
 		end
+		local leading = false
 		if not handled then
 			local size = Animals.sizeOf(animal)
-			record = AnimalService.capture(session.player, variant, size)
-			Net.notify(session.player, "You caught the " .. AnimalInfo.withClass(profile.cinematic.displayName, size) .. "!", "success")
+			if LeadService.shouldLead(session.player) then
+				-- On the lasso until they walk it back through the Zone 1
+				-- barrier (LeadService). The rope goes on as the cinematic ends.
+				leading = true
+				session.led = true
+				LeadService.lead(session.player, animal, variant, size, Config.SUCCESS_LENGTH)
+			else
+				-- Outside World 1 there is no barrier: claimed straight away.
+				record = LeadService.claim(session.player, animal, variant, size)
+			end
 		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
 		local zone = zoneOf[animal]
-		task.delay(CAUGHT_LINGER, function()
-			if animal.Parent then
-				removeWild(animal)
-			end
-		end)
+		if not leading then
+			task.delay(CAUGHT_LINGER, function()
+				if animal.Parent then
+					removeWild(animal)
+				end
+			end)
+		end
 		if zone then
 			task.delay(RESPAWN_AFTER, function()
 				if #zone.animals < PER_ZONE then
@@ -361,6 +378,9 @@ local function begin(player: Player, payload: any): any
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
+	if LeadService.isLeading(player) then
+		return Net.fail("You can only bring back one animal at a time. Lead this one through the barrier to the hub first.")
+	end
 	if (cooldownUntil[player] or 0) > os.clock() then
 		return Net.fail("Catch your breath first.")
 	end
@@ -380,7 +400,7 @@ local function begin(player: Player, payload: any): any
 	local here = Animals.currentCFrame(animal)
 	local apos = here.Position
 	local flatDist = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(apos.X, 0, apos.Z)).Magnitude
-	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 8 then
+	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 5 then
 		return Net.fail("Get closer first.")
 	end
 
@@ -458,7 +478,7 @@ local function result(player: Player, payload: any): any
 		caught = false
 	end
 	local record = endSession(session, caught, distance)
-	return { ok = true, noStateChange = true, caught = caught, animal = record }
+	return { ok = true, noStateChange = true, caught = caught, animal = record, led = session.led == true }
 end
 
 local function cancel(player: Player, payload: any): any
@@ -532,6 +552,8 @@ function ChaseService.start()
 		end
 		return { ok = true, noStateChange = true }
 	end)
+
+	LeadService.start({ setLoose = ChaseService.setLoose, remove = removeWild })
 
 	for _, p in Players:GetPlayers() do
 		setupPlayer(p)

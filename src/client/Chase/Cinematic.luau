@@ -189,7 +189,7 @@ local TUNING = {
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
 		failWatch = { back = 4.5, side = 2, height = 2.2, time = 1.5, fov = { 50, 32 } },
-		failFace = { faceAhead = 1.8, faceUp = 0.6, front = 2.2, dist = { 3.4, 2.2 }, height = 4.45, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
+		failFace = { faceAhead = 1.2, faceUp = 1.0, front = 2.5, dist = { 6.5, 4.8 }, height = 4.6, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
 	},
 }
 
@@ -1278,6 +1278,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 				addTrauma(T.cheer)
 				crashZoom(Z.cheer)
 				slowMo(SM.cheer)
+			elseif name == "lassoThrow" then
+				addTrauma(T.cheer * 0.5)
+				kick(fovPunch, P.fail * 0.5)
+			elseif name == "lassoTight" then
+				addTrauma(T.cheer)
+				crashZoom(Z.cheer)
 			elseif name == "fail" then
 				curPhase = "fail"
 				setShot("failWatch", B.fail)
@@ -1504,6 +1510,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 			scene.setTimeScale(1, 0)
 		end)
 		pcall(function()
+			-- Hand back from a normal over-the-shoulder framing, so the player
+			-- camera doesn't inherit a low or steep cinematic angle (it keeps
+			-- the pitch it is handed) and end up staring at the ground.
+			local r = scene.root
+			if r and r.Parent then
+				local back = flat(r.CFrame.LookVector, Vector3.new(0, 0, -1))
+				local head = r.Position + UP * 1.5
+				camera.CFrame = CFrame.lookAt(head - back * 12 + UP * 4.5, head)
+				camera.Focus = CFrame.new(head)
+			end
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = startFov
 			camera.CameraSubject = scene.humanoid
