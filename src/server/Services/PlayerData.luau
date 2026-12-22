@@ -13,6 +13,8 @@
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again
+--     levels = { speed = { level, xp }, strength = { level, xp } }, rebirths = number
+--                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --   }
 --
@@ -26,6 +28,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
+local Levels = require(Config.Levels)
 local Progression = require(Config.Progression)
 local Water = require(Config.Water)
 local Worlds = require(Config.Worlds)
@@ -111,6 +114,8 @@ function PlayerData.defaultData()
 		items = {},
 		bucket = { tier = 1, water = 0 },
 		animals = {},
+		levels = Levels.fresh(),
+		rebirths = 0,
 		tickets = {},
 	}
 end
@@ -209,6 +214,8 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 	end
+	data.rebirths = Levels.cleanRebirths(raw.rebirths)
+	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
 	return data
 end
@@ -303,6 +310,8 @@ function PlayerData.serialize(data: any)
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		animals = animals,
+		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength) },
+		rebirths = data.rebirths,
 		tickets = table.clone(data.tickets),
 		savedAt = os.time(),
 	}

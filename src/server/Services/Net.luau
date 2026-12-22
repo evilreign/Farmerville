@@ -49,6 +49,7 @@ function Net.createRemotes()
 		Notify = ensure("RemoteEvent", "Notify"),
 		CrateOpened = ensure("RemoteEvent", "CrateOpened"),
 		AnimalClaimed = ensure("RemoteEvent", "AnimalClaimed"),
+		Celebration = ensure("RemoteEvent", "Celebration"),
 	}
 	folder.Parent = ReplicatedStorage
 	local ok, err = pcall(function()
@@ -248,6 +249,11 @@ end
 -- A new animal went into the bag (the lasso claim): the client opens the naming screen.
 function Net.fireClaimed(player: any, record: any)
 	fire("AnimalClaimed", player, record)
+end
+
+-- Someone levelled up or was reborn: { userId, kind = "speed" | "strength" | "rebirth", level }.
+function Net.fireCelebration(player: any, info: any)
+	fire("Celebration", player, info)
 end
 
 function Net.forget(player: any)

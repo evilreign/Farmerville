@@ -7,7 +7,17 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalInfo = require(Shared.AnimalInfo)
+local Levels = require(Shared.Config.Levels)
 local Signal = require(script.Parent.Signal)
+
+export type LevelInfo = { level: number, xp: number, needed: number, limit: number }
+export type RebirthInfo = {
+	count: number,
+	ready: boolean,
+	reason: string?, -- what is missing, when not ready
+	trainingMultiplier: number, -- from rebirths only
+	coinMultiplier: number,
+}
 
 export type PlayerState = {
 	coins: number,
@@ -19,11 +29,34 @@ export type PlayerState = {
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
+	levels: { speed: LevelInfo, strength: LevelInfo },
+	rebirth: RebirthInfo,
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
 }
 
 local State = {}
+
+local function levelInfo(raw: any): LevelInfo
+	local s = if type(raw) == "table" then raw else {}
+	return {
+		level = tonumber(s.level) or 1,
+		xp = tonumber(s.xp) or 0,
+		needed = tonumber(s.needed) or Levels.needed(1),
+		limit = tonumber(s.limit) or Levels.limit(0),
+	}
+end
+
+local function rebirthInfo(raw: any): RebirthInfo
+	local s = if type(raw) == "table" then raw else {}
+	return {
+		count = tonumber(s.count) or 0,
+		ready = s.ready == true,
+		reason = if type(s.reason) == "string" then s.reason else nil,
+		trainingMultiplier = tonumber(s.trainingMultiplier) or 1,
+		coinMultiplier = tonumber(s.coinMultiplier) or 1,
+	}
+end
 
 State.received = false -- true once the server has sent a state
 State.current = {
@@ -36,6 +69,8 @@ State.current = {
 	animals = {},
 	tickets = {},
 	worlds = {},
+	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
+	rebirth = rebirthInfo(nil),
 	isStudio = false,
 	isAdmin = false,
 } :: PlayerState
@@ -62,6 +97,11 @@ local function sanitize(raw: any): PlayerState
 		animals = if type(s.animals) == "table" then s.animals else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
+		levels = {
+			speed = levelInfo(type(s.levels) == "table" and s.levels.speed),
+			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
+		},
+		rebirth = rebirthInfo(s.rebirth),
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 	}
