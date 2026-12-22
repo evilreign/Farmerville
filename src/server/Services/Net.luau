@@ -48,6 +48,7 @@ function Net.createRemotes()
 		StateChanged = ensure("RemoteEvent", "StateChanged"),
 		Notify = ensure("RemoteEvent", "Notify"),
 		CrateOpened = ensure("RemoteEvent", "CrateOpened"),
+		AnimalClaimed = ensure("RemoteEvent", "AnimalClaimed"),
 	}
 	folder.Parent = ReplicatedStorage
 	local ok, err = pcall(function()
@@ -242,6 +243,11 @@ end
 
 function Net.fireCrate(player: any, info: any)
 	fire("CrateOpened", player, info)
+end
+
+-- A new animal went into the bag (the lasso claim): the client opens the naming screen.
+function Net.fireClaimed(player: any, record: any)
+	fire("AnimalClaimed", player, record)
 end
 
 function Net.forget(player: any)

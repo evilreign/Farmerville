@@ -1,7 +1,9 @@
--- Flight for the local character. Everyone can fly (no server permission:
--- this is the player's own world and the character is client-owned).
+-- Flight for the local character. Only admins can fly: AdminPanel calls
+-- setAllowed from PlayerState.isAdmin, and the server (AdminService) puts
+-- anyone else who flies back on the ground.
 --   Flight.init(player)        once, from App.start
---   Flight.toggle()            F key, the HUD "Fly" button, the mobile button
+--   Flight.toggle()            F key, the admin menu, the mobile button
+--   Flight.setAllowed(on)      false also lands
 --   Flight.setEnabled(on)
 --   Flight.isFlying()          boolean
 --   Flight.setFast(on) / Flight.toggleFast()   V key (40 <-> 100 studs/s)
@@ -51,6 +53,7 @@ type Rig = {
 }
 
 local rig: Rig? = nil
+local allowed = false
 local fast = false
 local verticalInput = 0 -- from mobile buttons
 local player: Player? = nil
@@ -252,6 +255,9 @@ function Flight.setEnabled(on: boolean)
 		Flight.Changed:Fire(false, fast)
 		return
 	end
+	if not allowed then
+		return
+	end
 	local character, humanoid, root = getCharacterParts()
 	if not character or not humanoid or not root or humanoid.Health <= 0 then
 		return
@@ -326,6 +332,13 @@ function Flight.setEnabled(on: boolean)
 		end
 	end))
 	Flight.Changed:Fire(true, fast)
+end
+
+function Flight.setAllowed(on: boolean)
+	allowed = on
+	if not on then
+		Flight.setEnabled(false)
+	end
 end
 
 function Flight.toggle()

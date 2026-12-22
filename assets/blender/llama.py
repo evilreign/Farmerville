@@ -6,21 +6,31 @@
 
 Follows assets/blender/ANIMAL_SPEC.md. Built from the same pipeline as
 horse.py / donkey.py: a signed distance field of soft primitives, surface
-nets, smoothing, symmetric decimation to ~4,400 triangles, smart-UV unwrap
-with the face upscaled.
+nets (with a light blur of the field and a repair of the odd pinched cell),
+smoothing, symmetric decimation to ~4,450 triangles, smart-UV unwrap with
+the face upscaled. `--mesh-only` renders a quick look at the static mesh.
 
-A llama: a level, compact barrel, a long upright neck (thick and woolly at
-the base), a small neat head with a round cranium, a blunt muzzle with a
-split upper lip and slit nostrils, big dark eyes, banana-shaped ears (up and
-out, tips curving in, cupped fronts), long slim legs with woolly "trousers"
-to the knee / hock, sloping pasterns and two soft toe pads with small nails
-on every foot, and a short fluffy tail carried out from the rump. The fleece
-is real geometry: woolly primitives are puffed out with smooth lumps
-(`wool`), so the silhouette is soft and fluffy; the painting adds matching
-soft light / shadow on the lumps.
+A llama, not a horse: a level, deep barrel buried in a thick shaggy fleece
+that hangs below the belly line in locks, a long, nearly upright neck that
+is woolly all the way up (the fleece much wider than the neck itself, a
+shaggy bib down the front), woolly "trousers" over the shoulders, forearms,
+thighs and gaskins ending in fluffy cuffs at the knee / hock, slim bare
+lower legs with sloping pasterns and two soft toe pads with small nails, a
+fluffy plume of a tail carried out and curling up, and a small neat head
+with a fluffy top-knot, a round cranium, a short camelid muzzle with a split
+upper lip and slit nostrils, big dark eyes and tall banana ears (up and out,
+tips curving in, cupped fronts).
 
-Size (rest pose): 4.60 studs at the back, ears 7.02 studs up, 6.25 nose to
-tail, 1.81 wide (an R15 player is about 5.2 studs tall).
+The fleece is real geometry: a fleece shell of soft primitives covered in a
+few hundred round puffs (Poisson-disc scattered over the shell, a little
+taller than wide so they hang like locks, smoothly unioned, smaller on the
+legs, the upper neck, the top-knot and the tail), so the silhouette is a
+soft cloud of wool. The painting adds matching light on every puff, shade in
+the creases between them and small crescent curls (locks) all over the
+fleece; the face, ears and lower legs are short-haired.
+
+Size (rest pose): 4.64 studs at the back, ears 6.89 studs up, 6.15 nose to
+tail, 2.29 wide over the fleece (an R15 player is about 5.2 studs tall).
 
 Variants (colour only): White, Brown, Black, Patched (cream with big soft
 brown patches and a brown face). Same mesh / rig / clips.
@@ -46,8 +56,9 @@ place, no root motion; every clip loops except Startle.
     Flee       12 frames (0.5 s)   flat-out gallop, neck stretched forward, ears flat
     Struggle   24 frames (1.0 s)   S-curve neck whip and head toss, front hop, buck
                                    with both hinds kicking out behind, jaw snap
-    Exhausted  72 frames (3.0 s)   neck sagging low, mouth open panting, ears flopped
-                                   out, four heaving breaths, weight rocking
+    Exhausted  72 frames (3.0 s)   neck sagging forward in a low arch, head hanging,
+                                   mouth open panting, ears flopped out, four
+                                   heaving breaths, weight rocking
 
 Ground speeds (studs per second at normal playback):
     Walk    3.00 studs/s
@@ -124,11 +135,12 @@ def rot_x(deg):
 class Prim:
 	"""One soft primitive: distance function, blend radius, owning bones, label."""
 
-	def __init__(self, fn, k, bones, label):
+	def __init__(self, fn, k, bones, label, fleece=False):
 		self.fn = fn
 		self.k = k
 		self.bones = bones  # dict bone->weight, or callable(P)->dict of arrays
 		self.label = label
+		self.fleece = fleece  # part of the fleece shell (gets the shared puffy displacement)
 
 
 def ellipsoid(c, r, R=None):
@@ -191,15 +203,16 @@ def ramp(x, a, b):
 # Head frame: HEAD0 sits inside the cranium, HD runs down the face to the
 # muzzle, HF points out of the forehead. A llama holds its small head almost
 # level on top of the upright neck, nose a little down.
-HEAD_ANG = -24.0
+HEAD_ANG = -20.0
 HD = np.array([0.0, math.cos(math.radians(HEAD_ANG)), math.sin(math.radians(HEAD_ANG))])
 HF = np.array([0.0, -math.sin(math.radians(HEAD_ANG)), math.cos(math.radians(HEAD_ANG))])
 HR = rot_x(HEAD_ANG)
-HS = 1.0
+HS = 1.12
+FACE_LEN = 0.30  # cranium centre to the lip, along HD (a short camelid face)
 
-# Neck: long and upright, two bones (Neck from the chest to mid-neck, Neck2 to the poll)
+# Neck: long and nearly upright, two bones (Neck from the chest to mid-neck, Neck2 to the poll)
 NECK_BASE = np.array([0.0, 0.50, 1.30])
-POLL = np.array([0.0, 0.79, 2.05])
+POLL = np.array([0.0, 0.69, 1.975])
 NECK_MID = NECK_BASE + (POLL - NECK_BASE) * 0.5
 HEAD0 = POLL + np.array([0.0, 0.055, 0.0])
 
@@ -213,12 +226,12 @@ def hs(*r):
 	return tuple(np.array(r) * HS)
 
 
-MUZZLE = hp(0.33)
+MUZZLE = hp(FACE_LEN)
 NECK_ANG = math.degrees(math.atan2(POLL[2] - NECK_BASE[2], POLL[1] - NECK_BASE[1]))
 
 # Legs (side plane): front x, hind x; feet are two toe pads
-FX = 0.150
-BX = 0.145
+FX = 0.170
+BX = 0.165
 FRONT_HOOF_Y = 0.525
 HIND_HOOF_Y = -0.565
 HOOF_H = 0.05
@@ -234,8 +247,11 @@ def body_weights(P):
 	return {"Hips": wh, "Spine": ws, "Chest": wc}
 
 
+TAIL_PTS = [(0, -0.70, 1.40), (0, -0.80, 1.44), (0, -0.88, 1.49), (0, -0.92, 1.56)]
+
+
 def tail_root_weights(P):
-	w = ramp(-P[..., 1], 0.70, 0.78)
+	w = ramp(-P[..., 1], 0.70, 0.79)
 	return {"Tail1": w, "Hips": 1.0 - w}
 
 
@@ -248,102 +264,272 @@ def neck_weights(P):
 	return {"Chest": 1.0 - a, "Neck": a - b, "Neck2": b - c, "Head": c}
 
 
-def wool_bumps(P):
+# ---- fleece: one shared field of soft rounded puffs (jittered-cell domes,
+# a little stretched vertically so they hang like locks), added on top of the
+# fleece shell. Two octaves: the big puffs shape the silhouette, the small
+# ones are only painted (locks / curls).
+
+def _hash3(c, seed):
+	h = (c[..., 0] * 73856093) ^ (c[..., 1] * 19349663) ^ (c[..., 2] * 83492791) ^ seed
+	h = h.astype(np.uint64)
+	out = []
+	for m in (0x9E3779B1, 0x85EBCA77, 0xC2B2AE3D):
+		v = (h * np.uint64(m)) & np.uint64(0xFFFFFFFF)
+		v ^= v >> np.uint64(15)
+		v = (v * np.uint64(0x2C1B3C6D)) & np.uint64(0xFFFFFFFF)
+		v ^= v >> np.uint64(12)
+		out.append((v & np.uint64(0xFFFF)).astype(float) / 65535.0)
+	return np.stack(out, -1)
+
+
+_NB = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], np.int64)
+
+
+def worley(P, cell, seed):
+	"""Nearest and second-nearest jittered feature point (in cell units), the
+	offset to the nearest one (for drawing curls), and a soft union of round
+	bumps around every feature point (for the puffs)."""
+	q = P / np.asarray(cell, float)
+	i0 = np.floor(q).astype(np.int64)
+	f = q - i0
+	d1 = np.full(P.shape[:-1], 9.0)
+	d2 = np.full(P.shape[:-1], 9.0)
+	off = np.zeros(P.shape)
+	acc = np.zeros(P.shape[:-1])
+	for nb in _NB:
+		c = i0 + nb
+		j = 0.28 + 0.44 * _hash3(c, seed)
+		v = nb + j - f
+		d = np.sqrt((v * v).sum(-1))
+		closer = d < d1
+		d2 = np.where(closer, d1, np.minimum(d2, d))
+		off = np.where(closer[..., None], v, off)
+		d1 = np.where(closer, d, d1)
+		b = np.clip(1.0 - (d / 0.9) ** 2, 0.0, 1.0) ** 2
+		acc += b ** 3
+	return d1, d2, off, acc ** (1.0 / 3.0)
+
+
+CURL_CELL = (0.055, 0.055, 0.065)
+FLEECE_T = 0.030  # fleece shell thickness over its primitives (the puffs sit on top)
+PUFF_SQ = np.array([1.0, 1.0, 1.0 / 1.18])  # puffs a little taller than wide: they hang like locks
+PUFF_K = 0.010  # how softly neighbouring puffs melt together
+
+
+def smoothstep_np(e0, e1, x):
+	t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+	return t * t * (3 - 2 * t)
+
+
+def puff_radius(P):
+	"""Puff size: big on the body and neck, smaller on the legs, the tail and the top-knot."""
 	x, y, z = P[..., 0], P[..., 1], P[..., 2]
-	u = x * 0.8 + y * 0.45 + z * 0.4
-	w = -x * 0.3 + y * 0.7 - z * 0.65
-	return (0.55 * np.sin(u * 24.0 + 0.4) * np.sin(w * 22.0 + 1.3)
-		+ 0.3 * np.sin(y * 17.0 + z * 11.0 + np.sin(x * 13.0) * 1.5)
-		+ 0.15 * np.sin(z * 31.0 - x * 23.0 + 2.0))
+	r = 0.056 + 0.036 * ramp(z, 0.62, 1.0)
+	r = r * (1.0 - 0.40 * ramp(z, 1.80, 1.98))  # upper neck and top-knot
+	r = r * (1.0 - 0.40 * ramp(-y, 0.72, 0.80) * ramp(z, 1.30, 1.40))  # tail
+	r = r * (1.0 - 0.22 * ramp(y, 0.40, 0.55) * ramp(z, 1.42, 1.60))  # the neck: finer, so it reads long
+	return r
 
 
-def wool(fn, amp=0.03):
-	"""A woolly surface: the primitive, puffed out and lumpy."""
+class Puffs:
+	"""The fleece: hundreds of soft round puffs scattered evenly over the
+	fleece shell (Poisson-disc), half sunk into it, smoothly unioned."""
+
+	def __init__(self, shell, rng):
+		lo = np.array([0.0, -1.05, 0.5])
+		hi = np.array([0.42, 1.0, 2.25])
+		pts = []
+		for _ in range(6):
+			Q = lo + (hi - lo) * rng.random((400000, 3))
+			w = shell(Q)
+			pts.append(Q[np.abs(w) < 0.025])
+		Q = np.concatenate(pts)
+		for _ in range(3):  # project onto the shell
+			w, g = self._wg(shell, Q)
+			Q = Q - (w / np.maximum((g * g).sum(1), 1e-6))[:, None] * g
+		w, g = self._wg(shell, Q)
+		n = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+		ok = np.abs(w) < 0.004
+		# no puffs on the inner faces of the legs, where left and right would bridge
+		inner = (Q[:, 2] < 0.92) & (n[:, 0] < -0.35)
+		ok &= ~inner
+		Q, n = Q[ok], n[ok]
+		r = puff_radius(Q) * (0.8 + 0.45 * rng.random(len(Q)))
+		order = rng.permutation(len(Q))
+		cell = 0.1
+		grid = {}
+		keep = []
+		for i in order:
+			p = Q[i]
+			key = tuple((p // cell).astype(int))
+			clash = False
+			for dx in (-1, 0, 1):
+				for dy in (-1, 0, 1):
+					for dz in (-1, 0, 1):
+						for j in grid.get((key[0] + dx, key[1] + dy, key[2] + dz), ()):
+							if np.linalg.norm((Q[j] - p) * PUFF_SQ) < 1.3 * max(r[i], r[j]):
+								clash = True
+								break
+						if clash:
+							break
+					if clash:
+						break
+			if not clash:
+				grid.setdefault(key, []).append(i)
+				keep.append(i)
+		keep = np.array(keep)
+		Q, n, r = Q[keep], n[keep], r[keep]
+		C = Q - n * (0.18 * r)[:, None]
+		# mirror to the left side; puffs on the centre line stay single
+		mid = C[:, 0] < 0.3 * r
+		C[mid, 0] = 0.0
+		M = C[~mid] * np.array([-1.0, 1.0, 1.0])
+		self.c = np.concatenate([C, M])
+		self.r = np.concatenate([r, r[~mid]])
+		print(f"  fleece: {len(self.c)} puffs")
+
+	@staticmethod
+	def _wg(f, Q, h=0.002):
+		w = f(Q)
+		g = np.stack([(f(Q + e) - f(Q - e)) / (2 * h) for e in np.eye(3) * h], -1)
+		return w, g
+
+	def nearest(self, P, chunk=3000):
+		"""Distance field of the soft union of puffs, plus the normalised distance
+		to the nearest puff centre (0 at the centre, about 1 on its surface)."""
+		D = np.empty(len(P))
+		T = np.empty(len(P))
+		for a in range(0, len(P), chunk):
+			Pc = P[a:a + chunk]
+			lo, hi = Pc.min(0) - 0.12, Pc.max(0) + 0.12
+			sel = np.all((self.c > lo) & (self.c < hi), axis=1)
+			if not sel.any():
+				D[a:a + chunk] = 1.0
+				T[a:a + chunk] = 9.0
+				continue
+			c, r = self.c[sel], self.r[sel]
+			dist = np.linalg.norm((Pc[:, None, :] - c[None]) * PUFF_SQ, axis=-1)
+			d = dist - r[None]
+			m = d.min(1)
+			D[a:a + chunk] = m - PUFF_K * np.log(np.exp(-(d - m[:, None]) / PUFF_K).sum(1))
+			T[a:a + chunk] = (dist / r[None]).min(1)
+		return D, T
+
+
+PUFFS = None
+
+
+def wool(fn, extra=0.0):
+	"""A fleece primitive: the shell primitive grown by the fleece thickness
+	(the shared puffs are added on top in make_sdf)."""
 	def f(P):
-		return fn(P) - amp * (0.75 + 0.35 * wool_bumps(P))
+		return fn(P) - FLEECE_T - extra
 	return f
 
 
-TAIL_PTS = [(0, -0.70, 1.43), (0, -0.78, 1.41), (0, -0.85, 1.33), (0, -0.88, 1.22)]
+def hell(c, r, R=None):
+	"""An ellipsoid of the head, scaled with the head."""
+	return ellipsoid(c, np.array(r) * HS, R)
 
 
 def build_prims():
 	P = []
 	add = lambda fn, k, bones, label: P.append(Prim(fn, k, bones, label))
-	# ---- body: a level, compact woolly barrel, deep fleece over the back
-	add(wool(ellipsoid((0, -0.06, 1.235), (0.275, 0.56, 0.285))), 0.0, body_weights, "wool")  # barrel
-	add(wool(ellipsoid((0, 0.32, 1.235), (0.25, 0.27, 0.28))), 0.10, body_weights, "wool")  # forehand
-	add(wool(ellipsoid((0, 0.50, 1.21), (0.19, 0.13, 0.21))), 0.09, body_weights, "wool")  # breast
-	add(wool(ellipsoid((0, -0.44, 1.27), (0.26, 0.30, 0.255))), 0.10, body_weights, "wool")  # croup
-	add(wool(ellipsoid((0, -0.62, 1.22), (0.21, 0.13, 0.22))), 0.08, body_weights, "wool")  # rump
-	add(wool(ellipsoid((0, -0.02, 1.06), (0.2, 0.38, 0.13)), 0.015), 0.10, body_weights, "wool")  # belly
+	fl_ = lambda fn, k, bones, label="wool": P.append(Prim(wool(fn), k, bones, label, fleece=True))
+	rnd = random.Random(SEED)
+	# ---- body: a level, deep, compact barrel buried in a thick fleece that
+	# hangs below the belly line in shaggy locks
+	fl_(ellipsoid((0, -0.06, 1.16), (0.25, 0.56, 0.27)), 0.0, body_weights)  # barrel
+	fl_(ellipsoid((0, 0.30, 1.165), (0.25, 0.27, 0.27)), 0.10, body_weights)  # forehand
+	fl_(ellipsoid((0, 0.47, 1.17), (0.19, 0.15, 0.24)), 0.09, body_weights)  # breast
+	fl_(ellipsoid((0, -0.44, 1.19), (0.26, 0.30, 0.255)), 0.10, body_weights)  # croup
+	fl_(ellipsoid((0, -0.62, 1.17), (0.21, 0.14, 0.22)), 0.08, body_weights)  # rump
+	fl_(ellipsoid((0, -0.04, 0.98), (0.21, 0.40, 0.14)), 0.10, body_weights)  # belly
+	for s in (-1, 1):
+		# skirt of hanging locks along the lower flank
+		for i, y in enumerate(np.linspace(-0.40, 0.24, 6)):
+			j = rnd.uniform(-0.02, 0.02)
+			fl_(ellipsoid((s * (0.19 + rnd.uniform(-0.02, 0.02)), y + j, 0.93 + rnd.uniform(-0.02, 0.015)),
+				(0.07, 0.075, 0.105), rot_x(rnd.uniform(-8, 8))), 0.05, body_weights)
+		for y in (-0.22, 0.06):
+			fl_(ellipsoid((s * 0.07, y + rnd.uniform(-0.02, 0.02), 0.90), (0.06, 0.08, 0.09)), 0.05, body_weights)
 	for side, s in SIDES.items():
 		fl = f"LegF{side}_"
 		bl = f"LegB{side}_"
-		# woolly "trousers" over the shoulder and thigh
-		add(wool(ellipsoid((s * 0.165, 0.42, 1.08), (0.10, 0.14, 0.23), rot_x(14))), 0.08, {"Chest": 0.6, fl + "Upper": 0.4}, "wool")
-		add(wool(ellipsoid((s * 0.155, -0.52, 1.08), (0.125, 0.18, 0.26), rot_x(8)), 0.02), 0.08, {"Hips": 0.5, bl + "Upper": 0.5}, "wool")
-	# ---- neck: long, upright, a woolly column thick at the base
+		# woolly "trousers": shoulder / forearm and thigh / gaskin, down to the knee / hock
+		fl_(ellipsoid((s * 0.175, 0.42, 1.05), (0.09, 0.14, 0.22), rot_x(10)), 0.07, {"Chest": 0.6, fl + "Upper": 0.4})
+		fl_(cone((s * FX, 0.44, 0.92), (s * FX, 0.455, 0.60), 0.066, 0.052), 0.04, {fl + "Upper": 1.0})
+		fl_(ellipsoid((s * FX, 0.452, 0.60), (0.06, 0.065, 0.06)), 0.04, {fl + "Upper": 0.85, fl + "Lower": 0.15})  # cuff
+		fl_(ellipsoid((s * 0.175, -0.52, 1.06), (0.10, 0.18, 0.26), rot_x(8)), 0.07, {"Hips": 0.5, bl + "Upper": 0.5})
+		fl_(cone((s * BX, -0.53, 0.90), (s * BX, -0.60, 0.60), 0.075, 0.054), 0.04, {bl + "Upper": 1.0})
+		fl_(ellipsoid((s * BX, -0.605, 0.60), (0.062, 0.07, 0.06)), 0.04, {bl + "Upper": 0.85, bl + "Lower": 0.15})  # cuff
+	# ---- neck: long, nearly upright, a thick woolly column (fleece well
+	# wider than the neck itself), a shaggy bib down the front
 	nb, nm, pl = NECK_BASE, NECK_MID, POLL
-	add(wool(ellipsoid(nb + np.array([0, 0.0, 0.08]), (0.20, 0.20, 0.25), rot_x(NECK_ANG - 90)), 0.022), 0.10, neck_weights, "wool")
-	add(wool(cone(nb + np.array([0, 0.0, 0.05]), nm, 0.18, 0.145), 0.022), 0.08, neck_weights, "wool")
-	add(wool(cone(nm, pl + np.array([0, 0.0, -0.06]), 0.145, 0.112), 0.018), 0.07, neck_weights, "wool")
-	# ---- head: small and neat, round cranium, short muzzle with a split upper lip
-	add(ellipsoid(hp(0.03, 0.01), (0.095, 0.105, 0.098), HR), 0.05, {"Head": 1.0}, "head")  # cranium
-	add(wool(ellipsoid(hp(-0.01, 0.07), (0.07, 0.06, 0.05), HR), 0.012), 0.04, {"Head": 1.0}, "wool")  # topknot
+	fl_(ellipsoid(nb + np.array([0, 0.0, 0.06]), (0.17, 0.17, 0.23), rot_x(NECK_ANG - 90)), 0.09, neck_weights)
+	fl_(cone(nb + np.array([0, 0.0, 0.05]), nm, 0.15, 0.122), 0.08, neck_weights)
+	fl_(cone(nm, pl + np.array([0, -0.01, -0.10]), 0.122, 0.10), 0.07, neck_weights)
+	ax = (POLL - NECK_BASE) / np.linalg.norm(POLL - NECK_BASE)
+	fw = np.array([0.0, ax[2], -ax[1]])  # forward, across the neck
+	for i, s_ in enumerate(np.linspace(0.12, 0.62, 4)):
+		c = NECK_BASE + (POLL - NECK_BASE) * s_ + fw * (0.10 - 0.02 * s_)
+		fl_(ellipsoid(c, (0.08, 0.06, 0.09), rot_x(NECK_ANG - 90)), 0.06, neck_weights)
+	# ---- head: small and neat, round cranium, short camelid muzzle with a
+	# split upper lip, a fluffy top-knot between the ears
+	add(hell(hp(0.03, 0.01), (0.092, 0.10, 0.095), HR), 0.05, {"Head": 1.0}, "head")  # cranium
+	fl_(hell(hp(-0.01, 0.082), (0.068, 0.062, 0.052), HR), 0.04, {"Head": 1.0}, "topknot")
+	fl_(hell(hp(0.04, 0.075), (0.052, 0.045, 0.038), HR), 0.03, {"Head": 1.0}, "topknot")  # fringe over the brow
 	for s in (-1, 1):
-		add(ellipsoid(hp(0.08, -0.05, s * 0.045), (0.05, 0.08, 0.07), HR), 0.05, {"Head": 0.8, "Jaw": 0.2}, "head")  # cheek
-	add(ellipsoid(hp(0.17, -0.005), (0.072, 0.11, 0.078), HR), 0.06, {"Head": 1.0}, "head")  # face
-	add(ellipsoid(hp(0.262, -0.028), (0.074, 0.08, 0.074), HR), 0.05, {"Head": 1.0}, "muzzle")  # muzzle
+		add(hell(hp(0.075, -0.045, s * 0.045), (0.05, 0.075, 0.068), HR), 0.05, {"Head": 0.8, "Jaw": 0.2}, "head")  # cheek
+	add(hell(hp(0.150, -0.005), (0.07, 0.095, 0.075), HR), 0.06, {"Head": 1.0}, "head")  # face
+	add(hell(hp(0.228, -0.030), (0.075, 0.072, 0.074), HR), 0.05, {"Head": 1.0}, "muzzle")  # muzzle
 	for s in (-1, 1):
-		add(ellipsoid(hp(0.312, -0.042, s * 0.025), (0.034, 0.034, 0.038), HR), 0.02, {"Head": 1.0}, "muzzle")  # split upper lip
-	add(ellipsoid(hp(0.27, -0.072), (0.04, 0.06, 0.03), HR), 0.025, {"Jaw": 1.0}, "muzzle")  # lower lip / chin
-	add(ellipsoid(hp(0.14, -0.07), (0.045, 0.12, 0.035), HR), 0.05, {"Head": 0.5, "Jaw": 0.5}, "head")  # jaw line
+		add(hell(hp(0.272, -0.046, s * 0.027), (0.035, 0.034, 0.038), HR), 0.018, {"Head": 1.0}, "muzzle")  # split upper lip
+	add(hell(hp(0.236, -0.078), (0.042, 0.055, 0.03), HR), 0.025, {"Jaw": 1.0}, "muzzle")  # lower lip / chin
+	add(hell(hp(0.12, -0.07), (0.045, 0.11, 0.035), HR), 0.05, {"Head": 0.5, "Jaw": 0.5}, "head")  # jaw line
 	for s in (-1, 1):
 		ear = "EarL" if s < 0 else "EarR"
 		pts = ear_path(s)
-		rads = (0.03, 0.035, 0.032, 0.023)
+		rads = (0.03, 0.037, 0.033, 0.019)
 		for i in range(3):
-			add(cone(pts[i], pts[i + 1], rads[i], rads[i + 1]), 0.02, {ear: 1.0}, "ear")
-	# ---- legs: long and slim, woolly to the knee / hock, slender cannons,
-	# a sloping pastern and two soft toe pads with small nails on each foot
+			add(cone(pts[i], pts[i + 1], rads[i] * HS, rads[i + 1] * HS), 0.02, {ear: 1.0}, "ear")
+	# ---- legs: slim and bare below the knee / hock, a sloping pastern and
+	# two soft toe pads with small nails on each foot
 	for side, s in SIDES.items():
 		fl = f"LegF{side}_"
 		bl = f"LegB{side}_"
 		x = s * FX
-		add(wool(ellipsoid((x, 0.445, 0.86), (0.075, 0.085, 0.20)), 0.012), 0.06, {fl + "Upper": 1.0}, "wool")  # forearm (woolly)
-		add(cone((x, 0.44, 1.0), (x, 0.455, 0.52), 0.07, 0.045), 0.05, {fl + "Upper": 1.0}, "leg")
-		add(ellipsoid((x, 0.457, 0.49), (0.046, 0.054, 0.058)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
-		add(cone((x, 0.455, 0.45), (x, 0.455, 0.15), 0.036, 0.033), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, 0.458, 0.13), (0.04, 0.046, 0.042)), 0.025, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, 0.465, 0.115), (x, FRONT_HOOF_Y - 0.01, 0.045), 0.034, 0.04), 0.02, {fl + "Hoof": 1.0}, "leg")  # pastern
+		add(cone((x, 0.44, 1.0), (x, 0.455, 0.52), 0.065, 0.042), 0.05, {fl + "Upper": 1.0}, "leg")
+		add(ellipsoid((x, 0.457, 0.49), (0.044, 0.05, 0.054)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
+		add(cone((x, 0.455, 0.45), (x, 0.455, 0.15), 0.033, 0.03), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, 0.458, 0.13), (0.037, 0.043, 0.04)), 0.025, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, 0.465, 0.115), (x, FRONT_HOOF_Y - 0.01, 0.045), 0.032, 0.04), 0.02, {fl + "Hoof": 1.0}, "leg")  # pastern
 		for d in (-1, 1):
 			add(hoof(x + d * TOE_DX, FRONT_HOOF_Y, HOOF_H, 0.034, 0.028, 0.012), 0.015, {fl + "Hoof": 1.0}, "foot")
 			add(ellipsoid((x + d * TOE_DX * 1.05, FRONT_HOOF_Y + 0.034, 0.02), (0.018, 0.022, 0.018)), 0.01, {fl + "Hoof": 1.0}, "nail")
 		x = s * BX
-		add(cone((x, -0.52, 0.95), (x, -0.61, 0.51), 0.09, 0.048), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
-		add(wool(ellipsoid((x, -0.57, 0.80), (0.07, 0.08, 0.16), rot_x(-12)), 0.01), 0.05, {bl + "Upper": 1.0}, "wool")
-		add(ellipsoid((x, -0.612, 0.48), (0.045, 0.06, 0.056)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
-		add(ellipsoid((x, -0.66, 0.52), (0.03, 0.035, 0.04)), 0.025, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
-		add(cone((x, -0.61, 0.45), (x, -0.60, 0.15), 0.037, 0.033), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, -0.60, 0.13), (0.04, 0.046, 0.042)), 0.025, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, -0.595, 0.115), (x, HIND_HOOF_Y - 0.01, 0.045), 0.034, 0.04), 0.02, {bl + "Hoof": 1.0}, "leg")  # pastern
+		add(cone((x, -0.52, 0.95), (x, -0.61, 0.51), 0.08, 0.045), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
+		add(ellipsoid((x, -0.612, 0.48), (0.043, 0.056, 0.053)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
+		add(ellipsoid((x, -0.655, 0.50), (0.028, 0.033, 0.038)), 0.025, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
+		add(cone((x, -0.61, 0.45), (x, -0.60, 0.15), 0.034, 0.03), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, -0.60, 0.13), (0.037, 0.043, 0.04)), 0.025, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, -0.595, 0.115), (x, HIND_HOOF_Y - 0.01, 0.045), 0.032, 0.04), 0.02, {bl + "Hoof": 1.0}, "leg")  # pastern
 		for d in (-1, 1):
 			add(hoof(x + d * TOE_DX, HIND_HOOF_Y, HOOF_H, 0.034, 0.028, 0.012), 0.015, {bl + "Hoof": 1.0}, "foot")
 			add(ellipsoid((x + d * TOE_DX * 1.05, HIND_HOOF_Y + 0.034, 0.02), (0.018, 0.022, 0.018)), 0.01, {bl + "Hoof": 1.0}, "nail")
-	# ---- tail: short, fluffy, carried out from the rump and curving down
+	# ---- tail: a fluffy plume carried out from the rump and curling up
 	t = TAIL_PTS
-	add(wool(cone(t[0], t[1], 0.06, 0.07), 0.012), 0.05, tail_root_weights, "wool")
-	add(wool(cone(t[1], t[2], 0.07, 0.065), 0.012), 0.03, {"Tail2": 1.0}, "wool")
-	add(wool(cone(t[2], t[3], 0.065, 0.04), 0.012), 0.03, {"Tail3": 1.0}, "wool")
+	fl_(cone(t[0], t[1], 0.03, 0.04), 0.04, tail_root_weights)
+	fl_(cone(t[1], t[2], 0.04, 0.035), 0.03, {"Tail2": 1.0})
+	fl_(cone(t[2], t[3], 0.035, 0.012), 0.03, {"Tail3": 1.0})
 	return P
 
 
 def ear_path(s):
-	"""Banana ears: up and a little out from the poll, then curving in at the tips."""
-	b = hp(-0.03, 0.075, s * 0.055)
-	return [b, b + np.array([s * 0.035, 0.012, 0.075]), b + np.array([s * 0.042, 0.022, 0.15]),
-		b + np.array([s * 0.014, 0.04, 0.19])]
+	"""Banana ears: up and out from the poll, curving back in at the tips."""
+	b = hp(-0.035, 0.07, s * 0.056)
+	return [b, b + np.array([s * 0.042, 0.004, 0.085]), b + np.array([s * 0.050, 0.014, 0.170]),
+		b + np.array([s * 0.012, 0.036, 0.225])]
 
 
 def ear_points(s):
@@ -352,17 +538,17 @@ def ear_points(s):
 
 
 def NOSTRIL_AT(s):
-	return hp(0.31, 0.015, s * 0.036)
+	return hp(0.272, 0.012, s * 0.034)
 
 
 def carve_prims():
 	"""Smooth subtractions: slit nostrils and the cupped fronts of the ears."""
 	out = []
 	for s in (-1, 1):
-		out.append(Prim(ellipsoid(NOSTRIL_AT(s), (0.010, 0.016, 0.020), HR), 0.012, {}, "carve"))
+		out.append(Prim(hell(NOSTRIL_AT(s), (0.010, 0.016, 0.020), HR), 0.012, {}, "carve"))
 		pts = ear_path(s)
 		c = pts[1] * 0.6 + pts[2] * 0.4 + np.array([-s * 0.004, 0.030, 0.0])
-		out.append(Prim(ellipsoid(c, (0.017, 0.012, 0.05)), 0.012, {}, "carve"))
+		out.append(Prim(hell(c, (0.017, 0.012, 0.05)), 0.012, {}, "carve"))
 	return out
 
 
@@ -385,19 +571,48 @@ def surface_point(sdf, origin, direction, far=1.0):
 	return o + d * lo
 
 
+def shell_sdf(prims):
+	fl = [pr for pr in prims if pr.fleece]
+
+	def f(P):
+		w = None
+		for pr in fl:
+			v = pr.fn(P)
+			w = v if w is None else smin(w, v, pr.k)
+		return w
+	return f
+
+
 def make_sdf(prims, carves=()):
+	"""Skin primitives and the fleece shell are unioned separately; the shell
+	gets the shared puffs (only evaluated near its surface), then both are
+	blended together and the carves cut in."""
 	def sdf(P):
 		d = None
+		w = None
 		for pr in prims:
 			v = pr.fn(P)
-			d = v if d is None else smin(d, v, pr.k)
+			if pr.fleece:
+				w = v if w is None else smin(w, v, pr.k)
+			else:
+				d = v if d is None else smin(d, v, pr.k)
+		if w is not None and PUFFS is not None:
+			shp = w.shape
+			w = w.reshape(-1).copy()
+			Pf = P.reshape(-1, 3)
+			near = np.abs(w) < 0.13
+			if near.any():
+				dp, _ = PUFFS.nearest(Pf[near])
+				w[near] = smin(w[near], dp, 0.015)
+			w = w.reshape(shp)
+			d = w if d is None else smin(d, w, 0.03)
 		for pr in carves:
 			d = -smin(-d, pr.fn(P), pr.k)
 		return d
 	return sdf
 
 
-EYE_T, EYE_F = 0.085, 0.025
+EYE_T, EYE_F = 0.072, 0.025
 
 
 def eye_centers(sdf):
@@ -407,7 +622,7 @@ def eye_centers(sdf):
 def eye_prims(sdf):
 	out = []
 	for s, p in zip((-1, 1), eye_centers(sdf)):
-		out.append(Prim(ellipsoid(p - np.array([s * 0.013, 0, 0]), (0.023, 0.03, 0.027), HR), 0.022, {"Head": 1.0}, "eye"))
+		out.append(Prim(hell(p - np.array([s * 0.013, 0, 0]), (0.023, 0.03, 0.027), HR), 0.022, {"Head": 1.0}, "eye"))
 	return out
 
 
@@ -460,10 +675,31 @@ def surface_nets(F, origin, h):
 	return verts, quads
 
 
+def repair_pinches(bm):
+	"""The odd pinched cell where two fleece puffs nearly touch (or a fold left
+	by decimation): cut the faces round it out and fill the small hole again."""
+	for it in range(6):
+		nmv = [v for v in bm.verts if not v.is_manifold or v.is_boundary]
+		if not nmv:
+			break
+		ring = set()
+		for v in nmv:
+			for f in v.link_faces:
+				ring.add(f)
+				if it > 1:
+					ring.update(f2 for v2 in f.verts for f2 in v2.link_faces)
+		bmesh.ops.delete(bm, geom=list(ring), context="FACES")
+		loose = [v for v in bm.verts if not v.link_faces]
+		bmesh.ops.delete(bm, geom=loose, context="VERTS")
+		bmesh.ops.holes_fill(bm, edges=bm.edges[:], sides=0)
+		bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
 def build_mesh(sdf):
 	t0 = time.time()
-	lo = np.array([-0.40, -1.16, -VOXEL * 1.5])
-	hi = np.array([0.40, 1.78, 2.48])
+	lo = np.array([-0.47, -1.20, -VOXEL * 1.5])
+	hi = np.array([0.47, 1.40, 2.48])
 	n = np.ceil((hi - lo) / VOXEL).astype(int) + 1
 	# keep the grid symmetric about x = 0
 	lo[0] = -VOXEL * (n[0] - 1) / 2
@@ -473,6 +709,16 @@ def build_mesh(sdf):
 	for kz, z in enumerate(xs[2]):  # slice by slice: low memory
 		Pz = np.stack([X, Y, np.full_like(X, z)], axis=-1)
 		F[:, :, kz] = sdf(Pz)
+	# a light blur of the sampled field closes voxel-thin creases between
+	# fleece puffs (they would make pinched, non-manifold cells)
+	for _ in range(2):
+		for ax in range(3):
+			Fm = np.roll(F, 1, ax)
+			Fp = np.roll(F, -1, ax)
+			F = 0.25 * Fm + 0.5 * F + 0.25 * Fp
+	F[0], F[-1] = 1.0, 1.0
+	F[:, 0], F[:, -1] = 1.0, 1.0
+	F[:, :, 0], F[:, :, -1] = np.maximum(F[:, :, 0], 1e-3), 1.0
 	verts, quads = surface_nets(F, lo, VOXEL)
 	print(f"  surface nets: {len(verts)} verts, {len(quads)} quads ({time.time() - t0:.1f}s)")
 	me = bpy.data.meshes.new("Body")
@@ -484,7 +730,10 @@ def build_mesh(sdf):
 	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 	nm = [e for e in bm.edges if not e.is_manifold]
 	nmv = [v for v in bm.verts if not v.is_manifold]
-	print(f"  raw mesh: non-manifold edges {len(nm)}, verts {len(nmv)}", [tuple(round(c, 2) for c in v.co) for v in nmv[:8]])
+	print(f"  raw mesh: non-manifold edges {len(nm)}, verts {len(nmv)}")
+	repair_pinches(bm)
+	left = sum(1 for e in bm.edges if not e.is_manifold)
+	print(f"  after the pinch repair: non-manifold edges {left}")
 	for _ in range(2):
 		bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v.co.z > 0.012], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 	bm.to_mesh(me)
@@ -499,8 +748,10 @@ def build_mesh(sdf):
 	dec.ratio = TARGET_TRIS / tris
 	dec.use_collapse_triangulate = True
 	bpy.ops.object.modifier_apply(modifier=dec.name)
+	me.validate(verbose=False)
 	bm = bmesh.new()
 	bm.from_mesh(me)
+	repair_pinches(bm)
 	# exact left/right symmetry: keep the +X half and mirror it
 	bmesh.ops.symmetrize(bm, input=bm.verts[:] + bm.edges[:] + bm.faces[:], direction="X", dist=1e-4)
 	bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -514,6 +765,11 @@ def build_mesh(sdf):
 		print("  mesh needed validation fixes (duplicate faces from decimation removed)")
 	bm = bmesh.new()
 	bm.from_mesh(me)
+	repair_pinches(bm)
+	bm.to_mesh(me)
+	bm.free()
+	bm = bmesh.new()
+	bm.from_mesh(me)
 	nonman = sum(1 for e in bm.edges if not e.is_manifold)
 	if "--debug" in sys.argv:
 		print("   non-manifold at", [tuple(round(c, 2) for c in e.verts[0].co) for e in bm.edges if not e.is_manifold][:20])
@@ -523,7 +779,7 @@ def build_mesh(sdf):
 	# UVs
 	bpy.ops.object.mode_set(mode="EDIT")
 	bpy.ops.mesh.select_all(action="SELECT")
-	bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.012, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+	bpy.ops.uv.smart_project(angle_limit=math.radians(80), island_margin=0.008, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 	bpy.ops.object.mode_set(mode="OBJECT")
 	return ob
 
@@ -536,7 +792,7 @@ def upscale_head_uvs(ob, factor=1.8):
 	uvl = bm.loops.layers.uv.active
 	for f in bm.faces:
 		c = f.calc_center_median()
-		f.select = float((np.array(c) - HEAD0) @ HD) > -0.08 and c.z > 1.95
+		f.select = float((np.array(c) - HEAD0) @ HD) > -0.08 and c.z > 1.90
 	bmesh.update_edit_mesh(me)
 	area_sel = [f for f in bm.faces if f.select]
 	if area_sel:
@@ -675,7 +931,7 @@ class Painter:
 		p, n, lab = self.p, self.n, self.label
 		x, y, z = p[:, 0], p[:, 1], p[:, 2]
 		up = n[:, 2]
-		woolly = lab == "wool"
+		woolly = np.isin(lab, ["wool", "topknot"])
 		# --- coat: light top, darker flanks and belly
 		lit = smoothstep(-0.55, 0.85, up)
 		col = mix(C(v["mid"]), C(v["top"]), lit)
@@ -690,27 +946,37 @@ class Painter:
 				wob = 0.025 * np.sin(y * 19 + z * 13) + 0.02 * np.sin(z * 23 - x * 11)
 				spot = np.maximum(spot, smoothstep(r + 0.03, r - 0.03, d + wob))
 			col = mix(col, mix(C(v["patch"]), C(v["patch_lit"]), lit), spot)
-		# wool: the lumps catch the light on top, soft shadow between them,
-		# plus fine crescent curl strokes
-		wb = wool_bumps(p)
-		curl = np.clip(0.5 + 0.5 * wool_bumps(p * 1.9 + np.array([0.31, 0.17, 0.53])), 0, 1)
-		wf = (0.935 + 0.075 * np.clip(wb, -1, 1)) * (0.97 + 0.04 * curl)
+		# wool: every puff is painted lit on top and shaded in its creases, and
+		# the fleece is covered in small crescent curls (locks) with a soft
+		# highlight on one side and a shadow on the other
+		pf = smoothstep(1.25, 0.72, PUFFS.nearest(p)[1])
+		cd1, cd2, coff, _ = worley(p, CURL_CELL, 23)
+		cn = coff / np.maximum(cd1, 1e-6)[:, None]
+		# each curl opens to a different side
+		cdir = np.stack([np.sin(cd2 * 17.0), 0.6 * np.cos(cd2 * 13.0), np.cos(cd2 * 17.0)], -1)
+		arc = smoothstep(-0.55, 0.35, -(cn * cdir).sum(1))
+		ring = np.exp(-((cd1 - 0.40) / 0.11) ** 2) * arc
+		inner_sh = np.exp(-((cd1 - 0.22) / 0.10) ** 2) * (1 - arc) * 0.6
+		gap = smoothstep(0.02, 0.10, cd2 - cd1)
+		wf = (0.80 + 0.24 * pf) * (1.0 + 0.16 * ring * gap - 0.13 * inner_sh - 0.10 * (1 - gap))
+		# hanging lock tips (low on the flanks / cuffs) a touch deeper
+		wf = wf * (1.0 - 0.06 * smoothstep(-0.2, -0.75, up))
 		col = col * np.where(woolly, wf, 1.0)[:, None]
 		# --- head (short hair): its own face colour, blended in up the neck
-		q = p - HEAD0
-		th = (q @ HD) / 0.33
+		q = (p - HEAD0) / HS
+		th = (q @ HD) / FACE_LEN
 		fh = q @ HF
 		head = np.isin(lab, ["head", "muzzle", "eye", "ear"])
-		hf = np.clip(head + (woolly & (z > 1.94)) * smoothstep(1.94, 2.06, z), 0, 1)
+		hf = np.clip(head + ((lab == "wool") & (z > 1.92)) * smoothstep(1.92, 2.02, z), 0, 1)
 		face = mix(C(v["face"]) * 0.94, C(v["face"]) * 1.05, lit)
 		col = mix(col, face, hf)
 		mz = smoothstep(0.62, 0.86, th) * head
 		col = mix(col, C(v["muzzle"]), mz * 0.8)
 		for nq in self.nostrils:
-			d = (p - nq) * np.array([1.6, 1.0, 0.6])
+			d = (p - nq) * np.array([1.6, 1.0, 0.6]) / HS
 			col = mix(col, C(v["nose"]), smoothstep(0.022, 0.010, np.linalg.norm(d, axis=1)) * 0.9)
 		# the split lip and the mouth line
-		lip = smoothstep(0.006, 0.0, np.abs(x)) * smoothstep(0.88, 0.96, th) * (fh < -0.01) * head
+		lip = smoothstep(0.007, 0.0, np.abs(x)) * smoothstep(0.88, 0.96, th) * (fh < -0.01) * head
 		mouth = smoothstep(0.008, 0.0, np.abs(fh + 0.052 - (th - 0.9) * 0.03)) * smoothstep(0.70, 0.78, th) * head
 		col = mix(col, C(v["nose"]), np.clip(lip + mouth, 0, 1) * 0.75)
 		# ears: darker inside the cup
@@ -724,7 +990,7 @@ class Painter:
 		# --- eyes: big, dark and glossy with long lids, a soft socket, highlight
 		for i, eq in enumerate(self.eyes):
 			s = -1 if i == 0 else 1
-			d = p - eq
+			d = (p - eq) / HS
 			a = d @ HD
 			b = d @ HF
 			side = (x * s) > 0.04
@@ -784,7 +1050,7 @@ def bone_table():
 		"Neck": (tuple(NECK_BASE), tuple(NECK_MID), "Chest"),
 		"Neck2": (tuple(NECK_MID), tuple(POLL), "Neck"),
 		"Head": (tuple(POLL), tuple(MUZZLE), "Neck2"),
-		"Jaw": (tuple(hp(0.06, -0.05)), tuple(hp(0.30, -0.075)), "Head"),
+		"Jaw": (tuple(hp(0.05, -0.05)), tuple(hp(0.265, -0.08)), "Head"),
 		"Tail1": (TAIL_PTS[0], TAIL_PTS[1], "Hips"),
 		"Tail2": (TAIL_PTS[1], TAIL_PTS[2], "Tail1"),
 		"Tail3": (TAIL_PTS[2], TAIL_PTS[3], "Tail2"),
@@ -1392,9 +1658,9 @@ def clip_exhausted(rig):
 			"Hips": {"rot": qx(0.8 + 1.0 * br) @ qy(3.0 * sway), "loc": Vector((0.03 * sway, -0.02, 0))},
 			"Spine": {"rot": qx(-3.0 * br)},
 			"Chest": {"rot": qx(0.5 + 3.0 * br) @ qy(-1.5 * sway)},
-			"Neck": {"rot": qz(4 * math.sin(math.tau * t + 0.6)) @ qx(-52 + 3 * math.sin(math.tau * 4 * t - 0.7))},
-			"Neck2": {"rot": qz(3 * sway) @ qx(-34 + 3 * math.sin(math.tau * 4 * t - 1.0))},
-			"Head": {"rot": qz(3 * sway) @ qx(56 + 3 * math.sin(math.tau * 4 * t - 1.3))},
+			"Neck": {"rot": qz(4 * math.sin(math.tau * t + 0.6)) @ qx(-34 + 3 * math.sin(math.tau * 4 * t - 0.7))},
+			"Neck2": {"rot": qz(3 * sway) @ qx(-16 + 3 * math.sin(math.tau * 4 * t - 1.0))},
+			"Head": {"rot": qz(3 * sway) @ qx(10 + 3 * math.sin(math.tau * 4 * t - 1.3))},
 			"Jaw": {"rot": qx(-8 - 8 * inh)},
 			"EarL": {"rot": qy(-40) @ qx(25)}, "EarR": {"rot": qy(40) @ qx(25)},
 			"Tail1": {"rot": qx(8) @ qz(3 * sway)},
@@ -1512,7 +1778,7 @@ def verify(paths, speeds):
 		kb = os.path.getsize(path) / 1024
 		size = mx - mn
 		# a llama next to a 5.2-stud R15 player: ~4.6 at the back, ears ~6.9 up
-		size_ok = 6.6 <= size.z <= 7.2 and 5.6 <= size.y <= 7.6 and 1.3 <= size.x <= 2.1
+		size_ok = 6.6 <= size.z <= 7.2 and 5.6 <= size.y <= 7.6 and 1.3 <= size.x <= 2.4
 		ok = (not missing and not miss_act and not extra and kb < 1536 and abs(minz) <= 0.02
 			and len(meshes) == 1 and size_ok)
 		ok_all &= ok
@@ -1732,8 +1998,10 @@ def previews(only=None):
 
 def build_scene():
 	"""Mesh, textures, armature, weights and actions. Returns (body, arm, mat tex node)."""
+	global PUFFS
 	clear()
 	prims = build_prims()
+	PUFFS = Puffs(shell_sdf(prims), np.random.default_rng(SEED))
 	carves = carve_prims()
 	sdf0 = make_sdf(prims, carves)
 	prims += mane_prims(sdf0)
@@ -1772,9 +2040,54 @@ def build_scene():
 	return body, arm, texnode, tex_paths, acts
 
 
+def mesh_preview():
+	"""Quick look at the static mesh and the White / Patched paint (no rig): side and 3/4 views."""
+	global PUFFS
+	clear()
+	prims = build_prims()
+	PUFFS = Puffs(shell_sdf(prims), np.random.default_rng(SEED))
+	carves = carve_prims()
+	prims += eye_prims(make_sdf(prims, carves))
+	sdf = make_sdf(prims, carves)
+	body = build_mesh(sdf)
+	upscale_head_uvs(body)
+	painter = Painter(body, prims, sdf)
+	var = next((a[6:] for a in sys.argv if a.startswith("--var=")), "Brown")
+	pth = f"/tmp/llama_quick_{var}.png"
+	save_png(painter.paint(VARIANTS[var]), pth, "q")
+	me = body.data
+	co = np.zeros(len(me.vertices) * 3)
+	me.vertices.foreach_get("co", co)
+	co = co.reshape(-1, 3)
+	sel = (co[:, 1] > 0.12) & (co[:, 1] < 0.28) & (np.abs(co[:, 0]) < 0.05)
+	print(f"  size: withers {co[sel, 2].max() * K:.2f}  ears {co[:, 2].max() * K:.2f}  "
+		f"nose-tail {(co[:, 1].max() - co[:, 1].min()) * K:.2f}  width {(co[:, 0].max() - co[:, 0].min()) * K:.2f} studs")
+	me.vertices.foreach_set("co", (co * K).ravel())
+	me.update()
+	mat, _ = make_material(pth)
+	me.materials.append(mat)
+	setup_render((900, 420), 10)
+	for o in list(bpy.context.scene.objects):
+		if o.name.startswith("Plane"):
+			o.location.z = 0
+	body.rotation_euler = (0, 0, math.radians(-90))
+	b2 = body.copy()
+	bpy.context.scene.collection.objects.link(b2)
+	b2.location = (7.5, 0, 0)
+	b2.rotation_euler = (0, 0, math.radians(-35))
+	camera((3.8, -17.0, 3.8), (3.8, 0, 3.2), 40)
+	render("/tmp/llama_quick.png")
+	bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 500, 420
+	camera((0.0, -7.5, 5.6), (1.2, 0, 4.6), 40)
+	render("/tmp/llama_quick_head.png")
+
+
 def main():
 	args = sys.argv[1:]
 	t0 = time.time()
+	if "--mesh-only" in args:
+		mesh_preview()
+		return
 	if "--preview-only" not in args:
 		body, arm, texnode, tex_paths, acts = build_scene()
 		bpy.context.scene.render.fps = FPS

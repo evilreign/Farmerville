@@ -12,8 +12,15 @@ Walk up to a wild horse or cow and a cinematic takes over:
 3. **Finale.** You dive or leap and grab on. Press **Space 20 times** before the
    timing bar runs out while the animal bucks and drags you.
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
-5. **Naming.** After a catch the player names the animal, and it is in their bag
-   under Animals.
+   On a catch you step back, swing a lasso over your head and throw it round
+   the animal's neck (YOINK!).
+5. **Lead it home.** In World 1 the animal walks along behind you on the
+   lasso. It is only yours once you walk it back through the Zone 1 barrier
+   to the hub: then it goes into your bag and the naming screen opens. You can
+   only bring back one animal at a time. Teleporting, dying or leaving the zone
+   any other way lets it go, and it turns wild again where it stands.
+   Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
+   so a catch is claimed straight away.
 
 Gamepad players get the matching buttons. On touch screens the prompt and the
 Space button are big buttons you tap.
@@ -29,15 +36,17 @@ Space button are big buttons you tap.
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
 
 - **Your Speed against the animal's speed** sets how long each key window lasts
-  (1.05 s at an even match), how many hits you need (3 to 9), how many misses
-  you may make (1 to 4) and which keys can come up.
+  (0.9 s at an even match, 0.32 s to 1.6 s), how many hits you need (3 to 14),
+  how many misses you may make (1 to 4), which keys can come up and how soon
+  the next prompt comes. It gets much harder once the animal is faster than
+  you.
 - **Your Strength against the animal's strength** sets the time allowed for the
   20 presses (4 s at an even match, from 2.2 s to 8 s).
 
 With the default stats, a horse (speed 14, strength 9) is a hard chase with
-0.81 s windows and 6 hits, but the grab is easy (4.3 s for 20 presses). A cow
-(speed 7, strength 15) is an easy chase with 1.37 s windows and 4 hits, but a
-tough grab (3.1 s for 20 presses).
+0.61 s windows, 9 hits, only 1 miss allowed and all the keys, but the grab is
+easy (4.3 s for 20 presses). A cow (speed 7, strength 15) is an easy chase
+with 1.12 s windows and 5 hits, but a tough grab (3.1 s for 20 presses).
 
 ## Trying it in Studio
 
@@ -58,7 +67,7 @@ tough grab (3.1 s for 20 presses).
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devStats(20, 5)
    ```
 
-4. Walk up to it. The chase starts within about 9 studs of the animal's body.
+4. Walk up to it. The chase starts within about 4.5 studs of the animal's body.
 
 The chase animations are made for **R15** avatars. With R6 the chase still runs,
 but without the player animations. (Game Settings > Avatar > R15 if needed.)
@@ -77,8 +86,9 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
 | `src/client/Chase/QteUI/` | VS title screen, key prompts, chase meter, the Space bar, result splash (comic style) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
-| `src/shared/Chase/Animations/*.rbxmx` | The 14 player clips (KeyframeSequences) |
-| `assets/animation/chase_r15.py` | Generates those clips and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
+| `src/shared/Chase/AnimationData.luau` | The 15 player clips as key poses (generated) |
+| `src/shared/Chase/ClipBuilder.luau` | Builds a KeyframeSequence from that data |
+| `assets/animation/chase_r15.py` | Generates `AnimationData.luau` and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
 
 The style is action movie / comic book / anime: ink outlines on the player
 and the animal, freeze frames with comic panels and captions on the bolt,
@@ -93,8 +103,8 @@ victory animations, and one of two sprint styles.
 ## Animations
 
 The player's clips are standard Roblox animations: KeyframeSequences played
-through the character's Animator. There are 14: Notice, Launch, Sprint,
-Sprint_B, Boost, Dash, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B and Fail.
+through the character's Animator. There are 15: Notice, Launch, Sprint,
+Sprint_B, Boost, Dash, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B, Lasso and Fail.
 They carry markers (`FootL`, `FootR`, `Grab`, `Impact`, `Cheer`) that trigger
 the dust puffs, the impact frame and so on.
 
@@ -111,21 +121,20 @@ on, and **Exhausted** after a catch. The chase picks them through
   Command Bar. It adds an R15 dummy called `ChaseRig` and puts the clips where
   the Animation Editor finds them. Select ChaseRig, open the Animation Editor,
   then **... > Load** and pick a clip. Edit it and save. Then run
-  `...EditorSetup).useEdits()` so Play uses your version. To keep your edits,
-  right-click the clip in `ReplicatedStorage > Shared > Chase > Animations` >
-  **Save to File...** and overwrite its file in `src/shared/Chase/Animations/`.
-  Tell Claude when you've done this. The generator would overwrite a
-  hand-edited file the next time it runs.
+  `...EditorSetup).useEdits()` so Play uses your version. It copies your
+  edits to `ReplicatedStorage > ChaseAnimationEdits`, which Rojo doesn't
+  touch, so they stay when you save the place. Delete a clip from that folder
+  to go back to the generated one.
 - **In code:** each clip is a short list of key poses in
   `assets/animation/chase_r15.py`. Change it, run
   `python3 assets/animation/chase_r15.py --preview`, and check the contact sheet.
 
 ### Publishing (needed before a live game)
 
-In Studio the clips play straight from the KeyframeSequences, with nothing to
-upload. A live game can only play uploaded animations:
+In Studio the clips play straight from KeyframeSequences built at runtime,
+with nothing to upload. A live game can only play uploaded animations:
 
-1. In the Explorer, open `ReplicatedStorage > Shared > Chase > Animations`.
+1. Run `EditorSetup.setup()` (above). Open `ServerStorage > RBX_ANIMSAVES > ChaseRig`.
 2. Right-click each `Chase_` clip and choose **Save to Roblox**. Then copy its id.
 3. Paste each id into `src/shared/Chase/AnimationIds.luau`.
 
@@ -142,14 +151,30 @@ time.
 
 The client reports its hits, misses and presses. The server checks that they
 add up to a catch for that chase's difficulty and that it took a believable
-amount of time. A caught animal stays for a few seconds and then leaves its
-meadow, and another comes out of a tunnel to take its place.
-`ChaseService.Caught` fires `(player, variantName, profile)` for whatever
-should happen on a catch later (taming, adding it to the farm). Right now a
-catch only shows a "You caught..." message.
+amount of time. `ChaseService.Caught` fires `(player, variantName, profile)` on every catch.
+
+## The lasso
+
+`src/server/Services/LeadService.luau` holds the led animal. Everyone sees the
+rope (a Beam from the player's right hand to the animal's neck bone), and the
+server walks the animal after the player with `Animals.moveTo`, so it plays its
+normal Walk and Run clips. The rope doesn't pull anything.
+
+The claim happens on `World1Service.LeftZone(player, zone, how)`: `"barrier"`
+claims, anything else releases. `World1Service` and `TravelService` are looked
+up by name. Without them, or when the Player attribute `World1Zone` isn't 1 or
+more, a catch is claimed at once. The claim fires the `AnimalClaimed` remote,
+and the client opens the naming screen after any cinematic.
+
+While on the rope the animal has the attributes `Caught = true` and
+`LedBy = userId`, and the player has `LeadingAnimal` (its name).
+
+In the cinematic, `src/client/Chase/Lasso.luau` draws the local rope and loop,
+timed by the `Chase_Lasso` clip's markers `LassoSwing`, `LassoThrow` and
+`LassoTight`.
 
 ## Not done yet
 
 - No sounds. No audio assets in the project could be checked, and they need
   ids from the Creator Store.
-- Catching doesn't give you anything yet.
+- The led animal walks in a straight line after you; it doesn't path around fences.

@@ -36,12 +36,14 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Key | What it does |
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
+| Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
+| Walk up to Tilly beside the portal, press **E** | Buy zone tickets |
 | **I** | Inventory: pick an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | My Farm: expand your plot and upgrade your barn |
-| **F** | Fly on/off (Space up, Ctrl down, V fast) |
+| **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
@@ -54,6 +56,10 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click any fence | Pop-up with the pen's size in units |
 
 In Studio a **Dev: +100k coins** button appears for testing.
+
+### Admin panel
+
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, clear them again, and +100,000 coins. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 

@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U My Farm (land + barn upgrades), F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U My Farm (land + barn upgrades), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -12,6 +12,7 @@ local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
+local BarnGates = require(script.Parent.BarnGates)
 local Flight = require(script.Parent.Flight)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
@@ -24,7 +25,9 @@ local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
+local AdminPanel = require(script.Parent.UI.AdminPanel)
 local FlightControls = require(script.Parent.UI.FlightControls)
+local WorldUI = require(script.Parent.UI.WorldUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
@@ -113,9 +116,6 @@ function App.start(player: Player?)
 			Inventory.toggle()
 		end,
 		onMarket = travelToMarket,
-		onFly = function()
-			Flight.toggle()
-		end,
 		onHome = teleportHome,
 		onFarm = function()
 			if BuildMode.active then
@@ -126,9 +126,10 @@ function App.start(player: Player?)
 		onDevCoins = devCoins,
 	})
 
-	-- flight (F / HUD button / mobile buttons)
+	-- flight (F / admin menu / mobile buttons)
 	Flight.init(localPlayer)
 	FlightControls.init()
+	AdminPanel.init()
 	Flight.Changed:Connect(function(flying, fast)
 		Hud.setFlying(flying, fast)
 		FlightControls.setVisible(flying)
@@ -162,7 +163,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U for My Farm, F to fly, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U for My Farm, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
@@ -243,8 +244,10 @@ function App.start(player: Player?)
 	end)
 
 	WaterUI.start(localPlayer)
+	WorldUI.start(localPlayer)
 	Animator.start()
 	AnimalAnimator.start()
+	BarnGates.start()
 	Chase.start()
 	World1.start(localPlayer)
 end

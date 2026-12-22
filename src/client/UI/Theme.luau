@@ -2,7 +2,7 @@
 -- world. Frosted near-white panels with soft cool shadows and rounded corners,
 -- leaf green for primary actions, sky blue for secondary, warm coral for
 -- warnings / close, gold only for coins. Text is dark slate on light panels;
--- white text only sits on saturated accent buttons. Every UI module takes its
+-- buttons always have solid black words. Every UI module takes its
 -- colours, fonts and styling helpers from here.
 --
 -- Contrast: Theme.contrast(a, b) returns the WCAG contrast ratio and
@@ -93,47 +93,41 @@ Theme.Radius = {
 	pill = 999,
 }
 
--- Button styles: top colour, bottom colour, stroke, text colour, optional text
--- outline. Accent buttons keep white text at >= 4.5:1 in their middle band.
+-- Button styles: top colour, bottom colour, stroke. The words on a button are
+-- always solid black with no outline, so every fill has to be light enough
+-- for black (at least 5.5:1). Never put light text on a button: its gradient
+-- tints the letters too, which turns white words the colour of the button.
+Theme.ButtonText = Color3.new(0, 0, 0)
 Theme.ButtonStyles = {
 	primary = {
-		top = Color3.fromRGB(70, 144, 66),
-		bottom = Color3.fromRGB(46, 112, 44),
-		stroke = Color3.fromRGB(40, 98, 40),
-		text = Color3.fromRGB(255, 255, 255),
-		textStroke = Color3.fromRGB(28, 72, 28),
+		top = Color3.fromRGB(150, 218, 128),
+		bottom = Color3.fromRGB(112, 188, 94),
+		stroke = Color3.fromRGB(62, 128, 56),
 	},
 	secondary = {
-		top = Color3.fromRGB(62, 132, 196),
-		bottom = Color3.fromRGB(38, 98, 162),
-		stroke = Color3.fromRGB(32, 86, 146),
-		text = Color3.fromRGB(255, 255, 255),
-		textStroke = Color3.fromRGB(20, 60, 104),
+		top = Color3.fromRGB(150, 208, 250),
+		bottom = Color3.fromRGB(106, 174, 230),
+		stroke = Color3.fromRGB(44, 106, 166),
 	},
 	danger = {
-		top = Color3.fromRGB(212, 94, 74),
-		bottom = Color3.fromRGB(178, 62, 46),
-		stroke = Color3.fromRGB(160, 54, 38),
-		text = Color3.fromRGB(255, 255, 255),
-		textStroke = Color3.fromRGB(120, 36, 24),
+		top = Color3.fromRGB(250, 128, 110),
+		bottom = Color3.fromRGB(232, 98, 82),
+		stroke = Color3.fromRGB(170, 60, 44),
 	},
 	gold = {
 		top = Color3.fromRGB(255, 226, 132),
 		bottom = Color3.fromRGB(240, 186, 66),
 		stroke = Color3.fromRGB(200, 146, 40),
-		text = Color3.fromRGB(34, 40, 48),
 	},
 	neutral = {
 		top = Color3.fromRGB(255, 255, 255),
 		bottom = Color3.fromRGB(236, 240, 233),
 		stroke = Color3.fromRGB(204, 212, 202),
-		text = Color3.fromRGB(34, 40, 48),
 	},
 	disabled = {
-		top = Color3.fromRGB(232, 235, 230),
-		bottom = Color3.fromRGB(218, 222, 216),
-		stroke = Color3.fromRGB(204, 208, 202),
-		text = Color3.fromRGB(92, 100, 108),
+		top = Color3.fromRGB(206, 210, 204),
+		bottom = Color3.fromRGB(188, 193, 186),
+		stroke = Color3.fromRGB(166, 172, 164),
 	},
 }
 -- aliases used across the UI

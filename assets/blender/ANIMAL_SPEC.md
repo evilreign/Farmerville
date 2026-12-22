@@ -115,7 +115,7 @@ Small animals are a little bigger than life so they read well in a game.
 | Rabbit | 1.3 at the back, ears up about 2.1 |
 | Frog | 0.9 tall sitting, 1.5 long |
 | Sheep | 3.0 at the back, 4.3 long |
-| Goat | 3.0 at the back, 4.1 long, horns to about 4.2 |
+| Goat | 2.4 at the back (short-legged, stocky), 3.9 long, horns to about 3.45 |
 | Pig | 2.7 at the back, 4.6 long; Hog (boar) 3.2 at the back, tusks |
 | Buffalo (American bison) | 5.6 at the hump, 8.6 long |
 | Bull | about 4.7 at the back, 7.4 long, big horns, no udder |

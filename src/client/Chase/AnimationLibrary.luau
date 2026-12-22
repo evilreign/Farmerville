@@ -1,15 +1,16 @@
 --!strict
--- Loads the player chase clips (Shared.Chase.Animations, made by
--- assets/animation/chase_r15.py) onto a character's Animator as normal
--- AnimationTracks.
+-- Loads the player chase clips onto a character's Animator as normal
+-- AnimationTracks. The clips are KeyframeSequences built by
+-- Shared.Chase.ClipBuilder from the data assets/animation/chase_r15.py makes.
 --
 --   local tracks = AnimationLibrary.load(humanoid)  -- { [clipName]: AnimationTrack }
 --
 -- Where each clip comes from:
 --   1. Its published id in Shared.Chase.AnimationIds, if not 0 (live games).
---   2. In Studio, the KeyframeSequence itself, registered as a temporary
---      animation (AnimationClipProvider / KeyframeSequenceProvider). So edits
---      made in the Animation Editor and saved back over the file play at once.
+--   2. In Studio, the KeyframeSequence registered as a temporary animation
+--      (AnimationClipProvider / KeyframeSequenceProvider): your own edit from
+--      the Animation Editor if ReplicatedStorage.ChaseAnimationEdits has one
+--      (EditorSetup.useEdits), otherwise the clip built from the data.
 -- A clip with neither is skipped with one warning; the chase still runs.
 -- The clips are made for R15 characters.
 
@@ -19,6 +20,7 @@ local RunService = game:GetService("RunService")
 local ChaseShared = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase")
 local AnimationIds = require(ChaseShared:WaitForChild("AnimationIds"))
 local AnimationInfo = require(ChaseShared:WaitForChild("AnimationInfo"))
+local ClipBuilder = require(ChaseShared:WaitForChild("ClipBuilder"))
 
 local AnimationLibrary = {}
 
@@ -60,15 +62,16 @@ function AnimationLibrary.contentId(name: string): string?
 	if published and published > 0 then
 		id = "rbxassetid://" .. tostring(published)
 	elseif RunService:IsStudio() then
-		local folder = ChaseShared:FindFirstChild("Animations")
-		local kfs = folder and folder:FindFirstChild(name)
-		if kfs and kfs:IsA("KeyframeSequence") then
+		local edits = ReplicatedStorage:FindFirstChild("ChaseAnimationEdits")
+		local edited = edits and edits:FindFirstChild(name)
+		local kfs: KeyframeSequence? = if edited and edited:IsA("KeyframeSequence") then edited else ClipBuilder.build(name)
+		if kfs then
 			id = register(kfs)
 			if not id then
 				warnOnce(name, "couldn't register " .. name .. " in Studio; publish it and add its id to AnimationIds.")
 			end
 		else
-			warnOnce(name, name .. " is missing from Shared.Chase.Animations.")
+			warnOnce(name, name .. " has no clip data (Shared.Chase.AnimationData).")
 		end
 	else
 		warnOnce("live", "clips aren't published yet, so the chase plays without them (see docs/CHASE.md, Publishing).")

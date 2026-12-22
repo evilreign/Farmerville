@@ -13,6 +13,7 @@
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again
+--     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -27,6 +28,7 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
 local Progression = require(Config.Progression)
 local Water = require(Config.Water)
+local Worlds = require(Config.Worlds)
 
 local PlayerData = {}
 
@@ -109,6 +111,7 @@ function PlayerData.defaultData()
 		items = {},
 		bucket = { tier = 1, water = 0 },
 		animals = {},
+		tickets = {},
 	}
 end
 
@@ -206,6 +209,7 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 	end
+	data.tickets = Worlds.cleanTickets(raw.tickets)
 	return data
 end
 
@@ -299,6 +303,7 @@ function PlayerData.serialize(data: any)
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		animals = animals,
+		tickets = table.clone(data.tickets),
 		savedAt = os.time(),
 	}
 end

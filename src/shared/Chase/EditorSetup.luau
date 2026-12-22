@@ -4,28 +4,32 @@
 -- mode (not while playing):
 --
 --   require(game.ReplicatedStorage.Shared.Chase.EditorSetup).setup()
---       Adds an R15 dummy "ChaseRig" to Workspace and copies every clip into
+--       Adds an R15 dummy "ChaseRig" to Workspace and puts every clip in
 --       ServerStorage.RBX_ANIMSAVES.ChaseRig, where the Animation Editor
 --       lists saved animations for that rig. Select ChaseRig, open the
 --       Animation Editor, then "..." > Load and pick a Chase_ clip.
+--       (Running it again resets the clips there to the generated versions.)
 --
 --   require(game.ReplicatedStorage.Shared.Chase.EditorSetup).useEdits()
---       Copies your saved edits back over the clips the game plays in Studio
---       (Shared.Chase.Animations), so the next Play test uses them. To keep
---       them, right-click each edited clip there > "Save to File..." and
---       overwrite the file in src/shared/Chase/Animations/ (or Rojo puts the
---       old one back the next time that file changes).
+--       Copies your saved edits to ReplicatedStorage.ChaseAnimationEdits.
+--       In Studio the game plays those instead of the generated clips. That
+--       folder isn't managed by Rojo, so it stays when you save the place.
+--       Remove a clip from it to go back to the generated version.
+--
+-- To publish (needed for a live game): right-click each clip in
+-- ServerStorage.RBX_ANIMSAVES.ChaseRig > Save to Roblox, and put the ids in
+-- src/shared/Chase/AnimationIds.luau.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local ClipBuilder = require(script.Parent:WaitForChild("ClipBuilder"))
 
 local EditorSetup = {}
 
 local RIG_NAME = "ChaseRig"
-
-local function animations(): Instance
-	return script.Parent:WaitForChild("Animations")
-end
+local EDITS = "ChaseAnimationEdits"
 
 local function savesFolder(): Folder
 	local root = ServerStorage:FindFirstChild("RBX_ANIMSAVES")
@@ -76,25 +80,23 @@ end
 function EditorSetup.setup()
 	local saves = savesFolder()
 	local n = 0
-	for _, kfs in animations():GetChildren() do
-		if kfs:IsA("KeyframeSequence") then
-			local old = saves:FindFirstChild(kfs.Name)
+	for _, name in ClipBuilder.names() do
+		local kfs = ClipBuilder.build(name)
+		if kfs then
+			local old = saves:FindFirstChild(name)
 			if old then
 				old:Destroy()
 			end
-			kfs:Clone().Parent = saves
+			kfs.Parent = saves
 			n += 1
 		end
 	end
 	local rig = makeRig()
-	if rig then
-		local link = rig:FindFirstChild("AnimSaves")
-		if not link then
-			local v = Instance.new("ObjectValue")
-			v.Name = "AnimSaves"
-			v.Value = saves
-			v.Parent = rig
-		end
+	if rig and not rig:FindFirstChild("AnimSaves") then
+		local v = Instance.new("ObjectValue")
+		v.Name = "AnimSaves"
+		v.Value = saves
+		v.Parent = rig
 	end
 	print(string.format(
 		"[Farmerville] %d chase clips ready in ServerStorage.RBX_ANIMSAVES.%s. Select %s in Workspace, open the Animation Editor, then ... > Load.",
@@ -106,11 +108,16 @@ end
 
 function EditorSetup.useEdits()
 	local saves = savesFolder()
-	local target = animations()
+	local target = ReplicatedStorage:FindFirstChild(EDITS)
+	if not target then
+		target = Instance.new("Folder")
+		;(target :: Instance).Name = EDITS
+		;(target :: Instance).Parent = ReplicatedStorage
+	end
 	local n = 0
 	for _, kfs in saves:GetChildren() do
 		if kfs:IsA("KeyframeSequence") and string.sub(kfs.Name, 1, 6) == "Chase_" then
-			local old = target:FindFirstChild(kfs.Name)
+			local old = (target :: Instance):FindFirstChild(kfs.Name)
 			if old then
 				old:Destroy()
 			end
@@ -118,7 +125,7 @@ function EditorSetup.useEdits()
 			n += 1
 		end
 	end
-	print(string.format("[Farmerville] Copied %d edited clips into Shared.Chase.Animations. Right-click one > Save to File to keep it in the repo.", n))
+	print(string.format("[Farmerville] Copied %d clips into ReplicatedStorage.%s; Play now uses them. Save the place to keep them.", n, EDITS))
 end
 
 return EditorSetup

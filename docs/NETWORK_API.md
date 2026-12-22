@@ -8,6 +8,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity })` after a crate purchase, for the reveal animation |
+| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -23,6 +24,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
+  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -43,6 +47,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
+| `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
+| `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
+| `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
 Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's
@@ -99,12 +106,29 @@ Shop NPCs live under `Workspace.Market.NPCs`. Each has a `ProximityPrompt`
 with attribute `ShopId` (see `src/shared/Config/Shops.luau`). The client listens
 to `ProximityPromptService.PromptTriggered` and opens the matching shop window.
 
+## Worlds and tickets
+
+Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worlds.luau`.
+
+| action | payload | extra result fields |
+|---|---|---|
+| `UsePortal` | `{ worldId }` 0 is the farm world. Only within 40 studs of a portal | – |
+| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone | – |
+
+- There is no action for using a ticket. The zone barrier's server code calls
+  `TicketService.trySpend(player, worldId, zoneId)` as the player walks in.
+- The Player attributes `TicketsZone1` to `TicketsZone3` mirror the World 1 tickets.
+- `TravelService.onTravel(fn)` runs `fn(player, fromWorldId, toWorldId)` just before a
+  player changes world, through the portal or the Home and Market buttons.
+- Portals are Models tagged `FV_WorldPortal` with the attribute `WorldId`, in
+  `Workspace.World.Portal`.
+
 ## Chase actions (docs/CHASE.md)
 
 | action | payload | extra result fields |
 |---|---|---|
 | `ChaseBegin` | `{ animal: Model }` a model tagged `FV_WildAnimal` within reach | `token, points: { Vector3 }, speed, chase (Difficulty.Chase), variant, playerSpeed, playerStrength` |
-| `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?` (`animal` when a new one went into the bag) |
+| `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?, led: boolean` (`animal` when a new one went into the bag at once; `led` when it is on the lasso, to be claimed at the barrier) |
 | `ChaseCancel` | `{ token }` | – |
 | `ChaseDevSpawn` | `{ variant?, size? }` Studio only: a wild animal in front of you | – |
 | `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter | `name` |

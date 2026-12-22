@@ -5,9 +5,14 @@
 --   ChaseService.Caught              BindableEvent: (player, variantName, profile) on every catch
 --   ChaseService.catchHandlers       array of fn(player, model) -> boolean, tried in order on a catch.
 --                                    The first to return true has dealt with it. If none does, the
---                                    animal is new: it goes into the player's bag (AnimalService).
+--                                    animal is new: in a World 1 zone it goes on the lasso and is
+--                                    claimed at the barrier (LeadService); anywhere else it goes
+--                                    into the player's bag at once.
 --   ChaseService.setLoose(model, centre, radius)  a player's runaway joins the wild ones
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
+--   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
+--                                    zone, so they never count towards normal spawning
+--   ChaseService.crowdSize() / clearCrowd()
 --   ChaseService.spawnAt(cframe, variant?, size?)  a wild animal standing there, not chaseable yet
 --   ChaseService.roam(model, centre, radius)  it can be chased, and wanders round `centre`
 --   ChaseService.hold(model)         stops it wandering; it can't be chased until the next roam
@@ -46,7 +51,7 @@ local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
 
-local AnimalService = require(script.Parent.AnimalService)
+local LeadService = require(script.Parent.LeadService)
 local Net = require(script.Parent.Net)
 
 local ChaseService = {}
@@ -69,6 +74,7 @@ type Session = {
 	running: boolean, -- the chase is still on
 	moving: boolean, -- the server is running the animal along the path
 	onArrive: (() -> ())?, -- after an escape: what to do at the end of the path
+	led: boolean?, -- caught and now on the lasso
 }
 
 local folder: Folder? = nil
@@ -226,7 +232,10 @@ end
 -- are still a sprint for the player and fast ones stay readable.
 function ChaseService.chaseSpeed(profile: AnimalStats.Profile): number
 	local flee = Animals.speed(profile.species, "Flee")
-	return math.clamp(flee * profile.cinematic.chaseSpeedScale, Config.MIN_CHASE_SPEED, Config.MAX_CHASE_SPEED)
+	-- Small animals get a lower floor: never more than MAX_FLEE_CLIP_RATE times
+	-- their own flee speed, or the Flee clip can't keep up with the ground.
+	local floor = math.min(Config.MIN_CHASE_SPEED, flee * Config.MAX_FLEE_CLIP_RATE)
+	return math.clamp(flee * profile.cinematic.chaseSpeedScale, floor, Config.MAX_CHASE_SPEED)
 end
 
 -- Runs the animal along the flee path from `fromDistance`, one leg per few points.
@@ -286,17 +295,28 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 				break
 			end
 		end
+		local leading = false
 		if not handled then
 			local size = Animals.sizeOf(animal)
-			record = AnimalService.capture(session.player, variant, size)
-			Net.notify(session.player, "You caught the " .. AnimalInfo.withClass(profile.cinematic.displayName, size) .. "!", "success")
+			if LeadService.shouldLead(session.player) then
+				-- On the lasso until they walk it back through the Zone 1
+				-- barrier (LeadService). The rope goes on as the cinematic ends.
+				leading = true
+				session.led = true
+				LeadService.lead(session.player, animal, variant, size, Config.SUCCESS_LENGTH)
+			else
+				-- Outside World 1 there is no barrier: claimed straight away.
+				record = LeadService.claim(session.player, animal, variant, size)
+			end
 		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
-		task.delay(CAUGHT_LINGER, function()
-			if animal.Parent then
-				removeWild(animal)
-			end
-		end)
+		if not leading then
+			task.delay(CAUGHT_LINGER, function()
+				if animal.Parent then
+					removeWild(animal)
+				end
+			end)
+		end
 	else
 		-- It got away: finish the run, then settle down where it ended up.
 		local list = escapedFrom[animal] or {}
@@ -334,6 +354,9 @@ local function begin(player: Player, payload: any): any
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
+	if LeadService.isLeading(player) then
+		return Net.fail("You can only bring back one animal at a time. Lead this one through the barrier to the hub first.")
+	end
 	if (cooldownUntil[player] or 0) > os.clock() then
 		return Net.fail("Catch your breath first.")
 	end
@@ -353,7 +376,7 @@ local function begin(player: Player, payload: any): any
 	local here = Animals.currentCFrame(animal)
 	local apos = here.Position
 	local flatDist = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(apos.X, 0, apos.Z)).Magnitude
-	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 8 then
+	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 5 then
 		return Net.fail("Get closer first.")
 	end
 
@@ -431,7 +454,7 @@ local function result(player: Player, payload: any): any
 		caught = false
 	end
 	local record = endSession(session, caught, distance)
-	return { ok = true, noStateChange = true, caught = caught, animal = record }
+	return { ok = true, noStateChange = true, caught = caught, animal = record, led = session.led == true }
 end
 
 local function cancel(player: Player, payload: any): any
@@ -465,6 +488,74 @@ function ChaseService.spawnNear(player: Player?, variant: string?, size: number?
 		warn("[Farmerville] Chase: no animals imported (see docs/ANIMALS.md).")
 	end
 	return model
+end
+
+-- The admin panel's crowd (AdminService).
+local CROWD_INNER, CROWD_OUTER = 12, 75 -- studs from the centre
+local CROWD_PER_STEP = 4
+local crowd: { [Model]: boolean } = {}
+local crowdPending = 0
+local crowdRun = 0 -- goes up on a clear, which stops crowds still spawning
+
+function ChaseService.crowdSize(): number
+	local n = crowdPending
+	for model in crowd do
+		if model.Parent then
+			n += 1
+		else
+			crowd[model] = nil
+		end
+	end
+	return n
+end
+
+-- Spawns `count` random wild animals spread evenly around `centre`, a few at a
+-- time. Returns how many are on their way (0 when no animals are imported).
+function ChaseService.spawnCrowd(centre: Vector3, count: number): number
+	if #Animals.list() == 0 then
+		return 0
+	end
+	local run = crowdRun
+	crowdPending += count
+	task.spawn(function()
+		local rng = Random.new()
+		for i = 1, count do
+			if run ~= crowdRun then
+				return
+			end
+			local a = i * 2.39996 -- the golden angle: an even spread
+			local r = CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count)
+			local at = Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+			local ok, model = pcall(function()
+				return spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng)
+			end)
+			crowdPending -= 1
+			if not ok then
+				warn("[Farmerville] Chase: couldn't spawn an animal:", model)
+			elseif model then
+				crowd[model] = true
+			end
+			if i % CROWD_PER_STEP == 0 then
+				task.wait()
+			end
+		end
+	end)
+	return count
+end
+
+-- Removes the crowd, except animals being chased or already caught.
+function ChaseService.clearCrowd(): number
+	crowdRun += 1
+	crowdPending = 0
+	local removed = 0
+	for model in crowd do
+		if model.Parent and not model:GetAttribute("ChasedBy") and not model:GetAttribute("Caught") then
+			crowd[model] = nil
+			removeWild(model)
+			removed += 1
+		end
+	end
+	return removed
 end
 
 function ChaseService.start()
@@ -505,6 +596,8 @@ function ChaseService.start()
 		end
 		return { ok = true, noStateChange = true }
 	end)
+
+	LeadService.start({ setLoose = ChaseService.setLoose, remove = removeWild })
 
 	for _, p in Players:GetPlayers() do
 		setupPlayer(p)

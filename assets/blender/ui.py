@@ -1,22 +1,17 @@
-"""Farmerville UI art: the inside of the bag behind the inventory, and the inventory's tab icons.
+"""The inside of the bag behind Farmerville's inventory.
 
 Run (Blender 5.x as a Python module):
-    python assets/blender/ui.py                # render, export
-    python assets/blender/ui.py --only bag     # or: icons
+    python assets/blender/ui.py                # render and write BagLining.luau
     python assets/blender/ui.py --fast         # few samples, for iteration
+    python assets/blender/ui.py --no-render    # only rewrite BagLining.luau from the last render
 
-Each picture is modelled and lit here, rendered straight on, and saved to assets/textures/. It is
-then exported as the texture of a flat panel (assets/UI/UI_*.glb), so it is imported into Studio
-with the other meshes. The game never shows the panel: src/client/UI/Art.luau puts its texture in
-an ImageLabel.
-
-UI_BagInterior is drawn as a 9-slice: everything within RIM pixels of an edge (leather rim,
-stitches) keeps its shape and the lining stretches. UI_InventoryIcons is a strip of 256-pixel
-icons in the order of ICONS. Both are repeated in Art.luau, so change them together.
+The bag is modelled and lit here and rendered straight on to assets/textures/ui_bag_interior.png.
+A picture would need an upload id before Roblox could show it, so the soft shading of the lining
+(folds, shadow under the rim) is written to src/client/UI/BagLining.luau as brightness numbers
+instead, and BagBackground.luau draws it with gradients. The rim and stitches are drawn in code.
 """
 import math
 import os
-import random
 import sys
 
 import bpy
@@ -25,13 +20,11 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.dirname(HERE)
-OUT_DIR = os.path.join(ASSETS, "UI")
 FAST = "--fast" in sys.argv
 
 BAG_W, BAG_H = 1024, 656
-RIM = 48
-CELL = 256
-ICONS = ["animals", "fences", "food_water", "decor"]
+RIM_PX = 36  # the lining starts this far in
+COLS, ROWS = 58, 72  # COLS is 3 gradients of 19 steps, plus one: see BagBackground.luau
 PX = 0.01  # one pixel of the bag picture in Blender units
 
 
@@ -242,121 +235,6 @@ def bag():
 
 
 # ---------------------------------------------------------------------------
-# Tab icons
-# ---------------------------------------------------------------------------
-
-def load(path, loc=(0, 0, 0), scale=1.0, yaw=0.0):
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, path))
-    root = bpy.data.objects.new("Root", None)
-    bpy.context.collection.objects.link(root)
-    for ob in set(bpy.data.objects) - before - {root}:
-        if ob.name.startswith("Icosphere"):  # the importer's bone shape
-            ob.hide_render = True
-        if ob.type == "ARMATURE":  # stand still, not in whichever clip came last
-            ob.animation_data_clear()
-            for bone in ob.pose.bones:
-                bone.matrix_basis.identity()
-        if ob.parent is None:
-            ob.parent = root
-    root.location, root.scale, root.rotation_euler = loc, (scale,) * 3, (0, 0, math.radians(yaw))
-    return root
-
-
-def box(size, loc, mat, bevel=0.06, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
-    ob = bpy.context.object
-    ob.scale = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    mod = ob.modifiers.new("Bevel", "BEVEL")
-    mod.width, mod.segments = bevel, 3
-    ob.data.materials.append(mat)
-    ob.data.shade_smooth()
-    return ob
-
-
-def cylinder(r, h, loc, mat, r2=None, verts=40):
-    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r if r2 is None else r2, depth=h, location=loc)
-    ob = bpy.context.object
-    mod = ob.modifiers.new("Bevel", "BEVEL")
-    mod.width, mod.segments = 0.05, 3
-    ob.data.materials.append(mat)
-    ob.data.shade_smooth()
-    return ob
-
-
-def icon_animals():
-    load("Animals/Cow_Holstein.glb", yaw=180)
-    return (8, -9, 4.5), (0, -0.75, 2.05), 6.3
-
-
-def icon_fences():
-    wood = material("Post", (190, 136, 86), 0.75, (6, 0.2), (168, 114, 68))
-    rail = material("Rail", (218, 170, 116), 0.75, (6, 0.2), (198, 146, 94))
-    for x in (-2.2, 0, 2.2):
-        box((0.62, 0.62, 3.5), (x, 0, 1.75), wood, 0.1)
-        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.52, radius2=0.05, depth=0.45,
-                                        location=(x, 0, 3.7), rotation=(0, 0, math.radians(45)))
-        bpy.context.object.data.materials.append(wood)
-    for z in (1.0, 2.5):
-        box((6.2, 0.26, 0.62), (0, -0.36, z), rail, 0.08)
-    return (4, -10, 4.5), (0, 0, 1.95), 6.7
-
-
-def icon_food_water():
-    load("Water/Trough_Wooden.glb", (0, 0.5, 0))
-    water = material("Water", (84, 178, 226), 0.12)
-    box((7.0, 2.7, 0.1), (0, 0.5, 2.2), water, 0.02)
-    # a sack of feed with grain heaped on top, leaning on the front
-    sack = material("Sack", (222, 192, 142), 0.9, (30, 0.4), (204, 170, 118))
-    grain = material("Grain", (246, 196, 74), 0.7)
-    cylinder(1.25, 2.3, (1.5, -2.5, 1.15), sack, 1.1)
-    bpy.ops.mesh.primitive_torus_add(location=(1.5, -2.5, 2.3), major_radius=1.05, minor_radius=0.2)
-    bpy.context.object.data.materials.append(sack)
-    bpy.context.object.data.shade_smooth()
-    rng = random.Random(3)
-    for _ in range(240):
-        r, a = 1.0 * math.sqrt(rng.random()), rng.uniform(0, math.tau)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.15,
-                                             location=(1.5 + r * math.cos(a), -2.5 + r * math.sin(a),
-                                                       2.3 + 0.75 * (1 - r * r)))
-        bpy.context.object.data.materials.append(grain)
-        bpy.context.object.data.shade_smooth()
-    return (4.5, -10, 7.5), (0.1, -0.5, 1.45), 8.3
-
-
-def icon_decor():
-    load("Trees/Tree_Broadleaf_A.glb", (-0.6, 1.2, 0), 0.155)
-    load("Lamps/Lamp_Garden_Short.glb", (2.1, -0.6, 0), 0.95)
-    load("Flowers/Flowers_Tulip.glb", (0.5, -1.7, 0), 1.0)
-    load("Flowers/Flowers_Tulip.glb", (-1.5, -1.5, 0), 0.95, 70)
-    return (3, -10, 4.5), (0.1, 0, 2.65), 6.3
-
-
-def icons():
-    strip = np.zeros((CELL, CELL * len(ICONS), 4), np.float32)
-    for i, name in enumerate(ICONS):
-        sc = reset(CELL, CELL, 96, True)
-        loc, target, ortho = globals()["icon_" + name]()
-        light("SUN", 3.4, (-4, -6, 9), size=0.4)
-        light("SUN", 1.0, (7, -5, 3), size=0.8, color=(210, 226, 255))
-        sc.world.color = (0.42, 0.42, 0.45)
-        camera(loc, target, ortho)
-        path = render(sc, "_icon_" + name)
-        img = bpy.data.images.load(path)
-        px = np.empty(CELL * CELL * 4, np.float32)
-        img.pixels.foreach_get(px)
-        strip[:, i * CELL:(i + 1) * CELL] = px.reshape(CELL, CELL, 4)
-        os.remove(path)
-    out = bpy.data.images.new("strip", CELL * len(ICONS), CELL, alpha=True)
-    out.pixels.foreach_set(strip.ravel())
-    out.filepath_raw = os.path.join(ASSETS, "textures", "ui_inventory_icons.png")
-    out.file_format = "PNG"
-    out.save()
-    return out.filepath_raw
-
-
-# ---------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------
 
@@ -366,30 +244,28 @@ def render(sc, name):
     return sc.render.filepath
 
 
-def export_panel(name, path, alpha):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def write_lining(path):
+    """Average the lining into a COLS x ROWS grid of brightness, two hex digits a cell."""
     img = bpy.data.images.load(path)
-    w, h = img.size[0] * PX, img.size[1] * PX
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    bsdf = nt.nodes["Principled BSDF"]
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    if alpha:
-        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-    ob = mesh_object(name, [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h)], [(0, 1, 2, 3)], mat, False)
-    uv = ob.data.uv_layers.new()
-    for loop, co in zip(uv.data, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        loop.uv = co
-    os.makedirs(OUT_DIR, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT_DIR, name + ".glb"), export_format="GLB")
+    px = np.empty(BAG_W * BAG_H * 4, np.float32)
+    img.pixels.foreach_get(px)
+    grey = px.reshape(BAG_H, BAG_W, 4)[::-1, :, :3].mean(2)
+    grey = grey[RIM_PX:-RIM_PX, RIM_PX:-RIM_PX]
+    rows = [r.mean(0) for r in np.array_split(grey, ROWS)]
+    grid = np.array([[c.mean() for c in np.array_split(r, COLS)] for r in rows])
+    lo, hi = np.percentile(grid, [0.5, 99.5])
+    grid = np.clip((grid - lo) / (hi - lo) * 255, 0, 255).astype(int)
+    out = os.path.join(ASSETS, "..", "src", "client", "UI", "BagLining.luau")
+    with open(out, "w", newline="\n") as f:
+        f.write("-- Written by assets/blender/ui.py. Brightness of the bag's lining, top row first:\n"
+                "-- two hex digits a cell, 00 darkest and FF lightest.\nreturn {\n")
+        for row in grid:
+            f.write('\t"' + "".join("%02X" % v for v in row) + '",\n')
+        f.write("}\n")
 
 
 if __name__ == "__main__":
-    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
-    if only in (None, "bag"):
-        export_panel("UI_BagInterior", bag(), False)
-    if only in (None, "icons"):
-        export_panel("UI_InventoryIcons", icons(), True)
+    picture = os.path.join(ASSETS, "textures", "ui_bag_interior.png")
+    if "--no-render" not in sys.argv:
+        picture = bag()
+    write_lining(picture)

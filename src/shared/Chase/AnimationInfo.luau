@@ -129,6 +129,14 @@ local AnimationInfo: { [string]: Info } = {
 		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
 		note = "Kicks off the animal, superhero landing (knee and fist down, Cheer on impact), head snaps up, rises to hands on hips.",
 	},
+	Chase_Lasso = {
+		length = 2.42,
+		looped = false,
+		priority = "Action4",
+		markers = {{ name = "LassoSwing", time = 0.4 }, { name = "LassoThrow", time = 1.22 }, { name = "LassoTight", time = 1.66 }},
+		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
+		note = "After the win: steps into a braced stance, twirls the lasso overhead (LassoSwing), winds up and throws it at the animal's neck in front (LassoThrow at release), yanks it tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.",
+	},
 	Chase_Fail = {
 		length = 2.7,
 		looped = false,

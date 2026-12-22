@@ -19,6 +19,7 @@ export type Chase = {
 	speedRatio: number, -- player speed / animal speed
 	strengthRatio: number, -- player strength / animal strength
 	promptWindow: number, -- seconds each key stays open
+	promptGap: number, -- seconds between one prompt ending and the next
 	hitsNeeded: number, -- hits to close the gap and reach the finale
 	missesAllowed: number, -- one more miss than this and it gets away
 	keyPools: number, -- how many of Config.KEY_POOLS to draw keys from
@@ -36,17 +37,23 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	local sr = clamp(playerSpeed / math.max(animalSpeed, 0.1), 0.25, 4)
 	local tr = clamp(playerStrength / math.max(animalStrength, 0.1), 0.25, 4)
 
-	-- Window: 1.05 s at an even match, shrinking as the animal gets faster.
-	local window = clamp(1.05 * sr ^ 0.75, 0.42, 1.9)
-	local hits = math.round(clamp(5 / sr ^ 0.7, 3, 9))
-	local misses = math.round(clamp(2 * sr ^ 0.8, 1, 4))
-	local pools = if sr >= 1.15 then 1 elseif sr >= 0.8 then 2 else 3
+	-- Key prompts. Even match (sr = 1): 0.9 s windows, 6 hits, 2 misses,
+	-- two key groups. They get much harder once the animal is faster than you
+	-- (sr < 1): the exponents are steeper on that side, so a horse at
+	-- sr 0.7 gives 0.6 s windows, 9 hits, 1 miss and all three key groups, and
+	-- the next prompt comes sooner.
+	local slow = sr < 1
+	local window = clamp(0.9 * sr ^ (if slow then 1.15 else 0.6), 0.32, 1.6)
+	local hits = math.round(clamp(6 / sr ^ (if slow then 1.1 else 0.8), 3, 14))
+	local misses = math.round(clamp(2 * sr ^ (if slow then 1.6 else 0.8), 1, 4))
+	local pools = if sr >= 1.3 then 1 elseif sr >= 0.9 then 2 else 3
+	local gap = Config.PROMPT_GAP * clamp(sr ^ 0.6, 0.6, 1.2)
 
 	-- Finale: 4 s for 20 presses at an even match (5 presses a second).
 	local finaleWindow = clamp(4.0 * tr ^ 0.65, 2.2, 8)
 
 	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5).
-	local s = 0.5 - 0.35 * (math.log(sr) / math.log(2)) * 0.6 - 0.35 * (math.log(tr) / math.log(2)) * 0.4
+	local s = 0.5 - 0.35 * (math.log(sr) / math.log(2)) * (if slow then 0.9 else 0.6) - 0.35 * (math.log(tr) / math.log(2)) * 0.4
 	s = clamp(s, 0, 1)
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 
@@ -54,6 +61,7 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 		speedRatio = sr,
 		strengthRatio = tr,
 		promptWindow = window,
+		promptGap = gap,
 		hitsNeeded = hits,
 		missesAllowed = misses,
 		keyPools = pools,

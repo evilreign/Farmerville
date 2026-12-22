@@ -9,7 +9,7 @@ Config.PLAYER_DEFAULTS = { speed = 10, strength = 10 }
 
 -- Trigger: walking within this many studs of a wild animal's pivot (plus
 -- half its length) starts the chase.
-Config.TRIGGER_DISTANCE = 9
+Config.TRIGGER_DISTANCE = 4.5
 -- After a chase ends (caught or escaped) the player can't start another for
 -- this long, and an escaped animal ignores that player for ESCAPE_COOLDOWN.
 Config.PLAYER_COOLDOWN = 4
@@ -61,11 +61,12 @@ Config.FINALE_GAMEPAD = Enum.KeyCode.ButtonA
 Config.FINALE_LEAD_IN = 1.1 -- the dive / grab before the bar starts
 
 -- Outcome cinematics.
-Config.SUCCESS_LENGTH = 5 -- long enough to read the SUCCESS screen
+Config.SUCCESS_LENGTH = 5.8 -- the victory pose, then the lasso throw (Chase_Lasso, 2.4 s)
 Config.FAIL_LENGTH = 3.0
 
 -- Chase ground speed limits (studs per second).
 Config.MIN_CHASE_SPEED = 10 -- small animals (chicken, duck, frog) flee slower than this; their clips speed up to match
+Config.MAX_FLEE_CLIP_RATE = 1.8 -- ...but never past this many times their own flee speed (the duck's legs blurred at 2.9x)
 Config.MAX_CHASE_SPEED = 28
 
 -- How long the flee path is (studs). Long enough for the slowest chase.

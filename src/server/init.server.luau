@@ -63,6 +63,10 @@ local AnimalService = require(Services.AnimalService)
 local ChaseService = require(Services.ChaseService)
 local WaterService = require(Services.WaterService)
 local FarmAnimalService = require(Services.FarmAnimalService)
+local BarnGateService = require(Services.BarnGateService)
+local AdminService = require(Services.AdminService)
+local TravelService = require(Services.TravelService)
+local TicketService = require(Services.TicketService)
 local World1Service = require(Services.World1Service)
 
 PlayerData.start()
@@ -73,6 +77,11 @@ WaterService.start()
 AnimalService.start()
 ChaseService.start()
 FarmAnimalService.start()
+BarnGateService.start()
+AdminService.start()
+TravelService.start()
+TicketService.start()
+timed("Portals", require(script.World.Portal).ensure)
 timed("World 1 animals", World1Service.start)
 
 -------------------------------------------------------------------------------
@@ -94,12 +103,14 @@ local function onPlayerAdded(player: Player)
 	end
 	PlotService.claim(player)
 	FarmAnimalService.load(player)
+	TicketService.load(player)
 	Net.pushState(player)
 end
 
 local function onPlayerRemoving(player: Player)
 	FarmAnimalService.release(player)
 	PlotService.release(player)
+	TravelService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)
 	handled[player] = nil

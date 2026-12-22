@@ -7,7 +7,7 @@
 --
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
---     Buildings, Stalls, Props, NPCs, Water, UI,
+--     Buildings, Stalls, Props, NPCs, Portal, Water,
 --     World1 (the meadow valley, W1_...)           (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
@@ -19,7 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water", "UI", "World1" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -178,6 +178,15 @@ function Assets.prepareTemplates(): number
 			end
 		end
 	end
+	-- The portal's ring needs a hole players can walk up to, so its collision
+	-- has to follow the mesh instead of wrapping round it.
+	local arch = Assets.get("Portal", "Portal_Arch")
+	local stone = arch and arch:FindFirstChild("Stone", true)
+	if stone then
+		pcall(function()
+			(stone :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+		end)
+	end
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
 end
@@ -198,11 +207,11 @@ local PREFIXES = {
 	{ "Prop_", "Props" },
 	{ "Market_", "Props" },
 	{ "NPC_", "NPCs" },
+	{ "Portal_", "Portal" },
 	{ "Trough_", "Water" },
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
-	{ "UI_", "UI" }, -- flat panels that only carry a picture (client UI/Art.luau)
 }
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace
