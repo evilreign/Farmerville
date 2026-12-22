@@ -2,6 +2,7 @@
 
     python assets/blender/world1_packs.py                      # textures, all packs, check
     python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them (Trees, Zone1..Zone4, Rocks)
+    python assets/blender/world1_packs.py --previews trees,zone1   # pictures of finished packs (or: all)
 Options: --draft (small quick bakes, written to /tmp/w1draft), --no-textures
 
 A pack is one .glb with many models in it, so there is one file to import and one set of textures to upload
@@ -189,11 +190,61 @@ def check(pack):
     print("CHECK %s ok: %d models, textures: %s" % (pack, len(order), [i["name"] for i in js.get("images", [])]))
 
 
+# name: (pack, rows of models from front to back [(y, gap, [models])], camera distance, camera height, look-at height, lens, size)
+SCENES = {
+    "trees": ("Trees", [(0, 5, "Tree_Apple Tree_Clover_A Tree_Willow Tree_Fern Tree_Twisted Tree_Windswept Tree_Sapling"),
+                        (34, 9, "Tree_Clover_B Tree_Alder Tree_Ancient Tree_Cypress Tree_Pine_A Tree_Pine_B")], 170, 30, 17, 36, (1800, 800)),
+    "plants": ("Trees", [(0, 1.6, "Flowers_CloverBloom Flowers_Marigold Flowers_Windflower Flowers_Heather CloverPatch"),
+                         (7, 1.6, "Flowers_Sunflower Flowers_Iris Flowers_Foxglove Flowers_Thistle Reeds TallGrass"),
+                         (15, 2.2, "Bush_Clover Bush_Fern Bush_Ivy Bush_Juniper")], 34, 13, 1.2, 36, (1700, 800)),
+    "zone1": ("Zone1", [(0, 3, "PumpkinPatch Signpost Scarecrow Stile Beehives"), (18, 6, "RoundBales HayRick Windpump StoneWall")], 74, 17, 12.5, 36, (1700, 900)),
+    "zone2": ("Zone2", [(0, 5, "Rowboat SteppingStones MossyLog"), (22, 6, "Footbridge Pond Jetty WillowArch")], 66, 25, 2.0, 32, (1700, 820)),
+    "zone3": ("Zone3", [(0, 6, "ColumnFallen Urn StoneWell RuinSteps"), (24, 6, "Column RuinArch StandingStones")], 74, 18, 9.0, 36, (1700, 860)),
+    "zone4": ("Zone4", [(0, 6, "Cairn BigBoulders BalancedRock WindPennants Snag"), (30, 12, "Watchtower WaterfallCliff")], 88, 20, 13.0, 36, (1700, 920)),
+    "rocks": ("Rocks", [(0, 8, "RockCluster_A RockCluster_B"), (24, 6, "Cliff_D CaveMouth_B Cliff_F Cliff_E")], 175, 30, 12.0, 34, (1800, 720)),
+}
+
+
+def preview(kind):
+    pack, rows, dist, height, aim, lens, res = SCENES[kind]
+    T.clear_scene()
+    SA.setup_preview_scene(res, 24)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, "W1Pack_%s.glb" % pack))
+    models = {}
+    for o in list(bpy.context.scene.objects):
+        if "__" in o.name:
+            models.setdefault(o.name.split("__")[0][3:], []).append(o)
+    for y, gap, names in rows:
+        names = names.split()
+        spans = {}
+        for n in names:
+            xs = [(o.matrix_world @ v.co).x for o in models[n] for v in o.data.vertices]
+            spans[n] = (min(xs), max(xs))
+        x = -(sum(b - a for a, b in spans.values()) + gap * (len(names) - 1)) / 2
+        for n in names:
+            for o in models.pop(n):
+                o.location.x += x - spans[n][0]
+                o.location.y += y
+                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch")):
+                    o.visible_shadow = False              # as in the game
+            x += spans[n][1] - spans[n][0] + gap
+    for left in models.values():
+        for o in left:
+            bpy.data.objects.remove(o)
+    B.figure(0, rows[0][0] - (7 if kind != "plants" else 3.5))        # a player, for scale
+    SA.render(os.path.join(SA.PREV, "world1_scenery_%s.png" % kind), (0, rows[0][0] - dist, height), (0, rows[-1][0] * 0.5, aim), lens)
+
+
 def main():
     args = sys.argv[1:]
     packs = ["Trees"] + list(P.ZONES)
     if "--only" in args:
         packs = args[args.index("--only") + 1].split(",")
+    if "--previews" in args:
+        kinds = args[args.index("--previews") + 1]
+        for kind in SCENES if kinds == "all" else kinds.split(","):
+            preview(kind)
+        return
     if "--no-textures" not in args:
         TX.make_all()
     for pack in packs:

@@ -148,7 +148,7 @@ See [WORLD1.md](WORLD1.md).
 World 1's trees, plants, flowers, props, cliffs and second animal tunnel come as six
 **packs**: `W1Pack_Trees`, `W1Pack_Zone1` to `W1Pack_Zone4` and `W1Pack_Rocks` in
 `assets/World1`. Each is one file with many models in it that share their textures: 64
-models, but only 6 imports and 17 textures.
+models, but only 6 imports and 15 textures.
 
 1. Import the six files like any other (**File > Import**, scale 1, keep the names). Don't
    rename or move the parts inside.
