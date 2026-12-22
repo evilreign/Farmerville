@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local FenceGraph = require(Shared.FenceGraph)
+local Ground = require(Shared.Util.Ground)
 
 local AnimalPlacer = {}
 AnimalPlacer.active = false
@@ -228,6 +229,7 @@ local function update()
 	if not point then
 		return
 	end
+	point = Vector3.new(point.X, Ground.terrainY(point.X, point.Z) or point.Y, point.Z)
 	s.cf = Placement.makeCFrame(point, s.yaw, s.plotCF)
 	s.ghost:PivotTo(s.cf)
 

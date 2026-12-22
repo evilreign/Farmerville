@@ -34,6 +34,7 @@ local Shared = ReplicatedStorage.Shared
 local Animals = require(Shared.Animals)
 local AnimalInfo = require(Shared.AnimalInfo)
 local PenWalk = require(Shared.PenWalk)
+local Ground = require(Shared.Util.Ground)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -153,6 +154,13 @@ end
 -------------------------------------------------------------------------------
 -- Position and movement
 -------------------------------------------------------------------------------
+-- A plot-local point on the ground you see: the terrain surface isn't exactly
+-- flat, so a fixed height would sink hooves into it.
+local function groundPoint(plot: any, p: Vector2): Vector3
+	local flat = plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, WorldLayout.GROUND_Y, p.Y))
+	return Vector3.new(flat.X, Ground.terrainY(flat.X, flat.Z) or flat.Y, flat.Z)
+end
+
 local function positionOf(a: Animal): (Vector2, number)
 	local rel = a.plot.info.cframe:ToObjectSpace(Animals.currentCFrame(a.model))
 	return Vector2.new(rel.X, rel.Z), PlotService.yawOf(rel)
@@ -166,7 +174,7 @@ local function savePosition(a: Animal)
 end
 
 local function worldPoint(a: Animal, p: Vector2): Vector3
-	return a.plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, WorldLayout.GROUND_Y, p.Y))
+	return groundPoint(a.plot, p)
 end
 
 local function direction(heading: number): Vector2
@@ -399,7 +407,8 @@ end
 -- Puts a record's animal into the world. Nil when its model isn't imported.
 local function putOut(player: any, plot: any, rec: any): Animal?
 	local placed = rec.placed
-	local at = plot.info.cframe * CFrame.new(placed.x, WorldLayout.GROUND_Y, placed.z) * CFrame.Angles(0, placed.yaw, 0)
+	local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+	local at = upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z))
 	local model = Animals.spawn(rec.variant, at, folder, rec.size)
 	if not model then
 		return nil
