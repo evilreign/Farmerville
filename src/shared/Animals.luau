@@ -589,7 +589,8 @@ end
 --   * for every imported clip model (Horse_Walk, Cow_Flee, ...) finds the
 --     animation Studio imported with it, inside the model or saved under
 --     ServerStorage.RBX_ANIMSAVES, puts a copy in Assets.Animals.Clips named
---     after the clip, and deletes the clip model (only its animation is used).
+--     after the clip, and deletes the clip model (only its animation is used);
+--   * removes the duplicate animations inside the variant models.
 -- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
 	local function folderIn(parent: Instance, name: string): Instance
@@ -675,6 +676,11 @@ function Animals.sortImported(): number
 		for _, d in model:GetDescendants() do
 			if d:IsA("Bone") then
 				bones += 1
+			elseif isAnimationObject(d) then
+				-- Variant files carry every clip too. The game plays the one
+				-- shared copy in Clips, so drop these duplicates instead of
+				-- sending them to every player.
+				d:Destroy()
 			end
 		end
 		model.Parent = f
