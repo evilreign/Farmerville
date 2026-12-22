@@ -50,6 +50,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
+| `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
 Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's

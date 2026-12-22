@@ -10,6 +10,9 @@
 --   AdminSpawnAnimals {}  100 wild animals around you
 --   AdminClearAnimals {}  removes the ones spawned that way
 --   AdminAddCoins {}      +100,000 coins for you
+--   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
+--                         Off sets your Player attribute BattlesOff, which the
+--                         chase reads; it lasts until you turn it on or leave
 --
 -- Characters are moved by their own client, so hiding the button can't stop a
 -- cheater from flying. The server therefore watches everyone who isn't an
@@ -37,12 +40,12 @@ local FIND_GROUND = 5000
 -------------------------------------------------------------------------------
 -- Requests
 -------------------------------------------------------------------------------
-local function register(action: string, handler: (any) -> any)
-	Net.register(action, function(player)
+local function register(action: string, handler: (any, any) -> any)
+	Net.register(action, function(player, payload)
 		if not AdminList.isAdmin(player) then
 			return Net.fail("Admins only.")
 		end
-		return handler(player)
+		return handler(player, payload)
 	end)
 end
 
@@ -74,6 +77,14 @@ end
 local function addCoins(player: any)
 	PlayerData.get(player).coins += AdminService.COINS
 	return { ok = true, coins = AdminService.COINS }
+end
+
+local function setBattles(player: any, payload: any)
+	if type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	player:SetAttribute("BattlesOff", if payload.on then nil else true)
+	return { ok = true, noStateChange = true }
 end
 
 -------------------------------------------------------------------------------
@@ -135,6 +146,7 @@ function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
+	register("AdminSetBattles", setBattles)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 	end)
