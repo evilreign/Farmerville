@@ -78,8 +78,9 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
 | `src/client/Chase/QteUI/` | VS title screen, key prompts, chase meter, the Space bar, result splash (comic style) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
-| `src/shared/Chase/Animations/*.rbxmx` | The 14 player clips (KeyframeSequences) |
-| `assets/animation/chase_r15.py` | Generates those clips and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
+| `src/shared/Chase/AnimationData.luau` | The 14 player clips as key poses (generated) |
+| `src/shared/Chase/ClipBuilder.luau` | Builds a KeyframeSequence from that data |
+| `assets/animation/chase_r15.py` | Generates `AnimationData.luau` and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
 
 The style is action movie / comic book / anime: ink outlines on the player
 and the animal, freeze frames with comic panels and captions on the bolt,
@@ -112,21 +113,20 @@ on, and **Exhausted** after a catch. The chase picks them through
   Command Bar. It adds an R15 dummy called `ChaseRig` and puts the clips where
   the Animation Editor finds them. Select ChaseRig, open the Animation Editor,
   then **... > Load** and pick a clip. Edit it and save. Then run
-  `...EditorSetup).useEdits()` so Play uses your version. To keep your edits,
-  right-click the clip in `ReplicatedStorage > Shared > Chase > Animations` >
-  **Save to File...** and overwrite its file in `src/shared/Chase/Animations/`.
-  Tell Claude when you've done this. The generator would overwrite a
-  hand-edited file the next time it runs.
+  `...EditorSetup).useEdits()` so Play uses your version. It copies your
+  edits to `ReplicatedStorage > ChaseAnimationEdits`, which Rojo doesn't
+  touch, so they stay when you save the place. Delete a clip from that folder
+  to go back to the generated one.
 - **In code:** each clip is a short list of key poses in
   `assets/animation/chase_r15.py`. Change it, run
   `python3 assets/animation/chase_r15.py --preview`, and check the contact sheet.
 
 ### Publishing (needed before a live game)
 
-In Studio the clips play straight from the KeyframeSequences, with nothing to
-upload. A live game can only play uploaded animations:
+In Studio the clips play straight from KeyframeSequences built at runtime,
+with nothing to upload. A live game can only play uploaded animations:
 
-1. In the Explorer, open `ReplicatedStorage > Shared > Chase > Animations`.
+1. Run `EditorSetup.setup()` (above). Open `ServerStorage > RBX_ANIMSAVES > ChaseRig`.
 2. Right-click each `Chase_` clip and choose **Save to Roblox**. Then copy its id.
 3. Paste each id into `src/shared/Chase/AnimationIds.luau`.
 
