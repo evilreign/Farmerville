@@ -111,6 +111,7 @@ local function onPlayerRemoving(player: Player)
 	FarmAnimalService.release(player)
 	PlotService.release(player)
 	TravelService.release(player)
+	TicketService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)
 	handled[player] = nil

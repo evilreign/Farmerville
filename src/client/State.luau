@@ -18,6 +18,7 @@ export type PlayerState = {
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
@@ -35,6 +36,7 @@ State.current = {
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
 	tickets = {},
+	ticketsOnSale = {},
 	worlds = {},
 	isStudio = false,
 	isAdmin = false,
@@ -61,6 +63,7 @@ local function sanitize(raw: any): PlayerState
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
