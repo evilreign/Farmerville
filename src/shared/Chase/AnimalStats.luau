@@ -8,13 +8,11 @@
 --             stat: a stronger animal gives less time for the 20 presses.
 --
 -- Both are on the same scale as the player's stats (Config.PLAYER_DEFAULTS,
--- 10 = an average farmer). Stats belong to the species: every horse has the
--- same numbers, every cow the same, and so on. When the species' entry in
--- Shared.Animals (Animals.SPECIES[species].stats = { speed, strength }) has
--- them, those win, so the animal data is the one place to set them; the
--- numbers below are the fallback.
+-- 10 = an average farmer). They are per species and live with the animal in
+-- Animals.SPECIES (Shared/Animals.luau): every horse has the same numbers,
+-- every cow the same. VARIANTS can only change the cinematic look.
 
-local Animals = require(script.Parent.Parent:WaitForChild("Animals"))
+local Animals = require(script.Parent.Parent.Animals)
 
 local AnimalStats = {}
 
@@ -43,8 +41,6 @@ export type Profile = {
 
 AnimalStats.SPECIES = {
 	Horse = {
-		speed = 14,
-		strength = 9,
 		cinematic = {
 			displayName = "Wild Horse",
 			dustColor = Color3.fromRGB(196, 170, 128),
@@ -55,8 +51,6 @@ AnimalStats.SPECIES = {
 		},
 	},
 	Cow = {
-		speed = 7,
-		strength = 15,
 		cinematic = {
 			displayName = "Wild Cow",
 			dustColor = Color3.fromRGB(176, 152, 112),
@@ -66,7 +60,12 @@ AnimalStats.SPECIES = {
 			tagline = "Slow but stubborn",
 		},
 	},
-} :: { [string]: { speed: number, strength: number, cinematic: Cinematic } }
+} :: { [string]: { cinematic: Cinematic } }
+
+-- Per-variant cinematic overrides (look only; stats are per species).
+AnimalStats.VARIANTS = {
+	Cow_Highland = { cinematic = { displayName = "Wild Highland Cow" } },
+} :: { [string]: any }
 
 local FALLBACK = {
 	speed = 10,
@@ -89,23 +88,20 @@ end
 -- The stats of a variant ("Horse_Bay") or species ("Horse").
 function AnimalStats.get(variantOrSpecies: string): Profile
 	local species = speciesOf(variantOrSpecies)
-	local base = AnimalStats.SPECIES[species] or FALLBACK
-	local speed, strength = base.speed, base.strength
-	local spec = (Animals.SPECIES :: any)[species]
-	local stats = spec and spec.stats
-	if type(stats) == "table" then
-		if type(stats.speed) == "number" then
-			speed = stats.speed
-		end
-		if type(stats.strength) == "number" then
-			strength = stats.strength
+	local base: { cinematic: Cinematic } = AnimalStats.SPECIES[species] or FALLBACK
+	local over = AnimalStats.VARIANTS[variantOrSpecies] or {}
+	local cin = table.clone(base.cinematic)
+	if type(over.cinematic) == "table" then
+		for k, v in over.cinematic do
+			(cin :: any)[k] = v
 		end
 	end
+	local stats = if Animals.SPECIES[species] then Animals.stats(species) else { speed = FALLBACK.speed, strength = FALLBACK.strength }
 	return {
 		species = species,
-		speed = speed,
-		strength = strength,
-		cinematic = table.clone(base.cinematic),
+		speed = stats.speed,
+		strength = stats.strength,
+		cinematic = cin,
 	}
 end
 

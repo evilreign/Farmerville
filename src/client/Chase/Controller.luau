@@ -328,8 +328,7 @@ local function run(animal: Model, info: { [string]: any })
 			play("Chase_Fail", 0.15)
 			cine:event("fail", { reason = reason or "finale" })
 		end
-		local size = animal:GetAttribute("Size")
-		ui:result(success, profile, if type(size) == "number" then size else 1)
+		ui:result(success, profile, Animals.sizeOf(animal))
 		report(success)
 	end
 

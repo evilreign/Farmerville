@@ -20,7 +20,7 @@ Space button are big buttons you tap.
 
 | Who | Where | Fields |
 |---|---|---|
-| Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` when present, otherwise `src/shared/Chase/AnimalStats.luau` (`SPECIES`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in AnimalStats |
+| Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` (read with `Animals.stats`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in `src/shared/Chase/AnimalStats.luau` |
 | Every wild animal | Model attribute `Size` (1.0 for now) | shown on the SUCCESS screen |
 | The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (10 and 10) | nothing raises them yet |
 
