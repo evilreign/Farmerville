@@ -13,7 +13,7 @@ local Water = require(Shared.Config.Water)
 
 local Well = {}
 
-Well.SIZE = Vector3.new(5.38, 8.375, 4.68) -- X along the roof ridge
+Well.SIZE = Vector3.new(5.38, 10.975, 4.622) -- X along the roof ridge
 Well.WALL_GAP = 5.2 -- wall face to the middle of the well
 
 -- Middle of the well in barn space (front faces -Z, ground at Y = 0).
@@ -24,13 +24,16 @@ end
 
 local function fromParts(model: Model)
 	local stone, wood = Color3.fromRGB(196, 180, 152), Color3.fromRGB(120, 86, 64)
-	Build.cylinder({ Name = "Stone", Height = 2.4, Diameter = 4.6, CFrame = CFrame.new(0, 1.2, 0), Material = Enum.Material.Limestone, Color = stone, Parent = model })
-	Build.cylinder({ Name = "WellWater", Height = 0.05, Diameter = 3, CFrame = CFrame.new(0, 2.42, 0), Color = Color3.fromRGB(92, 170, 196), decor = true, Parent = model })
+	Build.cylinder({ Name = "Stone", Height = 3.3, Diameter = 4.2, CFrame = CFrame.new(0, 1.65, 0), Material = Enum.Material.Limestone, Color = stone, Parent = model })
+	Build.cylinder({ Name = "Coping", Height = 0.3, Diameter = 4.6, CFrame = CFrame.new(0, 3.35, 0), Material = Enum.Material.Limestone, Color = stone, Parent = model })
+	-- a flat black disc reads as the hole; pre-marked so Style doesn't lighten it
+	local hole = Build.cylinder({ Name = "Hole", Height = 0.04, Diameter = 3, CFrame = CFrame.new(0, 3.51, 0), Color = Color3.new(0, 0, 0), decor = true, Parent = model })
+	hole:SetAttribute("FV_Styled", true)
 	for _, s in { -1, 1 } do
-		Build.part({ Name = "WellPost", Size = Vector3.new(0.46, 4.6, 0.46), CFrame = CFrame.new(s * 1.95, 4.4, 0), Material = Enum.Material.Wood, Color = wood, Parent = model })
-		Build.part({ Name = "WellRoof", Size = Vector3.new(5.2, 0.25, 2.6), CFrame = CFrame.new(0, 7.2, s * 1) * CFrame.Angles(math.rad(s * 42), 0, 0), Material = Enum.Material.Wood, Color = wood, Parent = model })
+		Build.part({ Name = "WellPost", Size = Vector3.new(0.48, 5.6, 0.48), CFrame = CFrame.new(s * 1.92, 6.2, 0), Material = Enum.Material.Wood, Color = wood, Parent = model })
+		Build.part({ Name = "WellRoof", Size = Vector3.new(5.2, 0.25, 2.6), CFrame = CFrame.new(0, 9.7, s * 1) * CFrame.Angles(math.rad(s * 42), 0, 0), Material = Enum.Material.Wood, Color = wood, Parent = model })
 	end
-	Build.cylinder({ Name = "Winch", Height = 3.6, Diameter = 0.5, CFrame = CFrame.new(0, 4.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Wood, Color = wood, decor = true, Parent = model })
+	Build.cylinder({ Name = "Winch", Height = 3.6, Diameter = 0.5, CFrame = CFrame.new(0, 6.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Wood, Color = wood, decor = true, Parent = model })
 end
 
 -- Builds the well (a Model named "Well") at a barn-space position, ridge along
