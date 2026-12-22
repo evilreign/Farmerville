@@ -311,6 +311,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 				break
 			end
 		end
+		local zone = zoneOf[animal]
 		local leading = false
 		if not handled then
 			local size = Animals.sizeOf(animal)
@@ -320,13 +321,20 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 				leading = true
 				session.led = true
 				LeadService.lead(session.player, animal, variant, size, Config.SUCCESS_LENGTH)
+				-- It leaves its meadow now, so the meadow's respawn still happens.
+				if zone then
+					zoneOf[animal] = nil
+					local i = table.find(zone.animals, animal)
+					if i then
+						table.remove(zone.animals, i)
+					end
+				end
 			else
 				-- Outside World 1 there is no barrier: claimed straight away.
 				record = LeadService.claim(session.player, animal, variant, size)
 			end
 		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
-		local zone = zoneOf[animal]
 		if not leading then
 			task.delay(CAUGHT_LINGER, function()
 				if animal.Parent then

@@ -239,7 +239,14 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 		Net.fireClaimed(player, record)
 	end
 	if lead and animal and animal.Parent and hooks then
-		hooks.remove(animal)
+		if record then
+			hooks.remove(animal)
+		else
+			-- Their data isn't loaded: don't lose it, let it go instead.
+			leads[player] = lead
+			LeadService.release(player)
+			Net.notify(player, "Couldn't save that animal right now, so it got loose. Try again in a moment.", "error")
+		end
 	end
 	return record
 end

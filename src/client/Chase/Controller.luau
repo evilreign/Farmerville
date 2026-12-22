@@ -60,7 +60,27 @@ local busy = false
 local LASSO_AT = 2.0 -- s into the success phase: the lasso throw starts
 local LASSO_STEP_BACK = 3.2 -- studs the player steps out to the side to throw
 local inCinematic = false -- a chase cinematic is on screen
-local pendingName: any = nil -- a claimed animal to name once it ends
+local pendingNames: { any } = {} -- claimed animals to name once it ends
+local namingQueued = false
+
+-- Opens the naming screen for each claimed animal in turn, never over a
+-- chase cinematic or another naming screen.
+local function openNextName()
+	if namingQueued or #pendingNames == 0 then
+		return
+	end
+	namingQueued = true
+	task.spawn(function()
+		while #pendingNames > 0 do
+			while inCinematic or NamingScreen.isOpen() do
+				task.wait(0.25)
+			end
+			NamingScreen.open(table.remove(pendingNames, 1))
+			task.wait(0.25)
+		end
+		namingQueued = false
+	end)
+end
 local localCooldown: { [Model]: number } = {}
 local started = false
 
@@ -480,11 +500,7 @@ local function run(animal: Model, info: { [string]: any })
 			task.spawn(Net.request, "ChaseCancel", { token = token })
 		end
 		inCinematic = false
-		if pendingName then
-			local record = pendingName
-			pendingName = nil
-			NamingScreen.open(record)
-		end
+		openNextName()
 		localCooldown[animal] = os.clock() + Config.ESCAPE_COOLDOWN
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
@@ -858,11 +874,8 @@ function Controller.start()
 	end
 	started = true
 	(Net.AnimalClaimed :: any):Connect(function(record)
-		if inCinematic then
-			pendingName = record
-		else
-			NamingScreen.open(record)
-		end
+		table.insert(pendingNames, record)
+		openNextName()
 	end)
 	task.spawn(function()
 		while true do
