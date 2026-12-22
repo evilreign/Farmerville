@@ -49,17 +49,18 @@ local function centred(props: { [string]: any }): TextLabel
 	return C.label(props)
 end
 
--- Three equal cards side by side.
+local CARD_GAP = 14
+-- Equal cards side by side.
 local function cardRow(win: any, top: number): Frame
 	local row = C.frame({ Name = "Cards", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
-	Theme.list(row, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+	Theme.list(row, Enum.FillDirection.Horizontal, CARD_GAP, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 	return row
 end
 
-local function card(row: Frame, order: number): Frame
+local function card(row: Frame, order: number, count: number): Frame
 	local _, body = C.panel({
 		Name = "Card" .. order,
-		Size = UDim2.new(1 / 3, -10, 1, -8),
+		Size = UDim2.new(1 / count, -math.ceil(CARD_GAP * (count - 1) / count), 1, -8),
 		LayoutOrder = order,
 		style = "card",
 		shadowStrength = 0.6,
@@ -150,7 +151,7 @@ function WorldUI.openPortal(portal: Model)
 				end
 				order += 1
 				local open = State.current.worlds[tostring(world.id)] == true
-				local body = card(row, order)
+				local body = card(row, order, #Worlds.LIST - 1)
 				swirlBadge(body, if open then world.color else Color3.fromRGB(176, 182, 188), win)
 				centred({ Text = world.name, FontFace = Fonts.headingHeavy, TextSize = 24, Position = UDim2.fromOffset(0, 124), Parent = body })
 				centred({ Text = if open then world.theme else "Coming soon", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 154), Parent = body })
@@ -186,7 +187,7 @@ function WorldUI.openTickets(anchor: BasePart)
 		title = seller.name .. "'s " .. seller.title,
 		subtitle = seller.tagline,
 		accent = seller.accent,
-		width = 860,
+		width = math.max(860, 60 + 265 * #world.zones),
 		height = 500,
 		build = function(win)
 			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.6, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
@@ -198,8 +199,8 @@ function WorldUI.openTickets(anchor: BasePart)
 			local row = cardRow(win, 42)
 			local refreshers = {}
 			for i, zone in world.zones do
-				local body = card(row, i)
-				local ready = zone.open and State.current.worlds[tostring(world.id)] == true
+				local body = card(row, i, #world.zones)
+				local ready = State.current.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] == true
 
 				-- the ticket itself, with a notch at each side
 				local ticket = C.frame({
@@ -223,7 +224,9 @@ function WorldUI.openTickets(anchor: BasePart)
 				centred({ Text = zone.name, FontFace = Fonts.headingHeavy, TextSize = 32, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
 
 				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 108), Parent = body })
-				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 136), Parent = body })
+				local covers = if zone.id == 1 then "Gets you into Zone 1" else string.format("Gets you into Zones 1 to %d", zone.id)
+				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 130), Parent = body })
+				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160), Parent = body })
 				local price, priceApi = C.price(zone.price, { textSize = 24 })
 				price.AnchorPoint = Vector2.new(0.5, 1)
 				price.Position = UDim2.new(0.5, 0, 1, -64)
@@ -249,7 +252,7 @@ function WorldUI.openTickets(anchor: BasePart)
 						local result = Net.call("BuyTicket", { worldId = world.id, zoneId = zone.id })
 						buying = false
 						if result.ok then
-							Notifications.show(zone.name .. " ticket bought. Hand it in by walking into " .. zone.name .. ".", "success")
+							Notifications.show(zone.name .. " ticket bought. It's used when you walk in.", "success")
 						end
 						if not win.closed then
 							refresh()
@@ -261,16 +264,17 @@ function WorldUI.openTickets(anchor: BasePart)
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
 					local full = Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
 					local afford = State.current.coins >= zone.price
-					owned.Text = if ready then "You have " .. count else "Coming soon"
+					local admin = State.current.isAdmin
+					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count else "Coming soon"
 					priceApi.set(zone.price, afford)
-					buy.setText(if not ready then "Coming soon" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" else "Buy ticket")
-					buy.setEnabled(ready and not buying and not full and afford)
+					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" else "Buy ticket")
+					buy.setEnabled(ready and not admin and not buying and not full and afford)
 				end
 				table.insert(refreshers, refresh)
 			end
 
 			local function refreshAll()
-				carrying.Text = string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
+				carrying.Text = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
 				coinsApi.set(State.current.coins)
 				for _, refresh in refreshers do
 					refresh()

@@ -926,7 +926,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			stroke(chip, INK, 4)
 			label({
 				Size = UDim2.fromScale(1, 1),
-				Text = tostring(math.floor(value + 0.5)),
+				Text = if value < 10 and math.abs(value - math.round(value)) > 0.05 then string.format("%.1f", value) else tostring(math.round(value)),
 				TextSize = 30,
 				FontFace = CHUNK,
 				TextColor3 = INK,

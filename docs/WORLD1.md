@@ -1,25 +1,36 @@
 # World 1
 
 A separate area of the same place, 5,000 studs east of the farm world. You arrive in a
-small **hub**, walk through the see-through **Zone 1** barrier, and you are in the **meadow
-valley**, where the wild animals live. Wild animals no longer appear in the farm world.
+small **hub**, walk through the see-through **Zone 1** barrier, and you are in the **valley**,
+where the wild animals live. Wild animals don't appear in the farm world.
 
 ## What is there
 
-- **Hub**: a clearing 92 studs across (the market and its lane are 140), with a log lodge,
-  a lookout tower and a covered wagon. The return portal and the ticket seller stand on
-  the side away from the barrier.
-- **Barrier**: going in takes one Zone 1 ticket. Coming back is free, and is the moment an
-  animal you are leading becomes yours.
-- **Meadow**: about 160 studs wide and 720 long, open to the sky, with cliffs and wooded
-  hills on both sides. Invisible walls stop players climbing out.
-- **Tunnels**: eight in the valley walls, four each side. Animals walk out of the dark
-  every 5 to 16 seconds until there are 20 in the meadow. One that has been there for 4
-  to 8 minutes with nobody near it strolls back into a tunnel, so new ones keep coming.
-  Players can't go in.
+- **Hub**: a clearing 92 studs across, with a log lodge, a lookout tower and a covered
+  wagon. The return portal and the ticket seller stand on the side away from the barrier.
+- **Valley**: one long meadow about 160 studs wide, open to the sky, with cliffs and wooded
+  hills on both sides. It narrows to a gate with a barrier in front of each of its four zones.
+- **Tunnels**: 19 in the valley walls, in two looks. Animals walk out of the dark every 5 to
+  16 seconds until a zone has 16. One that has been there for 4 to 8 minutes with nobody
+  near it strolls back into a tunnel, so new ones keep coming. Players can't go in.
 
-Species and how often they appear are in `World1Service.MEADOW`. Ostriches and emus are
-left out for now: they aren't meadow animals.
+| Zone | Length | Look | Animals, weakest first (`Animals.ZONES`) |
+|---|---|---|---|
+| 1 Clover Meadow | 360 | sunny farmland edge: hay, beehives, stone walls, a windpump | Frog, Duck, Chicken, Rabbit |
+| 2 Willow Brook | 400 | willows, ponds, reeds, boats | Turkey, Sheep, Pig, Goat |
+| 3 Mossy Ruins | 400 | columns, arches and standing stones along an old paved road | Cow, Donkey, Llama, Emu |
+| 4 Windy Highlands | 400 | pines, boulders, cairns, a watchtower and a waterfall | Horse, Ostrich, Buffalo |
+
+A zone with no player in or near it rests: its animals stand still and none come or go.
+
+## Tickets and claiming
+
+- A barrier asks for a ticket each time you go into a deeper zone. A zone's ticket also covers
+  the zones before it, for that trip (`TicketService`). Going back towards the hub is free.
+- The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any
+  other way. Walking out through the gate is what claims an animal you are leading.
+- Close to the gate without an animal, you are warned that leaving wastes the ticket. With one
+  on the lasso, you are told to take it back to the Meadow Gate.
 
 ## Setting it up in Studio
 
@@ -42,7 +53,7 @@ game.Players.LocalPlayer.Character:PivotTo(CFrame.new(5000, 5, 14))
 
 | File | What |
 |---|---|
-| `src/shared/Config/World1Layout.luau` | Sizes and positions: hub, barrier, valley, tunnels, where the portal and seller go |
+| `src/shared/Config/World1Layout.luau` | Sizes and positions: hub, zones, barriers, tunnels, where the portal and seller go |
 | `src/server/World/World1.luau` | Builds the terrain and everything standing on it |
 | `src/server/Services/World1Service.luau` | Who is in which zone, tickets at the barrier, the animals |
 | `src/client/World1.luau` | Opens the barrier for you if you may pass; the blinking eyes in the tunnels |
@@ -50,7 +61,7 @@ game.Players.LocalPlayer.Character:PivotTo(CFrame.new(5000, 5, 14))
 
 For other server code: `World1Service.setTicketGate(spend)`, `World1Service.EnteredZone`
 and `World1Service.LeftZone` (see the top of the file). The Player attribute `World1Zone`
-is 0 in the hub, 1 in Zone 1 and nil elsewhere.
+is 0 in the hub, 1 to 4 in a zone and nil elsewhere.
 
-Zones 2 and 3 aren't built. The valley can carry on north from
-`World1Layout.VALLEY_END_Z`.
+**Adding a zone**: a line in `World1Layout.ZONES` and its tunnels in `TUNNEL_SPOTS`, a table in
+`SCENERY` (`World1.luau`), its animals in `Animals.ZONES` and its ticket in `Worlds.luau`.

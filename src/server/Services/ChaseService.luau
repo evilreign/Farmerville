@@ -216,6 +216,37 @@ local function setupPlayer(player: Player)
 	end
 end
 
+-- Admin check without requiring AdminService (it requires this module).
+-- AdminList (admin panel thread) when it's there, else the list in Server.Admins.
+local adminCheck: ((Player) -> boolean)? = nil
+local function isAdmin(player: Player): boolean
+	if not adminCheck then
+		local m = script.Parent:FindFirstChild("AdminList")
+		local ok, mod = pcall(function()
+			return if m and m:IsA("ModuleScript") then (require :: any)(m) else nil
+		end)
+		if ok and mod and type(mod.isAdmin) == "function" then
+			adminCheck = mod.isAdmin
+		else
+			local listModule = script.Parent.Parent:FindFirstChild("Admins")
+			local okList, list = pcall(function()
+				return if listModule and listModule:IsA("ModuleScript") then (require :: any)(listModule) else {}
+			end)
+			local names: { [string]: boolean } = {}
+			for _, n in (if okList and type(list) == "table" then list else {}) do
+				if type(n) == "string" then
+					names[string.lower(n)] = true
+				end
+			end
+			adminCheck = function(p: Player): boolean
+				return names[string.lower(p.Name)] == true
+			end
+		end
+	end
+	return (adminCheck :: (Player) -> boolean)(player)
+end
+ChaseService.isAdmin = isAdmin
+
 function ChaseService.statsOf(player: Player): (number, number)
 	local s = player:GetAttribute("Speed")
 	local t = player:GetAttribute("Strength")
@@ -351,11 +382,14 @@ local function begin(player: Player, payload: any): any
 	if ownerId and ownerId ~= player.UserId then
 		return Net.fail("That animal belongs to " .. tostring(animal:GetAttribute("OwnerName")) .. ".")
 	end
+	if player:GetAttribute("BattlesOff") == true then
+		return Net.fail("Battles are switched off for you (admin menu).")
+	end
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
 	if LeadService.isLeading(player) then
-		return Net.fail("You can only bring back one animal at a time. Lead this one through the barrier to the hub first.")
+		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")
 	end
 	if (cooldownUntil[player] or 0) > os.clock() then
 		return Net.fail("Catch your breath first.")
@@ -383,7 +417,16 @@ local function begin(player: Player, payload: any): any
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local profile = AnimalStats.get(variant)
 	local ps, pt = ChaseService.statsOf(player)
+	if isAdmin(player) then
+		-- Admins always get an even match.
+		ps, pt = profile.speed, profile.strength
+	end
 	local chase = Difficulty.compute(ps, pt, profile.speed, profile.strength)
+	if not chase.possible then
+		local r: any = Net.fail(Difficulty.outmatchedText(chase, profile.cinematic.displayName))
+		r.outmatched = true
+		return r
+	end
 	nextToken += 1
 	local seed = math.random(1, 2 ^ 30)
 	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal))
@@ -617,8 +660,8 @@ function ChaseService.start()
 		if not RunService:IsStudio() then
 			return Net.fail("Studio only.")
 		end
-		local s = Net.check.finite(payload.speed) and math.clamp(payload.speed, 1, 100)
-		local t = Net.check.finite(payload.strength) and math.clamp(payload.strength, 1, 100)
+		local s = Net.check.finite(payload.speed) and math.max(payload.speed, 1)
+		local t = Net.check.finite(payload.strength) and math.max(payload.strength, 1)
 		if s then
 			player:SetAttribute("Speed", s)
 		end

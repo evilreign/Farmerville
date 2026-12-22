@@ -1,19 +1,22 @@
 --!strict
 -- The shape of World 1: a small hub and, through the Zone 1 barrier, a long
--- meadow valley where the wild animals live. It is part of the same place as
+-- meadow valley of four zones where the wild animals live. The valley narrows
+-- to a gate with a barrier in front of every zone. It is part of the same place as
 -- the farm world, ORIGIN.X studs to the east of it, so going there is only a
 -- teleport. Every builder and service reads its numbers from here.
 --
 -- Local coordinates: studs from ORIGIN, ground at Y = 0. The hub is a round
--- clearing at (0, 0). The barrier stands on its north side (BARRIER_Z) and the
--- valley runs on to the north (-Z) from there.
+-- clearing at (0, 0). The first barrier stands on its north side (BARRIER_Z)
+-- and the valley runs on to the north (-Z) from there.
 --
 --   World1Layout.toWorld(x, y, z)       -> world position of a local point
 --   World1Layout.toLocal(position)      -> local position of a world point
 --   World1Layout.contains(position)     -> true anywhere in World 1
---   World1Layout.zoneAt(position)       -> 0 hub, 1 Zone 1, nil outside World 1
+--   World1Layout.zoneAt(position)       -> 0 hub, 1 to 4 a zone, nil outside World 1
 --   World1Layout.floorDistance(x, z)    -> local: studs to the edge of the
 --                                          walkable floor (negative = on it)
+--   World1Layout.zoneDistance(x, z, zone) -> the same, for one zone only
+--   World1Layout.ZONES                  -> name, near end (top) and far end (bottom)
 --   World1Layout.TUNNELS                -> where the animals come out
 
 local World1Layout = {}
@@ -25,15 +28,25 @@ World1Layout.ORIGIN = Vector3.new(5000, 0, 0)
 World1Layout.HUB_RADIUS = 46
 World1Layout.HUB_PAVED_RADIUS = 19
 
--- The barrier between the hub and Zone 1.
+-- The barrier between the hub and Zone 1. The others are the same size.
 World1Layout.BARRIER_Z = -46
 World1Layout.BARRIER_WIDTH = 44
 World1Layout.BARRIER_HEIGHT = 20
 
--- Zone 1. Later zones can carry on north from VALLEY_END_Z.
-World1Layout.VALLEY_END_Z = -766
+-- The zones, one after another. `top` is the local z of a zone's barrier and
+-- `bottom` its far end, where the next zone's barrier stands. To add a zone,
+-- add a line here (and its tickets in Worlds.luau, its scenery in World1.luau).
+export type Zone = { id: number, name: string, top: number, bottom: number }
+World1Layout.ZONES = {
+	{ id = 1, name = "Clover Meadow", top = -46, bottom = -406 },
+	{ id = 2, name = "Willow Brook", top = -406, bottom = -806 },
+	{ id = 3, name = "Mossy Ruins", top = -806, bottom = -1206 },
+	{ id = 4, name = "Windy Highlands", top = -1206, bottom = -1606 },
+} :: { Zone }
+World1Layout.VALLEY_END_Z = World1Layout.ZONES[#World1Layout.ZONES].bottom
 World1Layout.VALLEY_HALF_WIDTH = 80
-local VALLEY_MOUTH_LENGTH = 85 -- the valley widens from the barrier to full width over this
+local MOUTH_LENGTH = 85 -- the valley widens from a barrier to full width over this
+local NECK_LENGTH = 70 -- and narrows again over this towards the next one
 
 -- Hills: how far beyond the floor the terrain goes.
 World1Layout.EDGE_WIDTH = 96
@@ -66,9 +79,16 @@ end
 -- Half the valley's width at local z. `side` (-1 west, 1 east) gives each edge
 -- its own gentle wobble, always inwards.
 function World1Layout.halfWidth(z: number, side: number): number
-	local along = World1Layout.BARRIER_Z - z
-	local open = smoothstep(0, VALLEY_MOUTH_LENGTH, along)
-	local wobble = (math.noise(z / 55, side * 9.7, 3.1) + 0.5) * 9 * smoothstep(60, 140, along)
+	local open = 0
+	for i, zone in World1Layout.ZONES do
+		if z <= zone.top and (z > zone.bottom or i == #World1Layout.ZONES) then
+			open = smoothstep(0, MOUTH_LENGTH, zone.top - z)
+			if i < #World1Layout.ZONES then
+				open *= smoothstep(0, NECK_LENGTH, z - zone.bottom)
+			end
+		end
+	end
+	local wobble = (math.noise(z / 55, side * 9.7, 3.1) + 0.5) * 9 * open * open
 	local base = World1Layout.BARRIER_WIDTH / 2
 	return base + (World1Layout.VALLEY_HALF_WIDTH - base) * open - math.clamp(wobble, 0, 9)
 end
@@ -89,6 +109,16 @@ function World1Layout.floorDistance(x: number, z: number): number
 	return best
 end
 
+-- Studs to the edge of one zone's floor (negative = inside it). Its barriers
+-- count as edges: a chase stays in the zone it began in.
+function World1Layout.zoneDistance(x: number, z: number, zoneId: number): number
+	local zone = World1Layout.ZONES[zoneId]
+	if not zone then
+		return World1Layout.floorDistance(x, z)
+	end
+	return math.max(World1Layout.floorDistance(x, z), z - zone.top, zone.bottom - z)
+end
+
 function World1Layout.contains(position: Vector3): boolean
 	local p = World1Layout.toLocal(position)
 	local reach = World1Layout.EDGE_WIDTH + 20
@@ -101,13 +131,23 @@ function World1Layout.zoneAt(position: Vector3): number?
 	if not World1Layout.contains(position) then
 		return nil
 	end
-	return if World1Layout.toLocal(position).Z < World1Layout.BARRIER_Z then 1 else 0
+	local z = World1Layout.toLocal(position).Z
+	for i = #World1Layout.ZONES, 1, -1 do
+		if z < World1Layout.ZONES[i].top then
+			return i
+		end
+	end
+	return 0
 end
 
--- Middle of the dirt trail at local z (it winds a little).
+-- Middle of the dirt trail at local z. It winds a little, and runs straight
+-- through the gates.
 function World1Layout.trailX(z: number): number
-	local along = math.max(0, World1Layout.BARRIER_Z - z)
-	return math.sin(along / 95) * 20 * smoothstep(20, 160, along)
+	local calm = 1
+	for _, zone in World1Layout.ZONES do
+		calm = math.min(calm, smoothstep(15, 130, math.abs(z - zone.top)))
+	end
+	return if z > World1Layout.BARRIER_Z then 0 else math.sin((World1Layout.BARRIER_Z - z) / 95) * 20 * calm
 end
 
 -------------------------------------------------------------------------------
@@ -115,6 +155,8 @@ end
 -------------------------------------------------------------------------------
 export type Tunnel = {
 	id: number,
+	zone: number,
+	kind: "A" | "B", -- which of the two looks it has
 	x: number, -- local position of the tunnel's middle, on the ground
 	z: number,
 	inward: Vector3, -- unit vector from the tunnel into the valley
@@ -127,26 +169,40 @@ World1Layout.TUNNEL_HALF_WIDTH = 27 -- wall length taken up by one tunnel's rock
 World1Layout.TUNNEL_CLEAR_LENGTH = 44 -- open ground kept in front of a tunnel
 World1Layout.TUNNEL_CLEAR_HALF_WIDTH = 12
 local TUNNEL_SETBACK = 6 -- the tunnel's middle is this far outside the floor
--- { side, z }
-local TUNNEL_SPOTS = {
-	{ -1, -178 },
-	{ 1, -232 },
-	{ -1, -322 },
-	{ 1, -384 },
-	{ -1, -478 },
-	{ 1, -540 },
-	{ -1, -634 },
-	{ 1, -692 },
+-- { zone, side, studs in from the zone's barrier, look }
+local TUNNEL_SPOTS: { { any } } = {
+	{ 1, -1, 122, "A" },
+	{ 1, 1, 160, "B" },
+	{ 1, -1, 222, "B" },
+	{ 1, 1, 258, "A" },
+	{ 2, 1, 120, "B" },
+	{ 2, -1, 152, "A" },
+	{ 2, 1, 218, "A" },
+	{ 2, -1, 262, "B" },
+	{ 2, 1, 300, "B" },
+	{ 3, -1, 118, "B" },
+	{ 3, 1, 166, "B" },
+	{ 3, -1, 206, "A" },
+	{ 3, 1, 254, "A" },
+	{ 3, -1, 298, "B" },
+	{ 4, 1, 126, "A" },
+	{ 4, -1, 160, "B" },
+	{ 4, 1, 226, "B" },
+	{ 4, -1, 270, "A" },
+	{ 4, 1, 322, "A" },
 }
 
 local tunnels: { Tunnel } = {}
 for id, spot in TUNNEL_SPOTS do
-	local side, z = spot[1], spot[2]
+	local zone, side = spot[1], spot[2]
+	local z = World1Layout.ZONES[zone].top - spot[3]
 	local x = side * (World1Layout.halfWidth(z, side) + TUNNEL_SETBACK)
 	local inward = Vector3.new(-side, 0, 0)
 	local middle = World1Layout.toWorld(x, 0, z)
 	table.insert(tunnels, {
 		id = id,
+		zone = zone,
+		kind = spot[4],
 		x = x,
 		z = z,
 		inward = inward,

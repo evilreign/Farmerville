@@ -42,6 +42,7 @@ local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
 local Lasso = require(script.Parent.Lasso)
+local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 
 local Controller = {}
@@ -776,6 +777,13 @@ local function tryBegin(animal: Model)
 	busy = true
 	local result = Net.request("ChaseBegin", { animal = animal })
 	if not result.ok then
+		if result.outmatched then
+			-- Too fast or strong for you: say so once, then leave it be a while.
+			(Net.Notify :: any):Fire(tostring(result.error), "error")
+			localCooldown[animal] = os.clock() + 20
+			busy = false
+			return
+		end
 		warn("[Farmerville] Chase didn't start:", result.error)
 		localCooldown[animal] = os.clock() + 3
 		busy = false
@@ -831,6 +839,10 @@ local function tryBegin(animal: Model)
 end
 
 local function scan()
+	-- The admin menu's "no battles" switch.
+	if player:GetAttribute("BattlesOff") == true then
+		return
+	end
 	local char, _, root = canChase()
 	if not char or not root then
 		return
@@ -873,7 +885,9 @@ function Controller.start()
 		return
 	end
 	started = true
-	(Net.AnimalClaimed :: any):Connect(function(record)
+	LeadRopes.start()
+	local claimed = Net.AnimalClaimed :: any
+	claimed:Connect(function(record)
 		table.insert(pendingNames, record)
 		openNextName()
 	end)

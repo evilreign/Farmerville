@@ -23,7 +23,8 @@
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 256,
-        "StreamingTargetRadius": 1000
+        "StreamingTargetRadius": 1000,
+        "ClientAnimatorThrottling": "Disabled"
       },
       "Terrain": {
         "$properties": {

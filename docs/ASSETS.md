@@ -143,6 +143,46 @@ poplar. In `W1_CaveMouth` keep the part names `Void`, `SwirlGlow` and `Glow`: th
 them. Until they are imported the valley still works, with plain dark doorways for tunnels.
 See [WORLD1.md](WORLD1.md).
 
+### The World 1 scenery packs
+
+World 1's trees, plants, flowers, props, cliffs and second animal tunnel come as six
+**packs**: `W1Pack_Trees`, `W1Pack_Zone1` to `W1Pack_Zone4` and `W1Pack_Rocks` in
+`assets/World1`. Each is one file with many models in it that share their textures: 64
+models, but only 6 imports and 15 textures.
+
+1. Import the six files like any other (**File > Import**, scale 1, keep the names). Don't
+   rename or move the parts inside.
+2. In the Command Bar: `require(game.ServerScriptService.Server.Fresh).sortAssets()`.
+   It takes the packs apart into ordinary models (`W1_Windpump`, `W1_Tree_Willow`, ...) in
+   `ReplicatedStorage.Assets.World1`, and prints "Took the World 1 packs apart into ... models"
+   (64 when all six are there).
+3. If something from a pack shows up plain grey, its texture didn't upload. Import that one
+   pack again and repeat step 2; it replaces the old models.
+
+The meshes in a pack are named `<Model>__<Part>` and stand in alphabetical order along +X.
+Studio can turn a file round when importing it. `Assets.splitPacks` sees which way the row
+runs and turns it back, so every model from a pack faces +Z (it carries the attribute
+`FrontFixed`).
+
+Parts the game can use: `Fan` on `W1_Windpump` (turns round its Z axis), `Water` on the
+pond, well and waterfall, `Glow` on the jetty's lantern and the tunnel's seed pods, and
+`Void`, `SwirlGlow` and `Glow` on `W1_CaveMouth_B`, in the same places as on `W1_CaveMouth`.
+
+To change them: `world1_textures.py` paints the leaves, flowers and bark, `world1_trees.py`
+grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
+exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
+
+## Lasso rope
+
+`assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles
+end to end) and `Lasso_Loop` (the noose with its honda knot), made by
+`assets/blender/lasso.py`. The game lays copies of `Lasso_Rope` along the rope's
+curve for the lasso throw and the walk back (`src/client/Chase/RopeMesh.luau`).
+Import both, keep their names, and run
+`require(game.ServerScriptService.Server.Fresh).sortAssets()` so they land in
+`ReplicatedStorage.Assets.Lasso`. Until then the rope is built from thin twisted
+strands of parts.
+
 ## The inventory's leather
 
 The inside of the bag behind the inventory needs no import. `assets/blender/ui.py`

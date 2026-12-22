@@ -16,6 +16,7 @@ local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Bubble = require(script.Parent.Parent.UI.Bubble)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
@@ -83,28 +84,24 @@ function FenceTool.new(ctx: { [string]: any })
 	-- floating length label
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FenceLabel"
-	gui.Size = UDim2.fromOffset(300, 54)
+	gui.Size = UDim2.fromOffset(480, 90)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 600
 	gui.Adornee = self.cursorMarker
-	local label = Instance.new("TextLabel")
-	label.Name = "Text"
-	label.BackgroundColor3 = Theme.Colors.panel
-	label.BackgroundTransparency = 0.06
-	label.Size = UDim2.fromScale(1, 1)
-	label.FontFace = Theme.Fonts.bodyHeavy
-	label.TextSize = 17
-	label.TextColor3 = LABEL_TEXT
-	label.TextWrapped = true
-	label.RichText = true
-	label.Text = ""
-	label.Parent = gui
-	Theme.corner(label, 14)
-	Theme.stroke(label, Theme.Colors.line, 1.5, 0)
+	-- sits at the bottom of the (invisible) label area, as big as its text
+	local bubble = Bubble.create({
+		Name = "Length",
+		richText = true,
+		align = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -4),
+		Parent = gui,
+	})
 	gui.Parent = self.cursorMarker
-	self.label = label
+	self.label = bubble.label
+	self.setLabel = bubble.setText
 	self.labelGui = gui
 
 	local items = ctx.itemsFolder()
@@ -292,9 +289,11 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		self.labelGui.Enabled = true
 		self.label.TextColor3 = if inside then LABEL_TEXT else LABEL_BAD
 		local owned = State.count(self.itemId)
-		self.label.Text = if inside
-			then string.format("Click to start a fence  <font color=\"%s\">(own %d)</font>", HEX_FAINT, owned)
-			else "Start inside your land"
+		self.setLabel(
+			if inside
+				then string.format("Click to start a fence  <font color=\"%s\">(own %d)</font>", HEX_FAINT, owned)
+				else "Start inside your land"
+		)
 		self.sections = 0
 		return
 	end
@@ -307,7 +306,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		self.runValid = false
 		self.labelGui.Enabled = true
 		self.label.TextColor3 = LABEL_TEXT
-		self.label.Text = "Move to draw the fence"
+		self.setLabel("Move to draw the fence")
 		return
 	end
 	local n = math.ceil(length / SECTION - 1e-6)
@@ -355,7 +354,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	local good = valid and enough
 	self.label.TextColor3 = if good then LABEL_TEXT else LABEL_BAD
 	local status = if not valid then string.format("  <font color=\"%s\">outside your land</font>", HEX_BAD) elseif not enough then string.format("  <font color=\"%s\">need more</font>", HEX_BAD) else ""
-	self.label.Text = string.format("%s studs  ·  %d section%s  ·  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status)
+	self.setLabel(string.format("%s studs  ·  %d section%s  ·  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status))
 end
 
 function FenceTool:click()

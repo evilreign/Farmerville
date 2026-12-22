@@ -58,8 +58,14 @@ export type Species = {
 	-- Extra turn (degrees) if a species ever imports facing the wrong way.
 	yawOffset: number,
 	-- Built-in stats, the same for every animal of the species, on the same
-	-- scale as the player's stats (10 = an average farmer). The chase compares
-	-- them with the player's Speed and Strength.
+	-- open-ended scale as the player's stats (a new player has 1 and 1; there
+	-- is no maximum). The chase compares them with the player's Speed and
+	-- Strength. The starter species roughly triple from one World 1 zone to
+	-- the next, leaving room for stronger creatures later:
+	--   Zone 1  1-2.5   Frog, Duck, Chicken, Rabbit
+	--   Zone 2  3-8     Turkey, Sheep, Pig, Goat
+	--   Zone 3  12-28   Cow, Donkey, Llama, Emu
+	--   Zone 4  30-70   Horse, Ostrich, Buffalo
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
@@ -74,7 +80,7 @@ Animals.SPECIES = {
 		fleeSpeed = 26,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 14, strength = 9 },
+		stats = { speed = 45, strength = 35 },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -85,7 +91,7 @@ Animals.SPECIES = {
 		fleeSpeed = 12.94,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 7, strength = 15 },
+		stats = { speed = 12, strength = 28 },
 		clipIds = {},
 	},
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
@@ -96,7 +102,7 @@ Animals.SPECIES = {
 		fleeSpeed = 8.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 6 },
+		stats = { speed = 5, strength = 5 },
 		clipIds = {},
 	},
 	Goat = {
@@ -105,7 +111,7 @@ Animals.SPECIES = {
 		fleeSpeed = 9.09,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 9 },
+		stats = { speed = 8, strength = 6 },
 		clipIds = {},
 	},
 	Pig = {
@@ -114,7 +120,7 @@ Animals.SPECIES = {
 		fleeSpeed = 9.3,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 9, strength = 11 },
+		stats = { speed = 6, strength = 8 },
 		clipIds = {},
 	},
 	Buffalo = {
@@ -123,7 +129,7 @@ Animals.SPECIES = {
 		fleeSpeed = 13.82,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 18 },
+		stats = { speed = 35, strength = 70 },
 		clipIds = {},
 	},
 	Donkey = {
@@ -132,7 +138,7 @@ Animals.SPECIES = {
 		fleeSpeed = 16,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 13 },
+		stats = { speed = 14, strength = 20 },
 		clipIds = {},
 	},
 	Llama = {
@@ -141,7 +147,7 @@ Animals.SPECIES = {
 		fleeSpeed = 18,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 11, strength = 10 },
+		stats = { speed = 18, strength = 16 },
 		clipIds = {},
 	},
 	Chicken = {
@@ -150,7 +156,7 @@ Animals.SPECIES = {
 		fleeSpeed = 5.01,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 11, strength = 3 },
+		stats = { speed = 2, strength = 1 },
 		clipIds = {},
 	},
 	Duck = {
@@ -159,7 +165,7 @@ Animals.SPECIES = {
 		fleeSpeed = 3.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 3 },
+		stats = { speed = 1, strength = 1 },
 		clipIds = {},
 	},
 	Turkey = {
@@ -168,7 +174,7 @@ Animals.SPECIES = {
 		fleeSpeed = 6.47,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 12, strength = 6 },
+		stats = { speed = 5, strength = 3 },
 		clipIds = {},
 	},
 	Ostrich = {
@@ -177,7 +183,7 @@ Animals.SPECIES = {
 		fleeSpeed = 25,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 14, strength = 8 },
+		stats = { speed = 55, strength = 30 },
 		clipIds = {},
 	},
 	Emu = {
@@ -186,7 +192,7 @@ Animals.SPECIES = {
 		fleeSpeed = 20,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 12, strength = 6 },
+		stats = { speed = 26, strength = 14 },
 		clipIds = {},
 	},
 	Rabbit = {
@@ -195,7 +201,7 @@ Animals.SPECIES = {
 		fleeSpeed = 10,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 15, strength = 3 },
+		stats = { speed = 2.5, strength = 1 },
 		clipIds = {},
 	},
 	Frog = {
@@ -204,10 +210,18 @@ Animals.SPECIES = {
 		fleeSpeed = 6.5,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 9, strength = 2 },
+		stats = { speed = 1, strength = 1 },
 		clipIds = {},
 	},
 } :: { [string]: Species }
+
+-- Which World 1 zone each starter species lives in, by its stats.
+Animals.ZONES = {
+	{ "Frog", "Duck", "Chicken", "Rabbit" },
+	{ "Turkey", "Sheep", "Pig", "Goat" },
+	{ "Cow", "Donkey", "Llama", "Emu" },
+	{ "Horse", "Ostrich", "Buffalo" },
+} :: { { string } }
 
 -- Built-in speed and strength of a species ("Horse") or variant ("Horse_Bay").
 -- Every animal of a species has the same numbers.
@@ -367,6 +381,10 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	else
 		model.WorldPivot = wanted
 	end
+	-- Streams in and out as a whole. Otherwise the model reaches a client long
+	-- before its mesh and bones do (World 1 is 5000 studs away), and a clip
+	-- started on the empty model may never move the bones: the animal glides.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Species", species)
 	-- Speed and strength are per species (Animals.stats); only size varies.
 	model:SetAttribute("Size", size or 1)
