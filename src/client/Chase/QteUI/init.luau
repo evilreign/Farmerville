@@ -103,10 +103,10 @@ local PAD_STYLE: { [Enum.KeyCode]: { text: string, color: Color3, shoulder: bool
 	[Enum.KeyCode.ButtonB] = { text = "B", color = Color3.fromRGB(226, 70, 58), shoulder = false },
 	[Enum.KeyCode.ButtonX] = { text = "X", color = Color3.fromRGB(52, 130, 232), shoulder = false },
 	[Enum.KeyCode.ButtonY] = { text = "Y", color = Color3.fromRGB(240, 188, 36), shoulder = false },
-	[Enum.KeyCode.ButtonL1] = { text = "LB", color = Color3.fromRGB(74, 84, 100), shoulder = true },
-	[Enum.KeyCode.ButtonR1] = { text = "RB", color = Color3.fromRGB(74, 84, 100), shoulder = true },
-	[Enum.KeyCode.ButtonL2] = { text = "LT", color = Color3.fromRGB(74, 84, 100), shoulder = true },
-	[Enum.KeyCode.ButtonR2] = { text = "RT", color = Color3.fromRGB(74, 84, 100), shoulder = true },
+	[Enum.KeyCode.ButtonL1] = { text = "LB", color = Color3.fromRGB(168, 180, 198), shoulder = true },
+	[Enum.KeyCode.ButtonR1] = { text = "RB", color = Color3.fromRGB(168, 180, 198), shoulder = true },
+	[Enum.KeyCode.ButtonL2] = { text = "LT", color = Color3.fromRGB(168, 180, 198), shoulder = true },
+	[Enum.KeyCode.ButtonR2] = { text = "RT", color = Color3.fromRGB(168, 180, 198), shoulder = true },
 }
 
 local SPECIES_ICON: { [string]: string } = { Horse = "🐎", Cow = "🐄" }
@@ -299,25 +299,19 @@ local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: numbe
 	local text: string
 	local isRound = false
 	local top: Color3, bottom: Color3
-	local textColor = INK
-	local textStrokeColor: Color3? = nil
 	local radius = math.floor(math.min(w, h) * 0.18)
 
 	if mode == "touch" then
 		text = "TAP"
 		isRound = true
 		top, bottom = Color3.fromRGB(140, 226, 104), Color3.fromRGB(70, 172, 52)
-		textColor = WHITE
-		textStrokeColor = INK
 	elseif mode == "gamepad" then
 		local pad = if key == Config.FINALE_KEY then Config.FINALE_GAMEPAD else (Config.GAMEPAD[key] or key)
 		local style = PAD_STYLE[pad]
 		text = if style then style.text else pad.Name
-		local base = if style then style.color else Color3.fromRGB(74, 84, 100)
+		local base = if style then style.color else Color3.fromRGB(168, 180, 198)
 		isRound = not (style and style.shoulder)
 		top, bottom = shade(base, 0.25), base
-		textColor = WHITE
-		textStrokeColor = INK
 		if not isRound then
 			radius = math.floor(h * 0.3)
 		end
@@ -369,13 +363,10 @@ local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: numbe
 		Size = UDim2.fromScale(1, 1),
 		Text = text,
 		TextSize = textSize,
-		TextColor3 = textColor,
+		TextColor3 = INK,
 		FontFace = CHUNK,
 		ZIndex = z + 3,
 	}, face)
-	if textStrokeColor then
-		textInk(lbl, 3.5, textStrokeColor)
-	end
 
 	local function press()
 		face.Position = UDim2.fromOffset(depth * 0.4, depth * 0.85)

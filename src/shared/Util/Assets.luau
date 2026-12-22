@@ -7,7 +7,7 @@
 --
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
---     Buildings, Stalls, Props, NPCs, Water, UI    (Folders)
+--     Buildings, Stalls, Props, NPCs, Water        (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -18,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water", "UI" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Water" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -200,7 +200,6 @@ local PREFIXES = {
 	{ "Trough_", "Water" },
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
-	{ "UI_", "UI" }, -- flat panels that only carry a picture (client UI/Art.luau)
 }
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace

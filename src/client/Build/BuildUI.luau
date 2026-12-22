@@ -87,9 +87,7 @@ function BuildUI.create(callbacks: { [string]: any })
 		Text = "Select",
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 15,
-		TextColor3 = Colors.textOnAccent,
-		TextStrokeColor3 = Theme.ButtonStyles.primary.textStroke,
-		TextStrokeTransparency = 0.7,
+		TextColor3 = Theme.ButtonText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -8),
@@ -307,7 +305,7 @@ function BuildUI:makeSlot(item: Catalog.Item)
 		Text = item.name,
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 14,
-		TextColor3 = Colors.text,
+		TextColor3 = Theme.ButtonText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -363,8 +361,6 @@ function BuildUI:paintSlots()
 	end
 	local selecting = self.mode == "select"
 	self.selectApi.setStyle(if selecting then "primary" else "neutral")
-	self.selectLabel.TextColor3 = if selecting then Colors.textOnAccent else Colors.text
-	self.selectLabel.TextStrokeTransparency = if selecting then 0.7 else 1
 end
 
 function BuildUI:updateHint()

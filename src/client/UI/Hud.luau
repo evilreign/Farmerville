@@ -80,7 +80,7 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 		Text = label,
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 15,
-		TextColor3 = Colors.text,
+		TextColor3 = Theme.ButtonText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
 		AnchorPoint = Vector2.new(0, 1),
@@ -107,9 +107,6 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 	}
 	entry.setActive = function(on: boolean)
 		api.setStyle(if on then "primary" else "neutral")
-		text.TextColor3 = if on then Colors.textOnAccent else Colors.text
-		text.TextStrokeColor3 = Theme.ButtonStyles.primary.textStroke
-		text.TextStrokeTransparency = if on then 0.7 else 1
 		halo.Visible = on
 	end
 	dock[id] = entry

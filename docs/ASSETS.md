@@ -15,18 +15,17 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Water` and `assets/UI`. You can select several files at once.
+   `assets/Props`, `assets/NPCs` and `assets/Water`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Trough_…`,
-     `Bucket_…`, `Well_…`, `UI_…`.
+     `Bucket_…`, `Well_…`.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
    (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 8 water files (6 troughs,
-   the bucket and the farm well) and 2 UI pictures (`UI_BagInterior`,
-   `UI_InventoryIcons`).
+   the bucket and the farm well).
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
    creek was removed); skip them, or delete them from
    `ReplicatedStorage.Assets.Buildings` if you imported them before (the game
@@ -43,7 +42,7 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    (`Trees`, `Bushes`, `Flowers`, `Grass`, `Rocks`, `Lamps`, `Buildings`,
-   `Stalls`, `Props`, `NPCs`, `Water`, `UI`) and turns on see-through edges for leaves,
+   `Stalls`, `Props`, `NPCs`, `Water`) and turns on see-through edges for leaves,
    petals, grass and glass.
 5. Leaves, petals and grass show dark boxes around them in the import window
    and right after import. That is expected: step 4 fixes it. If any still
@@ -122,13 +121,13 @@ versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 
-## UI pictures
+## The inventory's leather
 
-`assets/UI` holds the inside of the bag behind the inventory and its tab icons
-(made by `assets/blender/ui.py`). Each is a flat panel that only carries a
-picture: importing it uploads the picture, and `src/client/UI/Art.luau` shows it
-in the UI. The panels themselves are never placed in the world. Until they are
-imported, the inventory has a plain brown background and emoji icons.
+The inside of the bag behind the inventory needs no import. `assets/blender/ui.py`
+models and lights it, then writes its shading into `src/client/UI/BagLining.luau`
+as numbers. `src/client/UI/BagBackground.luau` draws those with gradients and adds
+the canvas weave, leather rim and stitches. If you imported `UI_BagInterior` or
+`UI_InventoryIcons` before, you can delete them.
 
 ## Making more assets
 

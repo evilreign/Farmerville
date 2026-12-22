@@ -227,6 +227,7 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 		FontFace = opts.font or Fonts.bodyHeavy,
 		TextSize = math.max(opts.textSize or 18, Theme.TextSize.label),
 		TextWrapped = true,
+		TextColor3 = Theme.ButtonText,
 		RichText = opts.richText == true,
 		ZIndex = opts.ZIndex or 1,
 		Selectable = true,
@@ -254,14 +255,6 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 		local s = Theme.ButtonStyles[if api.enabled then currentStyle else "disabled"] or Theme.ButtonStyles.primary
 		gradient.Color = ColorSequence.new(s.top, s.bottom)
 		stroke.Color = s.stroke
-		btn.TextColor3 = s.text
-		-- a faint darker outline keeps white text crisp on accent colours
-		if s.textStroke then
-			btn.TextStrokeColor3 = s.textStroke
-			btn.TextStrokeTransparency = 0.7
-		else
-			btn.TextStrokeTransparency = 1
-		end
 	end
 	function api.setEnabled(on: boolean)
 		api.enabled = on
