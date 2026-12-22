@@ -46,7 +46,7 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-21 r6 (flat village, no creek, solid brick market)"
+WorldBuilder.VERSION = "2026-12-22 r7 (brick floor part, steady foliage, unified lighting)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
@@ -816,6 +816,9 @@ function WorldBuilder.bake(): Folder
 	print("[Farmerville] Baking the world... this takes a little while, Studio may pause briefly.")
 	setSelection({})
 	WorldBuilder.clear(true)
+	pcall(function()
+		require(Shared.Util.Assets).prepareTemplates()
+	end)
 	local world = WorldBuilder.build({ replace = true, quiet = true })
 	world:SetAttribute("Baked", true)
 	world:SetAttribute("BakedAt", os.time())

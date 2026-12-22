@@ -40,6 +40,8 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
         "ClockTime": 14.4,
         "GeographicLatitude": 30,
         "Brightness": 2.6,
@@ -123,15 +125,6 @@
             0.98,
             0.941
           ]
-        }
-      },
-      "DepthOfField": {
-        "$className": "DepthOfFieldEffect",
-        "$properties": {
-          "FarIntensity": 0.28,
-          "FocusDistance": 90,
-          "InFocusRadius": 260,
-          "NearIntensity": 0
         }
       }
     }
