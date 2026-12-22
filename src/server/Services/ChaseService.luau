@@ -499,6 +499,8 @@ end
 
 -- The admin panel's crowd (AdminService).
 local CROWD_INNER, CROWD_OUTER = 12, 75 -- studs from the centre
+local CROWD_WALL_GAP = -8 -- floorDistance: this far inside the valley's edge
+local CROWD_TRIES = 60 -- other spots to try, each a bit further out
 local CROWD_PER_STEP = 4
 local crowd: { [Model]: boolean } = {}
 local crowdPending = 0
@@ -516,6 +518,22 @@ function ChaseService.crowdSize(): number
 	return n
 end
 
+-- Whether a crowd around `centre` may use a spot. In World 1 that is only the
+-- walkable floor of the valley, not the hub or behind the walls.
+local function crowdFilter(centre: Vector3): (Vector3) -> boolean
+	local module = Shared:WaitForChild("Config"):FindFirstChild("World1Layout")
+	local layout = module and (require :: any)(module)
+	if not layout or not layout.contains(centre) then
+		return function()
+			return true
+		end
+	end
+	return function(at)
+		local p = layout.toLocal(at)
+		return p.Z < layout.BARRIER_Z and layout.floorDistance(p.X, p.Z) < CROWD_WALL_GAP
+	end
+end
+
 -- Spawns `count` random wild animals spread evenly around `centre`, a few at a
 -- time. Returns how many are on their way (0 when no animals are imported).
 function ChaseService.spawnCrowd(centre: Vector3, count: number): number
@@ -526,14 +544,26 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 	crowdPending += count
 	task.spawn(function()
 		local rng = Random.new()
+		local usable = crowdFilter(centre)
+		local function around(a: number, r: number): Vector3
+			return Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+		end
 		for i = 1, count do
 			if run ~= crowdRun then
 				return
 			end
-			local a = i * 2.39996 -- the golden angle: an even spread
-			local r = CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count)
-			local at = Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+			-- the golden angle gives an even spread
+			local at = around(i * 2.39996, CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count))
+			for try = 1, CROWD_TRIES do
+				if usable(at) then
+					break
+				end
+				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, CROWD_OUTER + try * 5))
+			end
 			local ok, model = pcall(function()
+				if not usable(at) then
+					return nil
+				end
 				return spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng)
 			end)
 			crowdPending -= 1
