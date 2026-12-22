@@ -23,6 +23,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -43,6 +44,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
+| `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
+| `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
+| `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
 Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's

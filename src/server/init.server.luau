@@ -62,6 +62,7 @@ local AnimalService = require(Services.AnimalService)
 local ChaseService = require(Services.ChaseService)
 local WaterService = require(Services.WaterService)
 local FarmAnimalService = require(Services.FarmAnimalService)
+local AdminService = require(Services.AdminService)
 
 PlayerData.start()
 ShopService.init()
@@ -71,6 +72,7 @@ WaterService.start()
 AnimalService.start()
 timed("Wild animals", ChaseService.start)
 FarmAnimalService.start()
+AdminService.start()
 
 -------------------------------------------------------------------------------
 -- Players (including anyone who joined while the world was building)

@@ -18,6 +18,7 @@ export type PlayerState = {
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	isStudio: boolean,
+	isAdmin: boolean, -- may use the admin panel and fly
 }
 
 local State = {}
@@ -32,6 +33,7 @@ State.current = {
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
 	isStudio = false,
+	isAdmin = false,
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -55,6 +57,7 @@ local function sanitize(raw: any): PlayerState
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		isStudio = s.isStudio == true,
+		isAdmin = s.isAdmin == true,
 	}
 end
 
