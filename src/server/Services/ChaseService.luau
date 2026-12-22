@@ -23,7 +23,8 @@
 --     tag FV_WildAnimal, wandering about. They live in World 1 (World1Service
 --     decides where and when they turn up); none spawn in the farm world.
 --   * Gives every player the stats the chase reads: Player attributes
---     "Speed" and "Strength" (Config.PLAYER_DEFAULTS; nothing raises them yet).
+--     "Speed" and "Strength" (Config.PLAYER_DEFAULTS until LevelService
+--     has loaded their levels).
 --   * Requests (through Net, see docs/NETWORK_API.md):
 --       ChaseBegin   { animal: Model }  -> { token, points, speed, chase, variant }
 --       ChaseResult  { token, hits, misses, presses, finaleTime, distance } -> { caught, animal? }

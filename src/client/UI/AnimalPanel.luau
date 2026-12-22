@@ -225,8 +225,11 @@ function AnimalPanel.show(model: Model)
 		local loose = model:GetAttribute("Loose") == true
 		local since = if loose then 0 else math.min(os.clock() - syncedAt, 10)
 		title.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant))
-		setFood(math.max(0, attr(model, "Food") - info.foodPerHour * since / 3600), info.maxFood, info.foodPerHour)
-		setWater(math.max(0, attr(model, "Water") - info.waterPerHour * since / 3600), info.maxWater, info.waterPerHour)
+		-- Less than 1 with a better pasture (Config/Upgrades.luau).
+		local appetite = tonumber(model:GetAttribute("Appetite")) or 1
+		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
+		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
+		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
 		local left = info.growSeconds - attr(model, "Grow") - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		bagButton.Visible = not loose

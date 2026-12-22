@@ -13,6 +13,7 @@
 -- countryside between the market and the farms.
 
 local PathNetwork = require(script.Parent.PathNetwork)
+local TrainingLayout = require(script.Parent.TrainingLayout)
 
 local WorldLayout = {}
 
@@ -58,6 +59,29 @@ do
 	WorldLayout.PORTAL_ARRIVAL_CFRAME = WorldLayout.PORTAL_CFRAME * CFrame.new(0, 0, -15)
 end
 WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT that holds both
+
+-- Upgrade shop and training shop: two bigger stalls on the grass outside the
+-- lane, in gaps between the farm paths, facing the market. On the ground,
+-- LookVector = front.
+local function besideMarket(degrees: number, radius: number): CFrame
+	local a = math.rad(degrees)
+	local spot = Vector3.new(math.sin(a) * radius, WorldLayout.GROUND_Y, math.cos(a) * radius)
+	return CFrame.lookAt(spot, Vector3.new(0, WorldLayout.GROUND_Y, 0))
+end
+WorldLayout.UPGRADE_SHOP_CFRAME = besideMarket(113, 98)
+WorldLayout.TRAINING_SHOP_CFRAME = besideMarket(295, 94)
+
+-- Circles outside the lane that count as part of the market, so trees, houses
+-- and village props keep off them.
+export type Annex = { x: number, z: number, radius: number }
+WorldLayout.MARKET_ANNEXES = {
+	{ x = WorldLayout.PORTAL_SPOT.X, z = WorldLayout.PORTAL_SPOT.Z, radius = WorldLayout.PORTAL_RADIUS },
+	{ x = WorldLayout.UPGRADE_SHOP_CFRAME.X, z = WorldLayout.UPGRADE_SHOP_CFRAME.Z, radius = 20 },
+	{ x = WorldLayout.TRAINING_SHOP_CFRAME.X, z = WorldLayout.TRAINING_SHOP_CFRAME.Z, radius = 17 },
+	-- The training grounds (TrainingLayout.luau).
+	{ x = TrainingLayout.YARD_CFRAME.Position.X, z = TrainingLayout.YARD_CFRAME.Position.Z, radius = TrainingLayout.YARD_RADIUS },
+	{ x = TrainingLayout.TRACK_CFRAME.Position.X, z = TrainingLayout.TRACK_CFRAME.Position.Z, radius = TrainingLayout.TRACK_RADIUS },
+} :: { Annex }
 
 export type PlotInfo = {
 	id: number,
@@ -221,6 +245,8 @@ for _, p in paths do
 	table.insert(pathLines, { points = p.points, width = p.width })
 end
 table.insert(pathLines, { points = WorldLayout.MARKET_RING, width = WorldLayout.MARKET_LANE_WIDTH })
+-- The race track is dirt too, so the terrain paints it like a path.
+table.insert(pathLines, { points = TrainingLayout.TRACK_POINTS, width = TrainingLayout.TRACK_WIDTH })
 local pathQuery = buildIndex(pathLines)
 
 -- Distance from (x, z) to the nearest path EDGE (negative = on the path). Huge if far away.
@@ -250,12 +276,16 @@ function WorldLayout.distanceToPlot(x: number, z: number): (number, number)
 end
 
 -- Distance from the market's outer edge (outside of the market lane) or from the
--- portal's circle beside it, whichever is nearer. Negative = inside. Everything
--- that keeps clear of the market keeps clear of the portal too.
+-- nearest circle in MARKET_ANNEXES (portal, shops, training grounds),
+-- whichever is nearer. Negative = inside. Everything that keeps clear of the
+-- market keeps clear of those too.
 function WorldLayout.distanceToMarket(x: number, z: number): number
-	local market = math.sqrt(x * x + z * z) - WorldLayout.MARKET_OUTER_RADIUS
-	local px, pz = x - WorldLayout.PORTAL_SPOT.X, z - WorldLayout.PORTAL_SPOT.Z
-	return math.min(market, math.sqrt(px * px + pz * pz) - WorldLayout.PORTAL_RADIUS)
+	local nearest = math.sqrt(x * x + z * z) - WorldLayout.MARKET_OUTER_RADIUS
+	for _, annex in WorldLayout.MARKET_ANNEXES do
+		local dx, dz = x - annex.x, z - annex.z
+		nearest = math.min(nearest, math.sqrt(dx * dx + dz * dz) - annex.radius)
+	end
+	return nearest
 end
 
 ---------------------------------------------------------------------------

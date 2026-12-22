@@ -9,6 +9,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity })` after a crate purchase, for the reveal animation |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
+| `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -24,6 +25,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; the level is the stat
+  upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
+  rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
@@ -44,12 +48,15 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
+| `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
 | `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot) |
-| `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
+| `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, `"upgrades"` or `"training"` (`Upgrades.luau`), or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
+| `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets coins and levels | `rebirths` |
+| `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 
@@ -155,3 +162,11 @@ Placed animals are Models in `Workspace.FarmAnimals` with the attributes `Animal
 growth; these three update every 5 seconds), `Penned` and `Loose`. A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
+
+## Training minigames (docs/TRAINING.md)
+
+| action | payload | extra result fields |
+|---|---|---|
+| `TrainBegin` | `{ kind: "strength" \| "speed", station, tier }` within reach of that station | `token, seed, tier` |
+| `TrainResult` | `{ token, inputs }` strength: the steps at which the button changed. speed: `step, action, step, action...` (1 left, 2 right, 3 jump) | `won, stars, score, detail, gained, level, limit, levelsGained, atLimit` |
+| `TrainCancel` | `{ token }` | – |

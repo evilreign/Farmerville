@@ -10,6 +10,7 @@
 --   AdminSpawnAnimals {}  100 wild animals around you
 --   AdminClearAnimals {}  removes the ones spawned that way
 --   AdminAddCoins {}      +100,000 coins for you
+--   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
 --                         Off sets your Player attribute BattlesOff, which the
 --                         chase reads; it lasts until you turn it on or leave
@@ -23,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
+local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -72,6 +74,12 @@ end
 
 local function clearAnimals()
 	return { ok = true, noStateChange = true, count = ChaseService.clearCrowd() }
+end
+
+local function levelUp(player: any)
+	local speed = LevelService.skipLevel(player, "speed")
+	local strength = LevelService.skipLevel(player, "strength")
+	return { ok = true, speed = speed.level, strength = strength.level }
 end
 
 local function addCoins(player: any)
@@ -146,6 +154,7 @@ function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
+	register("AdminLevelUp", levelUp)
 	register("AdminSetBattles", setBattles)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)

@@ -4,6 +4,7 @@
 -- Shared.Chase.ClipBuilder from the data assets/animation/chase_r15.py makes.
 --
 --   local tracks = AnimationLibrary.load(humanoid)  -- { [clipName]: AnimationTrack }
+--   local track = AnimationLibrary.loadClip(humanoid, name) -- one clip, also from Shared.Clips
 --
 -- Where each clip comes from:
 --   1. Its published id in Shared.Chase.AnimationIds, if not 0 (live games).
@@ -78,6 +79,30 @@ function AnimationLibrary.contentId(name: string): string?
 	end
 	contentIds[name] = id or false
 	return id
+end
+
+-- One clip by name, or nil if it can't play here (R6, or not published yet).
+function AnimationLibrary.loadClip(humanoid: Humanoid, name: string): AnimationTrack?
+	local info = ClipBuilder.info(name)
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not info or not animator or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		return nil
+	end
+	local id = AnimationLibrary.contentId(name)
+	if not id then
+		return nil
+	end
+	local anim = Instance.new("Animation")
+	anim.AnimationId = id
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(anim)
+	end)
+	if not ok or not track then
+		return nil
+	end
+	track.Looped = info.loop
+	track.Priority = info.priority
+	return track
 end
 
 function AnimationLibrary.load(humanoid: Humanoid): { [string]: AnimationTrack }

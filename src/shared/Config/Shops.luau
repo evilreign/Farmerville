@@ -1,7 +1,7 @@
 --!strict
 -- The shop stalls in the central farmers market: 5 stalls around a fountain.
 -- stall = which market slot (1 faces spawn, then clockwise seen from above).
--- Land and barn upgrades live in the "My Farm" panel, not a shop.
+-- Land and barn upgrades are sold at the upgrade shop (Config/Upgrades.luau).
 
 export type Shop = {
 	id: string,

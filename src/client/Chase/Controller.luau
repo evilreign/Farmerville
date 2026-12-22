@@ -758,7 +758,7 @@ end
 -- Trigger
 -------------------------------------------------------------------------------
 local function canChase(): (Model?, Humanoid?, BasePart?)
-	if busy or Flight.isFlying() or BuildMode.active or NamingScreen.isOpen() then
+	if busy or Flight.isFlying() or BuildMode.active or NamingScreen.isOpen() or player:GetAttribute("InMinigame") then
 		return nil, nil, nil
 	end
 	local char = player.Character

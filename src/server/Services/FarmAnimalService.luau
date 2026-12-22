@@ -38,6 +38,7 @@ local AnimalNav = require(Shared.AnimalNav)
 local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
+local Upgrades = require(Shared.Config.Upgrades)
 local WorldLayout = require(Shared.Config.WorldLayout)
 
 local Net = require(script.Parent.Net)
@@ -641,10 +642,19 @@ end
 -------------------------------------------------------------------------------
 -- Hunger, thirst and growing
 -------------------------------------------------------------------------------
+-- How much of its usual food and water an animal gets through: 1, or less with
+-- a better pasture.
+local function appetiteOf(player: any): number
+	local data = PlayerData.get(player)
+	local tier = if data then data.upgrades.pasture else 1
+	return 1 - Upgrades.BY_ID.pasture.tiers[tier].value / 100
+end
+
 -- Once a second for every animal at home on its farm.
-function FarmAnimalService.advance(rec: any, info: any, seconds: number)
-	rec.water = math.max(0, rec.water - info.waterPerHour * seconds / 3600)
-	rec.food = math.max(0, rec.food - info.foodPerHour * seconds / 3600)
+function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetite: number?)
+	local used = seconds / 3600 * (appetite or 1)
+	rec.water = math.max(0, rec.water - info.waterPerHour * used)
+	rec.food = math.max(0, rec.food - info.foodPerHour * used)
 	rec.grow = math.min(info.growSeconds, rec.grow + seconds)
 end
 
@@ -661,11 +671,13 @@ local function clockLoop()
 			sinceSync = 0
 		end
 		for player, farm in farms do
+			local appetite = appetiteOf(player)
 			for _, a in farm do
 				if a.alive then
-					FarmAnimalService.advance(a.rec, a.info, dt)
+					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
 				end
 				if sync then
+					a.model:SetAttribute("Appetite", appetite)
 					syncStats(a)
 					if a.alive then
 						savePosition(a)

@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U My Farm (land + barn upgrades), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U My Farm (your land and barn), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -23,6 +23,7 @@ local CrateReveal = require(script.Parent.UI.CrateReveal)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
+local UpgradeUI = require(script.Parent.UI.UpgradeUI)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
@@ -33,11 +34,16 @@ local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 local World1 = require(script.Parent.World1)
+local Training = require(script.Parent.Training.Controller)
+local LevelUp = require(script.Parent.LevelUp)
 
 local App = {}
 local started = false
 
 local function teleportHome()
+	if Training.isPlaying() then
+		return
+	end
 	if not State.current.plotId then
 		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
 		return
@@ -52,6 +58,9 @@ end
 -- Market button / K: straight into the farmers market square.
 App.MARKET_SHOP_ID = "market"
 local function travelToMarket()
+	if Training.isPlaying() then
+		return
+	end
 	if BuildMode.active then
 		BuildMode.exit()
 	end
@@ -73,7 +82,7 @@ end
 -- Outside build mode a click on one of your animals shows how it is doing, and
 -- a click on any fence section shows the pen pop-up.
 local function inspectAt(position: Vector2, isViewportPoint: boolean)
-	if BuildMode.active or AnimalPlacer.active then
+	if BuildMode.active or AnimalPlacer.active or Training.isPlaying() then
 		return
 	end
 	local ray = Placement.screenRay(position, isViewportPoint)
@@ -113,11 +122,17 @@ function App.start(player: Player?)
 
 	Hud.init({
 		onInventory = function()
+			if Training.isPlaying() then
+				return
+			end
 			Inventory.toggle()
 		end,
 		onMarket = travelToMarket,
 		onHome = teleportHome,
 		onFarm = function()
+			if Training.isPlaying() then
+				return
+			end
 			if BuildMode.active then
 				BuildMode.exit()
 			end
@@ -182,6 +197,14 @@ function App.start(player: Player?)
 		if who ~= localPlayer then
 			return
 		end
+		local upgradeShop = prompt:GetAttribute("UpgradeShop")
+		if type(upgradeShop) == "string" then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			UpgradeUI.open(upgradeShop, prompt.Parent)
+			return
+		end
 		local shopId = prompt:GetAttribute("ShopId")
 		if type(shopId) == "string" then
 			if BuildMode.active then
@@ -198,7 +221,7 @@ function App.start(player: Player?)
 			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
 			return
 		end
-		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() then
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() or Training.isPlaying() then
 			return
 		end
 		local key = input.KeyCode
@@ -250,6 +273,8 @@ function App.start(player: Player?)
 	BarnGates.start()
 	Chase.start()
 	World1.start(localPlayer)
+	LevelUp.start()
+	Training.start()
 end
 
 return App

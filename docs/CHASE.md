@@ -31,7 +31,7 @@ Space button are big buttons you tap.
 |---|---|---|
 | Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` (read with `Animals.stats`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in `src/shared/Chase/AnimalStats.luau` |
 | Every wild animal | Model attribute `Size`, rolled when it appears (docs/ANIMALS.md, "Size and needs") | shown on the SUCCESS screen |
-| The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (1 and 1) | no maximum; nothing raises them yet. Admins get the animal's own stats in every chase (an even match) |
+| The player | Player attributes `Speed` and `Strength`, set by `LevelService` to the player's levels (`docs/LEVELS.md`) | start at 1 and 1; a rebirth raises the level limit. Admins get the animal's own stats in every chase (an even match) |
 
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
 

@@ -20,15 +20,13 @@
 -- The client opens the menus from the two prompts (client/UI/WorldUI.luau).
 
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
-local Ground = require(Shared.Util.Ground)
 local Worlds = require(Shared.Config.Worlds)
+local Booth = require(script.Parent.Booth)
 local TravelService = require(script.Parent.Parent.Services.TravelService)
 
 local Portal = {}
@@ -37,7 +35,6 @@ Portal.TAG = "FV_WorldPortal"
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
-local NAME_FONT = Font.fromEnum(Enum.Font.FredokaOne)
 
 local GLOW = {
 	Runes = rgb(110, 214, 255),
@@ -52,111 +49,6 @@ local GLOW = {
 local SPIN = { SwirlArms1 = 26, SwirlArms2 = 40, SwirlArms3 = 62 }
 local RING_HEIGHT = 9.4 -- the core's height above the ground
 local SWIRL_RADIUS = 7.6
-
--------------------------------------------------------------------------------
--- Helpers
--------------------------------------------------------------------------------
-
--- Turns a placed model so its front faces cf.LookVector. The front is the side
--- of `body` that `marker` is on, so it doesn't matter how the importer turned it.
-local function faceFront(model: Model, cf: CFrame, body: string, marker: string)
-	local a, b = model:FindFirstChild(body, true), model:FindFirstChild(marker, true)
-	if not (a and b and a:IsA("BasePart") and b:IsA("BasePart")) then
-		return
-	end
-	local offset = cf:VectorToObjectSpace(b.CFrame.Position - a.CFrame.Position)
-	if offset.Z > 0 then -- the front is on the far side
-		model:PivotTo(cf * CFrame.Angles(0, math.pi, 0) * cf:ToObjectSpace(model:GetPivot()))
-	end
-end
-
--- An imported asset standing on cf, or nil if it hasn't been imported.
-local function spawnAsset(category: string, assetName: string, cf: CFrame, body: string, marker: string): Model?
-	local template = Assets.get(category, assetName)
-	if not template then
-		return nil
-	end
-	local model = Assets.spawn(template, cf, nil, nil)
-	-- Assets.spawn centres the bounding box, but these stand on their own
-	-- middle: put the body part over the spot instead.
-	faceFront(model, cf, body, marker)
-	local part = model:FindFirstChild(body, true)
-	if part and part:IsA("BasePart") then
-		local delta = cf.Position - part.CFrame.Position
-		model:PivotTo(model:GetPivot() + Vector3.new(delta.X, 0, delta.Z))
-		model.PrimaryPart = part
-	end
-	return model
-end
-
-local function label(parent: Instance, text: string, y: number, height: number)
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Position = UDim2.fromScale(0, y)
-	l.Size = UDim2.fromScale(1, height)
-	l.FontFace = NAME_FONT
-	l.TextScaled = true
-	l.Text = text
-	l.TextColor3 = rgb(255, 252, 240)
-	l.TextStrokeColor3 = rgb(40, 56, 48)
-	l.TextStrokeTransparency = 0.25
-	l.Parent = parent
-end
-
-local function nameTag(part: BasePart, title: string, subtitle: string, height: number, size: number)
-	local tag = Instance.new("BillboardGui")
-	tag.Name = "NameTag"
-	tag.Size = UDim2.new(size, 0, size / 4, 0)
-	tag.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-	tag.MaxDistance = 120
-	tag.LightInfluence = 0
-	label(tag, title, 0, 0.58)
-	label(tag, subtitle, 0.6, 0.4)
-	tag.Parent = part
-end
-
-local function prompt(part: BasePart, name: string, action: string, object: string, reach: number): ProximityPrompt
-	local p = Instance.new("ProximityPrompt")
-	p.Name = name
-	p.ActionText = action
-	p.ObjectText = object
-	p.MaxActivationDistance = reach
-	p.RequiresLineOfSight = false
-	p.Parent = part
-	return p
-end
-
-local function ghost(name: string, size: Vector3, cf: CFrame, parent: Instance): Part
-	local p = Build.part({ Name = name, Size = size, CFrame = cf, Transparency = 1, decor = true })
-	p.Parent = parent
-	return p
-end
-
--- Writes on both wide faces of a board, so it reads right from either side.
-local function writeOn(board: BasePart, text: string)
-	local s = board.Size
-	local faces = if s.Z <= s.X then { Enum.NormalId.Front, Enum.NormalId.Back } else { Enum.NormalId.Left, Enum.NormalId.Right }
-	for _, face in faces do
-		local gui = Instance.new("SurfaceGui")
-		gui.Name = "Text_" .. face.Name
-		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0.6
-		gui.MaxDistance = 140
-		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency = 1
-		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.fromScale(0.5, 0.5)
-		l.Size = UDim2.fromScale(0.86, 0.72)
-		l.FontFace = NAME_FONT
-		l.TextScaled = true
-		l.Text = text
-		l.TextColor3 = rgb(36, 58, 96)
-		l.Parent = gui
-		gui.Parent = board
-	end
-end
 
 local function sequence(points: { { number } }): NumberSequence
 	local keys = {}
@@ -247,7 +139,7 @@ local function partArch(cf: CFrame): Model
 end
 
 local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
-	local model = spawnAsset("Portal", "Portal_Arch", cf, "Stone", "Crystals") or partArch(cf)
+	local model = Booth.spawnAsset("Portal", "Portal_Arch", cf, "Stone", "Crystals") or partArch(cf)
 	model.Name = "Portal_" .. worldId
 	model:SetAttribute("FV_Object", true)
 	model:SetAttribute("WorldId", worldId)
@@ -334,7 +226,7 @@ local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 
 	-- Particles: sparks drifting out of both faces, a glow drawn in from all
 	-- around, and low mist rolling over the steps.
-	local face = ghost("SparkFace", Vector3.new(12, 12, 1), core, model)
+	local face = Booth.ghost("SparkFace", Vector3.new(12, 12, 1), core, model)
 	for _, direction in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		emitter(face, {
 			Name = "Sparks" .. direction.Name,
@@ -352,7 +244,7 @@ local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 			Rate = 11,
 		})
 	end
-	local halo = ghost("Halo", Vector3.new(23, 23, 7), core, model)
+	local halo = Booth.ghost("Halo", Vector3.new(23, 23, 7), core, model)
 	emitter(halo, {
 		Name = "DrawnIn",
 		Texture = SPARKLE,
@@ -366,7 +258,7 @@ local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 		Speed = NumberRange.new(4, 6),
 		Rate = 14,
 	})
-	local mist = ghost("Mist", Vector3.new(12, 0.5, 8), core * CFrame.new(0, 2.6 - RING_HEIGHT, 0), model)
+	local mist = Booth.ghost("Mist", Vector3.new(12, 0.5, 8), core * CFrame.new(0, 2.6 - RING_HEIGHT, 0), model)
 	emitter(mist, {
 		Name = "Mist",
 		Texture = SMOKE,
@@ -381,14 +273,14 @@ local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 	})
 
 	for _, z in { -3, 3 } do -- blue light spilling out of both faces
-		local lamp = ghost("Light", Vector3.one, core * CFrame.new(0, -1, z), model)
+		local lamp = Booth.ghost("Light", Vector3.one, core * CFrame.new(0, -1, z), model)
 		Build.light(lamp, "Point", { Color = rgb(96, 180, 255), Range = 20, Brightness = 1.6, Shadows = false })
 	end
 
-	local gate = ghost("Gate", Vector3.new(12, 10, 4), core * CFrame.new(0, 5 - RING_HEIGHT, 0), model)
-	prompt(gate, "PortalPrompt", "Choose a world", "World Portal", 16)
+	local gate = Booth.ghost("Gate", Vector3.new(12, 10, 4), core * CFrame.new(0, 5 - RING_HEIGHT, 0), model)
+	Booth.prompt(gate, "PortalPrompt", "Choose a world", "World Portal", 16)
 	local world = Worlds.get(worldId) :: Worlds.World
-	nameTag(gate, "World Portal", "You are in " .. world.name, 18.5, 16)
+	Booth.nameTag(gate, "World Portal", "You are in " .. world.name, 18.5, 16)
 
 	model:AddTag(Portal.TAG)
 	model.Parent = parent
@@ -399,64 +291,17 @@ end
 -- The ticket booth and Tilly
 -------------------------------------------------------------------------------
 local BOOTH_FLOOR = 0.48
-
-local function partBooth(cf: CFrame): Model
-	local model = Build.model("Stall_Tickets")
-	local navy, blue, gold = rgb(60, 74, 110), Worlds.TICKET_SELLER.accent, rgb(232, 190, 98)
-	local function block(name: string, size: Vector3, pos: Vector3, color: Color3, material: Enum.Material?): Part
-		return Build.part({ Name = name, Size = size, CFrame = cf * CFrame.new(pos), Color = color, Material = material or M.Wood, Parent = model })
-	end
-	model.PrimaryPart = block("Frame", Vector3.new(8.8, BOOTH_FLOOR, 6.4), Vector3.new(0, BOOTH_FLOOR / 2, 0), rgb(212, 166, 112))
-	block("Counter", Vector3.new(7.6, 2.6, 0.6), Vector3.new(0, 1.75, -2.6), navy)
-	block("CounterTop", Vector3.new(8.4, 0.3, 1.5), Vector3.new(0, 3.1, -2.7), rgb(212, 166, 112))
-	block("Back", Vector3.new(7.6, 8, 0.3), Vector3.new(0, 4.4, 2.6), rgb(212, 166, 112))
-	for _, x in { -3.9, 3.9 } do
-		for _, z in { -2.6, 2.6 } do
-			Build.cylinder({ Name = "Post", Height = 8.4, Diameter = 0.65, CFrame = cf * CFrame.new(x, 4.6, z), Color = rgb(246, 232, 204), Material = M.Wood, Parent = model })
-		end
-	end
-	for i = 0, 7 do
-		block("Awning", Vector3.new(1.2, 0.3, 7.4), Vector3.new(-4.2 + i * 1.2, 8.9, 0), if i % 2 == 0 then blue else rgb(240, 238, 228), M.Fabric)
-	end
-	block("SignRim", Vector3.new(6.9, 2, 0.2), Vector3.new(0, 10, -3.45), gold)
-	block("Sign", Vector3.new(6.6, 1.7, 0.3), Vector3.new(0, 10, -3.5), rgb(250, 240, 214))
-	return model
-end
-
-local function partSeller(cf: CFrame): Model
-	local ok, rig = pcall(function()
-		local navy, skin = rgb(60, 74, 110), rgb(196, 144, 108)
-		local desc = Instance.new("HumanoidDescription")
-		desc.HeadColor = skin
-		desc.TorsoColor, desc.LeftArmColor, desc.RightArmColor = navy, navy, navy
-		desc.LeftLegColor, desc.RightLegColor = navy, navy
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	end)
-	local root = ok and typeof(rig) == "Instance" and rig:FindFirstChild("HumanoidRootPart")
-	if not root then
-		local model = Build.model("NPC_Tickets")
-		model.PrimaryPart = ghost("HumanoidRootPart", Vector3.new(2, 2, 1), cf * CFrame.new(0, 3, 0), model)
-		return model
-	end
-	root.Anchored = true
-	local humanoid = rig:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	end
-	rig:PivotTo(cf * CFrame.new(0, Ground.feetToPivot(rig), 0))
-	return rig
-end
+local NAVY = rgb(60, 74, 110)
 
 local function buildSeller(worldId: number, cf: CFrame, parent: Instance)
 	local info = Worlds.TICKET_SELLER
-	local booth = spawnAsset("Stalls", "Stall_Tickets", cf, "Frame", "Sign") or partBooth(cf)
+	local booth = Booth.spawnAsset("Stalls", "Stall_Tickets", cf, "Frame", "Sign") or Booth.partStall(cf, "Stall_Tickets", { width = 8.8, floor = BOOTH_FLOOR, main = NAVY, stripe = info.accent, trim = rgb(232, 190, 98) })
 	booth.Name = "TicketBooth_" .. worldId
 	booth:SetAttribute("FV_Object", true)
 	booth:SetAttribute("FV_NoSnap", true)
 	local sign = booth:FindFirstChild("Sign", true)
 	if sign and sign:IsA("BasePart") then
-		writeOn(sign, "Tickets")
+		Booth.writeOn(sign, "Tickets")
 	end
 	local glass = booth:FindFirstChild("Glass", true)
 	if glass and glass:IsA("BasePart") then
@@ -465,17 +310,17 @@ local function buildSeller(worldId: number, cf: CFrame, parent: Instance)
 	booth.Parent = parent
 
 	local floor = cf * CFrame.new(0, BOOTH_FLOOR, 0.2)
-	local npc = spawnAsset("NPCs", "NPC_Tickets", floor, "Body", "Tickets") or partSeller(floor)
+	local npc = Booth.spawnAsset("NPCs", "NPC_Tickets", floor, "Body", "Tickets") or Booth.partKeeper(floor, "NPC_Tickets", { shirt = NAVY, pants = NAVY, skin = rgb(196, 144, 108) })
 	npc.Name = "TicketSeller_" .. worldId
 	npc:SetAttribute("FV_Object", true)
 	npc:SetAttribute("FV_NoSnap", true)
 	npc:SetAttribute("WorldId", worldId)
 	local root = npc:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
-		root = ghost("HumanoidRootPart", Vector3.new(2, 2, 1), floor * CFrame.new(0, 3, 0), npc)
+		root = Booth.ghost("HumanoidRootPart", Vector3.new(2, 2, 1), floor * CFrame.new(0, 3, 0), npc)
 	end
-	nameTag(root :: BasePart, info.name, info.title, 3.7, 7)
-	prompt(root :: BasePart, "TicketPrompt", "Buy tickets", info.title, 12)
+	Booth.nameTag(root :: BasePart, info.name, info.title, 3.7, 7)
+	Booth.prompt(root :: BasePart, "TicketPrompt", "Buy tickets", info.title, 12)
 	npc.Parent = parent
 end
 
@@ -483,21 +328,11 @@ end
 -- Entry points
 -------------------------------------------------------------------------------
 
--- The spot moved onto the drawn terrain, which can sit a little off its planned
--- height. Nothing here goes through WorldBuilder.snapToGround (FV_NoSnap).
-local function onGround(cf: CFrame, radius: number): CFrame
-	local y = Ground.footprintY(cf, Vector3.zero, radius)
-	if y and math.abs(y - cf.Position.Y) < 4 then
-		return cf + Vector3.new(0, y - cf.Position.Y, 0)
-	end
-	return cf
-end
-
 local function buildFor(worldId: number, parent: Instance)
 	local spots = TravelService.spots(worldId)
 	if spots then
-		buildPortal(worldId, onGround(spots.portal, 6), parent)
-		buildSeller(worldId, onGround(spots.seller, 3), parent)
+		buildPortal(worldId, Booth.onGround(spots.portal, 6), parent)
+		buildSeller(worldId, Booth.onGround(spots.seller, 3), parent)
 	end
 end
 

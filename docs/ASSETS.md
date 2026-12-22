@@ -15,7 +15,7 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water` and `assets/World1`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops` and `assets/World1`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Portal_…`, `Trough_…`,
@@ -154,7 +154,7 @@ models, but only 6 imports and 15 textures.
    rename or move the parts inside.
 2. In the Command Bar: `require(game.ServerScriptService.Server.Fresh).sortAssets()`.
    It takes the packs apart into ordinary models (`W1_Windpump`, `W1_Tree_Willow`, ...) in
-   `ReplicatedStorage.Assets.World1`, and prints "Took the World 1 packs apart into ... models"
+   `ReplicatedStorage.Assets.World1`, and prints "Took the asset packs apart into ... models"
    (64 when all six are there).
 3. If something from a pack shows up plain grey, its texture didn't upload. Import that one
    pack again and repeat step 2; it replaces the old models.
@@ -171,6 +171,27 @@ pond, well and waterfall, `Glow` on the jetty's lantern and the tunnel's seed po
 To change them: `world1_textures.py` paints the leaves, flowers and bark, `world1_trees.py`
 grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
 exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
+
+### The training grounds pack
+
+`assets/World1/W1Pack_Training.glb` is one more pack: the 14 models of the strength yard and
+the race track, 16 meshes that share one texture. Import it the same way, run `sortAssets()`
+(with all seven packs it now says 78 models), then `bake()` again so the world uses them. Until
+then plain shapes stand in. `assets/blender/training.py` makes it. See [TRAINING.md](TRAINING.md).
+
+## The upgrade shop and training shop
+
+One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
+ones above and holds 20 models: both stalls, both shopkeepers, 6 lassos, 6 pairs of boots
+and 4 buckets.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
+   `Stalls`, `NPCs`, `Gear` and `Water`.
+3. Re-bake the world, so the trees make room for the stalls.
+
+Until then the stalls, shopkeepers and gear are simple shapes built from parts. The script
+is `assets/blender/upgrade_shops.py`.
 
 ## Lasso rope
 

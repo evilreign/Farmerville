@@ -578,6 +578,74 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 end
 
 ---------------------------------------------------------------------------
+-- Pieces of the upgrade panels
+---------------------------------------------------------------------------
+-- A label on the left and a value on the right. Returns the value label.
+function C.statRow(parent: Instance, label: string, layoutOrder: number): TextLabel
+	local row = C.frame({ Name = label, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = layoutOrder, Parent = parent })
+	C.label({
+		Text = label,
+		FontFace = Fonts.bodyBold,
+		TextSize = 16,
+		TextColor3 = Colors.textDim,
+		Size = UDim2.new(0.55, 0, 1, 0),
+		TextWrapped = false,
+		Parent = row,
+	})
+	local value = C.label({
+		Name = "Value",
+		Text = "",
+		FontFace = Fonts.number,
+		TextSize = 16,
+		TextColor3 = Colors.text,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0.45, 0, 1, 0),
+		TextWrapped = false,
+		Parent = row,
+	})
+	return value
+end
+
+function C.sectionTitle(parent: Instance, text: string, layoutOrder: number)
+	C.label({
+		Text = text,
+		FontFace = Fonts.headingHeavy,
+		TextSize = 22,
+		TextColor3 = Colors.text,
+		Size = UDim2.new(1, 0, 0, 28),
+		LayoutOrder = layoutOrder,
+		Parent = parent,
+	})
+end
+
+-- Row of pips showing tier progress. Returns set(filled).
+function C.pips(parent: Instance, count: number, layoutOrder: number)
+	local row = C.frame({ Name = "Pips", Size = UDim2.new(1, 0, 0, 14), LayoutOrder = layoutOrder, Parent = parent })
+	Theme.list(row, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local list = {}
+	for i = 1, count do
+		local pip = C.frame({
+			Name = "Pip" .. i,
+			Size = UDim2.new(1 / count, -4, 0, 10),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Colors.insetDeep,
+			LayoutOrder = i,
+			Parent = row,
+		})
+		Theme.corner(pip, 999)
+		Theme.stroke(pip, Colors.line, 1, 0)
+		list[i] = pip
+	end
+	return function(filled: number)
+		for i, pip in list do
+			pip.BackgroundColor3 = if i <= filled then Colors.leaf else Colors.insetDeep
+		end
+	end
+end
+
+---------------------------------------------------------------------------
 -- Segmented selector (e.g. quantity 1 / 10 / 25). Returns { value, set }
 ---------------------------------------------------------------------------
 function C.segmented(parent: Instance, values: { number }, onChange: (number) -> (), opts: { [string]: any }?)

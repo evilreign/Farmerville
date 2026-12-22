@@ -8,7 +8,7 @@
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
---     World1 (the meadow valley, W1_...), Lasso    (Folders)
+--     World1 (the meadow valley, W1_...), Lasso, Gear   (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -19,7 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -115,7 +115,7 @@ end
 -- the mesh instead of wrapping round it.
 local OPEN_SHAPES = {
 	"W1_CaveMouth_B", "W1_Footbridge", "W1_Jetty", "W1_Pond", "W1_Rowboat", "W1_RuinArch",
-	"W1_RuinSteps", "W1_Stile", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+	"W1_RuinSteps", "W1_Stile", "W1_Train_ArchSpeed", "W1_Train_ArchStrength", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
 }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
@@ -247,11 +247,13 @@ local PREFIXES = {
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
+	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 
--- Asset packs. One imported file, W1Pack_<Name>, holds many models so there are
--- few files to import and few textures to upload (assets/blender/world1_packs.py).
+-- Asset packs. One imported file, W1Pack_<Name> or FarmPack_<Name>, holds many
+-- models so there are few files to import and few textures to upload
+-- (assets/blender/world1_packs.py and upgrade_shops.py).
 -- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
 -- ordinary models (W1_Windpump with parts Body and Fan) left in `source`.
 --
@@ -259,7 +261,16 @@ local PREFIXES = {
 -- a row along +X in alphabetical order, so the row shows which way it was turned,
 -- and it is turned back here. Every model then has its front at +Z, and carries
 -- the attribute FrontFixed.
-local PACK_PREFIX = "W1Pack_"
+local PACK_PREFIXES = { "W1Pack_", "FarmPack_" }
+
+local function isPack(name: string): boolean
+	for _, prefix in PACK_PREFIXES do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
 
 local function footprint(parts: { BasePart }): (Vector3, Vector3)
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
@@ -280,14 +291,14 @@ function Assets.splitPacks(from: Instance?): number
 	local source = from or workspace
 	local made = 0
 	for _, pack in source:GetChildren() do
-		if string.sub(pack.Name, 1, #PACK_PREFIX) ~= PACK_PREFIX then
+		if not isPack(pack.Name) then
 			continue
 		end
 		local groups: { [string]: { BasePart } } = {}
 		local names: { string } = {}
 		for _, d in pack:GetDescendants() do
 			if d:IsA("BasePart") then
-				local model = string.match(d.Name, "^(W1_.-)__")
+				local model = string.match(d.Name, "^(.-)__")
 				if model then
 					if not groups[model] then
 						groups[model] = {}
@@ -332,7 +343,7 @@ function Assets.splitPacks(from: Instance?): number
 		pack:Destroy()
 	end
 	if made > 0 then
-		print(string.format("[Farmerville] Took the World 1 packs apart into %d models", made))
+		print(string.format("[Farmerville] Took the asset packs apart into %d models", made))
 	end
 	return made
 end
