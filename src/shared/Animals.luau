@@ -33,6 +33,9 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local PenWalk = require(script.Parent.PenWalk)
+local AnimalNav = require(script.Parent.AnimalNav)
+
 local Animals = {}
 
 Animals.TAG = "FV_Animal"
@@ -279,13 +282,14 @@ local function flatYaw(from: Vector3, to: Vector3): CFrame
 end
 Animals.flatYaw = flatYaw
 
--- Server: walk or run in a straight line to `target` (Y is the ground height
--- there). The animal turns to face it, the clients animate the leg, and the
+-- Server: walk or run in a straight line to `target` (its height is worked out
+-- here). The animal turns to face it, the clients animate the leg, and the
 -- server snaps the model to the target when it arrives. Returns the travel
 -- time in seconds. `speed` defaults to the animal's natural speed for `gait`.
 function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
 	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local from = model:GetPivot().Position
+	target = Vector3.new(target.X, AnimalNav.ground(target.X, target.Z, target.Y), target.Z)
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local duration = dist / math.max(v, 0.01)
 	local yaw = flatYaw(from, target)
@@ -306,6 +310,15 @@ function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "F
 	return duration
 end
 
+-- Where along a leg an animal is now, on the ground under it, and how far
+-- through the leg (0 to 1). Server and clients both use this.
+function Animals.along(from: Vector3, to: Vector3, speed: number, start: number): (Vector3, number)
+	local dur = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude / math.max(speed, 0.01)
+	local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
+	local p = from:Lerp(to, alpha)
+	return Vector3.new(p.X, AnimalNav.ground(p.X, p.Z, p.Y), p.Z), alpha
+end
+
 -- Where an animal really is right now. While it walks, the server's own pivot
 -- stays at the start of the leg (clients slide the model along in between).
 function Animals.currentCFrame(model: Model): CFrame
@@ -314,9 +327,7 @@ function Animals.currentCFrame(model: Model): CFrame
 	local to = model:GetAttribute("MoveTo")
 	local v = model:GetAttribute("MoveSpeed")
 	if type(start) == "number" and typeof(from) == "Vector3" and typeof(to) == "Vector3" and type(v) == "number" then
-		local dur = (to - from).Magnitude / math.max(v, 0.01)
-		local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
-		return CFrame.new(from:Lerp(to, alpha)) * flatYaw(from, to)
+		return CFrame.new((Animals.along(from, to, v, start))) * flatYaw(from, to)
 	end
 	return model:GetPivot()
 end
@@ -329,39 +340,63 @@ function Animals.halt(model: Model)
 	model:PivotTo(here)
 end
 
--- Server: a calm wander inside a circle (radius in studs, centre on the
--- ground). Mostly grazing and walking, with the odd run. One task per animal
--- that sleeps between legs, so it costs nothing per frame. `groundAt` can
--- return the ground height for an XZ point (defaults to the centre's height).
+-- Server: a calm wander inside a circle (radius in studs), around everything
+-- in the way (AnimalNav). Mostly grazing and walking, with the odd run. One
+-- task per animal that sleeps between legs, so it costs nothing per frame.
 -- Returns a function that stops the wander.
-function Animals.wander(
-	model: Model,
-	centre: Vector3,
-	radius: number,
-	groundAt: ((x: number, z: number) -> number)?
-): () -> ()
+local LONGEST_LEG = 45
+function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	local rng = Random.new()
 	local running = true
+	local body = AnimalNav.body(model)
+	local middle = Vector2.new(centre.X, centre.Z)
+	local stuck = 0
+
+	-- Walks or runs somewhere in the circle. False when there is no room.
+	local function stroll(gait: "Walk" | "Run"): boolean
+		local pivot = model:GetPivot()
+		local here = Vector2.new(pivot.X, pivot.Z)
+		local look = pivot.LookVector
+		local outlines = AnimalNav.around(here.X, here.Y, LONGEST_LEG + body.side + body.spine * 2, body.height)
+		local heading, travel = PenWalk.leg(AnimalNav.walls(outlines, here), here, {
+			facing = math.atan2(look.Z, look.X),
+			side = body.side,
+			spine = body.spine,
+			speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			pick = function(): (number, number)
+				local a = rng:NextNumber(0, math.pi * 2)
+				local d = middle + Vector2.new(math.cos(a), math.sin(a)) * radius * math.sqrt(rng:NextNumber()) - here
+				return math.atan2(d.Y, d.X), math.min(d.Magnitude, LONGEST_LEG)
+			end,
+			least = 4,
+			margin = AnimalNav.PADDING,
+			stuck = stuck,
+			limit = function(h, t)
+				return AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+			end,
+		})
+		if not heading then
+			stuck += 1
+			return false
+		end
+		stuck = 0
+		local to = here + Vector2.new(math.cos(heading), math.sin(heading)) * travel
+		task.wait(Animals.moveTo(model, Vector3.new(to.X, pivot.Y, to.Y), gait) + 0.05)
+		return true
+	end
+
 	task.spawn(function()
 		task.wait(rng:NextNumber(0, 3))
 		while running and model.Parent do
 			-- Mostly walking about: a short graze now and then, brief idles,
 			-- and the odd run.
 			local roll = rng:NextNumber()
-			if roll < 0.12 then
-				Animals.setState(model, "Graze")
-				task.wait(rng:NextNumber(3, 6))
-			elseif roll < 0.3 then
+			if roll >= 0.12 and roll < 0.3 then
 				Animals.setState(model, "Idle")
 				task.wait(rng:NextNumber(1.5, 4))
-			else
-				local a = rng:NextNumber(0, math.pi * 2)
-				local r = radius * math.sqrt(rng:NextNumber())
-				local x, z = centre.X + math.cos(a) * r, centre.Z + math.sin(a) * r
-				local g = groundAt
-				local y = if g then g(x, z) else centre.Y
-				local gait: "Walk" | "Run" = if roll > 0.9 then "Run" else "Walk"
-				task.wait(Animals.moveTo(model, Vector3.new(x, y, z), gait) + 0.05)
+			elseif roll < 0.12 or not stroll(if roll > 0.9 then "Run" else "Walk") then
+				Animals.setState(model, "Graze")
+				task.wait(rng:NextNumber(3, 6))
 			end
 		end
 	end)
@@ -389,34 +424,19 @@ function Animals.demo(position: Vector3?): { Model }
 	if not centre then
 		local char = player and player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		centre = if root then root.Position + root.CFrame.LookVector * 45 else Vector3.new(0, 0, 0)
+		centre = if root then root.Position + root.CFrame.LookVector * 45 - Vector3.new(0, 3, 0) else Vector3.new(0, 0, 0)
 	end
 	local c = centre :: Vector3
 	local folder = workspace:FindFirstChild("AnimalDemo") or Instance.new("Folder")
 	folder.Name = "AnimalDemo"
 	folder.Parent = workspace
-	local ignore: { Instance } = { folder }
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(ignore, p.Character)
-		end
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true -- skip leaves, grass and other see-through decor
-	params.IgnoreWater = true
-	local function groundAt(x: number, z: number): number
-		local hit = workspace:Raycast(Vector3.new(x, c.Y + 40, z), Vector3.new(0, -120, 0), params)
-		return if hit then hit.Position.Y else c.Y - 3
-	end
 	local out = {}
 	for i, t in variants do
 		local a = (i / #variants) * math.pi * 2
 		local x, z = c.X + math.cos(a) * 20, c.Z + math.sin(a) * 20
-		local m = Animals.spawn(t, CFrame.new(x, groundAt(x, z), z) * CFrame.Angles(0, -a, 0), folder)
+		local m = Animals.spawn(t, CFrame.new(x, AnimalNav.ground(x, z, c.Y), z) * CFrame.Angles(0, -a, 0), folder)
 		if m then
-			Animals.wander(m, Vector3.new(c.X, groundAt(c.X, c.Z), c.Z), 60, groundAt)
+			Animals.wander(m, c, 60)
 			table.insert(out, m)
 		end
 	end

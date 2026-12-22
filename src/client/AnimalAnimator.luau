@@ -19,13 +19,15 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared:WaitForChild("Animals"))
+local PenWalk = require(Shared:WaitForChild("PenWalk"))
 
 local AnimalAnimator = {}
 
 local ANIMATE_DISTANCE = 200
 local CHECK_INTERVAL = 0.5 -- seconds between distance checks per animal
-local TURN_RATE = 5 -- how quickly a walking animal swings round to a new heading
+local TURN_RATE = PenWalk.TURN_RATE -- how quickly a walking animal swings round to a new heading
 local FADE = 0.25 -- seconds to blend from one clip to the next
 
 type Entry = {
@@ -229,7 +231,6 @@ local function step(dt: number)
 	end
 	local camPos = camera.CFrame.Position
 	local now = os.clock()
-	local serverNow = workspace:GetServerTimeNow()
 	for model, e in entries do
 		local override = overrides[model]
 		if now >= e.nextCheck or (override and not e.active) then
@@ -262,8 +263,7 @@ local function step(dt: number)
 			local natural = Animals.speed(e.species, state, Animals.sizeOf(model))
 			local v = (model:GetAttribute("MoveSpeed") :: number?) or natural
 			if start and from and to then
-				local dur = (to - from).Magnitude / math.max(v, 0.01)
-				local alpha = if dur > 0 then math.clamp((serverNow - start) / dur, 0, 1) else 1
+				local here, alpha = Animals.along(from, to, v, start)
 				local flatLeg = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 				if flatLeg.Magnitude > 1e-3 then
 					local want = math.atan2(-flatLeg.X, -flatLeg.Z)
@@ -272,7 +272,7 @@ local function step(dt: number)
 					local off = (want - yaw + math.pi) % (2 * math.pi) - math.pi
 					yaw += off * (1 - math.exp(-TURN_RATE * dt))
 					e.yaw = yaw
-					model:PivotTo(CFrame.new(from:Lerp(to, alpha)) * CFrame.Angles(0, yaw, 0))
+					model:PivotTo(CFrame.new(here) * CFrame.Angles(0, yaw, 0))
 				end
 				if alpha < 1 then
 					clip = state

@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChaseShared = Shared:WaitForChild("Chase")
 local Animals = require(Shared:WaitForChild("Animals"))
+local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
@@ -105,31 +106,8 @@ local function run(animal: Model, info: { [string]: any })
 	local halfLen = math.max(animalSize.X, animalSize.Z) / 2
 	local hipOffset = (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight) + root.Size.Y / 2
 
-	-- Raycasts for the ground under the runners.
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.RespectCanCollide = true
-	params.IgnoreWater = true
-	local function refreshFilter()
-		local list: { Instance } = { animal }
-		for _, p in Players:GetPlayers() do
-			if p.Character then
-				table.insert(list, p.Character)
-			end
-		end
-		for _, m in CollectionService:GetTagged(Animals.TAG) do
-			table.insert(list, m)
-		end
-		local fx = workspace:FindFirstChild("ChaseFX")
-		if fx then
-			table.insert(list, fx)
-		end
-		params.FilterDescendantsInstances = list
-	end
-	refreshFilter()
 	local function groundY(p: Vector3): number
-		local hit = workspace:Raycast(p + Vector3.new(0, 8, 0), Vector3.new(0, -24, 0), params)
-		return if hit then hit.Position.Y else p.Y
+		return AnimalNav.ground(p.X, p.Z, p.Y)
 	end
 
 	-- Character setup: no walking, no auto-turn, no touch thumbstick.
@@ -716,15 +694,6 @@ local function run(animal: Model, info: { [string]: any })
 		if not ok then
 			warn("[Farmerville] Chase stopped by an error:", err)
 			cleanup()
-		end
-	end)
-	-- Refresh the raycast filter now and then (players join, FX folders appear).
-	task.spawn(function()
-		while not done do
-			task.wait(1)
-			if not done then
-				refreshFilter()
-			end
 		end
 	end)
 end

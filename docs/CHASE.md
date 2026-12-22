@@ -135,9 +135,8 @@ the chase without that animation and warns once in the Output window.
 
 ## Multiplayer
 
-The server plans the flee path once, with raycasts around buildings and
-fences and away from the village edge and market stalls, and sends it to the
-chasing player. The server runs the animal along that path for everyone else.
+The server plans the flee path once, around everything in the way and away from
+the village edge and market stalls, and sends it to the chasing player. The server runs the animal along that path for everyone else.
 They see it bolt with the player sprinting behind, because the player's own
 client moves the character. One animal can only be chased by one player at a
 time.
