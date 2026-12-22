@@ -673,14 +673,21 @@ end
 -- Small props: raw builders draw into a parent Model at ground CFrame `g`.
 -------------------------------------------------------------------------------
 
--- A flat limestone edge stone (one loose part), partly sunk into the grass.
-local function edgeStone(parent, pos: Vector3, rng: Random): BasePart
-	local d = rng:NextNumber(1.2, 2.1)
-	local h = rng:NextNumber(0.35, 0.55)
-	local col = if rng:NextNumber() < 0.5 then vary(PAL.stoneWarm, rng, 0.02, 0.05, 0.06) else vary(PAL.rock, rng, 0.02, 0.05, 0.06)
-	local s = CY(parent, h, d, CF(pos + V3(0, h * 0.2, 0)) * ANG(rng:NextNumber(-0.12, 0.12), rng:NextNumber(0, pi), rng:NextNumber(-0.12, 0.12)), col, MAT.Limestone)
-	s.Name = "EdgeStone"
-	return s
+-- A small edge rock (a Blender rock asset), partly sunk into the grass. These
+-- used to be flat limestone discs, which read as odd round stones dotted
+-- around the map; the owner asked for real rocks. Without the Rocks assets
+-- nothing is placed. (The stepping stones of the footpaths stay round.)
+local function edgeStone(parent, pos: Vector3, rng: Random): Instance?
+	local h = rng:NextNumber(0.8, 1.4)
+	-- Rocks are nature: none in plot claims or the market (and their margins).
+	if WL.inKeepOut(pos.X, pos.Z, 0.6) then
+		return nil
+	end
+	local m = Assets.place("Rocks", rng, pos, { height = h, parent = parent, sink = h * 0.25 })
+	if m then
+		m.Name = "EdgeRock"
+	end
+	return m
 end
 
 -- Produce heaped in a container opening. cf = centre of the opening (Y up).

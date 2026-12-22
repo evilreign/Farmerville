@@ -526,6 +526,34 @@ local function barnCF(state: PlotState, barn: any): CFrame
 	return worldCF(state, barn.x, WorldLayout.GROUND_Y, barn.z, barn.yaw)
 end
 
+-- How far to raise a barn whose pivot is `cf` so that its floors sit on the
+-- drawn terrain. The plot is painted flat at Y = 0, but smooth terrain is not
+-- drawn exactly on that plane, and a barn left at 0 showed grass through its
+-- 0.4-stud floor. Samples a 5 x 5 grid over the footprint and takes the
+-- highest surface, so no ground pokes through anywhere; the floors and the
+-- foundation reach down below the pivot to close any gap on the low side.
+-- 0 when nothing can be measured (offline tests), never more than 3 studs.
+PlotService.BARN_MAX_LIFT = 3
+function PlotService.barnLift(cf: CFrame, footprint: Vector2): number
+	if not Ground.available() then
+		return 0
+	end
+	local top: number? = nil
+	for i = 0, 4 do
+		for j = 0, 4 do
+			local p = cf:PointToWorldSpace(Vector3.new((i / 4 - 0.5) * (footprint.X - 1), 0, (j / 4 - 0.5) * (footprint.Y - 1)))
+			local y = Ground.terrainY(p.X, p.Z)
+			if y and (top == nil or y > top) then
+				top = y
+			end
+		end
+	end
+	if top == nil then
+		return 0
+	end
+	return math.clamp((top :: number) - cf.Position.Y, 0, PlotService.BARN_MAX_LIFT)
+end
+
 local function spawnBarn(state: PlotState)
 	if state.barn then
 		state.barn:Destroy()
@@ -535,7 +563,11 @@ local function spawnBarn(state: PlotState)
 	local model = Models.buildBarn(data.barnTier)
 	model.Name = "Barn"
 	model:SetAttribute("Uid", "barn")
-	model:PivotTo(barnCF(state, data.barn))
+	local cf = barnCF(state, data.barn)
+	-- Lift the barn so its floors sit on the ground Roblox actually draws.
+	local lift = PlotService.barnLift(cf, Progression.barnFootprint(barnTierInfo(data)))
+	model:SetAttribute("GroundLift", lift)
+	model:PivotTo(cf + Vector3.new(0, lift, 0))
 	model.Parent = state.model
 	state.barn = model
 end
