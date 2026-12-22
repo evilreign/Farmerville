@@ -5,7 +5,12 @@
 local Config = {}
 
 -- Player stats (Player attributes "Speed" and "Strength", set by the server).
-Config.PLAYER_DEFAULTS = { speed = 10, strength = 10 }
+-- A new player's stats. There is no maximum: they can grow as far as the
+-- animals' stats do (Difficulty only looks at the ratios).
+Config.PLAYER_DEFAULTS = { speed = 1, strength = 1 }
+-- An animal whose speed or strength is more than 1 / OUTMATCHED_RATIO (2.5)
+-- times yours can't be chased at all.
+Config.OUTMATCHED_RATIO = 0.4
 
 -- Trigger: walking within this many studs of a wild animal's pivot (plus
 -- half its length) starts the chase.

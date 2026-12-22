@@ -187,6 +187,7 @@ local TUNING = {
 		struggleFront = { ahead = 3.8, lateral = 2.8, height = 4.8, fov = { 46, 36 } },
 		struggleLow = { back = 3.8, side = 2.2, height = 4.45, fov = { 48, 38 } },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
+		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
 		failWatch = { back = 4.5, side = 2, height = 2.2, time = 1.5, fov = { 50, 32 } },
 		failFace = { faceAhead = 1.2, faceUp = 1.0, front = 2.5, dist = { 6.5, 4.8 }, height = 4.6, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
@@ -696,6 +697,28 @@ SHOTS.heroRise = {
 		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e))
 		local look = centre + UP * lerp(k.lookUp[1], k.lookUp[2], e)
 		return out(pos, look, lerp(k.fov[1], k.fov[2], e), centre, centre, 0, 0.45, R * 0.5, s * k.roll * (1 - e))
+	end,
+}
+
+-- The lasso: a side-on two-shot from a little above, wide enough for the
+-- player, the rope and the whole animal. It takes the side the camera is on.
+SHOTS.lassoWide = {
+	phase = "success",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.lassoWide
+		local mid = c.p:Lerp(c.ac, 0.5)
+		local axis = flat(c.ac - c.p, c.fwd)
+		local across = axis:Cross(UP)
+		if type(m.lside) ~= "number" then
+			m.lside = if (c.camPos - mid):Dot(across) >= 0 then 1 else -1
+		end
+		local s = m.lside :: number
+		local span = (c.ac - c.p).Magnitude + c.L * 0.5 + c.H
+		local R = span * k.fit + k.extra
+		local e = smootherstep(math.min(t / k.time, 1))
+		local pos = atY(mid + across * s * R * lerp(1.12, 1, e) - axis * R * k.back, c.feet.Y + k.height + c.H * 0.4)
+		local look = mid + UP * (c.H * 0.35)
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), mid, mid, 0, 0.4, R * 0.6)
 	end,
 }
 
@@ -1278,6 +1301,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 				addTrauma(T.cheer)
 				crashZoom(Z.cheer)
 				slowMo(SM.cheer)
+			elseif name == "lassoSwing" then
+				setShot("lassoWide", B.success)
 			elseif name == "lassoThrow" then
 				addTrauma(T.cheer * 0.5)
 				kick(fovPunch, P.fail * 0.5)

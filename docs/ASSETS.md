@@ -172,6 +172,16 @@ To change them: `world1_textures.py` paints the leaves, flowers and bark, `world
 grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
 exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
 
+## Lasso rope
+
+`assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles
+end to end) and `Lasso_Loop` (the noose with its honda knot), made by
+`assets/blender/lasso.py`. The game lays copies of `Lasso_Rope` along the rope's
+curve for the lasso throw and the walk back (`src/client/Chase/RopeMesh.luau`).
+Import both, keep their names, and run `sortImported()` so they land in
+`ReplicatedStorage.Assets.Lasso`. Until then the rope is built from thin twisted
+strands of parts.
+
 ## The inventory's leather
 
 The inside of the bag behind the inventory needs no import. `assets/blender/ui.py`
