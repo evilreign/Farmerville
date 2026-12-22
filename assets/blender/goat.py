@@ -5,14 +5,17 @@
     /tmp/bvenv/bin/python assets/blender/goat.py --action     # chase-clip contact sheet only (no export)
 
 Follows assets/blender/ANIMAL_SPEC.md (adapted from cow.py / sheep.py). Size
-next to a Roblox R15 player (5.2 studs): about 2.9-3.0 studs at the back
-(withers / hip points), 3.9 long (nose to tail tip), 4.0 to the horn tips,
-1.1 wide. Authored directly in studs (SCALE = 1).
+next to a Roblox R15 player (5.2 studs): a stocky, short-legged farm goat
+(Boer / Nigerian Dwarf build), about 2.4 studs at the back (withers / hip
+points), 3.9 long (nose to tail tip), 3.45 to the horn tips, 1.1 wide; the
+legs below the belly are about 1.1 studs, a little shorter than the barrel is
+deep. Authored in studs; the legs are shortened by a smooth vertical warp of
+the leg span (see LEG_DROP).
 
 Mesh: a signed distance field (lean barrel with withers and hip points, deep
 brisket, slim upright neck, long wedge face, small horns curving back from the
 poll, a goatee beard on the jaw, ears held out sideways, a short upright tail,
-long fine legs), polygonised with surface nets, smoothed and decimated to
+short sturdy legs), polygonised with surface nets, smoothed and decimated to
 2,600 triangles. Hoof soles are cut flat at z = 0.
 
 Texture: smart-UV unwrap (face enlarged); every texel painted from its rest
@@ -45,9 +48,9 @@ Clips (24 fps, first frame == last frame, in place):
 Legs are solved with 2-bone IK every frame so planted hooves do not slide.
 
 Ground speeds (studs per second at normal playback):
-    Walk   1.92 studs/s   (24-frame loop, 1.25 stud hoof excursion, duty 0.65)
-    Run    7.71 studs/s   (14-frame loop, 1.80 stud hoof excursion, duty 0.40)
-    Flee  12.12 studs/s   (12-frame loop, 2.00 stud hoof excursion, duty 0.33)
+    Walk   1.46 studs/s   (24-frame loop, 0.95 stud hoof excursion, duty 0.65)
+    Run    5.83 studs/s   (14-frame loop, 1.36 stud hoof excursion, duty 0.40)
+    Flee   9.09 studs/s   (12-frame loop, 1.50 stud hoof excursion, duty 0.33)
 
 Orientation: the goat looks along +Y in Blender (= -Z, Roblox forward, after
 the Y-up glTF export). The animal's left side (bones *L) is at -X in Blender.
@@ -90,11 +93,11 @@ ONESHOT = {"Startle"}  # not looped: frame 0 and the last frame are both the neu
 
 # Gait parameters (excursion = how far a planted hoof travels under the body).
 # exc / lift are in studs (final size).
-WALK = dict(duty=0.65, exc=1.25, lift=0.3, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
-GRAZE = dict(spine=-3.0, chest=-12.0, chest_z=-0.1, neck=-88, neck_fwd=0.34, head=22, stretch=0.42)
-RUN = dict(duty=0.40, exc=1.8, lift=0.55, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
+WALK = dict(duty=0.65, exc=0.95, lift=0.24, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
+GRAZE = dict(spine=-1.5, chest=-3.0, chest_z=0.0, neck=-82, neck_fwd=0.2, head=18, stretch=0.36)
+RUN = dict(duty=0.40, exc=1.36, lift=0.42, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
 # Flee: springy bounding gallop with a long gathered suspension after the front pair.
-FLEE = dict(duty=0.33, exc=2.0, lift=0.75, flex=100, phase={"BL": 0.0, "BR": 0.10, "FL": 0.38, "FR": 0.48})
+FLEE = dict(duty=0.33, exc=1.5, lift=0.56, flex=100, phase={"BL": 0.0, "BR": 0.10, "FL": 0.38, "FR": 0.48})
 GAITS = {"Walk": WALK, "Run": RUN, "Flee": FLEE}
 
 
@@ -244,20 +247,41 @@ def _ss(e0, e1, x):
 	return t * t * (3 - 2 * t)
 
 
+# Short legs: everything above the belly drops by LEG_DROP, the leg span between
+# the fetlocks and the belly line is compressed smoothly (the body, head and
+# hooves keep their shape). The model is designed in the original long-legged
+# space; paint, weights and the SDF are evaluated there (unwarp), the mesh,
+# bones and clips live in final space (warp).
+LEG_DROP = 0.55
+WZ0, WZ1 = 0.18, 1.66  # compression band (design z)
+
+
+def _drop(z):
+	return z - LEG_DROP * _ss(WZ0, WZ1, z)
+
+
 def warp(P):
-	return np.asarray(P, float) * SCALE
+	Q = np.array(P, float) * SCALE
+	Q[..., 2] = _drop(Q[..., 2])
+	return Q
 
 
 def unwarp(Q):
-	return np.asarray(Q, float) / SCALE
+	P = np.array(Q, float) / SCALE
+	zf = P[..., 2].copy()
+	z = zf + LEG_DROP * _ss(WZ0, WZ1, zf)  # fixed-point (contraction, slope < 0.6)
+	for _ in range(40):
+		z = zf + LEG_DROP * _ss(WZ0, WZ1, z)
+	P[..., 2] = z
+	return P
 
 
 def final_bone_table():
 	"""bone_table() mapped to final space."""
 	return {n: (tuple(warp(h)), tuple(warp(t)), p) for n, (h, t, p) in bone_table().items()}
 
-FRONT = dict(shoulder=(0.76, 2.3), knee=(0.84, 1.0), fet=(0.78, 0.17), hoof=0.8)
-BACK = dict(shoulder=(-1.0, 2.42), knee=(-1.22, 0.92), fet=(-1.08, 0.17), hoof=-1.06)
+FRONT = dict(shoulder=(0.76, 2.3), knee=(0.84, 1.2), fet=(0.78, 0.17), hoof=0.8)
+BACK = dict(shoulder=(-1.0, 2.42), knee=(-1.22, 1.08), fet=(-1.08, 0.17), hoof=-1.06)
 HEAD_P = (0, 1.48, 3.22)  # Head bone head
 
 
@@ -1093,7 +1117,7 @@ class Animator:
 	def body_flee(b, t):
 		tau = 2 * math.pi
 		# Body pitch: nose up while the hinds push, nose down while the fronts push.
-		b["Hips"] = (Rx(9 * math.cos(tau * (t - 0.28))), st(0, 0, -0.24 + 0.18 * math.cos(tau * (t - 0.88))))
+		b["Hips"] = (Rx(9 * math.cos(tau * (t - 0.28))), st(0, 0, -0.13 + 0.13 * math.cos(tau * (t - 0.88))))
 		# Spine flexes in the gathered phase, extends in the stretched phase.
 		b["Spine"] = (Rx(-5 * math.cos(tau * (t - 0.12))), None)
 		b["Chest"] = (Rx(-4.5 * math.cos(tau * (t - 0.18))), None)
@@ -1522,18 +1546,21 @@ def verify(paths, speeds):
 			errors.append(f"{name}: {kb:.0f} KB > 1.5 MB")
 		if not 1200 <= tris <= 4500:
 			errors.append(f"{name}: {tris} triangles (want 1,200..4,500)")
-		# Size limits (studs): R15 player is ~5.2 tall; goat ~3.0 at the back, ~4.0 long, horns ~4.0.
-		if not (3.7 <= size[1] <= 4.4 and 3.8 <= size[2] <= 4.4 and 0.9 <= size[0] <= 1.6):
+		# Size limits (studs): R15 player is ~5.2 tall; stocky goat ~2.4 at the back, ~4.0 long, horns ~3.45.
+		if not (3.7 <= size[1] <= 4.4 and 3.2 <= size[2] <= 3.75 and 0.9 <= size[0] <= 1.6):
 			errors.append(f"{name}: size {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} outside the expected range")
+		back = co[(co[:, 1] > -1.2) & (co[:, 1] < 0.75), 2].max()
+		if not 2.25 <= back <= 2.55:
+			errors.append(f"{name}: back height {back:.2f} (want 2.3..2.5)")
 		ngroups = len(ob.vertex_groups)
-		rows.append((name, tris, len(bones), ngroups, " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb))
+		rows.append((name, tris, len(bones), ngroups, " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb, back))
 		# Hoof checks on the variant files (Walk and Run), plus graze muzzle height.
 		if name == f"{SPECIES}_{VARIANTS[0]}":
 			gait_checks(arm, ob, speeds, errors)
 	print()
-	print(f"{'file':18} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'KB':>6}  actions")
+	print(f"{'file':18} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'back':>5} {'KB':>6}  actions")
 	for r in rows:
-		print(f"{r[0]:18} {r[1]:5d} {r[2]:5d} {r[3]:4d} {r[5]:6.3f} {r[6][0]:6.2f} {r[6][1]:6.2f} {r[6][2]:6.2f}  {r[7]:6.0f}  {r[4]}")
+		print(f"{r[0]:18} {r[1]:5d} {r[2]:5d} {r[3]:4d} {r[5]:6.3f} {r[6][0]:6.2f} {r[6][1]:6.2f} {r[6][2]:6.2f} {r[8]:5.2f}  {r[7]:6.0f}  {r[4]}")
 	if errors:
 		print("\nERRORS:")
 		for e in errors:
@@ -1854,9 +1881,9 @@ def action_sheet(ob, arm, anim, tex_paths, out=None):
 	tiles = []
 	for clip, frames, view in ACTION_FRAMES:
 		if view == "side":
-			camera((13.0, 0.3, 2.0), (0, 0.3, 1.6), lens=42)
+			camera((13.0, 0.3, 1.8), (0, 0.3, 1.35), lens=42)
 		else:
-			camera((8.0, 9.5, 3.2), (0, 0.3, 1.4), lens=40)
+			camera((8.0, 9.5, 2.9), (0, 0.3, 1.15), lens=40)
 		for f in frames:
 			apply_basis(a2, anim.pose(clip, f))
 			p = f"/tmp/{SPECIES.lower()}_act_{clip}_{f}.png"

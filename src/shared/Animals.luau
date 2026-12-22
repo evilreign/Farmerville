@@ -91,21 +91,21 @@ Animals.SPECIES = {
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
 	-- species' rig, clips, speeds and stats.
 	Sheep = {
-		walkSpeed = 1.46,
-		runSpeed = 5.79,
-		fleeSpeed = 9.41,
+		walkSpeed = 1.2,
+		runSpeed = 4.71,
+		fleeSpeed = 8.53,
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 8, strength = 6 },
 		clipIds = {},
 	},
 	Goat = {
-		walkSpeed = 1.92,
-		runSpeed = 7.71,
-		fleeSpeed = 12.12,
+		walkSpeed = 1.46,
+		runSpeed = 5.83,
+		fleeSpeed = 9.09,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 13, strength = 9 },
+		stats = { speed = 8, strength = 9 },
 		clipIds = {},
 	},
 	Pig = {
