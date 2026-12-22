@@ -3,6 +3,21 @@
     /tmp/bvenv/bin/python assets/blender/cow.py              # textures + model + clips + checks
     /tmp/bvenv/bin/python assets/blender/cow.py --preview    # ...and the lineup / motion / action previews
     /tmp/bvenv/bin/python assets/blender/cow.py --action     # chase-clip contact sheet only (no export)
+    /tmp/bvenv/bin/python assets/blender/cow.py --bull [--preview]   # the Bull variant (Cow_Bull.glb) only
+
+Bull (`--bull`): its own heavier body on the cow's exact armature (same 24
+bone names and hierarchy, the rest pose uniformly 1.03x larger) with the same
+clips, so the Cow_<Clip>.glb clip files play on it (checked after export by
+playing every Cow clip file on the re-imported bull). About 4.75 studs at the
+crest, 7.6 long including the tail, 4.85 to the horns, deep brisket,
+muscular crest over the withers and neck, big horns sweeping out and forward,
+a brass nose ring, no udder, dark brown-black coat. Writes
+Animals/Cow_Bull.glb (all clips), textures/Cow_Bull.png and
+previews/cow_bull_*.png; it writes no clip files and leaves the four cow
+variants untouched (without the flag the output is byte-identical to before).
+Bull ground speeds: its own clips 2.00 / 8.36 / 12.94 studs/s (Walk / Run /
+Flee, same as the cow); the shared Cow clips played on the 1.03x skeleton
+give about 2.06 / 8.61 / 13.33 studs/s.
 
 Follows assets/blender/ANIMAL_SPEC.md, except for size: the cow is built at
 real size next to a Roblox R15 player (about 5.2 studs tall):
@@ -85,7 +100,14 @@ OUT_TEX = os.path.join(ROOT, "textures")
 OUT_PREV = os.path.join(ROOT, "previews")
 
 SPECIES = "Cow"
-VARIANTS = ["Holstein", "Brown", "Highland", "Belted"]
+# `--bull` builds the Bull variant instead: its own heavier body and texture on
+# the same 24-bone armature (same names, hierarchy and rest pose, uniformly
+# BULL_K larger), with the same procedural clips. The four cow variants are
+# not affected by the flag.
+BULL = "--bull" in sys.argv
+BULL_K = 1.03
+VARIANTS = ["Bull"] if BULL else ["Holstein", "Brown", "Highland", "Belted"]
+PREFIX = "cow_bull" if BULL else "cow"  # preview file names
 FPS = 24
 TEX = 512
 VOXEL = 0.02
@@ -247,7 +269,7 @@ SIDES = {"L": -1.0, "R": 1.0}  # the animal's left is -X (it faces +Y)
 # look; bones are placed with `warp`. All warps are smooth and monotone.
 # ---------------------------------------------------------------------------
 
-SCALE = 1.72  # uniform design -> studs
+SCALE = 1.72 * (BULL_K if BULL else 1.0)  # uniform design -> studs
 HEAD_S = 0.88  # head size relative to the design
 HEAD_C = np.array([0.0, 1.38, 2.0])  # head pivot (Head bone head, design)
 BODY_SY = 1.14  # body length stretch
@@ -386,6 +408,8 @@ def const_w(**kw):
 
 
 def build_parts():
+	if BULL:
+		return build_parts_bull()
 	B = bone_table()
 	parts = []
 	add = parts.append
@@ -458,6 +482,102 @@ def build_parts():
 			add(Part("hoof" + fb + s, (lambda hc: lambda P: sd_hoof(P, hc))(hc), 0.04,
 				(lambda lo, ho: lambda P: {ho: smoothstep(0.24, 0.17, P[:, 2]), lo: 1 - smoothstep(0.24, 0.17, P[:, 2])})(lo, ho), "hoof"))
 	return parts
+
+
+def build_parts_bull():
+	"""The bull: same skeleton, heavier body. Deep brisket and shoulders, a
+	muscular crest over the withers and neck, a broad short-faced head with a
+	curly poll, big horns sweeping out and forward, a nose ring, no udder."""
+	B = bone_table()
+	parts = []
+	add = parts.append
+
+	def crest_w(P):
+		t = smoothstep(0.75, 1.25, P[:, 1])
+		return {"Chest": 1 - t, "Neck": t}
+	# Torso: front-heavy barrel, lean loins, a smaller rump.
+	add(Part("barrel", lambda P: sd_roundbox(P, (0, -0.08, 1.54), (0.6, 1.04, 0.6), 0.44), 0, torso_w, "torso"))
+	add(Part("belly", lambda P: sd_ellipsoid(P, (0, 0.02, 1.28), (0.64, 0.86, 0.44)), 0.25, torso_w, "torso"))
+	add(Part("brisket", lambda P: sd_ellipsoid(P, (0, 0.66, 1.3), (0.56, 0.48, 0.5)), 0.25, torso_w, "torso"))
+	add(Part("withers", lambda P: sd_ellipsoid(P, (0, 0.56, 2.0), (0.52, 0.55, 0.32)), 0.2, torso_w, "torso"))
+	add(Part("crest", lambda P: sd_ellipsoid(P, (0, 0.82, 2.12), (0.42, 0.56, 0.3), rot_x_np(-12)), 0.2, crest_w, "torso"))
+	add(Part("hipbump", lambda P: sd_ellipsoid(P, (0, -0.78, 1.98), (0.46, 0.36, 0.2)), 0.15, torso_w, "torso"))
+	for s, sx in SIDES.items():
+		add(Part("shoulder" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.26, 0.46, 0.46)))((sx * 0.44, 0.6, 1.62)), 0.2, torso_w, "torso"))
+	# Thick, short neck and a deep dewlap.
+	na, nb = (0, 0.7, 1.62), (0, 1.33, 1.96)
+
+	def neck_w(P):
+		t = seg_t(P, na, nb)
+		wc = np.clip(1 - t / 0.45, 0, 1)
+		wh = np.clip((t - 0.8) / 0.2, 0, 1) * 0.5
+		return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
+	add(Part("neck", lambda P: sd_roundcone(P, na, nb, 0.56, 0.42), 0.14, neck_w, "torso"))
+	add(Part("dewlap", lambda P: sd_ellipsoid(P, (0, 1.02, 1.44), (0.24, 0.34, 0.26)), 0.14,
+		lambda P: {"Neck": smoothstep(0.95, 1.3, P[:, 1]), "Chest": 1 - smoothstep(0.95, 1.3, P[:, 1])}, "torso"))
+	# Head: broad, short face; wide muzzle; a curly poll between the horns.
+	add(Part("skull", lambda P: sd_roundbox(P, (0, 1.57, 2.06), (0.42, 0.34, 0.34), 0.27), 0.12, head_w, "head"))
+	add(Part("muzzle", lambda P: sd_roundbox(P, (0, 1.96, 1.8), (0.34, 0.23, 0.23), 0.2), 0.14, head_w, "head"))
+	add(Part("fringe", lambda P: sd_ellipsoid(P, (0, 1.72, 2.36), (0.32, 0.18, 0.12)), 0.08, head_w, "fringe"))
+	for s, sx in SIDES.items():
+		# Horns: thick at the base, sweeping out, then forward and up.
+		h0, h1, h2, h3 = (sx * 0.3, 1.52, 2.3), (sx * 0.62, 1.48, 2.34), (sx * 0.86, 1.64, 2.42), (sx * 0.8, 1.98, 2.54)
+		add(Part("horn" + s, (lambda h0, h1, h2, h3: lambda P: np.minimum.reduce([
+			sd_roundcone(P, h0, h1, 0.11, 0.08), sd_roundcone(P, h1, h2, 0.08, 0.058), sd_roundcone(P, h2, h3, 0.058, 0.03)]))(h0, h1, h2, h3),
+			0.05, const_w(Head=1), "horn"))
+		ea = Vector(B["Ear" + s][0])
+		eb = Vector(B["Ear" + s][1])
+		erot = rot_z(sx * 8) @ rot_y(sx * 22)
+		ec = (sx * 0.58, 1.46, 2.1)
+		add(Part("ear" + s, (lambda ec, erot: lambda P: sd_ellipsoid(P, ec, (0.19, 0.065, 0.1), erot))(ec, erot), 0.04,
+			(lambda a, b, bn: lambda P: (lambda t: {bn: smoothstep(0.0, 0.35, t), "Head": 1 - smoothstep(0.0, 0.35, t)})(seg_t(P, a, b)))(ea, eb, "Ear" + s),
+			"ear"))
+	# Nose ring through the septum (brass, painted).
+	add(Part("ring", lambda P: sd_torus_y(P, (0, 2.21, 1.7), 0.095, 0.032), 0.01, const_w(Head=1), "ring"))
+	# Tail: thin rope with a tuft.
+	t0, t1, t2, t3 = B["Tail1"][0], B["Tail1"][1], B["Tail2"][1], B["Tail3"][1]
+	add(Part("tail1", lambda P: sd_roundcone(P, t0, t1, 0.08, 0.058), 0.06, chain_w(t0, t1, "Tail1", parent="Hips", child="Tail2"), "tail"))
+	add(Part("tail2", lambda P: sd_roundcone(P, t1, t2, 0.058, 0.052), 0.03, chain_w(t1, t2, "Tail2", parent="Tail1", child="Tail3"), "tail"))
+	add(Part("tail3", lambda P: sd_roundcone(P, t2, t3, 0.052, 0.05), 0.03, chain_w(t2, t3, "Tail3", parent="Tail2"), "tail"))
+	add(Part("tuft", lambda P: sd_ellipsoid(P, (0, -1.28, 0.97), (0.11, 0.11, 0.18)), 0.05, const_w(Tail3=1), "tuft"))
+	# Legs: heavier forearms and gaskins.
+	for s, sx in SIDES.items():
+		x = sx * LEG_X
+		for fb, L, par, r_top in (("F", FRONT, "Chest", 0.25), ("B", BACK, "Hips", 0.28)):
+			n = f"Leg{fb}{s}_"
+			sh = (x, *L["shoulder"])
+			kn = (x, *L["knee"])
+			fe = (x, *L["fet"])
+			up, lo, ho = n + "Upper", n + "Lower", n + "Hoof"
+			if fb == "B":
+				add(Part("thigh" + s, (lambda c: lambda P: sd_ellipsoid(P, c, (0.27, 0.42, 0.42)))((x * 1.05, -0.68, 1.3)), 0.12,
+					const_w(**{par: 0.6, up: 0.4}), "torso"))
+
+			def upper_w(P, sh=sh, kn=kn, par=par, up=up, lo=lo):
+				t = seg_t(P, sh, kn)
+				wp = np.clip(1 - t / 0.45, 0, 1)
+				wl = 0.5 * np.clip((t - 0.8) / 0.2, 0, 1)
+				return {par: wp, up: 1 - wp - wl, lo: wl}
+			add(Part("upper" + fb + s, (lambda sh, kn, r: lambda P: sd_roundcone(P, sh, kn, r, 0.175))(sh, kn, r_top), 0.17, upper_w, "leg"))
+			add(Part("lower" + fb + s, (lambda kn, fe: lambda P: sd_roundcone(P, kn, fe, 0.165, 0.135))(kn, fe), 0.06,
+				chain_w(kn, fe, lo, parent=up, child=ho, top=0.25, bottom=0.25), "leg"))
+			hc = (x, L["hoof"], 0.08)
+			add(Part("hoof" + fb + s, (lambda hc: lambda P: sd_hoof(P, hc))(hc), 0.04,
+				(lambda lo, ho: lambda P: {ho: smoothstep(0.24, 0.17, P[:, 2]), lo: 1 - smoothstep(0.24, 0.17, P[:, 2])})(lo, ho), "hoof"))
+	return parts
+
+
+def rot_x_np(deg):
+	a = math.radians(deg)
+	c, s = math.cos(a), math.sin(a)
+	return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def sd_torus_y(P, c, R, r):
+	"""Torus with its axis along Y (a ring seen face-on from the front)."""
+	q = P - np.asarray(c)
+	d = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2) - R
+	return np.sqrt(d * d + q[:, 1] ** 2) - r
 
 
 def full_sdf(parts, P):
@@ -716,6 +836,8 @@ def feature_points(parts):
 
 def paint(parts, P, N, variant):
 	"""Paint every texel from its rest position and normal."""
+	if variant == "Bull":
+		return paint_bull(parts, P, N)
 	n = len(P)
 	x, y, z = P[:, 0], P[:, 1], P[:, 2]
 	ax = np.abs(x)
@@ -837,6 +959,87 @@ def paint(parts, P, N, variant):
 	# Tail tuft.
 	tuft = (region == "tuft") | ((region == "tail") & (z < 1.12))
 	col = np.where(tuft[:, None], tuft_c * (0.92 + 0.12 * smoothstep(0.8, 1.1, z))[:, None], col)
+	return np.clip(col, 0, 1)
+
+
+def paint_bull(parts, P, N):
+	"""Deep brown-black coat with a warm sheen on the crest and back, a curly
+	poll, slate muzzle, ivory horns with dark tips and a brass nose ring."""
+	n = len(P)
+	x, y, z = P[:, 0], P[:, 1], P[:, 2]
+	ax = np.abs(x)
+	nz = N[:, 2]
+	D = np.stack([p.sdf(P) for p in parts], 1)
+	region = np.array([p.region for p in parts])[np.argmin(D, 1)]
+	pname = np.array([p.name for p in parts])[np.argmin(D, 1)]
+	fp = feature_points(parts)
+
+	def soft_ell(c, r, edge=0.25):
+		q = _len((P - np.asarray(c)) / np.asarray(r))
+		return smoothstep(1 + edge, 1 - edge, q)
+
+	is_leg = np.isin(region, ["leg", "hoof"])
+	is_head = np.isin(region, ["head", "fringe", "ear", "horn", "ring"]) | (y > 1.45) & (z > 1.45)
+	col = np.tile(rgb(46, 33, 30), (n, 1))
+	# Warm chestnut sheen over the crest, withers and back; deeper belly and legs.
+	sheen = smoothstep(0.1, 0.9, nz) * smoothstep(1.6, 2.1, z)
+	col = mix(col, rgb(108, 74, 54), 0.6 * sheen)
+	col = mix(col, rgb(92, 64, 50), 0.35 * soft_ell((0, 0.8, 2.1), (0.6, 0.7, 0.4), 0.3))
+	col = mix(col, rgb(40, 32, 32), 0.5 * smoothstep(1.1, 0.75, z) * (~is_leg))
+	col = mix(col, rgb(44, 34, 34), 0.45 * is_leg * smoothstep(0.9, 0.4, z))
+	# Soft muscle strokes on the shoulders and neck (painterly, low contrast).
+	f = (y * 4.2 + 0.3 * np.sin(7 * z + 5 * ax)) % 1.0
+	stroke = smoothstep(0.0, 0.25, f) * (1 - f) * smoothstep(0.2, 0.7, y) * smoothstep(1.4, 1.9, z) * (region == "torso")
+	col = col * (1.0 + 0.1 * stroke)[:, None]
+	# Curly poll: lighter rings of curls between the horns.
+	poll = (pname == "fringe") | (soft_ell((0, 1.72, 2.34), (0.34, 0.22, 0.16), 0.2) > 0.5)
+	curl = 0.5 + 0.5 * np.sin(38 * x) * np.sin(34 * y + 20 * z)
+	col = np.where(poll[:, None], mix(rgb(96, 68, 52), rgb(128, 92, 66), 0.6 * curl), col)
+
+	shade = 0.92 + 0.1 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
+	col = col * shade[:, None]
+
+	# Muzzle: slate-grey pad, darker nostrils.
+	muzzle_c = rgb(104, 92, 96)
+	pad = soft_ell((0, 2.14, 1.82), (0.37, 0.17, 0.24), 0.2) * is_head
+	col = mix(col, muzzle_c, pad)
+	for sx in (-1, 1):
+		nost = soft_ell((sx * 0.13, 2.18, 1.84), (0.055, 0.08, 0.04), 0.3) * is_head
+		col = mix(col, muzzle_c * 0.5, nost)
+	mouth = soft_ell((0, 2.1, 1.66), (0.24, 0.12, 0.012), 0.6) * is_head
+	col = mix(col, muzzle_c * 0.6, 0.6 * mouth)
+
+	# Eyes with a faint warm rim so they read on the dark coat.
+	for s in SIDES:
+		c = fp["eye" + s]
+		rim = soft_ell(c, (0.085, 0.115, 0.125), 0.12)
+		col = mix(col, rgb(120, 84, 66), 0.6 * rim)
+		e = soft_ell(c, (0.06, 0.085, 0.095), 0.12)
+		col = mix(col, rgb(26, 20, 22), e)
+		hl = soft_ell(c + np.array([0, 0.03, 0.035]), (0.04, 0.025, 0.025), 0.3)
+		col = mix(col, rgb(252, 250, 246), hl * e)
+
+	ear = (region == "ear")
+	inner = ear * smoothstep(0.2, 0.6, N[:, 1]) * smoothstep(0.62, 0.5, _len(np.stack([ax - 0.62, (y - 1.46) * 1.6, (z - 2.08) * 1.4], 1)) * 3.2)
+	col = mix(col, rgb(160, 110, 104), 0.8 * inner)
+
+	# Horns: ivory with a soft caramel base and a dark tip (by length along the horn).
+	horn = (region == "horn")
+	hb = np.stack([ax - 0.3, y - 1.52, z - 2.3], 1)
+	along = _len(hb) / 0.8
+	hc = mix(rgb(214, 190, 150), rgb(246, 238, 216), smoothstep(0.05, 0.35, along))
+	hc = mix(hc, rgb(70, 58, 54), smoothstep(0.7, 1.0, along))
+	col = np.where(horn[:, None], hc, col)
+
+	# Brass nose ring.
+	ring = (region == "ring")
+	col = np.where(ring[:, None], mix(rgb(176, 132, 58), rgb(236, 200, 112), smoothstep(-0.2, 0.8, nz)), col)
+
+	hoof = smoothstep(0.215, 0.185, z)
+	col = mix(col, rgb(76, 68, 66) * (0.9 + 0.15 * smoothstep(0, 0.2, z))[:, None], hoof)
+
+	tuft = (region == "tuft") | ((region == "tail") & (z < 1.12))
+	col = np.where(tuft[:, None], rgb(36, 28, 28) * (0.92 + 0.12 * smoothstep(0.8, 1.1, z))[:, None], col)
 	return np.clip(col, 0, 1)
 
 
@@ -1476,9 +1679,10 @@ def remove_actions():
 
 def export_all(ob, arm, mat, anim, tex_paths):
 	paths = []
-	# Clip files: Holstein texture, exactly one action each.
+	# Clip files: Holstein texture, exactly one action each. The bull plays
+	# these same Cow_<Clip> files, so it writes no clip files of its own.
 	set_variant_image(mat, tex_paths[VARIANTS[0]])
-	for clip in CLIPS:
+	for clip in ([] if BULL else CLIPS):
 		remove_actions()
 		anim.make_action(clip)
 		paths.append(export(os.path.join(OUT_CLIPS, f"{SPECIES}_{clip}.glb"), arm, ob))
@@ -1564,13 +1768,17 @@ def verify(paths, speeds):
 		if not 1500 <= tris <= 3500:
 			errors.append(f"{name}: {tris} triangles (want 1,500..3,500)")
 		# Size limits (studs): R15 player is ~5.2 tall; cow ~7 long, ~4.1 at the back, horns ~4.8.
-		if not (6.4 <= size[1] <= 7.8 and 4.4 <= size[2] <= 5.2 and 2.0 <= size[0] <= 3.2):
+		# Bull: ~4.7 at the back, ~7.4 nose to rump, horns ~5.1.
+		lim = (6.9, 8.3, 4.8, 5.5, 2.3, 3.6) if BULL else (6.4, 7.8, 4.4, 5.2, 2.0, 3.2)
+		if not (lim[0] <= size[1] <= lim[1] and lim[2] <= size[2] <= lim[3] and lim[4] <= size[0] <= lim[5]):
 			errors.append(f"{name}: size {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} outside the expected range")
 		ngroups = len(ob.vertex_groups)
 		rows.append((name, tris, len(bones), ngroups, " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb))
 		# Hoof checks on the variant files (Walk and Run), plus graze muzzle height.
 		if name == f"{SPECIES}_{VARIANTS[0]}":
 			gait_checks(arm, ob, speeds, errors)
+	if BULL and paths:
+		cow_clips_on_bull(paths[0], errors)
 	print()
 	print(f"{'file':18} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'KB':>6}  actions")
 	for r in rows:
@@ -1582,6 +1790,46 @@ def verify(paths, speeds):
 		raise SystemExit(1)
 	print("\nall checks passed")
 	return rows
+
+
+def cow_clips_on_bull(bull_path, errors):
+	"""Play every Clips/Cow_<Clip>.glb (exported from the cow) on the re-imported
+	bull: the clips must bind (same bone names) and keep the hooves on the ground."""
+	clear_scene()
+	bpy.ops.import_scene.gltf(filepath=bull_path)
+	arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
+	ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
+	bull_bones = {b.name for b in arm.data.bones}
+	print("\nCow clips on the bull:")
+	for clip in CLIPS:
+		path = os.path.join(OUT_CLIPS, f"{SPECIES}_{clip}.glb")
+		if not os.path.exists(path):
+			errors.append(f"cow clip file missing: {path}")
+			continue
+		objs, acts = set(bpy.data.objects), set(bpy.data.actions)
+		bpy.ops.import_scene.gltf(filepath=path)
+		new = [o for o in bpy.data.objects if o not in objs]
+		cow_bones = {b.name for o in new if o.type == "ARMATURE" for b in o.data.bones}
+		for o in new:
+			bpy.data.objects.remove(o)
+		act = [a for a in bpy.data.actions if a not in acts][0]
+		if cow_bones != bull_bones:
+			errors.append(f"Cow_{clip}: bone names differ from the bull's ({sorted(cow_bones ^ bull_bones)})")
+		ad = arm.animation_data or arm.animation_data_create()
+		ad.action = act
+		if hasattr(ad, "action_slot") and act.slots:
+			ad.action_slot = act.slots[0]
+		lows = []
+		for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1):
+			bpy.context.scene.frame_set(f)
+			lows.append(eval_verts(ob)[:, 2].min())
+		print(f"  Cow_{clip:10s} lowest z {min(lows):+.3f}, highest frame-min {max(lows):+.3f}")
+		if min(lows) < (-0.15 if clip == "Run" else -0.1):
+			errors.append(f"Cow_{clip} on the bull: mesh below ground ({min(lows):.3f})")
+		if clip in ("Idle", "Walk", "Graze", "Exhausted") and max(lows) > 0.06:
+			errors.append(f"Cow_{clip} on the bull: hooves leave the ground ({max(lows):.3f})")
+		ad.action = None
+	print()
 
 
 def gait_checks(arm, ob, speeds, errors):
@@ -1676,7 +1924,7 @@ def setup_render(res, samples=20):
 	sc.cycles.use_denoising = True
 	sc.cycles.max_bounces = 4
 	sc.render.threads_mode = "FIXED"
-	sc.render.threads = 2
+	sc.render.threads = 1
 	sc.render.resolution_x, sc.render.resolution_y = res
 	sc.render.resolution_percentage = 100
 	sc.view_settings.view_transform = "Standard"
@@ -1824,48 +2072,53 @@ def previews(ob, arm, anim, tex_paths, extra=False):
 	setup_render((1600, 640), 24)
 	cows = []
 	xs = [-4.8 * k, -1.6 * k, 1.6 * k, 4.8 * k]
-	for i, v in enumerate(VARIANTS):
+	lineup = [(v, -130) for v in VARIANTS]
+	if BULL:
+		# One variant: three-quarter front, side and three-quarter rear views.
+		xs = [-4.6 * k, 0.2 * k, 5.0 * k]
+		lineup = [(VARIANTS[0], a) for a in (-130, -90, -35)]
+	for i, (v, ang) in enumerate(lineup):
 		a2, b2 = variant_copy(ob, arm, tex_paths[v], v)
 		a2.location = (xs[i], 0, 0)
-		a2.rotation_euler = (0, 0, math.radians(-130))
+		a2.rotation_euler = (0, 0, math.radians(ang))
 		apply_basis(a2, {})
 		cows.append((a2, b2))
 	camera((0.6 * k, -20 * k, 3.2 * k), (0.6 * k, 0, 1.25 * k), lens=45)
-	render(os.path.join(OUT_PREV, "cow_lineup.png"))
+	render(os.path.join(OUT_PREV, f"{PREFIX}_lineup.png"))
 	for a2, b2 in cows:
 		bpy.data.objects.remove(b2)
 		bpy.data.objects.remove(a2)
 	# Motion contact sheet: 4 Walk frames on top, 4 Run frames below (side view).
 	tiles = []
-	a2, b2 = variant_copy(ob, arm, tex_paths["Holstein"], "M")
+	a2, b2 = variant_copy(ob, arm, tex_paths[VARIANTS[0]], "M")
 	sc.render.resolution_x, sc.render.resolution_y = 400, 320
 	camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.15 * k), lens=50)
 	frames = [("Walk", f) for f in (0, 6, 12, 18)] + [("Run", f) for f in (0, 4, 7, 11)]
 	for clip, f in frames:
 		apply_basis(a2, anim.pose(clip, f))
-		p = f"/tmp/cow_tile_{clip}_{f}.png"
+		p = f"/tmp/{PREFIX}_tile_{clip}_{f}.png"
 		render(p)
 		tiles.append(p)
-	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, "cow_motion.png"))
+	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, f"{PREFIX}_motion.png"))
 	# Graze: side and three-quarter views, two moments of the loop.
 	tiles = []
 	for f in (0, 48):
 		apply_basis(a2, anim.pose("Graze", f))
 		camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.0 * k), lens=50)
-		p = f"/tmp/cow_graze_side_{f}.png"
+		p = f"/tmp/{PREFIX}_graze_side_{f}.png"
 		render(p)
 		tiles.append(p)
 		camera((6.0 * k, 7.5 * k, 2.6 * k), (0, 0.6 * k, 0.9 * k), lens=50)
-		p = f"/tmp/cow_graze_34_{f}.png"
+		p = f"/tmp/{PREFIX}_graze_34_{f}.png"
 		render(p)
 		tiles.append(p)
-	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, "cow_graze.png"))
+	grid_tiles(tiles, 400, 320, 4, os.path.join(OUT_PREV, f"{PREFIX}_graze.png"))
 	# Scale shot: the cow beside a 5.2-stud capsule player (not exported).
 	apply_basis(a2, {})
 	player = capsule_player(0.0, 6.4)
 	sc.render.resolution_x, sc.render.resolution_y = 960, 540
 	camera((19.0, 1.9, 2.8), (0.0, 1.9, 2.4), lens=50)
-	render(os.path.join(OUT_PREV, "cow_scale.png"))
+	render(os.path.join(OUT_PREV, f"{PREFIX}_scale.png"))
 	bpy.data.objects.remove(player)
 	if extra:
 		# Debug renders (not committed): close-ups and the other clips.
@@ -1873,12 +2126,12 @@ def previews(ob, arm, anim, tex_paths, extra=False):
 		camera((9.5 * k, 0.35 * k, 1.25 * k), (0, 0.35 * k, 1.15 * k), lens=50)
 		for clip, f in (("Graze", 0), ("Idle", 0)):
 			apply_basis(a2, anim.pose(clip, f))
-			render(f"/tmp/cow_side_{clip}.png")
+			render(f"/tmp/{PREFIX}_side_{clip}.png")
 		apply_basis(a2, {})
 		camera((3.2 * k, 5.2 * k, 2.6 * k), (0, 1.5 * k, 1.6 * k), lens=50)
-		render("/tmp/cow_face.png")
+		render(f"/tmp/{PREFIX}_face.png")
 		camera((-4.5 * k, -6.5 * k, 3.0 * k), (0, -0.2 * k, 1.0 * k), lens=45)
-		render("/tmp/cow_rear.png")
+		render(f"/tmp/{PREFIX}_rear.png")
 
 
 ACTION_FRAMES = [
@@ -1895,7 +2148,7 @@ def action_sheet(ob, arm, anim, tex_paths, out=None):
 	for o in (ob, arm):
 		o.hide_render = True
 	setup_render((360, 270), 14)
-	a2, b2 = variant_copy(ob, arm, tex_paths["Holstein"], "A")
+	a2, b2 = variant_copy(ob, arm, tex_paths[VARIANTS[0]], "A")
 	tiles = []
 	for clip, frames, view in ACTION_FRAMES:
 		if view == "side":
@@ -1904,10 +2157,10 @@ def action_sheet(ob, arm, anim, tex_paths, out=None):
 			camera((11.5, 13.5, 4.2), (0, 0.4, 1.9), lens=40)
 		for f in frames:
 			apply_basis(a2, anim.pose(clip, f))
-			p = f"/tmp/cow_act_{clip}_{f}.png"
+			p = f"/tmp/{PREFIX}_act_{clip}_{f}.png"
 			render(p)
 			tiles.append(p)
-	grid_tiles(tiles, 360, 270, 5, out or os.path.join(OUT_PREV, "cow_action.png"))
+	grid_tiles(tiles, 360, 270, 5, out or os.path.join(OUT_PREV, f"{PREFIX}_action.png"))
 	bpy.data.objects.remove(b2)
 	bpy.data.objects.remove(a2)
 

@@ -70,6 +70,60 @@ Root                      at the origin, on the ground
 23 bones. A species may add a few extra bones (horse and cow add `Jaw` under `Head`) but must keep all
 of these names.
 
+## Other body plans
+
+**Four-legged animals of any size** (sheep, goat, pig, buffalo, donkey,
+llama, rabbit, frog) use the armature above. A species may leave out bones
+it doesn't have (a frog has no ears or tail) and may add a few (`Jaw`,
+`Hump`, extra tail or ear bones). `Root`, `Hips` and `Head` are always
+required: the game uses Hips -> Head to find which way the animal faces.
+Hopping animals keep the same names; their back legs are just long.
+
+**Birds** (chicken, duck, turkey, ostrich, emu) use this armature:
+
+```
+Root                      at the origin, on the ground
+└─ Hips
+   ├─ Spine
+   │  └─ Chest
+   │     ├─ Neck ─ Neck2 ─ Head ─ Jaw (lower beak)
+   │     ├─ WingL_Upper ─ WingL_Lower
+   │     └─ WingR_Upper ─ WingR_Lower
+   ├─ LegL_Upper ─ LegL_Lower ─ LegL_Foot ─ LegL_Toe
+   ├─ LegR_Upper ─ LegR_Lower ─ LegR_Foot ─ LegR_Toe
+   └─ Tail1 ─ Tail2
+```
+
+(Long-necked birds may add `Neck3`.) Bird knees bend so the lower leg
+(tarsus) angles back-down from the ankle joint, like a real bird.
+
+**Variants with a different body** (bull for the cow, hog for the pig) share
+their species' armature and clips exactly (same bone names and nearly the
+same rest pose) so the species' clips play on them; only the mesh and
+texture differ. They are exported as variant files of that species
+(`Cow_Bull.glb`, `Pig_Hog.glb`).
+
+## Sizes next to a Roblox player (5.2 studs)
+
+Small animals are a little bigger than life so they read well in a game.
+
+| Species | Size (studs) |
+|---|---|
+| Chicken | 1.8 to the top of the comb |
+| Duck | 1.6 to the top of the head |
+| Turkey | 2.8 to the top of the head |
+| Rabbit | 1.3 at the back, ears up about 2.1 |
+| Frog | 0.9 tall sitting, 1.5 long |
+| Sheep | 3.0 at the back, 4.3 long |
+| Goat | 3.0 at the back, 4.1 long, horns to about 4.2 |
+| Pig | 2.7 at the back, 4.6 long; Hog (boar) 3.2 at the back, tusks |
+| Buffalo (American bison) | 5.6 at the hump, 8.6 long |
+| Bull | about 4.7 at the back, 7.4 long, big horns, no udder |
+| Donkey | 4.0 at the withers, ears about 6.1 |
+| Llama | 4.6 at the back, 6.9 to the ear tips |
+| Ostrich | 7.8 to the top of the head, 4.4 at the back |
+| Emu | 5.4 to the top of the head |
+
 ## Clips (action names, exact)
 
 24 fps, all loop seamlessly (first frame == last frame) except `Startle`, in place
@@ -86,7 +140,7 @@ of these names.
 | `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
 | `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |
 
-Hooves on the ground must not slide: report the ground speed (studs per
+Feet on the ground must not slide (for hoppers, the feet stay planted between hops): report the ground speed (studs per
 second at the clip's normal playback rate) for Walk and Run so the game can
 match movement speed. Print them at the end of the run and write them in the
 script's docstring.
