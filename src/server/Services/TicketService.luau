@@ -1,41 +1,80 @@
--- TicketService: zone tickets. Buying them from the ticket seller, and taking
+-- TicketService: zone tickets. Buying them from the ticket seller, and using
 -- one when a player walks into a zone.
 --
---   TicketService.trySpend(player, worldId, zoneId) -> (ok, message?)
---       Checks for and removes one ticket without yielding, so two crossings
---       can never use the same ticket. message is ready to show the player.
---   TicketService.count(player, worldId, zoneId) -> number
---   TicketService.refund(player, worldId, zoneId)   entry failed after a spend
---   TicketService.load(player)   sets the attributes once the data is loaded
+-- One ticket is one trip. It covers its own zone and every zone before it, and
+-- lasts until the player is back in the hub or leaves the world. Entering a
+-- zone uses the lowest ticket that covers it. Going on to a zone that ticket
+-- doesn't cover uses a better one and gives the first one back.
+-- Admins never run out, but see the same messages.
 --
--- The Player attributes TicketsZone1, TicketsZone2 and TicketsZone3 mirror the
--- World 1 tickets, so the client can open a zone barrier without asking.
+--   TicketService.trySpend(player, worldId, zoneId) -> (ok, message?)
+--       Lets a player into a zone, using a ticket unless this trip already
+--       covers it, and tells the player which one. Never yields, so two
+--       crossings can't use the same ticket. message says why not.
+--   TicketService.endTrip(player)               back in the hub, or gone
+--   TicketService.count(player, worldId, zoneId) -> number
+--   TicketService.onSale(worldId, zoneId) -> boolean   open, and really built
+--   TicketService.load(player)      sets the attributes once the data is loaded
+--   TicketService.release(player)   the player left
+--
+-- The Player attributes TicketsZone1, TicketsZone2, ... are above 0 when the
+-- player may walk into that World 1 zone now, so the client can open a barrier
+-- without asking.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
 
+local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
 
 local TicketService = {}
 
-local ATTRIBUTE_WORLD = 1
+local BARRIER_WORLD = 1 -- the world with zone barriers
+local BARRIER_TAG = "W1_Barrier" -- a part with the attribute Zone, one for each zone built
+
+-- The ticket each player is travelling on. ticketZone is nil when nothing was
+-- taken for it (admins).
+type Trip = { worldId: number, covers: number, ticketZone: number? }
+local trips: { [any]: Trip } = {}
+
+local function coveredZone(player: any, worldId: number): number
+	local trip = trips[player]
+	return if trip and trip.worldId == worldId then trip.covers else 0
+end
+
+-- The lowest zone, from zoneId on, that the player has a ticket for.
+local function ticketFor(tickets: { [string]: number }, worldId: number, zoneId: number): number?
+	local best: number? = nil
+	for _, zone in (Worlds.get(worldId) :: Worlds.World).zones do
+		if zone.id >= zoneId and (tickets[Worlds.ticketKey(worldId, zone.id)] or 0) > 0 and (not best or zone.id < best) then
+			best = zone.id
+		end
+	end
+	return best
+end
 
 local function syncAttributes(player: any, tickets: { [string]: number })
-	if typeof(player) ~= "Instance" then
-		return
-	end
-	for _, zone in (Worlds.get(ATTRIBUTE_WORLD) :: Worlds.World).zones do
-		player:SetAttribute("TicketsZone" .. zone.id, tickets[Worlds.ticketKey(ATTRIBUTE_WORLD, zone.id)] or 0)
+	local admin = AdminList.isAdmin(player)
+	local covered = coveredZone(player, BARRIER_WORLD)
+	for _, zone in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
+		local usable = if admin or covered >= zone.id then 1 else 0
+		for _, other in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
+			if other.id >= zone.id then
+				usable += tickets[Worlds.ticketKey(BARRIER_WORLD, other.id)] or 0
+			end
+		end
+		player:SetAttribute("TicketsZone" .. zone.id, usable)
 	end
 end
 
-local function change(player: any, data: any, key: string, by: number)
+local function change(data: any, worldId: number, zoneId: number, by: number)
+	local key = Worlds.ticketKey(worldId, zoneId)
 	local count = (data.tickets[key] or 0) + by
 	data.tickets[key] = if count > 0 then count else nil
-	syncAttributes(player, data.tickets)
 end
 
 function TicketService.load(player: any)
@@ -45,9 +84,38 @@ function TicketService.load(player: any)
 	end
 end
 
+function TicketService.release(player: any)
+	trips[player] = nil
+end
+
+function TicketService.endTrip(player: any)
+	if trips[player] then
+		trips[player] = nil
+		TicketService.load(player)
+	end
+end
+
 function TicketService.count(player: any, worldId: number, zoneId: number): number
 	local data = PlayerData.get(player)
 	return data and data.tickets[Worlds.ticketKey(worldId, zoneId)] or 0
+end
+
+-- A place baked with an older World 1 has fewer zones: never sell a ticket to
+-- one that isn't there.
+function TicketService.onSale(worldId: number, zoneId: number): boolean
+	local zone = Worlds.zone(worldId, zoneId)
+	if not (zone and zone.open and TravelService.isReady(worldId)) then
+		return false
+	end
+	if worldId ~= BARRIER_WORLD then
+		return true
+	end
+	for _, barrier in CollectionService:GetTagged(BARRIER_TAG) do
+		if barrier:GetAttribute("Zone") == zoneId and barrier:IsDescendantOf(workspace) then
+			return true
+		end
+	end
+	return false
 end
 
 function TicketService.trySpend(player: any, worldId: number, zoneId: number): (boolean, string?)
@@ -59,22 +127,35 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	if not data then
 		return false, "Your farm is still loading. Try again in a moment."
 	end
-	if TicketService.count(player, worldId, zoneId) < 1 then
+	if coveredZone(player, worldId) >= zoneId then
+		return true, nil
+	end
+
+	if AdminList.isAdmin(player) then
+		trips[player] = { worldId = worldId, covers = zoneId }
+		syncAttributes(player, data.tickets)
+		Net.notify(player, string.format("You used a %s ticket.", zone.name), "success")
+		return true, nil
+	end
+
+	local use = ticketFor(data.tickets, worldId, zoneId)
+	if not use then
 		return false, string.format("You need a %s ticket. Buy one from %s beside the portal.", zone.name, Worlds.TICKET_SELLER.name)
 	end
-	change(player, data, Worlds.ticketKey(worldId, zoneId), -1)
+	local message = string.format("You used a %s ticket.", (Worlds.zone(worldId, use) :: Worlds.Zone).name)
+	change(data, worldId, use, -1)
+	local before = trips[player]
+	if before and before.worldId == worldId and before.ticketZone then
+		-- Still the same trip, so it only costs the better ticket.
+		change(data, worldId, before.ticketZone, 1)
+		message ..= string.format(" You got your %s ticket back.", (Worlds.zone(worldId, before.ticketZone) :: Worlds.Zone).name)
+	end
+	trips[player] = { worldId = worldId, covers = use, ticketZone = use }
+	syncAttributes(player, data.tickets)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
+	Net.notify(player, message, "success")
 	return true, nil
-end
-
-function TicketService.refund(player: any, worldId: number, zoneId: number)
-	local data = PlayerData.get(player)
-	if data and Worlds.zone(worldId, zoneId) and Worlds.ticketTotal(data.tickets) < Worlds.MAX_TICKETS then
-		change(player, data, Worlds.ticketKey(worldId, zoneId), 1)
-		PlayerData.markDirty(player)
-		Net.pushState(player)
-	end
 end
 
 Net.register("BuyTicket", function(player, payload)
@@ -84,7 +165,10 @@ Net.register("BuyTicket", function(player, payload)
 	if not zone then
 		return Net.fail("That ticket doesn't exist.")
 	end
-	if not (zone.open and TravelService.isReady(worldId)) then
+	if AdminList.isAdmin(player) then
+		return Net.fail("Admins have unlimited tickets.")
+	end
+	if not TicketService.onSale(worldId :: number, zoneId :: number) then
 		return Net.fail(zone.name .. " isn't open yet, so its tickets aren't on sale.")
 	end
 	local data = PlayerData.get(player)
@@ -95,7 +179,8 @@ Net.register("BuyTicket", function(player, payload)
 		return Net.fail("You need " .. zone.price - data.coins .. " more coins.")
 	end
 	data.coins -= zone.price
-	change(player, data, Worlds.ticketKey(worldId :: number, zoneId :: number), 1)
+	change(data, worldId :: number, zoneId :: number, 1)
+	syncAttributes(player, data.tickets)
 	return { ok = true }
 end)
 
@@ -103,13 +188,24 @@ function TicketService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.tickets = table.clone(data.tickets)
+		state.ticketsOnSale = {}
+		for _, world in Worlds.LIST do
+			for _, zone in world.zones do
+				state.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] = TicketService.onSale(world.id, zone.id)
+			end
+		end
 	end)
 	-- World 1's zone barriers ask us for a ticket when someone walks in.
 	local module = script.Parent:FindFirstChild("World1Service")
 	if module then
 		local World1Service = require(module) :: any
 		World1Service.setTicketGate(function(player: any, zoneId: number)
-			return TicketService.trySpend(player, ATTRIBUTE_WORLD, zoneId)
+			return TicketService.trySpend(player, BARRIER_WORLD, zoneId)
+		end)
+		World1Service.LeftZone.Event:Connect(function(player: any)
+			if (World1Service.zoneOf(player) or 0) == 0 then
+				TicketService.endTrip(player)
+			end
 		end)
 	end
 end

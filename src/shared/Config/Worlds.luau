@@ -2,10 +2,11 @@
 -- The worlds behind the portal, their zones and the tickets that open them.
 --
 -- World 0 is the farm world (the market and the plots). The other worlds are
--- areas of the same place, reached through the portal. A zone's barrier takes
--- one of that zone's tickets each time a player walks in (TicketService).
+-- areas of the same place, reached through the portal. One ticket is good for one
+-- trip, into its zone and every zone before it (TicketService).
 --
--- To open a new world or zone, set open = true. Prices are placeholders:
+-- To open a new world or zone, set open = true. A World 1 zone only goes on
+-- sale once its barrier is built too, whatever open says. Prices are placeholders:
 -- change them here and nowhere else.
 
 export type Zone = {
@@ -33,7 +34,7 @@ Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
 Worlds.TICKET_SELLER = {
 	name = "Tilly",
 	title = "Zone Tickets",
-	tagline = "One ticket gets you into a zone once. You can carry 3 at a time.",
+	tagline = "One ticket is one trip, into its zone and all zones before it. You can carry 3.",
 	accent = Color3.fromRGB(96, 156, 208),
 }
 
@@ -55,9 +56,10 @@ Worlds.LIST = {
 		open = true,
 		color = Color3.fromRGB(112, 184, 92),
 		zones = {
-			{ id = 1, name = "Zone 1", price = 500, open = true, blurb = "The meadow valley" },
-			{ id = 2, name = "Zone 2", price = 2500, open = false, blurb = "Further into the wild" },
-			{ id = 3, name = "Zone 3", price = 10000, open = false, blurb = "Where few have been" },
+			{ id = 1, name = "Zone 1", price = 500, open = true, blurb = "Clover Meadow" },
+			{ id = 2, name = "Zone 2", price = 2500, open = true, blurb = "Willow Brook" },
+			{ id = 3, name = "Zone 3", price = 10000, open = true, blurb = "Mossy Ruins" },
+			{ id = 4, name = "Zone 4", price = 40000, open = true, blurb = "Windy Highlands" },
 		},
 	},
 	{

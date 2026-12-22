@@ -26,6 +26,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
@@ -117,7 +118,14 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 - There is no action for using a ticket. The zone barrier's server code calls
   `TicketService.trySpend(player, worldId, zoneId)` as the player walks in.
-- The Player attributes `TicketsZone1` to `TicketsZone3` mirror the World 1 tickets.
+- One ticket is one trip, into its zone and every zone before it, until the player is
+  back in the hub or leaves World 1. Entering uses the lowest ticket that covers the
+  zone. Going deeper than it covers uses a better ticket and gives the first one back.
+- Admins (`src/server/Admins.luau`) have unlimited tickets and see the same messages.
+- The Player attributes `TicketsZone1` to `TicketsZone4` are above 0 when the player may
+  walk into that World 1 zone now.
+- A zone's tickets are on sale when `open` is true in `Worlds.luau` and a part tagged
+  `W1_Barrier` with that number in its `Zone` attribute exists.
 - `TravelService.onTravel(fn)` runs `fn(player, fromWorldId, toWorldId)` just before a
   player changes world, through the portal or the Home and Market buttons.
 - Portals are Models tagged `FV_WorldPortal` with the attribute `WorldId`, in
