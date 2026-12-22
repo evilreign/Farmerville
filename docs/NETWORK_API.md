@@ -162,3 +162,11 @@ Placed animals are Models in `Workspace.FarmAnimals` with the attributes `Animal
 growth; these three update every 5 seconds), `Penned` and `Loose`. A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
+
+## Training minigames (docs/TRAINING.md)
+
+| action | payload | extra result fields |
+|---|---|---|
+| `TrainBegin` | `{ kind: "strength" \| "speed", station, tier }` within reach of that station | `token, seed, tier` |
+| `TrainResult` | `{ token, inputs }` strength: the steps at which the button changed. speed: `step, action, step, action...` (1 left, 2 right, 3 jump) | `won, stars, score, detail, gained, level, limit, levelsGained, atLimit` |
+| `TrainCancel` | `{ token }` | – |

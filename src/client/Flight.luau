@@ -22,6 +22,7 @@
 -- character's own idle animation keeps playing so it hovers naturally. On
 -- landing the humanoid is put back into Freefall and lands normally. Death,
 -- respawn, sitting and removal all switch flight off cleanly.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -255,7 +256,7 @@ function Flight.setEnabled(on: boolean)
 		Flight.Changed:Fire(false, fast)
 		return
 	end
-	if not allowed then
+	if not allowed or Players.LocalPlayer:GetAttribute("InMinigame") then
 		return
 	end
 	local character, humanoid, root = getCharacterParts()

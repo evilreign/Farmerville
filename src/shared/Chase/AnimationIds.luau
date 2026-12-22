@@ -25,4 +25,11 @@ return {
 	Chase_Fail = 0,
 	LevelUp_Strength = 0,
 	LevelUp_Speed = 0,
+	Train_Brace = 0,
+	Train_Haul = 0,
+	Train_Heave = 0,
+	Train_Topple = 0,
+	Train_Tired = 0,
+	Train_Set = 0,
+	Train_Hurdle = 0,
 } :: { [string]: number }

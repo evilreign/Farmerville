@@ -115,7 +115,7 @@ end
 -- the mesh instead of wrapping round it.
 local OPEN_SHAPES = {
 	"W1_CaveMouth_B", "W1_Footbridge", "W1_Jetty", "W1_Pond", "W1_Rowboat", "W1_RuinArch",
-	"W1_RuinSteps", "W1_Stile", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+	"W1_RuinSteps", "W1_Stile", "W1_Train_ArchSpeed", "W1_Train_ArchStrength", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
 }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't

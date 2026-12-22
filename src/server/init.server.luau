@@ -70,6 +70,7 @@ local TravelService = require(Services.TravelService)
 local TicketService = require(Services.TicketService)
 local World1Service = require(Services.World1Service)
 local UpgradeService = require(Services.UpgradeService)
+local TrainingService = require(Services.TrainingService)
 
 PlayerData.start()
 ShopService.init()
@@ -87,6 +88,8 @@ TicketService.start()
 UpgradeService.start()
 timed("Portals", require(script.World.Portal).ensure)
 timed("Upgrade shops", require(script.World.UpgradeShops).ensure)
+timed("Training grounds", require(script.World.Training).ensure)
+TrainingService.start()
 timed("World 1 animals", World1Service.start)
 
 -------------------------------------------------------------------------------

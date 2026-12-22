@@ -13,6 +13,7 @@
 -- countryside between the market and the farms.
 
 local PathNetwork = require(script.Parent.PathNetwork)
+local TrainingLayout = require(script.Parent.TrainingLayout)
 
 local WorldLayout = {}
 
@@ -77,6 +78,9 @@ WorldLayout.MARKET_ANNEXES = {
 	{ x = WorldLayout.PORTAL_SPOT.X, z = WorldLayout.PORTAL_SPOT.Z, radius = WorldLayout.PORTAL_RADIUS },
 	{ x = WorldLayout.UPGRADE_SHOP_CFRAME.X, z = WorldLayout.UPGRADE_SHOP_CFRAME.Z, radius = 20 },
 	{ x = WorldLayout.TRAINING_SHOP_CFRAME.X, z = WorldLayout.TRAINING_SHOP_CFRAME.Z, radius = 17 },
+	-- The training grounds (TrainingLayout.luau).
+	{ x = TrainingLayout.YARD_CFRAME.Position.X, z = TrainingLayout.YARD_CFRAME.Position.Z, radius = TrainingLayout.YARD_RADIUS },
+	{ x = TrainingLayout.TRACK_CFRAME.Position.X, z = TrainingLayout.TRACK_CFRAME.Position.Z, radius = TrainingLayout.TRACK_RADIUS },
 } :: { Annex }
 
 export type PlotInfo = {
@@ -241,6 +245,8 @@ for _, p in paths do
 	table.insert(pathLines, { points = p.points, width = p.width })
 end
 table.insert(pathLines, { points = WorldLayout.MARKET_RING, width = WorldLayout.MARKET_LANE_WIDTH })
+-- The race track is dirt too, so the terrain paints it like a path.
+table.insert(pathLines, { points = TrainingLayout.TRACK_POINTS, width = TrainingLayout.TRACK_WIDTH })
 local pathQuery = buildIndex(pathLines)
 
 -- Distance from (x, z) to the nearest path EDGE (negative = on the path). Huge if far away.
@@ -270,7 +276,7 @@ function WorldLayout.distanceToPlot(x: number, z: number): (number, number)
 end
 
 -- Distance from the market's outer edge (outside of the market lane) or from the
--- nearest circle in MARKET_ANNEXES (the portal, the upgrade and training shops),
+-- nearest circle in MARKET_ANNEXES (portal, shops, training grounds),
 -- whichever is nearer. Negative = inside. Everything that keeps clear of the
 -- market keeps clear of those too.
 function WorldLayout.distanceToMarket(x: number, z: number): number
