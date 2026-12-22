@@ -2,8 +2,8 @@
 -- AnimalNav: what the world looks like to a walking animal, wild, loose, on a
 -- farm or in a chase. It answers two questions:
 --
---   * How high is the ground here? The terrain, plus flat things lying on it
---     (paths, paving). Never the top of a tree, rock, trough or roof.
+--   * How high is the ground here? The terrain or a barn's floor, plus flat
+--     things lying on it (paths, paving). Never the top of a tree, rock, trough or roof.
 --   * What is in the way? Everything solid, and bushes. Animals walk through
 --     flowers and grass, and nothing else.
 --
@@ -60,10 +60,27 @@ solidOnly.FilterType = Enum.RaycastFilterType.Exclude
 solidOnly.RespectCanCollide = true
 solidOnly.IgnoreWater = true
 
+-- Barn floors lie up to a few studs above the terrain (PlotService raises the
+-- barn and gives its ground floor this tag).
+AnimalNav.FLOOR_TAG = "FV_BarnFloor"
+local FLOOR_REACH = 6
+local floorOnly = RaycastParams.new()
+floorOnly.FilterType = Enum.RaycastFilterType.Include
+local function refreshFloors()
+	floorOnly.FilterDescendantsInstances = CollectionService:GetTagged(AnimalNav.FLOOR_TAG)
+end
+refreshFloors()
+CollectionService:GetInstanceAddedSignal(AnimalNav.FLOOR_TAG):Connect(refreshFloors)
+CollectionService:GetInstanceRemovedSignal(AnimalNav.FLOOR_TAG):Connect(refreshFloors)
+
 function AnimalNav.ground(x: number, z: number, fallback: number): number
 	local y = Ground.terrainY(x, z)
 	if not y then
 		return fallback
+	end
+	local floor = workspace:Raycast(Vector3.new(x, y + FLOOR_REACH, z), Vector3.new(0, -FLOOR_REACH, 0), floorOnly)
+	if floor then
+		y = floor.Position.Y
 	end
 	-- Something flat on top of it?
 	local hit = workspace:Raycast(Vector3.new(x, y + AnimalNav.STEP_UP, z), Vector3.new(0, -AnimalNav.STEP_UP, 0), solidOnly)
@@ -202,7 +219,7 @@ local function obstacle(part: BasePart, height: number): Outline?
 	local solid = part.CanCollide
 	if not (category and PASSABLE[category]) and (solid or category == "Bushes" or category == "Trees") then
 		local at = part.Position
-		local y = Ground.terrainY(at.X, at.Z) or (at.Y - Ground.boxHeight(part.CFrame, part.Size) / 2)
+		local y = AnimalNav.ground(at.X, at.Z, at.Y - Ground.boxHeight(part.CFrame, part.Size) / 2)
 		local top = at.Y + Ground.boxHeight(part.CFrame, part.Size) / 2
 		local step = if category then ASSET_STEP else AnimalNav.STEP_UP
 		if top > y + step then

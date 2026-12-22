@@ -195,6 +195,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   never cross it.
 - At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
+- The inside of the barn works like a closed fence, doorways included. It has
+  room for twice the ground the barn takes up (`src/shared/BarnPen.luau`), and
+  the animals in it move along with it. A gate in each doorway lets players
+  through (`BarnGateService`, `src/client/BarnGates.luau`).
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
 - Hunger, thirst and growing only run while the owner is in the game and the
