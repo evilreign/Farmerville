@@ -1,8 +1,7 @@
--- AdminService: the admin panel's server side. Every action checks the list in
--- src/server/Admins.luau here, whatever the client sends.
+-- AdminService: the admin panel's server side. Every action checks AdminList
+-- (src/server/Admins.luau) here, whatever the client sends.
 --
 --   AdminService.start()           after ChaseService
---   AdminService.isAdmin(player)
 --
 -- PlayerState.isAdmin tells the client to show the Admin button and allow
 -- flying (src/client/UI/AdminPanel.luau, src/client/Flight.luau).
@@ -11,6 +10,9 @@
 --   AdminSpawnAnimals {}  100 wild animals around you
 --   AdminClearAnimals {}  removes the ones spawned that way
 --   AdminAddCoins {}      +100,000 coins for you
+--   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
+--                         Off sets your Player attribute BattlesOff, which the
+--                         chase reads; it lasts until you turn it on or leave
 --
 -- Characters are moved by their own client, so hiding the button can't stop a
 -- cheater from flying. The server therefore watches everyone who isn't an
@@ -19,7 +21,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
-local Admins = require(script.Parent.Parent.Admins)
+local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -35,24 +37,15 @@ local GROUND_REACH = 14 -- studs below the character that count as standing or j
 local MAX_AIR_TIME = 4 -- seconds; a real fall from 500 studs takes about 2.3
 local FIND_GROUND = 5000
 
-local allowed: { [string]: boolean } = {}
-for _, name in Admins do
-	allowed[string.lower(name)] = true
-end
-
-function AdminService.isAdmin(player: any): boolean
-	return allowed[string.lower(player.Name)] == true
-end
-
 -------------------------------------------------------------------------------
 -- Requests
 -------------------------------------------------------------------------------
-local function register(action: string, handler: (any) -> any)
-	Net.register(action, function(player)
-		if not AdminService.isAdmin(player) then
+local function register(action: string, handler: (any, any) -> any)
+	Net.register(action, function(player, payload)
+		if not AdminList.isAdmin(player) then
 			return Net.fail("Admins only.")
 		end
-		return handler(player)
+		return handler(player, payload)
 	end)
 end
 
@@ -86,6 +79,14 @@ local function addCoins(player: any)
 	return { ok = true, coins = AdminService.COINS }
 end
 
+local function setBattles(player: any, payload: any)
+	if type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	player:SetAttribute("BattlesOff", if payload.on then nil else true)
+	return { ok = true, noStateChange = true }
+end
+
 -------------------------------------------------------------------------------
 -- No flying for anyone else
 -------------------------------------------------------------------------------
@@ -105,7 +106,7 @@ local function watch(player: Player, now: number)
 	local root = rootOf(player)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if
-		AdminService.isAdmin(player)
+		AdminList.isAdmin(player)
 		or not character
 		or not root
 		or not humanoid
@@ -145,8 +146,9 @@ function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
+	register("AdminSetBattles", setBattles)
 	Net.addStateProvider(function(player, state)
-		state.isAdmin = AdminService.isAdmin(player)
+		state.isAdmin = AdminList.isAdmin(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		airborneSince[player] = nil
