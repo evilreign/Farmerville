@@ -43,7 +43,10 @@ local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local AnimalService = require(script.Parent.AnimalService)
 local ChaseService = require(script.Parent.ChaseService)
-local WaterService = require(script.Parent.WaterService)
+-- Troughs and their water. Until that service is in the game, animals just
+-- find nothing to drink.
+local waterModule = script.Parent:FindFirstChild("WaterService")
+local WaterService: any = if waterModule then require(waterModule) :: any else nil
 
 local FarmAnimalService = {}
 
@@ -295,7 +298,7 @@ end
 -- full. False when there is nothing to drink or no way to it.
 local function drink(a: Animal, p: Vector2, pen: any): boolean
 	local troughs = {}
-	for _, t in WaterService.troughs(a.player) do
+	for _, t in (if WaterService then WaterService.troughs(a.player) else {}) do
 		if t.penKey == pen.key and t.water > 0 then
 			table.insert(troughs, t)
 		end
