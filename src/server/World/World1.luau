@@ -290,6 +290,8 @@ local function importTurn(template: Instance): number
 end
 
 -- Puts one asset at a local point, turned so its front (+Z) faces `yaw`.
+local bringToLife: (Model) -> ()
+
 local function put(template: Instance?, folder: string, x: number, z: number, yaw: number, scale: number?, sink: number?): Model?
 	if not template then
 		return nil
@@ -297,7 +299,40 @@ local function put(template: Instance?, folder: string, x: number, z: number, ya
 	local at = Layout.toWorld(x, groundY(x, z) - (sink or 0), z)
 	local model = Assets.spawn(template, CFrame.new(at) * CFrame.Angles(0, yaw + importTurn(template), 0), scale, folders[folder])
 	World1.stats[folder] = (World1.stats[folder] or 0) + 1
+	if folder == "Props" then
+		bringToLife(model)
+	end
 	return model
+end
+
+local function lamp(part: BasePart, color: Color3, range: number, brightness: number?)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = brightness or 1
+	light.Shadows = false
+	light.Parent = part
+end
+
+-- Props with moving or glowing parts: the windpump's fan turns, lanterns light up.
+function bringToLife(model: Model)
+	for _, d in model:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		if d.Name == "Glow" then
+			lamp(d, Color3.fromRGB(255, 206, 134), 16)
+		elseif d.Name == "Fan" then
+			local fan = Build.model("FanSpin")
+			fan.WorldPivot = CFrame.new(d.Position) * model:GetPivot().Rotation
+			fan:SetAttribute("SpinAxis", Vector3.zAxis)
+			fan:SetAttribute("SpinSpeed", 40)
+			fan:AddTag("FV_Spin")
+			d.CanCollide = false
+			d.Parent = fan
+			fan.Parent = model
+		end
+	end
 end
 
 local function new(name: string): Instance?
@@ -338,6 +373,7 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 
 local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
+	local green = tunnel.kind == "B"
 	local at = tunnel.void + Vector3.new(0, 7, 0)
 	local frame = CFrame.lookAt(at, at + tunnel.inward)
 	local source = Build.part({
@@ -351,7 +387,9 @@ local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
 	local mist = Instance.new("ParticleEmitter")
 	mist.Name = "Mist"
 	mist.Texture = SMOKE
-	mist.Color = ColorSequence.new(Color3.fromRGB(24, 16, 40), Color3.fromRGB(58, 44, 92))
+	mist.Color = if green
+		then ColorSequence.new(Color3.fromRGB(12, 32, 22), Color3.fromRGB(40, 88, 60))
+		else ColorSequence.new(Color3.fromRGB(24, 16, 40), Color3.fromRGB(58, 44, 92))
 	mist.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.3, 0.72),
@@ -368,7 +406,7 @@ local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
 	local motes = Instance.new("ParticleEmitter")
 	motes.Name = "Motes"
 	motes.Texture = SPARKLE
-	motes.Color = ColorSequence.new(Color3.fromRGB(176, 150, 255))
+	motes.Color = ColorSequence.new(if green then Color3.fromRGB(170, 255, 170) else Color3.fromRGB(176, 150, 255))
 	motes.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.4, 0.25),
@@ -432,12 +470,8 @@ local function buildTunnels(rng: Random)
 					spin:AddTag("FV_Spin")
 					spin.Parent = model
 				elseif d:IsA("BasePart") and d.Name == "Glow" then
-					local light = Instance.new("PointLight")
-					light.Color = Color3.fromRGB(140, 200, 255)
-					light.Range = 14
-					light.Brightness = 0.8
-					light.Shadows = false
-					light.Parent = d
+					local amber = template.Name == "W1_CaveMouth_B"
+					lamp(d, if amber then Color3.fromRGB(255, 190, 110) else Color3.fromRGB(140, 200, 255), 14, 0.8)
 				end
 			end
 			holder = model
@@ -648,11 +682,7 @@ local function buildGate(zone: Layout.Zone)
 		gate.Name = "Gate_" .. zone.id
 		for _, d in gate:GetDescendants() do
 			if d:IsA("BasePart") and d.Name == "Glow" then
-				local light = Instance.new("PointLight")
-				light.Color = Color3.fromRGB(255, 214, 150)
-				light.Range = 18
-				light.Shadows = false
-				light.Parent = d
+				lamp(d, Color3.fromRGB(255, 214, 150), 18)
 			end
 		end
 		-- The board's front, whatever way the importer turned the mesh: a thin
@@ -857,7 +887,9 @@ local function plant(rng: Random)
 			end
 		end)
 		scatter(80, 1.6, nil, function(x, z)
-			put(choose(look.tufts, rng), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.5))
+			local kind = choose(look.tufts, rng)
+			local size = if kind and kind.Name == "W1_CloverPatch" then 0.65 else 1
+			put(kind, "Plants", x, z, spin(), size * rng:NextNumber(0.9, 1.5))
 		end)
 	end
 end
