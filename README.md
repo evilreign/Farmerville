@@ -71,6 +71,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), six water troughs, Golden Grain Food Co. (feeders now; food arrives with the animals) and the Builder's Yard (paths, hedges, trees). Plot expansions and barn upgrades are in the My Farm panel (**U**).
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
+- **Training grounds** (`docs/TRAINING.md`): two minigames west of the market. Pull stumps for Strength, race a rooster for Speed.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).
 - **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 

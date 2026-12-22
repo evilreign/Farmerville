@@ -172,6 +172,13 @@ To change them: `world1_textures.py` paints the leaves, flowers and bark, `world
 grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
 exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
 
+### The training grounds pack
+
+`assets/World1/W1Pack_Training.glb` is one more pack: the 14 models of the strength yard and
+the race track, 16 meshes that share one texture. Import it the same way, run `sortAssets()`
+(with all seven packs it now says 78 models), then `bake()` again so the world uses them. Until
+then plain shapes stand in. `assets/blender/training.py` makes it. See [TRAINING.md](TRAINING.md).
+
 ## Lasso rope
 
 `assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles

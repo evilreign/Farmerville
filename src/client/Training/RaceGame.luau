@@ -1,0 +1,255 @@
+--!strict
+-- The rooster race on screen. The rules are Shared/Training/RoosterRace; this
+-- reads the keys, steps them, and moves the player, the rooster and the camera.
+-- The obstacles exist only on the racer's own screen, so any number of players
+-- can race at once.
+--
+--   RaceGame.run(session, seed, tier) -> inputs?, won   (yields; nil = dropped)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local AnimalNav = require(Shared.AnimalNav)
+local Config = require(Shared.Training.Config)
+local RoosterRace = require(Shared.Training.RoosterRace)
+local Models = require(Shared.Training.Models)
+local Layout = require(Shared.Config.TrainingLayout)
+local AnimationInfo = require(Shared.Chase.AnimationInfo)
+
+local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
+local Input = require(script.Parent.Input)
+local Session = require(script.Parent.Session)
+local TrainingUI = require(script.Parent.TrainingUI)
+
+local RaceGame = {}
+
+local SHOW_AHEAD = 170 -- studs of track with obstacles on it
+local SHOW_BEHIND = 14
+local JUMP_HEIGHT = 4.6
+local OUTRO = 1.8
+local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Corn" }
+local MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
+local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
+
+local function smooth(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+function RaceGame.run(session: Session.Session, seed: number, tierIndex: number): ({ number }?, boolean)
+	local tier = Config.ROOSTERS[tierIndex]
+	local sim = RoosterRace.new(seed, tierIndex)
+	local inputs: { number } = {}
+	local queue: { number } = {}
+	local bar = TrainingUI.raceBar(tier.name)
+	session.maid:give(bar.destroy)
+
+	local groundY = AnimalNav.ground(Layout.trackAt(0).Position.X, Layout.trackAt(0).Position.Z, 0)
+	local function at(s: number, offset: number): CFrame
+		return Layout.trackAt(s, offset) + Vector3.new(0, groundY, 0)
+	end
+
+	-- The rooster ------------------------------------------------------------
+	local rooster = Animals.build(tier.variant, tier.size)
+	if rooster then
+		local model = rooster :: Model
+		model.Name = "RaceRooster"
+		model:PivotTo(at(0, Layout.ROOSTER_OFFSET))
+		model.Parent = session.folder
+		model:AddTag(Animals.TAG)
+		local natural = Animals.speed("Chicken", "Flee", tier.size)
+		AnimalAnimator.setOverride(model, function()
+			if sim.tick == 0 or sim.done or sim.rooster >= RoosterRace.DISTANCE then
+				return "Idle", 1
+			end
+			return "Flee", math.min(tier.speed / natural, MAX_LEG_RATE)
+		end)
+		session.maid:give(function()
+			AnimalAnimator.setOverride(model, nil)
+		end)
+	end
+
+	-- Input ------------------------------------------------------------------
+	local function on(action: number): (boolean) -> ()
+		return function(down)
+			if down and #queue < 3 and not sim.done then
+				table.insert(queue, action)
+			end
+		end
+	end
+	local K = Enum.KeyCode
+	session.maid:give(Input.bind({
+		{ name = "Left", keys = { K.A, K.Left, K.DPadLeft }, on = on(RoosterRace.LEFT) },
+		{ name = "Right", keys = { K.D, K.Right, K.DPadRight }, on = on(RoosterRace.RIGHT) },
+		{ name = "Jump", keys = { K.Space, K.W, K.Up, K.ButtonA }, on = on(RoosterRace.JUMP) },
+	}))
+	Input.hold(bar.left, on(RoosterRace.LEFT))
+	Input.hold(bar.right, on(RoosterRace.RIGHT))
+	Input.hold(bar.jump, on(RoosterRace.JUMP))
+
+	-- Obstacles --------------------------------------------------------------
+	local shown: { [number]: Model } = {}
+	local nextShown = 1
+	local knocked: { [number]: number } = {} -- index -> when it was hit
+	local clock = 0
+	local function showObstacles(s: number)
+		while true do
+			local o = sim.obstacles[nextShown]
+			if not o or o.s > s + SHOW_AHEAD then
+				break
+			end
+			local cf = at(o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
+			local model = Models.spawn(MODEL[o.kind], cf, nil, session.folder)
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide = false
+				end
+			end
+			shown[o.index] = model
+			nextShown += 1
+		end
+		for i, model in shown do
+			local o = sim.obstacles[i]
+			if o.s < s - SHOW_BEHIND then
+				model:Destroy()
+				shown[i] = nil
+				continue
+			end
+			local hitAt = knocked[i]
+			if o.kind == "corn" then
+				local spot = at(o.s, Layout.laneOffset(o.lane))
+				model:PivotTo(spot * CFrame.new(0, 1.2 + math.sin(clock * 3 + i) * 0.3, 0) * CFrame.Angles(0, clock * 2.4, 0))
+			elseif hitAt and o.kind ~= "mud" then
+				local t = math.min((clock - hitAt) / 0.5, 1)
+				local spot = at(o.s + t * 6, Layout.laneOffset(o.lane))
+				model:PivotTo(spot * CFrame.new(0, math.sin(t * math.pi) * 2, 0) * CFrame.Angles(-t * math.pi / 2, math.pi, 0))
+			end
+		end
+	end
+
+	local pace = (AnimationInfo.Chase_Sprint and AnimationInfo.Chase_Sprint.groundSpeed) or 13.5
+	local function sprint(fade: number?)
+		session:play("Chase_Sprint", fade, math.clamp(sim.v / pace, 0.5, 2.2))
+	end
+
+	local function handle(event: RoosterRace.Event)
+		local here = session.root.Position - Vector3.new(0, session.feet, 0)
+		local kind = event.kind
+		local o = event.obstacle
+		if kind == "jump" then
+			session:play("Train_Hurdle", 0.06)
+		elseif kind == "land" then
+			session:puff(here, 5, 1.4)
+			sprint(0.08)
+		elseif kind == "corn" and o then
+			local model = shown[o.index]
+			if model then
+				model:Destroy()
+				shown[o.index] = nil
+			end
+			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, Color3.fromRGB(255, 216, 100))
+			TrainingUI.pop(bar.root, "CORN BOOST!", Color3.fromRGB(255, 220, 120), 0.3, 0.5)
+		elseif kind == "perfect" then
+			TrainingUI.pop(bar.root, "PERFECT JUMP!", GOOD, 0.3, 0.5)
+		elseif o and (kind == "hurdle" or kind == "bale" or kind == "mud") then
+			knocked[o.index] = clock
+			session:overlay("Chase_Stumble")
+			session:puff(here, 16, 2.6, if kind == "bale" then Color3.fromRGB(238, 208, 120) else nil)
+			TrainingUI.pop(bar.root, if kind == "bale" then "OOF!" elseif kind == "mud" then "SPLAT!" else "CLONK!", BAD, 0.3, 0.5)
+		end
+	end
+
+	-- The race ---------------------------------------------------------------
+	local count = Config.COUNTDOWN + 1
+	local behind = 0
+	local over, coast = 0, 0
+	local prevS, prevLane, prevRooster = 0, sim.lanePos, 0
+	local lastLap = 1
+	local fov = session.camera.FieldOfView
+	session:play("Train_Set", 0.3)
+	showObstacles(0)
+
+	local ok = session:run(function(dt)
+		clock += dt
+		if clock < Config.COUNTDOWN then
+			local n = math.ceil(Config.COUNTDOWN - clock)
+			if n < count then
+				count = n
+				TrainingUI.pop(bar.root, tostring(n), nil, 0.34, 0.5)
+			end
+		elseif not sim.done then
+			if count > 0 then
+				count = 0
+				table.clear(queue)
+				TrainingUI.pop(bar.root, "GO!", GOOD, 0.34, 0.5)
+				sprint(0.1)
+			end
+			behind += dt
+			while behind >= Config.TICK and not sim.done do
+				behind -= Config.TICK
+				prevS, prevLane, prevRooster = sim.s, sim.lanePos, sim.rooster
+				local action = table.remove(queue, 1)
+				if action then
+					table.insert(inputs, sim.tick + 1)
+					table.insert(inputs, action)
+				end
+				sim:step(action)
+				for _, event in table.clone(sim.events) do
+					handle(event)
+				end
+			end
+			if sim.jump == 0 and not sim.done then
+				sprint()
+			end
+			if sim.done then
+				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else tier.name .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
+				session:play(if sim.won then "Chase_Victory" else "Train_Tired", 0.25)
+			end
+		else
+			over += dt
+			coast += sim.v * math.max(0, 1 - over / 0.8) * dt
+		end
+
+		-- Between two steps, draw part of the way.
+		local a = if sim.done then 1 else math.clamp(behind / Config.TICK, 0, 1)
+		local s = prevS + (sim.s - prevS) * a + coast
+		local lane = prevLane + (sim.lanePos - prevLane) * a
+		local height = 0
+		if sim.jump > 0 and not sim.done then
+			local t = math.clamp((sim.jump - 1 + a) / RoosterRace.JUMP_TICKS, 0, 1)
+			height = 4 * JUMP_HEIGHT * t * (1 - t)
+		end
+		local spot = at(s, Layout.laneOffset(lane))
+		local lean = (sim.lane - sim.lanePos) * -0.35
+		session:stand(spot * CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0), if sim.tick > 0 and not sim.done then spot.LookVector * sim.v else nil)
+		if rooster then
+			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
+			rooster:PivotTo(at(r, Layout.ROOSTER_OFFSET))
+		end
+		showObstacles(s)
+
+		local lap = math.clamp(math.floor(s / Layout.TRACK_LENGTH) + 1, 1, RoosterRace.LAPS)
+		if lap ~= lastLap then
+			lastLap = lap
+			TrainingUI.pop(bar.root, "LAST LAP!", nil, 0.24, 0.8)
+		end
+		bar.update(s / RoosterRace.DISTANCE, sim.rooster / RoosterRace.DISTANCE, lap, RoosterRace.LAPS)
+
+		-- Behind and above, looking down the track. Wider when you're flying.
+		local swing = smooth(clock / 1.2)
+		local from = at(s - 15, Layout.laneOffset(2) + (lane - 2) * 2.6)
+		local ahead = at(s + 16, Layout.laneOffset(2) + (lane - 2) * 2.2)
+		local view = CFrame.lookAt(from.Position + Vector3.new(0, 9.5, 0), ahead.Position + Vector3.new(0, 1.5, 0))
+		if sim.done then
+			view = CFrame.lookAt(at(s + 11, 5).Position + Vector3.new(0, 4.5, 0), spot.Position + Vector3.new(0, 3, 0))
+		end
+		session:look(view, dt, if sim.done then 3.5 else 3 + swing * 11)
+		local wide = fov + (if sim.boost > 0 then 14 elseif sim.tick > 0 and not sim.done then 6 else 0)
+		session.camera.FieldOfView += (wide - session.camera.FieldOfView) * (1 - math.exp(-6 * dt))
+		return over >= OUTRO
+	end)
+	return if ok then inputs else nil, sim.won
+end
+
+return RaceGame

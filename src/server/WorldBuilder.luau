@@ -22,6 +22,7 @@
 --     Village  (Folder of Folders of object Models)
 --     Market   (Folder of Folders of object Models)
 --     Portal   (Folder: the portal and ticket booth of every world)
+--     Training (Folder: the stump pits and the race track; World/Training.luau)
 --     World1   (Folder: the hub and meadow valley, 5000 studs east; World/World1.luau)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --
@@ -48,11 +49,11 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r13 (World 1 with four zones, no market signs, plain spawn)"
+WorldBuilder.VERSION = "2026-12-22 r14 (training grounds)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
-WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "Portal" }
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "Portal", "Training" }
 -- Where each builder's output ends up inside World.
 -- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
@@ -61,11 +62,12 @@ local CONTAINER_OF = {
 	Market = "Market",
 	Portal = "Portal",
 	World1 = "World1",
+	Training = "Training",
 }
 
 -- Group names builders commonly use for containers (always Folders).
 WorldBuilder.CONTAINER_NAMES = {
-	Nature = true, Village = true, Market = true, Portal = true, Spawn = true,
+	Nature = true, Village = true, Market = true, Portal = true, Spawn = true, Training = true,
 	Trees = true, Bushes = true, Flowers = true, Grass = true, Rocks = true, Boulders = true,
 	GrassTufts = true, Boundary = true,
 	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true,
