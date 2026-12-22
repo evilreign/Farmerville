@@ -1,7 +1,7 @@
--- The always-on HUD: coins, plot info chip, the button dock (Bag / My Farm /
+-- The always-on HUD: coins, plot info chip, the button dock (Inventory / My Farm /
 -- Market / Fly / My Plot), a "Flying" indicator and Studio dev tools. There is
--- no Build button: picking an item in the Bag enters build mode (B still
--- toggles it from the keyboard), and the Bag button lights up while building.
+-- no Build button: picking an item in the Inventory enters build mode (B still
+-- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
 --   Hud.init({ onInventory, onFarm, onMarket, onFly, onHome, onDevCoins })
 --   Hud.setBuildActive(on)
@@ -309,7 +309,7 @@ function Hud.init(handlers: { [string]: any })
 			end
 		end
 	end
-	hudButton(stack, "Bag", "🎒", "Bag", "I", 1, call("onInventory"))
+	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
 	hudButton(stack, "Farm", "🌾", "My Farm", "U", 2, call("onFarm"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Fly", "🕊", "Fly", "F", 4, call("onFly"))
@@ -388,9 +388,9 @@ function Hud.init(handlers: { [string]: any })
 	refresh()
 end
 
--- Build mode is entered from the Bag, so the Bag button shows it.
+-- Build mode is entered from the Inventory, so the Inventory button shows it.
 function Hud.setBuildActive(on: boolean)
-	local b = dock.Bag
+	local b = dock.Inventory
 	if b then
 		b.setActive(on)
 	end

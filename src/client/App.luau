@@ -1,6 +1,6 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
--- Keys: B build, I bag (pick an item to build it), K teleport to the market, H home,
+-- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
 --       U My Farm (land + barn upgrades), F fly, V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -161,7 +161,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your bag, U for My Farm, F to fly, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U for My Farm, F to fly, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end

@@ -1,4 +1,4 @@
--- Build mode screen UI: bottom toolbar with placeable items from the bag,
+-- Build mode screen UI: bottom toolbar with placeable items from the inventory,
 -- a hint line with the controls, and on-screen buttons for touch devices.
 --   local ui = BuildUI.create(callbacks)
 --     callbacks: onSelectTool, onPickItem(itemId), onCycleGrid, onExit,
@@ -113,7 +113,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.slotsFrame = slotsFrame
 	self.emptyLabel = C.label({
 		Name = "Empty",
-		Text = "Your bag has nothing to place yet. Visit the farmers market (K)!",
+		Text = "Your inventory has nothing to place yet. Visit the farmers market (K)!",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.textDim,

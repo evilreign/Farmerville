@@ -1,4 +1,4 @@
--- An owned animal in the bag, and the details shown while hovering over it.
+-- An owned animal in the inventory, and the details shown while hovering over it.
 --   AnimalCard.create(record, opts) -> Frame, api { set(record) }
 --     opts: group, Parent, onPlace(uid)?, onHover(record, card)?, onLeave(card)?
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
@@ -15,6 +15,13 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 
 local AnimalCard = {}
+
+-- Badge colours by size class (AnimalInfo.SIZE_CLASSES): background, text.
+local CLASS_COLORS: { [string]: { Color3 } } = {
+	Big = { Color3.fromRGB(44, 110, 176), Color3.new(1, 1, 1) },
+	Huge = { Color3.fromRGB(124, 62, 176), Color3.new(1, 1, 1) },
+	Gigantic = { Color3.fromRGB(255, 205, 80), Color3.fromRGB(52, 30, 8) },
+}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -58,6 +65,18 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		stroke = Colors.line,
 		Parent = area,
 	})
+	local class = AnimalInfo.sizeClass(record.size)
+	if class then
+		local colors = CLASS_COLORS[class.id] or CLASS_COLORS.Big
+		C.pill(string.upper(class.name), colors[1], colors[2], {
+			Name = "SizeClass",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 5, 1, -5),
+			ZIndex = 3,
+			textSize = 14,
+			Parent = area,
+		})
+	end
 	local nameLabel = C.label({
 		Name = "AnimalName",
 		Text = record.name,
@@ -71,7 +90,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(record.variant, record.size),
+		Text = AnimalInfo.label(record.variant), -- the badge says how big
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
 		TextColor3 = Colors.textDim,
@@ -114,7 +133,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	return holder, api
 end
 
-local TOOLTIP_SIZE = Vector2.new(250, 122)
+local TOOLTIP_SIZE = Vector2.new(250, 152)
 
 function AnimalCard.tooltip(parent: Frame)
 	local tip, body = C.panel({
@@ -152,14 +171,17 @@ function AnimalCard.tooltip(parent: Frame)
 			Parent = line,
 		})
 	end
-	local space = row("Space needed", 2)
-	local product = row("Produces", 3)
+	local size = row("Size", 2)
+	local space = row("Space needed", 3)
+	local product = row("Produces", 4)
 
 	local shownFor: Frame? = nil
 	local api = {}
 	function api.show(record: AnimalInfo.AnimalRecord, card: Frame)
 		local needs = AnimalInfo.derive(record.variant, record.size)
 		title.Text = record.name
+		local class = AnimalInfo.sizeClass(record.size)
+		size.Text = AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else "")
 		space.Text = Util.round1(needs.space)
 		product.Text = needs.product
 		-- Beside the card, on whichever side has room. Absolute positions are

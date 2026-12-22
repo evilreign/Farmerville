@@ -322,11 +322,12 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 	return btn, api :: ButtonApi
 end
 
--- A round close (X) button for window corners.
-function C.closeButton(parent: Instance, onClick: () -> ()): TextButton
+-- A round close (X) button for window corners, with a thick black X drawn on
+-- top instead of the letter when `thick` is set.
+function C.closeButton(parent: Instance, onClick: () -> (), thick: boolean?): TextButton
 	local btn, _ = C.button({
 		Name = "Close",
-		text = "X",
+		text = if thick then "" else "X",
 		style = "danger",
 		Size = UDim2.fromOffset(40, 40),
 		textSize = 18,
@@ -334,6 +335,22 @@ function C.closeButton(parent: Instance, onClick: () -> ()): TextButton
 		onClick = onClick,
 		Parent = parent,
 	})
+	if thick then
+		for _, angle in { 45, -45 } do
+			local bar = C.frame({
+				Name = "XBar",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.68, 0.17),
+				Rotation = angle,
+				BackgroundTransparency = 0,
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				ZIndex = 2,
+				Parent = btn,
+			})
+			Theme.corner(bar, 999)
+		end
+	end
 	return btn
 end
 

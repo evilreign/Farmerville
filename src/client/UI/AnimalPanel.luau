@@ -185,7 +185,7 @@ function AnimalPanel.show(model: Model)
 	local bagButton, bagApi
 	bagButton, bagApi = C.button({
 		Name = "ToBag",
-		text = "Put in bag",
+		text = "Put in inventory",
 		style = "neutral",
 		Size = UDim2.new(1, 0, 0, 40),
 		textSize = 16,
@@ -196,7 +196,7 @@ function AnimalPanel.show(model: Model)
 			local name = model:GetAttribute("AnimalName")
 			local result = Net.call("StoreAnimal", { uid = model:GetAttribute("AnimalUid") })
 			if result.ok then
-				Notifications.show(tostring(name) .. " is back in your bag.", "success")
+				Notifications.show(tostring(name) .. " is back in your inventory.", "success")
 				if current and current.model == model then
 					AnimalPanel.hide()
 				end

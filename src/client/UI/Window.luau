@@ -1,5 +1,7 @@
 -- Modal window manager. One window is open at a time.
 --   Window.open({ title, subtitle, accent, width, height, build = function(win) end, onClose })
+--   Window.open({ name, bare = true, ... })   no header or margins: win.content is
+--     the whole panel, and build adds its own title and close button
 --     win.content  (Frame)   the area to fill
 --     win.maid     (Maid)    cleaned when the window closes
 --     win.group    (string)  viewport group: previews in this window spin while it is open
@@ -118,114 +120,120 @@ function Window.open(def: { [string]: any })
 	scale.Scale = 0.9
 	scale.Parent = holder
 
-	-- Header: a soft wash of the shop's accent colour over the frosted panel,
-	-- an accent badge, dark slate title text and a hairline underneath.
-	local header = C.frame({
-		Name = "Header",
-		Size = UDim2.new(1, 0, 0, 74),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 2,
-		Parent = body,
-	})
-	Theme.corner(header, Theme.Radius.large)
-	local wash = Theme.tint(accent, 0.8)
-	Theme.gradientSeq(header, {
-		{ 0, wash },
-		{ 0.6, Theme.tint(accent, 0.9) },
-		{ 1, Colors.panel },
-	}, 0)
-	-- square off the header's bottom corners
-	local headerFill = C.frame({
-		Name = "Fill",
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 1, -18),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 2,
-		Parent = header,
-	})
-	Theme.gradientSeq(headerFill, {
-		{ 0, wash },
-		{ 0.6, Theme.tint(accent, 0.9) },
-		{ 1, Colors.panel },
-	}, 0)
-	local hairline = C.frame({
-		Name = "Hairline",
-		Size = UDim2.new(1, 0, 0, 2),
-		Position = UDim2.new(0, 0, 1, 0),
-		BackgroundTransparency = 0.35,
-		BackgroundColor3 = accent,
-		ZIndex = 3,
-		Parent = header,
-	})
-	local hairFade = Instance.new("UIGradient")
-	hairFade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.7, 0.4),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	hairFade.Parent = hairline
-	-- accent badge
-	local badge = C.frame({
-		Name = "Badge",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 20, 0.5, 0),
-		Size = UDim2.fromOffset(10, 40),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = accent,
-		ZIndex = 3,
-		Parent = header,
-	})
-	Theme.corner(badge, 999)
-	Theme.gradient(badge, Theme.shade(accent, 0.2), Theme.shade(accent, -0.15))
+	local header: Frame? = nil
+	local title: TextLabel? = nil
+	local subtitle: TextLabel? = nil
+	if not def.bare then
+		-- Header: a soft wash of the shop's accent colour over the frosted panel,
+		-- an accent badge, dark slate title text and a hairline underneath.
+		header = C.frame({
+			Name = "Header",
+			Size = UDim2.new(1, 0, 0, 74),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 2,
+			Parent = body,
+		})
+		Theme.corner(header, Theme.Radius.large)
+		local wash = Theme.tint(accent, 0.8)
+		Theme.gradientSeq(header, {
+			{ 0, wash },
+			{ 0.6, Theme.tint(accent, 0.9) },
+			{ 1, Colors.panel },
+		}, 0)
+		-- square off the header's bottom corners
+		local headerFill = C.frame({
+			Name = "Fill",
+			Size = UDim2.new(1, 0, 0, 18),
+			Position = UDim2.new(0, 0, 1, -18),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 2,
+			Parent = header,
+		})
+		Theme.gradientSeq(headerFill, {
+			{ 0, wash },
+			{ 0.6, Theme.tint(accent, 0.9) },
+			{ 1, Colors.panel },
+		}, 0)
+		local hairline = C.frame({
+			Name = "Hairline",
+			Size = UDim2.new(1, 0, 0, 2),
+			Position = UDim2.new(0, 0, 1, 0),
+			BackgroundTransparency = 0.35,
+			BackgroundColor3 = accent,
+			ZIndex = 3,
+			Parent = header,
+		})
+		local hairFade = Instance.new("UIGradient")
+		hairFade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.7, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		hairFade.Parent = hairline
+		-- accent badge
+		local badge = C.frame({
+			Name = "Badge",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 20, 0.5, 0),
+			Size = UDim2.fromOffset(10, 40),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = accent,
+			ZIndex = 3,
+			Parent = header,
+		})
+		Theme.corner(badge, 999)
+		Theme.gradient(badge, Theme.shade(accent, 0.2), Theme.shade(accent, -0.15))
 
-	local titleBlock = C.frame({
-		Name = "TitleBlock",
-		Position = UDim2.fromOffset(42, 8),
-		Size = UDim2.new(1, -110, 1, -12),
-		ZIndex = 3,
-		Parent = header,
-	})
-	Theme.list(titleBlock, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	local title = C.label({
-		Name = "Title",
-		Text = def.title or "",
-		FontFace = Fonts.headingHeavy,
-		TextSize = 26,
-		TextColor3 = Colors.text,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, 0, 0, 32),
-		LayoutOrder = 1,
-		ZIndex = 3,
-		Parent = titleBlock,
-	})
-	local subtitle = C.label({
-		Name = "Subtitle",
-		Text = def.subtitle or "",
-		FontFace = Fonts.bodyBold,
-		TextSize = 16,
-		TextColor3 = Colors.textDim,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, 0, 0, 20),
-		LayoutOrder = 2,
-		Visible = def.subtitle ~= nil,
-		ZIndex = 3,
-		Parent = titleBlock,
-	})
+		local titleBlock = C.frame({
+			Name = "TitleBlock",
+			Position = UDim2.fromOffset(42, 8),
+			Size = UDim2.new(1, -110, 1, -12),
+			ZIndex = 3,
+			Parent = header,
+		})
+		Theme.list(titleBlock, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+		title = C.label({
+			Name = "Title",
+			Text = def.title or "",
+			FontFace = Fonts.headingHeavy,
+			TextSize = 26,
+			TextColor3 = Colors.text,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Size = UDim2.new(1, 0, 0, 32),
+			LayoutOrder = 1,
+			ZIndex = 3,
+			Parent = titleBlock,
+		})
+		subtitle = C.label({
+			Name = "Subtitle",
+			Text = def.subtitle or "",
+			FontFace = Fonts.bodyBold,
+			TextSize = 16,
+			TextColor3 = Colors.textDim,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Size = UDim2.new(1, 0, 0, 20),
+			LayoutOrder = 2,
+			Visible = def.subtitle ~= nil,
+			ZIndex = 3,
+			Parent = titleBlock,
+		})
+	end
 
 	local content = C.frame({
 		Name = "Content",
-		Position = UDim2.fromOffset(18, 92),
-		Size = UDim2.new(1, -36, 1, -108),
+		Position = if def.bare then UDim2.new() else UDim2.fromOffset(18, 92),
+		Size = if def.bare then UDim2.fromScale(1, 1) else UDim2.new(1, -36, 1, -108),
 		ZIndex = 2,
 		Parent = body,
 	})
 
 	local win = {
 		id = serial,
+		name = def.name or def.title,
 		group = "window" .. serial,
 		holder = holder,
 		body = body,
@@ -245,10 +253,12 @@ function Window.open(def: { [string]: any })
 		end
 	end
 
-	local close = C.closeButton(header, win.close)
-	close.AnchorPoint = Vector2.new(1, 0.5)
-	close.Position = UDim2.new(1, -18, 0.5, 0)
-	close.ZIndex = 4
+	if header then
+		local close = C.closeButton(header, win.close)
+		close.AnchorPoint = Vector2.new(1, 0.5)
+		close.Position = UDim2.new(1, -18, 0.5, 0)
+		close.ZIndex = 4
+	end
 
 	holder.Parent = screenRoot
 	Window.current = win

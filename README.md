@@ -36,7 +36,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Key | What it does |
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
-| **I** | Bag: pick an item to place it (this starts build mode) |
+| **I** | Inventory: pick an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
@@ -49,7 +49,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **M** / **Delete** | Move / store the selected item |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
-| Bag > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
+| Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Click any fence | Pop-up with the pen's size in units |
 
