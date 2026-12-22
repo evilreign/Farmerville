@@ -12,6 +12,8 @@ Walk up to a wild horse or cow and a cinematic takes over:
 3. **Finale.** You dive or leap and grab on. Press **Space 20 times** before the
    timing bar runs out while the animal bucks and drags you.
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
+5. **Naming.** After a catch the player names the animal, and it is in their bag
+   under Animals.
 
 Gamepad players get the matching buttons. On touch screens the prompt and the
 Space button are big buttons you tap.
@@ -21,7 +23,7 @@ Space button are big buttons you tap.
 | Who | Where | Fields |
 |---|---|---|
 | Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` (read with `Animals.stats`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in `src/shared/Chase/AnimalStats.luau` |
-| Every wild animal | Model attribute `Size` (1.0 for now) | shown on the SUCCESS screen |
+| Every wild animal | Model attribute `Size`, rolled when it appears (docs/ANIMALS.md, "Size and needs") | shown on the SUCCESS screen |
 | The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (10 and 10) | nothing raises them yet |
 
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
@@ -48,7 +50,7 @@ tough grab (3.1 s for 20 presses).
 
    ```lua
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devSpawn()
-   -- or a particular one: .devSpawn("Cow_Highland")
+   -- or a particular one, and size: .devSpawn("Cow_Highland", 2.5)
    ```
 
    To try other difficulties, change your stats (Studio only):

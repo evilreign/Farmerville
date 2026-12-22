@@ -1,0 +1,118 @@
+-- AnimalService: the animals each player owns.
+--
+--   AnimalService.start()                          -- registers with Net
+--   AnimalService.capture(player, variant, size)   -- adds a new animal, returns its record
+--   AnimalService.find(player, uid)                -- one of the player's records, or nil
+--
+-- Records live in PlayerData (data.animals, see AnimalInfo.AnimalRecord) and
+-- are sent to the client as PlayerState.animals.
+--
+-- Request: RenameAnimal { uid, name } -> { name }
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
+
+local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
+local Net = require(script.Parent.Net)
+local PlayerData = require(script.Parent.PlayerData)
+
+local AnimalService = {}
+
+function AnimalService.find(player: any, uid: any)
+	local data = PlayerData.get(player)
+	if data and type(uid) == "string" then
+		for _, rec in data.animals do
+			if rec.uid == uid then
+				return rec
+			end
+		end
+	end
+	return nil
+end
+
+local function newUid(player: any): string
+	while true do
+		local uid = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 10)
+		if not AnimalService.find(player, uid) then
+			return uid
+		end
+	end
+end
+
+-- Adds a freshly caught animal to the player's bag. Nil if their data isn't loaded.
+function AnimalService.capture(player: any, variant: string, size: number)
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local rec: AnimalInfo.AnimalRecord = {
+		uid = newUid(player),
+		variant = variant,
+		size = size,
+		name = AnimalInfo.label(variant),
+		water = AnimalInfo.START_WATER,
+		food = AnimalInfo.START_FOOD,
+		grow = 0,
+		placed = nil,
+	}
+	table.insert(data.animals, rec)
+	PlayerData.markDirty(player)
+	Net.pushState(player)
+	return rec
+end
+
+-- Trims, drops control characters and joins runs of spaces. Nil if nothing is
+-- left or it is too long.
+function AnimalService.cleanName(raw: any): string?
+	local text = Net.check.string(raw, 200)
+	if not text or not utf8.len(text) then
+		return nil
+	end
+	text = string.gsub(text, "%c", " ")
+	text = string.gsub(text, "%s+", " ")
+	text = string.match(text, "^%s*(.-)%s*$") or ""
+	local length = utf8.len(text) or 0
+	if length == 0 or length > AnimalInfo.MAX_NAME_LENGTH then
+		return nil
+	end
+	return text
+end
+
+local function rename(player: any, payload: any)
+	if not AnimalService.find(player, payload.uid) then
+		return Net.fail("That animal isn't yours.")
+	end
+	local name = AnimalService.cleanName(payload.name)
+	if not name then
+		return Net.fail(string.format("Names need 1 to %d characters.", AnimalInfo.MAX_NAME_LENGTH))
+	end
+	-- Roblox requires its text filter on anything players write that others can see.
+	local ok, filtered = pcall(function()
+		return TextService:FilterStringAsync(name, player.UserId):GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok then
+		warn("[AnimalService] text filter failed:", filtered)
+		return Net.fail("Couldn't check that name. Please try again.")
+	end
+	if filtered ~= name then
+		return Net.fail("That name isn't allowed. Try another one.")
+	end
+	-- The filter yields, so look the animal up again.
+	local rec = AnimalService.find(player, payload.uid)
+	if not rec then
+		return Net.fail("That animal isn't yours.")
+	end
+	rec.name = name
+	return { ok = true, name = name }
+end
+
+function AnimalService.start()
+	Net.register("RenameAnimal", rename)
+	Net.addStateProvider(function(player, state)
+		local data = PlayerData.get(player)
+		state.animals = if data then data.animals else {}
+	end)
+end
+
+return AnimalService
