@@ -116,6 +116,12 @@ local function layoutOf(player: any, plot: any): Layout
 	if barn then
 		table.insert(solids, barn)
 	end
+	-- The well stands outside the barn's walls and moves with it.
+	local well = plot.barn and plot.barn:FindFirstChild("WellSpot", true)
+	if well then
+		local rel = plot.info.cframe:ToObjectSpace(well.CFrame)
+		table.insert(solids, { x = rel.X, z = rel.Z, yaw = PlotService.yawOf(rel), sx = 5.4, sz = 4.7 })
+	end
 	for _, rec in plot.records do
 		local item = Catalog.get(rec.id)
 		-- Flat things (paths) and things up on a roof or floor don't block.
