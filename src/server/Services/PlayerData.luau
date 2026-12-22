@@ -15,6 +15,7 @@
 --                             -- loose = it ran off the farm and has to be caught again
 --     levels = { speed = { level, xp }, strength = { level, xp } }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
+--     upgrades = { pasture, lasso, boots }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --   }
 --
@@ -30,6 +31,7 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
 local Levels = require(Config.Levels)
 local Progression = require(Config.Progression)
+local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
 local Worlds = require(Config.Worlds)
 
@@ -116,6 +118,7 @@ function PlayerData.defaultData()
 		animals = {},
 		levels = Levels.fresh(),
 		rebirths = 0,
+		upgrades = Upgrades.clean(nil),
 		tickets = {},
 	}
 end
@@ -216,6 +219,7 @@ function PlayerData.sanitize(raw: any)
 	end
 	data.rebirths = Levels.cleanRebirths(raw.rebirths)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
+	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
 	return data
 end
@@ -312,6 +316,7 @@ function PlayerData.serialize(data: any)
 		animals = animals,
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength) },
 		rebirths = data.rebirths,
+		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),
 		savedAt = os.time(),
 	}

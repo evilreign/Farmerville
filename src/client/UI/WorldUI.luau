@@ -8,7 +8,6 @@
 local CollectionService = game:GetService("CollectionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -28,20 +27,10 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local PORTAL_TAG = "FV_WorldPortal"
 local PORTAL_BLUE = Color3.fromRGB(72, 150, 236)
-local WALK_AWAY = 40 -- studs from the portal or booth at which its window closes
 
 local function rootPart(): BasePart?
 	local character = Context.player and Context.player.Character
 	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-end
-
-local function closeWhenFar(win: any, position: Vector3)
-	win.maid:give(RunService.Heartbeat:Connect(function()
-		local root = rootPart()
-		if root and (root.Position - position).Magnitude > WALK_AWAY then
-			win.close()
-		end
-	end))
 end
 
 local function centred(props: { [string]: any }): TextLabel
@@ -173,7 +162,7 @@ function WorldUI.openPortal(portal: Model)
 			end
 		end,
 	})
-	closeWhenFar(win, portal:GetPivot().Position)
+	Window.closeWhenFar(win, portal:GetPivot().Position)
 end
 
 ---------------------------------------------------------------------------
@@ -284,7 +273,7 @@ function WorldUI.openTickets(anchor: BasePart)
 			win.maid:give(State.Changed:Connect(refreshAll))
 		end,
 	})
-	closeWhenFar(win, anchor.Position)
+	Window.closeWhenFar(win, anchor.Position)
 end
 
 ---------------------------------------------------------------------------

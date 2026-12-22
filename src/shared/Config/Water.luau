@@ -81,7 +81,8 @@ Water.REPLACED = {
 	water_spring = "trough_marble",
 } :: { [string]: string }
 
--- Buckets, by tier. Upgrades go at the end of this list.
+-- Buckets, by tier. The upgrade shop sells the later ones (prices in
+-- Upgrades.luau). Every one fills in 8 seconds and empties in 2.
 export type Bucket = {
 	tier: number,
 	name: string,
@@ -94,6 +95,10 @@ export type Bucket = {
 
 Water.BUCKETS = {
 	{ tier = 1, name = "Plastic Bucket", capacity = 100, fillRate = 12.5, pourRate = 50, asset = "Bucket_Plastic", color = Color3.fromRGB(220, 80, 68) },
+	{ tier = 2, name = "Wooden Bucket", capacity = 200, fillRate = 25, pourRate = 100, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
+	{ tier = 3, name = "Tin Bucket", capacity = 400, fillRate = 50, pourRate = 200, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
+	{ tier = 4, name = "Copper Bucket", capacity = 900, fillRate = 112.5, pourRate = 450, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
+	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
 } :: { Bucket }
 
 Water.WELL_ASSET = "Well_Farm"

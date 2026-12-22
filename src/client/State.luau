@@ -8,6 +8,7 @@ local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Levels = require(Shared.Config.Levels)
+local Upgrades = require(Shared.Config.Upgrades)
 local Signal = require(script.Parent.Signal)
 
 export type LevelInfo = { level: number, xp: number, needed: number, limit: number }
@@ -32,6 +33,7 @@ export type PlayerState = {
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
+	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
 }
@@ -59,6 +61,15 @@ local function rebirthInfo(raw: any): RebirthInfo
 	}
 end
 
+local function upgradeTiers(raw: any): { [string]: number }
+	local out = {}
+	for _, line in Upgrades.LINES do
+		local tier = if type(raw) == "table" then tonumber(raw[line.id]) else nil
+		out[line.id] = math.clamp(tier or 1, 1, #line.tiers)
+	end
+	return out
+end
+
 State.received = false -- true once the server has sent a state
 State.current = {
 	coins = 0,
@@ -73,6 +84,7 @@ State.current = {
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
+	upgrades = upgradeTiers(nil),
 	isStudio = false,
 	isAdmin = false,
 } :: PlayerState
@@ -105,6 +117,7 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
+		upgrades = upgradeTiers(s.upgrades),
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 	}

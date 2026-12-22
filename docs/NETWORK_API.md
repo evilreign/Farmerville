@@ -26,6 +26,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; the level is the stat
+  upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
@@ -47,9 +48,10 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
+| `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
 | `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot) |
-| `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
+| `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, `"upgrades"` or `"training"` (`Upgrades.luau`), or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |

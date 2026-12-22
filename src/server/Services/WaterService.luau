@@ -317,6 +317,24 @@ function WaterService.step(dt: number)
 	end
 end
 
+-- The shop sold a better bucket: swap the one the player has out, water and all.
+function WaterService.setBucketTier(player: any, tier: number)
+	local data = PlayerData.get(player)
+	if not data or not Water.BUCKETS[tier] then
+		return
+	end
+	finishHold(player, false)
+	data.bucket.tier = tier
+	PlayerData.markDirty(player)
+	local tool = findBucket(player)
+	if tool then
+		local inHand = tool.Parent == player.Character
+		tool:Destroy()
+		bringBucket(player, data, inHand)
+	end
+	refreshPrompts(player)
+end
+
 -------------------------------------------------------------------------------
 -- For animals
 -------------------------------------------------------------------------------

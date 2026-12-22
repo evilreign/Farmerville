@@ -7,10 +7,14 @@
 --     win.group    (string)  viewport group: previews in this window spin while it is open
 --     win.close()
 --   Window.close(), Window.current
+--   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
+local RunService = game:GetService("RunService")
+
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Viewport = require(script.Parent.Viewport)
 local Maid = require(script.Parent.Parent.Maid)
+local Context = require(script.Parent.Parent.Context)
 
 local Window = {}
 local Colors = Theme.Colors
@@ -78,6 +82,17 @@ function Window.close()
 	if win.onClose then
 		task.spawn(win.onClose)
 	end
+end
+
+local WALK_AWAY = 40 -- studs
+function Window.closeWhenFar(win: any, position: Vector3)
+	win.maid:give(RunService.Heartbeat:Connect(function()
+		local character = Context.player and Context.player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - position).Magnitude > WALK_AWAY then
+			win.close()
+		end
+	end))
 end
 
 function Window.isOpen(): boolean
