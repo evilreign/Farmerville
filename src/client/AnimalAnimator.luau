@@ -30,6 +30,19 @@ local CHECK_INTERVAL = 0.5 -- seconds between distance checks per animal
 local TURN_RATE = PenWalk.TURN_RATE -- how quickly a walking animal swings round to a new heading
 local FADE = 0.25 -- seconds to blend from one clip to the next
 
+-- What to play when a species' clip is missing, best first.
+local FALLBACKS: { [string]: { string } } = {
+	Walk = { "Run", "Flee" },
+	Run = { "Flee", "Walk" },
+	Flee = { "Run", "Walk" },
+	Struggle = { "Flee", "Run", "Walk", "Idle" },
+	Graze = { "Idle" },
+	Startle = { "Idle" },
+	Exhausted = { "Idle" },
+}
+local GAITS = { Walk = true, Run = true, Flee = true }
+local MAX_FALLBACK_RATE = 3
+
 type Entry = {
 	model: Model,
 	species: string,
@@ -144,9 +157,18 @@ local function play(e: Entry, clip: string, rate: number)
 	end
 	local t = track(e, clip)
 	if not t then
-		-- Missing clip: fall back to Idle rather than freezing.
-		if clip ~= "Idle" then
-			play(e, "Idle", 1)
+		-- Missing clip (not imported): play the nearest clip that exists, so a
+		-- moving animal still moves its legs instead of gliding. A gait stands
+		-- in for another at the speed that keeps its feet planted.
+		for _, alt in FALLBACKS[clip] or { "Idle" } do
+			if track(e, alt) then
+				local ratio = 1
+				if GAITS[clip] and GAITS[alt] then
+					ratio = Animals.speed(e.species, clip) / math.max(Animals.speed(e.species, alt), 0.1)
+				end
+				play(e, alt, math.min(rate * ratio, MAX_FALLBACK_RATE))
+				return
+			end
 		end
 		return
 	end
