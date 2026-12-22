@@ -23,7 +23,7 @@ export type Cinematic = {
 	-- How hard it weaves left/right while fleeing (0..1).
 	weave: number,
 	-- Ground speed of the chase relative to the species' Run clip speed
-	-- (Animals.SPECIES[species].runSpeed). 1 = the clip's natural pace.
+	-- (Animals.speed(species, "Flee")). 1 = the clip's natural pace.
 	chaseSpeedScale: number,
 	-- Short flavour line under the name on the title card.
 	tagline: string,

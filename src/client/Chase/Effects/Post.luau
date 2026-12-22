@@ -33,6 +33,17 @@ local TUNING = {
 	dof = { ease = 8, near = 0, far = 0.3, radius = 14 },
 	-- Impact frame: frames 1..N, high contrast black & white.
 	impact = { contrast = 1.1, saturation = -1, brightness = 0.12 },
+	-- Anime impact frame modes (one per rendered frame, see impactSequence):
+	--   ink   the world blows out to paper white (subjects drawn as black ink by Comic)
+	--   dark  the world drops to near black (subjects drawn white)
+	impactModes = {
+		light = { contrast = 1.1, saturation = -1, brightness = 0.12 },
+		ink = { contrast = 1.6, saturation = -1, brightness = 0.55 },
+		dark = { contrast = 1.8, saturation = -1, brightness = -0.55 },
+	},
+	-- "Spider-Verse" focus: the world drains and darkens while the subjects
+	-- (tinted by their Highlight fill) stay vivid. Added at full strength.
+	focus = { contrast = 0.22, saturation = -0.78, brightness = -0.1, tint = Color3.fromRGB(222, 228, 245), attack = 0.07, release = 0.3 },
 }
 
 export type Post = {
@@ -41,6 +52,8 @@ export type Post = {
 	blur: (size: number) -> (),
 	setFocus: (distance: number, radius: number, far: number, near: number) -> (),
 	impactFrames: (frames: number) -> (),
+	impactSequence: (modes: { string }) -> (),
+	focus: (duration: number, strength: number) -> (),
 	update: (dt: number, timeScale: number) -> (),
 	destroy: () -> (),
 }
@@ -83,6 +96,8 @@ function Post.new(camera: Camera): Post
 	local pulseC, pulseS, pulseB, pulseLeft, pulseLen = 0, 0, 0, 0, 1
 	local blurSize = 0
 	local impactLeft = 0
+	local impactQueue: { string } = {}
+	local focusT, focusLen, focusStrength = 0, 0, 0
 	local focusDist, focusRadius, focusFar, focusNear = 30, 30, 0, 0
 	local fDist, fRadius, fFar, fNear = 30, 30, 0, 0
 	local alive = true
@@ -111,6 +126,20 @@ function Post.new(camera: Camera): Post
 		impactLeft = math.max(impactLeft, frames)
 	end
 
+	function self.impactSequence(modes: { string })
+		for _, m in modes do
+			if #impactQueue < 8 then
+				table.insert(impactQueue, m)
+			end
+		end
+	end
+
+	function self.focus(duration: number, strength: number)
+		focusT = 0
+		focusLen = math.max(duration, 0.1)
+		focusStrength = math.clamp(strength, 0, 1)
+	end
+
 	function self.update(dt: number, timeScale: number)
 		if not alive then
 			return
@@ -130,7 +159,25 @@ function Post.new(camera: Camera): Post
 		local brightness = grade.brightness + pulseB * p
 		local tint = grade.tint:Lerp(TUNING.slowMo.tint, slow * 0.6)
 
-		if impactLeft > 0 then
+		-- Focus envelope (real time).
+		focusT += dt
+		if focusT < focusLen then
+			local F = TUNING.focus
+			local fk = Util.smoothstep(math.min(Util.clamp01(focusT / F.attack), Util.clamp01((focusLen - focusT) / F.release))) * focusStrength
+			contrast += F.contrast * fk
+			saturation += F.saturation * fk
+			brightness += F.brightness * fk
+			tint = tint:Lerp(F.tint, fk)
+		end
+
+		if #impactQueue > 0 then
+			-- One mode per rendered frame.
+			local mode = TUNING.impactModes[table.remove(impactQueue, 1) :: string] or TUNING.impactModes.light
+			contrast = mode.contrast
+			saturation = mode.saturation
+			brightness = mode.brightness
+			tint = Color3.new(1, 1, 1)
+		elseif impactLeft > 0 then
 			-- Counted in rendered frames, not seconds, so it reads as a hard frame.
 			impactLeft -= 1
 			contrast = TUNING.impact.contrast

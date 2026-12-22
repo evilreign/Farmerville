@@ -49,6 +49,7 @@ local RENDER_NAME = "FV_ChaseStep"
 local SHOT_VARIANTS = 3
 local MAX_ANIMAL_CLIP_RATE = 2.2 -- above this the animal's legs look like a blur
 local PLAYER_SPRING = 5.5 -- how quickly the player closes on the gap target (1/s)
+local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Fail" }
 local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after launching
 
 local player = Players.LocalPlayer
@@ -96,7 +97,6 @@ local function run(animal: Model, info: { [string]: any })
 	local chase = info.chase :: Difficulty.Chase
 	local variantName = info.variant :: string
 	local profile = AnimalStats.get(variantName)
-	local species = Animals.SPECIES[profile.species] or Animals.SPECIES.Horse
 	local sampler = Path.sampler(points)
 	local rng = Random.new()
 	local _, animalSize = animal:GetBoundingBox()
@@ -176,7 +176,15 @@ local function run(animal: Model, info: { [string]: any })
 	}
 
 	local cine = Cinematic.new(scene)
-	local ui = QteUI.new(player:WaitForChild("PlayerGui") :: PlayerGui)
+	local okUi, uiOrErr = pcall(QteUI.new, player:WaitForChild("PlayerGui") :: PlayerGui)
+	if not okUi then
+		-- Nothing else owns the cinematic yet: put the camera / Lighting / FX back.
+		pcall(function()
+			cine:destroy()
+		end)
+		error(uiOrErr, 0)
+	end
+	local ui = uiOrErr :: QteUI.Ui
 
 	-- Animation helpers --------------------------------------------------------
 	local function play(name: string, fade: number?, speedMul: number?, timePos: number?): AnimationTrack?
@@ -211,8 +219,12 @@ local function run(animal: Model, info: { [string]: any })
 		end
 	end
 	for clip, ci in AnimationInfo do
+		-- One connection per marker name: a clip can list the same marker more
+		-- than once (Stumble, Dive), and each connection fires on every one.
+		local seen: { [string]: boolean } = {}
 		for _, m in ci.markers do
-			if m.name == "FootL" or m.name == "FootR" then
+			if (m.name == "FootL" or m.name == "FootR") and not seen[m.name] then
+				seen[m.name] = true
 				local side = if m.name == "FootL" then "L" else "R"
 				onMarker(clip, m.name, function()
 					cine:event("footstep", { side = side, who = "player" })
@@ -227,6 +239,11 @@ local function run(animal: Model, info: { [string]: any })
 				grabbed = true
 				cine:event("grab")
 			end
+		end)
+	end
+	for _, clip in { "Chase_Dive", "Chase_Leap" } do
+		onMarker(clip, "Land", function()
+			cine:event("land")
 		end)
 	end
 	onMarker("Chase_Fail", "Impact", function()
@@ -329,9 +346,14 @@ local function run(animal: Model, info: { [string]: any })
 				grabbed = true
 				cine:event("grab")
 			end
-			play("Chase_Hold", 0.2)
+			stop("Chase_Dive", 0.15)
+			stop("Chase_Leap", 0.15)
+			play("Chase_Hold", 0.15)
 			local t0 = os.clock()
 			ui:finale(chase.finalePresses, chase.finaleWindow, function(count: number)
+				if done or phase ~= "finale" then
+					return
+				end
 				presses = count
 				play("Chase_Tug", 0.04)
 				cine:event("press", { count = count, presses = chase.finalePresses })
@@ -366,8 +388,13 @@ local function run(animal: Model, info: { [string]: any })
 			if hit then
 				hits += 1
 				scene.gap = Difficulty.gap(chase, hits, misses)
-				play("Chase_Boost", 0.06)
 				cine:event("hit", { quality = quality or "Good", gap = scene.gap })
+				if quality == "Perfect" and tracks.Chase_Dash then
+					play("Chase_Dash", 0.04)
+					cine:event("dash", { gap = scene.gap })
+				else
+					play("Chase_Boost", 0.06)
+				end
 			else
 				misses += 1
 				scene.gap = Difficulty.gap(chase, hits, misses)
@@ -450,12 +477,26 @@ local function run(animal: Model, info: { [string]: any })
 
 	-- The animal: its clip and rate each frame (AnimalAnimator poses the bones).
 	AnimalAnimator.setOverride(animal, function(_dt: number)
-		if animalV < 0.5 then
-			return "Idle", 1
+		local ts = scene.timeScale
+		if not introFlags.bolt then
+			-- Startle plays once (rear / head toss) when the player is spotted.
+			return if introFlags.notice then "Startle" else "Idle", ts
 		end
-		local clip = if animalV < species.runSpeed * 0.6 then "Walk" else "Run"
-		local base = if clip == "Run" then species.runSpeed else species.walkSpeed
-		return clip, math.clamp(animalV / base, 0.3, MAX_ANIMAL_CLIP_RATE) * scene.timeScale
+		if phase == "finale" then
+			return "Struggle", ts
+		end
+		if phase == "success" and animalV < 3 then
+			return "Exhausted", ts
+		end
+		if animalV < 0.5 then
+			return "Idle", ts
+		end
+		local walk = Animals.speed(profile.species, "Walk")
+		if animalV < walk * 1.6 then
+			return "Walk", math.clamp(animalV / walk, 0.3, MAX_ANIMAL_CLIP_RATE) * ts
+		end
+		local flee = Animals.speed(profile.species, "Flee")
+		return "Flee", math.clamp(animalV / flee, 0.5, MAX_ANIMAL_CLIP_RATE) * ts
 	end)
 
 	-- Frame step ---------------------------------------------------------------
@@ -483,6 +524,15 @@ local function run(animal: Model, info: { [string]: any })
 				if t.IsPlaying then
 					t:AdjustSpeed(base * scene.timeScale)
 				end
+			end
+		end
+		-- One-shot clips that should hold their last pose until the next clip
+		-- takes over (otherwise the default idle pose pops in between).
+		for _, name in HOLD_AT_END do
+			local t = tracks[name]
+			if t and t.IsPlaying and t.Length > 0 and t.TimePosition >= t.Length - 0.04 and baseSpeed[t] ~= 0 then
+				baseSpeed[t] = 0
+				t:AdjustSpeed(0)
 			end
 		end
 		local dt = dtReal * scene.timeScale
@@ -537,7 +587,7 @@ local function run(animal: Model, info: { [string]: any })
 			animalTarget = speed
 		end
 		if phase == "finale" then
-			animalTarget = speed * 0.55 -- dragging the player along
+			animalTarget = speed * 0.22 -- bucking in place, dragging the player along
 		elseif phase == "success" then
 			animalTarget = 0
 		elseif phase == "fail" then
@@ -596,7 +646,8 @@ local function run(animal: Model, info: { [string]: any })
 			acf = CFrame.new(apos.X, groundY(apos), apos.Z) * rot
 		end
 		if phase == "finale" or (phase == "success" and phaseTime < 1) then
-			local b = profile.cinematic.buck * (if phase == "success" then 1 - phaseTime else 1)
+			-- The Struggle clip does the bucking; this adds a little whole-body sway.
+			local b = 0.35 * profile.cinematic.buck * (if phase == "success" then 1 - phaseTime else 1)
 			local t = os.clock()
 			acf *= CFrame.Angles(math.sin(t * 8.5) * 0.07 * b, math.sin(t * 3.1) * 0.05 * b, math.sin(t * 6.2) * 0.06 * b)
 		end
@@ -685,13 +736,17 @@ local function tryBegin(animal: Model)
 	busy = true
 	local result = Net.request("ChaseBegin", { animal = animal })
 	if not result.ok then
+		warn("[Farmerville] Chase didn't start:", result.error)
 		localCooldown[animal] = os.clock() + 3
 		busy = false
 		return
 	end
+	-- canChase() says no while busy, so check the character with busy off.
+	busy = false
 	local char, _, _ = canChase()
 	busy = true
 	if not char then
+		warn("[Farmerville] Chase cancelled: your character can't chase right now (flying, building, seated or no character).")
 		task.spawn(Net.request, "ChaseCancel", { token = result.token })
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
@@ -707,7 +762,7 @@ local function tryBegin(animal: Model)
 		pcall(function()
 			game:GetService("ContextActionService"):UnbindAction("FV_ChaseQTE") -- QteUI's key sink
 			local gui = player:FindFirstChildOfClass("PlayerGui")
-			for _, name in { "FV_ChaseQTE", "ChaseCinematic" } do
+			for _, name in { "FV_ChaseQTE", "ChaseCinematic", "ChaseComic" } do
 				local leftover = gui and gui:FindFirstChild(name)
 				if leftover then
 					leftover:Destroy()

@@ -503,7 +503,7 @@ SWING_R = {
     0.560: (60, -28, 4),
 }
 # Root height (lt.ty) per key of a step; lowest at mid-stance, highest in flight.
-SPRINT_TY = {0.000: -0.22, 0.0325: -0.34, 0.065: -0.40, 0.0975: -0.31, 0.130: -0.16, 0.200: 0.0, 0.260: -0.07}
+SPRINT_TY = {0.000: -0.26, 0.0325: -0.42, 0.065: -0.50, 0.0975: -0.38, 0.130: -0.18, 0.200: 0.06, 0.260: -0.04}
 # Pelvis yaw (ry) per key (+ = right hip forward) and the torso's counter-twist.
 PELVIS_RY = {0.000: 9, 0.0325: 7, 0.065: 4, 0.0975: 0.5, 0.130: -3, 0.200: -8, 0.260: -9.5}
 CHEST_RY = {0.000: -14, 0.0325: -12.5, 0.065: -10, 0.0975: -6, 0.130: -2, 0.200: 9, 0.260: 14}
@@ -512,10 +512,13 @@ PELVIS_RZ = {0.000: 1, 0.0325: 3, 0.065: 4, 0.0975: 3, 0.130: 2, 0.200: -1, 0.26
 ARM_L = {0.000: (58, 96), 0.0325: (46, 93), 0.065: (30, 88), 0.0975: (8, 80), 0.130: (-16, 72), 0.200: (-56, 58), 0.260: (-66, 54)}
 ARM_R = {0.000: (-62, 56), 0.0325: (-53, 58), 0.065: (-40, 62), 0.0975: (-14, 70), 0.130: (16, 80), 0.200: (58, 94), 0.260: (68, 100)}
 # Head pitch counters the body lean; a small nod lags behind the root bob.
+# Bigger, more aggressive pump than a real sprinter.
+ARM_L = {t: (round(u * 1.25, 1), l) for t, (u, l) in ARM_L.items()}
+ARM_R = {t: (round(u * 1.25, 1), l) for t, (u, l) in ARM_R.items()}
 HEAD_RX = {0.000: 16, 0.0325: 14, 0.065: 13, 0.0975: 14, 0.130: 15, 0.200: 18, 0.260: 17}
 
 
-def sprint_step_pose(t, lean_lt=-13.0, lean_ut=-8.0, arm_l=None, arm_r=None,
+def sprint_step_pose(t, lean_lt=-16.0, lean_ut=-10.0, arm_l=None, arm_r=None,
                      head_extra=0.0, chest_extra=0.0):
     """Pose of the first (right-stance) step of the sprint at key time t."""
     arm_l = arm_l or ARM_L
@@ -598,242 +601,282 @@ CLIPS_CACHE = {}
 
 
 # ---- clips --------------------------------------------------------------
+# Style: anime / action-movie. Extreme, readable silhouettes; held key poses
+# with fast transitions between them (EASE_SETTLE = snap out of a key,
+# EASE_ACCEL = slow anticipation then snap into the next); overshoot keys.
+
+def ground_on(pose, parts, height=0.0):
+    """Move lt.ty so the lowest point of the given parts sits at `height`."""
+    w = fk(pose)
+    m = min(lowest(w, ALIAS.get(p, p)) for p in parts)
+    lt = full(pose.get("LowerTorso", (0,) * 6))
+    out = dict(pose)
+    out["LowerTorso"] = lt[:4] + (round(lt[4] + height - m, 3),) + lt[5:]
+    return out
+
+
+def hand_to_ground(pose, side, height=0.02, lo=-40.0, hi=140.0):
+    """Swing the upper arm (rx) so the hand's lowest point sits at `height`."""
+    side = "Left" if side in ("L", "Left") else "Right"
+    ua = side + "UpperArm"
+    v = full(pose.get(ua, (0,) * 6))
+    best = None
+    rx = lo
+    while rx <= hi:
+        p = dict(pose)
+        p[ua] = (rx,) + v[1:]
+        d = abs(lowest(fk(p), side + "Hand") - height)
+        if best is None or d < best[0]:
+            best = (d, rx)
+        rx += 1.0
+    out = dict(pose)
+    out[ua] = (best[1],) + v[1:]
+    return out
+
 
 def clip_sprint():
     return Clip("Chase_Sprint", sprint_keys(), loop=True, priority="Action",
                 ground_speed=SPRINT_SPEED,
-                note="Full sprint, one stride cycle (right contact at 0, left at 0.3).")
+                note="Full sprint, one stride cycle (right contact at 0, left at 0.3). ~26 degree lean, big arm pump.")
 
 
 def clip_sprint_b():
-    # More desperate: deeper lean, head craned up, right arm reaching out for
-    # the animal on its forward swing instead of pumping.
-    keys = sprint_keys(lean_lt=-17.0, lean_ut=-12.0, head_extra=4.0)
-    reach = {  # time -> (upper rx, upper ry twist, lower rx, chest ry extra)
-        0.200: (78, 8, 40, 4),
-        0.260: (102, 12, 20, 8),
-        0.300: (112, 14, 12, 10),
-        0.3325: (110, 14, 14, 10),
-        0.365: (104, 12, 18, 8),
-        0.3975: (80, 8, 36, 6),
-        0.430: (40, 4, 62, 2),
-    }
+    # Anime "ninja run": hard forward lean, both arms swept straight back,
+    # chin forward. Same legs, cycle and ground speed as Chase_Sprint.
+    keys = sprint_keys(lean_lt=-22.0, lean_ut=-18.0, head_extra=8.0)
     out = []
     for k in keys:
         p = dict(k.pose)
-        if round(k.t, 4) in reach:
-            urx, ury, lrx, cry = reach[round(k.t, 4)]
-            p["RightUpperArm"] = full((urx, ury, -8))
-            p["RightLowerArm"] = full((lrx, 0, 0))
-            p["RightHand"] = full((10, 0, 0))
-            ut = full(p["UpperTorso"])
-            p["UpperTorso"] = (ut[0], ut[1] + cry) + ut[2:]
-            hd = full(p["Head"])
-            p["Head"] = (hd[0], hd[1] - cry * 0.8) + hd[2:]
+        ph = math.sin(2 * math.pi * k.t / SPRINT_LEN)
+        p["LeftUpperArm"] = full((-74 + 7 * ph, 4, -16 - 5 * ph))
+        p["LeftLowerArm"] = full((10 + 4 * ph, 0, 0))
+        p["LeftHand"] = full((-24, 0, -6))
+        p["RightUpperArm"] = full((-74 - 7 * ph, -4, 16 - 5 * ph))
+        p["RightLowerArm"] = full((10 - 4 * ph, 0, 0))
+        p["RightHand"] = full((-24, 0, 6))
+        ut = full(p["UpperTorso"])
+        p["UpperTorso"] = (ut[0], ut[1] * 0.5) + ut[2:]
+        hd = full(p["Head"])
+        p["Head"] = (hd[0], hd[1] * 0.4) + hd[2:]
         out.append(K(k.t, p, k.ease, k.markers, k.joint_ease))
     return Clip("Chase_Sprint_B", out, loop=True, priority="Action",
                 ground_speed=SPRINT_SPEED,
-                note="Sprint variation: deeper lean, right arm reaches for the animal every stride.")
+                note="Sprint variation, anime ninja run: ~40 degree lean, both arms swept straight back.")
 
 
-# The coiled "ready" crouch that Notice ends on and Launch starts from:
-# left foot forward, right foot back, right hand pointing at the animal.
-def ready_pose(deeper=0.0):
+# The fighter's "ready" stance that Notice ends on and Launch starts from:
+# deep lunge, left foot forward, right leg stretched back on the toes, right
+# hand clawing toward the animal, left arm swept back, head low, eyes forward.
+def ready_pose(power=0.0, breath=0.0):
     p = P(
-        lt=(-26, -6, 2, 0, -0.5 - deeper, 0),
-        ut=(-14, 10, -2),
-        hd=(30, -4, 0),
-        lua=(-38, 0, -10), lla=(72, 0, 0), lh=(-10, 0, 0),
-        rua=(122, 14, -8), rla=(10, 0, 0), rh=(-6, 0, 0),
+        lt=(-26 - 5 * power, -18, 4, 0, -0.56 - 0.08 * power + 0.05 * breath, 0),
+        ut=(-14 - 4 * power + 5 * breath, 32 + 4 * power, -6),
+        hd=(40 + 9 * power - 4 * breath, -16 - 2 * power, 4),
+        lua=(-64 - 8 * power + 6 * breath, -10, -30 - 4 * breath), lla=(30, 0, 0), lh=(-16, 0, 0),
+        rua=(146 + 4 * power - 4 * breath, 14, 8), rla=(22 + 6 * power, 0, 0), rh=(34, 0, 0),
     )
-    p["LeftUpperLeg"] = full((60, 0, -6))
-    p["RightUpperLeg"] = full((5, 0, 8))
-    p = ik_leg(p, "L", -0.7, ANKLE_H, 0)
-    p = ik_leg(p, "R", 1.2, sole(-55), -55)
+    p["LeftUpperLeg"] = full((70, 0, -10))
+    p["RightUpperLeg"] = full((-10, 0, 10))
+    p = ik_leg(p, "L", -1.25, ANKLE_H, 0)
+    p = ik_leg(p, "R", 1.6, sole(-50), -50)
     return p
 
 
 def clip_notice():
     neutral = P()
-    startle = P(
-        lt=(3, 0, 0, 0, 0.06, 0),
-        ut=(5, -4, 0),
-        hd=(10, 6, 0),
-        lua=(-6, 0, -12), lla=(22, 0, 0),
-        rua=(-4, 0, 12), rla=(24, 0, 0),
-    )
-    startle = ground(startle, "LR")
-    snap = P(
-        lt=(-6, -2, 0, 0, -0.12, 0),
-        ut=(-6, 4, 0),
-        hd=(-4, -2, 0),            # eyes lock on, chin down
-        lua=(-16, 0, -14), lla=(40, 0, 0),
-        rua=(30, 6, 10), rla=(40, 0, 0),
-    )
-    snap = ground(snap, "LR")
-    drop = ready_pose(deeper=0.12)  # overshoot into the crouch
-    drop = add(drop, ut=(-4, 0, 0), hd=(4, 0, 0), rua=(6, 0, 0))
-    coiled = ready_pose()
-    hold = add(ready_pose(deeper=0.04), ut=(-2, 2, 0), hd=(2, 0, 0), rua=(2, 0, 0))
+    # Startle: a little hop, shoulders and hands jump up, head snaps back.
+    jump = stand(lt=(8, 0, 0), ut=(12, 0, 0), hd=(22, 0, 0),
+                 lua=(30, 0, -52), lla=(86, 0, 0), lh=(0, 0, -20),
+                 rua=(30, 0, 52), rla=(86, 0, 0), rh=(0, 0, 20))
+    jump = add(jump, lt=(0, 0, 0, 0, 0.16, 0))
+    jump2 = add(jump, lt=(1, 0, 0, 0, 0.03, 0), ut=(2, 0, 0), hd=(3, 0, 0), lua=(4, 0, -4), rua=(4, 0, 4))
+    # Head snaps onto the animal; body starts to turn and drop.
+    snap = P(lt=(-12, -10, 2, 0, -0.25, 0), ut=(-8, 20, 0), hd=(10, -14, 0),
+             lua=(-34, 0, -26), lla=(50, 0, 0), rua=(76, 8, 10), rla=(56, 0, 0))
+    snap["LeftUpperLeg"] = full((28, 0, -8))
+    snap["RightUpperLeg"] = full((4, 0, 8))
+    snap = ik_leg(ik_leg(snap, "L", -0.7, ANKLE_H, 0), "R", 0.7, sole(-25), -25)
     keys = [
         K(0.00, neutral, EASE_SETTLE),
-        K(0.10, startle, EASE_ACCEL),
-        K(0.20, snap, EASE_SETTLE, joint_ease={"Head": EASE_SETTLE}),
-        K(0.48, drop, EASE_SMOOTH),
-        K(0.70, coiled, EASE_SMOOTH),
-        K(1.10, hold, EASE_SMOOTH, markers=["Ready"]),
+        K(0.07, jump, EASE_SETTLE),
+        K(0.20, jump2, EASE_ACCEL),
+        K(0.26, snap, EASE_SETTLE),
+        K(0.36, ready_pose(1.8), EASE_SMOOTH),        # overshoot, deep
+        K(0.56, ready_pose(0.3), EASE_SMOOTH),
+        K(0.90, ready_pose(0.5, breath=1.0), EASE_SMOOTH),   # power-up breathing
+        K(1.20, ready_pose(0.7), EASE_SMOOTH),
+        K(1.50, ready_pose(1.0), EASE_SMOOTH, markers=["Ready"]),
     ]
     return Clip("Chase_Notice", keys, priority="Action",
-                note="Spots the animal: startle, head snap, drop into a coiled sprinter's crouch.")
+                note="Spots the animal: startled hop, head snap, drops into a fighter's lunge (hand clawing at "
+                     "the animal), coils tighter while breathing. Holds the last key.")
 
 
 def clip_launch():
-    start = add(ready_pose(deeper=0.04), ut=(-2, 2, 0), hd=(2, 0, 0), rua=(2, 0, 0))
-    sink = add(ready_pose(deeper=0.14), lt=(-4, 0, 0), ut=(-2, 0, 0), rua=(-10, 0, 0), lua=(-8, 0, 0))
-    sink = ik_leg(ik_leg(sink, "L", -0.7, ANKLE_H, 0), "R", 1.2, sole(-55), -55)
-    # Drive: left leg pushes, right knee punches through, arms swing hard.
-    drive = P(
-        lt=(-34, 6, -2, 0, -0.55, 0),
-        ut=(-10, -12, 2),
-        hd=(40, 6, 0),
-        lua=(82, 0, 8), lla=(92, 0, 0), lh=(-10, 0, 0),
-        rua=(-70, 0, 10), rla=(50, 0, 0), rh=(-10, 0, 0),
-    )
-    drive["RightUpperLeg"] = full((100, 0, 4))
-    drive["RightLowerLeg"] = full((-118, 0, 0))
-    drive["RightFoot"] = full((-8, 0, 0))
-    drive = ik_leg(drive, "L", 0.25, ANKLE_H, 0)
-    # Left toe-off: fully extended push leg, right knee high.
-    push = P(
-        lt=(-30, 9, -2, 0, -0.34, 0),
-        ut=(-10, -16, 2),
-        hd=(37, 6, 0),
-        lua=(62, 0, 6), lla=(94, 0, 0), lh=(-10, 0, 0),
-        rua=(-66, 0, 6), rla=(56, 0, 0), rh=(-10, 0, 0),
-    )
-    push["RightUpperLeg"] = full((98, 0, 4))
-    push["RightLowerLeg"] = full((-100, 0, 0))
-    push["RightFoot"] = full((4, 0, 0))
-    push = ik_leg(push, "L", 1.3, sole(-45), -45)
-    # Flight: right leg reaching for the first stride, left heel kicking up.
-    flight = P(
-        lt=(-20, 9, 0, 0, -0.12, 0),
-        ut=(-9, -15, 0),
-        hd=(26, 5, 0),
-        lua=(54, 0, 6), lla=(92, 0, 0), lh=(-8, 0, 0),
-        rua=(-60, 0, 4), rla=(54, 0, 0), rh=(-8, 0, 0),
-        rul=(58, 0, 2), rll=(-34, 0, 0), rf=(2, 0, 0),
-        lul=(-4, 0, -2), lll=(-96, 0, 0), lf=(-22, 0, 0),
-    )
+    start = ready_pose(1.0)
+    sink = ready_pose(1.8)
+    sink = add(sink, rua=(-30, 0, 0), lua=(10, 0, 0), ut=(-4, 0, 0))
+    # Explosion: body tips nearly horizontal, front (left) leg drives off,
+    # right knee punches forward, arms whip.
+    explode = P(lt=(-62, -6, 0, 0, -0.42, 0), ut=(-6, 8, 0), hd=(64, -4, 0),
+                lua=(76, 0, -10), lla=(86, 0, 0), lh=(-10, 0, 0),
+                rua=(-44, 0, 24), rla=(30, 0, 0), rh=(-10, 0, 0),
+                rul=(118, 0, 6), rll=(-124, 0, 0), rf=(-20, 0, 0))
+    explode["LeftUpperLeg"] = full((10, 0, -4))
+    explode = ik_leg(explode, "L", 0.7, sole(-30), -30)
+    # Stretch (held 2 frames): fully extended push leg, nearly horizontal.
+    stretch = P(lt=(-70, -8, 0, 0, -0.42, 0), ut=(-4, 10, 0), hd=(70, -4, 0),
+                lua=(96, 0, -12), lla=(70, 0, 0), lh=(-10, 0, 0),
+                rua=(-48, 0, 28), rla=(20, 0, 0), rh=(-10, 0, 0),
+                rul=(124, 0, 6), rll=(-100, 0, 0), rf=(-14, 0, 0))
+    stretch["LeftUpperLeg"] = full((-10, 0, -4))
+    stretch = ik_leg(stretch, "L", 1.5, sole(-60), -60)
+    stretch2 = add(stretch, lt=(-2, 0, 0, 0, 0.03, 0))
+    stretch2 = ik_leg(stretch2, "L", 1.56, sole(-70), -70)
+    # Huge first stride in the air: right leg reaching far forward.
+    stride = P(lt=(-40, 6, 0, 0, -0.12, 0), ut=(-10, -12, 0), hd=(46, 5, 0),
+               lua=(70, 0, 6), lla=(96, 0, 0), lh=(-8, 0, 0),
+               rua=(-80, 0, 6), rla=(50, 0, 0), rh=(-8, 0, 0),
+               rul=(92, 0, 2), rll=(-34, 0, 0), rf=(4, 0, 0),
+               lul=(-14, 0, -2), lll=(-110, 0, 0), lf=(-26, 0, 0))
     end = sprint_pose_at(0.0)
     keys = [
-        K(0.00, start, EASE_SMOOTH),
-        K(0.08, sink, EASE_SETTLE, markers=["FootL"]),
-        K(0.20, drive, EASE_SMOOTH),
-        K(0.31, push, EASE_SMOOTH),
-        K(0.43, flight, EASE_SMOOTH),
-        K(0.55, end, EASE_LINEAR, markers=["FootR"]),
+        K(0.00, start, EASE_ACCEL),
+        K(0.06, sink, EASE_SETTLE, markers=["FootL"]),
+        K(0.11, explode, EASE_LINEAR),
+        K(0.15, stretch, EASE_LINEAR),
+        K(0.19, stretch2, EASE_SMOOTH),
+        K(0.31, stride, EASE_ACCEL),
+        K(0.42, end, EASE_LINEAR, markers=["FootR"]),
     ]
     return Clip("Chase_Launch", keys, priority="Action",
-                note="Explosive start from the Notice crouch. Ends on Chase_Sprint's first key "
-                     "(right foot contact at time 0), so start Sprint at TimePosition 0.")
+                note="Explosive start from the Notice stance: sink, body almost horizontal for a held stretch, "
+                     "huge first stride. Ends on Chase_Sprint's first key (right foot contact), so start "
+                     "Sprint at TimePosition 0.")
 
 
 def clip_boost():
     base = P(ut=(-8, 0, 0), hd=(14, 0, 0), lua=(0, 0, -4), lla=(72, 0, 0), rua=(0, 0, 4), rla=(72, 0, 0))
-    gather = P(ut=(-4, 6, 0), hd=(10, -4, 0),
-               lua=(-40, 0, -8), lla=(70, 0, 0), rua=(30, 0, 6), rla=(90, 0, 0))
-    surge1 = P(ut=(-24, -14, 0), hd=(30, 10, 0),
-               lua=(88, 0, 6), lla=(96, 0, 0), lh=(-12, 0, 0),
-               rua=(-74, 0, 12), rla=(46, 0, 0), rh=(-12, 0, 0))
-    surge2 = P(ut=(-26, 14, 0), hd=(32, -10, 0),
-               lua=(-72, 0, -12), lla=(48, 0, 0), lh=(-12, 0, 0),
-               rua=(90, 0, -6), rla=(96, 0, 0), rh=(-12, 0, 0))
-    follow = P(ut=(-16, -6, 0), hd=(22, 4, 0),
-               lua=(46, 0, 4), lla=(86, 0, 0), rua=(-40, 0, 6), rla=(64, 0, 0))
+    gather = P(ut=(-2, 12, 0), hd=(8, -8, 0),
+               lua=(-64, 0, -10), lla=(84, 0, 0), rua=(44, 0, 8), rla=(116, 0, 0))
+    surge1 = P(ut=(-32, -18, 0), hd=(40, 12, 0),
+               lua=(112, 0, 8), lla=(100, 0, 0), lh=(-20, 0, 0),
+               rua=(-100, 0, 18), rla=(28, 0, 0), rh=(-20, 0, 0))
+    surge1b = add(surge1, ut=(-2, -2, 0), lua=(4, 0, 0), rua=(-4, 0, 0))
+    surge2 = P(ut=(-34, 18, 0), hd=(42, -12, 0),
+               lua=(-100, 0, -18), lla=(28, 0, 0), lh=(-20, 0, 0),
+               rua=(112, 0, -8), rla=(100, 0, 0), rh=(-20, 0, 0))
+    surge2b = add(surge2, ut=(-2, 2, 0), lua=(-4, 0, 0), rua=(4, 0, 0))
+    follow = P(ut=(-18, -6, 0), hd=(24, 4, 0),
+               lua=(50, 0, 4), lla=(88, 0, 0), rua=(-44, 0, 6), rla=(62, 0, 0))
     keys = [
         K(0.00, base, EASE_ACCEL),
-        K(0.05, gather, EASE_SETTLE),
-        K(0.13, surge1, EASE_SMOOTH),
-        K(0.23, surge2, EASE_SMOOTH),
-        K(0.33, follow, EASE_SMOOTH),
-        K(0.45, base, EASE_SMOOTH),
+        K(0.03, gather, EASE_SETTLE),
+        K(0.07, surge1, EASE_LINEAR),
+        K(0.13, surge1b, EASE_SETTLE),
+        K(0.17, surge2, EASE_LINEAR),
+        K(0.24, surge2b, EASE_SMOOTH),
+        K(0.32, follow, EASE_SMOOTH),
+        K(0.42, base, EASE_SMOOTH),
     ]
     return Clip("Chase_Boost", keys, priority="Action2", joints=UPPER,
-                note="Upper-body burst layered over the sprint. Starts/ends on the sprint's "
-                     "average upper-body pose (not identity: a higher-priority track replaces, "
+                note="Upper-body burst layered over the sprint: two snapping piston pumps. Starts/ends on the "
+                     "sprint's average upper-body pose (not identity: a higher-priority track replaces, "
                      "not adds to, lower ones).")
+
+
+DASH_RESUME = 0.3
+
+
+def clip_dash():
+    start = sprint_pose_at(0.0)
+    # 1 frame of crouch on the planted right foot.
+    crouch = P(lt=(-36, 8, 0, 0, -0.8, 0), ut=(-14, -12, 0), hd=(50, 4, 0),
+               lua=(46, 0, -10), lla=(110, 0, 0), rua=(-44, 0, 10), rla=(84, 0, 0),
+               lul=(76, 0, -4), lll=(-126, 0, 0), lf=(-10, 0, 0))
+    crouch["RightUpperLeg"] = full((56, 0, 4))
+    crouch = ik_leg(crouch, "R", -0.05, ANKLE_H, 0)
+    # The dash: a long, low horizontal streak. Right leg stretched back,
+    # left knee tucked forward, arms swept straight back.
+    dash = P(lt=(-74, 4, 0, 0, -0.47, -0.2), ut=(-8, -4, 0), hd=(78, 0, 0),
+             lua=(-14, 4, -20), lla=(6, 0, 0), lh=(-20, 0, 0),
+             rua=(-14, -4, 20), rla=(6, 0, 0), rh=(-20, 0, 0),
+             lul=(124, 0, -4), lll=(-112, 0, 0), lf=(-20, 0, 0),
+             rul=(-6, 0, 4), rll=(-4, 0, 0), rf=(-54, 0, 0))
+    dash2 = add(dash, lt=(-4, 0, 0, 0, -0.03, -0.35), ut=(-2, 0, 0), hd=(4, 0, 0),
+                lua=(-6, 0, -4), rua=(-6, 0, 4), lul=(4, 0, 0))
+    # Pop back up: left leg reaches for the next contact.
+    reach = P(lt=(-36, -6, 0, 0, -0.18, -0.1), ut=(-10, 10, 0), hd=(40, -4, 0),
+              lua=(-64, 0, -6), lla=(56, 0, 0), rua=(70, 0, 6), rla=(96, 0, 0),
+              lul=(70, 0, -2), lll=(-34, 0, 0), lf=(4, 0, 0),
+              rul=(-18, 0, 2), rll=(-112, 0, 0), rf=(-22, 0, 0))
+    end = sprint_pose_at(DASH_RESUME)
+    keys = [
+        K(0.00, start, EASE_SETTLE),
+        K(0.04, crouch, EASE_ACCEL, markers=["FootR"]),
+        K(0.08, dash, EASE_LINEAR),
+        K(0.23, dash2, EASE_SMOOTH),
+        K(0.32, reach, EASE_SMOOTH),
+        K(0.40, end, EASE_LINEAR, markers=["FootL"]),
+    ]
+    return Clip("Chase_Dash", keys, priority="Action2",
+                note="Perfect-hit burst: 1-frame crouch, long low horizontal dash, snaps back into the sprint. "
+                     "Ends on Chase_Sprint's key at 0.3 (left contact): resume Sprint at TimePosition 0.3.")
 
 
 def clip_stumble():
     start = sprint_pose_at(0.0)
-    # Left toe catches the ground behind.
-    snag = P(
-        lt=(-24, 5, 4, 0, -0.38, 0),
-        ut=(-14, -8, -2),
-        hd=(30, 4, 0),
-        lua=(40, 0, -30), lla=(50, 0, 0),
-        rua=(-10, 0, 40), rla=(40, 0, 0),
-        lul=(-12, 0, -2), lll=(-58, 0, 0), lf=(-48, 0, 0),
-    )
-    snag["RightUpperLeg"] = full((10, 0, 4))
-    snag = ik_leg(snag, "R", -0.15, ANKLE_H, 0)
-    # Lurch: body pitches over, right foot slaps down far forward, arms fly out.
-    lurch = P(
-        lt=(-36, -4, 6, 0, -0.62, -0.1),
-        ut=(-14, 6, -4),
-        hd=(50, -2, 6),
-        lua=(70, -20, -70), lla=(30, 0, 0), lh=(10, 0, 0),
-        rua=(-40, 10, 66), rla=(26, 0, 0), rh=(10, 0, 0),
-        lul=(-28, 0, -4), lll=(-40, 0, 0), lf=(-40, 0, 0),
-    )
-    lurch["RightUpperLeg"] = full((40, 0, 6))
-    lurch = ik_leg(lurch, "R", -0.9, ANKLE_H, 6)
-    # Left foot swings through and catches: big step, arms windmill.
-    catch = P(
-        lt=(-30, 6, -4, 0, -0.66, 0),
-        ut=(-10, -8, 4),
-        hd=(42, 6, -4),
-        lua=(120, 0, -50), lla=(40, 0, 0), lh=(10, 0, 0),
-        rua=(30, 0, 84), rla=(30, 0, 0), rh=(10, 0, 0),
-        rul=(-30, 0, 4), rll=(-30, 0, 0), rf=(-30, 0, 0),
-    )
-    catch["LeftUpperLeg"] = full((44, 0, -6))
-    catch = ik_leg(catch, "L", -1.1, ANKLE_H, 8)
-    # Quick recovery step with the right; arms coming back in.
-    recover = P(
-        lt=(-20, 6, 2, 0, -0.42, 0),
-        ut=(-8, -10, 0),
-        hd=(26, 4, 0),
-        lua=(30, 0, -30), lla=(70, 0, 0),
-        rua=(10, 0, 40), rla=(60, 0, 0),
-        lul=(-20, 0, -2), lll=(-60, 0, 0), lf=(-26, 0, 0),
-    )
+    # Left toe snags behind; head whips back, both arms fly up.
+    snag = P(lt=(-26, 6, 6, 0, -0.32, 0), ut=(12, -10, -4), hd=(34, 10, 6),
+             lua=(150, -10, -44), lla=(30, 0, 0), lh=(0, 0, -20),
+             rua=(140, 10, 54), rla=(40, 0, 0), rh=(0, 0, 20),
+             lul=(-30, 0, -2))
+    snag["RightUpperLeg"] = full((14, 0, 4))
+    snag = ik_leg(snag, "R", -0.1, ANKLE_H, 0)
+    snag = ik_leg(snag, "L", 1.0, sole(-60), -60)
+    # Lurch: pitches way over, right foot slaps forward, arms windmill.
+    lurch = P(lt=(-50, -8, 10, 0, -0.55, -0.1), ut=(-16, 14, -8), hd=(64, -10, 10),
+              lua=(176, -20, -60), lla=(20, 0, 0), lh=(0, 0, -20),
+              rua=(-70, 20, 100), rla=(30, 0, 0), rh=(0, 0, 20),
+              lul=(-40, 0, -10), lll=(-70, 0, 0), lf=(-40, 0, 0))
+    lurch["RightUpperLeg"] = full((60, 0, 8))
+    lurch = ik_leg(lurch, "R", -1.1, ANKLE_H, 8)
+    # Cartoon scramble in the air: legs cycling, arms the other way round.
+    scramble = P(lt=(-34, 10, -10, 0, 0.12, 0), ut=(-8, -18, 12), hd=(48, 14, -12),
+                 lua=(-70, 10, -110), lla=(40, 0, 0), lh=(0, 0, -20),
+                 rua=(172, -10, 40), rla=(20, 0, 0), rh=(0, 0, 20),
+                 lul=(84, 0, -10), lll=(-120, 0, 0), lf=(-10, 0, 0),
+                 rul=(-30, 0, 10), rll=(-96, 0, 0), rf=(-30, 0, 0))
+    # Big catch step with the left: arms thrown out wide to balance.
+    catch = P(lt=(-26, 6, -6, 0, -0.72, 0), ut=(-8, -10, 8), hd=(36, 8, -8),
+              lua=(50, 0, -104), lla=(16, 0, 0), lh=(0, 0, -20),
+              rua=(20, 0, 108), rla=(16, 0, 0), rh=(0, 0, 20),
+              rul=(-34, 0, 6), rll=(-40, 0, 0), rf=(-30, 0, 0))
+    catch["LeftUpperLeg"] = full((50, 0, -8))
+    catch = ik_leg(catch, "L", -1.2, ANKLE_H, 8)
+    recover = P(lt=(-20, 6, 2, 0, -0.42, 0), ut=(-8, -10, 0), hd=(26, 4, 0),
+                lua=(40, 0, -36), lla=(70, 0, 0),
+                rua=(-10, 0, 44), rla=(60, 0, 0),
+                lul=(-20, 0, -2), lll=(-60, 0, 0), lf=(-26, 0, 0))
     recover["RightUpperLeg"] = full((30, 0, 4))
     recover = ik_leg(recover, "R", -0.7, ANKLE_H, 4)
-    # swing keys: the stepping foot lifts clear while it travels forward
-    swing_r = merge(lerp_pose(snag, lurch, 0.5), P(rul=(70, 0, 6), rll=(-96, 0, 0), rf=(0, 0, 0)))
-    swing_l = merge(lerp_pose(lurch, catch, 0.5), P(lul=(56, 0, -6), lll=(-118, 0, 0), lf=(0, 0, 0)))
-    swing_r2 = merge(lerp_pose(catch, recover, 0.5), P(rul=(54, 0, 6), rll=(-108, 0, 0), rf=(0, 0, 0)))
     flight = lerp_pose(recover, sprint_pose_at(0.26), 0.6)
     flight = merge(flight, P(lt=(-14, -6, -1, 0, -0.1, 0)))
     end = sprint_pose_at(0.3)
     keys = [
-        K(0.00, start, EASE_LINEAR, markers=["FootR"]),
-        K(0.10, snag, EASE_SMOOTH),
-        K(0.16, swing_r, EASE_SMOOTH),
-        K(0.22, lurch, EASE_SMOOTH, markers=["FootR"]),
-        K(0.30, swing_l, EASE_SMOOTH),
-        K(0.38, catch, EASE_SMOOTH, markers=["FootL"]),
-        K(0.455, swing_r2, EASE_SMOOTH),
+        K(0.00, start, EASE_SETTLE, markers=["FootR"]),
+        K(0.08, snag, EASE_SETTLE),
+        K(0.18, lurch, EASE_SETTLE, markers=["FootR"]),
+        K(0.30, scramble, EASE_SMOOTH),
+        K(0.41, catch, EASE_SETTLE, markers=["FootL"]),
         K(0.53, recover, EASE_SMOOTH, markers=["FootR"]),
-        K(0.65, flight, EASE_SMOOTH),
+        K(0.64, flight, EASE_SMOOTH),
         K(0.75, end, EASE_LINEAR, markers=["FootL"]),
     ]
     return Clip("Chase_Stumble", keys, priority="Action2",
-                note="Trips on the left toe, lurches, flails, recovers. Starts on Sprint at "
-                     "time 0 and ends on Sprint at time 0.3 (left contact): resume Sprint at "
-                     "TimePosition 0.3.")
+                note="Slapstick trip: toe snags, head whips, arms windmill, legs scramble in the air, big catch "
+                     "step, recovers. Starts on Sprint at time 0 and ends on Sprint at time 0.3 (left contact): "
+                     "resume Sprint at TimePosition 0.3.")
 
 
 # Hanging on to the animal: leaning back against the pull, arms clamped
@@ -863,6 +906,7 @@ def hold_legs(pose, phase):
 
 
 def hold_pose(ty=-0.55, lean=20, upper=None):
+    """Chase_Hold's first key (Dive and Leap end on it)."""
     p = merge(upper or HOLD_UPPER, P(lt=(lean, 0, 0, 0, ty, 0)))
     return hold_legs(p, 0)
 
@@ -871,48 +915,54 @@ def clip_hold():
     def lower(ty, lean, phase, twist=0.0, roll=0.0):
         return hold_legs(P(lt=(lean, twist, roll, 0, ty, 0)), phase)
 
-    up_base = HOLD_UPPER
-    up_pull = add(HOLD_UPPER, ut=(-6, 4, 0), hd=(-6, 0, 0), lua=(6, 0, 0), rua=(6, 0, 0),
-                  lla=(-10, 0, 0), rla=(-10, 0, 0))
-    up_yank = add(HOLD_UPPER, ut=(-14, -6, 2), hd=(12, 4, 0), lua=(12, 0, 0), rua=(12, 0, 0),
-                  lla=(-24, 0, 0), rla=(-24, 0, 0))
-    up_brace = add(HOLD_UPPER, ut=(2, 2, -1), hd=(-10, 0, 0), lua=(-4, 0, 0), rua=(-4, 0, 0),
-                   lla=(12, 0, 0), rla=(12, 0, 0))
-    # legs: right plant (0), left plant (0.2) ... each step mirrored
-    l0 = lower(-0.55, 20, 0, 4, 1)
-    l1 = lower(-0.48, 19, 1, 2, 0)
+    def kick(ty, lean, twist, roll, l, r):
+        # both feet off the ground, legs flung about by the bucking
+        return P(lt=(lean, twist, roll, 0, ty, 0),
+                 lul=(l[0], 0, -8), lll=(l[1], 0, 0), lf=(l[2], 0, 0),
+                 rul=(r[0], 0, 8), rll=(r[1], 0, 0), rf=(r[2], 0, 0))
+
+    # Bull rider: right arm clamps tight, left arm flung up over the head.
+    clamp_r = P(rua=(70, 34, -10), rla=(62, 0, 0), rh=(0, 0, -20))
+    rise = merge(HOLD_UPPER, clamp_r, P(ut=(-2, -8, -4), hd=(-4, 6, -4),
+                                        lua=(120, -10, -30), lla=(50, 0, 0)))
+    fling = merge(HOLD_UPPER, clamp_r, P(ut=(4, -14, -10), hd=(4, 12, -8),
+                                         lua=(172, -10, -30), lla=(24, 0, 0), lh=(0, 0, -20)))
+    wave = merge(fling, P(ut=(6, -10, -14), hd=(0, 8, -12), lua=(150, 30, -72), lla=(46, 0, 0)))
+    whip = merge(fling, P(ut=(-12, -18, -4), hd=(14, 12, 0), lua=(178, -30, -8), lla=(10, 0, 0)))
+    back = merge(HOLD_UPPER, clamp_r, P(ut=(-2, -4, -2), hd=(-8, 2, 0), lua=(104, -24, -6), lla=(56, 0, 0)))
+    pull = add(HOLD_UPPER, ut=(-6, 4, 0), hd=(-6, 0, 0), lua=(6, 0, 0), rua=(6, 0, 0),
+               lla=(-10, 0, 0), rla=(-10, 0, 0))
     seq = [
-        (0.00, merge(l0, up_base)),
-        (0.10, merge(l1, up_pull)),
-        (0.20, merge(mirror(l0), mirror(up_base))),
-        (0.30, merge(mirror(l1), mirror(up_pull))),
-        (0.40, merge(lower(-0.6, 12, 0, 6, 2), up_yank)),           # the animal yanks
-        (0.50, merge(lower(-0.46, 25, 1, 2, 0), up_brace)),         # lean back hard
-        (0.60, merge(mirror(lower(-0.56, 22, 0, 4, 1)), mirror(up_brace))),
-        (0.70, merge(mirror(l1), mirror(up_pull))),
-        (0.80, merge(l0, up_base)),
+        (0.00, hold_pose(), ["FootR"], EASE_SMOOTH),
+        (0.10, merge(kick(-0.32, 24, 6, 3, (54, -104, -10), (-8, -84, -30)), rise), [], EASE_SMOOTH),
+        (0.20, merge(mirror(lower(-0.5, 26, 0, 4, 4)), fling), ["FootL"], EASE_SMOOTH),
+        (0.30, merge(kick(-0.2, 30, -8, -6, (-16, -110, -20), (72, -60, 0)), wave), [], EASE_ACCEL),
+        (0.40, merge(lower(-0.64, 12, 0, 6, 2), whip), ["FootR"], EASE_SETTLE),      # slam
+        (0.50, merge(kick(-0.3, 22, 4, 6, (64, -44, 0), (18, -120, -20)), wave), [], EASE_SMOOTH),
+        (0.60, merge(mirror(lower(-0.56, 22, 0, 4, 1)), back), ["FootL"], EASE_SMOOTH),
+        (0.70, merge(mirror(lower(-0.48, 19, 1, 2, 0)), pull), [], EASE_SMOOTH),
+        (0.80, hold_pose(), [], EASE_SMOOTH),
     ]
-    steps = {0.0: "FootR", 0.2: "FootL", 0.4: "FootR", 0.6: "FootL"}
-    keys = [K(t, p, EASE_SMOOTH, [steps[t]] if t in steps else []) for t, p in seq]
-    keys[4].ease = EASE_SETTLE
+    keys = [K(t, p, e, m) for t, p, m, e in seq]
     return Clip("Chase_Hold", keys, loop=True, priority="Action3",
-                note="Hanging on: arms clamped forward, leaning back, feet skidding in quick steps.")
+                note="Rodeo hang-on: right arm clamped, left arm flung up like a bull rider, legs kicking "
+                     "between skidding steps. First key = Dive/Leap last key.")
 
 
 def clip_tug():
     base = {j: v for j, v in HOLD_UPPER.items()}
-    yank = add(base, ut=(20, 0, 0), hd=(-22, 0, 0), lua=(-22, 0, 0), rua=(-22, 0, 0),
-               lla=(34, 0, 0), rla=(34, 0, 0))
-    whip = add(base, ut=(16, 0, 0), hd=(6, 0, 0), lua=(-18, 0, 0), rua=(-18, 0, 0),
-               lla=(28, 0, 0), rla=(28, 0, 0))
+    yank = add(base, ut=(28, 0, 0), hd=(-30, 0, 0), lua=(-32, 0, 0), rua=(-32, 0, 0),
+               lla=(46, 0, 0), rla=(46, 0, 0))
+    whip = add(base, ut=(18, -4, 0), hd=(18, 4, 0), lua=(-24, 0, 0), rua=(-24, 0, 0),
+               lla=(36, 0, 0), rla=(36, 0, 0))
     keys = [
         K(0.00, base, EASE_SETTLE),
-        K(0.05, yank, EASE_SMOOTH),
-        K(0.10, whip, EASE_SMOOTH),
-        K(0.22, base, EASE_SMOOTH),
+        K(0.035, yank, EASE_SETTLE),
+        K(0.07, whip, EASE_SMOOTH),
+        K(0.18, base, EASE_SMOOTH),
     ]
     return Clip("Chase_Tug", keys, priority="Action4", joints=UPPER,
-                note="One sharp yank per Space press, layered over Hold. Starts/ends on Hold's "
+                note="One sharp yank per Space press (head whips), layered over Hold. Starts/ends on Hold's "
                      "upper-body pose.")
 
 
@@ -925,68 +975,58 @@ def stand(**kw):
     return ground(p, "LR")
 
 
+def wide(knee=0.0, **kw):
+    """Wide power stance: feet spread, knees bent by `knee` degrees."""
+    p = P(**kw)
+    p.setdefault("LeftUpperLeg", full((knee * 0.5, 0, -17)))
+    p.setdefault("RightUpperLeg", full((knee * 0.5, 0, 17)))
+    p.setdefault("LeftLowerLeg", full((-knee, 0, 0)))
+    p.setdefault("RightLowerLeg", full((-knee, 0, 0)))
+    p.setdefault("LeftFoot", full((knee * 0.5, 0, 17)))
+    p.setdefault("RightFoot", full((knee * 0.5, 0, -17)))
+    return ground(p, "LR")
+
+
 def clip_victory():
     hold = hold_pose()
-    release = P(
-        lt=(4, 0, 0, 0, -0.45, 0), ut=(2, 0, 0), hd=(6, 0, 0),
-        lua=(40, 0, -30), lla=(30, 0, 0), rua=(40, 0, 30), rla=(30, 0, 0),
-    )
-    release["LeftUpperLeg"] = full((30, 0, -6))
-    release["RightUpperLeg"] = full((22, 0, 6))
-    release = ik_leg(ik_leg(release, "L", -0.3, ANKLE_H, 0), "R", -0.1, ANKLE_H, 0)
-    # Anticipation: crouch, fists pulled in to the chest.
-    cock = P(
-        lt=(-10, 0, 0, 0, -0.6, 0), ut=(-8, 0, 0), hd=(-10, 0, 0),
-        lua=(18, 0, -16), lla=(128, 0, 0), lh=(0, 0, 0),
-        rua=(18, 0, 16), rla=(128, 0, 0),
-    )
-    cock["LeftUpperLeg"] = full((40, 0, -6))
-    cock["RightUpperLeg"] = full((40, 0, 6))
-    cock = ik_leg(ik_leg(cock, "L", -0.1, ANKLE_H, 0), "R", -0.1, ANKLE_H, 0)
-    # Cheer: both fists punch the sky, little hop.
-    pump = P(
-        lt=(4, 0, 0, 0, 0.35, 0), ut=(8, 0, 0), hd=(26, 0, 0),
-        lua=(168, 0, -14), lla=(12, 0, 0), lh=(0, 0, 0),
-        rua=(168, 0, 14), rla=(12, 0, 0),
-        lul=(8, 0, -4), lll=(-14, 0, 0), lf=(-30, 0, 0),
-        rul=(4, 0, 4), rll=(-10, 0, 0), rf=(-30, 0, 0),
-    )
-    apex = P(
-        lt=(2, 0, 0, 0, 0.55, 0), ut=(6, 0, 0), hd=(22, 0, 0),
-        lua=(176, 0, -20), lla=(18, 0, 0),
-        rua=(176, 0, 20), rla=(18, 0, 0),
-        lul=(30, 0, -4), lll=(-60, 0, 0), lf=(-20, 0, 0),
-        rul=(20, 0, 4), rll=(-46, 0, 0), rf=(-20, 0, 0),
-    )
-    land = P(
-        lt=(-8, 0, 0, 0, -0.5, 0), ut=(-4, 0, 0), hd=(4, 0, 0),
-        lua=(20, 0, -78), lla=(118, 0, 0), rua=(20, 0, 78), rla=(118, 0, 0),
-    )
-    land["LeftUpperLeg"] = full((34, 0, -8))
-    land["RightUpperLeg"] = full((34, 0, 8))
-    land = ik_leg(ik_leg(land, "L", -0.25, ANKLE_H, 0), "R", 0.0, ANKLE_H, 0)
-    pump2 = stand(lt=(2, 0, 0), ut=(6, 6, 0), hd=(20, -4, 0),
-                  lua=(30, 0, -40), lla=(110, 0, 0),
-                  rua=(165, 0, 10), rla=(20, 0, 0))
-    proud = stand(lt=(0, -8, 0), ut=(5, 10, 0), hd=(10, -6, 0),
-                  lua=(-6, 0, -10), lla=(18, 0, 0),
-                  rua=(46, -30, 26), rla=(118, 0, 0),
-                  lul=(0, 0, -7), rul=(0, 0, 7), lf=(0, 0, 7), rf=(0, 0, -7))
-    breathe = add(proud, ut=(2, 0, 0), hd=(1, 0, 0), lt=(0, 0, 0, 0, 0.02, 0))
+    release = stand(lt=(4, 0, 0), ut=(4, 0, 0), hd=(8, 0, 0),
+                    lua=(40, 0, -34), lla=(30, 0, 0), rua=(40, 0, 34), rla=(30, 0, 0))
+    # Anticipation: deep crouch, right fist wound down by the hip.
+    cock = P(lt=(-16, 14, 0, 0, -0.75, 0), ut=(-14, 16, 0), hd=(-14, -20, 0),
+             lua=(60, 0, -20), lla=(100, 0, 0),
+             rua=(-40, 0, 14), rla=(120, 0, 0))
+    cock["LeftUpperLeg"] = full((64, 0, -10))
+    cock["RightUpperLeg"] = full((64, 0, 10))
+    cock = ik_leg(ik_leg(cock, "L", -0.25, ANKLE_H, 0), "R", 0.05, ANKLE_H, 0)
+    # Fist to the sky, knee up, little hop.
+    sky = P(lt=(6, -8, 0, 0, 0.5, 0), ut=(10, -12, 6), hd=(34, 6, -4),
+            lua=(-24, 0, -20), lla=(116, 0, 0),
+            rua=(178, 0, -4), rla=(0, 0, 0), rh=(0, 0, 0),
+            lul=(90, 0, -6), lll=(-96, 0, 0), lf=(-20, 0, 0),
+            rul=(-4, 0, 4), rll=(-10, 0, 0), rf=(-40, 0, 0))
+    apex = add(sky, lt=(0, 0, 0, 0, 0.18, 0), ut=(2, 0, 2), hd=(2, 0, 0), lul=(6, 0, 0))
+    # Land into a wide stance.
+    land = wide(knee=80, lt=(-14, 0, 0), ut=(-10, 0, 0), hd=(6, 0, 0),
+                lua=(30, 0, -60), lla=(80, 0, 0), rua=(30, 0, 60), rla=(80, 0, 0))
+    # Wide stance, left fist on the hip, right hand points at the camera.
+    point = wide(knee=26, lt=(2, -16, 0), ut=(6, 30, -4), hd=(8, -18, 8),
+                 lua=(-10, 0, -40), lla=(96, 0, 0), lh=(0, 0, 30),
+                 rua=(92, 10, 8), rla=(4, 0, 0), rh=(0, 0, 0))
+    point_b = add(point, ut=(2, 2, 0), hd=(2, 0, 2), rua=(2, 0, 0), lt=(0, 0, 0, 0, 0.02, 0))
     keys = [
-        K(0.00, hold, EASE_SMOOTH),
-        K(0.22, release, EASE_SMOOTH),
-        K(0.48, cock, EASE_ACCEL),
-        K(0.66, pump, EASE_SMOOTH, markers=["Cheer"]),
-        K(0.80, apex, EASE_ACCEL),
-        K(0.98, land, EASE_SMOOTH),
-        K(1.28, pump2, EASE_SMOOTH),
-        K(1.62, proud, EASE_SMOOTH),
-        K(1.95, breathe, EASE_SMOOTH),
-        K(2.20, proud, EASE_SMOOTH),
+        K(0.00, hold, EASE_SETTLE),
+        K(0.14, release, EASE_SMOOTH),
+        K(0.34, cock, EASE_ACCEL),
+        K(0.44, sky, EASE_SETTLE, markers=["Cheer"]),
+        K(0.66, apex, EASE_ACCEL),
+        K(0.80, land, EASE_SMOOTH),
+        K(0.98, add(land, lt=(0, 0, 0, 0, 0.0, 0)), EASE_ACCEL),
+        K(1.10, point, EASE_SMOOTH),
+        K(1.60, point_b, EASE_SMOOTH),
+        K(2.20, point, EASE_SMOOTH),
     ]
     return Clip("Chase_Victory", keys, priority="Action3",
-                note="Lets go, double fist pump to the sky with a hop, settles proud.")
+                note="Lets go, crouch, hops with a fist to the sky, lands in a wide stance and points at the camera.")
 
 
 def arm_ik(pose, side, elbow, hand):
@@ -1042,242 +1082,239 @@ def hands_on_hips(p):
     return p
 
 
+def superhero_landing(sink=0.0, head=-20.0):
+    """One knee down, left foot planted forward, right fist on the ground,
+    left arm flung back and up."""
+    p = P(lt=(-26, -8, 0, 0, 0, 0), ut=(-22 - 4 * sink, 10, 0), hd=(head, -6, 0),
+          lua=(-70, 0, -40), lla=(20, 0, 0), lh=(0, 0, -10),
+          rua=(40, 0, 8), rla=(10, 0, 0), rh=(0, 0, 0),
+          rul=(-6, 0, 6), rll=(-96, 0, 0), rf=(-40, 0, 0))
+    p = ground_on(p, ["RightLowerLeg"], 0.0 - 0.02 * sink)
+    p["LeftUpperLeg"] = full((80, 0, -10))
+    p = ik_leg(p, "L", -1.1, ANKLE_H, 0)
+    p = hand_to_ground(p, "R", 0.0)
+    return p
+
+
 def clip_victory_b():
     hold = hold_pose()
-    release = stand(lt=(2, 0, 0), ut=(0, 0, 0), hd=(4, 0, 0),
-                    lua=(30, 0, -20), lla=(40, 0, 0), rua=(30, 0, 20), rla=(40, 0, 0))
-    wind = P(lt=(-6, -28, 0, 0, -0.35, 0), ut=(-4, -12, 0), hd=(0, 16, 0),
-             lua=(20, 0, -10), lla=(90, 0, 0), rua=(40, 0, 10), rla=(100, 0, 0))
-    wind["LeftUpperLeg"] = full((24, -20, -6))
-    wind["RightUpperLeg"] = full((24, -20, 6))
-    wind = ik_leg(ik_leg(wind, "L", -0.2, ANKLE_H, 0), "R", 0.1, ANKLE_H, 0)
-    spin = P(lt=(0, 40, 0, 0, 0.0, 0), ut=(6, 18, 0), hd=(24, -10, 0),
-             lua=(10, 0, -96), lla=(10, 0, 0), lh=(0, 0, -10),
-             rua=(10, 0, 96), rla=(10, 0, 0), rh=(0, 0, 10),
-             rul=(36, 0, 14), rll=(-62, 0, 0), rf=(-20, 0, 0))
-    spin["LeftUpperLeg"] = full((0, -40, -4))
-    spin = ground(spin, "L")
-    spread = P(lt=(2, 52, 0, 0, 0, 0), ut=(8, 8, 0), hd=(26, -4, 0),
-               lua=(20, 0, -110), lla=(6, 0, 0), lh=(0, 0, -14),
-               rua=(20, 0, 110), rla=(6, 0, 0), rh=(0, 0, 14),
-               rul=(12, -20, 8), rll=(-16, 0, 0), rf=(-8, 0, 0),
-               lul=(0, -52, -6))
-    spread = ground(spread, "LR")
-    back = stand(lt=(0, 14, 0), ut=(4, 4, 0), hd=(12, -4, 0),
-                 lua=(0, 0, -50), lla=(40, 0, 0), rua=(0, 0, 50), rla=(40, 0, 0),
-                 lul=(0, -14, -6), rul=(0, -14, 6))
-    hips = hands_on_hips(stand(lt=(0, 0, 0), ut=(6, 0, 0), hd=(12, 0, 0),
-                               lul=(0, 0, -8), rul=(0, 0, 8), lf=(0, 0, 8), rf=(0, 0, -8)))
-    nod = add(hips, hd=(-12, 0, 0), ut=(2, 0, 0))
+    # Kicks off the animal: up and tucked, arms out.
+    hop = P(lt=(10, 0, 0, 0, 0.6, 0), ut=(6, 0, 0), hd=(10, 0, 0),
+            lua=(140, 0, -50), lla=(30, 0, 0), rua=(140, 0, 50), rla=(30, 0, 0),
+            lul=(80, 0, -6), lll=(-110, 0, 0), lf=(-10, 0, 0),
+            rul=(70, 0, 6), rll=(-100, 0, 0), rf=(-10, 0, 0))
+    apex = P(lt=(-4, 0, 0, 0, 0.95, 0), ut=(-6, 0, 0), hd=(-6, 0, 0),
+             lua=(150, 0, -70), lla=(20, 0, 0), rua=(160, 0, 60), rla=(20, 0, 0),
+             lul=(100, 0, -6), lll=(-130, 0, 0), lf=(-10, 0, 0),
+             rul=(30, 0, 6), rll=(-120, 0, 0), rf=(-10, 0, 0))
+    land = superhero_landing(sink=1.0)
+    land_hold = superhero_landing(sink=0.0, head=-16)
+    look = superhero_landing(sink=0.0, head=26)
+    rise = stand(lt=(-6, -6, 0), ut=(-4, 6, 0), hd=(14, -4, 0),
+                 lua=(-30, 0, -40), lla=(20, 0, 0), rua=(10, 0, 30), rla=(30, 0, 0))
+    hips = hands_on_hips(wide(knee=6, lt=(2, 0, 0), ut=(8, 0, 0), hd=(16, 0, 6)))
+    chin = add(hips, hd=(6, 8, 4), ut=(2, 0, 0))
     keys = [
-        K(0.00, hold, EASE_SMOOTH),
-        K(0.25, release, EASE_SMOOTH),
-        K(0.50, wind, EASE_ACCEL),
-        K(0.80, spin, EASE_SMOOTH, markers=["Cheer"]),
-        K(1.05, spread, EASE_SMOOTH),
-        K(1.40, back, EASE_SMOOTH),
-        K(1.70, hips, EASE_SMOOTH),
-        K(1.90, nod, EASE_SMOOTH),
+        K(0.00, hold, EASE_SETTLE),
+        K(0.14, hop, EASE_SMOOTH),
+        K(0.30, apex, EASE_ACCEL),
+        K(0.42, land, EASE_SETTLE, markers=["Cheer"]),
+        K(0.48, land_hold, EASE_SMOOTH),
+        K(0.92, land_hold, EASE_SETTLE),
+        K(1.02, look, EASE_SMOOTH),
+        K(1.40, rise, EASE_SMOOTH),
+        K(1.68, hips, EASE_SMOOTH),
+        K(1.95, chin, EASE_SMOOTH),
         K(2.20, hips, EASE_SMOOTH),
     ]
     return Clip("Chase_Victory_B", keys, priority="Action3",
-                note="Lets go, arms flung wide with a ~50 degree turn, then hands on hips.")
+                note="Kicks off the animal, superhero landing (knee and fist down, Cheer on impact), head snaps "
+                     "up, rises to hands on hips.")
+
+
+def prone(**kw):
+    p = P(**kw)
+    return ground_on(p, JOINTS, 0.0)
 
 
 def clip_fail():
     hold = hold_pose()
-    slip = P(lt=(-24, 4, 0, 0, -0.42, 0), ut=(-10, 0, 0), hd=(30, 0, 0),
-             lua=(150, 0, -30), lla=(20, 0, 0), rua=(150, 0, 30), rla=(20, 0, 0),
-             lul=(-20, 0, -4), lll=(-40, 0, 0), lf=(-30, 0, 0))
+    # Grip pops: arms fly up, jerked forward.
+    slip = P(lt=(-30, 4, 0, 0, -0.3, 0), ut=(-10, 0, 0), hd=(40, 0, 0),
+             lua=(160, 0, -40), lla=(20, 0, 0), rua=(160, 0, 40), rla=(20, 0, 0),
+             lul=(-30, 0, -4), lll=(-40, 0, 0), lf=(-30, 0, 0))
     slip["RightUpperLeg"] = full((40, 0, 4))
     slip = ik_leg(slip, "R", -0.8, ANKLE_H, 4)
-    flung = P(lt=(-62, 6, 4, 0, -0.5, -0.6), ut=(-8, 0, 0), hd=(50, 0, 0),
-              lua=(120, 0, -40), lla=(30, 0, 0), rua=(110, 0, 36), rla=(36, 0, 0),
-              lul=(-20, 0, -6), lll=(-50, 0, 0), lf=(-40, 0, 0),
-              rul=(10, 0, 6), rll=(-20, 0, 0), rf=(-30, 0, 0))
-    impact = P(lt=(-84, 4, 6, 0, -1.48, -1.0), ut=(-4, 0, 0), hd=(56, 10, 0),
-               lua=(150, 0, -40), lla=(40, 0, 0), rua=(140, 0, 46), rla=(50, 0, 0),
-               lul=(-6, 0, -8), lll=(-30, 0, 0), lf=(-50, 0, 0),
-               rul=(2, 0, 8), rll=(-40, 0, 0), rf=(-50, 0, 0))
-    bounce = add(impact, lt=(4, 0, 0, 0, 0.14, 0), hd=(-8, 0, 0), lll=(-14, 0, 0), rll=(-20, 0, 0))
-    lie = add(impact, lt=(-2, 0, -2, 0, -0.02, 0), hd=(-14, 0, 0), lua=(-10, 0, 0), rua=(-6, 0, 0))
-    lie_b = add(lie, hd=(4, 14, 0))
-    # Push up: hands under the shoulders, chest up, knees drawn in.
-    push = P(lt=(-62, 0, 0, 0, -1.2, -0.9), ut=(-6, 0, 0), hd=(40, 0, 0),
-             lua=(70, 0, -10), lla=(10, 0, 0), lh=(30, 0, 0),
-             rua=(70, 0, 10), rla=(10, 0, 0), rh=(30, 0, 0),
-             lul=(40, 0, -6), lll=(-110, 0, 0), lf=(-40, 0, 0),
-             rul=(30, 0, 6), rll=(-100, 0, 0), rf=(-40, 0, 0))
-    kneel = P(lt=(-24, 0, 0, 0, -1.1, -0.5), ut=(-16, 0, 0), hd=(26, 0, 0),
-              lua=(36, 0, -8), lla=(20, 0, 0),
-              rua=(36, 0, 8), rla=(20, 0, 0),
-              lul=(70, 0, -6), lll=(-120, 0, 0), lf=(-40, 0, 0),
-              rul=(20, 0, 6), rll=(-110, 0, 0), rf=(-50, 0, 0))
-    # Hands on knees, panting.
-    pant = P(lt=(-40, 0, 0, 0, -0.62, 0), ut=(-22, 0, 0), hd=(42, 0, 0),
-             lua=(36, 0, -4), lla=(12, 0, 0), lh=(-10, 0, 0),
-             rua=(36, 0, 4), rla=(12, 0, 0), rh=(-10, 0, 0))
-    pant["LeftUpperLeg"] = full((60, 0, -6))
-    pant["RightUpperLeg"] = full((60, 0, 6))
-    pant = ik_leg(ik_leg(pant, "L", -0.2, ANKLE_H, 0), "R", 0.15, ANKLE_H, 0)
-    inhale = add(pant, ut=(6, 0, 0), hd=(-4, 0, 0), lua=(-4, 0, 0), rua=(-4, 0, 0))
-    exhale = add(pant, ut=(-4, 0, 0), hd=(2, 0, 0), lt=(0, 0, 0, 0, -0.04, 0))
+    # Flung through the air like a starfish.
+    flung = P(lt=(-66, 10, 12, 0, 0.1, -0.6), ut=(-6, 0, 6), hd=(56, 10, 0),
+              lua=(150, 0, -70), lla=(20, 0, 0), rua=(120, 0, 80), rla=(30, 0, 0),
+              lul=(-20, 0, -30), lll=(-30, 0, 0), lf=(-40, 0, 0),
+              rul=(10, 0, 26), rll=(-60, 0, 0), rf=(-30, 0, 0))
+    # Face-plant, legs flip up over the back.
+    plant = prone(lt=(-92, 4, 4, 0, 0, -1.0), ut=(-4, 0, 0), hd=(30, 10, 0),
+                  lua=(170, 0, -50), lla=(20, 0, 0), rua=(170, 0, 50), rla=(30, 0, 0),
+                  lul=(-10, 0, -10), lll=(-110, 0, 0), lf=(-40, 0, 0),
+                  rul=(-6, 0, 10), rll=(-120, 0, 0), rf=(-40, 0, 0))
+    bounce = prone(lt=(-80, 4, -6, 0, 0, -1.1), ut=(-6, 0, 0), hd=(50, -10, 0),
+                   lua=(130, 0, -90), lla=(40, 0, 0), rua=(110, 0, 90), rla=(40, 0, 0),
+                   lul=(-30, 0, -20), lll=(-60, 0, 0), lf=(-30, 0, 0),
+                   rul=(-10, 0, 20), rll=(-80, 0, 0), rf=(-30, 0, 0))
+    bounce = add(bounce, lt=(0, 0, 0, 0, 0.55, 0))
+    flat = prone(lt=(-90, 0, 0, 0, 0, -1.1), ut=(0, 0, 0), hd=(40, 0, 0),
+                 lua=(160, 0, -40), lla=(10, 0, 0), rua=(160, 0, 40), rla=(10, 0, 0),
+                 lul=(0, 0, -10), lll=(-40, 0, 0), lf=(-40, 0, 0),
+                 rul=(0, 0, 10), rll=(-30, 0, 0), rf=(-40, 0, 0))
+    bounce2 = add(flat, lt=(2, 0, 0, 0, 0.16, 0), lll=(-30, 0, 0), rll=(-40, 0, 0), hd=(-6, 0, 0))
+    splat = merge(flat, P(lll=(-8, 0, 0), rll=(-6, 0, 0), lf=(-60, 0, 0), rf=(-60, 0, 0)))
+    splat = ground_on(splat, JOINTS, 0.0)
+    twitch = merge(splat, P(rll=(-70, 0, 0), rf=(-20, 0, 0), hd=(34, 0, 0)))
+    # Dazed: lifts the head, shakes it.
+    dazed = prone(lt=(-80, 0, 0, 0, 0, -1.0), ut=(-10, 0, 0), hd=(70, 20, 10),
+                  lua=(90, 0, -20), lla=(60, 0, 0), rua=(90, 0, 20), rla=(60, 0, 0),
+                  lul=(0, 0, -8), lll=(-20, 0, 0), lf=(-50, 0, 0),
+                  rul=(0, 0, 8), rll=(-20, 0, 0), rf=(-50, 0, 0))
+    dazed_b = merge(dazed, P(hd=(68, -20, -10)))
+    # Deflated slump: sits back on the heels, hunched, arms limp, head hung.
+    def slump(sigh=0.0):
+        p = P(lt=(-6 - 6 * sigh, 0, 0), ut=(-28 - 8 * sigh, 0, 0), hd=(-34 - 8 * sigh, 0, 0),
+              lua=(14, 0, -6), lla=(20, 0, 0), lh=(10, 0, 0),
+              rua=(14, 0, 6), rla=(20, 0, 0), rh=(10, 0, 0),
+              lul=(86, 0, -4), lll=(-150, 0, 0), lf=(-30, 0, 0),
+              rul=(86, 0, 4), rll=(-150, 0, 0), rf=(-30, 0, 0))
+        return ground_on(p, ["LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot"], 0.0)
     keys = [
-        K(0.00, hold, EASE_SMOOTH),
-        K(0.16, slip, EASE_SMOOTH),
-        K(0.36, flung, EASE_ACCEL),
-        K(0.55, impact, EASE_SETTLE, markers=["Impact"]),
-        K(0.65, bounce, EASE_SMOOTH),
-        K(0.78, lie, EASE_SMOOTH),
-        K(1.15, lie_b, EASE_SMOOTH),
-        K(1.45, push, EASE_SMOOTH),
-        K(1.72, kneel, EASE_SMOOTH),
-        K(1.98, pant, EASE_SMOOTH),
-        K(2.10, inhale, EASE_SMOOTH),
-        K(2.20, exhale, EASE_SMOOTH),
-        K(2.30, inhale, EASE_SMOOTH),
-        K(2.40, pant, EASE_SMOOTH),
+        K(0.00, hold, EASE_SETTLE),
+        K(0.10, slip, EASE_SMOOTH),
+        K(0.26, flung, EASE_ACCEL),
+        K(0.36, plant, EASE_SETTLE, markers=["Impact"]),
+        K(0.50, bounce, EASE_ACCEL),
+        K(0.64, bounce2, EASE_SETTLE),
+        K(0.72, splat, EASE_SMOOTH),
+        K(1.00, splat, EASE_SETTLE),
+        K(1.06, twitch, EASE_SMOOTH),
+        K(1.14, splat, EASE_SMOOTH),
+        K(1.42, dazed, EASE_SMOOTH),
+        K(1.58, dazed_b, EASE_SMOOTH),
+        K(1.72, dazed, EASE_SMOOTH),
+        K(2.05, slump(0.0), EASE_SMOOTH),
+        K(2.40, slump(1.0), EASE_SMOOTH),
+        K(2.70, slump(0.7), EASE_SMOOTH),
     ]
     return Clip("Chase_Fail", keys, priority="Action3",
-                note="Loses grip, flung forward onto the ground, pushes up to hands-on-knees panting.")
+                note="Loses grip, flung like a starfish, face-plants and bounces, twitches, shakes the dizzy "
+                     "head, ends slumped on the heels, head hung.")
 
 
 def clip_dive():
-    start = sprint_pose_at(0.0)
     # Two quick gather steps: left, then a deep right plant.
     step_l = mirror(sprint_pose_at(0.065))
-    step_l = merge(step_l, P(lt=(-18, -4, -2, 0, -0.52, 0)))
+    step_l = merge(step_l, P(lt=(-22, -4, -2, 0, -0.6, 0)))
     step_l = ik_leg(step_l, "L", -0.2, ANKLE_H, 0)
-    plant = P(
-        lt=(-22, 6, 0, 0, -0.82, 0),
-        ut=(-6, -4, 0),
-        hd=(28, 0, 0),
-        lua=(-70, 0, -16), lla=(40, 0, 0), lh=(-10, 0, 0),     # arms swung back
-        rua=(-64, 0, 16), rla=(44, 0, 0), rh=(-10, 0, 0),
-        lul=(-14, 0, -4), lll=(-96, 0, 0), lf=(-30, 0, 0),
-    )
-    plant["RightUpperLeg"] = full((50, 0, 4))
+    plant = P(lt=(-28, 6, 0, 0, -0.95, 0), ut=(-8, -4, 0), hd=(36, 0, 0),
+              lua=(-96, 0, -18), lla=(30, 0, 0), lh=(-10, 0, 0),      # arms flung back
+              rua=(-92, 0, 18), rla=(34, 0, 0), rh=(-10, 0, 0),
+              lul=(-14, 0, -4), lll=(-110, 0, 0), lf=(-30, 0, 0))
+    plant["RightUpperLeg"] = full((60, 0, 4))
     plant = ik_leg(plant, "R", -0.55, ANKLE_H, 2)
-    # Takeoff: right leg drives through, body tips toward horizontal,
-    # arms whip forward.
-    takeoff = P(
-        lt=(-52, 4, 0, 0, -0.28, -0.4),
-        ut=(-8, -4, 0),
-        hd=(52, 0, 0),
-        lua=(150, 0, -12), lla=(20, 0, 0), lh=(0, 0, 0),
-        rua=(146, 0, 12), rla=(22, 0, 0), rh=(0, 0, 0),
-        lul=(76, 0, -4), lll=(-90, 0, 0), lf=(-10, 0, 0),
-    )
+    # Takeoff: right leg drives through, arms whip forward.
+    takeoff = P(lt=(-58, 4, 0, 0, -0.3, -0.4), ut=(-6, -4, 0), hd=(58, 0, 0),
+                lua=(160, 0, -12), lla=(14, 0, 0), rua=(156, 0, 12), rla=(16, 0, 0),
+                lul=(90, 0, -4), lll=(-100, 0, 0), lf=(-10, 0, 0))
     takeoff["RightUpperLeg"] = full((0, 0, 4))
-    takeoff = ik_leg(takeoff, "R", 0.95, 0.5, -50)
-    # mid-push: the planted right foot rolls back under the hips
+    takeoff = ik_leg(takeoff, "R", 1.0, 0.5, -55)
     drive = lerp_pose(plant, takeoff, 0.5)
     drive = ik_leg(drive, "R", 0.25, sole(-14), -14)
-    # Superman: horizontal, fully stretched, reaching for the animal.
-    fly = P(
-        lt=(-80, 2, 0, 0, 0.02, -1.1),
-        ut=(-4, 0, 0),
-        hd=(66, 0, 0),
-        lua=(176, 0, -12), lla=(6, 0, 0), lh=(0, 0, -6),
-        rua=(176, 0, 12), rla=(6, 0, 0), rh=(0, 0, 6),
-        lul=(8, 0, -6), lll=(-56, 0, 0), lf=(-40, 0, 0),
-        rul=(-4, 0, 6), rll=(-12, 0, 0), rf=(-50, 0, 0),
-    )
-    # Grab: arms close around the animal.
-    grab = P(
-        lt=(-70, 2, 0, 0, -0.1, -1.0),
-        ut=(-10, 0, 0),
-        hd=(40, 0, 0),
-        lua=(142, -40, 20), lla=(72, 0, 0), lh=(0, 0, 20),
-        rua=(142, 40, -20), rla=(72, 0, 0), rh=(0, 0, -20),
-        lul=(20, 0, -6), lll=(-80, 0, 0), lf=(-30, 0, 0),
-        rul=(10, 0, 6), rll=(-40, 0, 0), rf=(-40, 0, 0),
-    )
-    # Swinging down: clinging on, legs coming under.
-    swing = P(
-        lt=(-34, 0, 0, 0, -0.42, -0.5),
-        ut=(-12, 0, 0),
-        hd=(4, 0, 0),
-        lua=(112, -40, 14), lla=(70, 0, 0), lh=(0, 0, 20),
-        rua=(112, 40, -14), rla=(70, 0, 0), rh=(0, 0, -20),
-        lul=(60, 0, -6), lll=(-90, 0, 0), lf=(-10, 0, 0),
-        rul=(40, 0, 6), rll=(-70, 0, 0), rf=(-10, 0, 0),
-    )
+    # Superman: dead horizontal, fully stretched, legs together, toes pointed.
+    fly = P(lt=(-88, 2, 0, 0, 0.2, -1.2), ut=(-4, 0, 0), hd=(72, 0, 0),
+            lua=(178, 0, -10), lla=(2, 0, 0), lh=(0, 0, -6),
+            rua=(178, 0, 10), rla=(2, 0, 0), rh=(0, 0, 6),
+            lul=(2, 0, -2), lll=(-6, 0, 0), lf=(-60, 0, 0),
+            rul=(-2, 0, 2), rll=(-4, 0, 0), rf=(-60, 0, 0))
+    fly2 = add(fly, lt=(-2, 0, 0, 0, 0.08, -0.1), lua=(0, 0, -6), rua=(0, 0, 6), lul=(0, 0, -4), rul=(0, 0, 4))
+    # Grab: arms slam shut around the animal, knees snap up to grip.
+    grab = P(lt=(-70, 2, 0, 0, 0.0, -1.0), ut=(-12, 0, 0), hd=(36, 0, 0),
+             lua=(140, -44, 22), lla=(80, 0, 0), lh=(0, 0, 20),
+             rua=(140, 44, -22), rla=(80, 0, 0), rh=(0, 0, -20),
+             lul=(60, 0, -6), lll=(-110, 0, 0), lf=(-20, 0, 0),
+             rul=(30, 0, 6), rll=(-90, 0, 0), rf=(-30, 0, 0))
+    swing = P(lt=(-30, 0, 0, 0, -0.42, -0.5), ut=(-12, 0, 0), hd=(4, 0, 0),
+              lua=(112, -40, 14), lla=(70, 0, 0), lh=(0, 0, 20),
+              rua=(112, 40, -14), rla=(70, 0, 0), rh=(0, 0, -20),
+              lul=(64, 0, -6), lll=(-96, 0, 0), lf=(-10, 0, 0),
+              rul=(44, 0, 6), rll=(-74, 0, 0), rf=(-10, 0, 0))
     swing = ground(swing, "LR", 0.18)
-    land = hold_pose(ty=-0.72, lean=8, upper=add(HOLD_UPPER, ut=(-6, 0, 0), hd=(-6, 0, 0)))
+    land = hold_pose(ty=-0.8, lean=6, upper=add(HOLD_UPPER, ut=(-8, 0, 0), hd=(-8, 0, 0)))
     end = hold_pose()
     keys = [
         *sprint_lead_in(),
-        K(0.20, step_l, EASE_SMOOTH, markers=["FootL"]),
-        K(0.29, plant, EASE_ACCEL, markers=["FootR"]),
-        K(0.34, drive, EASE_SMOOTH),
-        K(0.39, takeoff, EASE_SMOOTH),
-        K(0.48, fly, EASE_SMOOTH),
-        K(0.56, grab, EASE_SETTLE, markers=["Grab"]),
+        K(0.19, step_l, EASE_SMOOTH, markers=["FootL"]),
+        K(0.27, plant, EASE_ACCEL, markers=["FootR"]),
+        K(0.32, drive, EASE_LINEAR),
+        K(0.36, takeoff, EASE_SETTLE),
+        K(0.42, fly, EASE_LINEAR),
+        K(0.52, fly2, EASE_SETTLE),
+        K(0.56, grab, EASE_SMOOTH, markers=["Grab"]),
         K(0.68, swing, EASE_ACCEL),
         K(0.78, land, EASE_SETTLE, markers=["Land"]),
         K(0.90, end, EASE_SMOOTH),
     ]
     return Clip("Chase_Dive", keys, priority="Action3",
-                note="Two gather steps, superman dive, wraps the arms on contact, swings into "
-                     "the Hold pose (the last key equals Chase_Hold's first key).")
+                note="Gather steps, arms flung back, superman dive held dead horizontal, arms slam shut on "
+                     "contact, swings into the Hold pose (the last key equals Chase_Hold's first key).")
 
 
 def clip_leap():
-    start = sprint_pose_at(0.0)
-    load = P(
-        lt=(-18, -4, 0, 0, -0.9, 0),
-        ut=(-14, 4, 0),
-        hd=(26, 0, 0),
-        lua=(-64, 0, -14), lla=(40, 0, 0), rua=(-60, 0, 14), rla=(40, 0, 0),
-        rul=(-18, 0, 4), rll=(-92, 0, 0), rf=(-30, 0, 0),
-    )
-    load["LeftUpperLeg"] = full((60, 0, -4))
-    load = ik_leg(load, "L", -0.5, ANKLE_H, 4)
-    takeoff = P(
-        lt=(-14, 4, 0, 0, 0.0, -0.3),
-        ut=(4, -4, 0),
-        hd=(30, 0, 0),
-        lua=(150, 0, -16), lla=(30, 0, 0), rua=(160, 0, 16), rla=(20, 0, 0),
-        rul=(90, 0, 4), rll=(-100, 0, 0), rf=(0, 0, 0),
-    )
+    # Plant: deep crouch with a twisting wind-up.
+    load = P(lt=(-20, -20, 0, 0, -1.0, 0), ut=(-16, -30, 0), hd=(30, 40, 0),
+             lua=(-70, 0, -24), lla=(40, 0, 0), rua=(-50, 0, 30), rla=(60, 0, 0),
+             rul=(-20, 0, 4), rll=(-100, 0, 0), rf=(-30, 0, 0))
+    load["LeftUpperLeg"] = full((66, 0, -4))
+    load = ik_leg(load, "L", -0.55, ANKLE_H, 4)
+    takeoff = P(lt=(-10, 10, 0, 0, 0.1, -0.3), ut=(6, 10, 0), hd=(26, -10, 0),
+                lua=(160, 0, -26), lla=(30, 0, 0), rua=(170, 0, 26), rla=(20, 0, 0),
+                rul=(100, 0, 4), rll=(-110, 0, 0), rf=(0, 0, 0))
     takeoff["LeftUpperLeg"] = full((0, 0, -4))
-    takeoff = ik_leg(takeoff, "L", 0.6, 0.55, -50)
-    apex = P(
-        lt=(-6, 2, 0, 0, 1.35, -0.8),
-        ut=(2, 0, 0),
-        hd=(24, 0, 0),
-        lua=(170, 0, -18), lla=(18, 0, 0), lh=(0, 0, -6),
-        rua=(174, 0, 18), rla=(14, 0, 0), rh=(0, 0, 6),
-        lul=(96, 0, -6), lll=(-126, 0, 0), lf=(-10, 0, 0),
-        rul=(80, 0, 6), rll=(-118, 0, 0), rf=(-14, 0, 0),
-    )
-    clamp = P(
-        lt=(-16, 0, 0, 0, 1.15, -0.9),
-        ut=(-18, 0, 0),
-        hd=(-6, 0, 0),
-        lua=(108, -40, 20), lla=(80, 0, 0), lh=(0, 0, 20),
-        rua=(108, 40, -20), rla=(80, 0, 0), rh=(0, 0, -20),
-        lul=(80, 0, -6), lll=(-110, 0, 0), lf=(-10, 0, 0),
-        rul=(70, 0, 6), rll=(-100, 0, 0), rf=(-10, 0, 0),
-    )
+    takeoff = ik_leg(takeoff, "L", 0.6, 0.6, -55)
+    # Corkscrew: tucked, the pelvis and chest wind round (root can't spin).
+    spin1 = P(lt=(-6, 40, 10, 0, 1.1, -0.5), ut=(4, 36, 6), hd=(14, -24, 0),
+              lua=(70, 30, -10), lla=(130, 0, 0), rua=(70, -30, 10), rla=(130, 0, 0),
+              lul=(100, 0, -6), lll=(-130, 0, 0), lf=(-10, 0, 0),
+              rul=(90, 0, 6), rll=(-126, 0, 0), rf=(-10, 0, 0))
+    spin2 = P(lt=(-4, 70, 12, 0, 1.45, -0.7), ut=(2, 58, 8), hd=(16, -50, 0),
+              lua=(64, 36, -6), lla=(136, 0, 0), rua=(64, -36, 6), rla=(136, 0, 0),
+              lul=(104, 0, -6), lll=(-136, 0, 0), lf=(-10, 0, 0),
+              rul=(40, 0, 6), rll=(-60, 0, 0), rf=(-20, 0, 0))
+    # Unfurl: heroic spread, arms thrown wide, legs split.
+    unfurl = P(lt=(-14, 18, 0, 0, 1.4, -0.9), ut=(-8, 6, 0), hd=(20, -10, 0),
+               lua=(110, 0, -80), lla=(10, 0, 0), lh=(0, 0, -10),
+               rua=(110, 0, 80), rla=(10, 0, 0), rh=(0, 0, 10),
+               lul=(90, 0, -10), lll=(-110, 0, 0), lf=(-10, 0, 0),
+               rul=(-20, 0, 8), rll=(-50, 0, 0), rf=(-30, 0, 0))
+    clamp = P(lt=(-18, 0, 0, 0, 1.15, -0.9), ut=(-20, 0, 0), hd=(-8, 0, 0),
+              lua=(108, -44, 22), lla=(86, 0, 0), lh=(0, 0, 20),
+              rua=(108, 44, -22), rla=(86, 0, 0), rh=(0, 0, -20),
+              lul=(86, 0, -6), lll=(-116, 0, 0), lf=(-10, 0, 0),
+              rul=(76, 0, 6), rll=(-106, 0, 0), rf=(-10, 0, 0))
     drop = merge(clamp, P(lt=(-6, 0, 0, 0, 0.45, -0.6),
                          lul=(40, 0, -6), lll=(-60, 0, 0), lf=(-20, 0, 0),
                          rul=(30, 0, 6), rll=(-50, 0, 0), rf=(-20, 0, 0)))
-    land = hold_pose(ty=-0.8, lean=4, upper=add(HOLD_UPPER, ut=(-10, 0, 0), hd=(-8, 0, 0)))
+    land = hold_pose(ty=-0.82, lean=4, upper=add(HOLD_UPPER, ut=(-10, 0, 0), hd=(-8, 0, 0)))
     end = hold_pose()
     keys = [
         *sprint_lead_in(),
-        K(0.21, load, EASE_ACCEL, markers=["FootL"]),
-        K(0.33, takeoff, EASE_SMOOTH),
-        K(0.46, apex, EASE_SMOOTH),
-        K(0.55, clamp, EASE_SMOOTH, markers=["Grab"]),
+        K(0.20, load, EASE_ACCEL, markers=["FootL"]),
+        K(0.29, takeoff, EASE_SETTLE),
+        K(0.36, spin1, EASE_LINEAR),
+        K(0.43, spin2, EASE_SETTLE),
+        K(0.50, unfurl, EASE_SMOOTH),
+        K(0.56, clamp, EASE_SMOOTH, markers=["Grab"]),
         K(0.68, drop, EASE_ACCEL),
         K(0.78, land, EASE_SETTLE, markers=["Land"]),
         K(0.90, end, EASE_SMOOTH),
     ]
     return Clip("Chase_Leap", keys, priority="Action3",
-                note="Plant, big leap up and forward with knees tucked, clamps on, drops into Hold.")
+                note="Twisting wind-up, corkscrew leap (pelvis 70 / chest 58 degree twist, tucked), heroic "
+                     "spread, clamps on, drops into Hold (the last key equals Chase_Hold's first key).")
 
 
 # ---- automatic floor clean-up --------------------------------------------
@@ -1388,7 +1425,7 @@ def floor_fix(clip, max_inserts=14):
 def build_clips():
     CLIPS_CACHE.clear()
     CLIPS_CACHE["Chase_Sprint"] = floor_fix(clip_sprint())
-    order = [clip_notice, clip_launch, None, clip_sprint_b, clip_boost, clip_stumble,
+    order = [clip_notice, clip_launch, None, clip_sprint_b, clip_boost, clip_dash, clip_stumble,
              clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_fail]
     clips = []
     for fn in order:
@@ -1671,9 +1708,9 @@ def draw_figure(draw, world, view, cx, cy, scale, offset_z=0.0):
         draw.line(chain, fill=col, width=3)
 
 
-def render_sheet(clip, path, frames=8, font=None):
+def render_sheet(clip, path, frames=10, font=None):
     from PIL import Image, ImageDraw
-    cw, ch, scale = 210, 250, 30
+    cw, ch, scale = 190, 250, 30
     W, H = cw * frames, 34 + ch * 2
     img = Image.new("RGB", (W, H), (245, 243, 238))
     d = ImageDraw.Draw(img)

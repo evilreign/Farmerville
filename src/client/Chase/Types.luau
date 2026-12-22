@@ -40,13 +40,17 @@ export type Scene = {
 --   "chaseStart"                first prompt about to appear
 --   "prompt"   { key: Enum.KeyCode, window: number }
 --   "hit"      { quality: "Perfect" | "Good", gap: number }
+--   "dash"     { gap: number }       right after "hit" when the hit was Perfect: an anime burst forward
 --   "miss"     { gap: number, wrongKey: boolean }
 --   "footstep" { side: "L" | "R", who: "player" }      (animation markers)
 --   "finaleStart" { window: number, presses: number }   the player dives and grabs on
 --   "grab"                      the moment of contact (marker in the dive clip)
+--   "land"                      the dive/leap lands on the animal (marker "Land")
 --   "press"    { count: number, presses: number }       each good Space press
 --   "success"
 --   "fail"     { reason: "misses" | "finale" }
+--   "impact"                    the player hits the ground in the fail clip (marker "Impact")
+--   "cheer"                     the top of the victory pose (marker "Cheer")
 export type EventName = string
 
 return {}

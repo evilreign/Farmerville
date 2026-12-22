@@ -1,32 +1,54 @@
 --!strict
--- Camera director for the wild animal chase. The Controller owns the
--- timeline and moves the player and the animal; every frame it calls
--- cine:update(dt, phase, phaseTime) (after updating the scene) and it calls
--- cine:event(name, data) for each event in Types.luau. This module:
---   * owns the camera (Scriptable) and plays a list of shots per phase,
---     blending between them (smootherstep on a CFrame slerp; hard cuts only on
---     the grab impact),
+-- Camera director for the wild animal chase: action movie / anime camera
+-- language. The Controller owns the timeline and moves the player and the
+-- animal; every frame it calls cine:update(dt, phase, phaseTime) (after
+-- updating the scene, dt in REAL seconds) and it calls cine:event(name, data)
+-- for each event in Types.luau. This module:
+--   * owns the camera (Scriptable) and plays shots per beat: smash cuts on
+--     every hit, whip pans (very short blends + fx:whip), freeze frames and a
+--     bullet-time orbit, a ground-skimming speed ramp on Perfect hits,
+--   * layers crash / snap zooms (an underdamped FOV spring driven to a target
+--     and released, so it overshoots), FOV punches, a dolly kick spring, roll
+--     (dutch) kicks, a trauma based Perlin shake, handheld wobble that grows
+--     with the gap (desperate when the animal pulls away) and a rodeo shake
+--     on the finale that grows with every press,
 --   * keeps the camera out of walls and above ground (raycasts),
---   * layers FOV dynamics (speed widening, spring punches), a dolly kick
---     spring, a trauma based Perlin shake and a constant handheld wobble,
---   * asks for slow motion beats through scene.setTimeScale,
---   * forwards every event to Effects (screen, post and world effects).
+--   * asks for slow motion through scene.setTimeScale and always releases it
+--     (timers in real time; the mash window always starts at timeScale 1),
+--   * forwards every event to Effects (plus "bulletTime" { duration }).
+--
+-- Beat sheet (all tunable in TUNING):
+--   notice      blend in from gameplay, crash zoom on the animal
+--   bolt        smash cut to a freeze frame (timeScale 0.05, 0.6 s real):
+--               slow push-in or dutch hold on the animal's head, then a whip
+--               pan into the bolt shot as time snaps back
+--   launch      smash cut to the heels / front, FOV kick
+--   hit         smash cut to the next angle in the rotation every time
+--   dash        ground-skimming cam: speed ramp (near freeze -> fast),
+--               heavy FOV kick and a dutch roll as the player bursts away
+--   miss        whip pan to a wide angle, shake, zoom out ("uh oh")
+--   finaleStart smash cut to the dive, then bullet time: near freeze and a
+--               150 degree orbit around player + animal (~0.7 s real)
+--   grab        smash cut back to normal speed on a tight two-shot
+--   press       rodeo handheld that grows; punch-in on every 5th press;
+--               the final press is a slow-mo crash zoom
+--   success     hero shot: low angle orbit rising to a 3/4 heroic framing;
+--               slow-mo hold + push-in on "cheer"
+--   fail        hold as the animal leaves; on "impact" a quick cut + zoom
+--               on the player face-planting
 --
 -- Shots are pure functions of the scene (positions read live every frame),
--- the time since the shot started and a small per-shot memory table, so a
--- shot can freeze things like "where the camera stood when the animal
--- bolted". Variants: scene.variant picks the intro / finale / success
--- flavour, scene.rng the chase rotation, so two chases rarely look alike.
--- Sizes come from scene.animalSize, never hard-coded.
+-- the scaled and real time since the shot started and a small per-shot
+-- memory table. Variants: scene.variant picks the flavour, scene.rng the
+-- chase rotation. Sizes come from scene.animalSize, never hard-coded.
 --
--- destroy() restores the camera (Custom, old FOV, subject = humanoid) and
--- removes every effect. It is idempotent and safe mid-shot.
+-- destroy() restores the camera (Custom, old FOV, subject = humanoid), the
+-- time scale and removes every effect. It is idempotent and safe mid-shot.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(script.Parent.Types)
 local Effects = require(script.Parent.Effects)
-local Util = require(script.Parent.Effects.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
 
 local Cinematic = {}
@@ -36,92 +58,138 @@ local UP = Vector3.yAxis
 -- Tuning ------------------------------------------------------------------------
 
 local TUNING = {
-	speedFov = 12, -- extra FOV at full chase speed (scaled per shot)
+	speedFov = 14, -- extra FOV at full chase speed (scaled per shot)
 	speedFovRange = { 14, 30 }, -- studs/s mapped to 0..1
-	fovEase = 7,
-	fovPunch = { freq = 2.6, damp = 0.38 },
-	kick = { freq = 2.2, damp = 0.5 },
-	fovRange = { 20, 100 },
+	fovEase = 9,
+	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
-	bank = { gain = 0.05, max = math.rad(6), ease = 3 },
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 0.7 },
+	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 0.6 },
+	springs = {
+		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
+		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
+		kick = { freq = 2.2, damp = 0.5 }, -- dolly along the view (studs)
+		dutch = { freq = 1.5, damp = 0.4 }, -- roll kicks (radians)
+	},
 	shake = {
-		decay = 1.35, -- trauma per second
+		decay = 1.4, -- trauma per second
 		freq = 17,
-		yaw = math.rad(2.4),
-		pitch = math.rad(2.2),
-		roll = math.rad(3.2),
-		pos = 0.32,
+		yaw = math.rad(2.6),
+		pitch = math.rad(2.4),
+		roll = math.rad(3.6),
+		pos = 0.36,
 	},
-	handheld = { freq = 0.55, yaw = math.rad(0.45), pitch = math.rad(0.35), roll = math.rad(0.5), pos = 0.06 },
-	finaleDutch = math.rad(4), -- roll swing on a full-buck animal during the struggle
+	handheld = { freq = 0.6, yaw = math.rad(0.5), pitch = math.rad(0.4), roll = math.rad(0.55), pos = 0.07 },
+	handheldGap = { 0.5, 2.8 }, -- chase handheld multiplier: animal close .. animal pulling away
+	-- Rodeo shake on the struggle: amplitude = (base + grow * progress) * (0.5 + 0.5 * buck)
+	rodeo = { base = 0.6, grow = 2.2, freq = 3.2, yaw = math.rad(1.6), pitch = math.rad(2.2), roll = math.rad(6), pos = 0.32 },
 	trauma = {
-		notice = 0.12,
-		bolt = 0.38,
-		launch = 0.5,
-		hitGood = 0.22,
-		hitPerfect = 0.36,
-		miss = 0.6,
-		footstep = 0.05,
-		grab = 0.85,
-		press = 0.1,
-		pressBuck = 0.14,
-		success = 0.55,
-		fail = 0.45,
+		notice = 0.15,
+		noticeZoom = 0.25,
+		bolt = 0.3,
+		boltWhip = 0.45,
+		launch = 0.55,
+		hitGood = 0.25,
+		hitPerfect = 0.35,
+		dash = 0.55,
+		miss = 0.7,
+		footstep = 0.06,
+		bullet = 0.2,
+		grab = 0.9,
+		land = 0.45,
+		press = 0.08,
+		pressBuck = 0.16,
+		pressFive = 0.3,
+		finalPress = 0.7,
+		success = 0.4,
+		cheer = 0.3,
+		fail = 0.4,
+		impact = 0.75,
 	},
-	-- FOV punches (peak degrees) and dolly kicks along the view (peak studs).
-	punch = { bolt = 5, launch = 9, hitGood = 4, hitPerfect = 7, miss = -4, grab = 12, press = 1.2, success = 7, fail = -3 },
-	kicks = { launch = 1.4, hitGood = 0.8, hitPerfect = 1.4, miss = -1.6, grab = 1.0, press = 0.25 },
+	-- FOV punches (peak degrees, + = wider) and dolly kicks along the view (peak studs).
+	punch = { boltWhip = 9, launch = 11, hitGood = 5, hitPerfect = 7, dash = 18, miss = 6, grab = 10, land = 4, press = 1.2, success = 6, fail = -3 },
+	kicks = { launch = 1.6, hitGood = 0.9, hitPerfect = 1.3, dash = 2.2, miss = -2, grab = 1.2, land = 0.6, press = 0.25, impact = 0.8 },
+	-- Crash / snap zooms: { FOV delta (negative = tighter), hold (real s) }.
+	zooms = {
+		notice = { -14, 0.6 },
+		bolt = { -10, 0.55 },
+		dash = { -9, 0.14 },
+		grab = { -12, 0.22 },
+		pressFive = { -7, 0.12 },
+		finalPress = { -20, 0.55 },
+		miss = { 16, 0.4 },
+		impact = { -16, 0.9 },
+		cheer = { -8, 0.7 },
+	},
+	noticeZoomDelay = 0.45, -- real s after "notice"
+	-- Roll (dutch) kicks, peak radians.
+	dutch = { boltWhip = math.rad(8), launch = math.rad(4), hit = math.rad(4), dash = math.rad(10), miss = math.rad(8), grab = math.rad(9), land = math.rad(4), pressFive = math.rad(6), impact = math.rad(7) },
 	-- Slow motion beats: { scale, easeIn, hold (real s), easeOut }
 	slowMo = {
-		bolt = { 0.5, 0.06, 0.38, 0.25 },
-		hitPerfect = { 0.3, 0.02, 0.07, 0.1 },
-		grab = { 0.25, 0.03, 0.45, 0.35 },
-		success = { 0.3, 0.05, 0.65, 0.5 },
-		fail = { 0.55, 0.1, 0.35, 0.4 },
+		boltFreeze = { 0.05, 0.05, 0.6, 0.12 },
+		dash = { 0.12, 0.02, 0.16, 0.05 }, -- the speed ramp: near stop, then slam back to full speed
+		bullet = { 0.05, 0.06, 0.7, 0.04 }, -- hold is clamped so it ends before the mash window
+		finalPress = { 0.15, 0.03, 0.45, 0.3 },
+		success = { 0.4, 0.15, 0.4, 0.4 },
+		cheer = { 0.3, 0.08, 0.6, 0.5 },
+		fail = { 0.6, 0.1, 0.3, 0.3 },
+		impact = { 0.2, 0.02, 0.3, 0.3 },
 	},
+	bullet = {
+		delay = 0.12, -- real s after finaleStart (the player has left the ground)
+		margin = 0.06, -- the bullet time ends this long before the mash guard
+		minLength = 0.25, -- skip bullet time if less real time than this is left
+	},
+	mashGuard = 0.2, -- slow motion is forced off this long (real s) before the mash window
+	grabFallback = 0.15, -- real s after FINALE_LEAD_IN: fake the grab if the event never came
+	finalPressHold = 0.45, -- real s the final press crash zoom holds before the hero shot
+	failImpactFallback = 1.3, -- scaled s into the fail phase: cut to the face-plant anyway
 	blends = {
 		enter = 0.8, -- from the gameplay camera into the first shot
-		bolt = 0.2, -- whip pan
-		launch = 0.16,
-		chaseStart = 0.7,
-		chaseSwitch = 0.65,
-		miss = 0.5,
-		dive = 0.35,
-		struggleSwitch = 0.45,
-		success = 0.6,
-		fail = 0.6,
+		boltWhip = 0.16, -- whip pan out of the freeze frame
+		chaseStart = 0.45,
+		chaseSwitch = 0.5, -- timed switches without a hit
+		miss = 0.14, -- whip pan
+		bullet = 0.1,
+		struggleSwitch = 0.3,
+		success = 0.35,
+		fail = 0.35,
 	},
 	chase = {
-		minHold = 1.2, -- seconds (scaled) a chase shot holds before a hit may switch it
-		maxHold = 4.5, -- switch anyway after this long
+		minCutGap = 0.3, -- real s: never smash cut twice faster than this
+		maxHold = 3.6, -- switch anyway after this long (scaled s)
+		holds = { skim = 1.25, charge = 2.8, drone = 2.6 }, -- per-shot max holds
 		skipChance = 0.3,
-		sideFlipChance = 0.35,
+		sideFlipChance = 0.4,
 		frontMaxGap = 0.6, -- the "looking back" shot only when the animal is this close
 		frontMaxUses = 2,
+		chargeMaxUses = 2,
 	},
-	grabFallback = 0.75, -- seconds into the finale to fake the grab if the event never came
 	shots = {
 		noticeOTS = { push = 1.15, back = { 5.4, 3.8 }, side = 1.8, height = { 1.2, 0.9 }, fov = { 46, 38 } },
 		noticeProfile = { push = 1.15, fov = 34, height = 1.6, frame = 1.15, pushIn = 0.86 },
-		boltPassby = { ahead = 7, lateral = 4.5, height = 0.8, fov = { 52, 62 } },
-		boltRear = { back = 3.4, lateral = 1.8, height = 0.55, fov = 64 },
-		launchHeels = { back = 5.2, side = 1.25, height = 1.0, fov = 64 },
-		launchFront = { ahead = { 4.2, 5.6 }, side = 1.6, height = -0.9, fov = 58 },
-		heels = { back = 5.8, side = 1.3, height = 1.15, fov = 60 },
-		track = { fov = 50, frame = 1.25, min = 9, max = 36, height = 2.4, lead = 1.5 },
-		shoulder = { back = 3.8, side = 1.9, height = 1.35, fov = 56 },
-		high = { back = 9.5, side = 2.6, height = 6.5, fov = 58 },
-		front = { ahead = 6.5, side = 2.8, fov = 52 },
-		dive = { lateral = 7.5, height = 1.3, fov = 46 },
-		struggleSide = { lateral = 4.4, back = 2.2, height = 0.9, fov = { 40, 33 } },
-		struggleFront = { ahead = 4.2, lateral = 3.2, height = 1.0, fov = { 46, 38 } },
-		struggleLow = { back = 4.4, side = 2.4, height = 0.55, fov = { 50, 42 } },
-		successOrbit = { speed = 0.42, radius = { 0.85, 1.05 }, height = { 1.6, 3.4 }, fov = 50 },
+		boltFreeze = { push = 0.6, dist = { 5, 2.8 }, back = 1.2, height = 0.25, low = 0.6, fov = { 42, 34 }, dutch = math.rad(14), lookToPlayer = 0.18 },
+		boltPassby = { ahead = 7, lateral = 4.5, height = 0.6, fov = { 50, 66 } },
+		boltRear = { back = 3.4, lateral = 1.8, height = 0.45, fov = 66 },
+		launchHeels = { back = 4.6, side = 1.1, height = 0.5, fov = 66 },
+		launchFront = { ahead = { 3.6, 6 }, side = 1.5, height = -0.9, fov = 60 },
+		heels = { back = 4.4, side = 1.05, height = 0.45, fov = 64 }, -- low heel cam
+		track = { fov = 50, frame = 1.25, min = 9, max = 36, height = 2.2, lead = 1.5 },
+		wide = { fov = 38, frame = 2.8, min = 26, max = 75, height = 1.4, lead = 4 }, -- extreme wide side tracking
+		shoulder = { back = 3.6, side = 1.9, height = 1.3, fov = 58 },
+		drone = { height = 16, perDist = 0.5, maxHeight = 45, back = 5, side = 2.5, spin = 0.14, fov = 55 },
+		charge = { ahead = 14, perSpeed = 0.6, lateral = 2.4, height = 0.8, fov = 46 },
+		front = { ahead = 6.5, side = 2.8, fov = 54 },
+		skim = { back = { 2.2, 6.5 }, side = 1.2, height = 0.35, ramp = 0.16, pull = 0.7, fov = { 60, 78 }, lookAhead = 8, lookUp = 1, roll = math.rad(7) },
+		dive = { lateral = 7, height = 1.1, fov = 48 },
+		bullet = { radius = 5, radiusMul = 0.8, sweep = math.rad(150), height = { 1.0, 2.2 }, fov = { 44, 36 }, roll = math.rad(6) },
+		struggleSide = { lateral = 3.6, back = 1.8, height = 0.8, fov = { 40, 30 } },
+		struggleFront = { ahead = 3.8, lateral = 2.8, height = 0.8, fov = { 46, 36 } },
+		struggleLow = { back = 3.8, side = 2.2, height = 0.45, fov = { 48, 38 } },
+		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 0.25, 1.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 0.6, 7 }, fov = { 44, 54 } },
-		successHero = { ahead = { 6.5, 5 }, lateral = { 4.5, 3.5 }, height = 0.5, fov = 40 },
-		failHold = { back = { 6.5, 8 }, side = 2.2, height = 1.3, fov = { 56, 44 } },
-		failGround = { lateral = 5.5, back = 1.5, height = 0.45, fov = 50 },
+		failWatch = { back = 4.5, side = 2, height = 0.9, time = 1.5, fov = { 50, 32 } },
+		failFace = { faceAhead = 1.8, faceUp = 0.6, front = 2.2, dist = { 3.4, 2.2 }, height = 0.45, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
 	},
 }
 
@@ -130,13 +198,111 @@ local INTRO_NOTICE = { "noticeOTS", "noticeProfile" }
 local INTRO_BOLT = { "boltPassby", "boltRear" }
 local INTRO_LAUNCH = { "launchHeels", "launchFront" }
 local CHASE_ROTATIONS = {
-	{ "heels", "track", "shoulder", "high", "heels", "track", "front" },
-	{ "track", "heels", "high", "shoulder", "track", "heels", "front" },
-	{ "shoulder", "track", "heels", "front", "high", "track" },
+	{ "heels", "wide", "shoulder", "drone", "charge", "track", "heels", "front" },
+	{ "track", "heels", "drone", "shoulder", "wide", "charge", "heels", "front" },
+	{ "shoulder", "charge", "heels", "wide", "front", "drone", "track" },
 }
 local STRUGGLE = { "struggleSide", "struggleFront" }
-local SUCCESS = { "successOrbit", "successCrane", "successHero" }
-local FAIL = { "failHold", "failGround" }
+
+-- Math helpers (local so this module does not depend on Effects internals) -------
+
+local function clamp01(x: number): number
+	return if x < 0 then 0 elseif x > 1 then 1 else x
+end
+
+local function smoothstep(x: number): number
+	x = clamp01(x)
+	return x * x * (3 - 2 * x)
+end
+
+local function smootherstep(x: number): number
+	x = clamp01(x)
+	return x * x * x * (x * (x * 6 - 15) + 10)
+end
+
+local function easeOutCubic(x: number): number
+	local i = 1 - clamp01(x)
+	return 1 - i * i * i
+end
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+local function damp(a: number, b: number, rate: number, dt: number): number
+	return a + (b - a) * (1 - math.exp(-rate * dt))
+end
+
+local function dampV(a: Vector3, b: Vector3, rate: number, dt: number): Vector3
+	return a:Lerp(b, 1 - math.exp(-rate * dt))
+end
+
+local function finite(x: number): boolean
+	return x == x and x ~= math.huge and x ~= -math.huge
+end
+
+local function finiteV(v: Vector3): boolean
+	return finite(v.X) and finite(v.Y) and finite(v.Z)
+end
+
+-- Horizontal unit vector (fallback if the input is (near) vertical / zero).
+local function flat(v: Vector3, fallback: Vector3?): Vector3
+	local f = Vector3.new(v.X, 0, v.Z)
+	if f.Magnitude < 1e-4 or not finiteV(f) then
+		return fallback or Vector3.new(0, 0, -1)
+	end
+	return f.Unit
+end
+
+-- Distance at which a span of `span` studs fills the screen width.
+local function frameDistance(span: number, fovDeg: number, aspect: number): number
+	local halfTan = math.tan(math.rad(fovDeg) * 0.5) * math.max(aspect, 0.5)
+	return (span * 0.5) / math.max(halfTan, 0.05)
+end
+
+-- CFrame.lookAt that never produces NaN (identical points, vertical views).
+local function safeLookAt(pos: Vector3, target: Vector3, fallbackDir: Vector3): CFrame
+	local d = target - pos
+	if d.Magnitude < 1e-3 or not finiteV(d) then
+		d = fallbackDir
+	end
+	local u = d.Unit
+	if math.abs(u.Y) > 0.995 then
+		return CFrame.lookAt(pos, pos + u, flat(fallbackDir, Vector3.new(0, 0, -1)))
+	end
+	return CFrame.lookAt(pos, pos + u)
+end
+
+type Spring = { value: number, velocity: number, target: number, freq: number, damp: number }
+
+local function spring(spec: { freq: number, damp: number }): Spring
+	return { value = 0, velocity = 0, target = 0, freq = spec.freq, damp = spec.damp }
+end
+
+local function stepSpring(s: Spring, dt: number)
+	local steps = math.max(1, math.ceil(dt / (1 / 240)))
+	local h = dt / steps
+	local w = s.freq * math.pi * 2
+	for _ = 1, steps do
+		local acc = w * w * (s.target - s.value) - 2 * s.damp * w * s.velocity
+		s.velocity += acc * h
+		s.value += s.velocity * h
+	end
+	if not finite(s.value) or not finite(s.velocity) then
+		s.value, s.velocity = s.target, 0
+	end
+end
+
+-- Kicks a spring so its first overshoot peaks at about `peak`.
+local function kick(s: Spring, peak: number)
+	local z = math.clamp(s.damp, 0.01, 0.99)
+	local w = s.freq * math.pi * 2
+	local wd = math.sqrt(1 - z * z)
+	local f = math.exp(-z / wd * math.atan2(wd, z))
+	s.velocity += peak * w / f
+end
+
+type Timer = { left: number, fn: () -> () }
 
 -- Types ---------------------------------------------------------------------------
 
@@ -164,6 +330,7 @@ type Ctx = {
 	aspect: number,
 	camPos: Vector3,
 	progress: number, -- finale presses 0..1
+	rt: number, -- real seconds since the shot started
 }
 
 type Out = {
@@ -175,6 +342,7 @@ type Out = {
 	speedFov: number,
 	dofFar: number,
 	dofRadius: number,
+	roll: number, -- dutch angle (radians)
 }
 
 type Mem = { [string]: any }
@@ -189,13 +357,12 @@ type Blended = {
 	speedFov: number,
 	dofFar: number,
 	dofRadius: number,
+	roll: number,
 }
 
 -- Shot helpers ----------------------------------------------------------------------
 
-local lerp = Util.lerp
-
-local function out(pos: Vector3, look: Vector3, fov: number, focus: Vector3, anchor: Vector3, speedFov: number?, dofFar: number?, dofRadius: number?): Out
+local function out(pos: Vector3, look: Vector3, fov: number, focus: Vector3, anchor: Vector3, speedFov: number?, dofFar: number?, dofRadius: number?, roll: number?): Out
 	return {
 		pos = pos,
 		look = look,
@@ -205,6 +372,7 @@ local function out(pos: Vector3, look: Vector3, fov: number, focus: Vector3, anc
 		speedFov = speedFov or 0,
 		dofFar = dofFar or 0.25,
 		dofRadius = dofRadius or 8,
+		roll = roll or 0,
 	}
 end
 
@@ -228,9 +396,13 @@ end
 local function orbitStart(m: Mem, c: Ctx, centre: Vector3): number
 	if type(m.ang) ~= "number" then
 		local off = c.camPos - centre
-		m.ang = math.atan2(off.Z, off.X)
+		m.ang = if Vector3.new(off.X, 0, off.Z).Magnitude > 1e-3 then math.atan2(off.Z, off.X) else math.atan2(-c.fwd.Z, -c.fwd.X)
 	end
 	return m.ang
+end
+
+local function ring(ang: number): Vector3
+	return Vector3.new(math.cos(ang), 0, math.sin(ang))
 end
 
 local S = TUNING.shots
@@ -242,8 +414,8 @@ SHOTS.noticeOTS = {
 	phase = "intro",
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.noticeOTS
-		local e = Util.smootherstep(t / k.push)
-		local toA = frozenDir(m, "toA", Util.flat(c.ac - c.p, c.fwd))
+		local e = smootherstep(t / k.push)
+		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
 		local r = toA:Cross(UP)
 		local pos = c.p - toA * lerp(k.back[1], k.back[2], e) + r * (k.side * side(m)) + UP * lerp(k.height[1], k.height[2], e)
 		return out(pos, c.ac + UP * (c.H * 0.05), lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.45, math.max(3, c.H * 0.6))
@@ -254,14 +426,33 @@ SHOTS.noticeProfile = {
 	phase = "intro",
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.noticeProfile
-		local e = Util.smootherstep(t / k.push)
-		local toA = frozenDir(m, "toA", Util.flat(c.ac - c.p, c.fwd))
+		local e = smootherstep(t / k.push)
+		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
 		local r = toA:Cross(UP)
 		local span = c.dist + c.L * 0.5 + 2
-		local d = math.clamp(Util.frameDistance(span, k.fov, c.aspect) * k.frame, 7, 30) * lerp(1, k.pushIn, e)
+		local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, 7, 30) * lerp(1, k.pushIn, e)
 		local pos = atY(c.mid + r * side(m) * d, c.feet.Y + k.height)
 		-- Rack focus from the player to the animal.
 		return out(pos, c.mid + UP * 0.3, k.fov, c.p:Lerp(c.ac, e), c.mid, 0, 0.5, 4)
+	end,
+}
+
+-- Freeze frame on the bolt: close on the animal's head (real-time push-in, or
+-- a hard dutch hold on style 2), the player soft in the background.
+SHOTS.boltFreeze = {
+	phase = "intro",
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		local k = S.boltFreeze
+		local dir = frozenDir(m, "dir", flat(c.ac - c.p, c.fwd))
+		local r = dir:Cross(UP)
+		local s = side(m)
+		local dutchStyle = m.style == 2
+		local head = c.a + c.aLook * (c.L * 0.42) + UP * (c.H * 0.85)
+		local e = if dutchStyle then 0.35 * smoothstep(c.rt / k.push) else smootherstep(c.rt / k.push)
+		local pos = head + r * s * (c.W * 0.5 + lerp(k.dist[1], k.dist[2], e)) - dir * k.back + UP * (if dutchStyle then -k.low else k.height)
+		local look = head:Lerp(c.p, k.lookToPlayer)
+		local roll = s * k.dutch * (if dutchStyle then 1 else 0.3)
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), head, c.ac, 0, 0.55, 2.5, roll)
 	end,
 }
 
@@ -273,13 +464,13 @@ SHOTS.boltPassby = {
 		if typeof(pos) ~= "Vector3" then
 			-- A fixed low camera ahead of the animal and to the side: it
 			-- thunders past and the camera whips to follow it.
-			local dir = Util.flat(c.ac - c.p, c.fwd)
+			local dir = flat(c.ac - c.p, c.fwd)
 			local r = dir:Cross(UP)
 			pos = atY(c.a + dir * (c.L * 0.5 + k.ahead) + r * side(m) * (c.W * 0.5 + k.lateral), c.a.Y + k.height)
 			m.pos = pos
 		end
 		local p = pos :: Vector3
-		local fov = lerp(k.fov[1], k.fov[2], Util.smoothstep(t / 0.6))
+		local fov = lerp(k.fov[1], k.fov[2], smoothstep(t / 0.6))
 		return out(p, c.ac + UP * (c.H * 0.1), fov, c.ac, c.ac, 0, 0.35, c.L * 0.6 + 2)
 	end,
 }
@@ -288,7 +479,7 @@ SHOTS.boltRear = {
 	phase = "intro",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.boltRear
-		local dir = frozenDir(m, "dir", Util.flat(c.ac - c.p, c.fwd))
+		local dir = frozenDir(m, "dir", flat(c.ac - c.p, c.fwd))
 		local r = dir:Cross(UP)
 		local pos = atY(c.a - dir * (c.L * 0.5 + k.back) + r * side(m) * k.lateral, c.a.Y + k.height)
 		return out(pos, c.ac + dir * 6 + UP * 0.2, k.fov, c.ac, c.ac, 0.3, 0.3, c.L)
@@ -308,7 +499,7 @@ SHOTS.launchFront = {
 	phase = "intro",
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.launchFront
-		local e = Util.smoothstep(t / 0.8)
+		local e = smoothstep(t / 0.8)
 		local pos = c.p + c.fwd * lerp(k.ahead[1], k.ahead[2], e) + c.right * side(m) * k.side + UP * k.height
 		return out(pos, c.p + UP * 0.4, k.fov, c.p, c.p, 0.4, 0.4, 3)
 	end,
@@ -316,6 +507,7 @@ SHOTS.launchFront = {
 
 -- Chase ------------------------------------------------------------------------------
 
+-- Low heel cam: skims the ground behind the player, animal ahead.
 SHOTS.heels = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
@@ -326,14 +518,25 @@ SHOTS.heels = {
 	end,
 }
 
+local function sideTrack(k: { fov: number, frame: number, min: number, max: number, height: number, lead: number }, c: Ctx, m: Mem): Out
+	local span = c.dist + c.L * 0.5 + 3
+	local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, k.min, k.max)
+	local pos = atY(c.mid + c.right * side(m) * d + c.fwd * k.lead, c.feet.Y + k.height)
+	return out(pos, c.mid + c.fwd * 1.2 + UP * 0.2, k.fov, c.mid, c.mid, 0.5, 0.3, math.clamp(span * 0.6, 5, 40))
+end
+
 SHOTS.track = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
-		local k = S.track
-		local span = c.dist + c.L * 0.5 + 3
-		local d = math.clamp(Util.frameDistance(span, k.fov, c.aspect) * k.frame, k.min, k.max)
-		local pos = atY(c.mid + c.right * side(m) * d + c.fwd * k.lead, c.feet.Y + k.height)
-		return out(pos, c.mid + c.fwd * 1.2 + UP * 0.2, k.fov, c.mid, c.mid, 0.5, 0.3, math.clamp(span * 0.6, 5, 40))
+		return sideTrack(S.track, c, m)
+	end,
+}
+
+-- Extreme wide, low, side-on: the whole chase reads as a silhouette race.
+SHOTS.wide = {
+	phase = "chase",
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		return sideTrack(S.wide, c, m)
 	end,
 }
 
@@ -346,15 +549,40 @@ SHOTS.shoulder = {
 	end,
 }
 
-SHOTS.high = {
+-- Overhead "drone": high above, slowly rotating, looking almost straight down.
+SHOTS.drone = {
 	phase = "chase",
-	fn = function(c: Ctx, _t: number, m: Mem): Out
-		local k = S.high
-		local pos = c.p - c.fwd * k.back + UP * k.height + c.right * side(m) * k.side
-		return out(pos, c.ac + c.fwd * 3, k.fov, c.mid, c.p + UP, 0.7, 0.2, math.clamp(c.dist + 6, 8, 40))
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.drone
+		local h = math.min(k.height + c.dist * k.perDist, k.maxHeight)
+		local off = -c.fwd * k.back + c.right * side(m) * k.side
+		off = CFrame.Angles(0, side(m) * t * k.spin, 0):VectorToWorldSpace(off)
+		local pos = c.mid + off + UP * h
+		return out(pos, c.mid + c.fwd * 2, k.fov, c.mid, c.mid + UP * 2, 0.4, 0.2, math.clamp(c.dist + 6, 8, 40))
 	end,
 }
 
+-- Fixed camera planted ahead on the path: the animal charges straight at it
+-- and thunders past. Marks itself done once the animal is past.
+SHOTS.charge = {
+	phase = "chase",
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		local k = S.charge
+		local pos = m.pos
+		if typeof(pos) ~= "Vector3" then
+			pos = atY(c.a + c.fwd * (c.L * 0.5 + k.ahead + c.speed * k.perSpeed) + c.right * side(m) * (c.W * 0.5 + k.lateral), c.a.Y + k.height)
+			m.pos = pos
+		end
+		local p = pos :: Vector3
+		if (p - c.a):Dot(c.fwd) < -c.L * 0.4 then
+			m.done = true
+		end
+		local look = c.ac:Lerp(c.p, 0.25) + UP * 0.3
+		return out(p, look, k.fov, c.ac, c.ac, 0.3, 0.35, c.L + 3)
+	end,
+}
+
+-- Ahead of the animal, looking back at it and the player behind.
 SHOTS.front = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
@@ -362,6 +590,19 @@ SHOTS.front = {
 		local pos = atY(c.a + c.fwd * (c.L * 0.5 + k.ahead) - c.right * side(m) * k.side, c.a.Y + c.H * 0.45 + 0.5)
 		local look = c.p:Lerp(c.ac, 0.45) + UP * 0.3
 		return out(pos, look, k.fov, c.ac, c.ac, 0.4, 0.3, c.dist * 0.5 + c.L * 0.5 + 2)
+	end,
+}
+
+-- Perfect hit "dash": ground-skimming camera right behind the player's heels.
+-- During the ramp freeze it hugs them, then the player bursts away from it.
+SHOTS.skim = {
+	phase = "chase",
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		local k = S.skim
+		local e = easeOutCubic((c.rt - k.ramp) / k.pull)
+		local pos = atY(c.p - c.fwd * lerp(k.back[1], k.back[2], e) + c.right * side(m) * k.side, c.feet.Y + k.height)
+		local look = c.p + c.fwd * k.lookAhead + UP * k.lookUp
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.p, c.p, 1.2, 0.3, 6, side(m) * k.roll * (1 - 0.6 * e))
 	end,
 }
 
@@ -373,6 +614,21 @@ SHOTS.dive = {
 		local k = S.dive
 		local pos = atY(c.mid + c.right * side(m) * (c.W * 0.5 + k.lateral) - c.fwd * 0.5, c.feet.Y + k.height)
 		return out(pos, c.mid + c.fwd * 0.8 + UP * 0.3, k.fov, c.mid, c.mid, 0.3, 0.4, 6)
+	end,
+}
+
+-- Bullet time: a fast orbit (real time) around the airborne player + animal.
+SHOTS.bullet = {
+	phase = "finale",
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		local k = S.bullet
+		local centre = c.p:Lerp(c.ac, 0.5)
+		local R = math.max(c.L, c.H) * k.radiusMul + k.radius
+		local len = if type(m.len) == "number" then math.max(m.len, 0.1) else 0.7
+		local e = smootherstep(c.rt / len)
+		local ang = orbitStart(m, c, centre) + side(m) * k.sweep * e
+		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e))
+		return out(pos, centre + UP * 0.3, lerp(k.fov[1], k.fov[2], e), centre, centre, 0, 0.6, 3, side(m) * k.roll * math.sin(e * math.pi))
 	end,
 }
 
@@ -421,21 +677,25 @@ SHOTS.struggleLow = {
 
 -- Success ------------------------------------------------------------------------------
 
-local function successCentre(c: Ctx): (Vector3, number)
-	local centre = c.p:Lerp(c.ac, 0.5)
-	return centre, math.max(c.L, c.H) * 1.1 + 6
-end
-
-SHOTS.successOrbit = {
+-- Hero shot: starts on the ground looking up, orbits and rises into a low
+-- 3/4 front framing of the player and the caught animal (real time).
+SHOTS.heroRise = {
 	phase = "success",
-	fn = function(c: Ctx, t: number, m: Mem): Out
-		local k = S.successOrbit
-		local centre, R = successCentre(c)
-		local ang = orbitStart(m, c, centre) + side(m) * t * k.speed
-		local e = Util.easeOutCubic(t / Config.SUCCESS_LENGTH)
-		local horiz = Vector3.new(math.cos(ang), 0, math.sin(ang)) * R * lerp(k.radius[1], k.radius[2], e)
-		local pos = atY(centre + horiz, c.feet.Y + lerp(k.height[1], k.height[2], e))
-		return out(pos, centre + UP * 0.3, k.fov, centre, centre, 0, 0.4, R * 0.5)
+	fn = function(c: Ctx, _t: number, m: Mem): Out
+		local k = S.heroRise
+		local centre = c.p:Lerp(c.ac, 0.45)
+		local R0 = math.max(c.L, c.H) * 0.9 + 4
+		local dir = frozenDir(m, "dir", c.aLook)
+		local s = side(m)
+		local q = flat(dir + dir:Cross(UP) * s * k.threeQuarter, dir)
+		local endAng = math.atan2(q.Z, q.X)
+		local sweep = if type(m.sweep) == "number" then m.sweep else k.sweep[1]
+		local e = easeOutCubic(c.rt / k.time)
+		local ang = endAng - s * sweep * (1 - e)
+		local R = R0 * lerp(k.radius[1], k.radius[2], e)
+		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e))
+		local look = centre + UP * lerp(k.lookUp[1], k.lookUp[2], e)
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), centre, centre, 0, 0.45, R * 0.5, s * k.roll * (1 - e))
 	end,
 }
 
@@ -443,54 +703,47 @@ SHOTS.successCrane = {
 	phase = "success",
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.successCrane
-		local centre, R = successCentre(c)
+		local centre = c.p:Lerp(c.ac, 0.5)
+		local R = math.max(c.L, c.H) * 1.1 + 6
 		local ang = orbitStart(m, c, centre) - side(m) * t * k.speed
-		local e = Util.smootherstep(t / Config.SUCCESS_LENGTH)
-		local horiz = Vector3.new(math.cos(ang), 0, math.sin(ang)) * R * lerp(k.radius[1], k.radius[2], e)
-		local pos = atY(centre + horiz, c.feet.Y + lerp(k.height[1], k.height[2], e))
+		local e = smootherstep(t / Config.SUCCESS_LENGTH)
+		local pos = atY(centre + ring(ang) * R * lerp(k.radius[1], k.radius[2], e), c.feet.Y + lerp(k.height[1], k.height[2], e))
 		return out(pos, centre + UP * lerp(0.8, 0, e), lerp(k.fov[1], k.fov[2], e), centre, centre, 0, 0.35, R * 0.6)
-	end,
-}
-
-SHOTS.successHero = {
-	phase = "success",
-	fn = function(c: Ctx, t: number, m: Mem): Out
-		local k = S.successHero
-		local centre = successCentre(c)
-		local dir = frozenDir(m, "dir", c.aLook)
-		local r = dir:Cross(UP)
-		local e = Util.smootherstep(t / Config.SUCCESS_LENGTH)
-		local pos = atY(
-			c.a + dir * (c.L * 0.5 + lerp(k.ahead[1], k.ahead[2], e)) + r * side(m) * lerp(k.lateral[1], k.lateral[2], e),
-			c.a.Y + k.height
-		)
-		return out(pos, centre + UP * lerp(0.8, 1.2, e), k.fov, centre, centre, 0, 0.45, c.L * 0.6 + 2)
 	end,
 }
 
 -- Fail -------------------------------------------------------------------------------------
 
-SHOTS.failHold = {
+-- The camera stays planted while the animal leaves; the lens follows it out.
+SHOTS.failWatch = {
 	phase = "fail",
 	fn = function(c: Ctx, t: number, m: Mem): Out
-		local k = S.failHold
+		local k = S.failWatch
 		local dir = frozenDir(m, "dir", c.fwd)
 		local r = dir:Cross(UP)
-		local e = Util.smootherstep(t / Config.FAIL_LENGTH)
-		local pos = c.p - dir * lerp(k.back[1], k.back[2], e) + r * side(m) * k.side + UP * k.height
-		local look = c.p + dir * lerp(2, 6, e) + UP * 0.2
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.p, c.p, 0, 0.45, 4)
+		local pos = m.pos
+		if typeof(pos) ~= "Vector3" then
+			pos = c.p - dir * k.back + r * side(m) * k.side + UP * k.height
+			m.pos = pos
+		end
+		local e = smootherstep(t / k.time)
+		local look = c.p:Lerp(c.ac, lerp(0.35, 0.8, e)) + UP * 0.3
+		return out(pos :: Vector3, look, lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.45, 6)
 	end,
 }
 
-SHOTS.failGround = {
+-- Comic face-plant: low, in front of where the head lands.
+SHOTS.failFace = {
 	phase = "fail",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
-		local k = S.failGround
+		local k = S.failFace
 		local dir = frozenDir(m, "dir", c.fwd)
 		local r = dir:Cross(UP)
-		local pos = atY(c.p + r * side(m) * k.lateral - dir * k.back, c.feet.Y + k.height)
-		return out(pos, c.p + dir * 8 - UP * 0.6, k.fov, c.p, c.p, 0, 0.5, 4)
+		local s = side(m)
+		local face = atY(c.p + dir * k.faceAhead, c.feet.Y + k.faceUp)
+		local e = smootherstep(c.rt / k.push)
+		local pos = atY(face + dir * k.front + r * s * lerp(k.dist[1], k.dist[2], e), c.feet.Y + k.height)
+		return out(pos, face, lerp(k.fov[1], k.fov[2], e), face, c.p, 0, 0.6, 2.5, s * k.roll)
 	end,
 }
 
@@ -517,14 +770,28 @@ function Cinematic.new(scene: Types.Scene): Cine
 
 	local fx = Effects.new(scene)
 
+	-- Forward an event to Effects (generic hook; guarded so a missing or
+	-- failing handler never breaks the camera).
+	local function fxEvent(name: string, data: { [string]: any }?)
+		local f = fx :: any
+		if f and f.event then
+			local ok, err = pcall(f.event, f, name, data)
+			if not ok then
+				warn("[Farmerville] chase fx event " .. name .. ": " .. tostring(err))
+			end
+		end
+	end
+
 	-- Raycasts ignore the character, the animal and our own effects.
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.IgnoreWater = true
 	params.RespectCanCollide = true
 	local filter: { Instance } = { scene.character, scene.animal }
-	local fxFolder = fx:folder()
-	if fxFolder then
+	local okFolder, fxFolder = pcall(function()
+		return fx:folder()
+	end)
+	if okFolder and fxFolder then
 		table.insert(filter, fxFolder)
 	end
 	params.FilterDescendantsInstances = filter
@@ -539,37 +806,51 @@ function Cinematic.new(scene: Types.Scene): Cine
 
 	local size = scene.animalSize
 	local dead = false
-	local timers = Util.timers()
+	local timers: { Timer } = {}
+	local function after(seconds: number, fn: () -> ())
+		table.insert(timers, { left = seconds, fn = fn })
+	end
 
 	-- Per-chase choices.
 	local baseSide = if rng:NextNumber() < 0.5 then -1 else 1
 	local currentSide = baseSide
 	local chaseRotation = pick(CHASE_ROTATIONS, rng:NextInteger(1, #CHASE_ROTATIONS))
 	local chaseIndex = 0
-	local frontUses = 0
+	local frontUses, chargeUses = 0, 0
 	local grabbed = false
 	local struggleStage = 0
 	local progress = 0
 	local requestedScale = 1
 	local slowToken = 0
+	local zoomToken = 0
+	local curPhase: Types.Phase = "intro"
 	local finaleReal = 0 -- real seconds into the finale
+	local finalPressed = false
+	local sinceFinalPress = math.huge
+	local lockT = 0 -- real s: keep the current shot even if the phase changed
+	local sinceCut = math.huge -- real s since the last smash cut
+	local bulletActive = false
 
 	-- Camera state.
-	local fwd = Util.flat(scene.animalCF.Position - scene.playerCF.Position, Util.flat(scene.playerCF.LookVector))
+	local fwd = flat(scene.animalCF.Position - scene.playerCF.Position, flat(scene.playerCF.LookVector))
 	local bank = 0
 	local trauma = 0
 	local noiseT = rng:NextNumber(0, 100)
 	local fovSmooth = startFov
-	local fovPunch = Util.spring(0, TUNING.fovPunch.freq, TUNING.fovPunch.damp)
-	local kick = Util.spring(0, TUNING.kick.freq, TUNING.kick.damp)
+	local fovPunch = spring(TUNING.springs.punch)
+	local zoom = spring(TUNING.springs.zoom)
+	local dolly = spring(TUNING.springs.kick)
+	local dutch = spring(TUNING.springs.dutch)
 	local collideFrac = 1
 	local snap = false
 	local camPos = startCF.Position
+	local lastCF = startCF
 
 	-- Shot state.
 	local activeName = ""
 	local active: Shot? = nil
-	local activeT = 0
+	local activeT = 0 -- scaled
+	local activeRT = 0 -- real
 	local activeMem: Mem = {}
 	local prev: Blended? = nil -- frozen relative to the player root
 	local blendT, blendLen = 1, 1
@@ -581,6 +862,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		speedFov = 0,
 		dofFar = 0,
 		dofRadius = 30,
+		roll = 0,
 	}
 	local lastRoot = scene.playerCF.Position
 
@@ -604,35 +886,74 @@ function Cinematic.new(scene: Types.Scene): Cine
 				speedFov = last.speedFov,
 				dofFar = last.dofFar,
 				dofRadius = last.dofRadius,
+				roll = last.roll,
 			}
 			blendT, blendLen = 0, blend
 		else
+			-- Smash cut.
 			prev = nil
 			blendT, blendLen = 1, 1
 			snap = true
+			sinceCut = 0
 		end
 		active = shot
 		activeName = name
 		activeT = 0
+		activeRT = 0
 		activeMem = { side = shotSide or currentSide }
 	end
 
-	local function slowMo(spec: { number })
+	local function setScale(scale: number, ease: number)
+		requestedScale = scale
+		scene.setTimeScale(scale, ease)
+	end
+
+	-- Slow motion beat; the release always runs (real-time timer) unless a
+	-- newer beat took over, and destroy() resets to 1 regardless.
+	local function slowMo(spec: { number }, onRelease: (() -> ())?)
+		-- Never slow down the mash window.
+		if curPhase == "finale" and grabbed and not finalPressed then
+			return
+		end
 		slowToken += 1
 		local token = slowToken
-		requestedScale = spec[1]
-		scene.setTimeScale(spec[1], spec[2])
-		Util.after(timers, spec[3], function()
+		setScale(spec[1], spec[2])
+		after(spec[3], function()
 			if token == slowToken and not dead then
-				requestedScale = 1
-				scene.setTimeScale(1, spec[4])
+				setScale(1, spec[4])
+				if onRelease then
+					onRelease()
+				end
 			end
 		end)
 	end
 
+	local function releaseSlowMo(ease: number)
+		slowToken += 1
+		if requestedScale < 1 then
+			setScale(1, ease)
+		end
+	end
+
+	-- Crash / snap zoom: drive the zoom spring to a FOV delta, release later.
+	local function crashZoom(spec: { number })
+		zoomToken += 1
+		local token = zoomToken
+		zoom.target = spec[1]
+		after(spec[2], function()
+			if token == zoomToken then
+				zoom.target = 0
+			end
+		end)
+	end
+
+	local function dutchKick(angle: number)
+		kick(dutch, angle * (if rng:NextNumber() < 0.5 then -1 else 1))
+	end
+
 	local function nextChaseShot(blend: number)
 		local ck = TUNING.chase
-		for _ = 1, #chaseRotation do
+		for _ = 1, #chaseRotation + 1 do
 			chaseIndex += 1
 			if rng:NextNumber() < ck.skipChance then
 				chaseIndex += 1
@@ -644,8 +965,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 			if name == "front" and (scene.gap > ck.frontMaxGap or frontUses >= ck.frontMaxUses) then
 				continue
 			end
+			if name == "charge" and chargeUses >= ck.chargeMaxUses then
+				continue
+			end
 			if name == "front" then
 				frontUses += 1
+			elseif name == "charge" then
+				chargeUses += 1
 			end
 			if rng:NextNumber() < ck.sideFlipChance then
 				currentSide = -currentSide
@@ -653,7 +979,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			setShot(name, blend)
 			return
 		end
-		setShot(if activeName == "heels" then "track" else "heels", blend)
+		setShot(if activeName == "heels" then "wide" else "heels", blend)
 	end
 
 	local function doGrab()
@@ -662,13 +988,47 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		grabbed = true
 		struggleStage = 1
-		-- Deliberate hard cut on the impact.
+		-- Smash cut back to full speed on the impact (the mash window starts now).
+		bulletActive = false
+		releaseSlowMo(0.03)
 		setShot(pick(STRUGGLE, variant), 0)
 		addTrauma(TUNING.trauma.grab)
-		Util.kick(fovPunch, TUNING.punch.grab)
-		Util.kick(kick, TUNING.kicks.grab)
-		slowMo(TUNING.slowMo.grab)
-		fx:event("grab", nil)
+		kick(fovPunch, TUNING.punch.grab)
+		kick(dolly, TUNING.kicks.grab)
+		crashZoom(TUNING.zooms.grab)
+		dutchKick(TUNING.dutch.grab)
+		fxEvent("grab", nil)
+	end
+
+	local function startBulletTime()
+		if dead or grabbed or curPhase ~= "finale" then
+			return
+		end
+		local b = TUNING.bullet
+		local spec = TUNING.slowMo.bullet
+		local len = math.min(spec[3], Config.FINALE_LEAD_IN - TUNING.mashGuard - b.margin - finaleReal)
+		if len < b.minLength then
+			return
+		end
+		bulletActive = true
+		setShot("bullet", TUNING.blends.bullet, baseSide)
+		activeMem.len = len
+		addTrauma(TUNING.trauma.bullet)
+		slowMo({ spec[1], spec[2], len, spec[4] }, function()
+			bulletActive = false
+		end)
+		fxEvent("bulletTime", { duration = len })
+	end
+
+	local function startHero()
+		if dead then
+			return
+		end
+		local sweeps = S.heroRise.sweep
+		setShot("heroRise", TUNING.blends.success, baseSide)
+		activeMem.sweep = pick(sweeps, variant)
+		kick(fovPunch, TUNING.punch.success)
+		slowMo(TUNING.slowMo.success)
 	end
 
 	-- Default shot for a phase (if the Controller's event didn't set one).
@@ -681,12 +1041,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 			if grabbed then
 				setShot(pick(STRUGGLE, variant), TUNING.blends.struggleSwitch)
 			else
-				setShot("dive", TUNING.blends.dive, baseSide)
+				setShot("dive", 0, baseSide)
 			end
 		elseif phase == "success" then
-			setShot(pick(SUCCESS, variant), TUNING.blends.success)
+			setShot("heroRise", TUNING.blends.success, baseSide)
+			activeMem.sweep = pick(S.heroRise.sweep, variant)
 		elseif phase == "fail" then
-			setShot(pick(FAIL, rng:NextInteger(1, #FAIL)), TUNING.blends.fail)
+			setShot("failWatch", TUNING.blends.fail)
 		end
 	end
 
@@ -701,14 +1062,19 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local ac = a + UP * (H * 0.5)
 		local v = scene.velocity
 		local speed = Vector3.new(v.X, 0, v.Z).Magnitude
-		local desired = if speed > 3 then Util.flat(v, fwd) else Util.flat(a - p, fwd)
+		if not finite(speed) then
+			speed = 0
+		end
+		local desired = if speed > 3 then flat(v, fwd) else flat(a - p, fwd)
 		local before = fwd
-		fwd = Util.flat(Util.dampV(fwd, desired, TUNING.fwdEase, dt), desired)
+		fwd = flat(dampV(fwd, desired, TUNING.fwdEase, dt), desired)
 		-- Bank into turns.
 		if dt > 0 then
 			local yaw = math.atan2(before:Cross(fwd).Y, before:Dot(fwd)) / dt
 			local b = TUNING.bank
-			bank = Util.damp(bank, math.clamp(yaw * b.gain, -b.max, b.max), b.ease, dt)
+			if finite(yaw) then
+				bank = damp(bank, math.clamp(yaw * b.gain, -b.max, b.max), b.ease, dt)
+			end
 		end
 		local view = camera.ViewportSize
 		return {
@@ -716,7 +1082,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			feet = feet,
 			a = a,
 			ac = ac,
-			aLook = Util.flat(scene.animalCF.LookVector, fwd),
+			aLook = flat(scene.animalCF.LookVector, fwd),
 			fwd = fwd,
 			right = fwd:Cross(UP),
 			mid = p:Lerp(ac, 0.5),
@@ -729,6 +1095,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aspect = if view.Y > 0 then view.X / view.Y else 16 / 9,
 			camPos = camPos,
 			progress = progress,
+			rt = activeRT,
 		}
 	end
 
@@ -745,12 +1112,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		if snap then
 			collideFrac = frac
-			snap = false
 		elseif frac < collideFrac then
-			collideFrac = Util.damp(collideFrac, frac, k.easeIn, dt)
+			collideFrac = damp(collideFrac, frac, k.easeIn, dt)
 			collideFrac = math.min(collideFrac, frac + 0.15) -- never lag far inside a wall
 		else
-			collideFrac = Util.damp(collideFrac, frac, k.easeOut, dt)
+			collideFrac = damp(collideFrac, frac, k.easeOut, dt)
 		end
 		local result = if len > 0.05 then anchor + dir * collideFrac else pos
 		-- Keep above the ground right under the camera.
@@ -768,25 +1134,45 @@ function Cinematic.new(scene: Types.Scene): Cine
 			return
 		end
 		local d: { [string]: any } = data or {}
+		local forward = true
 		local ok, err = pcall(function()
-			local T, P, K, B = TUNING.trauma, TUNING.punch, TUNING.kicks, TUNING.blends
+			local T, P, K, B, Z, D, SM = TUNING.trauma, TUNING.punch, TUNING.kicks, TUNING.blends, TUNING.zooms, TUNING.dutch, TUNING.slowMo
 			if name == "notice" then
 				if not active or active.phase ~= "intro" then
 					setShot(pick(INTRO_NOTICE, variant), B.enter)
 				end
 				addTrauma(T.notice)
+				after(TUNING.noticeZoomDelay, function()
+					if curPhase == "intro" and (activeName == "noticeOTS" or activeName == "noticeProfile") then
+						crashZoom(Z.notice)
+						addTrauma(T.noticeZoom)
+					end
+				end)
 			elseif name == "bolt" then
-				setShot(pick(INTRO_BOLT, variant + rng:NextInteger(0, 1)), B.bolt)
-				fx:whip(1)
+				-- Smash into a freeze frame, then whip pan out as time snaps back.
+				setShot("boltFreeze", 0)
+				activeMem.style = if variant == 2 then 2 else 1
+				crashZoom(Z.bolt)
 				addTrauma(T.bolt)
-				Util.kick(fovPunch, P.bolt)
-				slowMo(TUNING.slowMo.bolt)
+				slowMo(SM.boltFreeze, function()
+					if curPhase == "intro" and activeName == "boltFreeze" then
+						setShot(pick(INTRO_BOLT, variant + rng:NextInteger(0, 1)), B.boltWhip)
+						fx:whip(1)
+						addTrauma(T.boltWhip)
+						kick(fovPunch, P.boltWhip)
+						dutchKick(D.boltWhip)
+					end
+				end)
 			elseif name == "launch" then
-				setShot(pick(INTRO_LAUNCH, rng:NextInteger(1, #INTRO_LAUNCH)), B.launch)
+				if activeName == "boltFreeze" then
+					releaseSlowMo(0.05)
+				end
+				setShot(pick(INTRO_LAUNCH, rng:NextInteger(1, #INTRO_LAUNCH)), 0)
 				fx:whip(0.6)
 				addTrauma(T.launch)
-				Util.kick(fovPunch, P.launch)
-				Util.kick(kick, K.launch)
+				kick(fovPunch, P.launch)
+				kick(dolly, K.launch)
+				dutchKick(D.launch)
 			elseif name == "chaseStart" then
 				chaseIndex = 0
 				setShot(chaseRotation[1], B.chaseStart)
@@ -794,65 +1180,125 @@ function Cinematic.new(scene: Types.Scene): Cine
 			elseif name == "hit" then
 				local perfect = d.quality == "Perfect"
 				addTrauma(if perfect then T.hitPerfect else T.hitGood)
-				Util.kick(fovPunch, if perfect then P.hitPerfect else P.hitGood)
-				Util.kick(kick, if perfect then K.hitPerfect else K.hitGood)
-				if perfect then
-					slowMo(TUNING.slowMo.hitPerfect)
+				kick(fovPunch, if perfect then P.hitPerfect else P.hitGood)
+				kick(dolly, if perfect then K.hitPerfect else K.hitGood)
+				dutchKick(D.hit)
+				-- Smash cut to a new angle on every hit.
+				if curPhase == "chase" and sinceCut >= TUNING.chase.minCutGap then
+					nextChaseShot(0)
 				end
-				if active and active.phase == "chase" and activeT > TUNING.chase.minHold then
-					nextChaseShot(B.chaseSwitch)
+			elseif name == "dash" then
+				-- Speed ramp: near stop on the ground-skimming cam, then slam to
+				-- full speed with a heavy FOV kick and a dutch roll.
+				if curPhase == "chase" then
+					setShot("skim", 0)
 				end
+				crashZoom(Z.dash)
+				addTrauma(T.dash * 0.4)
+				slowMo(SM.dash, function()
+					kick(fovPunch, P.dash)
+					kick(dolly, K.dash)
+					dutchKick(D.dash)
+					addTrauma(T.dash)
+				end)
 			elseif name == "miss" then
 				addTrauma(T.miss)
-				Util.kick(fovPunch, P.miss)
-				Util.kick(kick, K.miss)
-				-- The side view reads the stumble and the gap opening best.
-				if activeName ~= "track" then
-					setShot("track", B.miss)
-				elseif activeT > TUNING.chase.minHold then
-					setShot("high", B.miss)
+				kick(fovPunch, P.miss)
+				kick(dolly, K.miss)
+				dutchKick(D.miss)
+				crashZoom(Z.miss)
+				fx:whip(0.8)
+				-- Whip pan to a wide angle that shows the gap opening.
+				if curPhase == "chase" then
+					currentSide = -currentSide
+					setShot(if activeName ~= "wide" then "wide" else "track", B.miss)
 				end
 			elseif name == "footstep" then
-				if activeName == "heels" or activeName == "launchHeels" or activeName == "launchFront" then
+				if activeName == "heels" or activeName == "skim" or activeName == "launchHeels" or activeName == "launchFront" then
 					addTrauma(T.footstep)
 				end
 			elseif name == "finaleStart" then
 				grabbed = false
+				finalPressed = false
 				progress = 0
-				setShot("dive", B.dive, baseSide)
+				finaleReal = 0
+				curPhase = "finale"
+				setShot("dive", 0, baseSide)
+				after(TUNING.bullet.delay, startBulletTime)
 			elseif name == "grab" then
 				doGrab()
-				return -- doGrab forwarded it already
+				forward = false -- doGrab forwarded it already
+			elseif name == "land" then
+				addTrauma(T.land)
+				kick(fovPunch, P.land)
+				kick(dolly, K.land)
+				dutchKick(D.land)
 			elseif name == "press" then
 				local count = tonumber(d.count) or 0
 				local presses = tonumber(d.presses) or Config.FINALE_PRESSES
-				progress = Util.clamp01(count / math.max(presses, 1))
+				presses = math.max(presses, 1)
+				progress = clamp01(count / presses)
 				local buck = scene.profile.cinematic.buck
 				addTrauma(T.press + T.pressBuck * buck * progress)
-				Util.kick(fovPunch, P.press)
-				Util.kick(kick, K.press)
-				if struggleStage == 1 and progress >= 0.5 then
-					struggleStage = 2
-					setShot(pick(STRUGGLE, variant + 1), B.struggleSwitch)
-				elseif struggleStage == 2 and progress >= 0.85 then
-					struggleStage = 3
-					setShot("struggleLow", B.struggleSwitch)
+				kick(fovPunch, P.press)
+				kick(dolly, K.press)
+				if count >= presses then
+					-- Final press: slow-mo crash zoom.
+					finalPressed = true
+					sinceFinalPress = 0
+					crashZoom(Z.finalPress)
+					addTrauma(T.finalPress)
+					slowMo(SM.finalPress)
+				elseif count > 0 and count % 5 == 0 then
+					crashZoom(Z.pressFive)
+					addTrauma(T.pressFive)
+					kick(dutch, D.pressFive * (if (count // 5) % 2 == 0 then 1 else -1))
+				end
+				if count < presses then
+					if struggleStage == 1 and progress >= 0.5 then
+						struggleStage = 2
+						setShot(pick(STRUGGLE, variant + 1), 0)
+					elseif struggleStage == 2 and progress >= 0.8 then
+						struggleStage = 3
+						setShot("struggleLow", 0)
+					end
 				end
 			elseif name == "success" then
-				setShot(pick(SUCCESS, variant), B.success)
+				curPhase = "success"
 				addTrauma(T.success)
-				Util.kick(fovPunch, P.success)
-				slowMo(TUNING.slowMo.success)
+				if sinceFinalPress < 0.3 then
+					-- Let the final press crash zoom land before the hero shot.
+					lockT = TUNING.finalPressHold
+					after(TUNING.finalPressHold, startHero)
+				else
+					startHero()
+				end
+			elseif name == "cheer" then
+				addTrauma(T.cheer)
+				crashZoom(Z.cheer)
+				slowMo(SM.cheer)
 			elseif name == "fail" then
-				setShot(pick(FAIL, rng:NextInteger(1, #FAIL)), B.fail)
+				curPhase = "fail"
+				setShot("failWatch", B.fail)
 				addTrauma(T.fail)
-				Util.kick(fovPunch, P.fail)
-				slowMo(TUNING.slowMo.fail)
+				kick(fovPunch, P.fail)
+				slowMo(SM.fail)
+			elseif name == "impact" then
+				if activeName ~= "failFace" then
+					setShot("failFace", 0)
+				end
+				addTrauma(T.impact)
+				kick(dolly, K.impact)
+				crashZoom(Z.impact)
+				dutchKick(D.impact)
+				slowMo(SM.impact)
 			end
-			fx:event(name, data)
 		end)
 		if not ok then
 			warn("[Farmerville] chase cinematic event " .. name .. ": " .. tostring(err))
+		end
+		if forward then
+			fxEvent(name, data)
 		end
 	end
 
@@ -860,28 +1306,60 @@ function Cinematic.new(scene: Types.Scene): Cine
 		if dead then
 			return
 		end
-		local dt = math.clamp(rawDt, 0, 0.1)
+		local dt = math.clamp(if finite(rawDt) then rawDt else 0, 0, 0.1)
 		local ts = math.max(scene.timeScale, 0)
 		local sdt = dt * ts
-		Util.stepTimers(timers, dt)
+		curPhase = phase
+
+		-- Timers (real time). Callbacks may add timers, so swap the list first.
+		if #timers > 0 then
+			local list = timers
+			timers = {}
+			for _, timer in list do
+				timer.left -= dt
+				if timer.left <= 0 then
+					local ok, err = pcall(timer.fn)
+					if not ok then
+						warn("[Farmerville] chase cinematic timer: " .. tostring(err))
+					end
+				else
+					table.insert(timers, timer)
+				end
+			end
+		end
+		if dead then
+			return
+		end
+
 		-- phaseTime is in slowed time; the mash window opens FINALE_LEAD_IN real seconds in.
 		finaleReal = if phase == "finale" then finaleReal + dt else 0
+		sinceFinalPress += dt
+		sinceCut += dt
 
 		-- Never leave slow motion running into the mash window.
-		if phase == "finale" and finaleReal >= Config.FINALE_LEAD_IN - 0.2 and requestedScale < 1 then
-			slowToken += 1
-			requestedScale = 1
-			scene.setTimeScale(1, 0.15)
+		if phase == "finale" and not finalPressed and finaleReal >= Config.FINALE_LEAD_IN - TUNING.mashGuard and requestedScale < 1 then
+			bulletActive = false
+			releaseSlowMo(0.1)
 		end
-		if phase == "finale" and not grabbed and phaseTime > TUNING.grabFallback then
+		if phase == "finale" and not grabbed and finaleReal > Config.FINALE_LEAD_IN + TUNING.grabFallback then
 			doGrab()
 		end
 
 		-- Make sure the shot belongs to this phase (a missed event can't strand it).
-		if not active or active.phase ~= phase then
+		if lockT > 0 then
+			lockT -= dt
+		elseif not active or active.phase ~= phase then
 			defaultShot(phase)
-		elseif phase == "chase" and activeT > TUNING.chase.maxHold then
-			nextChaseShot(TUNING.blends.chaseSwitch)
+		elseif phase == "chase" then
+			local hold = (TUNING.chase.holds :: { [string]: number })[activeName] or TUNING.chase.maxHold
+			if activeMem.done then
+				nextChaseShot(0)
+			elseif activeT > hold then
+				nextChaseShot(TUNING.blends.chaseSwitch)
+			end
+		elseif phase == "fail" and activeName == "failWatch" and activeT > TUNING.failImpactFallback then
+			setShot("failFace", 0)
+			crashZoom(TUNING.zooms.impact)
 		end
 
 		local c = buildCtx(dt)
@@ -890,8 +1368,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 
 		local shot = active :: Shot
 		activeT += sdt
+		activeRT += dt
+		c.rt = activeRT
 		local o = shot.fn(c, activeT, activeMem)
-		local cfNew = CFrame.lookAt(o.pos, o.look)
+		local fallbackDir = c.fwd
+		local cfNew = safeLookAt(o.pos, o.look, fallbackDir)
 		local b: Blended = {
 			cf = cfNew,
 			fov = o.fov,
@@ -900,13 +1381,14 @@ function Cinematic.new(scene: Types.Scene): Cine
 			speedFov = o.speedFov,
 			dofFar = o.dofFar,
 			dofRadius = o.dofRadius,
+			roll = o.roll,
 		}
 
 		-- Blend from the frozen previous framing.
 		local pv = prev
 		if pv and blendT < 1 then
 			blendT = math.min(1, blendT + dt * (0.5 + 0.5 * math.min(ts, 1)) / blendLen)
-			local a = Util.smootherstep(blendT)
+			local a = smootherstep(blendT)
 			local fromCF = pv.cf + root
 			b = {
 				cf = fromCF:Lerp(cfNew, a),
@@ -916,6 +1398,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 				speedFov = lerp(pv.speedFov, o.speedFov, a),
 				dofFar = lerp(pv.dofFar, o.dofFar, a),
 				dofRadius = lerp(pv.dofRadius, o.dofRadius, a),
+				roll = lerp(pv.roll, o.roll, a),
 			}
 			if blendT >= 1 then
 				prev = nil
@@ -923,54 +1406,72 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		last = b
 
-		-- FOV: shot + speed + punch spring.
+		-- FOV: shot + speed + punch + crash zoom.
 		local sr = TUNING.speedFovRange
-		local speedK = Util.clamp01((c.speed - sr[1]) / (sr[2] - sr[1]))
+		local speedK = clamp01((c.speed - sr[1]) / (sr[2] - sr[1]))
 		local speedPhase = if phase == "chase" or phase == "finale" or phase == "intro" then 1 else 0.3
 		local fovTarget = b.fov + TUNING.speedFov * speedK * b.speedFov * speedPhase
-		fovSmooth = if snap then fovTarget else Util.damp(fovSmooth, fovTarget, TUNING.fovEase, dt)
-		Util.stepSpring(fovPunch, dt)
-		Util.stepSpring(kick, dt)
-		local fov = math.clamp(fovSmooth + fovPunch.value, TUNING.fovRange[1], TUNING.fovRange[2])
+		fovSmooth = if snap then fovTarget else damp(fovSmooth, fovTarget, TUNING.fovEase, dt)
+		stepSpring(fovPunch, dt)
+		stepSpring(zoom, dt)
+		stepSpring(dolly, dt)
+		stepSpring(dutch, dt)
+		local fov = math.clamp(fovSmooth + fovPunch.value + zoom.value, TUNING.fovRange[1], TUNING.fovRange[2])
+		if not finite(fov) then
+			fovSmooth = startFov
+			fov = startFov
+		end
 
 		-- Position: kick along the view, then keep out of walls / ground.
 		local rot = b.cf - b.cf.Position
-		local pos = b.cf.Position + b.cf.LookVector * kick.value
+		local pos = b.cf.Position + b.cf.LookVector * dolly.value
 		pos = resolveCollision(b.anchor, pos, dt)
+		snap = false
 
-		-- Shake (trauma^2 Perlin) + handheld wobble + banking + finale dutch.
+		-- Shake (trauma^2 Perlin) + handheld wobble + banking + dutch + rodeo.
 		trauma = math.max(0, trauma - TUNING.shake.decay * dt)
 		noiseT += dt * (0.4 + 0.6 * math.min(ts, 1))
 		local sh, hh = TUNING.shake, TUNING.handheld
 		local s = trauma * trauma
 		local handAmp = 1
-		if phase == "finale" and grabbed then
-			handAmp = 1 + 2.5 * scene.profile.cinematic.buck * (0.4 + 0.6 * progress)
-		elseif phase == "chase" then
-			handAmp = 1 + speedK
+		if phase == "chase" then
+			local hg = TUNING.handheldGap
+			handAmp = lerp(hg[1], hg[2], clamp01(c.gap)) * (0.7 + 0.5 * speedK)
+		elseif bulletActive then
+			handAmp = 0.2
 		end
 		local function n(seed: number, f: number): number
 			return math.noise(seed, noiseT * f, 0.37) * 2
 		end
 		local yaw = sh.yaw * s * n(1.1, sh.freq) + hh.yaw * handAmp * n(11.3, hh.freq)
 		local pitch = sh.pitch * s * n(2.2, sh.freq) + hh.pitch * handAmp * n(12.7, hh.freq)
-		local roll = sh.roll * s * n(3.3, sh.freq) + hh.roll * handAmp * n(13.1, hh.freq)
-		if phase == "chase" or phase == "finale" then
+		local roll = sh.roll * s * n(3.3, sh.freq) + hh.roll * handAmp * n(13.1, hh.freq) + b.roll + dutch.value
+		if phase == "chase" or phase == "finale" or phase == "intro" then
 			roll += bank
-		end
-		if phase == "finale" and grabbed then
-			local buck = scene.profile.cinematic.buck
-			roll += TUNING.finaleDutch * buck * (0.4 + 0.6 * progress) * math.sin(noiseT * 2.3)
 		end
 		local posShake = Vector3.new(n(4.4, sh.freq), n(5.5, sh.freq), 0) * (sh.pos * s)
 			+ Vector3.new(n(14.2, hh.freq), n(15.9, hh.freq), 0) * (hh.pos * handAmp)
+		if grabbed and (phase == "finale" or (phase == "success" and lockT > 0)) then
+			-- Rodeo: violent handheld that grows with every press.
+			local rk = TUNING.rodeo
+			local amp = (rk.base + rk.grow * progress) * (0.5 + 0.5 * scene.profile.cinematic.buck)
+			yaw += rk.yaw * amp * n(21.7, rk.freq)
+			pitch += rk.pitch * amp * n(22.3, rk.freq)
+			roll += rk.roll * amp * n(23.9, rk.freq * 0.8)
+			posShake += Vector3.new(n(24.1, rk.freq), n(25.3, rk.freq), 0) * (rk.pos * amp)
+		end
 
 		local finalCF = CFrame.new(pos) * rot * CFrame.new(posShake) * CFrame.Angles(pitch, yaw, roll)
+		if not finiteV(finalCF.Position) or not finiteV(finalCF.LookVector) then
+			finalCF = lastCF
+		else
+			lastCF = finalCF
+			camPos = pos
+		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = finalCF
 		camera.FieldOfView = fov
 		camera.Focus = CFrame.new(b.focus)
-		camPos = pos
 
 		for _, part in bodyParts do
 			if part.LocalTransparencyModifier ~= 0 then
@@ -978,8 +1479,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 			end
 		end
 
-		fx:setFocus((b.focus - pos).Magnitude, b.dofRadius, b.dofFar, 0)
-		fx:update(dt, phase, phaseTime, finalCF)
+		local okFx, errFx = pcall(function()
+			fx:setFocus((b.focus - finalCF.Position).Magnitude, b.dofRadius, b.dofFar, 0)
+			fx:update(dt, phase, phaseTime, finalCF)
+		end)
+		if not okFx then
+			warn("[Farmerville] chase fx update: " .. tostring(errFx))
+		end
 	end
 
 	function self:destroy()
@@ -987,14 +1493,14 @@ function Cinematic.new(scene: Types.Scene): Cine
 			return
 		end
 		dead = true
-		timers.list = {}
+		table.clear(timers)
 		pcall(function()
 			fx:destroy()
 		end)
 		pcall(function()
-			if requestedScale < 1 then
-				scene.setTimeScale(1, 0)
-			end
+			slowToken += 1
+			requestedScale = 1
+			scene.setTimeScale(1, 0)
 		end)
 		pcall(function()
 			camera.CameraType = Enum.CameraType.Custom
