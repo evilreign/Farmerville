@@ -31,7 +31,7 @@ Space button are big buttons you tap.
 |---|---|---|
 | Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` (read with `Animals.stats`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in `src/shared/Chase/AnimalStats.luau` |
 | Every wild animal | Model attribute `Size`, rolled when it appears (docs/ANIMALS.md, "Size and needs") | shown on the SUCCESS screen |
-| The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (10 and 10) | nothing raises them yet |
+| The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (1 and 1) | no maximum; nothing raises them yet. Admins get the animal's own stats in every chase (an even match) |
 
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
 
@@ -43,10 +43,14 @@ Space button are big buttons you tap.
 - **Your Strength against the animal's strength** sets the time allowed for the
   20 presses (4 s at an even match, from 2.2 s to 8 s).
 
-With the default stats, a horse (speed 14, strength 9) is a hard chase with
-0.61 s windows, 9 hits, only 1 miss allowed and all the keys, but the grab is
-easy (4.3 s for 20 presses). A cow (speed 7, strength 15) is an easy chase
-with 1.12 s windows and 5 hits, but a tough grab (3.1 s for 20 presses).
+Only the ratios matter, so there is no maximum on any stat. An animal with
+more than 2.5 times your Speed or Strength (`Config.OUTMATCHED_RATIO`) can't
+be chased at all: walking up to it shows "far too fast for you" instead. With
+the starting 1 and 1, the frog and the duck are even matches, the chicken
+(speed 2) is a hard chase, and everything from the rabbit up is out of reach.
+
+The admin menu's "no battles" switch sets the Player attribute `BattlesOff`;
+while it is on, no chase starts for that admin.
 
 ## Trying it in Studio
 
@@ -61,7 +65,7 @@ with 1.12 s windows and 5 hits, but a tough grab (3.1 s for 20 presses).
    -- or a particular one, and size: .devSpawn("Cow_Highland", 2.5)
    ```
 
-   To try other difficulties, change your stats (Studio only):
+   To try other difficulties, change your stats (Studio only; admins always get an even match):
 
    ```lua
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devStats(20, 5)

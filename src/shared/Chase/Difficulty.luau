@@ -10,6 +10,10 @@
 --   * how many different keys can come up.
 -- Strength (player Strength vs animal strength) sets the finale: the time
 -- allowed for the 20 Space presses.
+--
+-- Only the ratios matter, so stats have no maximum and can grow as far as
+-- the animals do. An animal more than 1 / Config.OUTMATCHED_RATIO times
+-- your Speed or Strength can't be chased at all (`possible` is false).
 
 local Config = require(script.Parent.Config)
 
@@ -25,6 +29,7 @@ export type Chase = {
 	keyPools: number, -- how many of Config.KEY_POOLS to draw keys from
 	finalePresses: number, -- always Config.FINALE_PRESSES (20)
 	finaleWindow: number, -- seconds to land all the presses
+	possible: boolean, -- false: the animal is far too fast or strong for you
 	label: string, -- "Easy" | "Fair" | "Hard" | "Brutal", for the title card
 	score: number, -- 0 (trivial) .. 1 (brutal), for effects that scale with it
 }
@@ -34,8 +39,11 @@ local function clamp(x: number, a: number, b: number): number
 end
 
 function Difficulty.compute(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): Chase
-	local sr = clamp(playerSpeed / math.max(animalSpeed, 0.1), 0.25, 4)
-	local tr = clamp(playerStrength / math.max(animalStrength, 0.1), 0.25, 4)
+	local rawSr = playerSpeed / math.max(animalSpeed, 0.01)
+	local rawTr = playerStrength / math.max(animalStrength, 0.01)
+	local possible = rawSr >= Config.OUTMATCHED_RATIO - 1e-6 and rawTr >= Config.OUTMATCHED_RATIO - 1e-6
+	local sr = clamp(rawSr, Config.OUTMATCHED_RATIO, 4)
+	local tr = clamp(rawTr, Config.OUTMATCHED_RATIO, 4)
 
 	-- Key prompts. Even match (sr = 1): 0.9 s windows, 6 hits, 2 misses,
 	-- two key groups. They get much harder once the animal is faster than you
@@ -67,9 +75,19 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 		keyPools = pools,
 		finalePresses = Config.FINALE_PRESSES,
 		finaleWindow = finaleWindow,
+		possible = possible,
 		label = label,
 		score = s,
 	}
+end
+
+-- What to tell a player who can't chase it yet.
+function Difficulty.outmatchedText(chase: Chase, name: string): string
+	local what = if chase.speedRatio <= Config.OUTMATCHED_RATIO and chase.strengthRatio <= Config.OUTMATCHED_RATIO
+		then "fast and strong"
+		elseif chase.speedRatio <= Config.OUTMATCHED_RATIO then "fast"
+		else "strong"
+	return "That " .. name .. " is far too " .. what .. " for you. Train up and come back!"
 end
 
 -- Gap (0 = touching, 1 = about to lose it) after `hits` and `misses`.
