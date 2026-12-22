@@ -1587,35 +1587,6 @@ local function produceCart(base: CFrame)
 	beam((bed * CFrame.new(0, 3.75, 1.3)).Position, (bed * CFrame.new(0, 3.1, -1.6)).Position, { Width = 5.2, Thickness = 0.12, Material = M.Fabric, Color = rgb(246, 226, 180), decor = true })
 end
 
--- Welcome arch over the south entrance (towards spawn). Built into cur.
-local function entranceArch(frame: CFrame)
-	local function L(x: number, y: number, z: number): CFrame
-		return frame * CFrame.new(x, y, z)
-	end
-	local half = 8.5
-	for _, x in { -half, half } do
-		part({ Size = Vector3.new(2.0, 0.8, 2.0), CFrame = L(x, 0.4, 0), Material = M.Limestone, Color = vary(COL.rock) })
-		part({ Size = Vector3.new(1.0, 11.5, 1.0), CFrame = L(x, 6.4, 0), Material = M.Wood, Color = vary(COL.timber) })
-		part({ Size = Vector3.new(1.3, 0.4, 1.3), CFrame = L(x, 12.3, 0), Material = M.Wood, Color = vary(COL.timberLight), decor = true })
-		-- Knee braces under the top beam.
-		beam(L(x, 9.0, 0).Position, L(x - math.sign(x) * 2.2, 11.3, 0).Position, { Width = 0.45, Thickness = 0.45, Material = M.Wood, Color = vary(COL.timberDark), decor = true })
-	end
-	-- Top beam with a shallow gable cap.
-	part({ Size = Vector3.new(half * 2 + 3, 0.9, 1.1), CFrame = L(0, 11.7, 0), Material = M.Wood, Color = vary(COL.timber) })
-	for _, s in { -1, 1 } do
-		wedge({ Size = Vector3.new(half * 2 + 3.4, 0.9, 1.0), CFrame = L(0, 12.6, s * 0.5) * CFrame.Angles(0, s == 1 and PI or 0, 0), Material = M.SmoothPlastic, Color = vary(COL.roofBlue), decor = true })
-	end
-	local board = part({ Name = "ArchSign", Size = Vector3.new(11, 2.0, 0.25), CFrame = L(0, 10.0, 0), Material = M.SmoothPlastic, Color = COL.cream, CanCollide = false })
-	surfaceText(board, Enum.NormalId.Front, "Farmerville Market", COL.signText)
-	surfaceText(board, Enum.NormalId.Back, "Farmerville Market", COL.signText)
-	for _, dy in { -1.05, 1.05 } do
-		part({ Size = Vector3.new(11.3, 0.3, 0.32), CFrame = L(0, 10.0 + dy, 0), Material = M.Wood, Color = COL.signGreen, decor = true })
-	end
-	for _, dx in { -3.5, 3.5 } do
-		cylBetween(L(dx, 11.05, 0).Position, L(dx, 11.25, 0).Position, 0.12, { Material = M.Metal, Color = COL.metalDark, decor = true })
-	end
-end
-
 -- Rounded pale flagstones inlaid in the brick: a soft ring around the
 -- fountain (loose parts).
 local function flagstones(folder: Instance)
@@ -1893,22 +1864,12 @@ function Market.build(parent: Instance?): Folder
 		local side = Vector3.new(math.cos(a), 0, -math.sin(a))
 		lamp("Post", polar(a, 22) + side * 5.5, -side)
 	end
+	-- No welcome arch or market sign: the owner asked for both "Farmerville
+	-- Market" signs to go. The garden lamps stay at the entrance.
 	local archFrame = polarCF(0, 55)
-	object("EntranceArch", D, archFrame, function()
-		entranceArch(archFrame)
-	end)
 	for _, sx in { -1, 1 } do
 		local p = (archFrame * CFrame.new(sx * 11, 0, 0)).Position
 		lamp("Garden", p, archFrame.LookVector)
-	end
-	-- A market sign just inside the arch, greeting arrivals.
-	local signT = propTemplate("Prop_Market_Sign")
-	if signT then
-		local ms = spawnAsset(signT, polarCF(math.rad(12), 47, true), D, "MarketSign", nil)
-		local board = ms:FindFirstChild("Sign", true)
-		if board and board:IsA("BasePart") then
-			surfaceText(board, Enum.NormalId.Back, "Farmerville Market", COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
-		end
 	end
 
 	flagstones(paving)

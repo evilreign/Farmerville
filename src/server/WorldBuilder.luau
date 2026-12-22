@@ -48,7 +48,7 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r11 (World 1, world portal and ticket seller)"
+WorldBuilder.VERSION = "2026-12-22 r12 (no market signs, plain spawn)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
@@ -94,8 +94,9 @@ local function worldModules(): Instance?
 end
 
 -------------------------------------------------------------------------------
--- Spawn pad: a round light-stone pad on the market lane, its top flush with
--- the ground, rimmed with soft stones and an inlaid sun motif.
+-- Spawn: an invisible round SpawnLocation on the market lane, its top flush
+-- with the ground. (It used to be a stone pad with rim stones and an inlaid
+-- sun; the owner asked for that to go.)
 -------------------------------------------------------------------------------
 function WorldBuilder.buildSpawn(parent: Instance): Model
 	local spawnCF = WorldLayout.SPAWN_CFRAME
@@ -110,10 +111,6 @@ function WorldBuilder.buildSpawn(parent: Instance): Model
 	local base = CFrame.lookAt(centre, centre + facing.Unit)
 
 	local STONE_LIGHT = Color3.fromRGB(232, 224, 204)
-	local STONE_RIM = Color3.fromRGB(196, 192, 206) -- pale lilac grey
-	local SAGE = Color3.fromRGB(150, 186, 130)
-	local CREAM = Color3.fromRGB(246, 238, 218)
-	local SUN = Color3.fromRGB(246, 206, 120)
 
 	local model = Build.model("SpawnPlaza")
 	local PAD_THICK = 0.4
@@ -125,6 +122,10 @@ function WorldBuilder.buildSpawn(parent: Instance): Model
 	spawn.CFrame = base * CFrame.new(0, -PAD_THICK / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
 	spawn.Anchored = true
 	spawn.CanTouch = true -- SpawnLocations need touch to work
+	-- Invisible: the stone pad with its inlaid sun was removed at the owner's
+	-- request. Players still spawn here, on the plain ground.
+	spawn.Transparency = 1
+	spawn.CastShadow = false
 	spawn.Material = Enum.Material.Limestone
 	spawn.Color = STONE_LIGHT
 	spawn.TopSurface = Enum.SurfaceType.Smooth
@@ -140,53 +141,6 @@ function WorldBuilder.buildSpawn(parent: Instance): Model
 	end
 	spawn.Parent = model
 
-	local rng = Random.new(2024)
-	-- Thin inlays sit just above the pad (0.02 studs) so they never flicker.
-	local function inlay(name: string, diameter: number, top: number, color: Color3, material: Enum.Material?)
-		local thick = 0.04
-		return Build.cylinder({
-			Name = name,
-			Height = thick,
-			Diameter = diameter,
-			CFrame = base * CFrame.new(0, top - thick / 2, 0),
-			Material = material or Enum.Material.SmoothPlastic,
-			Color = color,
-			decor = true,
-			Parent = model,
-		})
-	end
-	inlay("SageRing", 10.4, 0.02, SAGE)
-	inlay("StoneField", 9.8, 0.03, STONE_LIGHT, Enum.Material.Limestone)
-	inlay("SunRing", 4.2, 0.04, SUN)
-	inlay("SunCentre", 3.4, 0.05, CREAM)
-	-- Sun rays: small rounded lozenges around the centre.
-	for i = 0, 11 do
-		local a = i / 12 * math.pi * 2
-		local long = i % 2 == 0
-		local r0, r1 = 2.5, if long then 4.2 else 3.5
-		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
-		local p0 = dir * r0 + Vector3.new(0, 0.045, 0)
-		local p1 = dir * r1 + Vector3.new(0, 0.045, 0)
-		local w = if long then 0.36 else 0.26
-		Build.beam(base * p0, base * p1, { Name = "SunRay", Width = w, Thickness = 0.03, Color = SUN, decor = true, Parent = model })
-		Build.cylinder({ Name = "SunRayTip", Height = 0.03, Diameter = w, CFrame = base * CFrame.new(p1), Color = SUN, decor = true, Parent = model })
-	end
-	-- A ring of rounded rim stones around the pad, resting on the ground.
-	local stones = 18
-	for i = 1, stones do
-		local a = (i + rng:NextNumber(-0.15, 0.15)) / stones * math.pi * 2
-		local d = rng:NextNumber(1.5, 1.9)
-		local h = 0.22
-		Build.cylinder({
-			Name = "RimStone",
-			Height = h,
-			Diameter = d,
-			CFrame = base * CFrame.new(math.sin(a) * 6.9, h / 2, math.cos(a) * 6.9),
-			Material = Enum.Material.Limestone,
-			Color = Build.vary(STONE_RIM, rng, 0.01, 0.03, 0.05),
-			Parent = model,
-		})
-	end
 	model.WorldPivot = base
 	model.Parent = parent
 	return model
