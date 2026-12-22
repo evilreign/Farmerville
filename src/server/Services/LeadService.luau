@@ -50,7 +50,8 @@ type Lead = {
 
 local FOLLOW_GAP = 3.5 -- studs between the player and the animal's near end
 local TICK = 0.25
-local SNAP_DISTANCE = 120 -- further than this (a teleport): it is put right behind
+local SNAP_DISTANCE = 30 -- further behind than this: it catches up by appearing right behind
+local MAX_CLIP_RATE = 2 -- never trot faster than this many times its own Run speed (no gliding)
 local ROPE_COLOR = Color3.fromRGB(150, 108, 62)
 
 local hooks: Hooks? = nil
@@ -153,6 +154,7 @@ local function follow(lead: Lead)
 	local animal = lead.animal
 	local species = (animal:GetAttribute("Species") :: string?) or Animals.speciesOf(lead.variant)
 	local walk = Animals.speed(species, "Walk", lead.size)
+	local run = Animals.speed(species, "Run", lead.size)
 	local want = lengthOf(animal) / 2 + FOLLOW_GAP
 	local legTarget: Vector3? = nil
 	while lead.running and animal.Parent do
@@ -173,7 +175,7 @@ local function follow(lead: Lead)
 				local target = root.Position - toP.Unit * want
 				if not legTarget or (flat(target - legTarget)).Magnitude > 1.5 then
 					local humanoid = lead.player.Character and lead.player.Character:FindFirstChildOfClass("Humanoid")
-					local top = math.max((humanoid and humanoid.WalkSpeed or 16) * 1.15, walk)
+					local top = math.max(math.min((humanoid and humanoid.WalkSpeed or 16) * 1.15, run * MAX_CLIP_RATE), walk)
 					local speed = math.clamp((d - want) * 1.4 + walk * 0.5, walk, top)
 					local gait: "Walk" | "Run" = if speed > walk * 1.6 then "Run" else "Walk"
 					animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)
