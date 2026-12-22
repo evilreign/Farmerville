@@ -62,7 +62,7 @@ export type Species = {
 	-- is no maximum). The chase compares them with the player's Speed and
 	-- Strength. The starter species roughly triple from one World 1 zone to
 	-- the next, leaving room for stronger creatures later:
-	--   Zone 1  1-3     Frog, Duck, Chicken, Rabbit
+	--   Zone 1  1-2.5   Frog, Duck, Chicken, Rabbit
 	--   Zone 2  3-8     Turkey, Sheep, Pig, Goat
 	--   Zone 3  12-28   Cow, Donkey, Llama, Emu
 	--   Zone 4  30-70   Horse, Ostrich, Buffalo
@@ -201,7 +201,7 @@ Animals.SPECIES = {
 		fleeSpeed = 10,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 3, strength = 1 },
+		stats = { speed = 2.5, strength = 1 },
 		clipIds = {},
 	},
 	Frog = {
