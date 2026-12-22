@@ -5,6 +5,7 @@
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
+local Context = require(script.Parent.Parent.Context)
 local Flight = require(script.Parent.Parent.Flight)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -85,13 +86,29 @@ function AdminPanel.init()
 	end
 
 	local fly = row(1, "Fly: off", Flight.toggle)
-	action(2, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
+	-- The server sets the attribute; the chase reads it on both sides.
+	local player = Context.player
+	local battles: any
+	battles = row(2, "Battles: on", function()
+		battles.setEnabled(false)
+		Net.call("AdminSetBattles", { on = player:GetAttribute("BattlesOff") == true })
+		battles.setEnabled(true)
+	end)
+	local function showBattles()
+		local off = player:GetAttribute("BattlesOff") == true
+		battles.setText(if off then "Battles: off" else "Battles: on")
+		battles.setStyle(if off then "gold" else "neutral")
+	end
+	player:GetAttributeChangedSignal("BattlesOff"):Connect(showBattles)
+	showBattles()
+
+	action(3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
-	action(3, "Clear spawned animals", "AdminClearAnimals", function(result)
+	action(4, "Clear spawned animals", "AdminClearAnimals", function(result)
 		return string.format("Removed %d animals.", result.count)
 	end)
-	action(4, "+100,000 coins", "AdminAddCoins", function(result)
+	action(5, "+100,000 coins", "AdminAddCoins", function(result)
 		return string.format("+%s coins", Util.commas(result.coins))
 	end)
 

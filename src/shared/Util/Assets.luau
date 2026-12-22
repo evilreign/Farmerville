@@ -98,9 +98,30 @@ end
 -- Categories whose whole mesh is see-through cards (leaf clumps, petals, blades).
 local SOFT = { Bushes = true, Flowers = true, Grass = true }
 
+-- World 1's low plants live in the World1 folder with everything else there, but
+-- are treated like the farm's flowers and grass: no shadows, nothing to bump into.
+local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass" }
+
+local function isLowPlant(name: string): boolean
+	for _, prefix in LOW_PLANTS do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Models players walk through, over or into, so their collision has to follow
+-- the mesh instead of wrapping round it.
+local OPEN_SHAPES = {
+	"W1_CaveMouth_B", "W1_Footbridge", "W1_Jetty", "W1_Pond", "W1_Rowboat", "W1_RuinArch",
+	"W1_RuinSteps", "W1_Stile", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+}
+
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
 -- collide, glowing lamp parts get a warm light. Category tunes collisions.
 local function prepare(model: Model, category: string)
+	local low = isLowPlant(model.Name)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -110,7 +131,11 @@ local function prepare(model: Model, category: string)
 				d.CanCollide = false
 				d.CastShadow = category == "Trees" or category == "Bushes" or category == "World1"
 			end
-			if category == "Flowers" or category == "Grass" then
+			if d.Name == "Water" and category == "World1" then
+				d.CanCollide = false -- wade in, don't walk on it
+				d.CastShadow = false
+			end
+			if category == "Flowers" or category == "Grass" or low then
 				d.CanQuery = false
 				d.CastShadow = false
 			end
@@ -164,7 +189,8 @@ function Assets.prepareTemplates(): number
 						;(d :: any).DoubleSided = false
 					end)
 					d.Transparency = 0
-					d.CastShadow = not soft
+					local owner = d:FindFirstAncestorWhichIsA("Model")
+					d.CastShadow = not soft and not isLowPlant(if owner then owner.Name else d.Name)
 					if ok then
 						changed += 1
 					end
@@ -186,6 +212,15 @@ function Assets.prepareTemplates(): number
 		pcall(function()
 			(stone :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
 		end)
+	end
+	for _, name in OPEN_SHAPES do
+		local model = Assets.get("World1", name)
+		local body = model and model:FindFirstChild("Body", true)
+		if body then
+			pcall(function()
+				(body :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			end)
+		end
 	end
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
@@ -214,8 +249,97 @@ local PREFIXES = {
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
+
+-- Asset packs. One imported file, W1Pack_<Name>, holds many models so there are
+-- few files to import and few textures to upload (assets/blender/world1_packs.py).
+-- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
+-- ordinary models (W1_Windpump with parts Body and Fan) left in `source`.
+--
+-- Studio sometimes turns a file round when importing it. A pack's models stand in
+-- a row along +X in alphabetical order, so the row shows which way it was turned,
+-- and it is turned back here. Every model then has its front at +Z, and carries
+-- the attribute FrontFixed.
+local PACK_PREFIX = "W1Pack_"
+
+local function footprint(parts: { BasePart }): (Vector3, Vector3)
+	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, p in parts do
+		local c, h = p.CFrame, p.Size / 2
+		local r, u, b = c.RightVector * h.X, c.UpVector * h.Y, c.LookVector * h.Z
+		local reach = Vector3.new(
+			math.abs(r.X) + math.abs(u.X) + math.abs(b.X),
+			math.abs(r.Y) + math.abs(u.Y) + math.abs(b.Y),
+			math.abs(r.Z) + math.abs(u.Z) + math.abs(b.Z)
+		)
+		lo, hi = lo:Min(c.Position - reach), hi:Max(c.Position + reach)
+	end
+	return lo, hi
+end
+
+function Assets.splitPacks(from: Instance?): number
+	local source = from or workspace
+	local made = 0
+	for _, pack in source:GetChildren() do
+		if string.sub(pack.Name, 1, #PACK_PREFIX) ~= PACK_PREFIX then
+			continue
+		end
+		local groups: { [string]: { BasePart } } = {}
+		local names: { string } = {}
+		for _, d in pack:GetDescendants() do
+			if d:IsA("BasePart") then
+				local model = string.match(d.Name, "^(W1_.-)__")
+				if model then
+					if not groups[model] then
+						groups[model] = {}
+						table.insert(names, model)
+					end
+					table.insert(groups[model], d)
+				end
+			end
+		end
+		if #names == 0 then
+			warn("[Farmerville] " .. pack.Name .. " has no models in it. Import it again with the default settings.")
+			continue
+		end
+		table.sort(names)
+		-- Which way does the row run?
+		local turn = CFrame.identity
+		if #names > 1 then
+			local lo1, hi1 = footprint(groups[names[1]])
+			local lo2, hi2 = footprint(groups[names[#names]])
+			local along = (lo2 + hi2 - lo1 - hi1) / 2
+			local quarter = math.pi / 2
+			turn = CFrame.Angles(0, -math.round(math.atan2(-along.Z, along.X) / quarter) * quarter, 0)
+		end
+		for _, name in names do
+			local parts = groups[name]
+			for _, p in parts do
+				p.Anchored = true
+				p.CFrame = turn * p.CFrame
+			end
+			local lo, hi = footprint(parts)
+			local model = Instance.new("Model")
+			model.Name = name
+			for _, p in parts do
+				p.Name = string.match(p.Name, "__(.+)$") or p.Name
+				p.Parent = model
+			end
+			model.WorldPivot = CFrame.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+			model:SetAttribute("FrontFixed", true)
+			model.Parent = source
+			made += 1
+		end
+		pack:Destroy()
+	end
+	if made > 0 then
+		print(string.format("[Farmerville] Took the World 1 packs apart into %d models", made))
+	end
+	return made
+end
+
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace
+	Assets.splitPacks(source)
 	local root = Assets.folder()
 	if not root then
 		local f = Instance.new("Folder")

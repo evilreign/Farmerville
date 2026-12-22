@@ -214,6 +214,11 @@ Click one of your animals for its panel.
 - **Clients animate only nearby animals** (within 200 studs of the camera):
   they slide moving animals along their leg and play the clips locally.
   Further away the tracks stop.
+- **They walk through each other.** Animals never count as something in the
+  way for other animals, whatever their size.
+- **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
+  on a model whose bones haven't arrived. `ClientAnimatorThrottling` is off in
+  `default.project.json`: with it on, small animals in a crowd can seem to glide.
 - **Light assets.** One mesh (3,000 to 4,500 triangles), one 512 x 512
   texture, 24 bones and an `AnimationController` per animal. No Humanoid, no
   physics, no collisions.

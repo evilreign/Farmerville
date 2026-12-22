@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Bubble = require(script.Parent.Bubble)
 local Window = require(script.Parent.Window)
 local Placement = require(script.Parent.Parent.Build.Placement)
 local Util = require(script.Parent.Parent.Util)
@@ -40,36 +41,21 @@ local function troughAt(position: Vector2, isViewportPoint: boolean): Model?
 	return if model and model:GetAttribute("WaterCapacity") then model else nil
 end
 
-local function setPill(pill: Frame, text: string, bg: Color3, fg: Color3, border: Color3)
-	local label = pill:FindFirstChild("Text") :: TextLabel
-	label.Text = text
-	label.TextColor3 = fg
-	pill.BackgroundColor3 = bg
-	local stroke = pill:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = border
-	end
-end
-
 local function startTooltip()
 	local _, root = C.screen("FV_WaterTip", 28, true)
-	local tip = C.pill("", Colors.skySoft, Colors.skyDeep, { Name = "TroughTip", textSize = 16, stroke = Colors.sky, AnchorPoint = Vector2.new(0.5, 1), Parent = root })
-	tip.Visible = false
+	local tip = Bubble.create({ Name = "TroughTip", textSize = 16, align = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Visible = false, Parent = root })
 
 	local function show(model: Model?, position: Vector2)
 		if not model then
-			tip.Visible = false
+			tip.frame.Visible = false
 			return
 		end
 		local text, works = WaterUI.troughText(model)
-		if works then
-			setPill(tip, text, Colors.skySoft, Colors.skyDeep, Colors.sky)
-		else
-			setPill(tip, text, Colors.coralSoft, Colors.coralDeep, Colors.coral)
-		end
+		tip.setText(text)
+		tip.setKind(if works then "info" else "error")
 		local p = position / C.currentScale
-		tip.Position = UDim2.fromOffset(p.X, p.Y - 16)
-		tip.Visible = true
+		tip.frame.Position = UDim2.fromOffset(p.X, p.Y - 16)
+		tip.frame.Visible = true
 	end
 
 	local tapUntil = 0
@@ -84,7 +70,7 @@ local function startTooltip()
 			return
 		end
 		if not UserInputService.MouseEnabled or Window.isOpen() then
-			tip.Visible = false
+			tip.frame.Visible = false
 			return
 		end
 		local mouse = UserInputService:GetMouseLocation()
@@ -111,10 +97,11 @@ local function startBucketPill(player: Player)
 		Position = UDim2.new(0.5, 0, 1, -84), -- above the hotbar
 		Parent = root,
 	})
+	local text = pill:FindFirstChild("Text") :: TextLabel
 	local function update()
 		local capacity = tonumber(player:GetAttribute("BucketCapacity")) or 0
 		pill.Visible = capacity > 0
-		setPill(pill, "Bucket: " .. amount(player:GetAttribute("BucketWater"), capacity), Colors.skySoft, Colors.skyDeep, Colors.sky)
+		text.Text = "Bucket: " .. amount(player:GetAttribute("BucketWater"), capacity)
 	end
 	player:GetAttributeChangedSignal("BucketWater"):Connect(update)
 	player:GetAttributeChangedSignal("BucketCapacity"):Connect(update)

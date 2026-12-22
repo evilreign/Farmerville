@@ -390,7 +390,7 @@ local function begin(player: Player, payload: any): any
 		return Net.fail("You're already chasing something!")
 	end
 	if LeadService.isLeading(player) then
-		return Net.fail("You can only bring back one animal at a time. Lead this one through the barrier to the hub first.")
+		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")
 	end
 	if (cooldownUntil[player] or 0) > os.clock() then
 		return Net.fail("Catch your breath first.")

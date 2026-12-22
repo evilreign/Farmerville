@@ -38,10 +38,10 @@ local function rotate(dir: Vector3, degrees: number): Vector3
 	return (CFrame.Angles(0, math.rad(degrees), 0) * dir).Unit
 end
 
--- How far a World 1 point is beyond the valley floor (negative = inside it).
-local function pastValley(at: Vector3): number
+-- How far a World 1 point is beyond its zone's floor (negative = inside it).
+local function pastZone(at: Vector3, zone: number): number
 	local p = World1Layout.toLocal(at)
-	return math.max(World1Layout.floorDistance(p.X, p.Z), p.Z - World1Layout.BARRIER_Z)
+	return math.max(World1Layout.zoneDistance(p.X, p.Z, zone), p.Z - World1Layout.BARRIER_Z)
 end
 
 -- Plans a flee path starting at `start` (ground point under the animal),
@@ -57,8 +57,10 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 	local phase = rng:NextNumber(0, math.pi * 2)
 	local weaveRate = rng:NextNumber(0.045, 0.07) -- radians of phase per stud
 	local travelled = 0
+	local stuck = 0 -- tries in a row without a way on
 	-- The smooth curve through the points cuts corners a little.
 	local inWorld1 = World1Layout.contains(start)
+	local zone = World1Layout.zoneAt(start) or 0
 	local side = body.side + 0.5 + math.min(body.spine * 0.3, 2)
 
 	-- What is in the way is looked up once every couple of steps.
@@ -86,12 +88,12 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 						local r = flat(np).Magnitude
 						local score = open * 1.0 - math.abs(turn) * 0.09
 						if inWorld1 then
-							-- In the valley: away from its walls, and never out to the hub.
-							local over = pastValley(np) + VALLEY_EDGE
+							-- In the valley: away from its walls, and never through a barrier.
+							local over = pastZone(np, zone) + VALLEY_EDGE
 							if over > 0 then
 								score -= over * 2.5
 							end
-							if over > VALLEY_EDGE - 4 and over > pastValley(pos) + VALLEY_EDGE then
+							if over > VALLEY_EDGE - 4 and over > pastZone(pos, zone) + VALLEY_EDGE then
 								score = -math.huge -- right at the wall: only ways back in
 							end
 						elseif r > EDGE then
@@ -115,15 +117,24 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 			-- Boxed in: turn hard on the spot and try again next step.
 			dir = rotate(dir, if rng:NextNumber() < 0.5 then 100 else -100)
 			travelled += STEP * 0.5
-			if #points > 1 and travelled > total * 2 then
+			stuck += 1
+			if stuck > 20 or travelled > total * 2 then
 				break
 			end
 			continue
 		end
+		stuck = 0
 		dir = bestDir
 		pos = bestPos :: Vector3
 		table.insert(points, bestPos :: Vector3)
 		travelled += STEP
+	end
+	if #points == 1 then
+		-- No way out at all: a short dash straight ahead, whatever is there.
+		for i = 1, 5 do
+			local p = start + dir * STEP * i
+			table.insert(points, Vector3.new(p.X, AnimalNav.ground(p.X, p.Z, start.Y), p.Z))
+		end
 	end
 	return points
 end

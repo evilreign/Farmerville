@@ -28,6 +28,7 @@ export type PlayerState = {
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
@@ -68,6 +69,7 @@ State.current = {
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
 	tickets = {},
+	ticketsOnSale = {},
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
@@ -96,6 +98,7 @@ local function sanitize(raw: any): PlayerState
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
 		levels = {
 			speed = levelInfo(type(s.levels) == "table" and s.levels.speed),
