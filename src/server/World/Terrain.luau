@@ -44,7 +44,7 @@ local EDGE_RADIUS = WORLD_HALF + 30 -- 950: no terrain beyond this radius
 local PLOT_HALF = WorldLayout.PLOT_MAX_SIZE / 2
 local MARKET_OUTER = WorldLayout.MARKET_OUTER_RADIUS -- 70
 local MARKET_INNER = WorldLayout.MARKET_INNER_RADIUS -- 58
-local LANE_BLEND = 16 -- the paved lane fades into the dirt paths over this many studs
+local MARKET_CALM = 40 -- no noisy material patches this close to the market
 local VOXEL = 4
 local CHUNK = 128 -- studs per WriteVoxels chunk side (32 voxels); small chunks keep hill columns tight
 local FLOOR_Y = -16 -- bottom of the terrain in the village
@@ -181,12 +181,6 @@ end)
 -------------------------------------------------------------------------------
 -- Height model
 -------------------------------------------------------------------------------
--- Village swells: very gentle, at most about +-3 studs.
-local function swellAt(x: number, z: number): number
-	local n = fbm(x / 230 + 31.7, z / 230 - 12.4, 3) * 2.0 + fbm(x / 90 - 4.2, z / 90 + 8.8, 2) * 0.5
-	return math.clamp(n, -3, 3)
-end
-
 -- Soft rounded hills just beyond the village: rise from about VILLAGE_RADIUS,
 -- crest near WORLD_HALF and ease down a little toward the terrain's edge (the
 -- crest hides the edge from anywhere inside the boundary ring).
@@ -209,7 +203,6 @@ end
 
 -- Both noises are large-scale and smooth, so they are sampled on a cached
 -- 8-stud grid and interpolated (identical results every call).
-local swellField = coarseField(swellAt, 8)
 local hillField = coarseField(function(x, z)
 	return hillAt(x, z, sqrt(x * x + z * z))
 end, 8)
@@ -232,12 +225,10 @@ local function evaluate(x: number, z: number): (number, number, number, number)
 		return 0, dPlot, dPath, r
 	end
 
-	-- Village swells, fading to exactly 0 near plots, paths and the market.
+	-- The village is perfectly flat at Y = 0 (the owner wants no bumps or
+	-- dips anywhere near the farms or the market). Only the hills beyond the
+	-- village rise.
 	local h = 0
-	local wv = smoothstep(6, 70, dPlot) * smoothstep(4, 46, dPath) * smoothstep(6, 70, dMarket)
-	if wv > 0 then
-		h = swellField(x, z) * wv
-	end
 
 	-- Hills just beyond the village.
 	if r > VILLAGE_RADIUS - 100 then
@@ -301,7 +292,7 @@ end, 8)
 -- The market floor: one clean plaza material (no edge ring, no blending
 -- into the lane) and a pale paved lane round it.
 Terrain.PLAZA_MATERIAL = M.Brick
-Terrain.LANE_MATERIAL = M.Cobblestone
+Terrain.LANE_MATERIAL = M.Brick -- one solid brick surface for the whole market
 
 local function materialAt(x: number, z: number, h: number, dPlot: number, dPath: number, r: number): Enum.Material
 	if r < MARKET_INNER then
@@ -314,21 +305,13 @@ local function materialAt(x: number, z: number, h: number, dPlot: number, dPath:
 		return M.LeafyGrass
 	end
 	-- Sandy dirt paths with soft irregular edges and a LeafyGrass edge band.
+	local nearMarket = r < MARKET_OUTER + MARKET_CALM
 	if dPath < 12 then
-		local edgeNoise = fbm(x / 11 + 5.5, z / 11 + 2.5, 2) * 1.2
+		local edgeNoise = if nearMarket then 0 else fbm(x / 11 + 5.5, z / 11 + 2.5, 2) * 1.2
 		local e = dPath - edgeNoise - junctionWiden(x, z)
 		if e < 0 then
-			-- Just outside the paved lane the paving breaks up into the sandy
-			-- dirt paths over LANE_BLEND studs.
-			if r < MARKET_OUTER + LANE_BLEND then
-				local t = smoothstep(MARKET_OUTER, MARKET_OUTER + LANE_BLEND, r)
-				local n = fbm(x / 6 + 11.3, z / 6 - 4.7, 2) * 0.5 + 0.5
-				if n > t then
-					return Terrain.LANE_MATERIAL
-				end
-			end
 			return M.Ground
-		elseif e < 2.2 + fbm(x / 7 - 2.1, z / 7 + 6.3, 1) * 0.9 then
+		elseif not nearMarket and e < 2.2 + fbm(x / 7 - 2.1, z / 7 + 6.3, 1) * 0.9 then
 			return M.LeafyGrass
 		end
 	end
@@ -338,7 +321,7 @@ local function materialAt(x: number, z: number, h: number, dPlot: number, dPath:
 	end
 	-- Open meadow: LeafyGrass with irregular soft Grass patches, kept off the
 	-- immediate path edges and plot claim borders.
-	if dPath > 5 and dPlot > 6 and grassPatchField(x, z) > GRASS_THRESHOLD then
+	if not nearMarket and dPath > 5 and dPlot > 6 and grassPatchField(x, z) > GRASS_THRESHOLD then
 		return M.Grass
 	end
 	return M.LeafyGrass

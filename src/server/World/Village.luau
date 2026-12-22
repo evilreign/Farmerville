@@ -159,9 +159,6 @@ local function resolveTerrain()
 	end
 end
 
--- Small grassy rises this module adds itself (the windmill's mound).
-local mounds: { { x: number, z: number, r: number, cy: number } } = {}
-
 local function ground(x: number, z: number): number
 	local h = WL.GROUND_Y
 	if terrainModule then
@@ -170,18 +167,10 @@ local function ground(x: number, z: number): number
 			h = th
 		end
 	end
-	for _, md in mounds do
-		local dx, dz = x - md.x, z - md.z
-		local d2 = dx * dx + dz * dz
-		if d2 < md.r * md.r then
-			h = max(h, md.cy + sqrt(md.r * md.r - d2))
-		end
-	end
 	return h
 end
 
--- Ground height the Village builds on (terrain height field plus its own
--- mounds). WorldBuilder's ground snap compares objects against this.
+-- Ground height the Village builds on (the terrain height field). WorldBuilder's ground snap compares objects against this.
 Village.groundAt = ground
 
 local function gp(x: number, z: number): Vector3
@@ -1716,7 +1705,6 @@ function Village.build(parent: Instance?): Folder
 	root:SetAttribute("UsesTerrainHeights", terrainModule ~= nil)
 	table.clear(occ)
 	table.clear(lamps)
-	table.clear(mounds)
 	-- Keep the spawn pad clear.
 	local spawnPos = WL.SPAWN_CFRAME.Position
 	occAdd(spawnPos.X, spawnPos.Z, 12)
@@ -2225,18 +2213,6 @@ function Village.build(parent: Instance?): Folder
 				end
 			end
 			if best then
-				if kindName == "windmill" then
-					-- A gentle grassy rise under the windmill (3 studs high).
-					local terrain = Workspace:FindFirstChildOfClass("Terrain")
-					local gy = ground(best.x, best.z)
-					local mound = { x = best.x, z = best.z, r = 41, cy = gy - 38 }
-					if terrain then
-						pcall(function()
-							terrain:FillBall(V3(mound.x, mound.cy, mound.z), mound.r, Enum.Material.Grass)
-						end)
-					end
-					table.insert(mounds, mound)
-				end
 				placeStructure(kindName, best)
 			end
 			Build.throttle(2)
