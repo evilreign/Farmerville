@@ -1134,6 +1134,144 @@ def clip_victory_b():
                      "up, rises to hands on hips.")
 
 
+# Lasso: braced stance with the left foot stepped forward toward the animal
+# (-Z), right foot where it stood. Feet stay planted from 0.22 s on.
+LASSO_LX, LASSO_LZ = -0.9, -0.85
+LASSO_RX, LASSO_RZ = 0.62, 0.0
+
+
+def lasso_plant(pose, side, x, z, pitch=0.0):
+    """ik_leg plus hip roll (rz) so the ankle also hits `x`, and foot roll so
+    the sole stays level across the stance (no side-to-side slip or tilt)."""
+    s = "Left" if side == "L" else "Right"
+    ul, ft = s + "UpperLeg", s + "Foot"
+    z, y = lasso_heel_z(z, pitch), sole(pitch)
+    for _ in range(8):
+        pose = ik_leg(pose, side, z, y, pitch)
+        ax = fk(pose)[ft][1][0]
+        a = full(pose[ul])
+        probe = ik_leg(merge(pose, {ul: (a[0], a[1], a[2] + 1.0)}), side, z, y, pitch)
+        d = fk(probe)[ft][1][0] - ax
+        if abs(ax - x) < 0.002 or abs(d) < 1e-6:
+            break
+        pose[ul] = (a[0], a[1], a[2] + max(-10.0, min(10.0, (x - ax) / d))) + a[3:]
+    for _ in range(4):
+        r = mat_vec(fk(pose)[ft][0], (1, 0, 0))
+        f = full(pose[ft])
+        pose[ft] = f[:2] + (f[2] + math.degrees(math.asin(max(-1.0, min(1.0, r[1])))),) + f[3:]
+        f = full(pose[ft])
+        r2 = mat_vec(fk(pose)[ft][0], (1, 0, 0))
+        if abs(r2[1]) > abs(r[1]):  # wrong sign: go the other way
+            pose[ft] = f[:2] + (f[2] - 2 * math.degrees(math.asin(max(-1.0, min(1.0, r[1])))),) + f[3:]
+        pose = ik_leg(pose, side, z, y, pitch)
+    return pose
+
+
+def lasso_legs(p, ty=-0.35, lean=0.0, tz=0.0, lpitch=0.0, rpitch=0.0):
+    """Braced stance under an upper-body pose: root dropped by `ty`, leaned
+    by `lean` (rx, + = back), shifted by `tz` (- = onto the front foot);
+    both feet stay on their planted marks."""
+    p = merge(p, P(lt=(lean, 0, 0, 0, ty, tz),
+                   lul=(40, 0, -14), lll=(-40, 0, 0), lf=(0, 0, 14),
+                   rul=(10, 0, 5), rll=(-40, 0, 0), rf=(0, 0, -5)))
+    p = lasso_plant(p, "L", LASSO_LX, LASSO_LZ, lpitch)
+    p = lasso_plant(p, "R", LASSO_RX, LASSO_RZ, rpitch)
+    return p
+
+
+def lasso_heel_z(z, pitch):
+    """Ankle z that keeps the heel on its flat-foot mark when the toes lift
+    by `pitch` degrees (pivot on the heel)."""
+    a = math.radians(pitch)
+    return round(z + (0.475 - (0.475 * math.cos(a) - 0.1425 * math.sin(a))), 3)
+
+
+def clip_lasso():
+    # Rope coil held in the left hand at the left hip.
+    coil = P(lua=(-6, 0, -16), lla=(50, 0, 0), lh=(0, 0, 10))
+
+    def coiled(p):
+        return arm_ik(p, "L", (-1.45, -0.3, 0.15), (-1.05, -0.95, -0.35))
+
+    def twirl(ry, ut_ry=0.0, ty=-0.35):
+        # right arm straight up, forearm bent across: twisting the upper arm
+        # about its length sweeps the hand in a flat circle over the head
+        up = merge(coil, P(ut=(4, ut_ry, 0), hd=(12, -ut_ry * 1.6, 0),
+                           rua=(170, ry, -10), rla=(45, 0, 0), rh=(0, 0, -20)))
+        return coiled(lasso_legs(up, ty=ty, lean=2))
+
+    start = stand(lua=(0, 0, -4), rua=(0, 0, 4))
+    lift = merge(stand(lt=(0, 0, 0, 0, -0.12, 0), lua=(10, 0, -10), lla=(30, 0, 0),
+                       rua=(30, 0, 14), rla=(40, 0, 0)),
+                 P(lul=(50, 0, -12), lll=(-70, 0, 0), lf=(-10, 0, 12)))
+    lift = ik_leg(lift, "L", -0.45, 0.45, -8)
+    brace = lasso_legs(merge(coil, P(ut=(-4, 8, 0), hd=(2, -10, 0),
+                                     rua=(70, 0, 30), rla=(70, 0, 0))), ty=-0.5, lean=-4)
+    raise_ = twirl(270, -8, ty=-0.34)
+    # Two flat circles, one key per quarter turn (LINEAR = constant speed).
+    circle = []
+    t, dt = 0.40, 0.075
+    for i in range(9):
+        ry = (i * 90) % 360
+        bob = -0.38 if i % 2 == 0 else -0.30
+        circle.append((round(t + i * dt, 3), twirl(ry, 8 * math.sin(math.radians(ry)), ty=bob)))
+    # Wind-up: lean back, weight on the back foot, arm cocked behind the head.
+    windup = lasso_legs(merge(coil, P(ut=(10, -26, -4), hd=(-6, 24, 4),
+                                      rua=(-150, 0, 30), rla=(60, 0, 0), rh=(0, 0, -20))),
+                        ty=-0.42, lean=8, tz=0.18)
+    # Release: arm whipped straight at the animal at shoulder height, weight
+    # thrown onto the front foot.
+    throw = lasso_legs(merge(coil, P(ut=(-14, 24, 0), hd=(14, -20, 0),
+                                     rua=(110, -10, -10), rla=(4, 0, 0), rh=(0, 0, 0))),
+                       ty=-0.3, lean=-10, tz=-0.3)
+    follow = lasso_legs(merge(coil, P(ut=(-14, 30, 4), hd=(18, -24, 0),
+                                      rua=(48, 0, -24), rla=(10, 0, 0))),
+                        ty=-0.32, lean=-10, tz=-0.3)
+    brace, windup, throw, follow = (coiled(p) for p in (brace, windup, throw, follow))
+    # Both hands on the rope in front of the chest, rope running to -Z.
+    grab = lasso_legs(merge(P(ut=(-8, 6, 0), hd=(10, 0, 0),
+                              lua=(60, 0, 0), lla=(40, 0, 0), rua=(70, 0, 0), rla=(20, 0, 0))),
+                      ty=-0.34, lean=-6, tz=-0.16)
+    grab = arm_ik(grab, "R", (0.8, -0.2, -0.4), (0.2, -0.1, -1.45))
+    grab = arm_ik(grab, "L", (-0.9, -0.3, -0.2), (-0.1, -0.2, -0.95))
+    # Yank: hands ripped back to the belly, big lean back, front heel dug in.
+    yank = lasso_legs(merge(P(ut=(14, -6, 0), hd=(-10, 0, 0),
+                              lua=(20, 0, -20), lla=(100, 0, 0), rua=(20, 0, 20), rla=(100, 0, 0))),
+                      ty=-0.62, lean=18, tz=0.22, lpitch=22)
+    yank = arm_ik(yank, "R", (1.2, -0.5, 0.2), (0.35, -0.85, -0.7))
+    yank = arm_ik(yank, "L", (-1.2, -0.6, 0.3), (-0.25, -1.0, -0.45))
+    # Hold: rope in both hands in front of the waist, slight lean back, chin up.
+    hold = lasso_legs(P(ut=(4, 0, 0), hd=(8, 0, 0),
+                        lua=(30, 0, -20), lla=(70, 0, 0), rua=(30, 0, 20), rla=(70, 0, 0)),
+                      ty=-0.38, lean=6, tz=0.08, lpitch=8)
+    hold = arm_ik(hold, "R", (1.25, -0.6, 0.0), (0.3, -1.0, -0.95))
+    hold = arm_ik(hold, "L", (-1.25, -0.7, 0.1), (-0.25, -1.15, -0.6))
+    hold_b = add(hold, ut=(1, 0, 0), hd=(3, 2, 0))
+
+    keys = [
+        K(0.00, start, EASE_SETTLE),
+        K(0.10, lift, EASE_SMOOTH),
+        K(0.22, brace, EASE_ACCEL),
+        K(0.32, raise_, EASE_ACCEL),
+    ]
+    for i, (tt, pose) in enumerate(circle):
+        keys.append(K(tt, pose, EASE_LINEAR, markers=["LassoSwing"] if i == 0 else []))
+    t_end_circle = circle[-1][0]
+    keys += [
+        K(round(t_end_circle + 0.12, 3), windup, EASE_ACCEL),
+        K(round(t_end_circle + 0.22, 3), throw, EASE_SETTLE, markers=["LassoThrow"]),
+        K(round(t_end_circle + 0.34, 3), follow, EASE_SMOOTH),
+        K(round(t_end_circle + 0.56, 3), grab, EASE_ACCEL),
+        K(round(t_end_circle + 0.66, 3), yank, EASE_SETTLE, markers=["LassoTight"]),
+        K(round(t_end_circle + 0.96, 3), hold, EASE_SMOOTH),
+        K(round(t_end_circle + 1.42, 3), hold_b, EASE_SMOOTH),
+    ]
+    return Clip("Chase_Lasso", keys, priority="Action4",
+                note="After the win: steps into a braced stance, twirls the lasso overhead (LassoSwing), "
+                     "winds up and throws it at the animal's neck in front (LassoThrow at release), yanks it "
+                     "tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.")
+
+
 def prone(**kw):
     p = P(**kw)
     return ground_on(p, JOINTS, 0.0)
@@ -1428,7 +1566,7 @@ def build_clips():
     CLIPS_CACHE.clear()
     CLIPS_CACHE["Chase_Sprint"] = floor_fix(clip_sprint())
     order = [clip_notice, clip_launch, None, clip_sprint_b, clip_boost, clip_dash, clip_stumble,
-             clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_fail]
+             clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_lasso, clip_fail]
     clips = []
     for fn in order:
         c = CLIPS_CACHE["Chase_Sprint"] if fn is None else floor_fix(fn())
