@@ -174,6 +174,11 @@ local function spawnWild(zone: Zone?, at: CFrame?, rng: Random, variantName: str
 	local profile = AnimalStats.get(variant.Name)
 	model:SetAttribute("AnimalSpeed", profile.speed)
 	model:SetAttribute("AnimalStrength", profile.strength)
+	-- Size multiplier shown on the SUCCESS screen. Always 1 for now; size
+	-- variety comes later.
+	if model:GetAttribute("Size") == nil then
+		model:SetAttribute("Size", 1)
+	end
 	CollectionService:AddTag(model, ChaseService.TAG)
 	if zone then
 		zoneOf[model] = zone

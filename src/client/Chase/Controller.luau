@@ -321,13 +321,15 @@ local function run(animal: Model, info: { [string]: any })
 		stop("Chase_Sprint_B", 0.3)
 		stop("Chase_Sprint", 0.3)
 		if success then
-			play(if scene.variant == 3 then "Chase_Victory_B" else "Chase_Victory", 0.3)
+			-- The superhero landing most of the time, the fist pump now and then.
+			play(if rng:NextNumber() < 0.7 then "Chase_Victory_B" else "Chase_Victory", 0.2)
 			cine:event("success")
 		else
 			play("Chase_Fail", 0.15)
 			cine:event("fail", { reason = reason or "finale" })
 		end
-		ui:result(success, profile)
+		local size = animal:GetAttribute("Size")
+		ui:result(success, profile, if type(size) == "number" then size else 1)
 		report(success)
 	end
 

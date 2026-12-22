@@ -8,8 +8,13 @@
 --             stat: a stronger animal gives less time for the 20 presses.
 --
 -- Both are on the same scale as the player's stats (Config.PLAYER_DEFAULTS,
--- 10 = an average farmer). Variants can override a species' numbers in
--- VARIANTS, e.g. a calmer old horse.
+-- 10 = an average farmer). Stats belong to the species: every horse has the
+-- same numbers, every cow the same, and so on. When the species' entry in
+-- Shared.Animals (Animals.SPECIES[species].stats = { speed, strength }) has
+-- them, those win, so the animal data is the one place to set them; the
+-- numbers below are the fallback.
+
+local Animals = require(script.Parent.Parent:WaitForChild("Animals"))
 
 local AnimalStats = {}
 
@@ -63,13 +68,6 @@ AnimalStats.SPECIES = {
 	},
 } :: { [string]: { speed: number, strength: number, cinematic: Cinematic } }
 
--- Per-variant overrides (any field of the species entry, cinematic included).
-AnimalStats.VARIANTS = {
-	Horse_Black = { speed = 15 },
-	Horse_Grey = { speed = 13, strength = 10 },
-	Cow_Highland = { strength = 17, cinematic = { displayName = "Wild Highland Cow" } },
-} :: { [string]: any }
-
 local FALLBACK = {
 	speed = 10,
 	strength = 10,
@@ -92,18 +90,22 @@ end
 function AnimalStats.get(variantOrSpecies: string): Profile
 	local species = speciesOf(variantOrSpecies)
 	local base = AnimalStats.SPECIES[species] or FALLBACK
-	local over = AnimalStats.VARIANTS[variantOrSpecies] or {}
-	local cin = table.clone(base.cinematic)
-	if type(over.cinematic) == "table" then
-		for k, v in over.cinematic do
-			(cin :: any)[k] = v
+	local speed, strength = base.speed, base.strength
+	local spec = (Animals.SPECIES :: any)[species]
+	local stats = spec and spec.stats
+	if type(stats) == "table" then
+		if type(stats.speed) == "number" then
+			speed = stats.speed
+		end
+		if type(stats.strength) == "number" then
+			strength = stats.strength
 		end
 	end
 	return {
 		species = species,
-		speed = if type(over.speed) == "number" then over.speed else base.speed,
-		strength = if type(over.strength) == "number" then over.strength else base.strength,
-		cinematic = cin,
+		speed = speed,
+		strength = strength,
+		cinematic = table.clone(base.cinematic),
 	}
 end
 

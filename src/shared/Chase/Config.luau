@@ -61,7 +61,7 @@ Config.FINALE_GAMEPAD = Enum.KeyCode.ButtonA
 Config.FINALE_LEAD_IN = 1.1 -- the dive / grab before the bar starts
 
 -- Outcome cinematics.
-Config.SUCCESS_LENGTH = 3.6
+Config.SUCCESS_LENGTH = 5 -- long enough to read the SUCCESS screen
 Config.FAIL_LENGTH = 3.0
 
 -- Chase ground speed limits (studs per second).

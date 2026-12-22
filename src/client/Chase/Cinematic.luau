@@ -64,7 +64,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 0.6 },
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5 }, -- never lower than this above the ground under the camera (grass hides lower shots)
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -166,30 +166,30 @@ local TUNING = {
 		chargeMaxUses = 2,
 	},
 	shots = {
-		noticeOTS = { push = 1.15, back = { 5.4, 3.8 }, side = 1.8, height = { 1.2, 0.9 }, fov = { 46, 38 } },
-		noticeProfile = { push = 1.15, fov = 34, height = 1.6, frame = 1.15, pushIn = 0.86 },
-		boltFreeze = { push = 0.6, dist = { 5, 2.8 }, back = 1.2, height = 0.25, low = 0.6, fov = { 42, 34 }, dutch = math.rad(14), lookToPlayer = 0.18 },
-		boltPassby = { ahead = 7, lateral = 4.5, height = 0.6, fov = { 50, 66 } },
-		boltRear = { back = 3.4, lateral = 1.8, height = 0.45, fov = 66 },
-		launchHeels = { back = 4.6, side = 1.1, height = 0.5, fov = 66 },
-		launchFront = { ahead = { 3.6, 6 }, side = 1.5, height = -0.9, fov = 60 },
-		heels = { back = 4.4, side = 1.05, height = 0.45, fov = 64 }, -- low heel cam
-		track = { fov = 50, frame = 1.25, min = 9, max = 36, height = 2.2, lead = 1.5 },
-		wide = { fov = 38, frame = 2.8, min = 26, max = 75, height = 1.4, lead = 4 }, -- extreme wide side tracking
-		shoulder = { back = 3.6, side = 1.9, height = 1.3, fov = 58 },
-		drone = { height = 16, perDist = 0.5, maxHeight = 45, back = 5, side = 2.5, spin = 0.14, fov = 55 },
-		charge = { ahead = 14, perSpeed = 0.6, lateral = 2.4, height = 0.8, fov = 46 },
+		noticeOTS = { push = 1.15, back = { 5.4, 3.8 }, side = 1.8, height = { 2.4, 2.0 }, fov = { 46, 38 } },
+		noticeProfile = { push = 1.15, fov = 34, height = 5.6, frame = 1.15, pushIn = 0.86 },
+		boltFreeze = { push = 0.6, dist = { 5, 2.8 }, back = 1.2, height = 1.4, low = -0.6, fov = { 42, 34 }, dutch = math.rad(14), lookToPlayer = 0.18 },
+		boltPassby = { ahead = 7, lateral = 4.5, height = 4.6, fov = { 50, 66 } },
+		boltRear = { back = 3.4, lateral = 1.8, height = 4.45, fov = 66 },
+		launchHeels = { back = 4.6, side = 1.1, height = 4.5, fov = 66 },
+		launchFront = { ahead = { 3.6, 6 }, side = 1.5, height = 1.4, fov = 60 },
+		heels = { back = 4.4, side = 1.05, height = 4.45, fov = 64 }, -- low heel cam
+		track = { fov = 50, frame = 1.25, min = 9, max = 36, height = 6.2, lead = 1.5 },
+		wide = { fov = 38, frame = 2.8, min = 26, max = 75, height = 5.4, lead = 4 }, -- extreme wide side tracking
+		shoulder = { back = 3.6, side = 1.9, height = 2.4, fov = 58 },
+		drone = { height = 17, perDist = 0.5, maxHeight = 45, back = 5, side = 2.5, spin = 0.14, fov = 55 },
+		charge = { ahead = 14, perSpeed = 0.6, lateral = 2.4, height = 4.8, fov = 46 },
 		front = { ahead = 6.5, side = 2.8, fov = 54 },
-		skim = { back = { 2.2, 6.5 }, side = 1.2, height = 0.35, ramp = 0.16, pull = 0.7, fov = { 60, 78 }, lookAhead = 8, lookUp = 1, roll = math.rad(7) },
-		dive = { lateral = 7, height = 1.1, fov = 48 },
-		bullet = { radius = 5, radiusMul = 0.8, sweep = math.rad(150), height = { 1.0, 2.2 }, fov = { 44, 36 }, roll = math.rad(6) },
-		struggleSide = { lateral = 3.6, back = 1.8, height = 0.8, fov = { 40, 30 } },
-		struggleFront = { ahead = 3.8, lateral = 2.8, height = 0.8, fov = { 46, 36 } },
-		struggleLow = { back = 3.8, side = 2.2, height = 0.45, fov = { 48, 38 } },
-		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 0.25, 1.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
-		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 0.6, 7 }, fov = { 44, 54 } },
-		failWatch = { back = 4.5, side = 2, height = 0.9, time = 1.5, fov = { 50, 32 } },
-		failFace = { faceAhead = 1.8, faceUp = 0.6, front = 2.2, dist = { 3.4, 2.2 }, height = 0.45, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
+		skim = { back = { 2.2, 6.5 }, side = 1.2, height = 4.35, ramp = 0.16, pull = 0.7, fov = { 60, 78 }, lookAhead = 8, lookUp = 1, roll = math.rad(7) },
+		dive = { lateral = 7, height = 5.1, fov = 48 },
+		bullet = { radius = 5, radiusMul = 0.8, sweep = math.rad(150), height = { 5, 6.2 }, fov = { 44, 36 }, roll = math.rad(6) },
+		struggleSide = { lateral = 3.6, back = 1.8, height = 2.0, fov = { 40, 30 } },
+		struggleFront = { ahead = 3.8, lateral = 2.8, height = 4.8, fov = { 46, 36 } },
+		struggleLow = { back = 3.8, side = 2.2, height = 4.45, fov = { 48, 38 } },
+		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
+		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
+		failWatch = { back = 4.5, side = 2, height = 2.2, time = 1.5, fov = { 50, 32 } },
+		failFace = { faceAhead = 1.8, faceUp = 0.6, front = 2.2, dist = { 3.4, 2.2 }, height = 4.45, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
 	},
 }
 
@@ -1120,8 +1120,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		local result = if len > 0.05 then anchor + dir * collideFrac else pos
 		-- Keep above the ground right under the camera.
-		local down = workspace:Raycast(result + Vector3.new(0, 1.5, 0), Vector3.new(0, -4, 0), params)
-		if down and result.Y < down.Position.Y + k.groundClearance then
+		-- Cast from well above so it still finds the ground when the shot dipped into it.
+		local down = workspace:Raycast(result + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		if down and result.Y < down.Position.Y + k.groundClearance and down.Position.Y < result.Y + 8 then
 			result = Vector3.new(result.X, down.Position.Y + k.groundClearance, result.Z)
 		end
 		return result

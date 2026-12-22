@@ -8,7 +8,7 @@
 --   ui:prompt(key, window, onResult)  -- one key prompt; onResult(hit, "Perfect"|"Good"|nil, wrongKey)
 --   ui:setProgress(hits, hitsNeeded, misses, missesAllowed, gap)  -- chase meter (comic strip panel)
 --   ui:finale(presses, window, onPress, onDone)  -- "MASH SPACE!"
---   ui:result(success, profile)  -- "CAUGHT!" splash page / "IT GOT AWAY..." (~2.5 s)
+--   ui:result(success, profile, size?)  -- "SUCCESS! You have wrangled a ..." splash page with its size / "IT GOT AWAY..." (~2.5 s)
 --   ui:hint(text?)  -- caption box at the bottom (nil hides)
 --   ui.timeScale  -- decorative animations only; timing windows always run in real time
 --   ui:destroy()  -- removes everything and unbinds input (idempotent)
@@ -68,7 +68,7 @@ export type Ui = {
 		onPress: (count: number) -> (),
 		onDone: (success: boolean, count: number, timeUsed: number) -> ()
 	) -> (),
-	result: (self: Ui, success: boolean, profile: AnimalStats.Profile) -> (),
+	result: (self: Ui, success: boolean, profile: AnimalStats.Profile, size: number?) -> (),
 	hint: (self: Ui, text: string?) -> (),
 	destroy: (self: Ui) -> (),
 }
@@ -2113,7 +2113,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	end
 
 	---------------------------------------------------------------- result
-	local function result(_self: Ui, success: boolean, profile: AnimalStats.Profile)
+	local function result(_self: Ui, success: boolean, profile: AnimalStats.Profile, size: number?)
 		if destroyed then
 			return
 		end
@@ -2188,7 +2188,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				return true
 			end)
 
-			local word = Comic.ink(g, "CAUGHT!", 172, 900, 180, 70, {
+			local word = Comic.ink(g, "SUCCESS!", 160, 900, 180, 70, {
 				stroke = 9,
 				shadow = Vector2.new(11, 13),
 				shadowColor = Color3.fromRGB(150, 0, 16),
@@ -2211,8 +2211,8 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				AnchorPoint = MID,
 				Position = CENTER,
 				Size = UDim2.fromScale(1, 1),
-				Text = "CAUGHT!",
-				TextSize = 172,
+				Text = "SUCCESS!",
+				TextSize = 160,
 				TextColor3 = WHITE,
 				ZIndex = 73,
 			}, word.holder)
@@ -2254,35 +2254,25 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				tween(gs, 0.16, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end)
 
-			-- caption box with the name
-			local cap = caption(g, "★ " .. name .. " CAUGHT! ★", 34, PAPER, INK, 78, -2)
-			cap.Position = UDim2.new(0.5, 0, 0.5, 128)
+			-- caption box: "You have wrangled a Wild Horse!" and its size
+			local article = if string.find(string.lower(string.sub(name, 1, 1)), "[aeiou]") then "an" else "a"
+			local cap = caption(g, "You have wrangled " .. article .. " " .. profile.cinematic.displayName .. "!", 36, PAPER, INK, 78, -2)
+			cap.Position = UDim2.new(0.5, 0, 0.5, 120)
 			cap.Visible = false
 			local cs = uiScale(cap, 0.3)
 			after(0.5, function()
 				cap.Visible = true
 				tween(cs, 0.22, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end)
-
-			-- "TO BE CONTINUED" arrow sliding in from the right
-			local arrow = frame({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 500, 1, -60), Size = UDim2.fromOffset(330, 54), ZIndex = 78 }, g)
-			local box = frame({ Size = UDim2.new(1, -40, 1, 0), BackgroundColor3 = Color3.fromRGB(120, 96, 40), BackgroundTransparency = 0, ZIndex = 78 }, arrow)
-			stroke(box, INK, 4)
-			local tip = frame({
-				AnchorPoint = MID,
-				Position = UDim2.new(1, -40, 0.5, 0),
-				Size = UDim2.fromOffset(38, 38),
-				Rotation = 45,
-				BackgroundColor3 = Color3.fromRGB(120, 96, 40),
-				BackgroundTransparency = 0,
-				ZIndex = 77,
-			}, arrow)
-			stroke(tip, INK, 4)
-			local at = label({ Size = UDim2.new(1, -40, 1, 0), Text = "TO BE CONTINUED", TextSize = 30, TextColor3 = Color3.fromRGB(255, 236, 180), ZIndex = 79 }, arrow)
-			textInk(at, 3)
-			after(1.0, function()
-				tween(arrow, 0.3, { Position = UDim2.new(1, -40, 1, -60) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			local sizeCap = caption(g, string.format("SIZE  %.1f", size or 1), 30, YELLOW, INK, 78, 2)
+			sizeCap.Position = UDim2.new(0.5, 0, 0.5, 186)
+			sizeCap.Visible = false
+			local ss = uiScale(sizeCap, 0.3)
+			after(0.75, function()
+				sizeCap.Visible = true
+				tween(ss, 0.22, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end)
+
 		else
 			-- deflated: grey lettering that droops, gloom lines, a sweat drop
 			local word = Comic.ink(g, "IT GOT AWAY...", 112, 1000, 130, 70, {

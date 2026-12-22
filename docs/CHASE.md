@@ -11,7 +11,7 @@ Walk up to a wild horse or cow and a cinematic takes over:
    Land enough hits and you reach the finale. Miss too often and it gets away.
 3. **Finale.** You dive or leap and grab on. Press **Space 20 times** before the
    timing bar runs out while the animal bucks and drags you.
-4. **Caught!** or **It got away...**, each with its own camera move and effects.
+4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
 
 Gamepad players get the matching buttons. On touch screens the prompt and the
 Space button are big buttons you tap.
@@ -20,7 +20,8 @@ Space button are big buttons you tap.
 
 | Who | Where | Fields |
 |---|---|---|
-| Every animal species | `src/shared/Chase/AnimalStats.luau` (`SPECIES`, per-colour overrides in `VARIANTS`) | `speed`, `strength`, plus cinematic knobs: name, tagline, dust colour, how much it bucks and weaves |
+| Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` when present, otherwise `src/shared/Chase/AnimalStats.luau` (`SPECIES`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in AnimalStats |
+| Every wild animal | Model attribute `Size` (1.0 for now) | shown on the SUCCESS screen |
 | The player | Player attributes `Speed` and `Strength`, set by `ChaseService` to `Config.PLAYER_DEFAULTS` (10 and 10) | nothing raises them yet |
 
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
