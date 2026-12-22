@@ -65,8 +65,8 @@ Config.SUCCESS_LENGTH = 5 -- long enough to read the SUCCESS screen
 Config.FAIL_LENGTH = 3.0
 
 -- Chase ground speed limits (studs per second).
-Config.MIN_CHASE_SPEED = 18
-Config.MAX_CHASE_SPEED = 30
+Config.MIN_CHASE_SPEED = 10 -- small animals (chicken, duck, frog) flee slower than this; their clips speed up to match
+Config.MAX_CHASE_SPEED = 28
 
 -- How long the flee path is (studs). Long enough for the slowest chase.
 Config.PATH_LENGTH = 520

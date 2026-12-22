@@ -240,8 +240,12 @@ end
 -- Chase sessions
 -------------------------------------------------------------------------------
 -- Ground speed of a chase for an animal (studs/s): faster animals run faster.
+-- It follows the species' own Flee clip speed, so a horse gallops flat out and
+-- a chicken scurries, and its legs match the ground. Clamped so slow animals
+-- are still a sprint for the player and fast ones stay readable.
 function ChaseService.chaseSpeed(profile: AnimalStats.Profile): number
-	return math.clamp((13 + profile.speed * 0.55) * profile.cinematic.chaseSpeedScale, Config.MIN_CHASE_SPEED, Config.MAX_CHASE_SPEED)
+	local flee = Animals.speed(profile.species, "Flee")
+	return math.clamp(flee * profile.cinematic.chaseSpeedScale, Config.MIN_CHASE_SPEED, Config.MAX_CHASE_SPEED)
 end
 
 -- Runs the animal along the flee path from `fromDistance`, one leg per few points.
