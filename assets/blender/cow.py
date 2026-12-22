@@ -1,7 +1,8 @@
 """Farmerville cow generator (Blender 5.x, run as a Python module).
 
     /tmp/bvenv/bin/python assets/blender/cow.py              # textures + model + clips + checks
-    /tmp/bvenv/bin/python assets/blender/cow.py --preview    # ...and the lineup / motion previews
+    /tmp/bvenv/bin/python assets/blender/cow.py --preview    # ...and the lineup / motion / action previews
+    /tmp/bvenv/bin/python assets/blender/cow.py --action     # chase-clip contact sheet only (no export)
 
 Follows assets/blender/ANIMAL_SPEC.md, except for size: the cow is built at
 real size next to a Roblox R15 player (about 5.2 studs tall):
@@ -30,12 +31,28 @@ Clips (24 fps, first frame == last frame, in place):
     Walk   frames 0..24   four-beat lateral walk (LH, LF, RH, RF)
     Run    frames 0..14   lumbering right-lead canter with a short suspension
     Graze  frames 0..96   head down at the grass, chewing, tail swish
+  Chase clips (action-movie timing: anticipation, overshoot, follow-through):
+    Startle   frames 0..29 (1.21 s, NOT looped; starts and ends at the stand)
+              flinch, crouch, stiff-legged hop with all four hooves ~0.8 studs
+              up, head toss with the mouth open, tail flicked straight up,
+              front-first landing, squash, rebound and a head shake
+    Flee      frames 0..12 (0.5 s)  flat-out rotary gallop with a gathered
+              suspension: longer stride than Run, head forward and low, ears
+              pinned back, tail up and streaming, big pitch and spine flex
+    Struggle  frames 0..24 (1 s)    load the front, buck (rump up), both hinds
+              kick out behind, drop, small front hop; head thrashes side to side
+    Exhausted frames 0..72 (3 s)    head hanging low, 4 heavy breaths (back
+              and barrel heave, panting mouth), slow fore-aft weight shift
 Legs are solved with 2-bone IK every frame so planted hooves do not slide:
-the hoof pivots on its heel/toe at the ends of the stance.
+the hoof pivots on its heel/toe at the ends of the stance. In Startle and
+Struggle a hoof stays planted until the body carries it off the ground
+(`Animator.air_target`), then follows the body stiffly plus a kick / tuck.
+`--action` renders only the chase contact sheet (previews/cow_action.png).
 
 Ground speeds (studs per second at normal playback):
-    Walk  2.00 studs/s   (24-frame loop, 1.30 stud hoof excursion, duty 0.65)
-    Run   8.36 studs/s   (14-frame loop, 1.95 stud hoof excursion, duty 0.40)
+    Walk   2.00 studs/s   (24-frame loop, 1.30 stud hoof excursion, duty 0.65)
+    Run    8.36 studs/s   (14-frame loop, 1.95 stud hoof excursion, duty 0.40)
+    Flee  12.94 studs/s   (12-frame loop, 2.20 stud hoof excursion, duty 0.34)
 Planted sole points slip at most ~0.008 studs/frame in Walk (only on the
 frames where a hoof pivots on its heel/toe; ~0.018 in Run); the lowest hoof
 vertex dips to about -0.05 (Walk) / -0.09 (Run) when a hoof rolls over its
@@ -80,17 +97,48 @@ REQUIRED_BONES = [
 	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
 	"Tail1", "Tail2", "Tail3",
 ]
-CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96}
+CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 29, "Flee": 12, "Struggle": 24, "Exhausted": 72}
+ONESHOT = {"Startle"}  # not looped: frame 0 and the last frame are both the neutral stand
 
 # Gait parameters (excursion = how far a planted hoof travels under the body).
 # exc / lift are in studs (final size).
 WALK = dict(duty=0.65, exc=1.30, lift=0.34, flex=50, phase={"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75})
 GRAZE = dict(spine=-2.5, chest=-7.0, chest_z=-0.05, neck=-60, neck_fwd=0.06, head=-15, stretch=0.2)
 RUN = dict(duty=0.40, exc=1.95, lift=0.58, flex=75, phase={"BL": 0.0, "BR": 0.20, "FL": 0.26, "FR": 0.46})
+# Flee: rotary gallop with a long gathered suspension after the front pair.
+FLEE = dict(duty=0.34, exc=2.2, lift=0.8, flex=100, phase={"BL": 0.0, "BR": 0.10, "FL": 0.38, "FR": 0.48})
+GAITS = {"Walk": WALK, "Run": RUN, "Flee": FLEE}
 
 
 def ground_speed(g, frames):
 	return g["exc"] / (g["duty"] * frames / FPS)
+
+
+def spline(x, pts, period=None):
+	"""Smooth curve through (frame, value) keys (Catmull-Rom tangents, flat at the ends).
+	With `period`, the keys repeat every `period` frames (seamless loop)."""
+	pts = sorted(pts)
+	if period is not None:
+		x = x % period
+		pts = [(a - period, v) for a, v in pts[-2:]] + pts + [(a + period, v) for a, v in pts[:2]]
+	xs = [a for a, _ in pts]
+	ys = [v for _, v in pts]
+	if x <= xs[0]:
+		return ys[0]
+	if x >= xs[-1]:
+		return ys[-1]
+	i = max(j for j in range(len(xs) - 1) if xs[j] <= x)
+	x0, x1 = xs[i], xs[i + 1]
+	dx = x1 - x0
+	u = (x - x0) / dx
+
+	def tan(j):
+		if j <= 0 or j >= len(xs) - 1:
+			return 0.0
+		return (ys[j + 1] - ys[j - 1]) / (xs[j + 1] - xs[j - 1])
+	m0, m1 = tan(i) * dx, tan(i + 1) * dx
+	u2, u3 = u * u, u * u * u
+	return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * ys[i + 1] + (u3 - u2) * m1
 
 
 # ---------------------------------------------------------------------------
@@ -948,6 +996,11 @@ def ease(s):
 	return s * s * (3 - 2 * s)
 
 
+def st(x, y, z):
+	"""A body translation given in studs (body() translations are in design units)."""
+	return Vector((x, y, z)) / SCALE
+
+
 def rot2(v, ang):
 	"""Rotate a (y, z) vector by ang (radians, y toward z)."""
 	c, s = math.cos(ang), math.sin(ang)
@@ -1038,7 +1091,116 @@ class Animator:
 			b["Tail1"] = (Ry(9 * math.sin(tau * t * 2)), None)
 			b["Tail2"] = (Ry(12 * math.sin(tau * t * 2 - 0.8) + 25 * self.pulse(t, 0.3, 0.1)), None)
 			b["Tail3"] = (Ry(14 * math.sin(tau * t * 2 - 1.6) + 30 * self.pulse(t, 0.33, 0.1)), None)
+		elif clip == "Startle":
+			self.body_startle(b, t * CLIPS[clip])
+		elif clip == "Flee":
+			self.body_flee(b, t)
+		elif clip == "Struggle":
+			self.body_struggle(b, t * CLIPS[clip])
+		elif clip == "Exhausted":
+			self.body_exhausted(b, t)
 		return b
+
+	# -- chase clips (keys are in frames; translations in studs, see `st`) --
+	@staticmethod
+	def body_startle(b, f):
+		k = lambda pts: spline(f, pts)
+		# Flinch, crouch (anticipation), stiff-legged launch, hang at the apex,
+		# front-first landing, squash, rebound, settle.
+		rise = k([(0, 0), (2, 0.03), (6, -0.24), (8, -0.2), (10, 0.3), (13, 0.82), (15, 0.74), (17, 0.14), (18, -0.02),
+			(20, -0.26), (23, 0.05), (26, -0.02), (29, 0)])
+		pitch = k([(0, 0), (2, 2), (6, -4), (9, 5), (12, 7.5), (15, 2), (17, -5), (20, -3), (23, 1.5), (26, -0.5), (29, 0)])
+		b["Hips"] = (Rx(pitch), st(0, 0, rise))
+		arch = k([(0, 0), (6, -2.5), (12, 4), (17, -3), (21, 1), (29, 0)])
+		b["Spine"] = (Rx(arch), None)
+		b["Chest"] = (Rx(arch * 0.8), None)
+		neck = k([(0, 0), (2, 12), (4, 13), (7, -8), (10, 10), (13, 16), (16, 11), (19, -12), (23, 6), (26, -2), (29, 0)])
+		shake = k([(0, 0), (19, 0), (21, 9), (23, -7), (25, 3.5), (27, -1), (29, 0)])
+		b["Neck"] = (Rz(0.5 * shake) @ Rx(neck), None)
+		head = k([(0, 0), (3, 10), (8, -10), (12, 12), (15, 20), (18, 4), (21, -14), (24, 4), (27, -1), (29, 0)])
+		b["Head"] = (Rz(shake) @ Ry(-0.6 * shake) @ Rx(head), None)
+		b["Jaw"] = (Rx(k([(0, 0), (10, 0), (13, -14), (16, -10), (19, -2), (22, 0), (29, 0)])), None)
+		# Ears snap up and forward, flap in the air, flop on landing.
+		ear = k([(0, 0), (2, 1), (10, 0.9), (13, 1.3), (17, 0.4), (20, -0.6), (23, 0.4), (26, -0.1), (29, 0)])
+		b["EarL"] = (Rz(-22 * max(ear, 0)) @ Ry(30 * ear), None)
+		b["EarR"] = (Rz(22 * max(ear, 0)) @ Ry(-30 * ear), None)
+		# Tail: flicks straight up, whips back down after the landing.
+		t1 = k([(0, 0), (3, -12), (8, -30), (12, -100), (15, -115), (18, -60), (21, -18), (25, -6), (29, 0)])
+		t2 = k([(0, 0), (9, -10), (12, -45), (15, -40), (18, 15), (21, 18), (25, -4), (29, 0)])
+		t3 = k([(0, 0), (10, 10), (13, -30), (16, -45), (19, 10), (22, 25), (26, -4), (29, 0)])
+		sw = k([(0, 0), (17, 0), (20, 12), (23, -10), (26, 4), (29, 0)])
+		b["Tail1"] = (Ry(sw) @ Rx(t1), None)
+		b["Tail2"] = (Rx(t2), None)
+		b["Tail3"] = (Rx(t3), None)
+
+	@staticmethod
+	def body_flee(b, t):
+		tau = 2 * math.pi
+		# Body pitch: nose up while the hinds push, nose down while the fronts push.
+		b["Hips"] = (Rx(8.5 * math.cos(tau * (t - 0.28))), st(0, 0, -0.24 + 0.16 * math.cos(tau * (t - 0.88))))
+		# Spine flexes in the gathered phase, extends in the stretched phase.
+		b["Spine"] = (Rx(-4.5 * math.cos(tau * (t - 0.12))), None)
+		b["Chest"] = (Rx(-4 * math.cos(tau * (t - 0.18))), None)
+		b["Neck"] = (Rx(-32 - 7 * math.cos(tau * (t - 0.22))), None)
+		b["Head"] = (Rx(20 + 5 * math.cos(tau * (t - 0.35))), None)
+		b["Jaw"] = (Rx(-7 - 4 * math.cos(tau * (t - 0.4))), None)
+		# Ears pinned back, flat against the head.
+		flap = 4 * math.sin(tau * t * 2)
+		b["EarL"] = (Rz(62 + flap) @ Ry(-12), None)
+		b["EarR"] = (Rz(-62 - flap) @ Ry(12), None)
+		# Tail up and streaming.
+		b["Tail1"] = (Rx(-100 - 8 * math.cos(tau * (t - 0.2))) @ Ry(6 * math.sin(tau * t)), None)
+		b["Tail2"] = (Rx(-12 - 14 * math.cos(tau * (t - 0.38))), None)
+		b["Tail3"] = (Rx(-8 - 20 * math.cos(tau * (t - 0.55))), None)
+
+	@staticmethod
+	def body_struggle(b, f):
+		n = CLIPS["Struggle"]
+		k = lambda pts: spline(f, pts, n)
+		# Load the front, buck (rump up, hinds kick out behind), drop, little front hop.
+		pitch = k([(0, 1), (4, -4), (8, -16), (11, -19), (14, -8), (16, 0), (18, 7), (20, 6), (22, 2)])
+		rise = k([(0, 0), (4, -0.1), (8, 0.42), (11, 0.52), (14, 0.08), (16, -0.08), (18, 0.0), (20, 0.02), (22, -0.02)])
+		roll = k([(0, 0), (6, -4), (11, 5), (15, 2), (19, -5), (22, -2)])
+		b["Hips"] = (Ry(roll) @ Rx(pitch), st(0, 0, rise))
+		arch = k([(0, 0), (5, -2), (10, -6), (14, -2), (18, 3), (22, 1)])
+		b["Spine"] = (Rx(arch), None)
+		b["Chest"] = (Rx(arch), None)
+		side = k([(0, -10), (6, -26), (11, 6), (17, 28), (21, 8)])
+		side2 = k([(0, -4), (8, -22), (13, 10), (19, 24), (23, 2)])
+		nod = k([(0, 0), (5, 6), (9, -26), (12, -20), (17, 16), (20, 8)])
+		hnod = k([(0, 0), (6, 4), (10, -12), (13, -16), (18, 18), (21, 6)])
+		b["Neck"] = (Rz(side) @ Rx(nod), None)
+		b["Head"] = (Rz(side2) @ Ry(-0.5 * side2) @ Rx(hnod), None)
+		b["Jaw"] = (Rx(k([(0, -2), (8, -1), (11, -15), (15, -4), (18, -11), (21, -2)])), None)
+		flap = k([(0, 0), (6, 10), (11, -12), (17, 12), (21, -6)])
+		b["EarL"] = (Rz(55 + flap) @ Ry(-10 + flap), None)
+		b["EarR"] = (Rz(-55 + flap) @ Ry(10 + flap), None)
+		t1 = k([(0, -30), (6, -45), (10, -95), (13, -105), (17, -45), (21, -25)])
+		sw = k([(0, 10), (6, -18), (12, 20), (18, -25), (22, 5)])
+		b["Tail1"] = (Ry(sw) @ Rx(t1), None)
+		b["Tail2"] = (Ry(k([(0, 18), (8, -20), (14, 24), (20, -22)])) @ Rx(k([(0, -10), (10, -30), (14, 10), (20, -15)])), None)
+		b["Tail3"] = (Ry(k([(0, 22), (9, -26), (15, 28), (21, -26)])) @ Rx(k([(0, -5), (11, -35), (15, 20), (21, -10)])), None)
+
+	def body_exhausted(self, b, t):
+		tau = 2 * math.pi
+		th = tau * t * 4  # 4 deep breaths per loop
+		br = math.sin(th) + 0.25 * math.sin(2 * th)  # quick in, long out
+		shift = math.sin(tau * t)
+		b["Hips"] = (Rz(1.5 * math.sin(tau * t + 0.5)) @ Ry(2.0 * shift) @ Rx(-1.5 + 0.5 * br),
+			st(0, 0.07 * shift, -0.1 + 0.025 * br))
+		b["Spine"] = (Rx(-1.0 + 1.6 * br), st(0, 0, 0.05 * br))
+		b["Chest"] = (Rx(1.4 * br), st(0, 0, 0.04 * br))
+		lag = math.sin(th - 0.7)
+		b["Neck"] = (Rz(5 * math.sin(tau * t - 0.4)) @ Rx(-40 + 3.5 * lag), None)
+		b["Head"] = (Rz(4 * math.sin(tau * t - 1.0)) @ Ry(3 * shift) @ Rx(-14 + 3 * math.sin(th - 1.2)), None)
+		b["Jaw"] = (Rx(-8 - 6 * (0.5 + 0.5 * math.sin(th - 0.4))), None)
+		flick = self.pulse(t, 0.62, 0.05)
+		b["EarL"] = (Rz(18) @ Ry(-30 + 3 * br), None)
+		b["EarR"] = (Rz(-18 - 25 * flick) @ Ry(30 - 3 * br + 20 * flick), None)
+		swish = self.pulse(t, 0.3, 0.1)
+		b["Tail1"] = (Ry(3 * shift + 14 * swish), None)
+		b["Tail2"] = (Ry(4 * math.sin(tau * t - 0.6) + 16 * self.pulse(t, 0.33, 0.1)), None)
+		b["Tail3"] = (Ry(5 * math.sin(tau * t - 1.2) + 18 * self.pulse(t, 0.36, 0.1)), None)
 
 	@staticmethod
 	def pulse(t, c, w):
@@ -1149,17 +1311,64 @@ class Animator:
 
 	def pose(self, clip, f):
 		n = CLIPS[clip]
-		t = (f % n) / n
+		t = min(max(f, 0), n) / n if clip in ONESHOT else (f % n) / n
 		basis = self.body_basis(clip, t)
 		P = self.rig.fk(basis)
-		gait = WALK if clip == "Walk" else RUN if clip == "Run" else None
+		gait = GAITS.get(clip)
 		for key, leg in LEGS.items():
-			if gait is None:
-				F, th, _ = self.stance(P, leg, key, leg["g"])
-			else:
+			if gait is not None:
 				F, th = self.gait_target(clip, gait, key, leg, t, P)
+			elif clip in ("Startle", "Struggle"):
+				F, th = self.air_target(clip, t * n, key, leg, P)
+			else:
+				F, th, _ = self.stance(P, leg, key, leg["g"])
 			self.solve_leg(basis, P, leg, key, F, th)
 		return basis
+
+	def air_target(self, clip, f, key, leg, P):
+		"""A hoof that stays planted until the body carries it off the ground.
+
+		The airborne target is the rest fetlock carried rigidly by the posed
+		Chest / Hips (stiff legs), plus a clip-specific offset (kick, tuck).
+		While the carried target is below the planted one the hoof stays put, so
+		it never slides; the lift-off and touch-down blend over the first 0.25
+		studs of height."""
+		fb = leg["fb"]
+		if clip == "Startle":
+			k = lambda pts: spline(f, pts)
+			air = k([(0, 0), (9, 0), (12, 1), (15, 1), (18, 0), (29, 0)])
+			dy = (0.14 if fb == "F" else -0.12) * air
+			dz = 0.0
+			th_air = math.radians(-12 if fb == "F" else 8) * air
+		else:  # Struggle
+			n = CLIPS[clip]
+			k = lambda pts: spline(f, pts, n)
+			if fb == "B":
+				lag = 0.6 if key == "BR" else 0.0  # the two hinds fire a hair apart
+				g = f - lag
+				kk = lambda pts: spline(g, pts, n)
+				# Tuck forward (wind-up), fire back and up, snap back under.
+				dy = kk([(0, 0), (5, 0), (7.5, 0.3), (9.5, -0.5), (11, -1.35), (12.5, -1.15), (14.5, -0.15), (16, 0), (22, 0)])
+				dz = kk([(0, 0), (5, 0), (7.5, 0.25), (9.5, 0.35), (11, 0.55), (12.5, 0.45), (14.5, 0.05), (16, 0), (22, 0)])
+				th_air = math.radians(kk([(0, 0), (5, 0), (7.5, -70), (9.5, -30), (11, 25), (12.5, 15), (14.5, -10), (16, 0), (22, 0)]))
+			else:
+				lag = 0.7 if key == "FR" else 0.0
+				g = f - lag
+				kk = lambda pts: spline(g, pts, n)
+				dy = kk([(0, 0), (15, 0), (17, 0.12), (19, 0.2), (21, 0.02), (22, 0)])
+				dz = kk([(0, 0), (15, 0), (17, 0.25), (19, 0.32), (21, 0.02), (22, 0)])
+				th_air = math.radians(kk([(0, 0), (15, 0), (17, -55), (19, -70), (21, -10), (22, 0)]))
+		Fp, thp, _ = self.stance(P, leg, key, leg["g"])
+		par = leg["parent"]
+		M = P[par] @ self.rig.rest[par].inverted()
+		Fb = M @ Vector((leg["x"], leg["fet"][0], leg["fet"][1]))
+		Fc = Vector((Fb.y + dy, Fb.z + dz))
+		h = Fc.y - Fp.y
+		if h <= 0:
+			return Fp, thp
+		w = ease(min(1.0, h / 0.25))
+		F = Vector((Fp.x + (Fc.x - Fp.x) * w, Fc.y))
+		return F, thp + (th_air - thp) * w
 
 	def gait_target(self, clip, g, key, leg, t, P):
 		duty, E = g["duty"], g["exc"]
@@ -1382,11 +1591,11 @@ def gait_checks(arm, ob, speeds, errors):
 	for key, leg in LEGS.items():
 		m = (co_rest[:, 2] < 0.05) & (np.abs(co_rest[:, 0] - leg["x"]) < 0.2 * SCALE) & (np.abs(co_rest[:, 1] - leg["g"]) < 0.25 * SCALE)
 		hoof_ids[key] = np.nonzero(m)[0]
-	for clip in ("Walk", "Run"):
+	for clip in ("Walk", "Run", "Flee"):
 		act = find_action(clip)
 		assign(arm, act)
 		n = CLIPS[clip]
-		g = WALK if clip == "Walk" else RUN
+		g = GAITS[clip]
 		v = speeds[clip]
 		lows = []
 		slide = []
@@ -1410,6 +1619,31 @@ def gait_checks(arm, ob, speeds, errors):
 			errors.append(f"Walk: hoof below ground ({lo:.3f})")
 		if clip == "Walk" and max(lows) > 0.03:
 			errors.append(f"Walk: no hoof on the ground at some frame ({max(lows):.3f})")
+		if clip == "Flee" and lo < -0.1:
+			errors.append(f"Flee: hoof below ground ({lo:.3f})")
+	# Chase clips: nothing sinks into the ground; Startle starts and ends at the stand.
+	assign(arm, find_action("Idle"))
+	bpy.context.scene.frame_set(0)
+	stand = eval_verts(ob)
+	for clip in ("Startle", "Struggle", "Exhausted"):
+		assign(arm, find_action(clip))
+		lows = []
+		for f in range(CLIPS[clip] + 1):
+			bpy.context.scene.frame_set(f)
+			co = eval_verts(ob)
+			lows.append(co[:, 2].min())
+			if clip == "Startle" and f in (0, CLIPS[clip]):
+				# Same leg/body stance as Idle frame 0 (Idle adds only small head/tail motion).
+				legs = np.concatenate(list(hoof_ids.values()))
+				dev = np.abs(co[legs] - stand[legs]).max()
+				if dev > 0.03:
+					errors.append(f"Startle frame {f}: hooves not at the standing pose ({dev:.3f})")
+		air = max(lows)
+		print(f"{clip}: lowest vertex z over the clip {min(lows):.3f}, highest frame-min {air:.3f}")
+		if min(lows) < -0.1:
+			errors.append(f"{clip}: mesh below ground ({min(lows):.3f})")
+		if clip == "Startle" and air < 0.3:
+			errors.append(f"Startle: the jump never leaves the ground ({air:.3f})")
 	# Graze: the muzzle must reach down to the grass in front of the front hooves.
 	act = find_action("Graze")
 	assign(arm, act)
@@ -1647,13 +1881,61 @@ def previews(ob, arm, anim, tex_paths, extra=False):
 		render("/tmp/cow_rear.png")
 
 
+ACTION_FRAMES = [
+	("Startle", (6, 10, 13, 17, 20), "side"),
+	("Flee", (0, 3, 5, 8, 10), "side"),
+	("Struggle", (5, 9, 11, 14, 18), "34"),
+	("Exhausted", (0, 4, 9, 27, 54), "34"),
+]
+
+
+def action_sheet(ob, arm, anim, tex_paths, out=None):
+	"""Contact sheet of the chase clips: one row per clip, 5 frames each."""
+	sc = bpy.context.scene
+	for o in (ob, arm):
+		o.hide_render = True
+	setup_render((360, 270), 14)
+	a2, b2 = variant_copy(ob, arm, tex_paths["Holstein"], "A")
+	tiles = []
+	for clip, frames, view in ACTION_FRAMES:
+		if view == "side":
+			camera((19.0, 0.4, 2.6), (0, 0.4, 2.2), lens=42)
+		else:
+			camera((11.5, 13.5, 4.2), (0, 0.4, 1.9), lens=40)
+		for f in frames:
+			apply_basis(a2, anim.pose(clip, f))
+			p = f"/tmp/cow_act_{clip}_{f}.png"
+			render(p)
+			tiles.append(p)
+	grid_tiles(tiles, 360, 270, 5, out or os.path.join(OUT_PREV, "cow_action.png"))
+	bpy.data.objects.remove(b2)
+	bpy.data.objects.remove(a2)
+
+
+def chase_diag(ob, arm, anim):
+	"""Lowest vertex per frame of the chase clips (Blender scene, no export)."""
+	for clip in ("Startle", "Flee", "Struggle", "Exhausted"):
+		lows = []
+		for f in range(CLIPS[clip] + 1):
+			apply_basis(arm, anim.pose(clip, f))
+			bpy.context.view_layer.update()
+			lows.append(eval_verts(ob)[:, 2].min())
+		print(f"{clip:10s} min z per frame: " + " ".join(f"{v:+.2f}" for v in lows))
+	apply_basis(arm, {})
+
+
 def main():
 	args = sys.argv[1:]
 	parts, ob, arm, mat, anim, tex_paths = build_all()
+	if "--action" in args:
+		# Fast iteration on the chase clips: no export, only the action sheet.
+		chase_diag(ob, arm, anim)
+		action_sheet(ob, arm, anim, tex_paths)
+		return
 	me = ob.data
 	me.calc_loop_triangles()
 	print(f"Body: {len(me.vertices)} verts, {len(me.loop_triangles)} tris")
-	speeds = {"Walk": ground_speed(WALK, CLIPS["Walk"]), "Run": ground_speed(RUN, CLIPS["Run"])}
+	speeds = {c: ground_speed(g, CLIPS[c]) for c, g in GAITS.items()}
 	if "--no-export" not in args:
 		paths = export_all(ob, arm, mat, anim, tex_paths)
 		verify(paths, speeds)
@@ -1661,7 +1943,11 @@ def main():
 		# Re-build for the previews (verify cleared the scene).
 		parts, ob, arm, mat, anim, tex_paths = build_all()
 		previews(ob, arm, anim, tex_paths, extra="--extra" in args)
-	print(f"Ground speed: Walk {speeds['Walk']:.2f} studs/s, Run {speeds['Run']:.2f} studs/s")
+		# Fresh scene for the chase sheet (previews() leaves its own lights / copies behind).
+		parts, ob, arm, mat, anim, tex_paths = build_all()
+		action_sheet(ob, arm, anim, tex_paths)
+	print(f"Ground speed: Walk {speeds['Walk']:.2f} studs/s, Run {speeds['Run']:.2f} studs/s, Flee {speeds['Flee']:.2f} studs/s")
+	print("Clip lengths: " + ", ".join(f"{c} {CLIPS[c]} frames ({CLIPS[c] / FPS:.2f} s{'' if c in ONESHOT else ', loop'})" for c in CLIPS))
 
 
 if __name__ == "__main__":

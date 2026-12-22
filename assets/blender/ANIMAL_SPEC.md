@@ -15,10 +15,11 @@ Roblox runtime (`src/client/Animals.luau`) can drive them all.
   Each holds the skinned mesh, the armature and all clips.
 - Clip files: `assets/Animals/Clips/<Species>_<Clip>.glb`, e.g.
   `Horse_Walk.glb`: the same armature and mesh with exactly one action, so
-  each clip can be imported into Studio on its own. Project rule: new animals
-  and any future animation work use Roblox's own animation system. Only the
-  current horses and cows play from baked clip data (`clips_to_luau.py`,
-  `src/shared/AnimalClips/`); don't extend that to new species.
+  each clip is imported into Studio on its own. The game plays the clips
+  Studio imports through a normal Animator (project rule: Roblox's own
+  animation system, never animation data baked into code). After exporting,
+  run `python assets/blender/name_animal_roots.py` so each file imports
+  under its own name.
 - Previews: `assets/previews/<species>_lineup.png` (all variants side by
   side, 1600 x 640) and `assets/previews/<species>_motion.png` (a contact
   sheet: 4 frames of Walk on one row, 4 frames of Run on the next).
@@ -71,7 +72,7 @@ of these names.
 
 ## Clips (action names, exact)
 
-24 fps, all loop seamlessly (first frame == last frame), in place
+24 fps, all loop seamlessly (first frame == last frame) except `Startle`, in place
 (no root motion: the Root bone does not travel; the game moves the model).
 
 | Clip    | Length    | Notes |
@@ -80,6 +81,10 @@ of these names.
 | `Walk`  | 1 s (24)  | four-beat walk, head nods with the stride |
 | `Run`   | 0.5 to 0.6 s | gallop (horse) / lumbering canter (cow), body pitches, hooves leave the ground |
 | `Graze` | 4 s (96)  | head down to the grass, chewing, tail swish |
+| `Startle` | 1 to 1.5 s, NOT looped | chase start: horse rears up on its hind legs; cow jumps and tosses its head. Starts and ends in the neutral standing pose |
+| `Flee`  | 0.45 to 0.55 s | flat-out run for the chase: longer, more extended stride than Run, ears pinned back, tail streaming, more body stretch |
+| `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
+| `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |
 
 Hooves on the ground must not slide: report the ground speed (studs per
 second at the clip's normal playback rate) for Walk and Run so the game can
