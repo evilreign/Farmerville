@@ -459,7 +459,7 @@ local function rotationPage(win, page: Frame, shop: Shops.Shop)
 	local g = grid(page, ItemCard.SHOP_CARD, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
 	local empty = C.label({
 		Name = "Empty",
-		Text = "Rosie is restocking the shelves...",
+		Text = "Diana is restocking the shelves...",
 		FontFace = Fonts.heading,
 		TextSize = 20,
 		TextColor3 = Colors.textDim,

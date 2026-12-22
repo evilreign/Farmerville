@@ -275,10 +275,8 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 			return
 		end
 		local fenceName = if type(result.fenceName) == "string" then result.fenceName elseif item then item.name else "Fence"
-		local tier = tonumber(result.tier) or 1
 		local supports = if type(result.supportsRarity) == "string" then result.supportsRarity else "Common"
 		local rarityInfo = Rarity.get(supports)
-		local sectionCount = tonumber(result.sections) or #sections
 
 		if result.enclosed then
 			paintStatus(statusPill, "enclosed", "ENCLOSED PEN")
@@ -299,7 +297,7 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 			})
 			C.label({
 				Name = "UnitsLabel",
-				Text = "units",
+				Text = "space",
 				FontFace = Fonts.heading,
 				TextSize = 24,
 				TextColor3 = Colors.textDim,
@@ -309,13 +307,8 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 				LayoutOrder = 2,
 				Parent = big,
 			})
-			local area = tonumber(result.areaStuds) or units * Progression.SQ_STUDS_PER_UNIT
-			line(content, string.format("%s square studs  ·  %d sections", Util.commas(area), sectionCount), { color = Colors.textDim, order = 2 })
-			line(content, string.format("%s  ·  Tier %d", fenceName, tier), { order = 3 })
-			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font> animals", hex(C.rarityTextColor(rarityInfo.name, Colors.card)), rarityInfo.name), { rich = true, size = 17, order = 4 })
-			local divider = C.divider({ LayoutOrder = 5 })
-			divider.Parent = content
-			line(content, "1 unit = 4 x 4 studs. An animal needing 15 units fits in a 20 unit pen.", { font = Fonts.body, size = 14, color = Colors.textDim, order = 6 })
+			-- Only the pen's space and what it can hold (owner's request).
+			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font>", hex(C.rarityTextColor(rarityInfo.name, Colors.card)), rarityInfo.name), { rich = true, size = 17, order = 2 })
 			for _, box in boxes do
 				box.Color3 = Color3.fromRGB(140, 230, 110)
 				box.SurfaceColor3 = Color3.fromRGB(140, 230, 110)

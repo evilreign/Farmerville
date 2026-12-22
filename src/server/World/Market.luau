@@ -68,8 +68,9 @@ local STALL_R = 34
 local STALL_COUNT = 5
 local STEP_DEG = 360 / STALL_COUNT
 local MAX_LIGHTS = 16
-local GY = WorldLayout.GROUND_Y
 local PLAZA_FLOOR_TOP = 0.15 -- the brick floor part sits this far above the terrain
+-- Everything in the market stands on the brick floor part, not the terrain.
+local GY = WorldLayout.GROUND_Y + PLAZA_FLOOR_TOP
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -1744,7 +1745,7 @@ function Market.build(parent: Instance?): Folder
 		floorPart.Size = Vector3.new(1, R * 2, R * 2)
 		-- Top face 0.15 studs above the terrain surface (Y = 0): no z-fighting,
 		-- and too low to trip over.
-		floorPart.CFrame = CFrame.new(CENTER.X, GY + PLAZA_FLOOR_TOP - 0.5, CENTER.Z) * CFrame.Angles(0, 0, math.rad(90))
+		floorPart.CFrame = CFrame.new(CENTER.X, GY - 0.5, CENTER.Z) * CFrame.Angles(0, 0, math.rad(90))
 		floorPart.Material = Enum.Material.Brick
 		floorPart.Color = Color3.fromRGB(214, 168, 136)
 		floorPart.Anchored = true

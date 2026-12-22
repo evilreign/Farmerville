@@ -882,10 +882,28 @@ Net.register("PlaceFence", function(player, payload)
 	local dir = (b - a) / length
 	local yaw = normYaw(math.atan2(-dir.Y, dir.X))
 	local secLen = length / n
+	-- Section heights: the client sends the ground height it previewed each
+	-- section at (ys, world Y), so the placed fence lands exactly where the
+	-- ghost stood. Without them, slope between the two end heights.
+	local ys = if type(payload.ys) == "table" and #payload.ys == n then payload.ys else nil
+	local plotY = state.info.cframe.Position.Y
+	local function sectionY(k: number): number
+		local y
+		local given = ys and tonumber(ys[k])
+		if given and given == given then
+			y = given - plotY
+		else
+			y = la.Y + (lb.Y - la.Y) * ((k - 0.5) / n)
+		end
+		if y ~= y then
+			y = 0
+		end
+		return math.clamp(y, -1, 6)
+	end
 	local recs = {}
 	for k = 1, n do
 		local c = a + dir * (secLen * (k - 0.5))
-		local rec = { uid = "", id = item.id, x = c.X, y = 0, z = c.Y, yaw = yaw, len = secLen }
+		local rec = { uid = "", id = item.id, x = c.X, y = sectionY(k), z = c.Y, yaw = yaw, len = secLen }
 		if not recordValid(rec, half) then
 			return Net.fail("Fences must stay inside your land.")
 		end
