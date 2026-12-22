@@ -58,7 +58,7 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 		table.insert(lines, string.format("Tier %d · up to %s", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
 		table.insert(lines, string.format("%d-stud section · %s tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
 	elseif item.category == "Water" then
-		table.insert(lines, string.format("Holds %s · x%s efficient", Util.compact(stats.capacity or 0), Util.trimNumber(stats.efficiency or 1, 2)))
+		table.insert(lines, string.format("Holds %s water", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Feeder" then
 		table.insert(lines, string.format("Holds %s food portions", Util.commas(stats.capacity or 0)))

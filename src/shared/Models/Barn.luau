@@ -21,6 +21,7 @@
 --         ribbon windows, 2-3 cupolas with copper roofs; tier 11 gets a gilded weathervane and brass accents.
 
 local Build = require(script.Parent.Parent.Util.Build)
+local Well = require(script.Parent.Well)
 
 local Barn = {}
 
@@ -46,9 +47,7 @@ local PAL = {
 	lamp = Color3.fromRGB(255, 196, 128),
 	straw = Color3.fromRGB(198, 170, 102),
 	earth = Color3.fromRGB(132, 108, 78),
-	mud = Color3.fromRGB(96, 78, 58),
 	glass = Color3.fromRGB(178, 198, 206),
-	water = Color3.fromRGB(62, 102, 100),
 	plaster = Color3.fromRGB(226, 216, 194),
 	shutter = Color3.fromRGB(72, 90, 66),
 }
@@ -198,7 +197,6 @@ local function makeStyle(t: number, W: number)
 	s.quoins = t >= 9
 	s.posts = W >= 36
 	s.stepStones = t >= 6
-	s.stoneTrough = t >= 9
 	s.secondSideDoor = t >= 8
 	s.rafterSp = 5
 	s.ww = t <= 3 and 3 or (t <= 8 and 3.4 or 3.6)
@@ -679,31 +677,6 @@ end
 ---------------------------------------------------------------------------
 -- Pen furniture
 ---------------------------------------------------------------------------
-local function trough(pos: Vector3)
-	local L, Wd, H = 5.2, 2.2, 1.9
-	local stone = S.stoneTrough
-	local mat = stone and MAT.Granite or MAT.WoodPlanks
-	local col = stone and PAL.stone or PAL.oak
-	blk(V3(Wd, H - 0.55, L), CF(pos + V3(0, (H - 0.55) / 2 + 0.25, 0)), mat, vary(col, 0.05), { name = "Trough" })
-	local rimY = H - 0.27
-	blk(V3(0.35, 0.55, L), CF(pos + V3(-Wd / 2 + 0.175, rimY, 0)), mat, vary(col, 0.05), DECOR)
-	blk(V3(0.35, 0.55, L), CF(pos + V3(Wd / 2 - 0.175, rimY, 0)), mat, vary(col, 0.05), DECOR)
-	blk(V3(Wd - 0.7, 0.55, 0.35), CF(pos + V3(0, rimY, -L / 2 + 0.175)), mat, vary(col, 0.05), DECOR)
-	blk(V3(Wd - 0.7, 0.55, 0.35), CF(pos + V3(0, rimY, L / 2 - 0.175)), mat, vary(col, 0.05), DECOR)
-	blk(V3(Wd - 0.7, 0.1, L - 0.7), CF(pos + V3(0, H - 0.3, 0)), MAT.Glass, PAL.water, { decor = true, tr = 0.25, refl = 0.2 })
-	if stone then
-		blk(V3(Wd + 0.3, 0.3, L + 0.3), CF(pos + V3(0, 0.15, 0)), MAT.Slate, vary(PAL.slate, 0.05), DECOR)
-	else
-		for s = -1, 1, 2 do
-			blk(V3(Wd + 0.4, 0.4, 0.5), CF(pos + V3(0, 0.2, s * (L / 2 - 0.6))), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-		end
-		for s = -1, 1, 2 do
-			blk(V3(Wd + 0.1, 0.16, 0.18), CF(pos + V3(0, H - 0.7, s * (L / 2 - 1.2))), MAT.Metal, PAL.iron, DECOR)
-		end
-	end
-	blk(V3(4.2, 0.08, 7.0), CF(pos + V3(-0.4, 0.33, 0.2)) * CFrame.Angles(0, jitter(8), 0), MAT.Mud, vary(PAL.mud, 0.05), DECOR)
-end
-
 local function hayFeeder(pos: Vector3)
 	local w, d, h = 3.0, 4.2, 3.6
 	local wood = PAL.timber:Lerp(PAL.oak, 0.4)
@@ -1289,7 +1262,9 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		local depth = math.min(P * 0.42, 13)
 		penShelter(-D / 2 + 4, D / 2 - 4, depth, G - 0.6, depth * 0.3)
 	end
-	trough(V3(px1 - 2.6, 0, -D / 2 + 6.5))
+	-- the working well, clear of every window and doorway (see Well.luau)
+	local wellPos = Well.position(x1, -D / 2 + sideDoors[1], sdw)
+	Well.build(model, wellPos)
 	hayFeeder(V3(px1 - 3.0, 0.3, D / 2 - 4.2))
 	-- stepping stones from the side door to the gate
 	if S.stepStones then
@@ -1298,7 +1273,9 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		local n = math.max(4, math.floor((to - from).Magnitude / 2.4))
 		for i = 0, n do
 			local p = from:Lerp(to, i / n) + V3(R:NextNumber(-0.3, 0.3), 0, R:NextNumber(-0.3, 0.3))
-			blk(V3(R:NextNumber(1.4, 1.9), 0.14, R:NextNumber(1.2, 1.6)), CF(p.X, 0.34, p.Z) * CFrame.Angles(0, R:NextNumber() * math.pi, 0), MAT.Slate, vary(PAL.stone, 0.07), DECOR)
+			if (p - wellPos).Magnitude > 4.2 then -- not under the well
+				blk(V3(R:NextNumber(1.4, 1.9), 0.14, R:NextNumber(1.2, 1.6)), CF(p.X, 0.34, p.Z) * CFrame.Angles(0, R:NextNumber() * math.pi, 0), MAT.Slate, vary(PAL.stone, 0.07), DECOR)
+			end
 		end
 	end
 

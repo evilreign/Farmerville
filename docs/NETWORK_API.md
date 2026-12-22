@@ -73,6 +73,22 @@ Workspace.Plots
 Placed fence sections run along their model's local X axis; the two ends are
 `pivot * CFrame.new(±FenceLength/2, 0, 0)`.
 
+## Water
+
+There are no water actions. Filling and pouring use the `WaterPrompt`
+ProximityPrompt on the barn's `WellSpot` and on each trough's Root, and the
+server (`WaterService`) moves the water while the owner holds E. Numbers are in
+`src/shared/Config/Water.luau`.
+
+- Trough models carry `Water`, `WaterCapacity` and `TroughActive` (true only
+  inside a closed fence).
+- The Player carries `BucketWater` and `BucketCapacity` (0 until the bucket is out).
+- Prompts are tagged `FV_WaterPrompt` with `OwnerUserId`; the client hides
+  everyone else's.
+- Server code takes water with `WaterService.troughs(player)` and
+  `WaterService.drink(player, uid, amount)`.
+- Storing a trough throws away the water in it.
+
 ## Shops
 
 `TeleportToShop` reads `Workspace.Market.ShopSpots.<shopId>`: a BasePart (or Model) resting on

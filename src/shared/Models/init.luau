@@ -17,6 +17,7 @@ local Build = require(script.Parent.Util.Build)
 local Catalog = require(script.Parent.Config.Catalog)
 local Progression = require(script.Parent.Config.Progression)
 local Style = require(script.Parent.Util.Style)
+local Water = require(script.Parent.Config.Water)
 local Assets = require(script.Parent.Util.Assets)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
@@ -79,6 +80,9 @@ Models.ASSET_OVERRIDES = {
 	deco_golden_maple = { category = "Trees", names = { "Tree_Autumn_B", "Tree_Autumn_A" }, contains = { "Autumn" } },
 	deco_grand_oak = { category = "Trees", names = { "Tree_Oak_Large" }, contains = { "Oak" } },
 } :: { [string]: AssetOverride }
+for _, trough in Water.TROUGHS do
+	Models.ASSET_OVERRIDES[trough.id] = { category = "Water", names = { trough.asset }, contains = {} }
+end
 
 -- Returns the imported template to use for an item, or nil.
 function Models.assetTemplate(itemId: string): Instance?

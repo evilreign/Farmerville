@@ -15,15 +15,17 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props` and `assets/NPCs`. You can select several files at once.
+   `assets/Props`, `assets/NPCs` and `assets/Water`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
-     `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`.
+     `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Trough_…`,
+     `Bucket_…`, `Well_…`.
    - Leave **Anchored** on and the scale at 1 (the files are already 1 stud = 1 m).
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
-   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers).
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 8 water files (6 troughs,
+   the bucket and the farm well).
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
    creek was removed); skip them, or delete them from
    `ReplicatedStorage.Assets.Buildings` if you imported them before (the game
@@ -40,7 +42,7 @@ everywhere.
 
    This moves every imported model into `ReplicatedStorage.Assets/<Category>`
    (`Trees`, `Bushes`, `Flowers`, `Grass`, `Rocks`, `Lamps`, `Buildings`,
-   `Stalls`, `Props`, `NPCs`) and turns on see-through edges for leaves,
+   `Stalls`, `Props`, `NPCs`, `Water`) and turns on see-through edges for leaves,
    petals, grass and glass.
 5. Leaves, petals and grass show dark boxes around them in the import window
    and right after import. That is expected: step 4 fixes it. If any still
@@ -110,6 +112,14 @@ How the village/market assets are used:
   poles, notice board, market sign) are scattered around the plaza. The
   plaza is a round brick square about 116 studs across inside a 12-stud paved
   lane (`WorldLayout.MARKET_RADIUS` = 64).
+
+## Water assets
+
+`assets/Water` holds the farm well, the plastic bucket and the six shop troughs
+(made by `assets/blender/water.py`). Until they are imported, simple part-built
+versions stand in. The meshes have no water in them: the game adds the surface
+so it can rise and fall. If you change the inside of a trough, update its
+`basin` in `src/shared/Config/Water.luau` to match.
 
 ## Making more assets
 
