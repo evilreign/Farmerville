@@ -178,7 +178,8 @@ exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quic
 end to end) and `Lasso_Loop` (the noose with its honda knot), made by
 `assets/blender/lasso.py`. The game lays copies of `Lasso_Rope` along the rope's
 curve for the lasso throw and the walk back (`src/client/Chase/RopeMesh.luau`).
-Import both, keep their names, and run `sortImported()` so they land in
+Import both, keep their names, and run
+`require(game.ServerScriptService.Server.Fresh).sortAssets()` so they land in
 `ReplicatedStorage.Assets.Lasso`. Until then the rope is built from thin twisted
 strands of parts.
 
