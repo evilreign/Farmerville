@@ -135,6 +135,52 @@ local function prepare(model: Model, category: string)
 	end
 end
 
+-- Render settings for foliage templates in ReplicatedStorage.Assets. These
+-- properties can only be set with plugin permissions, so this runs from the
+-- Command Bar (sortAssets and bake call it). Clones keep the settings.
+--   * RenderFidelity Precise: no automatic level-of-detail swaps while you
+--     walk closer (those swaps read as strobing on flowers and grass).
+--   * DoubleSided off: the cards are already modelled front and back; double
+--     sided rendering makes the two copies fight (flicker).
+--   * Transparency 0 + AlphaMode Transparency: hard cut-out edges that are
+--     drawn like opaque surfaces (no sorting flicker, correct depth).
+--   * Small plants (grass, flowers, bushes) cast no shadows: Roblox shadows
+--     use the whole card, not the cut-out, so they never line up.
+function Assets.prepareTemplates(): number
+	local root = Assets.folder()
+	if not root then
+		return 0
+	end
+	local changed = 0
+	for _, cat in Assets.CATEGORIES do
+		local folder = root:FindFirstChild(cat)
+		if folder then
+			local soft = SOFT[cat] == true
+			for _, d in folder:GetDescendants() do
+				if d:IsA("MeshPart") and (soft or nameHas(d.Name, LEAF_HINTS)) then
+					local ok = pcall(function()
+						(d :: any).RenderFidelity = Enum.RenderFidelity.Precise
+						;(d :: any).DoubleSided = false
+					end)
+					d.Transparency = 0
+					d.CastShadow = not soft
+					if ok then
+						changed += 1
+					end
+					local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+					if sa then
+						pcall(function()
+							(sa :: any).AlphaMode = Enum.AlphaMode.Transparency
+						end)
+					end
+				end
+			end
+		end
+	end
+	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
+	return changed
+end
+
 -- Command-bar helper: after Import 3D drops models into Workspace, this moves
 -- every recognised asset (by name prefix) into ReplicatedStorage.Assets/<Category>,
 -- creating the folders, and sets cut-out alpha on leaves, petals, grass and
@@ -231,6 +277,7 @@ function Assets.sortImported(from: Instance?): number
 			end
 		end
 	end
+	Assets.prepareTemplates()
 	print(string.format(
 		"[Farmerville] Moved %d imported assets into ReplicatedStorage.Assets and set see-through edges on %d leaf/petal/grass/glass parts",
 		moved,
