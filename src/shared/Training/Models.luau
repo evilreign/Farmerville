@@ -1,6 +1,6 @@
 --!strict
 -- The training models: W1Pack_Training (assets/blender/training.py), and the race
--- courses in W1Pack_RaceA and W1Pack_RaceB (race_courses.py). Until a pack is
+-- courses in W1Pack_RaceA, B and C (race_courses.py). Until a pack is
 -- imported, simple part-built shapes of the same size stand in, so the minigames
 -- can be tried straight away.
 --

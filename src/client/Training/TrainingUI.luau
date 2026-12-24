@@ -24,7 +24,6 @@ local TEXT = {
 		start = "Climb on",
 		icon = "🐂",
 		round = "ride",
-		stat = "Strength",
 		keyboard = "W, A, S and D",
 		gamepad = "the D-pad",
 		touch = "the arrow buttons",
@@ -35,7 +34,6 @@ local TEXT = {
 		start = "Line up",
 		icon = "🐓",
 		round = "race",
-		stat = "Speed",
 		keyboard = "A and D",
 		gamepad = "the D-pad",
 		touch = "the arrow buttons",
@@ -48,11 +46,7 @@ local function controlsText(kind: string): string
 	return if last == Enum.UserInputType.Touch then text.touch elseif last == Enum.UserInputType.Gamepad1 then text.gamepad else text.keyboard
 end
 
--- "+0.4 Speed", or XP while the level is all there is.
-function TrainingUI.gainText(kind: Config.Kind, statGained: number?, gained: number): string
-	if statGained then
-		return string.format("+%.1f %s", statGained, TEXT[kind].stat)
-	end
+function TrainingUI.gainText(gained: number): string
 	return string.format("+%d XP", math.max(1, math.floor(gained + 0.5)))
 end
 
@@ -307,7 +301,7 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 	stars.Text = string.rep("★", reply.stars) .. string.rep("☆", 3 - reply.stars)
 	C.label({ Text = line, TextSize = 17, TextXAlignment = CENTER, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 26), Parent = body })
 	C.label({
-		Text = if reply.total > 0 then TrainingUI.gainText(kind, reply.totalStat, reply.total) else "Nothing earned",
+		Text = if reply.total > 0 then TrainingUI.gainText(reply.total) else "Nothing earned",
 		FontFace = Fonts.headingHeavy,
 		TextSize = 34,
 		TextXAlignment = CENTER,

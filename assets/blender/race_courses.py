@@ -1,7 +1,7 @@
-"""The rooster race's five fantasy courses, as two packs to import: W1Pack_RaceA (wild wood, glacier) and
-W1Pack_RaceB (volcano, dragon castle, galaxy).
+"""The rooster race's eight bought courses, as three packs to import: W1Pack_RaceA (wild wood, glacier),
+W1Pack_RaceB (volcano, dragon castle, galaxy) and W1Pack_RaceC (cattle trail, main street, gold mine).
 
-    python assets/blender/race_courses.py              # both packs, textures, previews
+    python assets/blender/race_courses.py              # all packs, textures, previews
     python assets/blender/race_courses.py --draft      # quick low-quality run into /tmp/w1draft
 Options: --only Wood,Ice (previews of those), --no-preview, --no-build (previews of finished packs)
 
@@ -30,12 +30,23 @@ import world1_packs as WP  # noqa: E402
 import world1_props as P  # noqa: E402
 
 V, TAU, sol = B.V, math.tau, P.sol
-PACKS = {"RaceA": ("Ice", "Wood"), "RaceB": ("Castle", "Lava", "Space")}
-GLOW = {"Wood": (170, 255, 130), "Ice": (130, 224, 255), "Lava": (255, 122, 40), "Castle": (140, 255, 120), "Space": (110, 246, 255)}
+PACKS = {"RaceA": ("Ice", "Wood"), "RaceB": ("Castle", "Lava", "Space"), "RaceC": ("Mine", "Town", "Trail")}
+GLOW = {"Trail": (255, 196, 90), "Town": (255, 206, 110), "Mine": (255, 204, 70), "Wood": (170, 255, 130), "Ice": (130, 224, 255), "Lava": (255, 122, 40), "Castle": (140, 255, 120), "Space": (110, 246, 255)}
 
 B.PAINTS.update({
     "r_gold": sol((226, 168, 58), (255, 222, 120), 0.8), "r_white": sol((226, 232, 236), (255, 255, 255), 0.6),
     "r_red": sol((186, 48, 44), (228, 84, 66), 0.8), "r_glow": sol((235, 240, 240), (255, 255, 255)),
+    # the west
+    "r_plank": ("planks", dict(c0=(150, 110, 78), c1=(196, 152, 108), w=0.6, mode="v", gap=(98, 68, 50))),
+    "r_plankh": ("planks", dict(c0=(150, 110, 78), c1=(196, 152, 108), w=0.6, mode="h", gap=(98, 68, 50))),
+    "r_front": ("planks", dict(c0=(176, 92, 66), c1=(206, 122, 88), w=0.6, mode="h", gap=(120, 60, 46))),
+    "r_front2": ("planks", dict(c0=(108, 142, 140), c1=(142, 176, 168), w=0.6, mode="h", gap=(74, 100, 100))),
+    "r_grey": sol((142, 118, 98), (188, 164, 138), 1.4), "r_cactus": sol((66, 128, 74), (122, 178, 96), 1.2),
+    "r_flower": sol((226, 82, 130), (255, 142, 176)), "r_mesa": sol((186, 92, 60), (224, 136, 86), 0.8),
+    "r_mesa2": sol((214, 146, 96), (244, 190, 134), 0.8), "r_sand": sol((206, 164, 108), (238, 202, 146), 0.8),
+    "r_pond": sol((62, 138, 160), (122, 194, 204), 0.6), "r_chili": sol((196, 34, 34), (246, 84, 54), 0.8),
+    "r_tumble": sol((158, 122, 72), (208, 172, 110), 1.4), "r_bone": sol((222, 206, 178), (252, 244, 222), 0.8),
+    "r_leather": sol((120, 66, 40), (172, 104, 62), 1.0), "r_rockw": sol((116, 98, 88), (170, 148, 130), 0.8),
     # wild wood
     "r_twist": sol((92, 66, 58), (150, 112, 86), 1.4), "r_moss": sol((74, 124, 52), (142, 188, 78), 1.6),
     "r_stem": sol((226, 208, 178), (252, 242, 220), 1.0), "r_cap": sol((184, 44, 60), (232, 84, 82), 0.7),
@@ -169,6 +180,483 @@ def rocks(s, key, spots, k=None):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Cattle trail
+# ---------------------------------------------------------------------------------------------------------------------
+def skull(k, at, q=1.0):
+    """A longhorn's skull, looking at -Y."""
+    x, y, z = at
+    k.lathe([(0, -0.95 * q), (0.26 * q, -0.85 * q), (0.3 * q, -0.35 * q), (0.52 * q, 0.2 * q), (0.42 * q, 0.6 * q), (0, 0.7 * q)], 10, "r_bone", M=Matrix.Translation(at) @ Matrix.Diagonal((1, 0.62, 1, 1)))
+    for e in (-1, 1):
+        ball(k, (x + e * 0.27 * q, y - 0.24 * q, z + 0.12 * q), 0.13 * q, "r_coal", 7, 4)
+        vine(k, [(x + e * 0.35 * q, y, z + 0.45 * q), (x + e * 1.1 * q, y, z + 0.5 * q), (x + e * 1.8 * q, y, z + 0.85 * q), (x + e * 2.0 * q, y, z + 1.4 * q)], [0.17 * q, 0.15 * q, 0.1 * q, 0.02 * q], "r_bone", 7)
+
+
+def saguaro(s, at, h, r, arms=((1, 0.42, 0.9), (-1, 0.58, 0.6)), flowers=True):
+    k, (x, y, z) = s.k, at
+
+    def column(pts, r):
+        pts, _ = smooth(pts, [r] * len(pts), 4)
+        n = 14
+        rings = []
+        up = V(0, 1, 0)
+        for i, p in enumerate(pts):
+            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            a = d.cross(up).normalized()
+            b = d.cross(a)
+            rings.append([p + (a * math.cos(TAU * j / n) + b * math.sin(TAU * j / n)) * r * (1.06 if j % 2 else 0.88) for j in range(n)])
+        end, d = pts[-1], (pts[-1] - pts[-2]).normalized()
+        for t, q in ((0.35, 0.86), (0.65, 0.55), (0.78, 0.15)):
+            rings.append([end + d * r * t + (p - end) * q for p in rings[len(pts) - 1]])
+        k.loft(rings, "r_cactus")
+        return end + d * r * 0.78
+    tops = [column([(x, y, z), (x, y, z + h * 0.5), (x, y, z + h - r * 0.8)], r)]
+    for e, at_, up_ in arms:
+        L = r * 2.5
+        z0 = z + h * at_
+        tops.append(column([(x + e * r * 0.5, y, z0), (x + e * L * 0.8, y, z0 + 0.05 * h), (x + e * L, y, z0 + 0.14 * h), (x + e * L, y, z0 + h * 0.14 + up_ * h * 0.3)], r * 0.62))
+    if flowers:
+        for t in tops:
+            for i in range(5):
+                a = TAU * i / 5
+                ball(k, (t.x + math.cos(a) * r * 0.22, t.y + math.sin(a) * r * 0.22, t.z), r * 0.17, "r_flower", 6, 4)
+            ball(k, (t.x, t.y, t.z + r * 0.06), r * 0.12, "r_gold", 6, 4)
+
+
+def lantern(s, at, q=1.0):
+    k, (x, y, z) = s.k, at
+    k.lathe([(0.3 * q, 0), (0.3 * q, 0.12 * q), (0.2 * q, 0.16 * q)], 8, "r_iron", at=at)
+    s.part("Glow").lathe([(0.2 * q, 0), (0.25 * q, 0.2 * q), (0.17 * q, 0.42 * q)], 8, "r_glow", at=(x, y, z + 0.15 * q))
+    k.lathe([(0.3 * q, 0), (0.2 * q, 0.14 * q), (0.08 * q, 0.26 * q), (0, 0.3 * q)], 8, "r_iron", at=(x, y, z + 0.56 * q))
+
+
+def trail_hurdle(s):
+    k = s.k
+    for x in (-2.15, 2.15):
+        for e in (-1, 1):
+            k.tube([(x, e * 0.75, 0), (x, -e * 0.32, 2.05)], [0.17, 0.14], "bark", 7)
+    k.tube([(-2.6, 0, 1.44), (2.6, 0, 1.44)], [0.22, 0.19], "bark", 8)
+    k.tube([(-2.2, 0.4, 0.75), (2.2, -0.4, 0.8)], [0.13, 0.12], "bark", 7)
+    skull(k, (0, -0.32, 1.25), 0.55)
+
+
+def trail_bale(s):
+    saguaro(s, (0, 0, 0), 4.1, 0.6)
+    saguaro(s, (1.6, 0.7, 0), 1.5, 0.36, ())
+    rocks(s, "r_mesa", ((-1.5, -0.7, 1.2), (1.4, -0.9, 0.9), (-1.2, 0.9, 0.8)))
+
+
+def trail_mud(s):
+    puddle(s, "r_pond", "r_sand", seed=3)
+    rocks(s, "r_mesa2", ((-2.0, 1.0, 0.7), (1.9, -1.5, 0.8), (1.5, 2.1, 0.5)))
+    for i in range(6):
+        x = -1.5 + 0.12 * i
+        s.k.tube([(x, -2.0 + 0.1 * (i % 3), 0.1), (x + 0.1 * (i - 3), -2.05, 1.0 + 0.16 * (i % 3))], [0.05, 0.015], "r_cactus", 4)
+
+
+def trail_boost(s):
+    k = s.k
+    vine(k, [(0.35, 0, 0.1), (-0.12, 0, 0.7), (-0.22, 0, 1.4), (0.05, 0, 2.05)], [0.03, 0.34, 0.5, 0.4], "r_chili", 12)
+    k.lathe([(0.46, -0.08), (0.42, 0.14), (0.14, 0.26), (0, 0.28)], 10, "r_cactus", M=along((0.05, 0, 2.05), (0.35, 0, 1)))
+    vine(k, [(0.12, 0, 2.25), (0.22, 0, 2.5), (0.5, 0, 2.72)], [0.1, 0.09, 0.1], "r_cactus", 7)
+    torus(s.part("Glow"), Matrix.Translation((-0.05, 0, 1.3)) @ Matrix.Rotation(0.3, 4, "Y"), 0.95, 0.06, "r_glow", 20, 5)
+
+
+def trail_rail(s):
+    k = s.k
+    k.tube([(-4.0, 0, 0), (-3.97, 0, 1.6), (-4.03, 0, 2.9)], [0.3, 0.26, 0.24], "bark", 8)
+    for z0, z1, r in ((2.3, 2.15, 0.17), (1.3, 1.42, 0.16), (0.55, 0.48, 0.14)):
+        k.tube([(-4.1, -0.16, z0), (0, -0.1, (z0 + z1) / 2 + 0.06), (4.1, -0.16, z1)], [r, r * 0.85, r], "r_grey", 7)
+    k.lathe([(0.31, 0), (0.33, 0.12), (0.31, 0.26)], 8, "rope", at=(-3.99, 0, 2.1), caps=False)
+
+
+def trail_arch(s):
+    k = s.k
+    for e in (-1, 1):
+        k.tube([(e * 10.6, 0, 0), (e * 10.5, 0, 6), (e * 10.55, 0, 13.6)], [0.75, 0.62, 0.55], "bark", 10)
+        k.tube([(e * 9.0, 0.9, 0), (e * 10.4, 0.1, 6.4)], [0.36, 0.28], "bark", 8)
+        for z in (12.3, 11.0):
+            k.lathe([(0.66, 0), (0.7, 0.2), (0.66, 0.44)], 10, "rope", at=(e * 10.53, 0, z), caps=False)
+        k.tube([(e * 7.0, 0, 12.7), (e * 10.4, 0, 9.4)], 0.28, "bark", 7)
+        rocks(s, "r_mesa", ((e * 11.6, -0.9, 1.8), (e * 9.6, -1.1, 1.3), (e * 10.8, 1.3, 1.6)))
+        saguaro(s, (e * 12.4, 0.6, 0), 4.4, 0.5, ((e, 0.45, 0.8),))
+        k.tube([(e * 9.4, -0.3, 10.4), (e * 8.6, -0.5, 10.6), (e * 8.6, -0.5, 9.9)], 0.07, "r_iron", 5)
+        lantern(s, (e * 8.6, -0.5, 8.9), 1.2)
+        k.tube([(e * 4.6, -0.55, 12.7), (e * 4.6, -0.75, 11.7)], 0.09, "r_iron", 5)
+    k.tube([(-12.2, 0, 12.6), (0, 0, 12.95), (12.2, 0, 12.6)], [0.5, 0.56, 0.5], "bark", 10)
+    skull(k, (0, -0.35, 14.4), 1.7)
+    sign(s, 10.6, key="r_plankh", frame="bark")
+
+
+def mesa(s, at, r, h, seed, layers=6):
+    k, (x, y, z) = s.k, at
+    rng = random.Random(seed)
+    z0, q = z, 1.0
+    for i in range(layers):
+        z1 = z0 + h / layers
+        a = ring(16, r * q, z0, 0.09, seed + i * 0.3, (x, y))
+        b = ring(16, r * q * rng.uniform(0.93, 1.02), z1, 0.09, seed + i * 0.3, (x, y))
+        k.loft([a, b], "r_mesa" if i % 2 == 0 else "r_mesa2", bevel=0.12)
+        z0, q = z1 - 0.02, q * rng.uniform(0.84, 0.95) if i < layers - 2 else q * 1.12
+
+
+def trail_decora(s):
+    mesa(s, (-0.4, 0.4, 0), 3.0, 9.6, 2, 7)
+    mesa(s, (2.6, -0.9, 0), 1.7, 4.6, 5, 4)
+    saguaro(s, (-2.8, -2.4, 0), 3.2, 0.42)
+    rocks(s, "r_mesa", ((0.4, -3.0, 1.7), (-3.4, 0.6, 1.5), (2.6, -2.9, 1.0)))
+
+
+def trail_decorb(s):
+    k = s.k
+    for x, y, z, r, a in ((0.5, 0, 0.55, 0.62, 0.2), (0.15, 0.1, 1.35, 0.5, -0.5), (1.0, 0.05, 1.4, 0.46, 0.5), (0.95, -0.25, 0.45, 0.45, 0.9), (0.55, 0.05, 2.05, 0.36, 0.0)):    # prickly pear
+        M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, "Y") @ Matrix.Diagonal((0.85, 0.32, 1.1, 1))
+        ball(k, (0, 0, 0), r, "r_cactus", 10, 6, 1.0, M)
+    for x, z in ((0.0, 1.9), (0.3, 1.95), (1.2, 1.95), (0.55, 2.5), (0.75, 2.4)):
+        ball(k, (x, 0, z), 0.12, "r_flower", 6, 4)
+    rng = random.Random(4)                                   # and a tumbleweed
+    c = V(-1.15, -0.4, 0.8)
+    for i in range(16):
+        R = Matrix.Translation(c) @ Matrix.Rotation(rng.uniform(0, 6), 4, "Z") @ Matrix.Rotation(rng.uniform(0, 3), 4, "X")
+        torus(k, R, 0.78 * rng.uniform(0.7, 1.0), 0.035, "r_tumble", 11, 3, rng.uniform(0.75, 1))
+    rocks(s, "r_mesa2", ((-0.2, 0.9, 0.9), (1.6, 0.7, 0.7)))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Main street
+# ---------------------------------------------------------------------------------------------------------------------
+def barrel(k, M, r=0.85, h=2.0):
+    k.lathe([(r * 0.8, 0), (r * 0.96, h * 0.27), (r, h * 0.5), (r * 0.96, h * 0.73), (r * 0.8, h)], 14, "r_plank", M=M)
+    for t, q in ((0.12, 0.89), (0.33, 0.99), (0.67, 0.99), (0.88, 0.89)):
+        k.lathe([(r * q - 0.02, h * t - 0.07), (r * q + 0.05, h * t - 0.07), (r * q + 0.05, h * t + 0.07), (r * q - 0.02, h * t + 0.07)], 14, "r_iron", M=M, closed=True)
+
+
+def town_hurdle(s):
+    k = s.k
+    for x in (-2.2, 2.2):
+        k.box((0.42, 0.42, 2.0), (x, 0, 1.0), "r_plank", 0.06)
+        k.lathe([(0.3, 0), (0.32, 0.12), (0, 0.32)], 8, "r_red", at=(x, 0, 1.98))
+        k.beam((x - math.copysign(0.1, x), 0, 0.7), (x - math.copysign(0.8, x), 0, 1.4), 0.2, 0.2, (0, 1, 0), "r_plank", 0.04)
+    k.tube([(-2.5, 0, 1.45), (2.5, 0, 1.45)], 0.19, "bark", 8)
+    # A saddle thrown over the bar
+    prof = [(-0.75, 0.62), (-0.66, 1.3), (-0.3, 1.66), (0, 1.72), (0.3, 1.66), (0.66, 1.3), (0.75, 0.62)]
+    k.loft([[V(x, y * f, z + d) for y, z in prof] + [V(x, y * f * 0.86, z + d - 0.13) for y, z in reversed(prof)] for x, f, d in ((-0.62, 0.9, 0.1), (-0.3, 1.0, 0.02), (0.25, 1.0, 0.02), (0.62, 0.9, 0.16))], "r_leather")
+    k.lathe([(0.09, 0), (0.08, 0.2), (0.17, 0.26), (0, 0.32)], 8, "r_leather", at=(-0.5, 0, 1.76))
+    for x in (-1.5, 1.5):
+        torus(k, Matrix.Translation((x, 0, 1.2)) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Diagonal((1.2, 0.7, 1, 1)), 0.4, 0.06, "rope", 12, 5)
+
+
+def town_bale(s):
+    k = s.k
+    barrel(k, Matrix.Translation((-1.05, 0.1, 0)))
+    barrel(k, Matrix.Translation((1.05, 0.1, 0)))
+    barrel(k, Matrix.Translation((0, 0, 2.02)), 0.82, 1.9)
+    k.box((1.1, 1.0, 1.0), (0.15, -1.15, 0.5), "r_plankh", 0.05, rz=0.25)
+    k.prism([(-0.5, 3.35), (0.5, 3.35), (0.5, 2.6), (-0.5, 2.6)], -0.92, -0.84, "r_bone", axis="Y")
+    for e in (-1, 1):                                        # XX
+        for t in (-0.22, 0.22):
+            k.beam((t - 0.15, -0.95, 2.97 - 0.2 * e), (t + 0.15, -0.95, 2.97 + 0.2 * e), 0.07, 0.04, (0, -1, 0), "r_coal", 0)
+
+
+def town_mud(s):
+    puddle(s, "r_pond", "r_leather", seed=8)
+    k = s.k
+    for i, y in enumerate((-0.9, 0.0, 0.9)):
+        k.box((3.9, 0.6, 0.12), (0.1 * (i - 1), y * 1.4, 0.22), "r_plankh", 0.03, rz=0.09 * (i - 1))
+    k.beam((-1.4, -1.6, 0.17), (-1.3, 1.6, 0.17), 0.3, 0.08, (0, 0, 1), "r_plank", 0.02)
+    k.beam((1.4, -1.6, 0.17), (1.3, 1.6, 0.17), 0.3, 0.08, (0, 0, 1), "r_plank", 0.02)
+
+
+def town_boost(s):
+    k = s.k
+    n = 18
+    pts = [(math.sin(t) * 0.98, 0, 1.35 - math.cos(t) * 1.08) for t in [math.radians(-148 + 296 * i / (n - 1)) for i in range(n)]]
+    k.loft([[V(p[0], 0, p[2]) + d * a + V(0, b, 0) for a, b in ((-0.24, -0.15), (0.24, -0.15), (0.24, 0.15), (-0.24, 0.15))]
+            for p in pts for d in [(V(p[0], 0, p[2]) - V(0, 0, 1.35)).normalized()]], "r_gold")
+    g = s.part("Glow")
+    for t in (-105, -70, -35, 0, 35, 70, 105):
+        a = math.radians(t)
+        ball(g, (math.sin(a) * 0.98, 0, 1.35 - math.cos(a) * 1.08), 0.19, "r_glow", 7, 4)
+
+
+def town_roller(s):
+    k = s.k
+    R = Matrix.Rotation(math.pi / 2, 4, "X")
+    for y in (-0.95, 0.95):
+        M = Matrix.Translation((0, y, 1.9)) @ R
+        k.lathe([(1.58, -0.17), (1.82, -0.17), (1.82, 0.17), (1.58, 0.17)], 24, "r_plank", M=M, closed=True)
+        k.lathe([(1.82, -0.19), (1.9, -0.19), (1.9, 0.19), (1.82, 0.19)], 24, "r_iron", M=M, closed=True)
+        k.lathe([(0.34, -0.26), (0.42, 0), (0.34, 0.26)], 10, "r_red", M=M)
+        for i in range(10):
+            a = TAU * i / 10
+            d = V(math.cos(a), 0, math.sin(a))
+            c = V(0, y, 1.9)
+            k.tube([c + d * 0.3, c + d * 1.6], [0.11, 0.09], "r_front", 6)
+    k.tube([(0, -1.35, 1.9), (0, 1.35, 1.9)], 0.17, "bark", 8)
+
+
+def town_rail(s):
+    k = s.k
+    k.lathe([(0.34, 0), (0.34, 0.3), (0.22, 0.42), (0.27, 1.0), (0.2, 1.8), (0.33, 2.1), (0.33, 2.5), (0, 2.56)], 8, "r_white", at=(-4.0, 0, 0))
+    lantern(s, (-4.0, 0, 2.5), 0.75)
+    k.box((7.6, 0.4, 0.16), (0, 0, 2.2), "r_front", 0.04)
+    k.box((7.6, 0.2, 0.16), (0, 0, 0.55), "r_white", 0.03)
+    for i in range(4):
+        x = -2.85 + i * 1.9
+        for e in (-1, 1):
+            k.beam((x - 0.86, 0, 1.38 - 0.74 * e), (x + 0.86, 0, 1.38 + 0.74 * e), 0.13, 0.12, (0, 1, 0), "r_white", 0.02)
+        if i:
+            k.box((0.18, 0.2, 1.6), (x - 0.95, 0, 1.38), "r_white", 0.03)
+
+
+def shopfront(s, x, w, h, key, y=0.0, depth=2.6, door=True):
+    """A narrow building with a tall false front, facing -Y."""
+    k, g = s.k, s.part("Glow")
+    k.box((w * 0.92, depth, h * 0.72), (x, y + depth / 2, h * 0.36), key, 0.05)
+    k.prism([(x - w / 2, 0), (x + w / 2, 0), (x + w / 2, h * 0.84), (x + w * 0.3, h * 0.84), (x + w * 0.3, h * 0.94), (x + w * 0.14, h), (x - w * 0.14, h), (x - w * 0.3, h * 0.94), (x - w * 0.3, h * 0.84), (x - w / 2, h * 0.84)],
+            y - 0.3, y, key, axis="Y", bevel=0.04)
+    k.box((w + 0.4, 0.7, 0.26), (x, y - 0.2, h * 0.845), "r_white", 0.05)
+    k.box((w * 0.66, 0.5, 0.22), (x, y - 0.2, h * 0.945), "r_white", 0.05)
+    k.beam((x, y - 0.25, h * 0.53), (x, y - 1.6, h * 0.46), w + 0.3, 0.16, (0, -0.2, 1), "shingle", 0.03)    # awning
+    for e in (-1, 1):
+        k.box((0.2, 0.2, h * 0.46), (x + e * w * 0.44, y - 1.45, h * 0.23), "r_white", 0.03)
+        g.box((w * 0.24, 0.12, h * 0.13), (x + e * w * 0.24, y - 0.33, h * 0.68), "r_glow", 0)
+        k.box((w * 0.3, 0.14, 0.14), (x + e * w * 0.24, y - 0.38, h * 0.605), "r_white", 0.02)
+        k.box((w * 0.3, 0.14, 0.14), (x + e * w * 0.24, y - 0.38, h * 0.755), "r_white", 0.02)
+        k.box((0.08, 0.14, h * 0.15), (x + e * w * 0.24, y - 0.4, h * 0.68), "r_white", 0)
+        if door:                                             # swing doors
+            k.box((w * 0.17, 0.1, h * 0.17), (x + e * w * 0.095, y - 0.4, h * 0.19), "r_plank", 0.03)
+    k.box((w * 0.44, 0.1, h * 0.34), (x, y - 0.32, h * 0.17), "r_coal", 0)
+    k.box((w + 0.3, 1.7, 0.24), (x, y - 0.85, 0.12), "deck", 0.04)
+
+
+def town_arch(s):
+    k = s.k
+    shopfront(s, -11.4, 4.0, 14.2, "r_front")
+    shopfront(s, 11.4, 4.0, 14.2, "r_front2")
+    k.box((19.4, 0.6, 0.6), (0, 0.1, 13.0), "timber", 0.08)
+    k.box((19.4, 0.5, 0.4), (0, 0.1, 9.3), "timber", 0.06)
+    for i in range(12):                                      # bunting
+        x = -8.8 + i * 1.6
+        k.prism([(x - 0.7, 9.15), (x + 0.7, 9.15), (x, 8.2)], -0.05, 0.05, ("r_red", "r_white", "r_gem")[i % 3], axis="Y")
+    for x in (-7.2, 7.2):
+        k.beam((x - 1.8, 0.1, 9.5), (x + 1.8, 0.1, 12.8), 0.35, 0.35, (0, 1, 0), "timber", 0.05)
+        k.beam((x + 1.8, 0.12, 9.5), (x - 1.8, 0.12, 12.8), 0.35, 0.3, (0, 1, 0), "timber", 0.05)
+    star(k, Matrix.Translation((0, -0.1, 14.7)) @ Matrix.Rotation(math.pi / 2, 4, "X"), 1.7, 0.4, "r_gold")
+    for i in range(5):
+        a = TAU * i / 5
+        ball(k, (math.sin(a) * 1.75, -0.1, 14.7 + math.cos(a) * 1.75), 0.24, "r_gold", 8, 5)
+    for i in range(8):
+        ball(s.part("Glow"), (-7.7 + i * 2.2, -0.35, 13.45), 0.26, "r_glow", 7, 5)
+    sign(s, 11.15, key="r_front", frame="r_white", y=-0.5)
+
+
+def town_decora(s):
+    """The town's water tower."""
+    k = s.k
+    for a in range(4):
+        x, y = (1 if a % 2 else -1), (1 if a // 2 else -1)
+        k.beam((x * 2.5, y * 2.5, 0), (x * 1.8, y * 1.8, 6.4), 0.5, 0.5, (0, 1, 0), "timber_v", 0.06)
+    for z0, z1, q0, q1 in ((0.7, 3.0, 2.42, 2.17), (3.3, 5.8, 2.14, 1.87)):
+        for e in (-1, 1):
+            for f in (-1, 1):
+                k.beam((-q0 * f, e * q0, z0), (q1 * f, e * q1, z1), 0.24, 0.16, (0, 1, 0), "timber", 0.03)
+                k.beam((e * q0, -q0 * f, z0), (e * q1, q1 * f, z1), 0.24, 0.16, (1, 0, 0), "timber", 0.03)
+    k.lathe([(3.1, 0), (3.1, 0.3)], 16, "deck", at=(0, 0, 6.3))
+    k.lathe([(2.5, 0), (2.62, 1.9), (2.5, 3.9)], 18, "r_plank", at=(0, 0, 6.6))
+    for z in (0.35, 1.4, 2.5, 3.5):
+        k.lathe([(2.55, -0.09), (2.72, -0.09), (2.72, 0.09), (2.55, 0.09)], 18, "r_iron", at=(0, 0, 6.6 + z), closed=True)
+    k.lathe([(0, 0.0), (3.1, 0), (1.5, 1.1), (0, 1.9)], 16, "shingle", at=(0, 0, 10.5))
+    ball(k, (0, 0, 12.5), 0.24, "r_red", 8, 5)
+    vine(k, [(0, -2.5, 7.2), (0, -3.3, 7.1), (0, -3.5, 6.2)], [0.26, 0.24, 0.24], "r_iron", 8)
+    for i in range(12):
+        k.box((0.9, 0.1, 0.1), (2.75 - i * 0.03, 0, 0.6 + i * 0.52), "r_grey", 0.02)
+    for y in (-0.45, 0.45):
+        k.tube([(2.85, y, 0), (2.4, y, 6.9)], 0.07, "r_grey", 5)
+    barrel(k, Matrix.Translation((-0.6, -1.0, 0)))
+    k.box((1.5, 1.3, 1.2), (1.0, -0.8, 0.6), "r_plankh", 0.05, rz=0.3)
+
+
+def town_decorb(s):
+    k = s.k
+    k.box((0.36, 0.36, 4.0), (0.6, 0.4, 2.0), "timber_v", 0.05)
+    k.beam((0.6, 0.4, 3.7), (-0.5, 0.0, 3.7), 0.2, 0.2, (0, 0, 1), "timber", 0.03)
+    k.tube([(-0.45, 0.0, 3.7), (-0.45, 0.0, 3.4)], 0.04, "r_iron", 4)
+    lantern(s, (-0.45, 0.0, 2.65), 0.95)
+    barrel(k, Matrix.Translation((-0.6, 0.5, 0)), 0.72, 1.7)
+    k.box((1.3, 1.1, 1.0), (0.8, -0.6, 0.5), "r_plankh", 0.05, rz=-0.2)
+    k.box((0.8, 0.8, 0.7), (0.75, -0.55, 1.35), "r_plankh", 0.05, rz=0.35)
+    s.rock((1.2, 0.7, 0.6), (-0.6, -0.8, 0), "burlap")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Gold mine
+# ---------------------------------------------------------------------------------------------------------------------
+def pickaxe(k, at, a, L=2.6):
+    M = Matrix.Translation(at) @ Matrix.Rotation(a, 4, "Y")
+    k.tube([M @ V(0, 0, -L / 2), M @ V(0, 0, L / 2)], L * 0.045, "oak", 7)
+    k.tube(*smooth([M @ V(-L * 0.42, 0, L * 0.26), M @ V(-L * 0.2, 0, L * 0.42), M @ V(0, 0, L * 0.46), M @ V(L * 0.2, 0, L * 0.42), M @ V(L * 0.42, 0, L * 0.26)], [L * 0.01, L * 0.05, L * 0.07, L * 0.05, L * 0.01]), "r_iron", 6)
+
+
+def nuggets(k, at, r, n, seed):
+    rng = random.Random(seed)
+    for i in range(n):
+        a, q = rng.uniform(0, TAU), math.sqrt(rng.random())
+        w = rng.uniform(0.22, 0.42) * r
+        puff(k, (at[0] + math.cos(a) * q * r, at[1] + math.sin(a) * q * r, at[2] + (1 - q * q) * r * 0.5), w, "r_gold", i, 0.8, 6, 4)
+
+
+def mine_hurdle(s):
+    k = s.k
+    for x in (-2.2, 2.2):
+        k.box((0.5, 0.5, 1.85), (x, 0, 0.92), "timber_v", 0.07)
+        rocks(s, "r_rockw", ((x * 1.1, -0.5, 0.8), (x * 0.95, 0.55, 0.7)))
+        lantern(s, (x, 0, 1.83), 0.75)
+    n = 10
+    for i in range(n):                                       # a striped barrier
+        x = -2.0 + 4.0 * (i + 0.5) / n
+        k.box((4.0 / n + 0.005, 0.24, 0.5), (x, -0.06, 1.35), "r_gold" if i % 2 else "r_coal", 0)
+    k.tube([(-2, 0, 0.7), (2, 0, 0.7)], 0.1, "r_iron", 6)
+
+
+def mine_bale(s):                                           # a cart that jumped the rails
+    k = s.k
+    k.loft([[V(sx * w, sy * d, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, d, z in ((1.35, 0.8, 0.85), (1.9, 1.15, 2.5))], "r_iron", bevel=0.05)
+    for z, w, d in ((2.5, 2.0, 1.25), (1.0, 1.5, 0.95)):
+        for e in (-1, 1):
+            k.box((w * 2, 0.16, 0.24), (0, e * d, z), "r_grey", 0.03)
+            k.box((0.16, d * 2, 0.24), (e * w, 0, z), "r_grey", 0.03)
+    for x in (-0.95, 0.95):
+        for y in (-0.95, 0.95):
+            k.cyl(0.48, 0.16, (x, y - 0.08, 0.48), "r_coal", 12, "Y")
+            k.cyl(0.16, 0.26, (x, y - 0.13, 0.48), "r_gold", 8, "Y")
+        k.tube([(x, -1, 0.48), (x, 1, 0.48)], 0.1, "r_iron", 6)
+    nuggets(k, (0, 0, 2.5), 1.35, 26, 3)
+    puff(k, (0.1, 0, 3.2), 0.75, "r_gold", 7, 0.9, 7, 5)
+    ball(s.part("Glow"), (-0.55, -0.6, 3.25), 0.16, "r_glow", 6, 4)
+    ball(s.part("Glow"), (0.7, -0.5, 3.35), 0.13, "r_glow", 6, 4)
+
+
+def mine_mud(s):
+    puddle(s, "r_pond", "r_rockw", seed=5, wob=0.1)
+    g = s.part("Glow")
+    for x, y, r in ((-0.8, 0.8, 0.14), (0.5, -0.6, 0.18), (0.9, 1.2, 0.12), (-0.4, -1.4, 0.15), (0.1, 0.3, 0.11), (-1.1, -0.3, 0.1)):
+        ball(g, (x, y, 0.13), r, "r_glow", 6, 4, 0.6)
+    k = s.k                                                  # someone left their pan
+    k.lathe([(0.34, 0.0), (0.62, 0.2), (0.66, 0.2), (0.36, -0.04), (0, -0.04)], 14, "r_iron", M=Matrix.Translation((1.5, -1.7, 0.2)) @ Matrix.Rotation(0.25, 4, "X"))
+    rocks(s, "r_rockw", ((-2.0, 1.3, 0.8), (2.0, 0.8, 0.6), (-1.5, -2.1, 0.7)))
+
+
+def mine_boost(s):
+    k, g = s.k, s.part("Glow")
+    puff(k, (0, 0, 1.25), 0.72, "r_gold", 3, 1.15, 8, 6)
+    puff(k, (0.42, 0.05, 1.75), 0.42, "r_gold", 5, 1.0, 7, 5)
+    puff(k, (-0.4, 0, 0.8), 0.4, "r_gold", 9, 1.0, 7, 5)
+    for x, z, r in ((0.75, 2.35, 0.3), (-0.8, 1.9, 0.24), (0.75, 0.75, 0.2)):    # twinkles
+        for a in range(4):
+            d = V(math.cos(a * math.pi / 2), 0, math.sin(a * math.pi / 2))
+            cone(g, V(x, -0.1, z), d, r, r * 0.26, "r_glow", 4)
+
+
+def mine_roller(s):
+    k, c = s.k, V(0, 0, 1.9)
+    puff(k, c, 1.78, "r_rockw", 12, 1.0, 11, 8)
+    for i in range(16):
+        z = 1 - 2 * (i + 0.5) / 16
+        a, q = i * 2.39996, math.sqrt(1 - z * z)
+        d = V(q * math.cos(a), q * math.sin(a), z)
+        spike(k, c + d * 1.45, d, 0.42, 0.24, "r_gold" if i % 3 else "r_rockw", 5)
+
+
+def mine_rail(s):
+    k = s.k
+    k.box((0.55, 0.55, 2.7), (-4.0, 0, 1.35), "timber_v", 0.08)
+    k.lathe([(0.42, 0), (0.42, 0.1), (0.36, 0.2)], 8, "r_iron", at=(-4.0, 0, 1.9), caps=False)
+    lantern(s, (-4.0, 0, 2.68), 0.7)
+    for z in (0.9, 2.05):                                    # old track for rails, sleepers for pickets
+        k.box((7.5, 0.16, 0.14), (0, -0.12, z), "r_iron", 0.02)
+        k.box((7.5, 0.3, 0.07), (0, -0.12, z + 0.09), "r_grey", 0.02)
+    for i in range(6):
+        k.box((0.42, 0.2, 2.0 + 0.16 * ((i * 5) % 3)), (-3.05 + i * 1.22, 0.08, 1.25), "timber_v", 0.05, rz=0.03 * (i % 3 - 1))
+    rocks(s, "r_rockw", ((-3.7, -0.5, 0.8), (1.0, 0.4, 0.6)))
+
+
+def mine_arch(s):
+    k = s.k
+    for e in (-1, 1):
+        k.beam((e * 10.4, 0, 0), (e * 9.9, 0, 13.0), 1.2, 1.2, (0, 1, 0), "timber_v", 0.14)
+        k.beam((e * 9.9, -0.1, 9.2), (e * 7.0, -0.1, 12.5), 0.7, 0.7, (0, 1, 0), "timber", 0.1)
+        for i, (x, y, w, h) in enumerate(((12.2, 0.4, 4.0, 6.4), (11.7, -1.0, 2.8, 3.0), (13.0, -0.8, 2.6, 4.0), (9.5, 1.2, 2.2, 2.0), (12.4, 0.9, 3.0, 9.0))):
+            s.rock((w, w * 0.8, h), (e * x, y, 0), "r_rockw")
+        for x, y, z in ((11.4, -1.6, 2.4), (12.5, -1.5, 3.7), (12.0, -1.2, 5.4)):
+            puff(k, (e * x, y, z), 0.45, "r_gold", x, 0.8, 7, 5)
+        lantern(s, (e * 8.3, -0.6, 9.4), 1.3)
+        k.tube([(e * 8.3, -0.6, 10.5), (e * 8.3, -0.3, 11.2)], 0.06, "r_iron", 4)
+        crystals_gold(s, (e * 9.3, -1.5, 0), 2.0, 0.34, 4, 5 + e)
+        for z in (3.4, 7.0):
+            k.box((1.5, 1.5, 0.4), (e * (10.4 - z * 0.038), 0, z), "r_iron", 0.05)
+    k.beam((-12.0, 0, 13.3), (12.0, 0, 13.3), 1.3, 1.3, (0, 1, 0), "timber", 0.14)
+    k.beam((-11.2, 0.1, 14.3), (11.2, 0.1, 14.3), 1.0, 0.7, (0, 1, 0), "timber", 0.1)
+    pickaxe(k, (0, -0.5, 16.0), 0.75, 4.6)
+    pickaxe(k, (0, -0.75, 16.0), -0.75, 4.6)
+    ball(s.part("Glow"), (0, -1.0, 16.0), 0.5, "r_glow", 10, 6)
+    sign(s, 11.3, key="r_plankh", frame="r_iron", y=-0.95)
+
+
+def crystals_gold(s, at, h, r, n, seed=1):
+    rng = random.Random(seed)
+    spike(s.part("Glow"), at, (0.05, -0.05, 1), h, r, "r_glow", 6)
+    for i in range(n):
+        a = TAU * i / n + rng.uniform(-0.3, 0.3)
+        spike(s.k, V(*at) + V(math.cos(a) * r * 0.9, math.sin(a) * r * 0.9, 0), (math.cos(a) * 0.55, math.sin(a) * 0.55, 1), h * rng.uniform(0.45, 0.75), r * 0.75, "r_gold", 6)
+
+
+def mine_decora(s):
+    """The headframe over the shaft, with its winding wheel."""
+    k = s.k
+    for e in (-1, 1):
+        for y in (-1.3, 1.3):
+            k.beam((e * 2.3, y * 1.25, 0), (e * 1.0, y, 9.0), 0.5, 0.5, (0, 1, 0), "timber_v", 0.07)
+        for z0, z1 in ((0.8, 3.8), (4.2, 7.0)):
+            q0, q1 = 2.3 - 1.3 * z0 / 9, 2.3 - 1.3 * z1 / 9
+            k.beam((-e * q0, -1.55, z0), (e * q1, -1.45, z1), 0.26, 0.2, (0, 1, 0), "timber", 0.03)
+        k.beam((e * 1.0, -1.7, 9.0), (e * 1.0, 1.7, 9.0), 0.5, 0.45, (0, 0, 1), "timber", 0.06)
+    for z in (0.4, 4.0, 7.2):
+        q = 2.3 - 1.3 * z / 9 + 0.35
+        for y in (-1.5, 1.5):
+            k.beam((-q, y, z), (q, y, z), 0.36, 0.3, (0, 1, 0), "timber", 0.05)
+    M = Matrix.Translation((0, 0, 9.9)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    k.lathe([(1.3, -0.14), (1.55, -0.2), (1.55, 0.2), (1.3, 0.14)], 20, "r_iron", M=M, closed=True)
+    k.cyl(0.28, 2.6, (0, -1.3, 9.9), "r_iron", 8, "Y")
+    for i in range(6):
+        a = TAU * i / 6
+        k.tube([(0, 0, 9.9), (math.cos(a) * 1.4, 0, 9.9 + math.sin(a) * 1.4)], 0.09, "r_iron", 5)
+    k.tube([(1.5, 0, 9.9), (1.5, 0, 6), (1.0, 0, 1.4)], 0.06, "rope", 5)
+    k.beam((-2.3, 0, 11.4), (0, 0, 12.4), 3.8, 0.2, (-0.4, 0, 1), "shingle", 0.04)
+    k.beam((2.3, 0, 11.4), (0, 0, 12.4), 3.8, 0.2, (0.4, 0, 1), "shingle", 0.04)
+    for e in (-1, 1):
+        for y in (-1.3, 1.3):
+            k.box((0.3, 0.3, 2.7), (e * 1.6, y, 10.3), "timber_v", 0.04)
+    k.lathe([(1.7, 0), (1.7, 0.7), (1.3, 0.7), (1.3, 0.1), (0, 0.1)], 10, "drystone", at=(0, 0, 0))
+    nuggets(k, (3.0, -1.8, 0.2), 1.1, 14, 5)
+    rocks(s, "r_rockw", ((-3.0, -1.7, 2.0), (3.2, 1.2, 2.2), (-2.8, 1.8, 1.6)))
+    lantern(s, (0, -1.7, 4.3), 1.2)
+
+
+def mine_decorb(s):
+    k = s.k
+    s.rock((2.6, 2.2, 1.9), (-0.4, 0.4, 0), "r_rockw")
+    crystals_gold(s, (-0.8, -0.8, 0), 1.7, 0.28, 5, 3)
+    for x, y, z in ((-0.2, -0.75, 1.0), (-1.4, -0.1, 0.9), (0.4, -0.3, 1.5)):
+        puff(k, (x, y, z), 0.3, "r_gold", x, 0.8, 6, 4)
+    k.box((1.2, 0.9, 0.8), (1.2, -0.7, 0.4), "r_plankh", 0.04, rz=-0.2)    # a crate of dynamite
+    for i in range(6):
+        x, y = 0.95 + (i % 3) * 0.27, -0.85 + (i // 3) * 0.3
+        k.lathe([(0.12, 0), (0.12, 0.62)], 7, "r_red", at=(x, y, 0.7))
+        k.tube([(x, y, 1.3), (x + 0.05, y, 1.5)], 0.025, "rope", 4)
+    pickaxe(k, (1.7, 0.4, 1.0), -0.35, 2.3)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Wild wood
 # ---------------------------------------------------------------------------------------------------------------------
 def wood_hurdle(s):
@@ -210,6 +698,21 @@ def wood_boost(s):
     k.lathe([(0.6, 1.5), (0.78, 1.55), (0.8, 1.78), (0.62, 2.08), (0.3, 2.26), (0, 2.3)], 14, "r_twist")
     vine(k, [(0, 0, 2.2), (0.04, 0, 2.5), (0.2, 0, 2.75)], [0.13, 0.1, 0.12], "r_twist")
     torus(s.part("Glow"), Matrix.Translation((0, 0, 1.52)), 0.72, 0.07, "r_glow", 16, 5)
+
+
+def wood_roller(s):                                         # a slice of a fallen giant
+    k, M = s.k, Matrix.Translation((0, 0, 1.9)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    k.lathe([(1.7, -1.5), (1.84, -1.1), (1.76, 0), (1.86, 1.1), (1.7, 1.5)], 16, "r_twist", M=M)
+    for y in (-1.5, 1.5):
+        e = math.copysign(1, y)
+        k.lathe([(1.62, 0), (1.62, 0.05), (0, 0.08)], 16, "endgrain", M=Matrix.Translation((0, y, 1.9)) @ Matrix.Rotation(-e * math.pi / 2, 4, "X"))
+        for q in (0.5, 1.0, 1.4):
+            torus(k, Matrix.Translation((0, y + e * 0.07, 1.9)) @ Matrix.Rotation(math.pi / 2, 4, "X"), q, 0.035, "r_twist", 16, 3)
+    for i in range(7):
+        a = i * 0.9
+        ball(k, (math.cos(a) * 1.62, -1.0 + (i * 0.7) % 2.0, 1.9 + math.sin(a) * 1.62), 0.32, "r_moss", 8, 5)
+    for a, y in ((0.7, -0.5), (2.6, 0.4), (4.6, -0.2)):
+        ball(s.part("Glow"), (math.cos(a) * 1.72, y, 1.9 + math.sin(a) * 1.72), 0.17, "r_glow", 7, 4)
 
 
 def wood_rail(s):
@@ -857,13 +1360,13 @@ def pieces(pack):
     for look in PACKS[pack]:
         for piece in PIECES:
             fn = globals().get("%s_%s" % (look.lower(), piece.lower()))
-            if fn:                                          # nothing rolls in the wild wood
+            if fn:                                          # nothing rolls on the cattle trail
                 out["Race_%s_%s" % (look, piece)] = fn
     return out
 
 
 def build_model(pack, name):
-    fns = P.ZONES[pack]
+    fns = WP.PROPS[pack]
     site = P.Site(900 + list(fns).index(name[3:]) * 7)
     fns[name[3:]](site)
     out = {n: kit.to_object(n) for n, kit in site.kits.items()}
@@ -878,14 +1381,15 @@ def build_model(pack, name):
 
 
 for pack in PACKS:
-    P.ZONES[pack] = pieces(pack)
+    WP.PROPS[pack] = pieces(pack)
 WP.build_model = build_model
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Pictures: each look laid out like a corner of its course
 # ---------------------------------------------------------------------------------------------------------------------
-GROUND = {"Wood": ((104, 84, 58), (74, 124, 62)), "Ice": ((112, 170, 200), (150, 168, 188)), "Lava": ((82, 70, 74), (70, 46, 44)),
+GROUND = {"Trail": ((196, 150, 98), (222, 186, 128)), "Town": ((146, 109, 76), (176, 138, 98)), "Mine": ((118, 102, 93), (136, 112, 94)),
+          "Wood": ((104, 84, 58), (74, 124, 62)), "Ice": ((112, 170, 200), (150, 168, 188)), "Lava": ((82, 70, 74), (70, 46, 44)),
           "Castle": ((150, 144, 156), (112, 104, 122)), "Space": ((74, 58, 128), (36, 28, 74))}
 
 

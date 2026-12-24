@@ -10,11 +10,11 @@
 -- Requests:
 --   TrainBegin  { kind, station }        -> { token, seed, tier }
 --   TrainStep   { token, tick, inputs }  -> pay
---   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, totalStat, levelsGained }
+--   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, levelsGained }
 --   TrainCancel { token }
 --   TrainSetTier { kind, tier }          admins only: switch to any tier, free
 -- inputs is { tick, input, tick, input, ... } since the last request; tick is how
--- far the client has got. pay is { gained, statGained, level, atLimit }.
+-- far the client has got. pay is { gained, level, atLimit }.
 --
 --   TrainingService.Finished   BindableEvent: (player, kind, tier, result)
 
@@ -45,7 +45,6 @@ type Round = {
 	began: number,
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
-	totalStat: number,
 	levelsGained: number,
 }
 
@@ -129,7 +128,6 @@ local function begin(player: Player, payload: any): any
 		began = os.clock(),
 		paid = 0,
 		total = 0,
-		totalStat = 0,
 		levelsGained = 0,
 	}
 	rounds[player] = round
@@ -187,13 +185,11 @@ local function pay(player: Player, round: Round): any
 	local award = LevelService.award(player, round.kind, Config.fullXp(round.kind, round.tier) * math.max(0, share - round.paid))
 	round.paid = share
 	round.total += award.gained or 0
-	round.totalStat += award.statGained or 0
 	round.levelsGained += award.levelsGained or 0
 	return {
 		ok = true,
 		noStateChange = true, -- award has already pushed it
 		gained = award.gained or 0,
-		statGained = award.statGained,
 		level = award.level,
 		atLimit = award.atLimit == true,
 	}
@@ -228,7 +224,6 @@ local function finish(player: Player, payload: any): any
 	reply.result = result
 	reply.stars = Config.stars(result)
 	reply.total = round.total
-	reply.totalStat = if reply.statGained then round.totalStat else nil
 	reply.levelsGained = round.levelsGained
 	return reply
 end
