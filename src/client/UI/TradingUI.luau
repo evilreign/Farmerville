@@ -551,13 +551,13 @@ function TradingUI.openOrders(anchor: BasePart?)
 			local pane = C.scroll({
 				Name = "Pane",
 				Position = UDim2.fromOffset(28, 64),
-				Size = UDim2.new(1, -56, 1, -64 - 148),
+				Size = UDim2.new(1, -48, 1, -64 - 148), -- 8 wider than the notes, for the stars on their corners
 				CanvasSize = UDim2.fromOffset(0, NOTES_HEIGHT),
 				AutomaticCanvasSize = Enum.AutomaticSize.None,
 				ScrollBarImageColor3 = Colors.woodEdge,
 				Parent = board,
 			})
-			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, 0, 0, NOTES_HEIGHT), Parent = pane })
+			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, NOTES_HEIGHT), Parent = pane })
 			local refreshNotes: { () -> () } = {}
 			local shownWindow: number? = nil
 			local function refresh()
