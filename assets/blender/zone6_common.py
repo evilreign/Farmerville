@@ -1329,7 +1329,7 @@ class Animal:
 			if clip == "Startle":
 				if max(np.abs(V[0] - stand).max(), np.abs(V[-1] - stand).max()) > 0.12:
 					errors.append("Startle: does not start and end in the standing pose")
-				if max(lows) < self.START_AIR:
+				if self.START_AIR and max(lows) < self.START_AIR:
 					errors.append(f"Startle: never leaves the ground ({max(lows):.2f})")
 			if clip == "Graze" and self.SNOUT_Y is not None:
 				z = [c[rest[:, 1] > self.SNOUT_Y][:, 2].min() for c in V]

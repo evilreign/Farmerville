@@ -410,8 +410,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 130, strength = 158 },
-		eyes = { left = Vector3.new(-0.253, 0.733, 0.111), right = Vector3.new(0.253, 0.733, 0.111), radius = 0.075, restLeft = Vector3.new(-0.253, 0.111, -0.733), restRight = Vector3.new(0.253, 0.111, -0.733) },
-		neck = { centre = Vector3.new(-0.003, -0.205, -0.003), axis = Vector3.new(0.017, 0.997, 0.07), radius = 0.337, noose = 0.371, restCentre = Vector3.new(-0.003, -0.003, 0.205), restAxis = Vector3.new(0.017, 0.07, -0.997) },
+		eyes = { left = Vector3.new(-0.253, 0.758, 0.111), right = Vector3.new(0.253, 0.758, 0.111), radius = 0.075, restLeft = Vector3.new(-0.253, 0.111, -0.758), restRight = Vector3.new(0.253, 0.111, -0.758) },
+		neck = { centre = Vector3.new(-0.004, -0.206, -0.009), axis = Vector3.new(0.016, 0.993, 0.12), radius = 0.296, noose = 0.325, restCentre = Vector3.new(-0.004, -0.009, 0.206), restAxis = Vector3.new(0.016, 0.12, -0.993) },
 		clipIds = {},
 	},
 	Gorilla = {
@@ -432,8 +432,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 166, strength = 150 },
-		eyes = { left = Vector3.new(-0.245, 0.666, 0.197), right = Vector3.new(0.245, 0.666, 0.197), radius = 0.075, restLeft = Vector3.new(-0.245, 0.217, -0.66), restRight = Vector3.new(0.245, 0.217, -0.66) },
-		neck = { centre = Vector3.new(0, -0.291, -0.184), axis = Vector3.new(0, 0.818, 0.576), radius = 0.534, noose = 0.587, restCentre = Vector3.new(0, -0.192, 0.286), restAxis = Vector3.new(0, 0.6, -0.8) },
+		eyes = { left = Vector3.new(-0.217, 0.727, 0.195), right = Vector3.new(0.217, 0.727, 0.195), radius = 0.075, restLeft = Vector3.new(-0.217, 0.217, -0.721), restRight = Vector3.new(0.217, 0.217, -0.721) },
+		neck = { centre = Vector3.new(0, -0.291, -0.185), axis = Vector3.new(0, 0.818, 0.576), radius = 0.477, noose = 0.524, restCentre = Vector3.new(0, -0.193, 0.285), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
 	},
 	Tiger = {
@@ -443,8 +443,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 168, strength = 162 },
-		eyes = { left = Vector3.new(-0.298, 0.812, 0.241), right = Vector3.new(0.298, 0.812, 0.241), radius = 0.0915, restLeft = Vector3.new(-0.298, 0.265, -0.804), restRight = Vector3.new(0.298, 0.265, -0.804) },
-		neck = { centre = Vector3.new(0, -0.505, -0.316), axis = Vector3.new(0, 0.818, 0.576), radius = 0.646, noose = 0.710, restCentre = Vector3.new(0, -0.331, 0.496), restAxis = Vector3.new(0, 0.6, -0.8) },
+		eyes = { left = Vector3.new(-0.265, 0.886, 0.238), right = Vector3.new(0.265, 0.886, 0.238), radius = 0.0915, restLeft = Vector3.new(-0.265, 0.265, -0.878), restRight = Vector3.new(0.265, 0.265, -0.878) },
+		neck = { centre = Vector3.new(0, -0.506, -0.315), axis = Vector3.new(0, 0.818, 0.576), radius = 0.572, noose = 0.630, restCentre = Vector3.new(0, -0.33, 0.496), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
 	},
 	-- Savannah, Zone 7 (assets/blender/zone7_common.py)
