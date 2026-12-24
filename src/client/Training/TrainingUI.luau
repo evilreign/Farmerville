@@ -111,6 +111,7 @@ export type SignUp = {
 	onUpgrade: () -> (),
 	onAuto: (on: boolean) -> (),
 	onClose: () -> (),
+	onCycle: ((step: number) -> ())?, -- admins: look at another tier
 }
 
 -- Returns the function that closes it.
@@ -135,11 +136,19 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	local function tierRow(y: number, title: string, tier: any): Frame
 		local row = C.inset({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 76), Parent = body })
 		C.label({ Text = title, FontFace = Fonts.heading, TextSize = 20, Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -190, 0, 26), Parent = row })
-		C.label({ Text = string.format("Up to %d XP a %s", tier.value, text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
+		C.label({ Text = string.format("Up to %s XP a %s", Util.commas(tier.value), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
 		return row
 	end
 	local mine = tierRow(134, now.name, now)
-	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.textDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(160, 24), Parent = mine })
+	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.textDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, if o.onCycle then 0.25 else 0.5, 0), Size = UDim2.fromOffset(160, 24), Parent = mine })
+	local cycle = o.onCycle
+	if cycle then
+		for i, step in { -1, 1 } do
+			C.button({ text = if step < 0 then "<" else ">", textSize = 22, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, if i == 1 then -70 else -12, 1, -8), Size = UDim2.fromOffset(52, 36), Parent = mine, onClick = function()
+				cycle(step)
+			end })
+		end
+	end
 	if after then
 		local row = tierRow(218, after.name, after)
 		local _, buy = C.button({
@@ -173,16 +182,20 @@ end
 -------------------------------------------------------------------------------
 -- During a round: auto on or off, a way out, and what you have earned so far
 -------------------------------------------------------------------------------
-export type Overlay = { root: Frame, gained: (text: string, total: string) -> (), destroy: () -> () }
+export type Overlay = { root: Frame, gained: (text: string, total: string) -> (), reset: () -> (), destroy: () -> () }
 
+-- Auto and Leave stay up from the first round to the last. They take the middle of
+-- the bottom of the screen: 24 to 96 pixels up, 440 wide.
 function TrainingUI.overlay(kind: Config.Kind, auto: boolean, onAuto: (on: boolean) -> (), onLeave: () -> ()): Overlay
 	local gui, root = C.screen("TrainingOverlay", 45)
-	autoButton({ textSize = 19, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 60), Size = UDim2.fromOffset(130, 50), Parent = root }, auto, onAuto)
-	C.button({ text = "Leave", textSize = 17, style = "neutral", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 120), Size = UDim2.fromOffset(130, 42), Parent = root, onClick = onLeave })
-	local total = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 172), Size = UDim2.fromOffset(200, 32), Parent = root })
-	total.TextXAlignment = Enum.TextXAlignment.Right
+	autoButton({ textSize = 30, radius = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 30, 1, -24), Size = UDim2.fromOffset(250, 72), Parent = root }, auto, onAuto)
+	C.button({ text = "Leave", textSize = 30, radius = 18, style = "neutral", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 44, 1, -24), Size = UDim2.fromOffset(176, 72), Parent = root, onClick = onLeave })
+	local total = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.fromOffset(300, 32), Parent = root })
 	return {
 		root = root,
+		reset = function()
+			total.Text = ""
+		end,
 		gained = function(text, sum)
 			total.Text = sum
 			-- Floats up beside the player.

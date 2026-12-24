@@ -98,12 +98,15 @@ Upgrades.LINES = {
 		effect = "Up to %s Speed XP a race",
 		color = Color3.fromRGB(96, 170, 230),
 		tiers = {
-			{ name = "Clucky's Farm Run", cost = 0, value = 12 },
-			{ name = "Mossbeak's Wild Wood", cost = 500, value = 15 },
-			{ name = "Frostfeather's Glacier", cost = 1000, value = 20 },
-			{ name = "Magmaclaw's Volcano", cost = 2000, value = 26 },
-			{ name = "Hydracluck's Castle", cost = 3500, value = 34 },
-			{ name = "Cosmocluck's Galaxy", cost = 5500, value = 44 },
+			{ name = "Clucky's Farm Run", cost = 0, value = 20 },
+			{ name = "Dusty's Cattle Trail", cost = 500, value = 40 },
+			{ name = "Sheriff Strut's Main Street", cost = 1000, value = 80 },
+			{ name = "Nugget's Gold Mine", cost = 2000, value = 160 },
+			{ name = "Mossbeak's Wild Wood", cost = 3500, value = 320 },
+			{ name = "Frostfeather's Glacier", cost = 5500, value = 640 },
+			{ name = "Magmaclaw's Volcano", cost = 20000, value = 1280 },
+			{ name = "Hydracluck's Castle", cost = 60000, value = 2560 },
+			{ name = "Cosmocluck's Galaxy", cost = 180000, value = 5120 },
 		},
 	},
 	{
@@ -114,12 +117,15 @@ Upgrades.LINES = {
 		effect = "Up to %s Strength XP a ride",
 		color = Color3.fromRGB(222, 96, 70),
 		tiers = {
-			{ name = "Rusty Bucker", cost = 0, value = 12 },
-			{ name = "Saloon Bronco", cost = 500, value = 15 },
-			{ name = "Iron Longhorn", cost = 1000, value = 20 },
-			{ name = "Midnight Outlaw", cost = 2000, value = 26 },
-			{ name = "Molten Diablo", cost = 3500, value = 34 },
-			{ name = "Thunder Titan", cost = 5500, value = 44 },
+			{ name = "Barrel Buck", cost = 0, value = 20 },
+			{ name = "Rusty Bucker", cost = 500, value = 40 },
+			{ name = "Ranch Hereford", cost = 1000, value = 80 },
+			{ name = "Saloon Bronco", cost = 2000, value = 160 },
+			{ name = "Rodeo Champion", cost = 3500, value = 320 },
+			{ name = "Iron Longhorn", cost = 5500, value = 640 },
+			{ name = "Midnight Outlaw", cost = 20000, value = 1280 },
+			{ name = "Molten Diablo", cost = 60000, value = 2560 },
+			{ name = "Thunder Titan", cost = 180000, value = 5120 },
 		},
 	},
 } :: { Line }
@@ -135,13 +141,21 @@ Upgrades.SAVED = { "pasture", "lasso", "boots", "race", "bull" }
 
 export type Tiers = { [string]: number }
 
+-- The race and the bull had six tiers before they had nine. A save from then keeps
+-- the look it paid for: old tier -> new tier. `layout` tells the two apart.
+local LAYOUT = 2
+local MOVED: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
+
 -- A valid copy of saved tiers. Anything missing or broken is tier 1.
 function Upgrades.clean(raw: any): Tiers
-	local out: Tiers = {}
+	local out: Tiers = { layout = LAYOUT }
+	local old = type(raw) == "table" and raw.layout ~= LAYOUT
 	for _, id in Upgrades.SAVED do
 		local tier = if type(raw) == "table" then raw[id] else nil
 		if type(tier) ~= "number" or tier ~= tier then
 			tier = 1
+		elseif old and MOVED[id] and tier > 1 then
+			tier = MOVED[id][math.clamp(math.floor(tier), 1, 6)]
 		end
 		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
 	end

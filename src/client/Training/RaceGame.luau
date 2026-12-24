@@ -132,8 +132,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 				model:PivotTo(spot * CFrame.new(0, 1.2 + math.sin(clock * 3 + i) * 0.3, 0) * CFrame.Angles(0, clock * 2.4, 0))
 			elseif o.kind == "roller" and not hitAt then
 				local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
-				-- It faces you, so its left is your right.
-				model:PivotTo(at(o.s, across) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, ROLLER_RADIUS, 0) * CFrame.Angles(0, 0, across / ROLLER_RADIUS) * CFrame.new(0, -ROLLER_RADIUS, 0))
+				-- It faces you, so its right is the outside: it turns the way it goes.
+				model:PivotTo(at(o.s, across) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, ROLLER_RADIUS, 0) * CFrame.Angles(0, 0, -across / ROLLER_RADIUS) * CFrame.new(0, -ROLLER_RADIUS, 0))
 			elseif hitAt and o.kind ~= "mud" then
 				local t = math.min((clock - hitAt) / 0.5, 1)
 				local spot = at(o.s + t * 6, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
@@ -231,7 +231,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			height = 4 * JUMP_HEIGHT * t * (1 - t)
 		end
 		local spot = at(s, Layout.laneOffset(lane))
-		local lean = (sim.lane - sim.lanePos) * -0.35
+		local lean = (sim.lane - sim.lanePos) * 0.35
 		session:stand(spot * CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0), if sim.tick > 0 and not sim.done then spot.LookVector * sim.v else nil)
 		if rooster then
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
