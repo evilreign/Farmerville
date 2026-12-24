@@ -26,8 +26,8 @@ type Look = { clip: string, burstAt: number, color: Color3, title: string, line:
 
 -- burstAt matches the clip's Burst marker.
 local LOOKS: { [string]: Look } = {
-	speed = { clip = "LevelUp_Speed", burstAt = 1.08, color = Color3.fromRGB(96, 190, 255), title = "LEVEL UP!", line = "Speed %d", size = 1 },
-	strength = { clip = "LevelUp_Strength", burstAt = 0.46, color = Color3.fromRGB(255, 132, 84), title = "LEVEL UP!", line = "Strength %d", size = 1 },
+	speed = { clip = "LevelUp_Speed", burstAt = 1.08, color = Color3.fromRGB(96, 190, 255), title = "LEVEL UP!", line = "Speed level %d", size = 1 },
+	strength = { clip = "LevelUp_Strength", burstAt = 0.46, color = Color3.fromRGB(255, 132, 84), title = "LEVEL UP!", line = "Strength level %d", size = 1 },
 	rebirth = { clip = "LevelUp_Strength", burstAt = 0.46, color = Color3.fromRGB(255, 212, 84), title = "REBORN!", line = "Rebirth %d", size = 1.7 },
 }
 local ORDER = { "rebirth", "strength", "speed" }
