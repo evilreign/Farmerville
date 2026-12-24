@@ -115,9 +115,9 @@ flares on the big moments.
 ### Sounds
 
 The whistle, the draw sting and the wind are original, made by
-`assets/audio/make_standoff_audio.py` (files in `assets/audio`). Upload the
-three `.ogg` files in Studio and paste their ids into
-`src/shared/Chase/SoundIds.luau`. Until then the chase plays silently.
+`assets/audio/make_standoff_audio.py` (files in `assets/audio`). They are
+uploaded, and their ids are in `src/shared/Chase/SoundIds.luau`. If you change
+one, upload the new `.ogg` and paste its id there. An id of 0 skips that sound.
 
 Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks one of two sprint styles. The tug cuts between

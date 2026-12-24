@@ -739,9 +739,10 @@ function WorldBuilder.verifyTerrain(): { string }
 			for z0 = -half, half - 256, 256 do
 				local region = Region3.new(Vector3.new(x0, -24, z0), Vector3.new(x0 + 256, 16, z0 + 256))
 				local mats = terrain:ReadVoxels(region, 4)
-				for _, plane in mats do
-					for _, row in plane do
-						for _, m in row do
+				-- ipairs: the array ReadVoxels returns also holds a Size field.
+				for _, plane in ipairs(mats) do
+					for _, row in ipairs(plane) do
+						for _, m in ipairs(row) do
 							if m == M.Water then
 								water += 1
 							end
