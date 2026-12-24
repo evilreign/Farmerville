@@ -24,8 +24,8 @@ everywhere.
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
-   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 8 water files (6 troughs,
-   the bucket and the farm well), 3 portal files (`Portal_Arch`,
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 12 water files (6 troughs,
+   the bucket and 5 wells), 3 portal files (`Portal_Arch`,
    `Stall_Tickets`, `NPC_Tickets`) and 14 World 1 files.
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
    creek was removed); skip them, or delete them from
@@ -116,7 +116,8 @@ How the village/market assets are used:
 
 ## Water assets
 
-`assets/Water` holds the farm well, the plastic bucket and the six shop troughs
+`assets/Water` holds the five wells (`Well_Farm` is tier 1, then `Well_Brick`,
+`Well_Copper`, `Well_Marble`, `Well_Golden`), the plastic bucket and the six shop troughs
 (made by `assets/blender/water.py`). Until they are imported, simple part-built
 versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its

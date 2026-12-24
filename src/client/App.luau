@@ -101,7 +101,7 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if not result then
 		return
 	end
-	local model = Placement.placedModelFrom(result.Instance)
+	local model, plot = Placement.placedModelFrom(result.Instance)
 	if not model then
 		return
 	end
@@ -109,7 +109,13 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if Placement.isFence(model) then
 		EnclosurePopup.show(model, viewportPos)
 	elseif model == Placement.barnModelFrom(result.Instance) then
-		EnclosurePopup.showBarn(model, viewportPos)
+		local well = model:FindFirstChild("Well")
+		if well and result.Instance:IsDescendantOf(well) then
+			local mine = plot ~= nil and plot:GetAttribute("PlotId") == State.current.plotId
+			EnclosurePopup.showWell(well, viewportPos, mine)
+		else
+			EnclosurePopup.showBarn(model, viewportPos)
+		end
 	end
 end
 
@@ -168,8 +174,9 @@ function App.start(player: Player?)
 	end)
 	BuildMode.Changed:Connect(function(active)
 		Hud.setBuildActive(active)
-		-- E rotates in build mode, so it must not also fill buckets or open shops
-		ProximityPromptService.Enabled = not active
+		-- while E turns an item, it must not also fill buckets or open shops (BuildMode
+		-- keeps this up to date from here on)
+		ProximityPromptService.Enabled = not BuildMode.usesE()
 		if active then
 			EnclosurePopup.hide()
 			AnimalPanel.hide()

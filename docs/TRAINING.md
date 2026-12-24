@@ -47,6 +47,10 @@ Each player sees the course they own, and nobody else's: `RaceLook.luau` hides t
 you upgrade, the change runs round the track from the start line while the camera flies over. Names,
 colours and ground are in `src/shared/Training/RaceThemes.luau`.
 
+No grass blades grow under the race course or the bull yard, because they would stick up through an
+upgraded course's ground and the bulls' mats. `Training.clearBlades` turns the Grass there into
+LeafyGrass (same colour, no blades) at every server start, so an older bake doesn't need redoing.
+
 Course level also makes the rooster faster and the rows harder (`RoosterRace.TIERS`).
 
 Admins get two arrows on the sign-up card that switch to any course or bull for free (`TrainSetTier`).

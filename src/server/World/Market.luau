@@ -1102,7 +1102,10 @@ local function stallBack(stall: Model, frame: CFrame, parent: Instance)
 			end
 		end
 	end
-	local base = frame * CFrame.new(0, 0, back + 1.2) * CFrame.Angles(0, PI, 0)
+	-- Turned to face the stall's back wall (owner's request: they stood the
+	-- wrong way round as imported). One split from a pack is already right.
+	local turn = if template:GetAttribute("FrontFixed") then CFrame.Angles(0, PI, 0) else CFrame.identity
+	local base = frame * CFrame.new(0, 0, back + 1.2) * turn
 	local m = spawnAsset(template, base, parent, "StallBack", 12.5)
 	m:SetAttribute("FV_NoSnap", true)
 end

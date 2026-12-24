@@ -215,7 +215,7 @@ local function play(part: BasePart, kind: Config.Kind, station: number)
 	end
 	stay.overlay.destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
-	ProximityPromptService.Enabled = not BuildMode.active
+	ProximityPromptService.Enabled = not BuildMode.usesE()
 	playing = false
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)

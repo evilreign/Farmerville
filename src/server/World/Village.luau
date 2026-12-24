@@ -2213,7 +2213,11 @@ function Village.build(parent: Instance?): Folder
 				-- lowest ground under the footprint so no corner floats. Brought
 				-- to its design size if it is far off, then scaled by kind.scale.
 				local k = fitScale(template, max(kind.designHx, kind.designHz) * 2) * kind.scale
-				m = spawnAsset(template, CF(c.x, gmin - 0.1, c.z) * flat.Rotation, F.buildings, kind.name, k)
+				-- Imported buildings stood back to front (owner's request), so
+				-- they get half a turn on top of spawnAsset's; one split from a
+				-- pack is already right.
+				local turn = if template:GetAttribute("FrontFixed") then CFrame.identity else ANG(0, pi, 0)
+				m = spawnAsset(template, CF(c.x, gmin - 0.1, c.z) * flat.Rotation * turn, F.buildings, kind.name, k)
 				m:SetAttribute("FV_Building", true)
 				if kindName == "windmill" then
 					tagSpin(m, "Blades", 18)

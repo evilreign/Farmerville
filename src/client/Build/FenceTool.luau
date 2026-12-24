@@ -416,7 +416,7 @@ function FenceTool:click()
 		if closed then
 			-- the pen is closed: stop chaining
 			self:endChain()
-			notify("Pen closed! It has a gate, so you can walk in and out.", "success")
+			notify("Pen closed! Walk up to its gate to open it.", "success")
 		else
 			self.start = b
 			self.startMarker.CFrame = CFrame.new(b + Vector3.new(0, 0.4, 0))
