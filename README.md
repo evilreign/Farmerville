@@ -62,7 +62,7 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ### Admin panel
 
-Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 
