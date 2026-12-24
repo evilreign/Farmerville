@@ -53,6 +53,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
+| Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Click any fence | Pop-up with the pen's size in units |
 
 In Studio a **Dev: +100k coins** button appears for testing.
@@ -73,6 +74,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Training grounds** (`docs/TRAINING.md`): two minigames west of the market. Pull stumps for Strength, race a rooster for Speed.
+- **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).
 - **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 

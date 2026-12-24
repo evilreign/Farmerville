@@ -25,6 +25,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; the level is the stat
   upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
@@ -58,6 +59,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets coins and levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
+| `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
@@ -156,12 +158,17 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
+| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good |
+| `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Water`, `Food`, `Grow` (seconds of
 growth; these three update every 5 seconds), `Penned` and `Loose`. A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
+
+The Player attribute `HeldGood` is the key of the good in the player's hand, or nil. Server code
+changes goods with `GoodsService.count`, `add` and `take`.
 
 ## Training minigames (docs/TRAINING.md)
 

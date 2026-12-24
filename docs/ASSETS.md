@@ -15,7 +15,7 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops` and `assets/World1`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops`, `assets/Goods` and `assets/World1`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Portal_…`, `Trough_…`,
@@ -192,6 +192,17 @@ and 4 buckets.
 
 Until then the stalls, shopkeepers and gear are simple shapes built from parts. The script
 is `assets/blender/upgrade_shops.py`.
+
+## What the animals give
+
+One file, `assets/Goods/FarmPack_Goods.glb`, with one texture. It is a pack like the ones above
+and holds 15 models, one for each species: milk, wool, eggs, feathers, hair, truffles and slime.
+They are the pictures in the inventory's Goods tab, and what a player holds.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
+
+Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
 ## Lasso rope
 

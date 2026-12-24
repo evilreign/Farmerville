@@ -1,9 +1,10 @@
--- The player's inventory: everything bought but not placed, and the animals
--- caught, shown against the inside of a bag.
+-- The player's inventory: everything bought but not placed, the animals caught
+-- and what they gave, shown against the inside of a bag.
 --   Inventory.open() / Inventory.toggle()
 --   Inventory.setPlaceHandler(fn(itemId))   called by the Place buttons
 --   Inventory.setAnimalPlaceHandler(fn(uid))   the same for animals; they have
 --                                              no Place button until it is set
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -11,14 +12,19 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
+local GoodsCard = require(script.Parent.GoodsCard)
 local BagBackground = require(script.Parent.BagBackground)
 local Viewport = require(script.Parent.Viewport)
+local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
+local Goods = require(Shared.Config.Goods)
 local Rarity = require(Shared.Config.Rarity)
+local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local Good = require(Shared.Models.Good)
 
 local Inventory = {}
 local WINDOW_NAME = "Inventory"
@@ -35,7 +41,7 @@ function Inventory.setAnimalPlaceHandler(fn: (string) -> ())
 end
 
 -- The tabs across the top. Every item category belongs to exactly one of them.
-type Tab = { name: string, icon: () -> Model?, categories: { string }, animals: boolean? }
+type Tab = { name: string, icon: () -> Model?, categories: { string }, animals: boolean?, goods: boolean? }
 local group: ({ string }) -> Model
 local TABS: { Tab } = {
 	{
@@ -45,6 +51,14 @@ local TABS: { Tab } = {
 		end,
 		categories = {},
 		animals = true,
+	},
+	{
+		name = "Goods",
+		icon = function()
+			return Good.build("cow_milk")
+		end,
+		categories = {},
+		goods = true,
 	},
 	{
 		name = "Fences",
@@ -85,6 +99,7 @@ local TAB_HEIGHT = 122
 
 local EMPTY_ITEMS = "Nothing here yet. Visit the farmers market shops to stock up! (Press K to go there.)"
 local EMPTY_ANIMALS = "No animals yet. Walk up to a wild one in the meadows and catch it!"
+local EMPTY_GOODS = "Nothing collected yet. Keep an animal on your farm until it's ready, then walk up and press E."
 
 local CATEGORY_ORDER = { Fence = 1, Water = 2, Feeder = 3, Food = 4, Landscaping = 5, Decoration = 6 }
 
@@ -121,6 +136,30 @@ function Inventory.baggedAnimals()
 			table.insert(out, rec)
 		end
 	end
+	return out
+end
+
+-- What the animals gave: the order of the list, the biggest size first.
+function Inventory.ownedGoods(): { { key: string, count: number } }
+	local out = {}
+	for key, count in State.current.goods do
+		if Goods.parse(key) and (tonumber(count) or 0) > 0 then
+			table.insert(out, { key = key, count = count })
+		end
+	end
+	local function rank(key: string): number
+		local good, class = Goods.parse(key)
+		local size = #AnimalInfo.SIZE_CLASSES + 1
+		for i, info in AnimalInfo.SIZE_CLASSES do
+			if info.id == class then
+				size = i
+			end
+		end
+		return (good :: any).order * 10 + size
+	end
+	table.sort(out, function(a, b)
+		return rank(a.key) < rank(b.key)
+	end)
 	return out
 end
 
@@ -199,7 +238,7 @@ local function tabRow(parent: Frame, viewportGroup: string, onSelect: (Tab) -> (
 			Name = "Label",
 			Text = tab.name,
 			FontFace = Fonts.bodyHeavy,
-			TextSize = 19,
+			TextSize = if #TABS > 4 then 17 else 19,
 			TextColor3 = Theme.ButtonText,
 			TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -228,7 +267,7 @@ end
 
 local function contents(tab: Tab)
 	local animals = if tab.animals then Inventory.baggedAnimals() else {}
-	return animals, Inventory.ownedItems(tab.categories)
+	return animals, Inventory.ownedItems(tab.categories), if tab.goods then Inventory.ownedGoods() else {}
 end
 
 local lastTab: Tab? = nil
@@ -239,8 +278,8 @@ local function startTab(): Tab
 		return lastTab
 	end
 	for _, tab in TABS do
-		local animals, owned = contents(tab)
-		if #animals + #owned > 0 then
+		local animals, owned, goods = contents(tab)
+		if #animals + #owned + #goods > 0 then
 			return tab
 		end
 	end
@@ -285,7 +324,7 @@ function Inventory.open()
 				Parent = panel,
 			})
 			local current = startTab()
-			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item id or animal uid
+			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item id, animal uid or "good/" and its key
 			local tooltip = AnimalCard.tooltip(content)
 
 			local scroll = C.scroll({ Name = "Grid", Size = UDim2.fromScale(1, 1), ScrollBarImageColor3 = CREAM, Parent = content })
@@ -310,8 +349,17 @@ function Inventory.open()
 				Parent = content,
 			})
 
+			local player = Players.LocalPlayer
+			local function onHold(key: string)
+				if player:GetAttribute("HeldGood") == key then
+					Net.call("HoldGood", {})
+				elseif Net.call("HoldGood", { key = key }).ok then
+					win.close()
+				end
+			end
+
 			local function refresh()
-				local animals, owned = contents(current)
+				local animals, owned, goods = contents(current)
 				local seen = {}
 				for i, entry in owned do
 					local id = entry.item.id
@@ -357,6 +405,19 @@ function Inventory.open()
 					card.api.set(rec)
 					card.holder.LayoutOrder = i
 				end
+				for i, entry in goods do
+					local id = "good/" .. entry.key
+					seen[id] = true
+					local card = cards[id]
+					if not card then
+						local holder, api = GoodsCard.create(entry.key, { group = win.group, count = entry.count, Parent = scroll, onHold = onHold })
+						card = { holder = holder, api = api }
+						cards[id] = card
+					end
+					card.api.setCount(entry.count)
+					card.api.setHeld(player:GetAttribute("HeldGood") == entry.key)
+					card.holder.LayoutOrder = i
+				end
 				for id, card in cards do
 					if not seen[id] then
 						tooltip.hide(card.holder)
@@ -364,8 +425,8 @@ function Inventory.open()
 						cards[id] = nil
 					end
 				end
-				empty.Text = if current.animals then EMPTY_ANIMALS else EMPTY_ITEMS
-				empty.Visible = #owned + #animals == 0
+				empty.Text = if current.animals then EMPTY_ANIMALS elseif current.goods then EMPTY_GOODS else EMPTY_ITEMS
+				empty.Visible = #owned + #animals + #goods == 0
 			end
 
 			local select = tabRow(panel, win.group, function(tab)
@@ -376,6 +437,7 @@ function Inventory.open()
 			end)
 			select(current)
 			win.maid:give(State.Changed:Connect(refresh))
+			win.maid:give(player:GetAttributeChangedSignal("HeldGood"):Connect(refresh))
 		end,
 	})
 end

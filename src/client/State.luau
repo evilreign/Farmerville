@@ -28,6 +28,7 @@ export type PlayerState = {
 	barnTier: number,
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
+	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
@@ -79,6 +80,7 @@ State.current = {
 	barnTier = 1,
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
+	goods = {},
 	tickets = {},
 	ticketsOnSale = {},
 	worlds = {},
@@ -109,6 +111,7 @@ local function sanitize(raw: any): PlayerState
 			items = if type(rotation.items) == "table" then rotation.items else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
+		goods = if type(s.goods) == "table" then s.goods else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
