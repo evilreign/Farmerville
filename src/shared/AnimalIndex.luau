@@ -57,14 +57,26 @@ function AnimalIndex.record(caught: Caught, variant: string, size: number)
 	sizes[section] = (sizes[section] or 0) + 1
 end
 
--- A clean copy of a saved index. Animals the player owns always count, which
--- also fills in the ones caught before the index existed.
+-- Marks every variant as caught at every size, keeping higher counts.
+function AnimalIndex.fill(caught: Caught, variants: { string })
+	for _, variant in variants do
+		local sizes = caught[variant] or {}
+		caught[variant] = sizes
+		for _, section in AnimalIndex.SECTIONS do
+			sizes[section.id] = math.max(sizes[section.id] or 0, 1)
+		end
+	end
+end
+
+-- A clean copy of a saved index. A save from before the index existed starts
+-- with the animals the player owns. Any later save is taken as it is, so an
+-- index an admin has cleared stays clear.
 function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
 	local out: Caught = {}
-	for _, animal in owned do
-		AnimalIndex.record(out, animal.variant, animal.size)
-	end
 	if type(raw) ~= "table" then
+		for _, animal in owned do
+			AnimalIndex.record(out, animal.variant, animal.size)
+		end
 		return out
 	end
 	for variant, sizes in raw do
@@ -76,7 +88,7 @@ function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
 			if type(n) == "number" and n >= 1 and n < math.huge then
 				local mine = out[variant] or {}
 				out[variant] = mine
-				mine[section.id] = math.max(mine[section.id] or 0, math.floor(n))
+				mine[section.id] = math.floor(n)
 			end
 		end
 	end

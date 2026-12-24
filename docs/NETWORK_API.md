@@ -25,7 +25,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
-  index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau); the client shows admins everything
+  index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; the level is the stat
   upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
@@ -55,6 +55,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, `"upgrades"` or `"training"` (`Upgrades.luau`), or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
+| `AdminClearIndex` | `{}` admins only, empties your animal index | – |
+| `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
 | `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets coins and levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |

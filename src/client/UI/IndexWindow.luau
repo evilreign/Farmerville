@@ -1,6 +1,7 @@
 -- The animal index: every kind of animal in the game, with a section for each
 -- size (Shared/AnimalIndex.luau). Kinds the player has caught at that size are
--- shown in colour, the rest as dark shapes. Admins see all of it filled in.
+-- shown in colour, the rest as dark shapes. Admins can clear or max out their
+-- own index from the admin panel.
 --   IndexWindow.open() / IndexWindow.toggle()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -79,14 +80,14 @@ local function createCard(parent: Instance, variant: string, order: number, grou
 	holder.Parent = parent
 
 	local function set(count: number, section: number)
-		local shown = count > 0 or State.current.isAdmin
+		local shown = count > 0
 		lit.Visible = shown
 		unlit.Visible = not shown
 		preview.ImageColor3 = if shown then Color3.new(1, 1, 1) else SHADOW
 		preview.ImageTransparency = if shown then 0 else 0.25
 		local fill = SMALLEST_VIEW + (LARGEST_VIEW - SMALLEST_VIEW) * (section - 1) / math.max(#AnimalIndex.SECTIONS - 1, 1)
 		preview.Size = UDim2.fromScale(fill, fill)
-		status.Text = if count > 0 then "Caught " .. Util.commas(count) elseif shown then "Admin view" else "Not caught yet"
+		status.Text = if shown then "Caught " .. Util.commas(count) else "Not caught yet"
 		status.TextColor3 = if shown then Colors.leafDeep else Colors.textDim
 		if border then
 			local class = AnimalCard.CLASS_COLORS[AnimalIndex.SECTIONS[section].id]
@@ -202,7 +203,7 @@ function IndexWindow.open()
 				for i, section in AnimalIndex.SECTIONS do
 					local found = 0
 					for _, variant in variants do
-						if State.current.isAdmin or AnimalIndex.count(caught, variant, section.id) > 0 then
+						if AnimalIndex.count(caught, variant, section.id) > 0 then
 							found += 1
 						end
 					end

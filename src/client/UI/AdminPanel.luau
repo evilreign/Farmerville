@@ -116,6 +116,13 @@ function AdminPanel.init()
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
 	end)
 
+	action(7, "Max out my index", "AdminFillIndex", function(result)
+		return string.format("All %d animals filled in at every size.", result.count)
+	end)
+	action(8, "Clear my index", "AdminClearIndex", function()
+		return "Your animal index is empty."
+	end)
+
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
 		fly.setStyle(if flying then "gold" else "neutral")
