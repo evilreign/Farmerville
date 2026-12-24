@@ -63,7 +63,7 @@ local AnimationInfo: { [string]: Info } = {
 		groundSpeed = 13.46,
 		markers = {{ name = "FootR", time = 0 }, { name = "FootL", time = 0.3 }},
 		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
-		note = "Sprint variation, anime ninja run: ~40 degree lean, both arms swept straight back.",
+		note = "Sprint variation: ~40 degree lean, chin forward, the same arm pump.",
 	},
 	Chase_Boost = {
 		length = 0.42,

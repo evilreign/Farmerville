@@ -30,6 +30,7 @@ local SWING_RADIUS = 1.1
 local SWING_HEIGHT = 1.0 -- above the hand
 local THROW_TIME = 0.26
 local THROW_ARC = 3.2
+local MIN_NOOSE = 0.17 -- smallest noose radius, so a chicken's still shows round its neck
 
 -- Where the noose sits on the animal: a function giving the centre and the
 -- neck's axis (ring normal) right now, and the ring radius. Everything grows
@@ -69,12 +70,23 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 		local axis = (measured.axis :: Vector3).Unit
 		local r = (if type(measured.noose) == "number" then measured.noose else measured.radius * 1.1) :: number
 		local hb = head :: Bone
+		-- Prefer the rest-pose offsets (from the Head bone's position, in the
+		-- model's own axes): they don't depend on which way the importer
+		-- turned the bone, so they hold for every import of the animal. Turn
+		-- them into the bone's frame once, from its rest pose.
+		if typeof(measured.restCentre) == "Vector3" and typeof(measured.restAxis) == "Vector3" then
+			local rest = hb.WorldCFrame
+			local model = animal:GetPivot()
+			local s = scale
+			centre = rest:PointToObjectSpace(rest.Position + model:VectorToWorldSpace(measured.restCentre * s)) / s
+			axis = rest:VectorToObjectSpace(model:VectorToWorldSpace((measured.restAxis :: Vector3).Unit))
+		end
 		return function(): (Vector3, Vector3)
 			local cf = hb.TransformedWorldCFrame
 			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
 			local dir: Vector3 = cf:VectorToWorldSpace(axis)
 			return at, dir
-		end, r * scale
+		end, math.max(r * scale, MIN_NOOSE)
 	end
 	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
@@ -100,7 +112,8 @@ function Lasso.handOf(character: Model): () -> Vector3?
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	return function()
 		if hand and hand:IsA("BasePart") and hand.Parent then
-			return (hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.4, 0)).Position
+			-- Through the fist, not off the fingertips.
+			return (hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.05, 0)).Position
 		end
 		local root = character:FindFirstChild("HumanoidRootPart")
 		return if root and root:IsA("BasePart") then root.Position else nil
@@ -117,6 +130,10 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 	loop:setVisible(false)
 	local neck, neckRadius = Lasso.neckOf(animal)
 	local hand = Lasso.handOf(character)
+	-- A small animal gets a thinner rope, so its noose reads as a loop.
+	local thick = math.clamp(neckRadius * 0.35, 0.07, 0.2)
+	line:setThickness(thick)
+	loop:setThickness(thick)
 
 	local state = "idle" -- idle | swing | throw | tight
 	local t = 0

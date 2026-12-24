@@ -517,8 +517,18 @@ ARM_L = {0.000: (58, 96), 0.0325: (46, 93), 0.065: (30, 88), 0.0975: (8, 80), 0.
 ARM_R = {0.000: (-62, 56), 0.0325: (-53, 58), 0.065: (-40, 62), 0.0975: (-14, 70), 0.130: (16, 80), 0.200: (58, 94), 0.260: (68, 100)}
 # Head pitch counters the body lean; a small nod lags behind the root bob.
 # Bigger, more aggressive pump than a real sprinter.
-ARM_L = {t: (round(u * 1.25, 1), l) for t, (u, l) in ARM_L.items()}
-ARM_R = {t: (round(u * 1.25, 1), l) for t, (u, l) in ARM_R.items()}
+# Forward pump big, backswing small: a hand thrown out behind the body at
+# shoulder height reads as the arms flying backwards (Alex), so the upper arm
+# goes back at most ~35 degrees.
+ARM_BACK = 0.45
+
+
+def _pump(u):
+    return round(u * 1.25 if u > 0 else u * ARM_BACK, 1)
+
+
+ARM_L = {t: (_pump(u), l) for t, (u, l) in ARM_L.items()}
+ARM_R = {t: (_pump(u), l) for t, (u, l) in ARM_R.items()}
 HEAD_RX = {0.000: 16, 0.0325: 14, 0.065: 13, 0.0975: 14, 0.130: 15, 0.200: 18, 0.260: 17}
 
 
@@ -649,19 +659,13 @@ def clip_sprint():
 
 
 def clip_sprint_b():
-    # Anime "ninja run": hard forward lean, both arms swept straight back,
-    # chin forward. Same legs, cycle and ground speed as Chase_Sprint.
+    # Hard forward lean, chin forward, the same arm pump as Chase_Sprint (the
+    # old swept-back "ninja" arms read as arms flying backwards). Same legs,
+    # cycle and ground speed as Chase_Sprint.
     keys = sprint_keys(lean_lt=-22.0, lean_ut=-18.0, head_extra=8.0)
     out = []
     for k in keys:
         p = dict(k.pose)
-        ph = math.sin(2 * math.pi * k.t / SPRINT_LEN)
-        p["LeftUpperArm"] = full((-74 + 7 * ph, 4, -16 - 5 * ph))
-        p["LeftLowerArm"] = full((10 + 4 * ph, 0, 0))
-        p["LeftHand"] = full((-24, 0, -6))
-        p["RightUpperArm"] = full((-74 - 7 * ph, -4, 16 - 5 * ph))
-        p["RightLowerArm"] = full((10 - 4 * ph, 0, 0))
-        p["RightHand"] = full((-24, 0, 6))
         ut = full(p["UpperTorso"])
         p["UpperTorso"] = (ut[0], ut[1] * 0.5) + ut[2:]
         hd = full(p["Head"])
@@ -669,7 +673,7 @@ def clip_sprint_b():
         out.append(K(k.t, p, k.ease, k.markers, k.joint_ease))
     return Clip("Chase_Sprint_B", out, loop=True, priority="Action",
                 ground_speed=SPRINT_SPEED,
-                note="Sprint variation, anime ninja run: ~40 degree lean, both arms swept straight back.")
+                note="Sprint variation: ~40 degree lean, chin forward, the same arm pump.")
 
 
 # The fighter's "ready" stance that Notice ends on and Launch starts from:
@@ -680,7 +684,7 @@ def ready_pose(power=0.0, breath=0.0):
         lt=(-26 - 5 * power, -18, 4, 0, -0.56 - 0.08 * power + 0.05 * breath, 0),
         ut=(-14 - 4 * power + 5 * breath, 32 + 4 * power, -6),
         hd=(40 + 9 * power - 4 * breath, -16 - 2 * power, 4),
-        lua=(-64 - 8 * power + 6 * breath, -10, -30 - 4 * breath), lla=(30, 0, 0), lh=(-16, 0, 0),
+        lua=(-34 - 4 * power + 4 * breath, -10, -30 - 4 * breath), lla=(60, 0, 0), lh=(-16, 0, 0),  # back hand kept close
         rua=(146 + 4 * power - 4 * breath, 14, 8), rla=(22 + 6 * power, 0, 0), rh=(34, 0, 0),
     )
     p["LeftUpperLeg"] = full((70, 0, -10))
@@ -723,19 +727,19 @@ def clip_notice():
 def clip_launch():
     start = ready_pose(1.0)
     sink = ready_pose(1.8)
-    sink = add(sink, rua=(-30, 0, 0), lua=(10, 0, 0), ut=(-4, 0, 0))
+    sink = add(sink, rua=(-30, 0, 0), lua=(10, 0, 0), ut=(-4, 0, 0))  # rua stays far forward (146 - 30)
     # Explosion: body tips nearly horizontal, front (left) leg drives off,
     # right knee punches forward, arms whip.
     explode = P(lt=(-62, -6, 0, 0, -0.42, 0), ut=(-6, 8, 0), hd=(64, -4, 0),
                 lua=(76, 0, -10), lla=(86, 0, 0), lh=(-10, 0, 0),
-                rua=(-44, 0, 24), rla=(30, 0, 0), rh=(-10, 0, 0),
+                rua=(-28, 0, 20), rla=(60, 0, 0), rh=(-10, 0, 0),
                 rul=(118, 0, 6), rll=(-124, 0, 0), rf=(-20, 0, 0))
     explode["LeftUpperLeg"] = full((10, 0, -4))
     explode = ik_leg(explode, "L", 0.7, sole(-30), -30)
     # Stretch (held 2 frames): fully extended push leg, nearly horizontal.
     stretch = P(lt=(-70, -8, 0, 0, -0.42, 0), ut=(-4, 10, 0), hd=(70, -4, 0),
                 lua=(96, 0, -12), lla=(70, 0, 0), lh=(-10, 0, 0),
-                rua=(-48, 0, 28), rla=(20, 0, 0), rh=(-10, 0, 0),
+                rua=(-30, 0, 22), rla=(56, 0, 0), rh=(-10, 0, 0),
                 rul=(124, 0, 6), rll=(-100, 0, 0), rf=(-14, 0, 0))
     stretch["LeftUpperLeg"] = full((-10, 0, -4))
     stretch = ik_leg(stretch, "L", 1.5, sole(-60), -60)
@@ -744,7 +748,7 @@ def clip_launch():
     # Huge first stride in the air: right leg reaching far forward.
     stride = P(lt=(-40, 6, 0, 0, -0.12, 0), ut=(-10, -12, 0), hd=(46, 5, 0),
                lua=(70, 0, 6), lla=(96, 0, 0), lh=(-8, 0, 0),
-               rua=(-80, 0, 6), rla=(50, 0, 0), rh=(-8, 0, 0),
+               rua=(-34, 0, 6), rla=(62, 0, 0), rh=(-8, 0, 0),
                rul=(92, 0, 2), rll=(-34, 0, 0), rf=(4, 0, 0),
                lul=(-14, 0, -2), lll=(-110, 0, 0), lf=(-26, 0, 0))
     end = sprint_pose_at(0.0)
