@@ -28,6 +28,7 @@ species.
 | Macaque | `Macaque_Brown`, `Macaque_Snow`, `Macaque_Black`, `Macaque_Golden` | `Macaque_<Clip>` |
 | Giant Tortoise | `GiantTortoise_Grey`, `GiantTortoise_Sand`, `GiantTortoise_Moss`, `GiantTortoise_Star` | `GiantTortoise_<Clip>` |
 | Crocodile | `Crocodile_Green`, `Crocodile_Swamp`, `Crocodile_Sand`, `Crocodile_Albino` | `Crocodile_<Clip>` |
+| Baby Crocodile (asset only, not in the game yet) | `BabyCrocodile_Green`, `BabyCrocodile_Swamp`, `BabyCrocodile_Sand`, `BabyCrocodile_Albino` | `BabyCrocodile_<Clip>` |
 | Hippo | `Hippo_Grey`, `Hippo_Brown`, `Hippo_Pink`, `Hippo_Spotted` | `Hippo_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
@@ -288,8 +289,8 @@ import only its `Combined/` file(s).
 # rabbit.py, the small birds need bird_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
-# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py,
-# which does both of those steps itself. Their eyes also blink in Idle and droop in Exhausted.
+# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py and
+# lagoon_skin.py. Then run the steps around this line.
 python assets/blender/hippo.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
