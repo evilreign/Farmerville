@@ -188,10 +188,15 @@ local TUNING = {
 		struggleFront = { ahead = 3.8, lateral = 2.8, height = 4.8, fov = { 46, 36 } },
 		struggleLow = { back = 3.8, side = 2.2, height = 4.45, fov = { 48, 38 } },
 		standoffWide = { fov = 38, frame = 1.05, height = 1.4, pushIn = 0.9, push = 4 },
-		eyes = { fov = 16, player = { 2.4, 2.05 }, animal = { 1.6, 0.85 }, animalScale = 0.35, push = 1.0 },
-		standoffHip = { back = { 2.6, 2.1 }, side = 1.3, height = -0.5, fov = { 34, 28 }, push = 1.2 },
+		-- Both eye close-ups frame the eyes the same way (the pair spans `span`
+		-- of the screen's width, centred), so the cut from one to the other
+		-- lines up. `push` is the slow push-in over the shot.
+		eyes = { fov = 22, span = 0.34, pushIn = 0.9, push = 1.6, minDist = 1.2 },
+		standoffHip = { back = { 4.4, 3.8 }, side = 1.9, height = 0.1, fov = { 46, 40 }, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
+		tugShoulder = { back = 4.2, side = 2.2, height = 3.4, fov = { 56, 50 } },
+		tugFace = { ahead = 3, side = 3, height = 2.6, fov = { 50, 42 } },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
 		failWatch = { back = 4.5, side = 2, height = 2.2, time = 1.5, fov = { 50, 32 } },
 		failFace = { faceAhead = 1.2, faceUp = 1.0, front = 2.5, dist = { 6.5, 4.8 }, height = 4.6, push = 0.6, fov = { 44, 34 }, roll = math.rad(8) },
@@ -208,6 +213,8 @@ local CHASE_ROTATIONS = {
 	{ "shoulder", "charge", "heels", "wide", "front", "drone", "track" },
 }
 local STRUGGLE = { "struggleSide", "struggleFront" }
+local TUG = { "tugWide", "tugShoulder", "tugFace" }
+local TUG_HOLD = 2.8 -- seconds before the tug cuts to another angle anyway
 
 -- Math helpers (local so this module does not depend on Effects internals) -------
 
@@ -338,6 +345,8 @@ type Ctx = {
 	rt: number, -- real seconds since the shot started
 	pEyes: CFrame, -- player's eye line, facing where the head faces
 	aEyes: CFrame, -- animal's eye line (estimated), facing where it faces
+	pEyeGap: number, -- studs between the player's eyes
+	aEyeGap: number, -- ...and the animal's
 }
 
 type Out = {
@@ -432,13 +441,21 @@ SHOTS.standoffWide = {
 	end,
 }
 
+-- How far back to stand for a pair of eyes `gap` studs apart to span
+-- S.eyes.span of the screen's width.
+local function eyeDistance(gap: number, aspect: number): number
+	local k = S.eyes
+	local halfW = math.tan(math.rad(k.fov) / 2) * math.max(aspect, 0.5)
+	return math.max(k.minDist, gap / (k.span * 2 * halfW))
+end
+
 -- Extreme close-up of the player's eyes (the screen closes to a strip).
 SHOTS.eyesPlayer = {
 	phase = "intro",
 	fn = function(c: Ctx, t: number, _m: Mem): Out
 		local k = S.eyes
 		local eyes = c.pEyes
-		local d = lerp(k.player[1], k.player[2], smoothstep(t / k.push))
+		local d = eyeDistance(c.pEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
 		local pos = eyes.Position + eyes.LookVector * d
 		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.4)
 	end,
@@ -450,7 +467,7 @@ SHOTS.eyesAnimal = {
 	fn = function(c: Ctx, t: number, _m: Mem): Out
 		local k = S.eyes
 		local eyes = c.aEyes
-		local d = (c.H * k.animalScale + k.animal[1]) * lerp(1, k.animal[2], smoothstep(t / k.push))
+		local d = eyeDistance(c.aEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
 		local pos = eyes.Position + eyes.LookVector * d
 		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.6)
 	end,
@@ -763,7 +780,7 @@ SHOTS.heroRise = {
 -- The lasso: a side-on two-shot from a little above, wide enough for the
 -- player, the rope and the whole animal. It takes the side the camera is on.
 SHOTS.lassoWide = {
-	phase = "success",
+	phase = "throw",
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.lassoWide
 		local mid = c.p:Lerp(c.ac, 0.5)
@@ -779,6 +796,49 @@ SHOTS.lassoWide = {
 		local pos = atY(mid + across * s * R * lerp(1.12, 1, e) - axis * R * k.back, c.feet.Y + k.height + c.H * 0.4)
 		local look = mid + UP * (c.H * 0.35)
 		return out(pos, look, lerp(k.fov[1], k.fov[2], e), mid, mid, 0, 0.4, R * 0.6)
+	end,
+}
+
+-- The tug-of-war. Every shot keeps the player, the rope and the animal in
+-- frame so what you press is what you see: the rope shortening on a haul, the
+-- animal bolting to the side on a lunge.
+
+-- Side-on two-shot (the lasso shot, held into the tug).
+SHOTS.tugWide = {
+	phase = "tug",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		return SHOTS.lassoWide.fn(c, t + S.lassoWide.time, m)
+	end,
+}
+
+-- Low over the player's shoulder, down the rope to the animal.
+SHOTS.tugShoulder = {
+	phase = "tug",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.tugShoulder
+		local axis = flat(c.ac - c.p, c.fwd)
+		local across = axis:Cross(UP)
+		local s = side(m)
+		local pos = atY(c.p - axis * k.back + across * s * k.side, c.feet.Y + k.height)
+		local look = c.p:Lerp(c.ac, 0.62) + UP * (c.H * 0.25)
+		local e = smootherstep(math.min(t / 1.2, 1))
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 30), s * math.rad(4))
+	end,
+}
+
+-- From beside the animal, looking back up the rope at the player hauling.
+SHOTS.tugFace = {
+	phase = "tug",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.tugFace
+		local axis = flat(c.ac - c.p, c.fwd)
+		local across = axis:Cross(UP)
+		local s = side(m)
+		local R = c.L * 0.5 + c.W * 0.5
+		local pos = atY(c.ac + axis * (R * 0.3 + k.ahead) + across * s * (R * 0.6 + k.side), c.feet.Y + k.height + c.H * 0.3)
+		local look = c.p:Lerp(c.ac, 0.3) + UP * 1
+		local e = smootherstep(math.min(t / 1.5, 1))
+		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.p, c.ac, 0, 0.35, math.clamp(c.dist * 0.6 + 3, 4, 30))
 	end,
 }
 
@@ -902,6 +962,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local frontUses, chargeUses = 0, 0
 	local grabbed = false
 	local struggleStage = 0
+	local tugIndex = 1
 	local progress = 0
 	local requestedScale = 1
 	local slowToken = 0
@@ -1120,6 +1181,10 @@ function Cinematic.new(scene: Types.Scene): Cine
 			setShot(pick(INTRO_NOTICE, variant), TUNING.blends.enter)
 		elseif phase == "chase" then
 			nextChaseShot(TUNING.blends.chaseStart)
+		elseif phase == "throw" then
+			setShot("lassoWide", TUNING.blends.success)
+		elseif phase == "tug" then
+			setShot("tugWide", TUNING.blends.success)
 		elseif phase == "finale" then
 			if grabbed then
 				setShot(pick(STRUGGLE, variant), TUNING.blends.struggleSwitch)
@@ -1155,12 +1220,25 @@ function Cinematic.new(scene: Types.Scene): Cine
 			animalEyeData = e
 		end
 	end
+	-- R15 heads are about 1.2 wide with the eyes about 0.36 apart, a
+	-- little above the middle and on the front face.
+	local playerEyeGap = if headPart and headPart:IsA("BasePart") then math.max((headPart :: BasePart).Size.X * 0.3, 0.2) else 0.36
+	local animalEyeGap = 0.6 * math.max(size.Y, 1) * 0.15
+	if animalEyeData then
+		animalEyeGap = math.max(((animalEyeData.right :: Vector3) - (animalEyeData.left :: Vector3)).Magnitude * Animals.sizeOf(scene.animal), 0.05)
+	end
 	local function playerEyes(): CFrame
-		local face = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
-		local at = if headPart and headPart:IsA("BasePart")
-			then (headPart :: BasePart).Position + UP * ((headPart :: BasePart).Size.Y * 0.1)
-			else scene.playerCF.Position + UP * 2.4
-		return CFrame.lookAt(at, at + face)
+		local toAnimal = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
+		if headPart and headPart:IsA("BasePart") then
+			-- The eyes as the head holds them (the standoff clip tilts it).
+			local h = (headPart :: BasePart).CFrame
+			local hs = (headPart :: BasePart).Size
+			local face = flat(h.LookVector, toAnimal)
+			local at = h.Position + h.UpVector * (hs.Y * 0.1) + h.LookVector * (hs.Z * 0.45)
+			return CFrame.lookAt(at, at + face)
+		end
+		local at = scene.playerCF.Position + UP * 2.4
+		return CFrame.lookAt(at, at + toAnimal)
 	end
 	local function animalEyes(): CFrame
 		local face = flat(scene.playerCF.Position - scene.animalCF.Position, scene.animalCF.LookVector)
@@ -1169,9 +1247,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local at: Vector3
 		local eyes = animalEyeData
 		if animalHead and eyes then
-			-- Measured eye points (Animals.SPECIES.<S>.eyes), in the pivot's frame at size 1.
-			local mid = ((eyes.restLeft :: Vector3) + (eyes.restRight :: Vector3)) * 0.5 * Animals.sizeOf(scene.animal)
-			at = animalHead.TransformedWorldCFrame.Position + scene.animalCF:VectorToWorldSpace(mid)
+			-- Measured eye points (Animals.SPECIES.<S>.eyes): left/right are in
+			-- the Head bone's own frame at size 1, so they follow the head as
+			-- the Idle clip moves it.
+			local mid = ((eyes.left :: Vector3) + (eyes.right :: Vector3)) * 0.5 * Animals.sizeOf(scene.animal)
+			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(mid)
 		elseif animalHead then
 			-- The Head bone sits at the throat latch: the eyes are ahead and above.
 			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.12) + UP * (H * 0.07)
@@ -1207,6 +1287,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 		return {
 			pEyes = playerEyes(),
 			aEyes = animalEyes(),
+			pEyeGap = playerEyeGap,
+			aEyeGap = animalEyeGap,
 			p = p,
 			feet = feet,
 			a = a,
@@ -1416,13 +1498,40 @@ function Cinematic.new(scene: Types.Scene): Cine
 				crashZoom(Z.cheer)
 				slowMo(SM.cheer)
 			elseif name == "lassoSwing" then
-				setShot("lassoWide", B.success)
+				if activeName ~= "lassoWide" then
+					setShot("lassoWide", B.success)
+				end
 			elseif name == "lassoThrow" then
 				addTrauma(T.cheer * 0.5)
 				kick(fovPunch, P.fail * 0.5)
 			elseif name == "lassoTight" then
 				addTrauma(T.cheer)
 				crashZoom(Z.cheer)
+			elseif name == "tugStart" then
+				curPhase = "tug"
+				tugIndex = 1
+				setShot("tugWide", B.success)
+				addTrauma(T.cheer)
+			elseif name == "heave" then
+				addTrauma(T.press)
+				kick(fovPunch, P.press)
+				kick(dolly, K.press)
+			elseif name == "lunge" then
+				-- Cut to an angle that shows it bolting to that side.
+				tugIndex += 1
+				setShot(pick(TUG, tugIndex), 0, tonumber(d.dir) or currentSide)
+				addTrauma(T.miss)
+				kick(fovPunch, P.miss)
+				dutchKick(D.miss)
+			elseif name == "braced" then
+				addTrauma(T.hitGood)
+				kick(dolly, K.hitGood)
+			elseif name == "slip" then
+				addTrauma(T.miss + T.hitPerfect)
+				crashZoom(Z.miss)
+				kick(dolly, K.miss)
+				dutchKick(D.miss)
+				fx:whip(0.6)
 			elseif name == "fail" then
 				curPhase = "fail"
 				setShot("failWatch", B.fail)
@@ -1503,6 +1612,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 			elseif activeT > hold then
 				nextChaseShot(TUNING.blends.chaseSwitch)
 			end
+		elseif phase == "tug" and activeRT > TUG_HOLD then
+			tugIndex += 1
+			setShot(pick(TUG, tugIndex), TUNING.blends.struggleSwitch)
 		elseif phase == "fail" and activeName == "failWatch" and activeT > TUNING.failImpactFallback then
 			setShot("failFace", 0)
 			crashZoom(TUNING.zooms.impact)

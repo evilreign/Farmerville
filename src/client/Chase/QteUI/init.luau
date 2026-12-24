@@ -840,7 +840,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		Western.rule(sheet, 346, PW - 60, Z)
 
 		-- reward (flavour: grows with the animal's stats)
-		local bounty = math.max(1, math.round((profile.speed + profile.strength) * 2.5)) * 100
+		local bounty = math.max(1, math.round((profile.speed + profile.strength) * 8)) * 100
 		text("REWARD", 358, 20, 18, TYPE)
 		text("$" .. commas(bounty), 378, 50, 46, DISPLAY)
 

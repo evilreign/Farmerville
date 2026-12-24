@@ -33,14 +33,14 @@
 --     has loaded their levels).
 --   * Requests (through Net, see docs/NETWORK_API.md):
 --       ChaseBegin   { animal: Model }  -> { token, points, speed, chase, variant }
---       ChaseResult  { token, hits, misses, presses, finaleTime, distance } -> { caught, animal? }
+--       ChaseResult  { token, presses, slipped, braced, tugTime, distance } -> { caught, animal? }
 --       ChaseCancel  { token }
 --       ChaseDevSpawn { variant?, size? } Studio only: spawnNear(you)
 --       ChaseDevStats { speed, strength } Studio only: set your stats
 --   * While a chase runs the server runs the animal along the same flee path
 --     the client gets, so other players see it bolt with the player behind it.
---     The client reports how the quick-time events went and the server checks
---     the numbers add up (Difficulty.isCatch) and that the chase took at least
+--     The client reports how the rope tug went and the server replays the
+--     knot from those counts (Difficulty.isCatch) and that the chase took at least
 --     as long as it could have.
 
 local CollectionService = game:GetService("CollectionService")
@@ -280,12 +280,15 @@ end
 -- It follows the species' own Flee clip speed, so a horse gallops flat out and
 -- a chicken scurries, and its legs match the ground. Clamped so slow animals
 -- are still a sprint for the player and fast ones stay readable.
-function ChaseService.chaseSpeed(profile: AnimalStats.Profile): number
+function ChaseService.chaseSpeed(profile: AnimalStats.Profile, size: number?): number
 	local flee = Animals.speed(profile.species, "Flee")
 	-- Small animals get a lower floor: never more than MAX_FLEE_CLIP_RATE times
 	-- their own flee speed, or the Flee clip can't keep up with the ground.
 	local floor = math.min(Config.MIN_CHASE_SPEED, flee * Config.MAX_FLEE_CLIP_RATE)
-	return math.clamp(flee * profile.cinematic.chaseSpeedScale, floor, Config.MAX_CHASE_SPEED)
+	local v = math.clamp(flee * profile.cinematic.chaseSpeedScale, floor, Config.MAX_CHASE_SPEED)
+	-- Bigger animals cover more ground, with the square root of their size
+	-- (a 9x giant runs 3x as fast, its legs cycling at a third of the rate).
+	return v * math.sqrt(math.max(size or 1, 0.1))
 end
 
 -- Runs the animal along the flee path from `fromDistance`, one leg per few points.
@@ -436,8 +439,9 @@ local function begin(player: Player, payload: any): any
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local profile = AnimalStats.get(variant)
 	local ps, pt = ChaseService.statsOf(player)
-	if isAdmin(player) then
-		-- Admins always get an even match.
+	if isAdmin(player) and player:GetAttribute("MatchAnimalStats") == true then
+		-- The admin menu's "match animal stats" switch: an even match. Off by
+		-- default, so admins play with their real stats like everyone else.
 		ps, pt = profile.speed, profile.strength
 	end
 	local chase = Difficulty.compute(ps, pt, profile.speed, profile.strength)
@@ -457,7 +461,7 @@ local function begin(player: Player, payload: any): any
 		startedAt = os.clock(),
 		chase = chase,
 		sampler = sampler,
-		speed = ChaseService.chaseSpeed(profile),
+		speed = ChaseService.chaseSpeed(profile, Animals.sizeOf(animal)),
 		running = true,
 		moving = false,
 		onArrive = nil,
@@ -506,15 +510,15 @@ local function result(player: Player, payload: any): any
 	if not session or payload.token ~= session.token then
 		return Net.fail("That chase is over.")
 	end
-	local hits = Net.check.int(payload.hits, 0, 100) or 0
-	local misses = Net.check.int(payload.misses, 0, 100) or 0
-	local presses = Net.check.int(payload.presses, 0, 500) or 0
-	local finaleTime = if Net.check.finite(payload.finaleTime) then payload.finaleTime :: number else math.huge
+	local presses = Net.check.int(payload.presses, 0, 1000) or 0
+	local slipped = Net.check.int(payload.slipped, 0, 100) or 0
+	local braced = Net.check.int(payload.braced, 0, 100) or 0
+	local tugTime = if Net.check.finite(payload.tugTime) then payload.tugTime :: number else math.huge
 	local distance = if Net.check.finite(payload.distance) then payload.distance :: number else 0
 	local chase = session.chase
-	local caught = Difficulty.isCatch(chase, hits, misses, presses, finaleTime)
-	-- The quickest possible catch: intro, one prompt per hit, the dive, the presses.
-	local minTime = Config.INTRO.length + chase.hitsNeeded * math.min(0.3, (chase.promptGap or 0.3) * 0.8) + Config.FINALE_LEAD_IN * 0.5 + finaleTime - 0.5
+	local caught = Difficulty.isCatch(chase, tugTime, presses, slipped, braced)
+	-- The quickest possible catch: the standoff, the sprint, the throw, the tug.
+	local minTime = Config.INTRO.length + Config.CHASE_RUN + Config.THROW_MIN_TIME + tugTime - 0.5
 	if caught and os.clock() - session.startedAt < minTime then
 		caught = false
 	end

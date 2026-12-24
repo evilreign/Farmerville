@@ -2,20 +2,23 @@
 
 Walk up to a wild horse or cow and a cinematic takes over:
 
-1. **Standoff** (about 5.7 s). A western standoff: a lonely whistle and wind,
+1. **Standoff** (about 7 s). A western standoff: a lonely whistle and wind,
    a wide low two-shot, then extreme close-ups of your eyes and the animal's
-   as both squint (the screen closes to a strip across the eyes), a low shot
-   over your rope hand with a WANTED poster comparing your Speed and Strength
-   with its own, and then the draw: the animal bolts and you launch after it.
-2. **Chase.** Key prompts pop up one after another (W A S D; harder chases add
-   Q E and then F R). If you press the right key before the ring runs out, you
-   surge closer. A wrong key or a late press makes you stumble and fall back.
-   Land enough hits and you reach the finale. Miss too often and it gets away.
-3. **Finale.** You dive or leap and grab on. Press **Space 20 times** before the
-   timing bar runs out while the animal bucks and drags you.
+   as both slowly squint (the screen closes to a strip across the eyes; both
+   shots frame the eyes the same way so the cut lines up), a low shot over
+   your rope hand with a WANTED poster comparing your Speed and Strength with
+   its own, and then the draw: the animal bolts and you launch after it.
+2. **Sprint and throw.** You close in for a couple of seconds (no keys), then
+   swing the lasso and throw it on the run. The noose cinches round its neck.
+3. **Tug-of-war.** It pulls against the rope and drags you along. A gauge
+   along the bottom shows the knot: haul it to your end and it's caught, let
+   it reach the red end (or run out the clock) and it slips free.
+   - **Mash Space** to haul the rope in, hand over hand. The rope gets shorter
+     on screen with every haul.
+   - When it **lunges to one side** a big arrow shows the side. Press **A**
+     (left) or **D** (right) in time to brace. Miss it and it rips out a
+     length of rope and yanks you forward.
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
-   On a catch you step back, swing a lasso over your head and throw it round
-   the animal's neck (YOINK!).
 5. **Lead it home.** In World 1 the animal walks along behind you on the
    lasso. It is only yours once you walk it back through the Zone 1 barrier
    to the hub: then it goes into your bag and the naming screen opens. You can
@@ -24,8 +27,9 @@ Walk up to a wild horse or cow and a cinematic takes over:
    Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
    so a catch is claimed straight away.
 
-Gamepad players get the matching buttons. On touch screens the prompt and the
-Space button are big buttons you tap.
+Gamepad players haul with A or R2 and brace with the D-pad or a flick of the
+left stick. On touch screens there is a big HAUL button and LEFT / RIGHT
+buttons.
 
 ## Stats
 
@@ -33,21 +37,24 @@ Space button are big buttons you tap.
 |---|---|---|
 | Every animal species (all horses share one set, all cows another) | `Animals.SPECIES[species].stats` in `src/shared/Animals.luau` (read with `Animals.stats`) | `speed`, `strength`; cinematic knobs (name, tagline, dust colour, buck, weave) in `src/shared/Chase/AnimalStats.luau` |
 | Every wild animal | Model attribute `Size`, rolled when it appears (docs/ANIMALS.md, "Size and needs") | shown on the SUCCESS screen |
-| The player | Player attributes `Speed` and `Strength`, set by `LevelService` to the player's levels (`docs/LEVELS.md`) | start at 1 and 1; a rebirth raises the level limit. Admins get the animal's own stats in every chase (an even match) |
+| The player | Player attributes `Speed` and `Strength`, set by `LevelService` to the player's levels (`docs/LEVELS.md`) | start at 1 and 1; a rebirth raises the level limit. Admins play with their own stats too, unless the admin menu's "match animal stats" switch (Player attribute `MatchAnimalStats`) is on: then they get an even match |
 
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
 
-- **Your Speed against the animal's speed** sets how long each key window lasts
-  (0.9 s at an even match, 0.22 s to 1.6 s), how many hits you need (3 to 20),
-  how many misses you may make (0 to 4), which keys can come up and how soon
-  the next prompt comes.
-- **Your Strength against the animal's strength** sets the time allowed for the
-  20 presses (4 s at an even match, from 1.3 s to 8 s).
+- **Your Strength against the animal's strength** sets how hard it pulls. Each
+  haul moves the knot the same amount, so a stronger animal needs faster
+  mashing: about 5 hauls a second at an even match, 6.6 at 0.9 of its
+  strength, 9 at 0.8, 13 at 0.7 and 20 (nobody can) at 0.6. Hauls faster than
+  14 a second don't count.
+- **Your Speed against the animal's speed** sets its lunges: how often they
+  come (every 1.9 s at an even match, down to 0.9 s), how long you have to
+  brace (0.75 s, down to 0.28 s), how much rope a missed brace costs, and the
+  time limit (9 s, from 5 s to 13 s).
 
-Above your stats it is meant to be almost impossible: at 0.9 of the animal's
-stat it's hard (0.66 s windows, 8 hits, 1 miss, 20 presses in 3.1 s), at 0.8
-nearly impossible (0.46 s, 12 hits, 1 miss, 2.3 s), and by 0.6 hopeless
-(0.22 s, 20 hits, no misses, 1.3 s).
+With a player at the level limit of 30 (before a rebirth): zone 1 and most of
+zone 2 are easy to fair, the Donkey (28/38) takes about 9 hauls a second, the
+Emu is brutal (tiny brace windows), the Cow can't be out-hauled, and the
+Horse, Ostrich and Buffalo are refused.
 
 Only the ratios matter, so there is no maximum on any stat. An animal with
 more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)
@@ -69,7 +76,7 @@ while it is on, no chase starts for that admin.
    -- or a particular one, and size: .devSpawn("Cow_Highland", 2.5)
    ```
 
-   To try other difficulties, change your stats (Studio only; admins always get an even match):
+   To try other difficulties, change your stats (Studio only):
 
    ```lua
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devStats(20, 5)
@@ -84,15 +91,15 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 
 | File | What |
 |---|---|
-| `src/shared/Chase/Config.luau` | All the timing and tuning: trigger distance, intro cues, gaps, keys, 20 presses, cooldowns |
+| `src/shared/Chase/Config.luau` | All the timing and tuning: trigger distance, intro cues, the sprint, rope lengths, cooldowns |
 | `src/shared/Chase/AnimalStats.luau` | Animal stats and per-creature cinematic knobs |
-| `src/shared/Chase/Difficulty.luau` | Stats to chase numbers; server-side catch check |
+| `src/shared/Chase/Difficulty.luau` | Stats to tug numbers; the knot (`tugX`) and the server-side catch check |
 | `src/shared/Chase/Path.luau` | Flee path planner (server) and smooth sampler (both) |
 | `src/server/Services/ChaseService.luau` | Wild animals, player stats, the chase requests, the animal's run for other players |
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
 | `src/client/Chase/Effects/` | Western film look: sepia grades, film grain and scratches, letterbox and the eye-strip close-up, heat shimmer, lens flares, blowing dust, tumbleweed, dust explosions |
-| `src/client/Chase/QteUI/` | WANTED poster, brass key prompts, the Space presses on a leather strap with a burning fuse, the wooden result sign |
+| `src/client/Chase/QteUI/` | WANTED poster, the tug gauge (braided rope, brass knot, pocket watch), the brace prompts, the wooden result sign |
 | `src/client/Chase/Squint.luau` | The squint in the eye close-ups (face controls, or lids on a classic face) |
 | `src/shared/Chase/SoundIds.luau` | Uploaded ids of the whistle, the draw sting and the wind (files in `assets/audio`) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
@@ -113,21 +120,29 @@ three `.ogg` files in Studio and paste their ids into
 `src/shared/Chase/SoundIds.luau`. Until then the chase plays silently.
 
 Each chase picks one of three shot sets for the camera, so two chases don't
-look the same. It also picks the dive or the leap for the grab, one of two
-victory animations, and one of two sprint styles.
+look the same. It also picks one of two sprint styles. The tug cuts between
+a side-on two-shot, a low shot down the rope over your shoulder, and one from
+beside the animal looking back at you; every lunge cuts to a new angle.
 
 ## Animations
 
 The player's clips are standard Roblox animations: KeyframeSequences played
-through the character's Animator. There are 15: Notice, Launch, Sprint,
-Sprint_B, Boost, Dash, Stumble, Dive, Leap, Hold, Tug, Victory, Victory_B, Lasso and Fail.
+through the character's Animator. The chase plays Standoff, Launch, Sprint,
+Sprint_B, Lasso (the throw), Brace (the looped lean back on the rope, heels
+dug in), Heave (one haul, marker `Haul`), Slip (yanked forward by a lunge,
+marker `Slip`), Victory and Fail. Notice, Boost, Dash, Stumble, Dive, Leap,
+Hold, Tug and Victory_B are still generated but unused.
+`assets/animation/chase_r15.py --flipcheck` checks every clip for joints that
+Roblox would turn the long way round (arms swinging over the back).
 They carry markers (`FootL`, `FootR`, `Grab`, `Impact`, `Cheer`) that trigger
 the dust puffs, the impact frame and so on.
 
 The animals play their own clips through their Animator (made in the animals
 thread, see docs/ANIMALS.md): **Startle** when you spot them (the horse rears,
-the cow tosses its head), **Flee** for the chase, **Struggle** while you hang
-on, and **Exhausted** after a catch. The chase picks them through
+the cow tosses its head), **Squint** in the standoff close-up (its own
+eyelids; held on the last frame), **Flee** for the chase and for a lunge on
+the rope, **Struggle** while it fights the rope, and **Exhausted** after a
+catch. The chase picks them through
 `AnimalAnimator.setOverride`.
 
 ### Editing the animations
@@ -165,9 +180,11 @@ They see it bolt with the player sprinting behind, because the player's own
 client moves the character. One animal can only be chased by one player at a
 time.
 
-The client reports its hits, misses and presses. The server checks that they
-add up to a catch for that chase's difficulty and that it took a believable
-amount of time. `ChaseService.Caught` fires `(player, variantName, profile)` on every catch.
+The client reports the tug's counts: hauls, missed and braced lunges and how
+long it took. The knot only ever moves by those sums
+(`Difficulty.tugX`), so the server replays it, checks the lunge count fits the
+time and the hauls fit the counted rate, and that the whole chase took a
+believable amount of time. `ChaseService.Caught` fires `(player, variantName, profile)` on every catch.
 
 ## The lasso
 
@@ -187,7 +204,10 @@ While on the rope the animal has the attributes `Caught = true` and
 
 In the cinematic, `src/client/Chase/Lasso.luau` draws the local rope and loop,
 timed by the `Chase_Lasso` clip's markers `LassoSwing`, `LassoThrow` and
-`LassoTight`.
+`LassoTight`. The noose goes round the neck with a radius that grows with the
+animal's `Size` (giants get a giant noose, built from rope pieces past 1.6x
+the mesh). It uses the species' measured neck (`Animals.SPECIES.<S>.neck`)
+when there is one, and an estimate from the neck bones otherwise.
 
 ## Not done yet
 

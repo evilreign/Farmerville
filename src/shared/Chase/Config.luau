@@ -25,15 +25,30 @@ Config.ESCAPE_COOLDOWN = 20
 -- standoff, then the draw.
 Config.INTRO = {
 	notice = 0, -- the standoff starts: wide shot, the whistle
-	eyesPlayer = 1.0, -- extreme close-up on the player's squinting eyes
-	eyesAnimal = 2.0, -- and on the animal's
-	wide = 3.0, -- low over the player's hip; the WANTED poster
-	bolt = 4.2, -- the draw: the animal turns and bolts
-	launch = 4.9, -- the player launches after it
-	length = 5.7, -- the chase (first key) starts here
+	eyesPlayer = 1.0, -- extreme close-up on the player's eyes, narrowing slowly
+	eyesAnimal = 2.6, -- and on the animal's
+	wide = 4.2, -- low over the player's hip; the WANTED poster
+	bolt = 5.4, -- the draw: the animal turns and bolts
+	launch = 6.1, -- the player launches after it
+	length = 6.9, -- the chase (the sprint) starts here
 }
 
--- Chase phase: one key prompt after another.
+-- The sprint after the draw: the player closes in with no input, then throws
+-- the lasso on the run (the Chase_Lasso clip from THROW_FROM seconds in, so
+-- the swing starts at once), and the tug-of-war starts when it cinches.
+Config.CHASE_RUN = 2.4
+Config.THROW_FROM = 0.25
+-- Rope length in the tug, studs from the player's hand to the animal's tail
+-- end: knot x 0 = TUG_ROPE_MIN, x 1 = TUG_ROPE_MAX (times the animal's size,
+-- square-rooted, so giants have room).
+Config.TUG_ROPE_MIN = 3.5
+Config.TUG_ROPE_MAX = 15
+-- The tug's controls (QteUI binds them): Space hauls, A / D brace.
+-- The quickest a client may get from ChaseBegin to the tug: the server's
+-- check adds the reported tug time.
+Config.THROW_MIN_TIME = 1.0
+
+-- Old key prompts (QteUI:prompt still draws them; the chase no longer uses them).
 Config.PROMPT_GAP = 0.55 -- seconds between one prompt ending and the next
 Config.FIRST_PROMPT_DELAY = 0.35
 
@@ -71,7 +86,7 @@ Config.FINALE_GAMEPAD = Enum.KeyCode.ButtonA
 Config.FINALE_LEAD_IN = 1.1 -- the dive / grab before the bar starts
 
 -- Outcome cinematics.
-Config.SUCCESS_LENGTH = 5.8 -- the victory pose, then the lasso throw (Chase_Lasso, 2.4 s)
+Config.SUCCESS_LENGTH = 4.2 -- reeled in: the victory pose with the rope still on
 Config.FAIL_LENGTH = 3.0
 
 -- Chase ground speed limits (studs per second).

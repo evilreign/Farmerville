@@ -3,32 +3,41 @@
 -- chase. Pure functions, used by the client to run it and by the server to
 -- check the result.
 --
--- Speed (player Speed vs animal speed) sets the key prompts:
---   * how long each key window is open,
---   * how many hits it takes to close the gap,
---   * how many misses lose the animal,
---   * how many different keys can come up.
--- Strength (player Strength vs animal strength) sets the finale: the time
--- allowed for the 20 Space presses.
+-- The chase ends in a tug-of-war on the lasso rope. A knot on the rope sits
+-- at x: 0 means the animal is reeled in (caught), 1 means it pulled loose.
+--   * Strength (yours against the animal's) sets how hard it pulls (the knot
+--     creeps toward 1 every second) and how far each Space press hauls it
+--     back. Above your strength you have to mash faster than anyone can.
+--   * Speed (yours against the animal's) sets its lunges: how often it bolts
+--     to one side, how long you have to brace (press that side's key), and
+--     how much rope it rips out when you don't. It also sets the time limit.
 --
--- Only the ratios matter, so stats have no maximum and can grow as far as
--- the animals do. An animal more than 1 / Config.OUTMATCHED_RATIO times
--- your Speed or Strength can't be chased at all (`possible` is false).
+-- The knot only ever moves by these sums, so the server can replay it from
+-- the counts the client reports (Difficulty.tugX).
+--
+-- Only the ratios matter, so stats have no maximum. An animal more than
+-- 1 / Config.OUTMATCHED_RATIO times your Speed or Strength can't be chased at
+-- all (`possible` is false).
 
 local Config = require(script.Parent.Config)
 
 local Difficulty = {}
 
 export type Chase = {
-	speedRatio: number, -- player speed / animal speed
-	strengthRatio: number, -- player strength / animal strength
-	promptWindow: number, -- seconds each key stays open
-	promptGap: number, -- seconds between one prompt ending and the next
-	hitsNeeded: number, -- hits to close the gap and reach the finale
-	missesAllowed: number, -- one more miss than this and it gets away
-	keyPools: number, -- how many of Config.KEY_POOLS to draw keys from
-	finalePresses: number, -- always Config.FINALE_PRESSES (20)
-	finaleWindow: number, -- seconds to land all the presses
+	speedRatio: number, -- player speed / animal speed (clamped)
+	strengthRatio: number, -- player strength / animal strength (clamped)
+	-- The tug (knot position x: 0 caught, 1 loose).
+	tugStart: number, -- x when the noose cinches
+	pull: number, -- x per second the animal pulls toward 1
+	heave: number, -- x each counted Space press hauls back toward 0
+	maxPressRate: number, -- presses per second that count (faster ones are ignored)
+	timeLimit: number, -- seconds of tug before it wears you out and slips free
+	firstLunge: number, -- seconds into the tug of the first lunge
+	lungeEvery: number, -- seconds between lunges
+	braceWindow: number, -- seconds to press the matching side's key
+	slip: number, -- x a lunge rips out when you don't brace
+	bracedSlip: number, -- x it still takes when you do
+	needRate: number, -- presses per second it takes to win in about TUG_TARGET seconds (for hints)
 	possible: boolean, -- false: the animal is far too fast or strong for you
 	label: string, -- "Easy" | "Fair" | "Hard" | "Brutal", for the title card
 	score: number, -- 0 (trivial) .. 1 (brutal), for effects that scale with it
@@ -38,46 +47,63 @@ local function clamp(x: number, a: number, b: number): number
 	return math.max(a, math.min(b, x))
 end
 
+local TUG_START = 0.5
+local HEAVE = 0.025 -- 20 hauls from the start with no pull
+local MAX_RATE = 14 -- nobody keeps up more than this
+local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
+
+-- Presses a second it takes to beat a pull (and the lunges' braced slips) in
+-- about TUG_TARGET seconds. An even match: 5 a second. The weak side is steep
+-- on purpose (Alex: above your stats it should be almost impossible): 0.9 ->
+-- 6.6, 0.8 -> 9.1, 0.7 -> 13.1 (barely), 0.6 -> 19.8 (out of reach).
+local function needRate(tr: number): number
+	return 5 * tr ^ (if tr < 1 then -2.7 else -0.8)
+end
+
 function Difficulty.compute(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): Chase
 	local rawSr = playerSpeed / math.max(animalSpeed, 0.01)
 	local rawTr = playerStrength / math.max(animalStrength, 0.01)
 	local possible = rawSr >= Config.OUTMATCHED_RATIO - 1e-6 and rawTr >= Config.OUTMATCHED_RATIO - 1e-6
 	local sr = clamp(rawSr, Config.OUTMATCHED_RATIO, 4)
 	local tr = clamp(rawTr, Config.OUTMATCHED_RATIO, 4)
+	local slowS, slowT = sr < 1, tr < 1
 
-	-- Key prompts. Even match (sr = 1): 0.9 s windows, 6 hits, 2 misses,
-	-- two key groups. Above your stats it is meant to be almost impossible,
-	-- so the exponents on that side are steep (cubes): at sr 0.9 it is hard
-	-- (0.66 s, 8 hits, 1 miss), at 0.8 nearly impossible (0.46 s, 12 hits,
-	-- 1 miss) and by 0.6 hopeless (0.22 s, 20 hits, no misses). The easy side
-	-- (sr > 1) is gentle.
-	local slow = sr < 1
-	local window = clamp(0.9 * sr ^ (if slow then 3 else 0.6), 0.22, 1.6)
-	local hits = math.round(clamp(6 / sr ^ (if slow then 3 else 0.8), 3, 20))
-	local misses = math.round(clamp(2 * sr ^ (if slow then 6 else 0.8), 0, 4))
-	local pools = if sr >= 1.3 then 1 elseif sr >= 0.9 then 2 else 3
-	local gap = Config.PROMPT_GAP * clamp(sr ^ 0.6, 0.6, 1.2)
+	-- Lunges (speed). Even match: one every 1.9 s, 0.75 s to brace, a missed
+	-- brace costs 0.12 of the rope. A faster animal lunges more often, gives
+	-- you far less time and rips out more.
+	local lungeEvery = clamp(1.9 * sr ^ (if slowS then 1.3 else 0.5), 0.9, 3.2)
+	local braceWindow = clamp(0.75 * sr ^ (if slowS then 2.5 else 0.6), 0.28, 1.3)
+	local slip = clamp(0.12 / sr ^ (if slowS then 1.5 else 0.5), 0.05, 0.3)
+	local bracedSlip = 0.015
+	local timeLimit = clamp(9 * sr ^ (if slowS then 1.2 else 0.4), 5, 13)
 
-	-- Finale: 4 s for 20 presses at an even match (5 presses a second). Above
-	-- your strength it shrinks fast: 3.1 s at 0.9, 2.3 s at 0.8, 1.3 s (15
-	-- presses a second, out of reach) by 0.6.
-	local finaleWindow = clamp(4.0 * tr ^ (if tr < 1 then 2.5 else 0.65), 1.3, 8)
+	-- Pull (strength): what's left of the needed rate after the start gap
+	-- and the braced lunges are paid for over TUG_TARGET seconds.
+	local rate = needRate(tr)
+	local lungeCost = bracedSlip / lungeEvery
+	local pull = math.max(0.015, HEAVE * rate - (TUG_START / TUG_TARGET) - lungeCost)
 
 	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5).
-	local s = 0.5 - 0.35 * (math.log(sr) / math.log(2)) * (if slow then 2.2 else 0.6) - 0.35 * (math.log(tr) / math.log(2)) * (if tr < 1 then 1.4 else 0.4)
+	local s = 0.5
+		- 0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.2 else 0.6)
+		- 0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.2 else 0.5)
 	s = clamp(s, 0, 1)
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 
 	return {
 		speedRatio = sr,
 		strengthRatio = tr,
-		promptWindow = window,
-		promptGap = gap,
-		hitsNeeded = hits,
-		missesAllowed = misses,
-		keyPools = pools,
-		finalePresses = Config.FINALE_PRESSES,
-		finaleWindow = finaleWindow,
+		tugStart = TUG_START,
+		pull = pull,
+		heave = HEAVE,
+		maxPressRate = MAX_RATE,
+		timeLimit = timeLimit,
+		firstLunge = 1.2,
+		lungeEvery = lungeEvery,
+		braceWindow = braceWindow,
+		slip = slip,
+		bracedSlip = bracedSlip,
+		needRate = rate,
 		possible = possible,
 		label = label,
 		score = s,
@@ -93,22 +119,37 @@ function Difficulty.outmatchedText(chase: Chase, name: string): string
 	return "That " .. name .. " is far too " .. what .. " for you. Raise your stats (or rebirth) and come back!"
 end
 
--- Gap (0 = touching, 1 = about to lose it) after `hits` and `misses`.
--- Starts at 0.75; each hit closes 1/hitsNeeded of it, each miss opens a share
--- of the rest towards 1.
-function Difficulty.gap(chase: Chase, hits: number, misses: number): number
-	local closed = math.clamp(hits / chase.hitsNeeded, 0, 1)
-	local opened = math.clamp(misses / (chase.missesAllowed + 1), 0, 1)
-	return math.clamp(0.75 * (1 - closed) + 0.25 * opened + 0.5 * opened * (1 - closed), 0, 1)
+-- The knot after `elapsed` seconds of tug with `presses` counted presses,
+-- `slipped` unbraced lunges and `braced` braced ones. Client and server both
+-- use this, so they agree to the last decimal.
+function Difficulty.tugX(chase: Chase, elapsed: number, presses: number, slipped: number, braced: number): number
+	return chase.tugStart + chase.pull * elapsed - chase.heave * presses + chase.slip * slipped + chase.bracedSlip * braced
 end
 
--- Server check of a finished chase: did the reported numbers add up to a catch?
-function Difficulty.isCatch(chase: Chase, hits: number, misses: number, presses: number, finaleTime: number): boolean
-	return hits >= chase.hitsNeeded
-		and misses <= chase.missesAllowed
-		and presses >= chase.finalePresses
-		and finaleTime <= chase.finaleWindow + 0.25 -- latency slack
-		and finaleTime >= chase.finalePresses * 0.045 -- faster than ~22 presses/s isn't human
+-- Lunges that have started by `elapsed` seconds into the tug.
+function Difficulty.lungesBy(chase: Chase, elapsed: number): number
+	if elapsed < chase.firstLunge then
+		return 0
+	end
+	return math.floor((elapsed - chase.firstLunge) / chase.lungeEvery) + 1
+end
+
+-- Server check of a finished tug: do the reported numbers add up to a catch?
+function Difficulty.isCatch(chase: Chase, elapsed: number, presses: number, slipped: number, braced: number): boolean
+	if elapsed < 0 or elapsed > chase.timeLimit + 0.3 then
+		return false
+	end
+	-- Presses faster than the counted rate aren't counted by the client either.
+	if presses > elapsed * chase.maxPressRate + 2 then
+		return false
+	end
+	-- Every lunge that started (bar one still open) was braced or slipped.
+	local lunges = Difficulty.lungesBy(chase, elapsed)
+	local resolved = slipped + braced
+	if resolved > lunges or resolved < lunges - 2 then
+		return false
+	end
+	return Difficulty.tugX(chase, elapsed, presses, slipped, braced) <= 0.03
 end
 
 return Difficulty
