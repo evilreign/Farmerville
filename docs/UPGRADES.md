@@ -40,6 +40,7 @@ until the player has rebirthed.
   gives LevelService the lasso and boots boost.
 - `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
 - The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
+- `src/client/UI/EnclosurePopup.luau`: the card with the space, for a clicked fence or barn.
 - To add a line: add it to `Upgrades.LINES` and `Upgrades.SAVED`, give it a
   preview in `src/shared/Models/Gear.luau`, and use its tier (`data.upgrades.<id>`)
   on the server.

@@ -82,7 +82,7 @@ local function devCoins()
 end
 
 -- Outside build mode a click on one of your animals shows how it is doing, and
--- a click on any fence section shows the pen pop-up.
+-- a click on any fence section or barn shows how much space it gives.
 local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if BuildMode.active or AnimalPlacer.active or Training.isPlaying() then
 		return
@@ -101,9 +101,14 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 		return
 	end
 	local model = Placement.placedModelFrom(result.Instance)
-	if model and Placement.isFence(model) then
-		local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
+	if not model then
+		return
+	end
+	local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
+	if Placement.isFence(model) then
 		EnclosurePopup.show(model, viewportPos)
+	elseif model == Placement.barnModelFrom(result.Instance) then
+		EnclosurePopup.showBarn(model, viewportPos)
 	end
 end
 

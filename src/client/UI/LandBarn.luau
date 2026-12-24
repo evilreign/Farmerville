@@ -205,9 +205,10 @@ local function farmView(win, parent: Instance)
 		LayoutOrder = 1,
 		Parent = nowBox,
 	})
-	local barnSize = C.statRow(nowBox, "Barn size", 2)
-	local barnFloor = C.statRow(nowBox, "Floor / level", 3)
-	local barnSpace = C.statRow(nowBox, "Space for animals", 4)
+	C.label({ Name = "SpaceTitle", Text = "Space for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
+	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, TextColor3 = Colors.text, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
+	local nextSpace = C.statRow(nowBox, "After upgrade", 4)
+	local barnSize = C.statRow(nowBox, "Barn size", 5)
 
 	local divider = C.divider({ LayoutOrder = 4 })
 	divider.Parent = barn
@@ -288,11 +289,11 @@ local function farmView(win, parent: Instance)
 		local barnTier = Progression.BARN_TIERS[s.barnTier]
 		local nextBarn = Progression.BARN_TIERS[s.barnTier + 1]
 		setBarnPips(s.barnTier)
-		local floorUnits = Progression.barnFloorUnits(barnTier)
+		local space = Progression.areaToUnits(BarnPen.area(barnTier))
 		barnName.Text = string.format("Tier %d: %s", barnTier.tier, barnTier.name)
 		barnSize.Text = string.format("%d x %d", barnTier.width, barnTier.depth)
-		barnFloor.Text = Util.round1(floorUnits) .. " units"
-		barnSpace.Text = Util.round1(Progression.areaToUnits(BarnPen.area(barnTier))) .. " units"
+		barnSpace.Text = Util.round1(space)
+		nextSpace.Text = "-"
 
 		local shownTier = if nextBarn then nextBarn.tier else barnTier.tier
 		if shownTier ~= previewTier then
@@ -312,11 +313,13 @@ local function farmView(win, parent: Instance)
 			local requirement = if landOk
 				then string.format("<font color=\"%s\">Land tier %d needed - done</font>", Theme.hex(Colors.leafDeep), nextBarn.minLandTier)
 				else string.format("<font color=\"%s\">Needs land tier %d (you have %d)</font>", Theme.hex(Colors.coralDeep), nextBarn.minLandTier, s.landTier)
+			local after = Progression.areaToUnits(BarnPen.area(nextBarn))
+			nextSpace.Text = string.format("%s (+%s)", Util.round1(after), Util.round1(after - space))
 			nextStats.Text = string.format(
-				"%d x %d  |  %s units for animals\n%s",
+				"%d x %d  |  %s space for animals\n%s",
 				nextBarn.width,
 				nextBarn.depth,
-				Util.round1(Progression.areaToUnits(BarnPen.area(nextBarn))),
+				Util.round1(after),
 				requirement
 			)
 			local affordable = s.coins >= nextBarn.cost
