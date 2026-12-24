@@ -93,8 +93,7 @@ and out of `Animals.list()`. Until they are imported a white chicken runs instea
 
 Komodo dragon, anaconda, gorilla, jaguar and tiger: 20 files in `assets/Animals/` and 45 in
 `assets/Animals/Clips/`. Import and sort them like the others; nothing that is already in has to be
-imported again. The items they give are a separate pack, `assets/Goods/FarmPack_GoodsZone6.glb`
-([ASSETS.md](ASSETS.md), "What the animals give").
+imported again. They give no items yet.
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
