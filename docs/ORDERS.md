@@ -46,8 +46,16 @@ Coins for one ordinary item without an order:
 | Frog | 120 | Llama | 1,100 | Ostrich | 3,900 |
 | Turkey | 200 | Donkey | 1,150 | Buffalo | 4,200 |
 
+| Zone 5 (ticket 150,000) | |
+|---|---|
+| Flamingo | 43,000 |
+| Macaque | 48,000 |
+| Crocodile | 58,000 |
+| Hippo | 60,000 |
+| Giant Tortoise | 67,000 |
+
 They follow from how long each animal's item takes to grow: one animal earns back a ticket to its
-zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3), and in about half that with
+zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3; 2.6 in Zone 5), and in about half that with
 orders. If ticket prices change, change these too.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic

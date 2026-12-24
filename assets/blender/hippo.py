@@ -133,7 +133,7 @@ class Hippo(L.Quad):
 		"Flee": dict(v=13.5, phase={"BL": 0.0, "BR": 0.12, "FL": 0.42, "FR": 0.54}, duty={"F": 0.29, "B": 0.29},
 			lift={"F": 0.7, "B": 0.6}, flex={"F": 70, "B": 60}),
 	}
-	VIEW = dict(size=8.6, mid=2.4, gap=0.98, eye_at=(0, 3.1, 3.5), eye_size=4.0,
+	VIEW = dict(size=8.6, mid=2.4, gap=1.1, eye_at=(0, 3.1, 3.5), eye_size=4.0,
 		action=dict(Startle=(4, 9, 13, 17, 21), Struggle=(2, 7, 12, 16, 21), Exhausted=(0, 9, 24, 45, 60)))
 	NECK = dict(at=(0, 1.72, 3.2), axis=(0, 1, 0.08), reach=2.0)
 	LOOK = {

@@ -29,6 +29,7 @@ import math
 import os
 import struct
 import sys
+from types import SimpleNamespace
 
 import bpy  # noqa: I001  (bpy must come before bmesh)
 import bmesh
@@ -40,6 +41,11 @@ sys.path.insert(0, HERE)
 import name_animal_roots  # noqa: E402
 import rabbit as kit  # noqa: E402
 from rabbit import FPS, SIDES, mix, pulse, rgb, smoothstep, spline  # noqa: E402
+
+# The engines have eyelids of their own by now. These five keep the ones below, so the engines' are switched off:
+# no clip is special to them, and every bone may be keyed (Idle blinks, Exhausted droops; the game plays Squint
+# over them at a higher priority). check_files() does the lid checks instead.
+kit.SQUINT, kit.LID_NAMES = None, ()
 
 TAU = 2 * math.pi
 LIDS = ("LidL", "LidR", "LidLowL", "LidLowR")
@@ -358,18 +364,18 @@ def game_data(species, ob, arm, eyes, neck, n0):
 	centre[0] = 0.0
 	centre -= axis * ((centre - np.asarray(neck["at"])) @ axis)
 	dist = np.linalg.norm(P - centre, axis=1)
-	radius = float((dist.max() + dist.mean()) / 2)
-	noose = float(max(radius * 1.1, dist.max() * 1.02))
+	radius = float(dist.max() * 1.03)  # clears the skin all the way round, like the other species
+	turn = lambda v: np.array([v[0], v[2], -v[1]])
 	data = dict(species=species,
 		eyes=dict(left=loc(eyes[0].c), right=loc(eyes[1].c), radius=eyes[0].r, restLeft=rel(eyes[0].c), restRight=rel(eyes[1].c)),
-		neck=dict(centre=loc(centre), axis=inv[:3, :3] @ axis, radius=radius, noose=noose))
+		neck=dict(centre=loc(centre), axis=inv[:3, :3] @ axis, radius=radius, noose=radius * 1.1, restCentre=rel(centre), restAxis=turn(axis)))
 	num = lambda v: f"{round(float(v), 3) + 0:g}"
 	vec = lambda v: "Vector3.new(" + ", ".join(num(q) for q in v) + ")"
 	e, k = data["eyes"], data["neck"]
 	return "\n".join((
 		f"-- {species}, for Animals.SPECIES",
 		f"eyes = {{ left = {vec(e['left'])}, right = {vec(e['right'])}, radius = {num(e['radius'])}, restLeft = {vec(e['restLeft'])}, restRight = {vec(e['restRight'])} }},",
-		f"neck = {{ centre = {vec(k['centre'])}, axis = {vec(k['axis'])}, radius = {num(k['radius'])}, noose = {num(k['noose'])} }},"))
+		f"neck = {{ centre = {vec(k['centre'])}, axis = {vec(k['axis'])}, radius = {num(k['radius'])}, noose = {num(k['noose'])}, restCentre = {vec(k['restCentre'])}, restAxis = {vec(k['restAxis'])} }},"))
 
 
 # ---------------------------------------------------------------------------
@@ -847,6 +853,8 @@ def run_bird(cfg):
 	"""cfg: an ostrich.py config whose `eyes(sdf)` returns the right eye as (centre, r, gaze[, open_up, open_low]),
 	plus `look` and `lid` per variant, `neck` (at, axis, reach) and `view`, as for Quad."""
 	import ostrich as O
+	O.SQUINT, O.LID_BONES = None, []
+	O.BC = SimpleNamespace(check_lid_keys=lambda *a: None, lid_checks=lambda *a, **k: None)
 	args = sys.argv[1:]
 	O.CFG.clear()
 	O.CFG.update(cfg)
@@ -874,7 +882,11 @@ def run_bird(cfg):
 	ob = O.build_mesh(sdf)
 	O.upscale_head_uvs(ob, cfg.get("head_uv", 2.0))
 	n0, by_bone, by_kind = add_eyes(ob, eyes)
-	O.rasterize = lambda me, S: rasterize(me, S, lambda vi: max(vi) < n0)
+
+	def body_texels(me, S):
+		body_texels.face_index = -np.ones((S, S), np.int64)
+		return rasterize(me, S, lambda vi: max(vi) < n0)
+	O.rasterize = body_texels
 	painter = O.Painter(ob, prims, sdf, [e.c for e in eyes])
 	tex = {}
 	for v, spec in cfg["variants"].items():
@@ -922,7 +934,8 @@ def run_bird(cfg):
 		node.image.name = f"{sp}_{v}"
 		paths.append(export(out.variant(v), arm, ob))
 	speeds = {"Walk": c["walk_speed"], "Run": c["run_speed"], "Flee": c["flee_speed"]}
-	O.CLIPS = list(CLIPS)
+	O.CLIPS = O.ALL_CLIPS = list(CLIPS)
+	O.LID["lids"] = None
 	O.ONE_SHOTS = {"Startle", "Squint"}
 	O.CFG["check_variant"] = names[0]
 	finish(out, names, view, paths, lambda: O.verify(paths, speeds), lua)

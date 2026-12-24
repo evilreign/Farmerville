@@ -267,6 +267,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
 		clipIds = {},
 	},
+	-- Zone 5, the Lost Lagoon
+	Flamingo = {
+		walkSpeed = 2.6,
+		runSpeed = 12,
+		fleeSpeed = 18,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 126, strength = 104 },
+		eyes = { left = Vector3.new(-0.127, 0.117, 0.247), right = Vector3.new(0.127, 0.117, 0.247), radius = 0.082, restLeft = Vector3.new(-0.127, 0.188, -0.199), restRight = Vector3.new(0.127, 0.188, -0.199) },
+		neck = { centre = Vector3.new(0, 0.076, -0.485), axis = Vector3.new(0, -0.268, 0.963), radius = 0.145, noose = 0.16, restCentre = Vector3.new(0, -0.479, 0.105), restAxis = Vector3.new(0, 0.995, -0.1) },
+		clipIds = {},
+	},
+	Macaque = {
+		walkSpeed = 1.9,
+		runSpeed = 9.5,
+		fleeSpeed = 15,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 132, strength = 114 },
+		eyes = { left = Vector3.new(-0.152, 0.608, 0.109), right = Vector3.new(0.152, 0.608, 0.109), radius = 0.108, restLeft = Vector3.new(-0.152, 0.249, -0.566), restRight = Vector3.new(0.152, 0.249, -0.566) },
+		neck = { centre = Vector3.new(0, -0.219, -0.059), axis = Vector3.new(0, 0.861, 0.509), radius = 0.466, noose = 0.513, restCentre = Vector3.new(0, -0.109, 0.199), restAxis = Vector3.new(0, 0.697, -0.717) },
+		clipIds = {},
+	},
+	GiantTortoise = {
+		walkSpeed = 0.9,
+		runSpeed = 3.2,
+		fleeSpeed = 7.5,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 100, strength = 138 },
+		eyes = { left = Vector3.new(-0.21, 0.426, 0.188), right = Vector3.new(0.21, 0.426, 0.188), radius = 0.1, restLeft = Vector3.new(-0.21, 0.211, -0.415), restRight = Vector3.new(0.21, 0.211, -0.415) },
+		neck = { centre = Vector3.new(0, -0.292, -0.412), axis = Vector3.new(0, 0.597, 0.803), radius = 0.319, noose = 0.351, restCentre = Vector3.new(0, -0.427, 0.269), restAxis = Vector3.new(0, 0.834, -0.552) },
+		clipIds = {},
+	},
+	Crocodile = {
+		walkSpeed = 1.7,
+		runSpeed = 7,
+		fleeSpeed = 13,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 124, strength = 142 },
+		eyes = { left = Vector3.new(-0.392, 0.478, 0.417), right = Vector3.new(0.392, 0.478, 0.417), radius = 0.17, restLeft = Vector3.new(-0.392, 0.408, -0.485), restRight = Vector3.new(0.392, 0.408, -0.485) },
+		neck = { centre = Vector3.new(0, -0.28, -0.016), axis = Vector3.new(0, 0.998, 0.069), radius = 0.57, noose = 0.627, restCentre = Vector3.new(0, -0.011, 0.28), restAxis = Vector3.new(0, 0.05, -0.999) },
+		clipIds = {},
+	},
+	Hippo = {
+		walkSpeed = 2,
+		runSpeed = 8,
+		fleeSpeed = 13.5,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 116, strength = 145 },
+		eyes = { left = Vector3.new(-0.686, 0.751, 0.891), right = Vector3.new(0.686, 0.751, 0.891), radius = 0.22, restLeft = Vector3.new(-0.686, 0.789, -0.858), restRight = Vector3.new(0.686, 0.789, -0.858) },
+		neck = { centre = Vector3.new(0, -0.295, -0.235), axis = Vector3.new(0, 0.979, 0.205), radius = 1.326, noose = 1.459, restCentre = Vector3.new(0, -0.196, 0.322), restAxis = Vector3.new(0, 0.08, -0.997) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -274,12 +330,13 @@ Animals.SPECIES = {
 -- Animals.list() leaves them out, so they never turn up in the wild.
 Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
 
--- Which World 1 meadow zone each starter species lives in, by its stats.
--- Zones 4 to 6 (jungle) have no animals yet.
+-- Which World 1 zone each species lives in, weakest first.
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
+	{}, -- Zone 4
+	{ "Flamingo", "Macaque", "GiantTortoise", "Crocodile", "Hippo" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.

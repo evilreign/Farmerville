@@ -24,6 +24,11 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Flamingo | `Flamingo_Pink`, `Flamingo_Coral`, `Flamingo_White`, `Flamingo_Black` | `Flamingo_<Clip>` |
+| Macaque | `Macaque_Brown`, `Macaque_Snow`, `Macaque_Black`, `Macaque_Golden` | `Macaque_<Clip>` |
+| Giant Tortoise | `GiantTortoise_Grey`, `GiantTortoise_Sand`, `GiantTortoise_Moss`, `GiantTortoise_Star` | `GiantTortoise_<Clip>` |
+| Crocodile | `Crocodile_Green`, `Crocodile_Swamp`, `Crocodile_Sand`, `Crocodile_Albino` | `Crocodile_<Clip>` |
+| Hippo | `Hippo_Grey`, `Hippo_Brown`, `Hippo_Pink`, `Hippo_Spotted` | `Hippo_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -274,6 +279,9 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # rabbit.py, the small birds need bird_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
+# Zone 5: flamingo, macaque, giant_tortoise, crocodile, hippo. They share lagoon_kit.py,
+# which does both of those steps itself. Their eyes also blink in Idle and droop in Exhausted.
+python assets/blender/hippo.py --preview
 ```
 
 Each generator rebuilds its textures, variant and clip files and previews,

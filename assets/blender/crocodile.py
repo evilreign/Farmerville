@@ -147,7 +147,7 @@ class Crocodile(L.Quad):
 		"Flee": dict(v=13.0, phase={"BL": 0.0, "BR": 0.09, "FL": 0.47, "FR": 0.56}, duty={"F": 0.23, "B": 0.25},
 			lift={"F": 0.36, "B": 0.4}, flex={"F": 80, "B": 75}),
 	}
-	VIEW = dict(size=6.4, mid=1.0, gap=0.95, eye_at=(0, 2.6, 1.35), eye_size=1.9,
+	VIEW = dict(size=6.4, mid=1.0, gap=1.15, eye_at=(0, 2.6, 1.35), eye_size=1.9,
 		action=dict(Startle=(3, 7, 11, 15, 21), Struggle=(0, 4, 9, 14, 19), Exhausted=(0, 9, 27, 45, 60)))
 	NECK = dict(at=(0, 1.5, 1.2), axis=(0, 1, 0.05), reach=0.95)
 	LOOK = {

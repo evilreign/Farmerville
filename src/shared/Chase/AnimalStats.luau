@@ -191,6 +191,56 @@ AnimalStats.SPECIES = {
 			tagline = "Hop, hop, hop away",
 		},
 	},
+	Flamingo = {
+		cinematic = {
+			displayName = "Wild Flamingo",
+			dustColor = Color3.fromRGB(196, 168, 150),
+			buck = 0.7,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Pink, proud and quick to panic",
+		},
+	},
+	Macaque = {
+		cinematic = {
+			displayName = "Wild Macaque",
+			dustColor = Color3.fromRGB(150, 128, 92),
+			buck = 0.9,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Clever hands, quicker feet",
+		},
+	},
+	GiantTortoise = {
+		cinematic = {
+			displayName = "Wild Giant Tortoise",
+			dustColor = Color3.fromRGB(140, 124, 92),
+			buck = 0.35,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "No hurry, no stopping it",
+		},
+	},
+	Crocodile = {
+		cinematic = {
+			displayName = "Wild Crocodile",
+			dustColor = Color3.fromRGB(118, 112, 82),
+			buck = 1.0,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "All teeth, no manners",
+		},
+	},
+	Hippo = {
+		cinematic = {
+			displayName = "Wild Hippo",
+			dustColor = Color3.fromRGB(112, 90, 76),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Two tons of bad temper",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).

@@ -123,6 +123,11 @@ Small animals are a little bigger than life so they read well in a game.
 | Llama | 4.6 at the back, 6.9 to the ear tips |
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
+| Flamingo | 5.5 to the top of the head |
+| Macaque | 3.5 to the top of the head, 4.5 long with its tail |
+| Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
+| Crocodile | 1.9 tall, 9.1 long |
+| Hippo | 4.9 tall, 9.3 long |
 
 ## Eyelids (every species)
 

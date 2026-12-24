@@ -174,6 +174,46 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
 	},
+	Flamingo = {
+		space = 8,
+		maxWater = 50,
+		maxFood = 45,
+		waterPerHour = 18,
+		foodPerHour = 12,
+		growSeconds = 45 * 60,
+	},
+	Macaque = {
+		space = 10,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 18,
+		growSeconds = 50 * 60,
+	},
+	GiantTortoise = {
+		space = 18,
+		maxWater = 80,
+		maxFood = 100,
+		waterPerHour = 14,
+		foodPerHour = 14,
+		growSeconds = 70 * 60,
+	},
+	Crocodile = {
+		space = 22,
+		maxWater = 150,
+		maxFood = 130,
+		waterPerHour = 40,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Hippo = {
+		space = 30,
+		maxWater = 200,
+		maxFood = 180,
+		waterPerHour = 55,
+		foodPerHour = 36,
+		growSeconds = 60 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -182,6 +222,12 @@ AnimalInfo.LABELS = {
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Tree Frog",
+	GiantTortoise_Star = "Star Tortoise",
+} :: { [string]: string }
+
+-- Species whose id is more than one word.
+AnimalInfo.SPECIES_NAMES = {
+	GiantTortoise = "Giant Tortoise",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
