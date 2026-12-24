@@ -124,6 +124,7 @@ function AnimalPanel.show(model: Model)
 		Parent = root,
 	})
 	maid:give(holder)
+	C.freeMouse(holder)
 	Theme.padding(body, 14, 16, 16, 16)
 	Theme.list(body, Enum.FillDirection.Vertical, 8)
 

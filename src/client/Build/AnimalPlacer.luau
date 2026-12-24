@@ -129,6 +129,7 @@ local function warnUnfenced()
 		end
 	end
 	local gui, root = C.screen("FV_AnimalWarning", 40, true)
+	C.freeMouse(root)
 	maid:give(gui)
 	C.make("TextButton", {
 		Name = "Dim",
@@ -210,6 +211,7 @@ end
 
 local function buildBar(s: any)
 	local gui, root = C.screen("FV_AnimalPlacer", 16)
+	C.freeMouse(root)
 	s.maid:give(gui)
 	local _, body = C.panel({
 		Name = "Bar",
