@@ -84,8 +84,8 @@ function BullUI.new(title: string, steps: number): Hud
 		pips[i] = pip
 	end
 
-	-- The coming buck.
-	local target = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(RING, RING), BackgroundTransparency = 0.15, BackgroundColor3 = Colors.ink, Visible = false, Parent = root })
+	-- The coming buck. The Auto and Leave buttons and the total are below it, up to 132.
+	local target = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -236), Size = UDim2.fromOffset(RING, RING), BackgroundTransparency = 0.15, BackgroundColor3 = Colors.ink, Visible = false, Parent = root })
 	Theme.corner(target, 999)
 	local edge = Theme.stroke(target, Colors.white, 5)
 	local pointing = arrow(target, 62, Colors.white, 5)
@@ -96,7 +96,7 @@ function BullUI.new(title: string, steps: number): Hud
 
 	-- Thumb buttons on touch screens.
 	local pads: { TextButton } = {}
-	local middle = UDim2.new(1, -150, 1, -150)
+	local middle = UDim2.new(1, -150, 1, -240)
 	for i, at in { Vector2.new(-84, 0), Vector2.new(84, 0), Vector2.new(0, -84), Vector2.new(0, 84) } do
 		local pad = C.button({ text = "", style = "gold", AnchorPoint = Vector2.new(0.5, 0.5), Position = middle + UDim2.fromOffset(at.X, at.Y), Size = UDim2.fromOffset(82, 82), radius = 24, Parent = root })
 		arrow(pad, 46, Colors.ink, 6).Rotation = TURN[i]

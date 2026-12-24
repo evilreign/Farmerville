@@ -13,8 +13,8 @@ arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide f
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
-Every upgrade is a new bull: Rusty, Saloon, Iron, Outlaw, Diablo and Titan looks. The bulls are built
-on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+Every upgrade is a new bull. The first five are plain ranch and rodeo ones (Barrel, Rusty, Ranch, Saloon,
+Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed and start time on the station part.
 
 ## Rooster race (speed)
@@ -80,7 +80,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
-| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` and `W1Pack_BullWest.glb` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |

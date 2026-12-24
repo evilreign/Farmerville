@@ -35,10 +35,13 @@ local STEP_SHARE, FINISH_SHARE = 0.15, 0.25 -- of the full XP: five steps, and f
 type Tier = { gap: number, good: number, slip: number }
 -- gap: ticks between bucks. good: ticks either side that count. slip: how far a mistake throws you.
 BullRide.TIERS = {
+	{ gap = 42, good = 7, slip = 0.26 },
 	{ gap = 41, good = 7, slip = 0.27 },
 	{ gap = 39, good = 7, slip = 0.28 },
+	{ gap = 37, good = 6, slip = 0.29 },
 	{ gap = 36, good = 6, slip = 0.3 },
 	{ gap = 34, good = 6, slip = 0.31 },
+	{ gap = 32, good = 5, slip = 0.32 },
 	{ gap = 31, good = 5, slip = 0.33 },
 	{ gap = 29, good = 5, slip = 0.34 },
 } :: { Tier }
@@ -69,9 +72,6 @@ export type Sim = typeof(setmetatable(
 		done: boolean,
 		won: boolean,
 		events: { Event }, -- what happened on this step
-		autoRng: Random,
-		autoFor: number, -- the buck auto play has decided about...
-		autoTick: number, -- ...and when it will press (0 = it lets this one go)
 	},
 	BullRide
 ))
@@ -120,9 +120,6 @@ function BullRide.new(seed: number, tierIndex: number): Sim
 		done = false,
 		won = false,
 		events = {},
-		autoRng = Random.new(seed + 1),
-		autoFor = 0,
-		autoTick = 0,
 	}, BullRide) :: any
 end
 
@@ -205,28 +202,6 @@ function BullRide.result(self: Sim): { won: boolean, share: number, ticks: numbe
 		ticks = self.tick,
 		detail = { held = self.held, bucks = #self.bucks, perfects = self.perfects, steps = self.stepsDone },
 	}
-end
-
--- What auto play presses on the coming step: a fair rider, not a perfect one, who
--- takes more care when about to fall.
-function BullRide.auto(self: Sim): number?
-	local buck = self.bucks[self.at]
-	if not buck or self.done then
-		return nil
-	end
-	if self.autoFor ~= self.at then
-		self.autoFor = self.at
-		local luck = self.autoRng:NextNumber()
-		local late = self.autoRng:NextInteger(3, self.tier.good)
-		if self.slipTo < 0.5 and luck < 0.3 then
-			self.autoTick = 0
-		elseif luck > 0.88 then
-			self.autoTick = buck.tick
-		else
-			self.autoTick = buck.tick + late
-		end
-	end
-	return if self.autoTick > 0 and self.tick + 1 >= self.autoTick then buck.way else nil
 end
 
 function BullRide.describe(result: { won: boolean, detail: { [string]: number } }): (string, string)
