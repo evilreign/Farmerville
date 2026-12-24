@@ -50,6 +50,17 @@ function Util.round1(n: number): string
 	return (s:gsub("%.0$", ""))
 end
 
+-- How the game shows any amount of space: "46.4 Sq Ft". One space unit is
+-- 4 x 4 studs, so a foot is 4 studs (Util.feet).
+function Util.sqFt(units: number): string
+	return (if units >= 1000 then Util.commas(units) else Util.round1(units)) .. " Sq Ft"
+end
+
+-- "16 x 12 Ft" from sizes in studs.
+function Util.feet(width: number, depth: number): string
+	return string.format("%s x %s Ft", Util.round1(width / 4), Util.round1(depth / 4))
+end
+
 -- Walks up from inst to find the nearest Model that has the attribute set,
 -- stopping (exclusive) at stopAt.
 function Util.ancestorWithAttribute(inst: Instance?, attribute: string, stopAt: Instance?): Model?

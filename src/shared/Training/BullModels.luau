@@ -1,6 +1,6 @@
 --!strict
--- The mechanical bull's models (assets/World1/W1Pack_Bull.glb, made by
--- assets/blender/bull.py). Until the pack is imported, simple part-built shapes
+-- The mechanical bull's models (assets/World1/W1Pack_Bull.glb and
+-- W1Pack_BullWest.glb, made by assets/blender/bull.py). Until a pack is imported, simple part-built shapes
 -- of the same size stand in, so the minigame can be tried straight away.
 --
 --   BullModels.bull(tier, cframe) -> Model    the middle of its mat on cframe, facing cframe.LookVector
@@ -16,15 +16,20 @@ local rgb = Color3.fromRGB
 local M = Enum.Material
 local RED = rgb(255, 34, 24)
 
-export type Look = { glow: Color3, spark: Color3, steam: Color3, stacks: boolean, body: Color3, trim: Color3 }
+export type Look = { model: string, glow: Color3, spark: Color3, steam: Color3, stacks: boolean, body: Color3, trim: Color3 }
+-- One for each tier, plain ranch bulls first. model: W1_Bull_<model>; the numbered ones are
+-- from when there were six looks (ORDER in bull.py).
 -- glow: neon trim and eyelight. stacks: it has chimneys. body, trim: the stand-in shapes.
 BullModels.LOOKS = {
-	{ glow = RED, spark = rgb(255, 190, 110), steam = rgb(240, 240, 240), stacks = false, body = rgb(176, 104, 64), trim = rgb(160, 168, 172) },
-	{ glow = RED, spark = rgb(255, 214, 120), steam = rgb(246, 246, 246), stacks = false, body = rgb(148, 92, 56), trim = rgb(222, 168, 80) },
-	{ glow = RED, spark = rgb(255, 224, 130), steam = rgb(226, 230, 236), stacks = true, body = rgb(126, 134, 148), trim = rgb(210, 162, 80) },
-	{ glow = rgb(255, 60, 170), spark = rgb(255, 120, 210), steam = rgb(226, 214, 236), stacks = false, body = rgb(60, 54, 74), trim = rgb(196, 40, 52) },
-	{ glow = rgb(255, 128, 28), spark = rgb(255, 150, 50), steam = rgb(120, 104, 100), stacks = false, body = rgb(72, 52, 54), trim = rgb(236, 98, 40) },
-	{ glow = rgb(120, 230, 255), spark = rgb(170, 240, 255), steam = rgb(236, 248, 255), stacks = false, body = rgb(240, 242, 252), trim = rgb(236, 184, 80) },
+	{ model = "Barrel", glow = RED, spark = rgb(255, 214, 140), steam = rgb(246, 244, 238), stacks = false, body = rgb(180, 128, 78), trim = rgb(160, 114, 74) },
+	{ model = "1", glow = RED, spark = rgb(255, 190, 110), steam = rgb(240, 240, 240), stacks = false, body = rgb(176, 104, 64), trim = rgb(160, 168, 172) },
+	{ model = "Ranch", glow = RED, spark = rgb(255, 214, 140), steam = rgb(246, 244, 238), stacks = false, body = rgb(156, 80, 50), trim = rgb(246, 240, 228) },
+	{ model = "2", glow = RED, spark = rgb(255, 214, 120), steam = rgb(246, 246, 246), stacks = false, body = rgb(148, 92, 56), trim = rgb(222, 168, 80) },
+	{ model = "Rodeo", glow = RED, spark = rgb(255, 220, 130), steam = rgb(246, 246, 246), stacks = false, body = rgb(54, 50, 52), trim = rgb(60, 94, 164) },
+	{ model = "3", glow = RED, spark = rgb(255, 224, 130), steam = rgb(226, 230, 236), stacks = true, body = rgb(126, 134, 148), trim = rgb(210, 162, 80) },
+	{ model = "4", glow = rgb(255, 60, 170), spark = rgb(255, 120, 210), steam = rgb(226, 214, 236), stacks = false, body = rgb(60, 54, 74), trim = rgb(196, 40, 52) },
+	{ model = "5", glow = rgb(255, 128, 28), spark = rgb(255, 150, 50), steam = rgb(120, 104, 100), stacks = false, body = rgb(72, 52, 54), trim = rgb(236, 98, 40) },
+	{ model = "6", glow = rgb(120, 230, 255), spark = rgb(170, 240, 255), steam = rgb(236, 248, 255), stacks = false, body = rgb(240, 242, 252), trim = rgb(236, 184, 80) },
 } :: { Look }
 
 -------------------------------------------------------------------------------
@@ -132,7 +137,7 @@ function BullModels.spawn(name: string, cframe: CFrame, scale: number?, parent: 
 end
 
 function BullModels.bull(tier: number, cframe: CFrame): Model
-	local template = Assets.get("World1", "W1_Bull_" .. tier)
+	local template = Assets.get("World1", "W1_Bull_" .. BullModels.LOOKS[tier].model)
 	local model: Model
 	if template then
 		local turned = cframe * CFrame.Angles(0, math.pi, 0)

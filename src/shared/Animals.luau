@@ -42,6 +42,8 @@ local Animals = {}
 
 Animals.TAG = "FV_Animal"
 Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted" }
+-- The ones that carry it somewhere.
+Animals.GAITS = { Walk = true, Run = true, Flee = true } :: { [string]: boolean }
 -- Clips that play once instead of looping.
 Animals.ONE_SHOT = { Startle = true } :: { [string]: boolean }
 
@@ -57,15 +59,14 @@ export type Species = {
 	scale: number,
 	-- Extra turn (degrees) if a species ever imports facing the wrong way.
 	yawOffset: number,
-	-- Built-in stats, the same for every animal of the species, on the same
-	-- open-ended scale as the player's stats, with no maximum. A player starts
-	-- at 1/1 and reaches 100 at the level limit, then about 177, 254 and 331
-	-- after one, two and three rebirths. The chase compares these with the
-	-- player's Speed and Strength. World 1's meadow zones (Animals.ZONES):
-	--   Zone 1  1-20     Frog, Duck, Chicken, Rabbit, Turkey
-	--   Zone 2  35-95    Sheep, Goat, Pig, Llama, Donkey (100 matches the best)
-	--   Zone 3  125-320  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
-	-- Jungle animals (zones 4 to 6) start at about 350.
+	-- Built-in stats, the same for every animal of the species: levels, like the
+	-- player's own Speed and Strength, with no maximum. A player starts at 1 and
+	-- can reach 30, then 53, 76 and 99 after one, two and three rebirths
+	-- (Config/Levels.luau). World 1's meadow zones (Animals.ZONES):
+	--   Zone 1  1-9    Frog, Duck, Chicken, Rabbit, Turkey
+	--   Zone 2  13-38  Sheep, Goat, Pig, Llama, Donkey (the Donkey wants a rebirth)
+	--   Zone 3  40-96  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
+	-- Jungle animals (zones 4 to 6) start at about 105.
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
@@ -86,7 +87,7 @@ Animals.SPECIES = {
 		fleeSpeed = 26,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 240, strength = 200 },
+		stats = { speed = 72, strength = 60 },
 		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
@@ -98,7 +99,7 @@ Animals.SPECIES = {
 		fleeSpeed = 12.94,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 125, strength = 160 },
+		stats = { speed = 40, strength = 50 },
 		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
 		clipIds = {},
 	},
@@ -110,7 +111,7 @@ Animals.SPECIES = {
 		fleeSpeed = 8.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 35, strength = 35 },
+		stats = { speed = 13, strength = 13 },
 		eyes = { left = Vector3.new(-0.181, 0.462, 0.219), right = Vector3.new(0.181, 0.462, 0.219), radius = 0.073, restLeft = Vector3.new(-0.181, 0.1, -0.501), restRight = Vector3.new(0.181, 0.1, -0.501) },
 		clipIds = {},
 	},
@@ -120,7 +121,7 @@ Animals.SPECIES = {
 		fleeSpeed = 9.09,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 60, strength = 45 },
+		stats = { speed = 22, strength = 17 },
 		eyes = { left = Vector3.new(-0.152, 0.266, 0.19), right = Vector3.new(0.152, 0.266, 0.19), radius = 0.055, restLeft = Vector3.new(-0.152, 0.097, -0.312), restRight = Vector3.new(0.152, 0.097, -0.312) },
 		clipIds = {},
 	},
@@ -130,7 +131,7 @@ Animals.SPECIES = {
 		fleeSpeed = 9.3,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 45, strength = 60 },
+		stats = { speed = 17, strength = 22 },
 		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
 		clipIds = {},
 	},
@@ -140,7 +141,7 @@ Animals.SPECIES = {
 		fleeSpeed = 13.82,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 200, strength = 320 },
+		stats = { speed = 62, strength = 96 },
 		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
 		clipIds = {},
 	},
@@ -150,7 +151,7 @@ Animals.SPECIES = {
 		fleeSpeed = 16,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 70, strength = 95 },
+		stats = { speed = 28, strength = 38 },
 		eyes = { left = Vector3.new(-0.401, 0.725, 0.186), right = Vector3.new(0.401, 0.725, 0.186), radius = 0.087, restLeft = Vector3.new(-0.401, -0.377, -0.647), restRight = Vector3.new(0.401, -0.377, -0.647) },
 		clipIds = {},
 	},
@@ -160,7 +161,7 @@ Animals.SPECIES = {
 		fleeSpeed = 18,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 90, strength = 70 },
+		stats = { speed = 32, strength = 25 },
 		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
 		clipIds = {},
 	},
@@ -170,7 +171,7 @@ Animals.SPECIES = {
 		fleeSpeed = 5.01,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 4 },
+		stats = { speed = 4, strength = 2 },
 		eyes = { left = Vector3.new(-0.104, 0.149, 0.069), right = Vector3.new(0.104, 0.149, 0.069), radius = 0.041, restLeft = Vector3.new(-0.104, 0.109, -0.123), restRight = Vector3.new(0.104, 0.109, -0.123) },
 		clipIds = {},
 	},
@@ -180,7 +181,7 @@ Animals.SPECIES = {
 		fleeSpeed = 3.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 2, strength = 2 },
+		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.108, 0.16, 0.118), right = Vector3.new(0.108, 0.16, 0.118), radius = 0.033, restLeft = Vector3.new(-0.108, 0.167, -0.108), restRight = Vector3.new(0.108, 0.167, -0.108) },
 		clipIds = {},
 	},
@@ -190,7 +191,7 @@ Animals.SPECIES = {
 		fleeSpeed = 6.47,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 20, strength = 15 },
+		stats = { speed = 9, strength = 7 },
 		eyes = { left = Vector3.new(-0.104, 0.178, 0.09), right = Vector3.new(0.104, 0.178, 0.09), radius = 0.041, restLeft = Vector3.new(-0.104, 0.142, -0.14), restRight = Vector3.new(0.104, 0.142, -0.14) },
 		clipIds = {},
 	},
@@ -200,7 +201,7 @@ Animals.SPECIES = {
 		fleeSpeed = 25,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 300, strength = 190 },
+		stats = { speed = 92, strength = 58 },
 		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
 		clipIds = {},
 	},
@@ -210,7 +211,7 @@ Animals.SPECIES = {
 		fleeSpeed = 20,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 160, strength = 125 },
+		stats = { speed = 50, strength = 40 },
 		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
 		clipIds = {},
 	},
@@ -220,7 +221,7 @@ Animals.SPECIES = {
 		fleeSpeed = 10,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 18, strength = 6 },
+		stats = { speed = 7, strength = 3 },
 		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
 		clipIds = {},
 	},
@@ -262,12 +263,43 @@ function Animals.sizeOf(model: Model): number
 	return (model:GetAttribute("Size") :: number?) or 1
 end
 
--- Ground speed of a gait for a species, including its scale and (optionally)
--- one animal's size: longer legs cover more ground per stride.
+-- The ground speed at which a gait's clip matches the ground when it plays at
+-- its normal rate: longer legs cover more ground per stride. Divide an animal's
+-- speed by this to get the clip's rate. For how fast an animal goes: Animals.pace.
 function Animals.speed(species: string, gait: string, size: number?): number
 	local spec = Animals.SPECIES[species] or Animals.SPECIES.Horse
 	local v = if gait == "Flee" then spec.fleeSpeed elseif gait == "Run" then spec.runSpeed else spec.walkSpeed
 	return v * spec.scale * (size or 1)
+end
+
+-- How fast an animal of this size walks, runs or flees when it is left to
+-- itself. Speed grows with the square root of the size, as it does in nature:
+-- a 9x horse walks 3 times as fast as a small one, with slow, heavy steps.
+-- (Growing with the size itself, big ones crossed their whole leg in the time
+-- it takes to reach the players' screens, so they jumped from spot to spot.)
+function Animals.pace(species: string, gait: string, size: number?): number
+	return Animals.speed(species, gait, size) / math.sqrt(math.max(size or 1, 0.01))
+end
+
+-- How quickly it swings round to a new heading (PenWalk.TURN_RATE at 1x). A
+-- giant's nose would sweep across half the meadow at the rate of a small one.
+function Animals.turnRate(size: number): number
+	return PenWalk.TURN_RATE / math.max(size, 1) ^ 0.7
+end
+
+-- The gait whose clip suits going at `v` studs/s best, and its rate. `now` is
+-- the clip that is playing: it only changes for one that is clearly better.
+Animals.MAX_CLIP_RATE = 3 -- faster than this, legs only flicker
+function Animals.gaitAt(species: string, v: number, size: number, now: string?): (string, number)
+	local best, rate, bestOff = "Walk", 1, math.huge
+	for gait in Animals.GAITS do
+		local r = math.max(v, 0.01) / Animals.speed(species, gait, size)
+		local off = math.abs(math.log(r)) - (if gait == now then 0.2 else 0)
+		if off < bestOff then
+			best, rate, bestOff = gait, r, off
+		end
+	end
+	return best, math.min(rate, Animals.MAX_CLIP_RATE)
 end
 
 -- "Horse_Bay" -> "Horse"
@@ -454,7 +486,7 @@ Animals.flatYaw = flatYaw
 -- server snaps the model to the target when it arrives. Returns the travel
 -- time in seconds. `speed` defaults to the animal's natural speed for `gait`.
 function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
-	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local v = speed or Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local from = model:GetPivot().Position
 	target = Vector3.new(target.X, AnimalNav.ground(target.X, target.Z, target.Y), target.Z)
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
@@ -529,7 +561,8 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			facing = math.atan2(look.Z, look.X),
 			side = body.side,
 			spine = body.spine,
-			speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			turnRate = Animals.turnRate(Animals.sizeOf(model)),
 			pick = function(): (number, number)
 				local a = rng:NextNumber(0, math.pi * 2)
 				local d = middle + Vector2.new(math.cos(a), math.sin(a)) * radius * math.sqrt(rng:NextNumber()) - here
@@ -579,7 +612,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 	local rng = Random.new()
 	local running = true
 	local body = AnimalNav.body(model)
-	local speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local to = Vector2.new(goal.X, goal.Z)
 	local stuck = 0
 	local lean = if rng:NextNumber() < 0.5 then -1 else 1 -- the side it passes things on
@@ -600,6 +633,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 				side = body.side,
 				spine = body.spine,
 				speed = speed,
+				turnRate = Animals.turnRate(Animals.sizeOf(model)),
 				pick = function(try): (number, number)
 					if try == 1 then
 						return straight, math.min(left.Magnitude, LONGEST_LEG)
@@ -830,7 +864,7 @@ function Animals.sortImported(): number
 		end
 	end
 	if leftovers > 0 then
-		warn(string.format("[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace are animals from old files: delete them.", leftovers))
+		warn(string.format("[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace may be animals that lost their name on import. Look at them before you delete anything: rename each to its file name (like Horse_Bay) and run this again, or import its file again.", leftovers))
 	end
 
 	print(string.format(

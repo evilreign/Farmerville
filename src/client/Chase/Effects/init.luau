@@ -45,7 +45,7 @@ local LETTERBOX = {
 	aspect = 2.39,
 	minBar = 0.05,
 	maxBar = 0.2,
-	eyesStrip = 0.22, -- visible strip height for the eyes close-up
+	eyesStrip = 0.34, -- visible strip height for the eyes close-up
 	eyesSeconds = 0.25,
 	wideSeconds = 0.35,
 	phaseSeconds = 0.6,
@@ -265,6 +265,25 @@ function Effects.new(scene: Types.Scene): Fx
 					post.pulse(0.1 + 0.1 * finaleProgress, 0.05, 0.02, 0.25)
 					screen.pulseVignette(COLORS.sun, 0.12, 0.3)
 				end
+			elseif name == "tugStart" then
+				-- The tug-of-war on the rope: the finale's look.
+				endStandoff()
+				post.setGrade("finale")
+				pulse(PULSES.finaleStart)
+				finaleProgress = Util.clamp01(1 - (tonumber(d.x) or 0.5))
+			elseif name == "heave" then
+				finaleProgress = Util.clamp01(1 - (tonumber(d.x) or 0.5))
+				screen.flash(COLORS.sun, 0.02 + 0.04 * finaleProgress, 0.1)
+				local count = tonumber(d.count) or 0
+				if count % 5 == 0 then
+					post.pulse(0.1 + 0.1 * finaleProgress, 0.05, 0.02, 0.25)
+				end
+			elseif name == "braced" then
+				screen.pulseVignette(COLORS.sun, 0.15, 0.3)
+			elseif name == "slip" then
+				screen.pulseVignette(COLORS.blood, 0.45, 0.55)
+				post.pulse(0.1, -0.3, -0.04, 0.4)
+				post.blur(3)
 			elseif name == "bulletTime" then
 				bulletLeft = math.max(bulletLeft, tonumber(d.duration) or 0.8)
 				post.sunRays(0.15)
@@ -317,6 +336,12 @@ function Effects.new(scene: Types.Scene): Fx
 	function self:update(dt: number, newPhase: Types.Phase, phaseTime: number, camCF: CFrame)
 		if not alive then
 			return
+		end
+		-- The sprint and the throw look like the chase, the tug like the finale.
+		if newPhase == "throw" then
+			newPhase = "chase"
+		elseif newPhase == "tug" then
+			newPhase = "finale"
 		end
 		if newPhase ~= phase and (newPhase == "chase" or newPhase == "finale" or newPhase == "success" or newPhase == "fail") then
 			endStandoff() -- the camera may skip standoffEnd; never leave the strip closed

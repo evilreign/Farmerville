@@ -28,6 +28,10 @@ local COLORS = { Color3.fromRGB(176, 134, 82), Color3.fromRGB(150, 110, 64), Col
 local LOOP_RADIUS = 0.9
 local LOOP_CENTRE_Z = 0.1395 / 2.265 -- fraction of Size.Z
 local LOOP_TAIL = Vector3.new(0.29, 0, -1.26) / LOOP_RADIUS
+-- Past this many times the mesh's own size the noose is built from rope
+-- pieces instead (a scaled mesh would thicken the rope with it), so a giant's
+-- noose is as big as its neck but the same rope as the line.
+local LOOP_MAX_SCALE = 1.6
 
 local function template(name: string): MeshPart?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -254,6 +258,8 @@ function RopeMesh.loop(parent: Instance): Loop
 	end
 
 	local self = {} :: Loop
+	local visible = true
+	local big = false -- drawn as a rope ring (past LOOP_MAX_SCALE)
 
 	-- The ring lies in the plane facing `normal`; its honda and tail point at
 	-- `toward` (where the line goes). Returns the tail tip.
@@ -269,7 +275,21 @@ function RopeMesh.loop(parent: Instance): Loop
 		local frame = CFrame.lookAt(centre, centre + fwd, n)
 		local k = radius / LOOP_RADIUS
 		local m = mesh
-		if m then
+		big = k > LOOP_MAX_SCALE
+		if m and big then
+			m.Transparency = 1
+			if not ring then
+				ring = RopeMesh.rope(parent)
+			end
+			local r = ring :: Rope
+			r:setVisible(visible)
+			r:setPath(RopeMesh.circle(centre, n, radius, math.clamp(math.floor(radius * 8), 16, 64)))
+			return centre + fwd * radius
+		elseif m then
+			m.Transparency = if visible then 0 else 1
+			if ring then
+				ring:setVisible(false)
+			end
 			m.Size = baseSize * k
 			local centreOff = Vector3.new(0, 0, LOOP_CENTRE_Z * m.Size.Z)
 			m.CFrame = frame * CFrame.new(-centreOff)
@@ -281,10 +301,13 @@ function RopeMesh.loop(parent: Instance): Loop
 	end
 
 	function self:setVisible(on: boolean)
+		visible = on
+		local useRing = big or mesh == nil
 		if mesh then
-			mesh.Transparency = if on then 0 else 1
-		elseif ring then
-			ring:setVisible(on)
+			mesh.Transparency = if on and not useRing then 0 else 1
+		end
+		if ring then
+			ring:setVisible(on and useRing)
 		end
 	end
 

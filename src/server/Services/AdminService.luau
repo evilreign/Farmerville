@@ -16,6 +16,10 @@
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
 --   AdminClearIndex {}    empties your animal index (your animals stay)
 --   AdminFillIndex {}     marks every animal as caught at every size in your index
+--   AdminAddFences {}     +25 Starlight Crystal Fences in your inventory
+--   AdminMaxLand {}       your farm's land at its full size, for free
+--   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
+--                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
 --                         Off sets your Player attribute BattlesOff, which the
 --                         chase reads; it lasts until you turn it on or leave
@@ -37,12 +41,15 @@ local FarmAnimalService = require(script.Parent.FarmAnimalService)
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local PlotService = require(script.Parent.PlotService)
 
 local AdminService = {}
 
 AdminService.SPAWN_COUNT = 100
 AdminService.MAX_SPAWNED = 300 -- at once, so repeated presses can't stall the server
 AdminService.COINS = 100000
+AdminService.FENCE_ID = "fence_t6" -- Starlight Crystal Fence
+AdminService.FENCES = 25
 
 local WATCH_INTERVAL = 0.5
 local GROUND_REACH = 14 -- studs below the character that count as standing or jumping
@@ -120,7 +127,7 @@ end
 local function levelUp(player: any)
 	local speed = LevelService.skipLevels(player, "speed", 1)
 	local strength = LevelService.skipLevels(player, "strength", 1)
-	return { ok = true, speed = speed.stat, strength = strength.stat }
+	return { ok = true, speed = speed.level, strength = strength.level }
 end
 
 local function addCoins(player: any)
@@ -155,6 +162,28 @@ local function setBattles(player: any, payload: any)
 	end
 	player:SetAttribute("BattlesOff", if payload.on then nil else true)
 	return { ok = true, noStateChange = true }
+end
+
+local function setMatchStats(player: any, payload: any)
+	if type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	player:SetAttribute("MatchAnimalStats", if payload.on then true else nil)
+	return { ok = true, noStateChange = true }
+end
+
+local function addFences(player: any)
+	local inventory = PlayerData.get(player).inventory
+	inventory[AdminService.FENCE_ID] = (inventory[AdminService.FENCE_ID] or 0) + AdminService.FENCES
+	return { ok = true, count = AdminService.FENCES }
+end
+
+local function maxLand(player: any)
+	local size, err = PlotService.maxLand(player)
+	if not size then
+		return Net.fail(err or "That didn't work.")
+	end
+	return { ok = true, size = size }
 end
 
 -------------------------------------------------------------------------------
@@ -222,6 +251,9 @@ function AdminService.start()
 	register("AdminClearIndex", clearIndex)
 	register("AdminFillIndex", fillIndex)
 	register("AdminSetBattles", setBattles)
+	register("AdminMatchStats", setMatchStats)
+	register("AdminAddFences", addFences)
+	register("AdminMaxLand", maxLand)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 	end)

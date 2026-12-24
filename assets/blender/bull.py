@@ -1,12 +1,15 @@
-"""The mechanical bull: its six looks, the yard's arch, the control box and the rider's hat, as one pack to import.
+"""The mechanical bull: its nine looks, the yard's arch, the control box and the rider's hat, as two packs to import.
 
-    python assets/blender/bull.py                  # assets/World1/W1Pack_Bull.glb + texture + previews
+    python assets/blender/bull.py                  # assets/World1/W1Pack_Bull.glb, W1Pack_BullWest.glb + textures + preview
     python assets/blender/bull.py --draft          # quick low-quality run into /tmp/w1draft
-Options: --no-preview, --only-preview
+Options: --pack Bull or --pack BullWest (just that one), --no-preview, --only-preview
+
+BullWest holds the three plain western bulls. ORDER below is which look belongs to which tier; the game has the same
+list in src/shared/Training/BullModels.luau.
 
 Pack rules are those of world1_packs.py (meshes named <Model>__<Part>, models in a row along +X in alphabetical order,
 fronts facing -Y). Every bull is made of the same parts, and the game (src/client/Training/BullLook.luau) joins them with
-Motor6Ds at JOINTS, so all six play the same clips (assets/animation/bull_rig.py):
+Motor6Ds at JOINTS, so they all play the same clips (assets/animation/bull_rig.py):
 
     Pad     the mat it stands on; round, centred on the model's origin, so the game can find the origin
     Ring    the fence behind it
@@ -64,6 +67,11 @@ B.PAINTS.update({
     "pearl": sol((212, 220, 238), (252, 252, 255), 0.5), "royal": sol((52, 78, 168), (92, 126, 220), 0.7),
     "bolt": sol((90, 220, 255), (190, 250, 255), 0.6), "cloud": sol((214, 226, 246), (255, 255, 255), 0.8),
     "felt_hat": sol((150, 102, 62), (196, 144, 94), 0.6), "hat_band": sol((160, 50, 42), (200, 78, 60)),
+    "stave": pl((158, 106, 62), (204, 150, 96), (92, 60, 38), 0.5, "h", 0.8), "hoop": sol((70, 72, 82), (112, 116, 128), 0.8),
+    "cow_red": sol((136, 66, 40), (176, 96, 60), 0.6), "cow_white": sol((238, 230, 214), (255, 252, 242), 0.5),
+    "cow_black": sol((40, 36, 38), (70, 64, 66), 0.6), "leather": sol((150, 92, 48), (194, 132, 78), 0.6),
+    "flag_red": sol((196, 44, 44), (228, 72, 64), 0.4), "flag_blue": sol((44, 76, 140), (74, 112, 184), 0.4),
+    "serape": pl((176, 62, 48), (206, 88, 64), (244, 222, 178), 0.4, "h"), "quilt": pl((46, 78, 140), (70, 106, 174), (246, 240, 226), 0.5, "h"),
     "panel": pl((60, 128, 126), (86, 158, 152), (40, 92, 94), 0.8),
 })
 for _k in ("eye", "neon_pink", "neon_teal", "lava", "bolt"):
@@ -278,10 +286,140 @@ def mat(s, edge, top, seam=None, r=6.4, h=0.5, segs=12):
 
 
 # ---------------------------------------------------------------------------
-# The six looks
+# The plain western looks
+# ---------------------------------------------------------------------------
+def patch(k, y, a, ry, ra, key, rings=TRUNK, p=2.5, wob=0.0):
+    """A patch of another colour lying on the hide, ry studs along the body and ra degrees round it."""
+    def loop(q, out):
+        pts = []
+        for i in range(18):
+            t = TAU * i / 18
+            w = q * (1 + wob * math.sin(3 * t + y * 2))
+            pts.append(on_trunk(y + math.cos(t) * ry * w, a + math.sin(t) * ra * w, out, rings, p))
+        return pts
+    k.loft([loop(1.0, -0.06), loop(1.0, 0.03), loop(0.7, 0.045), loop(0.35, 0.05), loop(0.04, 0.05)], key)
+
+
+def socks(b, key):
+    """White feet: a band round each stub leg."""
+    for sx in (1, -1):
+        for y in (1.62, -1.45):
+            w = 0.6 if y > 0 else 0.56
+            b.lathe([(w * 0.92, -0.2), (w * 1.02, -0.22), (w * 0.98, -0.5), (w * 0.8, -0.86)], 12, key,
+                    M=Matrix.Translation((sx * 0.86, y, 3.1)) @ Matrix.Rotation(sx * -0.16, 4, "Y"))
+
+
+def rails(r, pts, post, rail, zs, h=2.5, cap=None):
+    for x, y in pts:
+        r.box((0.42, 0.42, h), (x, y, h / 2), post, 0.05, rz=math.atan2(y, x))
+        if cap:
+            r.lathe([(0.3, 0), (0.32, 0.08), (0, 0.24)], 8, cap, at=(x, y, h))
+    for a, c in zip(pts, pts[1:]):
+        for z in zs:
+            r.beam((a[0], a[1], z), (c[0], c[1], z), 0.3, 0.16, (a[0] + c[0], a[1] + c[1], 0), rail, 0.04)
+
+
+def keg(k, at, r, h, key, hoop):
+    k.lathe([(r * 0.84, 0), (r, h * 0.3), (r, h * 0.7), (r * 0.84, h), (r * 0.74, h), (r * 0.74, h - 0.08), (0, h - 0.08)], 16, key, at=at)
+    for z in (0.18, 0.82):
+        k.lathe([(r * 0.95, h * z - 0.07), (r * 0.97, h * z + 0.07)], 16, hoop, at=at)
+
+
+def barrel(s):
+    """1. The practice bull every ranch has: an oak barrel with hoops, a rope and a plank head."""
+    base_bull(s, dict(metal="hoop", metal2="hoop", hide="stave", hide2="leather", stud="tin", brow="timber", blanket="burlap",
+                      saddle="leather", saddle2="saddle_d", grip="rope", tail="rope", tuft="rope", ring=False))
+    b, h = s.part("Body"), s.part("Head")
+    for y in (-1.75, -1.35, 1.55):
+        shell(b, TRUNK, y - 0.09, y + 0.09, "hoop", 0.06, 1)
+    for i in range(4):                                                # a rope wound behind the handle
+        y = -0.68 + i * 0.13
+        b.tube([on_trunk(y, TAU * j / 20 * 57.2958, 0.08) for j in range(20)], 0.075, "rope", 6, closed=True)
+    horn(h, [(0.55, -2.95, 5.0), (1.05, -3.0, 5.1), (1.42, -3.12, 5.36), (1.5, -3.25, 5.75)], 0.25, "horn", "horn_tip", 0.75)
+    mat(s, "oak", "deck", None)
+    r = s.part("Ring")
+    for i, (x, y) in enumerate(arc(RING_R + 0.15, 74, 286, 6)):         # hay bales
+        rz = math.atan2(y, x) + s.rng.uniform(-0.07, 0.07)
+        M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, "Z")
+        r.box((1.35, 2.7, 1.35), (0, 0, 0.675), "hay", 0.14, M=M)
+        for u in (-0.7, 0.7):
+            r.box((1.4, 0.1, 1.4), (0, u, 0.68), "rope", 0.02, M=M)
+        if i == 3:
+            r.box((1.3, 2.5, 1.25), (0, 0.15, 1.95), "hay", 0.14, M=M @ Matrix.Rotation(0.16, 4, "Z"))
+    for a in (60, 300):
+        x, y = arc(RING_R, a, a, 1)[0]
+        keg(r, (x, y, 0), 0.72, 1.8, "stave", "hoop")
+
+
+def ranch(s):
+    """3. Painted like the cattle: a red-brown Hereford with a white face, behind a white rail fence."""
+    base_bull(s, dict(metal="steel_d", metal2="hoop", hide="cow_red", hide2="hide_l", stud="brassy", brow="cow_red", blanket="serape",
+                      saddle="leather", saddle2="saddle_d", grip="saddle_d", tail="cow_red", tuft="cow_white"))
+    b, h = s.part("Body"), s.part("Head")
+    shell(h, SKULL, -4.32, -3.05, "cow_white", 0.035, 5, 2.7)
+    for y, a, ry, ra in ((2.05, 38, 0.42, 24), (1.6, -62, 0.34, 26), (-1.55, -48, 0.4, 20), (-1.5, 100, 0.42, 22)):
+        patch(b, y, a, ry, ra, "cow_white", wob=0.14)
+    patch(b, -2.0, 180, 0.3, 46, "cow_white")
+    socks(b, "cow_white")
+    horn(h, [(0.55, -2.95, 5.0), (1.15, -3.0, 5.08), (1.65, -3.3, 5.2), (1.75, -3.75, 5.5)], 0.25, "horn", "horn_tip", 0.75)
+    b.lathe([(0.16, 0.42), (0.3, 0.3), (0.34, 0.0), (0.44, -0.28), (0.4, -0.32), (0, -0.2)], 12, "brassy", at=(0, -2.5, 2.62))     # cowbell
+    b.tube([(math.sin(TAU * i / 20) * 1.02, -2.2 - 0.2 * (1 - math.cos(TAU * i / 20)) / 2, 3.86 + math.cos(TAU * i / 20) * 1.04) for i in range(20)], 0.09, "saddle_d", 6, closed=True)
+    mat(s, "planks_red", "soil", None)
+    r = s.part("Ring")
+    rails(r, arc(RING_R, RING_FROM, RING_TO, 7), "trim_white", "trim_white", (0.85, 1.5, 2.15), 2.5)
+    x, y = arc(RING_R + 0.55, 226, 226, 1)[0]                           # milk churns by the fence
+    for dx, dy, q in ((0, 0, 1.0), (0.9, 0.5, 0.85)):
+        r.lathe([(0.46 * q, 0), (0.5 * q, 0.1), (0.5 * q, 1.1 * q), (0.28 * q, 1.45 * q), (0.28 * q, 1.65 * q), (0.38 * q, 1.7 * q), (0.38 * q, 1.82 * q), (0, 1.86 * q)], 14, "tin", at=(x + dx, y + dy, 0))
+
+
+def rodeo(s):
+    """5. The big show: a black bull with a white blaze, bunting and striped barrels."""
+    base_bull(s, dict(metal="steel_d", metal2="brassy", hide="cow_black", hide2="cow_white", stud="gold", brow="cow_black", blanket="quilt",
+                      saddle="flag_red", saddle2="gold", grip="saddle_d", tail="cow_black", tuft="flag_red"))
+    b, h = s.part("Body"), s.part("Head")
+    patch(h, -3.75, 0, 0.62, 24, "cow_white", SKULL, 2.7)
+    for y, a, ry, ra in ((2.0, 72, 0.44, 26), (-1.6, -72, 0.44, 24)):
+        patch(b, y, a, ry, ra, "cow_white", wob=0.12)
+    socks(b, "cow_white")
+    star = [(math.sin(TAU * i / 10) * (0.46 if i % 2 == 0 else 0.2), math.cos(TAU * i / 10) * (0.46 if i % 2 == 0 else 0.2)) for i in range(10)]
+    for sx in (1, -1):
+        c = on_trunk(-1.5, sx * 88, 0.08) if sx > 0 else on_trunk(1.75, sx * 80, 0.08)
+        b.prism([(c.y + u, c.z + w) for u, w in star], c.x - 0.06, c.x + 0.06, "gold", bevel=0.02)
+        for i in range(8):                                            # fringe
+            p = on_trunk(-0.42 + i * 0.22, sx * 104, 0.06)
+            b.box((0.06, 0.12, 0.42), p - V(0, 0, 0.24), "gold", 0.01)
+    horn(h, [(0.6, -2.95, 4.98), (1.4, -2.98, 5.0), (2.1, -3.15, 5.2), (2.5, -3.45, 5.75)], 0.28, "cow_white", "horn_tip", 0.72)
+    mat(s, "flag_blue", "vinyl_cream", None)
+    p = s.part("Pad")
+    big = [(math.sin(TAU * i / 10) * (4.9 if i % 2 == 0 else 2.2), math.cos(TAU * i / 10) * (4.9 if i % 2 == 0 else 2.2)) for i in range(10)]
+    p.prism(big, 0.42, 0.55, "flag_red", axis="Y", bevel=0.02, M=Matrix.Rotation(math.pi / 2, 4, "X"))
+    r, pts = s.part("Ring"), arc(RING_R, RING_FROM, RING_TO, 7)
+    rails(r, pts, "oak_v", "oak", (0.8, 1.45), 3.0, "gold")
+    for i, (a, c) in enumerate(zip(pts, pts[1:])):                      # bunting
+        A, C = V(a[0], a[1], 2.85), V(c[0], c[1], 2.85)
+        d = (C - A).normalized()
+        n = V(-d.y, d.x, 0)
+        at = lambda t: A.lerp(C, t) - V(0, 0, 0.36 * 4 * t * (1 - t))
+        r.tube([at(j / 8) for j in range(9)], 0.045, "rope", 5)
+        for j in range(4):
+            q = at((j + 0.5) / 4)
+            w = 0.3
+            front = [q - d * w + n * 0.03, q + d * w + n * 0.03, q - V(0, 0, 0.72) + n * 0.03]
+            back = [v - n * 0.06 for v in front]
+            r.loft([front, back], ("flag_red", "trim_white", "flag_blue")[(i * 4 + j) % 3])
+    for a in (54, 306):                                               # barrels from the barrel race
+        x, y = arc(RING_R, a, a, 1)[0]
+        for i, key in enumerate(("flag_red", "trim_white", "flag_red", "trim_white")):
+            r.lathe([(0.74, i * 0.5), (0.74, i * 0.5 + 0.5)] + ([(0.66, 2.0), (0.66, 1.92), (0, 1.92)] if i == 3 else []), 18, key, at=(x, y, 0), caps=(i == 0))
+        r.lathe([(0.78, 0.46), (0.8, 0.5), (0.78, 0.54)], 18, "steel_l", at=(x, y, 0))
+        r.lathe([(0.78, 1.46), (0.8, 1.5), (0.78, 1.54)], 18, "steel_l", at=(x, y, 0))
+
+
+# ---------------------------------------------------------------------------
+# The bolder looks
 # ---------------------------------------------------------------------------
 def rusty(s):
-    """1. Knocked together from an old drum, pipes and patches."""
+    """2. Knocked together from an old drum, pipes and patches."""
     base_bull(s, dict(metal="rust_dark", metal2="tin", hide="rust", hide2="tin", stud="tin", brow="rust_dark", blanket="burlap",
                       saddle="burlap", saddle2="rope", grip="rope", tail="rope", tuft="hay"))
     b, h = s.part("Body"), s.part("Head")
@@ -309,7 +447,7 @@ def rusty(s):
 
 
 def saloon(s):
-    """2. The classic: stitched brown leather, red saddle, brass."""
+    """4. The classic: stitched brown leather, red saddle, brass."""
     base_bull(s, dict(metal="brassy", metal2="steel_d", hide="hide", hide2="hide_l", stud="gold", brow="saddle_d", blanket="blanket",
                       saddle="saddle", saddle2="saddle_d", grip="saddle_d", tail="hide", tuft="saddle_d"))
     b, h = s.part("Body"), s.part("Head")
@@ -343,7 +481,7 @@ def saloon(s):
 
 
 def iron(s):
-    """3. A steam engine with horns: riveted plate, gears, two smokestacks."""
+    """6. A steam engine with horns: riveted plate, gears, two smokestacks."""
     base_bull(s, dict(metal="steel_d", metal2="brassy", hide="plate", hide2="steel_l", stud="brassy", brow="steel_d", blanket="hazard",
                       saddle="saddle_d", saddle2="steel_d", grip="rubber", tail="steel_d", tuft="brassy"))
     b, h = s.part("Body"), s.part("Head")
@@ -383,7 +521,7 @@ def spikes(k, ys, h, r, key, lean=0.25):
 
 
 def outlaw(s):
-    """4. Black hide, bandit's bandana, neon piping."""
+    """7. Black hide, bandit's bandana, neon piping."""
     base_bull(s, dict(metal="ink_l", metal2="steel_d", hide="ink", hide2="ink_l", stud="steel_l", brow="ink_l", blanket="bandana",
                       saddle="ink_l", saddle2="steel_l", grip="bandana", tail="ink", tuft="bandana", ring=False))
     b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
@@ -419,7 +557,7 @@ def outlaw(s):
 
 
 def diablo(s):
-    """5. Black rock plates over a molten middle."""
+    """8. Black rock plates over a molten middle."""
     base_bull(s, dict(metal="obsidian_l", metal2="ember", hide="obsidian", hide2="obsidian_l", stud="ember", brow="obsidian_l", blanket="obsidian_l",
                       saddle="ember", saddle2="obsidian", grip="gold", tail="obsidian", tuft="lava"))
     b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
@@ -460,7 +598,7 @@ def diablo(s):
 
 
 def titan(s):
-    """6. A storm in gold and pearl."""
+    """9. A storm in gold and pearl."""
     base_bull(s, dict(metal="gold", metal2="royal", hide="pearl", hide2="gold", stud="gold", brow="gold", blanket="royal",
                       saddle="royal", saddle2="gold", grip="gold", tail="gold", tuft="bolt"))
     b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
@@ -574,13 +712,19 @@ def hat(s):
 
 MODELS = {"Bull_1": rusty, "Bull_2": saloon, "Bull_3": iron, "Bull_4": outlaw, "Bull_5": diablo, "Bull_6": titan,
           "Bull_Arch": yard_arch, "Bull_Console": console, "Bull_Hat": hat}
-P.ZONES["Bull"] = MODELS
+WEST = {"Bull_Barrel": barrel, "Bull_Ranch": ranch, "Bull_Rodeo": rodeo}
+PACKS = {"Bull": MODELS, "BullWest": WEST}
+P.ZONES.update(PACKS)
+WP.PROPS.update(PACKS)
+ALL = {**MODELS, **WEST}
+# The look of each tier. The numbered names are from when there were six.
+ORDER = ("Barrel", "1", "Ranch", "2", "Rodeo", "3", "4", "5", "6")
 
 
 def build_model(_pack, name):
     """Like world1_packs.build_model, but bulls and the hat keep their own origin."""
-    site = P.Site(900 + list(MODELS).index(name[3:]) * 7)
-    MODELS[name[3:]](site)
+    site = P.Site(900 + list(ALL).index(name[3:]) * 7)
+    ALL[name[3:]](site)
     parts = {n: kit.to_object(n) for n, kit in site.kits.items()}
     for part, o in parts.items():
         for v in o.data.vertices:
@@ -601,8 +745,10 @@ def recolor_glow(o):
 
 
 def load():
-    """The finished pack, each model back on its own origin: {model: {part: object}}."""
-    bpy.ops.import_scene.gltf(filepath=os.path.join(WP.OUT, "W1Pack_Bull.glb"))
+    """The finished packs, each model back on its own origin: {model: {part: object}}."""
+    for pack in PACKS:
+        path = os.path.join(WP.OUT, "W1Pack_%s.glb" % pack)
+        bpy.ops.import_scene.gltf(filepath=path if os.path.exists(path) else os.path.join(HERE, "..", "World1", os.path.basename(path)))
     out = {}
     for o in [o for o in bpy.context.scene.objects if "__" in o.name]:
         model, part = o.name.split("__")
@@ -624,21 +770,22 @@ def load():
 def preview():
     out = "/tmp/w1draft" if WP.DRAFT else SA.PREV
     T.clear_scene()
-    SA.setup_preview_scene((1800, 1000), 12 if WP.DRAFT else 24)
+    SA.setup_preview_scene((1800, 1300), 12 if WP.DRAFT else 24)
     models = load()
-    for i in range(6):
-        for o in models["W1_Bull_%d" % (i + 1)].values():
-            o.matrix_world = Matrix.Translation(((i % 3 - 1) * 16.5, -8 + (i // 3) * 19, 0)) @ Matrix.Rotation(math.radians(-32), 4, "Z")
-    for n, at in (("W1_Bull_Arch", (0, 40, 0)), ("W1_Bull_Console", (-8.2, -13, 0)), ("W1_Bull_Hat", (8.2, -13, 0))):
+    for i, look in enumerate(ORDER):                                    # tier 1 front left, tier 9 back right
+        for o in models["W1_Bull_" + look].values():
+            o.matrix_world = Matrix.Translation(((i % 3 - 1) * 16.5, -14 + (i // 3) * 18, 0)) @ Matrix.Rotation(math.radians(-32), 4, "Z")
+    for n, at in (("W1_Bull_Arch", (0, 42, 0)), ("W1_Bull_Console", (-8.2, -20, 0)), ("W1_Bull_Hat", (8.2, -20, 0))):
         for o in models[n].values():
             o.matrix_world = Matrix.Translation(at)
-    SA.render(os.path.join(out, "bull_lineup.png"), (0, -56, 24), (0, 0, 3.2), 42)
+    SA.render(os.path.join(out, "bull_lineup.png"), (0, -62, 36), (0, 2, 1.5), 42)
 
 
 def main():
     if "--only-preview" not in sys.argv:
-        WP.build_pack("Bull")
-        WP.check("Bull")
+        for pack in [sys.argv[sys.argv.index("--pack") + 1]] if "--pack" in sys.argv else PACKS:
+            WP.build_pack(pack)
+            WP.check(pack)
     if "--no-preview" not in sys.argv:
         preview()
 

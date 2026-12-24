@@ -342,12 +342,15 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
-Nature.MAX_TREES = 128
+Nature.MAX_TREES = 200
 -- Each tree reserves a disc of TREE_SPACING x its canopy radius; two trees
 -- stay at least the sum of their discs apart (about one canopy diameter).
 local TREE_SPACING = 0.9
 -- Trees reserved for the outer ring round the village edge and hills.
 Nature.OUTER_TREES = 48
+-- Share of extra scenery spread evenly over the meadow by the scatter pass
+-- (0.5 = half as much again as the hand-placed passes).
+Nature.EXTRA_SHARE = 0.5
 
 function Nature.build(parent: Instance?): Folder
 	table.clear(occ)
@@ -902,13 +905,77 @@ function Nature.build(parent: Instance?): Folder
 	task.wait()
 
 	---------------------------------------------------------------------------
+	-- 9b. Even scatter: about half as much again of everything, spread evenly
+	--     over the farm meadow on a shuffled jittered grid so no area stays
+	--     blank and nothing bunches into rings.
+	---------------------------------------------------------------------------
+	do
+		local rng = Random.new(SEED + 12)
+		local want = {
+			tree = math.floor(treeCount * Nature.EXTRA_SHARE),
+			bush = math.floor((counts.Bushes or 0) * Nature.EXTRA_SHARE),
+			rock = math.max(3, math.floor(rockGroups * Nature.EXTRA_SHARE)),
+			flower = math.floor((flowerPatches + 140) * Nature.EXTRA_SHARE / 2),
+		}
+		local got = { tree = 0, bush = 0, rock = 0, flower = 0 }
+		local CELL = 30
+		local r0, r1 = MARKET_OUTER + 24, MEADOW_RADIUS - 24
+		local cells: { Vector2 } = {}
+		for gx = -r1, r1, CELL do
+			for gz = -r1, r1, CELL do
+				local d = sqrt(gx * gx + gz * gz)
+				if d >= r0 and d <= r1 then
+					table.insert(cells, V2(gx, gz))
+				end
+			end
+		end
+		for i = #cells, 2, -1 do
+			local j = rng:NextInteger(1, i)
+			cells[i], cells[j] = cells[j], cells[i]
+		end
+		section = "scatter"
+		local order = { "tree", "bush", "rock", "flower" }
+		local k = 0
+		for _, c in cells do
+			-- Cycle the kinds so each kind is spread over the whole grid.
+			for _ = 1, #order do
+				k = k % #order + 1
+				local kind = order[k]
+				if got[kind] < want[kind] then
+					local x = c.X + rng:NextNumber(-CELL * 0.45, CELL * 0.45)
+					local z = c.Y + rng:NextNumber(-CELL * 0.45, CELL * 0.45)
+					local ok = false
+					if kind == "tree" then
+						ok = clear(x, z, 8) and tryTree(rng, x, z, pickKind(rng, x, z), normalHeight(rng))
+					elseif kind == "bush" then
+						ok = tryBush(rng, x, z, nil, 1.5)
+					elseif kind == "rock" then
+						ok = clear(x, z, 6) and rockGroup(rng, x, z)
+					else
+						ok = clear(x, z, 2)
+						if ok then
+							flowerPatch(rng, x, z, rng:NextInteger(3, 5), 2.4)
+						end
+					end
+					if ok then
+						got[kind] += 1
+						break
+					end
+				end
+			end
+		end
+		Nature.lastScatter = got
+	end
+	task.wait()
+
+	---------------------------------------------------------------------------
 	-- 10. Grass tufts: sparse over the whole meadow, a little denser near paths
 	--     and tree bases; far tufts are larger so they still read at distance.
 	---------------------------------------------------------------------------
 	local tufts = 0
 	if haveGrass then
 		local rng = Random.new(SEED + 10)
-		local MAX_TUFTS = 520
+		local MAX_TUFTS = 760
 		for _ = 1, 3000 do
 			if tufts >= MAX_TUFTS then
 				break

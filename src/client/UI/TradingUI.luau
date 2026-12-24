@@ -9,15 +9,16 @@ local CollectionService = game:GetService("CollectionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
+local Worlds = require(Shared.Config.Worlds)
 local Good = require(Shared.Models.Good)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
-local AnimalCard = require(script.Parent.AnimalCard)
 local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local Notifications = require(script.Parent.Notifications)
@@ -38,9 +39,8 @@ local NOTES_HEIGHT = 474 -- two rows of notes with three items each
 local PAPER_TOP, PAPER_BOTTOM = rgb(255, 246, 222), rgb(240, 222, 184)
 local PAPER_EDGE = rgb(176, 136, 88)
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
--- Text colours for size classes on paper.
-local CLASS_COLORS = { Big = rgb(28, 82, 138), Huge = rgb(104, 44, 152), Gigantic = rgb(140, 72, 0) }
-
+local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
+local LINE = 36 -- height of one item on a note
 -- What the player is really paid, with the rebirth bonus.
 local function paid(coins: number): number
 	return math.floor(coins * State.current.rebirth.coinMultiplier + 0.5)
@@ -92,12 +92,12 @@ local function woodenWindow(win: any, title: string): Frame
 	return board
 end
 
-local function paper(props: { [string]: any }): Frame
+local function paper(props: { [string]: any }, top: Color3?, bottom: Color3?): Frame
 	local note = C.frame(props)
 	note.BackgroundTransparency = 0
 	note.BackgroundColor3 = Colors.white
 	Theme.corner(note, 6)
-	Theme.gradient(note, PAPER_TOP, PAPER_BOTTOM)
+	Theme.gradient(note, top or PAPER_TOP, bottom or PAPER_BOTTOM)
 	Theme.stroke(note, PAPER_EDGE, 1.5, 0)
 	return note
 end
@@ -124,51 +124,197 @@ end
 -- The order board
 ---------------------------------------------------------------------------
 
--- One order: who wants it, what they want, what they pay. Returns refresh().
-local function orderNote(win: any, parent: Instance, index: number, order: Orders.Order): () -> ()
+-- A gold star with "2.6x" on it: what an order pays against plain selling.
+local function burst(parent: Instance, times: number): Frame
+	local star = C.frame({ Name = "Burst", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -20, 0, 20), Size = UDim2.fromOffset(40, 40), Rotation = 8, ZIndex = 4, Parent = parent })
+	-- Three turned squares make the points; a larger dark set behind is the outline.
+	for i = 0, 5 do
+		local rim = if i < 3 then 3 else 0
+		local square = C.frame({ Name = "Point", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, rim, 1, rim), Rotation = i % 3 * 30, BackgroundTransparency = 0, BackgroundColor3 = if i < 3 then Colors.goldDark else Colors.gold, ZIndex = if i < 3 then 3 else 4, Parent = star })
+		Theme.corner(square, 4)
+	end
+	centred({ Name = "Times", Text = string.format("%.1fx", times), FontFace = Fonts.number, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = star })
+	return star
+end
+
+local function sizeText(size: Orders.Size): string
+	return string.format("%s %sx", size.id, tostring(size.times))
+end
+
+-- Asks which sizes to hand in, when the player has bigger ones that fit. The
+-- whole order's pay changes with the biggest one.
+local function sizeChooser(win: any, board: Frame, order: Orders.Order, onDone: (keys: { string }) -> ())
+	local units = Orders.units(order)
+	local keys = Orders.pick(order, State.current.goods) :: { string }
+	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
+	local sheet = paper({ Name = "Chooser", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 440), Parent = shade })
+	centred({ Name = "Heading", Text = "Hand in something bigger?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
+	centred({ Name = "Hint", Text = "The biggest item raises the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
+
+	local refresh: () -> ()
+	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 270), Parent = sheet })
+	Theme.list(columns, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
+	local buttons: { { unit: number, key: string, api: any } } = {}
+	for i, id in units do
+		local column = C.frame({ Name = "Unit" .. i, Size = UDim2.fromOffset(180, 270), LayoutOrder = i, Parent = columns })
+		picture(column, win, id, 72, { Position = UDim2.new(0.5, -36, 0, 0) })
+		centred({ Name = "Name", Text = Goods.label(id), FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 22), Parent = column })
+		for row = 0, #Orders.SIZES do
+			local size: Orders.Size? = Orders.SIZES[row]
+			local key = Goods.key(id, if size then size.id else nil)
+			local _, api = C.button({
+				Name = key,
+				text = if size then sizeText(size) else "Normal",
+				style = "wood",
+				textSize = 16,
+				Position = UDim2.fromOffset(10, 102 + row * 42),
+				Size = UDim2.new(1, -20, 0, 36),
+				Parent = column,
+				onClick = function()
+					keys[i] = key
+					refresh()
+				end,
+			})
+			table.insert(buttons, { unit = i, key = key, api = api })
+		end
+	end
+
+	local _, price = C.price(paid(order.pay), { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -40), Parent = sheet })
+	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -16), Size = UDim2.fromOffset(280, 22), Parent = sheet })
+	local connection: RBXScriptConnection
+	local function close()
+		connection:Disconnect()
+		shade:Destroy()
+	end
+	C.button({ Name = "Back", text = "Back", style = "wood", textSize = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -176, 1, -18), Size = UDim2.fromOffset(104, 48), Parent = sheet, onClick = close })
+	C.button({
+		Name = "HandOver",
+		text = "Hand over",
+		style = "woodOn",
+		textSize = 18,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -20, 1, -18),
+		Size = UDim2.fromOffset(144, 48),
+		Parent = sheet,
+		onClick = function()
+			close()
+			onDone(keys)
+		end,
+	})
+
+	-- How many of `key` are left when unit `except` is not counted.
+	local function left(key: string, except: number): number
+		local n = State.current.goods[key] or 0
+		for i, used in keys do
+			if used == key and i ~= except then
+				n -= 1
+			end
+		end
+		return n
+	end
+	function refresh()
+		for _, b in buttons do
+			b.api.setEnabled(left(b.key, b.unit) > 0)
+			b.api.setStyle(if keys[b.unit] == b.key then "woodOn" else "wood")
+		end
+		price.set(paid(Orders.payout(order, keys)))
+		local size = Orders.bestSize(keys)
+		bonus.Text = if size then sizeText(size) .. " for the whole order!" else "Normal pay"
+		bonus.TextColor3 = if size then Colors.woodGood else Colors.woodTextDim
+	end
+	refresh()
+	local window = State.current.orders.window
+	connection = State.Changed:Connect(function()
+		if State.current.orders.window ~= window or not Orders.canFill(order, State.current.goods) then
+			close()
+			return
+		end
+		for i, key in keys do
+			if left(key, i) < 1 then
+				keys = Orders.pick(order, State.current.goods) :: { string }
+				break
+			end
+		end
+		refresh()
+	end)
+	win.maid:give(connection)
+end
+
+-- One order: who wants it, what they want, what they pay and how much better
+-- that is than selling. `best` is the order that beats selling by the most.
+-- Returns refresh().
+local function orderNote(win: any, board: Frame, parent: Instance, index: number, order: Orders.Order, best: boolean): () -> ()
 	local column, row = (index - 1) % COLUMNS, (index - 1) // COLUMNS
 	local note = paper({
 		Name = "Order" .. index,
-		Position = UDim2.new(column / COLUMNS, 6, row / 2, 8),
-		Size = UDim2.new(1 / COLUMNS, -12, 0.5, -14),
+		Position = UDim2.new(column / COLUMNS, 6, row / 2, 10),
+		Size = UDim2.new(1 / COLUMNS, -12, 0.5, -16),
 		Rotation = if index % 2 == 0 then 0.6 else -0.6, -- pinned up by hand
 		Parent = parent,
-	})
-	local pin = C.frame({ Name = "Pin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 0, BackgroundColor3 = PINS[index % #PINS + 1], ZIndex = 3, Parent = note })
-	Theme.corner(pin, 999)
-	Theme.stroke(pin, Theme.shade(pin.BackgroundColor3, -0.4), 1.5, 0)
-	centred({ Name = "Buyer", Text = order.buyer, FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 22), Parent = note })
+	}, if best then GOLD_TOP else nil, if best then GOLD_BOTTOM else nil)
+	if best then
+		C.pill("Best deal!", Colors.woodBad, Colors.white, { Name = "Best", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -10, 0, 2), ZIndex = 4, Parent = note })
+	else
+		local pin = C.frame({ Name = "Pin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 0, BackgroundColor3 = PINS[index % #PINS + 1], ZIndex = 3, Parent = note })
+		Theme.corner(pin, 999)
+		Theme.stroke(pin, Theme.shade(pin.BackgroundColor3, -0.4), 1.5, 0)
+	end
+	C.label({ Name = "Buyer", Text = order.buyer, FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 13), Size = UDim2.new(1, -60, 0, 22), Parent = note })
+	local sells = Orders.sellValue(order)
+	local star = burst(note, order.pay / math.max(1, sells))
+	if best then
+		-- The best order's star beats like a heart.
+		local beat = Instance.new("UIScale")
+		beat.Parent = star
+		TweenService:Create(beat, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.14 }):Play()
+	end
 
 	local counts: { { label: TextLabel, item: Orders.Item } } = {}
 	for i, item in order.items do
-		local good, class = Goods.parse(item.key)
+		local good = Goods.parse(item.key)
 		if not good then
 			continue
 		end
-		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, 38 + (i - 1) * 44), Size = UDim2.new(1, -16, 0, 42), Parent = note })
-		picture(line, win, item.key, 40, { Position = UDim2.fromOffset(0, 1) })
-		C.label({
-			Name = "Name",
-			Text = Goods.label(item.key),
-			FontFace = Fonts.bodyHeavy,
-			TextSize = 15,
-			TextColor3 = if class then CLASS_COLORS[class] else Colors.woodText,
-			TextWrapped = false,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Position = UDim2.fromOffset(46, 3),
-			Size = UDim2.new(1, -46, 0, 18),
-			Parent = line,
-		})
-		C.label({ Name = "Source", Text = good.source, FontFace = Fonts.bodyBold, TextSize = 14, TextColor3 = Colors.woodTextDim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(46, 21), Size = UDim2.new(1, -82, 0, 17), Parent = line })
+		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, 40 + (i - 1) * LINE), Size = UDim2.new(1, -16, 0, LINE), Parent = note })
+		picture(line, win, item.key, 34, { Position = UDim2.fromOffset(2, 1) })
+		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = 15, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(42, 1), Size = UDim2.new(1, -78, 0, 18), Parent = line })
+		C.label({ Name = "Source", Text = good.source, FontFace = Fonts.bodyBold, TextSize = 14, TextColor3 = Colors.woodTextDim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(42, 18), Size = UDim2.new(1, -78, 0, 16), Parent = line })
 		counts[i] = {
-			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 21), Size = UDim2.fromOffset(40, 17), Parent = line }),
+			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 9), Size = UDim2.fromOffset(36, 17), Parent = line }),
 			item = item,
 		}
 	end
 
-	local _, price = C.price(paid(order.pay), { textSize = 18, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -15), Parent = note })
+	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = 14, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -48), Size = UDim2.new(1, -16, 0, 18), Parent = note })
+	local _, price = C.price(paid(order.pay), { textSize = 20, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
 	local sending = false
 	local refresh: () -> ()
+	local function send(keys: { string })
+		if sending then
+			return
+		end
+		sending = true
+		refresh()
+		local result = Net.call("FillOrder", { window = State.current.orders.window, index = index, items = keys })
+		sending = false
+		if result.ok then
+			local size = Orders.bestSize(keys)
+			local extra = if size then string.format(" That's %sx pay for a %s item!", tostring(size.times), string.lower(size.id)) else ""
+			Notifications.show(string.format("%s paid you %s coins!%s", order.buyer, Util.commas(result.paid), extra), "success")
+		end
+		if not win.closed and note.Parent then
+			refresh()
+		end
+	end
+	-- Whether they own a bigger one of something this order asks for.
+	local function hasBigger(): boolean
+		for _, item in order.items do
+			if Orders.countAll(State.current.goods, item.key) > (State.current.goods[item.key] or 0) then
+				return true
+			end
+		end
+		return false
+	end
 	local fillButton, fill = C.button({
 		Name = "Fill",
 		text = "Fill",
@@ -179,22 +325,18 @@ local function orderNote(win: any, parent: Instance, index: number, order: Order
 		Size = UDim2.fromOffset(72, 34),
 		Parent = note,
 		onClick = function()
-			if sending then
+			local keys = Orders.pick(order, State.current.goods)
+			if sending or not keys then
 				return
 			end
-			sending = true
-			refresh()
-			local result = Net.call("FillOrder", { window = State.current.orders.window, index = index })
-			sending = false
-			if result.ok then
-				Notifications.show(string.format("%s paid you %s coins!", order.buyer, Util.commas(result.paid)), "success")
-			end
-			if not win.closed and note.Parent then
-				refresh()
+			if hasBigger() then
+				sizeChooser(win, board, order, send)
+			else
+				send(keys)
 			end
 		end,
 	})
-	local stamp = centred({ Name = "Stamp", Text = "FILLED", FontFace = Fonts.headingHeavy, TextSize = 26, TextColor3 = Colors.woodGood, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(130, 44), Rotation = -14, Visible = false, ZIndex = 5, Parent = note })
+	local stamp = centred({ Name = "Stamp", Text = "FILLED", FontFace = Fonts.headingHeavy, TextSize = 26, TextColor3 = Colors.woodGood, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(130, 44), Rotation = -14, Visible = false, ZIndex = 5, Parent = note })
 	stamp.BackgroundTransparency = 0.12
 	stamp.BackgroundColor3 = PAPER_TOP
 	Theme.corner(stamp, 8)
@@ -206,13 +348,16 @@ local function orderNote(win: any, parent: Instance, index: number, order: Order
 			return
 		end
 		for _, count in counts do
-			local have = State.current.goods[count.item.key] or 0
+			local have = Orders.countAll(State.current.goods, count.item.key)
 			count.label.Text = string.format("%d/%d", math.min(have, count.item.count), count.item.count)
 			count.label.TextColor3 = if have >= count.item.count then Colors.woodGood else Colors.woodBad
 			count.label.Visible = not current.done
 		end
 		price.set(paid(order.pay))
+		more.Text = string.format("+%s more than selling", Util.commas(paid(order.pay) - paid(sells)))
 		stamp.Visible = current.done
+		star.Visible = not current.done
+		more.Visible = not current.done
 		fillButton.Visible = not current.done
 		fill.setEnabled(not sending and Orders.canFill(current, State.current.goods))
 	end
@@ -220,18 +365,56 @@ local function orderNote(win: any, parent: Instance, index: number, order: Order
 	return refresh
 end
 
-local function ownedKeys(): { string }
-	local keys = {}
-	for key, count in State.current.goods do
-		if count > 0 and Goods.parse(key) then
-			table.insert(keys, key)
+-- The place of the order that beats selling by the most coins.
+local function bestOrder(list: { Orders.Order }): number
+	local best, gain = 0, 0
+	for i, order in list do
+		local more = order.pay - Orders.sellValue(order)
+		if more > gain then
+			best, gain = i, more
 		end
 	end
-	table.sort(keys, function(a, b)
+	return best
+end
+
+-- World 1, 2, 3 along the top of the board. A world without orders yet is locked.
+local function worldTabs(board: Frame)
+	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(276, 18), Size = UDim2.fromOffset(500, 40), ZIndex = 2, Parent = board })
+	Theme.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	for _, world in Worlds.LIST do
+		if world.id == Worlds.HOME then
+			continue
+		end
+		local ready = table.find(Orders.WORLDS, world.id) ~= nil
+		local _, api = C.button({
+			Name = "World" .. world.id,
+			text = if ready then world.name else world.name .. ": locked",
+			style = if ready then "woodOn" else "wood",
+			font = Fonts.western,
+			textSize = 17,
+			Size = UDim2.fromOffset(if ready then 116 else 168, 38),
+			LayoutOrder = world.id,
+			ZIndex = 2,
+			Parent = row,
+			onClick = function() end, -- there is only one board so far
+		})
+		api.setEnabled(ready)
+	end
+end
+
+-- Ids of the goods they own in any size, the most valuable first.
+local function ownedGoods(): { string }
+	local ids = {}
+	for _, good in Goods.LIST do
+		if Orders.countAll(State.current.goods, good.id) > 0 then
+			table.insert(ids, good.id)
+		end
+	end
+	table.sort(ids, function(a, b)
 		local pa, pb = Orders.price(a), Orders.price(b)
 		return if pa == pb then a < b else pa > pb
 	end)
-	return keys
+	return ids
 end
 
 -- The shelf under the board: pick an item you own and advertise it.
@@ -294,7 +477,7 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 	local slotPicture: ViewportFrame? = nil
 	function refresh()
 		local shown = State.current.orders.shown
-		local keys = ownedKeys()
+		local keys = ownedGoods()
 		local owned: { [string]: boolean } = {}
 		for i, key in keys do
 			owned[key] = true
@@ -312,16 +495,11 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 				})
 				picture(button, win, key, 60, { Position = UDim2.fromOffset(6, 2) })
 				local badge = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), ZIndex = 4, Parent = button })
-				local _, class = Goods.parse(key)
-				if class then
-					local colors = AnimalCard.CLASS_COLORS[class]
-					C.pill(class, colors[1], colors[2], { Name = "SizeClass", Position = UDim2.fromOffset(-2, -2), ZIndex = 4, Parent = button })
-				end
 				tile = { button = button, api = api, count = badge:FindFirstChild("Text") :: TextLabel }
 				tiles[key] = tile
 			end
 			tile.button.LayoutOrder = i
-			tile.count.Text = Util.compact(State.current.goods[key])
+			tile.count.Text = Util.compact(Orders.countAll(State.current.goods, key))
 			tile.api.setStyle(if key == chosen then "woodOn" else "wood")
 		end
 		for key, tile in tiles do
@@ -365,6 +543,7 @@ function TradingUI.openOrders(anchor: BasePart?)
 		build = function(win)
 			local board = woodenWindow(win, "Order Board")
 			stayNear(win, anchor)
+			worldTabs(board)
 			local clock = C.woodPill("", { Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 22), textSize = 17, ZIndex = 2, Parent = board })
 			local clockText = clock:FindFirstChild("Text") :: TextLabel
 
@@ -372,13 +551,13 @@ function TradingUI.openOrders(anchor: BasePart?)
 			local pane = C.scroll({
 				Name = "Pane",
 				Position = UDim2.fromOffset(28, 64),
-				Size = UDim2.new(1, -56, 1, -64 - 148),
+				Size = UDim2.new(1, -48, 1, -64 - 148), -- 8 wider than the notes, for the stars on their corners
 				CanvasSize = UDim2.fromOffset(0, NOTES_HEIGHT),
 				AutomaticCanvasSize = Enum.AutomaticSize.None,
 				ScrollBarImageColor3 = Colors.woodEdge,
 				Parent = board,
 			})
-			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, 0, 0, NOTES_HEIGHT), Parent = pane })
+			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, NOTES_HEIGHT), Parent = pane })
 			local refreshNotes: { () -> () } = {}
 			local shownWindow: number? = nil
 			local function refresh()
@@ -387,8 +566,9 @@ function TradingUI.openOrders(anchor: BasePart?)
 					shownWindow = orders.window
 					notes:ClearAllChildren()
 					table.clear(refreshNotes)
+					local best = bestOrder(orders.list)
 					for i, order in orders.list do
-						refreshNotes[i] = orderNote(win, notes, i, order)
+						refreshNotes[i] = orderNote(win, board, notes, i, order, i == best)
 					end
 				end
 				for _, fn in refreshNotes do
@@ -515,9 +695,9 @@ function TradingUI.openMenu(anchor: BasePart?)
 					setOrders("Not yet", "Keep my items")
 					setAll("Yes, sell it all", string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))))
 				else
-					words.Text = "Howdy! Orders pay best, but I'll buy anything your animals give."
+					words.Text = "Howdy! Orders pay best, and one big item makes a whole order pay more."
 					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "They pay two to three times as much")
-					setHeld("Sell what I'm holding", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
+					setHeld("Sell what's in my hand", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
 					setAll("Sell everything", if count > 0 then string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))) else "You have no items yet")
 				end
 			end

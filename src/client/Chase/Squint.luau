@@ -7,18 +7,21 @@
 -- Player: an animated face (Head has FaceControls) narrows its eyes and lowers
 -- its brows. A classic face gets two lids that slide down over the eyes and
 -- two brows angled in, as thin parts on the face.
--- Animal: lids over the eyes, if the species lists its eye positions
--- (Animals.SPECIES[species].eyes = { left, right, radius } in Head-bone
--- space). Otherwise nothing; the camera's tight strip does the work.
+-- Animal: its own "Squint" clip (real eyelid bones, made in Blender), played
+-- over Idle at Action priority and held on its last frame. Animals without
+-- the clip yet get lids over the eyes as parts, if the species lists its eye
+-- positions (Animals.SPECIES[species].eyes = { left, right, radius } in
+-- Head-bone space).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
+local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 
 local Squint = {}
 
-local CLOSE_TIME = 0.35
+local CLOSE_TIME = 1.1 -- slow, so the close-up can watch the eyes narrow
 
 local FACE_SQUINT: { [string]: number } = {
 	LeftEyeClosed = 0.45,
@@ -146,7 +149,32 @@ function Squint.player(character: Model): () -> ()
 	end
 end
 
+-- The animal's Squint clip, held once its lids have closed. Nil without one.
+local function squintClip(model: Model): (() -> ())?
+	local ok, t = pcall(AnimalAnimator.track, model, "Squint")
+	if not ok or not t then
+		return nil
+	end
+	local track = t :: AnimationTrack
+	track.Looped = false
+	track.Priority = Enum.AnimationPriority.Action
+	track:Play(0.25, 1, 1)
+	local hold = RunService.RenderStepped:Connect(function()
+		if track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
+			track:AdjustSpeed(0)
+		end
+	end)
+	return function()
+		hold:Disconnect()
+		track:Stop(0.3)
+	end
+end
+
 function Squint.animal(model: Model): () -> ()
+	local clip = squintClip(model)
+	if clip then
+		return clip
+	end
 	local species = model:GetAttribute("Species")
 	local spec = type(species) == "string" and (Animals.SPECIES :: any)[species] or nil
 	local eyes = spec and spec.eyes

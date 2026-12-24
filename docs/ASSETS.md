@@ -190,17 +190,17 @@ plants and `world1_jungle_props.py` shapes the rest. `world1_packs.py` exports t
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(the six bulls, their arch, the control box and the cowboy hat) are two more packs. Each has one
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
 Until then plain shapes stand in. `assets/blender/training.py` and `assets/blender/bull.py` make
 them. See [TRAINING.md](TRAINING.md).
 
 ### The race course packs
 
-`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 17 models) and `W1Pack_RaceB.glb` (volcano,
-castle and galaxy, 27 models) are what the rooster race looks like after each upgrade. Import both
-the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
-the player who owns that course. The five roosters are in `assets/Animals` (see
+`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 18 models), `W1Pack_RaceB.glb` (volcano,
+castle and galaxy, 27 models) and `W1Pack_RaceC.glb` (cattle trail, main street and gold mine, 26
+models) are what the rooster race looks like after each upgrade. Import all three the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
+the player who owns that course. The eight roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the packs.
 
 ## Dusty's Training Gear
@@ -240,6 +240,20 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
+
+## The players' fences and gates
+
+One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
+and holds 60 models: for each of the six fences a post, six lengths of panel and three lengths of
+gate.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Fences`.
+
+It doesn't need a bake. Until then the fences and gates are built from parts. The script is
+`assets/blender/fences.py`. It also writes `src/shared/Models/FenceShapes.luau`, the size and place
+of every mesh, which `FenceMesh.luau` uses to put a section of any length together. So after
+changing a fence, commit both files and import the pack again.
 
 ## Lasso rope
 

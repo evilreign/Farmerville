@@ -643,6 +643,14 @@ TREES = {
 		canopy_z=27, canopy_r=(8.5, 8, 11), branches=3, branch_spread=1.0, twigs=2, clusters=51, card=(6.3, 8.6), palette="birch", bark="birch", cores=4),
 	"Tree_Young_A": dict(seed=97, height=16, stems=1, split=0.45, trunk_r=0.42, wiggle=0.4,
 		canopy_z=11, canopy_r=(5.2, 5, 4.8), branches=3, twigs=2, clusters=22, card=(4.1, 5.3), palette="green", bark="brown", cores=3),
+	# Round 13 (more scenery): a wide round broadleaf, a tall oval linden-like
+	# broadleaf and a second young tree, all in the green palette.
+	"Tree_Broadleaf_D": dict(seed=151, height=34, stems=2, stem_spread=0.45, stem_out=0.22, split=0.36, trunk_r=1.0, wiggle=0.8,
+		canopy_z=22, canopy_r=(15.5, 14.5, 10), branches=4, branch_spread=1.2, twigs=3, clusters=70, card=(8.0, 10.9), palette="green", bark="brown", lobes=9),
+	"Tree_Broadleaf_Tall": dict(seed=163, height=44, stems=1, split=0.3, trunk_r=1.05, wiggle=0.5,
+		canopy_z=28, canopy_r=(11, 10.5, 13), branches=5, branch_spread=1.05, twigs=3, clusters=64, card=(7.6, 10.2), palette="green", bark="brown"),
+	"Tree_Young_B": dict(seed=173, height=18, stems=2, stem_spread=0.35, stem_out=0.2, split=0.5, trunk_r=0.4, wiggle=0.6,
+		canopy_z=12.5, canopy_r=(6.2, 5.6, 5.2), branches=3, twigs=2, clusters=26, card=(4.1, 5.3), palette="green", bark="brown", cores=3),
 }
 
 BUSHES = {
@@ -652,6 +660,8 @@ BUSHES = {
 	"Bush_Flowering_White": dict(seed=131, width=6.0, height=4.0, clusters=32, card=(2.5, 3.2), palette="flower_white"),
 	"Bush_Autumn_A": dict(seed=139, width=6.5, height=4.6, clusters=36, card=(2.6, 3.4), palette="autumn"),
 	"Bush_Low_A": dict(seed=149, width=9.0, height=2.6, depth=0.75, clusters=39, card=(2.4, 3.1), palette="green"),
+	"Bush_Round_C": dict(seed=181, width=6.0, height=5.2, clusters=34, card=(2.5, 3.3), palette="green", lobes=5),
+	"Bush_Flowering_Mixed": dict(seed=191, width=7.5, height=3.6, depth=0.8, clusters=36, card=(2.4, 3.1), palette="flower_white", lobes=5),
 }
 
 

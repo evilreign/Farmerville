@@ -1,8 +1,8 @@
-"""The fantasy chickens of the rooster race: five rigged creatures built on the ordinary chicken.
+"""The chickens of the rooster race: three hands from the old west and five fantasy creatures, built on the ordinary chicken.
 
     /tmp/bvenv/bin/python assets/blender/race_chickens.py Frost            # one: texture, model, checks
     /tmp/bvenv/bin/python assets/blender/race_chickens.py --draft Frost    # quick look, written to /tmp/racedraft
-Creatures: Moss, Frost, Magma, Hydra, Cosmos. Every run also renders assets/previews/race_chicken_<name>.png.
+Creatures: Dusty, Sheriff, Nugget, Moss, Frost, Magma, Hydra, Cosmos. Every run also renders assets/previews/race_chicken_<name>.png.
 
 Each is chicken.py's body, bones and gaits with extra parts and its own paint, exported to
 assets/Animals/RaceChicken_<Name>.glb. The skeleton is the chicken's own, so the Chicken_* clips play on them and there
@@ -18,6 +18,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bird_common as bc  # noqa: E402
+import name_animal_roots  # noqa: E402
 from bird_common import (Part, SIDES, chain_w, const_w, mix, rgb, rot_x, sd_ellipsoid, sd_roundcone,  # noqa: E402
 	sd_sphere, smin, smoothstep, soft_ell, paint_eyes)
 from chicken import Chicken  # noqa: E402
@@ -113,6 +114,132 @@ class RaceChicken(Chicken):
 		col = np.where(comb[:, None], mix(c["comb"], c["comb"] * 1.2, smoothstep(0, 0.8, nz)), col)
 		col = self.shade(col, region, P, N, fp)
 		return paint_eyes(P, np.clip(col, 0, 1), fp, self.EYE, self.IRIS, ring=1.7)
+
+
+def cowboy_hat(col="hat", brim=0.27, top=0.0):
+	"""Brim curled up at the sides, a creased crown, and a band."""
+	c = np.array((0, 0.385, 1.715 + top))
+
+	def brim_sdf(P):
+		q = P - c
+		r = np.sqrt((q[:, 0] / 0.92) ** 2 + (q[:, 1] / 1.12) ** 2)
+		h = q[:, 2] - 1.9 * q[:, 0] ** 2 + 0.55 * q[:, 1] ** 2 + 0.12 * q[:, 1]
+		return bc.smax(np.abs(h) * 0.8 - 0.018, r - brim, 0.012)
+
+	def crown_sdf(P):
+		q = P - c
+		d = sd_ellipsoid(P, tuple(c + (0, 0, 0.09)), (0.135, 0.165, 0.15))
+		return bc.smax(d, -sd_ellipsoid(P, tuple(c + (0, 0, 0.27)), (0.045, 0.2, 0.07)), 0.03)
+
+	def band_sdf(P):
+		q = P - c
+		return bc.smax(sd_ellipsoid(P, tuple(c + (0, 0, 0.09)), (0.146, 0.176, 0.161)), np.abs(q[:, 2] - 0.055) - 0.026, 0.008)
+	w = const_w(Head=1)
+	return [Part("brim", brim_sdf, 0.0, w, col, tau=0.01), Part("crown", crown_sdf, 0.02, w, col, tau=0.01), Part("band", band_sdf, 0.0, w, col + "band", tau=0.006)]
+
+
+def bandana():
+	"""A cloth round the neck, its point on the chest and its knot behind."""
+	def wrap(P):
+		d = sd_roundcone(P, (0, 0.17, 0.98), (0, 0.29, 1.3), 0.235, 0.16)
+		return bc.smax(d, np.abs(P[:, 2] - 1.2 + 0.5 * (P[:, 1] - 0.27)) - 0.05, 0.02)
+
+	def point(P):
+		return smin(sd_ellipsoid(P, (0, 0.435, 1.09), (0.13, 0.045, 0.07), rot_x(-14)), cone((0, 0.45, 1.07), (0, 0.47, 0.93), 0.05, 0.012)(P), 0.05)
+	w = const_w(Neck=0.6, Chest=0.4)
+	out = [Part("wrap", wrap, 0.0, w, "cloth", tau=0.01), Part("point", point, 0.02, w, "cloth", tau=0.01)]
+	for sx in (-1, 1):
+		out.append(Part("knot", cone((sx * 0.02, 0.07, 1.29), (sx * 0.12, -0.05, 1.26), 0.035, 0.022), 0.012, w, "cloth", tau=0.01))
+	return out
+
+
+class Dusty(RaceChicken):
+	"""Dusty: a trail hand. Red-brown feathers, a felt hat and a red bandana."""
+	VARIANTS = ["Dusty"]
+	PAL = dict(base=rgb(182, 98, 52), light=rgb(224, 144, 80), deep=rgb(126, 62, 38), neck=rgb(236, 170, 84), edge=rgb(112, 56, 36),
+		tail=rgb(52, 70, 66), leg=rgb(236, 186, 84), beak=rgb(244, 192, 88), comb=rgb(212, 58, 50))
+
+	def extras(self):
+		return cowboy_hat() + bandana()
+
+	def shade(self, col, region, P, N, fp):
+		x, y, z = P.T
+		felt = mix(rgb(176, 128, 78), rgb(214, 168, 112), smoothstep(-0.3, 0.9, N[:, 2]))
+		col = np.where((region == "hat")[:, None], felt, col)
+		col = np.where((region == "hatband")[:, None], rgb(94, 54, 38), col)
+		d1, _ = cells(P, 0.075, 5)
+		cloth = mix(mix(rgb(188, 40, 42), rgb(228, 70, 60), smoothstep(-0.4, 0.8, N[:, 2])), rgb(255, 240, 226), smoothstep(0.021, 0.014, d1))
+		return np.where((region == "cloth")[:, None], cloth, col)
+
+
+class Sheriff(RaceChicken):
+	"""Sheriff Strut: black feathers, white hat, a tin star and a moustache he is proud of."""
+	VARIANTS = ["Sheriff"]
+	PAL = dict(base=rgb(56, 58, 72), light=rgb(92, 98, 118), deep=rgb(34, 34, 46), neck=rgb(78, 84, 108), edge=rgb(28, 30, 42),
+		tail=rgb(34, 72, 82), leg=rgb(226, 176, 84), beak=rgb(244, 192, 88), comb=rgb(212, 58, 50))
+	STAR = (0.125, 0.47, 1.0)
+
+	def extras(self):
+		out = cowboy_hat(brim=0.285)
+		sx0, sy0, sz0 = self.STAR
+
+		def star(P):
+			q = P - np.array(self.STAR)
+			a = np.arctan2(q[:, 0], q[:, 2])
+			tri = np.abs(((a * 5 / (2 * np.pi)) % 1) * 2 - 1)
+			return bc.smax((np.hypot(q[:, 0], q[:, 2]) - (0.048 + 0.052 * tri)) * 0.75, np.abs(q[:, 1] + 0.45 * q[:, 0]) - 0.03, 0.008)
+		out.append(Part("star", star, 0.0, const_w(Chest=1), "tin", tau=0.006))
+		for sx in (-1, 1):
+			pts = [(sx * 0.012, 0.6, 1.5), (sx * 0.085, 0.585, 1.47), (sx * 0.15, 0.555, 1.485), (sx * 0.18, 0.54, 1.54)]
+			out.append(Part("tache", path(pts, [0.034, 0.034, 0.022, 0.01]), 0.01, const_w(Head=1), "tache", tau=0.01))
+
+		def vest(P):  # a leather waistcoat, open at the front
+			d = np.abs(self.torso_sdf(P) - 0.014) - 0.016
+			d = bc.smax(d, np.abs(P[:, 1] - 0.18) - 0.17, 0.02)
+			return bc.smax(d, np.where(P[:, 1] > 0.1, 0.09 - np.abs(P[:, 0]), -1.0), 0.015)
+		out.append(Part("vest", vest, 0.0, const_w(Chest=0.7, Spine=0.3), "vest", tau=0.008))
+		return out
+
+	def shade(self, col, region, P, N, fp):
+		x, y, z = P.T
+		felt = mix(rgb(214, 204, 186), rgb(252, 246, 232), smoothstep(-0.3, 0.9, N[:, 2]))
+		col = np.where((region == "hat")[:, None], felt, col)
+		col = np.where((region == "hatband")[:, None], rgb(72, 46, 38), col)
+		col = np.where((region == "tin")[:, None], mix(rgb(226, 166, 52), rgb(255, 230, 130), smoothstep(-0.1, 0.9, N[:, 2] + 0.4 * N[:, 1])), col)
+		col = np.where((region == "tache")[:, None], rgb(240, 234, 224), col)
+		hide = mix(rgb(132, 82, 50), rgb(172, 112, 68), 0.5 + 0.5 * noise(P, 14, 2))
+		hide = mix(hide, rgb(232, 196, 140), smoothstep(0.02, 0.008, np.abs(np.abs(x) - 0.115)) * (y > 0.1))
+		return np.where((region == "vest")[:, None], hide, col)
+
+
+class Nugget(RaceChicken):
+	"""Nugget: an old prospector gone gold all over. A lamp on the helmet, a beard, a pickaxe on the back."""
+	VARIANTS = ["Nugget"]
+	PAL = dict(base=rgb(234, 170, 46), light=rgb(255, 224, 112), deep=rgb(176, 110, 30), neck=rgb(255, 208, 84), edge=rgb(196, 122, 30),
+		tail=rgb(212, 136, 34), leg=rgb(150, 108, 74), beak=rgb(250, 206, 120), comb=rgb(212, 58, 50))
+
+	def extras(self):
+		w = const_w(Head=1)
+		dome = lambda P: bc.smax(sd_ellipsoid(P, (0, 0.39, 1.69), (0.16, 0.185, 0.17)), 1.685 - P[:, 2], 0.012)
+		rim = lambda P: bc.smax(sd_ellipsoid(P, (0, 0.41, 1.69), (0.2, 0.235, 0.2)), np.abs(P[:, 2] - 1.69) - 0.018, 0.01)
+		out = [Part("dome", dome, 0.0, w, "helmet", tau=0.01), Part("rim", rim, 0.01, w, "helmet", tau=0.01),
+			Part("lampcase", cone((0, 0.52, 1.79), (0, 0.6, 1.8), 0.062, 0.062), 0.008, w, "iron", tau=0.008),
+			Part("lamp", lambda P: sd_sphere(P, (0, 0.638, 1.805), 0.05), 0.0, w, "lamp", tau=0.006)]
+		for sx, L in ((0, 0.27), (-0.055, 0.2), (0.055, 0.2)):
+			out.append(Part("beard", path([(sx, 0.53, 1.475), (sx * 1.4, 0.545, 1.475 - 0.55 * L), (sx * 1.1, 0.53, 1.475 - L)], [0.05, 0.05, 0.014]), 0.02, w, "beard", tau=0.01))
+		b = const_w(Spine=0.6, Hips=0.4)
+		out.append(Part("handle", cone((-0.32, -0.02, 1.0), (0.24, -0.26, 1.62), 0.026, 0.026), 0.0, b, "wood", tau=0.006))
+		out.append(Part("pick", path([(0.02, -0.16, 1.78), (0.13, -0.21, 1.68), (0.24, -0.26, 1.6), (0.35, -0.3, 1.47), (0.4, -0.31, 1.33)], [0.01, 0.036, 0.046, 0.036, 0.01]), 0.006, b, "iron", tau=0.006))
+		return out
+
+	def shade(self, col, region, P, N, fp):
+		gold = np.isin(region, ["body", "wing", "neck", "drum"])
+		col = mix(col, rgb(255, 250, 206), gold * smoothstep(0.62, 0.85, noise(P, 26, 6)) * 0.8)
+		d1, _ = cells(P, 0.05, 3)
+		for name, c0, c1 in (("helmet", rgb(150, 92, 50), rgb(204, 138, 78)), ("iron", rgb(84, 88, 102), rgb(152, 158, 174)), ("beard", rgb(206, 202, 196), rgb(255, 252, 246)),
+				("wood", rgb(120, 78, 48), rgb(168, 116, 72)), ("lamp", rgb(255, 236, 150), rgb(255, 252, 214))):
+			col = np.where((region == name)[:, None], mix(c0, c1, smoothstep(-0.4, 0.8, N[:, 2])), col)
+		return col
 
 
 class Moss(RaceChicken):
@@ -359,7 +486,7 @@ class Cosmos(RaceChicken):
 		return mix(col, rgb(24, 16, 50), soft_ell(P, third, (0.013, 0.05, 0.026), 0.1))
 
 
-CREATURES = {c.__name__: c for c in (Moss, Frost, Magma, Hydra, Cosmos)}
+CREATURES = {c.__name__: c for c in (Dusty, Sheriff, Nugget, Moss, Frost, Magma, Hydra, Cosmos)}
 
 
 def main():
@@ -372,6 +499,7 @@ def main():
 		arm.animation_data_clear()
 		if not DRAFT:
 			bc.export(path_out, arm, ob)
+			name_animal_roots.rename(path_out)	# or Studio imports it as "Scene"
 		# Rest pose from the front, a flat-out run from the side, and the back.
 		w, h = (520, 430)
 		bc.setup_render((w, h), 8 if DRAFT else 20)

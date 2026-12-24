@@ -48,7 +48,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 67 files in `assets/Animals/` **and**
+1. **File > Import** (Ctrl+M). Select the 70 files in `assets/Animals/` **and**
    the 120 files in `assets/Animals/Clips/`. That's a lot for one import
    window, so do it a few species at a time (for example everything starting
    with `Sheep_` and `Goat_` in both folders, then the next few). If horses
@@ -78,7 +78,7 @@ plus any `Scene` or `Armature` models in Workspace.
 
 ### The rooster race's chickens
 
-The five `RaceChicken_*.glb` files in `assets/Animals/` are the fantasy roosters of the rooster race
+The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
 (docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
@@ -110,10 +110,10 @@ without re-importing (its speeds follow).
 Every wild animal rolls its size when it appears (`AnimalInfo.rollSize` in
 `src/shared/AnimalInfo.luau`), and the model is that big in the world. 33% are
 exactly 1x, the smallest. The rest are bigger, in steps of 0.01, and get
-exponentially rarer: 5% reach 2x, 0.5% (1 in 200) reach 5x and 0.05%
-(1 in 2,000) reach 10x, with no maximum. Change `SIZE_ODDS` there to retune it.
+exponentially rarer: 1 in 20 reach 2x, 1 in 200 reach 5x, 1 in 2,000 reach 6x
+and 1 in 8,000 reach 10x. Past 10x they get much rarer still, with no maximum. Change `SIZE_ODDS` there to retune it.
 
-Animals over 2x are **Big**, over 5x **Huge** and over 10x **Gigantic**, whatever
+Animals over 2x are **Big**, over 5x **Huge** and over 6x **Gigantic**, whatever
 the species. The class has its own wording on the catch and naming screens and in
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
@@ -233,9 +233,9 @@ change a name, a description or which animal gives what. The growing time is `gr
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg
   (from, to, start time, speed, gait) and snaps the model to the end point
   when the leg is over. `wander` is one sleeping task per animal.
-- **Clients animate only nearby animals** (within 200 studs of the camera):
-  they slide moving animals along their leg and play the clips locally.
-  Further away the tracks stop.
+- **Clients animate only nearby animals** (within 220 studs of the camera, times
+  the animal's size): they slide moving animals along their leg and play the
+  clips locally. Further away the tracks stop.
 - **They walk through each other.** Animals never count as something in the
   way for other animals, whatever their size.
 - **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
@@ -245,8 +245,11 @@ change a name, a description or which animal gives what. The growing time is `gr
   texture, 24 bones and an `AnimationController` per animal. No Humanoid, no
   physics, no collisions.
 - **Speeds match the clips.** Each species lists the ground speed of its Walk,
-  Run and Flee clips, and the client scales playback by the actual speed so
-  hooves don't slide.
+  Run and Flee clips, and the client picks the clip that suits the actual
+  speed and scales its playback (`Animals.gaitAt`), so hooves don't slide.
+- **Size and speed.** `Animals.speed` is the speed that matches a clip at its normal rate, and
+  grows with the size. `Animals.pace` is how fast an animal really goes, and grows with the
+  square root of the size, so giants take slow, heavy steps. Big animals also turn more slowly.
 
 ## Adding more animals
 

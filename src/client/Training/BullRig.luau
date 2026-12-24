@@ -45,8 +45,10 @@ local NOSTRILS = { Vector3.new(-0.27, 3.98, -5), Vector3.new(0.27, 3.98, -5) }
 local STACKS = { Vector3.new(-0.88, 6.25, -1), Vector3.new(0.88, 6.25, -1) }
 
 BullRig.BUCK_HIT = 0.5 -- seconds into a buck clip that it lands
-local BUCK_CLIPS = { "Bull_BuckLeft", "Bull_BuckRight", "Bull_BuckUp", "Bull_BuckDown" }
-BullRig.WHIP_CLIPS = { "Ride_WhipLeft", "Ride_WhipRight", "Ride_WhipUp", "Ride_WhipDown" }
+-- By BullRide's LEFT, RIGHT, FORWARD, BACK. The camera looks the bull in the face, so
+-- left on the screen is the bull's own right.
+local BUCK_CLIPS = { "Bull_BuckRight", "Bull_BuckLeft", "Bull_BuckUp", "Bull_BuckDown" }
+BullRig.WHIP_CLIPS = { "Ride_WhipRight", "Ride_WhipLeft", "Ride_WhipUp", "Ride_WhipDown" }
 local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35

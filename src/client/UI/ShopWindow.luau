@@ -36,7 +36,7 @@ local CATEGORY_TITLES = {
 }
 
 local CATEGORY_TIPS = {
-	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in units (1 unit = 4 x 4 studs). An enclosure counts as the lowest tier used in it.",
+	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. An enclosure counts as the lowest tier used in it.",
 	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
 	Feeder = "Feeders hold food portions for your animals. Bigger feeders need refilling less often.",
 	Food = "Rarer animals need rarer food. Each tier also feeds every animal below it.",

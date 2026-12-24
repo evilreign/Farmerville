@@ -12,6 +12,7 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
 local AnimalInfo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AnimalInfo"))
+local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Upgrades"))
 
 local AdminPanel = {}
 
@@ -38,14 +39,52 @@ function AdminPanel.init()
 	menu.Visible = false
 	Theme.padding(body, 14, 14, 14, 14)
 	Theme.list(body, Enum.FillDirection.Vertical, 8)
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 0, Parent = body })
 	C.label({
 		Name = "Title",
 		Text = "Admin",
 		FontFace = Theme.Fonts.headingHeavy,
 		TextSize = Theme.TextSize.title,
-		LayoutOrder = 0,
-		Parent = body,
+		Size = UDim2.new(1, -88, 1, 0),
+		Parent = header,
 	})
+
+	-- The pages, and the numbered buttons beside the title that switch them.
+	local pages: { Frame } = {}
+	local tabs: { any } = {}
+	local function showPage(number: number)
+		for i, frame in pages do
+			frame.Visible = i == number
+			tabs[i].setStyle(if i == number then "gold" else "neutral")
+		end
+	end
+	local function newPage(number: number): Frame
+		local frame = C.frame({
+			Name = "Page" .. number,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = number,
+			Parent = body,
+		})
+		Theme.list(frame, Enum.FillDirection.Vertical, 8)
+		local _, tab = C.button({
+			Name = "Tab" .. number,
+			text = tostring(number),
+			style = "neutral",
+			textSize = 17,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, (number - 2) * 44, 0, 0),
+			Size = UDim2.fromOffset(38, 32),
+			Parent = header,
+			onClick = function()
+				showPage(number)
+			end,
+		})
+		pages[number], tabs[number] = frame, tab
+		return frame
+	end
+	local page1, page2 = newPage(1), newPage(2)
+	showPage(1)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -61,7 +100,7 @@ function AdminPanel.init()
 		menu.Visible = not menu.Visible
 	end)
 
-	local function row(order: number, text: string, onClick: () -> ())
+	local function row(page: Frame, order: number, text: string, onClick: () -> ())
 		local _, api = C.button({
 			Name = "Row" .. order,
 			text = text,
@@ -69,16 +108,16 @@ function AdminPanel.init()
 			Size = UDim2.new(1, 0, 0, 38),
 			textSize = 17,
 			LayoutOrder = order,
-			Parent = body,
+			Parent = page,
 			onClick = onClick,
 		})
 		return api
 	end
 
 	-- A button that asks the server, busy until it answers.
-	local function action(order: number, text: string, name: string, done: (any) -> string)
+	local function action(page: Frame, order: number, text: string, name: string, done: (any) -> string)
 		local api: any
-		api = row(order, text, function()
+		api = row(page, order, text, function()
 			api.setBusy(true)
 			local result = Net.call(name, {})
 			api.setBusy(false)
@@ -88,29 +127,83 @@ function AdminPanel.init()
 		end)
 	end
 
-	local fly = row(1, "Fly: off", Flight.toggle)
-	-- The server sets the attribute; the chase reads it on both sides.
+	-- An on/off button for a Player attribute that the server sets, gold while the
+	-- attribute is there. `inverted`: having the attribute means off.
 	local player = Context.player
-	local battles: any
-	battles = row(2, "Battles: on", function()
-		battles.setEnabled(false)
-		Net.call("AdminSetBattles", { on = player:GetAttribute("BattlesOff") == true })
-		battles.setEnabled(true)
-	end)
-	local function showBattles()
-		local off = player:GetAttribute("BattlesOff") == true
-		battles.setText(if off then "Battles: off" else "Battles: on")
-		battles.setStyle(if off then "gold" else "neutral")
+	local function switch(page: Frame, order: number, text: string, name: string, attribute: string, inverted: boolean?)
+		local function isOn(): boolean
+			return (player:GetAttribute(attribute) == true) ~= (inverted == true)
+		end
+		local api: any
+		api = row(page, order, text, function()
+			api.setEnabled(false)
+			Net.call(name, { on = not isOn() })
+			api.setEnabled(true)
+		end)
+		local function show()
+			api.setText(string.format("%s: %s", text, if isOn() then "on" else "off"))
+			api.setStyle(if player:GetAttribute(attribute) == true then "gold" else "neutral")
+		end
+		player:GetAttributeChangedSignal(attribute):Connect(show)
+		show()
 	end
-	player:GetAttributeChangedSignal("BattlesOff"):Connect(showBattles)
-	showBattles()
 
-	action(3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
+	-- A title over the tier you have now, with arrows to the one before and after,
+	-- going round at the ends.
+	local function tierPicker(page: Frame, order: number, title: string, line: string, kind: string)
+		local tiers = Upgrades.BY_ID[line].tiers
+		local frame = C.frame({ Name = "Tier_" .. line, Size = UDim2.new(1, 0, 0, 62), LayoutOrder = order, Parent = page })
+		C.label({ Name = "Title", Text = title, FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, 0, 0, 20), Parent = frame })
+		local name = C.label({
+			Name = "Tier",
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(44, 24),
+			Size = UDim2.new(1, -88, 0, 38),
+			Parent = frame,
+		})
+		local function current(): number
+			return (State.current.upgrades :: any)[line] or 1
+		end
+		local arrows: { any } = {}
+		for i, step in { -1, 1 } do
+			local _, api = C.button({
+				Name = if step < 0 then "Previous" else "Next",
+				text = if step < 0 then "<" else ">",
+				style = "neutral",
+				textSize = 20,
+				AnchorPoint = Vector2.new(i - 1, 0),
+				Position = UDim2.new(i - 1, 0, 0, 24),
+				Size = UDim2.fromOffset(38, 38),
+				Parent = frame,
+				onClick = function()
+					for _, arrow in arrows do
+						arrow.setEnabled(false)
+					end
+					Net.call("TrainSetTier", { kind = kind, tier = (current() - 1 + step) % #tiers + 1 })
+					for _, arrow in arrows do
+						arrow.setEnabled(true)
+					end
+				end,
+			})
+			arrows[i] = api
+		end
+		local function show()
+			local tier = current()
+			name.Text = string.format("%d. %s", tier, tiers[tier].name)
+		end
+		State.Changed:Connect(show)
+		show()
+	end
+
+	local fly = row(page1, 1, "Fly: off", Flight.toggle)
+	switch(page1, 2, "Battles", "AdminSetBattles", "BattlesOff", true)
+
+	action(page1, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
 	-- One random animal of a chosen size.
-	C.label({ Name = "SizesTitle", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, LayoutOrder = 4, Parent = body })
-	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = body })
+	C.label({ Name = "SizesTitle", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, LayoutOrder = 4, Parent = page1 })
+	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = page1 })
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(0.5, -4, 0, 38)
 	grid.CellPadding = UDim2.fromOffset(8, 8)
@@ -136,25 +229,36 @@ function AdminPanel.init()
 		})
 	end
 
-	action(6, "Clear spawned animals", "AdminClearAnimals", function(result)
+	action(page1, 6, "Clear spawned animals", "AdminClearAnimals", function(result)
 		return string.format("Clearing %d animals.", result.count)
 	end)
-	action(7, "+100,000 coins", "AdminAddCoins", function(result)
+	action(page1, 7, "+100,000 coins", "AdminAddCoins", function(result)
 		return string.format("+%s coins", Util.commas(result.coins))
 	end)
-	action(8, "Level up both stats", "AdminLevelUp", function(result)
+	action(page1, 8, "Level up both stats", "AdminLevelUp", function(result)
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
 	end)
-	action(11, "Animals ready to collect", "AdminReadyAnimals", function(result)
+	action(page1, 11, "Animals ready to collect", "AdminReadyAnimals", function(result)
 		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
 	end)
 
-	action(9, "Max out my index", "AdminFillIndex", function(result)
+	action(page1, 9, "Max out my index", "AdminFillIndex", function(result)
 		return string.format("All %d animals filled in at every size.", result.count)
 	end)
-	action(10, "Clear my index", "AdminClearIndex", function()
+	action(page1, 10, "Clear my index", "AdminClearIndex", function()
 		return "Your animal index is empty."
 	end)
+
+	-- Page 2
+	action(page2, 1, "+25 starlight fences", "AdminAddFences", function(result)
+		return string.format("+%d Starlight Crystal Fences", result.count)
+	end)
+	action(page2, 2, "Max my farm size", "AdminMaxLand", function(result)
+		return string.format("Your farm is now %d x %d.", result.size, result.size)
+	end)
+	switch(page2, 3, "Match animal stats", "AdminMatchStats", "MatchAnimalStats")
+	tierPicker(page2, 4, "Race chicken", "race", "speed")
+	tierPicker(page2, 5, "Training bull", "bull", "strength")
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")

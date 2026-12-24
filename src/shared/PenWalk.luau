@@ -152,7 +152,8 @@ function PenWalk.turnClear(
 	travel: number,
 	speed: number,
 	spine: number,
-	side: number
+	side: number,
+	turnRate: number? -- TURN_RATE when left out; big animals are slower
 ): boolean
 	local off = (facing - heading + math.pi) % (2 * math.pi) - math.pi
 	local dir = Vector2.new(math.cos(heading), math.sin(heading))
@@ -164,7 +165,7 @@ function PenWalk.turnClear(
 	local steps = math.ceil(math.abs(off) / 0.2)
 	for i = 1, steps do
 		local left = 1 - i / (steps + 1)
-		local seconds = -math.log(left) / PenWalk.TURN_RATE
+		local seconds = -math.log(left) / (turnRate or PenWalk.TURN_RATE)
 		local at = p + dir * math.min(travel, speed * seconds)
 		if PenWalk.bodyDistance(walls, at, heading + off * left, spine) < need then
 			return false
@@ -200,6 +201,7 @@ export type LegOptions = {
 	side: number, -- half its width, plus a margin
 	spine: number, -- how far nose and tail stick out beyond that
 	speed: number,
+	turnRate: number?,
 	pick: (try: number) -> (number, number), -- a heading to try, and how far
 	least: number, -- shortest walk worth taking
 	margin: number, -- how much of `side` can be given up where it is tight
@@ -237,7 +239,7 @@ function PenWalk.leg(walls: { Wall }, p: Vector2, o: LegOptions): (number?, numb
 			if
 				travel >= least
 				and (not turnable or PenWalk.canTurnBack(walls, p + dir * travel, heading, o.spine, bare))
-				and (room == 0 or PenWalk.turnClear(walls, p, o.facing, heading, travel, o.speed, o.spine * room, side * room))
+				and (room == 0 or PenWalk.turnClear(walls, p, o.facing, heading, travel, o.speed, o.spine * room, side * room, o.turnRate))
 			then
 				return heading, travel, travel < want - 0.1
 			end

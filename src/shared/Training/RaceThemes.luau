@@ -3,6 +3,7 @@
 -- fence and the ground. Each player sees the look of the tier they own
 -- (client/Training/RaceLook). The first is the farm look that is built into the
 -- world; the rest come from assets/blender/race_courses.py and race_chickens.py.
+-- The first four stay in the west; from the fifth on it gets strange.
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -37,6 +38,48 @@ local Themes: { Theme } = {
 		infield = nil,
 		glow = rgb(255, 216, 100),
 		tint = rgb(240, 206, 120),
+	},
+	{
+		key = "Trail",
+		rooster = "Dusty",
+		chicken = "RaceChicken_Dusty",
+		size = 1.7,
+		boost = "CHILI KICK!",
+		hits = { bale = "OUCH! PRICKLY!", hurdle = "CLONK!", mud = "SPLASH!", roller = "WHUMP!" },
+		sign = "CATTLE TRAIL",
+		signColor = rgb(255, 236, 200),
+		track = { material = M.Sand, colors = { rgb(204, 158, 104), rgb(196, 150, 98) } },
+		infield = { material = M.Sand, color = rgb(222, 186, 128) },
+		glow = rgb(255, 196, 90),
+		tint = rgb(196, 146, 92),
+	},
+	{
+		key = "Town",
+		rooster = "Sheriff Strut",
+		chicken = "RaceChicken_Sheriff",
+		size = 1.75,
+		boost = "LUCKY HORSESHOE!",
+		hits = { bale = "CRASH!", hurdle = "CLONK!", mud = "SPLASH!", roller = "WHEEL MEET AGAIN!" },
+		sign = "MAIN STREET",
+		signColor = rgb(255, 232, 170),
+		track = { material = M.Ground, colors = { rgb(150, 112, 78), rgb(142, 106, 74) } },
+		infield = { material = M.Ground, color = rgb(176, 138, 98) },
+		glow = rgb(255, 206, 110),
+		tint = rgb(170, 112, 74),
+	},
+	{
+		key = "Mine",
+		rooster = "Nugget",
+		chicken = "RaceChicken_Nugget",
+		size = 1.8,
+		boost = "GOLD RUSH!",
+		hits = { bale = "CRUNCH!", hurdle = "CLANG!", mud = "SPLOSH!", roller = "ROCKSLIDE!" },
+		sign = "GOLD MINE",
+		signColor = rgb(255, 220, 110),
+		track = { material = M.Slate, colors = { rgb(122, 106, 96), rgb(114, 98, 90) } },
+		infield = { material = M.Rock, color = rgb(136, 112, 94) },
+		glow = rgb(255, 204, 70),
+		tint = rgb(140, 112, 88),
 	},
 	{
 		key = "Wood",

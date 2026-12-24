@@ -69,6 +69,10 @@ game.Players.LocalPlayer.Character:PivotTo(CFrame.new(5000, 5, 14))
 | `src/client/World1.luau` | Opens the barrier for you if you may pass; the blinking eyes in the tunnels |
 | `assets/blender/world1.py` | Makes the assets |
 
+**Moving things**: the swirls in the tunnels turn (`SWIRL_SPEED` in `World1.luau`, tag `FV_Spin`). Models
+listed in `FIRES` there burn: their `Glow` part gets flames, embers, smoke and light, and the client
+makes it lick and flicker (tag `W1_Fire`).
+
 For other server code: `World1Service.setTicketGate(spend)`, `World1Service.EnteredZone`
 and `World1Service.LeftZone` (see the top of the file). The Player attribute `World1Zone`
 is 0 in the hub, 1 to 6 in a zone and nil elsewhere.

@@ -2,7 +2,7 @@
 
     python assets/blender/bull_preview.py OUT.png LOOK "BullClip@t RiderClip@t" ... [--cam front|side|back|game] [--size 640x520] [--samples 8]
 
-One picture per pose, side by side. LOOK is 1 to 6. The rider is plain R15 blocks with the real hat. --draft uses the
+One picture per pose, side by side. LOOK is the tier, 1 to 9. The rider is plain R15 blocks with the real hat. --draft uses the
 draft pack in /tmp/w1draft.
 """
 import math
@@ -98,7 +98,7 @@ def saved_clips():
 def main():
     from PIL import Image
     a = sys.argv[1:]
-    out, look = a[0], int(a[1])
+    out, look = a[0], "W1_Bull_" + BL.ORDER[int(a[1]) - 1]
     shots = [x for x in a[2:] if "@" in x]
     riders, bulls = saved_clips()
     clips = {c.name: c for c in riders + bulls}
@@ -111,7 +111,7 @@ def main():
     models = BL.load()
     for name, parts in models.items():
         for o in parts.values():
-            o.hide_render = not (name == "W1_Bull_%d" % look or name == "W1_Bull_Hat")
+            o.hide_render = not (name == look or name == "W1_Bull_Hat")
     cam = CAMS[arg("--cam", "front")]
     files = []
     for n, shot in enumerate(shots):
@@ -124,7 +124,7 @@ def main():
             else:
                 ride = sampled
         W = bull_world(pose)
-        for part, o in models["W1_Bull_%d" % look].items():
+        for part, o in models[look].items():
             j = {"GlowBody": "BullBody", "GlowHead": "BullHead"}.get(part, "Bull" + part)
             o.matrix_world = GAME @ W.get(j, Matrix.Identity(4)) @ GAME
         hat = models["W1_Bull_Hat"]["Body"]

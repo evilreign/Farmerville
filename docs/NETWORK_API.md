@@ -27,8 +27,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
-  levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit, stat }; stat is the Speed or Strength the chase uses
-  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; pay is before the rebirth bonus; shown is the good being advertised
+  levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
+  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
   upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
@@ -49,6 +49,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section) |
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
+| `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
@@ -65,6 +66,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
+| `AdminAddFences` | `{}` admins only, +25 Starlight Crystal Fences | `count` |
+| `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
+| `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
@@ -181,8 +185,8 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `FillOrder` | `{ window, index }` the board the player was shown and the place on it (1 to 10) | `paid` |
-| `ShowGood` | `{ key }` a good they own; the next board asks for it 3 times or more. They keep it | – |
+| `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`) | `paid` |
+| `ShowGood` | `{ key }` a good they own, in any size; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
 
@@ -191,6 +195,7 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 | action | payload | extra result fields |
 |---|---|---|
 | `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own) |
-| `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, statGained, level, atLimit` |
-| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, totalStat, levelsGained` |
+| `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, level, atLimit` |
+| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, levelsGained` |
 | `TrainCancel` | `{ token }` | – |
+| `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |

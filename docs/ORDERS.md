@@ -9,41 +9,49 @@ beside the spawn, turns them into coins. Every price and chance is in
 Walk up to Hank and press **E**:
 
 - **See the orders** opens the order board. The board beside the stall opens it too.
-- **Sell what I'm holding** sells one of the item in the player's hand.
+- **Sell what's in my hand** sells one of the item in the player's hand.
 - **Sell everything** sells every item in the bag, after a second press to confirm.
 
 ## Orders
 
 - The board holds 10 orders. Each asks for 1 to 3 items and can be filled once.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
+  Each notice shows how many times more, and how many coins more. The biggest gain is marked
+  **Best deal!**
 - New orders come every 5 minutes, at the same moment for everyone. Each player has their
   own list. It is saved, so leaving and rejoining doesn't give a new one.
 - About 60% of orders ask only for things the player's animals give or that are in their bag.
   The rest can ask for anything in the game.
-- Those other orders ask for a Big item 10% of the time, Huge 3% and Gigantic 1%. A sized
-  item only counts for an order that asks for that size. Orders for the player's own things can
-  ask for a sized item too, if their animals can give it.
+- Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
+  for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
+  counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
+- The board has a tab for each world. World 2 and World 3 are locked until their ids are in
+  `Orders.WORLDS`; their orders still have to be built.
 
 ## Advertising an item
 
 At the bottom of the board a player picks an item and presses **Advertise**. At least 3 of the
-next 10 orders ask for it. The player keeps the item, and it stands on the barrel beside
+next 10 orders ask for it. Any size will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
 
 ## Prices
 
 Coins for one ordinary item without an order:
 
-| Zone 1 | | Zone 2 | | Zone 3 | |
+| Zone 1 (ticket 500) | | Zone 2 (ticket 2,500) | | Zone 3 (ticket 10,000) | |
 |---|---|---|---|---|---|
-| Chicken | 80 | Sheep | 200 | Cow | 400 |
-| Rabbit | 90 | Goat | 210 | Emu | 420 |
-| Duck | 100 | Pig | 240 | Ostrich | 480 |
-| Frog | 110 | Llama | 320 | Horse | 520 |
-| Turkey | 180 | Donkey | 340 | Buffalo | 600 |
+| Chicken | 80 | Sheep | 580 | Cow | 2,200 |
+| Rabbit | 90 | Goat | 600 | Emu | 3,000 |
+| Duck | 100 | Pig | 650 | Horse | 3,800 |
+| Frog | 120 | Llama | 1,100 | Ostrich | 3,900 |
+| Turkey | 200 | Donkey | 1,150 | Buffalo | 4,200 |
 
-Big is worth 3 times as much, Huge 10 times and Gigantic 40 times. The rebirth bonus is added
-on top of both orders and sales.
+They follow from how long each animal's item takes to grow: one animal earns back a ticket to its
+zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3), and in about half that with
+orders. If ticket prices change, change these too.
+
+Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
+one 3 times. The rebirth bonus is added on top of both orders and sales.
 
 ## Where the code is
 

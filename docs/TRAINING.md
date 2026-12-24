@@ -2,7 +2,7 @@
 
 Both are in the farm world (`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot
 and press E. The card shows the course you own, what a full round pays, the next upgrade and its
-price, and the Auto button (red is off, green is on). Speed or strength is paid a little at a time,
+price, and the Auto button (red is off, green is on). XP is paid a little at a time,
 as each step of a round is passed.
 
 ## Mechanical bull (strength)
@@ -11,10 +11,10 @@ A yard with three mechanical bulls. One hand holds the saddle, the other your co
 five steps of four bucks. An arrow shows which way the next buck throws you: press that way (WASD,
 arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide further down the side
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
-Each step pays its Strength as you finish it, and holding on to the end pays a bit more.
+Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
-Every upgrade is a new bull: Rusty, Saloon, Iron, Outlaw, Diablo and Titan looks. The bulls are built
-on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+Every upgrade is a new bull. The first five are plain ranch and rodeo ones (Barrel, Rusty, Ranch, Saloon,
+Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed and start time on the station part.
 
 ## Rooster race (speed)
@@ -27,17 +27,20 @@ race at once.
 
 ## Upgrades
 
-Six bulls and six courses. The first is free, the other five cost coins and are kept by a rebirth. Prices and XP
-of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
+Each one pays twice the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
-| Clucky's Farm Run | free | 12 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| Mossbeak's Wild Wood | 500 | 15 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines |
-| Frostfeather's Glacier | 1,000 | 20 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 2,000 | 26 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 3,500 | 34 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 5,500 | 44 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Clucky's Farm Run | free | 20 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| Dusty's Cattle Trail | 500 | 40 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| Sheriff Strut's Main Street | 1,000 | 80 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Nugget's Gold Mine | 2,000 | 160 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 3,500 | 320 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 5,500 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 20,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 60,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 180,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
@@ -46,11 +49,13 @@ colours and ground are in `src/shared/Training/RaceThemes.luau`.
 
 Course level also makes the rooster faster and the rows harder (`RoosterRace.TIERS`).
 
-## Auto play
+Admins get two arrows on the sign-up card that switch to any course or bull for free (`TrainSetTier`).
 
-With Auto on the game presses the buttons, badly enough that playing yourself pays more, and starts
-the next round by itself. Walking away between two rounds, or Leave, stops it. It can be switched on
-and off in the middle of a round.
+## Auto and Leave
+
+Both are big buttons at the bottom of the screen for the whole visit. Auto starts the next round by
+itself when one ends. It never plays: you still have to press the buttons. Walking away between two
+rounds, or Leave, stops it. It can be switched on and off in the middle of a round.
 
 ## How a round is checked
 
@@ -75,12 +80,12 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
-| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` and `W1Pack_BullWest.glb` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
-| the five other courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb` and `W1Pack_RaceB.glb` |
-| the five fantasy chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
+| the eight other courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb` |
+| the eight other chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
 (docs/CHASE.md). Until they are published, a live game plays without them. Until the model pack is
