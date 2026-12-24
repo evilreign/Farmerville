@@ -20,18 +20,17 @@ import os
 import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 from mathutils import Matrix, Vector
-from mathutils.kdtree import KDTree
 
 import zone6_common as Z
 import zone8_common as Z8
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, mix, pulse, rgb, rot_x, rot_y, rot_z, sd_ellipsoid,
 	sd_polyline, sd_roundcone, seg_t, smoothstep, spline, unit)
 
-LEG_X = 0.165
+LEG_X = 0.175
 # (y, z) of the joints, the ankle, and where the foot meets the ground.
-FRONT = dict(top=(0.34, 0.84), joint=(0.19, 0.51), foot=(0.33, 0.13), ground=0.39)
-BACK = dict(top=(-0.56, 0.88), joint=(-0.36, 0.53), foot=(-0.73, 0.14), ground=-0.59)
-TAIL = [(-0.76, 1.06), (-0.96, 0.98), (-1.12, 0.87), (-1.28, 0.77), (-1.44, 0.7), (-1.62, 0.68)]
+FRONT = dict(top=(0.33, 0.86), joint=(0.18, 0.52), foot=(0.33, 0.13), ground=0.39)
+BACK = dict(top=(-0.54, 0.88), joint=(-0.33, 0.53), foot=(-0.71, 0.14), ground=-0.57)
+TAIL = [(-0.72, 1.08), (-0.92, 0.94), (-1.08, 0.75), (-1.22, 0.56), (-1.38, 0.42), (-1.6, 0.36)]
 TAIL_S = (0.0, 0.33, 0.66, 1.0)
 TRUNK = {"Hips": "Root", "Spine": "Hips", "Chest": "Spine", "Neck": "Chest", "Head": "Neck", "Tail1": "Hips", "Tail2": "Tail1", "Tail3": "Tail2"}
 # The sentry: pitch of each bone, and where the hips go.
@@ -57,13 +56,22 @@ class Meerkat(Z8.Zone8Animal):
 	VOXEL = 0.0115
 	TRIS = 3860
 	LO, HI = (-0.62, -1.95, -0.05), (0.62, 1.5, 2.75)
-	SIZE = ((0.45, 0.85), (2.75, 3.05), (1.65, 1.9))
+	SIZE = ((0.55, 0.85), (2.75, 3.05), (1.65, 1.9))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.17, -0.12, 0.05, 0.27
-	EYE = dict(r=0.05, sink=0.45, origin=(0.03, 0.88, 1.5), aim=(0.68, 0.68, 0.24), gaze=(0.66, 0.74, 0.1))
-	LID = dict(open=58, low=-54, close=66, low_close=20, angry=17)
+	EYE = dict(r=0.037, sink=0.5, origin=(0.012, 0.975, 1.55), aim=(0.58, 0.76, 0.19), gaze=(0.66, 0.74, 0.1))
+	LID = dict(open=46, low=-46, close=54, low_close=18, angry=14)
+	HEAD_LOOK = (0, -0.1, -0.06, 1.0)
 	NECK = dict(at=(0, 0.55, 1.18), axis=(0, 0.6, 0.8), reach=0.8)
 	SNOUT_Y, SNOUT_MAX = 1.16, 0.12
 	START_AIR = 0.2
+
+	def make_eye(self, sx):
+		"""The eyes slant down towards the nose."""
+		e = super().make_eye(sx)
+		a = sx * math.radians(16)
+		u, s = e["u"], e["s"]
+		e["s"], e["u"] = s * math.cos(a) + u * math.sin(a), u * math.cos(a) - s * math.sin(a)
+		return e
 
 	# -- anatomy --
 	def tail(self):
@@ -71,22 +79,22 @@ class Meerkat(Z8.Zone8Animal):
 		out = np.array([[0] + [spline(v, [(i, p[a]) for i, p in enumerate(TAIL)]) for a in (0, 1)] for v in x])
 		L = np.concatenate([[0], np.cumsum(_len(np.diff(out, axis=0)))])
 		s = L / L[-1]
-		return out, 0.03 + 0.034 * (1 - s) + 0.045 * (1 - s) ** 5, s
+		return out, 0.028 + 0.054 * (1 - s) ** 0.9 + 0.03 * (1 - s) ** 6, s
 
 	def bones(self):
 		pts, _, S = self.tail()
 		at = lambda s: tuple(np.interp(s, S, pts[:, i]) for i in range(3))
 		B = {
 			"Root": ((0, 0, 0), (0, 0.2, 0), None),
-			"Hips": ((0, -0.58, 0.95), (0, -0.2, 0.99), "Root"),
-			"Spine": ((0, -0.2, 0.99), (0, 0.14, 0.98), "Hips"),
-			"Chest": ((0, 0.14, 0.98), (0, 0.43, 1.0), "Spine"),
-			"Neck": ((0, 0.43, 1.0), (0, 0.67, 1.35), "Chest"),
-			"Head": ((0, 0.67, 1.35), (0, 1.1, 1.42), "Neck"),
-			"Jaw": ((0, 0.92, 1.41), (0, 1.16, 1.385), "Head"),
+			"Hips": ((0, -0.56, 0.96), (0, -0.2, 1.0), "Root"),
+			"Spine": ((0, -0.2, 1.0), (0, 0.13, 1.0), "Hips"),
+			"Chest": ((0, 0.13, 1.0), (0, 0.42, 1.02), "Spine"),
+			"Neck": ((0, 0.42, 1.02), (0, 0.72, 1.36), "Chest"),
+			"Head": ((0, 0.72, 1.36), (0, 1.15, 1.43), "Neck"),
+			"Jaw": ((0, 0.95, 1.42), (0, 1.2, 1.4), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.215, 0.73, 1.5), (sx * 0.29, 0.7, 1.53), "Head")
+			B["Ear" + s] = ((sx * 0.185, 0.8, 1.5), (sx * 0.26, 0.76, 1.52), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
@@ -108,44 +116,49 @@ class Meerkat(Z8.Zone8Animal):
 
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
-		# A deep chest, a tucked waist and full haunches.
-		add("barrel", cone((0, -0.52, 0.98), (0, 0.3, 0.98), 0.235, 0.215), 0, torso_w, "torso", 0.03)
-		add("loin", ell((0, -0.32, 0.98), (0.225, 0.46, 0.27)), 0.1, torso_w, "torso", 0.03)
-		add("chest", ell((0, 0.24, 0.94), (0.215, 0.32, 0.25), rot_x(8)), 0.1, torso_w, "torso", 0.03)
+		# A long level back, a full belly and a sturdy rump, wider behind than in front.
+		add("barrel", cone((0, -0.5, 0.99), (0, 0.28, 1.0), 0.262, 0.24), 0, torso_w, "torso", 0.03)
+		add("belly", ell((0, -0.16, 0.92), (0.25, 0.5, 0.275)), 0.12, torso_w, "torso", 0.03)
+		add("loin", ell((0, -0.2, 1.03), (0.2, 0.5, 0.265)), 0.12, torso_w, "torso", 0.03)  # the arch of the back
+		add("rump", ell((0, -0.52, 0.98), (0.265, 0.33, 0.3)), 0.12, torso_w, "torso", 0.03)
+		add("chest", ell((0, 0.24, 0.975), (0.215, 0.3, 0.235), rot_x(4)), 0.12, torso_w, "torso", 0.03)
 		for s, sx in SIDES.items():
-			add("shoulder" + s, ell((sx * 0.145, 0.31, 0.86), (0.1, 0.165, 0.235), rot_x(-16)), 0.08,
+			add("shoulder" + s, ell((sx * 0.152, 0.3, 0.9), (0.105, 0.175, 0.22), rot_x(-16)), 0.1,
 				(lambda s: lambda P: (lambda w: {"Chest": 1 - w, f"LegF{s}_Upper": w})(0.15 + 0.45 * smoothstep(0.95, 0.65, P[:, 2])))(s), "torso", 0.03)
-			add("haunch" + s, cone((sx * 0.115, -0.58, 0.93), (sx * 0.16, -0.42, 0.63), 0.205, 0.105), 0.1,
+			add("haunch" + s, cone((sx * 0.13, -0.55, 0.93), (sx * 0.175, -0.4, 0.62), 0.205, 0.122), 0.11,
 				(lambda s: lambda P: (lambda w: {"Hips": 1 - w, f"LegB{s}_Upper": w})(0.1 + 0.75 * smoothstep(1.02, 0.66, P[:, 2])))(s), "torso", 0.03)
-		na, nb = (0, 0.4, 1.0), (0, 0.69, 1.42)
+		na, nb = (0, 0.36, 1.03), (0, 0.76, 1.44)
 
 		def neck_w(P):
 			t = seg_t(P, na, nb)
 			wc = 1 - smoothstep(-0.15, 0.6, t)
 			wh = 0.7 * smoothstep(0.5, 1.05, t)
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(na, nb, 0.215, 0.178), 0.14, neck_w, "torso", 0.025)
+		add("neck", cone(na, nb, 0.23, 0.158), 0.15, neck_w, "torso", 0.025)
 
 		def head_w(P):
-			j = smoothstep(1.418, 1.385, P[:, 2]) * smoothstep(0.9, 1.02, P[:, 1])
+			j = smoothstep(1.43, 1.4, P[:, 2]) * smoothstep(0.95, 1.07, P[:, 1])
 			return {"Head": 1 - j, "Jaw": j}
-		# A broad flat skull, cheeks that run into a pointed snout, and a slightly upturned nose.
-		add("skull", ell((0, 0.79, 1.535), (0.25, 0.27, 0.185), rot_x(-6)), 0.06, head_w, "head")
+		# One long line from the flat crown down the snout; strong cheeks and jaw running back into the neck.
+		add("skull", ell((0, 0.85, 1.535), (0.2, 0.25, 0.145), rot_x(-4)), 0.07, head_w, "head")
+		add("brow", cone((0, 0.94, 1.55), (0, 1.055, 1.525), 0.12, 0.08), 0.06, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ell((sx * 0.125, 0.85, 1.46), (0.125, 0.18, 0.125), rot_z(sx * 14)), 0.07, head_w, "head")
-			add("ruff" + s, cone((sx * 0.15, 0.82, 1.43), (sx * 0.17, 0.66, 1.385), 0.085, 0.04), 0.07, head_w, "head")
-		add("snout", cone((0, 0.97, 1.475), (0, 1.19, 1.452), 0.13, 0.062), 0.1, head_w, "head")
-		add("nose", ell((0, 1.247, 1.472), (0.035, 0.032, 0.028)), 0.015, const_w(Head=1), "nose")
-		add("chin", cone((0, 0.9, 1.4), (0, 1.155, 1.396), 0.085, 0.034), 0.025, head_w, "head")
+			add("temple" + s, ell((sx * 0.098, 0.865, 1.575), (0.092, 0.19, 0.088), rot_z(sx * 10)), 0.05, head_w, "head")  # a broad flat crown
+			add("cheek" + s, ell((sx * 0.112, 0.88, 1.462), (0.098, 0.17, 0.112), rot_z(sx * 18)), 0.06, head_w, "head")
+			add("ruff" + s, cone((sx * 0.13, 0.84, 1.42), (sx * 0.13, 0.7, 1.36), 0.09, 0.06), 0.08, head_w, "head")
+		add("snout", cone((0, 1.03, 1.478), (0, 1.25, 1.456), 0.092, 0.047), 0.05, head_w, "head")
+		add("nose", ell((0, 1.289, 1.466), (0.03, 0.028, 0.025)), 0.015, const_w(Head=1), "nose")
+		add("chin", cone((0, 0.94, 1.412), (0, 1.215, 1.408), 0.068, 0.029), 0.03, head_w, "head")
 		for s, sx in SIDES.items():
-			# A low crescent, open to the front.
-			a, b = (sx * 0.215, 0.73, 1.5), (sx * 0.26, 0.7, 1.52)
-			c, out_, back = np.array((sx * 0.246, 0.742, 1.492)), unit((sx, -0.25, 0.15)), unit((-sx * 0.25, -1, 0.1))
-			up = np.array([0, 0, 1.0])
-			arc = np.array([c + 0.046 * (math.cos(q) * back + 1.15 * math.sin(q) * up) + 0.006 * out_ for q in np.radians(np.linspace(-80, 118, 10))])
-			rim = 0.021 * np.sin(np.linspace(0.14, 0.86, 10) * math.pi) + 0.004
-			add("ear" + s, (lambda arc, rim: lambda P: sd_polyline(P, arc, rim)[0])(arc, rim), 0.012,
-				(lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.6, seg_t(P, a, b))))(a, b, "Ear" + s), "ear")
+			# A low black crescent on the side of the skull, hollow and open to the front.
+			a, b = (sx * 0.185, 0.8, 1.5), (sx * 0.235, 0.77, 1.52)
+			c, out_ = np.array((sx * 0.198, 0.775, 1.497)), unit((sx, 0.12, 0.12))
+			up = unit(np.array([0, -0.18, 1.0]))
+			back = unit((-sx * 0.05, -1, -0.18))
+			arc = np.array([c + 0.034 * math.cos(q) * back + 0.07 * math.sin(q) * up + 0.03 * out_ for q in np.radians(np.linspace(-95, 120, 12))])
+			rim = 0.027 * np.sin(np.linspace(0.14, 0.86, 12) * math.pi) + 0.004
+			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.6, seg_t(P, a, b))))(a, b, "Ear" + s)
+			add("ear" + s, (lambda arc, rim: lambda P: sd_polyline(P, arc, rim)[0])(arc, rim), 0.015, w, "ear")
 		pts, rad, S = self.tail()
 
 		def tail_w(P):
@@ -155,7 +168,7 @@ class Meerkat(Z8.Zone8Animal):
 			wh = 0.7 * np.clip(1 - s / 0.14, 0, 1)
 			return {"Hips": wh, "Tail1": (1 - c[0]) * (1 - wh), "Tail2": c[0] - c[1], "Tail3": c[1]}
 		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.09, tail_w, "tail", 0.02)
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.105, 0.066, 0.046)), ("B", BACK, "Hips", (0.15, 0.084, 0.05))):
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.135, 0.088, 0.062)), ("B", BACK, "Hips", (0.17, 0.1, 0.06))):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
 				a, b, c = (x, *L["top"]), (x, *L["joint"]), (x, *L["foot"])
@@ -170,33 +183,33 @@ class Meerkat(Z8.Zone8Animal):
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.21, 0.08, P[:, 2])))(n)
 				g = L["ground"]
 				if fb == "F":
-					add("paw" + fb + s, ell((x, g, 0.055), (0.07, 0.11, 0.06)), 0.035, w, "paw")
+					add("paw" + fb + s, ell((x, g, 0.058), (0.078, 0.11, 0.062)), 0.035, w, "paw")
 				else:
-					add("paw" + fb + s, cone((x, L["foot"][0] + 0.02, 0.07), (x, g + 0.06, 0.05), 0.052, 0.066), 0.035, w, "paw")
+					add("paw" + fb + s, cone((x, L["foot"][0] + 0.02, 0.07), (x, g + 0.06, 0.052), 0.06, 0.07), 0.035, w, "paw")
 				# Four toes and long digging claws, longest in front.
 				reach = 0.13 if fb == "F" else 0.085
 				for i, u in enumerate((-1.5, -0.5, 0.5, 1.5)):
 					ty = g + (0.095 if fb == "F" else 0.13) - 0.022 * (abs(u) > 1)
-					add(f"toe{fb}{s}{i}", ell((x + u * 0.036, ty, 0.038), (0.024, 0.05, 0.037)), 0.012, w, "paw")
+					add(f"toe{fb}{s}{i}", ell((x + u * 0.036, ty, 0.038), (0.025, 0.05, 0.038)), 0.012, w, "paw")
 					q = np.array([(x + u * 0.038, ty + 0.035, 0.044), (x + u * 0.041, ty + 0.04 + 0.5 * reach, 0.04), (x + u * 0.044, ty + 0.035 + reach, 0.014)])
 					add(f"claw{fb}{s}{i}", (lambda q: lambda P: sd_polyline(P, q, np.array((0.016, 0.013, 0.007)))[0])(q), 0.006, const_w(**{n + "Hoof": 1}), "claw")
 		return out
 
 	def uv_scale(self, c):
-		return 2.0 if c[1] > 0.66 and c[2] > 1.25 else 1.0
+		return 2.1 if c[1] > 0.68 and c[2] > 1.27 else 1.0
 
 	# -- coat --
 	COATS = {
-		"Sandy": dict(coat=rgb(196, 158, 112), back=rgb(136, 103, 73), pale=rgb(240, 222, 190), face=rgb(232, 210, 174), band=rgb(94, 66, 48),
-			patch=rgb(58, 41, 35), ear=rgb(56, 41, 37), tip=rgb(60, 43, 37), leg=rgb(168, 133, 95)),
-		"Red": dict(coat=rgb(196, 106, 56), back=rgb(140, 62, 33), pale=rgb(246, 210, 164), face=rgb(238, 186, 134), band=rgb(94, 38, 26),
-			patch=rgb(66, 30, 26), ear=rgb(62, 29, 26), tip=rgb(66, 29, 25), leg=rgb(174, 88, 46)),
-		"Silver": dict(coat=rgb(160, 146, 126), back=rgb(104, 94, 81), pale=rgb(233, 220, 197), face=rgb(219, 204, 181), band=rgb(66, 60, 56),
-			patch=rgb(50, 45, 43), ear=rgb(50, 45, 43), tip=rgb(52, 47, 45), leg=rgb(138, 125, 107)),
-		"Dark": dict(coat=rgb(114, 81, 61), back=rgb(62, 43, 37), pale=rgb(206, 174, 134), face=rgb(186, 150, 112), band=rgb(38, 27, 25),
-			patch=rgb(34, 24, 23), ear=rgb(36, 26, 25), tip=rgb(32, 23, 22), leg=rgb(82, 58, 47)),
+		"Sandy": dict(coat=rgb(188, 152, 108), back=rgb(150, 119, 87), silver=rgb(228, 209, 178), under=rgb(98, 69, 48), pale=rgb(232, 212, 184), belly=rgb(200, 176, 144),
+			face=rgb(206, 180, 146), crown=rgb(158, 124, 90), muzzle=rgb(104, 82, 66), band=rgb(76, 51, 36), patch=rgb(42, 30, 26), ear=rgb(36, 27, 25), tail=rgb(180, 122, 70), tip=rgb(44, 31, 27)),
+		"Red": dict(coat=rgb(196, 106, 56), back=rgb(156, 74, 38), silver=rgb(240, 182, 128), under=rgb(104, 42, 24), pale=rgb(246, 220, 184), belly=rgb(214, 156, 108),
+			face=rgb(234, 188, 142), crown=rgb(170, 82, 42), muzzle=rgb(132, 78, 56), band=rgb(80, 32, 21), patch=rgb(48, 25, 22), ear=rgb(42, 23, 21), tail=rgb(186, 82, 36), tip=rgb(48, 25, 22)),
+		"Silver": dict(coat=rgb(152, 149, 145), back=rgb(116, 114, 112), silver=rgb(224, 222, 218), under=rgb(66, 64, 63), pale=rgb(236, 234, 230), belly=rgb(182, 179, 174),
+			face=rgb(212, 209, 204), crown=rgb(124, 121, 118), muzzle=rgb(100, 97, 95), band=rgb(52, 50, 50), patch=rgb(34, 32, 33), ear=rgb(32, 30, 31), tail=rgb(134, 130, 126), tip=rgb(36, 34, 35)),
+		"Dark": dict(coat=rgb(108, 80, 61), back=rgb(74, 54, 44), silver=rgb(158, 126, 98), under=rgb(42, 29, 25), pale=rgb(196, 168, 134), belly=rgb(134, 106, 84),
+			face=rgb(160, 130, 100), crown=rgb(76, 55, 44), muzzle=rgb(74, 55, 47), band=rgb(32, 22, 20), patch=rgb(24, 17, 17), ear=rgb(24, 18, 18), tail=rgb(92, 60, 42), tip=rgb(24, 17, 17)),
 	}
-	NOSE, MOUTH, CLAW = rgb(44, 32, 32), rgb(84, 58, 50), rgb(58, 46, 42)
+	NOSE, MOUTH, CLAW = rgb(38, 29, 29), rgb(70, 50, 44), rgb(48, 40, 38)
 
 	def flow(self, P, N, region):
 		"""Which way the fur lies: back along the body and down its sides, down the legs, out along the tail, back from the nose."""
@@ -210,105 +223,101 @@ class Meerkat(Z8.Zone8Animal):
 		D -= np.sum(D * N, 1)[:, None] * N
 		return D / np.maximum(_len(D), 1e-6)[:, None]
 
-	def strokes(self, P, N, region):
-		"""Soft brush strokes laid along the fur, -1..1: every one a long blob with a tone of its own."""
-		if getattr(self, "_strokes", (None,))[0] == len(P):  # the same texels for every coat
-			return self._strokes[1]
-		rng = np.random.default_rng(11)
-		D = self.flow(P, N, region)
-		out = np.zeros(len(P))
-		head = np.isin(region, ["head", "nose", "ear"])
-		for mask, cell, length, width in ((~head, 0.027, 0.075, 0.0135), (head, 0.02, 0.045, 0.0095)):
-			at = np.nonzero(mask)[0]
-			pick = rng.permutation(at)
-			_, first = np.unique(np.floor(P[pick] / cell).astype(int), axis=0, return_index=True)
-			seed = pick[first]
-			tone = rng.uniform(-1, 1, len(seed))
-			tree = KDTree(len(seed))
-			for i, j in enumerate(seed):
-				tree.insert(P[j], i)
-			tree.balance()
-			near = np.array([[i for _, i, _ in tree.find_n(P[j], 30)] for j in at])
-			d = P[at][:, None] - P[seed][near]
-			e = D[seed][near]
-			along = np.sum(d * e, -1)
-			side = _len(d - along[..., None] * e)
-			w = np.exp(-(along / length) ** 2 - (side / width) ** 2) * (np.sum(N[at][:, None] * N[seed][near], -1) > 0.2)
-			out[at] = np.sum(w * tone[near], 1) / (w.sum(1) + 0.12)
-		self._strokes = (len(P), out)
-		return out
+	def hair(self, P, N, region):
+		"""(short, long, crease): two sizes of hair laid along the coat, -1..1, and the soft shade of the folds, 0..1."""
+		if getattr(self, "_hair", (0,))[0] != len(P):  # the same texels for every coat
+			D = self.flow(P, N, region)
+			face = np.isin(region, ["head", "nose", "ear"])
+			short = np.where(face, Z.fur_strands(P, N, D, 0.007, 0.035), Z.fur_strands(P, N, D, 0.012, 0.08))
+			long = np.where(face, Z.fur_strands(P, N, D, 0.013, 0.055), Z.fur_strands(P, N, D, 0.026, 0.15))
+			self._hair = len(P), short, long, self.occlusion(P, N, (0.04, 0.1, 0.2))
+		return self._hair[1:]
 
 	def paint(self, P, N, region, variant):
 		C = self.COATS[variant]
 		x, y, z = P[:, 0], P[:, 1], P[:, 2]
 		ax, nz = np.abs(x), N[:, 2]
 		leg, torso, head, tail = np.isin(region, ["leg", "paw", "claw"]), region == "torso", region == "head", region == "tail"
-		fur = self.strokes(P, N, region)
-		zz = z + 0.035 * fur  # edges between colours follow the strokes
+		short, long, crease = self.hair(P, N, region)
+		fur = np.clip(0.6 * short + 0.7 * long, -1, 1)
+		zz = z + 0.03 * fur  # edges between colours follow the hair
 		trunk = np.where(leg, smoothstep(0.5, 0.7, z), torso | head | tail)  # the limbs take over the colours of the trunk where they join
-		col = np.tile(C["coat"], (len(P), 1))
 		pts, rad, S = self.tail()
 		_, seg, t = sd_polyline(P, pts, rad)
 		s = S[seg] + (S[np.minimum(seg + 1, len(S) - 1)] - S[seg]) * t
-		# A grizzled back, fading down the sides; one shade from the nape onto the head, and from the rump onto the tail.
-		saddle = smoothstep(0.86, 1.16, zz) * smoothstep(-0.3, 0.7, nz)
-		nape = 0.8 * smoothstep(-0.25, 0.7, nz - 0.6 * N[:, 1] + 0.08 * fur)
-		crown = 0.7 * smoothstep(1.56, 1.67, zz + 0.12 * (0.95 - y))
-		back = saddle + (nape - saddle) * smoothstep(0.25, 0.55, y)
-		back = np.where(head, back + (crown - back) * smoothstep(0.62, 0.84, y), back)
-		back = np.where(tail, back + (0.55 * smoothstep(-0.3, 0.7, nz) - back) * smoothstep(0.0, 0.25, s), back) * trunk
-		col = mix(col, C["back"], 0.88 * back)
-		# Broken bands over the lower back.
-		q = (y + 0.16 * (1.2 - z) + 0.02 * fur + 0.012 * np.sin(9 * x + 5 * y)) / 0.092
-		row = np.floor(q)
-		w = np.abs(q - row - 0.5) * 2
-		broken = 0.72 + 0.28 * np.sin(17 * x + 2.4 * row) * np.sin(5 * x - 1.7 * row)
-		band = smoothstep(0.75, 0.15, w) * broken * smoothstep(0.9, 1.17, zz) * smoothstep(-0.84, -0.66, y) * smoothstep(0.12, -0.12, y)
-		col = mix(col, C["band"], 0.75 * band * trunk * ~head)
-		# Pale below: belly, chest and throat, and the insides of the legs.
-		side = smoothstep(1.02, 0.74, zz) * smoothstep(0.35, -0.4, nz) * smoothstep(-0.72, -0.45, y)
-		pale = 0.45 * side * trunk * ~(head | tail)
-		pale = np.maximum(pale, smoothstep(0.92, 0.7, zz) * smoothstep(0.15, -0.55, nz) * smoothstep(-0.72, -0.45, y) * smoothstep(0.24, 0.12, ax) * (torso | leg))
-		front = smoothstep(-0.05, 0.6, 0.8 * N[:, 1] - 0.6 * nz) * smoothstep(0.19, 0.08, ax + 0.02 * fur) * smoothstep(0.1, 0.35, y)
-		pale = np.maximum(pale, front * (torso | leg | head) * smoothstep(0.55, 0.7, z) * smoothstep(0.86, 0.72, y))
-		inner = (leg | torso) * smoothstep(0.1, 0.8, -N[:, 0] * np.sign(x)) * smoothstep(0.15, 0.35, z) * smoothstep(0.7, 0.5, z)
-		col = mix(col, C["leg"], 0.85 * (leg | torso) * smoothstep(0.75, 0.42, zz))
-		col = mix(col, C["pale"], 0.92 * np.maximum(pale, 0.55 * inner))
-		# The face: pale, with a darker crown and a brown bridge down to the nose.
-		face = head * smoothstep(0.66, 0.92, y - 0.5 * (z - 1.5) + 0.03 * fur)
-		col = mix(col, C["face"], face * (1 - 1.2 * crown))
-		col = mix(col, C["pale"], 0.9 * head * smoothstep(1.46, 1.38, zz) * smoothstep(0.68, 0.86, y))
-		col = mix(col, C["coat"], 0.7 * head * smoothstep(0.07, 0.015, ax) * smoothstep(0.95, 1.08, y) * smoothstep(1.46, 1.51, z))
+		neckline = smoothstep(0.62, 0.86, y + 0.02 * fur)  # 0 on the body, 1 on the head
+		col = np.tile(C["coat"], (len(P), 1))
+		# Where the long grizzled coat lies: back and sides, thinning out towards the belly.
+		back = smoothstep(0.78, 1.14, zz) * smoothstep(-0.45, 0.55, nz) * trunk
+		back = np.where(tail, 0.0, np.maximum(back, 0.85 * smoothstep(0.3, 0.6, y) * smoothstep(-0.35, 0.45, nz - 0.6 * N[:, 1]) * ~leg))
+		col = mix(col, C["back"], 0.8 * back)
+		rust = smoothstep(-0.32, -0.62, y) * smoothstep(1.12, 0.7, z) * ~tail  # warmer on the hams and down the tail
+		col = mix(col, C["tail"], 0.5 * rust)
+		col = np.where(tail[:, None], mix(col, C["tail"], smoothstep(0.0, 0.2, s + 0.05 * fur) * (0.85 - 0.3 * smoothstep(0.2, -0.6, nz))), col)
+		# Dark bands over the lower back, broken into short dashes.
+		row_at = (y + 0.1 * (1.2 - z) + 0.018 * fur + 0.01 * np.sin(7 * x + 4 * y)) / 0.09
+		row = np.floor(row_at)
+		across = np.arctan2(x, np.maximum(z - 0.86, 0.02)) * 0.3
+		cell = across / 0.135 + 0.5 * (row % 2) + 0.35 * np.sin(4.1 * row)
+		dash = np.abs(cell - np.floor(cell) - 0.5) * 2
+		thick = 0.62 + 0.14 * np.sin(5.3 * np.floor(cell) + 2.1 * row)
+		band = smoothstep(thick, thick - 0.4, np.abs(row_at - row - 0.5) * 2) * (0.3 + 0.7 * smoothstep(0.98, 0.7, dash))
+		band = band * smoothstep(0.82, 1.06, zz) * smoothstep(-0.88, -0.72, y) * smoothstep(0.3, -0.02, y) * trunk * ~head * ~tail
+		light = smoothstep(0.62, 0.95, np.abs(row_at - row - 0.5) * 2) * smoothstep(0.82, 1.06, zz) * smoothstep(0.3, -0.02, y) * trunk * ~head * ~tail
+		col = mix(col, C["silver"], 0.22 * light)
+		# Thin-furred belly, pale chest and throat, pale insides of the legs.
+		under = smoothstep(0.9, 0.7, zz) * smoothstep(0.25, -0.5, nz) * smoothstep(-0.8, -0.6, y) * smoothstep(0.27, 0.13, ax) * (torso | leg)
+		front = smoothstep(-0.1, 0.55, 0.8 * N[:, 1] - 0.6 * nz) * smoothstep(0.22, 0.09, ax + 0.03 * fur) * smoothstep(0.1, 0.35, y) * (torso | leg) * smoothstep(0.55, 0.7, z)
+		col = mix(col, C["belly"], 0.9 * under)
+		throat = smoothstep(0.5, 0.72, y + 0.35 * (z - 1.1))
+		col = mix(col, mix(C["belly"], C["pale"], 0.35 + 0.65 * throat), 0.92 * front)
+		inner = (leg | torso) * smoothstep(0.1, 0.8, -N[:, 0] * np.sign(x)) * smoothstep(0.62, 0.45, z)
+		col = mix(col, C["pale"], 0.4 * leg * smoothstep(0.62, 0.36, zz))
+		col = mix(col, C["pale"], 0.4 * inner)
+		# The face: pale cheeks and brows, a grizzled crown that runs down between the eyes, a dusky muzzle.
+		col = mix(col, C["face"], neckline * (head | torso | (region == "ear")) * smoothstep(1.3, 1.42, z + 0.4 * (y - 0.75)))
+		crown = smoothstep(1.585, 1.66, zz + 0.22 * np.maximum(y - 0.95, 0) - 0.35 * np.maximum(ax - 0.09, 0) * smoothstep(0.9, 1.0, y)) * smoothstep(0.17, 0.1, ax + 0.02 * fur + 0.5 * np.maximum(y - 0.98, 0))
+		crown = np.maximum(crown, smoothstep(0.86, 0.72, y) * smoothstep(1.5, 1.6, zz))
+		col = mix(col, C["crown"], 0.85 * crown * (head | torso) * neckline)
+		col = mix(col, C["pale"], 0.85 * head * smoothstep(1.45, 1.38, zz) * smoothstep(0.7, 0.86, y))
+		col = mix(col, C["pale"], 0.55 * head * smoothstep(0.1, 0.02, np.abs(z - 1.47)) * smoothstep(0.1, 0.02, np.abs(y - 0.9)))
+		col = mix(col, C["muzzle"], 0.9 * head * smoothstep(1.04, 1.17, y - 0.7 * ax + 0.5 * (z - 1.47) + 0.02 * fur) * smoothstep(1.4, 1.44, zz))
+		# Grizzle: pale hair tips over a darker undercoat.
+		coat = ~np.isin(region, ["nose", "claw", "ear"])
+		amount = np.select([head, tail, leg], [0.35 + 0.5 * crown, 0.3 * np.ones(len(P)), 0.2 + 0.8 * back], 0.25 + 0.75 * back) * (1 - 0.6 * under) * (1 - 0.6 * front) * coat
+		col = mix(col, C["under"], 0.5 * amount * smoothstep(-0.05, -0.8, fur))
+		col = mix(col, C["band"], 0.66 * band)
+		col = mix(col, C["silver"], 0.5 * amount * smoothstep(0.1, 0.8, fur) * (1 - 0.65 * band))
 		for e in self.eyes.values():
-			# The patch: a soft oval that droops outwards.
+			# The patch: narrow, slanting down towards the nose.
 			q = P - (e["c"] + 0.35 * e["r"] * e["f"])
 			a, b = q @ e["s"] * e["sx"], q @ e["u"]
 			a = a if (e["s"] * e["sx"])[0] * e["sx"] > 0 else -a  # a runs outwards
-			tilt = math.radians(32)
-			long, short = a * math.cos(tilt) - b * math.sin(tilt) - 0.018, a * math.sin(tilt) + b * math.cos(tilt)
-			d = np.sqrt((long / 0.108) ** 2 + (short / 0.072) ** 2 + (np.minimum(q @ e["f"], 0) / 0.2) ** 2) + 0.05 * fur
-			rim = smoothstep(1.6, 1.2, _len(P - e["c"]) / e["r"])  # the lids and the skin they rest on
-			col = mix(col, C["patch"], 0.95 * np.maximum(smoothstep(1.2, 0.72, d), rim) * head)
-		col = mix(col, C["tip"], tail * smoothstep(0.6, 0.84, s + 0.05 * fur))
-		# The strokes themselves, strongest on the back; a few pale tips there.
-		coat = ~np.isin(region, ["nose", "claw", "ear"])
-		amount = np.where(head, 0.07, 0.12 + 0.12 * back) * coat
-		col = col * (1 + amount * fur)[:, None]
-		col = mix(col, C["face"], 0.36 * back * (1 - face) * smoothstep(0.25, 0.85, fur))
-		shade = 0.95 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
-		col = col * shade[:, None]
+			a = a + 0.012
+			d = np.sqrt((a / np.where(a > 0, 0.085, 0.082)) ** 2 + (b / 0.056) ** 2 + (np.minimum(q @ e["f"], 0) / 0.16) ** 2) + 0.06 * fur
+			rim = smoothstep(1.7, 1.25, _len(P - e["c"]) / e["r"])  # the lids and the skin they rest on
+			col = mix(col, C["patch"], 0.96 * np.maximum(smoothstep(1.18, 0.8, d), rim) * head)
+		col = mix(col, C["tip"], 0.95 * tail * smoothstep(0.62, 0.84, s + 0.06 * fur))
+		col = col * (1 + 0.09 * fur * coat)[:, None]
 		near = lambda kind, a, b: smoothstep(a, b, np.min([p.sdf(P) for p in self.PARTS if p.region == kind], 0))
-		col = mix(col, C["ear"], near("ear", 0.009, 0.0))
+		ears = near("ear", 0.024, 0.01)
+		for e in SIDES.values():  # and the dark hollow inside the crescent
+			ears = np.maximum(ears, smoothstep(1.15, 0.85, np.sqrt(((y - 0.785) / 0.05) ** 2 + ((z - 1.493) / 0.076) ** 2)) * (x * e > 0.12) * (head | (region == "ear")))
+		col = mix(col, C["ear"], ears)
+		cup = smoothstep(1.0, 0.4, np.sqrt(((y - 0.8) / 0.036) ** 2 + ((z - 1.495) / 0.05) ** 2)) * (ax > 0.12) * (head | (region == "ear"))
+		col = mix(col, C["muzzle"], 0.45 * cup)
 		# Nose, mouth and claws.
 		col = mix(col, self.NOSE, near("nose", 0.007, 0.0))
-		mz = 1.412 - 0.03 * np.clip(1.16 - y, 0, 0.3)
-		line = smoothstep(0.012, 0.004, np.abs(z - mz)) * smoothstep(1.02, 1.1, y) * head
-		line = np.maximum(line, smoothstep(0.009, 0.003, ax) * (z < 1.45) * (z > mz) * (y > 1.17) * head)
-		col = mix(col, self.MOUTH, 0.75 * line)
-		return np.where((region == "claw")[:, None], self.CLAW, col)
+		mz = 1.42 - 0.08 * np.maximum(1.2 - y, 0)  # nearly straight
+		line = smoothstep(0.009, 0.003, np.abs(z - mz)) * smoothstep(1.06, 1.16, y) * head
+		line = np.maximum(line, smoothstep(0.009, 0.003, ax) * (z < 1.455) * (z > mz) * (y > 1.2) * head)
+		col = mix(col, self.MOUTH, 0.55 * line)
+		col = np.where((region == "claw")[:, None], self.CLAW * (1 + 0.5 * smoothstep(0.03, 0.055, z))[:, None], col)
+		shade = 0.96 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
+		return col * (shade * (1 - (0.42 - 0.2 * (region == "ear")) * crease))[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=rgb(62, 38, 27), pupil=27, ring=self.IRIS, ball=rgb(20, 14, 15))
+		return dict(iris=rgb(62, 38, 27), pupil=25, ring=self.IRIS, ball=rgb(18, 13, 14))
 
 	# -- skin --
 	def skin(self, ob, arm):
@@ -323,8 +332,8 @@ class Meerkat(Z8.Zone8Animal):
 		E = np.array([e.vertices[:] for e in me.edges])
 		E = np.concatenate([E, E[:, ::-1]])
 		deg = np.maximum(np.bincount(E[:, 0], minlength=len(P)), 1)[:, None]
-		soft = (smoothstep(0.58, 0.68, P[:, 2]) * smoothstep(1.2, 1.05, P[:, 2]) * smoothstep(-0.25, -0.05, P[:, 1]) * smoothstep(0.62, 0.5, P[:, 1]) * (self.kind == Z.BODY))[:, None]
-		for _ in range(6):
+		soft = (smoothstep(0.52, 0.64, P[:, 2]) * smoothstep(1.2, 1.05, P[:, 2]) * smoothstep(-0.25, -0.05, P[:, 1]) * smoothstep(0.62, 0.5, P[:, 1]) * (self.kind == Z.BODY))[:, None]
+		for _ in range(30):
 			S = np.zeros_like(W)
 			np.add.at(S, E[:, 0], W[E[:, 1]])
 			W += 0.6 * soft * (S / deg - W)
@@ -392,7 +401,7 @@ class Meerkat(Z8.Zone8Animal):
 			self.turned(b, dict(up, Spine=up["Spine"] + 0.7 * br, Chest=up["Chest"] + 1.2 * br, Neck=up["Neck"] + 0.5 * nod, Head=nod + twitch,
 				Tail3=up["Tail3"] - 7 * s(2) * (1 - u) ** 2),
 				yaw=dict(Hips=0.03 * look, Spine=0.1 * look, Chest=0.2 * look, Neck=0.55 * look, Head=look, Tail1=0.03 * look, Tail2=4 * s(2) * (1 - u), Tail3=10 * s(2, -0.1) * (1 - u)),
-				roll=dict(Head=tilt), move=dict(Hips=V(-0.05 * u, -0.03 * u), Chest=V(0, 0.006 * br)))
+				roll=dict(Head=tilt), move=dict(Hips=V(-0.05 * u, 0.05 * u), Chest=V(0, 0.006 * br)))
 			ears(Ry(-16 * pulse(t, 0.4, 0.03)), Ry(16 * pulse(t, 0.62, 0.03)))
 		elif clip == "Walk":
 			self.turned(b, dict(Hips=1.5 * s(2, 0.1), Spine=-1 + 1.5 * s(2, 0.35), Chest=-3 + 1.5 * s(2, 0.5), Neck=-20 + 2 * s(2, 0.3), Head=-4 + 2.5 * s(2, 0.15),
@@ -426,7 +435,7 @@ class Meerkat(Z8.Zone8Animal):
 			look = q((0, 0), (17, 0), (20, 40), (22, 38), (25, -36), (27, -34), (31, 0), (36, 0))
 			self.turned(b, dict(up, Neck=up["Neck"] + q((0, 0), (3, -8), (9, 12), (18, -12), (22, 2), (36, 0)), Head=q((0, 0), (3, 6), (9, 20), (13, 14), (18, -10), (22, 4), (33, -6), (36, 0)),
 				Tail1=up["Tail1"] - 28 * pulse(f / 36, 0.3, 0.2), Tail2=up["Tail2"] - 42 * pulse(f / 36, 0.3, 0.2), Tail3=up["Tail3"] - 58 * pulse(f / 36, 0.3, 0.2)),
-				yaw=dict(Spine=0.1 * look, Chest=0.2 * look, Neck=0.6 * look, Head=look), move=dict(Hips=V(-0.05 * u, -0.03 * u + self.jump(f))))
+				yaw=dict(Spine=0.1 * look, Chest=0.2 * look, Neck=0.6 * look, Head=look), move=dict(Hips=V(-0.05 * u, 0.05 * u + self.jump(f))))
 			b["Jaw"] = (Rx(q((0, 0), (4, -3), (8, -20), (14, -18), (19, -3), (36, 0))), None)
 			ears(Rx(q((0, 0), (4, 20), (12, 24), (20, -6), (36, 0))))
 		elif clip == "Struggle":
