@@ -102,7 +102,12 @@ function Squint.player(character: Model): () -> ()
 	local folder = Instance.new("Folder")
 	folder.Name = "ChaseSquint"
 	folder.Parent = character
+	-- An R6 / classic head draws bigger than its part through a SpecialMesh.
 	local s = head.Size
+	local mesh = head:FindFirstChildOfClass("SpecialMesh")
+	if mesh then
+		s = Vector3.new(s.Y, s.Y, s.Z) * mesh.Scale
+	end
 	local front = -s.Z * 0.5 - 0.02
 	local eyeY = s.Y * 0.08
 	local eyeX = s.X * 0.15

@@ -554,9 +554,12 @@ local function run(animal: Model, info: { [string]: any })
 	AnimalAnimator.setOverride(animal, function(_dt: number)
 		local ts = scene.timeScale
 		if not introFlags.bolt then
-			-- Startle plays once (rear / head toss) when the player is spotted.
-			-- Stares the player down; the Startle (rear / head toss) is the draw.
+			-- Stares the player down in the standoff.
 			return "Idle", ts
+		end
+		if phase == "intro" and phaseTime - Config.INTRO.bolt < 0.35 then
+			-- The draw: a rear or head toss as it bolts.
+			return "Startle", ts
 		end
 		if phase == "finale" then
 			return "Struggle", ts

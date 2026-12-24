@@ -9,6 +9,7 @@
 -- the number) whenever a clip changes.
 return {
 	Chase_Notice = 0,
+	Chase_Standoff = 0,
 	Chase_Launch = 0,
 	Chase_Sprint = 0,
 	Chase_Sprint_B = 0,

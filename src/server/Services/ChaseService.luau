@@ -453,11 +453,14 @@ local function begin(player: Player, payload: any): any
 	animal:SetAttribute("ChasedBy", player.UserId)
 	-- Stop it where clients see it (the path starts there).
 	cancelMove(animal)
-	animal:PivotTo(here)
-	Animals.setState(animal, "Startle")
+	-- The standoff: it stares the player down until the draw.
+	local toPlayer = Vector3.new(root.Position.X - here.Position.X, 0, root.Position.Z - here.Position.Z)
+	animal:PivotTo(if toPlayer.Magnitude > 0.1 then CFrame.lookAt(here.Position, here.Position + toPlayer) else here)
+	Animals.setState(animal, "Idle")
 	-- It bolts on the intro's cue, for everyone watching.
 	task.delay(Config.INTRO.bolt, function()
 		if session.running then
+			Animals.setState(animal, "Startle")
 			runAlong(session, 0)
 		end
 	end)
@@ -493,7 +496,7 @@ local function result(player: Player, payload: any): any
 	local chase = session.chase
 	local caught = Difficulty.isCatch(chase, hits, misses, presses, finaleTime)
 	-- The quickest possible catch: intro, one prompt per hit, the dive, the presses.
-	local minTime = Config.INTRO.length + chase.hitsNeeded * 0.3 + Config.FINALE_LEAD_IN * 0.5 + finaleTime - 0.5
+	local minTime = Config.INTRO.length + chase.hitsNeeded * math.min(0.3, (chase.promptGap or 0.3) * 0.8) + Config.FINALE_LEAD_IN * 0.5 + finaleTime - 0.5
 	if caught and os.clock() - session.startedAt < minTime then
 		caught = false
 	end
