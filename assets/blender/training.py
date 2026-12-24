@@ -201,7 +201,7 @@ def build_model(_pack, name):
     return parts, weight
 
 
-P.ZONES["Training"] = MODELS
+P.ZONES["Training"] = WP.PROPS["Training"] = MODELS
 WP.build_model = build_model
 
 

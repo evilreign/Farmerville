@@ -191,6 +191,7 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 | action | payload | extra result fields |
 |---|---|---|
 | `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own) |
-| `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, statGained, level, atLimit` |
-| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, totalStat, levelsGained` |
+| `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, level, atLimit` |
+| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, levelsGained` |
 | `TrainCancel` | `{ token }` | – |
+| `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |

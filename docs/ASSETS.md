@@ -197,10 +197,10 @@ them. See [TRAINING.md](TRAINING.md).
 
 ### The race course packs
 
-`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 17 models) and `W1Pack_RaceB.glb` (volcano,
-castle and galaxy, 27 models) are what the rooster race looks like after each upgrade. Import both
-the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
-the player who owns that course. The five roosters are in `assets/Animals` (see
+`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 18 models), `W1Pack_RaceB.glb` (volcano,
+castle and galaxy, 27 models) and `W1Pack_RaceC.glb` (cattle trail, main street and gold mine, 26
+models) are what the rooster race looks like after each upgrade. Import all three the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
+the player who owns that course. The eight roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the packs.
 
 ## Dusty's Training Gear

@@ -58,7 +58,7 @@ local Themes: { Theme } = {
 		rooster = "Sheriff Strut",
 		chicken = "RaceChicken_Sheriff",
 		size = 1.75,
-		boost = "LUCKY STAR!",
+		boost = "LUCKY HORSESHOE!",
 		hits = { bale = "CRASH!", hurdle = "CLONK!", mud = "SPLASH!", roller = "WHEEL MEET AGAIN!" },
 		sign = "MAIN STREET",
 		signColor = rgb(255, 232, 170),

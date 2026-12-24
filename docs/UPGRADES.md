@@ -21,7 +21,7 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 | 5 | 100,000 | 2.5x | 90,000 | 2,000 | 150,000 | 40% less |
 | 6 | 300,000 | 3x | | | | |
 
-- The bull and the rooster race have five coin upgrades each, bought at the minigame itself
+- The bull and the rooster race have eight coin upgrades each, bought at the minigame itself
   (docs/TRAINING.md).
 - Tiers are bought in order and never lost, not even by a rebirth.
 - Lassos and boots multiply with the rebirth bonus (docs/LEVELS.md).

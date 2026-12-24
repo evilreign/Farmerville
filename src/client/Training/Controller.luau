@@ -110,7 +110,7 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local home = root.CFrame
 	local session = Session.new(character, humanoid, root)
 	local link = Link.new(kind, begun, auto[kind])
-	local total, totalStat = 0, 0
+	local total = 0
 	local overlay = stay.overlay
 	overlay.reset()
 	stay.session, stay.link = session, link
@@ -119,9 +119,8 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	end
 	link.Paid:Connect(function(pay)
 		total += pay.gained
-		totalStat += pay.statGained or 0
 		if session.alive then
-			overlay.gained(TrainingUI.gainText(kind, pay.statGained, pay.gained), TrainingUI.gainText(kind, if pay.statGained then totalStat else nil, total))
+			overlay.gained(TrainingUI.gainText(pay.gained), TrainingUI.gainText(total))
 		end
 	end)
 	link.Broken:Connect(function(message)
@@ -199,7 +198,7 @@ local function play(part: BasePart, kind: Config.Kind, station: number)
 			break
 		end
 		-- Auto: straight into the next one.
-		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(kind, reply.totalStat, reply.total)), "success")
+		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
 		local until_ = os.clock() + (if reply.levelsGained > 0 then AUTO_GAP_LEVEL else AUTO_GAP)
 		while os.clock() < until_ and auto[kind] and body() do
 			task.wait()
