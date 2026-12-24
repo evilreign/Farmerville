@@ -116,6 +116,9 @@ Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
 others; nothing that is already in has to be imported again. They give no items yet.
 
+`assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
+do not import them. `big_cat_cub.py` made them.
+
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
 and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
