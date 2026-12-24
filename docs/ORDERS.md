@@ -46,14 +46,6 @@ Coins for one ordinary item without an order:
 | Frog | 120 | Llama | 1,100 | Ostrich | 3,900 |
 | Turkey | 200 | Donkey | 1,150 | Buffalo | 4,200 |
 
-| Zone 4 (ticket 40,000) | |
-|---|---|
-| Tree Frog | 11,500 |
-| Toucan | 13,000 |
-| Koala | 14,500 |
-| Lemur | 15,000 |
-| Sloth | 17,500 |
-
 They follow from how long each animal's item takes to grow: one animal earns back a ticket to its
 zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3), and in about half that with
 orders. If ticket prices change, change these too.
