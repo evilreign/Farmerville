@@ -64,6 +64,14 @@ def export():
         f.write(struct.pack("<III", 0x46546C67, 2, 20 + len(head) + len(rest)) + struct.pack("<II", len(head), kind) + head + rest)
 
 
+def preview():
+    """The same sheet as animal_items.py makes, cut down to the one row that is used."""
+    AI_preview()
+    from PIL import Image
+    sheet = Image.open(AI.PREVIEW)
+    sheet.crop((0, 0, sheet.width, sheet.height // 3)).save(AI.PREVIEW)
+
+
 def leaf(k, base, along, up, length, width, key, rib, cup=0.25, droop=0.3, thick=0.05):
     """A pointed leaf from `base`: `cup` lifts its edges, `droop` bends its tip down (parts of the length)."""
     along, up = Vector(along).normalized(), Vector(up).normalized()
@@ -185,6 +193,7 @@ def lemur(k, rng):
 
 
 AI_export, AI.export = AI.export, export
+AI_preview, AI.preview = AI.preview, preview
 AI.MODELS = {"Good_JungleDew": tree_frog, "Good_ToucanFeather": toucan, "Good_EucalyptusOil": koala, "Good_SlothMoss": sloth, "Good_LemurHair": lemur}
 AI.OUT = os.path.join(AI.OUT_DIR, "FarmPack_Zone4Goods.glb")
 AI.TEXTURE = "zone4_items_draft" if AI.DRAFT else "zone4_items"

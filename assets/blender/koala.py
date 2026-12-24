@@ -151,10 +151,10 @@ class Koala(z4.Walker):
 		fluff = 0.5 + 0.5 * np.sin(8 * y + 6 * ax + 4 * z) * np.sin(7 * z - 5 * y)
 		col = mix(np.tile(back, (n, 1)), np.minimum(back * 1.12, 1), 0.5 * fluff)
 		col = mix(col, np.minimum(back * 1.16, 1), 0.4 * smoothstep(0.4, 0.95, nz))
-		torso = region == "torso"
+		torso = z4.share(parts, P, "torso")
 		col = mix(col, belly, 0.95 * torso * smoothstep(0.95, 0.62, z) * smoothstep(0.15, -0.5, nz))
 		# White bib from the chin down the chest, and dappled rump.
-		col = mix(col, belly, 0.95 * se((0, 0.86, 1.12), (0.36, 0.36, 0.4), 0.35) * (region != "leg"))
+		col = mix(col, belly, 0.95 * se((0, 0.86, 1.12), (0.36, 0.36, 0.4), 0.35) * (1 - z4.share(parts, P, "leg")))
 		col = mix(col, belly, 0.5 * se((0, -1.12, 0.78), (0.34, 0.22, 0.3), 0.5))
 		head = region == "head"
 		col = mix(col, belly, 0.85 * head * se((0, 1.4, 1.46), (0.3, 0.26, 0.17), 0.35))

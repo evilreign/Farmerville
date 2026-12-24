@@ -123,6 +123,11 @@ Small animals are a little bigger than life so they read well in a game.
 | Llama | 4.6 at the back, 6.9 to the ear tips |
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
+| Tree frog | 1.2 tall sitting, 1.8 long |
+| Toucan | 1.9 to the top of the head, 2.4 long |
+| Koala | 2.6 to the ear tips, 2.8 long |
+| Sloth | 1.9 to the top of the head, 3.1 long |
+| Lemur | 2.4 to the ear tips, 3.7 to the tip of the raised tail |
 
 ## Eyelids (every species)
 

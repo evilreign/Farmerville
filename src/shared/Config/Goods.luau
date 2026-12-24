@@ -9,7 +9,7 @@
 --
 -- A player's goods are { [key] = count } (PlayerData data.goods, PlayerState.goods).
 -- Sizes use the ids of AnimalInfo.SIZE_CLASSES. The pictures are Blender models
--- (assets/blender/animal_items.py), built by Shared/Models/Good.luau.
+-- (assets/blender/animal_items.py and one script for each jungle zone), built by Shared/Models/Good.luau.
 
 local Goods = {}
 
@@ -68,6 +68,12 @@ add("buffalo_hair", "Tuft of Hair", "Buffalo", "bison", "BuffaloHair", "tuft", r
 add("rabbit_hair", "Tuft of Hair", "Rabbit", "rabbits", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
 add("truffle", "Truffle", "Pig", "pigs", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "frogs", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
+-- The jungle, Zone 4 (assets/blender/zone4_items.py).
+add("jungle_dew", "Jungle Dew", "TreeFrog", "tree frogs", "JungleDew", "ball", rgb(120, 206, 240), "A perfect drop, carried down from the treetops.")
+add("toucan_feather", "Toucan Feather", "Toucan", "toucans", "ToucanFeather", "feather", rgb(250, 190, 60), "Glossy black, dipped in yellow and red.")
+add("eucalyptus_oil", "Eucalyptus Oil", "Koala", "koalas", "EucalyptusOil", "bottle", rgb(128, 196, 140), "Smells like a koala's breath, in a good way.")
+add("sloth_moss", "Sloth Moss", "Sloth", "sloths", "SlothMoss", "ball", rgb(132, 180, 72), "It grew in the fur while nobody was moving.")
+add("lemur_hair", "Tuft of Hair", "Lemur", "lemurs", "LemurHair", "tuft", rgb(120, 118, 128), "Ringed black and white, right to the tip.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

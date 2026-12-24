@@ -191,6 +191,56 @@ AnimalStats.SPECIES = {
 			tagline = "Hop, hop, hop away",
 		},
 	},
+	TreeFrog = {
+		cinematic = {
+			displayName = "Wild Tree Frog",
+			dustColor = Color3.fromRGB(112, 128, 84),
+			buck = 0.5,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Sticks to everything but the ground",
+		},
+	},
+	Toucan = {
+		cinematic = {
+			displayName = "Wild Toucan",
+			dustColor = Color3.fromRGB(150, 140, 100),
+			buck = 0.5,
+			weave = 0.75,
+			chaseSpeedScale = 1.0,
+			tagline = "All bill and big opinions",
+		},
+	},
+	Koala = {
+		cinematic = {
+			displayName = "Wild Koala",
+			dustColor = Color3.fromRGB(158, 142, 104),
+			buck = 0.75,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Hugs hard, bites harder",
+		},
+	},
+	Sloth = {
+		cinematic = {
+			displayName = "Wild Sloth",
+			dustColor = Color3.fromRGB(136, 132, 92),
+			buck = 0.6,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "In no hurry, impossible to budge",
+		},
+	},
+	Lemur = {
+		cinematic = {
+			displayName = "Wild Lemur",
+			dustColor = Color3.fromRGB(168, 146, 102),
+			buck = 0.8,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Springs for legs, tail for steering",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).

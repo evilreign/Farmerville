@@ -131,7 +131,7 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, o
 	C.label({
 		Name = "Heading",
 		RichText = true,
-		Text = string.format("%s   <font size=\"15\" color=\"%s\">%s</font>", group.species, Theme.hex(Colors.woodTextDim), facts(group)),
+		Text = string.format("%s   <font size=\"15\" color=\"%s\">%s</font>", AnimalInfo.speciesName(group.species), Theme.hex(Colors.woodTextDim), facts(group)),
 		FontFace = Fonts.western,
 		TextSize = 20,
 		TextColor3 = Colors.woodText,

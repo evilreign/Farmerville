@@ -65,6 +65,12 @@ Orders.SPECIES_PRICE = {
 	Horse = 3800,
 	Ostrich = 3900,
 	Buffalo = 4200,
+	-- Zone 4
+	TreeFrog = 11500,
+	Toucan = 13000,
+	Koala = 14500,
+	Lemur = 15000,
+	Sloth = 17500,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

@@ -260,6 +260,76 @@ def export(path, arm, ob):
 bc_export = bc.export
 
 
+def uv_overlaps(uv, tris, res=1024):
+	"""Pairs of triangles that cover the same texels."""
+	own = np.full((res, res), -1)
+	pairs = set()
+	for i, tri in enumerate(tris):
+		a, b, c = uv[tri] * res - 0.5
+		den = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+		if abs(den) < 1e-9:
+			continue
+		lo = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0)
+		hi = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int), res - 1)
+		x, y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+		l1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / den
+		l2 = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / den
+		inside = (l1 > 0.03) & (l2 > 0.03) & (l1 + l2 < 0.97)
+		x, y = x[inside], y[inside]
+		pairs.update((int(j), i) for j in np.unique(own[y, x]) if j >= 0)
+		own[y, x] = i
+	return pairs
+
+
+def unfold(ob):
+	"""Where an island of the unwrap folds over itself, its folded faces become islands of their own."""
+	me = ob.data
+	for _ in range(5):
+		me.calc_loop_triangles()
+		layer = me.uv_layers.active.data
+		uv = np.array([d.uv[:] for d in layer])
+		tris = [list(t.loops) for t in me.loop_triangles]
+		face = [t.polygon_index for t in me.loop_triangles]
+		pairs = uv_overlaps(uv, tris)
+		if not pairs:
+			return
+		# Of two that overlap, the one more squeezed by the projection moves.
+		size = lambda q: abs((q[1] - q[0])[0] * (q[2] - q[0])[1] - (q[1] - q[0])[1] * (q[2] - q[0])[0]) if q.shape[1] == 2 else np.linalg.norm(np.cross(q[1] - q[0], q[2] - q[0]))
+		co = np.array([v.co[:] for v in me.vertices])
+		flat, solid = [size(uv[t]) for t in tris], [size(co[[me.loops[l].vertex_index for l in t]]) for t in tris]
+		squeeze = np.array(flat) / np.maximum(solid, 1e-12)
+		density = float(np.median(squeeze))
+		moved = {face[i] if squeeze[i] < squeeze[j] else face[j] for i, j in pairs}
+		for poly in me.polygons:
+			poly.select = poly.index in moved
+		for e in me.edges:
+			e.select = False
+		for v in me.vertices:
+			v.select = False
+		for poly in me.polygons:
+			if poly.select:
+				for v in poly.vertices:
+					me.vertices[v].select = True
+		bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		layer = me.uv_layers.active.data
+		loops = [l for i in moved for l in me.polygons[i].loop_indices]
+		now = np.array([layer[l].uv[:] for l in range(len(layer))])
+		mine = [i for i, f in enumerate(face) if f in moved]
+		k = math.sqrt(density * sum(solid[i] for i in mine) / max(sum(size(now[tris[i]]) for i in mine), 1e-12))
+		for l in loops:
+			layer[l].uv = layer[l].uv * k + Vector((2.0, 0.0))  # away from the rest until they are packed
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.select_all(action="SELECT")
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.006)
+		bpy.ops.object.mode_set(mode="OBJECT")
+	left = len(uv_overlaps(np.array([d.uv[:] for d in me.uv_layers.active.data]), tris))
+	print(f"unwrap: {left} pairs of triangles still share texels")
+
+
 def kit_build(sp):
 	kit.clear_scene()
 	sp.lid_eyes = None  # the kit makes no lids of its own
@@ -267,6 +337,7 @@ def kit_build(sp):
 	ob = kit.build_mesh(sp, parts)
 	add_eyes(sp, ob)
 	kit.unwrap(sp, ob)
+	unfold(ob)
 	raster = kit.rasterize(ob, sp.TEX)
 	sp.shell_ids = shell_map(sp, ob, kit.rasterize, sp.TEX)[raster[2]]
 	tex = {v: kit.make_texture(sp, parts, v, raster) for v in sp.VARIANTS}
@@ -284,6 +355,7 @@ def bird_build(bird, textures=True):
 	ob = bc.build_mesh(bird, parts)
 	add_eyes(bird, ob)
 	bc.unwrap(bird, ob)
+	unfold(ob)
 	raster = bc.rasterize(ob, bc.TEX) + (np.zeros((bc.TEX, bc.TEX), int),)
 	bird.lid_face_tag = np.zeros(1, int)  # the kit makes no lids of its own
 	bird.shell_ids = shell_map(bird, ob, bc.rasterize, bc.TEX)[raster[2]]
@@ -572,6 +644,14 @@ def regions(parts, P):
 	up = kit.union_parts(parts)
 	i = np.argmin(np.stack([p.sdf(P) for p in up], 1), 1)
 	return np.array([p.region for p in up])[i], np.array([p.name for p in up])[i]
+
+
+def share(parts, P, region, soft=0.05):
+	"""How much each point belongs to a region: 1 inside it, 0 outside, blending over `soft` studs either side."""
+	up = kit.union_parts(parts)
+	D = np.stack([p.sdf(P) for p in up], 1)
+	own = np.array([p.region == region for p in up])
+	return smoothstep(-soft, soft, D[:, ~own].min(1) - D[:, own].min(1))
 
 
 def light(col, N):

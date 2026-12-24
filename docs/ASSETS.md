@@ -242,6 +242,10 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
+The Zone 4 animals' five items (dew, a feather, oil, moss and hair) are a pack of their own,
+`assets/Goods/FarmPack_Zone4Goods.glb`, imported in the same way. Its script is
+`assets/blender/zone4_items.py`.
+
 ## The players' fences and gates
 
 One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
