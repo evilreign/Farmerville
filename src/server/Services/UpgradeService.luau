@@ -44,6 +44,9 @@ local function buy(player: any, payload: any): any
 		WaterService.setBucketTier(player, nextTier)
 	else
 		data.upgrades[line.id] = nextTier
+		if line.id == "well" then
+			WaterService.refreshWell(player)
+		end
 	end
 	return { ok = true, tier = nextTier } -- Net saves and pushes the new state
 end

@@ -101,7 +101,7 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if not result then
 		return
 	end
-	local model = Placement.placedModelFrom(result.Instance)
+	local model, plot = Placement.placedModelFrom(result.Instance)
 	if not model then
 		return
 	end
@@ -109,7 +109,13 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if Placement.isFence(model) then
 		EnclosurePopup.show(model, viewportPos)
 	elseif model == Placement.barnModelFrom(result.Instance) then
-		EnclosurePopup.showBarn(model, viewportPos)
+		local well = model:FindFirstChild("Well")
+		if well and result.Instance:IsDescendantOf(well) then
+			local mine = plot ~= nil and plot:GetAttribute("PlotId") == State.current.plotId
+			EnclosurePopup.showWell(well, viewportPos, mine)
+		else
+			EnclosurePopup.showBarn(model, viewportPos)
+		end
 	end
 end
 
