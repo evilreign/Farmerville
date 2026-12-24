@@ -43,7 +43,6 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WL = require(Shared.Config.WorldLayout)
-local TL = require(Shared.Config.TrainingLayout)
 
 local Village = {}
 
@@ -980,6 +979,56 @@ end
 -------------------------------------------------------------------------------
 -- Plot entrances: connector strip (loose parts), gate (Model), mailbox, lamp.
 -------------------------------------------------------------------------------
+-- A point on the ground `x` studs across and `z` studs along (towards the
+-- market) from a gate frame.
+local function at2(gcf: CFrame, x: number, z: number): Vector3
+	local p = gcf * V3(x, 0, -z)
+	return gp(p.X, p.Z)
+end
+
+-- Spawns the Blender ranch gate at a plot entrance, about 17.5 studs tall,
+-- and writes "Plot N" on both faces of its sign board.
+local RANCH_GATE_HEIGHT = 17.5
+local function faceToward(part: BasePart, dir: Vector3): Enum.NormalId
+	local c = part.CFrame
+	local best, bestDot = Enum.NormalId.Front, -math.huge
+	for _, f in {
+		{ Enum.NormalId.Front, c.LookVector },
+		{ Enum.NormalId.Back, -c.LookVector },
+		{ Enum.NormalId.Right, c.RightVector },
+		{ Enum.NormalId.Left, -c.RightVector },
+		{ Enum.NormalId.Top, c.UpVector },
+		{ Enum.NormalId.Bottom, -c.UpVector },
+	} do
+		local d = (f[2] :: Vector3):Dot(dir)
+		if d > bestDot then
+			best, bestDot = f[1] :: Enum.NormalId, d
+		end
+	end
+	return best
+end
+local function ranchGate(template: Instance, gcf: CFrame, plotId: number): Model
+	local name = "PlotGate_" .. plotId
+	local turn = if template:GetAttribute("FrontFixed") then CFrame.identity else ANG(0, pi, 0)
+	local m = Assets.spawn(template, gcf * turn, 1, F.gates)
+	local _, size = m:GetBoundingBox()
+	if size.Y > 0 and math.abs(size.Y / RANCH_GATE_HEIGHT - 1) > 0.05 then
+		m:Destroy()
+		m = Assets.spawn(template, gcf * turn, RANCH_GATE_HEIGHT / size.Y, F.gates)
+	end
+	m.Name = name
+	local board = m:FindFirstChild("Sign", true)
+	if board and board:IsA("BasePart") then
+		board.Name = "PlotSign"
+		local look = gcf.LookVector
+		local front = faceToward(board, look)
+		local back = faceToward(board, -look)
+		signText(board, front, "Plot " .. plotId)
+		signText(board, back, "Plot " .. plotId)
+	end
+	return m
+end
+
 local function plotGate(plot, path, rng: Random)
 	local L = plot.cframe.LookVector
 	L = V3(L.X, 0, L.Z).Unit
@@ -1018,64 +1067,77 @@ local function plotGate(plot, path, rng: Random)
 
 	-- Gate just outside the claim. Local -Z (LookVector) points away from the plot.
 	local Gc = Fr + L * 3.5
-	local gy = min(ground(Gc.X - R.X * 10, Gc.Z - R.Z * 10), ground(Gc.X + R.X * 10, Gc.Z + R.Z * 10), ground(Gc.X, Gc.Z))
+	local gy = min(ground(Gc.X - R.X * 10, Gc.Z - R.Z * 10), ground(Gc.X + R.X * 10, Gc.Z + R.Z * 10), ground(Gc.X - R.X * 16, Gc.Z - R.Z * 16), ground(Gc.X + R.X * 16, Gc.Z + R.Z * 16), ground(Gc.X, Gc.Z))
 	local base = V3(Gc.X, gy, Gc.Z)
 	local gcf = CFrame.lookAt(base, base + L)
 	local HALFW = 9.5
 	local soils = {}
-	local gate = object("PlotGate_" .. plot.id, F.gates, gcf, function(m)
-		local wood = vary(PAL.timber, rng)
-		local dark = vary(PAL.timberDark, rng)
-		local function at(x: number, y: number, z: number?): CFrame
-			return gcf * CF(x, y, z or 0)
-		end
+	local ranch = Assets.get("Props", "Prop_Ranch_Gate")
+	local gate: Model
+	if ranch then
+		-- The ranch gate made in Blender (assets/blender/market.py,
+		-- P_ranch_gate): log posts, cross beam and a hanging sign board.
+		gate = ranchGate(ranch, gcf, plot.id)
+		HALFW = 11
 		for _, sx in { -1, 1 } do
-			local x = sx * HALFW
-			P(m, V3(2.4, 1.2, 2.4), at(x, 0.1), vary(PAL.stone, rng), MAT.Limestone, 2)
-			P(m, V3(1.4, 11, 1.4), at(x, 5.9), wood, MAT.Wood, true)
-			WG(m, V3(1.7, 0.6, 0.85), at(x, 11.7, -0.425), dark, MAT.Wood)
-			WG(m, V3(1.7, 0.6, 0.85), at(x, 11.7, 0.425) * ANG(0, pi, 0), dark, MAT.Wood)
-			SLAB(m, at(x, 7.6).Position, at(x - sx * 2.6, 9.8).Position, 0.55, 0.55, nil, dark, MAT.Wood)
-			-- Flower box outside each post (flowers are assets).
-			local bx = sx * (HALFW + 2.6)
-			P(m, V3(3.2, 1.2, 1.8), at(bx, 0.6), vary(PAL.timber, rng), MAT.Wood, 2)
-			P(m, V3(2.9, 0.1, 1.5), at(bx, 1.22), PAL.soil, MAT.Sand)
-			table.insert(soils, at(bx - 0.7, 1.27).Position)
-			table.insert(soils, at(bx + 0.7, 1.27).Position)
-			-- Open gate leaf, swung outwards (towards the path).
-			local hinge = at(x - sx * 0.8, 0)
-			local leaf = hinge * ANG(0, sx * rad(-78), 0)
-			local lw = HALFW - 1.2
-			local function lp(u: number, y: number): CFrame
-				return leaf * CF(-sx * u, y, 0)
-			end
-			for _, y in { 1.3, 3.6 } do
-				P(m, V3(lw, 0.4, 0.25), lp(lw / 2, y), wood, MAT.Wood)
-			end
-			for _, u in { 0.2, lw / 2, lw - 0.2 } do
-				P(m, V3(0.35, 3.0, 0.25), lp(u, 2.45), dark, MAT.Wood)
-			end
-			SLAB(m, lp(0.4, 1.4).Position, lp(lw - 0.4, 3.5).Position, 0.3, 0.2, leaf.LookVector, wood, MAT.Wood)
+			table.insert(soils, at2(gcf, sx * 14.6, -1.6))
+			table.insert(soils, at2(gcf, sx * 15.8, 1.4))
 		end
-		-- Cross beam with a small pitched roof.
-		P(m, V3(2 * HALFW + 3, 1.0, 1.2), at(0, 10.4), wood, MAT.Wood, true)
-		local roofCol = vary(PAL.roofTerra, rng)
-		WG(m, V3(2 * HALFW + 3.6, 1.0, 1.1), at(0, 11.4, -0.55), roofCol, MAT.Smooth)
-		WG(m, V3(2 * HALFW + 3.6, 1.0, 1.1), at(0, 11.4, 0.55) * ANG(0, pi, 0), roofCol, MAT.Smooth)
-		-- Hanging sign.
-		local signCF = at(0, 7.9)
-		local cream = vary(PAL.cream, rng, 0.01, 0.03, 0.03)
-		local board = P(m, V3(8, 2.2, 0.35), signCF, cream, MAT.Wood)
-		board.Name = "PlotSign"
-		signText(board, Enum.NormalId.Front, "Plot " .. plot.id)
-		signText(board, Enum.NormalId.Back, "Plot " .. plot.id)
-		for _, dy in { -1.2, 1.2 } do
-			P(m, V3(8.4, 0.28, 0.45), signCF * CF(0, dy, 0), dark, MAT.Wood)
-		end
-		for _, sx in { -1, 1 } do
-			ROD(m, signCF * V3(sx * 3, 1.3, 0), gcf * V3(sx * 3, 9.9, 0), 0.12, RGB(96, 96, 100), MAT.Metal)
-		end
-	end)
+	else
+		gate = object("PlotGate_" .. plot.id, F.gates, gcf, function(m)
+			local wood = vary(PAL.timber, rng)
+			local dark = vary(PAL.timberDark, rng)
+			local function at(x: number, y: number, z: number?): CFrame
+				return gcf * CF(x, y, z or 0)
+			end
+			for _, sx in { -1, 1 } do
+				local x = sx * HALFW
+				P(m, V3(2.4, 1.2, 2.4), at(x, 0.1), vary(PAL.stone, rng), MAT.Limestone, 2)
+				P(m, V3(1.4, 11, 1.4), at(x, 5.9), wood, MAT.Wood, true)
+				WG(m, V3(1.7, 0.6, 0.85), at(x, 11.7, -0.425), dark, MAT.Wood)
+				WG(m, V3(1.7, 0.6, 0.85), at(x, 11.7, 0.425) * ANG(0, pi, 0), dark, MAT.Wood)
+				SLAB(m, at(x, 7.6).Position, at(x - sx * 2.6, 9.8).Position, 0.55, 0.55, nil, dark, MAT.Wood)
+				-- Flower box outside each post (flowers are assets).
+				local bx = sx * (HALFW + 2.6)
+				P(m, V3(3.2, 1.2, 1.8), at(bx, 0.6), vary(PAL.timber, rng), MAT.Wood, 2)
+				P(m, V3(2.9, 0.1, 1.5), at(bx, 1.22), PAL.soil, MAT.Sand)
+				table.insert(soils, at(bx - 0.7, 1.27).Position)
+				table.insert(soils, at(bx + 0.7, 1.27).Position)
+				-- Open gate leaf, swung outwards (towards the path).
+				local hinge = at(x - sx * 0.8, 0)
+				local leaf = hinge * ANG(0, sx * rad(-78), 0)
+				local lw = HALFW - 1.2
+				local function lp(u: number, y: number): CFrame
+					return leaf * CF(-sx * u, y, 0)
+				end
+				for _, y in { 1.3, 3.6 } do
+					P(m, V3(lw, 0.4, 0.25), lp(lw / 2, y), wood, MAT.Wood)
+				end
+				for _, u in { 0.2, lw / 2, lw - 0.2 } do
+					P(m, V3(0.35, 3.0, 0.25), lp(u, 2.45), dark, MAT.Wood)
+				end
+				SLAB(m, lp(0.4, 1.4).Position, lp(lw - 0.4, 3.5).Position, 0.3, 0.2, leaf.LookVector, wood, MAT.Wood)
+			end
+			-- Cross beam with a small pitched roof.
+			P(m, V3(2 * HALFW + 3, 1.0, 1.2), at(0, 10.4), wood, MAT.Wood, true)
+			local roofCol = vary(PAL.roofTerra, rng)
+			WG(m, V3(2 * HALFW + 3.6, 1.0, 1.1), at(0, 11.4, -0.55), roofCol, MAT.Smooth)
+			WG(m, V3(2 * HALFW + 3.6, 1.0, 1.1), at(0, 11.4, 0.55) * ANG(0, pi, 0), roofCol, MAT.Smooth)
+			-- Hanging sign.
+			local signCF = at(0, 7.9)
+			local cream = vary(PAL.cream, rng, 0.01, 0.03, 0.03)
+			local board = P(m, V3(8, 2.2, 0.35), signCF, cream, MAT.Wood)
+			board.Name = "PlotSign"
+			signText(board, Enum.NormalId.Front, "Plot " .. plot.id)
+			signText(board, Enum.NormalId.Back, "Plot " .. plot.id)
+			for _, dy in { -1.2, 1.2 } do
+				P(m, V3(8.4, 0.28, 0.45), signCF * CF(0, dy, 0), dark, MAT.Wood)
+			end
+			for _, sx in { -1, 1 } do
+				ROD(m, signCF * V3(sx * 3, 1.3, 0), gcf * V3(sx * 3, 9.9, 0), 0.12, RGB(96, 96, 100), MAT.Metal)
+			end
+		end)
+	end
 	gate:SetAttribute("PlotId", plot.id)
 	for _, p in soils do
 		plant("Flowers", p, 1.5, rng)
@@ -1084,6 +1146,10 @@ local function plotGate(plot, path, rng: Random)
 	occAdd(Gc.X - R.X * HALFW, Gc.Z - R.Z * HALFW, 4)
 	occAdd(Gc.X + R.X * HALFW, Gc.Z + R.Z * HALFW, 4)
 	occAdd(Gc.X, Gc.Z, 6)
+	if ranch then -- the split-rail wings
+		occAdd(Gc.X - R.X * 15, Gc.Z - R.Z * 15, 3)
+		occAdd(Gc.X + R.X * 15, Gc.Z + R.Z * 15, 3)
+	end
 
 	-- Mailbox and a garden lamp.
 	local mb = Fr + L * 7 + R * 13.5
@@ -1789,122 +1855,8 @@ function Village.build(parent: Instance?): Folder
 		return false
 	end
 
-	-- 2. Training grounds: trees, bushes, flowers and rocks planted round the
-	-- bull yard and the rooster track so they sit in the meadow instead of on
-	-- bare grass (owner's request). The yard's arch side and the track's
-	-- rails, infield and per-player upgrade strip stay clear (see
-	-- TrainingLayout and the training threads' footprints).
-	do
-		local rng = Random.new(SEED + 21)
-		local yardPos, trackPos = TL.YARD_CFRAME.Position, TL.TRACK_CFRAME.Position
-		local function otherAnnexClear(x: number, z: number, r: number): boolean
-			if math.sqrt(x * x + z * z) < WL.MARKET_OUTER_RADIUS + r + 4 then
-				return false
-			end
-			for _, a in WL.MARKET_ANNEXES do
-				local isYard = math.abs(a.x - yardPos.X) < 0.5 and math.abs(a.z - yardPos.Z) < 0.5
-				local isTrack = math.abs(a.x - trackPos.X) < 0.5 and math.abs(a.z - trackPos.Z) < 0.5
-				if not isYard and not isTrack then
-					local dx, dz = x - a.x, z - a.z
-					if dx * dx + dz * dz < (a.radius + r + 2) ^ 2 then
-						return false
-					end
-				end
-			end
-			return true
-		end
-		local function put(category: string, at: Vector3, h: number, r: number, sink: number?, contains: string?)
-			local x, z = at.X, at.Z
-			if WL.inPlotKeepOut(x, z, r) or WL.distanceToPath(x, z, 60) < r + 3 then
-				return
-			end
-			if not otherAnnexClear(x, z, r) or not occFree(x, z, r) or nearTrunk(x, z, r * 0.6) then
-				return
-			end
-			local m = Assets.place(category, rng, gp(x, z), {
-				contains = contains,
-				height = h,
-				scaleRange = NumberRange.new(0.9, 1.1),
-				parent = F.plants,
-				sink = sink,
-			})
-			if m then
-				m:SetAttribute("TrainingDecor", true)
-				occAdd(x, z, r)
-			end
-		end
-		local function flowers(at: Vector3)
-			put("Flowers", at, rng:NextNumber(1.4, 2.0), 1.0)
-		end
-
-		-- Bull yard (radius TL.YARD_RADIUS): a hedge ring of bushes and
-		-- flowers at the back and sides, trees behind it. Angle 0 = the arch
-		-- side (-Z, towards the market), kept open within 45 degrees.
-		local Y = TL.YARD_CFRAME
-		local function yardAt(deg: number, rho: number): Vector3
-			local a = math.rad(deg)
-			return Y:PointToWorldSpace(Vector3.new(math.sin(a) * rho, 0, -math.cos(a) * rho))
-		end
-		local R0 = TL.YARD_RADIUS
-		for deg = 50, 310, 13 do
-			local d = deg + rng:NextNumber(-3, 3)
-			if rng:NextNumber() < 0.55 then
-				put("Bushes", yardAt(d, R0 + 3.5 + rng:NextNumber(0, 1.5)), rng:NextNumber(3, 4.5), 1.8)
-			else
-				flowers(yardAt(d, R0 + 3 + rng:NextNumber(0, 1)))
-			end
-			flowers(yardAt(d + 6, R0 + 6.5 + rng:NextNumber(0, 1.5)))
-		end
-		for deg = 95, 265, 34 do
-			put("Trees", yardAt(deg + rng:NextNumber(-6, 6), R0 + 14 + rng:NextNumber(0, 6)), rng:NextNumber(20, 28), 4)
-		end
-		for _, deg in { 70, 290 } do
-			put("Rocks", yardAt(deg, R0 + 10), rng:NextNumber(1.8, 2.8), 2, 0.3)
-		end
-		-- Flower beds either side of the arch, off its path.
-		for _, deg in { -52, 52 } do
-			flowers(yardAt(deg, R0 + 2.5))
-			flowers(yardAt(deg + (if deg > 0 then 8 else -8), R0 + 4))
-		end
-
-		-- Rooster track: trees and bushes along the far side and round both
-		-- ends, flower beds at the near corners. Nothing within 45 studs of
-		-- the long axis or 80 studs of the middle along it, and on the near
-		-- side (-Z, towards the market) nothing within 40 studs of the middle
-		-- so the arch, coop and sign-up stay open.
-		local T = TL.TRACK_CFRAME
-		local function trackAt(x: number, z: number): Vector3
-			return T:PointToWorldSpace(Vector3.new(x, 0, z))
-		end
-		local function trackClear(x: number, z: number): boolean
-			if math.abs(z) <= 45 and math.abs(x) <= 80 then
-				return false
-			end
-			return not (z < 0 and math.abs(x) < 40)
-		end
-		local function tput(category: string, x: number, z: number, h: number, r: number, sink: number?)
-			if trackClear(x, z) then
-				put(category, trackAt(x, z), h, r, sink)
-			end
-		end
-		for x = -96, 96, 15 do -- far side: a line of trees with bushes in front
-			tput("Trees", x + rng:NextNumber(-3, 3), 58 + rng:NextNumber(0, 8), rng:NextNumber(20, 30), 4)
-			tput("Bushes", x + 7 + rng:NextNumber(-2, 2), 49 + rng:NextNumber(0, 2), rng:NextNumber(3, 4.5), 1.8)
-			tput("Flowers", x + rng:NextNumber(-2, 2), 47.5 + rng:NextNumber(0, 1.5), rng:NextNumber(1.4, 2.0), 1.0)
-		end
-		for _, sx in { -1, 1 } do -- both ends
-			for z = -36, 44, 16 do
-				tput("Trees", sx * (94 + rng:NextNumber(0, 6)), z + rng:NextNumber(-3, 3), rng:NextNumber(20, 28), 4)
-				tput("Bushes", sx * (84 + rng:NextNumber(0, 2)), z + 8 + rng:NextNumber(-2, 2), rng:NextNumber(3, 4.5), 1.8)
-				tput("Flowers", sx * (82 + rng:NextNumber(0, 1)), z + rng:NextNumber(-2, 2), rng:NextNumber(1.4, 2.0), 1.0)
-			end
-			for x = 44, 78, 6 do -- near-side corner beds
-				tput("Flowers", sx * (x + rng:NextNumber(-1, 1)), -(47 + rng:NextNumber(0, 3)), rng:NextNumber(1.4, 2.0), 1.0)
-			end
-			tput("Bushes", sx * 84, -48, rng:NextNumber(3, 4.5), 1.8)
-			tput("Rocks", sx * 88, 52, rng:NextNumber(2, 3), 2, 0.3)
-		end
-	end
+	-- 2. (The training grounds are no longer ringed with planting: Nature's
+	-- even scatter reaches right up to them, owner's request.)
 
 	-- 3. Plot gates.
 	do

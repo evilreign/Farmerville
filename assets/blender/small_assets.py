@@ -568,7 +568,18 @@ def make_bluebell():
     return sm, pm
 
 
+def make_buttercup():
+    return disc_flower_clump("Flowers_Buttercup", 707, ["buttercup", "buttercup", "marigold"], 14, 1.1, (0.35, 0.8), 0.3, 0.35, 18, 0.75)
+
+
+def make_cornflower():
+    return disc_flower_clump("Flowers_Cornflower", 808, ["cornflower", "cornflower", "cosmos", "yarrow"], 12, 1.2, (0.6, 1.3), 0.36, 0.25, 16, 0.9,
+                             stem_r=0.03, spread_tilt=0.35, face_out=0.7)
+
+
 FLOWERS = {
+    "Flowers_Buttercup": make_buttercup,
+    "Flowers_Cornflower": make_cornflower,
     "Flowers_Daisy": make_daisy,
     "Flowers_Poppy": make_poppy,
     "Flowers_Lavender": make_lavender,
@@ -860,13 +871,16 @@ def rock_bm(bm, rng, sx, sy, sz, centre=(0, 0), npts=13, bevel=0.12, yaw=0.0, ti
 
 
 def build_rock(name):
-    rng = random.Random({"Rock_A": 11, "Rock_B": 22, "Rock_C": 33, "Rock_Cluster": 44}[name])
+    rng = random.Random({"Rock_A": 11, "Rock_B": 22, "Rock_C": 33, "Rock_Cluster": 44, "Rock_D": 55, "Rock_Pair": 66}[name])
     specs = {
         "Rock_A": [(3.6, 3.0, 2.6, (0, 0), 0.0, 0.0)],
         "Rock_B": [(4.6, 3.8, 5.6, (0, 0), 0.4, 0.04)],
         "Rock_C": [(7.0, 5.0, 2.6, (0, 0), 0.2, 0.0)],
         "Rock_Cluster": [(6.0, 5.0, 7.0, (0, 0), 0.3, 0.03), (4.4, 3.8, 3.8, (4.4, 1.2), 1.1, 0.0),
                          (3.2, 3.0, 2.4, (-3.6, 1.8), 2.0, 0.0), (2.4, 2.2, 1.6, (1.8, -3.4), 0.7, 0.0)],
+        # Round 13: a low flat slab and a leaning pair.
+        "Rock_D": [(6.4, 5.2, 1.5, (0, 0), 0.5, 0.05), (2.0, 1.8, 0.9, (3.6, -1.6), 1.3, 0.0)],
+        "Rock_Pair": [(3.4, 3.0, 5.2, (0, 0), 0.2, 0.08), (2.8, 2.6, 3.4, (2.7, 0.8), 0.9, -0.06)],
     }[name]
     meshes = []
     for (sx, sy, sz, c, yaw, tilt) in specs:
@@ -1223,7 +1237,7 @@ for _n in FLOWERS:
     ASSETS[_n] = ("Flowers", build_flower)
 for _n in ("GrassTuft_A", "GrassTuft_B", "GrassTuft_C"):
     ASSETS[_n] = ("Grass", build_grass)
-for _n in ("Rock_A", "Rock_B", "Rock_C", "Rock_Cluster"):
+for _n in ("Rock_A", "Rock_B", "Rock_C", "Rock_Cluster", "Rock_D", "Rock_Pair"):
     ASSETS[_n] = ("Rocks", build_rock)
 for _n in ("Lamp_Post_A", "Lamp_Post_Double", "Lamp_Garden_Short"):
     ASSETS[_n] = ("Lamps", build_lamp)

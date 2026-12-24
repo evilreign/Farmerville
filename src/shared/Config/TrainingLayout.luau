@@ -24,6 +24,9 @@ TrainingLayout.YARD_CFRAME = frame(113, 100)
 TrainingLayout.YARD_RADIUS = 24
 TrainingLayout.TRACK_CFRAME = frame(294, 176)
 TrainingLayout.TRACK_RADIUS = 78 -- circle that holds the whole track
+-- Circles (local x, local z, radius in the track frame) that hug the oval and
+-- the strip on the market side; trees and props keep off these.
+TrainingLayout.TRACK_CIRCLES = { { -35, 0, 44 }, { 0, 0, 44 }, { 35, 0, 44 }, { -24, -44, 18 }, { 24, -44, 18 } }
 
 -------------------------------------------------------------------------------
 -- Strength yard
