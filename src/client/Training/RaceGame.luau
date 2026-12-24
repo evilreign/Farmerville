@@ -4,7 +4,7 @@
 -- The obstacles exist only on the racer's own screen, so any number of players
 -- can race at once.
 --
---   RaceGame.run(session, seed, tier) -> inputs?, won   (yields; nil = dropped)
+--   RaceGame.run(session, seed, tier, station, link) -> finished?   (yields)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
 local Config = require(Shared.Training.Config)
+local Themes = require(Shared.Training.RaceThemes)
 local RoosterRace = require(Shared.Training.RoosterRace)
 local Models = require(Shared.Training.Models)
 local Layout = require(Shared.Config.TrainingLayout)
@@ -19,6 +20,8 @@ local AnimationInfo = require(Shared.Chase.AnimationInfo)
 
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Input = require(script.Parent.Input)
+local Link = require(script.Parent.Link)
+local RaceLook = require(script.Parent.RaceLook)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
 
@@ -28,7 +31,8 @@ local SHOW_AHEAD = 170 -- studs of track with obstacles on it
 local SHOW_BEHIND = 14
 local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
-local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Corn" }
+local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
+local ROLLER_RADIUS = 1.9
 local MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
@@ -37,12 +41,11 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
-function RaceGame.run(session: Session.Session, seed: number, tierIndex: number): ({ number }?, boolean)
-	local tier = Config.ROOSTERS[tierIndex]
-	local sim = RoosterRace.new(seed, tierIndex)
-	local inputs: { number } = {}
-	local queue: { number } = {}
-	local bar = TrainingUI.raceBar(tier.name)
+function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number, _station: number, link: Link.Link): boolean
+	local theme = Themes[tierIndex]
+	local sim = link.sim :: RoosterRace.Sim
+	local tier = sim.tier
+	local bar = TrainingUI.raceBar(theme.rooster)
 	session.maid:give(bar.destroy)
 
 	local groundY = AnimalNav.ground(Layout.trackAt(0).Position.X, Layout.trackAt(0).Position.Z, 0)
@@ -51,14 +54,18 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 	end
 
 	-- The rooster ------------------------------------------------------------
-	local rooster = Animals.build(tier.variant, tier.size)
+	RaceLook.showBird(false)
+	session.maid:give(function()
+		RaceLook.showBird(true)
+	end)
+	local rooster = RaceLook.buildBird(tierIndex)
 	if rooster then
 		local model = rooster :: Model
 		model.Name = "RaceRooster"
 		model:PivotTo(at(0, Layout.ROOSTER_OFFSET))
 		model.Parent = session.folder
 		model:AddTag(Animals.TAG)
-		local natural = Animals.speed("Chicken", "Flee", tier.size)
+		local natural = Animals.speed("Chicken", "Flee", theme.size)
 		AnimalAnimator.setOverride(model, function()
 			if sim.tick == 0 or sim.done or sim.rooster >= RoosterRace.DISTANCE then
 				return "Idle", 1
@@ -73,8 +80,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 	-- Input ------------------------------------------------------------------
 	local function on(action: number): (boolean) -> ()
 		return function(down)
-			if down and #queue < 3 and not sim.done then
-				table.insert(queue, action)
+			if down then
+				link.press(action)
 			end
 		end
 	end
@@ -92,21 +99,24 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 	local shown: { [number]: Model } = {}
 	local nextShown = 1
 	local knocked: { [number]: number } = {} -- index -> when it was hit
+	local hitLane: { [number]: number } = {}
 	local clock = 0
-	local function showObstacles(s: number)
+	local function showObstacles(s: number, tick: number)
 		while true do
 			local o = sim.obstacles[nextShown]
 			if not o or o.s > s + SHOW_AHEAD then
 				break
 			end
 			local cf = at(o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
-			local model = Models.spawn(MODEL[o.kind], cf, nil, session.folder)
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.CanCollide = false
+			local model = Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
+			if model then
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CanCollide = false
+					end
 				end
+				shown[o.index] = model
 			end
-			shown[o.index] = model
 			nextShown += 1
 		end
 		for i, model in shown do
@@ -120,9 +130,13 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 			if o.kind == "corn" then
 				local spot = at(o.s, Layout.laneOffset(o.lane))
 				model:PivotTo(spot * CFrame.new(0, 1.2 + math.sin(clock * 3 + i) * 0.3, 0) * CFrame.Angles(0, clock * 2.4, 0))
+			elseif o.kind == "roller" and not hitAt then
+				local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
+				-- It faces you, so its left is your right.
+				model:PivotTo(at(o.s, across) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, ROLLER_RADIUS, 0) * CFrame.Angles(0, 0, across / ROLLER_RADIUS) * CFrame.new(0, -ROLLER_RADIUS, 0))
 			elseif hitAt and o.kind ~= "mud" then
 				local t = math.min((clock - hitAt) / 0.5, 1)
-				local spot = at(o.s + t * 6, Layout.laneOffset(o.lane))
+				local spot = at(o.s + t * 6, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
 				model:PivotTo(spot * CFrame.new(0, math.sin(t * math.pi) * 2, 0) * CFrame.Angles(-t * math.pi / 2, math.pi, 0))
 			end
 		end
@@ -148,15 +162,16 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 				model:Destroy()
 				shown[o.index] = nil
 			end
-			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, Color3.fromRGB(255, 216, 100))
-			TrainingUI.pop(bar.root, "CORN BOOST!", Color3.fromRGB(255, 220, 120), 0.3, 0.5)
+			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, theme.glow)
+			TrainingUI.pop(bar.root, theme.boost, Color3.fromRGB(255, 220, 120), 0.3, 0.5)
 		elseif kind == "perfect" then
 			TrainingUI.pop(bar.root, "PERFECT JUMP!", GOOD, 0.3, 0.5)
-		elseif o and (kind == "hurdle" or kind == "bale" or kind == "mud") then
+		elseif o and theme.hits[kind] then
 			knocked[o.index] = clock
+			hitLane[o.index] = sim.lanePos
 			session:overlay("Chase_Stumble")
-			session:puff(here, 16, 2.6, if kind == "bale" then Color3.fromRGB(238, 208, 120) else nil)
-			TrainingUI.pop(bar.root, if kind == "bale" then "OOF!" elseif kind == "mud" then "SPLAT!" else "CLONK!", BAD, 0.3, 0.5)
+			session:puff(here, 16, 2.6, theme.tint)
+			TrainingUI.pop(bar.root, theme.hits[kind], BAD, 0.3, 0.5)
 		end
 	end
 
@@ -168,7 +183,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 	local lastLap = 1
 	local fov = session.camera.FieldOfView
 	session:play("Train_Set", 0.3)
-	showObstacles(0)
+	showObstacles(0, 0)
 
 	local ok = session:run(function(dt)
 		clock += dt
@@ -181,7 +196,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 		elseif not sim.done then
 			if count > 0 then
 				count = 0
-				table.clear(queue)
+				link.clear()
 				TrainingUI.pop(bar.root, "GO!", GOOD, 0.34, 0.5)
 				sprint(0.1)
 			end
@@ -189,12 +204,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 			while behind >= Config.TICK and not sim.done do
 				behind -= Config.TICK
 				prevS, prevLane, prevRooster = sim.s, sim.lanePos, sim.rooster
-				local action = table.remove(queue, 1)
-				if action then
-					table.insert(inputs, sim.tick + 1)
-					table.insert(inputs, action)
-				end
-				sim:step(action)
+				link.step()
 				for _, event in table.clone(sim.events) do
 					handle(event)
 				end
@@ -203,7 +213,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 				sprint()
 			end
 			if sim.done then
-				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else tier.name .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
+				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else theme.rooster .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
 				session:play(if sim.won then "Chase_Victory" else "Train_Tired", 0.25)
 			end
 		else
@@ -227,7 +237,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
 			rooster:PivotTo(at(r, Layout.ROOSTER_OFFSET))
 		end
-		showObstacles(s)
+		showObstacles(s, sim.tick - 1 + a)
 
 		local lap = math.clamp(math.floor(s / Layout.TRACK_LENGTH) + 1, 1, RoosterRace.LAPS)
 		if lap ~= lastLap then
@@ -249,7 +259,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number)
 		session.camera.FieldOfView += (wide - session.camera.FieldOfView) * (1 - math.exp(-6 * dt))
 		return over >= OUTRO
 	end)
-	return if ok then inputs else nil, sim.won
+	return ok
 end
 
 return RaceGame

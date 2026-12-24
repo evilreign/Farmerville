@@ -121,6 +121,41 @@ Upgrades.LINES = {
 			{ name = "Winged Boots", cost = 300000, value = 3 },
 		},
 	},
+	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
+	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
+	-- round. Not a boost, so no `stat`.
+	{
+		id = "race",
+		shop = "race",
+		title = "Rooster race",
+		blurb = "A stranger rooster and a whole new course. Every round gives more Speed.",
+		effect = "Up to %s Speed XP a race",
+		color = Color3.fromRGB(96, 170, 230),
+		tiers = {
+			{ name = "Clucky's Farm Run", cost = 0, value = 12 },
+			{ name = "Mossbeak's Wild Wood", cost = 500, value = 15 },
+			{ name = "Frostfeather's Glacier", cost = 1000, value = 20 },
+			{ name = "Magmaclaw's Volcano", cost = 2000, value = 26 },
+			{ name = "Hydracluck's Castle", cost = 3500, value = 34 },
+			{ name = "Cosmocluck's Galaxy", cost = 5500, value = 44 },
+		},
+	},
+	{
+		id = "bull",
+		shop = "bull",
+		title = "Mechanical bull",
+		blurb = "A meaner machine with a whole new look. Every ride gives more Strength.",
+		effect = "Up to %s Strength XP a ride",
+		color = Color3.fromRGB(222, 96, 70),
+		tiers = {
+			{ name = "Rusty Bucker", cost = 0, value = 12 },
+			{ name = "Saloon Bronco", cost = 500, value = 15 },
+			{ name = "Iron Longhorn", cost = 1000, value = 20 },
+			{ name = "Midnight Outlaw", cost = 2000, value = 26 },
+			{ name = "Molten Diablo", cost = 3500, value = 34 },
+			{ name = "Thunder Titan", cost = 5500, value = 44 },
+		},
+	},
 } :: { Line }
 
 Upgrades.BY_ID = {} :: { [string]: Line }
@@ -130,7 +165,7 @@ end
 
 -- The bucket keeps its tier with its water (data.bucket); the others are in
 -- data.upgrades.
-Upgrades.SAVED = { "pasture", "lasso", "boots" }
+Upgrades.SAVED = { "pasture", "lasso", "boots", "race", "bull" }
 
 export type Tiers = { [string]: number }
 

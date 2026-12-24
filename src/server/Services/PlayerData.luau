@@ -15,7 +15,7 @@
 --                             -- loose = it ran off the farm and has to be caught again
 --     levels = { speed = { level, xp }, strength = { level, xp } }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
---     upgrades = { pasture, lasso, boots }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
+--     upgrades = { pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --   }
 --

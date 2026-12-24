@@ -215,6 +215,11 @@ Animals.SPECIES = {
 	},
 } :: { [string]: Species }
 
+-- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
+-- and play the clips of the species named here, but they aren't animals of the game:
+-- Animals.list() leaves them out, so they never turn up in the wild.
+Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
+
 -- Which World 1 zone each starter species lives in, by its stats.
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit" },
@@ -261,7 +266,8 @@ function Animals.list(species: string?): { Model }
 	local f = Animals.folder()
 	if f then
 		for _, m in f:GetChildren() do
-			if m:IsA("Model") and (species == nil or Animals.speciesOf(m.Name) == species) then
+			local own = Animals.speciesOf(m.Name)
+			if m:IsA("Model") and (if species == nil then not Animals.RACERS[own] else own == species) then
 				table.insert(out, m)
 			end
 		end
@@ -326,6 +332,7 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	end
 	local model = template:Clone()
 	local species = Animals.speciesOf(template.Name)
+	species = Animals.RACERS[species] or species
 	local spec = Animals.SPECIES[species]
 	for _, d in model:GetDescendants() do
 		if d:IsA("Humanoid") then
@@ -629,7 +636,8 @@ function Animals.sortImported(): number
 	local found: { string } = {}
 	local noAnim: { string } = {}
 	for _, child in workspace:GetChildren() do
-		if not ((child:IsA("Model") or child:IsA("MeshPart")) and Animals.SPECIES[Animals.speciesOf(child.Name)]) then
+		local kind = Animals.speciesOf(child.Name)
+		if not ((child:IsA("Model") or child:IsA("MeshPart")) and (Animals.SPECIES[kind] or Animals.RACERS[kind])) then
 			continue
 		end
 		local species, clip = clipName(child.Name)
