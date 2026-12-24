@@ -6,9 +6,9 @@ texture painted from each texel's rest position, SDF-part skinning, IK-driven cl
   * a species is a subclass of Animal (see jaguar.py / big_cat.py), so the pipeline is written once;
   * the eyes are real balls set into the head, with real eyelids on four bones under Head
     (LidL, LidR upper, LidLowL, LidLowR lower) and a Squint clip: 48 frames, the lids close over frames
-    0 to 30 into an angry squint and hold. Squint keys only the lid bones;
+    0 to 30 into an angry squint and hold. Squint keys only the lid bones, and no other clip keys them;
   * the run ends with the Luau fields for Animals.SPECIES: speeds, eyes and the neck
-    (centre, axis, radius, noose in the Head bone's frame at size 1) for the lasso.
+    for the lasso, as described at Neck in src/shared/Animals.luau.
 
 Command line of every species script:
     python assets/blender/<species>.py              # textures, models, clips, checks, Luau fields
@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
 	sys.path.insert(0, HERE)
 import name_animal_roots  # noqa: E402
+import split_lid_channels  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 OUT_ANIMALS = os.path.join(ROOT, "Animals")
@@ -141,6 +142,30 @@ def smin(a, b, k):
 def smoothstep(e0, e1, x):
 	t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
 	return t * t * (3 - 2 * t)
+
+
+_LATTICE = np.random.default_rng(11).random((64, 64, 64)).astype(np.float32)
+
+
+def noise3(P):
+	"""Smooth value noise in 0..1, one lattice cell a unit."""
+	i = np.floor(P).astype(int)
+	f = (P - i).astype(np.float32)
+	f = f * f * (3 - 2 * f)
+	x0, y0, z0 = (i & 63).T
+	x1, y1, z1 = ((i + 1) & 63).T
+	L, (a, b, c) = _LATTICE, f.T
+	lo = (L[x0, y0, z0] * (1 - a) + L[x1, y0, z0] * a) * (1 - b) + (L[x0, y1, z0] * (1 - a) + L[x1, y1, z0] * a) * b
+	hi = (L[x0, y0, z1] * (1 - a) + L[x1, y0, z1] * a) * (1 - b) + (L[x0, y1, z1] * (1 - a) + L[x1, y1, z1] * a) * b
+	return lo * (1 - c) + hi * c
+
+
+def fur_strands(P, N, flow, width=0.03, length=0.3, steps=8):
+	"""Hair as light and dark strands, about -1..1: fine noise smeared along `flow` (n, 3), the way the coat lies."""
+	d = flow - np.sum(flow * N, 1)[:, None] * N
+	d /= np.maximum(_len(d), 1e-6)[:, None]
+	v = sum(noise3((P + d * (length * (k / (steps - 1) - 0.5))) / width) for k in range(steps)) / steps
+	return np.clip((v - 0.5) * 2.2 * math.sqrt(steps), -1, 1)
 
 
 def rot_x(deg):
@@ -614,6 +639,8 @@ class Animal:
 	NECK = dict(at=(0, 0, 0), axis=(0, 1, 0), reach=2.0)  # where the noose sits
 	SNOUT_Y = None  # vertices in front of this (rest pose) must reach the ground in Graze
 	SNOUT_MAX = 0.5  # ... at least this low
+	TEX_RES = TEX
+	MAX_TRIS = 4500
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
 	def bones(self) -> dict:
@@ -638,16 +665,6 @@ class Animal:
 	def body(self, clip, t, f) -> dict:
 		"""{bone: (R or None, translation or None)} in armature axes; t in 0..1, f in frames."""
 		return {}
-
-	def lids(self, clip, t, f):
-		"""How closed the upper and lower lids are, 0..1 (1 = the full squint)."""
-		if clip == "Idle":
-			b = max(pulse(t, 0.24, 0.035), pulse(t, 0.8, 0.035))
-			return b, b
-		if clip == "Exhausted":
-			b = 0.55 + 0.2 * math.sin(TAU * t)
-			return b, 0.3
-		return 0.0, 0.0
 
 	def leg_target(self, clip, t, f, key, leg, P):
 		"""Foot target (F, theta) for clips without a gait; None = planted."""
@@ -778,7 +795,7 @@ class Animal:
 		self.kind, self.side = np.array(self.kind), np.array(self.side)
 		me = bpy.data.meshes.new("Body")
 		me.from_pydata(V, [], F)
-		me.update()
+		me.validate()  # decimation can leave doubled faces
 		me.shade_smooth()
 		ob = bpy.data.objects.new("Body", me)
 		bpy.context.scene.collection.objects.link(ob)
@@ -844,6 +861,13 @@ class Animal:
 			S[at] = SIDES.get(self.side[vi[0]], 0)
 		N /= np.maximum(_len(N), 1e-9)[..., None]
 		return P, N, M, K, S
+
+	def occlusion(self, P, N, reach=(0.06, 0.14, 0.3)):
+		"""0 (open) to 1 (deep in a crease or under the body), from the distance field."""
+		o = 0
+		for d in reach:
+			o = o + np.clip(1 - self.sdf(P + N * d) / d, 0, 1) / len(reach)
+		return o
 
 	def regions(self, P):
 		D = np.stack([p.sdf(P) for p in self.PARTS], 1)
@@ -1096,7 +1120,6 @@ class Animal:
 			else:
 				F, th = self.leg_target(clip, t, f, key, leg, P) or self.stance(P, leg)
 			self.solve_leg(basis, P, leg, F, th)
-		self.lid_basis(basis, *self.lids(clip, t, f))
 		r = self.root(clip, t, f)
 		if r is not None:
 			basis["Root"] = self.rig.basis("Root", *r)
@@ -1109,7 +1132,7 @@ class Animal:
 		arm.animation_data_create()
 		arm.animation_data.action = act
 		n = self.CLIPS[clip]
-		bones = [pb for pb in arm.pose.bones if clip != "Squint" or pb.name in LIDS]
+		bones = [pb for pb in arm.pose.bones if (clip == "Squint") == (pb.name in LIDS)]
 		prev = {}
 		for pb in arm.pose.bones:
 			pb.matrix_basis = Matrix.Identity(4)
@@ -1131,7 +1154,8 @@ class Animal:
 		return act
 
 	# -- build and export --
-	def build(self, variants, tex_dir, res=TEX):
+	def build(self, variants, tex_dir, res=None):
+		res = res or self.TEX_RES
 		clear_scene()
 		self.ob = self.build_mesh()
 		self.unwrap(self.ob)
@@ -1158,6 +1182,7 @@ class Animal:
 			export_def_bones=True, export_materials="EXPORT", export_image_format="AUTO",
 			export_normals=True, export_texcoords=True,
 		)
+		split_lid_channels.fix(path)  # only Squint keys the lids, and it keys nothing else
 		name_animal_roots.rename(path)  # Studio names the import after its root
 		return path
 
@@ -1188,7 +1213,7 @@ class Animal:
 		inv = H.inverted()
 
 		def v3(v):
-			return "Vector3.new(" + ", ".join(f"{round(float(x), 3):g}" for x in v) + ")"
+			return "Vector3.new(" + ", ".join(f"{round(float(x), 3) + 0.0:g}" for x in v) + ")"
 		head = H.translation
 		e = {s: Vector(self.eyes[s]["c"] + self.eyes[s]["f"] * self.eyes[s]["r"] * 0.8) for s in SIDES}
 		rest = {s: (p - head) for s, p in e.items()}
@@ -1203,8 +1228,11 @@ class Animal:
 			ring = np.array([self.march(at, math.cos(q) * a + math.sin(q) * b, self.NECK["reach"]) for q in np.linspace(0, TAU, 48, endpoint=False)])
 			at = at + ((ring - at) @ a).max() * a / 2 + ((ring - at) @ a).min() * a / 2 + ((ring - at) @ b).max() * b / 2 + ((ring - at) @ b).min() * b / 2
 		d = _len(ring - at)
-		self.neck_ring = (at, axis, float(d.max()) * 1.06)
-		lines.append(f"neck = {{ centre = {v3(inv @ Vector(at))}, axis = {v3(inv.to_3x3() @ Vector(axis))}, radius = {d.mean():.3f}, noose = {d.max() * 1.06:.3f} }},")
+		radius = float(d.max()) * 1.03
+		self.neck_ring = (at, axis, radius * 1.1)
+		off = Vector(at) - head
+		lines.append(f"neck = {{ centre = {v3(inv @ Vector(at))}, axis = {v3(inv.to_3x3() @ Vector(axis))}, radius = {radius:.3f}, noose = {radius * 1.1:.3f}, "
+			f"restCentre = {v3((off.x, off.z, -off.y))}, restAxis = {v3((axis[0], axis[2], -axis[1]))} }},")
 		return lines
 
 	def speeds(self):
@@ -1219,6 +1247,10 @@ class Animal:
 			name = os.path.splitext(os.path.basename(path))[0]
 			raw = open(path, "rb").read()
 			js = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
+			for a in js["animations"]:
+				keyed = {js["nodes"][c["target"]["node"]]["name"] for c in a["channels"]}
+				if (a["name"] == "Squint" and keyed != set(LIDS)) or (a["name"] != "Squint" and keyed & set(LIDS)):
+					errors.append(f"{name}: only Squint may key the lids, and nothing else ({a['name']})")
 			scene = js["scenes"][js.get("scene", 0)]
 			if [js["nodes"][i]["name"] for i in scene["nodes"]] != [name] or scene.get("name") != name:
 				errors.append(f"{name}: the root node or scene isn't named after the file")
@@ -1251,8 +1283,8 @@ class Animal:
 			kb = os.path.getsize(path) / 1024
 			if abs(co[:, 2].min()) > 0.02:
 				errors.append(f"{name}: rest min z {co[:, 2].min():.3f}")
-			if kb > 1536 or not 1200 <= tris <= 4500:
-				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, 4500)")
+			if kb > 1536 or not 1200 <= tris <= self.MAX_TRIS:
+				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, {self.MAX_TRIS})")
 			if not all(lo <= size[i] <= hi for i, (lo, hi) in enumerate(self.SIZE)):
 				errors.append(f"{name}: size {size.round(2)} outside {self.SIZE}")
 			rows.append(f"{name:26} {tris:5d} tris {len(bones):3d} bones  {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f}  {kb:5.0f} KB  {' '.join(want)}")
@@ -1321,6 +1353,14 @@ class Animal:
 		far = self.EYE["r"] * 22
 		return camera(tuple(e["c"] + unit(e["f"] + np.array([0, 0.9, 0.12])) * far), tuple(e["c"] * 0.6 + mid * 0.4), lens=55)
 
+	def head_view(self, name):
+		"""Close to the head: "head_side", "head_q" or "head_front"."""
+		mid = (self.eyes["R"]["c"] + self.eyes["L"]["c"]) / 2 + np.array(self.HEAD_LOOK[:3])
+		d = dict(head_side=(1, 0.05, 0.08), head_q=(0.75, 0.75, 0.2), head_front=(0.02, 1, 0.08))[name]
+		return camera(tuple(mid + unit(d) * self.HEAD_LOOK[3] * 3.2), tuple(mid), lens=100)
+
+	HEAD_LOOK = (0, 0, -0.1, 1.7)  # from between the eyes to the middle of the close-up, and how much of the animal it shows
+
 	def sheet(self, shots, w, h, cols, out, poser):
 		"""shots: (view name or None for the eyes, clip, frame)."""
 		tiles = []
@@ -1328,7 +1368,7 @@ class Animal:
 		sc.render.resolution_x, sc.render.resolution_y = w, h
 		for i, (view, clip, f) in enumerate(shots):
 			poser(clip, f)
-			self.eye_view() if view is None else self.view(view)
+			self.eye_view() if view is None else self.head_view(view) if view.startswith("head") else self.view(view)
 			p = f"/tmp/z6_{self.SPECIES}_{os.getpid()}_{i}.png"
 			render(p)
 			tiles.append(p)
@@ -1347,7 +1387,7 @@ class Animal:
 		gap = (L * 0.55 + W * 0.85) * 1.02
 		mid = (len(files) - 1) / 2
 		for i, p in enumerate(files):
-			self.load(p, ((i - mid) * gap, 0, 0), -52)
+			self.load(p, ((i - mid) * gap, 0, 0), -122)
 		D = gap * len(files) * 1.2
 		camera((0, -D, H * 0.5 + D * 0.17), (0, 0, H * 0.42), lens=43)
 		render(out("lineup"))
@@ -1359,11 +1399,18 @@ class Animal:
 		render(out("scale"))
 		render_setup((320, 240), 10)
 		arm, acts = self.load(files[0], (0, 0, 0), 0)
-		poser = lambda clip, f: pose_at(arm, acts[clip], f)
+
+		def poser(clip, f):
+			for pb in arm.pose.bones:  # Squint keys only the lids: the rest stands
+				pb.matrix_basis = Matrix.Identity(4)
+			pose_at(arm, acts[clip], f)
 		quarter = lambda clip: [int(self.CLIPS[clip] * k / 4) for k in range(4)]
 		self.sheet([("side", c, f) for c in ("Walk", "Run", "Graze", "Idle") for f in quarter(c)], 320, 240, 4, out("motion"), poser)
 		self.sheet([(v, c, f) for c, fs, v in self.ACTION for f in fs], 320, 240, 5, out("action"), poser)
 		self.sheet([(None, "Squint", f) for f in (0, 15, 48)], 480, 360, 3, out("squint"), poser)
+		render_setup((640, 560), 16)
+		arm, acts = self.load(files[0], (0, 0, 0), 0)
+		self.sheet([(v, "Idle", 0) for v in ("head_side", "head_q", "head_front")], 640, 560, 3, out("closeup"), poser)
 
 	def load(self, path, loc, yaw):
 		before, had = set(bpy.data.objects), set(bpy.data.actions)
@@ -1393,7 +1440,7 @@ class Animal:
 		opt = lambda k, d: args[args.index(k) + 1] if k in args else d
 		out = f"/tmp/z6/{self.SPECIES}"
 		variants = opt("--variant", self.VARIANTS[0]).split(",")
-		self.build(variants, out, 512)
+		self.build(variants, out)
 		print("\n".join(self.luau()))
 		setup_render((420, 315), 8)
 
@@ -1409,6 +1456,7 @@ class Animal:
 			ring.hide_render = v != variants[-1]
 			self.sheet([(w, "Idle", 0) for w in ("side", "q", "front", "back", "top")] + [(None, "Idle", 0), (None, "Squint", 14), (None, "Squint", 48)],
 				420, 315, 4, f"{out}/turn_{v}.png", poser)
+			self.sheet([(w, "Idle", 0) for w in ("head_side", "head_q", "head_front")], 560, 500, 3, f"{out}/head_{v}.png", poser)
 		ring.hide_render = True
 		clips = [c for c in opt("--clips", "").split(",") if c]
 		n = int(opt("--frames", "6"))

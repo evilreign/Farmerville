@@ -24,6 +24,11 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Komodo dragon | `KomodoDragon_Grey`, `KomodoDragon_Olive`, `KomodoDragon_Sand`, `KomodoDragon_Black` | `KomodoDragon_<Clip>` |
+| Anaconda | `Anaconda_Green`, `Anaconda_Yellow`, `Anaconda_Red`, `Anaconda_White` | `Anaconda_<Clip>` |
+| Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
+| Jaguar | `Jaguar_Golden`, `Jaguar_Black`, `Jaguar_White`, `Jaguar_Red` | `Jaguar_<Clip>` |
+| Tiger | `Tiger_Orange`, `Tiger_White`, `Tiger_Golden`, `Tiger_Black` | `Tiger_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -48,18 +53,14 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 70 files in `assets/Animals/` **and**
-   the 120 files in `assets/Animals/Clips/`. That's a lot for one import
-   window, so do it a few species at a time (for example everything starting
-   with `Sheep_` and `Goat_` in both folders, then the next few). If horses
-   and cows are already imported and sorted, keep them and import only the
-   new species plus `Cow_Bull.glb`.
+1. **File > Import** (Ctrl+M). Select the 17 files in
+   `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
+   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
+   `assets/Animals/Clips/` is imported any more.
 2. In the import window:
-   - Keep the file names as the model names (`Horse_Bay`, `Horse_Walk`, ...).
+   - Keep the file names as the model names (`Horse`, `Cow_Bull`, ...).
    - Leave the scale at 1 (the files are in studs already).
-   - Keep the rig, and keep **animation import on**: if the import window
-     shows an animation entry or an "Import animation" option under a file,
-     leave it ticked.
+   - Keep the rig.
 3. Click **Import**.
 4. In the **Command Bar** (View tab, or Window > Command Bar) run:
 
@@ -67,12 +68,20 @@ plus any `Scene` or `Armature` models in Workspace.
    require(game.ReplicatedStorage.Shared.Animals).sortImported()
    ```
 
-   It moves the animals into `ReplicatedStorage.Assets.Animals`, takes the
-   animation out of each clip import into
-   `ReplicatedStorage.Assets.Animals.Clips`, and deletes the leftover clip
-   models. The Output window (Window > Output, or View > Output) lists the
-   clips it found and any that are still missing, with what Studio put in
-   that file instead. It should end with "All animal clips are ready."
+   It splits each species into one model per colour (`Horse_Bay`,
+   `Horse_Black`, ...) in `ReplicatedStorage.Assets.Animals`, and builds every
+   clip into `ReplicatedStorage.Assets.Animals.Clips` from the clip data Rojo
+   syncs (`ServerScriptService.Server.AnimalClipData`, made by
+   `assets/blender/clips_to_data.py`). The built clips are ordinary
+   CurveAnimations fitted to the bones Studio made, so they open in the
+   Animation Editor like any other. The Output window (Window > Output, or
+   View > Output) should end with "All animal clips are ready." If an import
+   looks wrong, `require(game.ReplicatedStorage.Shared.Animals).dumpRig("Horse")`
+   prints what Studio made of it.
+
+   The single-colour files in `assets/Animals/` and the clip files in
+   `assets/Animals/Clips/` still work the old way (import, then
+   `sortImported()`), but are no longer needed.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
 
@@ -83,6 +92,16 @@ The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters 
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
 `assets/blender/race_chickens.py` makes them.
+
+### The jungle animals of Zone 6
+
+Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `Anaconda.glb`,
+`Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
+others; nothing that is already in has to be imported again. They give no items yet.
+
+The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
+forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
+and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 
 ### See them move
 
@@ -125,6 +144,10 @@ the animal's size, except the harvest time:
 |---|---|---|---|---|---|---|
 | Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
 | Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
+
+A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
+harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
+turns all of that on.
 
 A caught animal goes into the player's bag with 10 water and 10 food, and the
 player names it. Catches are saved with the player's farm (`data.animals`).
@@ -204,8 +227,11 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
 - The inside of the barn works like a closed fence, doorways included. It has
-  room for twice the ground the barn takes up (`src/shared/BarnPen.luau`), and
-  the animals in it move along with it. A gate in each doorway lets players
+  room for four times the ground the barn takes up (two floors, each holding
+  twice its area: `src/shared/BarnPen.luau`), and the animals in it move along
+  with it. Animals can be put on the loft floor too (aim at it from inside the
+  barn): they stay up there, wander the loft but not the stair opening, and
+  drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`).
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
@@ -258,7 +284,8 @@ facing +Y in Blender, origin at the hooves). Copy the closest generator as a
 start (`cow.py` for hoofed animals, `bird_common.py` for birds, `rabbit.py`
 for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 `src/shared/Animals.luau` and its needs to `AnimalInfo.SPECIES` in
-`src/shared/AnimalInfo.luau`. The import steps above are the same.
+`src/shared/AnimalInfo.luau`. Run the last four Regenerating steps, then
+import only its `Combined/` file(s).
 
 ## Regenerating
 
@@ -271,8 +298,14 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # rabbit.py, the small birds need bird_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
+# Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
+# big_cat.py), name their own roots, and take --draft for a quick look without exporting.
+/tmp/bvenv/bin/python assets/blender/tiger.py --preview
+python assets/blender/combine_variants.py                 # all colours of a species in one file
+python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```
 
 Each generator rebuilds its textures, variant and clip files and previews,
 and re-imports every file to check the triangle count, bone names, clips,
-ground contact and size. Then import the changed files again.
+ground contact and size. Then import the changed `Combined/` files again. A
+changed clip needs no import: sync with Rojo and run `sortImported()`.

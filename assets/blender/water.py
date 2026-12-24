@@ -1,4 +1,4 @@
-"""Farmerville water assets: the farm well, the plastic bucket and the six shop troughs.
+"""Farmerville water assets: the five tiers of the farm well, the plastic bucket and the six shop troughs.
 
 Run (Blender 5.x as a Python module):
     python assets/blender/water.py                                   # export, verify, previews
@@ -57,6 +57,10 @@ B.PAINTS.update({
     "walnut": ("planks", dict(c0=(98, 60, 40), c1=(136, 88, 56), w=0.72, mode="h", gap=(60, 36, 26))),
     "walnut_v": ("planks", dict(c0=(98, 60, 40), c1=(136, 88, 56), w=0.72, mode="v", gap=(60, 36, 26))),
     "gold": ("solid", dict(c0=(214, 158, 52), c1=(255, 218, 118), scale=0.8)),
+    "copper": ("solid", dict(c0=(176, 96, 62), c1=(226, 146, 104), scale=0.6)),
+    "ruby": ("solid", dict(c0=(190, 34, 58), c1=(238, 84, 98), scale=1.5)),
+    "sapphire": ("solid", dict(c0=(40, 92, 190), c1=(96, 160, 240), scale=1.5)),
+    "roof_blue": ("tiles", dict(c0=(62, 104, 164), c1=(98, 146, 202), w=0.6, hz=0.4, coord="polar", scallop=True)),
     "surface": ("solid", dict(c0=(84, 160, 190), c1=(104, 184, 208), scale=0.3)),  # preview only
     "marble": ("marble", dict(c0=(226, 226, 232), c1=(252, 251, 248))),
 })
@@ -226,32 +230,147 @@ B.PAINTS.update({"shaft": ("shaft", dict(c0=(130, 116, 98), c1=(168, 152, 128)))
 B.FINISH.update({"shaft": dict(edge_amt=0.0, top=0.0), "black": dict(ao_amt=0.0, edge_amt=0.0, top=0.0)})
 
 
-def well_farm(b):
-    """The hole is a black disc 2.6 studs up: above any ground that rises inside the ring."""
-    k = b.k("Body")
-    n = 20
+def well_ring(k, key, waist=2.08, n=20):
+    """Stepped footing, drum and coping round a black hole. The hole is a disc 2.6 studs up: above
+    any ground that rises inside the ring."""
     rot = math.pi / n
-    # stepped footing, drum and coping
-    k.lathe([(1.5, 0.0), (2.34, 0.0), (2.34, 0.5), (2.12, 0.62), (2.08, 2.98), (2.3, 3.06), (2.3, 3.5), (1.5, 3.5), (1.5, 3.3)], n,
-            "stone_warm", closed=True, rot=rot)
+    k.lathe([(1.5, 0.0), (2.34, 0.0), (2.34, 0.5), (2.12, 0.62), (waist, 2.98), (2.3, 3.06), (2.3, 3.5), (1.5, 3.5), (1.5, 3.3)], n,
+            key, closed=True, rot=rot)
     k.lathe([(1.5, 3.34), (1.47, 3.34), (1.44, 2.55), (1.5, 2.55)], n, "shaft", closed=True, rot=rot)
     k.lathe([(0.0, 2.5), (1.5, 2.5), (1.5, 2.6), (0.0, 2.6)], n, "black", rot=rot)
+
+
+def hoop(k, r, z, h, key, t=0.08, n=20):
+    """Metal band round the drum."""
+    k.lathe([(r - 0.15, z), (r + t, z), (r + t, z + h), (r - 0.15, z + h)], n, key, closed=True, rot=math.pi / n)
+
+
+def windlass(k, z=6.4, drum="oak", rope="rope", iron="metal", half=1.8):
+    """Wound rope, crank and an empty hook for the player's bucket."""
+    k.cyl(0.25, 2 * half, (-half, 0, z), drum, sides=10, axis="X")
+    k.cyl(0.4, 1.3, (-0.65, 0, z), rope, sides=12, axis="X")
+    k.tube([(1.9, 0, z), (2.45, 0, z), (2.45, 0, z - 0.8), (2.75, 0, z - 0.8)], 0.07, iron, sides=6)
+    k.cyl(0.05, z - 4.6, (0.2, -0.38, 4.5), rope, sides=6)
+    k.tube([(0.2, -0.38, 4.52), (0.2, -0.38, 4.35), (0.32, -0.38, 4.22), (0.2, -0.38, 4.1), (0.09, -0.38, 4.2)], 0.045, iron, sides=5)
+
+
+def flywheel(k, x, z, r, key, spokes=6, t=0.16):
+    """Spoked wheel standing across the ridge, on the windlass axle."""
+    k.tube([(x, r * math.cos(2 * math.pi * i / 20), z + r * math.sin(2 * math.pi * i / 20)) for i in range(20)], t / 2 + 0.02, key,
+           sides=6, closed=True)
+    for i in range(spokes):
+        a = 2 * math.pi * i / spokes
+        k.beam((x, 0, z), (x, r * math.cos(a), z + r * math.sin(a)), 0.11, 0.09, (1, 0, 0), key, 0.02)
+    k.cyl(0.24, 0.3, (x - 0.15, 0, z), key, sides=10, axis="X")
+
+
+def gable_well(b, k, post, beam, gable, roof, barge, metal=None):
+    """The frame the first three tiers share: two posts, braces and a gable roof along X."""
     for s in (-1, 1):
-        k.box((0.48, 0.48, 5.4), (s * 1.92, 0, 3.3 + 2.7), "timber_v", 0.07)
-        k.box((0.66, 0.95, 0.32), (s * 1.92, 0, 3.62), "timber", 0.05)
+        k.box((0.48, 0.48, 5.4), (s * 1.92, 0, 3.3 + 2.7), post, 0.07)
+        k.box((0.66, 0.95, 0.32), (s * 1.92, 0, 3.62), metal or beam, 0.05)
         for t in (-1, 1):
-            k.beam((s * 1.92, t * 0.15, 7.7), (s * 1.92, t * 1.05, 8.55), 0.24, 0.24, (1, 0, 0), "timber", 0.04)
-    k.box((4.9, 0.42, 0.42), (0, 0, 8.6), "timber", 0.07)
-    # windlass with a wound rope, crank and an empty hook for the player's bucket
-    k.cyl(0.25, 3.6, (-1.8, 0, 6.4), "oak", sides=10, axis="X")
-    k.cyl(0.4, 1.3, (-0.65, 0, 6.4), "rope", sides=12, axis="X")
-    k.tube([(1.9, 0, 6.4), (2.45, 0, 6.4), (2.45, 0, 5.6), (2.75, 0, 5.6)], 0.07, "metal", sides=6)
-    k.cyl(0.05, 1.8, (0.2, -0.38, 4.5), "rope", sides=6)
-    k.tube([(0.2, -0.38, 4.52), (0.2, -0.38, 4.35), (0.32, -0.38, 4.22), (0.2, -0.38, 4.1), (0.09, -0.38, 4.2)], 0.045, "metal", sides=5)
-    # barn-red gable ends under a shingle roof
+            k.beam((s * 1.92, t * 0.15, 7.7), (s * 1.92, t * 1.05, 8.55), 0.24, 0.24, (1, 0, 0), beam, 0.04)
+        if metal:                                                # shoes and collars on the posts
+            k.box((0.58, 0.58, 0.3), (s * 1.92, 0, 7.55), metal, 0.03)
+    k.box((4.9, 0.42, 0.42), (0, 0, 8.6), beam, 0.07)
     for s in (-1, 1):
-        k.prism([(-1.35, 8.7), (1.35, 8.7), (0.0, 10.1)], s * 2.15 - 0.09, s * 2.15 + 0.09, "planks_red", axis="X")
-    B.roof_gable(b, "Body", "shingle", "X", 1.45, -2.6, 2.6, 8.65, 1.55, 0.45, 3, thick=0.2, barge="trim_cream", kit_wood="Body")
+        k.prism([(-1.35, 8.7), (1.35, 8.7), (0.0, 10.1)], s * 2.15 - 0.09, s * 2.15 + 0.09, gable, axis="X")
+    B.roof_gable(b, "Body", roof, "X", 1.45, -2.6, 2.6, 8.65, 1.55, 0.45, 3, thick=0.2, barge=barge, kit_wood="Body")
+
+
+def well_farm(b):
+    """Tier 1."""
+    k = b.k("Body")
+    well_ring(k, "stone_warm")
+    windlass(k)
+    gable_well(b, k, "timber_v", "timber", "planks_red", "shingle", "trim_cream")
+
+
+def well_brick(b):
+    """Tier 2: red brick with a stone coping, white posts and a terracotta roof."""
+    k = b.k("Body")
+    well_ring(k, "brick")
+    hoop(k, 2.3, 3.04, 0.5, "trim_cream", 0.03)
+    hoop(k, 2.34, 0.0, 0.5, "stone_warm", 0.03)
+    windlass(k)
+    k.cyl(0.4, 0.08, (-0.75, 0, 6.4), "timber", sides=12, axis="X", r2=0.62)
+    k.cyl(0.62, 0.08, (0.67, 0, 6.4), "timber", sides=12, axis="X", r2=0.4)
+    gable_well(b, k, "trim_white", "trim_white", "door_green", "tile_terra", "trim_white")
+    k.lathe([(0.0, 0.0), (0.16, 0.0), (0.12, 0.14), (0.24, 0.32), (0.0, 0.62)], 8, "brass", at=(0, 0, 10.2))
+
+
+def well_copper(b):
+    """Tier 3: slate stone strapped with copper, a flywheel to turn the rope faster, slate roof."""
+    k = b.k("Body")
+    well_ring(k, "stone")
+    for z in (0.95, 2.35):
+        hoop(k, 2.1, z, 0.3, "copper")
+        for i in range(10):
+            a = 2 * math.pi * (i + 0.5) / 10
+            k.lathe([(0.0, 0.0), (0.1, 0.0), (0.06, 0.07), (0.0, 0.08)], 6, "copper",
+                    M=Matrix.Translation((2.17 * math.cos(a), 2.17 * math.sin(a), z + 0.15)) @ Matrix.Rotation(a, 4, "Z")
+                    @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    windlass(k, drum="metal", half=2.3, iron="copper")
+    flywheel(k, -2.42, 6.4, 1.15, "copper")
+    gable_well(b, k, "metal", "metal", "door_blue", "tile_slate", "copper", metal="copper")
+    k.lathe([(0.0, 0.0), (0.16, 0.0), (0.1, 0.2), (0.1, 0.4), (0.0, 0.75)], 8, "copper", at=(0, 0, 10.2))
+
+
+def pavilion(k, column, dome, trim, cap_z, prof, n=20):
+    """Four columns under a ring beam and a round roof, for the two best tiers."""
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        x, y = 1.9 * math.cos(a), 1.9 * math.sin(a)
+        k.lathe([(0.36, 0.0), (0.36, 0.16), (0.27, 0.26), (0.24, 0.34), (0.21, cap_z - 3.95), (0.26, cap_z - 3.85), (0.36, cap_z - 3.7),
+                 (0.36, cap_z - 3.5)], 12, column, at=(x, y, 3.5))
+        for z in (3.76, cap_z - 0.44):
+            k.lathe([(0.2, 0.0), (0.3, 0.0), (0.3, 0.12), (0.2, 0.12)], 12, trim, at=(x, y, z), closed=True)
+    k.lathe([(1.55, cap_z), (2.2, cap_z), (2.2, cap_z + 0.34), (2.31, cap_z + 0.42), (2.31, cap_z + 0.56), (1.55, cap_z + 0.56)], n, column,
+            closed=True, rot=math.pi / n)
+    k.lathe([(2.24, cap_z + 0.5)] + prof, n, dome, rot=math.pi / n)
+
+
+def well_marble(b):
+    """Tier 4: a white marble pavilion under a blue tiled cone, trimmed in gold."""
+    k = b.k("Body")
+    well_ring(k, "marble")
+    hoop(k, 2.3, 3.12, 0.16, "gold", 0.05)
+    hoop(k, 2.1, 0.74, 0.14, "gold", 0.05)
+    for i in range(10):                                          # carved pilasters round the drum
+        a = 2 * math.pi * i / 10
+        k.box((0.16, 0.42, 1.75), key="marble", bevel=0.05, M=Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((2.1, 0, 1.95)))
+    windlass(k, z=6.1, drum="marble", iron="gold", half=1.55)
+    for s in (-1, 1):                                            # the axle hangs from the ring beam
+        k.box((0.2, 0.34, 2.0), (s * 1.62, 0, 6.85), "gold", 0.04)
+    pavilion(k, "marble", "roof_blue", "gold", 7.7, [(1.95, 8.5), (1.35, 9.15), (0.75, 9.8), (0.3, 10.25), (0.0, 10.3)])
+    k.lathe([(0.0, 0.0), (0.32, 0.0), (0.2, 0.14), (0.12, 0.26), (0.27, 0.5), (0.2, 0.7), (0.0, 0.85)], 12, "gold", at=(0, 0, 10.12))
+
+
+def well_golden(b):
+    """Tier 5: walnut panels in a golden drum, golden columns and a ribbed golden dome with gems."""
+    k = b.k("Body")
+    well_ring(k, "gold")
+    for i in range(10):
+        a = 2 * math.pi * (i + 0.5) / 10
+        R = Matrix.Rotation(a, 4, "Z")
+        k.box((0.14, 0.92, 1.5), key="walnut_v", bevel=0.05, M=R @ Matrix.Translation((2.06, 0, 1.85)))
+        k.lathe([(0.24, 0.0), (0.24, 0.08), (0.0, 0.2)], 6, "ruby" if i % 2 else "sapphire",
+                M=R @ Matrix.Translation((2.12, 0, 1.85)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    windlass(k, z=6.1, drum="walnut", iron="gold", half=1.55)
+    for s in (-1, 1):
+        k.box((0.2, 0.34, 2.0), (s * 1.62, 0, 6.85), "gold", 0.04)
+    dome = [(2.12 * math.cos(math.radians(d)), 8.2 + 2.0 * math.sin(math.radians(d))) for d in (4, 18, 34, 50, 66, 80)] + [(0.0, 10.2)]
+    pavilion(k, "gold", "gold", "walnut", 7.7, dome)
+    for i in range(10):                                          # ribs over the dome
+        a = 2 * math.pi * i / 10
+        k.tube([(1.02 * r * math.cos(a), 1.02 * r * math.sin(a), z + 0.02) for r, z in dome[:-1]], 0.085, "walnut", sides=6)
+    for i in range(4):
+        a = i * math.pi / 2
+        k.lathe([(0.3, 0.0), (0.3, 0.08), (0.0, 0.22)], 6, "ruby",
+                M=Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((2.18, 0, 7.92)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    k.lathe([(0.0, 0.0), (0.34, 0.0), (0.2, 0.12), (0.12, 0.24)], 12, "gold", at=(0, 0, 10.12), caps=False)
+    k.lathe([(0.0, 0.0), (0.28, 0.26), (0.0, 0.62)], 6, "sapphire", at=(0, 0, 10.3))
 
 
 # name: (builder, texture size)
@@ -264,8 +383,13 @@ ASSETS = {
     "Trough_Marble": (trough_marble, 1024),
     "Bucket_Plastic": (bucket_plastic, 512),
     "Well_Farm": (well_farm, 1024),
+    "Well_Brick": (well_brick, 1024),
+    "Well_Copper": (well_copper, 1024),
+    "Well_Marble": (well_marble, 1024),
+    "Well_Golden": (well_golden, 1024),
 }
 TROUGHS = [n for n in ASSETS if n.startswith("Trough_")]
+WELLS = [n for n in ASSETS if n.startswith("Well_")]  # by tier, as in Water.WELLS
 
 
 def build(name):
@@ -326,12 +450,12 @@ def preview_troughs():
 
 def preview_well():
     SA.clear_scene()
-    SA.setup_preview_scene((1200, 700), 16)
+    SA.setup_preview_scene((1700, 700), 16)
     bpy.context.scene.render.threads = 4
-    place("Well_Farm", -2.5, 0, yaw=0.35)
-    place("Bucket_Plastic", 3.0, -3.0, yaw=0.4, scale=1.0)
-    B.figure(4.6, 0.5)
-    SA.render(os.path.join(SA.PREV, "well_bucket.png"), (3.5, -19, 12.0), (1.2, 0, 4.6), 30)
+    for i, n in enumerate(WELLS):
+        place(n, (i - 2) * 7.6, 0, yaw=0.35)
+    B.figure(-19.5, 0)
+    SA.render(os.path.join(SA.PREV, "well_tiers.png"), (0, -46, 17), (-1.0, 0, 5.0), 44)
 
 
 def main():

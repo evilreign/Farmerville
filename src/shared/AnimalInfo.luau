@@ -38,8 +38,9 @@ export type Needs = {
 	foodPerHour: number,
 	-- Seconds until it can be harvested. The same at every size.
 	growSeconds: number,
-	-- The item it produces (Config/Goods.luau).
-	product: string,
+	-- The item it produces (Config/Goods.luau), or nil for a species that has none
+	-- yet: it can't be collected from, and nothing about an item is shown for it.
+	product: string?,
 }
 
 type Base = {
@@ -174,6 +175,47 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
 	},
+	-- Jungle, Zone 6
+	KomodoDragon = {
+		space = 18,
+		maxWater = 90,
+		maxFood = 120,
+		waterPerHour = 26,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Anaconda = {
+		space = 18,
+		maxWater = 100,
+		maxFood = 120,
+		waterPerHour = 28,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Gorilla = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 160,
+		waterPerHour = 38,
+		foodPerHour = 32,
+		growSeconds = 65 * 60,
+	},
+	Jaguar = {
+		space = 20,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 65 * 60,
+	},
+	Tiger = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 160,
+		waterPerHour = 40,
+		foodPerHour = 32,
+		growSeconds = 75 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -182,6 +224,11 @@ AnimalInfo.LABELS = {
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Tree Frog",
+} :: { [string]: string }
+
+-- Species whose id runs two words together.
+AnimalInfo.SPECIES_NAMES = {
+	KomodoDragon = "Komodo Dragon",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
@@ -265,7 +312,7 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 		waterPerHour = round1(base.waterPerHour * size),
 		foodPerHour = round1(base.foodPerHour * size),
 		growSeconds = base.growSeconds,
-		product = if good then good.name else "Nothing",
+		product = if good then good.name else nil,
 	}
 end
 
