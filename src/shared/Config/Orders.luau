@@ -65,6 +65,12 @@ Orders.SPECIES_PRICE = {
 	Horse = 3800,
 	Ostrich = 3900,
 	Buffalo = 4200,
+	-- Zone 6
+	KomodoDragon = 165000,
+	Anaconda = 170000,
+	Gorilla = 180000,
+	Jaguar = 185000,
+	Tiger = 210000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

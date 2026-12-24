@@ -24,6 +24,11 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Komodo dragon | `KomodoDragon_Grey`, `KomodoDragon_Olive`, `KomodoDragon_Sand`, `KomodoDragon_Black` | `KomodoDragon_<Clip>` |
+| Anaconda | `Anaconda_Green`, `Anaconda_Yellow`, `Anaconda_Red`, `Anaconda_White` | `Anaconda_<Clip>` |
+| Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
+| Jaguar | `Jaguar_Golden`, `Jaguar_Black`, `Jaguar_White`, `Jaguar_Red` | `Jaguar_<Clip>` |
+| Tiger | `Tiger_Orange`, `Tiger_White`, `Tiger_Golden`, `Tiger_Black` | `Tiger_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -83,6 +88,17 @@ The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters 
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
 `assets/blender/race_chickens.py` makes them.
+
+### The jungle animals of Zone 6
+
+Komodo dragon, anaconda, gorilla, jaguar and tiger: 20 files in `assets/Animals/` and 45 in
+`assets/Animals/Clips/`. Import and sort them like the others; nothing that is already in has to be
+imported again. The items they give are a separate pack, `assets/Goods/FarmPack_GoodsZone6.glb`
+([ASSETS.md](ASSETS.md), "What the animals give").
+
+The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
+forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
+and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 
 ### See them move
 
@@ -271,6 +287,9 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # rabbit.py, the small birds need bird_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
+# Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
+# big_cat.py), name their own roots, and take --draft for a quick look without exporting.
+/tmp/bvenv/bin/python assets/blender/tiger.py --preview
 ```
 
 Each generator rebuilds its textures, variant and clip files and previews,

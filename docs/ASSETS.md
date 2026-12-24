@@ -239,7 +239,11 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
 
-Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
+The Zone 6 animals' items are a pack of their own, `assets/Goods/FarmPack_GoodsZone6.glb`: a dragon
+scale, a snake skin, jungle bananas, jaguar whiskers and tiger fur. Import and sort it the same way.
+
+Until then simple shapes stand in. The scripts are `assets/blender/animal_items.py` and
+`animal_items_zone6.py`.
 
 ## The players' fences and gates
 

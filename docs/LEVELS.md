@@ -53,6 +53,8 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 1 | 53 | The Donkey, the Emu and the Cow |
 | 2 | 76 | The Horse |
 | 3 | 99 | The Ostrich and the Buffalo |
+| 5 | 145 | The Komodo dragon; the rest of Zone 6 is hard |
+| 6 | 168 | All of Zone 6 |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.

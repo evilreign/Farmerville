@@ -68,6 +68,12 @@ add("buffalo_hair", "Tuft of Hair", "Buffalo", "bison", "BuffaloHair", "tuft", r
 add("rabbit_hair", "Tuft of Hair", "Rabbit", "rabbits", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
 add("truffle", "Truffle", "Pig", "pigs", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "frogs", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
+-- Jungle, Zone 6
+add("komodo_scale", "Dragon Scale", "KomodoDragon", "komodo dragons", "KomodoScale", "feather", rgb(96, 140, 118), "Tough as a shield, with a golden edge.")
+add("snake_skin", "Snake Skin", "Anaconda", "anacondas", "SnakeSkin", "ball", rgb(122, 162, 62), "Shed in one piece and neatly rolled up.")
+add("gorilla_banana", "Jungle Bananas", "Gorilla", "gorillas", "GorillaBanana", "ball", rgb(246, 200, 62), "Hand-picked by an expert.")
+add("jaguar_whisker", "Jaguar Whiskers", "Jaguar", "jaguars", "JaguarWhisker", "tuft", rgb(226, 160, 72), "They fell out by themselves. Nobody pulled.")
+add("tiger_fur", "Tiger Fur", "Tiger", "tigers", "TigerFur", "ball", rgb(240, 138, 52), "A soft striped ball. The tiger wants it back.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

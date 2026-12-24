@@ -174,6 +174,47 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
 	},
+	-- Jungle, Zone 6
+	KomodoDragon = {
+		space = 18,
+		maxWater = 90,
+		maxFood = 120,
+		waterPerHour = 26,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Anaconda = {
+		space = 18,
+		maxWater = 100,
+		maxFood = 120,
+		waterPerHour = 28,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Gorilla = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 160,
+		waterPerHour = 38,
+		foodPerHour = 32,
+		growSeconds = 65 * 60,
+	},
+	Jaguar = {
+		space = 20,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 65 * 60,
+	},
+	Tiger = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 160,
+		waterPerHour = 40,
+		foodPerHour = 32,
+		growSeconds = 75 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -182,6 +223,11 @@ AnimalInfo.LABELS = {
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Tree Frog",
+} :: { [string]: string }
+
+-- Species whose id runs two words together.
+AnimalInfo.SPECIES_NAMES = {
+	KomodoDragon = "Komodo Dragon",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.

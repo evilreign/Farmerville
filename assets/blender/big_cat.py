@@ -319,6 +319,7 @@ class BigCat(Z.Animal):
 		def ears(L, R=None):
 			b["EarL"], b["EarR"] = (L, None), (R or L, None)
 		if clip == "Idle":
+			s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph)) - math.sin(TAU * ph)  # starts at the stand, like Startle
 			br = s(3)
 			b["Spine"] = (Rx(0.7 * br), None)
 			b["Chest"] = (Rx(0.5 * br), v(0, 0, 0.012 * br))
@@ -393,6 +394,14 @@ class BigCat(Z.Animal):
 			ears(Rx(22 + 3 * br) @ Ry(-14), Rx(22 + 3 * br) @ Ry(14))
 			tail(Rx(14 + 2 * sway), Rx(8), Rz(5 * sway) @ Rx(-3), Rz(8 * s(1, -0.1)) @ Rx(-26))
 		return b
+
+	def gait_target(self, clip, g, leg, t, P):
+		F, th = super().gait_target(clip, g, leg, t, P)
+		s = ((t - g["phase"][leg["key"]]) % 1.0 - g["duty"]) / (1 - g["duty"])
+		if s > 0:  # the swing clears the toes and the heel
+			sole = F.z - leg["fet"].z * math.cos(th) + min(0.47 * math.sin(th), -0.17 * math.sin(th)) * self.K
+			F.z += max(0.0, 0.07 * self.K * min(1.0, 6 * s, 6 * (1 - s)) - sole)
+		return F, th
 
 	def leg_target(self, clip, t, f, key, leg, P):
 		k = self.K
