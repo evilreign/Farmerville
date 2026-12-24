@@ -36,12 +36,12 @@ export type PlayerState = {
 	barnTier: number,
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
+	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
-	goods: { [string]: number }, -- Goods key -> count
 	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
@@ -90,12 +90,12 @@ State.current = {
 	barnTier = 1,
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
+	goods = {},
 	tickets = {},
 	ticketsOnSale = {},
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
-	goods = {},
 	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
@@ -123,6 +123,7 @@ local function sanitize(raw: any): PlayerState
 			items = if type(rotation.items) == "table" then rotation.items else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
+		goods = if type(s.goods) == "table" then s.goods else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
@@ -131,7 +132,6 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
-		goods = if type(s.goods) == "table" then s.goods else {},
 		orders = {
 			window = tonumber(orders.window) or -1,
 			endsAt = tonumber(orders.endsAt) or 0,

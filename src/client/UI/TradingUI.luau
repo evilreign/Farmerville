@@ -17,6 +17,7 @@ local Good = require(Shared.Models.Good)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AnimalCard = require(script.Parent.AnimalCard)
 local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local Notifications = require(script.Parent.Notifications)
@@ -33,6 +34,7 @@ local rgb = Color3.fromRGB
 
 local MENU, BOARD = "Trading menu", "Order board"
 local COLUMNS = 5
+local NOTES_HEIGHT = 474 -- two rows of notes with three items each
 local PAPER_TOP, PAPER_BOTTOM = rgb(255, 246, 222), rgb(240, 222, 184)
 local PAPER_EDGE = rgb(176, 136, 88)
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
@@ -105,7 +107,7 @@ local function picture(parent: Instance, win: any, key: string, size: number, pr
 	opts.group = win.group
 	opts.Size = UDim2.fromOffset(size, size)
 	opts.spin = opts.spin == true
-	opts.pitch = 14
+	opts.yaw, opts.pitch = 24, 16
 	return Viewport.create(parent, function()
 		return Good.build(key)
 	end, opts)
@@ -310,6 +312,11 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 				})
 				picture(button, win, key, 60, { Position = UDim2.fromOffset(6, 2) })
 				local badge = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), ZIndex = 4, Parent = button })
+				local _, class = Goods.parse(key)
+				if class then
+					local colors = AnimalCard.CLASS_COLORS[class]
+					C.pill(class, colors[1], colors[2], { Name = "SizeClass", Position = UDim2.fromOffset(-2, -2), ZIndex = 4, Parent = button })
+				end
 				tile = { button = button, api = api, count = badge:FindFirstChild("Text") :: TextLabel }
 				tiles[key] = tile
 			end
@@ -361,7 +368,17 @@ function TradingUI.openOrders(anchor: BasePart?)
 			local clock = C.woodPill("", { Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 22), textSize = 17, ZIndex = 2, Parent = board })
 			local clockText = clock:FindFirstChild("Text") :: TextLabel
 
-			local notes = C.frame({ Name = "Notes", Position = UDim2.fromOffset(28, 66), Size = UDim2.new(1, -56, 1, -66 - 148), Parent = board })
+			-- The notes keep their height; on a small screen they scroll.
+			local pane = C.scroll({
+				Name = "Pane",
+				Position = UDim2.fromOffset(28, 64),
+				Size = UDim2.new(1, -56, 1, -64 - 148),
+				CanvasSize = UDim2.fromOffset(0, NOTES_HEIGHT),
+				AutomaticCanvasSize = Enum.AutomaticSize.None,
+				ScrollBarImageColor3 = Colors.woodEdge,
+				Parent = board,
+			})
+			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, 0, 0, NOTES_HEIGHT), Parent = pane })
 			local refreshNotes: { () -> () } = {}
 			local shownWindow: number? = nil
 			local function refresh()

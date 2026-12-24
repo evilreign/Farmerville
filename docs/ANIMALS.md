@@ -206,6 +206,20 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 
 Click one of your animals for its panel.
 
+## What they give
+
+Every species gives one good, listed in `src/shared/Config/Goods.luau`: the only place to
+change a name, a description or which animal gives what. The growing time is `growSeconds` in
+`src/shared/AnimalInfo.luau`.
+
+- An animal on the farm that is ready shows its good over its head. Its owner walks up and
+  presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.
+- A big, huge or gigantic animal gives a good of its own size half the time
+  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`).
+- Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
+  in the player's hand.
+- To test without waiting: Admin > **Animals ready to collect**.
+
 ## Why they are cheap
 
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg

@@ -35,8 +35,8 @@ Six average rounds on each tier go from 1 to 100, without boots or lassos:
 | 5 | 3,500 | 34 | 87 |
 | 6 | 5,500 | 44 | 100 |
 
-All ten upgrades cost 25,000, which is what a new player starts with, because
-nothing in the game pays coins yet.
+All ten upgrades cost 25,000, which is what a new player starts with. Coins come
+from orders and selling ([ORDERS.md](ORDERS.md)).
 
 The animals' stats (`Animals.SPECIES`) use the same scale:
 
@@ -54,7 +54,7 @@ first time they load (`Levels.clean`).
 
 - Server: `src/server/Services/LevelService.luau` (`award`, `info`,
   `addTrainingBoost`, `earnCoins`). Anything that pays a player for playing goes
-  through `earnCoins`, or it misses the rebirth bonus. Nothing does yet.
+  through `earnCoins`, or it misses the rebirth bonus. `OrderService` does.
 - Client: `State.current.levels` and `State.current.rebirth`; the HUD pills are
   `src/client/UI/LevelBars.luau`.
 - `src/client/LevelUp.luau` plays the celebration. It waits while the player's
