@@ -351,6 +351,7 @@ function WaterService.troughs(player: any): { any }
 				uid = uid,
 				x = rec.x,
 				z = rec.z,
+				y = rec.y or 0, -- plot-local height: 5 or more is a barn loft
 				yaw = rec.yaw,
 				sizeX = info.size.X,
 				sizeZ = info.size.Z,
