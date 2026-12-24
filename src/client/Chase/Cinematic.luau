@@ -1544,22 +1544,28 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = filter
-	local function hideScenery(from: Vector3, to: Vector3)
+	-- Low shots: hide small props (grass tufts, flowers, fence bits) between
+	-- the camera and what it frames. The box covers the view, not just the
+	-- line of sight: as wide and tall as the lens sees at the subject.
+	local function hideScenery(from: Vector3, to: Vector3, fovDeg: number, aspect: number)
 		local d = to - from
 		local len = d.Magnitude
 		if len < 0.1 then
 			return
 		end
-		local width = math.clamp(len * 0.35, 1.5, 12)
+		local tanY = math.tan(math.rad(fovDeg) * 0.5)
+		local tall = math.clamp(2 * len * tanY, 1.5, 24)
+		local width = math.clamp(tall * math.max(aspect, 1), 1.5, 40)
 		local box = CFrame.lookAt(from:Lerp(to, 0.5), to)
 		local ok, parts = pcall(function()
-			return workspace:GetPartBoundsInBox(box, Vector3.new(width, width, len + 1), overlap)
+			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, len + 1), overlap)
 		end)
 		if not ok then
 			return
 		end
-		-- Not the ground: anything whose top is below the sight line stays.
-		local lineBottom = math.min(from.Y, to.Y) - 0.05
+		-- Not the ground: anything whose top stays below the lower part of
+		-- the subject (and the camera) is left alone.
+		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
 		for _, part in parts :: { BasePart } do
 			local top = part.Position.Y + part.Size.Magnitude * 0.5
 			if hidden[part] == nil and not part:IsA("Terrain") and part.Size.Magnitude < 25 and part.Transparency < 1 and top > lineBottom and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
@@ -1958,7 +1964,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local low = active ~= nil and active.low == true
 		pos = resolveCollision(b.anchor, pos, dt, if low then TUNING.collision.lowClearance else TUNING.collision.groundClearance)
 		if low then
-			hideScenery(pos, b.focus)
+			hideScenery(pos, b.focus, fov, c.aspect)
 		else
 			showScenery()
 		end
