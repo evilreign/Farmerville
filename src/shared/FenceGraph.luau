@@ -428,6 +428,8 @@ function FenceGraph.build(segments: { any })
 		faces = faces,
 		heFace = heFace,
 		edgeIds = edgeIds,
+		edgeA = edgeA, -- the vertices half-edge 2e - 1 runs from and to
+		edgeB = edgeB,
 		segEdges = segEdges,
 		outerOf = outerOf,
 		parentFace = parentFace,

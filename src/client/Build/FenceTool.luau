@@ -309,7 +309,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		self.setLabel("Move to draw the fence")
 		return
 	end
-	local n = math.ceil(length / SECTION - 1e-6)
+	local n = math.ceil(length / SECTION - 1e-3)
 	local len = length / n
 	self.sections = n
 	self.sectionLength = len
@@ -398,7 +398,7 @@ function FenceTool:click()
 	local delta = b - a
 	local length = Vector2.new(delta.X, delta.Z).Magnitude
 	if length >= 1 then
-		local n = math.ceil(length / SECTION - 1e-6)
+		local n = math.ceil(length / SECTION - 1e-3)
 		local dir = Vector3.new(delta.X, 0, delta.Z).Unit
 		for i = 1, n do
 			ys[i] = self:groundAt(a + dir * (length / n * (i - 0.5)))
@@ -416,7 +416,7 @@ function FenceTool:click()
 		if closed then
 			-- the pen is closed: stop chaining
 			self:endChain()
-			notify("Pen closed! Click a fence section to see its size.", "success")
+			notify("Pen closed! It has a gate, so you can walk in and out.", "success")
 		else
 			self.start = b
 			self.startMarker.CFrame = CFrame.new(b + Vector3.new(0, 0.4, 0))

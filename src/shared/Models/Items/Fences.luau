@@ -1,4 +1,5 @@
--- Fence builders: six tiers of straight fence runs.
+-- Fence builders: six tiers of straight fence runs, built from parts. They stand in until
+-- the Blender fences are imported (Models/FenceMesh.luau).
 --
 -- fences[itemId](model, length, height, rng) builds ONE straight run along local X
 -- from -length/2 to +length/2, centred on Z = 0, base at Y = 0, no thicker than
@@ -13,6 +14,7 @@
 -- the two sections meeting at a joint draw identical overlapping posts.
 
 local Build = require(script.Parent.Parent.Parent.Util.Build)
+local FenceMesh = require(script.Parent.Parent.FenceMesh)
 
 local MAT = Enum.Material
 local rgb = Color3.fromRGB
@@ -917,4 +919,55 @@ fences.fence_t6 = function(model: Model, length: number, height: number, rng: Ra
 	end
 end
 
-return { fences = fences }
+---------------------------------------------------------------------------
+-- Gates. Turns a finished run into a gate: everything between the two posts makes way for
+-- two leaves in the fence's own colours.
+---------------------------------------------------------------------------
+type Look = { frame: Color3, fill: Color3, metal: Color3, material: Enum.Material, slats: number }
+local GATE_LOOKS: { Look } = {
+	{ frame = rgb(112, 84, 58), fill = rgb(160, 128, 94), metal = rgb(70, 74, 80), material = MAT.Wood, slats = 0 },
+	{ frame = rgb(84, 116, 80), fill = rgb(236, 226, 204), metal = rgb(70, 74, 80), material = MAT.Wood, slats = 0.36 },
+	{ frame = rgb(92, 68, 48), fill = rgb(150, 116, 82), metal = rgb(70, 62, 56), material = MAT.Wood, slats = 0.5 },
+	{ frame = rgb(46, 46, 50), fill = rgb(46, 46, 50), metal = rgb(78, 52, 104), material = MAT.Metal, slats = 0.12 },
+	{ frame = rgb(212, 168, 78), fill = rgb(40, 40, 46), metal = rgb(212, 168, 78), material = MAT.Metal, slats = 0.12 },
+	{ frame = rgb(214, 208, 228), fill = rgb(110, 230, 255), metal = rgb(255, 140, 220), material = MAT.Neon, slats = 0.1 },
+}
+local POST_REACH = 0.4 -- a post's parts are centred this close to the end of the run
+
+local function gate(model: Model, tier: number, length: number, height: number, opens: number)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and math.abs(math.abs(d.CFrame.Position.X) - length / 2) > POST_REACH then
+			d:Destroy()
+		end
+	end
+	local look = GATE_LOOKS[tier]
+	local top = height * 0.86
+	local frame = FenceMesh.gateFrame(model)
+	for _, side in { -1, 1 } do
+		local leaf, hinge, width = FenceMesh.leaf(frame, tier, length, height, side, opens)
+		local middle = hinge - side * width / 2
+		local function piece(name: string, x: number, y: number, size: Vector3, color: Color3, material: Enum.Material?, roll: number?)
+			Build.part({ Name = name, Size = size, CFrame = CFrame.new(x, y, 0) * CFrame.Angles(0, 0, roll or 0), Color = color, Material = material or look.material, decor = true, Parent = leaf })
+		end
+		local solid = if look.material == MAT.Neon then MAT.Metal else look.material
+		for _, e in { -1, 1 } do
+			piece("Stile", middle + e * (width / 2 - 0.12), 0.25 + (top - 0.25) / 2, Vector3.new(0.24, top - 0.25, 0.26), look.frame, solid)
+		end
+		local rails = if look.slats == 0 then { 0.6, 1.8, 3, top - 0.3 } else { 0.7, top - 0.6 }
+		for _, y in rails do
+			piece("Rail", middle, y, Vector3.new(width - 0.24, 0.3, 0.2), if look.slats == 0 then look.fill else look.frame, solid)
+		end
+		if look.slats > 0 then
+			for _, x in spread(width - 0.5, math.max(0.56, look.slats * 1.15)) do
+				piece("Slat", middle + x, 0.3 + (top - 0.3) / 2, Vector3.new(look.slats, top - 0.3, 0.12), look.fill)
+			end
+		end
+		if solid == MAT.Wood then
+			local rise, run = rails[#rails] - rails[1], math.max(0.1, width - 0.4)
+			piece("Brace", middle, (rails[1] + rails[#rails]) / 2, Vector3.new(math.sqrt(rise * rise + run * run), 0.26, 0.24), look.frame, solid, -side * math.atan2(rise, run))
+		end
+		piece("Latch", hinge - side * (width - 0.12), 2.5, Vector3.new(0.3, 0.45, 0.34), look.metal, MAT.Metal)
+	end
+end
+
+return { fences = fences, gate = gate }

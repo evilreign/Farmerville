@@ -1,7 +1,7 @@
 --!strict
--- The gates in the barns' doorways: a prompt opens or closes one for everyone,
+-- The gates in the barns' doorways and in the players' fences: a prompt opens or closes one for everyone,
 -- and it closes by itself after a while. Animals never go through a doorway
--- (BarnPen), so an open gate lets nothing out.
+-- (BarnPen) or a fence (PlotService.fencesOf), so an open gate lets nothing out.
 --
 -- The server only keeps the attribute Open on the gate and lets players
 -- through; src/client/BarnGates.luau swings the leaves.
@@ -74,7 +74,7 @@ local function add(inst: Instance)
 	spot.Parent = anchor
 	spot.WorldPosition = box.Position
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Barn gate"
+	prompt.ObjectText = (model:GetAttribute("Label") :: string?) or "Barn gate"
 	prompt.ActionText = "Open"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
@@ -95,13 +95,13 @@ function BarnGateService.start()
 	for _, inst in CollectionService:GetTagged(BarnGate.TAG) do
 		add(inst)
 	end
-	-- A moved barn starts with its gates closed.
+	-- A moved barn or fence starts with its gates closed.
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		local id = PlotService.getPlotId(player)
 		local state = id and PlotService.getPlotState(id)
-		if state and state.barn then
+		if state then
 			for model in gates do
-				if model:IsDescendantOf(state.barn) then
+				if model:IsDescendantOf(state.model) then
 					setOpen(model, false)
 				end
 			end
