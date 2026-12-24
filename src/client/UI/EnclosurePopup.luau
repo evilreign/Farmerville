@@ -1,4 +1,6 @@
--- Pop-up card shown when a fence section or a barn is clicked: how much space it gives.
+-- The hanging sign shown when a fence section or a barn is clicked: how many Sq Ft
+-- it gives. A painted name board with a Bubble roped under it, both exactly as big
+-- as their words.
 --   EnclosurePopup.show(fenceModel, screenPosition?)   screenPosition in viewport pixels
 --   EnclosurePopup.showBarn(barnModel, screenPosition?)
 --   EnclosurePopup.hide()
@@ -7,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Bubble = require(script.Parent.Bubble)
 local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
@@ -26,7 +29,8 @@ local root: Frame? = nil
 local current: { maid: any, card: Frame, uid: string }? = nil
 local requestSerial = 0
 
-local CARD_W = 320
+local MAX_WIDTH = 300 -- longer lines wrap
+local ROPE = Color3.fromRGB(214, 180, 120)
 local PEN_GREEN = Color3.fromRGB(140, 230, 110)
 
 local function ensureScreen()
@@ -106,46 +110,19 @@ function EnclosurePopup.isOpen(): boolean
 	return current ~= nil
 end
 
-local function line(parent: Instance, text: string, opts: { [string]: any }): TextLabel
-	return C.label({
-		Name = opts.Name or "Line",
-		Text = text,
-		FontFace = opts.font or Fonts.bodyBold,
-		TextSize = opts.size or 16,
-		TextColor3 = opts.color or Colors.text,
-		TextXAlignment = opts.align or Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		RichText = opts.rich == true,
-		LayoutOrder = opts.order or 0,
-		Parent = parent,
-	})
+-- Fence and tier names go into rich text.
+local function plain(text: string): string
+	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
 end
 
-local function hex(c: Color3): string
-	return Theme.hex(c)
+local function sized(text: string, size: number, color: Color3?): string
+	return string.format("<font size=\"%d\" color=\"%s\">%s</font>", size, Theme.hex(color or Colors.woodText), text)
 end
 
--- Status pill colours: soft tint background, dark readable text.
-local STATUS = {
-	measuring = { bg = Colors.inset, fg = Colors.textDim, stroke = Colors.line },
-	error = { bg = Colors.coralSoft, fg = Colors.coralDeep, stroke = Colors.coral },
-	enclosed = { bg = Colors.leafSoft, fg = Colors.leafDeep, stroke = Colors.leaf },
-	open = { bg = Colors.skySoft, fg = Colors.skyDeep, stroke = Colors.sky },
-}
-
-local function paintStatus(pill: Frame, kind: string, text: string)
-	local st = STATUS[kind] or STATUS.measuring
-	pill.BackgroundColor3 = st.bg
-	local stroke = pill:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = st.stroke
-	end
-	local label = pill:FindFirstChild("Text") :: TextLabel?
-	if label then
-		label.Text = text
-		label.TextColor3 = st.fg
-	end
+-- "126 Sq Ft", large.
+local function bigArea(units: number): string
+	local number, unit = string.match(Util.sqFt(units), "^(%S+) (.+)$")
+	return sized(number :: string, 42) .. sized(" " .. (unit :: string), 24)
 end
 
 -- Top of the usable screen in the popup's (full-screen, UI-scaled) space:
@@ -158,63 +135,87 @@ local function safeTop(scale: number): number
 	return inset.Y / math.max(scale, 0.01) + 10
 end
 
--- An empty card near the click. It closes on its X or a click anywhere else.
-local function openCard(uid: string, screenPosition: Vector2?): (any, Frame, Frame)
+type Sign = { maid: any, setTitle: (text: string, style: string) -> (), setText: (string) -> () }
+
+-- A sign near the click. It closes on its X or a click anywhere else.
+local function openSign(uid: string, screenPosition: Vector2?, title: string, style: string, text: string): Sign
 	ensureScreen()
 	EnclosurePopup.hide()
 	requestSerial += 1
 	local maid = Maid.new()
 
-	-- position near the cursor, kept on screen
-	local s = C.currentScale
-	local viewport = Vector2.new(1280, 760)
-	pcall(function()
-		local camera = workspace.CurrentCamera
-		if camera then
-			viewport = camera.ViewportSize
-		end
-	end)
-	local virtualSize = viewport / s
-	local pos = (screenPosition or viewport / 2) / s
-	local top = safeTop(s)
-	local x = math.clamp(pos.X + 24, 12, math.max(12, virtualSize.X - CARD_W - 12))
-	local y = math.clamp(pos.Y - 60, top, math.max(top, virtualSize.Y - 350))
-
-	local holder, body = C.panel({
+	local holder = C.frame({
 		Name = "EnclosureCard",
-		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(CARD_W, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		style = "card",
-		shadowStrength = 1.3,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.new(),
+		Active = true,
 		Parent = root,
 	})
 	maid:give(holder)
+	Theme.list(holder, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Center)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.85
 	scale.Parent = holder
 	Theme.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
-	Theme.padding(body, 14, 16, 16, 16)
-	Theme.list(body, Enum.FillDirection.Vertical, 6)
 
-	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body })
-	local statusPill = C.pill("MEASURING...", Colors.inset, Colors.textDim, { textSize = 14, stroke = Colors.line, Parent = header })
-	local close = C.closeButton(header, function()
-		EnclosurePopup.hide()
-	end)
-	close.Size = UDim2.fromOffset(30, 30)
-	close.TextSize = 18
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, 0, 0, -2)
-
-	local content = C.frame({
-		Name = "Content",
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+	-- the name board, with a nail at each end
+	local board = C.frame({ Name = "Board", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.new(), LayoutOrder = 1, Parent = holder })
+	Theme.woodSign(board, 10, style)
+	Theme.padding(board, 6, 10, 6, 10)
+	Theme.list(board, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	for _, order in { 1, 3 } do
+		local nail = C.frame({ Name = "Nail", Size = UDim2.fromOffset(6, 6), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, LayoutOrder = order, Parent = board })
+		Theme.corner(nail, 999)
+	end
+	local titleLabel = C.label({
+		Name = "Title",
+		Text = title,
+		FontFace = Fonts.western,
+		TextSize = 19,
+		TextColor3 = Colors.woodText,
+		TextWrapped = false,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.new(),
 		LayoutOrder = 2,
-		Parent = body,
+		Parent = board,
 	})
-	Theme.list(content, Enum.FillDirection.Vertical, 6)
+
+	-- two ropes down to the lower board
+	local ropes = C.frame({ Name = "Ropes", Size = UDim2.fromOffset(84, 14), LayoutOrder = 2, Parent = holder })
+	for _, x in { 0, 1 } do
+		local rope = C.frame({ Name = "Rope", AnchorPoint = Vector2.new(x, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.new(0, 5, 1, 0), BackgroundTransparency = 0, BackgroundColor3 = ROPE, Parent = ropes })
+		Theme.stroke(rope, Colors.woodEdge, 1.5, 0)
+	end
+
+	-- The X hangs on the lower board's corner. Its spot in the row has no width,
+	-- so the boards stay centred and the size stays that of the words.
+	local row = C.frame({ Name = "Row", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.new(), LayoutOrder = 3, Parent = holder })
+	Theme.list(row, Enum.FillDirection.Horizontal, 0)
+	local bubble = Bubble.create({ Name = "Words", text = text, richText = true, maxWidth = MAX_WIDTH, align = Enum.TextXAlignment.Center, LayoutOrder = 1, Parent = row })
+	local corner = C.frame({ Name = "Corner", Size = UDim2.new(), LayoutOrder = 2, ZIndex = 2, Parent = row })
+	local close = C.closeButton(corner, function()
+		EnclosurePopup.hide()
+	end, true)
+	close.Size = UDim2.fromOffset(28, 28)
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.fromOffset(2, 0)
+
+	-- Next to the click, and kept on the screen whatever size the words make it.
+	local function place()
+		local s = C.currentScale
+		local camera = workspace.CurrentCamera
+		local viewport = if camera then camera.ViewportSize else Vector2.new(1280, 760)
+		local area = viewport / s
+		local at = (screenPosition or viewport / 2) / s
+		local size = holder.AbsoluteSize / s
+		local top = safeTop(s)
+		holder.Position = UDim2.fromOffset(
+			math.clamp(at.X + 24, 12, math.max(12, area.X - size.X - 28)),
+			math.clamp(at.Y - 60, top, math.max(top, area.Y - size.Y - 12))
+		)
+	end
+	maid:give(holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	place()
 
 	current = { maid = maid, card = holder, uid = uid }
 
@@ -225,7 +226,7 @@ local function openCard(uid: string, screenPosition: Vector2?): (any, Frame, Fra
 			return
 		end
 		local p = Vector2.new(input.Position.X, input.Position.Y)
-		local ap, as = body.AbsolutePosition, body.AbsoluteSize
+		local ap, as = holder.AbsolutePosition, holder.AbsoluteSize
 		-- input positions for the mouse exclude the top bar inset; the popup screen ignores it
 		local guiInset = Vector2.zero
 		pcall(function()
@@ -239,7 +240,14 @@ local function openCard(uid: string, screenPosition: Vector2?): (any, Frame, Fra
 		end
 	end))
 
-	return maid, content, statusPill
+	return {
+		maid = maid,
+		setTitle = function(newTitle: string, newStyle: string)
+			titleLabel.Text = newTitle
+			Theme.paintSign(board, newStyle)
+		end,
+		setText = bubble.setText,
+	}
 end
 
 local function outline(maid: any, model: Model, color: Color3): SelectionBox
@@ -254,46 +262,14 @@ local function outline(maid: any, model: Model, color: Color3): SelectionBox
 	return box
 end
 
--- "126 space", large.
-local function bigSpace(content: Frame, units: number)
-	local big = C.frame({ Name = "Big", Size = UDim2.new(1, 0, 0, 62), LayoutOrder = 1, Parent = content })
-	Theme.list(big, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
-	C.label({
-		Name = "Units",
-		Text = Util.round1(units),
-		FontFace = Fonts.numberHeavy,
-		TextSize = 56,
-		TextColor3 = Colors.text,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 62),
-		TextWrapped = false,
-		LayoutOrder = 1,
-		Parent = big,
-	})
-	C.label({
-		Name = "UnitsLabel",
-		Text = "space",
-		FontFace = Fonts.heading,
-		TextSize = 24,
-		TextColor3 = Colors.textDim,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 46),
-		TextWrapped = false,
-		LayoutOrder = 2,
-		Parent = big,
-	})
-end
-
 function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	local tier = Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
 	if not tier then
 		return
 	end
-	local maid, content, statusPill = openCard(BarnPen.KEY, screenPosition)
-	outline(maid, barn, PEN_GREEN)
-	paintStatus(statusPill, "enclosed", "BARN")
-	bigSpace(content, Progression.areaToUnits(BarnPen.area(tier)))
-	line(content, string.format("%s (tier %d)", tier.name, tier.tier), { size = 17, order = 2 })
+	local words = bigArea(Progression.areaToUnits(BarnPen.area(tier))) .. string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
+	local sign = openSign(BarnPen.KEY, screenPosition, "Barn", "woodOn", words)
+	outline(sign.maid, barn, PEN_GREEN)
 end
 
 function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
@@ -301,11 +277,10 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	if type(uid) ~= "string" then
 		return
 	end
-	local maid, content, statusPill = openCard(uid, screenPosition)
-	local mySerial = requestSerial
 	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
-	line(content, if item then item.name else "Fence", { font = Fonts.heading, size = 18, order = 1 })
-	line(content, "Measuring the pen...", { color = Colors.textDim, order = 2 })
+	local sign = openSign(uid, screenPosition, if item then item.name else "Fence", "wood", "Measuring the pen...")
+	local maid = sign.maid
+	local mySerial = requestSerial
 
 	local sections = EnclosurePopup.connectedSections(fence)
 	local boxes = {}
@@ -318,39 +293,28 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		if mySerial ~= requestSerial or not current or current.maid ~= maid then
 			return
 		end
-		for _, child in content:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
 		if not result.ok then
-			paintStatus(statusPill, "error", "ERROR")
-			line(content, result.error or "Couldn't measure this fence.", { color = Colors.coralDeep, order = 1 })
+			sign.setTitle("Fence", "woodOff")
+			sign.setText(plain(result.error or "Couldn't measure this fence."))
 			return
 		end
 		local fenceName = if type(result.fenceName) == "string" then result.fenceName elseif item then item.name else "Fence"
 		local supports = if type(result.supportsRarity) == "string" then result.supportsRarity else "Common"
-		local rarityInfo = Rarity.get(supports)
+		local rarityName = Rarity.get(supports).name
 
 		if result.enclosed then
-			paintStatus(statusPill, "enclosed", "ENCLOSED PEN")
-			bigSpace(content, tonumber(result.units) or 0)
 			-- Only the pen's space and what it can hold (owner's request).
-			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font>", hex(C.rarityTextColor(rarityInfo.name, Colors.card)), rarityInfo.name), { rich = true, size = 17, order = 2 })
+			sign.setTitle("Enclosed Pen", "woodOn")
+			local color = C.rarityTextColor(rarityName, Theme.ButtonStyles.wood.bottom)
+			sign.setText(bigArea(tonumber(result.units) or 0) .. string.format("\nHolds up to <font color=\"%s\">%s</font>", Theme.hex(color), rarityName))
 			for _, box in boxes do
 				box.Color3 = PEN_GREEN
 				box.SurfaceColor3 = PEN_GREEN
 			end
 		else
-			paintStatus(statusPill, "open", "OPEN FENCE")
-			line(content, fenceName, { font = Fonts.heading, size = 18, order = 1 })
-			line(content, "Not a closed pen yet - connect the ends to enclose an area.", { order = 2 })
-			line(content, string.format("This run has %d section%s. Tip: in build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s"), {
-				font = Fonts.body,
-				size = 14,
-				color = Colors.textDim,
-				order = 3,
-			})
+			sign.setTitle("Open Fence", "wood")
+			local sectionCount = string.format("%d section%s joined so far. In build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s")
+			sign.setText(sized(plain(fenceName), 19) .. "\nNot a closed pen yet. Connect the ends to enclose an area.\n" .. sized(sectionCount, 14, Colors.woodTextDim))
 		end
 	end)
 end

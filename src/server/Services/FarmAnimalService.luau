@@ -579,7 +579,7 @@ local function place(player: any, payload: any): any
 		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
 		local need = infoOf(rec).space
 		if need > free + 0.05 then
-			return Net.fail(string.format("%s needs %.4g space, and %s has %.4g left.", rec.name, need, if indoors then "your barn" else "this pen", free))
+			return Net.fail(string.format("%s needs %.4g Sq Ft, and %s has %.4g Sq Ft left.", rec.name, need, if indoors then "your barn" else "this pen", free))
 		end
 	elseif payload.confirmed ~= true then
 		return { ok = true, noStateChange = true, needsConfirm = true }

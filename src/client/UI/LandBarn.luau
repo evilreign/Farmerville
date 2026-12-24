@@ -145,7 +145,7 @@ local function farmView(win, parent: Instance)
 	local landSize = C.statRow(land, "Current size", 4)
 	local landUnits = C.statRow(land, "Usable area", 5)
 	local landNext = C.statRow(land, "Next expansion", 6)
-	local landNextUnits = C.statRow(land, "Extra space", 7)
+	local landNextUnits = C.statRow(land, "Extra area", 7)
 	local landBottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 8, Parent = land })
 	local _, landPrice = C.price(0, { textSize = 20, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = landBottom })
 	local landBusy = false
@@ -205,8 +205,8 @@ local function farmView(win, parent: Instance)
 		LayoutOrder = 1,
 		Parent = nowBox,
 	})
-	C.label({ Name = "SpaceTitle", Text = "Space for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
-	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, TextColor3 = Colors.text, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
+	C.label({ Name = "SpaceTitle", Text = "Room for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
+	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, RichText = true, TextColor3 = Colors.text, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
 	local nextSpace = C.statRow(nowBox, "After upgrade", 4)
 	local barnSize = C.statRow(nowBox, "Barn size", 5)
 
@@ -260,15 +260,15 @@ local function farmView(win, parent: Instance)
 		setLandPips(s.landTier)
 		local curFrac = landTier.size / maxSize
 		currentSquare.Size = UDim2.fromScale(curFrac, curFrac)
-		landSize.Text = string.format("%d x %d studs", landTier.size, landTier.size)
-		landUnits.Text = Util.commas(Progression.areaToUnits(landTier.size * landTier.size)) .. " units"
+		landSize.Text = Util.feet(landTier.size, landTier.size)
+		landUnits.Text = Util.sqFt(Progression.areaToUnits(landTier.size * landTier.size))
 		if nextLand then
 			local nf = nextLand.size / maxSize
 			nextSquare.Size = UDim2.fromScale(nf, nf)
 			nextSquare.Visible = true
 			nextStroke.Enabled = true
-			landNext.Text = string.format("%d x %d studs", nextLand.size, nextLand.size)
-			landNextUnits.Text = "+" .. Util.commas(Progression.areaToUnits(nextLand.size * nextLand.size - landTier.size * landTier.size)) .. " units"
+			landNext.Text = Util.feet(nextLand.size, nextLand.size)
+			landNextUnits.Text = "+" .. Util.sqFt(Progression.areaToUnits(nextLand.size * nextLand.size - landTier.size * landTier.size))
 			local affordable = s.coins >= nextLand.cost
 			landPrice.set(nextLand.cost, affordable)
 			landPrice.frame.Visible = true
@@ -291,8 +291,8 @@ local function farmView(win, parent: Instance)
 		setBarnPips(s.barnTier)
 		local space = Progression.areaToUnits(BarnPen.area(barnTier))
 		barnName.Text = string.format("Tier %d: %s", barnTier.tier, barnTier.name)
-		barnSize.Text = string.format("%d x %d", barnTier.width, barnTier.depth)
-		barnSpace.Text = Util.round1(space)
+		barnSize.Text = Util.feet(barnTier.width, barnTier.depth)
+		barnSpace.Text = Util.round1(space) .. "<font size=\"22\"> Sq Ft</font>"
 		nextSpace.Text = "-"
 
 		local shownTier = if nextBarn then nextBarn.tier else barnTier.tier
@@ -314,12 +314,11 @@ local function farmView(win, parent: Instance)
 				then string.format("<font color=\"%s\">Land tier %d needed - done</font>", Theme.hex(Colors.leafDeep), nextBarn.minLandTier)
 				else string.format("<font color=\"%s\">Needs land tier %d (you have %d)</font>", Theme.hex(Colors.coralDeep), nextBarn.minLandTier, s.landTier)
 			local after = Progression.areaToUnits(BarnPen.area(nextBarn))
-			nextSpace.Text = string.format("%s (+%s)", Util.round1(after), Util.round1(after - space))
+			nextSpace.Text = Util.sqFt(after)
 			nextStats.Text = string.format(
-				"%d x %d  |  %s space for animals\n%s",
-				nextBarn.width,
-				nextBarn.depth,
-				Util.round1(after),
+				"%s  |  %s for animals\n%s",
+				Util.feet(nextBarn.width, nextBarn.depth),
+				Util.sqFt(after),
 				requirement
 			)
 			local affordable = s.coins >= nextBarn.cost
@@ -349,7 +348,7 @@ local function farmView(win, parent: Instance)
 		landBusy = false
 		landApi.setBusy(false)
 		if result.ok then
-			Notifications.show("Your land has grown! New space is ready to build on.", "success")
+			Notifications.show("Your land has grown! New ground is ready to build on.", "success")
 		end
 		refresh()
 	end)
