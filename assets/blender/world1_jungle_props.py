@@ -323,14 +323,14 @@ def cliff_a(s):
 
 
 def cliff_b(s):
-    """Steep limestone towers, waisted by water, each with its own cap of trees."""
-    k, rng = s.k, s.rng
-    n = 9
+    """Steep towers of stacked blocks, each with its own cap of trees."""
+    rng = s.rng
     for x, y, r, h in ((-9.4, 0.6, 5.4, 24), (0.4, 2.0, 6.2, 31), (9.6, 0.4, 5.6, 26.5), (-4.6, -4.2, 3.6, 13), (5.6, -4.8, 3.2, 9.5)):
-        j = [rng.uniform(0.85, 1.12) for _ in range(n)]
-        ph = rng.uniform(0, 1)
-        ring = lambda q, z: [V(x + math.cos(TAU * i / n + ph) * r * q * j[i], y + math.sin(TAU * i / n + ph) * r * q * j[(i + 3) % n], z * h + (0.9 * math.sin(i * 2.3) if 0 < z < 1 else 0)) for i in range(n)]
-        k.loft([ring(1.05, 0), ring(0.80, 0.13), ring(0.98, 0.34), ring(1.04, 0.52), ring(0.88, 0.72), ring(0.92, 0.84), ring(0.62, 0.97), ring(0.3, 1.0)], "jrock", bevel=0.0)
+        yaw = rng.uniform(-0.3, 0.3)                             # two or three great blocks, set back a little as they climb
+        cuts = (0, 0.42, 0.76, 1.0) if h > 20 else (0, 0.6, 1.0)
+        for i, (lo, hi) in enumerate(zip(cuts, cuts[1:])):
+            w = r * (2.05 - 0.24 * i)
+            s.rock((w, w * 0.95, (hi - lo) * h + 1.4), (x + rng.uniform(-0.4, 0.4) * (i > 0), y + 0.3 * i, max(0, lo * h - 1.0)), "jrock", yaw=yaw + rng.uniform(-0.25, 0.25) * (i > 0), bevel=0.08)
         q = r * 0.62
         s.g.puff((x, y - 0.6, h + q * 0.25), (q * 1.35, q * 1.2, q * 0.8), 3.8, 1.0)
         if r > 5:
