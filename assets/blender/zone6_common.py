@@ -1357,7 +1357,11 @@ class Animal:
 		render(out("scale"))
 		render_setup((320, 240), 10)
 		arm, acts = self.load(files[0], (0, 0, 0), 0)
-		poser = lambda clip, f: pose_at(arm, acts[clip], f)
+
+		def poser(clip, f):
+			for pb in arm.pose.bones:  # Squint keys only the lids: the rest stands
+				pb.matrix_basis = Matrix.Identity(4)
+			pose_at(arm, acts[clip], f)
 		quarter = lambda clip: [int(self.CLIPS[clip] * k / 4) for k in range(4)]
 		self.sheet([("side", c, f) for c in ("Walk", "Run", "Graze", "Idle") for f in quarter(c)], 320, 240, 4, out("motion"), poser)
 		self.sheet([(v, c, f) for c, fs, v in self.ACTION for f in fs], 320, 240, 5, out("action"), poser)
