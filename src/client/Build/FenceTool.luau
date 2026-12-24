@@ -36,8 +36,8 @@ end
 
 local LABEL_TEXT = Theme.Colors.text
 local LABEL_BAD = Theme.Colors.coralDeep
-local HEX_FAINT = Theme.hex(Theme.Colors.textFaint)
-local HEX_BAD = Theme.hex(Theme.Colors.coralDeep)
+local HEX_FAINT = Theme.hex(Theme.Colors.woodTextDim)
+local HEX_BAD = Theme.hex(Theme.Colors.woodBad)
 
 local function marker(color: Color3, size: number): Part
 	local p = Instance.new("Part")

@@ -43,6 +43,8 @@ local function dismiss(toast: Frame)
 		for _, d in body:GetDescendants() do
 			if d:IsA("TextLabel") then
 				Theme.tween(d, 0.25, { TextTransparency = 1 })
+			elseif d:IsA("UIStroke") then
+				Theme.tween(d, 0.25, { Transparency = 1 })
 			end
 		end
 		Theme.tween(body, 0.25, { BackgroundTransparency = 1 })

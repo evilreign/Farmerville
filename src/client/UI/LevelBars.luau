@@ -25,12 +25,9 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 		Name = name,
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		LayoutOrder = order,
-		BackgroundColor3 = Colors.panel,
-		BackgroundTransparency = 0.08,
 		Parent = parent,
 	})
-	Theme.corner(body, Theme.Radius.medium)
-	Theme.stroke(body, Colors.line, 1, 0)
+	Theme.woodSign(body, Theme.Radius.medium)
 	C.label({
 		Name = "Icon",
 		Text = icon,
@@ -43,9 +40,9 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 	local title = C.label({
 		Name = "Title",
 		Text = "",
-		FontFace = Fonts.bodyHeavy,
+		FontFace = Fonts.western,
 		TextSize = 15,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextWrapped = false,
 		Position = UDim2.fromOffset(36, 5),
 		Size = UDim2.new(1, -46, 0, 20),
@@ -56,7 +53,7 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false,
 		Position = UDim2.fromOffset(36, 5),
@@ -68,7 +65,7 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 		Position = UDim2.new(0, 36, 1, -14),
 		Size = UDim2.new(1, -46, 0, 7),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Colors.insetDeep,
+		BackgroundColor3 = Colors.woodGroove,
 		Parent = body,
 	})
 	Theme.corner(track, Theme.Radius.pill)
@@ -101,21 +98,21 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 			token += 1
 			local mine = token
 			count.Text = "+" .. Util.commas(shown) .. " XP"
-			count.TextColor3 = Colors.leafDeep
+			count.TextColor3 = Colors.woodGood
 			task.delay(GAIN_SHOWN, function()
 				if token == mine then
 					token = 0
 					shown = 0
 					local now = State.current.levels[string.lower(name)]
 					count.Text = progress(now)
-					count.TextColor3 = Colors.textDim
+					count.TextColor3 = Colors.woodTextDim
 				end
 			end)
 		elseif token == 0 or (old and info.level < old.level) then
 			token = 0
 			shown = 0
 			count.Text = plain
-			count.TextColor3 = Colors.textDim
+			count.TextColor3 = Colors.woodTextDim
 		end
 	end
 end
@@ -125,7 +122,7 @@ function LevelBars.mount(parent: Instance, layoutOrder: number)
 	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	local setSpeed = pill(row, "👟", "Speed", Colors.sky, 1)
 	local setStrength = pill(row, "💪", "Strength", Colors.coral, 2)
-	local star = C.pill("", Colors.goldSoft, Colors.goldDeep, { textSize = 15, LayoutOrder = 3 })
+	local star = C.woodPill("", { Name = "Rebirths", textSize = 15, LayoutOrder = 3 })
 	star.Visible = false
 	star.Parent = row
 	local starText = star:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel

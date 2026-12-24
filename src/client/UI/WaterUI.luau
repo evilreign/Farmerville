@@ -7,7 +7,6 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Bubble = require(script.Parent.Bubble)
 local Window = require(script.Parent.Window)
@@ -18,7 +17,6 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Water = require(Shared.Config.Water)
 
 local WaterUI = {}
-local Colors = Theme.Colors
 
 local HOVER_INTERVAL = 0.1
 local TAP_SECONDS = 3
@@ -89,10 +87,9 @@ end
 
 local function startBucketPill(player: Player)
 	local _, root = C.screen("FV_Bucket", 12)
-	local pill = C.pill("", Colors.skySoft, Colors.skyDeep, {
+	local pill = C.woodPill("", {
 		Name = "BucketPill",
 		textSize = 18,
-		stroke = Colors.sky,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -84), -- above the hotbar
 		Parent = root,

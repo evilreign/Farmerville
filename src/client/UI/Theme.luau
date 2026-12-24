@@ -51,6 +51,13 @@ Theme.Colors = {
 	goldSoft = Color3.fromRGB(254, 244, 214),
 	-- tiny wood accents only
 	woodAccent = Color3.fromRGB(176, 128, 86),
+	-- words on a wooden sign (Theme.woodSign)
+	woodText = Color3.fromRGB(0, 0, 0),
+	woodTextDim = Color3.fromRGB(64, 36, 14),
+	woodGood = Color3.fromRGB(10, 62, 16),
+	woodBad = Color3.fromRGB(108, 12, 4),
+	woodEdge = Color3.fromRGB(92, 54, 28),
+	woodGroove = Color3.fromRGB(104, 64, 34),
 	-- misc
 	shadow = Color3.fromRGB(34, 48, 62),
 	dim = Color3.fromRGB(28, 40, 52),
@@ -76,6 +83,8 @@ Theme.Fonts = {
 	number = Font.new(family("Montserrat"), Enum.FontWeight.Bold),
 	numberHeavy = Font.new(family("Montserrat"), Enum.FontWeight.ExtraBold),
 }
+
+Theme.Fonts.western = Font.new(family("Merriweather"), Enum.FontWeight.Bold) -- wooden signs
 
 -- Minimum text sizes at UIScale 1.
 Theme.TextSize = {
@@ -130,10 +139,51 @@ Theme.ButtonStyles = {
 		stroke = Color3.fromRGB(166, 172, 164),
 	},
 }
+---------------------------------------------------------------------------
+-- Wooden signs: the look of the side buttons and of every coin, level and
+-- text bubble on the screen. The planks are drawn with the gradient alone (no
+-- images, no extra frames), so they fit a bubble of any size and rounding.
+--   C.button({ style = "wood" })   also "woodOn" (painted green), "woodOff" (painted red)
+--   Theme.woodSign(frame, radius)  a wooden background for any frame
+---------------------------------------------------------------------------
+-- Top to bottom: a lit top edge, grain lines, and a groove between planks at
+-- each height in `grooves`.
+local function planks(top: Color3, bottom: Color3, grooves: { number }): ColorSequence
+	local dark = Color3.new(0, 0, 0)
+	local function at(t: number): Color3
+		return top:Lerp(bottom, t)
+	end
+	local points = { ColorSequenceKeypoint.new(0, top:Lerp(Color3.new(1, 1, 1), 0.35)), ColorSequenceKeypoint.new(0.06, top) }
+	local lines = { { 0.24, 0.08 }, { 0.76, 0.08 } }
+	for _, t in grooves do
+		table.insert(lines, { t, 0.32 })
+	end
+	table.sort(lines, function(a, b)
+		return a[1] < b[1]
+	end)
+	for _, line in lines do
+		local t, depth = line[1], line[2]
+		table.insert(points, ColorSequenceKeypoint.new(t - 0.015, at(t)))
+		table.insert(points, ColorSequenceKeypoint.new(t, at(t):Lerp(dark, depth)))
+		table.insert(points, ColorSequenceKeypoint.new(t + 0.02, at(t)))
+	end
+	table.insert(points, ColorSequenceKeypoint.new(1, bottom))
+	return ColorSequence.new(points)
+end
+
+local WOOD_TOP, WOOD_BOTTOM = Color3.fromRGB(230, 186, 128), Color3.fromRGB(200, 150, 96)
+local WOOD_SIGN = planks(WOOD_TOP, WOOD_BOTTOM, {})
+
+local function woodStyle(top: Color3, bottom: Color3, stroke: Color3)
+	return { top = top, bottom = bottom, stroke = stroke, thickness = 2.5, planks = planks(top, bottom, { 0.52 }) }
+end
+Theme.ButtonStyles.wood = woodStyle(WOOD_TOP, WOOD_BOTTOM, Theme.Colors.woodEdge)
+Theme.ButtonStyles.woodOn = woodStyle(Color3.fromRGB(158, 214, 122), Color3.fromRGB(118, 182, 88), Color3.fromRGB(52, 92, 36))
+Theme.ButtonStyles.woodOff = woodStyle(Color3.fromRGB(246, 140, 116), Color3.fromRGB(226, 106, 84), Color3.fromRGB(122, 40, 26))
+
 -- aliases used across the UI
 Theme.ButtonStyles.success = Theme.ButtonStyles.primary
 Theme.ButtonStyles.blue = Theme.ButtonStyles.secondary
-Theme.ButtonStyles.wood = Theme.ButtonStyles.neutral
 
 ---------------------------------------------------------------------------
 -- Colour maths
@@ -312,6 +362,20 @@ function Theme.frostedPanel(frame: GuiObject, radius: number?)
 		{ 1, Theme.Colors.panelBottom },
 	}, 90)
 	Theme.stroke(frame, Theme.Colors.white, 1.5, 0.15)
+end
+
+-- A wooden sign, matching the "wood" buttons. Put Colors.woodText (or
+-- woodTextDim, woodGood, woodBad) on it.
+function Theme.woodSign(frame: GuiObject, radius: number?)
+	frame.BackgroundColor3 = Theme.Colors.white
+	frame.BackgroundTransparency = 0
+	frame.BorderSizePixel = 0
+	Theme.corner(frame, radius or Theme.Radius.medium)
+	local g = Instance.new("UIGradient")
+	g.Color = WOOD_SIGN
+	g.Rotation = 90
+	g.Parent = frame
+	Theme.stroke(frame, Theme.Colors.woodEdge, 2.5, 0)
 end
 
 -- Solid white card (shop items, inventory slots), sits on a frosted panel.
