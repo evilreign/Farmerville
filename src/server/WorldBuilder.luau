@@ -23,7 +23,7 @@
 --     Market   (Folder of Folders of object Models)
 --     Portal   (Folder: the portal and ticket booth of every world)
 --     UpgradeShops (Folder: the upgrade shop and the training shop)
---     Training (Folder: the stump pits and the race track; World/Training.luau)
+--     Training (Folder: the strength yard and the race track; World/Training.luau)
 --     World1   (Folder: the hub and meadow valley, 5000 studs east; World/World1.luau)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --
@@ -50,7 +50,7 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-22 r15 (training grounds, upgrade shop and training shop)"
+WorldBuilder.VERSION = "2026-12-24 r16 (race course that changes with your upgrades)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).

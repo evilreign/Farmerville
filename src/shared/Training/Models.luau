@@ -104,12 +104,14 @@ local STANDIN = { Boost = "Corn", Arch = "ArchSpeed", Roller = "Roller", DecorA 
 
 function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instance?): Model?
 	local theme = Themes[tier]
-	if tier == 1 then
-		return if string.sub(piece, 1, 5) == "Decor" then nil else Models.spawn(FARM[piece] or piece, cframe, nil, parent)
-	end
 	local template = Assets.get("World1", "W1_Race_" .. theme.key .. "_" .. piece)
 	local model: Model
-	if template then
+	if tier == 1 then
+		if string.sub(piece, 1, 5) == "Decor" then
+			return nil
+		end
+		model = Models.spawn(FARM[piece] or piece, cframe, nil, nil)
+	elseif template then
 		model = Assets.spawn(template, cframe * CFrame.Angles(0, math.pi, 0), nil, nil)
 	else
 		model = Models.spawn(STANDIN[piece] or piece, cframe, if piece == "DecorA" then 2.2 else 1, nil)
@@ -123,7 +125,7 @@ function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instan
 		if d:IsA("BasePart") then
 			d.CanCollide = false
 			d.CanTouch = false
-			if d.Name == "Glow" then
+			if d.Name == "Glow" and tier > 1 then
 				local skin = d:FindFirstChildOfClass("SurfaceAppearance")
 				if skin then
 					skin:Destroy()
@@ -137,6 +139,9 @@ function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instan
 			end
 		end
 	end
+	-- Imported or not, moving it later puts its base where the new pivot is.
+	model.PrimaryPart = nil
+	model.WorldPivot = cframe
 	model.Parent = parent
 	return model
 end
