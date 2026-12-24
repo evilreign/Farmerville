@@ -66,7 +66,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 2.5 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -212,7 +212,9 @@ local TUNING = {
 -- Shot lists per variant.
 local INTRO_NOTICE = { "noticeOTS", "noticeProfile" }
 local INTRO_BOLT = { "boltPassby", "boltRear" }
-local INTRO_LAUNCH = { "launchHeels", "launchFront" }
+-- Only the heel cam: launchFront looks back at the player, so for its whole
+-- length (and the blend into the run) the camera faced against the travel.
+local INTRO_LAUNCH = { "launchHeels" }
 local CHASE_ROTATIONS = {
 	{ "heels", "wide", "shoulder", "drone", "charge", "track", "heels", "front" },
 	{ "track", "heels", "drone", "shoulder", "wide", "charge", "heels", "front" },
@@ -499,7 +501,7 @@ end
 -- the player runs off the bottom of the frame (a giant's middle is far above
 -- them).
 local function chaseAim(c: Ctx, up: number): Vector3
-	local y = math.min(c.ac.Y + c.H * up, c.feet.Y + 3 + c.dist * 0.3)
+	local y = math.min(c.ac.Y + c.H * up, c.feet.Y + 2 + c.dist * 0.12)
 	return atY(c.ac, y)
 end
 
@@ -963,10 +965,10 @@ end
 
 -- What every tug shot keeps clear of the tug gauge: the player's head and
 -- chest, the animal's face and back (a giant's legs and belly).
-local function tugPoints(c: Ctx): { Vector3 }
+local function tugPoints(c: Ctx, withFace: boolean?): { Vector3 }
 	local chest = c.pEyes.Position - UP * (c.pFace.Y * 1.6)
 	local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.6)
-	if isGiant(c) then
+	if isGiant(c) and not withFace then
 		local legs = c.p:Lerp(c.ac, 0.6)
 		return { pTop, chest, atY(legs, c.feet.Y + 0.5), atY(legs, c.feet.Y + 6) }
 	end
@@ -983,14 +985,14 @@ SHOTS.tugWide = {
 			local axis = flat(c.ac - c.p, c.fwd)
 			local across = axis:Cross(UP)
 			local sd = if (o.pos - c.p):Dot(across) >= 0 then 1 else -1
-			local base = c.p:Lerp(c.ac, 0.2)
 			o.pos = atY(c.p + across * sd * 12 - axis * 2, c.feet.Y + 2.5)
-			o.look = atY(base, c.feet.Y + 4)
+			o.look = c.pEyes.Position:Lerp(c.aEyes.Position, 0.5)
 			o.fov = 60
 		end
 		-- Aim lower, so the player and the animal sit above the tug gauge.
 		o.look -= UP * ((o.pos - o.look).Magnitude * TUG_LIFT)
-		o.pos, o.fov = fitPoints(o.pos, o.look, o.fov, c.aspect, tugPoints(c), c.gaugeTop + 0.04, 0.9, 0.92, 64, true)
+		-- The giant's face too (the tug opens on this shot: not just its legs).
+		o.pos, o.fov = fitPoints(o.pos, o.look, o.fov, c.aspect, tugPoints(c, true), c.gaugeTop + 0.04, 0.9, 0.92, 70, true)
 		return o
 	end,
 }
@@ -1011,18 +1013,11 @@ SHOTS.tugShoulder = {
 		look -= UP * ((pos - look).Magnitude * TUG_LIFT)
 		if isGiant(c) then
 			-- Low behind the player, looking up the rope at the giant.
-			-- Low behind the player, looking up the rope at the giant's face:
-			-- the one tug shot that shows the giant's head.
+			-- Low behind the player, looking up the rope: the player big, the
+			-- giant towering out of the top (tugWide shows all of it).
 			local playerH = c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y
 			pos = atY(pos, c.feet.Y + playerH * 0.45)
-			local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.6)
-			local aFace = c.aEyes.Position
-			look = pTop:Lerp(aFace, 0.55)
-			local e2 = smootherstep(math.min(t / 1.2, 1))
-			local fov2 = lerp(k.fov[1], k.fov[2], e2)
-			local pts = { pTop, pTop - UP * (c.pFace.Y * 1.2), aFace + UP * (c.aFace.Y * 0.6), aFace - UP * (c.aFace.Y * 0.6) }
-			pos, fov2 = fitPoints(pos, look, fov2, c.aspect, pts, c.gaugeTop + 0.04, 0.9, 0.92, 78, true)
-			return out(pos, look, fov2, c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 60), s * math.rad(4))
+			look = atY(c.p + axis * 8, c.feet.Y + playerH * 0.75)
 		end
 		local e = smootherstep(math.min(t / 1.2, 1))
 		local fov = lerp(k.fov[1], k.fov[2], e)
@@ -2077,9 +2072,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 		camera.FieldOfView = fov
 		camera.Focus = CFrame.new(b.focus)
 
+		-- In the animal's close-up the player would stand between the camera
+		-- and the animal (the camera is just behind them): hide them for it.
+		local playerShown = if activeName == "eyesAnimal" then 1 else 0
 		for _, part in bodyParts do
-			if part.LocalTransparencyModifier ~= 0 then
-				part.LocalTransparencyModifier = 0
+			if part.LocalTransparencyModifier ~= playerShown then
+				part.LocalTransparencyModifier = playerShown
 			end
 		end
 
