@@ -92,7 +92,7 @@ plus any `Scene` or `Armature` models in Workspace.
 4. In the **Command Bar** (View tab, or Window > Command Bar) run:
 
    ```lua
-   require(game.ReplicatedStorage.Shared.Animals).sortImported()
+   require(game.ServerScriptService.Server.Fresh).sortImported()
    ```
 
    It splits each species into one model per colour (`Horse_Bay`,
@@ -296,6 +296,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
+- With no water left an animal grows its item at half speed (`AnimalInfo.DRY_GROWTH`) until it
+  drinks. It never dies or runs off from thirst. Its owner gets a message, at most one every
+  five minutes, and the panel says so. Hunger has no effect yet, because food isn't on sale.
 - Hunger, thirst and growing only run while the owner is in the game and the
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 
