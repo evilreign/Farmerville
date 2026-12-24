@@ -207,6 +207,11 @@ class EyedAnimal:
 				e = np.tile(look["iris"], (m.sum(), 1))
 				e = mix(e * 1.12, e * 0.72, smoothstep(-0.7, 0.8, u))  # lighter below, in the lid's shade above
 				e = mix(e, look["iris"] * 0.4, smoothstep(0.42, 0.2, f))
+				ray = np.arctan2(u, w)
+				ring = np.sqrt(u * u + w * w)
+				streak = 0.5 + 0.5 * np.sin(ray * 23 + 2 * np.sin(ray * 7)) * np.sin(ray * 11 + 1)
+				e = mix(e, np.minimum(e * 1.35 + 0.04, 1), 0.45 * streak * smoothstep(0.95, 0.5, ring))
+				e = mix(e, e * 0.35, smoothstep(0.74, 0.9, ring))  # the dark edge of the iris
 				k = look["size"]
 				pu, pw = {"round": (k, k), "tall": (k, k * 0.42), "wide": (k * 0.42, k)}[look["shape"]]
 				d = np.sqrt((u / pu) ** 2 + (w / pw) ** 2)
@@ -652,6 +657,49 @@ def share(parts, P, region, soft=0.05):
 	D = np.stack([p.sdf(P) for p in up], 1)
 	own = np.array([p.region == region for p in up])
 	return smoothstep(-soft, soft, D[:, ~own].min(1) - D[:, own].min(1))
+
+
+def noise(Q):
+	"""Smooth random numbers in space, 0 to 1, about one bump per unit."""
+	i = np.floor(Q).astype(np.int64)
+	f = Q - i
+	f = f * f * (3 - 2 * f)
+	out = np.zeros(len(Q))
+	for c in range(8):
+		o = np.array([c & 1, c >> 1 & 1, c >> 2 & 1])
+		k = (i + o) @ np.array([73856093, 19349663, 83492791])
+		k = (k ^ (k >> 13)) * 1274126177 & 0x7FFFFFFF
+		k = (k ^ (k >> 16)) & 0xFFFF
+		out += np.prod(np.where(o, f, 1 - f), 1) * k / 65535.0
+	return out
+
+
+def strokes(P, N, flow, length=0.2, width=0.03):
+	"""Hairs or feather barbs lying along `flow` (a direction for each point), about -1 to 1."""
+	d = flow - N * (flow * N).sum(1)[:, None]
+	d = d / np.maximum(_len(d), 1e-6)[:, None]
+	v = np.zeros(len(P))
+	for k in np.linspace(-0.5, 0.5, 9):  # noise smeared along the hair
+		v += noise((P + d * length * k) / width)
+	v = v / 9 - 0.5
+	return np.clip(v / 0.18, -1, 1)
+
+
+def fur(col, P, N, flow, amount=0.16, length=0.2, width=0.03):
+	"""A coat of hair: fine strands over broader locks, darker between them and pale at the tips."""
+	fine, lock = strokes(P, N, flow, length, width), strokes(P + 7.3, N, flow, length * 1.8, width * 2.6)
+	h = 0.6 * fine + 0.55 * lock
+	col = col * (1 + amount * h)[:, None]
+	return mix(col, np.minimum(col * 1.25 + 0.03, 1), amount * 1.6 * smoothstep(0.35, 0.9, h))
+
+
+def comb(region, P, face, body=(0, -1.0, -0.35), limb=(0, -0.25, -1.0)):
+	"""Which way the hair lies: back over the body, down the legs, and out from the middle of the face."""
+	d = np.tile(np.array(body, float), (len(P), 1))
+	d[np.isin(region, ["leg", "paw"])] = limb
+	head = np.isin(region, ["head", "ruff", "ear"])
+	d[head] = P[head] - np.asarray(face)
+	return d
 
 
 def light(col, N):

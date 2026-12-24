@@ -165,6 +165,11 @@ class TreeFrog(z4.EyedAnimal, frog.Frog):
 					col = mix(col, mark, 0.9 * leg * smoothstep(0.0, 0.2, f))
 				else:
 					col = mix(col, low, 0.8 * thigh)
+		# Skin: soft mottling, and fine grain on the belly and thighs.
+		wet = np.isin(region, ["torso", "head", "throat", "leg"])
+		mottle = 0.6 * z4.noise(P / 0.11) + 0.4 * z4.noise(P / 0.05) - 0.5
+		grain = z4.noise(P / 0.02) - 0.5
+		col = col * (1 + wet * (0.34 * mottle + 0.22 * grain * smoothstep(0.35, -0.2, nz)))[:, None]
 		# Lips: a soft pale line above the mouth.
 		lip = smoothstep(0.02, 0.0, np.abs(z - (MOUTH_Z + SLIT_H + 0.012))) * (region == "head") * smoothstep(0.32, 0.4, y)
 		col = mix(col, mix(col, rgb(255, 250, 226), 0.6), 0.55 * lip)
@@ -179,7 +184,7 @@ class TreeFrog(z4.EyedAnimal, frog.Frog):
 		col = np.where(feet[:, None], np.tile(foot_c, (n, 1)), col)
 		pad = {"RedEye": rgb(255, 162, 66), "Blue": rgb(120, 200, 250), "Golden": rgb(255, 214, 80), "Strawberry": rgb(96, 150, 240)}[variant]
 		col = np.where((region == "pad")[:, None], np.tile(pad, (n, 1)), col)
-		return z4.light(col, N)
+		return z4.light(np.clip(col, 0, 1), N)
 
 
 SP = TreeFrog()

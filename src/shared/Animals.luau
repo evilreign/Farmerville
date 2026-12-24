@@ -298,8 +298,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 90, strength = 110 },
-		eyes = { left = Vector3.new(-0.327, 0.831, 0.254), right = Vector3.new(0.327, 0.831, 0.254), radius = 0.100, restLeft = Vector3.new(-0.327, 0.412, -0.765), restRight = Vector3.new(0.327, 0.412, -0.765) },
-		neck = { centre = Vector3.new(0, -0.049, -0.018), axis = Vector3.new(0, 0.802, 0.598), radius = 0.457, noose = 0.503, restCentre = Vector3.new(0, -0.028, 0.045), restAxis = Vector3.new(0, 0.743, -0.669) },
+		eyes = { left = Vector3.new(-0.317, 0.811, 0.243), right = Vector3.new(0.317, 0.811, 0.243), radius = 0.088, restLeft = Vector3.new(-0.317, 0.397, -0.747), restRight = Vector3.new(0.317, 0.397, -0.747) },
+		neck = { centre = Vector3.new(0, -0.083, -0.035), axis = Vector3.new(0, 0.802, 0.598), radius = 0.462, noose = 0.508, restCentre = Vector3.new(0, -0.05, 0.075), restAxis = Vector3.new(0, 0.743, -0.669) },
 		clipIds = {},
 	},
 	Sloth = {
@@ -310,7 +310,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 84, strength = 116 },
 		eyes = { left = Vector3.new(-0.217, 0.661, 0.114), right = Vector3.new(0.217, 0.661, 0.114), radius = 0.078, restLeft = Vector3.new(-0.217, 0.228, -0.631), restRight = Vector3.new(0.217, 0.228, -0.631) },
-		neck = { centre = Vector3.new(0, -0.086, -0.004), axis = Vector3.new(0, 0.942, 0.337), radius = 0.358, noose = 0.394, restCentre = Vector3.new(0, -0.019, 0.084), restAxis = Vector3.new(0, 0.496, -0.868) },
+		neck = { centre = Vector3.new(0, -0.149, -0.028), axis = Vector3.new(0, 0.942, 0.337), radius = 0.393, noose = 0.432, restCentre = Vector3.new(0, -0.053, 0.141), restAxis = Vector3.new(0, 0.496, -0.868) },
 		clipIds = {},
 	},
 	Lemur = {
@@ -320,7 +320,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 120, strength = 98 },
-		eyes = { left = Vector3.new(-0.212, 0.527, 0.125), right = Vector3.new(0.212, 0.527, 0.125), radius = 0.094, restLeft = Vector3.new(-0.212, 0.249, -0.481), restRight = Vector3.new(0.212, 0.249, -0.481) },
+		eyes = { left = Vector3.new(-0.209, 0.522, 0.126), right = Vector3.new(0.209, 0.522, 0.126), radius = 0.088, restLeft = Vector3.new(-0.209, 0.249, -0.475), restRight = Vector3.new(0.209, 0.249, -0.475) },
 		neck = { centre = Vector3.new(0, -0.095, -0.042), axis = Vector3.new(0, 0.749, 0.662), radius = 0.246, noose = 0.271, restCentre = Vector3.new(0, -0.064, 0.082), restAxis = Vector3.new(0, 0.824, -0.567) },
 		clipIds = {},
 	},

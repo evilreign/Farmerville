@@ -101,7 +101,7 @@ class Lemur(z4.Walker):
 		return self.add_lid_bones(B)
 
 	def eyes(self):
-		return {s: ((sx * 0.165, 1.2, 2.18), (sx * 0.5, 0.85, 0.1), 0.094) for s, sx in SIDES.items()}
+		return {s: ((sx * 0.165, 1.2, 2.18), (sx * 0.5, 0.85, 0.1), 0.088) for s, sx in SIDES.items()}
 
 	def build_parts(self):
 		B = self.bone_table()
@@ -217,7 +217,7 @@ class Lemur(z4.Walker):
 		col = np.where((region == "ruff")[:, None], np.tile(ruff, (n, 1)), col)
 		for sx in (-1, 1):
 			# The dark patch, drawn down toward the cheek.
-			col = mix(col, c["patch"], head * (region == "head") * se((sx * 0.185, 1.2, 2.165), (0.145, 0.17, 0.15), 0.2))
+			col = mix(col, c["patch"], head * (region == "head") * se((sx * 0.185, 1.2, 2.165), (0.135, 0.17, 0.142), 0.16))
 		col = mix(col, c["muzzle"], (region == "head") * smoothstep(1.27, 1.37, y))
 		mouth = (region == "head") * se((0, 1.36, 1.945), (0.12, 0.13, 0.01), 0.6)
 		col = mix(col, c["muzzle"] * 0.5, 0.8 * mouth)
@@ -239,6 +239,9 @@ class Lemur(z4.Walker):
 				tc = mix(tc, rgb(246, 242, 234), smoothstep(0.86, 0.92, t))
 		col = np.where(tail[:, None], tc, col)
 		col = np.where((region == "paw")[:, None], np.tile(c["hand"], (n, 1)), col)
+		flow = z4.comb(region, P, (0, 1.5, 2.02))
+		flow[tail] = (0, -0.4, 1.0)
+		col = z4.fur(col, P, N, flow, 0.2, 0.17, 0.026)
 		col = z4.light(col, N)
 		col = np.where((region == "nose")[:, None], np.tile(rgb(26, 22, 26), (n, 1)), col)
 		return mix(col, z4.WHITE, 0.5 * (region == "nose") * se((-0.012, 1.565, 2.05), (0.02, 0.02, 0.014), 0.5))

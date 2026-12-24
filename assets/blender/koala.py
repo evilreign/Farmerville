@@ -16,6 +16,7 @@ Graze: sniffs down for a leaf, sits up with it in both hands and nibbles.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 
@@ -33,16 +34,16 @@ class Koala(z4.Walker):
 	VARIANTS = ["Grey", "Brown", "Cream", "Charcoal"]
 	VOXEL = 0.024
 	TARGET_TRIS = 2900
-	SIZE_RANGE = ((1.5, 2.3), (2.4, 3.2), (2.5, 3.1))
-	GRID_LO = (-1.15, -1.3, -0.04)
-	GRID_HI = (1.15, 1.85, 2.85)
+	SIZE_RANGE = ((1.5, 2.4), (2.4, 3.2), (2.5, 3.1))
+	GRID_LO = (-1.3, -1.3, -0.04)
+	GRID_HI = (1.3, 1.85, 2.85)
 	CAM_K = 1.35
 	LEG = 0.95
 	CONTACT = {"F": (-0.05, 0.3), "B": (-0.05, 0.36)}
 	MAXANG = {"F": 45, "B": 55}
 	HAND_AT = (0.16, 1.73, 1.2)
 	HAND_TURN = 112
-	A = dict(z4.Walker.A, roll=5.0, yaw=5.0, sway=0.05, sit=44.0, sit_drop=0.38, graze=(-13.0, -26.0, -20.0), hop=0.55, twist=8.0, pitch=10.0, sink=0.2)
+	A = dict(z4.Walker.A, roll=5.0, yaw=5.0, sway=0.05, sit=44.0, sit_drop=0.38, graze=(-13.0, -26.0, -20.0), hop=0.6, twist=8.0, pitch=10.0, sink=0.2)
 	BONE_ORDER = ["Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "EarL", "EarR"] + z4.Walker.LEGS
 	REQUIRED_BONES = list(BONE_ORDER)
 	GAITS = {
@@ -76,7 +77,7 @@ class Koala(z4.Walker):
 		return self.add_lid_bones(B)
 
 	def eyes(self):
-		return {s: ((sx * 0.285, 1.475, 1.9), (sx * 0.42, 0.9, 0.12), 0.1) for s, sx in SIDES.items()}
+		return {s: ((sx * 0.28, 1.468, 1.89), (sx * 0.42, 0.9, 0.08), 0.088) for s, sx in SIDES.items()}
 
 	def build_parts(self):
 		B = self.bone_table()
@@ -92,9 +93,9 @@ class Koala(z4.Walker):
 		add("rump", ball((0, -0.62, 0.98), (0.57, 0.5, 0.58)), 0.2, tw, "torso")
 		add("chest", ball((0, 0.4, 1.06), (0.53, 0.5, 0.55)), 0.2, tw, "torso")
 		add("scruff", cone((0, 0.45, 1.22), (0, 0.92, 1.6), 0.46, 0.42), 0.18, chain_w((0, 0.45, 1.22), (0, 0.92, 1.6), "Neck", "Chest", "Head", 0.6, 0.4), "torso")
-		add("skull", ball((0, 1.04, 1.8), (0.57, 0.5, 0.52)), 0.12, head_w, "head")
+		add("skull", ball((0, 1.04, 1.8), (0.53, 0.48, 0.49)), 0.12, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ball((sx * 0.28, 1.17, 1.62), (0.31, 0.32, 0.29)), 0.1, head_w, "head")
+			add("cheek" + s, ball((sx * 0.28, 1.17, 1.62), (0.28, 0.31, 0.27)), 0.1, head_w, "head")
 		add("muzzle", ball((0, 1.42, 1.6), (0.25, 0.21, 0.19)), 0.09, head_w, "head")
 		add("chin", ball((0, 1.36, 1.44), (0.17, 0.17, 0.09)), 0.06, head_w, "head")
 		add("nose", ball((0, 1.58, 1.76), (0.135, 0.1, 0.215)), 0.025, const_w(Head=1), "nose", tau=0.01)
@@ -105,13 +106,22 @@ class Koala(z4.Walker):
 				w = smoothstep(0.42, 0.6, P[:, 0] * sx + 0.35 * (P[:, 2] - 2.05))
 				return {ear: w, "Head": 1 - w}
 			add("ear" + s, ball((sx * 0.66, 0.98, 2.22), (0.34, 0.17, 0.34)), 0.05, ear_w, "ear", tau=0.015)
-			# Fluff: soft tufts round the rim.
-			for dx, dz, r in ((0.27, -0.2, 0.13), (0.36, 0.02, 0.12), (0.27, 0.22, 0.12), (0.1, -0.3, 0.12), (0.04, 0.32, 0.1)):
-				add("tuft" + s, ball((sx * (0.66 + dx), 1.0, 2.22 + dz), (r, 0.11, r)), 0.05, ear_w, "ear", tau=0.015)
+			# Long hair fringing the ear, and hanging from its lower edge.
+			for i in range(13):
+				q = math.radians(-122 + 18 * i)
+				u, w = math.cos(q), math.sin(q)
+				long = (0.11 if w < 0.2 else 0.07) + 0.05 * (i * 5 % 3) / 2
+				a = (sx * (0.66 + 0.26 * u), 1.0, 2.22 + 0.26 * w)
+				add("tuft" + s, cone(a, (sx * (0.66 + (0.3 + long) * u), 0.98, 2.2 + (0.3 + long) * w), 0.1, 0.045), 0.05, ear_w, "ear", tau=0.015)
+			# Cheek hair, swept back.
+			for y, z, dy, dz in ((0.98, 1.7, -0.22, -0.08), (0.98, 1.54, -0.2, -0.12)):
+				add("lock", cone((sx * 0.46, y, z), (sx * 0.55, y + dy, z + dz), 0.12, 0.05), 0.09, head_w, "head")
 			f, h = f"LegF{s}_", f"LegB{s}_"
 			sh, el, wr = B[f + "Upper"][0], B[f + "Upper"][1], B[f + "Lower"][1]
 			add("arm" + s, cone(sh, el, 0.25, 0.19), 0.14, limb_top(sh, el, f + "Upper", "Chest", f + "Lower"), "leg")
 			add("fore" + s, cone(el, wr, 0.19, 0.125), 0.06, chain_w(el, wr, f + "Lower", f + "Upper", f + "Hoof", 0.25, 0.2), "leg")
+			# Shaggy elbows and the hair behind the thighs.
+			add("lock", cone((sx * 0.47, el[1] - 0.06, el[2] - 0.02), (sx * 0.52, el[1] - 0.32, el[2] - 0.2), 0.12, 0.03), 0.07, chain_w(el, wr, f + "Lower", f + "Upper", f + "Hoof", 0.25, 0.2), "leg")
 			add("hand" + s, ball((sx * 0.43, 0.58, 0.1), (0.17, 0.22, 0.115)), 0.06, const_w(**{f + "Hoof": 1}), "paw")
 			hp, kn, ak = B[h + "Upper"][0], B[h + "Upper"][1], B[h + "Lower"][1]
 			add("thigh" + s, cone(hp, kn, 0.32, 0.23), 0.14, limb_top(hp, kn, h + "Upper", "Hips", h + "Lower", 0.6), "torso")
@@ -120,7 +130,7 @@ class Koala(z4.Walker):
 			for bone, y0, x0 in ((f + "Hoof", 0.76, 0.43), (h + "Hoof", -0.27, 0.45)):
 				for d in (-0.1, 0.0, 0.1):
 					a = (sx * x0 + d, y0 - 0.05, 0.1)
-					add("claw" + s, cone(a, (a[0] + d * 0.3, y0 + 0.1, 0.045), 0.045, 0.02), 0.015, const_w(**{bone: 1}), "claw", tau=0.008)
+					add("claw" + s, cone(a, (a[0] + d * 0.3, y0 + 0.115, 0.045), 0.045, 0.016), 0.015, const_w(**{bone: 1}), "claw", tau=0.008)
 		return parts
 
 	def uv_boost(self, c):
@@ -158,9 +168,6 @@ class Koala(z4.Walker):
 		col = mix(col, belly, 0.5 * se((0, -1.12, 0.78), (0.34, 0.22, 0.3), 0.5))
 		head = region == "head"
 		col = mix(col, belly, 0.85 * head * se((0, 1.4, 1.46), (0.3, 0.26, 0.17), 0.35))
-		for sx in (-1, 1):
-			col = mix(col, np.minimum(back * 1.22, 1), 0.55 * head * se((sx * 0.29, 1.5, 1.92), (0.19, 0.2, 0.18), 0.4))
-			col = mix(col, pink, 0.4 * head * se((sx * 0.4, 1.42, 1.62), (0.11, 0.12, 0.09), 0.5))
 		ear = region == "ear"
 		inner = ear * smoothstep(0.1, 0.55, N[:, 1])
 		for sx in (-1, 1):
@@ -169,6 +176,8 @@ class Koala(z4.Walker):
 		# Mouth line under the nose.
 		mouth = head * se((0, 1.55, 1.505), (0.13, 0.12, 0.014), 0.6)
 		col = mix(col, dark, 0.75 * mouth)
+		flow = z4.comb(region, P, (0, 1.5, 1.72))
+		col = z4.fur(col, P, N, flow, 0.2, 0.2, 0.03)
 		col = z4.light(col, N)
 		nose = region == "nose"
 		shine = se((-0.03, 1.68, 1.86), (0.05, 0.06, 0.05), 0.5)
@@ -180,7 +189,7 @@ class Koala(z4.Walker):
 
 	def eye_look(self, variant):
 		iris = {"Grey": rgb(96, 62, 40), "Brown": rgb(74, 44, 30), "Cream": rgb(120, 78, 48), "Charcoal": rgb(196, 140, 58)}[variant]
-		return dict(iris=iris, pupil=rgb(20, 15, 17), shape="round", size=0.68)
+		return dict(iris=iris, pupil=rgb(20, 15, 17), shape="tall", size=0.6)
 
 	def extras(self, b, clip, t, f):
 		wob = {"Idle": 3, "Walk": 4, "Run": 10, "Flee": 12, "Struggle": 16, "Startle": 10, "Graze": 4, "Exhausted": 3}[clip]

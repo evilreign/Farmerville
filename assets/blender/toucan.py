@@ -190,8 +190,8 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		col = mix(col, c["belly"], (region == "body") * smoothstep(-0.2, -0.6, nz) * smoothstep(-0.2, 0.0, y))
 		# Bib: throat and breast, with a red edge under it.
 		o = (0, 0.42, 1.36)
-		col = mix(col, c["vent"], trunk * se(o, (0.29, 0.32, 0.33), 0.1) * (region != "head"))
-		col = mix(col, c["bib"], trunk * se(o, (0.27, 0.32, 0.3), 0.1))
+		col = mix(col, c["vent"], trunk * se(o, (0.29, 0.32, 0.33), 0.05) * (region != "head"))
+		col = mix(col, c["bib"], trunk * se(o, (0.27, 0.32, 0.3), 0.05))
 		col = mix(col, c["vent"], np.isin(region, ["body", "tail"]) * smoothstep(-0.25, -0.65, nz) * smoothstep(-0.28, -0.4, y) * smoothstep(-0.78, -0.7, y))
 		col = mix(col, c["rump"], np.isin(region, ["body", "tail"]) * se((0, -0.44, 0.86), (0.2, 0.16, 0.16), 0.3) * (nz > 0))
 		wing = region == "wing"
@@ -205,6 +205,9 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		for s, sx in SIDES.items():
 			col = mix(col, c["skin"], (region == "head") * se((sx * 0.18, 0.38, 1.765), (0.12, 0.125, 0.115), 0.12))
 			col = mix(col, c["ring"], (region == "head") * se((sx * 0.18, 0.365, 1.77), (0.09, 0.088, 0.088), 0.1))
+		# Small feathers on the body, and barbs along the wings and the tail.
+		plume = np.where(trunk[:, None], (0, -0.35, -1.0), (0, -0.81, -0.59))
+		col = np.where((region != "leg")[:, None], z4.fur(col, P, N, plume, 0.13, 0.1, 0.02), col)
 		col = z4.light(col, N)
 		upper, lower = region == "bill", region == "lower"
 		dark = rgb(34, 28, 34)

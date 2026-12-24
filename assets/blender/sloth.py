@@ -98,7 +98,7 @@ class Sloth(z4.Walker):
 		add("skull", ball((0, 1.28, 1.54), (0.4, 0.37, 0.36)), 0.1, head_w, "head")
 		add("face", ball((0, 1.46, 1.48), (0.31, 0.2, 0.25)), 0.07, head_w, "head")
 		add("muzzle", ball((0, 1.61, 1.42), (0.165, 0.13, 0.115)), 0.06, head_w, "head")
-		add("nose", ball((0, 1.72, 1.465), (0.088, 0.05, 0.055)), 0.02, const_w(Head=1), "nose", tau=0.01)
+		add("nose", ball((0, 1.72, 1.465), (0.075, 0.045, 0.05)), 0.02, const_w(Head=1), "nose", tau=0.01)
 		add("tail", ball((0, -1.2, 0.96), (0.13, 0.16, 0.11)), 0.08, lambda P: {"Tail1": smoothstep(-1.08, -1.2, P[:, 1]), "Hips": 1 - smoothstep(-1.08, -1.2, P[:, 1])}, "torso")
 		# Shaggy fur: locks hanging off the back, the flanks, the rump and the head.
 		locks = []
@@ -110,9 +110,12 @@ class Sloth(z4.Walker):
 			locks.append(((x, -0.98, 1.12), (x * 1.25, -1.34, 0.72 + 0.1 * abs(x)), 0.15, tw))
 		hw = const_w(Head=1)
 		for sx in (-1, 1):
-			for y, z, dy, dz in ((1.2, 1.72, -0.2, 0.0), (1.14, 1.52, -0.2, -0.14), (1.18, 1.36, -0.14, -0.2)):
-				locks.append(((sx * 0.28, y, z), (sx * 0.47, y + dy, z + dz), 0.12, hw))
-		locks.append(((0, 1.22, 1.8), (0, 0.94, 1.86), 0.14, hw))
+			# Hair combed back from the face, in many small locks.
+			for i, (y, z) in enumerate(((1.24, 1.78), (1.3, 1.66), (1.32, 1.53), (1.3, 1.4), (1.24, 1.29), (1.1, 1.7), (1.08, 1.54), (1.08, 1.38))):
+				x = 0.4 * math.sqrt(max(0.05, 1 - ((y - 1.28) / 0.37) ** 2 - ((z - 1.54) / 0.36) ** 2))
+				locks.append(((sx * x * 0.85, y, z), (sx * (x + 0.05), y - 0.24, z - 0.1 - 0.03 * (i % 2)), 0.085, hw))
+		for x in (-0.13, 0.0, 0.13):
+			locks.append(((x, 1.3, 1.82), (x * 1.3, 1.05, 1.86), 0.09, hw))
 		for a, c, r, w in locks:
 			add("lock", cone(a, c, r, 0.035), 0.06, w, "fur")
 		for s, sx in SIDES.items():
@@ -189,8 +192,13 @@ class Sloth(z4.Walker):
 			col = mix(col, stripe, head * smoothstep(0.015, -0.015, d))
 		muzzle = head * se((0, 1.68, 1.42), (0.15, 0.13, 0.115), 0.25)
 		col = mix(col, face_c * 0.9, 0.6 * muzzle)
-		smile = np.abs(z - (1.355 + 2.0 * ax ** 2))
-		col = mix(col, stripe * 0.75, 0.9 * head * (y > 1.45) * smoothstep(0.014, 0.006, smile) * smoothstep(0.2, 0.17, ax))
+		smile = np.abs(z - (1.352 + 1.1 * ax ** 2))
+		col = mix(col, stripe * 0.75, 0.9 * head * (y > 1.45) * smoothstep(0.012, 0.004, smile) * smoothstep(0.19, 0.14, ax))
+		# Dark hair hangs over the brow, and the face is darker round its edge.
+		brow = z4.strokes(P, N, z4.comb(region, P, (0, 1.6, 1.45)), 0.2, 0.05)
+		col = mix(col, base * 0.95, head * smoothstep(1.72, 1.78, z + 0.05 * brow))
+		col = mix(col, face_c * 0.78, 0.5 * head * smoothstep(0.02, 0.11, np.abs(z - 1.5) - 0.1) * smoothstep(0.18, 0.3, ax))
+		col = z4.fur(col, P, N, z4.comb(region, P, (0, 1.68, 1.45), (0, -0.5, -1.0)), 0.34, 0.34, 0.034)
 		col = z4.light(col, N)
 		col = np.where((region == "claw")[:, None], mix(np.tile(claw, (n, 1)), claw * 0.75, smoothstep(0.1, 0.04, z)), col)
 		nose = region == "nose"
