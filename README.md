@@ -57,7 +57,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Click any fence | Pop-up with the pen's size in units |
-| Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
+| Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds). Also works in build mode, unless **E** is turning an item |
 | In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
 
 In Studio a **Dev: +100k coins** button appears for testing.

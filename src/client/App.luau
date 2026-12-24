@@ -168,8 +168,9 @@ function App.start(player: Player?)
 	end)
 	BuildMode.Changed:Connect(function(active)
 		Hud.setBuildActive(active)
-		-- E rotates in build mode, so it must not also fill buckets or open shops
-		ProximityPromptService.Enabled = not active
+		-- while E turns an item, it must not also fill buckets or open shops (BuildMode
+		-- keeps this up to date from here on)
+		ProximityPromptService.Enabled = not BuildMode.usesE()
 		if active then
 			EnclosurePopup.hide()
 			AnimalPanel.hide()
