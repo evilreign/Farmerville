@@ -35,8 +35,7 @@ where the wild animals live. Wild animals don't appear in the farm world.
 
 Zones 5, 8 and 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only
 admins can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`. A zone's
-ticket only goes on sale once every zone before it is open too, so Zones 6 and 7 wait
-for 5.
+ticket only goes on sale once every zone before it is open too, so Zones 6 and 7 wait for 5.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
