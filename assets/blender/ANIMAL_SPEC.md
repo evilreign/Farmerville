@@ -124,9 +124,26 @@ Small animals are a little bigger than life so they read well in a game.
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
 
+## Eyelids (every species)
+
+Four extra deform bones, children of `Head`: `LidL`, `LidR` (upper lids) and
+`LidLowL`, `LidLowR` (lower lids), L = the animal's own left (-X in Blender),
+pivoting at (or just behind) each eye. Each eye gets an upper and a lower
+lid in the same Body mesh and texture, painted like the skin round the eye
+with a dark lash line, weighted 100% to its lid bone (nothing else is
+weighted to the lid bones). At rest the lids are open (folded away or just
+under the skin) and the eye looks unchanged. About 200 to 300 triangles.
+Shared builders: `equine_lids.py` (horse, donkey), `sheep_goat_pig_lids.py`,
+the lid kit in `rabbit.py` (rabbit, frog, llama), `bird_common.py` (all
+birds), and the lid code in `cow.py` / `buffalo.py`.
+
+Only `Squint` keys the lid bones, and `Squint` keys nothing else, so the game
+can play it over Idle. Run `split_lid_channels.py` after every export to
+enforce that (some exporter settings add constant channels for every bone).
+
 ## Clips (action names, exact)
 
-24 fps, all loop seamlessly (first frame == last frame) except `Startle`, in place
+24 fps, all loop seamlessly (first frame == last frame) except `Startle` and `Squint`, in place
 (no root motion: the Root bone does not travel; the game moves the model).
 
 | Clip    | Length    | Notes |
@@ -136,6 +153,7 @@ Small animals are a little bigger than life so they read well in a game.
 | `Run`   | 0.5 to 0.6 s | gallop (horse) / lumbering canter (cow), body pitches, hooves leave the ground |
 | `Graze` | 4 s (96)  | head down to the grass, chewing, tail swish |
 | `Startle` | 1 to 1.5 s, NOT looped | chase start: horse rears up on its hind legs; cow jumps and tosses its head. Starts and ends in the neutral standing pose |
+| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (upper lid covers about 60% of the eye, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
 | `Flee`  | 0.45 to 0.55 s | flat-out run for the chase: longer, more extended stride than Run, ears pinned back, tail streaming, more body stretch |
 | `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
 | `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |

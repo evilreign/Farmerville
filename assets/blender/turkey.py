@@ -30,6 +30,8 @@ Clips (24 fps, first frame == last frame, in place):
     Flee      12  flat-out flapping run: wings spread and beating, fan streaming back
     Struggle  24  wings thrashing out of step, kicking hops, head thrashing, fan shaking
     Exhausted 72  crouched, wings drooping, fan lowered, head low, panting beak open
+    Squint    48  (2 s, NOT looped) only the eyelids: they ease shut over frames 0-30 into a
+                  menacing slanted glare, then hold (the chase stand-off close-up)
 
 Ground speeds (studs per second at normal playback; printed by the run):
     Walk 1.00, Run 3.86, Flee 6.47   (Walk 24 f, 0.62 stud excursion, duty 0.62;
@@ -86,6 +88,8 @@ class Turkey(bc.Bird):
 	SIZE = ((1.7, 2.4), (1.8, 2.5), (2.7, 2.92))
 	TRIS = (1500, 4500)
 	BEAK_TIP = (0, 1.0, 2.54)
+	EYE_R = 0.0364  # painted eye incl. its coloured ring (the lids cover this)
+	SQUINT_VARIANTS = ("White", "Black")
 	PREVIEW_K = 1.55
 	ACTION_VARIANT = "Bronze"
 	A = dict(bc.Bird.A)

@@ -9,14 +9,16 @@
 --   ReplicatedStorage.Assets.Animals          (Folder)
 --     Horse_Bay, Cow_Holstein, ...            (rigged Models, one per colour)
 --     Clips                                   (Folder)
---       Horse_Walk, Cow_Flee, ...             (animations Studio imported from
---                                              assets/Animals/Clips/*.glb)
+--       Horse_Walk, Cow_Flee, ...             (CurveAnimations sortImported
+--                                              builds from the clip data in
+--                                              src/server/AnimalClipData)
 --
 -- The animations are ordinary Roblox animations played through an Animator
--- (src/client/AnimalAnimator.luau). Studio imports them together with the
--- rig, so they match however it converted the bones, and they can be opened
--- and edited in the Animation Editor. See docs/ANIMALS.md for the import
--- steps and for publishing them before the game goes live.
+-- (src/client/AnimalAnimator.luau). sortImported builds them in Studio
+-- from the clip data, fitted to however the importer converted the bones,
+-- and they can be opened and edited in the Animation Editor. See
+-- docs/ANIMALS.md for the import steps and for publishing them before the
+-- game goes live.
 --
 -- How it stays cheap with many animals:
 --   * The server never moves an animal every frame. To walk somewhere it sets
@@ -37,15 +39,25 @@ local RunService = game:GetService("RunService")
 
 local PenWalk = require(script.Parent.PenWalk)
 local AnimalNav = require(script.Parent.AnimalNav)
+local AnimalClipBuilder = require(script.Parent.AnimalClipBuilder)
 
 local Animals = {}
 
 Animals.TAG = "FV_Animal"
-Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted" }
+Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint" }
 -- The ones that carry it somewhere.
 Animals.GAITS = { Walk = true, Run = true, Flee = true } :: { [string]: boolean }
 -- Clips that play once instead of looping.
-Animals.ONE_SHOT = { Startle = true } :: { [string]: boolean }
+Animals.ONE_SHOT = { Startle = true, Squint = true } :: { [string]: boolean }
+
+export type Neck = {
+	centre: Vector3,
+	axis: Vector3,
+	radius: number,
+	noose: number,
+	restCentre: Vector3,
+	restAxis: Vector3,
+}
 
 export type Species = {
 	-- Ground speed (studs/s) of the Walk, Run and Flee clips at playback speed
@@ -77,6 +89,14 @@ export type Species = {
 	-- offsets from the Head bone's position in the model's frame at rest
 	-- (x = right, y = up, -z = forward). Measured from the exported .glb.
 	eyes: { left: Vector3, right: Vector3, radius: number, restLeft: Vector3, restRight: Vector3 }?,
+	-- Where a lasso noose sits round the neck (the throat latch, just behind
+	-- the head), at size 1; multiply by the model's Size. centre and axis
+	-- (unit, pointing toward the head) are in the Head bone's frame at rest;
+	-- restCentre/restAxis are the same as offsets from the Head bone's
+	-- position in the model's frame (x = right, y = up, -z = forward).
+	-- radius encloses the neck's skin (+3%); noose is 10% bigger, so a rope
+	-- of that radius sits on the fur. Measured from the exported .glb.
+	neck: Neck?,
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
@@ -89,6 +109,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 72, strength = 60 },
 		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
+		neck = { centre = Vector3.new(0.0, -0.155, -0.937), axis = Vector3.new(0.0, -0.23, 0.973), radius = 0.843, noose = 0.927, restCentre = Vector3.new(0.0, -0.521, 0.795), restAxis = Vector3.new(0.0, 0.828, -0.561) },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -101,6 +122,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 40, strength = 50 },
 		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
+		neck = { centre = Vector3.new(0.0, -0.081, -0.04), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.644, noose = 0.708, restCentre = Vector3.new(0.0, -0.029, 0.086), restAxis = Vector3.new(0.0, 0.319, -0.948) },
 		clipIds = {},
 	},
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
@@ -113,6 +135,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 13, strength = 13 },
 		eyes = { left = Vector3.new(-0.181, 0.462, 0.219), right = Vector3.new(0.181, 0.462, 0.219), radius = 0.073, restLeft = Vector3.new(-0.181, 0.1, -0.501), restRight = Vector3.new(0.181, 0.1, -0.501) },
+		neck = { centre = Vector3.new(0.0, -0.087, -0.042), axis = Vector3.new(0.0, 0.759, 0.651), radius = 0.549, noose = 0.604, restCentre = Vector3.new(0.0, -0.02, 0.095), restAxis = Vector3.new(0.0, 0.447, -0.894) },
 		clipIds = {},
 	},
 	Goat = {
@@ -123,6 +146,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 22, strength = 17 },
 		eyes = { left = Vector3.new(-0.152, 0.266, 0.19), right = Vector3.new(0.152, 0.266, 0.19), radius = 0.055, restLeft = Vector3.new(-0.152, 0.097, -0.312), restRight = Vector3.new(0.152, 0.097, -0.312) },
+		neck = { centre = Vector3.new(0.0, -0.033, -0.068), axis = Vector3.new(0.0, 0.368, 0.93), radius = 0.227, noose = 0.25, restCentre = Vector3.new(0.0, -0.054, 0.052), restAxis = Vector3.new(0.0, 0.768, -0.64) },
 		clipIds = {},
 	},
 	Pig = {
@@ -133,6 +157,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 17, strength = 22 },
 		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
+		neck = { centre = Vector3.new(0.001, 0.022, -0.057), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.654, noose = 0.719, restCentre = Vector3.new(0.001, -0.061, 0.004), restAxis = Vector3.new(0.0, -0.071, -0.997) },
 		clipIds = {},
 	},
 	Buffalo = {
@@ -143,6 +168,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 62, strength = 96 },
 		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
+		neck = { centre = Vector3.new(0.0, 0.1, -0.092), axis = Vector3.new(0.0, 0.941, 0.338), radius = 1.217, noose = 1.339, restCentre = Vector3.new(0.0, -0.134, -0.022), restAxis = Vector3.new(0.0, -0.316, -0.949) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -153,6 +179,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 28, strength = 38 },
 		eyes = { left = Vector3.new(-0.401, 0.725, 0.186), right = Vector3.new(0.401, 0.725, 0.186), radius = 0.087, restLeft = Vector3.new(-0.401, -0.377, -0.647), restRight = Vector3.new(0.401, -0.377, -0.647) },
+		neck = { centre = Vector3.new(0.0, -0.071, -0.788), axis = Vector3.new(0.0, -0.177, 0.984), radius = 0.615, noose = 0.676, restCentre = Vector3.new(0.0, -0.512, 0.604), restAxis = Vector3.new(0.0, 0.825, -0.565) },
 		clipIds = {},
 	},
 	Llama = {
@@ -163,6 +190,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 32, strength = 25 },
 		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
+		neck = { centre = Vector3.new(0.0, 0.066, -0.388), axis = Vector3.new(0.0, -0.026, 1.0), radius = 0.612, noose = 0.673, restCentre = Vector3.new(0.0, -0.39, 0.052), restAxis = Vector3.new(0.0, 0.963, -0.271) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -173,6 +201,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 4, strength = 2 },
 		eyes = { left = Vector3.new(-0.104, 0.149, 0.069), right = Vector3.new(0.104, 0.149, 0.069), radius = 0.041, restLeft = Vector3.new(-0.104, 0.109, -0.123), restRight = Vector3.new(0.104, 0.109, -0.123) },
+		neck = { centre = Vector3.new(0.0, -0.016, -0.052), axis = Vector3.new(0.0, 0.685, 0.728), radius = 0.112, noose = 0.123, restCentre = Vector3.new(0.0, -0.055, 0.0), restAxis = Vector3.new(0.0, 0.894, -0.447) },
 		clipIds = {},
 	},
 	Duck = {
@@ -183,6 +212,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.108, 0.16, 0.118), right = Vector3.new(0.108, 0.16, 0.118), radius = 0.033, restLeft = Vector3.new(-0.108, 0.167, -0.108), restRight = Vector3.new(0.108, 0.167, -0.108) },
+		neck = { centre = Vector3.new(0.0, -0.039, -0.057), axis = Vector3.new(0.0, 0.642, 0.767), radius = 0.092, noose = 0.101, restCentre = Vector3.new(0.0, -0.067, 0.016), restAxis = Vector3.new(0.0, 0.945, -0.327) },
 		clipIds = {},
 	},
 	Turkey = {
@@ -193,6 +223,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 9, strength = 7 },
 		eyes = { left = Vector3.new(-0.104, 0.178, 0.09), right = Vector3.new(0.104, 0.178, 0.09), radius = 0.041, restLeft = Vector3.new(-0.104, 0.142, -0.14), restRight = Vector3.new(0.104, 0.142, -0.14) },
+		neck = { centre = Vector3.new(0.0, 0.008, -0.019), axis = Vector3.new(0.0, 0.678, 0.735), radius = 0.14, noose = 0.154, restCentre = Vector3.new(0.0, -0.016, -0.014), restAxis = Vector3.new(0.0, 0.912, -0.41) },
 		clipIds = {},
 	},
 	Ostrich = {
@@ -203,6 +234,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 92, strength = 58 },
 		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
+		neck = { centre = Vector3.new(0.0, -0.021, -0.155), axis = Vector3.new(0.0, 0.123, 0.992), radius = 0.133, noose = 0.146, restCentre = Vector3.new(0.0, -0.156, 0.009), restAxis = Vector3.new(0.0, 0.999, -0.048) },
 		clipIds = {},
 	},
 	Emu = {
@@ -213,6 +245,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 50, strength = 40 },
 		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
+		neck = { centre = Vector3.new(0.0, -0.017, -0.145), axis = Vector3.new(0.0, 0.117, 0.993), radius = 0.114, noose = 0.125, restCentre = Vector3.new(0.0, -0.146, 0.005), restAxis = Vector3.new(0.0, 0.999, -0.036) },
 		clipIds = {},
 	},
 	Rabbit = {
@@ -223,6 +256,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 7, strength = 3 },
 		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
+		neck = { centre = Vector3.new(0.0, -0.074, -0.049), axis = Vector3.new(0.0, 0.619, 0.785), radius = 0.311, noose = 0.342, restCentre = Vector3.new(0.0, -0.044, 0.077), restAxis = Vector3.new(0.0, 0.747, -0.664) },
 		clipIds = {},
 	},
 	Frog = {
@@ -233,6 +267,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
+		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
 		clipIds = {},
 	},
 } :: { [string]: Species }
@@ -249,6 +284,22 @@ Animals.ZONES = {
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
 } :: { { string } }
+
+-- Variants with their own body have their own neck.
+Animals.VARIANT_NECKS = {
+	Cow_Bull = { centre = Vector3.new(0.0, -0.069, -0.036), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.026, 0.073), restAxis = Vector3.new(0.0, 0.319, -0.948) },
+	Pig_Hog = { centre = Vector3.new(0.0, -0.013, -0.031), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.022, 0.025), restAxis = Vector3.new(0.0, -0.071, -0.997) },
+} :: { [string]: Neck }
+
+-- The noose data for a variant ("Cow_Bull") or species ("Horse"), at size 1.
+function Animals.neck(nameOrSpecies: string): Neck?
+	local own = Animals.VARIANT_NECKS[nameOrSpecies]
+	if own then
+		return own
+	end
+	local spec = Animals.SPECIES[Animals.speciesOf(nameOrSpecies)]
+	return spec and spec.neck
+end
 
 -- Built-in speed and strength of a species ("Horse") or variant ("Horse_Bay").
 -- Every animal of a species has the same numbers.
@@ -367,6 +418,29 @@ local function restBones(model: Model): (BasePart?, { [string]: CFrame })
 	return part, rest
 end
 
+-- Ground centre under what you can see of a model: its lowest point and the
+-- middle of its footprint, counting only visible parts. Studio's importer can
+-- leave an invisible block below the hooves that would otherwise count.
+local function visibleGround(model: Model): Vector3
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local h = d.Size / 2
+			for _, c in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
+				local w = d.CFrame:PointToWorldSpace(h * c)
+				lo = lo:Min(w)
+				hi = hi:Max(w)
+			end
+		end
+	end
+	if lo.Y == math.huge then
+		local bbCf, bbSize = model:GetBoundingBox()
+		return Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
+	end
+	return Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+end
+
 -- Clones a variant at `size` (default 1) with its pivot at the hooves, facing
 -- where its head is. Not tagged or parented, so nothing animates it: use it
 -- for previews, and Animals.spawn for animals in the world.
@@ -415,9 +489,8 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	-- Normalise the pivot to the hooves (ground centre of the bounding box),
 	-- facing where the head is. Studio may turn or mirror an imported rig, so
 	-- the facing comes from the bones rather than the file's axes.
-	local bbCf, bbSize = model:GetBoundingBox()
 	local pivot = model:GetPivot()
-	local ground = Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
+	local ground = visibleGround(model)
 	local forward: Vector3? = nil
 	local part, rest = restBones(model)
 	local headCf, hipsCf = rest["Head"], rest["Hips"]
@@ -752,6 +825,105 @@ local function clipName(name: string): (string?, string?)
 	return nil, nil
 end
 
+-- A combined file (assets/Animals/Combined/Horse.glb) imports as one model
+-- holding every colour as its own MeshPart on one skeleton. This makes one
+-- Model per colour from it, each keeping a single MeshPart. The bones stay
+-- with the kept part (moved onto it if they hung from another).
+local function splitCombined(model: Model): { Model }
+	local parts: { MeshPart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") and string.find(d.Name, "_") and Animals.speciesOf(d.Name) == model.Name then
+			table.insert(parts, d)
+		end
+	end
+	local out: { Model } = {}
+	for _, keep in parts do
+		local copy = model:Clone()
+		local kept: MeshPart? = nil
+		for _, d in copy:GetDescendants() do
+			if d:IsA("MeshPart") and d.Name == keep.Name then
+				kept = d
+				break
+			end
+		end
+		assert(kept, "combined copy lost its part")
+		for _, d in copy:GetDescendants() do
+			if d ~= kept and d:IsA("MeshPart") and string.find(d.Name, "_") and Animals.speciesOf(d.Name) == model.Name then
+				-- Bones on a part about to go: keep them in place on the kept one.
+				for _, c in d:GetChildren() do
+					if c:IsA("Bone") then
+						c.CFrame = kept.CFrame:Inverse() * d.CFrame * c.CFrame
+						c.Parent = kept
+					end
+				end
+				d:Destroy()
+			end
+		end
+		-- Studio adds an invisible block at the hooves to hold the skeleton.
+		-- It isn't part of the animal (it lifted them off the ground), so the
+		-- bones move onto the mesh and the block goes.
+		for _, d in copy:GetDescendants() do
+			if d:IsA("BasePart") and d ~= kept and not d:IsA("MeshPart") then
+				for _, c in d:GetChildren() do
+					if c:IsA("Bone") then
+						c.CFrame = kept.CFrame:Inverse() * d.CFrame * c.CFrame
+						c.Parent = kept
+					end
+				end
+				d:Destroy()
+			end
+		end
+		copy.Name = keep.Name
+		copy.PrimaryPart = kept
+		table.insert(out, copy)
+	end
+	return out
+end
+
+-- Clips built from the clip data in the repo
+-- (ServerScriptService.Server.AnimalClipData, from
+-- assets/blender/clips_to_data.py), fitted to `model`'s imported bones and
+-- saved in `clips` as ordinary CurveAnimations. Returns how many it built.
+local function buildClips(species: string, model: Model, clips: Instance, report: { string }): number
+	local sss = game:GetService("ServerScriptService")
+	local server = sss:FindFirstChild("Server")
+	local data = server and server:FindFirstChild("AnimalClipData")
+	local own = data and data:FindFirstChild(species)
+	if not own then
+		return 0
+	end
+	local boneByName: { [string]: Instance } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Bone") then
+			boneByName[d.Name] = d
+		end
+	end
+	local built = 0
+	for _, clip in Animals.CLIPS do
+		local text = own:FindFirstChild(clip)
+		if not (text and text:IsA("StringValue")) then
+			continue
+		end
+		local ok, anim, fit = pcall(AnimalClipBuilder.build, text.Value, species .. "_" .. clip, boneByName)
+		if not ok then
+			table.insert(report, species .. "_" .. clip .. ": " .. tostring(anim))
+			continue
+		end
+		if #fit.missing > 0 or fit.error > 0.05 then
+			table.insert(report, string.format("%s_%s: bones don't match the data (off by %.3f studs, missing %s)", species, clip, fit.error, table.concat(fit.missing, ", ")))
+			anim:Destroy()
+			continue
+		end
+		local old = clips:FindFirstChild(anim.Name)
+		if old then
+			old:Destroy()
+		end
+		anim.Parent = clips
+		built += 1
+	end
+	return built
+end
+
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into
 --     ReplicatedStorage.Assets.Animals (a lone MeshPart is wrapped in a Model);
@@ -759,7 +931,11 @@ end
 --     animation Studio imported with it, inside the model or saved under
 --     ServerStorage.RBX_ANIMSAVES, puts a copy in Assets.Animals.Clips named
 --     after the clip, and deletes the clip model (only its animation is used);
---   * removes the duplicate animations inside the variant models.
+--   * removes the duplicate animations inside the variant models;
+--   * splits a combined model (Horse, from assets/Animals/Combined/Horse.glb)
+--     into one Model per colour;
+--   * builds every species' clips from the clip data in the repo
+--     (AnimalClipBuilder), so clip files need no importing.
 -- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
 	local function folderIn(parent: Instance, name: string): Instance
@@ -830,6 +1006,30 @@ function Animals.sortImported(): number
 			end
 			continue
 		end
+		if child:IsA("Model") and child.Name == kind and Animals.SPECIES[kind] then
+			-- A combined file: one Model per colour.
+			local variants = splitCombined(child)
+			for _, v in variants do
+				local old = f:FindFirstChild(v.Name)
+				if old then
+					old:Destroy()
+				end
+				for _, d in v:GetDescendants() do
+					if d:IsA("Bone") then
+						bones += 1
+					elseif isAnimationObject(d) then
+						d:Destroy()
+					end
+				end
+				v.Parent = f
+				moved += 1
+			end
+			if #variants > 0 then
+				child:Destroy()
+				continue
+			end
+			warn("[Farmerville] " .. child.Name .. " has no colour parts named like " .. child.Name .. "_<Colour>; treating it as one animal. Run Animals.dumpRig(\"" .. child.Name .. "\") and paste the Output.")
+		end
 		local model: Model
 		if child:IsA("Model") then
 			model = child
@@ -879,6 +1079,26 @@ function Animals.sortImported(): number
 	if #noAnim > 0 then
 		warn("[Farmerville] No animation found in: " .. table.concat(noAnim, "; ") .. ". Re-import those files with animation import on (docs/ANIMALS.md).")
 	end
+	local built, problems = 0, {}
+	for species in Animals.SPECIES do
+		-- Fit to a colour of the species' own body (not the bull or hog).
+		local rig: Model? = nil
+		for _, m in Animals.list(species) do
+			if not Animals.VARIANT_NECKS[m.Name] then
+				rig = m
+				break
+			end
+		end
+		if rig then
+			built += buildClips(species, rig, clips, problems)
+		end
+	end
+	if built > 0 then
+		print(string.format("[Farmerville] Built %d animal clips from the clip data.", built))
+	end
+	if #problems > 0 then
+		warn("[Farmerville] Clips not built: " .. table.concat(problems, "; "))
+	end
 	local missing = {}
 	for species in Animals.SPECIES do
 		if #Animals.list(species) > 0 then
@@ -895,6 +1115,43 @@ function Animals.sortImported(): number
 		print("[Farmerville] All animal clips are ready.")
 	end
 	return moved
+end
+
+-- Command bar: prints how an imported animal came in (parts, bones with their
+-- rest CFrames, animations), to diagnose an import. Looks in Workspace, then
+-- in Assets.Animals.
+function Animals.dumpRig(name: string)
+	local m = workspace:FindFirstChild(name)
+	local f = Animals.folder()
+	if not m and f then
+		m = f:FindFirstChild(name)
+	end
+	if not m then
+		warn("[Farmerville] dumpRig: no " .. name .. " in Workspace or Assets.Animals")
+		return
+	end
+	local lines = { "[Farmerville] Rig " .. m:GetFullName() .. " (" .. m.ClassName .. ")" }
+	local function fmt(cf: CFrame): string
+		local x, y, z = cf:ToOrientation()
+		return string.format("pos (%.3f, %.3f, %.3f) rot (%.1f, %.1f, %.1f)", cf.X, cf.Y, cf.Z, math.deg(x), math.deg(y), math.deg(z))
+	end
+	for _, d in m:GetDescendants() do
+		local depth = 0
+		local p = d.Parent
+		while p and p ~= m do
+			depth += 1
+			p = p.Parent
+		end
+		local pad = string.rep("  ", depth)
+		if d:IsA("Bone") then
+			table.insert(lines, pad .. "Bone " .. d.Name .. " " .. fmt(d.CFrame))
+		elseif d:IsA("BasePart") then
+			table.insert(lines, pad .. d.ClassName .. " " .. d.Name .. " " .. fmt(d.CFrame) .. string.format(" size (%.2f, %.2f, %.2f)", d.Size.X, d.Size.Y, d.Size.Z))
+		elseif not d:IsA("FloatCurve") and not d:IsA("Folder") then
+			table.insert(lines, pad .. d.ClassName .. " " .. d.Name)
+		end
+	end
+	print(table.concat(lines, "\n"))
 end
 
 return Animals
