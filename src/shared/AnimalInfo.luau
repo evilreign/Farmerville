@@ -38,8 +38,9 @@ export type Needs = {
 	foodPerHour: number,
 	-- Seconds until it can be harvested. The same at every size.
 	growSeconds: number,
-	-- The item it produces (Config/Goods.luau).
-	product: string,
+	-- The item it produces (Config/Goods.luau), or nil for a species that has none
+	-- yet: it can't be collected from, and nothing about an item is shown for it.
+	product: string?,
 }
 
 type Base = {
@@ -320,7 +321,7 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 		waterPerHour = round1(base.waterPerHour * size),
 		foodPerHour = round1(base.foodPerHour * size),
 		growSeconds = base.growSeconds,
-		product = if good then good.name else "Nothing",
+		product = if good then good.name else nil,
 	}
 end
 

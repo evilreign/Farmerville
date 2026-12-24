@@ -707,6 +707,9 @@ local function collect(player: any, payload: any): any
 	if rec.placed.loose then
 		return Net.fail(rec.name .. " is on the loose. You'll have to catch it first.")
 	end
+	if not a.info.product then
+		return Net.fail(rec.name .. " has nothing to give.")
+	end
 	if rec.grow < a.info.growSeconds then
 		return Net.fail(rec.name .. " isn't ready yet.")
 	end
@@ -724,7 +727,7 @@ end
 function FarmAnimalService.readyAll(player: any): number
 	local count = 0
 	for _, a in farms[player] or {} do
-		if a.alive then
+		if a.alive and a.info.product then
 			a.rec.grow = a.info.growSeconds
 			a.model:SetAttribute("Grow", a.rec.grow)
 			count += 1
