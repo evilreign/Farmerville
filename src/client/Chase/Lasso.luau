@@ -28,28 +28,34 @@ local SWING_HEIGHT = 1.0 -- above the hand
 local THROW_TIME = 0.26
 local THROW_ARC = 3.2
 
--- The neck bone (or head) of the animal, and a noose size for it.
-function Lasso.neckOf(animal: Model): (() -> Vector3, number)
-	local bone: Bone? = nil
+-- Where the noose sits on the animal: a function giving the centre and the
+-- neck's axis (ring normal) right now, and the ring radius. The Head bone is
+-- the throat latch, where neck meets head; the noose goes a quarter of the way
+-- back from it towards the last neck bone, round the neck, not into the body
+-- (the first "Neck" bone starts inside the shoulders).
+function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
+	local head: Bone? = nil
 	for _, d in animal:GetDescendants() do
-		if d:IsA("Bone") then
-			local n = string.lower(d.Name)
-			if string.find(n, "neck") then
-				bone = d
-				break
-			elseif not bone and string.find(n, "head") then
-				bone = d
-			end
+		if d:IsA("Bone") and d.Name == "Head" then
+			head = d
+			break
 		end
 	end
+	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
-	local radius = math.clamp(math.min(size.X, size.Z, size.Y) * 0.16, 0.3, 1.2)
+	local neckLen = if head and neck then (head.WorldPosition - neck.WorldPosition).Magnitude else size.Y * 0.3
+	-- No stored neck thickness: a share of the body's width, capped by the neck's length.
+	local radius = math.clamp(math.min(math.min(size.X, size.Z) * 0.22, neckLen * 0.6), 0.22, 1.4) + 0.06
 	return function()
-		if bone and bone.Parent then
-			return bone.TransformedWorldCFrame.Position
+		if head and head.Parent and neck and neck.Parent then
+			local h = head.TransformedWorldCFrame.Position
+			local n = neck.TransformedWorldCFrame.Position
+			local axis = h - n
+			return h:Lerp(n, 0.25), if axis.Magnitude > 1e-3 then axis.Unit else Vector3.yAxis
 		end
 		local cf, s = animal:GetBoundingBox()
-		return cf.Position + animal:GetPivot().LookVector * s.Z * 0.35 + Vector3.yAxis * s.Y * 0.3
+		local look = animal:GetPivot().LookVector
+		return cf.Position + look * s.Z * 0.35 + Vector3.yAxis * s.Y * 0.3, (look + Vector3.yAxis).Unit
 	end, radius
 end
 
@@ -121,7 +127,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 			line:setPath({ hp, hp:Lerp(tip, 0.5) + Vector3.yAxis * 0.1, tip })
 		elseif state == "throw" then
 			local e = math.clamp(t / THROW_TIME, 0, 1)
-			local target = neck()
+			local target = (neck())
 			local mid = throwFrom:Lerp(target, 0.5) + Vector3.yAxis * THROW_ARC
 			local a, b = throwFrom:Lerp(mid, e), mid:Lerp(target, e)
 			loopPos = a:Lerp(b, e)
@@ -134,11 +140,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 				state, t = "tight", 0
 			end
 		else
-			local target = neck()
+			local target, axis = neck()
 			loopPos = target
 			-- A quick cinch from slack to snug, then the rope pulls nearly straight.
 			local r = neckRadius * (1 + 0.6 * math.exp(-t * 9))
-			tip = loop:place(target, animal:GetPivot().LookVector + Vector3.yAxis * 0.5, hp, r)
+			tip = loop:place(target, axis, hp, r)
 			local sag = 0.12 + 0.5 * math.exp(-t * 6)
 			line:setPath(RopeMesh.sag(hp, tip, sag, 12))
 		end

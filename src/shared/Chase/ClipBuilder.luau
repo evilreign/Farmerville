@@ -21,13 +21,18 @@ type KeyData = { t: number, markers: { string }, poses: { [string]: PoseData } }
 type ClipData = { loop: boolean, priority: number, keys: { KeyData } }
 
 local data = AnimationData :: any
-local parents: { [string]: string } = data.parents
+local parents: { [string]: string } = table.clone(data.parents)
 local clips: { [string]: ClipData } = table.clone(data.clips)
 
 local extra = script.Parent.Parent:FindFirstChild("Clips")
 for _, module in (if extra then extra:GetChildren() else {}) do
 	if module:IsA("ModuleScript") then
-		for name, clip in (require :: any)(module).clips do
+		local file = (require :: any)(module)
+		-- A file can animate another rig too, such as the mechanical bull's.
+		for joint, parent in file.parents or {} do
+			parents[joint] = parent
+		end
+		for name, clip in file.clips do
 			if clips[name] then
 				warn("[Farmerville] Two player clips are called " .. name .. "; using the one in " .. module.Name .. ".")
 			end

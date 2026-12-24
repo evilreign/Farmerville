@@ -15,7 +15,7 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops` and `assets/World1`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops`, `assets/Goods` and `assets/World1`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Portal_…`, `Trough_…`,
@@ -172,26 +172,74 @@ To change them: `world1_textures.py` paints the leaves, flowers and bark, `world
 grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
 exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
 
-### The training grounds pack
+### The World 1 jungle packs
 
-`assets/World1/W1Pack_Training.glb` is one more pack: the 14 models of the strength yard and
-the race track, 16 meshes that share one texture. Import it the same way, run `sortAssets()`
-(with all seven packs it now says 78 models), then `bake()` again so the world uses them. Until
-then plain shapes stand in. `assets/blender/training.py` makes it. See [TRAINING.md](TRAINING.md).
+Zones 4 to 6 have five packs of their own in `assets/World1`: `W1Pack_JungleTrees` (12 trees,
+7 low plants, 8 kinds of flower), `W1Pack_Jungle4` (Bamboo Camp), `W1Pack_Jungle5` (Lagoon),
+`W1Pack_Jungle6` (Lost Temple) and `W1Pack_JungleRocks` (cliffs, boulders, the barrier gate and
+two animal tunnels). That is 60 models from 5 imports. Import them and run `sortAssets()` as above.
+With just these five it prints 60; packs it already took apart aren't counted again.
 
-## The upgrade shop and training shop
+`W1_CaveMouth_C` and `W1_CaveMouth_D` have `Void`, `SwirlGlow` and `Glow` in the same places as
+the other tunnels. `Sign` on `W1_JungleGate` is the board for the price, `Water` marks the lagoon,
+waterfall and bamboo pipe, and `Glow` the torches and lanterns.
+
+`world1_jungle_textures.py` paints the leaves, flowers and bark, `world1_jungle_trees.py` grows the
+plants and `world1_jungle_props.py` shapes the rest. `world1_packs.py` exports them, as for the meadow.
+
+### The training grounds packs
+
+`assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
+(the six bulls, their arch, the control box and the cowboy hat) are two more packs. Each has one
+texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
+Until then plain shapes stand in. `assets/blender/training.py` and `assets/blender/bull.py` make
+them. See [TRAINING.md](TRAINING.md).
+
+### The race course packs
+
+`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 17 models) and `W1Pack_RaceB.glb` (volcano,
+castle and galaxy, 27 models) are what the rooster race looks like after each upgrade. Import both
+the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
+the player who owns that course. The five roosters are in `assets/Animals` (see
+[ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the packs.
+
+## Dusty's Training Gear
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
-ones above and holds 20 models: both stalls, both shopkeepers, 6 lassos, 6 pairs of boots
-and 4 buckets.
+ones above and holds 20 models: Dusty and the stall, 6 lassos, 6 pairs of boots and 4
+buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
 
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
    `Stalls`, `NPCs`, `Gear` and `Water`.
-3. Re-bake the world, so the trees make room for the stalls.
+3. Re-bake the world.
 
-Until then the stalls, shopkeepers and gear are simple shapes built from parts. The script
-is `assets/blender/upgrade_shops.py`.
+Until then the stall and gear are simple shapes built from parts. The script is
+`assets/blender/upgrade_shops.py`. `Stall_Builder` and `NPC_Builder` are no longer used.
+
+## Hank's Trading Post
+
+One file, `assets/Shops/FarmPack_Trading.glb`, with one texture. It is a pack like the ones
+above and holds 4 models: `Stall_Trading`, `NPC_Trading`, `Prop_OrderBoard` and `Prop_ShowStand`.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
+   `Stalls`, `NPCs` and `Props`.
+3. Re-bake the world.
+
+Until then simple shapes stand in. The script is `assets/blender/trading_post.py`.
+See [ORDERS.md](ORDERS.md).
+
+## What the animals give
+
+One file, `assets/Goods/FarmPack_Goods.glb`, with one texture. It is a pack like the ones above
+and holds 15 models, one for each species: milk, wool, eggs, feathers, hair, truffles and slime.
+They are the pictures in the inventory's Goods tab, and what a player holds.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
+
+Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
 ## Lasso rope
 

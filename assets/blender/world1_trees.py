@@ -19,7 +19,8 @@ V = lambda *a: Vector(a)
 
 
 class Plant:
-    def __init__(self, seed):
+    def __init__(self, seed, art=WT):
+        self.art = art                                       # the sheets it is painted from: world1_textures or the jungle's
         self.rng = random.Random(seed)
         self.trunk, self.leaves = T.MeshBuilder(), T.MeshBuilder()
         self.puffs = []
@@ -44,7 +45,7 @@ class Plant:
         f0 = len(self.trunk.faces)
         T.add_tube(self.trunk, P, R, sides, v_scale=9.0)
         # fold the tube's u range into this bark's column
-        col = WT.BARKS[bark]
+        col = self.art.BARKS[bark]
         us = [u[0] for f in self.trunk.uvs[f0:] for u in f]
         top = max(us) or 1
         for f in range(f0, len(self.trunk.uvs)):
@@ -81,7 +82,7 @@ class Plant:
         up.normalize()
         up = Matrix.Rotation(rng.uniform(-0.6, 0.6) if spin is None else spin, 3, m) @ up
         right = up.cross(m).normalized()
-        u0, v0, u1, v1 = WT.rect(cell)
+        u0, v0, u1, v1 = self.art.rect(cell)
         if rng.random() < 0.5:
             u0, u1 = u1, u0
         h = size / 2
@@ -127,7 +128,7 @@ class Plant:
                 mid = f.calc_center_median()
                 if any(o is not e and o.ndist(mid) < 0.74 for o in ps):
                     continue
-                u0, v0, u1, v1 = WT.rect(tone(mid, e, q["cells"]))
+                u0, v0, u1, v1 = self.art.rect(tone(mid, e, q["cells"]))
                 uc, vc, s = (u0 + u1) / 2 + rng.uniform(-0.03, 0.03), (v0 + v1) / 2 + rng.uniform(-0.03, 0.03), (u1 - u0) * 0.24
                 a = rng.uniform(0, 6.28)
                 uv = [(uc + math.cos(a + 2.094 * i) * s, vc + math.sin(a + 2.094 * i) * s) for i in range(3)]
@@ -154,7 +155,7 @@ class Plant:
 
     def ribbon(self, pts, width, cell, side, normal=None, fold=0.0, taper=(1, 1), segs_uv=None, flip=False):
         """A bending strip with one cell of the sheet along it. pts[0] is the TOP of the cell (flip: the bottom)."""
-        u0, v0, u1, v1 = WT.rect(cell, 0.004)
+        u0, v0, u1, v1 = self.art.rect(cell, 0.004)
         if self.rng.random() < 0.5:
             u0, u1 = u1, u0
         n = len(pts) - 1

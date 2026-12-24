@@ -1,40 +1,43 @@
 --!strict
 -- Where the training grounds are in the farm world: a strength yard with three
--- stump pits, and behind it an oval race track. They fill the gap between two
--- farm paths west of the market, behind the shop that sells lassos and boots.
+-- mechanical bulls east of the market and an oval race track west of it, both in
+-- gaps between farm paths.
 --
 -- WorldLayout reads this so terrain, trees and houses keep clear, so this file
 -- must not require WorldLayout.
 
 local TrainingLayout = {}
 
-local ANGLE = math.rad(295) -- seen from the market centre, x = sin, z = cos
-local OUT = Vector3.new(math.sin(ANGLE), 0, math.cos(ANGLE))
-
--- A frame at `distance` from the market centre that looks at the market
--- (-Z towards the market, +Z away from it).
-local function frame(distance: number): CFrame
-	return CFrame.lookAt(OUT * distance, Vector3.zero)
+-- A frame `distance` studs from the market centre at `degrees` (seen from the
+-- centre, x = sin, z = cos) that looks at the market (-Z towards the market,
+-- +Z away from it).
+local function frame(degrees: number, distance: number): CFrame
+	local a = math.rad(degrees)
+	return CFrame.lookAt(Vector3.new(math.sin(a), 0, math.cos(a)) * distance, Vector3.zero)
 end
 
-TrainingLayout.YARD_CFRAME = frame(144)
+-- Both training grounds sit close round the market (owner's request), each
+-- in a gap between two farm paths: the bull yard just outside the lane on the
+-- east side (where the upgrade stall stood), the rooster track on the west
+-- side, as close in as its oval fits between the paths.
+TrainingLayout.YARD_CFRAME = frame(113, 100)
 TrainingLayout.YARD_RADIUS = 24
-TrainingLayout.TRACK_CFRAME = frame(246)
+TrainingLayout.TRACK_CFRAME = frame(294, 176)
 TrainingLayout.TRACK_RADIUS = 78 -- circle that holds the whole track
 
 -------------------------------------------------------------------------------
 -- Strength yard
 -------------------------------------------------------------------------------
 TrainingLayout.STRENGTH_ARCH = TrainingLayout.YARD_CFRAME * CFrame.new(0, 0, -21)
-TrainingLayout.PULL_DISTANCE = 11 -- from the stump to where the player digs in
 
-export type Pit = { stump: CFrame, stand: CFrame }
--- stump: the middle of the pit. stand: where the player stands, looking at it.
-TrainingLayout.PITS = {} :: { Pit }
+export type Bull = { pad: CFrame, console: CFrame, signUp: CFrame }
+-- pad: the middle of the mat, facing the way the bull does (towards the arch).
+-- console: its control box, front towards whoever walks up. signUp: where they stand.
+TrainingLayout.BULLS = {} :: { Bull }
 for i, spot in { Vector3.new(-14.5, 0, 6), Vector3.new(0, 0, 13), Vector3.new(14.5, 0, 6) } do
-	local at = TrainingLayout.YARD_CFRAME:PointToWorldSpace(spot)
-	local stand = TrainingLayout.YARD_CFRAME:PointToWorldSpace(spot - Vector3.new(0, 0, TrainingLayout.PULL_DISTANCE))
-	TrainingLayout.PITS[i] = { stump = CFrame.lookAt(at, stand), stand = CFrame.lookAt(stand, at) }
+	local pad = TrainingLayout.YARD_CFRAME * CFrame.new(spot) * CFrame.Angles(0, math.rad((i - 2) * 18), 0)
+	local console = pad * CFrame.new(-5, 0, -6.6)
+	TrainingLayout.BULLS[i] = { pad = pad, console = console, signUp = console * CFrame.new(0, 0, -2.5) }
 end
 
 -------------------------------------------------------------------------------
@@ -84,9 +87,61 @@ function TrainingLayout.laneOffset(lane: number): number
 	return (lane - 2) * TrainingLayout.LANE_WIDTH + 1
 end
 
+-- Where each length of fence goes: both sides of the track, with a gap in the
+-- outside one to walk in by. A fence model runs along its X axis.
+TrainingLayout.RAIL_LENGTH = 8
+function TrainingLayout.rails(): { CFrame }
+	local out = {}
+	for _, offset in { TrainingLayout.RAIL_OFFSET, -TrainingLayout.RAIL_OFFSET } do
+		local radius = R + offset
+		local around = 2 * TrainingLayout.STRAIGHT + 2 * math.pi * radius
+		local count = math.floor(around / TrainingLayout.RAIL_LENGTH + 0.5)
+		for i = 0, count - 1 do
+			-- Turns are longer on the outside: step evenly along the fence itself.
+			local d = (i + 0.5) * around / count
+			local turn = math.pi * radius
+			local s: number
+			if d < HALF then
+				s = d
+			elseif d < HALF + turn then
+				s = HALF + (d - HALF) / radius * R
+			elseif d < HALF * 3 + turn then
+				s = d - turn + TURN
+			elseif d < HALF * 3 + turn * 2 then
+				s = HALF * 3 + TURN + (d - HALF * 3 - turn) / radius * R
+			else
+				s = d - around + TrainingLayout.TRACK_LENGTH
+			end
+			local back = TrainingLayout.TRACK_LENGTH - s
+			if offset < 0 or back <= 4 or back >= 24 then
+				table.insert(out, TrainingLayout.trackAt(s, offset) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+		end
+	end
+	return out
+end
+
+-- How far along the track you are when you have gone `turn` (0 to 1) of the way
+-- round its middle, by angle from the start.
+function TrainingLayout.distanceAtTurn(turn: number): number
+	local angle = turn % 1 * 2 * math.pi
+	local dx, dz = math.sin(angle), -math.cos(angle)
+	if math.abs(dx) * R <= math.abs(dz) * HALF then
+		local x = dx * R / math.abs(dz)
+		return if dz < 0 then x % TrainingLayout.TRACK_LENGTH else HALF * 2 + TURN - x
+	end
+	local side = math.sign(dx)
+	local along = HALF * math.abs(dx)
+	local reach = along + math.sqrt(along * along - HALF * HALF + R * R)
+	local a = math.atan2(math.abs(dx) * reach - HALF, -dz * side * reach)
+	return (if side > 0 then HALF else HALF * 3 + TURN) + a * R
+end
+
 -- Where a racer signs up: on the grass outside the start, on the market's side.
 TrainingLayout.RACE_SIGN_UP = TrainingLayout.TRACK_CFRAME * CFrame.new(-13, 0, -R - 17)
-TrainingLayout.COOP = TrainingLayout.TRACK_CFRAME * CFrame.new(-22, 0, -R - 18)
+TrainingLayout.COOP = TrainingLayout.TRACK_CFRAME * CFrame.new(-19, 0, -R - 18)
+-- Where the rooster you will race struts about, beside its coop.
+TrainingLayout.BIRD_SPOT = TrainingLayout.TRACK_CFRAME * CFrame.new(-6, 0, -R - 15)
 
 -- The middle line as a closed polyline, so the terrain paints it like a path.
 TrainingLayout.TRACK_POINTS = {} :: { Vector2 }

@@ -1,7 +1,9 @@
-"""Builds World 1's scenery and exports it as six packs to import: assets/World1/W1Pack_*.glb.
+"""Builds World 1's scenery and exports it as packs to import: assets/World1/W1Pack_*.glb.
+
+Six packs for the meadow (Trees, Zone1..Zone4, Rocks) and five for the jungle (JungleTrees, Jungle4..Jungle6, JungleRocks).
 
     python assets/blender/world1_packs.py                      # textures, all packs, check
-    python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them (Trees, Zone1..Zone4, Rocks)
+    python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them
     python assets/blender/world1_packs.py --previews trees,zone1   # pictures of finished packs (or: all)
 Options: --draft (small quick bakes, written to /tmp/w1draft), --no-textures
 
@@ -25,6 +27,9 @@ sys.path.insert(0, HERE)
 import buildings as B  # noqa: E402
 import small_assets as SA  # noqa: E402
 import trees as T  # noqa: E402
+import world1_jungle_props as JP  # noqa: E402
+import world1_jungle_textures as JTX  # noqa: E402
+import world1_jungle_trees as JWT  # noqa: E402
 import world1_props as P  # noqa: E402
 import world1_textures as TX  # noqa: E402
 import world1_trees as WT  # noqa: E402
@@ -34,6 +39,13 @@ OUT = "/tmp/w1draft" if DRAFT else os.path.join(SA.ROOT, "World1")
 SIZE = 1024 if DRAFT else 2048
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
+PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS}
+PROPS = {**P.ZONES, **JP.ZONES}
+
+
+def sheets(pack):
+    """The names of a pack's shared foliage, flower and bark sheets start with this."""
+    return "w1_jungle_" if pack.startswith("Jungle") else "w1_"
 
 
 def sheet(name, alpha):
@@ -46,19 +58,20 @@ def leaves_object(mb, part, tex):
 
 def build_model(pack, name):
     """Returns ({part: object}, weight, pivots) with the model's base at z = 0."""
-    if pack == "Trees":
+    look = sheets(pack)
+    if pack in PLANTS:
         parts = {}
-        for part, mb in WT.PLANTS[name]().items():
-            parts[part] = mb.to_object(part, sheet("w1_bark", False)) if part == "Trunk" else leaves_object(mb, part, "w1_flowers" if part == "Petals" else "w1_foliage")
+        for part, mb in PLANTS[pack][name]().items():
+            parts[part] = mb.to_object(part, sheet(look + "bark", False)) if part == "Trunk" else leaves_object(mb, part, look + ("flowers" if part == "Petals" else "foliage"))
         site = None
     else:
-        fns = P.ZONES[pack]
-        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31)
+        fns = PROPS[pack]
+        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31, JTX if pack in JP.ZONES else TX)
         fns[name[3:]](site)
         parts = {n: kit.to_object(n) for n, kit in site.kits.items()}
         if site.g.leaves.faces:
             site.g.leaves.clamp_ground(0.02)
-            parts["Leaves"] = leaves_object(site.g.leaves, "Leaves", "w1_foliage")
+            parts["Leaves"] = leaves_object(site.g.leaves, "Leaves", look + "foliage")
         for e in site.extras:
             for o in e():
                 parts[o.name.split(".")[0]] = o
@@ -136,13 +149,15 @@ def bake(objs, weights, out_name):
 
 
 def names_in(pack):
-    return sorted(WT.PLANTS) if pack == "Trees" else sorted("W1_" + n for n in P.ZONES[pack])
+    return sorted(PLANTS[pack]) if pack in PLANTS else sorted("W1_" + n for n in PROPS[pack])
 
 
 def build_pack(pack, only=None):
     T.clear_scene()
     if pack == "Rocks":
         P.void_textures_b()
+    if pack == "JungleRocks":
+        JP.void_textures()
     x, solids, weights, rows, everything = 0.0, [], [], [], []
     for name in names_in(pack):
         if only and name not in only:
@@ -156,7 +171,7 @@ def build_pack(pack, only=None):
         for part, o in parts.items():
             o.location.x += x
             everything.append(o)
-            if pack != "Trees" and part not in LEAFY + ("Void", "SwirlGlow"):
+            if pack not in PLANTS and part not in LEAFY + ("Void", "SwirlGlow"):
                 solids.append(o)
                 weights.append(w)
         x += hi[0] + GAP
@@ -202,6 +217,16 @@ SCENES = {
     "zone3": ("Zone3", [(0, 6, "ColumnFallen Urn StoneWell RuinSteps"), (24, 6, "Column RuinArch StandingStones")], 74, 18, 9.0, 36, (1700, 860)),
     "zone4": ("Zone4", [(0, 6, "Cairn BigBoulders BalancedRock WindPennants Snag"), (30, 12, "Watchtower WaterfallCliff")], 88, 20, 13.0, 36, (1700, 920)),
     "rocks": ("Rocks", [(0, 8, "RockCluster_A RockCluster_B"), (24, 6, "Cliff_D CaveMouth_B Cliff_F Cliff_E")], 175, 30, 12.0, 34, (1800, 720)),
+    "jungle_trees": ("JungleTrees", [(0, 3, "Tree_JungleSapling Tree_Banana Tree_Palm_B Tree_Flame Tree_BambooShort Tree_Mangrove Tree_Palm_A"),
+                                     (36, 7, "Tree_Rubber Tree_Bamboo Tree_Kapok Tree_Strangler Tree_Umbrella")], 170, 30, 17, 36, (1800, 860)),
+    "jungle_plants": ("JungleTrees", [(0, 1.5, "FernPatch Flowers_GiantBloom Flowers_PitcherPlant Flowers_Orchid Bush_Bromeliad"),
+                                      (7.5, 1.5, "Flowers_Hibiscus Flowers_Ginger Flowers_BirdOfParadise Flowers_Torch Flowers_Heliconia JungleGrass"),
+                                      (17, 1.8, "Bush_BigLeaf Bush_Croton Bush_Monstera Bush_JungleFern")], 34, 14, 1.4, 34, (1700, 860)),
+    "jungle4": ("Jungle4", [(0, 4, "BambooFence TikiTorch BananaPile SupplyCrates"), (20, 5, "VineLog StiltHut ExplorerTent Hammock")], 72, 20, 9.0, 34, (1700, 860)),
+    "jungle5": ("Jungle5", [(0, 4, "DugoutCanoe BambooPipe BambooRaft MangroveRoots"), (18, 7, "RopeBridge VineArch"), (44, 6, "Lagoon JungleFalls")], 84, 31, 9.0, 34, (1700, 900)),
+    "jungle6": ("Jungle6", [(0, 5, "TempleRubble StoneIdol Brazier SnakeStatue TempleWall"), (26, 5, "StoneHead TempleArch TempleColumn"), (74, 5, "JungleTemple")], 90, 30, 15.0, 34, (1700, 960)),
+    "jungle_rocks": ("JungleRocks", [(0, 60, "JungleRock_A JungleRock_B"), (26, 6, "JungleCliff_A CaveMouth_C CaveMouth_D JungleCliff_B JungleCliff_C")], 235, 40, 13.0, 34, (1900, 720)),
+    "jungle_gate": ("JungleRocks", [(0, 5, "JungleGate")], 84, 14, 11.0, 34, (1700, 640)),
 }
 
 
@@ -225,19 +250,19 @@ def preview(kind):
             for o in models.pop(n):
                 o.location.x += x - spans[n][0]
                 o.location.y += y
-                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch")):
+                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch", "FernPatch", "JungleGrass")):
                     o.visible_shadow = False              # as in the game
             x += spans[n][1] - spans[n][0] + gap
     for left in models.values():
         for o in left:
             bpy.data.objects.remove(o)
-    B.figure(0, rows[0][0] - (7 if kind != "plants" else 3.5))        # a player, for scale
+    B.figure(0, rows[0][0] - (3.5 if kind.endswith("plants") else 7))        # a player, for scale
     SA.render(os.path.join(SA.PREV, "world1_scenery_%s.png" % kind), (0, rows[0][0] - dist, height), (0, rows[-1][0] * 0.5, aim), lens)
 
 
 def main():
     args = sys.argv[1:]
-    packs = ["Trees"] + list(P.ZONES)
+    packs = list(PLANTS) + list(PROPS)
     if "--only" in args:
         packs = args[args.index("--only") + 1].split(",")
     if "--previews" in args:
@@ -247,6 +272,7 @@ def main():
         return
     if "--no-textures" not in args:
         TX.make_all()
+        JTX.make_all()
     for pack in packs:
         build_pack(pack)
         check(pack)

@@ -15,6 +15,7 @@ import buildings as B
 import small_assets as SA
 import trees as T
 import world1 as W1
+import world1_textures as TX
 import world1_trees as WT
 
 srgb, V, UP, TAU = SA.srgb, B.V, Vector((0, 0, 1)), math.tau
@@ -82,10 +83,10 @@ B.FINISH["pod"] = dict(ao_amt=0.0, edge_amt=0.0)
 
 
 class Site:
-    def __init__(self, seed):
+    def __init__(self, seed, art=TX):
         self.kits, self.seed = {}, seed
         self.rng = random.Random(seed)
-        self.g = WT.Plant(seed + 500)
+        self.g = WT.Plant(seed + 500, art)
         self.extras = []          # functions returning ready-made objects
         self.weight = 1.0         # texture detail, relative to the other models in the pack
         self.pivot = {}

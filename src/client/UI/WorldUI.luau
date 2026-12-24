@@ -39,9 +39,18 @@ local function centred(props: { [string]: any }): TextLabel
 end
 
 local CARD_GAP = 14
--- Equal cards side by side.
-local function cardRow(win: any, top: number): Frame
-	local row = C.frame({ Name = "Cards", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
+-- Equal cards side by side. With `count` above 4 the row scrolls sideways.
+local function cardRow(win: any, top: number, count: number?): Frame
+	local props = { Name = "Cards", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content } :: { [string]: any }
+	local row: any
+	if count and count > 4 then
+		props.ScrollingDirection = Enum.ScrollingDirection.X
+		props.AutomaticCanvasSize = Enum.AutomaticSize.None
+		props.CanvasSize = UDim2.fromScale(count / 4, 0)
+		row = C.scroll(props)
+	else
+		row = C.frame(props)
+	end
 	Theme.list(row, Enum.FillDirection.Horizontal, CARD_GAP, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 	return row
 end
@@ -176,7 +185,7 @@ function WorldUI.openTickets(anchor: BasePart)
 		title = seller.name .. "'s " .. seller.title,
 		subtitle = seller.tagline,
 		accent = seller.accent,
-		width = math.max(860, 60 + 265 * #world.zones),
+		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
 		height = 500,
 		build = function(win)
 			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.6, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
@@ -185,7 +194,7 @@ function WorldUI.openTickets(anchor: BasePart)
 			coins.Position = UDim2.new(1, -4, 0, 2)
 			coins.Parent = win.content
 
-			local row = cardRow(win, 42)
+			local row = cardRow(win, 42, #world.zones)
 			local refreshers = {}
 			for i, zone in world.zones do
 				local body = card(row, i, #world.zones)

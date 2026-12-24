@@ -1,9 +1,10 @@
--- The windows of the upgrade shop (Juniper) and the training shop (Dusty).
---   UpgradeUI.open(shopId, anchor)   shopId is a key of Upgrades.SHOPS; walking
---                                    away from `anchor` closes the window
+-- The Upgrade Farm window (the side button or U) and Dusty's Training Gear.
+--   UpgradeUI.openFarm(tab?)    tabs: Rebirth, Land & barn, Farm gear
+--   UpgradeUI.toggleFarm()
+--   UpgradeUI.openTraining(shop)  lassos and boots (ShopWindow opens it at the stall)
 --
--- What is sold, and for how much, is in Shared/Config/Upgrades.luau. Juniper
--- also sells land and barn tiers (FarmPanel.mount) and does the rebirth.
+-- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
+-- barn tiers are in Progression.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -17,7 +18,7 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local Notifications = require(script.Parent.Notifications)
-local FarmPanel = require(script.Parent.FarmPanel)
+local LandBarn = require(script.Parent.LandBarn)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
@@ -176,8 +177,9 @@ local function rebirthLists(s: State.PlayerState): { { title: string, color: Col
 			color = Colors.coralDeep,
 			lines = {
 				string.format("Coins: %s become %s", Util.commas(s.coins), start),
-				string.format("Speed: level %d becomes 1", s.levels.speed.level),
-				string.format("Strength: level %d becomes 1", s.levels.strength.level),
+				string.format("Speed: %d becomes 1 (level %d to 1)", s.levels.speed.stat, s.levels.speed.level),
+				string.format("Strength: %d becomes 1 (level %d to 1)", s.levels.strength.stat, s.levels.strength.level),
+				"Running speed, until you train it back up",
 			},
 		},
 		{
@@ -198,6 +200,7 @@ local function rebirthLists(s: State.PlayerState): { { title: string, color: Col
 				string.format("Training XP: %s becomes %s", times(now.trainingMultiplier), times(after.trainingMultiplier)),
 				string.format("Coins earned: %s becomes %s", times(now.coinMultiplier), times(after.coinMultiplier)),
 				string.format("Level limit: %d becomes %d", now.limit, after.limit),
+				string.format("Highest Speed and Strength: %d becomes %d", now.statLimit, after.statLimit),
 			},
 		},
 	}
@@ -292,58 +295,66 @@ end
 ---------------------------------------------------------------------------
 -- Windows
 ---------------------------------------------------------------------------
+local FARM_TITLE = "Upgrade Farm"
+
 local PAGES = {
-	{ name = "Land & barn", build = function(win: any, page: Frame)
-		FarmPanel.mount(win, page, true)
-	end },
-	{ name = "Farm gear", build = function(win: any, page: Frame)
-		linesView(win, page, "upgrades")
-	end },
 	{ name = "Rebirth", build = rebirthView },
+	{ name = "Land & barn", build = LandBarn.mount },
+	{ name = "Farm gear", build = function(win: any, page: Frame)
+		linesView(win, page, "farm")
+	end },
 }
 
-local function tabbed(win: any)
-	local names, frames = {}, {}
-	for i, page in PAGES do
-		names[i] = page.name
-		local frame = C.frame({ Name = page.name, Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -48), Visible = false, Parent = win.content })
-		page.build(win, frame)
-		frames[page.name] = frame
-	end
-	local coins, coinsApi = C.price(State.current.coins, { textSize = 20, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 6), Parent = win.content })
-	coins.Name = "Coins"
-	win.maid:give(State.Changed:Connect(function()
-		coinsApi.set(State.current.coins)
-	end))
-	C.tabs(win.content, names, function(selected)
-		for name, frame in frames do
-			frame.Visible = name == selected
-		end
-	end, { width = 170 }).select(names[1])
+function UpgradeUI.openFarm(tab: string?)
+	local plotId = State.current.plotId
+	Window.open({
+		title = FARM_TITLE,
+		subtitle = if plotId then string.format("Plot %d · rebirth, a bigger farm and better gear.", plotId) else "Rebirth, a bigger farm and better gear.",
+		accent = Colors.leaf,
+		width = 1040,
+		height = 720,
+		build = function(win)
+			local names, frames = {}, {}
+			for i, page in PAGES do
+				names[i] = page.name
+				local frame = C.frame({ Name = page.name, Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -48), Visible = false, Parent = win.content })
+				page.build(win, frame)
+				frames[page.name] = frame
+			end
+			local coins, coinsApi = C.price(State.current.coins, { textSize = 20, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 6), Parent = win.content })
+			coins.Name = "Coins"
+			win.maid:give(State.Changed:Connect(function()
+				coinsApi.set(State.current.coins)
+			end))
+			C.tabs(win.content, names, function(selected)
+				for name, frame in frames do
+					frame.Visible = name == selected
+				end
+			end, { width = 170 }).select(tab or names[1])
+		end,
+	})
 end
 
-function UpgradeUI.open(shopId: string, anchor: BasePart)
-	local shop = Upgrades.SHOPS[shopId]
-	if not shop then
-		return
+function UpgradeUI.toggleFarm()
+	local win = Window.current
+	if win and win.title and win.title.Text == FARM_TITLE then
+		Window.close()
+	else
+		UpgradeUI.openFarm()
 	end
-	local farm = shopId == "upgrades"
-	local win = Window.open({
-		name = "Upgrades_" .. shopId,
+end
+
+function UpgradeUI.openTraining(shop: any)
+	Window.open({
 		title = shop.title,
 		subtitle = shop.tagline,
 		accent = shop.accent,
-		width = if farm then 1040 else 860,
-		height = if farm then 720 else 640,
+		width = 860,
+		height = 640,
 		build = function(win)
-			if farm then
-				tabbed(win)
-			else
-				linesView(win, win.content, shopId)
-			end
+			linesView(win, win.content, "training")
 		end,
 	})
-	Window.closeWhenFar(win, anchor.Position)
 end
 
 return UpgradeUI

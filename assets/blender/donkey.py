@@ -2,7 +2,7 @@
 
     /tmp/bvenv/bin/python assets/blender/donkey.py                          # textures + export + checks
     /tmp/bvenv/bin/python assets/blender/donkey.py --preview                # ...and preview renders
-    /tmp/bvenv/bin/python assets/blender/donkey.py --preview-only --only=action   # one preview (lineup|motion|action|scale)
+    /tmp/bvenv/bin/python assets/blender/donkey.py --preview-only --only=action   # one preview (lineup|motion|action|rear|scale)
 
 Follows assets/blender/ANIMAL_SPEC.md. Built from the same pipeline as
 horse.py: a signed distance field of soft primitives (ellipsoids, round
@@ -217,9 +217,9 @@ NECK_ANG = math.degrees(math.atan2(POLL[2] - NECK_BASE[2], POLL[1] - NECK_BASE[1
 
 # Legs (side plane): front x, hind x
 FX = 0.172
-BX = 0.162
+BX = 0.198
 FRONT_HOOF_Y = 0.635
-HIND_HOOF_Y = -0.625
+HIND_HOOF_Y = -0.692
 HOOF_H = 0.095
 
 
@@ -270,7 +270,7 @@ def build_prims():
 		add(ellipsoid((s * 0.16, 0.50, 0.98), (0.095, 0.13, 0.14), rot_x(-15)), 0.07, {"Chest": 0.5, fl + "Upper": 0.5}, "body")
 		# hindquarters: a lean quarter and the thigh down to the stifle
 		add(ellipsoid((s * 0.145, -0.49, 1.11), (0.15, 0.28, 0.32), rot_x(8)), 0.08, {"Hips": 0.55, bl + "Upper": 0.45}, "body")
-		add(ellipsoid((s * 0.12, -0.66, 0.98), (0.11, 0.12, 0.25), rot_x(-8)), 0.07, {"Hips": 0.35, bl + "Upper": 0.65}, "body")
+		add(ellipsoid((s * 0.15, -0.67, 0.98), (0.115, 0.125, 0.25), rot_x(-8)), 0.07, {"Hips": 0.35, bl + "Upper": 0.65}, "body")
 	# ---- neck: short, thick and straight, a little ewe-necked, set low
 	add(ellipsoid((0, 0.60, 1.33), (0.22, 0.31, 0.29), rot_x(42)), 0.12, neck_weights, "body")
 	add(ellipsoid((0, 0.82, 1.55), (0.175, 0.28, 0.22), rot_x(48)), 0.11, neck_weights, "body")
@@ -313,13 +313,13 @@ def build_prims():
 		add(hoof(x, hy, HOOF_H, 0.066, 0.056, 0.014), 0.02, {fl + "Hoof": 1.0}, "hoof")
 		x = s * BX
 		hy = HIND_HOOF_Y
-		add(cone((x, -0.48, 0.94), (x, -0.69, 0.57), 0.115, 0.06), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
-		add(ellipsoid((x, -0.64, 0.77), (0.08, 0.09, 0.15), rot_x(-18)), 0.05, {bl + "Upper": 1.0}, "leg")  # gaskin muscle
-		add(ellipsoid((x, -0.705, 0.525), (0.055, 0.074, 0.072)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
-		add(ellipsoid((x, -0.765, 0.57), (0.034, 0.04, 0.05)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
-		add(cone((x, -0.70, 0.49), (x, -0.68, 0.18), 0.047, 0.042), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, -0.678, 0.162), (0.054, 0.062, 0.056)), 0.03, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, -0.672, 0.145), (x, hy - 0.008, 0.085), 0.045, 0.05), 0.025, {bl + "Hoof": 1.0}, "leg")  # pastern
+		add(cone((x, -0.49, 0.94), (x, -0.725, 0.57), 0.12, 0.066), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
+		add(ellipsoid((x, -0.665, 0.77), (0.085, 0.095, 0.15), rot_x(-18)), 0.05, {bl + "Upper": 1.0}, "leg")  # gaskin muscle
+		add(ellipsoid((x, -0.738, 0.525), (0.058, 0.076, 0.072)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
+		add(ellipsoid((x, -0.798, 0.57), (0.036, 0.04, 0.05)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
+		add(cone((x, -0.735, 0.49), (x, -0.737, 0.18), 0.05, 0.044), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, -0.736, 0.162), (0.056, 0.062, 0.056)), 0.03, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, -0.731, 0.145), (x, hy - 0.008, 0.085), 0.045, 0.05), 0.025, {bl + "Hoof": 1.0}, "leg")  # pastern
 		add(hoof(x, hy, HOOF_H, 0.065, 0.055, 0.014), 0.02, {bl + "Hoof": 1.0}, "hoof")
 	# ---- tail: a thin switch from a low-set dock, ending in a soft tuft
 	t = TAIL_PTS
@@ -849,15 +849,20 @@ def bone_table():
 		B[f"LegF{side}_Lower"] = ((x, 0.590, 0.48), (x, 0.576, 0.16), f"LegF{side}_Upper")
 		B[f"LegF{side}_Hoof"] = ((x, 0.576, 0.16), (x, FRONT_HOOF_Y + 0.058, 0.0), f"LegF{side}_Lower")
 		x = s * BX
-		B[f"LegB{side}_Upper"] = ((x, -0.49, 1.20), (x, -0.705, 0.525), "Hips")
-		B[f"LegB{side}_Lower"] = ((x, -0.705, 0.525), (x, -0.678, 0.16), f"LegB{side}_Upper")
-		B[f"LegB{side}_Hoof"] = ((x, -0.678, 0.16), (x, HIND_HOOF_Y + 0.056, 0.0), f"LegB{side}_Lower")
+		B[f"LegB{side}_Upper"] = ((x, -0.49, 1.20), (x, -0.738, 0.525), "Hips")
+		B[f"LegB{side}_Lower"] = ((x, -0.738, 0.525), (x, -0.736, 0.16), f"LegB{side}_Upper")
+		B[f"LegB{side}_Hoof"] = ((x, -0.736, 0.16), (x, HIND_HOOF_Y + 0.056, 0.0), f"LegB{side}_Lower")
 	return B
 
 
 # toe pivot used for heel-off (front edge of the hoof sole), design units
 TOE_FRONT = FRONT_HOOF_Y + 0.064
 TOE_BACK = HIND_HOOF_Y + 0.062
+# standing / stance hind hooves are planted this far behind the modelled hoof
+# (design units), so the hind cannons stay plumb when the body settles a
+# little in the clips instead of the hocks folding back over hooves set under
+# the belly
+HIND_SET_BACK = 0.05
 
 
 def build_armature():
@@ -945,6 +950,7 @@ class Leg:
 		v = self.B0 - self.A0
 		self.bend = 1.0 if (u.y * v.z - u.z * v.y) > 0 else -1.0
 		self.front = "LegF" in prefix
+		self.Ty = self.T0.y - (0.0 if self.front else HIND_SET_BACK * K)  # planting base
 
 	def C_from_pivot(self, T, phi):
 		return T + qx(phi) @ (self.C0 - self.T0)
@@ -1056,7 +1062,7 @@ def gait_leg(leg, u, g):
 	front = leg.front
 	duty = g["duty"]
 	travel = g["travel"]
-	y_td = leg.T0.y + K * (g["reach_f"] if front else g["reach_b"])
+	y_td = leg.Ty + K * (g["reach_f"] if front else g["reach_b"])
 	heel = g["heel_f"] if front else g["heel_b"]
 	if u < duty:
 		s = u / duty
@@ -1077,7 +1083,7 @@ def gait_leg(leg, u, g):
 
 
 def leg_rest(leg, dy=0.0, phi=0.0):
-	return leg.C_from_pivot(Vector((leg.T0.x, leg.T0.y + dy * K, 0.0)), phi), phi, True
+	return leg.C_from_pivot(Vector((leg.T0.x, leg.Ty + dy * K, 0.0)), phi), phi, True
 
 
 def breathe_body(t, cycles=2):
@@ -1160,7 +1166,7 @@ def build_clip(rig, name, n, fn, loop=True):
 
 
 def clip_walk(rig):
-	g = dict(duty=0.62, travel=WALK_SPEED * 0.62 * WALK_FRAMES / FPS, reach_f=0.25, reach_b=0.36,
+	g = dict(duty=0.62, travel=WALK_SPEED * 0.62 * WALK_FRAMES / FPS, reach_f=0.25, reach_b=0.385,
 		heel_f=30, heel_b=26, lift_f=0.125, lift_b=0.11, flex_f=60, flex_b=48, peak_f=0.38, peak_b=0.45)
 	phase = {"BL": 0.0, "FL": 0.25, "BR": 0.5, "FR": 0.75}
 
@@ -1756,6 +1762,15 @@ def previews(only=None):
 			[("Struggle", f, "Spotted") for f in (0, 6, 10, 15, 19)],
 			[("Exhausted", f, "Black") for f in (0, 5, 9, 14, 40)]], cell=cell, cam={"Startle": tall, "Flee": side, "Struggle": tall, "Exhausted": side})
 		print(f"  action sheet rendered ({time.time() - t0:.0f}s)")
+	if only in (None, "rear"):
+		# hind-leg check from straight behind (the animal faces +X here): the
+		# hind legs should stand as straight, parallel columns, hip-width apart
+		rear = ((-10.5, 0.0, 1.7), (0.0, 0, 1.45), 50)
+		contact_sheet(os.path.join(OUT_PREV, f"{name}_rear.png"), [
+			[("Idle", 0, "Grey"), ("Graze", 0, "Brown"), ("Walk", 6, "Grey"), ("Walk", 18, "Grey")],
+			[("Run", 4, "Brown"), ("Run", 11, "Brown"), ("Flee", 3, "Black"), ("Exhausted", 0, "Spotted")]],
+			cell=(260, 240), cam=rear)
+		print(f"  rear sheet rendered ({time.time() - t0:.0f}s)")
 	if only in (None, "scale"):
 		still(os.path.join(OUT_PREV, f"{name}_scale.png"), "Grey", "Idle", 0, -90, ((1.6, -17.0, 3.0), (1.6, 0, 2.8), 40), (720, 420), 12,
 			extra=lambda: capsule_player((6.6, 0.0)))

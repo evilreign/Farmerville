@@ -1,4 +1,4 @@
--- The one text bubble: a rounded box that is always exactly as big as its text.
+-- The one text bubble: a wooden sign that is always exactly as big as its text.
 -- Use it for every message, hint and tooltip instead of a frame of a fixed size.
 --   local bubble = Bubble.create({ Parent = root, text = "Hello", kind = "success" })
 --   bubble.frame        the bubble; position it, or show and hide it
@@ -28,11 +28,11 @@ export type Bubble = {
 	setKind: (string) -> (),
 }
 
-local KINDS: { [string]: { accent: Color3, soft: Color3, icon: string } } = {
-	plain = { accent = Colors.textDim, soft = Colors.line, icon = "" },
-	info = { accent = Colors.skyDark, soft = Colors.sky, icon = "i" },
-	success = { accent = Colors.leafDark, soft = Colors.leaf, icon = "+" },
-	error = { accent = Colors.coralDark, soft = Colors.coral, icon = "!" },
+local KINDS: { [string]: { accent: Color3, icon: string } } = {
+	plain = { accent = Colors.woodEdge, icon = "" },
+	info = { accent = Colors.skyDark, icon = "i" },
+	success = { accent = Colors.leafDark, icon = "+" },
+	error = { accent = Colors.coralDark, icon = "!" },
 }
 
 local MAX_WIDTH = 440
@@ -48,12 +48,8 @@ function Bubble.create(opts: { [string]: any }): Bubble
 		LayoutOrder = opts.LayoutOrder or 0,
 		ZIndex = opts.ZIndex or 1,
 		Visible = opts.Visible ~= false,
-		BackgroundTransparency = 0.04,
-		BackgroundColor3 = Color3.new(1, 1, 1),
 	})
-	Theme.corner(frame, 16)
-	local gradient = Theme.gradient(frame, Colors.panelTop, Colors.panelTop)
-	local stroke = Theme.stroke(frame, Colors.line, 1.5, 0.1)
+	Theme.woodSign(frame, 14)
 	Theme.padding(frame, 8, 14, 8, if opts.icon then 10 else 14)
 	Theme.list(frame, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
@@ -77,9 +73,9 @@ function Bubble.create(opts: { [string]: any }): Bubble
 	local label = C.label({
 		Name = "Text",
 		Text = "",
-		FontFace = Fonts.bodyBold,
+		FontFace = Fonts.western,
 		TextSize = opts.textSize or 17,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = opts.align or Enum.TextXAlignment.Left,
 		RichText = opts.richText == true,
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -123,8 +119,6 @@ function Bubble.create(opts: { [string]: any }): Bubble
 
 	function api.setKind(kind: string)
 		local style = KINDS[kind] or KINDS.plain
-		gradient.Color = ColorSequence.new(Colors.panelTop, Theme.tint(style.soft, 0.88))
-		stroke.Color = style.soft
 		if badge and badgeText then
 			badge.BackgroundColor3 = style.accent
 			badgeText.Text = style.icon

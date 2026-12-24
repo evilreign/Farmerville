@@ -1,14 +1,9 @@
-# The upgrade shop and the training shop
+# Upgrade Farm and Dusty's Training Gear
 
-Two stalls on the grass beside the market. Hold **E** at the shopkeeper.
-
-| Shop | Where | Sells |
-|---|---|---|
-| Juniper's Upgrades (purple) | east of the market | farm size, barn, bucket, pasture, and the rebirth |
-| Dusty's Training Gear (red) | west of the market | lassos (Strength XP), boots (Speed XP) |
-
-This is the only place land and barn tiers are sold. **My Farm** (U) shows them
-and has a button that takes the player to Juniper.
+| Where | What |
+|---|---|
+| **Upgrade Farm** (side button or U) | Rebirth, land and barn, farm gear (bucket, pasture) |
+| **Dusty's Training Gear** (stall 5 of the market) | lassos (Strength XP), boots (Speed XP) |
 
 ## Prices
 
@@ -26,6 +21,8 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 | 5 | 100,000 | 2.5x | 90,000 | 2,000 | 150,000 | 40% less |
 | 6 | 300,000 | 3x | | | | |
 
+- The bull and the rooster race have five coin upgrades each, bought at the minigame itself
+  (docs/TRAINING.md).
 - Tiers are bought in order and never lost, not even by a rebirth.
 - Lassos and boots multiply with the rebirth bonus (docs/LEVELS.md).
 - A better bucket fills and pours in the same time as the first one.
@@ -34,16 +31,18 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 
 ## Rebirth
 
-Juniper's Rebirth tab lists what the player loses, keeps and gains, with their own
-numbers, and asks twice. The rules are in docs/LEVELS.md.
+The Rebirth tab lists what the player loses, keeps and gains, with their own numbers,
+and asks twice. The rules are in docs/LEVELS.md. When both stats reach the limit,
+`src/client/RebirthGuide.luau` shows a card that leads there and marks the side button
+until the player has rebirthed.
 
 ## Code
 
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
-- `src/server/World/UpgradeShops.luau` builds the stalls;
-  `src/server/World/Booth.luau` is what they share with the ticket booth.
-- `src/client/UI/UpgradeUI.luau`: both windows.
+- `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
+- The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
+- `src/client/UI/EnclosurePopup.luau`: the card with the space, for a clicked fence or barn.
 - To add a line: add it to `Upgrades.LINES` and `Upgrades.SAVED`, give it a
   preview in `src/shared/Models/Gear.luau`, and use its tier (`data.upgrades.<id>`)
   on the server.

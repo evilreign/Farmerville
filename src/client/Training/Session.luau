@@ -12,6 +12,7 @@ local Maid = require(script.Parent.Parent.Maid)
 
 local Session = {}
 Session.__index = Session
+Session.active = 0 -- rounds on screen; anything else keeps off the camera meanwhile
 
 local RENDER_NAME = "FV_TrainingStep"
 local player = Players.LocalPlayer
@@ -44,6 +45,10 @@ end
 
 function Session.new(character: Model, humanoid: Humanoid, root: BasePart): Session
 	local maid: any = Maid.new()
+	Session.active += 1
+	maid:give(function()
+		Session.active -= 1
+	end)
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = "TrainingFX"
 	folder.Parent = workspace

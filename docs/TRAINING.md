@@ -1,52 +1,86 @@
 # Training grounds: the strength and speed minigames
 
-Both are in the farm world, on the far side of the training shop from the market
-(`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot, press E, choose how hard
-and play. A round takes 15 to 40 seconds.
+Both are in the farm world (`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot
+and press E. The card shows the course you own, what a full round pays, the next upgrade and its
+price, and the Auto button (red is off, green is on). Speed or strength is paid a little at a time,
+as each step of a round is passed.
 
-## Stump pull (strength)
+## Mechanical bull (strength)
 
-A yard with three stump pits. You are roped to an old stump. Hold Space, the mouse, A on a
-gamepad or the PULL button to haul, and let go to ease off. Keep the marker in the green band to
-work the stump loose. Haul too hard and the rope frays, then snaps. Three times a root cracks and
-a ring closes: press just as it lands for a heave. After the third, the stump comes out.
+A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
+five steps of four bucks. An arrow shows which way the next buck throws you: press that way (WASD,
+arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide further down the side
+of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
+Each step pays its Strength as you finish it, and holding on to the end pays a bit more.
+
+Every upgrade is a new bull: Rusty, Saloon, Iron, Outlaw, Diablo and Titan looks. The bulls are built
+on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+the same ride from the seed and start time on the station part.
 
 ## Rooster race (speed)
 
-An oval dirt track. You run two laps against a rooster on the inside. A and D (arrows, D-pad,
-buttons) change lane. Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Hay bales have
-to be dodged. Golden corn is a burst of speed, and so is a last-moment jump over a hurdle. The
-obstacles are only on the racer's own screen, so everyone can race at once.
+Two laps of an oval against a rooster on the inside. A and D (arrows, D-pad, buttons) change lane.
+Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged, and from
+the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
+a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
+race at once.
 
-## Tiers and XP
+## Upgrades
 
-Each game has five tiers that open at levels 1, 4, 7, 12 and 18, with 1, 1.5, 2.2, 4 and 8 times the
-XP. A flawless tier 1 round is 18 XP and an average one about 12, before rebirth and shop
-multipliers. Losing gives a little; standing still gives next to nothing. All the numbers are in
-`src/shared/Training/Config.luau`. `LevelService` owns levels, limits and multipliers
-(docs/LEVELS.md).
+Six bulls and six courses. The first is free, the other five cost coins and are kept by a rebirth. Prices and XP
+of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+
+| Course | Coins | XP for a full round | Rooster | The course |
+|---|---|---|---|---|
+| Clucky's Farm Run | free | 12 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| Mossbeak's Wild Wood | 500 | 15 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines |
+| Frostfeather's Glacier | 1,000 | 20 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 2,000 | 26 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 3,500 | 34 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 5,500 | 44 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+
+Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
+`FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
+you upgrade, the change runs round the track from the start line while the camera flies over. Names,
+colours and ground are in `src/shared/Training/RaceThemes.luau`.
+
+Course level also makes the rooster faster and the rows harder (`RoosterRace.TIERS`).
+
+## Auto play
+
+With Auto on the game presses the buttons, badly enough that playing yourself pays more, and starts
+the next round by itself. Walking away between two rounds, or Leave, stops it. It can be switched on
+and off in the middle of a round.
 
 ## How a round is checked
 
-`StumpPull.luau` and `RoosterRace.luau` in `src/shared/Training` are the rules, in fixed steps of
-1/30 s from a seed the server picks. The client only sends which step each button was pressed on.
-The server plays the same round again from that, works out the score itself, and refuses results
-that arrive sooner or later than the round could take. This stops made-up scores. It can't tell a
-person from a program that presses the buttons well.
+The rules are in `src/shared/Training` (`Games.luau` lists them), in fixed steps of 1/30 s from a seed
+the server picks. The client sends which step each button was pressed on, a few times a second
+(`TrainStep`, sent by `Link.luau`). The server plays the same round from that and pays for the part
+of it (`share`, 0 to 1) that has been passed since the last time. It refuses steps that arrive sooner
+than they could be played. This stops made-up scores. It can't tell a person from a program that
+presses the buttons well.
 
 While a round is on, the Player attribute `InMinigame` is true. The level-up animation waits for
-it, and chases and flying are off.
+it, and chases and flying are off. `LevelService` owns levels, limits and multipliers
+(docs/LEVELS.md).
 
 ## Files
 
 | what | where |
 |---|---|
-| grounds, stumps, arches, prompts | `src/server/World/Training.luau` |
+| grounds, arches, prompts | `src/server/World/Training.luau` |
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
-| what you see while playing | `StumpGame.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
-| player clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
+| what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
+| the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
+| bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` |
+| the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
+| race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
+| the five other courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb` and `W1Pack_RaceB.glb` |
+| the five fantasy chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
 (docs/CHASE.md). Until they are published, a live game plays without them. Until the model pack is

@@ -1,15 +1,19 @@
 --!strict
 -- The training minigames, server side (docs/TRAINING.md).
 --
--- A round is a seed and a tier picked here. The client plays it and sends back
--- only what was pressed and when. The server plays the same round again from
--- that (Shared/Training/StumpPull and RoosterRace) and works out the score and
--- the XP itself, so there is no score to fake.
+-- A round is a seed picked here and the tier the player has bought. The client
+-- plays it and sends only what was pressed and when, a second or so at a time. The
+-- server plays the same round along from that (Shared/Training/RoosterRace and
+-- BullRide), pays the XP for each step of the way as it is earned, and so has no
+-- score to be faked. Whatever has been paid stays paid if a round is cut short.
 --
 -- Requests:
---   TrainBegin  { kind, station, tier } -> { token, seed, tier }
---   TrainResult { token, inputs }       -> { won, stars, score, detail, gained, level, levelsGained, atLimit, limit }
+--   TrainBegin  { kind, station }        -> { token, seed, tier }
+--   TrainStep   { token, tick, inputs }  -> pay
+--   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, totalStat, levelsGained }
 --   TrainCancel { token }
+-- inputs is { tick, input, tick, input, ... } since the last request; tick is how
+-- far the client has got. pay is { gained, statGained, level, atLimit }.
 --
 --   TrainingService.Finished   BindableEvent: (player, kind, tier, result)
 
@@ -20,19 +24,31 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TrainingShared = Shared:WaitForChild("Training")
 local Config = require(TrainingShared:WaitForChild("Config"))
-local StumpPull = require(TrainingShared:WaitForChild("StumpPull"))
-local RoosterRace = require(TrainingShared:WaitForChild("RoosterRace"))
+local Games = require(TrainingShared:WaitForChild("Games"))
 
-local LevelService = require(script.Parent.LevelService)
+local LevelService = require(script.Parent.LevelService) :: any
 local Net = require(script.Parent.Net)
+local PlayerData = require(script.Parent.PlayerData)
 
 local TrainingService = {}
 
 TrainingService.Finished = Instance.new("BindableEvent")
 
-type Round = { token: number, kind: Config.Kind, station: number, tier: number, seed: number, began: number }
+type Round = {
+	token: number,
+	kind: Config.Kind,
+	station: BasePart,
+	tier: number,
+	sim: any,
+	began: number,
+	paid: number, -- share of the full XP paid so far
+	total: number, -- XP, multipliers included
+	totalStat: number,
+	levelsGained: number,
+}
 
 local RESULT_SECONDS = 4 -- how long the result shows before the level-up animation may play
+local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
 local lastEnd: { [Player]: number } = {}
@@ -55,6 +71,9 @@ local function stop(player: Player, busyFor: number)
 	end
 	rounds[player] = nil
 	lastEnd[player] = os.clock()
+	if round.kind == "strength" then
+		round.station:SetAttribute("Rider", nil)
+	end
 	local function free()
 		if not rounds[player] then
 			player:SetAttribute(Config.BUSY_ATTRIBUTE, nil)
@@ -69,19 +88,11 @@ end
 
 local function begin(player: Player, payload: any): any
 	local kind = payload.kind
-	if kind ~= "strength" and kind ~= "speed" then
-		return Net.fail("That training doesn't exist.")
-	end
+	local rules = if type(kind) == "string" then (Games :: any)[kind] else nil
 	local index = Net.check.int(payload.station, 1, 100)
-	local station = index and findStation(kind, index)
-	local tierIndex = Net.check.int(payload.tier, 1, #Config.tiers(kind))
-	if not index or not station or not tierIndex then
+	local station = rules and index and findStation(kind, index)
+	if not rules or not station then
 		return Net.fail("That training doesn't exist.")
-	end
-	local info = LevelService.info(player, kind)
-	local tier = Config.tiers(kind)[tierIndex]
-	if not info or info.level < tier.level then
-		return Net.fail(string.format("%s needs %s level %d.", tier.name, kind, tier.level))
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -95,66 +106,129 @@ local function begin(player: Player, payload: any): any
 	if os.clock() - (lastEnd[player] or 0) < Config.COOLDOWN then
 		return Net.fail("Catch your breath first.")
 	end
-	-- Everyone can race at once, but a stump takes one person at a time.
+	-- Everyone can race at once, but a bull takes one rider at a time.
 	if kind == "strength" then
 		for other, round in rounds do
-			if other ~= player and round.kind == "strength" and round.station == index and os.clock() - round.began < Config.ROUND_LIMIT then
-				return Net.fail("Someone is pulling this one. Try the next stump.")
+			if other ~= player and round.station == station then
+				return Net.fail("Someone is riding this one. Try the next bull.")
 			end
 		end
 	end
+	stop(player, 0)
+	local tier = PlayerData.get(player).upgrades[Config.LINES[kind :: Config.Kind].id]
+	local seed = seeds:NextInteger(1, 2 ^ 31 - 1)
 	nextToken += 1
 	local round: Round = {
 		token = nextToken,
 		kind = kind,
-		station = index,
-		tier = tierIndex,
-		seed = seeds:NextInteger(1, 2 ^ 31 - 1),
+		station = station,
+		tier = tier,
+		sim = rules.new(seed, tier),
 		began = os.clock(),
+		paid = 0,
+		total = 0,
+		totalStat = 0,
+		levelsGained = 0,
 	}
 	rounds[player] = round
 	player:SetAttribute(Config.BUSY_ATTRIBUTE, true)
+	if kind == "strength" then
+		-- Everyone else's screen makes the bull buck from these.
+		station:SetAttribute("RideSeed", seed)
+		station:SetAttribute("RideTier", tier)
+		station:SetAttribute("RideBegan", workspace:GetServerTimeNow())
+		station:SetAttribute("Rider", player.UserId)
+	end
 	task.delay(Config.ROUND_LIMIT, function()
 		if rounds[player] == round then
 			stop(player, 0)
 		end
 	end)
-	return { ok = true, noStateChange = true, token = round.token, seed = round.seed, tier = tierIndex }
+	return { ok = true, noStateChange = true, token = round.token, seed = seed, tier = tier }
 end
 
-local function finish(player: Player, payload: any): any
+-- Plays the round on to `tick` with what was pressed. False if that can't be
+-- what happened.
+local function advance(round: Round, tick: any, inputs: any): boolean
+	local sim = round.sim
+	local to = Net.check.int(tick, sim.tick, sim.tick + MAX_BATCH)
+	if not to or type(inputs) ~= "table" or #inputs % 2 ~= 0 or #inputs > MAX_BATCH * 2 then
+		return false
+	end
+	local played = os.clock() - round.began - Config.COUNTDOWN - to * Config.TICK
+	if played < -Config.EARLY_SLACK or played > Config.LATE_SLACK then
+		return false
+	end
+	local last = sim.tick
+	for i = 1, #inputs, 2 do
+		local at = Net.check.int(inputs[i], last + 1, to)
+		if not at or not Net.check.int(inputs[i + 1], 0, 9) then
+			return false
+		end
+		last = at
+	end
+	local i = 1
+	while sim.tick < to and not sim.done do
+		local input: number? = nil
+		if inputs[i] == sim.tick + 1 then
+			input = inputs[i + 1]
+			i += 2
+		end
+		sim:step(input)
+	end
+	return true
+end
+
+-- Pays for what has been earned since the last time.
+local function pay(player: Player, round: Round): any
+	local share = round.sim.share
+	local award = LevelService.award(player, round.kind, Config.fullXp(round.kind, round.tier) * math.max(0, share - round.paid))
+	round.paid = share
+	round.total += award.gained or 0
+	round.totalStat += award.statGained or 0
+	round.levelsGained += award.levelsGained or 0
+	return {
+		ok = true,
+		noStateChange = true, -- award has already pushed it
+		gained = award.gained or 0,
+		statGained = award.statGained,
+		level = award.level,
+		atLimit = award.atLimit == true,
+	}
+end
+
+local function step(player: Player, payload: any): any
 	local round = rounds[player]
 	if not round or payload.token ~= round.token then
 		return Net.fail("That round is already over.")
 	end
-	if type(payload.inputs) ~= "table" then
+	if not advance(round, payload.tick, payload.inputs) then
 		stop(player, 0)
-		return Net.fail("That round couldn't be checked, so it doesn't count.")
+		return Net.fail("That round couldn't be followed, so it stopped here.")
 	end
-	local replay: any = if round.kind == "strength" then StumpPull.replay else RoosterRace.replay
-	local result = replay(round.seed, round.tier, payload.inputs)
-	local elapsed = os.clock() - round.began
-	local length = if result then result.ticks * Config.TICK + Config.COUNTDOWN else 0
-	if not result or elapsed < length - Config.EARLY_SLACK or elapsed > length + Config.LATE_SLACK then
+	return pay(player, round)
+end
+
+local function finish(player: Player, payload: any): any
+	local reply = step(player, payload)
+	local round = rounds[player]
+	if not reply.ok or not round then
+		return reply
+	end
+	if not round.sim.done then
 		stop(player, 0)
-		return Net.fail("That round couldn't be checked, so it doesn't count.")
+		return Net.fail("That round stopped early. You keep what you earned.")
 	end
-	local award = LevelService.award(player, round.kind, Config.baseXp(round.kind, round.tier, result))
-	stop(player, RESULT_SECONDS)
+	local result = round.sim:result()
+	-- A level-up may play as soon as an auto round is over: no card is in its way.
+	stop(player, if payload.auto == true then 0 else RESULT_SECONDS)
 	TrainingService.Finished:Fire(player, round.kind, round.tier, result)
-	return {
-		ok = true,
-		noStateChange = true, -- award has already pushed it
-		won = result.won,
-		stars = Config.stars(result),
-		score = result.score,
-		detail = result.detail,
-		gained = award.gained or 0,
-		level = award.level,
-		limit = award.limit,
-		levelsGained = award.levelsGained or 0,
-		atLimit = award.atLimit == true,
-	}
+	reply.result = result
+	reply.stars = Config.stars(result)
+	reply.total = round.total
+	reply.totalStat = if reply.statGained then round.totalStat else nil
+	reply.levelsGained = round.levelsGained
+	return reply
 end
 
 local function cancel(player: Player, payload: any): any
@@ -167,10 +241,11 @@ end
 
 function TrainingService.start()
 	Net.register("TrainBegin", begin)
+	Net.register("TrainStep", step)
 	Net.register("TrainResult", finish)
 	Net.register("TrainCancel", cancel)
 	Players.PlayerRemoving:Connect(function(player)
-		rounds[player] = nil
+		stop(player, 0)
 		lastEnd[player] = nil
 	end)
 end

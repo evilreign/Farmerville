@@ -1,4 +1,4 @@
--- World 1: the hub and the meadow valley with its four zones (shape in
+-- World 1: the hub and the valley, three zones of meadow and three of jungle (shape in
 -- Shared/Config/World1Layout.luau, assets in assets/World1). What makes each
 -- zone look different is in SCENERY.
 --
@@ -36,7 +36,7 @@ local folders: { [string]: Folder } = {}
 local missing: { [string]: boolean } = {}
 
 -------------------------------------------------------------------------------
--- Scenery: one accent per zone on the same green meadow. Asset names are from
+-- Scenery: one accent per zone on the same meadow or jungle. Asset names are from
 -- category World1 unless a category is given. Numbers are how often (trees,
 -- bushes) or how many (the rest).
 -------------------------------------------------------------------------------
@@ -61,7 +61,7 @@ type Scenery = {
 	rocks: { [string]: number },
 	rockCount: number,
 	props: { Prop },
-	acrossTrail: { { name: string, along: number } }?, -- stands over the trail, `along` studs in
+	acrossTrail: { { name: string, along: number, r: number? } }?, -- stands over the trail, `along` studs in
 	paved: boolean?,
 }
 local SCENERY: { Scenery } = {
@@ -70,8 +70,8 @@ local SCENERY: { Scenery } = {
 		shade = { "W1_Tree_Apple", "W1_Tree_Clover_A" },
 		shadeCount = 5,
 		bushes = { W1_Bush_Clover = 1 },
-		tufts = { W1_CloverPatch = 3, ["Grass/"] = 2 },
-		flowers = { "W1_Flowers_Sunflower", "W1_Flowers_CloverBloom" },
+		tufts = { W1_CloverPatch = 3, W1_TallGrass = 1, ["Grass/"] = 1 },
+		flowers = { "W1_Flowers_Sunflower", "W1_Flowers_CloverBloom", "W1_Flowers_Heather" },
 		flowerCount = 25,
 		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
 		rockCount = 4,
@@ -82,9 +82,10 @@ local SCENERY: { Scenery } = {
 			{ name = "W1_Beehives", count = 3, r = 6, near = 30, inward = true },
 			{ name = "W1_HayRick", count = 3, r = 7, near = 40 },
 			{ name = "W1_RoundBales", count = 3, r = 7, near = 46 },
-			{ name = "W1_Scarecrow", count = 2, r = 5, near = 46, inward = true },
+			{ name = "W1_Scarecrow", count = 1, r = 5, near = 46, inward = true },
 			{ name = "W1_PumpkinPatch", count = 2, r = 7, near = 40 },
-			{ name = "W1_Stump", count = 2, r = 5, near = 34 },
+			{ name = "W1_WindPennants", count = 2, r = 7, near = 40, inward = true },
+			{ name = "W1_Stump", count = 1, r = 5, near = 34 },
 		},
 	},
 	{ -- Willow Brook: ponds, reeds and willows
@@ -96,55 +97,103 @@ local SCENERY: { Scenery } = {
 		flowers = { "W1_Flowers_Iris", "W1_Flowers_Marigold" },
 		flowerCount = 26,
 		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
-		rockCount = 5,
+		rockCount = 4,
 		props = {
 			{ name = "W1_MossyLog", count = 4, r = 8, near = 40 },
-			{ name = "W1_HollowLog", count = 2, r = 8, near = 34 },
-			{ name = "W1_Stump", count = 2, r = 5, near = 34 },
+			{ name = "W1_HollowLog", count = 1, r = 8, near = 34 },
+			{ name = "W1_Stump", count = 1, r = 5, near = 34 },
+			{ name = "W1_Snag", count = 2, r = 6, near = 40 },
+			{ name = "W1_BigBoulders", count = 1, r = 10, near = 40 },
 			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
 		},
 		acrossTrail = { { name = "W1_WillowArch", along = 200 } },
 	},
 	{ -- Mossy Ruins: what is left of an old village
-		trees = { W1_Tree_Ancient = 3, W1_Tree_Cypress = 4, W1_Tree_Twisted = 3, W1_Tree_Alder = 1 },
+		trees = { W1_Tree_Ancient = 3, W1_Tree_Cypress = 4, W1_Tree_Twisted = 3, W1_Tree_Windswept = 1 },
 		shade = { "W1_Tree_Ancient", "W1_Tree_Twisted", "W1_Tree_Cypress" },
 		shadeCount = 5,
 		bushes = { W1_Bush_Ivy = 3, W1_Bush_Fern = 1 },
 		tufts = { ["Grass/"] = 3, W1_CloverPatch = 1 },
-		flowers = { "W1_Flowers_Foxglove", "W1_Flowers_Windflower" },
+		flowers = { "W1_Flowers_Foxglove", "W1_Flowers_Windflower", "W1_Flowers_Thistle" },
 		flowerCount = 24,
 		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
 		rockCount = 5,
 		props = {
-			{ name = "W1_StandingStones", count = 3, r = 9, near = 44 },
-			{ name = "W1_Column", count = 6, r = 4, near = 44 },
-			{ name = "W1_ColumnFallen", count = 4, r = 8, near = 46 },
+			{ name = "W1_Watchtower", count = 1, r = 14, near = 36, inward = true, scale = NumberRange.new(1, 1) },
+			{ name = "W1_StandingStones", count = 2, r = 9, near = 44 },
+			{ name = "W1_Column", count = 5, r = 4, near = 44 },
+			{ name = "W1_ColumnFallen", count = 3, r = 8, near = 46 },
+			{ name = "W1_BalancedRock", count = 1, r = 8, near = 44 },
+			{ name = "W1_Cairn", count = 2, r = 5, near = 60 },
 			{ name = "W1_RuinSteps", count = 2, r = 9, near = 24, inward = true },
 			{ name = "W1_StoneWell", count = 1, r = 7, near = 50 },
-			{ name = "W1_Urn", count = 5, r = 3.5, near = 40 },
+			{ name = "W1_Urn", count = 4, r = 3.5, near = 40 },
 			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
 		},
 		acrossTrail = { { name = "W1_RuinArch", along = 190 } },
 		paved = true,
 	},
-	{ -- Windy Highlands: pines, boulders and open sky
-		trees = { W1_Tree_Pine_A = 5, W1_Tree_Pine_B = 4, W1_Tree_Windswept = 2 },
-		shade = { "W1_Tree_Windswept", "W1_Tree_Pine_B" },
-		shadeCount = 6,
-		bushes = { W1_Bush_Juniper = 1 },
-		tufts = { W1_TallGrass = 3, ["Grass/"] = 2 },
-		flowers = { "W1_Flowers_Heather", "W1_Flowers_Thistle" },
-		flowerCount = 24,
-		rocks = { W1_RockCluster_A = 1, W1_RockCluster_B = 1 },
-		rockCount = 9,
+	{ -- Palm Thicket: palms and bananas around an explorers' camp
+		trees = { W1_Tree_Palm_A = 5, W1_Tree_Palm_B = 3, W1_Tree_Banana = 3, W1_Tree_JungleSapling = 1, W1_Tree_Rubber = 1 },
+		shade = { "W1_Tree_Palm_A", "W1_Tree_Palm_B", "W1_Tree_Banana" },
+		shadeCount = 7,
+		bushes = { W1_Bush_BigLeaf = 3, W1_Bush_JungleFern = 1 },
+		tufts = { W1_FernPatch = 2, W1_JungleGrass = 3, ["Grass/"] = 1 },
+		flowers = { "W1_Flowers_Hibiscus", "W1_Flowers_BirdOfParadise" },
+		flowerCount = 25,
+		rocks = { W1_JungleRock_A = 1, W1_JungleRock_B = 1 },
+		rockCount = 4,
 		props = {
-			{ name = "W1_Watchtower", count = 1, r = 14, near = 36, inward = true },
-			{ name = "W1_BigBoulders", count = 4, r = 10, near = 44 },
-			{ name = "W1_BalancedRock", count = 2, r = 8, near = 44 },
-			{ name = "W1_Cairn", count = 5, r = 5, near = 60 },
-			{ name = "W1_WindPennants", count = 4, r = 5, near = 40, inward = true },
-			{ name = "W1_Snag", count = 3, r = 6, near = 40 },
+			{ name = "W1_StiltHut", count = 1, r = 13, near = 34, inward = true, scale = NumberRange.new(1, 1) },
+			{ name = "W1_BambooFence", count = 4, r = 15, near = 40, row = 3, step = 11.6 },
+			{ name = "W1_ExplorerTent", count = 2, r = 9, near = 40, inward = true },
+			{ name = "W1_SupplyCrates", count = 3, r = 6, near = 44 },
+			{ name = "W1_Hammock", count = 2, r = 8, near = 36, inward = true },
+			{ name = "W1_BananaPile", count = 3, r = 5, near = 44 },
+			{ name = "W1_VineLog", count = 3, r = 8, near = 40 },
+			{ name = "W1_TikiTorch", count = 5, r = 2.5, near = 60 },
 		},
+	},
+	{ -- Lost Lagoon: mangroves, bamboo and still water
+		trees = { W1_Tree_Mangrove = 3, W1_Tree_Bamboo = 5, W1_Tree_BambooShort = 2, W1_Tree_Rubber = 3, W1_Tree_JungleSapling = 1 },
+		shade = { "W1_Tree_Mangrove", "W1_Tree_Bamboo", "W1_Tree_BambooShort" },
+		shadeCount = 6,
+		bushes = { W1_Bush_Monstera = 3, W1_Bush_JungleFern = 1, W1_Bush_Bromeliad = 1 },
+		tufts = { W1_JungleGrass = 3, W1_FernPatch = 1, ["Grass/"] = 1 },
+		flowers = { "W1_Flowers_Heliconia", "W1_Flowers_Ginger", "W1_Flowers_PitcherPlant" },
+		flowerCount = 25,
+		rocks = { W1_JungleRock_A = 1, W1_JungleRock_B = 1 },
+		rockCount = 4,
+		props = {
+			{ name = "W1_MangroveRoots", count = 5, r = 7, near = 40 },
+			{ name = "W1_BambooPipe", count = 2, r = 6, near = 36, inward = true },
+			{ name = "W1_VineLog", count = 2, r = 8, near = 40 },
+			{ name = "W1_DugoutCanoe", count = 1, r = 8, near = 44 },
+			{ name = "W1_TikiTorch", count = 3, r = 2.5, near = 60 },
+		},
+		acrossTrail = { { name = "W1_VineArch", along = 200, r = 12 } },
+	},
+	{ -- Sunken Temple: old stone under giant roots
+		trees = { W1_Tree_Kapok = 3, W1_Tree_Strangler = 3, W1_Tree_Umbrella = 4, W1_Tree_Flame = 2, W1_Tree_JungleSapling = 1 },
+		shade = { "W1_Tree_Umbrella", "W1_Tree_Flame", "W1_Tree_Strangler" },
+		shadeCount = 5,
+		bushes = { W1_Bush_Croton = 3, W1_Bush_JungleFern = 1, W1_Bush_Bromeliad = 1 },
+		tufts = { W1_FernPatch = 3, W1_JungleGrass = 2, ["Grass/"] = 1 },
+		flowers = { "W1_Flowers_Orchid", "W1_Flowers_Torch", "W1_Flowers_GiantBloom" },
+		flowerCount = 24,
+		rocks = { W1_JungleRock_A = 1, W1_JungleRock_B = 1 },
+		rockCount = 5,
+		props = {
+			{ name = "W1_StoneHead", count = 2, r = 8, near = 40, inward = true },
+			{ name = "W1_SnakeStatue", count = 2, r = 7, near = 46, inward = true },
+			{ name = "W1_StoneIdol", count = 3, r = 5, near = 46, inward = true },
+			{ name = "W1_TempleWall", count = 2, r = 15, near = 40, row = 2, step = 13.6 },
+			{ name = "W1_TempleColumn", count = 5, r = 4.5, near = 46 },
+			{ name = "W1_TempleRubble", count = 3, r = 8, near = 46 },
+			{ name = "W1_Brazier", count = 4, r = 3.5, near = 60 },
+		},
+		acrossTrail = { { name = "W1_TempleArch", along = 190 } },
+		paved = true,
 	},
 }
 
@@ -159,6 +208,10 @@ end
 
 local function scenery(z: number): Scenery
 	return SCENERY[zoneIndex(z)]
+end
+
+local function jungle(z: number): boolean
+	return Layout.ZONES[zoneIndex(z)].theme == "jungle"
 end
 
 -------------------------------------------------------------------------------
@@ -180,7 +233,13 @@ local function materialAt(x: number, z: number, d: number): Enum.Material
 		if scenery(z).paved and math.noise(x / 7, z / 7, 8.8) > -0.18 then
 			return M.Cobblestone
 		end
+		if jungle(z) and math.noise(x / 11, z / 11, 5.5) > 0.1 then
+			return M.Mud
+		end
 		return M.Ground
+	end
+	if jungle(z) and d < 8 and math.noise(x / 19, z / 19, 6.6) > 0.36 then
+		return M.Mud -- bare damp patches under the trees
 	end
 	if d < -3 and z < Layout.BARRIER_Z and math.noise(x / 38 + 2.2, z / 38, 1.3) > 0.02 then
 		return M.Grass -- the only material that grows blades
@@ -372,8 +431,36 @@ end
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 
+-- The four looks: model, and the colours of its lamps, mist and sparks.
+local TUNNEL_LOOKS = {
+	A = {
+		model = "W1_CaveMouth",
+		lamp = Color3.fromRGB(140, 200, 255),
+		mist = { Color3.fromRGB(24, 16, 40), Color3.fromRGB(58, 44, 92) },
+		motes = Color3.fromRGB(176, 150, 255),
+	},
+	B = {
+		model = "W1_CaveMouth_B",
+		lamp = Color3.fromRGB(255, 190, 110),
+		mist = { Color3.fromRGB(12, 32, 22), Color3.fromRGB(40, 88, 60) },
+		motes = Color3.fromRGB(170, 255, 170),
+	},
+	C = {
+		model = "W1_CaveMouth_C",
+		lamp = Color3.fromRGB(255, 176, 84),
+		mist = { Color3.fromRGB(8, 34, 36), Color3.fromRGB(30, 96, 92) },
+		motes = Color3.fromRGB(120, 255, 226),
+	},
+	D = {
+		model = "W1_CaveMouth_D",
+		lamp = Color3.fromRGB(186, 255, 130),
+		mist = { Color3.fromRGB(14, 30, 12), Color3.fromRGB(56, 92, 34) },
+		motes = Color3.fromRGB(214, 255, 130),
+	},
+}
+
 local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
-	local green = tunnel.kind == "B"
+	local look = TUNNEL_LOOKS[tunnel.kind]
 	local at = tunnel.void + Vector3.new(0, 7, 0)
 	local frame = CFrame.lookAt(at, at + tunnel.inward)
 	local source = Build.part({
@@ -387,9 +474,7 @@ local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
 	local mist = Instance.new("ParticleEmitter")
 	mist.Name = "Mist"
 	mist.Texture = SMOKE
-	mist.Color = if green
-		then ColorSequence.new(Color3.fromRGB(12, 32, 22), Color3.fromRGB(40, 88, 60))
-		else ColorSequence.new(Color3.fromRGB(24, 16, 40), Color3.fromRGB(58, 44, 92))
+	mist.Color = ColorSequence.new(look.mist[1], look.mist[2])
 	mist.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.3, 0.72),
@@ -406,7 +491,7 @@ local function voidEffects(tunnel: Layout.Tunnel, parent: Instance, rng: Random)
 	local motes = Instance.new("ParticleEmitter")
 	motes.Name = "Motes"
 	motes.Texture = SPARKLE
-	motes.Color = ColorSequence.new(if green then Color3.fromRGB(170, 255, 170) else Color3.fromRGB(176, 150, 255))
+	motes.Color = ColorSequence.new(look.motes)
 	motes.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.4, 0.25),
@@ -445,7 +530,7 @@ end
 local function buildTunnels(rng: Random)
 	for _, t in Layout.TUNNELS do
 		take(t.x, t.z, 24)
-		local template = (if t.kind == "B" then new("W1_CaveMouth_B") else nil) or new("W1_CaveMouth")
+		local template = new(TUNNEL_LOOKS[t.kind].model) or new("W1_CaveMouth")
 		local holder: Instance
 		local yaw = facing(t.inward.X, t.inward.Z)
 		if template then
@@ -470,8 +555,7 @@ local function buildTunnels(rng: Random)
 					spin:AddTag("FV_Spin")
 					spin.Parent = model
 				elseif d:IsA("BasePart") and d.Name == "Glow" then
-					local amber = template.Name == "W1_CaveMouth_B"
-					lamp(d, if amber then Color3.fromRGB(255, 190, 110) else Color3.fromRGB(140, 200, 255), 14, 0.8)
+					lamp(d, TUNNEL_LOOKS[t.kind].lamp, 14, 0.8)
 				end
 			end
 			holder = model
@@ -494,14 +578,26 @@ end
 -------------------------------------------------------------------------------
 -- The walls: cliffs and outcrops, with planted gaps between them
 -------------------------------------------------------------------------------
-local CLIFFS = {
-	{ name = "W1_Cliff_A", width = 40 },
-	{ name = "W1_Cliff_D", width = 36 },
-	{ name = "W1_Cliff_B", width = 31 },
-	{ name = "W1_Cliff_E", width = 30 },
-	{ name = "W1_Cliff_C", width = 48 },
-	{ name = "W1_Cliff_F", width = 46 },
-	{ name = "W1_Outcrop", width = 23 },
+local CLIFFS = { -- the last of each list is the narrowest, for filling up
+	meadow = {
+		{ name = "W1_Cliff_A", width = 40 },
+		{ name = "W1_Cliff_D", width = 36 },
+		{ name = "W1_Cliff_B", width = 31 },
+		{ name = "W1_Cliff_E", width = 30 },
+		{ name = "W1_Cliff_C", width = 48 },
+		{ name = "W1_Cliff_F", width = 46 },
+		{ name = "W1_Outcrop", width = 23 },
+	},
+	jungle = {
+		{ name = "W1_JungleCliff_A", width = 36 },
+		{ name = "W1_JungleCliff_C", width = 46 },
+		{ name = "W1_JungleCliff_B", width = 30 },
+	},
+}
+-- Waterfalls in the side walls, where no tunnel is near.
+local FALLS = {
+	{ name = "W1_WaterfallCliff", zone = 2, side = -1, along = 207, room = 20 },
+	{ name = "W1_JungleFalls", zone = 5, side = 1, along = 209, room = 20 },
 }
 
 -- One line of cliffs along a run of the edge. `at(s)` gives the local point on
@@ -509,17 +605,18 @@ local CLIFFS = {
 local function cliffLine(rng: Random, length: number, at: (number) -> (number, number, number, number), blocked: (number) -> boolean)
 	local s = 0
 	local last = 0
-	local narrow = #CLIFFS
 	while s < length do
-		local pick = rng:NextInteger(1, #CLIFFS)
+		local _, startZ = at(s)
+		local list = if jungle(startZ) then CLIFFS.jungle else CLIFFS.meadow
+		local pick = rng:NextInteger(1, #list)
 		if pick == last then
-			pick = pick % #CLIFFS + 1
+			pick = pick % #list + 1
 		end
-		local cliff = CLIFFS[pick]
+		local cliff = list[pick]
 		local scale = rng:NextNumber(0.85, 1.1)
 		local w = cliff.width * scale
 		if s + w > length + 6 then
-			cliff = CLIFFS[narrow]
+			cliff = list[#list]
 			w = cliff.width * scale
 		end
 		local mid = s + w / 2
@@ -546,7 +643,6 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 end
 
 local function buildCliffs(rng: Random)
-	local waterfallX = -14
 	local startZ = Layout.BARRIER_Z - 14
 	for side = -1, 1, 2 do
 		cliffLine(rng, startZ - Layout.VALLEY_END_Z, function(s)
@@ -561,6 +657,11 @@ local function buildCliffs(rng: Random)
 					return true -- the gate's own rocks stand here
 				end
 			end
+			for _, f in FALLS do
+				if f.side == side and math.abs(startZ - s - (Layout.ZONES[f.zone].top - f.along)) < f.room then
+					return true
+				end
+			end
 			for _, t in Layout.TUNNELS do
 				if t.inward.X == -side and math.abs(startZ - s - t.z) < Layout.TUNNEL_HALF_WIDTH - 1 then
 					return true
@@ -569,15 +670,21 @@ local function buildCliffs(rng: Random)
 			return false
 		end)
 	end
-	-- The far end.
+	for _, f in FALLS do
+		local z = Layout.ZONES[f.zone].top - f.along
+		local x = f.side * (Layout.halfWidth(z, f.side) + 7)
+		put(new(f.name), "Cliffs", x, z, facing(-f.side, 0), nil, 0.4)
+		take(x, z, 20)
+	end
+	-- The far end, where the trail comes out at the temple.
+	local templeX = Layout.trailX(Layout.VALLEY_END_Z + 60)
 	cliffLine(rng, Layout.VALLEY_HALF_WIDTH * 2 - 10, function(s)
 		return s - Layout.VALLEY_HALF_WIDTH + 5, Layout.VALLEY_END_Z, 0, 1
 	end, function(s)
-		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - waterfallX) < 20
+		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - templeX) < 29
 	end)
-	-- The end of the valley: a waterfall between the cliffs.
-	put(new("W1_WaterfallCliff"), "Cliffs", waterfallX, Layout.VALLEY_END_Z - 7, 0, nil, 0.4)
-	take(waterfallX, Layout.VALLEY_END_Z - 7, 20)
+	put(new("W1_JungleTemple"), "Cliffs", templeX, Layout.VALLEY_END_Z + 2, 0, nil, 0.2)
+	take(templeX, Layout.VALLEY_END_Z + 2, 32)
 	-- Round the hub, leaving the barrier's side open.
 	local gap = 0.62 -- radians each side of north
 	local arc = TAU - gap * 2
@@ -674,7 +781,7 @@ end
 local function buildGate(zone: Layout.Zone)
 	local z = zone.top
 	local title = "ZONE " .. zone.id
-	local gate = put(new("W1_ZoneGate"), "Gate", 0, z, 0)
+	local gate = put((if zone.theme == "jungle" then new("W1_JungleGate") else nil) or new("W1_ZoneGate"), "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
 	local board = gate and gate:FindFirstChild("Sign", true)
@@ -740,48 +847,79 @@ end
 -------------------------------------------------------------------------------
 -- Planting
 -------------------------------------------------------------------------------
+-- Something at the waterside, if there is room for it.
+local function beside(name: string, x: number, z: number, yaw: number, r: number, scale: number?)
+	if free(x, z, r) and Layout.floorDistance(x, z) < -2 then
+		put(new(name), "Props", x, z, yaw, scale)
+		take(x, z, r)
+	end
+end
+
 -- Willow Brook's ponds, each with its own company.
 local function buildPonds(top: number, rng: Random)
 	local pond = new("W1_Pond")
 	if not pond then
 		return
 	end
-	local function near(name: string, x: number, z: number, yaw: number, r: number, scale: number?)
-		if free(x, z, r) and Layout.floorDistance(x, z) < -2 then
-			put(new(name), "Props", x, z, yaw, scale)
-			take(x, z, r)
-		end
-	end
 	for i, spot in { { -51, 105 }, { 50, 172 }, { -46, 268 } } do
 		local x, z = spot[1], top - spot[2]
 		local inward = if x < 0 then 1 else -1
 		put(pond, "Props", x, z, 0)
 		if i == 1 then
-			near("W1_Jetty", x + inward * 19, z + 3, facing(-inward, 0), 4)
-			near("W1_Rowboat", x + inward * 21, z - 12, 0.5, 5)
+			beside("W1_Jetty", x + inward * 19, z + 3, facing(-inward, 0), 4)
+			beside("W1_Rowboat", x + inward * 21, z - 12, 0.5, 5)
 		elseif i == 2 then
-			near("W1_SteppingStones", x + inward * 26, z - 6, math.pi / 2, 4)
-			near("W1_Rowboat", x + inward * 21, z + 10, -0.7, 5)
+			beside("W1_SteppingStones", x + inward * 26, z - 6, math.pi / 2, 4)
+			beside("W1_Rowboat", x + inward * 21, z + 10, -0.7, 5)
 		else
-			near("W1_Footbridge", x + inward * 26, z, math.pi / 2, 7)
+			beside("W1_Footbridge", x + inward * 26, z, math.pi / 2, 7)
 		end
 		take(x, z, 17)
 		for _ = 1, 9 do
 			local a = rng:NextNumber(0, TAU)
-			near("W1_Reeds", x + math.cos(a) * 19.5, z + math.sin(a) * 15.5, rng:NextNumber(0, TAU), 1.8, rng:NextNumber(0.9, 1.3))
+			beside("W1_Reeds", x + math.cos(a) * 19.5, z + math.sin(a) * 15.5, rng:NextNumber(0, TAU), 1.8, rng:NextNumber(0.9, 1.3))
 		end
 		for _ = 1, 2 do
 			local a = rng:NextNumber(0, TAU)
-			near("W1_Tree_Willow", x + math.cos(a) * 27, z + math.sin(a) * 25, rng:NextNumber(0, TAU), 7, 0.9)
+			beside("W1_Tree_Willow", x + math.cos(a) * 27, z + math.sin(a) * 25, rng:NextNumber(0, TAU), 7, 0.9)
+		end
+	end
+end
+
+-- The Lost Lagoon's pools.
+local function buildLagoons(top: number, rng: Random)
+	local lagoon = new("W1_Lagoon")
+	if not lagoon then
+		return
+	end
+	for i, spot in { { 48, 102 }, { -53, 168 }, { 47, 318 } } do
+		local x, z = spot[1], top - spot[2]
+		local inward = if x < 0 then 1 else -1
+		put(lagoon, "Props", x, z, 0)
+		if i == 1 then
+			beside("W1_BambooRaft", x + inward * 24, z - 9, 0.5, 6)
+		elseif i == 2 then
+			beside("W1_RopeBridge", x + inward * 24, z, math.pi / 2, 8)
+		else
+			beside("W1_DugoutCanoe", x + inward * 25, z + 8, -0.6, 6)
+		end
+		take(x, z, 19)
+		for _ = 1, 9 do
+			local a = rng:NextNumber(0, TAU)
+			beside("W1_JungleGrass", x + math.cos(a) * 21.5, z + math.sin(a) * 18, rng:NextNumber(0, TAU), 1.8, rng:NextNumber(0.8, 1.1))
+		end
+		for _ = 1, 2 do
+			local a = rng:NextNumber(0, TAU)
+			beside("W1_Tree_Mangrove", x + math.cos(a) * 30, z + math.sin(a) * 27, rng:NextNumber(0, TAU), 7, 0.9)
 		end
 	end
 end
 
 local function plant(rng: Random)
 	-- Trees on the hills behind the cliffs, thickest near the rim.
-	local want, tries = 345, 0
+	local want, tries = 86 * #Layout.ZONES, 0
 	local count = 0
-	while count < want and tries < 12000 do
+	while count < want and tries < 3000 * #Layout.ZONES do
 		tries += 1
 		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 70, Layout.VALLEY_HALF_WIDTH + 70)
 		local z = rng:NextNumber(Layout.VALLEY_END_Z - 66, Layout.HUB_RADIUS + 66)
@@ -797,7 +935,7 @@ local function plant(rng: Random)
 
 	-- Undergrowth on the slopes, so the gaps between the cliffs are green banks.
 	count, tries = 0, 0
-	while count < 210 and tries < 12000 do
+	while count < 52 * #Layout.ZONES and tries < 3000 * #Layout.ZONES do
 		tries += 1
 		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 24, Layout.VALLEY_HALF_WIDTH + 24)
 		local z = rng:NextNumber(Layout.VALLEY_END_Z - 22, Layout.HUB_RADIUS + 22)
@@ -818,7 +956,7 @@ local function plant(rng: Random)
 		-- and out of the tunnels' way.
 		local function open(x: number, z: number, r: number): boolean
 			return Layout.zoneDistance(x, z, zone.id) < -r
-				and z < zone.top - 24
+				and z < zone.top - 24 - r
 				and z > zone.bottom + 18
 				and math.abs(x - Layout.trailX(z)) > 9 + r
 				and not Layout.inTunnelLane(x, z, r)
@@ -845,10 +983,12 @@ local function plant(rng: Random)
 			local x = Layout.trailX(z)
 			local along = Vector2.new(Layout.trailX(z + 4) - Layout.trailX(z - 4), 8)
 			put(new(item.name), "Props", x, z, facing(along.X, along.Y))
-			take(x, z, 19)
+			take(x, z, item.r or 19)
 		end
 		if zone.id == 2 then
 			buildPonds(zone.top, rng)
+		elseif zone.id == 5 then
+			buildLagoons(zone.top, rng)
 		end
 		for _, prop in look.props do
 			local range = prop.scale or NumberRange.new(0.9, 1.1)
@@ -865,7 +1005,7 @@ local function plant(rng: Random)
 				end
 			end)
 		end
-		scatter(look.shadeCount, 7, 42, function(x, z) -- lone trees for shade
+		scatter(look.shadeCount, 9, 42, function(x, z) -- lone trees for shade
 			put(new(look.shade[rng:NextInteger(1, #look.shade)]), "Trees", x, z, spin(), rng:NextNumber(0.75, 0.95))
 		end)
 		scatter(look.rockCount, 7, 26, function(x, z)
@@ -876,7 +1016,7 @@ local function plant(rng: Random)
 		end)
 		-- Flowers in drifts of one kind.
 		scatter(look.flowerCount, 4, nil, function(cx, cz)
-			local own = if rng:NextNumber() < 0.65 then new(look.flowers[rng:NextInteger(1, #look.flowers)]) else nil
+			local own = if zone.theme == "jungle" or rng:NextNumber() < 0.65 then new(look.flowers[rng:NextInteger(1, #look.flowers)]) else nil
 			local kind = own or Assets.pick("Flowers", rng)
 			for _ = 1, rng:NextInteger(4, 7) do
 				local a, r = spin(), rng:NextNumber(0, 7)

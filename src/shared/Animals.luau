@@ -58,18 +58,24 @@ export type Species = {
 	-- Extra turn (degrees) if a species ever imports facing the wrong way.
 	yawOffset: number,
 	-- Built-in stats, the same for every animal of the species, on the same
-	-- open-ended scale as the player's stats (a new player has 1 and 1; there
-	-- is no maximum). The chase compares them with the player's Speed and
-	-- Strength. The starter species roughly triple from one World 1 zone to
-	-- the next, leaving room for stronger creatures later:
-	--   Zone 1  1-2.5   Frog, Duck, Chicken, Rabbit
-	--   Zone 2  3-8     Turkey, Sheep, Pig, Goat
-	--   Zone 3  12-28   Cow, Donkey, Llama, Emu
-	--   Zone 4  30-70   Horse, Ostrich, Buffalo
+	-- open-ended scale as the player's stats, with no maximum. A player starts
+	-- at 1/1 and reaches 100 at the level limit, then about 177, 254 and 331
+	-- after one, two and three rebirths. The chase compares these with the
+	-- player's Speed and Strength. World 1's meadow zones (Animals.ZONES):
+	--   Zone 1  1-20     Frog, Duck, Chicken, Rabbit, Turkey
+	--   Zone 2  35-95    Sheep, Goat, Pig, Llama, Donkey (100 matches the best)
+	--   Zone 3  125-320  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
+	-- Jungle animals (zones 4 to 6) start at about 350.
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
 	clipIds: { [string]: string },
+	-- Eye centres and radius (studs), for close-ups such as the chase's
+	-- squint. left/right are offsets in the Head bone's own frame at rest
+	-- (follow the head as it moves). restLeft/restRight are the same points as
+	-- offsets from the Head bone's position in the model's frame at rest
+	-- (x = right, y = up, -z = forward). Measured from the exported .glb.
+	eyes: { left: Vector3, right: Vector3, radius: number, restLeft: Vector3, restRight: Vector3 }?,
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
@@ -80,7 +86,8 @@ Animals.SPECIES = {
 		fleeSpeed = 26,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 45, strength = 35 },
+		stats = { speed = 240, strength = 200 },
+		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -91,7 +98,8 @@ Animals.SPECIES = {
 		fleeSpeed = 12.94,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 12, strength = 28 },
+		stats = { speed = 125, strength = 160 },
+		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
 		clipIds = {},
 	},
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
@@ -102,7 +110,8 @@ Animals.SPECIES = {
 		fleeSpeed = 8.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 5, strength = 5 },
+		stats = { speed = 35, strength = 35 },
+		eyes = { left = Vector3.new(-0.181, 0.462, 0.219), right = Vector3.new(0.181, 0.462, 0.219), radius = 0.073, restLeft = Vector3.new(-0.181, 0.1, -0.501), restRight = Vector3.new(0.181, 0.1, -0.501) },
 		clipIds = {},
 	},
 	Goat = {
@@ -111,7 +120,8 @@ Animals.SPECIES = {
 		fleeSpeed = 9.09,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 8, strength = 6 },
+		stats = { speed = 60, strength = 45 },
+		eyes = { left = Vector3.new(-0.152, 0.266, 0.19), right = Vector3.new(0.152, 0.266, 0.19), radius = 0.055, restLeft = Vector3.new(-0.152, 0.097, -0.312), restRight = Vector3.new(0.152, 0.097, -0.312) },
 		clipIds = {},
 	},
 	Pig = {
@@ -120,7 +130,8 @@ Animals.SPECIES = {
 		fleeSpeed = 9.3,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 6, strength = 8 },
+		stats = { speed = 45, strength = 60 },
+		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
 		clipIds = {},
 	},
 	Buffalo = {
@@ -129,7 +140,8 @@ Animals.SPECIES = {
 		fleeSpeed = 13.82,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 35, strength = 70 },
+		stats = { speed = 200, strength = 320 },
+		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -138,7 +150,8 @@ Animals.SPECIES = {
 		fleeSpeed = 16,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 14, strength = 20 },
+		stats = { speed = 70, strength = 95 },
+		eyes = { left = Vector3.new(-0.401, 0.725, 0.186), right = Vector3.new(0.401, 0.725, 0.186), radius = 0.087, restLeft = Vector3.new(-0.401, -0.377, -0.647), restRight = Vector3.new(0.401, -0.377, -0.647) },
 		clipIds = {},
 	},
 	Llama = {
@@ -147,7 +160,8 @@ Animals.SPECIES = {
 		fleeSpeed = 18,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 18, strength = 16 },
+		stats = { speed = 90, strength = 70 },
+		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -156,7 +170,8 @@ Animals.SPECIES = {
 		fleeSpeed = 5.01,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 2, strength = 1 },
+		stats = { speed = 8, strength = 4 },
+		eyes = { left = Vector3.new(-0.104, 0.149, 0.069), right = Vector3.new(0.104, 0.149, 0.069), radius = 0.041, restLeft = Vector3.new(-0.104, 0.109, -0.123), restRight = Vector3.new(0.104, 0.109, -0.123) },
 		clipIds = {},
 	},
 	Duck = {
@@ -165,7 +180,8 @@ Animals.SPECIES = {
 		fleeSpeed = 3.53,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 1, strength = 1 },
+		stats = { speed = 2, strength = 2 },
+		eyes = { left = Vector3.new(-0.108, 0.16, 0.118), right = Vector3.new(0.108, 0.16, 0.118), radius = 0.033, restLeft = Vector3.new(-0.108, 0.167, -0.108), restRight = Vector3.new(0.108, 0.167, -0.108) },
 		clipIds = {},
 	},
 	Turkey = {
@@ -174,7 +190,8 @@ Animals.SPECIES = {
 		fleeSpeed = 6.47,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 5, strength = 3 },
+		stats = { speed = 20, strength = 15 },
+		eyes = { left = Vector3.new(-0.104, 0.178, 0.09), right = Vector3.new(0.104, 0.178, 0.09), radius = 0.041, restLeft = Vector3.new(-0.104, 0.142, -0.14), restRight = Vector3.new(0.104, 0.142, -0.14) },
 		clipIds = {},
 	},
 	Ostrich = {
@@ -183,7 +200,8 @@ Animals.SPECIES = {
 		fleeSpeed = 25,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 55, strength = 30 },
+		stats = { speed = 300, strength = 190 },
+		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
 		clipIds = {},
 	},
 	Emu = {
@@ -192,7 +210,8 @@ Animals.SPECIES = {
 		fleeSpeed = 20,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 26, strength = 14 },
+		stats = { speed = 160, strength = 125 },
+		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
 		clipIds = {},
 	},
 	Rabbit = {
@@ -201,7 +220,8 @@ Animals.SPECIES = {
 		fleeSpeed = 10,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 2.5, strength = 1 },
+		stats = { speed = 18, strength = 6 },
+		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
 		clipIds = {},
 	},
 	Frog = {
@@ -211,16 +231,22 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
+		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
 		clipIds = {},
 	},
 } :: { [string]: Species }
 
--- Which World 1 zone each starter species lives in, by its stats.
+-- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
+-- and play the clips of the species named here, but they aren't animals of the game:
+-- Animals.list() leaves them out, so they never turn up in the wild.
+Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
+
+-- Which World 1 meadow zone each starter species lives in, by its stats.
+-- Zones 4 to 6 (jungle) have no animals yet.
 Animals.ZONES = {
-	{ "Frog", "Duck", "Chicken", "Rabbit" },
-	{ "Turkey", "Sheep", "Pig", "Goat" },
-	{ "Cow", "Donkey", "Llama", "Emu" },
-	{ "Horse", "Ostrich", "Buffalo" },
+	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
+	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
+	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
 } :: { { string } }
 
 -- Built-in speed and strength of a species ("Horse") or variant ("Horse_Bay").
@@ -261,7 +287,8 @@ function Animals.list(species: string?): { Model }
 	local f = Animals.folder()
 	if f then
 		for _, m in f:GetChildren() do
-			if m:IsA("Model") and (species == nil or Animals.speciesOf(m.Name) == species) then
+			local own = Animals.speciesOf(m.Name)
+			if m:IsA("Model") and (if species == nil then not Animals.RACERS[own] else own == species) then
 				table.insert(out, m)
 			end
 		end
@@ -326,6 +353,7 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	end
 	local model = template:Clone()
 	local species = Animals.speciesOf(template.Name)
+	species = Animals.RACERS[species] or species
 	local spec = Animals.SPECIES[species]
 	for _, d in model:GetDescendants() do
 		if d:IsA("Humanoid") then
@@ -544,6 +572,95 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	end
 end
 
+-- Server: walks an animal all the way to `goal`, around everything in the
+-- way, and stands it there. Returns a function that stops the trip (the leg
+-- it is on still ends, unless Animals.halt cuts it short).
+function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -> ()
+	local rng = Random.new()
+	local running = true
+	local body = AnimalNav.body(model)
+	local speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local to = Vector2.new(goal.X, goal.Z)
+	local stuck = 0
+	local lean = if rng:NextNumber() < 0.5 then -1 else 1 -- the side it passes things on
+	task.spawn(function()
+		while running and model.Parent do
+			local pivot = model:GetPivot()
+			local here = Vector2.new(pivot.X, pivot.Z)
+			local look = pivot.LookVector
+			local left = to - here
+			if left.Magnitude < 1 then
+				break
+			end
+			local straight = math.atan2(left.Y, left.X)
+			local outlines = AnimalNav.around(here.X, here.Y, LONGEST_LEG + body.side + body.spine * 2, body.height)
+			local side = lean
+			local heading, travel = PenWalk.leg(AnimalNav.walls(outlines, here), here, {
+				facing = math.atan2(look.Z, look.X),
+				side = body.side,
+				spine = body.spine,
+				speed = speed,
+				pick = function(try): (number, number)
+					if try == 1 then
+						return straight, math.min(left.Magnitude, LONGEST_LEG)
+					end
+					-- Something is there: past it, on the same side as last time if possible.
+					side = if try % 2 == 0 then lean else -lean
+					local off = math.rad(12 * (try // 2) * (1 + math.min(stuck, 3) * 0.4)) + rng:NextNumber(0, 0.15)
+					return straight + side * off, math.min(left.Magnitude, rng:NextNumber(10, 18))
+				end,
+				least = 3,
+				margin = AnimalNav.PADDING,
+				stuck = stuck,
+				limit = function(h, t)
+					return AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+				end,
+			})
+			if heading then
+				stuck = 0
+				lean = side
+				local at = here + Vector2.new(math.cos(heading), math.sin(heading)) * travel
+				task.wait(Animals.moveTo(model, Vector3.new(at.X, pivot.Y, at.Y), gait, speed))
+			else
+				stuck += 1
+				lean = -lean
+				Animals.setState(model, "Idle")
+				task.wait(1)
+			end
+		end
+	end)
+	return function()
+		running = false
+	end
+end
+
+-- Server: an animal is about to come out of a tunnel or go into one. `void` is
+-- the middle of the black opening on the ground and `inward` points out of
+-- it. Returns where the animal stands when none of it can be seen. One that is
+-- too big for the opening would stick out around it, so clients fade it out
+-- as it goes in, and in as it comes out (AnimalAnimator).
+Animals.PORTAL_WIDTH = 11
+Animals.PORTAL_HEIGHT = 12
+Animals.PORTAL_DEPTH = 24 -- behind the opening the ground is level this far, about
+function Animals.enterPortal(model: Model, void: Vector3, inward: Vector3): Vector3
+	local body = AnimalNav.body(model)
+	local half = body.side + body.spine
+	if body.side * 2 <= Animals.PORTAL_WIDTH and body.height <= Animals.PORTAL_HEIGHT and half * 2 <= Animals.PORTAL_DEPTH then
+		return void - inward * (half + 1)
+	end
+	model:SetAttribute("PortalReach", half)
+	model:SetAttribute("PortalFacing", inward)
+	model:SetAttribute("PortalAt", void)
+	return void
+end
+
+-- Server: it is out in the open.
+function Animals.leavePortal(model: Model)
+	model:SetAttribute("PortalAt", nil)
+	model:SetAttribute("PortalFacing", nil)
+	model:SetAttribute("PortalReach", nil)
+end
+
 -- Command bar (while playing): spawns every imported variant in a ring near
 -- you (or `position`) and lets them wander, to check the rig, the clips and
 -- the speeds. Works from the server or the client side of the Command Bar
@@ -629,7 +746,8 @@ function Animals.sortImported(): number
 	local found: { string } = {}
 	local noAnim: { string } = {}
 	for _, child in workspace:GetChildren() do
-		if not ((child:IsA("Model") or child:IsA("MeshPart")) and Animals.SPECIES[Animals.speciesOf(child.Name)]) then
+		local kind = Animals.speciesOf(child.Name)
+		if not ((child:IsA("Model") or child:IsA("MeshPart")) and (Animals.SPECIES[kind] or Animals.RACERS[kind])) then
 			continue
 		end
 		local species, clip = clipName(child.Name)

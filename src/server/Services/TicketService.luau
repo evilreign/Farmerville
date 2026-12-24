@@ -62,6 +62,10 @@ local function syncAttributes(player: any, tickets: { [string]: number })
 	local covered = coveredZone(player, BARRIER_WORLD)
 	for _, zone in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
 		local usable = if admin or covered >= zone.id then 1 else 0
+		if not zone.open and not admin then
+			player:SetAttribute("TicketsZone" .. zone.id, 0)
+			continue
+		end
 		for _, other in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
 			if other.id >= zone.id then
 				usable += tickets[Worlds.ticketKey(BARRIER_WORLD, other.id)] or 0
@@ -120,7 +124,7 @@ end
 
 function TicketService.trySpend(player: any, worldId: number, zoneId: number): (boolean, string?)
 	local zone = Worlds.zone(worldId, zoneId)
-	if not (zone and zone.open) then
+	if not zone or not (zone.open or AdminList.isAdmin(player)) then
 		return false, "That zone isn't open yet."
 	end
 	local data = PlayerData.get(player)

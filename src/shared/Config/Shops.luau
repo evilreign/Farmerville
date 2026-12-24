@@ -1,7 +1,7 @@
 --!strict
 -- The shop stalls in the central farmers market: 5 stalls around a fountain.
 -- stall = which market slot (1 faces spawn, then clockwise seen from above).
--- Land and barn upgrades are sold at the upgrade shop (Config/Upgrades.luau).
+-- Land, barn and farm gear are bought in the Upgrade Farm window instead (docs/UPGRADES.md).
 
 export type Shop = {
 	id: string,
@@ -21,11 +21,11 @@ local Shops: { Shop } = {
 		stall = 1,
 		title = "Diana's Decorations",
 		npcName = "Diana",
-		tagline = "Fresh decorations every 30 minutes, and crates full of surprises!",
+		tagline = "Fresh decorations every 30 minutes, crates full of surprises, and everything to shape your land.",
 		open = true,
 		accent = Color3.fromRGB(196, 88, 120),
 		outfit = { shirt = Color3.fromRGB(196, 88, 120), pants = Color3.fromRGB(70, 60, 90), skin = Color3.fromRGB(234, 192, 160) },
-		categories = { "Decoration" },
+		categories = { "Decoration", "Landscaping" },
 	},
 	{
 		id = "fences",
@@ -61,18 +61,16 @@ local Shops: { Shop } = {
 		categories = { "Feeder" }, -- food goes on sale once animals arrive
 	},
 	{
-		id = "builder",
+		id = "training",
 		stall = 5,
-		title = "Builder's Yard",
-		npcName = "Mason",
-		tagline = "Paths, hedges, walls and trees to shape your land.",
+		title = "Dusty's Training Gear",
+		npcName = "Dusty",
+		tagline = "Better lassos build strength faster. Better boots build speed faster.",
 		open = true,
-		accent = Color3.fromRGB(110, 120, 128),
-		outfit = { shirt = Color3.fromRGB(220, 120, 50), pants = Color3.fromRGB(64, 70, 84), skin = Color3.fromRGB(176, 128, 96) },
-		categories = { "Landscaping" },
+		accent = Color3.fromRGB(196, 80, 66),
+		outfit = { shirt = Color3.fromRGB(204, 74, 66), pants = Color3.fromRGB(86, 112, 150), skin = Color3.fromRGB(196, 144, 108) },
+		categories = {}, -- sells the lasso and boots lines in Config/Upgrades.luau
 	},
-
-
 
 }
 

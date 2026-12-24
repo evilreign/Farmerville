@@ -13,10 +13,14 @@
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again
---     levels = { speed = { level, xp }, strength = { level, xp } }, rebirths = number
+--     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
+--     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau
+--     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
---     upgrades = { pasture, lasso, boots }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
+--     upgrades = { pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
+--     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
+--                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -27,9 +31,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
+local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
+local Goods = require(Config.Goods)
 local Levels = require(Config.Levels)
+local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
@@ -116,10 +123,13 @@ function PlayerData.defaultData()
 		items = {},
 		bucket = { tier = 1, water = 0 },
 		animals = {},
+		goods = {},
+		index = {},
 		levels = Levels.fresh(),
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
 		tickets = {},
+		orders = Orders.clean(nil),
 	}
 end
 
@@ -217,10 +227,13 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 	end
+	data.goods = Goods.clean(raw.goods)
+	data.index = AnimalIndex.clean(raw.index, data.animals)
 	data.rebirths = Levels.cleanRebirths(raw.rebirths)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
+	data.orders = Orders.clean(raw.orders)
 	return data
 end
 
@@ -304,6 +317,10 @@ function PlayerData.serialize(data: any)
 			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose } or nil,
 		})
 	end
+	local index = {}
+	for variant, sizes in data.index do
+		index[variant] = table.clone(sizes)
+	end
 	return {
 		version = PlayerData.SCHEMA_VERSION,
 		coins = data.coins,
@@ -314,10 +331,13 @@ function PlayerData.serialize(data: any)
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		animals = animals,
-		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength) },
+		goods = table.clone(data.goods),
+		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
+		index = index,
 		rebirths = data.rebirths,
 		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),
+		orders = Orders.clean(data.orders),
 		savedAt = os.time(),
 	}
 end

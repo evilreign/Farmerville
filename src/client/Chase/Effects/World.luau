@@ -1,15 +1,15 @@
 --!strict
--- 3D effects of the chase cinematic: hoof dust, dirt and grass clods, foot
--- puffs, ground shockwave rings, hit sparks / light streaks, wind streaks
--- flying past the camera, hand trails, the finale aura and the success /
--- fail payoffs (star burst, confetti, god-ray beam, dust cloud).
+-- 3D effects of the chase cinematic, western style: hoof dust, dirt and grass
+-- clods, foot puffs, dust explosions (bolt, launch, grab, land, fail), wind
+-- grit flying past the camera at speed, blowing dust rolling across the
+-- standoff, sun-lit dust motes hanging in the air, a tumbleweed (local parts)
+-- bouncing between the player and the animal, restrained warm sparks on a
+-- Perfect hit, and the dust churned up while the player hangs on.
 --
--- Everything lives in one Folder (workspace.ChaseFX) except the hand trail
--- attachments, which sit in the character's hands and are tracked for
--- cleanup. Emitters are created once and reused: bursts move an invisible
--- anchor part and call Emit(n). Particle textures are built-in rbxasset ones.
--- Per-creature look comes from scene.profile.cinematic (dustColor, buck) and
--- scene.animalSize (dust volume and particle sizes scale with the animal).
+-- Everything lives in one Folder (workspace.ChaseFX). Emitters are created
+-- once and reused: bursts move an invisible anchor part and call Emit(n).
+-- Particle textures are built-in rbxasset ones. Per-creature look comes from
+-- scene.profile.cinematic.dustColor and scene.animalSize.
 
 local Types = require(script.Parent.Parent.Types)
 local Util = require(script.Parent.Util)
@@ -19,54 +19,53 @@ local World = {}
 local TEX = {
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
-	fire = "rbxasset://textures/particles/fire_main.dds",
 }
 
 local COLORS = {
-	white = Color3.fromRGB(255, 253, 244),
-	gold = Color3.fromRGB(255, 205, 92),
-	goldDeep = Color3.fromRGB(255, 160, 40),
-	dirt = Color3.fromRGB(104, 78, 50),
-	grass = Color3.fromRGB(104, 150, 62),
-	confetti = {
-		Color3.fromRGB(255, 205, 92),
-		Color3.fromRGB(255, 128, 150),
-		Color3.fromRGB(110, 210, 200),
-		Color3.fromRGB(250, 250, 255),
-	},
+	ember = Color3.fromRGB(255, 196, 110),
+	emberDeep = Color3.fromRGB(240, 120, 40),
+	glint = Color3.fromRGB(255, 240, 210),
+	dirt = Color3.fromRGB(104, 76, 46),
+	grass = Color3.fromRGB(128, 136, 64), -- sun-dried
+	sand = Color3.fromRGB(214, 176, 124),
+	mote = Color3.fromRGB(255, 222, 168),
+	weed = Color3.fromRGB(150, 118, 74),
+	weedDark = Color3.fromRGB(104, 78, 46),
 }
 
 local TUNING = {
 	hoofDustRate = 70, -- particles/s at full chase speed
 	hoofClodRate = 16,
 	fullSpeed = 26, -- studs/s that counts as "full speed" for rates
-	ringSegments = 18,
-	windRate = 55, -- streaks/s at full intensity
-	windDistance = 26, -- studs in front of the camera the streaks spawn
-	trailThreshold = 0.3, -- speed intensity that turns the hand trails on
-	auraLightRange = { 6, 16 },
-	auraLightBrightness = { 0.4, 3 },
-	godRayHeight = 70,
-	maxRings = 6,
-	-- Comic look: dust is flat-shaded, puffy and squash-wobbles; sparks are big stars.
-	dustLightInfluence = 0.5,
-	dustSquash = { { 0, 0.25 }, { 0.3, -0.2 }, { 0.65, 0.12 }, { 1, 0 } },
-	sparkSize = 1.8, -- multiplier on spark sizes
-	starPops = { hit = 3, perfect = 6, grab = 10, press = 1, success = 14 },
+	gritRate = 45, -- wind grit streaks/s at full intensity
+	gritDistance = 24, -- studs in front of the camera the grit spawns
+	moteRate = 14,
+	blowRate = 34, -- blowing dust puffs/s at full wind
+	churnRate = 40, -- finale dust churn at full progress
+	dustLightInfluence = 0.85,
+	tumbleweed = { radius = 1.35, seconds = 3.6, hops = 4, hopHeight = 1.3, twigs = 14 },
 }
 
 export type World = {
 	folder: Folder,
 	setSpeedIntensity: (x: number) -> (),
+	setWind: (amount: number) -> (),
+	windDirection: () -> Vector3,
+	setMotes: (amount: number) -> (),
+	tumbleweed: () -> (),
 	bolt: () -> (),
 	launch: () -> (),
 	footstep: (side: string) -> (),
 	hit: (perfect: boolean) -> (),
+	dash: () -> (),
 	miss: () -> (),
 	finaleStart: () -> (),
 	grab: () -> (),
+	land: () -> (),
 	press: (count: number, presses: number) -> (),
 	success: () -> (),
+	lassoTight: () -> (),
+	impact: () -> (),
 	fail: () -> (),
 	update: (dt: number, phase: Types.Phase, phaseTime: number, camCF: CFrame) -> (),
 	destroy: () -> (),
@@ -155,16 +154,16 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	folder.Name = "ChaseFX"
 	folder.Parent = workspace
 
-	local bag = Util.bag()
 	local profile = scene.profile.cinematic
 	local size = scene.animalSize
 	local animalH = math.max(size.Y, 1)
 	local animalL = math.max(size.Z, 1)
 	local animalW = math.max(size.X, 0.5)
 	local dustScale = math.clamp(animalH / 5, 0.5, 1.8)
-	local dust = profile.dustColor
-	local dustDark = dust:Lerp(COLORS.dirt, 0.35)
+	local dust = profile.dustColor:Lerp(COLORS.sand, 0.3)
+	local dustDark = dust:Lerp(COLORS.dirt, 0.4)
 	local emitters: { ParticleEmitter } = {}
+	local rng = scene.rng
 
 	local function emitter(parent: Instance, name: string, spec: EmitterSpec): ParticleEmitter
 		local e = makeEmitter(parent, name, spec)
@@ -172,23 +171,31 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		return e
 	end
 
+	local function dustSpec(sz: { number }, life: NumberRange, speed: NumberRange, spread: Vector2): EmitterSpec
+		return {
+			texture = TEX.smoke,
+			color = Util.colorSeq(dust, dustDark),
+			size = Util.numSeq({ { 0, sz[1] }, { 0.35, sz[2] }, { 1, sz[3] } }),
+			transparency = Util.numSeq({ { 0, 0.55 }, { 0.12, 0.22 }, { 0.7, 0.5 }, { 1, 1 } }),
+			lightInfluence = TUNING.dustLightInfluence,
+			lifetime = life,
+			speed = speed,
+			spread = spread,
+			drag = 2.5,
+			accel = Vector3.new(0, 1.2, 0),
+			rotSpeed = NumberRange.new(-25, 25),
+		}
+	end
+
 	-- Hooves ------------------------------------------------------------------
 	local hoofPart = anchorPart(folder, "Hooves", Vector3.new(animalW * 0.8, 0.3, animalL * 0.6))
-	local hoofDust = emitter(hoofPart, "Dust", {
-		texture = TEX.smoke,
-		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 1.1 * dustScale }, { 0.3, 2.8 * dustScale }, { 1, 4.2 * dustScale } }),
-		transparency = Util.numSeq({ { 0, 0.6 }, { 0.1, 0.18 }, { 0.65, 0.4 }, { 1, 1 } }),
-		squash = Util.numSeq(TUNING.dustSquash),
-		lifetime = NumberRange.new(0.9, 1.8),
-		speed = NumberRange.new(2, 6),
-		spread = Vector2.new(45, 25),
-		direction = Enum.NormalId.Back,
-		accel = Vector3.new(0, 1.6, 0),
-		drag = 2.4,
-		rotSpeed = NumberRange.new(-40, 40),
-		lightInfluence = TUNING.dustLightInfluence,
-	})
+	local hoofDust = emitter(hoofPart, "Dust", (function()
+		local s = dustSpec({ 1.1 * dustScale, 2.8 * dustScale, 4.4 * dustScale }, NumberRange.new(1, 2), NumberRange.new(2, 6), Vector2.new(45, 25))
+		s.direction = Enum.NormalId.Back
+		s.accel = Vector3.new(0, 1.4, 0)
+		s.drag = 2.4
+		return s
+	end)())
 	hoofDust.Shape = Enum.ParticleEmitterShape.Box
 	hoofDust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 
@@ -213,61 +220,37 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 	-- Player feet -------------------------------------------------------------
 	local footPart = anchorPart(folder, "Feet", Vector3.new(0.6, 0.2, 0.6))
-	local footDust = emitter(footPart, "Puff", {
-		texture = TEX.smoke,
-		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 0.7 }, { 0.4, 1.9 }, { 1, 2.6 } }),
-		transparency = Util.numSeq({ { 0, 0.25 }, { 0.5, 0.45 }, { 1, 1 } }),
-		squash = Util.numSeq(TUNING.dustSquash),
-		lightInfluence = TUNING.dustLightInfluence,
-		lifetime = NumberRange.new(0.5, 0.9),
-		speed = NumberRange.new(1.5, 4),
-		spread = Vector2.new(70, 70),
-		accel = Vector3.new(0, 1, 0),
-		drag = 3,
-		rotSpeed = NumberRange.new(-60, 60),
-	})
+	local footDust = emitter(footPart, "Puff", (function()
+		local s = dustSpec({ 0.7, 1.9, 2.7 }, NumberRange.new(0.5, 0.95), NumberRange.new(1.5, 4), Vector2.new(70, 70))
+		s.drag = 3
+		return s
+	end)())
 	local footClods = emitter(attachment(footPart, "Kick", CFrame.Angles(math.rad(40), 0, 0)), "Clods", clodSpec(COLORS.dirt, 0.2))
 
-	-- Bursts (bolt / launch / miss / fail) ---------------------------------------
+	-- Dust explosions ------------------------------------------------------------
 	local burstPart = anchorPart(folder, "Burst", Vector3.new(1, 0.2, 1))
 	local ringEmitters: { ParticleEmitter } = {}
 	local RING_DIRS = 12
 	for i = 1, RING_DIRS do
-		local a = attachment(burstPart, "Ring" .. i, CFrame.Angles(0, (i / RING_DIRS) * math.pi * 2, 0) * CFrame.Angles(math.rad(6), 0, 0)) -- Front tilted slightly up
-		table.insert(
-			ringEmitters,
-			emitter(a, "Ring", {
-				texture = TEX.smoke,
-				color = Util.colorSeq(dust, dustDark),
-				size = Util.numSeq({ { 0, 1.1 * dustScale }, { 0.4, 3 * dustScale }, { 1, 4 * dustScale } }),
-				transparency = Util.numSeq({ { 0, 0.2 }, { 0.5, 0.42 }, { 1, 1 } }),
-				squash = Util.numSeq(TUNING.dustSquash),
-				lightInfluence = TUNING.dustLightInfluence,
-				lifetime = NumberRange.new(0.6, 1.2),
-				speed = NumberRange.new(14, 22),
-				spread = Vector2.new(14, 6),
-				direction = Enum.NormalId.Front,
-				drag = 4.5,
-				accel = Vector3.new(0, 2, 0),
-				rotSpeed = NumberRange.new(-50, 50),
-			})
-		)
+		local a = attachment(burstPart, "Ring" .. i, CFrame.Angles(0, (i / RING_DIRS) * math.pi * 2, 0) * CFrame.Angles(math.rad(5), 0, 0))
+		local s = dustSpec({ 1.1 * dustScale, 3.2 * dustScale, 4.6 * dustScale }, NumberRange.new(0.7, 1.4), NumberRange.new(14, 24), Vector2.new(14, 6))
+		s.direction = Enum.NormalId.Front
+		s.drag = 4.5
+		s.accel = Vector3.new(0, 1.5, 0)
+		table.insert(ringEmitters, emitter(a, "Ring", s))
 	end
-	local burstCloud = emitter(burstPart, "Cloud", {
-		texture = TEX.smoke,
-		color = Util.colorSeq(dust, dustDark),
-		size = Util.numSeq({ { 0, 2 * dustScale }, { 0.35, 5 * dustScale }, { 1, 7 * dustScale } }),
-		transparency = Util.numSeq({ { 0, 0.4 }, { 0.12, 0.15 }, { 0.7, 0.45 }, { 1, 1 } }),
-		squash = Util.numSeq(TUNING.dustSquash),
-		lightInfluence = TUNING.dustLightInfluence,
-		lifetime = NumberRange.new(1.2, 2.2),
-		speed = NumberRange.new(3, 8),
-		spread = Vector2.new(80, 80),
-		drag = 2.5,
-		accel = Vector3.new(0, 1.2, 0),
-		rotSpeed = NumberRange.new(-30, 30),
-	})
+	local burstCloud = emitter(burstPart, "Cloud", (function()
+		local s = dustSpec({ 2 * dustScale, 5.5 * dustScale, 8 * dustScale }, NumberRange.new(1.4, 2.6), NumberRange.new(3, 9), Vector2.new(80, 80))
+		s.accel = Vector3.new(0, 1, 0)
+		return s
+	end)())
+	-- Tall plume that shoots up on the big hits (grab, land).
+	local burstPlume = emitter(burstPart, "Plume", (function()
+		local s = dustSpec({ 1.5 * dustScale, 4 * dustScale, 6.5 * dustScale }, NumberRange.new(1, 1.8), NumberRange.new(10, 18), Vector2.new(22, 22))
+		s.drag = 3.5
+		s.accel = Vector3.new(0, -1, 0)
+		return s
+	end)())
 	local burstClodAtt = attachment(burstPart, "Clods", CFrame.new())
 	local burstClods = emitter(burstClodAtt, "Clods", (function()
 		local s = clodSpec(COLORS.dirt, 0.34 * dustScale)
@@ -282,221 +265,120 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		return s
 	end)())
 
-	-- Light (hits, grab, presses) ----------------------------------------------------
+	-- Sparks / glints (restrained, warm) ------------------------------------------
 	local lightPart = anchorPart(folder, "Light", Vector3.new(1, 1, 1))
-	local function sparkSpec(color: Color3): EmitterSpec
-		return {
-			texture = TEX.sparkle,
-			color = Util.colorSeq(Color3.new(1, 1, 1), color),
-			size = Util.numSeq({ { 0, 0.7 * TUNING.sparkSize }, { 0.3, 0.5 * TUNING.sparkSize }, { 1, 0 } }),
-			transparency = Util.numSeq({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }),
-			lifetime = NumberRange.new(0.35, 0.75),
-			speed = NumberRange.new(14, 30),
-			spread = Vector2.new(180, 180),
-			drag = 6,
-			accel = Vector3.new(0, -6, 0),
-			lightEmission = 1,
-			lightInfluence = 0,
-			brightness = 2.5,
-			rotSpeed = NumberRange.new(-180, 180),
-			zOffset = 1,
-		}
-	end
-	local function streakSpec(color: Color3): EmitterSpec
-		return {
-			texture = TEX.sparkle,
-			color = Util.colorSeq(Color3.new(1, 1, 1), color),
-			size = Util.numSeq({ { 0, 0.35 * TUNING.sparkSize }, { 1, 0 } }),
-			transparency = Util.numSeq({ { 0, 0 }, { 1, 1 } }),
-			lifetime = NumberRange.new(0.18, 0.32),
-			speed = NumberRange.new(30, 55),
-			spread = Vector2.new(180, 180),
-			drag = 5,
-			lightEmission = 1,
-			lightInfluence = 0,
-			brightness = 3,
-			squash = NumberSequence.new(2.6),
-			orientation = Enum.ParticleOrientation.VelocityParallel,
-			rotation = NumberRange.new(0),
-			zOffset = 1,
-		}
-	end
-	local sparkWhite = emitter(lightPart, "SparkWhite", sparkSpec(COLORS.white))
-	local sparkGold = emitter(lightPart, "SparkGold", sparkSpec(COLORS.gold))
-	local streakWhite = emitter(lightPart, "StreakWhite", streakSpec(COLORS.white))
-	local streakGold = emitter(lightPart, "StreakGold", streakSpec(COLORS.goldDeep))
-	-- Big four-point twinkles that pop in place (anime "kira" stars).
-	local starPop = emitter(lightPart, "StarPop", {
+	local sparks = emitter(lightPart, "Sparks", {
 		texture = TEX.sparkle,
-		color = Util.colorSeq(Color3.new(1, 1, 1), COLORS.gold),
-		size = Util.numSeq({ { 0, 0 }, { 0.15, 3.4 }, { 0.45, 2.2 }, { 1, 0 } }),
-		transparency = Util.numSeq({ { 0, 0 }, { 0.6, 0.1 }, { 1, 1 } }),
-		lifetime = NumberRange.new(0.25, 0.45),
-		speed = NumberRange.new(2, 9),
-		spread = Vector2.new(180, 180),
-		drag = 8,
+		color = Util.colorSeq(COLORS.ember, COLORS.emberDeep),
+		size = Util.numSeq({ { 0, 0.22 }, { 1, 0 } }),
+		transparency = Util.numSeq({ { 0, 0 }, { 0.8, 0.3 }, { 1, 1 } }),
+		lifetime = NumberRange.new(0.25, 0.55),
+		speed = NumberRange.new(16, 30),
+		spread = Vector2.new(70, 70),
+		drag = 4,
+		accel = Vector3.new(0, -30, 0),
 		lightEmission = 1,
 		lightInfluence = 0,
-		brightness = 4,
-		rotation = NumberRange.new(-20, 20),
-		rotSpeed = NumberRange.new(-60, 60),
+		brightness = 2,
+		squash = NumberSequence.new(2.2),
+		orientation = Enum.ParticleOrientation.VelocityParallel,
+		rotation = NumberRange.new(0),
+		zOffset = 1,
+	})
+	local glint = emitter(lightPart, "Glint", {
+		texture = TEX.sparkle,
+		color = Util.colorSeq(COLORS.glint, COLORS.ember),
+		size = Util.numSeq({ { 0, 0 }, { 0.2, 1.6 }, { 1, 0 } }),
+		transparency = Util.numSeq({ { 0, 0 }, { 1, 1 } }),
+		lifetime = NumberRange.new(0.2, 0.35),
+		speed = NumberRange.new(0, 1),
+		spread = Vector2.new(180, 180),
+		lightEmission = 1,
+		lightInfluence = 0,
+		brightness = 3,
+		rotation = NumberRange.new(-10, 10),
 		zOffset = 2,
 	})
 	local flashLight = Instance.new("PointLight")
 	flashLight.Brightness = 0
 	flashLight.Range = 14
-	flashLight.Color = COLORS.gold
+	flashLight.Color = COLORS.ember
 	flashLight.Shadows = false
 	flashLight.Parent = lightPart
 
-	-- Wind streaks flying past the camera ----------------------------------------------
-	local windPart = anchorPart(folder, "Wind", Vector3.new(30, 16, 4))
-	local wind = emitter(windPart, "Streaks", {
+	-- Wind grit flying past the camera at speed ------------------------------------
+	local gritPart = anchorPart(folder, "Grit", Vector3.new(30, 16, 4))
+	local grit = emitter(gritPart, "Streaks", {
 		texture = TEX.sparkle,
-		color = Util.colorSeq(Color3.fromRGB(255, 255, 255)),
-		size = Util.numSeq({ { 0, 0.12 }, { 1, 0.08 } }),
-		transparency = Util.numSeq({ { 0, 1 }, { 0.25, 0.55 }, { 0.75, 0.6 }, { 1, 1 } }),
+		color = Util.colorSeq(COLORS.sand),
+		size = Util.numSeq({ { 0, 0.1 }, { 1, 0.06 } }),
+		transparency = Util.numSeq({ { 0, 1 }, { 0.25, 0.65 }, { 0.75, 0.7 }, { 1, 1 } }),
 		lifetime = NumberRange.new(0.4, 0.6),
-		speed = NumberRange.new(60, 80),
-		spread = Vector2.new(2, 2),
+		speed = NumberRange.new(55, 75),
+		spread = Vector2.new(3, 3),
 		direction = Enum.NormalId.Back, -- toward the camera
-		lightEmission = 0.6,
-		lightInfluence = 0.3,
-		squash = NumberSequence.new(2.9),
+		lightEmission = 0.2,
+		lightInfluence = 0.7,
+		squash = NumberSequence.new(2.6),
 		orientation = Enum.ParticleOrientation.VelocityParallel,
 		rotation = NumberRange.new(0),
 	})
-	wind.Shape = Enum.ParticleEmitterShape.Box
-	wind.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	grit.Shape = Enum.ParticleEmitterShape.Box
+	grit.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 
-	-- Finale aura -----------------------------------------------------------------
-	local auraPart = anchorPart(folder, "Aura", Vector3.new(animalW + 2, 1, animalL * 0.7))
-	local auraRise = emitter(auraPart, "Rise", {
+	-- Sun-lit dust motes hanging in front of the camera ------------------------------
+	local motePart = anchorPart(folder, "Motes", Vector3.new(26, 14, 18))
+	local motes = emitter(motePart, "Motes", {
 		texture = TEX.sparkle,
-		color = Util.colorSeq(COLORS.white, COLORS.gold),
-		size = Util.numSeq({ { 0, 0 }, { 0.2, 0.45 }, { 1, 0 } }),
-		transparency = Util.numSeq({ { 0, 0.2 }, { 1, 1 } }),
-		lifetime = NumberRange.new(0.6, 1.1),
-		speed = NumberRange.new(3, 7),
-		spread = Vector2.new(25, 25),
-		accel = Vector3.new(0, 6, 0),
-		drag = 1,
-		lightEmission = 1,
-		lightInfluence = 0,
-		brightness = 2,
-		rotSpeed = NumberRange.new(-120, 120),
-	})
-	auraRise.Shape = Enum.ParticleEmitterShape.Box
-	auraRise.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	local auraGlow = emitter(auraPart, "Glow", {
-		texture = TEX.fire,
-		color = Util.colorSeq(COLORS.gold, COLORS.goldDeep),
-		size = Util.numSeq({ { 0, 1.2 }, { 0.5, 2.2 }, { 1, 0.5 } }),
-		transparency = Util.numSeq({ { 0, 1 }, { 0.3, 0.82 }, { 1, 1 } }),
-		lifetime = NumberRange.new(0.5, 0.9),
-		speed = NumberRange.new(1, 3),
-		spread = Vector2.new(40, 40),
-		accel = Vector3.new(0, 4, 0),
-		lightEmission = 1,
-		lightInfluence = 0,
-		rotSpeed = NumberRange.new(-90, 90),
-	})
-	auraGlow.Shape = Enum.ParticleEmitterShape.Box
-	local auraLight = Instance.new("PointLight")
-	auraLight.Brightness = 0
-	auraLight.Range = TUNING.auraLightRange[1]
-	auraLight.Color = COLORS.gold
-	auraLight.Shadows = false
-	auraLight.Parent = auraPart
-
-	-- Success payoff ----------------------------------------------------------------
-	local payoffPart = anchorPart(folder, "Payoff", Vector3.new(1, 1, 1))
-	local stars = emitter(payoffPart, "Stars", {
-		texture = TEX.sparkle,
-		color = Util.colorSeq(COLORS.white, COLORS.gold),
-		size = Util.numSeq({ { 0, 1.4 }, { 0.5, 0.9 }, { 1, 0 } }),
-		transparency = Util.numSeq({ { 0, 0 }, { 0.8, 0.2 }, { 1, 1 } }),
-		lifetime = NumberRange.new(0.9, 1.8),
-		speed = NumberRange.new(16, 30),
+		color = Util.colorSeq(COLORS.mote),
+		size = Util.numSeq({ { 0, 0 }, { 0.2, 0.09 }, { 0.8, 0.07 }, { 1, 0 } }),
+		transparency = Util.numSeq({ { 0, 1 }, { 0.25, 0.35 }, { 0.75, 0.45 }, { 1, 1 } }),
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.2, 0.8),
 		spread = Vector2.new(180, 180),
-		drag = 3,
-		accel = Vector3.new(0, -4, 0),
-		lightEmission = 1,
-		lightInfluence = 0,
-		brightness = 3,
-		rotSpeed = NumberRange.new(-200, 200),
+		accel = Vector3.new(0, 0.15, 0),
+		lightEmission = 0.6,
+		lightInfluence = 0.4,
+		brightness = 1.6,
 	})
-	local confetti: { ParticleEmitter } = {}
-	for i, c in COLORS.confetti do
-		table.insert(
-			confetti,
-			emitter(payoffPart, "Confetti" .. i, {
-				texture = TEX.sparkle,
-				color = Util.colorSeq(c),
-				size = Util.numSeq({ { 0, 0.45 }, { 1, 0.3 } }),
-				transparency = Util.numSeq({ { 0, 0 }, { 0.85, 0 }, { 1, 1 } }),
-				lifetime = NumberRange.new(1.8, 3),
-				speed = NumberRange.new(22, 36),
-				spread = Vector2.new(48, 48),
-				drag = 1.6,
-				accel = Vector3.new(0, -20, 0),
-				lightEmission = 0.3,
-				lightInfluence = 0.6,
-				rotSpeed = NumberRange.new(-420, 420),
-				squash = NumberSequence.new(-0.8),
-			})
-		)
-	end
+	motes.Shape = Enum.ParticleEmitterShape.Box
+	motes.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 
-	-- God-ray beam (success) --------------------------------------------------------
-	local rayPart = anchorPart(folder, "GodRay", Vector3.new(1, 1, 1))
-	local ray0 = attachment(rayPart, "A0", CFrame.new())
-	local ray1 = attachment(rayPart, "A1", CFrame.new(0, TUNING.godRayHeight, 0))
-	local beam = Instance.new("Beam")
-	beam.Attachment0 = ray0
-	beam.Attachment1 = ray1
-	beam.FaceCamera = true
-	beam.LightEmission = 1
-	beam.LightInfluence = 0
-	beam.Segments = 1
-	beam.Color = Util.colorSeq(COLORS.white, COLORS.gold)
-	beam.Width0 = 0
-	beam.Width1 = 0
-	beam.Transparency = NumberSequence.new(1)
-	beam.Enabled = false
-	beam.Parent = rayPart
+	-- Blowing dust rolling across the ground (standoff wind) --------------------------
+	local blowPart = anchorPart(folder, "Blow", Vector3.new(4, 2.5, 34))
+	local blow = emitter(blowPart, "Dust", {
+		texture = TEX.smoke,
+		color = Util.colorSeq(COLORS.sand, dust),
+		size = Util.numSeq({ { 0, 1.5 }, { 0.5, 3.5 }, { 1, 5 } }),
+		transparency = Util.numSeq({ { 0, 1 }, { 0.2, 0.72 }, { 0.7, 0.8 }, { 1, 1 } }),
+		lifetime = NumberRange.new(2.2, 3.4),
+		speed = NumberRange.new(11, 17),
+		spread = Vector2.new(6, 10),
+		direction = Enum.NormalId.Right, -- the part's RightVector is the wind
+		drag = 0.3,
+		accel = Vector3.new(0, 0.4, 0),
+		rotSpeed = NumberRange.new(-20, 20),
+		lightInfluence = TUNING.dustLightInfluence,
+	})
+	blow.Shape = Enum.ParticleEmitterShape.Box
+	blow.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 
-	-- Hand trails ---------------------------------------------------------------------
-	local trails: { Trail } = {}
-	for _, name in { "LeftHand", "RightHand", "Left Arm", "Right Arm" } do
-		local hand = scene.character:FindFirstChild(name)
-		if hand and hand:IsA("BasePart") then
-			local tip = if name == "Left Arm" or name == "Right Arm" then -hand.Size.Y * 0.4 else 0
-			local a0 = Util.give(bag, attachment(hand, "ChaseTrail0", CFrame.new(0, tip + 0.18, 0)))
-			local a1 = Util.give(bag, attachment(hand, "ChaseTrail1", CFrame.new(0, tip - 0.18, 0)))
-			local t = Instance.new("Trail")
-			t.Attachment0 = a0
-			t.Attachment1 = a1
-			t.Lifetime = 0.2
-			t.MinLength = 0.05
-			t.FaceCamera = true
-			t.LightEmission = 0.6
-			t.LightInfluence = 0.2
-			t.Color = Util.colorSeq(COLORS.white)
-			t.Transparency = Util.numSeq({ { 0, 0.45 }, { 1, 1 } })
-			t.WidthScale = Util.numSeq({ { 0, 1 }, { 1, 0 } })
-			t.Enabled = false
-			t.Parent = folder
-			table.insert(trails, t)
-		end
-	end
+	-- Finale: dust churned up around the struggle -------------------------------------
+	local churnPart = anchorPart(folder, "Churn", Vector3.new(animalW + 3, 0.5, animalL * 0.9))
+	local churn = emitter(churnPart, "Dust", (function()
+		local s = dustSpec({ 1.2 * dustScale, 3 * dustScale, 4.5 * dustScale }, NumberRange.new(0.8, 1.6), NumberRange.new(3, 7), Vector2.new(60, 60))
+		return s
+	end)())
+	churn.Shape = Enum.ParticleEmitterShape.Box
+	churn.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 
 	-- Helpers ----------------------------------------------------------------------------
 	local alive = true
 	local speedIntensity = 0
-	local auraLevel, auraTarget = 0, 0
-	local auraOn = false
-	local rings = 0
+	local windAmount, windK = 0, 0
+	local moteAmount, moteK = 0, 0
+	local churnLevel, churnTarget = 0, 0
+	local churnOn = false
 	local lastTimeScale = -1
 	local lastAnimalPos: Vector3? = nil
 	local animalSpeed = 0
@@ -515,108 +397,137 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		return scene.playerCF.Position:Lerp(animalCenter(), 0.45)
 	end
 
-	local function burstAt(cf: CFrame, ring: number, cloud: number, clods: number)
+	-- Wind blows across the line between the player and the animal (picked once).
+	local windDir: Vector3
+	do
+		local across = Util.flat(scene.animalCF.Position - scene.playerCF.Position, Util.flat(scene.playerCF.LookVector))
+		local side = across:Cross(Vector3.yAxis)
+		windDir = if rng:NextNumber() < 0.5 then side else -side
+	end
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.IgnoreWater = false
+	rayParams.FilterDescendantsInstances = { folder, scene.character, scene.animal }
+	local function groundAt(p: Vector3, fallbackY: number): number
+		local hit = workspace:Raycast(p + Vector3.new(0, 12, 0), Vector3.new(0, -40, 0), rayParams)
+		return if hit then hit.Position.Y else fallbackY
+	end
+
+	local function burstAt(cf: CFrame, ring: number, cloud: number, clods: number, plume: number?)
 		burstPart.CFrame = cf
 		for _, e in ringEmitters do
 			e:Emit(ring)
 		end
 		burstCloud:Emit(cloud)
 		burstClods:Emit(clods)
-		burstGrass:Emit(math.ceil(clods * 0.6))
+		burstGrass:Emit(math.ceil(clods * 0.5))
+		if plume and plume > 0 then
+			burstPlume:Emit(plume)
+		end
 	end
 
-	-- A flat ring of thin segments expanding along the ground (or any plane).
-	local function shockwave(cf: CFrame, radius: number, duration: number, color: Color3, neon: boolean, thickness: number)
-		if rings >= TUNING.maxRings or not alive then
+	local function lightPulse(brightness: number, range: number, duration: number)
+		Util.addTask(tasks, duration, true, function(a: number)
+			flashLight.Range = range
+			flashLight.Brightness = math.max(flashLight.Brightness * 0.5, brightness * (1 - Util.easeOutCubic(a)))
+		end, function()
+			flashLight.Brightness = 0
+		end)
+	end
+
+	local function sparksAt(pos: Vector3, count: number, glints: number)
+		lightPart.CFrame = CFrame.lookAt(pos, pos + Vector3.yAxis)
+		if count > 0 then
+			sparks:Emit(count)
+		end
+		if glints > 0 then
+			glint:Emit(glints)
+		end
+	end
+
+	-- Tumbleweed ------------------------------------------------------------------------------
+	local weedBusy = false
+	local function tumbleweed()
+		if weedBusy or not alive then
 			return
 		end
-		rings += 1
-		local segs: { Part } = {}
-		local n = TUNING.ringSegments
-		for i = 1, n do
+		weedBusy = true
+		local T = TUNING.tumbleweed
+		local r = T.radius
+		local twigs: { BasePart } = {}
+		local offsets: { CFrame } = {}
+		local function twig(cf: CFrame, len: number, thick: number, color: Color3)
 			local p = Instance.new("Part")
-			p.Name = "Shock"
+			p.Name = "Tumbleweed"
 			p.Anchored = true
 			p.CanCollide = false
 			p.CanQuery = false
 			p.CanTouch = false
-			p.CastShadow = false
-			p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.CastShadow = true
+			p.Material = Enum.Material.Wood
 			p.Color = color
-			p.Transparency = 1
-			p.Size = Vector3.new(0.2, 0.1, 0.2)
+			p.Size = Vector3.new(thick, thick, len)
 			p.Parent = folder
-			segs[i] = p
+			table.insert(twigs, p)
+			table.insert(offsets, cf)
 		end
-		Util.addTask(tasks, duration, true, function(a: number)
-			local e = Util.easeOutExpo(a)
-			local r = 0.6 + (radius - 0.6) * e
-			local segLen = (2 * math.pi * r) / n * 1.08
-			local th = thickness * (1 - 0.6 * a)
-			for i, p in segs do
-				local ang = (i / n) * math.pi * 2
-				p.Size = Vector3.new(segLen, th * 0.4, th)
-				p.CFrame = cf * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, -r)
-				p.Transparency = Util.lerp(if neon then 0.15 else 0.35, 1, Util.smoothstep(a))
+		-- Loose great-circle hoops of short twigs + a few spokes through the core.
+		for ring = 1, 4 do
+			local tilt = CFrame.Angles(rng:NextNumber(0, math.pi), rng:NextNumber(0, math.pi), rng:NextNumber(0, math.pi))
+			local n = 7
+			local rr = r * rng:NextNumber(0.75, 1)
+			for i = 1, n do
+				local a = (i / n) * math.pi * 2
+				local seg = 2 * math.pi * rr / n * 1.15
+				twig(tilt * CFrame.Angles(0, a, 0) * CFrame.new(rr, 0, 0), seg, 0.09, if (i + ring) % 3 == 0 then COLORS.weedDark else COLORS.weed)
+			end
+		end
+		for _ = 1, T.twigs do
+			local cf = CFrame.Angles(rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, math.pi * 2), 0)
+			twig(cf, r * rng:NextNumber(1.2, 1.9), 0.07, COLORS.weedDark)
+		end
+		local weedDust = anchorPart(folder, "WeedDust", Vector3.new(1, 0.2, 1))
+		local puff = makeEmitter(weedDust, "Puff", dustSpec({ 0.6, 1.6, 2.4 }, NumberRange.new(0.6, 1.1), NumberRange.new(1, 3), Vector2.new(70, 70)))
+
+		local pg = playerGround()
+		local ap = scene.animalCF.Position
+		local mid = pg:Lerp(ap, 0.5)
+		local span = math.clamp((ap - pg).Magnitude * 0.6 + 10, 14, 28)
+		local from = mid - windDir * span
+		local to = mid + windDir * span
+		local axis = Vector3.yAxis:Cross(windDir)
+		local rollAngle = 0
+		local lastPos = from
+		local lastHop = 0
+		local baseY = (pg.Y + ap.Y) * 0.5
+		Util.addTask(tasks, T.seconds, true, function(a: number)
+			local flat = from:Lerp(to, a)
+			local ground = groundAt(flat, baseY)
+			local hopPhase = a * T.hops
+			local hop = math.abs(math.sin(hopPhase * math.pi)) * T.hopHeight * (1 - 0.4 * a)
+			local pos = Vector3.new(flat.X, ground + r * 0.9 + hop, flat.Z)
+			rollAngle += (pos - lastPos).Magnitude / r
+			lastPos = pos
+			local root = CFrame.new(pos) * CFrame.fromAxisAngle(axis, rollAngle)
+			local fadeK = math.min(Util.clamp01(a / 0.1), Util.clamp01((1 - a) / 0.1))
+			for i, p in twigs do
+				p.CFrame = root * offsets[i]
+				p.Transparency = 1 - fadeK
+			end
+			local hopIndex = math.floor(hopPhase)
+			if hopIndex ~= lastHop then
+				lastHop = hopIndex
+				weedDust.CFrame = CFrame.new(Vector3.new(flat.X, ground + 0.1, flat.Z))
+				puff:Emit(6)
 			end
 		end, function()
-			rings -= 1
-			for _, p in segs do
+			for _, p in twigs do
 				p:Destroy()
 			end
+			weedDust:Destroy()
+			weedBusy = false
 		end)
-	end
-
-	-- A translucent force-field bubble that pops outward.
-	local function bubble(pos: Vector3, from: number, to: number, duration: number, color: Color3)
-		if not alive then
-			return
-		end
-		local b = Instance.new("Part")
-		b.Name = "Bubble"
-		b.Shape = Enum.PartType.Ball
-		b.Anchored = true
-		b.CanCollide = false
-		b.CanQuery = false
-		b.CanTouch = false
-		b.CastShadow = false
-		b.Material = Enum.Material.ForceField
-		b.Color = color
-		b.Size = Vector3.one * from
-		b.CFrame = CFrame.new(pos)
-		b.Parent = folder
-		Util.addTask(tasks, duration, true, function(a: number)
-			local e = Util.easeOutCubic(a)
-			b.Size = Vector3.one * Util.lerp(from, to, e)
-			b.CFrame = CFrame.new(pos)
-			b.Transparency = Util.lerp(0, 1, Util.smoothstep(a))
-		end, function()
-			b:Destroy()
-		end)
-	end
-
-	local function lightPulse(light: PointLight, brightness: number, range: number, duration: number)
-		Util.addTask(tasks, duration, true, function(a: number)
-			light.Range = range
-			light.Brightness = math.max(light.Brightness * 0.5, brightness * (1 - Util.easeOutCubic(a)))
-		end, function()
-			light.Brightness = 0
-		end)
-	end
-
-	local function sparksAt(pos: Vector3, gold: boolean, sparks: number, streaks: number, stars: number?)
-		lightPart.CFrame = CFrame.new(pos)
-		if stars and stars > 0 then
-			starPop:Emit(stars)
-		end
-		if gold then
-			sparkGold:Emit(sparks)
-			streakGold:Emit(streaks)
-			sparkWhite:Emit(math.ceil(sparks * 0.4))
-		else
-			sparkWhite:Emit(sparks)
-			streakWhite:Emit(streaks)
-		end
 	end
 
 	-- API -----------------------------------------------------------------------------------
@@ -626,18 +537,25 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	function self.setSpeedIntensity(x: number)
 		speedIntensity = x
 	end
+	function self.setWind(amount: number)
+		windAmount = math.max(amount, 0)
+	end
+	function self.windDirection(): Vector3
+		return windDir
+	end
+	function self.setMotes(amount: number)
+		moteAmount = math.max(amount, 0)
+	end
+	self.tumbleweed = tumbleweed
 
 	function self.bolt()
 		local a = scene.animalCF.Position
-		burstAt(travelCF(a + Vector3.new(0, 0.2, 0)), 5, 14, 18)
-		shockwave(CFrame.new(a + Vector3.new(0, 0.12, 0)), animalL * 1.4 + 4, 0.55, dust, false, 0.7)
+		burstAt(travelCF(a + Vector3.new(0, 0.2, 0)), 5, 16, 18)
 	end
 
 	function self.launch()
 		local g = playerGround()
-		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)), 4, 10, 14)
-		shockwave(CFrame.new(g + Vector3.new(0, 0.1, 0)), 9, 0.45, dust, false, 0.55)
-		shockwave(CFrame.new(g + Vector3.new(0, 0.15, 0)), 5, 0.3, COLORS.white, true, 0.25)
+		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)), 4, 12, 14)
 	end
 
 	function self.footstep(side: string)
@@ -651,26 +569,29 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	end
 
 	function self.hit(perfect: boolean)
-		local chest = scene.playerCF.Position + Vector3.new(0, 0.6, 0)
-		sparksAt(chest, perfect, if perfect then 30 else 16, if perfect then 20 else 10, if perfect then TUNING.starPops.perfect else TUNING.starPops.hit)
-		bubble(chest, 1, if perfect then 11 else 7, if perfect then 0.4 else 0.3, if perfect then COLORS.gold else COLORS.white)
 		local g = playerGround()
 		footPart.CFrame = travelCF(g + Vector3.new(0, 0.1, 0))
-		footDust:Emit(8)
-		footClods:Emit(4)
-		lightPulse(flashLight, if perfect then 5 else 2.5, 14, 0.35)
+		footDust:Emit(if perfect then 12 else 7)
+		footClods:Emit(if perfect then 6 else 3)
 		if perfect then
-			shockwave(travelCF(chest) * CFrame.Angles(math.rad(90), 0, 0), 6, 0.32, COLORS.gold, true, 0.22)
+			local chest = scene.playerCF.Position + Vector3.new(0, 0.6, 0)
+			sparksAt(chest, 10, 1)
+			lightPulse(2.5, 12, 0.3)
 		end
+	end
+
+	function self.dash()
+		local g = playerGround()
+		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)) * CFrame.new(0, 0, 1), 2, 6, 10)
 	end
 
 	function self.miss()
 		local g = playerGround()
 		local cf = travelCF(g + Vector3.new(0, 0.2, 0)) * CFrame.new(0, 0, -1)
 		burstPart.CFrame = cf
-		burstCloud:Emit(8)
+		burstCloud:Emit(9)
 		burstClods:Emit(16)
-		burstGrass:Emit(8)
+		burstGrass:Emit(6)
 		for i, e in ringEmitters do
 			if i % 2 == 0 then
 				e:Emit(2)
@@ -679,72 +600,70 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	end
 
 	function self.finaleStart()
-		auraOn = true
-		auraTarget = 0.15
+		churnOn = true
+		churnTarget = 0.2
 		local g = playerGround()
 		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)), 3, 8, 10)
 	end
 
 	function self.grab()
 		local c = contactPoint()
-		sparksAt(c, true, 44, 30, TUNING.starPops.grab)
-		sparksAt(c, false, 20, 16)
-		bubble(c, 1.5, 16, 0.5, COLORS.white)
-		shockwave(travelCF(c) * CFrame.Angles(math.rad(90), 0, 0), 10, 0.45, COLORS.white, true, 0.3)
-		shockwave(CFrame.new(scene.animalCF.Position + Vector3.new(0, 0.12, 0)), animalL + 8, 0.6, dust, false, 0.8)
-		burstAt(travelCF(scene.animalCF.Position + Vector3.new(0, 0.2, 0)), 4, 12, 16)
-		lightPulse(flashLight, 7, 18, 0.5)
-		auraTarget = 0.3
+		local ground = Vector3.new(c.X, scene.animalCF.Position.Y + 0.2, c.Z)
+		burstAt(travelCF(ground), 6, 22, 22, 14)
+		sparksAt(c, 8, 1)
+		lightPulse(4, 16, 0.45)
+		churnTarget = 0.4
+	end
+
+	function self.land()
+		local c = contactPoint()
+		local ground = Vector3.new(c.X, scene.animalCF.Position.Y + 0.2, c.Z)
+		burstAt(travelCF(ground), 4, 14, 16, 8)
 	end
 
 	function self.press(count: number, presses: number)
 		local prog = Util.clamp01(count / math.max(presses, 1))
-		auraTarget = 0.3 + 0.7 * prog
-		local c = contactPoint()
-		sparksAt(c + Vector3.new(0, 0.4, 0), prog > 0.5, 4 + math.floor(prog * 8), 3 + math.floor(prog * 6), TUNING.starPops.press)
+		churnTarget = 0.35 + 0.65 * prog
 		if count % 5 == 0 then
-			shockwave(travelCF(c) * CFrame.Angles(math.rad(90), 0, 0), 5 + prog * 6, 0.35, COLORS.gold, true, 0.18)
-			lightPulse(flashLight, 3 + prog * 3, 12, 0.3)
+			local a = scene.animalCF.Position
+			burstPart.CFrame = travelCF(a + Vector3.new(0, 0.2, 0))
+			for i, e in ringEmitters do
+				if i % 3 == 0 then
+					e:Emit(2)
+				end
+			end
+			burstCloud:Emit(4)
+			if prog > 0.5 then
+				sparksAt(contactPoint(), 4, 0)
+			end
 		end
 	end
 
 	function self.success()
-		auraTarget = 0
+		churnTarget = 0
 		local center = scene.playerCF.Position:Lerp(animalCenter(), 0.5)
-		payoffPart.CFrame = CFrame.new(center + Vector3.new(0, 0.5, 0))
-		stars:Emit(70)
-		for _, e in confetti do
-			e:Emit(22)
-		end
-		sparksAt(center, true, 50, 40, TUNING.starPops.success)
-		bubble(center, 2, 22, 0.7, COLORS.gold)
-		local ground = Vector3.new(center.X, scene.animalCF.Position.Y + 0.12, center.Z)
-		shockwave(CFrame.new(ground), animalL * 2 + 10, 0.8, COLORS.gold, true, 0.4)
-		shockwave(CFrame.new(ground), animalL * 1.5 + 6, 0.6, dust, false, 0.8)
-		burstAt(CFrame.new(ground + Vector3.new(0, 0.1, 0)), 4, 10, 10)
-		lightPulse(flashLight, 8, 24, 1.2)
+		local ground = Vector3.new(center.X, scene.animalCF.Position.Y + 0.15, center.Z)
+		burstAt(CFrame.new(ground), 6, 20, 14, 10)
+		sparksAt(center + Vector3.new(0, 1, 0), 0, 2)
+		lightPulse(3, 20, 1)
+		moteAmount = 1
+	end
 
-		rayPart.CFrame = CFrame.new(ground)
-		beam.Enabled = true
-		local width = math.max(animalL, 4) * 1.2
-		Util.addTask(tasks, 3.2, true, function(a: number)
-			local inA = Util.easeOutCubic(a / 0.12)
-			local out = 1 - Util.smoothstep((a - 0.45) / 0.55)
-			local k = inA * out
-			beam.Width0 = width * (0.6 + 0.4 * inA)
-			beam.Width1 = width * (2.2 + 0.6 * a)
-			beam.Transparency = Util.numSeq({ { 0, 1 - 0.55 * k }, { 0.25, 1 - 0.4 * k }, { 1, 1 } })
-		end, function()
-			beam.Enabled = false
-		end)
+	function self.lassoTight()
+		local a = scene.animalCF.Position
+		burstAt(travelCF(a + Vector3.new(0, 0.2, 0)), 2, 6, 6)
+	end
+
+	function self.impact()
+		local g = playerGround()
+		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)), 5, 16, 16, 8)
 	end
 
 	function self.fail()
-		auraTarget = 0
-		auraOn = false
+		churnTarget = 0
+		churnOn = false
 		local g = playerGround()
 		burstAt(travelCF(g + Vector3.new(0, 0.2, 0)), 5, 22, 14)
-		shockwave(CFrame.new(g + Vector3.new(0, 0.1, 0)), 7, 0.6, dust, false, 0.6)
 	end
 
 	function self.update(dt: number, phase: Types.Phase, _phaseTime: number, camCF: CFrame)
@@ -778,30 +697,32 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		local hoofK = math.clamp((animalSpeed - 3) / TUNING.fullSpeed, 0, 1.3)
 		hoofDust.Rate = TUNING.hoofDustRate * hoofK * dustScale
 		hoofClods.Rate = TUNING.hoofClodRate * hoofK
-		hoofGrass.Rate = TUNING.hoofClodRate * 0.6 * hoofK
+		hoofGrass.Rate = TUNING.hoofClodRate * 0.5 * hoofK
 
-		-- Wind streaks in front of the camera at speed.
-		local windK = if phase == "chase" or phase == "finale" then speedIntensity else 0
-		windPart.CFrame = camCF * CFrame.new(0, 0, -TUNING.windDistance)
-		wind.Rate = TUNING.windRate * windK
+		-- Grit flying at the camera at speed.
+		local gritK = if phase == "chase" or phase == "finale" then speedIntensity else 0
+		gritPart.CFrame = camCF * CFrame.new(0, 0, -TUNING.gritDistance)
+		grit.Rate = TUNING.gritRate * gritK
 
-		local trailOn = (phase == "chase" or phase == "finale") and speedIntensity > TUNING.trailThreshold
-		for _, t in trails do
-			if t.Enabled ~= trailOn then
-				t.Enabled = trailOn
-			end
-		end
+		-- Motes hang in front of the camera.
+		moteK = Util.damp(moteK, moteAmount, 2, dt)
+		motePart.CFrame = camCF * CFrame.new(0, 0, -12)
+		motes.Rate = TUNING.moteRate * moteK
 
-		-- Aura grows with the finale presses.
-		auraLevel = Util.damp(auraLevel, if auraOn then auraTarget else 0, 6, dt)
-		auraPart.CFrame = CFrame.new(scene.playerCF.Position:Lerp(animalCenter(), 0.5)) * (animalCF - animalCF.Position)
-		auraRise.Rate = 60 * auraLevel
-		auraGlow.Rate = 26 * auraLevel
-		local lr, lb = TUNING.auraLightRange, TUNING.auraLightBrightness
-		auraLight.Range = Util.lerp(lr[1], lr[2], auraLevel)
-		auraLight.Brightness = if auraLevel > 0.01 then Util.lerp(lb[1], lb[2], auraLevel) else 0
+		-- Blowing dust: upwind of the pair, rolling across between them.
+		windK = Util.damp(windK, windAmount, 2, dt)
+		local mid = playerGround():Lerp(pos, 0.5)
+		local upwind = mid - windDir * 18 + Vector3.new(0, 1, 0)
+		blowPart.CFrame = CFrame.fromMatrix(upwind, windDir, Vector3.yAxis)
+		blow.Rate = TUNING.blowRate * windK
+
+		-- Dust churn grows with the finale presses.
+		churnLevel = Util.damp(churnLevel, if churnOn then churnTarget else 0, 6, dt)
+		churnPart.CFrame = CFrame.new(scene.playerCF.Position:Lerp(animalCenter(), 0.5) - Vector3.new(0, animalH * 0.45, 0))
+			* (animalCF - animalCF.Position)
+		churn.Rate = TUNING.churnRate * churnLevel
 		if phase == "success" or phase == "fail" then
-			auraOn = false
+			churnOn = false
 		end
 	end
 
@@ -810,10 +731,6 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 			return
 		end
 		alive = false
-		for _, t in trails do
-			t.Enabled = false
-		end
-		Util.clean(bag)
 		folder:Destroy()
 		table.clear(emitters)
 	end

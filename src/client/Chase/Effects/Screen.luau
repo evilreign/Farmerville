@@ -1,9 +1,10 @@
 --!strict
--- 2D screen layer of the chase cinematic: letterbox bars, radial speed lines,
--- an edge vignette that can pulse a colour, and a full-screen flash.
--- One ScreenGui (DisplayOrder 55, below the QTE UI at 60) that is destroyed
--- with the cinematic. Every value eases toward a target in update(), so
--- events only set targets / fire pulses.
+-- 2D screen layer of the chase cinematic: the widescreen letterbox (2.39:1,
+-- and the narrow "eyes" strip of the spaghetti-western close-up), a warm
+-- edge vignette that can pulse a colour, and a full-screen flash.
+-- One ScreenGui ("ChaseCinematic", DisplayOrder 55, below the QTE UI at 60)
+-- that is destroyed with the cinematic. Film.luau adds its own layers to the
+-- same ScreenGui.
 
 local Util = require(script.Parent.Util)
 
@@ -11,52 +12,26 @@ local Screen = {}
 
 local TUNING = {
 	displayOrder = 55,
-	letterboxEase = 5, -- 1/s, how fast the bars slide to their target
-	lines = {
-		count = 64,
-		minActive = 0.45, -- fraction of the lines in use at low intensity (all of them at full + bursts)
-		innerRadius = 0.26, -- fraction of the screen diagonal where a streak starts
-		outerRadius = 0.66,
-		length = { 0.08, 0.26 }, -- fraction of the diagonal
-		thickness = { 1.5, 6.5 }, -- pixels (scaled by screen height / 1080)
-		speed = { 1.6, 3.4 }, -- lifecycles per second at full intensity
-		maxOpacity = 0.72,
-		ease = 6,
-		color = Color3.fromRGB(255, 252, 240),
-		-- Manga style: black ink lines on a bright scene, white on a dark one
-		-- (setInk 1 = ink). Burst colours tint on top.
-		inkColor = Color3.fromRGB(18, 12, 22),
-		inkOpacity = 0.85, -- ink reads stronger than white, so it is drawn a little lighter
-	},
+	barEase = 6, -- 1/s for slow drifts of the bar height (resizes)
+	barColor = Color3.fromRGB(4, 3, 2),
 	vignette = {
-		depth = 0.34, -- fraction of the screen the edge gradient covers
+		depth = 0.36, -- fraction of the screen the edge gradient covers
 		ease = 4,
-		color = Color3.fromRGB(10, 8, 6),
+		color = Color3.fromRGB(26, 12, 4), -- burnt umber, not pure black
 	},
 }
 
 export type Screen = {
 	gui: ScreenGui,
-	setLetterbox: (fraction: number) -> (),
-	setSpeedLines: (intensity: number) -> (),
-	setInk: (amount: number) -> (),
-	burstLines: (amount: number, duration: number, color: Color3?) -> (),
+	-- Height of each black bar as a fraction of the screen. A change bigger
+	-- than a hair starts an eased move lasting `seconds` (default 0.6).
+	setBars: (fraction: number, seconds: number?) -> (),
+	barFraction: () -> number,
 	setVignette: (opacity: number) -> (),
 	pulseVignette: (color: Color3, opacity: number, duration: number) -> (),
 	flash: (color: Color3, opacity: number, duration: number) -> (),
-	setFlashNow: (color: Color3, opacity: number) -> (),
 	update: (dt: number) -> (),
 	destroy: () -> (),
-}
-
-type Line = {
-	frame: Frame,
-	angle: number,
-	phase: number,
-	speed: number,
-	length: number,
-	thickness: number,
-	alpha: number,
 }
 
 local function frame(parent: Instance, name: string, z: number): Frame
@@ -79,7 +54,7 @@ local function gradient(parent: Instance, rotation: number, transparency: Number
 	return g
 end
 
-function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
+function Screen.new(parentGui: Instance?, camera: Camera): Screen
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ChaseCinematic"
 	gui.IgnoreGuiInset = true
@@ -87,15 +62,12 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 	gui.DisplayOrder = TUNING.displayOrder
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	-- Speed lines (bottom), vignette, flash, letterbox (top).
-	local linesRoot = frame(gui, "SpeedLines", 1)
-	linesRoot.Size = UDim2.fromScale(1, 1)
-
+	-- Z order: film layers (Film.luau) use 2..8, vignette 10, flash 11, bars 20.
 	local vig = TUNING.vignette
-	local edge = Util.numSeq({ { 0, 0 }, { 0.55, 0.62 }, { 1, 1 } })
+	local edge = Util.numSeq({ { 0, 0 }, { 0.5, 0.6 }, { 1, 1 } })
 	local edges: { Frame } = {}
 	local function makeEdge(name: string, size: UDim2, pos: UDim2, anchor: Vector2, rot: number)
-		local f = frame(gui, name, 2)
+		local f = frame(gui, name, 10)
 		f.Size = size
 		f.Position = pos
 		f.AnchorPoint = anchor
@@ -104,52 +76,38 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 	end
 	makeEdge("VigTop", UDim2.fromScale(1, vig.depth), UDim2.fromScale(0, 0), Vector2.new(0, 0), 90)
 	makeEdge("VigBottom", UDim2.fromScale(1, vig.depth), UDim2.fromScale(0, 1), Vector2.new(0, 1), 270)
-	makeEdge("VigLeft", UDim2.fromScale(vig.depth * 0.75, 1), UDim2.fromScale(0, 0), Vector2.new(0, 0), 0)
-	makeEdge("VigRight", UDim2.fromScale(vig.depth * 0.75, 1), UDim2.fromScale(1, 0), Vector2.new(1, 0), 180)
+	makeEdge("VigLeft", UDim2.fromScale(vig.depth * 0.8, 1), UDim2.fromScale(0, 0), Vector2.new(0, 0), 0)
+	makeEdge("VigRight", UDim2.fromScale(vig.depth * 0.8, 1), UDim2.fromScale(1, 0), Vector2.new(1, 0), 180)
 
-	local flashFrame = frame(gui, "Flash", 3)
+	local flashFrame = frame(gui, "Flash", 11)
 	flashFrame.Size = UDim2.fromScale(1, 1)
 
-	local barTop = frame(gui, "BarTop", 4)
+	local barTop = frame(gui, "BarTop", 20)
 	barTop.BackgroundTransparency = 0
+	barTop.BackgroundColor3 = TUNING.barColor
 	barTop.Size = UDim2.new(1, 0, 0, 0)
 	barTop.Position = UDim2.new(0, 0, 0, -2)
-	local barBottom = frame(gui, "BarBottom", 4)
+	local barBottom = frame(gui, "BarBottom", 20)
 	barBottom.BackgroundTransparency = 0
+	barBottom.BackgroundColor3 = TUNING.barColor
 	barBottom.AnchorPoint = Vector2.new(0, 1)
 	barBottom.Size = UDim2.new(1, 0, 0, 0)
 	barBottom.Position = UDim2.new(0, 0, 1, 2)
-
-	local streak = Util.numSeq({ { 0, 1 }, { 0.55, 0.15 }, { 0.85, 0 }, { 1, 0.7 } })
-	local L = TUNING.lines
-	local lines: { Line } = {}
-	local function respawn(line: Line, initial: boolean)
-		line.angle = rng:NextNumber(0, math.pi * 2)
-		line.phase = if initial then rng:NextNumber() else 0
-		line.speed = rng:NextNumber(L.speed[1], L.speed[2])
-		line.length = rng:NextNumber(L.length[1], L.length[2])
-		line.thickness = rng:NextNumber(L.thickness[1], L.thickness[2])
-		line.alpha = rng:NextNumber(0.45, 1)
-	end
-	for i = 1, L.count do
-		local f = frame(linesRoot, "Line", 1)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.BackgroundColor3 = L.color
-		f.Visible = false
-		gradient(f, 0, streak)
-		local line: Line = { frame = f, angle = 0, phase = 0, speed = 1, length = 0.1, thickness = 2, alpha = 1 }
-		respawn(line, true)
-		lines[i] = line
+	-- A hairline of warm light on the inner edge of each bar (anamorphic feel).
+	for _, b in { barTop, barBottom } do
+		local line = frame(b, "Edge", 21)
+		line.AnchorPoint = Vector2.new(0, if b == barTop then 1 else 0)
+		line.Position = UDim2.fromScale(0, if b == barTop then 1 else 0)
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.BackgroundColor3 = Color3.fromRGB(120, 70, 30)
+		line.BackgroundTransparency = 0.75
 	end
 
 	gui.Parent = parentGui
 
 	-- State ------------------------------------------------------------------
-	local letterboxTarget, letterbox = 0, 0
-	local speedTarget, speed = 0, 0
-	local burst, burstDecay = 0, 1
-	local lineColor = L.color
-	local ink, inkTarget = 0, 0
+	local bar, barFrom, barTo = 0, 0, 0
+	local barT, barLen = 1, 0.6
 	local vigTarget, vigBase = 0, 0
 	local pulseColor, pulse, pulseDecay = vig.color, 0, 1
 	local flashColor, flashAlpha, flashDecay = Color3.new(1, 1, 1), 0, 1
@@ -158,21 +116,19 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 	local self = {} :: Screen
 	self.gui = gui
 
-	function self.setLetterbox(fraction: number)
-		letterboxTarget = fraction
-	end
-	function self.setSpeedLines(intensity: number)
-		speedTarget = Util.clamp01(intensity)
-	end
-	function self.setInk(amount: number)
-		inkTarget = Util.clamp01(amount)
-	end
-	function self.burstLines(amount: number, duration: number, color: Color3?)
-		if amount >= burst then
-			burst = amount
-			burstDecay = amount / math.max(duration, 0.05)
-			lineColor = color or L.color
+	function self.setBars(fraction: number, seconds: number?)
+		fraction = math.clamp(fraction, 0, 0.49)
+		if math.abs(fraction - barTo) < 0.004 then
+			barTo = fraction -- tiny drift (window resize): let update() follow it
+			return
 		end
+		barFrom = bar
+		barTo = fraction
+		barT = 0
+		barLen = math.max(seconds or 0.6, 0.01)
+	end
+	function self.barFraction(): number
+		return bar
 	end
 	function self.setVignette(opacity: number)
 		vigTarget = opacity
@@ -189,24 +145,21 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 		flashAlpha = math.max(flashAlpha, opacity)
 		flashDecay = flashAlpha / math.max(duration, 0.03)
 	end
-	function self.setFlashNow(color: Color3, opacity: number)
-		flashColor = color
-		flashAlpha = opacity
-		flashDecay = 0
-	end
 
 	function self.update(dt: number)
 		if not alive then
 			return
 		end
-		local view = camera.ViewportSize
-		local w, h = math.max(view.X, 1), math.max(view.Y, 1)
-		local diag = math.sqrt(w * w + h * h)
-		local px = h / 1080
+		local h = math.max(camera.ViewportSize.Y, 1)
 
-		-- Letterbox
-		letterbox = Util.damp(letterbox, letterboxTarget, TUNING.letterboxEase, dt)
-		local barH = math.floor(letterbox * h + 0.5)
+		-- Letterbox: a timed ease for real moves, a damp for tiny drifts.
+		if barT < 1 then
+			barT = math.min(1, barT + dt / barLen)
+			bar = Util.lerp(barFrom, barTo, Util.smootherstep(barT))
+		else
+			bar = Util.damp(bar, barTo, TUNING.barEase, dt)
+		end
+		local barH = math.floor(bar * h + 0.5)
 		barTop.Size = UDim2.new(1, 0, 0, barH + 2)
 		barBottom.Size = UDim2.new(1, 0, 0, barH + 2)
 		barTop.Visible = barH > 0
@@ -224,47 +177,10 @@ function Screen.new(parentGui: Instance?, camera: Camera, rng: Random): Screen
 		end
 
 		-- Flash
-		if flashDecay > 0 then
-			flashAlpha = math.max(0, flashAlpha - flashDecay * dt)
-		end
+		flashAlpha = math.max(0, flashAlpha - flashDecay * dt)
 		flashFrame.BackgroundColor3 = flashColor
 		flashFrame.BackgroundTransparency = 1 - flashAlpha
 		flashFrame.Visible = flashAlpha > 0.003
-
-		-- Speed lines
-		speed = Util.damp(speed, speedTarget, L.ease, dt)
-		burst = math.max(0, burst - burstDecay * dt)
-		local intensity = math.clamp(speed + burst, 0, 1.4)
-		ink = Util.damp(ink, inkTarget, 8, dt)
-		local base = L.color:Lerp(L.inkColor, ink)
-		-- Bursts tint white ink toward their colour; black ink keeps its weight.
-		local color = base:Lerp(lineColor, math.clamp(burst * 1.5, 0, 1) * (1 - 0.6 * ink))
-		local opacity = L.maxOpacity * Util.lerp(1, L.inkOpacity, ink)
-		local visible = intensity > 0.02
-		local active = math.floor(#lines * math.clamp(L.minActive + (1 - L.minActive) * intensity, 0, 1) + 0.5)
-		local cx, cy = w * 0.5, h * 0.5
-		for i, line in lines do
-			local f = line.frame
-			if not visible or i > active then
-				f.Visible = false
-				continue
-			end
-			line.phase += dt * line.speed * (0.5 + intensity)
-			if line.phase >= 1 then
-				respawn(line, false)
-			end
-			local p = line.phase
-			local r = Util.lerp(L.innerRadius, L.outerRadius, p) * diag
-			local len = line.length * diag * (0.45 + 0.75 * intensity)
-			local x, y = math.cos(line.angle), math.sin(line.angle)
-			f.Position = UDim2.fromOffset(cx + x * r, cy + y * r)
-			f.Size = UDim2.fromOffset(len, math.max(1, line.thickness * px * (0.6 + 0.6 * intensity)))
-			f.Rotation = math.deg(line.angle)
-			f.BackgroundColor3 = color
-			local fade = math.sin(math.pi * p)
-			f.BackgroundTransparency = 1 - math.clamp(opacity * intensity * line.alpha * fade, 0, 0.9)
-			f.Visible = true
-		end
 	end
 
 	function self.destroy()

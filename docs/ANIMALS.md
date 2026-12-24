@@ -48,7 +48,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 62 files in `assets/Animals/` **and**
+1. **File > Import** (Ctrl+M). Select the 67 files in `assets/Animals/` **and**
    the 120 files in `assets/Animals/Clips/`. That's a lot for one import
    window, so do it a few species at a time (for example everything starting
    with `Sheep_` and `Goat_` in both folders, then the next few). If horses
@@ -76,6 +76,14 @@ plus any `Scene` or `Armature` models in Workspace.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
 
+### The rooster race's chickens
+
+The five `RaceChicken_*.glb` files in `assets/Animals/` are the fantasy roosters of the rooster race
+(docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
+`Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
+and out of `Animals.list()`. Until they are imported a white chicken runs instead.
+`assets/blender/race_chickens.py` makes them.
+
 ### See them move
 
 Press **Play**, then in the Command Bar:
@@ -102,10 +110,10 @@ without re-importing (its speeds follow).
 Every wild animal rolls its size when it appears (`AnimalInfo.rollSize` in
 `src/shared/AnimalInfo.luau`), and the model is that big in the world. 33% are
 exactly 1x, the smallest. The rest are bigger, in steps of 0.01, and get
-exponentially rarer: 5% reach 2x, 0.37% reach 3x, 0.03% reach 4x, with no
-maximum. Change `BASE_CHANCE` and `DOUBLE_CHANCE` there to retune it.
+exponentially rarer: 5% reach 2x, 0.5% (1 in 200) reach 5x and 0.05%
+(1 in 2,000) reach 10x, with no maximum. Change `SIZE_ODDS` there to retune it.
 
-Animals over 2x are **Big**, over 3x **Huge** and over 5x **Gigantic**, whatever
+Animals over 2x are **Big**, over 5x **Huge** and over 10x **Gigantic**, whatever
 the species. The class has its own wording on the catch and naming screens and in
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
@@ -205,6 +213,20 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 
 Click one of your animals for its panel.
+
+## What they give
+
+Every species gives one good, listed in `src/shared/Config/Goods.luau`: the only place to
+change a name, a description or which animal gives what. The growing time is `growSeconds` in
+`src/shared/AnimalInfo.luau`.
+
+- An animal on the farm that is ready shows its good over its head. Its owner walks up and
+  presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.
+- A big, huge or gigantic animal gives a good of its own size half the time
+  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`).
+- Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
+  in the player's hand.
+- To test without waiting: Admin > **Animals ready to collect**.
 
 ## Why they are cheap
 

@@ -5,7 +5,8 @@
 --   AnimalService.find(player, uid)                -- one of the player's records, or nil
 --
 -- Records live in PlayerData (data.animals, see AnimalInfo.AnimalRecord) and
--- are sent to the client as PlayerState.animals.
+-- are sent to the client as PlayerState.animals. Every capture also counts
+-- towards the player's animal index (data.index, sent as PlayerState.index).
 --
 -- Request: RenameAnimal { uid, name } -> { name }
 
@@ -13,6 +14,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
+local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -57,6 +59,7 @@ function AnimalService.capture(player: any, variant: string, size: number)
 		placed = nil,
 	}
 	table.insert(data.animals, rec)
+	AnimalIndex.record(data.index, variant, size)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	return rec
@@ -112,6 +115,7 @@ function AnimalService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.animals = if data then data.animals else {}
+		state.index = if data then data.index else {}
 	end)
 end
 

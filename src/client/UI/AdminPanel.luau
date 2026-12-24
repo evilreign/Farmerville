@@ -48,7 +48,8 @@ function AdminPanel.init()
 	local toggle = C.button({
 		Name = "Toggle",
 		text = "Admin",
-		style = "gold",
+		style = "wood",
+		font = Theme.Fonts.western,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 12),
 		Size = UDim2.fromOffset(92, 38),
@@ -106,13 +107,23 @@ function AdminPanel.init()
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
 	action(4, "Clear spawned animals", "AdminClearAnimals", function(result)
-		return string.format("Removed %d animals.", result.count)
+		return string.format("Clearing %d animals.", result.count)
 	end)
 	action(5, "+100,000 coins", "AdminAddCoins", function(result)
 		return string.format("+%s coins", Util.commas(result.coins))
 	end)
 	action(6, "Level up both stats", "AdminLevelUp", function(result)
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
+	end)
+	action(9, "Animals ready to collect", "AdminReadyAnimals", function(result)
+		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
+	end)
+
+	action(7, "Max out my index", "AdminFillIndex", function(result)
+		return string.format("All %d animals filled in at every size.", result.count)
+	end)
+	action(8, "Clear my index", "AdminClearIndex", function()
+		return "Your animal index is empty."
 	end)
 
 	Flight.Changed:Connect(function(flying)

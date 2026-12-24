@@ -8,7 +8,8 @@
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
---     World1 (the meadow valley, W1_...), Lasso, Gear   (Folders)
+--     World1 (the meadow valley, W1_...), Lasso, Gear,
+--     Goods                          (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -19,7 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -100,7 +101,7 @@ local SOFT = { Bushes = true, Flowers = true, Grass = true }
 
 -- World 1's low plants live in the World1 folder with everything else there, but
 -- are treated like the farm's flowers and grass: no shadows, nothing to bump into.
-local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass" }
+local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass", "W1_FernPatch", "W1_JungleGrass" }
 
 local function isLowPlant(name: string): boolean
 	for _, prefix in LOW_PLANTS do
@@ -115,7 +116,10 @@ end
 -- the mesh instead of wrapping round it.
 local OPEN_SHAPES = {
 	"W1_CaveMouth_B", "W1_Footbridge", "W1_Jetty", "W1_Pond", "W1_Rowboat", "W1_RuinArch",
-	"W1_RuinSteps", "W1_Stile", "W1_Train_ArchSpeed", "W1_Train_ArchStrength", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+	"W1_RuinSteps", "W1_Stile", "W1_Train_ArchSpeed", "W1_Bull_Arch", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+	-- the jungle
+	"W1_BambooRaft", "W1_CaveMouth_C", "W1_CaveMouth_D", "W1_DugoutCanoe", "W1_ExplorerTent", "W1_Hammock", "W1_JungleFalls",
+	"W1_JungleGate", "W1_JungleTemple", "W1_Lagoon", "W1_MangroveRoots", "W1_RopeBridge", "W1_StiltHut", "W1_TempleArch", "W1_VineArch",
 }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
@@ -136,6 +140,7 @@ local function prepare(model: Model, category: string)
 				d.CastShadow = false
 			end
 			if category == "Flowers" or category == "Grass" or low then
+				d.CanCollide = false -- also the stalks of the big-leaved jungle plants
 				d.CanQuery = false
 				d.CastShadow = false
 			end
@@ -248,12 +253,13 @@ local PREFIXES = {
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
+	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 
 -- Asset packs. One imported file, W1Pack_<Name> or FarmPack_<Name>, holds many
 -- models so there are few files to import and few textures to upload
--- (assets/blender/world1_packs.py and upgrade_shops.py).
+-- (assets/blender/world1_packs.py, upgrade_shops.py and animal_items.py).
 -- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
 -- ordinary models (W1_Windpump with parts Body and Fan) left in `source`.
 --

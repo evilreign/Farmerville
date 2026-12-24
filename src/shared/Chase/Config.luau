@@ -8,9 +8,10 @@ local Config = {}
 -- A new player's stats. There is no maximum: they can grow as far as the
 -- animals' stats do (Difficulty only looks at the ratios).
 Config.PLAYER_DEFAULTS = { speed = 1, strength = 1 }
--- An animal whose speed or strength is more than 1 / OUTMATCHED_RATIO (2.5)
--- times yours can't be chased at all.
-Config.OUTMATCHED_RATIO = 0.4
+-- An animal whose speed or strength is more than 1 / OUTMATCHED_RATIO (2x)
+-- times yours can't be chased at all. Between that and an even match the
+-- chase gets steeply harder (Difficulty): almost impossible, not refused.
+Config.OUTMATCHED_RATIO = 0.5
 
 -- Trigger: walking within this many studs of a wild animal's pivot (plus
 -- half its length) starts the chase.
@@ -20,12 +21,16 @@ Config.TRIGGER_DISTANCE = 4.5
 Config.PLAYER_COOLDOWN = 4
 Config.ESCAPE_COOLDOWN = 20
 
--- Intro timeline (seconds from the start of the cinematic).
+-- Intro timeline (seconds from the start of the cinematic): a western
+-- standoff, then the draw.
 Config.INTRO = {
-	notice = 0, -- the player spots the animal
-	bolt = 1.15, -- the animal turns and bolts
-	launch = 1.9, -- the player launches after it
-	length = 2.7, -- the chase (first key) starts here
+	notice = 0, -- the standoff starts: wide shot, the whistle
+	eyesPlayer = 1.0, -- extreme close-up on the player's squinting eyes
+	eyesAnimal = 2.0, -- and on the animal's
+	wide = 3.0, -- low over the player's hip; the WANTED poster
+	bolt = 4.2, -- the draw: the animal turns and bolts
+	launch = 4.9, -- the player launches after it
+	length = 5.7, -- the chase (first key) starts here
 }
 
 -- Chase phase: one key prompt after another.

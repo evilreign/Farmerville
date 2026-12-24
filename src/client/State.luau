@@ -6,18 +6,27 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Levels = require(Shared.Config.Levels)
+local Orders = require(Shared.Config.Orders)
 local Upgrades = require(Shared.Config.Upgrades)
 local Signal = require(script.Parent.Signal)
 
-export type LevelInfo = { level: number, xp: number, needed: number, limit: number }
+export type LevelInfo = { level: number, xp: number, needed: number, limit: number, stat: number }
 export type RebirthInfo = {
 	count: number,
 	ready: boolean,
 	reason: string?, -- what is missing, when not ready
 	trainingMultiplier: number, -- from rebirths only
 	coinMultiplier: number,
+}
+
+export type OrderBoard = {
+	window: number, -- which 5 minutes the board belongs to
+	endsAt: number, -- os.time() of the next one
+	list: { Orders.Order },
+	shown: string?, -- the good being advertised for the next board
 }
 
 export type PlayerState = {
@@ -28,11 +37,14 @@ export type PlayerState = {
 	barnTier: number,
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
+	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
+	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
+	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
@@ -47,6 +59,7 @@ local function levelInfo(raw: any): LevelInfo
 		xp = tonumber(s.xp) or 0,
 		needed = tonumber(s.needed) or Levels.needed(1),
 		limit = tonumber(s.limit) or Levels.limit(0),
+		stat = tonumber(s.stat) or 1,
 	}
 end
 
@@ -79,11 +92,14 @@ State.current = {
 	barnTier = 1,
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
+	goods = {},
+	index = {},
 	tickets = {},
 	ticketsOnSale = {},
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
+	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
 	isAdmin = false,
@@ -98,6 +114,7 @@ local function sanitize(raw: any): PlayerState
 	if plotId and not WorldLayout.PLOTS[plotId] then
 		plotId = nil
 	end
+	local orders = if type(s.orders) == "table" then s.orders else {}
 	return {
 		coins = tonumber(s.coins) or 0,
 		inventory = if type(s.inventory) == "table" then s.inventory else {},
@@ -109,6 +126,8 @@ local function sanitize(raw: any): PlayerState
 			items = if type(rotation.items) == "table" then rotation.items else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
+		goods = if type(s.goods) == "table" then s.goods else {},
+		index = if type(s.index) == "table" then s.index else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
@@ -117,6 +136,12 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
+		orders = {
+			window = tonumber(orders.window) or -1,
+			endsAt = tonumber(orders.endsAt) or 0,
+			list = if type(orders.list) == "table" then orders.list else {},
+			shown = if type(orders.shown) == "string" then orders.shown else nil,
+		},
 		upgrades = upgradeTiers(s.upgrades),
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,

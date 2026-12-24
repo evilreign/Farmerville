@@ -1,7 +1,7 @@
 -- AdminService: the admin panel's server side. Every action checks AdminList
 -- (src/server/Admins.luau) here, whatever the client sends.
 --
---   AdminService.start()           after ChaseService
+--   AdminService.start()           after ChaseService and FarmAnimalService
 --
 -- PlayerState.isAdmin tells the client to show the Admin button and allow
 -- flying (src/client/UI/AdminPanel.luau, src/client/Flight.luau).
@@ -11,6 +11,9 @@
 --   AdminClearAnimals {}  removes the ones spawned that way
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
+--   AdminReadyAnimals {}  every animal on your farm is ready to collect from
+--   AdminClearIndex {}    empties your animal index (your animals stay)
+--   AdminFillIndex {}     marks every animal as caught at every size in your index
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
 --                         Off sets your Player attribute BattlesOff, which the
 --                         chase reads; it lasts until you turn it on or leave
@@ -20,10 +23,14 @@
 -- admin, and puts anybody who hangs in the air back on the ground.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
+local Animals = require(ReplicatedStorage.Shared.Animals)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
+local FarmAnimalService = require(script.Parent.FarmAnimalService)
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -77,14 +84,35 @@ local function clearAnimals()
 end
 
 local function levelUp(player: any)
-	local speed = LevelService.skipLevel(player, "speed")
-	local strength = LevelService.skipLevel(player, "strength")
-	return { ok = true, speed = speed.level, strength = strength.level }
+	local speed = LevelService.skipLevels(player, "speed", 1)
+	local strength = LevelService.skipLevels(player, "strength", 1)
+	return { ok = true, speed = speed.stat, strength = strength.stat }
 end
 
 local function addCoins(player: any)
 	PlayerData.get(player).coins += AdminService.COINS
 	return { ok = true, coins = AdminService.COINS }
+end
+
+local function readyAnimals(player: any)
+	return { ok = true, noStateChange = true, count = FarmAnimalService.readyAll(player) }
+end
+
+local function clearIndex(player: any)
+	table.clear(PlayerData.get(player).index)
+	return { ok = true }
+end
+
+local function fillIndex(player: any)
+	local variants = {}
+	for _, model in Animals.list() do
+		table.insert(variants, model.Name)
+	end
+	if #variants == 0 then
+		return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
+	end
+	AnimalIndex.fill(PlayerData.get(player).index, variants)
+	return { ok = true, count = #variants }
 end
 
 local function setBattles(player: any, payload: any)
@@ -155,6 +183,9 @@ function AdminService.start()
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
 	register("AdminLevelUp", levelUp)
+	register("AdminReadyAnimals", readyAnimals)
+	register("AdminClearIndex", clearIndex)
+	register("AdminFillIndex", fillIndex)
 	register("AdminSetBattles", setBattles)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
