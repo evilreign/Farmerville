@@ -190,7 +190,7 @@ plants and `world1_jungle_props.py` shapes the rest. `world1_packs.py` exports t
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(the six bulls, their arch, the control box and the cowboy hat) are two more packs. Each has one
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
 Until then plain shapes stand in. `assets/blender/training.py` and `assets/blender/bull.py` make
 them. See [TRAINING.md](TRAINING.md).
