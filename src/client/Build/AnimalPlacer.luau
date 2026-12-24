@@ -192,7 +192,7 @@ local function buildBar(s: any)
 	})
 	Theme.padding(body, 10, 14, 10, 18)
 	C.label({
-		Text = string.format("Placing %s  ·  needs %s space", s.record.name, Util.round1(AnimalInfo.derive(s.record.variant, s.record.size).space)),
+		Text = string.format("Placing %s  ·  needs %s", s.record.name, Util.sqFt(AnimalInfo.derive(s.record.variant, s.record.size).space)),
 		FontFace = Fonts.heading,
 		TextSize = 18,
 		TextColor3 = Colors.text,

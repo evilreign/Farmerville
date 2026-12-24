@@ -144,7 +144,7 @@ Theme.ButtonStyles = {
 -- text bubble on the screen. The planks are drawn with the gradient alone (no
 -- images, no extra frames), so they fit a bubble of any size and rounding.
 --   C.button({ style = "wood" })   also "woodOn" (painted green), "woodOff" (painted red)
---   Theme.woodSign(frame, radius)  a wooden background for any frame
+--   Theme.woodSign(frame, radius, style?)  a wooden background for any frame
 ---------------------------------------------------------------------------
 -- Top to bottom: a lit top edge, grain lines, and a groove between planks at
 -- each height in `grooves`.
@@ -172,10 +172,9 @@ local function planks(top: Color3, bottom: Color3, grooves: { number }): ColorSe
 end
 
 local WOOD_TOP, WOOD_BOTTOM = Color3.fromRGB(230, 186, 128), Color3.fromRGB(200, 150, 96)
-local WOOD_SIGN = planks(WOOD_TOP, WOOD_BOTTOM, {})
 
 local function woodStyle(top: Color3, bottom: Color3, stroke: Color3)
-	return { top = top, bottom = bottom, stroke = stroke, thickness = 2.5, planks = planks(top, bottom, { 0.52 }) }
+	return { top = top, bottom = bottom, stroke = stroke, thickness = 2.5, planks = planks(top, bottom, { 0.52 }), sign = planks(top, bottom, {}) }
 end
 Theme.ButtonStyles.wood = woodStyle(WOOD_TOP, WOOD_BOTTOM, Theme.Colors.woodEdge)
 Theme.ButtonStyles.woodOn = woodStyle(Color3.fromRGB(158, 214, 122), Color3.fromRGB(118, 182, 88), Color3.fromRGB(52, 92, 36))
@@ -365,17 +364,28 @@ function Theme.frostedPanel(frame: GuiObject, radius: number?)
 end
 
 -- A wooden sign, matching the "wood" buttons. Put Colors.woodText (or
--- woodTextDim, woodGood, woodBad) on it.
-function Theme.woodSign(frame: GuiObject, radius: number?)
+-- woodTextDim, woodGood, woodBad) on it. `style` is "wood" (the default),
+-- "woodOn" or "woodOff"; Theme.paintSign changes it later.
+function Theme.paintSign(frame: GuiObject, style: string)
+	local look = Theme.ButtonStyles[style]
+	local gradient = frame:FindFirstChildOfClass("UIGradient")
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if gradient and stroke then
+		gradient.Color = look.sign
+		stroke.Color = look.stroke
+	end
+end
+
+function Theme.woodSign(frame: GuiObject, radius: number?, style: string?)
 	frame.BackgroundColor3 = Theme.Colors.white
 	frame.BackgroundTransparency = 0
 	frame.BorderSizePixel = 0
 	Theme.corner(frame, radius or Theme.Radius.medium)
 	local g = Instance.new("UIGradient")
-	g.Color = WOOD_SIGN
 	g.Rotation = 90
 	g.Parent = frame
 	Theme.stroke(frame, Theme.Colors.woodEdge, 2.5, 0)
+	Theme.paintSign(frame, style or "wood")
 end
 
 -- Solid white card (shop items, inventory slots), sits on a frosted panel.

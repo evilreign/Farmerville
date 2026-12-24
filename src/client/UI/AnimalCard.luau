@@ -165,7 +165,7 @@ function AnimalCard.tooltip(parent: Frame)
 		bubble.setText(
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
-				.. row("Space needed", Util.round1(needs.space))
+				.. row("Space needed", Util.sqFt(needs.space))
 				.. row("Produces", needs.product)
 		)
 		-- Beside the card, on whichever side has room. Absolute positions are

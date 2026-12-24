@@ -141,7 +141,7 @@ function AnimalPanel.show(model: Model)
 	})
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(variant, size) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.round1(info.space) .. " space",
+		Text = AnimalInfo.label(variant, size) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.sqFt(info.space),
 		FontFace = Fonts.bodyBold,
 		TextSize = 15,
 		TextColor3 = Colors.textDim,
