@@ -70,6 +70,12 @@ export type Species = {
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
 	clipIds: { [string]: string },
+	-- Eye centres and radius (studs), for close-ups such as the chase's
+	-- squint. left/right are offsets in the Head bone's own frame at rest
+	-- (follow the head as it moves). restLeft/restRight are the same points as
+	-- offsets from the Head bone's position in the model's frame at rest
+	-- (x = right, y = up, -z = forward). Measured from the exported .glb.
+	eyes: { left: Vector3, right: Vector3, radius: number, restLeft: Vector3, restRight: Vector3 }?,
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
@@ -81,6 +87,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 240, strength = 200 },
+		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -92,6 +99,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 125, strength = 160 },
+		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
 		clipIds = {},
 	},
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
@@ -103,6 +111,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 35, strength = 35 },
+		eyes = { left = Vector3.new(-0.181, 0.462, 0.219), right = Vector3.new(0.181, 0.462, 0.219), radius = 0.073, restLeft = Vector3.new(-0.181, 0.1, -0.501), restRight = Vector3.new(0.181, 0.1, -0.501) },
 		clipIds = {},
 	},
 	Goat = {
@@ -112,6 +121,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 60, strength = 45 },
+		eyes = { left = Vector3.new(-0.152, 0.266, 0.19), right = Vector3.new(0.152, 0.266, 0.19), radius = 0.055, restLeft = Vector3.new(-0.152, 0.097, -0.312), restRight = Vector3.new(0.152, 0.097, -0.312) },
 		clipIds = {},
 	},
 	Pig = {
@@ -121,6 +131,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 45, strength = 60 },
+		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
 		clipIds = {},
 	},
 	Buffalo = {
@@ -130,6 +141,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 200, strength = 320 },
+		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -139,6 +151,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 70, strength = 95 },
+		eyes = { left = Vector3.new(-0.401, 0.725, 0.186), right = Vector3.new(0.401, 0.725, 0.186), radius = 0.087, restLeft = Vector3.new(-0.401, -0.377, -0.647), restRight = Vector3.new(0.401, -0.377, -0.647) },
 		clipIds = {},
 	},
 	Llama = {
@@ -148,6 +161,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 90, strength = 70 },
+		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -157,6 +171,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 8, strength = 4 },
+		eyes = { left = Vector3.new(-0.104, 0.149, 0.069), right = Vector3.new(0.104, 0.149, 0.069), radius = 0.041, restLeft = Vector3.new(-0.104, 0.109, -0.123), restRight = Vector3.new(0.104, 0.109, -0.123) },
 		clipIds = {},
 	},
 	Duck = {
@@ -166,6 +181,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 2, strength = 2 },
+		eyes = { left = Vector3.new(-0.108, 0.16, 0.118), right = Vector3.new(0.108, 0.16, 0.118), radius = 0.033, restLeft = Vector3.new(-0.108, 0.167, -0.108), restRight = Vector3.new(0.108, 0.167, -0.108) },
 		clipIds = {},
 	},
 	Turkey = {
@@ -175,6 +191,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 20, strength = 15 },
+		eyes = { left = Vector3.new(-0.104, 0.178, 0.09), right = Vector3.new(0.104, 0.178, 0.09), radius = 0.041, restLeft = Vector3.new(-0.104, 0.142, -0.14), restRight = Vector3.new(0.104, 0.142, -0.14) },
 		clipIds = {},
 	},
 	Ostrich = {
@@ -184,6 +201,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 300, strength = 190 },
+		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
 		clipIds = {},
 	},
 	Emu = {
@@ -193,6 +211,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 160, strength = 125 },
+		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
 		clipIds = {},
 	},
 	Rabbit = {
@@ -202,6 +221,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 18, strength = 6 },
+		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
 		clipIds = {},
 	},
 	Frog = {
@@ -211,6 +231,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
+		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
 		clipIds = {},
 	},
 } :: { [string]: Species }
