@@ -38,6 +38,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import lagoon_skin  # noqa: E402
 import name_animal_roots  # noqa: E402
 import rabbit as kit  # noqa: E402
 from rabbit import FPS, SIDES, mix, pulse, rgb, smoothstep, spline  # noqa: E402
@@ -599,6 +600,8 @@ def load(path, loc=(0, 0, 0), yaw=0.0):
 
 
 def pose(arm, acts, clip, f):
+	for b in arm.pose.bones:  # Squint only keys the lids: nothing may stay from the clip before
+		b.matrix_basis.identity()
 	kit.assign(arm, acts[clip])
 	bpy.context.scene.frame_set(int(f))
 
@@ -612,6 +615,20 @@ def stage(res, samples):
 	_pixels.clear()
 	if not quick():
 		kit.setup_render(res, samples)
+		# Light from the sky is nearly white too (the "Background" node is the one the camera doesn't see).
+		sky = bpy.context.scene.world.node_tree
+		fill = sky.nodes["Background"].inputs["Color"]
+		for link in list(fill.links):
+			sky.links.remove(link)
+		fill.default_value = (0.5, 0.52, 0.56, 1)
+		# The camera sees green grass, the animal gets neutral light from it: no green tint on pale coats.
+		nt = bpy.data.materials["Ground"].node_tree
+		path, tone = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeMix")
+		tone.data_type = "RGBA"
+		colour = [i for i in tone.inputs if i.type == "RGBA"]
+		colour[0].default_value, colour[1].default_value = (0.3, 0.3, 0.27, 1), (0.2, 0.45, 0.07, 1)
+		nt.links.new(path.outputs["Is Camera Ray"], tone.inputs[0])
+		nt.links.new([o for o in tone.outputs if o.type == "RGBA"][0], nt.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def shoot(path, cam, res):
@@ -623,6 +640,9 @@ def shoot(path, cam, res):
 		bpy.data.objects.remove(o)
 	kit.camera(*cam)
 	kit.render(path)
+
+
+LOOKS = (((1, 1.05, 0.3), "all", 2.3), ((1, 0.0, 0.06), "all", 2.1), ((0.85, 1, 0.2), "face", 3.4), ((0.0, 1, 0.12), "face", 3.4))
 
 
 def previews(out, variants, view, which):
@@ -680,6 +700,19 @@ def previews(out, variants, view, which):
 				return here + d * w * 2.6, here, 85
 			return cam
 		sheet("face", [("Squint", (0, 15, 48), close((0.75, 1, 0.12))), ("Squint", (0, 15, 48), close((0.0, 1, 0.1))), ("Exhausted", (0, 21, 40), close((1, 0.45, 0.2)))], (440, 330))
+	if "look" in which:  # big close-ups for a person to judge: three-quarters, side, front
+		for i, v in enumerate(variants):
+			tiles = []
+			for d, at, big in view.get("look", LOOKS):
+				stage((800, 600), 24)
+				arm, acts = load(out.variant(v))
+				pose(arm, acts, "Idle", 0)
+				c = Vector((0, 0, mid)) if at == "all" else Vector(view["eye_at"])
+				w = S if at == "all" else view["eye_size"]
+				p = f"/tmp/lagoon/tiles/{sp}_look_{v}_{len(tiles)}.png"
+				shoot(p, (c + Vector(d).normalized() * w * big, c, 60), (800, 600))
+				tiles.append(p)
+			kit.grid_tiles(tiles, 800, 600, 2, target("look_" + v.lower()))
 	if "views" in which:
 		stage((520, 400), 14)
 		arm, acts = load(out.variant(variants[0]))
@@ -807,8 +840,10 @@ def run_quad(sp):
 	kit.unwrap(sp, ob)
 	n0, by_bone, by_kind = add_eyes(ob, sp.eyes)
 	P, N, M = rasterize(ob.data, sp.TEX, lambda vi: max(vi) < n0)
+	if hasattr(sp, "relief"):
+		sp.hide = lagoon_skin.bake(sp, parts, P, N, M)
 	tex = {}
-	for v in sp.VARIANTS:
+	for v in sp.VARIANTS[:1] if "--one" in args else sp.VARIANTS:
 		img = np.zeros((sp.TEX, sp.TEX, 3))
 		img[M] = np.clip(sp.paint(parts, sp.unwarp(P[M]), N[M], v), 0, 1)
 		img = overlay_eyes(kit.dilate(img, M), M, ob.data, sp.eyes, by_kind, n0, sp.LOOK[v], sp.LID[v])
@@ -836,12 +871,12 @@ def run_quad(sp):
 	for clip in clips:
 		make_quad_action(anim, clip)
 	arm.animation_data.action = bpy.data.actions["Idle"]
-	for v in sp.VARIANTS:
+	for v in tex:
 		kit.set_variant_image(mat, tex[v])
 		paths.append(export(out.variant(v), arm, ob))
 	reach = {c: round(v, 3) for c, v in anim.excess.items() if v > 0.001}
 	print(f"planted feet out of reach (studs): {reach or 'none'}")
-	finish(out, sp.VARIANTS, view, paths, lambda: kit.verify(sp, paths), lua)
+	finish(out, list(tex), view, paths, lambda: kit.verify(sp, paths), lua)
 	print("Ground speed: " + ", ".join(f"{c} {g['v']:g}" for c, g in sp.GAITS.items()) + " studs/s")
 
 

@@ -10,11 +10,14 @@ Size (rest pose): about 3.6 studs to the top of the shell, 5.6 long, 3.5 wide.
 
 Mesh: a high dome with raised scutes (the seams are grooves between the cells round `scutes()`), a flared rim that
 rises to a saddle over the neck, column legs with blunt nails, a long neck, a blunt beaked head, a stub of a tail.
+The hide is shaded into the texture (lagoon_skin.py): loose folds round the neck, bony scales down the legs, small
+plates on the head, growth rings and worn middles on the scutes.
 
 Rig: the shared four-legged names without ears, plus Neck2 (the head's parent) and Jaw. The whole shell hangs on
 Spine and Spine and Chest never turn, so it can't bend: all body motion is on Hips.
 
-Variants: Grey, Sand (honey shell), Moss (dark shell with moss on top), Star (yellow rays on a dark shell).
+Variants: Grey, Sand (tan with a horn-coloured shell), Moss (dark shell with algae on top), Star (thin straw-coloured
+rays on a dark shell).
 
 Clips (24 fps, in place):
     Idle       72  slow breathing, the neck stretches up and looks round
@@ -37,6 +40,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lagoon_kit as L  # noqa: E402  (loads bpy first)
+import lagoon_skin as K  # noqa: E402
 import numpy as np  # noqa: E402
 from rabbit import (  # noqa: E402
 	SIDES, Part, Rx, Ry, Rz, V, _len, const_w, mix, pulse, rgb, sd_ellipsoid, sd_roundcone, seg_t, smin, smoothstep,
@@ -107,7 +111,7 @@ class GiantTortoise(L.Quad):
 		"Moss": dict(iris=(120, 96, 40), white=(48, 44, 36)),
 		"Star": dict(iris=(168, 112, 36), white=(50, 40, 32)),
 	}
-	LID = {"Grey": (134, 130, 128), "Sand": (206, 178, 136), "Moss": (112, 112, 92), "Star": (150, 128, 84)}
+	LID = {"Grey": (112, 105, 97), "Sand": (166, 142, 110), "Moss": (90, 88, 74), "Star": (146, 124, 84)}
 	BONE_ORDER = ["Root", "Hips", "Spine", "Chest", "Neck", "Neck2", "Head", "Jaw"] + L.Quad.LEG_BONES + ["Tail1", "Tail2"]
 
 	# -- anatomy --
@@ -145,7 +149,7 @@ class GiantTortoise(L.Quad):
 		_, _, seam = cells(P)
 		q = P.copy()
 		d = sd_ellipsoid(q, DOME_C, DOME_R)
-		d = d - 0.11 * smoothstep(0.0, 0.2, seam) * smoothstep(1.35, 1.75, P[:, 2])
+		d = d - 0.1 * smoothstep(0.0, 0.26, seam) * smoothstep(1.35, 1.75, P[:, 2])
 		return np.maximum(d, 1.22 - P[:, 2])
 
 	@staticmethod
@@ -157,7 +161,7 @@ class GiantTortoise(L.Quad):
 		q = P - DOME_C - np.stack([np.zeros(len(P)), np.zeros(len(P)), lift - 0.03], 1)
 		r = np.array([1.8, 2.27, 0.2])
 		k0, k1 = _len(q / r), _len(q / (r * r))
-		return k0 * (k0 - 1) / np.maximum(k1, 1e-9) + 0.035 * smoothstep(0.09, 0.0, seam)
+		return k0 * (k0 - 1) / np.maximum(k1, 1e-9) + 0.02 * smoothstep(0.09, 0.0, seam)
 
 	def build_parts(self):
 		parts = []
@@ -175,7 +179,7 @@ class GiantTortoise(L.Quad):
 		def neck_sdf(P):
 			d = smin(sd_roundcone(P, n[0], n[1], 0.42, 0.31), sd_roundcone(P, n[1], n[2], 0.31, 0.25), 0.12)
 			s = P[:, 1] * 0.75 + P[:, 2] * 0.66
-			return d - 0.012 * np.sin(s * 26)
+			return d - 0.016 * np.sin(s * 21 + 1.2 * np.sin(P[:, 0] * 5))
 
 		def neck_w(P):
 			a, b = seg_t(P, n[0], n[1]), seg_t(P, n[1], n[2])
@@ -192,7 +196,7 @@ class GiantTortoise(L.Quad):
 		H = lambda name, c, r, k, reg="head": add(Part(name, lambda P: sd_ellipsoid(P, c, r), k, head_w, reg))
 		H("skull", (0, 2.52, 2.76), (0.31, 0.42, 0.28), 0.1)
 		H("snout", (0, 2.8, 2.7), (0.235, 0.27, 0.21), 0.1)
-		H("beak", (0, 2.96, 2.62), (0.12, 0.12, 0.13), 0.06)
+		H("beak", (0, 2.96, 2.61), (0.13, 0.13, 0.155), 0.06)
 		H("jaw", (0, 2.68, 2.52), (0.215, 0.32, 0.1), 0.05)
 		for s, sx in SIDES.items():
 			H("cheek" + s, (sx * 0.17, 2.45, 2.62), (0.17, 0.24, 0.16), 0.08)
@@ -267,54 +271,95 @@ class GiantTortoise(L.Quad):
 		return L.seat_eye(sdf, (0.05, 2.6, 2.8), d, 0.1, 0.42), 0.1, d
 
 	# -- paint --
+	@staticmethod
+	def regions(parts, P):
+		up = [p for p in parts if p.op != "sub"]
+		return np.array([p.region for p in up])[np.argmin(np.stack([p.sdf(P) for p in up], 1), 1)]
+
+	@staticmethod
+	def plates(P, region):
+		"""(scute, distance to its middle, distance to its seam), the seams a little uneven."""
+		x, y, z = P.T
+		q = np.where((region == "rim")[:, None], np.stack([x, y, np.maximum(z, 1.45)], 1), P)
+		return cells(q + 0.035 * np.stack([K.noise(P, 2.5, i) for i in (1, 2, 3)], 1))
+
+	@staticmethod
+	def scales(P):
+		"""Bony scales down the legs, (border, random): large in front, small behind and at the ankle."""
+		front = P[:, 1] - np.where(P[:, 1] > -0.3, 0.75, -1.25)
+		b1, r1, _ = K.cells(P, (4.6, 4.6, 5.4), 5, 0.75)
+		b2, r2, _ = K.cells(P, 8.0, 6, 0.8)
+		big = front > 0.05
+		return np.where(big, b1, b2), np.where(big, r1, r2), big
+
+	def relief(self, parts, P, N):
+		x, y, z = P.T
+		region = self.regions(parts, P)
+		shell, leg, head = np.isin(region, ["shell", "rim"]), region == "leg", region == "head"
+		skin = region == "skin"
+		h = np.zeros(len(P))
+		# Neck: loose folds running round it, crossed by fine wrinkles.
+		s = y * 0.75 + z * 0.66 + 0.07 * K.noise(P, 3.0, 11) + 0.05 * np.abs(x)
+		h -= 0.022 * skin * K.lines(s, 0.17, 0.026)
+		b, _, _ = K.cells(P, (6, 10, 10), 12)
+		h -= 0.008 * skin * smoothstep(0.2, 0.0, b)
+		b, _, big = self.scales(P)
+		h += leg * np.where(big, 0.02, 0.01) * smoothstep(0.0, 0.3, b) * smoothstep(1.3, 1.05, z)
+		b, _, _ = K.cells(P, 7.0, 13, 0.7)
+		h -= 0.010 * head * smoothstep(0.16, 0.0, b) * smoothstep(3.0, 2.9, y - 0.5 * (z - 2.6))
+		# Scutes: uneven growth rings inside a deep seam, worn smooth in the middle.
+		idx, _, seam = self.plates(P, region)
+		rings = seam + 0.02 * K.noise(P, 5, 14)
+		ring = (0.55 + 0.45 * K.noise(P, 1.5, 15)) * K.lines(rings, 0.062, 0.014)
+		h -= shell * (0.045 * K.groove(seam, 0.022) + 0.009 * ring * smoothstep(0.52, 0.38, seam))
+		return h + 0.006 * shell * K.fbm(P, 4, 2, 16)
+
 	def paint(self, parts, P, N, variant):
-		n = len(P)
 		x, y, z = P.T
 		nz = N[:, 2]
-		up = [p for p in parts if p.op != "sub"]
-		D = np.stack([p.sdf(P) for p in up], 1)
-		region = np.array([p.region for p in up])[np.argmin(D, 1)]
+		region = self.regions(parts, P)
 		skin_c, skin_l, shell_c, shell_l, seam_c, beak_c, nail_c, belly_c = {
-			"Grey": ((126, 122, 122), (164, 160, 156), (112, 106, 104), (152, 144, 136), (66, 62, 64), (92, 84, 80), (186, 176, 160), (158, 148, 132)),
-			"Sand": ((204, 176, 134), (232, 210, 170), (196, 132, 62), (236, 184, 98), (120, 74, 38), (156, 116, 74), (240, 222, 186), (232, 204, 150)),
-			"Moss": ((100, 100, 84), (142, 142, 116), (74, 64, 52), (112, 98, 76), (42, 36, 32), (70, 64, 52), (166, 158, 130), (128, 120, 92)),
-			"Star": ((140, 118, 76), (186, 160, 104), (54, 42, 38), (76, 60, 50), (34, 26, 26), (92, 74, 46), (214, 190, 130), (206, 172, 92)),
+			"Grey": ((124, 116, 106), (160, 151, 137), (102, 94, 84), (150, 138, 120), (46, 42, 40), (74, 66, 60), (150, 138, 118), (142, 130, 110)),
+			"Sand": ((164, 140, 108), (200, 178, 144), (136, 98, 58), (196, 156, 100), (78, 52, 32), (116, 90, 62), (206, 186, 150), (206, 178, 130)),
+			"Moss": ((86, 84, 70), (122, 118, 98), (66, 56, 46), (108, 94, 76), (34, 30, 27), (58, 52, 44), (138, 128, 104), (112, 104, 82)),
+			"Star": ((134, 112, 74), (182, 156, 108), (50, 40, 35), (78, 62, 50), (28, 22, 21), (86, 70, 48), (190, 168, 118), (182, 150, 88)),
 		}[variant]
-		# Skin: soft wash, folds on the neck and legs, big soft scales down the front of the legs.
-		col = mix(rgb(*skin_c), rgb(*skin_l), 0.65 * smoothstep(-0.3, 0.9, nz) + 0.15)
-		col = np.array(col)
-		s = y * 0.75 + z * 0.66
-		neck = (y > 1.2) * (y < 2.42)
-		fold = smoothstep(0.55, 1.0, np.sin(s * 26 + 0.7 * np.sin(x * 9)))
-		col = mix(col, rgb(*skin_c) * 0.72, 0.55 * fold * neck * (region == "skin"))
-		leg = (region == "leg") * smoothstep(1.1, 0.9, z)
-		sc = np.sin(z * 17 + 0.8 * np.sin(x * 11)) * np.sin(np.arctan2(x - np.sign(x) * 1.1, y - np.sign(y) * 1.3) * 5 + np.floor(z * 5.4) * 1.6)
-		col = mix(col, rgb(*skin_l), 0.42 * smoothstep(0.1, 0.55, sc) * leg)
-		col = mix(col, rgb(*skin_c) * 0.7, 0.3 * smoothstep(-0.2, -0.7, sc) * leg)
-		col = mix(col, rgb(*nail_c), region == "nail")
-		# Head: pale brow, dark beak edge, a smile of a mouth line, nostrils.
+		wob = K.fbm(P, 1.6, 3, 21)
+		# Skin: weathered, dusty where it catches the light, each scale its own shade.
+		col = mix(rgb(*skin_c), rgb(*skin_l), np.clip(0.5 * smoothstep(-0.3, 0.9, nz) + 0.7 * wob + 0.1, 0, 1))
+		b, rnd, big = self.scales(P)
+		leg = (region == "leg") * smoothstep(1.25, 1.0, z)
+		col = mix(col, rgb(*skin_l), 0.5 * leg * rnd * smoothstep(0.1, 0.35, b))
+		col = mix(col, rgb(*skin_c) * 0.72, 0.4 * leg * (1 - rnd) * smoothstep(0.1, 0.35, b))
+		col = mix(col, rgb(*skin_c) * 0.6, 0.35 * leg * smoothstep(0.5, 0.05, z))
 		head = region == "head"
-		if variant in ("Star", "Sand"):
-			blot = smoothstep(0.2, 0.6, np.sin(x * 13 + 1) * np.sin(y * 12) + 0.3 * np.sin(z * 15))
-			col = mix(col, rgb(*skin_l), 0.5 * blot * head)
-		col = mix(col, rgb(*beak_c), 0.75 * smoothstep(2.8, 2.93, y) * head)
-		mz = 2.578 + 0.05 * smoothstep(2.75, 2.42, y)
-		mouth = smoothstep(0.032, 0.006, np.abs(z - mz)) * smoothstep(2.4, 2.5, y) * head
-		col = mix(col, rgb(*skin_c) * 0.32, 0.9 * mouth)
+		_, rnd, _ = K.cells(P, 7.0, 13, 0.7)
+		col = mix(col, rgb(*skin_l), (0.6 if variant in ("Star", "Sand") else 0.35) * head * smoothstep(0.45, 0.8, rnd))
+		horn = smoothstep(2.86, 2.92, y + 0.1 * wob - 0.5 * (z - 2.6)) * head
+		col = mix(col, rgb(*beak_c), 0.8 * horn)
+		dark = rgb(*skin_c) * 0.42
+		col = np.where((np.isin(region, ["skin", "leg", "head"]))[:, None], K.shade(self, col, dark, 0.6), col)
+		nail = region == "nail"
+		col = mix(col, mix(rgb(*nail_c) * 0.6, rgb(*nail_c), smoothstep(0.14, 0.03, z)), nail)
+		# Head: the beak's edge, a mouth line that turns down behind the hook, nostrils.
+		mz = 2.565 + 0.06 * smoothstep(2.75, 2.42, y) - 0.02 * smoothstep(2.9, 3.02, y)
+		mouth = smoothstep(0.03, 0.006, np.abs(z - mz)) * smoothstep(2.38, 2.48, y) * head
+		col = mix(col, rgb(*skin_c) * 0.25, 0.9 * mouth)
 		for sx in (-1, 1):
-			col = mix(col, rgb(*beak_c) * 0.35, soft_ell(P, surface_point(parts, (sx * 0.05, 2.8, 2.72), (sx * 0.22, 1, 0.12)), (0.028, 0.04, 0.022), 0.4))
+			col = mix(col, rgb(*beak_c) * 0.3, soft_ell(P, surface_point(parts, (sx * 0.05, 2.8, 2.73), (sx * 0.2, 1, 0.12)), (0.022, 0.035, 0.018), 0.4))
 		for e in self.eyes:
 			ring = np.linalg.norm(P - e.c, axis=1) / e.r
-			col = mix(col, rgb(*skin_c) * 0.7, 0.5 * smoothstep(1.75, 1.15, ring) * head)
+			col = mix(col, rgb(*skin_c) * 0.65, 0.55 * smoothstep(1.75, 1.15, ring) * head)
 		# Shell: raised plates with growth rings, pale domes, dark seams.
 		shell = np.isin(region, ["shell", "rim"])
-		idx, d1, seam = cells(np.where((region == "rim")[:, None], np.stack([x, y, np.maximum(z, 1.45)], 1), P))
+		idx, d1, seam = self.plates(P, region)
 		big = idx < BIG
-		sc = mix(rgb(*shell_c), rgb(*shell_l), smoothstep(0.04, 0.42, seam) * np.where(big, 1.0, 0.7))
-		ring = 0.5 + 0.5 * np.sin(seam * 46)
-		sc = mix(sc, rgb(*shell_c) * 0.82, 0.34 * smoothstep(0.35, 1.0, ring) * smoothstep(0.5, 0.36, seam) * big)
+		tone = (np.sin(idx * 12.9898) * 43758.5453) % 1.0
+		worn = np.clip(smoothstep(0.02, 0.5, seam) + 0.5 * wob, 0, 1) * np.where(big, 1.0, 0.7)
+		sc = mix(rgb(*shell_c), rgb(*shell_l), worn * (0.65 + 0.35 * tone))
+		sc = mix(sc, rgb(*shell_c) * 0.7, 0.45 * smoothstep(0.1, 0.45, K.fbm(P, (3, 3, 1.2), 3, 23)))
 		if variant == "Star":
-			yel = rgb(240, 196, 84)
+			yel = rgb(214, 178, 104)
 			q = P - SCUTES[idx]
 			out = (SCUTES[idx] - DOME_C) / DOME_R ** 2
 			out /= _len(out)[:, None]
@@ -324,18 +369,17 @@ class GiantTortoise(L.Quad):
 			a, b = np.sum(q * e1, 1), np.sum(q * e2, 1)
 			rho = np.hypot(a, b)
 			ray = np.where(big, np.cos(np.arctan2(b, a) * 8), np.cos(np.arctan2(b, a) * 3 + 1.5))
-			wide = 0.35 + 0.35 * smoothstep(0.15, 0.7, rho)
+			wide = 0.62 + 0.22 * smoothstep(0.15, 0.7, rho) + 0.25 * wob
 			star = smoothstep(wide - 0.12, wide + 0.12, ray)
-			star = np.maximum(star, smoothstep(0.2, 0.13, rho) * big)
-			sc = mix(sc, yel, 0.95 * star)
+			star = np.maximum(star, smoothstep(0.17, 0.1, rho) * big)
+			sc = mix(sc, yel, 0.85 * star)
 		if variant == "Moss":
-			f = np.sin(x * 2.9 + 1.0) * np.sin(y * 2.5 + 0.6) + 0.5 * np.sin(x * 6.1 - y * 4.3) + 0.25 * np.sin(y * 11 + x * 8)
-			m = smoothstep(0.0, 0.35, f + 1.25 * (z - 2.75) + 0.25 * smoothstep(0.1, 0.0, seam))
-			lush = mix(rgb(86, 138, 58), rgb(150, 196, 84), smoothstep(-0.4, 1.0, f) * 0.6 + 0.4 * smoothstep(0.5, 1.0, nz))
-			sc = mix(sc, lush, 0.94 * m)
-			seam_c = (52, 58, 34)
-		line = smoothstep(0.055, 0.018, seam) * np.where(big | (z > 1.35), 1, 0.8)
-		sc = mix(sc, rgb(*seam_c), 0.85 * line * (0.45 if variant == "Moss" else 1.0) + (0.4 * line * smoothstep(3.0, 2.2, z) if variant == "Moss" else 0))
+			f = K.fbm(P, 1.5, 4, 25)
+			m = smoothstep(0.05, 0.3, f + 0.55 * (z - 2.85) + 0.3 * smoothstep(0.12, 0.0, seam))
+			lush = mix(rgb(74, 92, 44), rgb(122, 142, 70), np.clip(0.5 + 1.2 * K.fbm(P, 5, 2, 26), 0, 1))
+			sc = mix(sc, lush, 0.85 * m)
+		sc = mix(sc, rgb(*seam_c), 0.6 * smoothstep(0.04, 0.01, seam))
+		sc = K.shade(self, sc, rgb(*seam_c), 0.45)
 		col = mix(col, sc, shell.astype(float))
 		under = (region == "plastron") | (shell & (nz < -0.35))
 		pc = rgb(*belly_c) * (0.9 + 0.1 * np.sign(np.sin(y * 4.6)) * 0.5)[:, None]

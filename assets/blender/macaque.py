@@ -3,20 +3,22 @@
     /tmp/bvenv/bin/python assets/blender/macaque.py --draft      # quick model, checks and previews in /tmp/lagoon/Macaque
     /tmp/bvenv/bin/python assets/blender/macaque.py --preview    # textures + models + clips + checks + previews
 
-Follows assets/blender/ANIMAL_SPEC.md, built with lagoon_kit.py (eyes, eyelids, Squint, neck, export, previews) on
-the quadruped engine in rabbit.py.
+Follows assets/blender/ANIMAL_SPEC.md, built with lagoon_kit.py (eyes, eyelids, Squint, neck, export, previews) and
+lagoon_skin.py (fur strokes shaded into the texture) on the quadruped engine in rabbit.py.
 
-Size: 2.9 studs at the shoulder, 3.6 to the crown, about 3.4 nose to rump (4.2 with the arched tail).
+Shaped after a rhesus macaque. Size: 2.9 studs at the shoulder, 3.4 to the crown, about 3.5 nose to rump.
 
-Mesh: soft SDF parts: a deep chest, a tucked belly and a round rump on four long limbs of nearly equal length, hands
-and feet with three chunky fingers and a thumb, a round head with a fluffy cheek ruff and a little tuft on the crown,
-a bare heart-shaped face with a brow, a gentle muzzle and forward-facing eyes, round ears, an arched tail.
+Mesh: soft SDF parts: a stocky, furry body with a deep chest and heavy shoulders, thick upper arms and thighs, slim
+forearms, long hands with four fingers and a thumb. The head sits low and forward on a thick ruff. The face is an
+adult macaque's: a low forehead, a brow ridge shading small close-set eyes, a long flat nose and a deep square muzzle
+with a wide mouth (a real slit, dark pink inside), cheek fur swept back, small ears half hidden in it. The tail is
+half as long as the body, arching out and hanging.
 
 Rig: the shared quadruped bones plus Jaw and the four eyelid bones. Elbows and knees turn with the limb
 (`MonkeyAnimator`), so an arm can also be raised over the head.
 
-Variants: Brown (rhesus, pink face), Snow (pale grey-cream coat, red face), Black (crested, dark face, amber eyes),
-Golden (golden orange, tan face).
+Variants: Brown (rhesus: grey-brown, golden over the rump, pink face), Snow (Japanese: thick pale coat, red face),
+Black (crested: near black, a crest on its crown, dark face, amber eyes), Golden (tawny gold, tan face).
 
 Clips (24 fps): Idle 72 looks round, tilts its head; Walk 24 four-beat; Run 14 and Flee 12 bounding gallops;
 Graze 96 sits back, picks food up with its right hand and eats it, twice; Startle 32 (once) crouches, then hops up on
@@ -33,6 +35,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lagoon_kit as L  # noqa: E402  (bpy first)
+import lagoon_skin as K  # noqa: E402
 import numpy as np  # noqa: E402
 import rabbit as kit  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -83,23 +86,37 @@ class MonkeyAnimator(kit.Animator):
 		leg.pole0 = keep
 
 
-FUR = {  # coat, light (top), under (belly, inner limbs), dark (hands' fur, tail tip), skin (face), hand
-	"Brown": dict(coat=(150, 116, 80), light=(184, 148, 104), under=(222, 204, 176), dark=(112, 84, 60), skin=(238, 178, 160), blush=(232, 134, 126), hand=(196, 146, 128), ruff=(206, 178, 138)),
-	"Snow": dict(coat=(200, 192, 180), light=(236, 230, 218), under=(244, 240, 232), dark=(162, 152, 142), skin=(234, 146, 134), blush=(220, 108, 104), hand=(150, 116, 110), ruff=(246, 242, 234)),
-	"Black": dict(coat=(58, 53, 60), light=(88, 82, 94), under=(84, 76, 82), dark=(42, 38, 44), skin=(116, 96, 98), blush=(140, 108, 108), hand=(82, 70, 74), ruff=(74, 68, 78)),
-	"Golden": dict(coat=(222, 140, 56), light=(248, 184, 88), under=(252, 226, 178), dark=(176, 98, 40), skin=(230, 188, 150), blush=(230, 146, 116), hand=(150, 104, 80), ruff=(254, 212, 130)),
+FUR = {  # coat, light (top), under (belly, inner limbs), dark, rump, skin (face), blush, hand, ruff
+	"Brown": dict(coat=(132, 110, 84), light=(164, 142, 110), under=(206, 192, 168), dark=(84, 68, 52), rump=(176, 122, 66), skin=(222, 164, 142), blush=(206, 118, 104), hand=(122, 92, 80), ruff=(178, 158, 126)),
+	"Snow": dict(coat=(178, 168, 152), light=(212, 204, 190), under=(228, 222, 210), dark=(122, 112, 100), rump=(168, 152, 130), skin=(214, 118, 104), blush=(190, 76, 72), hand=(108, 84, 78), ruff=(224, 218, 206)),
+	"Black": dict(coat=(50, 46, 48), light=(78, 72, 74), under=(76, 68, 68), dark=(26, 24, 27), rump=(58, 50, 48), skin=(84, 70, 70), blush=(104, 80, 78), hand=(54, 47, 49), ruff=(66, 60, 63)),
+	"Golden": dict(coat=(190, 128, 62), light=(222, 168, 94), under=(236, 210, 164), dark=(124, 74, 36), rump=(202, 116, 46), skin=(206, 160, 126), blush=(196, 118, 92), hand=(110, 78, 60), ruff=(230, 190, 122)),
 }
+FINGERS = ((-0.099, 0.175), (-0.034, 0.215), (0.034, 0.21), (0.099, 0.165))  # x and length
+SLIT_Y = 1.62  # corner of the mouth
+SHUT = 4.0  # degrees that close the modelled gap between the lips
+
+
+def mouth_z(x, y):
+	"""The long lip line of a macaque, dropping a little toward the corners."""
+	return 2.7 - 0.35 * np.abs(x) ** 1.6 + 0.03 * smoothstep(1.7, 1.95, y)
+
+
+def slit(P):
+	x, y, z = P.T
+	room = smoothstep(0.15, 0.05, np.abs(x)) * smoothstep(1.95, 1.85, y) * smoothstep(1.62, 1.7, y)
+	return np.maximum(np.abs(z - mouth_z(x, y)) - (0.014 + 0.006 * room), SLIT_Y - y)
 
 
 class Macaque(L.Quad):
 	SPECIES = "Macaque"
 	VARIANTS = ["Brown", "Snow", "Black", "Golden"]
 	VOXEL = 0.026
-	TARGET_TRIS = 3780
+	TARGET_TRIS = 3740
 	PROTECT_FACTOR = 1.0
 	GRID_LO = (-0.8, -2.75, -0.05)
 	GRID_HI = (0.8, 2.1, 3.85)
-	SIZE_RANGE = ((1.0, 1.5), (3.6, 4.7), (3.45, 3.85))
+	SIZE_RANGE = ((1.0, 1.5), (3.8, 4.6), (3.2, 3.6))
 	CONTACT = {"F": (-0.06, 0.42), "B": (-0.1, 0.5)}
 	MAXANG = {"F": 45, "B": 50}
 	SHIFT_MAX = 0.12
@@ -118,17 +135,17 @@ class Macaque(L.Quad):
 	}
 	VIEW = dict(size=4.9, mid=2.1, gap=0.95, eye_at=(0, 1.5, 2.95), eye_size=1.5,
 		action=dict(Startle=(5, 11, 15, 18, 24), Struggle=(2, 6, 11, 15, 20), Exhausted=(0, 6, 18, 36, 54)))
-	NECK = dict(at=(0, 0.93, 2.62), axis=(0, 0.72, 0.7), reach=0.62)
+	NECK = dict(at=(0, 0.93, 2.6), axis=(0, 0.8, 0.6), reach=0.72)
 	LOOK = {
-		"Brown": dict(iris=(150, 92, 44), pupil_r=0.44, iris_r=0.84),
-		"Snow": dict(iris=(176, 116, 52), pupil_r=0.42, iris_r=0.84),
-		"Black": dict(iris=(236, 158, 44), pupil_r=0.4, iris_r=0.84),
-		"Golden": dict(iris=(120, 76, 42), pupil_r=0.46, iris_r=0.84),
+		"Brown": dict(iris=(156, 96, 44), white=(92, 60, 42), pupil_r=0.46, iris_r=0.9),
+		"Snow": dict(iris=(178, 116, 50), white=(100, 58, 44), pupil_r=0.44, iris_r=0.9),
+		"Black": dict(iris=(190, 116, 42), white=(52, 38, 34), pupil_r=0.44, iris_r=0.9),
+		"Golden": dict(iris=(140, 84, 40), white=(90, 56, 38), pupil_r=0.48, iris_r=0.9),
 	}
-	LID = {"Brown": (226, 160, 144), "Snow": (222, 126, 116), "Black": (100, 82, 86), "Golden": (216, 168, 130)}
+	LID = {"Brown": (206, 146, 126), "Snow": (196, 100, 90), "Black": (76, 63, 63), "Golden": (190, 142, 110)}
 
 	# -- anatomy --
-	TAIL = [(0, -1.38, 2.5), (0, -1.72, 2.82), (0, -2.12, 2.84), (0, -2.42, 2.52)]
+	TAIL = [(0, -1.4, 2.5), (0, -1.82, 2.6), (0, -2.16, 2.32), (0, -2.32, 1.86)]
 	FL_ = dict(sh=(0.33, 0.7, 2.34), kn=(0.40, 0.42, 1.27), an=(0.37, 0.70, 0.2), tip=(0.38, 1.1, 0.07))
 	BL_ = dict(sh=(0.27, -0.92, 2.2), kn=(0.40, -0.6, 1.28), an=(0.36, -1.12, 0.22), tip=(0.38, -0.65, 0.07))
 
@@ -140,12 +157,12 @@ class Macaque(L.Quad):
 			"Chest": ((0, 0.28, 2.36), (0, 0.76, 2.46), "Spine"),
 			"Neck": ((0, 0.76, 2.46), (0, 1.08, 2.78), "Chest"),
 			"Head": ((0, 1.08, 2.78), (0, 1.66, 2.92), "Neck"),
-			"Jaw": ((0, 1.4, 2.7), (0, 1.78, 2.64), "Head"),
+			"Jaw": ((0, 1.38, 2.72), (0, 1.88, 2.62), "Head"),
 		}
 		for i in range(3):
 			B[f"Tail{i + 1}"] = (self.TAIL[i], self.TAIL[i + 1], f"Tail{i}" if i else "Hips")
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.4, 1.2, 3.0), (sx * 0.62, 1.14, 3.08), "Head")
+			B["Ear" + s] = ((sx * 0.37, 1.16, 2.98), (sx * 0.55, 1.08, 3.04), "Head")
 			for fb, L_, par in (("F", self.FL_, "Chest"), ("B", self.BL_, "Hips")):
 				q = {k: (sx * v[0], v[1], v[2]) for k, v in L_.items()}
 				n = f"Leg{fb}{s}_"
@@ -169,40 +186,46 @@ class Macaque(L.Quad):
 
 		def head_w(P):
 			y, z = P[:, 1], P[:, 2]
-			jaw = smoothstep(2.735, 2.685, z) * smoothstep(1.42, 1.58, y)
-			nk = 0.6 * smoothstep(1.2, 1.0, y) * smoothstep(2.95, 2.7, z)
+			dz = z - mouth_z(P[:, 0], y)
+			jaw = np.where(y > SLIT_Y, smoothstep(0.006, -0.006, dz), 0.7 * smoothstep(0.05, -0.08, dz) * smoothstep(1.46, SLIT_Y, y))
+			nk = 0.7 * smoothstep(1.25, 0.95, y) * smoothstep(3.1, 2.75, z) * (1 - jaw)
 			return {"Head": np.maximum(1 - jaw - nk, 0), "Jaw": jaw, "Neck": nk}
-		# Torso
-		add("chest", ell((0, 0.42, 2.3), (0.48, 0.74, 0.61)), 0, torso_w, "torso")
-		add("belly", ell((0, -0.3, 2.23), (0.46, 0.87, 0.55)), 0.25, torso_w, "torso")
-		add("rump", ell((0, -0.97, 2.26), (0.48, 0.58, 0.56)), 0.25, torso_w, "torso")
-		add("scruff", ell((0, 0.66, 2.62), (0.36, 0.42, 0.3)), 0.2, torso_w, "torso")
+		# Torso: thick fur over a deep chest; the back runs almost level to a rounded rump.
+		add("chest", ell((0, 0.44, 2.24), (0.53, 0.72, 0.7)), 0, torso_w, "torso")
+		add("belly", ell((0, -0.3, 2.2), (0.51, 0.9, 0.62)), 0.25, torso_w, "torso")
+		add("rump", ell((0, -0.98, 2.24), (0.52, 0.58, 0.6)), 0.25, torso_w, "torso")
+		add("scruff", ell((0, 0.7, 2.62), (0.43, 0.5, 0.36)), 0.2, torso_w, "torso")
 		# Neck
-		na, nb = (0, 0.6, 2.46), (0, 1.1, 2.82)
+		na, nb = (0, 0.6, 2.42), (0, 1.08, 2.74)
 
 		def neck_w(P):
 			t = seg_t(P, na, nb)
 			wc = np.clip(1 - t / 0.55, 0, 1)
 			wh = 0.7 * np.clip((t - 0.65) / 0.35, 0, 1)
 			return {"Chest": wc, "Neck": np.maximum(1 - wc - wh, 0), "Head": wh}
-		add("neck", cone(na, nb, 0.42, 0.36), 0.18, neck_w, "torso")
-		# Head: round skull, fluffy ruff, a flat face, a soft brow and a small muzzle.
-		add("skull", ell((0, 1.26, 3.03), (0.47, 0.46, 0.49)), 0.12, head_w, "head")
+		add("neck", cone(na, nb, 0.5, 0.42), 0.18, neck_w, "torso")
+		# Head: a low cranium, cheek fur swept back, brow ridge, long flat nose, deep muzzle.
+		add("skull", ell((0, 1.17, 2.98), (0.385, 0.45, 0.38)), 0.12, head_w, "head")
 		for s, sx in SIDES.items():
 			for i, (a, b, r0, r1) in enumerate((
-				((0.33, 1.3, 2.9), (0.45, 1.17, 2.74), 0.17, 0.105), ((0.26, 1.34, 2.78), (0.32, 1.22, 2.6), 0.17, 0.11))):
-				add(f"ruff{s}{i}", cone((sx * a[0],) + a[1:], (sx * b[0],) + b[1:], r0, r1), 0.09, head_w, "ruff")
-			add("eara" + s, ell((sx * 0.52, 1.17, 3.09), (0.155, 0.05, 0.17), rot_z(-sx * 22) @ rot_y(sx * 10)), 0.04,
-				(lambda s, sx: lambda P: (lambda t: {"Ear" + s: t, "Head": 1 - t})(smoothstep(0.42, 0.52, sx * P[:, 0])))(s, sx), "ear", 0.012)
-		add("face", ell((0, 1.5, 2.97), (0.33, 0.24, 0.34)), 0.08, head_w, "head")
-		add("brow", cone((-0.17, 1.67, 3.185), (0.17, 1.67, 3.185), 0.062, 0.062), 0.08, head_w, "head")
-		add("muzzle", ell((0, 1.7, 2.8), (0.2, 0.235, 0.145)), 0.1, head_w, "head")
-		add("nose", ell((0, 1.82, 2.905), (0.068, 0.075, 0.055)), 0.06, head_w, "head")
-		add("chin", ell((0, 1.67, 2.655), (0.145, 0.2, 0.07)), 0.03, head_w, "head")
-		add("crown", ell((0, 1.22, 3.27), (0.44, 0.42, 0.27)), 0.06, head_w, "head")
+				((0.25, 1.36, 2.9), (0.41, 1.0, 2.82), 0.15, 0.075), ((0.23, 1.38, 2.77), (0.39, 1.04, 2.6), 0.15, 0.07),
+				((0.16, 1.4, 2.66), (0.26, 1.12, 2.45), 0.13, 0.08))):
+				add(f"ruff{s}{i}", cone((sx * a[0],) + a[1:], (sx * b[0],) + b[1:], r0, r1), 0.07, head_w, "ruff")
+			add("eara" + s, ell((sx * 0.445, 1.12, 3.03), (0.115, 0.045, 0.135), rot_z(-sx * 32) @ rot_y(sx * 12)), 0.035,
+				(lambda s, sx: lambda P: (lambda t: {"Ear" + s: t, "Head": 1 - t})(smoothstep(0.38, 0.46, sx * P[:, 0])))(s, sx), "ear", 0.012)
+			add("browl" + s, cone((sx * 0.04, 1.6, 3.085), (sx * 0.205, 1.52, 3.075), 0.055, 0.05), 0.05, head_w, "head")
+			add("cheek" + s, ell((sx * 0.15, 1.52, 2.86), (0.1, 0.14, 0.13)), 0.07, head_w, "head")
+		add("face", ell((0, 1.42, 2.93), (0.27, 0.2, 0.3)), 0.08, head_w, "head")
+		add("nose", cone((0, 1.56, 3.0), (0, 1.87, 2.84), 0.052, 0.05), 0.06, head_w, "head")
+		add("nosetip", ell((0, 1.9, 2.835), (0.075, 0.05, 0.045)), 0.03, head_w, "head")
+		add("muzzle", cone((0, 1.55, 2.8), (0, 1.81, 2.765), 0.185, 0.155), 0.06, head_w, "head")
+		add("chin", cone((0, 1.5, 2.67), (0, 1.76, 2.655), 0.15, 0.12), 0.04, head_w, "head")
+		if self.crest:
+			add("crown", cone((0, 1.3, 3.3), (0, 0.92, 3.4), 0.1, 0.05), 0.09, head_w, "head")
+		parts.append(Part("mouth", slit, 0.01, None, "mouth", 0.025, "sub"))
 		# Tail
 		T = self.TAIL
-		pts = [T[0], (0, -1.56, 2.72), T[1], (0, -1.92, 2.88), T[2], (0, -2.3, 2.72), T[3]]
+		pts = [T[0], (0, -1.62, 2.6), T[1], (0, -2.02, 2.5), T[2], (0, -2.26, 2.1), T[3]]
 
 		def tail_w(P):
 			best, S = np.full(len(P), 9.0), np.zeros(len(P))
@@ -214,7 +237,7 @@ class Macaque(L.Quad):
 				best[m], S[m] = d[m], (i + t)[m]
 			w1, w2, w3 = smoothstep(0.0, 0.6, S), smoothstep(1.6, 2.4, S), smoothstep(3.6, 4.4, S)
 			return {"Hips": 1 - w1, "Tail1": w1 - w2 * w1, "Tail2": w2 - w3 * w2, "Tail3": w3 * w2}
-		rad = (0.14, 0.13, 0.12, 0.12, 0.12, 0.12, 0.1)
+		rad = (0.16, 0.135, 0.125, 0.125, 0.125, 0.115, 0.075)
 		for i in range(6):
 			add(f"tail{i}", cone(pts[i], pts[i + 1], rad[i], rad[i + 1]), 0.1 if i == 0 else 0.07, tail_w, "tail")
 		# Limbs
@@ -230,11 +253,11 @@ class Macaque(L.Quad):
 					wl = 0.5 * np.clip((t - 0.84) / 0.16, 0, 1)
 					return {par: wp, up: 1 - wp - wl, lo: wl}
 				if fb == "F":
-					add("shoulder" + s, ell((sx * 0.33, 0.62, 2.28), (0.21, 0.32, 0.38)), 0.14, const_w(Chest=0.75, **{up: 0.25}), "torso")
-					r = (0.21, 0.15, 0.148, 0.098)
+					add("shoulder" + s, ell((sx * 0.33, 0.62, 2.28), (0.25, 0.36, 0.46)), 0.14, const_w(Chest=0.75, **{up: 0.25}), "torso")
+					r = (0.25, 0.165, 0.165, 0.1)
 				else:
-					add("thigh" + s, ell((sx * 0.3, -0.86, 2.02), (0.21, 0.36, 0.42), rot_x(12)), 0.16, const_w(Hips=0.55, **{up: 0.45}), "torso")
-					r = (0.25, 0.165, 0.158, 0.098)
+					add("thigh" + s, ell((sx * 0.31, -0.84, 1.98), (0.25, 0.42, 0.5), rot_x(12)), 0.16, const_w(Hips=0.55, **{up: 0.45}), "torso")
+					r = (0.31, 0.19, 0.18, 0.1)
 				add("up" + fb + s, cone(sh, kn, r[0], r[1]), 0.1, upper_w, "leg")
 				add("lo" + fb + s, cone(kn, an, r[2], r[3]), 0.13, chain_w(kn, an, lo, parent=up, child=ho, top=0.16, bottom=0.1), "leg")
 				# Hand or foot: a palm, three fingers and a thumb on the inside.
@@ -242,21 +265,24 @@ class Macaque(L.Quad):
 				k = 1.0 if fb == "F" else 1.25
 				pa, pb = (an[0], an[1] - 0.0, 0.1), (an[0] + sx * 0.005, an[1] + 0.17 * k, 0.075)
 				add("palm" + fb + s, cone(pa, pb, 0.095, 0.088), 0.05, hw, "hand")
-				for j, (dx, ln) in enumerate(((-0.085, 0.185), (0.0, 0.215), (0.085, 0.18))):
-					a = (pb[0] + dx * 0.75, pb[1] + 0.03, 0.068)
+				for j, (dx, ln) in enumerate(FINGERS):
+					a = (pb[0] + dx * 0.8, pb[1] + 0.03, 0.068)
 					b = (pb[0] + dx * 1.35, pb[1] + 0.03 + ln, 0.05)
-					add(f"finger{fb}{s}{j}", cone(a, b, 0.05, 0.046), 0.012, hw, "hand", 0.012)
+					add(f"finger{fb}{s}{j}", cone(a, b, 0.041, 0.034), 0.01, hw, "hand", 0.012)
 				a = (an[0] - sx * 0.06, an[1] + 0.05, 0.065)
 				b = (an[0] - sx * 0.19, an[1] + 0.05 + 0.13 * k, 0.05)
-				add("thumb" + fb + s, cone(a, b, 0.05, 0.044), 0.015, hw, "hand", 0.012)
+				add("thumb" + fb + s, cone(a, b, 0.045, 0.036), 0.015, hw, "hand", 0.012)
 		return parts
+
+	crest = False
 
 	def protect(self, P):
 		"""Fingers and the face keep more of their triangles."""
 		x, y, z = P[:, 0], P[:, 1], P[:, 2]
-		w = 0.55 * smoothstep(0.24, 0.12, z)
-		w = np.maximum(w, 0.6 * smoothstep(1.45, 1.6, y) * smoothstep(2.5, 2.6, z))
-		return np.maximum(w, 0.4 * smoothstep(0.44, 0.52, np.abs(x)) * smoothstep(2.9, 2.96, z))
+		w = 0.5 * smoothstep(0.24, 0.12, z)
+		w = np.maximum(w, 0.65 * smoothstep(1.42, 1.55, y) * smoothstep(2.5, 2.6, z))
+		w = np.maximum(w, 0.9 * smoothstep(0.04, 0.0, np.abs(slit(P))) * (y > SLIT_Y - 0.05) * (z > 2.4))
+		return np.maximum(w, 0.4 * smoothstep(0.4, 0.46, np.abs(x)) * smoothstep(2.88, 2.94, z))
 
 	def uv_boost(self, c):
 		if c[1] > 1.45 and c[2] > 2.5:
@@ -268,69 +294,106 @@ class Macaque(L.Quad):
 		return None
 
 	def eye(self, sdf):
-		g = (0.18, 1.0, 0.02)
-		return L.seat_eye(sdf, (0.165, 1.2, 3.03), (0.0, 1.0, 0.0), 0.108, 0.3, g), 0.108, g, 44.0, 40.0
+		g = (0.14, 1.0, 0.0)
+		return L.seat_eye(sdf, (0.118, 1.2, 2.985), (0.0, 1.0, 0.0), 0.078, 0.36, g), 0.078, g, 44.0, 40.0
 
 	# -- paint --
+	def regions(self, parts, P):
+		up = union_parts(parts)
+		return np.array([p.region for p in up])[np.argmin(np.stack([p.sdf(P) for p in up], 1), 1)]
+
+	@staticmethod
+	def bare(P):
+		"""0..1: the bare skin of the face, narrow between the eyes and wide on the muzzle."""
+		x, y, z = P.T
+		eyes = np.hypot((np.abs(x) - 0.105) / 0.125, (z - 2.99) / 0.1)
+		cheek = np.hypot(x / 0.215, (z - 2.86) / 0.13)
+		muz = np.where(y > 1.6, np.hypot(x / 0.3, (z - 2.74) / 0.25), 9)
+		return smoothstep(1.08, 0.92, np.min([eyes, cheek, muz], 0)) * smoothstep(1.4, 1.47, y)
+
+	def fur(self, P):
+		"""-1..1 brushed strokes that follow the coat: back and down over the body, down the limbs, back over the head."""
+		x, y, z = P.T
+		out = np.zeros(len(P))
+		head = smoothstep(1.0, 1.25, y)
+		limb = smoothstep(1.75, 1.45, z)
+		q = P + 0.05 * np.stack([K.noise(P, 3, i) for i in (1, 2, 3)], 1)
+		for w, d in ((head, (0, -0.93, -0.37)), ((1 - head) * (1 - limb), (0, -0.8, -0.6)), ((1 - head) * limb, (0, -0.12, -0.99))):
+			d = np.array(d)
+			side = np.array([0, d[2], -d[1]])
+			c = np.stack([q[:, 0] * 11, q @ side * 11, q @ d * 2.4], 1)
+			out += w * (0.65 * K.noise(c, 1, 61) + 0.35 * K.noise(c, 2, 62))
+		return out
+
+	def relief(self, parts, P, N):
+		x, y, z = P.T
+		bare = np.maximum(self.bare(P), smoothstep(0.27, 0.19, z))
+		h = 0.011 * self.fur(P) * (1 - bare)
+		# Creases of the face: under the eyes, from the nose to the corners of the mouth, over the brow.
+		ax = np.abs(x)
+		f = self.bare(P)
+		h -= 0.008 * f * K.groove(np.hypot((ax - 0.12) / 1.25, z - 2.99) - 0.105, 0.012) * (z < 2.96)
+		h -= 0.010 * f * K.groove(ax - 0.085 - 0.55 * (2.86 - z), 0.013) * smoothstep(2.88, 2.84, z) * smoothstep(2.7, 2.76, z)
+		h -= 0.007 * f * K.lines(z, 0.045, 0.008) * smoothstep(3.02, 3.06, z)
+		return h
+
 	def paint(self, parts, P, N, variant):
 		c = {k: rgb(*v) for k, v in FUR[variant].items()}
 		x, y, z = P[:, 0], P[:, 1], P[:, 2]
 		ax, nz = np.abs(x), N[:, 2]
-		up = union_parts(parts)
-		region = np.array([p.region for p in up])[np.argmin(np.stack([p.sdf(P) for p in up], 1), 1)]
+		region = self.regions(parts, P)
 		se = lambda q, r, e=0.25: soft_ell(P, q, r, e)
 		head = np.isin(region, ["head", "ruff", "ear"])
 		limb = np.isin(region, ["leg", "hand"])
-		# Coat: lighter along the top, pale underneath, soft brushed locks.
+		fur, wob = self.fur(P), K.fbm(P, 1.6, 3, 8)
+		# Coat: grizzled, lighter along the top, warm over the rump and thighs, pale underneath.
 		col = np.tile(c["coat"], (len(P), 1))
-		f = (z * 3.4 + 1.5 * y + 0.25 * np.sin(9 * ax + 5 * y) + 0.15 * np.sin(14 * y - 7 * ax)) % 1.0
-		lock = smoothstep(0.0, 0.5, f) * (1 - f)
-		thick = 1.5 if variant == "Snow" else 1.0
-		col = mix(col, c["light"], 0.65 * smoothstep(0.1, 0.9, nz) * ~limb)
-		col = mix(col, c["dark"], 0.17 * thick * (1 - lock) * smoothstep(-0.6, 0.2, nz) * ~head)
-		col = mix(col, c["light"], 0.22 * thick * lock * ~limb)
-		under = smoothstep(-0.15, -0.75, nz) * (~limb) * (~head) * (z > 1.5)
-		inner = smoothstep(0.35, 0.8, -N[:, 0] * np.sign(x)) * limb * smoothstep(0.35, 0.8, z) * smoothstep(0.42, 0.34, ax)
-		col = mix(col, c["under"], np.maximum(0.85 * under, 0.5 * inner))
-		col = mix(col, c["dark"], 0.55 * limb * smoothstep(1.3, 0.35, z))
-		col = mix(col, c["dark"], 0.6 * (region == "tail") * smoothstep(-2.1, -2.4, y))
-		# Head: pale ruff round the face, darker cap.
-		front = smoothstep(1.02, 1.3, y)
-		col = mix(col, c["ruff"], 0.85 * head * front * smoothstep(3.12, 2.88, z))
-		col = mix(col, c["dark"], 0.35 * head * smoothstep(3.3, 3.5, z))
-		# The bare face: a heart of two lobes over the eyes narrowing to the chin.
-		q = np.minimum(np.hypot((ax - 0.135) / 0.185, (z - 3.02) / 0.185), np.hypot(x / 0.215, (z - 2.8) / 0.215))
-		fwd = smoothstep(1.4, 1.5, y)
-		face = smoothstep(1.06, 0.94, q) * fwd * (region != "ear")
-		rim = smoothstep(1.35, 1.0, q) * fwd * head
-		col = mix(col, c["ruff"], 0.6 * rim)
-		skin = np.tile(c["skin"], (len(P), 1)) * (0.95 + 0.07 * smoothstep(-0.5, 0.8, nz))[:, None]
+		col = mix(col, c["light"], 0.6 * smoothstep(0.1, 0.9, nz + 0.4 * wob) * ~limb)
+		col = mix(col, c["rump"], 0.55 * smoothstep(-0.15, -0.95, y + 0.3 * wob) * smoothstep(0.9, 1.7, z) * (region != "tail"))
+		under = smoothstep(-0.1, -0.75, nz + 0.2 * wob) * ~limb * ~head * (z > 1.4)
+		inner = smoothstep(0.3, 0.8, -N[:, 0] * np.sign(x)) * limb * smoothstep(0.35, 0.8, z)
+		col = mix(col, c["under"], np.maximum(0.85 * under, 0.45 * inner))
+		col = mix(col, c["dark"], 0.5 * limb * smoothstep(1.2, 0.35, z))
+		col = mix(col, c["dark"], 0.55 * (region == "tail") * smoothstep(2.4, 1.9, z))
+		# Head: the cap darkens toward the brow, the cheek fur is pale.
+		cheek = smoothstep(2.98, 2.82, z + 0.05 * fur) * smoothstep(1.0, 1.2, y) * head
+		col = mix(col, c["ruff"], 0.85 * cheek)
+		col = mix(col, c["dark"], (0.45 if variant != "Snow" else 0.25) * head * smoothstep(3.05, 3.25, z) * smoothstep(1.0, 1.5, y))
+		col = mix(col, c["dark"], 0.3 * smoothstep(0.1, 0.8, -fur))
+		col = mix(col, c["light"], 0.35 * smoothstep(0.1, 0.8, fur))
+		# The bare face.
+		skin = np.tile(c["skin"], (len(P), 1))
 		for sx in (-1, 1):
-			skin = mix(skin, c["blush"], 0.6 * se((sx * 0.235, 1.62, 2.87), (0.1, 0.2, 0.085), 0.6))
-		skin = mix(skin, np.minimum(c["skin"] * 1.09, 1), 0.7 * se((0, 1.84, 2.78), (0.17, 0.16, 0.12), 0.5))
-		skin = mix(skin, c["skin"] * 0.8, 0.35 * smoothstep(0.07, 0.0, np.abs(z - 3.125 - 0.02 * np.cos(ax * 12))) * (ax < 0.26))
+			skin = mix(skin, c["blush"], 0.55 * se((sx * 0.18, 1.55, 2.9), (0.1, 0.2, 0.1), 0.7))
+			skin = mix(skin, c["skin"] * 0.72, 0.5 * se((sx * 0.118, 1.58, 2.985), (0.105, 0.2, 0.085), 0.6))
+		skin = mix(skin, c["blush"] * 0.95, 0.4 * se((0, 1.8, 2.95), (0.05, 0.3, 0.12), 0.6))
+		skin = mix(skin, c["skin"] * 0.86, 0.5 * smoothstep(0.45, 0.6, K.noise(P, 9, 14) * 0.5 + 0.5))
+		skin = mix(skin, c["dark"], 0.22 * smoothstep(2.72, 2.6, z))  # thin beard on the chin
+		face = self.bare(P) * (region != "ear") * smoothstep(-0.15, 0.25, 0.4 * fur + 2.2 * (self.bare(P) - 0.5) + 0.2)
 		col = mix(col, skin, face)
-		ink = c["skin"] * (0.42 if variant != "Black" else 0.35)
-		for sx in (-1, 1):  # nostrils
-			col = mix(col, ink, 0.9 * se((sx * 0.032, 1.888, 2.888), (0.017, 0.04, 0.013), 0.4))
-		mz = 2.722 + 0.55 * ax ** 2  # a small smile
-		line = smoothstep(0.013, 0.004, np.abs(z - mz)) * smoothstep(0.165, 0.14, ax) * smoothstep(1.62, 1.7, y)
-		col = mix(col, ink, 0.85 * line)
-		col = mix(col, ink, 0.4 * se((0, 1.9, 2.835), (0.007, 0.05, 0.035), 0.5))
-		# Ears: skin inside
-		inn = (region == "ear") * smoothstep(0.1, 0.5, N[:, 1]) * smoothstep(1.1, 0.8, np.hypot((ax - 0.54) / 0.095, (z - 3.09) / 0.12))
-		col = mix(col, mix(c["skin"], c["blush"], 0.4), inn)
-		# Hands and feet
-		hand = smoothstep(0.27, 0.19, z) * limb
-		col = mix(col, c["hand"] * 1.0, hand)
+		col = K.shade(self, col, None, 0.4)
+		ink = c["skin"] * (0.3 if variant != "Black" else 0.25)
+		for sx in (-1, 1):  # nostrils, slanted
+			q = P - np.array([sx * 0.034, 1.93, 2.822])
+			q = np.stack([q[:, 0] * 0.8 + sx * q[:, 2] * 0.6, q[:, 1], q[:, 2] * 0.8 - sx * q[:, 0] * 0.6], 1)
+			col = mix(col, ink, 0.95 * soft_ell(q, (0, 0, 0), (0.026, 0.05, 0.012), 0.4))
+		# Mouth: a dark lip line, flesh inside.
+		dz = z - mouth_z(x, y)
+		inside = (np.abs(slit(P)) < 0.02) & (np.abs(dz) < 0.05) & (np.abs(nz) > 0.6) & (np.sign(nz) == -np.sign(dz)) & (y > SLIT_Y) & (kit.full_sdf([p for p in parts if p.op != "sub"], P) < -0.025)
+		col = np.where(inside[:, None], mix(rgb(180, 92, 92), rgb(96, 36, 42), smoothstep(1.85, 1.65, y)), col)
+		line = smoothstep(0.034, 0.02, np.abs(dz)) * smoothstep(SLIT_Y - 0.06, SLIT_Y, y) * ~inside * (y > 1.5)
+		col = mix(col, ink, 0.8 * line)
+		# Ears: bare inside
+		inn = (region == "ear") * smoothstep(0.1, 0.5, N[:, 1]) * smoothstep(1.1, 0.8, np.hypot((ax - 0.46) / 0.075, (z - 3.035) / 0.1))
+		col = mix(col, c["skin"] * 0.85, inn)
+		# Hands and feet: bare dark skin, creased knuckles, paler nails.
+		hand = smoothstep(0.27, 0.19, z + 0.04 * fur) * limb
+		col = mix(col, c["hand"], hand)
 		nail = np.zeros(len(P))
-		for p in up:
-			if p.name.startswith(("finger", "thumb")):
-				b = self.tips[p.name]
-				nail = np.maximum(nail, soft_ell(P, (b[0], b[1] + 0.025, b[2] + 0.04), (0.03, 0.032, 0.03), 0.3))
-		col = mix(col, np.minimum(c["hand"] * 1.25 + 0.05, 1), 0.7 * nail * (nz > 0.1))
-		shade = 0.93 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.09 * smoothstep(0.0, -0.8, nz)
-		return np.clip(col * shade[:, None], 0, 1)
+		for name, b in self.tips.items():
+			nail = np.maximum(nail, soft_ell(P, (b[0], b[1] + 0.015, b[2] + 0.03), (0.024, 0.03, 0.024), 0.3))
+		col = mix(col, np.minimum(c["hand"] * 1.4 + 0.05, 1), 0.7 * nail * (nz > 0.1))
+		return np.clip(col, 0, 1)
 
 	@property
 	def tips(self):
@@ -340,7 +403,7 @@ class Macaque(L.Quad):
 			for fb, L_, k in (("F", self.FL_, 1.0), ("B", self.BL_, 1.25)):
 				ax, ay = sx * L_["an"][0], L_["an"][1]
 				py = ay + 0.17 * k + 0.03
-				for j, (dx, ln) in enumerate(((-0.085, 0.185), (0.0, 0.215), (0.085, 0.18))):
+				for j, (dx, ln) in enumerate(FINGERS):
 					out[f"finger{fb}{s}{j}"] = (ax + sx * 0.005 + dx * 1.35, py + ln, 0.05)
 				out[f"thumb{fb}{s}"] = (ax - sx * 0.19, ay + 0.05 + 0.13 * k, 0.05)
 		return out
@@ -482,6 +545,8 @@ class Macaque(L.Quad):
 			b["Tail1"] = (Rx(48 + 2 * s(1)), None)
 			b["Tail2"] = (Rz(5 * s(1, -0.6)) @ Rx(28), None)
 			b["Tail3"] = (Rz(6 * s(1, -1.2)) @ Rx(-6), None)
+		R, tr = b.get("Jaw", (Rx(0), None))
+		b["Jaw"] = (R @ Rx(SHUT), tr)
 		return b
 
 	def bound(self, b, clip, t):
