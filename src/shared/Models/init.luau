@@ -4,7 +4,8 @@
 -- previews and shop viewports), so it lives in ReplicatedStorage.
 --
 --   Models.build(itemId)            -> Model for a placeable item or food
---   Models.buildFence(itemId, len)  -> Model for one straight fence run
+--   Models.buildFence(itemId, len, gate?)  -> Model for one straight fence run, or for a
+--                                     gate of that fence (gate = 1 opens to +Z, -1 to -Z)
 --   Models.buildBarn(tier)          -> Model for a barn tier (1..11)
 --   Models.buildCrate(crateId)      -> Model of a crate (shop display)
 --
@@ -19,6 +20,7 @@ local Progression = require(script.Parent.Config.Progression)
 local Style = require(script.Parent.Util.Style)
 local Water = require(script.Parent.Config.Water)
 local Assets = require(script.Parent.Util.Assets)
+local FenceMesh = require(script.FenceMesh)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
 -- staying inside `size`. rng is seeded per item id so the same item always
@@ -28,6 +30,7 @@ export type FenceBuilder = (model: Model, length: number, height: number, rng: R
 
 local itemBuilders: { [string]: ItemBuilder } = {}
 local fenceBuilders: { [string]: FenceBuilder } = {}
+local gateBuilder: ((model: Model, tier: number, length: number, height: number, gate: number) -> ())? = nil
 
 local function registerAll(moduleScript: Instance)
 	local ok, result = pcall(require, moduleScript)
@@ -46,6 +49,7 @@ local function registerAll(moduleScript: Instance)
 			fenceBuilders[id] = fn
 		end
 	end
+	gateBuilder = defs.gate or gateBuilder
 end
 
 local Models = {}
@@ -155,15 +159,26 @@ function Models.build(itemId: string): Model
 end
 
 -- A straight fence run of `length` studs along local X, centred on the pivot.
-function Models.buildFence(itemId: string, length: number): Model
+-- Blender meshes once they are imported, built from parts until then.
+function Models.buildFence(itemId: string, length: number, gate: number?): Model
 	local item = Catalog.get(itemId)
 	assert(item and item.category == "Fence", "not a fence " .. itemId)
-	local height = (item.stats :: any).height
+	local height, tier = (item.stats :: any).height, (item.stats :: any).tier
 	local model = Build.model(item.name)
 	local builder = fenceBuilders[itemId]
-	local ok = false
-	if builder then
-		local success, err = pcall(builder, model, length, height, Random.new(seedFor(itemId)))
+	local meshed, ok = pcall(FenceMesh.build, model, tier, length, height, gate)
+	if not meshed then
+		warn("[Models] fence mesh error for", itemId, ok)
+		model:ClearAllChildren()
+		ok = false
+	end
+	if not ok and builder then
+		local success, err = pcall(function()
+			builder(model, length, height, Random.new(seedFor(itemId)))
+			if gate and gateBuilder then
+				gateBuilder(model, tier, length, height, gate)
+			end
+		end)
 		ok = success
 		if not success then
 			warn("[Models] fence builder error for", itemId, err)
@@ -176,6 +191,7 @@ function Models.buildFence(itemId: string, length: number): Model
 	Build.root(model, Vector3.new(length, height, 1.2))
 	model:SetAttribute("ItemId", itemId)
 	model:SetAttribute("FenceLength", length)
+	model:SetAttribute("Gate", gate)
 	Style.apply(model)
 	return model
 end

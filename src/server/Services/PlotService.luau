@@ -5,7 +5,8 @@
 -- Plot-local space: plot.cframe from WorldLayout (centre of the claim on the
 -- ground, LookVector = out of the plot's front towards its path). Local -Z is
 -- the front, +Z the back. Items are saved in this space:
---   { uid, id, x, y, z, yaw, len? }   barn: { x, z, yaw }
+--   { uid, id, x, y, z, yaw, len?, gate? }   barn: { x, z, yaw }
+-- gate (fences only) is 1 or -1: the section is a gate and opens towards its +Z or -Z.
 -- The core logic works on a data table + a player key, so it can be tested
 -- with plain tables standing in for Player objects.
 
@@ -26,6 +27,8 @@ local Worlds = require(Config.Worlds)
 local Shops = require(Config.Shops)
 local Models = require(Shared.Models)
 local FenceGraph = require(Shared.FenceGraph)
+local PenGates = require(Shared.PenGates)
+local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnPen = require(Shared.BarnPen)
 local BarnGate = require(Shared.BarnGate)
@@ -39,6 +42,7 @@ local PlotService = {}
 PlotService.TOLERANCE = 0.25
 PlotService.SNAP_DIST = 0.75
 PlotService.FENCE_DEPTH = 1.2
+PlotService.MIN_GATE = 3 -- the shortest section a player can walk through as a gate
 PlotService.BARN_BACK_GAP = 6
 PlotService.GROUND_SNAP = 0.15 -- requested heights within this of the ground snap flush to it
 PlotService.debugFills = nil :: { any }?
@@ -594,7 +598,11 @@ local function spawnItem(state: PlotState, rec: any)
 	local item = Catalog.get(rec.id)
 	local model
 	if item.category == "Fence" then
-		model = Models.buildFence(rec.id, rec.len or SECTION)
+		model = Models.buildFence(rec.id, rec.len or SECTION, rec.gate)
+		local gate = model:FindFirstChild(BarnGate.MODEL_NAME)
+		if gate then
+			CollectionService:AddTag(gate, BarnGate.TAG)
+		end
 	else
 		model = Models.build(rec.id)
 	end
@@ -621,11 +629,80 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- Call after any change to what stands on a plot.
+-- A plot's fence sections as segments { id, a, b } in plot-local XZ, and their
+-- FenceGraph. Worked out once and kept until something on the plot changes.
+local function fencesOf(state: PlotState): ({ any }, any)
+	local segments = state.fences
+	if not segments then
+		segments = {}
+		for _, r in state.records do
+			if Catalog.get(r.id).category == "Fence" then
+				local a, b = fenceEnds(r)
+				table.insert(segments, { id = r.uid, a = a, b = b })
+			end
+		end
+		state.fences = segments
+		state.fenceGraph = FenceGraph.build(segments)
+	end
+	return segments, state.fenceGraph
+end
+
+-- Turns a fence section into a gate that opens to `side` (1 or -1, see PenGates),
+-- or back into plain fence (nil).
+local function setGate(state: PlotState, rec: any, side: number?)
+	rec.gate = side
+	local old = state.models[rec.uid]
+	if old then
+		old:Destroy()
+	end
+	spawnItem(state, rec)
+end
+
+-- Is there something at this plot-local point that would block a gate?
+local function standsAt(state: PlotState, p: Vector2): boolean
+	local barn = state.data.barn
+	if barn and insideBarn(barn, barnTierInfo(state.data), p.X, p.Y) then
+		return true
+	end
+	for _, rec in state.records do
+		local item = Catalog.get(rec.id)
+		if item.category ~= "Fence" and item.size.Y > 0.8 and rec.y < 5 then
+			if PenWalk.inRectangle(p, rec.x, rec.z, rec.yaw, item.size.X, item.size.Z) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The gates this plot's closed pens still need, given which sections are gates.
+local function missingGates(state: PlotState, isGate: { [string]: any })
+	local segments, graph = fencesOf(state)
+	return PenGates.missing(segments, graph, isGate, {
+		entrance = Vector2.new(0, -landHalf(state.data.landTier)),
+		blocked = function(p: Vector2)
+			return standsAt(state, p)
+		end,
+	})
+end
+
+local function gatesOf(state: PlotState): { [string]: any }
+	local gates = {}
+	for uid, rec in state.records do
+		gates[uid] = rec.gate
+	end
+	return gates
+end
+
+-- Call after any change to what stands on a plot. Every closed pen without a way in
+-- gets a gate, which also covers farms from before there were gates.
 local function layoutChanged(state: PlotState)
 	state.fences = nil
 	state.fenceGraph = nil
 	if state.owner then
+		for _, new in missingGates(state, gatesOf(state)) do
+			setGate(state, state.records[new.id], new.side)
+		end
 		PlotService.LayoutChanged:Fire(state.owner)
 	end
 end
@@ -938,7 +1015,7 @@ Net.register("PlaceFence", function(player, payload)
 	if length < 1 then
 		return Net.fail("That fence is too short.")
 	end
-	local n = math.ceil(length / SECTION - 1e-6)
+	local n = math.ceil(length / SECTION - 1e-3)
 	local have = data.inventory[item.id] or 0
 	if have < n then
 		return Net.fail(string.format("You need %d %s sections (you have %d).", n, item.name, have))
@@ -1170,24 +1247,6 @@ Net.register("UpgradeBarn", function(player)
 	return { ok = true }
 end)
 
--- A plot's fence sections as segments { id, a, b } in plot-local XZ, and their
--- FenceGraph. Worked out once and kept until something on the plot changes.
-local function fencesOf(state: PlotState): ({ any }, any)
-	local segments = state.fences
-	if not segments then
-		segments = {}
-		for _, r in state.records do
-			if Catalog.get(r.id).category == "Fence" then
-				local a, b = fenceEnds(r)
-				table.insert(segments, { id = r.uid, a = a, b = b })
-			end
-		end
-		state.fences = segments
-		state.fenceGraph = FenceGraph.build(segments)
-	end
-	return segments, state.fenceGraph
-end
-
 -- The player's fence sections (see fencesOf), or an empty list without a plot.
 function PlotService.fencesOf(player: any): { any }
 	local state = plotOf[player]
@@ -1252,6 +1311,42 @@ function PlotService.getEnclosure(uid: string)
 		noStateChange = true,
 	}
 end
+
+-- Makes a fence section a gate, or a gate plain fence again. A closed pen always
+-- keeps at least one way in.
+Net.register("SetGate", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	end
+	local uid = Net.check.string(payload.uid)
+	local rec = uid and state.records[uid]
+	if not rec or Catalog.get(rec.id).category ~= "Fence" or type(payload.gate) ~= "boolean" then
+		return Net.fail("That isn't a fence.")
+	end
+	if payload.gate == (rec.gate ~= nil) then
+		return { ok = true }
+	end
+	if payload.gate then
+		if (rec.len or SECTION) < PlotService.MIN_GATE then
+			return Net.fail("That piece of fence is too short for a gate.")
+		end
+		-- Open away from the pen, like the gates that come by themselves.
+		local _, graph = fencesOf(state)
+		local yaw = rec.yaw
+		local front = FenceGraph.enclosureAt(graph, rec.x + math.sin(yaw) * 0.5, rec.z + math.cos(yaw) * 0.5)
+		setGate(state, rec, if front then -1 else 1)
+	else
+		local gates = gatesOf(state)
+		gates[uid] = nil
+		if #missingGates(state, gates) > 0 then
+			return Net.fail("Every pen needs a gate. Add one somewhere else first.")
+		end
+		setGate(state, rec, nil)
+	end
+	layoutChanged(state)
+	return { ok = true }
+end)
 
 Net.register("GetEnclosure", function(_player, payload)
 	local uid = Net.check.string(payload.uid)

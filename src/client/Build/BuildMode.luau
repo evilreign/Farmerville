@@ -209,6 +209,21 @@ local function storeSelected()
 	end
 end
 
+-- Turns the selected fence into a gate, or back.
+local function toggleGate(gate: boolean)
+	local s = session
+	local sel = s.selected
+	if not sel or s.busy then
+		return
+	end
+	s.busy = true
+	local result = Net.call("SetGate", { uid = sel.uid, gate = gate })
+	s.busy = false
+	if result.ok and session == s then
+		deselect() -- the server swaps the model for another one
+	end
+end
+
 local beginMove: (Model) -> ()
 
 local function showActionBar(model: Model)
@@ -233,6 +248,10 @@ local function showActionBar(model: Model)
 		table.insert(buttons, { text = "Store", style = "danger", fn = storeSelected })
 	end
 	if isFence then
+		local isGate = model:GetAttribute("Gate") ~= nil
+		table.insert(buttons, { text = if isGate then "No gate" else "Add gate", style = "neutral", fn = function()
+			toggleGate(not isGate)
+		end })
 		table.insert(buttons, { text = "Pen info", style = "secondary", fn = function()
 			local camera = workspace.CurrentCamera
 			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
@@ -297,7 +316,7 @@ beginMove = function(model: Model)
 			local tier = tonumber(model:GetAttribute("BarnTier")) or State.current.barnTier
 			ghostModel = Models.buildBarn(tier)
 		elseif Placement.isFence(model) then
-			ghostModel = Models.buildFence(model:GetAttribute("ItemId"), model:GetAttribute("FenceLength"))
+			ghostModel = Models.buildFence(model:GetAttribute("ItemId"), model:GetAttribute("FenceLength"), model:GetAttribute("Gate"))
 		else
 			ghostModel = Models.build(model:GetAttribute("ItemId"))
 		end

@@ -8,7 +8,7 @@
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
---     items = { { uid, id, x, y, z, yaw, len?, water? } }  -- plot-local placed items
+--     items = { { uid, id, x, y, z, yaw, len?, gate?, water? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
@@ -208,7 +208,7 @@ function PlayerData.sanitize(raw: any)
 				local id = Water.REPLACED[rec.id] or rec.id
 				local trough = Water.TROUGHS_BY_ID[id]
 				local water = if trough and finite(rec.water) then math.clamp(rec.water, 0, trough.capacity) else nil
-				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, water = water })
+				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water })
 			end
 		end
 		data.items = items
@@ -302,7 +302,7 @@ function PlayerData.serialize(data: any)
 	end
 	local items = {}
 	for _, rec in data.items do
-		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, water = rec.water })
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water })
 	end
 	local animals = {}
 	for _, rec in data.animals do

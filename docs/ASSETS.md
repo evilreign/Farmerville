@@ -241,6 +241,20 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
+## The players' fences and gates
+
+One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
+and holds 60 models: for each of the six fences a post, six lengths of panel and three lengths of
+gate.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Fences`.
+
+It doesn't need a bake. Until then the fences and gates are built from parts. The script is
+`assets/blender/fences.py`. It also writes `src/shared/Models/FenceShapes.luau`, the size and place
+of every mesh, which `FenceMesh.luau` uses to put a section of any length together. So after
+changing a fence, commit both files and import the pack again.
+
 ## Lasso rope
 
 `assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles
