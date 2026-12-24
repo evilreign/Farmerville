@@ -101,7 +101,7 @@ local SOFT = { Bushes = true, Flowers = true, Grass = true }
 
 -- World 1's low plants live in the World1 folder with everything else there, but
 -- are treated like the farm's flowers and grass: no shadows, nothing to bump into.
-local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass" }
+local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass", "W1_FernPatch", "W1_JungleGrass" }
 
 local function isLowPlant(name: string): boolean
 	for _, prefix in LOW_PLANTS do
@@ -117,6 +117,9 @@ end
 local OPEN_SHAPES = {
 	"W1_CaveMouth_B", "W1_Footbridge", "W1_Jetty", "W1_Pond", "W1_Rowboat", "W1_RuinArch",
 	"W1_RuinSteps", "W1_Stile", "W1_Train_ArchSpeed", "W1_Bull_Arch", "W1_WaterfallCliff", "W1_WillowArch", "W1_Windpump",
+	-- the jungle
+	"W1_BambooRaft", "W1_CaveMouth_C", "W1_CaveMouth_D", "W1_DugoutCanoe", "W1_ExplorerTent", "W1_Hammock", "W1_JungleFalls",
+	"W1_JungleGate", "W1_JungleTemple", "W1_Lagoon", "W1_MangroveRoots", "W1_RopeBridge", "W1_StiltHut", "W1_TempleArch", "W1_VineArch",
 }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
@@ -137,6 +140,7 @@ local function prepare(model: Model, category: string)
 				d.CastShadow = false
 			end
 			if category == "Flowers" or category == "Grass" or low then
+				d.CanCollide = false -- also the stalks of the big-leaved jungle plants
 				d.CanQuery = false
 				d.CastShadow = false
 			end

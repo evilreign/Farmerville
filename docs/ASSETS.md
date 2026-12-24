@@ -172,6 +172,21 @@ To change them: `world1_textures.py` paints the leaves, flowers and bark, `world
 grows the plants, `world1_props.py` shapes everything else, and `world1_packs.py` bakes and
 exports (`python assets/blender/world1_packs.py --only Zone3 --draft` for a quick look).
 
+### The World 1 jungle packs
+
+Zones 4 to 6 have five packs of their own in `assets/World1`: `W1Pack_JungleTrees` (12 trees,
+7 low plants, 8 kinds of flower), `W1Pack_Jungle4` (Bamboo Camp), `W1Pack_Jungle5` (Lagoon),
+`W1Pack_Jungle6` (Lost Temple) and `W1Pack_JungleRocks` (cliffs, boulders, the barrier gate and
+two animal tunnels). That is 60 models from 5 imports. Import them and run `sortAssets()` as above.
+With just these five it prints 60; packs it already took apart aren't counted again.
+
+`W1_CaveMouth_C` and `W1_CaveMouth_D` have `Void`, `SwirlGlow` and `Glow` in the same places as
+the other tunnels. `Sign` on `W1_JungleGate` is the board for the price, `Water` marks the lagoon,
+waterfall and bamboo pipe, and `Glow` the torches and lanterns.
+
+`world1_jungle_textures.py` paints the leaves, flowers and bark, `world1_jungle_trees.py` grows the
+plants and `world1_jungle_props.py` shapes the rest. `world1_packs.py` exports them, as for the meadow.
+
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
