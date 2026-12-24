@@ -50,9 +50,20 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 		end
 	end
 	local scale = Animals.sizeOf(animal)
+	-- Animals.neck(variantOrSpecies) knows the variants with their own neck
+	-- (the bull, the hog); older Animals modules only have the species entry.
+	local variant = animal:GetAttribute("Variant")
 	local species = animal:GetAttribute("Species")
-	local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
-	local measured = spec and spec.neck
+	local name = if type(variant) == "string" then variant elseif type(species) == "string" then species else animal.Name
+	local animalsAny: any = Animals
+	local neckFn = animalsAny.neck :: ((string) -> any)?
+	local measured: any = nil
+	if neckFn then
+		measured = neckFn(name)
+	else
+		local spec = (Animals.SPECIES :: any)[Animals.speciesOf(name)]
+		measured = spec and spec.neck
+	end
 	if head and type(measured) == "table" and typeof(measured.centre) == "Vector3" and typeof(measured.axis) == "Vector3" and type(measured.radius) == "number" then
 		local centre = measured.centre :: Vector3
 		local axis = (measured.axis :: Vector3).Unit
