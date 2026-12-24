@@ -217,11 +217,6 @@ class KomodoDragon(Z.Animal):
 				F[i] = F[i][::-1]
 		return V, F, K
 
-	def build_mesh(self):
-		ob = super().build_mesh()
-		ob.data.validate()  # drops the odd doubled face the decimation leaves
-		return ob
-
 	def uv_scale(self, c):
 		if c[1] > 2.35:
 			return 1.75
@@ -321,11 +316,6 @@ class KomodoDragon(Z.Animal):
 		return dict(iris=self.COATS[variant]["iris"], pupil=27, ring=54, lid=0.8)
 
 	# -- clips --
-	def lids(self, clip, t, f):
-		if clip == "Struggle":
-			return 0.45, 0.3
-		return super().lids(clip, t, f)
-
 	def body_basis(self, clip, t):
 		"""The tail never sinks into the ground: each bone that would is turned up until it lies on it."""
 		basis = super().body_basis(clip, t)

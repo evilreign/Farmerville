@@ -495,7 +495,6 @@ class Anaconda(Z.Animal):
 		basis["Jaw"] = rig.basis("Jaw", Rx(jaw + 3))  # the lips are modelled a little apart
 		basis["Tongue"] = rig.basis("Tongue", Rx(-0.45 * jaw), (0, 0.5 * out, 0))
 		basis["TongueTip"] = rig.basis("TongueTip", Rx(wag - 14 * out))
-		self.lid_basis(basis, *self.lids(clip, t, t * n))
 		return basis
 
 	# -- checks and pictures --
