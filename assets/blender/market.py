@@ -636,40 +636,116 @@ def hammer(a, T, L=1.2):
 # ---------------------------------------------------------------------------
 
 def P_fountain():
-    s, w = Acc(), Acc()
-    R = 8.0
-    # basin: stone block wall with a rounded rim, low plinth step
-    a = s
-    a.add(cyl(R, R - 0.1, 0.35, 24, 0.08), M(), "stone_dark", "cyl", top="stone_dark")
-    a.add(lathe([(R - 0.4, 0.3), (R - 0.4, 1.7), (R - 1.0, 1.7), (R - 1.0, 0.5)], 24, False, False), M(), "stone_blocks", "cyl", u_repeat=8)
-    rim = lathe([(R - 0.25, 1.6), (R - 0.1, 1.85), (R - 0.25, 2.1), (R - 0.7, 2.18), (R - 1.15, 2.1), (R - 1.25, 1.85), (R - 1.15, 1.65)],
-                24, False, False)
-    a.add(rim, M(), "stone", "cyl")
-    a.add(cyl(R - 1.0, R - 1.0, 0.5, 24, 0), M(0, 0, 0.3), "stone_dark", "cyl", top="stone_dark")
-    # central pedestal, lower bowl, upper column, top bowl, finial
-    a.add(lathe([(1.6, 0.8), (1.3, 1.2), (0.95, 1.6), (0.8, 3.0), (0.9, 3.6), (1.2, 3.9)], 12, False, False), M(), "stone", "cyl")
-    bowl = lathe([(1.2, 3.85), (2.4, 4.3), (3.2, 4.7), (3.35, 5.0), (3.2, 5.15), (2.9, 5.1), (0.4, 4.7)], 18, False, True)
-    a.add(bowl, M(), "stone", "cyl")
-    a.add(lathe([(0.7, 4.8), (0.5, 5.4), (0.45, 6.2), (0.6, 6.5)], 10, False, False), M(), "stone", "cyl")
-    a.add(lathe([(0.55, 6.45), (1.15, 6.7), (1.5, 6.95), (1.45, 7.1), (1.2, 7.05), (0.2, 6.9)], 14, False, True), M(), "stone", "cyl")
-    a.add(lathe([(0.25, 6.9), (0.32, 7.3), (0.14, 7.6), (0.18, 7.75), (0.0, 8.05)], 8, False, False), M(), "gold", "cyl")
-    # water: basin, lower bowl and top bowl surfaces + arcing jets
-    w.add(cyl(R - 1.0, R - 1.0, 0.06, 24, 0), M(0, 0, 1.4), "water", "xy")
-    w.add(cyl(2.95, 2.95, 0.05, 18, 0), M(0, 0, 4.95), "water", "xy")
-    w.add(cyl(1.2, 1.2, 0.05, 14, 0), M(0, 0, 6.95), "water", "xy")
-    for k in range(6):  # jets from the lower bowl lip into the basin
-        ang = math.radians(60 * k + 30)
-        d = Vector((math.cos(ang), math.sin(ang), 0))
-        pts = [d * (3.3 + 1.3 * t) + Vector((0, 0, 5.05 + 0.25 * math.sin(t * math.pi) - 3.6 * t * t)) for t in [i / 6 for i in range(7)]]
-        w.add(tube(pts, [(0.16, 0.08)] * 7, 5, caps=False), M(), "water", "cyl")
-    for k in range(4):  # little spill from the top bowl
-        ang = math.radians(90 * k)
-        d = Vector((math.cos(ang), math.sin(ang), 0))
-        pts = [d * (1.45 + 0.6 * t) + Vector((0, 0, 7.0 + 0.15 * math.sin(t * math.pi) - 2.0 * t * t)) for t in [i / 5 for i in range(6)]]
-        w.add(tube(pts, [(0.1, 0.05)] * 6, 5, caps=False), M(), "water", "cyl")
-    w.add(tube([Vector((0, 0, 7.9)), Vector((0, 0, 8.3)), Vector((0, 0, 8.4))], [0.08, 0.1, 0.04], 6, caps=False), M(), "water", "cyl")
-    return [s.build("Fountain", mat("small")), w.build("Water", mat("water"))]
+    """The ranch fountain at the centre of the market (round 14; replaces the
+    old marble tiers): an octagonal fieldstone basin with a plank cap, a
+    rough stone column carrying a half-barrel tub with an iron hand pump,
+    and four wooden flumes that spill into the basin. About 21 studs across.
 
+    Water is kept apart so the game can animate it: "Water" (the still
+    surfaces) and, for each falling stream k, segments "WaterFall_<k>_<i>"
+    from the top (i = 1) down. Streams 1-4 fall from the flumes, 5 is the
+    pump's pour into the tub."""
+    st, wd, ir, pl, w = Acc(), Acc(), Acc(), Acc(), Acc()
+    falls = {}
+    rng = random.Random(1414)
+    RO, RI, WALL_H = 9.7, 8.7, 2.2
+    WATER_Z = 1.75
+    # flagstone plinth and the octagonal basin wall
+    st.add(cyl(10.5, 10.4, 0.35, 16, 0.08), M(), "stone_dark", "cyl", top="stone_dark")
+    st.add(lathe([(RO, 0.3), (RO - 0.05, WALL_H), (RI, WALL_H), (RI, 0.3)], 8, False, False), M(), "stone_blocks", "cyl", u_repeat=10)
+    st.add(cyl(RI + 0.05, RI + 0.05, 0.4, 8, 0), M(0, 0, 0.3), "stone_dark", "cyl", top="stone_dark")
+    # plank cap on each side of the octagon, iron straps at the corners
+    apo = math.cos(math.radians(22.5))
+    side = 2 * RO * math.sin(math.radians(22.5))
+    for k in range(8):
+        ang = 22.5 + 45 * k
+        r = (RO + RI) / 2 * apo
+        x, y = r * math.cos(math.radians(ang)), r * math.sin(math.radians(ang))
+        wd.add(box(side + 0.25, 1.55, 0.36, 0.06), M(x, y, WALL_H + 0.18, rz=ang + 90), "planks", "box")
+        cang = 45 * k
+        cx, cy = (RO + RI) / 2 * math.cos(math.radians(cang)), (RO + RI) / 2 * math.sin(math.radians(cang))
+        ir.add(box(0.5, 1.7, 0.1, 0.02), M(cx, cy, WALL_H + 0.41, rz=cang + 90), "iron")
+    # rough stone column with boulders round its foot
+    st.add(lathe([(2.05, 0.5), (1.9, 1.6), (1.7, 3.2), (1.6, 4.4), (1.75, 4.65)], 10, False, False), M(), "stone_blocks", "cyl", u_repeat=4)
+    for k in range(7):
+        a = k * 2 * math.pi / 7 + rng.uniform(-0.2, 0.2)
+        r = rng.uniform(2.1, 2.6)
+        st.add(sphere(rng.uniform(0.55, 0.85), 8, 5, 1.2, 1.0, 0.7), M(r * math.cos(a), r * math.sin(a), WATER_Z - 0.15, rz=rng.uniform(0, 90)), "stone", "cyl")
+    # half-barrel tub: staves, floor, iron hoops
+    TZ0, TZ1 = 4.6, 6.3
+    wd.add(lathe([(2.45, TZ0), (2.8, TZ1), (2.6, TZ1), (2.3, TZ0 + 0.25)], 16, False, False), M(), "planks_dark", "cyl", u_repeat=8)
+    wd.add(cyl(2.4, 2.4, 0.3, 16, 0.03), M(0, 0, TZ0), "planks_dark", "cyl")
+    for z in (TZ0 + 0.35, TZ1 - 0.3):
+        t = (z - TZ0) / (TZ1 - TZ0)
+        rr = 2.45 + 0.35 * t
+        ir.add(lathe([(rr + 0.03, z - 0.12), (rr + 0.07, z), (rr + 0.03, z + 0.12)], 16, False, False), M(), "iron", "cyl")
+    w.add(cyl(2.62, 2.62, 0.05, 16, 0), M(0, 0, TZ1 - 0.18), "water", "xy")
+    # iron hand pump standing in the tub, spout over the water
+    ir.add(cyl(0.42, 0.38, 3.4, 10, 0.04), M(0, 0, TZ0 + 0.3), "iron", "cyl")
+    ir.add(cyl(0.5, 0.2, 0.45, 10, 0.04), M(0, 0, TZ0 + 3.7), "iron", "cyl")
+    ir.add(cyl(0.16, 0.13, 1.25, 8, 0.02), M(0.2, 0, TZ0 + 3.05, ry=90), "iron", "cyl")
+    ir.add(box(0.2, 0.2, 0.42, 0.02), M(1.38, 0, TZ0 + 2.92), "iron")
+    ir.add(box(2.3, 0.16, 0.16, 0.02), M(-1.05, 0, TZ0 + 4.25, ry=22), "iron")
+    ir.add(sphere(0.22, 8, 5), M(-2.15, 0, TZ0 + 4.7), "wood_dark", "cyl")
+    # the pump's pour (stream 5)
+    ztop, zbot = TZ0 + 2.72, TZ1 - 0.2
+    pour = [Vector((1.38 + 0.12 * t, 0, ztop - (ztop - zbot) * t)) for t in [i / 4 for i in range(5)]]
+    falls[5] = [(pour[i], pour[i + 1], 0.13) for i in range(4)]
+    # four flumes from the tub rim out over the basin, each on a post
+    for k in range(4):
+        ang = 45 + 90 * k
+        d = Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)), 0))
+        r0, r1 = 2.5, 6.6
+        z0, z1 = TZ1 - 0.35, 4.55
+        ln = math.hypot(r1 - r0, z0 - z1)
+        pitch = math.degrees(math.atan2(z0 - z1, r1 - r0))
+        mid = d * ((r0 + r1) / 2)
+        zm = (z0 + z1) / 2
+        T = M(mid.x, mid.y, zm, rz=ang, ry=pitch)
+        wd.add(box(ln, 1.1, 0.16, 0.03), T @ M(0, 0, -0.08), "planks")
+        for sy in (-1, 1):
+            wd.add(box(ln, 0.14, 0.5, 0.03), T @ M(0, sy * 0.55, 0.12), "planks")
+        w.add(box(ln - 0.1, 0.94, 0.05, 0.0), T @ M(0, 0, 0.04), "water", "xy")
+        end = d * (r1 - 0.6)
+        wd.add(box(0.38, 0.38, z1 - 0.5, 0.04), M(end.x, end.y, 0.7 + (z1 - 0.9) / 2), "wood_dark")
+        ir.add(box(0.5, 1.3, 0.1, 0.02), M(end.x, end.y, z1 - 0.15, rz=ang + 90), "iron")
+        # falling sheet from the flume lip to the basin (6 segments)
+        lip = d * (r1 + 0.05)
+        pts = []
+        for i in range(7):
+            t = i / 6
+            pts.append(Vector((lip.x, lip.y, 0)) + d * (0.9 * t) + Vector((0, 0, z1 - 0.05 - (z1 - WATER_Z) * t * t ** 0.3)))
+        falls[k + 1] = [(pts[i], pts[i + 1], (ang, 0.8)) for i in range(6)]
+    # lily pads and cattails in the basin
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(3.6, 7.6)
+        pl.add(cyl(rng.uniform(0.45, 0.7), rng.uniform(0.45, 0.7), 0.05, 10, 0), M(r * math.cos(a), r * math.sin(a), WATER_Z + 0.04), "leaf", "xy")
+    for a0 in (200, 335):
+        for j in range(5):
+            a = math.radians(a0 + rng.uniform(-6, 6))
+            r = rng.uniform(7.2, 8.1)
+            h = rng.uniform(2.2, 3.4)
+            x, y = r * math.cos(a), r * math.sin(a)
+            pl.add(cyl(0.05, 0.04, h, 5, 0), M(x, y, WATER_Z, rx=rng.uniform(-6, 6), ry=rng.uniform(-6, 6)), "leaf_dark", "cyl")
+            pl.add(cyl(0.13, 0.13, 0.55, 6, 0.04), M(x, y, WATER_Z + h - 0.8), "wood_dark", "cyl")
+    w.add(cyl(RI - 0.02, RI - 0.02, 0.06, 8, 0), M(0, 0, WATER_Z - 0.06), "water", "xy")
+    out = [st.build("Fountain", mat("small")), wd.build("Timber", mat("small")), ir.build("Iron", mat("small")),
+           pl.build("Plants", mat("small")), w.build("Water", mat("water"))]
+    for k, segs in sorted(falls.items()):
+        for i, (p0, p1, spec) in enumerate(segs):
+            f = Acc()
+            dv = p1 - p0
+            if isinstance(spec, tuple):  # a flat sheet `width` wide
+                ang, width = spec
+                horiz = math.hypot(dv.x, dv.y)
+                pitch = math.degrees(math.atan2(-dv.z, horiz))
+                c = (p0 + p1) / 2
+                f.add(box(dv.length + 0.12, width, 0.09, 0.0), M(c.x, c.y, c.z, rz=ang, ry=pitch), "water", "xy")
+            else:  # a round stream
+                f.add(tube([p0, p1 + (p1 - p0).normalized() * 0.08], [(spec, spec)] * 2, 6, caps=True), M(), "water", "cyl")
+            out.append(f.build("WaterFall_%d_%d" % (k, i + 1), mat("water")))
+    return out
 
 def P_crate_a():
     a, b = Acc(), Acc()
@@ -1023,7 +1099,7 @@ def P_ranch_gate():
 
 
 PROPS = {
-    "Market_Fountain": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
+    "Market_Fountain_Ranch": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
     "Prop_Barrel": P_barrel, "Prop_Sack_Pile": P_sack_pile, "Prop_Basket_Produce": P_basket,
     "Prop_Bench": P_bench, "Prop_Cart": P_cart, "Prop_Planter": P_planter,
     "Prop_NoticeBoard": P_notice_board, "Prop_Bunting_Pole": P_bunting_pole, "Prop_Market_Sign": P_market_sign,
@@ -1803,7 +1879,7 @@ def preview(kind, out=None):
                ("Prop_Basket_Produce", -2.4), ("Prop_Bench", 2.2), ("Prop_Planter", 8.0), ("Prop_Cart", 14.5)]
         for n, x in row:
             import_at(n, x, 0)
-        import_at("Market_Fountain", -10, 14)
+        import_at("Market_Fountain_Ranch", -10, 14)
         import_at("Prop_Market_Sign", 6, 15)
         import_at("Prop_NoticeBoard", 16.5, 9)
         import_at("Prop_Bunting_Pole", -21, 10)

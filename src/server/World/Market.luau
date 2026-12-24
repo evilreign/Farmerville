@@ -11,7 +11,7 @@
 -- Imported assets (docs/ASSETS.md) replace the part-built versions when they
 -- exist in ReplicatedStorage.Assets: Stalls/Stall_<Shop> (title written on
 -- its "Sign" part), NPCs/NPC_<Shop> (static figures; an invisible
--- HumanoidRootPart carries the shop prompt), Props/Market_Fountain (its
+-- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Ranch (its
 -- "Water" part is made to look like water) and Props/Prop_* (benches, carts,
 -- crates, barrels, sacks, baskets, planters, notice board, bunting poles, a
 -- market sign), scattered round the stalls and the plaza edge. Assets import
@@ -579,66 +579,7 @@ end
 -- teal with reflectance read as a dark disc from most angles.)
 local WATER_LOOK = { Material = M.Glass, Color = rgb(150, 214, 220), Transparency = 0.35, Reflectance = 0.04 }
 Market.WATER_LOOK = WATER_LOOK
-
-local function waterDisc(y: number, d: number, h: number?)
-	cyl({ Name = "Water", Height = h or 0.2, Diameter = d, CFrame = CFrame.new(0, y, 0), Material = WATER_LOOK.Material, Color = WATER_LOOK.Color, Transparency = WATER_LOOK.Transparency, Reflectance = WATER_LOOK.Reflectance, decor = true })
-end
-
-local function waterCurtain(r: number, yTop: number, yBottom: number, count: number)
-	for i = 0, count - 1 do
-		local a = i * 2 * PI / count
-		part({
-			Name = "Spill",
-			Size = Vector3.new(2 * PI * r / count * 0.98, yTop - yBottom, 0.08),
-			CFrame = CFrame.new(polar(a, r, GY + (yTop + yBottom) / 2)) * CFrame.Angles(0, a, 0),
-			Material = M.Glass,
-			Color = rgb(196, 234, 240),
-			Transparency = 0.5,
-			decor = true,
-		})
-	end
-end
-
-local function buildFountain()
-	-- Low stone step and an octagonal-ish basin wall with a coping ring.
-	cyl({ Height = 0.5, Diameter = 23, CFrame = CFrame.new(0, GY + 0.25, 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
-	cyl({ Height = 1.9, Diameter = 20, CFrame = CFrame.new(0, GY + 1.2, 0), Material = M.Limestone, Color = vary(COL.rock) })
-	local segs = 20
-	for i = 0, segs - 1 do
-		local a0 = i * 2 * PI / segs
-		local a1 = (i + 1) * 2 * PI / segs
-		beam(polar(a0, 9.7, GY + 2.2), polar(a1, 9.7, GY + 2.2), { Width = 1.5, Thickness = 0.5, Material = M.Limestone, Color = vary(COL.rockLight, 0.01, 0.03, 0.04), decor = true })
-	end
-	waterDisc(GY + 1.95, 18.6, 0.3)
-	-- Lily pads floating on the basin.
-	for _ = 1, 6 do
-		local a = rng:NextNumber(0, 2 * PI)
-		local r = rng:NextNumber(5.2, 8.2)
-		cyl({ Height = 0.06, Diameter = rng:NextNumber(1.1, 1.7), CFrame = CFrame.new(polar(a, r, GY + 2.13)), Color = vary(COL.leafMid), decor = true })
-	end
-	-- Pedestal and lower bowl.
-	cyl({ Height = 1.0, Diameter = 4.6, CFrame = CFrame.new(0, GY + 2.4, 0), Material = M.Limestone, Color = vary(COL.rock) })
-	cyl({ Height = 3.6, Diameter = 2.6, CFrame = CFrame.new(0, GY + 4.6, 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
-	cyl({ Height = 0.5, Diameter = 3.2, CFrame = CFrame.new(0, GY + 3.2, 0), Material = M.Limestone, Color = vary(COL.rockLight), decor = true })
-	cyl({ Height = 0.6, Diameter = 4.2, CFrame = CFrame.new(0, GY + 6.5, 0), Material = M.Limestone, Color = vary(COL.rockLight) })
-	cyl({ Height = 0.8, Diameter = 8.6, CFrame = CFrame.new(0, GY + 7.1, 0), Material = M.Limestone, Color = vary(COL.rockLight) })
-	cyl({ Height = 0.3, Diameter = 9.0, CFrame = CFrame.new(0, GY + 7.55, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
-	waterDisc(GY + 7.6, 8.0, 0.12)
-	waterCurtain(4.62, 7.5, 2.0, 14)
-	-- Upper pedestal and bowl.
-	cyl({ Height = 2.6, Diameter = 1.4, CFrame = CFrame.new(0, GY + 8.8, 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
-	cyl({ Height = 0.4, Diameter = 1.9, CFrame = CFrame.new(0, GY + 8.0, 0), Material = M.Limestone, Color = vary(COL.rockLight), decor = true })
-	cyl({ Height = 0.6, Diameter = 4.6, CFrame = CFrame.new(0, GY + 10.3, 0), Material = M.Limestone, Color = vary(COL.rockLight) })
-	waterDisc(GY + 10.62, 4.1, 0.08)
-	waterCurtain(2.42, 10.55, 7.6, 10)
-	-- Finial with a soft upward spray.
-	cyl({ Height = 0.9, Diameter = 0.8, CFrame = CFrame.new(0, GY + 11.0, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
-	-- (No particle sprays: the built-in sparkle texture showed as small dark
-	-- squares in play tests. The water curtains carry the look.)
-	cyl({ Name = "Spout", Height = 0.5, Diameter = 1.1, CFrame = CFrame.new(0, GY + 11.6, 0), Material = M.Limestone, Color = vary(COL.stoneCream), decor = true })
-	local glow = part({ Name = "UnderGlow", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(0, GY + 2.6, 0), Transparency = 1, decor = true })
-	pointLight(glow, 16, 0.6)
-end
+Market.FOUNTAIN_TAG = "FV_Fountain" -- the clients animate its water
 
 -------------------------------------------------------------------------------
 -- Stalls. Local frame: origin on the ground at the stall centre, -Z (the
@@ -1768,15 +1709,17 @@ function Market.build(parent: Instance?): Folder
 		floorModel.Parent = paving
 	end
 
-	-- Fountain: the imported Market_Fountain if there is one, else the part build.
-	local base0 = CFrame.new(CENTER)
-	local fountainT = propTemplate("Market_Fountain")
+	-- Fountain: the ranch fountain made in Blender (assets/blender/market.py,
+	-- P_fountain). Its water is animated on the clients (client/Fountain.luau).
+	-- The old marble part build is gone (owner's request).
+	local fountainT = propTemplate("Market_Fountain_Ranch")
 	if fountainT then
 		-- Front towards the entrance arch (south, +Z).
 		local f = spawnAsset(fountainT, CFrame.lookAt(CENTER, CENTER + Vector3.new(0, 0, 1)), D, "Fountain", 21)
 		Market.styleFountainWater(f)
+		f:AddTag(Market.FOUNTAIN_TAG)
 	else
-		object("Fountain", D, base0, buildFountain)
+		warn("[Farmerville] Market_Fountain_Ranch isn't imported: import assets/Props/Market_Fountain_Ranch.glb, then bake again (docs/ASSETS.md).")
 	end
 
 	local stallFromAsset: { [number]: boolean } = {}
