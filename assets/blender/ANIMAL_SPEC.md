@@ -124,10 +124,11 @@ Small animals are a little bigger than life so they read well in a game.
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
 | Flamingo | 5.5 to the top of the head |
-| Macaque | 3.5 to the top of the head, 4.5 long with its tail |
+| Macaque | 3.4 to the top of the head, 4.4 long with its tail |
 | Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
-| Crocodile | 1.9 tall, 9.1 long |
-| Hippo | 4.9 tall, 9.3 long |
+| Crocodile | 2.8 tall, 14.4 long |
+| Baby Crocodile | 0.8 tall, 4.6 long (asset only, not in the game yet) |
+| Hippo | 4.4 tall, 10.2 long |
 
 ## Eyelids (every species)
 

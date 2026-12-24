@@ -200,7 +200,7 @@ AnimalInfo.SPECIES = {
 		growSeconds = 70 * 60,
 	},
 	Crocodile = {
-		space = 22,
+		space = 28,
 		maxWater = 150,
 		maxFood = 130,
 		waterPerHour = 40,
