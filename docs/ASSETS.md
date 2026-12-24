@@ -180,6 +180,14 @@ texture. Import them the same way, run `sortAssets()`, then `bake()` again so th
 Until then plain shapes stand in. `assets/blender/training.py` and `assets/blender/bull.py` make
 them. See [TRAINING.md](TRAINING.md).
 
+### The race course packs
+
+`assets/World1/W1Pack_RaceA.glb` (wild wood and glacier, 17 models) and `W1Pack_RaceB.glb` (volcano,
+castle and galaxy, 27 models) are what the rooster race looks like after each upgrade. Import both
+the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
+the player who owns that course. The five roosters are in `assets/Animals` (see
+[ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the packs.
+
 ## The upgrade shop and training shop
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the

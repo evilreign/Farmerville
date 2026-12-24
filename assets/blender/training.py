@@ -243,8 +243,9 @@ def preview():
 
 
 def main():
-    WP.build_pack("Training")
-    WP.check("Training")
+    if "--only-preview" not in sys.argv:
+        WP.build_pack("Training")
+        WP.check("Training")
     if "--no-preview" not in sys.argv:
         preview()
 

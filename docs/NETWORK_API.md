@@ -167,6 +167,7 @@ the bag.
 
 | action | payload | extra result fields |
 |---|---|---|
-| `TrainBegin` | `{ kind: "strength" \| "speed", station, tier }` within reach of that station | `token, seed, tier` |
-| `TrainResult` | `{ token, inputs }` strength: the steps at which the button changed. speed: `step, action, step, action...` (1 left, 2 right, 3 jump) | `won, stars, score, detail, gained, level, limit, levelsGained, atLimit` |
+| `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own) |
+| `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, statGained, level, atLimit` |
+| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, totalStat, levelsGained` |
 | `TrainCancel` | `{ token }` | – |
