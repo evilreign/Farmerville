@@ -68,12 +68,6 @@ add("buffalo_hair", "Tuft of Hair", "Buffalo", "bison", "BuffaloHair", "tuft", r
 add("rabbit_hair", "Tuft of Hair", "Rabbit", "rabbits", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
 add("truffle", "Truffle", "Pig", "pigs", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "frogs", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
--- Zone 5, the Lost Lagoon (assets/blender/lagoon_items.py)
-add("flamingo_feather", "Flamingo Feather", "Flamingo", "flamingos", "FlamingoFeather", "feather", rgb(246, 120, 146), "Bright pink, from all those shrimp.")
-add("coconut", "Coconut", "Macaque", "macaques", "Coconut", "ball", rgb(150, 100, 62), "Picked from the very top of the palm.")
-add("tortoise_scute", "Shell Plate", "GiantTortoise", "giant tortoises", "TortoiseScute", "ball", rgb(206, 164, 92), "Shed all by itself, with a ring for every year.")
-add("crocodile_tooth", "Crocodile Tooth", "Crocodile", "crocodiles", "CrocodileTooth", "tuft", rgb(244, 230, 196), "It has plenty more. Worn for luck.")
-add("lagoon_mud", "Lagoon Mud", "Hippo", "hippos", "LagoonMud", "bottle", rgb(188, 98, 58), "The best mud bath money can buy.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

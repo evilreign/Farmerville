@@ -45,7 +45,7 @@ Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow, so that one animal earns back a ticket to its zone in about 1, 1.7
--- and 2 hours of selling (Zones 1, 2 and 3; 2.6 in Zone 5), and in about half that with orders.
+-- and 2 hours of selling (Zones 1, 2 and 3), and in about half that with orders.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
 	Chicken = 80,
@@ -65,12 +65,6 @@ Orders.SPECIES_PRICE = {
 	Horse = 3800,
 	Ostrich = 3900,
 	Buffalo = 4200,
-	-- Zone 5
-	Flamingo = 43000,
-	Macaque = 48000,
-	Crocodile = 58000,
-	Hippo = 60000,
-	GiantTortoise = 67000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

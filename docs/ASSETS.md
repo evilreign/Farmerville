@@ -242,9 +242,6 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
-The items of the Zone 5 animals are a pack of their own, `assets/Goods/FarmPack_LagoonGoods.glb` (5 models,
-`assets/blender/lagoon_items.py`). Import it the same way.
-
 ## The players' fences and gates
 
 One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
