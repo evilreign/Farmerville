@@ -168,7 +168,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
-| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good |
+| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, and `class` (the animal's size) if it could have been a sized one |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,

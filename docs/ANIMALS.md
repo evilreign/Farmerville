@@ -226,7 +226,18 @@ change a name, a description or which animal gives what. The growing time is `gr
 - An animal on the farm that is ready shows its good over its head. Its owner walks up and
   presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.
 - A big, huge or gigantic animal gives a good of its own size half the time
-  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`).
+  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`). First the
+  **prize wheel** (`src/client/UI/PrizeWheel.luau`) shows which it is: a wagon wheel of wanted
+  posters, half with the big good, turning under a sheriff's star. The server has already
+  decided; the wheel only stops on the answer. It gets quicker when you collect from several
+  animals in a row.
+- The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
+  [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
+  even free ones, and gambling pictures alone raise the age rating to 13 and up.
+- Its sounds are one file, `assets/audio/poster_wheel.ogg`, made by
+  `assets/audio/make_poster_wheel_audio.py`. Upload it and paste its id as `PosterWheel` in
+  `src/shared/Chase/SoundIds.luau`; until then the wheel is silent except for the win, which
+  plays the chase's guitar sting.
 - Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
   in the player's hand.
 - To test without waiting: Admin > **Animals ready to collect**.
