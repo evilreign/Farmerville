@@ -43,6 +43,8 @@ A zone with no player in or near it rests: its animals stand still and none come
 
 - A barrier asks for a ticket each time you go into a deeper zone. A zone's ticket also covers
   the zones before it, for that trip (`TicketService`). Going back towards the hub is free.
+- Every ticket at Tilly's shows the stats the zone's easiest animal needs, green when you have
+  them and red when you don't, and the highest stats in the zone (`WorldUI.openTickets`).
 - The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any
   other way. Walking out through the gate is what claims an animal you are leading.
 - Close to the gate without an animal, you are warned that leaving wastes the ticket. With one

@@ -21,7 +21,7 @@ Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string 
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before. It is steep up to the first
--- limit because every training tier doubles the XP, and those levels take the
+-- limit because every training tier pays about twice the XP, and those levels take the
 -- first six tiers. After that the tiers run out, so it eases off.
 Levels.GROWTH = 1.134
 Levels.LATE_GROWTH = 1.027

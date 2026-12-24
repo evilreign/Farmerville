@@ -21,16 +21,16 @@ XP stops at the limit; none is stored for later.
 
 The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round, and it doubles every time. An average round earns 70 to
+XP of a flawless round, and it goes up by about half to double every time. An average round earns 70 to
 75% of it. Six rounds at 75% on each tier, without boots or lassos:
 
 | Tier | Coins | XP, flawless | Level after six rounds |
 |---|---|---|---|
-| 1 | free | 20 | 5 |
-| 2 | 100 | 40 | 10 |
-| 3 | 400 | 80 | 16 |
-| 4 | 1,500 | 160 | 21 |
-| 5 | 3,000 | 320 | 26 |
+| 1 | free | 30 | 7 |
+| 2 | 100 | 60 | 13 |
+| 3 | 400 | 100 | 18 |
+| 4 | 1,500 | 160 | 22 |
+| 5 | 3,000 | 320 | 27 |
 | 6 | 7,000 | 640 | 30, the limit before a rebirth |
 | 7 | 25,000 | 1,280 | |
 | 8 | 80,000 | 2,560 | |

@@ -28,13 +28,13 @@ race at once.
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays twice the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Each one pays about twice the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
-| Clucky's Farm Run | free | 20 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| Dusty's Cattle Trail | 100 | 40 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 400 | 80 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Clucky's Farm Run | free | 30 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| Dusty's Cattle Trail | 100 | 60 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| Sheriff Strut's Main Street | 400 | 100 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
 | Nugget's Gold Mine | 1,500 | 160 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
 | Mossbeak's Wild Wood | 3,000 | 320 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | Frostfeather's Glacier | 7,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
@@ -57,7 +57,9 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 ## Auto and Leave
 
-Both are big buttons at the bottom of the screen for the whole visit. Auto starts the next round by
+**Go again** on the result card starts the next round at once.
+
+Auto and Leave are big buttons at the bottom of the screen for the whole visit. Auto starts the next round by
 itself when one ends. It never plays: you still have to press the buttons. Walking away between two
 rounds, or Leave, stops it. It can be switched on and off in the middle of a round.
 

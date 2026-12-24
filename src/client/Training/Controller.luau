@@ -161,7 +161,8 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	return if reply and reply.ok then reply else nil
 end
 
-local function play(part: BasePart, kind: Config.Kind, station: number)
+local play: (part: BasePart, kind: Config.Kind, station: number) -> ()
+play = function(part, kind, station)
 	local _, humanoid = body()
 	if playing or not humanoid then
 		return
@@ -220,7 +221,7 @@ local function play(part: BasePart, kind: Config.Kind, station: number)
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
 		setCard(TrainingUI.result(kind, title, line, reply, function()
-			openSignUp(part)
+			play(part, kind, station) -- straight into the next round
 		end, function()
 			setCard(nil)
 		end))
