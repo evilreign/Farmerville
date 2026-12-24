@@ -39,8 +39,8 @@ Each one pays 1.5 to 2 times the XP of the one before. Prices and XP of both are
 | Mossbeak's Wild Wood | 5,000 | 340 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | Frostfeather's Glacier | 12,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
 | Magmaclaw's Volcano | 30,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 80,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 250,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Hydracluck's Castle | 150,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 750,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

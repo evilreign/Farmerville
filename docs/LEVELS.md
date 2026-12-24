@@ -7,12 +7,12 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 2.7% more |
+| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 5% more up to 120, then 2.2% more |
 | Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
 | Rebirth keeps | everything else: farm, barn, items, animals, tickets, gear, minigame upgrades |
-| Each rebirth gives | 1.5x XP and 1.2x coins earned, multiplied together with earlier ones |
+| Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
 XP stops at the limit; none is stored for later.
@@ -33,8 +33,8 @@ XP of a flawless round, and it goes up by about half to double every time. An av
 | 5 | 5,000 | 340 | 27 |
 | 6 | 12,000 | 640 | 30, the limit before a rebirth |
 | 7 | 30,000 | 1,280 | |
-| 8 | 80,000 | 2,560 | |
-| 9 | 250,000 | 5,120 | |
+| 8 | 150,000 | 2,560 | |
+| 9 | 750,000 | 5,120 | |
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals. The last three are for after a rebirth, when they make the higher limits reachable.
@@ -43,8 +43,15 @@ the eighth after the second and the ninth from then on:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Rounds | 28 | 27 | 23 | 35 | 52 | 78 | 116 | 172 |
-| With the best boots or lasso | 10 | 9 | 8 | 12 | 18 | 26 | 39 | 58 |
+| Rounds | 33 | 45 | 55 | 95 | 121 | 140 | 156 | 169 |
+| With the best boots or lasso | 11 | 15 | 19 | 32 | 41 | 47 | 52 | 57 |
+
+Each rebirth should take longer than the one before. Simulated hours for a normal player, not
+yet checked by playing:
+
+| Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Hours since the one before | 2.0 | 2.1 | 2.5 | 3.1 | 4.0 | 4.6 | 5.1 | 5.5 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in about 3 minutes of plain selling in Zone 1, half an hour in Zone 2

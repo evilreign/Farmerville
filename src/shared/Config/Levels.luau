@@ -22,15 +22,18 @@ Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before. It is steep up to the first
 -- limit because every training tier pays about twice the XP, and those levels take the
--- first six tiers. After that the tiers run out, so it eases off.
+-- first six tiers. The last three tiers and the best gear come with the first three
+-- rebirths, so it stays fairly steep up to their limit and eases off after it.
 Levels.GROWTH = 1.145
-Levels.LATE_GROWTH = 1.027
+Levels.MID_GROWTH = 1.05
+Levels.MID_END = 120 -- the limit after three rebirths
+Levels.LATE_GROWTH = 1.022
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
 
-Levels.REBIRTH_TRAINING = 1.5 -- each rebirth multiplies XP gain by this
-Levels.REBIRTH_COINS = 1.2 -- and coins earned by this
+Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
+Levels.REBIRTH_COINS = 1.4 -- and coins earned by this
 
 -- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 26 at 30,
 -- 31 at 60, and never past RUN_START + RUN_BONUS however high it gets.
@@ -56,7 +59,11 @@ end
 -- XP to go from `level` to the next one: 15, 17, 20, 23, ... 761 at 30.
 function Levels.needed(level: number): number
 	local early = math.min(level, Levels.BASE_LIMIT)
-	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.LATE_GROWTH ^ (level - early) + 0.5)
+	local mid = math.clamp(level, Levels.BASE_LIMIT, Levels.MID_END) - Levels.BASE_LIMIT
+	local late = math.max(level - Levels.MID_END, 0)
+	return math.floor(
+		Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.MID_GROWTH ^ mid * Levels.LATE_GROWTH ^ late + 0.5
+	)
 end
 
 function Levels.limit(rebirths: number): number
