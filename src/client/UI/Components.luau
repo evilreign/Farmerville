@@ -146,6 +146,26 @@ function C.screen(name: string, displayOrder: number, fullScreen: boolean?): (Sc
 	return gui, root
 end
 
+-- While `parent` is on screen the mouse is free, also zoomed in to first person
+-- (and with Shift Lock on), where Roblox otherwise holds it in the middle and no
+-- button can be clicked. Holding the right mouse button still turns the camera.
+-- `parent` must not have a layout: this is a see-through dot in its middle.
+function C.freeMouse(parent: Instance)
+	local dot = Instance.new("TextButton")
+	dot.Name = "FreeMouse"
+	dot.Text = ""
+	dot.AutoButtonColor = false
+	dot.Selectable = false
+	dot.Active = false
+	dot.Modal = true
+	dot.BackgroundTransparency = 1
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(1, 1)
+	dot.ZIndex = 0
+	dot.Parent = parent
+end
+
 ---------------------------------------------------------------------------
 -- Panels
 ---------------------------------------------------------------------------

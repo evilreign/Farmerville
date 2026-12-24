@@ -37,6 +37,7 @@ function AdminPanel.init()
 		Parent = root,
 	})
 	menu.Visible = false
+	C.freeMouse(menu)
 	Theme.padding(body, 14, 14, 14, 14)
 	Theme.list(body, Enum.FillDirection.Vertical, 8)
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 0, Parent = body })

@@ -48,6 +48,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.slots = {} :: { [string]: any }
 
 	local gui, root = C.screen("FV_Build", 15)
+	C.freeMouse(root)
 	self.gui = gui
 	self.root = root
 
