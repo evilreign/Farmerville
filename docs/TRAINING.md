@@ -5,9 +5,17 @@ and press E. The card shows the course you own, what a full round pays, the next
 price, and the Auto button (red is off, green is on). Speed or strength is paid a little at a time,
 as each step of a round is passed.
 
-- **Strength**: the mechanical bull, `src/shared/Training/BullRide.luau`. Its card opens once that
-  file and `BullGame.luau` and `BullLook.luau` in `src/client/Training` exist.
-- **Speed**: the rooster race, below.
+## Mechanical bull (strength)
+
+A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
+five steps of four bucks. An arrow shows which way the next buck throws you: press that way (WASD,
+arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide further down the side
+of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
+Each step pays its Strength as you finish it, and holding on to the end pays a bit more.
+
+Every upgrade is a new bull: Rusty, Saloon, Iron, Outlaw, Diablo and Titan looks. The bulls are built
+on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+the same ride from the seed and start time on the station part.
 
 ## Rooster race (speed)
 
@@ -19,8 +27,8 @@ race at once.
 
 ## Upgrades
 
-Six courses. The first is free, the other five cost coins and are kept by a rebirth. Prices and XP
-are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Six bulls and six courses. The first is free, the other five cost coins and are kept by a rebirth. Prices and XP
+of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
@@ -64,9 +72,12 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | grounds, arches, prompts | `src/server/World/Training.luau` |
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
-| what you see while playing | `RaceGame.luau`, `TrainingUI.luau` beside it |
+| what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
+| the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
+| bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
-| player clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
+| race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
 | the five other courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb` and `W1Pack_RaceB.glb` |
 | the five fantasy chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |

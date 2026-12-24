@@ -1,6 +1,7 @@
 --!strict
--- Where the training grounds are in the farm world: a strength yard east of the
--- market and an oval race track west of it, both in gaps between farm paths.
+-- Where the training grounds are in the farm world: a strength yard with three
+-- mechanical bulls east of the market and an oval race track west of it, both in
+-- gaps between farm paths.
 --
 -- WorldLayout reads this so terrain, trees and houses keep clear, so this file
 -- must not require WorldLayout.
@@ -28,15 +29,15 @@ TrainingLayout.TRACK_RADIUS = 78 -- circle that holds the whole track
 -- Strength yard
 -------------------------------------------------------------------------------
 TrainingLayout.STRENGTH_ARCH = TrainingLayout.YARD_CFRAME * CFrame.new(0, 0, -21)
-TrainingLayout.PULL_DISTANCE = 11 -- from the stump to where the player digs in
 
-export type Pit = { stump: CFrame, stand: CFrame }
--- stump: the middle of the pit. stand: where the player stands, looking at it.
-TrainingLayout.PITS = {} :: { Pit }
+export type Bull = { pad: CFrame, console: CFrame, signUp: CFrame }
+-- pad: the middle of the mat, facing the way the bull does (towards the arch).
+-- console: its control box, front towards whoever walks up. signUp: where they stand.
+TrainingLayout.BULLS = {} :: { Bull }
 for i, spot in { Vector3.new(-14.5, 0, 6), Vector3.new(0, 0, 13), Vector3.new(14.5, 0, 6) } do
-	local at = TrainingLayout.YARD_CFRAME:PointToWorldSpace(spot)
-	local stand = TrainingLayout.YARD_CFRAME:PointToWorldSpace(spot - Vector3.new(0, 0, TrainingLayout.PULL_DISTANCE))
-	TrainingLayout.PITS[i] = { stump = CFrame.lookAt(at, stand), stand = CFrame.lookAt(stand, at) }
+	local pad = TrainingLayout.YARD_CFRAME * CFrame.new(spot) * CFrame.Angles(0, math.rad((i - 2) * 18), 0)
+	local console = pad * CFrame.new(-5, 0, -6.6)
+	TrainingLayout.BULLS[i] = { pad = pad, console = console, signUp = console * CFrame.new(0, 0, -2.5) }
 end
 
 -------------------------------------------------------------------------------

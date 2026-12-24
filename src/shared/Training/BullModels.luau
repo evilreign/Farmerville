@@ -1,0 +1,156 @@
+--!strict
+-- The mechanical bull's models (assets/World1/W1Pack_Bull.glb, made by
+-- assets/blender/bull.py). Until the pack is imported, simple part-built shapes
+-- of the same size stand in, so the minigame can be tried straight away.
+--
+--   BullModels.bull(tier, cframe) -> Model    the middle of its mat on cframe, facing cframe.LookVector
+--   BullModels.spawn(name, cframe, scale?, parent?) -> Model    Arch, Console or Hat; base at cframe
+
+local Shared = script.Parent.Parent
+local Assets = require(Shared.Util.Assets)
+local Build = require(Shared.Util.Build)
+
+local BullModels = {}
+
+local rgb = Color3.fromRGB
+local M = Enum.Material
+local RED = rgb(255, 34, 24)
+
+export type Look = { glow: Color3, spark: Color3, steam: Color3, stacks: boolean, body: Color3, trim: Color3 }
+-- glow: neon trim and eyelight. stacks: it has chimneys. body, trim: the stand-in shapes.
+BullModels.LOOKS = {
+	{ glow = RED, spark = rgb(255, 190, 110), steam = rgb(240, 240, 240), stacks = false, body = rgb(176, 104, 64), trim = rgb(160, 168, 172) },
+	{ glow = RED, spark = rgb(255, 214, 120), steam = rgb(246, 246, 246), stacks = false, body = rgb(148, 92, 56), trim = rgb(222, 168, 80) },
+	{ glow = RED, spark = rgb(255, 224, 130), steam = rgb(226, 230, 236), stacks = true, body = rgb(126, 134, 148), trim = rgb(210, 162, 80) },
+	{ glow = rgb(255, 60, 170), spark = rgb(255, 120, 210), steam = rgb(226, 214, 236), stacks = false, body = rgb(60, 54, 74), trim = rgb(196, 40, 52) },
+	{ glow = rgb(255, 128, 28), spark = rgb(255, 150, 50), steam = rgb(120, 104, 100), stacks = false, body = rgb(72, 52, 54), trim = rgb(236, 98, 40) },
+	{ glow = rgb(120, 230, 255), spark = rgb(170, 240, 255), steam = rgb(236, 248, 255), stacks = false, body = rgb(240, 242, 252), trim = rgb(236, 184, 80) },
+} :: { Look }
+
+-------------------------------------------------------------------------------
+-- Stand-ins
+-------------------------------------------------------------------------------
+local function maker(name: string): (Model, (string, Vector3, Vector3, Color3, CFrame?) -> Part, (string, number, number, Vector3, Color3) -> Part)
+	local model = Instance.new("Model")
+	model.Name = "W1_Bull_" .. name
+	return model, function(part, size, at, color, turn)
+		return Build.part({ Name = part, Size = size, CFrame = CFrame.new(at) * (turn or CFrame.identity), Color = color, Material = M.SmoothPlastic, Parent = model })
+	end, function(part, diameter, height, at, color)
+		return Build.cylinder({ Name = part, Height = height, Diameter = diameter, CFrame = CFrame.new(at), Color = color, Parent = model })
+	end
+end
+
+local function plainBull(tier: number): Model
+	local look = BullModels.LOOKS[tier]
+	local model, box, disc = maker(tostring(tier))
+	disc("Pad", 13, 0.5, Vector3.new(0, 0.25, 0), look.trim)
+	disc("Turn", 3.6, 0.5, Vector3.new(0, 0.75, 0), rgb(70, 72, 84))
+	disc("Piston", 0.9, 1.8, Vector3.new(0, 1.6, 0), rgb(200, 206, 214))
+	box("Body", Vector3.new(2.3, 2.1, 5.2), Vector3.new(0, 3.5, 0.2), look.body)
+	box("Body", Vector3.new(2.5, 0.5, 1.7), Vector3.new(0, 4.4, 0.35), look.trim)
+	box("Body", Vector3.new(0.9, 0.24, 0.24), Vector3.new(0, 5, -0.72), rgb(70, 72, 84))
+	box("Head", Vector3.new(1.6, 1.5, 2), Vector3.new(0, 4.4, -3), look.body)
+	box("Head", Vector3.new(1.15, 0.8, 1.1), Vector3.new(0, 4.05, -4.4), look.trim)
+	for _, x in { -1, 1 } do
+		box("Head", Vector3.new(0.35, 1.2, 0.35), Vector3.new(x * 1.2, 5.4, -3), rgb(244, 234, 210), CFrame.Angles(0, 0, -x * 0.5))
+		box(if x < 0 then "EyeL" else "EyeR", Vector3.new(0.36, 0.36, 0.2), Vector3.new(x * 0.5, 4.62, -4.1), RED)
+	end
+	box("Jaw", Vector3.new(0.9, 0.3, 1.6), Vector3.new(0, 3.55, -4.1), look.body)
+	box("Tail", Vector3.new(0.25, 1.8, 0.25), Vector3.new(0, 3.2, 3), look.body)
+	for i = -3, 3 do
+		local a = math.pi / 2 + i * 0.6
+		disc("Ring", 0.5, 2.4, Vector3.new(math.cos(a) * 6.75, 1.2, math.sin(a) * 6.75), rgb(130, 96, 70))
+	end
+	return model
+end
+
+local PLAIN: { [string]: () -> Model } = {
+	Arch = function()
+		local model, box = maker("Arch")
+		for _, x in { -7.5, 7.5 } do
+			box("Body", Vector3.new(1.3, 12.8, 1.3), Vector3.new(x, 6.4, 0), rgb(130, 90, 62))
+		end
+		box("Body", Vector3.new(18, 1, 1), Vector3.new(0, 12, 0), rgb(130, 90, 62))
+		box("Sign", Vector3.new(10.4, 2.4, 0.3), Vector3.new(0, 9.9, -0.55), rgb(190, 146, 98))
+		return model
+	end,
+	Console = function()
+		local model, box = maker("Console")
+		box("Body", Vector3.new(2, 3, 1.3), Vector3.new(0, 1.5, 0), rgb(76, 146, 142))
+		box("GlowLamp", Vector3.new(0.4, 0.4, 0.4), Vector3.new(0, 3.2, 0), RED)
+		return model
+	end,
+	Hat = function()
+		local model, _, disc = maker("Hat")
+		disc("Body", 2.5, 0.16, Vector3.new(0, 0.2, 0), rgb(172, 120, 76))
+		disc("Body", 1.35, 0.85, Vector3.new(0, 0.62, 0), rgb(172, 120, 76))
+		return model
+	end,
+}
+
+-------------------------------------------------------------------------------
+-- Real ones
+-------------------------------------------------------------------------------
+-- Lamps, eyes and trim that shine: plain neon instead of the texture.
+local function light(model: Model, color: Color3)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local eye = string.sub(d.Name, 1, 3) == "Eye" or d.Name == "GlowEyes" or d.Name == "GlowLamp"
+			if eye or string.sub(d.Name, 1, 4) == "Glow" then
+				local appearance = d:FindFirstChildOfClass("SurfaceAppearance")
+				if appearance then
+					appearance:Destroy()
+				end
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				d.Material = M.Neon
+				d.Color = if eye then RED else color
+				d.CastShadow = false
+			end
+		end
+	end
+end
+
+function BullModels.spawn(name: string, cframe: CFrame, scale: number?, parent: Instance?): Model
+	local template = Assets.get("World1", "W1_Bull_" .. name)
+	local model: Model
+	if template then
+		-- Models from a pack have their front at +Z.
+		model = Assets.spawn(template, cframe * CFrame.Angles(0, math.pi, 0), scale, nil)
+	else
+		model = PLAIN[name]()
+		model.WorldPivot = CFrame.identity
+		if scale and scale ~= 1 then
+			model:ScaleTo(scale)
+		end
+		model:PivotTo(cframe)
+	end
+	light(model, RED)
+	model.Parent = parent
+	return model
+end
+
+function BullModels.bull(tier: number, cframe: CFrame): Model
+	local template = Assets.get("World1", "W1_Bull_" .. tier)
+	local model: Model
+	if template then
+		local turned = cframe * CFrame.Angles(0, math.pi, 0)
+		model = Assets.spawn(template, turned, nil, nil)
+		-- That puts the middle of everything on the spot, fence and horns too. The mat
+		-- is what is centred on the bull, so move that there instead.
+		local pad = model:FindFirstChild("Pad", true)
+		if pad and pad:IsA("BasePart") then
+			local off = cframe:PointToObjectSpace(pad.Position)
+			model:PivotTo(cframe * CFrame.new(-off.X, 0, -off.Z) * cframe:ToObjectSpace(model:GetPivot()))
+		end
+	else
+		model = plainBull(tier)
+		model.WorldPivot = CFrame.identity
+		model:PivotTo(cframe)
+	end
+	light(model, BullModels.LOOKS[tier].glow)
+	return model
+end
+
+return BullModels
