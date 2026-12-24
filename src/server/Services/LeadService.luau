@@ -52,8 +52,7 @@ type Lead = {
 
 local FOLLOW_GAP = 3.5 -- studs between the player and the animal's near end
 local TICK = 0.25
-local SNAP_DISTANCE = 30 -- further behind than this: it catches up by appearing right behind
-local MAX_CLIP_RATE = 2 -- never trot faster than this many times its own Run speed (no gliding)
+local SNAP_DISTANCE = 60 -- further behind its place than this (a teleport): it appears right there
 
 local hooks: Hooks? = nil
 local leads: { [Player]: Lead } = {}
@@ -101,8 +100,7 @@ end
 local function follow(lead: Lead)
 	local animal = lead.animal
 	local species = (animal:GetAttribute("Species") :: string?) or Animals.speciesOf(lead.variant)
-	local walk = Animals.speed(species, "Walk", lead.size)
-	local run = Animals.speed(species, "Run", lead.size)
+	local walk = Animals.pace(species, "Walk", lead.size)
 	local want = lengthOf(animal) / 2 + FOLLOW_GAP
 	local legTarget: Vector3? = nil
 	while lead.running and animal.Parent do
@@ -111,7 +109,9 @@ local function follow(lead: Lead)
 			local here = Animals.currentCFrame(animal).Position
 			local toP = flat(root.Position - here)
 			local d = toP.Magnitude
-			if d > SNAP_DISTANCE then
+			-- Counted from its place behind the player: a giant's middle is always
+			-- a long way back.
+			if d > want + SNAP_DISTANCE then
 				local back = flat(root.CFrame.LookVector)
 				back = if back.Magnitude > 0.01 then back.Unit else Vector3.zAxis
 				local at = root.Position - back * want
@@ -123,8 +123,11 @@ local function follow(lead: Lead)
 				local target = root.Position - toP.Unit * want
 				if not legTarget or (flat(target - legTarget)).Magnitude > 1.5 then
 					local humanoid = lead.player.Character and lead.player.Character:FindFirstChildOfClass("Humanoid")
-					local top = math.max(math.min((humanoid and humanoid.WalkSpeed or 16) * 1.15, run * MAX_CLIP_RATE), walk)
+					-- It keeps up with any player; its legs go as fast as they can
+					-- (Animals.MAX_CLIP_RATE).
+					local top = math.max((humanoid and humanoid.WalkSpeed or 16) * 1.15, walk)
 					local speed = math.clamp((d - want) * 1.4 + walk * 0.5, walk, top)
+					-- Clients pick the clip that suits the speed (Animals.gaitAt).
 					local gait: "Walk" | "Run" = if speed > walk * 1.6 then "Run" else "Walk"
 					animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)
 					animal:PivotTo(Animals.currentCFrame(animal))

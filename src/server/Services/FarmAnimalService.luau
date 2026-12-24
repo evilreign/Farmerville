@@ -243,13 +243,15 @@ local function walk(a: Animal, target: Vector2, gait: "Walk" | "Run", speed: num
 end
 
 local function paceOf(a: Animal, gait: string, penned: boolean): number
-	local v = Animals.speed(a.model:GetAttribute("Species") :: string, gait, a.rec.size)
+	local v = Animals.pace(a.model:GetAttribute("Species") :: string, gait, a.rec.size)
 	return if penned then v * FarmAnimalService.PEN_PACE else v
 end
 
--- Turns on the spot (it only turns while it walks, so it creeps a little).
+-- Turns on the spot (it only turns while it walks, so it creeps a little). A
+-- big animal takes longer to come round.
 local function swing(a: Animal, heading: number): boolean
-	return walk(a, (positionOf(a)) + direction(heading) * 0.2, "Walk", 0.22)
+	local seconds = 0.9 * PenWalk.TURN_RATE / Animals.turnRate(a.rec.size)
+	return walk(a, (positionOf(a)) + direction(heading) * 0.2, "Walk", 0.2 / seconds)
 end
 
 -- Walks from corner to corner. `tight`: it turns on the spot at every one.
@@ -290,6 +292,7 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		side = a.side,
 		spine = a.spine,
 		speed = speed,
+		turnRate = Animals.turnRate(a.rec.size),
 		pick = function(try): (number, number)
 			return a.heading + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi), want
 		end,
@@ -348,7 +351,7 @@ local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vec
 			if route then
 				local first = route[1] - p
 				local heading = math.atan2(first.Y, first.X)
-				if PenWalk.turnClear(walls, p, facing, heading, first.Magnitude, speed, a.spine, a.side - AnimalNav.PADDING / 2) then
+				if PenWalk.turnClear(walls, p, facing, heading, first.Magnitude, speed, a.spine, a.side - AnimalNav.PADDING / 2, Animals.turnRate(a.rec.size)) then
 					return route, centre, false
 				end
 			end
