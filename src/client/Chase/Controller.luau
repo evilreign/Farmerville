@@ -43,6 +43,8 @@ local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
 local Lasso = require(script.Parent.Lasso)
+local Squint = require(script.Parent.Squint)
+local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 
@@ -88,6 +90,27 @@ local started = false
 
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
+end
+
+-- A chase sound (Shared.Chase.SoundIds), if it has been uploaded.
+local function playSound(name: string, volume: number, looped: boolean): Sound?
+	local id = (SoundIds :: any)[name]
+	if type(id) ~= "number" or id == 0 then
+		return nil
+	end
+	local snd = Instance.new("Sound")
+	snd.Name = "Chase_" .. name
+	snd.SoundId = "rbxassetid://" .. id
+	snd.Volume = volume
+	snd.Looped = looped
+	snd.Parent = game:GetService("SoundService")
+	snd:Play()
+	if not looped then
+		snd.Ended:Once(function()
+			snd:Destroy()
+		end)
+	end
+	return snd
 end
 
 local function smooth(x: number): number
@@ -303,6 +326,9 @@ local function run(animal: Model, info: { [string]: any })
 	local sinceLaunch = 0
 	local launchFrom = startCF
 	local introFlags: { [string]: boolean } = {}
+	local squint: (() -> ())? = nil -- undoes the player's squint
+	local squintAnimal: (() -> ())? = nil
+	local sounds: { [string]: Sound } = {}
 	local side = if rng:NextNumber() < 0.5 then 1 else -1 -- which flank the player grabs
 	local done = false
 	inCinematic = true
@@ -466,6 +492,18 @@ local function run(animal: Model, info: { [string]: any })
 			c:Disconnect()
 		end
 		AnimalAnimator.setOverride(animal, nil)
+		if squint then
+			squint()
+			squint = nil
+		end
+		if squintAnimal then
+			squintAnimal()
+			squintAnimal = nil
+		end
+		for _, snd in sounds do
+			snd:Destroy()
+		end
+		table.clear(sounds)
 		if lasso then
 			lasso:destroy()
 			lasso = nil
@@ -517,8 +555,12 @@ local function run(animal: Model, info: { [string]: any })
 	AnimalAnimator.setOverride(animal, function(_dt: number)
 		local ts = scene.timeScale
 		if not introFlags.bolt then
-			-- Startle plays once (rear / head toss) when the player is spotted.
-			return if introFlags.notice then "Startle" else "Idle", ts
+			-- Stares the player down in the standoff.
+			return "Idle", ts
+		end
+		if phase == "intro" and phaseTime - Config.INTRO.bolt < 0.35 then
+			-- The draw: a rear or head toss as it bolts.
+			return "Startle", ts
 		end
 		if phase == "finale" then
 			return "Struggle", ts
@@ -539,7 +581,10 @@ local function run(animal: Model, info: { [string]: any })
 
 	-- Frame step ---------------------------------------------------------------
 	local lastScale = 1
-	local animalYaw0 = animalStart - animalStart.Position
+	-- In the standoff the animal turns to stare the player down; it bolts from there.
+	local toPlayer = flat(startCF.Position - animalStart.Position)
+	local animalTurn0 = animalStart - animalStart.Position
+	local animalYaw0 = if toPlayer.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, toPlayer.Unit) else animalTurn0
 	local function step(dtReal: number)
 		if done then
 			return
@@ -580,25 +625,63 @@ local function run(animal: Model, info: { [string]: any })
 		-- Intro cues.
 		if phase == "intro" then
 			if not introFlags.notice then
+				-- The standoff: square up, whistle, eyes, eyes, then the draw.
 				introFlags.notice = true
-				play("Chase_Notice", 0.15)
-				cine:event("notice")
-				task.delay(0.2, function()
-					if not done then
-						ui:title(profile, chase, { speed = info.playerSpeed :: number, strength = info.playerStrength :: number })
-					end
-				end)
+				play("Chase_Standoff", 0.25)
+				cine:event("standoffStart")
+				local whistle = playSound("StandoffWhistle", 0.9, false)
+				if whistle then
+					sounds.whistle = whistle
+				end
+				local windLoop = playSound("Wind", 0.3, true)
+				if windLoop then
+					sounds.wind = windLoop
+				end
+			end
+			local I = Config.INTRO
+			if not introFlags.eyesPlayer and phaseTime >= I.eyesPlayer then
+				introFlags.eyesPlayer = true
+				cine:event("standoffEyes", { who = "player" })
+				squint = Squint.player(character)
+			end
+			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
+				introFlags.eyesAnimal = true
+				cine:event("standoffEyes", { who = "animal" })
+				squintAnimal = Squint.animal(animal)
+			end
+			if not introFlags.wide and phaseTime >= I.wide then
+				introFlags.wide = true
+				cine:event("standoffWide")
+				ui:title(profile, chase, { speed = info.playerSpeed :: number, strength = info.playerStrength :: number })
 			end
 			if not introFlags.bolt and phaseTime >= Config.INTRO.bolt then
 				introFlags.bolt = true
+				cine:event("standoffEnd")
 				cine:event("bolt")
+				playSound("StandoffSting", 1, false)
+				if squintAnimal then
+					squintAnimal()
+					squintAnimal = nil
+				end
+				local wind = sounds.wind
+				if wind then
+					sounds.wind = nil
+					game:GetService("TweenService"):Create(wind, TweenInfo.new(1.2), { Volume = 0 }):Play()
+					task.delay(1.3, function()
+						wind:Destroy()
+					end)
+				end
 			end
 			if not introFlags.launch and phaseTime >= Config.INTRO.launch then
 				introFlags.launch = true
 				launched = true
 				sinceLaunch = 0
 				launchFrom = root.CFrame
-				stop("Chase_Notice", 0.08)
+				stop("Chase_Standoff", 0.08)
+				if squint then
+					squint()
+					squint = nil
+				end
 				play("Chase_Launch", 0.08)
 				local launchLen = (AnimationInfo.Chase_Launch and AnimationInfo.Chase_Launch.length) or 0.55
 				task.delay(launchLen * 0.92, function()
@@ -683,7 +766,8 @@ local function run(animal: Model, info: { [string]: any })
 		local apos, adir = sampler:at(animalS)
 		local acf: CFrame
 		if not introFlags.bolt then
-			acf = animalStart
+			local face = smooth(phaseTime / 0.8)
+			acf = CFrame.new(animalStart.Position) * animalTurn0:Lerp(animalYaw0, face)
 		else
 			local turn = smooth((phaseTime - Config.INTRO.bolt) / 0.35)
 			if phase ~= "intro" then
@@ -811,7 +895,7 @@ local function tryBegin(animal: Model)
 		pcall(function()
 			game:GetService("ContextActionService"):UnbindAction("FV_ChaseQTE") -- QteUI's key sink
 			local gui = player:FindFirstChildOfClass("PlayerGui")
-			for _, name in { "FV_ChaseQTE", "ChaseCinematic", "ChaseComic" } do
+			for _, name in { "FV_ChaseQTE", "ChaseCinematic" } do
 				local leftover = gui and gui:FindFirstChild(name)
 				if leftover then
 					leftover:Destroy()

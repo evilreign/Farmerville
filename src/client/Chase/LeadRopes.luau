@@ -24,7 +24,7 @@ type Drawn = {
 	folder: Folder,
 	line: RopeMesh.Rope,
 	loop: RopeMesh.Loop,
-	neck: () -> Vector3,
+	neck: () -> (Vector3, Vector3),
 	radius: number,
 	slack: number, -- the rope's length at rest
 }
@@ -71,7 +71,7 @@ local function step()
 		local leader = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
 		local char = leader and leader.Character
 		local hp = char and Lasso.handOf(char)()
-		local neckPos = d.neck()
+		local neckPos, axis = d.neck()
 		if not hp or (neckPos - camPos).Magnitude > MAX_DRAW_DISTANCE or not animal.Parent then
 			d.line:setVisible(false)
 			d.loop:setVisible(false)
@@ -79,7 +79,7 @@ local function step()
 		end
 		d.line:setVisible(true)
 		d.loop:setVisible(true)
-		local tip = d.loop:place(neckPos, animal:GetPivot().LookVector + Vector3.yAxis * 0.5, hp, d.radius)
+		local tip = d.loop:place(neckPos, axis, hp, d.radius)
 		local dist = (tip - hp).Magnitude
 		-- Slack rope hangs; a taut one is nearly straight.
 		local sag = math.clamp((d.slack - dist) * 0.45, 0.08, 2.2)

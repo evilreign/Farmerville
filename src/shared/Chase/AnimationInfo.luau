@@ -31,6 +31,14 @@ local AnimationInfo: { [string]: Info } = {
 		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
 		note = "Spots the animal: startled hop, head snap, drops into a fighter's lunge (hand clawing at the animal), coils tighter while breathing. Holds the last key.",
 	},
+	Chase_Standoff = {
+		length = 2.4,
+		looped = true,
+		priority = "Action",
+		markers = {{ name = "Twitch", time = 1.56 }},
+		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
+		note = "Western standoff facing the animal: square, low, wide stance, right hand hovering by the right hip where the coiled lasso hangs, chin down. Slow breathing, small weight shift and one finger twitch (Twitch marker) per loop. Seamless loop; blends into Chase_Launch.",
+	},
 	Chase_Launch = {
 		length = 0.42,
 		looped = false,
