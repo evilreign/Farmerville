@@ -177,8 +177,8 @@ local function rebirthLists(s: State.PlayerState): { { title: string, color: Col
 			color = Colors.coralDeep,
 			lines = {
 				string.format("Coins: %s become %s", Util.commas(s.coins), start),
-				string.format("Speed: %d becomes 1 (level %d to 1)", s.levels.speed.stat, s.levels.speed.level),
-				string.format("Strength: %d becomes 1 (level %d to 1)", s.levels.strength.stat, s.levels.strength.level),
+				string.format("Speed: level %d becomes 1", s.levels.speed.level),
+				string.format("Strength: level %d becomes 1", s.levels.strength.level),
 				"Running speed, until you train it back up",
 			},
 		},
@@ -199,8 +199,7 @@ local function rebirthLists(s: State.PlayerState): { { title: string, color: Col
 			lines = {
 				string.format("Training XP: %s becomes %s", times(now.trainingMultiplier), times(after.trainingMultiplier)),
 				string.format("Coins earned: %s becomes %s", times(now.coinMultiplier), times(after.coinMultiplier)),
-				string.format("Level limit: %d becomes %d", now.limit, after.limit),
-				string.format("Highest Speed and Strength: %d becomes %d", now.statLimit, after.statLimit),
+				string.format("Speed and Strength limit: level %d becomes %d", now.limit, after.limit),
 			},
 		},
 	}

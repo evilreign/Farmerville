@@ -27,7 +27,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
-  levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit, stat }; stat is the Speed or Strength the chase uses
+  levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; pay is before the rebirth bonus; shown is the good being advertised
   upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready

@@ -4,9 +4,9 @@
 --
 --   LevelService.start()
 --   LevelService.load(player)                 after PlayerData.load
---   LevelService.award(player, stat, baseXp)  -> { ok, gained, level, xp, needed, limit, levelsGained, atLimit, stat, statGained }
+--   LevelService.award(player, stat, baseXp)  -> { ok, gained, level, xp, needed, limit, levelsGained, atLimit }
 --        stat is "speed" or "strength". The rebirth and shop multipliers are applied here.
---        XP may be a fraction, so a game can pay it in small parts; `gained` and `statGained` aren't rounded.
+--        XP may be a fraction, so a game can pay it in small parts; `gained` isn't rounded.
 --   LevelService.info(player, stat)           -> { level, xp, needed, limit }?
 --   LevelService.addTrainingBoost(fn)         fn(player, stat) -> multiplier, 1 = no boost
 --   LevelService.earnCoins(player, amount)    -> coins paid, with the rebirth bonus. For anything a
@@ -16,8 +16,7 @@
 --
 -- Request: Rebirth { confirmed = true } -> { rebirths }
 --
--- The stats (Levels.stat, rounded down) go in the Player attributes "Speed" and
--- "Strength", which ChaseService reads. Speed also sets how fast the player
+-- The levels go in the Player attributes "Speed" and "Strength", which ChaseService reads. Speed also sets how fast the player
 -- runs (Levels.runSpeed).
 
 local Players = game:GetService("Players")
@@ -45,9 +44,9 @@ local function setRunSpeed(character: Model?, speed: number)
 end
 
 local function publish(player: any, data: any)
-	setRunSpeed(player.Character, Levels.stat(data.levels.speed))
-	player:SetAttribute("Speed", math.floor(Levels.stat(data.levels.speed)))
-	player:SetAttribute("Strength", math.floor(Levels.stat(data.levels.strength)))
+	setRunSpeed(player.Character, data.levels.speed.level)
+	player:SetAttribute("Speed", data.levels.speed.level)
+	player:SetAttribute("Strength", data.levels.strength.level)
 end
 
 local function describe(entry: Levels.Entry, rebirths: number)
@@ -56,7 +55,6 @@ local function describe(entry: Levels.Entry, rebirths: number)
 		xp = math.floor(entry.xp),
 		needed = Levels.needed(entry.level),
 		limit = Levels.limit(rebirths),
-		stat = math.floor(Levels.stat(entry)),
 	}
 end
 
@@ -108,7 +106,6 @@ local function apply(player: any, data: any, stat: Levels.Stat, gained: number):
 	local result: any = describe(after, data.rebirths)
 	result.ok = true
 	result.gained = gained
-	result.statGained = Levels.stat(after) - Levels.stat(before)
 	result.levelsGained = levelsGained
 	result.atLimit = after.level >= limit
 	return result
@@ -188,7 +185,7 @@ function LevelService.load(player: any)
 			if character:WaitForChild("Humanoid", 10) then
 				local current = PlayerData.get(player)
 				if current then
-					setRunSpeed(character, Levels.stat(current.levels.speed))
+					setRunSpeed(character, current.levels.speed.level)
 				end
 			end
 		end)
