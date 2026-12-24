@@ -2,9 +2,10 @@
 
     /tmp/bvenv/bin/python assets/blender/komodo_dragon.py --preview     # options in zone6_common.py
 
-A low, heavy lizard: about 1.9 studs at the back and 8.5 long with the tail. The legs sprawl, with elbows and
+A low, heavy lizard: about 1.9 studs at the back and 9 long with the tail. The legs sprawl, with elbows and
 knees out to the sides. Extra bones: Neck2, Jaw, Tongue (tucked inside the mouth, flicked out), Throat (puffs)
-and six tail bones. The coat is made of soft rounded scales; each variant colours some of them differently.
+and six tail bones. The skin is painted with small beads in rings round the body, like a real monitor lizard's, over soft
+mottling, wrinkles and creases.
 
 Clips (24 fps): Idle 72 (tongue flicks), Walk 28 and Run 14 (diagonal pairs, the body bending in an S), Graze 96,
 Startle 33 (rears up and hisses, throat puffed, tail whipping, a small hop), Flee 11, Struggle 24 (twisting,
@@ -15,7 +16,6 @@ from __future__ import annotations
 
 import math
 import os
-import random
 import sys
 
 import bpy  # noqa: F401  (first: it brings mathutils)
@@ -29,8 +29,10 @@ from zone6_common import (BODY, SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mai
 
 FRONT = dict(top=(0.46, 0.98, 1.2), joint=(1.1, 0.68, 1.02), foot=(1.12, 1.02, 0.21), ground=(1.17, 1.2))
 BACK = dict(top=(0.44, -1.08, 1.2), joint=(1.17, -0.74, 1.05), foot=(1.12, -1.2, 0.21), ground=(1.17, -1.02))
-TAIL = [(-1.3, 1.22, 0.5), (-1.9, 1.06, 0.4), (-2.5, 0.84, 0.32), (-3.1, 0.6, 0.25), (-3.7, 0.4, 0.185), (-4.3, 0.25, 0.125), (-4.85, 0.16, 0.065)]
-MOUTH = [(2.5, 1.66), (2.72, 1.575), (3.0, 1.565), (3.3, 1.585), (3.62, 1.6)]  # the lip line: y, z
+TAIL = [(-1.3, 1.12, 0.5), (-1.97, 1.0, 0.42), (-2.64, 0.86, 0.35), (-3.31, 0.64, 0.275), (-3.98, 0.44, 0.205), (-4.65, 0.28, 0.14), (-5.27, 0.17, 0.07)]
+MOUTH = [(2.38, 1.585), (2.52, 1.55), (2.72, 1.555), (3.0, 1.585), (3.3, 1.6), (3.62, 1.61)]  # the lip line: y, z
+EAR = (0.35, 2.27, 1.72)
+FOLDS = ((1.36, 1.36, 0.535), (1.66, 1.45, 0.495), (1.87, 1.51, 0.468), (2.05, 1.555, 0.44))  # skin folds round the neck: y, z, radius
 TONGUE_OUT = 0.6
 
 
@@ -74,11 +76,15 @@ class KomodoDragon(Z.Animal):
 		"Flee": dict(duty=0.36, exc=1.95, lift=0.42, flex=60, wide=0.25, phase={"FL": 0.0, "BR": 0.03, "FR": 0.5, "BL": 0.53}),
 	}
 	VOXEL = 0.028
-	TRIS = 3500
-	LO, HI = (-1.75, -5.15, -0.06), (1.75, 3.95, 2.45)
-	SIZE = ((2.2, 3.3), (8.0, 9.0), (2.0, 2.4))
+	TRIS = 5300
+	TEX_RES = 800
+	MAX_TRIS = 6500
+	LO, HI = (-1.75, -5.6, -0.06), (1.75, 3.95, 2.45)
+	SIZE = ((2.2, 3.3), (8.6, 9.4), (1.8, 2.3))
 	TOE, HEEL, SOLE, SHIFT_MAX = 0.44, -0.27, 0.42, 0.12
-	EYE = dict(r=0.115, sink=0.45, origin=(0.05, 2.74, 1.93), aim=(0.86, 0.42, 0.22), gaze=(0.8, 0.58, 0.08))
+	EYE = dict(r=0.07, sink=0.6, origin=(0.05, 2.76, 1.835), aim=(0.95, 0.16, 0.12), gaze=(0.9, 0.42, 0.06))
+	LID = dict(open=32, low=-42, close=26, low_close=16, angry=14)
+	HEAD_LOOK = (0, 0.05, -0.12, 1.75)
 	NECK = dict(at=(0, 1.8, 1.5), axis=(0, 0.95, 0.3), reach=1.2)
 	SNOUT_Y, SNOUT_MAX, START_AIR = 3.4, 0.2, 0.12
 
@@ -120,9 +126,12 @@ class KomodoDragon(Z.Animal):
 			out.append(Part(name, sdf, k, bones, region, tau=tau))
 		ell = lambda c, r, rot=None: lambda P: sd_ellipsoid(P, c, r, rot)
 		cone = lambda a, b, r1, r2: lambda P: sd_roundcone(P, a, b, r1, r2)
-		add("barrel", ell((0, -0.1, 1.17), (0.74, 1.62, 0.62)), 0, torso_w, "torso")
-		add("chest", ell((0, 0.88, 1.2), (0.64, 0.75, 0.58)), 0.3, torso_w, "torso")
-		add("rump", ell((0, -1.1, 1.2), (0.62, 0.72, 0.57)), 0.3, torso_w, "torso")
+		add("barrel", ell((0, -0.1, 1.19), (0.72, 1.6, 0.58)), 0, torso_w, "torso")
+		for s, sx in SIDES.items():  # heavy sides that sag low
+			add("side" + s, ell((sx * 0.35, -0.15, 0.95), (0.46, 1.1, 0.42)), 0.25, torso_w, "torso")
+			add("shoulder" + s, ell((sx * 0.42, 0.88, 1.3), (0.33, 0.5, 0.34)), 0.18, torso_w, "torso")
+		add("chest", ell((0, 0.88, 1.2), (0.62, 0.75, 0.56)), 0.25, torso_w, "torso")
+		add("rump", ell((0, -1.1, 1.2), (0.6, 0.75, 0.55)), 0.3, torso_w, "torso")
 		pts = np.array([(0, y, z) for y, z, _ in TAIL])
 		rad = np.array([r for _, _, r in TAIL])
 
@@ -135,20 +144,25 @@ class KomodoDragon(Z.Animal):
 			for i in range(4):
 				w[f"Tail{i + 2}"] = c[i] - c[i + 1]
 			return w
-		add("tail", lambda P: sd_polyline(P, pts, rad, 1.0)[0], 0.25, tail_w, "tail")
-		add("neck", cone((0, 1.05, 1.28), (0, 2.35, 1.72), 0.54, 0.36), 0.2, neck_w, "neck")
-		add("throat", ell((0, 1.95, 1.33), (0.34, 0.6, 0.3)), 0.16, throat_w, "neck")
-		for y, z, r in ((1.42, 1.38, 0.52), (1.68, 1.46, 0.485), (1.94, 1.55, 0.45)):  # skin folds
-			add("fold", ell((0, y, z), (r, 0.085, r), Z.rot_x(18)), 0.1, throat_w, "neck")
-		# Head: a flat wedge with brows, blunt nose, and a jaw under a long lip line.
-		add("skull", ell((0, 2.55, 1.84), (0.42, 0.5, 0.33)), 0.15, head_w, "head")
+		
+		def tail(P):  # flattened from side to side towards the tip, with a low keel on top
+			c = 1 - 0.42 * smoothstep(-1.3, -3.2, P[:, 1])
+			return c * sd_polyline(P / np.stack([c, 0 * c + 1, 0 * c + 1], 1), pts, rad, 1.0)[0]
+		add("tail", tail, 0.25, tail_w, "tail")
+		add("neck", cone((0, 1.05, 1.27), (0, 2.35, 1.66), 0.56, 0.38), 0.2, neck_w, "neck")
+		add("throat", ell((0, 1.9, 1.29), (0.36, 0.62, 0.3)), 0.16, throat_w, "neck")
+		for y, z, r in FOLDS:
+			add("fold", ell((0, y, z), (r, 0.085, r), Z.rot_x(18)), 0.12, throat_w, "neck")
+		# Head: a long flat-topped wedge with a blunt round snout; the jaw closes flush under a long lip line.
+		wedge = lambda a, b, r1, r2, sx, sz: (lambda q: lambda P: sd_roundcone(P * q, np.array(a) * q, np.array(b) * q, r1, r2))(np.array([sx, 1, sz]))
+		add("skull", ell((0, 2.48, 1.79), (0.36, 0.5, 0.25)), 0.12, head_w, "head")
+		add("snout", wedge((0, 2.66, 1.77), (0, 3.4, 1.71), 0.27, 0.185, 0.82, 1.2), 0.12, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ell((sx * 0.25, 2.42, 1.7), (0.23, 0.36, 0.25)), 0.12, head_w, "head")
-			add("brow" + s, ell((sx * 0.27, 2.72, 2.06), (0.13, 0.27, 0.085), Z.rot_y(sx * 18)), 0.07, const_w(Head=1), "head")
-		add("snout", ell((0, 2.98, 1.76), (0.33, 0.62, 0.21)), 0.14, head_w, "head")
-		add("tip", ell((0, 3.38, 1.71), (0.235, 0.24, 0.155)), 0.1, head_w, "head")
-		add("jaw", ell((0, 2.9, 1.5), (0.31, 0.66, 0.13)), 0.035, head_w, "jaw")
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.27, 0.215, 0.16)), ("B", BACK, "Hips", (0.34, 0.24, 0.165))):
+			add("jowl" + s, ell((sx * 0.235, 2.42, 1.62), (0.165, 0.32, 0.2)), 0.1, head_w, "head")
+			add("brow" + s, cone((sx * 0.275, 2.56, 1.955), (sx * 0.215, 3.0, 1.89), 0.07, 0.045), 0.07, const_w(Head=1), "head")
+			add("nose" + s, ell((sx * 0.115, 3.36, 1.8), (0.085, 0.13, 0.07)), 0.07, const_w(Head=1), "head")
+		add("jaw", wedge((0, 2.48, 1.5), (0, 3.375, 1.535), 0.27, 0.178, 0.82, 1.55), 0.045, head_w, "jaw")
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.31, 0.225, 0.165)), ("B", BACK, "Hips", (0.4, 0.25, 0.17))):
 			for s, sx in SIDES.items():
 				n = f"Leg{fb}{s}_"
 				a, b, c = ((sx * q[0], q[1], q[2]) for q in (L["top"], L["joint"], L["foot"]))
@@ -160,6 +174,8 @@ class KomodoDragon(Z.Animal):
 					wl = 0.5 * np.clip((t - 0.75) / 0.25, 0, 1)
 					return {par: wp, n + "Upper": 1 - wp - wl, n + "Lower": wl}
 				add("upper" + fb + s, cone(a, b, r[0], r[1]), 0.17, upper_w, "leg")
+				m = tuple(np.array(b) * 0.68 + np.array(c) * 0.32)  # the bulge of the forearm or calf
+				add("muscle" + fb + s, ell(m, (r[1] * 1.06, r[1] * 1.1, 0.3)), 0.1, Z.chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.25, bottom=0.25), "leg")
 				add("lower" + fb + s, cone(b, c, r[1], r[2]), 0.05, Z.chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.25, bottom=0.25), "leg")
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.34, 0.2, P[:, 2])))(n)
 				x0, y0 = sx * g[0], g[1] - 0.06
@@ -167,8 +183,8 @@ class KomodoDragon(Z.Animal):
 				for i, (deg, far) in enumerate(((-28, 0.3), (0, 0.36), (28, 0.33), (58, 0.26))):  # toes fan outwards
 					dx, dy = sx * math.sin(math.radians(deg)), math.cos(math.radians(deg))
 					e = (x0 + dx * far, y0 + dy * far, 0.08)
-					add(f"toe{fb}{s}{i}", cone((x0 + dx * 0.1, y0 + dy * 0.1, 0.11), e, 0.085, 0.07), 0.03, w, "foot")
-					add(f"claw{fb}{s}{i}", cone((e[0] + dx * 0.03, e[1] + dy * 0.03, 0.09), (e[0] + dx * 0.16, e[1] + dy * 0.16, 0.035), 0.048, 0.016), 0.012, w, "claw")
+					add(f"toe{fb}{s}{i}", cone((x0 + dx * 0.1, y0 + dy * 0.1, 0.11), e, 0.08, 0.06), 0.025, w, "foot")
+					add(f"claw{fb}{s}{i}", cone((e[0] + dx * 0.03, e[1] + dy * 0.03, 0.09), (e[0] + dx * 0.19, e[1] + dy * 0.19, 0.03), 0.046, 0.013), 0.012, w, "claw")
 		# Not part of the skin: its own little mesh inside the mouth. It claims its own points outright.
 		add("tongue", lambda P: np.where(self.tongue_sdf(P) < 0.02, -9.0, 9.0), 0, const_w(Tongue=1), "tongue")
 		return out
@@ -219,50 +235,72 @@ class KomodoDragon(Z.Animal):
 
 	def uv_scale(self, c):
 		if c[1] > 2.35:
-			return 1.75
+			return 1.9
 		return 1.3 if c[2] < 0.3 and c[1] > -1.6 else 1.0
 
 	# -- coat --
 	COATS = {
-		"Grey": dict(base=rgb(152, 144, 134), back=rgb(124, 116, 110), band=rgb(92, 84, 84), belly=rgb(214, 202, 186), face=rgb(176, 160, 146), fleck=rgb(196, 188, 176), flecks=0.05,
-			claw=rgb(58, 52, 54), iris=rgb(196, 132, 56), tongue=rgb(238, 196, 96)),
-		"Olive": dict(base=rgb(128, 152, 76), back=rgb(94, 124, 62), band=rgb(62, 92, 56), belly=rgb(228, 222, 150), face=rgb(158, 172, 82), fleck=rgb(196, 206, 104), flecks=0.12,
-			claw=rgb(54, 52, 42), iris=rgb(236, 176, 50), tongue=rgb(232, 112, 118)),
-		"Sand": dict(base=rgb(230, 186, 112), back=rgb(214, 158, 86), band=rgb(172, 102, 58), belly=rgb(252, 236, 196), face=rgb(240, 204, 134), fleck=rgb(250, 222, 158), flecks=0.08,
-			claw=rgb(92, 62, 46), iris=rgb(140, 176, 70), tongue=rgb(222, 96, 108)),
-		"Black": dict(base=rgb(66, 64, 74), back=rgb(52, 50, 60), band=rgb(40, 38, 48), belly=rgb(122, 114, 110), face=rgb(78, 74, 82), fleck=rgb(246, 204, 70), flecks=0.24,
-			claw=rgb(28, 26, 32), iris=rgb(250, 196, 50), tongue=rgb(248, 206, 80)),
+		"Grey": dict(base=rgb(128, 118, 106), back=rgb(104, 96, 88), band=rgb(82, 75, 71), belly=rgb(178, 166, 148), face=rgb(144, 131, 115), warm=rgb(150, 124, 98), fleck=rgb(172, 160, 142), flecks=0.012,
+			claw=rgb(50, 45, 45), iris=rgb(92, 58, 34), tongue=rgb(232, 196, 120)),
+		"Olive": dict(base=rgb(112, 120, 76), back=rgb(84, 96, 62), band=rgb(62, 74, 52), belly=rgb(190, 184, 132), face=rgb(134, 138, 86), warm=rgb(146, 136, 80), fleck=rgb(172, 172, 104), flecks=0.025,
+			claw=rgb(48, 46, 38), iris=rgb(104, 70, 34), tongue=rgb(226, 140, 124)),
+		"Sand": dict(base=rgb(196, 160, 108), back=rgb(176, 134, 84), band=rgb(142, 98, 62), belly=rgb(232, 212, 172), face=rgb(208, 176, 124), warm=rgb(204, 146, 92), fleck=rgb(226, 200, 150), flecks=0.02,
+			claw=rgb(80, 58, 46), iris=rgb(104, 64, 34), tongue=rgb(224, 128, 118)),
+		"Black": dict(base=rgb(68, 65, 67), back=rgb(54, 51, 55), band=rgb(42, 40, 44), belly=rgb(116, 109, 102), face=rgb(80, 76, 75), warm=rgb(86, 78, 70), fleck=rgb(198, 170, 88), flecks=0.1,
+			claw=rgb(28, 26, 30), iris=rgb(110, 74, 34), tongue=rgb(236, 200, 104)),
 	}
 
-	def scales(self, P, region):
-		"""Rounded scales: for each point how deep in the groove between them it is, and its scale's random number."""
+	def beads(self, P, region):
+		"""The skin's small scales, in rings round the body, tail, head and legs. For each point: how deep it lies in
+		the groove round its scale (0..1), and the scale's random number."""
 		key = len(P)
-		cache = self.__dict__.setdefault("_scales", {})
+		cache = self.__dict__.setdefault("_beads", {})
 		if key in cache:
 			return cache[key]
-		rng = random.Random(5)
-		order = list(range(len(P)))
-		rng.shuffle(order)
-		small = np.isin(region, ["head", "jaw", "foot", "claw"])
-		size = np.where(small, 0.105, np.where(region == "leg", 0.15, np.where(region == "tail", 0.12 + 0.09 * smoothstep(-4.6, -1.6, P[:, 1]), 0.2)))
-		C, G = np.zeros((2600, 3)), np.zeros(2600)
-		n = 0
-		for i in order[:14000]:
-			if n < 2600 and not (n and (_len(C[:n] - P[i]) < 0.86 * np.maximum(G[:n], size[i])).any()):
-				C[n], G[n] = P[i], size[i]
-				n += 1
-		C, G = C[:n].astype(np.float32), G[:n].astype(np.float32)
-		groove, cell = np.zeros(len(P)), np.zeros(len(P), int)
-		for a in range(0, len(P), 8000):
-			q = P[a:a + 8000].astype(np.float32)
-			D2 = np.maximum((q ** 2).sum(1)[:, None] + (C ** 2).sum(1)[None] - 2 * q @ C.T, 0)
-			two = np.argpartition(D2, 2, axis=1)[:, :2]
-			d = np.sqrt(np.take_along_axis(D2, two, 1))
-			j = np.argmin(d, 1)
-			i = np.arange(len(q))
-			cell[a:a + 8000] = two[i, j]
-			groove[a:a + 8000] = smoothstep(0.42, 0.08, np.abs(d[:, 0] - d[:, 1]) / G[two[i, j]])
-		cache[key] = groove, np.random.default_rng(3).random(n)[cell], C[cell]
+		x, y, z = P[:, 0], P[:, 1], P[:, 2]
+		is_head = np.isin(region, ["head", "jaw"])
+		# Body axis: height and scales round it, along y. The rings get finer towards the tail tip.
+		ty = [t[0] for t in TAIL][::-1]
+		ax_y = ty + [-0.5, 0.8, 1.3, 2.0, 2.5, 3.2, 3.7]
+		ax_z = [t[1] for t in TAIL][::-1] + [1.18, 1.22, 1.33, 1.52, 1.62, 1.64, 1.64]
+		ring = [2 * math.pi * t[2] * 0.85 for t in TAIL][::-1] + [4.1, 3.9, 3.6, 3.1, 2.1, 1.7, 1.5]
+		tab = np.linspace(-5.6, 4.2, 2000)
+		around = np.where(is_head, 44, np.where(region == "tail", 44, 60))
+		at = np.concatenate([[0], np.cumsum(1 / (np.interp((tab[1:] + tab[:-1]) / 2, ax_y, ring) / 52 + 0.004)) * (tab[1] - tab[0])])
+		qz = z - np.interp(y, ax_y, ax_z)
+		front = np.maximum(y - 3.25, 0)  # over the snout the rings close like a dome
+		yy = np.where(front > 0, 3.25 + 0.3 * np.arctan2(front, np.hypot(x, qz)), y)
+		u, v = np.interp(yy, tab, at), np.arctan2(x, qz) / TAU * around
+		clear = np.ones(key)
+		for fb, L in (("F", FRONT), ("B", BACK)):
+			near = (region == "leg") & ((y > 0) == (fb == "F"))
+			q = P[near].copy()
+			q[:, 0] = np.abs(q[:, 0])
+			a, b, c = (np.array(L[k], float) for k in ("top", "joint", "foot"))
+			t1, t2 = seg_t(q, a, b), seg_t(q, b, c)
+			d1, d2 = _len(q - a - t1[:, None] * (b - a)), _len(q - b - t2[:, None] * (c - b))
+			low = d2 < d1
+			o = np.where(low[:, None], b + t2[:, None] * (c - b), a + t1[:, None] * (b - a))
+			along = np.where(low, np.linalg.norm(b - a) + t2 * np.linalg.norm(c - b), t1 * np.linalg.norm(b - a))
+			e = q - o
+			axis = np.where(low[:, None], (c - b) / np.linalg.norm(c - b), (b - a) / np.linalg.norm(b - a))
+			clear[near] = smoothstep(0.1, 0.2, _len(e - np.sum(e * axis, 1)[:, None] * axis))  # the rings close up on the elbow
+			u[near] = along / 0.062
+			v[near] = np.where(low, np.arctan2(e[:, 1], e[:, 0]), np.arctan2(e[:, 1], e[:, 2])) / TAU * 22
+		foot = np.isin(region, ["foot", "claw"])
+		u[foot], v[foot] = y[foot] / 0.05, x[foot] / 0.055
+		wob = 0.35 * (Z.noise3(P * 9) - 0.5)
+		u, v = u + wob, v + 0.35 * (Z.noise3(P * 9 + 20) - 0.5)
+		best, row, col = np.full(key, 9.0), np.zeros(key, int), np.zeros(key, int)
+		for k in (-1, 0, 1):
+			i = np.floor(u).astype(int) + k
+			w = v - 0.5 * (i & 1)
+			j = np.floor(w).astype(int)
+			d = np.hypot(u - i - 0.5, w - j - 0.5)
+			near = d < best
+			best, row, col = np.where(near, d, best), np.where(near, i, row), np.where(near, j, col)
+		luck = np.random.default_rng(3).random((64, 64))[row & 63, col & 63]
+		cache[key] = clear * smoothstep(0.32, 0.62, best), np.where(clear > 0.9, luck, 0.5)
 		return cache[key]
 
 	def paint(self, P, N, region, variant):
@@ -270,50 +308,72 @@ class KomodoDragon(Z.Animal):
 		x, y, z = P[:, 0], P[:, 1], P[:, 2]
 		ax, nz = np.abs(x), N[:, 2]
 		is_head = np.isin(region, ["head", "jaw"])
-		is_leg = np.isin(region, ["leg", "foot", "claw"])
 		is_tail = region == "tail"
-		groove, luck, centre = self.scales(P, region)
+		groove, luck = self.beads(P, region)
 		soft = lambda c, r, e=0.3: smoothstep(1 + e, 1 - e, _len((P - np.array(c)) / np.array(r)))
+		blotch, cloud, fine = Z.noise3(P * 1.7 + 7), Z.noise3(P * 4.3 + 31), Z.noise3(P * 13)
 		col = np.tile(C["base"], (len(P), 1))
-		col = mix(col, C["back"], 0.75 * smoothstep(0.1, 0.85, nz) * ~is_head)
-		# Broad cross bands, whole scales at a time, fading down the sides; rings round the tail and legs.
-		cy, cz = centre[:, 1], centre[:, 2]
-		wave = np.sin(cy * 5.6 + 0.5 * np.sin(cz * 4) + 0.6 * np.abs(centre[:, 0]))
-		band = smoothstep(0.15, 0.6, wave) * smoothstep(0.75, 1.25, cz) * ~is_leg * ~is_head
-		band = np.where(is_tail, smoothstep(0.1, 0.55, np.sin(cy * 6.5)) * smoothstep(-0.7, 0.1, nz), band)
-		band = np.where(region == "leg", 0.6 * smoothstep(0.3, 0.7, np.sin(cz * 11 + cy * 3)) * smoothstep(-0.5, 0.2, nz), band)
-		col = mix(col, C["band"], 0.75 * band)
-		col = mix(col, C["face"], 0.7 * is_head)
-		col = mix(col, C["band"], 0.45 * is_head * smoothstep(0.6, 0.95, nz) * smoothstep(3.1, 2.6, y))
-		# Pale underside, soft along the edge.
-		low = np.select([is_tail, region == "neck", is_head], [smoothstep(-0.25, -0.75, nz), smoothstep(-0.05, -0.6, nz), smoothstep(-0.2, -0.65, nz)], smoothstep(-0.2, -0.7, nz))
-		low = low * ~np.isin(region, ["foot", "claw"]) * np.where(region == "leg", 0.6, 1.0)
-		col = mix(col, C["belly"], 0.9 * low)
-		# Each scale a touch lighter or darker, a few in the fleck colour, soft grooves between.
-		col = col * (0.95 + 0.1 * luck)[:, None]
-		fleck = (luck > 1 - C["flecks"]) * (1 - low) * np.where(is_head, 0.6, 1.0)
-		col = mix(col, C["fleck"], 0.9 * fleck * smoothstep(0.9, 0.4, groove))
-		col = col * (1 - 0.13 * groove)[:, None]
-		col = col * (0.94 + 0.08 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz))[:, None]
-		for fy in (1.55, 1.81, 2.07):  # shade between the neck folds
-			dy = y + 0.33 * (1.5 - z)
-			col = mix(col, col * 0.72, 0.6 * smoothstep(0.07, 0.0, np.abs(dy - fy)) * (region == "neck"))
-		# Mouth line, nostrils, a dark mask round the eyes.
-		mouth = smoothstep(0.03, 0.013, np.abs(z - lip(y))) * smoothstep(2.46, 2.56, y) * is_head
-		col = mix(col, C["band"] * 0.5, 0.92 * mouth)
-		inside = smoothstep(0.014, 0.006, np.abs(z - lip(y))) * smoothstep(2.56, 2.66, y) * is_head  # stretches open with the jaw
-		col = mix(col, rgb(118, 40, 50), 0.8 * inside)
+		col = mix(col, C["back"], 0.8 * smoothstep(-0.1, 0.8, nz + 0.6 * (cloud - 0.5)) * ~is_head)
+		col = mix(col, C["face"], 0.75 * is_head)
+		col = mix(col, C["warm"], 0.55 * smoothstep(0.5, 0.75, cloud) * smoothstep(0.9, 0.2, nz))
+		# Faint, broken cross bands and mottling.
+		wave = np.sin(y * 5.2 + 3.0 * (blotch - 0.5) + 0.4 * np.sin(4 * z))
+		band = smoothstep(0.1, 0.8, wave + 1.2 * (cloud - 0.5)) * smoothstep(-0.5, 0.3, nz) * ~is_head
+		col = mix(col, C["band"], 0.42 * band)
+		col = mix(col, C["band"], 0.45 * smoothstep(0.58, 0.8, 0.6 * cloud + 0.4 * fine) * smoothstep(-0.6, 0.1, nz))
+		col = mix(col, C["band"], 0.35 * is_head * smoothstep(0.55, 0.95, nz) * smoothstep(3.2, 2.7, y))
+		col = mix(col, C["band"], 0.3 * smoothstep(0.55, 0.1, z) * np.isin(region, ["leg", "foot"]))
+		# Pale underside, dusty and uneven at the edge.
+		low = smoothstep(-0.15, -0.7, nz + 0.35 * (cloud - 0.5)) * np.where(is_tail, 0.6, np.where(np.isin(region, ["leg"]), 0.5, 0.85)) * ~np.isin(region, ["foot", "claw"])
+		col = mix(col, C["belly"], low)
+		# Beads: each a touch lighter or darker, rounded by the dark groove round it.
+		fleck = (luck > 1 - C["flecks"] * (0.3 + 1.4 * smoothstep(0.35, 0.65, blotch))) * (1 - low) * smoothstep(1.0, 0.3, groove) * np.where(is_head, 0.45, 1.0)
+		col = mix(col, C["fleck"], 0.65 * fleck)
+		col = col * (1.04 + 0.1 * (luck - 0.5) - 0.17 * groove)[:, None]
+		# Wrinkles across the neck, the sides, the elbows and knees.
+		def crease(at, gap, strength):
+			w = np.abs(((at + 0.35 * (cloud - 0.5)) / gap) % 1.0 - 0.5) * 2
+			return strength * smoothstep(0.8, 1.0, w) * smoothstep(0.3, 0.55, fine * 0.4 + blotch * 0.6 + 0.12)
+		lean = y + 0.33 * (z - 1.5)
+		wr = crease(lean, 0.115, 0.3) * (region == "neck")
+		wr = np.maximum(wr, crease(y + 0.25 * z, 0.21, 0.16) * (region == "torso") * smoothstep(1.35, 1.0, z))
+		for L in (FRONT, BACK):
+			j = np.array(L["joint"])
+			d = _len(np.stack([ax, y, z], 1) - j)
+			wr = np.maximum(wr, crease(z + 0.4 * y, 0.085, 0.3) * (region == "leg") * smoothstep(0.42, 0.25, d))
+			wr = np.maximum(wr, crease(z, 0.07, 0.28) * np.isin(region, ["leg", "foot"]) * smoothstep(0.5, 0.36, z) * smoothstep(0.16, 0.24, z))
+		for (y0, z0, _), (y1, z1, _) in zip(FOLDS, FOLDS[1:]):
+			dy = y + 0.33 * (z - (z0 + z1) / 2) - (y0 + y1) / 2
+			wr = np.maximum(wr, 0.2 * smoothstep(0.06, 0.0, np.abs(dy)) * (0.4 + blotch) * (region == "neck"))
+		col = col * (1 - wr)[:, None]
+		if not hasattr(self, "_dark") or len(self._dark) != len(P):
+			self._dark = self.occlusion(P, N)
+		col = col * (1 - np.where(region == "neck", 0.26, 0.42) * self._dark)[:, None]
+		col = col * (0.96 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.07 * smoothstep(0.0, -0.8, nz))[:, None]
+		# The long lip line with pale lip scales along it, nostrils, ears and the skin round the eyes.
+		dz = z - lip(y)
+		lips = is_head * smoothstep(2.4, 2.6, y)
+		col = mix(col, C["belly"], 0.3 * lips * smoothstep(0.1, 0.05, np.abs(dz)))
+		bars = smoothstep(0.8, 1.0, np.abs((y / 0.085) % 1.0 - 0.5) * 2)
+		col = col * (1 - 0.16 * bars * lips * smoothstep(0.09, 0.07, np.abs(dz)))[:, None]
+		mouth = smoothstep(0.02, 0.007, np.abs(dz)) * smoothstep(2.36, 2.46, y) * is_head
+		col = mix(col, C["band"] * 0.4, 0.9 * mouth)
+		inside = smoothstep(0.011, 0.005, np.abs(dz)) * smoothstep(2.5, 2.6, y) * is_head  # stretches open with the jaw
+		col = mix(col, rgb(104, 44, 48), 0.45 * inside)
 		for sx in (-1, 1):
-			p = self.march((sx * 0.05, 3.4, 1.77), (sx * 0.6, 0.55, 0.35))
-			col = mix(col, C["band"] * 0.45, soft(p, (0.036, 0.05, 0.03)) * is_head)
+			p = self.march((sx * 0.05, 3.36, 1.76), (sx * 0.8, 0.42, 0.3))
+			col = mix(col, col * 0.7, soft(p, (0.075, 0.085, 0.06)) * is_head)
+			col = mix(col, C["band"] * 0.25, soft(p, (0.038, 0.048, 0.026)) * is_head)
+			col = mix(col, C["band"] * 0.32, soft((sx * EAR[0], *EAR[1:]), (0.12, 0.042, 0.068), 0.25))
 		for e in self.eyes.values():
-			col = mix(col, C["band"] * 0.75, 0.75 * soft(e["c"], (0.15, 0.17, 0.15), 0.15) * is_head)
+			col = mix(col, C["band"] * 0.7, 0.6 * soft(e["c"], (0.12, 0.13, 0.105), 0.3) * is_head)
 		claw = region == "claw"
-		col = np.where(claw[:, None], C["claw"] * (0.9 + 0.35 * smoothstep(0.0, 0.8, nz))[:, None], col)
-		return np.where((region == "tongue")[:, None], C["tongue"] * (1 - 0.35 * smoothstep(3.2, 3.42, y))[:, None], col)
+		col = np.where(claw[:, None], C["claw"] * (0.85 + 0.4 * smoothstep(0.0, 0.8, nz))[:, None], col)
+		col = np.where((region == "tongue")[:, None], C["tongue"] * (1 - 0.35 * smoothstep(3.2, 3.42, y))[:, None], col)
+		return np.round(col * 127) / 127  # keeps the PNG inside the .glb small
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=27, ring=54, lid=0.8)
+		return dict(iris=self.COATS[variant]["iris"], pupil=32, ring=66, lid=0.8)
 
 	# -- clips --
 	def body_basis(self, clip, t):

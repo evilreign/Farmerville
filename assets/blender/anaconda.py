@@ -40,12 +40,14 @@ S_BACK = -np.concatenate([[0], np.cumsum([n for _, n in BACK])])
 S_HEAD, S_TIP = float(S_FWD[-1]), float(S_BACK[-1])
 S_LIFT = 1.95  # in front of this the neck leaves the ground
 DS = 0.025
+LIPS_SHUT = 4.6  # degrees the jaw closes in the clips: it is modelled a little open
+ROW = 9.0  # degrees round the body from one row of scales to the next
 TONGUE = 4  # vertex kind, next to those of zone6_common
 
-RADIUS = [(-5.2, 0.05), (-4.75, 0.15), (-4.0, 0.29), (-3.0, 0.43), (-1.8, 0.55), (-0.5, 0.605), (0.8, 0.59), (2.0, 0.5), (3.2, 0.4), (4.2, 0.345), (4.85, 0.34)]
+RADIUS = [(-5.2, 0.05), (-4.75, 0.15), (-4.0, 0.29), (-3.0, 0.43), (-1.8, 0.565), (-0.5, 0.635), (0.8, 0.62), (2.0, 0.515), (3.2, 0.385), (4.2, 0.31), (4.85, 0.29)]
 Z_HEAD = 1.72
 HEAD_Y = 4.0  # the Head joint
-SLOT_Z, SLOT_Y = -0.125, 0.3  # the mouth: height and back end, from the Head joint
+SLOT_Z, SLOT_Y = -0.095, 0.2  # the mouth: height and back end, from the Head joint
 
 # Winding track of each gait: heading (radians) alpha * sin(2 pi s / wave), s along the track.
 TRACKS = {"Walk": (0.82, 5.4), "Run": (0.86, 5.8), "Flee": (0.84, 6.4)}
@@ -93,12 +95,16 @@ class Anaconda(Z.Animal):
 	LEGS = {}
 	symmetric = False
 	VOXEL = 0.028
-	TRIS = 3500
+	TRIS = 5000
+	MAX_TRIS = 6500
+	TEX_RES = 1024
 	SIZE = ((1.6, 3.1), (8.8, 10.6), (1.8, 2.4))
 	LO, HI = (-1.7, -5.6, -0.06), (1.7, 5.5, 2.35)
 	START_AIR = 0
 	SNOUT_Y, SNOUT_MAX = HEAD_Y + 0.95, 0.25
-	EYE = dict(r=0.135, sink=0.3, origin=(0.05, HEAD_Y + 0.5, Z_HEAD + 0.1), aim=(0.8, 0.42, 0.42), gaze=(0.76, 0.64, 0.1))
+	EYE = dict(r=0.075, sink=0.7, origin=(0.05, HEAD_Y + 0.7, Z_HEAD + 0.03), aim=(0.86, 0.3, 0.42), gaze=(0.88, 0.45, 0.14))
+	LID = dict(open=44, low=-50, close=36, low_close=22, angry=14)
+	HEAD_LOOK = (0, -0.25, -0.12, 1.6)
 
 	def __init__(self, voxel_scale=1.0):
 		self.rest_pts, self.rest_s = self.rest_curve()
@@ -244,17 +250,18 @@ class Anaconda(Z.Animal):
 			n = 0.5 * smoothstep(0.12, -0.12, y)
 			return {"Head": 1 - j - n * (1 - j), "Jaw": j, "Neck4": n * (1 - j)}
 		out = [Part("body", lambda P: sd_polyline(P, c, rad, margin=1.0)[0], 0, body_w, "body", tau=0.03)]
-		H = lambda x, y, z: (x, h[1] + y, h[2] + z)
+		H = lambda x, y, z: np.array((x, h[1] + y, h[2] + z))
 		ell = lambda c, r, rot=None: lambda P: sd_ellipsoid(P, c, r, rot)
 
 		def add(name, sdf, k, region="head"):
 			out.append(Part(name, sdf, k, head_w, region, tau=0.02))
-		add("skull", ell(H(0, 0.36, 0.02), (0.44, 0.5, 0.33)), 0.2)
+		# A long flat wedge: jaw muscles at the back, a blunt snout, the eyes set high and well forward.
+		add("skull", ell(H(0, 0.36, 0.0), (0.34, 0.58, 0.225)), 0.16)
 		for sx in (-1, 1):
-			add(f"cheek{sx}", ell(H(sx * 0.25, 0.27, -0.06), (0.25, 0.36, 0.24)), 0.12)
-			add(f"brow{sx}", ell(H(sx * 0.25, 0.53, 0.19), (0.17, 0.27, 0.13), rot_z(sx * 14)), 0.1)
-		add("snout", lambda P: sd_roundcone(P * np.array([0.72, 1, 1]), H(0, 0.55, 0.0), H(0, 0.93, -0.03), 0.25, 0.19), 0.16)
-		add("jaw", ell(H(0, 0.62, -0.2), (0.32, 0.5, 0.135)), 0.08)
+			add(f"cheek{sx}", ell(H(sx * 0.2, 0.2, -0.05), (0.19, 0.36, 0.19), rot_z(sx * 6)), 0.12)
+			add(f"brow{sx}", ell(H(sx * 0.175, 0.7, 0.115), (0.075, 0.2, 0.05), rot_z(sx * 12)), 0.07)
+		add("snout", lambda P: sd_roundcone(P * np.array([0.78, 1, 1.12]), H(0, 0.55, 0.0) * np.array([1, 1, 1.12]), H(0, 1.02, -0.02) * np.array([1, 1, 1.12]), 0.215, 0.15), 0.1)
+		add("jaw", ell(H(0, 0.55, -0.155), (0.27, 0.6, 0.1)), 0.06)
 		return out
 
 	def sdf(self, P):
@@ -264,13 +271,18 @@ class Anaconda(Z.Animal):
 			d = v if d is None else Z.smin(d, v, p.k)
 		h = self.center[0][-1]
 		y, z = P[:, 1] - h[1], P[:, 2] - h[2]
-		d = np.maximum(d, -np.maximum(np.abs(z - self.slot(y)) - 0.025, SLOT_Y - y))
+		d = np.maximum(d, -np.maximum(np.abs(z - self.slot(y)) - self.gape(y), SLOT_Y - y))
 		return np.maximum(d, -P[:, 2])
 
 	@staticmethod
 	def slot(y):
-		"""Height of the mouth: it curls up into a smile at the corners."""
-		return SLOT_Z + 0.07 * smoothstep(0.62, SLOT_Y, y)
+		"""Height of the mouth: a long, nearly straight line that dips under the eye."""
+		return SLOT_Z - 0.022 * np.exp(-((y - 0.42) / 0.2) ** 2) + 0.012 * smoothstep(0.8, 1.1, y)
+
+	@staticmethod
+	def gape(y):
+		"""Half the gap between the lips in the rest pose, widening to the front."""
+		return 0.016 + 0.028 * np.maximum(y - SLOT_Y, 0)
 
 	def tongue_mesh(self):
 		h = self.center[0][-1]
@@ -325,64 +337,114 @@ class Anaconda(Z.Animal):
 
 	# -- coat --
 	COATS = {
-		"Green": dict(coat=rgb(128, 146, 66), back=rgb(98, 120, 54), belly=rgb(228, 214, 132), mark=rgb(44, 50, 38), side=rgb(226, 188, 70), iris=rgb(232, 176, 52)),
-		"Yellow": dict(coat=rgb(246, 204, 72), back=rgb(232, 176, 48), belly=rgb(255, 240, 180), mark=rgb(70, 50, 40), side=rgb(255, 234, 140), iris=rgb(116, 176, 92)),
-		"Red": dict(coat=rgb(190, 92, 56), back=rgb(158, 68, 44), belly=rgb(246, 206, 160), mark=rgb(76, 34, 34), side=rgb(238, 156, 84), iris=rgb(240, 190, 70)),
-		"White": dict(coat=rgb(250, 242, 226), back=rgb(246, 230, 206), belly=rgb(255, 250, 242), mark=rgb(230, 164, 78), side=rgb(255, 236, 190), iris=rgb(226, 74, 92), lash=rgb(214, 150, 110), pupil=rgb(120, 24, 44)),
+		"Green": dict(coat=rgb(112, 116, 60), back=rgb(84, 92, 48), belly=rgb(214, 198, 128), mark=rgb(34, 34, 28), side=rgb(206, 166, 62), stripe=rgb(216, 140, 52), iris=rgb(178, 134, 58)),
+		"Yellow": dict(coat=rgb(208, 172, 74), back=rgb(186, 146, 56), belly=rgb(242, 222, 156), mark=rgb(48, 36, 28), side=rgb(250, 222, 118), stripe=rgb(236, 196, 92), iris=rgb(190, 146, 60)),
+		"Red": dict(coat=rgb(160, 86, 54), back=rgb(130, 62, 42), belly=rgb(228, 188, 144), mark=rgb(56, 28, 26), side=rgb(220, 146, 82), stripe=rgb(232, 160, 90), iris=rgb(206, 140, 62)),
+		"White": dict(coat=rgb(244, 232, 208), back=rgb(240, 218, 182), belly=rgb(252, 246, 236), mark=rgb(226, 162, 82), side=rgb(250, 226, 164), stripe=rgb(250, 214, 140), iris=rgb(212, 92, 96), lash=rgb(206, 158, 128), pupil=rgb(120, 24, 44), groove=0.17),
 	}
+
+	def skin_map(self, P, N):
+		"""What all colours share: place on the body, scale lattice, noise and creases."""
+		key = len(P)
+		cache = self.__dict__.setdefault("_skin", {})
+		if key in cache:
+			return cache[key]
+		h = self.center[0][-1]
+		s, side, up = self.along(P)
+		x, y, z = P[:, 0], P[:, 1] - h[1], P[:, 2] - h[2]
+		head = y > -0.05
+		q = np.linspace(S_TIP - 0.5, S_HEAD, 900)
+		ang = np.where(head, np.degrees(np.arctan2(np.abs(x), z + 0.05)), np.degrees(np.arctan2(np.abs(side), up)))  # 0 back, 180 belly
+		sgn = np.where(np.where(head, x, side) > 0, 1.0, 0.0)
+		# Scales keep their shape as the body thins: their length follows the radius.
+		length = np.maximum(radius(q), 0.09) * math.radians(ROW) * 1.35
+		turns = np.concatenate([[0], np.cumsum((q[1] - q[0]) / length[1:])])
+		b = np.where(head, y / 0.062 + 0.5, np.interp(s, q, turns))
+		a = ang / np.where(head, 13.0, ROW)
+		u, v = a + b, b - a
+		cu, cv = np.floor(u) + 0.5, np.floor(v) + 0.5
+		edge = np.minimum(0.5 - np.abs(u - cu), 0.5 - np.abs(v - cv))  # 0 in the groove, 0.5 in the middle
+		luck = Z.noise3(np.stack([cu * 7.31 + 0.5, cv * 5.77 + 0.5, 20 * sgn + 0.5], 1))
+		bc, ac = (cu + cv) / 2, (cu - cv) / 2
+		free = b - bc  # the scale's free end points to the tail
+		sc = np.where(head, s, np.interp(bc, turns, q))
+		cache[key] = dict(s=s, ang=ang, sgn=sgn, x=x, y=y, z=z, head=head, edge=edge, free=free, luck=luck, sc=sc, ac=ac * ROW,
+			big=Z.noise3(P * 1.7 + 9), mid=Z.noise3(P * 5.0 + 3), crease=self.occlusion(P, N))
+		return cache[key]
 
 	def paint(self, P, N, region, variant):
 		C = self.COATS[variant]
-		s, side, up = self.along(P)
+		m = self.skin_map(P, N)
+		s, ang, sgn, x, y, z, head = (m[k] for k in ("s", "ang", "sgn", "x", "y", "z", "head"))
 		h = self.center[0][-1]
-		x, y, z = P[:, 0], P[:, 1] - h[1], P[:, 2] - h[2]
-		ax = np.abs(x)
-		on_head = y > 0.05
-		r = np.maximum(np.interp(s, *(lambda q: (q, radius(q)))(np.linspace(S_TIP, S_HEAD, 200))), 0.05)
-		ang = np.degrees(np.arctan2(np.abs(side), up))  # 0 along the back, 180 under the belly
-		sgn = np.where(side > 0, 1.0, 0.0)
+		ax, body, Q = np.abs(x), ~head, np.stack([x, y, z], 1)
 		col = np.tile(C["coat"], (len(P), 1))
-		col = mix(col, C["back"], 0.8 * smoothstep(75, 25, ang) * ~on_head)
-		under = smoothstep(104, 124, ang) * ~on_head
-
-		def ovals(step, shift, mid, ls, la):
-			"""A row of ovals: every `step` studs, `mid` degrees round from the back, ls long and la degrees half-high."""
-			q = s / step + shift
-			i = np.floor(q)
-			wob = 1 + 0.14 * np.sin(i * 2.4 + sgn * 1.7)
-			return np.sqrt(((q - i - 0.5) * step / (ls * wob)) ** 2 + ((ang - mid) / (la * wob)) ** 2)
-		thin = smoothstep(-5.0, -3.6, s)  # the pattern shrinks with the tail
-		back = ovals(0.66, 0.5 * sgn, 27, 0.235, 21)
-		low = ovals(0.66, 0.5 * sgn + 0.5, 84, 0.2, 19)
-		body = (~on_head) * smoothstep(0.18, 0.02, y)
+		col = mix(col, C["back"], 0.85 * smoothstep(80, 25, ang) * body)
+		col = col * (0.92 + 0.16 * m["big"])[:, None]
+		col = mix(col, C["belly"], 0.35 * smoothstep(75, 112, ang) * body)
+		under = smoothstep(112, 128, ang + 8 * (m["mid"] - 0.5)) * body
 		col = mix(col, C["belly"], under)
-		col = mix(col, C["side"], 0.95 * smoothstep(1.35, 1.15, low) * body * (1 - under))
-		col = mix(col, C["mark"], smoothstep(1.08, 0.94, back) * body)
-		col = mix(col, C["mark"], smoothstep(0.74, 0.62, low) * body * (0.5 + 0.5 * thin) * (1 - 0.6 * under))
-		# Head: pale lips and chin, a dark band behind the eye, a soft crown.
-		lip = SLOT_Z + 0.02
-		hd = on_head * 1.0
-		col = mix(col, C["back"], 0.75 * hd * smoothstep(0.1, 0.3, z))
-		col = mix(col, C["belly"], hd * smoothstep(0.02, 0.2, y) * smoothstep(lip + 0.09, lip + 0.03, z))
+		# Blotches follow the scales they lie on, so their edges come out stepped and uneven.
+		sp = 0.55 * s + 0.45 * m["sc"] + 0.12 * (m["big"] - 0.5)
+		an = 0.55 * ang + 0.45 * m["ac"] + 16 * (m["mid"] - 0.5)
+
+		def spots(step, shift, mid, ls, la, vary):
+			"""A row of ovals: every `step` studs, `mid` degrees round from the back, ls long and la degrees half-high; about 1 at the rim."""
+			q = sp / step + shift
+			i = np.floor(q)
+			r1, r2 = (0.5 + 0.5 * np.sin(i * k + sgn * 2.3 + p) for k, p in ((12.9898, 0), (78.233, 1.7)))
+			big = 1 - vary + 2 * vary * r1
+			return np.sqrt(((q - i - 0.5 - 0.22 * (r2 - 0.5)) * step / (ls * big)) ** 2 + ((an - mid - 9 * (r2 - 0.5)) / (la * (0.6 + 0.4 * big))) ** 2)
+		on = body * smoothstep(0.02, -0.12, y)
+		back = spots(0.74, 0.5 * sgn, 25, 0.245, 19, 0.2)
+		low = spots(0.52, 0.5 * sgn + 0.25, 86, 0.15, 14, 0.24)
+		speck = spots(0.37, 0.4 * sgn, 112, 0.055, 6, 0.5)
+		col = mix(col, C["back"] * 0.8, 0.35 * smoothstep(1.5, 1.1, back) * on)
+		col = mix(col, C["mark"], 0.94 * smoothstep(1.08, 0.96, back) * on)
+		col = mix(col, C["mark"], 0.9 * smoothstep(1.12, 0.98, low) * on)
+		col = mix(col, C["side"], 0.95 * smoothstep(0.66, 0.52, low) * on)
+		col = mix(col, C["mark"], 0.75 * smoothstep(1.1, 0.9, speck) * on)
+		# Head: olive crown, pale lips, and the dark stripe from the eye to the jaw between two orange ones.
+		lip = self.slot(y)
+		hd = head * 1.0
+		col = mix(col, C["back"], 0.8 * hd * smoothstep(0.02, 0.16, z))
+		col = mix(col, C["belly"] * 0.6 + C["coat"] * 0.4, 0.9 * hd * smoothstep(lip + 0.12, lip + 0.06, z))
+		col = mix(col, C["belly"], 0.85 * hd * smoothstep(lip - 0.07, lip - 0.13, z))
 		e = self.eyes["R"]["c"] - h
-		band = smoothstep(0.085, 0.055, np.abs(z - (e[2] - 0.06 - 0.12 * (e[1] - y)))) * smoothstep(e[1] + 0.02, e[1] - 0.04, y) * smoothstep(-0.2, -0.02, y) * smoothstep(0.17, 0.24, ax)
-		col = mix(col, C["mark"], 0.92 * band)
-		crown = smoothstep(0.11, 0.07, np.abs(ax - 0.02)) * smoothstep(0.5, 0.34, y) * smoothstep(-0.1, 0.05, y) * smoothstep(0.18, 0.24, z)
-		col = mix(col, C["mark"], 0.8 * crown)
-		shade = 0.93 + 0.08 * smoothstep(-0.2, 0.9, N[:, 2]) - 0.09 * smoothstep(0.0, -0.8, N[:, 2])
-		col = col * shade[:, None]
-		for sx in (-1, 1):  # nostrils
-			p = self.march(h + np.array([sx * 0.1, 0.98, 0.02]), (sx * 0.35, 0.7, 0.5)) - h
-			col = mix(col, C["mark"] * 0.6, smoothstep(1.2, 0.8, _len((np.stack([x, y, z], 1) - p) / np.array([0.034, 0.04, 0.03]))))
+		mid = e[2] - 0.02 - 0.17 * smoothstep(e[1], -0.12, y)  # runs down towards the corner of the jaw
+		off = z - mid
+		wide = 0.03 + 0.035 * smoothstep(e[1], 0.15, y)
+		run = smoothstep(e[1] + 0.03, e[1] - 0.03, y) * smoothstep(-0.3, -0.12, y) * smoothstep(0.1, 0.15, ax)
+		col = mix(col, C["stripe"], 0.9 * run * smoothstep(wide + 0.05, wide + 0.035, np.abs(off - 0.012)))
+		col = mix(col, C["mark"], 0.95 * run * smoothstep(wide + 0.008, wide - 0.006, np.abs(off)))
+		crown = smoothstep(0.075, 0.05, ax + 0.03 * (m["mid"] - 0.5) - 0.05 * smoothstep(0.45, 0.0, y)) * smoothstep(0.62, 0.45, y) * smoothstep(-0.35, -0.2, y) * smoothstep(0.02, 0.1, z)
+		col = mix(col, C["mark"], 0.55 * crown)
+		# Scales: grooves, a lighter free edge, each one its own shade. Broad plates under the belly.
+		tail = smoothstep(-5.0, -3.4, s)
+		upper = (1 - under) * (1 - hd * smoothstep(lip + 0.09, lip + 0.07, z))
+		col = col * (1 + upper * (0.17 * (m["luck"] - 0.5) + tail * 0.1 * np.clip(-m["free"], -0.6, 0.6)))[:, None]
+		col = col * (1 - C.get("groove", 0.3) * upper * (0.35 + 0.65 * tail) * np.where(head, 0.6, 1.0) * smoothstep(0.17, 0.03, m["edge"]))[:, None]
+		plate = np.abs((s / 0.15) % 1.0 - 0.5)
+		col = col * (1 - 0.22 * under * smoothstep(0.4, 0.48, plate))[:, None]
+		# Lip scales: short upright seams above and below the mouth.
+		seam = np.abs((y / 0.085) % 1.0 - 0.5)
+		lips = hd * smoothstep(0.1, 0.14, ax + 0.5 * (y > 1.0)) * smoothstep(0.105, 0.09, np.abs(z - lip)) * (y > SLOT_Y - 0.05)
+		col = col * (1 - 0.24 * lips * smoothstep(0.4, 0.47, seam))[:, None]
+		nz = N[:, 2]
+		col = col * (0.95 + 0.1 * smoothstep(0.2, 0.95, nz) - 0.08 * smoothstep(0.0, -0.8, nz))[:, None]
+		col = mix(col, rgb(250, 250, 240), 0.05 * smoothstep(0.8, 0.98, nz))  # a slight sheen along the back
+		for sx in (-1, 1):  # nostrils, on top of the snout
+			p = self.march(h + np.array([sx * 0.075, 0.99, 0.0]), (sx * 0.3, 0.45, 0.85)) - h
+			col = mix(col, C["mark"] * 0.5, smoothstep(1.25, 0.8, _len((Q - p) / np.array([0.02, 0.03, 0.025]))))
 			c = e * np.array([sx, 1, 1])
-			col = mix(col, C.get("lash", C["mark"]), 0.75 * smoothstep(1.12, 0.92, _len((np.stack([x, y, z], 1) - c) / 0.155)) * hd)
-		# Inside the mouth, and the lip line round it.
-		gap = np.abs(z - self.slot(y))
-		inside = (y > SLOT_Y - 0.03) * smoothstep(0.052, 0.036, gap)
-		col = mix(col, rgb(222, 112, 122), inside)
+			col = mix(col, C.get("lash", C["mark"]), 0.7 * smoothstep(1.15, 0.95, _len(Q - c) / 0.092) * hd)
+		col = col * (1 - 0.4 * m["crease"])[:, None]
+		# The lip line, and the mouth behind it.
+		gap = np.abs(z - lip)
+		inside = smoothstep(SLOT_Y - 0.04, SLOT_Y + 0.06, y) * smoothstep(0.012, 0.001, gap - self.gape(y))
 		deep = self.march_depth(P)
-		col = mix(col, rgb(112, 44, 58), 0.85 * inside * smoothstep(0.1, 0.02, deep))
-		return col
+		col = mix(col, C["mark"] * 0.6 if variant != "White" else rgb(150, 96, 88), 0.9 * inside)
+		return mix(col, rgb(196, 104, 112), inside * smoothstep(0.03, 0.06, deep))
 
 	def march_depth(self, P):
 		"""How deep a point of the mouth lies under the closed head."""
@@ -406,7 +468,7 @@ class Anaconda(Z.Animal):
 		return img
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=36, ring=60, slit=0.5)
+		return dict(iris=self.COATS[variant]["iris"], pupil=44, ring=66, slit=0.3, lid=0.95)
 
 	# -- movement --
 	def speeds(self):
@@ -432,7 +494,7 @@ class Anaconda(Z.Animal):
 			h = h + 0.05 * w * smoothstep(-1, 2, _S) + 0.3 * s(2) * smoothstep(-3.6, -5.2, _S) * (0.4 + 0.6 * pulse(t, 0.5, 0.45))
 			br = 0.018 * (1 - math.cos(TAU * 3 * t)) * np.exp(-((_S + 0.2) / 1.5) ** 2)
 			out = max(flick(0.14), flick(0.22), flick(0.62), flick(0.7))
-			return self.bend(h, br), dict(head=(0.22 * w, HEAD_Y + 0.06 * s(2), Z_HEAD + 0.06 * s(2, 0.0))), (9 * s(1, 0.0), 2.5 * s(2), 0), -4 * out, out, 24 * s(12) * out
+			return self.bend(h, br), dict(head=(0.22 * w, HEAD_Y + 0.06 * s(2), Z_HEAD + 0.06 * s(2, 0.0))), (9 * s(1, 0.0), 2.5 * s(2), 0), -2 * out, out, 24 * s(12) * out
 		if clip == "Graze":
 			taste = max(flick(0.1, 0.035), flick(0.18, 0.035), flick(0.26, 0.035))
 			gulp = max(flick(0.44, 0.05), flick(0.58, 0.05), flick(0.72, 0.05))
@@ -492,8 +554,8 @@ class Anaconda(Z.Animal):
 			r = rest[b]
 			put(b, z if b.startswith("Tail") else a, self.facing(z - a) @ self.facing(r[1] - r[0]).inverted())
 		put("Head", J[-1], Rz(-yaw) @ Rx(pitch) @ Ry(roll))
-		basis["Jaw"] = rig.basis("Jaw", Rx(jaw + 3))  # the lips are modelled a little apart
-		basis["Tongue"] = rig.basis("Tongue", Rx(-0.45 * jaw), (0, 0.5 * out, 0))
+		basis["Jaw"] = rig.basis("Jaw", Rx(jaw + LIPS_SHUT))
+		basis["Tongue"] = rig.basis("Tongue", Rx(-0.45 * jaw), (0, 0.7 * out, 0))
 		basis["TongueTip"] = rig.basis("TongueTip", Rx(wag - 14 * out))
 		return basis
 
