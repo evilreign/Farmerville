@@ -200,7 +200,9 @@ AnimalInfo.SIZE_ODDS = {
 	{ size = 1, chance = 0.67 },
 	{ size = 2, chance = 0.05 },
 	{ size = 5, chance = 1 / 200 },
-	{ size = 10, chance = 1 / 2000 },
+	{ size = 6, chance = 1 / 2000 },
+	{ size = 10, chance = 1 / 8000 },
+	{ size = 12, chance = 1 / 80000 }, -- much rarer from 10x on
 } :: { SizeOdds }
 
 -- Animals over these sizes belong to a class with its own wording, for every
@@ -214,7 +216,7 @@ export type SizeClass = {
 
 -- Largest first.
 AnimalInfo.SIZE_CLASSES = {
-	{ id = "Gigantic", name = "Gigantic", above = 10 },
+	{ id = "Gigantic", name = "Gigantic", above = 6 },
 	{ id = "Huge", name = "Huge", above = 5 },
 	{ id = "Big", name = "Big", above = 2 },
 } :: { SizeClass }
@@ -297,13 +299,13 @@ function AnimalInfo.rollSize(rng: { NextNumber: (any) -> number }): number
 end
 
 -- A random size within one class, every size in it equally likely: "Big",
--- "Huge", "Gigantic" (up to half as big again, as it has no top), or "Normal"
+-- "Huge", "Gigantic" (up to a quarter bigger again, as it has no top), or "Normal"
 -- for an ordinary animal. Nil for any other name. For the admin panel.
 function AnimalInfo.rollSizeIn(classId: string, rng: { NextNumber: (any) -> number }): number?
 	local top: number? = nil
 	for _, class in AnimalInfo.SIZE_CLASSES do
 		if class.id == classId then
-			local span = (top or class.above * 1.5) - class.above
+			local span = (top or class.above * 1.25) - class.above
 			return class.above + math.max(0.01, math.floor(rng:NextNumber() * span * 100) / 100)
 		end
 		top = class.above
