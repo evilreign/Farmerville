@@ -3,6 +3,7 @@
     /tmp/bvenv/bin/python assets/blender/frog.py              # textures + model + clips + checks
     /tmp/bvenv/bin/python assets/blender/frog.py --preview    # ...and the lineup / motion / action / scale previews
     /tmp/bvenv/bin/python assets/blender/frog.py --action     # chase-clip contact sheet only (no export)
+    /tmp/bvenv/bin/python assets/blender/frog.py --squint     # the squint close-up preview only (no export)
 
 Follows assets/blender/ANIMAL_SPEC.md (hopping four-legged body plan). Uses
 the hopper kit at the top of rabbit.py (same SDF / surface nets / paint /
@@ -22,7 +23,15 @@ Rig: shared quadruped names without ears or tail (a frog has neither):
 Root, Hips, Spine, Chest, Neck, Head, the four three-bone legs (front
 Upper/Lower/Hoof = upper arm / forearm / hand; hind = thigh / shin / long
 foot), plus `Jaw` (lower jaw), `Throat` (sac pulse, child of Jaw) and
-`Tongue1` -> `Tongue2` (the tongue lying on the mouth floor, child of Jaw).
+`Tongue1` -> `Tongue2` (the tongue lying on the mouth floor, child of Jaw),
+and four eyelid bones under Head (`LidL`, `LidR` upper, `LidLowL`,
+`LidLowR` lower) with their heads at the centres of the eye domes.
+
+Eyelids (the kit's eyelid section in rabbit.py): dome-shaped shells on each
+eye dome inside the Body mesh (264 triangles): the upper lid covers the top
+of the dome in skin colour (with a dark lid line), the lower lid is a thin
+crescent at the foot of the dome; every lid vertex is weighted 100 % to its
+lid bone and only `Squint` keys them.
 
 Clips (24 fps, first frame == last frame, in place, no root motion):
     Idle      72  slow breathing, fast buccal throat pumping, one big croak (the sac balloons), small head turns
@@ -35,6 +44,10 @@ Clips (24 fps, first frame == last frame, in place, no root motion):
     Flee      12  long fast leaps, legs stretched straight out behind in the air
     Struggle  24  alternating swimming kicks with both hind legs, arms pushing, body twisting, mouth open
     Exhausted 72  flattened on its belly, legs splayed, heavy throat pumping and flank heaves
+    Squint    48  (2.0 s, NOT looped) the chase standoff glare, lids only: frames 0..30 the upper lids
+                  slide slowly down over the domes and the lower lids rise into a narrow slit (the
+                  pupils just peek out under the lid line, inner corners lower = angry brow),
+                  frames 30..48 held still (the game freezes on the last frame)
 The body surges forward through the air and settles back over the planted
 feet; planted feet move backwards at exactly the ground speed.
 
@@ -60,7 +73,7 @@ import numpy as np  # noqa: E402
 
 import rabbit as kit  # noqa: E402
 from rabbit import (  # noqa: E402
-	SIDES, TAU, V, Part, Rx, Ry, Rz, _len, assign, axis_frame, chain_w, const_w, eval_verts, find_action, loop_keys,
+	LID_NAMES, SIDES, SQUINT, SQUINT_FRAMES, TAU, V, Part, Rx, Ry, Rz, _len, assign, axis_frame, chain_w, const_w, eval_verts, find_action, loop_keys,
 	mix, pulse, rgb, rot_x, sd_ellipsoid, sd_roundcone, sd_sphere, seg_t, smoothstep, soft_ell, spline, surface_point,
 	union_parts,
 )
@@ -113,15 +126,48 @@ class Frog:
 	REQUIRED_BONES = [
 		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw",
 		"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
-		"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
+		"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof", *LID_NAMES,
 	]
 	BONE_ORDER = [
-		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "Throat", "Tongue1", "Tongue2",
+		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "Throat", "Tongue1", "Tongue2", *LID_NAMES,
 		"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
 		"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
 	]
-	CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 28, "Flee": 12, "Struggle": 24, "Exhausted": 72}
-	ONESHOT = {"Startle"}
+	CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 28, "Flee": 12, "Struggle": 24, "Exhausted": 72,
+		SQUINT: SQUINT_FRAMES}
+	ONESHOT = {"Startle", SQUINT}
+	# Eyelids: dome-shaped shells on the eye domes (pivot = the dome's centre); the squint
+	# narrows the iris band facing out-forward to a slit.
+	# the dome only leaves a narrow band below the iris for the lower lid, so it rises less
+	LIDS = dict(off=0.003, thick=0.008, gap=0.03, cover=0.62, rim=0.008, margin=0.0, ph_max=66.0, tilt=16.0, low_rise=0.1, low_extra=0.0, low_tilt=-5.0, paint_low=0.25, cap=1.12,
+		paint_up=0.55, paint_ph=0.3, seg_up=7)
+	LID_BONE_LEN = 0.08
+	SQUINT_VARIANTS = ("Green", "Brown")
+	SQUINT_CAM = ((0.8, 1.0, 0.45), (0.0, 0.0, 0.0), 1.7)
+	EYE_C = 0.195, 0.44, 0.75  # eye dome centre (design units, x mirrored)
+	EYE_R = 0.112
+
+	@staticmethod
+	def eye_look(sx):
+		look = np.array([sx * 0.78, 0.5, 0.36])
+		return look / np.linalg.norm(look)
+
+	def eye_pivot(self, s):
+		sx = SIDES[s]
+		c = np.array([sx * self.EYE_C[0], self.EYE_C[1], self.EYE_C[2]])
+		return self.warp(c), self.eye_look(sx), self.EYE_R * self.SCALE
+
+	def eye_mask(self, parts, s, P):
+		"""The iris band on the dome (design units): on the eye sphere, below the painted skin lid."""
+		sx = SIDES[s]
+		ec = np.array([sx * self.EYE_C[0], self.EYE_C[1], self.EYE_C[2]])
+		q = P - ec
+		r = _len(q)
+		qn = q / np.maximum(r, 1e-9)[:, None]
+		lid = smoothstep(0.62, 0.8, qn[:, 2] - 0.25 * (qn @ self.eye_look(sx)))
+		# the iris wraps round the whole dome; the lids close over the half that looks out-forward
+		# (and stops a little above where the dome sinks into the head)
+		return (np.abs(r - self.EYE_R) < 0.012) * (lid < 0.5) * (qn @ self.eye_look(sx) > 0.15) * (qn[:, 2] > -0.2) * (np.sign(P[:, 0]) == sx)
 	AIR_CLIPS = {"Startle", "Struggle"}
 	# Hop gaits: hinds touch down at t = 0, the arms a moment earlier; both pairs stay planted
 	# through the sit and the push, then the whole frog is in the air.

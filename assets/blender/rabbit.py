@@ -3,6 +3,7 @@
     /tmp/bvenv/bin/python assets/blender/rabbit.py              # textures + model + clips + checks
     /tmp/bvenv/bin/python assets/blender/rabbit.py --preview    # ...and the lineup / motion / action / scale previews
     /tmp/bvenv/bin/python assets/blender/rabbit.py --action     # chase-clip contact sheet only (no export)
+    /tmp/bvenv/bin/python assets/blender/rabbit.py --squint     # the squint close-up preview only (no export)
 
 Follows assets/blender/ANIMAL_SPEC.md (hopping four-legged body plan). The
 first half of this file is a small "hopper kit" (SDF modelling, surface nets,
@@ -23,8 +24,15 @@ decimated to about 2,200 triangles, soles cut flat at z = 0.
 
 Rig: the shared quadruped names with long hind legs (Upper = thigh, Lower =
 shin, Hoof = the long hind foot lying on the ground), plus `Jaw` and `Nose`
-(nibbling and nose twitch) and a second bone per ear (`EarL2`, `EarR2`).
+(nibbling and nose twitch), a second bone per ear (`EarL2`, `EarR2`) and four
+eyelid bones under Head (`LidL`, `LidR` upper, `LidLowL`, `LidLowR` lower).
 One tail bone (`Tail1`); Tail2 / Tail3 are left out (a rabbit has a scut).
+
+Eyelids (the kit's eyelid section, also used by frog.py and llama.py): an
+upper and a lower lid per eye inside the Body mesh (224 triangles), thin
+curved shells round a pivot behind each painted eye, folded open at rest,
+painted like the fur round the eye with a dark lash line; every lid vertex
+is weighted 100 % to its lid bone and only `Squint` keys the lid bones.
 
 Clips (24 fps, first frame == last frame, in place, no root motion):
     Idle      72  breathing, nose twitching in bursts, ears swivel, a look-up and a scratch-free ear flick
@@ -36,6 +44,9 @@ Clips (24 fps, first frame == last frame, in place, no root motion):
     Flee      12  flat-out bound: long, low, stretched leaps, ears flat back
     Struggle  24  twisting and double hind-leg kicks, head thrashing, ears flailing
     Exhausted 72  body sunk low, fast heavy breathing (big flank heave), ears laid back, head drooping
+    Squint    48  (2.0 s, NOT looped) the chase standoff glare, lids only: frames 0..30 a slow ease into a
+                  hard squint (upper lids over ~60 % of the eye, inner corners lower = angry brow, lower
+                  lids rise a little), frames 30..48 held still (the game freezes on the last frame)
 The hop clips move the feet in place: planted feet move backwards at exactly
 the ground speed below (the game moves the model), the body surges forward in
 the air and settles back over the planted feet.
@@ -59,7 +70,8 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -537,9 +549,11 @@ def surface_point(parts, o, d, maxlen=1.0):
 
 
 def make_texture(sp, parts, variant, raster):
-	P, N, M = raster
+	P, N, M = raster[:3]
 	img = np.zeros((sp.TEX, sp.TEX, 3))
 	img[M] = sp.paint(parts, sp.unwarp(P[M]), N[M], variant)
+	if len(raster) > 3:
+		img = lid_overlay(img, raster[3])
 	img = dilate(img, M)
 	path = os.path.join(OUT_TEX, f"{sp.SPECIES}_{variant}.png")
 	os.makedirs(OUT_TEX, exist_ok=True)
@@ -577,7 +591,10 @@ def set_variant_image(mat, image_path):
 # --- armature and weights -------------------------------------------------
 
 def final_bone_table(sp):
-	return {n: (tuple(sp.warp(np.array(h, float))), tuple(sp.warp(np.array(t, float))), p) for n, (h, t, p) in sp.bone_table().items()}
+	B = {n: (tuple(sp.warp(np.array(h, float))), tuple(sp.warp(np.array(t, float))), p) for n, (h, t, p) in sp.bone_table().items()}
+	if getattr(sp, "lid_eyes", None):
+		B.update(lid_bone_table(sp.lid_eyes, sp.LID_BONE_LEN))
+	return B
 
 
 def build_armature(sp):
@@ -631,6 +648,9 @@ def skin(sp, parts, ob, arm):
 	np.put_along_axis(keep, order[:, :4], True, 1)
 	A = np.where(keep & (A > 0.02), A, 0)
 	A /= np.maximum(A.sum(1, keepdims=True), 1e-9)
+	for b, ids in getattr(sp, "lid_index", {}).items():
+		A[ids] = 0.0
+		A[ids, names.index(b)] = 1.0
 	groups = {b: ob.vertex_groups.new(name=b) for b in names}
 	for vi in range(len(P)):
 		for bj in np.nonzero(A[vi])[0]:
@@ -819,6 +839,8 @@ class Animator:
 	def pose(self, clip, f):
 		sp = self.sp
 		n = sp.CLIPS[clip]
+		if clip == SQUINT:  # only the lids move
+			return {b: Matrix.Translation(loc) @ q.to_matrix().to_4x4() for b, (loc, q) in squint_basis(sp.lid_eyes, self.rig.rest, f).items()}
 		t = min(max(f, 0), n) / n if clip in sp.ONESHOT else (f % n) / n
 		basis = self.body_basis(clip, t)
 		P = self.rig.fk(basis)
@@ -911,9 +933,16 @@ class Animator:
 		arm.animation_data.action = act
 		n = self.sp.CLIPS[clip]
 		prevq = {}
+		lids = set(LID_NAMES)
+		# unkeyed bones are sampled from their current pose on export: keep them at rest
+		for pb in arm.pose.bones:
+			pb.matrix_basis = Matrix.Identity(4)
 		for f in range(n + 1):
 			basis = self.pose(clip, f)
 			for pb in arm.pose.bones:
+				# Squint keys only the lids; every other clip leaves the lids alone (open)
+				if (pb.name in lids) != (clip == SQUINT):
+					continue
 				B = basis.get(pb.name, Matrix.Identity(4))
 				loc, q, _ = B.decompose()
 				if pb.name in prevq and prevq[pb.name].dot(q) < 0:
@@ -927,6 +956,8 @@ class Animator:
 		act.use_frame_range = True
 		act.frame_start = 0
 		act.frame_end = n
+		for pb in arm.pose.bones:
+			pb.matrix_basis = Matrix.Identity(4)
 		for fc in iter_fcurves(act):
 			for kp in fc.keyframe_points:
 				kp.interpolation = "LINEAR"
@@ -947,14 +978,535 @@ def ground_speed(sp, clip):
 	return sp.GAITS[clip]["v"]
 
 
+# --- eyelids and the Squint clip (shared with frog.py and llama.py) --------
+#
+# Each eye gets an UPPER and a LOWER lid inside the single Body mesh: closed,
+# thin curved shells on a sphere-like surface round a pivot O behind the
+# painted eye (the bone heads of LidL / LidR / LidLowL / LidLowR, children of
+# Head). In the rest pose the upper lid is folded up above the eye and the
+# lower lid down below it, so the eye looks as before; rotating a lid bone
+# about O swings its shell over the eye. Every point of a lid's cross-section
+# sits just outside the body at every place it visits along the Squint motion
+# (ray casts from O against the rest body), so the lids never cut into the
+# head or the eyeball. Each lid's cross-section is a tapered loop: flush with
+# the skin at the back edge, thickest just behind a round leading edge.
+#
+# Squint (24 fps, 48 frames, not looped): frames 0..30 the lids ease slowly
+# from open into a hard squint (upper lids cover ~62 % of the eye height,
+# tilted so the inner corner, toward the nose, is lower = angry brow; the
+# lower lids rise a little), frames 30..48 hold the squint perfectly still.
+
+LID_NAMES = ("LidL", "LidR", "LidLowL", "LidLowR")
+SQUINT = "Squint"
+SQUINT_FRAMES = 48
+SQUINT_CLOSE = 30
+# Cross-section loop: (a = 0 at the leading edge .. 1 at the back edge, thickness fraction, outer flag).
+LID_PROFILE = [(1.0, 0.0, 1.0), (0.55, 0.6, 1.0), (0.12, 1.0, 1.0), (-0.05, 0.55, 0.5), (0.4, 0.0, 0.0)]
+# Default squint shape; a species may override any of it with a LIDS dict.
+LID_CFG = dict(
+	cover=0.64,  # upper lid covers this fraction of the eye height at the middle of the eye
+	tilt=22.0,  # degrees; the inner corner (toward the nose) lower = angry brow
+	low_rise=0.2,  # lower lid rises this fraction of the eye height
+	low_tilt=-8.0,  # the lower lid's inner corner a touch higher (the slit narrows to the nose)
+	gap=0.05,  # rest: lid edges this fraction of the eye height clear of the painted eye
+	up_extra=0.12,  # upper lid height beyond its swing (fraction of the eye height)
+	low_extra=0.12,
+	margin=0.1,  # lids run past the eye corners by this fraction of the eye width
+	ph_max=80.0,  # ... but no farther round than this (degrees from the eye's middle)
+	off=0.004,  # clearance over the body (mesh units)
+	thick=0.008,  # lid thickness (mesh units)
+	rim=0.012,  # width of the dark lash / rim line along the leading edge (mesh units)
+	cap=1.4,  # ignore surface hits farther than this many eye radii from the pivot
+	paint_up=0.15,  # lids are painted like the skin they cover at rest, but at least this far (fraction
+	paint_low=0.15,  # of the eye height) above / below the painted eye
+	paint_ph=1.0,  # ... and this much of the way out toward the corners
+	seg_up=5,  # segments across the upper / lower lid
+	seg_low=5,
+)
+
+
+def _unit(v):
+	v = np.asarray(v, float)
+	return v / np.linalg.norm(v, axis=-1, keepdims=True)
+
+
+def ease_squint(f):
+	"""Squint amount 0..1 at frame f: a slow ease in over frames 0..30, then held."""
+	s = min(max(f / SQUINT_CLOSE, 0.0), 1.0)
+	return s * s * s * (s * (s * 6 - 15) + 10)
+
+
+class Eye:
+	"""One eye: pivot O, frame (f out of the eye, u up, a = u x f across it), angular extent of the painted eye."""
+
+	def __init__(self, side, pivot, f):
+		self.side = side
+		self.O = np.asarray(pivot, float)
+		self.f = _unit(f)
+		up = np.array([0.0, 0.0, 1.0])
+		self.u = _unit(up - self.f * (self.f @ up))
+		self.a = np.cross(self.u, self.f)
+		# rotating about f by +ang lifts the +a end of a lid; +a points toward the nose when a.y > 0
+		self.nose = 1.0 if self.a[1] > 0 else -1.0
+
+	def dirs(self, th, ph):
+		th, ph = np.asarray(th, float), np.asarray(ph, float)
+		c = np.cos(ph)[..., None]
+		return c * (np.cos(th)[..., None] * self.f + np.sin(th)[..., None] * self.u) + np.sin(ph)[..., None] * self.a
+
+	def angles(self, D):
+		D = _unit(D)
+		return np.arctan2(D @ self.u, D @ self.f), np.arcsin(np.clip(D @ self.a, -1, 1))
+
+	def setup(self, cfg):
+		"""Squint rotations from the painted eye's extent."""
+		self.cfg = cfg
+		h = self.th_top - self.th_bot
+		self.h = h
+		gap = cfg["gap"] * h
+		self.up_edge = self.th_top + gap
+		self.up_alpha = self.up_edge - (self.th_top - cfg["cover"] * h)
+		self.up_H = self.up_alpha + cfg["up_extra"] * h
+		self.low_edge = self.th_bot - gap
+		self.low_alpha = gap + cfg["low_rise"] * h
+		self.low_H = self.low_alpha + cfg["low_extra"] * h
+		w = self.ph_hi - self.ph_lo
+		self.ph0 = max(self.ph_lo - cfg["margin"] * w, -math.radians(cfg["ph_max"]))
+		self.ph1 = min(self.ph_hi + cfg["margin"] * w, math.radians(cfg["ph_max"]))
+		f, a = Vector(self.f), Vector(self.a)
+		self.Q = {
+			"up": Quaternion(f, math.radians(-self.nose * cfg["tilt"])) @ Quaternion(a, self.up_alpha),
+			"low": Quaternion(f, math.radians(-self.nose * cfg["low_tilt"])) @ Quaternion(a, -self.low_alpha),
+		}
+
+	def quat(self, which, s):
+		"""Rotation (armature axes, about O) of a lid at squint amount s in 0..1."""
+		return Quaternion().slerp(self.Q[which], s)
+
+	def bone(self, which):
+		return ("Lid" if which == "up" else "LidLow") + self.side
+
+
+def ray_hits(bvh, O, D, far):
+	"""Distance from O along each unit direction to the first surface (nan where nothing is hit)."""
+	o = Vector(O)
+	out = np.full(len(D), np.nan)
+	nrm = np.zeros((len(D), 3))
+	for i, d in enumerate(D):
+		loc, n, _, dist = bvh.ray_cast(o, Vector(d), far)
+		if loc is not None:
+			out[i] = dist
+			nrm[i] = n[:]
+	return out, nrm
+
+
+def mesh_bvh(me, faces=None):
+	co = [v.co.copy() for v in me.vertices]
+	polys = [list(p.vertices) for p in me.polygons] if faces is None else faces
+	return BVHTree.FromPolygons(co, polys)
+
+
+def fit_pivot(points):
+	"""Least-squares sphere through points: (centre, radius)."""
+	P = np.asarray(points, float)
+	A = np.concatenate([2 * P, np.ones((len(P), 1))], 1)
+	b = (P * P).sum(1)
+	x = np.linalg.lstsq(A, b, rcond=None)[0]
+	c = x[:3]
+	return c, math.sqrt(max(x[3] + c @ c, 1e-12))
+
+
+def measure_eye(E, bvh, mask_fn, far, step=1.0, span=88.0):
+	"""Ray-cast a (theta, phi) grid round the pivot; the painted eye's angular extent and sample points."""
+	g = np.radians(np.arange(-span, span + 1e-6, step))
+	TH, PH = np.meshgrid(g, g, indexing="ij")
+	D = E.dirs(TH.ravel(), PH.ravel())
+	dist, _ = ray_hits(bvh, E.O, D, far)
+	ok = ~np.isnan(dist)
+	P = E.O + D[ok] * dist[ok, None]
+	m = mask_fn(P) > 0.5
+	th, ph = TH.ravel()[ok][m], PH.ravel()[ok][m]
+	if not len(th):
+		raise SystemExit(f"eye {E.side}: no painted eye found round the pivot")
+	# extents through the middle of the eye (the grid's theta means little far out to the sides)
+	pm = 0.5 * (ph.min() + ph.max())
+	sel = np.abs(ph - pm) <= max(0.3 * (ph.max() - ph.min()) / 2, math.radians(2 * step))
+	E.th_top, E.th_bot = th[sel].max(), th[sel].min()
+	tm = 0.5 * (E.th_top + E.th_bot)
+	sel = np.abs(th - tm) <= max(0.3 * (E.th_top - E.th_bot) / 2, math.radians(2 * step))
+	E.ph_lo, E.ph_hi = ph[sel].min(), ph[sel].max()
+	E.samples = P[m]
+	E.far = far
+
+
+def add_lids(ob, eyes, cfg):
+	"""Append the four lid shells to ob's mesh (mesh units). Returns ({bone: vertex ids}, per-vertex attributes).
+	Attributes per vertex: (lid 1..4 or 0, a, outer flag, eye index, distance from the leading edge / rim width)."""
+	import bmesh
+	me = ob.data
+	bvh = mesh_bvh(me)
+	nv0 = len(me.vertices)
+	bm = bmesh.new()
+	bm.from_mesh(me)
+	bm.verts.ensure_lookup_table()
+	attrs = [np.zeros(5)] * nv0
+	index = {}
+	new_faces = []
+	nk = len(LID_PROFILE)
+	steps = np.linspace(0.0, 1.0, 13)
+	for ei, E in enumerate(eyes):
+		E.setup(cfg)
+		for li, which in enumerate(("up", "low")):
+			edge, H = (E.up_edge, E.up_H) if which == "up" else (E.low_edge, -E.low_H)
+			Rs = [np.array(E.quat(which, s).to_matrix()) for s in steps]
+			cols = []
+			lift = 0.0
+			nseg = cfg["seg_up"] if which == "up" else cfg["seg_low"]
+			for j in range(nseg + 1):
+				x = j / nseg
+				ph = E.ph0 + (E.ph1 - E.ph0) * x
+				xc = 2 * x - 1
+				taper = 0.45 + 0.55 * math.sqrt(max(0.0, 1 - xc * xc))  # almond: lower at the corners
+				tk = cfg["thick"] * math.sqrt(max(0.0, 1 - xc * xc))  # thin to nothing at the corners
+				col = []
+				for (a, tf, outer) in LID_PROFILE:
+					th = edge + H * a * taper
+					d0 = E.dirs(th, ph)
+					# base radius: the farthest surface on this point's path through the squint
+					D = np.stack([R @ d0 for R in Rs])
+					dist, _ = ray_hits(bvh, E.O, D, E.far)
+					rest_d, end_d = dist[0], dist[-1]
+					dist[dist > cfg["cap"] * E.R] = np.nan  # fell off the eye onto far-away parts
+					base = np.nanmax(dist) if not np.all(np.isnan(dist)) else E.R
+					# never inside the body at rest or in the held squint
+					base = max([base] + [d for d in (rest_d, end_d) if not np.isnan(d)])
+					if not np.isnan(rest_d):
+						lift = max(lift, base - rest_d)
+					r = base + cfg["off"] + tf * tk
+					# distance from the leading edge over the surface, in rim-line widths
+					col.append((E.O + d0 * r, a, outer, a * abs(H) * taper * r / cfg["rim"]))
+				cols.append(col)
+			vid = []
+			for j, col in enumerate(cols):
+				ids = []
+				for (p, a, outer, dr) in col:
+					v = bm.verts.new(Vector(p))
+					ids.append(v)
+					attrs.append(np.array([ei * 2 + li + 1, a, outer, ei, dr]))
+				vid.append(ids)
+			bone = E.bone(which)
+			print(f"    {bone}: stands at most {lift * 1000:.1f} mm (mesh units / 1000) off the skin at rest")
+			start = nv0 + sum(len(c) for c in index.values())
+			index[bone] = list(range(start, start + nk * (nseg + 1)))
+			# winding: a shell this thin can fool recalc_face_normals, so orient the tube from the
+			# outer surface (profile points 1 -> 2 must face away from the pivot), the caps outward
+			def qn(q):
+				c = [np.array(v.co[:]) for v in q]
+				return np.cross(c[2] - c[0], c[3] - c[1]), sum(c) / 4
+			j0 = nseg // 2
+			nrm, cen = qn((vid[j0][1], vid[j0][2], vid[j0 + 1][2], vid[j0 + 1][1]))
+			flip = nrm @ (cen - E.O) < 0
+			for j in range(nseg):
+				for k in range(nk):
+					k2 = (k + 1) % nk
+					q = (vid[j][k], vid[j][k2], vid[j + 1][k2], vid[j + 1][k])
+					new_faces.append(bm.faces.new(q[::-1] if flip else q))
+			for j, nb in ((0, 1), (nseg, nseg - 1)):
+				cap = vid[j]
+				c = np.mean([v.co[:] for v in cap], 0)
+				out = c - np.mean([v.co[:] for v in vid[nb]], 0)
+				pts = [np.array(v.co[:]) for v in cap]
+				n = sum(np.cross(pts[i] - c, pts[(i + 1) % len(pts)] - c) for i in range(len(pts)))
+				new_faces.append(bm.faces.new(cap if n @ out > 0 else cap[::-1]))
+			# sharp along the back edge and round the end caps, so the outer surface shades on its own
+			# (smooth across the round leading edge)
+			for j in range(nseg):
+				e = bm.edges.get((vid[j][0], vid[j + 1][0]))
+				if e:
+					e.smooth = False
+			for j in (0, nseg):
+				for k in range(nk):
+					e = bm.edges.get((vid[j][k], vid[j][(k + 1) % nk]))
+					if e:
+						e.smooth = False
+	res = bmesh.ops.triangulate(bm, faces=new_faces)
+	tris = res["faces"]
+	bm.to_mesh(me)
+	bm.free()
+	me.update()
+	for p in me.polygons[len(me.polygons) - len(tris):]:
+		p.use_smooth = True
+	return index, np.array(attrs)
+
+
+def assign_lid_weights(ob, index):
+	"""Lid vertices 100 % to their lid bone, nothing else."""
+	for bone, ids in index.items():
+		for g in ob.vertex_groups:
+			g.remove(ids)
+		g = ob.vertex_groups.get(bone) or ob.vertex_groups.new(name=bone)
+		g.add(ids, 1.0, "REPLACE")
+
+
+def lid_bone_table(eyes, length):
+	"""Lid bones (mesh units): head at the pivot, pointing out of the eye."""
+	B = {}
+	for E in eyes:
+		for which in ("up", "low"):
+			B[E.bone(which)] = (tuple(E.O), tuple(E.O + E.f * length), "Head")
+	return B
+
+
+def squint_basis(eyes, rest, f):
+	"""{lid bone: (location, bone-local Quaternion)} at frame f of Squint (rest: bone -> matrix_local)."""
+	s = ease_squint(f)
+	out = {}
+	for E in eyes:
+		for which in ("up", "low"):
+			b = E.bone(which)
+			R0 = rest[b].to_quaternion()
+			out[b] = (Vector(), R0.inverted() @ E.quat(which, s) @ R0)
+	return out
+
+
+def rasterize_attr(me, res, A):
+	"""Per texel: the per-vertex attribute rows A (nv, k) interpolated over the UV layout (bottom-up rows)."""
+	me.calc_loop_triangles()
+	uvd = me.uv_layers.active.data
+	out = np.zeros((res, res, A.shape[1]))
+	for tri in me.loop_triangles:
+		vi = list(tri.vertices)
+		if not A[vi, 0].any():
+			continue
+		uv = np.array([uvd[li].uv[:] for li in tri.loops]) * res - 0.5
+		x0, y0 = np.floor(uv.min(0)).astype(int)
+		x1, y1 = np.ceil(uv.max(0)).astype(int)
+		x0, y0 = max(x0 - 1, 0), max(y0 - 1, 0)
+		x1, y1 = min(x1 + 1, res - 1), min(y1 + 1, res - 1)
+		xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+		px = np.stack([xs.ravel(), ys.ravel()], 1).astype(float)
+		a, b, c = uv
+		v0, v1 = b - a, c - a
+		den = v0[0] * v1[1] - v1[0] * v0[1]
+		if abs(den) < 1e-12:
+			continue
+		d = px - a
+		l1 = (d[:, 0] * v1[1] - v1[0] * d[:, 1]) / den
+		l2 = (v0[0] * d[:, 1] - d[:, 0] * v0[1]) / den
+		l0 = 1 - l1 - l2
+		ok = (l0 > -0.02) & (l1 > -0.02) & (l2 > -0.02)
+		if not ok.any():
+			continue
+		L = np.stack([l0, l1, l2], 1)[ok]
+		pi = px[ok].astype(int)
+		out[pi[:, 1], pi[:, 0]] = L @ A[vi]
+	return out
+
+
+def lid_skin_points(P, N, lid_raster, eyes, bvh_body):
+	"""Lid texels are painted like the skin they fold over: move each one to the body point
+	just above (upper lid) / below (lower lid) the painted eye along its direction from the pivot."""
+	P, N = P.copy(), N.copy()
+	m = lid_raster[..., 0] > 0.5
+	ii = np.argwhere(m)
+	for (r, c) in ii:
+		ei = int(round(lid_raster[r, c, 3]))
+		E = eyes[ei]
+		upper = lid_raster[r, c, 0] < ei * 2 + 1.5
+		th, ph = E.angles(P[r, c] - E.O)
+		th = max(th, E.th_top + E.cfg["paint_up"] * E.h) if upper else min(th, E.th_bot - E.cfg["paint_low"] * E.h)
+		ph = ph * E.cfg["paint_ph"]
+		d = E.dirs(th, ph)
+		loc, n, _, _ = bvh_body.ray_cast(Vector(E.O), Vector(d), E.far)
+		if loc is not None:
+			P[r, c] = loc[:]
+			N[r, c] = n[:]
+	return P, N
+
+
+def lid_overlay(img, lid_raster, sel=None):
+	"""Darker lash / rim line along each lid's leading edge, a shaded underside."""
+	A = lid_raster if sel is None else lid_raster[sel]
+	m = A[..., 0] > 0.5
+	a, outer, dr = A[..., 1], A[..., 2], A[..., 4]
+	upper = (np.round(A[..., 0]) % 2) == 1
+	rim = smoothstep(1.0, 0.4, dr) * smoothstep(0.1, 0.3, outer) * m * np.where(upper, 1.0, 0.6)
+	under = (1 - smoothstep(0.3, 0.9, outer)) * m * 0.45
+	crease = np.exp(-((a - 0.78) / 0.12) ** 2) * m * (outer > 0.9)
+	out = img.copy()
+	out = mix(out, out * 0.28, 0.9 * rim)
+	out = mix(out, out * 0.55, 0.8 * under * (1 - rim))
+	out = mix(out, out * 0.86, 0.5 * crease)
+	return out
+
+
+def lid_coverage(eyes, bvh_lids, which=None):
+	"""Fraction of each eye's painted sample points hidden by a lid, looking straight out of the eye."""
+	out = []
+	for E in eyes:
+		hit = 0
+		for p in E.samples:
+			o = Vector(p + E.f * 1e-4)
+			loc, _, idx, _ = bvh_lids.ray_cast(o, Vector(E.f), 10.0)
+			if loc is not None and (which is None or which(idx)):
+				hit += 1
+		out.append(hit / max(len(E.samples), 1))
+	return out
+
+
+def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest_tol=0.08, squint_min=0.45, depth_tol=0.004):
+	"""Re-import checks of the lids on one variant file.
+
+	actions: {name: action}; frames_of(act) -> frame list; set_act(arm, act); eval_co(ob) -> (nv, 3) posed world coords."""
+	bones = {b.name: b for b in arm.data.bones}
+	for b in LID_NAMES:
+		if b not in bones:
+			errors.append(f"lid bone {b} missing")
+		elif bones[b].parent is None or bones[b].parent.name != "Head":
+			errors.append(f"lid bone {b} is not a child of Head")
+	gi = {g.name: g.index for g in ob.vertex_groups}
+	lid_of = np.zeros(len(ob.data.vertices), int)  # 0 body, 1..4 lid bone
+	bad_w = 0
+	for v in ob.data.vertices:
+		for g in v.groups:
+			for k, b in enumerate(LID_NAMES):
+				if g.group == gi.get(b) and g.weight > 0.0:
+					lid_of[v.index] = k + 1
+					if g.weight < 0.999 or len([x for x in v.groups if x.weight > 0]) != 1:
+						bad_w += 1
+	if bad_w:
+		errors.append(f"{bad_w} lid vertices not weighted 100 % to their lid bone")
+	polys = [list(p.vertices) for p in ob.data.polygons]
+	lid_poly = [lid_of[p].max() > 0 for p in polys]
+	body_polys = [p for p, l in zip(polys, lid_poly) if not l]
+	lid_polys = [p for p, l in zip(polys, lid_poly) if l]
+	upper_ids = set(i for i, p in enumerate(lid_polys) if lid_of[p[0]] in (1, 2))
+	lid_v = np.nonzero(lid_of)[0]
+	print(f"Lids: {len(lid_v)} vertices, {sum(len(p) - 2 for p in lid_polys)} triangles")
+
+	def posed(act, f):
+		if act is None:
+			ad = arm.animation_data
+			if ad:
+				ad.action = None
+			for pb in arm.pose.bones:
+				pb.matrix_basis = Matrix.Identity(4)
+			bpy.context.view_layer.update()
+		else:
+			set_act(arm, act)
+			bpy.context.scene.frame_set(f)
+		return eval_co(ob)
+
+	def depth(co):
+		"""Deepest lid vertex inside the posed body (positive = inside)."""
+		bvh = BVHTree.FromPolygons([Vector(c) for c in co], body_polys)
+		worst = -1.0
+		for vi in lid_v:
+			loc, n, _, dist = bvh.find_nearest(Vector(co[vi]))
+			if loc is None:
+				continue
+			s = (Vector(co[vi]) - loc).dot(n)
+			worst = max(worst, -s if s < 0 else -dist)
+		return worst
+
+	def coverage(co):
+		bvh = BVHTree.FromPolygons([Vector(c) for c in co], lid_polys)
+		up = lid_coverage(eyes, bvh, lambda i: i in upper_ids)
+		tot = lid_coverage(eyes, bvh)
+		return up, tot
+
+	co = posed(None, 0)
+	up, tot = coverage(co)
+	d = depth(co)
+	print(f"Lids rest: eye covered {', '.join(f'{c * 100:.0f} %' for c in tot)} (L, R); deepest lid vertex {d * 100:+.2f} cm (negative = outside)")
+	if max(tot) > rest_tol:
+		errors.append(f"rest pose: lids cover {max(tot) * 100:.0f} % of an eye (want a sliver at most)")
+	if d > depth_tol:
+		errors.append(f"rest pose: a lid vertex is {d * 100:.1f} cm inside the head")
+	sq = actions.get(SQUINT)
+	if sq is None:
+		errors.append("Squint action missing")
+	else:
+		f0, f1 = frames_of(sq)[0], frames_of(sq)[-1]
+		if f1 - f0 != SQUINT_FRAMES:
+			errors.append(f"Squint is {f1 - f0} frames (want {SQUINT_FRAMES})")
+		co = posed(sq, f1)
+		up, tot = coverage(co)
+		print(f"Lids Squint last frame: upper lid covers {', '.join(f'{c * 100:.0f} %' for c in up)}, both lids {', '.join(f'{c * 100:.0f} %' for c in tot)} of the eye (L, R)")
+		if min(up) < squint_min:
+			errors.append(f"Squint: upper lid covers only {min(up) * 100:.0f} % of an eye")
+		co0 = posed(sq, f0)
+		mv = np.abs(co0 - posed(None, 0)).max()
+		if mv > 1e-3:
+			errors.append(f"Squint frame 0 is not the rest pose ({mv:.4f})")
+		hold = np.abs(posed(sq, SQUINT_CLOSE + f0) - posed(sq, f1)).max()
+		if hold > 1e-3:
+			errors.append(f"Squint does not hold still over frames {SQUINT_CLOSE}..{SQUINT_FRAMES} ({hold:.4f})")
+	worst = (-1.0, "")
+	for name, act in actions.items():
+		fr = frames_of(act)
+		for f in fr[::max(1, len(fr) // 12)] + [fr[-1]]:
+			dd = depth(posed(act, f))
+			if dd > worst[0]:
+				worst = (dd, f"{name} frame {f}")
+	print(f"Lids in every clip: deepest lid vertex {worst[0] * 100:+.2f} cm ({worst[1]})")
+	if worst[0] > depth_tol:
+		errors.append(f"lid pokes {worst[0] * 100:.1f} cm into the head in {worst[1]}")
+
+
 # --- build / export -------------------------------------------------------
+
+def make_eyes(sp, ob, parts):
+	"""Measure both painted eyes on the built mesh (mesh units): pivot, frame and extent."""
+	co = np.array([v.co[:] for v in ob.data.vertices])
+	bvh = mesh_bvh(ob.data)
+	eyes = []
+	mirror = np.array([-1.0, 1.0, 1.0])
+	fitted = None
+	for s in ("R", "L"):
+		mask = (lambda s: lambda Q: sp.eye_mask(parts, s, sp.unwarp(Q)))(s)
+		piv = sp.eye_pivot(s) if hasattr(sp, "eye_pivot") else None
+		if piv is None and fitted is not None:  # the left eye mirrors the right one (exact symmetry)
+			c, f, R = fitted[0] * mirror, fitted[1] * mirror, fitted[2]
+		elif piv is None:
+			# seed: the most eye-like vertex, a guessed pivot behind it along the surface normal;
+			# then fit a sphere to the painted eye's surface (ray hits) and measure again from its centre
+			w = mask(co)
+			seed = co[np.argmax(w)]
+			_, n, _, _ = bvh.find_nearest(Vector(seed))
+			R = sp.EYE_R_GUESS
+			E = Eye(s, seed - np.array(n[:]) * R, n[:])
+			measure_eye(E, bvh, mask, far=4 * R, step=1.5, span=80.0)
+			c, R = fit_pivot(E.samples)
+			f = _unit(E.samples.mean(0) - c)
+			k = getattr(sp, "PIVOT_SCALE", 1.0)  # a deeper pivot: flatter, gentler lid sweeps
+			c, R = c + f * R * (1 - k), R * k
+			fitted = (c, f, R)
+		else:
+			c, f, R = piv
+		E = Eye(s, c, f)
+		E.R = R
+		measure_eye(E, bvh, mask, far=4 * R)
+		eyes.append(E)
+	return eyes[::-1]  # (L, R)
+
 
 def build_all(sp):
 	clear_scene()
 	parts = sp.build_parts()
 	ob = build_mesh(sp, parts)
+	nv0, np0 = len(ob.data.vertices), len(ob.data.polygons)
+	sp.lid_eyes = make_eyes(sp, ob, parts)
+	body_bvh = mesh_bvh(ob.data)
+	sp.lid_index, lid_attr = add_lids(ob, sp.lid_eyes, dict(LID_CFG, **getattr(sp, "LIDS", {})))
+	for E in sp.lid_eyes:
+		print(f"  eye {E.side}: pivot {np.round(E.O, 3)}, radius {E.R:.3f}, eye {math.degrees(E.h):.0f} deg high, "
+			f"{math.degrees(E.ph_hi - E.ph_lo):.0f} deg wide; squint: upper {math.degrees(E.up_alpha):.0f} deg, lower {math.degrees(E.low_alpha):.0f} deg")
 	unwrap(sp, ob)
 	raster = rasterize(ob, sp.TEX)
+	lid_r = rasterize_attr(ob.data, sp.TEX, lid_attr)
+	P, N = lid_skin_points(raster[0], raster[1], lid_r, sp.lid_eyes, body_bvh)
+	raster = (P, N, raster[2], lid_r)
 	tex_paths = {v: make_texture(sp, parts, v, raster) for v in sp.VARIANTS}
 	mat = make_material(sp, tex_paths[sp.VARIANTS[0]])
 	ob.data.materials.append(mat)
@@ -1101,6 +1653,10 @@ def verify(sp, paths):
 		rows.append((name, tris, len(bones), len(ob.vertex_groups), " ".join(f"{k}[{v[0]}-{v[1]}]" for k, v in acts.items()), minz, size, kb))
 		if name == f"{sp.SPECIES}_{sp.VARIANTS[0]}":
 			gait_checks(sp, arm, ob, errors)
+			if getattr(sp, "lid_eyes", None):
+				acts_all = {w: find_action(w) for w in sp.CLIPS}
+				lid_checks(arm, ob, sp.lid_eyes, acts_all, errors, lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)),
+					assign, eval_verts)
 	print()
 	print(f"{'file':22} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'KB':>6}  actions")
 	for r in rows:
@@ -1397,6 +1953,29 @@ def action_sheet(sp, ob, arm, anim, tex_paths, out=None):
 	bpy.data.objects.remove(a2)
 
 
+def squint_preview(sp, ob, arm, anim, tex_paths, out=None, res=(450, 250)):
+	"""Head close-up, 3/4 front: rest pose next to Squint's last frame, a light and a dark variant."""
+	for o in (ob, arm):
+		o.hide_render = True
+	setup_render(res, 14)
+	EL, ER = sp.lid_eyes
+	mid = (EL.O + ER.O) / 2
+	target = mid + (ER.O - mid) * 0.55 + np.array(sp.SQUINT_CAM[1])
+	d = _unit(np.array(sp.SQUINT_CAM[0]))
+	camera(tuple(target + d * sp.SQUINT_CAM[2]), tuple(target), lens=50)
+	tiles = []
+	for v in sp.SQUINT_VARIANTS:
+		a2, b2 = variant_copy(ob, arm, tex_paths[v])
+		for f in (0, SQUINT_FRAMES):
+			apply_basis(a2, anim.pose(SQUINT, f))
+			p = f"/tmp/{sp.SPECIES}_squint_{v}_{f}.png"
+			render(p)
+			tiles.append(p)
+		bpy.data.objects.remove(b2)
+		bpy.data.objects.remove(a2)
+	grid_tiles(tiles, res[0], res[1], 2, out or os.path.join(OUT_PREV, f"{sp.SPECIES.lower()}_squint.png"))
+
+
 def diag(sp, ob, arm, anim):
 	"""Per clip: lowest vertex per frame and any unreachable planted foot."""
 	anim.excess = {}
@@ -1426,6 +2005,9 @@ def run(sp):
 	if "--look" in args:
 		previews(sp, ob, arm, anim, tex_paths, extra=True)
 		return
+	if "--squint" in args:
+		squint_preview(sp, ob, arm, anim, tex_paths)
+		return
 	anim.excess = {}
 	if "--no-export" not in args:
 		paths = export_all(sp, ob, arm, mat, anim, tex_paths)
@@ -1437,6 +2019,8 @@ def run(sp):
 		previews(sp, ob, arm, anim, tex_paths, extra="--extra" in args)
 		parts, ob, arm, mat, anim, tex_paths = build_all(sp)
 		action_sheet(sp, ob, arm, anim, tex_paths)
+		parts, ob, arm, mat, anim, tex_paths = build_all(sp)
+		squint_preview(sp, ob, arm, anim, tex_paths)
 	print("Ground speed: " + ", ".join(f"{c} {g['v']:.2f} studs/s" for c, g in sp.GAITS.items()))
 	print("Clip lengths: " + ", ".join(f"{c} {sp.CLIPS[c]} frames ({sp.CLIPS[c] / FPS:.2f} s{'' if c in sp.ONESHOT else ', loop'})" for c in sp.CLIPS))
 
@@ -1472,16 +2056,23 @@ class Rabbit:
 		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "EarL", "EarR",
 		"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
 		"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
-		"Tail1",
+		"Tail1", *LID_NAMES,
 	]
 	BONE_ORDER = [
-		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "Nose", "EarL", "EarL2", "EarR", "EarR2",
+		"Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "Nose", "EarL", "EarL2", "EarR", "EarR2", *LID_NAMES,
 		"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
 		"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
 		"Tail1",
 	]
-	CLIPS = {"Idle": 72, "Walk": 24, "Run": 13, "Graze": 96, "Startle": 32, "Flee": 12, "Struggle": 24, "Exhausted": 72}
-	ONESHOT = {"Startle"}
+	CLIPS = {"Idle": 72, "Walk": 24, "Run": 13, "Graze": 96, "Startle": 32, "Flee": 12, "Struggle": 24, "Exhausted": 72,
+		SQUINT: SQUINT_FRAMES}
+	ONESHOT = {"Startle", SQUINT}
+	# Eyelids (see the eyelid section of the kit): mesh units are studs here.
+	LIDS = dict(off=0.0015, thick=0.0035, cover=0.56)
+	LID_BONE_LEN = 0.06
+	EYE_R_GUESS = 0.2
+	SQUINT_VARIANTS = ("White", "Brown")
+	SQUINT_CAM = ((0.75, 1.0, 0.3), (0.0, 0.04, 0.0), 1.7)  # view direction, target offset, distance
 	AIR_CLIPS = {"Startle", "Struggle"}
 	# Hop gaits. Phases = touch-down time of each foot in the cycle; duty = stance fraction;
 	# the stance excursion follows from the speed (E = v * duty * cycle).
@@ -1656,7 +2247,19 @@ class Rabbit:
 		return None
 
 	# -- paint --
+	def eye_mask(self, parts, s, P):
+		"""Painted eye (design units): the dark round eye on the animal's own side."""
+		c = self.feature_points(parts)["eye" + s]
+		return soft_ell(P, c, (0.07, 0.064, 0.064), 0.12) * (np.sign(P[:, 0]) == SIDES[s])
+
 	def feature_points(self, parts):
+		if getattr(self, "_fp", None) is not None and self._fp[0] is parts:
+			return self._fp[1]
+		pts = self._feature_points(parts)
+		self._fp = (parts, pts)
+		return pts
+
+	def _feature_points(self, parts):
 		pts = {}
 		for s, sx in SIDES.items():
 			o = np.array([sx * 0.05, 0.64, 1.02])
