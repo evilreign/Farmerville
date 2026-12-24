@@ -14,7 +14,7 @@ A llama, not a horse: a level, deep barrel buried in a thick shaggy fleece
 that hangs below the belly line in locks, a long, nearly upright neck that
 is woolly all the way up (the fleece much wider than the neck itself, a
 shaggy bib down the front), woolly "trousers" over the shoulders, forearms,
-thighs and gaskins ending in fluffy cuffs at the knee / hock, slim bare
+thighs and gaskins ending in fluffy cuffs at the knee / hock, sturdy bare
 lower legs with sloping pasterns and two soft toe pads with small nails, a
 fluffy plume of a tail carried out and curling up, and a small neat head
 with a fluffy top-knot, a round cranium, a short camelid muzzle with a split
@@ -235,7 +235,7 @@ BX = 0.165
 FRONT_HOOF_Y = 0.525
 HIND_HOOF_Y = -0.565
 HOOF_H = 0.05
-TOE_DX = 0.026
+TOE_DX = 0.032
 
 
 def body_weights(P):
@@ -458,11 +458,11 @@ def build_prims():
 		bl = f"LegB{side}_"
 		# woolly "trousers": shoulder / forearm and thigh / gaskin, down to the knee / hock
 		fl_(ellipsoid((s * 0.175, 0.42, 1.05), (0.09, 0.14, 0.22), rot_x(10)), 0.07, {"Chest": 0.6, fl + "Upper": 0.4})
-		fl_(cone((s * FX, 0.44, 0.92), (s * FX, 0.455, 0.60), 0.066, 0.052), 0.04, {fl + "Upper": 1.0})
-		fl_(ellipsoid((s * FX, 0.452, 0.60), (0.06, 0.065, 0.06)), 0.04, {fl + "Upper": 0.85, fl + "Lower": 0.15})  # cuff
+		fl_(cone((s * FX, 0.44, 0.92), (s * FX, 0.455, 0.60), 0.080, 0.068), 0.04, {fl + "Upper": 1.0})
+		fl_(ellipsoid((s * FX, 0.452, 0.60), (0.076, 0.080, 0.07)), 0.04, {fl + "Upper": 0.85, fl + "Lower": 0.15})  # cuff
 		fl_(ellipsoid((s * 0.175, -0.52, 1.06), (0.10, 0.18, 0.26), rot_x(8)), 0.07, {"Hips": 0.5, bl + "Upper": 0.5})
-		fl_(cone((s * BX, -0.53, 0.90), (s * BX, -0.60, 0.60), 0.075, 0.054), 0.04, {bl + "Upper": 1.0})
-		fl_(ellipsoid((s * BX, -0.605, 0.60), (0.062, 0.07, 0.06)), 0.04, {bl + "Upper": 0.85, bl + "Lower": 0.15})  # cuff
+		fl_(cone((s * BX, -0.53, 0.90), (s * BX, -0.60, 0.60), 0.088, 0.070), 0.04, {bl + "Upper": 1.0})
+		fl_(ellipsoid((s * BX, -0.605, 0.60), (0.078, 0.086, 0.07)), 0.04, {bl + "Upper": 0.85, bl + "Lower": 0.15})  # cuff
 	# ---- neck: long, nearly upright, a thick woolly column (fleece well
 	# wider than the neck itself), a shaggy bib down the front
 	nb, nm, pl = NECK_BASE, NECK_MID, POLL
@@ -493,30 +493,30 @@ def build_prims():
 		rads = (0.03, 0.037, 0.033, 0.019)
 		for i in range(3):
 			add(cone(pts[i], pts[i + 1], rads[i] * HS, rads[i + 1] * HS), 0.02, {ear: 1.0}, "ear")
-	# ---- legs: slim and bare below the knee / hock, a sloping pastern and
+	# ---- legs: sturdy and bare below the knee / hock, a sloping pastern and
 	# two soft toe pads with small nails on each foot
 	for side, s in SIDES.items():
 		fl = f"LegF{side}_"
 		bl = f"LegB{side}_"
 		x = s * FX
-		add(cone((x, 0.44, 1.0), (x, 0.455, 0.52), 0.065, 0.042), 0.05, {fl + "Upper": 1.0}, "leg")
-		add(ellipsoid((x, 0.457, 0.49), (0.044, 0.05, 0.054)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
-		add(cone((x, 0.455, 0.45), (x, 0.455, 0.15), 0.033, 0.03), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, 0.458, 0.13), (0.037, 0.043, 0.04)), 0.025, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, 0.465, 0.115), (x, FRONT_HOOF_Y - 0.01, 0.045), 0.032, 0.04), 0.02, {fl + "Hoof": 1.0}, "leg")  # pastern
+		add(cone((x, 0.44, 1.0), (x, 0.455, 0.52), 0.075, 0.057), 0.05, {fl + "Upper": 1.0}, "leg")
+		add(ellipsoid((x, 0.457, 0.49), (0.058, 0.065, 0.066)), 0.03, {fl + "Upper": 0.5, fl + "Lower": 0.5}, "leg")  # knee
+		add(cone((x, 0.455, 0.45), (x, 0.455, 0.15), 0.047, 0.042), 0.03, {fl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, 0.458, 0.13), (0.051, 0.058, 0.052)), 0.025, {fl + "Lower": 0.5, fl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, 0.465, 0.115), (x, FRONT_HOOF_Y - 0.01, 0.048), 0.045, 0.052), 0.02, {fl + "Hoof": 1.0}, "leg")  # pastern
 		for d in (-1, 1):
-			add(hoof(x + d * TOE_DX, FRONT_HOOF_Y, HOOF_H, 0.034, 0.028, 0.012), 0.015, {fl + "Hoof": 1.0}, "foot")
-			add(ellipsoid((x + d * TOE_DX * 1.05, FRONT_HOOF_Y + 0.034, 0.02), (0.018, 0.022, 0.018)), 0.01, {fl + "Hoof": 1.0}, "nail")
+			add(hoof(x + d * TOE_DX, FRONT_HOOF_Y, HOOF_H, 0.040, 0.034, 0.013), 0.015, {fl + "Hoof": 1.0}, "foot")
+			add(ellipsoid((x + d * TOE_DX * 1.05, FRONT_HOOF_Y + 0.040, 0.02), (0.021, 0.025, 0.02)), 0.01, {fl + "Hoof": 1.0}, "nail")
 		x = s * BX
-		add(cone((x, -0.52, 0.95), (x, -0.61, 0.51), 0.08, 0.045), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
-		add(ellipsoid((x, -0.612, 0.48), (0.043, 0.056, 0.053)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
-		add(ellipsoid((x, -0.655, 0.50), (0.028, 0.033, 0.038)), 0.025, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
-		add(cone((x, -0.61, 0.45), (x, -0.60, 0.15), 0.034, 0.03), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
-		add(ellipsoid((x, -0.60, 0.13), (0.037, 0.043, 0.04)), 0.025, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
-		add(cone((x, -0.595, 0.115), (x, HIND_HOOF_Y - 0.01, 0.045), 0.032, 0.04), 0.02, {bl + "Hoof": 1.0}, "leg")  # pastern
+		add(cone((x, -0.52, 0.95), (x, -0.61, 0.51), 0.09, 0.058), 0.06, {bl + "Upper": 1.0}, "leg")  # gaskin
+		add(ellipsoid((x, -0.612, 0.48), (0.057, 0.07, 0.066)), 0.03, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # hock
+		add(ellipsoid((x, -0.662, 0.50), (0.036, 0.042, 0.047)), 0.025, {bl + "Upper": 0.5, bl + "Lower": 0.5}, "leg")  # point of hock
+		add(cone((x, -0.61, 0.45), (x, -0.60, 0.15), 0.048, 0.042), 0.03, {bl + "Lower": 1.0}, "leg")  # cannon
+		add(ellipsoid((x, -0.60, 0.13), (0.051, 0.058, 0.052)), 0.025, {bl + "Lower": 0.5, bl + "Hoof": 0.5}, "leg")  # fetlock
+		add(cone((x, -0.595, 0.115), (x, HIND_HOOF_Y - 0.01, 0.048), 0.045, 0.052), 0.02, {bl + "Hoof": 1.0}, "leg")  # pastern
 		for d in (-1, 1):
-			add(hoof(x + d * TOE_DX, HIND_HOOF_Y, HOOF_H, 0.034, 0.028, 0.012), 0.015, {bl + "Hoof": 1.0}, "foot")
-			add(ellipsoid((x + d * TOE_DX * 1.05, HIND_HOOF_Y + 0.034, 0.02), (0.018, 0.022, 0.018)), 0.01, {bl + "Hoof": 1.0}, "nail")
+			add(hoof(x + d * TOE_DX, HIND_HOOF_Y, HOOF_H, 0.040, 0.034, 0.013), 0.015, {bl + "Hoof": 1.0}, "foot")
+			add(ellipsoid((x + d * TOE_DX * 1.05, HIND_HOOF_Y + 0.040, 0.02), (0.021, 0.025, 0.02)), 0.01, {bl + "Hoof": 1.0}, "nail")
 	# ---- tail: a fluffy plume carried out from the rump and curling up
 	t = TAIL_PTS
 	fl_(cone(t[0], t[1], 0.03, 0.04), 0.04, tail_root_weights)
@@ -1070,8 +1070,8 @@ def bone_table():
 
 
 # toe pivot used for heel-off (front edge of the toe pads), design units
-TOE_FRONT = FRONT_HOOF_Y + 0.045
-TOE_BACK = HIND_HOOF_Y + 0.045
+TOE_FRONT = FRONT_HOOF_Y + 0.051
+TOE_BACK = HIND_HOOF_Y + 0.051
 
 
 def build_armature():
