@@ -9,7 +9,8 @@
 --
 --   AnimalNav.ground(x, z, fallback)           -> Y to stand on
 --   AnimalNav.body(model)                      -> { side, spine, height }
---   AnimalNav.around(x, z, radius, height, ignore?) -> outlines of what is in the way
+--   AnimalNav.around(x, z, radius, height, ignore?, baseY?) -> outlines of what is in the way
+--                                              (baseY: the floor it stands on, for a loft)
 --   AnimalNav.walls(outlines, p)               -> the same as walls for PenWalk
 --   AnimalNav.footing(from, dir, want)         -> how far before water or a cliff
 --   AnimalNav.freeSpot(centre, radius, body, rng) -> a point with room for its body
@@ -73,7 +74,27 @@ refreshFloors()
 CollectionService:GetInstanceAddedSignal(AnimalNav.FLOOR_TAG):Connect(refreshFloors)
 CollectionService:GetInstanceRemovedSignal(AnimalNav.FLOOR_TAG):Connect(refreshFloors)
 
-function AnimalNav.ground(x: number, z: number, fallback: number): number
+-- A barn's loft floor (PlotService gives its upper Floor parts this tag).
+-- Animals placed up there stay up there.
+AnimalNav.UPPER_TAG = "FV_BarnUpper"
+local upperOnly = RaycastParams.new()
+upperOnly.FilterType = Enum.RaycastFilterType.Include
+local function refreshUpper()
+	upperOnly.FilterDescendantsInstances = CollectionService:GetTagged(AnimalNav.UPPER_TAG)
+end
+refreshUpper()
+CollectionService:GetInstanceAddedSignal(AnimalNav.UPPER_TAG):Connect(refreshUpper)
+CollectionService:GetInstanceRemovedSignal(AnimalNav.UPPER_TAG):Connect(refreshUpper)
+
+-- The loft floor under a point at height `near` (within a couple of studs).
+function AnimalNav.upperFloor(x: number, z: number, near: number): number?
+	local hit = workspace:Raycast(Vector3.new(x, near + 3, z), Vector3.new(0, -6, 0), upperOnly)
+	return if hit and hit.Normal.Y > 0.5 then hit.Position.Y else nil
+end
+
+-- The ground floor or terrain under (x, z), plus anything flat on it. Never a
+-- loft floor.
+local function groundBelow(x: number, z: number, fallback: number): number
 	local y = Ground.terrainY(x, z)
 	if not y then
 		return fallback
@@ -91,6 +112,19 @@ function AnimalNav.ground(x: number, z: number, fallback: number): number
 		end
 	end
 	return y
+end
+
+-- `fallback` is also the height the animal is at now: one well above the
+-- ground floor (on a barn's loft) stays on the loft floor under it.
+function AnimalNav.ground(x: number, z: number, fallback: number): number
+	local y = Ground.terrainY(x, z)
+	if y and fallback > y + FLOOR_REACH then
+		local loft = AnimalNav.upperFloor(x, z, fallback)
+		if loft then
+			return loft
+		end
+	end
+	return groundBelow(x, z, fallback)
 end
 
 local function isWater(x: number, z: number): boolean
@@ -206,16 +240,18 @@ local seen: { [number]: { [BasePart]: Seen } } = {}
 local seenSince = 0
 local KEEP_SECONDS = 180
 
-local function obstacle(part: BasePart, height: number): Outline?
+local function obstacle(part: BasePart, height: number, baseY: number?): Outline?
 	-- Heights in a few steps, so that animals of about the same size share.
 	local tall = LOW
 	while tall < height do
 		tall *= 1.5
 	end
-	local measured = seen[tall]
+	-- On a loft the floor height is given, and outlines are kept per floor.
+	local key = if baseY then tall + 1000 * math.floor(baseY + 0.5) else tall
+	local measured = seen[key]
 	if not measured then
 		measured = {}
-		seen[tall] = measured
+		seen[key] = measured
 	end
 	local known = measured[part]
 	if known and known.cf == part.CFrame and known.size == part.Size then
@@ -226,7 +262,7 @@ local function obstacle(part: BasePart, height: number): Outline?
 	local solid = part.CanCollide
 	if not (category and PASSABLE[category]) and (solid or category == "Bushes" or category == "Trees") then
 		local at = part.Position
-		local y = AnimalNav.ground(at.X, at.Z, at.Y - Ground.boxHeight(part.CFrame, part.Size) / 2)
+		local y = baseY or groundBelow(at.X, at.Z, at.Y - Ground.boxHeight(part.CFrame, part.Size) / 2)
 		local top = at.Y + Ground.boxHeight(part.CFrame, part.Size) / 2
 		local step = if category then ASSET_STEP else AnimalNav.STEP_UP
 		if top > y + step then
@@ -239,7 +275,7 @@ end
 
 -- Everything in the way of an animal `height` studs tall, within `radius`
 -- studs of (x, z). `ignore` leaves out what the caller knows better itself.
-function AnimalNav.around(x: number, z: number, radius: number, height: number, ignore: { Instance }?): { Outline }
+function AnimalNav.around(x: number, z: number, radius: number, height: number, ignore: { Instance }?, baseY: number?): { Outline }
 	if os.clock() - seenSince > KEEP_SECONDS then
 		seenSince = os.clock()
 		table.clear(seen)
@@ -261,7 +297,7 @@ function AnimalNav.around(x: number, z: number, radius: number, height: number, 
 	local out: { Outline } = {}
 	for _, part in workspace:GetPartBoundsInBox(CFrame.new(x, y, z), box, params) do
 		if not part:IsA("Terrain") then
-			local outline = obstacle(part, height)
+			local outline = obstacle(part, height, baseY)
 			if outline then
 				table.insert(out, outline)
 			end

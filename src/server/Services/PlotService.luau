@@ -581,6 +581,8 @@ local function spawnBarn(state: PlotState)
 	for _, d in model:GetDescendants() do
 		if d:GetAttribute("FloorLevel") == "Ground" then
 			CollectionService:AddTag(d, AnimalNav.FLOOR_TAG)
+		elseif d:GetAttribute("FloorLevel") == "Upper" then
+			CollectionService:AddTag(d, AnimalNav.UPPER_TAG)
 		elseif d.Name == BarnGate.MODEL_NAME and d:IsA("Model") then
 			CollectionService:AddTag(d, BarnGate.TAG)
 		end
