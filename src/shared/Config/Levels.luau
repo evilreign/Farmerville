@@ -19,11 +19,11 @@ export type Saved = { speed: Entry, strength: Entry, scale: number }
 Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
-Levels.FIRST_COST = 30 -- XP from level 1 to 2
+Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before. It is steep up to the first
--- limit because every training tier doubles the XP, and those levels take the
+-- limit because every training tier pays about twice the XP, and those levels take the
 -- first six tiers. After that the tiers run out, so it eases off.
-Levels.GROWTH = 1.107
+Levels.GROWTH = 1.134
 Levels.LATE_GROWTH = 1.027
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
@@ -47,13 +47,13 @@ end
 --   none:    up to 8, plus 6 for each rebirth
 -- clean() moves them to the same share of the limit.
 local SCALE = 3
-local OLD_GROWTH = 1.2
+local OLD_FIRST_COST, OLD_GROWTH = 30, 1.2
 
 function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 30, 33, 37, 41, ... 572 at 30.
+-- XP to go from `level` to the next one: 15, 17, 19, 22, ... 575 at 30.
 function Levels.needed(level: number): number
 	local early = math.min(level, Levels.BASE_LIMIT)
 	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.LATE_GROWTH ^ (level - early) + 0.5)
@@ -121,7 +121,7 @@ end
 -- An older save's entry, as far along the new limit as it was along its own.
 local function convert(level: number, xp: number, scale: any, rebirths: number): Entry
 	local oldLimit = if scale == 2 then 10 + 7 * rebirths else 8 + 6 * rebirths
-	local part = math.min(xp / (Levels.FIRST_COST * OLD_GROWTH ^ (level - 1)), 1)
+	local part = math.min(xp / (OLD_FIRST_COST * OLD_GROWTH ^ (level - 1)), 1)
 	local share = math.min((level - 1 + part) / (oldLimit - 1), 1)
 	local exact = 1 + share * (Levels.limit(rebirths) - 1) + 1e-6
 	local now = math.floor(exact)

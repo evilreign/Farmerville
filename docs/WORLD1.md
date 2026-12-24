@@ -30,10 +30,10 @@ where the wild animals live. Wild animals don't appear in the farm world.
 | 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | Flamingo, Macaque, Giant Tortoise, Crocodile, Hippo |
 | 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | Komodo Dragon, Anaconda, Gorilla, Jaguar, Tiger |
 | 7 Golden Plains | 400 | tall gold grass and acacias, a thatched village, termite towers, a lookout | Iguana, Armadillo, Vulture, Warthog, Baboon |
-| 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | none yet |
+| 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | Meerkat, Zebra, Gazelle, Hyena, King Cobra |
 | 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | none yet |
 
-Zones 8 and 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only
+Zone 9 is closed (`open = false` in `Worlds.luau`): no tickets are sold and only
 admins can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`. A zone's
 ticket only goes on sale once every zone before it is open too, because the way in leads through them.
 
@@ -43,6 +43,8 @@ A zone with no player in or near it rests: its animals stand still and none come
 
 - A barrier asks for a ticket each time you go into a deeper zone. A zone's ticket also covers
   the zones before it, for that trip (`TicketService`). Going back towards the hub is free.
+- Every ticket at Tilly's shows the stats the zone's easiest animal needs, green when you have
+  them and red when you don't, and the highest stats in the zone (`WorldUI.openTickets`).
 - The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any
   other way. Walking out through the gate is what claims an animal you are leading.
 - Close to the gate without an animal, you are warned that leaving wastes the ticket. With one

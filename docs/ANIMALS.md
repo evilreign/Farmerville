@@ -45,6 +45,11 @@ species.
 | Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
 | Warthog | `Warthog_Grey`, `Warthog_Red`, `Warthog_Black`, `Warthog_Sandy` | `Warthog_<Clip>` |
 | Baboon | `Baboon_Olive`, `Baboon_Golden`, `Baboon_Silver`, `Baboon_Black` | `Baboon_<Clip>` |
+| Meerkat | `Meerkat_Sandy`, `Meerkat_Red`, `Meerkat_Silver`, `Meerkat_Dark` | `Meerkat_<Clip>` |
+| Zebra | `Zebra_Plains`, `Zebra_Brown`, `Zebra_Golden`, `Zebra_Dark` | `Zebra_<Clip>` |
+| Gazelle | `Gazelle_Thomson`, `Gazelle_Dama`, `Gazelle_Dark`, `Gazelle_Golden` | `Gazelle_<Clip>` |
+| Hyena | `Hyena_Spotted`, `Hyena_Striped`, `Hyena_Brown`, `Hyena_Ginger` | `Hyena_<Clip>` |
+| King cobra | `KingCobra_Olive`, `KingCobra_Black`, `KingCobra_Golden`, `KingCobra_Albino` | `KingCobra_<Clip>` |
 | Giraffe | `Giraffe_Golden`, `Giraffe_Reticulated`, `Giraffe_White`, `Giraffe_Dark` | `Giraffe_<Clip>` |
 | Cheetah | `Cheetah_Golden`, `Cheetah_King`, `Cheetah_White`, `Cheetah_Black` | `Cheetah_<Clip>` |
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
@@ -74,9 +79,9 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select these 37 files in
+1. **File > Import** (Ctrl+M). Select these 48 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
-   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Leave out
+   horse colours) plus `Cow_Bull.glb`, `Pig_Hog.glb` and `Lion_Lioness.glb`. Leave out
    `BabyCrocodile.glb`, which isn't in the game yet. Nothing from
    `assets/Animals/Clips/` is imported any more.
 2. In the import window:
@@ -121,6 +126,9 @@ Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
 others; nothing that is already in has to be imported again. They give no items yet.
 
+`assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
+do not import them. `big_cat_cub.py` made them.
+
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
 and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
@@ -128,9 +136,20 @@ and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 ### The savannah animals (Zone 7)
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
-in the 37 above. If the other animals are in already, import only these five and run
+in the 48 above. If the other animals are in already, import only these five and run
 `sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
+
+### The savannah animals (Zone 8)
+
+Meerkat, zebra, gazelle, hyena and king cobra: `Meerkat.glb`, `Zebra.glb`, `Gazelle.glb`, `Hyena.glb`
+and `KingCobra.glb` in `assets/Animals/Combined/`, counted in the 48 above. If the other animals are
+in already, import only these five and run `sortImported()`. They give no item yet. They live in
+Baobab Springs (`Animals.ZONES[8]`).
+
+The meerkat stands upright in Idle and goes on all fours to walk, run and dig. The king cobra has no
+legs: it moves like the anaconda, with its front raised and its hood spread, and the noose sits on
+the neck.
 
 ### The savannah animals of Zone 9
 
@@ -361,6 +380,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
 # big_cat.py), name their own roots, and take --draft for a quick look without exporting.
 /tmp/bvenv/bin/python assets/blender/tiger.py --preview
+# Zone 8: meerkat, zebra, gazelle, hyena, king_cobra. The same pipeline and options (zone8_common.py).
+/tmp/bvenv/bin/python assets/blender/hyena.py --preview
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview

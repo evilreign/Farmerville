@@ -337,6 +337,47 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 22,
 		growSeconds = 32 * 60,
 	},
+	-- Savannah, Zone 8
+	Meerkat = {
+		space = 5,
+		maxWater = 55,
+		maxFood = 55,
+		waterPerHour = 18,
+		foodPerHour = 16,
+		growSeconds = 28 * 60,
+	},
+	Zebra = {
+		space = 20,
+		maxWater = 130,
+		maxFood = 130,
+		waterPerHour = 36,
+		foodPerHour = 26,
+		growSeconds = 33 * 60,
+	},
+	Gazelle = {
+		space = 12,
+		maxWater = 90,
+		maxFood = 85,
+		waterPerHour = 26,
+		foodPerHour = 20,
+		growSeconds = 30 * 60,
+	},
+	Hyena = {
+		space = 18,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 35 * 60,
+	},
+	KingCobra = {
+		space = 16,
+		maxWater = 95,
+		maxFood = 120,
+		waterPerHour = 28,
+		foodPerHour = 24,
+		growSeconds = 38 * 60,
+	},
 	-- Savannah, Zone 9
 	Giraffe = {
 		space = 30,
@@ -392,6 +433,7 @@ AnimalInfo.LABELS = {
 	TreeFrog_Strawberry = "Strawberry Tree Frog",
 	GiantTortoise_Star = "Star Tortoise",
 	Lemur_Ringtail = "Ring-Tailed Lemur",
+	Gazelle_Thomson = "Thomson's Gazelle",
 	Lion_Lioness = "Lioness",
 } :: { [string]: string }
 
@@ -400,6 +442,7 @@ AnimalInfo.SPECIES_NAMES = {
 	TreeFrog = "Tree Frog",
 	GiantTortoise = "Giant Tortoise",
 	KomodoDragon = "Komodo Dragon",
+	KingCobra = "King Cobra",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.

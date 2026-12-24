@@ -392,6 +392,57 @@ AnimalStats.SPECIES = {
 			tagline = "Clever hands, big teeth",
 		},
 	},
+	-- Savannah, Zone 8
+	Meerkat = {
+		cinematic = {
+			displayName = "Wild Meerkat",
+			dustColor = Color3.fromRGB(208, 174, 112),
+			buck = 0.5,
+			weave = 0.85,
+			chaseSpeedScale = 1.0,
+			tagline = "Always on the lookout",
+		},
+	},
+	Zebra = {
+		cinematic = {
+			displayName = "Wild Zebra",
+			dustColor = Color3.fromRGB(204, 170, 112),
+			buck = 0.95,
+			weave = 0.55,
+			chaseSpeedScale = 1.0,
+			tagline = "Kicks first, stripes second",
+		},
+	},
+	Gazelle = {
+		cinematic = {
+			displayName = "Wild Gazelle",
+			dustColor = Color3.fromRGB(210, 178, 120),
+			buck = 0.8,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Here, there and gone",
+		},
+	},
+	Hyena = {
+		cinematic = {
+			displayName = "Wild Hyena",
+			dustColor = Color3.fromRGB(196, 162, 108),
+			buck = 0.9,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "The joke is on you",
+		},
+	},
+	KingCobra = {
+		cinematic = {
+			displayName = "Wild King Cobra",
+			dustColor = Color3.fromRGB(200, 170, 114),
+			buck = 0.75,
+			weave = 0.75,
+			chaseSpeedScale = 1.0,
+			tagline = "Long live the king",
+		},
+	},
 	Giraffe = {
 		cinematic = {
 			displayName = "Wild Giraffe",
