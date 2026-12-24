@@ -636,40 +636,99 @@ def hammer(a, T, L=1.2):
 # ---------------------------------------------------------------------------
 
 def P_fountain():
-    s, w = Acc(), Acc()
-    R = 8.0
-    # basin: stone block wall with a rounded rim, low plinth step
-    a = s
-    a.add(cyl(R, R - 0.1, 0.35, 24, 0.08), M(), "stone_dark", "cyl", top="stone_dark")
-    a.add(lathe([(R - 0.4, 0.3), (R - 0.4, 1.7), (R - 1.0, 1.7), (R - 1.0, 0.5)], 24, False, False), M(), "stone_blocks", "cyl", u_repeat=8)
-    rim = lathe([(R - 0.25, 1.6), (R - 0.1, 1.85), (R - 0.25, 2.1), (R - 0.7, 2.18), (R - 1.15, 2.1), (R - 1.25, 1.85), (R - 1.15, 1.65)],
-                24, False, False)
-    a.add(rim, M(), "stone", "cyl")
-    a.add(cyl(R - 1.0, R - 1.0, 0.5, 24, 0), M(0, 0, 0.3), "stone_dark", "cyl", top="stone_dark")
-    # central pedestal, lower bowl, upper column, top bowl, finial
-    a.add(lathe([(1.6, 0.8), (1.3, 1.2), (0.95, 1.6), (0.8, 3.0), (0.9, 3.6), (1.2, 3.9)], 12, False, False), M(), "stone", "cyl")
-    bowl = lathe([(1.2, 3.85), (2.4, 4.3), (3.2, 4.7), (3.35, 5.0), (3.2, 5.15), (2.9, 5.1), (0.4, 4.7)], 18, False, True)
-    a.add(bowl, M(), "stone", "cyl")
-    a.add(lathe([(0.7, 4.8), (0.5, 5.4), (0.45, 6.2), (0.6, 6.5)], 10, False, False), M(), "stone", "cyl")
-    a.add(lathe([(0.55, 6.45), (1.15, 6.7), (1.5, 6.95), (1.45, 7.1), (1.2, 7.05), (0.2, 6.9)], 14, False, True), M(), "stone", "cyl")
-    a.add(lathe([(0.25, 6.9), (0.32, 7.3), (0.14, 7.6), (0.18, 7.75), (0.0, 8.05)], 8, False, False), M(), "gold", "cyl")
-    # water: basin, lower bowl and top bowl surfaces + arcing jets
-    w.add(cyl(R - 1.0, R - 1.0, 0.06, 24, 0), M(0, 0, 1.4), "water", "xy")
-    w.add(cyl(2.95, 2.95, 0.05, 18, 0), M(0, 0, 4.95), "water", "xy")
-    w.add(cyl(1.2, 1.2, 0.05, 14, 0), M(0, 0, 6.95), "water", "xy")
-    for k in range(6):  # jets from the lower bowl lip into the basin
-        ang = math.radians(60 * k + 30)
-        d = Vector((math.cos(ang), math.sin(ang), 0))
-        pts = [d * (3.3 + 1.3 * t) + Vector((0, 0, 5.05 + 0.25 * math.sin(t * math.pi) - 3.6 * t * t)) for t in [i / 6 for i in range(7)]]
-        w.add(tube(pts, [(0.16, 0.08)] * 7, 5, caps=False), M(), "water", "cyl")
-    for k in range(4):  # little spill from the top bowl
-        ang = math.radians(90 * k)
-        d = Vector((math.cos(ang), math.sin(ang), 0))
-        pts = [d * (1.45 + 0.6 * t) + Vector((0, 0, 7.0 + 0.15 * math.sin(t * math.pi) - 2.0 * t * t)) for t in [i / 5 for i in range(6)]]
-        w.add(tube(pts, [(0.1, 0.05)] * 6, 5, caps=False), M(), "water", "cyl")
-    w.add(tube([Vector((0, 0, 7.9)), Vector((0, 0, 8.3)), Vector((0, 0, 8.4))], [0.08, 0.1, 0.04], 6, caps=False), M(), "water", "cyl")
-    return [s.build("Fountain", mat("small")), w.build("Water", mat("water"))]
+    """The market's centrepiece (round 14): a carved limestone fountain in
+    the old tiered style, made well kept and a little grand. It has a
+    two-step plinth, a moulded round basin with four flower urns on its rim,
+    a baluster pedestal with gilded bands, two bowls with rolled lips, and a
+    finial. About 21 studs across.
 
+    Water is kept apart so the game can animate it: "Water" (the still
+    surfaces), and for each falling tier k the ring of curtains cut into
+    bands "WaterFall_<k>_<i>" from the top (i = 1) down. Tier 1 spills from
+    the lower bowl into the basin, 2 from the upper bowl into the lower
+    bowl, and 3 is the four arcs from the finial."""
+    st, sd, gd, pl, w = Acc(), Acc(), Acc(), Acc(), Acc()
+    rng = random.Random(1515)
+    WATER_Z = 1.95
+    # two-step plinth
+    sd.add(cyl(10.5, 10.45, 0.3, 32, 0.06), M(), "stone_dark", "cyl", top="stone_dark")
+    st.add(cyl(10.0, 9.95, 0.25, 32, 0.06), M(0, 0, 0.3), "stone", "cyl", top="stone")
+    # moulded basin wall (outside: plinth course, belly, rolled lip)
+    st.add(lathe([(9.55, 0.55), (9.6, 0.75), (9.35, 0.9), (9.3, 1.7), (9.5, 1.95), (9.6, 2.2), (9.45, 2.45),
+                  (8.9, 2.55), (8.55, 2.45), (8.45, 2.2), (8.45, 0.55)], 40, False, False), M(), "stone", "cyl")
+    sd.add(cyl(8.5, 8.5, 0.4, 32, 0), M(0, 0, 0.5), "stone_dark", "cyl", top="stone_dark")
+    # carved panels: shallow raised bands round the belly
+    for k in range(16):
+        a = math.radians(k * 22.5 + 11.25)
+        st.add(box(0.28, 0.5, 0.9, 0.06), M(9.33 * math.cos(a), 9.33 * math.sin(a), 1.3, rz=math.degrees(a)), "stone")
+    # four flower urns on the rim
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        x, y = 9.0 * math.cos(a), 9.0 * math.sin(a)
+        st.add(lathe([(0.55, 2.5), (0.6, 2.65), (0.32, 2.8), (0.3, 3.0), (0.55, 3.25), (0.75, 3.7), (0.7, 3.85), (0.0, 3.8)], 14, True, True), M(x, y, 0), "stone", "cyl")
+        gd.add(lathe([(0.33, 2.82), (0.36, 2.9), (0.33, 2.98)], 14, False, False), M(x, y, 0), "gold", "cyl")
+        for j in range(5):
+            leafy_plant(pl, M(x + rng.uniform(-0.25, 0.25), y + rng.uniform(-0.25, 0.25), 3.82), n=5, length=0.55, width=0.28, up=40, seed=60 + k * 7 + j)
+            flower_head(pl, M(x + rng.uniform(-0.4, 0.4), y + rng.uniform(-0.4, 0.4), 3.95 + rng.uniform(0, 0.35)), 0.22, 5,
+                        ["pink", "white", "purple", "yellow"][(k + j) % 4])
+    # baluster pedestal with gilded bands
+    st.add(lathe([(2.0, 0.85), (1.95, 1.1), (1.5, 1.3), (1.15, 1.7), (0.95, 2.5), (1.15, 3.4), (1.1, 3.8), (1.4, 4.1), (1.6, 4.3)], 20, False, False), M(), "stone", "cyl")
+    for z, r in ((1.3, 1.52), (3.8, 1.13)):
+        gd.add(lathe([(r, z - 0.07), (r + 0.06, z), (r, z + 0.07)], 20, False, False), M(), "gold", "cyl")
+    # lower bowl with a rolled lip
+    L_R, L_Z = 3.9, 5.1
+    st.add(lathe([(1.55, 4.25), (2.6, 4.45), (3.5, 4.75), (L_R, 5.0), (L_R + 0.1, 5.2), (L_R - 0.05, 5.35), (L_R - 0.35, 5.3), (0.6, 4.95)], 28, False, True), M(), "stone", "cyl")
+    w.add(cyl(L_R - 0.3, L_R - 0.3, 0.05, 28, 0), M(0, 0, L_Z + 0.08), "water", "xy")
+    # upper column and bowl
+    st.add(lathe([(0.8, 5.0), (0.62, 5.4), (0.5, 6.1), (0.6, 6.8), (0.85, 7.1)], 16, False, False), M(), "stone", "cyl")
+    gd.add(lathe([(0.52, 6.05), (0.58, 6.12), (0.52, 6.19)], 16, False, False), M(), "gold", "cyl")
+    U_R, U_Z = 2.0, 7.55
+    st.add(lathe([(0.8, 7.05), (1.4, 7.2), (U_R, 7.45), (U_R + 0.08, 7.62), (U_R - 0.05, 7.75), (U_R - 0.3, 7.7), (0.3, 7.45)], 22, False, True), M(), "stone", "cyl")
+    w.add(cyl(U_R - 0.25, U_R - 0.25, 0.05, 22, 0), M(0, 0, U_Z + 0.08), "water", "xy")
+    # finial: little urn with a gilded tip
+    st.add(lathe([(0.3, 7.5), (0.22, 7.8), (0.4, 8.15), (0.42, 8.4), (0.2, 8.6), (0.16, 8.8)], 12, False, False), M(), "stone", "cyl")
+    gd.add(lathe([(0.18, 8.75), (0.24, 8.95), (0.12, 9.2), (0.0, 9.4)], 10, False, False), M(), "gold", "cyl")
+    w.add(cyl(8.45, 8.45, 0.06, 40, 0), M(0, 0, WATER_Z - 0.06), "water", "xy")
+    # lily pads
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(4.6, 7.8)
+        pl.add(cyl(rng.uniform(0.45, 0.65), rng.uniform(0.45, 0.65), 0.05, 10, 0), M(r * math.cos(a), r * math.sin(a), WATER_Z + 0.03), "leaf", "xy")
+    out = [st.build("Fountain", mat("small")), sd.build("Basin", mat("small")), gd.build("Gilding", mat("small")),
+           pl.build("Flowers", mat("small")), w.build("Water", mat("water"))]
+
+    # Falling water, one ring of curtains per tier, cut into bands.
+    def curtain(k, n_streams, r0, z0, z1, out_reach, width, bands, phase=0.0):
+        pts = []
+        for i in range(bands + 1):
+            t = i / bands
+            pts.append((r0 + out_reach * math.sin(t * math.pi / 2), z0 - (z0 - z1) * t ** 1.6))
+        for i in range(bands):
+            f = Acc()
+            (ra, za), (rb, zb) = pts[i], pts[i + 1]
+            ln = math.hypot(rb - ra, zb - za) + 0.1
+            pitch = math.degrees(math.atan2(za - zb, rb - ra))
+            for j in range(n_streams):
+                ang = phase + 360 * j / n_streams
+                c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+                rm, zm = (ra + rb) / 2, (za + zb) / 2
+                f.add(box(ln, width, 0.08, 0.0), M(rm * c, rm * s_, zm, rz=ang, ry=pitch), "water", "xy")
+            out.append(f.build("WaterFall_%d_%d" % (k, i + 1), mat("water")))
+
+    curtain(1, 8, L_R + 0.12, 5.2, WATER_Z, 1.0, 0.75, 5)
+    curtain(2, 6, U_R + 0.1, 7.62, L_Z + 0.1, 0.6, 0.55, 4, 30)
+    # tier 3: four arcs from the finial into the upper bowl
+    for i in range(3):
+        f = Acc()
+        for j in range(4):
+            ang = math.radians(90 * j)
+            d = Vector((math.cos(ang), math.sin(ang), 0))
+            t0, t1 = i / 3, (i + 1) / 3
+            p0 = d * (0.2 + 1.2 * t0) + Vector((0, 0, 8.7 + 0.35 * math.sin(t0 * math.pi) - 1.0 * t0 * t0))
+            p1 = d * (0.2 + 1.2 * t1) + Vector((0, 0, 8.7 + 0.35 * math.sin(t1 * math.pi) - 1.0 * t1 * t1))
+            f.add(tube([p0, p1 + (p1 - p0).normalized() * 0.06], [(0.07, 0.07)] * 2, 6, caps=True), M(), "water", "cyl")
+        out.append(f.build("WaterFall_3_%d" % (i + 1), mat("water")))
+    return out
 
 def P_crate_a():
     a, b = Acc(), Acc()
@@ -1023,7 +1082,7 @@ def P_ranch_gate():
 
 
 PROPS = {
-    "Market_Fountain": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
+    "Market_Fountain_Stone": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
     "Prop_Barrel": P_barrel, "Prop_Sack_Pile": P_sack_pile, "Prop_Basket_Produce": P_basket,
     "Prop_Bench": P_bench, "Prop_Cart": P_cart, "Prop_Planter": P_planter,
     "Prop_NoticeBoard": P_notice_board, "Prop_Bunting_Pole": P_bunting_pole, "Prop_Market_Sign": P_market_sign,
@@ -1803,7 +1862,7 @@ def preview(kind, out=None):
                ("Prop_Basket_Produce", -2.4), ("Prop_Bench", 2.2), ("Prop_Planter", 8.0), ("Prop_Cart", 14.5)]
         for n, x in row:
             import_at(n, x, 0)
-        import_at("Market_Fountain", -10, 14)
+        import_at("Market_Fountain_Stone", -10, 14)
         import_at("Prop_Market_Sign", 6, 15)
         import_at("Prop_NoticeBoard", 16.5, 9)
         import_at("Prop_Bunting_Pole", -21, 10)
