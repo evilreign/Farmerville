@@ -1363,7 +1363,11 @@ local function assetNPC(k: number, shop: any, parent: Instance, frame: CFrame, f
 	local spot = NPC_SPOTS[shop.id] or Vector3.new(0, 0, NPC_Z)
 	local at = frame * Vector3.new(0, 0, spot.Z)
 	local base = CFrame.new(at.X, floorY + spot.Y, at.Z) * frame.Rotation
-	local m = spawnAsset(template, base, parent, shop.npcName, 5.4, true)
+	-- The separately imported shopkeepers came in turned round (in Studio they
+	-- stood with their backs to the customers), so they get an extra half
+	-- turn. Ones split from a pack are already put right (FrontFixed).
+	local turn = if template:GetAttribute("FrontFixed") then CFrame.identity else CFrame.Angles(0, PI, 0)
+	local m = spawnAsset(template, base * turn, parent, shop.npcName, 5.4, true)
 	m:SetAttribute("ShopId", shop.id)
 	m:SetAttribute("Stall", k)
 	for _, d in m:GetDescendants() do
