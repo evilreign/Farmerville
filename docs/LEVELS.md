@@ -8,7 +8,7 @@ level, is what the chase compares with an animal's (docs/CHASE.md). All the numb
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 30 XP |
-| Each level after | 20% more than the one before (30, 36, 43, 52, 62, 75, 90, 107, 129, ...) |
+| Each level after | 70% more than the one before up to level 10 (30, 51, 87, 147, 251, 426, 724, 1,231, 2,093), then 25% more (3,558, 4,447, ...) |
 | Speed or Strength | 1 at level 1, 11 more per level, so 100 at level 10 |
 | Level limit | 10, plus 7 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
@@ -21,22 +21,31 @@ XP stops at the limit; none is stored for later.
 
 ## How the numbers fit together
 
-The two minigames have six tiers each, one free and five bought with coins
+The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round. An average round earns about 75% of it, and auto play 60%.
-Six average rounds on each tier go from 1 to 100, without boots or lassos:
+XP of a flawless round, and it doubles every time. An average round earns 70 to
+75% of it. Six average rounds on each tier, without boots or lassos:
 
 | Tier | Coins | XP, flawless | Stat after six average rounds |
 |---|---|---|---|
-| 1 | free | 12 | 19 |
-| 2 | 500 | 15 | 36 |
-| 3 | 1,000 | 20 | 53 |
-| 4 | 2,000 | 26 | 70 |
-| 5 | 3,500 | 34 | 87 |
-| 6 | 5,500 | 44 | 100 |
+| 1 | free | 20 | 24 |
+| 2 | 500 | 40 | 41 |
+| 3 | 1,000 | 80 | 57 |
+| 4 | 2,000 | 160 | 72 |
+| 5 | 3,500 | 320 | 87 |
+| 6 | 5,500 | 640 | 100, the limit before a rebirth |
+| 7 | 20,000 | 1,280 | |
+| 8 | 60,000 | 2,560 | |
+| 9 | 180,000 | 5,120 | |
 
-All ten upgrades cost 25,000, which is what a new player starts with. Coins come
-from orders and selling ([ORDERS.md](ORDERS.md)).
+The first five upgrades of both games cost 25,000, which is what a new player
+starts with. The last three are for after a rebirth, when they make the higher
+limits reachable: about 25 rounds a stat for the first rebirth, 40 for the second and
+120 for the third, or a third of that with the best boots and lasso.
+
+Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
+animal earns back its ticket in about one hour of plain selling in Zone 1 and two in
+Zone 3, and faster with orders.
 
 The animals' stats (`Animals.SPECIES`) use the same scale:
 

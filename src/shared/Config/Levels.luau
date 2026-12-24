@@ -21,7 +21,11 @@ Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 30 -- XP from level 1 to 2
-Levels.GROWTH = 1.2 -- each level costs this many times the one before
+-- Each level costs this many times the one before. It is steep up to the first
+-- limit because every training tier doubles the XP, and those levels take the
+-- first six tiers. After that the tiers run out, so it eases off.
+Levels.GROWTH = 1.7
+Levels.LATE_GROWTH = 1.25
 
 Levels.BASE_LIMIT = 10 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 7 -- and how much each rebirth raises it, without end
@@ -50,9 +54,11 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 30, 36, 43, 52, 62, 75, 90, 107, 129, ...
+-- XP to go from `level` to the next one: 30, 51, 87, 147, 251, 426, 724, 1231,
+-- 2093, then 3558, 4447, ...
 function Levels.needed(level: number): number
-	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (level - 1) + 0.5)
+	local early = math.min(level, Levels.BASE_LIMIT)
+	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.LATE_GROWTH ^ (level - early) + 0.5)
 end
 
 function Levels.limit(rebirths: number): number
