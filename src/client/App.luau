@@ -178,7 +178,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U for My Farm, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
