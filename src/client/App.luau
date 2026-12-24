@@ -4,8 +4,11 @@
 --       U Upgrade Farm (rebirth, land, barn, gear), J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
+
+local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
@@ -13,6 +16,7 @@ local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
+local Fountain = require(script.Parent.Fountain)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
 local Notifications = require(script.Parent.UI.Notifications)
@@ -206,6 +210,14 @@ function App.start(player: Player?)
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
+			-- A player with no animals yet: where to begin.
+			if #State.current.animals == 0 and not State.current.isAdmin then
+				if State.current.freeTicket then
+					Notifications.show("Tilly beside the portal has a free Zone 1 ticket for you. Use it to catch an animal!", "info")
+				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
+					Notifications.show("You have a zone ticket! Go through the portal beside the market and catch your first animal.", "info")
+				end
+			end
 		end
 	end)
 	Net.Notify:Connect(function(message, kind)
@@ -244,8 +256,6 @@ function App.start(player: Player?)
 		if key == Enum.KeyCode.B then
 			Window.close()
 			BuildMode.toggle()
-		elseif key == Enum.KeyCode.I then
-			Inventory.toggle()
 		elseif key == Enum.KeyCode.H then
 			teleportHome()
 		elseif key == Enum.KeyCode.K then
@@ -261,8 +271,26 @@ function App.start(player: Player?)
 			end
 			IndexWindow.toggle()
 		end
-		-- F (flight) and V (fast flight) are handled by Flight
+		-- I (inventory) is below; F (flight) and V (fast flight) are handled by Flight
 	end)
+	-- Keys that Roblox uses too, taken before its own scripts hear them. (InputBegan
+	-- can't do that: the camera would still get the key.)
+	-- I zooms the camera in, and seven presses end in first person.
+	local first = Enum.ContextActionPriority.High.Value
+	ContextActionService:BindActionAtPriority("FV_Inventory", function(_, inputState: Enum.UserInputState)
+		if UserInputService:GetFocusedTextBox() then
+			return Enum.ContextActionResult.Pass
+		end
+		if inputState == Enum.UserInputState.Begin and not NamingScreen.isOpen() and not Training.isPlaying() then
+			Inventory.toggle()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, first, Enum.KeyCode.I)
+	-- Shift turns on Shift Lock for players who have that setting, which holds the
+	-- mouse in the middle. While placing things it means something else.
+	ContextActionService:BindActionAtPriority("FV_NoShiftLock", function()
+		return if BuildMode.active or AnimalPlacer.active then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end, false, first, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			local down = mouseDown
@@ -293,6 +321,7 @@ function App.start(player: Player?)
 	Animator.start()
 	AnimalAnimator.start()
 	BarnGates.start()
+	Fountain.start()
 	Harvest.start()
 	Chase.start()
 	World1.start(localPlayer)

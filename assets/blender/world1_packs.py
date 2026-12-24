@@ -1,6 +1,7 @@
 """Builds World 1's scenery and exports it as packs to import: assets/World1/W1Pack_*.glb.
 
-Six packs for the meadow (Trees, Zone1..Zone4, Rocks) and five for the jungle (JungleTrees, Jungle4..Jungle6, JungleRocks).
+Six packs for the meadow (Trees, Zone1..Zone4, Rocks), five for the jungle (JungleTrees, Jungle4..Jungle6, JungleRocks)
+and five for the savannah (SavannahTrees, Savannah7..Savannah9, SavannahRocks).
 
     python assets/blender/world1_packs.py                      # textures, all packs, check
     python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them
@@ -31,6 +32,9 @@ import world1_jungle_props as JP  # noqa: E402
 import world1_jungle_textures as JTX  # noqa: E402
 import world1_jungle_trees as JWT  # noqa: E402
 import world1_props as P  # noqa: E402
+import world1_savannah_props as SP  # noqa: E402
+import world1_savannah_textures as STX  # noqa: E402
+import world1_savannah_trees as SWT  # noqa: E402
 import world1_textures as TX  # noqa: E402
 import world1_trees as WT  # noqa: E402
 
@@ -39,13 +43,13 @@ OUT = "/tmp/w1draft" if DRAFT else os.path.join(SA.ROOT, "World1")
 SIZE = 1024 if DRAFT else 2048
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
-PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS}
-PROPS = {**P.ZONES, **JP.ZONES}
+PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
+PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES}
 
 
 def sheets(pack):
     """The names of a pack's shared foliage, flower and bark sheets start with this."""
-    return "w1_jungle_" if pack.startswith("Jungle") else "w1_"
+    return "w1_jungle_" if pack.startswith("Jungle") else "w1_savannah_" if pack.startswith("Savannah") else "w1_"
 
 
 def sheet(name, alpha):
@@ -66,7 +70,7 @@ def build_model(pack, name):
         site = None
     else:
         fns = PROPS[pack]
-        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31, JTX if pack in JP.ZONES else TX)
+        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31, JTX if pack in JP.ZONES else STX if pack in SP.ZONES else TX)
         fns[name[3:]](site)
         parts = {n: kit.to_object(n) for n, kit in site.kits.items()}
         if site.g.leaves.faces:
@@ -158,6 +162,8 @@ def build_pack(pack, only=None):
         P.void_textures_b()
     if pack == "JungleRocks":
         JP.void_textures()
+    if pack == "SavannahRocks":
+        SP.void_textures()
     x, solids, weights, rows, everything = 0.0, [], [], [], []
     for name in names_in(pack):
         if only and name not in only:
@@ -227,6 +233,16 @@ SCENES = {
     "jungle6": ("Jungle6", [(0, 5, "TempleRubble StoneIdol Brazier SnakeStatue TempleWall"), (26, 5, "StoneHead TempleArch TempleColumn"), (74, 5, "JungleTemple")], 90, 30, 15.0, 34, (1700, 960)),
     "jungle_rocks": ("JungleRocks", [(0, 60, "JungleRock_A JungleRock_B"), (26, 6, "JungleCliff_A CaveMouth_C CaveMouth_D JungleCliff_B JungleCliff_C")], 235, 40, 13.0, 34, (1900, 720)),
     "jungle_gate": ("JungleRocks", [(0, 5, "JungleGate")], 84, 14, 11.0, 34, (1700, 640)),
+    "savannah_trees": ("SavannahTrees", [(0, 4, "Tree_SavannahSapling Tree_DoumPalm Tree_BaobabYoung Tree_Quiver Tree_Candelabra Tree_DeadThorn"),
+                                         (38, 6, "Tree_Marula Tree_Acacia_A Tree_Baobab Tree_Acacia_B Tree_Acacia_Red Tree_Fever")], 170, 30, 15, 36, (1800, 860)),
+    "savannah_plants": ("SavannahTrees", [(0, 1.5, "DryPatch Flowers_Everlasting Flowers_SunDaisy Flowers_DesertRose Flowers_Crinum"),
+                                          (7.5, 1.5, "Flowers_LionsEar Flowers_Agapanthus Flowers_FireLily Flowers_Protea OliveGrass RedGrass"),
+                                          (17, 1.8, "Bush_Thorn Bush_Golden Bush_Aloe Bush_Spear GoldenGrass Papyrus")], 38, 15, 1.6, 34, (1700, 860)),
+    "savannah7": ("Savannah7", [(0, 4, "Gourds KraalFence Drums HornPost AcaciaLog"), (20, 6, "TermiteMound RoundHut SafariTower GrainStore TermiteTowers")], 74, 20, 10.5, 34, (1700, 900)),
+    "savannah8": ("Savannah8", [(0, 4, "DriftBranch SafariTrunks Campfire Boardwalk"), (20, 6, "SafariTruck BaobabArch SafariTent"), (52, 6, "WateringHole SavannahFalls")], 92, 34, 9.0, 34, (1700, 900)),
+    "savannah9": ("Savannah9", [(0, 4, "RedRubble FireBowl LionStatue RockPainting BoneRibs"), (24, 5, "SunTotem BalancedRed RockArch RedSpire"), (74, 5, "LionRock")], 90, 30, 14.0, 34, (1700, 960)),
+    "savannah_rocks": ("SavannahRocks", [(0, 30, "SavannahRock_A SavannahRock_B RedRock"), (24, 6, "SavannahCliff_A CaveMouth_E SavannahCliff_B SavannahCliff_C"), (64, 6, "RedCliff_A CaveMouth_F RedCliff_B RedCliff_C")], 215, 58, 10.0, 34, (1900, 860)),
+    "savannah_gate": ("SavannahRocks", [(0, 5, "SavannahGate")], 84, 14, 11.0, 34, (1700, 640)),
 }
 
 
@@ -250,7 +266,7 @@ def preview(kind):
             for o in models.pop(n):
                 o.location.x += x - spans[n][0]
                 o.location.y += y
-                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch", "FernPatch", "JungleGrass")):
+                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch", "FernPatch", "JungleGrass", "GoldenGrass", "OliveGrass", "RedGrass", "DryPatch", "Papyrus")):
                     o.visible_shadow = False              # as in the game
             x += spans[n][1] - spans[n][0] + gap
     for left in models.values():
@@ -273,6 +289,7 @@ def main():
     if "--no-textures" not in args:
         TX.make_all()
         JTX.make_all()
+        STX.make_all()
     for pack in packs:
         build_pack(pack)
         check(pack)

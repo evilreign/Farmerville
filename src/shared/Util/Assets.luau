@@ -101,7 +101,8 @@ local SOFT = { Bushes = true, Flowers = true, Grass = true }
 
 -- World 1's low plants live in the World1 folder with everything else there, but
 -- are treated like the farm's flowers and grass: no shadows, nothing to bump into.
-local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass", "W1_FernPatch", "W1_JungleGrass" }
+local LOW_PLANTS = { "W1_Flowers_", "W1_Bush_", "W1_CloverPatch", "W1_Reeds", "W1_TallGrass", "W1_FernPatch", "W1_JungleGrass",
+	"W1_GoldenGrass", "W1_OliveGrass", "W1_RedGrass", "W1_DryPatch", "W1_Papyrus" }
 
 local function isLowPlant(name: string): boolean
 	for _, prefix in LOW_PLANTS do
@@ -120,6 +121,9 @@ local OPEN_SHAPES = {
 	-- the jungle
 	"W1_BambooRaft", "W1_CaveMouth_C", "W1_CaveMouth_D", "W1_DugoutCanoe", "W1_ExplorerTent", "W1_Hammock", "W1_JungleFalls",
 	"W1_JungleGate", "W1_JungleTemple", "W1_Lagoon", "W1_MangroveRoots", "W1_RopeBridge", "W1_StiltHut", "W1_TempleArch", "W1_VineArch",
+	-- the savannah
+	"W1_AcaciaLog", "W1_BaobabArch", "W1_Boardwalk", "W1_BoneRibs", "W1_Campfire", "W1_CaveMouth_E", "W1_CaveMouth_F", "W1_LionRock", "W1_RockArch",
+	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_WateringHole",
 }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
@@ -254,6 +258,7 @@ local PREFIXES = {
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
+	{ "Prize_", "Goods" }, -- the wheel of wanted posters (client UI/PrizeWheel.luau)
 	{ "Fence_", "Fences" }, -- the players' fences and gates (Models/FenceMesh.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }

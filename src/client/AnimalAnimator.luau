@@ -26,6 +26,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
@@ -63,6 +64,7 @@ type Entry = {
 	active: boolean,
 	nextCheck: number,
 	faded: number?, -- how see-through it is now, going through a portal
+	loading: boolean?, -- hidden until its texture has downloaded
 	shown: CFrame?, -- where this script last put it
 	yaw: number, -- which way it faces (it turns, not snaps)
 	rest: CFrame?, -- where the server has it while it stands
@@ -225,6 +227,85 @@ function AnimalAnimator.track(model: Model, clip: string): AnimationTrack?
 	return track(e, clip)
 end
 
+-- A colour's texture downloads the first time an animal of that colour
+-- reaches this client, and until then Roblox draws the mesh plain grey.
+-- Animals stream in up to StreamingTargetRadius away, far beyond where you
+-- can make them out, so the texture almost always loads unseen. For one that
+-- appears close by before its texture is in (a pen, a chase), it stays hidden
+-- until the texture is ready, at most TEXTURE_WAIT seconds. Only the colours
+-- that come near are ever loaded, so joining costs nothing extra and zones
+-- the player isn't in use no memory.
+local TEXTURE_WAIT = 4
+local textureReady: { [string]: boolean } = {}
+local textureLoading: { [string]: { () -> () } } = {}
+
+local function textureKey(model: Model): string
+	local ids = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") and d.TextureID ~= "" then
+			table.insert(ids, d.TextureID)
+		elseif d:IsA("SurfaceAppearance") then
+			table.insert(ids, d.ColorMap)
+		end
+	end
+	return table.concat(ids, "|")
+end
+
+local function whenTextured(e: Entry)
+	local model = e.model
+	local key = textureKey(model)
+	if key == "" or textureReady[key] then
+		return
+	end
+	local function show()
+		if e.loading then
+			e.loading = false
+			if entries[model] == e then
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = e.faded or 0
+					end
+				end
+			end
+		end
+	end
+	e.loading = true
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+		end
+	end
+	task.delay(TEXTURE_WAIT, show)
+	local waiting = textureLoading[key]
+	if waiting then
+		table.insert(waiting, show)
+		return
+	end
+	waiting = { show }
+	textureLoading[key] = waiting
+	task.spawn(function()
+		-- A texture Roblox is still processing after an upload reports
+		-- Failure for a second or two, then loads: try again a few times.
+		for _ = 1, 4 do
+			local failed = false
+			pcall(ContentProvider.PreloadAsync, ContentProvider, { model }, function(_: any, status: any)
+				if status ~= Enum.AssetFetchStatus.Success then
+					failed = true
+				end
+			end)
+			if not failed then
+				break
+			end
+			task.wait(1)
+		end
+		textureReady[key] = true
+		textureLoading[key] = nil
+		for _, f in waiting :: { () -> () } do
+			f()
+		end
+	end)
+end
+
 local function add(model: Instance)
 	if not model:IsA("Model") or entries[model] then
 		return
@@ -244,6 +325,7 @@ local function add(model: Instance)
 		movedAt = -math.huge,
 		speed = 0,
 	}
+	whenTextured(entries[model])
 end
 
 local function remove(model: Instance)
@@ -275,8 +357,10 @@ end
 
 -- An animal too big for the tunnel opening fades as it goes through
 -- (Animals.enterPortal): fully there until its nose touches the dark, and gone
--- once its middle does.
-local function fade(e: Entry)
+-- once its middle does. A giant can be let go with its tail still in the dark:
+-- it comes back over FADE_BACK seconds then, not at once.
+local FADE_BACK = 0.8
+local function fade(e: Entry, dt: number)
 	local model = e.model
 	local at = model:GetAttribute("PortalAt")
 	local facing = model:GetAttribute("PortalFacing")
@@ -284,12 +368,19 @@ local function fade(e: Entry)
 	local hidden = 0
 	if typeof(at) == "Vector3" and typeof(facing) == "Vector3" and type(reach) == "number" then
 		local out = (model:GetPivot().Position - at):Dot(facing)
-		hidden = math.round(math.clamp(1 - out / math.max(reach, 0.1), 0, 1) * 50) / 50
+		hidden = math.clamp(1 - out / math.max(reach, 0.1), 0, 1)
+	elseif e.faded then
+		hidden = math.max(0, e.faded - dt / FADE_BACK)
 	end
-	if hidden == (e.faded or 0) then
+	local before = math.round((e.faded or 0) * 50) / 50
+	e.faded = hidden
+	hidden = math.round(hidden * 50) / 50
+	if hidden == before then
 		return
 	end
-	e.faded = hidden
+	if e.loading then
+		return -- shown (at this fade) once its texture is in
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = hidden
@@ -413,7 +504,7 @@ local function step(dt: number)
 				stopAll(e)
 			end
 		end
-		fade(e)
+		fade(e, dt)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
 		end

@@ -1,6 +1,7 @@
 -- Puts an animal from the bag onto your farm: a see-through preview follows
 -- the cursor, a bar says whether the spot is fenced in, and a spot that isn't
--- asks first, because the animal can run away.
+-- asks first, because the animal can run away. The server also looks at the spot
+-- as you aim, so the bar says beforehand when the animal doesn't fit there.
 --   AnimalPlacer.start(uid)   uid of an AnimalRecord that is in the bag
 --   AnimalPlacer.stop()
 --   AnimalPlacer.active       boolean
@@ -33,6 +34,8 @@ local Progression = require(Shared.Config.Progression)
 
 local AnimalPlacer = {}
 AnimalPlacer.active = false
+
+local ASK_SECONDS = 0.25 -- between two questions about the spot
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
@@ -126,6 +129,7 @@ local function warnUnfenced()
 		end
 	end
 	local gui, root = C.screen("FV_AnimalWarning", 40, true)
+	C.freeMouse(root)
 	maid:give(gui)
 	C.make("TextButton", {
 		Name = "Dim",
@@ -207,6 +211,7 @@ end
 
 local function buildBar(s: any)
 	local gui, root = C.screen("FV_AnimalPlacer", 16)
+	C.freeMouse(root)
 	s.maid:give(gui)
 	local _, body = C.panel({
 		Name = "Bar",
@@ -251,6 +256,30 @@ local function buildBar(s: any)
 	})
 end
 
+-- Has the ghost moved or turned since the server looked at it?
+local function sameSpot(a: CFrame?, b: CFrame?): boolean
+	return a ~= nil and b ~= nil and (a.Position - b.Position).Magnitude < 0.05 and a.LookVector:Dot(b.LookVector) > 0.9999
+end
+
+-- Asks the server whether the animal fits where the ghost is, one question at a
+-- time. s.problem is its answer for the spot s.asked.
+local function askFit(s: any)
+	if s.asking or os.clock() < s.nextAsk or sameSpot(s.cf, s.asked) then
+		return
+	end
+	s.asking = true
+	s.nextAsk = os.clock() + ASK_SECONDS
+	local cf = s.cf
+	task.spawn(function()
+		local result = Net.request("PlaceAnimal", { uid = s.record.uid, cframe = cf, check = true })
+		s.asking = false
+		if result.ok then
+			s.asked = cf
+			s.problem = result.problem
+		end
+	end)
+end
+
 local function update()
 	local s = session
 	if not s or s.warning or s.busy then
@@ -290,13 +319,18 @@ local function update()
 	s.valid = math.abs(p.X) <= half and math.abs(p.Z) <= half
 	local indoors = s.valid and inBarn(s.plotCF, p)
 	local fenced = indoors or (s.valid and FenceGraph.enclosureAt(s.graph, p.X, p.Z) ~= nil)
-	Placement.setGhostValid(s.highlight, fenced)
-	if s.valid and not fenced then
+	if s.valid then
+		askFit(s)
+	end
+	-- The last answer stays up while the next one is on its way.
+	local problem: string? = if s.valid then s.problem else "Outside your land"
+	Placement.setGhostValid(s.highlight, fenced and not problem)
+	if not problem and not fenced then
 		s.highlight.FillColor = Colors.gold
 		s.highlight.OutlineColor = Colors.gold
 	end
-	s.status.Text = if not s.valid then "Outside your land" elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
-	s.status.TextColor3 = if fenced then Colors.leafDeep else Colors.coralDeep
+	s.status.Text = if problem then problem elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
+	s.status.TextColor3 = if fenced and not problem then Colors.leafDeep else Colors.coralDeep
 end
 
 function AnimalPlacer.start(uid: string)
@@ -329,6 +363,10 @@ function AnimalPlacer.start(uid: string)
 		cf = nil,
 		valid = false,
 		busy = false,
+		asking = false,
+		nextAsk = 0,
+		asked = nil,
+		problem = nil,
 		graph = nil,
 		nextGraph = 0,
 	} :: any

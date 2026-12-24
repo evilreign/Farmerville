@@ -1,8 +1,7 @@
 --!strict
 -- The shape of World 1: a small hub and, through the Zone 1 barrier, a long
--- valley of six zones, three of meadow and then three of jungle, where the
--- wild animals live. The valley narrows
--- to a gate with a barrier in front of every zone. It is part of the same place as
+-- valley of nine zones, three of meadow, three of jungle and then three of
+-- savannah, where the wild animals live. The valley narrows to a gate with a barrier in front of every zone. It is part of the same place as
 -- the farm world, ORIGIN.X studs to the east of it, so going there is only a
 -- teleport. Every builder and service reads its numbers from here.
 --
@@ -13,7 +12,7 @@
 --   World1Layout.toWorld(x, y, z)       -> world position of a local point
 --   World1Layout.toLocal(position)      -> local position of a world point
 --   World1Layout.contains(position)     -> true anywhere in World 1
---   World1Layout.zoneAt(position)       -> 0 hub, 1 to 6 a zone, nil outside World 1
+--   World1Layout.zoneAt(position)       -> 0 hub, 1 to 9 a zone, nil outside World 1
 --   World1Layout.floorDistance(x, z)    -> local: studs to the edge of the
 --                                          walkable floor (negative = on it)
 --   World1Layout.zoneDistance(x, z, zone) -> the same, for one zone only
@@ -37,7 +36,7 @@ World1Layout.BARRIER_HEIGHT = 20
 -- The zones, one after another. `top` is the local z of a zone's barrier and
 -- `bottom` its far end, where the next zone's barrier stands. To add a zone,
 -- add a line here (and its tickets in Worlds.luau, its scenery in World1.luau).
-export type Zone = { id: number, name: string, theme: "meadow" | "jungle", top: number, bottom: number }
+export type Zone = { id: number, name: string, theme: "meadow" | "jungle" | "savannah", top: number, bottom: number }
 World1Layout.ZONES = {
 	{ id = 1, name = "Clover Meadow", theme = "meadow", top = -46, bottom = -406 },
 	{ id = 2, name = "Willow Brook", theme = "meadow", top = -406, bottom = -806 },
@@ -45,6 +44,9 @@ World1Layout.ZONES = {
 	{ id = 4, name = "Palm Thicket", theme = "jungle", top = -1206, bottom = -1606 },
 	{ id = 5, name = "Lost Lagoon", theme = "jungle", top = -1606, bottom = -2006 },
 	{ id = 6, name = "Sunken Temple", theme = "jungle", top = -2006, bottom = -2406 },
+	{ id = 7, name = "Golden Plains", theme = "savannah", top = -2406, bottom = -2806 },
+	{ id = 8, name = "Baobab Springs", theme = "savannah", top = -2806, bottom = -3206 },
+	{ id = 9, name = "Red Rock Ridge", theme = "savannah", top = -3206, bottom = -3606 },
 } :: { Zone }
 World1Layout.VALLEY_END_Z = World1Layout.ZONES[#World1Layout.ZONES].bottom
 World1Layout.VALLEY_HALF_WIDTH = 80
@@ -159,7 +161,7 @@ end
 export type Tunnel = {
 	id: number,
 	zone: number,
-	kind: "A" | "B" | "C" | "D", -- which look it has: A and B meadow, C and D jungle
+	kind: "A" | "B" | "C" | "D" | "E" | "F", -- which look it has: A and B meadow, C and D jungle, E and F savannah
 	x: number, -- local position of the tunnel's middle, on the ground
 	z: number,
 	inward: Vector3, -- unit vector from the tunnel into the valley
@@ -199,10 +201,25 @@ local TUNNEL_SPOTS: { { any } } = {
 	{ 5, 1, 264, "D" },
 	{ 5, -1, 316, "C" },
 	{ 6, 1, 118, "C" },
-	{ 6, -1, 158, "C" },
+	{ 6, -1, 147, "C" }, -- the temple stands between these two on the west side
 	{ 6, 1, 214, "D" },
-	{ 6, -1, 260, "C" },
+	{ 6, -1, 275, "C" },
 	{ 6, 1, 302, "C" },
+	{ 7, -1, 122, "E" },
+	{ 7, 1, 156, "F" },
+	{ 7, -1, 214, "F" },
+	{ 7, 1, 262, "E" },
+	{ 7, -1, 312, "E" },
+	{ 8, 1, 120, "F" },
+	{ 8, -1, 158, "E" },
+	{ 8, 1, 216, "E" },
+	{ 8, -1, 262, "F" },
+	{ 8, 1, 314, "F" },
+	{ 9, -1, 118, "F" },
+	{ 9, 1, 160, "E" },
+	{ 9, -1, 212, "E" },
+	{ 9, 1, 258, "F" },
+	{ 9, -1, 304, "E" },
 }
 
 local tunnels: { Tunnel } = {}

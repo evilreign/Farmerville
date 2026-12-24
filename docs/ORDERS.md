@@ -21,7 +21,7 @@ Walk up to Hank and press **E**:
 - New orders come every 5 minutes, at the same moment for everyone. Each player has their
   own list. It is saved, so leaving and rejoining doesn't give a new one.
 - About 60% of orders ask only for things the player's animals give or that are in their bag.
-  The rest can ask for anything in the game.
+  The rest can also ask for anything else from those zones, or from the next one.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
   counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
@@ -38,17 +38,20 @@ the stall, where only they see it. It works for one refresh, then they can pick 
 
 Coins for one ordinary item without an order:
 
-| Zone 1 (ticket 500) | | Zone 2 (ticket 2,500) | | Zone 3 (ticket 10,000) | |
+| Zone 1 (ticket 150) | | Zone 2 (ticket 2,000) | | Zone 3 (ticket 10,000) | |
 |---|---|---|---|---|---|
-| Chicken | 80 | Sheep | 580 | Cow | 2,200 |
-| Rabbit | 90 | Goat | 600 | Emu | 3,000 |
-| Duck | 100 | Pig | 650 | Horse | 3,800 |
-| Frog | 120 | Llama | 1,100 | Ostrich | 3,900 |
-| Turkey | 200 | Donkey | 1,150 | Buffalo | 4,200 |
+| Frog | 80 | Sheep | 480 | Cow | 2,300 |
+| Duck | 85 | Goat | 520 | Emu | 2,700 |
+| Chicken | 100 | Pig | 560 | Horse | 3,500 |
+| Rabbit | 110 | Llama | 900 | Ostrich | 3,800 |
+| Turkey | 210 | Donkey | 1,000 | Buffalo | 4,400 |
 
-They follow from how long each animal's item takes to grow: one animal earns back a ticket to its
-zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3), and in about half that with
-orders. If ticket prices change, change these too.
+They follow from how long each animal's item takes to grow (3 to 7 minutes in Zone 1, 10 to 14 in
+Zone 2, 15 to 22 in Zone 3): one animal earns back a ticket to its zone in under 10 minutes,
+40 minutes and an hour of selling, and in about half that with orders. If ticket prices or
+growing times change, change these too.
+
+The animals of Zones 4 to 8 have prices ready in `Orders.SPECIES_PRICE`, but give no item yet.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times. The rebirth bonus is added on top of both orders and sales.

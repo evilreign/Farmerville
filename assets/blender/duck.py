@@ -29,6 +29,8 @@ Clips (24 fps, first frame == last frame, in place):
     Flee      11  flat-out flapping run: wings spread and beating, bill open
     Struggle  24  wings thrashing out of step, hops with paddling feet, head thrashing
     Exhausted 72  crouched, wings drooping, head low, panting with the bill open
+    Squint    48  (2 s, NOT looped) only the eyelids: they ease shut over frames 0-30 into a
+                  menacing slanted glare, then hold (the chase stand-off close-up)
 
 Ground speeds (studs per second at normal playback; printed by the run):
     Walk 0.50, Run 1.89, Flee 3.53   (Walk 24 f, 0.31 stud excursion, duty 0.62;
@@ -65,6 +67,8 @@ class Duck(bc.Bird):
 	TRIS = (1200, 3200)
 	BEAK_TIP = (0, 0.79, 1.335)
 	HEADC = (0, 0.43, 1.42)
+	EYE_R = 0.0336  # painted eye incl. its coloured ring (the lids cover this)
+	SQUINT_VARIANTS = ("White", "Black")
 	PREVIEW_K = 0.95
 	A = dict(bc.Bird.A)
 	A.update(bob=0.15, bob_hold=0.5, waddle=9.0, waddle_yaw=7.0, sway=0.03, hop=0.45, scratch=False, dabble=True,

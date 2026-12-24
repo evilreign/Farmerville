@@ -6,14 +6,14 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 
 | Rule | Number |
 |---|---|
-| Level 1 to 2 | 30 XP |
-| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 3.5% more |
-| Level limit | 30, plus 23 for each rebirth |
+| Level 1 to 2 | 15 XP |
+| Each level after | 13.4% more than the one before up to level 30 (15, 17, 19, 22, ... 575), then 2.7% more |
+| Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
-| Rebirth resets | coins (back to `Progression.STARTING_COINS`), both levels and their XP |
+| Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
 | Rebirth keeps | everything else: farm, barn, items, animals, tickets, gear, minigame upgrades |
 | Each rebirth gives | 1.5x XP and 1.2x coins earned, multiplied together with earlier ones |
-| Running speed | 16 at Speed 1, 26 at 30, 30 at 53, never past 36 (`Levels.runSpeed`) |
+| Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
 XP stops at the limit; none is stored for later.
 
@@ -21,49 +21,48 @@ XP stops at the limit; none is stored for later.
 
 The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round, and it doubles every time. An average round earns 70 to
+XP of a flawless round, and it goes up by about half to double every time. An average round earns 70 to
 75% of it. Six rounds at 75% on each tier, without boots or lassos:
 
 | Tier | Coins | XP, flawless | Level after six rounds |
 |---|---|---|---|
-| 1 | free | 20 | 3 |
-| 2 | 500 | 40 | 7 |
-| 3 | 1,000 | 80 | 12 |
-| 4 | 2,000 | 160 | 18 |
-| 5 | 3,500 | 320 | 24 |
-| 6 | 5,500 | 640 | 30, the limit before a rebirth |
-| 7 | 20,000 | 1,280 | |
-| 8 | 60,000 | 2,560 | |
-| 9 | 180,000 | 5,120 | |
+| 1 | free | 30 | 7 |
+| 2 | 100 | 60 | 13 |
+| 3 | 400 | 100 | 18 |
+| 4 | 1,500 | 160 | 22 |
+| 5 | 3,000 | 320 | 27 |
+| 6 | 7,000 | 640 | 30, the limit before a rebirth |
+| 7 | 25,000 | 1,280 | |
+| 8 | 80,000 | 2,560 | |
+| 9 | 250,000 | 5,120 | |
 
-The first five upgrades of both games cost 25,000, which is what a new player
-starts with. The last three are for after a rebirth, when they make the higher
-limits reachable. Average rounds a stat to get back to the limit, starting on the
-sixth tier after the first rebirth and with the ninth from then on:
+A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
+animals. The last three are for after a rebirth, when they make the higher limits reachable.
+Average rounds a stat to get back to the limit, on the seventh tier after the first rebirth,
+the eighth after the second and the ninth from then on:
 
-| After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-|---|---|---|---|---|---|---|---|---|---|
-| Rounds | 17 | 8 | 13 | 20 | 29 | 43 | 64 | 94 | 137 |
-| With the best boots or lasso | 9 | 3 | 5 | 7 | 10 | 15 | 22 | 32 | 46 |
+| After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Rounds | 22 | 22 | 18 | 28 | 41 | 61 | 91 | 135 |
+| With the best boots or lasso | 8 | 8 | 6 | 10 | 14 | 21 | 31 | 45 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back its ticket in about one hour of plain selling in Zone 1 and two in
-Zone 3, and faster with orders.
+animal earns back its ticket in under 10 minutes of plain selling in Zone 1 and one hour in
+Zone 3, and in about half that with orders.
 
 The animals' stats (`Animals.SPECIES`) are levels too:
 
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
 | 0 | 30 | Most of Zone 2. The Llama takes a good player; the Donkey, Emu and Cow are close to impossible |
-| 1 | 53 | The Donkey, the Emu and the Cow |
-| 2 | 76 | The Horse |
-| 3 | 99 | The Ostrich and the Buffalo, and the weakest of Zone 4 |
-| 4 | 122 | All of Zone 4, and the weakest of Zone 5 |
-| 5 | 145 | All of Zone 5, and the weakest of Zone 6 |
-| 6 | 168 | All of Zone 6, and the weakest of Zone 7 |
-| 7 | 191 | All of Zone 7, and the weakest of Zone 8 |
-| 8 | 214 | All of Zone 8, and the weakest of Zone 9 |
-| 9 | 237 | All of Zone 9 |
+| 1 | 60 | The Donkey, the Emu and the Cow. The Horse is hard and the Ostrich brutal |
+| 2 | 90 | All of Zone 3, and the weakest of Zone 4 are hard |
+| 3 | 120 | All of Zone 4 |
+| 4 | 150 | All of Zone 5 |
+| 5 | 180 | All of Zone 6 |
+| 6 | 210 | All of Zone 7 |
+| 7 | 240 | Zone 8 (179 to 240) |
+| 8 | 270 | Zone 9 (223 to 270) |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.

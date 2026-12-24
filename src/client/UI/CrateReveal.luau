@@ -44,6 +44,7 @@ local function playOne(info: { [string]: any })
 	local overlay = maid:give(C.make("TextButton", {
 		Name = "Reveal",
 		Text = "",
+		Modal = true, -- frees the mouse in first person
 		AutoButtonColor = false,
 		BackgroundColor3 = Colors.dim,
 		BackgroundTransparency = 1,

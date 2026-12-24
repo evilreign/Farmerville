@@ -29,6 +29,12 @@ pink inner ears, dark hooves. Variants (colour only):
 
 Rig: the shared 24-bone quadruped armature (+ Jaw under Head; the beard
 follows the jaw).
+Eyelids (sheep_goat_pig_lids.py): an upper and a lower lid per eye in the same
+Body mesh (thin skin-coloured shells with a dark lash rim, own UV islands),
+weighted 100 % to four extra deform bones under Head: LidL, LidR (upper),
+LidLowL, LidLowR (lower), with their heads at the lid pivot behind each eye.
+At rest the lids are tucked just under the skin, so the open eye looks as
+before; only the Squint clip keys them, and Squint keys nothing else.
 
 Clips (24 fps, first frame == last frame, in place):
     Idle   frames 0..72   breathing, look around, ear flicks, bursts of tail wagging
@@ -45,6 +51,12 @@ Clips (24 fps, first frame == last frame, in place):
     Struggle  frames 0..24 (1 s)    rear up pawing with the forelegs, a hard
               downward horn butt, then a buck with both hinds kicking out
     Exhausted frames 0..72 (3 s)    head low, 4 heavy breaths, weight shifting
+  Standoff clip:
+    Squint    frames 0..48 (2 s, NOT looped)  lid bones only: the lids come out
+              from under the skin and ease slowly into a hard squint (upper lids
+              over ~64 % of the eye height, tilted inner corner down = angry
+              brow; lower lids rise a little) by frame 30, then hold perfectly
+              still to frame 48 (the game freezes on the last frame).
 Legs are solved with 2-bone IK every frame so planted hooves do not slide.
 
 Ground speeds (studs per second at normal playback):
@@ -68,6 +80,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sheep_goat_pig_lids as lidkit  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 OUT_ANIMALS = os.path.join(ROOT, "Animals")
@@ -88,8 +103,18 @@ REQUIRED_BONES = [
 	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
 	"Tail1", "Tail2", "Tail3",
 ]
-CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 34, "Flee": 12, "Struggle": 24, "Exhausted": 72}
-ONESHOT = {"Startle"}  # not looped: frame 0 and the last frame are both the neutral stand
+CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 34, "Flee": 12, "Struggle": 24, "Exhausted": 72,
+	"Squint": lidkit.SQUINT_FRAMES}
+ONESHOT = {"Startle", "Squint"}  # not looped (Startle: frame 0 and the last frame are both the neutral stand)
+BODY_CLIPS = {c: n for c, n in CLIPS.items() if c != "Squint"}
+# Eyelids (see sheep_goat_pig_lids.py): painted-eye radii (the dark ring around the iris) and tuning.
+EYE_RADII = (0.045, 0.06, 0.058)
+LID_CFG = dict(depth=0.12)
+LIDS = None  # LidSet of the current build
+PREVIEW_VARIANTS = ("White", "Black")  # light / dark variant for the squint preview
+PREVIEW_CAM = (0.6, 1.25, 0.2)  # camera offset from the eyes' midpoint (3/4 front)
+PREVIEW_AIM = (0, 0.05, -0.02)
+LID_RASTER = None
 
 # Gait parameters (excursion = how far a planted hoof travels under the body).
 # exc / lift are in studs (final size).
@@ -615,6 +640,8 @@ def unwrap(ob):
 			continue
 		for li in poly.loop_indices:
 			uv[li].uv = uv[li].uv * s
+	if LIDS is not None:
+		LIDS.layout_uvs(ob)
 	bpy.ops.object.mode_set(mode="EDIT")
 	bpy.ops.mesh.select_all(action="SELECT")
 	bpy.ops.uv.select_all(action="SELECT")
@@ -822,6 +849,8 @@ def make_texture(parts, ob, variant, raster):
 	P, N, M = raster
 	img = np.zeros((TEX, TEX, 3))
 	img[M] = paint(parts, unwarp(P[M]), N[M], variant)
+	if LIDS is not None:
+		img = LIDS.paint(img, LID_RASTER, lambda Q, NN: paint(parts, unwarp(Q), NN, variant))
 	img = dilate(img, M)
 	path = os.path.join(OUT_TEX, f"{SPECIES}_{variant}.png")
 	os.makedirs(OUT_TEX, exist_ok=True)
@@ -1378,6 +1407,8 @@ class Animator:
 
 	def make_action(self, clip):
 		arm = self.rig.arm
+		if clip == lidkit.SQUINT:
+			return LIDS.make_action(arm, iter_fcurves)
 		act = bpy.data.actions.new(clip)
 		act.use_fake_user = True
 		arm.animation_data_create()
@@ -1387,6 +1418,8 @@ class Animator:
 		for f in range(n + 1):
 			basis = self.pose(clip, f)
 			for pb in arm.pose.bones:
+				if lidkit.mark_lid_skip(pb.name, clip):
+					continue  # the lids stay at rest (open) in the body clips
 				B = basis.get(pb.name, Matrix.Identity(4))
 				loc, q, _ = B.decompose()
 				if pb.name in prevq and prevq[pb.name].dot(q) < 0:
@@ -1420,17 +1453,31 @@ def iter_fcurves(act):
 # Build / export
 # ---------------------------------------------------------------------------
 
+def build_lids(parts, ob):
+	global LIDS
+	fp = feature_points(parts)
+	eyes = {s: (warp(fp["eye" + s]), np.asarray(EYE_RADII) * SCALE) for s in SIDES}
+	LIDS = lidkit.LidSet(ob, eyes, LID_CFG)
+	LIDS.build(ob)
+	return LIDS
+
+
 def build_all():
+	global LID_RASTER
 	clear_scene()
 	parts = build_parts()
 	ob = build_mesh(parts)
+	build_lids(parts, ob)
 	unwrap(ob)
 	raster = rasterize(ob, TEX)
+	LID_RASTER = LIDS.raster(ob, TEX)
 	tex_paths = {v: make_texture(parts, ob, v, raster) for v in VARIANTS}
 	mat = make_material(tex_paths[VARIANTS[0]])
 	ob.data.materials.append(mat)
 	arm = build_armature()
+	LIDS.add_bones(arm)
 	skin(parts, ob, arm)
+	LIDS.skin(ob)
 	rig = Rig(arm)
 	anim = Animator(rig)
 	return parts, ob, arm, mat, anim, tex_paths
@@ -1448,6 +1495,9 @@ def export(path, arm, ob):
 		export_animation_mode="ACTIONS", export_force_sampling=True,
 		export_def_bones=True, export_materials="EXPORT", export_image_format="AUTO",
 		export_normals=True, export_texcoords=True,
+		# Only the bones an action keys get channels (the lid bones are in Squint only,
+		# and Squint has nothing but the lid bones).
+		export_optimize_animation_keep_anim_armature=False,
 	)
 	return path
 
@@ -1505,6 +1555,7 @@ def eval_verts(ob):
 def verify(paths, speeds):
 	rows = []
 	errors = []
+	lid_info = LIDS.info()
 	for path in paths:
 		clear_scene()
 		bpy.ops.import_scene.gltf(filepath=path)
@@ -1529,6 +1580,7 @@ def verify(paths, speeds):
 				errors.append(f"{name}: missing action {w}")
 		if is_clip and len(acts) != 1:
 			errors.append(f"{name}: expected exactly one action, got {list(acts)}")
+		lidkit.check_file(name, arm, list(bpy.data.actions), not is_clip, iter_fcurves, errors)
 		# Rest pose.
 		ad = arm.animation_data
 		if ad:
@@ -1557,6 +1609,7 @@ def verify(paths, speeds):
 		# Hoof checks on the variant files (Walk and Run), plus graze muzzle height.
 		if name == f"{SPECIES}_{VARIANTS[0]}":
 			gait_checks(arm, ob, speeds, errors)
+			lidkit.check_geometry(name, arm, ob, lid_info, find_action, assign, BODY_CLIPS, errors)
 	print()
 	print(f"{'file':18} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'back':>5} {'KB':>6}  actions")
 	for r in rows:
@@ -1906,9 +1959,25 @@ def chase_diag(ob, arm, anim):
 	apply_basis(arm, {})
 
 
+def squint_preview():
+	"""Head close-ups from the exported files: rest pose | Squint's last frame, light and dark variant."""
+	def setup(res):
+		clear_scene()
+		setup_render(res, 12)
+	head = Vector(LIDS.info()["centre"])
+	lidkit.squint_preview(
+		[os.path.join(OUT_ANIMALS, f"{SPECIES}_{v}.glb") for v in PREVIEW_VARIANTS],
+		os.path.join(OUT_PREV, f"{SPECIES.lower()}_squint.png"), setup, camera, render, grid_tiles,
+		lambda acts, n: next(a for a in acts if a.name.split("|")[0].startswith(n)),
+		head + Vector(PREVIEW_AIM), PREVIEW_CAM, lens=55)
+
+
 def main():
 	args = sys.argv[1:]
 	parts, ob, arm, mat, anim, tex_paths = build_all()
+	if "--squint" in args:
+		squint_preview()
+		return
 	if "--action" in args:
 		# Fast iteration on the chase clips: no export, only the action sheet.
 		chase_diag(ob, arm, anim)
@@ -1928,6 +1997,7 @@ def main():
 		# Fresh scene for the chase sheet (previews() leaves its own lights / copies behind).
 		parts, ob, arm, mat, anim, tex_paths = build_all()
 		action_sheet(ob, arm, anim, tex_paths)
+		squint_preview()
 	print(f"Ground speed: Walk {speeds['Walk']:.2f} studs/s, Run {speeds['Run']:.2f} studs/s, Flee {speeds['Flee']:.2f} studs/s")
 	print("Clip lengths: " + ", ".join(f"{c} {CLIPS[c]} frames ({CLIPS[c] / FPS:.2f} s{'' if c in ONESHOT else ', loop'})" for c in CLIPS))
 

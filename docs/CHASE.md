@@ -3,9 +3,11 @@
 Walk up to a wild horse or cow and a cinematic takes over:
 
 1. **Standoff** (about 7 s). A western standoff: a lonely whistle and wind,
-   a wide low two-shot, then extreme close-ups of your eyes and the animal's
-   as both slowly squint (the screen closes to a strip across the eyes; both
-   shots frame the eyes the same way so the cut lines up), a low shot over
+   a wide low two-shot, then close-ups of your face and the animal's as both
+   slowly squint (the screen closes to a strip across the face; each shot
+   frames the whole face, measured per species by
+   `assets/animation/chase_faces.py` into `Shared/Chase/FaceFrames.luau`, seen
+   three-quarters on so an animal's side-set eyes show), a low shot over
    your rope hand with a WANTED poster comparing your Speed and Strength with
    its own, and then the draw: the animal bolts and you launch after it.
 2. **Sprint and throw.** You close in for a couple of seconds (no keys), then
@@ -82,7 +84,9 @@ while it is on, no chase starts for that admin.
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devStats(20, 5)
    ```
 
-4. Walk up to it. The chase starts within about 4.5 studs of the animal's body.
+4. Walk up to it. The chase starts within about 4.5 studs of the animal's body. On a ticket for a
+   later zone, animals of the zones before it show a prompt (E) instead, so brushing past one
+   doesn't cost the trip (`TripZone`, `scan` in the Controller).
 
 The chase animations are made for **R15** avatars. With R6 the chase still runs,
 but without the player animations. (Game Settings > Avatar > R15 if needed.)

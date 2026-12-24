@@ -38,8 +38,9 @@ export type Needs = {
 	foodPerHour: number,
 	-- Seconds until it can be harvested. The same at every size.
 	growSeconds: number,
-	-- The item it produces (Config/Goods.luau).
-	product: string,
+	-- The item it produces (Config/Goods.luau), or nil for a species that has none
+	-- yet: it can't be collected from, and nothing about an item is shown for it.
+	product: string?,
 }
 
 type Base = {
@@ -60,7 +61,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 100,
 		waterPerHour = 30,
 		foodPerHour = 20,
-		growSeconds = 45 * 60,
+		growSeconds = 20 * 60,
 	},
 	Cow = {
 		space = 15,
@@ -68,7 +69,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 120,
 		waterPerHour = 40,
 		foodPerHour = 25,
-		growSeconds = 30 * 60,
+		growSeconds = 15 * 60,
 	},
 	Sheep = {
 		space = 8,
@@ -76,7 +77,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 60,
 		waterPerHour = 18,
 		foodPerHour = 12,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Goat = {
 		space = 8,
@@ -84,7 +85,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 60,
 		waterPerHour = 18,
 		foodPerHour = 12,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Pig = {
 		space = 10,
@@ -92,7 +93,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 25,
 		foodPerHour = 20,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Buffalo = {
 		space = 24,
@@ -100,7 +101,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 150,
 		waterPerHour = 45,
 		foodPerHour = 30,
-		growSeconds = 45 * 60,
+		growSeconds = 22 * 60,
 	},
 	Donkey = {
 		space = 16,
@@ -108,7 +109,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 28,
 		foodPerHour = 18,
-		growSeconds = 40 * 60,
+		growSeconds = 14 * 60,
 	},
 	Llama = {
 		space = 14,
@@ -116,7 +117,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 80,
 		waterPerHour = 22,
 		foodPerHour = 16,
-		growSeconds = 40 * 60,
+		growSeconds = 14 * 60,
 	},
 	Chicken = {
 		space = 2,
@@ -124,7 +125,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 20,
 		waterPerHour = 8,
 		foodPerHour = 6,
-		growSeconds = 10 * 60,
+		growSeconds = 4 * 60,
 	},
 	Duck = {
 		space = 2,
@@ -132,7 +133,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 20,
 		waterPerHour = 10,
 		foodPerHour = 6,
-		growSeconds = 12 * 60,
+		growSeconds = 3 * 60,
 	},
 	Turkey = {
 		space = 4,
@@ -140,7 +141,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 30,
 		waterPerHour = 10,
 		foodPerHour = 8,
-		growSeconds = 20 * 60,
+		growSeconds = 7 * 60,
 	},
 	Ostrich = {
 		space = 16,
@@ -148,7 +149,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 25,
 		foodPerHour = 20,
-		growSeconds = 45 * 60,
+		growSeconds = 20 * 60,
 	},
 	Emu = {
 		space = 12,
@@ -156,7 +157,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 22,
 		foodPerHour = 16,
-		growSeconds = 40 * 60,
+		growSeconds = 18 * 60,
 	},
 	Rabbit = {
 		space = 2,
@@ -164,7 +165,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 15,
 		waterPerHour = 6,
 		foodPerHour = 5,
-		growSeconds = 10 * 60,
+		growSeconds = 4 * 60,
 	},
 	Frog = {
 		space = 1,
@@ -172,7 +173,251 @@ AnimalInfo.SPECIES = {
 		maxFood = 10,
 		waterPerHour = 10,
 		foodPerHour = 3,
-		growSeconds = 15 * 60,
+		growSeconds = 3 * 60,
+	},
+	TreeFrog = {
+		space = 2,
+		maxWater = 25,
+		maxFood = 12,
+		waterPerHour = 12,
+		foodPerHour = 4,
+		growSeconds = 20 * 60,
+	},
+	Toucan = {
+		space = 3,
+		maxWater = 30,
+		maxFood = 30,
+		waterPerHour = 12,
+		foodPerHour = 8,
+		growSeconds = 22 * 60,
+	},
+	Koala = {
+		space = 8,
+		maxWater = 50,
+		maxFood = 70,
+		waterPerHour = 12,
+		foodPerHour = 18,
+		growSeconds = 25 * 60,
+	},
+	Sloth = {
+		space = 10,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 12,
+		foodPerHour = 14,
+		growSeconds = 30 * 60,
+	},
+	Lemur = {
+		space = 7,
+		maxWater = 50,
+		maxFood = 55,
+		waterPerHour = 18,
+		foodPerHour = 14,
+		growSeconds = 25 * 60,
+	},
+	Flamingo = {
+		space = 8,
+		maxWater = 50,
+		maxFood = 45,
+		waterPerHour = 18,
+		foodPerHour = 12,
+		growSeconds = 22 * 60,
+	},
+	Macaque = {
+		space = 10,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 18,
+		growSeconds = 25 * 60,
+	},
+	GiantTortoise = {
+		space = 18,
+		maxWater = 80,
+		maxFood = 100,
+		waterPerHour = 14,
+		foodPerHour = 14,
+		growSeconds = 35 * 60,
+	},
+	Crocodile = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 130,
+		waterPerHour = 40,
+		foodPerHour = 24,
+		growSeconds = 30 * 60,
+	},
+	Hippo = {
+		space = 30,
+		maxWater = 200,
+		maxFood = 180,
+		waterPerHour = 55,
+		foodPerHour = 36,
+		growSeconds = 30 * 60,
+	},
+	-- Jungle, Zone 6
+	KomodoDragon = {
+		space = 18,
+		maxWater = 90,
+		maxFood = 120,
+		waterPerHour = 26,
+		foodPerHour = 24,
+		growSeconds = 30 * 60,
+	},
+	Anaconda = {
+		space = 18,
+		maxWater = 100,
+		maxFood = 120,
+		waterPerHour = 28,
+		foodPerHour = 24,
+		growSeconds = 30 * 60,
+	},
+	Gorilla = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 160,
+		waterPerHour = 38,
+		foodPerHour = 32,
+		growSeconds = 32 * 60,
+	},
+	Jaguar = {
+		space = 20,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 32 * 60,
+	},
+	Tiger = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 160,
+		waterPerHour = 40,
+		foodPerHour = 32,
+		growSeconds = 38 * 60,
+	},
+	-- Savannah, Zone 7
+	Iguana = {
+		space = 5,
+		maxWater = 50,
+		maxFood = 45,
+		waterPerHour = 14,
+		foodPerHour = 12,
+		growSeconds = 25 * 60,
+	},
+	Armadillo = {
+		space = 6,
+		maxWater = 55,
+		maxFood = 60,
+		waterPerHour = 16,
+		foodPerHour = 14,
+		growSeconds = 28 * 60,
+	},
+	Vulture = {
+		space = 8,
+		maxWater = 55,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 16,
+		growSeconds = 30 * 60,
+	},
+	Warthog = {
+		space = 14,
+		maxWater = 110,
+		maxFood = 110,
+		waterPerHour = 32,
+		foodPerHour = 24,
+		growSeconds = 30 * 60,
+	},
+	Baboon = {
+		space = 12,
+		maxWater = 90,
+		maxFood = 100,
+		waterPerHour = 28,
+		foodPerHour = 22,
+		growSeconds = 32 * 60,
+	},
+	-- Savannah, Zone 8
+	Meerkat = {
+		space = 5,
+		maxWater = 55,
+		maxFood = 55,
+		waterPerHour = 18,
+		foodPerHour = 16,
+		growSeconds = 28 * 60,
+	},
+	Zebra = {
+		space = 20,
+		maxWater = 130,
+		maxFood = 130,
+		waterPerHour = 36,
+		foodPerHour = 26,
+		growSeconds = 33 * 60,
+	},
+	Gazelle = {
+		space = 12,
+		maxWater = 90,
+		maxFood = 85,
+		waterPerHour = 26,
+		foodPerHour = 20,
+		growSeconds = 30 * 60,
+	},
+	Hyena = {
+		space = 18,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 35 * 60,
+	},
+	KingCobra = {
+		space = 16,
+		maxWater = 95,
+		maxFood = 120,
+		waterPerHour = 28,
+		foodPerHour = 24,
+		growSeconds = 38 * 60,
+	},
+	-- Savannah, Zone 9
+	Giraffe = {
+		space = 30,
+		maxWater = 150,
+		maxFood = 190,
+		waterPerHour = 42,
+		foodPerHour = 38,
+		growSeconds = 38 * 60,
+	},
+	Cheetah = {
+		space = 20,
+		maxWater = 100,
+		maxFood = 130,
+		waterPerHour = 30,
+		foodPerHour = 28,
+		growSeconds = 38 * 60,
+	},
+	Rhino = {
+		space = 32,
+		maxWater = 170,
+		maxFood = 200,
+		waterPerHour = 48,
+		foodPerHour = 40,
+		growSeconds = 42 * 60,
+	},
+	Lion = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 170,
+		waterPerHour = 42,
+		foodPerHour = 34,
+		growSeconds = 40 * 60,
+	},
+	Elephant = {
+		space = 36,
+		maxWater = 220,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 45 * 60,
 	},
 } :: { [string]: Base }
 
@@ -181,7 +426,23 @@ AnimalInfo.LABELS = {
 	Cow_Bull = "Bull",
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
-	Frog_Tree = "Tree Frog",
+	Frog_Tree = "Leaf Frog", -- a green farm frog; the jungle's tree frogs are a species of their own
+	TreeFrog_RedEye = "Red-Eyed Tree Frog",
+	TreeFrog_Blue = "Blue Tree Frog",
+	TreeFrog_Golden = "Golden Tree Frog",
+	TreeFrog_Strawberry = "Strawberry Tree Frog",
+	GiantTortoise_Star = "Star Tortoise",
+	Lemur_Ringtail = "Ring-Tailed Lemur",
+	Gazelle_Thomson = "Thomson's Gazelle",
+	Lion_Lioness = "Lioness",
+} :: { [string]: string }
+
+-- Species whose name isn't their id.
+AnimalInfo.SPECIES_NAMES = {
+	TreeFrog = "Tree Frog",
+	GiantTortoise = "Giant Tortoise",
+	KomodoDragon = "Komodo Dragon",
+	KingCobra = "King Cobra",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
@@ -242,11 +503,16 @@ function AnimalInfo.speciesOf(variant: string): string
 	return string.match(variant, "^([^_]+)") or variant
 end
 
+-- "TreeFrog" -> "Tree Frog": a species as players read it.
+function AnimalInfo.speciesName(species: string): string
+	return AnimalInfo.SPECIES_NAMES[species] or species
+end
+
 -- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
 -- it. With a size, the class comes first: "Big Bay Horse".
 function AnimalInfo.label(variant: string, size: number?): string
 	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
-	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. species else variant
+	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
 	return AnimalInfo.withClass(name, size or 1)
 end
 
@@ -265,7 +531,7 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 		waterPerHour = round1(base.waterPerHour * size),
 		foodPerHour = round1(base.foodPerHour * size),
 		growSeconds = base.growSeconds,
-		product = if good then good.name else "Nothing",
+		product = if good then good.name else nil,
 	}
 end
 

@@ -25,12 +25,12 @@ Config.ESCAPE_COOLDOWN = 20
 -- standoff, then the draw.
 Config.INTRO = {
 	notice = 0, -- the standoff starts: wide shot, the whistle
-	eyesPlayer = 1.0, -- extreme close-up on the player's eyes, narrowing slowly
-	eyesAnimal = 2.6, -- and on the animal's
-	wide = 4.2, -- low over the player's hip; the WANTED poster
-	bolt = 5.4, -- the draw: the animal turns and bolts
-	launch = 6.1, -- the player launches after it
-	length = 6.9, -- the chase (the sprint) starts here
+	eyesPlayer = 1.0, -- close-up on the player's face as they squint (2.4 s, so the squint reads)
+	eyesAnimal = 3.4, -- and on the animal's (2.4 s)
+	wide = 5.8, -- low over the player's hip; the WANTED poster
+	bolt = 7.0, -- the draw: the animal turns and bolts
+	launch = 7.7, -- the player launches after it
+	length = 8.5, -- the chase (the sprint) starts here
 }
 
 -- The sprint after the draw: the player closes in with no input, then throws

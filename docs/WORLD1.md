@@ -9,9 +9,11 @@ where the wild animals live. Wild animals don't appear in the farm world.
 - **Hub**: a clearing 92 studs across, with a log lodge, a lookout tower and a covered
   wagon. The return portal and the ticket seller stand on the side away from the barrier.
 - **Valley**: one long valley about 160 studs wide, open to the sky, with cliffs and wooded
-  hills on both sides: three zones of meadow, then three of jungle. It narrows to a gate
-  with a barrier in front of each zone.
-- **Tunnels**: 29 in the valley walls, two looks in the meadow and two in the jungle. Animals
+  hills on both sides: three zones of meadow, three of jungle, then three of savannah. It
+  narrows to a gate with a barrier in front of each zone. The jungle fades into the savannah:
+  from the middle of Zone 6 the ground dries from green through olive to gold (`DRY` and
+  `DRYNESS` in `World1.luau`) and the plants of both sides stand mixed (`SOFT_START`).
+- **Tunnels**: 44 in the valley walls, two looks each in the meadow, the jungle and the savannah. Animals
   walk out of the dark every 5 to 16 seconds until a zone has 16. One that has been there for
   4 to 8 minutes walks back into a tunnel and despawns once it is out of sight, so new ones
   keep coming. It can be chased until it reaches the opening. An animal too big for the
@@ -24,12 +26,16 @@ where the wild animals live. Wild animals don't appear in the farm world.
 | 1 Clover Meadow | 360 | sunny farmland edge: hay, beehives, stone walls, a windpump | Frog, Duck, Chicken, Rabbit, Turkey |
 | 2 Willow Brook | 400 | willows, ponds, reeds, boats, a waterfall | Sheep, Goat, Pig, Llama, Donkey |
 | 3 Mossy Ruins | 400 | columns, arches and an old watchtower along a paved road | Emu, Cow, Horse, Ostrich, Buffalo |
-| 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | none yet |
-| 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | none yet |
-| 6 Sunken Temple | 400 | giant trees and temple stone, the temple at the end | none yet |
+| 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | Tree Frog, Toucan, Koala, Sloth, Lemur |
+| 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | Flamingo, Macaque, Giant Tortoise, Crocodile, Hippo |
+| 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | Komodo Dragon, Anaconda, Gorilla, Jaguar, Tiger |
+| 7 Golden Plains | 400 | tall gold grass and acacias, a thatched village, termite towers, a lookout | Iguana, Armadillo, Vulture, Warthog, Baboon |
+| 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | Meerkat, Zebra, Gazelle, Hyena, King Cobra |
+| 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | Giraffe, Cheetah, Rhino, Lion, Elephant |
 
-Zones 4 to 6 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only admins
-can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`.
+All nine are open. With `open = false` in `Worlds.luau` a zone sells no tickets and only admins can
+walk in. A zone's ticket only goes on sale while every zone before it is open too, because the way in
+leads through them.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
@@ -37,6 +43,8 @@ A zone with no player in or near it rests: its animals stand still and none come
 
 - A barrier asks for a ticket each time you go into a deeper zone. A zone's ticket also covers
   the zones before it, for that trip (`TicketService`). Going back towards the hub is free.
+- Every ticket at Tilly's shows the stats the zone's easiest animal needs, green when you have
+  them and red when you don't, and the highest stats in the zone (`WorldUI.openTickets`).
 - The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any
   other way. Walking out through the gate is what claims an animal you are leading.
 - Close to the gate without an animal, you are warned that leaving wastes the ticket. With one
@@ -75,7 +83,7 @@ makes it lick and flicker (tag `W1_Fire`).
 
 For other server code: `World1Service.setTicketGate(spend)`, `World1Service.EnteredZone`
 and `World1Service.LeftZone` (see the top of the file). The Player attribute `World1Zone`
-is 0 in the hub, 1 to 6 in a zone and nil elsewhere.
+is 0 in the hub, 1 to 9 in a zone and nil elsewhere.
 
 **Adding a zone**: a line in `World1Layout.ZONES` and its tunnels in `TUNNEL_SPOTS`, a table in
 `SCENERY` (`World1.luau`), its animals in `Animals.ZONES` and its ticket in `Worlds.luau`.

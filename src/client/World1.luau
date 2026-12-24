@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local State = require(script.Parent.State)
 local Notifications = require(script.Parent.UI.Notifications)
 
 local World1 = {}
@@ -70,8 +71,11 @@ local function runBarrier(player: Player)
 						nextHint = os.clock() + HINT_EVERY
 						local id = barrier:GetAttribute("Zone") :: number
 						local zone = Worlds.zone(1, id)
-						local text = if zone and not zone.open then "Zone %d isn't open yet." else "You need a Zone %d ticket to go in."
-						Notifications.show(string.format(text, id), "info")
+						local text = if zone and not zone.open
+							then string.format("Zone %d isn't open yet.", id)
+							elseif id == 1 and State.current.freeTicket then string.format("%s beside the portal has a free ticket for you.", Worlds.TICKET_SELLER.name)
+							else string.format("You need a Zone %d ticket to go in.", id)
+						Notifications.show(text, "info")
 					end
 				end
 			end

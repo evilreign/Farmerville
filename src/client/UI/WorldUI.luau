@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local AnimalInfo = require(Shared.AnimalInfo)
 local Worlds = require(Shared.Config.Worlds)
 
 local Theme = require(script.Parent.Theme)
@@ -177,6 +179,25 @@ end
 ---------------------------------------------------------------------------
 -- Ticket shop
 ---------------------------------------------------------------------------
+-- The easiest animal of a World 1 zone, and the highest stats there. Nil for a
+-- zone without animals.
+local function zoneNeeds(zoneId: number): { name: string, speed: number, strength: number, topSpeed: number, topStrength: number }?
+	local list = Animals.ZONES[zoneId]
+	if not list or #list == 0 then
+		return nil
+	end
+	local easiest, topSpeed, topStrength = list[1], 0, 0
+	for _, species in list do
+		local stats, best = Animals.stats(species), Animals.stats(easiest)
+		if stats.speed + stats.strength < best.speed + best.strength then
+			easiest = species
+		end
+		topSpeed, topStrength = math.max(topSpeed, stats.speed), math.max(topStrength, stats.strength)
+	end
+	local stats = Animals.stats(easiest)
+	return { name = AnimalInfo.speciesName(easiest), speed = stats.speed, strength = stats.strength, topSpeed = topSpeed, topStrength = topStrength }
+end
+
 function WorldUI.openTickets(anchor: BasePart)
 	local seller = Worlds.TICKET_SELLER
 	local world = Worlds.get(1) :: Worlds.World
@@ -186,9 +207,9 @@ function WorldUI.openTickets(anchor: BasePart)
 		subtitle = seller.tagline,
 		accent = seller.accent,
 		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
-		height = 500,
+		height = 550,
 		build = function(win)
-			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.6, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.75, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
 			local coins, coinsApi = C.price(State.current.coins, { textSize = 20 })
 			coins.AnchorPoint = Vector2.new(1, 0)
 			coins.Position = UDim2.new(1, -4, 0, 2)
@@ -225,6 +246,14 @@ function WorldUI.openTickets(anchor: BasePart)
 				local covers = if zone.id == 1 then "Gets you into Zone 1" else string.format("Gets you into Zones 1 to %d", zone.id)
 				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 130), Parent = body })
 				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160), Parent = body })
+				-- What you need to catch something there, so nobody buys a ticket too early.
+				local needs = zoneNeeds(zone.id)
+				local needed: TextLabel? = nil
+				if needs then
+					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 190), Parent = body })
+					needed = centred({ Name = "Needed", Text = string.format("Speed %d, Strength %d", needs.speed, needs.strength), FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 211), Parent = body })
+					centred({ Name = "Hardest", Text = string.format("Up to Speed %d, Strength %d", needs.topSpeed, needs.topStrength), TextSize = 15, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 234), Parent = body })
+				end
 				local price, priceApi = C.price(zone.price, { textSize = 24 })
 				price.AnchorPoint = Vector2.new(0.5, 1)
 				price.Position = UDim2.new(0.5, 0, 1, -64)
@@ -250,7 +279,7 @@ function WorldUI.openTickets(anchor: BasePart)
 						local result = Net.call("BuyTicket", { worldId = world.id, zoneId = zone.id })
 						buying = false
 						if result.ok then
-							Notifications.show(zone.name .. " ticket bought. It's used when you walk in.", "success")
+							Notifications.show(zone.name .. " ticket added. It's used when you walk in.", "success")
 						end
 						if not win.closed then
 							refresh()
@@ -261,18 +290,26 @@ function WorldUI.openTickets(anchor: BasePart)
 					local tickets = State.current.tickets
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
 					local full = Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
-					local afford = State.current.coins >= zone.price
+					local cost = if zone.id == 1 and State.current.freeTicket then 0 else zone.price
+					local afford = State.current.coins >= cost
 					local admin = State.current.isAdmin
 					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count else "Coming soon"
-					priceApi.set(zone.price, afford)
-					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" else "Buy ticket")
+					priceApi.set(cost, afford)
+					if needs and needed then
+						local levels = State.current.levels
+						local able = levels.speed.level >= needs.speed and levels.strength.level >= needs.strength
+						needed.TextColor3 = if able then Colors.leafDeep else Colors.coralDeep
+					end
+					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" elseif cost == 0 then "Take free ticket" else "Buy ticket")
 					buy.setEnabled(ready and not admin and not buying and not full and afford)
 				end
 				table.insert(refreshers, refresh)
 			end
 
 			local function refreshAll()
-				carrying.Text = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
+				local levels = State.current.levels
+				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
+				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
 				coinsApi.set(State.current.coins)
 				for _, refresh in refreshers do
 					refresh()

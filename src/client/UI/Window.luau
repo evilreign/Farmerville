@@ -275,6 +275,7 @@ function Window.open(def: { [string]: any })
 		close.ZIndex = 4
 	end
 
+	C.freeMouse(holder)
 	holder.Parent = screenRoot
 	Window.current = win
 	Viewport.setGroupActive(win.group, true)
