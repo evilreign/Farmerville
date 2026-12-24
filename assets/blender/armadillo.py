@@ -19,7 +19,7 @@ class Armadillo(Quad):
 	VARIANTS = ["Brown", "Grey", "Pink", "Golden"]
 	COATS = {
 		"Brown": dict(BASE, shell=rgb(150, 116, 88), top=rgb(176, 142, 108), groove=rgb(106, 72, 54), skin=rgb(224, 184, 150), ear=rgb(236, 166, 150)),
-		"Grey": dict(BASE, shell=rgb(134, 140, 158), top=rgb(164, 170, 188), groove=rgb(84, 88, 108), skin=rgb(206, 200, 204), ear=rgb(232, 172, 176), liner=rgb(58, 56, 68)),
+		"Grey": dict(BASE, shell=rgb(140, 136, 134), top=rgb(172, 167, 163), groove=rgb(88, 84, 88), skin=rgb(206, 200, 204), ear=rgb(232, 172, 176), liner=rgb(58, 56, 68)),
 		"Pink": dict(BASE, shell=rgb(222, 152, 152), top=rgb(238, 182, 176), groove=rgb(176, 100, 108), skin=rgb(255, 242, 230), ear=rgb(250, 176, 180), nose=rgb(232, 112, 126), liner=rgb(128, 70, 80)),
 		"Golden": dict(BASE, shell=rgb(204, 158, 86), top=rgb(228, 188, 118), groove=rgb(144, 98, 52), skin=rgb(250, 226, 182), ear=rgb(244, 172, 140), liner=rgb(112, 70, 38)),
 	}

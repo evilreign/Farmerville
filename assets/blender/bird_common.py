@@ -672,7 +672,7 @@ def fit_lids(verts, polys, eyes, cfg=LID_CFG, rs_range=(1.6, 7.0)):
 		cost, Rs, beta, E, dev, D = best
 		ang = np.arccos(np.clip(D @ fr[0], -1, 1))
 		out[s] = dict(c=c, fr=fr, re=re, Rs=Rs, beta=beta, E=E, dev_max=float(dev.max()), dev_min=float(dev.min()),
-			reach=float(ang.max()), **lid_layers(re))
+			reach=float(ang.max()), **lid_layers(re, cfg.get("gap", 0.08)))
 	return out
 
 

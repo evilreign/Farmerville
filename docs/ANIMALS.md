@@ -53,7 +53,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 17 files in
+1. **File > Import** (Ctrl+M). Select the 22 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
    horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
    `assets/Animals/Clips/` is imported any more.
@@ -95,9 +95,9 @@ and out of `Animals.list()`. Until they are imported a white chicken runs instea
 
 ### The savannah animals (Zone 7)
 
-Iguana, armadillo, vulture, warthog and baboon: 20 files in `assets/Animals/` and 45 in
-`assets/Animals/Clips/`. Import and sort them like the others; nothing already imported has to be
-imported again. They give no item yet. They walk out of the tunnels of Zone 7
+Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
+in the 22 above. If the other animals are in already, import only these five and run
+`sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### See them move

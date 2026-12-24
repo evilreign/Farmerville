@@ -59,6 +59,7 @@ class Vulture(bc.Bird):
 	TRIS = (1500, 4500)
 	BEAK_TIP = (0, 1.5 + DY, 2.86 + DZ)
 	EYE_R = 0.066
+	LIDS = dict(gap=0.17)  # the brow bulges right above the eye, so the lids sit a little higher
 	SQUINT_VARIANTS = ("Brown", "Black")
 	PREVIEW_K = 1.9
 	ACTION_VARIANT = "Brown"
@@ -118,7 +119,7 @@ class Vulture(bc.Bird):
 		# A flat, narrow skull with a brow, and a deep hooked beak half as long as the head.
 		add("head", up(lambda P: sd_ellipsoid(P, (0, 1.05, 3.1), (0.16, 0.235, 0.165), rot_x(-8))), 0.08, H, "head")
 		for sx in SIDES.values():
-			add("brow", up((lambda sx: lambda P: sd_roundcone(P, (sx * 0.08, 0.98, 3.228), (sx * 0.066, 1.19, 3.208), 0.034, 0.028))(sx)), 0.04, H, "head")
+			add("brow", up((lambda sx: lambda P: sd_roundcone(P, (sx * 0.066, 0.96, 3.238), (sx * 0.046, 1.18, 3.224), 0.030, 0.024))(sx)), 0.04, H, "head")
 		add("cere", up(lambda P: sd_roundcone(P, (0, 1.17, 3.1), (0, 1.31, 3.095), 0.118, 0.096)), 0.04, H, "cere")
 		add("beak", up(lambda P: smin(sd_roundcone(P, (0, 1.31, 3.085), (0, 1.47, 3.05), 0.098, 0.074), sd_roundcone(P, (0, 1.475, 3.045), (0, 1.52, 2.86), 0.07, 0.016), 0.03)), 0.02, H, "beak")
 		add("jaw", up(lambda P: sd_roundcone(P, (0, 1.14, 3.0), (0, 1.41, 2.965), 0.072, 0.034)), 0.02, const_w(Jaw=1), "beak", tau=0.012)
