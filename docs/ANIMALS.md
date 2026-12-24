@@ -287,11 +287,11 @@ import only its `Combined/` file(s).
 # and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
 # rabbit.py, the small birds need bird_common.py)
+# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py and
+# lagoon_skin.py. Then the steps below, as for the rest.
+python assets/blender/hippo.py --preview
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
-# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py and
-# lagoon_skin.py. Then run the steps around this line.
-python assets/blender/hippo.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```
