@@ -168,6 +168,7 @@ function Effects.new(scene: Types.Scene): Fx
 		end
 		eyes = on
 		post.setEyes(on)
+		world.setWeedHidden(on)
 	end
 
 	local function endStandoff()

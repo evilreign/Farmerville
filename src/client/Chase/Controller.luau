@@ -614,8 +614,10 @@ local function run(animal: Model, info: { [string]: any })
 	AnimalAnimator.setOverride(animal, function(_dt: number)
 		local ts = scene.timeScale
 		if not introFlags.bolt then
-			-- Stares the player down in the standoff.
-			return "Idle", ts
+			-- Stares the player down in the standoff. From its close-up it
+			-- holds still (Idle paused), so its head doesn't turn or dip away
+			-- from the camera while it squints.
+			return "Idle", if introFlags.eyesAnimal then 0 else ts
 		end
 		if phase == "intro" and phaseTime - Config.INTRO.bolt < 0.35 then
 			-- The draw: a rear or head toss as it bolts.

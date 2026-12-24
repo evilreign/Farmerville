@@ -67,7 +67,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -600,12 +600,20 @@ SHOTS.eyesAnimal = {
 		end
 		local u = smoothstep((t - k.eyeOpen) / k.eyePush)
 		local angle = lerp(k.animalAngle, k.eyeAngle, u)
-		local dir = CFrame.fromAxisAngle(UP, sd * angle):VectorToWorldSpace(c.aEyes.LookVector)
 		local e1, e2 = c.aEyePts[1], c.aEyePts[2]
+		-- Where the head itself faces (across its eye line), so a head that
+		-- turns doesn't leave the camera looking at its cheek or its brow.
+		local across = Vector3.new(e1.X - e2.X, 0, e1.Z - e2.Z)
+		local headFwd = c.aEyes.LookVector
+		if across.Magnitude > 1e-3 then
+			local f = UP:Cross(across.Unit)
+			headFwd = if f:Dot(c.aEyes.LookVector) < 0 then -f else f
+		end
+		local dir = CFrame.fromAxisAngle(UP, sd * angle):VectorToWorldSpace(headFwd)
 		local near = if (e1 - e2):Dot(dir) > 0 then e1 else e2
 		local centre = c.aEyes.Position:Lerp(near, u)
 		local box = c.aFace:Lerp(k.eyeBox * c.aEyeRadius, u)
-		local face = CFrame.lookAt(centre, centre + c.aEyes.LookVector)
+		local face = CFrame.lookAt(centre, centre + headFwd)
 		return faceShot(face, box, angle, sd, t, c, c.a.Y, math.max(box.Y, 0.3))
 	end,
 }
@@ -1668,8 +1676,28 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = filter
-	local function canHide(part: BasePart): boolean
-		return not part:IsA("Terrain") and part.Size.Magnitude < TUNING.collision.hideSize and part.Transparency < 1
+	-- Other animals and characters (a giant horse's body is a huge part) and
+	-- see-through parts (a zone gate's barrier) are hidden whatever their size
+	-- and never stop the camera. Cached per part.
+	local alwaysHide: { [BasePart]: boolean } = {}
+	local function isAlwaysHide(part: BasePart): boolean
+		local v = alwaysHide[part]
+		if v == nil then
+			v = part.Transparency >= 0.3
+			local model = part:FindFirstAncestorOfClass("Model")
+			while not v and model do
+				v = model:GetAttribute("Species") ~= nil or model:FindFirstChildOfClass("Humanoid") ~= nil
+				model = model:FindFirstAncestorOfClass("Model")
+			end
+			alwaysHide[part] = v
+		end
+		return v
+	end
+	local function canHide(part: BasePart, limit: number?): boolean
+		if part:IsA("Terrain") or part.Transparency >= 1 then
+			return false
+		end
+		return part.Size.Magnitude < (limit or TUNING.collision.hideSize) or isAlwaysHide(part)
 	end
 	local function markHidden(part: BasePart)
 		hideNow[part] = true
@@ -1739,7 +1767,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 	-- (a fence's Barrier, a placed item's Root box, trigger zones) are passed
 	-- through too: nothing to hide, and the camera mustn't stop at them. A
 	-- slab hit from above is the floor the camera would dip under: solid.
-	local function solidHit(from: Vector3, dir: Vector3): RaycastResult?
+	-- `limit` (default solidSize): how big a part may be and still be passed through.
+	local function solidHit(from: Vector3, dir: Vector3, limit: number?): RaycastResult?
+		local most = limit or TUNING.collision.solidSize
 		local skip: { Instance } = table.clone(filter)
 		for _ = 1, 16 do
 			rayParams.FilterDescendantsInstances = skip
@@ -1751,10 +1781,10 @@ function Cinematic.new(scene: Types.Scene): Cine
 			if
 				part:IsA("BasePart")
 				and not part:IsA("Terrain")
-				and part.Size.Magnitude < TUNING.collision.solidSize
+				and (part.Size.Magnitude < most or isAlwaysHide(part))
 				and not (hit.Normal.Y > 0.7 and isSlab(part) and part.Transparency < 1)
 			then
-				if canHide(part) then
+				if canHide(part, most) then
 					markHidden(part)
 				end
 				table.insert(skip, part)
@@ -2187,8 +2217,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 		if (b.anchor - b.focus).Magnitude > 1 then
 			hideScenery(pos, b.anchor, fov, c.aspect)
 		end
-		for _, target in { c.p, c.ac } do
-			solidHit(pos, target - pos)
+		-- The bodies and the faces: a log across the animal's head counts too.
+		for _, target in { c.p, c.ac, c.aEyes.Position, c.pEyes.Position } do
+			solidHit(pos, target - pos, TUNING.collision.blockSize)
 		end
 		applyHidden()
 		snap = false
