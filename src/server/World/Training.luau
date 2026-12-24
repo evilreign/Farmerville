@@ -1,14 +1,15 @@
 -- Training.luau
 -- Builds the training grounds in the farm world: the strength yard with its
--- three stump pits, and the race track (Shared/Config/TrainingLayout.luau).
+-- three mechanical bulls, and the race track (Shared/Config/TrainingLayout.luau).
 --
 --   Training.build(world)   called by WorldBuilder (part of the bake)
 --   Training.ensure()       server start: adds them to an older baked world
 --
 -- Output, all in the Folder World.Training. The invisible parts tagged
 -- FV_TrainingStation carry the ProximityPrompt that starts a minigame, with
--- the attributes Kind ("strength" or "speed") and Station (which pit). A pit's
--- stump is a Model tagged FV_TrainingStump with the attribute Station.
+-- the attributes Kind ("strength" or "speed") and Station (which bull). The bulls
+-- themselves are built on each player's own screen (client/Training/BullLook),
+-- because each player sees the look they own; only their control boxes are here.
 -- The minigames themselves are in client/Training.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
+local BullModels = require(Shared.Training.BullModels)
 local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
 local Models = require(Shared.Training.Models)
@@ -26,12 +28,8 @@ local Themes = require(Shared.Training.RaceThemes)
 local Training = {}
 
 Training.STATION_TAG = "FV_TrainingStation"
-Training.STUMP_TAG = "FV_TrainingStump"
 -- What a player with a better race course doesn't see (client/Training/RaceLook).
 Training.RACE_LOOK_TAG = "FV_RaceLook"
-
--- What stands in each pit while nobody is pulling: model and studs of root.
-local DISPLAY = { { "StumpA", 2 }, { "StumpC", 3.6 }, { "StumpB", 2.8 } }
 
 local function onGround(cf: CFrame, radius: number?): CFrame
 	local y = Ground.footprintY(cf, Vector3.zero, radius or 0)
@@ -71,22 +69,17 @@ local function station(folder: Instance, kind: string, index: number, cf: CFrame
 end
 
 local function buildYard(folder: Instance)
-	RaceSigns.write(place(folder, "ArchStrength", Layout.STRENGTH_ARCH), "HEAVE-HO HOLLOW", Color3.fromRGB(74, 44, 28))
-	for i, pit in Layout.PITS do
-		place(folder, "Crater", pit.stump, 3)
-		-- The brace's plank is on its front, between the player and the stump.
-		place(folder, "Brace", pit.stand)
-		local shown = DISPLAY[i]
-		local stump = place(folder, shown[1], pit.stump * CFrame.new(0, -shown[2], 0))
-		-- `place` put its root ends on the ground, or left it: sink it to the soil line.
-		local ground = onGround(pit.stump)
-		stump:PivotTo(stump:GetPivot() + Vector3.new(0, ground.Position.Y - shown[2] - Ground.bottomOf(stump), 0))
-		stump:SetAttribute("Station", i)
-		stump:AddTag(Training.STUMP_TAG)
-		station(folder, "strength", i, pit.stand, "Pull the stump", "Strength training")
+	local function put(name: string, cf: CFrame): Model
+		local model = BullModels.spawn(name, onGround(cf), nil, folder)
+		model:SetAttribute("FV_NoSnap", true)
+		model:SetAttribute("FV_Object", true)
+		return model
 	end
-	place(folder, "RopeStand", Layout.YARD_CFRAME * CFrame.new(-17, 0, -11) * CFrame.Angles(0, math.rad(-60), 0))
-	place(folder, "RopeStand", Layout.YARD_CFRAME * CFrame.new(17, 0, -11) * CFrame.Angles(0, math.rad(60), 0))
+	RaceSigns.write(put("Arch", Layout.STRENGTH_ARCH), "BUCKING BULLS", Color3.fromRGB(74, 44, 28))
+	for i, bull in Layout.BULLS do
+		put("Console", bull.console)
+		station(folder, "strength", i, bull.signUp, "Ride the bull", "Strength training")
+	end
 end
 
 -- The race course as built here is the first tier's look.

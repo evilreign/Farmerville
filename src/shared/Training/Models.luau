@@ -23,14 +23,6 @@ local WOOD, BARK, HAY, DIRT, WHITE = rgb(176, 128, 86), rgb(120, 86, 64), rgb(24
 
 type Maker = (box: (Vector3, Vector3, Color3, Enum.Material?, string?) -> Part, disc: (number, number, Vector3, Color3) -> Part) -> ()
 
-local function stump(radius: number, height: number, soil: number): Maker
-	return function(_, disc)
-		disc(radius * 2, height + soil, Vector3.new(0, (height + soil) / 2, 0), BARK)
-		disc(radius * 1.8, 0.1, Vector3.new(0, height + soil + 0.05, 0), rgb(220, 184, 136))
-		disc(radius * 3.2, soil * 0.5, Vector3.new(0, soil * 0.6, 0), BARK)
-	end
-end
-
 local function arch(width: number, height: number): Maker
 	return function(box, disc)
 		for _, x in { -width / 2, width / 2 } do
@@ -42,23 +34,6 @@ local function arch(width: number, height: number): Maker
 end
 
 local MAKERS: { [string]: Maker } = {
-	StumpA = stump(1.25, 2.4, 2),
-	StumpB = stump(2, 3.2, 2.8),
-	StumpC = stump(2.9, 4, 3.6),
-	Crater = function(_, disc)
-		disc(12, 0.24, Vector3.new(0, 0.12, 0), DIRT)
-		disc(7, 0.06, Vector3.new(0, 0.26, 0), rgb(84, 60, 46))
-	end,
-	Brace = function(box)
-		box(Vector3.new(5.2, 0.75, 0.55), Vector3.new(0, 0.37, -1.55), WOOD, M.Wood)
-	end,
-	RopeStand = function(box, disc)
-		for _, x in { -2.6, 2.6 } do
-			disc(0.5, 5, Vector3.new(x, 2.5, 0), BARK)
-		end
-		box(Vector3.new(6.4, 0.5, 0.5), Vector3.new(0, 5, 0), WOOD, M.Wood)
-	end,
-	ArchStrength = arch(15, 12),
 	ArchSpeed = arch(21, 13),
 	Hurdle = function(box)
 		for _, x in { -2.25, 2.25 } do

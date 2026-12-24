@@ -1,0 +1,565 @@
+--!strict
+-- One mechanical bull on this player's screen: joints, clips, eyes and steam.
+--
+-- The moving parts are welded to seven small invisible parts joined by Motor6Ds,
+-- which the clips in Shared/Clips/Bull.luau move through a normal Animator. That
+-- is why a bull can change its look without stopping: only what is welded on changes.
+--
+--   BullRig.new(pad, tier) -> rig        pad = the middle of its mat, on the ground
+--   rig:setLook(tier)                    swaps the model at once
+--   rig:change(tier)                     the show for an upgrade; returns at once
+--   rig:play(clip, fade?, speed?) / rig:stop(clip, fade?)
+--   rig:snort()                          an angry breath of steam
+--   rig:mount(character) -> release      hat on, bull knows it has a rider
+--   rig:saddle(character) -> CFrame      where the rider's root goes this frame
+--   rig:follow(show, tick, onBuck?)      plays a ride's bucks and spins as they come
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BullModels = require(Shared.Training.BullModels)
+local BullRide = require(Shared.Training.BullRide)
+local Config = require(Shared.Training.Config)
+local ClipBuilder = require(Shared.Chase.ClipBuilder)
+
+local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
+
+local BullRig = {}
+BullRig.__index = BullRig
+
+-- The same joints as JOINTS in assets/blender/bull.py and BULL in assets/animation/bull_rig.py.
+local JOINTS = {
+	{ "BullTurn", "HumanoidRootPart", Vector3.new(0, 0.5, 0) },
+	{ "BullPiston", "BullTurn", Vector3.new(0, 0.5, 0) },
+	{ "BullBody", "BullPiston", Vector3.new(0, 2.35, 0) },
+	{ "BullTail", "BullBody", Vector3.new(0, 3.95, 2.72) },
+	{ "BullHead", "BullBody", Vector3.new(0, 3.95, -2.05) },
+	{ "BullJaw", "BullHead", Vector3.new(0, 3.78, -3.35) },
+	{ "BullEyeL", "BullHead", Vector3.new(-0.47, 4.62, -3.8) },
+	{ "BullEyeR", "BullHead", Vector3.new(0.47, 4.62, -3.8) },
+} :: { { any } }
+local CARRIES = { GlowBody = "BullBody", GlowHead = "BullHead" } -- other parts go on "Bull" .. their name
+local SEAT = Vector3.new(0, 4.62, 0.35)
+local NOSTRILS = { Vector3.new(-0.27, 3.98, -5), Vector3.new(0.27, 3.98, -5) }
+local STACKS = { Vector3.new(-0.88, 6.25, -1), Vector3.new(0.88, 6.25, -1) }
+
+BullRig.BUCK_HIT = 0.5 -- seconds into a buck clip that it lands
+local BUCK_CLIPS = { "Bull_BuckLeft", "Bull_BuckRight", "Bull_BuckUp", "Bull_BuckDown" }
+BullRig.WHIP_CLIPS = { "Ride_WhipLeft", "Ride_WhipRight", "Ride_WhipUp", "Ride_WhipDown" }
+local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
+local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
+BullRig.CHANGE_SECONDS = 4.35
+local FENCE_DROP = 4.5
+
+-- Which bucks of a ride have been shown so far.
+export type Show = { sim: any, buck: number, step: number }
+
+export type Rig = typeof(setmetatable(
+	{} :: {
+		pad: CFrame,
+		tier: number,
+		model: Model, -- the joints
+		look: Model, -- what you see
+		fixed: { [BasePart]: CFrame }, -- the parts that don't move: mat and fence
+		carriers: { [string]: BasePart },
+		tracks: { [string]: AnimationTrack | false },
+		nostrils: { ParticleEmitter },
+		stacks: { ParticleEmitter },
+		cloud: ParticleEmitter,
+		sparks: ParticleEmitter,
+		eyeLight: PointLight,
+		solid: BasePart,
+		rider: Model?,
+		changing: number, -- counts up; a newer change stops an older one
+		busyUntil: number,
+	},
+	BullRig
+))
+
+local function emitter(parent: Instance, texture: string, props: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/" .. texture
+	e.Enabled = false
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+local function ghost(name: string, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Transparency = 1
+	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+	part.CastShadow = false
+	part.Massless = true
+	return part
+end
+
+function BullRig.new(pad: CFrame, tier: number): Rig
+	local model = Instance.new("Model")
+	model.Name = "MechanicalBull"
+	local root = ghost("HumanoidRootPart", Vector3.one)
+	root.Anchored = true
+	root.CFrame = pad
+	root.Parent = model
+	model.PrimaryPart = root
+	local carriers: { [string]: BasePart } = { HumanoidRootPart = root }
+	local places: { [string]: Vector3 } = { HumanoidRootPart = Vector3.zero }
+	for _, joint in JOINTS do
+		local name, parent, at = joint[1], joint[2], joint[3]
+		local part = ghost(name, Vector3.one * 0.3)
+		part.CFrame = pad * CFrame.new(at)
+		part.Parent = model
+		local motor = Instance.new("Motor6D")
+		motor.Name = name
+		motor.Part0, motor.Part1 = carriers[parent], part
+		motor.C0 = CFrame.new(at - places[parent])
+		motor.Parent = part
+		carriers[name], places[name] = part, at
+	end
+	local controller = Instance.new("AnimationController")
+	Instance.new("Animator").Parent = controller
+	controller.Parent = model
+
+	local headAt, bodyAt = places.BullHead, places.BullBody
+	local nostrils, stacks = {}, {}
+	for _, at in NOSTRILS do
+		local a = Instance.new("Attachment")
+		a.CFrame = CFrame.lookAt(at - headAt, at - headAt + Vector3.new(at.X * 1.6, -0.45, -1))
+		a.Parent = carriers.BullHead
+		table.insert(nostrils, emitter(a, "smoke_main.dds", {
+			EmissionDirection = Enum.NormalId.Front,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.4, 1.3), NumberSequenceKeypoint.new(1, 2.4) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.5), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(0.5, 0.95),
+			Speed = NumberRange.new(9, 14),
+			Drag = 3.5,
+			Acceleration = Vector3.new(0, 5, 0),
+			SpreadAngle = Vector2.new(9, 9),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60),
+			Rate = 60,
+			LightInfluence = 0.7,
+		}))
+	end
+	for _, at in STACKS do
+		local a = Instance.new("Attachment")
+		a.Position = at - bodyAt
+		a.Parent = carriers.BullBody
+		table.insert(stacks, emitter(a, "smoke_main.dds", {
+			Size = NumberSequence.new(0.5, 2),
+			Transparency = NumberSequence.new(0.45, 1),
+			Lifetime = NumberRange.new(0.9, 1.5),
+			Speed = NumberRange.new(4, 6),
+			Acceleration = Vector3.new(0, 2, 0),
+			SpreadAngle = Vector2.new(8, 8),
+			Rotation = NumberRange.new(0, 360),
+			Rate = 7,
+		}))
+	end
+	local middle = Instance.new("Attachment")
+	middle.Position = Vector3.new(0, 2.6, 0)
+	middle.Parent = root
+	local cloud = emitter(middle, "smoke_main.dds", {
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(0.3, 6.5), NumberSequenceKeypoint.new(1, 8.5) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.45, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.8, 1.4),
+		Speed = NumberRange.new(4, 11),
+		Drag = 2,
+		Acceleration = Vector3.new(0, 2, 0),
+		SpreadAngle = Vector2.new(180, 180),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-50, 50),
+		Rate = 70,
+		LightInfluence = 0.7,
+	})
+	local sparks = emitter(middle, "sparkles_main.dds", {
+		Size = NumberSequence.new(0.9, 0),
+		Lifetime = NumberRange.new(0.5, 1.2),
+		Speed = NumberRange.new(14, 30),
+		Acceleration = Vector3.new(0, -36, 0),
+		SpreadAngle = Vector2.new(80, 80),
+		LightEmission = 1,
+		Rate = 60,
+	})
+	local eyes = Instance.new("PointLight")
+	eyes.Color = Color3.fromRGB(255, 40, 28)
+	eyes.Range, eyes.Brightness, eyes.Shadows = 7, 1.6, false
+	local eyesAt = Instance.new("Attachment")
+	eyesAt.Position = Vector3.new(0, 4.7, -5) - headAt
+	eyesAt.Parent = carriers.BullHead
+	eyes.Parent = eyesAt
+
+	-- What you bump into. Off while this player rides.
+	local solid = ghost("Solid", Vector3.new(2.6, 5, 7.6))
+	solid.Anchored, solid.CanCollide = true, true
+	solid.CFrame = pad * CFrame.new(0, 2.6, -0.8)
+	solid.Parent = model
+
+	local self = setmetatable({
+		pad = pad,
+		tier = tier,
+		model = model,
+		look = Instance.new("Model"),
+		fixed = {},
+		carriers = carriers,
+		tracks = {},
+		nostrils = nostrils,
+		stacks = stacks,
+		cloud = cloud,
+		sparks = sparks,
+		eyeLight = eyes,
+		solid = solid,
+		rider = nil :: Model?,
+		changing = 0,
+		busyUntil = 0,
+	}, BullRig) :: any
+	self:setLook(tier)
+	model.Parent = workspace
+	return self
+end
+
+-- Where a joint is before any clip moves it.
+local function rest(self: Rig, name: string): CFrame
+	for _, joint in JOINTS do
+		if joint[1] == name then
+			return self.pad * CFrame.new(joint[3])
+		end
+	end
+	return self.pad
+end
+
+function BullRig.setLook(self: Rig, tier: number)
+	self.look:Destroy()
+	self.tier = tier
+	table.clear(self.fixed)
+	local look = BullModels.bull(tier, self.pad)
+	for _, d in look:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		local name = CARRIES[d.Name] or "Bull" .. d.Name
+		local carrier = self.carriers[name]
+		if carrier then
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1 = carrier, d
+			weld.C0 = rest(self, name):ToObjectSpace(d.CFrame)
+			weld.Parent = d
+			d.Massless = true
+			d.Anchored = false
+		else
+			self.fixed[d] = d.CFrame
+		end
+	end
+	look.Parent = self.model
+	self.look = look
+	local info = BullModels.LOOKS[tier]
+	for _, e in self.nostrils do
+		e.Color = ColorSequence.new(info.steam)
+	end
+	for _, e in self.stacks do
+		e.Color = ColorSequence.new(info.steam)
+		e.Enabled = info.stacks
+	end
+	self.sparks.Color = ColorSequence.new(Color3.new(1, 1, 1), info.spark)
+end
+
+function BullRig.moveTo(self: Rig, pad: CFrame)
+	self.solid.CFrame = pad * self.pad:ToObjectSpace(self.solid.CFrame)
+	for part, at in self.fixed do
+		local to = pad * self.pad:ToObjectSpace(at)
+		self.fixed[part] = to
+		part.CFrame = to
+	end
+	self.pad = pad
+	self.carriers.HumanoidRootPart.CFrame = pad
+end
+
+-------------------------------------------------------------------------------
+-- Clips
+-------------------------------------------------------------------------------
+local animations: { [string]: Animation } = {}
+
+function BullRig.track(self: Rig, name: string): AnimationTrack?
+	local have = self.tracks[name]
+	if have ~= nil then
+		return if have then have :: AnimationTrack else nil
+	end
+	local track: AnimationTrack? = nil
+	local id, info = AnimationLibrary.contentId(name), ClipBuilder.info(name)
+	local animator = self.model:FindFirstChildWhichIsA("Animator", true)
+	if id and info and animator then
+		local animation = animations[name] or Instance.new("Animation")
+		animation.AnimationId = id
+		animations[name] = animation
+		local ok, loaded = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if ok and loaded then
+			loaded.Looped, loaded.Priority = info.loop, info.priority
+			track = loaded
+		end
+	end
+	self.tracks[name] = track or false
+	return track
+end
+
+function BullRig.play(self: Rig, name: string, fade: number?, speed: number?)
+	local track = self:track(name)
+	if track and not (track.Looped and track.IsPlaying) then
+		track:Play(fade or 0.15, 1, speed or 1)
+		if not track.Looped then
+			track.TimePosition = 0 -- the same buck twice in a row
+		end
+	end
+end
+
+function BullRig.stop(self: Rig, name: string, fade: number?)
+	local track = self.tracks[name]
+	if track and (track :: AnimationTrack).IsPlaying then
+		(track :: AnimationTrack):Stop(fade or 0.25)
+	end
+end
+
+function BullRig.steam(self: Rig, count: number)
+	for _, e in self.nostrils do
+		e:Emit(count)
+	end
+end
+
+function BullRig.snort(self: Rig)
+	self:play("Bull_Snort", 0.12)
+	local mine = self.model
+	-- Two breaths, one hard on the other.
+	for i, count in { 16, 10 } do
+		task.delay(SNORT_STEAM + (i - 1) * 0.32, function()
+			if mine.Parent then
+				self:steam(count)
+			end
+		end)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- A new look
+-------------------------------------------------------------------------------
+-- Slides the mat's fence and trim down into the ground (or back up out of it).
+local function slide(self: Rig, from: number, to: number, seconds: number, style: Enum.EasingStyle, direction: Enum.EasingDirection)
+	for part, at in self.fixed do
+		if part.Name ~= "Pad" then
+			part.CFrame = at - Vector3.new(0, from, 0)
+			TweenService:Create(part, TweenInfo.new(seconds, style, direction), { CFrame = at - Vector3.new(0, to, 0) }):Play()
+		end
+	end
+end
+
+function BullRig.change(self: Rig, tier: number)
+	self.changing += 1
+	local mine = self.changing
+	local function at(seconds: number, fn: () -> ())
+		task.delay(seconds, function()
+			if self.changing == mine and self.model.Parent then
+				fn()
+			end
+		end)
+	end
+	self.busyUntil = os.clock() + BullRig.CHANGE_SECONDS
+	self:play("Bull_Change", 0.1)
+	for i = 0, 5 do
+		at(0.15 + i * 0.22, function()
+			self:steam(6)
+			self.sparks:Emit(5)
+		end)
+	end
+	at(CHANGE.sink, function()
+		slide(self, 0, FENCE_DROP, 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end)
+	at(CHANGE.cloud, function()
+		self.cloud.Color = ColorSequence.new(BullModels.LOOKS[tier].steam)
+		self.cloud:Emit(40)
+		self.cloud.Enabled = true
+	end)
+	-- Not through at(): the look has to change even if something cuts the show short.
+	task.delay(CHANGE.swap, function()
+		if self.changing ~= mine then
+			return
+		end
+		self:setLook(tier)
+		slide(self, FENCE_DROP, 0, 0.75, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		self.sparks:Emit(40)
+		self.cloud:Emit(20)
+		self.cloud.Enabled = false
+	end)
+	at(CHANGE.roar, function()
+		self:steam(30)
+		self.sparks:Emit(60)
+		local light = self.eyeLight
+		light.Brightness, light.Range = 8, 16
+		TweenService:Create(light, TweenInfo.new(0.9), { Brightness = 1.6, Range = 7 }):Play()
+	end)
+	at(CHANGE.roar + 0.25, function()
+		self:steam(20)
+	end)
+end
+
+-------------------------------------------------------------------------------
+-- Rider
+-------------------------------------------------------------------------------
+-- How far the middle of the root part is above what this character sits on.
+local function sitting(character: Model): number
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local lower = character:FindFirstChild("LowerTorso")
+	local joint = lower and lower:FindFirstChild("Root")
+	if lower and lower:IsA("BasePart") and joint and joint:IsA("Motor6D") then
+		return joint.C1.Y - joint.C0.Y + lower.Size.Y / 2
+	end
+	return if root and root:IsA("BasePart") then root.Size.Y / 2 else 1
+end
+
+function BullRig.saddle(self: Rig, character: Model): CFrame
+	local body = self.carriers.BullBody
+	return body.CFrame * CFrame.new(SEAT - Vector3.new(0, 2.35, 0)) * CFrame.new(0, sitting(character), 0)
+end
+
+-- A cowboy hat, in place of any hat they have on. Returns it with the weld that
+-- holds it, and the function that takes it off again.
+local function hatOn(character: Model): (Weld?, () -> ())
+	local head = character:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return nil, function() end
+	end
+	local undo: { () -> () } = {}
+	for _, accessory in character:GetChildren() do
+		if accessory:IsA("Accessory") and (accessory.AccessoryType == Enum.AccessoryType.Hat or accessory:FindFirstChild("HatAttachment", true)) then
+			for _, d in accessory:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 1
+					table.insert(undo, function()
+						d.LocalTransparencyModifier = 0
+					end)
+				end
+			end
+		end
+	end
+	local width = math.clamp(math.max(head.Size.X, head.Size.Z), 0.9, 2.4)
+	local hat = BullModels.spawn("Hat", CFrame.identity, width / 1.2)
+	hat.Name = "RidingHat"
+	local weld: Weld? = nil
+	for _, d in hat:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, true
+			local w = Instance.new("Weld")
+			if weld then
+				w.Part0 = (weld :: Weld).Part1
+				w.C0 = ((weld :: Weld).Part1 :: BasePart).CFrame:ToObjectSpace(d.CFrame)
+			else
+				w.Part0 = head
+				w.C0 = CFrame.new(0, head.Size.Y * 0.25, 0) * d.CFrame
+				weld = w
+			end
+			w.Part1 = d
+			w.Parent = d
+		end
+	end
+	for _, d in hat:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+		end
+	end
+	hat.Parent = character
+	return weld, function()
+		hat:Destroy()
+		for _, fn in undo do
+			fn()
+		end
+	end
+end
+
+-- From the head into the right hand, just as it is held now.
+local function hatToHand(character: Model, weld: Weld)
+	local hand = character:FindFirstChild("RightHand")
+	local hat = weld.Part1
+	if hand and hand:IsA("BasePart") and hat then
+		weld.C0 = hand.CFrame:ToObjectSpace(hat.CFrame)
+		weld.Part0 = hand
+	end
+end
+
+export type Mounted = { release: () -> (), hatOff: () -> () }
+
+function BullRig.mount(self: Rig, character: Model): Mounted
+	self.rider = character
+	self:play("Bull_Ride", 0.4)
+	local weld, takeOff = hatOn(character)
+	local gone = false
+	return {
+		hatOff = function()
+			if weld and not gone then
+				hatToHand(character, weld)
+			end
+		end,
+		release = function()
+			if gone then
+				return
+			end
+			gone = true
+			takeOff()
+			if self.rider == character then
+				self.rider = nil
+				self.solid.CanCollide = true
+				self:stop("Bull_Ride", 0.6)
+			end
+		end,
+	}
+end
+
+-- Every buck's clip starts early enough to land on its tick, and a step ends with
+-- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip.
+function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?)
+	local sim = show.sim
+	while true do
+		local buck = sim.bucks[show.buck]
+		if not buck then
+			break
+		end
+		local before = sim.bucks[show.buck - 1]
+		local gap = if before and before.step == buck.step then (buck.tick - before.tick) * Config.TICK else 2
+		local speed = math.clamp(1.12 / gap, 1, 1.7) -- quick bucks need a quicker clip
+		local starts = buck.tick - BullRig.BUCK_HIT / speed / Config.TICK
+		if tick < starts then
+			break
+		end
+		show.buck += 1
+		-- Joining late: skip what is already over.
+		if tick < buck.tick then
+			self:play(BUCK_CLIPS[buck.way], 0.06, speed)
+			if onBuck then
+				onBuck(buck, speed)
+			end
+		end
+	end
+	local ends = sim.stepEnds[show.step]
+	if ends and tick >= ends then
+		show.step += 1
+		if tick < ends + 15 then
+			if show.step <= BullRide.STEPS then
+				self:play("Bull_Spin", 0.1)
+			end
+			self:steam(18)
+			task.delay(0.35, function()
+				self:steam(12)
+			end)
+		end
+	end
+end
+
+function BullRig.newShow(sim: any): Show
+	return { sim = sim, buck = 1, step = 1 }
+end
+
+return BullRig
