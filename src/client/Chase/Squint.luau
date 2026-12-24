@@ -17,7 +17,7 @@ local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 
 local Squint = {}
 
-local CLOSE_TIME = 1.1 -- slow, so the close-up can watch the eyes narrow
+local CLOSE_TIME = 1.8 -- slow, so the close-up (2.4 s) watches the eyes narrow, then holds them
 
 local FACE_SQUINT: { [string]: number } = {
 	LeftEyeClosed = 0.45,
@@ -155,7 +155,13 @@ local function squintClip(model: Model): (() -> ())?
 	track.Looped = false
 	track.Priority = Enum.AnimationPriority.Action
 	track:Play(0.25, 1, 1)
+	local paced = false
 	local hold = RunService.RenderStepped:Connect(function()
+		-- Close the lids over CLOSE_TIME like the player's (the clip may be quicker).
+		if not paced and track.Length > 0 then
+			paced = true
+			track:AdjustSpeed(math.min(1, track.Length / CLOSE_TIME))
+		end
 		if track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
 			track:AdjustSpeed(0)
 		end

@@ -43,7 +43,7 @@ local TUNING = {
 	blowRate = 34, -- blowing dust puffs/s at full wind
 	churnRate = 40, -- finale dust churn at full progress
 	dustLightInfluence = 0.85,
-	tumbleweed = { radius = 1.8, seconds = 4.0, delay = 2.6, hops = 4, hopHeight = 1.3, twigs = 34, thick = 0.17 }, -- delay: it crosses between them in the hip shot (about 4.6 s in), the one shot that shows the gap
+	tumbleweed = { radius = 1.8, seconds = 4.0, delay = 4.4, hops = 4, hopHeight = 1.3, twigs = 34, thick = 0.17 }, -- delay: it crosses between them halfway through the hip shot (Config.INTRO.wide .. bolt, about 6.4 s in), the one shot that shows the gap
 }
 
 export type World = {
