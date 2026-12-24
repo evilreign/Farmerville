@@ -652,17 +652,20 @@ local function place(player: any, payload: any): any
 		rec.placed = nil
 		return Net.fail("This animal's model hasn't been imported yet (docs/ANIMALS.md).")
 	end
-	local solids = if indoors then wallsFor(a, p, a.side + a.spine + 2) else AnimalNav.walls(layout.solids, p)
-	local fits = PenWalk.bodyDistance(solids, p, a.heading, a.spine) >= a.side - AnimalNav.PADDING
-	if fits and indoors then
-		-- Not under the stairs either, and not with its head through the ceiling.
-		local world = a.model:GetPivot()
+	if indoors then
+		-- Not with its head through the ceiling.
 		local tier = (barnOf(plot) :: Barn).tier
 		if a.height >= (if up then tier.upperHeight else tier.groundHeight) - 1 then
 			takeIn(a)
 			rec.placed = nil
 			return Net.fail(rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."))
 		end
+	end
+	local solids = if indoors then wallsFor(a, p, a.side + a.spine + 2) else AnimalNav.walls(layout.solids, p)
+	local fits = PenWalk.bodyDistance(solids, p, a.heading, a.spine) >= a.side - AnimalNav.PADDING
+	if fits and indoors then
+		-- Not under the stairs either.
+		local world = a.model:GetPivot()
 		for _, o in AnimalNav.around(world.X, world.Z, a.side + a.spine, a.height, { plot.items }, if up then loft else nil) do
 			fits = fits and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
 		end

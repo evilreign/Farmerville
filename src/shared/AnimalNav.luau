@@ -242,9 +242,14 @@ local KEEP_SECONDS = 180
 
 local function obstacle(part: BasePart, height: number, baseY: number?): Outline?
 	-- Heights in a few steps, so that animals of about the same size share.
+	-- Finer steps on a loft, where the roof is close: a horse just fits.
 	local tall = LOW
-	while tall < height do
-		tall *= 1.5
+	if baseY then
+		tall = math.max(LOW, math.ceil(height * 2) / 2)
+	else
+		while tall < height do
+			tall *= 1.5
+		end
 	end
 	-- On a loft the floor height is given, and outlines are kept per floor.
 	local key = if baseY then tall + 1000 * math.floor(baseY + 0.5) else tall
