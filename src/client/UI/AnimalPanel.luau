@@ -247,7 +247,8 @@ function AnimalPanel.show(model: Model)
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
-		local left = info.growSeconds - attr(model, "Grow") - since
+		local dry = attr(model, "Water") <= 0
+		local left = (info.growSeconds - attr(model, "Grow")) / (if dry then AnimalInfo.DRY_GROWTH else 1) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
 		bagButton.Visible = not loose
@@ -259,6 +260,10 @@ function AnimalPanel.show(model: Model)
 			status.TextColor3 = Colors.leafDeep
 		else
 			status.Text = "Not fenced in: it can run away"
+			status.TextColor3 = Colors.coralDeep
+		end
+		if dry and not loose and info.product then
+			status.Text ..= "\nOut of water: its items grow at half speed"
 			status.TextColor3 = Colors.coralDeep
 		end
 	end

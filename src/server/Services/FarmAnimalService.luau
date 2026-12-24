@@ -63,6 +63,7 @@ FarmAnimalService.PEN_PACE = 0.45 -- walking speed in a pen, of the normal walk
 FarmAnimalService.DRINK_SECONDS = 8 -- to drink from empty to full
 FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water again
 FarmAnimalService.SYNC_SECONDS = 5
+FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about animals without water
 
 type Animal = {
 	player: any,
@@ -819,7 +820,17 @@ function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetit
 	local used = seconds / 3600 * (appetite or 1)
 	rec.water = math.max(0, rec.water - info.waterPerHour * used)
 	rec.food = math.max(0, rec.food - info.foodPerHour * used)
-	rec.grow = math.min(info.growSeconds, rec.grow + seconds)
+	local pace = if rec.water > 0 then 1 else AnimalInfo.DRY_GROWTH
+	rec.grow = math.min(info.growSeconds, rec.grow + seconds * pace)
+end
+
+-- Says that an animal has just run out of water, but not for each one of a thirsty barn.
+local dryToldAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function tellDry(player: any, a: Animal)
+	if a.info.product and os.clock() - (dryToldAt[player] or -math.huge) >= FarmAnimalService.DRY_NOTICE_EVERY then
+		dryToldAt[player] = os.clock()
+		Net.notify(player, a.rec.name .. " is out of water, so its items grow at half speed. Fill a trough in its pen!", "info")
+	end
 end
 
 local function clockLoop()
@@ -839,7 +850,12 @@ local function clockLoop()
 			for _, a in farm do
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
+					local wet = a.rec.water > 0
 					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
+					if wet and a.rec.water <= 0 then
+						a.model:SetAttribute("Water", 0)
+						tellDry(player, a)
+					end
 					if growing and a.rec.grow >= a.info.growSeconds then
 						a.model:SetAttribute("Grow", a.rec.grow) -- ready: say so at once
 					end
