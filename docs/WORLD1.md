@@ -31,11 +31,11 @@ where the wild animals live. Wild animals don't appear in the farm world.
 | 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | Komodo Dragon, Anaconda, Gorilla, Jaguar, Tiger |
 | 7 Golden Plains | 400 | tall gold grass and acacias, a thatched village, termite towers, a lookout | Iguana, Armadillo, Vulture, Warthog, Baboon |
 | 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | Meerkat, Zebra, Gazelle, Hyena, King Cobra |
-| 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | none yet |
+| 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | Giraffe, Cheetah, Rhino, Lion, Elephant |
 
-Zone 9 is closed (`open = false` in `Worlds.luau`): no tickets are sold and only
-admins can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`. A zone's
-ticket only goes on sale once every zone before it is open too, because the way in leads through them.
+All nine are open. With `open = false` in `Worlds.luau` a zone sells no tickets and only admins can
+walk in. A zone's ticket only goes on sale while every zone before it is open too, because the way in
+leads through them.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 

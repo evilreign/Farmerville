@@ -89,7 +89,7 @@ export type Species = {
 	-- The savannah, for players with 6 to 8 rebirths:
 	--   Zone 7  160-210  Iguana, Armadillo, Vulture, Warthog, Baboon
 	--   Zone 8  179-240  Meerkat, Zebra, Gazelle, Hyena, KingCobra
-	--   Zone 9  223-270
+	--   Zone 9  223-270  Giraffe, Cheetah, Rhino, Lion, Elephant
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.

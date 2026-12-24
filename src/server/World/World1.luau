@@ -61,7 +61,7 @@ type Scenery = {
 	rocks: { [string]: number },
 	rockCount: number,
 	props: { Prop },
-	acrossTrail: { { name: string, along: number, r: number? } }?, -- stands over the trail, `along` studs in
+	acrossTrail: { { name: string, along: number, r: number?, scale: number? } }?, -- stands over the trail, `along` studs in; big enough to lead a giraffe under
 	paved: boolean?,
 	cliffs: string?, -- which of CLIFFS its walls are made of; the theme's own if not given
 }
@@ -107,7 +107,7 @@ local SCENERY: { Scenery } = {
 			{ name = "W1_BigBoulders", count = 1, r = 10, near = 40 },
 			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
 		},
-		acrossTrail = { { name = "W1_WillowArch", along = 200 } },
+		acrossTrail = { { name = "W1_WillowArch", along = 200, scale = 1.5 } },
 	},
 	{ -- Mossy Ruins: what is left of an old village
 		trees = { W1_Tree_Ancient = 3, W1_Tree_Cypress = 4, W1_Tree_Twisted = 3, W1_Tree_Windswept = 1 },
@@ -172,7 +172,7 @@ local SCENERY: { Scenery } = {
 			{ name = "W1_DugoutCanoe", count = 1, r = 8, near = 44 },
 			{ name = "W1_TikiTorch", count = 3, r = 2.5, near = 60 },
 		},
-		acrossTrail = { { name = "W1_VineArch", along = 200, r = 12 } },
+		acrossTrail = { { name = "W1_VineArch", along = 200, r = 15, scale = 1.5 } },
 	},
 	{ -- Sunken Temple: old stone under giant roots
 		trees = { W1_Tree_Kapok = 3, W1_Tree_Strangler = 3, W1_Tree_Umbrella = 4, W1_Tree_Flame = 2, W1_Tree_JungleSapling = 1 },
@@ -1376,7 +1376,7 @@ local function plantZones(rng: Random, first: number, last: number, even: boolea
 			local z = zone.top - item.along
 			local x = Layout.trailX(z)
 			local along = Vector2.new(Layout.trailX(z + 4) - Layout.trailX(z - 4), 8)
-			put(new(item.name), "Props", x, z, facing(along.X, along.Y))
+			put(new(item.name), "Props", x, z, facing(along.X, along.Y), item.scale)
 			take(x, z, item.r or 19)
 		end
 		if zone.id == 2 then
