@@ -53,6 +53,8 @@ local Config = require(ChaseShared:WaitForChild("Config"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Western = require(script:WaitForChild("Western"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
+local Goods = require(Shared:WaitForChild("Config"):WaitForChild("Goods"))
+local Orders = require(Shared:WaitForChild("Config"):WaitForChild("Orders"))
 
 local QteUI = {}
 
@@ -839,10 +841,10 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		row(292, "STRENGTH", playerStats.strength, profile.strength, "STRONGER", "WEAKER")
 		Western.rule(sheet, 346, PW - 60, Z)
 
-		-- reward (flavour: grows with the animal's stats)
-		local bounty = math.max(1, math.round((profile.speed + profile.strength) * 8)) * 100
-		text("REWARD", 358, 20, 18, TYPE)
-		text("$" .. commas(bounty), 378, 50, 46, DISPLAY)
+		-- reward: what the trader pays for one ordinary item from this animal
+		local good = Goods.forSpecies(profile.species)
+		text(if good then "REWARD, PER ITEM" else "REWARD", 358, 20, 18, TYPE)
+		text(if good then "$" .. commas(Orders.price(good.id)) else "IT'S YOURS", 378, 50, 46, DISPLAY)
 
 		-- difficulty: red ink rubber stamp, slammed on
 		local diffColor = DIFFICULTY_COLOR[chase.label] or Western.RED_INK

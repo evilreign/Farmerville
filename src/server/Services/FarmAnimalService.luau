@@ -7,7 +7,7 @@
 --   FarmAnimalService.release(player)  before PlotService.release: saves where they stand
 --
 -- Requests (docs/NETWORK_API.md):
---   PlaceAnimal { uid, cframe, confirmed? } -> { needsConfirm? }
+--   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
 --   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
 --
@@ -82,6 +82,9 @@ type Animal = {
 	stuck: number, -- times in a row it found no room to walk
 	noWay: number, -- times in a row it couldn't get to the water
 }
+
+-- What the walls around an animal depend on. An animal in the bag has it too.
+type Walker = { player: any, plot: any, up: boolean, height: number }
 
 type Solid = AnimalNav.Outline
 type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, loftSolids: { Solid }, barn: Solid? }
@@ -158,7 +161,7 @@ end
 
 -- Everything in the way of an animal on the loft: the loft's edge, what the
 -- player put up there, and posts and railings at the loft's height.
-local function loftWalls(a: Animal, p: Vector2, radius: number): { PenWalk.Wall }
+local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall }
 	local layout = layoutOf(a.player, a.plot)
 	local here = barnOf(a.plot) :: Barn
 	local walls = BarnPen.upperEdges(here.at, here.tier)
@@ -180,7 +183,7 @@ local function loftWalls(a: Animal, p: Vector2, radius: number): { PenWalk.Wall 
 end
 
 -- Everything an animal at `p` can't walk through, `radius` studs around it.
-local function wallsFor(a: Animal, p: Vector2, radius: number): { PenWalk.Wall }
+local function wallsFor(a: Walker, p: Vector2, radius: number): { PenWalk.Wall }
 	if a.up and barnOf(a.plot) then
 		return loftWalls(a, p, radius)
 	end
@@ -589,10 +592,102 @@ end
 -------------------------------------------------------------------------------
 -- Requests
 -------------------------------------------------------------------------------
+-- The size of a bag animal's body, measured once.
+local bodies: { [string]: AnimalNav.Body } = {}
+local function bodyOf(rec: any): AnimalNav.Body?
+	local key = rec.variant .. ":" .. rec.size
+	if not bodies[key] then
+		local model = Animals.build(rec.variant, rec.size)
+		if not model then
+			return nil
+		end
+		bodies[key] = AnimalNav.body(model)
+		model:Destroy()
+	end
+	return bodies[key]
+end
+
+-- Why an animal can't stand at a plot-local spot: the whole sentence, and a few
+-- words for the placing bar. Nil when it can.
+type Refusal = { error: string, short: string }
+local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: number, up: boolean, pen: any): Refusal?
+	local function no(message: string, short: string): Refusal
+		return { error = message, short = short }
+	end
+	if not onLand(plot, p) then
+		return no("Animals can only live on land you've bought.", "Outside your land")
+	end
+	local layout = layoutOf(player, plot)
+	local indoors = pen ~= nil and pen.key == BarnPen.KEY
+	local here = barnOf(plot)
+	if up and here and not BarnPen.upperContains(here.at, here.tier, p.X, p.Y) then
+		return no("Pick a spot further in on the loft floor, away from the stairs.", "Too close to the stairs")
+	end
+	for _, s in (if up then layout.loftSolids else layout.solids) do
+		if not (indoors and s == layout.barn) and PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
+			return no("Something is in the way there.", "Something is in the way")
+		end
+	end
+	if not up and PenWalk.wallDistance(layout.fences, p) < 1 then
+		return no("That's right on the fence. Pick a spot inside it.", "Too close to the fence")
+	end
+	if pen then
+		local used = 0
+		for _, other in farms[player] do
+			if other.alive then
+				local q = positionOf(other)
+				local theirs = PlotService.penAt(player, q.X, q.Y)
+				if theirs and theirs.key == pen.key then
+					used += other.info.space
+				end
+			end
+		end
+		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
+		local need = infoOf(rec).space
+		if need > free + 0.05 then
+			return no(
+				string.format("%s needs %.4g Sq Ft, and %s has %.4g Sq Ft left.", rec.name, need, if indoors then "your barn" else "this pen", free),
+				string.format("Not enough room: %.4g Sq Ft left", free)
+			)
+		end
+	end
+	local body = bodyOf(rec)
+	if not body then
+		return no("This animal's model hasn't been imported yet (docs/ANIMALS.md).", "This animal isn't ready yet")
+	end
+	if indoors and here and body.height >= (if up then here.tier.upperHeight else here.tier.groundHeight) - 1 then
+		-- Not with its head through the ceiling.
+		return no(
+			rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."),
+			if up then "Too tall for the loft" else "Too tall for this barn"
+		)
+	end
+	local heading = -yaw - math.pi / 2
+	local function fits(walls: { PenWalk.Wall }): boolean
+		return PenWalk.bodyDistance(walls, p, heading, body.spine) >= body.side - AnimalNav.PADDING
+	end
+	if not indoors then
+		return if fits(AnimalNav.walls(layout.solids, p)) then nil else no("Something is in the way there.", "Something is in the way")
+	end
+	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier) else BarnPen.edges(here.at, here.tier)) then
+		return no(rec.name .. " is too close to the wall. Move it further in, or turn it.", "Too close to the wall: move in or turn")
+	end
+	local reach = body.side + body.spine
+	local clear = fits(wallsFor({ player = player, plot = plot, up = up, height = body.height }, p, reach + 2))
+	if clear then
+		-- Not under the stairs either.
+		local world = plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
+		for _, o in AnimalNav.around(world.X, world.Z, reach, body.height, { plot.items }, if up then loftY(plot) else nil) do
+			clear = clear and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
+		end
+	end
+	return if clear then nil else no(rec.name .. " doesn't fit there. Try a more open spot.", "Something is in the way")
+end
+
+-- With `check` it only answers whether the spot is fine, for the placing bar.
 local function place(player: any, payload: any): any
 	local plot = plotOf(player)
-	local farm = farms[player]
-	if not plot or not farm then
+	if not plot or not farms[player] then
 		return Net.fail("You don't have a plot right now.")
 	end
 	local uid = Net.check.string(payload.uid)
@@ -605,75 +700,26 @@ local function place(player: any, payload: any): any
 		return Net.fail(rec.name .. " is already out.")
 	end
 	local rel = plot.info.cframe:ToObjectSpace(cf)
-	local p = Vector2.new(rel.X, rel.Z)
-	if not onLand(plot, p) then
-		return Net.fail("Animals can only live on land you've bought.")
-	end
-	local layout = layoutOf(player, plot)
+	local p, yaw = Vector2.new(rel.X, rel.Z), PlotService.yawOf(rel)
 	local pen = PlotService.penAt(player, p.X, p.Y)
-	local indoors = pen ~= nil and pen.key == BarnPen.KEY
 	-- Up on the loft? The spot it was put down on is near the loft floor.
-	local here = barnOf(plot)
 	local loft = loftY(plot)
 	local up = loft ~= nil and cf.Position.Y > loft - 2
-	if up and here and not BarnPen.upperContains(here.at, here.tier, p.X, p.Y) then
-		return Net.fail("Pick a spot further in on the loft floor, away from the stairs.")
+	local refusal = refusalAt(player, plot, rec, p, yaw, up, pen)
+	if payload.check == true then
+		return { ok = true, noStateChange = true, problem = if refusal then refusal.short else nil }
 	end
-	for _, s in (if up then layout.loftSolids else layout.solids) do
-		if not (indoors and s == layout.barn) and PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
-			return Net.fail("Something is in the way there.")
-		end
+	if refusal then
+		return Net.fail(refusal.error)
 	end
-	if not up and PenWalk.wallDistance(layout.fences, p) < 1 then
-		return Net.fail("That's right on the fence. Pick a spot inside it.")
-	end
-	if pen then
-		local used = 0
-		for _, other in farm do
-			if other.alive then
-				local q = positionOf(other)
-				local theirs = PlotService.penAt(player, q.X, q.Y)
-				if theirs and theirs.key == pen.key then
-					used += other.info.space
-				end
-			end
-		end
-		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
-		local need = infoOf(rec).space
-		if need > free + 0.05 then
-			return Net.fail(string.format("%s needs %.4g Sq Ft, and %s has %.4g Sq Ft left.", rec.name, need, if indoors then "your barn" else "this pen", free))
-		end
-	elseif payload.confirmed ~= true then
+	if not pen and payload.confirmed ~= true then
 		return { ok = true, noStateChange = true, needsConfirm = true }
 	end
-	rec.placed = { x = p.X, z = p.Y, yaw = PlotService.yawOf(rel), up = if up then true else nil }
+	rec.placed = { x = p.X, z = p.Y, yaw = yaw, up = if up then true else nil }
 	local a = putOut(player, plot, rec)
 	if not a then
 		rec.placed = nil
 		return Net.fail("This animal's model hasn't been imported yet (docs/ANIMALS.md).")
-	end
-	if indoors then
-		-- Not with its head through the ceiling.
-		local tier = (barnOf(plot) :: Barn).tier
-		if a.height >= (if up then tier.upperHeight else tier.groundHeight) - 1 then
-			takeIn(a)
-			rec.placed = nil
-			return Net.fail(rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."))
-		end
-	end
-	local solids = if indoors then wallsFor(a, p, a.side + a.spine + 2) else AnimalNav.walls(layout.solids, p)
-	local fits = PenWalk.bodyDistance(solids, p, a.heading, a.spine) >= a.side - AnimalNav.PADDING
-	if fits and indoors then
-		-- Not under the stairs either.
-		local world = a.model:GetPivot()
-		for _, o in AnimalNav.around(world.X, world.Z, a.side + a.spine, a.height, { plot.items }, if up then loft else nil) do
-			fits = fits and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
-		end
-	end
-	if not fits then
-		takeIn(a)
-		rec.placed = nil
-		return Net.fail(if indoors then rec.name .. " doesn't fit there. Try a more open spot." else "Something is in the way there.")
 	end
 	setPenned(a, pen ~= nil)
 	task.spawn(live, a)

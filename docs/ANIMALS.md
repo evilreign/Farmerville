@@ -256,7 +256,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   with it. Animals can be put on the loft floor too (aim at it from inside the
   barn): they stay up there, wander the loft but not the stair opening, and
   drink only from troughs on the loft. A gate in each doorway lets players
-  through (`BarnGateService`, `src/client/BarnGates.luau`).
+  through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
+  animal that is ready first: until then the gate's own prompt is hidden.
+- While you aim, the placing bar shows the server's own answer for that spot
+  (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
 - Hunger, thirst and growing only run while the owner is in the game and the

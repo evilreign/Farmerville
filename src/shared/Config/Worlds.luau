@@ -60,7 +60,7 @@ Worlds.LIST = {
 		open = true,
 		color = Color3.fromRGB(112, 184, 92),
 		zones = {
-			{ id = 1, name = "Zone 1", price = 200, open = true, blurb = "Clover Meadow" },
+			{ id = 1, name = "Zone 1", price = 150, open = true, blurb = "Clover Meadow" },
 			{ id = 2, name = "Zone 2", price = 2000, open = true, blurb = "Willow Brook" },
 			{ id = 3, name = "Zone 3", price = 10000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle: open these once Animals.ZONES has animals for them.
