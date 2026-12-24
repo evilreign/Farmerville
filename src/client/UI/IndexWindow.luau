@@ -124,21 +124,20 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, o
 		Parent = parent,
 	})
 	Theme.list(block, Enum.FillDirection.Vertical, 8)
+	local sign = C.frame({ Name = "Sign", Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = block })
+	Theme.woodSign(sign, Theme.Radius.small)
+	Theme.padding(sign, 0, 14, 0, 14)
 	C.label({
 		Name = "Heading",
 		RichText = true,
-		Text = string.format(
-			"%s   <font size=\"16\" color=\"%s\">%s</font>",
-			group.species,
-			Theme.hex(Colors.textDim),
-			facts(group)
-		),
-		FontFace = Fonts.headingHeavy,
-		TextSize = 21,
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, 0, 0, 26),
-		LayoutOrder = 1,
-		Parent = block,
+		Text = string.format("%s   <font size=\"15\" color=\"%s\">%s</font>", group.species, Theme.hex(Colors.woodTextDim), facts(group)),
+		FontFace = Fonts.western,
+		TextSize = 20,
+		TextColor3 = Colors.woodText,
+		TextWrapped = false,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		Parent = sign,
 	})
 	local grid = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = block })
 	local layout = Instance.new("UIGridLayout")
@@ -208,7 +207,7 @@ function IndexWindow.open()
 						end
 					end
 					tabs[i].setText(string.format("%s  %d/%d", section.name, found, #variants))
-					tabs[i].setStyle(if i == selected then "gold" else "wood")
+					tabs[i].setStyle(if i == selected then "woodOn" else "wood")
 				end
 				local section = AnimalIndex.SECTIONS[selected]
 				note.Text = if #variants == 0 then NOTHING_IMPORTED else describe(section)
@@ -222,6 +221,7 @@ function IndexWindow.open()
 				local _, api = C.button({
 					Name = "Section_" .. section.id,
 					style = "wood",
+					font = Fonts.western,
 					textSize = 17,
 					Size = UDim2.new(1 / n, -10 * (n - 1) / n, 1, 0),
 					LayoutOrder = i,
