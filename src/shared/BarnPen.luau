@@ -11,6 +11,12 @@
 --   BarnPen.area(tier)                 -> square studs of space for animals
 --   BarnPen.building(barn, tier)       -> outline of the whole building
 --   BarnPen.edges(barn, tier)          -> walls animals never cross, doorways included
+--   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
+--   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
+--
+-- Animals live on both floors. The space is the building's floor area times
+-- LEVELS (two floors) times SPACE_MULTIPLIER, and bigger tiers have bigger
+-- floors, so every upgrade multiplies it further.
 
 local PenWalk = require(script.Parent.PenWalk)
 local Progression = require(script.Parent.Config.Progression)
@@ -18,7 +24,10 @@ local Progression = require(script.Parent.Config.Progression)
 local BarnPen = {}
 
 BarnPen.KEY = "barn" -- PlotService.penAt(...).key inside the barn
-BarnPen.LEVELS = 2 -- animals get this many times the ground the barn takes up
+BarnPen.LEVELS = 2 -- floors animals live on (ground floor and loft)
+BarnPen.SPACE_MULTIPLIER = 2 -- each floor holds twice its area (owner's request)
+-- Animals on the loft keep this far from the railing round the stair opening.
+local STAIR_CLEAR = 0.8
 
 local WALL = 1
 local PORCH_TIER = 9
@@ -49,7 +58,7 @@ function BarnPen.fromBuilding(barn: Barn, tier: Tier, p: Vector2): Vector2
 end
 
 function BarnPen.area(tier: Tier): number
-	return tier.width * tier.depth * BarnPen.LEVELS
+	return tier.width * tier.depth * BarnPen.LEVELS * BarnPen.SPACE_MULTIPLIER
 end
 
 -- The porch cut out of the front: half its width and its depth.
@@ -75,9 +84,8 @@ function BarnPen.building(barn: Barn, tier: Tier): { x: number, z: number, yaw: 
 	return { x = c.X, z = c.Y, yaw = barn.yaw, sx = tier.width, sz = tier.depth }
 end
 
-function BarnPen.edges(barn: Barn, tier: Tier): { PenWalk.Wall }
-	local c = BarnPen.centre(barn, tier)
-	local walls = PenWalk.rectangle(c.X, c.Y, barn.yaw, tier.width - WALL * 2, tier.depth - WALL * 2)
+-- Adds the three walls round the porch, on the tiers that have one.
+local function addPorch(walls: { PenWalk.Wall }, barn: Barn, tier: Tier)
 	local halfWidth, depth = porch(tier)
 	if depth > 0 then
 		local x, z0, z1 = halfWidth + WALL, -tier.depth / 2 + WALL, -tier.depth / 2 + depth + WALL
@@ -89,6 +97,37 @@ function BarnPen.edges(barn: Barn, tier: Tier): { PenWalk.Wall }
 			})
 		end
 	end
+end
+
+function BarnPen.edges(barn: Barn, tier: Tier): { PenWalk.Wall }
+	local c = BarnPen.centre(barn, tier)
+	local walls = PenWalk.rectangle(c.X, c.Y, barn.yaw, tier.width - WALL * 2, tier.depth - WALL * 2)
+	addPorch(walls, barn, tier)
+	return walls
+end
+
+-- The loft floor animals can stand on: the whole upper deck except the strip
+-- along the left wall with the stair opening (Models/Barn.luau builds the
+-- stair 4.6 studs wide up to tier 5 and 5.6 after). The part over the porch is
+-- left out by upperContains and upperEdges: the porch is outside the barn, so
+-- an animal above it would count as out of its pen.
+function BarnPen.upperRect(barn: Barn, tier: Tier): { x: number, z: number, yaw: number, sx: number, sz: number }
+	local stair = if tier.tier <= 5 then 4.6 else 5.6
+	local x0 = -tier.width / 2 + WALL + stair + STAIR_CLEAR
+	local x1 = tier.width / 2 - WALL
+	local c = BarnPen.fromBuilding(barn, tier, Vector2.new((x0 + x1) / 2, 0))
+	return { x = c.X, z = c.Y, yaw = barn.yaw, sx = x1 - x0, sz = tier.depth - WALL * 2 }
+end
+
+function BarnPen.upperContains(barn: Barn, tier: Tier, x: number, z: number): boolean
+	local r = BarnPen.upperRect(barn, tier)
+	return PenWalk.inRectangle(Vector2.new(x, z), r.x, r.z, r.yaw, r.sx, r.sz) and BarnPen.contains(barn, tier, x, z)
+end
+
+function BarnPen.upperEdges(barn: Barn, tier: Tier): { PenWalk.Wall }
+	local r = BarnPen.upperRect(barn, tier)
+	local walls = PenWalk.rectangle(r.x, r.z, r.yaw, r.sx, r.sz)
+	addPorch(walls, barn, tier)
 	return walls
 end
 
