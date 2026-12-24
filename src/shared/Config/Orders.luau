@@ -65,12 +65,6 @@ Orders.SPECIES_PRICE = {
 	Horse = 3800,
 	Ostrich = 3900,
 	Buffalo = 4200,
-	-- Zone 7: one animal earns back its ticket (1,500,000) in about 3.3 hours
-	Iguana = 380000,
-	Armadillo = 415000,
-	Vulture = 455000,
-	Warthog = 460000,
-	Baboon = 500000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

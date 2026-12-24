@@ -93,8 +93,7 @@ and out of `Animals.list()`. Until they are imported a white chicken runs instea
 
 Iguana, armadillo, vulture, warthog and baboon: 20 files in `assets/Animals/` and 45 in
 `assets/Animals/Clips/`. Import and sort them like the others; nothing already imported has to be
-imported again. Then import `assets/Goods/FarmPack_Goods7.glb` for the items they give
-([ASSETS.md](ASSETS.md), "What the animals give"). They walk out of the tunnels of Zone 7
+imported again. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### See them move

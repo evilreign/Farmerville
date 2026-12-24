@@ -213,17 +213,22 @@ class Quad(Z.Animal):
 
 	def previews(self):
 		"""Every clip from the rest pose: Squint keys only the lids, so it would keep the pose of the clip before."""
-		pose_at = Z.pose_at
+		pose_at, camera = Z.pose_at, Z.camera
 
 		def fresh(arm, act, f):
 			for pb in arm.pose.bones:
 				pb.matrix_basis = Matrix.Identity(4)
 			pose_at(arm, act, f)
-		Z.pose_at = fresh
+
+		def wider(loc, target, lens=50, ortho=None):
+			if lens == 43:  # the lineup: room for all four
+				loc, target = (0.4, loc[1] * 1.13, loc[2] * 1.05), (0.4, *target[1:])
+			return camera(loc, target, lens, ortho)
+		Z.pose_at, Z.camera = fresh, wider
 		try:
 			super().previews()
 		finally:
-			Z.pose_at = pose_at
+			Z.pose_at, Z.camera = pose_at, camera
 
 	# -- clips --
 	def body(self, clip, t, f):

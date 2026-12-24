@@ -46,16 +46,8 @@ Coins for one ordinary item without an order:
 | Frog | 120 | Llama | 1,100 | Ostrich | 3,900 |
 | Turkey | 200 | Donkey | 1,150 | Buffalo | 4,200 |
 
-| Zone 7 (ticket 1,500,000) | |
-|---|---|
-| Iguana | 380,000 |
-| Armadillo | 415,000 |
-| Vulture | 455,000 |
-| Warthog | 460,000 |
-| Baboon | 500,000 |
-
 They follow from how long each animal's item takes to grow: one animal earns back a ticket to its
-zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3) and 3.3 hours in Zone 7, and in about half that with
+zone in about 1, 1.7 and 2 hours of selling (Zones 1, 2 and 3), and in about half that with
 orders. If ticket prices change, change these too.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
