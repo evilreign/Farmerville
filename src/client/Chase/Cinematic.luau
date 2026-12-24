@@ -198,7 +198,9 @@ local TUNING = {
 		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
 		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
 		-- push over `push` seconds.
-		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0 },
+		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2) },
+		-- eyeOpen/eyePush: the animal's close-up holds the whole face with the eyes wide for eyeOpen s, then pushes in over eyePush s
+		-- onto the eye on the camera's side (from eyeAngle off the nose), framing eyeBox eye-radii, as the squint narrows it.
 		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
@@ -365,6 +367,8 @@ type Ctx = {
 	aEyes: CFrame, -- the animal's face, the same way
 	pFace: Vector3, -- the player's face size (x across, y up, z front to back)
 	aFace: Vector3, -- ...and the animal's
+	aEyePts: { Vector3 }, -- the animal's eye centres (world, empty if unknown)
+	aEyeRadius: number,
 	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
@@ -582,11 +586,27 @@ SHOTS.eyesPlayer = {
 }
 
 -- And the animal's, staring back (from the other side, as a reverse shot).
+-- The eyes start wide on the whole face, then it pushes in onto one eye as
+-- the squint narrows it (Squint.animal starts after S.eyes.eyeOpen), so the
+-- lids fill the screen.
 SHOTS.eyesAnimal = {
 	phase = "intro",
 	low = true,
 	fn = function(c: Ctx, t: number, m: Mem): Out
-		return faceShot(c.aEyes, c.aFace, S.eyes.animalAngle, -side(m), t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
+		local k = S.eyes
+		local sd = -side(m)
+		if #c.aEyePts < 2 or c.aEyeRadius <= 0 then
+			return faceShot(c.aEyes, c.aFace, k.animalAngle, sd, t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
+		end
+		local u = smoothstep((t - k.eyeOpen) / k.eyePush)
+		local angle = lerp(k.animalAngle, k.eyeAngle, u)
+		local dir = CFrame.fromAxisAngle(UP, sd * angle):VectorToWorldSpace(c.aEyes.LookVector)
+		local e1, e2 = c.aEyePts[1], c.aEyePts[2]
+		local near = if (e1 - e2):Dot(dir) > 0 then e1 else e2
+		local centre = c.aEyes.Position:Lerp(near, u)
+		local box = c.aFace:Lerp(k.eyeBox * c.aEyeRadius, u)
+		local face = CFrame.lookAt(centre, centre + c.aEyes.LookVector)
+		return faceShot(face, box, angle, sd, t, c, c.a.Y, math.max(box.Y, 0.3))
 	end,
 }
 
@@ -1461,6 +1481,27 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local rest = animalHead.WorldCFrame
 		faceLocal = rest:PointToObjectSpace(rest.Position + scene.animal:GetPivot():VectorToWorldSpace(faceData.rest * animalScale))
 	end
+	-- The eyes in the Head bone's frame (Animals eyes: rest offsets in the
+	-- model's axes at size 1), for the squint push-in.
+	local eyeLocal: { Vector3 } = {}
+	local eyeRadius = 0
+	do
+		local animalVariant = scene.animal:GetAttribute("Variant")
+		local name = if type(animalVariant) == "string" then animalVariant else scene.animal.Name
+		local species = scene.animal:GetAttribute("Species")
+		local specs: any = (Animals :: any).SPECIES
+		local spec = specs and specs[if type(species) == "string" then species else Animals.speciesOf(name)]
+		local eyes = spec and spec.eyes
+		if eyes and animalHead then
+			local rest = animalHead.WorldCFrame
+			local pivot = scene.animal:GetPivot()
+			local offs: { Vector3 } = { eyes.restLeft, eyes.restRight }
+			for i, off in offs do
+				eyeLocal[i] = rest:PointToObjectSpace(rest.Position + pivot:VectorToWorldSpace(off * animalScale))
+			end
+			eyeRadius = eyes.radius * animalScale
+		end
+	end
 	local animalFace = if faceData
 		then faceData.size * animalScale
 		else Vector3.new(math.min(size.X, size.Z) * 0.35, size.Y * 0.3, math.min(size.X, size.Z) * 0.4)
@@ -1506,6 +1547,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		local at = scene.playerCF.Position + UP * 2.4
 		return CFrame.lookAt(at, at + toAnimal)
+	end
+	local function animalEyePoints(): { Vector3 }
+		local pts = {}
+		if animalHead then
+			local h = animalHead.TransformedWorldCFrame
+			for i, l in eyeLocal do
+				pts[i] = h:PointToWorldSpace(l)
+			end
+		end
+		return pts
 	end
 	local function animalEyes(): CFrame
 		local face = flat(scene.playerCF.Position - scene.animalCF.Position, scene.animalCF.LookVector)
@@ -1582,6 +1633,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aEyes = animalEyes(),
 			pFace = playerFace,
 			aFace = animalFace,
+			aEyePts = animalEyePoints(),
+			aEyeRadius = eyeRadius,
 			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,

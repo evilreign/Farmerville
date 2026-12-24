@@ -18,6 +18,11 @@ local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Squint = {}
 
 local CLOSE_TIME = 1.8 -- slow, so the close-up (2.4 s) watches the eyes narrow, then holds them
+-- The animal's close-up (3.2 s) holds its eyes wide for OPEN_HOLD, then the
+-- lids narrow over ANIMAL_CLOSE (while the camera pushes in on an eye) and
+-- hold: a clear open-then-narrow, not a creep.
+local OPEN_HOLD = 0.45
+local ANIMAL_CLOSE = 1.0
 
 local FACE_SQUINT: { [string]: number } = {
 	LeftEyeClosed = 0.45,
@@ -154,17 +159,19 @@ local function squintClip(model: Model): (() -> ())?
 	local track = t :: AnimationTrack
 	track.Looped = false
 	track.Priority = Enum.AnimationPriority.Action
-	track:Play(0.25, 1, 1)
+	-- Lids wide (frame 0) at first, so the narrowing is seen.
+	track:Play(0.1, 1, 0)
+	local started = os.clock()
 	local paced = false
 	local hold = RunService.RenderStepped:Connect(function()
-		-- Narrow the lids over CLOSE_TIME like the player's. The clip narrows
+		-- After OPEN_HOLD, narrow the lids over ANIMAL_CLOSE. The clip narrows
 		-- them over its first 30 of 48 frames (ANIMAL_SPEC), then holds the
 		-- squint, never fully shut.
-		if not paced and track.Length > 0 then
+		if not paced and track.Length > 0 and os.clock() - started >= OPEN_HOLD then
 			paced = true
-			track:AdjustSpeed(math.min(1, track.Length * (30 / 48) / CLOSE_TIME))
+			track:AdjustSpeed(track.Length * (30 / 48) / ANIMAL_CLOSE)
 		end
-		if track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
+		if paced and track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
 			track:AdjustSpeed(0)
 		end
 	end)
