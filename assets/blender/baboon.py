@@ -8,29 +8,31 @@ picks food off the ground with one hand and eats it, and swats with both when it
 Variants: Olive, Golden, Silver, Black.
 """
 
-from zone7_common import (SIDES, TAU, Quad, Rx, Ry, Rz, Vector, blob, cone, const_w, ell, main, math, mix, np, pulse, rgb, seg_t, smoothstep, spline)
+from zone7_common import (SIDES, TAU, Quad, Rx, Ry, Rz, Vector, blob, cone, const_w, ell, main, math, mix, np, pulse, rgb, rot_x, rot_y, rot_z, seg_t, smoothstep, spline)
+from bird_common import sd_roundbox  # the one that turns
+from skin_detail import folds, fur
 
-BASE = dict(face=rgb(92, 72, 74), hand=rgb(86, 68, 68), nose=rgb(58, 44, 46), seat=rgb(232, 120, 124), ridge=rgb(128, 104, 108), liner=rgb(48, 36, 38), iris=rgb(214, 138, 50))
+BASE = dict(face=rgb(92, 72, 74), hand=rgb(86, 68, 68), nose=rgb(58, 44, 46), seat=rgb(206, 124, 120), ridge=rgb(128, 104, 108), liner=rgb(48, 36, 38), iris=rgb(214, 138, 50))
 
 
 class Baboon(Quad):
 	SPECIES = "Baboon"
 	VARIANTS = ["Olive", "Golden", "Silver", "Black"]
 	COATS = {
-		"Olive": dict(BASE, coat=rgb(142, 126, 76), cape=rgb(124, 108, 62), tip=rgb(178, 158, 96), pale=rgb(190, 172, 126)),
-		"Golden": dict(BASE, coat=rgb(230, 178, 88), cape=rgb(218, 156, 66), tip=rgb(250, 212, 130), pale=rgb(254, 236, 194), face=rgb(122, 86, 80), hand=rgb(116, 84, 78), ridge=rgb(162, 122, 114)),
+		"Olive": dict(BASE, coat=rgb(134, 118, 78), cape=rgb(100, 86, 54), tip=rgb(178, 158, 96), pale=rgb(190, 172, 126)),
+		"Golden": dict(BASE, coat=rgb(204, 164, 100), cape=rgb(184, 140, 78), tip=rgb(232, 200, 140), pale=rgb(240, 222, 184), face=rgb(122, 86, 80), hand=rgb(116, 84, 78), ridge=rgb(162, 122, 114)),
 		"Silver": dict(BASE, coat=rgb(170, 164, 166), cape=rgb(222, 220, 224), tip=rgb(250, 250, 252), pale=rgb(214, 208, 208), face=rgb(238, 158, 148), hand=rgb(128, 108, 112), nose=rgb(190, 100, 100),
 			ridge=rgb(250, 188, 176), seat=rgb(244, 112, 124), liner=rgb(124, 76, 76)),
 		"Black": dict(BASE, coat=rgb(80, 68, 70), cape=rgb(62, 53, 58), tip=rgb(108, 92, 92), pale=rgb(122, 106, 102), face=rgb(60, 50, 56), hand=rgb(48, 40, 46), nose=rgb(36, 29, 34),
 			ridge=rgb(122, 142, 186), seat=rgb(226, 98, 112), liner=rgb(30, 24, 30), iris=rgb(240, 172, 60)),
 	}
 	VOXEL = 0.027
-	TRIS = 3500
+	TRIS = 3850
 	LO, HI = (-1.05, -2.6, -0.06), (1.05, 2.7, 3.8)
 	SIZE = ((1.3, 1.9), (4.3, 5.1), (3.2, 3.75))
 	FINS = ("cape", "ear")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.31, -0.29, 0.18, 0.36
-	EYE = dict(r=0.09, sink=0.34, origin=(0.13, 1.5, 3.08), aim=(0.12, 1, 0.02), gaze=(0.22, 0.97, 0.02))
+	EYE = dict(r=0.076, sink=0.34, origin=(0.115, 1.5, 3.05), aim=(0.12, 1, 0.02), gaze=(0.22, 0.97, 0.02))
 	NECK = dict(at=(0, 1.12, 2.72), axis=(0, 0.8, 0.6), reach=1.2)
 	FRONT = dict(top=(0.4, 0.68, 2.2), joint=(0.43, 0.5, 1.2), foot=(0.42, 0.68, 0.2), ground=(0.42, 0.82))
 	BACK = dict(top=(0.34, -0.95, 1.86), joint=(0.42, -0.62, 1.08), foot=(0.4, -1.0, 0.2), ground=(0.4, -0.84))
@@ -60,14 +62,21 @@ class Baboon(Quad):
 		return self.tail_bones(self.leg_bones(B))
 
 	def shape(self):
-		add, W = self.add, self.torso_w(-0.7, 0.5)
-		add("barrel", cone((0, -0.8, 2.0), (0, 0.55, 2.22), 0.46, 0.56), 0, W, "torso")
-		add("chest", ell((0, 0.68, 2.2), (0.5, 0.5, 0.6)), 0.25, W, "torso")
-		add("rump", ell((0, -1.0, 1.98), (0.46, 0.42, 0.44)), 0.2, W, "torso")
-		self.limb("F", (0.26, 0.17, 0.13), 0.14)
-		self.limb("B", (0.32, 0.18, 0.125), 0.16)
+		add, W, muscle = self.add, self.torso_w(-0.7, 0.5), self.muscle
+		# A deep chest, a narrow waist and a back that slopes down to the tail.
+		add("barrel", cone((0, -0.75, 2.02), (0, 0.5, 2.2), 0.4, 0.5), 0, W, "torso")
+		add("chest", ell((0, 0.66, 2.16), (0.42, 0.48, 0.58)), 0.22, W, "torso")
+		add("rump", ell((0, -1.02, 2.0), (0.38, 0.36, 0.38)), 0.18, W, "torso")
+		self.limb("F", (0.2, 0.118, 0.082), 0.12)
+		self.limb("B", (0.24, 0.13, 0.085), 0.14)
+		muscle("shoulder", "F", "Upper", (0.4, 0.7, 2.16), (0.44, 0.58, 1.66), 0.25, 0.155, 0.12)
+		muscle("elbow", "F", "Lower", (0.43, 0.44, 1.24), (0.43, 0.48, 1.12), 0.115, 0.11, 0.05)
+		muscle("forearm", "F", "Lower", (0.44, 0.54, 1.08), (0.43, 0.6, 0.66), 0.15, 0.1, 0.06)
+		muscle("thigh", "B", "Upper", (0.34, -0.96, 1.86), (0.41, -0.72, 1.32), 0.3, 0.19, 0.12)
+		muscle("knee", "B", "Upper", (0.42, -0.6, 1.14), (0.42, -0.6, 1.04), 0.13, 0.125, 0.05)
+		muscle("calf", "B", "Lower", (0.42, -0.76, 0.98), (0.41, -0.9, 0.58), 0.14, 0.09, 0.06)
 		self.add_tail(0.08)
-		add("tuft", ell((0, -2.32, 0.98), (0.11, 0.12, 0.2)), 0.06, const_w(Tail3=1), "tail")
+		add("tuft", ell((0, -2.32, 0.98), (0.085, 0.09, 0.18)), 0.06, const_w(Tail3=1), "tail")
 		na, nb = (0, 0.8, 2.5), (0, 1.3, 2.95)
 
 		def neck_w(P):
@@ -75,36 +84,42 @@ class Baboon(Quad):
 			wc, wh = np.clip(1 - t / 0.55, 0, 1), 0.6 * np.clip((t - 0.7) / 0.3, 0, 1)
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
 		H = const_w(Head=1)
-		add("neck", cone(na, nb, 0.46, 0.4), 0.2, neck_w, "torso")
-		# The cape: rows of thick locks over the shoulders.
-		add("mantle", ell((0, 0.5, 2.5), (0.58, 0.78, 0.46)), 0.2, W, "cape")
-		for r, (y, z, n, R, L) in enumerate(((0.95, 2.72, 6, 0.52, 0.34), (0.55, 2.6, 7, 0.6, 0.38), (0.12, 2.5, 6, 0.55, 0.34))):
-			for i in range(n):
-				a = math.radians(-105 + 210 * (i + 0.5) / n)
-				p = (R * math.sin(a), y, z - 0.42 + 0.5 * math.cos(a))
-				q = (p[0] * 1.13, y - L * 0.8, p[2] - 0.14 + 0.02 * math.cos(a))
-				add(f"lock{r}{i}", cone(p, q, 0.17, 0.05), 0.07, W if r else neck_w, "cape")
-		add("skull", ell((0, 1.42, 3.12), (0.39, 0.4, 0.38)), 0.12, H, "fur")
-		add("brow", cone((-0.22, 1.76, 3.2), (0.22, 1.76, 3.2), 0.1, 0.1), 0.08, H, "fur")
-		add("muzzle", cone((0, 1.66, 2.95), (0, 2.24, 2.82), 0.26, 0.185), 0.09, H, "face")
-		add("nose", ell((0, 2.4, 2.88), (0.135, 0.08, 0.085)), 0.035, H, "nose")
+		add("neck", cone(na, nb, 0.42, 0.34), 0.2, neck_w, "torso")
+		# The cape: one thick coat over neck, shoulders and upper arms, ending in ragged points.
+		add("mantle", ell((0, 0.5, 2.48), (0.53, 0.82, 0.43), rot_x(18)), 0.2, W, "cape")
+		add("nape", ell((0, 1.08, 2.82), (0.4, 0.42, 0.38)), 0.2, neck_w, "cape")
+		for i in range(12):
+			a = math.radians(-120 + 240 * (i + 0.5) / 12)
+			c, s_ = math.cos(a), math.sin(a)
+			p = (0.44 * s_, 0.06 - 0.1 * c + 0.22 * abs(s_) ** 3, 2.31 + 0.3 * c)
+			q = (p[0] * 1.1, p[1] - 0.34 - 0.07 * (i % 2), p[2] - 0.2 + 0.06 * c)
+			add(f"lock{i}", cone(p, q, 0.12, 0.03), 0.1, W, "cape")
+		# The head: a low skull behind a heavy brow, and a long square muzzle with a ridge down each side.
+		add("skull", ell((0, 1.42, 3.06), (0.32, 0.4, 0.33)), 0.12, H, "fur")
+		add("brow", cone((-0.17, 1.76, 3.17), (0.17, 1.76, 3.17), 0.085, 0.085), 0.07, H, "fur")
+		add("muzzle", lambda P: sd_roundbox(P, (0, 1.98, 2.885), (0.16, 0.4, 0.132), 0.1, rot_x(-8)), 0.08, H, "face")
+		add("nose", ell((0, 2.37, 2.88), (0.115, 0.085, 0.085)), 0.04, H, "nose")
 
 		def jaw_w(P):
 			j = smoothstep(1.55, 1.8, P[:, 1])
 			return {"Jaw": j, "Head": 1 - j}
-		add("jaw", cone((0, 1.6, 2.74), (0, 2.18, 2.63), 0.2, 0.13), 0.035, jaw_w, "face")
+		add("jaw", cone((0, 1.62, 2.75), (0, 2.12, 2.735), 0.16, 0.09), 0.035, jaw_w, "face")
 		for s, sx in SIDES.items():
-			for i, (y, z, r, L) in enumerate(((1.4, 3.12, 0.16, 0.26), (1.38, 2.9, 0.17, 0.3), (1.42, 2.7, 0.15, 0.26))):
-				add(f"cheek{s}{i}", cone((sx * 0.33, y, z), (sx * 0.56, y - L, z - 0.12), r, 0.05), 0.07, H, "cape")
-			a, b = (sx * 0.36, 1.4, 3.18), (sx * 0.5, 1.34, 3.26)
-			add("ear" + s, ell((sx * 0.42, 1.42, 3.24), (0.09, 0.07, 0.12)), 0.03, self.ear_w(a, b, "Ear" + s), "ear")
-			add("seat" + s, ell((sx * 0.17, -1.38, 1.9), (0.16, 0.09, 0.19)), 0.04, const_w(Hips=1), "seat")
+			add("ridge" + s, cone((sx * 0.105, 1.82, 3.0), (sx * 0.1, 2.2, 2.95), 0.062, 0.05), 0.035, H, "face")
+			add("cheek" + s, cone((sx * 0.24, 1.5, 2.95), (sx * 0.2, 1.72, 2.92), 0.15, 0.1), 0.08, H, "fur")
+			# Whiskers swept back over the cheeks.
+			add("ruff" + s, ell((sx * 0.33, 1.26, 2.9), (0.15, 0.27, 0.32), rot_z(sx * 16)), 0.1, H, "cape")
+			for i, (y, z) in enumerate(((1.16, 3.06), (1.1, 2.84), (1.16, 2.64))):
+				add(f"wisp{s}{i}", cone((sx * 0.38, y + 0.08, z), (sx * 0.5, y - 0.2, z - 0.06), 0.1, 0.028), 0.07, H, "cape")
+			a, b = (sx * 0.3, 1.4, 3.14), (sx * 0.44, 1.34, 3.22)
+			add("ear" + s, ell((sx * 0.35, 1.45, 3.17), (0.075, 0.055, 0.11), rot_y(sx * 18)), 0.025, self.ear_w(a, b, "Ear" + s), "ear")
+			add("seat" + s, ell((sx * 0.12, -1.36, 1.92), (0.115, 0.06, 0.15)), 0.035, const_w(Hips=1), "seat")
 		for fb, s, sx, w, a, g in self.feet():
 			x = g[0]
-			add(f"palm{fb}{s}", ell((x, a[1] + 0.06, 0.1), (0.145, 0.2, 0.1)), 0.05, w, "hand")
+			add(f"palm{fb}{s}", ell((x, a[1] + 0.05, 0.085), (0.125, 0.2, 0.082)), 0.05, w, "hand")
 			for j in (-1.5, -0.5, 0.5, 1.5):
-				add(f"finger{fb}{s}{j}", cone((x + j * 0.07, a[1] + 0.2, 0.075), (x + j * 0.085, a[1] + 0.42 - 0.03 * abs(j), 0.05), 0.052, 0.04), 0.02, w, "hand")
-			add(f"thumb{fb}{s}", cone((x - sx * 0.1, a[1] + 0.04, 0.075), (x - sx * 0.22, a[1] + 0.16, 0.05), 0.055, 0.04), 0.025, w, "hand")
+				add(f"finger{fb}{s}{j}", cone((x + j * 0.062, a[1] + 0.18, 0.07), (x + j * 0.08, a[1] + 0.43 - 0.03 * abs(j), 0.04), 0.044, 0.032), 0.015, w, "hand")
+			add(f"thumb{fb}{s}", cone((x - sx * 0.08, a[1] + 0.02, 0.07), (x - sx * 0.2, a[1] + 0.15, 0.045), 0.047, 0.033), 0.025, w, "hand")
 
 	def uv_scale(self, c):
 		return 1.8 if c[1] > 1.45 and c[2] > 2.3 else 1.0
@@ -113,34 +128,41 @@ class Baboon(Quad):
 		C = self.COATS[variant]
 		x, y, z = P.T
 		ax = np.abs(x)
+		once = lambda key, fn: self.once(key, P, fn)
 		col = np.tile(C["coat"], (len(P), 1))
-		torso, leg = region == "torso", region == "leg"
-		col = mix(col, C["pale"], 0.75 * torso * smoothstep(-0.1, -0.7, N[:, 2]))
-		col = mix(col, C["pale"], 0.5 * leg * smoothstep(0.2, 0.8, -N[:, 0] * np.sign(x)))
-		col = mix(col, C["hand"], 0.8 * leg * smoothstep(0.5, 0.22, z))
-		cape = np.isin(region, ["cape", "fur"])
-		strand = 0.5 + 0.5 * np.sin(x * 26 + z * 9 + 2.0 * np.sin(y * 6 + x * 5))
-		c = mix(np.tile(C["cape"], (len(P), 1)), C["tip"], 0.5 * strand + 0.3 * smoothstep(0.2, 0.9, N[:, 2]))
-		col = np.where(cape[:, None], c, col)
-		fleck = smoothstep(0.35, 0.85, np.sin(z * 30 + 3 * np.sin(y * 6)) * np.sin(y * 11 + x * 5))
-		col = mix(col, C["tip"], 0.25 * fleck * (torso | leg | (region == "tail")) * (z > 0.5))
-		col = mix(col, C["cape"], 0.6 * (region == "tail") * smoothstep(1.5, 1.0, z))
-		# The bare face: a mask round the eyes and down the muzzle.
-		mask = blob(P, (0, 1.82, 3.04), (0.3, 0.24, 0.16), 0.16) * (region == "fur")
-		col = mix(col, C["face"], mask)
+		torso, leg, tail = region == "torso", region == "leg", region == "tail"
+		col = mix(col, C["pale"], 0.7 * torso * smoothstep(-0.1, -0.7, N[:, 2]))
+		col = mix(col, C["pale"], 0.4 * leg * smoothstep(0.2, 0.8, -N[:, 0] * np.sign(x)))
+		col = mix(col, C["hand"], 0.85 * leg * smoothstep(0.42, 0.24, z))
+		col = mix(col, C["cape"], 0.6 * tail * smoothstep(1.5, 1.0, z))
+		cape, fur_ = region == "cape", region == "fur"
+		col = np.where((cape | fur_)[:, None], C["cape"], col)
+		col = mix(col, C["tip"], 0.45 * cape * smoothstep(0.35, -0.3, y))
+		col = mix(col, C["pale"], 0.5 * (cape | fur_) * blob(np.stack([ax, y, z], 1), (0.36, 1.34, 2.86), (0.2, 0.3, 0.26), 0.6))
+		# Hair: down the legs, back over the body, away from the face.
+		lie = np.where((leg | tail)[:, None], (0, -0.25, -1.0), (0, -1.0, -0.45))
+		hair = once("hair", lambda: fur(P, N, lie, 15, 0.28))
+		coat = torso | leg | tail | cape | fur_
+		amount = np.where(cape | fur_, 0.65, 0.3) * coat * smoothstep(0.24, 0.45, z)
+		col = col * (1 + amount * (hair - 0.5))[:, None]
+		col = mix(col, C["tip"], 0.5 * amount * smoothstep(0.6, 0.95, hair))
+		# The bare face: round the eyes and down the muzzle, paler on the ridges.
+		col = mix(col, C["face"], fur_ * blob(P, (0, 1.84, 2.99), (0.27, 0.2, 0.15), 0.12))
 		face = region == "face"
-		f = mix(np.tile(C["face"], (len(P), 1)), C["ridge"], 0.8 * smoothstep(0.03, 0.09, np.abs(ax - 0.02)) * smoothstep(0.17, 0.12, ax) * smoothstep(0.3, 0.7, N[:, 2]) * smoothstep(1.8, 1.92, y))
+		f = mix(np.tile(C["face"], (len(P), 1)), C["ridge"], 0.55 * blob(P, (0, 2.02, 3.02), (0.19, 0.26, 0.09), 0.5) * smoothstep(0.03, 0.08, ax))
+		groove = once("groove", lambda: folds(P, (1.0, 0, 0.6), 11, 2, 0.12))
+		f = mix(f, C["face"] * 0.7, 0.4 * groove * smoothstep(0.05, 0.1, ax) * smoothstep(1.75, 1.9, y) * smoothstep(2.25, 2.1, y))
 		col = np.where(face[:, None], f, col)
-		col = col * self.shade(N)
+		col = col * self.shade(N) * self.depth(P, N)
 		nose = region == "nose"
 		col = np.where(nose[:, None], C["nose"], col)
 		for sx in SIDES.values():
-			col = mix(col, C["nose"] * 0.4, nose * blob(P, (sx * 0.06, 2.46, 2.87), (0.035, 0.05, 0.035), 0.25))
-		mz = 2.742 - 0.17 * (y - 1.9)
-		col = mix(col, C["liner"], 0.75 * face * smoothstep(0.024, 0.01, np.abs(z - mz)) * smoothstep(1.72, 1.8, y))
-		col = np.where((region == "hand")[:, None], C["hand"] * self.shade(N), col)
+			col = mix(col, C["nose"] * 0.4, nose * blob(P, (sx * 0.05, 2.44, 2.88), (0.03, 0.05, 0.03), 0.25))
+		mz = 2.79 - 0.06 * (y - 1.9)
+		col = mix(col, C["liner"], 0.7 * face * smoothstep(0.02, 0.008, np.abs(z - mz)) * smoothstep(1.72, 1.8, y))
+		col = np.where((region == "hand")[:, None], C["hand"] * self.shade(N) * self.depth(P, N, 0.08, 0.7), col)
 		col = np.where((region == "seat")[:, None], C["seat"], col)
-		col = np.where((region == "ear")[:, None], mix(C["face"], C["face"] * 0.75, smoothstep(0.2, 0.6, N[:, 1])), col)
+		col = np.where((region == "ear")[:, None], mix(C["face"], C["face"] * 0.7, smoothstep(0.2, 0.6, N[:, 1])), col)
 		return self.eye_liner(P, col, C["liner"], 1.25, 0.6)
 
 	def eye_look(self, variant):

@@ -25,7 +25,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bird_common as bc  # noqa: E402
-from bird_common import (Part, SIDES, Rx, Ry, Rz, chain_w, const_w, mix, paint_eyes, pulse, rgb, rot_x, rot_z, scallops, sd_ellipsoid,  # noqa: E402
+from skin_detail import cells, fbm, feathers, folds, fur, hollow  # noqa: E402
+from bird_common import (Part, SIDES, Rx, Ry, Rz, chain_w, const_w, mix, paint_eyes, pulse, rgb, rot_x, rot_z, sd_ellipsoid,  # noqa: E402
 	sd_roundcone, sd_sphere, smax, smin, smoothstep, soft_ell)
 
 LX = 0.31
@@ -114,10 +115,13 @@ class Vulture(bc.Bird):
 		add("neck", lambda P: smin(sd_roundcone(P, npts[0], npts[1], 0.22, 0.165), sd_roundcone(P, npts[1], npts[2], 0.165, 0.135), 0.08), 0.1, nw, "neck")
 		H = const_w(Head=1)
 		up = lambda sdf: lambda P: sdf(P - np.array([0, DY, DZ]))  # head parts are drawn before that shift
-		add("head", up(lambda P: sd_ellipsoid(P, (0, 1.05, 3.1), (0.175, 0.235, 0.18), rot_x(-8))), 0.08, H, "head")
-		add("cere", up(lambda P: sd_roundcone(P, (0, 1.18, 3.11), (0, 1.3, 3.1), 0.12, 0.095)), 0.04, H, "cere")
-		add("beak", up(lambda P: smin(sd_roundcone(P, (0, 1.3, 3.1), (0, 1.45, 3.05), 0.092, 0.066), sd_roundcone(P, (0, 1.45, 3.05), (0, 1.5, 2.88), 0.064, 0.022), 0.03)), 0.02, H, "beak")
-		add("jaw", up(lambda P: sd_roundcone(P, (0, 1.14, 3.0), (0, 1.4, 2.955), 0.07, 0.03)), 0.02, const_w(Jaw=1), "beak", tau=0.012)
+		# A flat, narrow skull with a brow, and a deep hooked beak half as long as the head.
+		add("head", up(lambda P: sd_ellipsoid(P, (0, 1.05, 3.1), (0.16, 0.235, 0.165), rot_x(-8))), 0.08, H, "head")
+		for sx in SIDES.values():
+			add("brow", up((lambda sx: lambda P: sd_roundcone(P, (sx * 0.08, 0.98, 3.228), (sx * 0.066, 1.19, 3.208), 0.034, 0.028))(sx)), 0.04, H, "head")
+		add("cere", up(lambda P: sd_roundcone(P, (0, 1.17, 3.1), (0, 1.31, 3.095), 0.118, 0.096)), 0.04, H, "cere")
+		add("beak", up(lambda P: smin(sd_roundcone(P, (0, 1.31, 3.085), (0, 1.47, 3.05), 0.098, 0.074), sd_roundcone(P, (0, 1.475, 3.045), (0, 1.52, 2.86), 0.07, 0.016), 0.03)), 0.02, H, "beak")
+		add("jaw", up(lambda P: sd_roundcone(P, (0, 1.14, 3.0), (0, 1.41, 2.965), 0.072, 0.034)), 0.02, const_w(Jaw=1), "beak", tau=0.012)
 		# The ruff: a ring of soft tufts lying over the shoulders.
 		for ring, (n, R, r, L, y0, z0) in enumerate(((9, 0.24, 0.125, 0.2, 0.6, 2.36), (9, 0.3, 0.14, 0.24, 0.5, 2.24))):
 			for i in range(n):
@@ -210,38 +214,48 @@ class Vulture(bc.Bird):
 		nz = N[:, 2]
 		hy, hz = y - DY, z - DZ
 		D = np.stack([p.sdf(P) for p in parts], 1)
+		D[:, [p.region == "wing" for p in parts]] -= 0.06  # the simplified mesh dips towards the body under the wing
 		region = np.array([p.region for p in parts])[np.argmin(D, 1)]
 		is_ = lambda *r: np.isin(region, r)
-		side = np.abs(N[:, 0]) > np.abs(nz)
-		e1, _ = scallops(y, z, 0.17, 0.12)
-		e2, _ = scallops(y, x + 2.0, 0.17, 0.12)
-		edge = np.where(side, e1, e2)
 		tile = lambda c: np.tile(c, (n, 1))
-		col = mix(tile(C["body"]), C["edge"], 0.45 * edge)
-		col = mix(col, C["ruff"], 0.35 * is_("body") * smoothstep(0.35, 0.7, y) * smoothstep(2.1, 1.7, z))
-		w = mix(tile(C["wing"]), C["wedge"], 0.6 * edge)
-		w = mix(w, C["flight"], smoothstep(-0.55, -0.75, y))
-		col = np.where(is_("wing")[:, None], w, col)
-		shaft = 0.5 + 0.5 * np.cos((z - 0.45 * y) * math.tau / 0.1)
-		fl = mix(tile(C["flight"]), C["wedge"], 0.16 * shaft + 0.25 * smoothstep(-0.95, -0.6, y))
+		# Layered feathers running back over the body and wings: a pale fringe, a fine shaft, a shadow on the row below.
+		wing = is_("wing")
+		around = np.arctan2(x, z - 1.55) * 0.58
+		t, across, pick, under = feathers(-y - 0.4 * z + 9, around + 9, np.where(wing, 0.15, 0.115), np.where(wing, 0.155, 0.12))
+		fringe = smoothstep(0.62, 0.95, np.hypot(across, np.clip(t - 0.45, 0, 1) * 1.8))
+		shaft = smoothstep(0.1, 0.03, np.abs(across)) * smoothstep(1.0, 0.8, t)
+		lay = lambda base, edge, a: mix(mix(tile(base) * (0.9 + 0.2 * pick)[:, None], edge, a * fringe), base * 0.72, 0.35 * shaft + 0.55 * under)
+		col = lay(C["body"], C["edge"], 0.5)
+		down = np.maximum(smoothstep(1.62, 1.42, z), smoothstep(0.45, 0.7, y) * smoothstep(2.1, 1.8, z)) * is_("body")
+		fluff = fur(P, N, (0, -0.3, -1.0), 14, 0.2)
+		col = mix(col, mix(tile(C["body"]), C["edge"], 0.45) * (0.86 + 0.28 * fluff)[:, None], down)
+		w = lay(C["wing"], C["wedge"], 0.6)
+		w = mix(w, C["flight"] * (0.9 + 0.2 * pick)[:, None], smoothstep(-0.55, -0.75, y))
+		col = np.where(wing[:, None], w, col)
+		barb = fur(P, N, (0, -1.0, -0.45), 15, 0.4, 3)
+		fl = mix(tile(C["flight"]) * (0.82 + 0.34 * barb)[:, None], C["wedge"], 0.25 * smoothstep(-0.95, -0.6, y))
 		col = np.where(is_("flight", "tail")[:, None], fl, col)
-		ang = np.arctan2(x, z - 2.2)
-		col = np.where(is_("ruff")[:, None], mix(tile(C["ruff"]), C["ruff"] * 0.86, 0.5 + 0.5 * np.sin(ang * 26)), col)
+		out = np.stack([x, 0.7 * (y - 0.55), -0.5 + 0 * z], 1)
+		col = np.where(is_("ruff")[:, None], C["ruff"] * (0.74 + 0.34 * fur(P, N, out, 15, 0.22, 6))[:, None], col)
+		# Bare skin: folds round the neck, thin down on the crown.
 		skin = is_("neck", "head", "cere")
-		wrinkle = 0.5 + 0.5 * np.cos((z + 0.3 * y) * math.tau / 0.085)
-		sk = mix(tile(C["skin"]), C["face"], 0.4 * is_("neck") * wrinkle)
-		sk = mix(sk, C["face"], 0.8 * is_("head") * smoothstep(1.0, 1.15, hy))
+		sk = mix(tile(C["skin"]), C["face"], 0.65 * is_("neck") * folds(P, (0, 0.25, 1.0), 9))
+		sk = sk * (0.92 + 0.16 * fbm(P, 9, 2))[:, None]
+		sk = mix(sk, C["face"], 0.7 * is_("head") * smoothstep(1.0, 1.15, hy))
+		sk = mix(sk, C["ruff"], 0.35 * is_("head") * smoothstep(0.3, 0.9, nz) * smoothstep(1.15, 1.0, hy))
 		sk = mix(sk, C["face"], is_("cere"))
 		col = np.where(skin[:, None], sk, col)
-		col = col * (0.93 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz))[:, None]
+		r = 0.16
+		open_ = smoothstep(0.1, 0.8, hollow(lambda Q: bc.full_sdf(parts, Q), P, N, r))
+		col = col * ((0.93 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)) * (0.74 + 0.26 * open_))[:, None]
 		beak = is_("beak")
-		col = np.where(beak[:, None], mix(tile(C["beak"]), C["tip"], smoothstep(1.4, 1.5, hy)), col)
+		col = np.where(beak[:, None], mix(tile(C["beak"]), C["tip"], smoothstep(1.36, 1.5, hy)), col)
 		for sx in SIDES.values():
 			col = mix(col, C["face"] * 0.4, soft_ell(P, (sx * 0.085, 1.3 + DY, 3.14 + DZ), (0.03, 0.045, 0.022), 0.3) * is_("cere", "beak"))
 		col = mix(col, C["tip"] * 0.6, 0.7 * beak * smoothstep(0.016, 0.006, np.abs(hz - (3.02 - 0.12 * (hy - 1.2)))) * (hy < 1.42))
 		leg = is_("leg")
-		ring = 0.5 + 0.5 * np.cos((z - 0.05) * 66)
-		lc = C["leg"] * (0.9 + 0.1 * ring)[:, None]
+		border, tone = cells(P, 15, 4)  # scaly legs
+		lc = tile(C["leg"]) * (0.84 + 0.1 * tone + 0.14 * smoothstep(0.02, 0.14, border))[:, None]
 		lc = mix(lc, C["flight"], 0.85 * smoothstep(0.36, 0.43, np.hypot((np.abs(x) - LX) * 1.35, y - 0.03)))
 		col = np.where(leg[:, None], lc, col)
 		return paint_eyes(P, col, fp, (0.046, 0.046, 0.048), C["face"] * 0.45, ring=1.4, iris=C["iris"])

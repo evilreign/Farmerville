@@ -8,7 +8,8 @@ do. Variants: Brown, Grey, Pink, Golden.
 """
 
 from zone7_common import (SIDES, TAU, Quad, Rx, Ry, Rz, blob, cone, const_w, ell, main, math, mix, np, rgb, rot_x, rot_y, sd_ellipsoid,
-	seg_t, smoothstep, spline, spots)
+	seg_t, smoothstep, spline, tube)
+from skin_detail import cells, fbm, folds, fur
 
 BASE = dict(claw=rgb(238, 220, 188), nose=rgb(196, 122, 116), liner=rgb(70, 50, 44), iris=rgb(74, 46, 34))
 
@@ -17,19 +18,19 @@ class Armadillo(Quad):
 	SPECIES = "Armadillo"
 	VARIANTS = ["Brown", "Grey", "Pink", "Golden"]
 	COATS = {
-		"Brown": dict(BASE, shell=rgb(166, 118, 82), top=rgb(192, 144, 100), groove=rgb(106, 72, 54), skin=rgb(224, 184, 150), ear=rgb(236, 166, 150)),
+		"Brown": dict(BASE, shell=rgb(150, 116, 88), top=rgb(176, 142, 108), groove=rgb(106, 72, 54), skin=rgb(224, 184, 150), ear=rgb(236, 166, 150)),
 		"Grey": dict(BASE, shell=rgb(134, 140, 158), top=rgb(164, 170, 188), groove=rgb(84, 88, 108), skin=rgb(206, 200, 204), ear=rgb(232, 172, 176), liner=rgb(58, 56, 68)),
-		"Pink": dict(BASE, shell=rgb(240, 152, 160), top=rgb(252, 184, 184), groove=rgb(198, 98, 116), skin=rgb(255, 242, 230), ear=rgb(250, 176, 180), nose=rgb(232, 112, 126), liner=rgb(128, 70, 80)),
-		"Golden": dict(BASE, shell=rgb(230, 172, 74), top=rgb(248, 202, 108), groove=rgb(164, 104, 46), skin=rgb(250, 226, 182), ear=rgb(244, 172, 140), liner=rgb(112, 70, 38)),
+		"Pink": dict(BASE, shell=rgb(222, 152, 152), top=rgb(238, 182, 176), groove=rgb(176, 100, 108), skin=rgb(255, 242, 230), ear=rgb(250, 176, 180), nose=rgb(232, 112, 126), liner=rgb(128, 70, 80)),
+		"Golden": dict(BASE, shell=rgb(204, 158, 86), top=rgb(228, 188, 118), groove=rgb(144, 98, 52), skin=rgb(250, 226, 182), ear=rgb(244, 172, 140), liner=rgb(112, 70, 38)),
 	}
 	VOXEL = 0.022
-	TRIS = 3400
+	TRIS = 3850
 	LO, HI = (-1.0, -3.15, -0.06), (1.0, 2.2, 1.95)
 	SIZE = ((1.3, 1.8), (4.7, 5.4), (1.5, 1.9))
 	SNOUT_Y, SNOUT_MAX = 1.9, 0.15
 	FINS = ("shell", "shield", "ear")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.27, -0.24, 0.12, 0.26
-	EYE = dict(r=0.082, sink=0.36, origin=(0.03, 1.36, 0.98), aim=(0.9, 0.2, 0.22), gaze=(0.86, 0.46, 0.16))
+	EYE = dict(r=0.07, sink=0.36, origin=(0.03, 1.36, 0.98), aim=(0.9, 0.2, 0.22), gaze=(0.86, 0.46, 0.16))
 	NECK = dict(at=(0, 1.08, 0.9), axis=(0, 0.95, 0.1), reach=0.9)
 	FRONT = dict(top=(0.4, 0.6, 0.74), joint=(0.45, 0.47, 0.44), foot=(0.45, 0.62, 0.15), ground=(0.45, 0.74))
 	BACK = dict(top=(0.42, -0.74, 0.76), joint=(0.49, -0.52, 0.46), foot=(0.48, -0.74, 0.15), ground=(0.48, -0.6))
@@ -43,7 +44,7 @@ class Armadillo(Quad):
 	}
 	CLIPS = dict(Quad.CLIPS, Walk=20, Run=10, Flee=8)
 	M = dict(look=10, nod=3, sway=4, bob=0.02, head_low=-6, pump=6, float=0.045, reach=5, run_neck=-3, flee_neck=-5, run_tail=(-9, -5, 2, 4),
-		graze=dict(hips=-2, chest=-3, dz=-0.03, neck=-9, head=-1), jump=1.25, crouch=0.13, air_pitch=4, tuck=0.12, startle_tail=(10, 8, 6, 4),
+		graze=dict(hips=-2, chest=-3, dz=-0.03, neck=-9, head=-1), jump=1.25, crouch=0.11, air_pitch=4, tuck=0.12, startle_tail=(10, 8, 6, 4),
 		buck=8, twist=14, thrash=12, base=1.35, droop=-3, sag=-0.06)
 
 	def bones(self):
@@ -75,8 +76,10 @@ class Armadillo(Quad):
 			return np.maximum(d, cut) + h * h * k * 0.25
 		add("belly", ell((0, -0.06, 0.76), (0.6, 1.02, 0.42)), 0, W, "skin")
 		add("shell", shell, 0.03, W, "shell")
-		self.limb("F", (0.2, 0.16, 0.125), 0.08, 0.7, low="skin", up="skin")
-		self.limb("B", (0.23, 0.18, 0.13), 0.08, 0.7, low="skin", up="skin")
+		self.limb("F", (0.19, 0.135, 0.1), 0.08, 0.7, low="skin", up="skin")
+		self.limb("B", (0.21, 0.155, 0.105), 0.08, 0.7, low="skin", up="skin")
+		self.muscle("elbow", "F", "Lower", (0.46, 0.44, 0.46), (0.45, 0.55, 0.28), 0.15, 0.125, 0.05, "skin")
+		self.muscle("thigh", "B", "Upper", (0.44, -0.72, 0.72), (0.5, -0.56, 0.5), 0.25, 0.19, 0.08, "skin")
 		self.add_tail(0.08)
 		na, nb = (0, 0.75, 0.88), (0, 1.14, 0.92)
 
@@ -86,23 +89,24 @@ class Armadillo(Quad):
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
 		H = const_w(Head=1)
 		add("neck", cone(na, nb, 0.33, 0.26), 0.1, neck_w, "skin")
-		add("skull", ell((0, 1.28, 0.93), (0.25, 0.3, 0.25)), 0.08, H, "skin")
-		add("snout", cone((0, 1.42, 0.86), (0, 1.98, 0.6), 0.19, 0.088), 0.1, H, "skin")
+		add("skull", ell((0, 1.28, 0.92), (0.215, 0.3, 0.22)), 0.08, H, "skin")
+		add("snout", cone((0, 1.42, 0.85), (0, 1.98, 0.6), 0.165, 0.08), 0.1, H, "skin")
 		add("nose", ell((0, 2.05, 0.585), (0.085, 0.06, 0.07)), 0.02, H, "nose")
 
 		def jaw_w(P):
 			j = smoothstep(1.35, 1.5, P[:, 1])
 			return {"Jaw": j, "Head": 1 - j}
 		add("jaw", cone((0, 1.36, 0.74), (0, 1.86, 0.55), 0.13, 0.06), 0.025, jaw_w, "skin")
-		add("shield", ell((0, 1.32, 1.1), (0.21, 0.36, 0.1), rot_x(-20)), 0.03, H, "shield")
+		add("shield", ell((0, 1.33, 1.06), (0.185, 0.37, 0.1), rot_x(-22)), 0.03, H, "shield")
 		for s, sx in SIDES.items():
 			a, b = (sx * 0.14, 1.12, 1.14), (sx * 0.24, 1.02, 1.55)
 			add("ear" + s, ell((sx * 0.2, 1.07, 1.37), (0.125, 0.055, 0.27), rot_y(sx * 14) @ rot_x(12)), 0.04, self.ear_w(a, b, "Ear" + s), "ear")
 		for fb, s, sx, w, a, g in self.feet():
-			add(f"paw{fb}{s}", ell((g[0], a[1] + 0.05, 0.1), (0.145, 0.17, 0.1)), 0.05, w, "skin")
-			for j in (-1, 0, 1):
-				L = 0.2 if fb == "F" else 0.13
-				add(f"claw{fb}{s}{j}", cone((g[0] + j * 0.085, a[1] + 0.17, 0.075), (g[0] + j * 0.1, a[1] + 0.17 + L - 0.03 * abs(j), 0.04), 0.05, 0.026), 0.015, w, "claw", tau=0.012)
+			add(f"paw{fb}{s}", ell((g[0], a[1] + 0.05, 0.1), (0.13, 0.17, 0.095)), 0.05, w, "skin")
+			for j in (-1.5, -0.5, 0.5, 1.5):  # long digging claws in front, the middle two longest
+				L = (0.18 if fb == "F" else 0.13) - 0.035 * (abs(j) - 0.5)
+				add(f"toe{fb}{s}{j}", cone((g[0] + j * 0.062, a[1] + 0.12, 0.08), (g[0] + j * 0.07, a[1] + 0.19, 0.07), 0.05, 0.043), 0.02, w, "skin")
+				add(f"claw{fb}{s}{j}", tube([(g[0] + j * 0.07, a[1] + 0.2, 0.08), (g[0] + j * 0.076, a[1] + 0.2 + 0.6 * L, 0.07), (g[0] + j * 0.08, a[1] + 0.2 + L, 0.032)], 0.036, 0.018, 8), 0.01, w, "claw", tau=0.012)
 
 	def uv_scale(self, c):
 		return 1.7 if c[1] > 1.0 else 1.0
@@ -111,6 +115,7 @@ class Armadillo(Quad):
 		C = self.COATS[variant]
 		x, y, z = P.T
 		nz = N[:, 2]
+		once = lambda key, fn: self.once(key, P, fn)
 		skin = region == "skin"
 		col = np.tile(C["skin"], (len(P), 1))
 		col = mix(col, C["shell"], 0.45 * skin * smoothstep(1.35, 1.95, y))
@@ -132,6 +137,7 @@ class Armadillo(Quad):
 		rim = smoothstep(0.045, 0.02, np.abs(np.abs(y + 0.05) - 0.53))
 		c = mix(c, C["groove"], 0.5 * rim)
 		c = mix(c, C["skin"], 0.5 * smoothstep(0.62, 0.54, z - 0.108 * (y + 0.05) ** 2))
+		c = c * (0.86 + 0.28 * once("wear", lambda: fbm(P, 3.0, 3)))[:, None]  # worn unevenly
 		col = np.where(shell[:, None], c, col)
 		shield = region == "shield"
 		q = np.hypot(((x / 0.13 + 0.5 * (np.floor(y / 0.12) % 2)) % 1.0) - 0.5, ((y / 0.12) % 1.0) - 0.5)
@@ -141,7 +147,14 @@ class Armadillo(Quad):
 		col = np.where(tail[:, None], mix(np.tile(C["shell"], (len(P), 1)), C["groove"], 0.7 * smoothstep(0.3, 0.75, np.cos(s * TAU * 11))), col)
 		ear = region == "ear"
 		col = np.where(ear[:, None], mix(np.tile(C["shell"], (len(P), 1)), C["ear"], smoothstep(-0.05, 0.35, N[:, 1])), col)
-		col = col * self.shade(N)
+		# Scaly legs, creased and thinly haired skin.
+		border, pick = once("scales", lambda: cells(P, 19))
+		low = skin * (y < 0.95) * smoothstep(0.85, 0.5, z)
+		col = mix(col, C["shell"] * (0.92 + 0.2 * pick)[:, None], 0.42 * low * smoothstep(0.03, 0.16, border))
+		col = mix(col, C["groove"], 0.25 * skin * once("folds", lambda: folds(P, (0, 1.0, 0.2), 6)))
+		hair = once("hair", lambda: fur(P, N, (0, -0.5, -1.0), 16, 0.2))
+		col = col * (1 + 0.14 * skin * (hair - 0.5))[:, None]
+		col = col * self.shade(N) * self.depth(P, N, 0.14)
 		col = np.where((region == "claw")[:, None], C["claw"], col)
 		nose = region == "nose"
 		col = np.where(nose[:, None], C["nose"], col)
@@ -149,8 +162,6 @@ class Armadillo(Quad):
 			col = mix(col, C["nose"] * 0.4, nose * blob(P, (sx * 0.035, 2.1, 0.59), (0.022, 0.04, 0.02), 0.25))
 		line = smoothstep(0.02, 0.008, np.abs(z - (0.745 - 0.36 * (y - 1.45)))) * smoothstep(1.46, 1.54, y) * (np.abs(x) > 0.03)
 		col = mix(col, C["liner"], 0.6 * line * skin)
-		blush = np.maximum(blob(P, (0.2, 1.48, 0.8), (0.09, 0.1, 0.08), 0.5), blob(P, (-0.2, 1.48, 0.8), (0.09, 0.1, 0.08), 0.5))
-		col = mix(col, C["ear"], 0.5 * blush * skin)
 		return self.eye_liner(P, col, C["liner"], 1.3, 0.5)
 
 	def eye_look(self, variant):

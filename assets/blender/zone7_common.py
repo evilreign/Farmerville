@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
+from skin_detail import hollow  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, mix, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402, F401
 	sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline)
 
@@ -94,6 +95,7 @@ class Quad(Z.Animal):
 
 	def __init__(self, voxel_scale=1.0):
 		self.M = {**self.M0, **self.M}
+		self.memo = {}
 		super().__init__(voxel_scale)
 
 	# -- body --
@@ -168,6 +170,36 @@ class Quad(Z.Animal):
 				return {par: wp, n + "Upper": 1 - wp - wl, n + "Lower": wl}
 			self.add(f"upper{fb}{s}", cone(a, b, r[0], r[1]), k, upper_w, up)
 			self.add(f"lower{fb}{s}", cone(b, c, r[1], r[2]), 0.05, chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof"), low)
+
+	def muscle(self, name, fb, seg, a, b, ra, rb, k=0.08, region="leg"):
+		"""A muscle or a joint on both legs of a pair, from a to b on the right one. seg: "Upper" or "Lower"."""
+		L, par = (self.FRONT, "Chest") if fb == "F" else (self.BACK, "Hips")
+		for s, sx in SIDES.items():
+			m = lambda p: (sx * p[0], *p[1:])
+			top, joint, foot = m(L["top"]), m(L["joint"]), m(L["foot"])
+			n = f"Leg{fb}{s}_"
+
+			def w(P, top=top, joint=joint, foot=foot, n=n):
+				if seg == "Upper":
+					t = seg_t(P, top, joint)
+					wp = 0.6 * np.clip(1 - t / 0.5, 0, 1)
+					wl = 0.5 * np.clip((t - 0.78) / 0.22, 0, 1)
+					return {par: wp, n + "Upper": 1 - wp - wl, n + "Lower": wl}
+				up = 0.5 * np.clip(1 - seg_t(P, joint, foot) / 0.2, 0, 1)
+				return {n + "Upper": up, n + "Lower": 1 - up}
+			self.add(f"{name}{fb}{s}", cone(m(a), m(b), ra, rb), k, w, region)
+
+	def once(self, key, P, fn):
+		"""fn(), kept for the next colour: the patterns don't depend on it."""
+		key = (key, len(P), P[:3].tobytes())
+		if key not in self.memo:
+			self.memo[key] = fn()
+		return self.memo[key]
+
+	def depth(self, P, N, r=0.2, dark=0.72):
+		"""Soft shade in the creases between body and limbs, dark..1."""
+		open_ = self.once("depth", P, lambda: hollow(self.sdf, P, N, r))
+		return (dark + (1 - dark) * smoothstep(0.1, 0.8, open_))[:, None]
 
 	def feet(self):
 		"""(pair, side, sign, weights, ankle, sole) of the four feet."""
