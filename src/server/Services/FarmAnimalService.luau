@@ -614,10 +614,10 @@ local function place(player: any, payload: any): any
 	local indoors = pen ~= nil and pen.key == BarnPen.KEY
 	-- Up on the loft? The spot it was put down on is near the loft floor.
 	local here = barnOf(plot)
-	local loft = if indoors then loftY(plot) else nil
-	local up = loft ~= nil and cf.Position.Y > (loft :: number) - 2
+	local loft = loftY(plot)
+	local up = loft ~= nil and cf.Position.Y > loft - 2
 	if up and here and not BarnPen.upperContains(here.at, here.tier, p.X, p.Y) then
-		return Net.fail("Pick a spot on the loft floor, away from the stairs.")
+		return Net.fail("Pick a spot further in on the loft floor, away from the stairs.")
 	end
 	for _, s in (if up then layout.loftSolids else layout.solids) do
 		if not (indoors and s == layout.barn) and PenWalk.inRectangle(p, s.x, s.z, s.yaw, s.sx, s.sz) then
@@ -658,7 +658,11 @@ local function place(player: any, payload: any): any
 		-- Not under the stairs either, and not with its head through the ceiling.
 		local world = a.model:GetPivot()
 		local tier = (barnOf(plot) :: Barn).tier
-		fits = a.height < (if up then tier.upperHeight else tier.groundHeight) - 1
+		if a.height >= (if up then tier.upperHeight else tier.groundHeight) - 1 then
+			takeIn(a)
+			rec.placed = nil
+			return Net.fail(rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."))
+		end
 		for _, o in AnimalNav.around(world.X, world.Z, a.side + a.spine, a.height, { plot.items }, if up then loft else nil) do
 			fits = fits and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
 		end
