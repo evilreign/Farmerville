@@ -45,6 +45,11 @@ species.
 | Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
 | Warthog | `Warthog_Grey`, `Warthog_Red`, `Warthog_Black`, `Warthog_Sandy` | `Warthog_<Clip>` |
 | Baboon | `Baboon_Olive`, `Baboon_Golden`, `Baboon_Silver`, `Baboon_Black` | `Baboon_<Clip>` |
+| Meerkat | `Meerkat_Sandy`, `Meerkat_Red`, `Meerkat_Silver`, `Meerkat_Dark` | `Meerkat_<Clip>` |
+| Zebra | `Zebra_Plains`, `Zebra_Brown`, `Zebra_Golden`, `Zebra_Dark` | `Zebra_<Clip>` |
+| Gazelle | `Gazelle_Thomson`, `Gazelle_Dama`, `Gazelle_Dark`, `Gazelle_Golden` | `Gazelle_<Clip>` |
+| Hyena | `Hyena_Spotted`, `Hyena_Striped`, `Hyena_Brown`, `Hyena_Ginger` | `Hyena_<Clip>` |
+| King cobra | `KingCobra_Olive`, `KingCobra_Black`, `KingCobra_Golden`, `KingCobra_Albino` | `KingCobra_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -69,7 +74,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select these 37 files in
+1. **File > Import** (Ctrl+M). Select these 42 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
    horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Leave out
    `BabyCrocodile.glb`, which isn't in the game yet. Nothing from
@@ -126,9 +131,20 @@ and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 ### The savannah animals (Zone 7)
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
-in the 37 above. If the other animals are in already, import only these five and run
+in the 42 above. If the other animals are in already, import only these five and run
 `sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
+
+### The savannah animals (Zone 8)
+
+Meerkat, zebra, gazelle, hyena and king cobra: `Meerkat.glb`, `Zebra.glb`, `Gazelle.glb`, `Hyena.glb`
+and `KingCobra.glb` in `assets/Animals/Combined/`, counted in the 42 above. If the other animals are
+in already, import only these five and run `sortImported()`. They give no item yet. They live in
+Baobab Springs (`Animals.ZONES[8]`) and show up when `Worlds.luau` opens Zone 8.
+
+The meerkat stands upright in Idle and goes on all fours to walk, run and dig. The king cobra has no
+legs: it moves like the anaconda, with its front raised and its hood spread, and the noose sits on
+the neck.
 
 ### See them move
 

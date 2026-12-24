@@ -503,6 +503,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.154, -0.127), axis = Vector3.new(0, 0.781, 0.625), radius = 0.389, noose = 0.428, restCentre = Vector3.new(0, -0.123, 0.158), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
 	},
+	-- Savannah, Zone 8 (assets/blender/zone8_common.py)
+	Meerkat = {
+		walkSpeed = 1.40,
+		runSpeed = 6,
+		fleeSpeed = 10.47,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 217, strength = 179 },
+		eyes = { left = Vector3.new(-0.099, 0.395, 0.154), right = Vector3.new(0.099, 0.395, 0.154), radius = 0.037, restLeft = Vector3.new(-0.099, 0.215, -0.365), restRight = Vector3.new(0.099, 0.215, -0.365) },
+		neck = { centre = Vector3.new(0, -0.225, -0.121), axis = Vector3.new(0, 0.721, 0.693), radius = 0.216, noose = 0.237, restCentre = Vector3.new(0, -0.156, 0.202), restAxis = Vector3.new(0, 0.8, -0.6) },
+		clipIds = {},
+	},
+	Zebra = {
+		walkSpeed = 3.80,
+		runSpeed = 18,
+		fleeSpeed = 25,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 231, strength = 206 },
+		eyes = { left = Vector3.new(-0.378, 0.535, 0.226), right = Vector3.new(0.378, 0.535, 0.226), radius = 0.1, restLeft = Vector3.new(-0.378, -0.255, -0.521), restRight = Vector3.new(0.378, -0.255, -0.521) },
+		neck = { centre = Vector3.new(0, 0.258, -1.037), axis = Vector3.new(0, -0.21, 0.978), radius = 0.607, noose = 0.668, restCentre = Vector3.new(0, -0.875, 0.613), restAxis = Vector3.new(0, 0.8, -0.6) },
+		clipIds = {},
+	},
+	Gazelle = {
+		walkSpeed = 3.20,
+		runSpeed = 19,
+		fleeSpeed = 28,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 237, strength = 193 },
+		eyes = { left = Vector3.new(-0.241, 0.275, 0.151), right = Vector3.new(0.241, 0.275, 0.151), radius = 0.076, restLeft = Vector3.new(-0.241, 0.01, -0.313), restRight = Vector3.new(0.241, 0.01, -0.313) },
+		neck = { centre = Vector3.new(0, 0.235, -0.778), axis = Vector3.new(0, -0.206, 0.978), radius = 0.299, noose = 0.329, restCentre = Vector3.new(0, -0.8, 0.144), restAxis = Vector3.new(0, 0.966, -0.26) },
+		clipIds = {},
+	},
+	Hyena = {
+		walkSpeed = 2.60,
+		runSpeed = 13,
+		fleeSpeed = 19,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 224, strength = 233 },
+		eyes = { left = Vector3.new(-0.243, 0.802, 0.251), right = Vector3.new(0.243, 0.802, 0.251), radius = 0.066, restLeft = Vector3.new(-0.243, 0.276, -0.793), restRight = Vector3.new(0.243, 0.276, -0.793) },
+		neck = { centre = Vector3.new(0, -0.232, -0.095), axis = Vector3.new(0, 0.839, 0.544), radius = 0.551, noose = 0.606, restCentre = Vector3.new(0, -0.103, 0.228), restAxis = Vector3.new(0, 0.571, -0.821) },
+		clipIds = {},
+	},
+	KingCobra = {
+		walkSpeed = 2.62,
+		runSpeed = 13.17,
+		fleeSpeed = 20.06,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 240, strength = 213 },
+		eyes = { left = Vector3.new(-0.298, 0.646, 0.06), right = Vector3.new(0.298, 0.646, 0.06), radius = 0.072, restLeft = Vector3.new(-0.298, 0.06, -0.646), restRight = Vector3.new(0.298, 0.06, -0.646) },
+		neck = { centre = Vector3.new(0.002, -0.334, -0.085), axis = Vector3.new(-0.011, 0.855, 0.519), radius = 0.202, noose = 0.222, restCentre = Vector3.new(0.002, -0.085, 0.334), restAxis = Vector3.new(-0.011, 0.519, -0.855) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -519,6 +575,7 @@ Animals.ZONES = {
 	{ "Flamingo", "Macaque", "GiantTortoise", "Crocodile", "Hippo" },
 	{ "KomodoDragon", "Anaconda", "Gorilla", "Jaguar", "Tiger" },
 	{ "Iguana", "Armadillo", "Vulture", "Warthog", "Baboon" }, -- savannah
+	{ "Meerkat", "Zebra", "Gazelle", "Hyena", "KingCobra" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.
