@@ -163,7 +163,9 @@ function Squint.animal(model: Model): () -> ()
 	local folder = Instance.new("Folder")
 	folder.Name = "ChaseSquint"
 	folder.Parent = model
-	local r = (eyes.radius :: number?) or 0.1
+	-- The offsets are for size 1; the rig is scaled with the animal.
+	local scale = Animals.sizeOf(model)
+	local r = ((eyes.radius :: number?) or 0.1) * scale
 	local lids: { { part: Part, eye: Vector3 } } = {}
 	for _, eye in { eyes.left :: Vector3, eyes.right :: Vector3 } do
 		local lid = lidPart(Color3.fromRGB(60, 45, 35), Vector3.new(r * 2.6, r * 1.2, r * 2.6), folder)
@@ -183,7 +185,7 @@ function Squint.animal(model: Model): () -> ()
 		end
 		local cf = hb.TransformedWorldCFrame
 		for _, l in lids do
-			local at = cf * CFrame.new(l.eye + Vector3.new(0, r * (1.1 - 0.75 * k), 0))
+			local at = cf * CFrame.new(l.eye * scale + Vector3.new(0, r * (1.1 - 0.75 * k), 0))
 			-- A flat disc over the top of the eye: cylinder axis along the eye's outward side.
 			l.part.CFrame = at * CFrame.Angles(0, 0, math.rad(90))
 			l.part.Transparency = 1 - math.min(1, k * 3)

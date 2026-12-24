@@ -50,6 +50,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Types = require(script.Parent.Types)
 local Effects = require(script.Parent.Effects)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
+local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 
 local Cinematic = {}
 
@@ -1145,6 +1146,15 @@ function Cinematic.new(scene: Types.Scene): Cine
 			break
 		end
 	end
+	local animalEyeData: any = nil
+	do
+		local species = scene.animal:GetAttribute("Species")
+		local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
+		local e = spec and spec.eyes
+		if e and typeof(e.restLeft) == "Vector3" and typeof(e.restRight) == "Vector3" then
+			animalEyeData = e
+		end
+	end
 	local function playerEyes(): CFrame
 		local face = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
 		local at = if headPart and headPart:IsA("BasePart")
@@ -1157,7 +1167,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local look = flat(scene.animalCF.LookVector, face)
 		local H = math.max(size.Y, 1)
 		local at: Vector3
-		if animalHead then
+		local eyes = animalEyeData
+		if animalHead and eyes then
+			-- Measured eye points (Animals.SPECIES.<S>.eyes), in the pivot's frame at size 1.
+			local mid = ((eyes.restLeft :: Vector3) + (eyes.restRight :: Vector3)) * 0.5 * Animals.sizeOf(scene.animal)
+			at = animalHead.TransformedWorldCFrame.Position + scene.animalCF:VectorToWorldSpace(mid)
+		elseif animalHead then
 			-- The Head bone sits at the throat latch: the eyes are ahead and above.
 			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.12) + UP * (H * 0.07)
 		else
