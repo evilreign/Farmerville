@@ -158,8 +158,8 @@ function AnimalPanel.show(model: Model)
 	local setFood = meter(body, "Hunger", Colors.gold, 2)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
-	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Parent = body })
-	C.label({ Text = info.product .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
+	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Visible = info.product ~= nil, Parent = body })
+	C.label({ Text = (info.product or "") .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
 	local harvestText = C.label({
 		Name = "Time",
 		Text = "",
@@ -186,7 +186,7 @@ function AnimalPanel.show(model: Model)
 	local collectButton, collectApi
 	collectButton, collectApi = C.button({
 		Name = "Collect",
-		text = "Collect " .. info.product,
+		text = "Collect " .. (info.product or ""),
 		style = "success",
 		Size = UDim2.new(1, 0, 0, 44),
 		textSize = 17,
