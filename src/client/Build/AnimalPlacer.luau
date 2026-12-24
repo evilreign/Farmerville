@@ -7,6 +7,8 @@
 --
 -- Click to place, R / Shift+R / Q / E to turn, X / Esc / right-click to cancel.
 -- On touch screens a tap aims and the Place button confirms.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -57,6 +59,29 @@ local function inBarn(plotCF: CFrame, p: Vector3): boolean
 	local rel = plotCF:ToObjectSpace(barn:GetPivot())
 	local look = rel.LookVector
 	return BarnPen.contains({ x = rel.X, z = rel.Z, yaw = math.atan2(-look.X, -look.Z) }, tier, p.X, p.Z)
+end
+
+-- Where the pointer meets a barn's loft floor, if that is the first thing it
+-- meets.
+local function loftPoint(ray: Ray, ghost: Instance): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { ghost }
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(skip, character)
+	end
+	for _, m in CollectionService:GetTagged("FV_Animal") do
+		table.insert(skip, m)
+	end
+	params.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(ray.Origin, ray.Direction.Unit * 600, params)
+	-- The loft's floorboards lie on the tagged deck, so look just under the hit.
+	local floorY = hit and hit.Normal.Y > 0.5 and AnimalNav.upperFloor(hit.Position.X, hit.Position.Z, hit.Position.Y)
+	if hit and floorY and math.abs(floorY - hit.Position.Y) < 0.6 then
+		return Vector3.new(hit.Position.X, floorY, hit.Position.Z)
+	end
+	return nil
 end
 
 -- The fences standing on the player's plot, as a graph in plot-local space.
@@ -244,7 +269,14 @@ local function update()
 	if not point then
 		return
 	end
-	point = Vector3.new(point.X, AnimalNav.ground(point.X, point.Z, point.Y), point.Z)
+	-- Pointing at the barn's loft floor (seen from inside the barn) puts it
+	-- up there; anything else in front of the loft wins.
+	local loft = ray and loftPoint(ray, s.ghost)
+	if loft then
+		point = loft
+	else
+		point = Vector3.new(point.X, AnimalNav.ground(point.X, point.Z, point.Y), point.Z)
+	end
 	s.cf = Placement.makeCFrame(point, s.yaw, s.plotCF)
 	s.ghost:PivotTo(s.cf)
 
@@ -263,7 +295,7 @@ local function update()
 		s.highlight.FillColor = Colors.gold
 		s.highlight.OutlineColor = Colors.gold
 	end
-	s.status.Text = if not s.valid then "Outside your land" elseif indoors then "In the barn" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
+	s.status.Text = if not s.valid then "Outside your land" elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
 	s.status.TextColor3 = if fenced then Colors.leafDeep else Colors.coralDeep
 end
 
