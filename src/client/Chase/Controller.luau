@@ -317,7 +317,8 @@ local function run(animal: Model, info: { [string]: any })
 
 	local sprintSpeed = function(v: number): number
 		local gs = (AnimationInfo.Chase_Sprint and AnimationInfo.Chase_Sprint.groundSpeed) or 13.5
-		return math.clamp(v / gs, 0.45, 2.2)
+		-- Giants' chases run up to sqrt(size) faster: let the legs keep up.
+		return math.clamp(v / gs, 0.45, 2.2 * math.max(1, math.sqrt(animalScale) * 0.8))
 	end
 	local sprintName = if scene.variant == 2 then "Chase_Sprint_B" else "Chase_Sprint"
 
@@ -328,7 +329,6 @@ local function run(animal: Model, info: { [string]: any })
 	local tugT = 0 -- real seconds of tug
 	local tugX = chase.tugStart
 	local presses, slipped, braced = 0, 0, 0
-	local lastPressAt = -math.huge
 	local lungesStarted = 0
 	local lungeDir = 0 -- -1 left, 1 right, 0 none open
 	local lungeT = math.huge -- seconds since the last lunge started
@@ -445,11 +445,10 @@ local function run(animal: Model, info: { [string]: any })
 					return
 				end
 				-- Presses faster than the counted rate don't count (the server
-				-- replays the knot from the count).
-				if tugT - lastPressAt < 1 / chase.maxPressRate then
+				-- replays the knot from the count, allowing tugT * rate + 2).
+				if presses >= tugT * chase.maxPressRate + 1 then
 					return
 				end
-				lastPressAt = tugT
 				presses += 1
 				heaveKick = 1
 				play("Chase_Heave", 0.05)

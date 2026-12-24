@@ -1518,8 +1518,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 				kick(dolly, K.press)
 			elseif name == "lunge" then
 				-- Cut to an angle that shows it bolting to that side.
-				tugIndex += 1
-				setShot(pick(TUG, tugIndex), 0, tonumber(d.dir) or currentSide)
+				-- Only angles from behind the rope, so the side it bolts to is
+				-- the side of the screen the prompt is on.
+				setShot(if activeName == "tugShoulder" then "tugWide" else "tugShoulder", 0, tonumber(d.dir) or currentSide)
 				addTrauma(T.miss)
 				kick(fovPunch, P.miss)
 				dutchKick(D.miss)

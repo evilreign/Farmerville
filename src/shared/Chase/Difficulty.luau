@@ -146,7 +146,7 @@ function Difficulty.isCatch(chase: Chase, elapsed: number, presses: number, slip
 	-- Every lunge that started (bar one still open) was braced or slipped.
 	local lunges = Difficulty.lungesBy(chase, elapsed)
 	local resolved = slipped + braced
-	if resolved > lunges or resolved < lunges - 2 then
+	if resolved > lunges or resolved < lunges - 1 then
 		return false
 	end
 	return Difficulty.tugX(chase, elapsed, presses, slipped, braced) <= 0.03

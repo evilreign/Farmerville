@@ -259,6 +259,7 @@ function RopeMesh.loop(parent: Instance): Loop
 
 	local self = {} :: Loop
 	local visible = true
+	local big = false -- drawn as a rope ring (past LOOP_MAX_SCALE)
 
 	-- The ring lies in the plane facing `normal`; its honda and tail point at
 	-- `toward` (where the line goes). Returns the tail tip.
@@ -274,7 +275,8 @@ function RopeMesh.loop(parent: Instance): Loop
 		local frame = CFrame.lookAt(centre, centre + fwd, n)
 		local k = radius / LOOP_RADIUS
 		local m = mesh
-		if m and k > LOOP_MAX_SCALE then
+		big = k > LOOP_MAX_SCALE
+		if m and big then
 			m.Transparency = 1
 			if not ring then
 				ring = RopeMesh.rope(parent)
@@ -300,11 +302,12 @@ function RopeMesh.loop(parent: Instance): Loop
 
 	function self:setVisible(on: boolean)
 		visible = on
+		local useRing = big or mesh == nil
 		if mesh then
-			mesh.Transparency = if on then 0 else 1
+			mesh.Transparency = if on and not useRing then 0 else 1
 		end
 		if ring then
-			ring:setVisible(on)
+			ring:setVisible(on and useRing)
 		end
 	end
 

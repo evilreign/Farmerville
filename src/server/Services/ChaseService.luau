@@ -452,7 +452,9 @@ local function begin(player: Player, payload: any): any
 	end
 	nextToken += 1
 	local seed = math.random(1, 2 ^ 30)
-	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal))
+	-- Giants run sqrt(size) times faster, so they need that much more path.
+	local pathLength = Config.PATH_LENGTH * math.sqrt(math.max(Animals.sizeOf(animal), 1))
+	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength)
 	local sampler = Path.sampler(points)
 	local session: Session = {
 		player = player,
