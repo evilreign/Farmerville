@@ -44,6 +44,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Upgrade Farm: rebirth, land, barn and farm gear |
+| **J** | Animal index: every animal in the game, by size, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |
@@ -61,7 +62,7 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ### Admin panel
 
-Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, clear them again, +100,000 coins, and turn battles off so that walking up to an animal doesn't start a chase for you. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
@@ -37,6 +38,7 @@ export type PlayerState = {
 	shopRotation: { endsAt: number, items: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
+	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
@@ -91,6 +93,7 @@ State.current = {
 	shopRotation = { endsAt = 0, items = {} },
 	animals = {},
 	goods = {},
+	index = {},
 	tickets = {},
 	ticketsOnSale = {},
 	worlds = {},
@@ -124,6 +127,7 @@ local function sanitize(raw: any): PlayerState
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},
+		index = if type(s.index) == "table" then s.index else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
