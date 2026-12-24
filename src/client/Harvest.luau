@@ -4,10 +4,11 @@
 --   Harvest.collect(model) -> boolean   asks the server, then shows what came out
 --
 -- An animal of yours that is ready has a picture of its good bobbing over it
--- and a prompt (E). What comes out pops up and flies to you. From a big, huge or
+-- and a prompt (E). While you can reach it, a gate next to you hides its own E. What comes out pops up and flies to you. From a big, huge or
 -- gigantic animal the prize wheel (UI/PrizeWheel.luau) first shows whether it is
 -- a good of that size. Such a good stays in the air a moment, in a column of
 -- light, with its name across the screen.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,7 @@ local Net = require(script.Parent.Net)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local BarnGate = require(Shared.BarnGate)
 local Goods = require(Shared.Config.Goods)
 local Good = require(Shared.Models.Good)
 
@@ -296,6 +298,37 @@ local function addSign(model: Model, part: BasePart)
 	signs[model] = { gui = board, prompt = prompt }
 end
 
+-- Two prompts on E near each other: Roblox shows the nearest one, so by a barn
+-- door the gate would open instead. Collecting goes first, and the gate's prompt
+-- is back as soon as nothing here is ready. Only on this client: the gate itself
+-- is the same for everyone.
+local hiddenGates: { [ProximityPrompt]: boolean } = {}
+local function yieldGates()
+	local root = rootPart()
+	local canCollect = false
+	for model, sign in signs do
+		local part = sign.prompt.Parent
+		if root and not busy[model] and part and part:IsA("BasePart") then
+			-- Half a stud less, so the gate never hides before this one shows.
+			canCollect = canCollect or (part.Position - root.Position).Magnitude < sign.prompt.MaxActivationDistance - 0.5
+		end
+	end
+	if canCollect then
+		for _, gate in CollectionService:GetTagged(BarnGate.TAG) do
+			local prompt = gate:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if prompt and prompt.Enabled then
+				prompt.Enabled = false
+				hiddenGates[prompt] = true
+			end
+		end
+	else
+		for prompt in hiddenGates do
+			prompt.Enabled = true
+		end
+		table.clear(hiddenGates)
+	end
+end
+
 local function check()
 	local folder = workspace:FindFirstChild("FarmAnimals")
 	for model in signs do
@@ -324,7 +357,10 @@ function Harvest.start()
 	task.spawn(function()
 		while true do
 			check()
-			task.wait(CHECK_SECONDS)
+			for _ = 1, 4 do
+				yieldGates()
+				task.wait(CHECK_SECONDS / 4)
+			end
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

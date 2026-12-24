@@ -6,8 +6,8 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 
 | Rule | Number |
 |---|---|
-| Level 1 to 2 | 30 XP |
-| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 2.7% more |
+| Level 1 to 2 | 15 XP |
+| Each level after | 13.4% more than the one before up to level 30 (15, 17, 19, 22, ... 575), then 2.7% more |
 | Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
@@ -26,11 +26,11 @@ XP of a flawless round, and it doubles every time. An average round earns 70 to
 
 | Tier | Coins | XP, flawless | Level after six rounds |
 |---|---|---|---|
-| 1 | free | 20 | 3 |
-| 2 | 100 | 40 | 7 |
-| 3 | 400 | 80 | 12 |
-| 4 | 1,500 | 160 | 18 |
-| 5 | 3,000 | 320 | 24 |
+| 1 | free | 20 | 5 |
+| 2 | 100 | 40 | 10 |
+| 3 | 400 | 80 | 16 |
+| 4 | 1,500 | 160 | 21 |
+| 5 | 3,000 | 320 | 26 |
 | 6 | 7,000 | 640 | 30, the limit before a rebirth |
 | 7 | 25,000 | 1,280 | |
 | 8 | 80,000 | 2,560 | |
@@ -43,8 +43,8 @@ the eighth after the second and the ninth from then on:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Rounds | 23 | 22 | 18 | 27 | 41 | 61 | 91 | 134 |
-| With the best boots or lasso | 8 | 8 | 6 | 9 | 14 | 21 | 31 | 45 |
+| Rounds | 22 | 22 | 18 | 28 | 41 | 61 | 91 | 135 |
+| With the best boots or lasso | 8 | 8 | 6 | 10 | 14 | 21 | 31 | 45 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in under 10 minutes of plain selling in Zone 1 and one hour in

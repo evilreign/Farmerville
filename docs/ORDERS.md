@@ -38,7 +38,7 @@ the stall, where only they see it. It works for one refresh, then they can pick 
 
 Coins for one ordinary item without an order:
 
-| Zone 1 (ticket 200) | | Zone 2 (ticket 2,000) | | Zone 3 (ticket 10,000) | |
+| Zone 1 (ticket 150) | | Zone 2 (ticket 2,000) | | Zone 3 (ticket 10,000) | |
 |---|---|---|---|---|---|
 | Frog | 80 | Sheep | 480 | Cow | 2,300 |
 | Duck | 85 | Goat | 520 | Emu | 2,700 |
