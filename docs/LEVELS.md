@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 30 XP |
-| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 4.5% more |
+| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 3.5% more |
 | Level limit | 30, plus 23 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (back to `Progression.STARTING_COINS`), both levels and their XP |
@@ -41,10 +41,10 @@ starts with. The last three are for after a rebirth, when they make the higher
 limits reachable. Average rounds a stat to get back to the limit, starting on the
 sixth tier after the first rebirth and with the ninth from then on:
 
-| After rebirth | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| Rounds | 17 | 11 | 20 | 38 | 69 | 127 |
-| With the best boots or lasso | 10 | 4 | 7 | 13 | 23 | 43 |
+| After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Rounds | 17 | 8 | 13 | 20 | 29 | 43 | 64 | 94 | 137 |
+| With the best boots or lasso | 9 | 3 | 5 | 7 | 10 | 15 | 22 | 32 | 46 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in about one hour of plain selling in Zone 1 and two in
@@ -60,7 +60,10 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 3 | 99 | The Ostrich and the Buffalo, and the weakest of Zone 4 |
 | 4 | 122 | All of Zone 4, and the weakest of Zone 5 |
 | 5 | 145 | All of Zone 5, and the weakest of Zone 6 |
-| 6 | 168 | All of Zone 6 |
+| 6 | 168 | All of Zone 6, and the weakest of Zone 7 |
+| 7 | 191 | All of Zone 7, and the weakest of Zone 8 |
+| 8 | 214 | All of Zone 8, and the weakest of Zone 9 |
+| 9 | 237 | All of Zone 9 |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.
