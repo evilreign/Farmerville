@@ -28,7 +28,7 @@ export type Lasso = {
 local SWING_RATE = 11 -- rad/s
 local SWING_RADIUS = 1.1
 local SWING_HEIGHT = 1.0 -- above the hand
-local THROW_TIME = 0.26
+local THROW_TIME = 0.42 -- release to cinch: the clip's LassoThrow (1.22) to LassoTight (1.66)
 local THROW_ARC = 3.2
 local MIN_NOOSE = 0.3 -- smallest noose radius, so a chicken's loop shows round its neck
 
@@ -154,6 +154,14 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, 1.0)
 	line:setThickness(thick)
 	loop:setThickness(thick)
+	-- Too big a noose for the loop mesh at its slackest: a rope ring from the
+	-- start, so it doesn't swap from mesh to ring mid-throw.
+	loop:setRingOnly(neckRadius * 1.6 > RopeMesh.LOOP_MAX_RADIUS)
+	-- The neck axis pointing to the head (the measured axis has no set sign).
+	local function headward(axis: Vector3): Vector3
+		local look = animal:GetPivot().LookVector + Vector3.yAxis
+		return if axis:Dot(look) < 0 then -axis else axis
+	end
 
 	local state = "idle" -- idle | swing | throw | tight
 	local t = 0
@@ -168,16 +176,27 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 		state, t = "swing", 0
 		line:setVisible(true)
 		loop:setVisible(true)
+		-- Place it now: a marker fires after this frame's update, and the
+		-- loop would show a frame wherever it was made.
+		self:update(0)
 	end
 
 	function self:throw()
-		throwFrom = loopPos
+		if state == "throw" or state == "tight" then
+			return
+		end
+		throwFrom = if state == "swing" then loopPos else (hand() or lastHand) + Vector3.yAxis * SWING_HEIGHT
 		state, t = "throw", 0
 		line:setVisible(true)
 		loop:setVisible(true)
 	end
 
 	function self:tight()
+		-- The throw lands on its own; the clip's LassoTight marker (or the
+		-- Controller's safety net) mustn't restart the cinch.
+		if state == "tight" then
+			return
+		end
 		state, t = "tight", 0
 		line:setVisible(true)
 		loop:setVisible(true)
@@ -200,25 +219,30 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 			line:setPath({ hp, hp:Lerp(tip, 0.5) + Vector3.yAxis * 0.1, tip })
 		elseif state == "throw" then
 			local e = math.clamp(t / THROW_TIME, 0, 1)
-			local target = (neck())
+			local neckAt, neckAxis = neck()
+			neckAxis = headward(neckAxis)
+			-- It lands round the head, flat, then tilts onto the neck's axis;
+			-- the cinch pulls it back onto the neck (no ring through the neck).
+			local target = neckAt + neckAxis * neckRadius * 1.5
 			local mid = throwFrom:Lerp(target, 0.5) + Vector3.yAxis * THROW_ARC
 			local a, b = throwFrom:Lerp(mid, e), mid:Lerp(target, e)
 			loopPos = a:Lerp(b, e)
-			local travel = b - a
-			local r = SWING_RADIUS + (neckRadius * 1.5 - SWING_RADIUS) * e
-			tip = loop:place(loopPos, if travel.Magnitude > 1e-3 then travel else Vector3.yAxis, hp, r)
-			-- Rope paying out behind it, slack in the air.
-			line:setPath(RopeMesh.sag(hp, tip, 0.6 * (1 - e) + 0.3, 12))
+			local r = SWING_RADIUS + (neckRadius * 1.6 - SWING_RADIUS) * e
+			tip = loop:place(loopPos, Vector3.yAxis:Lerp(neckAxis, e * e), hp, r)
+			-- Rope paying out behind it, slack in the air (more on a long throw), as slack as the cinch starts.
+			line:setPath(RopeMesh.sag(hp, tip, (hp - tip).Magnitude * (0.06 * (1 - e) + 0.1), 12))
 			if e >= 1 then
 				state, t = "tight", 0
 			end
 		else
 			local target, axis = neck()
-			loopPos = target
-			-- A quick cinch from slack to snug, then the rope pulls nearly straight.
+			axis = headward(axis)
+			-- Slides back off the head onto the neck, cinching from slack to
+			-- snug, then the rope pulls nearly straight.
+			loopPos = target + axis * neckRadius * 1.5 * math.exp(-t * 12)
 			local r = neckRadius * (1 + 0.6 * math.exp(-t * 9))
-			tip = loop:place(target, axis, hp, r)
-			local sag = 0.12 + 0.5 * math.exp(-t * 6)
+			tip = loop:place(loopPos, axis, hp, r)
+			local sag = (hp - tip).Magnitude * (0.02 + 0.08 * math.exp(-t * 6))
 			line:setPath(RopeMesh.sag(hp, tip, sag, 12))
 		end
 	end

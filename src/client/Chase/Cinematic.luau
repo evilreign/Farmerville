@@ -1185,6 +1185,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local grabbed = false
 	local struggleStage = 0
 	local tugIndex = 1
+	local lungeHold = 0 -- real s: no timed tug cut while a brace prompt is up
 	local progress = 0
 	local requestedScale = 1
 	local slowToken = 0
@@ -1676,19 +1677,33 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	rayParams.IgnoreWater = true
+	-- A thin, wide part lying flat: a path, a floor, a plot's base.
+	local function isSlab(part: BasePart): boolean
+		return part.Size.Y <= 1.2 and math.min(part.Size.X, part.Size.Z) >= 3
+	end
 	-- First solid hit from `from` along `dir`: small parts on the way are
-	-- marked hidden and the ray goes on through them.
+	-- marked hidden and the ray goes on through them. Small invisible parts
+	-- (a fence's Barrier, a placed item's Root box, trigger zones) are passed
+	-- through too: nothing to hide, and the camera mustn't stop at them. A
+	-- slab hit from above is the floor the camera would dip under: solid.
 	local function solidHit(from: Vector3, dir: Vector3): RaycastResult?
 		local skip: { Instance } = table.clone(filter)
-		for _ = 1, 8 do
+		for _ = 1, 16 do
 			rayParams.FilterDescendantsInstances = skip
 			local hit = workspace:Raycast(from, dir, rayParams)
 			if not hit then
 				return nil
 			end
 			local part = hit.Instance
-			if part:IsA("BasePart") and canHide(part) and part.Size.Magnitude < TUNING.collision.solidSize then
-				markHidden(part)
+			if
+				part:IsA("BasePart")
+				and not part:IsA("Terrain")
+				and part.Size.Magnitude < TUNING.collision.solidSize
+				and not (hit.Normal.Y > 0.7 and isSlab(part) and part.Transparency < 1)
+			then
+				if canHide(part) then
+					markHidden(part)
+				end
 				table.insert(skip, part)
 			else
 				return hit
@@ -1697,8 +1712,43 @@ function Cinematic.new(scene: Types.Scene): Cine
 		return nil
 	end
 
+	-- The ground under `at`: Terrain, or a slab (a floor, a path) or big solid
+	-- part no higher than the camera itself. Props are skipped (the camera
+	-- mustn't stand on a hidden tree's canopy, a fence or a shed), and so is a
+	-- roof above it (an eave it is beside isn't its floor).
+	local groundParams = RaycastParams.new()
+	groundParams.FilterType = Enum.RaycastFilterType.Exclude
+	groundParams.IgnoreWater = true
+	groundParams.RespectCanCollide = true
+	local function groundBelow(at: Vector3): RaycastResult?
+		local skip: { Instance } = table.clone(filter)
+		for _ = 1, 8 do
+			groundParams.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(at + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), groundParams)
+			if not hit then
+				return nil
+			end
+			local part = hit.Instance
+			if not part:IsA("BasePart") or part:IsA("Terrain") then
+				return hit
+			end
+			local bp = part :: BasePart
+			if bp.Transparency < 1 and (isSlab(bp) or bp.Size.Magnitude >= TUNING.collision.solidSize) and hit.Position.Y <= at.Y + 1.5 then
+				return hit
+			end
+			table.insert(skip, part)
+		end
+		return nil
+	end
+
 	local function resolveCollision(anchor: Vector3, pos: Vector3, dt: number, clearance: number): Vector3
 		local k = TUNING.collision
+		-- Up over a hill under the shot first, rather than being pulled in
+		-- through its slope towards the subject.
+		local under = groundBelow(pos)
+		if under and pos.Y < under.Position.Y + clearance then
+			pos = Vector3.new(pos.X, under.Position.Y + clearance, pos.Z)
+		end
 		local dir = pos - anchor
 		local len = dir.Magnitude
 		local frac = 1
@@ -1719,7 +1769,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local result = if len > 0.05 then anchor + dir * collideFrac else pos
 		-- Keep above the ground right under the camera.
 		-- Cast from well above so it still finds the ground when the shot dipped into it.
-		local down = workspace:Raycast(result + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		local down = groundBelow(result)
 		if down and result.Y < down.Position.Y + clearance and down.Position.Y < result.Y + 8 then
 			result = Vector3.new(result.X, down.Position.Y + clearance, result.Z)
 		end
@@ -1904,10 +1954,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 				kick(fovPunch, P.press)
 				kick(dolly, K.press)
 			elseif name == "lunge" then
-				-- Cut to an angle that shows it bolting to that side.
-				-- Only angles from behind the rope, so the side it bolts to is
-				-- the side of the screen the prompt is on.
-				setShot(if activeName == "tugShoulder" then "tugWide" else "tugShoulder", 0, tonumber(d.dir) or currentSide)
+				-- Behind the rope (tugShoulder), so the side it bolts to is the
+				-- side of the screen the prompt is on (tugWide is side-on and
+				-- tugFace mirrored). Already there: hold it, no hard cut each lunge.
+				if activeName ~= "tugShoulder" then
+					setShot("tugShoulder", 0, tonumber(d.dir) or currentSide)
+				end
+				lungeHold = (tonumber(d.window) or 0.8) + 0.6
 				addTrauma(T.miss)
 				kick(fovPunch, P.miss)
 				dutchKick(D.miss)
@@ -1978,6 +2031,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		finaleReal = if phase == "finale" then finaleReal + dt else 0
 		sinceFinalPress += dt
 		sinceCut += dt
+		lungeHold -= dt
 
 		-- Never leave slow motion running into the mash window.
 		if phase == "finale" and not finalPressed and finaleReal >= Config.FINALE_LEAD_IN - TUNING.mashGuard and requestedScale < 1 then
@@ -2000,7 +2054,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			elseif activeT > hold then
 				nextChaseShot(TUNING.blends.chaseSwitch)
 			end
-		elseif phase == "tug" and activeRT > TUG_HOLD then
+		elseif phase == "tug" and activeRT > TUG_HOLD and lungeHold <= 0 then
 			tugIndex += 1
 			setShot(pick(TUG, tugIndex), TUNING.blends.struggleSwitch)
 		elseif phase == "fail" and activeName == "failWatch" and activeT > TUNING.failImpactFallback then

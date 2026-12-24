@@ -424,6 +424,22 @@ local function run(animal: Model, info: { [string]: any })
 		return (Config.TUG_ROPE_MIN + (Config.TUG_ROPE_MAX - Config.TUG_ROPE_MIN) * clamp01(x)) * ropeScale + halfLen
 	end
 
+	-- One haul on the clip. Mashing (5-14 a second) restarted it before its
+	-- Haul peak (0.16 s), so the player only twitched forward: let it reach
+	-- the throw-back first, and never stomp a Slip stumble (same priority,
+	-- the two would blend into mush).
+	local function playHeave()
+		local sl = tracks.Chase_Slip
+		if sl and sl.IsPlaying and sl.TimePosition < 0.5 then
+			return
+		end
+		local h = tracks.Chase_Heave
+		if h and h.IsPlaying and h.TimePosition < 0.24 then
+			return
+		end
+		play("Chase_Heave", 0.05)
+	end
+
 	-- The noose cinches: the tug-of-war starts.
 	local function startTug()
 		if done or phase ~= "throw" then
@@ -452,7 +468,7 @@ local function run(animal: Model, info: { [string]: any })
 				end
 				presses += 1
 				heaveKick = 1
-				play("Chase_Heave", 0.05)
+				playHeave()
 				cine:event("heave", { x = tugX, count = presses })
 			end,
 		})
@@ -505,11 +521,12 @@ local function run(animal: Model, info: { [string]: any })
 			lungeDir = 0
 			if hit then
 				braced += 1
-				play("Chase_Heave", 0.05)
+				playHeave()
 				cine:event("braced", { dir = dir })
 			else
 				slipped += 1
 				slipKick = 1
+				stop("Chase_Heave", 0.06)
 				play("Chase_Slip", 0.04)
 				cine:event("slip", { dir = dir })
 			end
@@ -947,7 +964,7 @@ local function run(animal: Model, info: { [string]: any })
 		end
 
 		if lasso then
-			lasso:update(dtReal)
+			lasso:update(dt)
 		end
 		cine:update(dtReal, phase, phaseTime)
 
