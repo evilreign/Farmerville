@@ -179,19 +179,19 @@ the race track, 16 meshes that share one texture. Import it the same way, run `s
 (with all seven packs it now says 78 models), then `bake()` again so the world uses them. Until
 then plain shapes stand in. `assets/blender/training.py` makes it. See [TRAINING.md](TRAINING.md).
 
-## The upgrade shop and training shop
+## Dusty's Training Gear
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
-ones above and holds 20 models: both stalls, both shopkeepers, 6 lassos, 6 pairs of boots
-and 4 buckets.
+ones above and holds 20 models: Dusty and the stall, 6 lassos, 6 pairs of boots and 4
+buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
 
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
    `Stalls`, `NPCs`, `Gear` and `Water`.
-3. Re-bake the world, so the trees make room for the stalls.
+3. Re-bake the world.
 
-Until then the stalls, shopkeepers and gear are simple shapes built from parts. The script
-is `assets/blender/upgrade_shops.py`.
+Until then the stall and gear are simple shapes built from parts. The script is
+`assets/blender/upgrade_shops.py`. `Stall_Builder` and `NPC_Builder` are no longer used.
 
 ## Lasso rope
 

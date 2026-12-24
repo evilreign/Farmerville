@@ -8,6 +8,7 @@ local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local ItemCard = require(script.Parent.ItemCard)
 local CrateReveal = require(script.Parent.CrateReveal)
+local UpgradeUI = require(script.Parent.UpgradeUI)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -526,9 +527,11 @@ local function openDecor(shop: Shops.Shop)
 		subtitle = shop.tagline,
 		accent = shop.accent,
 		build = function(win)
-			tabbedPages(win, { "Rotating Stock", "Crates" }, function(name, page)
+			tabbedPages(win, { "Rotating Stock", "Crates", CATEGORY_TITLES.Landscaping }, function(name, page)
 				if name == "Rotating Stock" then
 					rotationPage(win, page, shop)
+				elseif name == CATEGORY_TITLES.Landscaping then
+					categoryPage(page, win, "Landscaping", shop.accent, nil)
 				else
 					local strip = tipStrip(page, "Each crate rolls a rarity, then a random decoration of that rarity from its theme. Odds are shown on every crate.", shop.accent)
 					local g = grid(page, CRATE_CARD, {})
@@ -617,7 +620,7 @@ local function openComingSoon(shop: Shops.Shop)
 				Parent = card,
 			})
 			C.label({
-				Text = "This stall is being set up. In the meantime, visit Juniper by the market to grow your land and raise a bigger barn, and get your pens ready!",
+				Text = "This stall is being set up. In the meantime, open Upgrade Farm (U) to grow your land and raise a bigger barn, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
 				TextColor3 = Colors.textDim,
@@ -647,6 +650,8 @@ function ShopWindow.open(shopId: string, anchor: Instance?)
 		openComingSoon(shop)
 	elseif shop.id == "decor" then
 		openDecor(shop)
+	elseif shop.id == "training" then
+		UpgradeUI.openTraining(shop)
 	else
 		openStock(shop)
 	end

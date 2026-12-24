@@ -1,4 +1,4 @@
--- UpgradeService: buying from the upgrade shop and the training shop
+-- UpgradeService: buying farm gear, lassos and boots
 -- (Shared/Config/Upgrades.luau). Land and barn tiers are bought through
 -- PlotService's UpgradeLand and UpgradeBarn; a rebirth is LevelService's.
 --

@@ -1,14 +1,10 @@
--- Your land and barn: what you have and the next tier.
--- "My Farm" (the HUD button or the U key) only shows them. They are bought from
--- Juniper at the upgrade shop, whose window (UpgradeUI.luau) mounts the same view.
---   FarmPanel.TITLE
---   FarmPanel.open() / FarmPanel.toggle() / FarmPanel.isOpen()
---   FarmPanel.mount(win, parent, canBuy)   fills `parent`; canBuy adds the buy buttons
+-- Your land and barn: what you have, the next tier and the buttons to buy it.
+-- A page of the Upgrade Farm window (UpgradeUI.luau).
+--   LandBarn.mount(win, parent)   fills `parent`
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
-local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -17,12 +13,10 @@ local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Config.Progression)
-local Upgrades = require(Shared.Config.Upgrades)
 local BarnPen = require(Shared.BarnPen)
 local Models = require(Shared.Models)
 
-local FarmPanel = {}
-FarmPanel.TITLE = "My Farm"
+local LandBarn = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -38,10 +32,6 @@ local function column(parent: Instance, name: string, position: UDim2, size: UDi
 	Theme.padding(body, 16, 18, 16, 18)
 	Theme.list(body, Enum.FillDirection.Vertical, 6)
 	return body
-end
-
-function FarmPanel.isOpen(): boolean
-	return Window.current ~= nil and Window.current.title ~= nil and Window.current.title.Text == FarmPanel.TITLE
 end
 
 -- Shown instead of the upgrade columns while the player has no plot.
@@ -94,7 +84,7 @@ local function noPlotCard(win, parent: Instance)
 	C.button({ text = "Okay!", style = "primary", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
 end
 
-local function farmView(win, parent: Instance, canBuy: boolean)
+local function farmView(win, parent: Instance)
 	local scroll = C.scroll({ Name = "Scroll", Size = UDim2.fromScale(1, 1), Parent = parent })
 	local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, 520), Parent = scroll })
 
@@ -168,7 +158,6 @@ local function farmView(win, parent: Instance, canBuy: boolean)
 		Position = UDim2.new(1, 0, 0.5, 0),
 		Parent = landBottom,
 	})
-	landButton.Visible = canBuy
 
 	---------------------------------------------------------------
 	-- Barn column
@@ -256,7 +245,6 @@ local function farmView(win, parent: Instance, canBuy: boolean)
 		Position = UDim2.new(1, 0, 0.5, 0),
 		Parent = barnBottom,
 	})
-	barnButton.Visible = canBuy
 
 	---------------------------------------------------------------
 	-- Refresh from state
@@ -381,9 +369,9 @@ local function farmView(win, parent: Instance, canBuy: boolean)
 	win.maid:give(State.Changed:Connect(refresh))
 end
 
-function FarmPanel.mount(win, parent: Instance, canBuy: boolean)
+function LandBarn.mount(win, parent: Instance)
 	if State.current.plotId ~= nil then
-		farmView(win, parent, canBuy)
+		farmView(win, parent)
 		return
 	end
 	noPlotCard(win, parent)
@@ -393,53 +381,9 @@ function FarmPanel.mount(win, parent: Instance, canBuy: boolean)
 		if not shown and State.current.plotId ~= nil then
 			shown = true
 			parent:ClearAllChildren()
-			farmView(win, parent, canBuy)
+			farmView(win, parent)
 		end
 	end))
 end
 
-local function visitJuniper()
-	Window.close()
-	local result = Net.call("TeleportToShop", { shopId = Upgrades.SHOPS.upgrades.id })
-	if result.ok then
-		Notifications.show("Talk to Juniper to upgrade your farm.", "success")
-	end
-end
-
-function FarmPanel.open()
-	local hasPlot = State.current.plotId ~= nil
-	Window.open({
-		title = FarmPanel.TITLE,
-		subtitle = if hasPlot
-			then string.format("Plot %d · your land, your barn and what comes next.", State.current.plotId)
-			else "Your land, your barn and what comes next.",
-		accent = Colors.leaf,
-		width = if hasPlot then 1040 else 640,
-		height = if hasPlot then 700 else 500,
-		build = function(win)
-			local view = C.frame({ Name = "View", Size = UDim2.new(1, 0, 1, -58), Parent = win.content })
-			FarmPanel.mount(win, view, false)
-			C.button({
-				Name = "Visit",
-				text = "Visit Juniper to upgrade",
-				style = "primary",
-				textSize = 18,
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 1),
-				Size = UDim2.fromOffset(320, 48),
-				Parent = win.content,
-				onClick = visitJuniper,
-			})
-		end,
-	})
-end
-
-function FarmPanel.toggle()
-	if FarmPanel.isOpen() then
-		Window.close()
-	else
-		FarmPanel.open()
-	end
-end
-
-return FarmPanel
+return LandBarn

@@ -14,6 +14,7 @@
 -- Run/Walk/Idle clips through AnimalAnimator.
 --
 --   Controller.start()     once, from App
+--   Controller.isBusy()    a chase, or its result, is on screen
 --   Controller.devSpawn()  Studio Command Bar (client): a wild animal right in front of you
 --   Controller.devStats(speed, strength)  Studio: change your stats to try other difficulties
 
@@ -878,6 +879,10 @@ local function scan()
 	if best then
 		task.spawn(tryBegin, best)
 	end
+end
+
+function Controller.isBusy(): boolean
+	return busy
 end
 
 function Controller.start()

@@ -291,8 +291,8 @@ end
 local folders: { [string]: Instance } = {}
 
 -- Shop id -> imported asset names.
-Market.STALL_ASSETS = { decor = "Stall_Decor", fences = "Stall_Fences", water = "Stall_Water", feed = "Stall_Food", builder = "Stall_Builder" }
-Market.NPC_ASSETS = { decor = "NPC_Decor", fences = "NPC_Fences", water = "NPC_Water", feed = "NPC_Food", builder = "NPC_Builder" }
+Market.STALL_ASSETS = { decor = "Stall_Decor", fences = "Stall_Fences", water = "Stall_Water", feed = "Stall_Food", training = "Stall_Training" }
+Market.NPC_ASSETS = { decor = "NPC_Decor", fences = "NPC_Fences", water = "NPC_Water", feed = "NPC_Food", training = "NPC_Training" }
 
 local function templateSize(template: Instance): Vector3
 	if template:IsA("Model") then
@@ -868,22 +868,6 @@ local function trough(base: CFrame, len: number, withWater: boolean)
 	end
 end
 
-local function wheelbarrow(base: CFrame)
-	local tray = base * CFrame.new(0, 1.5, 0)
-	part({ Size = Vector3.new(2.0, 0.25, 2.4), CFrame = tray, Material = M.Metal, Color = COL.roofBlue })
-	for _, x in { -1, 1 } do
-		part({ Size = Vector3.new(0.2, 0.9, 2.4), CFrame = tray * CFrame.new(x * 1.0, 0.4, 0) * CFrame.Angles(0, 0, x * math.rad(12)), Material = M.Metal, Color = COL.roofBlue, decor = true })
-	end
-	wedge({ Size = Vector3.new(2.0, 0.9, 0.9), CFrame = tray * CFrame.new(0, 0.45, -1.6), Material = M.Metal, Color = COL.roofBlue, decor = true })
-	part({ Size = Vector3.new(1.9, 0.2, 2.3), CFrame = tray * CFrame.new(0, 0.7, 0), Material = M.Sand, Color = vary(COL.rockLight), decor = true })
-	cyl({ Height = 0.3, Diameter = 1.2, CFrame = base * CFrame.new(0, 0.6, -1.9) * CFrame.Angles(0, 0, PI / 2), Material = M.SmoothPlastic, Color = COL.metalDark, decor = true })
-	for _, x in { -0.75, 0.75 } do
-		cylBetween((base * CFrame.new(x, 1.2, -1.6)).Position, (base * CFrame.new(x, 1.9, 2.6)).Position, 0.2, { Material = M.Wood, Color = vary(COL.timber), decor = true })
-		cylBetween((base * CFrame.new(x, 1.3, 0.8)).Position, (base * CFrame.new(x, 0.05, 1.0)).Position, 0.18, { Material = M.Metal, Color = COL.metalDark, decor = true })
-	end
-end
-
--- Chalkboard A-frame sign. base faces customers along base.LookVector.
 local function chalkboard(base: CFrame, text: string)
 	for _, s in { -1, 1 } do
 		local tilt = base * CFrame.new(0, 1.9, s * 0.45) * CFrame.Angles(s * math.rad(-12), 0, 0)
@@ -1066,36 +1050,30 @@ PROPS.feed = function(L, shop)
 	end)
 end
 
-PROPS.builder = function(L, _shop)
+PROPS.training = function(L, shop)
 	local top = COUNTER_TOP
-	for i, c in { COL.stoneCream, COL.rock, COL.sand, COL.terracotta } do
-		part({ Size = Vector3.new(1.1, 0.7, 1.1), CFrame = L(-4.8 + (i - 1) * 1.5, top + 0.35, COUNTER_Z) * CFrame.Angles(0, jit(10), 0), Material = M.Limestone, Color = vary(c), decor = true })
+	-- Counter: coiled lassos and pairs of boots.
+	for i, c in { COL.straw, COL.barnRed, COL.timberDark } do
+		cyl({ Height = 0.3, Diameter = 1.4, CFrame = L(-5.4 + i * 1.7, top + 0.15, COUNTER_Z), Material = M.Fabric, Color = vary(c), decor = true })
 	end
-	part({ Size = Vector3.new(1.2, 0.06, 0.8), CFrame = L(2.2, top + 0.05, COUNTER_Z) * CFrame.Angles(0, math.rad(20), 0), Material = M.Metal, Color = COL.metal, decor = true })
-	cyl({ Height = 0.9, Diameter = 0.25, CFrame = L(2.9, top + 0.2, COUNTER_Z - 0.4) * CFrame.Angles(0, math.rad(20), PI / 2), Material = M.Wood, Color = COL.timberDark, decor = true })
-	basket(L(4.6, top, COUNTER_Z), 1.2, "potatoes")
-	shelfBoxes(L, { COL.stoneCream, COL.rock, COL.sand }, 5, 1, M.Limestone)
-	for i = 0, 5 do
-		cyl({ Height = 0.8, Diameter = 0.8, CFrame = L(-5 + i * 2, DECK_TOP + SHELF_LEVELS[2] + 0.51, SHELF_Z + 0.15), Material = M.Metal, Color = vary(pick({ COL.roofBlue, COL.terracotta, COL.cream, COL.leafMid })), decor = true })
-	end
-	shelfBoxes(L, { rgb(236, 150, 90), COL.cream, COL.timber }, 5, 3, M.Wood)
-	-- Floor: cut stone blocks (left), plank stack and wheelbarrow (right).
-	local sb = L(-9.4, 0, -4.4)
-	floor("StoneBlocks", sb, function()
-		part({ Size = Vector3.new(2.0, 1.6, 1.8), CFrame = sb * CFrame.new(0.8, 0.8, -0.4) * CFrame.Angles(0, jit(8), 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
-		part({ Size = Vector3.new(1.8, 1.6, 1.8), CFrame = sb * CFrame.new(-1.0, 0.8, 0.3) * CFrame.Angles(0, jit(8), 0), Material = M.Limestone, Color = vary(COL.stoneCream) })
-		part({ Size = Vector3.new(1.8, 1.4, 1.6), CFrame = sb * CFrame.new(0, 2.3, -0.1) * CFrame.Angles(0, jit(12), 0), Material = M.Limestone, Color = vary(COL.rockLight) })
-		part({ Size = Vector3.new(1.4, 0.8, 1.2), CFrame = sb * CFrame.new(0.4, 0.4, -2.2) * CFrame.Angles(0, jit(20), 0), Material = M.Limestone, Color = vary(COL.rock) })
-	end)
-	local pb = L(9.3, 0, -2.0)
-	floor("PlankStack", pb, function()
-		for i = 0, 4 do
-			part({ Size = Vector3.new(0.9, 0.28, 4.4), CFrame = pb * CFrame.new(-0.5 + (i % 2) * 0.95, 0.15 + math.floor(i / 2) * 0.3, 0) * CFrame.Angles(0, jit(3), 0), Material = M.Wood, Color = vary(COL.timberLight), decor = i > 1 })
+	for i, c in { COL.timber, COL.leafMid } do
+		for _, side in { -0.3, 0.3 } do
+			local x = 0.9 + i * 1.7 + side
+			part({ Size = Vector3.new(0.45, 1.0, 0.5), CFrame = L(x, top + 0.5, COUNTER_Z), Material = M.Fabric, Color = c, decor = true })
+			part({ Size = Vector3.new(0.45, 0.35, 0.9), CFrame = L(x, top + 0.18, COUNTER_Z - 0.3), Material = M.Fabric, Color = c, decor = true })
 		end
+	end
+	shelfBoxes(L, { COL.timber, COL.cream, pastel(shop.accent) }, 5, 1)
+	shelfBoxes(L, { COL.straw, COL.timberDark, COL.cream }, 5, 3)
+	-- Floor: hay (left) and a barrel (right).
+	local hb = L(-9.2, 0, -3.6) * CFrame.Angles(0, math.rad(80), 0)
+	floor("HayBales", hb, function()
+		squareBale(hb)
+		squareBale(hb * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, jit(10), 0))
 	end)
-	local wb = L(9.3, 0, -6.0) * CFrame.Angles(0, math.rad(200), 0)
-	floor("Wheelbarrow", wb, function()
-		wheelbarrow(wb)
+	local bb = L(9.2, 0, -3.6)
+	floor("TrainingBarrel", bb, function()
+		barrel(bb, 0.9, "grain")
 	end)
 end
 
@@ -1177,7 +1155,7 @@ local STALL_SIDE_PROPS = {
 	fences = { "Prop_Crate_Stack", "Prop_Barrel" },
 	water = { "Prop_Barrel", "Prop_Crate_A" },
 	feed = { "Prop_Sack_Pile", "Prop_Basket_Produce" },
-	builder = { "Prop_Crate_Stack", "Prop_Sack_Pile" },
+	training = {}, -- Stall_Training has its own barrel, hay and practice steer
 }
 local function stallSideProps(shop: any, frame: CFrame)
 	local list = STALL_SIDE_PROPS[shop.id] or { "Prop_Crate_A", "Prop_Barrel" }
@@ -1236,9 +1214,6 @@ local function addHeadwear(model: Model, shopId: string, accent: Color3, head: B
 		cyl(hat(model, { Name = "HatBrim", Height = 0.12, Diameter = w * 2.6, CFrame = top * CFrame.new(0, -0.1, 0), Material = M.Fabric, Color = COL.straw }))
 		cyl(hat(model, { Name = "HatCrown", Height = 0.7, Diameter = w * 1.2, CFrame = top * CFrame.new(0, 0.25, 0), Material = M.Fabric, Color = vary(COL.straw) }))
 		cyl(hat(model, { Name = "HatBand", Height = 0.2, Diameter = w * 1.24, CFrame = top * CFrame.new(0, 0.05, 0), Material = M.Fabric, Color = COL.barnRed }))
-	elseif shopId == "builder" then -- flat cap
-		cyl(hat(model, { Name = "HatCrown", Height = 0.4, Diameter = w * 1.18, CFrame = top * CFrame.new(0, 0.05, 0.05), Material = M.Fabric, Color = rgb(130, 124, 116) }))
-		part(hat(model, { Name = "HatPeak", Size = Vector3.new(w * 0.9, 0.1, 0.55), CFrame = top * CFrame.new(0, -0.08, -w * 0.62) * CFrame.Angles(math.rad(8), 0, 0), Material = M.Fabric, Color = rgb(118, 112, 104) }))
 	elseif shopId == "decor" then -- sun bonnet with a flat fabric flower
 		cyl(hat(model, { Name = "HatBrim", Height = 0.1, Diameter = w * 2.0, CFrame = top * CFrame.new(0, -0.12, 0) * CFrame.Angles(math.rad(-8), 0, 0), Material = M.Fabric, Color = COL.cream }))
 		cyl(hat(model, { Name = "HatCrown", Height = 0.5, Diameter = w * 1.12, CFrame = top * CFrame.new(0, 0.15, 0), Material = M.Fabric, Color = COL.cream }))
@@ -1246,7 +1221,7 @@ local function addHeadwear(model: Model, shopId: string, accent: Color3, head: B
 		local fc = top * CFrame.new(w * 0.6, 0.1, -w * 0.2) * CFrame.Angles(0, 0, PI / 2)
 		cyl(hat(model, { Name = "HatFlower", Height = 0.06, Diameter = 0.55, CFrame = fc, Material = M.Fabric, Color = BLOOMS[1] }))
 		cyl(hat(model, { Name = "HatFlowerHeart", Height = 0.08, Diameter = 0.2, CFrame = fc * CFrame.new(0, 0.04, 0), Material = M.Fabric, Color = BLOOMS[2] }))
-	elseif shopId == "fences" then -- wide brimmed hat
+	elseif shopId == "fences" or shopId == "training" then -- wide brimmed hat
 		cyl(hat(model, { Name = "HatBrim", Height = 0.12, Diameter = w * 2.3, CFrame = top * CFrame.new(0, -0.08, 0), Material = M.Fabric, Color = rgb(150, 112, 80) }))
 		cyl(hat(model, { Name = "HatCrown", Height = 0.65, Diameter = w * 1.15, CFrame = top * CFrame.new(0, 0.25, 0), Material = M.Fabric, Color = rgb(156, 118, 84) }))
 		cyl(hat(model, { Name = "HatBand", Height = 0.15, Diameter = w * 1.18, CFrame = top * CFrame.new(0, 0.0, 0), Material = M.Fabric, Color = rgb(110, 84, 62) }))
@@ -1261,7 +1236,6 @@ end
 
 local APRONS: { [string]: Color3 } = {
 	feed = COL.burlap,
-	builder = rgb(176, 140, 100),
 	decor = COL.cream,
 	water = rgb(120, 150, 176),
 	fences = rgb(160, 186, 130),
@@ -1373,6 +1347,10 @@ local function shopUI(rig: Model, shop: any, hrp: BasePart, head: BasePart?, tag
 
 end
 
+-- Where a figure stands in its stall, if not on the ground at NPC_Z: Dusty's
+-- stall has a floor, and its counter is deeper.
+local NPC_SPOTS: { [string]: Vector3 } = { training = Vector3.new(0, 0.4, 0.9) }
+
 -- Imported shopkeeper figure (NPC_<Shop>), standing behind the counter and
 -- facing the customers. An invisible anchored "HumanoidRootPart" carries the
 -- prompt, so shops open exactly like with the part-built rigs. nil if the
@@ -1382,7 +1360,9 @@ local function assetNPC(k: number, shop: any, parent: Instance, frame: CFrame, f
 	if not template then
 		return nil
 	end
-	local base = CFrame.new((frame * CFrame.new(0, 0, NPC_Z)).Position.X, floorY, (frame * CFrame.new(0, 0, NPC_Z)).Position.Z) * frame.Rotation
+	local spot = NPC_SPOTS[shop.id] or Vector3.new(0, 0, NPC_Z)
+	local at = frame * Vector3.new(0, 0, spot.Z)
+	local base = CFrame.new(at.X, floorY + spot.Y, at.Z) * frame.Rotation
 	local m = spawnAsset(template, base, parent, shop.npcName, 5.4, true)
 	m:SetAttribute("ShopId", shop.id)
 	m:SetAttribute("Stall", k)

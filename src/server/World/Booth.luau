@@ -1,6 +1,5 @@
 -- Booth.luau
--- What the stalls outside the market square share: the ticket booth
--- (Portal.luau) and the upgrade and training shops (UpgradeShops.luau).
+-- Helpers for a stall outside the market square: the ticket booth (Portal.luau).
 --
 --   Booth.spawnAsset(category, name, cf, body, marker)  an imported model standing on
 --        cf with its front (the side `marker` is on, seen from `body`) at LookVector

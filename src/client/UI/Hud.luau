@@ -7,6 +7,7 @@
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
+--   Hud.setFarmAlert(on)   marks Upgrade Farm while the player can rebirth
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
 -- column when the screen is short, so it never runs into the coin panel.
@@ -400,6 +401,34 @@ function Hud.setMarketActive(on: boolean)
 	if b then
 		b.setActive(on)
 	end
+end
+
+local farmAlert: { badge: Frame, pulse: Tween }? = nil
+function Hud.setFarmAlert(on: boolean)
+	local b = dock.Farm
+	if not b or on == (farmAlert ~= nil) then
+		return
+	end
+	if farmAlert then
+		farmAlert.pulse:Cancel()
+		farmAlert.badge:Destroy()
+		farmAlert = nil
+		return
+	end
+	local badge = C.pill("Rebirth!", Colors.goldBright, Colors.text, {
+		Name = "FarmAlert",
+		textSize = 15,
+		stroke = Colors.goldDark,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 8, 0.5, 0),
+		ZIndex = 4,
+		Parent = b.button,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Parent = badge
+	local pulse = TweenService:Create(scale, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.12 })
+	pulse:Play()
+	farmAlert = { badge = badge, pulse = pulse }
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)

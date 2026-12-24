@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U My Farm (your land and barn), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U Upgrade Farm (rebirth, land, barn, gear), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -22,7 +22,6 @@ local Inventory = require(script.Parent.UI.Inventory)
 local CrateReveal = require(script.Parent.UI.CrateReveal)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
-local FarmPanel = require(script.Parent.UI.FarmPanel)
 local UpgradeUI = require(script.Parent.UI.UpgradeUI)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
@@ -36,6 +35,7 @@ local Chase = require(script.Parent.Chase.Controller)
 local World1 = require(script.Parent.World1)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
+local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local App = {}
 local started = false
@@ -136,7 +136,7 @@ function App.start(player: Player?)
 			if BuildMode.active then
 				BuildMode.exit()
 			end
-			FarmPanel.toggle()
+			UpgradeUI.toggleFarm()
 		end,
 		onDevCoins = devCoins,
 	})
@@ -178,7 +178,7 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U for My Farm, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
@@ -195,14 +195,6 @@ function App.start(player: Player?)
 	-- shops
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
 		if who ~= localPlayer then
-			return
-		end
-		local upgradeShop = prompt:GetAttribute("UpgradeShop")
-		if type(upgradeShop) == "string" then
-			if BuildMode.active then
-				BuildMode.exit()
-			end
-			UpgradeUI.open(upgradeShop, prompt.Parent)
 			return
 		end
 		local shopId = prompt:GetAttribute("ShopId")
@@ -238,7 +230,7 @@ function App.start(player: Player?)
 			if BuildMode.active then
 				BuildMode.exit()
 			end
-			FarmPanel.toggle()
+			UpgradeUI.toggleFarm()
 		end
 		-- F (flight) and V (fast flight) are handled by Flight
 	end)
@@ -275,6 +267,7 @@ function App.start(player: Player?)
 	World1.start(localPlayer)
 	LevelUp.start()
 	Training.start()
+	RebirthGuide.start(localPlayer)
 end
 
 return App
