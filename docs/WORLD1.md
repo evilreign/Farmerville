@@ -44,7 +44,7 @@ A zone with no player in or near it rests: its animals stand still and none come
 
 ## Setting it up in Studio
 
-1. Import the 14 files in `assets/World1` (**File > Import**), as in [ASSETS.md](ASSETS.md).
+1. Import every file in `assets/World1` (**File > Import**), as in [ASSETS.md](ASSETS.md).
 2. In the Command Bar: `require(game.ServerScriptService.Server.Fresh).sortAssets()`
 3. Then: `require(game.ServerScriptService.Server.Fresh).bake()`, and save the place.
 
