@@ -26,15 +26,15 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from zone6_common import (BODY, EYE, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, const_w, fur_strands, main, mix, noise3, pulse, rgb,  # noqa: E402
-	rot_x, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smoothstep, spline)
+	rot_x, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline)
 from zone9_common import Zone9Animal  # noqa: E402
 
 LEG_X = 0.46
 FRONT = dict(top=(0.95, 5.05), joint=(1.13, 2.5), foot=(0.95, 0.58), ground=1.06)
 BACK = dict(top=(-1.62, 4.95), joint=(-2.04, 2.55), foot=(-1.78, 0.58), ground=-1.67)
-NECK_PTS = ((1.05, 5.65), (1.7, 6.95), (2.22, 8.2), (2.66, 9.35), (3.02, 10.3))  # (y, z) from the chest to the poll
+NECK_PTS = ((1.05, 5.65), (1.7, 6.95), (2.22, 8.2), (2.66, 9.35), (3.02, 10.36))  # (y, z) from the chest to the poll
 NECK_S = (0.08, 0.38, 0.68, 1.0)  # where Neck, Neck2, Neck3 and Head start along that curve
-HEAD_O, HEAD_TILT = np.array([0, 3.05, 10.45]), -24  # the head is modelled along its own axis, nose down
+HEAD_O, HEAD_TILT = np.array([0, 3.05, 10.51]), -24  # the head is modelled along its own axis, nose down
 HEAD_R = rot_x(HEAD_TILT)
 TAIL_PTS = ((-2.27, 5.48), (-2.68, 5.23), (-2.9, 4.6), (-2.98, 3.85), (-3.04, 3.1), (-3.08, 2.35))
 TAIL_S = (0.0, 0.34, 0.67, 1.0)
@@ -76,21 +76,68 @@ def mane_line(n=46):
 MANE_C, MANE_R = mane_line()
 
 
-def ear_sdf(P, a, b):
-	"""A leaf: narrow at the root, widest in the middle, pointed, thin and hollowed on the side that faces forward."""
+EAR_HALF = ((0, 0.2, 0.45, 0.7, 0.9, 1), (0.075, 0.125, 0.155, 0.125, 0.06, 0.012))  # half its width along its length
+
+
+def ear_frame(a, b):
+	"""Length and axes (along, across, front) of an ear; its hollow faces forward."""
 	n = _len(b - a)
 	u = (b - a) / n
 	fwd = np.array([-0.35 * u[1] * np.sign(u[0]), 1.0, 0.1])
 	fwd = fwd - (fwd @ u) * u
 	fwd /= _len(fwd)
+	return n, u, np.cross(u, fwd), fwd
+
+
+def ear_sdf(P, a, b):
+	"""A leaf: narrow at the root, widest in the middle, pointed. Only for the skin weights and the paint; ear_mesh is what shows."""
+	n, u, side, fwd = ear_frame(a, b)
 	q = P - a
-	t, w, v = q @ u / n, q @ np.cross(u, fwd), q @ fwd
-	tc = np.clip(t, 0, 1)
-	half = np.interp(tc, (0, 0.2, 0.45, 0.7, 0.9, 1), (0.085, 0.13, 0.165, 0.13, 0.06, 0.02))
-	bend = 0.09 * (w / half) ** 2 * np.minimum(half / 0.165, 1)  # the edges curl forward
-	thick = 0.045 + 0.045 * (1 - tc) ** 4
-	out = np.maximum(t - 1, -t) * n
-	return np.maximum(np.hypot(np.maximum(np.abs(w) / half, 0) * thick, v - np.minimum(bend, 0.1)) - thick, out) * 0.6
+	t, w, v = q @ u / n, q @ side, q @ fwd
+	half = np.interp(t, *EAR_HALF)
+	return np.maximum(np.hypot(w / half * 0.05, v - 0.03) - 0.05, np.maximum(t - 1, -t) * n) * 0.6
+
+
+def ear_mesh(a, b, rows=9, cols=6):
+	"""The same leaf as clean quads, hollow in front, with edges that curl forward: decimating so thin a sheet tore its edge."""
+	n, u, side, fwd = ear_frame(a, b)
+	V, F, ring = [], [], 2 * cols
+	for i in range(rows):
+		t = i / (rows - 1)
+		half = spline(t, list(zip(*EAR_HALF)))
+		for j in range(ring):
+			an = TAU * j / ring
+			w = math.cos(an)
+			thick = (0.022 + 0.05 * (1 - t) ** 3) * min(1, half / 0.1)
+			v = 0.075 * w * w * min(1, half / 0.155) * smoothstep(0, 0.25, t) + thick * math.sin(an) - 0.05 * math.sin(math.pi * t)
+			V.append(a + u * n * t + side * half * w + fwd * v)
+	for i in range(rows - 1):
+		for j in range(ring):
+			k = (j + 1) % ring
+			F.append([i * ring + j, (i + 1) * ring + j, (i + 1) * ring + k, i * ring + k])
+	F.append([(rows - 1) * ring + j for j in range(ring)][::-1])
+	A = [V[k] for k in F[ring * (rows // 2)]]  # outwards
+	mid = np.mean(V[ring * (rows // 2):ring * (rows // 2 + 1)], 0)
+	if np.cross(A[2] - A[0], A[3] - A[1]) @ (np.mean(A, 0) - mid) < 0:
+		F = [f[::-1] for f in F]
+	return V, F
+
+
+HORN_TOP = ((0.175, -0.2, 0.56), (0.19, -0.35, 0.81))  # the right horn from half-way up to its tip, on the head's axes
+
+
+def tuft_mesh(a, b, ring=10):
+	"""The rounded cap of black hair on a horn, a clean closed shape slipped over the end of the stalk."""
+	n = _len(b - a)
+	u = (b - a) / n
+	e1 = np.cross(u, (1.0, 0, 0))
+	e1 /= _len(e1)
+	e2 = np.cross(u, e1)
+	prof = ((0.02, 0.066), (0.12, 0.084), (0.6, 0.093), (0.98, 0.094), (1.17, 0.08), (1.28, 0.05))  # along, radius
+	V = [a + u * n * t + rad * (math.cos(TAU * j / ring) * e1 + math.sin(TAU * j / ring) * e2) for t, rad in prof for j in range(ring)]
+	F = [[i * ring + j, i * ring + (j + 1) % ring, (i + 1) * ring + (j + 1) % ring, (i + 1) * ring + j] for i in range(len(prof) - 1) for j in range(ring)]
+	F.append([(len(prof) - 1) * ring + j for j in range(ring)])
+	return V, F
 
 
 def along(P, C, L):
@@ -130,13 +177,13 @@ class Giraffe(Zone9Animal):
 		"Flee": dict(duty=0.33, exc=3.4, lift=1.05, flex=82, phase={"BL": 0.0, "BR": 0.08, "FL": 0.44, "FR": 0.54}),
 	}
 	VOXEL = 0.03
-	TRIS = 5700
+	TRIS = 5200
 	MAX_TRIS = 6500
 	TEX_RES = 800
 	LO, HI = (-1.4, -3.75, -0.08), (1.4, 5.1, 12.0)
 	SIZE = ((1.5, 2.0), (7.0, 8.4), (11.4, 11.8))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.24, -0.2, 0.3, 0.42
-	EYE = dict(r=0.108, sink=0.72, origin=tuple(head_at(0.05, 0.37, 0.12)), aim=(0.93, 0.32, 0.12), gaze=(0.86, 0.5, 0.0))
+	EYE = dict(r=0.084, sink=0.8, origin=tuple(head_at(0.05, 0.37, 0.12)), aim=(0.93, 0.32, 0.12), gaze=(0.86, 0.5, 0.0))
 	NECK = dict(at=(0, 2.68, 9.4), axis=(0, 0.39, 0.92), reach=1.2)
 	LID = dict(Zone9Animal.LID, open=42, close=42, low=-44, low_close=16, angry=26)
 	HEAD_LOOK = (0, 0.25, -0.1, 2.5)
@@ -219,18 +266,19 @@ class Giraffe(Zone9Animal):
 		add("dome", hell((0, 0.27, 0.3), (0.15, 0.27, 0.13), rot_x(-14)), 0.16, head_w, "head")
 		add("face", flat(hcone((0, 0.32, 0.1), (0, 1.22, -0.03), 0.275, 0.15), 0, 1.08), 0.16, head_w, "head")
 		for s, sx in SIDES.items():
-			add("orbit" + s, hell((sx * 0.225, 0.37, 0.13), (0.115, 0.2, 0.125)), 0.12, head_w, "head")
+			add("orbit" + s, hell((sx * 0.21, 0.37, 0.12), (0.115, 0.2, 0.12)), 0.12, head_w, "head")
+			add("brow" + s, hell((sx * 0.235, 0.36, 0.232), (0.07, 0.17, 0.042), rot_x(-10)), 0.06, head_w, "head")
 			add("jaw" + s, hell((sx * 0.13, 0.14, -0.17), (0.15, 0.3, 0.23), rot_x(-14)), 0.14, head_w, "head")
 			add("jawbone" + s, hcone((sx * 0.1, 0.3, -0.22), (sx * 0.05, 1.05, -0.2), 0.12, 0.075), 0.12, head_w, "head")
 			add("cheekbone" + s, hcone((sx * 0.2, 0.42, 0.0), (sx * 0.12, 0.85, -0.03), 0.07, 0.05), 0.12, head_w, "head")
 		add("muzzle", hell((0, 1.27, -0.06), (0.195, 0.27, 0.155)), 0.12, head_w, "muzzle")
-		add("lip", hell((0, 1.44, -0.115), (0.155, 0.17, 0.135), rot_x(-20)), 0.08, head_w, "muzzle")
-		add("chin", hell((0, 1.23, -0.235), (0.115, 0.21, 0.085)), 0.04, head_w, "muzzle")
+		add("lip", hell((0, 1.44, -0.09), (0.15, 0.165, 0.115), rot_x(-20)), 0.08, head_w, "muzzle")
+		add("chin", hell((0, 1.25, -0.24), (0.12, 0.26, 0.09), rot_x(2)), 0.045, head_w, "muzzle")
 		for s, sx in SIDES.items():
 			add("nostril" + s, hell((sx * 0.1, 1.38, 0.02), (0.065, 0.13, 0.06), rot_x(-25)), 0.06, head_w, "muzzle")
-			a, m, b = head_at(sx * 0.14, 0.0, 0.26), head_at(sx * 0.18, -0.21, 0.58), head_at(sx * 0.2, -0.41, 0.9)
-			add("horn" + s, cone(a, m, 0.155, 0.1), 0.1, const_w(Head=1), "horn")
-			add("tuft" + s, cone(m, b, 0.1, 0.108), 0.03, const_w(Head=1), "horn")
+			a, m, b = head_at(sx * 0.14, 0.0, 0.26), *(head_at(*(np.array(q) * (sx, 1, 1))) for q in HORN_TOP)
+			add("horn" + s, cone(a, m + 0.3 * (b - m), 0.13, 0.066), 0.1, const_w(Head=1), "horn")
+			add("tuft" + s, cone(m, b, 0.082, 0.096), 0.03, const_w(Head=1), "horn")
 			a, b = head_at(*(np.array(EAR[0]) * (sx, 1, 1))), head_at(*(np.array(EAR[1]) * (sx, 1, 1)))
 			add("ear" + s, (lambda a, b: lambda P: ear_sdf(P, a, b))(a, b), 0.05,
 				(lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.02, 0.35, seg_t(P, a, b))))(a, b, "Ear" + s), "ear", 0.02)
@@ -279,6 +327,17 @@ class Giraffe(Zone9Animal):
 			self.fence(p)
 		return out
 
+	def sdf(self, P):
+		"""The body without its ears and horn tufts (eye_mesh adds those), with a shallow socket round each eye."""
+		d = None
+		for p in self.PARTS:
+			if p.region != "ear" and not p.name.startswith("tuft"):
+				v = p.sdf(P)
+				d = v if d is None else smin(d, v, p.k)
+		for e in getattr(self, "eyes", {}).values():
+			d = -smin(-d, _len(P - e["c"]) - 1.16 * e["r"], 0.03)
+		return np.maximum(d, -P[:, 2])
+
 	def fence(self, part):
 		"""Speed only: far from a part, use the distance to a box round it instead of its own shape."""
 		g = np.stack(np.meshgrid(*(np.arange(a, b, 0.1) for a, b in zip(self.LO, self.HI)), indexing="ij"), -1).reshape(-1, 3)
@@ -306,25 +365,30 @@ class Giraffe(Zone9Animal):
 	def uv_scale(self, c):
 		return 2.0 if c[1] > 2.75 and c[2] > 9.7 else 1.0
 
-	# -- lashes --
+	# -- lashes, ears and tufts --
 	def eye_mesh(self, e):
-		"""The shared eye, with a fringe of long lashes on the lip of the upper lid (part of the lid, so they close with it)."""
+		"""The shared eye, with a fringe of fine lashes on the lip of the upper lid (part of the lid, so they close with it),
+		and the ear and the horn tuft of that side."""
 		V, F, K = super().eye_mesh(e)
 		c, r, f, u, s = e["c"], e["r"], e["f"], e["u"], e["s"]
 
 		def at(lat, lon, q):
 			lat, lon = math.radians(lat), math.radians(lon)
 			return c + r * q * (math.cos(lat) * (math.cos(lon) * f + math.sin(lon) * u) + math.sin(lat) * s)
-		o, n = self.LID["open"], 9
+		o, n = self.LID["open"], 11
 		for i in range(n):
-			a = -66 + 132 * i / (n - 1)
-			tip = at(a * 1.1, o - 7, 1.62 - 0.15 * abs(a) / 66)
-			tri = [at(a - 8, o + 3, 1.12), at(a + 8, o + 3, 1.12), tip]
-			for lift, turn in ((0.0, 1), (0.012, -1)):  # seen from both sides
+			a = -62 + 124 * i / (n - 1)
+			tip = at(a * 1.1, o - 4, 1.46 - 0.12 * abs(a) / 62)
+			tri = [at(a - 3.5, o + 2, 1.16), at(a + 3.5, o + 2, 1.16), tip]
+			for turn in (1, -1):  # seen from both sides
 				b = len(V)
-				V += [p + lift * r * u for p in tri[:2]] + [tip + lift * r * u]
+				V += [p + (0.008 * r * u if turn < 0 else 0) for p in tri]
 				F.append([b, b + 1, b + 2][::turn])
 				K += [Z.LID_UP] * 3
+		for mesh, pts in ((ear_mesh, EAR), (tuft_mesh, HORN_TOP)):
+			mv, mf = mesh(*(head_at(*(np.array(q) * (e["sx"], 1, 1))) for q in pts))
+			n = len(V)
+			V, F, K = V + mv, F + [[n + i for i in q] for q in mf], K + [BODY] * len(mv)
 		return V, F, K
 
 	# -- coat --
@@ -453,7 +517,7 @@ class Giraffe(Zone9Animal):
 		col = sel("mane", mix(flat(C["mane"]), C["dark"], 0.55 * smoothstep(0.02, 0.17, back)))
 		# Horns: coat-coloured skin and hair, black hair on top.
 		up = h[:, 2] - 0.35 * h[:, 1]
-		col = sel("horn", mix(mix(flat(C["base"]), tint, 0.3 + 0.25 * smoothstep(0.35, 0.55, up)), C["dark"], smoothstep(0.64, 0.8, up + 0.08 * strands)))
+		col = sel("horn", mix(mix(flat(C["base"]), tint, 0.3 + 0.25 * smoothstep(0.35, 0.55, up)), C["dark"], smoothstep(0.62, 0.66, up + 0.03 * strands)))
 		# Ears: pale and hairy inside, coat-coloured behind with a dark edge at the tip.
 		ein = smoothstep(0.1, 0.45, N[:, 1])
 		ec = mix(mix(flat(C["base"]), tint, 0.3), C["belly"] * np.array([1.06, 0.98, 0.92]), ein)
@@ -466,7 +530,7 @@ class Giraffe(Zone9Animal):
 			face = is_head * ~self.on_lid
 			col = mix(col, mix(C["base"], C["belly"], 0.6), 0.5 * smoothstep(2.1, 1.5, d) * face)
 			col = mix(col, C["dark"], 0.92 * smoothstep(1.42, 1.16, d) * face)
-			lash = self.on_lid * smoothstep(1.17, 1.25, d) * (d < 2)
+			lash = self.on_lid * smoothstep(1.135, 1.155, d) * (d < 2)
 			col = np.where((self.on_lid & (d < 2))[:, None], mix(flat(mix(C["base"], tint, 0.7)), C["dark"] * 0.5, lash), col)
 		# Hooves, darker at the ground, with the pale hair ending in a soft line above them.
 		hoof = is_leg * smoothstep(0.37, 0.33, z + 0.02 * strands)
@@ -586,10 +650,10 @@ class Giraffe(Zone9Animal):
 			br = s(4) + 0.18 * s(8)
 			sway = s(1)
 			b["Hips"] = (Ry(1.6 * sway) @ Rx(-1), v(0.06 * sway, 0, -0.24 + 0.03 * br))
-			b["Spine"] = (Rx(-1.5 + 1.5 * br), v(0, 0, 0.06 * br))
-			b["Chest"] = (Rx(-2 + 1.6 * br), v(0, 0, 0.035 * br))
-			neck(Rz(2 * sway) @ Rx(-28 + 1.8 * s(4, -0.1)), Rz(3 * s(1, -0.06)) @ Rx(-27 + 1.6 * s(4, -0.16)), Rz(3 * s(1, -0.12)) @ Rx(-21 + 1.4 * s(4, -0.22)))
-			b["Head"] = (Rz(3 * s(1, -0.18)) @ Rx(27 + 3 * s(4, -0.28)), None)
+			b["Spine"] = (Rx(-1.5 + 0.8 * br), v(0, 0, 0.06 * br))
+			b["Chest"] = (Rx(-2 + 0.8 * br), v(0, 0, 0.035 * br))
+			neck(Rz(2 * sway) @ Rx(-49 + 1.2 * s(4, -0.1)), Rz(3 * s(1, -0.06)) @ Rx(-14 + 1.1 * s(4, -0.16)), Rz(3 * s(1, -0.12)) @ Rx(-9 + 1.0 * s(4, -0.22)))
+			b["Head"] = (Rz(3 * s(1, -0.18)) @ Rx(36 + 2 * s(4, -0.28)), None)
 			b["Jaw"] = (Rx(-13 - 5 * s(4, -0.1)), None)
 			ears(Ry(-26 - 3 * br), Ry(26 + 3 * br))
 			tail(Rx(4) @ Ry(2 * sway), Ry(3 * s(1, -0.1)), Ry(4 * s(1, -0.2)))

@@ -2,9 +2,10 @@
 
     /tmp/bvenv/bin/python assets/blender/cheetah.py --preview     # options in zone6_common.py
 
-Built for speed: a small high-domed head with a short muzzle and black tear lines, a slender neck, a deep narrow
-chest, a waist tucked high, shoulder blades above the back, long lean legs and a long tail that flattens to a bushy
-ringed tip. About 4 studs to the ear tips, 7.4 long with the tail.
+A grown animal built for speed: a small low head with a firm brow, small amber eyes, a square muzzle and black tear
+lines, a strong neck carried forward, a deep narrow chest that rises smoothly to the flank, shoulder blades and thighs
+that show, long lean legs and a long tail that flattens to a bushy ringed tip. About 3.6 studs to the ear tips, 7.5
+long with the tail.
 
 Clips (24 fps): Idle 72 (alert scanning), Walk 24 (light, shoulders high, head low), Run 11 and Flee 10 (rotary
 gallop, both suspensions, the spine coils and unfolds), Graze 96 (crouched, lapping), Startle 33 (arched hop to
@@ -32,7 +33,7 @@ from zone9_common import Zone9Animal  # noqa: E402
 LEG_X = 0.31
 FRONT = dict(top=(0.95, 2.35), joint=(0.69, 1.45), foot=(0.9, 0.25), ground=1.02)
 BACK = dict(top=(-1.05, 2.35), joint=(-1.62, 0.98), foot=(-1.36, 0.25), ground=-1.24)
-FACE = np.array([0, 2.2, 3.5])  # the middle of the skull: everything on the head is measured from here
+FACE = np.array([0, 2.32, 3.38])  # the middle of the skull: everything on the head is measured from here
 
 COMMON = dict(coat=rgb(214, 166, 100), back=rgb(194, 142, 78), pale=rgb(246, 235, 214), mark=rgb(42, 32, 29), tear=rgb(30, 23, 22),
 	nose=rgb(44, 33, 33), mouth=rgb(48, 34, 32), ear=rgb(50, 38, 34), inner=rgb(222, 200, 172), mantle=rgb(222, 190, 142),
@@ -52,19 +53,19 @@ class Cheetah(Zone9Animal, BigCat):
 	VOXEL = 0.021
 	TRIS = 5500
 	LO, HI = (-0.85, -4.8, -0.05), (0.85, 3.1, 4.2)
-	SIZE = ((0.9, 1.4), (7.0, 7.8), (3.9, 4.2))
+	SIZE = ((0.9, 1.4), (7.0, 7.8), (3.5, 3.9))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.23, -0.15, 0.2, 0.4
-	SNOUT_Y, SNOUT_MAX = 2.6, 0.35
-	EYE = dict(r=0.066, sink=0.62, origin=(0.045, 2.2, 3.545), aim=(0.5, 0.86, 0.03), gaze=(0.42, 0.9, 0.04))
-	LID = dict(open=38, low=-42, close=34, low_close=16, angry=18)
-	NECK = dict(at=(0, 1.8, 3.12), axis=(0, 0.72, 0.69), reach=1.2)
+	SNOUT_Y, SNOUT_MAX = 2.74, 0.35
+	EYE = dict(r=0.054, sink=0.76, origin=(0.045, 2.36, 3.42), aim=(0.49, 0.87, 0.02), gaze=(0.4, 0.92, 0.0))
+	LID = dict(open=14, low=-31, close=22, low_close=12, angry=14)
+	NECK = dict(at=(0, 1.82, 3.02), axis=(0, 0.83, 0.56), reach=1.2)
 	HEAD_LOOK = (0, -0.1, -0.12, 1.3)
 	COATS = {
 		"Golden": COMMON,
 		"King": dict(COMMON, coat=rgb(228, 190, 130), back=rgb(214, 171, 107), mark=rgb(38, 29, 28), mantle=rgb(150, 122, 92), iris=rgb(188, 116, 40)),
-		"White": dict(COMMON, coat=rgb(233, 221, 200), back=rgb(222, 207, 183), pale=rgb(247, 241, 229), mark=rgb(160, 139, 116), tear=rgb(104, 88, 78),
-			nose=rgb(188, 136, 128), mouth=rgb(120, 98, 90), ear=rgb(160, 144, 128), inner=rgb(236, 212, 200), mantle=rgb(248, 243, 234),
-			tip=rgb(255, 252, 246), iris=rgb(112, 160, 184)),
+		"White": dict(COMMON, coat=rgb(222, 203, 170), back=rgb(205, 181, 143), pale=rgb(246, 239, 226), mark=rgb(120, 96, 76), tear=rgb(88, 70, 60),
+			nose=rgb(188, 136, 128), mouth=rgb(120, 98, 90), ear=rgb(128, 108, 90), inner=rgb(232, 200, 186), mantle=rgb(240, 230, 212),
+			tip=rgb(255, 252, 246), iris=rgb(104, 146, 164)),
 		"Black": dict(COMMON, coat=rgb(84, 68, 57), back=rgb(68, 55, 47), pale=rgb(116, 97, 82), mark=rgb(42, 34, 31), tear=rgb(24, 20, 20),
 			nose=rgb(34, 28, 28), mouth=rgb(28, 22, 22), ear=rgb(40, 34, 33), inner=rgb(116, 98, 90), mantle=rgb(98, 85, 77),
 			tip=rgb(140, 124, 112), iris=rgb(222, 156, 50)),
@@ -97,12 +98,12 @@ class Cheetah(Zone9Animal, BigCat):
 			"Hips": ((0, -1.05, 2.5), (0, -0.3, 2.58), "Root"),
 			"Spine": ((0, -0.3, 2.58), (0, 0.5, 2.58), "Hips"),
 			"Chest": ((0, 0.5, 2.58), (0, 1.25, 2.6), "Spine"),
-			"Neck": ((0, 1.25, 2.6), (0, 1.96, 3.3), "Chest"),
-			"Head": ((0, 1.96, 3.3), (0, 2.85, 3.4), "Neck"),
-			"Jaw": ((0, 2.24, 3.27), (0, 2.68, 3.19), "Head"),
+			"Neck": ((0, 1.25, 2.6), (0, 2.06, 3.18), "Chest"),
+			"Head": ((0, 2.06, 3.18), (0, 2.97, 3.28), "Neck"),
+			"Jaw": ((0, 2.36, 3.15), (0, 2.8, 3.07), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.185, 2.1, 3.68), (sx * 0.27, 2.08, 3.92), "Head")
+			B["Ear" + s] = ((sx * 0.19, 2.2, 3.5), (sx * 0.29, 2.17, 3.67), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
@@ -127,54 +128,55 @@ class Cheetah(Zone9Animal, BigCat):
 		# Greyhound lines: a deep narrow keel, a waist tucked high, a light sloping rump.
 		add("loin", ell((0, -0.35, 2.61), (0.3, 1.15, 0.33)), 0, torso_w, "torso")
 		add("chest", ell((0, 0.72, 2.32), (0.355, 0.84, 0.69), rot_x(-9)), 0.3, torso_w, "torso")
+		add("flank", cone((0, 0.35, 2.13), (0, -0.8, 2.43), 0.33, 0.28), 0.22, torso_w, "torso")
 		add("rump", ell((0, -1.08, 2.56), (0.32, 0.55, 0.4), rot_x(8)), 0.25, torso_w, "torso")
 		for s, sx in SIDES.items():
 			fore = (lambda s: lambda P: {"Chest": np.full(len(P), 0.6), f"LegF{s}_Upper": np.full(len(P), 0.4)})(s)
-			add("shoulder" + s, ell((sx * 0.285, 0.98, 2.3), (0.155, 0.31, 0.52), rot_x(-16)), 0.12, fore, "torso")
-			add("blade" + s, ell((sx * 0.15, 0.82, 2.85), (0.09, 0.32, 0.31), rot_x(8)), 0.11, fore, "torso")
+			add("shoulder" + s, ell((sx * 0.285, 0.98, 2.3), (0.17, 0.3, 0.52), rot_x(-16)), 0.08, fore, "torso")
+			add("blade" + s, ell((sx * 0.17, 0.86, 2.81), (0.095, 0.3, 0.3), rot_x(12)), 0.09, fore, "torso")
 			thigh = (lambda s: lambda P: (lambda w: {"Hips": 1 - w, f"LegB{s}_Upper": w})(0.2 + 0.7 * smoothstep(2.3, 1.55, P[:, 2])))(s)
 			hock = (lambda s: lambda P: (lambda l: {f"LegB{s}_Upper": 1 - l, f"LegB{s}_Lower": l})(0.5 * smoothstep(1.2, 0.98, P[:, 2])))(s)
-			add("haunch" + s, ell((sx * 0.255, -1.08, 2.18), (0.205, 0.45, 0.6), rot_x(14)), 0.24, thigh, "torso")
+			add("haunch" + s, ell((sx * 0.255, -1.08, 2.18), (0.225, 0.44, 0.6), rot_x(14)), 0.15, thigh, "torso")
 			add("knee" + s, ell((sx * 0.295, -0.9, 1.8), (0.14, 0.2, 0.32), rot_x(26)), 0.18, thigh, "leg")
 			add("calf" + s, cone((sx * 0.305, -0.96, 1.68), (sx * LEG_X, -1.57, 1.04), 0.185, 0.088), 0.16, hock, "leg")
 			add("heel" + s, ell((sx * LEG_X, -1.655, 1.01), (0.07, 0.075, 0.1), rot_x(-20)), 0.06, hock, "leg")
 			add("elbow" + s, ell((sx * LEG_X, 0.6, 1.5), (0.085, 0.1, 0.13), rot_x(12)), 0.08,
 				(lambda s: lambda P: {f"LegF{s}_Upper": np.full(len(P), 0.6), f"LegF{s}_Lower": np.full(len(P), 0.4)})(s), "leg")
-		na, nb = (0, 1.2, 2.58), (0, 2.02, 3.36)
+		na, nb = (0, 1.2, 2.58), (0, 2.1, 3.24)
 
 		def neck_w(P):
 			t = seg_t(P, na, nb)
 			wc = np.clip(1 - t / 0.5, 0, 1)
 			wh = np.clip((t - 0.72) / 0.28, 0, 1) * 0.6
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(na, nb, 0.36, 0.215), 0.22, neck_w, "torso")
+		add("neck", cone(na, nb, 0.4, 0.25), 0.22, neck_w, "torso")
 		# The mane: one low smooth ridge from the nape over the withers. The paint does the rest.
-		add("mane", cone((0, 1.66, 3.2), (0, 1.1, 2.94), 0.11, 0.11), 0.16, neck_w, "torso")
+		add("mane", cone((0, 1.66, 3.13), (0, 1.1, 2.94), 0.12, 0.11), 0.16, neck_w, "torso")
 		add("withers", cone((0, 1.1, 2.94), (0, 0.45, 2.87), 0.11, 0.08), 0.16, torso_w, "torso")
 
 		at = lambda x, y, z: (x, FACE[1] + y, FACE[2] + z)
 
 		def head_w(P):
-			j = smoothstep(FACE[2] - 0.235, FACE[2] - 0.27, P[:, 2]) * smoothstep(2.27, 2.45, P[:, 1])
+			j = smoothstep(FACE[2] - 0.245, FACE[2] - 0.285, P[:, 2]) * smoothstep(FACE[1] + 0.07, FACE[1] + 0.25, P[:, 1])
 			return {"Head": 1 - j, "Jaw": j}
-		# Head: small and round, the forehead high over a short muzzle.
-		add("skull", ell(at(0, -0.01, 0.0), (0.285, 0.33, 0.265)), 0.1, head_w, "head")
-		add("dome", ell(at(0, 0.1, 0.085), (0.19, 0.2, 0.185)), 0.1, head_w, "head")
-		add("bridge", cone(at(0, 0.2, 0.03), at(0, 0.46, -0.105), 0.125, 0.07), 0.1, head_w, "head")
-		add("snout", cone(at(0, 0.15, -0.12), at(0, 0.4, -0.17), 0.19, 0.125), 0.1, head_w, "head")
+		# Head: a long low skull, a firm brow over the eyes, a straight nose and a solid square muzzle.
+		add("skull", ell(at(0, -0.02, -0.01), (0.275, 0.35, 0.235)), 0.1, head_w, "head")
+		add("dome", ell(at(0, 0.1, 0.05), (0.18, 0.22, 0.15)), 0.1, head_w, "head")
+		add("bridge", cone(at(0, 0.2, 0.0), at(0, 0.5, -0.095), 0.12, 0.078), 0.1, head_w, "head")
+		add("snout", cone(at(0, 0.15, -0.12), at(0, 0.42, -0.165), 0.19, 0.135), 0.1, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ell(at(sx * 0.17, 0.09, -0.09), (0.12, 0.19, 0.145)), 0.1, head_w, "head")
-			add("jowl" + s, cone(at(sx * 0.13, 0.0, -0.2), at(sx * 0.055, 0.38, -0.285), 0.105, 0.06), 0.09, head_w, "head")
-			add("brow" + s, cone(at(sx * 0.075, 0.285, 0.115), at(sx * 0.18, 0.215, 0.11), 0.04, 0.035), 0.07, const_w(Head=1), "head")
-			add("pad" + s, ell(at(sx * 0.072, 0.44, -0.165), (0.098, 0.135, 0.088), rot_x(-6)), 0.045, head_w, "muzzle")
-		add("nose", ell(at(0, 0.555, -0.09), (0.062, 0.038, 0.042), rot_x(-20)), 0.025, const_w(Head=1), "nose")
-		add("chin", ell(at(0, 0.44, -0.29), (0.09, 0.105, 0.058)), 0.035, head_w, "muzzle")
-		for s, sx in SIDES.items():  # small, round, set low and wide
-			a, b = at(sx * 0.19, -0.1, 0.18), at(sx * 0.255, -0.11, 0.36)
+			add("cheek" + s, ell(at(sx * 0.175, 0.07, -0.1), (0.12, 0.2, 0.14)), 0.1, head_w, "head")
+			add("jowl" + s, cone(at(sx * 0.135, 0.0, -0.2), at(sx * 0.065, 0.4, -0.28), 0.11, 0.07), 0.09, head_w, "head")
+			add("brow" + s, cone(at(sx * 0.07, 0.325, 0.085), at(sx * 0.2, 0.2, 0.1), 0.045, 0.045), 0.05, const_w(Head=1), "head")
+			add("pad" + s, ell(at(sx * 0.078, 0.46, -0.165), (0.1, 0.14, 0.092), rot_x(-6)), 0.045, head_w, "muzzle")
+		add("nose", ell(at(0, 0.578, -0.092), (0.08, 0.04, 0.046), rot_x(-20)), 0.025, const_w(Head=1), "nose")
+		add("chin", ell(at(0, 0.455, -0.285), (0.1, 0.115, 0.064)), 0.035, head_w, "muzzle")
+		for s, sx in SIDES.items():  # small, set low at the sides
+			a, b = at(sx * 0.19, -0.12, 0.12), at(sx * 0.29, -0.14, 0.28)
 			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.4, seg_t(P, a, b))))(a, b, "Ear" + s)
-			turn = rot_z(-sx * 26) @ rot_y(sx * 30)
-			c, h = at(sx * 0.222, -0.1, 0.262), at(sx * 0.252, -0.035, 0.272)
-			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.103, 0.06, 0.108), t), -sd_ellipsoid(P, h, (0.074, 0.066, 0.08), t)))(c, h, turn),
+			turn = rot_z(-sx * 26) @ rot_y(sx * 42)
+			c, h = at(sx * 0.232, -0.12, 0.185), at(sx * 0.262, -0.062, 0.195)
+			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.09, 0.058, 0.098), t), -sd_ellipsoid(P, h, (0.062, 0.06, 0.07), t)))(c, h, turn),
 				0.03, w, "ear")
 		pts, rad, _ = self.tail()
 
@@ -211,7 +213,7 @@ class Cheetah(Zone9Animal, BigCat):
 		return out
 
 	def uv_scale(self, c):
-		return 2.2 if c[1] > 1.95 and c[2] > 3.05 else 1.35 if c[1] > 1.2 and c[2] > 2.7 else 1.0
+		return 2.2 if c[1] > 2.07 and c[2] > 2.95 else 1.35 if c[1] > 1.2 and c[2] > 2.7 else 1.0
 
 	# -- coat --
 	def coat_detail(self, P, N, region):
@@ -238,7 +240,7 @@ class Cheetah(Zone9Animal, BigCat):
 		s = np.where(tail, self.tail_s(P), 0)
 		leg = np.isin(region, ["leg", "paw"])
 		q = P - FACE
-		face = head & (y > 1.95)
+		face = head & (y > 2.07)
 		low = smoothstep(2.3, 1.2, z) * ~tail * ~head
 		top = smoothstep(2.35, 2.85, z)
 		gap = 0.225 - 0.045 * top - 0.075 * low
@@ -331,29 +333,29 @@ class Cheetah(Zone9Animal, BigCat):
 		for sx in (-1, 1):
 			pale = np.maximum(pale, head * on((sx * 0.085, 0.46, -0.17), (0.13, 0.19, 0.095), 0.2))
 			pale = np.maximum(pale, 0.7 * skull * on((sx * 0.15, 0.27, 0.13), (0.07, 0.12, 0.03), 0.5))
-			pale = np.maximum(pale, 0.6 * skull * on((sx * 0.19, 0.24, -0.09), (0.1, 0.13, 0.075), 0.7))
+			pale = np.maximum(pale, 0.6 * head * on((sx * 0.19, 0.24, -0.09), (0.1, 0.13, 0.075), 0.7))
 		col = mix(col, C["pale"], pale)
 		# The mane: longer, paler, smoky hair on the nape and withers.
-		mane = smoothstep(0.24, 0.08, ax + 0.05 * strands) * smoothstep(0.15, 0.5, nz) * smoothstep(0.35, 0.8, y) * smoothstep(2.03, 1.9, y) * ~is_leg * ~head
+		mane = smoothstep(0.24, 0.08, ax + 0.05 * strands) * smoothstep(0.15, 0.5, nz) * smoothstep(0.35, 0.8, y) * smoothstep(2.13, 2.0, y) * ~is_leg * ~head
 		col = mix(col, C["mantle"], 0.75 * mane)
 		dark = self.spots(P, N, region, variant == "King")
 		col = mix(col, C["mark"], dark * (1 - 0.55 * mane * (variant != "King")) * (0.96 + 0.04 * strands))
 		col = mix(col, C["tip"], tail * smoothstep(0.93, 0.945, np.where(tail, self.tail_s(P), 0) + 0.012 * strands))
 		col[lid] = C["coat"]
 		# Ears: dark backs with a tawny rim, soft pale inside.
-		c = np.stack([ax - 0.222, q[:, 1] + 0.1, q[:, 2] - 0.262], 1)
+		c = np.stack([ax - 0.232, q[:, 1] + 0.12, q[:, 2] - 0.185], 1)
 		inside = smoothstep(0.0, 0.35, N[:, 1] + 0.35 * N[:, 0] * np.sign(x))
-		ec = mix(np.tile(C["ear"], (len(P), 1)), C["coat"], np.maximum(smoothstep(0.085, 0.1, _len(c)), smoothstep(-0.02, -0.08, c[:, 2])))
+		ec = mix(np.tile(C["ear"], (len(P), 1)), C["coat"], np.maximum(smoothstep(0.074, 0.088, _len(c)), smoothstep(-0.02, -0.08, c[:, 2])))
 		ec = mix(ec, mix(C["ear"] * 1.25, C["inner"], smoothstep(0.015, 0.08, _len(c + np.array([-0.01, 0, 0.03])))), 0.92 * inside)
 		col = np.where((region == "ear")[:, None], ec, col)
 		# Nose, the split under it, the mouth and rows of whisker dots.
-		nose = head * on((0, 0.58, -0.088), (0.066, 0.052, 0.045), 0.1)
+		nose = head * on((0, 0.603, -0.09), (0.084, 0.055, 0.049), 0.1)
 		col = mix(col, C["nose"], nose)
 		for sx in (-1, 1):
-			col = mix(col, C["nose"] * 0.35, on((sx * 0.033, 0.6, -0.1), (0.016, 0.04, 0.011)) * nose)
-		line = smoothstep(0.011, 0.004, ax) * (q[:, 1] > 0.5) * (q[:, 2] < -0.105) * (q[:, 2] > -0.24)
-		mz = -0.243 + 0.03 * smoothstep(0.38, 0.22, q[:, 1])
-		line = np.maximum(line, smoothstep(0.015, 0.005, np.abs(q[:, 2] - mz)) * smoothstep(0.215, 0.25, q[:, 1]))
+			col = mix(col, C["nose"] * 0.35, on((sx * 0.042, 0.62, -0.1), (0.019, 0.04, 0.012)) * nose)
+		line = smoothstep(0.011, 0.004, ax) * (q[:, 1] > 0.5) * (q[:, 2] < -0.105) * (q[:, 2] > -0.235)
+		mz = -0.236 - 0.015 * smoothstep(0.0, 0.1, ax) - 0.023 * smoothstep(0.42, 0.24, q[:, 1])  # level, the corners a touch down
+		line = np.maximum(line, smoothstep(0.0115, 0.004, np.abs(q[:, 2] - mz)) * smoothstep(0.215, 0.25, q[:, 1]))
 		col = mix(col, C["mouth"], 0.88 * line * np.isin(region, ["muzzle", "head"]))
 		for sx in (-1, 1):
 			for dy, dz in ((0.03, 0.012), (-0.015, 0.02), (-0.06, 0.026), (0.02, -0.018), (-0.03, -0.014), (-0.075, -0.008)):
@@ -362,13 +364,16 @@ class Cheetah(Zone9Animal, BigCat):
 		# Eye liner, and the tear line: from the inner corner down beside the nose, then curving out to the corner of the mouth.
 		for e in self.eyes.values():
 			c, sx = e["c"], e["sx"]
-			col = mix(col, C["tear"], 0.95 * soft(c, (0.082, 0.085, 0.078), 0.1) * head * ~lid)
-			keys = [(0.31, 0.03), (0.34, -0.035), (0.345, -0.095), (0.31, -0.155), (0.265, -0.218)]
+			v = P - c  # almond: long towards both corners, thin above and below
+			rim = np.sqrt((v @ e["s"] / 0.078) ** 2 + (v @ e["u"] / 0.05) ** 2 + (v @ e["f"] / 0.1) ** 2)
+			col = mix(col, C["tear"], 0.95 * smoothstep(1.08, 0.94, rim) * head * ~lid)
 			way = []
-			for u in np.linspace(0, 4, 25):
+			i = c + e["r"] * 1.1 * (-sx * np.sign(e["s"][0]) * e["s"]) - FACE  # the inner corner of the eye
+			keys = [(i[1], i[2]), (i[1] + 0.03, i[2] - 0.06), (i[1] + 0.02, i[2] - 0.13), (i[1] - 0.025, i[2] - 0.2), (0.262, -0.272)]
+			for u in np.linspace(0, 4, 41):
 				py, pz = (spline(u, [(i, k[j]) for i, k in enumerate(keys)]) for j in (0, 1))
 				way.append(self.march(FACE + np.array([0, py - 0.03, pz]), (sx, 0.2, 0)))
-			d = np.min([_len(P - w) - 0.022 + 0.0002 * i for i, w in enumerate(way)], 0)
+			d = sd_polyline(P, np.array(way), np.linspace(0.017, 0.01, len(way)))[0]
 			col = mix(col, C["tear"], 0.96 * smoothstep(0.006, -0.005, d) * np.isin(region, ["head", "muzzle"]) * ~lid)
 		# Toes.
 		for g in (FRONT["ground"], BACK["ground"]):
@@ -376,11 +381,11 @@ class Cheetah(Zone9Animal, BigCat):
 				gap = smoothstep(0.012, 0.004, np.abs(ax - LEG_X - i * 0.072)) * smoothstep(g + 0.1, g + 0.15, y) * smoothstep(g + 0.4, g + 0.35, y)
 				col = mix(col, col * 0.5, gap * (region == "paw") * (z < 0.18))
 		light = 0.96 + 0.08 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
-		shade = np.where(lid, 0.05, np.where(region == "ear", 0.15, 0.4)) * crease
+		shade = np.where(lid, 0.05, np.where(region == "ear", 0.15, np.where(head, 0.4, 0.55))) * crease
 		return col * (light * (1 + 0.1 * strands * (1 - nose)) * (1 - shade))[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=23, ring=62, lid=0.7)
+		return dict(iris=self.COATS[variant]["iris"], pupil=23, ring=62, lid=0.82)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -411,8 +416,8 @@ class Cheetah(Zone9Animal, BigCat):
 			b["Hips"] = (Rz(4 * s(1, 0.05)) @ Ry(3 * s(1)), v(0, 0, -0.1 + 0.025 * s(2, 0.1)))
 			b["Spine"] = (Rz(-4 * s(1, 0.05)) @ Ry(-1.5 * s(1)) @ Rx(-1), None)
 			b["Chest"] = (Rz(-4 * s(1, 0.1)) @ Ry(-5 * s(1, 0.25)), v(0, 0, 0.03 + 0.03 * s(2, 0.35)))
-			b["Neck"] = (Rz(3.5 * s(1, 0.1)) @ Rx(-31 + 2.5 * s(2, 0.1)), None)
-			b["Head"] = (Rz(1.5 * s(1, 0.1)) @ Rx(27 - 2 * s(2, 0.1)), None)
+			b["Neck"] = (Rz(3.5 * s(1, 0.1)) @ Rx(-22 + 2.5 * s(2, 0.1)), None)
+			b["Head"] = (Rz(1.5 * s(1, 0.1)) @ Rx(18 - 2 * s(2, 0.1)), None)
 			ears(Rx(4 * s(2, 0.3)))
 			tail(Rz(7 * s(1, 0.4)), Rz(9 * s(1, 0.28)), Rz(12 * s(1, 0.16)), Rz(15 * s(1, 0.04)) @ Rx(-10))
 		elif clip in ("Run", "Flee"):
@@ -423,8 +428,8 @@ class Cheetah(Zone9Animal, BigCat):
 			b["Spine"] = (Rx(A * (-4 - 17 * coil)), v(0, -A * 0.08 * coil, 0))
 			b["Chest"] = (Rx(A * (-1 - 13 * coil)), v(0, -A * 0.08 * coil, 0))
 			# The head stays level and steady on the prey.
-			b["Neck"] = (Rx(-20 + A * 8 * coil), None)
-			b["Head"] = (Rx(20 + A * 6 * coil), None)
+			b["Neck"] = (Rx(-11 + A * 8 * coil), None)
+			b["Head"] = (Rx(11 + A * 6 * coil), None)
 			b["Jaw"] = (Rx(-9 - 4 * c(0.3) if fast else -3), None)
 			ears(Rx(48 + 6 * s(2)) if fast else Rx(20 + 8 * c(0.4)))
 			w = 1.0 if fast else 0.7
@@ -436,8 +441,8 @@ class Cheetah(Zone9Animal, BigCat):
 			b["Hips"] = (Rx(-9), v(0, 0.05, -0.12))
 			b["Spine"] = (Rx(-9 + 0.5 * s(3)), None)
 			b["Chest"] = (Rx(-6 + 0.5 * s(3)), v(0, 0, -0.4))
-			b["Neck"] = (Rz(8 * s(1)) @ Rx(-60 + 1.5 * s(2)), v(0, 0.04, -0.08))
-			b["Head"] = (Rz(6 * s(1, 0.12)) @ Rx(38 + 2 * lap), None)
+			b["Neck"] = (Rz(8 * s(1)) @ Rx(-49.5 + 1.5 * s(2)), v(0, 0.04, -0.08))
+			b["Head"] = (Rz(6 * s(1, 0.12)) @ Rx(30 + 2 * lap), None)
 			b["Jaw"] = (Rx(-6 - 5 * s(12, 0.2)), None)
 			ears(Rx(-6 - 16 * pulse(t, 0.42, 0.05)) @ Rz(12 * pulse(t, 0.42, 0.05)), Rx(-6 - 16 * pulse(t, 0.8, 0.05)))
 			tail(Rz(5 * s(1)) @ Rx(6), Rz(8 * s(1, -0.1)), Rz(13 * s(2, -0.2)), Rz(20 * s(2, -0.35)) @ Rx(-12))
@@ -476,8 +481,8 @@ class Cheetah(Zone9Animal, BigCat):
 			b["Hips"] = (Ry(2 * sway) @ Rx(0.5), v(0, 0.03 * sway, -0.16 + 0.008 * br))
 			b["Spine"] = (Rx(-2.5 + 1.5 * br), v(0, 0, 0.022 * br))
 			b["Chest"] = (Rx(-4 + 1.2 * br), v(0, 0, -0.1 + 0.022 * br))
-			b["Neck"] = (Rz(5 * s(1, -0.07)) @ Rx(-50 + 2 * s(2) + 2 * s(10, -0.12)), None)
-			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(30 + 2.5 * s(10, -0.2)), None)
+			b["Neck"] = (Rz(5 * s(1, -0.07)) @ Rx(-41 + 2 * s(2) + 2 * s(10, -0.12)), None)
+			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(21 + 2.5 * s(10, -0.2)), None)
 			b["Jaw"] = (Rx(-18 - 5 * s(10, -0.1)), None)
 			ears(Rx(18 + 2 * br) @ Ry(-12), Rx(18 + 2 * br) @ Ry(12))
 			tail(Rx(14 + 2 * sway), Rx(6), Rz(5 * sway) @ Rx(-6), Rz(8 * s(1, -0.1)) @ Rx(-20))

@@ -2,10 +2,10 @@
 
     /tmp/bvenv/bin/python assets/blender/elephant.py --preview     # options in zone6_common.py
 
-The biggest animal of the savannah, with the real one's landmarks: a saddle back that is highest over the shoulders and
-hips, a sloping rump, a heavy belly, a domed head with sunken temples, brow ridges and cheekbones, ears shaped like
+The biggest animal of the savannah, with the real one's landmarks: a saddle back, highest over the shoulders and rising
+again to the hips, a sloping rump, a heavy belly, a domed head with sunken temples, brow ridges and cheekbones, ears shaped like
 the African continent, tusks out of lip sheaths, a ringed trunk with two finger tips, and pillar legs on cushion feet.
-About 8.4 studs at the shoulder, 9.3 at the top and 11.7 from the tusks to the tail. The wrinkles are painted from a height field
+An adult bull: 8.9 studs at the shoulder, 9.2 at the crown and 12.5 from the tusks to the tail. The wrinkles are painted from a height field
 (skin_height) as small lights and shadows. Extra bones: Jaw, Trunk1 to Trunk4 (a chain under Head) and EarL2, EarR2
 (the outer half of each ear).
 
@@ -13,7 +13,7 @@ Clips (24 fps): Idle 72 (ears fanning, trunk swaying), Walk 36 (the lateral four
 Flee 16 (faster ambles: a foot is always down, the body rolls; Flee charges with the ears wide and the trunk up),
 Graze 120 (the trunk curls round the grass and lifts it to the mouth), Startle 36 (a small rear and a trumpet),
 Struggle 30 (swinging the head, stamping, tugging back), Exhausted 72 (the trunk limp on the ground), Squint 48.
-Ground speeds in studs a second: Walk 2.76, Run 7.93, Flee 12.60.
+Ground speeds in studs a second: Walk 2.95, Run 8.46, Flee 13.50.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+from contextlib import contextmanager
 
 import bpy  # first: it brings bmesh and mathutils
 import bmesh
@@ -33,54 +34,69 @@ from zone6_common import (BODY, OUT_ANIMALS, OUT_PREV, SIDES, TAU, Part, Rx, Ry,
 	main, mix, noise3, pulse, render, render_setup, rgb, rot_x, sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smoothstep, spline)
 from zone9_common import Zone9Animal  # noqa: E402
 
-LEG_X = 1.12
+LEG_X = 1.3
 # Both joints bend forward: an elephant's wrist and its low, human-like knee.
-FRONT = dict(top=(1.35, 5.9), joint=(1.85, 3.05), foot=(1.6, 0.75), ground=1.65)
-BACK = dict(top=(-2.7, 5.9), joint=(-2.2, 3.25), foot=(-2.75, 0.75), ground=-2.7)
+FRONT = dict(top=(1.15, 6.3), joint=(1.62, 3.5), foot=(1.37, 0.8), ground=1.42)
+BACK = dict(top=(-3.55, 6.2), joint=(-3.03, 3.6), foot=(-3.6, 0.8), ground=-3.55)
 
 # The body along y: top line, belly line, half width.
-TORSO = [(-3.95, 7.0, 5.6, 0.55), (-3.7, 7.5, 5.0, 1.0), (-3.2, 8.02, 4.5, 1.38), (-2.5, 8.3, 4.1, 1.6), (-1.7, 8.12, 3.72, 1.86), (-0.9, 7.9, 3.58, 1.98),
-	(0.0, 8.05, 3.7, 1.94), (0.9, 8.38, 4.0, 1.72), (1.6, 8.42, 4.35, 1.5), (2.2, 8.25, 4.9, 1.2), (2.6, 8.05, 5.6, 0.85)]
+TORSO = [(-4.85, 6.85, 5.8, 0.65), (-4.6, 7.55, 5.25, 1.25), (-4.05, 8.22, 4.75, 1.72), (-3.4, 8.58, 4.35, 2.0), (-2.5, 8.38, 4.0, 2.25), (-1.5, 8.15, 3.86, 2.38),
+	(-0.5, 8.28, 3.95, 2.32), (0.4, 8.7, 4.12, 2.08), (1.1, 8.9, 4.35, 1.76), (1.8, 8.7, 4.9, 1.36), (2.4, 8.35, 5.8, 0.9)]
 
-TRUNK = [(4.0, 7.45), (4.62, 6.6), (5.0, 5.5), (5.1, 4.35), (5.03, 3.2), (5.03, 2.15), (5.27, 1.35), (5.75, 0.9), (6.1, 0.86)]
-TRUNK_R = [0.98, 0.86, 0.68, 0.55, 0.46, 0.385, 0.33, 0.285, 0.26]
-TRUNK_S = (0.06, 0.32, 0.56, 0.79, 1.0)  # where Trunk1 to Trunk4 start and end
-TAIL = [(-3.85, 7.0), (-4.25, 6.65), (-4.5, 5.9), (-4.58, 5.0), (-4.63, 4.0), (-4.7, 3.3)]
-TAIL_R = [0.3, 0.2, 0.15, 0.12, 0.1, 0.08]
+# The head is modelled in a space of its own, then scaled down by HEAD_SCALE about HEAD_FROM and set at HEAD_AT (y, z).
+HEAD_SCALE = 0.82
+HEAD_FROM, HEAD_AT = (3.2, 8.08), (3.7, 8.2)
+
+TRUNK = [(4.36, 7.68), (4.88, 6.95), (5.18, 5.95), (5.27, 4.8), (5.2, 3.55), (5.13, 2.35), (5.27, 1.4), (5.66, 0.76), (6.02, 0.64)]
+TRUNK_R = [0.84, 0.79, 0.67, 0.58, 0.49, 0.41, 0.34, 0.29, 0.26]
+TRUNK_S = (0.18, 0.39, 0.6, 0.81, 1.0)  # where Trunk1 to Trunk4 start and end
+TIP = TRUNK[-1]
+TAIL = [(-4.6, 7.1), (-4.88, 6.65), (-4.97, 5.9), (-4.97, 5.0), (-4.96, 4.15), (-4.96, 3.5)]
+TAIL_R = [0.32, 0.22, 0.16, 0.13, 0.11, 0.08]
 TAIL_S = (0.0, 0.34, 0.68, 1.0)
-TUSK = [(0.74, 4.6, 6.15), (0.86, 4.95, 5.6), (0.96, 5.4, 5.17), (1.0, 5.95, 4.98), (0.95, 6.45, 5.05), (0.88, 6.8, 5.22)]
-TUSK_R = [0.235, 0.225, 0.2, 0.165, 0.12, 0.06]
+SHEATH = (0.9, 5.1, 6.2)  # where a tusk leaves its lip sheath
+TUSK = [(0.72, 4.8, 6.85), (0.9, 5.1, 6.2), (1.1, 5.42, 5.4), (1.24, 5.95, 4.7), (1.28, 6.6, 4.42), (1.22, 7.05, 4.68), (1.14, 7.3, 5.2)]
+TUSK_R = [0.25, 0.25, 0.24, 0.215, 0.175, 0.125, 0.05]
 
 # An ear lies in its own plane: a runs outwards from the head, b upwards. Outline: the map of Africa.
-EAR_AT = (0.98, 3.05, 7.75)
-EAR_OUT = 50  # degrees the ears are folded back at rest
-EAR_SHAPE = [(-0.35, 0.85), (0.2, 1.35), (0.95, 1.52), (1.75, 1.42), (2.45, 0.98), (2.78, 0.2), (2.62, -0.62), (2.2, -1.35),
-	(1.78, -2.05), (1.38, -2.6), (1.02, -2.62), (0.78, -2.05), (0.56, -1.3), (0.22, -0.85), (-0.35, -0.65)]
+EAR_AT = (0.86, 3.5, 7.62)
+EAR_OUT = 58  # degrees the ears are folded back at rest
+EAR_SHAPE = [(-0.36, 0.68), (0.21, 1.04), (0.98, 1.08), (1.8, 0.86), (2.5, 0.46), (2.84, -0.05), (2.7, -0.69), (2.27, -1.51),
+	(1.83, -2.3), (1.42, -2.91), (1.05, -2.93), (0.8, -2.3), (0.58, -1.46), (0.23, -0.95), (-0.36, -0.73)]
 EAR_THICK = 0.11
 # Veins in the same plane: they fan out from the root and fork.
 EAR_VEINS = [
-	[(0.25, 0.1), (0.8, 0.3), (1.4, 0.65), (2.0, 0.95), (2.45, 0.85)], [(1.1, 0.46), (1.6, 0.4), (2.1, 0.35), (2.6, 0.2)],
-	[(0.25, 0.0), (0.8, -0.15), (1.35, -0.3), (1.9, -0.35), (2.45, -0.4)], [(1.2, -0.26), (1.6, -0.65), (1.95, -0.9), (2.2, -1.2)],
-	[(0.25, -0.1), (0.7, -0.6), (1.05, -1.15), (1.3, -1.75), (1.35, -2.35)], [(0.92, -0.92), (1.35, -1.2), (1.65, -1.6), (1.75, -1.95)],
-	[(0.6, 0.22), (0.9, 0.7), (1.35, 1.1), (1.7, 1.25)], [(1.55, -0.33), (1.9, -0.05), (2.3, 0.0)], [(1.13, -1.35), (1.0, -1.75), (1.05, -2.2)],
+	[(0.26, 0.08), (0.82, 0.24), (1.44, 0.46), (2.06, 0.5), (2.5, 0.3)], [(1.13, 0.37), (1.65, 0.27), (2.16, 0.18), (2.66, 0.0)],
+	[(0.26, 0.0), (0.82, -0.17), (1.39, -0.34), (1.96, -0.39), (2.52, -0.45)], [(1.24, -0.29), (1.65, -0.73), (2.01, -1.01), (2.27, -1.34)],
+	[(0.26, -0.11), (0.72, -0.67), (1.08, -1.29), (1.34, -1.96), (1.39, -2.63)], [(0.95, -1.03), (1.39, -1.34), (1.7, -1.79), (1.8, -2.18)],
+	[(0.62, 0.18), (0.93, 0.5), (1.39, 0.7), (1.75, 0.72)], [(1.6, -0.37), (1.96, -0.06), (2.37, 0.0)], [(1.16, -1.51), (1.03, -1.96), (1.08, -2.46)],
 ]
 
 # Folds of loose skin, side view (y, z), with their depth and half width.
 FOLDS = [
-	(1.0, 0.1, [(0.15, 7.3), (-0.12, 6.6), (-0.2, 5.8), (0.02, 5.0), (0.4, 4.45)]),
-	(0.6, 0.08, [(-0.35, 7.0), (-0.62, 6.3), (-0.62, 5.4), (-0.35, 4.6)]),
-	(0.4, 0.07, [(-0.95, 6.7), (-1.1, 5.9), (-1.0, 5.1)]),
-	(0.9, 0.1, [(-1.75, 6.5), (-1.42, 5.8), (-1.35, 5.1), (-1.6, 4.4)]),
-	(0.6, 0.08, [(-2.1, 5.9), (-1.8, 5.3), (-1.85, 4.7), (-2.1, 4.25)]),
-	(0.5, 0.08, [(0.0, 4.55), (-0.6, 4.35), (-1.3, 4.4)]),
-	(0.5, 0.08, [(-3.35, 6.9), (-3.2, 6.0), (-3.0, 5.2), (-2.95, 4.5)]),
-	(0.8, 0.09, [(1.95, 8.1), (1.9, 7.2), (1.8, 6.3), (1.95, 5.5)]),
-	(0.6, 0.08, [(2.3, 8.0), (2.3, 7.0), (2.25, 6.2)]),
-	(0.6, 0.08, [(0.75, 6.3), (0.95, 5.6), (1.3, 5.1), (1.8, 4.95)]),
-	(0.5, 0.08, [(0.6, 5.4), (0.9, 4.9), (1.4, 4.6), (1.95, 4.6)]),
+	(1.0, 0.1, [(-0.26, 7.75), (-0.57, 7.05), (-0.66, 6.25), (-0.41, 5.45), (0.03, 4.90)]),
+	(0.6, 0.08, [(-0.84, 7.45), (-1.15, 6.75), (-1.15, 5.85), (-0.84, 5.05)]),
+	(0.4, 0.07, [(-1.53, 7.15), (-1.70, 6.35), (-1.59, 5.55)]),
+	(0.9, 0.1, [(-2.45, 6.95), (-2.07, 6.25), (-1.99, 5.55), (-2.28, 4.85)]),
+	(0.6, 0.08, [(-2.86, 6.35), (-2.51, 5.75), (-2.57, 5.15), (-2.86, 4.70)]),
+	(0.5, 0.08, [(-0.43, 5.00), (-1.12, 4.80), (-1.93, 4.85)]),
+	(0.5, 0.08, [(-4.23, 7.35), (-4.07, 6.45), (-3.86, 5.65), (-3.81, 4.95)]),
+	(0.8, 0.09, [(1.79, 8.55), (1.74, 7.65), (1.63, 6.75), (1.79, 5.95)]),
+	(0.6, 0.08, [(2.17, 8.45), (2.17, 7.45), (2.12, 6.65)]),
+	(0.6, 0.08, [(0.43, 6.75), (0.66, 6.05), (1.07, 5.55), (1.63, 5.40)]),
+	(0.5, 0.08, [(0.26, 5.85), (0.61, 5.35), (1.18, 5.05), (1.79, 5.05)]),
 ]
 # Heights of the wrinkles round the legs: elbow, wrist and ankle; knee and ankle.
-RINGS = {"F": (4.5, 4.22, 3.98, 3.42, 3.2, 3.03, 2.84, 2.6, 2.1, 1.6, 1.36, 1.17), "B": (4.3, 3.95, 3.66, 3.46, 3.27, 3.06, 2.82, 2.3, 1.75, 1.5, 1.28, 1.12)}
+RINGS = {"F": (4.87, 4.60, 4.36, 3.81, 3.60, 3.43, 3.21, 2.93, 2.36, 1.78, 1.50, 1.28), "B": (4.68, 4.34, 4.05, 3.86, 3.67, 3.43, 3.16, 2.57, 1.94, 1.66, 1.40, 1.22)}
+
+
+def to_head(P):
+	"""World points in the head's own space."""
+	return (P - np.array([0, *HEAD_AT])) / HEAD_SCALE + np.array([0, *HEAD_FROM])
+
+
+def from_head(x, y, z):
+	return x * HEAD_SCALE, HEAD_AT[0] + (y - HEAD_FROM[0]) * HEAD_SCALE, HEAD_AT[1] + (z - HEAD_FROM[1]) * HEAD_SCALE
 
 
 def smooth_path(pts, rad, n):
@@ -160,15 +176,15 @@ def smax(a, b, k):
 
 def torso_w(P):
 	y = P[:, 1]
-	wh = np.clip((-0.5 - y) / 1.9, 0, 1)
-	wc = np.clip((y + 0.4) / 1.5, 0, 1)
+	wh = np.clip((-1.0 - y) / 2.1, 0, 1)
+	wc = np.clip((y + 0.8) / 1.6, 0, 1)
 	total = np.maximum(wh + wc, 1)
 	w = {"Hips": wh / total, "Chest": wc / total, "Spine": 1 - (wh + wc) / total}
 	# The low flanks give a little with the legs, so the skin folds softly there.
 	for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 		for s, sx in SIDES.items():
 			d = np.abs(y - L["top"][0])
-			q = 0.5 * smoothstep(6.9, 5.0, P[:, 2]) * smoothstep(0.1, 1.0, sx * P[:, 0]) * smoothstep(1.9, 0.5, d) * w[par]
+			q = 0.5 * smoothstep(7.2, 5.4, P[:, 2]) * smoothstep(0.1, 1.1, sx * P[:, 0]) * smoothstep(1.9, 0.5, d) * w[par]
 			w[f"Leg{fb}{s}_Upper"] = q
 	for fb, par in (("F", "Chest"), ("B", "Hips")):
 		w[par] = w[par] - w[f"Leg{fb}L_Upper"] - w[f"Leg{fb}R_Upper"]
@@ -180,23 +196,23 @@ class Elephant(Zone9Animal):
 	VARIANTS = ["Grey", "Brown", "White", "Red"]
 	CLIPS = {"Idle": 72, "Walk": 36, "Run": 20, "Graze": 120, "Startle": 36, "Flee": 16, "Struggle": 30, "Exhausted": 72}
 	GAITS = {
-		"Walk": dict(duty=0.7, exc=2.9, lift=0.5, flex=26, phase={"BL": 0.0, "FL": 0.22, "BR": 0.5, "FR": 0.72}),
-		"Run": dict(duty=0.56, exc=3.7, lift=0.75, flex=36, phase={"BL": 0.0, "FL": 0.2, "BR": 0.5, "FR": 0.7}),
-		"Flee": dict(duty=0.5, exc=4.2, lift=0.95, flex=44, phase={"BL": 0.0, "FL": 0.18, "BR": 0.5, "FR": 0.68}),
+		"Walk": dict(duty=0.7, exc=3.1, lift=0.5, flex=26, phase={"BL": 0.0, "FL": 0.22, "BR": 0.5, "FR": 0.72}),
+		"Run": dict(duty=0.56, exc=3.95, lift=0.75, flex=36, phase={"BL": 0.0, "FL": 0.2, "BR": 0.5, "FR": 0.7}),
+		"Flee": dict(duty=0.5, exc=4.5, lift=0.95, flex=44, phase={"BL": 0.0, "FL": 0.18, "BR": 0.5, "FR": 0.68}),
 	}
 	VOXEL = 0.055
 	TRIS = 5750
 	MAX_TRIS = 6500
-	TEX_RES = 800
-	LO, HI = (-3.7, -5.6, -0.1), (3.7, 7.3, 10.0)
+	TEX_RES = 752
+	LO, HI = (-3.7, -5.7, -0.1), (3.7, 7.9, 10.0)
 	SIZE = ((4.6, 6.5), (10.5, 12.5), (8.8, 9.45))
-	TOE, HEEL, SHIFT_MAX, SOLE = 0.68, -0.68, 0.3, 1.0
-	EYE = dict(r=0.165, sink=0.5, origin=(0.05, 3.98, 7.52), aim=(0.93, 0.37, 0.0), gaze=(0.88, 0.47, 0.02))
-	NECK = dict(at=(0, 2.3, 7.05), axis=(0, 0.95, 0.3), reach=2.6)
+	TOE, HEEL, SHIFT_MAX, SOLE = 0.74, -0.74, 0.3, 1.05
+	EYE = dict(r=0.138, sink=0.5, origin=from_head(0.05, 3.98, 7.52), aim=(0.93, 0.37, 0.0), gaze=(0.88, 0.47, 0.02))
+	NECK = dict(at=(0, 2.7, 7.6), axis=(0, 0.97, 0.25), reach=2.6)
 	LID = dict(Zone9Animal.LID, angry=27, open=42, close=44, low_close=16)
-	SNOUT_Y, SNOUT_MAX = 5.85, 0.3
+	SNOUT_Y, SNOUT_MAX = 5.8, 0.3
 	START_AIR = 0
-	HEAD_LOOK = (0, -0.1, -0.6, 5.6)
+	HEAD_LOOK = (0, 0.1, -0.7, 5.6)
 
 	def __init__(self, voxel_scale=1.0):
 		pts, rad, S = smooth_path(TRUNK, TRUNK_R, 52)
@@ -216,12 +232,12 @@ class Elephant(Zone9Animal):
 			return tuple(float(np.interp(s, path[2], path[0][:, i])) for i in range(3))
 		B = {
 			"Root": ((0, 0, 0), (0, 1.0, 0), None),
-			"Hips": ((0, -2.6, 6.2), (0, -1.0, 6.4), "Root"),
-			"Spine": ((0, -1.0, 6.4), (0, 0.4, 6.5), "Hips"),
-			"Chest": ((0, 0.4, 6.5), (0, 1.6, 6.8), "Spine"),
-			"Neck": ((0, 1.6, 6.8), (0, 2.8, 7.4), "Chest"),
-			"Head": ((0, 2.8, 7.4), (0, 4.4, 7.6), "Neck"),
-			"Jaw": ((0, 3.2, 6.45), (0, 4.1, 5.85), "Head"),
+			"Hips": ((0, -3.4, 6.5), (0, -1.5, 6.7), "Root"),
+			"Spine": ((0, -1.5, 6.7), (0, 0.1, 6.8), "Hips"),
+			"Chest": ((0, 0.1, 6.8), (0, 1.5, 7.1), "Spine"),
+			"Neck": ((0, 1.5, 7.1), (0, 3.1, 7.7), "Chest"),
+			"Head": ((0, 3.1, 7.7), (0, 4.5, 7.85), "Neck"),
+			"Jaw": (from_head(0, 3.2, 6.45), from_head(0, 4.1, 5.85), "Head"),
 		}
 		for s, sx in SIDES.items():
 			p = [tuple(self.ear_point(sx, a, -0.15 * a)) for a in (0.0, 1.25, 2.5)]
@@ -246,9 +262,9 @@ class Elephant(Zone9Animal):
 
 	@staticmethod
 	def ear_bend(a, b):
-		"""The ear is a shallow dish whose rim curls back round the shoulder, with slack waves towards the edge."""
+		"""The ear is a shallow dish whose rim curls back; the lower lobe lies over the shoulder, with slack waves towards the edge."""
 		a = np.maximum(a, 0)
-		return -0.055 * a ** 2 + 0.07 * np.sin(2.6 * b + 0.9 * a) * smoothstep(0.7, 2.4, a) - 0.05 * smoothstep(-1.2, -2.6, b)
+		return -0.03 * a ** 2 + 0.07 * np.sin(2.6 * b + 0.9 * a) * smoothstep(0.7, 2.4, a) + 0.16 * smoothstep(0.5, 1.4, a) + 0.45 * smoothstep(0.3, -1.3, b) * smoothstep(0.5, 1.9, a)
 
 	def ear_point(self, sx, a, b):
 		o, n = self.ear_axes(sx)
@@ -263,7 +279,7 @@ class Elephant(Zone9Animal):
 	def sd_ear(self, P, sx):
 		a, b, h = self.ear_ab(P, sx)
 		d = np.full(len(P), 1.0)
-		near = (a > -1.2) & (a < 3.7) & (b > -3.6) & (b < 2.4) & (np.abs(h) < 1.0)
+		near = (a > -1.2) & (a < 3.7) & (b > -3.9) & (b < 2.4) & (np.abs(h) < 1.0)
 		if near.any():
 			q = np.stack([a, b], 1)[near]
 			r = EAR_THICK * 0.9
@@ -300,15 +316,16 @@ class Elephant(Zone9Animal):
 	def sdf(self, P):
 		"""The parts, with the hollows of the head pressed in: temples, eye sockets, the nostrils between the finger tips."""
 		d = super().sdf(P)
-		near = P[:, 1] > 2.5
+		near = P[:, 1] > 3.0
 		if near.any():
-			q = P[near] * np.array([1, 1, 1])
+			tip = P[near] * (1, 1, 1) - (0, *TIP)
+			tip[:, 0] = np.abs(tip[:, 0])
+			q = to_head(P[near])
 			q[:, 0] = np.abs(q[:, 0])
-			v = d[near]
+			v = d[near] / HEAD_SCALE
 			v = smax(v, -sd_ellipsoid(q, (1.36, 3.82, 8.14), (0.5, 0.52, 0.42)), 0.28)
 			v = smax(v, -sd_ellipsoid(q, (1.2, 4.3, 7.45), (0.24, 0.24, 0.17)), 0.12)
-			v = smax(v, -sd_ellipsoid(q, (0.1, 6.36, 0.88), (0.075, 0.14, 0.09)), 0.04)
-			d[near] = v
+			d[near] = smax(v * HEAD_SCALE, -sd_ellipsoid(tip, (0.1, 0.26, 0.02), (0.075, 0.14, 0.09)), 0.04)
 		return d
 
 	def along(self, path, P):
@@ -325,12 +342,39 @@ class Elephant(Zone9Animal):
 
 	def trunk_w(self, P):
 		s = self.along(self.trunk, P)
-		wh = smoothstep(0.17, 0.02, s)
-		c = [smoothstep(b - 0.165, b + 0.165, s) for b in TRUNK_S[1:4]]
+		wh = smoothstep(0.29, 0.1, s)
+		c = [smoothstep(b - 0.15, b + 0.15, s) for b in TRUNK_S[1:4]]
 		w = {"Head": wh, "Trunk1": 1 - c[0] - wh, "Trunk2": c[0] - c[1], "Trunk3": c[1] - c[2], "Trunk4": c[2]}
 		w = {n: np.maximum(v, 0) for n, v in w.items()}
 		total = sum(w.values())
 		return {n: v / total for n, v in w.items()}
+
+	def ear_w(self, P, s):
+		a = self.ear_ab(P, SIDES[s])[0]
+		w1, w2 = smoothstep(0.0, 0.8, a), smoothstep(0.85, 1.9, a)
+		return {"Head": 1 - w1, "Ear" + s: w1 - w2 * w1, f"Ear{s}2": w1 * w2}
+
+	def skin(self, ob, arm):
+		"""The ears lie close over the shoulders and the tusks along the trunk, but must not move with them."""
+		super().skin(ob, arm)
+		P = np.array([v.co[:] for v in ob.data.vertices])
+		reg = self.regions(P)
+		for i in np.nonzero(self.kind == BODY)[0]:
+			s = "R" if P[i, 0] > 0 else "L"
+			if reg[i] == "tusk":
+				own, k = {"Head": 1.0}, 1.0
+			elif reg[i] == "ear":
+				own = {b: float(w[0]) for b, w in self.ear_w(P[i:i + 1], s).items()}
+				k = float(smoothstep(0.2, 0.7, self.ear_ab(P[i:i + 1], SIDES[s])[0])[0])
+			else:
+				continue
+			old = {ob.vertex_groups[g.group].name: g.weight for g in ob.data.vertices[i].groups}
+			w = {b: old.get(b, 0) * (1 - k) + own.get(b, 0) * k for b in {*old, *own}}
+			w = dict(sorted(((b, v) for b, v in w.items() if v > 0.02), key=lambda q: -q[1])[:4])
+			for b in old:
+				ob.vertex_groups[b].remove([int(i)])
+			for b, v in w.items():
+				ob.vertex_groups[b].add([int(i)], v / sum(w.values()), "REPLACE")
 
 	def parts(self):
 		out = []
@@ -345,40 +389,41 @@ class Elephant(Zone9Animal):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
 		add("barrel", self.sd_torso, 0, torso_w, "torso", 0.2)
 		for s, sx in SIDES.items():
-			add("blade" + s, ell((sx * 1.02, 1.1, 6.55), (0.72, 0.85, 1.55), rot_x(-10)), 0.4, torso_w, "torso", 0.2)
-			add("hip" + s, ell((sx * 0.92, -2.75, 6.9), (0.78, 0.95, 1.15), rot_x(12)), 0.45, torso_w, "torso", 0.2)
-		na, nb = (0, 1.5, 6.95), (0, 3.0, 7.45)
+			add("blade" + s, ell((sx * 1.12, 0.8, 6.9), (0.74, 0.98, 1.65), rot_x(-10)), 0.4, torso_w, "torso", 0.2)
+			add("hip" + s, ell((sx * 1.06, -3.6, 7.2), (0.88, 1.05, 1.2), rot_x(12)), 0.45, torso_w, "torso", 0.2)
+		na, nb = (0, 1.4, 7.3), (0, 3.4, 7.75)
 
 		def neck_w(P):
 			t = seg_t(P, na, nb)
 			wc = np.clip(1 - t / 0.6, 0, 1)
 			wh = np.clip((t - 0.55) / 0.45, 0, 1) * 0.8
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(na, nb, 1.3, 1.08), 0.5, neck_w, "torso")
+		add("neck", cone(na, nb, 1.34, 0.94), 0.5, neck_w, "torso")
 		head = const_w(Head=1)
-		add("skull", ell((0, 3.2, 8.08), (1.12, 1.02, 1.2)), 0.35, head, "head")
-		add("forehead", ell((0, 3.72, 7.72), (0.93, 0.78, 1.42), rot_x(24)), 0.35, head, "head")
+
+		def add_head(name, sdf, k, region):
+			add(name, lambda P: HEAD_SCALE * sdf(to_head(P)), HEAD_SCALE * k, head, region)
+		add_head("skull", ell((0, 3.2, 8.08), (1.12, 1.02, 1.2)), 0.35, "head")
+		add_head("forehead", ell((0, 3.72, 7.72), (0.93, 0.78, 1.42), rot_x(24)), 0.35, "head")
 		for s, sx in SIDES.items():
-			add("jowl" + s, ell((sx * 0.62, 3.3, 6.85), (0.6, 0.78, 0.92)), 0.35, head, "head")
-			add("cheekbone" + s, cone((sx * 1.02, 3.35, 7.12), (sx * 0.72, 4.45, 6.98), 0.3, 0.3), 0.3, head, "head")
-			add("brow" + s, cone((sx * 0.98, 3.72, 7.84), (sx * 0.8, 4.32, 7.76), 0.15, 0.16), 0.25, head, "head")
-			add("sheath" + s, cone((sx * 0.56, 4.15, 7.0), (sx * 0.845, 4.88, 5.78), 0.46, 0.315), 0.2, head, "head")
+			add_head("jowl" + s, ell((sx * 0.62, 3.3, 6.85), (0.6, 0.78, 0.92)), 0.35, "head")
+			add_head("cheekbone" + s, cone((sx * 1.02, 3.35, 7.12), (sx * 0.72, 4.45, 6.98), 0.3, 0.3), 0.3, "head")
+			add_head("brow" + s, cone((sx * 0.98, 3.72, 7.84), (sx * 0.8, 4.32, 7.76), 0.15, 0.16), 0.25, "head")
+			root = from_head(sx * 0.56, 4.1, 7.0)
+			add("sheath" + s, cone(root, (sx * SHEATH[0], *SHEATH[1:]), 0.4, 0.315), 0.18, head, "head")
 
 		add("trunk", lambda P: sd_polyline(P, *self.trunk[:2])[0], 0.35, self.trunk_w, "trunk")
 		tip = const_w(Trunk4=1)
-		add("fingerU", cone((0, 6.12, 0.99), (0, 6.5, 1.0), 0.13, 0.065), 0.08, tip, "trunk")
-		add("fingerL", cone((0, 6.1, 0.72), (0, 6.38, 0.7), 0.12, 0.075), 0.08, tip, "trunk")
-		ja, jb = (0, 3.3, 6.35), (0, 4.12, 5.72)
-		add("lip", cone(ja, jb, 0.5, 0.2), 0.12, lambda P: (lambda w: {"Jaw": w, "Head": 1 - w})(smoothstep(0.0, 0.45, seg_t(P, ja, jb))), "jaw")
+		add("fingerU", cone((0, TIP[0] + 0.02, TIP[1] + 0.13), (0, TIP[0] + 0.4, TIP[1] + 0.14), 0.13, 0.065), 0.08, tip, "trunk")
+		add("fingerL", cone((0, TIP[0], TIP[1] - 0.14), (0, TIP[0] + 0.28, TIP[1] - 0.16), 0.12, 0.075), 0.08, tip, "trunk")
+		ja, jb = from_head(0, 3.3, 6.35), from_head(0, 4.12, 5.72)
+		add("lip", cone(ja, jb, 0.42, 0.17), 0.12, lambda P: (lambda w: {"Jaw": w, "Head": 1 - w})(smoothstep(0.0, 0.45, seg_t(P, ja, jb))), "jaw")
 		for s, sx in SIDES.items():
-			pts = np.array(TUSK) * (sx, 1, 1)
-			add("tusk" + s, (lambda pts: lambda P: sd_polyline(P, pts, np.array(TUSK_R))[0])(pts), 0.02, head, "tusk")
+			q = np.linspace(0, len(TUSK) - 1, 19)
+			pts, rad = (np.array([[spline(u, list(enumerate(c))) for c in zip(*rows)] for u in q]) for rows in (TUSK, [(r,) for r in TUSK_R]))
+			add("tusk" + s, (lambda pts, rad: lambda P: sd_polyline(P, pts, rad)[0])(pts * (sx, 1, 1), rad[:, 0]), 0.02, head, "tusk")
 
-			def ear_w(P, s=s, sx=sx):
-				a = self.ear_ab(P, sx)[0]
-				w1, w2 = smoothstep(-0.15, 0.6, a), smoothstep(0.75, 1.9, a)
-				return {"Head": 1 - w1, "Ear" + s: w1 - w2 * w1, f"Ear{s}2": w1 * w2}
-			add("ear" + s, (lambda sx: lambda P: self.sd_ear(P, sx))(sx), 0.15, ear_w, "ear", 0.05)
+			add("ear" + s, (lambda sx: lambda P: self.sd_ear(P, sx))(sx), 0.1, (lambda s: lambda P: self.ear_w(P, s))(s), "ear", 0.05)
 
 		def tail_w(P):
 			s = self.along(self.tail, P)
@@ -386,8 +431,8 @@ class Elephant(Zone9Animal):
 			wh = np.clip(1 - s / 0.15, 0, 1)
 			return {"Hips": wh, "Tail1": np.maximum(1 - c[0] - wh, 0), "Tail2": c[0] - c[1], "Tail3": c[1]}
 		add("tail", lambda P: sd_polyline(P, *self.tail[:2])[0], 0.3, tail_w, "tail")
-		add("tuft", ell((0, -4.72, 3.1), (0.11, 0.2, 0.6)), 0.1, const_w(Tail3=1), "tuft")
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.86, 0.66, 0.53)), ("B", BACK, "Hips", (1.0, 0.66, 0.5))):
+		add("tuft", ell((0, -4.97, 3.25), (0.12, 0.17, 0.65)), 0.1, const_w(Tail3=1), "tuft")
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.92, 0.75, 0.62)), ("B", BACK, "Hips", (1.15, 0.77, 0.59))):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
 				a, b, c = (x * 0.97, *L["top"]), (x, *L["joint"]), (x, *L["foot"])
@@ -399,16 +444,16 @@ class Elephant(Zone9Animal):
 					return {par: wp, n + "Upper": 1 - wp - wl, n + "Lower": wl}
 				lower_w = chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.3, bottom=0.25)
 				if fb == "F":  # the elbow stands out behind, the wrist is a broad knob in front
-					add("elbow" + s, ell((x, 1.02, 4.55), (0.46, 0.5, 0.62)), 0.35, upper_w, "leg", 0.2)
+					add("elbow" + s, ell((x, 0.72, 5.0), (0.54, 0.55, 0.68)), 0.35, upper_w, "leg", 0.2)
 				else:  # the thigh is a broad slab with a web of skin to the belly, the heel bone shows behind
-					add("thigh" + s, ell((x * 0.98, -2.55, 5.3), (0.74, 1.12, 1.75), rot_x(8)), 0.4, upper_w, "leg", 0.2)
-					add("web" + s, cone((x * 0.95, -1.95, 4.75), (x * 0.95, -1.25, 4.5), 0.42, 0.3), 0.4, upper_w, "leg", 0.2)
+					add("thigh" + s, ell((x * 0.98, -3.4, 5.6), (0.86, 1.25, 1.8), rot_x(8)), 0.4, upper_w, "leg", 0.2)
+					add("web" + s, cone((x * 0.95, -2.7, 5.1), (x * 0.95, -1.95, 4.85), 0.45, 0.32), 0.4, upper_w, "leg", 0.2)
 				add("upper" + fb + s, cone(a, b, r[0], r[1]), 0.35, upper_w, "leg", 0.2)
 				add("lower" + fb + s, cone(b, c, r[1], r[2]), 0.15, lower_w, "leg")
-				add("knob" + fb + s, ell((x, L["joint"][0] + 0.2, L["joint"][1]), (0.52, 0.52, 0.5)) if fb == "F" else ell((x, -2.98, 1.35), (0.36, 0.4, 0.55)), 0.3, lower_w, "leg")
+				add("knob" + fb + s, ell((x, L["joint"][0] + 0.2, L["joint"][1]), (0.6, 0.6, 0.55)) if fb == "F" else ell((x, -3.86, 1.45), (0.42, 0.45, 0.6)), 0.3, lower_w, "leg")
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(1.0, 0.6, P[:, 2])))(n)
 				g = L["ground"]
-				add("foot" + fb + s, cone((x, g - 0.02, 0.85), (x, g + 0.06, 0.3), 0.54, 0.74 if fb == "F" else 0.7), 0.2, w, "foot")
+				add("foot" + fb + s, cone((x, g - 0.02, 0.85), (x, g + 0.06, 0.3), 0.63, 0.82 if fb == "F" else 0.77), 0.2, w, "foot")
 		return out
 
 	def outward(self, P, e=0.02):
@@ -423,7 +468,7 @@ class Elephant(Zone9Animal):
 		bm = bmesh.new()
 		bm.from_mesh(ob.data)
 		bm.verts.ensure_lookup_table()
-		slim = lambda v: v.co.y < -4.4 and abs(v.co.x) < 0.45  # the thin tail is fine as it is
+		slim = lambda v: v.co.y < -4.8 and v.co.z < 5.9 and abs(v.co.x) < 0.45  # the thin tail is fine as it is
 		skin_faces = lambda: [f for f in bm.faces if self.kind[f.verts[0].index] == BODY and not any(slim(v) for v in f.verts)]
 		skin = skin_faces()
 
@@ -623,7 +668,7 @@ class Elephant(Zone9Animal):
 		# The head: rings of fine folds round each eye, crow's feet and lines across the forehead's foot.
 		m = reg["head"] | m
 		for e in self.eyes.values():
-			d = P[m] - e["c"]
+			d = (P[m] - e["c"]) / HEAD_SCALE
 			u, v = d @ e["s"], d @ e["u"]
 			f = np.zeros(m.sum())
 			for i, (wide, high, deep) in enumerate(((0.3, 0.22, 1.0), (0.42, 0.31, 0.7), (0.6, 0.4, 0.5), (0.34, -0.2, 0.9), (0.5, -0.29, 0.65), (0.62, -0.4, 0.5), (0.7, -0.54, 0.35))):
@@ -656,7 +701,11 @@ class Elephant(Zone9Animal):
 			up /= np.maximum(_len(up), 0.3)[:, None]
 			h = self.skin_height(P, reg)
 			slope = self.skin_height(P + 0.028 * up, reg) - self.skin_height(P - 0.028 * up, reg)
-			self.heights[n] = h, slope, self.occlusion(P, N, (0.08, 0.2, 0.45))
+			occ = self.occlusion(P, N, (0.08, 0.2, 0.45))
+			under = ~(reg["ear"] | reg["head"])
+			with self.no_ears():  # the ears move: no shadow of theirs stays on the shoulders
+				occ[under] = self.occlusion(P[under], N[under], (0.08, 0.2, 0.45))
+			self.heights[n] = h, slope, occ
 		h, slope, occ = self.heights[n]
 		broad, blotch = noise3(P * 0.55 + 3), noise3(P * 1.7 + 17)
 		s_trunk = np.where(reg["trunk"], self.along(self.trunk, P), 0)
@@ -688,9 +737,9 @@ class Elephant(Zone9Animal):
 		fre = smoothstep(0.62, 0.74, noise3(P * 5.5 + 40)) * reg["trunk"] * smoothstep(0.3, 0.0, s_trunk) * smoothstep(0.0, 0.6, N[:, 1])
 		col = mix(col, C["bare"], np.maximum(0.3 * fre, 0.6 * reg["trunk"] * smoothstep(0.93, 1.0, s_trunk)))
 		# The mouth and the lips of the tusk sheaths.
-		col = mix(col, C["bare"] * 0.75, 0.75 * reg["jaw"] * smoothstep(0.1, 0.6, nz) * smoothstep(3.5, 3.9, y))
-		gum = np.min([_len(P - np.array([sx * 0.89, 5.04, 5.5])) for sx in (-1, 1)], 0)
-		col = mix(col, C["crack"], 0.75 * reg["head"] * smoothstep(0.4, 0.27, gum))
+		col = mix(col, C["bare"] * 0.75, 0.75 * reg["jaw"] * smoothstep(0.1, 0.6, nz) * smoothstep(3.5, 3.9, to_head(P)[:, 1]))
+		gum = np.min([_len(P - np.array([sx * SHEATH[0], *SHEATH[1:]])) for sx in (-1, 1)], 0)
+		col = mix(col, C["crack"], 0.45 * reg["head"] * smoothstep(0.36, 0.28, gum))
 		# Relief: the wrinkles hold dark, their lower lips catch the light.
 		deep = np.clip(-h, 0, 1.2)
 		col = mix(col, C["crack"], np.clip(0.62 * deep, 0, 0.8))
@@ -698,23 +747,23 @@ class Elephant(Zone9Animal):
 		col = col * (1 - 0.26 * np.clip(slope, -1, 1))[:, None]
 		# Dark damp skin close round the eyes.
 		for e in self.eyes.values():
-			r = _len((P - e["c"]) @ np.stack([e["s"] / 1.25, e["u"], e["f"]], 1))
+			r = _len((P - e["c"]) / HEAD_SCALE @ np.stack([e["s"] / 1.25, e["u"], e["f"]], 1))
 			col = mix(col, C["crack"], 0.6 * smoothstep(0.34, 0.17, r) * on("head", "trunk"))
 		# Two nostrils between the finger tips.
 		for sx in (-1, 1):
-			r = _len((P - np.array([sx * 0.1, 6.27, 0.87])) / np.array([0.09, 0.2, 0.1]))
+			r = _len((P - np.array([sx * 0.1, TIP[0] + 0.17, TIP[1] + 0.01])) / np.array([0.09, 0.2, 0.1]))
 			col = mix(col, C["crack"] * 0.45, reg["trunk"] * smoothstep(1.15, 0.7, r))
 		# Tusks: ivory, stained and lined towards the root.
-		t = smoothstep(5.95, 5.0, y + 0.35 * (noise3(P * np.array([9, 2, 2])) - 0.5))
+		t = smoothstep(6.3, 5.1, y + 0.35 * (noise3(P * np.array([9, 2, 2])) - 0.5))
 		ivory = mix(np.tile(C["tusk"], (n, 1)), C["tusk"] * np.array([0.62, 0.48, 0.33]), 0.9 * t)
 		ivory = ivory * (0.94 + 0.1 * noise3(P * np.array([14, 3, 14])))[:, None]
 		col = np.where(reg["tusk"][:, None], ivory, col)
-		col = mix(col, C["tuft"], np.maximum(reg["tuft"], reg["tail"] * smoothstep(3.95, 3.65, z)))
+		col = mix(col, C["tuft"], np.maximum(reg["tuft"], reg["tail"] * smoothstep(4.15, 3.85, z)))
 		# Toenails: worn, rounded shields with a dark cuticle.
 		for L, nails in ((FRONT, (-64, -32, 0, 32, 64)), (BACK, (-51, -17, 17, 51))):
 			for sx in (-1, 1):
 				g = L["ground"] + 0.05
-				near = reg["foot"] & (np.abs(y - g) < 1.0) & (np.abs(x - sx * LEG_X) < 1.0)
+				near = reg["foot"] & (np.abs(y - g) < 1.1) & (np.abs(x - sx * LEG_X) < 1.1)
 				ang = np.degrees(np.arctan2(x - sx * LEG_X, y - g))
 				for a in nails:
 					u, v = (ang - a) / 12.0, (z - 0.17) / np.where(z > 0.17, 0.25, 0.3)
@@ -724,14 +773,19 @@ class Elephant(Zone9Animal):
 		shade = (0.97 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.1 * smoothstep(0.0, -0.8, nz)) * (1 - 0.42 * occ)
 		return col * shade[:, None]
 
-	def luau(self):
-		"""The noose goes behind the ears, so they don't count when the neck is measured."""
+	@contextmanager
+	def no_ears(self):
 		whole = self.PARTS
 		self.PARTS = [p for p in whole if p.region != "ear"]
 		try:
-			return super().luau()
+			yield
 		finally:
 			self.PARTS = whole
+
+	def luau(self):
+		"""The noose goes behind the ears, so they don't count when the neck is measured."""
+		with self.no_ears():
+			return super().luau()
 
 	# -- pictures: the shared cameras, further back for the raised trunk --
 	def view(self, name):
@@ -763,10 +817,11 @@ class Elephant(Zone9Animal):
 			for i, R in enumerate(rots):
 				b[f"Trunk{i + 1}"] = (R if hasattr(R, "to_4x4") else Rx(R), None)
 
-		def ears(left, right=None, tip=0.0, tip_r=None, lift=0.0):
-			"""Degrees each ear swings out from its rest (- pins it back); tip: the outer half on top of that."""
+		def ears(left, right=None, tip=0.0, tip_r=None, lift=0.0, hang=0.0):
+			"""Degrees each ear swings out from its rest (- pins it back); tip: the outer half on top of that;
+			hang: turns them back upright under a lowered head."""
 			for n, sx, a, c in (("L", -1, left, tip), ("R", 1, left if right is None else right, tip if tip_r is None else tip_r)):
-				b["Ear" + n] = (Rz(sx * a) @ Ry(-sx * lift), None)
+				b["Ear" + n] = (Rx(hang) @ Rz(sx * a) @ Ry(-sx * lift), None)
 				b[f"Ear{n}2"] = (Rz(sx * c), None)
 
 		def tail(*rots):
@@ -780,7 +835,7 @@ class Elephant(Zone9Animal):
 			b["Chest"] = (Rx(0.4 * br), v(0, 0, 0.02 * br))
 			b["Neck"] = (Rz(3 * s(1, -0.05)) @ Rx(-1 + 1.0 * s(2, 0.1)), None)
 			b["Head"] = (Rz(4 * s(1, -0.1)) @ Ry(-2 * s(1, 0.05)) @ Rx(1.2 * s(2, 0.2)), None)
-			ears(11 + 13 * s(2, 0.0), tip=9 * s(2, -0.14))
+			ears(4 + 8 * s(2, 0.0), tip=7 * s(2, -0.14))
 			trunk(Ry(6 * s(1, -0.1)) @ Rx(2 * s(2)), Ry(8 * s(1, -0.2)) @ Rx(3 * s(2, -0.1)), Ry(10 * s(1, -0.3)) @ Rx(-4 + 5 * s(2, -0.2)), Ry(9 * s(1, -0.4)) @ Rx(8 + 14 * s(2, -0.3)))
 			tail(Ry(6 * s(2, 0.1)), Ry(9 * s(2, -0.02)), Ry(13 * s(2, -0.14)))
 		elif clip == "Walk":
@@ -789,7 +844,7 @@ class Elephant(Zone9Animal):
 			b["Chest"] = (Rz(-2.2 * s(1, 0.0)) @ Ry(-2.4 * s(1, 0.8)) @ Rx(0.6 * s(2, 0.3)), v(0, 0, 0.03 * s(2, 0.3)))
 			b["Neck"] = (Rz(1.8 * s(1, 0.0)) @ Rx(-2 + 2.2 * s(2, 0.05)), None)
 			b["Head"] = (Rz(1.5 * s(1, 0.9)) @ Ry(1.6 * s(1, 0.8)) @ Rx(1.5 * s(2, 0.95)), None)
-			ears(7 + 8 * s(2, 0.05), tip=7 * s(2, -0.1))
+			ears(3 + 6 * s(2, 0.05), tip=6 * s(2, -0.1))
 			trunk(Ry(6 * s(1, -0.05)) @ Rx(3 * s(2, 0.0)), Ry(8 * s(1, -0.15)) @ Rx(4 * s(2, -0.1)), Ry(9 * s(1, -0.25)) @ Rx(-3 + 6 * s(2, -0.2)), Ry(9 * s(1, -0.35)) @ Rx(12 + 8 * s(2, -0.3)))
 			tail(Ry(8 * s(1, 0.2)), Ry(10 * s(1, 0.08)), Ry(13 * s(1, -0.04)))
 		elif clip in ("Run", "Flee"):
@@ -816,14 +871,14 @@ class Elephant(Zone9Animal):
 			chew = pulse(t, 0.72, 0.16) * math.sin(TAU * 10 * t)
 			side = q((0, 0), (22, 5), (44, 2), (68, 0), (95, -2))
 			b["Chest"] = (Rx(-2 + 0.4 * s(2)), v(0, 0, -0.05))
-			b["Neck"] = (Rz(0.6 * side) @ Rx(q((0, -5), (24, -8), (44, -7), (68, -1), (90, -2))), None)
-			b["Head"] = (Rz(0.6 * side) @ Rx(q((0, -4), (24, -7), (44, -6), (68, 4), (90, 1)) + chew), None)
+			b["Neck"] = (Rz(0.6 * side) @ Rx(q((0, -3), (24, -5), (44, -4), (68, 0), (90, -1))), None)
+			b["Head"] = (Rz(0.6 * side) @ Rx(q((0, -2), (24, -4), (44, -3), (68, 4), (90, 1)) + chew), None)
 			b["Jaw"] = (Rx(q((0, 0), (52, 0), (66, -20), (74, -6), (92, -3), (104, 0)) - 4 * abs(chew)), None)
 			at = (0, 24, 44, 56, 68, 84, 102)
 			pitch = lambda *deg: Rx(q(*zip(at, deg)))
-			trunk(pitch(11, 23, 35, 62, 84, 84, 62) @ Ry(side), pitch(-9, 2, 13, -10, -56, -56, -17) @ Ry(side),
-				pitch(9, 2, -38, -72, -78, -78, -60), pitch(13, -2, -72, -74, -76, -76, -46))
-			ears(9 + 11 * s(3), tip=8 * s(3, -0.14))
+			trunk(pitch(11, 23, 32, 56, 76, 76, 50) @ Ry(side), pitch(-9, 2, 10, -20, -74, -74, -24) @ Ry(side),
+				pitch(9, 2, -38, -74, -90, -90, -60), pitch(13, -2, -70, -76, -86, -86, -46))
+			ears(4 + 8 * s(3), tip=7 * s(3, -0.14))
 			tail(Ry(7 * s(3, 0.1)), Ry(10 * s(3, -0.02)), Ry(14 * s(3, -0.14)))
 		elif clip == "Startle":
 			q = lambda *p: spline(f, p)
@@ -864,10 +919,10 @@ class Elephant(Zone9Animal):
 			b["Hips"] = (Ry(1.6 * sway) @ Rx(0.5), v(0.09 * sway, 0, -0.16 + 0.03 * br))
 			b["Spine"] = (Rx(-1.5 + 1.2 * br), v(0, 0, 0.05 * br))
 			b["Chest"] = (Rx(-2.5 + 1.1 * br), v(0, 0, -0.06 + 0.05 * br))
-			b["Neck"] = (Rz(2 * s(1, -0.07)) @ Rx(-20 + 1.3 * s(3, -0.12)), None)
-			b["Head"] = (Rz(2 * s(1, -0.16)) @ Ry(2 * sway) @ Rx(-13 + 1.3 * s(3, -0.2)), None)
+			b["Neck"] = (Rz(2 * s(1, -0.07)) @ Rx(-13 + 1.3 * s(3, -0.12)), None)
+			b["Head"] = (Rz(2 * s(1, -0.16)) @ Ry(2 * sway) @ Rx(-9 + 1.3 * s(3, -0.2)), None)
 			b["Jaw"] = (Rx(-13 - 4 * s(3, -0.1)), None)
-			ears(2 + 3 * s(3, -0.1), tip=-4 + 2 * s(3, -0.2), lift=-7)
+			ears(7 + 3 * s(3, -0.1), tip=1 + 2 * s(3, -0.2), lift=-1, hang=20)
 			trunk(Rx(10), Rx(3) @ Ry(2 * sway), Rx(74), Rx(-14) @ Rz(6 * sway))
 			tail(Ry(3 * sway), Ry(4 * s(1, -0.1)), Ry(6 * s(1, -0.2)))
 		return b
@@ -875,7 +930,9 @@ class Elephant(Zone9Animal):
 	def trunk_gap(self, basis):
 		"""How high the lowest point of the posed trunk is above the ground."""
 		P = self.rig.fk(basis)
-		pts, rad, _ = self.trunk
+		# The two finger tips reach past the end of the path.
+		pts = np.concatenate([self.trunk[0], [(0, TIP[0] + 0.4, TIP[1] + 0.14), (0, TIP[0] + 0.28, TIP[1] - 0.16)]])
+		rad = np.append(self.trunk[1], (0.07, 0.08))
 		z = np.zeros(len(pts))
 		for bone, w in self.trunk_w(pts).items():
 			M = np.array(P[bone] @ self.rig.rest[bone].inverted())

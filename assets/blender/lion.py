@@ -3,11 +3,12 @@
     /tmp/bvenv/bin/python assets/blender/lion.py --preview                  # both bodies, all variants
     /tmp/bvenv/bin/python assets/blender/lion.py --draft --variant Lioness  # quick look at her (or Golden, White...)
 
-Built on the big cat's skeleton, body and paws (big_cat.py) with a lion's own long square head, a heavy forehand, a
-mane and a tufted tail. The mane is one solid mass with layered locks combed over it (see locks). The mouth is
-modelled open, with a tongue and canines, then folded shut for the rest pose (see sdf and skin), so it is closed unless
-a clip opens the jaw. The lioness is a second body: same bones, rest pose and clips, no mane, a lighter frame.
-She is exported as Lion_Lioness.glb and plays the Lion_* clip files. About 9 studs long and 5 tall (she is 4.6).
+On the big cats' bones and foot work (big_cat.py), with a lion's own adult proportions: a head under a quarter of the
+body's length, a neck carried low and forward, a chest half as deep as the withers are high, elbows, wrists and hocks.
+The mane is one solid mass with layered locks combed over it (see locks). The mouth is modelled open, with a tongue and
+canines, then folded shut for the rest pose (see sdf and skin), so it is closed unless a clip opens the jaw.
+The lioness is a second body: same bones, rest pose and clips, no mane, a lighter frame. She is exported as
+Lion_Lioness.glb and plays the Lion_* clip files. About 9.2 studs long and 5.1 tall (she is 4.5).
 
 Clips (24 fps): Idle 72 (slow proud look round), Walk 28 (shoulders rolling, head level), Run 15 (heavy bounding
 gallop), Graze 96 (crouched, sniffing and lapping), Startle 36 (flinch and hop, then a big roar), Flee 13,
@@ -27,15 +28,20 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
-from big_cat import BACK, FRONT, LEG_X, BigCat  # noqa: E402
-from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mix, pulse, rgb, rot_x, rot_y, rot_z, sd_ellipsoid,  # noqa: E402
+from big_cat import TAIL_S, BigCat, torso_w  # noqa: E402
+from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, mix, pulse, rgb, rot_x, rot_y, rot_z, sd_ellipsoid,  # noqa: E402
 	sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
 from zone9_common import Zone9Animal  # noqa: E402
 
-NECK_A, NECK_B = np.array((0, 1.25, 2.45)), np.array((0, 1.98, 3.08))  # the neck's centre line
-TAIL = [(-1.62, 2.44), (-1.98, 2.36), (-2.32, 2.05), (-2.58, 1.62), (-2.88, 1.24), (-3.25, 1.06), (-3.62, 1.12), (-3.9, 1.34)]
-# The head is drawn in its own units (the big cat's): HEAD_S times larger here, and carried higher.
-HEAD_S, HEAD_FROM, HEAD_TO = 1.15, np.array((0, 2.0, 2.92)), np.array((0, 2.0, 3.12))
+# All in design units (K studs each): the withers are 3.0 high, the chest reaches half way down, the trunk is 3.5 long.
+LEG_X = 0.41
+FRONT = dict(top=(1.0, 2.35), joint=(0.62, 1.5), foot=(0.9, 0.3), ground=1.02)  # shoulder, elbow, ankle
+BACK = dict(top=(-1.2, 2.32), joint=(-1.92, 1.0), foot=(-1.68, 0.28), ground=-1.54)  # hip, hock, ankle
+NECK_A, NECK_B = np.array((0, 1.3, 2.5)), np.array((0, 2.08, 2.95))  # the neck's centre line: low and forward
+TAIL = [(-1.78, 2.6), (-2.06, 2.5), (-2.3, 2.15), (-2.46, 1.7), (-2.62, 1.25), (-2.88, 0.9), (-3.22, 0.78), (-3.5, 0.92)]
+# The head is drawn in its own units (the big cat's), HEAD_S design units each.
+HEAD_S, HEAD_FROM, HEAD_TO = 0.86, np.array((0, 2.0, 2.92)), np.array((0, 2.17, 2.99))
+EAR_R = np.array((0.14, 0.075, 0.14))
 HINGE = np.array((0, 2.44, 2.73))  # of the jaw, head units
 GAPE = 17  # degrees the mouth is modelled open
 CANINES = (((0.1, 2.985, 2.81), (0.098, 2.975, 2.665), 0.032), ((0.075, 3.02, 2.72), (0.075, 3.01, 2.865), 0.028))  # upper, lower: root, tip, radius
@@ -51,7 +57,7 @@ def from_head(p):
 
 def lips_z(q):
 	"""Height of the closed lips: the upper lip hangs lower at the sides and towards the corners of the mouth."""
-	return 2.785 - 0.16 * np.clip(np.abs(q[:, 0]) - 0.02, 0, 0.17) - 0.05 * smoothstep(2.95, 2.5, q[:, 1])
+	return 2.785 - 0.1 * np.clip(np.abs(q[:, 0]) - 0.02, 0, 0.17) - 0.05 * smoothstep(2.95, 2.5, q[:, 1])
 
 
 def mane_w(P):
@@ -65,11 +71,12 @@ def mane_w(P):
 
 def mane_mass(P):
 	"""The mane without its locks: a collar round the face, the neck, the shoulders and the bib down the chest."""
-	d = sd_ellipsoid(P, (0, 1.92, 3.09), (0.8, 0.36, 0.78), rot_x(-6))
-	d = smin(d, sd_ellipsoid(P, (0, 1.52, 2.8), (0.8, 0.62, 0.8), rot_x(28)), 0.25)
-	d = smin(d, sd_ellipsoid(P, (0, 1.08, 2.52), (0.75, 0.55, 0.6), rot_x(20)), 0.25)
-	d = smin(d, sd_ellipsoid(P, (0, 2.0, 2.66), (0.5, 0.36, 0.46)), 0.25)
-	return smin(d, sd_ellipsoid(P, (0, 1.6, 2.2), (0.52, 0.46, 0.7), rot_x(-8)), 0.25)
+	d = sd_ellipsoid(P, (0, 2.05, 3.05), (0.7, 0.33, 0.72), rot_x(-8))
+	d = smin(d, sd_ellipsoid(P, (0, 1.6, 2.82), (0.76, 0.62, 0.85), rot_x(24)), 0.25)
+	d = smin(d, sd_ellipsoid(P, (0, 1.02, 2.5), (0.76, 0.66, 0.7), rot_x(16)), 0.25)
+	d = smin(d, sd_ellipsoid(np.abs(P * (1, 0, 0)) + P * (0, 1, 1), (0.4, 1.34, 2.2), (0.32, 0.38, 0.52), rot_x(-16)), 0.2)  # over the points of the shoulders
+	d = smin(d, sd_ellipsoid(P, (0, 2.16, 2.6), (0.5, 0.38, 0.46)), 0.25)
+	return smin(d, sd_ellipsoid(P, (0, 1.55, 2.08), (0.52, 0.5, 0.76), rot_x(-10)), 0.25)
 
 
 def mane_flow(P):
@@ -77,7 +84,9 @@ def mane_flow(P):
 	low = smoothstep(3.55, 2.9, P[:, 2])
 	front = smoothstep(1.55, 2.05, P[:, 1]) * low
 	out = 0.55 * np.tanh(P[:, 0] * 3) * smoothstep(2.6, 3.2, P[:, 2])
-	return np.stack([out, -1 + 0.45 * low + 0.4 * front, -0.25 - 0.95 * low], 1)
+	lie = np.stack([out, -1 + 0.45 * low + 0.4 * front, -0.25 - 0.95 * low], 1)
+	rays = np.stack([1.5 * P[:, 0], np.full(len(P), -0.5), 1.3 * (P[:, 2] - 3.0) - 0.4], 1)  # round the face it fans out
+	return mix(lie, rays, smoothstep(1.8, 2.15, P[:, 1]) * smoothstep(2.2, 2.6, P[:, 2]))
 
 
 def lock_sdf(pts, rad):
@@ -98,9 +107,9 @@ def lock_sdf(pts, rad):
 class Lion(Zone9Animal, BigCat):
 	SPECIES = "Lion"
 	VARIANTS = ["Golden", "White", "Dark", "Red"]
-	K = 1.24
-	TIGER = True  # the tiger's trunk and legs are the base
+	K = 1.32
 	MANE = True
+	EAR = np.array((0.5, 2.2, 3.42))  # the right ear, head units: his stand clear of the mane
 	TRIS = 5750
 	SIZE = ((2.0, 2.9), (8.6, 9.4), (5.0, 5.4))
 	CLIPS = {"Idle": 72, "Walk": 28, "Run": 15, "Graze": 96, "Startle": 36, "Flee": 13, "Struggle": 26, "Exhausted": 72}
@@ -116,11 +125,20 @@ class Lion(Zone9Animal, BigCat):
 		self.TOE, self.HEEL, self.SHIFT_MAX, self.SOLE = 0.28 * k, -0.2 * k, 0.2 * k, 0.45 * k
 		self.LO, self.HI = (-1.35 * k, -4.6 * k, -0.06), (1.35 * k, 3.7 * k, 4.6 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = 3.05 * k, 0.45 * k
-		self.EYE = dict(r=0.082 * k, sink=0.66, origin=tuple(k * v for v in from_head((0.1, 2.42, 3.12))), aim=(0.52, 0.85, 0.04), gaze=(0.42, 0.9, 0.02))
-		self.LID = dict(open=30, low=-38, close=34, low_close=12, angry=16)
-		self.NECK = dict(at=(0, 1.76 * k, 2.94 * k), axis=(0, 0.82, 0.57), reach=1.6 * k)
-		self.HEAD_LOOK = (0, -0.35 * k, -0.2 * k, (2.3 if self.MANE else 1.9) * k)
+		self.EYE = dict(r=0.066 * k, sink=0.74, origin=tuple(k * v for v in from_head((0.19, 2.3, 3.1))), aim=(0.1, 1, 0), gaze=(0.4, 0.92, 0.0))
+		self.LID = dict(open=22, low=-34, close=19, low_close=13, angry=15)
+		self.NECK = dict(at=(0, 1.8 * k, 2.83 * k), axis=(0, 0.87, 0.5), reach=1.6 * k)
+		self.HEAD_LOOK = (0, -0.25 * k, -0.15 * k, (1.9 if self.MANE else 1.6) * k)
 		super(BigCat, self).__init__(voxel_scale)  # BigCat's own set-up is replaced by the lines above
+
+	def luau(self):
+		"""His noose draws the mane in: it is measured a little way inside the hair, without the locks."""
+		if self.MANE:
+			self.march = lambda o, d, far=2.0: (lambda P: P[int(np.argmax(mane_mass(P / self.K) > -0.13))])(np.asarray(o, float) + np.linspace(0, far, 2001)[:, None] * unit(d))
+		try:
+			return super().luau()
+		finally:
+			self.__dict__.pop("march", None)
 
 	# -- anatomy --
 	def tail(self):
@@ -130,17 +148,29 @@ class Lion(Zone9Animal, BigCat):
 		return out, np.linspace(0.14, 0.08, len(out)), L / L[-1]
 
 	def bones(self):
-		B = super().bones()
-		k = self.K
-		new = {
-			"Neck": ((0, 1.3, 2.5), tuple(NECK_B), "Chest"),
-			"Head": (tuple(NECK_B), (0, 3.0, 3.13), "Neck"),
+		pts, _, S = self.tail()
+		at = lambda s: tuple(np.interp(s, S, pts[:, i]) for i in range(3))
+		B = {
+			"Root": ((0, 0, 0), (0, 0.4, 0), None),
+			"Hips": ((0, -1.25, 2.5), (0, -0.35, 2.5), "Root"),
+			"Spine": ((0, -0.35, 2.5), (0, 0.5, 2.5), "Hips"),
+			"Chest": ((0, 0.5, 2.5), tuple(NECK_A), "Spine"),
+			"Neck": (tuple(NECK_A), tuple(NECK_B), "Chest"),
+			"Head": (tuple(NECK_B), (0, 2.95, 3.0), "Neck"),
 			"Jaw": (from_head(HINGE), from_head((0, 2.98, 2.7)), "Head"),
 		}
 		for s, sx in SIDES.items():
-			new["Ear" + s] = (from_head((sx * 0.33, 2.12, 3.3)), from_head((sx * 0.44, 2.11, 3.55)), "Head")
-		B.update({n: (tuple(v * k for v in h), tuple(v * k for v in t), p) for n, (h, t, p) in new.items()})
-		return B
+			c = self.EAR * (sx, 1, 1)
+			B["Ear" + s] = (from_head(c - np.array((sx * 0.06, 0, 0.09))), from_head(c + np.array((sx * 0.08, 0, 0.12))), "Head")
+		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
+			for s, sx in SIDES.items():
+				x, n = sx * LEG_X, f"Leg{fb}{s}_"
+				B[n + "Upper"] = ((x, *L["top"]), (x, *L["joint"]), par)
+				B[n + "Lower"] = ((x, *L["joint"]), (x, *L["foot"]), n + "Upper")
+				B[n + "Hoof"] = ((x, *L["foot"]), (x, L["ground"], 0.0), n + "Lower")
+		for i in range(4):
+			B[f"Tail{i + 1}"] = (at(TAIL_S[i]), at(TAIL_S[i + 1]), "Hips" if i == 0 else f"Tail{i}")
+		return {n: (tuple(v * self.K for v in h), tuple(v * self.K for v in t), p) for n, (h, t, p) in B.items()}
 
 	# The mouth. Everything is drawn with the lips closed; sdf() drops the lower jaw by GAPE, so that the mesh gets
 	# real lips and an inside, and skin() folds it shut again.
@@ -156,7 +186,13 @@ class Lion(Zone9Animal, BigCat):
 		up = np.maximum(f(P), (lips_z(q) - q[:, 2]) * k)
 		C = self.swing(P, GAPE)
 		c = to_head(C / self.K)
-		low = np.maximum(f(C), (c[:, 2] - lips_z(c)) * k)
+		own = None  # the head alone: the throat doesn't swing with the jaw
+		for p in self.PARTS:
+			if p.region in ("head", "muzzle", "nose"):
+				d = p.sdf(C)
+				own = d if own is None else smin(own, d, p.k)
+		t = smoothstep(2.46, 2.62, c[:, 1])
+		low = np.maximum(f(C) * (1 - t) + own * t, (c[:, 2] - lips_z(c)) * k)
 		up = np.maximum(up, -k * sd_ellipsoid(q, (0, 2.78, 2.77), (0.12, 0.2, 0.05)))  # a hollow palate
 		if canines:
 			up, low = (np.minimum(d, k * sd_roundcone(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1), a, b, r, 0.006))
@@ -238,7 +274,7 @@ class Lion(Zone9Animal, BigCat):
 	def skin(self, ob, arm):
 		P = np.array([v.co[:] for v in ob.data.vertices])
 		w = np.where(self.kind == Z.BODY, self.jaw_w(P), 0)
-		P = P + w[:, None] * (self.swing(P, GAPE + 1) - P)
+		P = P + w[:, None] * (self.swing(P, GAPE + 1.8) - P)
 		ob.data.vertices.foreach_set("co", P.astype(np.float32).ravel())
 		ob.data.update()
 		super().skin(ob, arm)
@@ -271,16 +307,18 @@ class Lion(Zone9Animal, BigCat):
 			q = c + t[:, None] * d
 			hit = np.argmax(mane_mass(q) > 0)
 			p = q[hit]
-			if hit == 0 or p[0] < 0.07 or float(self.trunk(p[None])[0]) < 0.02:
+			if hit == 0 or p[0] < 0.07 or p[0] > 0.3 and p[1] < 1.3 and p[2] < 2.15 or _len(p - np.array(from_head(self.EAR))) < 0.2 or float(self.trunk(p[None])[0]) < 0.02:
 				continue
 			face = smoothstep(1.75, 2.15, p[1] + 0.1 * (p[2] - 3))
-			if any(_len(p - r) < 0.215 - 0.045 * face for r in roots):
+			if any(_len(p - r) < 0.215 - 0.055 * face for r in roots):
 				continue
 			roots.append(p)
 			low = float(smoothstep(3.3, 2.5, p[2]))
-			long = rng.uniform(0.7, 1.25) * (0.5 + 0.38 * low - 0.14 * float(face) * (1 - low))
-			size = rng.uniform(0.085, 0.13) * (1 - 0.15 * float(face))
+			long = rng.uniform(0.7, 1.25) * (0.5 + 0.38 * low - 0.08 * float(face) * (1 - low))
+			size = rng.uniform(0.085, 0.13) * (1 - 0.1 * float(face))
 			turn, curl = rng.uniform(-22, 22), rng.uniform(-16, 16)
+			if p[1] < 1.2:  # the hem lies close and even
+				long, turn, curl = long * (0.72 if p[2] > 2.5 else 0.5), turn * 0.5, curl * 0.4
 			n = 5
 			pts = [onto(p, -0.035)]
 			for i in range(1, n):
@@ -289,10 +327,12 @@ class Lion(Zone9Animal, BigCat):
 				f = unit(f - (f @ g) * g)
 				a = math.radians(turn + curl * i)
 				f = f * math.cos(a) + np.cross(g, f) * math.sin(a)
-				q = onto(pts[-1] + f * long / (n - 1), -0.03 + (0.12 - 0.07 * float(face)) * (i / (n - 1)) ** 1.5)
+				q = onto(pts[-1] + f * long / (n - 1), -0.03 + (0.13 - 0.01 * float(face)) * (i / (n - 1)) ** 1.5)
 				q[0] = max(q[0], 0.02)
 				pts.append(q)
 			pts = np.array(pts)
+			if ((pts[:, 0] > 0.2) & (pts[:, 1] < 1.35) & (pts[:, 2] < 1.85)).any():  # none may run down a leg
+				continue
 			rad = size * np.array([0.8, 1.0, 0.9, 0.62, 0.2])
 			out.append((pts, rad))
 			out.append((pts * np.array([-1, 1, 1]), rad))
@@ -301,20 +341,7 @@ class Lion(Zone9Animal, BigCat):
 	def parts(self):
 		K, out = self.K, []
 		girl = not self.MANE
-		skip = ("neck", "skull", "bridge", "snout", "cheek", "jowl", "brow", "ruff", "pad", "nose", "chin", "ear", "belly")
-		# How much fuller (or slimmer) than the tiger's each part of the body is.
-		grow = {"chest": 0.06, "barrel": 0.015, "rump": -0.01, "shoulder": 0.05, "blade": 0.03, "upperF": 0.04, "lowerF": 0.035, "pawF": 0.015, "toeF": 0.008, "haunch": 0.015}
-		if girl:
-			grow = {"chest": 0.0, "barrel": -0.035, "rump": -0.01, "shoulder": 0.01, "upperF": 0.005, "lowerF": 0.005}
-		for p in super().parts():
-			if p.name.startswith(skip):
-				continue
-			g = next((v for n, v in grow.items() if p.name.startswith(n)), 0) * K
-			if g:
-				p.sdf = (lambda f, g: lambda P: f(P) - g)(p.sdf, g)
-			out.append(p)
-		trunk = [p for p in out if p.region == "torso" or p.name.startswith("upperF")]
-		self.trunk = lambda P: np.min([p.sdf(P * K) for p in trunk], 0) / K
+		m = 0.0 if girl else 1.0  # how much of the male's extra bulk
 
 		def add(name, sdf, k, bones, region, tau=0.03):
 			out.append(Part(name, lambda P: sdf(P / K) * K, k * K, lambda P: bones(P / K), region, tau=tau))
@@ -324,49 +351,101 @@ class Lion(Zone9Animal, BigCat):
 
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
-		spine = next(p.bones for p in out if p.name == "barrel")
-		add("belly", ell((0, 0.15, 2.0), (0.47, 1.05, 0.42), rot_x(-7)), 0.35, lambda P: spine(P * K), "torso")  # tucked up at the loin
+
+		# A long level back, a ribcage as deep as the forelegs are long below it, and a belly tucked up at the loin.
+		add("barrel", lambda P: sd_roundbox(P, (0, -0.2, 2.42), (0.43 + 0.07 * m, 1.6, 0.43 + 0.02 * m), 0.4), 0, torso_w, "torso")
+		add("ribs", ell((0, 0.6, 2.2), (0.53 + 0.09 * m, 1.1, 0.75 + 0.03 * m), rot_x(-3)), 0.3, torso_w, "torso")
+		add("belly", ell((0, -0.4, 2.2), (0.44 + 0.07 * m, 0.95, 0.46 + 0.05 * m), rot_x(-7)), 0.35, torso_w, "torso")
+		add("rump", ell((0, -1.35, 2.4), (0.43 + 0.04 * m, 0.58, 0.48 + 0.02 * m)), 0.3, torso_w, "torso")
+		add("breast", ell((0, 1.36, 2.12), (0.39 + 0.05 * m, 0.38, 0.55), rot_x(-12)), 0.25, const_w(Chest=1), "torso")
+		for s, sx in SIDES.items():
+			fore = (lambda s: lambda P: {"Chest": np.full(len(P), 0.7), f"LegF{s}_Upper": np.full(len(P), 0.3)})(s)
+			arm = (lambda s: lambda P: (lambda w: {"Chest": 1 - w, f"LegF{s}_Upper": w})(0.25 + 0.6 * smoothstep(2.15, 1.6, P[:, 2])))(s)
+			add("blade" + s, ell((sx * 0.2, 0.92, 2.74), (0.12, 0.34, 0.25), rot_x(-16)), 0.14, fore, "torso")
+			add("shoulder" + s, ell((sx * (0.4 + 0.04 * m), 1.1, 2.16), (0.23 + 0.05 * m, 0.4, 0.62), rot_x(-20)), 0.12, fore, "torso")
+			add("triceps" + s, ell((sx * (0.42 + 0.03 * m), 0.74, 1.84), (0.17 + 0.02 * m, 0.3, 0.34), rot_x(24)), 0.1, arm, "torso")
+			thigh = (lambda s: lambda P: (lambda w: {"Hips": 1 - w, f"LegB{s}_Upper": w})(0.2 + 0.65 * smoothstep(2.3, 1.6, P[:, 2])))(s)
+			add("haunch" + s, ell((sx * 0.34, -1.22, 2.1), (0.27 + 0.035 * m, 0.52, 0.67), rot_x(10)), 0.13, thigh, "torso")
+			add("flank" + s, ell((sx * 0.3, -0.72, 1.98), (0.15, 0.42, 0.3), rot_x(18)), 0.25, torso_w, "torso")
+			add("knee" + s, ell((sx * 0.4, -1.03, 1.56), (0.165 + 0.015 * m, 0.2, 0.34), rot_x(20)), 0.18, thigh, "leg")
+			add("calf" + s, cone((sx * 0.41, -1.12, 1.45), (sx * 0.4, -1.84, 1.05), 0.2 + 0.01 * m, 0.1), 0.14, thigh, "leg")
 
 		def neck_w(P):
 			t = seg_t(P, NECK_A, NECK_B)
 			wc = np.clip(1 - t / 0.5, 0, 1)
 			wh = np.clip((t - 0.7) / 0.3, 0, 1) * 0.6
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(NECK_A, NECK_B, 0.52 if girl else 0.58, 0.4 if girl else 0.46), 0.22, neck_w, "torso")
+		add("neck", cone(NECK_A, NECK_B, 0.5 + 0.04 * m, 0.37 + 0.02 * m), 0.25, neck_w, "torso")
+		add("throat", cone((0, 1.42, 2.22), (0, 2.12, 2.74), 0.4, 0.23), 0.22, neck_w, "torso")
 
-		# The head, in head units: a long, broad, straight nose, a deep square muzzle and a strong chin.
+		# The head, in head units: a broad flat skull, a small stop, a wide straight nose, a deep square muzzle, a strong chin.
 		def head(name, sdf, k, region, bones=None):
 			add(name, lambda P: sdf(to_head(P)) * HEAD_S, k * HEAD_S, bones or const_w(Head=1), region)
-		w = 0.91 if girl else 1.0
-		head("skull", ell((0, 2.16, 3.1), (0.41 * w, 0.47, 0.32)), 0.18, "head")
-		tilt = rot_x(-12)
-		head("bridge", lambda P: sd_roundbox((P - np.array((0, 2.72, 3.055))) @ tilt, (0, 0, 0), (0.175 * w, 0.42, 0.15), 0.12), 0.14, "head")
-		head("snout", cone((0, 2.45, 2.92), (0, 2.88, 2.89), 0.28 * w, 0.215 * w), 0.14, "head")
+		w = 0.94 if girl else 1.0
+		head("skull", ell((0, 2.12, 3.08), (0.42 * w, 0.46, 0.32)), 0.16, "head")
+		tilt = rot_x(-14)
+		head("bridge", lambda P: sd_roundbox((P - np.array((0, 2.72, 2.99))) @ tilt, (0, 0, 0), (0.165 * w, 0.42, 0.14), 0.1), 0.12, "head")
+		head("snout", lambda P: sd_roundbox(P, (0, 2.68, 2.85), (0.225 * w, 0.36, 0.19), 0.15), 0.12, "head")
 		for s, sx in SIDES.items():
-			head("cheek" + s, ell((sx * 0.29 * w, 2.33, 2.96), (0.18, 0.31, 0.23)), 0.16, "head")
-			head("jowl" + s, cone((sx * 0.24 * w, 2.22, 2.74), (sx * 0.12 * w, 2.78, 2.66), 0.165, 0.115), 0.12, "head")
-			head("brow" + s, cone((sx * 0.12, 2.6, 3.22), (sx * 0.29 * w, 2.46, 3.21), 0.07, 0.065), 0.1, "head")
-			head("pad" + s, ell((sx * 0.125 * w, 2.925, 2.88), (0.165 * w, 0.235, 0.155), rot_x(-4)), 0.06, "muzzle")
-		head("nose", ell((0, 3.125, 3.0), (0.115 * w, 0.058, 0.062), rot_x(-16)), 0.04, "nose")
-		head("chin", ell((0, 2.92, 2.64), (0.175 * w, 0.185, 0.125)), 0.06, "muzzle")
-		if not girl:
-			head("beard", cone((0, 2.86, 2.585), (0, 2.5, 2.6), 0.14, 0.09), 0.1, "muzzle")
+			head("cheek" + s, ell((sx * 0.295 * w, 2.33, 2.93), (0.17, 0.32, 0.22)), 0.16, "head")
+			head("jowl" + s, cone((sx * 0.26 * w, 2.2, 2.74), (sx * 0.13 * w, 2.76, 2.68), 0.175, 0.125), 0.12, "head")
+			head("brow" + s, cone((sx * 0.12, 2.59, 3.15), (sx * 0.32 * w, 2.49, 3.185), 0.07, 0.065), 0.1, "head")
+			head("pad" + s, ell((sx * 0.125 * w, 2.91, 2.875), (0.155 * w, 0.215, 0.145), rot_x(-4)), 0.06, "muzzle")
+		head("nose", ell((0, 3.09, 2.97), (0.125 * w, 0.06, 0.066), rot_x(-14)), 0.04, "nose")
+		head("chin", ell((0, 2.94, 2.67), (0.175 * w, 0.17, 0.125)), 0.06, "muzzle")
 		for s, sx in SIDES.items():
-			c = np.array((sx * (0.33 * w + 0.045), 2.12, 3.385))
-			a, b = c - np.array((sx * 0.04, 0, 0.09)), c + np.array((sx * 0.04, 0, 0.13))
+			c = self.EAR * (sx, 1, 1)
+			if self.MANE:  # a stem through the hair
+				head("root" + s, cone(tuple(c * (0.6, 1, 1) - np.array((0, 0.06, 0.16))), tuple(c - np.array((sx * 0.05, 0.12, 0.09))), 0.12, 0.07), 0.08, "mane")
+			a, b = c - np.array((sx * 0.05, 0, 0.08)), c + np.array((sx * 0.06, 0, 0.1))
 			ear_w = (lambda a, b, n: lambda P: (lambda v: {n: v, "Head": 1 - v})(smoothstep(0.0, 0.4, seg_t(to_head(P), a, b))))(a, b, "Ear" + s)
-			turn = rot_z(-sx * 26) @ rot_y(sx * 26)
-			r = np.array((0.155, 0.08, 0.15))
-			hollow = c + np.array((sx * 0.045, 0.095, 0.01))
-			head("ear" + s, (lambda c, h, t, r: lambda P: np.maximum(sd_ellipsoid(P, c, r, t), -sd_ellipsoid(P, h, (0.1, 0.085, 0.1), t)))(tuple(c), tuple(hollow), turn, r), 0.04, "ear", ear_w)
+			turn = rot_z(-sx * 30) @ rot_y(sx * 34)
+			hollow = c + turn @ np.array((0, 0.085, 0.015))
+			head("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, EAR_R, t), -sd_ellipsoid(P, h, (0.1, 0.095, 0.1), t)))(tuple(c), tuple(hollow), turn), 0.05, "ear", ear_w)
+
+		pts, rad, S = self.tail()
+
+		def tail_w(P):
+			_, seg, t = sd_polyline(P, pts, rad)
+			s = S[seg] + (S[np.minimum(seg + 1, len(S) - 1)] - S[seg]) * t
+			c = [smoothstep(b - 0.07, b + 0.07, s) for b in TAIL_S[1:4]]
+			wh = 0.6 * np.clip(1 - s / 0.1, 0, 1)
+			return {"Hips": wh, "Tail1": 1 - c[0] - wh, "Tail2": c[0] - c[1], "Tail3": c[1] - c[2], "Tail4": c[2]}
+		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.1, tail_w, "tail")
 		# The tail's tuft: a drop of hair with a ragged end.
-		pts, _, _ = self.tail()
-		m, e = pts[-5], pts[-1]
-		d = unit(e - m)
-		add("tuft", lambda P: sd_roundcone(P, m, e, 0.09, 0.17), 0.05, const_w(Tail4=1), "tuft")
-		for i, (x, z, n) in enumerate(((0, 0.12, 0.36), (0.09, 0.0, 0.26), (-0.09, 0.0, 0.26), (0, -0.09, 0.2))):
+		p0, e = pts[-5], pts[-1]
+		d = unit(e - p0)
+		add("tuft", lambda P: sd_roundcone(P, p0, e, 0.08, 0.14), 0.05, const_w(Tail4=1), "tuft")
+		for i, (x, z, n) in enumerate(((0, 0.1, 0.3), (0.08, 0.0, 0.22), (-0.08, 0.0, 0.22), (0, -0.08, 0.16))):
 			o = np.array((x, 0, z))
-			add(f"tuft{i}", cone(e + o * 0.4, e + d * n + o * 1.1, 0.13, 0.025), 0.05, const_w(Tail4=1), "tuft")
+			add(f"tuft{i}", cone(e + o * 0.4, e + d * n + o * 1.1, 0.11, 0.022), 0.05, const_w(Tail4=1), "tuft")
+
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.27, 0.2 + 0.03 * m, 0.14 + 0.015 * m)), ("B", BACK, "Hips", (0.27, 0.125 + 0.01 * m, 0.13 + 0.01 * m))):
+			for s, sx in SIDES.items():
+				x, n = sx * LEG_X, f"Leg{fb}{s}_"
+				a, b, c = (x, *L["top"]), (x, *L["joint"]), (x, *L["foot"])
+
+				def upper_w(P, a=a, b=b, par=par, n=n):
+					t = seg_t(P, a, b)
+					wp = 0.8 * np.clip(1 - t / 0.5, 0, 1)
+					wl = 0.5 * np.clip((t - 0.78) / 0.22, 0, 1)
+					return {par: wp, n + "Upper": 1 - wp - wl, n + "Lower": wl}
+				low = chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.25, bottom=0.2)
+				add("upper" + fb + s, cone(a, b, r[0], r[1]), 0.15, upper_w, "leg")
+				add("lower" + fb + s, cone(b, c, r[1], r[2]), 0.06, low, "leg")
+				if fb == "F":  # the point of the elbow, the forearm's muscle and the wrist
+					add("elbow" + s, cone((x, 0.6, 1.52), (x, 0.44, 1.6), 0.13, 0.075), 0.08, upper_w, "leg")
+					add("forearm" + s, ell((x + sx * 0.02, 0.72, 1.24), (0.19 + 0.035 * m, 0.23 + 0.02 * m, 0.34), rot_x(12)), 0.08, low, "leg")
+					add("wrist" + s, ell((x, 0.88, 0.5), (0.145 + 0.01 * m, 0.16, 0.14)), 0.06, low, "leg")
+				else:  # the heel bone standing out behind the hock
+					add("hock" + s, cone((x, -1.92, 0.98), (x, -2.02, 1.12), 0.105, 0.055), 0.07, low, "leg")
+				foot = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.36, 0.24, P[:, 2])))(n)
+				g = L["ground"]
+				add("paw" + fb + s, ell((x, g + 0.02, 0.145), (0.22 + 0.02 * m, 0.31, 0.165)), 0.05, foot, "paw")
+				for i in (-1.5, -0.5, 0.5, 1.5):  # toes
+					add(f"toe{fb}{s}{i}", ell((x + i * 0.1, g + 0.25 - 0.05 * abs(i), 0.11), (0.062, 0.12, 0.112)), 0.03, foot, "paw")
+		trunk = [p for p in out if p.region == "torso" or p.name.startswith(("upperF", "skull", "cheek"))]
+		self.trunk = lambda P: np.min([p.sdf(P * K) for p in trunk], 0) / K
 		if self.MANE:
 			add("mass", mane_mass, 0.06, mane_w, "mane", 0.05)
 			self._locks = self.locks()
@@ -383,17 +462,17 @@ class Lion(Zone9Animal, BigCat):
 		return 1.25 if c[1] > 1.2 and c[2] > 1.8 else 1.0
 
 	# -- coat --
-	COMMON = dict(nose=rgb(132, 84, 76), mouth=rgb(58, 38, 36), gum=rgb(120, 58, 58), tongue=rgb(196, 106, 104), tooth=rgb(240, 230, 206), liner=rgb(40, 28, 26), inner=rgb(212, 172, 130),
-		pale=rgb(234, 216, 186), iris=rgb(206, 146, 52))
+	COMMON = dict(nose=rgb(150, 92, 78), mouth=rgb(58, 38, 36), gum=rgb(120, 58, 58), tongue=rgb(196, 106, 104), tooth=rgb(240, 230, 206), liner=rgb(40, 28, 26), inner=rgb(226, 164, 120),
+		pale=rgb(240, 222, 194), iris=rgb(214, 142, 44))
 	COATS = {
-		"Golden": dict(COMMON, coat=rgb(202, 154, 88), back=rgb(180, 130, 68), root=rgb(212, 152, 78), mane=rgb(158, 98, 48), deep=rgb(84, 52, 34), ear=rgb(72, 50, 40), paw=rgb(224, 186, 132)),
-		"White": dict(COMMON, coat=rgb(228, 209, 174), back=rgb(214, 191, 152), root=rgb(230, 206, 160), mane=rgb(210, 180, 130), deep=rgb(170, 134, 90), pale=rgb(242, 232, 210), ear=rgb(190, 170, 142),
-			paw=rgb(236, 222, 194), nose=rgb(206, 142, 130), liner=rgb(84, 66, 58), mouth=rgb(108, 78, 72), inner=rgb(238, 212, 192), iris=rgb(140, 172, 186)),
-		"Dark": dict(COMMON, coat=rgb(186, 146, 98), back=rgb(162, 122, 78), root=rgb(132, 90, 56), mane=rgb(58, 42, 36), deep=rgb(28, 23, 24), pale=rgb(230, 212, 182), ear=rgb(46, 36, 34),
-			paw=rgb(202, 164, 116), nose=rgb(84, 58, 54), iris=rgb(214, 156, 50)),
-		"Red": dict(COMMON, coat=rgb(180, 112, 68), back=rgb(154, 88, 50), root=rgb(166, 90, 48), mane=rgb(108, 50, 30), deep=rgb(56, 28, 24), pale=rgb(238, 212, 180), ear=rgb(64, 38, 32),
-			paw=rgb(202, 140, 94), nose=rgb(118, 72, 64)),
-		"Lioness": dict(COMMON, coat=rgb(204, 156, 94), back=rgb(178, 130, 74), root=rgb(190, 138, 82), mane=rgb(110, 74, 48), deep=rgb(62, 42, 34), ear=rgb(76, 54, 44), paw=rgb(226, 192, 142)),
+		"Golden": dict(COMMON, coat=rgb(214, 151, 93), back=rgb(190, 126, 70), root=rgb(236, 151, 88), mane=rgb(172, 90, 44), deep=rgb(82, 44, 30), ear=rgb(72, 48, 38), paw=rgb(230, 188, 136)),
+		"White": dict(COMMON, coat=rgb(226, 202, 166), back=rgb(210, 182, 142), root=rgb(240, 220, 182), mane=rgb(218, 186, 140), deep=rgb(174, 134, 94), pale=rgb(248, 240, 222), ear=rgb(190, 166, 140),
+			paw=rgb(242, 228, 204), nose=rgb(206, 142, 130), liner=rgb(84, 64, 56), mouth=rgb(108, 78, 72), inner=rgb(238, 212, 192), iris=rgb(140, 172, 186)),
+		"Dark": dict(COMMON, coat=rgb(194, 146, 100), back=rgb(166, 120, 78), root=rgb(150, 98, 60), mane=rgb(60, 42, 35), deep=rgb(29, 23, 23), pale=rgb(234, 214, 184), ear=rgb(46, 35, 33),
+			paw=rgb(208, 166, 120), nose=rgb(84, 58, 54), iris=rgb(218, 152, 46)),
+		"Red": dict(COMMON, coat=rgb(188, 112, 68), back=rgb(158, 86, 50), root=rgb(186, 98, 52), mane=rgb(118, 50, 30), deep=rgb(58, 27, 23), pale=rgb(242, 214, 182), ear=rgb(64, 37, 31),
+			paw=rgb(208, 142, 96), nose=rgb(118, 70, 62)),
+		"Lioness": dict(COMMON, coat=rgb(212, 158, 100), back=rgb(186, 130, 78), root=rgb(190, 138, 82), mane=rgb(110, 72, 48), deep=rgb(62, 41, 33), ear=rgb(76, 53, 43), paw=rgb(230, 194, 146)),
 	}
 
 	def coat_detail(self, P, N, region):
@@ -423,7 +502,7 @@ class Lion(Zone9Animal, BigCat):
 		R = np.array([p.region for p in self.PARTS])
 		names = [p.name for p in self.PARTS]
 		P = P / self.K
-		w = 1.0 if self.MANE else 0.91  # her head is narrower
+		w = 1.0 if self.MANE else 0.94  # her head is narrower
 		H = to_head(P)  # the face is painted in head units
 		C = self.COATS[variant]
 		x, y, z = P.T
@@ -441,19 +520,21 @@ class Lion(Zone9Animal, BigCat):
 		def both(c, r, e=0.3):  # the same patch on both sides
 			return soft(c, r, e, np.stack([hx, hy, hz], 1))
 		col = np.tile(C["coat"], (len(P), 1))
-		col = mix(col, C["back"], 0.75 * smoothstep(2.1, 2.75, z) * smoothstep(0.0, 0.8, nz) * body)
+		col = mix(col, C["back"], 0.75 * smoothstep(2.3, 2.95, z) * smoothstep(0.0, 0.8, nz) * body)
 		col = mix(col, C["back"], 0.6 * head * smoothstep(3.2, 3.36, hz) + 0.35 * head * smoothstep(0.13, 0.05, hx) * smoothstep(3.0, 3.1, hz))
 		# Pale belly, throat, inner legs, muzzle, chin and the patches over and under the eyes.
-		pale = 0.85 * smoothstep(1.95, 1.62, z) * smoothstep(0.2, -0.5, nz) * body * (region != "tail")
+		pale = 0.85 * smoothstep(2.0, 1.65, z) * smoothstep(0.2, -0.5, nz) * body * (region != "tail")
 		pale = np.maximum(pale, 0.7 * is_leg * smoothstep(0.1, 0.7, -N[:, 0] * np.sign(x)) * smoothstep(0.25, 0.5, z))
-		pale = np.maximum(pale, 0.95 * smoothstep(2.85, 2.5, z) * smoothstep(1.2, 1.6, y) * smoothstep(0.42, 0.2, ax) * body)
+		pale = np.maximum(pale, 0.95 * smoothstep(2.85, 2.5, z) * smoothstep(1.2, 1.6, y) * smoothstep(0.42, 0.2, ax) * body * (0 if self.MANE else 1))
 		pale = np.maximum(pale, both((0.13, 2.96, 2.86), (0.22, 0.27, 0.15), 0.25) * head)
-		pale = np.maximum(pale, 0.95 * head * smoothstep(2.79, 2.66, hz))
-		pale = np.maximum(pale, 0.35 * both((0.21, 2.6, 3.24), (0.12, 0.16, 0.06)) * (region == "head"))
+		pale = np.maximum(pale, 0.95 * head * smoothstep(2.79, 2.66, hz) * smoothstep(2.1, 2.5, hy))
+		pale = np.maximum(pale, 0.3 * both((0.2, 2.6, 3.2), (0.12, 0.16, 0.05), 0.5) * (region == "head"))
 		for e in self.eyes.values():
 			c = to_head(e["c"] / self.K)
-			pale = np.maximum(pale, 0.65 * soft(c + np.array([e["sx"] * 0.02, 0.02, -0.115]), (0.13, 0.17, 0.05), 0.45) * (region == "head"))
+			pale = np.maximum(pale, 0.85 * soft(c + np.array([e["sx"] * 0.01, 0.02, -0.11]), (0.13, 0.17, 0.05), 0.45) * (region == "head"))
 		col = mix(col, C["pale"], pale)
+		if self.MANE:  # the mane's dark fringe runs on under the chest
+			col = mix(col, C["deep"], 0.9 * body * smoothstep(0.75, 1.0, y + 0.1 * strands) * smoothstep(2.3, 2.0, z))
 		# The mane: golden round the face, darker behind and below, darkest at the tips; each lock its own shade.
 		if mane.any():
 			L = D[mane][:, [n.startswith("lock") for n in names]]
@@ -467,7 +548,9 @@ class Lion(Zone9Animal, BigCat):
 			on = smoothstep(0.03, 0.0, L.min(1))
 			wob = 0.25 * (Z.noise3(Q * 4) - 0.5) + 0.12 * strands[mane]
 			dark = smoothstep(2.3, 1.35, Q[:, 1] + 0.12 * (Q[:, 2] - 3.0) + wob) * 0.75 + 0.5 * smoothstep(2.75, 1.75, Q[:, 2] + wob)
-			dark = dark + on * (0.35 * along - 0.12) + 0.08 * np.sin((J // 2) * 2.4) * on
+			rim = _len(np.stack([Q[:, 0], 0.9 * (Q[:, 2] - 3.05)], 1)) + 0.5 * wob  # and outwards from the face
+			dark = np.maximum(dark, 0.62 * smoothstep(0.42, 0.85, rim) * smoothstep(1.7, 2.0, Q[:, 1]))
+			dark = dark + on * (0.42 * along - 0.12) + 0.08 * np.sin((J // 2) * 2.4) * on
 			c = mix(np.tile(C["root"], (len(Q), 1)), C["mane"], smoothstep(0.1, 0.6, dark))
 			c = mix(c, C["deep"], smoothstep(0.55, 1.35, dark))
 			# Light and dark hairs, and thinner hair over the coat at the edge.
@@ -476,7 +559,7 @@ class Lion(Zone9Animal, BigCat):
 			col[mane] = c
 		if self.MANE:  # the short hair where the face runs into the mane
 			gap = D[:, R == "mane"].min(1)
-			col = mix(col, C["root"], 0.8 * smoothstep(0.1, 0.0, gap + 0.03 * strands) * (region == "head"))
+			col = mix(col, C["root"], 0.85 * smoothstep(0.17, 0.0, gap + 0.03 * strands) * (region == "head"))
 		# The tuft, fading into the tail.
 		pts, rad, S = self.tail()
 		_, seg, t = sd_polyline(P, pts, rad)
@@ -485,15 +568,15 @@ class Lion(Zone9Animal, BigCat):
 		col = mix(col, C["mane"], tail * smoothstep(0.78, 0.88, s))
 		col = mix(col, C["deep"], 0.85 * tail * smoothstep(0.86, 0.97, s))
 		# Ears: dark backs, soft inside.
-		ear = (region == "ear") | (D[:, R == "ear"].min(1) < 0.025) & (both((0.33 * w + 0.09, 2.18, 3.395), (0.125, 0.12, 0.13)) > 0.5)
-		inside = both((0.33 * w + 0.09, 2.18, 3.395), (0.125, 0.1, 0.13), 0.15) * smoothstep(-0.1, 0.35, N[:, 1])
-		rim = smoothstep(3.49, 3.55, hz)
+		ear = (region == "ear") | (D[:, R == "ear"].min(1) < 0.012)
+		inside = both(self.EAR + np.array((0.05, 0.06, 0.01)), (0.1, 0.09, 0.1), 0.2) * smoothstep(-0.1, 0.35, N[:, 1])
+		rim = smoothstep(0.07, 0.12, hz - self.EAR[2])
 		ec = mix(np.tile(C["ear"], (len(P), 1)), C["coat"], np.maximum(rim * 0.5, smoothstep(0.1, 0.4, N[:, 1])))
-		col = np.where(ear[:, None], mix(ec, mix(np.tile(C["inner"], (len(P), 1)), C["ear"], 0.25 * both((0.33 * w + 0.08, 2.18, 3.36), (0.07, 0.12, 0.08), 0.5)), inside), col)
+		col = np.where(ear[:, None], mix(ec, mix(np.tile(C["inner"], (len(P), 1)), C["ear"], 0.6 * both(self.EAR + np.array((0.03, 0.05, -0.02)), (0.06, 0.1, 0.07), 0.5)), inside), col)
 		# A wide nose pad with nostrils, the split under it, the lips and the whisker spots.
-		pad = np.maximum(soft((0, 3.15, 3.0), (0.122 * w, 0.085, 0.066), 0.12), soft((0, 3.17, 2.95), (0.06, 0.07, 0.05), 0.15)) * np.isin(region, ["nose", "muzzle", "head"])
+		pad = np.maximum(soft((0, 3.12, 2.985), (0.135 * w, 0.085, 0.062), 0.12), soft((0, 3.14, 2.93), (0.075, 0.07, 0.055), 0.15)) * np.isin(region, ["nose", "muzzle", "head"])
 		col = mix(col, C["nose"], pad)
-		col = mix(col, C["nose"] * 0.28, both((0.064 * w, 3.175, 2.985), (0.032, 0.06, 0.02)) * pad)
+		col = mix(col, C["nose"] * 0.28, both((0.07 * w, 3.145, 2.965), (0.032, 0.06, 0.02)) * pad)
 		line = smoothstep(0.014, 0.005, hx) * smoothstep(3.0, 3.05, hy) * (hz < 2.96) * (hz > 2.78)
 		line = np.maximum(line, smoothstep(0.018, 0.006, np.abs(hz - lips_z(H))) * smoothstep(2.46, 2.54, hy))
 		col = mix(col, C["mouth"], 0.9 * line * face)
@@ -505,7 +588,7 @@ class Lion(Zone9Animal, BigCat):
 		for e in self.eyes.values():
 			c = to_head(e["c"] / self.K)
 			d = _len(H - c) * HEAD_S * self.K / self.EYE["r"]
-			col = mix(col, C["liner"], 0.92 * soft(c, (0.088, 0.1, 0.082), 0.12) * (0.6 + 0.4 * smoothstep(1.13, 1.18, d)) * head)  # softer on the lids
+			col = mix(col, C["liner"], 0.92 * soft(c, (0.086, 0.1, 0.08), 0.28) * (0.2 + 0.8 * smoothstep(1.13, 1.18, d)) * head)  # softer on the lids
 			a, b = c + np.array([-e["sx"] * 0.05, 0.06, -0.03]), c + np.array([-e["sx"] * 0.1, 0.17, -0.12])
 			t = seg_t(H, a, b)
 			col = mix(col, C["liner"], 0.75 * smoothstep(0.032, 0.012, _len(H - (a + t[:, None] * (b - a)))) * (region == "head"))
@@ -513,7 +596,7 @@ class Lion(Zone9Animal, BigCat):
 		col = mix(col, C["paw"], 0.7 * (region == "paw") * smoothstep(0.35, 0.15, z))
 		for g in (FRONT["ground"], BACK["ground"]):
 			for i in (-1, 0, 1):
-				gap = smoothstep(0.016, 0.005, np.abs(ax - LEG_X - i * 0.108)) * smoothstep(g + 0.2, g + 0.26, y) * smoothstep(g + 0.5, g + 0.45, y)
+				gap = smoothstep(0.016, 0.005, np.abs(ax - LEG_X - i * 0.1)) * smoothstep(g + 0.2, g + 0.26, y) * smoothstep(g + 0.5, g + 0.45, y)
 				col = mix(col, col * 0.5, gap * (region == "paw") * (z < 0.24))
 		light = 0.95 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.09 * smoothstep(0.0, -0.8, nz)
 		hair = np.where(np.isin(region, ["mane", "tuft"]), 0.17, 0.1) * (1 - pad)
@@ -528,7 +611,7 @@ class Lion(Zone9Animal, BigCat):
 		return mix(col, C["tooth"], smoothstep(0.014, 0.004, tooth) * deep)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=20, ring=62, lid=0.68)
+		return dict(iris=self.COATS[variant]["iris"], pupil=20, ring=62, lid=0.92)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -589,7 +672,7 @@ class Lion(Zone9Animal, BigCat):
 			b["Hips"] = (Rx(-5), v(0, 0, -0.08))
 			b["Spine"] = (Rx(-6 + 0.6 * s(2)), None)
 			b["Chest"] = (Rx(-11 + 0.6 * s(2)), v(0, 0, -0.27))
-			b["Neck"] = (Rz(10 * s(1)) @ Rx(-45 + 1.5 * s(2)), v(0, 0.1, -0.06))
+			b["Neck"] = (Rz(10 * s(1)) @ Rx(-42 + 1.5 * s(2)), v(0, 0.1, -0.04))
 			b["Head"] = (Rz(5 * s(1, 0.12)) @ Rx(20 + 3 * lap + 5 * sniff), v(0, 0.05, 0))
 			b["Jaw"] = (Rx(-4 - 7 * max(0.0, lap)), None)
 			ears(Rx(-4 - 16 * pulse(t, 0.42, 0.05)), Rx(-4 - 16 * pulse(t, 0.8, 0.05)))
@@ -633,7 +716,7 @@ class Lion(Zone9Animal, BigCat):
 			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(20 + 3.5 * s(4, -0.2)), None)
 			b["Jaw"] = (Rx(-26 - 6 * s(4, -0.1)), None)
 			ears(Rx(20 + 3 * br) @ Ry(-16), Rx(20 + 3 * br) @ Ry(16))
-			tail(Rx(17 + 1.5 * sway), Rx(4), Rz(4 * sway) @ Rx(3), Rz(6 * s(1, -0.1)) @ Rx(4))
+			tail(Rx(12 + 1.5 * sway), Rx(3), Rz(4 * sway) @ Rx(-4), Rz(6 * s(1, -0.1)) @ Rx(-10))
 		return b
 
 	def leg_target(self, clip, t, f, key, leg, P):
@@ -654,6 +737,7 @@ class Lioness(Lion):
 	VARIANTS = ["Lioness"]
 	CLIP_FILES = False
 	MANE = False
+	EAR = np.array((0.375, 2.04, 3.29))
 	TRIS = 4900
 	SIZE = ((1.4, 2.2), (8.6, 9.4), (4.4, 4.8))
 
