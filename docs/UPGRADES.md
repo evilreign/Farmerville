@@ -19,8 +19,11 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | 2 | 2,000 | 1.25x | 1,500 | 200 | 3,000 | 10% less |
 | 3 | 8,000 | 1.5x | 6,000 | 400 | 12,000 | 20% less |
 | 4 | 50,000 | 2x | 25,000 | 900 | 45,000 | 30% less |
-| 5 | 300,000 | 2.5x | 90,000 | 2,000 | 150,000 | 40% less |
+| 5 | 300,000 | 2.5x | 1,000,000 | 2,000 | 7,000,000 | 40% less |
 | 6 | 1,500,000 | 3x | | | | |
+
+The last tiers, and the last land and barn sizes, cost millions on purpose. They are what a
+player saves for between new animals after the fourth rebirth.
 
 | Well | Price | Water at a time | Fills any bucket in |
 |---|---|---|---|
@@ -28,7 +31,7 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Brick Well | 2,000 | 1.5x | 5.3 seconds |
 | Copper Well | 8,000 | 2x | 4 seconds |
 | Marble Well | 30,000 | 3x | 2.7 seconds |
-| Golden Well | 100,000 | 4x | 2 seconds |
+| Golden Well | 3,000,000 | 4x | 2 seconds |
 
 - The bull and the rooster race have eight coin upgrades each, bought at the minigame itself
   (docs/TRAINING.md).

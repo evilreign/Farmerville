@@ -24,14 +24,14 @@ export type Line = {
 }
 
 -- The bucket's own numbers are in Water.BUCKETS.
-local BUCKET_COSTS = { 0, 1500, 6000, 25000, 90000 }
+local BUCKET_COSTS = { 0, 1500, 6000, 25000, 1000000 }
 local bucketTiers: { Tier } = {}
 for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
 end
 
 -- So are the well's, in Water.WELLS.
-local WELL_COSTS = { 0, 2000, 8000, 30000, 100000 }
+local WELL_COSTS = { 0, 2000, 8000, 30000, 3000000 }
 local wellTiers: { Tier } = {}
 for i, well in Water.WELLS do
 	wellTiers[i] = { name = well.name, cost = WELL_COSTS[i], value = well.draw }
@@ -68,7 +68,7 @@ Upgrades.LINES = {
 			{ name = "Clover Patch", cost = 3000, value = 10 },
 			{ name = "Herb Meadow", cost = 12000, value = 20 },
 			{ name = "Lush Pasture", cost = 45000, value = 30 },
-			{ name = "Golden Meadow", cost = 150000, value = 40 },
+			{ name = "Golden Meadow", cost = 7000000, value = 40 },
 		},
 	},
 	{
