@@ -1,9 +1,11 @@
 -- Portal.luau
--- Builds the world portal and the ticket seller's booth: once on the grass by
--- the market, and once in the hub of every other world that exists.
+-- Builds the world portals: one on the grass by the market, and one in the hub
+-- of every other world that exists. Those hubs also get the ticket seller's
+-- booth. The farm world has no seller.
 --
 --   Portal.build(world)   called by WorldBuilder, last
---   Portal.ensure()       server start: adds any that an older baked world lacks
+--   Portal.ensure()       server start: adds any that an older baked world lacks,
+--                         and removes the farm world's old ticket seller
 --
 -- Models come from Blender (assets/blender/portal.py): Portal/Portal_Arch,
 -- Stalls/Stall_Tickets and NPCs/NPC_Tickets. Until they are imported, simple
@@ -332,7 +334,9 @@ local function buildFor(worldId: number, parent: Instance)
 	local spots = TravelService.spots(worldId)
 	if spots then
 		buildPortal(worldId, Booth.onGround(spots.portal, 6), parent)
-		buildSeller(worldId, Booth.onGround(spots.seller, 3), parent)
+		if spots.seller then
+			buildSeller(worldId, Booth.onGround(spots.seller, 3), parent)
+		end
 	end
 end
 
@@ -344,7 +348,22 @@ function Portal.build(world: Instance): Folder
 	return folder
 end
 
+-- Older bakes have a ticket seller in the farm world too.
+local function removeHomeSeller()
+	local world = Workspace:FindFirstChild("World")
+	local folder = world and world:FindFirstChild("Portal")
+	if folder then
+		for _, name in { "TicketBooth_" .. Worlds.HOME, "TicketSeller_" .. Worlds.HOME } do
+			local old = folder:FindFirstChild(name, true)
+			if old then
+				old:Destroy()
+			end
+		end
+	end
+end
+
 function Portal.ensure()
+	removeHomeSeller()
 	local have: { [number]: boolean } = {}
 	for _, portal in CollectionService:GetTagged(Portal.TAG) do
 		if portal:IsDescendantOf(Workspace) then
