@@ -61,8 +61,8 @@ class Lemur(z4.Walker):
 	LEG = 1.35
 	CONTACT = {"F": (-0.04, 0.26), "B": (-0.05, 0.46)}
 	MAXANG = {"F": 50, "B": 65}
-	HAND_AT = (0.09, 1.52, 1.86)
-	HAND_TURN = 70
+	HAND_AT = (0.07, 1.55, 1.69)
+	HAND_TURN = 97
 	STARTLE_AIR = 0.4
 	A = dict(z4.Walker.A, roll=3.0, yaw=5.0, sway=0.03, bob=0.02, look=16.0, sit=50.0, sit_drop=0.42,
 		graze=(-20.0, -42.0, -20.0), graze_drop=0.2, hop=0.75, twist=22.0, pitch=13.0, flex=14.0, rise=0.24, surge=0.18, sink=0.2)

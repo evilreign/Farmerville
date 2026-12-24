@@ -7,15 +7,14 @@ bird_common.py) without changing them:
 * Real eyes and eyelids. Each eye is a ball set into the skull. An upper and a
   lower lid, half shells just over the ball, turn round its centre on their own
   bones under Head: LidL, LidR, LidLowL, LidLowR. At rest they sit back in the
-  skull. Idle blinks, Exhausted droops, Startle opens wide.
+  skull. As on every other animal, only Squint keys the lid bones.
 * The Squint clip (48 frames, not looped): the lids close into an angry squint
   over frames 0 to 30, then hold. It keys only the lid bones, so it plays on top
   of Idle.
 * Walker: body motion for four-legged walkers (four-beat walk, bounding run,
   a snack held in both hands or a head-down graze, leap, struggle, exhausted).
 * The Luau numbers for Animals.SPECIES, measured from the finished model: eyes
-  (as docs/ANIMALS.md) and neck = { centre, axis, radius, noose }, all in the
-  Head bone's own frame at size 1.
+  and neck, as docs/ANIMALS.md describes them.
 
 Every script takes: nothing (textures, models, clips, checks), --preview (also
 the preview sheets), --look (a quick look at /tmp/<Species>_look.png).
@@ -42,14 +41,12 @@ from rabbit import (  # noqa: E402
 	SIDES, TAU, Rx, Ry, Rz, V, _len, ease, loop_keys, mix, pulse, rgb, smoothstep, spline,
 )
 
-LID_BONES = ["LidL", "LidR", "LidLowL", "LidLowR"]
-SQUINT_FRAMES = 48
-SQUINT_CLOSED = 30
+LID_BONES = list(kit.LID_NAMES)
 # Lid angles (degrees): how far a lid's shell has turned from the back of the
 # eye over the top (upper) or underneath (lower). 90 = down to the middle.
 REST = (32.0, 12.0)
-SHUT = (125.0, 66.0)
-SQUINT = (82.0, 52.0)
+SQUINT = (98.0, 50.0)
+SQUINT_TILT = 16.0  # how far the inner corners drop in the squint
 UPPER_R, LOWER_R = 1.12, 1.08  # shell radius relative to the eye
 
 WHITE = rgb(252, 250, 246)
@@ -115,8 +112,8 @@ def add_eyes(sp, ob):
 		ax = eye_axis(g)
 		for kind, bone, pole, rad, reach, lip in (
 			("eye", "Head", g, r, 104, None),
-			("lid", "Lid" + s, turn(-g, ax, -REST[0]), r * UPPER_R, 90, r * 0.98),
-			("lid", "LidLow" + s, turn(-g, ax, REST[1]), r * LOWER_R, 90, r * 0.98),
+			("lid", "Lid" + s, turn(-g, ax, -sp.LID_REST[0]), r * UPPER_R, 90, r * 0.98),
+			("lid", "LidLow" + s, turn(-g, ax, sp.LID_REST[1]), r * LOWER_R, 90, r * 0.98),
 		):
 			sh = Shell(len(sp.shells) + 1, kind, s, bone)
 			vs, fs = cap(c, pole, rad, reach, 5 if kind == "eye" else 4, 14 if kind == "eye" else 12, lip)
@@ -162,7 +159,10 @@ def bind_eyes(sp, ob):
 class EyedAnimal:
 	"""Mixin. The species gives eyes() and coat(), and may change eye_look() and lid_color()."""
 
-	LID_REST_OPEN = 0.0  # extra droop of the upper lid in everyday clips (degrees)
+	LID_REST = REST  # a sleepy species rests with its upper lids lower
+
+	SQUINT_VIEW = (0.35, 1.0, 0.18)
+	NECK_AT = (0.05, 0.6)  # where along the neck a rope can sit (0 = the skull, 1 = the shoulders)
 
 	def eyes(self):
 		"""{side: (centre, line of sight, radius)} in the species' own units."""
@@ -219,115 +219,50 @@ class EyedAnimal:
 				col[m] = e
 			else:
 				lc = self.lid_color(variant)
-				pole = turn(-g, ax, -REST[0]) if not sh.bone.startswith("LidLow") else turn(-g, ax, REST[1])
+				pole = turn(-g, ax, -self.LID_REST[0]) if not sh.bone.startswith("LidLow") else turn(-g, ax, self.LID_REST[1])
 				edge = smoothstep(0.24, 0.05, q @ pole)
 				col[m] = mix(np.tile(lc, (m.sum(), 1)), lc * 0.55, edge)
 		return np.clip(col, 0, 1)
 
-	def lids(self, b, up, low, tilt=0.0):
-		"""Sets the lid bones: angles as REST, tilt = degrees the inner corners drop."""
+	def squint_pose(self, rest, f):
+		"""{lid bone: basis} at frame f of Squint: an angry squint that eases in and then holds."""
+		k = kit.ease_squint(f)
+		out = {}
 		for s, (_, g, _) in self.eyes().items():
-			ax = Vector(eye_axis(unit(g)))
-			gv = Vector(unit(g))
-			roll = Matrix.Rotation(math.radians(-SIDES[s] * tilt), 3, gv)
-			b["Lid" + s] = (roll @ Matrix.Rotation(math.radians(-(up - REST[0])), 3, ax), None)
-			b["LidLow" + s] = (roll.copy() @ Matrix.Rotation(math.radians(low - REST[1]), 3, ax), None)
-
-	def lid_motion(self, b, clip, t):
-		n = self.CLIPS[clip]
-		f = t * n
-		calm = REST[0] + self.LID_REST_OPEN
-		up, low, tilt = calm, REST[1], 0.0
-
-		def blink(at, half=3.5):
-			d = abs(f - at)
-			return ease(max(0.0, 1 - d / half)) if d < half else 0.0
-		shut = 0.0
-		if clip == "Squint":
-			k = ease(min(1.0, f / SQUINT_CLOSED))
-			up = REST[0] + (SQUINT[0] - REST[0]) * k
-			low = REST[1] + (SQUINT[1] - REST[1]) * k
-			tilt = 16 * k
-		elif clip == "Idle":
-			shut = max(blink(16), blink(47), blink(54))
-		elif clip == "Graze":
-			up = calm + 14
-			shut = max(blink(30), blink(70))
-		elif clip == "Startle":
-			wide = spline(f, [(0, 0), (2, 1), (n - 8, 1), (n - 1, 0), (n, 0)])
-			up = calm + (REST[0] - 14 - calm) * wide
-			low = REST[1] - 6 * wide
-		elif clip in ("Run", "Flee"):
-			up = REST[0] - (10 if clip == "Flee" else 0)
-		elif clip == "Struggle":
-			sq = 0.5 + 0.5 * math.sin(TAU * t * 2)
-			up, low, tilt = calm + 34 * sq, REST[1] + 26 * sq, 10
-		elif clip == "Exhausted":
-			up = 80 + 8 * math.sin(TAU * t * 2)
-			low = REST[1] + 12
-			tilt = -8
-			shut = blink(40, 9)
-		up += (SHUT[0] - up) * shut
-		low += (SHUT[1] - low) * shut
-		self.lids(b, up, low, tilt * (1 - shut))
+			g = unit(g)
+			ax, gv = Vector(eye_axis(g)), Vector(g)
+			roll = Matrix.Rotation(math.radians(-SIDES[s] * SQUINT_TILT * k), 3, gv)
+			up = roll @ Matrix.Rotation(math.radians(-(SQUINT[0] - self.LID_REST[0]) * k), 3, ax)
+			low = roll @ Matrix.Rotation(math.radians((SQUINT[1] - self.LID_REST[1]) * k), 3, ax)
+			for bone, R in (("Lid" + s, up), ("LidLow" + s, low)):
+				R0 = rest[bone].to_3x3()
+				out[bone] = (R0.inverted() @ R @ R0).to_4x4()
+		return out
 
 
-# --- shared build and export steps --------------------------------------------
+# --- shared build, export and check steps ---------------------------------------
 
-def make_action(self, clip):
-	"""As the kits' own, except that Squint keys nothing but the lids."""
-	arm = self.rig.arm
-	for pb in arm.pose.bones:
-		pb.matrix_basis = Matrix.Identity(4)
-	act = bpy.data.actions.new(clip)
-	act.use_fake_user = True
-	arm.animation_data_create()
-	arm.animation_data.action = act
-	n = SQUINT_FRAMES if clip == "Squint" else getattr(self, "CLIPS", None) and self.CLIPS[clip] or self.sp.CLIPS[clip]
-	bones = [pb for pb in arm.pose.bones if clip != "Squint" or pb.name in LID_BONES]
-	prevq = {}
-	for f in range(n + 1):
-		basis = self.pose(clip, f)
-		for pb in bones:
-			loc, q, _ = basis.get(pb.name, Matrix.Identity(4)).decompose()
-			if pb.name in prevq and prevq[pb.name].dot(q) < 0:
-				q = -q
-			prevq[pb.name] = q
-			pb.rotation_quaternion = q
-			pb.location = loc
-			pb.scale = (1, 1, 1)
-			pb.keyframe_insert("rotation_quaternion", frame=f)
-			pb.keyframe_insert("location", frame=f)
-	act.use_frame_range = True
-	act.frame_start = 0
-	act.frame_end = n
-	for fc in kit.iter_fcurves(act):
-		for kp in fc.keyframe_points:
-			kp.interpolation = "LINEAR"
-	return act
+def with_squint(pose):
+	"""The kits' own Animator.pose, with Squint moving these animals' lids."""
+	def f(self, clip, frame):
+		if clip == kit.SQUINT:
+			return (self.bird if hasattr(self, "bird") else self.sp).squint_pose(self.rig.rest, frame)
+		return pose(self, clip, frame)
+	return f
 
 
 def export(path, arm, ob):
-	"""As the kits' own, but a Squint clip file only holds channels for the lids."""
-	bpy.ops.object.select_all(action="DESELECT")
-	arm.select_set(True)
-	ob.select_set(True)
-	bpy.context.view_layer.objects.active = arm
-	os.makedirs(os.path.dirname(path), exist_ok=True)
-	bpy.ops.export_scene.gltf(
-		filepath=path, export_format="GLB", use_selection=True, export_yup=True,
-		export_apply=False, export_skins=True, export_animations=True,
-		export_animation_mode="ACTIONS", export_force_sampling=True,
-		export_def_bones=True, export_materials="EXPORT", export_image_format="AUTO",
-		export_normals=True, export_texcoords=True,
-		export_optimize_animation_keep_anim_armature=not path.endswith("_Squint.glb"),
-	)
+	bc_export(path, arm, ob)  # writes keyed channels only, so the lids stay free outside Squint
 	name_animal_roots.rename(path)  # Studio names the import after the root
 	return path
 
 
+bc_export = bc.export
+
+
 def kit_build(sp):
 	kit.clear_scene()
+	sp.lid_eyes = None  # the kit makes no lids of its own
 	parts = sp.build_parts()
 	ob = kit.build_mesh(sp, parts)
 	add_eyes(sp, ob)
@@ -349,7 +284,8 @@ def bird_build(bird, textures=True):
 	ob = bc.build_mesh(bird, parts)
 	add_eyes(bird, ob)
 	bc.unwrap(bird, ob)
-	raster = bc.rasterize(ob, bc.TEX)
+	raster = bc.rasterize(ob, bc.TEX) + (np.zeros((bc.TEX, bc.TEX), int),)
+	bird.lid_face_tag = np.zeros(1, int)  # the kit makes no lids of its own
 	bird.shell_ids = shell_map(bird, ob, bc.rasterize, bc.TEX)[raster[2]]
 	tex = {v: bc.make_texture(bird, parts, v, raster, None) for v in bird.VARIANTS}
 	mat = bc.make_material(bird, tex[bird.VARIANTS[0]])
@@ -358,6 +294,62 @@ def bird_build(bird, textures=True):
 	bc.skin(parts, ob, arm)
 	bind_eyes(bird, ob)
 	return parts, ob, arm, mat, bc.Animator(bird, bc.Rig(arm)), tex
+
+
+def eye_cover(sp, co, tris, lid_of):
+	"""How much of each eye's visible front the upper lid and any lid hides, seen along its line of sight."""
+	bvh = BVHTree.FromPolygons([Vector(c) for c in co], tris)
+	out = []
+	for s, (c, g, r) in sp.final_eyes().items():
+		ax = eye_axis(g)
+		up = np.cross(ax, g)
+		upper = any_lid = seen = 0
+		for a in np.linspace(-0.9, 0.9, 13):
+			for b in np.linspace(-0.9, 0.9, 13):
+				if a * a + b * b > 0.85:
+					continue
+				o = c + r * (a * ax + b * up) + g * r * 2.5
+				hit, _, i, _ = bvh.ray_cast(Vector(o), Vector(-g), r * 3)
+				if hit is None:
+					continue
+				bone = lid_of[i]
+				if not bone and np.linalg.norm(np.array(hit) - c) > r * 1.05:
+					continue  # skull or cheek in the way
+				seen += 1
+				any_lid += bool(bone)
+				upper += bone in ("LidL", "LidR")
+		out.append((upper / max(seen, 1), any_lid / max(seen, 1)))
+	return out
+
+
+def check_lids(sp, arm, ob, errors):
+	"""On the exported file: the lids are open at rest, squint about 60 %, and no other clip touches them."""
+	bc.check_lid_keys(sp.SPECIES, arm, errors)
+	names = {g.index: g.name for g in ob.vertex_groups}
+	vert = {v.index: next((names[g.group] for g in v.groups if names[g.group] in LID_BONES and g.weight > 0.99), None) for v in ob.data.vertices}
+	tris = [tuple(p.vertices) for p in ob.data.polygons]
+	lid_of = [vert[t[0]] for t in tris]
+	if {b for b in lid_of if b} != set(LID_BONES):
+		errors.append("some lid bones move no lid")
+	covers = {}
+	for name, act, f in (("rest", None, 0), ("squint", bc.find_action("Squint"), 48), ("held", bc.find_action("Squint"), 32)):
+		arm.animation_data.action = None
+		for pb in arm.pose.bones:
+			pb.matrix_basis = Matrix.Identity(4)
+		if act:
+			bc.assign(arm, act)
+		bpy.context.scene.frame_set(f)
+		covers[name] = eye_cover(sp, bc.eval_verts(ob), tris, lid_of)
+	print("Lids (upper, all): " + ", ".join(f"{k} " + " ".join(f"{u:.2f}/{a:.2f}" for u, a in v) for k, v in covers.items()))
+	most = 0.3 if sp.LID_REST[0] > REST[0] else 0.12
+	for u, a in covers["rest"]:
+		if a > most:
+			errors.append(f"rest pose: lids cover {a:.2f} of an eye")
+	for u, a in covers["squint"]:
+		if not 0.45 <= u <= 0.75 or a > 0.92:
+			errors.append(f"Squint: lids cover {u:.2f} (all {a:.2f}) of an eye")
+	if np.abs(np.array(covers["squint"]) - np.array(covers["held"])).max() > 0.01:
+		errors.append("the held squint moves")
 
 
 # --- numbers for Animals.SPECIES ----------------------------------------------
@@ -377,29 +369,32 @@ def print_luau(sp, ob, arm):
 	flip = lambda v: (v.x, v.z, -v.y)
 	print("LUAU eyes = { left = %s, right = %s, radius = %.3f, restLeft = %s, restRight = %s }," % (
 		luau_v(local["L"]), luau_v(local["R"]), eyes["L"][2], luau_v(flip(rest["L"])), luau_v(flip(rest["R"]))))
-	# The neck: a ring through the middle of the throat, square to the neck.
+	# The neck: a ring square to it, where it is slimmest. The radius holds the whole skin and 3 % more.
 	me = ob.data
 	body_end = min(sh.first for sh in sp.shells)
 	bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [tuple(p.vertices) for p in me.polygons if max(p.vertices) < body_end])
-	at, axis = sp.neck_ring()
-	k = getattr(sp, "SCALE", 1.0)
-	c, axis = Vector(at) * k, Vector(axis).normalized()
+	bones = arm.data.bones
+	h = bones["Head"].head_local
+	axis = (h - bones["Head"].parent.head_local).normalized()
+	length = (h - bones["Head"].parent.head_local).length
 	u = axis.cross(Vector((1, 0, 0))).normalized()
 	w = axis.cross(u)
-	for _ in range(6):
-		hits = []
-		for i in range(48):
-			d = math.cos(TAU * i / 48) * u + math.sin(TAU * i / 48) * w
-			hit = bvh.ray_cast(c, d)[0]
-			if hit is not None:
-				hits.append(hit)
-		mid = sum((h for h in hits), Vector()) / len(hits)
-		c = c + (mid - c)
-		c.x = 0.0
-	dist = np.array([(h - c).length for h in hits])
-	radius = float(np.percentile(dist, 85))
-	print("LUAU neck = { centre = %s, axis = %s, radius = %.3f, noose = %.3f }, -- skin %.2f..%.2f" % (
-		luau_v(inv @ c), luau_v(inv.to_3x3() @ axis), radius, radius * 1.1, dist.min(), dist.max()))
+	best = None
+	for t in np.linspace(*sp.NECK_AT, 9):
+		c = h - axis * length * t
+		for _ in range(8):
+			hits = [bvh.ray_cast(c, math.cos(TAU * i / 72) * u + math.sin(TAU * i / 72) * w)[0] for i in range(72)]
+			hits = np.array([q[:] for q in hits if q is not None])
+			mid = Vector((hits.max(0) + hits.min(0)) / 2)
+			c = c + (mid - c) - axis * (mid - c).dot(axis)
+			c.x = 0.0
+		dist = np.linalg.norm(hits - np.array(c), axis=1)
+		r = float(np.percentile(dist, 97)) * 1.03
+		if best is None or r < best[0]:
+			best = (r, c.copy(), t, dist)
+	radius, c, t, dist = best
+	print("LUAU neck = { centre = %s, axis = %s, radius = %.3f, noose = %.3f, restCentre = %s, restAxis = %s }, -- at %.2f, skin %.2f..%.2f" % (
+		luau_v(inv @ c), luau_v(inv.to_3x3() @ axis), radius, radius * 1.1, luau_v(flip(c - h)), luau_v(flip(axis)), t, dist.min(), dist.max()))
 
 
 # --- quick look -----------------------------------------------------------------
@@ -408,7 +403,7 @@ def look(sp, ob, arm, anim, tex, K, shots=None):
 	"""One sheet: the variants, then faces (open, squinting, blinking), then any Clip:frame:view shots."""
 	mod = bc if isinstance(sp, bc.Bird) else kit
 	w, h = 420, 340
-	mod.setup_render((w, h), 12)
+	mod.setup_render((w, h), 5 if shots else 12)
 	ob.hide_render = arm.hide_render = True
 	(eL, gL, rL), (eR, gR, _) = sp.final_eyes()["L"], sp.final_eyes()["R"]
 	mid = (eL + eR) / 2
@@ -431,11 +426,33 @@ def look(sp, ob, arm, anim, tex, K, shots=None):
 		for clip, f, view in want:
 			shot(a2, clip, f, view)
 		if not shots and v == sp.VARIANTS[0]:
-			for clip, f, view in (("Rest", 0, "side"), ("Rest", 0, "back"), ("Squint", 48, "face"), ("Idle", 16, "face")):
+			for clip, f, view in (("Rest", 0, "side"), ("Rest", 0, "back"), ("Squint", 48, "face"), ("Startle", 16, "side")):
 				shot(a2, clip, f, view)
 		bpy.data.objects.remove(b2)
 		bpy.data.objects.remove(a2)
 	mod.grid_tiles(tiles, w, h, min(4, len(tiles)) if not shots else 5, f"/tmp/{sp.SPECIES}_look.png")
+
+
+def squint_sheet(sp, ob, arm, anim, tex, *_):
+	"""Face close-ups, eyes open and squinting, of a light and a dark variant."""
+	mod = bc if isinstance(sp, bc.Bird) else kit
+	w, h = 450, 300
+	mod.setup_render((w, h), 14)
+	ob.hide_render = arm.hide_render = True
+	(eL, _, rL), (eR, _, _) = sp.final_eyes()["L"], sp.final_eyes()["R"]
+	mid = (eL + eR) / 2
+	size = max(np.linalg.norm(eR - eL) * 3.4, rL * 9)
+	tiles = []
+	for v in sp.VARIANTS[:2]:
+		a2, b2 = mod.variant_copy(ob, arm, tex[v])
+		for f in (0, kit.SQUINT_FRAMES):
+			mod.apply_basis(a2, anim.pose(kit.SQUINT, f))
+			mod.camera(tuple(mid + np.array(sp.SQUINT_VIEW) * size * 1.7), tuple(mid - np.array([0, 0, 0.1 * size])), lens=50)
+			tiles.append(f"/tmp/{sp.SPECIES}_squint_{v}_{f}.png")
+			mod.render(tiles[-1])
+		bpy.data.objects.remove(b2)
+		bpy.data.objects.remove(a2)
+	mod.grid_tiles(tiles, w, h, 2, os.path.join(mod.OUT_PREV, f"{sp.SPECIES.lower()}_squint.png"))
 
 
 def run(sp):
@@ -444,18 +461,33 @@ def run(sp):
 	mod = bc if is_bird else kit
 	mod.export = export
 	mod.build_all = bird_build if is_bird else kit_build
-	mod.Animator.make_action = make_action
-	sp.CLIPS = dict(sp.CLIPS, Squint=SQUINT_FRAMES)
+	mod.Animator.pose = with_squint(mod.Animator.pose)
+	verify = kit.verify
+
+	def verify_with_lids(sp_, paths):
+		sp_.lid_eyes = sp_.final_eyes()  # tells the kit's checks that there are lids
+		return verify(sp_, paths)
+	kit.verify = verify_with_lids
+	assign = kit.assign
+
+	def assign_from_rest(arm, act):
+		for pb in arm.pose.bones:  # Squint keys only the lids: the rest must not keep the last clip's pose
+			pb.matrix_basis = Matrix.Identity(4)
+		assign(arm, act)
+	kit.assign = assign_from_rest
+	kit.lid_checks = lambda arm, ob, eyes, acts, errors, *_: check_lids(sp, arm, ob, errors)
+	bc.lid_checks = check_lids
+	bc.preview_squint = squint_sheet
+	kit.squint_preview = squint_sheet
+	sp.CLIPS = dict(sp.CLIPS, Squint=kit.SQUINT_FRAMES)
 	if is_bird:
-		bc.BONE_ORDER = bc.BONE_ORDER + LID_BONES
-		bc.REQUIRED_BONES = list(bc.BONE_ORDER)
-		bc.ONESHOT = bc.ONESHOT | {"Squint"}
-		bc.Animator.clip_squint = lambda self, b, h, t, f: None
+		bc.Animator.lid_basis = lambda self, f: self.pose(kit.SQUINT, f)
 		sp.setup()
 	else:
-		sp.BONE_ORDER = sp.BONE_ORDER + LID_BONES
-		sp.REQUIRED_BONES = sp.REQUIRED_BONES + LID_BONES
-		sp.ONESHOT = set(sp.ONESHOT) | {"Squint"}
+		extra = [b for b in LID_BONES if b not in sp.BONE_ORDER]
+		sp.BONE_ORDER = sp.BONE_ORDER + extra
+		sp.REQUIRED_BONES = sp.REQUIRED_BONES + extra
+		sp.ONESHOT = set(sp.ONESHOT) | {kit.SQUINT}
 	quick = [a for a in args if a.startswith("--look")]
 	if quick or "--measure" in args:
 		_, ob, arm, _, anim, tex = mod.build_all(sp)
@@ -475,7 +507,7 @@ def run(sp):
 		sys.argv = [a for a in sys.argv if a != "--preview"]
 		bc.run(lambda: sp)
 		if sheets:
-			sys.argv.append("--sheet=all")
+			sys.argv.append("--sheet=lineup,scale,action,motion,squint")
 			bc.run(lambda: sp)
 	else:
 		kit.run(sp)
@@ -628,11 +660,6 @@ class Walker(EyedAnimal):
 	def unwarp(self, Q):
 		return np.asarray(Q, float) / self.SCALE
 
-	def neck_ring(self):
-		B = self.bone_table()
-		n, h = np.array(B["Neck"][0]), np.array(B["Head"][0])
-		return n + (h - n) * 0.6, h - n
-
 	def planted_shift(self, clip, t, key):
 		if clip == "Exhausted":
 			return SIDES[key[1]] * 0.05 * self.LEG, 0.05 * self.LEG if key[0] == "F" else 0.0
@@ -658,11 +685,9 @@ class Walker(EyedAnimal):
 	def body(self, an, clip, t):
 		b = {}
 		f = t * self.CLIPS[clip]
-		if clip != "Squint":
-			fn = "gallop" if clip in ("Run", "Flee") else clip.lower()
-			getattr(self, "do_" + fn)(b, clip, t, f)
-			self.extras(b, clip, t, f)
-		self.lid_motion(b, clip, t)
+		fn = "gallop" if clip in ("Run", "Flee") else clip.lower()
+		getattr(self, "do_" + fn)(b, clip, t, f)
+		self.extras(b, clip, t, f)
 		return b
 
 	def extras(self, b, clip, t, f):

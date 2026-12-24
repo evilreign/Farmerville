@@ -40,8 +40,8 @@ class Koala(z4.Walker):
 	LEG = 0.95
 	CONTACT = {"F": (-0.05, 0.3), "B": (-0.05, 0.36)}
 	MAXANG = {"F": 45, "B": 55}
-	HAND_AT = (0.17, 1.72, 1.42)
-	HAND_TURN = 60
+	HAND_AT = (0.16, 1.73, 1.2)
+	HAND_TURN = 112
 	A = dict(z4.Walker.A, roll=5.0, yaw=5.0, sway=0.05, sit=44.0, sit_drop=0.38, graze=(-13.0, -26.0, -20.0), hop=0.55, twist=8.0, pitch=10.0, sink=0.2)
 	BONE_ORDER = ["Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw", "EarL", "EarR"] + z4.Walker.LEGS
 	REQUIRED_BONES = list(BONE_ORDER)
@@ -50,7 +50,7 @@ class Koala(z4.Walker):
 			lift={"F": 0.13, "B": 0.12}, flex={"F": 28, "B": 22}),
 		"Run": dict(v=4.6, phase={"BL": 0.0, "BR": 0.05, "FL": 0.5, "FR": 0.58}, duty={"F": 0.3, "B": 0.32},
 			center={"F": 0.05, "B": 0.08}, lift={"F": 0.2, "B": 0.2}, flex={"F": 45, "B": 40}),
-		"Flee": dict(v=7.4, phase={"BL": 0.0, "BR": 0.05, "FL": 0.52, "FR": 0.6}, duty={"F": 0.22, "B": 0.24},
+		"Flee": dict(v=7.4, phase={"BL": 0.0, "BR": 0.05, "FL": 0.52, "FR": 0.6}, duty={"F": 0.18, "B": 0.2},
 			center={"F": 0.08, "B": 0.1}, lift={"F": 0.24, "B": 0.24}, flex={"F": 60, "B": 50}),
 	}
 
@@ -111,11 +111,11 @@ class Koala(z4.Walker):
 			f, h = f"LegF{s}_", f"LegB{s}_"
 			sh, el, wr = B[f + "Upper"][0], B[f + "Upper"][1], B[f + "Lower"][1]
 			add("arm" + s, cone(sh, el, 0.25, 0.19), 0.14, limb_top(sh, el, f + "Upper", "Chest", f + "Lower"), "leg")
-			add("fore" + s, cone(el, wr, 0.19, 0.155), 0.06, chain_w(el, wr, f + "Lower", f + "Upper", f + "Hoof", 0.25, 0.2), "leg")
+			add("fore" + s, cone(el, wr, 0.19, 0.125), 0.06, chain_w(el, wr, f + "Lower", f + "Upper", f + "Hoof", 0.25, 0.2), "leg")
 			add("hand" + s, ball((sx * 0.43, 0.58, 0.1), (0.17, 0.22, 0.115)), 0.06, const_w(**{f + "Hoof": 1}), "paw")
 			hp, kn, ak = B[h + "Upper"][0], B[h + "Upper"][1], B[h + "Lower"][1]
 			add("thigh" + s, cone(hp, kn, 0.32, 0.23), 0.14, limb_top(hp, kn, h + "Upper", "Hips", h + "Lower", 0.6), "torso")
-			add("shin" + s, cone(kn, ak, 0.21, 0.16), 0.07, chain_w(kn, ak, h + "Lower", h + "Upper", h + "Hoof", 0.3, 0.2), "leg")
+			add("shin" + s, cone(kn, ak, 0.21, 0.13), 0.07, chain_w(kn, ak, h + "Lower", h + "Upper", h + "Hoof", 0.3, 0.2), "leg")
 			add("foot" + s, ball((sx * 0.45, -0.5, 0.1), (0.18, 0.27, 0.115)), 0.06, const_w(**{h + "Hoof": 1}), "paw")
 			for bone, y0, x0 in ((f + "Hoof", 0.76, 0.43), (h + "Hoof", -0.27, 0.45)):
 				for d in (-0.1, 0.0, 0.1):

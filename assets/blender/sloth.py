@@ -40,11 +40,11 @@ class Sloth(z4.Walker):
 	CAM_K = 1.4
 	LOOK_Z = 0.65
 	LEG = 0.95
-	LID_REST_OPEN = 26.0  # always sleepy
+	LID_REST = (52.0, 12.0)  # always sleepy
 	CONTACT = {"F": (-0.05, 0.42), "B": (-0.05, 0.4)}
 	MAXANG = {"F": 40, "B": 45}
 	A = dict(z4.Walker.A, roll=6.0, yaw=8.0, sway=0.07, bob=0.03, look=14.0, snack=False, graze=(-11.0, -24.0, -16.0), graze_drop=0.14,
-		hop=0.5, twist=6.0, pitch=8.0, flex=9.0, rise=0.18, sink=0.26)
+		hop=0.66, twist=6.0, pitch=8.0, flex=9.0, rise=0.18, sink=0.26)
 	CLIPS = dict(z4.Walker.CLIPS, Walk=36, Run=16, Flee=13)
 	BONE_ORDER = ["Root", "Hips", "Spine", "Chest", "Neck", "Head", "Jaw"] + z4.Walker.LEGS + ["Tail1"]
 	REQUIRED_BONES = list(BONE_ORDER)
@@ -113,7 +113,6 @@ class Sloth(z4.Walker):
 			for y, z, dy, dz in ((1.2, 1.72, -0.2, 0.0), (1.14, 1.52, -0.2, -0.14), (1.18, 1.36, -0.14, -0.2)):
 				locks.append(((sx * 0.28, y, z), (sx * 0.47, y + dy, z + dz), 0.12, hw))
 		locks.append(((0, 1.22, 1.8), (0, 0.94, 1.86), 0.14, hw))
-		locks.append(((0, 1.38, 1.82), (0, 1.55, 1.86), 0.08, hw))
 		for a, c, r, w in locks:
 			add("lock", cone(a, c, r, 0.035), 0.06, w, "fur")
 		for s, sx in SIDES.items():

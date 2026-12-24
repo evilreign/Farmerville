@@ -22,6 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np  # noqa: E402
+from scipy.interpolate import CubicSpline, PchipInterpolator  # noqa: E402
 
 import bird_common as bc  # noqa: E402
 import zone4_common as z4  # noqa: E402
@@ -35,20 +36,30 @@ BILL = [((0, 0.46, 1.71), 0.15), ((0, 0.78, 1.745), 0.15), ((0, 1.08, 1.7), 0.11
 LOWER = [((0, 0.46, 1.59), 0.085), ((0, 0.82, 1.58), 0.075), ((0, 1.18, 1.545), 0.035)]
 
 
+def curve(pts, n=11):
+	"""The same line of balls, but smoothly curved."""
+	k = np.linspace(0, 1, len(pts))
+	t = np.linspace(0, 1, n)
+	return [((0.0, float(CubicSpline(k, [p[1] for p, _ in pts])(u)), float(CubicSpline(k, [p[2] for p, _ in pts])(u))), float(PchipInterpolator(k, [r for _, r in pts])(u))) for u in t]
+
+
 def bill_sdf(P, pts):
 	Q = P * NARROW
 	d = None
 	for (a, ra), (b, rb) in zip(pts, pts[1:]):
 		v = sd_roundcone(Q, a, b, ra, rb)
-		d = v if d is None else smin(d, v, 0.03)
+		d = v if d is None else smin(d, v, 0.012)
 	return d / NARROW[0] ** 0.5
+
+
+UPPER, UNDER = curve(BILL), curve(LOWER)
 
 
 class Toucan(z4.EyedAnimal, bc.Bird):
 	SPECIES = "Toucan"
 	VARIANTS = ["Toco", "Rainbow", "Emerald", "Crimson"]
 	VOXEL = 0.0145
-	TARGET_TRIS = 2700
+	TARGET_TRIS = 3300
 	LO = (-0.52, -1.2, -0.03)
 	HI = (0.52, 1.45, 2.02)
 	WALK = dict(duty=0.62, exc=0.4, lift=0.1, curl=45)
@@ -90,9 +101,6 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 	def eyes(self):
 		return {s: ((sx * 0.168, 0.36, 1.77), (sx * 0.93, 0.36, 0.06), 0.062) for s, sx in SIDES.items()}
 
-	def neck_ring(self):
-		return (0, 0.14, 1.38), (0, 0.3, 1)
-
 	def torso_sdf(self, P):
 		d = sd_ellipsoid(P, (0, -0.1, 0.9), (0.34, 0.5, 0.35), rot_x(32))
 		return smin(d, sd_ellipsoid(P, (0, 0.08, 1.02), (0.32, 0.32, 0.36)), 0.14)
@@ -113,8 +121,8 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		add("neck", lambda P: smin(sd_roundcone(P, npts[0], npts[1], 0.27, 0.215), sd_roundcone(P, npts[1], npts[2], 0.215, 0.2), 0.08), 0.1,
 			chain_w(npts, ["Neck", "Neck2", "Head"], blend=0.35, start="Chest"), "neck")
 		add("head", lambda P: sd_ellipsoid(P, (0, 0.29, 1.71), (0.215, 0.25, 0.21)), 0.07, const_w(Head=1), "head")
-		add("bill", lambda P: bill_sdf(P, BILL), 0.02, const_w(Head=1), "bill", tau=0.01)
-		add("lowbill", lambda P: bill_sdf(P, LOWER), 0.006, const_w(Jaw=1), "lower", tau=0.006)
+		add("bill", lambda P: bill_sdf(P, UPPER), 0.02, const_w(Head=1), "bill", tau=0.01)
+		add("lowbill", lambda P: bill_sdf(P, UNDER), 0.006, const_w(Jaw=1), "lower", tau=0.006)
 		slope = rot_x(36)
 		for s, sx in SIDES.items():
 			wa, wb, wc = B[f"Wing{s}_Upper"][0], B[f"Wing{s}_Lower"][0], B[f"Wing{s}_Lower"][1]
@@ -172,6 +180,8 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		x, y, z = P.T
 		nz = N[:, 2]
 		region = np.array([p.region for p in parts])[np.argmin(np.stack([p.sdf(P) for p in parts], 1), 1)]
+		# The bill starts at a clean ring round its base; its root inside the face is painted as face.
+		region = np.where(np.isin(region, ["bill", "lower"]) & (y < 0.5), "head", region)
 		se = lambda o, r, e=0.25: soft_ell(P, o, r, e)
 		col = mix(np.tile(c["back"], (n, 1)), c["sheen"], 0.5 * smoothstep(0.2, 0.95, nz))
 		trunk = np.isin(region, ["body", "neck", "head"])
@@ -191,8 +201,6 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		if variant == "Emerald":
 			col = mix(col, rgb(40, 104, 196), wing * smoothstep(-0.36, -0.44, y))
 			col = mix(col, rgb(196, 98, 46), (region == "tail") * smoothstep(-0.82, -0.88, y))
-		if variant == "Rainbow":
-			col = mix(col, rgb(90, 178, 96), 0.0 * wing)
 		# Bare skin round the eye.
 		for s, sx in SIDES.items():
 			col = mix(col, c["skin"], (region == "head") * se((sx * 0.18, 0.38, 1.765), (0.12, 0.125, 0.115), 0.12))
@@ -229,9 +237,6 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		nostril = np.stack([np.sign(x) * 0.05, np.full(n, 0.56), np.full(n, 1.83)], 1)
 		col = mix(col, dark, 0.7 * upper * smoothstep(1.2, 0.8, np.linalg.norm((P - nostril) / np.array([0.03, 0.03, 0.014]), axis=1)))
 		return np.where((region == "leg")[:, None], mix(np.tile(c["leg"], (n, 1)), c["leg"] * 0.8, smoothstep(0.3, -0.6, nz)), col)
-
-	def extra_pose(self, anim, clip, b, head, t, f):
-		self.lid_motion(b, clip, t)
 
 
 SP = Toucan()

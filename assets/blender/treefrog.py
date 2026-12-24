@@ -107,9 +107,6 @@ class TreeFrog(z4.EyedAnimal, frog.Frog):
 			return 1.9
 		return 1.4 if c[1] > 0.25 and c[2] > 0.45 else None
 
-	def neck_ring(self):
-		return (0, 0.22, 0.48), (0, 1, 0.35)
-
 	def eye_look(self, variant):
 		return {
 			"RedEye": dict(iris=rgb(226, 44, 30), pupil=rgb(20, 12, 16), shape="tall", size=0.66),
@@ -183,11 +180,6 @@ class TreeFrog(z4.EyedAnimal, frog.Frog):
 		pad = {"RedEye": rgb(255, 162, 66), "Blue": rgb(120, 200, 250), "Golden": rgb(255, 214, 80), "Strawberry": rgb(96, 150, 240)}[variant]
 		col = np.where((region == "pad")[:, None], np.tile(pad, (n, 1)), col)
 		return z4.light(col, N)
-
-	def body(self, an, clip, t):
-		b = super().body(an, clip, t)
-		self.lid_motion(b, clip, t)
-		return b
 
 
 SP = TreeFrog()
