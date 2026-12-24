@@ -9,7 +9,7 @@
 --       how = "barrier": walked back through the first barrier into the hub
 --             (this is when a led animal is claimed)
 --       how = "other": teleported, died, flew out or left the game
---   World1Service.zoneOf(player)        0 in the hub, 1 to 4 in a zone, nil elsewhere
+--   World1Service.zoneOf(player)        0 in the hub, 1 to 6 in a zone, nil elsewhere
 --   World1Service.setTicketGate(spend)  spend(player, zone) -> (ok, message?).
 --       Called each time a player crosses into a deeper zone; it takes a ticket,
 --       lets them through on the one they used, or refuses. Without a gate the
@@ -18,8 +18,8 @@
 -- The Player attribute World1Zone mirrors zoneOf for clients.
 --
 -- Animals: at most MAX_ANIMALS live in each zone, of the species that
--- Animals.ZONES gives it: the weakest in Zone 1, the strongest in the last. New ones walk out of a
--- tunnel at random intervals. One that has been there a good while, with
+-- Animals.ZONES gives it, the weakest in Zone 1. A zone it has no species for
+-- (the jungle, for now) stays empty. New ones walk out of a tunnel at random intervals. One that has been there a good while, with
 -- nobody near it, strolls back into a tunnel, so there is always someone new
 -- on the way. Animals spawned by other code (the admin panel) aren't counted.
 
@@ -50,7 +50,7 @@ local ROAM = 36 -- how far it wanders round its spot
 local LONGEST_WALK_OUT = 11 -- seconds; slower animals trot out instead
 
 -- How often the species of a zone turn up, from its weakest to its strongest.
-local WEIGHTS = { 10, 9, 7, 5 }
+local WEIGHTS = { 10, 9, 7, 5, 3 }
 
 type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean }
 local residents: { Resident } = {}
@@ -312,7 +312,7 @@ local function goHome(resident: Resident, rng: Random)
 end
 
 -- Nobody within sight of a zone: its animals stand still and nothing comes or
--- goes, so four zones cost the server no more than the ones being played in.
+-- goes, so six zones cost the server no more than the ones being played in.
 local SIGHT = 160 -- studs beyond the zone's ends
 
 local function zoneWatched(zone: Layout.Zone): boolean

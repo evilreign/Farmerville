@@ -8,18 +8,24 @@ where the wild animals live. Wild animals don't appear in the farm world.
 
 - **Hub**: a clearing 92 studs across, with a log lodge, a lookout tower and a covered
   wagon. The return portal and the ticket seller stand on the side away from the barrier.
-- **Valley**: one long meadow about 160 studs wide, open to the sky, with cliffs and wooded
-  hills on both sides. It narrows to a gate with a barrier in front of each of its four zones.
-- **Tunnels**: 19 in the valley walls, in two looks. Animals walk out of the dark every 5 to
+- **Valley**: one long valley about 160 studs wide, open to the sky, with cliffs and wooded
+  hills on both sides: three zones of meadow, then three of jungle. It narrows to a gate
+  with a barrier in front of each zone.
+- **Tunnels**: 29 in the valley walls, two looks in the meadow and two in the jungle. Animals walk out of the dark every 5 to
   16 seconds until a zone has 16. One that has been there for 4 to 8 minutes with nobody
   near it strolls back into a tunnel, so new ones keep coming. Players can't go in.
 
 | Zone | Length | Look | Animals, weakest first (`Animals.ZONES`) |
 |---|---|---|---|
-| 1 Clover Meadow | 360 | sunny farmland edge: hay, beehives, stone walls, a windpump | Frog, Duck, Chicken, Rabbit |
-| 2 Willow Brook | 400 | willows, ponds, reeds, boats | Turkey, Sheep, Pig, Goat |
-| 3 Mossy Ruins | 400 | columns, arches and standing stones along an old paved road | Cow, Donkey, Llama, Emu |
-| 4 Windy Highlands | 400 | pines, boulders, cairns, a watchtower and a waterfall | Horse, Ostrich, Buffalo |
+| 1 Clover Meadow | 360 | sunny farmland edge: hay, beehives, stone walls, a windpump | Frog, Duck, Chicken, Rabbit, Turkey |
+| 2 Willow Brook | 400 | willows, ponds, reeds, boats, a waterfall | Sheep, Goat, Pig, Llama, Donkey |
+| 3 Mossy Ruins | 400 | columns, arches and an old watchtower along a paved road | Emu, Cow, Horse, Ostrich, Buffalo |
+| 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | none yet |
+| 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | none yet |
+| 6 Sunken Temple | 400 | giant trees and temple stone, the temple at the end | none yet |
+
+Zones 4 to 6 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only admins
+can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
@@ -61,7 +67,7 @@ game.Players.LocalPlayer.Character:PivotTo(CFrame.new(5000, 5, 14))
 
 For other server code: `World1Service.setTicketGate(spend)`, `World1Service.EnteredZone`
 and `World1Service.LeftZone` (see the top of the file). The Player attribute `World1Zone`
-is 0 in the hub, 1 to 4 in a zone and nil elsewhere.
+is 0 in the hub, 1 to 6 in a zone and nil elsewhere.
 
 **Adding a zone**: a line in `World1Layout.ZONES` and its tunnels in `TUNNEL_SPOTS`, a table in
 `SCENERY` (`World1.luau`), its animals in `Animals.ZONES` and its ticket in `Worlds.luau`.

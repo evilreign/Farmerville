@@ -12,6 +12,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
+local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local Notifications = require(script.Parent.UI.Notifications)
 
 local World1 = {}
@@ -65,7 +66,10 @@ local function runBarrier(player: Player)
 					local p = barrier.CFrame:PointToObjectSpace(root.Position)
 					if math.abs(p.Z) < 4 and math.abs(p.X) < barrier.Size.X / 2 then
 						nextHint = os.clock() + HINT_EVERY
-						Notifications.show(string.format("You need a Zone %d ticket to go in.", barrier:GetAttribute("Zone") :: number), "info")
+						local id = barrier:GetAttribute("Zone") :: number
+						local zone = Worlds.zone(1, id)
+						local text = if zone and not zone.open then "Zone %d isn't open yet." else "You need a Zone %d ticket to go in."
+						Notifications.show(string.format(text, id), "info")
 					end
 				end
 			end
