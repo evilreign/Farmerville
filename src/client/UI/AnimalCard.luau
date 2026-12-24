@@ -152,7 +152,7 @@ function AnimalCard.tooltip(parent: Frame)
 		Parent = parent,
 	})
 	local tip = bubble.frame
-	local faint = Theme.hex(Colors.textDim)
+	local faint = Theme.hex(Colors.woodTextDim)
 	local function row(name: string, value: string): string
 		return string.format("\n<font color=\"%s\">%s:</font> %s", faint, name, plain(value))
 	end

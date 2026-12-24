@@ -1,5 +1,6 @@
--- The always-on HUD: coins, Speed and Strength levels (LevelBars), plot info chip, the button dock (Inventory / My Farm /
--- Market / My Plot), a "Flying" indicator and Studio dev tools. There is
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Upgrade Farm /
+-- Market / My Plot), a "Flying" indicator and Studio dev tools. All of it is
+-- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
@@ -9,8 +10,7 @@
 --   Hud.setMarketActive(on)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
--- column when the screen is short, so it never runs into the coin panel.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- column when the screen is short. A new button is one hudButton line in init.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -19,9 +19,6 @@ local C = require(script.Parent.Components)
 local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
-
-local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
-local Progression = require(Shared.Config.Progression)
 
 local Hud = {}
 local Colors = Theme.Colors
@@ -42,7 +39,8 @@ end
 
 Hud.BUTTON_SIZE = 80
 
--- A square dock button: soft white tile with an icon, a label and a key hint.
+-- A square dock button: two nailed planks with an icon, a label (long ones go
+-- on two lines) and a key hint.
 local function hudButton(parent: Instance, id: string, icon: string, label: string, key: string?, layoutOrder: number, onClick: () -> ()): DockButton
 	local holder = C.frame({
 		Name = label .. "Holder",
@@ -55,15 +53,30 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 	local btn, api = C.button({
 		Name = id,
 		text = "",
-		style = "neutral",
+		style = "wood",
 		Size = UDim2.fromScale(1, 1),
-		radius = 18,
+		radius = 14,
 		ZIndex = 1,
 		Parent = holder,
 		onClick = onClick,
 	})
 	-- soft drop shadow under the tile
-	Theme.shadow(holder, 18, 0.9, 3)
+	Theme.shadow(holder, 14, 0.9, 3)
+	for _, x in { 0, 1 } do
+		for _, y in { 0, 1 } do
+			local nail = C.frame({
+				Name = "Nail",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(x, if x == 0 then 8 else -8, y, if y == 0 then 8 else -8),
+				Size = UDim2.fromOffset(5, 5),
+				BackgroundColor3 = Colors.woodEdge,
+				BackgroundTransparency = 0,
+				Parent = btn,
+			})
+			Theme.corner(nail, 999)
+		end
+	end
+	local twoLines = #label > 9
 	C.label({
 		Name = "Icon",
 		Text = icon,
@@ -71,22 +84,22 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 		TextSize = 32,
 		TextColor3 = Colors.text,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 8),
-		Size = UDim2.new(1, 0, 0, 38),
+		Position = UDim2.fromOffset(0, if twoLines then 4 else 7),
+		Size = UDim2.new(1, 0, 0, 36),
 		ZIndex = 2,
 		Parent = btn,
 	})
 	local text = C.label({
 		Name = "Label",
 		Text = label,
-		FontFace = Fonts.bodyHeavy,
-		TextSize = 15,
+		FontFace = Fonts.western,
+		TextSize = 14,
 		TextColor3 = Theme.ButtonText,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = false,
+		LineHeight = 0.9,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -6),
-		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 1, if twoLines then -4 else -14),
+		Size = UDim2.new(1, 0, 0, if twoLines then 34 else 20),
 		ZIndex = 2,
 		Parent = btn,
 	})
@@ -107,7 +120,7 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 		setActive = function(_: boolean) end,
 	}
 	entry.setActive = function(on: boolean)
-		api.setStyle(if on then "primary" else "neutral")
+		api.setStyle(if on then "woodOn" else "wood")
 		halo.Visible = on
 	end
 	dock[id] = entry
@@ -124,63 +137,67 @@ function Hud.init(handlers: { [string]: any })
 	local topLeft = C.frame({
 		Name = "TopLeft",
 		Position = UDim2.fromOffset(16, 12),
-		Size = UDim2.fromOffset(420, 192),
+		Size = UDim2.fromOffset(520, 150),
 		Parent = root,
 	})
 	Theme.list(topLeft, Enum.FillDirection.Vertical, 8)
 
-	local _, coinBody = C.panel({
+	-- The sign is as wide as the number on it, and grows and shrinks with it.
+	-- The "+1,500" next to it follows its right edge.
+	local coinRow = C.frame({ Name = "CoinRow", Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 1, Parent = topLeft })
+	Theme.list(coinRow, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local coinBody = C.frame({
 		Name = "Coins",
-		Size = UDim2.fromOffset(236, 56),
-		radius = 999,
+		Size = UDim2.fromOffset(0, 56),
+		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = 1,
-		shadowStrength = 1,
-		shadowOffset = 4,
-		Parent = topLeft,
+		Parent = coinRow,
 	})
-	local coin = C.coin(38, { Position = UDim2.new(0, 9, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), ZIndex = 2 })
+	Theme.woodSign(coinBody, 999)
+	Theme.padding(coinBody, 0, 20, 0, 9)
+	Theme.list(coinBody, Enum.FillDirection.Horizontal, 9, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local coin = C.coin(38, { LayoutOrder = 1 })
 	coin.Parent = coinBody
 	local amount = C.label({
 		Name = "Amount",
 		Text = "0",
 		FontFace = Fonts.numberHeavy,
 		TextSize = 26,
-		TextColor3 = Colors.text,
-		Position = UDim2.fromOffset(56, 0),
-		Size = UDim2.new(1, -68, 1, 0),
+		TextColor3 = Colors.woodText,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
 		TextWrapped = false,
-		TextScaled = false,
-		ZIndex = 2,
+		LayoutOrder = 2,
 		Parent = coinBody,
 	})
 	local amountScale = Instance.new("UIScale")
-	amountScale.Parent = amount
+	amountScale.Parent = coinBody
 
 	-- floating "+1,500" / "-300" text, on its own little pill so it reads over the world
+	local deltaHolder = C.frame({ Name = "DeltaHolder", Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 2, Parent = coinRow })
 	local deltaPill = C.frame({
 		Name = "DeltaPill",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(1, 10, 0.5, 0),
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromOffset(0, 28),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Colors.white,
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = coinBody,
+		Parent = deltaHolder,
 	})
-	Theme.corner(deltaPill, 999)
+	Theme.woodSign(deltaPill, 999)
+	deltaPill.BackgroundTransparency = 1
+	local deltaStroke = deltaPill:FindFirstChildOfClass("UIStroke") :: UIStroke
+	deltaStroke.Transparency = 1
 	Theme.padding(deltaPill, 0, 10, 0, 10)
 	local deltaLabel = C.label({
 		Name = "Delta",
 		Text = "",
 		FontFace = Fonts.numberHeavy,
 		TextSize = 18,
-		TextColor3 = Colors.leafDeep,
+		TextColor3 = Colors.woodGood,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		TextTransparency = 1,
 		TextWrapped = false,
-		ZIndex = 3,
 		Parent = deltaPill,
 	})
 
@@ -214,46 +231,20 @@ function Hud.init(handlers: { [string]: any })
 		coinTween = TweenService:Create(shown, TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Value = newCoins })
 		;(coinTween :: Tween):Play()
 		-- pop and floating delta
-		amountScale.Scale = 1.12
+		amountScale.Scale = 1.06
 		Theme.tween(amountScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		deltaLabel.Text = (if delta > 0 then "+" else "-") .. Util.commas(math.abs(delta))
-		deltaLabel.TextColor3 = if delta > 0 then Colors.leafDeep else Colors.coralDeep
+		deltaLabel.TextColor3 = if delta > 0 then Colors.woodGood else Colors.woodBad
 		deltaLabel.TextTransparency = 0
-		deltaPill.BackgroundTransparency = 0.08
-		deltaPill.Position = UDim2.new(1, 10, 0.5, 0)
+		deltaPill.BackgroundTransparency = 0
+		deltaStroke.Transparency = 0
+		deltaPill.Position = UDim2.fromScale(0, 0.5)
 		Theme.tween(deltaLabel, 1.2, { TextTransparency = 1 }, Enum.EasingStyle.Quad)
-		Theme.tween(deltaPill, 1.2, { BackgroundTransparency = 1, Position = UDim2.new(1, 10, 0.5, -24) }, Enum.EasingStyle.Quad)
+		Theme.tween(deltaPill, 1.2, { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0.5, -24) }, Enum.EasingStyle.Quad)
+		Theme.tween(deltaStroke, 1.2, { Transparency = 1 }, Enum.EasingStyle.Quad)
 	end
 
 	LevelBars.mount(topLeft, 2)
-
-	---------------------------------------------------------------------------
-	-- Plot chip
-	---------------------------------------------------------------------------
-	local chip = C.frame({
-		Name = "PlotChip",
-		Size = UDim2.fromOffset(0, 32),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.08,
-		BackgroundColor3 = Colors.panel,
-		LayoutOrder = 3,
-		Parent = topLeft,
-	})
-	Theme.corner(chip, 999)
-	Theme.stroke(chip, Colors.line, 1, 0)
-	Theme.padding(chip, 0, 14, 0, 12)
-	local chipText = C.label({
-		Name = "Text",
-		Text = "Finding your plot...",
-		FontFace = Fonts.bodyBold,
-		TextSize = 15,
-		TextColor3 = Colors.text,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
-		TextWrapped = false,
-		RichText = true,
-		Parent = chip,
-	})
 
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
@@ -261,10 +252,11 @@ function Hud.init(handlers: { [string]: any })
 	local devButton, devApi = C.button({
 		Name = "DevCoins",
 		text = "Dev: +100k coins",
-		style = "secondary",
+		style = "wood",
+		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 4,
+		LayoutOrder = 3,
 		Parent = topLeft,
 	})
 	devButton.Visible = false
@@ -283,15 +275,20 @@ function Hud.init(handlers: { [string]: any })
 	end)
 
 	---------------------------------------------------------------------------
-	-- Dock (left side, under the coin panel; wraps into two columns)
+	-- Dock (left side, under the levels; wraps into two columns)
 	---------------------------------------------------------------------------
 	local size = if isTouch() then 84 else Hud.BUTTON_SIZE
 	local stack = C.frame({
 		Name = "Buttons",
-		Position = UDim2.fromOffset(16, 216),
-		Size = UDim2.new(0, size * 2 + 14, 1, -228),
 		Parent = root,
 	})
+	-- Leaves room for the dev button only while there is one.
+	local function placeDock()
+		local y = if devButton.Visible then 176 else 136
+		stack.Position = UDim2.fromOffset(16, y)
+		stack.Size = UDim2.new(0, size * 2 + 14, 1, -y - 12)
+	end
+	placeDock()
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(size, size)
 	grid.CellPadding = UDim2.fromOffset(14, 12)
@@ -310,7 +307,7 @@ function Hud.init(handlers: { [string]: any })
 		end
 	end
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
-	hudButton(stack, "Farm", "🌾", "My Farm", "U", 2, call("onFarm"))
+	hudButton(stack, "Farm", "🌾", "Upgrade Farm", "U", 2, call("onFarm"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Index", "J", 5, call("onIndex"))
@@ -324,13 +321,10 @@ function Hud.init(handlers: { [string]: any })
 		Position = UDim2.new(1, -120, 0, 12),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Colors.panel,
-		BackgroundTransparency = 0.06,
 		Visible = false,
 		Parent = root,
 	})
-	Theme.corner(indicator, 999)
-	Theme.stroke(indicator, Colors.sky, 2, 0.1)
+	Theme.woodSign(indicator, 999)
 	Theme.padding(indicator, 0, 16, 0, 10)
 	Theme.list(indicator, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	local dot = C.frame({
@@ -345,9 +339,9 @@ function Hud.init(handlers: { [string]: any })
 	local indicatorText = C.label({
 		Name = "Text",
 		Text = "Flying",
-		FontFace = Fonts.bodyHeavy,
+		FontFace = Fonts.western,
 		TextSize = 16,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		RichText = true,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 38),
@@ -365,24 +359,7 @@ function Hud.init(handlers: { [string]: any })
 		local s = State.current
 		onCoins(s.coins)
 		devButton.Visible = s.isStudio
-		if not State.received then
-			chipText.Text = "Connecting..."
-		elseif s.plotId then
-			local barn = Progression.BARN_TIERS[s.barnTier]
-			local landSize = State.landSize()
-			chipText.Text = string.format(
-				"<font color=\"%s\"><b>Plot %d</b></font>  ·  Land %dx%d  ·  %s <font color=\"%s\">(T%d)</font>",
-				Theme.hex(Colors.leafDeep),
-				s.plotId,
-				landSize,
-				landSize,
-				barn.name,
-				Theme.hex(Colors.textFaint),
-				barn.tier
-			)
-		else
-			chipText.Text = "No free plot right now - you can still explore!"
-		end
+		placeDock()
 	end
 	State.Changed:Connect(refresh)
 	refresh()
@@ -406,7 +383,7 @@ end
 function Hud.setFlying(on: boolean, fast: boolean?)
 	if flyIndicator and flyIndicatorText then
 		flyIndicator.Visible = on
-		local keys = if isTouch() then "" else string.format("  <font color=\"%s\">Space up · Ctrl down · V %s · F land</font>", Theme.hex(Colors.textFaint), if fast then "slow" else "fast")
+		local keys = if isTouch() then "" else string.format("  <font color=\"%s\">Space up · Ctrl down · V %s · F land</font>", Theme.hex(Colors.woodTextDim), if fast then "slow" else "fast")
 		flyIndicatorText.Text = (if fast then "Flying fast" else "Flying") .. keys
 	end
 end

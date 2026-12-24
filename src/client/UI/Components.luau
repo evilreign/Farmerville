@@ -253,8 +253,9 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 	local currentStyle = styleName
 	local function paint()
 		local s = Theme.ButtonStyles[if api.enabled then currentStyle else "disabled"] or Theme.ButtonStyles.primary
-		gradient.Color = ColorSequence.new(s.top, s.bottom)
+		gradient.Color = s.planks or ColorSequence.new(s.top, s.bottom)
 		stroke.Color = s.stroke
+		stroke.Thickness = s.thickness or 1.5
 	end
 	function api.setEnabled(on: boolean)
 		api.enabled = on
@@ -452,15 +453,19 @@ function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?):
 		AnchorPoint = o.AnchorPoint or Vector2.zero,
 		ZIndex = o.ZIndex or 1,
 	})
-	Theme.corner(pill, 999)
+	if o.wood then
+		Theme.woodSign(pill, 999)
+	else
+		Theme.corner(pill, 999)
+	end
 	Theme.padding(pill, 0, 10, 0, 10)
-	if o.stroke then
+	if o.stroke and not o.wood then
 		Theme.stroke(pill, o.stroke, 1.5, 0)
 	end
 	C.label({
 		Name = "Text",
 		Text = text,
-		FontFace = Fonts.bodyHeavy,
+		FontFace = if o.wood then Fonts.western else Fonts.bodyHeavy,
 		TextSize = textSize,
 		TextColor3 = fg,
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -722,12 +727,19 @@ function C.glow(parent: Instance, color: Color3, props: { [string]: any }?): Fra
 	return holder
 end
 
+-- A small wooden sign that fits its text, for the HUD.
+function C.woodPill(text: string, props: { [string]: any }?): Frame
+	local o = props or {}
+	o.wood = true
+	return C.pill(text, Colors.white, Colors.woodText, o)
+end
+
 -- A small key-cap hint ("B", "K") for HUD buttons on keyboards.
 function C.keyHint(key: string, props: { [string]: any }?): Frame
 	local o = props or {}
 	o.textSize = o.textSize or 14
-	o.stroke = o.stroke or Colors.lineStrong
-	return C.pill(key, Colors.white, Colors.text, o)
+	o.stroke = o.stroke or Colors.woodEdge
+	return C.pill(key, Color3.fromRGB(255, 244, 218), Colors.woodText, o)
 end
 
 return C

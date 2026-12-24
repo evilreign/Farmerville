@@ -48,7 +48,8 @@ function AdminPanel.init()
 	local toggle = C.button({
 		Name = "Toggle",
 		text = "Admin",
-		style = "gold",
+		style = "wood",
+		font = Theme.Fonts.western,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 12),
 		Size = UDim2.fromOffset(92, 38),
