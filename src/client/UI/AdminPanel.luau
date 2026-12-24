@@ -11,6 +11,8 @@ local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
+local AnimalInfo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AnimalInfo"))
+
 local AdminPanel = {}
 
 local WIDTH = 264
@@ -64,7 +66,7 @@ function AdminPanel.init()
 			Name = "Row" .. order,
 			text = text,
 			style = "neutral",
-			Size = UDim2.new(1, 0, 0, 44),
+			Size = UDim2.new(1, 0, 0, 38),
 			textSize = 17,
 			LayoutOrder = order,
 			Parent = body,
@@ -106,23 +108,51 @@ function AdminPanel.init()
 	action(3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
-	action(4, "Clear spawned animals", "AdminClearAnimals", function(result)
+	-- One random animal of a chosen size.
+	C.label({ Name = "SizesTitle", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, LayoutOrder = 4, Parent = body })
+	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = body })
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0.5, -4, 0, 38)
+	grid.CellPadding = UDim2.fromOffset(8, 8)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = sizes
+	for i, class in { "Normal", "Big", "Huge", "Gigantic" } do
+		local api: any
+		_, api = C.button({
+			Name = class,
+			text = class,
+			style = "neutral",
+			textSize = 17,
+			LayoutOrder = i,
+			Parent = sizes,
+			onClick = function()
+				api.setBusy(true)
+				local result = Net.call("AdminSpawnSized", { class = class })
+				api.setBusy(false)
+				if result.ok then
+					Notifications.show(string.format("%s (%s), %d studs away", result.label, AnimalInfo.sizeText(result.size), result.distance), "success")
+				end
+			end,
+		})
+	end
+
+	action(6, "Clear spawned animals", "AdminClearAnimals", function(result)
 		return string.format("Clearing %d animals.", result.count)
 	end)
-	action(5, "+100,000 coins", "AdminAddCoins", function(result)
+	action(7, "+100,000 coins", "AdminAddCoins", function(result)
 		return string.format("+%s coins", Util.commas(result.coins))
 	end)
-	action(6, "Level up both stats", "AdminLevelUp", function(result)
+	action(8, "Level up both stats", "AdminLevelUp", function(result)
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
 	end)
-	action(9, "Animals ready to collect", "AdminReadyAnimals", function(result)
+	action(11, "Animals ready to collect", "AdminReadyAnimals", function(result)
 		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
 	end)
 
-	action(7, "Max out my index", "AdminFillIndex", function(result)
+	action(9, "Max out my index", "AdminFillIndex", function(result)
 		return string.format("All %d animals filled in at every size.", result.count)
 	end)
-	action(8, "Clear my index", "AdminClearIndex", function()
+	action(10, "Clear my index", "AdminClearIndex", function()
 		return "Your animal index is empty."
 	end)
 

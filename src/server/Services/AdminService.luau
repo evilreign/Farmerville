@@ -8,7 +8,9 @@
 --
 -- Requests, admins only:
 --   AdminSpawnAnimals {}  100 wild animals around you
---   AdminClearAnimals {}  removes the ones spawned that way
+--   AdminSpawnSized { class }  one random animal in front of you: "Normal", "Big",
+--                         "Huge" or "Gigantic" (AnimalInfo.SIZE_CLASSES)
+--   AdminClearAnimals {}  removes the ones spawned either way
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
@@ -27,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
+local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Animals = require(ReplicatedStorage.Shared.Animals)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
@@ -63,6 +66,10 @@ local function rootOf(player: any): BasePart?
 	return character and character:FindFirstChild("HumanoidRootPart")
 end
 
+local function tooMany()
+	return Net.fail(string.format("There are already %d spawned animals. Clear them first.", AdminService.MAX_SPAWNED))
+end
+
 local function spawnAnimals(player: any)
 	local root = rootOf(player)
 	if not root then
@@ -70,13 +77,40 @@ local function spawnAnimals(player: any)
 	end
 	local count = math.min(AdminService.SPAWN_COUNT, AdminService.MAX_SPAWNED - ChaseService.crowdSize())
 	if count <= 0 then
-		return Net.fail(string.format("There are already %d spawned animals. Clear them first.", AdminService.MAX_SPAWNED))
+		return tooMany()
 	end
 	local spawning = ChaseService.spawnCrowd(root.Position, count)
 	if spawning == 0 then
 		return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
 	end
 	return { ok = true, noStateChange = true, count = spawning }
+end
+
+local function spawnSized(player: any, payload: any)
+	local class = Net.check.string(payload.class)
+	local size = class and AnimalInfo.rollSizeIn(class, Random.new())
+	if not size then
+		return Net.fail("Bad request.")
+	end
+	local root = rootOf(player)
+	if not root then
+		return Net.fail("No character.")
+	end
+	if ChaseService.crowdSize() >= AdminService.MAX_SPAWNED then
+		return tooMany()
+	end
+	local model = ChaseService.spawnSized(root.Position, root.CFrame.LookVector, size)
+	if not model then
+		return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
+	end
+	local offset = model:GetPivot().Position - root.Position
+	return {
+		ok = true,
+		noStateChange = true,
+		label = AnimalInfo.label(model.Name, size),
+		size = size,
+		distance = math.round(Vector3.new(offset.X, 0, offset.Z).Magnitude),
+	}
 end
 
 local function clearAnimals()
@@ -180,6 +214,7 @@ AdminService._watch = watch -- for tests
 
 function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
+	register("AdminSpawnSized", spawnSized)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
 	register("AdminLevelUp", levelUp)
