@@ -9,6 +9,7 @@
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed? } -> { needsConfirm? }
 --   StoreAnimal { uid }
+--   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose? }   plot-local; nil = in the bag
@@ -37,6 +38,7 @@ local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
+local Goods = require(Shared.Config.Goods)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -46,6 +48,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local AnimalService = require(script.Parent.AnimalService)
 local ChaseService = require(script.Parent.ChaseService)
+local GoodsService = require(script.Parent.GoodsService)
 -- Troughs and their water. Until that service is in the game, animals just
 -- find nothing to drink.
 local waterModule = script.Parent:FindFirstChild("WaterService")
@@ -619,6 +622,44 @@ local function store(player: any, payload: any): any
 	return { ok = true }
 end
 
+-- Takes what the animal has grown, and it starts growing the next one.
+local function collect(player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	local farm = farms[player]
+	local a = uid and farm and farm[uid]
+	if not a then
+		return Net.fail("That animal isn't on your farm.")
+	end
+	local rec = a.rec
+	if rec.placed.loose then
+		return Net.fail(rec.name .. " is on the loose. You'll have to catch it first.")
+	end
+	if rec.grow < a.info.growSeconds then
+		return Net.fail(rec.name .. " isn't ready yet.")
+	end
+	local class = AnimalInfo.sizeClass(rec.size)
+	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber())
+	if not key or not GoodsService.add(player, key, 1) then
+		return Net.fail(rec.name .. " has nothing to give.")
+	end
+	rec.grow = 0
+	a.model:SetAttribute("Grow", 0)
+	return { ok = true, key = key }
+end
+
+-- For the admin panel: every animal on this farm can be collected from now.
+function FarmAnimalService.readyAll(player: any): number
+	local count = 0
+	for _, a in farms[player] or {} do
+		if a.alive then
+			a.rec.grow = a.info.growSeconds
+			a.model:SetAttribute("Grow", a.rec.grow)
+			count += 1
+		end
+	end
+	return count
+end
+
 -- ChaseService asks this first on every catch.
 local function caught(player: any, model: Model): boolean
 	local uid = model:GetAttribute("AnimalUid")
@@ -674,7 +715,11 @@ local function clockLoop()
 			local appetite = appetiteOf(player)
 			for _, a in farm do
 				if a.alive then
+					local growing = a.rec.grow < a.info.growSeconds
 					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
+					if growing and a.rec.grow >= a.info.growSeconds then
+						a.model:SetAttribute("Grow", a.rec.grow) -- ready: say so at once
+					end
 				end
 				if sync then
 					a.model:SetAttribute("Appetite", appetite)
@@ -788,6 +833,7 @@ function FarmAnimalService.start()
 	table.insert(ChaseService.catchHandlers, caught)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
+	Net.register("CollectGood", collect)
 	task.spawn(clockLoop)
 end
 
