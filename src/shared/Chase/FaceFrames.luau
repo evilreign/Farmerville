@@ -8,6 +8,14 @@
 export type Face = { centre: Vector3, size: Vector3 }
 
 local FaceFrames: { [string]: Face } = {
+	Armadillo_Brown = { centre = Vector3.new(0.000, 0.433, 0.122), size = Vector3.new(0.464, 0.713, 1.024) },
+	Armadillo_Golden = { centre = Vector3.new(0.000, 0.433, 0.122), size = Vector3.new(0.464, 0.713, 1.024) },
+	Armadillo_Grey = { centre = Vector3.new(0.000, 0.433, 0.122), size = Vector3.new(0.464, 0.713, 1.024) },
+	Armadillo_Pink = { centre = Vector3.new(0.000, 0.433, 0.122), size = Vector3.new(0.464, 0.713, 1.024) },
+	Baboon_Black = { centre = Vector3.new(0.001, 0.393, 0.082), size = Vector3.new(1.027, 0.773, 1.492) },
+	Baboon_Golden = { centre = Vector3.new(0.001, 0.393, 0.082), size = Vector3.new(1.027, 0.773, 1.492) },
+	Baboon_Olive = { centre = Vector3.new(0.001, 0.393, 0.082), size = Vector3.new(1.027, 0.773, 1.492) },
+	Baboon_Silver = { centre = Vector3.new(0.001, 0.393, 0.082), size = Vector3.new(1.027, 0.773, 1.492) },
 	Buffalo_Brown = { centre = Vector3.new(-0.004, 1.100, 0.250), size = Vector3.new(2.714, 3.019, 2.002) },
 	Buffalo_Dark = { centre = Vector3.new(-0.004, 1.100, 0.250), size = Vector3.new(2.714, 3.019, 2.002) },
 	Buffalo_Tan = { centre = Vector3.new(-0.004, 1.100, 0.250), size = Vector3.new(2.714, 3.019, 2.002) },
@@ -45,6 +53,10 @@ local FaceFrames: { [string]: Face } = {
 	Horse_Black = { centre = Vector3.new(0.008, 1.231, 0.012), size = Vector3.new(0.910, 2.506, 1.870) },
 	Horse_Chestnut = { centre = Vector3.new(0.008, 1.231, 0.012), size = Vector3.new(0.910, 2.506, 1.870) },
 	Horse_Grey = { centre = Vector3.new(0.008, 1.231, 0.012), size = Vector3.new(0.910, 2.506, 1.870) },
+	Iguana_Blue = { centre = Vector3.new(0.000, 0.303, 0.048), size = Vector3.new(0.544, 0.658, 0.903) },
+	Iguana_Green = { centre = Vector3.new(0.000, 0.303, 0.048), size = Vector3.new(0.544, 0.658, 0.903) },
+	Iguana_Red = { centre = Vector3.new(0.000, 0.303, 0.048), size = Vector3.new(0.544, 0.658, 0.903) },
+	Iguana_Yellow = { centre = Vector3.new(0.000, 0.303, 0.048), size = Vector3.new(0.544, 0.658, 0.903) },
 	Koala_Brown = { centre = Vector3.new(-0.000, 0.477, 0.244), size = Vector3.new(1.157, 0.930, 0.856) },
 	Koala_Charcoal = { centre = Vector3.new(-0.000, 0.477, 0.244), size = Vector3.new(1.157, 0.930, 0.856) },
 	Koala_Cream = { centre = Vector3.new(-0.000, 0.477, 0.244), size = Vector3.new(1.157, 0.930, 0.856) },
@@ -90,6 +102,14 @@ local FaceFrames: { [string]: Face } = {
 	Turkey_Bronze = { centre = Vector3.new(-0.000, 0.167, 0.018), size = Vector3.new(0.205, 0.352, 0.446) },
 	Turkey_Slate = { centre = Vector3.new(-0.000, 0.167, 0.018), size = Vector3.new(0.205, 0.352, 0.446) },
 	Turkey_White = { centre = Vector3.new(-0.000, 0.167, 0.018), size = Vector3.new(0.205, 0.352, 0.446) },
+	Vulture_Black = { centre = Vector3.new(-0.001, 0.269, 0.019), size = Vector3.new(0.309, 0.409, 0.718) },
+	Vulture_Brown = { centre = Vector3.new(-0.001, 0.269, 0.019), size = Vector3.new(0.309, 0.409, 0.718) },
+	Vulture_Red = { centre = Vector3.new(-0.001, 0.269, 0.019), size = Vector3.new(0.309, 0.409, 0.718) },
+	Vulture_White = { centre = Vector3.new(-0.001, 0.269, 0.019), size = Vector3.new(0.309, 0.409, 0.718) },
+	Warthog_Black = { centre = Vector3.new(-0.008, 0.562, 0.151), size = Vector3.new(1.133, 1.054, 1.504) },
+	Warthog_Grey = { centre = Vector3.new(-0.008, 0.562, 0.151), size = Vector3.new(1.133, 1.054, 1.504) },
+	Warthog_Red = { centre = Vector3.new(-0.008, 0.562, 0.151), size = Vector3.new(1.133, 1.054, 1.504) },
+	Warthog_Sandy = { centre = Vector3.new(-0.008, 0.562, 0.151), size = Vector3.new(1.133, 1.054, 1.504) },
 }
 
 return FaceFrames

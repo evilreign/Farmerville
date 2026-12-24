@@ -13,7 +13,7 @@
 --       crossings can't use the same ticket. message says why not.
 --   TicketService.endTrip(player)               back in the hub, or gone
 --   TicketService.count(player, worldId, zoneId) -> number
---   TicketService.onSale(worldId, zoneId) -> boolean   open, and really built
+--   TicketService.onSale(worldId, zoneId) -> boolean   open, built, and can be reached
 --   TicketService.load(player)      sets the attributes once the data is loaded
 --   TicketService.release(player)   the player left
 --
@@ -113,6 +113,12 @@ function TicketService.onSale(worldId: number, zoneId: number): boolean
 	end
 	if worldId ~= BARRIER_WORLD then
 		return true
+	end
+	-- The way in leads through every zone before it.
+	for _, before in (Worlds.get(worldId) :: Worlds.World).zones do
+		if before.id < zoneId and not before.open then
+			return false
+		end
 	end
 	for _, barrier in CollectionService:GetTagged(BARRIER_TAG) do
 		if barrier:GetAttribute("Zone") == zoneId and barrier:IsDescendantOf(workspace) then

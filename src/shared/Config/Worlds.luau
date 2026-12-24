@@ -6,8 +6,8 @@
 -- trip, into its zone and every zone before it (TicketService).
 --
 -- To open a new world or zone, set open = true. A World 1 zone only goes on
--- sale once its barrier is built too, whatever open says. While it is closed only
--- admins can walk in. Prices are placeholders:
+-- sale once its barrier is built and every zone before it is open too, because
+-- the way in leads through them. While it is closed only admins can walk in. Prices are placeholders:
 -- change them here and nowhere else.
 
 export type Zone = {
@@ -65,7 +65,7 @@ Worlds.LIST = {
 			{ id = 5, name = "Zone 5", price = 150000, open = false, blurb = "Lost Lagoon" },
 			{ id = 6, name = "Zone 6", price = 500000, open = false, blurb = "Sunken Temple" },
 			-- The savannah: the same.
-			{ id = 7, name = "Zone 7", price = 1500000, open = false, blurb = "Golden Plains" },
+			{ id = 7, name = "Zone 7", price = 1500000, open = true, blurb = "Golden Plains" },
 			{ id = 8, name = "Zone 8", price = 4500000, open = false, blurb = "Baobab Springs" },
 			{ id = 9, name = "Zone 9", price = 12000000, open = false, blurb = "Red Rock Ridge" },
 		},

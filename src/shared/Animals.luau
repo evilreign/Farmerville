@@ -1,8 +1,9 @@
 --!strict
 -- Farm animals: horses, cows (and bulls), sheep, goats, pigs (and hogs),
 -- buffalo, donkeys, llamas, chickens, ducks, turkeys, ostriches, emus,
--- rabbits and frogs, and in the jungle tree frogs, toucans, koalas, sloths and
--- lemurs.
+-- rabbits and frogs; in the jungle tree frogs, toucans, koalas, sloths and
+-- lemurs; and on the savannah iguanas, armadillos, vultures, warthogs and
+-- baboons.
 --
 -- The models are skinned meshes made in Blender (assets/blender/horse.py,
 -- cow.py, spec in assets/blender/ANIMAL_SPEC.md) and imported once into
@@ -81,6 +82,10 @@ export type Species = {
 	--   Zone 3  40-96  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
 	-- and its jungle zones:
 	--   Zone 4  84-120  TreeFrog, Toucan, Koala, Sloth, Lemur (rebirths 3 and 4)
+	-- The savannah, for players with 6 to 9 rebirths:
+	--   Zone 7  145-190  Iguana, Armadillo, Vulture, Warthog, Baboon
+	--   Zone 8  160-214
+	--   Zone 9  196-237
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
@@ -327,6 +332,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.095, -0.042), axis = Vector3.new(0, 0.749, 0.662), radius = 0.246, noose = 0.271, restCentre = Vector3.new(0, -0.064, 0.082), restAxis = Vector3.new(0, 0.824, -0.567) },
 		clipIds = {},
 	},
+	-- Savannah, Zone 7 (assets/blender/zone7_common.py)
+	Iguana = {
+		walkSpeed = 1.16,
+		runSpeed = 3.91,
+		fleeSpeed = 7,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 170, strength = 145 },
+		eyes = { left = Vector3.new(-0.253, 0.338, 0.178), right = Vector3.new(0.253, 0.338, 0.178), radius = 0.095, restLeft = Vector3.new(-0.253, 0.187, -0.333), restRight = Vector3.new(0.253, 0.187, -0.333) },
+		neck = { centre = Vector3.new(0, -0.228, -0.089), axis = Vector3.new(0, 0.879, 0.478), radius = 0.306, noose = 0.337, restCentre = Vector3.new(0, -0.096, 0.226), restAxis = Vector3.new(0, 0.503, -0.865) },
+		clipIds = {},
+	},
+	Armadillo = {
+		walkSpeed = 0.89,
+		runSpeed = 3.31,
+		fleeSpeed = 5.83,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 150, strength = 174 },
+		eyes = { left = Vector3.new(-0.211, 0.239, 0.201), right = Vector3.new(0.211, 0.239, 0.201), radius = 0.07, restLeft = Vector3.new(-0.211, 0.102, -0.296), restRight = Vector3.new(0.211, 0.102, -0.296) },
+		neck = { centre = Vector3.new(0, -0.036, -0.021), axis = Vector3.new(0, 0.89, 0.455), radius = 0.284, noose = 0.313, restCentre = Vector3.new(0, -0.006, 0.041), restAxis = Vector3.new(0, 0.105, -0.995) },
+		clipIds = {},
+	},
+	Vulture = {
+		walkSpeed = 1.08,
+		runSpeed = 4.71,
+		fleeSpeed = 7.94,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 182, strength = 150 },
+		eyes = { left = Vector3.new(-0.155, 0.231, 0.056), right = Vector3.new(0.155, 0.231, 0.056), radius = 0.042, restLeft = Vector3.new(-0.155, 0.102, -0.215), restRight = Vector3.new(0.155, 0.102, -0.215) },
+		neck = { centre = Vector3.new(0, -0.033, -0.057), axis = Vector3.new(0, 0.589, 0.808), radius = 0.146, noose = 0.161, restCentre = Vector3.new(0, -0.063, 0.02), restAxis = Vector3.new(0, 0.912, -0.41) },
+		clipIds = {},
+	},
+	Warthog = {
+		walkSpeed = 1.61,
+		runSpeed = 5.79,
+		fleeSpeed = 10.58,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 172, strength = 186 },
+		eyes = { left = Vector3.new(-0.361, 0.406, 0.344), right = Vector3.new(0.361, 0.406, 0.344), radius = 0.088, restLeft = Vector3.new(-0.361, 0.233, -0.478), restRight = Vector3.new(0.361, 0.233, -0.478) },
+		neck = { centre = Vector3.new(0, -0.236, -0.087), axis = Vector3.new(0, 0.909, 0.417), radius = 0.480, noose = 0.528, restCentre = Vector3.new(0, -0.026, 0.25), restAxis = Vector3.new(0, 0.181, -0.984) },
+		clipIds = {},
+	},
+	Baboon = {
+		walkSpeed = 1.85,
+		runSpeed = 7.22,
+		fleeSpeed = 12.95,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 178, strength = 190 },
+		eyes = { left = Vector3.new(-0.162, 0.583, 0.195), right = Vector3.new(0.162, 0.583, 0.195), radius = 0.076, restLeft = Vector3.new(-0.162, 0.177, -0.588), restRight = Vector3.new(0.162, 0.177, -0.588) },
+		neck = { centre = Vector3.new(0, -0.154, -0.127), axis = Vector3.new(0, 0.781, 0.625), radius = 0.389, noose = 0.428, restCentre = Vector3.new(0, -0.123, 0.158), restAxis = Vector3.new(0, 0.6, -0.8) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -340,6 +401,7 @@ Animals.ZONES = {
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
 	{ "TreeFrog", "Toucan", "Koala", "Sloth", "Lemur" },
+	[7] = { "Iguana", "Armadillo", "Vulture", "Warthog", "Baboon" }, -- savannah
 } :: { { string } }
 
 -- Variants with their own body have their own neck.

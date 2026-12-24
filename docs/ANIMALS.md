@@ -29,6 +29,11 @@ species.
 | Koala | `Koala_Grey`, `Koala_Brown`, `Koala_Cream`, `Koala_Charcoal` | `Koala_<Clip>` |
 | Sloth | `Sloth_Brown`, `Sloth_Cream`, `Sloth_Mossy`, `Sloth_Grey` | `Sloth_<Clip>` |
 | Lemur | `Lemur_Ringtail`, `Lemur_Ruffed`, `Lemur_Red`, `Lemur_Golden` | `Lemur_<Clip>` |
+| Iguana | `Iguana_Green`, `Iguana_Blue`, `Iguana_Red`, `Iguana_Yellow` | `Iguana_<Clip>` |
+| Armadillo | `Armadillo_Brown`, `Armadillo_Grey`, `Armadillo_Pink`, `Armadillo_Golden` | `Armadillo_<Clip>` |
+| Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
+| Warthog | `Warthog_Grey`, `Warthog_Red`, `Warthog_Black`, `Warthog_Sandy` | `Warthog_<Clip>` |
+| Baboon | `Baboon_Olive`, `Baboon_Golden`, `Baboon_Silver`, `Baboon_Black` | `Baboon_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -53,7 +58,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 22 files in
+1. **File > Import** (Ctrl+M). Select the 27 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
    horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
    `assets/Animals/Clips/` is imported any more.
@@ -92,6 +97,13 @@ The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters 
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
 `assets/blender/race_chickens.py` makes them.
+
+### The savannah animals (Zone 7)
+
+Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
+in the 27 above. If the other animals are in already, import only these five and run
+`sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
+(`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### See them move
 
@@ -298,6 +310,9 @@ import only its `Combined/` file(s).
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
 # rabbit.py, the small birds need bird_common.py), and for the Zone 4 animals
 # treefrog, toucan, koala, sloth, lemur (all need zone4_common.py)
+/tmp/bvenv/bin/python assets/blender/iguana.py            # also armadillo, warthog, baboon; add --preview for the pictures
+/tmp/bvenv/bin/python assets/blender/vulture.py           # --sheet=all and --sheet=squint for the pictures
+# iguana, armadillo, warthog and baboon share zone7_common.py, which builds on zone6_common.py
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 python assets/blender/combine_variants.py                 # all colours of a species in one file

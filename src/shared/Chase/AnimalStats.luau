@@ -241,6 +241,57 @@ AnimalStats.SPECIES = {
 			tagline = "Springs for legs, tail for steering",
 		},
 	},
+	-- Savannah, Zone 7
+	Iguana = {
+		cinematic = {
+			displayName = "Wild Iguana",
+			dustColor = Color3.fromRGB(206, 178, 116),
+			buck = 0.6,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Sunbathes, then scrambles",
+		},
+	},
+	Armadillo = {
+		cinematic = {
+			displayName = "Wild Armadillo",
+			dustColor = Color3.fromRGB(198, 160, 104),
+			buck = 0.5,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Armoured and in a hurry",
+		},
+	},
+	Vulture = {
+		cinematic = {
+			displayName = "Wild Vulture",
+			dustColor = Color3.fromRGB(204, 176, 120),
+			buck = 0.7,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Bald, hunched and hungry",
+		},
+	},
+	Warthog = {
+		cinematic = {
+			displayName = "Wild Warthog",
+			dustColor = Color3.fromRGB(190, 146, 92),
+			buck = 0.9,
+			weave = 0.45,
+			chaseSpeedScale = 1.0,
+			tagline = "Tail up, tusks first",
+		},
+	},
+	Baboon = {
+		cinematic = {
+			displayName = "Wild Baboon",
+			dustColor = Color3.fromRGB(200, 168, 112),
+			buck = 1.0,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Clever hands, big teeth",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).
