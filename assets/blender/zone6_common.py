@@ -144,6 +144,30 @@ def smoothstep(e0, e1, x):
 	return t * t * (3 - 2 * t)
 
 
+_LATTICE = np.random.default_rng(11).random((64, 64, 64)).astype(np.float32)
+
+
+def noise3(P):
+	"""Smooth value noise in 0..1, one lattice cell a unit."""
+	i = np.floor(P).astype(int)
+	f = (P - i).astype(np.float32)
+	f = f * f * (3 - 2 * f)
+	x0, y0, z0 = (i & 63).T
+	x1, y1, z1 = ((i + 1) & 63).T
+	L, (a, b, c) = _LATTICE, f.T
+	lo = (L[x0, y0, z0] * (1 - a) + L[x1, y0, z0] * a) * (1 - b) + (L[x0, y1, z0] * (1 - a) + L[x1, y1, z0] * a) * b
+	hi = (L[x0, y0, z1] * (1 - a) + L[x1, y0, z1] * a) * (1 - b) + (L[x0, y1, z1] * (1 - a) + L[x1, y1, z1] * a) * b
+	return lo * (1 - c) + hi * c
+
+
+def fur_strands(P, N, flow, width=0.03, length=0.3, steps=8):
+	"""Hair as light and dark strands, about -1..1: fine noise smeared along `flow` (n, 3), the way the coat lies."""
+	d = flow - np.sum(flow * N, 1)[:, None] * N
+	d /= np.maximum(_len(d), 1e-6)[:, None]
+	v = sum(noise3((P + d * (length * (k / (steps - 1) - 0.5))) / width) for k in range(steps)) / steps
+	return np.clip((v - 0.5) * 2.2 * math.sqrt(steps), -1, 1)
+
+
 def rot_x(deg):
 	a = math.radians(deg)
 	c, s = math.cos(a), math.sin(a)
@@ -615,6 +639,8 @@ class Animal:
 	NECK = dict(at=(0, 0, 0), axis=(0, 1, 0), reach=2.0)  # where the noose sits
 	SNOUT_Y = None  # vertices in front of this (rest pose) must reach the ground in Graze
 	SNOUT_MAX = 0.5  # ... at least this low
+	TEX_RES = TEX
+	MAX_TRIS = 4500
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
 	def bones(self) -> dict:
@@ -835,6 +861,13 @@ class Animal:
 			S[at] = SIDES.get(self.side[vi[0]], 0)
 		N /= np.maximum(_len(N), 1e-9)[..., None]
 		return P, N, M, K, S
+
+	def occlusion(self, P, N, reach=(0.06, 0.14, 0.3)):
+		"""0 (open) to 1 (deep in a crease or under the body), from the distance field."""
+		o = 0
+		for d in reach:
+			o = o + np.clip(1 - self.sdf(P + N * d) / d, 0, 1) / len(reach)
+		return o
 
 	def regions(self, P):
 		D = np.stack([p.sdf(P) for p in self.PARTS], 1)
@@ -1121,7 +1154,8 @@ class Animal:
 		return act
 
 	# -- build and export --
-	def build(self, variants, tex_dir, res=TEX):
+	def build(self, variants, tex_dir, res=None):
+		res = res or self.TEX_RES
 		clear_scene()
 		self.ob = self.build_mesh()
 		self.unwrap(self.ob)
@@ -1249,8 +1283,8 @@ class Animal:
 			kb = os.path.getsize(path) / 1024
 			if abs(co[:, 2].min()) > 0.02:
 				errors.append(f"{name}: rest min z {co[:, 2].min():.3f}")
-			if kb > 1536 or not 1200 <= tris <= 4500:
-				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, 4500)")
+			if kb > 1536 or not 1200 <= tris <= self.MAX_TRIS:
+				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, {self.MAX_TRIS})")
 			if not all(lo <= size[i] <= hi for i, (lo, hi) in enumerate(self.SIZE)):
 				errors.append(f"{name}: size {size.round(2)} outside {self.SIZE}")
 			rows.append(f"{name:26} {tris:5d} tris {len(bones):3d} bones  {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f}  {kb:5.0f} KB  {' '.join(want)}")
@@ -1319,6 +1353,14 @@ class Animal:
 		far = self.EYE["r"] * 22
 		return camera(tuple(e["c"] + unit(e["f"] + np.array([0, 0.9, 0.12])) * far), tuple(e["c"] * 0.6 + mid * 0.4), lens=55)
 
+	def head_view(self, name):
+		"""Close to the head: "head_side", "head_q" or "head_front"."""
+		mid = (self.eyes["R"]["c"] + self.eyes["L"]["c"]) / 2 + np.array(self.HEAD_LOOK[:3])
+		d = dict(head_side=(1, 0.05, 0.08), head_q=(0.75, 0.75, 0.2), head_front=(0.02, 1, 0.08))[name]
+		return camera(tuple(mid + unit(d) * self.HEAD_LOOK[3] * 3.2), tuple(mid), lens=100)
+
+	HEAD_LOOK = (0, 0, -0.1, 1.7)  # from between the eyes to the middle of the close-up, and how much of the animal it shows
+
 	def sheet(self, shots, w, h, cols, out, poser):
 		"""shots: (view name or None for the eyes, clip, frame)."""
 		tiles = []
@@ -1326,7 +1368,7 @@ class Animal:
 		sc.render.resolution_x, sc.render.resolution_y = w, h
 		for i, (view, clip, f) in enumerate(shots):
 			poser(clip, f)
-			self.eye_view() if view is None else self.view(view)
+			self.eye_view() if view is None else self.head_view(view) if view.startswith("head") else self.view(view)
 			p = f"/tmp/z6_{self.SPECIES}_{os.getpid()}_{i}.png"
 			render(p)
 			tiles.append(p)
@@ -1366,6 +1408,9 @@ class Animal:
 		self.sheet([("side", c, f) for c in ("Walk", "Run", "Graze", "Idle") for f in quarter(c)], 320, 240, 4, out("motion"), poser)
 		self.sheet([(v, c, f) for c, fs, v in self.ACTION for f in fs], 320, 240, 5, out("action"), poser)
 		self.sheet([(None, "Squint", f) for f in (0, 15, 48)], 480, 360, 3, out("squint"), poser)
+		render_setup((640, 560), 16)
+		arm, acts = self.load(files[0], (0, 0, 0), 0)
+		self.sheet([(v, "Idle", 0) for v in ("head_side", "head_q", "head_front")], 640, 560, 3, out("closeup"), poser)
 
 	def load(self, path, loc, yaw):
 		before, had = set(bpy.data.objects), set(bpy.data.actions)
@@ -1395,7 +1440,7 @@ class Animal:
 		opt = lambda k, d: args[args.index(k) + 1] if k in args else d
 		out = f"/tmp/z6/{self.SPECIES}"
 		variants = opt("--variant", self.VARIANTS[0]).split(",")
-		self.build(variants, out, 512)
+		self.build(variants, out)
 		print("\n".join(self.luau()))
 		setup_render((420, 315), 8)
 
@@ -1411,6 +1456,7 @@ class Animal:
 			ring.hide_render = v != variants[-1]
 			self.sheet([(w, "Idle", 0) for w in ("side", "q", "front", "back", "top")] + [(None, "Idle", 0), (None, "Squint", 14), (None, "Squint", 48)],
 				420, 315, 4, f"{out}/turn_{v}.png", poser)
+			self.sheet([(w, "Idle", 0) for w in ("head_side", "head_q", "head_front")], 560, 500, 3, f"{out}/head_{v}.png", poser)
 		ring.hide_render = True
 		clips = [c for c in opt("--clips", "").split(",") if c]
 		n = int(opt("--frames", "6"))
