@@ -41,6 +41,7 @@ class Baboon(Quad):
 		"Run": dict(duty=0.38, exc=1.6, lift=0.42, flex=65, phase={"BL": 0.0, "BR": 0.12, "FL": 0.46, "FR": 0.58}),
 		"Flee": dict(duty=0.32, exc=1.9, lift=0.5, flex=75, phase={"BL": 0.0, "BR": 0.08, "FL": 0.47, "FR": 0.55}),
 	}
+	ZOOM = 1.75
 	M = dict(look=13, nod=3, sway=3.5, bob=0.03, head_low=-5, pump=8, float=0.09, reach=8, run_neck=-6, flee_neck=-9, run_tail=(-14, 6, 12), startle_tail=(-20, -8, 4),
 		graze=dict(hips=-4, chest=-7, dz=-0.14, neck=-12, head=-8), jump=0.75, crouch=0.2, buck=13, thrash=20, base=1.7, droop=-20, sag=-0.14)
 

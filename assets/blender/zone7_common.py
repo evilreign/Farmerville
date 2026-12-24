@@ -4,9 +4,7 @@ Not run on its own. The pipeline (mesh, eyes and lids, texture, rig, export, che
 line) is zone6_common.py. This adds:
 
   * helpers for building bodies from parts (`add`, `ell`, `cone`, `tube`, `limb`);
-  * one set of clips for four-legged animals, tuned by each species' `M`, which a species can extend in `act`;
-  * what ANIMAL_SPEC.md asks of eyelids and necks: only Squint keys the lid bones, and the neck carries
-    restCentre and restAxis with noose = radius x 1.1.
+  * one set of clips for four-legged animals, tuned by each species' `M`, which a species can extend in `act`.
 
 Coordinates are studs; the animal looks along +Y and its left side is at -X.
 """
@@ -22,7 +20,6 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import split_lid_channels  # noqa: E402
 import zone6_common as Z  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, mix, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402, F401
 	sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline)
@@ -82,6 +79,7 @@ class Quad(Z.Animal):
 	BACK = dict(top=(0, 0, 0), joint=(0, 0, 0), foot=(0, 0, 0), ground=(0, 0))
 	TAIL: list = []  # points, from the rump to the tip
 	TAIL_BONES = 3
+	ZOOM = 1.3  # how far the preview camera stands, in body lengths
 	TAIL_R = (0.1, 0.05)
 	# How it moves. Angles in degrees, lengths in studs.
 	M0 = dict(
@@ -198,29 +196,34 @@ class Quad(Z.Animal):
 			col = mix(col, colour, amount * blob(P, e["c"], [e["r"] * size] * 3, 0.14))
 		return col
 
-	# -- what the spec asks of lids and necks --
-	def lids(self, clip, t, f):
-		return 0.0, 0.0
-
-	def export(self, path):
-		super().export(path)
-		split_lid_channels.fix(path)
-		return path
-
 	def luau(self):
+		"""The noose goes round the neck itself: crests, manes and ears (FINS) don't widen it."""
 		whole = self.PARTS
 		self.PARTS = [p for p in whole if p.region not in self.FINS]
-		lines = super().luau()[:-1]
+		lines = super().luau()
 		self.PARTS = whole
-		at, axis, ring = self.neck_ring
-		radius = ring / 1.06 * 1.03
-		H = Matrix(self.rig.rest["Head"])
-		inv, d = H.inverted(), Vector(at) - H.translation
-		v3 = lambda v: "Vector3.new(" + ", ".join(f"{round(float(x), 3) + 0.0:g}" for x in v) + ")"
-		lines.append(
-			f"neck = {{ centre = {v3(inv @ Vector(at))}, axis = {v3(inv.to_3x3() @ Vector(axis))}, radius = {radius:.3f}, noose = {radius * 1.1:.3f}, "
-			f"restCentre = {v3((d.x, d.z, -d.y))}, restAxis = {v3((axis[0], axis[2], -axis[1]))} }},")
 		return lines
+
+	# -- previews --
+	def view(self, name):
+		cam = super().view(name)
+		cam.location += (cam.location - Vector((0, sum((self.LO[1], self.HI[1])) / 2, self.HI[2] * 0.45))) * (self.ZOOM / 1.3 - 1)
+		cam.location.z += self.HI[2] * 0.3 * (self.ZOOM / 1.3 - 1)
+		return cam
+
+	def previews(self):
+		"""Every clip from the rest pose: Squint keys only the lids, so it would keep the pose of the clip before."""
+		pose_at = Z.pose_at
+
+		def fresh(arm, act, f):
+			for pb in arm.pose.bones:
+				pb.matrix_basis = Matrix.Identity(4)
+			pose_at(arm, act, f)
+		Z.pose_at = fresh
+		try:
+			super().previews()
+		finally:
+			Z.pose_at = pose_at
 
 	# -- clips --
 	def body(self, clip, t, f):
