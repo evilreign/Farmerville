@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U My Farm (your land and barn), F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U My Farm (your land and barn), J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -24,6 +24,7 @@ local WaterUI = require(script.Parent.UI.WaterUI)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local FarmPanel = require(script.Parent.UI.FarmPanel)
 local UpgradeUI = require(script.Parent.UI.UpgradeUI)
+local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
@@ -138,6 +139,15 @@ function App.start(player: Player?)
 			end
 			FarmPanel.toggle()
 		end,
+		onIndex = function()
+			if Training.isPlaying() then
+				return
+			end
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			IndexWindow.toggle()
+		end,
 		onDevCoins = devCoins,
 	})
 
@@ -239,6 +249,11 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			FarmPanel.toggle()
+		elseif key == Enum.KeyCode.J then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			IndexWindow.toggle()
 		end
 		-- F (flight) and V (fast flight) are handled by Flight
 	end)

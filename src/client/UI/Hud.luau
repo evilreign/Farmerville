@@ -3,7 +3,7 @@
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onFarm, onMarket, onHome, onDevCoins })
+--   Hud.init({ onInventory, onFarm, onMarket, onHome, onIndex, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -313,6 +313,7 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Farm", "🌾", "My Farm", "U", 2, call("onFarm"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
+	hudButton(stack, "Index", "📖", "Index", "J", 5, call("onIndex"))
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)
