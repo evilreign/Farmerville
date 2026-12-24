@@ -31,6 +31,9 @@ local Worlds = {}
 
 Worlds.HOME = 0
 Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
+-- What a new player starts with, by Worlds.ticketKey. Anyone who later has no way
+-- to pay for a trip gets the first zone's ticket free (TicketService.isStuck).
+Worlds.STARTING_TICKETS = { ["1_1"] = 1 } :: { [string]: number }
 
 Worlds.TICKET_SELLER = {
 	name = "Tilly",
@@ -57,8 +60,8 @@ Worlds.LIST = {
 		open = true,
 		color = Color3.fromRGB(112, 184, 92),
 		zones = {
-			{ id = 1, name = "Zone 1", price = 500, open = true, blurb = "Clover Meadow" },
-			{ id = 2, name = "Zone 2", price = 2500, open = true, blurb = "Willow Brook" },
+			{ id = 1, name = "Zone 1", price = 200, open = true, blurb = "Clover Meadow" },
+			{ id = 2, name = "Zone 2", price = 2000, open = true, blurb = "Willow Brook" },
 			{ id = 3, name = "Zone 3", price = 10000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle: open these once Animals.ZONES has animals for them.
 			{ id = 4, name = "Zone 4", price = 40000, open = true, blurb = "Palm Thicket" },

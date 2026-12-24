@@ -128,7 +128,7 @@ function PlayerData.defaultData()
 		levels = Levels.fresh(),
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
-		tickets = {},
+		tickets = table.clone(Worlds.STARTING_TICKETS),
 		orders = Orders.clean(nil),
 	}
 end

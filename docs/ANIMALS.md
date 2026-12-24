@@ -166,8 +166,8 @@ the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
 |---|---|---|---|---|---|---|
-| Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
-| Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
+| Horse | 20 | 100 | 100 | 30 | 20 | 20 min |
+| Cow | 15 | 140 | 120 | 40 | 25 | 15 min |
 
 A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
 harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there

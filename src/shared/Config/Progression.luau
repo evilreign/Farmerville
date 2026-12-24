@@ -15,7 +15,11 @@ function Progression.areaToUnits(squareStuds: number): number
 	return math.floor(squareStuds / Progression.SQ_STUDS_PER_UNIT * 10 + 0.5) / 10
 end
 
-Progression.STARTING_COINS = 25000
+-- A new player starts with nothing but a Zone 1 ticket (Worlds.STARTING_TICKETS): the
+-- first animal pays for everything after it.
+Progression.STARTING_COINS = 0
+-- What a player has after a rebirth, instead of what they had saved up.
+Progression.REBIRTH_COINS = 10000
 
 -- How high above the plot ground a player can stack items (studs).
 Progression.MAX_BUILD_HEIGHT = 90

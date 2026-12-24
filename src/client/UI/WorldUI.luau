@@ -250,7 +250,7 @@ function WorldUI.openTickets(anchor: BasePart)
 						local result = Net.call("BuyTicket", { worldId = world.id, zoneId = zone.id })
 						buying = false
 						if result.ok then
-							Notifications.show(zone.name .. " ticket bought. It's used when you walk in.", "success")
+							Notifications.show(zone.name .. " ticket added. It's used when you walk in.", "success")
 						end
 						if not win.closed then
 							refresh()
@@ -261,11 +261,12 @@ function WorldUI.openTickets(anchor: BasePart)
 					local tickets = State.current.tickets
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
 					local full = Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
-					local afford = State.current.coins >= zone.price
+					local cost = if zone.id == 1 and State.current.freeTicket then 0 else zone.price
+					local afford = State.current.coins >= cost
 					local admin = State.current.isAdmin
 					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count else "Coming soon"
-					priceApi.set(zone.price, afford)
-					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" else "Buy ticket")
+					priceApi.set(cost, afford)
+					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" elseif cost == 0 then "Take free ticket" else "Buy ticket")
 					buy.setEnabled(ready and not admin and not buying and not full and afford)
 				end
 				table.insert(refreshers, refresh)

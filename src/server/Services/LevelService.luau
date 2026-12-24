@@ -167,7 +167,7 @@ local function rebirth(player: any, payload: any): any
 	-- Only these three fields. The farm, animals, gear and upgrades stay.
 	data.rebirths += 1
 	data.levels = Levels.fresh()
-	data.coins = Progression.STARTING_COINS
+	data.coins = Progression.REBIRTH_COINS
 	PlayerData.markDirty(player)
 	publish(player, data)
 	task.spawn(PlayerData.save, player) -- too big a step to wait for the autosave

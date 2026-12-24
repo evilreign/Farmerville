@@ -30,7 +30,7 @@ Orders.SHOWN_MIN = 3
 Orders.SHOWN_MAX = 4
 
 -- The share of orders made only from what the player's own animals give or what
--- is in their bag. The rest can ask for anything in the game.
+-- is in their bag. The rest can also ask for things from the next zone (OrderService).
 Orders.OWN_SHARE = 0.6
 
 Orders.TRADER = {
@@ -44,27 +44,53 @@ Orders.REACH = 45 -- studs from the trader; past this the server refuses
 Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
--- takes to grow, so that one animal earns back a ticket to its zone in about 1, 1.7
--- and 2 hours of selling (Zones 1, 2 and 3), and in about half that with orders.
+-- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
+-- share. One animal earns back a ticket to its zone in under 10 minutes of plain
+-- selling in Zone 1, an hour in Zone 3 and two in Zone 7, and in about half that with
+-- orders. A price does nothing until its species has a good in Goods.luau.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
-	Chicken = 80,
-	Rabbit = 90,
-	Duck = 100,
-	Frog = 120,
-	Turkey = 200,
+	Frog = 80,
+	Duck = 85,
+	Chicken = 100,
+	Rabbit = 110,
+	Turkey = 210,
 	-- Zone 2
-	Sheep = 580,
-	Goat = 600,
-	Pig = 650,
-	Llama = 1100,
-	Donkey = 1150,
+	Sheep = 480,
+	Goat = 520,
+	Pig = 560,
+	Llama = 900,
+	Donkey = 1000,
 	-- Zone 3
-	Cow = 2200,
-	Emu = 3000,
-	Horse = 3800,
-	Ostrich = 3900,
-	Buffalo = 4200,
+	Emu = 2700,
+	Cow = 2300,
+	Horse = 3500,
+	Ostrich = 3800,
+	Buffalo = 4400,
+	-- Zone 4
+	TreeFrog = 9000,
+	Toucan = 10000,
+	Koala = 11500,
+	Sloth = 14000,
+	Lemur = 12000,
+	-- Zone 5
+	Flamingo = 33000,
+	Macaque = 38000,
+	GiantTortoise = 53000,
+	Crocodile = 46000,
+	Hippo = 48000,
+	-- Zone 6
+	KomodoDragon = 130000,
+	Anaconda = 135000,
+	Gorilla = 145000,
+	Jaguar = 150000,
+	Tiger = 180000,
+	-- Zone 7
+	Iguana = 300000,
+	Armadillo = 340000,
+	Vulture = 370000,
+	Warthog = 375000,
+	Baboon = 410000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
@@ -204,10 +230,6 @@ function Orders.sellValue(order: Order): number
 	return coins
 end
 
-local function anyKey(rng: Random): string
-	return Goods.LIST[rng:NextInteger(1, #Goods.LIST)].id
-end
-
 local function makeOrder(rng: Random, buyer: string, first: { string }, total: number, nextKey: () -> string): Order
 	local items: { Item } = {}
 	local value = 0
@@ -229,9 +251,17 @@ local function makeOrder(rng: Random, buyer: string, first: { string }, total: n
 	return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
 end
 
--- options.own: ids of goods the player can get themselves. options.shown: the id
--- of the one they are showing off.
-function Orders.generate(rng: Random, options: { own: { string }, shown: string? }): { Order }
+-- options.own: ids of goods the player can get themselves. options.any: ids an order
+-- outside OWN_SHARE may ask for, or nil for every good. options.shown: the id of the
+-- one they are showing off.
+function Orders.generate(rng: Random, options: { own: { string }, any: { string }?, shown: string? }): { Order }
+	local any: { string } = options.any or {}
+	if #any == 0 then
+		any = {}
+		for _, good in Goods.LIST do
+			table.insert(any, good.id)
+		end
+	end
 	local buyers = table.clone(Orders.BUYERS)
 	rng:Shuffle(buyers)
 	local wanted: { [number]: boolean } = {}
@@ -254,7 +284,7 @@ function Orders.generate(rng: Random, options: { own: { string }, shown: string?
 		local first = if wanted[i] then { options.shown :: string } else {}
 		list[i] = makeOrder(rng, buyers[i], first, rng:NextInteger(1, Orders.MAX_ITEMS), function()
 			-- What goes with a shown item is always something they can get.
-			return if #options.own > 0 and (own or wanted[i]) then ownKey() else anyKey(rng)
+			return if #options.own > 0 and (own or wanted[i]) then ownKey() else any[rng:NextInteger(1, #any)]
 		end)
 	end
 	return list

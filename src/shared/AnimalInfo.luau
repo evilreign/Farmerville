@@ -61,7 +61,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 100,
 		waterPerHour = 30,
 		foodPerHour = 20,
-		growSeconds = 45 * 60,
+		growSeconds = 20 * 60,
 	},
 	Cow = {
 		space = 15,
@@ -69,7 +69,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 120,
 		waterPerHour = 40,
 		foodPerHour = 25,
-		growSeconds = 30 * 60,
+		growSeconds = 15 * 60,
 	},
 	Sheep = {
 		space = 8,
@@ -77,7 +77,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 60,
 		waterPerHour = 18,
 		foodPerHour = 12,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Goat = {
 		space = 8,
@@ -85,7 +85,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 60,
 		waterPerHour = 18,
 		foodPerHour = 12,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Pig = {
 		space = 10,
@@ -93,7 +93,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 25,
 		foodPerHour = 20,
-		growSeconds = 25 * 60,
+		growSeconds = 10 * 60,
 	},
 	Buffalo = {
 		space = 24,
@@ -101,7 +101,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 150,
 		waterPerHour = 45,
 		foodPerHour = 30,
-		growSeconds = 45 * 60,
+		growSeconds = 22 * 60,
 	},
 	Donkey = {
 		space = 16,
@@ -109,7 +109,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 28,
 		foodPerHour = 18,
-		growSeconds = 40 * 60,
+		growSeconds = 14 * 60,
 	},
 	Llama = {
 		space = 14,
@@ -117,7 +117,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 80,
 		waterPerHour = 22,
 		foodPerHour = 16,
-		growSeconds = 40 * 60,
+		growSeconds = 14 * 60,
 	},
 	Chicken = {
 		space = 2,
@@ -125,7 +125,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 20,
 		waterPerHour = 8,
 		foodPerHour = 6,
-		growSeconds = 10 * 60,
+		growSeconds = 4 * 60,
 	},
 	Duck = {
 		space = 2,
@@ -133,7 +133,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 20,
 		waterPerHour = 10,
 		foodPerHour = 6,
-		growSeconds = 12 * 60,
+		growSeconds = 3 * 60,
 	},
 	Turkey = {
 		space = 4,
@@ -141,7 +141,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 30,
 		waterPerHour = 10,
 		foodPerHour = 8,
-		growSeconds = 20 * 60,
+		growSeconds = 7 * 60,
 	},
 	Ostrich = {
 		space = 16,
@@ -149,7 +149,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 90,
 		waterPerHour = 25,
 		foodPerHour = 20,
-		growSeconds = 45 * 60,
+		growSeconds = 20 * 60,
 	},
 	Emu = {
 		space = 12,
@@ -157,7 +157,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 22,
 		foodPerHour = 16,
-		growSeconds = 40 * 60,
+		growSeconds = 18 * 60,
 	},
 	Rabbit = {
 		space = 2,
@@ -165,7 +165,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 15,
 		waterPerHour = 6,
 		foodPerHour = 5,
-		growSeconds = 10 * 60,
+		growSeconds = 4 * 60,
 	},
 	Frog = {
 		space = 1,
@@ -173,7 +173,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 10,
 		waterPerHour = 10,
 		foodPerHour = 3,
-		growSeconds = 15 * 60,
+		growSeconds = 3 * 60,
 	},
 	TreeFrog = {
 		space = 2,
@@ -181,7 +181,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 12,
 		waterPerHour = 12,
 		foodPerHour = 4,
-		growSeconds = 40 * 60,
+		growSeconds = 20 * 60,
 	},
 	Toucan = {
 		space = 3,
@@ -189,7 +189,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 30,
 		waterPerHour = 12,
 		foodPerHour = 8,
-		growSeconds = 45 * 60,
+		growSeconds = 22 * 60,
 	},
 	Koala = {
 		space = 8,
@@ -197,7 +197,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 12,
 		foodPerHour = 18,
-		growSeconds = 50 * 60,
+		growSeconds = 25 * 60,
 	},
 	Sloth = {
 		space = 10,
@@ -205,7 +205,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 12,
 		foodPerHour = 14,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Lemur = {
 		space = 7,
@@ -213,7 +213,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 55,
 		waterPerHour = 18,
 		foodPerHour = 14,
-		growSeconds = 50 * 60,
+		growSeconds = 25 * 60,
 	},
 	Flamingo = {
 		space = 8,
@@ -221,7 +221,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 45,
 		waterPerHour = 18,
 		foodPerHour = 12,
-		growSeconds = 45 * 60,
+		growSeconds = 22 * 60,
 	},
 	Macaque = {
 		space = 10,
@@ -229,7 +229,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 18,
 		foodPerHour = 18,
-		growSeconds = 50 * 60,
+		growSeconds = 25 * 60,
 	},
 	GiantTortoise = {
 		space = 18,
@@ -237,7 +237,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 100,
 		waterPerHour = 14,
 		foodPerHour = 14,
-		growSeconds = 70 * 60,
+		growSeconds = 35 * 60,
 	},
 	Crocodile = {
 		space = 28,
@@ -245,7 +245,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 130,
 		waterPerHour = 40,
 		foodPerHour = 24,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Hippo = {
 		space = 30,
@@ -253,7 +253,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 180,
 		waterPerHour = 55,
 		foodPerHour = 36,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	-- Jungle, Zone 6
 	KomodoDragon = {
@@ -262,7 +262,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 120,
 		waterPerHour = 26,
 		foodPerHour = 24,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Anaconda = {
 		space = 18,
@@ -270,7 +270,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 120,
 		waterPerHour = 28,
 		foodPerHour = 24,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Gorilla = {
 		space = 24,
@@ -278,7 +278,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 160,
 		waterPerHour = 38,
 		foodPerHour = 32,
-		growSeconds = 65 * 60,
+		growSeconds = 32 * 60,
 	},
 	Jaguar = {
 		space = 20,
@@ -286,7 +286,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 130,
 		waterPerHour = 32,
 		foodPerHour = 28,
-		growSeconds = 65 * 60,
+		growSeconds = 32 * 60,
 	},
 	Tiger = {
 		space = 26,
@@ -294,7 +294,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 160,
 		waterPerHour = 40,
 		foodPerHour = 32,
-		growSeconds = 75 * 60,
+		growSeconds = 38 * 60,
 	},
 	-- Savannah, Zone 7
 	Iguana = {
@@ -303,7 +303,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 45,
 		waterPerHour = 14,
 		foodPerHour = 12,
-		growSeconds = 50 * 60,
+		growSeconds = 25 * 60,
 	},
 	Armadillo = {
 		space = 6,
@@ -311,7 +311,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 60,
 		waterPerHour = 16,
 		foodPerHour = 14,
-		growSeconds = 55 * 60,
+		growSeconds = 28 * 60,
 	},
 	Vulture = {
 		space = 8,
@@ -319,7 +319,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 70,
 		waterPerHour = 18,
 		foodPerHour = 16,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Warthog = {
 		space = 14,
@@ -327,7 +327,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 110,
 		waterPerHour = 32,
 		foodPerHour = 24,
-		growSeconds = 60 * 60,
+		growSeconds = 30 * 60,
 	},
 	Baboon = {
 		space = 12,
@@ -335,7 +335,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 100,
 		waterPerHour = 28,
 		foodPerHour = 22,
-		growSeconds = 65 * 60,
+		growSeconds = 32 * 60,
 	},
 } :: { [string]: Base }
 

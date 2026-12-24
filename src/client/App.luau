@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
+
 local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
@@ -206,6 +208,14 @@ function App.start(player: Player?)
 				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
+			end
+			-- A player with no animals yet: where to begin.
+			if #State.current.animals == 0 and not State.current.isAdmin then
+				if State.current.freeTicket then
+					Notifications.show("Tilly beside the portal has a free Zone 1 ticket for you. Use it to catch an animal!", "info")
+				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
+					Notifications.show("You have a zone ticket! Go through the portal beside the market and catch your first animal.", "info")
+				end
 			end
 		end
 	end)
