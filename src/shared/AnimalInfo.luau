@@ -174,6 +174,47 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
 	},
+	-- Savannah, Zone 7
+	Iguana = {
+		space = 5,
+		maxWater = 50,
+		maxFood = 45,
+		waterPerHour = 14,
+		foodPerHour = 12,
+		growSeconds = 50 * 60,
+	},
+	Armadillo = {
+		space = 6,
+		maxWater = 55,
+		maxFood = 60,
+		waterPerHour = 16,
+		foodPerHour = 14,
+		growSeconds = 55 * 60,
+	},
+	Vulture = {
+		space = 8,
+		maxWater = 55,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 16,
+		growSeconds = 60 * 60,
+	},
+	Warthog = {
+		space = 14,
+		maxWater = 110,
+		maxFood = 110,
+		waterPerHour = 32,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Baboon = {
+		space = 12,
+		maxWater = 90,
+		maxFood = 100,
+		waterPerHour = 28,
+		foodPerHour = 22,
+		growSeconds = 65 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".

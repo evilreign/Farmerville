@@ -3,7 +3,7 @@ import json
 WIN = {"Horse":(0.26,0.36),"Cow":(0.06,0.06),"Cow_Bull":(0.05,0.05),"Sheep":(0.12,0.25),"Goat":(0.05,0.15),
  "Pig":(0.0,0.0),"Pig_Hog":(0.05,0.05),"Buffalo":(-0.05,0.10),"Donkey":(0.37,0.47),"Llama":(0.36,0.45),
  "Chicken":(0.12,0.25),"Duck":(0.12,0.25),"Turkey":(0.02,0.02),"Ostrich":(0.10,0.20),"Emu":(0.18,0.28),
- "Rabbit":(0.35,0.35),"Frog":(1.2,1.4)}
+ "Rabbit":(0.35,0.35),"Frog":(1.2,1.4),"Vulture":(0.1,0.3)}
 def filt_radius(lp, C, u, v, nb=72, win=5):
     pts = lp.reshape(-1, 3) - C
     # densify segments

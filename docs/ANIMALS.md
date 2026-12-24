@@ -24,6 +24,11 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Iguana | `Iguana_Green`, `Iguana_Blue`, `Iguana_Red`, `Iguana_Yellow` | `Iguana_<Clip>` |
+| Armadillo | `Armadillo_Brown`, `Armadillo_Grey`, `Armadillo_Pink`, `Armadillo_Golden` | `Armadillo_<Clip>` |
+| Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
+| Warthog | `Warthog_Grey`, `Warthog_Red`, `Warthog_Black`, `Warthog_Sandy` | `Warthog_<Clip>` |
+| Baboon | `Baboon_Olive`, `Baboon_Golden`, `Baboon_Silver`, `Baboon_Black` | `Baboon_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -83,6 +88,14 @@ The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters 
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
 `assets/blender/race_chickens.py` makes them.
+
+### The savannah animals (Zone 7)
+
+Iguana, armadillo, vulture, warthog and baboon: 20 files in `assets/Animals/` and 45 in
+`assets/Animals/Clips/`. Import and sort them like the others; nothing already imported has to be
+imported again. Then import `assets/Goods/FarmPack_Goods7.glb` for the items they give
+([ASSETS.md](ASSETS.md), "What the animals give"). They walk out of the tunnels of Zone 7
+(`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### See them move
 
@@ -269,6 +282,9 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
 # rabbit.py, the small birds need bird_common.py)
+/tmp/bvenv/bin/python assets/blender/iguana.py            # also armadillo, warthog, baboon; add --preview for the pictures
+/tmp/bvenv/bin/python assets/blender/vulture.py           # --sheet=all and --sheet=squint for the pictures
+# iguana, armadillo, warthog and baboon share zone7_common.py, which builds on zone6_common.py
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 ```

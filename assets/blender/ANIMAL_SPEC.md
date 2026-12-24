@@ -123,6 +123,11 @@ Small animals are a little bigger than life so they read well in a game.
 | Llama | 4.6 at the back, 6.9 to the ear tips |
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
+| Iguana | 1.4 to the top of the crest, 5.8 long with its tail |
+| Armadillo | 1.7 to the top of the shell, 5.1 long with its tail |
+| Vulture | 3.1 to the top, hunched, 3.3 long |
+| Warthog | 3.0 to the mane, 5.1 long, tusks and a tufted tail |
+| Baboon | 3.5 to the top of the head, 4.9 long |
 
 ## Eyelids (every species)
 
@@ -135,7 +140,8 @@ weighted to the lid bones). At rest the lids are open (folded away or just
 under the skin) and the eye looks unchanged. About 200 to 300 triangles.
 Shared builders: `equine_lids.py` (horse, donkey), `sheep_goat_pig_lids.py`,
 the lid kit in `rabbit.py` (rabbit, frog, llama), `bird_common.py` (all
-birds), and the lid code in `cow.py` / `buffalo.py`.
+birds), `zone6_common.py` (the jungle and savannah animals), and the lid code in
+`cow.py` / `buffalo.py`.
 
 Only `Squint` keys the lid bones, and `Squint` keys nothing else, so the game
 can play it over Idle. Run `split_lid_channels.py` after every export to

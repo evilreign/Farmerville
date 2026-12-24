@@ -34,6 +34,7 @@ OUT = os.path.join(OUT_DIR, "FarmPack_Goods.glb")
 TEXTURE = "animal_items_draft" if DRAFT else "animal_items"
 SLOT = 8.0  # studs between models
 TAU = math.tau
+PACK, ROWS = "FarmPack_Goods", 3  # zone7_items.py makes a second pack with its own
 srgb = SA.srgb
 
 
@@ -562,7 +563,7 @@ def export():
     for o, name in parts:
         o.name = o.data.name = name
     os.makedirs(OUT_DIR, exist_ok=True)
-    bpy.context.scene.name = "FarmPack_Goods"
+    bpy.context.scene.name = PACK
     bpy.ops.object.select_all(action="DESELECT")
     for o, _ in parts:
         o.select_set(True)
@@ -591,9 +592,9 @@ def check():
 def preview():
     """Every item from the exported file, seen the way the inventory shows them."""
     SA.clear_scene()
-    cols, rows = 5, 3
+    cols, rows = 5, ROWS
     cell = 3.7
-    SA.setup_preview_scene((1500, 900), 8 if DRAFT else 48)
+    SA.setup_preview_scene((1500, 300 * rows), 8 if DRAFT else 48)
     sc = bpy.context.scene
     sc.render.threads = 4
     sun = bpy.data.objects["Sun"]

@@ -3,7 +3,7 @@ ANIMALS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__
 from scan import *
 from PIL import Image, ImageDraw
 import numpy as np, sys
-SP = {"Horse":"Grey","Cow":"Brown","Cow_Bull":None,"Sheep":"White","Goat":"White","Pig":"Pink","Pig_Hog":None,"Buffalo":"Tan","Donkey":"Grey","Llama":"White","Chicken":"White","Duck":"White","Turkey":"White","Ostrich":"White","Emu":"Pale","Rabbit":"Grey","Frog":"Green"}
+SP = {"Horse":"Grey","Cow":"Brown","Cow_Bull":None,"Sheep":"White","Goat":"White","Pig":"Pink","Pig_Hog":None,"Buffalo":"Tan","Donkey":"Grey","Llama":"White","Chicken":"White","Duck":"White","Turkey":"White","Ostrich":"White","Emu":"Pale","Rabbit":"Grey","Frog":"Green","Vulture":"White"}
 COL = {'Head':(220,40,40),'Jaw':(240,160,0),'Neck':(40,90,220),'Neck2':(0,170,200),'Neck3':(120,0,200),'EarL':(0,160,0),'EarR':(0,160,0),'EarL2':(0,120,0),'EarR2':(0,120,0),'Chest':(150,150,150)}
 def draw(sp, var, marks=None, S=380):
     f = os.path.join(ANIMALS, f"{sp}_{var}.glb" if var else f"{sp}.glb")

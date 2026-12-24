@@ -68,6 +68,12 @@ add("buffalo_hair", "Tuft of Hair", "Buffalo", "bison", "BuffaloHair", "tuft", r
 add("rabbit_hair", "Tuft of Hair", "Rabbit", "rabbits", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
 add("truffle", "Truffle", "Pig", "pigs", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "frogs", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
+-- Savannah, Zone 7
+add("iguana_scales", "Iguana Scales", "Iguana", "iguanas", "IguanaScales", "ball", rgb(92, 176, 84), "Shed in the sun, in three bright colours.")
+add("armadillo_plate", "Shell Plate", "Armadillo", "armadillos", "ArmadilloPlate", "ball", rgb(196, 136, 96), "Outgrown armour, knobbly and light.")
+add("vulture_feather", "Vulture Feather", "Vulture", "vultures", "VultureFeather", "feather", rgb(96, 76, 66), "Long and dark, from high above the plains.")
+add("warthog_tusk", "Warthog Tusk", "Warthog", "warthogs", "WarthogTusk", "ball", rgb(240, 226, 196), "Shed, polished and strung with beads.")
+add("marula_fruit", "Marula Fruit", "Baboon", "baboons", "MarulaFruit", "ball", rgb(236, 192, 74), "Picked ripe from the treetops, and only a few got eaten.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]
