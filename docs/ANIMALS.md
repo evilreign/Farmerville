@@ -29,6 +29,11 @@ species.
 | Koala | `Koala_Grey`, `Koala_Brown`, `Koala_Cream`, `Koala_Charcoal` | `Koala_<Clip>` |
 | Sloth | `Sloth_Brown`, `Sloth_Cream`, `Sloth_Mossy`, `Sloth_Grey` | `Sloth_<Clip>` |
 | Lemur | `Lemur_Ringtail`, `Lemur_Ruffed`, `Lemur_Red`, `Lemur_Golden` | `Lemur_<Clip>` |
+| Komodo dragon | `KomodoDragon_Grey`, `KomodoDragon_Olive`, `KomodoDragon_Sand`, `KomodoDragon_Black` | `KomodoDragon_<Clip>` |
+| Anaconda | `Anaconda_Green`, `Anaconda_Yellow`, `Anaconda_Red`, `Anaconda_White` | `Anaconda_<Clip>` |
+| Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
+| Jaguar | `Jaguar_Golden`, `Jaguar_Black`, `Jaguar_White`, `Jaguar_Red` | `Jaguar_<Clip>` |
+| Tiger | `Tiger_Orange`, `Tiger_White`, `Tiger_Golden`, `Tiger_Black` | `Tiger_<Clip>` |
 | Iguana | `Iguana_Green`, `Iguana_Blue`, `Iguana_Red`, `Iguana_Yellow` | `Iguana_<Clip>` |
 | Armadillo | `Armadillo_Brown`, `Armadillo_Grey`, `Armadillo_Pink`, `Armadillo_Golden` | `Armadillo_<Clip>` |
 | Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
@@ -58,7 +63,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 27 files in
+1. **File > Import** (Ctrl+M). Select the 32 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
    horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
    `assets/Animals/Clips/` is imported any more.
@@ -98,10 +103,20 @@ The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters 
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
 `assets/blender/race_chickens.py` makes them.
 
+### The jungle animals of Zone 6
+
+Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `Anaconda.glb`,
+`Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
+others; nothing that is already in has to be imported again. They give no items yet.
+
+The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
+forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
+and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
+
 ### The savannah animals (Zone 7)
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
-in the 27 above. If the other animals are in already, import only these five and run
+in the 32 above. If the other animals are in already, import only these five and run
 `sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
@@ -315,6 +330,9 @@ import only its `Combined/` file(s).
 # iguana, armadillo, warthog and baboon share zone7_common.py, which builds on zone6_common.py
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
+# Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
+# big_cat.py), name their own roots, and take --draft for a quick look without exporting.
+/tmp/bvenv/bin/python assets/blender/tiger.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```

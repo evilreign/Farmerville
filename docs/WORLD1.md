@@ -28,14 +28,15 @@ where the wild animals live. Wild animals don't appear in the farm world.
 | 3 Mossy Ruins | 400 | columns, arches and an old watchtower along a paved road | Emu, Cow, Horse, Ostrich, Buffalo |
 | 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | Tree Frog, Toucan, Koala, Sloth, Lemur |
 | 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | none yet |
-| 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | none yet |
+| 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | Komodo Dragon, Anaconda, Gorilla, Jaguar, Tiger |
 | 7 Golden Plains | 400 | tall gold grass and acacias, a thatched village, termite towers, a lookout | Iguana, Armadillo, Vulture, Warthog, Baboon |
 | 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | none yet |
 | 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | none yet |
 
-Zones 5, 6, 8 and 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only
+Zones 5, 8 and 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only
 admins can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`. A zone's
-ticket only goes on sale once every zone before it is open too, so Zone 7 waits for 5 and 6.
+ticket only goes on sale once every zone before it is open too, so Zones 6 and 7 wait
+for 5.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
