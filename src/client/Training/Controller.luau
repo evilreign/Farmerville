@@ -283,7 +283,8 @@ function Controller.start()
 			openSignUp(prompt.Parent)
 		end
 	end)
-	(State.Changed :: any):Connect(dress)
+	local changed: any = State.Changed
+	changed:Connect(dress)
 	dress()
 end
 
