@@ -217,6 +217,16 @@ SCENES = {
     "zone3": ("Zone3", [(0, 6, "ColumnFallen Urn StoneWell RuinSteps"), (24, 6, "Column RuinArch StandingStones")], 74, 18, 9.0, 36, (1700, 860)),
     "zone4": ("Zone4", [(0, 6, "Cairn BigBoulders BalancedRock WindPennants Snag"), (30, 12, "Watchtower WaterfallCliff")], 88, 20, 13.0, 36, (1700, 920)),
     "rocks": ("Rocks", [(0, 8, "RockCluster_A RockCluster_B"), (24, 6, "Cliff_D CaveMouth_B Cliff_F Cliff_E")], 175, 30, 12.0, 34, (1800, 720)),
+    "jungle_trees": ("JungleTrees", [(0, 3, "Tree_JungleSapling Tree_Banana Tree_Palm_B Tree_Flame Tree_BambooShort Tree_Mangrove Tree_Palm_A"),
+                                     (36, 7, "Tree_Rubber Tree_Bamboo Tree_Kapok Tree_Strangler Tree_Umbrella")], 170, 30, 17, 36, (1800, 860)),
+    "jungle_plants": ("JungleTrees", [(0, 1.5, "FernPatch Flowers_GiantBloom Flowers_PitcherPlant Flowers_Orchid Bush_Bromeliad"),
+                                      (7.5, 1.5, "Flowers_Hibiscus Flowers_Ginger Flowers_BirdOfParadise Flowers_Torch Flowers_Heliconia JungleGrass"),
+                                      (17, 1.8, "Bush_BigLeaf Bush_Croton Bush_Monstera Bush_JungleFern")], 34, 14, 1.4, 34, (1700, 860)),
+    "jungle4": ("Jungle4", [(0, 4, "BambooFence TikiTorch BananaPile SupplyCrates"), (20, 5, "VineLog StiltHut ExplorerTent Hammock")], 72, 20, 9.0, 34, (1700, 860)),
+    "jungle5": ("Jungle5", [(0, 4, "DugoutCanoe BambooPipe BambooRaft MangroveRoots"), (18, 7, "RopeBridge VineArch"), (44, 6, "Lagoon JungleFalls")], 84, 31, 9.0, 34, (1700, 900)),
+    "jungle6": ("Jungle6", [(0, 5, "TempleRubble StoneIdol Brazier SnakeStatue TempleWall"), (26, 5, "StoneHead TempleArch TempleColumn"), (74, 5, "JungleTemple")], 90, 30, 15.0, 34, (1700, 960)),
+    "jungle_rocks": ("JungleRocks", [(0, 60, "JungleRock_A JungleRock_B"), (26, 6, "JungleCliff_A CaveMouth_C CaveMouth_D JungleCliff_B JungleCliff_C")], 235, 40, 13.0, 34, (1900, 720)),
+    "jungle_gate": ("JungleRocks", [(0, 5, "JungleGate")], 84, 14, 11.0, 34, (1700, 640)),
 }
 
 
@@ -240,13 +250,13 @@ def preview(kind):
             for o in models.pop(n):
                 o.location.x += x - spans[n][0]
                 o.location.y += y
-                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch")):
+                if o.name.endswith(("__Petals", "__SwirlGlow")) or (n.split("_")[0] in ("Bush", "Reeds", "TallGrass", "CloverPatch", "FernPatch", "JungleGrass")):
                     o.visible_shadow = False              # as in the game
             x += spans[n][1] - spans[n][0] + gap
     for left in models.values():
         for o in left:
             bpy.data.objects.remove(o)
-    B.figure(0, rows[0][0] - (7 if kind != "plants" else 3.5))        # a player, for scale
+    B.figure(0, rows[0][0] - (3.5 if kind.endswith("plants") else 7))        # a player, for scale
     SA.render(os.path.join(SA.PREV, "world1_scenery_%s.png" % kind), (0, rows[0][0] - dist, height), (0, rows[-1][0] * 0.5, aim), lens)
 
 

@@ -220,23 +220,23 @@ def strap(col, heart_col):
 
 def foliage():
     rng = random.Random(41)
-    G = [(96, 178, 74), (122, 200, 84), (78, 154, 66)]
+    G = [(116, 182, 76), (144, 200, 88), (94, 160, 68)]
     art = {
-        "puff_l": cluster(rng, (112, 206, 78), (70, 156, 66), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
-        "puff_m": cluster(rng, (72, 172, 78), (46, 124, 64), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
-        "puff_d": cluster(rng, (44, 132, 78), (30, 94, 64), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
-        "flame": cluster(rng, (236, 84, 48), (104, 150, 62), n=170, L=(0.07, 0.10), w=(0.8, 1.0)),
-        "palm": palm(rng, (104, 186, 76)),
-        "fan": fan(rng, (92, 176, 84)),
+        "puff_l": cluster(rng, (136, 206, 80), (88, 160, 64), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
+        "puff_m": cluster(rng, (98, 180, 74), (66, 134, 60), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
+        "puff_d": cluster(rng, (66, 144, 70), (46, 106, 58), n=130, L=(0.10, 0.14), w=(0.55, 0.7), tip=0.8),
+        "flame": cluster(rng, (226, 96, 62), (104, 150, 62), n=170, L=(0.07, 0.10), w=(0.8, 1.0)),
+        "palm": palm(rng, (120, 192, 78)),
+        "fan": fan(rng, (108, 180, 78)),
         "banana": blade_leaf((116, 200, 78), 0.30, rng, tears=7, veins=24),
-        "monstera": monstera((62, 160, 80)),
-        "bigleaf": heart((78, 172, 86)),
-        "fern": WT.frond(rng, (84, 182, 74)),
+        "monstera": monstera((82, 160, 74)),
+        "bigleaf": heart((100, 174, 80)),
+        "fern": WT.frond(rng, (100, 180, 70)),
         "willow_d": lianas(rng, (88, 172, 70)),
         "bamboo": bamboo_spray(rng, [(150, 208, 84), (118, 186, 74), (176, 220, 100)]),
         "croton": croton(rng),
         "grass": blades(rng, G, 40, width=0.024),
-        "ivy": cluster(rng, (74, 162, 72), (44, 112, 58), n=80, L=(0.14, 0.19), w=(0.85, 1.0), tip=0.6),
+        "ivy": cluster(rng, (84, 156, 68), (52, 108, 54), n=80, L=(0.14, 0.19), w=(0.85, 1.0), tip=0.6),
         "strap": strap((104, 186, 84), (232, 66, 82)),
     }
     sheet = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
@@ -304,7 +304,7 @@ def bloom(d, kind, x, y, r, rng, side=True):
 
 def plant_side(kind, rng):
     im, d = new()
-    G, g = (72, 160, 72), (104, 188, 82)
+    G, g = (88, 162, 68), (118, 188, 78)
 
     def stalk(x, h, w=3.0, x0=None):
         x0 = x if x0 is None else x0
