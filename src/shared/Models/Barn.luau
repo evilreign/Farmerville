@@ -784,6 +784,11 @@ local function addGate(cf: CFrame, a: number, b: number, door: string, double: b
 			gate.WorldPivot = cf * CF((a + b) / 2, y, z)
 		end
 	end
+	-- A plank threshold fills the wall's thickness in the opening, level with
+	-- the deck, so the foundation's top never shows (it flickered against the
+	-- ground under the side gates).
+	local sill = Build.part({ Name = "Threshold", Size = V3(b - a, y + 0.1, WALL_T - 0.04), CFrame = cf * CF((a + b) / 2, (y - 0.1) / 2, z), Material = MAT.WoodPlanks, Color = vary(PAL.oak, 0.03), CanCollide = true })
+	sill.Parent = gate
 	gate.Parent = M
 end
 
@@ -1096,7 +1101,9 @@ function Barn.build(model: Model, tier: any, rng: Random)
 	-- The floor reaches SKIRT studs below the pivot, and a stone foundation
 	-- fills the whole footprint under the walls, so no grass or gap shows
 	-- when the plot raises the barn onto the drawn ground (see PlotService).
-	blk(V3(W, SKIRT, D), CF(bx, -SKIRT / 2, 0), MAT.Cobblestone, vary(PAL.stone, 0.04), { name = "Foundation" })
+	-- Its top sits a hair under the pivot so it never shares a plane with the
+	-- ground, the deck or the door thresholds.
+	blk(V3(W, SKIRT, D), CF(bx, -SKIRT / 2 - 0.06, 0), MAT.Cobblestone, vary(PAL.stone, 0.04), { name = "Foundation" })
 	floorPart("Floor", V3(iw, yF + SKIRT, id), V3(bx, (yF - SKIRT) / 2, 0), MAT.WoodPlanks, vary(PAL.oak, 0.03), "Ground")
 	do
 		local n = math.clamp(math.floor(iw / 7 + 0.5), 4, 7)

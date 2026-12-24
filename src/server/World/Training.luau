@@ -150,7 +150,11 @@ local function clearOldThings(world: Instance)
 					local parent = d.Parent
 					if parent and parent:IsA("Folder") then
 						local p = d:GetPivot().Position
-						for _, area in { { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS }, { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS - 4 } } do
+						local areas = { { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS } }
+						for _, c in Layout.TRACK_CIRCLES do
+							table.insert(areas, { Layout.TRACK_CFRAME:PointToWorldSpace(Vector3.new(c[1], 0, c[2])), c[3] - 4 })
+						end
+						for _, area in areas do
 							local at, radius = area[1] :: Vector3, area[2] :: number
 							if Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude < radius then
 								table.insert(doomed, d)

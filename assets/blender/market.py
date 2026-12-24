@@ -966,12 +966,69 @@ def P_stall_back():
             fl.build("Flowers", mat("small")), la.build("Lanterns", mat("small")), gl.build("Glass", mat("small"))]
 
 
+def P_ranch_gate():
+    """The entrance over every plot's front (round 13): a big ranch gate with
+    log posts on stone footings, a log cross beam with knee braces, a blank
+    sign board hung on chains (the game writes "Plot N" on both faces), an
+    iron horseshoe on top and short split-rail wings. About 34 wide and 16
+    tall; the opening between the posts is 20.6 studs. Front (-Y) faces the
+    path, away from the plot."""
+    a, st, ir, sg = Acc(), Acc(), Acc(), Acc()
+    PX, PH = 11.0, 15.6
+    rng = random.Random(1313)
+    for sx in (-1, 1):
+        x = sx * PX
+        st.add(box(2.9, 2.9, 1.1, 0.18), M(x, 0, 0.55), "stone_blocks")
+        st.add(box(2.4, 2.4, 0.35, 0.1), M(x, 0, 1.2), "stone")
+        a.add(cyl(0.86, 0.76, PH, 10, 0.1), M(x, 0, 1.2, rz=rng.uniform(0, 40)), "wood", "cyl")
+        a.add(cyl(0.82, 0.25, 0.55, 10, 0.05), M(x, 0, 1.2 + PH), "wood_dark", "cyl")
+        # knee braces between the post and the tie beam
+        ang = math.degrees(math.atan2(2.4, 3.2))
+        a.add(box(4.2, 0.5, 0.5, 0.06), M(x - sx * 1.75, 0, 11.7, ry=sx * ang), "wood_dark")
+        # split-rail wing out to a short end post
+        ex = sx * (PX + 6.2)
+        a.add(cyl(0.42, 0.38, 4.6, 8, 0.05), M(ex, 0.1, 0), "wood", "cyl")
+        a.add(cyl(0.4, 0.15, 0.3, 8, 0.03), M(ex, 0.1, 4.6), "wood_dark", "cyl")
+        for z, dz in ((1.7, 0.18), (3.5, -0.12)):
+            x0 = x + sx * 0.6
+            ln = abs(ex - x0) + 0.6
+            a.add(cyl(0.22, 0.22, ln, 6, 0.03), M(min(x0, ex) - 0.3, 0.1, z + dz, ry=90), "wood_light", "cyl")
+    # top log beam and the lower tie beam
+    a.add(cyl(0.68, 0.62, 2 * PX + 5.0, 10, 0.08), M(-PX - 2.5, 0, 15.2, ry=90), "wood", "cyl")
+    a.add(cyl(0.42, 0.42, 2 * PX, 8, 0.05), M(-PX, 0, 13.4, ry=90), "wood_dark", "cyl")
+    for x in (-PX - 2.5, PX + 2.5):  # sawn beam ends
+        a.add(cyl(0.6, 0.6, 0.06, 10, 0.0), M(x - (0.03 if x < 0 else -0.03), 0, 15.2, ry=90), "wood_light", "cyl")
+    # sign board and its frame
+    BW, BH, BZ = 11.0, 3.4, 9.6
+    sg.add(box(BW, 0.4, BH, 0.04), M(0, 0, BZ), "cream")
+    for z in (BZ - BH / 2 - 0.2, BZ + BH / 2 + 0.2):
+        a.add(box(BW + 0.9, 0.56, 0.4, 0.06), M(0, 0, z), "wood_dark")
+    for x in (-BW / 2 - 0.25, BW / 2 + 0.25):
+        a.add(box(0.5, 0.56, BH + 0.8, 0.06), M(x, 0, BZ), "wood_dark")
+    # chains from the tie beam to the board
+    top = BZ + BH / 2 + 0.4
+    for x in (-3.8, 3.8):
+        n = 3
+        for k in range(n):
+            z = top + (13.0 - top) * (k + 0.5) / n
+            ir.add(box(0.12 if k % 2 else 0.34, 0.34 if k % 2 else 0.12, (13.0 - top) / n + 0.12, 0.04), M(x, 0, z), "iron")
+        ir.add(box(0.6, 0.6, 0.18, 0.03), M(x, 0, top + 0.05), "iron")
+    # horseshoe on top of the beam (open end up, for luck)
+    arc = [Vector((1.05 * math.cos(t), -0.05, 16.95 + 1.05 * math.sin(t)))
+           for t in [math.radians(150 + 240 * k / 16) for k in range(17)]]
+    ir.add(tube(arc, 0.17, 6), M(), "iron", "cyl")
+    ir.add(box(0.3, 0.3, 0.5, 0.04), M(0, 0, 16.0), "iron")
+    return [a.build("Gate", mat("small")), st.build("Footings", mat("small")),
+            ir.build("Iron", mat("small")), sg.build("Sign", mat("small"))]
+
+
 PROPS = {
     "Market_Fountain": P_fountain, "Prop_Crate_A": P_crate_a, "Prop_Crate_Stack": P_crate_stack,
     "Prop_Barrel": P_barrel, "Prop_Sack_Pile": P_sack_pile, "Prop_Basket_Produce": P_basket,
     "Prop_Bench": P_bench, "Prop_Cart": P_cart, "Prop_Planter": P_planter,
     "Prop_NoticeBoard": P_notice_board, "Prop_Bunting_Pole": P_bunting_pole, "Prop_Market_Sign": P_market_sign,
     "Prop_Barn_Gate": P_barn_gate, "Prop_Stall_Back": P_stall_back,
+    "Prop_Ranch_Gate": P_ranch_gate,
 }
 
 # STALLS and NPCS are appended below (market_stalls / market_npcs sections).
