@@ -12,6 +12,8 @@
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
 --                                    zone, so they never count towards normal spawning
+--   ChaseService.spawnSized(centre, look, size)  admin panel: one random animal of that size in
+--                                    front of a point; it counts as part of the crowd
 --   ChaseService.crowdSize() / clearCrowd()  in World 1 the crowd runs home into the tunnels;
 --                                    clearing again takes the ones on their way out at once
 --   ChaseService.sendHome            fn(model) -> boolean, set by World1Service: walks a wild
@@ -592,6 +594,37 @@ local function crowdFilter(centre: Vector3): (Vector3) -> boolean
 	end
 end
 
+-- A random spot around `centre` that the filter allows, each try a bit further
+-- out. Nil when there is none.
+local function crowdSpot(usable: (Vector3) -> boolean, centre: Vector3, first: Vector3, inner: number, rng: Random): Vector3?
+	local at = first
+	for try = 1, CROWD_TRIES do
+		if usable(at) then
+			return at
+		end
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(inner, math.max(inner, math.min(CROWD_OUTER + try * 5, CROWD_FURTHEST)))
+		at = Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+	end
+	return nil
+end
+
+-- Spawns one random wild animal of `size` in front of `centre` (`look` is the
+-- way to face), further off the bigger it is. Nil when no animals are imported.
+local SIZED_DISTANCE, SIZED_DISTANCE_PER_SIZE = 20, 6
+function ChaseService.spawnSized(centre: Vector3, look: Vector3, size: number): Model?
+	local rng = Random.new()
+	local distance = SIZED_DISTANCE + SIZED_DISTANCE_PER_SIZE * size
+	local flat = Vector3.new(look.X, 0, look.Z)
+	local ahead = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+	local at = crowdSpot(crowdFilter(centre), centre, centre + ahead * distance, distance, rng)
+	local model = at and spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng, nil, size)
+	if model then
+		crowd[model] = true
+	end
+	return model
+end
+
 -- Spawns `count` random wild animals spread evenly around `centre`, a few at a
 -- time. Returns how many are on their way (0 when no animals are imported).
 function ChaseService.spawnCrowd(centre: Vector3, count: number): number
@@ -603,23 +636,17 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 	task.spawn(function()
 		local rng = Random.new()
 		local usable = crowdFilter(centre)
-		local function around(a: number, r: number): Vector3
-			return Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
-		end
 		for i = 1, count do
 			if run ~= crowdRun then
 				return
 			end
 			-- the golden angle gives an even spread
-			local at = around(i * 2.39996, CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count))
-			for try = 1, CROWD_TRIES do
-				if usable(at) then
-					break
-				end
-				at = around(rng:NextNumber(0, math.pi * 2), rng:NextNumber(CROWD_INNER, math.min(CROWD_OUTER + try * 5, CROWD_FURTHEST)))
-			end
+			local a = i * 2.39996
+			local r = CROWD_INNER + (CROWD_OUTER - CROWD_INNER) * math.sqrt(i / count)
+			local first = Vector3.new(centre.X + math.cos(a) * r, centre.Y, centre.Z + math.sin(a) * r)
+			local at = crowdSpot(usable, centre, first, CROWD_INNER, rng)
 			local ok, model = pcall(function(): Model?
-				if not usable(at) then
+				if not at then
 					return nil
 				end
 				return spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng)

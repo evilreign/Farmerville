@@ -296,6 +296,24 @@ function AnimalInfo.rollSize(rng: { NextNumber: (any) -> number }): number
 	return math.max(1.01, math.floor(size * 100) / 100)
 end
 
+-- A random size within one class, every size in it equally likely: "Big",
+-- "Huge", "Gigantic" (up to half as big again, as it has no top), or "Normal"
+-- for an ordinary animal. Nil for any other name. For the admin panel.
+function AnimalInfo.rollSizeIn(classId: string, rng: { NextNumber: (any) -> number }): number?
+	local top: number? = nil
+	for _, class in AnimalInfo.SIZE_CLASSES do
+		if class.id == classId then
+			local span = (top or class.above * 1.5) - class.above
+			return class.above + math.max(0.01, math.floor(rng:NextNumber() * span * 100) / 100)
+		end
+		top = class.above
+	end
+	if classId == "Normal" then
+		return 1 + math.floor(rng:NextNumber() * ((top or 2) - 1) * 100) / 100
+	end
+	return nil
+end
+
 -- 1.67 -> "1.67x", 2 -> "2x"
 function AnimalInfo.sizeText(size: number): string
 	local s = string.format("%.2f", size)
