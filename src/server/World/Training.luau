@@ -3,7 +3,8 @@
 -- three mechanical bulls, and the race track (Shared/Config/TrainingLayout.luau).
 --
 --   Training.build(world)   called by WorldBuilder (part of the bake)
---   Training.ensure()       server start: adds them to an older baked world
+--   Training.ensure()       server start: adds them to an older baked world, and
+--                           takes the grass blades off the ground they stand on
 --
 -- Output, all in the Folder World.Training. The invisible parts tagged
 -- FV_TrainingStation carry the ProximityPrompt that starts a minigame, with
@@ -132,6 +133,50 @@ local function buildTrack(folder: Instance)
 	end
 end
 
+-- Only the Grass material grows blades, and they stick up through the ground of the
+-- upgraded race courses and the bulls' mats. LeafyGrass has the same colour
+-- and none. The margin is for the blades at the edge, which lean over.
+local BLADE_MARGIN = 6
+local VOXEL = 4
+
+local function bladeFree(x: number, z: number): boolean
+	if Layout.trackOffset(x, z) < Layout.RAIL_OFFSET + Layout.VERGE + BLADE_MARGIN then
+		return true
+	end
+	local yard = Layout.YARD_CFRAME.Position
+	return Vector3.new(x - yard.X, 0, z - yard.Z).Magnitude < Layout.YARD_RADIUS + BLADE_MARGIN
+end
+
+-- Returns how many voxels it changed. Works on a baked world too, so no new bake is needed.
+function Training.clearBlades(): number
+	local terrain = Workspace.Terrain
+	local changed = 0
+	for _, area in { { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS + 12 }, { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS + 12 } } do
+		local at, reach = area[1] :: Vector3, area[2] :: number
+		local x0 = math.floor((at.X - reach) / VOXEL) * VOXEL
+		local z0 = math.floor((at.Z - reach) / VOXEL) * VOXEL
+		local side = math.ceil(reach * 2 / VOXEL + 1) * VOXEL
+		local region = Region3.new(Vector3.new(x0, -8, z0), Vector3.new(x0 + side, 8, z0 + side))
+		local mats, occupancy = terrain:ReadVoxels(region, VOXEL)
+		local before = changed
+		-- ipairs: the array ReadVoxels returns also holds a Size field.
+		for i, plane in ipairs(mats) do
+			for _, row in ipairs(plane) do
+				for k, material in ipairs(row) do
+					if material == Enum.Material.Grass and bladeFree(x0 + (i - 0.5) * VOXEL, z0 + (k - 0.5) * VOXEL) then
+						row[k] = Enum.Material.LeafyGrass
+						changed += 1
+					end
+				end
+			end
+		end
+		if changed > before then
+			terrain:WriteVoxels(region, VOXEL, mats, occupancy)
+		end
+	end
+	return changed
+end
+
 function Training.build(world: Instance): Folder
 	local folder = Build.folder("Training", world)
 	buildYard(folder)
@@ -176,6 +221,9 @@ function Training.ensure()
 	if world and not world:FindFirstChild("Training") then
 		clearOldThings(world)
 		Training.build(world)
+	end
+	if world then
+		Training.clearBlades()
 	end
 end
 
