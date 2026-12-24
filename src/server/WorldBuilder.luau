@@ -49,11 +49,11 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-24 r16 (training grounds by the market, shopkeepers face the plaza)"
+WorldBuilder.VERSION = "2026-12-24 r17 (trading post by the spawn)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
-WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "Portal", "Training" }
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "Portal", "TradingPost", "Training" }
 -- Where each builder's output ends up inside World.
 -- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
@@ -61,13 +61,14 @@ local CONTAINER_OF = {
 	Village = "Village",
 	Market = "Market",
 	Portal = "Portal",
+	TradingPost = "TradingPost",
 	World1 = "World1",
 	Training = "Training",
 }
 
 -- Group names builders commonly use for containers (always Folders).
 WorldBuilder.CONTAINER_NAMES = {
-	Nature = true, Village = true, Market = true, Portal = true, Training = true, Spawn = true,
+	Nature = true, Village = true, Market = true, Portal = true, TradingPost = true, Training = true, Spawn = true,
 	Trees = true, Bushes = true, Flowers = true, Grass = true, Rocks = true, Boulders = true,
 	GrassTufts = true, Boundary = true,
 	PathEdging = true, Lamps = true, Signposts = true, PlotGates = true,

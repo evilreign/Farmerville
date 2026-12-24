@@ -18,6 +18,8 @@
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
 --     upgrades = { pasture, lasso, boots }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
+--     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
+--                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -32,6 +34,7 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
 local Goods = require(Config.Goods)
 local Levels = require(Config.Levels)
+local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
@@ -123,6 +126,7 @@ function PlayerData.defaultData()
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
 		tickets = {},
+		orders = Orders.clean(nil),
 	}
 end
 
@@ -225,6 +229,7 @@ function PlayerData.sanitize(raw: any)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
+	data.orders = Orders.clean(raw.orders)
 	return data
 end
 
@@ -323,6 +328,7 @@ function PlayerData.serialize(data: any)
 		rebirths = data.rebirths,
 		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),
+		orders = Orders.clean(data.orders),
 		savedAt = os.time(),
 	}
 end

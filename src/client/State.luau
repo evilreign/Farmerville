@@ -8,6 +8,7 @@ local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Levels = require(Shared.Config.Levels)
+local Orders = require(Shared.Config.Orders)
 local Upgrades = require(Shared.Config.Upgrades)
 local Signal = require(script.Parent.Signal)
 
@@ -18,6 +19,13 @@ export type RebirthInfo = {
 	reason: string?, -- what is missing, when not ready
 	trainingMultiplier: number, -- from rebirths only
 	coinMultiplier: number,
+}
+
+export type OrderBoard = {
+	window: number, -- which 5 minutes the board belongs to
+	endsAt: number, -- os.time() of the next one
+	list: { Orders.Order },
+	shown: string?, -- the good being advertised for the next board
 }
 
 export type PlayerState = {
@@ -33,6 +41,8 @@ export type PlayerState = {
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
+	goods: { [string]: number }, -- Goods key -> count
+	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
 	isAdmin: boolean, -- may use the admin panel and fly
@@ -85,6 +95,8 @@ State.current = {
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
+	goods = {},
+	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
 	isAdmin = false,
@@ -99,6 +111,7 @@ local function sanitize(raw: any): PlayerState
 	if plotId and not WorldLayout.PLOTS[plotId] then
 		plotId = nil
 	end
+	local orders = if type(s.orders) == "table" then s.orders else {}
 	return {
 		coins = tonumber(s.coins) or 0,
 		inventory = if type(s.inventory) == "table" then s.inventory else {},
@@ -118,6 +131,13 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
+		goods = if type(s.goods) == "table" then s.goods else {},
+		orders = {
+			window = tonumber(orders.window) or -1,
+			endsAt = tonumber(orders.endsAt) or 0,
+			list = if type(orders.list) == "table" then orders.list else {},
+			shown = if type(orders.shown) == "string" then orders.shown else nil,
+		},
 		upgrades = upgradeTiers(s.upgrades),
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,

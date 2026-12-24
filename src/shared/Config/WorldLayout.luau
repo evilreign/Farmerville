@@ -60,11 +60,21 @@ do
 end
 WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT that holds both
 
+-- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
+-- the spawn, turned a little towards it. On the ground, LookVector = front.
+do
+	local a = math.rad(342)
+	local spot = Vector3.new(math.sin(a) * 92, WorldLayout.GROUND_Y, math.cos(a) * 92)
+	WorldLayout.TRADING_POST_CFRAME = CFrame.lookAt(spot, Vector3.new(0, WorldLayout.GROUND_Y, 0)) * CFrame.Angles(0, math.rad(-20), 0)
+end
+WorldLayout.TRADING_POST_RADIUS = 14
+
 -- Circles outside the lane that count as part of the market, so trees, houses
 -- and village props keep off them.
 export type Annex = { x: number, z: number, radius: number }
 WorldLayout.MARKET_ANNEXES = {
 	{ x = WorldLayout.PORTAL_SPOT.X, z = WorldLayout.PORTAL_SPOT.Z, radius = WorldLayout.PORTAL_RADIUS },
+	{ x = WorldLayout.TRADING_POST_CFRAME.Position.X, z = WorldLayout.TRADING_POST_CFRAME.Position.Z, radius = WorldLayout.TRADING_POST_RADIUS },
 	-- The training grounds (TrainingLayout.luau).
 	{ x = TrainingLayout.YARD_CFRAME.Position.X, z = TrainingLayout.YARD_CFRAME.Position.Z, radius = TrainingLayout.YARD_RADIUS },
 	{ x = TrainingLayout.TRACK_CFRAME.Position.X, z = TrainingLayout.TRACK_CFRAME.Position.Z, radius = TrainingLayout.TRACK_RADIUS },
@@ -263,7 +273,7 @@ function WorldLayout.distanceToPlot(x: number, z: number): (number, number)
 end
 
 -- Distance from the market's outer edge (outside of the market lane) or from the
--- nearest circle in MARKET_ANNEXES (portal, training grounds),
+-- nearest circle in MARKET_ANNEXES (portal, trading post, training grounds),
 -- whichever is nearer. Negative = inside. Everything that keeps clear of the
 -- market keeps clear of those too.
 function WorldLayout.distanceToMarket(x: number, z: number): number

@@ -1,0 +1,244 @@
+-- OrderService: Hank's Trading Post. The order board, showing off an item, and
+-- selling the animals' items for coins (docs/ORDERS.md).
+--
+-- Every player has their own board of Orders.COUNT orders. All boards change at
+-- the same moment, every Orders.REFRESH_SECONDS of the real clock, and a board
+-- is saved with the number of the 5 minutes it belongs to, so rejoining can't
+-- bring a new one early or open a filled order again.
+--
+-- Requests, all near the trader:
+--   FillOrder { window, index }   -> { paid }   hand over the items of an order
+--   ShowGood { key }              -> {}         the next board asks for it a few times
+--   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
+--   SellAllGoods { confirmed = true } -> { paid, count }
+--
+--   OrderService.load(player)     the player's data is ready
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local AnimalInfo = require(Shared.AnimalInfo)
+local Goods = require(Shared.Config.Goods)
+local Orders = require(Shared.Config.Orders)
+
+local GoodsService = require(script.Parent.GoodsService)
+local LevelService = require(script.Parent.LevelService)
+local Net = require(script.Parent.Net)
+local PlayerData = require(script.Parent.PlayerData)
+
+local OrderService = {}
+
+OrderService.TAG = "FV_Trader" -- the trader's HumanoidRootPart (World/TradingPost.luau)
+
+local ORDINARY_WEIGHT = 4 -- how much likelier an ordinary item is than a sized one the player could get
+local rng = Random.new()
+
+-- What the player's animals can give, and what is already in the bag.
+local function ownKeys(data: any): { string }
+	local weights: { [string]: number } = {}
+	for _, animal in data.animals do
+		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
+		if good then
+			weights[Goods.key(good.id)] = ORDINARY_WEIGHT
+			local class = AnimalInfo.sizeClass(animal.size)
+			if class then
+				weights[Goods.key(good.id, class.id)] = 1
+			end
+		end
+	end
+	for key, count in data.goods do
+		local good, class = Goods.parse(key)
+		if good and count > 0 then
+			weights[key] = if class then 1 else ORDINARY_WEIGHT
+		end
+	end
+	local keys = {}
+	for key, weight in weights do
+		for _ = 1, weight do
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
+-- Gives the player a new board if theirs is from an earlier 5 minutes.
+local function refresh(player: any, data: any): boolean
+	local window = Orders.windowAt(os.time())
+	if data.orders.window == window then
+		return false
+	end
+	data.orders = {
+		window = window,
+		list = Orders.generate(rng, { own = ownKeys(data), shown = data.orders.shown }),
+		shown = nil,
+	}
+	PlayerData.markDirty(player)
+	return true
+end
+
+local function nearTrader(player: any): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	for _, trader in CollectionService:GetTagged(OrderService.TAG) do
+		if trader:IsDescendantOf(workspace) and (trader.Position - root.Position).Magnitude <= Orders.REACH then
+			return true
+		end
+	end
+	return false
+end
+
+-- The player's data once they are at the trader, or nil and why not.
+local function atTrader(player: any): (any, any)
+	if not nearTrader(player) then
+		return nil, Net.fail("Go to " .. Orders.TRADER.name .. " at the trading post first.")
+	end
+	return PlayerData.get(player), nil
+end
+
+local function fillOrder(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	local index = Net.check.int(payload.index, 1, Orders.COUNT)
+	if not index then
+		return Net.fail("That order doesn't exist.")
+	end
+	if refresh(player, data) or payload.window ~= data.orders.window then
+		Net.pushState(player)
+		return Net.fail("New orders just came in. Take another look.")
+	end
+	local order: Orders.Order = data.orders.list[index]
+	if order.done then
+		return Net.fail("You already filled that order.")
+	end
+	if not Orders.canFill(order, data.goods) then
+		return Net.fail("You don't have everything for that order yet.")
+	end
+	for _, item in order.items do
+		GoodsService.take(player, item.key, item.count)
+	end
+	order.done = true
+	return { ok = true, paid = LevelService.earnCoins(player, order.pay) }
+end
+
+local function showGood(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	local key = Net.check.string(payload.key, 64)
+	if not key or not Goods.parse(key) then
+		return Net.fail("That item doesn't exist.")
+	end
+	refresh(player, data)
+	if GoodsService.count(player, key) < 1 then
+		return Net.fail("You need one of those to show it off.")
+	end
+	data.orders.shown = key
+	return { ok = true }
+end
+
+local function sellHeld(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	local held = player:GetAttribute("HeldGood")
+	if type(held) ~= "string" then
+		return Net.fail("You're not holding anything to sell.")
+	end
+	-- The key the player was shown, so a quick swap can't sell the wrong item.
+	if payload.key ~= held then
+		return Net.fail("You're holding something else now. Take another look.")
+	end
+	local price = Orders.price(held)
+	if price <= 0 or not GoodsService.take(player, held, 1) then
+		return Net.fail("You're not holding anything to sell.")
+	end
+	return { ok = true, paid = LevelService.earnCoins(player, price) }
+end
+
+local function sellAll(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	if payload.confirmed ~= true then
+		return Net.fail("Confirm selling everything first.")
+	end
+	local coins, count = 0, 0
+	for key, n in table.clone(data.goods) do
+		local price = Orders.price(key)
+		if price > 0 and n > 0 and GoodsService.take(player, key, n) then
+			coins += price * n
+			count += n
+		end
+	end
+	if count == 0 then
+		return Net.fail("You have nothing to sell yet. Collect items from your animals first.")
+	end
+	return { ok = true, paid = LevelService.earnCoins(player, coins), count = count }
+end
+
+function OrderService.load(player: any)
+	local data = PlayerData.get(player)
+	if data then
+		refresh(player, data)
+	end
+end
+
+-- Runs when the 5 minutes are over.
+function OrderService.refreshAll(players: { any })
+	for _, player in players do
+		local data = PlayerData.get(player)
+		if data then
+			local shown = data.orders.shown
+			if refresh(player, data) then
+				Net.pushState(player)
+				if shown then
+					local wanting = 0
+					for _, order in data.orders.list do
+						for _, item in order.items do
+							if item.key == shown then
+								wanting += 1
+								break
+							end
+						end
+					end
+					Net.notify(player, string.format("Showing it off worked! %d new orders want your %s.", wanting, Goods.label(shown)), "success")
+				end
+			end
+		end
+	end
+end
+
+function OrderService.start()
+	Net.register("FillOrder", fillOrder)
+	Net.register("ShowGood", showGood)
+	Net.register("SellHeldGood", sellHeld)
+	Net.register("SellAllGoods", sellAll)
+	Net.addStateProvider(function(player, state)
+		local orders = PlayerData.get(player).orders
+		state.orders = {
+			window = orders.window,
+			endsAt = Orders.windowEnd(orders.window),
+			list = orders.list,
+			shown = orders.shown,
+		}
+	end)
+	task.spawn(function()
+		local Players = game:GetService("Players")
+		while true do
+			local now = os.time()
+			task.wait(math.max(1, Orders.windowEnd(Orders.windowAt(now)) - now))
+			OrderService.refreshAll(Players:GetPlayers())
+		end
+	end)
+end
+
+return OrderService
