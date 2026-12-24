@@ -10,7 +10,11 @@
 --   ui:finale(presses, window, onPress, onDone)  -- "HOLD ON!" + Space presses before the fuse burns out
 --   ui:result(success, profile, size?)  -- "SUCCESS! You have wrangled a ..." sign with its size / "IT GOT AWAY..." (~2.5 s)
 --   ui:hint(text?)  -- small wooden plaque at the bottom (nil hides)
---   ui.timeScale  -- decorative animations only; timing windows always run in real time
+--   ui:tugStart({ timeLimit, onHeave, onBrace? })  -- rope tug-of-war gauge + input (Space heaves, A/D brace)
+--   ui:tugUpdate(x, tension, timeLeft)  -- every frame: knot 0 (reeled in) .. 1 (escapes), strain 0..1
+--   ui:tugBrace(dir, window, onResult)  -- "IT'S BOLTING LEFT!" prompt; onResult(hit) (one at a time)
+--   ui:tugEnd(success)  -- unbinds, "REELED IN!" / "SLIPPED!", removes the gauge
+--   ui.timeScale  -- decorative animations; also scales the tug brace window (prompt/finale run in real time)
 --   ui:destroy()  -- removes everything and unbinds input (idempotent)
 --
 -- Look (virtual 1280 x 760 px, scaled to the viewport by a UIScale; shapes
@@ -53,6 +57,8 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local QteUI = {}
 
 export type PlayerStats = { speed: number, strength: number }
+export type TugDir = "left" | "right"
+export type TugOpts = { timeLimit: number, onHeave: () -> (), onBrace: ((dir: TugDir) -> ())? }
 export type Ui = {
 	timeScale: number,
 	title: (self: Ui, profile: AnimalStats.Profile, chase: Difficulty.Chase, playerStats: PlayerStats) -> (),
@@ -67,6 +73,10 @@ export type Ui = {
 	) -> (),
 	result: (self: Ui, success: boolean, profile: AnimalStats.Profile, size: number?) -> (),
 	hint: (self: Ui, text: string?) -> (),
+	tugStart: (self: Ui, opts: TugOpts) -> (),
+	tugUpdate: (self: Ui, x: number, tension: number, timeLeft: number) -> (),
+	tugBrace: (self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ()) -> (),
+	tugEnd: (self: Ui, success: boolean) -> (),
 	destroy: (self: Ui) -> (),
 }
 
@@ -267,7 +277,9 @@ end
 -- depth, rivets; gamepad buttons keep their colour under a brass rim; touch
 -- shows TAP. Round when w == h.
 type Cap = { holder: Frame, face: Frame, label: TextLabel, grad: UIGradient, scale: UIScale, press: () -> () }
-local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: number, h: number, z: number): Cap
+-- override: custom lettering (and an optional face colour) instead of the key's own.
+type CapOverride = { text: string, color: Color3? }
+local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: number, h: number, z: number, override: CapOverride?): Cap
 	local text: string
 	local isRound = w == h
 	local fill: ColorSequence = Western.brassColors()
@@ -290,6 +302,18 @@ local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: numbe
 		end
 	else
 		text = if key == Enum.KeyCode.Space then "SPACE" else key.Name
+	end
+	if override then
+		text = override.text
+		isRound = w == h
+		local oc = override.color
+		if oc then
+			fill = Western.brassColors(shade(oc, 0.35), oc, shade(oc, -0.45))
+			textColor = CREAM
+		else
+			fill = Western.brassColors()
+			textColor = INK
+		end
 	end
 
 	local depth = math.max(6, math.floor(h * 0.08))
@@ -344,7 +368,7 @@ local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: numbe
 		Text = text,
 		TextSize = textSize,
 		TextColor3 = BRASS_LIGHT,
-		TextTransparency = if mode == "gamepad" then 1 else 0.3,
+		TextTransparency = if textColor == CREAM then 1 else 0.3,
 		FontFace = font,
 		ZIndex = z + 3,
 	}, face)
@@ -356,7 +380,7 @@ local function makeCap(parent: Instance, key: Enum.KeyCode, mode: Mode, w: numbe
 		FontFace = font,
 		ZIndex = z + 4,
 	}, face)
-	if mode == "gamepad" then
+	if textColor == CREAM then
 		stroke(lbl, INK, 2, 0.2, true)
 	end
 
@@ -1537,6 +1561,916 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		end)
 	end
 
+	---------------------------------------------------------------- tug-of-war on the lasso rope
+	-- The chase is a tug-of-war: mash Space (A / RT, or the HAUL button) to
+	-- haul the rope in; when the animal bolts to one side, press that side's
+	-- key (A / D, arrows, D-pad, a stick flick, or the side buttons) to brace.
+	-- The gauge sits in the lower middle: a braided rope from the player's
+	-- badge (left, "HAUL IN") to the animal's (right, "LOOSE!") with a brass
+	-- knot at x (0 = reeled in, 1 = it escapes) and a pocket watch for the time.
+	type ActiveBrace = { dir: TugDir, press: (dir: TugDir) -> (), cancel: (notify: boolean) -> () }
+	type ActiveTug = {
+		heave: () -> (),
+		brace: (dir: TugDir) -> (),
+		update: (x: number, tension: number, timeLeft: number) -> (),
+		jolt: (good: boolean) -> (),
+		finish: (success: boolean, flourish: boolean) -> (),
+	}
+	local activeTug: ActiveTug? = nil
+	local activeBrace: ActiveBrace? = nil
+	local tugBound = false
+	local tugLayer = frame({ Name = "Tug", Size = UDim2.fromScale(1, 1), ZIndex = 25 }, root)
+
+	local TUG_ACTION = ACTION .. "_Tug"
+	local HEAVE_KEYS = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2 }
+	local LEFT_KEYS = { Enum.KeyCode.A, Enum.KeyCode.Left, Enum.KeyCode.DPadLeft }
+	local RIGHT_KEYS = { Enum.KeyCode.D, Enum.KeyCode.Right, Enum.KeyCode.DPadRight }
+	local TUG_KEYS: { Enum.KeyCode } = { Enum.KeyCode.Thumbstick1 }
+	for _, list in { HEAVE_KEYS, LEFT_KEYS, RIGHT_KEYS } do
+		for _, k in list do
+			table.insert(TUG_KEYS, k)
+		end
+	end
+
+	local GAUGE_W, GAUGE_H = 840, 196
+	local GAUGE_POS = UDim2.new(0.5, 0, 1, -64)
+	local ROPE_X0, ROPE_LEN, ROPE_Y = 100, 640, 140
+	local ROPE_SEGS = 32
+	local ZONE = 0.08
+	local ROPE_LIGHT = Western.ROPE:Lerp(CREAM, 0.45)
+	local ROPE_DARK = Western.ROPE:Lerp(Western.BURN, 0.55)
+	local WARM = Color3.fromRGB(255, 150, 96)
+	local HOT = Color3.fromRGB(255, 92, 60)
+
+	-- A point inside the gauge, in root coordinates.
+	local function gaugePt(lx: number, ly: number): UDim2
+		return GAUGE_POS + UDim2.fromOffset(lx - GAUGE_W / 2, ly - GAUGE_H)
+	end
+
+	-- Big condensed shout ("BRACED!", "YANKED!", "REELED IN!", "SLIPPED!").
+	local function shout(text: string, pos: UDim2, good: boolean, textSize: number, hold: number)
+		local holder = frame({ AnchorPoint = MID, Position = pos, Size = UDim2.fromOffset(620, 120), ZIndex = 84 }, fxLayer)
+		local sc = uiScale(holder, 1.6)
+		local fill = if good
+			then Western.colors({ { 0, Color3.fromRGB(255, 246, 210) }, { 0.45, BRASS_LIGHT }, { 1, BRASS } })
+			else Western.colors({ { 0, Color3.fromRGB(246, 140, 106) }, { 1, RED } })
+		local word = title(holder, text, textSize, 620, 110, 86, { font = CONDENSED, fill = fill, outlineSize = 5 })
+		tween(sc, 0.14, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		if good then
+			after(0.05, function()
+				glint(pos + UDim2.fromOffset(textSize * 1.4, -textSize * 0.15), textSize * 1.5)
+			end)
+			tween(holder, hold + 0.3, { Position = pos + UDim2.fromOffset(0, -28) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		else
+			shake(holder, pos, 16, 0.4, 5)
+			after(hold, function()
+				tween(holder, 0.3, { Position = pos + UDim2.fromOffset(0, 40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end)
+		end
+		after(hold, function()
+			tween(word, 0.28, { TextTransparency = 1 })
+			local st = word:FindFirstChildOfClass("UIStroke")
+			if st then
+				tween(st, 0.28, { Transparency = 1 })
+			end
+		end)
+		kill(holder, hold + 0.35)
+	end
+
+	local function tugHintText(m: Mode): (string, string)
+		if m == "touch" then
+			return "TAP HAUL FAST TO HAUL IT IN!", "TAP LEFT / RIGHT TO BRACE WHEN IT BOLTS"
+		elseif m == "gamepad" then
+			return "MASH A TO HAUL IT IN!", "D-PAD OR STICK TO BRACE WHEN IT BOLTS"
+		end
+		return "MASH SPACE TO HAUL IT IN!", "A / D TO BRACE WHEN IT BOLTS"
+	end
+
+	local function tugStart(_self: Ui, opts: TugOpts)
+		if destroyed then
+			return
+		end
+		local old = activeTug
+		if old then
+			old.finish(false, false)
+		end
+		local timeLimit = math.max(opts.timeLimit, 0.1)
+		local onHeave = opts.onHeave
+		local onBrace = opts.onBrace
+
+		local targetX, knotX = 0.5, 0.5
+		local tension, tensionS = 0, 0
+		local timeLeft = timeLimit
+		local nudge, squeeze, pop = 0, 0, 0
+		local heaves = 0
+		local done = false
+		local stickLatch = 0
+		local hintMode: Mode? = nil
+		local hintFaded = false
+
+		---------------------------------------------------------- gauge
+		local gauge: CanvasGroup = new("CanvasGroup", {
+			Name = "TugGauge",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = GAUGE_POS + UDim2.fromOffset(0, 70),
+			Size = UDim2.fromOffset(GAUGE_W, GAUGE_H),
+			BackgroundTransparency = 1,
+			GroupTransparency = 1,
+			ZIndex = 10,
+		}, tugLayer)
+		tween(gauge, 0.3, { Position = GAUGE_POS, GroupTransparency = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+		-- hint lines (fade after a few seconds)
+		local hintMain = label({
+			AnchorPoint = MID,
+			Position = UDim2.fromOffset(GAUGE_W / 2, 24),
+			Size = UDim2.fromOffset(600, 38),
+			Text = " ",
+			TextSize = 32,
+			FontFace = CONDENSED,
+			TextColor3 = BRASS_LIGHT,
+			ZIndex = 60,
+		}, gauge)
+		local hintMainStroke = stroke(hintMain, INK, 4, 0, true)
+		local hintSub = label({
+			AnchorPoint = MID,
+			Position = UDim2.fromOffset(GAUGE_W / 2, 56),
+			Size = UDim2.fromOffset(600, 24),
+			Text = " ",
+			TextSize = 20,
+			FontFace = TYPE,
+			TextColor3 = CREAM,
+			ZIndex = 60,
+		}, gauge)
+		local hintSubStroke = stroke(hintSub, INK, 3, 0, true)
+		local hintScale = uiScale(hintMain, 0.6)
+		tween(hintScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		after(3.6, function()
+			hintFaded = true
+			for _, l in { hintMain, hintSub } do
+				tween(l, 0.6, { TextTransparency = 1 })
+			end
+			for _, st in { hintMainStroke, hintSubStroke } do
+				tween(st, 0.6, { Transparency = 1 })
+			end
+		end)
+
+		-- wooden backboard behind the rope
+		local back = Western.plank(gauge, GAUGE_W - 8, 104, 1, rng)
+		back.holder.Position = UDim2.fromOffset(GAUGE_W / 2, ROPE_Y)
+
+		-- leather track with the HAUL IN (green) and LOOSE! (red) ends
+		local track = frame({
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromOffset(ROPE_X0, ROPE_Y),
+			Size = UDim2.fromOffset(ROPE_LEN, 44),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0,
+			ZIndex = 10,
+		}, gauge)
+		corner(track, 12)
+		Western.gradient(track, Western.colors({ { 0, shade(LEATHER, 0.1) }, { 0.5, LEATHER_DARK }, { 1, LEATHER_DARK:Lerp(BLACK, 0.3) } }), 90)
+		local trackStrokeBase = LEATHER_DARK:Lerp(BLACK, 0.4)
+		local trackStroke = stroke(track, trackStrokeBase, 3)
+		local greenZone = frame({ Size = UDim2.fromScale(ZONE, 1), BackgroundColor3 = GREEN, BackgroundTransparency = 0.2, ZIndex = 11 }, track)
+		corner(greenZone, 12)
+		local redZone = frame({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromScale(ZONE, 1),
+			BackgroundColor3 = RED,
+			BackgroundTransparency = 0.15,
+			ZIndex = 11,
+		}, track)
+		corner(redZone, 12)
+		for i = 1, 9 do
+			frame({
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(i / 10, 0, 0, 8),
+				Size = UDim2.new(0, 2, 1, -16),
+				BackgroundColor3 = Western.ROPE,
+				BackgroundTransparency = 0.7,
+				ZIndex = 11,
+			}, track)
+		end
+
+		local function zoneLabel(text: string, color: Color3, left: boolean): (TextLabel, UIScale)
+			local l = label({
+				AnchorPoint = Vector2.new(if left then 0 else 1, 0.5),
+				Position = UDim2.fromOffset(if left then ROPE_X0 - 6 else ROPE_X0 + ROPE_LEN + 6, 98),
+				Size = UDim2.fromOffset(150, 28),
+				Text = text,
+				TextSize = 26,
+				FontFace = CONDENSED,
+				TextColor3 = color,
+				TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
+				ZIndex = 40,
+			}, gauge)
+			stroke(l, INK, 3, 0, true)
+			return l, uiScale(l)
+		end
+		zoneLabel("HAUL IN", Color3.fromRGB(176, 214, 104), true)
+		local _, looseScale = zoneLabel("LOOSE!", Color3.fromRGB(255, 110, 80), false)
+
+		-- player badge (left): brass disc with a cowboy hat and YOU
+		local you = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(50, ROPE_Y), Size = UDim2.fromOffset(84, 84), ZIndex = 20 }, gauge)
+		Western.brassDisc(you, 84, 20)
+		disc(you, 68, LEATHER, 0, 21)
+		local hatCrown = frame({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 0.5, 2),
+			Size = UDim2.fromOffset(30, 22),
+			BackgroundColor3 = Western.WOOD_LIGHT,
+			BackgroundTransparency = 0,
+			ZIndex = 22,
+		}, you)
+		corner(hatCrown, 8)
+		stroke(hatCrown, INK, 2)
+		frame({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.fromOffset(30, 5),
+			BackgroundColor3 = RED,
+			BackgroundTransparency = 0,
+			ZIndex = 23,
+		}, you)
+		local brim = frame({
+			AnchorPoint = MID,
+			Position = UDim2.new(0.5, 0, 0.5, 3),
+			Size = UDim2.fromOffset(56, 9),
+			BackgroundColor3 = Western.WOOD_LIGHT,
+			BackgroundTransparency = 0,
+			ZIndex = 24,
+		}, you)
+		corner(brim)
+		stroke(brim, INK, 2)
+		local youText = label({
+			AnchorPoint = MID,
+			Position = UDim2.new(0.5, 0, 0.5, 20),
+			Size = UDim2.fromOffset(64, 20),
+			Text = "YOU",
+			TextSize = 18,
+			FontFace = CONDENSED,
+			TextColor3 = CREAM,
+			ZIndex = 25,
+		}, you)
+		stroke(youText, INK, 2, 0, true)
+
+		-- animal badge (right): a red disc with a steer's head
+		local it = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(ROPE_X0 + ROPE_LEN + 50, ROPE_Y), Size = UDim2.fromOffset(84, 84), ZIndex = 20 }, gauge)
+		Western.brassDisc(it, 84, 20)
+		local itFace = disc(it, 68, RED:Lerp(LEATHER_DARK, 0.3), 0, 21)
+		for _, side in { -1, 1 } do
+			local horn = frame({
+				AnchorPoint = MID,
+				Position = UDim2.new(0.5, side * 17, 0.5, -14),
+				Size = UDim2.fromOffset(26, 8),
+				Rotation = side * 28,
+				BackgroundColor3 = CREAM,
+				BackgroundTransparency = 0,
+				ZIndex = 22,
+			}, it)
+			corner(horn)
+			stroke(horn, INK, 1.5)
+		end
+		local head = frame({
+			AnchorPoint = MID,
+			Position = UDim2.new(0.5, 0, 0.5, -4),
+			Size = UDim2.fromOffset(22, 26),
+			BackgroundColor3 = LEATHER,
+			BackgroundTransparency = 0,
+			ZIndex = 23,
+		}, it)
+		corner(head, 9)
+		stroke(head, INK, 1.5)
+		local itText = label({
+			AnchorPoint = MID,
+			Position = UDim2.new(0.5, 0, 0.5, 20),
+			Size = UDim2.fromOffset(64, 20),
+			Text = "IT",
+			TextSize = 18,
+			FontFace = CONDENSED,
+			TextColor3 = CREAM,
+			ZIndex = 25,
+		}, it)
+		stroke(itText, INK, 2, 0, true)
+
+		-- pocket watch (top right) for the time left
+		local watch = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(GAUGE_W - 50, 54), Size = UDim2.fromOffset(72, 72), ZIndex = 30 }, gauge)
+		local watchScale = uiScale(watch)
+		local bow = frame({ AnchorPoint = MID, Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(20, 18), ZIndex = 30 }, watch)
+		corner(bow)
+		stroke(bow, BRASS_DARK, 4)
+		local crownKnob = frame({
+			AnchorPoint = MID,
+			Position = UDim2.new(0.5, 0, 0, 1),
+			Size = UDim2.fromOffset(14, 10),
+			BackgroundColor3 = BRASS,
+			BackgroundTransparency = 0,
+			ZIndex = 31,
+		}, watch)
+		stroke(crownKnob, INK, 1.5)
+		Western.brassDisc(watch, 72, 32)
+		disc(watch, 60, LEATHER_DARK, 0, 33)
+		local watchRing = radial(watch, 56, 34)
+		local watchFace = disc(watch, 42, Western.PAPER_LIGHT, 0, 35)
+		stroke(watchFace, BRASS_DARK, 1.5)
+		local watchText = label({
+			Size = UDim2.fromScale(1, 1),
+			Text = tostring(math.ceil(timeLimit)),
+			TextSize = 22,
+			FontFace = CONDENSED,
+			TextColor3 = INK,
+			ZIndex = 36,
+		}, watchFace)
+
+		-- the braided rope (beads of two-strand twist) and the brass knot
+		local ropeHolder = frame({ Size = UDim2.fromScale(1, 1), ZIndex = 14 }, gauge)
+		local segW = ROPE_LEN / ROPE_SEGS + 6
+		local strands = Western.colors({ { 0, ROPE_LIGHT }, { 0.46, Western.ROPE }, { 0.54, ROPE_DARK }, { 1, ROPE_DARK:Lerp(BLACK, 0.2) } })
+		local segs: { Frame } = {}
+		for i = 1, ROPE_SEGS do
+			local seg = frame({
+				AnchorPoint = MID,
+				Position = UDim2.fromOffset(ROPE_X0 + (i - 0.5) / ROPE_SEGS * ROPE_LEN, ROPE_Y),
+				Size = UDim2.fromOffset(segW, 14),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0,
+				ZIndex = 14,
+			}, ropeHolder)
+			corner(seg)
+			Western.gradient(seg, strands, 62)
+			stroke(seg, INK, 1.5, 0.15)
+			table.insert(segs, seg)
+		end
+		local knot = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(ROPE_X0 + knotX * ROPE_LEN, ROPE_Y), Size = UDim2.fromOffset(2, 2), ZIndex = 18 }, ropeHolder)
+		local knotScale = uiScale(knot)
+		local knotRing = disc(knot, 56, Western.ROPE, 0, 18)
+		stroke(knotRing, INK, 2)
+		Western.gradient(knotRing, strands, 30)
+		local knotDisc = Western.brassDisc(knot, 42, 19)
+		knotDisc.Position = CENTER
+		for _, rot in { 40, -40 } do
+			local bar = frame({
+				AnchorPoint = MID,
+				Position = CENTER,
+				Size = UDim2.fromOffset(34, 8),
+				Rotation = rot,
+				BackgroundColor3 = BRASS_DARK,
+				BackgroundTransparency = 0,
+				ZIndex = 20,
+			}, knot)
+			corner(bar)
+		end
+		Western.rivet(knot, CENTER, 12, 21)
+
+		---------------------------------------------------------- touch buttons
+		local touchHolder: Frame? = nil
+		local haulCap: Cap? = nil
+		local sideCaps: { [string]: Cap } = {}
+		local heave: () -> ()
+		local braceIn: (dir: TugDir) -> ()
+
+		local function buildTouch()
+			if touchHolder or done then
+				return
+			end
+			local holder = frame({ Name = "TugTouch", Size = UDim2.fromScale(1, 1), ZIndex = 70 }, tugLayer)
+			touchHolder = holder
+			local function button(text: string, w: number, anchor: Vector2, pos: UDim2, color: Color3?, onPress: () -> ()): Cap
+				local cap = makeCap(holder, Enum.KeyCode.Space, "touch", w, w, 70, { text = text, color = color })
+				cap.holder.AnchorPoint = anchor
+				cap.holder.Position = pos
+				local btn: TextButton = new("TextButton", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Text = "",
+					AutoButtonColor = false,
+					ZIndex = 80,
+				}, cap.holder)
+				btn.InputBegan:Connect(function(input: InputObject)
+					local t = input.UserInputType
+					if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+						onPress()
+					end
+				end)
+				return cap
+			end
+			haulCap = button("HAUL", 176, Vector2.new(1, 1), UDim2.new(1, -30, 1, -30), nil, function()
+				heave()
+			end)
+			sideCaps.left = button("LEFT", 132, Vector2.new(0, 1), UDim2.new(0, 30, 1, -250), IRON, function()
+				braceIn("left")
+			end)
+			sideCaps.right = button("RIGHT", 132, Vector2.new(1, 1), UDim2.new(1, -30, 1, -250), IRON, function()
+				braceIn("right")
+			end)
+		end
+		if mode == "touch" then
+			buildTouch()
+		end
+
+		---------------------------------------------------------- actions
+		heave = function()
+			if done or destroyed then
+				return
+			end
+			heaves += 1
+			nudge = -12
+			squeeze = 1
+			pop = 1
+			local cap = haulCap
+			if cap then
+				cap.press()
+			end
+			local kx = ROPE_X0 + math.clamp(knotX, 0, 1) * ROPE_LEN + nudge
+			dustPuff(UDim2.fromOffset(kx + 14, ROPE_Y + 8), if heaves % 3 == 0 then 2 else 1, 46, nil, gauge)
+			safeCall(onHeave)
+		end
+
+		braceIn = function(dir: TugDir)
+			if done or destroyed then
+				return
+			end
+			local cap = sideCaps[dir]
+			if cap then
+				cap.press()
+			end
+			if onBrace then
+				safeCall(onBrace, dir)
+			end
+			local b = activeBrace
+			if b then
+				b.press(dir)
+			end
+		end
+
+		local function onTugAction(_name: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+			if destroyed or done then
+				return Enum.ContextActionResult.Pass
+			end
+			local k = input.KeyCode
+			if k == Enum.KeyCode.Thumbstick1 then
+				local px = input.Position.X
+				if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+					stickLatch = 0
+				elseif stickLatch == 0 then
+					if px <= -0.6 then
+						stickLatch = -1
+						braceIn("left")
+					elseif px >= 0.6 then
+						stickLatch = 1
+						braceIn("right")
+					end
+				elseif math.abs(px) < 0.3 then
+					stickLatch = 0
+				end
+				return Enum.ContextActionResult.Sink
+			end
+			if state == Enum.UserInputState.Begin then
+				if table.find(HEAVE_KEYS, k) then
+					heave()
+				elseif table.find(LEFT_KEYS, k) then
+					braceIn("left")
+				elseif table.find(RIGHT_KEYS, k) then
+					braceIn("right")
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end
+		if tugBound then
+			ContextActionService:UnbindAction(TUG_ACTION)
+		end
+		ContextActionService:BindActionAtPriority(TUG_ACTION, onTugAction, false, PRIORITY + 1, table.unpack(TUG_KEYS))
+		tugBound = true
+
+		---------------------------------------------------------- frame update
+		every(function(dt, now)
+			if destroyed or not gauge.Parent then
+				return false
+			end
+			if not done and mode == "touch" and not touchHolder then
+				buildTouch()
+			end
+			if not hintFaded and hintMode ~= mode then
+				hintMode = mode
+				local main, sub = tugHintText(mode)
+				hintMain.Text = main
+				hintSub.Text = sub
+			end
+
+			knotX += (targetX - knotX) * (1 - math.exp(-dt * 10))
+			tensionS += (tension - tensionS) * (1 - math.exp(-dt * 8))
+			nudge *= math.exp(-dt * 14)
+			squeeze *= math.exp(-dt * 12)
+			pop *= math.exp(-dt * 10)
+			local tn = math.clamp(tensionS, 0, 1)
+
+			-- strain: the rope shakes, thickens and warms up
+			local mag = 3.5 * tn ^ 1.5
+			ropeHolder.Position = UDim2.fromOffset(rng:NextNumber(-mag, mag) * 0.5, rng:NextNumber(-mag, mag))
+			local thick = (14 + 6 * tn) * (1 - 0.35 * squeeze)
+			local tint = Color3.new(1, 1, 1):Lerp(WARM, tn * 0.85)
+			if tn > 0.8 then
+				tint = tint:Lerp(HOT, (tn - 0.8) * 5 * (0.5 + 0.5 * math.sin(now * 30)))
+			end
+			local waveAmp = 0.5 + 3 * tn
+			local waveSpeed = 16 + 22 * tn
+			local function wave(u: number): number
+				return math.sin(u * ROPE_SEGS * 1.3 + decoT * waveSpeed) * waveAmp * math.sin(math.pi * math.clamp(u, 0, 1))
+			end
+			for i, seg in segs do
+				local u = (i - 0.5) / ROPE_SEGS
+				seg.Position = UDim2.fromOffset(ROPE_X0 + u * ROPE_LEN, ROPE_Y + wave(u))
+				seg.Size = UDim2.fromOffset(segW, thick)
+				seg.BackgroundColor3 = tint
+			end
+			trackStroke.Color = if tn > 0.7 then trackStrokeBase:Lerp(RED, (tn - 0.7) / 0.3 * (0.5 + 0.5 * math.sin(now * 24))) else trackStrokeBase
+
+			-- the knot
+			local u = math.clamp(knotX, -0.02, 1.08)
+			knot.Position = UDim2.fromOffset(ROPE_X0 + u * ROPE_LEN + nudge, ROPE_Y + wave(u))
+			knotScale.Scale = 1 + 0.22 * pop + 0.05 * tn * math.sin(now * 40)
+
+			-- danger near the loose end; the green end lights up when close
+			if knotX > 0.75 then
+				local d = math.clamp((knotX - 0.75) / 0.25, 0, 1)
+				local f = 0.5 + 0.5 * math.sin(now * (10 + 14 * d))
+				looseScale.Scale = 1 + 0.18 * d * f
+				redZone.BackgroundTransparency = 0.15 - 0.15 * f * d
+				itFace.BackgroundColor3 = RED:Lerp(LEATHER_DARK, 0.3):Lerp(SUN, 0.4 * d * f)
+			else
+				looseScale.Scale = 1
+				redZone.BackgroundTransparency = 0.15
+				itFace.BackgroundColor3 = RED:Lerp(LEATHER_DARK, 0.3)
+			end
+			greenZone.BackgroundTransparency = if knotX < 0.2 then 0.2 - 0.2 * (0.5 + 0.5 * math.sin(now * 14)) else 0.2
+
+			-- the pocket watch
+			local frac = math.clamp(timeLeft / timeLimit, 0, 1)
+			if frac > 0.25 then
+				watchRing.set(frac, BRASS_LIGHT)
+				watchText.TextColor3 = INK
+				watchScale.Scale = 1
+			else
+				local f = 0.5 + 0.5 * math.sin(now * 30)
+				watchRing.set(frac, CREAM:Lerp(RED, 0.5 + 0.5 * f))
+				watchText.TextColor3 = INK:Lerp(RED, f)
+				watchScale.Scale = 1 + 0.06 * f
+			end
+			local tl = math.max(0, timeLeft)
+			watchText.Text = if tl >= 10 then tostring(math.ceil(tl)) else string.format("%.1f", tl)
+			return true
+		end)
+
+		---------------------------------------------------------- the tug object
+		local this: ActiveTug
+		this = {
+			heave = heave,
+			brace = braceIn,
+			update = function(x: number, t: number, left: number)
+				if done then
+					return
+				end
+				targetX = math.clamp(x, 0, 1)
+				tension = math.clamp(t, 0, 1)
+				timeLeft = left
+			end,
+			jolt = function(good: boolean)
+				if done or destroyed then
+					return
+				end
+				local kx = ROPE_X0 + math.clamp(knotX, 0, 1) * ROPE_LEN
+				if good then
+					nudge = -16
+					pop = 1.4
+					glint(gaugePt(kx, ROPE_Y), 90)
+				else
+					nudge = 26
+					pop = 1
+					shake(gauge, GAUGE_POS, 12, 0.35)
+					dustPuff(UDim2.fromOffset(kx, ROPE_Y + 6), 3, 70, Color3.fromRGB(170, 130, 96), gauge)
+				end
+			end,
+			finish = function(success: boolean, flourish: boolean)
+				if done then
+					return
+				end
+				done = true
+				if activeTug == this then
+					activeTug = nil
+					if tugBound then
+						ContextActionService:UnbindAction(TUG_ACTION)
+						tugBound = false
+					end
+				end
+				local b = activeBrace
+				if b then
+					b.cancel(false)
+				end
+				local th = touchHolder
+				if th then
+					th:Destroy()
+					touchHolder = nil
+				end
+				if destroyed then
+					return
+				end
+				if not flourish then
+					tween(gauge, 0.2, { GroupTransparency = 1 })
+					kill(gauge, 0.25)
+					return
+				end
+				hintMain.Visible = false
+				hintSub.Visible = false
+				local shoutPos = gaugePt(GAUGE_W / 2, 30)
+				if success then
+					targetX = 0
+					tension = 0
+					greenZone.BackgroundColor3 = Color3.fromRGB(176, 214, 104)
+					shout("REELED IN!", shoutPos, true, 84, 0.9)
+					after(0.15, function()
+						dustPuff(gaugePt(ROPE_X0 + 20, ROPE_Y + 10), 8, 160)
+						glint(gaugePt(50, ROPE_Y - 10), 140)
+						ripple(gaugePt(50, ROPE_Y), 80, 220, BRASS_LIGHT, 4, 0.4)
+					end)
+				else
+					targetX = 1.08
+					tension = 0
+					for _, seg in segs do
+						tween(seg, 0.25, { BackgroundColor3 = Color3.fromRGB(150, 140, 128) })
+					end
+					shout("SLIPPED!", shoutPos, false, 84, 0.9)
+					shake(gauge, GAUGE_POS, 14, 0.45)
+					dustPuff(gaugePt(ROPE_X0 + ROPE_LEN, ROPE_Y + 10), 8, 160, Color3.fromRGB(170, 140, 104))
+				end
+				after(0.85, function()
+					tween(gauge, 0.35, { GroupTransparency = 1, Position = GAUGE_POS + UDim2.fromOffset(0, 50) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end)
+				kill(gauge, 1.25)
+			end,
+		}
+		activeTug = this
+	end
+
+	local function tugUpdate(_self: Ui, x: number, tension: number, timeLeft: number)
+		local t = activeTug
+		if t and not destroyed then
+			t.update(x, tension, timeLeft)
+		end
+	end
+
+	local function tugEnd(_self: Ui, success: boolean)
+		local t = activeTug
+		if t and not destroyed then
+			t.finish(success, true)
+		end
+	end
+
+	---------------------------------------------------------------- brace prompt
+	local function tugBrace(_self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ())
+		if destroyed then
+			return
+		end
+		local tg = activeTug
+		if not tg then
+			safeCall(onResult, false)
+			return
+		end
+		local old = activeBrace
+		if old then
+			old.cancel(true) -- replaced: counts as a miss
+		end
+		window = math.max(window, 0.05)
+		local m: Mode = mode
+		local left = dir == "left"
+		local sign = if left then -1 else 1
+		local W, H = 560, 450
+		local basePos = UDim2.new(0.5, sign * 350, 0.38, 0)
+		local coreLocal = UDim2.fromOffset(W / 2 - sign * 60, 250)
+		local corePos = basePos + UDim2.fromOffset(-sign * 60, 250 - H / 2)
+
+		-- a red flash along that edge of the screen
+		local edge = frame({
+			AnchorPoint = Vector2.new(if left then 0 else 1, 0),
+			Position = UDim2.fromScale(if left then 0 else 1, 0),
+			Size = UDim2.new(0, 260, 1, 0),
+			BackgroundColor3 = RED,
+			BackgroundTransparency = 0,
+			ZIndex = 5,
+		}, tugLayer)
+		new("UIGradient", { Transparency = Western.fades({ { 0, 0.3 }, { 1, 1 } }), Rotation = if left then 0 else 180 }, edge)
+
+		local group: CanvasGroup = new("CanvasGroup", {
+			Name = "Brace",
+			AnchorPoint = MID,
+			Position = basePos + UDim2.fromOffset(sign * 120, 0),
+			Size = UDim2.fromOffset(W, H),
+			BackgroundTransparency = 1,
+			GroupTransparency = 0.6,
+			ZIndex = 30,
+		}, tugLayer)
+		local gScale = uiScale(group, 1.25)
+		tween(gScale, 0.16, { Scale = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		tween(group, 0.16, { GroupTransparency = 0, Position = basePos }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+		-- the shout
+		local head, headScale = title(group, if left then "IT'S BOLTING LEFT!" else "IT'S BOLTING RIGHT!", 58, W - 10, 80, 50, {
+			font = CONDENSED,
+			fill = Western.colors({ { 0, CREAM }, { 0.5, SUN }, { 1, RED } }),
+			outlineSize = 5,
+		})
+		head.Position = UDim2.fromOffset(W / 2, 44)
+
+		-- the key on a dark leather sheriff star inside the countdown ring
+		local core = frame({ AnchorPoint = MID, Position = coreLocal, Size = UDim2.fromOffset(320, 320), ZIndex = 1 }, group)
+		local star = Western.sheriffStar(core, 292, LEATHER, 1, BRASS_DARK)
+		star.holder.Rotation = sign * 60
+		tween(star.holder, 0.22, { Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		disc(core, 192, LEATHER_DARK, 0, 3)
+		local ring = radial(core, 178, 4)
+		local inner = disc(core, 150, LEATHER_DARK, 0, 5)
+		stroke(inner, BRASS_DARK, 2)
+		local approach = frame({ AnchorPoint = MID, Position = CENTER, Size = UDim2.fromOffset(310, 310), ZIndex = 7 }, core)
+		corner(approach)
+		local approachStroke = stroke(approach, CREAM, 4, 0.2)
+		local key = if left then Enum.KeyCode.A else Enum.KeyCode.D
+		local override: CapOverride? = if m == "gamepad"
+			then { text = if left then "LEFT" else "RIGHT", color = IRON }
+			elseif m == "touch" then { text = "TAP" }
+			else nil
+		local cap = makeCap(core, key, m, 120, 120, 8, override)
+		cap.holder.Position = UDim2.new(0.5, 0, 0.5, -3)
+
+		-- a big arrow on the outer side, pointing where it's bolting
+		local arrowHome = UDim2.fromOffset(W / 2 + sign * 175, 250)
+		local arrow = frame({ AnchorPoint = MID, Position = arrowHome, Size = UDim2.fromOffset(2, 2), ZIndex = 40 }, group)
+		local arrowFill = Western.colors({ { 0, BRASS_LIGHT }, { 0.5, SUN }, { 1, Color3.fromRGB(214, 96, 30) } })
+		local function arrowBar(pos: UDim2, len: number, rot: number, z: number)
+			local b = frame({
+				AnchorPoint = MID,
+				Position = pos,
+				Size = UDim2.fromOffset(len, 30),
+				Rotation = rot,
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0,
+				ZIndex = z,
+			}, arrow)
+			corner(b, 8)
+			Western.gradient(b, arrowFill, 90)
+			stroke(b, INK, 3)
+		end
+		arrowBar(UDim2.fromOffset(-sign * 8, 0), 104, 0, 40)
+		local tipX = sign * 58
+		arrowBar(UDim2.fromOffset(tipX - sign * 22, -22), 74, sign * 45, 41)
+		arrowBar(UDim2.fromOffset(tipX - sign * 22, 22), 74, -sign * 45, 41)
+
+		-- how to brace
+		local how = if m == "touch"
+			then if left then "TAP LEFT TO BRACE" else "TAP RIGHT TO BRACE"
+			elseif m == "gamepad" then if left then "D-PAD / STICK LEFT TO BRACE" else "D-PAD / STICK RIGHT TO BRACE"
+			else if left then "PRESS A TO BRACE" else "PRESS D TO BRACE"
+		local howLabel = label({
+			AnchorPoint = MID,
+			Position = UDim2.fromOffset(W / 2, H - 22),
+			Size = UDim2.fromOffset(W - 20, 30),
+			Text = how,
+			TextSize = 26,
+			FontFace = TYPE,
+			TextColor3 = CREAM,
+			ZIndex = 50,
+		}, group)
+		stroke(howLabel, INK, 3, 0, true)
+		dustPuff(corePos + UDim2.fromOffset(0, 120), 4, 90, nil, tugLayer)
+
+		local elapsed = 0
+		local done = false
+		local this: ActiveBrace
+
+		local function resolve(hit: boolean, notify: boolean, quiet: boolean)
+			if done then
+				return
+			end
+			done = true
+			if activeBrace == this then
+				activeBrace = nil
+			end
+			if notify then
+				safeCall(onResult, hit)
+			end
+			if destroyed then
+				return
+			end
+			approach.Visible = false
+			tween(edge, 0.2, { BackgroundTransparency = 1 })
+			kill(edge, 0.25)
+			if quiet then
+				tween(group, 0.12, { GroupTransparency = 1 })
+				kill(group, 0.15)
+				return
+			end
+			local textPos = corePos + UDim2.fromOffset(0, -190)
+			local t = activeTug
+			if hit then
+				cap.grad.Color = Western.brassColors(Color3.fromRGB(255, 246, 210), BRASS_LIGHT, BRASS)
+				ring.set(1, BRASS_LIGHT)
+				star.recolor(BRASS)
+				cap.press()
+				tween(gScale, 0.3, { Scale = 1.2 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+				after(0.1, function()
+					tween(group, 0.22, { GroupTransparency = 1 })
+				end)
+				ripple(corePos, 180, 420, BRASS_LIGHT, 5, 0.35)
+				glint(corePos + UDim2.fromOffset(-38, -40), 130)
+				dustPuff(corePos + UDim2.fromOffset(0, 90), 6, 170)
+				shout("BRACED!", textPos, true, 70, 0.5)
+				if t then
+					t.jolt(true)
+				end
+				kill(group, 0.4)
+			else
+				cap.grad.Color = Western.brassColors(Color3.fromRGB(150, 140, 128), IRON, Color3.fromRGB(36, 32, 30))
+				cap.label.TextColor3 = Color3.fromRGB(200, 70, 50)
+				ring.holder.Visible = false
+				star.recolor(Color3.fromRGB(60, 50, 44))
+				inner.BackgroundColor3 = Color3.fromRGB(60, 14, 8)
+				shake(group, basePos, 16, 0.32)
+				after(0.32, function()
+					tween(group, 0.3, { Position = basePos + UDim2.fromOffset(sign * 80, 30), GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end)
+				dustPuff(corePos + UDim2.fromOffset(0, 110), 6, 150, Color3.fromRGB(150, 120, 90))
+				shout("YANKED!", textPos, false, 70, 0.5)
+				if t then
+					t.jolt(false)
+				end
+				kill(group, 0.7)
+			end
+		end
+
+		this = {
+			dir = dir,
+			press = function(d: TugDir)
+				resolve(d == dir, true, false)
+			end,
+			cancel = function(notify: boolean)
+				resolve(false, notify, true)
+			end,
+		}
+		activeBrace = this
+
+		if m == "touch" then
+			local btn: TextButton = new("TextButton", {
+				AnchorPoint = MID,
+				Position = CENTER,
+				Size = UDim2.fromOffset(220, 220),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 60,
+			}, core)
+			btn.InputBegan:Connect(function(input: InputObject)
+				local t = input.UserInputType
+				if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+					local tug = activeTug
+					if tug then
+						tug.brace(dir)
+					else
+						this.press(dir)
+					end
+				end
+			end)
+		end
+
+		every(function(dt, now)
+			if done or destroyed then
+				return false
+			end
+			-- the window runs in real time scaled by timeScale (never frozen)
+			elapsed += dt * math.max(decoScale(), 0.05)
+			local p = 1 - elapsed / window
+			if p <= 0 then
+				resolve(false, true, false)
+				return false
+			end
+			local color = if p > 0.25 then CREAM else CREAM:Lerp(RED, 0.6 + 0.4 * math.sin(now * 40))
+			ring.set(p, color)
+			local s = 158 + (310 - 158) * p
+			approach.Size = UDim2.fromOffset(s, s)
+			approachStroke.Color = color
+			approachStroke.Transparency = 0.2 + 0.5 * (1 - p)
+			if p < 0.25 then
+				cap.scale.Scale = 1 + 0.05 * math.abs(math.sin(now * 22))
+				inner.BackgroundColor3 = LEATHER_DARK:Lerp(RED, 0.45 * (1 - p / 0.25))
+			end
+			-- the arrow lunges outward, the shout throbs, the edge pulses
+			local bob = math.abs(math.sin(decoT * 9))
+			arrow.Position = arrowHome + UDim2.fromOffset(sign * 14 * bob, 0)
+			headScale.Scale = 1 + 0.04 * bob
+			edge.BackgroundTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(now * 16))
+			return true
+		end)
+	end
+
 	---------------------------------------------------------------- result
 	local function result(_self: Ui, success: boolean, profile: AnimalStats.Profile, size: number?)
 		if destroyed then
@@ -1550,6 +2484,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		end
 		if openFinale then
 			openFinale.cancel()
+		end
+		-- a tug still running (tugEnd not called first) ends quietly
+		local openTug = activeTug
+		if openTug then
+			openTug.finish(success, false)
 		end
 		local basePos = UDim2.fromScale(0.5, 0.46)
 		local g: CanvasGroup = new("CanvasGroup", {
@@ -1772,7 +2711,13 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		destroyed = true
 		activePrompt = nil
 		activeFinale = nil
+		activeTug = nil
+		activeBrace = nil
 		ContextActionService:UnbindAction(ACTION)
+		if tugBound then
+			ContextActionService:UnbindAction(TUG_ACTION)
+			tugBound = false
+		end
 		for _, c in connections do
 			c:Disconnect()
 		end
@@ -1793,6 +2738,10 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		finale = finale,
 		result = result,
 		hint = hint,
+		tugStart = tugStart,
+		tugUpdate = tugUpdate,
+		tugBrace = tugBrace,
+		tugEnd = tugEnd,
 		destroy = destroy,
 	}
 	uiRef = ui
