@@ -51,7 +51,7 @@ Zone 2, 15 to 22 in Zone 3): one animal earns back a ticket to its zone in under
 40 minutes and an hour of selling, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-The animals of Zones 4 to 7 have prices ready in `Orders.SPECIES_PRICE`, but give no item yet.
+The animals of Zones 4 to 8 have prices ready in `Orders.SPECIES_PRICE`, but give no item yet.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times. The rebirth bonus is added on top of both orders and sales.

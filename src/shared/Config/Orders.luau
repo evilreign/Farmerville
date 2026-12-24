@@ -91,6 +91,12 @@ Orders.SPECIES_PRICE = {
 	Vulture = 370000,
 	Warthog = 375000,
 	Baboon = 410000,
+	-- Zone 8
+	Meerkat = 940000,
+	Zebra = 1100000,
+	Gazelle = 1000000,
+	Hyena = 1160000,
+	KingCobra = 1300000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
