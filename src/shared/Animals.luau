@@ -41,11 +41,20 @@ local AnimalNav = require(script.Parent.AnimalNav)
 local Animals = {}
 
 Animals.TAG = "FV_Animal"
-Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted" }
+Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint" }
 -- The ones that carry it somewhere.
 Animals.GAITS = { Walk = true, Run = true, Flee = true } :: { [string]: boolean }
 -- Clips that play once instead of looping.
-Animals.ONE_SHOT = { Startle = true } :: { [string]: boolean }
+Animals.ONE_SHOT = { Startle = true, Squint = true } :: { [string]: boolean }
+
+export type Neck = {
+	centre: Vector3,
+	axis: Vector3,
+	radius: number,
+	noose: number,
+	restCentre: Vector3,
+	restAxis: Vector3,
+}
 
 export type Species = {
 	-- Ground speed (studs/s) of the Walk, Run and Flee clips at playback speed
@@ -77,6 +86,14 @@ export type Species = {
 	-- offsets from the Head bone's position in the model's frame at rest
 	-- (x = right, y = up, -z = forward). Measured from the exported .glb.
 	eyes: { left: Vector3, right: Vector3, radius: number, restLeft: Vector3, restRight: Vector3 }?,
+	-- Where a lasso noose sits round the neck (the throat latch, just behind
+	-- the head), at size 1; multiply by the model's Size. centre and axis
+	-- (unit, pointing toward the head) are in the Head bone's frame at rest;
+	-- restCentre/restAxis are the same as offsets from the Head bone's
+	-- position in the model's frame (x = right, y = up, -z = forward).
+	-- radius encloses the neck's skin (+3%); noose is 10% bigger, so a rope
+	-- of that radius sits on the fur. Measured from the exported .glb.
+	neck: Neck?,
 }
 
 -- Speeds come from the Blender generators (printed at the end of each run).
@@ -89,6 +106,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 72, strength = 60 },
 		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
+		neck = { centre = Vector3.new(0.0, -0.155, -0.937), axis = Vector3.new(0.0, -0.23, 0.973), radius = 0.843, noose = 0.927, restCentre = Vector3.new(0.0, -0.521, 0.795), restAxis = Vector3.new(0.0, 0.828, -0.561) },
 		clipIds = {
 			-- Walk = "rbxassetid://1234567890",
 		},
@@ -101,6 +119,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 40, strength = 50 },
 		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
+		neck = { centre = Vector3.new(0.0, -0.081, -0.04), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.644, noose = 0.708, restCentre = Vector3.new(0.0, -0.029, 0.086), restAxis = Vector3.new(0.0, 0.319, -0.948) },
 		clipIds = {},
 	},
 	-- Cow_Bull and Pig_Hog are variants with their own body; they share their
@@ -113,6 +132,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 13, strength = 13 },
 		eyes = { left = Vector3.new(-0.181, 0.462, 0.219), right = Vector3.new(0.181, 0.462, 0.219), radius = 0.073, restLeft = Vector3.new(-0.181, 0.1, -0.501), restRight = Vector3.new(0.181, 0.1, -0.501) },
+		neck = { centre = Vector3.new(0.0, -0.087, -0.042), axis = Vector3.new(0.0, 0.759, 0.651), radius = 0.549, noose = 0.604, restCentre = Vector3.new(0.0, -0.02, 0.095), restAxis = Vector3.new(0.0, 0.447, -0.894) },
 		clipIds = {},
 	},
 	Goat = {
@@ -123,6 +143,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 22, strength = 17 },
 		eyes = { left = Vector3.new(-0.152, 0.266, 0.19), right = Vector3.new(0.152, 0.266, 0.19), radius = 0.055, restLeft = Vector3.new(-0.152, 0.097, -0.312), restRight = Vector3.new(0.152, 0.097, -0.312) },
+		neck = { centre = Vector3.new(0.0, -0.033, -0.068), axis = Vector3.new(0.0, 0.368, 0.93), radius = 0.227, noose = 0.25, restCentre = Vector3.new(0.0, -0.054, 0.052), restAxis = Vector3.new(0.0, 0.768, -0.64) },
 		clipIds = {},
 	},
 	Pig = {
@@ -133,6 +154,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 17, strength = 22 },
 		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
+		neck = { centre = Vector3.new(0.001, 0.022, -0.057), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.654, noose = 0.719, restCentre = Vector3.new(0.001, -0.061, 0.004), restAxis = Vector3.new(0.0, -0.071, -0.997) },
 		clipIds = {},
 	},
 	Buffalo = {
@@ -143,6 +165,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 62, strength = 96 },
 		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
+		neck = { centre = Vector3.new(0.0, 0.1, -0.092), axis = Vector3.new(0.0, 0.941, 0.338), radius = 1.217, noose = 1.339, restCentre = Vector3.new(0.0, -0.134, -0.022), restAxis = Vector3.new(0.0, -0.316, -0.949) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -153,6 +176,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 28, strength = 38 },
 		eyes = { left = Vector3.new(-0.401, 0.725, 0.186), right = Vector3.new(0.401, 0.725, 0.186), radius = 0.087, restLeft = Vector3.new(-0.401, -0.377, -0.647), restRight = Vector3.new(0.401, -0.377, -0.647) },
+		neck = { centre = Vector3.new(0.0, -0.071, -0.788), axis = Vector3.new(0.0, -0.177, 0.984), radius = 0.615, noose = 0.676, restCentre = Vector3.new(0.0, -0.512, 0.604), restAxis = Vector3.new(0.0, 0.825, -0.565) },
 		clipIds = {},
 	},
 	Llama = {
@@ -163,6 +187,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 32, strength = 25 },
 		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
+		neck = { centre = Vector3.new(0.0, 0.066, -0.388), axis = Vector3.new(0.0, -0.026, 1.0), radius = 0.612, noose = 0.673, restCentre = Vector3.new(0.0, -0.39, 0.052), restAxis = Vector3.new(0.0, 0.963, -0.271) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -173,6 +198,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 4, strength = 2 },
 		eyes = { left = Vector3.new(-0.104, 0.149, 0.069), right = Vector3.new(0.104, 0.149, 0.069), radius = 0.041, restLeft = Vector3.new(-0.104, 0.109, -0.123), restRight = Vector3.new(0.104, 0.109, -0.123) },
+		neck = { centre = Vector3.new(0.0, -0.016, -0.052), axis = Vector3.new(0.0, 0.685, 0.728), radius = 0.112, noose = 0.123, restCentre = Vector3.new(0.0, -0.055, 0.0), restAxis = Vector3.new(0.0, 0.894, -0.447) },
 		clipIds = {},
 	},
 	Duck = {
@@ -183,6 +209,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.108, 0.16, 0.118), right = Vector3.new(0.108, 0.16, 0.118), radius = 0.033, restLeft = Vector3.new(-0.108, 0.167, -0.108), restRight = Vector3.new(0.108, 0.167, -0.108) },
+		neck = { centre = Vector3.new(0.0, -0.039, -0.057), axis = Vector3.new(0.0, 0.642, 0.767), radius = 0.092, noose = 0.101, restCentre = Vector3.new(0.0, -0.067, 0.016), restAxis = Vector3.new(0.0, 0.945, -0.327) },
 		clipIds = {},
 	},
 	Turkey = {
@@ -193,6 +220,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 9, strength = 7 },
 		eyes = { left = Vector3.new(-0.104, 0.178, 0.09), right = Vector3.new(0.104, 0.178, 0.09), radius = 0.041, restLeft = Vector3.new(-0.104, 0.142, -0.14), restRight = Vector3.new(0.104, 0.142, -0.14) },
+		neck = { centre = Vector3.new(0.0, 0.008, -0.019), axis = Vector3.new(0.0, 0.678, 0.735), radius = 0.14, noose = 0.154, restCentre = Vector3.new(0.0, -0.016, -0.014), restAxis = Vector3.new(0.0, 0.912, -0.41) },
 		clipIds = {},
 	},
 	Ostrich = {
@@ -203,6 +231,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 92, strength = 58 },
 		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
+		neck = { centre = Vector3.new(0.0, -0.021, -0.155), axis = Vector3.new(0.0, 0.123, 0.992), radius = 0.133, noose = 0.146, restCentre = Vector3.new(0.0, -0.156, 0.009), restAxis = Vector3.new(0.0, 0.999, -0.048) },
 		clipIds = {},
 	},
 	Emu = {
@@ -213,6 +242,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 50, strength = 40 },
 		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
+		neck = { centre = Vector3.new(0.0, -0.017, -0.145), axis = Vector3.new(0.0, 0.117, 0.993), radius = 0.114, noose = 0.125, restCentre = Vector3.new(0.0, -0.146, 0.005), restAxis = Vector3.new(0.0, 0.999, -0.036) },
 		clipIds = {},
 	},
 	Rabbit = {
@@ -223,6 +253,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 7, strength = 3 },
 		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
+		neck = { centre = Vector3.new(0.0, -0.074, -0.049), axis = Vector3.new(0.0, 0.619, 0.785), radius = 0.311, noose = 0.342, restCentre = Vector3.new(0.0, -0.044, 0.077), restAxis = Vector3.new(0.0, 0.747, -0.664) },
 		clipIds = {},
 	},
 	Frog = {
@@ -233,6 +264,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
+		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
 		clipIds = {},
 	},
 } :: { [string]: Species }
@@ -249,6 +281,22 @@ Animals.ZONES = {
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
 } :: { { string } }
+
+-- Variants with their own body have their own neck.
+Animals.VARIANT_NECKS = {
+	Cow_Bull = { centre = Vector3.new(0.0, -0.069, -0.036), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.026, 0.073), restAxis = Vector3.new(0.0, 0.319, -0.948) },
+	Pig_Hog = { centre = Vector3.new(0.0, -0.013, -0.031), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.022, 0.025), restAxis = Vector3.new(0.0, -0.071, -0.997) },
+} :: { [string]: Neck }
+
+-- The noose data for a variant ("Cow_Bull") or species ("Horse"), at size 1.
+function Animals.neck(nameOrSpecies: string): Neck?
+	local own = Animals.VARIANT_NECKS[nameOrSpecies]
+	if own then
+		return own
+	end
+	local spec = Animals.SPECIES[Animals.speciesOf(nameOrSpecies)]
+	return spec and spec.neck
+end
 
 -- Built-in speed and strength of a species ("Horse") or variant ("Horse_Bay").
 -- Every animal of a species has the same numbers.

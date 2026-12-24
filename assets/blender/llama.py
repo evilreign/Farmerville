@@ -2,12 +2,12 @@
 
     /tmp/bvenv/bin/python assets/blender/llama.py                          # textures + export + checks
     /tmp/bvenv/bin/python assets/blender/llama.py --preview                # ...and preview renders
-    /tmp/bvenv/bin/python assets/blender/llama.py --preview-only --only=action   # one preview (lineup|motion|action|scale)
+    /tmp/bvenv/bin/python assets/blender/llama.py --preview-only --only=action   # one preview (lineup|motion|action|squint|scale)
 
 Follows assets/blender/ANIMAL_SPEC.md. Built from the same pipeline as
 horse.py / donkey.py: a signed distance field of soft primitives, surface
 nets (with a light blur of the field and a repair of the odd pinched cell),
-smoothing, symmetric decimation to ~4,450 triangles, smart-UV unwrap with
+smoothing, symmetric decimation to ~4,280 triangles (plus 224 for the eyelids), smart-UV unwrap with
 the face upscaled. `--mesh-only` renders a quick look at the static mesh.
 
 A llama, not a horse: a level, deep barrel buried in a thick shaggy fleece
@@ -36,8 +36,15 @@ Variants (colour only): White, Brown, Black, Patched (cream with big soft
 brown patches and a brown face). Same mesh / rig / clips.
 
 Rig: the spec's quadruped names plus `Jaw` and `Neck2` (Chest -> Neck ->
-Neck2 -> Head), 25 bones; the long neck bends in two places so Graze and
-Startle read naturally. Clips use the side-plane leg IK of horse.py, in
+Neck2 -> Head) and four eyelid bones under Head (`LidL`, `LidR` upper,
+`LidLowL`, `LidLowR` lower), 29 bones; the long neck bends in two places so
+Graze and Startle read naturally.
+
+Eyelids: an upper and a lower lid per eye inside the Body mesh (224
+triangles in all, painted like the face with a dark lash line along the
+edge), built by the eyelid helpers in rabbit.py: thin curved shells round a
+pivot behind each painted eye, folded open in the rest pose; every lid
+vertex is weighted 100 % to its lid bone. Only `Squint` keys the lid bones. Clips use the side-plane leg IK of horse.py, in
 place, no root motion; every clip loops except Startle.
 
     Idle       72 frames (3.0 s)   breathing, chewing the cud (jaw grinds side to side),
@@ -59,6 +66,12 @@ place, no root motion; every clip loops except Startle.
     Exhausted  72 frames (3.0 s)   neck sagging forward in a low arch, head hanging,
                                    mouth open panting, ears flopped out, four
                                    heaving breaths, weight rocking
+    Squint     48 frames (2.0 s, one-shot)  the chase standoff glare: only the lids move;
+                                   frames 0..30 they ease slowly from open into a hard
+                                   squint (upper lids over ~60 % of the eye, inner
+                                   corners lower = angry brow, lower lids rise a
+                                   little), frames 30..48 hold it still (the game
+                                   freezes on the last frame)
 
 Ground speeds (studs per second at normal playback):
     Walk    3.00 studs/s
@@ -81,6 +94,10 @@ import bmesh
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rabbit as lidkit  # noqa: E402  (the eyelid helpers live in the hopper kit)
+from rabbit import LID_NAMES, SQUINT, SQUINT_FRAMES  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, ".."))
 OUT_ANIM = os.path.join(ASSETS, "Animals")
@@ -93,7 +110,7 @@ FPS = 24
 TEX = 512
 SEED = 3107
 VOXEL = 0.0115  # design units
-TARGET_TRIS = 4050
+TARGET_TRIS = 3860  # the body; the eyelids add 224 (total <= 4,500)
 
 WALK_SPEED = 3.00
 WALK_FRAMES = 24
@@ -108,10 +125,16 @@ REQUIRED_BONES = [
 	"Root", "Hips", "Spine", "Chest", "Neck", "Neck2", "Head", "EarL", "EarR",
 	"LegFL_Upper", "LegFL_Lower", "LegFL_Hoof", "LegFR_Upper", "LegFR_Lower", "LegFR_Hoof",
 	"LegBL_Upper", "LegBL_Lower", "LegBL_Hoof", "LegBR_Upper", "LegBR_Lower", "LegBR_Hoof",
-	"Tail1", "Tail2", "Tail3",
+	"Tail1", "Tail2", "Tail3", *LID_NAMES,
 ]
-CLIPS = ["Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted"]
-ONE_SHOTS = {"Startle"}
+CLIPS = ["Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", SQUINT]
+ONE_SHOTS = {"Startle", SQUINT}
+
+# Eyelids (built by the eyelid helpers of rabbit.py, in design units here)
+LIDS = dict(off=0.0012, thick=0.0028, rim=0.0042, cover=0.57, tilt=26.0, low_rise=0.24)
+LID_BONE_LEN = 0.03
+EYES = None  # [Eye L, Eye R] (design units) once the mesh is built
+LID_INDEX = {}
 
 # The animal's left is -X (it faces +Y, so +X is its right).
 SIDES = {"L": -1.0, "R": 1.0}
@@ -696,7 +719,7 @@ def repair_pinches(bm):
 		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
 
-def build_mesh(sdf):
+def build_mesh(sdf, before_uv=None):
 	t0 = time.time()
 	lo = np.array([-0.47, -1.20, -VOXEL * 1.5])
 	hi = np.array([0.47, 1.40, 2.48])
@@ -776,6 +799,8 @@ def build_mesh(sdf):
 	bm.free()
 	me.shade_smooth()
 	print(f"  decimated: {len(me.polygons)} tris, {len(me.vertices)} verts, non-manifold edges {nonman}")
+	if before_uv:
+		before_uv(ob)
 	# UVs
 	bpy.ops.object.mode_set(mode="EDIT")
 	bpy.ops.mesh.select_all(action="SELECT")
@@ -911,8 +936,13 @@ def dilate(img, M, iters=16):
 
 
 class Painter:
-	def __init__(self, ob, prims, sdf):
+	def __init__(self, ob, prims, sdf, lid_attr=None, body_bvh=None):
 		self.P, self.N, self.M = rasterize(ob.data, TEX)
+		self.lid_r = None
+		if lid_attr is not None:
+			# lid texels are painted like the skin they fold over
+			self.lid_r = lidkit.rasterize_attr(ob.data, TEX, lid_attr)
+			self.P, self.N = lidkit.lid_skin_points(self.P, self.N, self.lid_r, EYES, body_bvh)
 		p = self.P[self.M]
 		n = self.N[self.M]
 		self.p, self.n = p, n
@@ -1006,6 +1036,8 @@ class Painter:
 		col = col * shade[:, None]
 		img = np.zeros((TEX, TEX, 3))
 		img[self.M] = np.clip(col, 0, 1)
+		if self.lid_r is not None:
+			img = lidkit.lid_overlay(img, self.lid_r)
 		return dilate(img, self.M)
 
 
@@ -1066,6 +1098,8 @@ def bone_table():
 		B[f"LegB{side}_Upper"] = ((x, -0.52, 1.18), (x, -0.612, 0.48), "Hips")
 		B[f"LegB{side}_Lower"] = ((x, -0.612, 0.48), (x, -0.60, 0.13), f"LegB{side}_Upper")
 		B[f"LegB{side}_Hoof"] = ((x, -0.60, 0.13), (x, HIND_HOOF_Y + 0.04, 0.0), f"LegB{side}_Lower")
+	if EYES:
+		B.update(lidkit.lid_bone_table(EYES, LID_BONE_LEN))
 	return B
 
 
@@ -1123,6 +1157,8 @@ def skin(ob, arm, prims, tau=0.03):
 		for bi, w in zip(top, ws):
 			if w > 0:
 				ob.vertex_groups[names[bi]].add([vi], float(w), "REPLACE")
+	if LID_INDEX:
+		lidkit.assign_lid_weights(ob, LID_INDEX)
 	mod = ob.modifiers.new("Armature", "ARMATURE")
 	mod.object = arm
 	ob.parent = arm
@@ -1676,9 +1712,16 @@ def bake_action(arm, name, frames, loop=True):
 	ad.action = None
 	n = len(frames) if loop else len(frames) - 1
 	prev = {}
+	lids = set(LID_NAMES)
+	# unkeyed bones are sampled from their current pose on export: keep them at rest
+	for pb in arm.pose.bones:
+		pb.matrix_basis = Matrix.Identity(4)
 	for f in range(n + 1):  # loops: last frame == first frame
 		basis = frames[f % len(frames)]
 		for pb in arm.pose.bones:
+			# Squint keys only the lids; every other clip leaves the lids alone (open)
+			if (pb.name in lids) != (name == SQUINT):
+				continue
 			loc, q = basis.get(pb.name, (Vector(), Quaternion()))
 			q = q.copy()
 			if pb.name in prev and prev[pb.name].dot(q) < 0:
@@ -1693,6 +1736,8 @@ def bake_action(arm, name, frames, loop=True):
 	act.use_fake_user = True
 	act.frame_range = (0, n)
 	act.use_frame_range = True
+	for pb in arm.pose.bones:
+		pb.matrix_basis = Matrix.Identity(4)
 	return act
 
 
@@ -1742,6 +1787,19 @@ def eval_minz(arm, body, act, frames, hoof_idx=None):
 	return out
 
 
+def studs_eyes():
+	"""The eyes scaled from design units into studs (for the checks on the exported files)."""
+	import copy
+	out = []
+	for E in EYES:
+		E2 = copy.copy(E)
+		E2.O = E.O * K
+		E2.samples = E.samples * K
+		E2.R, E2.far = E.R * K, E.far * K
+		out.append(E2)
+	return out
+
+
 def verify(paths, speeds):
 	rows = []
 	ok_all = True
@@ -1786,6 +1844,13 @@ def verify(paths, speeds):
 		# motion checks on one variant file
 		if base == f"{SPECIES}_White.glb":
 			body = meshes[0]
+			if EYES:
+				errs = []
+				lidkit.lid_checks(arm, body, studs_eyes(), {c: acts[have.index(c)] for c in CLIPS}, errs,
+					lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)), set_action, lidkit.eval_verts)
+				for e in errs:
+					print("  LID CHECK FAILED:", e)
+				ok_all &= not errs
 			for cname in CLIPS:
 				act = acts[have.index(cname)]
 				f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
@@ -1957,6 +2022,37 @@ def contact_sheet(path, rows, cell=(240, 180), cam=None):
 	im.save()
 
 
+def squint_sheet(path, variants=("White", "Black"), cell=(450, 250)):
+	"""Head close-up, 3/4 front: rest pose next to Squint's last frame, a light and a dark variant."""
+	cw, ch = cell
+	sheet = np.ones((ch * len(variants), cw * 2, 4))
+	for r, var in enumerate(variants):
+		for c, f in enumerate((0, SQUINT_FRAMES)):
+			clear()
+			setup_render(cell, 14)
+			arm, acts = import_animal(os.path.join(OUT_ANIM, f"{SPECIES}_{var}.glb"))
+			set_action(arm, acts[SQUINT])
+			bpy.context.scene.frame_set(f)
+			eL = np.array(arm.data.bones["LidL"].head_local[:])
+			eR = np.array(arm.data.bones["LidR"].head_local[:])
+			mid = (eL + eR) / 2
+			target = mid + (eR - mid) * 0.55 + np.array([0.0, 0.1, 0.0])
+			d = np.array([0.75, 1.0, 0.25])
+			d /= np.linalg.norm(d)
+			camera(tuple(target + d * 3.2), tuple(target), 50)
+			p = f"/tmp/llama_squint_{var}_{f}.png"
+			render(p)
+			y0 = (len(variants) - 1 - r) * ch
+			sheet[y0:y0 + ch, c * cw:(c + 1) * cw] = load_png(p)
+	sheet[:, cw - 1:cw + 1] = 1
+	sheet[ch - 1:ch + 1, :] = 1
+	im = bpy.data.images.new("sheet", cw * 2, ch * len(variants))
+	im.pixels.foreach_set(sheet.ravel().astype(np.float32))
+	im.filepath_raw = path
+	im.file_format = "PNG"
+	im.save()
+
+
 def previews(only=None):
 	os.makedirs(OUT_PREV, exist_ok=True)
 	t0 = time.time()
@@ -1988,6 +2084,9 @@ def previews(only=None):
 			[("Struggle", f, "Patched") for f in (0, 6, 10, 15, 19)],
 			[("Exhausted", f, "Black") for f in (0, 5, 9, 14, 40)]], cell=cell, cam={"Startle": tall, "Flee": side, "Struggle": tall, "Exhausted": side})
 		print(f"  action sheet rendered ({time.time() - t0:.0f}s)")
+	if only in (None, "squint"):
+		squint_sheet(os.path.join(OUT_PREV, f"{name}_squint.png"))
+		print(f"  squint sheet rendered ({time.time() - t0:.0f}s)")
 	if only in (None, "scale"):
 		still(os.path.join(OUT_PREV, f"{name}_scale.png"), "Brown", "Idle", 0, -90, ((1.6, -18.5, 3.5), (1.6, 0, 3.3), 40), (720, 420), 12,
 			extra=lambda: capsule_player((6.6, 0.0)))
@@ -1996,9 +2095,36 @@ def previews(only=None):
 
 # ---------------------------------------------------------------------------
 
+def llama_eye_mask(eq, s):
+	"""The painted dark eye (design units), as in Painter.paint."""
+	def m(P):
+		d = (P - eq) / HS
+		a = d @ HD
+		b = d @ HF
+		e = np.sqrt((a / 0.030) ** 2 + (b / 0.025) ** 2 + (d[:, 0] / 0.04) ** 2)
+		return smoothstep(1.06, 0.9, e) * ((P[:, 0] * s) > 0.04)
+	return m
+
+
+class LlamaEyes:
+	"""What the eyelid helpers need to find the eyes (design units)."""
+	EYE_R_GUESS = 0.06
+	PIVOT_SCALE = 2.0
+
+	def __init__(self, sdf):
+		self.eq = eye_centers(sdf)
+
+	def unwarp(self, Q):
+		return np.asarray(Q, float)
+
+	def eye_mask(self, parts, s, P):
+		return llama_eye_mask(self.eq[0 if s == "L" else 1], SIDES[s])(P)
+
+
 def build_scene():
 	"""Mesh, textures, armature, weights and actions. Returns (body, arm, mat tex node)."""
-	global PUFFS
+	global PUFFS, EYES, LID_INDEX
+	EYES, LID_INDEX = None, {}
 	clear()
 	prims = build_prims()
 	PUFFS = Puffs(shell_sdf(prims), np.random.default_rng(SEED))
@@ -2008,10 +2134,20 @@ def build_scene():
 	sdf1 = make_sdf(prims, carves)
 	prims += eye_prims(sdf1)
 	sdf = make_sdf(prims, carves)
-	body = build_mesh(sdf)
+	held = {}
+
+	def lids(ob):
+		global EYES, LID_INDEX
+		EYES = lidkit.make_eyes(LlamaEyes(sdf), ob, None)
+		held["bvh"] = lidkit.mesh_bvh(ob.data)
+		LID_INDEX, held["attr"] = lidkit.add_lids(ob, EYES, dict(lidkit.LID_CFG, **LIDS))
+		for E in EYES:
+			print(f"  eye {E.side}: pivot {np.round(E.O * K, 3)} studs, radius {E.R * K:.3f}, eye {math.degrees(E.h):.0f} deg high, "
+				f"{math.degrees(E.ph_hi - E.ph_lo):.0f} deg wide; squint: upper {math.degrees(E.up_alpha):.0f} deg, lower {math.degrees(E.low_alpha):.0f} deg")
+	body = build_mesh(sdf, lids)
 	upscale_head_uvs(body)
 	print("  painting textures")
-	painter = Painter(body, prims, sdf)
+	painter = Painter(body, prims, sdf, held["attr"], held["bvh"])
 	os.makedirs(OUT_TEX, exist_ok=True)
 	tex_paths = {}
 	for v, spec in VARIANTS.items():
@@ -2035,7 +2171,8 @@ def build_scene():
 	skin(body, arm, prims)
 	rig = Rig(arm)
 	clips = {"Idle": clip_idle(rig), "Walk": clip_walk(rig), "Run": clip_run(rig), "Graze": clip_graze(rig),
-		"Startle": clip_startle(rig), "Flee": clip_flee(rig), "Struggle": clip_struggle(rig), "Exhausted": clip_exhausted(rig)}
+		"Startle": clip_startle(rig), "Flee": clip_flee(rig), "Struggle": clip_struggle(rig), "Exhausted": clip_exhausted(rig),
+		SQUINT: [lidkit.squint_basis(EYES, rig.rest, f) for f in range(SQUINT_FRAMES + 1)]}
 	acts = {k: bake_action(arm, k, fr, loop=k not in ONE_SHOTS) for k, fr in clips.items()}
 	return body, arm, texnode, tex_paths, acts
 
