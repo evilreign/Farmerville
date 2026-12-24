@@ -1,7 +1,9 @@
 --!strict
 -- Post-processing for the chase cinematic: its own ColorCorrectionEffect
--- (grade presets + short pulses + the anime "impact frame"), a BlurEffect for
--- whip pans / impacts and a DepthOfFieldEffect that follows the subject.
+-- (sun-bleached western grades + short pulses + one-frame "punch" frames on
+-- impacts), a BlurEffect for whip pans / impacts / the heat haze wobble, a
+-- SunRaysEffect that flares on big moments and a DepthOfFieldEffect that
+-- follows the subject.
 --
 -- The existing Lighting effects are left alone, except other
 -- DepthOfFieldEffects, which are disabled while the cinematic runs (two DOFs
@@ -13,47 +15,45 @@ local Util = require(script.Parent.Util)
 
 local Post = {}
 
--- Grade presets, added on top of the world's own ColorCorrection.
+-- Grade presets, added on top of the world's own ColorCorrection. The look is
+-- warm sepia / burnt orange with crushed shadows: contrast up, brightness a
+-- touch down, saturation pulled out so the orange tint does the talking.
 export type Grade = { brightness: number, contrast: number, saturation: number, tint: Color3 }
 
 local GRADES: { [string]: Grade } = {
 	none = { brightness = 0, contrast = 0, saturation = 0, tint = Color3.new(1, 1, 1) },
-	intro = { brightness = 0, contrast = 0.06, saturation = 0.06, tint = Color3.fromRGB(255, 250, 242) },
-	chase = { brightness = 0.01, contrast = 0.1, saturation = 0.14, tint = Color3.fromRGB(255, 249, 238) },
-	finale = { brightness = 0, contrast = 0.16, saturation = 0.1, tint = Color3.fromRGB(255, 244, 228) },
-	success = { brightness = 0.05, contrast = 0.08, saturation = 0.24, tint = Color3.fromRGB(255, 236, 200) },
-	fail = { brightness = -0.03, contrast = 0.1, saturation = -0.5, tint = Color3.fromRGB(214, 226, 255) },
+	intro = { brightness = -0.01, contrast = 0.16, saturation = -0.12, tint = Color3.fromRGB(255, 232, 196) },
+	standoff = { brightness = -0.03, contrast = 0.3, saturation = -0.22, tint = Color3.fromRGB(255, 210, 150) },
+	chase = { brightness = -0.01, contrast = 0.18, saturation = -0.08, tint = Color3.fromRGB(255, 230, 192) },
+	finale = { brightness = -0.02, contrast = 0.24, saturation = -0.12, tint = Color3.fromRGB(255, 220, 176) },
+	success = { brightness = 0.03, contrast = 0.16, saturation = 0.02, tint = Color3.fromRGB(255, 222, 168) },
+	fail = { brightness = -0.05, contrast = 0.2, saturation = -0.55, tint = Color3.fromRGB(236, 214, 184) },
 }
 
 local TUNING = {
-	gradeEase = 3.5,
-	-- Slow motion pulls the grade toward this (scaled by how slow it is).
-	slowMo = { contrast = 0.12, saturation = -0.32, tint = Color3.fromRGB(226, 236, 255) },
+	gradeEase = 3, -- 1/s
+	-- Slow motion pulls the grade toward a bleached, high-contrast look.
+	slowMo = { contrast = 0.14, saturation = -0.25, tint = Color3.fromRGB(255, 214, 160) },
+	-- The extreme close-up of the eyes (added while "eyes" is on).
+	eyes = { contrast = 0.2, saturation = -0.15, brightness = -0.02, tint = Color3.fromRGB(255, 200, 140) },
 	blurDecay = 30, -- blur size per second
-	dof = { ease = 8, near = 0, far = 0.3, radius = 14 },
-	-- Impact frame: frames 1..N, high contrast black & white.
-	impact = { contrast = 1.1, saturation = -1, brightness = 0.12 },
-	-- Anime impact frame modes (one per rendered frame, see impactSequence):
-	--   ink   the world blows out to paper white (subjects drawn as black ink by Comic)
-	--   dark  the world drops to near black (subjects drawn white)
-	impactModes = {
-		light = { contrast = 1.1, saturation = -1, brightness = 0.12 },
-		ink = { contrast = 1.6, saturation = -1, brightness = 0.55 },
-		dark = { contrast = 1.8, saturation = -1, brightness = -0.55 },
-	},
-	-- "Spider-Verse" focus: the world drains and darkens while the subjects
-	-- (tinted by their Highlight fill) stay vivid. Added at full strength.
-	focus = { contrast = 0.22, saturation = -0.78, brightness = -0.1, tint = Color3.fromRGB(222, 228, 245), attack = 0.07, release = 0.3 },
+	haze = { blur = 1.6, wobble = 0.9, speed = 5.5 }, -- heat haze: blur base + sine wobble
+	sunRays = { base = 0.03, spread = 0.75, decay = 1.4 }, -- intensity pulses decay per second
+	dof = { ease = 8 },
+	-- Punch frame (one rendered frame each): a hard, blown-out warm exposure.
+	punch = { contrast = 0.7, saturation = -0.4, brightness = 0.22, tint = Color3.fromRGB(255, 226, 180) },
+	punchDark = { contrast = 0.9, saturation = -0.6, brightness = -0.3, tint = Color3.fromRGB(255, 190, 130) },
 }
 
 export type Post = {
 	setGrade: (name: string) -> (),
+	setEyes: (on: boolean) -> (),
+	setHaze: (amount: number) -> (),
 	pulse: (contrast: number, saturation: number, brightness: number, duration: number) -> (),
 	blur: (size: number) -> (),
+	sunRays: (intensity: number) -> (),
 	setFocus: (distance: number, radius: number, far: number, near: number) -> (),
-	impactFrames: (frames: number) -> (),
-	impactSequence: (modes: { string }) -> (),
-	focus: (duration: number, strength: number) -> (),
+	punch: (frames: { string }) -> (),
 	update: (dt: number, timeScale: number) -> (),
 	destroy: () -> (),
 }
@@ -69,6 +69,12 @@ function Post.new(camera: Camera): Post
 	blur.Size = 0
 	blur.Enabled = false
 	blur.Parent = Lighting
+
+	local rays = Instance.new("SunRaysEffect")
+	rays.Name = "ChaseSunRays"
+	rays.Intensity = 0
+	rays.Spread = TUNING.sunRays.spread
+	rays.Parent = Lighting
 
 	-- Turn off the world's DOF while ours runs; remember exactly how it was.
 	local disabled: { [DepthOfFieldEffect]: boolean } = {}
@@ -93,11 +99,12 @@ function Post.new(camera: Camera): Post
 
 	local grade: Grade = table.clone(GRADES.none)
 	local target: Grade = GRADES.none
+	local eyes, eyesTarget = 0, 0
+	local haze, hazeTarget, hazeClock = 0, 0, 0
 	local pulseC, pulseS, pulseB, pulseLeft, pulseLen = 0, 0, 0, 0, 1
 	local blurSize = 0
-	local impactLeft = 0
-	local impactQueue: { string } = {}
-	local focusT, focusLen, focusStrength = 0, 0, 0
+	local rayPulse = 0
+	local punchQueue: { string } = {}
 	local focusDist, focusRadius, focusFar, focusNear = 30, 30, 0, 0
 	local fDist, fRadius, fFar, fNear = 30, 30, 0, 0
 	local alive = true
@@ -106,6 +113,14 @@ function Post.new(camera: Camera): Post
 
 	function self.setGrade(name: string)
 		target = GRADES[name] or GRADES.none
+	end
+
+	function self.setEyes(on: boolean)
+		eyesTarget = if on then 1 else 0
+	end
+
+	function self.setHaze(amount: number)
+		hazeTarget = Util.clamp01(amount)
 	end
 
 	function self.pulse(contrast: number, saturation: number, brightness: number, duration: number)
@@ -118,26 +133,20 @@ function Post.new(camera: Camera): Post
 		blurSize = math.max(blurSize, size)
 	end
 
+	function self.sunRays(intensity: number)
+		rayPulse = math.max(rayPulse, intensity)
+	end
+
 	function self.setFocus(distance: number, radius: number, far: number, near: number)
 		fDist, fRadius, fFar, fNear = distance, radius, far, near
 	end
 
-	function self.impactFrames(frames: number)
-		impactLeft = math.max(impactLeft, frames)
-	end
-
-	function self.impactSequence(modes: { string })
-		for _, m in modes do
-			if #impactQueue < 8 then
-				table.insert(impactQueue, m)
+	function self.punch(frames: { string })
+		for _, m in frames do
+			if #punchQueue < 6 then
+				table.insert(punchQueue, m)
 			end
 		end
-	end
-
-	function self.focus(duration: number, strength: number)
-		focusT = 0
-		focusLen = math.max(duration, 0.1)
-		focusStrength = math.clamp(strength, 0, 1)
 	end
 
 	function self.update(dt: number, timeScale: number)
@@ -149,41 +158,27 @@ function Post.new(camera: Camera): Post
 		grade.contrast += (target.contrast - grade.contrast) * k
 		grade.saturation += (target.saturation - grade.saturation) * k
 		grade.tint = grade.tint:Lerp(target.tint, k)
+		eyes = Util.damp(eyes, eyesTarget, 14, dt)
+		haze = Util.damp(haze, hazeTarget, 2, dt)
 
 		local slow = Util.clamp01((1 - timeScale) / 0.75)
 		local p = if pulseLeft > 0 then Util.smoothstep(pulseLeft / pulseLen) else 0
 		pulseLeft = math.max(0, pulseLeft - dt)
 
-		local contrast = grade.contrast + TUNING.slowMo.contrast * slow + pulseC * p
-		local saturation = grade.saturation + TUNING.slowMo.saturation * slow + pulseS * p
-		local brightness = grade.brightness + pulseB * p
-		local tint = grade.tint:Lerp(TUNING.slowMo.tint, slow * 0.6)
+		local E = TUNING.eyes
+		local contrast = grade.contrast + TUNING.slowMo.contrast * slow + pulseC * p + E.contrast * eyes
+		local saturation = grade.saturation + TUNING.slowMo.saturation * slow + pulseS * p + E.saturation * eyes
+		local brightness = grade.brightness + pulseB * p + E.brightness * eyes
+		local tint = grade.tint:Lerp(TUNING.slowMo.tint, slow * 0.5):Lerp(E.tint, eyes * 0.5)
 
-		-- Focus envelope (real time).
-		focusT += dt
-		if focusT < focusLen then
-			local F = TUNING.focus
-			local fk = Util.smoothstep(math.min(Util.clamp01(focusT / F.attack), Util.clamp01((focusLen - focusT) / F.release))) * focusStrength
-			contrast += F.contrast * fk
-			saturation += F.saturation * fk
-			brightness += F.brightness * fk
-			tint = tint:Lerp(F.tint, fk)
-		end
-
-		if #impactQueue > 0 then
-			-- One mode per rendered frame.
-			local mode = TUNING.impactModes[table.remove(impactQueue, 1) :: string] or TUNING.impactModes.light
-			contrast = mode.contrast
-			saturation = mode.saturation
-			brightness = mode.brightness
-			tint = Color3.new(1, 1, 1)
-		elseif impactLeft > 0 then
-			-- Counted in rendered frames, not seconds, so it reads as a hard frame.
-			impactLeft -= 1
-			contrast = TUNING.impact.contrast
-			saturation = TUNING.impact.saturation
-			brightness = TUNING.impact.brightness
-			tint = Color3.new(1, 1, 1)
+		if #punchQueue > 0 then
+			-- One mode per rendered frame, so it reads as a hard cut.
+			local mode = table.remove(punchQueue, 1) :: string
+			local P = if mode == "dark" then TUNING.punchDark else TUNING.punch
+			contrast = P.contrast
+			saturation = P.saturation
+			brightness = P.brightness
+			tint = P.tint
 		end
 
 		cc.Contrast = contrast
@@ -191,9 +186,17 @@ function Post.new(camera: Camera): Post
 		cc.Brightness = brightness
 		cc.TintColor = tint
 
+		-- Blur: pulses decay; the heat haze keeps a faint wobbling base.
+		hazeClock += dt
 		blurSize = math.max(0, blurSize - TUNING.blurDecay * dt)
-		blur.Size = blurSize
-		blur.Enabled = blurSize > 0.25
+		local H = TUNING.haze
+		local hazeBlur = haze * (H.blur + H.wobble * math.sin(hazeClock * H.speed) * math.sin(hazeClock * H.speed * 0.37 + 1))
+		local size = math.max(blurSize, hazeBlur)
+		blur.Size = size
+		blur.Enabled = size > 0.25
+
+		rayPulse = math.max(0, rayPulse - TUNING.sunRays.decay * dt)
+		rays.Intensity = math.clamp(TUNING.sunRays.base * math.min(1, haze + 0.5) + rayPulse, 0, 1)
 
 		local e = TUNING.dof.ease
 		focusDist = Util.damp(focusDist, fDist, e, dt)
@@ -213,6 +216,7 @@ function Post.new(camera: Camera): Post
 		alive = false
 		cc:Destroy()
 		blur:Destroy()
+		rays:Destroy()
 		dof:Destroy()
 		for effect, enabled in disabled do
 			pcall(function()

@@ -1272,6 +1272,49 @@ def clip_lasso():
                      "tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.")
 
 
+# Standoff: square, symmetric gunslinger stance facing the animal (-Z), feet a
+# bit wider than the shoulders and planted on these marks for the whole loop.
+STANDOFF_X, STANDOFF_Z = 1.0, 0.0
+
+
+def standoff_pose(breath=0.0, shift=0.0, twitch=0.0):
+    """breath 0..1 = exhaled..inhaled (chest rises, shoulders lift a hair);
+    shift -1..1 = weight toward the left..right foot; twitch 0..1 = the right
+    fingers flex toward the (imaginary) coiled lasso at the hip."""
+    p = P(lt=(-5, 0, -1.2 * shift, 0.05 * shift, -0.34 + 0.012 * breath, 0),
+          ut=(-6 + 2.4 * breath, 0, 0.8 * shift), hd=(4 - 2.0 * breath, 0, -0.4 * shift),
+          lua=(6 - 1.5 * breath, 0, -15 - 1.5 * breath), lla=(16, 0, 0), lh=(-6, 0, 6),
+          rh=(-14 - 16 * twitch, 0, -14 + 4 * twitch))
+    p = merge(p, P(lul=(14, 0, -18), lll=(-26, 0, 0), lf=(0, 0, 18),
+                   rul=(14, 0, 18), rll=(-26, 0, 0), rf=(0, 0, -18)))
+    p = lasso_plant(p, "L", -STANDOFF_X, STANDOFF_Z)
+    p = lasso_plant(p, "R", STANDOFF_X, STANDOFF_Z)
+    # Right hand hovers just outside and behind the right hip, elbow cocked
+    # out and back; it creeps up a hair and back when the fingers twitch.
+    p = merge(p, P(rua=(-14, 0, 30), rla=(40, 0, 0)))
+    p = arm_ik(p, "R", (1.9, -0.18 + 0.03 * breath, 0.24),
+               (1.5, -0.86 + 0.05 * twitch, 0.2 + 0.04 * twitch))
+    return p
+
+
+def clip_standoff():
+    rest = standoff_pose(0.0, 0.0)
+    keys = [
+        K(0.00, rest, EASE_SMOOTH),
+        K(0.55, standoff_pose(1.0, -0.6), EASE_SMOOTH),    # slow inhale, weight drifts left
+        K(1.20, standoff_pose(0.2, 0.0), EASE_SMOOTH),     # exhale
+        K(1.46, standoff_pose(0.0, 0.25), EASE_SETTLE),
+        K(1.56, standoff_pose(0.1, 0.3, 1.0), EASE_SMOOTH, markers=["Twitch"]),  # fingers flick
+        K(1.70, standoff_pose(0.2, 0.35, 0.1), EASE_SMOOTH),
+        K(1.95, standoff_pose(0.8, 0.6), EASE_SMOOTH),     # second, shallower breath, weight right
+        K(2.40, rest, EASE_SMOOTH),
+    ]
+    return Clip("Chase_Standoff", keys, loop=True, priority="Action",
+                note="Western standoff facing the animal: square, low, wide stance, right hand hovering by the "
+                     "right hip where the coiled lasso hangs, chin down. Slow breathing, small weight shift and "
+                     "one finger twitch (Twitch marker) per loop. Seamless loop; blends into Chase_Launch.")
+
+
 def prone(**kw):
     p = P(**kw)
     return ground_on(p, JOINTS, 0.0)
@@ -1565,7 +1608,7 @@ def floor_fix(clip, max_inserts=14):
 def build_clips():
     CLIPS_CACHE.clear()
     CLIPS_CACHE["Chase_Sprint"] = floor_fix(clip_sprint())
-    order = [clip_notice, clip_launch, None, clip_sprint_b, clip_boost, clip_dash, clip_stumble,
+    order = [clip_notice, clip_standoff, clip_launch, None, clip_sprint_b, clip_boost, clip_dash, clip_stumble,
              clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_lasso, clip_fail]
     clips = []
     for fn in order:

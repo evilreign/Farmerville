@@ -2,9 +2,11 @@
 
 Walk up to a wild horse or cow and a cinematic takes over:
 
-1. **Intro** (about 2.7 s). The camera swoops in as you spot the animal. A title
-   card shows its name and how your Speed and Strength compare with its own.
-   The animal bolts in a burst of dust and you launch after it.
+1. **Standoff** (about 5.7 s). A western standoff: a lonely whistle and wind,
+   a wide low two-shot, then extreme close-ups of your eyes and the animal's
+   as both squint (the screen closes to a strip across the eyes), a low shot
+   over your rope hand with a WANTED poster comparing your Speed and Strength
+   with its own, and then the draw: the animal bolts and you launch after it.
 2. **Chase.** Key prompts pop up one after another (W A S D; harder chases add
    Q E and then F R). If you press the right key before the ring runs out, you
    surge closer. A wrong key or a late press makes you stumble and fall back.
@@ -36,18 +38,20 @@ Space button are big buttons you tap.
 `src/shared/Chase/Difficulty.luau` turns them into one chase:
 
 - **Your Speed against the animal's speed** sets how long each key window lasts
-  (0.9 s at an even match, 0.32 s to 1.6 s), how many hits you need (3 to 14),
-  how many misses you may make (1 to 4), which keys can come up and how soon
-  the next prompt comes. It gets much harder once the animal is faster than
-  you.
+  (0.9 s at an even match, 0.22 s to 1.6 s), how many hits you need (3 to 20),
+  how many misses you may make (0 to 4), which keys can come up and how soon
+  the next prompt comes.
 - **Your Strength against the animal's strength** sets the time allowed for the
-  20 presses (4 s at an even match, from 2.2 s to 8 s).
+  20 presses (4 s at an even match, from 1.3 s to 8 s).
+
+Above your stats it is meant to be almost impossible: at 0.9 of the animal's
+stat it's hard (0.66 s windows, 8 hits, 1 miss, 20 presses in 3.1 s), at 0.8
+nearly impossible (0.46 s, 12 hits, 1 miss, 2.3 s), and by 0.6 hopeless
+(0.22 s, 20 hits, no misses, 1.3 s).
 
 Only the ratios matter, so there is no maximum on any stat. An animal with
-more than 2.5 times your Speed or Strength (`Config.OUTMATCHED_RATIO`) can't
-be chased at all: walking up to it shows "far too fast for you" instead. With
-the starting 1 and 1, the frog and the duck are even matches, the chicken
-(speed 2) is a hard chase, and everything from the rabbit up is out of reach.
+more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)
+can't be chased at all: walking up to it shows "far too fast for you" instead.
 
 The admin menu's "no battles" switch sets the Player attribute `BattlesOff`;
 while it is on, no chase starts for that admin.
@@ -87,18 +91,26 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/server/Services/ChaseService.luau` | Wild animals, player stats, the chase requests, the animal's run for other players |
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
-| `src/client/Chase/Effects/` | Comic layer (ink outlines, afterimages, sound-effect words, comic panels, impact frames), letterbox, speed lines, vignette, flashes, colour grades, blur, depth of field, dust, shockwaves, sparks, trails, finale aura, success burst |
-| `src/client/Chase/QteUI/` | VS title screen, key prompts, chase meter, the Space bar, result splash (comic style) |
+| `src/client/Chase/Effects/` | Western film look: sepia grades, film grain and scratches, letterbox and the eye-strip close-up, heat shimmer, lens flares, blowing dust, tumbleweed, dust explosions |
+| `src/client/Chase/QteUI/` | WANTED poster, brass key prompts, the Space presses on a leather strap with a burning fuse, the wooden result sign |
+| `src/client/Chase/Squint.luau` | The squint in the eye close-ups (face controls, or lids on a classic face) |
+| `src/shared/Chase/SoundIds.luau` | Uploaded ids of the whistle, the draw sting and the wind (files in `assets/audio`) |
 | `src/client/Chase/AnimationLibrary.luau` | Loads the player clips as AnimationTracks |
 | `src/shared/Chase/AnimationData.luau` | The 15 player clips as key poses (generated) |
 | `src/shared/Chase/ClipBuilder.luau` | Builds a KeyframeSequence from that data |
 | `assets/animation/chase_r15.py` | Generates `AnimationData.luau` and `AnimationInfo.luau`, and renders previews in `assets/previews/chase_*.png` |
 
-The style is action movie / comic book / anime: ink outlines on the player
-and the animal, freeze frames with comic panels and captions on the bolt,
-bullet time on the dive, impact frames, afterimages, sound-effect words in
-the world (WHOOSH!, ZOOM!, GOTCHA!, NEIGH!/MOO!), manga speed lines, and a
-fighting-game "VS" title screen. A Perfect key hit plays an anime dash.
+The style is a western action movie: a sun-bleached sepia grade, film grain,
+widescreen bars, blowing dust and tumbleweeds, the spaghetti-western eye
+close-ups in the standoff, bullet time on the dive, dust explosions and lens
+flares on the big moments.
+
+### Sounds
+
+The whistle, the draw sting and the wind are original, made by
+`assets/audio/make_standoff_audio.py` (files in `assets/audio`). Upload the
+three `.ogg` files in Studio and paste their ids into
+`src/shared/Chase/SoundIds.luau`. Until then the chase plays silently.
 
 Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks the dive or the leap for the grab, one of two

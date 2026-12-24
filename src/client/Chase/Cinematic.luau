@@ -186,6 +186,9 @@ local TUNING = {
 		struggleSide = { lateral = 3.6, back = 1.8, height = 2.0, fov = { 40, 30 } },
 		struggleFront = { ahead = 3.8, lateral = 2.8, height = 4.8, fov = { 46, 36 } },
 		struggleLow = { back = 3.8, side = 2.2, height = 4.45, fov = { 48, 38 } },
+		standoffWide = { fov = 38, frame = 1.05, height = 1.4, pushIn = 0.9, push = 4 },
+		eyes = { fov = 16, player = { 2.4, 2.05 }, animal = { 1.6, 0.85 }, animalScale = 0.35, push = 1.0 },
+		standoffHip = { back = { 2.6, 2.1 }, side = 1.3, height = -0.5, fov = { 34, 28 }, push = 1.2 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
@@ -332,6 +335,8 @@ type Ctx = {
 	camPos: Vector3,
 	progress: number, -- finale presses 0..1
 	rt: number, -- real seconds since the shot started
+	pEyes: CFrame, -- player's eye line, facing where the head faces
+	aEyes: CFrame, -- animal's eye line (estimated), facing where it faces
 }
 
 type Out = {
@@ -408,6 +413,60 @@ end
 
 local S = TUNING.shots
 local SHOTS: { [string]: Shot } = {}
+
+-- Standoff -----------------------------------------------------------------------------
+
+-- Wide, low side-on two-shot: player and animal at opposite edges, the
+-- ground and sky between them. Creeps in slowly.
+SHOTS.standoffWide = {
+	phase = "intro",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.standoffWide
+		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
+		local r = toA:Cross(UP)
+		local span = c.dist + c.L * 0.5 + 3
+		local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, 9, 40) * lerp(1, k.pushIn, smoothstep(t / k.push))
+		local pos = atY(c.mid + r * side(m) * d, c.feet.Y + k.height)
+		return out(pos, c.mid + UP * (c.H * 0.25), k.fov, c.mid, c.mid, 0, 0.5, 6)
+	end,
+}
+
+-- Extreme close-up of the player's eyes (the screen closes to a strip).
+SHOTS.eyesPlayer = {
+	phase = "intro",
+	fn = function(c: Ctx, t: number, _m: Mem): Out
+		local k = S.eyes
+		local eyes = c.pEyes
+		local d = lerp(k.player[1], k.player[2], smoothstep(t / k.push))
+		local pos = eyes.Position + eyes.LookVector * d
+		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.4)
+	end,
+}
+
+-- And the animal's, staring back.
+SHOTS.eyesAnimal = {
+	phase = "intro",
+	fn = function(c: Ctx, t: number, _m: Mem): Out
+		local k = S.eyes
+		local eyes = c.aEyes
+		local d = (c.H * k.animalScale + k.animal[1]) * lerp(1, k.animal[2], smoothstep(t / k.push))
+		local pos = eyes.Position + eyes.LookVector * d
+		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.6)
+	end,
+}
+
+-- Low over the player's hip (the rope hand twitching), the animal ahead.
+SHOTS.standoffHip = {
+	phase = "intro",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.standoffHip
+		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
+		local r = toA:Cross(UP)
+		local e = smoothstep(t / k.push)
+		local pos = c.p - toA * lerp(k.back[1], k.back[2], e) + r * k.side + UP * k.height
+		return out(pos, c.ac + UP * (c.H * 0.1), lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.45, math.max(3, c.dist))
+	end,
+}
 
 -- Intro ------------------------------------------------------------------------------
 
@@ -1077,6 +1136,36 @@ function Cinematic.new(scene: Types.Scene): Cine
 	-- Start blending from the gameplay camera right away.
 	setShot(pick(INTRO_NOTICE, variant), TUNING.blends.enter)
 
+	-- Eye lines for the standoff close-ups.
+	local headPart = scene.character:FindFirstChild("Head")
+	local animalHead: Bone? = nil
+	for _, d in scene.animal:GetDescendants() do
+		if d:IsA("Bone") and d.Name == "Head" then
+			animalHead = d
+			break
+		end
+	end
+	local function playerEyes(): CFrame
+		local face = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
+		local at = if headPart and headPart:IsA("BasePart")
+			then (headPart :: BasePart).Position + UP * ((headPart :: BasePart).Size.Y * 0.1)
+			else scene.playerCF.Position + UP * 2.4
+		return CFrame.lookAt(at, at + face)
+	end
+	local function animalEyes(): CFrame
+		local face = flat(scene.playerCF.Position - scene.animalCF.Position, scene.animalCF.LookVector)
+		local look = flat(scene.animalCF.LookVector, face)
+		local H = math.max(size.Y, 1)
+		local at: Vector3
+		if animalHead then
+			-- The Head bone sits at the throat latch: the eyes are ahead and above.
+			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.12) + UP * (H * 0.07)
+		else
+			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.85)
+		end
+		return CFrame.lookAt(at, at + face)
+	end
+
 	local function buildCtx(dt: number): Ctx
 		local p = scene.playerCF.Position
 		local feet = p - Vector3.new(0, groundOffset(scene), 0)
@@ -1101,6 +1190,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		local view = camera.ViewportSize
 		return {
+			pEyes = playerEyes(),
+			aEyes = animalEyes(),
 			p = p,
 			feet = feet,
 			a = a,
@@ -1161,7 +1252,15 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local forward = true
 		local ok, err = pcall(function()
 			local T, P, K, B, Z, D, SM = TUNING.trauma, TUNING.punch, TUNING.kicks, TUNING.blends, TUNING.zooms, TUNING.dutch, TUNING.slowMo
-			if name == "notice" then
+			if name == "standoffStart" then
+				setShot("standoffWide", B.enter)
+				addTrauma(T.notice * 0.3)
+			elseif name == "standoffEyes" then
+				-- Hard cuts, like the films.
+				setShot(if d.who == "animal" then "eyesAnimal" else "eyesPlayer", 0)
+			elseif name == "standoffWide" then
+				setShot("standoffHip", 0)
+			elseif name == "notice" then
 				if not active or active.phase ~= "intro" then
 					setShot(pick(INTRO_NOTICE, variant), B.enter)
 				end
