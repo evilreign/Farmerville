@@ -199,8 +199,10 @@ local function outlineOf(part: BasePart, low: number, high: number): Outline?
 end
 
 -- Outlines are kept for a while: nearly everything in the world stands still.
-type Seen = { cf: CFrame, size: Vector3, tall: number, outline: Outline | false }
-local seen: { [BasePart]: Seen } = {}
+-- By height and then by part, so a giant and the small ones round it don't
+-- make each other measure everything again.
+type Seen = { cf: CFrame, size: Vector3, outline: Outline | false }
+local seen: { [number]: { [BasePart]: Seen } } = {}
 local seenSince = 0
 local KEEP_SECONDS = 180
 
@@ -210,8 +212,13 @@ local function obstacle(part: BasePart, height: number): Outline?
 	while tall < height do
 		tall *= 1.5
 	end
-	local known = seen[part]
-	if known and known.tall == tall and known.cf == part.CFrame and known.size == part.Size then
+	local measured = seen[tall]
+	if not measured then
+		measured = {}
+		seen[tall] = measured
+	end
+	local known = measured[part]
+	if known and known.cf == part.CFrame and known.size == part.Size then
 		return if known.outline then known.outline else nil
 	end
 	local outline: Outline? = nil
@@ -226,7 +233,7 @@ local function obstacle(part: BasePart, height: number): Outline?
 			outline = outlineOf(part, y + 0.2, y + (if solid or category == "Bushes" then tall else SKIRT))
 		end
 	end
-	seen[part] = { cf = part.CFrame, size = part.Size, tall = tall, outline = outline or false }
+	measured[part] = { cf = part.CFrame, size = part.Size, outline = outline or false }
 	return outline
 end
 
