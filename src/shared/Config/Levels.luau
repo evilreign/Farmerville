@@ -24,7 +24,7 @@ Levels.FIRST_COST = 30 -- XP from level 1 to 2
 -- limit because every training tier doubles the XP, and those levels take the
 -- first six tiers. After that the tiers run out, so it eases off.
 Levels.GROWTH = 1.107
-Levels.LATE_GROWTH = 1.08
+Levels.LATE_GROWTH = 1.045
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 23 -- and how much each rebirth raises it, without end

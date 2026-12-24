@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 30 XP |
-| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 8% more |
+| Each level after | 10.7% more than the one before up to level 30 (30, 33, 37, 41, ... 572), then 4.5% more |
 | Level limit | 30, plus 23 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (back to `Progression.STARTING_COINS`), both levels and their XP |
@@ -38,8 +38,13 @@ XP of a flawless round, and it doubles every time. An average round earns 70 to
 
 The first five upgrades of both games cost 25,000, which is what a new player
 starts with. The last three are for after a rebirth, when they make the higher
-limits reachable: about 20 rounds a stat for the first rebirth, 40 for the second and
-125 for the third, or about half of that with the best boots and lasso.
+limits reachable. Average rounds a stat to get back to the limit, starting on the
+sixth tier after the first rebirth and with the ninth from then on:
+
+| After rebirth | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Rounds | 17 | 11 | 20 | 38 | 69 | 127 |
+| With the best boots or lasso | 10 | 4 | 7 | 13 | 23 | 43 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in about one hour of plain selling in Zone 1 and two in
@@ -52,7 +57,10 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 0 | 30 | Most of Zone 2. The Llama takes a good player; the Donkey, Emu and Cow are close to impossible |
 | 1 | 53 | The Donkey, the Emu and the Cow |
 | 2 | 76 | The Horse |
-| 3 | 99 | The Ostrich and the Buffalo |
+| 3 | 99 | The Ostrich and the Buffalo, and the weakest of Zone 4 |
+| 4 | 122 | All of Zone 4, and the weakest of Zone 5 |
+| 5 | 145 | All of Zone 5, and the weakest of Zone 6 |
+| 6 | 168 | All of Zone 6 |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.
