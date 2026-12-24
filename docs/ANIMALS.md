@@ -102,8 +102,8 @@ without re-importing (its speeds follow).
 Every wild animal rolls its size when it appears (`AnimalInfo.rollSize` in
 `src/shared/AnimalInfo.luau`), and the model is that big in the world. 33% are
 exactly 1x, the smallest. The rest are bigger, in steps of 0.01, and get
-exponentially rarer: 5% reach 2x, 0.37% reach 3x, 0.03% reach 4x, with no
-maximum. Change `BASE_CHANCE` and `DOUBLE_CHANCE` there to retune it.
+exponentially rarer: 5% reach 2x, 0.37% reach 3x and 0.05% (1 in 2,000) reach
+5x, with no maximum. Change `SIZE_ODDS` there to retune it.
 
 Animals over 2x are **Big**, over 3x **Huge** and over 5x **Gigantic**, whatever
 the species. The class has its own wording on the catch and naming screens and in
