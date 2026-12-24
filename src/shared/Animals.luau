@@ -1129,7 +1129,7 @@ function Animals.demo(position: Vector3?): { Model }
 	if #variants == 0 then
 		warn(
 			"[Farmerville] Animal demo: no animals in ReplicatedStorage.Assets.Animals. "
-				.. "Import the .glb files from assets/Animals, run Animals.sortImported() in Edit mode, save, then Play."
+				.. "Import the .glb files from assets/Animals, run require(game.ServerScriptService.Server.Fresh).sortImported() in Edit mode, save, then Play."
 		)
 		return {}
 	end

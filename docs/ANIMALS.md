@@ -92,7 +92,7 @@ plus any `Scene` or `Armature` models in Workspace.
 4. In the **Command Bar** (View tab, or Window > Command Bar) run:
 
    ```lua
-   require(game.ReplicatedStorage.Shared.Animals).sortImported()
+   require(game.ServerScriptService.Server.Fresh).sortImported()
    ```
 
    It splits each species into one model per colour (`Horse_Bay`,
