@@ -31,6 +31,8 @@ Clips (24 fps, first frame == last frame, in place):
     Struggle  24  wings thrashing out of step, frantic hops with kicking feet,
                   head thrashing, squawking
     Exhausted 72  crouched, wings drooping, head low, panting with the beak open
+    Squint    48  (2 s, NOT looped) only the eyelids: they ease shut over frames 0-30 into a
+                  menacing slanted glare, then hold (the chase stand-off close-up)
 
 Ground speeds (studs per second at normal playback; printed by the run):
     Walk 0.68, Run 2.70, Flee 5.01   (Walk 24 f, 0.42 stud excursion, duty 0.62;
@@ -67,6 +69,8 @@ class Chicken(bc.Bird):
 	TRIS = (1200, 3200)
 	BEAK_TIP = (0, 0.66, 1.53)
 	HEADC = (0, 0.42, 1.585)
+	EYE_R = 0.0416  # painted eye incl. its coloured ring (the lids cover this)
+	SQUINT_VARIANTS = ("White", "Black")
 	PREVIEW_K = 1.0
 	A = dict(bc.Bird.A)
 	A.update(bob=0.75, bob_hold=0.6, waddle=3.0, waddle_yaw=3.0, hop=0.62, scratch=True, peck_y=0.46,

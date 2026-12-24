@@ -288,6 +288,13 @@ EMU = dict(
 	paint=paint_emu,
 	variants=EMU_VARIANTS,
 	check_variant="Brown",
+	squint_variants=("Pale", "Dark"),
+	# eyelids (see ostrich.py add_lids): same squint shape as the ostrich
+	lid_refine=O.OSTRICH["lid_refine"],
+	lid_rs=O.OSTRICH["lid_rs"],
+	lids=O.OSTRICH["lids"],
+	lid_tone=O.OSTRICH["lid_tone"],
+	lid_shape=O.OSTRICH["lid_shape"],
 	head_sel=lambda c: c.z > 4.85,
 	back_y=-0.15,
 	beak_y=1.25,

@@ -27,7 +27,7 @@ species.
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
-while held, worn out after the catch). `Startle` plays once; the rest loop.
+while held, worn out after the catch). `Squint` (the chase standoff's narrowed eyes, eyelids only) and `Startle` play once; the rest loop.
 
 `Cow_Bull` and `Pig_Hog` have their own body but share their species' rig,
 clips, speeds and stats, so they play the `Cow_*` and `Pig_*` clips. Birds
@@ -272,6 +272,7 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
 # rabbit.py, the small birds need bird_common.py)
+python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 ```
 
