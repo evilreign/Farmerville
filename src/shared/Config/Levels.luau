@@ -23,7 +23,7 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- Each level costs this many times the one before. It is steep up to the first
 -- limit because every training tier pays about twice the XP, and those levels take the
 -- first six tiers. After that the tiers run out, so it eases off.
-Levels.GROWTH = 1.134
+Levels.GROWTH = 1.145
 Levels.LATE_GROWTH = 1.027
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
@@ -53,7 +53,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 17, 19, 22, ... 575 at 30.
+-- XP to go from `level` to the next one: 15, 17, 20, 23, ... 761 at 30.
 function Levels.needed(level: number): number
 	local early = math.min(level, Levels.BASE_LIMIT)
 	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.LATE_GROWTH ^ (level - early) + 0.5)

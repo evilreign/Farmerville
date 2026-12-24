@@ -28,17 +28,17 @@ race at once.
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays about twice the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Each one pays 1.5 to 2 times the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
-| Clucky's Farm Run | free | 30 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| Dusty's Cattle Trail | 100 | 60 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 400 | 100 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 1,500 | 160 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 3,000 | 320 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 7,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 25,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| Sheriff Strut's Main Street | 500 | 150 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Nugget's Gold Mine | 2,000 | 220 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 5,000 | 340 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 12,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 30,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
 | Hydracluck's Castle | 80,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
 | Cosmocluck's Galaxy | 250,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 

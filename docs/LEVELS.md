@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 13.4% more than the one before up to level 30 (15, 17, 19, 22, ... 575), then 2.7% more |
+| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 2.7% more |
 | Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
@@ -26,13 +26,13 @@ XP of a flawless round, and it goes up by about half to double every time. An av
 
 | Tier | Coins | XP, flawless | Level after six rounds |
 |---|---|---|---|
-| 1 | free | 30 | 7 |
-| 2 | 100 | 60 | 13 |
-| 3 | 400 | 100 | 18 |
-| 4 | 1,500 | 160 | 22 |
-| 5 | 3,000 | 320 | 27 |
-| 6 | 7,000 | 640 | 30, the limit before a rebirth |
-| 7 | 25,000 | 1,280 | |
+| 1 | free | 50 | 9 |
+| 2 | 100 | 100 | 15 |
+| 3 | 500 | 150 | 20 |
+| 4 | 2,000 | 220 | 24 |
+| 5 | 5,000 | 340 | 27 |
+| 6 | 12,000 | 640 | 30, the limit before a rebirth |
+| 7 | 30,000 | 1,280 | |
 | 8 | 80,000 | 2,560 | |
 | 9 | 250,000 | 5,120 | |
 
@@ -43,12 +43,15 @@ the eighth after the second and the ninth from then on:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Rounds | 22 | 22 | 18 | 28 | 41 | 61 | 91 | 135 |
-| With the best boots or lasso | 8 | 8 | 6 | 10 | 14 | 21 | 31 | 45 |
+| Rounds | 28 | 27 | 23 | 35 | 52 | 78 | 116 | 172 |
+| With the best boots or lasso | 10 | 9 | 8 | 12 | 18 | 26 | 39 | 58 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back its ticket in under 10 minutes of plain selling in Zone 1 and one hour in
-Zone 3, and in about half that with orders.
+animal earns back its ticket in about 3 minutes of plain selling in Zone 1, half an hour in Zone 2
+and one hour in Zone 3, and in about half that with orders.
+
+The target for a normal new player is a Zone 2 ticket, and the levels to catch a Sheep, after
+15 to 20 minutes. Everything after that takes longer than the step before it.
 
 The animals' stats (`Animals.SPECIES`) are levels too:
 
