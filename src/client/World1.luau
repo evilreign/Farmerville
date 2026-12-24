@@ -4,10 +4,12 @@
 --     ticket that covers it, or are already inside), and says so when they may not;
 --   * warns them near the way out if they are leaving without an animal, and
 --     reminds them where to take the one on their lasso;
---   * blinks the eyes in the animal tunnels.
+--   * blinks the eyes in the animal tunnels;
+--   * keeps the jungle's fires licking and flickering.
 -- The server has the last word on who gets through (World1Service).
 --   World1.start(player)
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -142,10 +144,88 @@ local function runEyes()
 	end
 end
 
+-- The modelled flames stretch, shrink and lean, and the light on them flickers.
+-- The sparks and smoke are particles that the server put there.
+local FIRE_DISTANCE = 260
+type Fire = { size: Vector3, cf: CFrame, up: Enum.Axis, tall: number, seed: number, lights: { { light: PointLight, brightness: number } } }
+
+local function runFires()
+	local fires: { [BasePart]: Fire } = {}
+	local function add(flame: Instance)
+		if not flame:IsA("BasePart") or not flame:IsDescendantOf(workspace) then
+			return
+		end
+		local cf, size = flame.CFrame, flame.Size
+		-- The part's own axis that points up, however the importer turned it.
+		local x, y, z = math.abs(cf.RightVector.Y), math.abs(cf.UpVector.Y), math.abs(cf.LookVector.Y)
+		local up = if y >= x and y >= z then Enum.Axis.Y elseif x >= z then Enum.Axis.X else Enum.Axis.Z
+		fires[flame] = {
+			size = size,
+			cf = cf,
+			up = up,
+			tall = if up == Enum.Axis.Y then size.Y elseif up == Enum.Axis.X then size.X else size.Z,
+			seed = (cf.X * 0.37 + cf.Z * 0.73) % 100,
+			lights = {},
+		}
+	end
+	CollectionService:GetInstanceAddedSignal("W1_Fire"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("W1_Fire"):Connect(function(flame)
+		local fire = fires[flame :: BasePart]
+		if fire then
+			-- It may come back when the player does: leave it as it was.
+			(flame :: BasePart).Size = fire.size;
+			(flame :: BasePart).CFrame = fire.cf
+			fires[flame :: BasePart] = nil
+		end
+	end)
+	for _, flame in CollectionService:GetTagged("W1_Fire") do
+		add(flame)
+	end
+	RunService.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local eye = camera.CFrame.Position
+		local t = os.clock()
+		for flame, fire in fires do
+			if (fire.cf.Position - eye).Magnitude > FIRE_DISTANCE then
+				continue
+			end
+			local slow = math.noise(t * 1.7, fire.seed)
+			local quick = math.noise(t * 5.5, fire.seed, 7)
+			local stretch = 1 + slow * 0.3 + quick * 0.3
+			local s = fire.size
+			flame.Size = if fire.up == Enum.Axis.Y
+				then Vector3.new(s.X, s.Y * stretch, s.Z)
+				elseif fire.up == Enum.Axis.X then Vector3.new(s.X * stretch, s.Y, s.Z)
+				else Vector3.new(s.X, s.Y, s.Z * stretch)
+			-- Stretches and leans from its foot. A wide part holds two fires, which only stretch.
+			local lean = if math.max(s.X, s.Y, s.Z) > fire.tall * 3 then 0 else 0.16
+			local foot = CFrame.new(fire.cf.Position - Vector3.new(0, fire.tall / 2, 0))
+			flame.CFrame = foot
+				* CFrame.Angles(math.noise(t * 1.9, fire.seed, 20) * lean, 0, math.noise(t * 1.9, fire.seed, 40) * lean)
+				* CFrame.new(0, fire.tall * stretch / 2, 0)
+				* fire.cf.Rotation
+			if #fire.lights == 0 and flame.Parent then
+				for _, d in flame.Parent:GetDescendants() do
+					if d:IsA("PointLight") then
+						table.insert(fire.lights, { light = d, brightness = d.Brightness })
+					end
+				end
+			end
+			for _, l in fire.lights do
+				l.light.Brightness = l.brightness * (1 + slow * 0.35 + quick * 0.5)
+			end
+		end
+	end)
+end
+
 function World1.start(player: Player)
 	task.spawn(runBarrier, player)
 	task.spawn(runLeaving, player)
 	task.spawn(runEyes)
+	runFires()
 end
 
 return World1
