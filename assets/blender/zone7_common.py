@@ -404,6 +404,19 @@ class Quad(Z.Animal):
 				F.z = max(F.z, clear - q[1])
 		return F, th
 
+	standing = False  # posing a clip in which it stands still
+
+	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
+		return super().pose(clip, f)
+
+	def stance(self, P, leg, dy=0.0, dx=0.0):
+		"""As in zone6_common, but standing still the shoulder gives a little instead: a foot must not tip up with every breath."""
+		F = leg["fet"] + Vector((dx, dy, 0))
+		if self.standing and (F - self.shoulder(P, leg)).length <= self.reach(leg) + self.SHIFT_MAX:
+			return F, 0.0
+		return super().stance(P, leg, dy, dx)
+
 	def leg_target(self, clip, t, f, key, leg, P):
 		front = leg["front"]
 		if clip == "Startle":
