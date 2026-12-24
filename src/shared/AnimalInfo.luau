@@ -13,6 +13,8 @@
 -- Only what can't be worked out is saved; the rest comes from derive(), so
 -- changing a number here changes it for every animal already caught.
 
+local Goods = require(script.Parent.Config.Goods)
+
 local AnimalInfo = {}
 
 export type AnimalRecord = {
@@ -36,15 +38,21 @@ export type Needs = {
 	foodPerHour: number,
 	-- Seconds until it can be harvested. The same at every size.
 	growSeconds: number,
-	-- The item it produces.
+	-- The item it produces (Config/Goods.luau).
 	product: string,
 }
 
--- Shown until animals produce something.
-AnimalInfo.PRODUCT_WIP = "W.I.P."
+type Base = {
+	space: number,
+	maxWater: number,
+	maxFood: number,
+	waterPerHour: number,
+	foodPerHour: number,
+	growSeconds: number,
+}
 
--- Every species at size 1. Everything except growSeconds and product is
--- multiplied by the animal's size.
+-- Every species at size 1. Everything except growSeconds is multiplied by the
+-- animal's size. What each one gives is in Config/Goods.luau.
 AnimalInfo.SPECIES = {
 	Horse = {
 		space = 20,
@@ -53,7 +61,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 30,
 		foodPerHour = 20,
 		growSeconds = 45 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Cow = {
 		space = 15,
@@ -62,7 +69,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 40,
 		foodPerHour = 25,
 		growSeconds = 30 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Sheep = {
 		space = 8,
@@ -71,7 +77,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 18,
 		foodPerHour = 12,
 		growSeconds = 25 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Goat = {
 		space = 8,
@@ -80,7 +85,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 18,
 		foodPerHour = 12,
 		growSeconds = 25 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Pig = {
 		space = 10,
@@ -89,7 +93,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 25,
 		foodPerHour = 20,
 		growSeconds = 25 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Buffalo = {
 		space = 24,
@@ -98,7 +101,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 45,
 		foodPerHour = 30,
 		growSeconds = 45 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Donkey = {
 		space = 16,
@@ -107,7 +109,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 28,
 		foodPerHour = 18,
 		growSeconds = 40 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Llama = {
 		space = 14,
@@ -116,7 +117,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 22,
 		foodPerHour = 16,
 		growSeconds = 40 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Chicken = {
 		space = 2,
@@ -125,7 +125,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 8,
 		foodPerHour = 6,
 		growSeconds = 10 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Duck = {
 		space = 2,
@@ -134,7 +133,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 10,
 		foodPerHour = 6,
 		growSeconds = 12 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Turkey = {
 		space = 4,
@@ -143,7 +141,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 10,
 		foodPerHour = 8,
 		growSeconds = 20 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Ostrich = {
 		space = 16,
@@ -152,7 +149,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 25,
 		foodPerHour = 20,
 		growSeconds = 45 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Emu = {
 		space = 12,
@@ -161,7 +157,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 22,
 		foodPerHour = 16,
 		growSeconds = 40 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Rabbit = {
 		space = 2,
@@ -170,7 +165,6 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 6,
 		foodPerHour = 5,
 		growSeconds = 10 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
 	Frog = {
 		space = 1,
@@ -179,9 +173,8 @@ AnimalInfo.SPECIES = {
 		waterPerHour = 10,
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
-		product = AnimalInfo.PRODUCT_WIP,
 	},
-} :: { [string]: Needs }
+} :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
 AnimalInfo.LABELS = {
@@ -206,7 +199,7 @@ AnimalInfo.DOUBLE_CHANCE = 0.05
 
 -- Animals over these sizes belong to a class with its own wording, for every
 -- species. Nothing extra is saved: the size is, and the class follows from it.
--- Use `id` for rules that depend on the class (special items later).
+-- Use `id` for rules that depend on the class, such as sized goods.
 export type SizeClass = {
 	id: string,
 	name: string,
@@ -254,7 +247,9 @@ local function round1(n: number): number
 end
 
 function AnimalInfo.derive(variant: string, size: number): Needs
-	local base = AnimalInfo.SPECIES[AnimalInfo.speciesOf(variant)] or AnimalInfo.SPECIES.Horse
+	local species = AnimalInfo.speciesOf(variant)
+	local good = Goods.forSpecies(species)
+	local base = AnimalInfo.SPECIES[species] or AnimalInfo.SPECIES.Horse
 	return {
 		space = round1(base.space * size),
 		maxWater = math.floor(base.maxWater * size + 0.5),
@@ -262,7 +257,7 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 		waterPerHour = round1(base.waterPerHour * size),
 		foodPerHour = round1(base.foodPerHour * size),
 		growSeconds = base.growSeconds,
-		product = base.product,
+		product = if good then good.name else "Nothing",
 	}
 end
 

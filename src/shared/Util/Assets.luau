@@ -8,7 +8,8 @@
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
---     World1 (the meadow valley, W1_...), Lasso, Gear   (Folders)
+--     World1 (the meadow valley, W1_...), Lasso, Gear,
+--     Goods                          (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -19,7 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -248,12 +249,13 @@ local PREFIXES = {
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
+	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 
 -- Asset packs. One imported file, W1Pack_<Name> or FarmPack_<Name>, holds many
 -- models so there are few files to import and few textures to upload
--- (assets/blender/world1_packs.py and upgrade_shops.py).
+-- (assets/blender/world1_packs.py, upgrade_shops.py and animal_items.py).
 -- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
 -- ordinary models (W1_Windpump with parts Body and Fan) left in `source`.
 --

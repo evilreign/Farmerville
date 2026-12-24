@@ -115,6 +115,9 @@ function AdminPanel.init()
 	action(6, "Level up both stats", "AdminLevelUp", function(result)
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
 	end)
+	action(7, "Animals ready to collect", "AdminReadyAnimals", function(result)
+		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
+	end)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
