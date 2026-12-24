@@ -242,6 +242,10 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
+`assets/Goods/FarmPack_Prizes.glb` is the wagon wheel of wanted posters that turns when you
+collect from a big animal: 6 models, one texture, imported the same way, also into `Goods`.
+Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`.
+
 ## The players' fences and gates
 
 One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above

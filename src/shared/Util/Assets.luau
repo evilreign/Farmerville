@@ -254,6 +254,7 @@ local PREFIXES = {
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
+	{ "Prize_", "Goods" }, -- the wheel of wanted posters (client UI/PrizeWheel.luau)
 	{ "Fence_", "Fences" }, -- the players' fences and gates (Models/FenceMesh.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
