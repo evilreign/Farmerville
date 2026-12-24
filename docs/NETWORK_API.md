@@ -145,6 +145,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 - A new player starts with `Worlds.STARTING_TICKETS`. A player who can't pay for any trip and has
   no animal that earns coins (`freeTicket` in the state) gets the Zone 1 ticket free.
 - Admins (`src/server/Admins.luau`) have unlimited tickets and see the same messages.
+- The Player attribute `TripZone` is the zone of the ticket being used, or 0 without a trip.
 - The Player attributes `TicketsZone1` to `TicketsZone4` are above 0 when the player may
   walk into that World 1 zone now.
 - A zone's tickets are on sale when `open` is true in `Worlds.luau` and a part tagged

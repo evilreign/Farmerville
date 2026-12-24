@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChaseShared = Shared:WaitForChild("Chase")
 local Animals = require(Shared:WaitForChild("Animals"))
+local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
@@ -1048,13 +1049,64 @@ local function tryBegin(animal: Model)
 	end
 end
 
-local function scan()
-	-- The admin menu's "no battles" switch.
-	if player:GetAttribute("BattlesOff") == true then
+-- On the way to a better zone the trip is worth more than what lives here, so
+-- brushing past an animal of an earlier zone doesn't start a chase. It gets a
+-- prompt instead, for a player who does want it.
+local zoneOfSpecies: { [string]: number } = {}
+for zone, list in Animals.ZONES do
+	for _, species in list do
+		zoneOfSpecies[species] = zone
+	end
+end
+local ASK_EXTRA = 3 -- studs the prompt reaches past where a chase would start
+
+local function mustAsk(animal: Model): boolean
+	local trip = player:GetAttribute("TripZone")
+	if type(trip) ~= "number" or animal:GetAttribute("OwnerUserId") then
+		return false -- no trip, or a runaway of your own
+	end
+	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
+	return (zoneOfSpecies[Animals.speciesOf(variant)] or trip) < trip
+end
+
+local ask: { animal: Model, prompt: ProximityPrompt }? = nil
+
+-- Shows the prompt on this animal, or none.
+local function askAbout(animal: Model?, reach: number?)
+	if ask and ask.animal == animal and ask.prompt.Parent then
 		return
 	end
+	if ask then
+		ask.prompt:Destroy()
+		ask = nil
+	end
+	local part = animal and (animal.PrimaryPart or animal:FindFirstChildWhichIsA("BasePart", true))
+	if not animal or not part then
+		return
+	end
+	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ChasePrompt"
+	prompt.ObjectText = string.format("Uses your Zone %d trip", player:GetAttribute("TripZone") :: number)
+	prompt.ActionText = "Chase " .. AnimalInfo.speciesName(Animals.speciesOf(variant))
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = reach or Config.TRIGGER_DISTANCE
+	prompt.Triggered:Connect(function()
+		askAbout(nil)
+		if canChase() then
+			tryBegin(animal)
+		end
+	end)
+	prompt.Parent = part
+	ask = { animal = animal, prompt = prompt }
+end
+
+local function scan()
 	local char, _, root = canChase()
-	if not char or not root then
+	-- BattlesOff is the admin menu's "no battles" switch.
+	if not char or not root or player:GetAttribute("BattlesOff") == true then
+		askAbout(nil)
 		return
 	end
 	local now = os.clock()
@@ -1065,6 +1117,8 @@ local function scan()
 	end
 	local best: Model? = nil
 	local bestD = math.huge
+	local toAsk: Model? = nil
+	local toAskD, toAskReach = math.huge, 0
 	for _, inst in CollectionService:GetTagged(WILD_TAG) do
 		if inst:IsA("Model") and inst:IsDescendantOf(workspace) and not inst:GetAttribute("ChasedBy") and not inst:GetAttribute("Caught") then
 			-- A runaway from someone else's farm is theirs to catch.
@@ -1078,13 +1132,19 @@ local function scan()
 				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
 					local _, size = inst:GetBoundingBox()
 					local reach = Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2
-					if d <= reach and d < bestD then
+					if mustAsk(inst) then
+						if d <= reach + ASK_EXTRA and d < toAskD then
+							toAsk, toAskD, toAskReach = inst, d, reach + ASK_EXTRA
+						end
+					elseif d <= reach and d < bestD then
 						best, bestD = inst, d
 					end
 				end
 			end
 		end
 	end
+	-- One animal at a time: nothing to ask while leading one back.
+	askAbout(if best or player:GetAttribute("LeadingAnimal") then nil else toAsk, toAskReach)
 	if best then
 		task.spawn(tryBegin, best)
 	end

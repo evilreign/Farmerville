@@ -21,7 +21,9 @@
 --
 -- The Player attributes TicketsZone1, TicketsZone2, ... are above 0 when the
 -- player may walk into that World 1 zone now, so the client can open a barrier
--- without asking.
+-- without asking. TripZone is the zone of the ticket they are travelling on, 0
+-- without a trip: animals of the zones before it don't start a chase by themselves
+-- (client/Chase/Controller).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,6 +68,7 @@ end
 local function syncAttributes(player: any, tickets: { [string]: number })
 	local admin = AdminList.isAdmin(player)
 	local covered = coveredZone(player, BARRIER_WORLD)
+	player:SetAttribute("TripZone", covered)
 	for _, zone in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
 		local usable = if admin or covered >= zone.id then 1 else 0
 		if not zone.open and not admin then
