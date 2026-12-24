@@ -21,7 +21,7 @@ real lids to that same mesh (same material and texture):
   the skin just above / below the eye (each variant's own coat), with a dark
   lash line along the free edge.
 * `Squint` (24 fps, 48 frames, one-shot): frames 0-30 ease the lids from open
-  into a hard glare (upper lids cover ~60 % of the eye and tilt so the inner
+  into a hard glare (upper lids cover ~30 % of the eye (up_cover) and tilt so the inner
   corner, toward the nose, is lower: an angry brow; lower lids rise a
   little), frames 30-48 hold it perfectly still. It keys only the lid bones;
   no other clip keys them.
@@ -86,6 +86,9 @@ class Lids:
 	eye_ab, eye_e        the painted almond (half sizes along HD / HF) and how
 	          far out (in its metric) a lid has to clear the surface
 	gap, fold            clearance over the eye, depth of the free-edge fold
+	squint    how far the Squint clip swings the lids, as a share of the
+	          full swing the lids are shaped for (1 = up_cover / low_cover;
+	          less keeps the pupil showing: a squint, not a shut eye)
 	proxy_up, proxy_low  where on the skin above / below the eye a lid takes its colour
 	The rest (open) angle of each lid is searched: the smallest one at which
 	the whole lid hides under the skin, so the open eye looks as before.
@@ -414,7 +417,7 @@ class Lids:
 		for the hinge offset)."""
 		out = []
 		for f in range(SQUINT_FRAMES + 1):
-			al = sm5(f / SQUINT_CLOSE) if f < SQUINT_CLOSE else 1.0
+			al = (sm5(f / SQUINT_CLOSE) if f < SQUINT_CLOSE else 1.0) * self.p.get("squint", 1.0)
 			basis = {}
 			for lid in self.lids:
 				Rn = self.rotation(lid, al)
@@ -432,7 +435,8 @@ class Lids:
 		return dict(
 			eyes=[dict(side=l["side"], c=l["q"] * K, o=l["o"], u=self.HF, a=self.HD, A=A * K, B=B * K)
 				for l in self.lids if l["kind"] == "up"],
-			gap=self.p["gap"] * K, NR={l["bone"]: l["NR"] for l in self.lids})
+			gap=self.p["gap"] * K, NR={l["bone"]: l["NR"] for l in self.lids},
+			cover_range=self.p.get("cover_range", (0.55, 0.9)))
 
 
 # ---------------------------------------------------------------------------
@@ -560,7 +564,8 @@ def check_lids(bpy, arm, body, acts, info, clips, eval_coords, fps=24):
 		bad = pokes > 0 or out_max > info["gap"] * 2.5 + 0.03
 		if cname == "Squint":
 			msg += f"  last frame covered L {last[0] * 100:.0f}% R {last[1] * 100:.0f}%"
-			if min(last) < 0.55 or max(last) > 0.9:
+			lo, hi = info.get("cover_range", (0.55, 0.9))
+			if min(last) < lo or max(last) > hi:
 				bad = True
 				msg += "  SQUINT COVERAGE OFF"
 			c0, _, _ = frame_eval(act, f0)

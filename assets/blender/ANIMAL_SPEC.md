@@ -153,7 +153,7 @@ enforce that (some exporter settings add constant channels for every bone).
 | `Run`   | 0.5 to 0.6 s | gallop (horse) / lumbering canter (cow), body pitches, hooves leave the ground |
 | `Graze` | 4 s (96)  | head down to the grass, chewing, tail swish |
 | `Startle` | 1 to 1.5 s, NOT looped | chase start: horse rears up on its hind legs; cow jumps and tosses its head. Starts and ends in the neutral standing pose |
-| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (upper lid covers about 60% of the eye, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
+| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (the pupil must still show: the upper lid covers 30-60% of the eye, about 30% on the horse and donkey whose big lids read darker, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
 | `Flee`  | 0.45 to 0.55 s | flat-out run for the chase: longer, more extended stride than Run, ears pinned back, tail streaming, more body stretch |
 | `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
 | `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |
