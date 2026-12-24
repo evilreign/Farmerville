@@ -22,6 +22,7 @@ from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, 
 	sd_polyline, sd_roundbox, sd_roundcone, seg_t, smoothstep, spline)
 
 LEG_X = 0.42
+STALK = 13  # degrees the neck hangs forward when it stands: a cat watching its prey
 FRONT = dict(top=(1.02, 2.02), joint=(0.66, 1.17), foot=(0.98, 0.27), ground=1.1)
 BACK = dict(top=(-1.12, 2.02), joint=(-1.66, 0.98), foot=(-1.36, 0.27), ground=-1.24)
 TAIL_S = (0.0, 0.26, 0.52, 0.77, 1.0)  # where Tail1 to Tail4 start and end
@@ -55,11 +56,19 @@ class BigCat(Z.Animal):
 		self.LO = (-1.15 * k, -4.6 * k, -0.06)
 		self.HI = (1.15 * k, 3.3 * k, 4.05 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = 2.85 * k, 0.45 * k
-		self.EYE = dict(r=0.075 * k, sink=0.62, origin=(0.1 * k, 2.4 * k, 3.13 * k), aim=(0.5, 0.86, 0.02), gaze=(0.42, 0.9, 0.04))
+		self.EYE = dict(r=0.075 * k, sink=0.62, origin=(0.1 * k, 2.4 * k, 3.13 * k), aim=(0.34, 0.94, 0.02), gaze=(0.36, 0.93, 0.02))
 		self.NECK = dict(at=(0, (1.6 if self.TIGER else 1.72) * k, (2.64 if self.TIGER else 2.72) * k), axis=(0, 0.8, 0.6), reach=1.4 * k)
-		self.LID = dict(open=30, low=-40, close=26, low_close=14, angry=16)
+		self.LID = dict(open=13, low=-32, close=15, low_close=12, angry=12)
 		self.HEAD_LOOK = (0, -0.2 * k, -0.15 * k, 1.75 * k)
 		super().__init__(voxel_scale)
+
+	def make_eye(self, sx):
+		"""The lids slant down towards the nose: the hard stare of a big cat."""
+		e = super().make_eye(sx)
+		a = sx * math.radians(17)
+		u, s = e["u"], e["s"]
+		e["s"], e["u"] = s * math.cos(a) + u * math.sin(a), u * math.cos(a) - s * math.sin(a)
+		return e
 
 	# -- anatomy --
 	def tail(self):
@@ -111,16 +120,16 @@ class BigCat(Z.Animal):
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
 		# A long level back, deep chest, belly tucked up a little towards the hind legs.
-		add("barrel", lambda P: sd_roundbox(P, (0, -0.1, 2.27), (0.5 if tiger else 0.56, 1.62, 0.47), 0.46), 0, torso_w, "torso")
-		add("chest", ell((0, 0.85, 2.14), (0.56 if tiger else 0.62, 0.85, 0.74)), 0.3, torso_w, "torso")
-		add("belly", ell((0, -0.1, 1.97), (0.5 if tiger else 0.56, 1.15, 0.42 if tiger else 0.5)), 0.35, torso_w, "torso")
-		add("rump", ell((0, -1.2, 2.3), (0.5, 0.62, 0.47)), 0.3, torso_w, "torso")
+		add("barrel", lambda P: sd_roundbox(P, (0, -0.1, 2.33), (0.42 if tiger else 0.46, 1.62, 0.41), 0.4), 0, torso_w, "torso")
+		add("chest", ell((0, 0.85, 2.14), (0.51 if tiger else 0.55, 0.8, 0.73)), 0.3, torso_w, "torso")
+		add("belly", ell((0, 0.15, 2.04), (0.42 if tiger else 0.47, 1.0, 0.4 if tiger else 0.45)), 0.35, torso_w, "torso")
+		add("rump", ell((0, -1.2, 2.31), (0.45, 0.6, 0.45)), 0.3, torso_w, "torso")
 		for s, sx in SIDES.items():
 			fore = (lambda s: lambda P: {"Chest": np.full(len(P), 0.7), f"LegF{s}_Upper": np.full(len(P), 0.3)})(s)
-			add("shoulder" + s, ell((sx * 0.4, 1.0, 2.14), (0.25, 0.43, 0.6), rot_x(-14)), 0.18, fore, "torso")
-			add("blade" + s, ell((sx * 0.2, 0.95, 2.66), (0.13, 0.34, 0.2), rot_x(-10)), 0.2, fore, "torso")
+			add("shoulder" + s, ell((sx * 0.4, 1.0, 2.14), (0.24, 0.4, 0.6), rot_x(-14)), 0.12, fore, "torso")
+			add("blade" + s, ell((sx * 0.2, 0.95, 2.66), (0.12, 0.3, 0.22), rot_x(-10)), 0.15, fore, "torso")
 			thigh = (lambda s: lambda P: (lambda w: {"Hips": 1 - w, f"LegB{s}_Upper": w})(0.2 + 0.65 * smoothstep(2.1, 1.45, P[:, 2])))(s)
-			add("haunch" + s, ell((sx * 0.37, -1.05, 1.95), (0.28, 0.5, 0.6), rot_x(8)), 0.2, thigh, "torso")
+			add("haunch" + s, ell((sx * 0.37, -1.05, 1.95), (0.27, 0.48, 0.6), rot_x(8)), 0.13, thigh, "torso")
 			add("knee" + s, ell((sx * 0.43, -0.86, 1.56), (0.2, 0.27, 0.3), rot_x(20)), 0.16, thigh, "leg")
 			add("calf" + s, cone((sx * 0.43, -0.98, 1.5), (sx * 0.42, -1.6, 1.02), 0.22, 0.12), 0.12, thigh, "leg")
 		na, nb = (0, 1.25, 2.42), (0, 2.02, 2.92)
@@ -130,33 +139,33 @@ class BigCat(Z.Animal):
 			wc = np.clip(1 - t / 0.5, 0, 1)
 			wh = np.clip((t - 0.7) / 0.3, 0, 1) * 0.6
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(na, nb, 0.56 if tiger else 0.59, 0.43 if tiger else 0.46), 0.25, neck_w, "torso")
+		add("neck", cone(na, nb, 0.5 if tiger else 0.53, 0.38 if tiger else 0.41), 0.25, neck_w, "torso")
 
 		def head_w(P):
 			j = smoothstep(2.785, 2.735, P[:, 2]) * smoothstep(2.3, 2.6, P[:, 1])
 			return {"Head": 1 - j, "Jaw": j}
 		# Head: a long low skull running straight down the nose, wide cheekbones, a deep square muzzle and chin.
 		wide = 1.0 if tiger else 1.07
-		add("skull", ell((0, 2.17, 3.1), (0.41 * wide, 0.48, 0.34)), 0.18, head_w, "head")
+		add("skull", ell((0, 2.17, 3.1), (0.385 * wide, 0.5, 0.31)), 0.18, head_w, "head")
 		add("bridge", cone((0, 2.42, 3.17), (0, 2.95, 3.02), 0.21, 0.125), 0.16, head_w, "head")
 		add("snout", cone((0, 2.45, 2.92), (0, 2.82, 2.89), 0.29, 0.2), 0.14, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ell((sx * 0.29 * wide, 2.32, 2.95), (0.19, 0.31, 0.24)), 0.16, head_w, "head")
+			add("cheek" + s, ell((sx * 0.275 * wide, 2.3, 2.94), (0.175, 0.31, 0.21)), 0.16, head_w, "head")
 			add("jowl" + s, cone((sx * 0.25 * wide, 2.2, 2.74), (sx * 0.1, 2.72, 2.68), 0.17, 0.1), 0.12, head_w, "head")
-			add("brow" + s, cone((sx * 0.12, 2.6, 3.23), (sx * 0.29, 2.47, 3.2), 0.07, 0.06), 0.1, const_w(Head=1), "head")
+			add("brow" + s, cone((sx * 0.1, 2.72, 3.155), (sx * 0.3, 2.5, 3.245), 0.07, 0.06), 0.06, const_w(Head=1), "head")
 			if tiger:  # a ruff of longer fur behind the cheeks, down to the jaw
 				for i, (y, z, r, out_) in enumerate(((2.02, 3.02, 0.17, 0.5), (1.98, 2.78, 0.19, 0.53), (2.05, 2.56, 0.17, 0.42))):
 					add(f"ruff{s}{i}", cone((sx * 0.32, y + 0.08, z + 0.06), (sx * out_, y - 0.12, z - 0.12), r, 0.05), 0.14, const_w(Head=1), "ruff")
-			add("pad" + s, ell((sx * 0.115, 2.86, 2.88), (0.155, 0.225, 0.15), rot_x(-4)), 0.07, head_w, "muzzle")
+			add("pad" + s, ell((sx * 0.115, 2.86, 2.88), (0.14, 0.235, 0.14), rot_x(-4)), 0.07, head_w, "muzzle")
 		add("nose", ell((0, 3.045, 3.015), (0.085, 0.055, 0.052), rot_x(-20)), 0.04, const_w(Head=1), "nose")
 		add("chin", ell((0, 2.84, 2.68), (0.15, 0.17, 0.1)), 0.05, head_w, "muzzle")
 		for s, sx in SIDES.items():
 			a, b = (sx * 0.29, 2.08, 3.3), (sx * 0.37, 2.06, 3.52)
 			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.4, seg_t(P, a, b))))(a, b, "Ear" + s)
-			c = np.array((sx * 0.335, 2.06, 3.39))
+			c = np.array((sx * 0.33, 2.03, 3.33))
 			turn = Z.rot_z(-sx * 28) @ rot_y(sx * 22)
-			hollow = c + np.array((sx * 0.05, 0.095, 0.015))
-			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.145, 0.08, 0.15), t), -sd_ellipsoid(P, h, (0.095, 0.085, 0.105), t)))(tuple(c), tuple(hollow), turn), 0.04, w, "ear")
+			hollow = c + np.array((sx * 0.045, 0.09, 0.012))
+			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.12, 0.08, 0.135), t), -sd_ellipsoid(P, h, (0.08, 0.085, 0.095), t)))(tuple(c), tuple(hollow), turn), 0.04, w, "ear")
 		pts, rad, S = self.tail()
 
 		def tail_w(P):
@@ -166,7 +175,7 @@ class BigCat(Z.Animal):
 			wh = 0.6 * np.clip(1 - s / 0.1, 0, 1)
 			return {"Hips": wh, "Tail1": 1 - c[0] - wh, "Tail2": c[0] - c[1], "Tail3": c[1] - c[2], "Tail4": c[2]}
 		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.08, tail_w, "tail")
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.31, 0.25, 0.19) if tiger else (0.34, 0.275, 0.205)), ("B", BACK, "Hips", (0.31, 0.18, 0.155) if tiger else (0.34, 0.195, 0.165))):
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.3, 0.235, 0.17) if tiger else (0.32, 0.255, 0.18)), ("B", BACK, "Hips", (0.3, 0.165, 0.14) if tiger else (0.32, 0.178, 0.148))):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
 				a, b, c = (x, *L["top"]), (x, *L["joint"]), (x, *L["foot"])
@@ -299,7 +308,7 @@ class BigCat(Z.Animal):
 		pale = np.maximum(pale, muzzle)
 		pale = np.maximum(pale, 0.95 * head * smoothstep(2.8, 2.64, z))
 		for sx in (-1, 1):
-			pale = np.maximum(pale, (0.95 if self.TIGER else 0.6) * soft((sx * 0.21, 2.6, 3.24), (0.12, 0.17, 0.075)) * (region == "head"))
+			pale = np.maximum(pale, (0.95 if self.TIGER else 0.6) * soft((sx * 0.25, 2.55, 3.29), (0.12, 0.14, 0.05)) * (region == "head"))
 			if self.TIGER:
 				pale = np.maximum(pale, soft((sx * 0.42, 2.2, 2.82), (0.2, 0.3, 0.22), 0.5) * head)
 		if self.TIGER:
@@ -314,8 +323,8 @@ class BigCat(Z.Animal):
 		col = mix(col, C["mark"], tail_tip * C.get("marks", 1.0))
 		# Ears: dark backs with a pale spot, soft inside.
 		ear = region == "ear"
-		inside = 0.9 * np.maximum(soft((0.36, 2.13, 3.42), (0.12, 0.09, 0.13), 0.12), soft((-0.36, 2.13, 3.42), (0.12, 0.09, 0.13), 0.12)) * smoothstep(-0.1, 0.3, N[:, 1])
-		spot = np.maximum(soft((0.35, 1.99, 3.45), (0.08, 0.08, 0.07)), soft((-0.35, 1.99, 3.45), (0.08, 0.08, 0.07)))
+		inside = 0.9 * np.maximum(soft((0.35, 2.1, 3.36), (0.105, 0.09, 0.12), 0.12), soft((-0.35, 2.1, 3.36), (0.105, 0.09, 0.12), 0.12)) * smoothstep(-0.1, 0.3, N[:, 1])
+		spot = np.maximum(soft((0.35, 1.96, 3.39), (0.08, 0.08, 0.07)), soft((-0.35, 1.96, 3.39), (0.08, 0.08, 0.07)))
 		ec = mix(mix(np.tile(C["ear"], (len(P), 1)), C["pale"], 0.8 * spot), C["inner"], inside)
 		col = np.where(ear[:, None], ec, col)
 		# Nose, the split under it, the mouth and whisker dots.
@@ -324,7 +333,7 @@ class BigCat(Z.Animal):
 		for sx in (-1, 1):
 			col = mix(col, C["nose"] * 0.3, soft((sx * 0.05, 3.1, 2.99), (0.026, 0.05, 0.018)) * nose)
 		line = smoothstep(0.016, 0.006, ax) * smoothstep(2.95, 3.0, y) * (z < 2.99) * (z > 2.78)
-		mz = 2.775 - 0.12 * np.clip(ax - 0.03, 0, 0.2) + 0.06 * smoothstep(2.75, 2.5, y)
+		mz = 2.775 - 0.12 * np.clip(ax - 0.03, 0, 0.2) - 0.015 * smoothstep(2.75, 2.5, y)
 		line = np.maximum(line, smoothstep(0.022, 0.008, np.abs(z - mz)) * smoothstep(2.48, 2.56, y))
 		col = mix(col, C["mouth"], 0.85 * line * np.isin(region, ["muzzle", "head"]))
 		for sx in (-1, 1):
@@ -335,9 +344,12 @@ class BigCat(Z.Animal):
 		for e in self.eyes.values():
 			c = e["c"] / self.K
 			col = mix(col, C["liner"], 0.92 * soft(c, (0.093, 0.1, 0.09), 0.12) * head)
+			a, b = c + np.array([e["sx"] * 0.05, -0.03, 0.01]), c + np.array([e["sx"] * 0.17, -0.2, -0.02])  # and back from the corner
+			t = seg_t(P, a, b)
+			col = mix(col, C["liner"], 0.8 * smoothstep(0.04, 0.014, _len(P - (a + t[:, None] * (b - a)))) * (region == "head"))
 			a, b = c + np.array([-e["sx"] * 0.05, 0.06, -0.03]), c + np.array([-e["sx"] * 0.1, 0.18, -0.11])
 			t = seg_t(P, a, b)
-			col = mix(col, C["liner"], 0.7 * smoothstep(0.035, 0.012, _len(P - (a + t[:, None] * (b - a)))) * (region == "head"))
+			col = mix(col, C["liner"], 0.85 * smoothstep(0.04, 0.014, _len(P - (a + t[:, None] * (b - a)))) * (region == "head"))
 		# Toes.
 		paw = (region == "paw") * smoothstep(0.35, 0.15, z)
 		col = mix(col, C["paw"], 0.7 * paw)
@@ -350,7 +362,7 @@ class BigCat(Z.Animal):
 		return col * (light * (1 + 0.1 * strands * (1 - bare)) * (1 - (0.42 - 0.27 * ear) * crease))[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=22, ring=60, lid=0.55)
+		return dict(iris=self.COATS[variant]["iris"], pupil=19, ring=64, lid=0.55)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -371,8 +383,8 @@ class BigCat(Z.Animal):
 			br = s(3)
 			b["Spine"] = (Rx(0.7 * br), None)
 			b["Chest"] = (Rx(0.5 * br), v(0, 0, 0.012 * br))
-			b["Neck"] = (Rz(8 * s(1)) @ Rx(-3 + 1.5 * s(2)), None)
-			b["Head"] = (Rz(9 * s(1, -0.05)) @ Ry(-3 * s(1, 0.1)) @ Rx(2 + 2 * s(2, 0.15)), None)
+			b["Neck"] = (Rz(8 * s(1)) @ Rx(-3 - STALK + 1.5 * s(2)), None)
+			b["Head"] = (Rz(9 * s(1, -0.05)) @ Ry(-3 * s(1, 0.1)) @ Rx(2 + 0.85 * STALK + 2 * s(2, 0.15)), None)
 			ears(Rz(14 * pulse(t, 0.36, 0.05)) @ Rx(8 * pulse(t, 0.36, 0.05)), Rz(-14 * pulse(t, 0.7, 0.05)) @ Rx(8 * pulse(t, 0.7, 0.05)))
 			tail(Rz(7 * s(1)), Rz(9 * s(1, -0.12)), Rz(13 * s(1, -0.24)), Rz(20 * s(2, -0.2)) @ Rx(-8 * s(1, -0.1)))
 		elif clip == "Walk":
@@ -412,8 +424,8 @@ class BigCat(Z.Animal):
 			arch = q((0, 0), (5, 3), (9, -8), (13, -17), (18, -8), (22, -11), (27, -4), (33, 0))
 			b["Hips"] = (Rx(q((0, 0), (5, -3), (9, 8), (13, 6), (18, 2), (22, 7), (28, 2), (33, 0))), v(0, 0, rise))
 			b["Spine"], b["Chest"] = (Rx(arch), None), (Rx(arch * 0.9), None)
-			b["Neck"] = (Rx(q((0, 0), (3, 10), (6, -8), (11, 10), (15, 8), (20, -14), (25, -8), (33, 0))), None)
-			b["Head"] = (Rz(q((0, 0), (18, 0), (21, 7), (24, -6), (28, 2), (33, 0))) @ Rx(q((0, 0), (4, 6), (11, 20), (16, 16), (21, 26), (26, 10), (33, 0))), None)
+			b["Neck"] = (Rx(-STALK + q((0, 0), (3, 10), (6, -8), (11, 10), (15, 8), (20, -14), (25, -8), (33, 0))), None)
+			b["Head"] = (Rz(q((0, 0), (18, 0), (21, 7), (24, -6), (28, 2), (33, 0))) @ Rx(0.85 * STALK + q((0, 0), (4, 6), (11, 20), (16, 16), (21, 26), (26, 10), (33, 0))), None)
 			b["Jaw"] = (Rx(q((0, 0), (5, -8), (9, -26), (14, -28), (18, -14), (21, -30), (25, -24), (29, -4), (33, 0))), None)
 			ears(Rx(q((0, 0), (3, -10), (7, 45), (25, 50), (33, 0))))
 			puff = q((0, 0), (5, 8), (11, 34), (18, 24), (24, 30), (29, 8), (33, 0))

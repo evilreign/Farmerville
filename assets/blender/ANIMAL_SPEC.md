@@ -123,6 +123,22 @@ Small animals are a little bigger than life so they read well in a game.
 | Llama | 4.6 at the back, 6.9 to the ear tips |
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
+| Tree frog | 1.2 tall sitting, 1.8 long |
+| Toucan | 1.9 to the top of the head, 2.4 long |
+| Koala | 2.6 to the ear tips, 2.8 long |
+| Sloth | 1.9 to the top of the head, 3.1 long |
+| Lemur | 2.4 to the ear tips, 3.7 to the tip of the raised tail |
+| Flamingo | 5.5 to the top of the head |
+| Macaque | 3.4 to the top of the head, 4.4 long with its tail |
+| Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
+| Crocodile | 2.8 tall, 14.4 long |
+| Baby Crocodile | 0.8 tall, 4.6 long (asset only, not in the game yet) |
+| Hippo | 4.4 tall, 10.2 long |
+| Iguana | 1.4 to the top of the crest, 5.8 long with its tail |
+| Armadillo | 1.7 to the top of the shell, 5.1 long with its tail |
+| Vulture | 3.1 to the top, hunched, 3.3 long |
+| Warthog | 3.0 to the mane, 5.1 long, tusks and a tufted tail |
+| Baboon | 3.5 to the top of the head, 4.9 long |
 | Giraffe | up to 11.8 to the top of the horns |
 | Cheetah | about 4 tall, 7.3 long |
 | Rhino | 5.6 at the hump, 9.6 long |
@@ -140,7 +156,8 @@ weighted to the lid bones). At rest the lids are open (folded away or just
 under the skin) and the eye looks unchanged. About 200 to 300 triangles.
 Shared builders: `equine_lids.py` (horse, donkey), `sheep_goat_pig_lids.py`,
 the lid kit in `rabbit.py` (rabbit, frog, llama), `bird_common.py` (all
-birds), and the lid code in `cow.py` / `buffalo.py`.
+birds), `zone6_common.py` (the jungle and savannah animals), and the lid code in
+`cow.py` / `buffalo.py`.
 
 Only `Squint` keys the lid bones, and `Squint` keys nothing else, so the game
 can play it over Idle. Run `split_lid_channels.py` after every export to
@@ -158,7 +175,7 @@ enforce that (some exporter settings add constant channels for every bone).
 | `Run`   | 0.5 to 0.6 s | gallop (horse) / lumbering canter (cow), body pitches, hooves leave the ground |
 | `Graze` | 4 s (96)  | head down to the grass, chewing, tail swish |
 | `Startle` | 1 to 1.5 s, NOT looped | chase start: horse rears up on its hind legs; cow jumps and tosses its head. Starts and ends in the neutral standing pose |
-| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (upper lid covers about 60% of the eye, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
+| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (the pupil must still show: the upper lid covers 30-60% of the eye, about 30% on the horse and donkey whose big lids read darker, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
 | `Flee`  | 0.45 to 0.55 s | flat-out run for the chase: longer, more extended stride than Run, ears pinned back, tail streaming, more body stretch |
 | `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
 | `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |

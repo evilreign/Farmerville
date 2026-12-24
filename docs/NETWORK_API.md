@@ -33,6 +33,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
@@ -141,6 +142,8 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 - One ticket is one trip, into its zone and every zone before it, until the player is
   back in the hub or leaves World 1. Entering uses the lowest ticket that covers the
   zone. Going deeper than it covers uses a better ticket and gives the first one back.
+- A new player starts with `Worlds.STARTING_TICKETS`. A player who can't pay for any trip and has
+  no animal that earns coins (`freeTicket` in the state) gets the Zone 1 ticket free.
 - Admins (`src/server/Admins.luau`) have unlimited tickets and see the same messages.
 - The Player attributes `TicketsZone1` to `TicketsZone4` are above 0 when the player may
   walk into that World 1 zone now.
@@ -166,9 +169,9 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `PlaceAnimal` | `{ uid, cframe, confirmed? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent |
+| `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
-| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good |
+| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, and `class` (the animal's size) if it could have been a sized one |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,

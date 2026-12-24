@@ -51,6 +51,7 @@ local Types = require(script.Parent.Types)
 local Effects = require(script.Parent.Effects)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
+local FaceFrames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("FaceFrames"))
 
 local Cinematic = {}
 
@@ -66,7 +67,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5 }, -- never lower than this above the ground under the camera (grass hides lower shots)
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -170,12 +171,12 @@ local TUNING = {
 	shots = {
 		noticeOTS = { push = 1.15, back = { 5.4, 3.8 }, side = 1.8, height = { 2.4, 2.0 }, fov = { 46, 38 } },
 		noticeProfile = { push = 1.15, fov = 34, height = 5.6, frame = 1.15, pushIn = 0.86 },
-		boltFreeze = { push = 0.6, dist = { 5, 2.8 }, back = 1.2, height = 1.4, low = -0.6, fov = { 42, 34 }, dutch = math.rad(14), lookToPlayer = 0.18 },
+		boltFreeze = { push = 0.6, dist = { 4.2, 2.6 }, back = 0.6, height = 0.5, low = -0.3, fov = { 42, 34 }, dutch = math.rad(14), lookToPlayer = 0.12 }, -- dist/back/height in face sizes
 		boltPassby = { ahead = 7, lateral = 4.5, height = 4.6, fov = { 50, 66 } },
 		boltRear = { back = 3.4, lateral = 1.8, height = 4.45, fov = 66 },
-		launchHeels = { back = 4.6, side = 1.1, height = 4.5, fov = 66 },
+		launchHeels = { back = 4.6, side = 2.6, height = 4.5, fov = 66 }, -- far enough to the side that the animal shows past the player
 		launchFront = { ahead = { 3.6, 6 }, side = 1.5, height = 1.4, fov = 60 },
-		heels = { back = 4.4, side = 1.05, height = 4.45, fov = 64 }, -- low heel cam
+		heels = { back = 4.4, side = 2.6, height = 4.45, fov = 64 }, -- low heel cam, out to the side so the animal shows past the player
 		track = { fov = 50, frame = 1.25, min = 9, max = 36, height = 6.2, lead = 1.5 },
 		wide = { fov = 38, frame = 2.8, min = 26, max = 75, height = 5.4, lead = 4 }, -- extreme wide side tracking
 		shoulder = { back = 3.6, side = 1.9, height = 2.4, fov = 58 },
@@ -192,11 +193,16 @@ local TUNING = {
 		-- Both eye close-ups frame the eyes the same way (the pair spans `span`
 		-- of the screen's width, centred), so the cut from one to the other
 		-- lines up. `push` is the slow push-in over the shot.
-		eyes = { fov = 22, span = 0.34, pushIn = 0.9, push = 1.6, minDist = 1.2 },
-		standoffHip = { back = { 4.4, 3.8 }, side = 1.9, height = 0.1, fov = { 46, 40 }, push = 1.4 },
+		-- The standoff face close-ups frame the whole face (head height and
+		-- width, plus `margin`) inside the letterbox strip (`strip` of the
+		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
+		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
+		-- push over `push` seconds.
+		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0 },
+		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
-		tugShoulder = { back = 4.2, side = 2.2, height = 3.4, fov = { 56, 50 } },
+		tugShoulder = { back = 5.5, side = 3.2, height = 1.2, fov = { 56, 50 } }, -- height above the player's head
 		tugFace = { ahead = 3, side = 3, height = 2.6, fov = { 50, 42 } },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
 		failWatch = { back = 4.5, side = 2, height = 2.2, time = 1.5, fov = { 50, 32 } },
@@ -207,7 +213,9 @@ local TUNING = {
 -- Shot lists per variant.
 local INTRO_NOTICE = { "noticeOTS", "noticeProfile" }
 local INTRO_BOLT = { "boltPassby", "boltRear" }
-local INTRO_LAUNCH = { "launchHeels", "launchFront" }
+-- Only the heel cam: launchFront looks back at the player, so for its whole
+-- length (and the blend into the run) the camera faced against the travel.
+local INTRO_LAUNCH = { "launchHeels" }
 local CHASE_ROTATIONS = {
 	{ "heels", "wide", "shoulder", "drone", "charge", "track", "heels", "front" },
 	{ "track", "heels", "drone", "shoulder", "wide", "charge", "heels", "front" },
@@ -215,6 +223,7 @@ local CHASE_ROTATIONS = {
 }
 local STRUGGLE = { "struggleSide", "struggleFront" }
 local TUG = { "tugWide", "tugShoulder", "tugFace" }
+local TUG_LIFT = 0.16 -- the tug shots aim this far below the subjects (per stud away) to keep them above the gauge
 local TUG_HOLD = 2.8 -- seconds before the tug cuts to another angle anyway
 
 -- Math helpers (local so this module does not depend on Effects internals) -------
@@ -347,13 +356,15 @@ type Ctx = {
 	speed: number,
 	gap: number,
 	aspect: number,
+	gaugeTop: number, -- top of the tug gauge in screen units (-1 bottom .. 1 top)
+	lowClear: number, -- how low a low shot may go over the ground here (higher over Terrain grass)
 	camPos: Vector3,
 	progress: number, -- finale presses 0..1
 	rt: number, -- real seconds since the shot started
-	pEyes: CFrame, -- player's eye line, facing where the head faces
-	aEyes: CFrame, -- animal's eye line (estimated), facing where it faces
-	pEyeGap: number, -- studs between the player's eyes
-	aEyeGap: number, -- ...and the animal's
+	pEyes: CFrame, -- the player's face: its centre, facing where the face faces (flat)
+	aEyes: CFrame, -- the animal's face, the same way
+	pFace: Vector3, -- the player's face size (x across, y up, z front to back)
+	aFace: Vector3, -- ...and the animal's
 	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
@@ -371,7 +382,7 @@ type Out = {
 
 type Mem = { [string]: any }
 type ShotFn = (c: Ctx, t: number, m: Mem) -> Out
-type Shot = { phase: Types.Phase, fn: ShotFn }
+type Shot = { phase: Types.Phase, fn: ShotFn, low: boolean? } -- low: may sit near the ground; hides small scenery in its view
 
 type Blended = {
 	cf: CFrame,
@@ -404,6 +415,59 @@ local function atY(v: Vector3, y: number): Vector3
 	return Vector3.new(v.X, y, v.Z)
 end
 
+-- Where the tug gauge's top edge sits on screen, from -1 (bottom) to 1 (top).
+-- Mirrors QteUI: an 840x196 virtual-pixel gauge 64 px up from the bottom, on
+-- a 1280x760 virtual screen scaled by min(x, y) and clamped to 0.5..1.4.
+local function gaugeTop(view: Vector2): number
+	if view.Y <= 0 then
+		return -0.3
+	end
+	local s = math.clamp(math.min(view.X / 1280, view.Y / 760), 0.5, 1.4)
+	return -1 + 2 * (64 + 196) * s / view.Y
+end
+
+-- Fits every point on screen inside `bottom`..`top` (screen units, -1..1) and
+-- `edge` across, so a shot reads the same with a chicken and a 10x horse. It
+-- widens the lens up to `maxFov` first, then backs the camera away from
+-- `look` (level, when `level` is set, so a giant doesn't push it into the
+-- ground). Returns the position and the field of view.
+local function fitPoints(pos: Vector3, look: Vector3, fov: number, aspect: number, points: { Vector3 }, bottom: number, top: number, edge: number, maxFov: number?, level: boolean?): (Vector3, number)
+	local maxTan = math.tan(math.rad(math.max(maxFov or fov, fov)) * 0.5)
+	local away = pos - look
+	if level then
+		away = Vector3.new(away.X, 0, away.Z)
+	end
+	if away.Magnitude < 1e-3 then
+		return pos, fov
+	end
+	local dir = away.Unit
+	local asp = math.max(aspect, 0.5)
+	-- The half-height tangent the lens needs from `at` (math.huge if a point is behind).
+	local function need(at: Vector3): number
+		local cf = CFrame.lookAt(at, look)
+		local t = 0
+		for _, q in points do
+			local l = cf:PointToObjectSpace(q)
+			local z = -l.Z
+			if z < 0.3 then
+				return math.huge
+			end
+			local y = l.Y / z
+			t = math.max(t, if y > 0 then y / top else y / bottom, math.abs(l.X) / (z * edge * asp))
+		end
+		return t
+	end
+	local at = pos
+	for _ = 1, 30 do
+		local t = need(at)
+		if t <= maxTan then
+			return at, math.max(fov, math.deg(2 * math.atan(t)))
+		end
+		at += dir * math.max(0.4, (at - look).Magnitude * 0.12)
+	end
+	return at, math.deg(2 * math.atan(maxTan))
+end
+
 local function frozenDir(m: Mem, key: string, value: Vector3): Vector3
 	local v = m[key]
 	if typeof(v) == "Vector3" then
@@ -429,38 +493,25 @@ local function ring(ang: number): Vector3
 	return Vector3.new(math.cos(ang), 0, math.sin(ang))
 end
 
--- For a camera close behind the player: tilts (and widens) a shot just enough
--- to keep both the player and the top of the animal in frame. Nothing changes
--- while they fit, so only tall and giant animals are affected.
-local FRAME_MARGIN = math.rad(3)
-local FRAME_WIDEST = math.rad(84)
-local function bothInFrame(c: Ctx, pos: Vector3, look: Vector3, fov: number): (Vector3, number)
-	local y = math.max(pos.Y, c.feet.Y + TUNING.collision.groundClearance) -- where it ends up (resolveCollision)
-	local function pitchTo(at: Vector3): number
-		return math.atan2(at.Y - y, math.max(Vector3.new(at.X - pos.X, 0, at.Z - pos.Z).Magnitude, 0.1))
-	end
-	-- The top over its feet, or over its front when that is nearer.
-	local crown = c.a + UP * (c.H * 0.92)
-	local top = math.max(pitchTo(crown), pitchTo(crown + c.aLook * (c.L * 0.35)))
-	local low = pitchTo(c.p + UP * 0.5)
-	local half = math.rad(fov) / 2 - FRAME_MARGIN
-	if (top - low) / 2 > half then
-		half = math.min((top - low) / 2, FRAME_WIDEST / 2 - FRAME_MARGIN)
-		fov = math.max(fov, math.deg(half + FRAME_MARGIN) * 2)
-	end
-	local now = pitchTo(look)
-	local want = if top - half >= low + half then (top + low) / 2 else math.clamp(now, top - half, low + half)
-	if want == now then
-		return look, fov
-	end
-	local reach = Vector3.new(look.X - pos.X, 0, look.Z - pos.Z)
-	return atY(pos + reach, y + reach.Magnitude * math.tan(want)), fov
-end
-
 local S = TUNING.shots
 local SHOTS: { [string]: Shot } = {}
 
 -- Standoff -----------------------------------------------------------------------------
+
+-- The player head to toe and the animal's face and back: what a two-shot keeps in frame.
+local function twoShotPoints(c: Ctx): { Vector3 }
+	local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.7)
+	local aTop = c.aEyes.Position + UP * (c.aFace.Y * 0.7)
+	return { pTop, c.feet, aTop, c.aEyes.Position - UP * (c.aFace.Y * 0.6), c.ac + UP * (c.H * 0.45), atY(c.ac, c.feet.Y) }
+end
+
+-- Where the chase cams aim at the animal: its middle, but never so high that
+-- the player runs off the bottom of the frame (a giant's middle is far above
+-- them).
+local function chaseAim(c: Ctx, up: number): Vector3
+	local y = math.min(c.ac.Y + c.H * up, c.feet.Y + 2 + c.dist * 0.12)
+	return atY(c.ac, y)
+end
 
 -- Wide, low side-on two-shot: player and animal at opposite edges, the
 -- ground and sky between them. Creeps in slowly.
@@ -474,52 +525,111 @@ SHOTS.standoffWide = {
 		local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, 9, 40 * c.big)
 		d = math.max(d, heightDistance(c.H, k.fov)) * lerp(1, k.pushIn, smoothstep(t / k.push))
 		local pos = atY(c.mid + r * side(m) * d, c.feet.Y + k.height)
-		return out(pos, c.mid + UP * (c.H * 0.25), k.fov, c.mid, c.mid, 0, 0.5, 6)
+		local look = c.mid + UP * (c.H * 0.25)
+		local fov
+		pos, fov = fitPoints(pos, look, k.fov, c.aspect, twoShotPoints(c), -0.85, 0.85, 0.9, 50, true)
+		return out(pos, look, fov, c.mid, c.mid, 0, 0.5, math.max(6, d * 0.4))
 	end,
 }
 
--- How far back to stand for a pair of eyes `gap` studs apart to span
--- S.eyes.span of the screen's width.
-local function eyeDistance(gap: number, aspect: number): number
+-- How far from a face's centre the camera stands for the whole face to fit
+-- the letterbox strip with a margin, seen `angle` off straight-on.
+local function faceDistance(face: Vector3, angle: number, aspect: number): number
 	local k = S.eyes
-	local halfW = math.tan(math.rad(k.fov) / 2) * math.max(aspect, 0.5)
-	return math.max(k.minDist, gap / (k.span * 2 * halfW))
+	local t = math.tan(math.rad(k.fov) / 2)
+	local across = face.X * math.cos(angle) + face.Z * math.sin(angle)
+	local depth = face.Z * math.cos(angle) + face.X * math.sin(angle)
+	local byHeight = face.Y * k.margin / (k.strip * 2 * t)
+	local byWidth = across * k.margin / (2 * t * math.max(aspect, 0.5))
+	return math.max(k.minDist, math.max(byHeight, byWidth) + depth * 0.25)
 end
 
--- Extreme close-up of the player's eyes (the screen closes to a strip).
+-- `groundY` is the ground under the face's owner. These are low shots: the
+-- camera may go down to lowClearance over the ground (grass and props in the
+-- view are hidden), so even a frog is seen at eye level. Below that it rises
+-- here, staying as far from the face and looking down at it.
+local function faceShot(face: CFrame, size: Vector3, angle: number, side: number, t: number, c: Ctx, groundY: number, dofRadius: number): Out
+	local k = S.eyes
+	local dir = CFrame.fromAxisAngle(UP, side * angle):VectorToWorldSpace(face.LookVector)
+	local d = faceDistance(size, angle, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
+	local centre = face.Position
+	local pos = centre + dir * d
+	local minY = groundY + c.lowClear + 0.05
+	if pos.Y < minY then
+		local up = minY - centre.Y
+		local dist = math.max(d, up * 1.05)
+		local across = math.sqrt(math.max(dist * dist - up * up, 0))
+		pos = Vector3.new(centre.X, minY, centre.Z) + flat(dir, c.fwd) * across
+	end
+	-- Lifted further away: zoom in so the face still fills the strip.
+	local fov = k.fov
+	local far = (pos - centre).Magnitude
+	if far > d * 1.05 then
+		-- Seen from above, the face's depth shows too: fit its biggest side.
+		local need = math.max(size.X, size.Y, size.Z) * k.margin * 1.15
+		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 10, k.fov)
+	end
+	return out(pos, centre, fov, centre, centre, 0, 0.2, dofRadius)
+end
+
+-- Close-up of the player's face (the screen closes to a strip).
 SHOTS.eyesPlayer = {
 	phase = "intro",
-	fn = function(c: Ctx, t: number, _m: Mem): Out
-		local k = S.eyes
-		local eyes = c.pEyes
-		local d = eyeDistance(c.pEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
-		local pos = eyes.Position + eyes.LookVector * d
-		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.4)
+	low = true,
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		return faceShot(c.pEyes, c.pFace, S.eyes.playerAngle, side(m), t, c, c.feet.Y, math.max(c.pFace.Y, 0.5))
 	end,
 }
 
--- And the animal's, staring back.
+-- And the animal's, staring back (from the other side, as a reverse shot).
 SHOTS.eyesAnimal = {
 	phase = "intro",
-	fn = function(c: Ctx, t: number, _m: Mem): Out
-		local k = S.eyes
-		local eyes = c.aEyes
-		local d = eyeDistance(c.aEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
-		local pos = eyes.Position + eyes.LookVector * d
-		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.6)
+	low = true,
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		return faceShot(c.aEyes, c.aFace, S.eyes.animalAngle, -side(m), t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
 	end,
 }
 
--- Low over the player's hip (the rope hand twitching), the animal ahead.
+-- Low over the player's hip (the rope hand twitching), the animal ahead. The
+-- lens fits the player's head and the animal's face, whatever their sizes,
+-- and the camera stands far enough out to the side to see past the player.
 SHOTS.standoffHip = {
 	phase = "intro",
+	low = true,
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.standoffHip
 		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
 		local r = toA:Cross(UP)
 		local e = smoothstep(t / k.push)
-		local pos = c.p + (r * k.side - toA * lerp(k.back[1], k.back[2], e)) * c.big + UP * k.height
-		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.1), lerp(k.fov[1], k.fov[2], e))
+		local base = c.p - toA * lerp(k.back[1], k.back[2], e) + r * (k.side + c.W * 0.15) + UP * k.height
+		local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.6)
+		local aFace = c.aEyes.Position
+		local aTop = aFace + UP * (c.aFace.Y * 0.6)
+		local look = pTop:Lerp(aFace, 0.5)
+		-- Widest angle from the look line to any of the points that must show.
+		local function needAt(pos: Vector3): number
+			local fwd = (look - pos).Unit
+			local need = 0
+			for _, q in { pTop, aTop, aFace - UP * (c.aFace.Y * 0.6), c.feet } do
+				local v = q - pos
+				if v.Magnitude > 0.1 then
+					need = math.max(need, math.deg(math.acos(math.clamp(v.Unit:Dot(fwd), -1, 1))))
+				end
+			end
+			return need * 2 * k.fit
+		end
+		-- A giant doesn't fit the lens: back away (and out) until it does.
+		local pos = base
+		local need = needAt(pos)
+		local away = flat(base - look, -toA) -- level: a giant's face mustn't drive the camera into the ground
+		for _ = 1, 12 do
+			if need <= k.fov[1] then
+				break
+			end
+			pos += away * math.max(2, (pos - look).Magnitude * 0.25)
+			need = needAt(pos)
+		end
+		local fov = math.clamp(need, k.fov[2], k.fov[1]) * lerp(1, k.pushIn, e)
 		return out(pos, look, fov, c.ac, c.p, 0, 0.45, math.max(3, c.dist))
 	end,
 }
@@ -563,18 +673,18 @@ SHOTS.boltFreeze = {
 		local r = dir:Cross(UP)
 		local s = side(m)
 		local dutchStyle = m.style == 2
+		-- The head as it turns to run, sized by the measured face so the shot
+		-- holds a chicken's head and a giant horse's alike.
 		local head = c.aEyes.Position
+		local f = math.max(c.aFace.X, c.aFace.Y, c.aFace.Z, 0.4)
 		local e = if dutchStyle then 0.35 * smoothstep(c.rt / k.push) else smootherstep(c.rt / k.push)
-		local pos = head + r * s * (c.W * 0.5 + lerp(k.dist[1], k.dist[2], e) * c.big) - dir * k.back * c.big + UP * (if dutchStyle then -k.low else k.height) * c.big
-		-- A little towards the player, but never so far that the head leaves the frame.
-		local aside = (c.p - head) * k.lookToPlayer
-		local most = (pos - head).Magnitude * 0.25
-		if aside.Magnitude > most then
-			aside = aside.Unit * most
-		end
-		local look = head + aside
+		local pos = head + r * s * f * lerp(k.dist[1], k.dist[2], e) - dir * f * k.back + UP * f * (if dutchStyle then -k.low else k.height)
+		local look = head:Lerp(c.p, k.lookToPlayer)
+		local fov = lerp(k.fov[1], k.fov[2], e)
+		local hf = c.aFace * 0.7
+		pos, fov = fitPoints(pos, look, fov, c.aspect, { head + UP * hf.Y, head - UP * hf.Y, head + c.aEyes.LookVector * hf.Z, head - c.aEyes.LookVector * hf.Z }, -0.8, 0.8, 0.85)
 		local roll = s * k.dutch * (if dutchStyle then 1 else 0.3)
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), head, c.ac, 0, 0.55, 2.5, roll)
+		return out(pos, look, fov, head, c.ac, 0, 0.55, 2.5 * f, roll)
 	end,
 }
 
@@ -613,7 +723,7 @@ SHOTS.launchHeels = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.launchHeels
 		local pos = c.feet - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		return out(pos, c.ac + UP * 0.2, k.fov, c.ac, c.p, 1, 0.25, c.dist * 0.6 + 3)
+		return out(pos, chaseAim(c, 0) + UP * 0.2, k.fov, c.ac, c.p, 1, 0.25, c.dist * 0.6 + 3)
 	end,
 }
 
@@ -629,14 +739,15 @@ SHOTS.launchFront = {
 
 -- Chase ------------------------------------------------------------------------------
 
+
 -- Low heel cam: skims the ground behind the player, animal ahead.
 SHOTS.heels = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.heels
 		local pos = c.feet - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.1) + c.fwd * 2, k.fov)
-		return out(pos, look, fov, c.ac, c.p, 1, 0.25, math.clamp(c.dist * 0.6 + 3, 5, 25))
+		local look = chaseAim(c, 0.1) + c.fwd * 2
+		return out(pos, look, k.fov, c.ac, c.p, 1, 0.25, math.clamp(c.dist * 0.6 + 3, 5, 25))
 	end,
 }
 
@@ -669,8 +780,7 @@ SHOTS.shoulder = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.shoulder
 		local pos = c.p - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.05), k.fov)
-		return out(pos, look, fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
+		return out(pos, chaseAim(c, 0.05), k.fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
 	end,
 }
 
@@ -825,11 +935,11 @@ SHOTS.heroRise = {
 		local sweep = if type(m.sweep) == "number" then m.sweep else k.sweep[1]
 		local e = easeOutCubic(c.rt / k.time)
 		local ang = endAng - s * sweep * (1 - e)
-		local fov = lerp(k.fov[1], k.fov[2], e)
-		local R = math.max(R0 * lerp(k.radius[1], k.radius[2], e), heightDistance(c.H, fov))
-		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e))
-		local look = centre + UP * lerp(k.lookUp[1], k.lookUp[2], e)
-		look = atY(look, math.max(look.Y, c.a.Y + c.H * 0.45))
+		local R = R0 * lerp(k.radius[1], k.radius[2], e)
+		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e) + c.H * 0.15)
+		local look = centre + UP * (lerp(k.lookUp[1], k.lookUp[2], e) + c.H * 0.2)
+		local fov
+		pos, fov = fitPoints(pos, look, lerp(k.fov[1], k.fov[2], e), c.aspect, twoShotPoints(c), -0.85, 0.85, 0.9, 60, true)
 		return out(pos, look, fov, centre, centre, 0, 0.45, R * 0.5, s * k.roll * (1 - e))
 	end,
 }
@@ -852,7 +962,9 @@ SHOTS.lassoWide = {
 		local e = smootherstep(math.min(t / k.time, 1))
 		local pos = atY(mid + across * s * R * lerp(1.12, 1, e) - axis * R * k.back, c.feet.Y + k.height + c.H * 0.4)
 		local look = mid + UP * (c.H * 0.35)
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), mid, mid, 0, 0.4, R * 0.6)
+		local fov
+		pos, fov = fitPoints(pos, look, lerp(k.fov[1], k.fov[2], e), c.aspect, twoShotPoints(c), -0.85, 0.85, 0.9, 56, true)
+		return out(pos, look, fov, mid, mid, 0, 0.4, R * 0.6)
 	end,
 }
 
@@ -860,27 +972,75 @@ SHOTS.lassoWide = {
 -- frame so what you press is what you see: the rope shortening on a haul, the
 -- animal bolting to the side on a lunge.
 
+-- A giant towers over the player (this many times their height or more):
+-- framing all of it would leave the player a speck, so the tug shots keep the
+-- player big and let the giant run out of the top of the frame.
+local GIANT = 2.5
+
+local function isGiant(c: Ctx): boolean
+	local playerH = math.max(c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y, 2)
+	return c.H > playerH * GIANT
+end
+
+-- What every tug shot keeps clear of the tug gauge: the player's head and
+-- chest, the animal's face and back (a giant's legs and belly).
+local function tugPoints(c: Ctx, withFace: boolean?): { Vector3 }
+	local chest = c.pEyes.Position - UP * (c.pFace.Y * 1.6)
+	local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.6)
+	if isGiant(c) and not withFace then
+		local legs = c.p:Lerp(c.ac, 0.6)
+		return { pTop, chest, atY(legs, c.feet.Y + 0.5), atY(legs, c.feet.Y + 6) }
+	end
+	return { pTop, chest, c.aEyes.Position + UP * (c.aFace.Y * 0.6), c.aEyes.Position - UP * (c.aFace.Y * 0.6), c.ac + UP * (c.H * 0.4) }
+end
+
 -- Side-on two-shot (the lasso shot, held into the tug).
 SHOTS.tugWide = {
 	phase = "tug",
 	fn = function(c: Ctx, t: number, m: Mem): Out
-		return SHOTS.lassoWide.fn(c, t + S.lassoWide.time, m)
+		local o = SHOTS.lassoWide.fn(c, t + S.lassoWide.time, m)
+		if isGiant(c) then
+			-- Close in on the player's side, low, looking up at the giant.
+			local axis = flat(c.ac - c.p, c.fwd)
+			local across = axis:Cross(UP)
+			local sd = if (o.pos - c.p):Dot(across) >= 0 then 1 else -1
+			o.pos = atY(c.p + across * sd * 12 - axis * 2, c.feet.Y + 2.5)
+			o.look = c.pEyes.Position:Lerp(c.aEyes.Position, 0.5)
+			o.fov = 60
+		end
+		-- Aim lower, so the player and the animal sit above the tug gauge.
+		o.look -= UP * ((o.pos - o.look).Magnitude * TUG_LIFT)
+		-- The giant's face too (the tug opens on this shot: not just its legs).
+		o.pos, o.fov = fitPoints(o.pos, o.look, o.fov, c.aspect, tugPoints(c, true), c.gaugeTop + 0.04, 0.9, 0.92, 70, true)
+		return o
 	end,
 }
 
--- Low over the player's shoulder, down the rope to the animal.
+-- High over the player's shoulder, down the rope to the animal: the player
+-- to one side of the frame, the animal past them.
 SHOTS.tugShoulder = {
 	phase = "tug",
+	low = true, -- a giant's version sits at the player's hip
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.tugShoulder
 		local axis = flat(c.ac - c.p, c.fwd)
 		local across = axis:Cross(UP)
 		local s = side(m)
-		local pos = atY(c.p + (across * s * k.side - axis * k.back) * c.big, c.feet.Y + k.height)
-		local look = c.p:Lerp(c.ac, 0.62) + UP * (c.H * 0.25)
+		local headY = c.pEyes.Position.Y + c.pFace.Y
+		local pos = atY(c.p - axis * k.back + across * s * k.side, headY + k.height)
+		local look = c.p:Lerp(c.ac, 0.7) + UP * math.min(c.H * 0.2, 2)
+		look -= UP * ((pos - look).Magnitude * TUG_LIFT)
+		if isGiant(c) then
+			-- Low behind the player, looking up the rope at the giant.
+			-- Low behind the player, looking up the rope: the player big, the
+			-- giant towering out of the top (tugWide shows all of it).
+			local playerH = c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y
+			pos = atY(pos, c.feet.Y + playerH * 0.45)
+			look = atY(c.p + axis * 8, c.feet.Y + playerH * 0.75)
+		end
 		local e = smootherstep(math.min(t / 1.2, 1))
 		local fov = lerp(k.fov[1], k.fov[2], e)
-		look, fov = bothInFrame(c, pos, look, fov)
+		pos, fov = fitPoints(pos, look, fov, c.aspect, tugPoints(c), c.gaugeTop + 0.04, 0.9, 0.92, 70, true)
 		return out(pos, look, fov, c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 30), s * math.rad(4))
 	end,
 }
@@ -896,8 +1056,11 @@ SHOTS.tugFace = {
 		local R = c.L * 0.5 + c.W * 0.5
 		local pos = atY(c.ac + axis * (R * 0.3 + k.ahead) + across * s * (R * 0.6 + k.side), c.feet.Y + k.height + c.H * 0.3)
 		local look = c.p:Lerp(c.ac, 0.3) + UP * 1
+		look -= UP * ((pos - look).Magnitude * TUG_LIFT)
 		local e = smootherstep(math.min(t / 1.5, 1))
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.p, c.ac, 0, 0.35, math.clamp(c.dist * 0.6 + 3, 4, 30))
+		local fov = lerp(k.fov[1], k.fov[2], e)
+		pos, fov = fitPoints(pos, look, fov, c.aspect, tugPoints(c), c.gaugeTop + 0.04, 0.9, 0.92, 70, true)
+		return out(pos, look, fov, c.p, c.ac, 0, 0.35, math.clamp(c.dist * 0.6 + 3, 4, 30))
 	end,
 }
 
@@ -1270,30 +1433,74 @@ function Cinematic.new(scene: Types.Scene): Cine
 			break
 		end
 	end
-	local animalEyeData: any = nil
+	-- The animal's face: measured from the model (FaceFrames, generated by
+	-- assets/animation/chase_faces.py), in the Head bone's frame at size 1.
+	local animalScale = Animals.sizeOf(scene.animal)
+	local faceData: FaceFrames.Face? = nil
 	do
+		local animalVariant = scene.animal:GetAttribute("Variant")
 		local species = scene.animal:GetAttribute("Species")
-		local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
-		local e = spec and spec.eyes
-		if e and typeof(e.restLeft) == "Vector3" and typeof(e.restRight) == "Vector3" then
-			animalEyeData = e
+		faceData = (if type(animalVariant) == "string" then FaceFrames[animalVariant] else nil)
+			or FaceFrames[scene.animal.Name]
+		if not faceData and type(species) == "string" then
+			-- Any variant of the species.
+			for name, f in FaceFrames do
+				if Animals.speciesOf(name) == species then
+					faceData = f
+					break
+				end
+			end
 		end
 	end
-	-- R15 heads are about 1.2 wide with the eyes about 0.36 apart, a
-	-- little above the middle and on the front face.
-	local playerEyeGap = if headPart and headPart:IsA("BasePart") then math.max((headPart :: BasePart).Size.X * 0.3, 0.2) else 0.36
-	local animalEyeGap = 0.6 * math.max(size.Y, 1) * 0.15
-	if animalEyeData then
-		animalEyeGap = math.max(((animalEyeData.right :: Vector3) - (animalEyeData.left :: Vector3)).Magnitude * Animals.sizeOf(scene.animal), 0.05)
+	-- The face centre in the Head bone's frame, from the rest-pose offset (in
+	-- the model's axes), so it holds whichever way the importer turned the bone.
+	-- Bone.WorldCFrame is the rest pose (no animation).
+	local faceLocal = Vector3.zero
+	if faceData and animalHead then
+		local rest = animalHead.WorldCFrame
+		faceLocal = rest:PointToObjectSpace(rest.Position + scene.animal:GetPivot():VectorToWorldSpace(faceData.rest * animalScale))
+	end
+	local animalFace = if faceData
+		then faceData.size * animalScale
+		else Vector3.new(math.min(size.X, size.Z) * 0.35, size.Y * 0.3, math.min(size.X, size.Z) * 0.4)
+	-- The player's head with its hats and hair (a dynamic head is about 1.2
+	-- studs; hair is often far bigger), as a box in the head's own frame.
+	-- Framed with extra room below for the chin.
+	local playerFace = Vector3.new(1.2, 1.2, 1.2)
+	local playerFaceOffset = Vector3.zero
+	if headPart and headPart:IsA("BasePart") then
+		local h = (headPart :: BasePart).CFrame
+		local hs = (headPart :: BasePart).Size
+		local lo: Vector3, hi: Vector3 = -hs / 2, hs / 2
+		for _, acc in scene.character:GetChildren() do
+			local handle = if acc:IsA("Accessory") then acc:FindFirstChild("Handle") else nil
+			if handle and handle:IsA("BasePart") and (handle.Position - h.Position).Magnitude < 3 then
+				local cf, sz = handle.CFrame, handle.Size / 2
+				for _, sx in { -1, 1 } do
+					for _, sy in { -1, 1 } do
+						for _, sz2 in { -1, 1 } do
+							local q = h:PointToObjectSpace(cf:PointToWorldSpace(Vector3.new(sx * sz.X, sy * sz.Y, sz2 * sz.Z)))
+							lo, hi = lo:Min(q) :: Vector3, hi:Max(q) :: Vector3
+						end
+					end
+				end
+			end
+		end
+		-- Hair can hang far behind and to the sides: keep the box near the face.
+		lo = lo:Max(Vector3.new(-hs.X, -hs.Y, -hs.Z) * 0.75) :: Vector3
+		hi = hi:Min(Vector3.new(hs.X, hs.Y * 1.2, hs.Z) * 0.75 + Vector3.new(0, hs.Y * 0.3, 0)) :: Vector3
+		-- Room for the chin: the box reaches a fifth of the head lower.
+		lo -= Vector3.new(0, hs.Y * 0.2, 0)
+		playerFace = hi - lo
+		playerFaceOffset = (hi + lo) / 2
 	end
 	local function playerEyes(): CFrame
 		local toAnimal = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
 		if headPart and headPart:IsA("BasePart") then
-			-- The eyes as the head holds them (the standoff clip tilts it).
+			-- The head as the standoff clip holds it, with its hair and hat.
 			local h = (headPart :: BasePart).CFrame
-			local hs = (headPart :: BasePart).Size
 			local face = flat(h.LookVector, toAnimal)
-			local at = h.Position + h.UpVector * (hs.Y * 0.1) + h.LookVector * (hs.Z * 0.45)
+			local at = h:PointToWorldSpace(playerFaceOffset)
 			return CFrame.lookAt(at, at + face)
 		end
 		local at = scene.playerCF.Position + UP * 2.4
@@ -1304,20 +1511,40 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local look = flat(scene.animalCF.LookVector, face)
 		local H = math.max(size.Y, 1)
 		local at: Vector3
-		local eyes = animalEyeData
-		if animalHead and eyes then
-			-- Measured eye points (Animals.SPECIES.<S>.eyes): left/right are in
-			-- the Head bone's own frame at size 1, so they follow the head as
-			-- the Idle clip moves it.
-			local mid = ((eyes.left :: Vector3) + (eyes.right :: Vector3)) * 0.5 * Animals.sizeOf(scene.animal)
-			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(mid)
+		if animalHead and faceData then
+			-- Follows the head as the Idle clip moves it.
+			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(faceLocal)
 		elseif animalHead then
-			-- The Head bone sits at the throat latch: the eyes are ahead and above.
-			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.12) + UP * (H * 0.07)
+			-- The Head bone sits at the throat latch: the face is ahead and above.
+			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.1) + UP * (H * 0.03)
 		else
-			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.85)
+			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.8)
 		end
-		return CFrame.lookAt(at, at + face)
+		return CFrame.lookAt(at, at + look)
+	end
+
+	-- Terrain grass (Decoration) can't be hidden from a script: over it, low
+	-- shots stay above the blades. Checked under the player and the animal
+	-- every half second.
+	local lowClearT, lowClearV = -1, TUNING.collision.lowClearance
+	local function lowClear(p: Vector3, a: Vector3): number
+		local now = os.clock()
+		if now - lowClearT < 0.5 then
+			return lowClearV
+		end
+		lowClearT = now
+		local terrain = workspace.Terrain
+		local grassy = false
+		if terrain.Decoration then
+			for _, at in { p, a } do
+				local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -40, 0), params)
+				if hit and hit.Instance == terrain and (hit.Material == Enum.Material.Grass or hit.Material == Enum.Material.LeafyGrass) then
+					grassy = true
+				end
+			end
+		end
+		lowClearV = if grassy then TUNING.collision.grassClearance else TUNING.collision.lowClearance
+		return lowClearV
 	end
 
 	local function buildCtx(dt: number): Ctx
@@ -1332,6 +1559,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 			speed = 0
 		end
 		local desired = if speed > 3 then flat(v, fwd) else flat(a - p, fwd)
+		if fwd:Dot(desired) < 0 then
+			-- Turned more than a right angle (the run starting away from where
+			-- the player faced): snap round. A lerp from near-opposite crawls
+			-- for half a second, with every shot built on it facing backwards.
+			fwd = desired
+		end
 		local before = fwd
 		fwd = flat(dampV(fwd, desired, TUNING.fwdEase, dt), desired)
 		-- Bank into turns.
@@ -1346,8 +1579,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 		return {
 			pEyes = playerEyes(),
 			aEyes = animalEyes(),
-			pEyeGap = playerEyeGap,
-			aEyeGap = animalEyeGap,
+			pFace = playerFace,
+			aFace = animalFace,
 			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,
@@ -1364,13 +1597,64 @@ function Cinematic.new(scene: Types.Scene): Cine
 			speed = speed,
 			gap = scene.gap,
 			aspect = if view.Y > 0 then view.X / view.Y else 16 / 9,
+			gaugeTop = gaugeTop(view),
+			lowClear = lowClear(p, a),
 			camPos = camPos,
 			progress = progress,
 			rt = activeRT,
 		}
 	end
 
-	local function resolveCollision(anchor: Vector3, pos: Vector3, dt: number): Vector3
+	-- Low shots look through the grass: hide the small scenery (grass, flowers,
+	-- rocks, props) between the camera and what it looks at, locally, and put
+	-- it back when the shot changes.
+	local hidden: { [BasePart]: number } = {}
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = filter
+	-- Low shots: hide small props (grass tufts, flowers, fence bits) between
+	-- the camera and what it frames. The box covers the view, not just the
+	-- line of sight: as wide and tall as the lens sees at the subject.
+	local function hideScenery(from: Vector3, to: Vector3, fovDeg: number, aspect: number)
+		local d = to - from
+		local len = d.Magnitude
+		if len < 0.1 then
+			return
+		end
+		local tanY = math.tan(math.rad(fovDeg) * 0.5)
+		local tall = math.clamp(2 * len * tanY, 1.5, 24)
+		local width = math.clamp(tall * math.max(aspect, 1), 1.5, 40)
+		local box = CFrame.lookAt(from:Lerp(to, 0.5), to)
+		local ok, parts = pcall(function()
+			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, len + 1), overlap)
+		end)
+		if not ok then
+			return
+		end
+		-- Not the ground: anything whose top stays below the lower part of
+		-- the subject (and the camera) is left alone.
+		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
+		for _, part in parts :: { BasePart } do
+			local top = part.Position.Y + part.Size.Magnitude * 0.5
+			if hidden[part] == nil and not part:IsA("Terrain") and part.Size.Magnitude < 25 and part.Transparency < 1 and top > lineBottom and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+				hidden[part] = part.LocalTransparencyModifier
+				part.LocalTransparencyModifier = 1
+			end
+		end
+	end
+	local function showScenery()
+		if next(hidden) == nil then
+			return
+		end
+		for part, was in hidden do
+			if part.Parent then
+				part.LocalTransparencyModifier = was
+			end
+		end
+		table.clear(hidden)
+	end
+
+	local function resolveCollision(anchor: Vector3, pos: Vector3, dt: number, clearance: number): Vector3
 		local k = TUNING.collision
 		local dir = pos - anchor
 		local len = dir.Magnitude
@@ -1393,8 +1677,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- Keep above the ground right under the camera.
 		-- Cast from well above so it still finds the ground when the shot dipped into it.
 		local down = workspace:Raycast(result + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
-		if down and result.Y < down.Position.Y + k.groundClearance and down.Position.Y < result.Y + 8 then
-			result = Vector3.new(result.X, down.Position.Y + k.groundClearance, result.Z)
+		if down and result.Y < down.Position.Y + clearance and down.Position.Y < result.Y + 8 then
+			result = Vector3.new(result.X, down.Position.Y + clearance, result.Z)
 		end
 		return result
 	end
@@ -1744,8 +2028,24 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- Position: kick along the view, then keep out of walls / ground.
 		local rot = b.cf - b.cf.Position
 		local pos = b.cf.Position + b.cf.LookVector * dolly.value
-		pos = resolveCollision(b.anchor, pos, dt)
+		local wanted = pos
+		local low = active ~= nil and active.low == true
+		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
+		if low then
+			hideScenery(pos, b.focus, fov, c.aspect)
+		else
+			showScenery()
+		end
 		snap = false
+		-- Lifted off the ground (resolveCollision keeps it groundClearance up):
+		-- keep looking at what the shot looked at, not over its head.
+		if pos.Y - wanted.Y > 0.2 then
+			local aimDist = math.max((b.focus - wanted).Magnitude, 1)
+			local aim = wanted + b.cf.LookVector * aimDist
+			if (aim - pos).Magnitude > 0.5 then
+				rot = CFrame.lookAt(pos, aim) - pos
+			end
+		end
 
 		-- Shake (trauma^2 Perlin) + handheld wobble + banking + dutch + rodeo.
 		trauma = math.max(0, trauma - TUNING.shake.decay * dt)
@@ -1792,9 +2092,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 		camera.FieldOfView = fov
 		camera.Focus = CFrame.new(b.focus)
 
+		-- In the animal's close-up the player would stand between the camera
+		-- and the animal (the camera is just behind them): hide them for it.
+		local playerShown = if activeName == "eyesAnimal" then 1 else 0
 		for _, part in bodyParts do
-			if part.LocalTransparencyModifier ~= 0 then
-				part.LocalTransparencyModifier = 0
+			if part.LocalTransparencyModifier ~= playerShown then
+				part.LocalTransparencyModifier = playerShown
 			end
 		end
 
@@ -1812,6 +2115,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			return
 		end
 		dead = true
+		showScenery()
 		table.clear(timers)
 		pcall(function()
 			fx:destroy()

@@ -24,11 +24,27 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Tree frog | `TreeFrog_RedEye`, `TreeFrog_Blue`, `TreeFrog_Golden`, `TreeFrog_Strawberry` | `TreeFrog_<Clip>` |
+| Toucan | `Toucan_Toco`, `Toucan_Rainbow`, `Toucan_Emerald`, `Toucan_Crimson` | `Toucan_<Clip>` |
+| Koala | `Koala_Grey`, `Koala_Brown`, `Koala_Cream`, `Koala_Charcoal` | `Koala_<Clip>` |
+| Sloth | `Sloth_Brown`, `Sloth_Cream`, `Sloth_Mossy`, `Sloth_Grey` | `Sloth_<Clip>` |
+| Lemur | `Lemur_Ringtail`, `Lemur_Ruffed`, `Lemur_Red`, `Lemur_Golden` | `Lemur_<Clip>` |
+| Flamingo | `Flamingo_Pink`, `Flamingo_Coral`, `Flamingo_White`, `Flamingo_Black` | `Flamingo_<Clip>` |
+| Macaque | `Macaque_Brown`, `Macaque_Snow`, `Macaque_Black`, `Macaque_Golden` | `Macaque_<Clip>` |
+| Giant Tortoise | `GiantTortoise_Grey`, `GiantTortoise_Sand`, `GiantTortoise_Moss`, `GiantTortoise_Star` | `GiantTortoise_<Clip>` |
+| Crocodile | `Crocodile_Green`, `Crocodile_Swamp`, `Crocodile_Sand`, `Crocodile_Albino` | `Crocodile_<Clip>` |
+| Baby Crocodile (asset only, not in the game yet) | `BabyCrocodile_Green`, `BabyCrocodile_Swamp`, `BabyCrocodile_Sand`, `BabyCrocodile_Albino` | `BabyCrocodile_<Clip>` |
+| Hippo | `Hippo_Grey`, `Hippo_Brown`, `Hippo_Pink`, `Hippo_Spotted` | `Hippo_<Clip>` |
 | Komodo dragon | `KomodoDragon_Grey`, `KomodoDragon_Olive`, `KomodoDragon_Sand`, `KomodoDragon_Black` | `KomodoDragon_<Clip>` |
 | Anaconda | `Anaconda_Green`, `Anaconda_Yellow`, `Anaconda_Red`, `Anaconda_White` | `Anaconda_<Clip>` |
 | Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
 | Jaguar | `Jaguar_Golden`, `Jaguar_Black`, `Jaguar_White`, `Jaguar_Red` | `Jaguar_<Clip>` |
 | Tiger | `Tiger_Orange`, `Tiger_White`, `Tiger_Golden`, `Tiger_Black` | `Tiger_<Clip>` |
+| Iguana | `Iguana_Green`, `Iguana_Blue`, `Iguana_Red`, `Iguana_Yellow` | `Iguana_<Clip>` |
+| Armadillo | `Armadillo_Brown`, `Armadillo_Grey`, `Armadillo_Pink`, `Armadillo_Golden` | `Armadillo_<Clip>` |
+| Vulture | `Vulture_Brown`, `Vulture_White`, `Vulture_Black`, `Vulture_Red` | `Vulture_<Clip>` |
+| Warthog | `Warthog_Grey`, `Warthog_Red`, `Warthog_Black`, `Warthog_Sandy` | `Warthog_<Clip>` |
+| Baboon | `Baboon_Olive`, `Baboon_Golden`, `Baboon_Silver`, `Baboon_Black` | `Baboon_<Clip>` |
 | Giraffe | `Giraffe_Golden`, `Giraffe_Reticulated`, `Giraffe_White`, `Giraffe_Dark` | `Giraffe_<Clip>` |
 | Cheetah | `Cheetah_Golden`, `Cheetah_King`, `Cheetah_White`, `Cheetah_Black` | `Cheetah_<Clip>` |
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
@@ -58,9 +74,10 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 17 files in
+1. **File > Import** (Ctrl+M). Select these 37 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
-   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
+   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Leave out
+   `BabyCrocodile.glb`, which isn't in the game yet. Nothing from
    `assets/Animals/Clips/` is imported any more.
 2. In the import window:
    - Keep the file names as the model names (`Horse`, `Cow_Bull`, ...).
@@ -107,6 +124,13 @@ others; nothing that is already in has to be imported again. They give no items 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
 and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
+
+### The savannah animals (Zone 7)
+
+Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
+in the 37 above. If the other animals are in already, import only these five and run
+`sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
+(`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### The savannah animals of Zone 9
 
@@ -157,8 +181,8 @@ the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
 |---|---|---|---|---|---|---|
-| Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
-| Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
+| Horse | 20 | 100 | 100 | 30 | 20 | 20 min |
+| Cow | 15 | 140 | 120 | 40 | 25 | 15 min |
 
 A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
 harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
@@ -247,7 +271,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   with it. Animals can be put on the loft floor too (aim at it from inside the
   barn): they stay up there, wander the loft but not the stair opening, and
   drink only from troughs on the loft. A gate in each doorway lets players
-  through (`BarnGateService`, `src/client/BarnGates.luau`).
+  through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
+  animal that is ready first: until then the gate's own prompt is hidden.
+- While you aim, the placing bar shows the server's own answer for that spot
+  (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
 - Hunger, thirst and growing only run while the owner is in the game and the
@@ -264,7 +291,18 @@ change a name, a description or which animal gives what. The growing time is `gr
 - An animal on the farm that is ready shows its good over its head. Its owner walks up and
   presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.
 - A big, huge or gigantic animal gives a good of its own size half the time
-  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`).
+  (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`). First the
+  **prize wheel** (`src/client/UI/PrizeWheel.luau`) shows which it is: a wagon wheel of wanted
+  posters, half with the big good, turning under a sheriff's star. The server has already
+  decided; the wheel only stops on the answer. It gets quicker when you collect from several
+  animals in a row.
+- The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
+  [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
+  even free ones, and gambling pictures alone raise the age rating to 13 and up.
+- Its sounds are one file, `assets/audio/poster_wheel.ogg`, made by
+  `assets/audio/make_poster_wheel_audio.py`. Upload it and paste its id as `PosterWheel` in
+  `src/shared/Chase/SoundIds.luau`; until then the wheel is silent except for the win, which
+  plays the chase's guitar sting.
 - Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
   in the player's hand.
 - To test without waiting: Admin > **Animals ready to collect**.
@@ -310,7 +348,14 @@ import only its `Combined/` file(s).
 /tmp/bvenv/bin/python assets/blender/cow.py --bull        # Cow_Bull
 # and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
-# rabbit.py, the small birds need bird_common.py)
+# rabbit.py, the small birds need bird_common.py), and for the Zone 4 animals
+# treefrog, toucan, koala, sloth, lemur (all need zone4_common.py)
+/tmp/bvenv/bin/python assets/blender/iguana.py            # also armadillo, warthog, baboon; add --preview for the pictures
+/tmp/bvenv/bin/python assets/blender/vulture.py           # --sheet=all and --sheet=squint for the pictures
+# iguana, armadillo, warthog and baboon share zone7_common.py, which builds on zone6_common.py
+# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py and
+# lagoon_skin.py. Then the steps below, as for the rest.
+python assets/blender/hippo.py --preview
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 # Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also

@@ -6,9 +6,9 @@
 -- stat (Animals.SPECIES, Shared/Chase/Difficulty.luau).
 --
 -- The limit goes with the animals. At the first one, 30, a player can catch most
--- of Zone 2, but not its Donkey, and nothing in Zone 3. The first rebirth matches
--- the Emu and the Cow, the second the Horse, and the third the Ostrich and the
--- Buffalo.
+-- of Zone 2, but not its Donkey, and nothing in Zone 3. After that each rebirth is
+-- worth about a zone: the first matches the Emu and the Cow and makes the Horse and
+-- the Ostrich a hard fight, the second all of Zone 3, the third Zone 4, and so on.
 
 local Levels = {}
 
@@ -24,16 +24,16 @@ Levels.FIRST_COST = 30 -- XP from level 1 to 2
 -- limit because every training tier doubles the XP, and those levels take the
 -- first six tiers. After that the tiers run out, so it eases off.
 Levels.GROWTH = 1.107
-Levels.LATE_GROWTH = 1.035
+Levels.LATE_GROWTH = 1.027
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
-Levels.LIMIT_PER_REBIRTH = 23 -- and how much each rebirth raises it, without end
+Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
 
 Levels.REBIRTH_TRAINING = 1.5 -- each rebirth multiplies XP gain by this
 Levels.REBIRTH_COINS = 1.2 -- and coins earned by this
 
 -- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 26 at 30,
--- 30 at 53, and never past RUN_START + RUN_BONUS however high it gets.
+-- 31 at 60, and never past RUN_START + RUN_BONUS however high it gets.
 Levels.RUN_START = 16
 Levels.RUN_BONUS = 20
 local RUN_SPREAD = 42 -- levels of Speed; a bigger number spreads the bonus over more of them

@@ -562,7 +562,7 @@ def export():
     for o, name in parts:
         o.name = o.data.name = name
     os.makedirs(OUT_DIR, exist_ok=True)
-    bpy.context.scene.name = "FarmPack_Goods"
+    bpy.context.scene.name = os.path.basename(OUT)[:-4]
     bpy.ops.object.select_all(action="DESELECT")
     for o, _ in parts:
         o.select_set(True)

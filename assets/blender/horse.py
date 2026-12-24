@@ -459,8 +459,9 @@ EYE_AB = (0.036, 0.026)
 
 # Eyelids (equine_lids.py), design units / degrees
 LID_PARAMS = dict(
-	La=0.042, hinge=-15.0, up_cover=0.62, up_tilt=26.0, up_span=60.0, nt=10, nr_up=2, smooth=4, lid_shade=0.88, tuck=0.004,
-	low_cover=0.14, low_span=60.0, eye_ab=EYE_AB, eye_e=1.15,
+	cover_range=(0.2, 0.6),
+	La=0.042, hinge=-15.0, up_cover=0.3, up_tilt=18.0, up_span=60.0, nt=10, nr_up=2, smooth=4, lid_shade=0.88, tuck=0.004,
+	low_cover=0.08, low_span=60.0, eye_ab=EYE_AB, eye_e=1.15,
 	up_pivot=0.01, low_pivot=0.008, gap=0.003, hide=0.0025, fold=0.003, proxy_up=0.036, proxy_low=0.034)
 
 

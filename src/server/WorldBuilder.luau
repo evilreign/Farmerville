@@ -49,7 +49,7 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-24 r23 (barn loft animals, stall backs and side buildings turned round)"
+WorldBuilder.VERSION = "2026-12-24 r25 (savannah zones, moved temple, carved stone fountain)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).

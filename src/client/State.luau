@@ -40,6 +40,7 @@ export type PlayerState = {
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	freeTicket: boolean, -- can't pay for any trip: the World 1 Zone 1 ticket is free
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
@@ -94,6 +95,7 @@ State.current = {
 	goods = {},
 	index = {},
 	tickets = {},
+	freeTicket = false,
 	ticketsOnSale = {},
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
@@ -128,6 +130,7 @@ local function sanitize(raw: any): PlayerState
 		goods = if type(s.goods) == "table" then s.goods else {},
 		index = if type(s.index) == "table" then s.index else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		freeTicket = s.freeTicket == true,
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
 		levels = {
