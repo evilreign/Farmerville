@@ -138,6 +138,10 @@ the animal's size, except the harvest time:
 | Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
 | Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
 
+A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
+harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
+turns all of that on.
+
 A caught animal goes into the player's bag with 10 water and 10 food, and the
 player names it. Catches are saved with the player's farm (`data.animals`).
 
