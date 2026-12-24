@@ -51,6 +51,7 @@ local Types = require(script.Parent.Types)
 local Effects = require(script.Parent.Effects)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
+local FaceFrames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("FaceFrames"))
 
 local Cinematic = {}
 
@@ -191,7 +192,12 @@ local TUNING = {
 		-- Both eye close-ups frame the eyes the same way (the pair spans `span`
 		-- of the screen's width, centred), so the cut from one to the other
 		-- lines up. `push` is the slow push-in over the shot.
-		eyes = { fov = 22, span = 0.34, pushIn = 0.9, push = 1.6, minDist = 1.2 },
+		-- The standoff face close-ups frame the whole face (head height and
+		-- width, plus `margin`) inside the letterbox strip (`strip` of the
+		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
+		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
+		-- push over `push` seconds.
+		eyes = { fov = 40, strip = 0.55, margin = 1.05, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0 },
 		standoffHip = { back = { 4.4, 3.8 }, side = 1.9, height = 0.1, fov = { 46, 40 }, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
@@ -343,10 +349,10 @@ type Ctx = {
 	camPos: Vector3,
 	progress: number, -- finale presses 0..1
 	rt: number, -- real seconds since the shot started
-	pEyes: CFrame, -- player's eye line, facing where the head faces
-	aEyes: CFrame, -- animal's eye line (estimated), facing where it faces
-	pEyeGap: number, -- studs between the player's eyes
-	aEyeGap: number, -- ...and the animal's
+	pEyes: CFrame, -- the player's face: its centre, facing where the face faces (flat)
+	aEyes: CFrame, -- the animal's face, the same way
+	pFace: Vector3, -- the player's face size (x across, y up, z front to back)
+	aFace: Vector3, -- ...and the animal's
 }
 
 type Out = {
@@ -441,35 +447,60 @@ SHOTS.standoffWide = {
 	end,
 }
 
--- How far back to stand for a pair of eyes `gap` studs apart to span
--- S.eyes.span of the screen's width.
-local function eyeDistance(gap: number, aspect: number): number
+-- How far from a face's centre the camera stands for the whole face to fit
+-- the letterbox strip with a margin, seen `angle` off straight-on.
+local function faceDistance(face: Vector3, angle: number, aspect: number): number
 	local k = S.eyes
-	local halfW = math.tan(math.rad(k.fov) / 2) * math.max(aspect, 0.5)
-	return math.max(k.minDist, gap / (k.span * 2 * halfW))
+	local t = math.tan(math.rad(k.fov) / 2)
+	local across = face.X * math.cos(angle) + face.Z * math.sin(angle)
+	local depth = face.Z * math.cos(angle) + face.X * math.sin(angle)
+	local byHeight = face.Y * k.margin / (k.strip * 2 * t)
+	local byWidth = across * k.margin / (2 * t * math.max(aspect, 0.5))
+	return math.max(k.minDist, math.max(byHeight, byWidth) + depth * 0.25)
 end
 
--- Extreme close-up of the player's eyes (the screen closes to a strip).
+-- `groundY` is the ground under the face's owner. The camera never goes
+-- below TUNING.collision.groundClearance over the ground (resolveCollision
+-- would lift it there without re-aiming), so for a low face (a frog, a
+-- chicken) it rises here instead, staying as far from the face and looking
+-- down at it.
+local function faceShot(face: CFrame, size: Vector3, angle: number, side: number, t: number, c: Ctx, groundY: number, dofRadius: number): Out
+	local k = S.eyes
+	local dir = CFrame.fromAxisAngle(UP, side * angle):VectorToWorldSpace(face.LookVector)
+	local d = faceDistance(size, angle, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
+	local centre = face.Position
+	local pos = centre + dir * d
+	local minY = groundY + TUNING.collision.groundClearance + 0.1
+	if pos.Y < minY then
+		local up = minY - centre.Y
+		local dist = math.max(d, up * 1.05)
+		local across = math.sqrt(math.max(dist * dist - up * up, 0))
+		pos = Vector3.new(centre.X, minY, centre.Z) + flat(dir, c.fwd) * across
+	end
+	-- Lifted further away: zoom in so the face still fills the strip.
+	local fov = k.fov
+	local far = (pos - centre).Magnitude
+	if far > d * 1.05 then
+		-- Seen from above, the face's depth shows too: fit its biggest side.
+		local need = math.max(size.X, size.Y, size.Z) * k.margin * 1.15
+		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 10, k.fov)
+	end
+	return out(pos, centre, fov, centre, centre, 0, 0.2, dofRadius)
+end
+
+-- Close-up of the player's face (the screen closes to a strip).
 SHOTS.eyesPlayer = {
 	phase = "intro",
-	fn = function(c: Ctx, t: number, _m: Mem): Out
-		local k = S.eyes
-		local eyes = c.pEyes
-		local d = eyeDistance(c.pEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
-		local pos = eyes.Position + eyes.LookVector * d
-		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.4)
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		return faceShot(c.pEyes, c.pFace, S.eyes.playerAngle, side(m), t, c, c.feet.Y, math.max(c.pFace.Y, 0.5))
 	end,
 }
 
--- And the animal's, staring back.
+-- And the animal's, staring back (from the other side, as a reverse shot).
 SHOTS.eyesAnimal = {
 	phase = "intro",
-	fn = function(c: Ctx, t: number, _m: Mem): Out
-		local k = S.eyes
-		local eyes = c.aEyes
-		local d = eyeDistance(c.aEyeGap, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
-		local pos = eyes.Position + eyes.LookVector * d
-		return out(pos, eyes.Position, k.fov, eyes.Position, eyes.Position, 0, 0.2, 0.6)
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		return faceShot(c.aEyes, c.aFace, S.eyes.animalAngle, -side(m), t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
 	end,
 }
 
@@ -1211,31 +1242,37 @@ function Cinematic.new(scene: Types.Scene): Cine
 			break
 		end
 	end
-	local animalEyeData: any = nil
+	-- The animal's face: measured from the model (FaceFrames, generated by
+	-- assets/animation/chase_faces.py), in the Head bone's frame at size 1.
+	local animalScale = Animals.sizeOf(scene.animal)
+	local faceData: FaceFrames.Face? = nil
 	do
+		local animalVariant = scene.animal:GetAttribute("Variant")
 		local species = scene.animal:GetAttribute("Species")
-		local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
-		local e = spec and spec.eyes
-		if e and typeof(e.restLeft) == "Vector3" and typeof(e.restRight) == "Vector3" then
-			animalEyeData = e
+		faceData = (if type(animalVariant) == "string" then FaceFrames[animalVariant] else nil)
+			or FaceFrames[scene.animal.Name]
+		if not faceData and type(species) == "string" then
+			-- Any variant of the species.
+			for name, f in FaceFrames do
+				if Animals.speciesOf(name) == species then
+					faceData = f
+					break
+				end
+			end
 		end
 	end
-	-- R15 heads are about 1.2 wide with the eyes about 0.36 apart, a
-	-- little above the middle and on the front face.
-	local playerEyeGap = if headPart and headPart:IsA("BasePart") then math.max((headPart :: BasePart).Size.X * 0.3, 0.2) else 0.36
-	local animalEyeGap = 0.6 * math.max(size.Y, 1) * 0.15
-	if animalEyeData then
-		animalEyeGap = math.max(((animalEyeData.right :: Vector3) - (animalEyeData.left :: Vector3)).Magnitude * Animals.sizeOf(scene.animal), 0.05)
-	end
+	local animalFace = if faceData
+		then faceData.size * animalScale
+		else Vector3.new(math.min(size.X, size.Z) * 0.35, size.Y * 0.3, math.min(size.X, size.Z) * 0.4)
+	-- The player's head part, without hats or hair (a Roblox head is about 1.2 tall).
+	local playerFace = if headPart and headPart:IsA("BasePart") then (headPart :: BasePart).Size else Vector3.new(1.2, 1.2, 1.2)
 	local function playerEyes(): CFrame
 		local toAnimal = flat(scene.animalCF.Position - scene.playerCF.Position, scene.playerCF.LookVector)
 		if headPart and headPart:IsA("BasePart") then
-			-- The eyes as the head holds them (the standoff clip tilts it).
+			-- The head as the standoff clip holds it; aimed at its middle.
 			local h = (headPart :: BasePart).CFrame
-			local hs = (headPart :: BasePart).Size
 			local face = flat(h.LookVector, toAnimal)
-			local at = h.Position + h.UpVector * (hs.Y * 0.1) + h.LookVector * (hs.Z * 0.45)
-			return CFrame.lookAt(at, at + face)
+			return CFrame.lookAt(h.Position, h.Position + face)
 		end
 		local at = scene.playerCF.Position + UP * 2.4
 		return CFrame.lookAt(at, at + toAnimal)
@@ -1245,20 +1282,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local look = flat(scene.animalCF.LookVector, face)
 		local H = math.max(size.Y, 1)
 		local at: Vector3
-		local eyes = animalEyeData
-		if animalHead and eyes then
-			-- Measured eye points (Animals.SPECIES.<S>.eyes): left/right are in
-			-- the Head bone's own frame at size 1, so they follow the head as
-			-- the Idle clip moves it.
-			local mid = ((eyes.left :: Vector3) + (eyes.right :: Vector3)) * 0.5 * Animals.sizeOf(scene.animal)
-			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(mid)
+		if animalHead and faceData then
+			-- Follows the head as the Idle clip moves it.
+			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(faceData.centre * animalScale)
 		elseif animalHead then
-			-- The Head bone sits at the throat latch: the eyes are ahead and above.
-			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.12) + UP * (H * 0.07)
+			-- The Head bone sits at the throat latch: the face is ahead and above.
+			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.1) + UP * (H * 0.03)
 		else
-			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.85)
+			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.8)
 		end
-		return CFrame.lookAt(at, at + face)
+		return CFrame.lookAt(at, at + look)
 	end
 
 	local function buildCtx(dt: number): Ctx
@@ -1287,8 +1320,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 		return {
 			pEyes = playerEyes(),
 			aEyes = animalEyes(),
-			pEyeGap = playerEyeGap,
-			aEyeGap = animalEyeGap,
+			pFace = playerFace,
+			aFace = animalFace,
 			p = p,
 			feet = feet,
 			a = a,
@@ -1684,8 +1717,18 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- Position: kick along the view, then keep out of walls / ground.
 		local rot = b.cf - b.cf.Position
 		local pos = b.cf.Position + b.cf.LookVector * dolly.value
+		local wanted = pos
 		pos = resolveCollision(b.anchor, pos, dt)
 		snap = false
+		-- Lifted off the ground (resolveCollision keeps it groundClearance up):
+		-- keep looking at what the shot looked at, not over its head.
+		if pos.Y - wanted.Y > 0.2 then
+			local aimDist = math.max((b.focus - wanted).Magnitude, 1)
+			local aim = wanted + b.cf.LookVector * aimDist
+			if (aim - pos).Magnitude > 0.5 then
+				rot = CFrame.lookAt(pos, aim) - pos
+			end
+		end
 
 		-- Shake (trauma^2 Perlin) + handheld wobble + banking + dutch + rodeo.
 		trauma = math.max(0, trauma - TUNING.shake.decay * dt)
