@@ -12,6 +12,7 @@
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -57,7 +58,8 @@ do
 	game_("strength", "BullGame", "BullLook")
 end
 
--- Auto play stays the way you left it until you leave the game.
+-- Auto starts the next round when one ends. You still play it yourself. It stays the
+-- way you left it until you press Leave.
 local auto: { [Config.Kind]: boolean } = { speed = false, strength = false }
 
 function Controller.isActive(): boolean
@@ -89,9 +91,13 @@ local function body(): (Model?, Humanoid?, BasePart?)
 end
 
 local openSignUp: (part: BasePart) -> ()
+local quiet = false -- an admin is leafing through the tiers: no show for each
+
+-- The buttons that stay up from the first round to the last, and what they act on.
+type Stay = { overlay: TrainingUI.Overlay, left: boolean, session: Session.Session?, link: Link.Link? }
 
 -- One round. Returns the server's answer, or nil if it was cut short.
-local function round(kind: Config.Kind, station: number): any
+local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local character, humanoid, root = body()
 	if not character or not humanoid or not root then
 		return nil
@@ -105,15 +111,12 @@ local function round(kind: Config.Kind, station: number): any
 	local session = Session.new(character, humanoid, root)
 	local link = Link.new(kind, begun, auto[kind])
 	local total, totalStat = 0, 0
-	local overlay = TrainingUI.overlay(kind, auto[kind], function(on)
-		auto[kind] = on
-		link.auto = on
-		link.clear()
-	end, function()
-		auto[kind] = false
+	local overlay = stay.overlay
+	overlay.reset()
+	stay.session, stay.link = session, link
+	if stay.left then
 		session.alive = false
-	end)
-	session.maid:give(overlay.destroy)
+	end
 	link.Paid:Connect(function(pay)
 		total += pay.gained
 		totalStat += pay.statGained or 0
@@ -155,6 +158,7 @@ local function round(kind: Config.Kind, station: number): any
 		root.CFrame = home
 	end
 	session:cleanup()
+	stay.session, stay.link = nil, nil
 	return if reply and reply.ok then reply else nil
 end
 
@@ -170,27 +174,48 @@ local function play(part: BasePart, kind: Config.Kind, station: number)
 	setCard(nil)
 	playing = true
 	ProximityPromptService.Enabled = false
+	-- The tool bar sits where Auto and Leave go.
+	local tools = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	local stay = { left = false } :: any
+	stay.overlay = TrainingUI.overlay(kind, auto[kind], function(on)
+		auto[kind] = on
+		if stay.link then
+			stay.link.auto = on
+		end
+	end, function()
+		auto[kind] = false
+		stay.left = true
+		if stay.session then
+			stay.session.alive = false
+		end
+	end)
 	local reply: any
 	while true do
-		reply = round(kind, station)
+		local _, _, before = body()
+		local home = if before then before.CFrame else CFrame.identity
+		reply = round(kind, station, stay)
 		if not reply or not auto[kind] then
 			break
 		end
-		-- Auto: straight into the next one, unless you walk off.
+		-- Auto: straight into the next one.
 		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(kind, reply.totalStat, reply.total)), "success")
 		local until_ = os.clock() + (if reply.levelsGained > 0 then AUTO_GAP_LEVEL else AUTO_GAP)
-		while os.clock() < until_ do
-			local _, h = body()
-			if not h or h.MoveDirection.Magnitude > 0.1 then
-				auto[kind] = false
-				break
-			end
+		while os.clock() < until_ and auto[kind] and body() do
 			task.wait()
 		end
-		if not auto[kind] then
+		local _, _, root = body()
+		if not auto[kind] or not root then
 			break
 		end
+		-- Keys held from the last round may have walked you off.
+		if (root.Position - home.Position).Magnitude > 8 then
+			root.CFrame = home
+			task.wait(0.4) -- until the server has seen it
+		end
 	end
+	stay.overlay.destroy()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
 	ProximityPromptService.Enabled = not BuildMode.active
 	playing = false
 	if reply then
@@ -241,6 +266,19 @@ openSignUp = function(part: BasePart)
 		onClose = function()
 			setCard(nil)
 		end,
+		onCycle = if state.isAdmin
+			then function(step)
+				local count = #line.tiers
+				local next_ = ((State.current :: any).upgrades[line.id] - 1 + step) % count + 1
+				quiet = true
+				local done = Net.call("TrainSetTier", { kind = kind, tier = next_ })
+				task.wait(0.1) -- the new tier arrives with the state
+				quiet = false
+				if done.ok and closeCard and not playing then
+					openSignUp(part)
+				end
+			end
+			else nil,
 	}))
 	-- Walking off closes it.
 	local mine = closeCard
@@ -268,7 +306,7 @@ local function dress()
 		local before = shownTier[kind]
 		if tier ~= before then
 			shownTier[kind] = tier
-			task.spawn(g.look.apply, tier, before ~= nil)
+			task.spawn(g.look.apply, tier, before ~= nil and not quiet)
 		end
 	end
 end

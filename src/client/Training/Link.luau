@@ -1,13 +1,13 @@
 --!strict
 -- One round's line to the server. A game steps its sim through here, so that
--- every input is recorded, auto play can press the buttons, and the server hears
--- about it often enough to pay for each step of the way (docs/TRAINING.md).
+-- every input is recorded, and the server hears about it often enough to pay for
+-- each step of the way (docs/TRAINING.md).
 --
 --   link.sim          the round (Shared/Training/Games)
 --   link.press(input) the player pressed something: it goes into the next free step
 --   link.clear()      forget presses that haven't been used
 --   link.step()       steps the sim once
---   link.auto         auto play is on (the Controller sets it)
+--   link.auto         another round starts when this one ends (the Controller sets it)
 --   link.finish()     yields; the server's final word
 --   link.Paid         Signal: (pay) each time something was earned
 --   link.Broken       Signal: (message) the server has dropped the round
@@ -36,8 +36,7 @@ export type Link = {
 }
 
 function Link.new(kind: string, round: { token: number, seed: number, tier: number }, auto: boolean): Link
-	local rules = (Games :: any)[kind]
-	local sim = rules.new(round.seed, round.tier)
+	local sim = (Games :: any)[kind].new(round.seed, round.tier)
 	local queue: { number } = {}
 	local inputs: { number } = {}
 	local sentTick, sentShare = 0, 0
@@ -69,7 +68,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 		Paid = Signal.new(),
 		Broken = Signal.new(),
 		press = function(input)
-			if not self.auto and not sim.done and #queue < 3 then
+			if not sim.done and #queue < 3 then
 				table.insert(queue, input)
 			end
 		end,
@@ -78,9 +77,6 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 		end,
 		step = function()
 			local input = table.remove(queue, 1) :: number?
-			if self.auto then
-				input = rules.auto(sim)
-			end
 			if input then
 				table.insert(inputs, sim.tick + 1)
 				table.insert(inputs, input)

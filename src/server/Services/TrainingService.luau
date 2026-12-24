@@ -12,6 +12,7 @@
 --   TrainStep   { token, tick, inputs }  -> pay
 --   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, totalStat, levelsGained }
 --   TrainCancel { token }
+--   TrainSetTier { kind, tier }          admins only: switch to any tier, free
 -- inputs is { tick, input, tick, input, ... } since the last request; tick is how
 -- far the client has got. pay is { gained, statGained, level, atLimit }.
 --
@@ -26,6 +27,7 @@ local TrainingShared = Shared:WaitForChild("Training")
 local Config = require(TrainingShared:WaitForChild("Config"))
 local Games = require(TrainingShared:WaitForChild("Games"))
 
+local AdminList = require(script.Parent.AdminList)
 local LevelService = require(script.Parent.LevelService) :: any
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -239,7 +241,21 @@ local function cancel(player: Player, payload: any): any
 	return { ok = true, noStateChange = true }
 end
 
+local function setTier(player: Player, payload: any): any
+	if not AdminList.isAdmin(player) then
+		return Net.fail("Only admins can do that.")
+	end
+	local line = if type(payload.kind) == "string" then (Config.LINES :: any)[payload.kind] else nil
+	local tier = line and Net.check.int(payload.tier, 1, #line.tiers)
+	if not tier then
+		return Net.fail("That tier doesn't exist.")
+	end
+	PlayerData.get(player).upgrades[line.id] = tier
+	return { ok = true, tier = tier }
+end
+
 function TrainingService.start()
+	Net.register("TrainSetTier", setTier)
 	Net.register("TrainBegin", begin)
 	Net.register("TrainStep", step)
 	Net.register("TrainResult", finish)

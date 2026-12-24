@@ -37,6 +37,7 @@ RoosterRace.MAX_TICKS = 55 * 30
 RoosterRace.FIRST_ROW = 46
 RoosterRace.LAST_ROW = 22 -- nothing this close to the finish
 
+-- Lane 1 is the inside of the oval, which is on your right as you run.
 RoosterRace.LEFT = 1
 RoosterRace.RIGHT = 2
 RoosterRace.JUMP = 3
@@ -63,10 +64,13 @@ export type Tier = {
 }
 RoosterRace.TIERS = {
 	{ speed = 26, rooster = 0.93, gap = 30, bales = 36, hurdles = 26, mixed = 20, corn = 18, rollers = 0, rollSpeed = 0 },
-	{ speed = 28, rooster = 0.945, gap = 30, bales = 30, hurdles = 34, mixed = 18, corn = 18, rollers = 0, rollSpeed = 0 },
-	{ speed = 30.5, rooster = 0.955, gap = 30, bales = 24, hurdles = 26, mixed = 18, corn = 16, rollers = 16, rollSpeed = 0.7 },
+	{ speed = 27, rooster = 0.94, gap = 30, bales = 30, hurdles = 34, mixed = 18, corn = 18, rollers = 0, rollSpeed = 0 },
+	{ speed = 28.5, rooster = 0.945, gap = 30, bales = 26, hurdles = 28, mixed = 20, corn = 18, rollers = 8, rollSpeed = 0.6 },
+	{ speed = 30, rooster = 0.95, gap = 30, bales = 24, hurdles = 26, mixed = 18, corn = 16, rollers = 16, rollSpeed = 0.7 },
+	{ speed = 31.5, rooster = 0.96, gap = 30.5, bales = 24, hurdles = 26, mixed = 20, corn = 15, rollers = 15, rollSpeed = 0.8 },
 	{ speed = 33, rooster = 0.965, gap = 31, bales = 18, hurdles = 26, mixed = 22, corn = 14, rollers = 20, rollSpeed = 0.9 },
-	{ speed = 35.5, rooster = 0.975, gap = 32, bales = 24, hurdles = 20, mixed = 28, corn = 12, rollers = 16, rollSpeed = 1.1 },
+	{ speed = 34.5, rooster = 0.97, gap = 31.5, bales = 22, hurdles = 22, mixed = 26, corn = 13, rollers = 17, rollSpeed = 1 },
+	{ speed = 36, rooster = 0.975, gap = 32, bales = 24, hurdles = 20, mixed = 28, corn = 12, rollers = 16, rollSpeed = 1.1 },
 	{ speed = 38, rooster = 0.985, gap = 33, bales = 14, hurdles = 24, mixed = 22, corn = 14, rollers = 26, rollSpeed = 1.3 },
 } :: { Tier }
 
@@ -79,7 +83,6 @@ export type Event = { kind: string, obstacle: Obstacle? }
 export type Sim = typeof(setmetatable(
 	{} :: {
 		tier: Tier,
-		salt: number,
 		tick: number,
 		s: number,
 		v: number,
@@ -185,7 +188,6 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 	local tier = RoosterRace.TIERS[tierIndex]
 	return setmetatable({
 		tier = tier,
-		salt = seed % 7,
 		tick = 0,
 		s = 0,
 		v = tier.speed * 0.4,
@@ -264,9 +266,9 @@ function RoosterRace.step(self: Sim, action: number?)
 	table.clear(self.events)
 	self.tick += 1
 	if action == RoosterRace.LEFT then
-		self.lane = math.max(1, self.lane - 1)
-	elseif action == RoosterRace.RIGHT then
 		self.lane = math.min(3, self.lane + 1)
+	elseif action == RoosterRace.RIGHT then
+		self.lane = math.max(1, self.lane - 1)
 	elseif action == RoosterRace.JUMP and self.jump == 0 then
 		self.jump = 1
 		table.insert(self.events, { kind = "jump" })
@@ -333,59 +335,6 @@ function RoosterRace.describe(result: Config.Result): (string, string)
 	local tumbles = if d.hits == 0 then "No tumbles" elseif d.hits == 1 then "1 tumble" else d.hits .. " tumbles"
 	return if result.won then "You beat the rooster!" else "The rooster wins this one",
 		string.format("%s, %d of %d corn, %d last-moment %s", tumbles, d.corn, d.cornTotal, d.perfects, if d.perfects == 1 then "jump" else "jumps")
-end
-
--------------------------------------------------------------------------------
--- Auto play: what to press now, or nil. A steady runner, not a perfect one: it
--- never times a last-moment jump and doesn't see two rows in seven coming.
--------------------------------------------------------------------------------
-RoosterRace.AUTO_LOOK = 0.75 -- seconds ahead
-RoosterRace.AUTO_JUMP = 0.3
-
-function RoosterRace.auto(self: Sim): number?
-	local first = self.obstacles[self.nextObstacle]
-	if not first then
-		return nil
-	end
-	local away = (first.s - self.s) / math.max(self.v, 8)
-	if away > RoosterRace.AUTO_LOOK or (first.index * 5 + self.salt) % 7 < 2 then
-		return nil
-	end
-	local there: { [number]: Obstacle } = {}
-	local roller: number? = nil
-	for i = self.nextObstacle, #self.obstacles do
-		local o = self.obstacles[i]
-		if o.s ~= first.s then
-			break
-		elseif o.kind == "roller" then
-			roller = RoosterRace.laneOf(o, self.tier, self.tick + away / TICK)
-		else
-			there[o.lane] = o
-		end
-	end
-	local best, bestScore = self.lane, -math.huge
-	for lane = 1, 3 do
-		local o = there[lane]
-		local score = -0.3 * math.abs(lane - self.lane)
-		if roller then
-			score += math.min(math.abs(roller - lane), 1.2) * 5
-		elseif o then
-			score += if o.kind == "corn" then 3 elseif o.kind == "hurdle" then 0.2 elseif o.kind == "mud" then 0 else -9
-		else
-			score += 1
-		end
-		if score > bestScore then
-			best, bestScore = lane, score
-		end
-	end
-	if best ~= self.lane then
-		return if best < self.lane then RoosterRace.LEFT else RoosterRace.RIGHT
-	end
-	local o = there[best]
-	if o and (o.kind == "hurdle" or o.kind == "mud") and self.jump == 0 and away <= RoosterRace.AUTO_JUMP then
-		return RoosterRace.JUMP
-	end
-	return nil
 end
 
 return RoosterRace
