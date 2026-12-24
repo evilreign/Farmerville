@@ -1100,6 +1100,22 @@ Net.register("UpgradeLand", function(player)
 	return { ok = true }
 end)
 
+-- The full land size at once, for free (the admin panel). Nil and why if it can't.
+function PlotService.maxLand(player: any): (number?, string?)
+	local state, err = ownPlot(player)
+	if not state then
+		return nil, err
+	end
+	local top = Progression.LAND_TIERS[#Progression.LAND_TIERS]
+	if state.data.landTier >= top.tier then
+		return nil, "Your land is already at its full size."
+	end
+	state.data.landTier = top.tier
+	refreshLand(state, top.tier)
+	layoutChanged(state)
+	return top.size, nil
+end
+
 -- Pulls the barn inward so its footprint fits, keeping `margin` from the edge.
 local function nudgeInside(barn: any, tierInfo: any, half: number, margin: number)
 	local fp = Progression.barnFootprint(tierInfo)

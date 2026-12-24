@@ -65,6 +65,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
+| `AdminAddFences` | `{}` admins only, +25 Starlight Crystal Fences | `count` |
+| `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
+| `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
