@@ -19,7 +19,7 @@
 --
 -- Animals: at most MAX_ANIMALS live in each zone, of the species that
 -- Animals.ZONES gives it, the weakest in Zone 1. A zone it has no species for
--- (the jungle and savannah, for now) stays empty. New ones walk out of a tunnel at random
+-- stays empty. New ones walk out of a tunnel at random
 -- intervals. One that has been there a good while walks back into a tunnel and
 -- only then despawns, so there is always someone new on the way. It can still
 -- be chased on its way there. Animals spawned by other code (the admin panel)

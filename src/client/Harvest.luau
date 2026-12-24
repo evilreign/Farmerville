@@ -52,7 +52,8 @@ function Harvest.isReady(model: Model): boolean
 	if type(variant) ~= "string" or model:GetAttribute("Loose") == true or model:GetAttribute("OwnerUserId") ~= Players.LocalPlayer.UserId then
 		return false
 	end
-	return (tonumber(model:GetAttribute("Grow")) or 0) >= AnimalInfo.derive(variant, 1).growSeconds
+	local info = AnimalInfo.derive(variant, 1)
+	return info.product ~= nil and (tonumber(model:GetAttribute("Grow")) or 0) >= info.growSeconds
 end
 
 ---------------------------------------------------------------------------

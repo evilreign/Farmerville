@@ -26,14 +26,14 @@ where the wild animals live. Wild animals don't appear in the farm world.
 | 1 Clover Meadow | 360 | sunny farmland edge: hay, beehives, stone walls, a windpump | Frog, Duck, Chicken, Rabbit, Turkey |
 | 2 Willow Brook | 400 | willows, ponds, reeds, boats, a waterfall | Sheep, Goat, Pig, Llama, Donkey |
 | 3 Mossy Ruins | 400 | columns, arches and an old watchtower along a paved road | Emu, Cow, Horse, Ostrich, Buffalo |
-| 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | none yet |
+| 4 Palm Thicket | 400 | palms, bananas, an explorers' camp | Tree Frog, Toucan, Koala, Sloth, Lemur |
 | 5 Lost Lagoon | 400 | mangroves, bamboo, lagoons, a waterfall | none yet |
 | 6 Sunken Temple | 400 | giant trees and temple stone, the temple on the west side | none yet |
 | 7 Golden Plains | 400 | tall gold grass and acacias, a thatched village, termite towers, a lookout | none yet |
 | 8 Baobab Springs | 400 | giant baobabs, water holes with papyrus, a safari camp, a waterfall | none yet |
 | 9 Red Rock Ridge | 400 | red cliffs, rock paintings, quiver trees, the great stone lion at the end | none yet |
 
-Zones 4 to 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only admins
+Zones 5 to 9 are closed (`open = false` in `Worlds.luau`): no tickets are sold and only admins
 can walk in. To open one, give it a list in `Animals.ZONES` and set `open = true`.
 
 A zone with no player in or near it rests: its animals stand still and none come or go.

@@ -38,8 +38,9 @@ export type Needs = {
 	foodPerHour: number,
 	-- Seconds until it can be harvested. The same at every size.
 	growSeconds: number,
-	-- The item it produces (Config/Goods.luau).
-	product: string,
+	-- The item it produces (Config/Goods.luau), or nil for a species that has none
+	-- yet: it can't be collected from, and nothing about an item is shown for it.
+	product: string?,
 }
 
 type Base = {
@@ -174,6 +175,46 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 3,
 		growSeconds = 15 * 60,
 	},
+	TreeFrog = {
+		space = 2,
+		maxWater = 25,
+		maxFood = 12,
+		waterPerHour = 12,
+		foodPerHour = 4,
+		growSeconds = 40 * 60,
+	},
+	Toucan = {
+		space = 3,
+		maxWater = 30,
+		maxFood = 30,
+		waterPerHour = 12,
+		foodPerHour = 8,
+		growSeconds = 45 * 60,
+	},
+	Koala = {
+		space = 8,
+		maxWater = 50,
+		maxFood = 70,
+		waterPerHour = 12,
+		foodPerHour = 18,
+		growSeconds = 50 * 60,
+	},
+	Sloth = {
+		space = 10,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 12,
+		foodPerHour = 14,
+		growSeconds = 60 * 60,
+	},
+	Lemur = {
+		space = 7,
+		maxWater = 50,
+		maxFood = 55,
+		waterPerHour = 18,
+		foodPerHour = 14,
+		growSeconds = 50 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -181,7 +222,17 @@ AnimalInfo.LABELS = {
 	Cow_Bull = "Bull",
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
-	Frog_Tree = "Tree Frog",
+	Frog_Tree = "Leaf Frog", -- a green farm frog; the jungle's tree frogs are a species of their own
+	TreeFrog_RedEye = "Red-Eyed Tree Frog",
+	TreeFrog_Blue = "Blue Tree Frog",
+	TreeFrog_Golden = "Golden Tree Frog",
+	TreeFrog_Strawberry = "Strawberry Tree Frog",
+	Lemur_Ringtail = "Ring-Tailed Lemur",
+} :: { [string]: string }
+
+-- Species whose name isn't their id.
+AnimalInfo.SPECIES_NAMES = {
+	TreeFrog = "Tree Frog",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
@@ -242,11 +293,16 @@ function AnimalInfo.speciesOf(variant: string): string
 	return string.match(variant, "^([^_]+)") or variant
 end
 
+-- "TreeFrog" -> "Tree Frog": a species as players read it.
+function AnimalInfo.speciesName(species: string): string
+	return AnimalInfo.SPECIES_NAMES[species] or species
+end
+
 -- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
 -- it. With a size, the class comes first: "Big Bay Horse".
 function AnimalInfo.label(variant: string, size: number?): string
 	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
-	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. species else variant
+	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
 	return AnimalInfo.withClass(name, size or 1)
 end
 
@@ -265,7 +321,7 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 		waterPerHour = round1(base.waterPerHour * size),
 		foodPerHour = round1(base.foodPerHour * size),
 		growSeconds = base.growSeconds,
-		product = if good then good.name else "Nothing",
+		product = if good then good.name else nil,
 	}
 end
 

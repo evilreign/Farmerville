@@ -24,6 +24,11 @@ species.
 | Emu | `Emu_Brown`, `Emu_Grey`, `Emu_Dark`, `Emu_Pale` | `Emu_<Clip>` |
 | Rabbit | `Rabbit_White`, `Rabbit_Brown`, `Rabbit_Grey`, `Rabbit_Spotted` | `Rabbit_<Clip>` |
 | Frog | `Frog_Green`, `Frog_Brown`, `Frog_Tree`, `Frog_Spotted` | `Frog_<Clip>` |
+| Tree frog | `TreeFrog_RedEye`, `TreeFrog_Blue`, `TreeFrog_Golden`, `TreeFrog_Strawberry` | `TreeFrog_<Clip>` |
+| Toucan | `Toucan_Toco`, `Toucan_Rainbow`, `Toucan_Emerald`, `Toucan_Crimson` | `Toucan_<Clip>` |
+| Koala | `Koala_Grey`, `Koala_Brown`, `Koala_Cream`, `Koala_Charcoal` | `Koala_<Clip>` |
+| Sloth | `Sloth_Brown`, `Sloth_Cream`, `Sloth_Mossy`, `Sloth_Grey` | `Sloth_<Clip>` |
+| Lemur | `Lemur_Ringtail`, `Lemur_Ruffed`, `Lemur_Red`, `Lemur_Golden` | `Lemur_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -48,7 +53,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 17 files in
+1. **File > Import** (Ctrl+M). Select the 22 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
    horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
    `assets/Animals/Clips/` is imported any more.
@@ -129,6 +134,10 @@ the animal's size, except the harvest time:
 |---|---|---|---|---|---|---|
 | Horse | 20 | 100 | 100 | 30 | 20 | 45 min |
 | Cow | 15 | 140 | 120 | 40 | 25 | 30 min |
+
+A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
+harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
+turns all of that on.
 
 A caught animal goes into the player's bag with 10 water and 10 food, and the
 player names it. Catches are saved with the player's farm (`data.animals`).
@@ -287,7 +296,8 @@ import only its `Combined/` file(s).
 /tmp/bvenv/bin/python assets/blender/cow.py --bull        # Cow_Bull
 # and the same for sheep, goat, pig, buffalo, donkey, llama, chicken, duck,
 # turkey, ostrich, emu, rabbit, frog (emu.py needs ostrich.py, frog.py needs
-# rabbit.py, the small birds need bird_common.py)
+# rabbit.py, the small birds need bird_common.py), and for the Zone 4 animals
+# treefrog, toucan, koala, sloth, lemur (all need zone4_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 python assets/blender/combine_variants.py                 # all colours of a species in one file

@@ -1,7 +1,8 @@
 --!strict
 -- Farm animals: horses, cows (and bulls), sheep, goats, pigs (and hogs),
 -- buffalo, donkeys, llamas, chickens, ducks, turkeys, ostriches, emus,
--- rabbits and frogs.
+-- rabbits and frogs, and in the jungle tree frogs, toucans, koalas, sloths and
+-- lemurs.
 --
 -- The models are skinned meshes made in Blender (assets/blender/horse.py,
 -- cow.py, spec in assets/blender/ANIMAL_SPEC.md) and imported once into
@@ -78,7 +79,8 @@ export type Species = {
 	--   Zone 1  1-9    Frog, Duck, Chicken, Rabbit, Turkey
 	--   Zone 2  13-38  Sheep, Goat, Pig, Llama, Donkey (the Donkey wants a rebirth)
 	--   Zone 3  40-96  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
-	-- Jungle animals (zones 4 to 6) start at about 105.
+	-- and its jungle zones:
+	--   Zone 4  84-120  TreeFrog, Toucan, Koala, Sloth, Lemur (rebirths 3 and 4)
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
@@ -270,6 +272,61 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
 		clipIds = {},
 	},
+	TreeFrog = {
+		walkSpeed = 1.27,
+		runSpeed = 3.82,
+		fleeSpeed = 8.28,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 100, strength = 84 },
+		eyes = { left = Vector3.new(-0.45, 0.254, 0.194), right = Vector3.new(0.45, 0.254, 0.194), radius = 0.182, restLeft = Vector3.new(-0.45, 0.194, -0.254), restRight = Vector3.new(0.45, 0.194, -0.254) },
+		neck = { centre = Vector3.new(0, -0.027, -0.101), axis = Vector3.new(0, 0.848, 0.53), radius = 0.421, noose = 0.463, restCentre = Vector3.new(0, -0.101, 0.027), restAxis = Vector3.new(0, 0.53, -0.848) },
+		clipIds = {},
+	},
+	Toucan = {
+		walkSpeed = 0.65,
+		runSpeed = 2.4,
+		fleeSpeed = 4.36,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 106, strength = 88 },
+		eyes = { left = Vector3.new(-0.226, 0.217, 0.098), right = Vector3.new(0.226, 0.217, 0.098), radius = 0.062, restLeft = Vector3.new(-0.226, 0.174, -0.162), restRight = Vector3.new(0.226, 0.174, -0.162) },
+		neck = { centre = Vector3.new(0, -0.041, -0.046), axis = Vector3.new(0, 0.805, 0.594), radius = 0.221, noose = 0.243, restCentre = Vector3.new(0, -0.058, 0.02), restAxis = Vector3.new(0, 0.857, -0.514) },
+		clipIds = {},
+	},
+	Koala = {
+		walkSpeed = 1.15,
+		runSpeed = 4.6,
+		fleeSpeed = 7.4,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 90, strength = 110 },
+		eyes = { left = Vector3.new(-0.317, 0.811, 0.243), right = Vector3.new(0.317, 0.811, 0.243), radius = 0.088, restLeft = Vector3.new(-0.317, 0.397, -0.747), restRight = Vector3.new(0.317, 0.397, -0.747) },
+		neck = { centre = Vector3.new(0, -0.083, -0.035), axis = Vector3.new(0, 0.802, 0.598), radius = 0.462, noose = 0.508, restCentre = Vector3.new(0, -0.05, 0.075), restAxis = Vector3.new(0, 0.743, -0.669) },
+		clipIds = {},
+	},
+	Sloth = {
+		walkSpeed = 0.8,
+		runSpeed = 3.6,
+		fleeSpeed = 6.4,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 84, strength = 116 },
+		eyes = { left = Vector3.new(-0.217, 0.661, 0.114), right = Vector3.new(0.217, 0.661, 0.114), radius = 0.078, restLeft = Vector3.new(-0.217, 0.228, -0.631), restRight = Vector3.new(0.217, 0.228, -0.631) },
+		neck = { centre = Vector3.new(0, -0.149, -0.028), axis = Vector3.new(0, 0.942, 0.337), radius = 0.393, noose = 0.432, restCentre = Vector3.new(0, -0.053, 0.141), restAxis = Vector3.new(0, 0.496, -0.868) },
+		clipIds = {},
+	},
+	Lemur = {
+		walkSpeed = 1.9,
+		runSpeed = 7.6,
+		fleeSpeed = 12.5,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 120, strength = 98 },
+		eyes = { left = Vector3.new(-0.209, 0.522, 0.126), right = Vector3.new(0.209, 0.522, 0.126), radius = 0.088, restLeft = Vector3.new(-0.209, 0.249, -0.475), restRight = Vector3.new(0.209, 0.249, -0.475) },
+		neck = { centre = Vector3.new(0, -0.095, -0.042), axis = Vector3.new(0, 0.749, 0.662), radius = 0.246, noose = 0.271, restCentre = Vector3.new(0, -0.064, 0.082), restAxis = Vector3.new(0, 0.824, -0.567) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -278,11 +335,11 @@ Animals.SPECIES = {
 Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
 
 -- Which World 1 meadow zone each starter species lives in, by its stats.
--- Zones 4 to 6 (jungle) have no animals yet.
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
+	{ "TreeFrog", "Toucan", "Koala", "Sloth", "Lemur" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.
