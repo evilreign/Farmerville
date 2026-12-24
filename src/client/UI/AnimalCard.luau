@@ -166,7 +166,7 @@ function AnimalCard.tooltip(parent: Frame)
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
 				.. row("Space needed", Util.sqFt(needs.space))
-				.. row("Produces", needs.product)
+				.. (if needs.product then row("Produces", needs.product) else "")
 		)
 		-- Beside the card, on whichever side has room. Absolute positions are
 		-- in screen pixels; offsets inside the window are before its UIScale.
