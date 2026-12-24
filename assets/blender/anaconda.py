@@ -2,7 +2,7 @@
 
     /tmp/bvenv/bin/python assets/blender/anaconda.py --preview     # options in zone6_common.py
 
-A thick snake with no legs: one chain of 16 bones from the neck to the tail tip. Every pose starts from a curve
+A long snake with no legs: one chain of 24 bones from the neck to the tail tip. Every pose starts from a curve
 (where the middle of the body should run), and the joints are then stepped along that curve at the bones' own
 lengths, so nothing stretches. Distances along the body are measured from the Hips joint: + towards the head.
 
@@ -32,21 +32,23 @@ import zone6_common as Z  # noqa: E402
 from zone6_common import (FPS, TAU, Part, Rx, Ry, Rz, _len, find_action, assign, mix, pulse, rgb,  # noqa: E402
 	rot_z, sd_ellipsoid, sd_polyline, sd_roundcone, smoothstep, spline)
 
-FWD = [("Hips", 0.65), ("Spine", 0.65), ("Spine2", 0.65), ("Chest", 0.62), ("Neck", 0.6), ("Neck2", 0.58), ("Neck3", 0.56), ("Neck4", 0.54)]
-BACK = [(f"Tail{i + 1}", 0.65) for i in range(8)]
+FWD = [("Hips", 0.65), ("Spine", 0.65), ("Spine2", 0.65), ("Spine3", 0.65), ("Spine4", 0.65), ("Chest", 0.62), ("Neck", 0.6), ("Neck2", 0.58), ("Neck3", 0.56), ("Neck4", 0.54)]
+BACK = [(f"Tail{i + 1}", 0.72) for i in range(14)]
 CHAIN = [n for n, _ in BACK[::-1]] + [n for n, _ in FWD]  # tail tip to neck
 S_FWD = np.concatenate([[0], np.cumsum([n for _, n in FWD])])
 S_BACK = -np.concatenate([[0], np.cumsum([n for _, n in BACK])])
 S_HEAD, S_TIP = float(S_FWD[-1]), float(S_BACK[-1])
-S_LIFT = 1.95  # in front of this the neck leaves the ground
+S_LIFT = 3.25  # in front of this the neck leaves the ground
 DS = 0.025
 LIPS_SHUT = 4.6  # degrees the jaw closes in the clips: it is modelled a little open
-ROW = 9.0  # degrees round the body from one row of scales to the next
+ROW = 12.0  # degrees round the body from one row of scales to the next
 TONGUE = 4  # vertex kind, next to those of zone6_common
 
-RADIUS = [(-5.2, 0.05), (-4.75, 0.15), (-4.0, 0.29), (-3.0, 0.43), (-1.8, 0.565), (-0.5, 0.635), (0.8, 0.62), (2.0, 0.515), (3.2, 0.385), (4.2, 0.31), (4.85, 0.29)]
-Z_HEAD = 1.72
-HEAD_Y = 4.0  # the Head joint
+RADIUS = [(-10.1, 0.04), (-9.4, 0.1), (-8.0, 0.19), (-6.0, 0.29), (-4.0, 0.37), (-2.0, 0.42), (0.0, 0.435), (2.0, 0.42), (3.5, 0.36), (4.8, 0.285), (5.6, 0.25), (6.15, 0.245)]
+Z_HEAD = 1.55
+BIND = 0.55  # the model is built with this share of its standing bends, so bones never have to turn far from it
+BIND_HEAD_Y = 5.6  # the Head joint in the model
+HEAD_Y = 5.0  # the Head joint when it stands
 SLOT_Z, SLOT_Y = -0.095, 0.2  # the mouth: height and back end, from the Head joint
 
 # Winding track of each gait: heading (radians) alpha * sin(2 pi s / wave), s along the track.
@@ -84,8 +86,8 @@ def on_track(clip, q):
 
 
 def rest_heading(s):
-	"""A gentle S: straight across the middle at the Hips."""
-	return -0.62 * np.cos(TAU * s / 6.6) * smoothstep(-5.6, -3.2, s) - 0.25 * smoothstep(-3.6, -5.2, s)
+	"""Three easy bends, flattening out where the neck lifts."""
+	return -0.98 * np.cos(TAU * s / 6.4) * smoothstep(S_TIP - 0.4, S_TIP + 2.0, s) * (1 - 0.8 * smoothstep(1.2, 3.2, s)) - 0.25 * smoothstep(S_TIP + 1.6, S_TIP, s)
 
 
 class Anaconda(Z.Animal):
@@ -95,14 +97,14 @@ class Anaconda(Z.Animal):
 	LEGS = {}
 	symmetric = False
 	VOXEL = 0.028
-	TRIS = 5000
+	TRIS = 5300
 	MAX_TRIS = 6500
 	TEX_RES = 1024
-	SIZE = ((1.6, 3.1), (8.8, 10.6), (1.8, 2.4))
-	LO, HI = (-1.7, -5.6, -0.06), (1.7, 5.5, 2.35)
+	SIZE = ((1.4, 3.6), (14.0, 17.0), (1.6, 2.2))
+	LO, HI = (-1.9, -10.0, -0.06), (1.9, 7.2, 2.15)
 	START_AIR = 0
-	SNOUT_Y, SNOUT_MAX = HEAD_Y + 0.95, 0.25
-	EYE = dict(r=0.075, sink=0.7, origin=(0.05, HEAD_Y + 0.7, Z_HEAD + 0.03), aim=(0.86, 0.3, 0.42), gaze=(0.88, 0.45, 0.14))
+	SNOUT_Y, SNOUT_MAX = BIND_HEAD_Y + 0.95, 0.25
+	EYE = dict(r=0.075, sink=0.7, origin=(0.05, BIND_HEAD_Y + 0.7, Z_HEAD + 0.03), aim=(0.86, 0.3, 0.42), gaze=(0.88, 0.45, 0.14))
 	LID = dict(open=44, low=-50, close=36, low_close=22, angry=14)
 	HEAD_LOOK = (0, -0.25, -0.12, 1.6)
 
@@ -163,7 +165,7 @@ class Anaconda(Z.Animal):
 		return np.concatenate([ground[:i], c]), np.concatenate([_S[:i], d])
 
 	def rest_curve(self):
-		return self.raise_neck(self.bend(rest_heading(_S)), (0, HEAD_Y, Z_HEAD))
+		return self.raise_neck(self.bend(BIND * rest_heading(_S)), (0, BIND_HEAD_Y, Z_HEAD))
 
 	@staticmethod
 	def joints(pts, s):
@@ -222,12 +224,13 @@ class Anaconda(Z.Animal):
 
 	def parts(self):
 		pts, s = self.rest_pts, self.rest_s
-		q = np.linspace(S_TIP + 0.05, S_HEAD, 72)
+		q = np.linspace(S_TIP + 0.05, S_HEAD, 140)
 		c = np.stack([np.interp(q, s, pts[:, i]) for i in range(3)], 1)
 		self.center = (c, q)
 		rad = radius(q)
 		mids = [-(v + w) / 2 for v, w in zip(-S_BACK[:-1], -S_BACK[1:])][::-1] + list((S_FWD[:-1] + S_FWD[1:]) / 2)
-		cuts = list(S_BACK[1:-1][::-1]) + list(S_FWD[:-1])  # joints between CHAIN[i] and CHAIN[i + 1]
+		# Joints between CHAIN[i] and CHAIN[i + 1], where they really sit: bones cut the corners of the curve.
+		cuts = [float(q[np.argmin(_len(c - j))]) for j in self.rest_joints[1:-1]]
 		assert len(cuts) == len(mids) - 1
 
 		def body_w(P):
@@ -235,7 +238,7 @@ class Anaconda(Z.Animal):
 			w = {}
 			before = np.ones(len(P))
 			for b, cut in zip(CHAIN, cuts):
-				here = smoothstep(cut - 0.31, cut + 0.31, d)
+				here = smoothstep(cut - 0.5, cut + 0.5, d)
 				w[b] = before - here
 				before = here
 			head = 0.5 * smoothstep(S_HEAD - 0.3, S_HEAD, d)
@@ -396,9 +399,9 @@ class Anaconda(Z.Animal):
 			big = 1 - vary + 2 * vary * r1
 			return np.sqrt(((q - i - 0.5 - 0.22 * (r2 - 0.5)) * step / (ls * big)) ** 2 + ((an - mid - 9 * (r2 - 0.5)) / (la * (0.6 + 0.4 * big))) ** 2)
 		on = body * smoothstep(0.02, -0.12, y)
-		back = spots(0.74, 0.5 * sgn, 25, 0.245, 19, 0.2)
-		low = spots(0.52, 0.5 * sgn + 0.25, 86, 0.15, 14, 0.24)
-		speck = spots(0.37, 0.4 * sgn, 112, 0.055, 6, 0.5)
+		back = spots(0.62, 0.5 * sgn, 25, 0.2, 21, 0.2)
+		low = spots(0.44, 0.5 * sgn + 0.25, 86, 0.12, 15, 0.24)
+		speck = spots(0.31, 0.4 * sgn, 112, 0.045, 7, 0.5)
 		col = mix(col, C["back"] * 0.8, 0.35 * smoothstep(1.5, 1.1, back) * on)
 		col = mix(col, C["mark"], 0.94 * smoothstep(1.08, 0.96, back) * on)
 		col = mix(col, C["mark"], 0.9 * smoothstep(1.12, 0.98, low) * on)
@@ -420,11 +423,11 @@ class Anaconda(Z.Animal):
 		crown = smoothstep(0.075, 0.05, ax + 0.03 * (m["mid"] - 0.5) - 0.05 * smoothstep(0.45, 0.0, y)) * smoothstep(0.62, 0.45, y) * smoothstep(-0.35, -0.2, y) * smoothstep(0.02, 0.1, z)
 		col = mix(col, C["mark"], 0.55 * crown)
 		# Scales: grooves, a lighter free edge, each one its own shade. Broad plates under the belly.
-		tail = smoothstep(-5.0, -3.4, s)
+		tail = smoothstep(S_TIP + 0.2, S_TIP + 1.8, s)
 		upper = (1 - under) * (1 - hd * smoothstep(lip + 0.09, lip + 0.07, z))
 		col = col * (1 + upper * (0.17 * (m["luck"] - 0.5) + tail * 0.1 * np.clip(-m["free"], -0.6, 0.6)))[:, None]
 		col = col * (1 - C.get("groove", 0.3) * upper * (0.35 + 0.65 * tail) * np.where(head, 0.6, 1.0) * smoothstep(0.17, 0.03, m["edge"]))[:, None]
-		plate = np.abs((s / 0.15) % 1.0 - 0.5)
+		plate = np.abs((s / 0.13) % 1.0 - 0.5)
 		col = col * (1 - 0.22 * under * smoothstep(0.4, 0.48, plate))[:, None]
 		# Lip scales: short upright seams above and below the mouth.
 		seam = np.abs((y / 0.085) % 1.0 - 0.5)
@@ -486,12 +489,12 @@ class Anaconda(Z.Animal):
 			fast = {"Walk": 0.0, "Run": 0.6, "Flee": 1.0}[clip]
 			g = self.lay(x, y)
 			tongue = max(flick(0.2, 0.06), flick(0.62, 0.06)) if clip == "Walk" else 0
-			head = (0.1 * np.interp(S_LIFT, _S, x), HEAD_Y - 0.5 - 0.1 * fast, Z_HEAD - 0.02 - 0.42 * fast + 0.03 * s(2))
+			head = (0.1 * np.interp(S_LIFT, _S, x), HEAD_Y + 0.05 * fast, Z_HEAD - 0.02 - 0.42 * fast + 0.03 * s(2))
 			return g, dict(head=head, start=6 * fast), (3 * s(1, 0.1), -2 + 1.5 * s(2), 2 * s(1, 0.3)), -3 - 9 * (clip == "Flee"), tongue, s(6) * tongue
 		if clip == "Idle":
 			h = rest_heading(_S)
 			w = s(1)
-			h = h + 0.05 * w * smoothstep(-1, 2, _S) + 0.3 * s(2) * smoothstep(-3.6, -5.2, _S) * (0.4 + 0.6 * pulse(t, 0.5, 0.45))
+			h = h + 0.05 * w * smoothstep(0, 3.3, _S) + 0.3 * s(2) * smoothstep(S_TIP + 1.6, S_TIP, _S) * (0.4 + 0.6 * pulse(t, 0.5, 0.45))
 			br = 0.018 * (1 - math.cos(TAU * 3 * t)) * np.exp(-((_S + 0.2) / 1.5) ** 2)
 			out = max(flick(0.14), flick(0.22), flick(0.62), flick(0.7))
 			return self.bend(h, br), dict(head=(0.22 * w, HEAD_Y + 0.06 * s(2), Z_HEAD + 0.06 * s(2, 0.0))), (9 * s(1, 0.0), 2.5 * s(2), 0), -2 * out, out, 24 * s(12) * out
@@ -499,7 +502,7 @@ class Anaconda(Z.Animal):
 			taste = max(flick(0.1, 0.035), flick(0.18, 0.035), flick(0.26, 0.035))
 			gulp = max(flick(0.44, 0.05), flick(0.58, 0.05), flick(0.72, 0.05))
 			swallow = pulse(t, 0.87, 0.12)
-			h = rest_heading(_S) + 0.04 * s(1) * smoothstep(0, 2, _S)
+			h = rest_heading(_S) + 0.04 * s(1) * smoothstep(0, 3.3, _S)
 			br = 0.02 * (1 + s(3)) * np.exp(-((_S + 0.2) / 1.5) ** 2)
 			head = (0.25 * s(1), HEAD_Y + 0.05 + 0.12 * gulp - 0.5 * swallow, 0.44 + 0.06 * gulp + 0.42 * swallow)
 			return self.bend(h, br), dict(head=head, start=32, pitch=-30 + 34 * swallow, yaw=10 * s(1)), (13 * s(1), -9 + 4 * gulp + 18 * swallow, 0), -13 * gulp - 4 * taste, taste, 24 * s(24) * taste
@@ -507,21 +510,21 @@ class Anaconda(Z.Animal):
 			# Snatches the head back over an S-bent neck, holds, strikes, and settles.
 			coil = q((0, 0), (4, 0.75), (8, 1), (12, 1.04), (14, 0.2), (16, -0.55), (19, -0.4), (25, 0.12), (29, 0.03), (33, 0))
 			back, out = max(coil, 0), max(-coil, 0)
-			h = rest_heading(_S) * (1 + 0.45 * back - 1.0 * out) + 0.35 * back * np.sin(TAU * _S / 5) * smoothstep(-5, 0, _S)
-			lift = 0.25 * back * smoothstep(-3.6, -5.2, _S) * (0.6 + 0.4 * math.sin(f * 2.2))
-			head = (0, HEAD_Y - 1.75 * back + 1.5 * out, Z_HEAD + 0.38 * back - 0.55 * out)
+			h = rest_heading(_S) * (1 + 0.45 * back - 1.0 * out) + 0.35 * back * np.sin(TAU * _S / 5) * smoothstep(S_TIP, 0, _S)
+			lift = 0.25 * back * smoothstep(S_TIP + 1.6, S_TIP, _S) * (0.6 + 0.4 * math.sin(f * 2.2))
+			head = (0, HEAD_Y - 1.15 * back + 1.5 * out, Z_HEAD + 0.38 * back - 0.55 * out)
 			jaw = q((0, 0), (3, -6), (9, -14), (13, -34), (16, -44), (18, -30), (21, -6), (24, -12), (28, -2), (33, 0))
 			tongue = q((0, 0), (20, 0), (23, 1), (26, 0.1), (28, 0.8), (31, 0), (33, 0))
 			return self.bend(h, lift, (0, 0.35 * out - 0.1 * back)), dict(head=head, start=20 * back), (0, 4 * back + q((0, 0), (12, 0), (16, 14), (20, -6), (26, 0), (33, 0)), 0), jaw, max(tongue, 0), 20 * math.sin(f * 2) * max(tongue, 0)
 		if clip == "Struggle":
-			k = smoothstep(2.4, -2.0, _S)
-			h = 0.95 * np.sin(TAU * (_S / 6.2 + 2 * t)) * (0.55 + 0.45 * k) * smoothstep(3.2, 1.0, _S)
-			lift = 0.75 * smoothstep(-2.6, -5.2, _S) * (1 + s(2, 0.2)) + 0.32 * np.exp(-((_S + 0.3) / 0.9) ** 2) * (1 + s(2, 0.7))
+			k = smoothstep(3.7, -2.0, _S)
+			h = 0.95 * np.sin(TAU * (_S / 6.2 + 2 * t)) * (0.55 + 0.45 * k) * smoothstep(4.5, 2.3, _S)
+			lift = 0.75 * smoothstep(S_TIP + 3.2, S_TIP, _S) * (1 + s(2, 0.2)) + 0.32 * np.exp(-((_S + 0.3) / 0.9) ** 2) * (1 + s(2, 0.7))
 			head = (0.75 * s(1), HEAD_Y - 0.75 + 0.35 * s(2, 0.3), Z_HEAD + 0.1 + 0.4 * s(2, 0.05))
 			return self.bend(h, lift), dict(head=head, start=25, pitch=8 * s(2, 0.2)), (26 * s(1, 0.12), 14 * s(2, 0.3), -16 * s(1, 0.2)), -22 - 9 * s(3), 0.55 + 0.35 * s(2, 0.1), 22 * s(4)
 		if clip == "Exhausted":
 			br = 0.5 - 0.5 * math.cos(TAU * 4 * t)
-			h = rest_heading(_S) * 1.25 + 0.03 * s(1) * smoothstep(0, 2, _S)
+			h = rest_heading(_S) * 1.12 + 0.03 * s(1) * smoothstep(0, 3.3, _S)
 			lift = 0.055 * br * np.exp(-((_S + 0.1) / 1.7) ** 2)
 			head = (-0.3, HEAD_Y + 0.25 + 0.02 * s(1), 0.4 + 0.05 * br)
 			return self.bend(h, lift), dict(head=head, start=10 + 3 * br, pitch=-6, yaw=8), (8 + 2 * s(1), -2 + 2.5 * br, 7), -9 - 5 * br, 0.8 + 0.1 * br, 6 * s(1)
@@ -562,7 +565,7 @@ class Anaconda(Z.Animal):
 	# -- checks and pictures --
 	def motion_checks(self, arm, ob, errors):
 		super().motion_checks(arm, ob, errors)
-		low = [b for b, _ in BACK] + ["Hips", "Spine", "Spine2", "Chest"]  # joints on the ground
+		low = [b for b, _ in BACK] + ["Hips", "Spine", "Spine2", "Spine3", "Spine4", "Chest"]  # joints on the ground
 		for clip, g in self.speeds().items():
 			assign(arm, find_action(clip))
 			v = Z.ground_speed(g, self.CLIPS[clip]) / FPS
@@ -580,17 +583,18 @@ class Anaconda(Z.Animal):
 	def view(self, name):
 		if os.environ.get("Z6_TOP") and name == "side":
 			name = "top"
-		c = (0, 0.1, 0.5)
+		c = (0, -1.3, 0.5)
 		d = Z.unit(dict(side=(1, 0.05, 0.42), q=(0.75, 0.72, 0.42), front=(0.05, 1, 0.16), top=(0.3, 0.0, 1), back=(0.6, -0.75, 0.4))[name])
-		return Z.camera(tuple(np.array(c) + d * 14.0), c, lens=42)
+		return Z.camera(tuple(np.array(c) + d * 19.0), c, lens=42)
 
 	def previews(self):
 		super().previews()
 		# The shared lineup is laid out for upright animals: this one is long and low.
 		Z.render_setup((1600, 640), 16)
 		for i, v in enumerate(self.VARIANTS):
-			self.load(os.path.join(Z.OUT_ANIMALS, f"{self.SPECIES}_{v}.glb"), ((i - 1.5) * 5.8 - 0.4, 0, 0), -152)
-		Z.camera((0, -30, 14), (0, -0.6, 0.3), lens=46)
+			arm, acts = self.load(os.path.join(Z.OUT_ANIMALS, f"{self.SPECIES}_{v}.glb"), ((i - 1.5) * 6.6 - 0.4, 0, 0), -148)
+			Z.pose_at(arm, acts["Idle"], 0)
+		Z.camera((0, -34, 17), (0, 0.4, 0.3), lens=43)
 		Z.render(os.path.join(Z.OUT_PREV, "anaconda_lineup.png"))
 
 
