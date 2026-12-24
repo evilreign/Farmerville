@@ -55,6 +55,40 @@ def sd_hoof(P, cx, cy, h, rb, rt, rr):
 	return np.hypot(np.maximum(dxy, 0), np.maximum(dz, 0)) + np.minimum(np.maximum(dxy, dz), 0) - rr
 
 
+def noise(Q, seed=0):
+	"""Smooth value noise, -1..1, one bump per unit of Q."""
+	i = np.floor(Q).astype(np.int64)
+	f = Q - i
+	f = f * f * (3 - 2 * f)
+	out = np.zeros(len(Q))
+	for c in np.ndindex(2, 2, 2):
+		k = i + np.array(c)
+		h = (k[:, 0] * 73856093) ^ (k[:, 1] * 19349663) ^ (k[:, 2] * 83492791) ^ (seed * 2654435761)
+		h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+		h = ((h ^ (h >> 16)) & 0xFFFF) / 65535.0
+		out += h * np.prod(np.where(c, f, 1 - f), axis=1)
+	return 2 * out - 1
+
+
+def leaf(P, a, R, L, prof):
+	"""An ear in its own frame: (across, forwards, share of the length) of each point, half width and half depth there."""
+	q = (P - a) @ R
+	t = q[:, 2] / L
+	w, h = (np.interp(t, prof[0], v) for v in prof[1:])
+	return q[:, 0], q[:, 1], t, w, h
+
+
+def sd_leaf(P, a, R, L, prof, cup=0.74):
+	"""A cupped ear: a leaf of the given half widths and depths, hollowed from the front."""
+	x, y, t, w, h = leaf(P, a, R, L, prof)
+	d = (np.sqrt((x / w) ** 2 + (y / h) ** 2) - 1) * np.minimum(w, h)
+	d = np.maximum(d, np.maximum(-0.16 - t, t - 1) * L)  # the root is sunk into the head
+	hollow = np.clip(np.minimum((t - 0.16) / 0.2, (0.97 - t) / 0.2), 0.02, 1)
+	cw, ch = w * cup * np.sqrt(hollow), h * 1.05 * hollow
+	c = (np.sqrt((x / cw) ** 2 + ((y - h) / ch) ** 2) - 1) * np.minimum(cw, ch)
+	return np.maximum(d, -c)
+
+
 class Hoofed(Zone8Animal):
 	K = 3.0
 	CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 33, "Flee": 12, "Struggle": 24, "Exhausted": 72}
@@ -139,7 +173,7 @@ class Hoofed(Zone8Animal):
 		return {"Chest": 1 - w, "Neck": w - h, "Head": h}
 
 	def limbs(self, add, R):
-		"""Legs from the elbow and stifle down. R: radii of forearm, knee, cannon, fetlock, pastern."""
+		"""Legs from the elbow and stifle down. R: radii of forearm (top, above the knee), gaskin, knee, cannon, fetlock."""
 		cone = lambda a, b, r1, r2: lambda P: sd_roundcone(P, a, b, r1, r2)
 		ell = lambda c, r, rot=None: lambda P: sd_ellipsoid(P, c, r, rot)
 		hh, hb, ht = self.HOOF
@@ -155,13 +189,13 @@ class Hoofed(Zone8Animal):
 					wu, wh = smoothstep(jz - 0.07, jz + 0.07, z), smoothstep(fz + 0.05, fz - 0.05, z)
 					return {up: wu, ho: wh, lo: 1 - wu - wh}
 				if fb == "F":
-					add("forearm", cone((x, ty + 0.005, tz - 0.2), (x, jy, jz + 0.04), R["arm"], R["knee"] * 0.92), 0.06, along, "leg")
+					add("forearm", cone((x, ty + 0.005, tz - 0.2), (x, jy, jz + 0.06), R["arm"], R["wrist"]), 0.06, along, "leg")
 					add("knee", ell((x, jy + 0.006, jz), (R["knee"], R["knee"] * 1.12, R["knee"] * 1.25)), 0.04, along, "leg")
 					add("cannon", cone((x, jy - 0.002, jz - 0.03), (x, fy, fz + 0.02), R["cannon"] * 1.05, R["cannon"]), 0.04, along, "leg")
 				else:
-					add("gaskin", cone((x, ty - 0.02, tz - 0.27), (x, jy + 0.02, jz + 0.04), R["thigh"], R["knee"]), 0.07, along, "leg")
-					add("hock", ell((x, jy, jz), (R["knee"] * 1.02, R["knee"] * 1.3, R["knee"] * 1.3)), 0.04, along, "leg")
-					add("point", ell((x, jy - 0.046, jz + 0.045), (R["knee"] * 0.6, R["knee"] * 0.6, R["knee"] * 0.85)), 0.05, along, "leg")
+					add("gaskin", cone((x, ty - 0.02, tz - 0.27), (x, jy + 0.02, jz + 0.05), R["thigh"], R["wrist"] * 1.2), 0.07, along, "leg")
+					add("hock", ell((x, jy, jz), (R["knee"] * 1.0, R["knee"] * 1.2, R["knee"] * 1.3)), 0.04, along, "leg")
+					add("point", ell((x, jy - 0.038, jz + 0.05), (R["knee"] * 0.55, R["knee"] * 0.6, R["knee"] * 1.0)), 0.06, along, "leg")
 					add("cannon", cone((x, jy + 0.003, jz - 0.03), (x, fy, fz + 0.02), R["cannon"] * 1.08, R["cannon"]), 0.04, along, "leg")
 				add("fetlock", ell((x, fy, fz), (R["fet"], R["fet"] * 1.1, R["fet"])), 0.035, along, "leg")
 				add("pastern", cone((x, fy + 0.006, fz - 0.02), (x, g - 0.008, hh * 0.85), R["fet"] * 0.86, ht * 0.95), 0.03, const_w(**{ho: 1}), "leg")
@@ -189,20 +223,31 @@ class Hoofed(Zone8Animal):
 		nz = N[:, 2]
 		return col * (0.95 + 0.06 * smoothstep(-0.2, 0.9, nz) - 0.09 * smoothstep(0.0, -0.9, nz))[:, None]
 
-	def paint_ears(self, col, P, N, region, back, inner, tip):
-		m = region == "ear"
-		c = np.tile(back, (len(P), 1))
+	def paint_ears(self, col, P, N, region, back, inner, tip, line, rim=0.0, lines=0.0):
+		"""Dark tip and (rim) edges; inside a shaded hollow, with (lines) soft dark lines running up it."""
 		for sx in SIDES.values():
 			a, b, R = self.ear(sx)
-			mine = m & (P[:, 0] * sx > 0)
-			s = (P - a) @ (b - a) / ((b - a) @ (b - a))
-			side = _len(((P - a) @ R)[:, :1]) / (0.3 * self.EAR["length"])
-			ins = smoothstep(0.25, 0.6, N @ R[:, 1]) * smoothstep(0.16, 0.34, s) * smoothstep(1.0, 0.45, side)
-			cc = mix(np.tile(back, (len(P), 1)), tip, smoothstep(0.7, 0.86, s))
-			cc = mix(cc, inner, ins)
-			w = smoothstep(-0.05, 0.12, s)
-			c[mine] = mix(col, cc, w)[mine]
-		return np.where(m[:, None], c, col)
+			x, y, t, w, h = leaf(P, a, R, self.EAR["length"], self.EAR["prof"])
+			rho = np.abs(x) / w
+			front = smoothstep(-0.05, 0.35, N @ R[:, 1])
+			ins = smoothstep(0.95, 0.72, rho) * front * smoothstep(0.12, 0.3, t) * smoothstep(0.97, 0.86, t)
+			c = mix(np.tile(back, (len(P), 1)), tip, smoothstep(0.7, 0.9, t))
+			c = mix(c, tip, rim * smoothstep(0.55, 0.85, rho) * smoothstep(0.15, 0.4, t))
+			fill = mix(np.tile(inner, (len(P), 1)), line, np.clip(0.85 * smoothstep(0.62, 0.15, t) + 0.35 * smoothstep(0.75, 0.2, rho) * smoothstep(0.95, 0.6, t), 0, 0.9))
+			for k in (-0.42, 0.0, 0.42):
+				fill = mix(fill, line, lines * smoothstep(0.17, 0.04, np.abs(x / w - k * (1.15 - 0.5 * t))) * smoothstep(0.2, 0.4, t) * smoothstep(0.88, 0.62, t))
+			c = mix(c, fill, ins)
+			mine = (region == "ear") & (P[:, 0] * sx > 0)
+			col[mine] = mix(col, c, smoothstep(-0.05, 0.1, t))[mine]
+		return col
+
+	def fur(self, P, leg, size=1.0):
+		"""Soft brush strokes lying along the coat, -1..1: back and down the body, down the legs."""
+		x, y, z = P.T
+		run, side = y * 0.94 + z * 0.34, z * 0.94 - y * 0.34
+		body = 0.6 * noise(np.stack([run * 7, side * 30, x * 30], 1) / size) + 0.4 * noise(np.stack([run * 14, side * 60, x * 60], 1) / size, 1)
+		legs = noise(np.stack([x * 38, y * 38, z * 8], 1) / size, 2)
+		return body * (1 - leg) + legs * leg
 
 	def paint_muzzle(self, col, P, dark, line, nostril=(0.565, 0.0, 0.06), size=0.02, mouth=(0.47, -0.1)):
 		"""Nostrils and the mouth line, in the head frame."""
@@ -301,16 +346,9 @@ class Hoofed(Zone8Animal):
 	ACTION = (("Startle", (3, 7, 11, 16, 22), "air"), ("Flee", (0, 2, 5, 7, 9), "side"), ("Struggle", (3, 7, 12, 16, 20), "q"), ("Exhausted", (0, 9, 18, 36, 54), "q"))
 
 	def load(self, path, loc, yaw):
-		if yaw == -52:  # the line-up: faces turned to the camera, each animal centred on its place
-			yaw, loc = -122, (loc[0] - 0.7 * (self.HEAD0[0] + 0.4 + self.TAIL[2][0]) * self.K, *loc[1:])
+		if yaw == -122:  # the line-up: each animal centred on its place
+			loc = (loc[0] - 0.7 * (self.HEAD0[0] + 0.4 + self.TAIL[2][0]) * self.K, *loc[1:])
 		return super().load(path, loc, yaw)
-
-	def sheet(self, shots, w, h, cols, out, poser):
-		def stand_first(clip, f):
-			if clip == "Squint":  # it keys the lids alone: the body has to come from another clip
-				poser("Idle", 0)
-			poser(clip, f)
-		super().sheet(shots, w, h, cols, out, stand_first)
 
 	def view(self, name):
 		lo, hi = np.array(self.LO), np.array(self.HI)
@@ -500,7 +538,8 @@ class Zebra(Hoofed):
 	LO, HI = (-1.1, -4.2, -0.07), (1.1, 5.4, 6.6)
 	HEAD0, HEAD_ANG, HS = (1.12, 1.72), -48.0, 1.06
 	NECK_BASE, POLL = (0.62, 1.2), (1.05, 1.74)
-	EAR = dict(at=(-0.03, 0.1, 0.07), axis=(0.3, 0.05, 1.0), length=0.225, turn=0.35)
+	EAR = dict(at=(-0.03, 0.1, 0.07), axis=(0.3, 0.05, 1.0), length=0.25, turn=0.35,
+		prof=((-0.16, 0, 0.18, 0.5, 0.78, 0.93, 1), (0.016, 0.036, 0.046, 0.068, 0.06, 0.038, 0.018), (0.016, 0.034, 0.038, 0.038, 0.03, 0.024, 0.016)))
 	TAIL = ((-0.72, 1.34), (-0.85, 1.2), (-0.905, 0.92), (-0.905, 0.5))
 	SNOUT_Y, SNOUT_MAX = 4.4, 0.35
 	START_AIR = 0.0
@@ -520,7 +559,7 @@ class Zebra(Hoofed):
 	def __init__(self, voxel_scale=1.0):
 		a = math.radians(self.HEAD_ANG)
 		o = np.array([0.02, self.HEAD0[0] + self.HS * (math.cos(a) * 0.185 - math.sin(a) * 0.035), self.HEAD0[1] + self.HS * (math.sin(a) * 0.185 + math.cos(a) * 0.035)])
-		self.EYE = dict(r=0.165, sink=0.62, origin=tuple(o * self.K), aim=(1, 0.12, 0.1), gaze=(0.92, 0.34, 0.12))
+		self.EYE = dict(r=0.145, sink=0.62, origin=tuple(o * self.K), aim=(1, 0.12, 0.1), gaze=(0.92, 0.34, 0.12))
 		super().__init__(voxel_scale)
 
 	def shape(self, add):
@@ -544,19 +583,25 @@ class Zebra(Hoofed):
 		add("neck1", ell((0, 0.6, 1.32), (0.215, 0.31, 0.3), rot_x(44)), 0.12, NW, "body")
 		add("neck2", ell((0, 0.81, 1.51), (0.172, 0.29, 0.228), rot_x(50)), 0.11, NW, "body")
 		add("neck3", ell((0, 0.96, 1.655), (0.13, 0.22, 0.165), rot_x(50)), 0.09, NW, "body")
-		# A short upright brush of a mane from the withers over the poll to the forehead.
+		# A short upright brush of a mane from the withers over the poll to the forehead, its tufts not quite level.
 		pts = self.mane()
-		rad = 0.082 * np.array([0.35, 0.72, 0.95, 1.05, 1.1, 1.1, 1.08, 1.0, 0.85, 0.55])
+		n = 58
+		at = np.linspace(0, len(pts) - 1, n)
+		fine = np.stack([np.interp(at, np.arange(len(pts)), pts[:, i]) for i in range(3)], 1)
+		rad = np.interp(at, np.arange(len(pts)), 0.082 * np.array([0.35, 0.72, 0.95, 1.05, 1.1, 1.1, 1.08, 1.0, 0.85, 0.55]))
+		tuft = 0.009 * np.sin(np.arange(n) * TAU / 5) * np.minimum(1, np.arange(n) / 9) + 0.004 * np.sin(np.arange(n) * 2.9)
+		d = np.gradient(fine, axis=0)
+		rad += tuft
+		fine += tuft[:, None] * np.cross((1, 0, 0), d / _len(d)[:, None])  # only the upper edge moves
 
 		def brush(P):
-			return sd_polyline(P * np.array([2.3, 1, 1]), pts, rad)[0] / 1.9
-		add("mane", brush, 0.02, NW, "mane")
+			return sd_polyline(P * np.array([2.3, 1, 1]), fine, rad)[0] / 1.9
+		add("mane", brush, 0.035, NW, "mane")
 		self.shape_head(add, ell, hp, hs, HR)
-		for s, sx in SIDES.items():  # rounded ears, wider in the middle
+		for s, sx in SIDES.items():
 			a, b, R = self.ear(sx)
-			add("ear0", lambda P, a=a, b=b: sd_roundcone(P, a, a + (b - a) * 0.4, 0.042, 0.045), 0.03, {"Ear" + s: 1}, "ear")
-			add("ear1", ell(a + (b - a) * 0.55, (0.068, 0.034, 0.125), R), 0.03, {"Ear" + s: 1}, "ear")
-		self.limbs(add, dict(arm=0.092, thigh=0.118, knee=0.061, cannon=0.053, fet=0.06))
+			add("ear", lambda P, a=a, R=R: sd_leaf(P, a, R, self.EAR["length"], self.EAR["prof"]), 0.03, {"Ear" + s: 1}, "ear")
+		self.limbs(add, dict(arm=0.094, wrist=0.053, thigh=0.12, knee=0.064, cannon=0.049, fet=0.06))
 		t = [(0, *p) for p in self.TAIL]
 		add("tail1", lambda P: sd_roundcone(P, t[0], t[1], 0.052, 0.042), 0.05, lambda P: (lambda w: {"Tail1": w, "Hips": 1 - w})(ramp(-P[:, 1], 0.72, 0.8)), "tail")
 		add("tail2", lambda P: sd_roundcone(P, t[1], t[2], 0.042, 0.034), 0.03, {"Tail2": 1}, "tail")
@@ -672,34 +717,46 @@ class Zebra(Hoofed):
 			width -= 0.55 * smoothstep(0.17, 0.03, np.hypot(y - self.F[0], z - self.F[1]))
 		e = np.where(head, 0.16, 0.1)
 		s = smoothstep(-e, e, m - (1 - width))
+		belly = body * smoothstep(0.97, 0.83, z) * smoothstep(0.5, 0.36, y) * smoothstep(-0.45, -0.3, y)
+		if not dark:  # and fading out on it
+			s *= 1 - 0.9 * belly
 		if dark:
 			s = np.maximum(s, 0.92 * body * smoothstep(1.02, 0.86, z) * smoothstep(-0.1, -0.7, N[:, 2]))
 		col = np.tile(C["coat"], (len(P), 1))
 		col = mix(col, C["coat"] * np.array([0.95, 0.92, 0.88]), 0.7 * smoothstep(1.2, 0.85, z) * body)
-		col = mix(col, C["mark"], s)
+		# The white is not flat: warm on the back and rump, with a faint brown shadow stripe between the black ones.
+		warm = C["coat"] * np.array([0.93, 0.85, 0.74])
+		col = mix(col, warm, 0.35 * body * smoothstep(1.1, 1.45, z) + 0.22)
+		shadow = smoothstep(0.2, 0.02, m) * smoothstep(0.5, -0.45, y) * body * smoothstep(0.9, 1.05, z)
+		col = mix(col, mix(warm, C["mark"], 0.32), (0.1 if dark else 0.55) * shadow)
+		fur = self.fur(P, is_leg.astype(float))
+		col = col * (1 + 0.022 * fur)[:, None]
+		col = mix(col, C["mark"] * (1 + 0.09 * fur)[:, None], s)
 		col = self.torso_shade(col, N)
 		# Mane: the neck's stripes carry on up it, with dark tips.
 		pts = self.mane()
 		crest = np.interp(y, pts[:, 1], pts[:, 2])
-		col = mix(col, C["mark"], (region == "mane") * smoothstep(0.02, 0.06, z - crest))
+		hair = noise(np.stack([y * 55, z * 7, np.zeros(len(P))], 1), 5)
+		col = mix(col, C["mark"], (region != "ear") * (y > 0.4) * (x < 0.1) * smoothstep(0.015, 0.06, z - crest + 0.022 * hair))
+		col = np.where((region == "mane")[:, None], col * (1 + 0.1 * hair)[:, None], col)
 		# Tail tassel, muzzle, hooves.
 		col = mix(col, C["mark"], (region == "tail") * smoothstep(0.84, 0.76, z))
 		muz = head * smoothstep(0.385, 0.475, t)
 		col = mix(col, C["nose"] * (1 + 0.12 * smoothstep(0.0, 0.8, N[:, 2]))[:, None], muz)
 		col = self.paint_muzzle(col, P, C["nose"] * 0.42, C["nose"] * 0.45, nostril=(0.55, 0.008, 0.075), size=0.024)
 		eye = np.minimum(*[_len(P - e["c"] / self.K) for e in self.eyes.values()])
-		col = mix(col, mix(C["mark"], C["coat"], 0.18), smoothstep(0.071, 0.062, eye))
-		col = self.paint_ears(col, P, N, region, C["coat"], C["inner"], C["mark"])
+		col = mix(col, mix(C["mark"], C["coat"], 0.1), smoothstep(0.066, 0.055, eye))
+		col = self.paint_ears(col, P, N, region, C["coat"], C["inner"], C["mark"], mix(C["mark"], C["inner"] * np.array([0.7, 0.52, 0.45]), 0.45), rim=0.85, lines=0.2)
 		for sx in SIDES.values():  # a dark band across the back of each ear
 			a, b, R = self.ear(sx)
 			q = (P - a) @ (b - a) / ((b - a) @ (b - a))
-			col = mix(col, C["mark"], (region == "ear") * (P[:, 0] * sx > 0) * smoothstep(0.13, 0.07, np.abs(q - 0.36)) * smoothstep(0.1, -0.2, N @ R[:, 1]))
+			col = mix(col, C["mark"], (region == "ear") * (P[:, 0] * sx > 0) * smoothstep(0.13, 0.07, np.abs(q - 0.42)) * smoothstep(0.1, -0.2, N @ R[:, 1]))
 		# The forelock, and a dark collar where the ears grow out of it.
 		crown = smoothstep(0.03, -0.01, np.minimum(_len(P - pts[-1]) - 0.085, _len(P - pts[-2]) - 0.1)) * (region != "ear")
 		for sx in SIDES.values():
 			a, b, _ = self.ear(sx)
 			q = (P - a) @ (b - a) / ((b - a) @ (b - a))
-			crown = np.maximum(crown, np.where(region == "ear", smoothstep(0.3, 0.16, q) * (P[:, 0] * sx > 0), smoothstep(0.1, 0.07, _len(P - a))))
+			crown = np.maximum(crown, np.where(region == "ear", smoothstep(0.24, 0.1, q) * (P[:, 0] * sx > 0), smoothstep(0.1, 0.07, _len(P - a))))
 		col = mix(col, C["mark"], crown)
 		return self.paint_hooves(col, z, is_leg, C["hoof"])
 
@@ -763,7 +820,8 @@ class Gazelle(Hoofed):
 	BACK = dict(top=(-0.43, 1.2), joint=(-0.67, 0.6), foot=(-0.655, 0.165), ground=-0.62)
 	HOOF = (0.1, 0.066, 0.05)
 	TAIL = ((-0.7, 1.36), (-0.785, 1.27), (-0.82, 1.15), (-0.825, 0.99))
-	EAR = dict(at=(-0.075, 0.035, 0.1), axis=(0.95, -0.28, 0.75), length=0.36, turn=0.5)
+	EAR = dict(at=(-0.075, 0.03, 0.075), axis=(0.8, -0.34, 0.95), length=0.37, turn=0.5,
+		prof=((-0.16, 0, 0.14, 0.42, 0.68, 0.88, 1), (0.014, 0.028, 0.036, 0.056, 0.046, 0.024, 0.01), (0.014, 0.027, 0.031, 0.033, 0.028, 0.02, 0.011)))
 	SNOUT_Y, SNOUT_MAX = 2.65, 0.3
 	START_AIR = 1.0
 	NOD = 1.3
@@ -785,20 +843,20 @@ class Gazelle(Hoofed):
 	def __init__(self, voxel_scale=1.0):
 		a = math.radians(self.HEAD_ANG)
 		o = np.array([0.02, self.HEAD0[0] + self.HS * (math.cos(a) * 0.15 - math.sin(a) * 0.04), self.HEAD0[1] + self.HS * (math.sin(a) * 0.15 + math.cos(a) * 0.04)])
-		self.EYE = dict(r=0.13, sink=0.55, origin=tuple(o * self.K), aim=(1, 0.14, 0.1), gaze=(0.9, 0.38, 0.1))
+		self.EYE = dict(r=0.086, sink=0.62, origin=tuple(o * self.K), aim=(1, 0.14, 0.1), gaze=(0.9, 0.38, 0.1))
 		super().__init__(voxel_scale)
 
 	def horn(self, sx):
 		"""Points and radii of a lyre horn: up and back, bowing out, the tips turning up again."""
-		p = [(0.045, 0.0), (0.058, 0.09), (0.078, 0.18), (0.1, 0.27), (0.115, 0.36), (0.118, 0.44), (0.112, 0.52)]
-		y = [0.0, -0.022, -0.06, -0.107, -0.152, -0.185, -0.203]
-		b = self.hp(0.05, 0.085)
+		p = [(0.04, -0.02), (0.05, 0.08), (0.072, 0.18), (0.1, 0.275), (0.12, 0.37), (0.122, 0.46), (0.108, 0.545)]
+		y = [0.008, -0.004, -0.045, -0.105, -0.158, -0.183, -0.172]
+		b = self.hp(0.05, 0.075)
 		n = 26
 		i = np.linspace(0, len(p) - 1, n)
 		at = lambda q: np.array([spline(v, list(enumerate(q))) for v in i])
 		X, Z, Y = at([q[0] for q in p]), at([q[1] for q in p]), at(y)
 		s = np.linspace(0, 1, n)
-		r = (0.042 - 0.027 * s ** 1.4)
+		r = 0.046 - 0.032 * s ** 1.15
 		return np.stack([sx * X, b[1] + Y, b[2] + Z], 1), r
 
 	def shape(self, add):
@@ -806,55 +864,52 @@ class Gazelle(Hoofed):
 		hp, HR = self.hp, self.HR
 		hs = lambda *r: tuple(np.array(r) * self.HS)
 		T, NW, H, J = self.torso_w, self.neck_w, {"Head": 1}, {"Jaw": 1}
-		add("barrel", ell((0, -0.06, 1.237), (0.215, 0.52, 0.255), rot_x(-4)), 0, T, "body")
-		add("belly", ell((0, 0.08, 1.1), (0.18, 0.36, 0.17), rot_x(-6)), 0.1, T, "body")
-		add("forehand", ell((0, 0.3, 1.22), (0.19, 0.25, 0.265)), 0.1, T, "body")
-		add("breast", ell((0, 0.45, 1.17), (0.15, 0.12, 0.17)), 0.09, T, "body")
-		add("withers", ell((0, 0.24, 1.42), (0.1, 0.22, 0.085), rot_x(-4)), 0.09, T, "body")
-		add("croup", ell((0, -0.4, 1.28), (0.21, 0.3, 0.21)), 0.1, T, "body")
-		add("buttocks", ell((0, -0.58, 1.2), (0.175, 0.14, 0.2)), 0.08, T, "body")
+		add("barrel", ell((0, -0.08, 1.262), (0.2, 0.5, 0.215), rot_x(-3)), 0, T, "body")
+		add("ribs", ell((0, 0.16, 1.18), (0.185, 0.33, 0.235), rot_x(-9)), 0.1, T, "body")
+		add("forehand", ell((0, 0.31, 1.21), (0.178, 0.24, 0.265)), 0.09, T, "body")
+		add("breast", ell((0, 0.455, 1.16), (0.135, 0.12, 0.165)), 0.09, T, "body")
+		add("withers", ell((0, 0.2, 1.425), (0.09, 0.27, 0.085), rot_x(4)), 0.1, T, "body")
+		add("croup", ell((0, -0.4, 1.285), (0.188, 0.31, 0.19), rot_x(-3)), 0.1, T, "body")
+		add("buttocks", ell((0, -0.58, 1.22), (0.165, 0.135, 0.19)), 0.08, T, "body")
 		for s, sx in SIDES.items():
 			fl, bl = f"LegF{s}_Upper", f"LegB{s}_Upper"
-			add("shoulder", ell((sx * 0.125, 0.385, 1.23), (0.08, 0.135, 0.235), rot_x(24)), 0.07, {"Chest": 0.75, fl: 0.25}, "body")
-			add("elbow", ell((sx * 0.122, 0.395, 1.02), (0.082, 0.115, 0.14), rot_x(-10)), 0.06, {"Chest": 0.45, fl: 0.55}, "body")
-			add("quarter", ell((sx * 0.122, -0.44, 1.14), (0.118, 0.235, 0.27), rot_x(8)), 0.07, {"Hips": 0.55, bl: 0.45}, "body")
-			add("ham", ell((sx * 0.12, -0.565, 1.03), (0.096, 0.115, 0.22), rot_x(-10)), 0.06, {"Hips": 0.35, bl: 0.65}, "body")
-		add("neck1", ell((0, 0.44, 1.37), (0.145, 0.24, 0.2), rot_x(58)), 0.11, NW, "body")
-		add("neck2", ell((0, 0.565, 1.57), (0.112, 0.23, 0.135), rot_x(64)), 0.09, NW, "body")
-		add("neck3", ell((0, 0.67, 1.75), (0.098, 0.16, 0.112), rot_x(62)), 0.07, NW, "body")
-		add("skull", ell(hp(0.03, 0.0), hs(0.112, 0.13, 0.115), HR), 0.06, H, "head")
-		add("forehead", ell(hp(0.13, 0.03), hs(0.106, 0.14, 0.076), HR), 0.06, H, "head")
+			add("shoulder", ell((sx * 0.128, 0.375, 1.225), (0.078, 0.12, 0.235), rot_x(24)), 0.075, {"Chest": 0.75, fl: 0.25}, "body")
+			add("elbow", ell((sx * 0.122, 0.395, 1.02), (0.08, 0.11, 0.14), rot_x(-10)), 0.05, {"Chest": 0.45, fl: 0.55}, "body")
+			add("quarter", ell((sx * 0.122, -0.44, 1.15), (0.118, 0.215, 0.27), rot_x(10)), 0.075, {"Hips": 0.55, bl: 0.45}, "body")
+			add("ham", ell((sx * 0.12, -0.55, 1.02), (0.09, 0.115, 0.22), rot_x(-14)), 0.06, {"Hips": 0.35, bl: 0.65}, "body")
+		add("neck1", ell((0, 0.43, 1.37), (0.125, 0.23, 0.195), rot_x(58)), 0.11, NW, "body")
+		add("neck2", ell((0, 0.56, 1.57), (0.092, 0.23, 0.12), rot_x(66)), 0.09, NW, "body")
+		add("neck3", ell((0, 0.67, 1.75), (0.08, 0.16, 0.096), rot_x(63)), 0.07, NW, "body")
+		add("skull", ell(hp(0.03, 0.005), hs(0.1, 0.125, 0.105), HR), 0.06, H, "head")
+		add("forehead", ell(hp(0.12, 0.025), hs(0.098, 0.13, 0.072), HR), 0.06, H, "head")
 		for sx in (-1, 1):
-			add("jowl", ell(hp(0.11, -0.07, sx * 0.058), hs(0.056, 0.115, 0.095), HR), 0.06, {"Head": 0.8, "Jaw": 0.2}, "head")
-		add("face", ell(hp(0.25, -0.02), hs(0.084, 0.16, 0.09), HR), 0.07, H, "head")
-		add("bridge", ell(hp(0.37, -0.034), hs(0.07, 0.13, 0.075), HR), 0.06, H, "head")
-		add("muzzle", ell(hp(0.47, -0.05), hs(0.072, 0.08, 0.072), HR), 0.05, H, "head")
-		add("chin", ell(hp(0.44, -0.112), hs(0.05, 0.08, 0.036), HR), 0.022, J, "head")
-		add("jaw", ell(hp(0.26, -0.095), hs(0.05, 0.17, 0.042), HR), 0.06, {"Head": 0.5, "Jaw": 0.5}, "head")
-		add("nose", ell(hp(0.53, -0.028), hs(0.04, 0.032, 0.03), HR), 0.02, H, "head")
+			add("jowl", ell(hp(0.12, -0.06, sx * 0.045), hs(0.045, 0.115, 0.082), HR), 0.05, {"Head": 0.8, "Jaw": 0.2}, "head")
+		add("face", ell(hp(0.26, -0.018), hs(0.068, 0.17, 0.073), HR), 0.06, H, "head")
+		add("bridge", ell(hp(0.4, -0.032), hs(0.05, 0.14, 0.055), HR), 0.05, H, "head")
+		add("muzzle", ell(hp(0.52, -0.05), hs(0.053, 0.068, 0.052), HR), 0.04, H, "head")
+		add("chin", ell(hp(0.485, -0.095), hs(0.038, 0.07, 0.028), HR), 0.02, J, "head")
+		add("jaw", ell(hp(0.3, -0.083), hs(0.036, 0.18, 0.034), HR), 0.05, {"Head": 0.5, "Jaw": 0.5}, "head")
+		add("nose", ell(hp(0.56, -0.03), hs(0.035, 0.036, 0.028), HR), 0.025, H, "head")
 		for s, sx in SIDES.items():
 			a, b, R = self.ear(sx)
-			L = self.EAR["length"]
-			add("ear0", lambda P, a=a, b=b: sd_roundcone(P, a, a + (b - a) * 0.3, 0.036, 0.04), 0.03, {"Ear" + s: 1}, "ear")
-			add("ear1", ell(a + (b - a) * 0.5, (0.074, 0.032, L * 0.4), R), 0.03, {"Ear" + s: 1}, "ear")
-			add("ear2", lambda P, a=a, b=b: sd_roundcone(P, a + (b - a) * 0.6, b, 0.034, 0.015), 0.04, {"Ear" + s: 1}, "ear")
+			add("ear", lambda P, a=a, R=R: sd_leaf(P, a, R, self.EAR["length"], self.EAR["prof"]), 0.03, {"Ear" + s: 1}, "ear")
 			pts, rad = self.horn(sx)
 			add("horn", lambda P, pts=pts, rad=rad: sd_polyline(P, pts, rad, 0.12)[0], 0.012, H, "horn")
-		self.limbs(add, dict(arm=0.08, thigh=0.1, knee=0.062, cannon=0.05, fet=0.058))
+		self.limbs(add, dict(arm=0.08, wrist=0.046, thigh=0.096, knee=0.053, cannon=0.043, fet=0.053))
 		t = [(0, *p) for p in self.TAIL]
 		add("tail1", lambda P: sd_roundcone(P, t[0], t[1], 0.045, 0.04), 0.04, lambda P: (lambda w: {"Tail1": w, "Hips": 1 - w})(ramp(-P[:, 1], 0.69, 0.76)), "tail")
 		add("tail2", lambda P: sd_roundcone(P, t[1], t[2], 0.04, 0.042), 0.03, {"Tail2": 1}, "tail")
 		add("tail3", lambda P: sd_roundcone(P, t[2], (0, -0.825, 1.03), 0.044, 0.03), 0.03, {"Tail3": 1}, "tail")
 
 	COATS = {
-		"Thomson": dict(coat=rgb(220, 142, 74), back=rgb(196, 116, 56), neck=rgb(220, 142, 74), pale=rgb(255, 249, 238), band=rgb(58, 42, 38), face=rgb(66, 44, 38), blaze=rgb(190, 100, 52),
-			tail=rgb(48, 36, 36), horn=rgb(112, 96, 88), ring=rgb(60, 50, 50), hoof=rgb(62, 50, 48), nose=rgb(58, 44, 44), inner=rgb(248, 218, 196), eartip=rgb(92, 58, 44)),
-		"Dama": dict(coat=rgb(252, 248, 240), back=rgb(188, 88, 52), neck=rgb(180, 80, 46), pale=rgb(255, 252, 246), band=None, face=rgb(150, 72, 46), blaze=rgb(253, 249, 242),
-			tail=rgb(150, 72, 46), horn=rgb(108, 94, 90), ring=rgb(58, 50, 52), hoof=rgb(70, 58, 56), nose=rgb(76, 56, 54), inner=rgb(250, 220, 204), eartip=rgb(172, 84, 54)),
-		"Dark": dict(coat=rgb(98, 66, 52), back=rgb(74, 50, 42), neck=rgb(98, 66, 52), pale=rgb(132, 92, 70), band=rgb(48, 34, 34), face=rgb(46, 33, 33), blaze=rgb(226, 206, 182),
-			tail=rgb(38, 29, 30), horn=rgb(92, 80, 80), ring=rgb(48, 41, 45), hoof=rgb(44, 36, 38), nose=rgb(38, 30, 32), inner=rgb(182, 140, 122), eartip=rgb(56, 40, 38)),
-		"Golden": dict(coat=rgb(250, 222, 158), back=rgb(238, 198, 122), neck=rgb(250, 222, 158), pale=rgb(255, 252, 240), band=rgb(206, 146, 84), face=rgb(204, 142, 84), blaze=rgb(240, 196, 124),
-			tail=rgb(184, 126, 76), horn=rgb(176, 146, 114), ring=rgb(134, 106, 84), hoof=rgb(140, 112, 90), nose=rgb(150, 104, 86), inner=rgb(253, 224, 200), eartip=rgb(214, 160, 100)),
+		"Thomson": dict(coat=rgb(214, 142, 80), back=rgb(178, 104, 52), sand=rgb(238, 190, 130), neck=rgb(208, 134, 74), pale=rgb(255, 249, 238), band=rgb(56, 40, 36), face=rgb(66, 44, 38),
+			blaze=rgb(178, 98, 54), tail=rgb(48, 36, 36), horn=rgb(120, 102, 90), ring=rgb(62, 50, 48), hoof=rgb(62, 50, 48), nose=rgb(76, 58, 57), inner=rgb(246, 226, 208), eartip=rgb(92, 58, 44)),
+		"Dama": dict(coat=rgb(252, 247, 238), back=rgb(168, 76, 44), sand=rgb(252, 247, 238), neck=rgb(188, 90, 52), pale=rgb(255, 252, 246), band=None, face=rgb(160, 86, 58),
+			blaze=rgb(253, 249, 242), tail=rgb(150, 72, 46), horn=rgb(112, 97, 92), ring=rgb(60, 51, 52), hoof=rgb(70, 58, 56), nose=rgb(76, 56, 54), inner=rgb(248, 224, 208), eartip=rgb(172, 84, 54)),
+		"Dark": dict(coat=rgb(126, 76, 48), back=rgb(90, 52, 34), sand=rgb(152, 98, 64), neck=rgb(116, 70, 45), pale=rgb(178, 128, 92), band=rgb(48, 32, 30), face=rgb(48, 33, 32),
+			blaze=rgb(222, 198, 170), tail=rgb(42, 30, 30), horn=rgb(104, 88, 84), ring=rgb(52, 43, 45), hoof=rgb(46, 37, 38), nose=rgb(40, 31, 32), inner=rgb(196, 156, 132), eartip=rgb(56, 38, 34)),
+		"Golden": dict(coat=rgb(236, 176, 98), back=rgb(206, 136, 62), sand=rgb(250, 212, 148), neck=rgb(232, 168, 92), pale=rgb(255, 250, 234), band=rgb(166, 98, 48), face=rgb(164, 98, 52),
+			blaze=rgb(222, 156, 78), tail=rgb(160, 98, 52), horn=rgb(184, 150, 112), ring=rgb(134, 100, 74), hoof=rgb(140, 108, 82), nose=rgb(136, 90, 70), inner=rgb(253, 230, 204), eartip=rgb(196, 134, 72)),
 	}
 
 	def paint(self, P, N, region, variant):
@@ -865,61 +920,108 @@ class Gazelle(Hoofed):
 		hx = np.abs(hx)
 		n = len(P)
 		body, leg, head = region == "body", np.isin(region, ["leg", "hoof"]), region == "head"
-		trunk = smoothstep(0.52, 0.42, y - 0.42 * (z - 1.25))  # 1 on the barrel, 0 on the neck
+		limb = smoothstep(1.02, 0.86, z)  # 1 on the legs, 0 on the trunk
+		inward = -N[:, 0] * np.sign(P[:, 0])
+		trunk = smoothstep(0.56, 0.36, y - 0.42 * (z - 1.25))  # 1 on the barrel, 0 on the neck
 		dama = variant == "Dama"
+		fur = self.fur(P, limb)
+		wave = noise(np.stack([y * 9, z * 9, x * 9], 1), 7)
+
+		# The flank. low: where the white belly begins, just under the dark band; it climbs to the fold of the thigh.
+		low = np.interp(y, [-0.42, -0.3, -0.15, 0.05, 0.25, 0.4], [1.185, 1.15, 1.118, 1.092, 1.066, 1.03]) + 0.006 * fur
+		thigh = -0.27 - 0.32 * (1.15 - z)  # the front edge of the haunch
 		col = np.tile(C["coat"], (n, 1))
-		if dama:  # rust neck running back over the shoulders and saddle
-			edge = 1.3 + 0.16 * smoothstep(0.25, -0.5, y) - 0.32 * smoothstep(0.1, 0.5, y)
-			rust = smoothstep(edge - 0.03, edge + 0.03, z) * smoothstep(-0.52, -0.42, y) * ~leg
-			rust *= 1 - smoothstep(-0.06, 0.02, t) * smoothstep(-0.225, -0.17, f) * smoothstep(1.5, 1.6, z)  # the face is white
-			col = mix(col, mix(np.tile(C["neck"], (n, 1)), C["back"], smoothstep(1.4, 1.6, z)), rust)
+		if dama:  # rust from the neck over the shoulders and along the back, melting into the white
+			edge = np.interp(y, [-0.5, -0.2, 0.1, 0.35, 0.5], [1.5, 1.37, 1.26, 1.13, 1.0]) + 0.02 * fur + 0.02 * wave
+			rust = smoothstep(edge - 0.05, edge + 0.07, z)
+			rust *= 1 - smoothstep(-0.08, 0.03, t) * smoothstep(-0.24, -0.16, f) * smoothstep(1.5, 1.62, z)  # the face is white
+			col = mix(col, mix(np.tile(C["neck"], (n, 1)), C["back"], smoothstep(1.32, 1.5, z) * trunk + 0.4 * smoothstep(0.1, -0.6, N[:, 1]) * (1 - trunk)), rust)
 		else:
-			col = mix(col, C["back"], 0.85 * smoothstep(1.3, 1.46, z) * trunk * body)
-		# White belly, inner legs, throat patch and rump.
-		band = 1.165 + 0.03 * smoothstep(0.1, -0.4, y)  # height of the side stripe
-		line = band - 0.05 - 0.3 * smoothstep(0.14, 0.42, y) - 0.24 * smoothstep(-0.24, -0.52, y)  # where the belly starts
-		pale = body * smoothstep(line + 0.014, line - 0.014, z) * smoothstep(-0.37, -0.33, y - 0.35 * (z - 1.0))
-		pale = np.maximum(pale, leg * smoothstep(0.15, 0.7, -N[:, 0] * np.sign(P[:, 0])) * smoothstep(0.35, 0.5, z))
-		pale = np.maximum(pale, body * smoothstep(0.15, 0.6, -N[:, 0] * np.sign(P[:, 0])) * smoothstep(1.05, 0.95, z))
-		rump = smoothstep(0.125, 0.095, np.hypot(x * 0.9, np.maximum(z - 1.28, 0) * 1.1)) * smoothstep(-0.6, -0.64, y) * smoothstep(1.04, 1.12, z)
+			over = z - low
+			col = mix(col, C["neck"], 1 - trunk)
+			col = mix(col, C["sand"], 0.8 * smoothstep(0.05, 0.1, over) * smoothstep(0.24, 0.12, over) * smoothstep(-0.36, -0.2, y) * smoothstep(0.36, 0.2, y) * body)
+			col = mix(col, C["back"], 0.9 * smoothstep(1.3, 1.48, z + 0.02 * fur) * trunk)
+			col = mix(col, C["back"], 0.55 * smoothstep(0.0, -0.8, N[:, 1]) * (1 - trunk) * ~head)  # the nape
+			col = mix(col, C["sand"], 0.5 * smoothstep(0.3, 0.9, N[:, 1]) * (1 - trunk) * smoothstep(1.1, 1.3, z))  # the throat
+		# Soft modelling of shoulder and haunch.
+		rim = lambda cy, cz, ry, rz: np.sqrt(((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2)
+		flank = body * smoothstep(0.2, 0.7, -inward)
+		groove = lambda r: smoothstep(0.7, 1.05, r) * smoothstep(1.75, 1.05, r)
+		shade = 0.09 * groove(rim(0.37, 1.2, 0.17, 0.27)) * smoothstep(0.36, 0.16, y)
+		shade = shade + 0.09 * groove(rim(-0.46, 1.14, 0.23, 0.29)) * smoothstep(-0.46, -0.24, y)
+		glow = 0.07 * smoothstep(0.75, 0.1, rim(0.38, 1.24, 0.17, 0.25)) + 0.07 * smoothstep(0.8, 0.1, rim(-0.46, 1.2, 0.22, 0.25))
+		col = col * (1 + flank * (glow - shade) + 0.075 * fur + 0.03 * wave)[:, None]
+		# White: the belly and between the legs, bounded by the band and by the front edge of the haunch.
+		a, b = z - low, (thigh - y) * smoothstep(-0.1, 0.35, -inward) - 0.2 * smoothstep(0.1, 0.5, inward)
+		c = (y - np.interp(z, [0.8, 0.95, 1.05, 1.13], [0.15, 0.3, 0.335, 0.29])) * smoothstep(-0.2, 0.2, -inward) - 0.2 * smoothstep(0.1, 0.5, inward)  # the elbow
+		d = np.logaddexp.reduce([a / 0.018, b / 0.018, c / 0.018]) * 0.018  # with rounded corners
+		pale = (body | leg) * smoothstep(0.02, -0.022, d + 0.006 * fur)
+		inner = smoothstep(0.1, 0.65, inward + 0.1 * fur)
+		pale = np.maximum(pale, leg * inner * smoothstep(0.3, 0.6, z))
+		pale = np.maximum(pale, body * inner * smoothstep(1.1, 1.0, z))
+		under = np.maximum(smoothstep(0.15, 0.115, x), smoothstep(-0.1, -0.35, N[:, 2]) * smoothstep(0.19, 0.16, x)) * smoothstep(0.46, 0.36, y) * smoothstep(-0.56, -0.48, y) * smoothstep(1.2 - 0.22 * smoothstep(-0.1, 0.4, y), 1.1 - 0.2 * smoothstep(-0.1, 0.4, y), z)
+		pale = np.maximum(pale, (body | leg) * under * smoothstep(0.78, 0.88, z))  # the groin and between the elbows
+		# The rump patch: narrow over the tail, widening down the buttocks into the white of the inner thighs.
+		half = np.interp(z, [0.95, 1.1, 1.25, 1.36, 1.42], [0.075, 0.108, 0.105, 0.07, 0.03])
+		behind = smoothstep(-0.05, -0.45, N[:, 1]) * smoothstep(-0.5, -0.6, y)
+		rump = smoothstep(half + 0.01, half - 0.012, x + 0.004 * fur) * behind * smoothstep(1.41, 1.37, z) * smoothstep(0.86, 1.0, z)
 		pale = np.maximum(pale, (body | (region == "tail")) * rump)
 		if dama:
-			pale = np.maximum(pale, _spot(P, (0, 0.66, 1.52), (0.1, 0.09, 0.07)))
-		col = mix(col, C["pale"], pale)
-		if not dama:  # a thin dark edge down each side of the rump patch
-			e = np.abs(np.hypot(x * 0.9, np.maximum(z - 1.28, 0) * 1.1) - 0.13)
-			col = mix(col, C["band"], 0.8 * smoothstep(0.02, 0.008, e) * smoothstep(-0.6, -0.64, y) * smoothstep(1.06, 1.12, z) * smoothstep(1.36, 1.3, z) * body)
-		if C["band"] is not None:  # the side stripe, tapering at both ends
-			w = 0.056 * np.sqrt(np.maximum(1 - ((y + 0.06) / 0.42) ** 2, 0))
-			col = mix(col, C["band"], body * smoothstep(w + 0.012, w - 0.012, np.abs(z - band)) * (w > 0.004))
+			pale = np.maximum(pale, _spot(P, (0, 0.655, 1.53), (0.075, 0.1, 0.07)))
+		white = C["pale"] * (1 - 0.05 * smoothstep(0.0, -0.8, N[:, 2]) + 0.015 * fur)[:, None]
+		col = mix(col, white, pale)
+		if not dama:  # the dark line down each buttock
+			e = np.abs(x - half - 0.016)
+			col = mix(col, C["band"], 0.85 * smoothstep(0.02, 0.008, e) * behind * smoothstep(0.92, 1.05, z) * smoothstep(1.36, 1.26, z) * (body | leg))
+		if C["band"] is not None:  # the band along the flank, right on top of the white, tapering at both ends
+			u = np.clip((y + 0.43) / 0.83, 0, 1)
+			w = 0.125 * np.clip(np.sin(math.pi * u ** 1.05), 0, 1) ** 0.9
+			col = mix(col, C["band"] * (1 + 0.12 * fur)[:, None], smoothstep(0.3, 0.0, inward) * body * smoothstep(-0.012, 0.01, a) * smoothstep(w + 0.02, w - 0.02, a + 0.012 * fur) * smoothstep(0.01, 0.06, w))
 		col = self.torso_shade(col, N)
-		# Face: a pale stripe from the brow over the eye to the muzzle, a dark one from the eye down.
-		eye_f = 0.04
+		# The legs: a little darker down the front, pale behind the pasterns.
+		col = np.where(leg[:, None] & (not dama), col * (1 - 0.1 * smoothstep(0.2, 0.9, N[:, 1]) * smoothstep(0.7, 0.3, z))[:, None], col)
+
+		# Face: rusty forehead and nose, a white stripe from the brow to the nostril, the dark tear stripe from the
+		# eye to the corner of the mouth, sandy cheeks and a white chin and throat.
 		hc = np.tile(C["neck"] if not dama else C["coat"], (n, 1))
-		hc = mix(hc, C["blaze"], smoothstep(0.075, 0.05, hx) * smoothstep(0.02, 0.07, f + 0.2 * t) * smoothstep(0.02, 0.1, t))
-		mid = eye_f - 0.24 * np.maximum(t - 0.12, 0)
-		hc = mix(hc, C["pale"], smoothstep(0.034, 0.02, np.abs(f - mid - 0.05)) * smoothstep(0.03, 0.09, t) * smoothstep(0.03, 0.055, hx))
-		hc = mix(hc, C["pale"], smoothstep(-0.055, -0.09, f + 0.12 * (t - 0.2)) * smoothstep(0.02, 0.12, t))
-		hc = mix(hc, C["face"], smoothstep(0.03, 0.018, np.abs(f - mid + 0.012)) * smoothstep(0.14, 0.18, t) * smoothstep(0.47, 0.4, t) * smoothstep(0.03, 0.05, hx))
-		hc = mix(hc, C["pale"], smoothstep(0.4, 0.45, t) * smoothstep(0.02, -0.01, f))
-		hc = mix(hc, C["nose"], smoothstep(0.495, 0.52, t) * smoothstep(-0.075, -0.05, f))
+		tear = np.interp(t, [0.1, 0.17, 0.3, 0.44, 0.52], [0.03, 0.018, -0.024, -0.058, -0.07])
+		hc = mix(hc, C["pale"], smoothstep(-0.055, -0.095, f + 0.1 * (t - 0.2)) * smoothstep(0.0, 0.14, t))
+		up = f - tear
+		hc = mix(hc, C["blaze"], smoothstep(0.0, 0.03, up) * smoothstep(-0.06, 0.04, t))
+		stripe = smoothstep(0.008, 0.02, up) * smoothstep(0.022, 0.033, hx - 0.05 * (0.3 - t) * (t < 0.3)) * smoothstep(0.0, 0.08, t)
+		hc = mix(hc, C["pale"], stripe)
+		hc = mix(hc, C["blaze"] * 0.62, 0.0 if dama else 0.7 * smoothstep(0.07, 0.0, np.abs(t - 0.44)) * smoothstep(0.036, 0.02, hx) * smoothstep(-0.02, 0.0, f))
+		tw = np.interp(t, [0.13, 0.2, 0.46], [0.012, 0.019, 0.012])
+		hc = mix(hc, C["face"], (0.7 if dama else 0.95) * smoothstep(tw + 0.008, tw - 0.006, np.abs(up)) * smoothstep(0.12, 0.17, t) * smoothstep(0.49, 0.4, t) * smoothstep(0.015, 0.03, hx))
+		hc = mix(hc, C["pale"], smoothstep(0.44, 0.48, t) * smoothstep(-0.02, -0.045, f))
+		hc = mix(hc, C["nose"], smoothstep(0.525, 0.55, t + 0.25 * np.minimum(f + 0.03, 0)) * smoothstep(-0.075, -0.055, f))
+		hc = hc * (1 + 0.035 * noise(np.stack([t * 14, f * 50, P[:, 0] * 50], 1), 3))[:, None]
 		w = smoothstep(-0.12, 0.02, t)
 		col = np.where(head[:, None], mix(col, self.torso_shade(hc, N), w), col)
-		col = self.paint_muzzle(col, P, C["nose"] * 0.4, C["nose"] * 0.7, nostril=(0.52, -0.03, 0.042), size=0.016, mouth=(0.4, -0.092))
-		eye = np.minimum(*[_len(P - e["c"] / self.K) for e in self.eyes.values()])
-		col = mix(col, C["pale"], 0.85 * smoothstep(0.094, 0.08, eye) * head * smoothstep(-0.01, 0.035, f - 0.04))
-		col = self.paint_ears(col, P, N, region, C["neck"], C["inner"], C["eartip"])
-		# Horns: dark rings on the lower three quarters.
+		col = self.paint_muzzle(col, P, C["nose"] * 0.35, C["nose"] * 0.7, nostril=(0.555, -0.035, 0.034), size=0.014, mouth=(0.44, -0.08))
+		# Round the eye: a dark rim drawn out to an almond, and a soft pale ring.
+		for e in self.eyes.values():
+			q = P - e["c"] / self.K
+			d1 = q @ self.HD
+			d2 = q @ self.HF + 0.22 * d1
+			r = e["r"] / self.K
+			far = _len(q) / r
+			o = np.sqrt((d1 / np.where(d2 > 0, 1.55, 1.7)) ** 2 + d2 ** 2 + np.maximum(0.4 * np.abs(q[:, 0]), 1.6 * (np.abs(q[:, 0]) - 0.03)) ** 2) / r
+			near = (P[:, 0] * e["sx"] > 0) * head
+			col = mix(col, C["pale"], 0.8 * near * smoothstep(1.9, 1.35, o))
+			col = mix(col, C["face"], near * smoothstep(1.06, 0.92, o))
+			col = mix(col, mix(C["neck"], C["face"], 0.45), near * smoothstep(1.18, 1.12, far))  # the lids and under them
+		col = self.paint_ears(col, P, N, region, C["neck"], C["inner"], C["eartip"], C["eartip"], rim=0.35, lines=0.6)
+		# Horns: dark rings on the lower three quarters, smooth tips.
 		for sx in SIDES.values():
 			pts, rad = self.horn(sx)
 			d, seg, tt = sd_polyline(P, pts, rad, 0.3)
 			s = (seg + tt) / (len(pts) - 1)
-			hcol = mix(np.tile(C["horn"], (n, 1)), C["ring"], 0.85 * smoothstep(0.35, -0.35, np.sin(TAU * 6.5 * s)) * (s < 0.77))
-			hcol = mix(hcol, C["ring"], smoothstep(0.77, 0.86, s))
-			m = (region == "horn") & (P[:, 0] * sx > 0)
-			col[m] = hcol[m]
-		col = mix(col, mix(C["neck"], C["coat"], 0.4), smoothstep(0.074, 0.065, eye))
-		col = mix(col, C["tail"], (region == "tail") * np.maximum(smoothstep(1.2, 1.1, z), smoothstep(-0.8, -0.83, y)))
+			hcol = mix(np.tile(C["horn"], (n, 1)), C["ring"], 0.85 * smoothstep(0.5, -0.5, np.sin(TAU * 10 * s ** 0.9)) * smoothstep(0.8, 0.7, s))
+			hcol = mix(hcol, C["ring"], smoothstep(0.7, 0.86, s))
+			m = np.maximum((region == "horn") * (s > 0.12), smoothstep(0.012, 0.0, d) * (region != "ear")) * (P[:, 0] * sx > 0)
+			col = mix(col, hcol, m)
+		col = mix(col, C["tail"], (region == "tail") * np.maximum(smoothstep(1.24, 1.12, z), smoothstep(-0.8, -0.83, y)))
 		return self.paint_hooves(col, z, leg, C["hoof"])
 
 	# -- clips --
