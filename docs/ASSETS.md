@@ -24,7 +24,7 @@ everywhere.
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
-   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain_Ranch`, 5 shopkeepers) and 12 water files (6 troughs,
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain_Stone`, 5 shopkeepers) and 12 water files (6 troughs,
    the bucket and 5 wells), 3 portal files (`Portal_Arch`,
    `Stall_Tickets`, `NPC_Tickets`) and 14 World 1 files.
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
@@ -108,8 +108,8 @@ How the village/market assets are used:
 - `Stall_<Shop>` replace the market stalls; the shop name is written on the
   stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
   shop's **Shop** prompt.
-- `Market_Fountain_Ranch` is the plaza centrepiece: a fieldstone basin with a
-  half-barrel tub, hand pump and four flumes. Its `Water` part is restyled as
+- `Market_Fountain_Stone` is the plaza centrepiece: a carved limestone
+  fountain with a moulded basin, flower urns and two tiers of bowls. Its `Water` part is restyled as
   water, and the falling streams (`WaterFall_<k>_<i>`) are animated on the
   clients (`src/client/Fountain.luau`) while a player is near. Delete the old
   `Market_Fountain` if it is still in `Assets/Props`; `Prop_…` items (benches, barrels, carts, crates, planters, bunting

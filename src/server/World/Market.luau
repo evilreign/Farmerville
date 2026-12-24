@@ -11,7 +11,7 @@
 -- Imported assets (docs/ASSETS.md) replace the part-built versions when they
 -- exist in ReplicatedStorage.Assets: Stalls/Stall_<Shop> (title written on
 -- its "Sign" part), NPCs/NPC_<Shop> (static figures; an invisible
--- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Ranch (its
+-- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Stone (its
 -- "Water" part is made to look like water) and Props/Prop_* (benches, carts,
 -- crates, barrels, sacks, baskets, planters, notice board, bunting poles, a
 -- market sign), scattered round the stalls and the plaza edge. Assets import
@@ -1709,17 +1709,17 @@ function Market.build(parent: Instance?): Folder
 		floorModel.Parent = paving
 	end
 
-	-- Fountain: the ranch fountain made in Blender (assets/blender/market.py,
+	-- Fountain: the carved stone fountain made in Blender (assets/blender/market.py,
 	-- P_fountain). Its water is animated on the clients (client/Fountain.luau).
 	-- The old marble part build is gone (owner's request).
-	local fountainT = propTemplate("Market_Fountain_Ranch")
+	local fountainT = propTemplate("Market_Fountain_Stone")
 	if fountainT then
 		-- Front towards the entrance arch (south, +Z).
 		local f = spawnAsset(fountainT, CFrame.lookAt(CENTER, CENTER + Vector3.new(0, 0, 1)), D, "Fountain", 21)
 		Market.styleFountainWater(f)
 		f:AddTag(Market.FOUNTAIN_TAG)
 	else
-		warn("[Farmerville] Market_Fountain_Ranch isn't imported: import assets/Props/Market_Fountain_Ranch.glb, then bake again (docs/ASSETS.md).")
+		warn("[Farmerville] Market_Fountain_Stone isn't imported: import assets/Props/Market_Fountain_Stone.glb, then bake again (docs/ASSETS.md).")
 	end
 
 	local stallFromAsset: { [number]: boolean } = {}

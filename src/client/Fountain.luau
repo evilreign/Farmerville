@@ -1,9 +1,9 @@
 --!strict
 -- Makes the market fountain's water flow (owner's request), cheaply:
---   * each falling stream is a stack of segments (WaterFall_<k>_<i>, top to
---     bottom, made in assets/blender/market.py); a lighter band runs down
---     them, which reads as running water
---   * a small splash of droplets where each stream lands
+--   * each tier's falling curtains are cut into bands (WaterFall_<k>_<i>,
+--     top to bottom, made in assets/blender/market.py); a lighter band runs
+--     down them, which reads as running water
+--   * a ring of small splashes where each tier lands
 --   * the still water slowly shimmers
 -- All of it runs only while the camera is near the fountain, at 20 updates
 -- a second, and touches a few dozen properties.
@@ -24,30 +24,32 @@ type Stream = { parts: { BasePart }, emitters: { ParticleEmitter } }
 type Rig = { model: Model, streams: { Stream }, still: { BasePart }, stillColor: { [BasePart]: Color3 }, near: boolean }
 local rigs: { [Model]: Rig } = {}
 
-local function splash(at: BasePart, worldPos: Vector3, rate: number): ParticleEmitter
-	local attach = Instance.new("Attachment")
-	attach.Name = "Splash"
-	attach.WorldPosition = worldPos
-	attach.Parent = at
+-- Droplets thrown up round the bottom band of a tier: the emitter sits on
+-- that band and uses its outline (a ring of curtains), so they come up all
+-- the way round.
+local function splash(band: BasePart): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Name = "Splash"
 	e.Texture = SPLASH_TEXTURE
+	e.Shape = Enum.ParticleEmitterShape.Cylinder
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
 	e.Color = ColorSequence.new(Color3.fromRGB(226, 246, 250), Color3.fromRGB(176, 226, 236))
 	e.LightEmission = 0.35
 	e.LightInfluence = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.8) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.7) })
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime = NumberRange.new(0.45, 0.8)
-	e.Rate = rate
-	e.Speed = NumberRange.new(2.2, 3.8)
-	e.SpreadAngle = Vector2.new(40, 40)
+	e.Lifetime = NumberRange.new(0.4, 0.75)
+	e.Rate = math.clamp(band.Size.X * 1.2, 4, 18)
+	e.Speed = NumberRange.new(1.5, 3)
+	e.SpreadAngle = Vector2.new(30, 30)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Acceleration = Vector3.new(0, -16, 0)
 	e.Drag = 1
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-40, 40)
 	e.Enabled = false
-	e.Parent = attach
+	e.Parent = band
 	return e
 end
 
@@ -78,9 +80,7 @@ local function rig(model: Model)
 		for _, e in list do
 			table.insert(parts, e.part)
 		end
-		local last = parts[#parts]
-		local bottom = last.Position - Vector3.new(0, last.Size.Y / 2, 0)
-		local emitters = { splash(last, bottom, if #parts <= 4 then 5 else 10) }
+		local emitters = { splash(parts[#parts]) }
 		streams[k] = { parts = parts, emitters = emitters }
 	end
 	local stillColor = {}
