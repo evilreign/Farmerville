@@ -13,7 +13,7 @@
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again
---     levels = { speed = { level, xp }, strength = { level, xp } }, rebirths = number
+--     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
 --     upgrades = { pasture, lasso, boots }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
@@ -314,7 +314,7 @@ function PlayerData.serialize(data: any)
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		animals = animals,
-		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength) },
+		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
 		rebirths = data.rebirths,
 		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),

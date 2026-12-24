@@ -77,9 +77,9 @@ local function clearAnimals()
 end
 
 local function levelUp(player: any)
-	local speed = LevelService.skipLevel(player, "speed")
-	local strength = LevelService.skipLevel(player, "strength")
-	return { ok = true, speed = speed.level, strength = strength.level }
+	local speed = LevelService.skipLevels(player, "speed", 1)
+	local strength = LevelService.skipLevels(player, "strength", 1)
+	return { ok = true, speed = speed.stat, strength = strength.stat }
 end
 
 local function addCoins(player: any)

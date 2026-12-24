@@ -1,39 +1,56 @@
 --!strict
 -- Levels, XP and rebirth: every number in one place (docs/LEVELS.md).
 --
--- Speed and Strength level up separately. The level IS the stat the chase
--- compares with the animal's (Shared/Chase/Difficulty.luau).
+-- Speed and Strength level up separately. Each level is worth STAT_PER_LEVEL
+-- points of the stat, and the points climb with every bit of XP on the way. The
+-- stat is what the chase compares with the animal's (Shared/Chase/Difficulty.luau)
+-- and what the player sees.
 --
--- The level limit is worked out against the chase's rule that an animal with
--- more than 2.5 times your Speed or Strength can't be chased. At the first
--- limit of 8, the Zone 2 animals (at most 8) are an even match. In Zone 3 only
--- the Donkey (14/20) and the Llama (18/16) can be tried at all, with about
--- half a second per key, one miss allowed and 8 to 9 presses a second at the
--- end. The Cow and the Emu are out of reach until a rebirth.
+-- The level limit goes with the animals' stats (Animals.SPECIES). At the first
+-- limit, level 10, a stat is 100: a match for everything in Zone 2 and nothing
+-- in Zone 3. The first rebirth matches the Emu and the Cow, the second the
+-- Horse, and the third the Ostrich and the Buffalo.
 
 local Levels = {}
 
 export type Stat = "speed" | "strength"
 export type Entry = { level: number, xp: number } -- xp counts towards the next level only
-export type Saved = { speed: Entry, strength: Entry }
+export type Saved = { speed: Entry, strength: Entry, scale: number }
 
 Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 30 -- XP from level 1 to 2
-Levels.GROWTH = 1.15 -- each level costs this many times the one before
+Levels.GROWTH = 1.2 -- each level costs this many times the one before
 
-Levels.BASE_LIMIT = 8 -- highest level before any rebirth
-Levels.LIMIT_PER_REBIRTH = 6 -- and how much each rebirth raises it, without end
+Levels.BASE_LIMIT = 10 -- highest level before any rebirth
+Levels.LIMIT_PER_REBIRTH = 7 -- and how much each rebirth raises it, without end
+
+Levels.STAT_PER_LEVEL = 11 -- 1 at level 1, 100 at level 10
 
 Levels.REBIRTH_TRAINING = 1.5 -- each rebirth multiplies XP gain by this
 Levels.REBIRTH_COINS = 1.2 -- and coins earned by this
+
+-- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 26 at 100,
+-- 30 at 177, and never past RUN_START + RUN_BONUS however high it gets.
+Levels.RUN_START = 16
+Levels.RUN_BONUS = 20
+local RUN_SPREAD = 140 -- points of Speed; a bigger number spreads the bonus over more of them
+
+function Levels.runSpeed(speed: number): number
+	return Levels.RUN_START + Levels.RUN_BONUS * (1 - math.exp(-(speed - 1) / RUN_SPREAD))
+end
+
+-- Saves made before the limit was 10 have no scale. Their limit was 8, plus 6
+-- for each rebirth, and clean() moves them to the same share of the new one.
+local SCALE = 2
+local OLD_LIMIT, OLD_LIMIT_PER_REBIRTH = 8, 6
 
 function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 30, 35, 40, 46, 52, ...
+-- XP to go from `level` to the next one: 30, 36, 43, 52, 62, 75, 90, 107, 129, ...
 function Levels.needed(level: number): number
 	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (level - 1) + 0.5)
 end
@@ -42,19 +59,26 @@ function Levels.limit(rebirths: number): number
 	return Levels.BASE_LIMIT + Levels.LIMIT_PER_REBIRTH * rebirths
 end
 
-export type Preview = { limit: number, trainingMultiplier: number, coinMultiplier: number }
+-- The Speed or Strength an entry is worth. Not rounded; the player sees it
+-- rounded down.
+function Levels.stat(entry: Entry): number
+	return 1 + Levels.STAT_PER_LEVEL * (entry.level - 1 + entry.xp / Levels.needed(entry.level))
+end
+
+export type Preview = { limit: number, statLimit: number, trainingMultiplier: number, coinMultiplier: number }
 
 -- What a player with this many rebirths has.
 function Levels.rebirthPreview(rebirths: number): Preview
 	return {
 		limit = Levels.limit(rebirths),
+		statLimit = Levels.stat({ level = Levels.limit(rebirths), xp = 0 }),
 		trainingMultiplier = Levels.REBIRTH_TRAINING ^ rebirths,
 		coinMultiplier = Levels.REBIRTH_COINS ^ rebirths,
 	}
 end
 
 function Levels.fresh(): Saved
-	return { speed = { level = 1, xp = 0 }, strength = { level = 1, xp = 0 } }
+	return { speed = { level = 1, xp = 0 }, strength = { level = 1, xp = 0 }, scale = SCALE }
 end
 
 -- Adds XP to one stat, going up as many levels as it pays for. At the limit
@@ -104,11 +128,17 @@ function Levels.clean(raw: any, rebirths: number): Saved
 		return saved
 	end
 	local limit = Levels.limit(rebirths)
+	local old = raw.scale ~= SCALE
+	local oldLimit = OLD_LIMIT + OLD_LIMIT_PER_REBIRTH * rebirths
 	for _, stat in Levels.STATS do
 		local entry = raw[stat]
 		if type(entry) == "table" then
-			local level = math.min(whole(entry.level, 1) or 1, limit)
-			local xp = if type(entry.xp) == "number" and entry.xp == entry.xp and entry.xp > 0 then entry.xp else 0
+			local level = whole(entry.level, 1) or 1
+			if old then
+				level = 1 + math.floor((level - 1) / (oldLimit - 1) * (limit - 1) + 0.5)
+			end
+			level = math.min(level, limit)
+			local xp = if old then 0 elseif type(entry.xp) == "number" and entry.xp == entry.xp and entry.xp > 0 then entry.xp else 0
 			local cleaned: Entry = { level = level, xp = if level >= limit then 0 else math.min(xp, Levels.needed(level) - 0.01) };
 			(saved :: any)[stat] = cleaned
 		end
