@@ -58,8 +58,7 @@ class Vulture(bc.Bird):
 	SIZE = ((1.1, 1.8), (2.7, 3.6), (2.95, 3.3))
 	TRIS = (1500, 4500)
 	BEAK_TIP = (0, 1.5 + DY, 2.86 + DZ)
-	EYE_R = 0.066
-	LIDS = dict(gap=0.17)  # the brow bulges right above the eye, so the lids sit a little higher
+	EYE_R = 0.058
 	SQUINT_VARIANTS = ("Brown", "Black")
 	PREVIEW_K = 1.9
 	ACTION_VARIANT = "Brown"
@@ -117,7 +116,7 @@ class Vulture(bc.Bird):
 		H = const_w(Head=1)
 		up = lambda sdf: lambda P: sdf(P - np.array([0, DY, DZ]))  # head parts are drawn before that shift
 		# A flat, narrow skull with a brow, and a deep hooked beak half as long as the head.
-		add("head", up(lambda P: sd_ellipsoid(P, (0, 1.05, 3.1), (0.16, 0.235, 0.165), rot_x(-8))), 0.08, H, "head")
+		add("head", up(lambda P: sd_ellipsoid(P, (0, 1.05, 3.105), (0.172, 0.235, 0.178), rot_x(-8))), 0.08, H, "head")
 		for sx in SIDES.values():
 			add("brow", up((lambda sx: lambda P: sd_roundcone(P, (sx * 0.066, 0.96, 3.238), (sx * 0.046, 1.18, 3.224), 0.030, 0.024))(sx)), 0.04, H, "head")
 		add("cere", up(lambda P: sd_roundcone(P, (0, 1.17, 3.1), (0, 1.31, 3.095), 0.118, 0.096)), 0.04, H, "cere")
@@ -189,7 +188,7 @@ class Vulture(bc.Bird):
 		return parts
 
 	def eye_probes(self):
-		return {s: ((sx * 0.02, 1.1 + DY, 3.13 + DZ), (sx * 1.0, 0.25, 0.1)) for s, sx in SIDES.items()}
+		return {s: ((sx * 0.02, 1.1 + DY, 3.1 + DZ), (sx * 1.0, 0.25, 0.02)) for s, sx in SIDES.items()}
 
 	def is_face(self, c):
 		return c[1] > 0.88 and c[2] > 2.55
@@ -248,6 +247,7 @@ class Vulture(bc.Bird):
 		col = np.where(skin[:, None], sk, col)
 		r = 0.16
 		open_ = smoothstep(0.1, 0.8, hollow(lambda Q: bc.full_sdf(parts, Q), P, N, r))
+		open_ = np.where(wing, np.maximum(open_, 0.9), open_)  # flat triangles dip under the wing's surface: no false creases
 		col = col * ((0.93 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)) * (0.74 + 0.26 * open_))[:, None]
 		beak = is_("beak")
 		col = np.where(beak[:, None], mix(tile(C["beak"]), C["tip"], smoothstep(1.36, 1.5, hy)), col)
@@ -259,7 +259,7 @@ class Vulture(bc.Bird):
 		lc = tile(C["leg"]) * (0.84 + 0.1 * tone + 0.14 * smoothstep(0.02, 0.14, border))[:, None]
 		lc = mix(lc, C["flight"], 0.85 * smoothstep(0.36, 0.43, np.hypot((np.abs(x) - LX) * 1.35, y - 0.03)))
 		col = np.where(leg[:, None], lc, col)
-		return paint_eyes(P, col, fp, (0.046, 0.046, 0.048), C["face"] * 0.45, ring=1.4, iris=C["iris"])
+		return paint_eyes(P, col, fp, (0.041, 0.041, 0.043), C["face"] * 0.45, ring=1.4, iris=C["iris"])
 
 
 if __name__ == "__main__":

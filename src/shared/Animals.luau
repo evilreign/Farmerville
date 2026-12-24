@@ -305,8 +305,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 182, strength = 150 },
-		eyes = { left = Vector3.new(-0.139, 0.234, 0.094), right = Vector3.new(0.139, 0.234, 0.094), radius = 0.045, restLeft = Vector3.new(-0.139, 0.14, -0.209), restRight = Vector3.new(0.139, 0.14, -0.209) },
-		neck = { centre = Vector3.new(0, -0.021, -0.039), axis = Vector3.new(0, 0.589, 0.808), radius = 0.151, noose = 0.166, restCentre = Vector3.new(0, -0.042, 0.013), restAxis = Vector3.new(0, 0.912, -0.41) },
+		eyes = { left = Vector3.new(-0.155, 0.231, 0.056), right = Vector3.new(0.155, 0.231, 0.056), radius = 0.042, restLeft = Vector3.new(-0.155, 0.102, -0.215), restRight = Vector3.new(0.155, 0.102, -0.215) },
+		neck = { centre = Vector3.new(0, -0.033, -0.057), axis = Vector3.new(0, 0.589, 0.808), radius = 0.146, noose = 0.161, restCentre = Vector3.new(0, -0.063, 0.02), restAxis = Vector3.new(0, 0.912, -0.41) },
 		clipIds = {},
 	},
 	Warthog = {
