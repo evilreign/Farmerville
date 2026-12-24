@@ -127,7 +127,7 @@ end
 local function levelUp(player: any)
 	local speed = LevelService.skipLevels(player, "speed", 1)
 	local strength = LevelService.skipLevels(player, "strength", 1)
-	return { ok = true, speed = speed.stat, strength = strength.stat }
+	return { ok = true, speed = speed.level, strength = strength.level }
 end
 
 local function addCoins(player: any)

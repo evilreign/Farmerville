@@ -1,5 +1,5 @@
--- The HUD's Speed and Strength pills: the stat, its level, XP towards the next one, and a
--- star with the number of rebirths once there is one (docs/LEVELS.md).
+-- The HUD's Speed and Strength pills: the level and the XP towards the next
+-- one, and a star with the number of rebirths once there is one (docs/LEVELS.md).
 --   LevelBars.mount(parent, layoutOrder)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -14,10 +14,9 @@ local Fonts = Theme.Fonts
 local WIDTH, HEIGHT = 226, 44
 local GAIN_SHOWN = 1.4 -- seconds "+12 XP" stands in for the count
 
--- "Lv 5  12/62"
+-- "12/62 XP"
 local function progress(info: State.LevelInfo): string
-	local xp = if info.level >= info.limit then "Max" else Util.commas(info.xp) .. "/" .. Util.commas(info.needed)
-	return "Lv " .. info.level .. "  " .. xp
+	return if info.level >= info.limit then "Max" else Util.commas(info.xp) .. "/" .. Util.commas(info.needed) .. " XP"
 end
 
 local function pill(parent: Instance, icon: string, name: string, color: Color3, order: number)
@@ -82,7 +81,7 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 	local shown = 0 -- XP in the "+12 XP" on show; a minigame pays in small parts, so they add up
 	return function(info: State.LevelInfo, old: State.LevelInfo?)
 		local full = info.level >= info.limit
-		title.Text = name .. " " .. Util.commas(info.stat)
+		title.Text = name .. " " .. info.level
 		local plain = progress(info)
 		local share = if full then 1 else math.clamp(info.xp / math.max(info.needed, 1), 0, 1)
 		Theme.tween(fill, 0.4, { Size = UDim2.fromScale(share, 1) }, Enum.EasingStyle.Quart)
