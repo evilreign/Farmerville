@@ -67,7 +67,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -1605,16 +1605,23 @@ function Cinematic.new(scene: Types.Scene): Cine
 		}
 	end
 
-	-- Low shots look through the grass: hide the small scenery (grass, flowers,
-	-- rocks, props) between the camera and what it looks at, locally, and put
-	-- it back when the shot changes.
+	-- Scenery between the camera and the subjects (trees, rocks, fences,
+	-- props) is hidden locally for as long as it's in the way, rather than
+	-- pulling the camera in front of it (which threw the framing). Each frame
+	-- collects what should be hidden; the rest comes back.
 	local hidden: { [BasePart]: number } = {}
+	local hideNow: { [BasePart]: boolean } = {}
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = filter
-	-- Low shots: hide small props (grass tufts, flowers, fence bits) between
-	-- the camera and what it frames. The box covers the view, not just the
-	-- line of sight: as wide and tall as the lens sees at the subject.
+	local function canHide(part: BasePart): boolean
+		return not part:IsA("Terrain") and part.Size.Magnitude < TUNING.collision.hideSize and part.Transparency < 1
+	end
+	local function markHidden(part: BasePart)
+		hideNow[part] = true
+	end
+	-- Props in the view between the camera and `to`. The box covers what the
+	-- lens sees at the subject, not just the line of sight.
 	local function hideScenery(from: Vector3, to: Vector3, fovDeg: number, aspect: number)
 		local d = to - from
 		local len = d.Magnitude
@@ -1624,9 +1631,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local tanY = math.tan(math.rad(fovDeg) * 0.5)
 		local tall = math.clamp(2 * len * tanY, 1.5, 24)
 		local width = math.clamp(tall * math.max(aspect, 1), 1.5, 40)
-		local box = CFrame.lookAt(from:Lerp(to, 0.5), to)
+		-- Stop short of the subject: what stands behind it is background.
+		local reach = math.max(len - 1, 0.1)
+		local box = CFrame.lookAt(from + d.Unit * (reach * 0.5), to)
 		local ok, parts = pcall(function()
-			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, len + 1), overlap)
+			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, reach), overlap)
 		end)
 		if not ok then
 			return
@@ -1635,23 +1644,57 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- the subject (and the camera) is left alone.
 		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
 		for _, part in parts :: { BasePart } do
-			local top = part.Position.Y + part.Size.Magnitude * 0.5
-			if hidden[part] == nil and not part:IsA("Terrain") and part.Size.Magnitude < 25 and part.Transparency < 1 and top > lineBottom and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+			-- Flat slabs (paths, floors) are ground, not obstacles.
+			if canHide(part) and part.Size.Y > 0.5 and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+				markHidden(part)
+			end
+		end
+	end
+	local function applyHidden()
+		for part, was in hidden do
+			if not hideNow[part] then
+				if part.Parent then
+					part.LocalTransparencyModifier = was
+				end
+				hidden[part] = nil
+			end
+		end
+		for part in hideNow do
+			if hidden[part] == nil then
 				hidden[part] = part.LocalTransparencyModifier
 				part.LocalTransparencyModifier = 1
 			end
 		end
+		table.clear(hideNow)
 	end
 	local function showScenery()
-		if next(hidden) == nil then
-			return
-		end
-		for part, was in hidden do
-			if part.Parent then
-				part.LocalTransparencyModifier = was
+		table.clear(hideNow)
+		applyHidden()
+	end
+
+	-- Collision rays see every part (collidable or not) except what we hide.
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.IgnoreWater = true
+	-- First solid hit from `from` along `dir`: small parts on the way are
+	-- marked hidden and the ray goes on through them.
+	local function solidHit(from: Vector3, dir: Vector3): RaycastResult?
+		local skip: { Instance } = table.clone(filter)
+		for _ = 1, 8 do
+			rayParams.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(from, dir, rayParams)
+			if not hit then
+				return nil
+			end
+			local part = hit.Instance
+			if part:IsA("BasePart") and canHide(part) and part.Size.Magnitude < TUNING.collision.solidSize then
+				markHidden(part)
+				table.insert(skip, part)
+			else
+				return hit
 			end
 		end
-		table.clear(hidden)
+		return nil
 	end
 
 	local function resolveCollision(anchor: Vector3, pos: Vector3, dt: number, clearance: number): Vector3
@@ -1660,7 +1703,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local len = dir.Magnitude
 		local frac = 1
 		if len > 0.05 then
-			local hit = workspace:Raycast(anchor, dir, params)
+			local hit = solidHit(anchor, dir)
 			if hit then
 				frac = math.clamp((hit.Distance - k.padding) / len, math.min(k.minDistance / len, 1), 1)
 			end
@@ -2031,11 +2074,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local wanted = pos
 		local low = active ~= nil and active.low == true
 		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
-		if low then
-			hideScenery(pos, b.focus, fov, c.aspect)
-		else
-			showScenery()
+		-- Every shot: nothing small between the camera and the player or the
+		-- animal (whichever the shot frames), hidden while it's in the way.
+		hideScenery(pos, b.focus, fov, c.aspect)
+		if (b.anchor - b.focus).Magnitude > 1 then
+			hideScenery(pos, b.anchor, fov, c.aspect)
 		end
+		for _, target in { c.p, c.ac } do
+			solidHit(pos, target - pos)
+		end
+		applyHidden()
 		snap = false
 		-- Lifted off the ground (resolveCollision keeps it groundClearance up):
 		-- keep looking at what the shot looked at, not over its head.
