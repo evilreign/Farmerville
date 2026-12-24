@@ -29,7 +29,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
-  upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
+  upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
@@ -102,11 +102,12 @@ Placed fence sections run along their model's local X axis; the two ends are
 
 ## Water
 
-There are no water actions. Filling and pouring use the `WaterPrompt`
+There are no water actions (a better well is `BuyUpgrade { id = "well", tier }`). Filling and pouring use the `WaterPrompt`
 ProximityPrompt on the barn's `WellSpot` and on each trough's Root, and the
 server (`WaterService`) moves the water while the owner holds E. Numbers are in
 `src/shared/Config/Water.luau`.
 
+- The barn's `Well` model carries `WellTier` (1 to 5).
 - Trough models carry `Water`, `WaterCapacity` and `TroughActive` (true only
   inside a closed fence).
 - The Player carries `BucketWater` and `BucketCapacity` (0 until the bucket is out).

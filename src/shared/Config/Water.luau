@@ -82,12 +82,12 @@ Water.REPLACED = {
 } :: { [string]: string }
 
 -- Buckets, by tier. The upgrade shop sells the later ones (prices in
--- Upgrades.luau). Every one fills in 8 seconds and empties in 2.
+-- Upgrades.luau). Every one fills in 8 seconds at a tier 1 well and empties in 2.
 export type Bucket = {
 	tier: number,
 	name: string,
 	capacity: number,
-	fillRate: number, -- units per second at the well
+	fillRate: number, -- units per second at a tier 1 well
 	pourRate: number, -- units per second into a trough
 	asset: string,
 	color: Color3,
@@ -101,7 +101,28 @@ Water.BUCKETS = {
 	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
 } :: { Bucket }
 
-Water.WELL_ASSET = "Well_Farm"
+-- Wells, by tier. Clicking your own well sells the later ones (prices in
+-- Upgrades.luau). A better well gives more water at a time: `draw` multiplies
+-- the bucket's fillRate, so a bucket fills in 8 / draw seconds. Every mesh has
+-- the same footprint (Well.SIZE).
+export type Well = {
+	tier: number,
+	name: string,
+	draw: number,
+	asset: string,
+	stone: Color3, -- colours of the stand-in built from parts until the mesh is imported
+	wood: Color3,
+	roof: Color3,
+}
+
+Water.WELLS = {
+	{ tier = 1, name = "Stone Well", draw = 1, asset = "Well_Farm", stone = Color3.fromRGB(196, 180, 152), wood = Color3.fromRGB(120, 86, 64), roof = Color3.fromRGB(148, 112, 86) },
+	{ tier = 2, name = "Brick Well", draw = 1.5, asset = "Well_Brick", stone = Color3.fromRGB(192, 105, 78), wood = Color3.fromRGB(240, 240, 234), roof = Color3.fromRGB(204, 104, 70) },
+	{ tier = 3, name = "Copper Well", draw = 2, asset = "Well_Copper", stone = Color3.fromRGB(178, 170, 176), wood = Color3.fromRGB(201, 121, 83), roof = Color3.fromRGB(110, 127, 156) },
+	{ tier = 4, name = "Marble Well", draw = 3, asset = "Well_Marble", stone = Color3.fromRGB(240, 240, 242), wood = Color3.fromRGB(235, 188, 85), roof = Color3.fromRGB(80, 125, 183) },
+	{ tier = 5, name = "Golden Well", draw = 4, asset = "Well_Golden", stone = Color3.fromRGB(235, 188, 85), wood = Color3.fromRGB(117, 74, 48), roof = Color3.fromRGB(240, 196, 96) },
+} :: { Well }
+
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough
 Water.PROMPT_TAG = "FV_WaterPrompt" -- prompts that only their OwnerUserId may see
