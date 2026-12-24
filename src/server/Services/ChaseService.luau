@@ -12,9 +12,13 @@
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
 --                                    zone, so they never count towards normal spawning
---   ChaseService.crowdSize() / clearCrowd()
+--   ChaseService.crowdSize() / clearCrowd()  in World 1 the crowd runs home into the tunnels;
+--                                    clearing again takes the ones on their way out at once
+--   ChaseService.sendHome            fn(model) -> boolean, set by World1Service: walks a wild
+--                                    animal into a tunnel, or false when it can't from there
 --   ChaseService.spawnAt(cframe, variant?, size?)  a wild animal standing there, not chaseable yet
 --   ChaseService.roam(model, centre, radius)  it can be chased, and wanders round `centre`
+--   ChaseService.travel(model, goal, gait)  it can be chased, and walks to `goal`
 --   ChaseService.hold(model)         stops it wandering; it can't be chased until the next roam
 --   ChaseService.spawnNear(player?)  Command Bar helper (server): a wild animal 26 studs ahead
 --
@@ -151,6 +155,18 @@ end
 -- Lets a wild animal wander round `centre` and be chased.
 function ChaseService.roam(model: Model, centre: Vector3, radius: number?)
 	startWander(model, centre, radius)
+	CollectionService:AddTag(model, ChaseService.TAG)
+end
+
+-- Sends a wild animal to `goal`. It can be chased on the way, which ends the trip.
+function ChaseService.travel(model: Model, goal: Vector3, gait: "Walk" | "Run")
+	local stop = wanderStops[model]
+	if stop then
+		stop()
+	end
+	-- From where it is now, not from the end of the leg it is on.
+	Animals.halt(model)
+	wanderStops[model] = Animals.travel(model, goal, gait)
 	CollectionService:AddTag(model, ChaseService.TAG)
 end
 
@@ -541,6 +557,7 @@ local CROWD_TRIES = 300 -- other spots to try, each a bit further out up to CROW
 local CROWD_FURTHEST = 300
 local CROWD_PER_STEP = 4
 local crowd: { [Model]: boolean } = {}
+local crowdLeaving: { [Model]: boolean } = {}
 local crowdPending = 0
 local crowdRun = 0 -- goes up on a clear, which stops crowds still spawning
 
@@ -618,19 +635,55 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 	return count
 end
 
--- Removes the crowd, except animals being chased or already caught.
+ChaseService.sendHome = nil :: ((Model) -> boolean)?
+
+local function spare(model: Model): boolean
+	return model.Parent ~= nil and not model:GetAttribute("ChasedBy") and not model:GetAttribute("Caught")
+end
+
+-- Clears the crowd, except animals being chased or already caught. In World 1
+-- they run home into the tunnels. Returns how many are going or gone.
 function ChaseService.clearCrowd(): number
 	crowdRun += 1
 	crowdPending = 0
-	local removed = 0
-	for model in crowd do
-		if model.Parent and not model:GetAttribute("ChasedBy") and not model:GetAttribute("Caught") then
-			crowd[model] = nil
+	local count = 0
+	-- Asked again while some are still on their way: those go at once.
+	for model in crowdLeaving do
+		crowdLeaving[model] = nil
+		if spare(model) then
 			removeWild(model)
-			removed += 1
+			count += 1
 		end
 	end
-	return removed
+	local going: { Model } = {}
+	for model in crowd do
+		if spare(model) then
+			crowd[model] = nil
+			crowdLeaving[model] = true
+			table.insert(going, model)
+			count += 1
+		end
+	end
+	task.spawn(function()
+		for i, model in going do
+			if crowdLeaving[model] and spare(model) then
+				local ok, sent = pcall(function()
+					return ChaseService.sendHome ~= nil and ChaseService.sendHome(model)
+				end)
+				if not ok then
+					warn("[Farmerville] Chase: couldn't send an animal home:", sent)
+				end
+				if not ok or not sent then
+					crowdLeaving[model] = nil
+					removeWild(model)
+				end
+			end
+			if i % CROWD_PER_STEP == 0 then
+				task.wait()
+			end
+		end
+	end)
+	return count
 end
 
 function ChaseService.start()

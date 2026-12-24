@@ -60,6 +60,7 @@ type Entry = {
 	oneShotDone: string?, -- a one-shot state whose clip has finished
 	active: boolean,
 	nextCheck: number,
+	faded: number?, -- how see-through it is now, going through a portal
 	yaw: number?, -- which way it faces while walking (it turns, not snaps)
 }
 
@@ -260,6 +261,30 @@ local function oneShot(e: Entry, clip: string): string
 	return clip
 end
 
+-- An animal too big for the tunnel opening fades as it goes through
+-- (Animals.enterPortal): fully there until its nose touches the dark, and gone
+-- once its middle does.
+local function fade(e: Entry)
+	local model = e.model
+	local at = model:GetAttribute("PortalAt")
+	local facing = model:GetAttribute("PortalFacing")
+	local reach = model:GetAttribute("PortalReach")
+	local hidden = 0
+	if typeof(at) == "Vector3" and typeof(facing) == "Vector3" and type(reach) == "number" then
+		local out = (model:GetPivot().Position - at):Dot(facing)
+		hidden = math.round(math.clamp(1 - out / math.max(reach, 0.1), 0, 1) * 50) / 50
+	end
+	if hidden == (e.faded or 0) then
+		return
+	end
+	e.faded = hidden
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = hidden
+		end
+	end
+end
+
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -280,6 +305,7 @@ local function step(dt: number)
 				stopAll(e)
 			end
 		end
+		fade(e)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
 		end

@@ -544,6 +544,95 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	end
 end
 
+-- Server: walks an animal all the way to `goal`, around everything in the
+-- way, and stands it there. Returns a function that stops the trip (the leg
+-- it is on still ends, unless Animals.halt cuts it short).
+function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -> ()
+	local rng = Random.new()
+	local running = true
+	local body = AnimalNav.body(model)
+	local speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local to = Vector2.new(goal.X, goal.Z)
+	local stuck = 0
+	local lean = if rng:NextNumber() < 0.5 then -1 else 1 -- the side it passes things on
+	task.spawn(function()
+		while running and model.Parent do
+			local pivot = model:GetPivot()
+			local here = Vector2.new(pivot.X, pivot.Z)
+			local look = pivot.LookVector
+			local left = to - here
+			if left.Magnitude < 1 then
+				break
+			end
+			local straight = math.atan2(left.Y, left.X)
+			local outlines = AnimalNav.around(here.X, here.Y, LONGEST_LEG + body.side + body.spine * 2, body.height)
+			local side = lean
+			local heading, travel = PenWalk.leg(AnimalNav.walls(outlines, here), here, {
+				facing = math.atan2(look.Z, look.X),
+				side = body.side,
+				spine = body.spine,
+				speed = speed,
+				pick = function(try): (number, number)
+					if try == 1 then
+						return straight, math.min(left.Magnitude, LONGEST_LEG)
+					end
+					-- Something is there: past it, on the same side as last time if possible.
+					side = if try % 2 == 0 then lean else -lean
+					local off = math.rad(12 * (try // 2) * (1 + math.min(stuck, 3) * 0.4)) + rng:NextNumber(0, 0.15)
+					return straight + side * off, math.min(left.Magnitude, rng:NextNumber(10, 18))
+				end,
+				least = 3,
+				margin = AnimalNav.PADDING,
+				stuck = stuck,
+				limit = function(h, t)
+					return AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+				end,
+			})
+			if heading then
+				stuck = 0
+				lean = side
+				local at = here + Vector2.new(math.cos(heading), math.sin(heading)) * travel
+				task.wait(Animals.moveTo(model, Vector3.new(at.X, pivot.Y, at.Y), gait, speed))
+			else
+				stuck += 1
+				lean = -lean
+				Animals.setState(model, "Idle")
+				task.wait(1)
+			end
+		end
+	end)
+	return function()
+		running = false
+	end
+end
+
+-- Server: an animal is about to come out of a tunnel or go into one. `void` is
+-- the middle of the black opening on the ground and `inward` points out of
+-- it. Returns where the animal stands when none of it can be seen. One that is
+-- too big for the opening would stick out around it, so clients fade it out
+-- as it goes in, and in as it comes out (AnimalAnimator).
+Animals.PORTAL_WIDTH = 11
+Animals.PORTAL_HEIGHT = 12
+Animals.PORTAL_DEPTH = 24 -- behind the opening the ground is level this far, about
+function Animals.enterPortal(model: Model, void: Vector3, inward: Vector3): Vector3
+	local body = AnimalNav.body(model)
+	local half = body.side + body.spine
+	if body.side * 2 <= Animals.PORTAL_WIDTH and body.height <= Animals.PORTAL_HEIGHT and half * 2 <= Animals.PORTAL_DEPTH then
+		return void - inward * (half + 1)
+	end
+	model:SetAttribute("PortalReach", half)
+	model:SetAttribute("PortalFacing", inward)
+	model:SetAttribute("PortalAt", void)
+	return void
+end
+
+-- Server: it is out in the open.
+function Animals.leavePortal(model: Model)
+	model:SetAttribute("PortalAt", nil)
+	model:SetAttribute("PortalFacing", nil)
+	model:SetAttribute("PortalReach", nil)
+end
+
 -- Command bar (while playing): spawns every imported variant in a ring near
 -- you (or `position`) and lets them wander, to check the rig, the clips and
 -- the speeds. Works from the server or the client side of the Command Bar
