@@ -18,6 +18,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bird_common as bc  # noqa: E402
+import name_animal_roots  # noqa: E402
 from bird_common import (Part, SIDES, chain_w, const_w, mix, rgb, rot_x, sd_ellipsoid, sd_roundcone,  # noqa: E402
 	sd_sphere, smin, smoothstep, soft_ell, paint_eyes)
 from chicken import Chicken  # noqa: E402
@@ -372,6 +373,7 @@ def main():
 		arm.animation_data_clear()
 		if not DRAFT:
 			bc.export(path_out, arm, ob)
+			name_animal_roots.rename(path_out)	# or Studio imports it as "Scene"
 		# Rest pose from the front, a flat-out run from the side, and the back.
 		w, h = (520, 430)
 		bc.setup_render((w, h), 8 if DRAFT else 20)

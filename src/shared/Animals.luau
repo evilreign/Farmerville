@@ -830,7 +830,7 @@ function Animals.sortImported(): number
 		end
 	end
 	if leftovers > 0 then
-		warn(string.format("[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace are animals from old files: delete them.", leftovers))
+		warn(string.format("[Farmerville] %d model(s) named 'Scene' or 'Armature' in Workspace may be animals that lost their name on import. Look at them before you delete anything: rename each to its file name (like Horse_Bay) and run this again, or import its file again.", leftovers))
 	end
 
 	print(string.format(
