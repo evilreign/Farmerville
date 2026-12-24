@@ -6,7 +6,7 @@
 --   Water       placeable troughs (no rarity: bigger costs more)
 --   Feeder      placeable food containers
 --   Food        consumable food, kept in the inventory (not placed)
---   Landscaping placeable paths, hedges, walls and plants (Builder's Yard)
+--   Landscaping placeable paths, hedges, walls and plants (Diana's Decorations)
 --   Decoration  placeable flair; sold in the rotating shop and in crates
 --
 -- size is the item's bounding box in studs (X = width, Y = height, Z = depth)
@@ -136,7 +136,7 @@ for _, f in foods do
 end
 
 ---------------------------------------------------------------------------
--- Landscaping (Builder's Yard): always in stock.
+-- Landscaping (Diana's Decorations): always in stock.
 ---------------------------------------------------------------------------
 local landscaping = {
 	{ "land_path_cobble", "Cobblestone Path Tile", 40, Vector3.new(8, 0.4, 8), "An 8x8 patch of rounded cobbles." },

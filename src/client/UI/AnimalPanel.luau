@@ -15,6 +15,7 @@ local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
+local Harvest = require(script.Parent.Parent.Harvest)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
@@ -158,7 +159,7 @@ function AnimalPanel.show(model: Model)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
 	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Parent = body })
-	C.label({ Text = "Harvestable in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
+	C.label({ Text = info.product .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
 	local harvestText = C.label({
 		Name = "Time",
 		Text = "",
@@ -182,6 +183,21 @@ function AnimalPanel.show(model: Model)
 		LayoutOrder = 5,
 		Parent = body,
 	})
+	local collectButton, collectApi
+	collectButton, collectApi = C.button({
+		Name = "Collect",
+		text = "Collect " .. info.product,
+		style = "success",
+		Size = UDim2.new(1, 0, 0, 44),
+		textSize = 17,
+		LayoutOrder = 6,
+		Parent = body,
+		onClick = function()
+			collectApi.setBusy(true)
+			Harvest.collect(model)
+			collectApi.setBusy(false)
+		end,
+	})
 	local bagButton, bagApi
 	bagButton, bagApi = C.button({
 		Name = "ToBag",
@@ -189,7 +205,7 @@ function AnimalPanel.show(model: Model)
 		style = "neutral",
 		Size = UDim2.new(1, 0, 0, 40),
 		textSize = 16,
-		LayoutOrder = 6,
+		LayoutOrder = 7,
 		Parent = body,
 		onClick = function()
 			bagApi.setBusy(true)
@@ -232,6 +248,7 @@ function AnimalPanel.show(model: Model)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
 		local left = info.growSeconds - attr(model, "Grow") - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
+		collectButton.Visible = Harvest.isReady(model)
 		bagButton.Visible = not loose
 		if loose then
 			status.Text = "On the loose! Win the chase to get it back."

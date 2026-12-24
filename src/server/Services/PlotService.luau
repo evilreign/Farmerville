@@ -1301,12 +1301,6 @@ function PlotService.shopTeleportCFrame(shopId: string): CFrame?
 		end
 		return CFrame.lookAt(ground + up, ground + up + look.Unit)
 	end
-	local beside = if shopId == "upgrades" then WorldLayout.UPGRADE_SHOP_CFRAME elseif shopId == "training" then WorldLayout.TRAINING_SHOP_CFRAME else nil
-	if beside then
-		-- In front of the counter, facing the shopkeeper.
-		local at = (beside * CFrame.new(0, 0, -11)).Position
-		return CFrame.lookAt(at + up, beside.Position + up)
-	end
 	local index = nil
 	for i, shop in Shops do
 		if shop.id == shopId then

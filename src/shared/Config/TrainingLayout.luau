@@ -1,25 +1,27 @@
 --!strict
--- Where the training grounds are in the farm world: a strength yard with three
--- stump pits, and behind it an oval race track. They fill the gap between two
--- farm paths west of the market, behind the shop that sells lassos and boots.
+-- Where the training grounds are in the farm world: a strength yard east of the
+-- market and an oval race track west of it, both in gaps between farm paths.
 --
 -- WorldLayout reads this so terrain, trees and houses keep clear, so this file
 -- must not require WorldLayout.
 
 local TrainingLayout = {}
 
-local ANGLE = math.rad(295) -- seen from the market centre, x = sin, z = cos
-local OUT = Vector3.new(math.sin(ANGLE), 0, math.cos(ANGLE))
-
--- A frame at `distance` from the market centre that looks at the market
--- (-Z towards the market, +Z away from it).
-local function frame(distance: number): CFrame
-	return CFrame.lookAt(OUT * distance, Vector3.zero)
+-- A frame `distance` studs from the market centre at `degrees` (seen from the
+-- centre, x = sin, z = cos) that looks at the market (-Z towards the market,
+-- +Z away from it).
+local function frame(degrees: number, distance: number): CFrame
+	local a = math.rad(degrees)
+	return CFrame.lookAt(Vector3.new(math.sin(a), 0, math.cos(a)) * distance, Vector3.zero)
 end
 
-TrainingLayout.YARD_CFRAME = frame(144)
+-- Both training grounds sit close round the market (owner's request), each
+-- in a gap between two farm paths: the bull yard just outside the lane on the
+-- east side (where the upgrade stall stood), the rooster track on the west
+-- side, as close in as its oval fits between the paths.
+TrainingLayout.YARD_CFRAME = frame(113, 100)
 TrainingLayout.YARD_RADIUS = 24
-TrainingLayout.TRACK_CFRAME = frame(246)
+TrainingLayout.TRACK_CFRAME = frame(294, 176)
 TrainingLayout.TRACK_RADIUS = 78 -- circle that holds the whole track
 
 -------------------------------------------------------------------------------

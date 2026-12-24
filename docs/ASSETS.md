@@ -15,7 +15,7 @@ everywhere.
    Pick the `.glb` files from
    `assets/Trees`, `assets/Bushes`, `assets/Flowers`, `assets/Grass`,
    `assets/Rocks`, `assets/Lamps`, `assets/Buildings`, `assets/Stalls`,
-   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops` and `assets/World1`. You can select several files at once.
+   `assets/Props`, `assets/NPCs`, `assets/Portal`, `assets/Water`, `assets/Shops`, `assets/Goods` and `assets/World1`. You can select several files at once.
    - Keep the file name as the model name (the default). The names matter:
      `Tree_…`, `Bush_…`, `Flowers_…`, `GrassTuft_…`, `Rock_…`, `Lamp_…`,
      `Building_…`, `Stall_…`, `Prop_…`, `Market_…`, `NPC_…`, `Portal_…`, `Trough_…`,
@@ -179,19 +179,43 @@ the race track, 16 meshes that share one texture. Import it the same way, run `s
 (with all seven packs it now says 78 models), then `bake()` again so the world uses them. Until
 then plain shapes stand in. `assets/blender/training.py` makes it. See [TRAINING.md](TRAINING.md).
 
-## The upgrade shop and training shop
+## Dusty's Training Gear
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
-ones above and holds 20 models: both stalls, both shopkeepers, 6 lassos, 6 pairs of boots
-and 4 buckets.
+ones above and holds 20 models: Dusty and the stall, 6 lassos, 6 pairs of boots and 4
+buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
 
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
    `Stalls`, `NPCs`, `Gear` and `Water`.
-3. Re-bake the world, so the trees make room for the stalls.
+3. Re-bake the world.
 
-Until then the stalls, shopkeepers and gear are simple shapes built from parts. The script
-is `assets/blender/upgrade_shops.py`.
+Until then the stall and gear are simple shapes built from parts. The script is
+`assets/blender/upgrade_shops.py`. `Stall_Builder` and `NPC_Builder` are no longer used.
+
+## Hank's Trading Post
+
+One file, `assets/Shops/FarmPack_Trading.glb`, with one texture. It is a pack like the ones
+above and holds 4 models: `Stall_Trading`, `NPC_Trading`, `Prop_OrderBoard` and `Prop_ShowStand`.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
+   `Stalls`, `NPCs` and `Props`.
+3. Re-bake the world.
+
+Until then simple shapes stand in. The script is `assets/blender/trading_post.py`.
+See [ORDERS.md](ORDERS.md).
+
+## What the animals give
+
+One file, `assets/Goods/FarmPack_Goods.glb`, with one texture. It is a pack like the ones above
+and holds 15 models, one for each species: milk, wool, eggs, feathers, hair, truffles and slime.
+They are the pictures in the inventory's Goods tab, and what a player holds.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
+
+Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
 
 ## Lasso rope
 

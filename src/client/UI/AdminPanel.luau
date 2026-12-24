@@ -48,7 +48,8 @@ function AdminPanel.init()
 	local toggle = C.button({
 		Name = "Toggle",
 		text = "Admin",
-		style = "gold",
+		style = "wood",
+		font = Theme.Fonts.western,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 12),
 		Size = UDim2.fromOffset(92, 38),
@@ -113,6 +114,9 @@ function AdminPanel.init()
 	end)
 	action(6, "Level up both stats", "AdminLevelUp", function(result)
 		return string.format("Speed %d, Strength %d", result.speed, result.strength)
+	end)
+	action(9, "Animals ready to collect", "AdminReadyAnimals", function(result)
+		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
 	end)
 
 	Flight.Changed:Connect(function(flying)

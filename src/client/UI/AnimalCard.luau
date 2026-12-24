@@ -18,11 +18,11 @@ local Animals = require(Shared.Animals)
 local AnimalCard = {}
 
 -- Badge colours by size class (AnimalInfo.SIZE_CLASSES): background, text.
-local CLASS_COLORS: { [string]: { Color3 } } = {
+AnimalCard.CLASS_COLORS = {
 	Big = { Color3.fromRGB(44, 110, 176), Color3.new(1, 1, 1) },
 	Huge = { Color3.fromRGB(124, 62, 176), Color3.new(1, 1, 1) },
 	Gigantic = { Color3.fromRGB(255, 205, 80), Color3.fromRGB(52, 30, 8) },
-}
+} :: { [string]: { Color3 } }
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -68,7 +68,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	local class = AnimalInfo.sizeClass(record.size)
 	if class then
-		local colors = CLASS_COLORS[class.id] or CLASS_COLORS.Big
+		local colors = AnimalCard.CLASS_COLORS[class.id] or AnimalCard.CLASS_COLORS.Big
 		C.pill(string.upper(class.name), colors[1], colors[2], {
 			Name = "SizeClass",
 			AnchorPoint = Vector2.new(0, 1),
@@ -152,7 +152,7 @@ function AnimalCard.tooltip(parent: Frame)
 		Parent = parent,
 	})
 	local tip = bubble.frame
-	local faint = Theme.hex(Colors.textDim)
+	local faint = Theme.hex(Colors.woodTextDim)
 	local function row(name: string, value: string): string
 		return string.format("\n<font color=\"%s\">%s:</font> %s", faint, name, plain(value))
 	end

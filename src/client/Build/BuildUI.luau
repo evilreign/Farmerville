@@ -165,30 +165,26 @@ function BuildUI.create(callbacks: { [string]: any })
 		Position = UDim2.new(0.5, 0, 1, -142),
 		Size = UDim2.fromOffset(0, 34),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.06,
-		BackgroundColor3 = Colors.panel,
 		Active = true,
 		Parent = root,
 	})
-	Theme.corner(hint, 999)
-	Theme.stroke(hint, Colors.line, 1, 0)
+	Theme.woodSign(hint, 999)
 	Theme.padding(hint, 0, 18, 0, 18)
 	self.hintText = C.label({
 		Name = "Text",
 		Text = "",
-		FontFace = Fonts.bodyBold,
+		FontFace = Fonts.western,
 		TextSize = 15,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		TextWrapped = false,
 		Parent = hint,
 	})
-	local titlePill = C.pill("BUILD MODE", Colors.leafSoft, Colors.leafDeep, {
+	local titlePill = C.woodPill("BUILD MODE", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0, -6),
 		textSize = 14,
-		stroke = Colors.leaf,
 		Parent = hint,
 	})
 	self.titlePillText = titlePill:FindFirstChild("Text") :: TextLabel

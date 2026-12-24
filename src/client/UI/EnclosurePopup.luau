@@ -1,5 +1,6 @@
--- Pop-up card shown when a fence section is clicked: how much space the pen holds.
+-- Pop-up card shown when a fence section or a barn is clicked: how much space it gives.
 --   EnclosurePopup.show(fenceModel, screenPosition?)   screenPosition in viewport pixels
+--   EnclosurePopup.showBarn(barnModel, screenPosition?)
 --   EnclosurePopup.hide()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -14,6 +15,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Rarity = require(Shared.Config.Rarity)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
+local BarnPen = require(Shared.BarnPen)
 
 local EnclosurePopup = {}
 local Colors = Theme.Colors
@@ -25,6 +27,7 @@ local current: { maid: any, card: Frame, uid: string }? = nil
 local requestSerial = 0
 
 local CARD_W = 320
+local PEN_GREEN = Color3.fromRGB(140, 230, 110)
 
 local function ensureScreen()
 	if not root then
@@ -155,15 +158,11 @@ local function safeTop(scale: number): number
 	return inset.Y / math.max(scale, 0.01) + 10
 end
 
-function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
-	local uid = fence:GetAttribute("Uid")
-	if type(uid) ~= "string" then
-		return
-	end
+-- An empty card near the click. It closes on its X or a click anywhere else.
+local function openCard(uid: string, screenPosition: Vector2?): (any, Frame, Frame)
 	ensureScreen()
 	EnclosurePopup.hide()
 	requestSerial += 1
-	local mySerial = requestSerial
 	local maid = Maid.new()
 
 	-- position near the cursor, kept on screen
@@ -198,7 +197,6 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	Theme.padding(body, 14, 16, 16, 16)
 	Theme.list(body, Enum.FillDirection.Vertical, 6)
 
-	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body })
 	local statusPill = C.pill("MEASURING...", Colors.inset, Colors.textDim, { textSize = 14, stroke = Colors.line, Parent = header })
 	local close = C.closeButton(header, function()
@@ -217,8 +215,6 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		Parent = body,
 	})
 	Theme.list(content, Enum.FillDirection.Vertical, 6)
-	line(content, if item then item.name else "Fence", { font = Fonts.heading, size = 18, order = 1 })
-	line(content, "Measuring the pen...", { color = Colors.textDim, order = 2 })
 
 	current = { maid = maid, card = holder, uid = uid }
 
@@ -243,20 +239,78 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		end
 	end))
 
-	-- outline the connected sections
+	return maid, content, statusPill
+end
+
+local function outline(maid: any, model: Model, color: Color3): SelectionBox
+	local box = Instance.new("SelectionBox")
+	box.Adornee = model
+	box.Color3 = color
+	box.LineThickness = 0.06
+	box.SurfaceTransparency = 0.85
+	box.SurfaceColor3 = color
+	box.Parent = screen
+	maid:give(box)
+	return box
+end
+
+-- "126 space", large.
+local function bigSpace(content: Frame, units: number)
+	local big = C.frame({ Name = "Big", Size = UDim2.new(1, 0, 0, 62), LayoutOrder = 1, Parent = content })
+	Theme.list(big, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
+	C.label({
+		Name = "Units",
+		Text = Util.round1(units),
+		FontFace = Fonts.numberHeavy,
+		TextSize = 56,
+		TextColor3 = Colors.text,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 62),
+		TextWrapped = false,
+		LayoutOrder = 1,
+		Parent = big,
+	})
+	C.label({
+		Name = "UnitsLabel",
+		Text = "space",
+		FontFace = Fonts.heading,
+		TextSize = 24,
+		TextColor3 = Colors.textDim,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 46),
+		TextWrapped = false,
+		LayoutOrder = 2,
+		Parent = big,
+	})
+end
+
+function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
+	local tier = Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
+	if not tier then
+		return
+	end
+	local maid, content, statusPill = openCard(BarnPen.KEY, screenPosition)
+	outline(maid, barn, PEN_GREEN)
+	paintStatus(statusPill, "enclosed", "BARN")
+	bigSpace(content, Progression.areaToUnits(BarnPen.area(tier)))
+	line(content, string.format("%s (tier %d)", tier.name, tier.tier), { size = 17, order = 2 })
+end
+
+function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
+	local uid = fence:GetAttribute("Uid")
+	if type(uid) ~= "string" then
+		return
+	end
+	local maid, content, statusPill = openCard(uid, screenPosition)
+	local mySerial = requestSerial
+	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
+	line(content, if item then item.name else "Fence", { font = Fonts.heading, size = 18, order = 1 })
+	line(content, "Measuring the pen...", { color = Colors.textDim, order = 2 })
+
 	local sections = EnclosurePopup.connectedSections(fence)
-	local outlineColor = Color3.fromRGB(255, 236, 170)
 	local boxes = {}
 	for _, section in sections do
-		local box = Instance.new("SelectionBox")
-		box.Adornee = section
-		box.Color3 = outlineColor
-		box.LineThickness = 0.06
-		box.SurfaceTransparency = 0.85
-		box.SurfaceColor3 = outlineColor
-		box.Parent = screen
-		maid:give(box)
-		table.insert(boxes, box)
+		table.insert(boxes, outline(maid, section, Color3.fromRGB(255, 236, 170)))
 	end
 
 	task.spawn(function()
@@ -280,38 +334,12 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 
 		if result.enclosed then
 			paintStatus(statusPill, "enclosed", "ENCLOSED PEN")
-			local units = tonumber(result.units) or 0
-			local big = C.frame({ Name = "Big", Size = UDim2.new(1, 0, 0, 62), LayoutOrder = 1, Parent = content })
-			Theme.list(big, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
-			C.label({
-				Name = "Units",
-				Text = Util.round1(units),
-				FontFace = Fonts.numberHeavy,
-				TextSize = 56,
-				TextColor3 = Colors.text,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 62),
-				TextWrapped = false,
-				LayoutOrder = 1,
-				Parent = big,
-			})
-			C.label({
-				Name = "UnitsLabel",
-				Text = "space",
-				FontFace = Fonts.heading,
-				TextSize = 24,
-				TextColor3 = Colors.textDim,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 46),
-				TextWrapped = false,
-				LayoutOrder = 2,
-				Parent = big,
-			})
+			bigSpace(content, tonumber(result.units) or 0)
 			-- Only the pen's space and what it can hold (owner's request).
 			line(content, string.format("Holds up to <font color=\"%s\"><b>%s</b></font>", hex(C.rarityTextColor(rarityInfo.name, Colors.card)), rarityInfo.name), { rich = true, size = 17, order = 2 })
 			for _, box in boxes do
-				box.Color3 = Color3.fromRGB(140, 230, 110)
-				box.SurfaceColor3 = Color3.fromRGB(140, 230, 110)
+				box.Color3 = PEN_GREEN
+				box.SurfaceColor3 = PEN_GREEN
 			end
 		else
 			paintStatus(statusPill, "open", "OPEN FENCE")

@@ -1,4 +1,4 @@
--- Landscaping builders (Builder's Yard): path tiles, hedges, walls, mounds,
+-- Landscaping builders (Diana's Decorations): path tiles, hedges, walls, mounds,
 -- beds, trees, a pond and a garden shed. Built around the origin, base at
 -- Y = 0, inside `size`, front facing -Z. The Root part is added by
 -- Models/init.luau.

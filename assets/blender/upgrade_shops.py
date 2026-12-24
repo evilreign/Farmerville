@@ -37,6 +37,7 @@ from small_assets import clear_scene, srgb, tex_material, tri_count  # noqa: E40
 
 ATLAS = os.path.join(K.TEX, "upgrade_shops_atlas.png")
 OUT = os.path.join(K.ROOT, "Shops", "FarmPack_Shops.glb")
+PREVIEW_PREFIX = "shops"
 GAP = 6.0
 
 # ---------------------------------------------------------------------------
@@ -575,7 +576,7 @@ def export():
         everything += objs
         print("%-16s %s" % (name, {o.name.split("__")[1]: tri_count(o) for o in objs}))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    bpy.context.scene.name = "FarmPack_Shops"
+    bpy.context.scene.name = os.path.splitext(os.path.basename(OUT))[0]
     bpy.ops.object.select_all(action="DESELECT")
     for o in everything:
         o.select_set(True)
@@ -633,6 +634,15 @@ def preview(kind, scale):
         for o in parts.pop(name):
             o.matrix_world = M(x, y, z, rz=yaw) @ Matrix.Translation((-o.location.x, 0, 0)) @ o.matrix_world
 
+    layout(kind, place)
+    for objs in parts.values():
+        for o in objs:
+            o.hide_render = True
+    K.render(os.path.join(K.PREV, "%s_%s.png" % (PREVIEW_PREFIX, kind)), *shot)
+
+
+def layout(kind, place):
+    """What stands where in a preview. trading_post.py has its own."""
     if kind == "upgrades":
         place("Stall_Upgrades")
         place("NPC_Upgrades", 0, -0.9, K.DECK)
@@ -651,10 +661,6 @@ def preview(kind, scale):
     else:
         place("Stall_Upgrades", 11)
         place("Stall_Training", -11)
-    for objs in parts.values():
-        for o in objs:
-            o.hide_render = True
-    K.render(os.path.join(K.PREV, "shops_%s.png" % kind), *shot)
 
 
 def main():

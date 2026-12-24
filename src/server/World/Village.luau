@@ -43,6 +43,7 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WL = require(Shared.Config.WorldLayout)
+local TL = require(Shared.Config.TrainingLayout)
 
 local Village = {}
 
@@ -1786,6 +1787,123 @@ function Village.build(parent: Instance?): Folder
 			end
 		end
 		return false
+	end
+
+	-- 2. Training grounds: trees, bushes, flowers and rocks planted round the
+	-- bull yard and the rooster track so they sit in the meadow instead of on
+	-- bare grass (owner's request). The yard's arch side and the track's
+	-- rails, infield and per-player upgrade strip stay clear (see
+	-- TrainingLayout and the training threads' footprints).
+	do
+		local rng = Random.new(SEED + 21)
+		local yardPos, trackPos = TL.YARD_CFRAME.Position, TL.TRACK_CFRAME.Position
+		local function otherAnnexClear(x: number, z: number, r: number): boolean
+			if math.sqrt(x * x + z * z) < WL.MARKET_OUTER_RADIUS + r + 4 then
+				return false
+			end
+			for _, a in WL.MARKET_ANNEXES do
+				local isYard = math.abs(a.x - yardPos.X) < 0.5 and math.abs(a.z - yardPos.Z) < 0.5
+				local isTrack = math.abs(a.x - trackPos.X) < 0.5 and math.abs(a.z - trackPos.Z) < 0.5
+				if not isYard and not isTrack then
+					local dx, dz = x - a.x, z - a.z
+					if dx * dx + dz * dz < (a.radius + r + 2) ^ 2 then
+						return false
+					end
+				end
+			end
+			return true
+		end
+		local function put(category: string, at: Vector3, h: number, r: number, sink: number?, contains: string?)
+			local x, z = at.X, at.Z
+			if WL.inPlotKeepOut(x, z, r) or WL.distanceToPath(x, z, 60) < r + 3 then
+				return
+			end
+			if not otherAnnexClear(x, z, r) or not occFree(x, z, r) or nearTrunk(x, z, r * 0.6) then
+				return
+			end
+			local m = Assets.place(category, rng, gp(x, z), {
+				contains = contains,
+				height = h,
+				scaleRange = NumberRange.new(0.9, 1.1),
+				parent = F.plants,
+				sink = sink,
+			})
+			if m then
+				m:SetAttribute("TrainingDecor", true)
+				occAdd(x, z, r)
+			end
+		end
+		local function flowers(at: Vector3)
+			put("Flowers", at, rng:NextNumber(1.4, 2.0), 1.0)
+		end
+
+		-- Bull yard (radius TL.YARD_RADIUS): a hedge ring of bushes and
+		-- flowers at the back and sides, trees behind it. Angle 0 = the arch
+		-- side (-Z, towards the market), kept open within 45 degrees.
+		local Y = TL.YARD_CFRAME
+		local function yardAt(deg: number, rho: number): Vector3
+			local a = math.rad(deg)
+			return Y:PointToWorldSpace(Vector3.new(math.sin(a) * rho, 0, -math.cos(a) * rho))
+		end
+		local R0 = TL.YARD_RADIUS
+		for deg = 50, 310, 13 do
+			local d = deg + rng:NextNumber(-3, 3)
+			if rng:NextNumber() < 0.55 then
+				put("Bushes", yardAt(d, R0 + 3.5 + rng:NextNumber(0, 1.5)), rng:NextNumber(3, 4.5), 1.8)
+			else
+				flowers(yardAt(d, R0 + 3 + rng:NextNumber(0, 1)))
+			end
+			flowers(yardAt(d + 6, R0 + 6.5 + rng:NextNumber(0, 1.5)))
+		end
+		for deg = 95, 265, 34 do
+			put("Trees", yardAt(deg + rng:NextNumber(-6, 6), R0 + 14 + rng:NextNumber(0, 6)), rng:NextNumber(20, 28), 4)
+		end
+		for _, deg in { 70, 290 } do
+			put("Rocks", yardAt(deg, R0 + 10), rng:NextNumber(1.8, 2.8), 2, 0.3)
+		end
+		-- Flower beds either side of the arch, off its path.
+		for _, deg in { -52, 52 } do
+			flowers(yardAt(deg, R0 + 2.5))
+			flowers(yardAt(deg + (if deg > 0 then 8 else -8), R0 + 4))
+		end
+
+		-- Rooster track: trees and bushes along the far side and round both
+		-- ends, flower beds at the near corners. Nothing within 45 studs of
+		-- the long axis or 80 studs of the middle along it, and on the near
+		-- side (-Z, towards the market) nothing within 40 studs of the middle
+		-- so the arch, coop and sign-up stay open.
+		local T = TL.TRACK_CFRAME
+		local function trackAt(x: number, z: number): Vector3
+			return T:PointToWorldSpace(Vector3.new(x, 0, z))
+		end
+		local function trackClear(x: number, z: number): boolean
+			if math.abs(z) <= 45 and math.abs(x) <= 80 then
+				return false
+			end
+			return not (z < 0 and math.abs(x) < 40)
+		end
+		local function tput(category: string, x: number, z: number, h: number, r: number, sink: number?)
+			if trackClear(x, z) then
+				put(category, trackAt(x, z), h, r, sink)
+			end
+		end
+		for x = -96, 96, 15 do -- far side: a line of trees with bushes in front
+			tput("Trees", x + rng:NextNumber(-3, 3), 58 + rng:NextNumber(0, 8), rng:NextNumber(20, 30), 4)
+			tput("Bushes", x + 7 + rng:NextNumber(-2, 2), 49 + rng:NextNumber(0, 2), rng:NextNumber(3, 4.5), 1.8)
+			tput("Flowers", x + rng:NextNumber(-2, 2), 47.5 + rng:NextNumber(0, 1.5), rng:NextNumber(1.4, 2.0), 1.0)
+		end
+		for _, sx in { -1, 1 } do -- both ends
+			for z = -36, 44, 16 do
+				tput("Trees", sx * (94 + rng:NextNumber(0, 6)), z + rng:NextNumber(-3, 3), rng:NextNumber(20, 28), 4)
+				tput("Bushes", sx * (84 + rng:NextNumber(0, 2)), z + 8 + rng:NextNumber(-2, 2), rng:NextNumber(3, 4.5), 1.8)
+				tput("Flowers", sx * (82 + rng:NextNumber(0, 1)), z + rng:NextNumber(-2, 2), rng:NextNumber(1.4, 2.0), 1.0)
+			end
+			for x = 44, 78, 6 do -- near-side corner beds
+				tput("Flowers", sx * (x + rng:NextNumber(-1, 1)), -(47 + rng:NextNumber(0, 3)), rng:NextNumber(1.4, 2.0), 1.0)
+			end
+			tput("Bushes", sx * 84, -48, rng:NextNumber(3, 4.5), 1.8)
+			tput("Rocks", sx * 88, 52, rng:NextNumber(2, 3), 2, 0.3)
+		end
 	end
 
 	-- 3. Plot gates.
