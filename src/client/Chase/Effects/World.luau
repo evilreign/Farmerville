@@ -492,7 +492,8 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 		local pg = playerGround()
 		local ap = scene.animalCF.Position
-		local mid = pg:Lerp(ap, 0.5)
+		-- Nearer the animal than the player, so the player's body doesn't hide it.
+		local mid = pg:Lerp(ap, 0.68)
 		local span = math.clamp((ap - pg).Magnitude * 0.6 + 10, 14, 28)
 		local from = mid - windDir * span
 		local to = mid + windDir * span
