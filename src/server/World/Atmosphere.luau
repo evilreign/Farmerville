@@ -18,20 +18,24 @@ Atmosphere.MATERIAL_COLORS = {
 	[M.Grass] = Color3.fromRGB(126, 190, 70), -- blade patches: matched to LeafyGrass so they blend
 	-- Paths
 	[M.Ground] = Color3.fromRGB(218, 194, 150), -- warm sandy dirt paths (palette: sandy path)
-	[M.Sand] = Color3.fromRGB(212, 198, 160),
 	[M.Mud] = Color3.fromRGB(138, 124, 98),
 	-- Soft defaults for materials other builders may paint (market paving, plazas).
 	[M.Pavement] = Color3.fromRGB(206, 198, 182),
 	[M.Cobblestone] = Color3.fromRGB(206, 196, 180), -- market lane: warm pale stone
 	[M.Limestone] = Color3.fromRGB(224, 214, 190),
-	[M.Sandstone] = Color3.fromRGB(214, 176, 132),
 	[M.Rock] = Color3.fromRGB(150, 150, 176), -- lilac grey
 	[M.Slate] = Color3.fromRGB(140, 142, 166),
 	[M.Basalt] = Color3.fromRGB(128, 128, 150),
 	-- Market plaza: soft warm terracotta-sand brick (the old red was harsh).
 	[M.Brick] = Color3.fromRGB(214, 168, 136),
 	[M.WoodPlanks] = Color3.fromRGB(176, 128, 86), -- warm timber
-	[M.Snow] = Color3.fromRGB(244, 246, 250),
+	-- World 1's savannah, from where the jungle ends to the red ridge (World1.luau, DRY).
+	-- These materials are used nowhere else, and none of them grows blades of grass.
+	[M.Snow] = Color3.fromRGB(158, 194, 76), -- fresh olive
+	[M.Salt] = Color3.fromRGB(190, 192, 82), -- olive gold
+	[M.Sand] = Color3.fromRGB(216, 182, 86), -- golden grass
+	[M.Concrete] = Color3.fromRGB(216, 158, 88), -- rust gold
+	[M.Sandstone] = Color3.fromRGB(206, 126, 82), -- red earth
 }
 
 function Atmosphere.build(_parent: Instance?)
