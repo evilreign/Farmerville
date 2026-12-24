@@ -206,8 +206,8 @@ export type SizeOdds = { size: number, chance: number }
 AnimalInfo.SIZE_ODDS = {
 	{ size = 1, chance = 0.67 },
 	{ size = 2, chance = 0.05 },
-	{ size = 3, chance = 0.0037 },
-	{ size = 5, chance = 1 / 2000 },
+	{ size = 5, chance = 1 / 200 },
+	{ size = 10, chance = 1 / 2000 },
 } :: { SizeOdds }
 
 -- Animals over these sizes belong to a class with its own wording, for every
@@ -221,8 +221,8 @@ export type SizeClass = {
 
 -- Largest first.
 AnimalInfo.SIZE_CLASSES = {
-	{ id = "Gigantic", name = "Gigantic", above = 5 },
-	{ id = "Huge", name = "Huge", above = 3 },
+	{ id = "Gigantic", name = "Gigantic", above = 10 },
+	{ id = "Huge", name = "Huge", above = 5 },
 	{ id = "Big", name = "Big", above = 2 },
 } :: { SizeClass }
 
