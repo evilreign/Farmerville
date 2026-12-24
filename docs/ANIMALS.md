@@ -29,6 +29,12 @@ species.
 | Koala | `Koala_Grey`, `Koala_Brown`, `Koala_Cream`, `Koala_Charcoal` | `Koala_<Clip>` |
 | Sloth | `Sloth_Brown`, `Sloth_Cream`, `Sloth_Mossy`, `Sloth_Grey` | `Sloth_<Clip>` |
 | Lemur | `Lemur_Ringtail`, `Lemur_Ruffed`, `Lemur_Red`, `Lemur_Golden` | `Lemur_<Clip>` |
+| Flamingo | `Flamingo_Pink`, `Flamingo_Coral`, `Flamingo_White`, `Flamingo_Black` | `Flamingo_<Clip>` |
+| Macaque | `Macaque_Brown`, `Macaque_Snow`, `Macaque_Black`, `Macaque_Golden` | `Macaque_<Clip>` |
+| Giant Tortoise | `GiantTortoise_Grey`, `GiantTortoise_Sand`, `GiantTortoise_Moss`, `GiantTortoise_Star` | `GiantTortoise_<Clip>` |
+| Crocodile | `Crocodile_Green`, `Crocodile_Swamp`, `Crocodile_Sand`, `Crocodile_Albino` | `Crocodile_<Clip>` |
+| Baby Crocodile (asset only, not in the game yet) | `BabyCrocodile_Green`, `BabyCrocodile_Swamp`, `BabyCrocodile_Sand`, `BabyCrocodile_Albino` | `BabyCrocodile_<Clip>` |
+| Hippo | `Hippo_Grey`, `Hippo_Brown`, `Hippo_Pink`, `Hippo_Spotted` | `Hippo_<Clip>` |
 | Komodo dragon | `KomodoDragon_Grey`, `KomodoDragon_Olive`, `KomodoDragon_Sand`, `KomodoDragon_Black` | `KomodoDragon_<Clip>` |
 | Anaconda | `Anaconda_Green`, `Anaconda_Yellow`, `Anaconda_Red`, `Anaconda_White` | `Anaconda_<Clip>` |
 | Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
@@ -63,9 +69,10 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 32 files in
+1. **File > Import** (Ctrl+M). Select these 37 files in
    `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
-   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
+   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Leave out
+   `BabyCrocodile.glb`, which isn't in the game yet. Nothing from
    `assets/Animals/Clips/` is imported any more.
 2. In the import window:
    - Keep the file names as the model names (`Horse`, `Cow_Bull`, ...).
@@ -116,7 +123,7 @@ and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 ### The savannah animals (Zone 7)
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
-in the 32 above. If the other animals are in already, import only these five and run
+in the 37 above. If the other animals are in already, import only these five and run
 `sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
@@ -328,6 +335,9 @@ import only its `Combined/` file(s).
 /tmp/bvenv/bin/python assets/blender/iguana.py            # also armadillo, warthog, baboon; add --preview for the pictures
 /tmp/bvenv/bin/python assets/blender/vulture.py           # --sheet=all and --sheet=squint for the pictures
 # iguana, armadillo, warthog and baboon share zone7_common.py, which builds on zone6_common.py
+# Zone 5: flamingo, macaque, giant_tortoise, crocodile, baby_crocodile, hippo. They share lagoon_kit.py and
+# lagoon_skin.py. Then the steps below, as for the rest.
+python assets/blender/hippo.py --preview
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 # Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also

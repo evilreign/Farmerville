@@ -62,7 +62,7 @@ Worlds.LIST = {
 			{ id = 3, name = "Zone 3", price = 10000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle: open these once Animals.ZONES has animals for them.
 			{ id = 4, name = "Zone 4", price = 40000, open = true, blurb = "Palm Thicket" },
-			{ id = 5, name = "Zone 5", price = 150000, open = false, blurb = "Lost Lagoon" },
+			{ id = 5, name = "Zone 5", price = 150000, open = true, blurb = "Lost Lagoon" },
 			{ id = 6, name = "Zone 6", price = 500000, open = true, blurb = "Sunken Temple" },
 			-- The savannah: the same.
 			{ id = 7, name = "Zone 7", price = 1500000, open = true, blurb = "Golden Plains" },

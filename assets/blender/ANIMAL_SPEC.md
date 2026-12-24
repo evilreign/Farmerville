@@ -128,6 +128,12 @@ Small animals are a little bigger than life so they read well in a game.
 | Koala | 2.6 to the ear tips, 2.8 long |
 | Sloth | 1.9 to the top of the head, 3.1 long |
 | Lemur | 2.4 to the ear tips, 3.7 to the tip of the raised tail |
+| Flamingo | 5.5 to the top of the head |
+| Macaque | 3.4 to the top of the head, 4.4 long with its tail |
+| Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
+| Crocodile | 2.8 tall, 14.4 long |
+| Baby Crocodile | 0.8 tall, 4.6 long (asset only, not in the game yet) |
+| Hippo | 4.4 tall, 10.2 long |
 | Iguana | 1.4 to the top of the crest, 5.8 long with its tail |
 | Armadillo | 1.7 to the top of the shell, 5.1 long with its tail |
 | Vulture | 3.1 to the top, hunched, 3.3 long |

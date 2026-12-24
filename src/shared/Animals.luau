@@ -1,9 +1,10 @@
 --!strict
 -- Farm animals: horses, cows (and bulls), sheep, goats, pigs (and hogs),
 -- buffalo, donkeys, llamas, chickens, ducks, turkeys, ostriches, emus,
--- rabbits and frogs; in the jungle tree frogs, toucans, koalas, sloths,
--- lemurs, komodo dragons, anacondas, gorillas, jaguars and tigers; and on the savannah iguanas, armadillos, vultures, warthogs and
--- baboons.
+-- rabbits and frogs; in the jungle tree frogs, toucans, koalas, sloths, lemurs,
+-- flamingos, macaques, giant tortoises, crocodiles, hippos, komodo dragons,
+-- anacondas, gorillas, jaguars and tigers; and on the savannah iguanas,
+-- armadillos, vultures, warthogs and baboons.
 --
 -- The models are skinned meshes made in Blender (assets/blender/horse.py,
 -- cow.py, spec in assets/blender/ANIMAL_SPEC.md) and imported once into
@@ -82,6 +83,7 @@ export type Species = {
 	--   Zone 3  40-96  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 to 3)
 	-- and its jungle zones:
 	--   Zone 4  84-120  TreeFrog, Toucan, Koala, Sloth, Lemur (rebirths 3 and 4)
+	--   Zone 5  100-145  Flamingo, Macaque, GiantTortoise, Crocodile, Hippo
 	--   Zone 6  130-168  KomodoDragon, Anaconda, Gorilla, Jaguar, Tiger
 	-- The savannah, for players with 6 to 9 rebirths:
 	--   Zone 7  145-190  Iguana, Armadillo, Vulture, Warthog, Baboon
@@ -333,6 +335,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.095, -0.042), axis = Vector3.new(0, 0.749, 0.662), radius = 0.246, noose = 0.271, restCentre = Vector3.new(0, -0.064, 0.082), restAxis = Vector3.new(0, 0.824, -0.567) },
 		clipIds = {},
 	},
+	-- Zone 5, the Lost Lagoon
+	Flamingo = {
+		walkSpeed = 2.6,
+		runSpeed = 12,
+		fleeSpeed = 18,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 126, strength = 104 },
+		eyes = { left = Vector3.new(-0.127, 0.117, 0.247), right = Vector3.new(0.127, 0.117, 0.247), radius = 0.082, restLeft = Vector3.new(-0.127, 0.188, -0.199), restRight = Vector3.new(0.127, 0.188, -0.199) },
+		neck = { centre = Vector3.new(0, 0.076, -0.485), axis = Vector3.new(0, -0.268, 0.963), radius = 0.145, noose = 0.16, restCentre = Vector3.new(0, -0.479, 0.105), restAxis = Vector3.new(0, 0.995, -0.1) },
+		clipIds = {},
+	},
+	Macaque = {
+		walkSpeed = 1.9,
+		runSpeed = 9.5,
+		fleeSpeed = 15,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 132, strength = 114 },
+		eyes = { left = Vector3.new(-0.111, 0.534, 0.082), right = Vector3.new(0.111, 0.534, 0.082), radius = 0.078, restLeft = Vector3.new(-0.111, 0.205, -0.5), restRight = Vector3.new(0.111, 0.205, -0.5) },
+		neck = { centre = Vector3.new(0, -0.207, -0.096), axis = Vector3.new(0, 0.918, 0.396), radius = 0.527, noose = 0.58, restCentre = Vector3.new(0, -0.142, 0.178), restAxis = Vector3.new(0, 0.6, -0.8) },
+		clipIds = {},
+	},
+	GiantTortoise = {
+		walkSpeed = 0.9,
+		runSpeed = 3.2,
+		fleeSpeed = 7.5,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 100, strength = 138 },
+		eyes = { left = Vector3.new(-0.21, 0.426, 0.188), right = Vector3.new(0.21, 0.426, 0.188), radius = 0.1, restLeft = Vector3.new(-0.21, 0.211, -0.415), restRight = Vector3.new(0.21, 0.211, -0.415) },
+		neck = { centre = Vector3.new(0, -0.286, -0.416), axis = Vector3.new(0, 0.597, 0.803), radius = 0.321, noose = 0.353, restCentre = Vector3.new(0, -0.431, 0.264), restAxis = Vector3.new(0, 0.834, -0.552) },
+		clipIds = {},
+	},
+	Crocodile = {
+		walkSpeed = 1.9,
+		runSpeed = 7.5,
+		fleeSpeed = 14,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 124, strength = 142 },
+		eyes = { left = Vector3.new(-0.595, 0.902, 0.666), right = Vector3.new(0.595, 0.902, 0.666), radius = 0.15, restLeft = Vector3.new(-0.595, 0.636, -0.923), restRight = Vector3.new(0.595, 0.636, -0.923) },
+		neck = { centre = Vector3.new(0, -0.448, -0.073), axis = Vector3.new(0, 0.997, 0.082), radius = 1.16, noose = 1.276, restCentre = Vector3.new(0, -0.058, 0.451), restAxis = Vector3.new(0, 0.05, -0.999) },
+		clipIds = {},
+	},
+	Hippo = {
+		walkSpeed = 2,
+		runSpeed = 8,
+		fleeSpeed = 13.5,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 116, strength = 145 },
+		eyes = { left = Vector3.new(-0.656, 0.781, 0.956), right = Vector3.new(0.656, 0.781, 0.956), radius = 0.185, restLeft = Vector3.new(-0.656, 0.83, -0.914), restRight = Vector3.new(0.656, 0.83, -0.914) },
+		neck = { centre = Vector3.new(0, -0.41, -0.3), axis = Vector3.new(0, 0.989, 0.148), radius = 1.462, noose = 1.608, restCentre = Vector3.new(0, -0.236, 0.45), restAxis = Vector3.new(0, 0, -1) },
+		clipIds = {},
+	},
 	-- Jungle, Zone 6 (assets/blender/zone6_common.py)
 	KomodoDragon = {
 		walkSpeed = 1.73,
@@ -452,13 +510,13 @@ Animals.SPECIES = {
 -- Animals.list() leaves them out, so they never turn up in the wild.
 Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
 
--- Which World 1 meadow zone each starter species lives in, by its stats.
+-- Which World 1 zone each species lives in, weakest first.
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
 	{ "TreeFrog", "Toucan", "Koala", "Sloth", "Lemur" },
-	{}, -- Zone 5: none yet
+	{ "Flamingo", "Macaque", "GiantTortoise", "Crocodile", "Hippo" },
 	{ "KomodoDragon", "Anaconda", "Gorilla", "Jaguar", "Tiger" },
 	{ "Iguana", "Armadillo", "Vulture", "Warthog", "Baboon" }, -- savannah
 } :: { { string } }

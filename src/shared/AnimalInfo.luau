@@ -215,6 +215,46 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 14,
 		growSeconds = 50 * 60,
 	},
+	Flamingo = {
+		space = 8,
+		maxWater = 50,
+		maxFood = 45,
+		waterPerHour = 18,
+		foodPerHour = 12,
+		growSeconds = 45 * 60,
+	},
+	Macaque = {
+		space = 10,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 18,
+		growSeconds = 50 * 60,
+	},
+	GiantTortoise = {
+		space = 18,
+		maxWater = 80,
+		maxFood = 100,
+		waterPerHour = 14,
+		foodPerHour = 14,
+		growSeconds = 70 * 60,
+	},
+	Crocodile = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 130,
+		waterPerHour = 40,
+		foodPerHour = 24,
+		growSeconds = 60 * 60,
+	},
+	Hippo = {
+		space = 30,
+		maxWater = 200,
+		maxFood = 180,
+		waterPerHour = 55,
+		foodPerHour = 36,
+		growSeconds = 60 * 60,
+	},
 	-- Jungle, Zone 6
 	KomodoDragon = {
 		space = 18,
@@ -309,12 +349,14 @@ AnimalInfo.LABELS = {
 	TreeFrog_Blue = "Blue Tree Frog",
 	TreeFrog_Golden = "Golden Tree Frog",
 	TreeFrog_Strawberry = "Strawberry Tree Frog",
+	GiantTortoise_Star = "Star Tortoise",
 	Lemur_Ringtail = "Ring-Tailed Lemur",
 } :: { [string]: string }
 
 -- Species whose name isn't their id.
 AnimalInfo.SPECIES_NAMES = {
 	TreeFrog = "Tree Frog",
+	GiantTortoise = "Giant Tortoise",
 	KomodoDragon = "Komodo Dragon",
 } :: { [string]: string }
 
