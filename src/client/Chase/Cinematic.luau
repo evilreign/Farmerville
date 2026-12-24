@@ -64,7 +64,7 @@ local TUNING = {
 	speedFov = 14, -- extra FOV at full chase speed (scaled per shot)
 	speedFovRange = { 14, 30 }, -- studs/s mapped to 0..1
 	fovEase = 9,
-	fovRange = { 12, 110 },
+	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
 	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
@@ -198,7 +198,7 @@ local TUNING = {
 		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
 		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
 		-- push over `push` seconds.
-		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2) },
+		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2), maxPitch = math.rad(30) },
 		-- eyeOpen/eyePush: the animal's close-up holds the whole face with the eyes wide for eyeOpen s, then pushes in over eyePush s
 		-- onto the eye on the camera's side (from eyeAngle off the nose), framing eyeBox eye-radii, as the squint narrows it.
 		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
@@ -560,9 +560,12 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 	local pos = centre + dir * d
 	local minY = groundY + c.lowClear + 0.05
 	if pos.Y < minY then
+		-- Lifted (a chicken's eye is far below the lowest the camera may go
+		-- over grass): back off along the same line until it looks down no
+		-- steeper than maxPitch, and zoom in below, rather than staring
+		-- straight down on its head from close by.
 		local up = minY - centre.Y
-		local dist = math.max(d, up * 1.05)
-		local across = math.sqrt(math.max(dist * dist - up * up, 0))
+		local across = math.max(math.sqrt(math.max(d * d - up * up, 0)), up / math.tan(k.maxPitch))
 		pos = Vector3.new(centre.X, minY, centre.Z) + flat(dir, c.fwd) * across
 	end
 	-- Lifted further away: zoom in so the face still fills the strip.
@@ -571,7 +574,7 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 	if far > d * 1.05 then
 		-- Seen from above, the face's depth shows too: fit its biggest side.
 		local need = math.max(size.X, size.Y, size.Z) * k.margin * 1.15
-		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 10, k.fov)
+		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 4, k.fov)
 	end
 	return out(pos, centre, fov, centre, centre, 0, 0.2, dofRadius)
 end
