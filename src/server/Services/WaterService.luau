@@ -1,6 +1,7 @@
 -- WaterService: the well, the player's bucket, and the water in troughs.
 --
 --   * Holding E at your own well brings out your bucket and fills it slowly.
+--     A better well (data.upgrades.well) gives more water at a time.
 --   * Holding E at your own trough pours the bucket into it.
 --   * A trough only works inside a closed fence (PlotService.penAt).
 --
@@ -23,6 +24,7 @@ local Shared = ReplicatedStorage.Shared
 local Water = require(Shared.Config.Water)
 local Build = require(Shared.Util.Build)
 local Bucket = require(Shared.Models.Bucket)
+local Well = require(Shared.Models.Well)
 
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
@@ -70,6 +72,15 @@ end
 
 local function bucketInfo(data: any): Water.Bucket
 	return Water.BUCKETS[data.bucket.tier]
+end
+
+local function wellInfo(data: any): Water.Well
+	return Water.WELLS[data.upgrades.well]
+end
+
+-- Units per second into the player's bucket at their well.
+local function fillRate(data: any): number
+	return bucketInfo(data).fillRate * wellInfo(data).draw
 end
 
 -------------------------------------------------------------------------------
@@ -205,9 +216,9 @@ local function refreshPrompts(player: any)
 	if spot then
 		local prompt = ensurePrompt(player, spot, Water.WELL_REACH, "well", nil)
 		local missing = bucket.capacity - data.bucket.water
-		prompt.ObjectText = "Well"
+		prompt.ObjectText = wellInfo(data).name
 		prompt.ActionText = if missing > 0 then "Fill bucket" else "Bucket is full"
-		prompt.HoldDuration = math.max(missing / bucket.fillRate, MIN_HOLD)
+		prompt.HoldDuration = math.max(missing / fillRate(data), MIN_HOLD)
 	end
 	for uid, rec in state.records do
 		local info = Water.TROUGHS_BY_ID[rec.id]
@@ -221,6 +232,15 @@ local function refreshPrompts(player: any)
 			prompt.HoldDuration = math.max(amount / bucket.pourRate, MIN_HOLD)
 			prompt.Enabled = amount > 0 and model:GetAttribute("TroughActive") == true
 		end
+	end
+end
+
+-- Barns are always built with the first well. Puts the player's own there.
+local function fitWell(state: any, data: any)
+	local spot = state.barn and state.barn:FindFirstChild("WellSpot", true)
+	local old = spot and spot.Parent
+	if old and old:GetAttribute("WellTier") ~= data.upgrades.well then
+		Well.replace(old, data.upgrades.well)
 	end
 end
 
@@ -239,6 +259,10 @@ local function refreshPlot(player: any)
 			showWater(model, info, rec.water or 0)
 		end
 	end
+	local data = PlayerData.get(player)
+	if data then
+		fitWell(state, data)
+	end
 	refreshPrompts(player)
 end
 
@@ -254,7 +278,7 @@ local function pump(player: any, hold: Hold, seconds: number)
 	local info = bucketInfo(data)
 	local bucket = data.bucket
 	if hold.kind == "well" then
-		bucket.water = math.min(info.capacity, bucket.water + info.fillRate * seconds)
+		bucket.water = math.min(info.capacity, bucket.water + fillRate(data) * seconds)
 	else
 		local rec, model, trough = troughOf(player, hold.uid :: string)
 		if not rec or not model or not trough or not penKeyOf(player, rec) then
@@ -335,6 +359,16 @@ function WaterService.setBucketTier(player: any, tier: number)
 	refreshPrompts(player)
 end
 
+-- The player bought a better well: put it up in place of the old one.
+function WaterService.refreshWell(player: any)
+	finishHold(player, false)
+	local state, data = plotState(player), PlayerData.get(player)
+	if state and data then
+		fitWell(state, data)
+	end
+	refreshPrompts(player)
+end
+
 -------------------------------------------------------------------------------
 -- For animals
 -------------------------------------------------------------------------------
@@ -351,6 +385,7 @@ function WaterService.troughs(player: any): { any }
 				uid = uid,
 				x = rec.x,
 				z = rec.z,
+				y = rec.y or 0, -- plot-local height: 5 or more is a barn loft
 				yaw = rec.yaw,
 				sizeX = info.size.X,
 				sizeZ = info.size.Z,

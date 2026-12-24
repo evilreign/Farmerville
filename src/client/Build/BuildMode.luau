@@ -4,6 +4,7 @@
 --   BuildMode.exit()
 --   BuildMode.active            boolean
 --   BuildMode.Changed           Signal(active)
+--   BuildMode.usesE()           is E turning something right now? Prompts are off only then
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G cycle grid (4 / 1 / free), X / Esc / right-click cancel, Delete store,
@@ -14,6 +15,7 @@
 -- placement raycast, then a downward probe at the snapped XZ). Moving an
 -- item or the barn re-grounds it under the cursor; the CFrame sent to the
 -- server is exactly the ghost's base CFrame.
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -35,6 +37,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local Well = require(Shared.Models.Well)
 
 local BuildMode = {}
 BuildMode.active = false
@@ -314,7 +317,12 @@ beginMove = function(model: Model)
 	local ok, err = pcall(function()
 		if uid == "barn" then
 			local tier = tonumber(model:GetAttribute("BarnTier")) or State.current.barnTier
-			ghostModel = Models.buildBarn(tier)
+			local barn = Models.buildBarn(tier)
+			local well = barn:FindFirstChild("Well")
+			if well then
+				Well.replace(well, State.current.upgrades.well)
+			end
+			ghostModel = barn
 		elseif Placement.isFence(model) then
 			ghostModel = Models.buildFence(model:GetAttribute("ItemId"), model:GetAttribute("FenceLength"), model:GetAttribute("Gate"))
 		else
@@ -624,6 +632,20 @@ local function cancel(): boolean
 	return false
 end
 
+-- E turns what you hold or have selected, so prompts (gates, wells, shops) make way
+-- for it. With nothing to turn, or a fence selected, E is free: right after closing a
+-- pen, or clicking on its gate, players expect it to open the gate.
+function BuildMode.usesE(): boolean
+	local s = session
+	if not s then
+		return false
+	end
+	if s.mode == "select" then
+		return s.selected ~= nil and not Placement.isFence(s.selected.model)
+	end
+	return s.mode == "place" or s.mode == "move"
+end
+
 local function rotate(degrees: number)
 	local s = session
 	if s.mode == "place" or s.mode == "move" then
@@ -791,6 +813,7 @@ function BuildMode.enter(itemId: string?)
 		if not ok then
 			warn("[BuildMode] update error:", err)
 		end
+		ProximityPromptService.Enabled = not BuildMode.usesE()
 	end))
 
 	-- refresh land size / plot model when things change
@@ -858,7 +881,9 @@ function BuildMode.enter(itemId: string?)
 		elseif key == Enum.KeyCode.Q then
 			rotate(-90)
 		elseif key == Enum.KeyCode.E then
-			rotate(90)
+			if BuildMode.usesE() then
+				rotate(90)
+			end
 		elseif key == Enum.KeyCode.X or key == Enum.KeyCode.Backspace then
 			cancel()
 		elseif key == Enum.KeyCode.Delete then
