@@ -48,18 +48,14 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 70 files in `assets/Animals/` **and**
-   the 120 files in `assets/Animals/Clips/`. That's a lot for one import
-   window, so do it a few species at a time (for example everything starting
-   with `Sheep_` and `Goat_` in both folders, then the next few). If horses
-   and cows are already imported and sorted, keep them and import only the
-   new species plus `Cow_Bull.glb`.
+1. **File > Import** (Ctrl+M). Select the 17 files in
+   `assets/Animals/Combined/`: one per species (`Horse.glb` holds all four
+   horse colours) plus `Cow_Bull.glb` and `Pig_Hog.glb`. Nothing from
+   `assets/Animals/Clips/` is imported any more.
 2. In the import window:
-   - Keep the file names as the model names (`Horse_Bay`, `Horse_Walk`, ...).
+   - Keep the file names as the model names (`Horse`, `Cow_Bull`, ...).
    - Leave the scale at 1 (the files are in studs already).
-   - Keep the rig, and keep **animation import on**: if the import window
-     shows an animation entry or an "Import animation" option under a file,
-     leave it ticked.
+   - Keep the rig.
 3. Click **Import**.
 4. In the **Command Bar** (View tab, or Window > Command Bar) run:
 
@@ -67,12 +63,20 @@ plus any `Scene` or `Armature` models in Workspace.
    require(game.ReplicatedStorage.Shared.Animals).sortImported()
    ```
 
-   It moves the animals into `ReplicatedStorage.Assets.Animals`, takes the
-   animation out of each clip import into
-   `ReplicatedStorage.Assets.Animals.Clips`, and deletes the leftover clip
-   models. The Output window (Window > Output, or View > Output) lists the
-   clips it found and any that are still missing, with what Studio put in
-   that file instead. It should end with "All animal clips are ready."
+   It splits each species into one model per colour (`Horse_Bay`,
+   `Horse_Black`, ...) in `ReplicatedStorage.Assets.Animals`, and builds every
+   clip into `ReplicatedStorage.Assets.Animals.Clips` from the clip data Rojo
+   syncs (`ServerScriptService.Server.AnimalClipData`, made by
+   `assets/blender/clips_to_data.py`). The built clips are ordinary
+   CurveAnimations fitted to the bones Studio made, so they open in the
+   Animation Editor like any other. The Output window (Window > Output, or
+   View > Output) should end with "All animal clips are ready." If an import
+   looks wrong, `require(game.ReplicatedStorage.Shared.Animals).dumpRig("Horse")`
+   prints what Studio made of it.
+
+   The single-colour files in `assets/Animals/` and the clip files in
+   `assets/Animals/Clips/` still work the old way (import, then
+   `sortImported()`), but are no longer needed.
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
 
@@ -258,7 +262,8 @@ facing +Y in Blender, origin at the hooves). Copy the closest generator as a
 start (`cow.py` for hoofed animals, `bird_common.py` for birds, `rabbit.py`
 for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 `src/shared/Animals.luau` and its needs to `AnimalInfo.SPECIES` in
-`src/shared/AnimalInfo.luau`. The import steps above are the same.
+`src/shared/AnimalInfo.luau`. Run the last four Regenerating steps, then
+import only its `Combined/` file(s).
 
 ## Regenerating
 
@@ -271,8 +276,11 @@ for hoppers) and add the species with its printed speeds to `Animals.SPECIES` in
 # rabbit.py, the small birds need bird_common.py)
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
+python assets/blender/combine_variants.py                 # all colours of a species in one file
+python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```
 
 Each generator rebuilds its textures, variant and clip files and previews,
 and re-imports every file to check the triangle count, bone names, clips,
-ground contact and size. Then import the changed files again.
+ground contact and size. Then import the changed `Combined/` files again. A
+changed clip needs no import: sync with Rojo and run `sortImported()`.
