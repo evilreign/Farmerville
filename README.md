@@ -76,7 +76,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), six water troughs, Golden Grain Food Co. (feeders now; food arrives with the animals) and Dusty's Training Gear. Diana also sells paths, hedges, walls and trees.
 - **Upgrades** (`docs/UPGRADES.md`): the Upgrade Farm button sells farm size, barn tiers, buckets and pasture, and does the rebirth. Dusty's stall in the market sells lassos and boots that make training faster.
-- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
+- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.

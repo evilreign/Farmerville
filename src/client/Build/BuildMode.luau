@@ -35,6 +35,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local Well = require(Shared.Models.Well)
 
 local BuildMode = {}
 BuildMode.active = false
@@ -314,7 +315,12 @@ beginMove = function(model: Model)
 	local ok, err = pcall(function()
 		if uid == "barn" then
 			local tier = tonumber(model:GetAttribute("BarnTier")) or State.current.barnTier
-			ghostModel = Models.buildBarn(tier)
+			local barn = Models.buildBarn(tier)
+			local well = barn:FindFirstChild("Well")
+			if well then
+				Well.replace(well, State.current.upgrades.well)
+			end
+			ghostModel = barn
 		elseif Placement.isFence(model) then
 			ghostModel = Models.buildFence(model:GetAttribute("ItemId"), model:GetAttribute("FenceLength"), model:GetAttribute("Gate"))
 		else

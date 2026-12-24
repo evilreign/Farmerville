@@ -3,14 +3,15 @@
 | Where | What |
 |---|---|
 | **Upgrade Farm** (side button or U) | Rebirth, land and barn, farm gear (bucket, pasture) |
+| **Your well** (click it) | A better well, which gives more water at a time |
 | **Dusty's Training Gear** (stall 5 of the market) | lassos (Strength XP), boots (Speed XP) |
 
 ## Prices
 
 The prices and boosts are a first guess, meant to be changed. Farm size and barn
 are in `src/shared/Config/Progression.luau`; everything else is in
-`src/shared/Config/Upgrades.luau`, except how much a bucket holds
-(`src/shared/Config/Water.luau`).
+`src/shared/Config/Upgrades.luau`, except how much a bucket holds and how much
+more water a well gives (`src/shared/Config/Water.luau`).
 
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
@@ -21,11 +22,20 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 | 5 | 100,000 | 2.5x | 90,000 | 2,000 | 150,000 | 40% less |
 | 6 | 300,000 | 3x | | | | |
 
+| Well | Price | Water at a time | Fills any bucket in |
+|---|---|---|---|
+| Stone Well | free | 1x | 8 seconds |
+| Brick Well | 2,000 | 1.5x | 5.3 seconds |
+| Copper Well | 8,000 | 2x | 4 seconds |
+| Marble Well | 30,000 | 3x | 2.7 seconds |
+| Golden Well | 100,000 | 4x | 2 seconds |
+
 - The bull and the rooster race have eight coin upgrades each, bought at the minigame itself
   (docs/TRAINING.md).
 - Tiers are bought in order and never lost, not even by a rebirth.
 - Lassos and boots multiply with the rebirth bonus (docs/LEVELS.md).
-- A better bucket fills and pours in the same time as the first one.
+- A better bucket fills and pours in the same time as the first one. Only a better
+  well fills it sooner.
 - A farm grows from 96 x 96 to at most 256 x 256 studs. The plots are laid out
   for that size: beyond it a farm would run into the paths and its neighbours.
 
@@ -42,7 +52,9 @@ until the player has rebirthed.
   gives LevelService the lasso and boots boost.
 - `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
 - The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
-- `src/client/UI/EnclosurePopup.luau`: the card with the space, for a clicked fence or barn.
+- `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
+- `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
+  beside the barn.
 - To add a line: add it to `Upgrades.LINES` and `Upgrades.SAVED`, give it a
   preview in `src/shared/Models/Gear.luau`, and use its tier (`data.upgrades.<id>`)
   on the server.
