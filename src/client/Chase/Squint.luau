@@ -157,10 +157,12 @@ local function squintClip(model: Model): (() -> ())?
 	track:Play(0.25, 1, 1)
 	local paced = false
 	local hold = RunService.RenderStepped:Connect(function()
-		-- Close the lids over CLOSE_TIME like the player's (the clip may be quicker).
+		-- Narrow the lids over CLOSE_TIME like the player's. The clip narrows
+		-- them over its first 30 of 48 frames (ANIMAL_SPEC), then holds the
+		-- squint, never fully shut.
 		if not paced and track.Length > 0 then
 			paced = true
-			track:AdjustSpeed(math.min(1, track.Length / CLOSE_TIME))
+			track:AdjustSpeed(math.min(1, track.Length * (30 / 48) / CLOSE_TIME))
 		end
 		if track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
 			track:AdjustSpeed(0)
