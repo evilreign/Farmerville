@@ -42,6 +42,8 @@ local Animals = {}
 
 Animals.TAG = "FV_Animal"
 Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted" }
+-- The ones that carry it somewhere.
+Animals.GAITS = { Walk = true, Run = true, Flee = true } :: { [string]: boolean }
 -- Clips that play once instead of looping.
 Animals.ONE_SHOT = { Startle = true } :: { [string]: boolean }
 
@@ -262,12 +264,43 @@ function Animals.sizeOf(model: Model): number
 	return (model:GetAttribute("Size") :: number?) or 1
 end
 
--- Ground speed of a gait for a species, including its scale and (optionally)
--- one animal's size: longer legs cover more ground per stride.
+-- The ground speed at which a gait's clip matches the ground when it plays at
+-- its normal rate: longer legs cover more ground per stride. Divide an animal's
+-- speed by this to get the clip's rate. For how fast an animal goes: Animals.pace.
 function Animals.speed(species: string, gait: string, size: number?): number
 	local spec = Animals.SPECIES[species] or Animals.SPECIES.Horse
 	local v = if gait == "Flee" then spec.fleeSpeed elseif gait == "Run" then spec.runSpeed else spec.walkSpeed
 	return v * spec.scale * (size or 1)
+end
+
+-- How fast an animal of this size walks, runs or flees when it is left to
+-- itself. Speed grows with the square root of the size, as it does in nature:
+-- a 9x horse walks 3 times as fast as a small one, with slow, heavy steps.
+-- (Growing with the size itself, big ones crossed their whole leg in the time
+-- it takes to reach the players' screens, so they jumped from spot to spot.)
+function Animals.pace(species: string, gait: string, size: number?): number
+	return Animals.speed(species, gait, size) / math.sqrt(math.max(size or 1, 0.01))
+end
+
+-- How quickly it swings round to a new heading (PenWalk.TURN_RATE at 1x). A
+-- giant's nose would sweep across half the meadow at the rate of a small one.
+function Animals.turnRate(size: number): number
+	return PenWalk.TURN_RATE / math.max(size, 1) ^ 0.7
+end
+
+-- The gait whose clip suits going at `v` studs/s best, and its rate. `now` is
+-- the clip that is playing: it only changes for one that is clearly better.
+Animals.MAX_CLIP_RATE = 3 -- faster than this, legs only flicker
+function Animals.gaitAt(species: string, v: number, size: number, now: string?): (string, number)
+	local best, rate, bestOff = "Walk", 1, math.huge
+	for gait in Animals.GAITS do
+		local r = math.max(v, 0.01) / Animals.speed(species, gait, size)
+		local off = math.abs(math.log(r)) - (if gait == now then 0.2 else 0)
+		if off < bestOff then
+			best, rate, bestOff = gait, r, off
+		end
+	end
+	return best, math.min(rate, Animals.MAX_CLIP_RATE)
 end
 
 -- "Horse_Bay" -> "Horse"
@@ -454,7 +487,7 @@ Animals.flatYaw = flatYaw
 -- server snaps the model to the target when it arrives. Returns the travel
 -- time in seconds. `speed` defaults to the animal's natural speed for `gait`.
 function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
-	local v = speed or Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local v = speed or Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local from = model:GetPivot().Position
 	target = Vector3.new(target.X, AnimalNav.ground(target.X, target.Z, target.Y), target.Z)
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
@@ -529,7 +562,8 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			facing = math.atan2(look.Z, look.X),
 			side = body.side,
 			spine = body.spine,
-			speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			turnRate = Animals.turnRate(Animals.sizeOf(model)),
 			pick = function(): (number, number)
 				local a = rng:NextNumber(0, math.pi * 2)
 				local d = middle + Vector2.new(math.cos(a), math.sin(a)) * radius * math.sqrt(rng:NextNumber()) - here
@@ -579,7 +613,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 	local rng = Random.new()
 	local running = true
 	local body = AnimalNav.body(model)
-	local speed = Animals.speed(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
+	local speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local to = Vector2.new(goal.X, goal.Z)
 	local stuck = 0
 	local lean = if rng:NextNumber() < 0.5 then -1 else 1 -- the side it passes things on
@@ -600,6 +634,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 				side = body.side,
 				spine = body.spine,
 				speed = speed,
+				turnRate = Animals.turnRate(Animals.sizeOf(model)),
 				pick = function(try): (number, number)
 					if try == 1 then
 						return straight, math.min(left.Magnitude, LONGEST_LEG)

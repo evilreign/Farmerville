@@ -233,9 +233,9 @@ change a name, a description or which animal gives what. The growing time is `gr
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg
   (from, to, start time, speed, gait) and snaps the model to the end point
   when the leg is over. `wander` is one sleeping task per animal.
-- **Clients animate only nearby animals** (within 200 studs of the camera):
-  they slide moving animals along their leg and play the clips locally.
-  Further away the tracks stop.
+- **Clients animate only nearby animals** (within 220 studs of the camera, times
+  the animal's size): they slide moving animals along their leg and play the
+  clips locally. Further away the tracks stop.
 - **They walk through each other.** Animals never count as something in the
   way for other animals, whatever their size.
 - **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
@@ -245,8 +245,11 @@ change a name, a description or which animal gives what. The growing time is `gr
   texture, 24 bones and an `AnimationController` per animal. No Humanoid, no
   physics, no collisions.
 - **Speeds match the clips.** Each species lists the ground speed of its Walk,
-  Run and Flee clips, and the client scales playback by the actual speed so
-  hooves don't slide.
+  Run and Flee clips, and the client picks the clip that suits the actual
+  speed and scales its playback (`Animals.gaitAt`), so hooves don't slide.
+- **Size and speed.** `Animals.speed` is the speed that matches a clip at its normal rate, and
+  grows with the size. `Animals.pace` is how fast an animal really goes, and grows with the
+  square root of the size, so giants take slow, heavy steps. Big animals also turn more slowly.
 
 ## Adding more animals
 

@@ -220,7 +220,7 @@ end
 -- Walks in a straight line, at a trot if walking would take too long.
 local function march(model: Model, to: Vector3): number
 	local distance = (to - model:GetPivot().Position).Magnitude
-	local walk = Animals.speed(model:GetAttribute("Species") :: string, "Walk", Animals.sizeOf(model))
+	local walk = Animals.pace(model:GetAttribute("Species") :: string, "Walk", Animals.sizeOf(model))
 	return Animals.moveTo(model, to, if distance / walk > LONGEST_WALK_OUT then "Run" else "Walk")
 end
 
@@ -300,11 +300,11 @@ local function leaveBy(model: Model, tunnel: Layout.Tunnel, hurry: boolean, goin
 	local species = model:GetAttribute("Species") :: string
 	local size = Animals.sizeOf(model)
 	local distance = (Animals.currentCFrame(model).Position - tunnel.front).Magnitude
-	local run = hurry or distance / Animals.speed(species, "Walk", size) > LONGEST_WALK_HOME
+	local run = hurry or distance / Animals.pace(species, "Walk", size) > LONGEST_WALK_HOME
 	local gait: "Walk" | "Run" = if run then "Run" else "Walk"
 	ChaseService.travel(model, tunnel.front, gait)
 	-- Twice the time the straight way takes, for walking round things.
-	local giveUp = os.clock() + 30 + 2 * distance / Animals.speed(species, gait, size)
+	local giveUp = os.clock() + 30 + 2 * distance / Animals.pace(species, gait, size)
 	while true do
 		task.wait(0.5)
 		if not model.Parent or model:GetAttribute("ChasedBy") or not CollectionService:HasTag(model, ChaseService.TAG) then

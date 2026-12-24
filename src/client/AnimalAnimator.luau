@@ -18,7 +18,7 @@
 -- frame, so they seem to glide.
 --
 -- Cost control:
---   * Animals further than ANIMATE_DISTANCE from the camera are skipped and
+--   * Animals further than ANIMATE_DISTANCE (times their size) from the camera are skipped and
 --     their tracks stopped. They still end up in the right spot because the
 --     server snaps them at the end of every leg.
 --   * Tracks load the first time an animal comes close, not on spawn, and
@@ -29,13 +29,15 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
-local PenWalk = require(Shared:WaitForChild("PenWalk"))
 
 local AnimalAnimator = {}
 
-local ANIMATE_DISTANCE = 200
+local ANIMATE_DISTANCE = 220 -- for a 1x animal; big ones are seen from further off
+local FURTHEST = 1000 -- StreamingTargetRadius: there is nothing beyond it anyway
 local CHECK_INTERVAL = 0.5 -- seconds between distance checks per animal
-local TURN_RATE = PenWalk.TURN_RATE -- how quickly a walking animal swings round to a new heading
+local CATCH_UP = 8 -- how quickly it closes the gap to where the server has it, per second
+local JUMP = 16 -- studs (more for big ones): a gap wider than this is a real teleport
+local STEADY = 0.25 -- seconds the legs keep going after a leg, as the next one is on its way
 local FADE = 0.25 -- seconds to blend from one clip to the next
 
 -- What to play when a species' clip is missing, best first.
@@ -48,7 +50,7 @@ local FALLBACKS: { [string]: { string } } = {
 	Startle = { "Idle" },
 	Exhausted = { "Idle" },
 }
-local GAITS = { Walk = true, Run = true, Flee = true }
+local GAITS = Animals.GAITS
 local MAX_FALLBACK_RATE = 3
 
 type Entry = {
@@ -61,7 +63,13 @@ type Entry = {
 	active: boolean,
 	nextCheck: number,
 	faded: number?, -- how see-through it is now, going through a portal
-	yaw: number?, -- which way it faces while walking (it turns, not snaps)
+	shown: CFrame?, -- where this script last put it
+	yaw: number, -- which way it faces (it turns, not snaps)
+	rest: CFrame?, -- where the server has it while it stands
+	leg: number?, -- MoveStart of the leg it is on
+	gap: Vector3, -- from where the server has it to where it is shown; shrinks to nothing
+	movedAt: number, -- when it was last on its way somewhere
+	speed: number, -- of its last leg
 }
 
 local entries: { [Model]: Entry } = {}
@@ -231,6 +239,10 @@ local function add(model: Instance)
 		oneShotDone = nil,
 		active = false,
 		nextCheck = 0,
+		yaw = 0,
+		gap = Vector3.zero,
+		movedAt = -math.huge,
+		speed = 0,
 	}
 end
 
@@ -285,6 +297,100 @@ local function fade(e: Entry)
 	end
 end
 
+local function yawOf(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+-- The server puts a model at the start or the end of a leg, already turned.
+-- Remember that as where it stands, and leave it where it is shown for now.
+local function keep(e: Entry)
+	local shown = e.shown
+	if not shown then
+		return
+	end
+	local pivot = e.model:GetPivot()
+	if (pivot.Position - shown.Position).Magnitude > 0.01 or pivot.LookVector:Dot(shown.LookVector) < 0.99999 then
+		e.rest = pivot
+		e.model:PivotTo(shown)
+	end
+end
+
+-- Moves an animal along its leg, or to where it stands. It never jumps: what
+-- is left of the way to where the server has it is made up in a moment, and it
+-- turns at its own rate. Returns the clip and its rate.
+local function move(e: Entry, state: string, dt: number, now: number): (string, number)
+	local model = e.model
+	local size = Animals.sizeOf(model)
+	keep(e)
+	local shown: CFrame = e.shown or model:GetPivot()
+	if not e.shown then
+		e.yaw = yawOf(shown)
+		e.rest = shown
+		e.gap = Vector3.zero
+		e.leg = nil
+	end
+
+	local start = model:GetAttribute("MoveStart") :: number?
+	local from = model:GetAttribute("MoveFrom") :: Vector3?
+	local to = model:GetAttribute("MoveTo") :: Vector3?
+	local here: Vector3
+	local wantYaw = e.yaw
+	local leg: number? = nil
+	if Animals.GAITS[state] and start and from and to then
+		leg = start
+		local v = (model:GetAttribute("MoveSpeed") :: number?) or Animals.pace(e.species, state, size)
+		local alpha: number
+		here, alpha = Animals.along(from, to, v, start)
+		if (Vector3.new(to.X - from.X, 0, to.Z - from.Z)).Magnitude > 1e-3 then
+			wantYaw = math.atan2(from.X - to.X, from.Z - to.Z)
+		end
+		e.rest = CFrame.new(here) * CFrame.Angles(0, wantYaw, 0) -- it stops here if the server says no more
+		-- A short leg can be over before word of it gets here: it still counts.
+		if alpha < 1 or e.leg ~= start then
+			e.movedAt = now
+			e.speed = v
+		end
+	else
+		local rest = e.rest or shown
+		here = rest.Position
+		wantYaw = yawOf(rest)
+	end
+	if e.leg ~= leg or not leg then
+		-- Somewhere else all of a sudden: carry on from where it is shown.
+		e.leg = leg
+		e.gap = shown.Position - here
+		if e.gap.Magnitude > JUMP * math.max(1, size) then
+			e.gap = Vector3.zero
+			e.yaw = wantYaw
+		end
+	end
+	e.gap *= math.exp(-CATCH_UP * dt)
+	if e.gap.Magnitude < 0.01 then
+		e.gap = Vector3.zero
+	end
+	here += e.gap
+
+	local off = (wantYaw - e.yaw + math.pi) % (2 * math.pi) - math.pi
+	local turned = if math.abs(off) < 0.002 then off else off * (1 - math.exp(-Animals.turnRate(size) * dt))
+	e.yaw += turned
+	if turned ~= 0 or (here - shown.Position).Magnitude > 0.001 then
+		shown = CFrame.new(here) * CFrame.Angles(0, e.yaw, 0)
+		model:PivotTo(shown)
+	end
+	e.shown = shown
+
+	-- Its legs go while it is on its way, between two legs that follow each
+	-- other, and while it turns.
+	local stride = Animals.speed(e.species, "Walk", size)
+	local turning = math.abs(turned) / math.max(dt, 1e-3) * stride * 0.5 -- studs/s at its feet, roughly
+	local v = if now - e.movedAt < STEADY then e.speed else 0
+	if v == 0 and turning < stride * 0.1 then
+		return (if Animals.GAITS[state] then "Idle" else state), 1
+	end
+	return Animals.gaitAt(e.species, math.max(v, turning), size, e.current)
+end
+
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -296,12 +402,14 @@ local function step(dt: number)
 		local override = overrides[model]
 		if now >= e.nextCheck or (override and not e.active) then
 			e.nextCheck = now + CHECK_INTERVAL * (0.8 + math.random() * 0.4)
-			local near = override ~= nil or (model:GetPivot().Position - camPos).Magnitude < ANIMATE_DISTANCE
+			local reach = math.min(ANIMATE_DISTANCE * math.max(1, Animals.sizeOf(model)), FURTHEST)
+			local near = override ~= nil or (model:GetPivot().Position - camPos).Magnitude < reach
 			if near and not e.active and model:FindFirstChildWhichIsA("Bone", true) then
 				e.active = true
 				e.animator = e.animator or findAnimator(model)
 			elseif not near and e.active then
 				e.active = false
+				e.shown = nil
 				stopAll(e)
 			end
 		end
@@ -309,41 +417,13 @@ local function step(dt: number)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
 		end
-
-		-- Which clip, how fast, and where the model is along its leg.
 		local state = (model:GetAttribute("AnimalState") :: string?) or "Idle"
-		local clip = state
-		local rate = 1
+		local clip: string, rate: number
 		if override then
 			clip, rate = override(dt)
-			e.yaw = nil
-		elseif state == "Walk" or state == "Run" or state == "Flee" then
-			clip = "Idle"
-			local start = model:GetAttribute("MoveStart") :: number?
-			local from = model:GetAttribute("MoveFrom") :: Vector3?
-			local to = model:GetAttribute("MoveTo") :: Vector3?
-			local natural = Animals.speed(e.species, state, Animals.sizeOf(model))
-			local v = (model:GetAttribute("MoveSpeed") :: number?) or natural
-			if start and from and to then
-				local here, alpha = Animals.along(from, to, v, start)
-				local flatLeg = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
-				if flatLeg.Magnitude > 1e-3 then
-					local want = math.atan2(-flatLeg.X, -flatLeg.Z)
-					local look = model:GetPivot().LookVector
-					local yaw = e.yaw or math.atan2(-look.X, -look.Z)
-					local off = (want - yaw + math.pi) % (2 * math.pi) - math.pi
-					yaw += off * (1 - math.exp(-TURN_RATE * dt))
-					e.yaw = yaw
-					model:PivotTo(CFrame.new(here) * CFrame.Angles(0, yaw, 0))
-				end
-				if alpha < 1 then
-					clip = state
-					rate = v / natural
-				end
-			end
+			e.shown = nil -- the caller moves it; carry on from there when it lets go
 		else
-			local look = model:GetPivot().LookVector
-			e.yaw = math.atan2(-look.X, -look.Z)
+			clip, rate = move(e, state, dt, now)
 		end
 		play(e, oneShot(e, clip), rate)
 	end
@@ -361,6 +441,14 @@ function AnimalAnimator.start()
 	CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Animals.TAG):Connect(remove)
 	RunService.Heartbeat:Connect(step)
+	-- What the server sent since then must not show for a frame.
+	RunService.PreRender:Connect(function()
+		for model, e in entries do
+			if e.active and not overrides[model] then
+				keep(e)
+			end
+		end
+	end)
 end
 
 return AnimalAnimator
