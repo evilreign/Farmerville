@@ -33,7 +33,9 @@ local RISE = 0.55 -- and for each piece to come up
 local DEPTH = 7 -- studs underground it starts from
 local SEE = 220 -- closer than this you get the camera flight too
 local SEGMENTS = 76 -- pieces of track surface
-local VERGE = 8 -- studs of themed ground outside the fence
+local VERGE = Layout.VERGE
+-- The themed ground starts where the track ends, so no farm grass shows under the fence.
+local TRACK_EDGE = Layout.TRACK_WIDTH / 2 - 0.1
 
 -- One thing on the ground. `turn` is how far round the track it is, 0 to 1.
 type Piece = { model: Model, at: CFrame, turn: number }
@@ -190,9 +192,8 @@ local function build(tier: number, parent: Instance): { Piece }
 
 	local infield = theme.infield
 	if infield then
-		local radius = Layout.TURN_RADIUS - Layout.RAIL_OFFSET - 0.6
+		local radius = Layout.TURN_RADIUS - TRACK_EDGE
 		local mid = ground(Layout.TRACK_CFRAME)
-		-- Thick enough to cover the blades of grass.
 		local model, part = slab("Infield", Vector3.new(Layout.STRAIGHT, 0.7, radius * 2), infield.material, infield.color, parent)
 		part.CFrame = mid * CFrame.new(0, 0.2, 0)
 		add(model, mid)
@@ -207,12 +208,13 @@ local function build(tier: number, parent: Instance): { Piece }
 
 	if infield then
 		-- And a strip of the same outside the fence.
-		local offset = Layout.RAIL_OFFSET + VERGE / 2 + 0.2
+		local width = Layout.RAIL_OFFSET + VERGE - TRACK_EDGE
+		local offset = TRACK_EDGE + width / 2
 		for i = 0, SEGMENTS - 1 do
 			local s = (i + 0.5) / SEGMENTS * Layout.TRACK_LENGTH
 			local at = ground(Layout.trackAt(s, offset))
-			local length = Layout.TRACK_LENGTH / SEGMENTS * (1 + (offset + VERGE / 2) / Layout.TURN_RADIUS) + 0.4
-			local model, part = slab("Verge", Vector3.new(VERGE, 0.6, length), infield.material, infield.color, parent)
+			local length = Layout.TRACK_LENGTH / SEGMENTS * (1 + (offset + width / 2) / Layout.TURN_RADIUS) + 0.4
+			local model, part = slab("Verge", Vector3.new(width, 0.6, length), infield.material, infield.color, parent)
 			part.CFrame = at * CFrame.new(0, 0.1 + (i % 2) * 0.015, 0)
 			add(model, at)
 		end

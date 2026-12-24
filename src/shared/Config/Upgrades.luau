@@ -12,7 +12,9 @@ local Upgrades = {}
 export type Tier = { name: string, cost: number, value: number }
 export type Line = {
 	id: string,
-	shop: "farm" | "training", -- the Upgrade Farm window, or Dusty's stall
+	-- "farm": the Upgrade Farm window. "training": Dusty's stall. "race", "bull"
+	-- and "well" are bought at the thing itself.
+	shop: "farm" | "training" | "race" | "bull" | "well",
 	title: string,
 	blurb: string,
 	stat: string?, -- "speed" or "strength": value multiplies the XP from training it
@@ -28,15 +30,31 @@ for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
 end
 
+-- So are the well's, in Water.WELLS.
+local WELL_COSTS = { 0, 2000, 8000, 30000, 100000 }
+local wellTiers: { Tier } = {}
+for i, well in Water.WELLS do
+	wellTiers[i] = { name = well.name, cost = WELL_COSTS[i], value = well.draw }
+end
+
 Upgrades.LINES = {
 	{
 		id = "bucket",
 		shop = "farm",
 		title = "Bucket",
-		blurb = "Carry more water from the well in one trip. A full fill always takes 8 seconds.",
+		blurb = "Carry more water from the well in one trip. Filling up takes no longer than before.",
 		effect = "Holds %s water",
 		color = Color3.fromRGB(86, 160, 220),
 		tiers = bucketTiers,
+	},
+	{
+		id = "well",
+		shop = "well",
+		title = "Well",
+		blurb = "Draw more water at a time, so your bucket fills sooner.",
+		effect = "%sx water at a time",
+		color = Color3.fromRGB(86, 160, 220),
+		tiers = wellTiers,
 	},
 	{
 		id = "pasture",
@@ -137,7 +155,7 @@ end
 
 -- The bucket keeps its tier with its water (data.bucket); the others are in
 -- data.upgrades.
-Upgrades.SAVED = { "pasture", "lasso", "boots", "race", "bull" }
+Upgrades.SAVED = { "well", "pasture", "lasso", "boots", "race", "bull" }
 
 export type Tiers = { [string]: number }
 
