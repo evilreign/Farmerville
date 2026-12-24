@@ -54,6 +54,7 @@ TrainingLayout.LANE_WIDTH = 5
 TrainingLayout.TRACK_WIDTH = 19 -- three lanes, and a strip on the inside for the rooster
 TrainingLayout.ROOSTER_OFFSET = -7.9 -- from the middle line, negative = inside
 TrainingLayout.RAIL_OFFSET = 10.5
+TrainingLayout.VERGE = 8 -- strip of an upgraded course's own ground outside the fence
 TrainingLayout.TRACK_LENGTH = 2 * TrainingLayout.STRAIGHT + 2 * math.pi * TrainingLayout.TURN_RADIUS
 
 local HALF = TrainingLayout.STRAIGHT / 2
@@ -83,6 +84,13 @@ function TrainingLayout.trackAt(s: number, offset: number?): CFrame
 	end
 	local at = Vector3.new(x, 0, z)
 	return TrainingLayout.TRACK_CFRAME * CFrame.lookAt(at, at + Vector3.new(dx, 0, dz))
+end
+
+-- Studs from the middle line to (x, z) in the world, negative on the inside.
+function TrainingLayout.trackOffset(x: number, z: number): number
+	local p = TrainingLayout.TRACK_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
+	local along = math.max(math.abs(p.X) - HALF, 0)
+	return math.sqrt(along * along + p.Z * p.Z) - R
 end
 
 -- Lane 1 is the inside one. Fractions are part way between lanes.

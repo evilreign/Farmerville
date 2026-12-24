@@ -1,8 +1,9 @@
--- The hanging sign shown when a fence section or a barn is clicked: how many Sq Ft
--- it gives. A painted name board with a Bubble roped under it, both exactly as big
--- as their words.
+-- The hanging sign shown when a fence section, a barn or a well is clicked: how many
+-- Sq Ft it gives, or the well's tier and the button to upgrade it. A painted name
+-- board with a Bubble roped under it, both exactly as big as their words.
 --   EnclosurePopup.show(fenceModel, screenPosition?)   screenPosition in viewport pixels
 --   EnclosurePopup.showBarn(barnModel, screenPosition?)
+--   EnclosurePopup.showWell(wellModel, screenPosition?, mine)   mine: the player's own
 --   EnclosurePopup.hide()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -13,12 +14,16 @@ local Bubble = require(script.Parent.Bubble)
 local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
+local State = require(script.Parent.Parent.State)
+local Notifications = require(script.Parent.Notifications)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared.Config.Rarity)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local BarnPen = require(Shared.BarnPen)
+local Upgrades = require(Shared.Config.Upgrades)
+local Water = require(Shared.Config.Water)
 
 local EnclosurePopup = {}
 local Colors = Theme.Colors
@@ -135,7 +140,7 @@ local function safeTop(scale: number): number
 	return inset.Y / math.max(scale, 0.01) + 10
 end
 
-type Sign = { maid: any, setTitle: (text: string, style: string) -> (), setText: (string) -> () }
+type Sign = { maid: any, holder: Frame, setTitle: (text: string, style: string) -> (), setText: (string) -> () }
 
 -- A sign near the click. It closes on its X or a click anywhere else.
 local function openSign(uid: string, screenPosition: Vector2?, title: string, style: string, text: string): Sign
@@ -242,6 +247,7 @@ local function openSign(uid: string, screenPosition: Vector2?, title: string, st
 
 	return {
 		maid = maid,
+		holder = holder,
 		setTitle = function(newTitle: string, newStyle: string)
 			titleLabel.Text = newTitle
 			Theme.paintSign(board, newStyle)
@@ -250,7 +256,7 @@ local function openSign(uid: string, screenPosition: Vector2?, title: string, st
 	}
 end
 
-local function outline(maid: any, model: Model, color: Color3): SelectionBox
+local function outline(maid: any, model: PVInstance, color: Color3): SelectionBox
 	local box = Instance.new("SelectionBox")
 	box.Adornee = model
 	box.Color3 = color
@@ -262,6 +268,49 @@ local function outline(maid: any, model: Model, color: Color3): SelectionBox
 	return box
 end
 
+-- An invisible box round just the barn building (walls and roof), for the
+-- outline: the model also holds the grass strip beside it with the well, and
+-- gates that swing out, which made the box far too big.
+local function barnShell(barn: Model, tier: any): BasePart
+	local pivot = barn:GetPivot()
+	local footprint = Progression.barnFootprint(tier)
+	local edge = -footprint.X / 2 + tier.width + 1.5 -- the building's right side, plus eaves
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	local well = barn:FindFirstChild("Well")
+	for _, d in barn:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and not (well and d:IsDescendantOf(well)) and not d:FindFirstAncestor("BarnGate") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			local r, u, l, half = rel.RightVector, rel.UpVector, rel.LookVector, d.Size / 2
+			local ext = Vector3.new(
+				math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z,
+				math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z,
+				math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z
+			)
+			if rel.X <= edge and rel.Y + ext.Y > 0 then
+				lo = lo:Min(rel.Position - ext)
+				hi = hi:Max(rel.Position + ext)
+			end
+		end
+	end
+	if lo.X > hi.X then -- nothing measured: the building's own size
+		lo = Vector3.new(-footprint.X / 2, 0, -tier.depth / 2)
+		hi = Vector3.new(-footprint.X / 2 + tier.width, tier.groundHeight + tier.upperHeight, tier.depth / 2)
+	end
+	lo = Vector3.new(lo.X, math.max(lo.Y, 0), lo.Z) -- not the foundation under the ground
+	local shell = Instance.new("Part")
+	shell.Name = "BarnOutline"
+	shell.Anchored = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	shell.Transparency = 1
+	shell.Size = hi - lo
+	shell.CFrame = pivot * CFrame.new((lo + hi) / 2)
+	shell.Parent = workspace.CurrentCamera
+	return shell
+end
+
 function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	local tier = Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
 	if not tier then
@@ -269,7 +318,101 @@ function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	end
 	local words = bigArea(Progression.areaToUnits(BarnPen.area(tier))) .. string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
 	local sign = openSign(BarnPen.KEY, screenPosition, "Barn", "woodOn", words)
-	outline(sign.maid, barn, PEN_GREEN)
+	outline(sign.maid, sign.maid:give(barnShell(barn, tier)), PEN_GREEN)
+end
+
+-- The price and Upgrade button hung under a sign's words.
+local function wellOffer(sign: Sign, line: Upgrades.Line): () -> ()
+	local offer = C.frame({ Name = "Offer", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.new(), LayoutOrder = 4, Parent = sign.holder })
+	Theme.woodSign(offer, 12)
+	Theme.padding(offer, 8, 12, 8, 12)
+	Theme.list(offer, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local _, price = C.price(0, { textSize = 22, color = Colors.woodText, LayoutOrder = 1, Parent = offer })
+	local buying = false
+	local refresh: () -> ()
+	local _, buy = C.button({
+		Name = "Upgrade",
+		style = "primary",
+		textSize = 18,
+		Size = UDim2.fromOffset(170, 44),
+		LayoutOrder = 2,
+		Parent = offer,
+		onClick = function()
+			local tier = State.current.upgrades[line.id] + 1
+			local info = line.tiers[tier]
+			if buying or not info or State.current.coins < info.cost then
+				return
+			end
+			buying = true
+			refresh()
+			local result = Net.call("BuyUpgrade", { id = line.id, tier = tier })
+			buying = false
+			if result.ok then
+				Notifications.show(string.format("%s built! %s.", info.name, Upgrades.describe(line, tier)), "success")
+			end
+			if sign.holder.Parent then
+				refresh()
+			end
+		end,
+	})
+	function refresh()
+		local info = line.tiers[State.current.upgrades[line.id] + 1]
+		offer.Visible = info ~= nil
+		if info then
+			local afford = State.current.coins >= info.cost
+			price.set(info.cost)
+			buy.setText(if buying then "Building..." elseif afford then "Upgrade" else "Not enough coins")
+			buy.setEnabled(afford and not buying)
+		end
+	end
+	return refresh
+end
+
+function EnclosurePopup.showWell(well: Model, screenPosition: Vector2?, mine: boolean)
+	local barn = well.Parent :: Instance
+	local line = Upgrades.BY_ID.well
+
+	local function words(): string
+		local tier = if mine then State.current.upgrades.well else well:GetAttribute("WellTier")
+		local info = Water.WELLS[tier] or Water.WELLS[1]
+		local text = sized(string.format("Tier %d", info.tier), 42)
+			.. string.format("\n%s\n%s", plain(info.name), Upgrades.describe(line, info.tier))
+		if not mine then
+			return text
+		end
+		local bucket = Water.BUCKETS[State.current.upgrades.bucket]
+		local seconds = bucket.capacity / (bucket.fillRate * info.draw)
+		text ..= string.format("\nFills your bucket in %s seconds", Util.trimNumber(seconds, 1))
+		local nextTier = line.tiers[info.tier + 1]
+		return text
+			.. "\n"
+			.. sized(
+				if nextTier
+					then string.format("Next: %s, %s", plain(nextTier.name), Upgrades.describe(line, info.tier + 1))
+					else "The best well there is!",
+				15,
+				Colors.woodGood
+			)
+	end
+
+	local sign = openSign("well", screenPosition, "Well", "woodOn", words())
+	local box = outline(sign.maid, well, PEN_GREEN)
+	if not mine then
+		return
+	end
+	local refreshOffer = wellOffer(sign, line)
+	local function refresh()
+		sign.setText(words())
+		refreshOffer()
+	end
+	refresh()
+	sign.maid:give(State.Changed:Connect(refresh))
+	-- an upgrade puts up a new model
+	sign.maid:give(barn.ChildAdded:Connect(function(child)
+		if child.Name == "Well" then
+			box.Adornee = child
+		end
+	end))
 end
 
 function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
