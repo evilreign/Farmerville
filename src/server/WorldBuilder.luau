@@ -22,7 +22,7 @@
 --     Village  (Folder of Folders of object Models)
 --     Market   (Folder of Folders of object Models)
 --     Portal   (Folder: the portal and ticket booth of every world)
---     Training (Folder: the stump pits and the race track; World/Training.luau)
+--     Training (Folder: the strength yard and the race track; World/Training.luau)
 --     World1   (Folder: the hub and meadow valley, 5000 studs east; World/World1.luau)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --

@@ -86,9 +86,61 @@ function TrainingLayout.laneOffset(lane: number): number
 	return (lane - 2) * TrainingLayout.LANE_WIDTH + 1
 end
 
+-- Where each length of fence goes: both sides of the track, with a gap in the
+-- outside one to walk in by. A fence model runs along its X axis.
+TrainingLayout.RAIL_LENGTH = 8
+function TrainingLayout.rails(): { CFrame }
+	local out = {}
+	for _, offset in { TrainingLayout.RAIL_OFFSET, -TrainingLayout.RAIL_OFFSET } do
+		local radius = R + offset
+		local around = 2 * TrainingLayout.STRAIGHT + 2 * math.pi * radius
+		local count = math.floor(around / TrainingLayout.RAIL_LENGTH + 0.5)
+		for i = 0, count - 1 do
+			-- Turns are longer on the outside: step evenly along the fence itself.
+			local d = (i + 0.5) * around / count
+			local turn = math.pi * radius
+			local s: number
+			if d < HALF then
+				s = d
+			elseif d < HALF + turn then
+				s = HALF + (d - HALF) / radius * R
+			elseif d < HALF * 3 + turn then
+				s = d - turn + TURN
+			elseif d < HALF * 3 + turn * 2 then
+				s = HALF * 3 + TURN + (d - HALF * 3 - turn) / radius * R
+			else
+				s = d - around + TrainingLayout.TRACK_LENGTH
+			end
+			local back = TrainingLayout.TRACK_LENGTH - s
+			if offset < 0 or back <= 4 or back >= 24 then
+				table.insert(out, TrainingLayout.trackAt(s, offset) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+		end
+	end
+	return out
+end
+
+-- How far along the track you are when you have gone `turn` (0 to 1) of the way
+-- round its middle, by angle from the start.
+function TrainingLayout.distanceAtTurn(turn: number): number
+	local angle = turn % 1 * 2 * math.pi
+	local dx, dz = math.sin(angle), -math.cos(angle)
+	if math.abs(dx) * R <= math.abs(dz) * HALF then
+		local x = dx * R / math.abs(dz)
+		return if dz < 0 then x % TrainingLayout.TRACK_LENGTH else HALF * 2 + TURN - x
+	end
+	local side = math.sign(dx)
+	local along = HALF * math.abs(dx)
+	local reach = along + math.sqrt(along * along - HALF * HALF + R * R)
+	local a = math.atan2(math.abs(dx) * reach - HALF, -dz * side * reach)
+	return (if side > 0 then HALF else HALF * 3 + TURN) + a * R
+end
+
 -- Where a racer signs up: on the grass outside the start, on the market's side.
 TrainingLayout.RACE_SIGN_UP = TrainingLayout.TRACK_CFRAME * CFrame.new(-13, 0, -R - 17)
-TrainingLayout.COOP = TrainingLayout.TRACK_CFRAME * CFrame.new(-22, 0, -R - 18)
+TrainingLayout.COOP = TrainingLayout.TRACK_CFRAME * CFrame.new(-19, 0, -R - 18)
+-- Where the rooster you will race struts about, beside its coop.
+TrainingLayout.BIRD_SPOT = TrainingLayout.TRACK_CFRAME * CFrame.new(-6, 0, -R - 15)
 
 -- The middle line as a closed polyline, so the terrain paints it like a path.
 TrainingLayout.TRACK_POINTS = {} :: { Vector2 }

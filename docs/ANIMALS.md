@@ -48,7 +48,7 @@ and you can open and edit them in the Animation Editor.
 before, delete them first: everything under `ReplicatedStorage.Assets.Animals`,
 plus any `Scene` or `Armature` models in Workspace.
 
-1. **File > Import** (Ctrl+M). Select the 62 files in `assets/Animals/` **and**
+1. **File > Import** (Ctrl+M). Select the 67 files in `assets/Animals/` **and**
    the 120 files in `assets/Animals/Clips/`. That's a lot for one import
    window, so do it a few species at a time (for example everything starting
    with `Sheep_` and `Goat_` in both folders, then the next few). If horses
@@ -75,6 +75,14 @@ plus any `Scene` or `Armature` models in Workspace.
    that file instead. It should end with "All animal clips are ready."
 5. Save the place (`ReplicatedStorage.Assets` is not managed by Rojo, so
    syncing never deletes it).
+
+### The rooster race's chickens
+
+The five `RaceChicken_*.glb` files in `assets/Animals/` are the fantasy roosters of the rooster race
+(docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
+`Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
+and out of `Animals.list()`. Until they are imported a white chicken runs instead.
+`assets/blender/race_chickens.py` makes them.
 
 ### See them move
 

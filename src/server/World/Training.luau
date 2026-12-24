@@ -20,13 +20,16 @@ local Build = require(Shared.Util.Build)
 local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
 local Models = require(Shared.Training.Models)
+local RaceSigns = require(Shared.Training.RaceSigns)
+local Themes = require(Shared.Training.RaceThemes)
 
 local Training = {}
 
 Training.STATION_TAG = "FV_TrainingStation"
 Training.STUMP_TAG = "FV_TrainingStump"
+-- What a player with a better race course doesn't see (client/Training/RaceLook).
+Training.RACE_LOOK_TAG = "FV_RaceLook"
 
-local NAME_FONT = Font.fromEnum(Enum.Font.FredokaOne)
 -- What stands in each pit while nobody is pulling: model and studs of root.
 local DISPLAY = { { "StumpA", 2 }, { "StumpC", 3.6 }, { "StumpB", 2.8 } }
 
@@ -43,36 +46,6 @@ local function place(folder: Instance, name: string, cf: CFrame, radius: number?
 	model:SetAttribute("FV_NoSnap", true)
 	model:SetAttribute("FV_Object", true)
 	return model
-end
-
-local function writeSign(arch: Model, text: string, color: Color3)
-	local sign = arch:FindFirstChild("Sign", true)
-	if not (sign and sign:IsA("BasePart")) then
-		return
-	end
-	-- Studio may have turned the mesh, so write on both wide sides.
-	local s = sign.Size
-	local faces = if s.Z <= s.X then { Enum.NormalId.Front, Enum.NormalId.Back } else { Enum.NormalId.Left, Enum.NormalId.Right }
-	for _, face in faces do
-		local gui = Instance.new("SurfaceGui")
-		gui.Name = "Text_" .. face.Name
-		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0.6
-		gui.MaxDistance = 260
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.Position = UDim2.fromScale(0.5, 0.5)
-		label.Size = UDim2.fromScale(0.9, 0.7)
-		label.FontFace = NAME_FONT
-		label.TextScaled = true
-		label.Text = text
-		label.TextColor3 = color
-		label.Parent = gui
-		gui.Parent = sign
-	end
 end
 
 local function station(folder: Instance, kind: string, index: number, cf: CFrame, action: string, object: string)
@@ -98,7 +71,7 @@ local function station(folder: Instance, kind: string, index: number, cf: CFrame
 end
 
 local function buildYard(folder: Instance)
-	writeSign(place(folder, "ArchStrength", Layout.STRENGTH_ARCH), "HEAVE-HO HOLLOW", Color3.fromRGB(74, 44, 28))
+	RaceSigns.write(place(folder, "ArchStrength", Layout.STRENGTH_ARCH), "HEAVE-HO HOLLOW", Color3.fromRGB(74, 44, 28))
 	for i, pit in Layout.PITS do
 		place(folder, "Crater", pit.stump, 3)
 		-- The brace's plank is on its front, between the player and the stump.
@@ -116,45 +89,24 @@ local function buildYard(folder: Instance)
 	place(folder, "RopeStand", Layout.YARD_CFRAME * CFrame.new(17, 0, -11) * CFrame.Angles(0, math.rad(60), 0))
 end
 
--- White rails along the track. The outside one has a gap to walk in by.
-local function buildRails(folder: Instance, offset: number, gap: boolean)
-	local radius = Layout.TURN_RADIUS + offset
-	local around = 2 * Layout.STRAIGHT + 2 * math.pi * radius
-	local count = math.floor(around / 8 + 0.5)
-	for i = 0, count - 1 do
-		-- Turns are longer on the outside: step evenly along the rail itself.
-		local d = (i + 0.5) * around / count
-		local half, turn = Layout.STRAIGHT / 2, math.pi * radius
-		local s: number
-		if d < half then
-			s = d
-		elseif d < half + turn then
-			s = half + (d - half) / radius * Layout.TURN_RADIUS
-		elseif d < half * 3 + turn then
-			s = d - turn + math.pi * Layout.TURN_RADIUS
-		elseif d < half * 3 + turn * 2 then
-			s = half * 3 + math.pi * Layout.TURN_RADIUS + (d - half * 3 - turn) / radius * Layout.TURN_RADIUS
-		else
-			s = d - around + Layout.TRACK_LENGTH
-		end
-		local back = Layout.TRACK_LENGTH - s
-		if gap and back > 4 and back < 24 then
-			continue
-		end
-		-- A rail runs along its model's X axis.
-		place(folder, "Rail", Layout.trackAt(s, offset) * CFrame.Angles(0, math.pi / 2, 0))
-	end
+-- The race course as built here is the first tier's look.
+local function raceLook(model: Instance)
+	model:AddTag(Training.RACE_LOOK_TAG)
 end
 
 local function buildTrack(folder: Instance)
-	writeSign(place(folder, "ArchSpeed", Layout.trackAt(0) * CFrame.Angles(0, math.pi, 0)), "ROOSTER RUN", Color3.fromRGB(255, 244, 220))
+	local arch = place(folder, "ArchSpeed", Layout.trackAt(0) * CFrame.Angles(0, math.pi, 0))
+	RaceSigns.write(arch, Themes[1].sign, Themes[1].signColor)
+	raceLook(arch)
 	local rails = Build.folder("Rails", folder)
-	buildRails(rails, Layout.RAIL_OFFSET, true)
-	buildRails(rails, -Layout.RAIL_OFFSET, false)
+	for _, rail in Layout.rails() do
+		raceLook(place(rails, "Rail", rail))
+	end
 	-- Chalk lines between the lanes, and across the start.
 	local chalk = Build.model("Chalk", folder)
 	chalk:SetAttribute("FV_NoSnap", true)
 	chalk:SetAttribute("FV_Object", true)
+	raceLook(chalk)
 	local function line(cf: CFrame, width: number, length: number)
 		Build.part({
 			Name = "Chalk",
@@ -173,7 +125,7 @@ local function buildTrack(folder: Instance)
 		end
 	end
 	line(Layout.trackAt(0), Layout.TRACK_WIDTH, 0.8)
-	place(folder, "Coop", Layout.COOP, 3)
+	raceLook(place(folder, "Coop", Layout.COOP, 3))
 	station(folder, "speed", 1, Layout.RACE_SIGN_UP, "Race the rooster", "Speed training")
 	-- Something to look at in the middle.
 	local rng = Random.new(77)
@@ -181,6 +133,7 @@ local function buildTrack(folder: Instance)
 		local spot = Layout.TRACK_CFRAME * Vector3.new(rng:NextNumber(-38, 38), 0, rng:NextNumber(-11, 11))
 		local model = Assets.place("Flowers", rng, onGround(CFrame.new(spot)).Position, { scaleRange = NumberRange.new(0.9, 1.3), parent = folder })
 		if model then
+			raceLook(model)
 			model:SetAttribute("FV_NoSnap", true)
 		end
 	end
