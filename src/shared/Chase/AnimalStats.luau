@@ -3,12 +3,13 @@
 -- chase cinematic reads so it plays differently for each animal.
 --
 --   speed     how fast the animal is. Compared with the player's Speed stat:
---             a faster animal gives shorter key windows and more keys to hit.
+--             a faster animal lunges more often on the rope, with less time
+--             to brace, and rips out more rope when you don't.
 --   strength  how hard it is to hold. Compared with the player's Strength
---             stat: a stronger animal gives less time for the 20 presses.
+--             stat: a stronger animal pulls harder, so you have to haul faster.
 --
--- Both are on the same scale as the player's stats (Config.PLAYER_DEFAULTS,
--- 10 = an average farmer). They are per species and live with the animal in
+-- Both are on the same scale as the player's levels (1 to 30 before a
+-- rebirth, docs/LEVELS.md; Config.PLAYER_DEFAULTS is a new player). They are per species and live with the animal in
 -- Animals.SPECIES (Shared/Animals.luau): every horse has the same numbers,
 -- every cow the same. VARIANTS can only change the cinematic look.
 

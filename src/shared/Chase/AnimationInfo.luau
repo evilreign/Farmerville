@@ -153,6 +153,30 @@ local AnimationInfo: { [string]: Info } = {
 		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
 		note = "Loses grip, flung like a starfish, face-plants and bounces, twitches, shakes the dizzy head, ends slumped on the heels, head hung.",
 	},
+	Chase_Brace = {
+		length = 1,
+		looped = true,
+		priority = "Action",
+		markers = {},
+		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
+		note = "Rope tug-of-war: leans back ~30 degrees against the rope, heels dug in (left foot forward, toes up; right knee bent behind), both hands on the rope at waist height running out to -Z (right hand ahead). Strain trembles and a drag bob. Seamless loop; the first key is the pose Chase_Heave and Chase_Slip start and end on.",
+	},
+	Chase_Heave = {
+		length = 0.4,
+		looped = false,
+		priority = "Action2",
+		markers = {{ name = "Haul", time = 0.16 }},
+		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
+		note = "One big haul on the rope: comes forward a hair, then throws the torso back and rips the rope in to the chest and hip (Haul marker at the peak) with a half-step back, the left hand reaches out along the rope for a new grip. Starts and ends on Chase_Brace's first key.",
+	},
+	Chase_Slip = {
+		length = 0.7,
+		looped = false,
+		priority = "Action2",
+		markers = {{ name = "Slip", time = 0.07 }},
+		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
+		note = "The rope yanks the player forward (Slip marker at the jerk): arms ripped out ahead, torso pitched over, one big stumble step forward with the right foot, sits back against the rope and steps the right foot home into Chase_Brace's first key by the end.",
+	},
 }
 
 return AnimationInfo

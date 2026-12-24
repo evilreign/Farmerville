@@ -13,7 +13,8 @@ Luau data.)
     python3 assets/animation/chase_r15.py --rbxmx    # also write .rbxmx files to assets/animation/rbxmx
     python3 assets/animation/chase_r15.py --preview  # also render contact sheets
     python3 assets/animation/chase_r15.py --preview Chase_Sprint   # one clip's sheet
-    python3 assets/animation/chase_r15.py --report   # per-key foot heights, lowest part
+    python3 assets/animation/chase_r15.py --report   # per-key foot heights, lowest part (+ flip check)
+    python3 assets/animation/chase_r15.py --flipcheck  # limbs taking the long way round (see flipcheck)
 
 Needs python3 (+ numpy and Pillow for --preview).
 
@@ -422,6 +423,7 @@ class Clip:
         self.note = note
         self.floor = floor
         self.inserted = 0
+        self.route_inserted = 0
 
     @property
     def length(self):
@@ -571,6 +573,10 @@ def sprint_keys(**kw):
                       joint_ease=arm_ease()))
     keys.append(K(SPRINT_LEN, poses[0], EASE_LINEAR, joint_ease=arm_ease()))
     return keys
+
+
+ARMS_LINEAR = {j: EASE_LINEAR for j in ("LeftUpperArm", "LeftLowerArm", "LeftHand",
+                                         "RightUpperArm", "RightLowerArm", "RightHand")}
 
 
 def arm_ease():
@@ -744,7 +750,7 @@ def clip_launch():
     end = sprint_pose_at(0.0)
     keys = [
         K(0.00, start, EASE_ACCEL),
-        K(0.06, sink, EASE_SETTLE, markers=["FootL"]),
+        K(0.06, sink, EASE_SETTLE, markers=["FootL"], joint_ease=ARMS_LINEAR),
         K(0.11, explode, EASE_LINEAR),
         K(0.15, stretch, EASE_LINEAR),
         K(0.19, stretch2, EASE_SMOOTH),
@@ -761,21 +767,24 @@ def clip_boost():
     base = P(ut=(-8, 0, 0), hd=(14, 0, 0), lua=(0, 0, -4), lla=(72, 0, 0), rua=(0, 0, 4), rla=(72, 0, 0))
     gather = P(ut=(-2, 12, 0), hd=(8, -8, 0),
                lua=(-64, 0, -10), lla=(84, 0, 0), rua=(44, 0, 8), rla=(116, 0, 0))
+    # Pump amplitude kept under 180 degrees per swing (+86 / -74): a bigger
+    # swing makes Roblox's shortest-way interpolation throw the arms up over
+    # the head and round the back instead of down past the hips.
     surge1 = P(ut=(-32, -18, 0), hd=(40, 12, 0),
-               lua=(112, 0, 8), lla=(100, 0, 0), lh=(-20, 0, 0),
-               rua=(-100, 0, 18), rla=(28, 0, 0), rh=(-20, 0, 0))
+               lua=(86, 0, 8), lla=(100, 0, 0), lh=(-20, 0, 0),
+               rua=(-74, 0, 18), rla=(28, 0, 0), rh=(-20, 0, 0))
     surge1b = add(surge1, ut=(-2, -2, 0), lua=(4, 0, 0), rua=(-4, 0, 0))
     surge2 = P(ut=(-34, 18, 0), hd=(42, -12, 0),
-               lua=(-100, 0, -18), lla=(28, 0, 0), lh=(-20, 0, 0),
-               rua=(112, 0, -8), rla=(100, 0, 0), rh=(-20, 0, 0))
+               lua=(-74, 0, -18), lla=(28, 0, 0), lh=(-20, 0, 0),
+               rua=(86, 0, -8), rla=(100, 0, 0), rh=(-20, 0, 0))
     surge2b = add(surge2, ut=(-2, 2, 0), lua=(-4, 0, 0), rua=(4, 0, 0))
     follow = P(ut=(-18, -6, 0), hd=(24, 4, 0),
                lua=(50, 0, 4), lla=(88, 0, 0), rua=(-44, 0, 6), rla=(62, 0, 0))
     keys = [
         K(0.00, base, EASE_ACCEL),
-        K(0.03, gather, EASE_SETTLE),
+        K(0.03, gather, EASE_SETTLE, joint_ease=ARMS_LINEAR),
         K(0.07, surge1, EASE_LINEAR),
-        K(0.13, surge1b, EASE_SETTLE),
+        K(0.12, surge1b, EASE_SETTLE, joint_ease=ARMS_LINEAR),
         K(0.17, surge2, EASE_LINEAR),
         K(0.24, surge2b, EASE_SMOOTH),
         K(0.32, follow, EASE_SMOOTH),
@@ -1018,7 +1027,7 @@ def clip_victory():
     keys = [
         K(0.00, hold, EASE_SETTLE),
         K(0.14, release, EASE_SMOOTH),
-        K(0.34, cock, EASE_ACCEL),
+        K(0.34, cock, EASE_ACCEL, joint_ease={"rua": EASE_LINEAR, "rla": EASE_LINEAR}),  # uppercut: forward, up
         K(0.44, sky, EASE_SETTLE, markers=["Cheer"]),
         K(0.66, apex, EASE_ACCEL),
         K(0.80, land, EASE_SMOOTH),
@@ -1207,17 +1216,21 @@ def clip_lasso():
     lift = ik_leg(lift, "L", -0.45, 0.45, -8)
     brace = lasso_legs(merge(coil, P(ut=(-4, 8, 0), hd=(2, -10, 0),
                                      rua=(70, 0, 30), rla=(70, 0, 0))), ty=-0.5, lean=-4)
-    raise_ = twirl(270, -8, ty=-0.34)
+    raise_ = twirl(-90, -8, ty=-0.34)
     # Two flat circles, one key per quarter turn (LINEAR = constant speed).
+    # ry keeps counting up (0, 90 .. 720) so every quarter turn is +90: Roblox
+    # takes the shortest way between keys, and the Euler numbers say the same.
     circle = []
     t, dt = 0.40, 0.075
     for i in range(9):
-        ry = (i * 90) % 360
+        ry = i * 90
         bob = -0.38 if i % 2 == 0 else -0.30
         circle.append((round(t + i * dt, 3), twirl(ry, 8 * math.sin(math.radians(ry)), ty=bob)))
-    # Wind-up: lean back, weight on the back foot, arm cocked behind the head.
+    # Wind-up: lean back, weight on the back foot, arm cocked behind the head
+    # (rx 210 = on past straight up: the hand drops behind the head; written
+    # as 210, not -150, so the numbers read the way the arm really goes).
     windup = lasso_legs(merge(coil, P(ut=(10, -26, -4), hd=(-6, 24, 4),
-                                      rua=(-150, 0, 30), rla=(60, 0, 0), rh=(0, 0, -20))),
+                                      rua=(210, 0, 30), rla=(60, 0, 0), rh=(0, 0, -20))),
                         ty=-0.42, lean=8, tz=0.18)
     # Release: arm whipped straight at the animal at shoulder height, weight
     # thrown onto the front foot.
@@ -1258,7 +1271,7 @@ def clip_lasso():
         keys.append(K(tt, pose, EASE_LINEAR, markers=["LassoSwing"] if i == 0 else []))
     t_end_circle = circle[-1][0]
     keys += [
-        K(round(t_end_circle + 0.12, 3), windup, EASE_ACCEL),
+        K(round(t_end_circle + 0.12, 3), windup, EASE_ACCEL, joint_ease={"rua": EASE_LINEAR, "rla": EASE_LINEAR}),
         K(round(t_end_circle + 0.22, 3), throw, EASE_SETTLE, markers=["LassoThrow"]),
         K(round(t_end_circle + 0.34, 3), follow, EASE_SMOOTH),
         K(round(t_end_circle + 0.56, 3), grab, EASE_ACCEL),
@@ -1270,6 +1283,187 @@ def clip_lasso():
                 note="After the win: steps into a braced stance, twirls the lasso overhead (LassoSwing), "
                      "winds up and throws it at the animal's neck in front (LassoThrow at release), yanks it "
                      "tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.")
+
+
+# ---- rope tug-of-war --------------------------------------------------------
+# The lassoed animal is 4-15 studs ahead (-Z) and drags the player by the rope.
+# Brace: wide heel-dug stance, left foot forward with the toes up, right knee
+# bent behind, torso leaned back ~30 degrees, both hands on the rope at waist
+# height (right hand ahead of the left), the rope running straight out to -Z.
+ROPE_Y = 2.42                   # rope height at the hands (ground = 0): belly / lower chest
+ROPE_X = 0.08                   # the rope passes a hair right of centre
+ROPE_LX, ROPE_LZ = -0.72, -1.4   # front (left) heel mark
+ROPE_RX, ROPE_RZ = 0.74, 1.35    # back (right) foot mark: on the ball of the foot, pushing
+
+
+def to_torso(pose, pt):
+    """Character-space point (ground y = 0) -> UpperTorso space (for arm_ik)."""
+    R, o = fk(pose)["UpperTorso"]
+    d = (pt[0] - o[0], pt[1] - o[1], pt[2] - o[2])
+    return (R[0][0] * d[0] + R[1][0] * d[1] + R[2][0] * d[2],
+            R[0][1] * d[0] + R[1][1] * d[1] + R[2][1] * d[2],
+            R[0][2] * d[0] + R[1][2] * d[1] + R[2][2] * d[2])
+
+
+def shoulder(pose, side):
+    s = -1 if side == "L" else 1
+    return cf_mul(fk(pose)["UpperTorso"], cf_pos((s * 1.0, 0.56, 0)))[1]
+
+
+def grip(pose, side, hand, out=0.3, drop=0.25, seed=(70, 0, 0, 20)):
+    """arm_ik with the hand at a character-space point; the elbow sits a bit
+    past half way from the shoulder, out to the side and dropped. `seed`
+    (upper rx, ry, rz, elbow) starts the search near the right answer."""
+    s = -1 if side == "L" else 1
+    sh = shoulder(pose, side)
+    elbow = tuple(a + (b - a) * 0.45 for a, b in zip(sh, hand))
+    elbow = (elbow[0] + s * out, elbow[1] - drop, elbow[2])
+    n = "Left" if side == "L" else "Right"
+    pose = dict(pose)
+    pose[n + "UpperArm"] = full((seed[0], s * seed[1], s * seed[2]))
+    pose[n + "LowerArm"] = full((seed[3], 0, 0))
+    return arm_ik(pose, side, to_torso(pose, elbow), to_torso(pose, hand))
+
+
+def on_rope(pose, side, reach, y=ROPE_Y, x=ROPE_X):
+    """The point of the rope line (x, y, running along z) `reach` studs from
+    that side's shoulder, in front of it."""
+    sh = shoulder(pose, side)
+    dx, dy = x - sh[0], y - sh[1]
+    return (x, y, sh[2] - math.sqrt(max(0.05, reach * reach - dx * dx - dy * dy)))
+
+
+def rope_hands(pose, r_reach=1.6, l_reach=1.56, y=ROPE_Y, x=ROPE_X, out=0.12, drop=0.08, gap=0.42):
+    """Both hands on the rope: right hand `r_reach` from its shoulder (1.6 =
+    arm straight), left hand `l_reach` from its own but at least `gap`
+    studs behind the right hand."""
+    rh = on_rope(pose, "R", r_reach, y, x + 0.08)
+    lh = on_rope(pose, "L", l_reach, y - 0.03, x - 0.08)
+    lh = (lh[0], lh[1], max(lh[2], rh[2] + gap))
+    pose = grip(pose, "R", rh, out, drop)
+    pose = grip(pose, "L", lh, -0.1, drop + 0.45)   # left elbow tucked down, not across the chest
+    return pose
+
+
+def rope_legs(p, ty, lean, tz, lpitch=24.0, lz=ROPE_LZ, lx=ROPE_LX, rz=ROPE_RZ, rx=ROPE_RX, rpitch=-35.0,
+              lfoot=None, rfoot=None):
+    """Lower body for the rope clips. The pelvis takes 60 % of the lean
+    (rx +, back), the chest the rest (set by the caller). A foot given as
+    (z, y, pitch) in lfoot/rfoot is placed in the air there instead."""
+    p = merge(p, P(lt=(lean, -6, 0, 0, ty, tz),
+                   lul=(50, 0, -10), lll=(-20, 0, 0), lf=(0, 0, 10),
+                   rul=(-10, 0, 6), rll=(-60, 0, 0), rf=(0, 0, -6)))
+    if lfoot:
+        p = ik_leg(p, "L", lfoot[0], lfoot[1], lfoot[2])
+    else:
+        p = lasso_plant(p, "L", lx, lz, lpitch)
+    if rfoot:
+        p = ik_leg(p, "R", rfoot[0], rfoot[1], rfoot[2])
+    else:
+        p = lasso_plant(p, "R", rx, rz, rpitch)
+    return p
+
+
+def brace_pose(bob=0.0, tremble=0.0, lean=0.0, tz=0.0):
+    """bob -1..1 (dragged: pelvis dips and tips forward a hair), tremble -1..1
+    (strain shake), lean = extra degrees back."""
+    L = 28.0 + lean - 1.5 * bob
+    p = P(ut=(L * 0.4 + 0.6 * tremble, 14 + 0.8 * tremble, 0.8 * tremble),
+          hd=(-L * 0.55 - 4 + 1.0 * tremble, -12, -0.8 * tremble),
+          lh=(0, 0, 10), rh=(0, 0, -10))
+    p = rope_legs(p, ty=-0.72 - 0.035 * bob, lean=L * 0.6, tz=0.3 + tz)
+    return rope_hands(p, r_reach=1.6 - 0.015 * tremble, l_reach=1.56 - 0.015 * tremble)
+
+
+def clip_brace():
+    # (time, bob, tremble): two drag bobs per loop, the strain shakes between.
+    seq = [(0.000, 0.0, 0.0), (0.125, 0.7, 1.0), (0.250, 1.0, -0.8), (0.375, 0.5, 0.9),
+           (0.500, -0.2, -1.0), (0.625, 0.6, 0.8), (0.750, 0.9, -0.9), (0.875, 0.3, 1.0)]
+    keys = [K(t, brace_pose(b, tr), EASE_SMOOTH) for t, b, tr in seq]
+    keys.append(K(1.0, dict(keys[0].pose), EASE_SMOOTH))
+    return Clip("Chase_Brace", keys, loop=True, priority="Action",
+                note="Rope tug-of-war: leans back ~30 degrees against the rope, heels dug in (left foot forward, "
+                     "toes up; right knee bent behind), both hands on the rope at waist height running out to -Z "
+                     "(right hand ahead). Strain trembles and a drag bob. Seamless loop; the first key is the "
+                     "pose Chase_Heave and Chase_Slip start and end on.")
+
+
+def clip_heave():
+    b0 = brace_pose()
+    # Set: comes forward a hair, arms out long, front foot lifting.
+    setp = P(ut=(10, 14, 0), hd=(-18, -10, 0), lh=(0, 0, 10), rh=(0, 0, -10))
+    setp = rope_legs(setp, ty=-0.58, lean=14, tz=0.22, lfoot=(ROPE_LZ + 0.1, 0.42, 14))
+    setp = rope_hands(setp, r_reach=1.58, l_reach=1.52)
+    # Haul: torso thrown way back, rope ripped in to the chest (right) and the
+    # hip (left), front foot stamped down half a step back, heel dug in.
+    haul = P(ut=(18, 18, 0), hd=(-30, -12, 0), lh=(0, 0, 10), rh=(0, 0, -10))
+    haul = rope_legs(haul, ty=-0.7, lean=27, tz=0.55, lz=ROPE_LZ + 0.45, lpitch=30, rz=ROPE_RZ + 0.05)
+    haul = grip(haul, "R", (0.2, 2.45, fk(haul)["LowerTorso"][1][2] - 0.75), out=0.5, drop=0.1)
+    haul = grip(haul, "L", (-0.35, 1.75, fk(haul)["LowerTorso"][1][2] - 0.55), out=0.45, drop=0.05)
+    haul_b = add(haul, ut=(2, 2, 0), hd=(-2, 0, 0))
+    # Hand over hand: the left hand shoots out along the rope for a new grip.
+    regrip = P(ut=(14, 10, 0), hd=(-24, -10, 0), lh=(0, 0, 10), rh=(0, 0, -10))
+    regrip = rope_legs(regrip, ty=-0.66, lean=22, tz=0.45, lz=ROPE_LZ + 0.3, lpitch=26)
+    z0 = fk(regrip)["LowerTorso"][1][2]
+    regrip = grip(regrip, "R", (0.15, 2.35, z0 - 0.85), out=0.45, drop=0.1)
+    regrip = grip(regrip, "L", (-0.05, ROPE_Y + 0.05, z0 - 1.25))
+    keys = [
+        K(0.00, b0, EASE_SMOOTH),
+        K(0.07, setp, EASE_ACCEL),
+        K(0.16, haul, EASE_SETTLE, markers=["Haul"]),
+        K(0.21, haul_b, EASE_SMOOTH),
+        K(0.29, regrip, EASE_SMOOTH),
+        K(0.40, dict(b0), EASE_SMOOTH),
+    ]
+    return Clip("Chase_Heave", keys, priority="Action2",
+                note="One big haul on the rope: comes forward a hair, then throws the torso back and rips the "
+                     "rope in to the chest and hip (Haul marker at the peak) with a half-step back, the left "
+                     "hand reaches out along the rope for a new grip. Starts and ends on Chase_Brace's first key.")
+
+
+def ahead(p, lift=0.0):
+    """Both arms ripped out straight in front by the rope (shoulder rx ~90
+    with the torso pitched forward = pointing at the animal)."""
+    return merge(p, P(rua=(104 + lift, 0, -20), rla=(6, 0, 0), rh=(0, 0, -6),
+                      lua=(80 + lift, 0, 8), lla=(10, 0, 0), lh=(0, 0, 6)))
+
+
+def clip_slip():
+    b0 = brace_pose()
+    # Jerk: the rope rips the arms straight out ahead, torso pitched forward,
+    # the dug-in heel loses its bite, back heel comes up.
+    jerk = P(ut=(-14, 4, 0), hd=(28, -4, 0))
+    jerk = ahead(rope_legs(jerk, ty=-0.6, lean=-14, tz=-0.15, lpitch=6, rz=ROPE_RZ - 0.12, rpitch=-28), 6)
+    # Stumble: the right foot swings through for one big catch step.
+    swing = P(ut=(-16, 0, 0), hd=(30, 0, 0))
+    swing = ahead(rope_legs(swing, ty=-0.45, lean=-20, tz=-0.45, lpitch=-14, rfoot=(-0.6, 0.62, 10)), 0)
+    land = P(ut=(-12, -4, 0), hd=(26, 4, 0))
+    land = ahead(rope_legs(land, ty=-0.82, lean=-16, tz=-0.55, lpitch=-24, rx=0.6, rz=-1.5, rpitch=4), -6)
+    # Sits back against the rope again, then steps the right foot back home.
+    sit = P(ut=(6, 6, 0), hd=(-6, -6, 0), lh=(0, 0, 8), rh=(0, 0, -8))
+    sit = rope_legs(sit, ty=-0.76, lean=8, tz=-0.2, lpitch=4, rx=0.6, rz=-1.5)
+    sit = rope_hands(sit, r_reach=1.56, l_reach=1.48)
+    back = P(ut=(10, 10, 0), hd=(-14, -8, 0), lh=(0, 0, 10), rh=(0, 0, -10))
+    back = rope_legs(back, ty=-0.62, lean=16, tz=0.1, lpitch=14, rfoot=(-0.35, 0.6, 0))
+    back = rope_hands(back)
+    # Lands back in the brace a little deeper than it rests, then settles.
+    plant = P(ut=(13, 14, 0), hd=(-22, -12, 0), lh=(0, 0, 10), rh=(0, 0, -10))
+    plant = rope_legs(plant, ty=-0.76, lean=19, tz=0.36)
+    plant = rope_hands(plant)
+    keys = [
+        K(0.00, b0, EASE_SETTLE),
+        K(0.07, jerk, EASE_SMOOTH, markers=["Slip"]),
+        K(0.19, swing, EASE_SMOOTH),
+        K(0.29, land, EASE_SMOOTH),
+        K(0.41, sit, EASE_SMOOTH),
+        K(0.51, back, EASE_SMOOTH),
+        K(0.61, plant, EASE_SMOOTH),
+        K(0.70, dict(b0), EASE_SMOOTH),
+    ]
+    return Clip("Chase_Slip", keys, priority="Action2",
+                note="The rope yanks the player forward (Slip marker at the jerk): arms ripped out ahead, torso "
+                     "pitched over, one big stumble step forward with the right foot, sits back against the rope "
+                     "and steps the right foot home into Chase_Brace's first key by the end.")
 
 
 # Standoff: square, symmetric gunslinger stance facing the animal (-Z), feet a
@@ -1485,11 +1679,11 @@ def clip_leap():
     end = hold_pose()
     keys = [
         *sprint_lead_in(),
-        K(0.20, load, EASE_ACCEL, markers=["FootL"]),
+        K(0.20, load, EASE_ACCEL, markers=["FootL"], joint_ease=ARMS_LINEAR),  # arms swing down-forward-up
         K(0.29, takeoff, EASE_SETTLE),
         K(0.36, spin1, EASE_LINEAR),
-        K(0.43, spin2, EASE_SETTLE),
-        K(0.50, unfurl, EASE_SMOOTH),
+        K(0.43, spin2, EASE_SETTLE, joint_ease=ARMS_LINEAR),
+        K(0.50, unfurl, EASE_SMOOTH, joint_ease=ARMS_LINEAR),
         K(0.56, clamp, EASE_SMOOTH, markers=["Grab"]),
         K(0.68, drop, EASE_ACCEL),
         K(0.78, land, EASE_SETTLE, markers=["Land"]),
@@ -1561,6 +1755,92 @@ def lift(pose):
     return pose
 
 
+def euler_near(m, ref):
+    """Euler angles (degrees) of rotation matrix m written as close to `ref`
+    as possible: the same rotation, but continuous with the neighbouring keys
+    (mat_to_euler alone wraps to +-180, which reads as a >180 degree swing)."""
+    rx, ry, rz = mat_to_euler(m)
+    best = None
+    for cand in ((rx, ry, rz), (rx + 180, 180 - ry, rz + 180)):
+        c = tuple(v + 360 * round((r - v) / 360) for v, r in zip(cand, ref))
+        d = sum(abs(v - r) for v, r in zip(c, ref))
+        if best is None or d < best[0]:
+            best = (d, c)
+    return best[1]
+
+
+def euler_at(clip, i, t):
+    """Per joint: the authored (Euler-lerp) value between keys i and i+1 at t."""
+    a, b = clip.keys[i], clip.keys[i + 1]
+    u = (t - a.t) / (b.t - a.t)
+    out = {}
+    for j in clip.joints:
+        va, vb = full(a.pose.get(j, (0,) * 6)), full(b.pose.get(j, (0,) * 6))
+        w = ease(*a.joint_ease.get(j, a.ease), u)
+        out[j] = tuple(x + d * w for x, d in zip(va, route_delta(va, vb)))
+    return out
+
+
+def sampled_near(clip, i, t, authored=()):
+    """The pose the curve has at t (between keys i, i+1) as key data, each
+    joint's Euler numbers continuous with the authored route; joints in
+    `authored` take the authored Euler route itself instead of the slerp."""
+    sp = clip.sample(t)
+    ref = euler_at(clip, i, t)
+    out = {}
+    for j, v in sp.items():
+        if j in authored:
+            out[j] = tuple(round(x, 3) for x in ref[j][:3]) + tuple(round(x, 4) for x in ref[j][3:])
+        elif v[0] == "M":
+            out[j] = tuple(round(x, 3) for x in euler_near(v[1], ref[j][:3])) + tuple(round(x, 4) for x in v[2])
+        else:
+            out[j] = full(v)
+    return out
+
+
+def split_ease(e):
+    if e[0] in ("CubicV2", "Cubic"):
+        return SPLIT.get(e[1], (e, e))
+    return (e, e)
+
+
+def insert_key(clip, i, t, pose):
+    """Insert `pose` at time t between keys i and i+1; the segment keeps its
+    overall easing (InOut becomes Out + In)."""
+    a = clip.keys[i]
+    first, second = split_ease(a.ease)
+    jf = {j: split_ease(e)[0] for j, e in a.joint_ease.items()}
+    js = {j: split_ease(e)[1] for j, e in a.joint_ease.items()}
+    a.ease, a.joint_ease = first, jf
+    clip.keys.insert(i + 1, K(t, pose, second, joint_ease=js))
+
+
+def route_fix(clip, max_inserts=24):
+    """Roblox takes the shortest way between two keys' rotations. Where a
+    joint's authored Euler numbers describe a different route (a swing of more
+    than 180 degrees, e.g. an arm pumped from behind the back, down past the
+    hip and up overhead), or the turn is so big (> FLIP_MAX_ROT) that the
+    shortest way is a coin toss, insert an in-between key on the authored
+    route at the segment's midpoint, so each half is short and unambiguous."""
+    inserted = 0
+    i = 0
+    while i < len(clip.keys) - 1 and inserted < max_inserts:
+        a, b = clip.keys[i], clip.keys[i + 1]
+        bad = set()
+        for j in clip.joints:
+            rot, dev = joint_flags(a.pose.get(j, (0,) * 6), b.pose.get(j, (0,) * 6))
+            if rot > FLIP_MAX_ROT or dev > FLIP_MAX_PATH:
+                bad.add(j)
+        if not bad or b.t - a.t < 0.006:
+            i += 1
+            continue
+        t = round((a.t + b.t) / 2, 4)
+        insert_key(clip, i, t, sampled_near(clip, i, t, authored=bad))
+        inserted += 1   # re-check the first half (i) on the next pass
+    clip.route_inserted = inserted
+    return clip
+
+
 SPLIT = {"InOut": (("CubicV2", "Out"), ("CubicV2", "In")),
          "Out": (("CubicV2", "Out"), EASE_LINEAR),
          "In": (EASE_LINEAR, ("CubicV2", "In"))}
@@ -1589,17 +1869,8 @@ def floor_fix(clip, max_inserts=14):
             break
         _, i, t = worst
         a = clip.keys[i]
-        pose = lift(sampled_to_pose(clip.sample(t)))
-        def split(e):
-            if e[0] in ("CubicV2", "Cubic"):
-                return SPLIT.get(e[1], (e, e))
-            return (e, e)
-        first, second = split(a.ease)
-        jf = {j: split(e)[0] for j, e in a.joint_ease.items()}
-        js = {j: split(e)[1] for j, e in a.joint_ease.items()}
-        a.ease, a.joint_ease = first, jf
-        new = K(t, pose, second, joint_ease=js)
-        clip.keys.insert(i + 1, new)
+        pose = lift(sampled_near(clip, i, t))
+        insert_key(clip, i, t, pose)
         inserted += 1
     clip.inserted = inserted
     return clip
@@ -1607,12 +1878,13 @@ def floor_fix(clip, max_inserts=14):
 
 def build_clips():
     CLIPS_CACHE.clear()
-    CLIPS_CACHE["Chase_Sprint"] = floor_fix(clip_sprint())
+    CLIPS_CACHE["Chase_Sprint"] = floor_fix(route_fix(clip_sprint()))
     order = [clip_notice, clip_standoff, clip_launch, None, clip_sprint_b, clip_boost, clip_dash, clip_stumble,
-             clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_lasso, clip_fail]
+             clip_dive, clip_leap, clip_hold, clip_tug, clip_victory, clip_victory_b, clip_lasso, clip_fail,
+             clip_brace, clip_heave, clip_slip]
     clips = []
     for fn in order:
-        c = CLIPS_CACHE["Chase_Sprint"] if fn is None else floor_fix(fn())
+        c = CLIPS_CACHE["Chase_Sprint"] if fn is None else floor_fix(route_fix(fn()))
         CLIPS_CACHE[c.name] = c
         clips.append(c)
     return clips
@@ -1850,6 +2122,172 @@ def report(clips):
     print(f"Sprint stance foot speed (FK) {v:.2f} studs/s, max deviation from constant {dev:.3f} studs")
 
 
+# ---- flip check ------------------------------------------------------------
+# Roblox interpolates each Pose's rotation along the SHORTEST quaternion path
+# (as Clip.sample does). Euler numbers that differ by more than 180 degrees,
+# or two orientations that are nearly opposite, make a limb take the other way
+# round (an arm meant to swing forward past the hip flies up over the back).
+# flipcheck() samples every clip at 120 fps exactly like Roblox and flags
+#   ROT   a joint turning more than FLIP_MAX_ROT degrees between two keys
+#   PATH  the shortest path leaving the route the authored Euler numbers
+#         describe by more than FLIP_MAX_PATH degrees (the long-way-round case)
+#   JUMP  a hand or foot moving more than FLIP_MAX_STEP studs in one 1/120 s
+#         frame (in character space)
+# and the same ROT/PATH test for the fades the game does between clips.
+FLIP_FPS = 120
+FLIP_MAX_ROT = 150.0
+FLIP_MAX_PATH = 45.0
+FLIP_FADE_RISK = 170.0
+FLIP_MAX_STEP = 1.25   # 150 studs/s: faster than any intended snap
+EXTREMITIES = ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]
+
+# (from clip, the part of it the fade can start from, to clip) for the fades
+# the game does (src/client/Chase/Controller.luau, Training/RaceGame.luau):
+# "all" = anywhere in the clip, "end" = its last key, (t0, t1) = a window.
+TRANSITIONS = [
+    ("Chase_Standoff", "all", "Chase_Launch"),
+    ("Chase_Launch", "end", "Chase_Sprint"),
+    ("Chase_Launch", "end", "Chase_Sprint_B"),
+    ("Chase_Sprint", "all", "Chase_Boost"),
+    ("Chase_Sprint_B", "all", "Chase_Boost"),
+    ("Chase_Sprint", "all", "Chase_Dash"),
+    ("Chase_Sprint_B", "all", "Chase_Dash"),
+    ("Chase_Sprint", "all", "Chase_Stumble"),
+    ("Chase_Sprint_B", "all", "Chase_Stumble"),
+    ("Chase_Sprint", "all", "Chase_Dive"),
+    ("Chase_Sprint_B", "all", "Chase_Dive"),
+    ("Chase_Sprint", "all", "Chase_Leap"),
+    ("Chase_Sprint_B", "all", "Chase_Leap"),
+    ("Chase_Sprint", "all", "Chase_Victory"),
+    ("Chase_Dive", "end", "Chase_Hold"),
+    ("Chase_Leap", "end", "Chase_Hold"),
+    ("Chase_Hold", "all", "Chase_Tug"),
+    ("Chase_Hold", "all", "Chase_Victory"),
+    ("Chase_Hold", "all", "Chase_Victory_B"),
+    ("Chase_Hold", "all", "Chase_Fail"),
+    ("Chase_Victory", (1.8, 2.2), "Chase_Lasso"),
+    ("Chase_Victory_B", (1.8, 2.2), "Chase_Lasso"),
+    ("Chase_Lasso", "end", "Chase_Brace"),
+    ("Chase_Brace", "all", "Chase_Heave"),
+    ("Chase_Brace", "all", "Chase_Slip"),
+    ("Chase_Heave", "end", "Chase_Brace"),
+    ("Chase_Slip", "end", "Chase_Brace"),
+]
+
+
+def quat_angle(qa, qb):
+    d = abs(sum(i * j for i, j in zip(qa, qb)))
+    return math.degrees(2 * math.acos(min(1.0, d)))
+
+
+def rot_of(v):
+    if v[0] == "M":
+        return mat_to_quat(v[1])
+    return mat_to_quat(angles(*full(v)[:3]))
+
+
+def route_delta(va, vb):
+    """The authored change between two keys' values: Euler differences, less
+    any whole turns (a key at ry 720 after one at 0 is the same rotation; no
+    one means a full spin, which Roblox can't play anyway)."""
+    va, vb = full(va), full(vb)
+    return tuple((y - x) - 360 * int((y - x) / 360) if i < 3 else y - x
+                 for i, (x, y) in enumerate(zip(va, vb)))
+
+
+def joint_flags(va, vb):
+    """(shortest-path angle, worst deviation of that path from the Euler route)."""
+    va, vb = full(va), full(vb)
+    qa, qb = mat_to_quat(angles(*va[:3])), mat_to_quat(angles(*vb[:3]))
+    rot = quat_angle(qa, qb)
+    dv = route_delta(va, vb)
+    dev = 0.0
+    for u in (0.25, 0.5, 0.75):
+        qs = slerp(qa, qb, u)
+        qe = mat_to_quat(angles(*(x + d * u for x, d in zip(va[:3], dv[:3]))))
+        dev = max(dev, quat_angle(qs, qe))
+    return rot, dev
+
+
+def flipcheck(clips, quiet=False):
+    by_name = {c.name: c for c in clips}
+    total = 0
+    for c in clips:
+        flags = []
+        keys = c.keys
+        for i in range(len(keys) - 1):
+            a, b = keys[i], keys[i + 1]
+            for j in c.joints:
+                rot, dev = joint_flags(a.pose.get(j, (0,) * 6), b.pose.get(j, (0,) * 6))
+                if rot > FLIP_MAX_ROT:
+                    flags.append(f"ROT  {a.t:5.3f}->{b.t:5.3f} {j} turns {rot:.0f} deg")
+                if dev > FLIP_MAX_PATH:
+                    flags.append(f"PATH {a.t:5.3f}->{b.t:5.3f} {j} leaves the authored route by {dev:.0f} deg "
+                                 f"{tuple(round(x) for x in full(a.pose.get(j, (0,) * 6))[:3])} -> "
+                                 f"{tuple(round(x) for x in full(b.pose.get(j, (0,) * 6))[:3])}")
+        if c.loop and keys:
+            for j in c.joints:
+                rot, _ = joint_flags(keys[-1].pose.get(j, (0,) * 6), keys[0].pose.get(j, (0,) * 6))
+                if rot > 1.0:
+                    flags.append(f"LOOP last key != first key at {j} ({rot:.0f} deg)")
+        n = max(2, int(round(c.length * FLIP_FPS)))
+        prev = None
+        worst = (0.0, 0.0, "")
+        for s in range(n + 1):
+            t = c.length * s / n
+            w = fk_sample(c.sample(t))
+            pos = {p: w[p][1] for p in EXTREMITIES}
+            if prev is not None:
+                for p in EXTREMITIES:
+                    d = math.dist(pos[p], prev[p])
+                    if d > worst[0]:
+                        worst = (d, t, p)
+                    if d > FLIP_MAX_STEP:
+                        flags.append(f"JUMP t={t:5.3f} {p} moves {d:.2f} studs in one frame")
+            prev = pos
+        total += len(flags)
+        if not quiet or flags:
+            print(f"{c.name}: {len(flags)} flag(s); fastest extremity {worst[0]:.2f} studs/frame "
+                  f"({worst[0] * FLIP_FPS:.0f} studs/s, {worst[2]} at {worst[1]:.3f})")
+            for f in flags[:40]:
+                print("   ", f)
+            if len(flags) > 40:
+                print(f"    ... {len(flags) - 40} more")
+    print("Transitions (fades between clips):")
+    for src, when, dst in TRANSITIONS:
+        if src not in by_name or dst not in by_name:
+            continue
+        a, b = by_name[src], by_name[dst]
+        if when == "end":
+            times = [a.length]
+        else:
+            t0, t1 = (0.0, a.length) if when == "all" else (min(when[0], a.length), min(when[1], a.length))
+            times = [t0 + (t1 - t0) * i / 24 for i in range(25)]
+        tt = 0.0
+        target = b.sample(tt)
+        worst = (0.0, 0.0, "")
+        for t in times:
+            sp = a.sample(t)
+            for j in b.joints:
+                if j not in a.joints:
+                    continue
+                ra = rot_of(sp.get(j, (0,) * 6))
+                rb = rot_of(target.get(j, (0,) * 6))
+                ang = quat_angle(ra, rb)
+                if ang > worst[0]:
+                    worst = (ang, t, j)
+        # A fade blends the two tracks the shortest way too. Below ~170 degrees
+        # that way is unambiguous (the limb swings straight across); only
+        # near 180 can it pick the far side (round the back).
+        bad = worst[0] > FLIP_FADE_RISK
+        total += bad
+        if not quiet or bad or worst[0] > FLIP_MAX_ROT:
+            print(f"  {src} -> {dst}: biggest joint turn {worst[0]:.0f} deg ({worst[2]} from t={worst[1]:.2f})"
+                  + ("  <-- FLIP RISK" if bad else "  (big, but direct)" if worst[0] > FLIP_MAX_ROT else ""))
+    print(f"flip check: {total} flag(s) in total")
+    return total
+
+
 # ==========================================================================
 # Preview renderer
 # ==========================================================================
@@ -2021,6 +2459,8 @@ def main(argv):
     print(f"wrote {len(clips)} clips to {os.path.relpath(DATA_PATH, ROOT)} and {os.path.relpath(INFO_PATH, ROOT)}")
     if "--report" in argv:
         report(clips)
+    if "--report" in argv or "--flipcheck" in argv:
+        flipcheck(clips, quiet="--report" in argv and "--flipcheck" not in argv)
     if "--preview" in argv:
         only = [a for a in argv if not a.startswith("--")]
         font = load_font()

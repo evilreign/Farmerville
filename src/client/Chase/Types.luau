@@ -8,7 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalStats = require(Shared:WaitForChild("Chase"):WaitForChild("AnimalStats"))
 local Difficulty = require(Shared:WaitForChild("Chase"):WaitForChild("Difficulty"))
 
-export type Phase = "intro" | "chase" | "finale" | "success" | "fail"
+export type Phase = "intro" | "chase" | "throw" | "tug" | "finale" | "success" | "fail"
 
 -- Everything the cinematic needs to know about the scene. Positions are read
 -- live every frame (the Controller updates them before calling Cinematic:update).
@@ -27,7 +27,7 @@ export type Scene = {
 	playerCF: CFrame, -- root CFrame (hip height), facing the direction of travel
 	animalCF: CFrame, -- animal pivot (hooves on the ground), facing the direction of travel
 	velocity: Vector3, -- shared travel velocity (studs/s) along the path
-	gap: number, -- 0..1 (see Difficulty.gap)
+	gap: number, -- 0..1: how far ahead the animal is (the sprint), then the tug's knot (0 reeled in, 1 loose)
 	timeScale: number, -- 1 = normal; the Controller slows everything by this
 	-- The cinematic may ask for slow motion: target time scale and how fast to ease to it (seconds).
 	setTimeScale: (scale: number, easeTime: number) -> (),
@@ -37,18 +37,16 @@ export type Scene = {
 --   "notice"                    intro starts: the player spots the animal
 --   "bolt"                      the animal turns and bolts
 --   "launch"                    the player launches after it
---   "chaseStart"                first prompt about to appear
---   "prompt"   { key: Enum.KeyCode, window: number }
---   "hit"      { quality: "Perfect" | "Good", gap: number }
---   "dash"     { gap: number }       right after "hit" when the hit was Perfect: an anime burst forward
---   "miss"     { gap: number, wrongKey: boolean }
+--   "chaseStart"                the sprint after it starts (no input)
 --   "footstep" { side: "L" | "R", who: "player" }      (animation markers)
---   "finaleStart" { window: number, presses: number }   the player dives and grabs on
---   "grab"                      the moment of contact (marker in the dive clip)
---   "land"                      the dive/leap lands on the animal (marker "Land")
---   "press"    { count: number, presses: number }       each good Space press
+--   "lassoSwing" / "lassoThrow" / "lassoTight"         the throw (Chase_Lasso markers)
+--   "tugStart" { x: number }    the noose cinched: the tug-of-war starts
+--   "heave"    { x: number, count: number }            each counted Space haul
+--   "lunge"    { dir: -1 | 1, window: number }         it bolts to a side (-1 left, 1 right)
+--   "braced"   { dir: number }  the player braced in time
+--   "slip"     { dir: number }  ...or didn't: it rips rope out
 --   "success"
---   "fail"     { reason: "misses" | "finale" }
+--   "fail"     { reason: "loose" | "tired" }
 --   "impact"                    the player hits the ground in the fail clip (marker "Impact")
 --   "cheer"                     the top of the victory pose (marker "Cheer")
 export type EventName = string

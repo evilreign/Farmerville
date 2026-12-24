@@ -10,6 +10,9 @@
 --   local lasso = Lasso.new(character, animal, parent)
 --   lasso:swing() / lasso:throw() / lasso:tight() / lasso:update(dt) / lasso:destroy()
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local RopeMesh = require(script.Parent.RopeMesh)
 
 local Lasso = {}
@@ -29,10 +32,15 @@ local THROW_TIME = 0.26
 local THROW_ARC = 3.2
 
 -- Where the noose sits on the animal: a function giving the centre and the
--- neck's axis (ring normal) right now, and the ring radius. The Head bone is
--- the throat latch, where neck meets head; the noose goes a quarter of the way
--- back from it towards the last neck bone, round the neck, not into the body
--- (the first "Neck" bone starts inside the shoulders).
+-- neck's axis (ring normal) right now, and the ring radius. Everything grows
+-- with the animal's Size attribute, so giants get a giant noose.
+--   * Measured: Animals.SPECIES.<S>.neck = { centre, axis, radius, noose? } in
+--     the Head bone's frame at size 1 (noose: the rope's radius, a little
+--     over the fur). The noose follows the head bone as it moves.
+--   * Otherwise estimated: the Head bone is the throat latch, where neck
+--     meets head; the noose goes a quarter of the way back from it towards the
+--     last neck bone (the first "Neck" bone starts inside the shoulders), with
+--     a share of the body's width as its radius.
 function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 	local head: Bone? = nil
 	for _, d in animal:GetDescendants() do
@@ -41,11 +49,28 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 			break
 		end
 	end
+	local scale = Animals.sizeOf(animal)
+	local species = animal:GetAttribute("Species")
+	local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
+	local measured = spec and spec.neck
+	if head and type(measured) == "table" and typeof(measured.centre) == "Vector3" and typeof(measured.axis) == "Vector3" and type(measured.radius) == "number" then
+		local centre = measured.centre :: Vector3
+		local axis = (measured.axis :: Vector3).Unit
+		local r = (if type(measured.noose) == "number" then measured.noose else measured.radius * 1.1) :: number
+		local hb = head :: Bone
+		return function(): (Vector3, Vector3)
+			local cf = hb.TransformedWorldCFrame
+			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
+			local dir: Vector3 = cf:VectorToWorldSpace(axis)
+			return at, dir
+		end, r * scale
+	end
 	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
 	local neckLen = if head and neck then (head.WorldPosition - neck.WorldPosition).Magnitude else size.Y * 0.3
-	-- No stored neck thickness: a share of the body's width, capped by the neck's length.
-	local radius = math.clamp(math.min(math.min(size.X, size.Z) * 0.22, neckLen * 0.6), 0.22, 1.4) + 0.06
+	-- No stored neck thickness: a share of the body's width, capped by the
+	-- neck's length, with no upper limit (both grow with the animal).
+	local radius = math.max(0.22, math.min(math.min(size.X, size.Z) * 0.24, neckLen * 0.65)) * 1.1 + 0.06
 	return function()
 		if head and head.Parent and neck and neck.Parent then
 			local h = head.TransformedWorldCFrame.Position

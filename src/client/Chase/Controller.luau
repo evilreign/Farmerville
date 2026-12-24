@@ -1,9 +1,11 @@
 --!strict
 -- The wild animal chase, client side (docs/CHASE.md). Owns the timeline:
 --
---   intro   the player spots the animal, it bolts, the player launches after it
---   chase   key prompts one after another: a hit closes the gap, a miss opens it
---   finale  the player dives and grabs on; Space x20 inside the timing window
+--   intro   the western standoff; the animal bolts, the player launches after it
+--   chase   a short sprint to close in (no input)
+--   throw   the lasso throw on the run (Chase_Lasso), until the noose cinches
+--   tug     the tug-of-war on the rope: Space hauls it in, A / D brace when it
+--           lunges to a side (Difficulty: strength sets the pull, speed the lunges)
 --   success / fail
 --
 -- Every frame (render step, just after the default camera) it moves the
@@ -61,8 +63,10 @@ local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after 
 
 local player = Players.LocalPlayer
 local busy = false
-local LASSO_AT = 2.0 -- s into the success phase: the lasso throw starts
-local LASSO_STEP_BACK = 3.2 -- studs the player steps out to the side to throw
+local TUG_BLEND = 0.6 -- seconds for the animal to swing from its flee line into the tug
+local TUG_ANGLE = math.rad(50) -- how far off the rope line the animal's body points as it pulls
+local LUNGE_ANGLE = math.rad(28) -- how far to the side the rope swings when it lunges
+local LUNGE_TIME = 0.55 -- seconds a lunge's bolt lasts (it then settles back)
 local inCinematic = false -- a chase cinematic is on screen
 local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
@@ -197,7 +201,7 @@ local function run(animal: Model, info: { [string]: any })
 		playerCF = startCF,
 		animalCF = animalStart,
 		velocity = Vector3.zero,
-		gap = Difficulty.gap(chase, 0, 0),
+		gap = 0.75,
 		timeScale = 1,
 		setTimeScale = function(scale: number, easeTime: number)
 			targetScale = math.clamp(scale, 0.05, 1)
@@ -287,7 +291,6 @@ local function run(animal: Model, info: { [string]: any })
 	end)
 	-- The lasso: drawn by Lasso, timed by the Chase_Lasso clip's markers.
 	local lasso: Lasso.Lasso? = nil
-	local lassoStarted = false
 	onMarker("Chase_Lasso", "LassoSwing", function()
 		if lasso then
 			lasso:swing()
@@ -300,24 +303,41 @@ local function run(animal: Model, info: { [string]: any })
 			cine:event("lassoThrow")
 		end
 	end)
+	local onTight: (() -> ())? = nil -- set below: starts the tug
 	onMarker("Chase_Lasso", "LassoTight", function()
 		if lasso then
 			lasso:tight()
 			cine:event("lassoTight")
 		end
+		local f = onTight
+		if f then
+			f()
+		end
 	end)
 
 	local sprintSpeed = function(v: number): number
 		local gs = (AnimationInfo.Chase_Sprint and AnimationInfo.Chase_Sprint.groundSpeed) or 13.5
-		return math.clamp(v / gs, 0.45, 2.2)
+		-- Giants' chases run up to sqrt(size) faster: let the legs keep up.
+		return math.clamp(v / gs, 0.45, 2.2 * math.max(1, math.sqrt(animalScale) * 0.8))
 	end
 	local sprintName = if scene.variant == 2 then "Chase_Sprint_B" else "Chase_Sprint"
 
 	-- Timeline state -----------------------------------------------------------
 	local phase: Types.Phase = "intro"
 	local phaseTime = 0
-	local hits, misses = 0, 0
-	local presses, finaleTime = 0, 0
+	-- The tug (Difficulty.tugX): counts the server replays.
+	local tugT = 0 -- real seconds of tug
+	local tugX = chase.tugStart
+	local presses, slipped, braced = 0, 0, 0
+	local lungesStarted = 0
+	local lungeDir = 0 -- -1 left, 1 right, 0 none open
+	local lungeT = math.huge -- seconds since the last lunge started
+	local pullSide = 1 -- which side of the rope line the animal pulls toward
+	local ropeLen = 0 -- eased rope length (studs)
+	local heaveKick = 0 -- 0..1, a short tug toward the player on each haul
+	local slipKick = 0 -- 0..1, the jerk when a lunge isn't braced
+	local tugFromAnimal: CFrame? = nil -- where the animal was when the noose cinched
+	local throwAt = 0
 	local animalS = 0 -- distance along the path
 	local animalV = 0
 	local playerS = -halfLen - Config.FAR_GAP * 0.5
@@ -349,10 +369,10 @@ local function run(animal: Model, info: { [string]: any })
 		task.spawn(function()
 			local r = Net.request("ChaseResult", {
 				token = token,
-				hits = hits,
-				misses = misses,
 				presses = presses,
-				finaleTime = finaleTime,
+				slipped = slipped,
+				braced = braced,
+				tugTime = tugT,
 				distance = animalS,
 			})
 			caughtOnServer = r.ok and r.caught == true
@@ -372,105 +392,126 @@ local function run(animal: Model, info: { [string]: any })
 			pcall(task.cancel, promptTimer)
 			promptTimer = nil
 		end
+		local wasTug = phase == "tug"
 		setPhase(if success then "success" else "fail")
-		stop("Chase_Hold", 0.25)
-		stop(sprintName, 0.3)
-		stop("Chase_Sprint_B", 0.3)
-		stop("Chase_Sprint", 0.3)
+		for _, name in { "Chase_Hold", sprintName, "Chase_Sprint_B", "Chase_Sprint", "Chase_Lasso", "Chase_Brace", "Chase_Heave", "Chase_Slip" } do
+			stop(name, 0.25)
+		end
+		if wasTug then
+			ui:tugEnd(success)
+		end
 		if success then
-			-- The superhero landing most of the time, the fist pump now and then.
-			play(if rng:NextNumber() < 0.7 then "Chase_Victory_B" else "Chase_Victory", 0.2)
+			-- Reeled in: the fist pump, rope still in hand.
+			play("Chase_Victory", 0.2)
 			cine:event("success")
 		else
+			-- The noose slips off (or never cinched).
+			if lasso then
+				lasso:destroy()
+				lasso = nil
+			end
 			play("Chase_Fail", 0.15)
-			cine:event("fail", { reason = reason or "finale" })
+			cine:event("fail", { reason = reason or "loose" })
 		end
 		ui:result(success, profile, animalScale)
 		report(success)
 	end
 
-	local function startFinale()
-		setPhase("finale")
-		ui:hint(nil)
-		local dive = if rng:NextNumber() < 0.5 then "Chase_Dive" else "Chase_Leap"
-		stop(sprintName, 0.12)
-		play(dive, 0.1)
-		cine:event("finaleStart", { window = chase.finaleWindow, presses = chase.finalePresses })
-		task.delay(Config.FINALE_LEAD_IN, function()
-			if done or phase ~= "finale" then
-				return
-			end
-			if not grabbed then
-				grabbed = true
-				cine:event("grab")
-			end
-			stop("Chase_Dive", 0.15)
-			stop("Chase_Leap", 0.15)
-			play("Chase_Hold", 0.15)
-			local t0 = os.clock()
-			ui:finale(chase.finalePresses, chase.finaleWindow, function(count: number)
-				if done or phase ~= "finale" then
-					return
-				end
-				presses = count
-				play("Chase_Tug", 0.04)
-				cine:event("press", { count = count, presses = chase.finalePresses })
-			end, function(success: boolean, count: number, timeUsed: number)
-				presses = count
-				finaleTime = if timeUsed > 0 then timeUsed else os.clock() - t0
-				toOutcome(success, "finale")
-			end)
-		end)
+	-- Rope length for a knot position (studs, hand to the animal's neck).
+	local ropeScale = math.sqrt(math.max(animalScale, 0.2))
+	local function ropeAt(x: number): number
+		return (Config.TUG_ROPE_MIN + (Config.TUG_ROPE_MAX - Config.TUG_ROPE_MIN) * clamp01(x)) * ropeScale + halfLen
 	end
 
-	local function nextPrompt()
+	-- The noose cinches: the tug-of-war starts.
+	local function startTug()
+		if done or phase ~= "throw" then
+			return
+		end
+		tugFromAnimal = scene.animalCF
+		setPhase("tug")
+		tugT = 0
+		ropeLen = math.max(ropeAt(tugX), (flat(scene.animalCF.Position - scene.playerCF.Position)).Magnitude)
+		pullSide = side
+		scene.setTimeScale(1, 0.1)
+		stop("Chase_Lasso", 0.25)
+		stop(sprintName, 0.2)
+		play("Chase_Brace", 0.25)
+		cine:event("tugStart", { x = tugX })
+		ui:tugStart({
+			timeLimit = chase.timeLimit,
+			onHeave = function()
+				if done or phase ~= "tug" then
+					return
+				end
+				-- Presses faster than the counted rate don't count (the server
+				-- replays the knot from the count, allowing tugT * rate + 2).
+				if presses >= tugT * chase.maxPressRate + 1 then
+					return
+				end
+				presses += 1
+				heaveKick = 1
+				play("Chase_Heave", 0.05)
+				cine:event("heave", { x = tugX, count = presses })
+			end,
+		})
+	end
+	onTight = startTug
+
+	-- The sprint is over: throw the lasso on the run.
+	local function startThrow()
 		if done or phase ~= "chase" then
 			return
 		end
-		if hits >= chase.hitsNeeded then
-			startFinale()
-			return
-		end
-		local pool: { Enum.KeyCode } = {}
-		for i = 1, chase.keyPools do
-			for _, k in Config.KEY_POOLS[i] do
-				table.insert(pool, k)
-			end
-		end
-		local key = pool[rng:NextInteger(1, #pool)]
-		cine:event("prompt", { key = key, window = chase.promptWindow })
-		ui:prompt(key, chase.promptWindow, function(hit: boolean, quality: string?, wrongKey: boolean)
-			if done or phase ~= "chase" then
-				return
-			end
-			if hit then
-				hits += 1
-				scene.gap = Difficulty.gap(chase, hits, misses)
-				cine:event("hit", { quality = quality or "Good", gap = scene.gap })
-				if quality == "Perfect" and tracks.Chase_Dash then
-					play("Chase_Dash", 0.04)
-					cine:event("dash", { gap = scene.gap })
-				else
-					play("Chase_Boost", 0.06)
+		setPhase("throw")
+		throwAt = 0
+		ui:hint(nil)
+		lasso = Lasso.new(character, animal, workspace)
+		if tracks.Chase_Lasso then
+			play("Chase_Lasso", 0.2, 1, Config.THROW_FROM)
+		else
+			-- No clip (R6): the rope on its own.
+			local l = lasso
+			l:swing()
+			cine:event("lassoSwing")
+			task.delay(0.9, function()
+				if lasso == l and not done then
+					l:throw()
+					cine:event("lassoThrow")
 				end
-			else
-				misses += 1
-				scene.gap = Difficulty.gap(chase, hits, misses)
-				play("Chase_Stumble", 0.08)
-				cine:event("miss", { gap = scene.gap, wrongKey = wrongKey })
-			end
-			ui:setProgress(hits, chase.hitsNeeded, misses, chase.missesAllowed, scene.gap)
-			if misses > chase.missesAllowed then
-				promptTimer = task.delay(0.35, function()
-					promptTimer = nil
-					toOutcome(false, "misses")
-				end)
+			end)
+			task.delay(1.35, function()
+				if lasso == l and not done then
+					l:tight()
+					cine:event("lassoTight")
+					startTug()
+				end
+			end)
+		end
+	end
+
+	-- It lunges to one side: brace (that side's key) or it rips rope out.
+	local function startLunge()
+		local dir = if rng:NextNumber() < 0.5 then -1 else 1
+		lungeDir = dir
+		lungeT = 0
+		pullSide = dir
+		cine:event("lunge", { dir = dir, window = chase.braceWindow })
+		ui:tugBrace(if dir < 0 then "left" else "right", chase.braceWindow, function(hit: boolean)
+			if done or phase ~= "tug" then
 				return
 			end
-			promptTimer = task.delay(chase.promptGap or Config.PROMPT_GAP, function()
-				promptTimer = nil
-				nextPrompt()
-			end)
+			lungeDir = 0
+			if hit then
+				braced += 1
+				play("Chase_Heave", 0.05)
+				cine:event("braced", { dir = dir })
+			else
+				slipped += 1
+				slipKick = 1
+				play("Chase_Slip", 0.04)
+				cine:event("slip", { dir = dir })
+			end
 		end)
 	end
 
@@ -562,21 +603,29 @@ local function run(animal: Model, info: { [string]: any })
 			-- The draw: a rear or head toss as it bolts.
 			return "Startle", ts
 		end
-		if phase == "finale" then
+		if phase == "tug" then
+			-- Bolts on a lunge, bucks against the rope the rest of the time.
+			if lungeT < LUNGE_TIME then
+				return "Flee", 0.8 * ts
+			end
 			return "Struggle", ts
 		end
-		if phase == "success" and animalV < 3 then
+		if phase == "success" then
 			return "Exhausted", ts
 		end
 		if animalV < 0.5 then
 			return "Idle", ts
 		end
+		-- Clip rate from ground speed. Giants' strides are size times longer
+		-- but they only run sqrt(size) times faster, so their legs cycle
+		-- slower: let the rate go well under 1 for them.
+		local minRate = math.clamp(0.5 / math.sqrt(math.max(animalScale, 1)), 0.15, 0.5)
 		local walk = Animals.speed(profile.species, "Walk", animalScale)
 		if animalV < walk * 1.6 then
-			return "Walk", math.clamp(animalV / walk, 0.3, MAX_ANIMAL_CLIP_RATE) * ts
+			return "Walk", math.clamp(animalV / walk, minRate * 0.6, MAX_ANIMAL_CLIP_RATE) * ts
 		end
 		local flee = Animals.speed(profile.species, "Flee", animalScale)
-		return "Flee", math.clamp(animalV / flee, 0.5, MAX_ANIMAL_CLIP_RATE) * ts
+		return "Flee", math.clamp(animalV / flee, minRate, MAX_ANIMAL_CLIP_RATE) * ts
 	end)
 
 	-- Frame step ---------------------------------------------------------------
@@ -694,105 +743,134 @@ local function run(animal: Model, info: { [string]: any })
 			if phaseTime >= Config.INTRO.length then
 				setPhase("chase")
 				cine:event("chaseStart")
-				ui:setProgress(0, chase.hitsNeeded, 0, chase.missesAllowed, scene.gap)
-				promptTimer = task.delay(Config.FIRST_PROMPT_DELAY, function()
-					promptTimer = nil
-					nextPrompt()
-				end)
+				ui:hint("Close in... get your rope ready!")
 			end
 		end
+
+		-- Chase: the sprint closes in, then the throw.
+		if phase == "chase" then
+			scene.gap = 0.75 - 0.4 * smooth(phaseTime / Config.CHASE_RUN)
+			if phaseTime >= Config.CHASE_RUN then
+				startThrow()
+			end
+		elseif phase == "throw" then
+			throwAt += dt
+			-- Safety net: the tight marker never came.
+			if throwAt > 2.6 then
+				if lasso then
+					lasso:tight()
+				end
+				startTug()
+			end
+		end
+
+		-- The tug: the knot, the lunges, the end.
+		if phase == "tug" then
+			tugT += dtReal
+			lungeT += dtReal
+			if Difficulty.lungesBy(chase, tugT) > lungesStarted then
+				lungesStarted += 1
+				startLunge()
+			end
+			tugX = Difficulty.tugX(chase, tugT, presses, slipped, braced)
+			scene.gap = clamp01(tugX)
+			local lunging = lungeDir ~= 0
+			local tension = clamp01(0.3 + 0.45 * tugX + (if lunging then 0.35 else 0) + 0.3 * slipKick)
+			ui:tugUpdate(clamp01(tugX), tension, math.max(0, chase.timeLimit - tugT))
+			if tugX <= 0 then
+				toOutcome(true)
+			elseif tugX >= 1 then
+				toOutcome(false, "loose")
+			elseif tugT >= chase.timeLimit then
+				toOutcome(false, "tired")
+			end
+		end
+		heaveKick = math.max(0, heaveKick - dtReal * 6)
+		slipKick = math.max(0, slipKick - dtReal * 3)
 
 		-- Animal speed for this phase.
 		local animalTarget = 0
 		if introFlags.bolt then
 			animalTarget = speed
 		end
-		if phase == "finale" then
-			animalTarget = speed * 0.22 -- bucking in place, dragging the player along
+		if phase == "throw" then
+			animalTarget = speed * 0.45 -- the noose is coming: it checks its stride
+		elseif phase == "tug" then
+			-- Drags the player along: harder the looser the rope, and on a lunge.
+			animalTarget = speed * (0.06 + 0.12 * clamp01(tugX) + (if lungeT < LUNGE_TIME then 0.12 else 0) + 0.25 * slipKick)
 		elseif phase == "success" then
 			animalTarget = 0
 		elseif phase == "fail" then
 			animalTarget = speed * 1.15
 		end
-		local accel = if phase == "success" then 1.6 elseif introFlags.bolt and animalV < speed * 0.5 then 3.5 else 2.2
+		local accel = if phase == "success" then 2.5 elseif phase == "tug" then 4 elseif introFlags.bolt and animalV < speed * 0.5 then 3.5 else 2.2
 		animalV += (animalTarget - animalV) * (1 - math.exp(-accel * dt))
-		animalS += animalV * dt
 
-		-- Where the player wants to be along the path.
-		local gapStuds = Config.CLOSE_GAP + (Config.FAR_GAP - Config.CLOSE_GAP) * scene.gap
-		local wantS = animalS - halfLen - gapStuds
 		local lateral = 0
-		if phase == "finale" then
-			local a = smooth(phaseTime / (Config.FINALE_LEAD_IN * 0.7))
-			wantS = animalS - halfLen * (1 - 0.55 * a) - (1 - a) * Config.CLOSE_GAP
-			lateral = side * a * (math.min(animalSize.X, animalSize.Z) * 0.5 + 0.9)
-		end
-		local backOff = 0 -- 0..1: stepping back from the animal to throw the lasso
-		if phase == "success" then
-			-- Start the lasso throw once the victory pose has landed.
-			if not lassoStarted and phaseTime >= LASSO_AT then
-				lassoStarted = true
-				if tracks.Chase_Lasso then
-					lasso = Lasso.new(character, animal, workspace)
-					play("Chase_Lasso", 0.3)
-				end
+		if phase == "tug" or phase == "success" then
+			-- The player is dragged along the path; the animal is a rope's
+			-- length ahead (placed below), so the path follows the player.
+			if phase == "tug" then
+				playerV = animalV
+				playerS += playerV * dt
+			else
+				playerV = math.max(0, playerV - 12 * dt)
+				playerS += playerV * dt
 			end
-			backOff = if lasso then smooth((phaseTime - LASSO_AT) / 0.45) else 0
-			wantS = math.min(playerS + playerV * dt, animalS - halfLen * (0.4 - 0.3 * backOff))
-			lateral = side * (math.min(animalSize.X, animalSize.Z) * 0.5 + 1.1 + LASSO_STEP_BACK * backOff)
-		end
-		if phase == "fail" then
-			-- Let go and tumble to a stop.
-			playerV = math.max(0, playerV - 22 * dt)
-			playerS += playerV * dt
-		elseif launched then
-			local k2 = 1 - math.exp(-PLAYER_SPRING * dt)
-			local newS = playerS + (wantS - playerS) * k2
-			-- Never faster than 1.6x the chase speed (keeps a surge believable).
-			local maxStep = speed * 1.6 * dt
-			newS = math.clamp(newS, playerS - maxStep, playerS + maxStep)
-			playerV = (newS - playerS) / math.max(dt, 1e-4)
-			playerS = newS
+			local wantRope = ropeAt(clamp01(tugX)) - 0.6 * heaveKick
+			ropeLen += (wantRope - ropeLen) * (1 - math.exp(-(if slipKick > 0.5 then 14 else 6) * dtReal))
+			animalS = playerS + ropeLen
+		else
+			animalS += animalV * dt
+			-- Where the player wants to be along the path.
+			local gapStuds = Config.CLOSE_GAP + (Config.FAR_GAP - Config.CLOSE_GAP) * scene.gap
+			local wantS = animalS - halfLen - gapStuds
+			if phase == "throw" then
+				wantS = animalS - ropeAt(chase.tugStart)
+			end
+			if phase == "fail" then
+				-- Let go and tumble to a stop.
+				playerV = math.max(0, playerV - 22 * dt)
+				playerS += playerV * dt
+			elseif launched then
+				local k2 = 1 - math.exp(-PLAYER_SPRING * dt)
+				local newS = playerS + (wantS - playerS) * k2
+				-- Never faster than 1.6x the chase speed (keeps a surge believable).
+				local maxStep = speed * 1.6 * dt
+				newS = math.clamp(newS, playerS - maxStep, playerS + maxStep)
+				playerV = (newS - playerS) / math.max(dt, 1e-4)
+				playerS = newS
+			end
 		end
 		if math.abs(playerV) > 0.5 and launched then
 			local t = tracks[sprintName]
-			if t and t.IsPlaying and phase == "chase" then
+			if t and t.IsPlaying and (phase == "chase" or phase == "throw") then
 				baseSpeed[t] = sprintSpeed(math.max(playerV, speed * 0.6))
 				t:AdjustSpeed(baseSpeed[t] * scene.timeScale)
 			end
 		end
 
-		-- Animal pose.
-		local apos, adir = sampler:at(animalS)
-		local acf: CFrame
-		if not introFlags.bolt then
-			local face = smooth(phaseTime / 0.8)
-			acf = CFrame.new(animalStart.Position) * animalTurn0:Lerp(animalYaw0, face)
-		else
-			local turn = smooth((phaseTime - Config.INTRO.bolt) / 0.35)
-			if phase ~= "intro" then
-				turn = 1
+		-- The direction of the path along the animal's body, not at one point:
+		-- a giant swings round a bend instead of snapping round its middle.
+		local function bodyDir(at: number): Vector3
+			local back = sampler:at(at - halfLen * 0.8)
+			local front = sampler:at(at + halfLen * 0.8)
+			local d = flat(front - back)
+			if d.Magnitude > 0.05 then
+				return d.Unit
 			end
-			local target = CFrame.lookAt(Vector3.zero, adir)
-			local rot = animalYaw0:Lerp(target, turn)
-			acf = CFrame.new(apos.X, groundY(apos), apos.Z) * rot
+			local _, dir = sampler:at(at)
+			return dir
 		end
-		if phase == "finale" or (phase == "success" and phaseTime < 1) then
-			-- The Struggle clip does the bucking; this adds a little whole-body sway.
-			local b = 0.35 * profile.cinematic.buck * (if phase == "success" then 1 - phaseTime else 1)
-			local t = os.clock()
-			acf *= CFrame.Angles(math.sin(t * 8.5) * 0.07 * b, math.sin(t * 3.1) * 0.05 * b, math.sin(t * 6.2) * 0.06 * b)
-		end
-		animal:PivotTo(acf)
 
-		-- Player pose: on the path behind the animal (blending in from where
-		-- they stood when they launched).
+		-- Player pose: on the path (blending in from where they stood when
+		-- they launched).
 		local ppos, pdir = sampler:at(playerS)
 		local right = Vector3.new(-pdir.Z, 0, pdir.X)
 		ppos += right * lateral
 		local pcf: CFrame
 		if not launched then
-			local toAnimal = flat(acf.Position - startCF.Position)
+			local toAnimal = flat(scene.animalCF.Position - startCF.Position)
 			local look = if toAnimal.Magnitude > 0.1 then toAnimal.Unit else flat(startCF.LookVector).Unit
 			local turnIn = smooth(phaseTime / 0.3)
 			pcf = startCF.Rotation:Lerp(CFrame.lookAt(Vector3.zero, look), turnIn) + startCF.Position
@@ -801,11 +879,58 @@ local function run(animal: Model, info: { [string]: any })
 			local a = smooth(sinceLaunch / LAUNCH_BLEND)
 			pcf = launchFrom:Lerp(onPath, a)
 		end
-		if phase == "finale" or phase == "success" then
-			-- Face the animal's flank while hanging on.
+
+		-- Animal pose.
+		local apos, adir = sampler:at(animalS)
+		local acf: CFrame
+		if not introFlags.bolt then
+			local face = smooth(phaseTime / 0.8)
+			acf = CFrame.new(animalStart.Position) * animalTurn0:Lerp(animalYaw0, face)
+		elseif phase == "tug" or phase == "success" then
+			-- A rope's length ahead of the player, pulling off to one side
+			-- (its body angled away from the rope, so the rope runs to its neck
+			-- past its flank, not through its rump). A lunge swings the rope
+			-- out to that side.
+			local lunge = if lungeT < LUNGE_TIME then math.sin(math.pi * lungeT / LUNGE_TIME) else 0
+			local swing = pullSide * (LUNGE_ANGLE * (0.35 + 0.65 * lunge) + 0.12 * slipKick)
+			local ropeDir = CFrame.fromAxisAngle(Vector3.yAxis, -swing):VectorToWorldSpace(pdir)
+			local bodyYaw = CFrame.fromAxisAngle(Vector3.yAxis, -pullSide * (TUG_ANGLE + 0.3 * lunge))
+			local facing = bodyYaw:VectorToWorldSpace(ropeDir)
+			local neckAhead = halfLen * 0.75
+			local neck = pcf.Position + ropeDir * (ropeLen - halfLen + neckAhead * 0.3)
+			local centre = neck - facing * neckAhead
+			local tugCF = CFrame.new(centre.X, groundY(centre), centre.Z) * CFrame.lookAt(Vector3.zero, facing)
+			if phase == "tug" then
+				local b = smooth(phaseTime / TUG_BLEND)
+				local from = tugFromAnimal or tugCF
+				acf = from:Lerp(tugCF, b)
+				-- Bucking against the rope (the Struggle clip does the legs).
+				local bk = 0.3 * profile.cinematic.buck
+				local t = os.clock()
+				acf *= CFrame.Angles(math.sin(t * 8.5) * 0.06 * bk, 0, math.sin(t * 6.2) * 0.05 * bk)
+				if b >= 1 then
+					tugFromAnimal = nil
+				end
+			else
+				acf = scene.animalCF:Lerp(tugCF, 1 - math.exp(-4 * dtReal))
+			end
+		else
+			local turn = smooth((phaseTime - Config.INTRO.bolt) / 0.35)
+			if phase ~= "intro" then
+				turn = 1
+			end
+			local target = CFrame.lookAt(Vector3.zero, bodyDir(animalS))
+			local rot = animalYaw0:Lerp(target, turn)
+			acf = CFrame.new(apos.X, groundY(apos), apos.Z) * rot
+		end
+		animal:PivotTo(acf)
+
+		if phase == "throw" or phase == "tug" or phase == "success" then
+			-- Face the animal while throwing and hauling.
 			local toA = flat(acf.Position - pcf.Position)
 			if toA.Magnitude > 0.2 then
-				pcf = CFrame.lookAt(pcf.Position, pcf.Position + pdir:Lerp(toA.Unit, if phase == "success" then 0.8 + 0.2 * backOff else 0.45))
+				local w = if phase == "throw" then smooth(throwAt / 0.5) * 0.6 else 1
+				pcf = CFrame.lookAt(pcf.Position, pcf.Position + pdir:Lerp(toA.Unit, w))
 			end
 		end
 		root.CFrame = pcf
@@ -815,9 +940,9 @@ local function run(animal: Model, info: { [string]: any })
 		scene.animalCF = acf
 		scene.velocity = adir * animalV
 
-		-- Ran out of path, or the animal got too far: it gets away.
-		if (phase == "chase" or phase == "finale") and animalS > sampler.length - 10 then
-			toOutcome(false, "misses")
+		-- Ran out of path: it gets away.
+		if (phase == "chase" or phase == "throw" or phase == "tug") and animalS > sampler.length - 10 then
+			toOutcome(false, "loose")
 		end
 
 		if lasso then
