@@ -4,9 +4,10 @@
 --   Harvest.collect(model) -> boolean   asks the server, then shows what came out
 --
 -- An animal of yours that is ready has a picture of its good bobbing over it
--- and a prompt (E). What comes out pops up and flies to you. A big, huge or
--- gigantic one stays in the air first, in a column of light, with its name
--- across the screen.
+-- and a prompt (E). What comes out pops up and flies to you. From a big, huge or
+-- gigantic animal the prize wheel (UI/PrizeWheel.luau) first shows whether it is
+-- a good of that size. Such a good stays in the air a moment, in a column of
+-- light, with its name across the screen.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local Theme = require(script.Parent.UI.Theme)
 local C = require(script.Parent.UI.Components)
 local AnimalCard = require(script.Parent.UI.AnimalCard)
 local Notifications = require(script.Parent.UI.Notifications)
+local PrizeWheel = require(script.Parent.UI.PrizeWheel)
 local Viewport = require(script.Parent.UI.Viewport)
 local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
@@ -226,20 +228,33 @@ local function removeSign(model: Model)
 	end
 end
 
+local function backOf(model: Model): Vector3
+	local box, size = model:GetBoundingBox()
+	return box.Position + Vector3.new(0, size.Y * 0.4, 0)
+end
+
 function Harvest.collect(model: Model): boolean
 	if busy[model] then
 		return false
 	end
 	busy[model] = true
-	local box, size = model:GetBoundingBox()
-	local from = box.Position + Vector3.new(0, size.Y * 0.4, 0)
+	local from = backOf(model)
 	local result = Net.call("CollectGood", { uid = model:GetAttribute("AnimalUid") })
 	busy[model] = nil
 	if not result.ok then
 		return false
 	end
 	removeSign(model)
-	task.spawn(show, from, result.key)
+	task.spawn(function()
+		if result.class then
+			sparkle(from, Color3.new(1, 1, 1), 10, 1)
+			PrizeWheel.spin(result.key, result.class)
+			if model.Parent then
+				from = backOf(model) -- it may have walked on meanwhile
+			end
+		end
+		show(from, result.key)
+	end)
 	return true
 end
 

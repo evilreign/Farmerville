@@ -13,7 +13,9 @@
 --       crossings can't use the same ticket. message says why not.
 --   TicketService.endTrip(player)               back in the hub, or gone
 --   TicketService.count(player, worldId, zoneId) -> number
---   TicketService.onSale(worldId, zoneId) -> boolean   open, and really built
+--   TicketService.isStuck(player) -> boolean    can't pay for any trip, and has no animal to
+--                                               earn it with: the first zone's ticket is free
+--   TicketService.onSale(worldId, zoneId) -> boolean   open, built, and can be reached
 --   TicketService.load(player)      sets the attributes once the data is loaded
 --   TicketService.release(player)   the player left
 --
@@ -24,9 +26,13 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
+local Goods = require(ReplicatedStorage.Shared.Config.Goods)
+local Orders = require(ReplicatedStorage.Shared.Config.Orders)
 local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
 
 local AdminList = require(script.Parent.AdminList)
+local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
@@ -88,6 +94,22 @@ function TicketService.load(player: any)
 	end
 end
 
+-- Coins only come from what animals give. Without such an animal, a ticket, or the
+-- coins for one (counting what is in the bag), a player could never go on.
+function TicketService.isStuck(player: any): boolean
+	local data = PlayerData.get(player)
+	if not data or AdminList.isAdmin(player) or trips[player] or Worlds.ticketTotal(data.tickets) > 0 then
+		return false
+	end
+	for _, animal in data.animals do
+		if Goods.forSpecies(AnimalInfo.speciesOf(animal.variant)) then
+			return false
+		end
+	end
+	local cheapest = (Worlds.zone(BARRIER_WORLD, 1) :: Worlds.Zone).price
+	return data.coins + Orders.pileValue(data.goods) * LevelService.coinMultiplier(player) < cheapest
+end
+
 function TicketService.release(player: any)
 	trips[player] = nil
 end
@@ -96,6 +118,7 @@ function TicketService.endTrip(player: any)
 	if trips[player] then
 		trips[player] = nil
 		TicketService.load(player)
+		Net.pushState(player) -- they may be stuck now (state.freeTicket)
 	end
 end
 
@@ -113,6 +136,12 @@ function TicketService.onSale(worldId: number, zoneId: number): boolean
 	end
 	if worldId ~= BARRIER_WORLD then
 		return true
+	end
+	-- The way in leads through every zone before it.
+	for _, before in (Worlds.get(worldId) :: Worlds.World).zones do
+		if before.id < zoneId and not before.open then
+			return false
+		end
 	end
 	for _, barrier in CollectionService:GetTagged(BARRIER_TAG) do
 		if barrier:GetAttribute("Zone") == zoneId and barrier:IsDescendantOf(workspace) then
@@ -144,6 +173,9 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 
 	local use = ticketFor(data.tickets, worldId, zoneId)
 	if not use then
+		if TicketService.isStuck(player) then
+			return false, string.format("You need a ticket. %s beside the portal has a free one for you.", Worlds.TICKET_SELLER.name)
+		end
 		return false, string.format("You need a %s ticket. Buy one from %s beside the portal.", zone.name, Worlds.TICKET_SELLER.name)
 	end
 	local message = string.format("You used a %s ticket.", (Worlds.zone(worldId, use) :: Worlds.Zone).name)
@@ -179,10 +211,12 @@ Net.register("BuyTicket", function(player, payload)
 	if Worlds.ticketTotal(data.tickets) >= Worlds.MAX_TICKETS then
 		return Net.fail("You can only carry " .. Worlds.MAX_TICKETS .. " tickets. Use one first.")
 	end
-	if data.coins < zone.price then
-		return Net.fail("You need " .. zone.price - data.coins .. " more coins.")
+	local free = worldId == BARRIER_WORLD and zoneId == 1 and TicketService.isStuck(player)
+	local price = if free then 0 else zone.price
+	if data.coins < price then
+		return Net.fail("You need " .. price - data.coins .. " more coins.")
 	end
-	data.coins -= zone.price
+	data.coins -= price
 	change(data, worldId :: number, zoneId :: number, 1)
 	syncAttributes(player, data.tickets)
 	return { ok = true }
@@ -192,6 +226,7 @@ function TicketService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.tickets = table.clone(data.tickets)
+		state.freeTicket = TicketService.isStuck(player)
 		state.ticketsOnSale = {}
 		for _, world in Worlds.LIST do
 			for _, zone in world.zones do

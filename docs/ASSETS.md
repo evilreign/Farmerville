@@ -24,7 +24,7 @@ everywhere.
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
-   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain`, 5 shopkeepers) and 12 water files (6 troughs,
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain_Stone`, 5 shopkeepers) and 12 water files (6 troughs,
    the bucket and 5 wells), 3 portal files (`Portal_Arch`,
    `Stall_Tickets`, `NPC_Tickets`) and 14 World 1 files.
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
@@ -108,8 +108,11 @@ How the village/market assets are used:
 - `Stall_<Shop>` replace the market stalls; the shop name is written on the
   stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
   shop's **Shop** prompt.
-- `Market_Fountain` is the plaza centrepiece (its `Water` part is restyled as
-  water); `Prop_…` items (benches, barrels, carts, crates, planters, bunting
+- `Market_Fountain_Stone` is the plaza centrepiece: a carved limestone
+  fountain with a moulded basin, flower urns and two tiers of bowls. Its `Water` part is restyled as
+  water, and the falling streams (`WaterFall_<k>_<i>`) are animated on the
+  clients (`src/client/Fountain.luau`) while a player is near. Delete the old
+  `Market_Fountain` if it is still in `Assets/Props`; `Prop_…` items (benches, barrels, carts, crates, planters, bunting
   poles, notice board, market sign) are scattered around the plaza. The
   plaza is a round brick square about 116 studs across inside a 12-stud paved
   lane (`WorldLayout.MARKET_RADIUS` = 64).
@@ -188,6 +191,24 @@ waterfall and bamboo pipe, and `Glow` the torches and lanterns.
 `world1_jungle_textures.py` paints the leaves, flowers and bark, `world1_jungle_trees.py` grows the
 plants and `world1_jungle_props.py` shapes the rest. `world1_packs.py` exports them, as for the meadow.
 
+### The World 1 savannah packs
+
+Zones 7 to 9 have five packs in `assets/World1`: `W1Pack_SavannahTrees` (12 trees, 9 low plants,
+8 kinds of flower), `W1Pack_Savannah7` (Golden Plains), `W1Pack_Savannah8` (Baobab Springs),
+`W1Pack_Savannah9` (Red Rock Ridge) and `W1Pack_SavannahRocks` (tan and red cliffs, boulders, the
+barrier gate and two animal tunnels). That is 70 models from 5 imports. Import them and run
+`sortAssets()` as above; with just these five it prints 70.
+
+`W1_CaveMouth_E` and `W1_CaveMouth_F` have `Void` and `SwirlGlow` in the same places as the other
+tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole and the falls, and
+`Glow` the lanterns, headlights and fires.
+
+The ground colours of the savannah are the terrain materials Snow, Salt, Sand, Concrete and
+Sandstone, recoloured in `Atmosphere.luau`. Don't paint terrain with them anywhere else.
+
+`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
+and `world1_packs.py` exports them, as for the meadow.
+
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
@@ -241,6 +262,10 @@ They are the pictures in the inventory's Goods tab, and what a player holds.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
 
 Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
+
+`assets/Goods/FarmPack_Prizes.glb` is the wagon wheel of wanted posters that turns when you
+collect from a big animal: 6 models, one texture, imported the same way, also into `Goods`.
+Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`.
 
 ## The players' fences and gates
 

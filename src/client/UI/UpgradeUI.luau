@@ -165,7 +165,7 @@ end
 -- { title, colour, lines } for what a rebirth does to this player right now.
 local function rebirthLists(s: State.PlayerState): { { title: string, color: Color3, lines: { string } } }
 	local now, after = Levels.rebirthPreview(s.rebirth.count), Levels.rebirthPreview(s.rebirth.count + 1)
-	local start = Util.commas(Progression.STARTING_COINS)
+	local start = Util.commas(Progression.REBIRTH_COINS)
 	local land = Progression.LAND_TIERS[s.landTier]
 	local gear = {}
 	for _, line in Upgrades.LINES do
@@ -280,7 +280,7 @@ local function rebirthView(win: any, parent: Instance)
 		status.Text = if confirming
 			then "This can't be undone. Are you sure?"
 			elseif not s.rebirth.ready then s.rebirth.reason or "You can't rebirth yet."
-			elseif s.coins > Progression.STARTING_COINS then "You're ready! Spend your coins first: whatever you buy, you keep."
+			elseif s.coins > Progression.REBIRTH_COINS then "You're ready! Spend your coins first: whatever you buy, you keep."
 			else "You're ready to start again, stronger."
 		cancelButton.Visible = confirming and not sending
 		go.setText(if sending then "Starting over..." elseif confirming then "Yes, rebirth" else "Rebirth")

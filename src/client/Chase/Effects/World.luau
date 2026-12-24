@@ -43,7 +43,7 @@ local TUNING = {
 	blowRate = 34, -- blowing dust puffs/s at full wind
 	churnRate = 40, -- finale dust churn at full progress
 	dustLightInfluence = 0.85,
-	tumbleweed = { radius = 1.35, seconds = 3.6, hops = 4, hopHeight = 1.3, twigs = 14 },
+	tumbleweed = { radius = 1.8, seconds = 4.0, delay = 4.4, hops = 4, hopHeight = 1.3, twigs = 34, thick = 0.17 }, -- delay: it crosses between them halfway through the hip shot (Config.INTRO.wide .. bolt, about 6.4 s in), the one shot that shows the gap
 }
 
 export type World = {
@@ -448,11 +448,11 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 	-- Tumbleweed ------------------------------------------------------------------------------
 	local weedBusy = false
-	local function tumbleweed()
-		if weedBusy or not alive then
+	local function rollWeed()
+		if not alive then
+			weedBusy = false
 			return
 		end
-		weedBusy = true
 		local T = TUNING.tumbleweed
 		local r = T.radius
 		local twigs: { BasePart } = {}
@@ -475,24 +475,25 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		-- Loose great-circle hoops of short twigs + a few spokes through the core.
 		for ring = 1, 4 do
 			local tilt = CFrame.Angles(rng:NextNumber(0, math.pi), rng:NextNumber(0, math.pi), rng:NextNumber(0, math.pi))
-			local n = 7
+			local n = 9
 			local rr = r * rng:NextNumber(0.75, 1)
 			for i = 1, n do
 				local a = (i / n) * math.pi * 2
 				local seg = 2 * math.pi * rr / n * 1.15
-				twig(tilt * CFrame.Angles(0, a, 0) * CFrame.new(rr, 0, 0), seg, 0.09, if (i + ring) % 3 == 0 then COLORS.weedDark else COLORS.weed)
+				twig(tilt * CFrame.Angles(0, a, 0) * CFrame.new(rr, 0, 0), seg, T.thick, if (i + ring) % 3 == 0 then COLORS.weedDark else COLORS.weed)
 			end
 		end
 		for _ = 1, T.twigs do
 			local cf = CFrame.Angles(rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, math.pi * 2), 0)
-			twig(cf, r * rng:NextNumber(1.2, 1.9), 0.07, COLORS.weedDark)
+			twig(cf, r * rng:NextNumber(1.2, 1.9), T.thick * 0.8, if rng:NextNumber() < 0.5 then COLORS.weedDark else COLORS.weed)
 		end
 		local weedDust = anchorPart(folder, "WeedDust", Vector3.new(1, 0.2, 1))
 		local puff = makeEmitter(weedDust, "Puff", dustSpec({ 0.6, 1.6, 2.4 }, NumberRange.new(0.6, 1.1), NumberRange.new(1, 3), Vector2.new(70, 70)))
 
 		local pg = playerGround()
 		local ap = scene.animalCF.Position
-		local mid = pg:Lerp(ap, 0.5)
+		-- Nearer the animal than the player, so the player's body doesn't hide it.
+		local mid = pg:Lerp(ap, 0.68)
 		local span = math.clamp((ap - pg).Magnitude * 0.6 + 10, 14, 28)
 		local from = mid - windDir * span
 		local to = mid + windDir * span
@@ -528,6 +529,13 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 			weedDust:Destroy()
 			weedBusy = false
 		end)
+	end
+	local function tumbleweed()
+		if weedBusy or not alive then
+			return
+		end
+		weedBusy = true
+		task.delay(TUNING.tumbleweed.delay, rollWeed)
 	end
 
 	-- API -----------------------------------------------------------------------------------

@@ -33,14 +33,14 @@ Each one pays twice the XP of the one before. Prices and XP of both are the `rac
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
 | Clucky's Farm Run | free | 20 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| Dusty's Cattle Trail | 500 | 40 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 1,000 | 80 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 2,000 | 160 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 3,500 | 320 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 5,500 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 20,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 60,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 180,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Dusty's Cattle Trail | 100 | 40 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| Sheriff Strut's Main Street | 400 | 80 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Nugget's Gold Mine | 1,500 | 160 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 3,000 | 320 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 7,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 25,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 80,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 250,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

@@ -1,5 +1,5 @@
--- World 1: the hub and the valley, three zones of meadow and three of jungle (shape in
--- Shared/Config/World1Layout.luau, assets in assets/World1). What makes each
+-- World 1: the hub and the valley, three zones of meadow, three of jungle
+-- and three of savannah (shape in Shared/Config/World1Layout.luau, assets in assets/World1). What makes each
 -- zone look different is in SCENERY.
 --
 --   World1.build(parent)  -> writes the terrain and builds parent.World1:
@@ -36,7 +36,7 @@ local folders: { [string]: Folder } = {}
 local missing: { [string]: boolean } = {}
 
 -------------------------------------------------------------------------------
--- Scenery: one accent per zone on the same meadow or jungle. Asset names are from
+-- Scenery: one accent per zone on the same meadow, jungle or savannah. Asset names are from
 -- category World1 unless a category is given. Numbers are how often (trees,
 -- bushes) or how many (the rest).
 -------------------------------------------------------------------------------
@@ -63,6 +63,7 @@ type Scenery = {
 	props: { Prop },
 	acrossTrail: { { name: string, along: number, r: number? } }?, -- stands over the trail, `along` studs in
 	paved: boolean?,
+	cliffs: string?, -- which of CLIFFS its walls are made of; the theme's own if not given
 }
 local SCENERY: { Scenery } = {
 	{ -- Clover Meadow: the sunny edge of the farmland
@@ -195,6 +196,72 @@ local SCENERY: { Scenery } = {
 		acrossTrail = { { name = "W1_TempleArch", along = 190 } },
 		paved = true,
 	},
+	{ -- Golden Plains: a thatched village in tall gold grass
+		trees = { W1_Tree_Acacia_A = 5, W1_Tree_Acacia_B = 4, W1_Tree_Marula = 3, W1_Tree_SavannahSapling = 1 },
+		shade = { "W1_Tree_Acacia_A", "W1_Tree_Acacia_B", "W1_Tree_Marula" },
+		shadeCount = 6,
+		bushes = { W1_Bush_Golden = 3, W1_Bush_Thorn = 2 },
+		tufts = { W1_GoldenGrass = 5, W1_OliveGrass = 1, W1_DryPatch = 2 },
+		flowers = { "W1_Flowers_LionsEar", "W1_Flowers_SunDaisy", "W1_Flowers_Everlasting" },
+		flowerCount = 25,
+		rocks = { W1_SavannahRock_A = 1, W1_SavannahRock_B = 1 },
+		rockCount = 4,
+		props = {
+			{ name = "W1_SafariTower", count = 1, r = 12, near = 36, inward = true, scale = NumberRange.new(1, 1) },
+			{ name = "W1_KraalFence", count = 3, r = 18, near = 40, row = 3, step = 11.9 },
+			{ name = "W1_RoundHut", count = 3, r = 10, near = 40, inward = true },
+			{ name = "W1_GrainStore", count = 2, r = 6, near = 44, inward = true },
+			{ name = "W1_AcaciaLog", count = 2, r = 9, near = 40 },
+			{ name = "W1_TermiteTowers", count = 2, r = 8, near = 44 },
+			{ name = "W1_TermiteMound", count = 3, r = 6, near = 50 },
+			{ name = "W1_Drums", count = 2, r = 5, near = 46, inward = true },
+			{ name = "W1_Gourds", count = 3, r = 5, near = 46 },
+			{ name = "W1_HornPost", count = 4, r = 3.5, near = 60, inward = true },
+		},
+	},
+	{ -- Baobab Springs: water holes, giant trees and a safari camp
+		trees = { W1_Tree_Baobab = 4, W1_Tree_Fever = 4, W1_Tree_DoumPalm = 3, W1_Tree_BaobabYoung = 2, W1_Tree_Acacia_A = 1 },
+		shade = { "W1_Tree_BaobabYoung", "W1_Tree_Fever", "W1_Tree_DoumPalm" },
+		shadeCount = 6,
+		bushes = { W1_Bush_Spear = 2, W1_Bush_Thorn = 2, W1_Bush_Aloe = 1 },
+		tufts = { W1_OliveGrass = 4, W1_GoldenGrass = 2, W1_DryPatch = 1 },
+		flowers = { "W1_Flowers_Agapanthus", "W1_Flowers_Crinum" },
+		flowerCount = 25,
+		rocks = { W1_SavannahRock_A = 1, W1_SavannahRock_B = 1 },
+		rockCount = 4,
+		props = {
+			{ name = "W1_SafariTent", count = 2, r = 11, near = 40, inward = true },
+			{ name = "W1_SafariTruck", count = 1, r = 9, near = 44, scale = NumberRange.new(1, 1) },
+			{ name = "W1_Campfire", count = 2, r = 7, near = 50 },
+			{ name = "W1_SafariTrunks", count = 3, r = 5, near = 44 },
+			{ name = "W1_DriftBranch", count = 3, r = 7, near = 44 },
+			{ name = "W1_TermiteMound", count = 2, r = 6, near = 50 },
+		},
+		acrossTrail = { { name = "W1_BaobabArch", along = 215, r = 26 } },
+	},
+	{ -- Red Rock Ridge: red stone, old paintings and the lion at the end of the valley
+		trees = { W1_Tree_Candelabra = 3, W1_Tree_Quiver = 4, W1_Tree_Acacia_Red = 4, W1_Tree_DeadThorn = 2 },
+		shade = { "W1_Tree_Quiver", "W1_Tree_Acacia_Red", "W1_Tree_Candelabra" },
+		shadeCount = 5,
+		bushes = { W1_Bush_Aloe = 3, W1_Bush_Thorn = 1, W1_Bush_Golden = 1 },
+		tufts = { W1_RedGrass = 4, W1_GoldenGrass = 1, W1_DryPatch = 2 },
+		flowers = { "W1_Flowers_FireLily", "W1_Flowers_DesertRose", "W1_Flowers_Protea" },
+		flowerCount = 24,
+		rocks = { W1_RedRock = 1 },
+		rockCount = 5,
+		props = {
+			{ name = "W1_RockPainting", count = 2, r = 10, near = 38, inward = true },
+			{ name = "W1_BoneRibs", count = 2, r = 9, near = 46 },
+			{ name = "W1_RedSpire", count = 2, r = 8, near = 40 },
+			{ name = "W1_BalancedRed", count = 2, r = 7, near = 44 },
+			{ name = "W1_LionStatue", count = 2, r = 6.5, near = 46, inward = true },
+			{ name = "W1_RedRubble", count = 4, r = 7, near = 46 },
+			{ name = "W1_SunTotem", count = 4, r = 4.5, near = 46, inward = true },
+			{ name = "W1_FireBowl", count = 5, r = 3.2, near = 60 },
+		},
+		acrossTrail = { { name = "W1_RockArch", along = 185, r = 26 } },
+		cliffs = "red",
+	},
 }
 
 local function zoneIndex(z: number): number
@@ -210,8 +277,69 @@ local function scenery(z: number): Scenery
 	return SCENERY[zoneIndex(z)]
 end
 
-local function jungle(z: number): boolean
-	return Layout.ZONES[zoneIndex(z)].theme == "jungle"
+local function theme(z: number): string
+	return Layout.ZONES[zoneIndex(z)].theme
+end
+
+-- Zones that begin softly: this many studs before and after the gate, plants, trees
+-- and rocks of both sides stand mixed, half and half at the gate itself.
+local SOFT_START: { [number]: number } = { [7] = 140, [8] = 50, [9] = 70 }
+
+local SAVANNAH = 7 -- the first zone of savannah
+
+-- The scenery to pick from at z, now and then the neighbour's near a soft border.
+local function blended(z: number, rng: Random): Scenery
+	local here = zoneIndex(z)
+	for gate = here, here + 1 do
+		local reach = SOFT_START[gate]
+		if reach then
+			local away = math.abs(z - Layout.ZONES[gate].top)
+			if away < reach and rng:NextNumber() < 0.5 * (1 - away / reach) then
+				return SCENERY[if gate == here then here - 1 else gate]
+			end
+		end
+	end
+	return SCENERY[here]
+end
+
+-- Baobab Springs' water holes: { x, studs in from the zone's barrier }.
+local HOLES = { { -50, 108 }, { 48, 168 }, { 48, 266 } }
+
+-- The temple closes Zone 6's west side; the trail runs past its steps.
+local TEMPLE = { zone = 6, along = 211, setback = 9, room = 33 }
+
+-------------------------------------------------------------------------------
+-- Ground colours of the savannah. The jungle's green doesn't stop at a line: from the
+-- far half of Zone 6 on it dries out step by step, green, olive, olive gold, gold, and
+-- further on the gold turns to red earth. Each step is a terrain material with its
+-- own colour (Atmosphere.MATERIAL_COLORS), and noise frays the steps into each other.
+-- None of them is Grass, so no blades grow through anything out here.
+-------------------------------------------------------------------------------
+local DRY = { M.LeafyGrass, M.Snow, M.Salt, M.Sand, M.Concrete, M.Sandstone }
+local DRYNESS = { -- { local z, step in DRY }
+	{ -2226, 1 },
+	{ -2406, 2.6 },
+	{ -2530, 4 },
+	{ -2780, 4 },
+	{ -2890, 3 }, -- greener round the springs
+	{ -3090, 3.3 },
+	{ -3206, 4.7 },
+	{ -3330, 6 },
+}
+
+local function drynessAt(x: number, z: number): number
+	if z >= DRYNESS[1][1] + 30 then
+		return 1
+	end
+	local step = DRYNESS[#DRYNESS][2]
+	for i = 1, #DRYNESS - 1 do
+		local a, b = DRYNESS[i], DRYNESS[i + 1]
+		if z > b[1] then
+			step = a[2] + (b[2] - a[2]) * math.clamp((a[1] - z) / (a[1] - b[1]), 0, 1)
+			break
+		end
+	end
+	return step + math.noise(x / 34, z / 34, 12.7) * 1.1 + math.noise(x / 9, z / 9, 21.3) * 0.7
 end
 
 -------------------------------------------------------------------------------
@@ -230,16 +358,40 @@ local function materialAt(x: number, z: number, d: number): Enum.Material
 		end
 	elseif math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
 		-- An old paved road, half grown over, runs through the ruins.
-		if scenery(z).paved and math.noise(x / 7, z / 7, 8.8) > -0.18 then
+		-- Towards the savannah more and more of its stones are gone.
+		local worn = math.clamp((Layout.ZONES[SAVANNAH].top + 110 - z) / 100, 0, 1) * 0.6
+		if scenery(z).paved and math.noise(x / 7, z / 7, 8.8) > worn - 0.18 then
 			return M.Cobblestone
 		end
-		if jungle(z) and math.noise(x / 11, z / 11, 5.5) > 0.1 then
+		if theme(z) == "jungle" and math.noise(x / 11, z / 11, 5.5) > 0.1 then
 			return M.Mud
 		end
 		return M.Ground
 	end
-	if jungle(z) and d < 8 and math.noise(x / 19, z / 19, 6.6) > 0.36 then
+	if theme(z) == "savannah" then
+		if zoneIndex(z) == 8 then
+			for _, hole in HOLES do
+				local dx, dz = (x - hole[1]) / 25, (z - (Layout.ZONES[8].top - hole[2])) / 20
+				if dx * dx + dz * dz + edge * 0.12 < 1 then
+					return M.Mud -- trodden by everything that comes to drink
+				end
+			end
+		end
+		if d < -4 and math.noise(x / 21, z / 21, 6.6) > 0.44 then
+			return M.Ground -- bare dusty patches
+		end
+		return DRY[math.clamp(math.round(drynessAt(x, z)), 1, #DRY)]
+	end
+	if theme(z) == "jungle" and d < 8 and math.noise(x / 19, z / 19, 6.6) > 0.36 then
 		return M.Mud -- bare damp patches under the trees
+	end
+	local dry = math.round(drynessAt(x, z))
+	if dry > 1 then
+		return DRY[math.min(dry, #DRY)]
+	end
+	local templeZ = Layout.ZONES[TEMPLE.zone].top - TEMPLE.along
+	if x < -40 and math.abs(z - templeZ) < TEMPLE.room then
+		return M.LeafyGrass -- no blades through the temple's steps
 	end
 	if d < -3 and z < Layout.BARRIER_Z and math.noise(x / 38 + 2.2, z / 38, 1.3) > 0.02 then
 		return M.Grass -- the only material that grows blades
@@ -349,7 +501,10 @@ local function importTurn(template: Instance): number
 end
 
 -- Models whose Glow part is a fire, and how many flames stand in it.
-local FIRES: { [string]: number } = { W1_TikiTorch = 1, W1_Brazier = 1, W1_JungleTemple = 2 }
+local FIRES: { [string]: number } = {
+	W1_TikiTorch = 1, W1_Brazier = 1, W1_JungleTemple = 2,
+	W1_Campfire = 1, W1_FireBowl = 1, W1_CaveMouth_F = 2, W1_LionRock = 2,
+}
 
 -- Puts one asset at a local point, turned so its front (+Z) faces `yaw`.
 local bringToLife: (Model) -> ()
@@ -537,7 +692,7 @@ end
 -- Tunnels
 -------------------------------------------------------------------------------
 
--- The four looks: model, and the colours of its lamps, mist and sparks.
+-- The six looks: model, and the colours of its lamps, mist and sparks.
 local TUNNEL_LOOKS = {
 	A = {
 		model = "W1_CaveMouth",
@@ -562,6 +717,18 @@ local TUNNEL_LOOKS = {
 		lamp = Color3.fromRGB(186, 255, 130),
 		mist = { Color3.fromRGB(14, 30, 12), Color3.fromRGB(56, 92, 34) },
 		motes = Color3.fromRGB(214, 255, 130),
+	},
+	E = {
+		model = "W1_CaveMouth_E",
+		lamp = Color3.fromRGB(255, 190, 104),
+		mist = { Color3.fromRGB(40, 24, 8), Color3.fromRGB(118, 74, 30) },
+		motes = Color3.fromRGB(255, 214, 120),
+	},
+	F = {
+		model = "W1_CaveMouth_F",
+		lamp = Color3.fromRGB(255, 140, 84),
+		mist = { Color3.fromRGB(38, 12, 10), Color3.fromRGB(112, 42, 30) },
+		motes = Color3.fromRGB(255, 150, 100),
 	},
 }
 
@@ -708,11 +875,22 @@ local CLIFFS = { -- the last of each list is the narrowest, for filling up
 		{ name = "W1_JungleCliff_C", width = 46 },
 		{ name = "W1_JungleCliff_B", width = 30 },
 	},
+	savannah = {
+		{ name = "W1_SavannahCliff_A", width = 37 },
+		{ name = "W1_SavannahCliff_C", width = 47 },
+		{ name = "W1_SavannahCliff_B", width = 30 },
+	},
+	red = {
+		{ name = "W1_RedCliff_A", width = 37 },
+		{ name = "W1_RedCliff_C", width = 47 },
+		{ name = "W1_RedCliff_B", width = 31 },
+	},
 }
 -- Waterfalls in the side walls, where no tunnel is near.
 local FALLS = {
 	{ name = "W1_WaterfallCliff", zone = 2, side = -1, along = 207, room = 20 },
 	{ name = "W1_JungleFalls", zone = 5, side = 1, along = 209, room = 20 },
+	{ name = "W1_SavannahFalls", zone = 8, side = -1, along = 210, room = 22 },
 }
 
 -- One line of cliffs along a run of the edge. `at(s)` gives the local point on
@@ -722,7 +900,8 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 	local last = 0
 	while s < length do
 		local _, startZ = at(s)
-		local list = if jungle(startZ) then CLIFFS.jungle else CLIFFS.meadow
+		local look = blended(startZ, rng)
+		local list = CLIFFS[look.cliffs or Layout.ZONES[table.find(SCENERY, look) :: number].theme]
 		local pick = rng:NextInteger(1, #list)
 		if pick == last then
 			pick = pick % #list + 1
@@ -758,9 +937,9 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 end
 
 local function buildCliffs(rng: Random)
-	local startZ = Layout.BARRIER_Z - 14
-	for side = -1, 1, 2 do
-		cliffLine(rng, startZ - Layout.VALLEY_END_Z, function(s)
+	local templeZ = Layout.ZONES[TEMPLE.zone].top - TEMPLE.along
+	local function walls(rng: Random, startZ: number, endZ: number, side: number)
+		cliffLine(rng, startZ - endZ, function(s)
 			local z = startZ - s
 			local e = 6
 			local slope = (Layout.halfWidth(z - e, side) - Layout.halfWidth(z + e, side)) / (2 * e)
@@ -771,6 +950,9 @@ local function buildCliffs(rng: Random)
 				if math.abs(startZ - s - Layout.ZONES[i].top) < 12 then
 					return true -- the gate's own rocks stand here
 				end
+			end
+			if side == -1 and math.abs(startZ - s - templeZ) < TEMPLE.room then
+				return true
 			end
 			for _, f in FALLS do
 				if f.side == side and math.abs(startZ - s - (Layout.ZONES[f.zone].top - f.along)) < f.room then
@@ -785,21 +967,32 @@ local function buildCliffs(rng: Random)
 			return false
 		end)
 	end
+	local savannah = Layout.ZONES[SAVANNAH].top
+	for side = -1, 1, 2 do
+		walls(rng, Layout.BARRIER_Z - 14, savannah, side)
+	end
+	for side = -1, 1, 2 do
+		walls(rng, savannah, Layout.VALLEY_END_Z, side)
+	end
+	local templeX = -Layout.halfWidth(templeZ, -1) - TEMPLE.setback
+	-- Level with the valley floor, though the hill begins under its back.
+	put(new("W1_JungleTemple"), "Cliffs", templeX, templeZ, facing(1, 0), nil, Layout.groundHeight(templeX, templeZ) + 0.2)
+	take(templeX, templeZ, 32)
 	for _, f in FALLS do
 		local z = Layout.ZONES[f.zone].top - f.along
 		local x = f.side * (Layout.halfWidth(z, f.side) + 7)
 		put(new(f.name), "Cliffs", x, z, facing(-f.side, 0), nil, 0.4)
 		take(x, z, 20)
 	end
-	-- The far end, where the trail comes out at the temple.
-	local templeX = Layout.trailX(Layout.VALLEY_END_Z + 60)
+	-- The far end, where the trail comes out at the great lion.
+	local endX = Layout.trailX(Layout.VALLEY_END_Z + 60)
 	cliffLine(rng, Layout.VALLEY_HALF_WIDTH * 2 - 10, function(s)
 		return s - Layout.VALLEY_HALF_WIDTH + 5, Layout.VALLEY_END_Z, 0, 1
 	end, function(s)
-		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - templeX) < 29
+		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - endX) < 30
 	end)
-	put(new("W1_JungleTemple"), "Cliffs", templeX, Layout.VALLEY_END_Z + 2, 0, nil, 0.2)
-	take(templeX, Layout.VALLEY_END_Z + 2, 32)
+	put(new("W1_LionRock"), "Cliffs", endX, Layout.VALLEY_END_Z + 2, 0, nil, 0.2)
+	take(endX, Layout.VALLEY_END_Z + 2, 33)
 	-- Round the hub, leaving the barrier's side open.
 	local gap = 0.62 -- radians each side of north
 	local arc = TAU - gap * 2
@@ -893,10 +1086,12 @@ local function label(face: Enum.NormalId, parent: BasePart, big: string, small: 
 	gui.Parent = parent
 end
 
+local GATES: { [string]: string } = { jungle = "W1_JungleGate", savannah = "W1_SavannahGate" }
+
 local function buildGate(zone: Layout.Zone)
 	local z = zone.top
 	local title = "ZONE " .. zone.id
-	local gate = put((if zone.theme == "jungle" then new("W1_JungleGate") else nil) or new("W1_ZoneGate"), "Gate", 0, z, 0)
+	local gate = put((GATES[zone.theme] and new(GATES[zone.theme])) or new("W1_ZoneGate"), "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
 	local board = gate and gate:FindFirstChild("Sign", true)
@@ -1030,43 +1225,114 @@ local function buildLagoons(top: number, rng: Random)
 	end
 end
 
-local function plant(rng: Random)
-	-- Trees on the hills behind the cliffs, thickest near the rim.
-	local want, tries = 86 * #Layout.ZONES, 0
-	local count = 0
-	while count < want and tries < 3000 * #Layout.ZONES do
-		tries += 1
-		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 70, Layout.VALLEY_HALF_WIDTH + 70)
-		local z = rng:NextNumber(Layout.VALLEY_END_Z - 66, Layout.HUB_RADIUS + 66)
-		local d = Layout.floorDistance(x, z)
-		if d > 23 and d < 68 and free(x, z, 7.4) then
-			-- The woods of neighbouring zones run into each other.
-			local template = choose(scenery(z + rng:NextNumber(-24, 24)).trees, rng)
-			put(template, "Trees", x, z, rng:NextNumber(0, TAU), rng:NextNumber(0.85, 1.2), 0.8)
-			take(x, z, 7.4)
-			count += 1
+-- Baobab Springs' water holes, where the animals would come to drink.
+local function buildHoles(top: number, rng: Random)
+	local water = new("W1_WateringHole")
+	if not water then
+		return
+	end
+	local function shore(name: string, x: number, z: number, yaw: number, r: number, scale: number?)
+		if math.abs(x - Layout.trailX(z)) > 9 + r then
+			beside(name, x, z, yaw, r, scale)
 		end
 	end
+	for i, spot in HOLES do
+		local x, z = spot[1], top - spot[2]
+		local inward = if x < 0 then 1 else -1
+		put(water, "Props", x, z, 0)
+		if i == 1 then
+			shore("W1_DriftBranch", x, z - 20, 0.6, 6)
+		else
+			shore("W1_Boardwalk", x, z + (if i == 2 then -20 else 20), if i == 2 then math.pi else 0, 8)
+		end
+		take(x, z, 19)
+		for k = 1, 9 do
+			local a = (k + rng:NextNumber(-0.3, 0.3)) * TAU / 9
+			shore("W1_Papyrus", x + math.cos(a) * 22, z + math.sin(a) * 18, rng:NextNumber(0, TAU), 1.8, rng:NextNumber(0.7, 1))
+		end
+		for k = 0, 1 do
+			local a = (k + rng:NextNumber(0, 0.6)) * math.pi
+			shore("W1_Tree_Fever", x + math.cos(a) * 31, z + math.sin(a) * 27, rng:NextNumber(0, TAU), 7, 0.85)
+		end
+	end
+end
 
+-- The point furthest from everything in `placed`, out of a handful of tries: random,
+-- but without the clumps and bald spots that plain chance leaves.
+local EVEN_TRIES = 10
+type Spots = { { x: number, z: number } }
+
+local function spread(placed: Spots, try: () -> (number?, number?)): (number?, number?)
+	local bestX: number?, bestZ: number?
+	local best = -1
+	for _ = 1, EVEN_TRIES do
+		local x, z = try()
+		if not (x and z) then
+			break
+		end
+		local nearest = math.huge
+		for _, p in placed do
+			nearest = math.min(nearest, (p.x - x) ^ 2 + (p.z - z) ^ 2)
+		end
+		if nearest > best then
+			best, bestX, bestZ = nearest, x, z
+		end
+	end
+	if bestX and bestZ then
+		table.insert(placed, { x = bestX, z = bestZ })
+	end
+	return bestX, bestZ
+end
+
+-- The hills and slopes on both sides of `zones` zones, from local z `far` up to `near`. Whatever is
+-- planted reaches past `far` by the width of its band, so the savannah's begins that much further on.
+local function plantHills(rng: Random, zones: number, far: number, near: number, even: boolean)
+	local function band(want: number, reach: number, from: number, to: number, r: number, fn: (number, number) -> ())
+		local tries = 0
+		local placed: Spots = {}
+		local function try(): (number?, number?)
+			while tries < 3000 * zones * (if even then 6 else 1) do
+				tries += 1
+				local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - reach - 4, Layout.VALLEY_HALF_WIDTH + reach + 4)
+				local z = rng:NextNumber(far - reach, if even then near - reach else near + reach)
+				local d = Layout.floorDistance(x, z)
+				if d > from and d < to and free(x, z, r) then
+					return x, z
+				end
+			end
+			return nil
+		end
+		for _ = 1, want do
+			local x, z
+			if even then
+				x, z = spread(placed, try)
+			else
+				x, z = try()
+			end
+			if not (x and z) then
+				break
+			end
+			fn(x, z)
+			take(x, z, r)
+		end
+	end
+	-- Trees behind the cliffs, thickest near the rim. The woods of neighbouring zones run into each other.
+	band(86 * zones, 66, 23, 68, 7.4, function(x, z)
+		local template = choose(blended(z + rng:NextNumber(-24, 24), rng).trees, rng)
+		put(template, "Trees", x, z, rng:NextNumber(0, TAU), rng:NextNumber(0.85, 1.2), 0.8)
+	end)
 	-- Undergrowth on the slopes, so the gaps between the cliffs are green banks.
-	count, tries = 0, 0
-	while count < 52 * #Layout.ZONES and tries < 3000 * #Layout.ZONES do
-		tries += 1
-		local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH - 24, Layout.VALLEY_HALF_WIDTH + 24)
-		local z = rng:NextNumber(Layout.VALLEY_END_Z - 22, Layout.HUB_RADIUS + 22)
-		local d = Layout.floorDistance(x, z)
-		if d > 7 and d < 23 and free(x, z, 3) then
-			put(choose(scenery(z).bushes, rng), "Plants", x, z, rng:NextNumber(0, TAU), rng:NextNumber(1, 1.7), 0.5)
-			take(x, z, 3)
-			count += 1
-		end
-	end
+	band(52 * zones, 22, 7, 23, 3, function(x, z)
+		put(choose(blended(z, rng).bushes, rng), "Plants", x, z, rng:NextNumber(0, TAU), rng:NextNumber(1, 1.7), 0.5)
+	end)
+end
 
+local function plantZones(rng: Random, first: number, last: number, even: boolean)
 	local function spin(): number
 		return rng:NextNumber(0, TAU)
 	end
-	for i, zone in Layout.ZONES do
-		local look = SCENERY[i]
+	for i = first, last do
+		local zone, look = Layout.ZONES[i], SCENERY[i]
 		-- Room for a prop on the valley floor: off the trail, clear of the gates
 		-- and out of the tunnels' way.
 		local function open(x: number, z: number, r: number): boolean
@@ -1077,19 +1343,32 @@ local function plant(rng: Random)
 				and not Layout.inTunnelLane(x, z, r)
 				and free(x, z, r)
 		end
-		local function scatter(n: number, r: number, near: number?, fn: (number, number) -> ())
-			local placed = 0
-			for _ = 1, n * 60 do
-				if placed >= n then
+		local function scatter(n: number, r: number, near: number?, fn: (number, number) -> (), spots: Spots?)
+			local tries, limit = 0, n * 60 * (if even then 6 else 1)
+			local placed = spots or {}
+			local function try(): (number?, number?)
+				while tries < limit do
+					tries += 1
+					local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH, Layout.VALLEY_HALF_WIDTH)
+					local z = rng:NextNumber(zone.bottom, zone.top)
+					if open(x, z, r) and (not near or Layout.floorDistance(x, z) > -near - r) then
+						return x, z
+					end
+				end
+				return nil
+			end
+			for _ = 1, n do
+				local x, z
+				if even then
+					x, z = spread(placed, try)
+				else
+					x, z = try()
+				end
+				if not (x and z) then
 					break
 				end
-				local x = rng:NextNumber(-Layout.VALLEY_HALF_WIDTH, Layout.VALLEY_HALF_WIDTH)
-				local z = rng:NextNumber(zone.bottom, zone.top)
-				if open(x, z, r) and (not near or Layout.floorDistance(x, z) > -near - r) then
-					fn(x, z)
-					take(x, z, r)
-					placed += 1
-				end
+				fn(x, z)
+				take(x, z, r)
 			end
 		end
 
@@ -1104,7 +1383,10 @@ local function plant(rng: Random)
 			buildPonds(zone.top, rng)
 		elseif zone.id == 5 then
 			buildLagoons(zone.top, rng)
+		elseif zone.id == 8 then
+			buildHoles(zone.top, rng)
 		end
+		local built: Spots = {} -- props of every kind keep away from each other
 		for _, prop in look.props do
 			local range = prop.scale or NumberRange.new(0.9, 1.1)
 			scatter(prop.count, prop.r, prop.near, function(x, z)
@@ -1118,20 +1400,22 @@ local function plant(rng: Random)
 					local off = (k - (row + 1) / 2) * (prop.step or 0)
 					put(new(prop.name), "Props", x + math.cos(yaw) * off, z - math.sin(yaw) * off, yaw, scale)
 				end
-			end)
+			end, built)
 		end
 		scatter(look.shadeCount, 9, 42, function(x, z) -- lone trees for shade
-			put(new(look.shade[rng:NextInteger(1, #look.shade)]), "Trees", x, z, spin(), rng:NextNumber(0.75, 0.95))
+			local shade = blended(z, rng).shade
+			put(new(shade[rng:NextInteger(1, #shade)]), "Trees", x, z, spin(), rng:NextNumber(0.75, 0.95))
 		end)
 		scatter(look.rockCount, 7, 26, function(x, z)
-			put(choose(look.rocks, rng), "Rocks", x, z, spin(), rng:NextNumber(0.7, 1.1), 0.3)
+			put(choose(blended(z, rng).rocks, rng), "Rocks", x, z, spin(), rng:NextNumber(0.7, 1.1), 0.3)
 		end)
 		scatter(28, 3.4, 20, function(x, z)
-			put(choose(look.bushes, rng), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.3))
+			put(choose(blended(z, rng).bushes, rng), "Plants", x, z, spin(), rng:NextNumber(0.9, 1.3))
 		end)
 		-- Flowers in drifts of one kind.
 		scatter(look.flowerCount, 4, nil, function(cx, cz)
-			local own = if zone.theme == "jungle" or rng:NextNumber() < 0.65 then new(look.flowers[rng:NextInteger(1, #look.flowers)]) else nil
+			local flowers = blended(cz, rng).flowers
+			local own = if zone.theme ~= "meadow" or rng:NextNumber() < 0.65 then new(flowers[rng:NextInteger(1, #flowers)]) else nil
 			local kind = own or Assets.pick("Flowers", rng)
 			for _ = 1, rng:NextInteger(4, 7) do
 				local a, r = spin(), rng:NextNumber(0, 7)
@@ -1142,11 +1426,21 @@ local function plant(rng: Random)
 			end
 		end)
 		scatter(80, 1.6, nil, function(x, z)
-			local kind = choose(look.tufts, rng)
+			local kind = choose(blended(z, rng).tufts, rng)
 			local size = if kind and kind.Name == "W1_CloverPatch" then 0.65 else 1
 			put(kind, "Plants", x, z, spin(), size * rng:NextNumber(0.9, 1.5))
 		end)
 	end
+end
+
+-- The savannah has its own random numbers, so work on it leaves the zones before it as they are.
+local function plant()
+	local savannah = Layout.ZONES[SAVANNAH].top
+	local rng, rng2 = Random.new(SEED + 4), Random.new(SEED + 5)
+	plantHills(rng, SAVANNAH - 1, savannah, Layout.HUB_RADIUS, false)
+	plantHills(rng2, #Layout.ZONES - SAVANNAH + 1, Layout.VALLEY_END_Z, savannah, true)
+	plantZones(rng, 1, SAVANNAH - 1, false)
+	plantZones(rng2, SAVANNAH, #Layout.ZONES, true)
 end
 
 -------------------------------------------------------------------------------
@@ -1213,7 +1507,7 @@ function World1.build(parent: Instance?): Folder
 	end
 	buildCliffs(Random.new(SEED + 2))
 	buildHub(Random.new(SEED + 3))
-	plant(Random.new(SEED + 4))
+	plant()
 	buildBoundary()
 	world.Parent = root
 

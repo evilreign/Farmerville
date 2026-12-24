@@ -720,7 +720,8 @@ local function collect(player: any, payload: any): any
 	end
 	rec.grow = 0
 	a.model:SetAttribute("Grow", 0)
-	return { ok = true, key = key }
+	-- With a class, the client shows its prize wheel, which stops on `key`.
+	return { ok = true, key = key, class = if class then class.id else nil }
 end
 
 -- For the admin panel: every animal on this farm can be collected from now.

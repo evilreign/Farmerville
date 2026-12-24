@@ -47,7 +47,8 @@ local function controlsText(kind: string): string
 end
 
 function TrainingUI.gainText(gained: number): string
-	return string.format("+%d XP", math.max(1, math.floor(gained + 0.5)))
+	-- Rounded down, like the XP bar.
+	return string.format("+%d XP", math.max(1, math.floor(gained + 1e-6)))
 end
 
 -- Red when off, green when on.
@@ -116,7 +117,9 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	local gui, body = card("TrainingSignUp", 424)
 
 	C.label({ Text = `{text.icon}  {text.title}`, FontFace = Fonts.headingHeavy, TextSize = 28, Size = UDim2.new(1, -44, 0, 34), Parent = body })
-	C.closeButton(body, o.onClose)
+	local close = C.closeButton(body, o.onClose)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.fromScale(1, 0)
 	C.label({
 		Text = string.format(text.how, controlsText(kind)),
 		TextSize = 17,

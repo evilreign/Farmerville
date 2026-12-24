@@ -8,20 +8,16 @@
 -- its brows. A classic face gets two lids that slide down over the eyes and
 -- two brows angled in, as thin parts on the face.
 -- Animal: its own "Squint" clip (real eyelid bones, made in Blender), played
--- over Idle at Action priority and held on its last frame. Animals without
--- the clip yet get lids over the eyes as parts, if the species lists its eye
--- positions (Animals.SPECIES[species].eyes = { left, right, radius } in
--- Head-bone space).
+-- over Idle at Action priority and held on its last frame. Without the clip
+-- it doesn't squint.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 
 local Squint = {}
 
-local CLOSE_TIME = 1.1 -- slow, so the close-up can watch the eyes narrow
+local CLOSE_TIME = 1.8 -- slow, so the close-up (2.4 s) watches the eyes narrow, then holds them
 
 local FACE_SQUINT: { [string]: number } = {
 	LeftEyeClosed = 0.45,
@@ -159,7 +155,15 @@ local function squintClip(model: Model): (() -> ())?
 	track.Looped = false
 	track.Priority = Enum.AnimationPriority.Action
 	track:Play(0.25, 1, 1)
+	local paced = false
 	local hold = RunService.RenderStepped:Connect(function()
+		-- Narrow the lids over CLOSE_TIME like the player's. The clip narrows
+		-- them over its first 30 of 48 frames (ANIMAL_SPEC), then holds the
+		-- squint, never fully shut.
+		if not paced and track.Length > 0 then
+			paced = true
+			track:AdjustSpeed(math.min(1, track.Length * (30 / 48) / CLOSE_TIME))
+		end
 		if track.IsPlaying and track.Length > 0 and track.TimePosition >= track.Length - 0.06 and track.Speed ~= 0 then
 			track:AdjustSpeed(0)
 		end
@@ -171,59 +175,9 @@ local function squintClip(model: Model): (() -> ())?
 end
 
 function Squint.animal(model: Model): () -> ()
-	local clip = squintClip(model)
-	if clip then
-		return clip
-	end
-	local species = model:GetAttribute("Species")
-	local spec = type(species) == "string" and (Animals.SPECIES :: any)[species] or nil
-	local eyes = spec and spec.eyes
-	local head: Bone? = nil
-	for _, d in model:GetDescendants() do
-		if d:IsA("Bone") and d.Name == "Head" then
-			head = d
-			break
-		end
-	end
-	if not eyes or not head or typeof(eyes.left) ~= "Vector3" or typeof(eyes.right) ~= "Vector3" then
-		return function() end
-	end
-	local folder = Instance.new("Folder")
-	folder.Name = "ChaseSquint"
-	folder.Parent = model
-	-- The offsets are for size 1; the rig is scaled with the animal.
-	local scale = Animals.sizeOf(model)
-	local r = ((eyes.radius :: number?) or 0.1) * scale
-	local lids: { { part: Part, eye: Vector3 } } = {}
-	for _, eye in { eyes.left :: Vector3, eyes.right :: Vector3 } do
-		local lid = lidPart(Color3.fromRGB(60, 45, 35), Vector3.new(r * 2.6, r * 1.2, r * 2.6), folder)
-		lid.Anchored = true
-		lid.Shape = Enum.PartType.Cylinder
-		table.insert(lids, { part = lid, eye = eye })
-	end
-	local k = 0
-	local stopAnim = animate(function(v)
-		k = v
-	end)
-	-- Follow the head bone every frame (it moves with the animal's clips).
-	local follow = RunService.RenderStepped:Connect(function()
-		local hb = head :: Bone
-		if not hb.Parent then
-			return
-		end
-		local cf = hb.TransformedWorldCFrame
-		for _, l in lids do
-			local at = cf * CFrame.new(l.eye * scale + Vector3.new(0, r * (1.1 - 0.75 * k), 0))
-			-- A flat disc over the top of the eye: cylinder axis along the eye's outward side.
-			l.part.CFrame = at * CFrame.Angles(0, 0, math.rad(90))
-			l.part.Transparency = 1 - math.min(1, k * 3)
-		end
-	end)
-	return function()
-		stopAnim()
-		follow:Disconnect()
-		folder:Destroy()
-	end
+	-- Only the animal's own clip: no stand-in lids (the parts used to float
+	-- beside the head when the eye offsets didn't match the rig).
+	return squintClip(model) or function() end
 end
 
 return Squint

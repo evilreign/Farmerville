@@ -19,6 +19,7 @@ SEEDS = {
  "Emu": ("Pale", (0.148, 5.285, -1.276)),
  "Rabbit": ("Grey", (0.21, 1.07, -0.724)),
  "Frog": ("Green", (0.296, 0.836, -0.525)),
+ "Vulture": ("White", (0.17, 2.98, -1.24)),
 }
 def measure(sp, frac=0.5, win=None, verbose=True, WIN=1.5):
     var, seed = SEEDS[sp]

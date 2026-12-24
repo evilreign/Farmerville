@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AnimalInfo = require(Shared.AnimalInfo)
+local Animals = require(Shared.Animals)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
 
@@ -56,6 +57,38 @@ local function ownGoods(data: any): { string }
 	return ids
 end
 
+local zoneOfSpecies: { [string]: number } = {}
+for zoneId, list in Animals.ZONES do
+	for _, species in list do
+		zoneOfSpecies[species] = zoneId
+	end
+end
+
+local function zoneOf(good: Goods.Good): number
+	local zoneId = math.huge
+	for _, species in good.species do
+		zoneId = math.min(zoneId, zoneOfSpecies[species] or 1)
+	end
+	return zoneId
+end
+
+-- Ids of the goods an order may ask for: from the zones the player has items from,
+-- and the next one, so the board shows what to go for without filling up with
+-- orders that are hours away.
+local function withinReach(own: { string }): { string }
+	local top = 0
+	for _, id in own do
+		top = math.max(top, zoneOf(Goods.BY_ID[id]))
+	end
+	local ids = {}
+	for _, good in Goods.LIST do
+		if zoneOf(good) <= top + 1 then
+			table.insert(ids, good.id)
+		end
+	end
+	return ids
+end
+
 -- A clean copy of the keys the player hands in and how many there are of each, or
 -- nil if they don't fit the order.
 local function handedIn(order: Orders.Order, raw: any): ({ string }?, { [string]: number })
@@ -78,9 +111,10 @@ local function refresh(player: any, data: any): boolean
 	if data.orders.window == window then
 		return false
 	end
+	local own = ownGoods(data)
 	data.orders = {
 		window = window,
-		list = Orders.generate(rng, { own = ownGoods(data), shown = data.orders.shown }),
+		list = Orders.generate(rng, { own = own, any = withinReach(own), shown = data.orders.shown }),
 		shown = nil,
 	}
 	PlayerData.markDirty(player)

@@ -7,12 +7,15 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
+
 local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
+local Fountain = require(script.Parent.Fountain)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
 local Notifications = require(script.Parent.UI.Notifications)
@@ -206,6 +209,14 @@ function App.start(player: Player?)
 			else
 				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
 			end
+			-- A player with no animals yet: where to begin.
+			if #State.current.animals == 0 and not State.current.isAdmin then
+				if State.current.freeTicket then
+					Notifications.show("Tilly beside the portal has a free Zone 1 ticket for you. Use it to catch an animal!", "info")
+				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
+					Notifications.show("You have a zone ticket! Go through the portal beside the market and catch your first animal.", "info")
+				end
+			end
 		end
 	end)
 	Net.Notify:Connect(function(message, kind)
@@ -293,6 +304,7 @@ function App.start(player: Player?)
 	Animator.start()
 	AnimalAnimator.start()
 	BarnGates.start()
+	Fountain.start()
 	Harvest.start()
 	Chase.start()
 	World1.start(localPlayer)

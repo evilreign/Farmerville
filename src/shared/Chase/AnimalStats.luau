@@ -191,6 +191,106 @@ AnimalStats.SPECIES = {
 			tagline = "Hop, hop, hop away",
 		},
 	},
+	TreeFrog = {
+		cinematic = {
+			displayName = "Wild Tree Frog",
+			dustColor = Color3.fromRGB(112, 128, 84),
+			buck = 0.5,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Sticks to everything but the ground",
+		},
+	},
+	Toucan = {
+		cinematic = {
+			displayName = "Wild Toucan",
+			dustColor = Color3.fromRGB(150, 140, 100),
+			buck = 0.5,
+			weave = 0.75,
+			chaseSpeedScale = 1.0,
+			tagline = "All bill and big opinions",
+		},
+	},
+	Koala = {
+		cinematic = {
+			displayName = "Wild Koala",
+			dustColor = Color3.fromRGB(158, 142, 104),
+			buck = 0.75,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Hugs hard, bites harder",
+		},
+	},
+	Sloth = {
+		cinematic = {
+			displayName = "Wild Sloth",
+			dustColor = Color3.fromRGB(136, 132, 92),
+			buck = 0.6,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "In no hurry, impossible to budge",
+		},
+	},
+	Lemur = {
+		cinematic = {
+			displayName = "Wild Lemur",
+			dustColor = Color3.fromRGB(168, 146, 102),
+			buck = 0.8,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Springs for legs, tail for steering",
+		},
+	},
+	Flamingo = {
+		cinematic = {
+			displayName = "Wild Flamingo",
+			dustColor = Color3.fromRGB(196, 168, 150),
+			buck = 0.7,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Pink, proud and quick to panic",
+		},
+	},
+	Macaque = {
+		cinematic = {
+			displayName = "Wild Macaque",
+			dustColor = Color3.fromRGB(150, 128, 92),
+			buck = 0.9,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Clever hands, quicker feet",
+		},
+	},
+	GiantTortoise = {
+		cinematic = {
+			displayName = "Wild Giant Tortoise",
+			dustColor = Color3.fromRGB(140, 124, 92),
+			buck = 0.35,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "No hurry, no stopping it",
+		},
+	},
+	Crocodile = {
+		cinematic = {
+			displayName = "Wild Crocodile",
+			dustColor = Color3.fromRGB(118, 112, 82),
+			buck = 1.0,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "All teeth, no manners",
+		},
+	},
+	Hippo = {
+		cinematic = {
+			displayName = "Wild Hippo",
+			dustColor = Color3.fromRGB(112, 90, 76),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Two tons of bad temper",
+		},
+	},
 	KomodoDragon = {
 		cinematic = {
 			displayName = "Wild Komodo Dragon",
@@ -239,6 +339,57 @@ AnimalStats.SPECIES = {
 			weave = 0.55,
 			chaseSpeedScale = 1.0,
 			tagline = "Lord of the Sunken Temple",
+		},
+	},
+	-- Savannah, Zone 7
+	Iguana = {
+		cinematic = {
+			displayName = "Wild Iguana",
+			dustColor = Color3.fromRGB(206, 178, 116),
+			buck = 0.6,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Sunbathes, then scrambles",
+		},
+	},
+	Armadillo = {
+		cinematic = {
+			displayName = "Wild Armadillo",
+			dustColor = Color3.fromRGB(198, 160, 104),
+			buck = 0.5,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Armoured and in a hurry",
+		},
+	},
+	Vulture = {
+		cinematic = {
+			displayName = "Wild Vulture",
+			dustColor = Color3.fromRGB(204, 176, 120),
+			buck = 0.7,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Bald, hunched and hungry",
+		},
+	},
+	Warthog = {
+		cinematic = {
+			displayName = "Wild Warthog",
+			dustColor = Color3.fromRGB(190, 146, 92),
+			buck = 0.9,
+			weave = 0.45,
+			chaseSpeedScale = 1.0,
+			tagline = "Tail up, tusks first",
+		},
+	},
+	Baboon = {
+		cinematic = {
+			displayName = "Wild Baboon",
+			dustColor = Color3.fromRGB(200, 168, 112),
+			buck = 1.0,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Clever hands, big teeth",
 		},
 	},
 } :: { [string]: { cinematic: Cinematic } }
