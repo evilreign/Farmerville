@@ -64,6 +64,10 @@ Worlds.LIST = {
 			{ id = 4, name = "Zone 4", price = 40000, open = false, blurb = "Palm Thicket" },
 			{ id = 5, name = "Zone 5", price = 150000, open = false, blurb = "Lost Lagoon" },
 			{ id = 6, name = "Zone 6", price = 500000, open = false, blurb = "Sunken Temple" },
+			-- The savannah: the same.
+			{ id = 7, name = "Zone 7", price = 1500000, open = false, blurb = "Golden Plains" },
+			{ id = 8, name = "Zone 8", price = 4500000, open = false, blurb = "Baobab Springs" },
+			{ id = 9, name = "Zone 9", price = 12000000, open = false, blurb = "Red Rock Ridge" },
 		},
 	},
 	{
