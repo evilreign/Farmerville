@@ -196,7 +196,8 @@ the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
 
 The same file holds what each species needs at 1x. All of it is multiplied by
-the animal's size, except the harvest time:
+the animal's size, except the harvest time. Space needed is rounded down to a
+whole number (at least 1), and pens count that same number:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
 |---|---|---|---|---|---|---|

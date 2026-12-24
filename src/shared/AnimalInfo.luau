@@ -529,7 +529,9 @@ function AnimalInfo.derive(variant: string, size: number): Needs
 	local good = Goods.forSpecies(species)
 	local base = AnimalInfo.SPECIES[species] or AnimalInfo.SPECIES.Horse
 	return {
-		space = round1(base.space * size),
+		-- Whole numbers, rounded down. The tiny extra keeps 20 x 1.15 at 23: in
+		-- floating point it can come out just below.
+		space = math.max(1, math.floor(base.space * size + 1e-6)),
 		maxWater = math.floor(base.maxWater * size + 0.5),
 		maxFood = math.floor(base.maxFood * size + 0.5),
 		waterPerHour = round1(base.waterPerHour * size),
