@@ -4,9 +4,12 @@
 --
 --   Orders.price(key)              what the trader pays for one item without an order
 --   Orders.generate(rng, options)  a fresh list of orders
+--   Orders.pick(order, goods)     which of the player's items would fill an order
+--   Orders.payout(order, keys)    what it pays for exactly those items
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
 --
 -- `key` is a goods key: "<good id>" or "<good id>:Big" (Config/Goods.luau).
+-- Orders name goods by id alone. Any size counts, and a sized one raises the pay.
 -- Coins here are before the rebirth bonus, which LevelService.earnCoins adds.
 
 local Goods = require(script.Parent.Goods)
@@ -37,37 +40,43 @@ Orders.TRADER = {
 }
 Orders.REACH = 45 -- studs from the trader; past this the server refuses
 
--- Coins for one ordinary item, by the animal it comes from. Slower and
--- stronger animals give items that are worth more.
+-- The worlds (Worlds.luau ids) whose animals the orders cover. The board shows the others locked.
+Orders.WORLDS = { 1 }
+
+-- Coins for one ordinary item, by the animal it comes from. Set from the time it
+-- takes to grow, so that one animal earns back a ticket to its zone in about 1, 1.7
+-- and 2 hours of selling (Zones 1, 2 and 3), and in about half that with orders.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
 	Chicken = 80,
 	Rabbit = 90,
 	Duck = 100,
-	Frog = 110,
-	Turkey = 180,
+	Frog = 120,
+	Turkey = 200,
 	-- Zone 2
-	Sheep = 200,
-	Goat = 210,
-	Pig = 240,
-	Llama = 320,
-	Donkey = 340,
+	Sheep = 580,
+	Goat = 600,
+	Pig = 650,
+	Llama = 1100,
+	Donkey = 1150,
 	-- Zone 3
-	Cow = 400,
-	Emu = 420,
-	Ostrich = 480,
-	Horse = 520,
-	Buffalo = 600,
+	Cow = 2200,
+	Emu = 3000,
+	Horse = 3800,
+	Ostrich = 3900,
+	Buffalo = 4200,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
--- By AnimalInfo.SIZE_CLASSES id: times the ordinary price, and the chance that
--- an item asked for at random is that size.
+-- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
+-- ordinary price. Handed in for an order it multiplies the whole order's pay
+-- instead: the biggest one counts, once. Selling can then never beat an order.
+export type Size = { id: string, times: number }
 Orders.SIZES = {
-	{ id = "Gigantic", price = 40, chance = 0.01 },
-	{ id = "Huge", price = 10, chance = 0.03 },
-	{ id = "Big", price = 3, chance = 0.1 },
-}
+	{ id = "Big", times = 1.5 },
+	{ id = "Huge", times = 2 },
+	{ id = "Gigantic", times = 3 },
+} :: { Size }
 
 Orders.BUYERS = {
 	"Miss Clementine", "The Bakery", "Sheriff Boone", "Grandma Pearl", "The Saloon", "Doc Willow",
@@ -76,7 +85,7 @@ Orders.BUYERS = {
 	"The Hotel", "Daisy Lou",
 }
 
-export type Item = { key: string, count: number }
+export type Item = { key: string, count: number } -- key is a good's id, never a sized key
 export type Order = { buyer: string, items: { Item }, pay: number, done: boolean }
 
 function Orders.windowAt(time: number): number
@@ -98,7 +107,7 @@ function Orders.price(key: string): number
 	end
 	for _, size in Orders.SIZES do
 		if size.id == class then
-			price *= size.price
+			price *= size.times
 		end
 	end
 	return price
@@ -118,26 +127,85 @@ function Orders.pileValue(goods: { [string]: number }): (number, number)
 	return coins, count
 end
 
--- Whether `goods` has everything an order asks for.
-function Orders.canFill(order: Order, goods: { [string]: number }): boolean
+-- The good ids an order asks for, one entry for each single item.
+function Orders.units(order: Order): { string }
+	local units = {}
 	for _, item in order.items do
-		if (goods[item.key] or 0) < item.count then
-			return false
+		for _ = 1, item.count do
+			table.insert(units, item.key)
 		end
 	end
-	return true
+	return units
+end
+
+-- The player's items that would fill an order, one key for each of its units,
+-- the smallest sizes first so nothing special is spent by accident. Nil when
+-- they don't have enough.
+function Orders.pick(order: Order, goods: { [string]: number }): { string }?
+	local used: { [string]: number } = {}
+	local keys = {}
+	for i, id in Orders.units(order) do
+		local choices = { id }
+		for _, size in Orders.SIZES do
+			table.insert(choices, Goods.key(id, size.id))
+		end
+		for _, key in choices do
+			if (goods[key] or 0) > (used[key] or 0) then
+				used[key] = (used[key] or 0) + 1
+				keys[i] = key
+				break
+			end
+		end
+		if not keys[i] then
+			return nil
+		end
+	end
+	return keys
+end
+
+function Orders.canFill(order: Order, goods: { [string]: number }): boolean
+	return Orders.pick(order, goods) ~= nil
+end
+
+-- How many of a good the player has, all sizes together.
+function Orders.countAll(goods: { [string]: number }, id: string): number
+	local n = goods[id] or 0
+	for _, size in Orders.SIZES do
+		n += goods[Goods.key(id, size.id)] or 0
+	end
+	return n
+end
+
+-- The biggest size among these items, or nil when all are ordinary.
+function Orders.bestSize(keys: { string }): Size?
+	local best: Size? = nil
+	for _, key in keys do
+		local _, class = Goods.parse(key)
+		for _, size in Orders.SIZES do
+			if size.id == class and (not best or size.times > best.times) then
+				best = size
+			end
+		end
+	end
+	return best
+end
+
+function Orders.payout(order: Order, keys: { string }): number
+	local size = Orders.bestSize(keys)
+	return math.floor(order.pay * (if size then size.times else 1) + 0.5)
+end
+
+-- What an order's items would sell for in their ordinary size.
+function Orders.sellValue(order: Order): number
+	local coins = 0
+	for _, item in order.items do
+		coins += Orders.price(item.key) * item.count
+	end
+	return coins
 end
 
 local function anyKey(rng: Random): string
-	local good = Goods.LIST[rng:NextInteger(1, #Goods.LIST)]
-	local roll = rng:NextNumber()
-	for _, size in Orders.SIZES do
-		if roll < size.chance then
-			return Goods.key(good.id, size.id)
-		end
-		roll -= size.chance
-	end
-	return Goods.key(good.id)
+	return Goods.LIST[rng:NextInteger(1, #Goods.LIST)].id
 end
 
 local function makeOrder(rng: Random, buyer: string, first: { string }, total: number, nextKey: () -> string): Order
@@ -161,13 +229,13 @@ local function makeOrder(rng: Random, buyer: string, first: { string }, total: n
 	return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
 end
 
--- options.own: keys the player can get themselves (repeat a key to make it
--- likelier). options.shown: the key they are showing off.
+-- options.own: ids of goods the player can get themselves. options.shown: the id
+-- of the one they are showing off.
 function Orders.generate(rng: Random, options: { own: { string }, shown: string? }): { Order }
 	local buyers = table.clone(Orders.BUYERS)
 	rng:Shuffle(buyers)
 	local wanted: { [number]: boolean } = {}
-	if options.shown and Goods.parse(options.shown) then
+	if options.shown and Goods.BY_ID[options.shown] then
 		local places = {}
 		for i = 1, Orders.COUNT do
 			places[i] = i
@@ -205,8 +273,11 @@ function Orders.clean(raw: any): Saved
 	if type(raw) ~= "table" then
 		return out
 	end
-	if type(raw.shown) == "string" and Goods.parse(raw.shown) then
-		out.shown = raw.shown
+	-- Older saves could hold sized keys. A shown one keeps its good; a list with
+	-- one is thrown away below.
+	local shown = Goods.parse(raw.shown)
+	if shown then
+		out.shown = shown.id
 	end
 	if not whole(raw.window, 0) or type(raw.list) ~= "table" or #raw.list ~= Orders.COUNT then
 		return out
@@ -218,7 +289,7 @@ function Orders.clean(raw: any): Saved
 		end
 		local items = {}
 		for j, item in order.items do
-			if type(item) ~= "table" or type(item.key) ~= "string" or not Goods.parse(item.key) or not whole(item.count, 1) then
+			if type(item) ~= "table" or type(item.key) ~= "string" or not Goods.BY_ID[item.key] or not whole(item.count, 1) then
 				return out
 			end
 			items[j] = { key = item.key, count = item.count }

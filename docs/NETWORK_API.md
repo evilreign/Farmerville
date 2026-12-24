@@ -28,7 +28,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit, stat }; stat is the Speed or Strength the chase uses
-  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; pay is before the rebirth bonus; shown is the good being advertised
+  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
   upgrades = { bucket, pasture, lasso, boots }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
@@ -181,8 +181,8 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `FillOrder` | `{ window, index }` the board the player was shown and the place on it (1 to 10) | `paid` |
-| `ShowGood` | `{ key }` a good they own; the next board asks for it 3 times or more. They keep it | – |
+| `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`) | `paid` |
+| `ShowGood` | `{ key }` a good they own, in any size; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
 

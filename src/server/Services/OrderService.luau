@@ -7,7 +7,8 @@
 -- bring a new one early or open a filled order again.
 --
 -- Requests, all near the trader:
---   FillOrder { window, index }   -> { paid }   hand over the items of an order
+--   FillOrder { window, index, items } -> { paid }   hand over the items of an order.
+--                                 items = one goods key for each single item, any size
 --   ShowGood { key }              -> {}         the next board asks for it a few times
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
@@ -31,35 +32,44 @@ local OrderService = {}
 
 OrderService.TAG = "FV_Trader" -- the trader's HumanoidRootPart (World/TradingPost.luau)
 
-local ORDINARY_WEIGHT = 4 -- how much likelier an ordinary item is than a sized one the player could get
 local rng = Random.new()
 
--- What the player's animals can give, and what is already in the bag.
-local function ownKeys(data: any): { string }
-	local weights: { [string]: number } = {}
+-- Ids of the goods the player's animals can give, or that are already in the bag.
+local function ownGoods(data: any): { string }
+	local own: { [string]: boolean } = {}
 	for _, animal in data.animals do
 		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
 		if good then
-			weights[Goods.key(good.id)] = ORDINARY_WEIGHT
-			local class = AnimalInfo.sizeClass(animal.size)
-			if class then
-				weights[Goods.key(good.id, class.id)] = 1
-			end
+			own[good.id] = true
 		end
 	end
 	for key, count in data.goods do
-		local good, class = Goods.parse(key)
+		local good = Goods.parse(key)
 		if good and count > 0 then
-			weights[key] = if class then 1 else ORDINARY_WEIGHT
+			own[good.id] = true
 		end
 	end
-	local keys = {}
-	for key, weight in weights do
-		for _ = 1, weight do
-			table.insert(keys, key)
-		end
+	local ids = {}
+	for id in own do
+		table.insert(ids, id)
 	end
-	return keys
+	return ids
+end
+
+-- A clean copy of the keys the player hands in and how many there are of each, or
+-- nil if they don't fit the order.
+local function handedIn(order: Orders.Order, raw: any): ({ string }?, { [string]: number })
+	local keys, counts = {}, {}
+	for i, id in Orders.units(order) do
+		local key = if type(raw) == "table" then raw[i] else nil
+		local good = Goods.parse(key)
+		if not good or good.id ~= id then
+			return nil, counts
+		end
+		keys[i] = key
+		counts[key] = (counts[key] or 0) + 1
+	end
+	return keys, counts
 end
 
 -- Gives the player a new board if theirs is from an earlier 5 minutes.
@@ -70,7 +80,7 @@ local function refresh(player: any, data: any): boolean
 	end
 	data.orders = {
 		window = window,
-		list = Orders.generate(rng, { own = ownKeys(data), shown = data.orders.shown }),
+		list = Orders.generate(rng, { own = ownGoods(data), shown = data.orders.shown }),
 		shown = nil,
 	}
 	PlayerData.markDirty(player)
@@ -116,14 +126,20 @@ local function fillOrder(player: any, payload: any): any
 	if order.done then
 		return Net.fail("You already filled that order.")
 	end
-	if not Orders.canFill(order, data.goods) then
-		return Net.fail("You don't have everything for that order yet.")
+	local keys, counts = handedIn(order, payload.items)
+	if not keys then
+		return Net.fail("Those items don't fit that order.")
 	end
-	for _, item in order.items do
-		GoodsService.take(player, item.key, item.count)
+	for key, count in counts do
+		if GoodsService.count(player, key) < count then
+			return Net.fail("You don't have everything for that order yet.")
+		end
+	end
+	for key, count in counts do
+		GoodsService.take(player, key, count)
 	end
 	order.done = true
-	return { ok = true, paid = LevelService.earnCoins(player, order.pay) }
+	return { ok = true, paid = LevelService.earnCoins(player, Orders.payout(order, keys)) }
 end
 
 local function showGood(player: any, payload: any): any
@@ -131,15 +147,15 @@ local function showGood(player: any, payload: any): any
 	if not data then
 		return refused
 	end
-	local key = Net.check.string(payload.key, 64)
-	if not key or not Goods.parse(key) then
+	local good = Goods.parse(Net.check.string(payload.key, 64))
+	if not good then
 		return Net.fail("That item doesn't exist.")
 	end
 	refresh(player, data)
-	if GoodsService.count(player, key) < 1 then
+	if Orders.countAll(data.goods, good.id) < 1 then
 		return Net.fail("You need one of those to show it off.")
 	end
-	data.orders.shown = key
+	data.orders.shown = good.id
 	return { ok = true }
 end
 
