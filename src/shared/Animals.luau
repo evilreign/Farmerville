@@ -418,6 +418,29 @@ local function restBones(model: Model): (BasePart?, { [string]: CFrame })
 	return part, rest
 end
 
+-- Ground centre under what you can see of a model: its lowest point and the
+-- middle of its footprint, counting only visible parts. Studio's importer can
+-- leave an invisible block below the hooves that would otherwise count.
+local function visibleGround(model: Model): Vector3
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local h = d.Size / 2
+			for _, c in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
+				local w = d.CFrame:PointToWorldSpace(h * c)
+				lo = lo:Min(w)
+				hi = hi:Max(w)
+			end
+		end
+	end
+	if lo.Y == math.huge then
+		local bbCf, bbSize = model:GetBoundingBox()
+		return Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
+	end
+	return Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+end
+
 -- Clones a variant at `size` (default 1) with its pivot at the hooves, facing
 -- where its head is. Not tagged or parented, so nothing animates it: use it
 -- for previews, and Animals.spawn for animals in the world.
@@ -466,9 +489,8 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	-- Normalise the pivot to the hooves (ground centre of the bounding box),
 	-- facing where the head is. Studio may turn or mirror an imported rig, so
 	-- the facing comes from the bones rather than the file's axes.
-	local bbCf, bbSize = model:GetBoundingBox()
 	local pivot = model:GetPivot()
-	local ground = Vector3.new(bbCf.Position.X, bbCf.Position.Y - bbSize.Y / 2, bbCf.Position.Z)
+	local ground = visibleGround(model)
 	local forward: Vector3? = nil
 	local part, rest = restBones(model)
 	local headCf, hipsCf = rest["Head"], rest["Hips"]
@@ -828,6 +850,20 @@ local function splitCombined(model: Model): { Model }
 		for _, d in copy:GetDescendants() do
 			if d ~= kept and d:IsA("MeshPart") and string.find(d.Name, "_") and Animals.speciesOf(d.Name) == model.Name then
 				-- Bones on a part about to go: keep them in place on the kept one.
+				for _, c in d:GetChildren() do
+					if c:IsA("Bone") then
+						c.CFrame = kept.CFrame:Inverse() * d.CFrame * c.CFrame
+						c.Parent = kept
+					end
+				end
+				d:Destroy()
+			end
+		end
+		-- Studio adds an invisible block at the hooves to hold the skeleton.
+		-- It isn't part of the animal (it lifted them off the ground), so the
+		-- bones move onto the mesh and the block goes.
+		for _, d in copy:GetDescendants() do
+			if d:IsA("BasePart") and d ~= kept and not d:IsA("MeshPart") then
 				for _, c in d:GetChildren() do
 					if c:IsA("Bone") then
 						c.CFrame = kept.CFrame:Inverse() * d.CFrame * c.CFrame
