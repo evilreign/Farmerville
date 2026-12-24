@@ -55,6 +55,7 @@ local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("A
 local Cinematic = {}
 
 local UP = Vector3.yAxis
+local BIG = 9 -- studs: shots stand further back from an animal longer or taller than this
 
 -- Tuning ------------------------------------------------------------------------
 
@@ -272,6 +273,12 @@ local function frameDistance(span: number, fovDeg: number, aspect: number): numb
 	return (span * 0.5) / math.max(halfTan, 0.05)
 end
 
+-- Distance at which something `height` studs tall fills the screen's height,
+-- with room to spare: tall animals need more than their length asks for.
+local function heightDistance(height: number, fovDeg: number): number
+	return height * 0.65 / math.tan(math.rad(fovDeg) * 0.5)
+end
+
 -- CFrame.lookAt that never produces NaN (identical points, vertical views).
 local function safeLookAt(pos: Vector3, target: Vector3, fallbackDir: Vector3): CFrame
 	local d = target - pos
@@ -347,6 +354,7 @@ type Ctx = {
 	aEyes: CFrame, -- animal's eye line (estimated), facing where it faces
 	pEyeGap: number, -- studs between the player's eyes
 	aEyeGap: number, -- ...and the animal's
+	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
 type Out = {
@@ -421,6 +429,34 @@ local function ring(ang: number): Vector3
 	return Vector3.new(math.cos(ang), 0, math.sin(ang))
 end
 
+-- For a camera close behind the player: tilts (and widens) a shot just enough
+-- to keep both the player and the top of the animal in frame. Nothing changes
+-- while they fit, so only tall and giant animals are affected.
+local FRAME_MARGIN = math.rad(3)
+local FRAME_WIDEST = math.rad(84)
+local function bothInFrame(c: Ctx, pos: Vector3, look: Vector3, fov: number): (Vector3, number)
+	local y = math.max(pos.Y, c.feet.Y + TUNING.collision.groundClearance) -- where it ends up (resolveCollision)
+	local function pitchTo(at: Vector3): number
+		return math.atan2(at.Y - y, math.max(Vector3.new(at.X - pos.X, 0, at.Z - pos.Z).Magnitude, 0.1))
+	end
+	-- The top over its feet, or over its front when that is nearer.
+	local crown = c.a + UP * (c.H * 0.92)
+	local top = math.max(pitchTo(crown), pitchTo(crown + c.aLook * (c.L * 0.35)))
+	local low = pitchTo(c.p + UP * 0.5)
+	local half = math.rad(fov) / 2 - FRAME_MARGIN
+	if (top - low) / 2 > half then
+		half = math.min((top - low) / 2, FRAME_WIDEST / 2 - FRAME_MARGIN)
+		fov = math.max(fov, math.deg(half + FRAME_MARGIN) * 2)
+	end
+	local now = pitchTo(look)
+	local want = if top - half >= low + half then (top + low) / 2 else math.clamp(now, top - half, low + half)
+	if want == now then
+		return look, fov
+	end
+	local reach = Vector3.new(look.X - pos.X, 0, look.Z - pos.Z)
+	return atY(pos + reach, y + reach.Magnitude * math.tan(want)), fov
+end
+
 local S = TUNING.shots
 local SHOTS: { [string]: Shot } = {}
 
@@ -435,7 +471,8 @@ SHOTS.standoffWide = {
 		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
 		local r = toA:Cross(UP)
 		local span = c.dist + c.L * 0.5 + 3
-		local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, 9, 40) * lerp(1, k.pushIn, smoothstep(t / k.push))
+		local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, 9, 40 * c.big)
+		d = math.max(d, heightDistance(c.H, k.fov)) * lerp(1, k.pushIn, smoothstep(t / k.push))
 		local pos = atY(c.mid + r * side(m) * d, c.feet.Y + k.height)
 		return out(pos, c.mid + UP * (c.H * 0.25), k.fov, c.mid, c.mid, 0, 0.5, 6)
 	end,
@@ -481,8 +518,9 @@ SHOTS.standoffHip = {
 		local toA = frozenDir(m, "toA", flat(c.ac - c.p, c.fwd))
 		local r = toA:Cross(UP)
 		local e = smoothstep(t / k.push)
-		local pos = c.p - toA * lerp(k.back[1], k.back[2], e) + r * k.side + UP * k.height
-		return out(pos, c.ac + UP * (c.H * 0.1), lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.45, math.max(3, c.dist))
+		local pos = c.p + (r * k.side - toA * lerp(k.back[1], k.back[2], e)) * c.big + UP * k.height
+		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.1), lerp(k.fov[1], k.fov[2], e))
+		return out(pos, look, fov, c.ac, c.p, 0, 0.45, math.max(3, c.dist))
 	end,
 }
 
@@ -525,10 +563,16 @@ SHOTS.boltFreeze = {
 		local r = dir:Cross(UP)
 		local s = side(m)
 		local dutchStyle = m.style == 2
-		local head = c.a + c.aLook * (c.L * 0.42) + UP * (c.H * 0.85)
+		local head = c.aEyes.Position
 		local e = if dutchStyle then 0.35 * smoothstep(c.rt / k.push) else smootherstep(c.rt / k.push)
-		local pos = head + r * s * (c.W * 0.5 + lerp(k.dist[1], k.dist[2], e)) - dir * k.back + UP * (if dutchStyle then -k.low else k.height)
-		local look = head:Lerp(c.p, k.lookToPlayer)
+		local pos = head + r * s * (c.W * 0.5 + lerp(k.dist[1], k.dist[2], e) * c.big) - dir * k.back * c.big + UP * (if dutchStyle then -k.low else k.height) * c.big
+		-- A little towards the player, but never so far that the head leaves the frame.
+		local aside = (c.p - head) * k.lookToPlayer
+		local most = (pos - head).Magnitude * 0.25
+		if aside.Magnitude > most then
+			aside = aside.Unit * most
+		end
+		local look = head + aside
 		local roll = s * k.dutch * (if dutchStyle then 1 else 0.3)
 		return out(pos, look, lerp(k.fov[1], k.fov[2], e), head, c.ac, 0, 0.55, 2.5, roll)
 	end,
@@ -591,16 +635,18 @@ SHOTS.heels = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.heels
 		local pos = c.feet - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		local look = c.ac + UP * (c.H * 0.1) + c.fwd * 2
-		return out(pos, look, k.fov, c.ac, c.p, 1, 0.25, math.clamp(c.dist * 0.6 + 3, 5, 25))
+		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.1) + c.fwd * 2, k.fov)
+		return out(pos, look, fov, c.ac, c.p, 1, 0.25, math.clamp(c.dist * 0.6 + 3, 5, 25))
 	end,
 }
 
 local function sideTrack(k: { fov: number, frame: number, min: number, max: number, height: number, lead: number }, c: Ctx, m: Mem): Out
 	local span = c.dist + c.L * 0.5 + 3
-	local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, k.min, k.max)
+	local d = math.clamp(frameDistance(span, k.fov, c.aspect) * k.frame, k.min, k.max * c.big)
+	d = math.max(d, heightDistance(c.H, k.fov))
 	local pos = atY(c.mid + c.right * side(m) * d + c.fwd * k.lead, c.feet.Y + k.height)
-	return out(pos, c.mid + c.fwd * 1.2 + UP * 0.2, k.fov, c.mid, c.mid, 0.5, 0.3, math.clamp(span * 0.6, 5, 40))
+	local look = c.mid + c.fwd * 1.2 + UP * 0.2
+	return out(pos, atY(look, math.max(look.Y, c.a.Y + c.H * 0.45)), k.fov, c.mid, c.mid, 0.5, 0.3, math.clamp(span * 0.6, 5, 40))
 end
 
 SHOTS.track = {
@@ -623,7 +669,8 @@ SHOTS.shoulder = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.shoulder
 		local pos = c.p - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		return out(pos, c.ac + UP * (c.H * 0.05), k.fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
+		local look, fov = bothInFrame(c, pos, c.ac + UP * (c.H * 0.05), k.fov)
+		return out(pos, look, fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
 	end,
 }
 
@@ -633,6 +680,9 @@ SHOTS.drone = {
 	fn = function(c: Ctx, t: number, m: Mem): Out
 		local k = S.drone
 		local h = math.min(k.height + c.dist * k.perDist, k.maxHeight)
+		-- Above the animal's back by enough to see all of it and the player.
+		local whole = (c.dist + c.L) * 0.42 / math.tan(math.rad(k.fov) / 2)
+		h = math.max(h, c.a.Y + c.H + whole - c.mid.Y)
 		local off = -c.fwd * k.back + c.right * side(m) * k.side
 		off = CFrame.Angles(0, side(m) * t * k.spin, 0):VectorToWorldSpace(off)
 		local pos = c.mid + off + UP * h
@@ -665,7 +715,7 @@ SHOTS.front = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.front
-		local pos = atY(c.a + c.fwd * (c.L * 0.5 + k.ahead) - c.right * side(m) * k.side, c.a.Y + c.H * 0.45 + 0.5)
+		local pos = atY(c.a + c.fwd * (c.L * 0.5 + k.ahead * c.big) - c.right * side(m) * k.side * c.big, c.a.Y + c.H * 0.45 + 0.5)
 		local look = c.p:Lerp(c.ac, 0.45) + UP * 0.3
 		return out(pos, look, k.fov, c.ac, c.ac, 0.4, 0.3, c.dist * 0.5 + c.L * 0.5 + 2)
 	end,
@@ -764,16 +814,23 @@ SHOTS.heroRise = {
 		local centre = c.p:Lerp(c.ac, 0.45)
 		local R0 = math.max(c.L, c.H) * 0.9 + 4
 		local dir = frozenDir(m, "dir", c.aLook)
-		local s = side(m)
+		-- On the flank the player stands at, or a big body hides them.
+		if type(m.hside) ~= "number" then
+			local across = (c.p - c.ac):Dot(dir:Cross(UP))
+			m.hside = if math.abs(across) < 1 then side(m) elseif across > 0 then 1 else -1
+		end
+		local s = m.hside :: number
 		local q = flat(dir + dir:Cross(UP) * s * k.threeQuarter, dir)
 		local endAng = math.atan2(q.Z, q.X)
 		local sweep = if type(m.sweep) == "number" then m.sweep else k.sweep[1]
 		local e = easeOutCubic(c.rt / k.time)
 		local ang = endAng - s * sweep * (1 - e)
-		local R = R0 * lerp(k.radius[1], k.radius[2], e)
+		local fov = lerp(k.fov[1], k.fov[2], e)
+		local R = math.max(R0 * lerp(k.radius[1], k.radius[2], e), heightDistance(c.H, fov))
 		local pos = atY(centre + ring(ang) * R, c.feet.Y + lerp(k.height[1], k.height[2], e))
 		local look = centre + UP * lerp(k.lookUp[1], k.lookUp[2], e)
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), centre, centre, 0, 0.45, R * 0.5, s * k.roll * (1 - e))
+		look = atY(look, math.max(look.Y, c.a.Y + c.H * 0.45))
+		return out(pos, look, fov, centre, centre, 0, 0.45, R * 0.5, s * k.roll * (1 - e))
 	end,
 }
 
@@ -819,10 +876,12 @@ SHOTS.tugShoulder = {
 		local axis = flat(c.ac - c.p, c.fwd)
 		local across = axis:Cross(UP)
 		local s = side(m)
-		local pos = atY(c.p - axis * k.back + across * s * k.side, c.feet.Y + k.height)
+		local pos = atY(c.p + (across * s * k.side - axis * k.back) * c.big, c.feet.Y + k.height)
 		local look = c.p:Lerp(c.ac, 0.62) + UP * (c.H * 0.25)
 		local e = smootherstep(math.min(t / 1.2, 1))
-		return out(pos, look, lerp(k.fov[1], k.fov[2], e), c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 30), s * math.rad(4))
+		local fov = lerp(k.fov[1], k.fov[2], e)
+		look, fov = bothInFrame(c, pos, look, fov)
+		return out(pos, look, fov, c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 30), s * math.rad(4))
 	end,
 }
 
@@ -1289,6 +1348,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aEyes = animalEyes(),
 			pEyeGap = playerEyeGap,
 			aEyeGap = animalEyeGap,
+			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,
 			a = a,

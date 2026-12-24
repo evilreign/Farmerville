@@ -29,6 +29,11 @@ species.
 | Gorilla | `Gorilla_Black`, `Gorilla_Silverback`, `Gorilla_Brown`, `Gorilla_White` | `Gorilla_<Clip>` |
 | Jaguar | `Jaguar_Golden`, `Jaguar_Black`, `Jaguar_White`, `Jaguar_Red` | `Jaguar_<Clip>` |
 | Tiger | `Tiger_Orange`, `Tiger_White`, `Tiger_Golden`, `Tiger_Black` | `Tiger_<Clip>` |
+| Giraffe | `Giraffe_Golden`, `Giraffe_Reticulated`, `Giraffe_White`, `Giraffe_Dark` | `Giraffe_<Clip>` |
+| Cheetah | `Cheetah_Golden`, `Cheetah_King`, `Cheetah_White`, `Cheetah_Black` | `Cheetah_<Clip>` |
+| Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
+| Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
+| Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -102,6 +107,16 @@ others; nothing that is already in has to be imported again. They give no items 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
 and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
+
+### The savannah animals of Zone 9
+
+Giraffe, cheetah, rhino, lion and elephant: import `Giraffe.glb`, `Cheetah.glb`, `Rhino.glb`,
+`Lion.glb`, `Lion_Lioness.glb` and `Elephant.glb` from `assets/Animals/Combined/` and sort them like
+the others; nothing that is already in has to be imported again. They give no items yet.
+
+The lioness has her own body without a mane, and shares the lion's rig, clips, speeds and stats, like
+`Cow_Bull` and `Pig_Hog`. Her noose is her own (`Animals.VARIANT_NECKS`). The giraffe has two extra
+neck bones, `Neck2` and `Neck3`.
 
 ### See them move
 
@@ -301,6 +316,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
 # big_cat.py), name their own roots, and take --draft for a quick look without exporting.
 /tmp/bvenv/bin/python assets/blender/tiger.py --preview
+# Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
+# zone6_common.py and zone9_common.py.
+/tmp/bvenv/bin/python assets/blender/lion.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```

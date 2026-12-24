@@ -1075,7 +1075,7 @@ local function scan()
 			if (localCooldown[inst] or 0) <= now then
 				local pivot = inst:GetPivot().Position
 				local d = flat(pivot - root.Position).Magnitude
-				if d < 60 and math.abs(pivot.Y - root.Position.Y) < 12 then
+				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
 					local _, size = inst:GetBoundingBox()
 					local reach = Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2
 					if d <= reach and d < bestD then

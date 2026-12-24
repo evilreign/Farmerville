@@ -275,8 +275,10 @@ end
 
 -- An animal too big for the tunnel opening fades as it goes through
 -- (Animals.enterPortal): fully there until its nose touches the dark, and gone
--- once its middle does.
-local function fade(e: Entry)
+-- once its middle does. A giant can be let go with its tail still in the dark:
+-- it comes back over FADE_BACK seconds then, not at once.
+local FADE_BACK = 0.8
+local function fade(e: Entry, dt: number)
 	local model = e.model
 	local at = model:GetAttribute("PortalAt")
 	local facing = model:GetAttribute("PortalFacing")
@@ -284,12 +286,16 @@ local function fade(e: Entry)
 	local hidden = 0
 	if typeof(at) == "Vector3" and typeof(facing) == "Vector3" and type(reach) == "number" then
 		local out = (model:GetPivot().Position - at):Dot(facing)
-		hidden = math.round(math.clamp(1 - out / math.max(reach, 0.1), 0, 1) * 50) / 50
+		hidden = math.clamp(1 - out / math.max(reach, 0.1), 0, 1)
+	elseif e.faded then
+		hidden = math.max(0, e.faded - dt / FADE_BACK)
 	end
-	if hidden == (e.faded or 0) then
+	local before = math.round((e.faded or 0) * 50) / 50
+	e.faded = hidden
+	hidden = math.round(hidden * 50) / 50
+	if hidden == before then
 		return
 	end
-	e.faded = hidden
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = hidden
@@ -413,7 +419,7 @@ local function step(dt: number)
 				stopAll(e)
 			end
 		end
-		fade(e)
+		fade(e, dt)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
 		end

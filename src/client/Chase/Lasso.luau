@@ -34,7 +34,7 @@ local THROW_ARC = 3.2
 -- Where the noose sits on the animal: a function giving the centre and the
 -- neck's axis (ring normal) right now, and the ring radius. Everything grows
 -- with the animal's Size attribute, so giants get a giant noose.
---   * Measured: Animals.SPECIES.<S>.neck = { centre, axis, radius, noose? } in
+--   * Measured: Animals.neck(variant) = { centre, axis, radius, noose? } in
 --     the Head bone's frame at size 1 (noose: the rope's radius, a little
 --     over the fur). The noose follows the head bone as it moves.
 --   * Otherwise estimated: the Head bone is the throat latch, where neck
@@ -50,9 +50,9 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 		end
 	end
 	local scale = Animals.sizeOf(animal)
-	local species = animal:GetAttribute("Species")
-	local spec = if type(species) == "string" then (Animals.SPECIES :: any)[species] else nil
-	local measured = spec and spec.neck
+	-- the variant's own neck when it has its own body, else its species'
+	local variant = animal:GetAttribute("Variant")
+	local measured: any = Animals.neck(if type(variant) == "string" then variant else animal.Name)
 	if head and type(measured) == "table" and typeof(measured.centre) == "Vector3" and typeof(measured.axis) == "Vector3" and type(measured.radius) == "number" then
 		local centre = measured.centre :: Vector3
 		local axis = (measured.axis :: Vector3).Unit

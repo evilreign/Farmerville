@@ -18,6 +18,8 @@ local LeadRopes = {}
 
 local TAG = "FV_Lassoed"
 local MAX_DRAW_DISTANCE = 220 -- studs from the camera
+local LEAD_GAP = 3.5 -- studs from the leader to the animal's nose at rest
+local HAND_HEIGHT = 3
 
 type Drawn = {
 	animal: Model,
@@ -42,6 +44,11 @@ local function add(inst: Instance)
 	folder.Parent = workspace
 	local neck, radius = Lasso.neckOf(animal)
 	local size = animal:GetExtentsSize()
+	-- From the hand of a leader just ahead of the nose to the neck, however high
+	-- it is: a tall animal needs more rope to hang slack.
+	local at = animal:GetPivot():PointToObjectSpace((neck()))
+	local ahead = math.max(size.X, size.Z) / 2 + LEAD_GAP + at.Z
+	local reach = math.sqrt(ahead * ahead + (at.Y - HAND_HEIGHT) ^ 2)
 	drawn[animal] = {
 		animal = animal,
 		folder = folder,
@@ -49,7 +56,7 @@ local function add(inst: Instance)
 		loop = RopeMesh.loop(folder),
 		neck = neck,
 		radius = radius,
-		slack = math.max(size.X, size.Z) / 2 + 4,
+		slack = math.max(math.max(size.X, size.Z) / 2 + 4, reach + 1),
 	}
 end
 

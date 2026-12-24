@@ -326,6 +326,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.505, -0.316), axis = Vector3.new(0, 0.818, 0.576), radius = 0.646, noose = 0.710, restCentre = Vector3.new(0, -0.331, 0.496), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
 	},
+	-- Savannah, Zone 9 (assets/blender/zone9_common.py)
+	Giraffe = {
+		walkSpeed = 2.93,
+		runSpeed = 10.18,
+		fleeSpeed = 17.66,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 205, strength = 218 },
+		eyes = { left = Vector3.new(-0.307, 0.46, 0.327), right = Vector3.new(0.307, 0.46, 0.327), radius = 0.09, restLeft = Vector3.new(-0.307, 0.181, -0.534), restRight = Vector3.new(0.307, 0.181, -0.534) },
+		neck = { centre = Vector3.new(0, -0.06, -0.409), axis = Vector3.new(0, 0.094, 0.996), radius = 0.48, noose = 0.528, restCentre = Vector3.new(0, -0.375, 0.175), restAxis = Vector3.new(0, 0.927, -0.376) },
+		clipIds = {},
+	},
+	Cheetah = {
+		walkSpeed = 2.42,
+		runSpeed = 18.31,
+		fleeSpeed = 28.17,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 234, strength = 196 },
+		eyes = { left = Vector3.new(-0.196, 0.641, 0.208), right = Vector3.new(0.196, 0.641, 0.208), radius = 0.075, restLeft = Vector3.new(-0.196, 0.291, -0.608), restRight = Vector3.new(0.196, 0.291, -0.608) },
+		neck = { centre = Vector3.new(0, -0.069, -0.053), axis = Vector3.new(0, 0.828, 0.561), radius = 0.342, noose = 0.376, restCentre = Vector3.new(0, -0.062, 0.061), restAxis = Vector3.new(0, 0.666, -0.746) },
+		clipIds = {},
+	},
+	Rhino = {
+		walkSpeed = 2.27,
+		runSpeed = 8.4,
+		fleeSpeed = 16.25,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 210, strength = 232 },
+		eyes = { left = Vector3.new(-0.579, 0.833, 0.367), right = Vector3.new(0.579, 0.833, 0.367), radius = 0.09, restLeft = Vector3.new(-0.579, -0.059, -0.908), restRight = Vector3.new(0.579, -0.059, -0.908) },
+		neck = { centre = Vector3.new(0, 0.054, -0.104), axis = Vector3.new(0, 0.887, 0.462), radius = 1.199, noose = 1.319, restCentre = Vector3.new(0, -0.117, 0), restAxis = Vector3.new(0, 0, -1) },
+		clipIds = {},
+	},
+	Lion = {
+		walkSpeed = 2.17,
+		runSpeed = 11.05,
+		fleeSpeed = 16.45,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 228, strength = 234 },
+		eyes = { left = Vector3.new(-0.317, 0.845, 0.334), right = Vector3.new(0.317, 0.845, 0.334), radius = 0.092, restLeft = Vector3.new(-0.317, 0.375, -0.828), restRight = Vector3.new(0.317, 0.375, -0.828) },
+		neck = { centre = Vector3.new(0, -0.037, 0.053), axis = Vector3.new(0, 0.823, 0.568), radius = 1.239, noose = 1.362, restCentre = Vector3.new(0, 0.051, 0.039), restAxis = Vector3.new(0, 0.607, -0.794) },
+		clipIds = {},
+	},
+	Elephant = {
+		walkSpeed = 2.76,
+		runSpeed = 7.93,
+		fleeSpeed = 12.6,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 212, strength = 237 },
+		eyes = { left = Vector3.new(-0.797, 1.343, 0.185), right = Vector3.new(0.797, 1.343, 0.185), radius = 0.11, restLeft = Vector3.new(-0.797, 0.35, -1.31), restRight = Vector3.new(0.797, 0.35, -1.31) },
+		neck = { centre = Vector3.new(0, -0.603, 0.096), axis = Vector3.new(0, 0.943, 0.333), radius = 1.36, noose = 1.496, restCentre = Vector3.new(0, 0.021, 0.61), restAxis = Vector3.new(0, 0.447, -0.894) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -342,12 +398,14 @@ Animals.ZONES = {
 	{}, -- Zone 4
 	{}, -- Zone 5
 	{ "KomodoDragon", "Anaconda", "Gorilla", "Jaguar", "Tiger" },
+	[9] = { "Giraffe", "Cheetah", "Rhino", "Lion", "Elephant" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.
 Animals.VARIANT_NECKS = {
 	Cow_Bull = { centre = Vector3.new(0.0, -0.069, -0.036), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.026, 0.073), restAxis = Vector3.new(0.0, 0.319, -0.948) },
 	Pig_Hog = { centre = Vector3.new(0.0, -0.013, -0.031), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.022, 0.025), restAxis = Vector3.new(0.0, -0.071, -0.997) },
+	Lion_Lioness = { centre = Vector3.new(0, -0.065, -0.055), axis = Vector3.new(0, 0.823, 0.568), radius = 0.576, noose = 0.633, restCentre = Vector3.new(0, -0.058, 0.062), restAxis = Vector3.new(0, 0.607, -0.794) },
 } :: { [string]: Neck }
 
 -- The noose data for a variant ("Cow_Bull") or species ("Horse"), at size 1.

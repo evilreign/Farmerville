@@ -216,6 +216,47 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 32,
 		growSeconds = 75 * 60,
 	},
+	-- Savannah, Zone 9
+	Giraffe = {
+		space = 30,
+		maxWater = 150,
+		maxFood = 190,
+		waterPerHour = 42,
+		foodPerHour = 38,
+		growSeconds = 75 * 60,
+	},
+	Cheetah = {
+		space = 20,
+		maxWater = 100,
+		maxFood = 130,
+		waterPerHour = 30,
+		foodPerHour = 28,
+		growSeconds = 75 * 60,
+	},
+	Rhino = {
+		space = 32,
+		maxWater = 170,
+		maxFood = 200,
+		waterPerHour = 48,
+		foodPerHour = 40,
+		growSeconds = 85 * 60,
+	},
+	Lion = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 170,
+		waterPerHour = 42,
+		foodPerHour = 34,
+		growSeconds = 80 * 60,
+	},
+	Elephant = {
+		space = 36,
+		maxWater = 220,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 90 * 60,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -224,6 +265,7 @@ AnimalInfo.LABELS = {
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Tree Frog",
+	Lion_Lioness = "Lioness",
 } :: { [string]: string }
 
 -- Species whose id runs two words together.

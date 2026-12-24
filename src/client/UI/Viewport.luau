@@ -59,7 +59,10 @@ local function frameModel(entry: Entry, model: Model)
 	local radius = math.max(size.Magnitude / 2, 0.5)
 	local fit = radius / math.tan(math.rad(FOV / 2))
 	entry.center = center - Vector3.new(0, size.Y * 0.04, 0)
-	entry.distance = fit * 0.86 * entry.zoom
+	-- The view is wider than it is high, so a tall, thin animal needs more: its
+	-- height from the lowered centre, a little closer at the top.
+	local tall = (size.Y * 0.54 / math.tan(math.rad(FOV / 2)) + size.Y * 0.1 + math.max(size.X, size.Z) * 0.35) * 0.95
+	entry.distance = math.max(fit * 0.86, tall) * entry.zoom
 	entry.camera.FieldOfView = FOV
 	entry.camera.Focus = CFrame.new(center)
 	placeCamera(entry)

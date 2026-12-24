@@ -2,8 +2,9 @@
 
     /tmp/bvenv/bin/python assets/blender/rhino.py --preview     # options in zone6_common.py
 
-A big, soft-edged tank: barrel body, shoulder hump, low heavy head with two horns, tube ears, stout legs with
-three round toes, a tufted tail and a few thick skin folds. About 5.6 studs at the hump, 9.3 long, 3.2 wide.
+A white rhino: a long, heavy wedge of a head hung low from the nape hump, square lips, two fibrous horns, trumpet ears at
+the back of the crown, a barrel belly, sculpted skin folds and stout legs on three broad toes. The hide is painted from a
+height field (cracked net, wrinkles, folds), lit from above. About 5.6 studs at the hump, 9.5 long, 3.2 wide.
 Bones: the shared four-legged set, Jaw, and FlankL / FlankR (the ribs, which swell with each breath).
 
 Clips (24 fps): Idle 72, Walk 28 (head low, heavy nod), Run 15 (bouncy trot, diagonal pairs), Graze 96 (wide lips
@@ -18,86 +19,127 @@ import os
 import sys
 
 import bpy  # noqa: F401  (first: it brings mathutils)
-import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zone6_common import (BODY, SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, main, mix, pulse, rgb, rot_x, rot_y,  # noqa: E402
-	rot_z, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smoothstep, spline)
+import zone6_common as Z  # noqa: E402
+from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, main, mix, noise3, pulse, rgb, rot_x,  # noqa: E402
+	rot_z, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
 from zone9_common import Zone9Animal  # noqa: E402
 
 # Legs, side view (y, z). The front one bends at the wrist (forward), the back one at the hock (backward).
-FRONT = dict(x=0.86, top=(1.3, 3.2), joint=(1.52, 1.72), foot=(1.24, 0.5), ground=1.3)
-BACK = dict(x=0.84, top=(-2.02, 3.3), joint=(-2.42, 1.62), foot=(-2.12, 0.5), ground=-2.06)
+FRONT = dict(x=0.84, top=(1.2, 3.1), joint=(1.42, 1.62), foot=(1.2, 0.5), ground=1.26)
+BACK = dict(x=0.84, top=(-2.02, 3.2), joint=(-2.5, 1.62), foot=(-2.16, 0.5), ground=-2.1)
 
 # The head is built along its own axis: a = forward from the poll, b = up, tilted nose-down.
-POLL, TILT = np.array([0.0, 2.55, 3.85]), math.radians(30)
+POLL, TILT = np.array([0.0, 2.2, 3.72]), math.radians(41)
 FWD = np.array([0.0, math.cos(TILT), -math.sin(TILT)])
 UP = np.array([0.0, math.sin(TILT), math.cos(TILT)])
 HEAD_ROT = rot_x(-math.degrees(TILT))
-HEAD = 1.09  # size of the head, horns and ears
-HORN1 = [(1.72, 0.3), (1.95, 0.72), (2.07, 1.12), (2.06, 1.5), (1.93, 1.86)]
-HORN2 = [(0.98, 0.4), (1.08, 0.78), (1.08, 1.12)]
-TAIL = [(-3.5, 4.2), (-3.78, 3.9), (-3.9, 3.4), (-3.93, 2.9), (-3.96, 2.35)]
+# Points along each horn (a, b) and its radius there: a wide foot, then a long even taper.
+HORN1 = [(2.5, 0.27, 0.48), (2.54, 0.5, 0.39), (2.61, 0.85, 0.3), (2.62, 1.25, 0.23), (2.53, 1.68, 0.155), (2.33, 2.1, 0.055)]
+HORN2 = [(1.66, 0.3, 0.38), (1.69, 0.53, 0.28), (1.7, 0.8, 0.18), (1.65, 1.06, 0.055)]
+TAIL = [(-3.4, 4.25), (-3.68, 3.95), (-3.8, 3.4), (-3.83, 2.9), (-3.86, 2.35)]
 
-
-# Skin folds, side view (y, z): behind the shoulder, in front of the haunch and two round the neck.
+# Skin folds, side view (y, z): the line, its depth, its width and which side bulges over it (1: ahead of a line that runs down).
 FOLDS = [
-	[(0.55, 5.0), (0.2, 4.5), (0.05, 3.8), (0.1, 3.1), (0.35, 2.45)],
-	[(-2.5, 4.75), (-1.75, 4.45), (-1.3, 3.8), (-1.15, 3.1), (-1.35, 2.4)],
-	[(1.95, 5.4), (2.1, 4.6), (2.08, 3.8), (1.95, 3.1), (1.75, 2.3)],
+	([(2.12, 5.0), (1.78, 4.3), (1.52, 3.5), (1.5, 2.7), (1.75, 2.1)], 0.1, 0.1, -1),  # neck, in front of the shoulder
+	([(2.32, 4.5), (2.04, 3.95), (1.86, 3.3), (1.95, 2.7)], 0.06, 0.08, -1),  # neck, behind the jaw
+	([(0.34, 4.6), (0.12, 4.15), (0.02, 3.6), (0.12, 2.9), (0.42, 2.3)], 0.12, 0.11, 1),  # behind the shoulder
+	([(-1.6, 4.5), (-1.32, 4.15), (-1.14, 3.6), (-1.1, 2.9), (-1.4, 2.2)], 0.12, 0.11, -1),  # in front of the haunch
+	([(2.1, 2.72), (1.5, 2.42), (0.95, 2.4), (0.5, 2.6)], 0.09, 0.08, -1),  # elbow
+	([(2.1, 1.98), (1.5, 1.86), (0.75, 2.0)], 0.06, 0.06, -1),  # wrist
+	([(2.1, 1.42), (1.4, 1.33), (0.75, 1.44)], 0.05, 0.06, -1),
+	([(-1.3, 2.62), (-1.9, 2.3), (-2.5, 2.3), (-3.1, 2.62)], 0.09, 0.08, 1),  # knee
+	([(-1.8, 1.86), (-2.4, 1.78), (-3.1, 1.98)], 0.05, 0.06, 1),  # hock
+	([(-1.7, 1.3), (-2.3, 1.2), (-3.0, 1.3)], 0.05, 0.06, 1),
 ]
 
 
-def hp0(x, a, b):
-	"""A point in head coordinates, at head size 1."""
+def hp(x, a, b):
+	"""A point in head coordinates."""
 	return np.array([x, 0, 0]) + POLL + a * FWD + b * UP
 
 
-def hp(x, a, b):
-	return POLL + HEAD * (hp0(x, a, b) - POLL)
-
-
 def head_ab(P):
-	q = (P - POLL) / HEAD
+	q = P - POLL
 	return q @ FWD, q @ UP
 
 
-def ear_line(sx, at=hp):
-	"""Root and tip of an ear."""
-	return at(sx * 0.46, -0.02, 0.44), at(sx * 0.7, -0.26, 1.12)
+def lip_line(a, x=0.0):
+	"""Height of the closed mouth: straight, turned down a little at the corner."""
+	return -0.47 - 0.13 * smoothstep(2.6, 2.1, a) + 0.03 * np.cos(np.asarray(x) * 5)
 
 
-def ear_face(sx):
-	"""The way an ear opens: forward and out, square to its length."""
-	a, b = ear_line(sx)
-	d = (b - a) / np.linalg.norm(b - a)
-	n = np.array([sx * 0.45, 0.9, 0.1])
-	n = n - (n @ d) * d
-	return n / np.linalg.norm(n)
+# -- ears --
+def ear_axes(sx):
+	"""Root, tip and the axes (across, open side, along) of an ear."""
+	a, b = hp(sx * 0.42, 0.02, 0.4), hp(sx * 0.74, -0.42, 1.22)
+	d = unit(b - a)
+	n = np.array([sx * 0.55, 0.85, 0.0])
+	n = unit(n - (n @ d) * d)
+	return a, b, np.stack([np.cross(d, n), n, d], 1)
 
 
-def fold_lines(P):
-	"""How deep in a fold each point is, 0..1; the folds fade out at their ends."""
-	out = np.zeros(len(P))
+def ear_cup(P, sx, grow=0.0):
+	"""The hollow of the trumpet."""
+	a, b, R = ear_axes(sx)
+	return sd_ellipsoid(P, a + 0.64 * (b - a) + 0.13 * R[:, 1], (0.155 + grow, 0.15 + grow, 0.34 + grow), R)
+
+
+def nostril(P, sx):
+	"""A comma: a round front end and a tail that curls up and back."""
+	pts = np.array([hp(sx * x, a, b) for x, a, b in ((0.55, 2.96, 0.0), (0.6, 2.84, 0.05), (0.63, 2.72, 0.03), (0.64, 2.65, -0.05))])
+	return sd_polyline(P, pts, np.array([0.085, 0.07, 0.04, 0.015]))[0]
+
+
+def fold_field(P):
+	"""(groove, bulge) of the skin folds, in studs; they fade out at their ends."""
+	groove, bulge = np.zeros(len(P)), np.zeros(len(P))
 	q = P[:, 1:]
-	for pts in FOLDS:
-		n = 20
-		u = np.linspace(0, len(pts) - 1, n + 1)
-		C = np.array([[spline(v, [(i, p[k]) for i, p in enumerate(pts)]) for k in (0, 1)] for v in u])
-		D = np.linalg.norm(q[:, None] - C[None], axis=2) if len(q) < 60000 else np.stack([_len(q - c) for c in C], 1)
-		i = np.argmin(D, 1)
-		d = np.full(len(q), 9.0)
+	ahead = (P - POLL) @ FWD
+	for pts, depth, width, side in FOLDS:
+		pts = np.array(pts)
+		m = np.nonzero(np.all((q > pts.min(0) - 0.45) & (q < pts.max(0) + 0.45), 1) & (np.abs(P[:, 0]) > 0.1))[0]
+		if not len(m):
+			continue
+		n = 10
+		C = np.array([[spline(v, [(i, p[k]) for i, p in enumerate(pts)]) for k in (0, 1)] for v in np.linspace(0, len(pts) - 1, n + 1)])
+		best, sign, along = np.full(len(m), 9.0), np.ones(len(m)), np.zeros(len(m))
 		for j in range(n):
-			m = (i == j) | (i == j + 1)
+			ba, pa = C[j + 1] - C[j], q[m] - C[j]
 			t = seg_t(q[m], C[j], C[j + 1])
-			d[m] = np.minimum(d[m], _len(q[m] - C[j] - t[:, None] * (C[j + 1] - C[j])))
-		out = np.maximum(out, np.exp(-(d / 0.1) ** 2) * np.sin(np.pi * np.clip(i / n, 0.04, 0.96)) ** 0.6)
-	return out * smoothstep(0.1, 0.5, np.abs(P[:, 0]))
+			d = _len(pa - t[:, None] * ba)
+			w = d < best
+			best[w], along[w] = d[w], (j + t[w]) / n
+			sign[w] = np.sign(ba[1] * pa[w, 0] - ba[0] * pa[w, 1])
+		fade = np.sin(np.pi * np.clip(along, 0, 1)) ** 0.9 * smoothstep(0.1, 0.55, np.abs(P[m, 0]))
+		fade = fade * smoothstep(0.35, 0.1, ahead[m]) * depth
+		groove[m] = np.maximum(groove[m], fade * np.exp(-(best / width) ** 2))
+		s = best * sign * -side
+		bulge[m] = np.maximum(bulge[m], fade * np.exp(-((s - 2.1 * width) / (1.5 * width)) ** 2))
+	return groove, bulge
 
 
-NECK_A, NECK_B = (0, 1.5, 3.85), (0, 2.75, 3.72)
+def cells(P):
+	"""Distance to the nearest and second nearest of one scattered point a unit cell."""
+	i = np.floor(P).astype(int)
+	d1, d2 = np.full(len(P), 9.0), np.full(len(P), 9.0)
+	for o in np.ndindex(3, 3, 3):
+		c = i + np.array(o) - 1
+		x, y, z = (c & 63).T
+		q = c + 0.1 + 0.8 * np.stack([Z._LATTICE[x, y, z], Z._LATTICE[y, z, x], Z._LATTICE[z, x, y]], 1)
+		d = _len(P - q)
+		d1, d2 = np.minimum(d1, d), np.minimum(d2, np.maximum(d1, d))
+	return d1, d2
+
+
+def fbm(P, n=3):
+	return sum(noise3(P * 2.0 ** k + 7.3 * k) * 0.5 ** k for k in range(n)) / sum(0.5 ** k for k in range(n))
+
+
+NECK_A, NECK_B = (0, 1.25, 3.75), (0, 2.45, 3.55)
 
 
 def torso_w(P):
@@ -107,7 +149,7 @@ def torso_w(P):
 	wc = smoothstep(-0.3, 1.0, y)
 	mid = 1 - wh - wc
 	rib = 0.75 * smoothstep(0.5, 1.2, np.abs(x)) * smoothstep(1.5, 0.3, np.abs(y + 0.65)) * smoothstep(4.7, 3.7, z)
-	t = seg_t(P, NECK_A, NECK_B)
+	t = seg_t(P, (0, 0.8, 3.85), (0, 2.65, 3.4))
 	nk, hd = smoothstep(0.05, 0.6, t), 0.85 * smoothstep(0.5, 1.0, t)
 	wc = wc * (1 - rib)
 	return {"Hips": wh * (1 - rib), "Spine": mid * (1 - rib), "Chest": wc * (1 - nk) * (1 - hd), "Neck": wc * nk * (1 - hd), "Head": wc * hd,
@@ -132,58 +174,49 @@ class Rhino(Zone9Animal):
 		"Run": dict(duty=0.4, exc=2.1, lift=0.55, flex=60, phase={"BL": 0.0, "FR": 0.03, "BR": 0.5, "FL": 0.53}),
 		"Flee": dict(duty=0.32, exc=2.6, lift=0.7, flex=75, phase={"BL": 0.0, "BR": 0.11, "FL": 0.45, "FR": 0.57}),
 	}
-	VOXEL = 0.05
-	TRIS = 3500
+	VOXEL = 0.042
+	TRIS, MAX_TRIS = 5800, 6500
+	TEX_RES = 800
 	LO, HI = (-1.9, -4.5, -0.1), (1.9, 5.7, 5.9)
-	TOE, HEEL, SHIFT_MAX, SOLE = 0.42, -0.42, 0.3, 0.65
-	SNOUT_Y, SNOUT_MAX = 4.2, 0.4
-	EYE = dict(r=0.215, sink=0.58, origin=tuple(hp(0.05, 0.62, 0.12)), aim=(1, 0.3, 0.22), gaze=(0.8, 0.6, 0.08))
-	LID = dict(Zone9Animal.LID, close=46, low_close=10, angry=24)
-	NECK = dict(at=(0, 2.55, 3.75), axis=(0, 1, -0.06), reach=1.6)
+	TOE, HEEL, SHIFT_MAX, SOLE = 0.46, -0.42, 0.3, 0.68
+	SNOUT_Y, SNOUT_MAX = 4.1, 0.4
+	EYE = dict(r=0.115, sink=0.42, origin=tuple(hp(0.05, 1.5, -0.12)), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.06))
+	LID = dict(Zone9Animal.LID, open=34, low=-42, close=36, low_close=12, angry=22)
+	NECK = dict(at=(0, 2.25, 3.55), axis=(0, 1, -0.1), reach=1.9)
+	HEAD_LOOK = (0, 0.05, 0.0, 2.7)
 
 	# -- anatomy --
 	def sdf(self, P):
 		d = super().sdf(P)
-		m = (np.abs(d) < 0.3) & (P[:, 2] > 2.2) & (P[:, 1] < 2.3)
-		if m.any():
-			d[m] += 0.07 * fold_lines(P[m])
-		return d
-
-	def build_mesh(self):
-		"""Drops the flat flaps (two faces back to back on the same corners, which show as dark triangles) that the
-		symmetric decimation leaves on the middle line."""
-		ob = super().build_mesh()
-		bm = bmesh.new()
-		bm.from_mesh(ob.data)
-		same = {}
-		for f in bm.faces:
-			same.setdefault(frozenset(v.index for v in f.verts), []).append(f)
-		bmesh.ops.delete(bm, geom=[f for fs in same.values() if len(fs) > 1 for f in fs], context="FACES_ONLY")
-		for e in [e for e in bm.edges if not e.link_faces]:
-			bm.edges.remove(e)
-		loose = [v for v in bm.verts if not v.link_faces]
-		keep = np.array([bool(v.link_faces) for v in bm.verts])
-		bmesh.ops.delete(bm, geom=loose, context="VERTS")
-		self.kind, self.side = self.kind[keep], self.side[keep]
-		bm.verts.index_update()
-		body = [e for e in bm.edges if all(self.kind[v.index] == BODY for v in e.verts)]
-		assert not any(e.is_boundary for e in body), "the body mesh has a hole"
-		bm.to_mesh(ob.data)
-		bm.free()
-		return ob
+		m = np.nonzero(np.abs(d) < 0.2)[0]
+		if not len(m):
+			return d
+		Q, v = P[m], d[m]
+		groove, bulge = fold_field(Q)
+		v = v + groove - 0.5 * bulge
+		a, b = head_ab(Q)
+		h = (a > 1.9) & (b < 0.3)
+		if h.any():
+			q = Q[h]
+			for sx in (-1, 1):
+				v[h] = -smin(-v[h], nostril(q, sx), 0.05)
+			v[h] += 0.055 * np.exp(-((b[h] - lip_line(a[h], q[:, 0])) / 0.05) ** 2) * smoothstep(2.1, 2.35, a[h])
+		d[m] = v
+		return np.maximum(d, -P[:, 2])
 
 	def bones(self):
 		B = {
 			"Root": ((0, 0, 0), (0, 0.6, 0), None),
 			"Hips": ((0, -2.0, 3.6), (0, -0.8, 3.65), "Root"),
 			"Spine": ((0, -0.8, 3.65), (0, 0.5, 3.7), "Hips"),
-			"Chest": ((0, 0.5, 3.7), (0, 1.7, 3.8), "Spine"),
-			"Neck": ((0, 1.6, 3.8), (0, 2.45, 3.8), "Chest"),
-			"Head": ((0, 2.45, 3.8), tuple(hp(0, 1.9, 0)), "Neck"),
-			"Jaw": (tuple(hp(0, 0.5, -0.45)), tuple(hp(0, 1.9, -0.62)), "Head"),
+			"Chest": ((0, 0.5, 3.7), (0, 1.5, 3.75), "Spine"),
+			"Neck": ((0, 1.4, 3.75), (0, 2.2, 3.75), "Chest"),
+			"Head": ((0, 2.2, 3.75), tuple(hp(0, 2.6, 0)), "Neck"),
+			"Jaw": (tuple(hp(0, 0.7, -0.4)), tuple(hp(0, 2.6, -0.6)), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = (tuple(hp(sx * 0.5, 0.0, 0.5)), tuple(hp(sx * 0.72, -0.24, 1.05)), "Head")
+			a, b, _ = ear_axes(sx)
+			B["Ear" + s] = (tuple(a), tuple(b), "Head")
 			B["Flank" + s] = ((sx * 0.7, -0.65, 3.2), (sx * 1.3, -0.65, 3.2), "Spine")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
@@ -206,53 +239,62 @@ class Rhino(Zone9Animal):
 
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
-		add("barrel", ell((0, -0.7, 3.22), (1.58, 2.65, 1.62)), 0, torso_w, "torso")
-		add("hump", ell((0, 1.05, 3.95), (1.12, 1.45, 1.68)), 0.9, torso_w, "torso")
-		add("rump", ell((0, -2.3, 3.6), (1.3, 1.35, 1.4)), 0.8, torso_w, "torso")
-		add("brisket", ell((0, 1.45, 2.95), (1.15, 1.05, 1.05)), 0.6, torso_w, "torso")
-		# The shoulder and haunch plates join with a small radius, so a soft fold stays round them.
-		for s, sx in SIDES.items():
-			add("shoulder" + s, ell((sx * 0.83, 1.18, 3.2), (0.66, 0.92, 1.35), rot_x(6)), 0.3,
-				plate_w(f"LegF{s}_Upper"), "torso", 0.12)
-			add("haunch" + s, ell((sx * 0.8, -2.2, 3.05), (0.66, 1.08, 1.4), rot_x(-8)), 0.3,
-				plate_w(f"LegB{s}_Upper"), "torso", 0.12)
-		add("neck", cone(NECK_A, NECK_B, 1.24, 0.82), 0.3, torso_w, "torso")
 
-		def hadd(name, sdf, k, bones, region, tau=0.05):  # the head's parts, scaled about the poll
-			small = lambda P: POLL + (P - POLL) / HEAD
-			add(name, lambda P: sdf(small(P)) * HEAD, k, lambda P: bones(small(P)), region, tau)
+		def box(c, half, rad, rot=None):  # rounded box in head axes
+			R = HEAD_ROT if rot is None else rot
+			return lambda P: sd_roundbox((P - c) @ R, (0, 0, 0), half, rad)
+		add("barrel", ell((0, -0.75, 2.98), (1.6, 2.55, 1.56)), 0, torso_w, "torso")
+		add("back", cone((0, -2.3, 4.15), (0, 0.9, 4.05), 0.85, 0.85), 0.8, torso_w, "torso")
+		add("hump", ell((0, 1.15, 4.3), (0.84, 1.2, 1.24), rot_x(-10)), 0.7, torso_w, "torso")
+		add("rump", ell((0, -2.35, 3.75), (1.24, 1.12, 1.36)), 0.6, torso_w, "torso")
+		add("brisket", ell((0, 1.15, 2.75), (1.05, 0.95, 0.95)), 0.6, torso_w, "torso")
+		for s, sx in SIDES.items():
+			add("shoulder" + s, ell((sx * 0.86, 0.98, 3.3), (0.6, 0.86, 1.45), rot_x(8)), 0.35, plate_w(f"LegF{s}_Upper"), "torso", 0.12)
+			add("haunch" + s, ell((sx * 0.82, -2.2, 3.1), (0.68, 1.06, 1.45), rot_x(-8)), 0.35, plate_w(f"LegB{s}_Upper"), "torso", 0.12)
+			add("hip" + s, ell((sx * 0.62, -1.95, 4.55), (0.42, 0.6, 0.42)), 0.4, torso_w, "torso")
+		add("neck", cone(NECK_A, NECK_B, 1.2, 0.86), 0.45, torso_w, "torso")
+		add("throat", ell((0, 1.85, 2.85), (0.62, 0.8, 0.62), rot_x(-30)), 0.5, torso_w, "torso")
 
 		def head_w(P):
-			a, b = (P - POLL) @ FWD, (P - POLL) @ UP
-			j = smoothstep(-0.42, -0.68, b) * smoothstep(0.7, 1.2, a)
+			a, b = head_ab(P)
+			g = b - lip_line(a, P[:, 0])
+			j = smoothstep(0.03, -0.05, g) * smoothstep(1.9, 2.3, a) + smoothstep(-0.05, -0.35, g) * smoothstep(1.1, 1.9, a) * (1 - smoothstep(1.9, 2.3, a))
 			return {"Head": 1 - j, "Jaw": j}
 		H = HEAD_ROT
-		hadd("skull", ell(hp0(0, 0.35, 0.02), (0.74, 0.85, 0.66), H), 0.25, head_w, "head")
+		add("skull", ell(hp(0, 0.35, 0.0), (0.7, 0.95, 0.6), H), 0.3, head_w, "head")
+		add("crown", ell(hp(0, 0.12, 0.36), (0.55, 0.42, 0.28), H), 0.25, head_w, "head")
+		add("bridge", cone(hp(0, 0.7, -0.08), hp(0, 2.5, -0.08), 0.57, 0.47), 0.3, head_w, "head")
 		for s, sx in SIDES.items():
-			hadd("cheek" + s, ell(hp0(sx * 0.34, 0.42, -0.3), (0.4, 0.62, 0.42), H), 0.2, head_w, "head")
-		hadd("bridge", cone(hp0(0, 0.6, 0.02), hp0(0, 1.75, -0.02), 0.56, 0.46), 0.3, head_w, "head")
-		hadd("jaw", lambda P: sd_roundbox((P - hp0(0, 1.42, -0.55)) @ H, (0, 0, 0), (0.46, 0.8, 0.24), 0.22), 0.1, head_w, "jaw")
-		hadd("lips", lambda P: sd_roundbox((P - hp0(0, 1.93, -0.14)) @ H, (0, 0, 0), (0.66, 0.44, 0.42), 0.36), 0.22, head_w, "lips")
-		for name, pts, r in (("horn", HORN1, (0.38, 0.31, 0.23, 0.155, 0.075)), ("horn2", HORN2, (0.29, 0.2, 0.09))):
-			line, rad = np.array([hp0(0, *p) for p in pts]), np.array(r)
-			hadd(name, (lambda l, r: lambda P: sd_polyline(P, l, r)[0])(line, rad), 0.07, const_w(Head=1), "horn", 0.02)
+			add("cheek" + s, ell(hp(sx * 0.36, 0.82, -0.5), (0.36, 0.78, 0.52), H), 0.25, head_w, "head")
+			add("brow" + s, ell(hp(sx * 0.42, 1.42, 0.05), (0.21, 0.32, 0.14), H), 0.15, head_w, "head")
+			add("lid" + s, ell(hp(sx * 0.46, 1.48, -0.2), (0.17, 0.28, 0.17), H), 0.12, head_w, "head")
+		add("jaw", box(hp(0, 1.75, -0.62), (0.44, 1.05, 0.28), 0.22), 0.2, head_w, "jaw")
+		add("chin", box(hp(0, 2.68, -0.69), (0.54, 0.38, 0.19), 0.16), 0.15, head_w, "jaw")
+		# The square muzzle: a broad flat front, a little wider than the nose behind it.
+		add("muzzle", box(hp(0, 2.68, -0.2), (0.63, 0.5, 0.42), 0.24), 0.25, head_w, "lips")
+		add("lip", box(hp(0, 2.95, -0.35), (0.7, 0.28, 0.19), 0.15), 0.12, head_w, "lips")
+		for name, pts in (("horn", HORN1), ("horn2", HORN2)):
+			line, rad = np.array([hp(0, a, b) for a, b, _ in pts]), np.array([p[2] for p in pts])
+			add(name, (lambda l, r: lambda P: sd_polyline(P, l, r)[0])(line, rad), 0.05, const_w(Head=1), "horn", 0.02)
 		for s, sx in SIDES.items():
-			a, b = ear_line(sx, hp0)
-			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(-0.05, 0.6, seg_t(P, a, b))))(a, b, "Ear" + s)
-			hadd("stalk" + s, cone(a, a + 0.5 * (b - a), 0.17, 0.2), 0.08, w, "ear", 0.02)
-			d = (b - a) / np.linalg.norm(b - a)
-			R = np.stack([np.cross(d, ear_face(sx)), ear_face(sx), d], 1)
-			hadd("ear" + s, ell(a + 0.62 * (b - a), (0.24, 0.13, 0.36), R), 0.08, w, "ear", 0.02)
-		pts, rad = np.array([(0, *p) for p in TAIL]), np.array([0.17, 0.12, 0.1, 0.1, 0.1])
+			a, b, R = ear_axes(sx)
+			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(-0.05, 0.5, seg_t(P, a, b))))(a, b, "Ear" + s)
+			add("stalk" + s, cone(a, a + 0.45 * (b - a), 0.17, 0.17), 0.1, w, "ear", 0.02)
+
+			def trumpet(P, a=a, b=b, R=R, sx=sx):
+				d = smin(sd_ellipsoid(P, a + 0.58 * (b - a), (0.25, 0.18, 0.42), R), sd_roundcone(P, a + 0.6 * (b - a), b, 0.15, 0.05), 0.1)
+				return np.maximum(d, -ear_cup(P, sx))
+			add("ear" + s, trumpet, 0.06, w, "ear", 0.02)
+		pts, rad = np.array([(0, *p) for p in TAIL]), np.array([0.19, 0.12, 0.09, 0.08, 0.08])
 
 		def tail_w(P):
 			_, seg, t = sd_polyline(P, pts, rad)
 			s = seg + t
 			wh, c1, c2 = 0.6 * smoothstep(0.5, 0, s), smoothstep(0.7, 1.3, s), smoothstep(1.7, 2.3, s)
-			return {"Hips": wh, "Tail1": 1 - c1 - wh * (1 - c1) * 1.0, "Tail2": c1 - c2, "Tail3": c2}
+			return {"Hips": wh, "Tail1": (1 - c1) * (1 - wh), "Tail2": c1 - c2, "Tail3": c2}
 		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.12, tail_w, "tail")
-		add("tuft", ell((0, -3.97, 2.3), (0.17, 0.19, 0.4)), 0.08, const_w(Tail3=1), "tuft")
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.62, 0.45, 0.42)), ("B", BACK, "Hips", (0.68, 0.44, 0.41))):
+		add("tuft", ell((0, -3.87, 2.25), (0.1, 0.17, 0.42)), 0.06, const_w(Tail3=1), "tuft")
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.64, 0.43, 0.37)), ("B", BACK, "Hips", (0.7, 0.42, 0.36))):
 			for s, sx in SIDES.items():
 				x, n = sx * L["x"], f"Leg{fb}{s}_"
 				a, b, c = (x, *L["top"]), (x, *L["joint"]), (x, *L["foot"])
@@ -266,28 +308,58 @@ class Rhino(Zone9Animal):
 				add("lower" + fb + s, cone(b, c, r[1], r[2]), 0.08, chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.3, bottom=0.25), "leg")
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.62, 0.36, P[:, 2])))(n)
 				g = L["ground"]
-				add("foot" + fb + s, ell((x, g - 0.04, 0.22), (0.5, 0.5, 0.34)), 0.08, w, "leg")
-				for i in (-1, 0, 1):  # three round toes
-					R = rot_z(-38 * i)
-					q = np.array([x, g - 0.04, 0.17]) + R @ np.array([0, 0.43, 0])
-					add(f"toe{fb}{s}{i}", ell(q, (0.19, 0.12, 0.2), R), 0.03, w, "toe", 0.02)
+				add("foot" + fb + s, ell((x, g - 0.02, 0.2), (0.5, 0.5, 0.36)), 0.12, w, "leg")
+				for i in (-1, 0, 1):  # three broad toes, each with a nail; the middle one is the widest
+					R = rot_z(-50 * i)
+					at = lambda q, z: np.array([x, g - 0.02, z]) + R @ np.array([0, q, 0])
+					wide = 0.2 if i == 0 else 0.15
+					add(f"toe{fb}{s}{i}", ell(at(0.36, 0.2), (wide + 0.03, 0.2, 0.25), R), 0.06, w, "leg", 0.02)
+					add(f"nail{fb}{s}{i}", box(at(0.47, 0.13), (wide, 0.1, 0.15), 0.09, R), 0.02, w, "toe", 0.02)
 		return out
 
 	def uv_scale(self, c):
-		return 1.6 if c[1] > 2.6 else 1.0
+		return 1.55 if c[1] > 2.3 else 1.0
 
 	# -- hide --
-	HORN = dict(horn=rgb(226, 204, 168), horn_base=rgb(134, 104, 82))
+	HORN = dict(horn=rgb(84, 75, 66), horn_dark=rgb(52, 46, 42), horn_tip=rgb(158, 143, 122))
 	COATS = {
-		"Grey": dict(HORN, hide=rgb(156, 145, 140), back=rgb(134, 123, 119), pale=rgb(178, 168, 164), fold=rgb(98, 91, 98), lips=rgb(166, 152, 150), nail=rgb(214, 202, 186),
-			inner=rgb(204, 162, 154), tuft=rgb(72, 64, 68), iris=rgb(122, 78, 44)),
-		"White": dict(HORN, hide=rgb(208, 199, 184), back=rgb(194, 184, 169), pale=rgb(226, 218, 204), fold=rgb(156, 142, 130), lips=rgb(224, 194, 180), nail=rgb(196, 178, 158),
-			inner=rgb(242, 190, 180), tuft=rgb(158, 144, 134), iris=rgb(86, 142, 176)),
-		"Black": dict(HORN, hide=rgb(68, 68, 76), back=rgb(84, 90, 104), pale=rgb(80, 80, 92), fold=rgb(42, 42, 52), lips=rgb(92, 90, 102), nail=rgb(150, 146, 150),
-			inner=rgb(130, 104, 114), tuft=rgb(34, 33, 42), iris=rgb(222, 150, 52)),
-		"Red": dict(HORN, hide=rgb(156, 146, 142), back=rgb(136, 126, 126), pale=rgb(182, 168, 160), fold=rgb(104, 90, 90), lips=rgb(176, 142, 128), nail=rgb(206, 158, 128),
-			inner=rgb(206, 156, 144), tuft=rgb(122, 56, 38), iris=rgb(116, 74, 42), mud=rgb(188, 88, 54), mud_dark=rgb(154, 64, 40)),
+		"Grey": dict(HORN, hide=rgb(138, 126, 115), back=rgb(122, 112, 103), pale=rgb(156, 142, 128), fold=rgb(62, 55, 52), pink=rgb(156, 134, 124),
+			nail=rgb(174, 160, 138), inner=rgb(132, 106, 96), tuft=rgb(44, 39, 37), iris=rgb(74, 48, 30)),
+		"White": dict(HORN, hide=rgb(188, 178, 160), back=rgb(176, 165, 147), pale=rgb(204, 193, 175), fold=rgb(112, 98, 84), pink=rgb(202, 176, 160),
+			nail=rgb(158, 142, 120), inner=rgb(194, 156, 142), tuft=rgb(96, 84, 72), iris=rgb(86, 58, 36), horn=rgb(112, 100, 86), horn_dark=rgb(74, 65, 57)),
+		"Black": dict(HORN, hide=rgb(70, 64, 60), back=rgb(60, 56, 54), pale=rgb(84, 76, 70), fold=rgb(30, 26, 25), pink=rgb(88, 76, 71),
+			nail=rgb(106, 97, 86), inner=rgb(92, 72, 66), tuft=rgb(24, 21, 21), iris=rgb(96, 60, 32), horn=rgb(66, 59, 53), horn_dark=rgb(38, 34, 32)),
+		"Red": dict(HORN, hide=rgb(136, 121, 108), back=rgb(122, 108, 97), pale=rgb(146, 130, 118), fold=rgb(62, 50, 45), pink=rgb(154, 128, 114),
+			nail=rgb(150, 116, 92), inner=rgb(136, 104, 92), tuft=rgb(70, 40, 30), iris=rgb(74, 48, 30), mud=rgb(158, 82, 50), mud_dry=rgb(184, 114, 78), mud_dark=rgb(102, 50, 32)),
 	}
+
+	def relief(self, P, region):
+		"""Height of the hide (0 = open skin, lower = deeper), from a fine cracked net and longer wrinkles."""
+		x, y, z = P.T
+		a, b = head_ab(P)
+		on_head = smoothstep(0.1, 0.5, a) * (y > 2.0)
+		is_leg = np.isin(region, ["leg", "toe"]) * 1.0
+		W = P + 0.12 * np.stack([noise3(P * 2.6 + 3), noise3(P * 2.6 + 17), noise3(P * 2.6 + 31)], 1)  # bends every line
+		net = 0
+		for size, k in ((0.2, 0.55), (0.115, 0.5)):
+			d1, d2 = cells(W / (size * (1 - 0.3 * on_head))[:, None])
+			net = net + k * smoothstep(0.17, 0.0, d2 - d1) * (0.35 + 0.9 * noise3(P * 3.3 + 11 * k))
+		# Wrinkles are the level lines of a stretched noise: down the neck and flanks, round the legs, across the nose.
+		line = lambda Q, w: smoothstep(w, 0.0, np.abs(noise3(Q) - 0.5))
+		body = line(np.stack([x * 0.8, W[:, 1] * 3.2, W[:, 2] * 0.75], 1) + 5, 0.07)
+		neck = smoothstep(0.7, 1.7, y) * (1 - on_head)
+		flank = np.exp(-((y - 0.2) / 0.6) ** 2) + np.exp(-((y + 1.3) / 0.6) ** 2)
+		legs = line(np.stack([x * 1.1, y * 1.1, W[:, 2] * 5.0], 1) + 9, 0.09)
+		snout = line(np.stack([x * 1.2, a * 5.0, b * 1.4], 1) + 13, 0.09)
+		wr = body * smoothstep(0.35, 0.6, noise3(P * 1.7 + 90)) * np.clip(0.25 + 0.6 * neck + 0.5 * flank, 0, 1) * (1 - is_leg) * (1 - on_head)
+		wr = wr + legs * is_leg * 0.8 + snout * on_head * (0.35 + 0.4 * smoothstep(1.2, 0.7, np.abs(a - 2.1)))
+		eye = 0
+		for e in self.eyes.values():  # rings of loose skin round the eye
+			q = P - e["c"]
+			d = _len(q * np.array([1, 0.85, 1.15])) + 0.025 * noise3(P * 7)
+			for r, k in ((0.2, 0.9), (0.28, 0.8), (0.37, 0.6), (0.47, 0.35)):
+				eye = np.maximum(eye, k * smoothstep(0.03, 0.0, np.abs(d - r)) * smoothstep(0.75, 0.25, noise3(P * 5 + r * 40)))
+		return net, np.maximum(wr, eye)
 
 	def paint(self, P, N, region, variant):
 		C = self.COATS[variant]
@@ -296,93 +368,106 @@ class Rhino(Zone9Animal):
 		a, b = head_ab(P)
 		is_leg = np.isin(region, ["leg", "toe"])
 		head = np.isin(region, ["head", "lips", "jaw"])
-		torso = region == "torso"
-		soft = lambda c, r, e=0.3: smoothstep(1 + e, 1 - e, _len((P - np.array(c)) / np.array(r)))
-		col = np.tile(C["hide"], (len(P), 1))
-		col = mix(col, C["back"], 0.9 * smoothstep(3.6, 5.0, z) * smoothstep(0.0, 0.8, nz) * ~head)
-		col = mix(col, C["pale"], 0.85 * smoothstep(2.7, 1.9, z) * smoothstep(0.2, -0.6, nz) * ~is_leg)
-		col = mix(col, C["back"], 0.5 * head * smoothstep(0.1, 0.5, b))
-		col = mix(col, C["lips"], np.maximum(0.9 * (region == "lips") * smoothstep(1.65, 2.05, a), 0.7 * (region == "jaw")))
-		if "mud" in C:  # red earth up to a soft, dripping edge: higher at the shoulder and haunch, long runs between
-			# Rounded splashes of uneven height with drips of grey between; x too, so they run on round chest and rump.
-			u = y + 1.3 * x
-			lobes = np.maximum(np.sqrt(np.abs(np.sin(u * 2.0 + 0.4))) * (0.8 + 0.4 * np.sin(u * 1.1 + 1)), 0.62 * np.sqrt(np.abs(np.sin(u * 3.4 + 1.9))))
-			edge = 2.4 + 0.72 * lobes
-			m = smoothstep(edge + 0.05, edge - 0.05, z) * (torso | is_leg | (region == "tuft")) * smoothstep(2.6, 2.2, y)
-			chin = smoothstep(-0.34, -0.5, b + 0.05 * np.sin(a * 9)) * np.isin(region, ["jaw", "head"]) * smoothstep(0.3, 0.7, a)
-			m = np.maximum(m, 0.9 * chin)
-			mud = mix(np.tile(C["mud"], (len(P), 1)), C["mud_dark"], 0.75 * smoothstep(edge - 0.8, edge - 2.2, z))
-			col = mix(col, mud, 0.97 * m)
-			wet = smoothstep(0.16, 0.0, np.abs(z - edge + 0.12)) * m
-			col = mix(col, C["mud_dark"], 0.35 * wet * torso)
-		shade = 0.92 + 0.1 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
-		col = col * shade[:, None]
-		# Folds: a soft shadow along each, and wrinkles over the feet.
-		f = fold_lines(P)
-		dark = C["mud_dark"] * 0.72 if "mud" in C else C["fold"]
-		fold_col = np.where((m > 0.5)[:, None], dark, C["fold"]) if "mud" in C else C["fold"]
-		col = mix(col, fold_col, 0.62 * f * torso)
-		for h in (0.72, 0.9):
-			col = mix(col, col * 0.78, 0.7 * smoothstep(0.05, 0.015, np.abs(z - h - 0.03 * np.sin(x * 7))) * (region == "leg"))
-		# Toenails and soles.
-		col = mix(col, C["nail"], 0.95 * (region == "toe") * smoothstep(0.36, 0.3, z))
-		# Horns: dark ringed base to an ivory tip.
-		rest = np.min([p.sdf(P) for p in self.PARTS if p.name in ("skull", "bridge", "lips")], 0)
-		for k, pts, ln in (("horn", HORN1, 1.75), ("horn2", HORN2, 0.85)):
-			l = np.array([hp(0, *p) for p in pts])
-			_, seg, t = sd_polyline(P, l, np.full(len(l), 0.3), 0.6)
-			u = (seg + t) / (len(l) - 1)
-			d = next(p for p in self.PARTS if p.name == k).sdf(P)
-			mine = smoothstep(0.025, -0.025, d - rest) * (d < 0.3)
-			h = mix(np.tile(C["horn_base"], (len(P), 1)), C["horn"], smoothstep(0.1, 0.72, u))
-			h = h * (1 - 0.1 * smoothstep(0.4, 0.9, np.sin(u * ln * 20)) * smoothstep(0.7, 0.4, u))[:, None]
-			col = mix(col, h * (0.95 + 0.07 * nz)[:, None], mine)
-		# Ears: soft inside.
+		ear, horn = region == "ear", region == "horn"
+		hide = ~(horn | (region == "toe") | (region == "tuft"))
+		n = len(P)
+		col = np.tile(C["hide"], (n, 1))
+		col = mix(col, C["back"], 0.8 * smoothstep(3.4, 5.0, z) * smoothstep(0.0, 0.8, nz))
+		col = mix(col, C["pale"], 0.8 * smoothstep(2.7, 1.9, z) * smoothstep(0.2, -0.6, nz) * ~is_leg)
+		col = mix(col, C["pink"], 0.6 * (head & (a > 1.9)) * np.maximum(smoothstep(2.6, 3.05, a), smoothstep(0.14, 0.0, np.abs(b - lip_line(a, x)))))
+		tone = fbm(P * 1.1, 4) - 0.5  # weathering: warm and cool patches
+		col = col * (1 + 0.34 * tone)[:, None]
+		col = mix(col, col * np.array([1.05, 0.99, 0.93]), smoothstep(-0.1, 0.12, fbm(P * 0.8 + 21) - 0.5))
+
+		net, wr = self.relief(P, region)
+		fresh = 1.0
+		if "mud" in C:
+			# Dried red earth: a coat up the legs that breaks into patches on belly and flanks, then splashes.
+			blob, fine = fbm(P * np.array([0.85, 0.85, 1.0]) + 40, 2), fbm(P * 4.0 + 50, 3)
+			reach = 2.4 + 3.2 * (blob - 0.5) + 1.5 * (fine - 0.5) + 0.35 * np.exp(-((y - 1.0) / 0.8) ** 2)
+			m = smoothstep(-0.16, 0.16, reach - z) * (1 - 0.65 * smoothstep(1.8, 2.5, a) * head)
+			spots = smoothstep(0.62, 0.7, fbm(P * 3.1 + 60, 2)) * smoothstep(4.4, 2.6, z)
+			m = np.maximum(m, 0.85 * spots)
+			m = np.maximum(m, 0.8 * head * smoothstep(0.5, 0.62, fbm(P * 2.2 + 80, 3) + 0.25 * smoothstep(-0.3, -0.7, b)))
+			m = m * (hide | is_leg | (region == "tuft"))
+			d1, d2 = cells((P + 0.06 * noise3(P * 5)[:, None]) / 0.16)  # plates of dried mud, some fallen off
+			crack = smoothstep(0.1, 0.02, d2 - d1)
+			mud = mix(np.tile(C["mud"], (n, 1)), C["mud_dry"], smoothstep(0.35, 0.65, fbm(P * 1.7 + 70)) * smoothstep(0.4, 1.4, z))
+			mud = mix(mud, C["mud_dark"], 0.45 * smoothstep(1.0, 0.2, z))
+			mud = mix(mud, C["mud_dark"], 0.42 * crack * (0.3 + noise3(P * 2.7 + 5)))
+			col = mix(col, mud, 0.93 * m)
+			fresh = 1 - 0.5 * m
+		# The relief: dark in the cracks, a touch of light on the skin between them.
+		smooth = np.where(ear, 0.4, 1.0) * hide * fresh
+		col = mix(col, C["fold"], 0.27 * net * smooth)
+		col = mix(col, C["fold"], 0.36 * wr * np.where(ear, 0.2, 1.0) * hide)
+		col = col * (1 + 0.05 * (1 - net) * smooth * smoothstep(0.35, 0.7, noise3(P * 9)))[:, None]
+		groove, bulge = fold_field(P)
+		fold_col = C["fold"] if "mud" not in C else mix(np.tile(C["fold"], (n, 1)), C["mud_dark"], 0.7 * m)
+		col = mix(col, fold_col, 0.75 * np.clip(groove / 0.1, 0, 1) ** 1.5 * hide)
+		col = col * (1 + 0.13 * np.clip(bulge / 0.1, 0, 1) * hide)[:, None]
+
+		# Toenails: horn-grey, ridged, darker at the quick.
+		nail = C["nail"] * (0.96 + 0.12 * noise3(P * np.array([14, 14, 2.5])))[:, None]
+		nail = mix(nail, C["fold"], 0.5 * smoothstep(0.23, 0.29, z))
+		if "mud" in C:
+			nail = mix(nail, C["mud"], 0.45)
+		col = mix(col, nail, (region == "toe") * 1.0)
+		# Horns: fibres that run up them, dark and rough at the foot, worn lighter at the tip.
+		rest = np.min([p.sdf(P) for p in self.PARTS if p.name in ("skull", "bridge", "muzzle")], 0)
+		for name, pts in (("horn", HORN1), ("horn2", HORN2)):
+			l = np.array([hp(0, p[0], p[1]) for p in pts])
+			fine = np.array([[spline(v, list(enumerate(l[:, k]))) for k in range(3)] for v in np.linspace(0, len(l) - 1, 60)])
+			u = np.argmin(np.stack([_len(P - q) for q in fine], 1), 1) / 59.0
+			u = np.clip(u + np.where(u < 1, ((P - fine[np.round(u * 59).astype(int)]) @ UP) / 2.2, 0), 0, 1)
+			d = next(p for p in self.PARTS if p.name == name).sdf(P)
+			mine = smoothstep(0.02, -0.04, d - rest - 0.05 * (noise3(P * 9) - 0.5)) * (d < 0.3)
+			mid = np.stack([np.interp(u * (len(l) - 1), np.arange(len(l)), l[:, k]) for k in range(3)], 1)
+			q = P - mid
+			ang = np.arctan2(q[:, 0], q @ FWD)
+			fib = noise3(np.stack([np.cos(ang) * 6 + 30, np.sin(ang) * 6 + 30, u * 5], 1)) - 0.5
+			fib = fib + 0.7 * (noise3(np.stack([np.cos(ang) * 13 + 30, np.sin(ang) * 13 + 30, u * 9], 1)) - 0.5)
+			h = mix(np.tile(C["horn_dark"], (n, 1)), C["horn"], smoothstep(0.0, 0.4, u))
+			h = mix(h, C["horn_tip"], 0.9 * smoothstep(0.5, 1.0, u + 0.12 * fib))
+			h = h * (1 + 0.75 * fib * (1 - 0.5 * u))[:, None]
+			h = h * (1 - 0.18 * smoothstep(0.5, 0.95, np.sin(u * 34 + 3 * noise3(P * 3))) * smoothstep(0.55, 0.1, u))[:, None]
+			col = mix(col, h, mine)
+		# Ears: bare inside, a dark hairy fringe round the tip.
 		for sx in (-1, 1):
-			ea, eb = ear_line(sx)
-			q = (P - (ea + 0.64 * (eb - ea)))
-			d = (eb - ea) / np.linalg.norm(eb - ea)
-			face = ear_face(sx)
-			r = np.sqrt((q @ d / 0.27) ** 2 + (q @ np.cross(d, face) / 0.15) ** 2)
-			col = mix(col, C["inner"], smoothstep(1.1, 0.8, r) * (region == "ear") * (np.sign(x) == sx) * smoothstep(0.1, 0.4, N @ face))
-		col = mix(col, C["tuft"], (region == "tuft").astype(float) * (0.97 if "mud" not in C else 1))
-		# Nostrils and mouth.
+			ea, eb, R = ear_axes(sx)
+			t = seg_t(P, ea, eb)
+			on = ear * (np.sign(x) == sx)
+			cup = smoothstep(0.05, -0.01, ear_cup(P, sx))
+			col = mix(col, C["inner"] * (0.75 + 0.35 * smoothstep(0.2, 0.9, t))[:, None], 0.9 * cup * on)
+			fringe = smoothstep(0.72, 0.9, t + 0.12 * (noise3(P * 16) - 0.5)) * (1 - 0.6 * cup)
+			col = mix(col, C["tuft"], 0.85 * fringe * on)
+		col = mix(col, C["tuft"] * (0.8 + 0.5 * noise3(P * np.array([16, 16, 2])))[:, None], (region == "tuft") * (0.95 if "mud" not in C else 0.6))
+		# Nostrils and the closed lips.
 		for sx in (-1, 1):
-			n = self.march(hp(sx * 0.3, 1.9, 0.02), sx * np.array([0.45, 0, 0]) + 0.9 * FWD + 0.15 * UP)
-			q = P - n
-			r = np.sqrt((q @ UP / 0.075) ** 2 + ((q[:, 0] + sx * 0.5 * (q @ UP)) / 0.11) ** 2 + (q @ FWD / 0.3) ** 2)
-			col = mix(col, C["fold"] * 0.5, 0.9 * smoothstep(1.2, 0.8, r) * head)
-		mb = -0.44 + 0.2 * smoothstep(1.35, 0.85, a)  # the corner lifts into a small smile
-		mouth = smoothstep(0.045, 0.018, np.abs(b - mb)) * smoothstep(0.82, 0.95, a) * smoothstep(0.1, 0.25, ax + smoothstep(1.9, 2.1, a))
-		col = mix(col, C["fold"] * 0.55, 0.85 * mouth * head)
-		for e in self.eyes.values():  # a dark rim and one soft wrinkle under the eye
-			d = _len(P - e["c"])
-			col = mix(col, C["fold"], 0.75 * smoothstep(0.3, 0.22, d) * head)
-			low = smoothstep(0.0, -0.1, (P - e["c"]) @ e["u"])
-			col = mix(col, C["fold"], 0.45 * smoothstep(0.03, 0.01, np.abs(d - 0.36)) * low * head)
-		return col
+			d = nostril(P, sx)
+			col = mix(col, C["fold"] * 0.42, 0.95 * smoothstep(0.045, -0.005, d) * head)
+			col = col * (1 + 0.1 * np.exp(-((d - 0.1) / 0.05) ** 2) * head)[:, None]
+		gap = np.abs(b - lip_line(a, x))
+		mouth = smoothstep(0.04, 0.012, gap) * smoothstep(2.1, 2.24, a)
+		col = mix(col, C["fold"] * 0.55, 0.9 * mouth * head)
+		for e in self.eyes.values():
+			col = mix(col, C["fold"] * 0.8, 0.55 * smoothstep(0.19, 0.12, _len(P - e["c"])) * head)
+		# Light from above and shadow in every crease.
+		shade = 0.93 + 0.1 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
+		return col * (shade * (1 - 0.42 * smoothstep(0.1, 0.85, self.creases(P, N))))[:, None]
+
+	def creases(self, P, N):
+		"""occlusion(), worked out once: every variant paints the same texels."""
+		if getattr(self, "occ", None) is None or len(self.occ) != len(P):
+			self.occ = self.occlusion(P, N)
+		return self.occ
 
 	def build(self, *a, **k):
 		super().build(*a, **k)
-		print("size", [round(v, 2) for v in self.ob.dimensions])
-
-	# -- pictures --
-	def load(self, path, loc, yaw):
-		if yaw == -52:  # the lineup: turned to show the faces, moved so the last horn is in the picture
-			yaw, loc = -128, (loc[0] * 0.96 - 1.0, loc[1], loc[2])
-		return super().load(path, loc, yaw)
-
-	def sheet(self, shots, w, h, cols, out, poser):
-		def clean(clip, f):  # Squint keys only the lids: drop the pose of the clip before it
-			for ob in bpy.data.objects:
-				if ob.type == "ARMATURE":
-					for pb in ob.pose.bones:
-						pb.matrix_basis = Matrix.Identity(4)
-			poser(clip, f)
-		super().sheet(shots, w, h, cols, out, clean)
+		print("size", [round(v, 2) for v in self.ob.dimensions], "triangles", len(self.ob.data.loop_triangles))
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=34, ring=56)
+		return dict(iris=self.COATS[variant]["iris"], pupil=30, ring=62)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -418,7 +503,7 @@ class Rhino(Zone9Animal):
 			b["Hips"] = (Rz(2 * s(1, 0.05)) @ Ry(2.6 * s(1, 0.02)), v(0.05 * s(1), 0, -0.1 + 0.035 * s(2, 0.1)))
 			b["Spine"] = (Rz(-2 * s(1, 0.05)) @ Ry(-2 * s(1)), None)
 			b["Chest"] = (Rz(-2 * s(1, 0.1)) @ Ry(-2.6 * s(1, 0.27)) @ Rx(-1), v(0, 0, 0.035 * s(2, 0.35)))
-			b["Neck"] = (Rz(2.5 * s(1, 0.1)) @ Rx(-13 + 4.5 * s(2, 0.22)), None)
+			b["Neck"] = (Rz(2.5 * s(1, 0.1)) @ Rx(-5 + 4 * s(2, 0.22)), None)
 			b["Head"] = (Rz(2 * s(1, 0.05)) @ Rx(4 + 3 * s(2, 0.1)), None)
 			ears(Rx(5 * s(2, 0.0)) @ Rz(6 * s(1)))
 			ribs(0.02 * s(2))
@@ -432,7 +517,7 @@ class Rhino(Zone9Animal):
 			b["Neck"] = (Rx(-6 - 5 * c(0.3, 2)), None)
 			b["Head"] = (Rz(3 * s(1)) @ Rx(5 - 5 * c(0.36, 2)), None)
 			b["Jaw"] = (Rx(-3 + 2 * c(0.3, 2)), None)
-			ears(Rx(12 + 16 * c(0.3, 2)))
+			ears(Rx(6 + 10 * c(0.3, 2)))
 			ribs(0.03 * c(0.25, 2))
 			tail(Rx(-38 - 6 * up), Rx(-22 + 12 * c(0.35, 2)), Rx(8 + 18 * c(0.42, 2)))
 		elif clip == "Flee":
@@ -440,10 +525,10 @@ class Rhino(Zone9Animal):
 			b["Hips"] = (Rx(6.5 * c(0.3)), v(0, 0, -0.12 + 0.2 * c(0.82)))
 			b["Spine"] = (Rx(-5.5 * c(0.08)), None)
 			b["Chest"] = (Rx(-5 * c(0.12)), None)
-			b["Neck"] = (Rx(-17 + 4 * c(0.62)), None)
+			b["Neck"] = (Rx(1 + 4 * c(0.62)), None)
 			b["Head"] = (Rx(-5 + 6 * c(0.68)), None)
 			b["Jaw"] = (Rx(-5 - 3 * c(0.3)), None)
-			ears(Rx(46 + 6 * s(1)))
+			ears(Rx(15 + 5 * s(1)))
 			ribs(0.03 * c(0.3))
 			tail(Rx(-62 - 8 * c(0.3)), Rx(-20 - 10 * c(0.42)), Rx(4 - 16 * c(0.55)))
 		elif clip == "Graze":
@@ -451,9 +536,9 @@ class Rhino(Zone9Animal):
 			tug = pulse(t, 0.2, 0.06) + pulse(t, 0.45, 0.06) + pulse(t, 0.72, 0.06) + pulse(t, 0.95, 0.06)  # tears off a mouthful
 			b["Hips"] = (Rx(-2), v(0, 0, -0.04))
 			b["Spine"] = (Rx(-2), None)
-			b["Chest"] = (Rx(-4 + 0.4 * s(2)), v(0, 0.05, -0.12))
-			b["Neck"] = (Rz(5 * s(1)) @ Rx(-37 + 1 * s(2) + 2 * tug), v(0, 0.12, -0.05))
-			b["Head"] = (Rz(4 * s(1, -0.06)) @ Rx(6 + 0.8 * chew + 2.5 * tug), None)
+			b["Chest"] = (Rx(-3 + 0.4 * s(2)), v(0, 0.05, -0.1))
+			b["Neck"] = (Rz(5 * s(1)) @ Rx(-5.5 + 1 * s(2) + 2 * tug), v(0, 0.12, -0.05))
+			b["Head"] = (Rz(4 * s(1, -0.06)) @ Rx(-4 + 0.8 * chew + 2.5 * tug), None)
 			b["Jaw"] = (Rx(-5 - 5 * chew), None)
 			ears(Rz(24 * pulse(t, 0.33, 0.04)) @ Rx(-6), Rz(-24 * pulse(t, 0.83, 0.04)) @ Rx(-6))
 			ribs(0.03 * s(2))
@@ -465,10 +550,10 @@ class Rhino(Zone9Animal):
 			b["Hips"] = (Rx(q((0, 0), (5, -2), (9, 6), (13, 3), (17, -2), (20, 3), (25, 0.5), (34, 0))), v(0, 0, rise))
 			b["Spine"] = (Rx(q((0, 0), (6, 2), (12, -5), (18, 1), (24, 0), (34, 0))), None)
 			b["Chest"] = (Rx(q((0, 0), (5, -3), (12, 1), (19, -4), (25, 1), (34, 0))), None)
-			b["Neck"] = (Rx(q((0, 0), (5, -14), (11, 20), (16, 18), (20, -6), (25, 9), (34, 0))), None)
-			b["Head"] = (Rz(q((0, 0), (17, 0), (21, 9), (24.5, -9), (28, 4), (34, 0))) @ Rx(q((0, 0), (5, -8), (11, 22), (16, 20), (20.5, 2), (25, 8), (34, 0))), None)
+			b["Neck"] = (Rx(q((0, 0), (5, -8), (11, 14), (16, 13), (20, -6), (25, 9), (34, 0))), None)
+			b["Head"] = (Rz(q((0, 0), (17, 0), (21, 9), (24.5, -9), (28, 4), (34, 0))) @ Rx(q((0, 0), (5, -8), (11, 17), (16, 16), (20.5, 2), (25, 8), (34, 0))), None)
 			b["Jaw"] = (Rx(q((0, 0), (5, 0), (9, -10), (14, -11), (19, -4), (22, -9), (27, -4), (34, 0))), None)
-			ears(Rx(q((0, 0), (4, -16), (10, 34), (18, 38), (22, -14), (28, -10), (34, 0))))
+			ears(Rx(q((0, 0), (4, -16), (10, 12), (18, 14), (22, -14), (28, -10), (34, 0))))
 			ribs(q((0, 0), (5, 0.09), (10, -0.04), (18, 0.07), (24, -0.02), (34, 0)))
 			tail(Rx(q((0, 0), (6, -10), (12, -70), (18, -48), (25, -30), (34, 0))), Rx(q((0, 0), (12, -26), (18, 12), (25, -8), (34, 0))),
 				Rx(q((0, 0), (12, -10), (19, 26), (26, -4), (34, 0))))
@@ -480,10 +565,10 @@ class Rhino(Zone9Animal):
 			b["Hips"] = (Rz(5 * side) @ Ry(3 * s(1, 0.2)) @ Rx(3 - 11 * buck), v(0.1 * side, -0.28, -0.22 + 0.48 * buck))
 			b["Spine"] = (Rz(-6 * side) @ Rx(-3 + 5 * buck), None)
 			b["Chest"] = (Rz(-6 * side) @ Ry(5 * side) @ Rx(-3 + 5 * buck), v(0, 0, -0.1))
-			b["Neck"] = (Rz(-15 * side) @ Rx(-15 + 27 * toss), None)
-			b["Head"] = (Rz(-13 * s(1, -0.04)) @ Ry(17 * s(1, -0.04)) @ Rx(-10 + 26 * (0.5 - 0.5 * math.cos(TAU * 2 * (t - 0.06)))), None)
+			b["Neck"] = (Rz(-15 * side) @ Rx(-8 + 21 * toss), None)
+			b["Head"] = (Rz(-13 * s(1, -0.04)) @ Ry(17 * s(1, -0.04)) @ Rx(-9 + 21 * (0.5 - 0.5 * math.cos(TAU * 2 * (t - 0.06)))), None)
 			b["Jaw"] = (Rx(-9 - 6 * s(2, 0.1)), None)
-			ears(Rx(36 + 10 * s(2)))
+			ears(Rx(12 + 7 * s(2)))
 			ribs(0.04 * s(2))
 			tail(Rx(-30 - 24 * buck) @ Ry(18 * s(2)), Ry(24 * s(2, -0.12)) @ Rx(-10), Ry(28 * s(2, -0.24)))
 		elif clip == "Exhausted":
@@ -492,7 +577,7 @@ class Rhino(Zone9Animal):
 			b["Hips"] = (Ry(2.2 * sway) @ Rx(1), v(0.09 * sway, 0, -0.13 + 0.02 * br))
 			b["Spine"] = (Rx(-1.5 + 1.1 * br), v(0, 0, 0.03 * br))
 			b["Chest"] = (Ry(-1.2 * sway) @ Rx(-3 + 1.1 * br), v(0, 0, -0.02 + 0.04 * br))
-			b["Neck"] = (Rz(3 * s(1, -0.07)) @ Rx(-21 + 2.5 * s(4, -0.12)), None)
+			b["Neck"] = (Rz(3 * s(1, -0.07)) @ Rx(-7 + 2.5 * s(4, -0.12)), None)
 			b["Head"] = (Rz(3 * s(1, -0.14)) @ Rx(-1 + 3 * s(4, -0.2)), None)
 			b["Jaw"] = (Rx(-11 - 5 * s(4, -0.1)), None)
 			ears(Ry(-24) @ Rx(12 + 3 * br), Ry(24) @ Rx(12 + 3 * br))

@@ -123,6 +123,11 @@ Small animals are a little bigger than life so they read well in a game.
 | Llama | 4.6 at the back, 6.9 to the ear tips |
 | Ostrich | 7.8 to the top of the head, 4.4 at the back |
 | Emu | 5.4 to the top of the head |
+| Giraffe | up to 11.8 to the top of the horns |
+| Cheetah | about 4 tall, 7.3 long |
+| Rhino | 5.6 at the hump, 9.6 long |
+| Lion | 5.1 to the top of the mane, 9 long; Lioness 4.7 |
+| Elephant | 9.4 tall, 11.5 long, 6.3 wide with the ears |
 
 ## Eyelids (every species)
 

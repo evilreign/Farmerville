@@ -110,9 +110,15 @@ function AnimalIndex.group(variants: { string }, zones: { { string } }): { Speci
 		end
 		table.insert(groups[species].variants, variant)
 	end
+	-- (sorted: past a gap in the numbers a table has no order of its own)
+	local numbers: { number } = {}
+	for zone in zones do
+		table.insert(numbers, zone)
+	end
+	table.sort(numbers)
 	local position = 0
-	for zone, list in zones do
-		for _, species in list do
+	for _, zone in numbers do
+		for _, species in zones[zone] do
 			position += 1
 			local group = groups[species]
 			if group and not group.zone then
