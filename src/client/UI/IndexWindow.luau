@@ -109,7 +109,7 @@ local function facts(group: AnimalIndex.SpeciesGroup): string
 	table.insert(parts, "Speed " .. Util.round1(stats.speed))
 	table.insert(parts, "Strength " .. Util.round1(stats.strength))
 	local product = AnimalInfo.derive(group.species, 1).product
-	if product ~= AnimalInfo.PRODUCT_WIP then
+	if product then
 		table.insert(parts, "Gives " .. product)
 	end
 	return table.concat(parts, "  ·  ")

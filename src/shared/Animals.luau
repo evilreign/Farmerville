@@ -270,6 +270,62 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
 		clipIds = {},
 	},
+	-- Jungle, Zone 6 (assets/blender/zone6_common.py)
+	KomodoDragon = {
+		walkSpeed = 1.73,
+		runSpeed = 6.82,
+		fleeSpeed = 11.82,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 138, strength = 148 },
+		eyes = { left = Vector3.new(-0.382, 0.615, 0.275), right = Vector3.new(0.382, 0.615, 0.275), radius = 0.115, restLeft = Vector3.new(-0.382, 0.263, -0.62), restRight = Vector3.new(0.382, 0.263, -0.62) },
+		neck = { centre = Vector3.new(0, -0.491, -0.264), axis = Vector3.new(0, 0.948, 0.318), radius = 0.504, noose = 0.554, restCentre = Vector3.new(0, -0.255, 0.495), restAxis = Vector3.new(0, 0.301, -0.954) },
+		clipIds = {},
+	},
+	Anaconda = {
+		walkSpeed = 2.26,
+		runSpeed = 8.19,
+		fleeSpeed = 12.77,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 130, strength = 158 },
+		eyes = { left = Vector3.new(-0.404, 0.665, 0.253), right = Vector3.new(0.404, 0.665, 0.253), radius = 0.135, restLeft = Vector3.new(-0.404, 0.253, -0.665), restRight = Vector3.new(0.404, 0.253, -0.665) },
+		neck = { centre = Vector3.new(-0.002, -0.205, -0.004), axis = Vector3.new(0.018, 0.997, 0.073), radius = 0.360, noose = 0.396, restCentre = Vector3.new(-0.002, -0.004, 0.205), restAxis = Vector3.new(0.018, 0.073, -0.997) },
+		clipIds = {},
+	},
+	Gorilla = {
+		walkSpeed = 2.34,
+		runSpeed = 8.12,
+		fleeSpeed = 12.73,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 142, strength = 164 },
+		eyes = { left = Vector3.new(-0.262, 0.77, 0.085), right = Vector3.new(0.262, 0.77, 0.085), radius = 0.115, restLeft = Vector3.new(-0.262, 0.17, -0.756), restRight = Vector3.new(0.262, 0.17, -0.756) },
+		neck = { centre = Vector3.new(0, -0.226, -0.109), axis = Vector3.new(0, 0.819, 0.574), radius = 0.736, noose = 0.809, restCentre = Vector3.new(0, -0.133, 0.213), restAxis = Vector3.new(0, 0.661, -0.751) },
+		clipIds = {},
+	},
+	Jaguar = {
+		walkSpeed = 2.11,
+		runSpeed = 10.26,
+		fleeSpeed = 16.19,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 166, strength = 150 },
+		eyes = { left = Vector3.new(-0.278, 0.768, 0.238), right = Vector3.new(0.278, 0.768, 0.238), radius = 0.125, restLeft = Vector3.new(-0.278, 0.261, -0.76), restRight = Vector3.new(0.278, 0.261, -0.76) },
+		neck = { centre = Vector3.new(0, -0.29, -0.185), axis = Vector3.new(0, 0.818, 0.576), radius = 0.498, noose = 0.548, restCentre = Vector3.new(0, -0.194, 0.285), restAxis = Vector3.new(0, 0.6, -0.8) },
+		clipIds = {},
+	},
+	Tiger = {
+		walkSpeed = 2.57,
+		runSpeed = 12.51,
+		fleeSpeed = 19.75,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 168, strength = 162 },
+		eyes = { left = Vector3.new(-0.34, 0.937, 0.29), right = Vector3.new(0.34, 0.937, 0.29), radius = 0.1525, restLeft = Vector3.new(-0.34, 0.318, -0.928), restRight = Vector3.new(0.34, 0.318, -0.928) },
+		neck = { centre = Vector3.new(0, -0.355, -0.225), axis = Vector3.new(0, 0.818, 0.576), radius = 0.652, noose = 0.717, restCentre = Vector3.new(0, -0.235, 0.348), restAxis = Vector3.new(0, 0.6, -0.8) },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -283,6 +339,9 @@ Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
 	{ "Emu", "Cow", "Horse", "Ostrich", "Buffalo" },
+	{}, -- Zone 4
+	{}, -- Zone 5
+	{ "KomodoDragon", "Anaconda", "Gorilla", "Jaguar", "Tiger" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.

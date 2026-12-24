@@ -191,6 +191,56 @@ AnimalStats.SPECIES = {
 			tagline = "Hop, hop, hop away",
 		},
 	},
+	KomodoDragon = {
+		cinematic = {
+			displayName = "Wild Komodo Dragon",
+			dustColor = Color3.fromRGB(150, 132, 98),
+			buck = 0.6,
+			weave = 0.45,
+			chaseSpeedScale = 1.0,
+			tagline = "The last of the dragons",
+		},
+	},
+	Anaconda = {
+		cinematic = {
+			displayName = "Wild Anaconda",
+			dustColor = Color3.fromRGB(132, 126, 88),
+			buck = 0.7,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "All squeeze, no legs",
+		},
+	},
+	Gorilla = {
+		cinematic = {
+			displayName = "Wild Gorilla",
+			dustColor = Color3.fromRGB(150, 128, 96),
+			buck = 0.9,
+			weave = 0.35,
+			chaseSpeedScale = 1.0,
+			tagline = "King of the jungle gym",
+		},
+	},
+	Jaguar = {
+		cinematic = {
+			displayName = "Wild Jaguar",
+			dustColor = Color3.fromRGB(164, 140, 100),
+			buck = 0.9,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "You won't hear it coming",
+		},
+	},
+	Tiger = {
+		cinematic = {
+			displayName = "Wild Tiger",
+			dustColor = Color3.fromRGB(170, 142, 100),
+			buck = 1.0,
+			weave = 0.55,
+			chaseSpeedScale = 1.0,
+			tagline = "Lord of the Sunken Temple",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).
@@ -198,6 +248,7 @@ AnimalStats.VARIANTS = {
 	Cow_Highland = { cinematic = { displayName = "Wild Highland Cow" } },
 	Cow_Bull = { cinematic = { displayName = "Wild Bull", tagline = "Horns first, questions later", buck = 1.0 } },
 	Pig_Hog = { cinematic = { displayName = "Wild Hog", tagline = "Tusks and temper", buck = 0.9 } },
+	Gorilla_Silverback = { cinematic = { displayName = "Wild Silverback", tagline = "The boss of the jungle" } },
 } :: { [string]: any }
 
 local FALLBACK = {
