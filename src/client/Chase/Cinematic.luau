@@ -66,7 +66,7 @@ local TUNING = {
 	fovRange = { 12, 110 },
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the grass and props in their view instead
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 2.5 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -348,6 +348,7 @@ type Ctx = {
 	gap: number,
 	aspect: number,
 	gaugeTop: number, -- top of the tug gauge in screen units (-1 bottom .. 1 top)
+	lowClear: number, -- how low a low shot may go over the ground here (higher over Terrain grass)
 	camPos: Vector3,
 	progress: number, -- finale presses 0..1
 	rt: number, -- real seconds since the shot started
@@ -494,6 +495,14 @@ local function twoShotPoints(c: Ctx): { Vector3 }
 	return { pTop, c.feet, aTop, c.aEyes.Position - UP * (c.aFace.Y * 0.6), c.ac + UP * (c.H * 0.45), atY(c.ac, c.feet.Y) }
 end
 
+-- Where the chase cams aim at the animal: its middle, but never so high that
+-- the player runs off the bottom of the frame (a giant's middle is far above
+-- them).
+local function chaseAim(c: Ctx, up: number): Vector3
+	local y = math.min(c.ac.Y + c.H * up, c.feet.Y + 3 + c.dist * 0.3)
+	return atY(c.ac, y)
+end
+
 -- Wide, low side-on two-shot: player and animal at opposite edges, the
 -- ground and sky between them. Creeps in slowly.
 SHOTS.standoffWide = {
@@ -534,7 +543,7 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 	local d = faceDistance(size, angle, c.aspect) * lerp(1, k.pushIn, smoothstep(t / k.push))
 	local centre = face.Position
 	local pos = centre + dir * d
-	local minY = groundY + TUNING.collision.lowClearance + 0.05
+	local minY = groundY + c.lowClear + 0.05
 	if pos.Y < minY then
 		local up = minY - centre.Y
 		local dist = math.max(d, up * 1.05)
@@ -703,7 +712,7 @@ SHOTS.launchHeels = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.launchHeels
 		local pos = c.feet - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		return out(pos, c.ac + UP * 0.2, k.fov, c.ac, c.p, 1, 0.25, c.dist * 0.6 + 3)
+		return out(pos, chaseAim(c, 0) + UP * 0.2, k.fov, c.ac, c.p, 1, 0.25, c.dist * 0.6 + 3)
 	end,
 }
 
@@ -719,13 +728,14 @@ SHOTS.launchFront = {
 
 -- Chase ------------------------------------------------------------------------------
 
+
 -- Low heel cam: skims the ground behind the player, animal ahead.
 SHOTS.heels = {
 	phase = "chase",
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.heels
 		local pos = c.feet - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		local look = c.ac + UP * (c.H * 0.1) + c.fwd * 2
+		local look = chaseAim(c, 0.1) + c.fwd * 2
 		return out(pos, look, k.fov, c.ac, c.p, 1, 0.25, math.clamp(c.dist * 0.6 + 3, 5, 25))
 	end,
 }
@@ -757,7 +767,7 @@ SHOTS.shoulder = {
 	fn = function(c: Ctx, _t: number, m: Mem): Out
 		local k = S.shoulder
 		local pos = c.p - c.fwd * k.back + c.right * side(m) * k.side + UP * k.height
-		return out(pos, c.ac + UP * (c.H * 0.05), k.fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
+		return out(pos, chaseAim(c, 0.05), k.fov, c.ac, c.p, 0.8, 0.3, math.clamp(c.dist * 0.5 + 3, 4, 20))
 	end,
 }
 
@@ -1001,9 +1011,18 @@ SHOTS.tugShoulder = {
 		look -= UP * ((pos - look).Magnitude * TUG_LIFT)
 		if isGiant(c) then
 			-- Low behind the player, looking up the rope at the giant.
+			-- Low behind the player, looking up the rope at the giant's face:
+			-- the one tug shot that shows the giant's head.
 			local playerH = c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y
 			pos = atY(pos, c.feet.Y + playerH * 0.45)
-			look = atY(c.p + axis * 8, c.feet.Y + playerH * 0.75)
+			local pTop = c.pEyes.Position + UP * (c.pFace.Y * 0.6)
+			local aFace = c.aEyes.Position
+			look = pTop:Lerp(aFace, 0.55)
+			local e2 = smootherstep(math.min(t / 1.2, 1))
+			local fov2 = lerp(k.fov[1], k.fov[2], e2)
+			local pts = { pTop, pTop - UP * (c.pFace.Y * 1.2), aFace + UP * (c.aFace.Y * 0.6), aFace - UP * (c.aFace.Y * 0.6) }
+			pos, fov2 = fitPoints(pos, look, fov2, c.aspect, pts, c.gaugeTop + 0.04, 0.9, 0.92, 78, true)
+			return out(pos, look, fov2, c.ac, c.p, 0, 0.3, math.clamp(c.dist * 0.6 + 3, 4, 60), s * math.rad(4))
 		end
 		local e = smootherstep(math.min(t / 1.2, 1))
 		local fov = lerp(k.fov[1], k.fov[2], e)
@@ -1419,6 +1438,14 @@ function Cinematic.new(scene: Types.Scene): Cine
 			end
 		end
 	end
+	-- The face centre in the Head bone's frame, from the rest-pose offset (in
+	-- the model's axes), so it holds whichever way the importer turned the bone.
+	-- Bone.WorldCFrame is the rest pose (no animation).
+	local faceLocal = Vector3.zero
+	if faceData and animalHead then
+		local rest = animalHead.WorldCFrame
+		faceLocal = rest:PointToObjectSpace(rest.Position + scene.animal:GetPivot():VectorToWorldSpace(faceData.rest * animalScale))
+	end
 	local animalFace = if faceData
 		then faceData.size * animalScale
 		else Vector3.new(math.min(size.X, size.Z) * 0.35, size.Y * 0.3, math.min(size.X, size.Z) * 0.4)
@@ -1472,7 +1499,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local at: Vector3
 		if animalHead and faceData then
 			-- Follows the head as the Idle clip moves it.
-			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(faceData.centre * animalScale)
+			at = animalHead.TransformedWorldCFrame:PointToWorldSpace(faceLocal)
 		elseif animalHead then
 			-- The Head bone sits at the throat latch: the face is ahead and above.
 			at = animalHead.TransformedWorldCFrame.Position + look * (H * 0.1) + UP * (H * 0.03)
@@ -1480,6 +1507,30 @@ function Cinematic.new(scene: Types.Scene): Cine
 			at = scene.animalCF.Position + look * (math.max(size.Z, 1) * 0.45) + UP * (H * 0.8)
 		end
 		return CFrame.lookAt(at, at + look)
+	end
+
+	-- Terrain grass (Decoration) can't be hidden from a script: over it, low
+	-- shots stay above the blades. Checked under the player and the animal
+	-- every half second.
+	local lowClearT, lowClearV = -1, TUNING.collision.lowClearance
+	local function lowClear(p: Vector3, a: Vector3): number
+		local now = os.clock()
+		if now - lowClearT < 0.5 then
+			return lowClearV
+		end
+		lowClearT = now
+		local terrain = workspace.Terrain
+		local grassy = false
+		if terrain.Decoration then
+			for _, at in { p, a } do
+				local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -40, 0), params)
+				if hit and hit.Instance == terrain and (hit.Material == Enum.Material.Grass or hit.Material == Enum.Material.LeafyGrass) then
+					grassy = true
+				end
+			end
+		end
+		lowClearV = if grassy then TUNING.collision.grassClearance else TUNING.collision.lowClearance
+		return lowClearV
 	end
 
 	local function buildCtx(dt: number): Ctx
@@ -1494,12 +1545,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 			speed = 0
 		end
 		local desired = if speed > 3 then flat(v, fwd) else flat(a - p, fwd)
-		local before = fwd
-		if fwd:Dot(desired) < -0.95 then
-			-- Turned right round: a straight lerp would pass through zero
-			-- and never get there.
+		if fwd:Dot(desired) < 0 then
+			-- Turned more than a right angle (the run starting away from where
+			-- the player faced): snap round. A lerp from near-opposite crawls
+			-- for half a second, with every shot built on it facing backwards.
 			fwd = desired
 		end
+		local before = fwd
 		fwd = flat(dampV(fwd, desired, TUNING.fwdEase, dt), desired)
 		-- Bank into turns.
 		if dt > 0 then
@@ -1531,6 +1583,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			gap = scene.gap,
 			aspect = if view.Y > 0 then view.X / view.Y else 16 / 9,
 			gaugeTop = gaugeTop(view),
+			lowClear = lowClear(p, a),
 			camPos = camPos,
 			progress = progress,
 			rt = activeRT,
@@ -1962,7 +2015,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local pos = b.cf.Position + b.cf.LookVector * dolly.value
 		local wanted = pos
 		local low = active ~= nil and active.low == true
-		pos = resolveCollision(b.anchor, pos, dt, if low then TUNING.collision.lowClearance else TUNING.collision.groundClearance)
+		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
 		if low then
 			hideScenery(pos, b.focus, fov, c.aspect)
 		else

@@ -18,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RopeMesh = {}
 
-local THICK = 0.2 -- rope diameter (studs)
+local THICK = 0.2 -- rope diameter (studs); rope:setThickness changes it per rope
 local PIECE = 0.6 -- length of one rope piece along the path
 local LAY_TURNS = math.rad(480) -- strand turn per stud (matches the Blender piece)
 local COLORS = { Color3.fromRGB(176, 134, 82), Color3.fromRGB(150, 110, 64), Color3.fromRGB(190, 150, 98) }
@@ -128,11 +128,13 @@ end
 export type Rope = {
 	setPath: (self: Rope, points: { Vector3 }) -> (),
 	setVisible: (self: Rope, on: boolean) -> (),
+	setThickness: (self: Rope, d: number) -> (),
 	destroy: (self: Rope) -> (),
 }
 
 function RopeMesh.rope(parent: Instance): Rope
 	local tpl = template("Lasso_Rope")
+	local thick = THICK
 	local folder = Instance.new("Folder")
 	folder.Name = "LassoRope"
 	folder.Parent = parent
@@ -188,7 +190,7 @@ function RopeMesh.rope(parent: Instance): Rope
 			if tpl then
 				local p = parts[1]
 				-- A stretched piece keeps its twist pattern, so copies still meet.
-				p.Size = Vector3.new(THICK, THICK, len + 0.01)
+				p.Size = Vector3.new(thick, thick, len + 0.01)
 				table.insert(moveParts, p)
 				table.insert(moveCFs, cf)
 				p.Transparency = if visible then 0 else 1
@@ -196,8 +198,8 @@ function RopeMesh.rope(parent: Instance): Rope
 				local roll = along * LAY_TURNS
 				for s, strand in parts do
 					local th = roll + (s - 1) * math.pi * 2 / 3
-					local off = Vector3.new(math.cos(th), math.sin(th), 0) * THICK * 0.24
-					strand.Size = Vector3.new(len + 0.03, THICK * 0.55, THICK * 0.55)
+					local off = Vector3.new(math.cos(th), math.sin(th), 0) * thick * 0.24
+					strand.Size = Vector3.new(len + 0.03, thick * 0.55, thick * 0.55)
 					table.insert(moveParts, strand)
 					-- Cylinders run along X: turn them onto the rope's Z.
 					table.insert(moveCFs, cf * CFrame.new(off) * CFrame.Angles(0, math.rad(90), 0))
@@ -213,6 +215,11 @@ function RopeMesh.rope(parent: Instance): Rope
 			end
 		end
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
+	-- Thinner rope for a small animal (a chicken's noose is a few tenths of a stud).
+	function self:setThickness(d: number)
+		thick = d
 	end
 
 	function self:setVisible(on: boolean)
@@ -235,6 +242,7 @@ end
 export type Loop = {
 	place: (self: Loop, centre: Vector3, normal: Vector3, toward: Vector3, radius: number) -> Vector3,
 	setVisible: (self: Loop, on: boolean) -> (),
+	setThickness: (self: Loop, d: number) -> (),
 	destroy: (self: Loop) -> (),
 }
 
@@ -259,6 +267,15 @@ function RopeMesh.loop(parent: Instance): Loop
 
 	local self = {} :: Loop
 	local visible = true
+	local thick = THICK
+
+	-- The ring's rope (when it is drawn from rope pieces), like Rope:setThickness.
+	function self:setThickness(d: number)
+		thick = d
+		if ring then
+			ring:setThickness(d)
+		end
+	end
 	local big = false -- drawn as a rope ring (past LOOP_MAX_SCALE)
 
 	-- The ring lies in the plane facing `normal`; its honda and tail point at
@@ -279,7 +296,9 @@ function RopeMesh.loop(parent: Instance): Loop
 		if m and big then
 			m.Transparency = 1
 			if not ring then
-				ring = RopeMesh.rope(parent)
+				local made = RopeMesh.rope(parent)
+				made:setThickness(thick)
+				ring = made
 			end
 			local r = ring :: Rope
 			r:setVisible(visible)
