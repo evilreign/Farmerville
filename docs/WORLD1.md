@@ -11,9 +11,13 @@ where the wild animals live. Wild animals don't appear in the farm world.
 - **Valley**: one long valley about 160 studs wide, open to the sky, with cliffs and wooded
   hills on both sides: three zones of meadow, then three of jungle. It narrows to a gate
   with a barrier in front of each zone.
-- **Tunnels**: 29 in the valley walls, two looks in the meadow and two in the jungle. Animals walk out of the dark every 5 to
-  16 seconds until a zone has 16. One that has been there for 4 to 8 minutes with nobody
-  near it strolls back into a tunnel, so new ones keep coming. Players can't go in.
+- **Tunnels**: 29 in the valley walls, two looks in the meadow and two in the jungle. Animals
+  walk out of the dark every 5 to 16 seconds until a zone has 16. One that has been there for
+  4 to 8 minutes walks back into a tunnel and despawns once it is out of sight, so new ones
+  keep coming. It can be chased until it reaches the opening. An animal too big for the
+  opening fades as it goes through. Players can't go in. The admin panel's **Clear spawned
+  animals** sends its animals out the same way; pressing it again removes any that are still
+  walking.
 
 | Zone | Length | Look | Animals, weakest first (`Animals.ZONES`) |
 |---|---|---|---|

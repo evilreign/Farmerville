@@ -19,9 +19,11 @@
 --
 -- Animals: at most MAX_ANIMALS live in each zone, of the species that
 -- Animals.ZONES gives it, the weakest in Zone 1. A zone it has no species for
--- (the jungle, for now) stays empty. New ones walk out of a tunnel at random intervals. One that has been there a good while, with
--- nobody near it, strolls back into a tunnel, so there is always someone new
--- on the way. Animals spawned by other code (the admin panel) aren't counted.
+-- (the jungle, for now) stays empty. New ones walk out of a tunnel at random
+-- intervals. One that has been there a good while walks back into a tunnel and
+-- only then despawns, so there is always someone new on the way. It can still
+-- be chased on its way there. Animals spawned by other code (the admin panel)
+-- aren't counted, but they leave the same way.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -45,14 +47,16 @@ World1Service.MAX_ANIMALS = 16 -- in each zone
 local START_ANIMALS = 9 -- in each zone, already grazing when the server starts
 local SPAWN_EVERY = NumberRange.new(5, 16) -- seconds between animals coming out
 local STAY = NumberRange.new(240, 480) -- seconds before one thinks of leaving
-local SHY_DISTANCE = 60 -- it only leaves with no player this close
+local TRY_AGAIN = NumberRange.new(30, 60) -- seconds, if it was stopped on its way out
+local COMPANY = 22 -- it doesn't set off with a player this close, who may be after it
 local ROAM = 36 -- how far it wanders round its spot
 local LONGEST_WALK_OUT = 11 -- seconds; slower animals trot out instead
+local LONGEST_WALK_HOME = 40 -- the same for the way back to a tunnel
 
 -- How often the species of a zone turn up, from its weakest to its strongest.
 local WEIGHTS = { 10, 9, 7, 5, 3 }
 
-type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean }
+type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean, leaving: boolean, tries: number }
 local residents: { Resident } = {}
 local rngRest = Random.new()
 local lastTunnel: { [number]: number } = {}
@@ -208,7 +212,7 @@ local function roamSpot(rng: Random, zone: number, z: number?, reach: number): V
 end
 
 local function moveIn(model: Model, zone: number, rng: Random): Resident
-	local r: Resident = { model = model, zone = zone, leaveAt = os.clock() + rng:NextNumber(STAY.Min, STAY.Max), busy = false, resting = false }
+	local r: Resident = { model = model, zone = zone, leaveAt = os.clock() + rng:NextNumber(STAY.Min, STAY.Max), busy = false, resting = false, leaving = false, tries = 0 }
 	table.insert(residents, r)
 	return r
 end
@@ -247,8 +251,7 @@ local function comeOut(zone: number, rng: Random)
 		return
 	end
 	-- Start far enough back that its nose isn't through the black yet.
-	local body = AnimalNav.body(model)
-	local start = tunnel.void - tunnel.inward * (body.side + body.spine + 1)
+	local start = Animals.enterPortal(model, tunnel.void, tunnel.inward)
 	model:PivotTo(CFrame.lookAt(start, start + tunnel.inward))
 	local resident = moveIn(model, zone, rng)
 	resident.busy = true
@@ -256,6 +259,7 @@ local function comeOut(zone: number, rng: Random)
 		-- It can't be chased until it is out in the open.
 		task.wait(march(model, tunnel.front) + 0.1)
 		if model.Parent then
+			Animals.leavePortal(model)
 			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90), ROAM)
 		end
 		resident.busy = false
@@ -272,43 +276,105 @@ local function playerNear(position: Vector3, distance: number): boolean
 	return false
 end
 
--- Strolls to the nearest tunnel and disappears into the dark. A player who
--- comes close, or a chase, changes its mind.
-local function goHome(resident: Resident, rng: Random)
-	local model = resident.model
-	local here = Animals.currentCFrame(model).Position
-	local tunnels = tunnelsOf(resident.zone)
-	local tunnel, best = tunnels[1], math.huge
+-- The nearest tunnel an animal can get to: one of the zone it is in, since the
+-- barriers are between the others.
+local function nearestTunnel(from: Vector3, fallback: number?): Layout.Tunnel?
+	local zone = Layout.zoneAt(from)
+	local tunnels = tunnelsOf(if zone and zone > 0 then zone else fallback or 0)
+	local tunnel: Layout.Tunnel? = nil
+	local best = math.huge
 	for _, t in tunnels do
-		local d = (t.front - here).Magnitude
+		local d = (t.front - from).Magnitude
 		if d < best then
 			tunnel, best = t, d
 		end
 	end
-	resident.leaveAt = os.clock() + rng:NextNumber(STAY.Min, STAY.Max) -- if this doesn't work out
-	ChaseService.roam(model, tunnel.front, 7)
-	local giveUp = os.clock() + 120
-	while os.clock() < giveUp do
-		task.wait(1)
+	return tunnel
+end
+
+-- Walks to the tunnel, into the dark, and only then leaves the world. It can
+-- be chased until it is in front of the opening. False when it didn't leave:
+-- somebody chased it, or it couldn't get there. `goingIn` is called when it
+-- can no longer be stopped.
+local function leaveBy(model: Model, tunnel: Layout.Tunnel, hurry: boolean, goingIn: (() -> ())?): boolean
+	local species = model:GetAttribute("Species") :: string
+	local size = Animals.sizeOf(model)
+	local distance = (Animals.currentCFrame(model).Position - tunnel.front).Magnitude
+	local run = hurry or distance / Animals.speed(species, "Walk", size) > LONGEST_WALK_HOME
+	local gait: "Walk" | "Run" = if run then "Run" else "Walk"
+	ChaseService.travel(model, tunnel.front, gait)
+	-- Twice the time the straight way takes, for walking round things.
+	local giveUp = os.clock() + 30 + 2 * distance / Animals.speed(species, gait, size)
+	while true do
+		task.wait(0.5)
 		if not model.Parent or model:GetAttribute("ChasedBy") or not CollectionService:HasTag(model, ChaseService.TAG) then
-			return -- somebody else is looking after it now
+			return false -- somebody else is looking after it now
 		end
-		here = Animals.currentCFrame(model).Position
-		if playerNear(here, SHY_DISTANCE * 0.6) then
+		local here = Animals.currentCFrame(model).Position
+		if (Vector3.new(here.X, 0, here.Z) - Vector3.new(tunnel.front.X, 0, tunnel.front.Z)).Magnitude < 2 then
 			break
-		end
-		if (here - tunnel.front).Magnitude < 12 then
-			resident.busy = true
-			ChaseService.hold(model)
-			-- First in line with the opening, then straight in.
-			task.wait(march(model, tunnel.front) + 0.1)
-			task.wait(march(model, tunnel.hidden) + 0.1)
-			ChaseService.remove(model)
-			resident.busy = false
-			return
+		elseif os.clock() > giveUp then
+			return false
 		end
 	end
-	ChaseService.roam(model, roamSpot(rng, resident.zone, Layout.toLocal(here).Z, 60), ROAM)
+	if goingIn then
+		goingIn()
+	end
+	ChaseService.hold(model)
+	local inside = Animals.enterPortal(model, tunnel.void, tunnel.inward)
+	task.wait((if hurry then Animals.moveTo(model, inside, "Run") else march(model, inside)) + 0.1)
+	ChaseService.remove(model)
+	return true
+end
+
+-- A resident has had enough of the meadow.
+local function goHome(resident: Resident, rng: Random)
+	local model = resident.model
+	local tunnel = nearestTunnel(Animals.currentCFrame(model).Position, resident.zone)
+	if not tunnel then
+		resident.leaveAt = os.clock() + STAY.Min
+		return
+	end
+	if resident.tries > 1 then
+		-- It keeps failing, so there may be no way through for one this big: try another.
+		local tunnels = tunnelsOf(tunnel.zone)
+		tunnel = tunnels[rng:NextInteger(1, #tunnels)]
+	end
+	resident.tries += 1
+	resident.leaving = true
+	local left = leaveBy(model, tunnel, false, function()
+		resident.busy = true
+	end)
+	resident.busy = false
+	resident.leaving = false
+	if left then
+		return
+	end
+	resident.leaveAt = os.clock() + rng:NextNumber(TRY_AGAIN.Min, TRY_AGAIN.Max)
+	if model.Parent and not model:GetAttribute("ChasedBy") and CollectionService:HasTag(model, ChaseService.TAG) then
+		ChaseService.hold(model) -- stop here, not at the end of the leg it is on
+		local z = Layout.toLocal(model:GetPivot().Position).Z
+		ChaseService.roam(model, roamSpot(rng, resident.zone, z, 60), ROAM)
+	end
+end
+
+-- ChaseService.sendHome: a spawned animal runs home. If it can't get there it
+-- stays, and the admin panel's next clear takes it.
+local function sendHome(model: Model): boolean
+	local at = Animals.currentCFrame(model).Position
+	local tunnel = if Layout.contains(at) then nearestTunnel(at) else nil
+	if not tunnel then
+		return false
+	end
+	task.spawn(function()
+		if not leaveBy(model, tunnel, true) then
+			if model.Parent and not model:GetAttribute("ChasedBy") and CollectionService:HasTag(model, ChaseService.TAG) then
+				ChaseService.hold(model)
+				ChaseService.roam(model, model:GetPivot().Position, ROAM)
+			end
+		end
+	end)
+	return true
 end
 
 -- Nobody within sight of a zone: its animals stand still and nothing comes or
@@ -407,6 +473,7 @@ function World1Service.start()
 		warn("[Farmerville] World 1: no animals in ReplicatedStorage.Assets.Animals, so none will come out of the tunnels (see docs/ANIMALS.md).")
 		return
 	end
+	ChaseService.sendHome = sendHome
 	for _, zone in Layout.ZONES do
 		local rng = Random.new()
 		populate(zone.id, rng)
@@ -432,8 +499,8 @@ function World1Service.start()
 						comeOut(zone.id, rng)
 					end
 					for _, r in residents do
-						if r.zone == zone.id and not r.busy and os.clock() > r.leaveAt and not r.model:GetAttribute("ChasedBy") and not r.model:GetAttribute("LedBy") then
-							if not playerNear(Animals.currentCFrame(r.model).Position, SHY_DISTANCE) then
+						if r.zone == zone.id and not r.busy and not r.leaving and not r.resting and os.clock() > r.leaveAt and not r.model:GetAttribute("ChasedBy") and not r.model:GetAttribute("LedBy") then
+							if not playerNear(Animals.currentCFrame(r.model).Position, COMPANY) then
 								task.spawn(goHome, r, rng)
 								break -- one at a time
 							end
