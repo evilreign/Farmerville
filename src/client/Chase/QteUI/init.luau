@@ -10,6 +10,7 @@
 --   ui:finale(presses, window, onPress, onDone)  -- "HOLD ON!" + Space presses before the fuse burns out
 --   ui:result(success, profile, size?)  -- "SUCCESS! You have wrangled a ..." sign with its size / "IT GOT AWAY..." (~2.5 s)
 --   ui:hint(text?)  -- small wooden plaque at the bottom (nil hides)
+--   ui:mashSoon()   -- the plaque warns that mashing starts in a moment (for this input)
 --   ui:tugStart({ timeLimit, onHeave, onBrace? })  -- rope tug-of-war gauge + input (Space heaves, A/D brace)
 --   ui:tugUpdate(x, tension, timeLeft)  -- every frame: knot 0 (reeled in) .. 1 (escapes), strain 0..1
 --   ui:tugBrace(dir, window, onResult)  -- "IT'S BOLTING LEFT!" prompt; onResult(hit) (one at a time)
@@ -75,6 +76,7 @@ export type Ui = {
 	) -> (),
 	result: (self: Ui, success: boolean, profile: AnimalStats.Profile, size: number?) -> (),
 	hint: (self: Ui, text: string?) -> (),
+	mashSoon: (self: Ui) -> (),
 	tugStart: (self: Ui, opts: TugOpts) -> (),
 	tugUpdate: (self: Ui, x: number, tension: number, timeLeft: number) -> (),
 	tugBrace: (self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ()) -> (),
@@ -730,6 +732,23 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				end
 			end)
 		end
+	end
+
+	-- A beat before the tug: what to press, for this input, so the mashing
+	-- doesn't come as a surprise. One plaque, gone when the tug starts.
+	local function mashSoon(self: Ui)
+		local text = if mode == "touch" then "Get ready: tap HAUL fast!"
+			elseif mode == "gamepad" then "Get ready to mash A!"
+			else "Get ready to mash SPACE!"
+		hint(self, text)
+		task.delay(0.25, function()
+			if hintBox.Visible and hintText.Text == string.upper(text) then
+				tween(hintScale, 0.12, { Scale = 1.12 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+				task.delay(0.12, function()
+					tween(hintScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end)
+			end
+		end)
 	end
 
 	---------------------------------------------------------------- title: WANTED poster
@@ -2739,6 +2758,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		finale = finale,
 		result = result,
 		hint = hint,
+		mashSoon = mashSoon,
 		tugStart = tugStart,
 		tugUpdate = tugUpdate,
 		tugBrace = tugBrace,
