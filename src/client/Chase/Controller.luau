@@ -46,10 +46,13 @@ local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
 local AnimationLibrary = require(script.Parent.AnimationLibrary)
 local Lasso = require(script.Parent.Lasso)
+local RopeMesh = require(script.Parent.RopeMesh)
 local Squint = require(script.Parent.Squint)
 local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
+local Notifications = require(script.Parent.Parent.UI.Notifications)
+local State = require(script.Parent.Parent.State)
 
 local Controller = {}
 
@@ -71,6 +74,17 @@ local LUNGE_TIME = 0.55 -- seconds a lunge's bolt lasts (it then settles back)
 local inCinematic = false -- a chase cinematic is on screen
 local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
+local homeAfterNaming = false -- one of them was walked back on the lasso
+
+-- Back from the wild with an animal: on to the farm, where it will live.
+local function goHome()
+	if not State.current.plotId or player:GetAttribute("InMinigame") then
+		return
+	end
+	if Net.call("TeleportHome", {}).ok then
+		Notifications.show("Welcome home! Your new animal is in your inventory.", "success")
+	end
+end
 
 -- Opens the naming screen for each claimed animal in turn, never over a
 -- chase cinematic or another naming screen.
@@ -85,13 +99,26 @@ local function openNextName()
 				task.wait(0.25)
 			end
 			NamingScreen.open(table.remove(pendingNames, 1))
-			task.wait(0.25)
+			while NamingScreen.isOpen() do
+				task.wait(0.1)
+			end
 		end
 		namingQueued = false
+		if homeAfterNaming then
+			homeAfterNaming = false
+			goHome()
+		end
 	end)
 end
 local localCooldown: { [Model]: number } = {}
 local started = false
+
+-- The stream of the chased animal to the server (see ChaseService.onSync).
+local function syncRemote(): UnreliableRemoteEvent?
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local r = remotes and remotes:FindFirstChild("ChaseSync")
+	return if r and r:IsA("UnreliableRemoteEvent") then r else nil
+end
 
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
@@ -292,14 +319,17 @@ local function run(animal: Model, info: { [string]: any })
 	end)
 	-- The lasso: drawn by Lasso, timed by the Chase_Lasso clip's markers.
 	local lasso: Lasso.Lasso? = nil
+	local lassoState: string? = nil -- for watchers (ChaseSync): swing, throw, tight
 	onMarker("Chase_Lasso", "LassoSwing", function()
 		if lasso then
+			lassoState = "swing"
 			lasso:swing()
 			cine:event("lassoSwing")
 		end
 	end)
 	onMarker("Chase_Lasso", "LassoThrow", function()
 		if lasso then
+			lassoState = "throw"
 			lasso:throw()
 			cine:event("lassoThrow")
 		end
@@ -307,6 +337,7 @@ local function run(animal: Model, info: { [string]: any })
 	local onTight: (() -> ())? = nil -- set below: starts the tug
 	onMarker("Chase_Lasso", "LassoTight", function()
 		if lasso then
+			lassoState = "tight"
 			lasso:tight()
 			cine:event("lassoTight")
 		end
@@ -341,6 +372,8 @@ local function run(animal: Model, info: { [string]: any })
 	local throwAt = 0
 	local animalS = 0 -- distance along the path
 	local animalV = 0
+	local SYNC_EVERY = 0.12
+	local syncT, syncPos = 0, animalStart.Position
 	local playerS = -halfLen - Config.FAR_GAP * 0.5
 	local playerV = 0
 	local launched = false
@@ -407,6 +440,7 @@ local function run(animal: Model, info: { [string]: any })
 			cine:event("success")
 		else
 			-- The noose slips off (or never cinched).
+			lassoState = nil
 			if lasso then
 				lasso:destroy()
 				lasso = nil
@@ -446,6 +480,7 @@ local function run(animal: Model, info: { [string]: any })
 			return
 		end
 		tugFromAnimal = scene.animalCF
+		ui:hint(nil)
 		setPhase("tug")
 		tugT = 0
 		ropeLen = math.max(ropeAt(tugX), (flat(scene.animalCF.Position - scene.playerCF.Position)).Magnitude)
@@ -482,8 +517,9 @@ local function run(animal: Model, info: { [string]: any })
 		end
 		setPhase("throw")
 		throwAt = 0
-		ui:hint(nil)
-		lasso = Lasso.new(character, animal, workspace)
+		-- The tug starts as the noose cinches: say what to press first.
+		ui:mashSoon()
+		lasso = Lasso.new(character, animal, workspace, RopeMesh.tierOf(player))
 		if tracks.Chase_Lasso then
 			play("Chase_Lasso", 0.2, 1, Config.THROW_FROM)
 		else
@@ -629,7 +665,10 @@ local function run(animal: Model, info: { [string]: any })
 	end)
 
 	-- The animal: its clip and rate each frame (AnimalAnimator poses the bones).
-	AnimalAnimator.setOverride(animal, function(_dt: number)
+	-- Download the clips the chase will want while the standoff plays.
+	pcall(AnimalAnimator.preload, animal, { "Startle", "Flee", "Walk", "Struggle", "Exhausted", "Squint" })
+	local animalClip = "Idle" -- what the override last played, for watchers
+	local function animalPose(): (string, number)
 		local ts = scene.timeScale
 		if not introFlags.bolt then
 			-- Stares the player down in the standoff. From its close-up it
@@ -664,6 +703,11 @@ local function run(animal: Model, info: { [string]: any })
 		end
 		local flee = Animals.speed(profile.species, "Flee", animalScale)
 		return "Flee", math.clamp(animalV / flee, minRate, MAX_ANIMAL_CLIP_RATE) * ts
+	end
+	AnimalAnimator.setOverride(animal, function(_dt: number)
+		local clip, rate = animalPose()
+		animalClip = clip
+		return clip, rate
 	end)
 
 	-- Frame step ---------------------------------------------------------------
@@ -787,7 +831,12 @@ local function run(animal: Model, info: { [string]: any })
 
 		-- Chase: the sprint closes in, then the throw.
 		if phase == "chase" then
-			scene.gap = 0.75 - 0.4 * smooth(phaseTime / Config.CHASE_RUN)
+			-- How close the sprint gets shows how you match up: a much faster
+			-- player ends up at its heels, a barely faster one hangs back
+			-- (everyone watching sees the same gap).
+			local edge = clamp01((chase.speedRatio - Config.GAP_RATIO[1]) / (Config.GAP_RATIO[2] - Config.GAP_RATIO[1]))
+			local endGap = Config.GAP_END[1] + (Config.GAP_END[2] - Config.GAP_END[1]) * edge
+			scene.gap = 0.75 + (endGap - 0.75) * smooth(phaseTime / Config.CHASE_RUN)
 			if phaseTime >= Config.CHASE_RUN then
 				startThrow()
 			end
@@ -974,6 +1023,27 @@ local function run(animal: Model, info: { [string]: any })
 		root.CFrame = pcf
 		root.AssemblyLinearVelocity = pdir * (if launched then playerV else 0)
 
+		-- Everyone else sees the animal where this client has it (the
+		-- server's animal follows), so the gap they see is the real one.
+		syncT += dtReal
+		if syncT >= SYNC_EVERY and introFlags.bolt then
+			local moved = (acf.Position - syncPos).Magnitude / syncT
+			syncT = 0
+			syncPos = acf.Position
+			local remote = syncRemote()
+			if remote then
+				remote:FireServer({
+					token = token,
+					pos = acf.Position,
+					look = acf.LookVector,
+					speed = if phase == "chase" or phase == "throw" or phase == "fail" then math.max(animalV, moved) else moved,
+					clip = animalClip,
+					s = animalS,
+					lasso = lassoState or "none",
+				})
+			end
+		end
+
 		scene.playerCF = pcf
 		scene.animalCF = acf
 		scene.velocity = adir * animalV
@@ -1130,7 +1200,7 @@ local function askAbout(animal: Model?, reach: number?)
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ChasePrompt"
-	prompt.ObjectText = string.format("Uses your Zone %d trip", player:GetAttribute("TripZone") :: number)
+	prompt.ObjectText = string.format("You have a ticket up to Zone %d", player:GetAttribute("TripZone") :: number)
 	prompt.ActionText = "Chase " .. AnimalInfo.speciesName(Animals.speciesOf(variant))
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
@@ -1204,8 +1274,11 @@ function Controller.start()
 	started = true
 	LeadRopes.start()
 	local claimed = Net.AnimalClaimed :: any
-	claimed:Connect(function(record)
+	claimed:Connect(function(record, broughtBack)
 		table.insert(pendingNames, record)
+		if broughtBack then
+			homeAfterNaming = true
+		end
 		openNextName()
 	end)
 	task.spawn(function()

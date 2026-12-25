@@ -138,12 +138,12 @@ local AnimationInfo: { [string]: Info } = {
 		note = "Kicks off the animal, superhero landing (knee and fist down, Cheer on impact), head snaps up, rises to hands on hips.",
 	},
 	Chase_Lasso = {
-		length = 2.42,
+		length = 2.72,
 		looped = false,
 		priority = "Action4",
-		markers = {{ name = "LassoSwing", time = 0.4 }, { name = "LassoThrow", time = 1.22 }, { name = "LassoTight", time = 1.66 }},
+		markers = {{ name = "LassoSwing", time = 0.4 }, { name = "LassoThrow", time = 1.5 }, { name = "LassoTight", time = 1.96 }},
 		joints = { "LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" },
-		note = "After the win: steps into a braced stance, twirls the lasso overhead (LassoSwing), winds up and throws it at the animal's neck in front (LassoThrow at release), yanks it tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.",
+		note = "After the win: steps into a braced stance, coil in the left hand in front of the chest, raises the right hand over the head and turns the loop 2 3/8 times counter-clockwise, speeding up (LassoSwing), winds back behind the head and whips the arm forward over the right shoulder (LassoThrow at release), follows through pointing at the animal while the rope pays out, grabs the rope and yanks it tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.",
 	},
 	Chase_Fail = {
 		length = 2.7,

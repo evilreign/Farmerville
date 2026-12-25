@@ -205,6 +205,8 @@ local TUNING = {
 		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
+		-- angle: off the line to the animal, towards the camera's side; above: the loop's top over the eyes
+		lassoSwing = { angle = math.rad(62), dist = { 8.5, 7 }, height = 1.6, above = 4.0, fov = 46, time = 1.0 },
 		tugShoulder = { back = 5.5, side = 3.2, height = 1.2, fov = { 56, 50 } }, -- height above the player's head
 		tugFace = { ahead = 3, side = 3, height = 2.6, fov = { 50, 42 } },
 		successCrane = { speed = 0.15, radius = { 0.7, 1.35 }, height = { 4.6, 8 }, fov = { 44, 54 } },
@@ -370,6 +372,7 @@ type Ctx = {
 	aFace: Vector3, -- ...and the animal's
 	aEyePts: { Vector3 }, -- the animal's eye centres (world, empty if unknown)
 	aEyeRadius: number,
+	standH: number, -- how tall the player stands
 	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
@@ -979,6 +982,33 @@ SHOTS.heroRise = {
 	end,
 }
 
+-- The swing: close on the player from low in front and to the side, the
+-- coil hand, the arm and the loop circling over the head filling the frame
+-- (the wide shot left the player a sixth of the picture). Cuts to lassoWide
+-- on the release, so the flight is seen whole.
+SHOTS.lassoSwing = {
+	phase = "throw",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.lassoSwing
+		local toA = flat(c.ac - c.p, c.fwd)
+		if type(m.sside) ~= "number" then
+			local across = toA:Cross(UP)
+			m.sside = if (c.camPos - c.p):Dot(across) >= 0 then 1 else -1
+		end
+		local s = m.sside :: number
+		local dir = CFrame.fromAxisAngle(UP, -s * k.angle):VectorToWorldSpace(toA)
+		local head = c.pEyes.Position
+		local top = head + UP * k.above
+		local waist = c.p - UP * 0.4
+		local look = waist:Lerp(top, 0.55)
+		local e = smootherstep(math.min(t / k.time, 1))
+		local pos = atY(c.p + dir * lerp(k.dist[1], k.dist[2], e), c.feet.Y + k.height)
+		local fov
+		pos, fov = fitPoints(pos, look, k.fov, c.aspect, { top, waist, head, c.p + dir:Cross(UP) * 1.5 }, -0.9, 0.9, 0.9, 62, false)
+		return out(pos, look, fov, head, head, 0, 0.35, 3)
+	end,
+}
+
 -- The lasso: a side-on two-shot from a little above, wide enough for the
 -- player, the rope and the whole animal. It takes the side the camera is on.
 SHOTS.lassoWide = {
@@ -1010,11 +1040,13 @@ SHOTS.lassoWide = {
 -- A giant towers over the player (this many times their height or more):
 -- framing all of it would leave the player a speck, so the tug shots keep the
 -- player big and let the giant run out of the top of the frame.
-local GIANT = 2.5
+local GIANT = 2.2
 
 local function isGiant(c: Ctx): boolean
-	local playerH = math.max(c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y, 2)
-	return c.H > playerH * GIANT
+	-- The standing height, not where the head is now: the tug pose bobs, and
+	-- an elephant sat right on the limit, so the shot flicked between its two
+	-- framings (10 to 30 studs apart) several times a second.
+	return c.H > c.standH * GIANT
 end
 
 -- What every tug shot keeps clear of the tug gauge: the player's head and
@@ -1650,6 +1682,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aFace = animalFace,
 			aEyePts = animalEyePoints(),
 			aEyeRadius = eyeRadius,
+			standH = groundOffset(scene) + scene.root.Size.Y,
 			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,
@@ -2106,10 +2139,12 @@ function Cinematic.new(scene: Types.Scene): Cine
 				crashZoom(Z.cheer)
 				slowMo(SM.cheer)
 			elseif name == "lassoSwing" then
-				if activeName ~= "lassoWide" then
-					setShot("lassoWide", B.success)
+				if activeName ~= "lassoSwing" then
+					setShot("lassoSwing", B.success)
 				end
 			elseif name == "lassoThrow" then
+				-- The release: out to the two-shot to see it fly.
+				setShot("lassoWide", 0)
 				addTrauma(T.cheer * 0.5)
 				kick(fovPunch, P.fail * 0.5)
 			elseif name == "lassoTight" then

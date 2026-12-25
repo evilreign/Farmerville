@@ -14,6 +14,7 @@ local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local WaterService = require(script.Parent.WaterService)
+local WornGearService = require(script.Parent.WornGearService)
 
 local UpgradeService = {}
 
@@ -46,6 +47,8 @@ local function buy(player: any, payload: any): any
 		data.upgrades[line.id] = nextTier
 		if line.id == "well" then
 			WaterService.refreshWell(player)
+		elseif line.shop == "training" then
+			WornGearService.refresh(player)
 		end
 	end
 	return { ok = true, tier = nextTier } -- Net saves and pushes the new state

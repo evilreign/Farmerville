@@ -1759,8 +1759,9 @@ def verify(sp, paths):
 		if abs(minz) > 0.02:
 			errors.append(f"{name}: rest min z {minz:.3f}")
 		kb = os.path.getsize(path) / 1024
-		if kb > 1536:
-			errors.append(f"{name}: {kb:.0f} KB > 1.5 MB")
+		limit = getattr(sp, "MAX_KB", 1536)
+		if kb > limit:
+			errors.append(f"{name}: {kb:.0f} KB > {limit}")
 		lo_t, hi_t = sp.TRIS_RANGE
 		if not lo_t <= tris <= hi_t:
 			errors.append(f"{name}: {tris} triangles (want {lo_t}..{hi_t})")

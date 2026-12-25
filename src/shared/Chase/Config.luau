@@ -76,8 +76,12 @@ Config.PERFECT_FRACTION = 0.45
 
 -- Distance to the animal during the chase, in studs from the player's root to
 -- the animal's tail end. gap 0 = CLOSE_GAP, gap 1 = FAR_GAP.
-Config.CLOSE_GAP = 2.5
-Config.FAR_GAP = 16
+Config.CLOSE_GAP = 1.5
+Config.FAR_GAP = 10
+-- Where the sprint ends (gap) by speed ratio: GAP_END[1] at GAP_RATIO[1] or
+-- slower, GAP_END[2] at GAP_RATIO[2] or faster (about 7.5 to 1.9 studs).
+Config.GAP_RATIO = { 0.8, 1.8 }
+Config.GAP_END = { 0.7, 0.05 }
 
 -- Finale: press Space PRESSES times inside the timing window.
 Config.FINALE_PRESSES = 20

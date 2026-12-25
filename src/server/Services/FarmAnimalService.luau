@@ -608,6 +608,21 @@ local function bodyOf(rec: any): AnimalNav.Body?
 	return bodies[key]
 end
 
+-- The space the animals in a pen take up, in the barn on one of its floors.
+local function spaceUsed(player: any, key: string, up: boolean?): number
+	local used = 0
+	for _, a in farms[player] do
+		if a.alive and (up == nil or a.up == up) then
+			local p = positionOf(a)
+			local pen = PlotService.penAt(player, p.X, p.Y)
+			if pen and pen.key == key then
+				used += a.info.space
+			end
+		end
+	end
+	return used
+end
+
 -- Why an animal can't stand at a plot-local spot: the whole sentence, and a few
 -- words for the placing bar. Nil when it can.
 type Refusal = { error: string, short: string }
@@ -633,23 +648,29 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 		return no("That's right on the fence. Pick a spot inside it.", "Too close to the fence")
 	end
 	if pen then
-		local used = 0
-		for _, other in farms[player] do
-			if other.alive then
-				local q = positionOf(other)
-				local theirs = PlotService.penAt(player, q.X, q.Y)
-				if theirs and theirs.key == pen.key then
-					used += other.info.space
-				end
-			end
-		end
-		local free = math.max(0, Progression.areaToUnits(pen.area) - used)
 		local need = infoOf(rec).space
-		if need > free + 0.05 then
-			return no(
-				string.format("%s needs %.4g Sq Ft, and %s has %.4g Sq Ft left.", rec.name, need, if indoors then "your barn" else "this pen", free),
-				string.format("Not enough room: %.4g Sq Ft left", free)
-			)
+		if indoors and here then
+			-- Every floor has its own space. In a farm saved before that, a floor
+			-- can hold more: those animals stay, and it takes no more until there
+			-- is room again.
+			local each = Progression.areaToUnits(BarnPen.floorArea(here.tier))
+			local free = math.max(0, each - spaceUsed(player, pen.key, up))
+			if need > free + 0.05 then
+				local otherFits = need <= each - spaceUsed(player, pen.key, not up) + 0.05
+				local hint = if not otherFits then "" elseif up then " Try the ground floor." else " Try the loft."
+				return no(
+					string.format("%s needs %.4g Sq Ft, and the barn's %s has %.4g Sq Ft left.%s", rec.name, need, if up then "loft" else "ground floor", free, hint),
+					string.format("%s: only %.4g Sq Ft left.%s", if up then "Loft" else "Ground floor", free, hint)
+				)
+			end
+		else
+			local free = math.max(0, Progression.areaToUnits(pen.area) - spaceUsed(player, pen.key))
+			if need > free + 0.05 then
+				return no(
+					string.format("%s needs %.4g Sq Ft, and this pen has %.4g Sq Ft left.", rec.name, need, free),
+					string.format("Not enough room: %.4g Sq Ft left", free)
+				)
+			end
 		end
 	end
 	local body = bodyOf(rec)

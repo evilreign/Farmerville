@@ -207,8 +207,9 @@ local function farmView(win, parent: Instance)
 	})
 	C.label({ Name = "SpaceTitle", Text = "Room for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
 	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, RichText = true, TextColor3 = Colors.text, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
-	local nextSpace = C.statRow(nowBox, "After upgrade", 4)
-	local barnSize = C.statRow(nowBox, "Barn size", 5)
+	local floorSpace = C.statRow(nowBox, "Each floor", 4)
+	local nextSpace = C.statRow(nowBox, "After upgrade", 5)
+	local barnSize = C.statRow(nowBox, "Barn size", 6)
 
 	local divider = C.divider({ LayoutOrder = 4 })
 	divider.Parent = barn
@@ -293,6 +294,7 @@ local function farmView(win, parent: Instance)
 		barnName.Text = string.format("Tier %d: %s", barnTier.tier, barnTier.name)
 		barnSize.Text = Util.feet(barnTier.width, barnTier.depth)
 		barnSpace.Text = Util.round1(space) .. "<font size=\"22\"> Sq Ft</font>"
+		floorSpace.Text = Util.sqFt(Progression.areaToUnits(BarnPen.floorArea(barnTier)))
 		nextSpace.Text = "-"
 
 		local shownTier = if nextBarn then nextBarn.tier else barnTier.tier

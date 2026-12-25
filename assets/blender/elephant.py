@@ -5,15 +5,16 @@
 The biggest animal of the savannah, with the real one's landmarks: a saddle back, highest over the shoulders and rising
 again to the hips, a sloping rump, a heavy belly, a domed head with sunken temples, brow ridges and cheekbones, ears shaped like
 the African continent, tusks out of lip sheaths, a ringed trunk with two finger tips, and pillar legs on cushion feet.
-An adult bull: 8.9 studs at the shoulder, 9.2 at the crown and 12.5 from the tusks to the tail. The wrinkles are painted from a height field
+An adult bull, modelled 8.9 studs at the shoulder, 9.2 at the crown and 12.5 from the tusks to the tail; the files are
+1.3 times that (GROW: 11.6, 12.0 and 16.3), and so are the speeds below. The wrinkles are painted from a height field
 (skin_height) as small lights and shadows. Extra bones: Jaw, Trunk1 to Trunk4 (a chain under Head) and EarL2, EarR2
 (the outer half of each ear).
 
-Clips (24 fps): Idle 72 (ears fanning, trunk swaying), Walk 36 (the lateral four-beat amble), Run 20 and
+Clips (24 fps): Idle 72 (ears fanning, trunk swaying), Walk 48 (one foot at a time: hind, then the front of the same side; steady_legs.py), Run 20 and
 Flee 16 (faster ambles: a foot is always down, the body rolls; Flee charges with the ears wide and the trunk up),
 Graze 120 (the trunk curls round the grass and lifts it to the mouth), Startle 36 (a small rear and a trumpet),
 Struggle 30 (swinging the head, stamping, tugging back), Exhausted 72 (the trunk limp on the ground), Squint 48.
-Ground speeds in studs a second: Walk 2.95, Run 8.46, Flee 13.50.
+Ground speeds in studs a second: Walk 2.70, Run 10.86, Flee 17.16.
 """
 
 from __future__ import annotations
@@ -30,8 +31,11 @@ from bpy_extras.mesh_utils import mesh_linked_uv_islands
 from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zone6_common import (BODY, EYE, OUT_ANIMALS, OUT_PREV, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, capsule_player, chain_w, const_w,  # noqa: E402
+import zone6_common as Z  # noqa: E402
+from zone6_common import (BODY, EYE, OUT_ANIMALS, OUT_PREV, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, chain_w, const_w,  # noqa: E402
 	main, mix, noise3, pulse, render, render_setup, rgb, rot_x, sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smoothstep, spline)
+from grown import Grown  # noqa: E402
+from steady_legs import SteadyLegs  # noqa: E402
 from zone9_common import Zone9Animal  # noqa: E402
 
 LEG_X = 1.3
@@ -191,14 +195,20 @@ def torso_w(P):
 	return w
 
 
-class Elephant(Zone9Animal):
+class Elephant(Grown, SteadyLegs, Zone9Animal):
+	GROW = 1.3  # as tall as still fits under the first barn's ceiling
 	SPECIES = "Elephant"
 	VARIANTS = ["Grey", "Brown", "White", "Red"]
-	CLIPS = {"Idle": 72, "Walk": 36, "Run": 20, "Graze": 120, "Startle": 36, "Flee": 16, "Struggle": 30, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 48, "Run": 20, "Graze": 120, "Startle": 36, "Flee": 16, "Struggle": 30, "Exhausted": 72}
+	# A real elephant's walk: hind foot, then the front foot of the same side, then the other side. One foot moves at a
+	# time, and each is down before the next lifts. The legs stay near-straight pillars.
 	GAITS = {
-		"Walk": dict(duty=0.7, exc=3.1, lift=0.5, flex=26, phase={"BL": 0.0, "FL": 0.22, "BR": 0.5, "FR": 0.72}),
-		"Run": dict(duty=0.56, exc=3.95, lift=0.75, flex=36, phase={"BL": 0.0, "FL": 0.2, "BR": 0.5, "FR": 0.7}),
-		"Flee": dict(duty=0.5, exc=4.5, lift=0.95, flex=44, phase={"BL": 0.0, "FL": 0.18, "BR": 0.5, "FR": 0.68}),
+		"Walk": dict(duty=0.77, exc=3.2, lift=(0.17, 0.16), flex=(8, 8), off=(7, 11), land=2, swing=(0.22, 0.1), hike=(0.19, 0.08),
+			phase={"BL": 0.0, "FL": 0.24, "BR": 0.5, "FR": 0.74}),
+		"Run": dict(duty=0.56, exc=3.9, lift=(0.28, 0.26), flex=(14, 14), off=(10, 16), land=3, swing=(0.26, 0.12), hike=(0.18, 0.1),
+			phase={"BL": 0.0, "FL": 0.22, "BR": 0.5, "FR": 0.72}),
+		"Flee": dict(duty=0.5, exc=4.4, lift=(0.34, 0.34), flex=(18, 18), off=(10, 18), land=3, swing=(0.28, 0.14), hike=(0.2, 0.12),
+			phase={"BL": 0.0, "FL": 0.2, "BR": 0.5, "FR": 0.7}),
 	}
 	VOXEL = 0.055
 	TRIS = 5160
@@ -211,6 +221,7 @@ class Elephant(Zone9Animal):
 	NECK = dict(at=(0, 2.7, 7.6), axis=(0, 0.97, 0.25), reach=2.6)
 	LID = dict(Zone9Animal.LID, angry=20, open=42, close=48, low=-46, low_close=14)
 	SNOUT_Y, SNOUT_MAX = 5.8, 0.3
+	ROLL_TOE = 0.86
 	START_AIR = 0
 	HEAD_LOOK = (0, 0.1, -0.7, 5.6)
 
@@ -842,7 +853,7 @@ class Elephant(Zone9Animal):
 		super().previews()
 		render_setup((900, 500), 12)
 		self.load(os.path.join(OUT_ANIMALS, f"{self.SPECIES}_{self.VARIANTS[0]}.glb"), (0, 0, 0), 0)
-		capsule_player(0.0, self.HI[1] + 0.9)
+		Z.capsule_player(0.0, self.HI[1] + 0.9)
 		camera((24, 1.2, 5.5), (0, 1.2, 4.5), lens=40)
 		render(os.path.join(OUT_PREV, "elephant_scale.png"))
 
@@ -879,19 +890,21 @@ class Elephant(Zone9Animal):
 			trunk(Ry(6 * s(1, -0.1)) @ Rx(2 * s(2)), Ry(8 * s(1, -0.2)) @ Rx(3 * s(2, -0.1)), Ry(10 * s(1, -0.3)) @ Rx(-4 + 5 * s(2, -0.2)), Ry(9 * s(1, -0.4)) @ Rx(8 + 14 * s(2, -0.3)))
 			tail(Ry(6 * s(2, 0.1)), Ry(9 * s(2, -0.02)), Ry(13 * s(2, -0.14)))
 		elif clip == "Walk":
-			b["Hips"] = (Rz(2.5 * s(1, 0.05)) @ Ry(2.4 * s(1, 0.0)), v(0.1 * s(1, 0.9), 0, -0.13 + 0.05 * s(2, 0.05)))
-			b["Spine"] = (Rz(-2 * s(1, 0.05)) @ Ry(-1.6 * s(1, 0.95)), None)
-			b["Chest"] = (Rz(-2.2 * s(1, 0.0)) @ Ry(-2.4 * s(1, 0.8)) @ Rx(0.6 * s(2, 0.3)), v(0, 0, 0.03 * s(2, 0.3)))
-			b["Neck"] = (Rz(1.8 * s(1, 0.0)) @ Rx(-2 + 2.2 * s(2, 0.05)), None)
-			b["Head"] = (Rz(1.5 * s(1, 0.9)) @ Ry(1.6 * s(1, 0.8)) @ Rx(1.5 * s(2, 0.95)), None)
+			# Each end turns with the foot it is setting down, and the weight leans away from the side whose legs are swinging.
+			c = lambda ph, n=1: math.cos(TAU * n * (t - ph))
+			b["Hips"] = (Rz(-2 * c(0.0)) @ Ry(-1.0 * c(0.9)), v(0.09 * c(0.05), 0, -0.05 + 0.02 * c(0.14, 2)))
+			b["Spine"] = (Rz(c(0.0) - c(0.24)) @ Ry(0.5 * c(0.9)), None)
+			b["Chest"] = (Rz(c(0.0) - c(0.24)) @ Ry(0.5 * c(0.9) - 0.8 * c(0.13)), v(0, 0, 0.02 * c(0.38, 2)))
+			b["Neck"] = (Rz(1.5 * c(0.24)) @ Rx(-1.5 - 1.2 * c(0.32, 2)), None)
+			b["Head"] = (Rz(0.5 * c(0.24)) @ Ry(1.0 * c(0.2)) @ Rx(0.5 - 1.0 * c(0.36, 2)), None)
 			ears(3 + 6 * s(2, 0.05), tip=6 * s(2, -0.1))
 			trunk(Ry(6 * s(1, -0.05)) @ Rx(3 * s(2, 0.0)), Ry(8 * s(1, -0.15)) @ Rx(4 * s(2, -0.1)), Ry(9 * s(1, -0.25)) @ Rx(-3 + 6 * s(2, -0.2)), Ry(9 * s(1, -0.35)) @ Rx(12 + 8 * s(2, -0.3)))
 			tail(Ry(8 * s(1, 0.2)), Ry(10 * s(1, 0.08)), Ry(13 * s(1, -0.04)))
 		elif clip in ("Run", "Flee"):
 			A = 1.25 if clip == "Flee" else 1.0
-			b["Hips"] = (Rz(4 * A * s(1, 0.05)) @ Ry(4.5 * A * s(1, 0.02)) @ Rx(1.5 * s(2, 0.3)), v(0.16 * s(1, 0.9), 0, -0.28 + 0.12 * A * s(2, 0.05)))
-			b["Spine"] = (Rz(-3 * A * s(1, 0.05)) @ Ry(-3.5 * A * s(1, 0.95)), None)
-			b["Chest"] = (Rz(-3.5 * A * s(1, 0.0)) @ Ry(-4 * A * s(1, 0.8)) @ Rx(1.6 * s(2, 0.3)), v(0, 0, 0.05 * s(2, 0.3)))
+			b["Hips"] = (Rz(4 * A * s(1, 0.05)) @ Ry(3 * A * s(1, 0.02)) @ Rx(0.6 * s(2, 0.3)), v(0.16 * s(1, 0.9), 0, -0.07 + 0.05 * A * s(2, 0.05)))
+			b["Spine"] = (Rz(-3 * A * s(1, 0.05)) @ Ry(-2.2 * A * s(1, 0.95)), None)
+			b["Chest"] = (Rz(-3.5 * A * s(1, 0.0)) @ Ry(-2.4 * A * s(1, 0.8)) @ Rx(0.6 * s(2, 0.3)), v(0, 0, 0.05 * s(2, 0.3)))
 			if clip == "Run":
 				b["Neck"] = (Rz(3 * s(1, 0.0)) @ Rx(3 * s(2, 0.05)), None)
 				b["Head"] = (Rz(2.5 * s(1, 0.9)) @ Ry(3 * s(1, 0.8)) @ Rx(4 + 2.5 * s(2, 0.95)), None)

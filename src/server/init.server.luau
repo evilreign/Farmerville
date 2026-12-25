@@ -72,6 +72,7 @@ local TravelService = require(Services.TravelService)
 local TicketService = require(Services.TicketService)
 local World1Service = require(Services.World1Service)
 local UpgradeService = require(Services.UpgradeService)
+local WornGearService = require(Services.WornGearService)
 local TrainingService = require(Services.TrainingService)
 
 PlayerData.start()
@@ -114,6 +115,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	LevelService.load(player)
+	WornGearService.load(player)
 	GoodsService.load(player)
 	OrderService.load(player)
 	PlotService.claim(player)
