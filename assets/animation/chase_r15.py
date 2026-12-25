@@ -1200,51 +1200,65 @@ def lasso_heel_z(z, pitch):
 
 
 def clip_lasso():
-    # Rope coil held in the left hand at the left hip.
-    coil = P(lua=(-6, 0, -16), lla=(50, 0, 0), lh=(0, 0, 10))
+    # Rope coil held in the left hand in front of the chest (the right hand's
+    # rope runs out of it).
+    coil = P(lua=(30, 0, -10), lla=(80, 0, 0), lh=(0, 0, 10))
 
     def coiled(p):
-        return arm_ik(p, "L", (-1.45, -0.3, 0.15), (-1.05, -0.95, -0.35))
+        return arm_ik(p, "L", (-1.25, -0.45, -0.2), (-0.45, -0.05, -0.85))
 
-    def twirl(ry, ut_ry=0.0, ty=-0.35):
-        # right arm straight up, forearm bent across: twisting the upper arm
-        # about its length sweeps the hand in a flat circle over the head
-        up = merge(coil, P(ut=(4, ut_ry, 0), hd=(12, -ut_ry * 1.6, 0),
-                           rua=(170, ry, -10), rla=(45, 0, 0), rh=(0, 0, -20)))
-        return coiled(lasso_legs(up, ty=ty, lean=2))
+    # The twirl: right arm reaching straight up past the head, forearm bent a
+    # little. rua's rz tilts the arm inside its own twist, so turning ry swings
+    # the whole arm round a cone and the hand rides a wide flat circle over the
+    # head (about 0.75 studs round, just above the crown; the torso leans
+    # left a little to lift the right shoulder). ry COUNTS DOWN:
+    # counter-clockwise seen from above, the way a right-handed roper turns
+    # the loop (back, right, front, left); 135 = hand in front.
+    def twirl(ry, ty=-0.35, cock=0.0):
+        s = math.sin(math.radians(ry))
+        up = merge(coil, P(ut=(4 + 4 * cock, 6 * s - 10 * cock, 8), hd=(18 - 6 * cock, -6 * s, -6),
+                           rua=(168 + 18 * cock, ry, -38), rla=(28 + 22 * cock, 0, 0), rh=(0, 0, -25)))
+        return coiled(lasso_legs(up, ty=ty, lean=2 + 6 * cock, tz=0.12 * cock))
 
     start = stand(lua=(0, 0, -4), rua=(0, 0, 4))
     lift = merge(stand(lt=(0, 0, 0, 0, -0.12, 0), lua=(10, 0, -10), lla=(30, 0, 0),
                        rua=(30, 0, 14), rla=(40, 0, 0)),
                  P(lul=(50, 0, -12), lll=(-70, 0, 0), lf=(-10, 0, 12)))
     lift = ik_leg(lift, "L", -0.45, 0.45, -8)
-    brace = lasso_legs(merge(coil, P(ut=(-4, 8, 0), hd=(2, -10, 0),
-                                     rua=(70, 0, 30), rla=(70, 0, 0))), ty=-0.5, lean=-4)
-    raise_ = twirl(-90, -8, ty=-0.34)
-    # Two flat circles, one key per quarter turn (LINEAR = constant speed).
-    # ry keeps counting up (0, 90 .. 720) so every quarter turn is +90: Roblox
-    # takes the shortest way between keys, and the Euler numbers say the same.
+    brace = coiled(lasso_legs(merge(coil, P(ut=(-4, 8, 0), hd=(2, -10, 0),
+                                            rua=(110, 0, 20), rla=(60, 0, 0))), ty=-0.5, lean=-4))
+    ry0 = 135
+    raise_ = twirl(ry0 + 45, ty=-0.34)
+    # 2 3/8 turns, one key per eighth of a turn (LINEAR, so the hand moves at
+    # an even speed through each eighth), each eighth a little quicker than
+    # the last: the loop builds speed. ry keeps counting (135, 90 .. -720) so
+    # every step is -45 and the arm goes the way the numbers say.
     circle = []
-    t, dt = 0.40, 0.075
-    for i in range(9):
-        ry = i * 90
-        bob = -0.38 if i % 2 == 0 else -0.30
-        circle.append((round(t + i * dt, 3), twirl(ry, 8 * math.sin(math.radians(ry)), ty=bob)))
-    # Wind-up: lean back, weight on the back foot, arm cocked behind the head
-    # (rx 210 = on past straight up: the hand drops behind the head; written
-    # as 210, not -150, so the numbers read the way the arm really goes).
-    windup = lasso_legs(merge(coil, P(ut=(10, -26, -4), hd=(-6, 24, 4),
-                                      rua=(210, 0, 30), rla=(60, 0, 0), rh=(0, 0, -20))),
-                        ty=-0.42, lean=8, tz=0.18)
-    # Release: arm whipped straight at the animal at shoulder height, weight
-    # thrown onto the front foot.
-    throw = lasso_legs(merge(coil, P(ut=(-14, 24, 0), hd=(14, -20, 0),
-                                     rua=(110, -10, -10), rla=(4, 0, 0), rh=(0, 0, 0))),
-                       ty=-0.3, lean=-10, tz=-0.3)
-    follow = lasso_legs(merge(coil, P(ut=(-14, 30, 4), hd=(18, -24, 0),
-                                      rua=(48, 0, -24), rla=(10, 0, 0))),
-                        ty=-0.32, lean=-10, tz=-0.3)
-    brace, windup, throw, follow = (coiled(p) for p in (brace, windup, throw, follow))
+    t = 0.40
+    steps = 19
+    for i in range(steps + 1):
+        ry = ry0 - 45 * i
+        bob = -0.38 if i % 2 == 0 else -0.33
+        circle.append((round(t, 3), twirl(ry, ty=bob)))
+        t += 0.054 - 0.014 * i / steps
+    t_end = circle[-1][0]
+    # Wind back: the hand carries on round (back-left, back, back-right) and
+    # the arm cocks behind the crown, body turned to the right and leaning
+    # back, weight on the back foot.
+    windup = twirl(ry0 - 45 * steps - 90, ty=-0.42, cock=1.0)
+    # Release: the arm whips forward over the right shoulder, straight at the
+    # animal from above head height, weight thrown onto the front foot.
+    throw = coiled(lasso_legs(merge(coil, P(ut=(-14, 22, 0), hd=(8, -18, 0),
+                                            rua=(135, -10, -6), rla=(8, 0, 0), rh=(-10, 0, 0))),
+                              ty=-0.3, lean=-10, tz=-0.3))
+    # Follow-through: the arm drops to point at the animal and stays there
+    # while the rope pays out.
+    follow = coiled(lasso_legs(merge(coil, P(ut=(-16, 26, 2), hd=(12, -22, 0),
+                                             rua=(92, -6, -4), rla=(6, 0, 0), rh=(-6, 0, 0))),
+                               ty=-0.32, lean=-10, tz=-0.32))
+    follow_b = coiled(lasso_legs(merge(coil, P(ut=(-14, 24, 2), hd=(10, -20, 0),
+                                               rua=(86, -6, -2), rla=(10, 0, 0))),
+                                 ty=-0.33, lean=-8, tz=-0.3))
     # Both hands on the rope in front of the chest, rope running to -Z.
     grab = lasso_legs(merge(P(ut=(-8, 6, 0), hd=(10, 0, 0),
                               lua=(60, 0, 0), lla=(40, 0, 0), rua=(70, 0, 0), rla=(20, 0, 0))),
@@ -1269,24 +1283,32 @@ def clip_lasso():
         K(0.00, start, EASE_SETTLE),
         K(0.10, lift, EASE_SMOOTH),
         K(0.22, brace, EASE_ACCEL),
-        K(0.32, raise_, EASE_ACCEL),
+        K(0.32, raise_, EASE_LINEAR),
     ]
     for i, (tt, pose) in enumerate(circle):
         keys.append(K(tt, pose, EASE_LINEAR, markers=["LassoSwing"] if i == 0 else []))
-    t_end_circle = circle[-1][0]
+    t_wind = round(t_end + 0.11, 3)
+    t_throw = round(t_wind + 0.09, 3)  # LassoThrow: the release
+    t_tight = round(t_throw + 0.46, 3)  # LassoTight: Lasso.luau's flight time ends here
     keys += [
-        K(round(t_end_circle + 0.12, 3), windup, EASE_ACCEL, joint_ease={"rua": EASE_LINEAR, "rla": EASE_LINEAR}),
-        K(round(t_end_circle + 0.22, 3), throw, EASE_SETTLE, markers=["LassoThrow"]),
-        K(round(t_end_circle + 0.34, 3), follow, EASE_SMOOTH),
-        K(round(t_end_circle + 0.56, 3), grab, EASE_ACCEL),
-        K(round(t_end_circle + 0.66, 3), yank, EASE_SETTLE, markers=["LassoTight"]),
-        K(round(t_end_circle + 0.96, 3), hold, EASE_SMOOTH),
-        K(round(t_end_circle + 1.42, 3), hold_b, EASE_SMOOTH),
+        # Into the wind-back at the loop's speed, a hitch at the back, then
+        # the whip: slow out of the cocked pose, snapping into the release.
+        K(t_wind, windup, EASE_ACCEL),
+        K(t_throw, throw, EASE_SETTLE, markers=["LassoThrow"]),
+        K(round(t_throw + 0.12, 3), follow, EASE_SMOOTH),
+        K(round(t_throw + 0.30, 3), follow_b, EASE_ACCEL),
+        K(round(t_tight - 0.1, 3), grab, EASE_ACCEL),
+        K(t_tight, yank, EASE_SETTLE, markers=["LassoTight"]),
+        K(round(t_tight + 0.30, 3), hold, EASE_SMOOTH),
+        K(round(t_tight + 0.76, 3), hold_b, EASE_SMOOTH),
     ]
     return Clip("Chase_Lasso", keys, priority="Action4",
-                note="After the win: steps into a braced stance, twirls the lasso overhead (LassoSwing), "
-                     "winds up and throws it at the animal's neck in front (LassoThrow at release), yanks it "
-                     "tight with both hands (LassoTight) and holds the rope at the waist. Ends on the hold pose.")
+                note="After the win: steps into a braced stance, coil in the left hand in front of the chest, "
+                     "raises the right hand over the head and turns the loop 2 3/8 times counter-clockwise, "
+                     "speeding up (LassoSwing), winds back behind the head and whips the arm forward over the "
+                     "right shoulder (LassoThrow at release), follows through pointing at the animal while the "
+                     "rope pays out, grabs the rope and yanks it tight with both hands (LassoTight) and holds the "
+                     "rope at the waist. Ends on the hold pose.")
 
 
 # ---- rope tug-of-war --------------------------------------------------------

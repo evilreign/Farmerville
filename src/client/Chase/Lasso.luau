@@ -1,13 +1,22 @@
 --!strict
--- The lasso in the success cinematic (local, only the chasing player sees it).
--- The throw itself is the Chase_Lasso clip; this draws the rope (RopeMesh,
--- from the Blender rope pieces) and moves the noose with the clip's markers:
---   LassoSwing  the noose circles above the right hand
---   LassoThrow  it flies in an arc to the animal's neck, paying out rope
---   LassoTight  it cinches round the neck; the rope runs hand to neck
--- After the cinematic the walk-back rope (LeadRopes) takes over.
+-- The lasso in the success cinematic. The throw itself is the Chase_Lasso
+-- clip (assets/animation/chase_r15.py); this draws the rope (RopeMesh) and
+-- moves the noose with the clip's markers:
+--   LassoSwing  the noose turns overhead WITH the right hand: every frame its
+--               angle comes from where the hand is on its circle (no timer),
+--               trailing it a little, high above the head, honda at the fist
+--   LassoThrow  release: it leaves with the hand's whip and the loop's own
+--               swing, bending onto a ballistic arc solved to land on the
+--               animal's neck exactly when the clip reaches LassoTight
+--   LassoTight  it cinches round the neck and the rope pulls nearly straight
+-- The rope from the fist to the noose is a Verlet chain (gravity, damping,
+-- length constraints) that pays out during the flight and tightens in the
+-- cinch; a short rope runs from the coil in the left hand to the right hand.
+-- Works for any character (the local player's or another player's): it never
+-- reads the camera, the GUI or LocalPlayer. After the cinematic the walk-back
+-- rope (LeadRopes) takes over.
 --
---   local lasso = Lasso.new(character, animal, parent)
+--   local lasso = Lasso.new(character, animal, parent, tier?)
 --   lasso:swing() / lasso:throw() / lasso:tight() / lasso:update(dt) / lasso:destroy()
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,12 +35,94 @@ export type Lasso = {
 	destroy: (self: Lasso) -> (),
 }
 
-local SWING_RATE = 11 -- rad/s
-local SWING_RADIUS = 1.1
-local SWING_HEIGHT = 1.0 -- above the hand
-local THROW_TIME = 0.42 -- release to cinch: the clip's LassoThrow (1.22) to LassoTight (1.66)
-local THROW_ARC = 3.2
-local MIN_NOOSE = 0.3 -- smallest noose radius, so a chicken's loop shows round its neck
+-- Everything worth tuning against a playtest recording. Lengths are studs for
+-- a standard-size R15 body (they scale with the character's torso).
+local TUNING = {
+	-- The swing (LassoSwing to LassoThrow)
+	SWING_RADIUS = 1.3, -- noose radius overhead (keep <= RopeMesh.LOOP_MAX_RADIUS, 1.44, or it becomes a rope ring)
+	SWING_LIFT = 1.4, -- the noose centre is at least this far above the top of the head
+	SWING_TILT = 25, -- degrees: least tilt of the loop, honda side down towards the fist
+	SWING_MAX_TILT = 55, -- degrees: most tilt (when the lift needs it)
+	SPOKE = 0.2, -- rope between the fist and the honda's tail, outward from the hand
+	LOOP_LAG = 0.035, -- s: how far the loop's angle trails the hand's angle
+	MAX_SPIN = 40, -- rad/s: fastest the loop may turn round (catches jumps)
+	HUB_FOLLOW = 0.3, -- s: low-pass that finds the centre of the hand's circle (torso space)
+	OPEN_TIME = 0.18, -- s: the noose opens from OPEN_FROM x radius as the swing starts
+	OPEN_FROM = 0.55,
+	IDLE_SPIN = 12, -- rad/s: turned by a timer only when the hand isn't circling (no clip: R6)
+	-- The throw (LassoThrow to LassoTight)
+	THROW_TIME = 0.46, -- s: fallback flight time; normally LassoTight - LassoThrow from AnimationInfo
+	GRAVITY = 70, -- studs/s^2 of the flight arc (Roblox's 196 would loop it 5 studs up)
+	HAND_GAIN = 0.9, -- share of the fist's velocity at release the noose keeps
+	LOOP_GAIN = 0.3, -- share of the loop's own swing velocity it keeps
+	MAX_KICK = 22, -- studs/s: most the launch may differ from the solved arc
+	LAND_ABOVE = 1.5, -- lands this many neck radii up the neck (round the head), then the cinch pulls it back
+	NOOSE_OPEN = 1.6, -- noose radius on landing, in neck radii
+	-- The cinch (LassoTight on, through the tug)
+	CINCH_SLIDE = 12, -- 1/s: slides back onto the neck
+	CINCH_CLOSE = 9, -- 1/s: closes from NOOSE_OPEN to snug
+	MIN_NOOSE = 0.3, -- smallest noose radius, so a chicken's loop still shows round its neck
+	-- The rope (Verlet chain, fist to noose)
+	ROPE_POINTS = 20,
+	ROPE_GRAVITY = 55, -- studs/s^2
+	ROPE_DAMP = 0.985, -- velocity kept per 1/120 s step
+	ROPE_ITER = 10, -- constraint passes per step
+	ROPE_STEP = 1 / 120, -- s: largest simulation step
+	SWING_SLACK = 1.06, -- rope length / fist-to-honda distance while it swings
+	FLIGHT_SLACK = 1.1, -- extra rope that pays out behind the flying noose
+	PAYOUT_MAX = 1.25, -- most rope paid out, times the release-to-neck distance
+	TIGHT_TIME = 0.12, -- s: the slack is hauled in this fast after the cinch
+	TIGHT_SAG = 0.012, -- sag left in the tight rope (share of its length)
+	-- How much the drawn rope is the smooth hanging curve rather than the chain
+	-- (the chain alone sags too much when it is nearly taut)
+	SWING_TAUT = 0.6, -- the spoke is pulled straight by the loop
+	FLIGHT_TAUT = 0.1,
+	TIGHT_TAUT_TIME = 0.18, -- s: the rope settles onto the tight curve
+	-- The coil (left hand) to the right hand
+	COIL_SAG = 0.4, -- droop of that rope, share of its length
+	COIL_POINTS = 8,
+	COIL_GRIP_DROP = 0.05, -- the coil model's pivot: this share of the hand's height below the LeftHand centre
+}
+
+local AnimationInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("AnimationInfo"))
+
+-- Flight time: the clip's LassoTight minus LassoThrow, so the noose lands as
+-- the hands yank the rope (falls back to TUNING.THROW_TIME).
+local THROW_TIME = (function(): number
+	local info: any = (AnimationInfo :: any).Chase_Lasso
+	local tThrow, tTight = nil, nil
+	if type(info) == "table" and type(info.markers) == "table" then
+		for _, m in info.markers do
+			if type(m) == "table" and type(m.time) == "number" then
+				if m.name == "LassoThrow" then
+					tThrow = m.time
+				elseif m.name == "LassoTight" then
+					tTight = m.time
+				end
+			end
+		end
+	end
+	if type(tThrow) == "number" and type(tTight) == "number" and tTight - tThrow > 0.15 and tTight - tThrow < 1.5 then
+		return tTight - tThrow
+	end
+	return TUNING.THROW_TIME
+end)()
+
+local UP = Vector3.yAxis
+
+local function finite(v: Vector3): boolean
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and math.abs(v.X) + math.abs(v.Y) + math.abs(v.Z) < 1e7
+end
+
+local function smoothstep(x: number): number
+	local u = math.clamp(x, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+-- Exponential follow factor for a time constant.
+local function follow(dt: number, tau: number): number
+	return if tau > 1e-4 then 1 - math.exp(-dt / tau) else 1
+end
 
 -- Where the noose sits on the animal: a function giving the centre and the
 -- neck's axis (ring normal) right now, and the ring radius. Everything grows
@@ -106,7 +197,7 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 				dir = (dir + ncf:VectorToWorldSpace(nAxis)).Unit
 			end
 			return at, dir
-		end, math.max(r * scale, MIN_NOOSE)
+		end, math.max(r * scale, TUNING.MIN_NOOSE)
 	end
 	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
@@ -140,40 +231,361 @@ function Lasso.handOf(character: Model): () -> Vector3?
 	end
 end
 
-function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
+function Lasso.new(character: Model, animal: Model, parent: Instance, tier: number?): Lasso
 	local folder = Instance.new("Folder")
 	folder.Name = "ChaseLasso"
 	folder.Parent = parent
-	local line = RopeMesh.rope(folder)
-	local loop = RopeMesh.loop(folder)
+	-- RopeMesh.rope/loop may take a rope tier (the upgrade's rope); older
+	-- versions ignore the extra argument.
+	local ropeMesh: any = RopeMesh
+	local line = ropeMesh.rope(folder, tier) :: RopeMesh.Rope
+	local coilLine = ropeMesh.rope(folder, tier) :: RopeMesh.Rope
+	local loop = ropeMesh.loop(folder, tier) :: RopeMesh.Loop
 	line:setVisible(false)
+	coilLine:setVisible(false)
 	loop:setVisible(false)
 	local neck, neckRadius = Lasso.neckOf(animal)
 	local hand = Lasso.handOf(character)
+
+	local function part(name: string, alt: string?): BasePart?
+		local p = character:FindFirstChild(name) or (if alt then character:FindFirstChild(alt) else nil)
+		return if p and p:IsA("BasePart") then p else nil
+	end
+	local torso = part("UpperTorso", "Torso")
+	local head = part("Head")
+	local leftHand = part("LeftHand", "Left Arm")
+	local root = part("HumanoidRootPart")
+	-- Body size: lengths in TUNING are for a standard R15 (UpperTorso 1.6 tall).
+	local scale = 1
+	if torso then
+		scale = math.clamp(torso.Size.Y / (if torso.Name == "Torso" then 2 else 1.6), 0.5, 2.5)
+	end
+
 	-- The rope grows with the animal: thin on a chicken (its noose reads as a
 	-- loop), thick on a giant (not a hairline).
 	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, 1.0)
 	line:setThickness(thick)
+	coilLine:setThickness(thick)
 	loop:setThickness(thick)
 	-- Too big a noose for the loop mesh at its slackest: a rope ring from the
 	-- start, so it doesn't swap from mesh to ring mid-throw.
-	loop:setRingOnly(neckRadius * 1.6 > RopeMesh.LOOP_MAX_RADIUS)
+	local ringOnly = neckRadius * TUNING.NOOSE_OPEN > RopeMesh.LOOP_MAX_RADIUS
+	loop:setRingOnly(ringOnly)
 	-- The neck axis pointing to the head (the measured axis has no set sign).
 	local function headward(axis: Vector3): Vector3
-		local look = animal:GetPivot().LookVector + Vector3.yAxis
+		local look = animal:GetPivot().LookVector + UP
 		return if axis:Dot(look) < 0 then -axis else axis
+	end
+
+	local function rootPos(): Vector3
+		return if root and root.Parent then root.Position else character:GetPivot().Position
+	end
+	local lastHand = hand() or rootPos()
+	if not finite(lastHand) then
+		lastHand = Vector3.zero
+	end
+
+	-- Build every rope piece now, hidden, so nothing is created mid-throw:
+	-- the longest rope this throw can pay out and the biggest noose.
+	do
+		local neckAt = neck()
+		local far = if finite(neckAt) then (neckAt - lastHand).Magnitude else 20
+		local len = math.min(far * TUNING.PAYOUT_MAX + 6, 400)
+		line:setPath({ lastHand, lastHand + UP * len })
+		coilLine:setPath({ lastHand, lastHand + UP * 4 })
+		loop:place(lastHand, UP, lastHand + Vector3.xAxis, math.max(neckRadius * TUNING.NOOSE_OPEN, TUNING.SWING_RADIUS * scale))
+	end
+
+	-- The coil in the left hand (RopeMesh.coil, when this RopeMesh has it): a
+	-- massless model welded to the fist at its pivot.
+	local coilModel: Model? = nil
+	local coilFn = ropeMesh.coil
+	if type(coilFn) == "function" and leftHand then
+		local ok, made = pcall(coilFn, tier)
+		if ok and typeof(made) == "Instance" and made:IsA("Model") then
+			local grip = leftHand.CFrame * CFrame.new(0, -leftHand.Size.Y * TUNING.COIL_GRIP_DROP, 0)
+			made:PivotTo(grip)
+			for _, d in made:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = false
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.Massless = true
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = leftHand
+					weld.Part1 = d
+					weld.Parent = d
+				end
+			end
+			made.Parent = folder
+			coilModel = made
+		elseif made ~= nil and typeof(made) == "Instance" then
+			made:Destroy()
+		end
+	end
+
+	local function coilGrip(): Vector3?
+		local m = coilModel
+		if m and m.Parent then
+			return m:GetPivot().Position
+		end
+		local lh = leftHand
+		if lh and lh.Parent then
+			return (lh.CFrame * CFrame.new(0, -lh.Size.Y * TUNING.COIL_GRIP_DROP, 0)).Position
+		end
+		return nil
+	end
+
+	-- The frame the hand's circle is measured in (moves with the body).
+	local function bodyFrame(): CFrame
+		if torso and torso.Parent then
+			return torso.CFrame
+		elseif root and root.Parent then
+			return root.CFrame
+		end
+		return CFrame.new(lastHand)
+	end
+
+	local function headTop(): number
+		if head and head.Parent then
+			return head.Position.Y + head.Size.Y * 0.5
+		end
+		return bodyFrame().Position.Y + 1.6 * scale
 	end
 
 	local state = "idle" -- idle | swing | throw | tight
 	local t = 0
-	local angle = 0
-	local throwFrom = Vector3.zero
-	local loopPos = Vector3.zero
-	local lastHand = Vector3.zero
+
+	-- Swing: the hand's angle round its circle, and the loop's (trailing).
+	local hub = Vector3.zero -- centre of the hand's circle, body space
+	local hubReady = false
+	local lastRaw = 0
+	local rawReady = false
+	local handAngle = 0 -- unwrapped, + = counter-clockwise seen from above
+	local loopAngle = 0
+	local spinRate = 0
+	local reachK = 1 -- honda tail tip distance from the noose centre / radius (measured)
+	local reachMeasured = false
+
+	-- The noose as last drawn.
+	local loopPos = lastHand
+	local loopNormal = UP
+	local loopRadius = TUNING.SWING_RADIUS * scale
+	local loopReady = false
+
+	-- Velocities (smoothed) for the release.
+	local handVel = Vector3.zero
+	local loopVel = Vector3.zero
+	local prevLoop = lastHand
+
+	-- Flight.
+	local throwFrom = lastHand
+	local kick = Vector3.zero
+	local flightR0 = loopRadius
+	local flightN0 = UP
+	local payCap = 10
+	local payFrom = 1
+	local paid = 0
+
+	-- The rope chain, fist (1) to honda (N).
+	local N = math.max(4, TUNING.ROPE_POINTS)
+	local xs: { Vector3 } = table.create(N, lastHand)
+	local ps: { Vector3 } = table.create(N, lastHand)
+	local drawn: { Vector3 } = table.create(N, lastHand)
+	local coilPts: { Vector3 } = table.create(TUNING.COIL_POINTS + 1, lastHand)
+	local ropeLen = 0.5
+	local pinA, pinB = lastHand, lastHand
+
+	local function resetChain(a: Vector3, b: Vector3)
+		for i = 1, N do
+			local p = a:Lerp(b, (i - 1) / (N - 1))
+			xs[i] = p
+			ps[i] = p
+		end
+		pinA, pinB = a, b
+	end
+
+	-- Verlet: pins slide from where they were to a and b over the substeps;
+	-- the rope only resists stretching (it can go slack).
+	local function simulate(dt: number, a: Vector3, b: Vector3)
+		if dt <= 0 then
+			-- Paused (or the first frame): only the ends move.
+			xs[1], ps[1] = a, a
+			xs[N], ps[N] = b, b
+			pinA, pinB = a, b
+			return
+		end
+		local steps = math.clamp(math.ceil(dt / TUNING.ROPE_STEP), 1, 6)
+		local h = dt / steps
+		local damp = TUNING.ROPE_DAMP ^ (h * 120)
+		local g = UP * (-TUNING.ROPE_GRAVITY * h * h)
+		local rest = ropeLen / (N - 1)
+		local maxMove = math.max(ropeLen, 1) -- per step: a runaway point is clamped
+		local a0, b0 = pinA, pinB
+		for s = 1, steps do
+			local k = s / steps
+			local pa, pb = a0:Lerp(a, k), b0:Lerp(b, k)
+			for i = 2, N - 1 do
+				local x = xs[i]
+				local v = (x - ps[i]) * damp
+				if v.Magnitude > maxMove then
+					v = v.Unit * maxMove
+				end
+				ps[i] = x
+				xs[i] = x + v + g
+			end
+			xs[1], ps[1] = pa, pa
+			xs[N], ps[N] = pb, pb
+			for _ = 1, TUNING.ROPE_ITER do
+				for i = 1, N - 1 do
+					local p, q = xs[i], xs[i + 1]
+					local d = q - p
+					local m = d.Magnitude
+					if m > rest and m > 1e-6 then
+						local corr = d * ((m - rest) / m)
+						if i == 1 then
+							xs[2] = q - corr
+						elseif i + 1 == N then
+							xs[i] = p + corr
+						else
+							xs[i] = p + corr * 0.5
+							xs[i + 1] = q - corr * 0.5
+						end
+					end
+				end
+			end
+		end
+		pinA, pinB = a, b
+		for i = 1, N do
+			if not finite(xs[i]) then
+				resetChain(a, b)
+				return
+			end
+		end
+	end
+
+	-- Draw the chain, `taut` of the way to a hanging curve with `sag` droop.
+	local function drawRope(a: Vector3, b: Vector3, sag: number, taut: number)
+		local w = math.clamp(taut, 0, 1)
+		for i = 1, N do
+			local u = (i - 1) / (N - 1)
+			local curve = a:Lerp(b, u) - UP * (sag * 4 * u * (1 - u))
+			drawn[i] = xs[i]:Lerp(curve, w)
+		end
+		drawn[1], drawn[N] = a, b
+		line:setPath(drawn)
+	end
+
+	local function drawCoil(hp: Vector3)
+		local lg = coilGrip()
+		if not lg or not finite(lg) then
+			coilLine:setVisible(false)
+			return
+		end
+		local d = (hp - lg).Magnitude
+		local share = TUNING.COIL_SAG * (if state == "tight" then 0.6 elseif state == "throw" then 1 - 0.6 * paid else 1)
+		local sag = d * share
+		local n = TUNING.COIL_POINTS
+		for i = 0, n do
+			local u = i / n
+			coilPts[i + 1] = lg:Lerp(hp, u) - UP * (sag * 4 * u * (1 - u))
+		end
+		coilLine:setVisible(true)
+		coilLine:setPath(coilPts)
+	end
+
+	-- The noose overhead for this frame, locked to the hand: returns the tip.
+	local function swingNoose(hp: Vector3, dt: number): Vector3
+		local cf = bodyFrame()
+		local hl = cf:PointToObjectSpace(hp)
+		if not hubReady then
+			-- Seed: over the right shoulder's inner half (where the clip's hand
+			-- circles); the low-pass finds the real centre within a turn.
+			local width = if torso then torso.Size.X else 2 * scale
+			hub = Vector3.new(width * 0.25, hl.Y, 0.1 * scale)
+			hubReady = true
+		end
+		hub = hub:Lerp(hl, follow(dt, TUNING.HUB_FOLLOW))
+		local rx, rz = hl.X - hub.X, hl.Z - hub.Z
+		if rx * rx + rz * rz > (0.12 * scale) ^ 2 then
+			local raw = math.atan2(-rz, rx) -- 0 = right, pi/2 = front: + is counter-clockwise from above
+			if rawReady then
+				local d = (raw - lastRaw + math.pi) % (2 * math.pi) - math.pi
+				if math.abs(d) > 2.2 then
+					-- A jump (the hand crossed the hub): carry on the way it spins.
+					d = if spinRate >= 0 then d % (2 * math.pi) else -((-d) % (2 * math.pi))
+				end
+				handAngle += d
+				if dt > 1e-4 then
+					spinRate += (d / dt - spinRate) * follow(dt, 0.08)
+				end
+			else
+				handAngle = raw
+				loopAngle = raw
+			end
+			lastRaw = raw
+			rawReady = true
+		end
+		-- No clip turning the hand (R6, or the clip failed to load): turn it.
+		if t > 0.25 and math.abs(spinRate) < 3 then
+			handAngle += TUNING.IDLE_SPIN * dt * (if spinRate < 0 then -1 else 1)
+		end
+		local step = (handAngle - loopAngle) * follow(dt, TUNING.LOOP_LAG)
+		local cap = TUNING.MAX_SPIN * dt
+		loopAngle += math.clamp(step, -cap, cap)
+		if not rawReady then
+			loopAngle = handAngle
+		end
+
+		local wl = Vector3.new(math.cos(loopAngle), 0, -math.sin(loopAngle))
+		local w = cf:VectorToWorldSpace(wl)
+		w = Vector3.new(w.X, 0, w.Z)
+		if w.Magnitude < 1e-3 then
+			w = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+		end
+		w = if w.Magnitude > 1e-3 then w.Unit else Vector3.xAxis
+
+		local open = TUNING.OPEN_FROM + (1 - TUNING.OPEN_FROM) * smoothstep(t / TUNING.OPEN_TIME)
+		local r = TUNING.SWING_RADIUS * scale
+		if not ringOnly then
+			r = math.min(r, RopeMesh.LOOP_MAX_RADIUS * 0.98)
+		end
+		r *= open
+		local tip = hp
+		-- Until the tail's length is measured (first frame), place twice.
+		for _ = 1, (if reachMeasured then 1 else 2) do
+			-- The honda's tail sits SPOKE out from the fist; the loop rises from
+			-- it, tilted, to its centre high over the head.
+			local reach = reachK * r
+			local sinMin = math.sin(math.rad(TUNING.SWING_TILT))
+			local sinMax = math.sin(math.rad(TUNING.SWING_MAX_TILT))
+			local lift = math.clamp(headTop() + TUNING.SWING_LIFT * scale - hp.Y, reach * sinMin, reach * sinMax)
+			local sa = lift / reach
+			local ca = math.sqrt(math.max(0, 1 - sa * sa))
+			local centre = hp + UP * lift + w * (reach * ca + TUNING.SPOKE * scale)
+			local normal = UP * ca - w * sa
+			if not finite(centre) then
+				centre = hp + UP * (TUNING.SWING_LIFT * scale)
+				normal = UP
+			end
+			tip = loop:place(centre, normal, hp, r)
+			loopPos, loopNormal, loopRadius = centre, normal, r
+			local k = (tip - centre).Magnitude / r
+			if k == k and k > 0.5 and k < 2.5 then
+				reachK = k
+				reachMeasured = true
+			end
+		end
+		return tip
+	end
 
 	local self = {} :: Lasso
 
 	function self:swing()
+		if state ~= "idle" then
+			return
+		end
 		state, t = "swing", 0
 		line:setVisible(true)
 		loop:setVisible(true)
@@ -186,7 +598,38 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 		if state == "throw" or state == "tight" then
 			return
 		end
-		throwFrom = if state == "swing" then loopPos else (hand() or lastHand) + Vector3.yAxis * SWING_HEIGHT
+		local hp = hand() or lastHand
+		if not finite(hp) then
+			hp = lastHand
+		end
+		local from = if state == "swing" and loopReady then loopPos else hp + UP * (TUNING.SWING_LIFT * scale)
+		local neckAt, axis = neck()
+		axis = headward(axis)
+		local target = neckAt + axis * neckRadius * TUNING.LAND_ABOVE
+		if not finite(target) then
+			target = from + Vector3.new(0, 0, -8)
+		end
+		local T = THROW_TIME
+		local solved = (target - from) / T + UP * (0.5 * TUNING.GRAVITY * T)
+		local v0 = handVel * TUNING.HAND_GAIN + loopVel * TUNING.LOOP_GAIN
+		local k = v0 - solved
+		if not finite(k) then
+			k = Vector3.zero
+		elseif k.Magnitude > TUNING.MAX_KICK then
+			k = k.Unit * TUNING.MAX_KICK
+		end
+		kick = k
+		throwFrom = from
+		flightR0 = if loopReady then loopRadius else TUNING.SWING_RADIUS * scale
+		flightN0 = if loopReady then loopNormal else UP
+		local far = (target - hp).Magnitude
+		payCap = math.max(far * TUNING.PAYOUT_MAX, 1)
+		if state ~= "swing" or not loopReady then
+			resetChain(hp, from)
+			ropeLen = math.max((from - hp).Magnitude, 0.2)
+		end
+		payFrom = ropeLen
+		paid = 0
 		state, t = "throw", 0
 		line:setVisible(true)
 		loop:setVisible(true)
@@ -198,6 +641,10 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 		if state == "tight" then
 			return
 		end
+		if state == "idle" then
+			local hp = hand() or lastHand
+			resetChain(hp, hp)
+		end
 		state, t = "tight", 0
 		line:setVisible(true)
 		loop:setVisible(true)
@@ -207,49 +654,119 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 		if not folder.Parent or state == "idle" then
 			return
 		end
+		if dt ~= dt or dt < 0 then
+			dt = 0
+		end
 		t += dt
+		local simDt = math.min(dt, 0.1)
 		local hp = hand() or lastHand
+		if not finite(hp) then
+			hp = lastHand
+		end
+		if dt > 1e-4 then
+			local v = (hp - lastHand) / dt
+			if finite(v) then
+				handVel = handVel:Lerp(v, follow(dt, 0.03))
+			end
+		end
 		lastHand = hp
+
 		local tip: Vector3
 		if state == "swing" then
-			angle += SWING_RATE * dt
-			local round = Vector3.new(math.cos(angle), 0, math.sin(angle))
-			loopPos = hp + round * SWING_RADIUS * 0.55 + Vector3.yAxis * SWING_HEIGHT
-			-- The noose spins flat overhead, honda towards the hand.
-			tip = loop:place(loopPos, Vector3.new(0.15 * round.X, 1, 0.15 * round.Z), hp, SWING_RADIUS)
-			line:setPath({ hp, hp:Lerp(tip, 0.5) + Vector3.yAxis * 0.1, tip })
+			tip = swingNoose(hp, simDt)
+			if dt > 1e-4 and loopReady then
+				local v = (loopPos - prevLoop) / dt
+				if finite(v) then
+					loopVel = loopVel:Lerp(v, follow(dt, 0.03))
+				end
+			end
+			prevLoop = loopPos
+			if not loopReady then
+				resetChain(hp, tip)
+				loopReady = true
+			end
+			local dist = (tip - hp).Magnitude
+			ropeLen = math.max(dist * TUNING.SWING_SLACK, 0.05)
+			simulate(simDt, hp, tip)
+			drawRope(hp, tip, dist * 0.05, TUNING.SWING_TAUT)
 		elseif state == "throw" then
-			local e = math.clamp(t / THROW_TIME, 0, 1)
-			local neckAt, neckAxis = neck()
-			neckAxis = headward(neckAxis)
+			local T = THROW_TIME
+			local e = math.clamp(t / T, 0, 1)
+			local tt = e * T
+			local neckAt, axis = neck()
+			axis = headward(axis)
 			-- It lands round the head, flat, then tilts onto the neck's axis;
 			-- the cinch pulls it back onto the neck (no ring through the neck).
-			local target = neckAt + neckAxis * neckRadius * 1.5
-			local mid = throwFrom:Lerp(target, 0.5) + Vector3.yAxis * THROW_ARC
-			local a, b = throwFrom:Lerp(mid, e), mid:Lerp(target, e)
-			loopPos = a:Lerp(b, e)
-			local r = SWING_RADIUS + (neckRadius * 1.6 - SWING_RADIUS) * e
-			tip = loop:place(loopPos, Vector3.yAxis:Lerp(neckAxis, e * e), hp, r)
-			-- Rope paying out behind it, slack in the air (more on a long throw), as slack as the cinch starts.
-			line:setPath(RopeMesh.sag(hp, tip, (hp - tip).Magnitude * (0.05 * (1 - e) + 0.07), 12))
+			local target = neckAt + axis * neckRadius * TUNING.LAND_ABOVE
+			if not finite(target) then
+				target = throwFrom
+			end
+			-- The arc is re-solved every frame for where the neck is now, so it
+			-- lands on a running animal; the release kick fades out by landing.
+			local solved = (target - throwFrom) / T + UP * (0.5 * TUNING.GRAVITY * T)
+			local s = 1 - e
+			local pos = throwFrom + solved * tt - UP * (0.5 * TUNING.GRAVITY * tt * tt) + kick * (tt * s * s)
+			if not finite(pos) then
+				pos = throwFrom:Lerp(target, e)
+			end
+			loopPos = pos
+			local r = flightR0 + (neckRadius * TUNING.NOOSE_OPEN - flightR0) * smoothstep(e)
+			local n = flightN0:Lerp(axis, e * e)
+			n = if n.Magnitude > 1e-3 then n.Unit else UP
+			-- The honda faces the rope trailing behind it.
+			local behind = xs[math.max(1, N - 3)]
+			local toward = if (behind - pos).Magnitude > 0.2 then behind else hp
+			tip = loop:place(pos, n, toward, r)
+			if not finite(tip) then
+				tip = pos
+			end
+			local dist = (tip - hp).Magnitude
+			-- Rope pays out of the coil as the noose pulls it.
+			ropeLen = math.max(ropeLen, math.min(dist * TUNING.FLIGHT_SLACK, payCap), dist)
+			paid = math.clamp((ropeLen - payFrom) / math.max(payCap - payFrom, 0.1), 0, 1)
+			simulate(simDt, hp, tip)
+			drawRope(hp, tip, dist * 0.07, TUNING.FLIGHT_TAUT)
 			if e >= 1 then
 				state, t = "tight", 0
 			end
 		else
 			local target, axis = neck()
 			axis = headward(axis)
+			if not finite(target) then
+				target = loopPos
+			end
 			-- Slides back off the head onto the neck, cinching from slack to
 			-- snug, then the rope pulls nearly straight.
-			loopPos = target + axis * neckRadius * 1.5 * math.exp(-t * 12)
-			local r = neckRadius * (1 + 0.6 * math.exp(-t * 9))
+			loopPos = target + axis * neckRadius * TUNING.LAND_ABOVE * math.exp(-t * TUNING.CINCH_SLIDE)
+			local r = neckRadius * (1 + (TUNING.NOOSE_OPEN - 1) * math.exp(-t * TUNING.CINCH_CLOSE))
 			tip = loop:place(loopPos, axis, hp, r)
-			local sag = (hp - tip).Magnitude * (0.012 + 0.058 * math.exp(-t * 8))
-			line:setPath(RopeMesh.sag(hp, tip, sag, 12))
+			if not finite(tip) then
+				tip = loopPos
+			end
+			local dist = (tip - hp).Magnitude
+			ropeLen = math.max(dist, ropeLen + (dist * 1.01 - ropeLen) * follow(simDt, TUNING.TIGHT_TIME))
+			local sag = dist * (TUNING.TIGHT_SAG + 0.058 * math.exp(-t * 8))
+			local taut = 1 - (1 - TUNING.FLIGHT_TAUT) * math.exp(-t / TUNING.TIGHT_TAUT_TIME)
+			if taut > 0.995 then
+				-- Settled: the hanging curve alone (no simulation needed).
+				for i = 1, N do
+					local u = (i - 1) / (N - 1)
+					local p = hp:Lerp(tip, u) - UP * (sag * 4 * u * (1 - u))
+					xs[i], ps[i] = p, p
+				end
+				pinA, pinB = hp, tip
+			else
+				simulate(simDt, hp, tip)
+			end
+			drawRope(hp, tip, sag, taut)
 		end
+		drawCoil(hp)
 	end
 
 	function self:destroy()
+		state = "idle"
 		line:destroy()
+		coilLine:destroy()
 		loop:destroy()
 		folder:Destroy()
 	end
