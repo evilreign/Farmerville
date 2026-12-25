@@ -136,7 +136,7 @@ class JungleCat(Z.Animal):
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.74, 0)[1], 0.4 * k
 		self.EYE = dict(r=0.086 * h, sink=0.6, origin=at(0.175, 0.2, 0.11), aim=(0.05, 1, 0), gaze=(0.25, 0.97, -0.02))
-		self.LID = dict(open=38, low=-38, close=26, low_close=15, angry=17)
+		self.LID = dict(open=38, low=-38, close=39, low_close=20, angry=17)
 		self.NECK = dict(at=(0, 1.75 * k, 2.5 * k), axis=(0, 0.9, 0.43), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.2 * h, -0.1 * h, 1.75 * h)
 		super().__init__(voxel_scale)
@@ -702,7 +702,8 @@ class JungleCat(Z.Animal):
 		return super().paint_all(raster, variant)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=20, ring=64, lid=0.95)
+		"""A big cat's round iris with white showing on both sides of it, also between the lids of the hardest squint."""
+		return dict(iris=self.COATS[variant]["iris"], pupil=16, ring=33, ball=rgb(250, 247, 240), lid=0.95)
 
 	# -- posing --
 	def trunk(self, b, pelvis=0.0, waist=0.0, chest=0.0, head=0.0, neck=None, head_z=None, at=(0.0, 0.0), yaw=(0, 0, 0, 0, 0), roll=(0, 0, 0, 0, 0), x=0.0):
