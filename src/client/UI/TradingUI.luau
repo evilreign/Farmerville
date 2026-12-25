@@ -41,10 +41,7 @@ local PAPER_TOP, PAPER_BOTTOM = rgb(255, 246, 222), rgb(240, 222, 184)
 local PAPER_EDGE = rgb(176, 136, 88)
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
 local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
-local LINE = 28 -- height of one item on a note
--- Text on paper, by size class.
-local SIZE_INK = { Big = rgb(28, 82, 138), Huge = rgb(104, 44, 152), Gigantic = rgb(132, 62, 0) }
-
+local LINE = 33 -- height of one item on a note
 -- What the player is really paid, with the rebirth bonus.
 local function paid(coins: number): number
 	return math.floor(coins * State.current.rebirth.coinMultiplier + 0.5)
@@ -127,6 +124,11 @@ end
 ---------------------------------------------------------------------------
 -- The order board
 ---------------------------------------------------------------------------
+
+-- How many times plain selling an order pays, to the one decimal its star shows.
+local function shownTimes(order: Orders.Order): number
+	return math.floor(order.pay / math.max(1, Orders.sellValue(order)) * 10 + 0.5) / 10
+end
 
 -- A gold star with "2.6x" on it: what an order pays against plain selling.
 local function burst(parent: Instance, times: number): Frame
@@ -245,7 +247,7 @@ local function sizeChooser(win: any, board: Frame, order: Orders.Order, onDone: 
 end
 
 -- One order: who wants it, what they want, what they pay and how much better
--- that is than selling. `best` is the order that beats selling by the most.
+-- that is than selling. `best` marks the best deal.
 -- Returns refresh().
 local function orderNote(win: any, board: Frame, parent: Instance, index: number, order: Orders.Order, best: boolean): () -> ()
 	local column, row = (index - 1) % COLUMNS, (index - 1) // COLUMNS
@@ -265,7 +267,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 	end
 	C.label({ Name = "Buyer", Text = order.buyer, FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 11), Size = UDim2.new(1, -60, 0, 22), Parent = note })
 	local sells = Orders.sellValue(order)
-	local star = burst(note, order.pay / math.max(1, sells))
+	local star = burst(note, shownTimes(order))
 	if best then
 		-- The best order's star beats like a heart.
 		local beat = Instance.new("UIScale")
@@ -288,23 +290,15 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		}
 	end
 
-	-- The biggest size they own of anything this order asks for.
-	local function ownedSize(): Orders.Size?
-		local keys = {}
+	-- Whether they own a bigger one of something this order asks for.
+	local function hasBigger(): boolean
 		for _, item in order.items do
-			for _, size in Orders.SIZES do
-				local key = Goods.key(item.key, size.id)
-				if (State.current.goods[key] or 0) > 0 then
-					table.insert(keys, key)
-				end
+			if Orders.countAll(State.current.goods, item.key) > (State.current.goods[item.key] or 0) then
+				return true
 			end
 		end
-		return Orders.bestSize(keys)
+		return false
 	end
-	-- What a bigger item would make this order pay: the one they own, else the best there is.
-	local bigger = C.frame({ Name = "Bigger", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -67), Size = UDim2.new(1, -16, 0, 21), Parent = note })
-	Theme.corner(bigger, 6)
-	local biggerText = centred({ Name = "Text", FontFace = Fonts.bodyHeavy, TextSize = 14, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.fromScale(1, 1), Parent = bigger })
 	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = 14, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -48), Size = UDim2.new(1, -16, 0, 18), Parent = note })
 	local _, price = C.price(paid(order.pay), { textSize = 20, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
 	local sending = false
@@ -340,7 +334,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 			if sending or not keys then
 				return
 			end
-			if ownedSize() then
+			if hasBigger() then
 				sizeChooser(win, board, order, send)
 			else
 				send(keys)
@@ -366,14 +360,6 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		end
 		price.set(paid(order.pay))
 		more.Text = string.format("+%s more than selling", Util.commas(paid(order.pay) - paid(sells)))
-		local owned = ownedSize()
-		local size = owned or Orders.SIZES[#Orders.SIZES]
-		local colors = AnimalCard.CLASS_COLORS[size.id]
-		biggerText.Text = string.format(if owned then "Your %s: %s!" else "%s pays %s!", size.id, Util.commas(paid(math.floor(order.pay * size.times + 0.5))))
-		biggerText.TextColor3 = if owned then colors[2] else SIZE_INK[size.id]
-		bigger.BackgroundColor3 = colors[1]
-		bigger.BackgroundTransparency = if owned then 0 else 0.75
-		bigger.Visible = not current.done
 		stamp.Visible = current.done
 		star.Visible = not current.done
 		more.Visible = not current.done
@@ -384,13 +370,14 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 	return refresh
 end
 
--- The place of the order that beats selling by the most coins.
+-- The place of the open order with the highest number on its star, or 0. When two
+-- show the same number, the one that pays more coins.
 local function bestOrder(list: { Orders.Order }): number
-	local best, gain = 0, 0
+	local best, bestTimes = 0, 0
 	for i, order in list do
-		local more = order.pay - Orders.sellValue(order)
-		if more > gain then
-			best, gain = i, more
+		local times = shownTimes(order)
+		if not order.done and (times > bestTimes or (times == bestTimes and order.pay > list[best].pay)) then
+			best, bestTimes = i, times
 		end
 	end
 	return best
@@ -592,13 +579,14 @@ function TradingUI.openOrders(anchor: BasePart?)
 			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, NOTES_HEIGHT), Parent = pane })
 			local refreshNotes: { () -> () } = {}
 			local shownWindow: number? = nil
+			local shownBest = 0
 			local function refresh()
 				local orders = State.current.orders
-				if orders.window ~= shownWindow then
-					shownWindow = orders.window
+				local best = bestOrder(orders.list) -- moves on once that order is filled
+				if orders.window ~= shownWindow or best ~= shownBest then
+					shownWindow, shownBest = orders.window, best
 					notes:ClearAllChildren()
 					table.clear(refreshNotes)
-					local best = bestOrder(orders.list)
 					for i, order in orders.list do
 						refreshNotes[i] = orderNote(win, board, notes, i, order, i == best)
 					end
