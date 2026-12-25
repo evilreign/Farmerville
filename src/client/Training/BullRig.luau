@@ -55,7 +55,8 @@ local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35
 local HEARD = 110 -- studs
-local MOOS = 0.3 -- of the bucks come with a short moo
+local SMALL_MOO = { volume = 0.3, pitch = 1.2 } -- on every buck: soft, and about over by the next one
+local PUFFS = 0.3 -- of the bucks come with a puff of steam
 local FENCE_DROP = 4.5
 local rng = Random.new()
 
@@ -618,9 +619,8 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 				if self.rider ~= rider or not self.model.Parent then
 					return -- bucked off meanwhile
 				end
-				self:sound("BullGrunt", 0.55)
-				if rng:NextNumber() < MOOS then
-					self:sound("BullMooShort", 0.75)
+				self:sound("BullMooShort", SMALL_MOO.volume, SMALL_MOO.pitch)
+				if rng:NextNumber() < PUFFS then
 					self:steam(8)
 				end
 				if onHit then
