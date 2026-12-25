@@ -461,6 +461,13 @@ class Frog:
 			hl = smoothstep(1.0, 0.6, np.sqrt(((pu - 0.32) / 0.12) ** 2 + ((ps + 0.18) / 0.12) ** 2)) * (cosang > 0.3)
 			ic = mix(ic, rgb(252, 250, 240), 0.85 * hl)
 			lid = smoothstep(0.62, 0.8, qn[:, 2] - 0.25 * (qn @ look))
+			# The back of the dome (facing away from where the eye looks) is
+			# skin, as on a real frog: bare iris there read as the eyeball
+			# poking out behind the lids.
+			lid = np.maximum(lid, smoothstep(0.42, 0.18, cosang))
+			# and so is the bottom of the dome, which the lower lid hides at
+			# rest and shows when it rises in the squint
+			lid = np.maximum(lid, smoothstep(-0.12, -0.3, qn[:, 2]))
 			ec_col = mix(ic, col, lid)
 			col = np.where(on[:, None], ec_col, col)
 		# Hands and feet: lighter toes, round toe pads (orange on the tree frog).
