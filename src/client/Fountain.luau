@@ -145,12 +145,13 @@ local function build(r: Rig)
 				Name = "Fall",
 				Orientation = Enum.ParticleOrientation.VelocityParallel,
 				Size = NumberSequence.new(size * s, size * 1.15 * s),
-				Squash = NumberSequence.new(1.6),
+				Squash = NumberSequence.new(-1.6), -- negative stretches along the path
 				Transparency = NumberSequence.new({
 					NumberSequenceKeypoint.new(0, 0.35),
 					NumberSequenceKeypoint.new(0.15, 0.12),
-					NumberSequenceKeypoint.new(0.85, 0.25),
-					NumberSequenceKeypoint.new(1, 0.7),
+					NumberSequenceKeypoint.new(0.7, 0.22),
+					NumberSequenceKeypoint.new(0.92, 0.7),
+					NumberSequenceKeypoint.new(1, 1),
 				}),
 				Lifetime = NumberRange.new(life * 0.97, life * 1.02),
 				Rate = rate,
@@ -162,10 +163,11 @@ local function build(r: Rig)
 		return lipR + speed * life
 	end
 
-	-- Droplets thrown up and rings spreading where a tier lands.
-	local function landing(r_: number, waterZ: number, n: number, strength: number)
+	-- Droplets thrown up and rings spreading where a tier lands. `phase`
+	-- (in steps of 1/n of a turn) lines the spots up under the streams.
+	local function landing(r_: number, waterZ: number, n: number, strength: number, phase: number)
 		for i = 0, n - 1 do
-			local ang = (i + 0.5) / n * 2 * math.pi
+			local ang = (i + phase) / n * 2 * math.pi
 			local a = attach(host, at(r_, waterZ + 0.04, ang), Vector3.yAxis)
 			table.insert(r.emitters, emitter(a, {
 				Name = "Splash",
@@ -201,10 +203,10 @@ local function build(r: Rig)
 
 	-- Tier 1: the lower bowl spills into the basin.
 	local land1 = curtain(LOWER_LIP_R, LOWER_LIP_Z, BASIN_WATER, 30, 2.6, 26, 0.34)
-	landing(land1, BASIN_WATER, 14, 1.0)
+	landing(land1, BASIN_WATER, 15, 1.0, 0.25) -- under every other one of the 30 streams
 	-- Tier 2: the upper bowl spills into the lower bowl.
 	local land2 = curtain(UPPER_LIP_R, UPPER_LIP_Z, LOWER_WATER, 18, 1.8, 22, 0.26)
-	landing(land2, LOWER_WATER, 8, 0.7)
+	landing(land2, LOWER_WATER, 9, 0.7, 0.25) -- every other one of the 18
 	-- Tier 3: four jets from the finial arc up and into the upper bowl.
 	do
 		local speed, elev = 4.6, math.rad(58)
@@ -218,11 +220,12 @@ local function build(r: Rig)
 				Name = "Jet",
 				Orientation = Enum.ParticleOrientation.VelocityParallel,
 				Size = NumberSequence.new(0.2 * s, 0.24 * s),
-				Squash = NumberSequence.new(1.4),
+				Squash = NumberSequence.new(-1.4),
 				Transparency = NumberSequence.new({
 					NumberSequenceKeypoint.new(0, 0.2),
-					NumberSequenceKeypoint.new(0.85, 0.25),
-					NumberSequenceKeypoint.new(1, 0.7),
+					NumberSequenceKeypoint.new(0.7, 0.25),
+					NumberSequenceKeypoint.new(0.92, 0.7),
+					NumberSequenceKeypoint.new(1, 1),
 				}),
 				Lifetime = NumberRange.new(life * 0.97, life * 1.02),
 				Rate = 34,
@@ -231,7 +234,7 @@ local function build(r: Rig)
 				Acceleration = Vector3.new(0, -g, 0),
 			}))
 		end
-		landing(JET_R + vx * life, UPPER_WATER, 4, 0.45)
+		landing(JET_R + vx * life, UPPER_WATER, 4, 0.45, 0.5) -- under each jet
 	end
 
 	folder.Parent = workspace
