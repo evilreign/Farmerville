@@ -2351,7 +2351,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			return
 		end
 		dead = true
-		showScenery()
+		pcall(showScenery)
 		table.clear(timers)
 		pcall(function()
 			fx:destroy()

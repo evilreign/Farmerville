@@ -550,26 +550,44 @@ local function run(animal: Model, info: { [string]: any })
 		for _, c in markerConns do
 			c:Disconnect()
 		end
-		AnimalAnimator.setOverride(animal, nil)
-		if squint then
-			squint()
-			squint = nil
-		end
-		if squintAnimal then
-			squintAnimal()
-			squintAnimal = nil
-		end
-		for _, snd in sounds do
-			snd:Destroy()
-		end
-		table.clear(sounds)
-		if lasso then
-			lasso:destroy()
-			lasso = nil
-		end
+		-- The camera first: nothing below may leave it Scriptable (each step
+		-- is guarded, so one failure can't skip the rest).
 		pcall(function()
 			cine:destroy()
 		end)
+		pcall(function()
+			local cam = workspace.CurrentCamera
+			if cam.CameraType ~= Enum.CameraType.Custom then
+				cam.CameraType = Enum.CameraType.Custom
+			end
+			if humanoid.Parent then
+				cam.CameraSubject = humanoid
+			end
+		end)
+		pcall(AnimalAnimator.setOverride, animal, nil)
+		pcall(function()
+			if squint then
+				squint()
+			end
+		end)
+		squint = nil
+		pcall(function()
+			if squintAnimal then
+				squintAnimal()
+			end
+		end)
+		squintAnimal = nil
+		for _, snd in sounds do
+			pcall(snd.Destroy, snd)
+		end
+		table.clear(sounds)
+		local l = lasso
+		if l then
+			pcall(function()
+				l:destroy()
+			end)
+			lasso = nil
+		end
 		pcall(function()
 			ui:destroy()
 		end)
