@@ -169,6 +169,11 @@ The lion, the lioness and the cheetah have one bone more in each leg (`cat_legs.
 shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright hind foot. Import their files again if
 you had older ones: the bones changed.
 
+The elephant, giraffe and rhino are 1.3 times the size they were first made at (`GROW` in their scripts, `grown.py`):
+the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
+so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
+barn. The elephant and giraffe walk with `steady_legs.py`.
+
 ### See them move
 
 Press **Play**, then in the Command Bar:

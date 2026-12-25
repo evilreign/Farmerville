@@ -384,7 +384,7 @@ AnimalInfo.SPECIES = {
 	},
 	-- Savannah, Zone 9
 	Giraffe = {
-		space = 30,
+		space = 39,
 		maxWater = 150,
 		maxFood = 190,
 		waterPerHour = 42,
@@ -400,7 +400,7 @@ AnimalInfo.SPECIES = {
 		growSeconds = 750,
 	},
 	Rhino = {
-		space = 32,
+		space = 42,
 		maxWater = 170,
 		maxFood = 200,
 		waterPerHour = 48,
@@ -416,7 +416,7 @@ AnimalInfo.SPECIES = {
 		growSeconds = 780,
 	},
 	Elephant = {
-		space = 36,
+		space = 47,
 		maxWater = 220,
 		maxFood = 260,
 		waterPerHour = 60,

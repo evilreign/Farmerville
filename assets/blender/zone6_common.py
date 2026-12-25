@@ -651,6 +651,7 @@ class Animal:
 	SNOUT_MAX = 0.5  # ... at least this low
 	TEX_RES = TEX
 	MAX_TRIS = 4500
+	MAX_KB = 1536  # of one exported file
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
 	def bones(self) -> dict:
@@ -1385,8 +1386,8 @@ class Animal:
 			kb = os.path.getsize(path) / 1024
 			if abs(co[:, 2].min()) > 0.02:
 				errors.append(f"{name}: rest min z {co[:, 2].min():.3f}")
-			if kb > 1536 or not 1200 <= tris <= self.MAX_TRIS:
-				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, {self.MAX_TRIS})")
+			if kb > self.MAX_KB or not 1200 <= tris <= self.MAX_TRIS:
+				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits {self.MAX_KB} KB, {self.MAX_TRIS})")
 			if not all(lo <= size[i] <= hi for i, (lo, hi) in enumerate(self.SIZE)):
 				errors.append(f"{name}: size {size.round(2)} outside {self.SIZE}")
 			rows.append(f"{name:26} {tris:5d} tris {len(bones):3d} bones  {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f}  {kb:5.0f} KB  {' '.join(want)}")
