@@ -148,8 +148,13 @@ class Koala(z4.Walker):
 		"Charcoal": (rgb(78, 80, 92), rgb(206, 206, 214), rgb(180, 140, 152), rgb(28, 26, 32)),
 	}
 
+	LID_EDGE = 0.35  # a clear dark lash line on the free edge
+
 	def lid_color(self, variant):
-		return self.COATS[variant][0] * 0.86
+		back, belly = self.COATS[variant][:2]
+		if variant == "Charcoal":  # a lighter lid, so the squint reads on the dark face
+			return mix(back, belly, 0.45)
+		return back * 0.86
 
 	def coat(self, parts, P, N, variant):
 		back, belly, pink, dark = self.COATS[variant]

@@ -158,8 +158,12 @@ class Sloth(z4.Walker):
 		"Grey": (rgb(104, 104, 114), rgb(160, 160, 170), rgb(236, 232, 230), rgb(50, 46, 56), rgb(224, 218, 212)),
 	}
 
+	LID_EDGE = 0.35  # a clear dark lash line on the free edge
+
 	def lid_color(self, variant):
-		return self.COATS[variant][3] * 1.12
+		# lighter than the dark eye stripe, so the squint reads against the mask and the dark eye
+		face_c, stripe = self.COATS[variant][2:4]
+		return mix(stripe * 1.12, face_c, 0.5)
 
 	def eye_look(self, variant):
 		return dict(iris=rgb(70, 44, 32), pupil=rgb(20, 15, 17), shape="round", size=0.66)

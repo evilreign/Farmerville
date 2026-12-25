@@ -29,9 +29,11 @@ eyelid bones under Head (`LidL`, `LidR` upper, `LidLowL`, `LidLowR` lower).
 One tail bone (`Tail1`); Tail2 / Tail3 are left out (a rabbit has a scut).
 
 Eyelids (the kit's eyelid section, also used by frog.py and llama.py): an
-upper and a lower lid per eye inside the Body mesh (224 triangles), thin
-curved shells round a pivot behind each painted eye, folded open at rest,
-painted like the fur round the eye with a dark lash line; every lid vertex
+upper and a lower lid per eye inside the Body mesh (304 triangles), thin
+curved shells round a pivot behind each painted eye, folded open at rest
+and (rabbit, llama: the kit's `sink` option) pushed back under the fur so
+they are fully hidden; `Squint` slides them out and swings them down from
+the top over the eye. Painted like the fur round the eye with a dark lash line; every lid vertex
 is weighted 100 % to its lid bone and only `Squint` keys the lid bones.
 
 Clips (24 fps, first frame == last frame, in place, no root motion):
@@ -553,7 +555,9 @@ def make_texture(sp, parts, variant, raster):
 	img = np.zeros((sp.TEX, sp.TEX, 3))
 	img[M] = sp.paint(parts, sp.unwarp(P[M]), N[M], variant)
 	if len(raster) > 3:
-		img = lid_overlay(img, raster[3])
+		lc = dict(LID_CFG, **getattr(sp, "LIDS", {}))
+		lift = getattr(sp, "LID_LIFT", {}).get(variant, lc["lift"])  # per-variant override (dark coats)
+		img = lid_overlay(img, raster[3], lift=lift, tone=lc["lift_tone"])
 	img = dilate(img, M)
 	path = os.path.join(OUT_TEX, f"{sp.SPECIES}_{variant}.png")
 	os.makedirs(OUT_TEX, exist_ok=True)
@@ -995,6 +999,14 @@ def ground_speed(sp, clip):
 # from open into a hard squint (upper lids cover ~62 % of the eye height,
 # tilted so the inner corner, toward the nose, is lower = angry brow; the
 # lower lids rise a little), frames 30..48 hold the squint perfectly still.
+#
+# Optional `sink` (rabbit, llama): the bind-pose lids are pushed straight back
+# into the head until every lid vertex is under the skin, so the eye looks
+# untouched at rest and in every other clip; Squint keys a lid bone location
+# that slides the lid back out over the first part of the close (the lid rises
+# out of the skin above / below the eye) while it swings over the eye. The
+# checks then demand hidden lids in every other clip and no lid under the skin
+# in the held squint.
 
 LID_NAMES = ("LidL", "LidR", "LidLowL", "LidLowR")
 SQUINT = "Squint"
@@ -1022,6 +1034,16 @@ LID_CFG = dict(
 	paint_ph=1.0,  # ... and this much of the way out toward the corners
 	seg_up=5,  # segments across the upper / lower lid
 	seg_low=5,
+	sink=0.0,  # > 0: in the bind pose each lid is pushed straight back into the head until every lid vertex is at
+	# least this deep under the skin (mesh units), so the lids are fully hidden at rest and in every other clip;
+	# Squint first slides the lid out (over the first `sink_s` of the squint amount) while it swings over the eye
+	sink_s=0.35,
+	seg_bunch=0.0,  # 0: lid segments evenly spaced across the eye; 1: cosine spaced (denser at the corners, where the
+	# outline curves fastest), for a smoother outline from the same triangle count
+	taper_min=0.45,  # lid height at the corners (fraction of the middle); lower = a smoother crescent outline
+	lift=0.0,  # dark coats: blend each lid's outer surface this far toward a lighter tone (the lash line stays dark)
+	lift_tone=None,  # that tone (rgb 0..1); None = a lightened copy of the painted lid colour
+	r_fit=False,  # True: smooth the lid shell's radii with a quadric fit (no bumps from a faceted face)
 )
 
 
@@ -1083,6 +1105,15 @@ class Eye:
 		"""Rotation (armature axes, about O) of a lid at squint amount s in 0..1."""
 		return Quaternion().slerp(self.Q[which], s)
 
+	def slide(self, which, s):
+		"""Translation (armature axes, mesh units) of a lid at squint amount s, applied before quat():
+		brings a lid sunk into the head at rest (cfg sink) back out to the skin."""
+		v = getattr(self, "sink", {}).get(which)
+		if v is None:
+			return np.zeros(3)
+		k = min(max(s / max(self.cfg.get("sink_s", 0.35), 1e-6), 0.0), 1.0)
+		return v * (k * k * (3 - 2 * k))
+
 	def bone(self, which):
 		return ("Lid" if which == "up" else "LidLow") + self.side
 
@@ -1139,6 +1170,32 @@ def measure_eye(E, bvh, mask_fn, far, step=1.0, span=88.0):
 	E.far = far
 
 
+def sink_vector(bvh, O, pts, depth, step):
+	"""Straight push (toward the pivot, along the lid's mean direction) that puts every point at least
+	`depth` under the body surface. Returns the translation vector (to subtract from the points)."""
+	P = np.asarray(pts, float)
+	d = _unit((P - O).mean(0))
+
+	def shallowest(dl):
+		worst = 1e9
+		for p in P - d * dl:
+			loc, n, _, dist = bvh.find_nearest(Vector(p))
+			if loc is None:
+				continue
+			sd = (Vector(p) - loc).dot(n)
+			worst = min(worst, -sd if sd < 0 else -dist)
+		return worst
+
+	dl = 0.0
+	for _ in range(400):
+		if shallowest(dl) >= depth:
+			break
+		dl += step
+	else:
+		raise SystemExit("eyelids: could not sink a lid under the skin")
+	return d * dl
+
+
 def add_lids(ob, eyes, cfg):
 	"""Append the four lid shells to ob's mesh (mesh units). Returns ({bone: vertex ids}, per-vertex attributes).
 	Attributes per vertex: (lid 1..4 or 0, a, outer flag, eye index, distance from the leading edge / rim width)."""
@@ -1160,13 +1217,17 @@ def add_lids(ob, eyes, cfg):
 			edge, H = (E.up_edge, E.up_H) if which == "up" else (E.low_edge, -E.low_H)
 			Rs = [np.array(E.quat(which, s).to_matrix()) for s in steps]
 			cols = []
+			geo = []
 			lift = 0.0
 			nseg = cfg["seg_up"] if which == "up" else cfg["seg_low"]
 			for j in range(nseg + 1):
 				x = j / nseg
+				b = cfg.get("seg_bunch", 0.0)
+				x = (1 - b) * x + b * (0.5 - 0.5 * math.cos(math.pi * x))
 				ph = E.ph0 + (E.ph1 - E.ph0) * x
 				xc = 2 * x - 1
-				taper = 0.45 + 0.55 * math.sqrt(max(0.0, 1 - xc * xc))  # almond: lower at the corners
+				tm = cfg.get("taper_min", 0.45)
+				taper = tm + (1 - tm) * math.sqrt(max(0.0, 1 - xc * xc))  # almond: lower at the corners
 				tk = cfg["thick"] * math.sqrt(max(0.0, 1 - xc * xc))  # thin to nothing at the corners
 				col = []
 				for (a, tf, outer) in LID_PROFILE:
@@ -1183,9 +1244,32 @@ def add_lids(ob, eyes, cfg):
 					if not np.isnan(rest_d):
 						lift = max(lift, base - rest_d)
 					r = base + cfg["off"] + tf * tk
+					geo.append((j, len(col), x, a, d0, base, tf * tk, taper))
 					# distance from the leading edge over the surface, in rim-line widths
 					col.append((E.O + d0 * r, a, outer, a * abs(H) * taper * r / cfg["rim"]))
 				cols.append(col)
+			if cfg.get("r_fit", False):
+				# smooth shell over a bumpy face: replace the per-point radii by a smooth quadric in (x, a),
+				# lifted so it never dips below any of the measured radii (no new body intersections)
+				G = np.array([(g[2], g[3], g[5]) for g in geo])
+				Xx, Aa, Bb = G[:, 0] - 0.5, G[:, 1], G[:, 2]
+				M = np.stack([np.ones_like(Xx), Xx, Xx * Xx, Aa, Aa * Aa, Xx * Aa, Xx * Xx * Aa], 1)
+				cf = np.linalg.lstsq(M, Bb, rcond=None)[0]
+				fit = M @ cf
+				fit += max(0.0, (Bb - fit).max())
+				for (j, k, x, a, d0, base, tfk, taper), b2 in zip(geo, fit):
+					lift = max(lift, b2 - base)
+					r = b2 + cfg["off"] + tfk
+					c = cols[j][k]
+					cols[j][k] = (E.O + d0 * r, c[1], c[2], a * abs(H) * taper * r / cfg["rim"])
+			if cfg.get("sink", 0.0) > 0:
+				# hidden at rest: push the whole lid straight into the head (Squint slides it back out)
+				pts = [c[0] for col in cols for c in col]
+				sv = sink_vector(bvh, E.O, pts, cfg["sink"], 0.25 * cfg["sink"])
+				E.sink = getattr(E, "sink", {})
+				E.sink[which] = sv
+				cols = [[(p - sv,) + tuple(c[1:]) for c in col for p in [c[0]]] for col in cols]
+				print(f"    {E.bone(which)}: sunk {np.linalg.norm(sv) * 1000:.1f} mm (mesh units / 1000) into the head at rest")
 			vid = []
 			for j, col in enumerate(cols):
 				ids = []
@@ -1257,15 +1341,18 @@ def lid_bone_table(eyes, length):
 	return B
 
 
-def squint_basis(eyes, rest, f):
-	"""{lid bone: (location, bone-local Quaternion)} at frame f of Squint (rest: bone -> matrix_local)."""
+def squint_basis(eyes, rest, f, unit=1.0):
+	"""{lid bone: (location, bone-local Quaternion)} at frame f of Squint (rest: bone -> matrix_local;
+	unit: rig units per eye unit). The lid is slid out (E.slide, sunk lids only) and then swung about its pivot."""
 	s = ease_squint(f)
 	out = {}
 	for E in eyes:
 		for which in ("up", "low"):
 			b = E.bone(which)
 			R0 = rest[b].to_quaternion()
-			out[b] = (Vector(), R0.inverted() @ E.quat(which, s) @ R0)
+			q = E.quat(which, s)
+			loc = q @ Vector(E.slide(which, s) * unit)  # armature axes: rotate the slid lid about O
+			out[b] = (R0.inverted() @ loc, R0.inverted() @ q @ R0)
 	return out
 
 
@@ -1324,8 +1411,10 @@ def lid_skin_points(P, N, lid_raster, eyes, bvh_body):
 	return P, N
 
 
-def lid_overlay(img, lid_raster, sel=None):
-	"""Darker lash / rim line along each lid's leading edge, a shaded underside."""
+def lid_overlay(img, lid_raster, sel=None, lift=0.0, tone=None):
+	"""Darker lash / rim line along each lid's leading edge, a shaded underside.
+	lift > 0 (dark coats): the lid's outer surface is first blended this far toward `tone` (rgb 0..1; None = a
+	lightened copy of the painted colour), so the lid stands out from a dark face and a dark eye."""
 	A = lid_raster if sel is None else lid_raster[sel]
 	m = A[..., 0] > 0.5
 	a, outer, dr = A[..., 1], A[..., 2], A[..., 4]
@@ -1334,6 +1423,9 @@ def lid_overlay(img, lid_raster, sel=None):
 	under = (1 - smoothstep(0.3, 0.9, outer)) * m * 0.45
 	crease = np.exp(-((a - 0.78) / 0.12) ** 2) * m * (outer > 0.9)
 	out = img.copy()
+	if lift > 0:
+		t = np.asarray(tone, float) if tone is not None else 0.45 * out + 0.55
+		out = mix(out, t * np.ones_like(out), lift * m)
 	out = mix(out, out * 0.28, 0.9 * rim)
 	out = mix(out, out * 0.55, 0.8 * under * (1 - rim))
 	out = mix(out, out * 0.86, 0.5 * crease)
@@ -1354,8 +1446,11 @@ def lid_coverage(eyes, bvh_lids, which=None):
 	return out
 
 
-def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest_tol=0.08, squint_min=0.45, depth_tol=0.004):
+def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest_tol=0.08, squint_min=0.45, depth_tol=0.004, hidden=0.0):
 	"""Re-import checks of the lids on one variant file.
+
+	hidden > 0 (lids sunk into the head at rest, cfg sink): at rest and in every clip but Squint every lid vertex
+	must be at least this deep under the skin; in the held squint (frames 30..48) none may be under it.
 
 	actions: {name: action}; frames_of(act) -> frame list; set_act(arm, act); eval_co(ob) -> (nv, 3) posed world coords."""
 	bones = {b.name: b for b in arm.data.bones}
@@ -1397,16 +1492,17 @@ def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest
 			bpy.context.scene.frame_set(f)
 		return eval_co(ob)
 
-	def depth(co):
-		"""Deepest lid vertex inside the posed body (positive = inside)."""
+	def depth(co, shallow=False):
+		"""Deepest lid vertex inside the posed body (positive = inside); shallow: the least deep one instead."""
 		bvh = BVHTree.FromPolygons([Vector(c) for c in co], body_polys)
-		worst = -1.0
+		worst = 1e9 if shallow else -1.0
 		for vi in lid_v:
 			loc, n, _, dist = bvh.find_nearest(Vector(co[vi]))
 			if loc is None:
 				continue
 			s = (Vector(co[vi]) - loc).dot(n)
-			worst = max(worst, -s if s < 0 else -dist)
+			v = -s if s < 0 else -dist
+			worst = min(worst, v) if shallow else max(worst, v)
 		return worst
 
 	def coverage(co):
@@ -1421,7 +1517,12 @@ def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest
 	print(f"Lids rest: eye covered {', '.join(f'{c * 100:.0f} %' for c in tot)} (L, R); deepest lid vertex {d * 100:+.2f} cm (negative = outside)")
 	if max(tot) > rest_tol:
 		errors.append(f"rest pose: lids cover {max(tot) * 100:.0f} % of an eye (want a sliver at most)")
-	if d > depth_tol:
+	if hidden > 0:
+		dh = depth(co, True)
+		print(f"Lids rest: hidden, shallowest lid vertex {dh * 100:+.2f} cm under the skin (want >= {hidden * 100:.2f})")
+		if dh < hidden:
+			errors.append(f"rest pose: a lid vertex is only {dh * 100:.2f} cm under the skin (want {hidden * 100:.2f})")
+	elif d > depth_tol:
 		errors.append(f"rest pose: a lid vertex is {d * 100:.1f} cm inside the head")
 	sq = actions.get(SQUINT)
 	if sq is None:
@@ -1443,15 +1544,27 @@ def lid_checks(arm, ob, eyes, actions, errors, frames_of, set_act, eval_co, rest
 		if hold > 1e-3:
 			errors.append(f"Squint does not hold still over frames {SQUINT_CLOSE}..{SQUINT_FRAMES} ({hold:.4f})")
 	worst = (-1.0, "")
+	shallow = (1e9, "")
 	for name, act in actions.items():
 		fr = frames_of(act)
 		for f in fr[::max(1, len(fr) // 12)] + [fr[-1]]:
+			if hidden > 0 and name != SQUINT:
+				dd = depth(posed(act, f), True)
+				if dd < shallow[0]:
+					shallow = (dd, f"{name} frame {f}")
+				continue
+			if hidden > 0 and f - fr[0] < SQUINT_CLOSE:
+				continue  # sunk lids slide out through the skin on the way in
 			dd = depth(posed(act, f))
 			if dd > worst[0]:
 				worst = (dd, f"{name} frame {f}")
 	print(f"Lids in every clip: deepest lid vertex {worst[0] * 100:+.2f} cm ({worst[1]})")
 	if worst[0] > depth_tol:
 		errors.append(f"lid pokes {worst[0] * 100:.1f} cm into the head in {worst[1]}")
+	if hidden > 0:
+		print(f"Lids in every other clip: shallowest lid vertex {shallow[0] * 100:+.2f} cm under the skin ({shallow[1]})")
+		if shallow[0] < hidden:
+			errors.append(f"lid shows through the skin ({shallow[0] * 100:.2f} cm deep) in {shallow[1]}")
 
 
 # --- build / export -------------------------------------------------------
@@ -1656,7 +1769,7 @@ def verify(sp, paths):
 			if getattr(sp, "lid_eyes", None):
 				acts_all = {w: find_action(w) for w in sp.CLIPS}
 				lid_checks(arm, ob, sp.lid_eyes, acts_all, errors, lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)),
-					assign, eval_verts)
+					assign, eval_verts, hidden=0.5 * dict(LID_CFG, **getattr(sp, "LIDS", {}))["sink"])
 	print()
 	print(f"{'file':22} {'tris':>5} {'bones':>5} {'vgrp':>4} {'minZ':>6} {'size (x,y,z) Blender':>22} {'KB':>6}  actions")
 	for r in rows:
@@ -2068,7 +2181,10 @@ class Rabbit:
 		SQUINT: SQUINT_FRAMES}
 	ONESHOT = {"Startle", SQUINT}
 	# Eyelids (see the eyelid section of the kit): mesh units are studs here.
-	LIDS = dict(off=0.0015, thick=0.0035, cover=0.56)
+	# level upper-lid edge with a slight angry tilt; the lids hide under the fur at rest (sink)
+	LIDS = dict(off=0.0015, thick=0.0035, cover=0.54, tilt=9.0, low_rise=0.15, low_tilt=-4.0, sink=0.005,
+		seg_up=8, seg_low=6, seg_bunch=0.6, taper_min=0.1,  # smooth crescent outline, ~300 lid triangles
+		paint_up=0.5, paint_low=0.5)  # painted like the fur beyond the pale eye ring
 	LID_BONE_LEN = 0.06
 	EYE_R_GUESS = 0.2
 	SQUINT_VARIANTS = ("White", "Brown")

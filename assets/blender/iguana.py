@@ -30,7 +30,7 @@ class Iguana(Quad):
 	SNOUT_Y, SNOUT_MAX = 2.0, 0.2
 	FINS = ("crest", "fan")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.3, -0.24, 0.12, 0.32
-	LID = dict(open=50, low=-50, close=46, low_close=22, angry=13)
+	LID = dict(open=50, low=-50, close=59, low_close=22, angry=16)  # the squint edge 9 degrees under the gaze: about 60% of the eye
 	EYE = dict(r=0.095, sink=0.3, origin=(0.04, 1.68, 1.13), aim=(0.9, 0.14, 0.3), gaze=(0.9, 0.4, 0.12))
 	NECK = dict(at=(0, 1.2, 0.86), axis=(0, 0.86, 0.5), reach=0.75)
 	FRONT = dict(top=(0.26, 0.72, 0.68), joint=(0.7, 0.5, 0.72), foot=(0.78, 0.72, 0.17), ground=(0.82, 0.86))

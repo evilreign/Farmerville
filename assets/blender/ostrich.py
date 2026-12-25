@@ -517,8 +517,21 @@ def build_mesh(sdf, eyes=None):
 		add_lids(ob, sdf, eyes)
 	bpy.ops.object.mode_set(mode="EDIT")
 	bpy.ops.mesh.select_all(action="SELECT")
-	bpy.ops.uv.smart_project(angle_limit=math.radians(35), island_margin=0.012, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+	# (60 degrees: the steep wall of the eye socket stays in one island with the face round it, no seams there)
+	bpy.ops.uv.smart_project(angle_limit=math.radians(60 if eyes is not None else 35), island_margin=0.012, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 	bpy.ops.object.mode_set(mode="OBJECT")
+	if eyes is not None and LID:
+		# The lids get extra texels, so their lash line is crisp and smooth in the close-up.
+		uv = me.uv_layers.active.data
+		for poly in me.polygons:
+			if LID["tag"][poly.index] > 0:
+				for li in poly.loop_indices:
+					uv[li].uv = uv[li].uv * CFG.get("lid_uv", 4.0)
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.select_all(action="SELECT")
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.006)
+		bpy.ops.object.mode_set(mode="OBJECT")
 	return ob
 
 
@@ -536,6 +549,7 @@ def add_lids(ob, sdf, eyes):
 	cfg = dict(BC.LID_CFG, **CFG.get("lids", {}))
 	for which, upd in CFG.get("lid_shape", {}).items():
 		BC.LID_SHAPE[which].update(upd)
+	BC.LID_SOCKET.update(CFG.get("lid_socket", {}))
 	lids = BC.fit_lids(verts, polys, {"R": ev["R"]}, cfg, CFG.get("lid_rs", (1.6, 7.0)))
 	r = lids["R"]
 	m = np.array([-1.0, 1.0, 1.0])
@@ -544,9 +558,15 @@ def add_lids(ob, sdf, eyes):
 		BC.refine_eye_region(me, lids, CFG["lid_refine"] * re, passes=1, extra=0.4)
 		verts = np.array([v.co[:] for v in me.vertices])
 		print(f"  eye region refined: {sum(len(p.vertices) - 2 for p in me.polygons)} tris")
+	# The eye sits in a shallow socket whose rim hides the lids at rest (bird_common's LID_SOCKET).
+	BC.refine_socket(me, lids, CFG.get("socket_edge", 0.55) * re, outer=2.6)
+	BC.snap_socket(me, lids)
+	verts = np.array([v.co[:] for v in me.vertices])
 	verts, moved = BC.conform_head(verts, lids, out_reach=1.0, in_reach=1.0, plateau=0.1, falloff=0.8)
 	me.vertices.foreach_set("co", verts.ravel())
 	me.update()
+	BC.tidy_eye_region(me, lids)
+	verts = np.array([v.co[:] for v in me.vertices])
 	rig = np.zeros(len(verts))
 	for info in lids.values():
 		d = verts - info["E"]
@@ -788,7 +808,7 @@ class Painter:
 					out[i:i + 512] = cc[np.argmin(d, 1)]
 				return out
 			col = col.copy()
-			col[lid] = BC.paint_lid_texels(self.p[lid], self.lid_tag[lid], self.lid_kind[lid], lids, sample, push_to=CFG.get("lid_push", 1.5), lash_w=CFG.get("lid_lash", 0.28), fold_hi=CFG.get("lid_fold", 0.0)) * CFG.get("lid_tone", 1.0)
+			col[lid] = BC.paint_lid_texels(self.p[lid], self.lid_tag[lid], self.lid_kind[lid], lids, sample, push_to=CFG.get("lid_push", 1.9), lash_w=CFG.get("lid_lash", 0.28), fold_hi=CFG.get("lid_fold", 0.28), base=CFG.get("lid_base"))
 		img = np.zeros((TEX, TEX, 3))
 		img[self.M] = np.clip(col, 0, 1)
 		return dilate(img, self.M)
@@ -2022,11 +2042,12 @@ def run(cfg):
 OSTRICH = dict(
 	species="Ostrich",
 	voxel=0.034,
-	target_tris=3500,
-	lid_refine=1.0,
-	lids=dict(cover=0.1, tilt=28.0, low=0.3, low_tilt=16.0),
-	lid_tone=0.82,  # lids a shade darker than the head (the socket shading they cover)  # front 3/4 view: keep a slit across the whole eye
-	lid_shape=dict(up=dict(span=1.35, grid=(6, 3)), low=dict(span=0.6, w=1.0)),
+	target_tris=3150,
+	lid_refine=0,  # (refine_socket splits the head round the eyes)
+	lids=dict(cover=0.16, tilt=12.0, low=0.3, low_tilt=-4.0,  # upper lid straight down from the top over ~58% of the eye, front corner a little lower
+		layers=dict(gap=0.06, th_low=0.06, th_up=0.08)),  # thinner lids: a shallower socket round the big eye
+	lid_socket=dict(depth=0.3),
+	lid_shape=dict(up=dict(), low=dict()),  # bird_common's shape: long enough to stay under the socket rim
 	lid_rs=(1.25, 2.2),  # the lid sphere hugs the big eyeball  # split head edges longer than this x eye radius where the lids sweep
 	bounds=((-1.55, -2.35, -0.05), (1.55, 2.30, 8.1)),
 	body_w=(0.35, 0.85, 0.35, 0.85),

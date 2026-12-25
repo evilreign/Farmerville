@@ -181,6 +181,19 @@ function AnimalClipBuilder.fit(clip: Clip, boneByName: { [string]: Instance }): 
 			table.insert(missing, b.name)
 		end
 	end
+	-- Only bones that move in this clip, and the chain above them, have to
+	-- match: an Idle exported before an eyelid change still fits a model
+	-- whose lid bones sit elsewhere now.
+	local matters: { [number]: boolean } = {}
+	for i, b in clip.bones do
+		if b.animated then
+			local j = i
+			while j > 0 and not matters[j] do
+				matters[j] = true
+				j = clip.bones[j].parent
+			end
+		end
+	end
 	-- Scale: compare the spread of bone positions.
 	local first: number? = nil
 	for i in found do
@@ -196,6 +209,9 @@ function AnimalClipBuilder.fit(clip: Clip, boneByName: { [string]: Instance }): 
 	if first then
 		local sg, sr = 0, 0
 		for i in found do
+			if not matters[i] then
+				continue
+			end
 			sg += (restWg[i].Position - restWg[first].Position).Magnitude
 			sr += (restWr[clip.bones[i].name].Position - restWr[clip.bones[first].name].Position).Magnitude
 		end
@@ -219,7 +235,7 @@ function AnimalClipBuilder.fit(clip: Clip, boneByName: { [string]: Instance }): 
 		local far, farD = o, 0
 		for i in found do
 			local d = (scaled(restWg[i], scale).Position - og).Magnitude
-			if d > farD then
+			if matters[i] and d > farD then
 				far, farD = i, d
 			end
 		end
@@ -228,7 +244,7 @@ function AnimalClipBuilder.fit(clip: Clip, boneByName: { [string]: Instance }): 
 		for i in found do
 			local v = scaled(restWg[i], scale).Position - og
 			local d = (v - axisG * v:Dot(axisG)).Magnitude
-			if d > sideD then
+			if matters[i] and d > sideD then
 				side, sideD = i, d
 			end
 		end
@@ -244,7 +260,9 @@ function AnimalClipBuilder.fit(clip: Clip, boneByName: { [string]: Instance }): 
 		for i in found do
 			local g = align * scaled(restWg[i], scale)
 			local r = restWr[clip.bones[i].name]
-			err = math.max(err, (g.Position - r.Position).Magnitude)
+			if matters[i] then
+				err = math.max(err, (g.Position - r.Position).Magnitude)
+			end
 			local c = g:Inverse() * r
 			correction[i] = c - c.Position -- rotation only
 		end

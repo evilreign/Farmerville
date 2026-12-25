@@ -139,8 +139,8 @@ class Frog:
 	# Eyelids: dome-shaped shells on the eye domes (pivot = the dome's centre); the squint
 	# narrows the iris band facing out-forward to a slit.
 	# the dome only leaves a narrow band below the iris for the lower lid, so it rises less
-	LIDS = dict(off=0.003, thick=0.008, gap=0.03, cover=0.62, rim=0.008, margin=0.0, ph_max=66.0, tilt=16.0, low_rise=0.1, low_extra=0.0, low_tilt=-5.0, paint_low=0.25, cap=1.12,
-		paint_up=0.55, paint_ph=0.3, seg_up=7)
+	LIDS = dict(off=0.003, thick=0.008, gap=0.03, cover=0.63, rim=0.008, margin=0.0, ph_max=66.0, tilt=12.0, low_rise=0.13, low_extra=0.0, low_tilt=-5.0, paint_low=0.25, cap=1.12,
+		paint_up=0.55, paint_ph=0.3, seg_up=8, seg_low=6, seg_bunch=0.5, r_fit=True)  # smooth shells, ~300 lid triangles
 	LID_BONE_LEN = 0.08
 	SQUINT_VARIANTS = ("Green", "Brown")
 	SQUINT_CAM = ((0.8, 1.0, 0.45), (0.0, 0.0, 0.0), 1.7)

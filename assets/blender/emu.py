@@ -275,7 +275,7 @@ def paint_emu(pt, v):
 EMU = dict(
 	species="Emu",
 	voxel=0.027,
-	target_tris=3500,
+	target_tris=3050,
 	bounds=((-1.25, -1.95, -0.05), (1.25, 1.85, 5.6)),
 	body_w=(0.30, 0.75, 0.25, 0.70),
 	neck_pts=NECK,
@@ -292,8 +292,8 @@ EMU = dict(
 	# eyelids (see ostrich.py add_lids): same squint shape as the ostrich
 	lid_refine=O.OSTRICH["lid_refine"],
 	lid_rs=O.OSTRICH["lid_rs"],
-	lids=O.OSTRICH["lids"],
-	lid_tone=O.OSTRICH["lid_tone"],
+	lid_socket=O.OSTRICH["lid_socket"],
+	lids=dict(O.OSTRICH["lids"], cover=0.08, low=0.26),  # the emu's painted pupil sits low: keep a clear slit of it
 	lid_shape=O.OSTRICH["lid_shape"],
 	head_sel=lambda c: c.z > 4.85,
 	back_y=-0.15,

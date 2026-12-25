@@ -150,10 +150,13 @@ Small animals are a little bigger than life so they read well in a game.
 Four extra deform bones, children of `Head`: `LidL`, `LidR` (upper lids) and
 `LidLowL`, `LidLowR` (lower lids), L = the animal's own left (-X in Blender),
 pivoting at (or just behind) each eye. Each eye gets an upper and a lower
-lid in the same Body mesh and texture, painted like the skin round the eye
-with a dark lash line, weighted 100% to its lid bone (nothing else is
-weighted to the lid bones). At rest the lids are open (folded away or just
-under the skin) and the eye looks unchanged. About 200 to 300 triangles.
+lid in the same Body mesh and texture, weighted 100% to its lid bone
+(nothing else is weighted to the lid bones). The lid must read against both
+the face and the eye on every colour: a contrasting tone (lighter on dark
+coats and dark eye patches, a different hue where the face is a strong
+colour, like the turkey's red) with a dark lash line on a smooth free edge.
+At rest the lids are hidden (tucked under the skin or a socket rim) and the
+eye looks unchanged. About 200 to 340 triangles.
 Shared builders: `equine_lids.py` (horse, donkey), `sheep_goat_pig_lids.py`,
 the lid kit in `rabbit.py` (rabbit, frog, llama), `bird_common.py` (all
 birds), `zone6_common.py` (the jungle and savannah animals), and the lid code in
@@ -175,7 +178,7 @@ enforce that (some exporter settings add constant channels for every bone).
 | `Run`   | 0.5 to 0.6 s | gallop (horse) / lumbering canter (cow), body pitches, hooves leave the ground |
 | `Graze` | 4 s (96)  | head down to the grass, chewing, tail swish |
 | `Startle` | 1 to 1.5 s, NOT looped | chase start: horse rears up on its hind legs; cow jumps and tosses its head. Starts and ends in the neutral standing pose |
-| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (the pupil must still show: the upper lid covers 30-60% of the eye, about 30% on the horse and donkey whose big lids read darker, inner corner lower; lower lid rises a little), frames 30-48 hold still; keys only the 4 lid bones |
+| `Squint` | 2 s (48), NOT looped | chase standoff: lids ease shut over frames 0-30 into a menacing squint (the upper lid comes down from the top with a level edge over about 60% of the eye's height, 50% on the horse and donkey, inner corner a little lower; a slit of pupil must still show; the lower lid rises 15-20%; the head stays still), frames 30-48 hold still; keys only the 4 lid bones |
 | `Flee`  | 0.45 to 0.55 s | flat-out run for the chase: longer, more extended stride than Run, ears pinned back, tail streaming, more body stretch |
 | `Struggle` | about 1 s | while the player hangs on: bucking, kicking out behind, head thrashing, in place |
 | `Exhausted` | 3 s (72) | after being caught: head low, heavy breathing (big flank and chest motion), weight shifting |
