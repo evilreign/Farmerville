@@ -1,4 +1,4 @@
-"""The fur and hair the animals of zones 4 to 9 give, and a new Rabbit Fur, all in ONE file.
+"""The fur and hair the animals of zones 4 to 9 give, all in ONE file.
 
 Run (Blender 5.x as a Python module):
     python assets/blender/animal_items_fur.py              # bake, export, check, preview
@@ -7,8 +7,7 @@ Options: --no-export (only the preview, from the last export)  --no-preview
 
 Writes assets/Goods/FarmPack_GoodsFur.glb and assets/textures/animal_items_fur.png. A pack like animal_items.py,
 whose export it uses. All of it is shed or brushed-out hair, and each item has a shape of its own, because the
-inventory shows them side by side at about 110 pixels. Good_RabbitHair takes the place of the one in
-FarmPack_Goods, which looked too much like the Buffalo Hair.
+inventory shows them side by side at about 110 pixels.
 """
 import math
 import os
@@ -256,25 +255,8 @@ def wrap(k, at, r, h, key, sides=18, turns=1, ry=1.0):
 
 
 # ---------------------------------------------------------------------------
-# Zone 1: rabbit, zone 4: koala and lemur
+# Zone 4: koala and lemur
 # ---------------------------------------------------------------------------
-
-def rabbit_hair(k, rng):
-    """Two soft white pompoms on a pink ribbon, whose loops stand up like a rabbit's ears."""
-    knot = Vector((0, -0.05, 1.62))
-    for at, r in (((-0.54, 0.05, 0.72), 0.56), ((0.58, -0.14, 0.56), 0.44)):
-        ball(k, r * 1.02, at, "puff_d", 16, 10)
-        n = 290 if r > 0.5 else 190
-        fluff(k, rng, at, r, ["puff", "puff", "puff", "puff_d"], n, 0.36, 0.088, 0.1, flow=lambda d: Vector((-d.z, 0.4, d.x)), shape=((0, 0.6), (0.4, 1.0), (0.72, 0.8), (1, 0.2)))
-        top = Vector(at) + Vector((0, 0, r * 0.9))
-        k.tube(curve([knot, knot.lerp(top, 0.5) + Vector((0.1 if at[0] < 0 else -0.1, 0, 0.12)), top], 5), 0.06, "ribbon", 7)
-    for s in (-1, 1):  # the ears
-        loop = curve([knot, knot + Vector((s * 0.12, -0.03, 0.55)), knot + Vector((s * 0.3, 0, 1.12)), knot + Vector((s * 0.58, 0.03, 1.22)),
-                      knot + Vector((s * 0.6, 0.03, 0.75)), knot + Vector((s * 0.3, 0, 0.22)), knot], 4)
-        k.tube(loop, 0.095, "ribbon", 8)
-        k.tube(curve([knot, knot + Vector((s * 0.22, -0.16, -0.22)), knot + Vector((s * 0.26, -0.14, -0.62))], 4), [0.08] * 8 + [0.05], "ribbon", 7)
-    ball(k, 0.17, knot + Vector((0, -0.05, 0)), "ribbon", 12, 8)
-
 
 def koala_fur(k, rng):
     """A fat grey puff with two smaller ones on top, like a koala's ears, and a sprig of eucalyptus."""
@@ -756,7 +738,7 @@ def bake_object(o, name, size, others):
 MODELS = {
     "Good_KoalaFur": koala_fur, "Good_LemurFur": lemur_fur, "Good_MacaqueFur": macaque_fur, "Good_GorillaHair": gorilla_hair, "Good_TigerFur": tiger_fur,
     "Good_WarthogHair": warthog_hair, "Good_BaboonFur": baboon_fur, "Good_ZebraHair": zebra_hair, "Good_HyenaFur": hyena_fur, "Good_GiraffeHair": giraffe_hair,
-    "Good_CheetahFur": cheetah_fur, "Good_LionHair": lion_hair, "Good_RabbitHair": rabbit_hair,
+    "Good_CheetahFur": cheetah_fur, "Good_LionHair": lion_hair,
 }
 
 

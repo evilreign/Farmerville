@@ -96,10 +96,10 @@ add("gazelle_milk", "Gazelle Milk", "Gazelle", "GazelleMilk", "bottle", rgb(222,
 add("hyena_fur", "Hyena Fur", "Hyena", "HyenaFur", "tuft", rgb(186, 154, 108), "Scruffy and spotted. No laughing matter.")
 add("cobra_venom", "King Cobra Venom", "KingCobra", "CobraVenom", "bottle", rgb(164, 222, 60), "Handle with care, and never drink it.")
 -- Zone 9
-add("giraffe_hair", "Giraffe Tail Hair", "Giraffe", "GiraffeHair", "tuft", rgb(76, 54, 42), "Long, dark and strong as wire.")
+add("giraffe_hair", "Giraffe Tail Hair", "Giraffe", "GiraffeHair", "tuft", rgb(76, 54, 42), "Long, dark and strong as wire, in a braid.")
 add("cheetah_fur", "Cheetah Spotted Fur", "Cheetah", "CheetahFur", "tuft", rgb(240, 190, 92), "Golden, with spots that look fast standing still.")
 add("rhino_milk", "Rhino Milk", "Rhino", "RhinoMilk", "bottle", rgb(160, 164, 174), "Served in a churn that can take a knock.")
-add("lion_hair", "Lion Mane Hair", "Lion", "LionHair", "tuft", rgb(200, 122, 46), "A lock from the king of the savannah.")
+add("lion_hair", "Lion Mane Hair", "Lion", "LionHair", "tuft", rgb(200, 122, 46), "A rosette of mane, fit for the king of the savannah.")
 add("elephant_milk", "Elephant Milk", "Elephant", "ElephantMilk", "bottle", rgb(150, 160, 180), "Enough here for the whole village.")
 
 function Goods.forSpecies(species: string): Good?
