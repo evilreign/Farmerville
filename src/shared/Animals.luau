@@ -623,6 +623,28 @@ Animals.SPECIES = {
 -- Animals.list() leaves them out, so they never turn up in the wild.
 Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
 
+-- Uploaded clip ids, written by tools/upload_animal_clips.ps1 (docs/ANIMALS.md,
+-- Publishing). They win over the clips built in Studio, so the live game plays
+-- them; ids typed into a species' clipIds above win over both.
+do
+	local idsModule = script.Parent:FindFirstChild("AnimalClipIds")
+	if idsModule and idsModule:IsA("ModuleScript") then
+		local ok, ids = pcall(require, idsModule)
+		if ok and type(ids) == "table" then
+			for species, clips in ids :: { [string]: { [string]: string } } do
+				local spec = Animals.SPECIES[species]
+				if spec then
+					for clip, id in clips do
+						if spec.clipIds[clip] == nil then
+							spec.clipIds[clip] = id
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 -- Which World 1 zone each species lives in, weakest first.
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },

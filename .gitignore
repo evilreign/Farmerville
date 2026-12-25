@@ -14,3 +14,6 @@ sourcemap.json
 
 # Python
 __pycache__/
+
+# Clips saved from Studio for the uploader (docs/ANIMALS.md, Publishing)
+tools/Clips.rbxmx
