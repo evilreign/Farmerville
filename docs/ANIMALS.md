@@ -208,8 +208,8 @@ the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
 |---|---|---|---|---|---|---|
-| Horse | 20 | 100 | 100 | 30 | 20 | 20 min |
-| Cow | 15 | 140 | 120 | 40 | 25 | 15 min |
+| Horse | 20 | 100 | 100 | 30 | 20 | 6 min |
+| Cow | 15 | 140 | 120 | 40 | 25 | 5 min |
 
 A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
 harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
@@ -337,7 +337,9 @@ Click one of your animals for its panel.
 
 Every species gives one good, listed in `src/shared/Config/Goods.luau`: the only place to
 change a name, a description or which animal gives what. The growing time is `growSeconds` in
-`src/shared/AnimalInfo.luau`.
+`src/shared/AnimalInfo.luau`: 1 to 2 minutes in Zone 1, 3 to 4 in Zone 2, 5 to 7 in Zone 3 and 7 to
+15 after that. A new animal's first item is ready 30 seconds after it is put on the farm
+(`AnimalInfo.FIRST_HARVEST`).
 
 - An animal on the farm that is ready shows its good over its head. Its owner walks up and
   presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.

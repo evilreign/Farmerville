@@ -35,8 +35,8 @@ Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos 
 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
 | Sheriff Strut's Main Street | 3,000 | 175 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 20,000 | 275 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 100,000 | 400 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Nugget's Gold Mine | 25,000 | 275 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 150,000 | 400 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | Frostfeather's Glacier | 350,000 | 550 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
 | Magmaclaw's Volcano | 1,000,000 | 725 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
 | Hydracluck's Castle | 3,000,000 | 950 | Hydracluck, three heads | turrets, battlements, rolling barrels |

@@ -30,8 +30,8 @@ progress and the minigame tiers the smaller one:
 | 1 | free | 50 | |
 | 2 | 100 | 100 | 5 |
 | 3 | 3,000 | 175 | 20 to 25 |
-| 4 | 20,000 | 275 | 30 to 40, after the first rebirth |
-| 5 | 100,000 | 400 | 50 to 60 |
+| 4 | 25,000 | 275 | 30 to 40, after the first rebirth |
+| 5 | 150,000 | 400 | 50 to 60 |
 | 6 | 350,000 | 550 | 60 to 90 |
 | 7 | 1,000,000 | 725 | 90 to 120 |
 | 8 | 3,000,000 | 950 | 150 to 180 |
@@ -56,8 +56,8 @@ these haven't been checked by playing:
 | Normal player | 2.0 | 3.4 | 3.3 | 4.1 | 4.8 | 5.4 | 5.5 | 6.2 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back its ticket in about 3 minutes of plain selling in Zone 1, half an hour in Zone 2
-and one hour in Zone 3, and in about half that with orders.
+animal earns back its ticket in about 1 minute of plain selling in Zone 1, a quarter of an hour
+in Zone 2 and 40 minutes in Zone 3, and in about half that with orders.
 
 The target for a normal new player is a Zone 2 ticket, and the levels to catch a Sheep, after
 15 to 20 minutes. Everything after that takes longer than the step before it.
