@@ -11,7 +11,7 @@
 --   TravelService.blocked(player) -> message?   ask this before any teleport the player asks for
 --
 -- World 1's own spots come from Shared/Config/World1Layout (ARRIVAL_CFRAME,
--- PORTAL_CFRAME, SELLER_CFRAME: on the ground, LookVector = front).
+-- PORTAL_CFRAME: on the ground, LookVector = front).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -29,10 +29,9 @@ local TravelService = {}
 TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
 TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
 
-export type Spots = { arrival: CFrame, portal: CFrame, seller: CFrame? }
+export type Spots = { arrival: CFrame, portal: CFrame }
 
--- Where a world's portal, ticket seller and arrival spot are (nil: no such world yet).
--- The farm world has no ticket seller.
+-- Where a world's portal and arrival spot are (nil: no such world yet).
 function TravelService.spots(worldId: number): Spots?
 	if worldId == Worlds.HOME then
 		return { arrival = WorldLayout.PORTAL_ARRIVAL_CFRAME, portal = WorldLayout.PORTAL_CFRAME }
@@ -40,7 +39,7 @@ function TravelService.spots(worldId: number): Spots?
 	local module = Config:FindFirstChild("World" .. worldId .. "Layout")
 	if module then
 		local layout = require(module) :: any
-		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME, seller = layout.SELLER_CFRAME }
+		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME }
 	end
 	return nil
 end

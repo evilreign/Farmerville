@@ -1,7 +1,7 @@
 --!strict
 -- World 1 on the client:
---   * opens the zone barriers for this player when they may pass (they hold a
---     ticket that covers it, or are already inside), and says so when they may not;
+--   * opens the zone barriers for this player when they may pass (they hold
+--     its ticket, auto-buy can pay for it, or they are already inside), and says so when they may not;
 --   * warns them near the way out if they are leaving without an animal, and
 --     reminds them where to take the one on their lasso;
 --   * blinks the eyes in the animal tunnels;
@@ -15,8 +15,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
+local Chase = require(script.Parent.Chase.Controller)
 local State = require(script.Parent.State)
 local Notifications = require(script.Parent.UI.Notifications)
+local Util = require(script.Parent.Util)
+local Window = require(script.Parent.UI.Window)
+local WorldUI = require(script.Parent.UI.WorldUI)
 
 local World1 = {}
 
@@ -40,7 +45,21 @@ local function mayPass(player: Player, barrier: Instance): boolean
 	return type(tickets) == "number" and tickets > 0
 end
 
+-- Auto-buy would pay for this zone, but nothing in it is within the player's reach.
+local function mustAsk(zone: Worlds.Zone?): boolean
+	local s = State.current
+	return zone ~= nil
+		and zone.open
+		and s.autoTickets
+		and not (zone.id == 1 and s.freeTicket)
+		and s.coins >= zone.price
+		and ZoneNeeds.tooHard(zone.id, s.levels.speed.level, s.levels.strength.level)
+end
+
+local ASK_AGAIN = 14 -- studs to step back from a barrier before it asks again
+
 local function runBarrier(player: Player)
+	local asked: { [Instance]: boolean } = {}
 	local shutAt: { [Instance]: number? } = {}
 	local nextHint = 0
 	while true do
@@ -63,18 +82,34 @@ local function runBarrier(player: Player)
 				barrier.CanCollide = not open
 			end
 			barrier.Transparency = if open then OPEN else SHUT
+			if asked[barrier] then
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") and math.abs(barrier.CFrame:PointToObjectSpace(root.Position).Z) > ASK_AGAIN then
+					asked[barrier] = nil
+				end
+			end
 			if not open and os.clock() > nextHint then
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if root and root:IsA("BasePart") then
 					local p = barrier.CFrame:PointToObjectSpace(root.Position)
 					if math.abs(p.Z) < 4 and math.abs(p.X) < barrier.Size.X / 2 then
-						nextHint = os.clock() + HINT_EVERY
 						local id = barrier:GetAttribute("Zone") :: number
 						local zone = Worlds.zone(1, id)
+						if mustAsk(zone) then
+							if not asked[barrier] and not Window.isOpen() and not Chase.isBusy() then
+								asked[barrier] = true
+								WorldUI.askAutoTicket(id, root.Position)
+							end
+							continue
+						end
+						nextHint = os.clock() + HINT_EVERY
+						local seller = Worlds.TICKET_SELLER.name
+						local short = if zone then zone.price - State.current.coins else 0
 						local text = if zone and not zone.open
 							then string.format("Zone %d isn't open yet.", id)
-							elseif id == 1 and State.current.freeTicket then string.format("%s beside the portal has a free ticket for you.", Worlds.TICKET_SELLER.name)
-							else string.format("You need a Zone %d ticket to go in.", id)
+							elseif id == 1 and State.current.freeTicket then string.format("%s beside the gate has a free ticket for you.", seller)
+							elseif State.current.autoTickets and short > 0 then string.format("You need %s more coins for a Zone %d ticket.", Util.commas(short), id)
+							else string.format("You need a Zone %d ticket to go in. Buy one from %s beside the gate.", id, seller)
 						Notifications.show(text, "info")
 					end
 				end
@@ -83,7 +118,7 @@ local function runBarrier(player: Player)
 	end
 end
 
--- On the way out of the first zone: leaving ends the trip, and the ticket with it.
+-- On the way out of the first zone: leaving ends the trip, and the tickets with it.
 local function runLeaving(player: Player)
 	local warned, warnedAt = false, 0
 	local before: number? = nil -- studs from the way out at the last look

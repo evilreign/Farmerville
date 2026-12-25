@@ -50,6 +50,8 @@ local Squint = require(script.Parent.Squint)
 local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
+local Notifications = require(script.Parent.Parent.UI.Notifications)
+local State = require(script.Parent.Parent.State)
 
 local Controller = {}
 
@@ -71,6 +73,17 @@ local LUNGE_TIME = 0.55 -- seconds a lunge's bolt lasts (it then settles back)
 local inCinematic = false -- a chase cinematic is on screen
 local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
+local homeAfterNaming = false -- one of them was walked back on the lasso
+
+-- Back from the wild with an animal: on to the farm, where it will live.
+local function goHome()
+	if not State.current.plotId or player:GetAttribute("InMinigame") then
+		return
+	end
+	if Net.call("TeleportHome", {}).ok then
+		Notifications.show("Welcome home! Your new animal is in your inventory.", "success")
+	end
+end
 
 -- Opens the naming screen for each claimed animal in turn, never over a
 -- chase cinematic or another naming screen.
@@ -85,9 +98,15 @@ local function openNextName()
 				task.wait(0.25)
 			end
 			NamingScreen.open(table.remove(pendingNames, 1))
-			task.wait(0.25)
+			while NamingScreen.isOpen() do
+				task.wait(0.1)
+			end
 		end
 		namingQueued = false
+		if homeAfterNaming then
+			homeAfterNaming = false
+			goHome()
+		end
 	end)
 end
 local localCooldown: { [Model]: number } = {}
@@ -1130,7 +1149,7 @@ local function askAbout(animal: Model?, reach: number?)
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ChasePrompt"
-	prompt.ObjectText = string.format("Uses your Zone %d trip", player:GetAttribute("TripZone") :: number)
+	prompt.ObjectText = string.format("You have a ticket up to Zone %d", player:GetAttribute("TripZone") :: number)
 	prompt.ActionText = "Chase " .. AnimalInfo.speciesName(Animals.speciesOf(variant))
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
@@ -1204,8 +1223,11 @@ function Controller.start()
 	started = true
 	LeadRopes.start()
 	local claimed = Net.AnimalClaimed :: any
-	claimed:Connect(function(record)
+	claimed:Connect(function(record, broughtBack)
 		table.insert(pendingNames, record)
+		if broughtBack then
+			homeAfterNaming = true
+		end
 		openNextName()
 	end)
 	task.spawn(function()

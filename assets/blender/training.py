@@ -30,6 +30,7 @@ B.PAINTS.update({
     "mudwet": sol((92, 64, 46), (134, 98, 70), 0.8),
     "mudshine": sol((140, 112, 92), (182, 156, 132), 0.8),
     "check_w": sol((236, 230, 216), (255, 252, 244)), "check_b": sol((58, 62, 74), (84, 88, 100)),
+    "stripe_r": sol((206, 44, 38), (232, 66, 52), 0.8),
     "corn": ("tiles", dict(c0=(240, 180, 52), c1=(255, 224, 110), w=0.22, hz=0.2, scallop=True)),
     "husk": sol((112, 168, 70), (168, 208, 104), 1.0),
     "whiterail": ("planks", dict(c0=(228, 224, 212), c1=(252, 250, 242), w=6.0, mode="h", gap=(196, 190, 176), grain=0.5)),
@@ -108,14 +109,31 @@ def hurdle(s):
 
 
 def bale(s):
+    """A stack to run round, not jump. A jump lifts your feet 4.6 studs, so it has to be clearly taller than that,
+    and the crossed striped planks on the runner's side say the lane is shut."""
     k = s.k
-    k.box((4.3, 2.4, 2.2), (0, 0, 1.1), "hay", 0.16)
-    k.box((3.4, 2.1, 1.7), (0.15, 0.05, 3.05), "hay", 0.16, rz=0.12)
-    for x in (-1.2, 1.2):
-        k.box((0.14, 2.46, 2.26), (x, 0, 1.1), "rope", 0.03)
-    for x in (-0.8, 1.05):
-        k.box((0.14, 2.16, 1.76), (x, 0.05, 3.05), "rope", 0.03, rz=0.12)
-    for x, y in ((-2.0, -1.4), (1.9, -1.5), (0.4, 1.5)):
+    rows = ((4.4, 2.5, 0.0, 2.3, 0.0, 0.0), (4.1, 2.35, 2.3, 4.5, 0.08, 0.05), (3.6, 2.2, 4.5, 6.6, -0.1, -0.07))
+    for w, d, z0, z1, x, rz in rows:
+        z, h = (z0 + z1) / 2, z1 - z0
+        for e in (-1, 1):                                  # two bales side by side
+            k.box((w / 2 - 0.05, d, h), (x + e * w / 4, 0.1, z), "hay", 0.16, rz=rz)
+            k.box((0.13, d + 0.07, h + 0.05), (x + e * w / 4, 0.1, z), "rope", 0.03, rz=rz)
+    s.rock((3.0, 2.0, 0.9), (0, 0.1, 6.45), "hay")
+    for x, lean in ((-1.15, -0.2), (1.2, 0.16)):           # pitchforks stuck in the top, tines up
+        up = V(lean, 0, 1).normalized()
+        side = V(up.z, 0, -up.x)
+        at = V(x, 0.2, 5.9)
+        k.tube([at, at + up * 2.0], [0.11, 0.1], "oak", 7)
+        k.tube([at + up * 2.0 - side * 0.48, at + up * 2.0 + side * 0.48], 0.085, "iron", 6)
+        for t in (-0.48, 0, 0.48):
+            k.tube([at + up * 2.0 + side * t, at + up * 3.1 + side * t], [0.085, 0.03], "iron", 6)
+    n = 7
+    for e, y in ((1, -1.32), (-1, -1.5)):                  # the crossed planks
+        a, b = V(-2.0 * e, y, 0.75), V(2.0 * e, y, 5.75)
+        for i in range(n):
+            k.beam(a.lerp(b, i / n), a.lerp(b, (i + 1) / n), 0.85, 0.17, (0, -1, 0), "stripe_r" if i % 2 == 0 else "check_w", 0.0)
+    k.lathe([(0.26, 0), (0.22, 0.12), (0, 0.16)], 10, "iron", M=Matrix.Translation((0, -1.58, 3.25)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    for x, y in ((-2.0, -1.4), (1.9, -1.5), (0.4, 1.6)):
         s.rock((1.6, 1.1, 0.3), (x, y, 0), "hay")
 
 
@@ -235,9 +253,20 @@ def preview():
     # Lineup
     place(t + "Hurdle", (-22, -13, 0)); place(t + "Bale", (-14, -13, 0)); place(t + "Mud", (-6, -13, 0)); place(t + "Corn", (1, -13, 0.6)); place(t + "Rail", (9, -13, 0)); place(t + "Coop", (21, -13, 0), 0.3)
     SA.render(os.path.join(out, "training_props.png"), (0, -62, 24), (0, -5, 1.5), 40)
-    for o in list(bpy.context.scene.objects):
-        if o.name.split(".")[0].endswith("_c"):
-            bpy.data.objects.remove(o)
+    def clear():
+        for o in list(bpy.context.scene.objects):
+            if o.name.split(".")[0].endswith("_c"):
+                bpy.data.objects.remove(o)
+
+    # What the runner sees: the camera of client/Training/RaceGame, 15 studs back and 9.5 up
+    clear()
+    for lane, y, name in ((-1, 14, "Bale"), (0, 14, "Hurdle"), (1, 14, "Bale"), (-1, 46, "Hurdle"), (0, 46, "Hurdle"), (1, 46, "Hurdle"), (-1, 78, "Mud"), (0, 78, "Bale"), (1, 78, "Bale")):
+        place(t + name, (lane * 5, y, 0))
+    for y in range(-12, 110, 8):
+        for x in (-9.5, 9.5):
+            place(t + "Rail", (x, y, 0), math.pi / 2)
+    SA.render(os.path.join(out, "training_race_view.png"), (0, -15, 9.5), (0, 16, 1.5), 12.3)    # 76 degrees, as in the race
+    clear()
     place(t + "ArchSpeed", (0, 4, 0))
     SA.render(os.path.join(out, "training_arches.png"), (-1, -46, 12), (-1, 4, 7.5), 38)
 

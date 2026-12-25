@@ -2,8 +2,9 @@
 -- The worlds behind the portal, their zones and the tickets that open them.
 --
 -- World 0 is the farm world (the market and the plots). The other worlds are
--- areas of the same place, reached through the portal. One ticket is good for one
--- trip, into its zone and every zone before it (TicketService).
+-- areas of the same place, reached through the portal. Every zone has its own
+-- ticket, good for one trip, and a seller at its gate. The way to a zone leads
+-- through the ones before it, so it costs their tickets too (TicketService).
 --
 -- To open a new world or zone, set open = true. A World 1 zone only goes on
 -- sale once its barrier is built and every zone before it is open too, because
@@ -13,7 +14,7 @@
 export type Zone = {
 	id: number,
 	name: string,
-	price: number, -- coins per ticket
+	price: number, -- coins per ticket, for this zone alone (Worlds.costTo adds up the way there)
 	open: boolean, -- false = "Coming soon", no tickets sold
 	blurb: string,
 }
@@ -38,7 +39,7 @@ Worlds.STARTING_TICKETS = { ["1_1"] = 1 } :: { [string]: number }
 Worlds.TICKET_SELLER = {
 	name = "Tilly",
 	title = "Zone Tickets",
-	tagline = "One ticket is one trip, into its zone and all zones before it. You can carry 3.",
+	tagline = "Every zone needs its own ticket, good for one trip. You can carry 3.",
 	accent = Color3.fromRGB(96, 156, 208),
 }
 
@@ -56,21 +57,21 @@ Worlds.LIST = {
 		id = 1,
 		name = "World 1",
 		theme = "Meadow",
-		blurb = "Catch wild animals in the valley. Tilly sells zone tickets there.",
+		blurb = "Catch wild animals in the valley. Tilly sells tickets at every zone's gate.",
 		open = true,
 		color = Color3.fromRGB(112, 184, 92),
 		zones = {
 			{ id = 1, name = "Zone 1", price = 150, open = true, blurb = "Clover Meadow" },
-			{ id = 2, name = "Zone 2", price = 2000, open = true, blurb = "Willow Brook" },
-			{ id = 3, name = "Zone 3", price = 10000, open = true, blurb = "Mossy Ruins" },
+			{ id = 2, name = "Zone 2", price = 1850, open = true, blurb = "Willow Brook" },
+			{ id = 3, name = "Zone 3", price = 8000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle
-			{ id = 4, name = "Zone 4", price = 40000, open = true, blurb = "Palm Thicket" },
-			{ id = 5, name = "Zone 5", price = 150000, open = true, blurb = "Lost Lagoon" },
-			{ id = 6, name = "Zone 6", price = 500000, open = true, blurb = "Sunken Temple" },
+			{ id = 4, name = "Zone 4", price = 30000, open = true, blurb = "Palm Thicket" },
+			{ id = 5, name = "Zone 5", price = 110000, open = true, blurb = "Lost Lagoon" },
+			{ id = 6, name = "Zone 6", price = 350000, open = true, blurb = "Sunken Temple" },
 			-- The savannah
-			{ id = 7, name = "Zone 7", price = 1500000, open = true, blurb = "Golden Plains" },
-			{ id = 8, name = "Zone 8", price = 4500000, open = true, blurb = "Baobab Springs" },
-			{ id = 9, name = "Zone 9", price = 8000000, open = true, blurb = "Red Rock Ridge" },
+			{ id = 7, name = "Zone 7", price = 1000000, open = true, blurb = "Golden Plains" },
+			{ id = 8, name = "Zone 8", price = 3000000, open = true, blurb = "Baobab Springs" },
+			{ id = 9, name = "Zone 9", price = 3500000, open = true, blurb = "Red Rock Ridge" },
 		},
 	},
 	{
@@ -114,6 +115,18 @@ function Worlds.zone(worldId: any, zoneId: any): Zone?
 	return nil
 end
 
+-- Coins for the tickets of every zone from the first up to this one: what a trip there costs.
+function Worlds.costTo(worldId: number, zoneId: number): number
+	local world = Worlds.get(worldId)
+	local total = 0
+	for _, zone in if world then world.zones else {} do
+		if zone.id <= zoneId then
+			total += zone.price
+		end
+	end
+	return total
+end
+
 -- Key of a zone's tickets in saved data and in PlayerState.tickets.
 function Worlds.ticketKey(worldId: number, zoneId: number): string
 	return worldId .. "_" .. zoneId
@@ -127,10 +140,11 @@ function Worlds.ticketTotal(tickets: { [string]: number }): number
 	return total
 end
 
--- A clean copy of saved tickets: known zones only, never more than the limit.
+-- A clean copy of saved tickets: known zones only, never more than the limit and
+-- the free one that can come on top of it (TicketService.isStuck).
 function Worlds.cleanTickets(raw: any): { [string]: number }
 	local out = {}
-	local room = Worlds.MAX_TICKETS
+	local room = Worlds.MAX_TICKETS + 1
 	if type(raw) == "table" then
 		for _, world in Worlds.LIST do
 			for _, zone in world.zones do

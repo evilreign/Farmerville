@@ -1010,7 +1010,6 @@ end
 -------------------------------------------------------------------------------
 local function buildHub(rng: Random)
 	take(0, 30, Layout.PORTAL_CLEAR_RADIUS)
-	take(18, 27, Layout.SELLER_CLEAR_RADIUS)
 	take(0, 14, 8)
 	take(0, -8, Layout.HUB_PAVED_RADIUS - 6)
 	take(0, -34, 14)
@@ -1094,6 +1093,8 @@ local function buildGate(zone: Layout.Zone)
 	local gate = put((GATES[zone.theme] and new(GATES[zone.theme])) or new("W1_ZoneGate"), "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
+	local seller = Layout.SELLERS[zone.id] -- built by Portal.luau
+	take(seller.x, seller.z, Layout.SELLER_CLEAR_RADIUS)
 	local board = gate and gate:FindFirstChild("Sign", true)
 	if gate and board and board:IsA("BasePart") then
 		gate.Name = "Gate_" .. zone.id
