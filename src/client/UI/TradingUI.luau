@@ -37,8 +37,6 @@ local rgb = Color3.fromRGB
 local MENU, BOARD = "Trading menu", "Order board"
 local COLUMNS = 5
 local NOTES_HEIGHT = 448 -- two rows of notes with three items each
-local PAPER_TOP, PAPER_BOTTOM = rgb(255, 246, 222), rgb(240, 222, 184)
-local PAPER_EDGE = rgb(176, 136, 88)
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
 local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
 local LINE = 28 -- height of one item on a note
@@ -59,23 +57,10 @@ local function centred(props: { [string]: any }): TextLabel
 	return C.label(props)
 end
 
--- Four nail heads in the corners of a wooden board.
-local function nails(board: GuiObject)
-	for _, at in { UDim2.fromOffset(16, 16), UDim2.new(1, -16, 0, 16), UDim2.new(0, 16, 1, -16), UDim2.new(1, -16, 1, -16) } do
-		local nail = C.frame({ Name = "Nail", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(9, 9), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
-		Theme.corner(nail, 999)
-	end
-end
-
 -- The wooden board that fills a bare window, with its title and close button.
--- The planks are single frames, since a gradient can't be darker between them.
 local function woodenWindow(win: any, title: string): Frame
 	local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = win.content })
-	Theme.woodSign(board, Theme.Radius.large)
-	for i = 1, 5 do
-		C.frame({ Name = "Groove", Position = UDim2.new(0, 0, i / 6, 0), Size = UDim2.new(1, 0, 0, 3), BackgroundTransparency = 0.45, BackgroundColor3 = Colors.woodGroove, Parent = board })
-	end
-	nails(board)
+	Theme.woodWall(board, Theme.Radius.large)
 	C.label({
 		Name = "Title",
 		Text = title,
@@ -98,11 +83,7 @@ end
 
 local function paper(props: { [string]: any }, top: Color3?, bottom: Color3?): Frame
 	local note = C.frame(props)
-	note.BackgroundTransparency = 0
-	note.BackgroundColor3 = Colors.white
-	Theme.corner(note, 6)
-	Theme.gradient(note, top or PAPER_TOP, bottom or PAPER_BOTTOM)
-	Theme.stroke(note, PAPER_EDGE, 1.5, 0)
+	Theme.paper(note, 6, top, bottom)
 	return note
 end
 
@@ -349,7 +330,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 	})
 	local stamp = centred({ Name = "Stamp", Text = "FILLED", FontFace = Fonts.headingHeavy, TextSize = 26, TextColor3 = Colors.woodGood, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(130, 44), Rotation = -14, Visible = false, ZIndex = 5, Parent = note })
 	stamp.BackgroundTransparency = 0.12
-	stamp.BackgroundColor3 = PAPER_TOP
+	stamp.BackgroundColor3 = Colors.paperTop
 	Theme.corner(stamp, 8)
 	Theme.stroke(stamp, Colors.woodGood, 3, 0)
 
@@ -426,7 +407,7 @@ local function biggerBanner(board: Frame)
 	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(34, 64), Size = UDim2.new(1, -68, 0, 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
 	Theme.corner(banner, 10)
 	Theme.list(banner, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	C.label({ Name = "Rule", Text = "Hand in just one bigger item and the WHOLE order pays more:", FontFace = Fonts.western, TextSize = 18, TextColor3 = PAPER_TOP, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Parent = banner })
+	C.label({ Name = "Rule", Text = "Hand in just one bigger item and the WHOLE order pays more:", FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Parent = banner })
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]
 		C.pill(sizeText(size), colors[1], colors[2], { Name = size.id, textSize = 13 + i * 2, LayoutOrder = 1 + i, Parent = banner }) -- bigger sizes, bigger tags

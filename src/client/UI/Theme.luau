@@ -58,6 +58,11 @@ Theme.Colors = {
 	woodBad = Color3.fromRGB(108, 12, 4),
 	woodEdge = Color3.fromRGB(92, 54, 28),
 	woodGroove = Color3.fromRGB(104, 64, 34),
+	-- paper notes and cards on wood (Theme.paper); words use the wood text colours
+	paperTop = Color3.fromRGB(255, 246, 222),
+	paperBottom = Color3.fromRGB(240, 222, 184),
+	paperEdge = Color3.fromRGB(176, 136, 88),
+	paperInset = Color3.fromRGB(226, 204, 160), -- a box pressed into the paper
 	-- misc
 	shadow = Color3.fromRGB(34, 48, 62),
 	dim = Color3.fromRGB(28, 40, 52),
@@ -386,6 +391,41 @@ function Theme.woodSign(frame: GuiObject, radius: number?, style: string?)
 	g.Parent = frame
 	Theme.stroke(frame, Theme.Colors.woodEdge, 2.5, 0)
 	Theme.paintSign(frame, style or "wood")
+end
+
+-- A wall of planks with a nail in each corner, for a whole window. The grooves are
+-- single frames, since a gradient can't be darker between them.
+function Theme.woodWall(board: GuiObject, radius: number?)
+	Theme.woodSign(board, radius)
+	local function piece(name: string, position: UDim2, size: UDim2, color: Color3): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.Position = position
+		f.Size = size
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.Parent = board
+		return f
+	end
+	for i = 1, 5 do
+		piece("Groove", UDim2.fromScale(0, i / 6), UDim2.new(1, 0, 0, 3), Theme.Colors.woodGroove).BackgroundTransparency = 0.45
+	end
+	for _, at in { UDim2.fromOffset(16, 16), UDim2.new(1, -16, 0, 16), UDim2.new(0, 16, 1, -16), UDim2.new(1, -16, 1, -16) } do
+		local nail = piece("Nail", at, UDim2.fromOffset(9, 9), Theme.Colors.woodEdge)
+		nail.AnchorPoint = Vector2.new(0.5, 0.5)
+		nail.ZIndex = 2
+		Theme.corner(nail, 999)
+	end
+end
+
+-- A paper note or card, for on top of wood.
+function Theme.paper(frame: GuiObject, radius: number?, top: Color3?, bottom: Color3?)
+	frame.BackgroundColor3 = Theme.Colors.white
+	frame.BackgroundTransparency = 0
+	frame.BorderSizePixel = 0
+	Theme.corner(frame, radius or 6)
+	Theme.gradient(frame, top or Theme.Colors.paperTop, bottom or Theme.Colors.paperBottom)
+	Theme.stroke(frame, Theme.Colors.paperEdge, 1.5, 0)
 end
 
 -- Solid white card (shop items, inventory slots), sits on a frosted panel.
