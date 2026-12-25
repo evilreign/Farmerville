@@ -68,7 +68,7 @@ local TUNING = {
 	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, grassPitch = { 32, 1.5, 3 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, grassPitch = { 38, 1.5, 3, 50, 0.6 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -1709,6 +1709,77 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local function markHidden(part: BasePart)
 		hideNow[part] = true
 	end
+	-- Parts the box and ray queries can't see (CanQuery off: World 1's
+	-- bushes, flowers and grass clumps), listed once, and the ones near the
+	-- camera every half second; tested by hand against the same view boxes
+	-- and sight lines.
+	local blind: { BasePart } = {}
+	do
+		local skip: { [Instance]: boolean } = {}
+		for _, f in filter do
+			skip[f] = true
+			for _, d in f:GetDescendants() do
+				skip[d] = true
+			end
+		end
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("BasePart") and not d.CanQuery and not skip[d] and not d:IsA("Terrain") and d.Transparency < 1 and d.Size.Magnitude < TUNING.collision.hideSize then
+				table.insert(blind, d)
+			end
+		end
+	end
+	local nearBlind: { BasePart } = {}
+	local nearBlindT = -1
+	local function blindNear(at: Vector3): { BasePart }
+		local now = os.clock()
+		if now - nearBlindT >= 0.5 then
+			nearBlindT = now
+			table.clear(nearBlind)
+			for _, part in blind do
+				if part.Parent and (part.Position - at).Magnitude < 90 then
+					table.insert(nearBlind, part)
+				end
+			end
+		end
+		return nearBlind
+	end
+	local function isFloor(part: BasePart): boolean
+		return part.Size.Y <= 0.5 and math.min(part.Size.X, part.Size.Z) >= 3 and math.abs(part.CFrame.UpVector.Y) > 0.9
+	end
+	-- In a view box (a part's reach counts, so a clump at the edge goes too).
+	local function blindInBox(at: Vector3, box: CFrame, size: Vector3, lineBottom: number)
+		local half = size * 0.5
+		for _, part in blindNear(at) do
+			local l = box:PointToObjectSpace(part.Position)
+			local r = part.Size.Magnitude * 0.35
+			if
+				math.abs(l.X) <= half.X + r
+				and math.abs(l.Y) <= half.Y + r
+				and math.abs(l.Z) <= half.Z + r
+				and not isFloor(part)
+				and part.Position.Y + part.Size.Y * 0.5 > lineBottom
+			then
+				markHidden(part)
+			end
+		end
+	end
+	-- On a sight line from `from` to `to`.
+	local function blindOnLine(from: Vector3, to: Vector3)
+		local d = to - from
+		local len2 = d:Dot(d)
+		if len2 < 1e-4 then
+			return
+		end
+		for _, part in blindNear(from) do
+			local t = (part.Position - from):Dot(d) / len2
+			if t > 0 and t < 1 then
+				local r = math.max(part.Size.X, part.Size.Y, part.Size.Z) * 0.6
+				if (from + d * t - part.Position).Magnitude < r and not isFloor(part) then
+					markHidden(part)
+				end
+			end
+		end
+	end
 	-- Props in the view between the camera and `to`. The box covers what the
 	-- lens sees at the subject, not just the line of sight.
 	local function hideScenery(from: Vector3, to: Vector3, fovDeg: number, aspect: number)
@@ -1732,6 +1803,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- Not the ground: anything whose top stays below the lower part of
 		-- the subject (and the camera) is left alone.
 		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
+		blindInBox(from, box, Vector3.new(width, tall, reach), lineBottom)
 		for _, part in parts :: { BasePart } do
 			-- Flat slabs (paths, floors) are ground, not obstacles; a thin leaf
 			-- or a tilted plank isn't a slab.
@@ -2185,6 +2257,15 @@ function Cinematic.new(scene: Types.Scene): Cine
 
 		-- Blend from the frozen previous framing.
 		local pv = prev
+		-- In the tug (and its end), a blend to an angle far round the player
+		-- would swing the camera past their head: cut instead.
+		if pv and blendT == 0 and (phase == "tug" or phase == "fail") and pv.cf.LookVector:Dot(cfNew.LookVector) < 0.5 then
+			pv = nil
+			prev = nil
+			blendT = 1
+			snap = true
+			sinceCut = 0
+		end
 		if pv and blendT < 1 then
 			blendT = math.min(1, blendT + dt * (0.5 + 0.5 * math.min(ts, 1)) / blendLen)
 			local a = smootherstep(blendT)
@@ -2231,9 +2312,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- from at least grassPitch (less for bigger animals, none from 3 studs).
 		local gp = TUNING.collision.grassPitch
 		if curPhase ~= "intro" and c.lowClear >= TUNING.collision.grassClearance and c.H < gp[3] then
+			-- gp: { pitch, up to this height, none from this height, tiny pitch, tiny height }
 			local k = clamp01((gp[3] - c.H) / (gp[3] - gp[2]))
+			local tiny = clamp01((gp[2] - c.H) / (gp[2] - gp[5]))
 			local flatDist = Vector3.new(pos.X - c.ac.X, 0, pos.Z - c.ac.Z).Magnitude
-			local needY = c.ac.Y + flatDist * math.tan(math.rad(gp[1]) * k)
+			local needY = c.ac.Y + flatDist * math.tan(math.rad(lerp(gp[1], gp[4], tiny)) * k)
 			if pos.Y < needY then
 				pos = Vector3.new(pos.X, needY, pos.Z)
 			end
@@ -2270,6 +2353,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		for _, target in targets do
 			solidHit(pos, target - pos, TUNING.collision.blockSize)
+			blindOnLine(pos, target)
 		end
 		applyHidden()
 		snap = false
