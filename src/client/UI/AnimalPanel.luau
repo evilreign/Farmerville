@@ -5,6 +5,7 @@
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
+-- The panel closes by itself once you walk away from the animal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -26,6 +27,11 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local WIDTH = 330
+-- Studs between you and the animal's body before the panel closes. Animals can
+-- be clicked from much further off: then it closes once you are WALK_OFF
+-- further away than the nearest you have been since.
+local CLOSE_DISTANCE = 30
+local WALK_OFF = 15
 
 local root: Frame? = nil
 local current: { maid: any, model: Model }? = nil
@@ -94,6 +100,16 @@ local function meter(parent: Instance, name: string, color: Color3, order: numbe
 			Util.round1(perHour)
 		)
 	end
+end
+
+-- Studs from your character to the animal's body, or nil without a character.
+local function gapTo(model: Model, radius: number): number?
+	local character = Players.LocalPlayer.Character
+	local part = character and character:FindFirstChild("HumanoidRootPart")
+	if not part or not part:IsA("BasePart") then
+		return nil
+	end
+	return math.max(0, (model:GetPivot().Position - part.Position).Magnitude - radius)
 end
 
 function AnimalPanel.show(model: Model)
@@ -268,11 +284,21 @@ function AnimalPanel.show(model: Model)
 		end
 	end
 	refresh()
+	local radius = model:GetExtentsSize().Magnitude / 2
+	local nearest = math.huge
 	task.spawn(function()
 		while current and current.maid == maid do
 			if not model:IsDescendantOf(workspace) or not model:GetAttribute("AnimalUid") then
 				AnimalPanel.hide()
 				return
+			end
+			local gap = gapTo(model, radius)
+			if gap then
+				nearest = math.min(nearest, gap)
+				if gap > math.max(CLOSE_DISTANCE, nearest + WALK_OFF) then
+					AnimalPanel.hide()
+					return
+				end
 			end
 			refresh()
 			task.wait(0.25)
