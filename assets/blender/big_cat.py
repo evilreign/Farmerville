@@ -1,7 +1,7 @@
 """The first big-cat rig and clips, kept because lion.py and cheetah.py build on it (BigCat, torso_w, TAIL_S).
 
 The jaguar and the tiger used to be made here: they are now in jungle_cats.py, drawn and animated again from
-scratch. Their young versions, not in the game, are in assets/Animals/Cubs, made by big_cat_cub.py.
+scratch. Their young versions, not in the game, are in assets/Animals/Cubs/FirstVersion, made by big_cat_cub.py.
 """
 
 from __future__ import annotations

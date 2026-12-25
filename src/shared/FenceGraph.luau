@@ -471,6 +471,16 @@ local function describeFace(graph, f: number)
 	return math.max(area, 0), ids
 end
 
+-- Names a pen by its walls and size: the same pen always gets the same key.
+local function penKey(ids: { any }, area: number): string
+	local names = {}
+	for _, id in ids do
+		table.insert(names, tostring(id))
+	end
+	table.sort(names)
+	return string.format("%s:%d", table.concat(names, ","), math.floor(area * 10 + 0.5))
+end
+
 function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
 	local edges = graph.segEdges[segmentId]
 	local bestFace, bestArea = nil, math.huge
@@ -498,7 +508,7 @@ function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
 		return { enclosed = false, area = 0, boundaryIds = {} }
 	end
 	local area, ids = describeFace(graph, bestFace)
-	return { enclosed = true, area = area, boundaryIds = ids }
+	return { enclosed = true, key = penKey(ids, area), area = area, boundaryIds = ids }
 end
 
 -- The pen containing a point: the smallest bounded face around it (a smaller
@@ -526,13 +536,8 @@ function FenceGraph.enclosureAt(graph, x: number, z: number)
 	for _, hole in graph.faces[best].holes do
 		addLoop(graph.faces[hole].loop)
 	end
-	local names = {}
-	for _, id in ids do
-		table.insert(names, tostring(id))
-	end
-	table.sort(names)
 	return {
-		key = string.format("%s:%d", table.concat(names, ","), math.floor(area * 10 + 0.5)),
+		key = penKey(ids, area),
 		area = area,
 		boundaryIds = ids,
 		loops = loops,

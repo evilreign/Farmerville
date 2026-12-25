@@ -86,7 +86,7 @@ end
 
 local function farmView(win, parent: Instance)
 	local scroll = C.scroll({ Name = "Scroll", Size = UDim2.fromScale(1, 1), Parent = parent })
-	local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, 480), Parent = scroll })
+	local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, if win.short then 400 else 480), Parent = scroll })
 
 	---------------------------------------------------------------
 	-- Land column
@@ -96,12 +96,13 @@ local function farmView(win, parent: Instance)
 	local setLandPips = C.pips(land, #Progression.LAND_TIERS, 2)
 
 	-- a little map: the full 256 claim, the current land, and the next expansion
-	local mapHolder = C.frame({ Name = "MapHolder", Size = UDim2.new(1, 0, 0, 200), LayoutOrder = 3, Parent = land })
+	local mapSize = if win.short then 114 else 190
+	local mapHolder = C.frame({ Name = "MapHolder", Size = UDim2.new(1, 0, 0, mapSize + 10), LayoutOrder = 3, Parent = land })
 	local map = C.frame({
 		Name = "Map",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(190, 190),
+		Size = UDim2.fromOffset(mapSize, mapSize),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = mapHolder,
@@ -165,7 +166,7 @@ local function farmView(win, parent: Instance)
 	local barn = column(inner, "BarnInfo", UDim2.new(0.42, 8, 0, 6), UDim2.new(0.58, -8, 1, -12))
 	C.sectionTitle(barn, "Your Barn", 1)
 	local setBarnPips = C.pips(barn, #Progression.BARN_TIERS, 2)
-	local barnTop = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, 196), LayoutOrder = 3, Parent = barn })
+	local barnTop = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, if win.short then 158 else 196), LayoutOrder = 3, Parent = barn })
 	local previewArea = C.frame({
 		Name = "PreviewArea",
 		Size = UDim2.new(0.5, -6, 1, 0),
@@ -207,7 +208,8 @@ local function farmView(win, parent: Instance)
 	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, RichText = true, TextColor3 = Colors.woodText, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
 	local floorSpace = C.statRow(nowBox, "Each floor", 4)
 	local nextSpace = C.statRow(nowBox, "After upgrade", 5)
-	local barnSize = C.statRow(nowBox, "Barn size", 6)
+	local barnSize = C.statRow(nowBox, "Barn size", 6);
+	(barnSize.Parent :: Frame).Visible = not win.short -- no room for it on a phone
 
 	local divider = C.divider({ LayoutOrder = 4 })
 	divider.Parent = barn

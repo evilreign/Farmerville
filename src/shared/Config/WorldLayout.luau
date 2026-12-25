@@ -76,6 +76,11 @@ WorldLayout.MARKET_ANNEXES = {
 	-- The training grounds (TrainingLayout.luau).
 	{ x = TrainingLayout.YARD_CFRAME.Position.X, z = TrainingLayout.YARD_CFRAME.Position.Z, radius = TrainingLayout.YARD_RADIUS },
 } :: { Annex }
+-- The chutes and stands outside the fence round the bulls.
+for _, c in TrainingLayout.RING_CIRCLES do
+	local p = TrainingLayout.YARD_CFRAME:PointToWorldSpace(Vector3.new(c[1], 0, c[2]))
+	table.insert(WorldLayout.MARKET_ANNEXES, { x = p.X, z = p.Z, radius = c[3] })
+end
 -- The rooster track is a long oval, so it gets circles that hug it (three
 -- along the long axis, two over the strip on the market side) instead of one
 -- big disc; trees and flowers then scatter right up to it like elsewhere.

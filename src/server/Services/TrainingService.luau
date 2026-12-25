@@ -8,13 +8,16 @@
 -- score to be faked. Whatever has been paid stays paid if a round is cut short.
 --
 -- Requests:
---   TrainBegin  { kind, station }        -> { token, seed, tier }
+--   TrainBegin  { kind, station }        -> { token, seed, tier, next }
 --   TrainStep   { token, tick, inputs }  -> pay
 --   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, levelsGained }
+--                 with again = true (auto) the next round is already on, and the
+--                 reply has the `next` of that one
 --   TrainCancel { token }
 --   TrainSetTier { kind, tier }          admins only: switch to any tier, free
 -- inputs is { tick, input, tick, input, ... } since the last request; tick is how
--- far the client has got. pay is { gained, level, atLimit }.
+-- far the client has got. pay is { gained, level, atLimit }. next is { token, seed }
+-- of the round that would follow, so auto can go on without waiting for the server.
 --
 --   TrainingService.Finished   BindableEvent: (player, kind, tier, result)
 
@@ -42,7 +45,8 @@ type Round = {
 	station: BasePart,
 	tier: number,
 	sim: any,
-	began: number,
+	began: number, -- when its first step was due
+	next: { token: number, seed: number },
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
 	levelsGained: number,
@@ -87,6 +91,50 @@ local function stop(player: Player, busyFor: number)
 	end
 end
 
+local function ticket(): { token: number, seed: number }
+	nextToken += 1
+	return { token = nextToken, seed = seeds:NextInteger(1, 2 ^ 31 - 1) }
+end
+
+-- `began` is when its first step is due, by os.clock().
+local function start(player: Player, kind: Config.Kind, station: BasePart, tier: number, this: { token: number, seed: number }, sim: any, began: number, again: boolean): Round
+	local round: Round = {
+		token = this.token,
+		kind = kind,
+		station = station,
+		tier = tier,
+		sim = sim,
+		began = began,
+		next = ticket(),
+		paid = 0,
+		total = 0,
+		levelsGained = 0,
+	}
+	rounds[player] = round
+	player:SetAttribute(Config.BUSY_ATTRIBUTE, true)
+	if kind == "strength" then
+		-- Everyone else's screen makes the bull buck from these. A new RideBegan is what
+		-- tells them it is a new ride, so it comes after what describes it.
+		station:SetAttribute("RideAgain", again) -- it carries on from the last one (auto)
+		station:SetAttribute("RideSeed", this.seed)
+		station:SetAttribute("RideTier", tier)
+		station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
+		station:SetAttribute("Rider", player.UserId)
+	end
+	task.delay(Config.ROUND_LIMIT, function()
+		if rounds[player] == round then
+			stop(player, 0)
+		end
+	end)
+	return round
+end
+
+local function isUp(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 local function begin(player: Player, payload: any): any
 	local kind = payload.kind
 	local rules = if type(kind) == "string" then (Games :: any)[kind] else nil
@@ -117,34 +165,9 @@ local function begin(player: Player, payload: any): any
 	end
 	stop(player, 0)
 	local tier = PlayerData.get(player).upgrades[Config.LINES[kind :: Config.Kind].id]
-	local seed = seeds:NextInteger(1, 2 ^ 31 - 1)
-	nextToken += 1
-	local round: Round = {
-		token = nextToken,
-		kind = kind,
-		station = station,
-		tier = tier,
-		sim = rules.new(seed, tier),
-		began = os.clock(),
-		paid = 0,
-		total = 0,
-		levelsGained = 0,
-	}
-	rounds[player] = round
-	player:SetAttribute(Config.BUSY_ATTRIBUTE, true)
-	if kind == "strength" then
-		-- Everyone else's screen makes the bull buck from these.
-		station:SetAttribute("RideSeed", seed)
-		station:SetAttribute("RideTier", tier)
-		station:SetAttribute("RideBegan", workspace:GetServerTimeNow())
-		station:SetAttribute("Rider", player.UserId)
-	end
-	task.delay(Config.ROUND_LIMIT, function()
-		if rounds[player] == round then
-			stop(player, 0)
-		end
-	end)
-	return { ok = true, noStateChange = true, token = round.token, seed = seed, tier = tier }
+	local this = ticket()
+	local round = start(player, kind :: Config.Kind, station, tier, this, rules.new(this.seed, tier), os.clock() + Config.COUNTDOWN, false)
+	return { ok = true, noStateChange = true, token = this.token, seed = this.seed, tier = tier, next = round.next }
 end
 
 -- Plays the round on to `tick` with what was pressed. False if that can't be
@@ -155,7 +178,7 @@ local function advance(round: Round, tick: any, inputs: any): boolean
 	if not to or type(inputs) ~= "table" or #inputs % 2 ~= 0 or #inputs > MAX_BATCH * 2 then
 		return false
 	end
-	local played = os.clock() - round.began - Config.COUNTDOWN - to * Config.TICK
+	local played = os.clock() - round.began - to * Config.TICK
 	if played < -Config.EARLY_SLACK or played > Config.LATE_SLACK then
 		return false
 	end
@@ -218,8 +241,17 @@ local function finish(player: Player, payload: any): any
 		return Net.fail("That round stopped early. You keep what you earned.")
 	end
 	local result = round.sim:result()
-	-- A level-up may play as soon as an auto round is over: no card is in its way.
-	stop(player, if payload.auto == true then 0 else RESULT_SECONDS)
+	if payload.again == true and isUp(player) then
+		-- Auto: the player is already in the next round. It was due the moment this one
+		-- ended, not when word of that got here.
+		local now = os.clock()
+		local began = math.clamp(round.began + round.sim.tick * Config.TICK, now - Config.JITTER, now)
+		local sim = (Games :: any).follow(round.kind, round.sim, round.next.seed, round.tier)
+		reply.next = start(player, round.kind, round.station, round.tier, round.next, sim, began, true).next
+	else
+		-- A level-up may play as soon as an auto round is over: no card is in its way.
+		stop(player, if payload.auto == true then 0 else RESULT_SECONDS)
+	end
 	TrainingService.Finished:Fire(player, round.kind, round.tier, result)
 	reply.result = result
 	reply.stars = Config.stars(result)

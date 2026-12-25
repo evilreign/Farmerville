@@ -10,6 +10,7 @@
 -- Markers in a clip do what a clip can't:
 --   Show <part>, Hide <part>   a part comes or goes (rig.hides: gone until its first Show)
 --   Glow <part>                a hidden part shines up softly and fades, with the lights of that name
+--   Shine <part>               the same, but slower and longer
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -28,7 +29,8 @@ local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
 -- How a Glow comes and goes. Gentle on purpose, for players who are sensitive to flashes: keep
 -- the Glow markers of a clip at least a second apart.
-local GLOW_IN, GLOW_HOLD, GLOW_OUT = 0.18, 0.12, 0.9
+local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
+local SHINE = { into = 0.6, hold = 1.6, out = 1.2 }
 
 local animations: { [string]: Animation } = {}
 local rng = Random.new()
@@ -53,7 +55,7 @@ local function fade(inst: Instance, seconds: number, goal: { [string]: any })
 	TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine), goal):Play()
 end
 
-local function glow(model: Model, name: string)
+local function glow(model: Model, name: string, pace: typeof(GLOW))
 	local part = model:FindFirstChild(name)
 	local lights = {}
 	for _, inst in spots(model, name) do
@@ -61,26 +63,28 @@ local function glow(model: Model, name: string)
 			local full = inst:GetAttribute("Full") or inst.Brightness
 			inst:SetAttribute("Full", full)
 			inst.Brightness = 0
-			fade(inst, GLOW_IN, { Brightness = full })
+			fade(inst, pace.into, { Brightness = full })
 			table.insert(lights, inst)
 		end
 	end
 	if part then
-		fade(part, GLOW_IN, { Transparency = 0 })
+		fade(part, pace.into, { Transparency = 0 })
 	end
-	task.delay(GLOW_IN + GLOW_HOLD, function()
+	task.delay(pace.into + pace.hold, function()
 		if part and part.Parent then
-			fade(part, GLOW_OUT, { Transparency = 1 })
+			fade(part, pace.out, { Transparency = 1 })
 		end
 		for _, light in lights do
-			fade(light, GLOW_OUT, { Brightness = 0 })
+			fade(light, pace.out, { Brightness = 0 })
 		end
 	end)
 end
 
 local function marker(model: Model, what: string, name: string)
 	if what == "Glow" then
-		glow(model, name)
+		glow(model, name, GLOW)
+	elseif what == "Shine" then
+		glow(model, name, SHINE)
 	elseif what == "Burst" then
 		for _, inst in spots(model, name) do
 			if inst:IsA("ParticleEmitter") then

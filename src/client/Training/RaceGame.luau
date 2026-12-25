@@ -67,7 +67,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		model:AddTag(Animals.TAG)
 		local natural = Animals.speed("Chicken", "Flee", theme.size)
 		AnimalAnimator.setOverride(model, function()
-			if sim.tick == 0 or sim.done or sim.rooster >= RoosterRace.DISTANCE then
+			if (sim.tick == 0 and not sim.rolling) or sim.done or sim.rooster >= RoosterRace.DISTANCE then
 				return "Idle", 1
 			end
 			return "Flee", math.min(tier.speed / natural, MAX_LEG_RATE)
@@ -100,10 +100,13 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local nextShown = 1
 	local knocked: { [number]: number } = {} -- index -> when it was hit
 	local hitLane: { [number]: number } = {}
+	-- Auto: the next race's obstacles, up before this one is over.
+	local coming: { seed: number, obstacles: { RoosterRace.Obstacle }, shown: { [number]: Model }, nextShown: number }? = nil
 	local clock = 0
-	local function showObstacles(s: number, tick: number)
+	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number): number
+		local nextUp = from
 		while true do
-			local o = sim.obstacles[nextShown]
+			local o = obstacles[nextUp]
 			if not o or o.s > s + SHOW_AHEAD then
 				break
 			end
@@ -115,9 +118,32 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 						d.CanCollide = false
 					end
 				end
-				shown[o.index] = model
+				models[o.index] = model
 			end
-			nextShown += 1
+			nextUp += 1
+		end
+		return nextUp
+	end
+	local function dropComing()
+		if coming then
+			for _, model in coming.shown do
+				model:Destroy()
+			end
+			coming = nil
+		end
+	end
+	local function showObstacles(s: number, tick: number)
+		nextShown = raise(sim.obstacles, shown, nextShown, s)
+		local seed = link.nextSeed
+		if link.auto and seed and s + SHOW_AHEAD > RoosterRace.DISTANCE then
+			if not coming or coming.seed ~= seed then
+				dropComing()
+				coming = { seed = seed, obstacles = RoosterRace.course(seed, tierIndex), shown = {}, nextShown = 1 }
+			end
+			local c = coming :: any
+			c.nextShown = raise(c.obstacles, c.shown, c.nextShown, s - RoosterRace.DISTANCE)
+		elseif coming then
+			dropComing()
 		end
 		for i, model in shown do
 			local o = sim.obstacles[i]
@@ -182,10 +208,35 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local behind = 0
 	local over, coast = 0, 0
 	local prevS, prevLane, prevRooster = 0, sim.lanePos, 0
+	local trail = 0 -- where the rooster still is from the race before, dying away
 	local lastLap = 1
 	local fov = session.camera.FieldOfView
 	session:play("Train_Set", 0.3)
 	showObstacles(0, 0)
+
+	-- Auto: over the line and straight on into the next race.
+	local function runOn(): boolean
+		local won, rooster_ = sim.won, sim.rooster
+		if not link.again() then
+			return false
+		end
+		TrainingUI.pop(bar.root, if won then "YOU WIN! NEXT RACE!" else theme.rooster .. " wins! NEXT RACE!", if won then GOOD else BAD, 0.3, 1)
+		trail += rooster_ - RoosterRace.DISTANCE
+		for _, model in shown do
+			model:Destroy()
+		end
+		sim = link.sim
+		shown, nextShown = {}, 1
+		if coming and coming.seed == sim.seed then
+			shown, nextShown = coming.shown, coming.nextShown
+			coming = nil
+		end
+		dropComing()
+		knocked, hitLane = {}, {}
+		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
+		lastLap = 1
+		return true
+	end
 
 	local ok = session:run(function(dt)
 		clock += dt
@@ -209,6 +260,9 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 				link.step()
 				for _, event in table.clone(sim.events) do
 					handle(event)
+				end
+				if sim.done then
+					runOn()
 				end
 			end
 			if sim.jump == 0 and not sim.done then
@@ -237,7 +291,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		session:stand(spot * CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0), if sim.tick > 0 and not sim.done then spot.LookVector * sim.v else nil)
 		if rooster then
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
-			rooster:PivotTo(at(r, Layout.ROOSTER_OFFSET))
+			trail *= math.exp(-2.5 * dt)
+			rooster:PivotTo(at(r + trail, Layout.ROOSTER_OFFSET))
 		end
 		showObstacles(s, sim.tick - 1 + a)
 

@@ -1027,7 +1027,9 @@ local function run(animal: Model, info: { [string]: any })
 		-- Everyone else sees the animal where this client has it (the
 		-- server's animal follows), so the gap they see is the real one.
 		syncT += dtReal
-		if syncT >= SYNC_EVERY and introFlags.bolt then
+		-- From the standoff on: on a slow device the intro runs behind the
+		-- server's clock, and the server must know this client has the animal.
+		if syncT >= SYNC_EVERY then
 			local moved = (acf.Position - syncPos).Magnitude / syncT
 			syncT = 0
 			syncPos = acf.Position

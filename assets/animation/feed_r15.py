@@ -142,6 +142,36 @@ def clip_pour():
     return Clip("Feed_Pour", keys, joints=UPPER, loop=True, priority="Action3", floor=False, note="Tips the open bag over the trough and shakes it out.")
 
 
+def clip_pour_high():
+    """For troughs with a brim at chest height: the bag is held up at eye level,
+    the head drawn back from it. Solved for a bag tipped 108 degrees that clears a
+    3.8 brim, with the wrist bent as little as the grip allows; the shake is all in
+    the shoulders."""
+    def at(lift=0.0, lean=0.0):
+        right = {"UpperArm": (125.9 + lift, 32.4, -16.5), "LowerArm": (0, -74.5, 0), "Hand": (-15.7, -48.4, 69.2)}
+        p = {"UpperTorso": (-2, 0, lean, 0, 0, 0), "Head": (15, 0, -lean, 0, 0, 0.22)}
+        for joint, (x, y, z) in right.items():
+            p["Right" + joint] = (x, y, z, 0, 0, 0)
+            p["Left" + joint] = (x, -y, -z, 0, 0, 0)
+        return p
+    a, b, c = at(), at(5, 1.5), at(1, -1.5)
+    keys = [K(0, a, EASE_SMOOTH), K(0.28, b, EASE_ACCEL), K(0.42, a, EASE_SMOOTH), K(0.72, c, EASE_SMOOTH), K(1.0, a, EASE_SMOOTH)]
+    return Clip("Feed_PourHigh", keys, joints=UPPER, loop=True, priority="Action3", floor=False, note="The same from higher up, over a tall trough's brim.")
+
+
+def mouth(clip):
+    """Lowest point of the open end over the clip, and how far ahead the lip is."""
+    low, ahead = 9, []
+    for i in range(41):
+        b = cf_mul(rig.fk_sample(clip.sample(clip.length * i / 40))["RightHand"], GRIP)
+        # the open end is 2.15 up; the torn edge is as wide and deep as the bag
+        pts = [point(b, (sx * 0.85, 2.15, sz * 0.45)) for sx in (-1, 1) for sz in (-1, 1)]
+        low = min(low, min(q[1] for q in pts))
+        lip = point(b, (0, 2.1, -0.23))
+        ahead.append(-lip[2])
+    return round(low, 2), round(min(ahead), 2), round(max(ahead), 2)
+
+
 def lua_cf(cf):
     r, p = cf
     n = [*p, *r[0], *r[1], *r[2]]
@@ -166,7 +196,7 @@ def draw_bag(plain):
 
 def main(argv):
     find_grip(bag(2.62, -1.22, pitch=-6), bag(3.8, -1.86, pitch=104))
-    clips = [clip_hold(), clip_tear(), clip_pour()]
+    clips = [clip_hold(), clip_tear(), clip_pour(), clip_pour_high()]
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write(rig.data_luau(clips).replace("chase_r15.py", "feed_r15.py")
                  .replace("The player chase clips", "The feed bag clips")
@@ -176,6 +206,8 @@ def main(argv):
     for c in clips:                          # a wrist past about 90 degrees looks broken
         bend = [rig.angles(*k.pose["RightHand"][:3]) for k in c.keys]
         print(c.name, "right wrist", [round(math.degrees(math.acos(max(-1, min(1, (m[0][0] + m[1][1] + m[2][2] - 1) / 2))))) for m in bend])
+    for c in clips[2:]:                      # Config/Feed.luau's POURS
+        print(c.name, "mouth: lowest %s, ahead %s to %s" % mouth(c))
     if "--preview" in argv:
         rig.draw_figure = draw_bag(rig.draw_figure)
         font = rig.load_font()

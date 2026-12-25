@@ -56,7 +56,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
-| `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, used: number` (space its animals take up)`, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetBarn` | `{ plotId }` of any plot in use | `tier: number, floorUnits: number` (space on each floor)`, groundUsed: number, loftUsed: number` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
@@ -125,7 +126,7 @@ server (`WaterService`) moves the water while the owner holds E. Numbers are in
 
 - Food troughs carry `Feed`, `FeedCapacity`, `FeedMix` ("Common 120 · Rare 40") and `TroughActive`.
 - The Player carries `FeedBag` (the id of the bag they have out, nil without one), `FeedLeft`,
-  and `FeedAction`, "Tear" or "Pour" while that happens.
+  and `FeedAction`, "Tear", "Pour" or "PourHigh" while that happens.
 - Server code: `FeedService.hold(player, bagId)`, `FeedService.troughs(player)` and
   `FeedService.eat(player, uid, tier, amount)`.
 - Storing a food trough puts its feed back into bags.
@@ -214,8 +215,8 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own) |
+| `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own), `next = { token, seed }` of the round that would follow |
 | `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, level, atLimit` |
-| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, levelsGained` |
+| `TrainResult` | the same for the last part, and `auto`. `again = true` starts the `next` round at once | the same, and `result, stars, total, levelsGained`. With `again`, the `next` after that |
 | `TrainCancel` | `{ token }` | – |
 | `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |

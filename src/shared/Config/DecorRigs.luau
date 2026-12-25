@@ -47,8 +47,19 @@ return {
 			{ "BirdhouseBird", "HumanoidRootPart", Vector3.new(0, 5.72, -0.94) },
 		},
 	},
+	deco_fire_pit = {
+		height = 2.945,
+		plain = { FlameFireA = Color3.fromRGB(255, 138, 44), FlameFireB = Color3.fromRGB(255, 112, 40), GlowEmbers = Color3.fromRGB(255, 104, 40), GlowFire = Color3.fromRGB(255, 222, 120) },
+		idle = "Fire_Pit_Idle",
+		joints = {
+			{ "FireKettle", "HumanoidRootPart", Vector3.new(-0.018, 2.7, 0.082) },
+			{ "FlameFireA", "HumanoidRootPart", Vector3.new(-0.018, 0.3, 0.082) },
+			{ "FlameFireB", "HumanoidRootPart", Vector3.new(-0.018, 0.3, 0.082) },
+			{ "GlowFire", "HumanoidRootPart", Vector3.new(-0.018, 0.3, 0.082) },
+		},
+	},
 	deco_flowerpot = {
-		height = 2.896,
+		height = 2.893,
 	},
 	deco_gnome = {
 		height = 2.91,
@@ -63,13 +74,13 @@ return {
 		idle = "Garden_Maple_Idle",
 		hides = { "MapleLeafA", "MapleLeafB", "MapleLeafC", "MapleLeafD", "MapleLeafE", "MapleLeafF" },
 		joints = {
-			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.23, 9.4, -1.273) },
-			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.23, 11.5, -5.073) },
-			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.97, 12, -3.673) },
-			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.17, 11, -6.273) },
-			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.03, 12.4, 1.727) },
-			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.57, 11.6, 2.527) },
-			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.43, 11.8, 5.527) },
+			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.27, 9.4, -1.247) },
+			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.27, 11.5, -5.047) },
+			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.93, 12, -3.647) },
+			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.13, 11, -6.247) },
+			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.07, 12.4, 1.753) },
+			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.53, 11.6, 2.553) },
+			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.47, 11.8, 5.553) },
 		},
 	},
 	deco_greenhouse = {
@@ -82,6 +93,45 @@ return {
 			{ "GreenBasket", "HumanoidRootPart", Vector3.new(0, 10.6, 0.19) },
 		},
 		welds = { { "GlassL", "VentL" }, { "GlassR", "VentR" } },
+	},
+	deco_lamp_post = {
+		height = 13,
+		plain = { GlassLamp = Color3.fromRGB(255, 236, 200), GlowLamp = Color3.fromRGB(255, 214, 130) },
+		idle = "Lamp_Post_Idle",
+		joints = {
+			{ "LampBasketL", "HumanoidRootPart", Vector3.new(1.02, 8.66, 0.015) },
+			{ "LampBasketR", "HumanoidRootPart", Vector3.new(-1.02, 8.66, 0.015) },
+			{ "LampMothA", "HumanoidRootPart", Vector3.new(0, 10.9, 0.015) },
+			{ "LampMothAL", "LampMothA", Vector3.new(-1.18, 10.9, 0.015) },
+			{ "LampMothAR", "LampMothA", Vector3.new(-1.18, 10.9, 0.015) },
+			{ "LampMothB", "HumanoidRootPart", Vector3.new(0, 10.4, 0.015) },
+			{ "LampMothBL", "LampMothB", Vector3.new(1.18, 10.4, 0.015) },
+			{ "LampMothBR", "LampMothB", Vector3.new(1.18, 10.4, 0.015) },
+		},
+	},
+	deco_lantern_arch = {
+		height = 11.648,
+		plain = { GlowPaperA = Color3.fromRGB(236, 84, 66), GlowPaperB = Color3.fromRGB(255, 224, 170), GlowPaperC = Color3.fromRGB(250, 160, 74), GlowPaperD = Color3.fromRGB(166, 108, 214) },
+		idle = "Lantern_Arch_Idle",
+		joints = {
+			{ "PaperA", "HumanoidRootPart", Vector3.new(0.008, 8.5, 0) },
+			{ "PaperB", "HumanoidRootPart", Vector3.new(0.008, 8.5, 0) },
+			{ "PaperC", "HumanoidRootPart", Vector3.new(0.008, 8.5, 0) },
+			{ "PaperD", "HumanoidRootPart", Vector3.new(0.008, 8.5, 0) },
+		},
+		welds = { { "GlowPaperA", "PaperA" }, { "GlowPaperB", "PaperB" }, { "GlowPaperC", "PaperC" }, { "GlowPaperD", "PaperD" } },
+	},
+	deco_lantern_post = {
+		height = 6.969,
+		plain = { GlassPost = Color3.fromRGB(255, 232, 190), GlowPost = Color3.fromRGB(255, 214, 130) },
+		idle = "Lantern_Post_Idle",
+		joints = {
+			{ "PostLantern", "HumanoidRootPart", Vector3.new(0.063, 6.24, -0.913) },
+			{ "PostMoth", "HumanoidRootPart", Vector3.new(0.063, 4.98, -0.913) },
+			{ "PostMothL", "PostMoth", Vector3.new(-0.707, 4.98, -0.913) },
+			{ "PostMothR", "PostMoth", Vector3.new(-0.707, 4.98, -0.913) },
+		},
+		welds = { { "GlassPost", "PostLantern" }, { "GlowPost", "PostLantern" } },
 	},
 	deco_rose_arch = {
 		height = 10.739,
@@ -102,7 +152,7 @@ return {
 		joints = {
 			{ "SpiritLidL", "HumanoidRootPart", Vector3.new(0.919, 5.75, -2.477) },
 			{ "SpiritLidR", "HumanoidRootPart", Vector3.new(-1.041, 5.75, -2.477) },
-			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -2.067) },
+			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -1.817) },
 			{ "SpiritCrown", "HumanoidRootPart", Vector3.new(-0.061, 9.5, -0.617) },
 			{ "SpiritA", "HumanoidRootPart", Vector3.new(-4.661, 3.4, -4.017) },
 			{ "SpiritB", "HumanoidRootPart", Vector3.new(4.739, 5.2, -3.217) },
@@ -110,6 +160,16 @@ return {
 			{ "SpiritD", "HumanoidRootPart", Vector3.new(2.939, 2.8, 3.783) },
 		},
 		welds = { { "SpiritBuds", "SpiritCrown" } },
+	},
+	deco_string_lights = {
+		height = 10,
+		plain = { GlowBulbs = Color3.fromRGB(255, 214, 130) },
+		idle = "String_Lights_Idle",
+		joints = {
+			{ "StringBulbs", "HumanoidRootPart", Vector3.new(-0.003, 9.24, 0) },
+			{ "StringFlags", "HumanoidRootPart", Vector3.new(-0.003, 8.82, 0) },
+		},
+		welds = { { "GlowBulbs", "StringBulbs" } },
 	},
 	deco_sundial = {
 		height = 3.965,
@@ -121,6 +181,16 @@ return {
 	},
 	deco_topiary = {
 		height = 8.842,
+	},
+	deco_torch = {
+		height = 4.96,
+		plain = { FlameTorchA = Color3.fromRGB(255, 138, 44), FlameTorchB = Color3.fromRGB(255, 112, 40), GlowTorch = Color3.fromRGB(255, 222, 120) },
+		idle = "Torch_Idle",
+		joints = {
+			{ "FlameTorchA", "HumanoidRootPart", Vector3.new(0.011, 4.1, -0.012) },
+			{ "FlameTorchB", "HumanoidRootPart", Vector3.new(0.011, 4.1, -0.012) },
+			{ "GlowTorch", "HumanoidRootPart", Vector3.new(0.011, 4.1, -0.012) },
+		},
 	},
 	land_flower_bed = {
 		height = 2.5,

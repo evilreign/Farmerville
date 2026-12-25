@@ -312,12 +312,13 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local body = card(row, i, #world.zones, "paper")
 				local ready = State.current.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] == true
 
+				local lift = if win.short then 24 else 0 -- a lower ticket, and all under it moves up
 				-- the ticket itself, with a notch at each side
 				local ticket = C.frame({
 					Name = "Ticket",
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, 4),
-					Size = UDim2.new(1, -16, 0, 96),
+					Size = UDim2.new(1, -16, 0, 96 - lift),
 					BackgroundTransparency = 0,
 					BackgroundColor3 = Color3.new(1, 1, 1),
 					ClipsDescendants = true,
@@ -330,20 +331,20 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 					local notch = C.frame({ Name = "Notch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperTop, Parent = ticket })
 					Theme.corner(notch, 999)
 				end
-				centred({ Text = string.upper(world.name), FontFace = Fonts.bodyBold, TextSize = 15, Position = UDim2.fromOffset(0, 16), Parent = ticket })
-				centred({ Text = zone.name, FontFace = Fonts.western, TextSize = 32, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
+				centred({ Text = string.upper(world.name), FontFace = Fonts.bodyBold, TextSize = 15, Position = UDim2.fromOffset(0, 16 - lift / 2), Parent = ticket })
+				centred({ Text = zone.name, FontFace = Fonts.western, TextSize = 32, Position = UDim2.fromOffset(0, 38 - lift / 2), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
 
-				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 108), Parent = body })
+				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 108 - lift), Parent = body })
 				local covers = if zone.id == 1 then "For one trip" elseif zone.id == 2 then "On top of the Zone 1 ticket" else string.format("On top of Zones 1 to %d", zone.id - 1)
-				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 130), Parent = body })
-				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160), Parent = body })
+				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 130 - lift), Parent = body })
+				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160 - lift), Parent = body })
 				-- What you need to catch something there, so nobody buys a ticket too early.
 				local needs = ZoneNeeds.of(zone.id)
 				local needed: TextLabel? = nil
 				if needs then
-					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 190), Parent = body })
-					needed = centred({ Name = "Needed", Text = string.format("Speed %d, Strength %d", needs.speed, needs.strength), FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 211), Parent = body })
-					centred({ Name = "Hardest", Text = string.format("Up to Speed %d, Strength %d", needs.topSpeed, needs.topStrength), TextSize = 15, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 234), Parent = body })
+					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 190 - lift), Parent = body })
+					needed = centred({ Name = "Needed", Text = string.format("Speed %d, Strength %d", needs.speed, needs.strength), FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 211 - lift), Parent = body })
+					centred({ Name = "Hardest", Text = string.format("Up to Speed %d, Strength %d", needs.topSpeed, needs.topStrength), TextSize = 15, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 234 - lift), Parent = body })
 				end
 				local price, priceApi = C.price(zone.price, { textSize = 24, color = Colors.woodText })
 				price.AnchorPoint = Vector2.new(0.5, 1)

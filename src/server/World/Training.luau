@@ -3,8 +3,9 @@
 -- three mechanical bulls, and the race track (Shared/Config/TrainingLayout.luau).
 --
 --   Training.build(world)   called by WorldBuilder (part of the bake)
---   Training.ensure()       server start: adds them to an older baked world, and
---                           takes the grass blades off the ground they stand on
+--   Training.ensure()       server start: adds them (and the ring round the bulls) to an
+--                           older baked world, takes the grass blades off the ground
+--                           they stand on, and makes the ring's floor dirt
 --
 -- Output, all in the Folder World.Training. The invisible parts tagged
 -- FV_TrainingStation carry the ProximityPrompt that starts a minigame, with
@@ -20,6 +21,7 @@ local Shared = ReplicatedStorage.Shared
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local BullModels = require(Shared.Training.BullModels)
+local BullRing = require(script.Parent.BullRing)
 local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
 local Models = require(Shared.Training.Models)
@@ -81,6 +83,7 @@ local function buildYard(folder: Instance)
 		put("Console", bull.console)
 		station(folder, "strength", i, bull.signUp, "Ride the bull", "Strength training")
 	end
+	BullRing.build(folder)
 end
 
 -- The race course as built here is the first tier's look.
@@ -147,6 +150,13 @@ local function bladeFree(x: number, z: number): boolean
 	return Vector3.new(x - yard.X, 0, z - yard.Z).Magnitude < Layout.YARD_RADIUS + BLADE_MARGIN
 end
 
+-- The floor of the bulls' ring is the same dirt as the paths. It stops a little inside
+-- the fence, because the edge of a voxel's material is soft.
+local function ringFloor(x: number, z: number): boolean
+	local p = Layout.YARD_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
+	return math.sqrt(p.X * p.X + p.Z * p.Z) < Layout.RING_RADIUS - 1.5 and p.Z > Layout.RING_FRONT - 1
+end
+
 -- Returns how many voxels it changed. Works on a baked world too, so no new bake is needed.
 function Training.clearBlades(): number
 	local terrain = Workspace.Terrain
@@ -163,7 +173,14 @@ function Training.clearBlades(): number
 		for i, plane in ipairs(mats) do
 			for _, row in ipairs(plane) do
 				for k, material in ipairs(row) do
-					if material == Enum.Material.Grass and bladeFree(x0 + (i - 0.5) * VOXEL, z0 + (k - 0.5) * VOXEL) then
+					if material ~= Enum.Material.Grass and material ~= Enum.Material.LeafyGrass then
+						continue
+					end
+					local x, z = x0 + (i - 0.5) * VOXEL, z0 + (k - 0.5) * VOXEL
+					if ringFloor(x, z) then
+						row[k] = Enum.Material.Ground
+						changed += 1
+					elseif material == Enum.Material.Grass and bladeFree(x, z) then
 						row[k] = Enum.Material.LeafyGrass
 						changed += 1
 					end
@@ -184,8 +201,27 @@ function Training.build(world: Instance): Folder
 	return folder
 end
 
+type Area = { any } -- middle, radius
+
+-- The bull yard, and what stands outside its fence.
+local function yardAreas(): { Area }
+	local areas: { Area } = { { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS } }
+	for _, c in Layout.RING_CIRCLES do
+		table.insert(areas, { Layout.YARD_CFRAME:PointToWorldSpace(Vector3.new(c[1], 0, c[2])), c[3] })
+	end
+	return areas
+end
+
+local function trackAreas(): { Area }
+	local areas: { Area } = {}
+	for _, c in Layout.TRACK_CIRCLES do
+		table.insert(areas, { Layout.TRACK_CFRAME:PointToWorldSpace(Vector3.new(c[1], 0, c[2])), c[3] - 4 })
+	end
+	return areas
+end
+
 -- Trees, houses and props that an older bake put where the training grounds go.
-local function clearOldThings(world: Instance)
+local function clearOldThings(world: Instance, areas: { Area })
 	for _, name in { "Nature", "Village" } do
 		local container = world:FindFirstChild(name)
 		if container then
@@ -195,10 +231,6 @@ local function clearOldThings(world: Instance)
 					local parent = d.Parent
 					if parent and parent:IsA("Folder") then
 						local p = d:GetPivot().Position
-						local areas = { { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS } }
-						for _, c in Layout.TRACK_CIRCLES do
-							table.insert(areas, { Layout.TRACK_CFRAME:PointToWorldSpace(Vector3.new(c[1], 0, c[2])), c[3] - 4 })
-						end
 						for _, area in areas do
 							local at, radius = area[1] :: Vector3, area[2] :: number
 							if Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude < radius then
@@ -218,13 +250,20 @@ end
 
 function Training.ensure()
 	local world = Workspace:FindFirstChild("World")
-	if world and not world:FindFirstChild("Training") then
-		clearOldThings(world)
+	if not world then
+		return
+	end
+	local folder = world:FindFirstChild("Training")
+	if not folder then
+		clearOldThings(world, yardAreas())
+		clearOldThings(world, trackAreas())
 		Training.build(world)
+	elseif BullRing.missing(folder) then
+		-- Baked before the bulls had a ring.
+		clearOldThings(world, yardAreas())
+		BullRing.build(folder)
 	end
-	if world then
-		Training.clearBlades()
-	end
+	Training.clearBlades()
 end
 
 return Training

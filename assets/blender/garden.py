@@ -947,6 +947,10 @@ LOOSE = [n for n in JOINTS if n.startswith("Fly")]
 PACK = D.Pack("Garden", {"garden_small": SMALL, "garden_big": BIG, "garden_trees": TREES}, SIZES, JOINTS, PLAIN, WEIGHT, LOOSE, HANG)
 
 
+WAKE = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
+WAKE["SpiritMouth"] = T((0, -0.8, 0))
+
+
 def previews(pack):
     D.scene((1800, 1000))
     yaw = math.radians(-18)
@@ -955,11 +959,9 @@ def previews(pack):
     D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
     pack.load({"deco_golden_maple": (-13, 4, 0), "deco_spirit_tree": (7.5, 0, 0), "land_tree_pine": (24, 8, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0), "land_grass_mound": (21, -8, 0),
-               "crate_garden": (-2.8, -11, yaw)})
-    D.shot("garden_big", (0, -60, 20), (0, 0, 10), 38)
+               "crate_garden": (-2.8, -11, yaw)}, WAKE)
+    D.shot("garden_big", (0, -66, 21), (0, 0, 10.5), 34)
 
 
 if __name__ == "__main__":
-    wake = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
-    wake["SpiritMouth"] = T((0, -0.8, 0))
-    PACK.main(previews, {"deco_spirit_tree": wake})
+    PACK.main(previews, {"deco_spirit_tree": WAKE})

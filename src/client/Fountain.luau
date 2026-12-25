@@ -1,12 +1,20 @@
 --!strict
--- Makes the market fountain's water flow (owner's request), cheaply:
---   * each tier's falling curtains are cut into bands (WaterFall_<k>_<i>,
---     top to bottom, made in assets/blender/market.py); a lighter band runs
---     down them, which reads as running water
---   * a ring of small splashes where each tier lands
---   * the still water slowly shimmers
--- All of it runs only while the camera is near the fountain, at 20 updates
--- a second, and touches a few dozen properties.
+-- Makes the market fountain's water flow (owner's request, round 2).
+--
+-- The old curved water sheets (WaterFall_<k>_<i>) flashed because the whole
+-- sheet changed colour and transparency at once. They are hidden now, and the
+-- falling water is made of droplets that really move: each tier spills over
+-- its lip, falls under gravity along its own arc, and lands in the bowl below
+-- with a splash and spreading rings on the surface. The four little jets on
+-- the finial spout up and arc into the top bowl.
+--
+-- Everything is particles placed once, so nothing is updated every frame. The
+-- emitters only run while the camera is near, and Roblox thins them on lower
+-- graphics settings.
+--
+-- The positions come from the fountain's design in assets/blender/market.py
+-- (P_fountain), in Blender units, scaled by the size of the "Fountain" stone
+-- part, so they fit whatever size the fountain was placed at.
 
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -14,118 +22,252 @@ local RunService = game:GetService("RunService")
 local Fountain = {}
 
 local TAG = "FV_Fountain" -- Market.FOUNTAIN_TAG on the server
-local NEAR = 170 -- studs from the camera
-local STEP = 1 / 20
-local FLOW = 1.2 -- bands a second running down a stream
-local BASE, SWING = 0.42, 0.36 -- transparency of a fall: middle and how far it moves (0.06 to 0.78)
-local SPLASH_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
+local NEAR = 190 -- studs from the camera
+local DROP = "rbxasset://textures/particles/smoke_main.dds" -- soft round dot
+local G = 30 -- gravity in Blender units a second squared
 
-type Stream = { tier: number, parts: { BasePart }, emitters: { ParticleEmitter }, color: Color3 }
-type Rig = { model: Model, streams: { Stream }, still: { BasePart }, stillColor: { [BasePart]: Color3 }, near: boolean, conns: { RBXScriptConnection } }
+-- The design (Blender units, z up from the bottom of the plinth).
+local STONE_WIDTH = 20.0 -- the "Fountain" stone part: plinth step 10 across the radius
+local STONE_BOTTOM = 0.3 -- ... and it starts on top of the lower step
+local BASIN_WATER = 1.95
+local LOWER_WATER, LOWER_LIP_R, LOWER_LIP_Z = 5.22, 4.05, 5.3
+local UPPER_WATER, UPPER_LIP_R, UPPER_LIP_Z = 7.67, 2.12, 7.7
+local JET_R, JET_Z = 0.16, 9.05
+
+type Rig = { model: Model, folder: Folder?, emitters: { ParticleEmitter }, near: boolean, conns: { RBXScriptConnection }, key: string? }
 local rigs: { [Model]: Rig } = {}
 
--- Droplets thrown up round the bottom band of a tier: the emitter sits on
--- that band and uses its outline (a ring of curtains), so they come up all
--- the way round.
-local function splash(band: BasePart): ParticleEmitter
+local WATER = ColorSequence.new(Color3.fromRGB(232, 248, 252), Color3.fromRGB(196, 232, 242))
+local FOAM = ColorSequence.new(Color3.fromRGB(246, 253, 255))
+
+local function emitter(parent: Attachment, props: { [string]: any }): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
-	e.Name = "Splash"
-	e.Texture = SPLASH_TEXTURE
-	e.Shape = Enum.ParticleEmitterShape.Cylinder
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-	e.Color = ColorSequence.new(Color3.fromRGB(226, 246, 250), Color3.fromRGB(176, 226, 236))
-	e.LightEmission = 0.35
-	e.LightInfluence = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1.1) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime = NumberRange.new(0.4, 0.75)
-	e.Rate = math.clamp(band.Size.X * 2.4, 8, 32)
-	e.Speed = NumberRange.new(2, 4)
-	e.SpreadAngle = Vector2.new(30, 30)
+	e.Texture = DROP
+	e.Color = WATER
+	e.LightEmission = 0.2
+	e.LightInfluence = 0.75
+	e.Rotation = NumberRange.new(0, 0)
 	e.EmissionDirection = Enum.NormalId.Top
-	e.Acceleration = Vector3.new(0, -16, 0)
-	e.Drag = 1
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-40, 40)
 	e.Enabled = false
-	e.Parent = band
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
 	return e
 end
 
--- Parts can reach this computer after the tagged model does (the model
--- streams in piece by piece), so the rig is rebuilt whenever water parts
--- arrive or leave, a moment after the last one.
-local function build(model: Model)
-	local old = rigs[model]
-	if old then
-		for _, s in old.streams do
-			for _, e in s.emitters do
-				e:Destroy()
-			end
-		end
-	end
-	local byStream: { [number]: { { i: number, part: BasePart } } } = {}
-	local still: { BasePart } = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			local k, i = string.match(d.Name, "^WaterFall_(%d+)_(%d+)$")
-			if k and i then
-				local list = byStream[tonumber(k) :: number] or {}
-				byStream[tonumber(k) :: number] = list
-				table.insert(list, { i = tonumber(i) :: number, part = d })
-			elseif d.Name == "Water" then
-				table.insert(still, d)
-			end
-		end
-	end
-	local streams: { Stream } = {}
-	for k, list in byStream do
-		table.sort(list, function(a, b)
-			return a.i < b.i
-		end)
-		local parts = {}
-		for _, e in list do
-			table.insert(parts, e.part)
-		end
-		local emitters = { splash(parts[#parts]) }
-		table.insert(streams, { tier = k, parts = parts, emitters = emitters, color = parts[1].Color })
-	end
-	local stillColor = {}
-	for _, p in still do
-		stillColor[p] = if old and old.stillColor[p] then old.stillColor[p] else p.Color
-	end
-	local r: Rig = { model = model, streams = streams, still = still, stillColor = stillColor, near = false, conns = if old then old.conns else {} }
-	rigs[model] = r
-	-- For checking in a play test: how many tiers were found on this computer.
-	model:SetAttribute("FountainTiers", #streams)
+-- An attachment at `pos` whose up axis (the emitters' Top) points along `dir`.
+local function attach(host: BasePart, pos: Vector3, dir: Vector3): Attachment
+	local up = dir.Unit
+	local side = if math.abs(up.Y) > 0.95 then Vector3.xAxis else up:Cross(Vector3.yAxis).Unit
+	local a = Instance.new("Attachment")
+	a.WorldCFrame = CFrame.fromMatrix(pos, side, up)
+	a.Parent = host
+	return a
 end
 
-local function isWater(d: Instance): boolean
-	return d:IsA("BasePart") and (d.Name == "Water" or string.match(d.Name, "^WaterFall_%d+_%d+$") ~= nil)
+local function clear(r: Rig)
+	if r.folder then
+		r.folder:Destroy()
+		r.folder = nil
+	end
+	table.clear(r.emitters)
+end
+
+-- Hides the old curved sheets on this computer.
+local function hideSheets(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and string.match(d.Name, "^WaterFall_%d+_%d+$") then
+			d.LocalTransparencyModifier = 1
+			d.Transparency = 1
+		end
+	end
+end
+
+local function build(r: Rig)
+	local model = r.model
+	hideSheets(model)
+	local stone: BasePart? = nil
+	for _, d in model:GetDescendants() do
+		if d.Name == "Fountain" and d:IsA("BasePart") then
+			stone = d
+			break
+		end
+	end
+	if not stone then
+		clear(r)
+		return
+	end
+	local s = stone.Size.X / STONE_WIDTH
+	local base = stone.Position.Y - stone.Size.Y / 2 - STONE_BOTTOM * s
+	local centre = Vector3.new(stone.Position.X, base, stone.Position.Z)
+	local key = string.format("%.2f %.2f %.2f %.3f", centre.X, centre.Y, centre.Z, s)
+	if r.key == key and r.folder and r.folder.Parent then
+		return
+	end
+	clear(r)
+	r.key = key
+
+	local folder = Instance.new("Folder")
+	folder.Name = "FountainWater"
+	local host = Instance.new("Part")
+	host.Name = "Host"
+	host.Anchored = true
+	host.CanCollide = false
+	host.CanQuery = false
+	host.CanTouch = false
+	host.CastShadow = false
+	host.Transparency = 1
+	host.Size = Vector3.one * 0.2
+	host.CFrame = CFrame.new(centre)
+	host.Parent = folder
+
+	local g = G * s
+	local function at(r_: number, z: number, ang: number): Vector3
+		return centre + Vector3.new(math.cos(ang) * r_ * s, z * s, math.sin(ang) * r_ * s)
+	end
+	local function outward(ang: number): Vector3
+		return Vector3.new(math.cos(ang), 0, math.sin(ang))
+	end
+	local function fallTime(dz: number, vy: number): number
+		-- time to fall dz (Blender units) when starting up at vy
+		return (vy + math.sqrt(vy * vy + 2 * G * dz)) / G
+	end
+
+	-- A tier spilling over a lip all the way round: a curtain of streaks that
+	-- stretch along their path as they fall.
+	local function curtain(lipR: number, lipZ: number, waterZ: number, n: number, speed: number, rate: number, size: number)
+		local life = fallTime(lipZ - waterZ, 0)
+		for i = 0, n - 1 do
+			local ang = (i + 0.5) / n * 2 * math.pi
+			local a = attach(host, at(lipR, lipZ, ang), outward(ang) - Vector3.yAxis * 0.25)
+			table.insert(r.emitters, emitter(a, {
+				Name = "Fall",
+				Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Size = NumberSequence.new(size * s, size * 1.15 * s),
+				Squash = NumberSequence.new(-1.6), -- negative stretches along the path
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.35),
+					NumberSequenceKeypoint.new(0.15, 0.12),
+					NumberSequenceKeypoint.new(0.7, 0.22),
+					NumberSequenceKeypoint.new(0.92, 0.7),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Lifetime = NumberRange.new(life * 0.97, life * 1.02),
+				Rate = rate,
+				Speed = NumberRange.new(speed * 0.85 * s, speed * 1.1 * s),
+				SpreadAngle = Vector2.new(5, 5),
+				Acceleration = Vector3.new(0, -g, 0),
+			}))
+		end
+		return lipR + speed * life
+	end
+
+	-- Droplets thrown up and rings spreading where a tier lands. `phase`
+	-- (in steps of 1/n of a turn) lines the spots up under the streams.
+	local function landing(r_: number, waterZ: number, n: number, strength: number, phase: number)
+		for i = 0, n - 1 do
+			local ang = (i + phase) / n * 2 * math.pi
+			local a = attach(host, at(r_, waterZ + 0.04, ang), Vector3.yAxis)
+			table.insert(r.emitters, emitter(a, {
+				Name = "Splash",
+				Color = FOAM,
+				Orientation = Enum.ParticleOrientation.FacingCamera,
+				Size = NumberSequence.new(0.22 * s * strength, 0.5 * s * strength),
+				Transparency = NumberSequence.new(0.35, 1),
+				Lifetime = NumberRange.new(0.25, 0.45),
+				Rate = 10 * strength,
+				Speed = NumberRange.new(1.2 * s * strength, 2.6 * s * strength),
+				SpreadAngle = Vector2.new(35, 35),
+				Acceleration = Vector3.new(0, -g * 0.8, 0),
+				Drag = 1,
+				Rotation = NumberRange.new(0, 360),
+			}))
+			table.insert(r.emitters, emitter(a, {
+				Name = "Ripple",
+				Color = FOAM,
+				Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+				Size = NumberSequence.new(0.25 * s, 1.5 * s * strength),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.55),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Lifetime = NumberRange.new(0.8, 1.2),
+				Rate = 1.6 * strength,
+				Speed = NumberRange.new(0.01, 0.01),
+				SpreadAngle = Vector2.new(0, 0),
+				Rotation = NumberRange.new(0, 360),
+			}))
+		end
+	end
+
+	-- Tier 1: the lower bowl spills into the basin.
+	local land1 = curtain(LOWER_LIP_R, LOWER_LIP_Z, BASIN_WATER, 30, 2.6, 26, 0.34)
+	landing(land1, BASIN_WATER, 15, 1.0, 0.25) -- under every other one of the 30 streams
+	-- Tier 2: the upper bowl spills into the lower bowl.
+	local land2 = curtain(UPPER_LIP_R, UPPER_LIP_Z, LOWER_WATER, 18, 1.8, 22, 0.26)
+	landing(land2, LOWER_WATER, 9, 0.7, 0.25) -- every other one of the 18
+	-- Tier 3: four jets from the finial arc up and into the upper bowl.
+	do
+		local speed, elev = 4.6, math.rad(58)
+		local vx, vy = speed * math.cos(elev), speed * math.sin(elev)
+		local life = fallTime(JET_Z - UPPER_WATER, vy)
+		for j = 0, 3 do
+			local ang = j * math.pi / 2 + math.pi / 4
+			local dir = outward(ang) * math.cos(elev) + Vector3.yAxis * math.sin(elev)
+			local a = attach(host, at(JET_R, JET_Z, ang), dir)
+			table.insert(r.emitters, emitter(a, {
+				Name = "Jet",
+				Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Size = NumberSequence.new(0.2 * s, 0.24 * s),
+				Squash = NumberSequence.new(-1.4),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.2),
+					NumberSequenceKeypoint.new(0.7, 0.25),
+					NumberSequenceKeypoint.new(0.92, 0.7),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Lifetime = NumberRange.new(life * 0.97, life * 1.02),
+				Rate = 34,
+				Speed = NumberRange.new(speed * 0.97 * s, speed * 1.03 * s),
+				SpreadAngle = Vector2.new(2, 2),
+				Acceleration = Vector3.new(0, -g, 0),
+			}))
+		end
+		landing(JET_R + vx * life, UPPER_WATER, 4, 0.45, 0.5) -- under each jet
+	end
+
+	folder.Parent = workspace
+	r.folder = folder
+	for _, e in r.emitters do
+		e.Enabled = r.near
+	end
+	-- For checking in a play test.
+	model:SetAttribute("FountainEmitters", #r.emitters)
 end
 
 local function rig(model: Model)
 	if rigs[model] then
 		return
 	end
-	build(model)
-	local r = rigs[model] :: Rig
+	local r: Rig = { model = model, emitters = {}, near = false, conns = {} }
+	rigs[model] = r
+	build(r)
+	-- The model streams in piece by piece: build again (and hide any sheet
+	-- that just arrived) a moment after parts come in.
 	local pending = false
-	local function soon(d: Instance)
-		if not isWater(d) or pending then
+	table.insert(r.conns, model.DescendantAdded:Connect(function(d)
+		if not d:IsA("BasePart") or pending then
 			return
 		end
 		pending = true
 		task.delay(0.5, function()
 			pending = false
-			if rigs[model] and model.Parent then
-				build(model)
+			if rigs[model] == r and model.Parent then
+				build(r)
 			end
 		end)
-	end
-	table.insert(r.conns, model.DescendantAdded:Connect(soon))
-	table.insert(r.conns, model.DescendantRemoving:Connect(soon))
+	end))
 end
 
 local function unrig(model: Model)
@@ -134,6 +276,7 @@ local function unrig(model: Model)
 		for _, c in r.conns do
 			c:Disconnect()
 		end
+		clear(r)
 		rigs[model] = nil
 	end
 end
@@ -143,37 +286,8 @@ local function setNear(r: Rig, near: boolean)
 		return
 	end
 	r.near = near
-	for _, s in r.streams do
-		for _, e in s.emitters do
-			e.Enabled = near
-		end
-		if not near then
-			for _, p in s.parts do
-				p.Transparency = BASE
-				p.Color = s.color
-			end
-		end
-	end
-end
-
-local FOAM = Color3.fromRGB(240, 252, 255)
-
-local function animate(r: Rig, t: number)
-	for _, s in r.streams do
-		local n = #s.parts
-		for i, p in s.parts do
-			-- A bright, nearly opaque band of foam running down the curtain;
-			-- each tier a little out of step.
-			local wave = math.sin((t * FLOW - i / n * 1.6 + s.tier * 0.37) * 2 * math.pi)
-			local crest = math.max(wave, 0) ^ 2
-			p.Transparency = BASE + SWING * wave
-			p.Color = s.color:Lerp(FOAM, 0.75 * crest)
-		end
-	end
-	local glint = 0.5 + 0.5 * math.sin(t * 1.3)
-	for _, p in r.still do
-		local c = r.stillColor[p]
-		p.Color = c:Lerp(FOAM, 0.25 * glint)
+	for _, e in r.emitters do
+		e.Enabled = near
 	end
 end
 
@@ -191,30 +305,22 @@ function Fountain.start()
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(m)
 		unrig(m :: Model)
 	end)
-	local acc, checkAcc = 0, 1
+	local acc = 1
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		checkAcc += dt
-		if acc < STEP then
+		if acc < 0.5 then
 			return
 		end
 		acc = 0
 		local camera = workspace.CurrentCamera
-		local check = checkAcc >= 0.5
-		if check then
-			checkAcc = 0
+		if not camera then
+			return
 		end
-		local t = os.clock()
 		for model, r in rigs do
 			if not model.Parent then
 				unrig(model)
 			else
-				if check and camera then
-					setNear(r, (model:GetPivot().Position - camera.CFrame.Position).Magnitude < NEAR)
-				end
-				if r.near then
-					animate(r, t)
-				end
+				setNear(r, (model:GetPivot().Position - camera.CFrame.Position).Magnitude < NEAR)
 			end
 		end
 	end)
