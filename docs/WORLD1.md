@@ -7,7 +7,7 @@ where the wild animals live. Wild animals don't appear in the farm world.
 ## What is there
 
 - **Hub**: a clearing 92 studs across, with a log lodge, a lookout tower and a covered
-  wagon. The return portal and the ticket seller stand on the side away from the barrier.
+  wagon. The return portal stands on the side away from the barrier.
 - **Valley**: one long valley about 160 studs wide, open to the sky, with cliffs and wooded
   hills on both sides: three zones of meadow, three of jungle, then three of savannah. It
   narrows to a gate with a barrier in front of each zone. The jungle fades into the savannah:
@@ -41,8 +41,13 @@ A zone with no player in or near it rests: its animals stand still and none come
 
 ## Tickets and claiming
 
-- A barrier asks for a ticket each time you go into a deeper zone. A zone's ticket also covers
-  the zones before it, for that trip (`TicketService`). Going back towards the hub is free.
+- A ticket seller stands in front of every gate, on the right (`World1Layout.SELLERS`, built by
+  `Portal.luau`).
+- Every zone needs its own ticket, for one trip. Going back towards the hub, and in again on the
+  same trip, is free (`TicketService`). The prices in `Worlds.luau` are for one zone each;
+  `Worlds.costTo` adds up what it costs to reach a zone.
+- **Auto-buy**, a button in the ticket window, buys a missing ticket as you walk through the gate
+  if you have the coins. It is off until the player turns it on, and is saved.
 - Every ticket at Tilly's shows the stats the zone's easiest animal needs, green when you have
   them and red when you don't, and the highest stats in the zone (`WorldUI.openTickets`).
 - The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any

@@ -1,19 +1,19 @@
 -- TicketService: zone tickets. Buying them from the ticket seller, and using
 -- one when a player walks into a zone.
 --
--- One ticket is one trip. It covers its own zone and every zone before it, and
--- lasts until the player is back in the hub or leaves the world. Entering a
--- zone uses the lowest ticket that covers it. Going on to a zone that ticket
--- doesn't cover uses a better one and gives the first one back.
+-- Every zone needs its own ticket, good for one trip: until the player is back in
+-- the hub or leaves the world. The way to a zone leads through the ones before it,
+-- so those tickets are needed too. With auto-buy on (SetAutoTickets, saved), a
+-- missing ticket is bought as the player walks through the gate.
 -- Admins never run out, but see the same messages.
 --
 --   TicketService.trySpend(player, worldId, zoneId) -> (ok, message?)
---       Lets a player into a zone, using a ticket unless this trip already
---       covers it, and tells the player which one. Never yields, so two
---       crossings can't use the same ticket. message says why not.
+--       Lets a player into a zone, using or buying its ticket unless they already
+--       did on this trip, and tells the player. Never yields, so two crossings
+--       can't use the same ticket. message says why not.
 --   TicketService.endTrip(player)               back in the hub, or gone
 --   TicketService.count(player, worldId, zoneId) -> number
---   TicketService.isStuck(player) -> boolean    can't pay for any trip, and has no animal to
+--   TicketService.isStuck(player) -> boolean    can't pay to get into Zone 1, and has no animal to
 --                                               earn it with: the first zone's ticket is free
 --   TicketService.onSale(worldId, zoneId) -> boolean   open, built, and can be reached
 --   TicketService.load(player)      sets the attributes once the data is loaded
@@ -21,8 +21,8 @@
 --
 -- The Player attributes TicketsZone1, TicketsZone2, ... are above 0 when the
 -- player may walk into that World 1 zone now, so the client can open a barrier
--- without asking. TripZone is the zone of the ticket they are travelling on, 0
--- without a trip: animals of the zones before it don't start a chase by themselves
+-- without asking. TripZone is the deepest zone they have used or still carry a
+-- ticket for, 0 without a trip: animals of the zones before it don't start a chase by themselves
 -- (client/Chase/Controller).
 
 local CollectionService = game:GetService("CollectionService")
@@ -44,9 +44,8 @@ local TicketService = {}
 local BARRIER_WORLD = 1 -- the world with zone barriers
 local BARRIER_TAG = "W1_Barrier" -- a part with the attribute Zone, one for each zone built
 
--- The ticket each player is travelling on. ticketZone is nil when nothing was
--- taken for it (admins).
-type Trip = { worldId: number, covers: number, ticketZone: number? }
+-- How deep each player has paid their way on this trip.
+type Trip = { worldId: number, covers: number }
 local trips: { [any]: Trip } = {}
 
 local function coveredZone(player: any, worldId: number): number
@@ -54,34 +53,50 @@ local function coveredZone(player: any, worldId: number): number
 	return if trip and trip.worldId == worldId then trip.covers else 0
 end
 
--- The lowest zone, from zoneId on, that the player has a ticket for.
-local function ticketFor(tickets: { [string]: number }, worldId: number, zoneId: number): number?
-	local best: number? = nil
-	for _, zone in (Worlds.get(worldId) :: Worlds.World).zones do
-		if zone.id >= zoneId and (tickets[Worlds.ticketKey(worldId, zone.id)] or 0) > 0 and (not best or zone.id < best) then
-			best = zone.id
-		end
-	end
-	return best
+-- 1850 -> "1,850"
+local function commas(n: number): string
+	local grouped = string.reverse((string.gsub(string.reverse(string.format("%d", n)), "(%d%d%d)", "%1,")))
+	return (string.gsub(grouped, "^,", ""))
 end
 
-local function syncAttributes(player: any, tickets: { [string]: number })
+local function held(data: any, worldId: number, zoneId: number): number
+	return data.tickets[Worlds.ticketKey(worldId, zoneId)] or 0
+end
+
+-- What the zone's ticket costs this player now.
+local function priceFor(player: any, worldId: number, zoneId: number): number
+	if worldId == BARRIER_WORLD and zoneId == 1 and TicketService.isStuck(player) then
+		return 0
+	end
+	return (Worlds.zone(worldId, zoneId) :: Worlds.Zone).price
+end
+
+-- Only at the next gate, so being thrown far into the valley can't buy a row of tickets.
+local function canAutoBuy(player: any, data: any, worldId: number, zoneId: number): boolean
+	return data.autoTickets
+		and zoneId == coveredZone(player, worldId) + 1
+		and TicketService.onSale(worldId, zoneId)
+		and data.coins >= priceFor(player, worldId, zoneId)
+end
+
+local function syncAttributes(player: any, data: any)
 	local admin = AdminList.isAdmin(player)
 	local covered = coveredZone(player, BARRIER_WORLD)
-	player:SetAttribute("TripZone", covered)
+	local heading = covered -- the deepest zone they have a ticket for
+	local reach = true -- every ticket on the way to the zone is there
 	for _, zone in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
-		local usable = if admin or covered >= zone.id then 1 else 0
-		if not zone.open and not admin then
-			player:SetAttribute("TicketsZone" .. zone.id, 0)
-			continue
+		local count = held(data, BARRIER_WORLD, zone.id)
+		if count > 0 and covered > 0 then
+			heading = math.max(heading, zone.id)
 		end
-		for _, other in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
-			if other.id >= zone.id then
-				usable += tickets[Worlds.ticketKey(BARRIER_WORLD, other.id)] or 0
-			end
+		local may = admin or covered >= zone.id
+		if not may and zone.open then
+			reach = reach and count > 0
+			may = reach or canAutoBuy(player, data, BARRIER_WORLD, zone.id)
 		end
-		player:SetAttribute("TicketsZone" .. zone.id, usable)
+		player:SetAttribute("TicketsZone" .. zone.id, if may then math.max(count, 1) else 0)
 	end
+	player:SetAttribute("TripZone", heading)
 end
 
 local function change(data: any, worldId: number, zoneId: number, by: number)
@@ -93,15 +108,15 @@ end
 function TicketService.load(player: any)
 	local data = PlayerData.get(player)
 	if data then
-		syncAttributes(player, data.tickets)
+		syncAttributes(player, data)
 	end
 end
 
--- Coins only come from what animals give. Without such an animal, a ticket, or the
+-- Coins only come from what animals give. Without such an animal, a Zone 1 ticket, or the
 -- coins for one (counting what is in the bag), a player could never go on.
 function TicketService.isStuck(player: any): boolean
 	local data = PlayerData.get(player)
-	if not data or AdminList.isAdmin(player) or trips[player] or Worlds.ticketTotal(data.tickets) > 0 then
+	if not data or AdminList.isAdmin(player) or trips[player] or held(data, BARRIER_WORLD, 1) > 0 then
 		return false
 	end
 	for _, animal in data.animals do
@@ -127,7 +142,7 @@ end
 
 function TicketService.count(player: any, worldId: number, zoneId: number): number
 	local data = PlayerData.get(player)
-	return data and data.tickets[Worlds.ticketKey(worldId, zoneId)] or 0
+	return if data then held(data, worldId, zoneId) else 0
 end
 
 -- A place baked with an older World 1 has fewer zones: never sell a ticket to
@@ -169,33 +184,59 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 
 	if AdminList.isAdmin(player) then
 		trips[player] = { worldId = worldId, covers = zoneId }
-		syncAttributes(player, data.tickets)
+		syncAttributes(player, data)
 		Net.notify(player, string.format("You used a %s ticket.", zone.name), "success")
 		return true, nil
 	end
 
-	local use = ticketFor(data.tickets, worldId, zoneId)
-	if not use then
-		if TicketService.isStuck(player) then
-			return false, string.format("You need a ticket. %s beside the portal has a free one for you.", Worlds.TICKET_SELLER.name)
+	-- Every zone on the way needs its ticket. Normally that is one: the next zone's.
+	local covered = coveredZone(player, worldId)
+	local buy = false
+	for id = covered + 1, zoneId do
+		if held(data, worldId, id) < 1 then
+			if canAutoBuy(player, data, worldId, zoneId) then
+				buy = true
+				continue
+			end
+			local need = Worlds.zone(worldId, id) :: Worlds.Zone
+			local seller = Worlds.TICKET_SELLER.name
+			local price = priceFor(player, worldId, id)
+			if price == 0 then
+				return false, string.format("You need a ticket. %s beside the gate has a free one for you.", seller)
+			elseif data.autoTickets and data.coins < price then
+				return false, string.format("You need %s more coins for a %s ticket.", commas(price - data.coins), need.name)
+			end
+			return false, string.format("You need a %s ticket. Buy one from %s beside the gate.", need.name, seller)
 		end
-		return false, string.format("You need a %s ticket. Buy one from %s beside the portal.", zone.name, Worlds.TICKET_SELLER.name)
 	end
-	local message = string.format("You used a %s ticket.", (Worlds.zone(worldId, use) :: Worlds.Zone).name)
-	change(data, worldId, use, -1)
-	local before = trips[player]
-	if before and before.worldId == worldId and before.ticketZone then
-		-- Still the same trip, so it only costs the better ticket.
-		change(data, worldId, before.ticketZone, 1)
-		message ..= string.format(" You got your %s ticket back.", (Worlds.zone(worldId, before.ticketZone) :: Worlds.Zone).name)
+
+	local message: string
+	if buy then
+		local price = priceFor(player, worldId, zoneId)
+		data.coins -= price
+		message = if price == 0 then string.format("You used a free %s ticket.", zone.name) else string.format("You bought and used a %s ticket for %s coins.", zone.name, commas(price))
+	else
+		for id = covered + 1, zoneId do
+			change(data, worldId, id, -1)
+		end
+		message = string.format("You used a %s ticket.", zone.name)
 	end
-	trips[player] = { worldId = worldId, covers = use, ticketZone = use }
-	syncAttributes(player, data.tickets)
+	trips[player] = { worldId = worldId, covers = zoneId }
+	syncAttributes(player, data)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	Net.notify(player, message, "success")
 	return true, nil
 end
+
+-- Payload { on = boolean }.
+Net.register("SetAutoTickets", function(player, payload)
+	if type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	PlayerData.get(player).autoTickets = payload.on
+	return { ok = true }
+end)
 
 Net.register("BuyTicket", function(player, payload)
 	local worldId = Net.check.int(payload.worldId, 1, 100)
@@ -211,17 +252,17 @@ Net.register("BuyTicket", function(player, payload)
 		return Net.fail(zone.name .. " isn't open yet, so its tickets aren't on sale.")
 	end
 	local data = PlayerData.get(player)
-	if Worlds.ticketTotal(data.tickets) >= Worlds.MAX_TICKETS then
+	local price = priceFor(player, worldId :: number, zoneId :: number)
+	-- The free one may come on top of the limit, or full pockets would lock them out.
+	if price > 0 and Worlds.ticketTotal(data.tickets) >= Worlds.MAX_TICKETS then
 		return Net.fail("You can only carry " .. Worlds.MAX_TICKETS .. " tickets. Use one first.")
 	end
-	local free = worldId == BARRIER_WORLD and zoneId == 1 and TicketService.isStuck(player)
-	local price = if free then 0 else zone.price
 	if data.coins < price then
 		return Net.fail("You need " .. price - data.coins .. " more coins.")
 	end
 	data.coins -= price
 	change(data, worldId :: number, zoneId :: number, 1)
-	syncAttributes(player, data.tickets)
+	syncAttributes(player, data)
 	return { ok = true }
 end)
 
@@ -230,6 +271,8 @@ function TicketService.start()
 		local data = PlayerData.get(player)
 		state.tickets = table.clone(data.tickets)
 		state.freeTicket = TicketService.isStuck(player)
+		state.autoTickets = data.autoTickets
+		syncAttributes(player, data) -- auto-buy opens a gate as soon as the coins are there
 		state.ticketsOnSale = {}
 		for _, world in Worlds.LIST do
 			for _, zone in world.zones do

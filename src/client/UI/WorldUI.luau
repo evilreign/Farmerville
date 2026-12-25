@@ -1,7 +1,7 @@
 -- The world portal's menu and the ticket seller's shop.
 --   WorldUI.start(player)   hooks the two prompts (PortalPrompt, TicketPrompt),
 --                           walking into the swirl, and the portal's glow
---   WorldUI.openPortal(portal) / WorldUI.openTickets(anchor)
+--   WorldUI.openPortal(portal) / WorldUI.openTickets(anchor, zoneId)
 --
 -- The portals and booths are built by server/World/Portal.luau. Worlds, zones,
 -- prices and the ticket limit come from Shared/Config/Worlds.luau.
@@ -198,7 +198,8 @@ local function zoneNeeds(zoneId: number): { name: string, speed: number, strengt
 	return { name = AnimalInfo.speciesName(easiest), speed = stats.speed, strength = stats.strength, topSpeed = topSpeed, topStrength = topStrength }
 end
 
-function WorldUI.openTickets(anchor: BasePart)
+-- `zoneId`: the zone at whose gate the booth stands. Its ticket is in view first.
+function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 	local seller = Worlds.TICKET_SELLER
 	local world = Worlds.get(1) :: Worlds.World
 	local win = Window.open({
@@ -207,15 +208,43 @@ function WorldUI.openTickets(anchor: BasePart)
 		subtitle = seller.tagline,
 		accent = seller.accent,
 		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
-		height = 550,
+		height = 560,
 		build = function(win)
-			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(0.75, 0, 0, 30), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(1, -400, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local setting = false
+			local _, auto = C.button({
+				Name = "AutoBuy",
+				style = "blue",
+				textSize = 18,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -190, 0, 0),
+				Size = UDim2.fromOffset(190, 44),
+				Parent = win.content,
+				onClick = function()
+					if setting then
+						return
+					end
+					setting = true
+					local on = not State.current.autoTickets
+					local result = Net.call("SetAutoTickets", { on = on })
+					setting = false
+					if result.ok then
+						Notifications.show(if on then "Auto-buy is on. Walk through a gate and its ticket is bought for you." else "Auto-buy is off.", "success")
+					end
+				end,
+			})
 			local coins, coinsApi = C.price(State.current.coins, { textSize = 20 })
 			coins.AnchorPoint = Vector2.new(1, 0)
-			coins.Position = UDim2.new(1, -4, 0, 2)
+			coins.Position = UDim2.new(1, -4, 0, 8)
 			coins.Parent = win.content
 
-			local row = cardRow(win, 42, #world.zones)
+			local row = cardRow(win, 54, #world.zones)
+			if zoneId and row:IsA("ScrollingFrame") then
+				-- After the layout, when the row knows how wide it is.
+				task.defer(function()
+					row.CanvasPosition = Vector2.new((zoneId - 1) * row.AbsoluteCanvasSize.X / #world.zones, 0)
+				end)
+			end
 			local refreshers = {}
 			for i, zone in world.zones do
 				local body = card(row, i, #world.zones)
@@ -243,7 +272,7 @@ function WorldUI.openTickets(anchor: BasePart)
 				centred({ Text = zone.name, FontFace = Fonts.headingHeavy, TextSize = 32, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
 
 				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 108), Parent = body })
-				local covers = if zone.id == 1 then "Gets you into Zone 1" else string.format("Gets you into Zones 1 to %d", zone.id)
+				local covers = if zone.id == 1 then "For one trip" elseif zone.id == 2 then "On top of the Zone 1 ticket" else string.format("On top of Zones 1 to %d", zone.id - 1)
 				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 130), Parent = body })
 				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160), Parent = body })
 				-- What you need to catch something there, so nobody buys a ticket too early.
@@ -289,8 +318,8 @@ function WorldUI.openTickets(anchor: BasePart)
 				function refresh()
 					local tickets = State.current.tickets
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
-					local full = Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
 					local cost = if zone.id == 1 and State.current.freeTicket then 0 else zone.price
+					local full = cost > 0 and Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
 					local afford = State.current.coins >= cost
 					local admin = State.current.isAdmin
 					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count else "Coming soon"
@@ -311,6 +340,8 @@ function WorldUI.openTickets(anchor: BasePart)
 				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
 				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
 				coinsApi.set(State.current.coins)
+				auto.setText(if State.current.isAdmin then "Auto-buy: not needed" elseif State.current.autoTickets then "Auto-buy: on" else "Auto-buy: off")
+				auto.setEnabled(not State.current.isAdmin)
 				for _, refresh in refreshers do
 					refresh()
 				end
@@ -372,7 +403,8 @@ function WorldUI.start(player: Player)
 				WorldUI.openPortal(portal)
 			end
 		elseif prompt.Name == "TicketPrompt" and prompt.Parent and prompt.Parent:IsA("BasePart") then
-			WorldUI.openTickets(prompt.Parent)
+			local npc = prompt:FindFirstAncestorOfClass("Model")
+			WorldUI.openTickets(prompt.Parent, npc and npc:GetAttribute("Zone") :: number?)
 		end
 	end)
 

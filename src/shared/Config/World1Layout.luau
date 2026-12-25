@@ -68,13 +68,24 @@ local function place(x: number, z: number, towardX: number, towardZ: number): CF
 	return CFrame.lookAt(World1Layout.toWorld(x, 0, z), World1Layout.toWorld(towardX, 0, towardZ))
 end
 
--- Where players land, facing the barrier; the return portal behind them; and
--- the ticket seller beside it. Ground level; LookVector is the front.
+-- Where players land, facing the barrier, and the return portal behind them. Ground level; LookVector is the front.
 World1Layout.ARRIVAL_CFRAME = place(0, 14, 0, -46)
 World1Layout.PORTAL_CFRAME = place(0, 30, 0, 0)
-World1Layout.SELLER_CFRAME = place(18, 27, 0, 0)
 World1Layout.PORTAL_CLEAR_RADIUS = 12
-World1Layout.SELLER_CLEAR_RADIUS = 6
+
+-- A ticket seller in front of every zone's gate, on the right-hand side of the way in
+-- and facing whoever comes up to it. Ground level; LookVector is the front.
+export type Seller = { zone: number, x: number, z: number, cframe: CFrame }
+World1Layout.SELLER_CLEAR_RADIUS = 7
+World1Layout.SELLERS = {} :: { Seller }
+for _, zone in World1Layout.ZONES do
+	-- The hub is round, so there is more room beside the first gate.
+	local x, z = 19, zone.top + 16
+	if zone.id == 1 then
+		x, z = 23.5, zone.top + 13.5
+	end
+	table.insert(World1Layout.SELLERS, { zone = zone.id, x = x, z = z, cframe = place(x, z, 0, z + 14) })
+end
 
 local function smoothstep(e0: number, e1: number, x: number): number
 	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)

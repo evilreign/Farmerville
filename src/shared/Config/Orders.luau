@@ -45,7 +45,7 @@ Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
--- share. One animal earns back a ticket to its zone in about 3 minutes of plain
+-- share. One animal earns back a trip to its zone (Worlds.costTo) in about 3 minutes of plain
 -- selling in Zone 1, half an hour in Zone 2, an hour in Zone 3 and two in Zone 7, and in
 -- about half that with orders. Zones 1 and 2 are generous on purpose: a new player should
 -- be ready for Zone 2 in 15 to 20 minutes. A price does nothing until its species has a good in Goods.luau.
