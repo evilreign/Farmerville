@@ -2396,9 +2396,9 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				ring.holder.Visible = false
 				star.recolor(Color3.fromRGB(60, 50, 44))
 				inner.BackgroundColor3 = Color3.fromRGB(60, 14, 8)
-				-- Gone at once, so "YANKED!" isn't drawn over "IT'S BOLTING ...!".
-				shake(group, basePos, 16, 0.18)
-				tween(group, 0.18, { Position = basePos + UDim2.fromOffset(sign * 80, 30), GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				-- Gone in the same frame, so "YANKED!" is never drawn over
+				-- "IT'S BOLTING ...!" (the shout carries the hit instead).
+				group.GroupTransparency = 1
 				dustPuff(corePos + UDim2.fromOffset(0, 110), 6, 150, Color3.fromRGB(150, 120, 90))
 				shout("YANKED!", textPos, false, 70, 0.5)
 				if t then
