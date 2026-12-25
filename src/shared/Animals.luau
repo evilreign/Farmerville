@@ -546,7 +546,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 224, strength = 233 },
 		eyes = { left = Vector3.new(-0.243, 0.802, 0.251), right = Vector3.new(0.243, 0.802, 0.251), radius = 0.066, restLeft = Vector3.new(-0.243, 0.276, -0.793), restRight = Vector3.new(0.243, 0.276, -0.793) },
-		neck = { centre = Vector3.new(0, -0.232, -0.095), axis = Vector3.new(0, 0.839, 0.544), radius = 0.551, noose = 0.606, restCentre = Vector3.new(0, -0.103, 0.228), restAxis = Vector3.new(0, 0.571, -0.821) },
+		neck = { centre = Vector3.new(0, -0.225, -0.106), axis = Vector3.new(0, 0.839, 0.544), radius = 0.534, noose = 0.587, restCentre = Vector3.new(0, -0.113, 0.221), restAxis = Vector3.new(0, 0.571, -0.821) },
 		clipIds = {},
 	},
 	KingCobra = {
