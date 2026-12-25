@@ -35,7 +35,7 @@ LEAVES = {"MapleLeafA": (4.2, -5.0, 11.5), "MapleLeafB": (-5.0, -3.6, 12.0), "Ma
 JOINTS.update(LEAVES)
 # The spirit tree: its eyes, lids and the four little ones.
 EYES = {"L": (-0.98, -1.86, 5.75), "R": (0.98, -1.86, 5.75)}
-JOINTS.update({"SpiritLidL": EYES["L"], "SpiritLidR": EYES["R"], "SpiritEyes": (0, -1.86, 5.75), "SpiritMouth": (0, -1.45, 3.98), "SpiritCrown": (0, 0, 9.5)})
+JOINTS.update({"SpiritLidL": EYES["L"], "SpiritLidR": EYES["R"], "SpiritEyes": (0, -1.86, 5.75), "SpiritMouth": (0, -1.2, 4.24), "SpiritCrown": (0, 0, 9.5)})
 SPIRITS = {"SpiritA": (4.6, -3.4, 3.4), "SpiritB": (-4.8, -2.6, 5.2), "SpiritC": (3.2, 4.4, 6.4), "SpiritD": (-3.0, 4.4, 2.8)}
 JOINTS.update(SPIRITS)
 
@@ -265,13 +265,13 @@ def land_grass_mound(s, rng):
             f = (a[j], a[q], b[q], b[j]) if len(b) > 1 else (a[j], a[q], b[0])
             k.bm.faces.new(f).material_index = idx
     k.lathe([(5.95, 0.0), (0.0, 0.0)], n, "turf", caps=False)
-    for p, nn in scatter(rng, faces_of(k, start)[:n * 8], 0.62):
+    for p, nn in scatter(rng, faces_of(k, start)[:n * 8], 0.6):
         if math.hypot(p.x, p.y) < 5.5:
             blades(k, rng, p.x, p.y, p.z - 0.02, rng.choice(("turf", "turf_l", "moss")), 5, 0.3, p.z + 0.36)
-    for _ in range(34):
-        a, r = rng.uniform(0, TAU), 5.0 * math.sqrt(rng.random())
+    for _ in range(64):
+        a, r = rng.uniform(0, TAU), 5.2 * math.sqrt(rng.random())
         x, y = r * math.cos(a), r * math.sin(a)
-        stalk(k, rng, x, y, z(x, y), rng.uniform(0.2, 0.32), rng.choice(("daisy", "daisy", "tulip_y", "sky_f")), "daisy", 0.15, 0.05)
+        stalk(k, rng, x, y, z(x, y), rng.uniform(0.28, 0.42), rng.choice(("daisy", "daisy", "tulip_y", "sky_f", "rose_p", "violet")), "daisy", 0.24, 0.06)
     for a, r, q in ((0.6, 4.6, 0.55), (0.95, 4.9, 0.32), (3.7, 4.4, 0.5), (4.1, 4.8, 0.3)):
         x, y = r * math.cos(a), r * math.sin(a)
         ball(k, (x, y, z(x, y) + q * 0.2), q, rng.choice(("grey_s", "cob_a")), 8, 5, 0.7, wob=lambda d: 1 + 0.14 * math.sin(4 * d.x + 2) * math.cos(3 * d.y))
@@ -380,7 +380,8 @@ def land_flower_bed(s, rng):
     for _ in range(90):
         a = rng.uniform(0, TAU)
         leaf(k, Vector((rng.uniform(-3.3, 3.3), rng.uniform(-1.4, 1.4), 0.8)), Vector((0, 0, 1)), Vector((math.cos(a), math.sin(a), 0)), rng.uniform(0.35, 0.6), 0.2, rng.choice(GREENS + ("lf_c",)), 0.9)
-    k.box((1.1, 0.08, 0.56), (-2.7, -2.0 + 0.04, 0.62), "white_w", 0.03)                                 # a name plate
+    k.box((1.1, 0.08, 0.56), (-2.7, -2.0 + 0.04, 0.62), "white_w", 0.03)                                 # a plate with a flower on it
+    bloom(k, (-2.7, -2.0, 0.62), (0, -1, 0), 0.2, "gera", "lily_heart", 6)
     fly(s, "FlyC", "violet", "sky_f", 25)
 
 
@@ -402,16 +403,20 @@ def land_tree_pine(s, rng):
     for i in range(tiers):
         t = i / (tiers - 1)
         z0 = 4.4 + 19.6 * t ** 0.94
-        r = 4.35 * (1 - t) ** 0.85 + 0.95
+        r = 3.05 * (1 - t) ** 0.85 + 0.85
         h = 6.2 - 2.0 * t
         wave = lambda q: 1 + 0.09 * math.cos(q * TAU / 2 + i) + 0.05 * math.sin(3 * TAU * q / n + i)
         ring = lambda f, z, w=1.0: [(r * f * (wave(q) if w else 1) * math.cos(TAU * (q + i * 0.5) / n), r * f * (wave(q) if w else 1) * math.sin(TAU * (q + i * 0.5) / n), z - 0.35 * r * 0.2 * (q % 2) * w) for q in range(n)]
         c.loft([ring(0.25, z0 + 0.9, 0), ring(0.98, z0), ring(0.94, z0 + 0.5), ring(0.62, z0 + h * 0.38), ring(0.3, z0 + h * 0.72), ring(0.04, z0 + h, 0)], "ndl_core", caps=False)
-    coat(c, rng, start, ("ndl_a", "ndl_a", "ndl_b"), 0.62, 1.15, 0.4, lift=0.3, lit="ndl_c", keep=lambda p, n: n.z > 0.05)
+    coat(c, rng, start, ("ndl_a", "ndl_a", "ndl_b"), 0.6, 1.0, 0.4, lift=0.3, lit="ndl_c", keep=lambda p, n: n.z > 0.05)
+    for v in c.bm.verts:
+        v.co.x, v.co.y, v.co.z = min(max(v.co.x, -4.98), 4.98), min(max(v.co.y, -4.98), 4.98), min(max(v.co.z, 0), 29.98)
+    for v in k.bm.verts:
+        v.co.z = max(v.co.z, 0)
     for i in range(16):                                            # cones
         t = rng.random()
         a = rng.uniform(0, TAU)
-        r = 4.0 * (1 - t) ** 0.85 + 0.9
+        r = 2.95 * (1 - t) ** 0.85 + 0.8
         z = 4.4 + 19.6 * t ** 0.94 - 0.35
         c.lathe([(0.0, -0.5), (0.2, -0.3), (0.22, 0.0), (0.08, 0.2)], 6, "trunk_d", at=(r * 0.9 * math.cos(a), r * 0.9 * math.sin(a), z), caps=False)
     tufts(k, rng, [(1.7, 0.6), (-1.5, 0.9), (0.4, -1.7), (-1.0, -1.4)], 0, 0.5)
@@ -796,7 +801,7 @@ def deco_spirit_tree(s, rng):
         ball(k, (q * (ex - 0.05), ey - 0.22, ez - 0.02), 0.34, "sp_pupil", 14, 8, 1.15, wob=lambda d: 0.92)
         ball(s("SpiritEyes"), (q * (ex - 0.05) + 0.13, ey - 0.5, ez + 0.17), 0.1, "SpiritEyes", 8, 5)
         lid = s("SpiritLid" + ("R" if q > 0 else "L"))             # half a ball in front of the eye, which turns up into the trunk
-        rr = 0.68
+        rr = 0.76
         rows = [[(q * ex + rr * math.sin(t) * math.cos(u), ey + 0.06 - rr * math.cos(t), ez + rr * math.sin(t) * math.sin(u)) for u in [TAU * j / 18 for j in range(18)]] for t in [math.radians(d) for d in (88, 70, 50, 30, 10)]]
         lid.loft(rows, "sp_lid", caps=False)
         lid.bm.faces.new([lid.bm.verts.new(P) for P in rows[-1]]).material_index = lid.mi("sp_lid")
@@ -813,8 +818,8 @@ def deco_spirit_tree(s, rng):
     for q in (-1, 1):
         ball(k, (q * 0.97, -2.08, 4.56), 0.13, "sp_bark", 8, 5)
     m = s("SpiritMouth")                                           # wide open, waiting inside the trunk
-    ball(m, (0, -1.45, 3.98), 0.6, "sp_dark", 16, 8, 0.72, wob=lambda d: 1.0 if d.z < 0.1 else 0.72)
-    ball(m, (0, -1.65, 3.74), 0.4, "sp_blush", 12, 6, 0.5)
+    ball(m, (0, -1.2, 4.24), 0.6, "sp_dark", 16, 8, 0.6, wob=lambda d: 1.0 if d.z < 0.1 else 0.72)
+    ball(m, (0, -1.38, 4.1), 0.36, "sp_blush", 12, 6, 0.5)
     for i in range(16):                                            # a little beard of moss
         x = rng.uniform(-0.75, 0.75)
         leaf(k, Vector((x, -2.3 + 0.16 * x * x, 3.36 - rng.uniform(0, 0.45) + 0.25 * x * x)), Vector((0, -1, 0.2)).normalized(), Vector((-0.2 * x, 0, -1)), 0.72, 0.34, rng.choice(("sp_a", "sp_b", "sp_c")), 0.16)
@@ -865,7 +870,7 @@ def deco_spirit_tree(s, rng):
         vv.co.x, vv.co.y, vv.co.z = min(max(vv.co.x, -7.98), 7.98), min(max(vv.co.y, -7.98), 7.98), min(vv.co.z, 19.98)
     for name, at in SPIRITS.items():
         yaw = math.atan2(-at[0], at[1]) * 0.6 if at[1] < 0 else math.atan2(at[1], at[0]) + math.pi / 2
-        spirit(s(name), at, yaw, {"A": 1.15, "B": 0.95, "C": 1.0, "D": 1.25}[name[-1]], {"A": 0.18, "B": -0.22, "C": 0.1, "D": 0.0}[name[-1]])
+        spirit(s(name), at, yaw, {"A": 1.6, "B": 1.35, "C": 1.4, "D": 1.75}[name[-1]], {"A": 0.18, "B": -0.22, "C": 0.1, "D": 0.0}[name[-1]])
     for i in range(16):                                            # glowing mushrooms and ferns among the roots
         a = TAU * i / 16 + rng.uniform(-0.1, 0.1)
         r = rng.uniform(3.4, 6.4)
@@ -947,7 +952,7 @@ def previews(pack):
     yaw = math.radians(-18)
     pack.load({"deco_flowerpot": (-13.5, -9, 0), "deco_gnome": (-10.5, -9.4, yaw), "deco_birdhouse": (-7.2, -8.4, yaw), "deco_topiary": (-2.8, -8, yaw), "deco_sundial": (1.6, -9, 0), "land_planter": (6.2, -9, yaw),
                "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0), "deco_greenhouse": (11.4, 1, 0)})
-    D.shot("garden_small", (0, -46, 17), (0, -2, 3.4), 46)
+    D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
     pack.load({"deco_golden_maple": (-13, 4, 0), "deco_spirit_tree": (7.5, 0, 0), "land_tree_pine": (24, 8, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0), "land_grass_mound": (21, -8, 0),
                "crate_garden": (-2.8, -11, yaw)})
@@ -956,5 +961,5 @@ def previews(pack):
 
 if __name__ == "__main__":
     wake = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
-    wake["SpiritMouth"] = T((0, -0.55, 0))
+    wake["SpiritMouth"] = T((0, -0.8, 0))
     PACK.main(previews, {"deco_spirit_tree": wake})

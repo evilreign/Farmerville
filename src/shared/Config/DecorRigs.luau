@@ -20,6 +20,16 @@ export type Rig = {
 }
 
 return {
+	crate_garden = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(150, 230, 110) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
 	crate_path = {
 		height = 3.886,
 		plain = { CrateGlow = Color3.fromRGB(255, 214, 130) },
@@ -30,8 +40,108 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	deco_birdhouse = {
+		height = 7.72,
+		idle = "Garden_Birdhouse_Idle",
+		joints = {
+			{ "BirdhouseBird", "HumanoidRootPart", Vector3.new(0, 5.72, -0.94) },
+		},
+	},
+	deco_flowerpot = {
+		height = 2.896,
+	},
+	deco_gnome = {
+		height = 2.91,
+		idle = "Garden_Gnome_Idle",
+		joints = {
+			{ "GnomeHead", "HumanoidRootPart", Vector3.new(0, 1.42, 0.02) },
+			{ "GnomeArm", "HumanoidRootPart", Vector3.new(0.42, 1.36, 0) },
+		},
+	},
+	deco_golden_maple = {
+		height = 21.798,
+		idle = "Garden_Maple_Idle",
+		hides = { "MapleLeafA", "MapleLeafB", "MapleLeafC", "MapleLeafD", "MapleLeafE", "MapleLeafF" },
+		joints = {
+			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.23, 9.4, -1.273) },
+			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.23, 11.5, -5.073) },
+			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.97, 12, -3.673) },
+			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.17, 11, -6.273) },
+			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.03, 12.4, 1.727) },
+			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.57, 11.6, 2.527) },
+			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.43, 11.8, 5.527) },
+		},
+	},
+	deco_greenhouse = {
+		height = 12.8,
+		plain = { Glass = Color3.fromRGB(206, 236, 238), GlassL = Color3.fromRGB(206, 236, 238), GlassR = Color3.fromRGB(206, 236, 238) },
+		idle = "Garden_Greenhouse_Idle",
+		joints = {
+			{ "VentL", "HumanoidRootPart", Vector3.new(3.2, 11.02, 0.07) },
+			{ "VentR", "HumanoidRootPart", Vector3.new(-3.2, 11.02, 0.31) },
+			{ "GreenBasket", "HumanoidRootPart", Vector3.new(0, 10.6, 0.19) },
+		},
+		welds = { { "GlassL", "VentL" }, { "GlassR", "VentR" } },
+	},
+	deco_rose_arch = {
+		height = 10.739,
+		idle = "Garden_Rosearch_Idle",
+		joints = {
+			{ "FlyA", "HumanoidRootPart", Vector3.new(-1.6, 9.2, -1.55) },
+			{ "FlyB", "HumanoidRootPart", Vector3.new(2, 8.2, -1.5) },
+			{ "FlyAL", "FlyA", Vector3.new(-1.6, 9.2, -1.55) },
+			{ "FlyAR", "FlyA", Vector3.new(-1.6, 9.2, -1.55) },
+			{ "FlyBL", "FlyB", Vector3.new(2, 8.2, -1.5) },
+			{ "FlyBR", "FlyB", Vector3.new(2, 8.2, -1.5) },
+		},
+	},
+	deco_spirit_tree = {
+		height = 19.395,
+		plain = { SpiritBuds = Color3.fromRGB(176, 255, 232), SpiritEyes = Color3.fromRGB(150, 255, 236), SpiritVein = Color3.fromRGB(110, 240, 216) },
+		idle = "Garden_Spirit_Idle",
+		joints = {
+			{ "SpiritLidL", "HumanoidRootPart", Vector3.new(0.919, 5.75, -2.477) },
+			{ "SpiritLidR", "HumanoidRootPart", Vector3.new(-1.041, 5.75, -2.477) },
+			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -2.067) },
+			{ "SpiritCrown", "HumanoidRootPart", Vector3.new(-0.061, 9.5, -0.617) },
+			{ "SpiritA", "HumanoidRootPart", Vector3.new(-4.661, 3.4, -4.017) },
+			{ "SpiritB", "HumanoidRootPart", Vector3.new(4.739, 5.2, -3.217) },
+			{ "SpiritC", "HumanoidRootPart", Vector3.new(-3.261, 6.4, 3.783) },
+			{ "SpiritD", "HumanoidRootPart", Vector3.new(2.939, 2.8, 3.783) },
+		},
+		welds = { { "SpiritBuds", "SpiritCrown" } },
+	},
+	deco_sundial = {
+		height = 3.965,
+		idle = "Garden_Sundial_Idle",
+		joints = {
+			{ "SundialRingA", "HumanoidRootPart", Vector3.new(0, 3.02, 0) },
+			{ "SundialRingB", "SundialRingA", Vector3.new(0, 3.02, 0) },
+		},
+	},
+	deco_topiary = {
+		height = 8.842,
+	},
+	land_flower_bed = {
+		height = 2.5,
+		idle = "Garden_Flowerbed_Idle",
+		joints = {
+			{ "FlyC", "HumanoidRootPart", Vector3.new(-2, 2, -0.695) },
+			{ "FlyCL", "FlyC", Vector3.new(-2, 2, -0.695) },
+			{ "FlyCR", "FlyC", Vector3.new(-2, 2, -0.695) },
+		},
+	},
+	land_grass_mound = {
+		height = 3,
+	},
 	land_gravel_yard = {
 		height = 0.3,
+	},
+	land_hedge = {
+		height = 4,
+	},
+	land_hedge_tall = {
+		height = 9,
 	},
 	land_path_boardwalk = {
 		height = 0.797,
@@ -40,10 +150,26 @@ return {
 		height = 0.399,
 	},
 	land_path_flagstone = {
-		height = 0.36,
+		height = 0.4,
 	},
 	land_path_gravel = {
 		height = 0.3,
+	},
+	land_planter = {
+		height = 3,
+	},
+	land_shed = {
+		height = 10.8,
+		idle = "Garden_Shed_Idle",
+		joints = {
+			{ "ShedVane", "HumanoidRootPart", Vector3.new(2.6, 9.5, 0.016) },
+		},
+	},
+	land_stone_wall = {
+		height = 3.928,
+	},
+	land_tree_pine = {
+		height = 28.2,
 	},
 	path_brick = {
 		height = 0.36,
@@ -53,10 +179,10 @@ return {
 		plain = { Water = Color3.fromRGB(96, 190, 204) },
 		idle = "Path_Brook_Idle",
 		joints = {
-			{ "PathFish", "HumanoidRootPart", Vector3.new(0.008, 0, 0) },
-			{ "PathFishB", "HumanoidRootPart", Vector3.new(0.008, 0, 0) },
-			{ "PathPadA", "HumanoidRootPart", Vector3.new(-1.742, 0.27, 1.7) },
-			{ "PathPadB", "HumanoidRootPart", Vector3.new(1.908, 0.27, -1.55) },
+			{ "PathFish", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "PathFishB", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "PathPadA", "HumanoidRootPart", Vector3.new(-1.75, 0.27, 1.7) },
+			{ "PathPadB", "HumanoidRootPart", Vector3.new(1.9, 0.27, -1.55) },
 		},
 	},
 	path_cogs = {
