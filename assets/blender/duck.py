@@ -276,7 +276,7 @@ class Duck(bc.Bird):
 		col = mix(col, billc * 0.55, smoothstep(1.3, 0.7, _len((P - nc) / np.array([0.01, 0.02, 0.008]))) * bill)
 		# Feet: orange, webs a little lighter.
 		col = np.where(legs[:, None], mix(legc, legc * 1.08, (region == "web") * 0.6), col)
-		col = paint_eyes(P, col, fp, (0.024, 0.024, 0.026), rgb(70, 46, 34), ring=1.4)
+		col = paint_eyes(P, col, fp, (0.024, 0.024, 0.026), rgb(70, 46, 34), ring=1.4, sclera=1.25)
 		return col
 
 

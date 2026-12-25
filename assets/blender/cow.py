@@ -1454,6 +1454,22 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 	return res
 
 
+def eye_whites(col, P, z, c, e, soft_ell, iris_c):
+	"""Paint one eye (EYE_RAD ellipse e around c): a thin dark lid margin, an
+	off-white sclera, then the dark iris a little narrower than the eye and a
+	little toward the nose (it glares ahead), so white shows at the front and
+	back corners, which stay open in the Squint slit. Returns (col, iris)."""
+	r = EYE_RAD
+	margin = soft_ell(c, r * np.array([1.07, 1.07, 1.06]), 0.08) * (1 - e)
+	col = mix(col, rgb(50, 40, 40), 0.65 * margin)
+	q = _len((P - c) / r)
+	scl = rgb(240, 236, 228) * (1 - 0.1 * smoothstep(0.6, 1.0, q) - 0.06 * smoothstep(c[2], c[2] + r[2] * 0.7, z))[:, None]
+	col = mix(col, scl, e)
+	iris = soft_ell(c + np.array([0, r[1] * 0.1, 0]), r * np.array([1.0, 0.56, 1.02]), 0.1)
+	col = mix(col, iris_c, iris)
+	return col, iris
+
+
 def paint(parts, P, N, variant, eyes=True):
 	"""Paint every texel from its rest position and normal (eyes=False: no eyes, for the lids)."""
 	if variant == "Bull":
@@ -1548,13 +1564,14 @@ def paint(parts, P, N, variant, eyes=True):
 	mouth = soft_ell((0, 2.12, 1.66), (0.22, 0.12, 0.012), 0.6) * is_head
 	col = mix(col, muzzle_c * 0.7, 0.6 * mouth)
 
-	# Eyes: big dark ovals with a white highlight and a soft lid line.
+	# Eyes: big dark irises with a white highlight and a soft lid line, a thin dark
+	# lid margin and an off-white sclera at the front and back corners (eye_whites).
 	for s in (SIDES if eyes else ()):
 		c = fp["eye" + s]
 		e = soft_ell(c, (0.06, 0.085, 0.095), 0.12)
-		col = mix(col, rgb(36, 28, 30), e)
+		col, iris = eye_whites(col, P, z, c, e, soft_ell, rgb(36, 28, 30))
 		hl = soft_ell(c + np.array([0, 0.03, 0.035]), (0.04, 0.025, 0.025), 0.3)
-		col = mix(col, rgb(252, 250, 246), hl * e)
+		col = mix(col, rgb(252, 250, 246), hl * iris)
 		lid = soft_ell(c + np.array([0, -0.005, 0.03]), (0.08, 0.11, 0.1), 0.1) * (1 - e)
 		col = mix(col, col * 0.75, 0.5 * lid * smoothstep(c[2] + 0.04, c[2] + 0.09, z))
 
@@ -1635,9 +1652,9 @@ def paint_bull(parts, P, N, eyes=True):
 		rim = soft_ell(c, (0.085, 0.115, 0.125), 0.12)
 		col = mix(col, rgb(120, 84, 66), 0.6 * rim)
 		e = soft_ell(c, (0.06, 0.085, 0.095), 0.12)
-		col = mix(col, rgb(26, 20, 22), e)
+		col, iris = eye_whites(col, P, z, c, e, soft_ell, rgb(26, 20, 22))
 		hl = soft_ell(c + np.array([0, 0.03, 0.035]), (0.04, 0.025, 0.025), 0.3)
-		col = mix(col, rgb(252, 250, 246), hl * e)
+		col = mix(col, rgb(252, 250, 246), hl * iris)
 
 	ear = (region == "ear")
 	inner = ear * smoothstep(0.2, 0.6, N[:, 1]) * smoothstep(0.62, 0.5, _len(np.stack([ax - 0.62, (y - 1.46) * 1.6, (z - 2.08) * 1.4], 1)) * 3.2)

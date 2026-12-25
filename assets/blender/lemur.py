@@ -192,7 +192,7 @@ class Lemur(z4.Walker):
 		return lc
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(18, 14, 16), shape="round", size=0.46)
+		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(18, 14, 16), shape="round", size=0.46, sclera=(0.8, 1.0))  # white corners for the staredown
 
 	def coat(self, parts, P, N, variant):
 		c = self.COATS[variant]

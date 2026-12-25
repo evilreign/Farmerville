@@ -169,12 +169,44 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 	}
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(16, 14, 18), shape="round", size=0.72)
+		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(16, 14, 18), shape="round", size=0.6)
+
+	# A pale off-white band round the edge of the eyeball (wider at the front and back corners), so the
+	# corners of the eye stay white in the Squint slit of the stand-off close-up.
+	# where the band starts (sine off the line of sight): above, at the front (bill-side) corner, at the
+	# back corner, below. The front corner is the one the stand-off camera sees best.
+	SCLERA = (0.92, 0.64, 0.74, 0.8)
+
+	def paint(self, parts, P, N, variant, fp=None):
+		col = super().paint(parts, P, N, variant, fp)
+		for sh in self.shells:
+			if sh.kind != "eye":
+				continue
+			m = self.shell_ids == sh.id
+			if not m.any():
+				continue
+			c, g, r = self.eyes()[sh.side]
+			g = z4.unit(g)
+			q = P[m] - np.asarray(c)
+			q = q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+			ax = z4.eye_axis(g)
+			up = np.cross(ax, g)
+			u, w, f = q @ up, q @ ax, q @ g
+			ring = np.sqrt(u * u + w * w)
+			corner = (w / np.maximum(ring, 1e-6)) ** 2
+			top, front, back, low = self.SCLERA
+			side = np.where(w * ax[1] > 0, front, back)
+			rin = np.where(u > 0, top, low) * (1 - corner) + side * corner
+			band = smoothstep(rin - 0.05, rin + 0.03, ring) * smoothstep(-0.05, 0.05, f)
+			sc = mix(np.tile(bc.SCLERA, (m.sum(), 1)), rgb(196, 198, 206), 0.12 * smoothstep(-0.3, 0.9, u) + 0.08 * smoothstep(0.85, 1.0, ring))
+			col[m] = mix(col[m], sc, band)
+		return col
 
 	# The lids slide out over the eye only in Squint, so they wear a warm colour that stands out
 	# against the coloured ring round the eye and the dark eye (the ring colour itself hid them).
 	LID_COLORS = {"Toco": rgb(255, 172, 62), "Rainbow": rgb(255, 216, 70), "Emerald": rgb(176, 230, 122), "Crimson": rgb(255, 210, 80)}
 	LID_EDGE = 0.22  # a dark lash line along the free edge
+	SQUINT_TO = (92.0, 46.0)  # a touch less closed than the kit's (98, 50): the slit keeps the white corners of the eye
 	LID_REST = (6.0, 0.0)  # tucked further back than the kit's (32, 12), so no lid edge shows above the eye at rest
 
 	def lid_color(self, variant):

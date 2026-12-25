@@ -468,7 +468,35 @@ class Rhino(Grown, Zone9Animal):
 	def paint_all(self, raster, variant):
 		K = raster[3][raster[2]]
 		self.on_lid = K[K != Z.EYE] != Z.BODY  # paint() gives the lids a colour of their own
-		return super().paint_all(raster, variant)
+		return self.shade_sclera(super().paint_all(raster, variant), raster, variant)
+
+	SCLERA = dict(rgb=(236, 231, 222), ring=44, turn=0.2)  # the staredown keeps a corner of white open in the squint slit
+
+	def shade_sclera(self, img, raster, variant):
+		"""Repaints the eyeballs: an off-white of the eye round a smaller iris that is turned a little towards the nose
+		(the animal glares at whoever is in front of it), shaded so it is not flat: greyer towards the back of the ball
+		and under the upper lid. The squint slit keeps white at the corners in every frame."""
+		P, M, K, S = raster[0], raster[2], raster[3], raster[4]
+		L = self.eye_look(variant)
+		ring, pupil = self.SCLERA["ring"], L["pupil"]
+		for e in self.eyes.values():
+			m = M & (K == Z.EYE) & (S == e["sx"])
+			q = P[m] - e["c"]
+			q /= _len(q)[:, None]
+			f, u, s = e["f"], e["u"], e["s"]
+			fw = np.array([0, 1.0, 0]) - f[1] * f
+			g = Z.unit(f + self.SCLERA["turn"] * Z.unit(fw))
+			back = np.degrees(np.arccos(np.clip(q @ f, -1, 1)))
+			ang = np.degrees(np.arccos(np.clip(q @ g, -1, 1)))
+			white = np.asarray(L["ball"], float) * (1 - 0.13 * smoothstep(ring + 8, 100, back) - 0.07 * smoothstep(0.1, 0.8, q @ u))[:, None]
+			iris = np.asarray(L["iris"], float) * (0.8 + 0.35 * smoothstep(0.3, -0.5, q @ u))[:, None]
+			iris = mix(iris, iris * 0.55, smoothstep(ring - 9, ring - 1, ang))  # a darker limbal rim
+			c = mix(white, iris, smoothstep(ring + 2, ring - 2, ang))
+			c = mix(c, rgb(24, 17, 20), smoothstep(pupil + 3, pupil - 3, ang))
+			hl = Z.unit(g + 0.42 * u + 0.22 * s * np.sign(s[1] or 1))
+			c = mix(c, rgb(253, 251, 247), smoothstep(14, 9, np.degrees(np.arccos(np.clip(q @ hl, -1, 1)))))
+			img[m] = np.clip(c, 0, 1)
+		return img
 
 	def lid_paint(self, P, C):
 		"""Plain skin that stands out from the hide and the eye, with a dark lash edge."""
@@ -591,7 +619,7 @@ class Rhino(Grown, Zone9Animal):
 
 	def eye_look(self, variant):
 		iris = self.COATS[variant]["iris"]
-		return dict(iris=iris, pupil=25, ring=64, ball=iris * 0.3, lid=1.0)
+		return dict(iris=iris, pupil=19, ring=self.SCLERA["ring"], ball=rgb(*self.SCLERA["rgb"]), lid=1.0)
 
 	# -- clips --
 	def body(self, clip, t, f):

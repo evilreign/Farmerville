@@ -166,7 +166,7 @@ class Sloth(z4.Walker):
 		return mix(stripe * 1.12, face_c, 0.5)
 
 	def eye_look(self, variant):
-		return dict(iris=rgb(70, 44, 32), pupil=rgb(20, 15, 17), shape="round", size=0.66)
+		return dict(iris=rgb(70, 44, 32), pupil=rgb(20, 15, 17), shape="round", size=0.66, sclera=(0.8, 1.0))  # white corners for the staredown
 
 	def coat(self, parts, P, N, variant):
 		base, light, face_c, stripe, claw = self.COATS[variant]

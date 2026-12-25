@@ -458,13 +458,23 @@ class Frog:
 				pr = np.sqrt((pu / 0.42) ** 2 + (ps / 0.2) ** 2)
 			pup = smoothstep(1.1, 0.85, pr) * (cosang > 0.3)
 			ic = mix(ic, rgb(20, 16, 18), pup)
+			# The white of the eye: the iris is narrower front to back than the open eye, so off-white
+			# corners show at the front and back of the Squint slit (the staredown always shows some
+			# white); greyer up under the lid and toward the corners, a darker rim round the iris.
+			ir = np.sqrt((pu / 0.92) ** 2 + (ps / 0.69) ** 2)
+			scl = mix(rgb(240, 236, 226), rgb(204, 198, 188), smoothstep(-0.1, 0.5, pu))
+			scl = mix(scl, rgb(190, 184, 174), smoothstep(0.7, 0.88, np.abs(ps)))
+			ic = mix(ic, ic * 0.55, smoothstep(0.86, 0.98, ir))
+			ic = mix(scl, ic, smoothstep(1.04, 0.97, ir) * (cosang > 0))
 			hl = smoothstep(1.0, 0.6, np.sqrt(((pu - 0.32) / 0.12) ** 2 + ((ps + 0.18) / 0.12) ** 2)) * (cosang > 0.3)
 			ic = mix(ic, rgb(252, 250, 240), 0.85 * hl)
 			lid = smoothstep(0.62, 0.8, qn[:, 2] - 0.25 * (qn @ look))
 			# The back of the dome (facing away from where the eye looks) is
 			# skin, as on a real frog: bare iris there read as the eyeball
 			# poking out behind the lids.
-			lid = np.maximum(lid, smoothstep(0.42, 0.18, cosang))
+			# The lids reach only ph_max (66 deg) round from where the eye looks: skin from there on,
+			# so no thin line of eye colour peeks out past the lid corners in the squint.
+			lid = np.maximum(lid, smoothstep(0.52, 0.44, cosang))
 			# and so is the bottom of the dome, which the lower lid hides at
 			# rest and shows when it rises in the squint
 			lid = np.maximum(lid, smoothstep(-0.12, -0.3, qn[:, 2]))

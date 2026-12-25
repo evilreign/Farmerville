@@ -809,18 +809,25 @@ def paint(parts, P, N, variant):
 	mouth = soft_ell((0, 2.28, 2.905), (0.09, 0.07, 0.007), 0.6) * hd
 	col = mix(col, nose_c * 0.55, 0.7 * mouth)
 
-	# Eyes: amber iris with the goat's horizontal pupil, a white highlight, a soft lid.
+	# Eyes: amber iris with the goat's horizontal pupil, a white highlight, a soft lid,
+	# and an off-white sclera at the front and back corners (the iris sits a little
+	# toward the nose, glaring ahead), so white stays visible in the squint slit.
 	for s in SIDES:
 		c = fp["eye" + s]
 		e = soft_ell(c, (0.04, 0.052, 0.05), 0.14)
-		col = mix(col, rgb(196, 146, 52), e)
-		col = mix(col, rgb(150, 98, 30), e * soft_ell(c, (0.04, 0.052, 0.05), 0.5) * 0.4)
-		pup = soft_ell(c, (0.04, 0.034, 0.013), 0.25)
+		q = _len((P - c) / np.array([0.04, 0.052, 0.05]))
+		scl = rgb(242, 238, 228) * (1 - 0.1 * smoothstep(0.6, 1.0, q) - 0.06 * smoothstep(c[2], c[2] + 0.04, z))[:, None]
+		col = mix(col, scl, e)
+		ic = c + np.array([0, 0.052 * 0.1, 0])
+		iris = soft_ell(ic, (0.04, 0.052 * 0.62, 0.05 * 1.02), 0.1)
+		col = mix(col, rgb(196, 146, 52), iris)
+		col = mix(col, rgb(150, 98, 30), iris * soft_ell(ic, (0.04, 0.052 * 0.62, 0.05), 0.5) * 0.4)
+		pup = soft_ell(ic, (0.04, 0.026, 0.013), 0.25)
 		col = mix(col, rgb(30, 24, 26), pup)
 		ring = soft_ell(c, (0.045, 0.06, 0.058), 0.08) * (1 - e)
 		col = mix(col, rgb(40, 32, 32), 0.75 * ring)
 		hl = soft_ell(c + np.array([0, 0.016, 0.02]), (0.025, 0.014, 0.014), 0.3)
-		col = mix(col, rgb(252, 250, 246), hl * e)
+		col = mix(col, rgb(252, 250, 246), hl * iris)
 
 	# Inner ears: pink on the forward/underside.
 	ear = (region == "ear")

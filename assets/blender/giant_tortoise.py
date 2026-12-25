@@ -105,11 +105,12 @@ class GiantTortoise(L.Quad):
 	VIEW = dict(size=5.6, mid=1.75, gap=0.95, eye_at=(0, 2.6, 2.72), eye_size=1.15,
 		action=dict(Startle=(4, 9, 15, 19, 24), Struggle=(3, 7, 11, 15, 20), Exhausted=(0, 9, 18, 36, 54)))
 	NECK = dict(at=(0, 2.0, 2.2), axis=(0, 0.55, 0.83), reach=0.55)
+	WHITES = dict(sclera=(234, 232, 220), iris_r=0.74, iris_w=0.66, pupil_r=0.42)  # whites at the corners, also in the staredown squint
 	LOOK = {
-		"Grey": dict(iris=(92, 62, 42), white=(58, 46, 40)),
-		"Sand": dict(iris=(126, 82, 40), white=(74, 54, 40)),
-		"Moss": dict(iris=(120, 96, 40), white=(48, 44, 36)),
-		"Star": dict(iris=(168, 112, 36), white=(50, 40, 32)),
+		"Grey": dict(WHITES, iris=(92, 62, 42), white=(58, 46, 40)),
+		"Sand": dict(WHITES, iris=(126, 82, 40), white=(74, 54, 40)),
+		"Moss": dict(WHITES, iris=(120, 96, 40), white=(48, 44, 36)),
+		"Star": dict(WHITES, iris=(168, 112, 36), white=(50, 40, 32)),
 	}
 	LID = {"Grey": (112, 105, 97), "Sand": (166, 142, 110), "Moss": (90, 88, 74), "Star": (146, 124, 84)}
 	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted

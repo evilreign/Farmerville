@@ -269,6 +269,7 @@ def clip_idle(rig):
 
 
 DARK = dict(white=(60, 40, 40), pupil=(22, 18, 20), iris_r=0.84, pupil_r=0.44)
+DARK.update(sclera=(238, 234, 228), iris_r=0.74, iris_w=0.72, pupil_r=0.36)  # whites at the corners, also in the staredown squint
 
 FLAMINGO = dict(
 	species="Flamingo",

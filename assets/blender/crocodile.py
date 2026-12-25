@@ -52,11 +52,12 @@ class Crocodile(BabyCrocodile):
 	VIEW = dict(size=12.4, mid=1.4, gap=0.86, eye_at=(0, 4.2, 1.7), eye_size=4.0,
 		action=dict(Startle=(3, 7, 11, 15, 21), Struggle=(0, 4, 9, 14, 19), Exhausted=(0, 9, 27, 45, 60)))
 	NECK = dict(at=(0, 2.45, 1.55), axis=(0, 1, 0.05), reach=1.6)
+	WHITES = dict(sclera=(234, 234, 218), iris_r=0.74, iris_w=0.72, pupil_r=0.5, shape="slit")  # whites at the corners, also in the staredown squint
 	LOOK = {
-		"Green": dict(iris=(190, 144, 54), white=(70, 56, 30), iris_r=0.95, pupil_r=0.55, shape="slit"),
-		"Swamp": dict(iris=(168, 160, 70), white=(46, 46, 28), iris_r=0.95, pupil_r=0.55, shape="slit"),
-		"Sand": dict(iris=(196, 124, 50), white=(84, 58, 32), iris_r=0.95, pupil_r=0.55, shape="slit"),
-		"Albino": dict(iris=(214, 116, 130), white=(170, 84, 98), pupil=(110, 24, 44), iris_r=0.95, pupil_r=0.5, shape="slit"),
+		"Green": dict(WHITES, iris=(190, 144, 54), white=(70, 56, 30)),
+		"Swamp": dict(WHITES, iris=(168, 160, 70), white=(46, 46, 28)),
+		"Sand": dict(WHITES, iris=(196, 124, 50), white=(84, 58, 32)),
+		"Albino": dict(WHITES, iris=(214, 116, 130), white=(170, 84, 98), pupil=(110, 24, 44), pupil_r=0.46, sclera=(244, 232, 228)),
 	}
 	LID = {"Green": (74, 72, 44), "Swamp": (48, 48, 38), "Sand": (128, 104, 72), "Albino": (222, 204, 182)}
 	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted

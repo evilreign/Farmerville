@@ -318,7 +318,8 @@ class Meerkat(Z8.Zone8Animal):
 		return col * (shade * (1 - (0.42 - 0.2 * (region == "ear")) * crease))[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=rgb(62, 38, 27), pupil=25, ring=self.IRIS, ball=rgb(18, 13, 14))
+		# An off-white ball round a smaller iris, set a little towards the nose: white stays in the squint's slit.
+		return dict(iris=rgb(62, 38, 27), pupil=25, ring=40, iris_at=(0, 6), sclera=rgb(238, 232, 222), limbus=0.5)
 
 	# -- skin --
 	def skin(self, ob, arm):

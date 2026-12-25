@@ -108,12 +108,13 @@ class TreeFrog(z4.EyedAnimal, frog.Frog):
 		return 1.4 if c[1] > 0.25 and c[2] > 0.45 else None
 
 	def eye_look(self, variant):
-		return {
+		look = {
 			"RedEye": dict(iris=rgb(226, 44, 30), pupil=rgb(20, 12, 16), shape="tall", size=0.66),
 			"Blue": dict(iris=rgb(250, 196, 70), pupil=rgb(16, 16, 26), shape="wide", size=0.72),
 			"Golden": dict(iris=rgb(176, 84, 36), pupil=rgb(26, 16, 14), shape="wide", size=0.74),
 			"Strawberry": dict(iris=rgb(60, 190, 200), pupil=rgb(18, 14, 22), shape="wide", size=0.74),
 		}[variant]
+		return dict(look, sclera=(0.68, 0.96))  # white corners for the staredown
 
 	COATS = {
 		# back (low, high), belly, legs, feet, mark

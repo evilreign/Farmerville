@@ -5,6 +5,7 @@ line) is zone6_common.py. This adds:
 
   * helpers for building bodies from parts (`add`, `ell`, `cone`, `tube`, `limb`);
   * one set of clips for four-legged animals, tuned by each species' `M`, which a species can extend in `act`.
+  * `paint_sclera`: the white of the eye in its corners, which still shows in the staredown's squint (savannah_hoofed.py uses it too).
 
 Coordinates are studs; the animal looks along +Y and its left side is at -X.
 """
@@ -70,6 +71,43 @@ def spots(P, size, seed, share=1.0):
 				r = 0.26 + 0.18 * h(3.9)
 				out = np.maximum(out, smoothstep(r + 0.06, r - 0.06, _len(q - centre)) * (h(5.2) < share))
 	return out
+
+
+SCLERA_DEFAULTS = dict(rgb=rgb(240, 236, 227), corner=(0.3, 0.7), reach=96, shade=0.2, top=0.22, step=3)
+
+
+def paint_sclera(animal, img, raster, variant, **opts):
+	"""Paints the white of the eye onto both eyeballs (img: the texture before dilation, changed in place), so a
+	glaring eye shows white in the corners: in the band between the iris (eye_look's ring) and reach degrees
+	from the gaze, strongest towards the front and back corners (corner: how far round from straight up or down
+	it starts and is full, as |sideways| share), a little greyer towards the edge (shade) and under the upper
+	lid (top), in steps of step/255. Where the lid kit painted the old lid band onto the ball it stays. Returns the dilated texture."""
+	o = dict(SCLERA_DEFAULTS, **getattr(animal, "SCLERA", {}), **opts)
+	P, N, M, K, S = raster
+	L = dict(ring=52, iris=rgb(60, 40, 30))
+	L.update(animal.eye_look(variant))
+	face = getattr(animal, "face", None) if getattr(animal, "LID_KIT", None) is not None else None
+	for e in animal.eyes.values():
+		m = M & (K == Z.EYE) & (S == e["sx"])
+		q = P[m] - e["c"]
+		n = q / np.maximum(_len(q), 1e-9)[:, None]
+		f, u, s = (n @ e[k] for k in ("f", "u", "s"))
+		ang = np.degrees(np.arccos(np.clip(f, -1, 1)))
+		side = np.abs(s) / np.maximum(np.hypot(s, u), 1e-6)
+		ring = L["ring"]
+		w = smoothstep(ring + 0.5, ring + 4, ang) * smoothstep(o["reach"] + 4, o["reach"] - 4, ang)
+		w = w * smoothstep(*o["corner"], side)
+		w = w * smoothstep(-0.2 * e["r"], -0.08 * e["r"], animal.sdf(P[m]))  # not deep in the head, where it can't be seen
+		if face is not None:  # the old lid band painted on the ball (zone6 paint_kit_ball)
+			lon = np.degrees(np.arctan2(u, f))
+			w = w * smoothstep(face["open"] + 1, face["open"] - 3, lon) * smoothstep(face["low"] - 1, face["low"] + 3, lon)
+		c = np.tile(np.asarray(o["rgb"], float), (len(n), 1))
+		c = c * (1 - o["shade"] * smoothstep(ring + 4, o["reach"], ang))[:, None]
+		c = c * (1 - o["top"] * smoothstep(-0.1, 0.6, u))[:, None]
+		c = mix(c, c * 0.86, smoothstep(ring + 7, ring + 2, ang))  # a soft limbal shadow next to the iris
+		# The whole eyeball in steps of step/255, which can't be seen but keeps the texture small.
+		img[m] = np.round(np.clip(mix(img[m], c, w), 0, 1) * 255 / o["step"]) * o["step"] / 255
+	return Z.dilate(np.where(M[..., None], img, 0), M)
 
 
 class Quad(Z.Animal):
@@ -234,9 +272,9 @@ class Quad(Z.Animal):
 		return None
 
 	def paint_all(self, raster, variant):
-		"""As in zone6_common, but with lid_tone the classic lids get that colour, a soft lighter band behind a dark
+		"""As in zone6_common, with the white of the eye (paint_sclera), and with lid_tone the classic lids get that colour, a soft lighter band behind a dark
 		lash line on the free edge, so they read against both the face and the eye."""
-		img = super().paint_all(raster, variant)
+		img = paint_sclera(self, super().paint_all(raster, variant), raster, variant)
 		tone = self.lid_tone(variant) if getattr(self, "LID_KIT", None) is None else None
 		if tone is None:
 			return img

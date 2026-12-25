@@ -303,13 +303,26 @@ def rasterize(me, S, keep=None):
 
 def paint_eyeball(eye, P, look):
 	"""look: iris, pupil (0-255 colours), white (the eyeball round the iris), iris_r, pupil_r (share of r),
-	shape "round", "slit" (upright, crocodile) or "bar" (lying)."""
+	shape "round", "slit" (upright, crocodile) or "bar" (lying).
+	Opt-in, for eyes that must show their whites (the staredown squint): sclera, a light colour for the eyeball round
+	the iris (shaded under the upper lid and towards the corners, so it isn't flat); iris_at, (along the lids towards
+	the nose, up) in eye radii, to move the iris off the middle; iris_w, the iris' width as a share of its height
+	(below 1 it leaves white at the corners rather than all round). Without them the eye paints as before."""
 	d = (P - eye.c) / eye.r
 	f, u, g = d @ eye.f, d @ eye.u, d @ eye.g
-	rho = np.where(g > 0, np.hypot(f, u), 2 - np.hypot(f, u))
 	iris, pupil, white = (rgb(*look.get(k, v)) for k, v in (("iris", (96, 60, 38)), ("pupil", (26, 20, 22)), ("white", (52, 38, 34))))
 	ir, pr = look.get("iris_r", 0.8), look.get("pupil_r", 0.5)
 	col = np.tile(white, (len(P), 1))
+	if "sclera" in look:
+		fu = np.hypot(f, u)
+		fo, uo = look.get("iris_at", (0.0, 0.0))
+		f, u = f - fo, u - uo
+		s = rgb(*look["sclera"])
+		dim = 1 - 0.13 * smoothstep(0.0, 0.7, u + uo) - 0.1 * smoothstep(0.45, 0.9, fu)  # lid shadow above, rounding off
+		col = np.clip(s[None, :] * dim[:, None], 0, 1)
+		col = mix(col, white, smoothstep(0.98, 1.12, np.where(g > 0, fu, 2 - fu)))  # the old dark colour deep in the socket
+	iw = look.get("iris_w", 1.0)
+	rho = np.where(g > 0, np.hypot(f / iw, u), 2 - np.hypot(f / iw, u))
 	ring = smoothstep(ir + 0.05, ir - 0.05, rho)
 	shade = iris * (0.72 + 0.5 * smoothstep(0.6, -0.7, u))[:, None]  # lighter at the bottom, where light gathers
 	col = mix(col, np.clip(shade, 0, 1), ring)

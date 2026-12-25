@@ -346,7 +346,7 @@ class Turkey(bc.Bird):
 		col = np.where(legs[:, None], leg_c * (0.9 + 0.1 * ring)[:, None], col)
 		dr = region == "drum"
 		col = np.where(dr[:, None], mix(col, leg_c, smoothstep(0.72, 0.62, z)), col)
-		col = paint_eyes(P, col, fp, (0.026, 0.026, 0.028), rgb(80, 56, 40), ring=1.4)
+		col = paint_eyes(P, col, fp, (0.026, 0.026, 0.028), rgb(80, 56, 40), ring=1.4, sclera=1.25)
 		return col
 
 

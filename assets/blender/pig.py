@@ -911,13 +911,21 @@ def paint(parts, P, N, variant):
 	mouth = smoothstep(0.024, 0.008, np.abs(z - zl)) * smoothstep(1.7, 1.82, y) * smoothstep(ymax + 0.04, ymax - 0.04, y) * is_head * (~disc)
 	col = mix(col, col * 0.6, 0.8 * mouth)
 
-	# Eyes: small, dark, with a highlight and a soft lid.
+	# Eyes: small, a dark iris with a highlight, a soft lid, a thin dark lid margin
+	# and an off-white sclera at the front and back corners (the iris sits a little
+	# toward the nose, glaring ahead), so white stays visible in the squint slit.
 	for s in SIDES:
 		c = fp["eye" + s]
 		e = soft_ell(c, (0.05, 0.055, 0.062), 0.12)
-		col = mix(col, rgb(36, 26, 28), e)
+		margin = soft_ell(c, (0.054, 0.06, 0.067), 0.08) * (1 - e)
+		col = mix(col, rgb(52, 40, 40), 0.7 * margin)
+		q = _len((P - c) / np.array([0.05, 0.055, 0.062]))
+		scl = rgb(242, 236, 228) * (1 - 0.1 * smoothstep(0.6, 1.0, q) - 0.06 * smoothstep(c[2], c[2] + 0.05, z))[:, None]
+		col = mix(col, scl, e)
+		iris = soft_ell(c + np.array([0, 0.055 * 0.12, 0]), (0.05, 0.055 * 0.5, 0.062 * 1.02), 0.1)
+		col = mix(col, rgb(36, 26, 28), iris)
 		hl = soft_ell(c + np.array([0, 0.02, 0.025]), (0.03, 0.02, 0.02), 0.3)
-		col = mix(col, rgb(252, 250, 246), hl * e)
+		col = mix(col, rgb(252, 250, 246), hl * iris)
 		lid = soft_ell(c + np.array([0, -0.005, 0.02]), (0.07, 0.075, 0.075), 0.1) * (1 - e)
 		col = mix(col, col * 0.78, 0.5 * lid * smoothstep(c[2] + 0.03, c[2] + 0.07, z))
 

@@ -139,11 +139,12 @@ class Macaque(L.Quad):
 	VIEW = dict(size=4.9, mid=2.1, gap=0.95, eye_at=(0, 1.5, 2.95), eye_size=1.5,
 		action=dict(Startle=(5, 11, 15, 18, 24), Struggle=(2, 6, 11, 15, 20), Exhausted=(0, 6, 18, 36, 54)))
 	NECK = dict(at=(0, 0.93, 2.6), axis=(0, 0.8, 0.6), reach=0.72)
+	WHITES = dict(sclera=(236, 230, 220), iris_r=0.74, iris_w=0.72, pupil_r=0.38)  # whites at the corners, also in the staredown squint
 	LOOK = {
-		"Brown": dict(iris=(156, 96, 44), white=(92, 60, 42), pupil_r=0.46, iris_r=0.9),
-		"Snow": dict(iris=(178, 116, 50), white=(100, 58, 44), pupil_r=0.44, iris_r=0.9),
-		"Black": dict(iris=(190, 116, 42), white=(52, 38, 34), pupil_r=0.44, iris_r=0.9),
-		"Golden": dict(iris=(140, 84, 40), white=(90, 56, 38), pupil_r=0.48, iris_r=0.9),
+		"Brown": dict(WHITES, iris=(156, 96, 44), white=(92, 60, 42)),
+		"Snow": dict(WHITES, iris=(178, 116, 50), white=(100, 58, 44)),
+		"Black": dict(WHITES, iris=(190, 116, 42), white=(52, 38, 34), pupil_r=0.36),
+		"Golden": dict(WHITES, iris=(140, 84, 40), white=(90, 56, 38), pupil_r=0.4),
 	}
 	LID = {"Brown": (206, 146, 126), "Snow": (196, 100, 90), "Black": (76, 63, 63), "Golden": (190, 142, 110)}
 	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted

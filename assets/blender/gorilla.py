@@ -324,7 +324,8 @@ class Gorilla(Z.Animal):
 		return col * shade[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=30, ring=60, lid=0.9)
+		# An off-white ball round a smaller iris, set a little towards the nose: white stays in the squint's slit.
+		return dict(iris=self.COATS[variant]["iris"], pupil=22, ring=34, iris_at=(0, 6), lid=0.9, sclera=rgb(236, 228, 218), limbus=0.5)
 
 	# -- clips --
 	def body(self, clip, t, f):

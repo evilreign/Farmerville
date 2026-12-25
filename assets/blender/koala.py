@@ -194,7 +194,7 @@ class Koala(z4.Walker):
 
 	def eye_look(self, variant):
 		iris = {"Grey": rgb(96, 62, 40), "Brown": rgb(74, 44, 30), "Cream": rgb(120, 78, 48), "Charcoal": rgb(196, 140, 58)}[variant]
-		return dict(iris=iris, pupil=rgb(20, 15, 17), shape="tall", size=0.6)
+		return dict(iris=iris, pupil=rgb(20, 15, 17), shape="tall", size=0.6, sclera=(0.8, 1.0))  # white corners for the staredown
 
 	def extras(self, b, clip, t, f):
 		wob = {"Idle": 3, "Walk": 4, "Run": 10, "Flee": 12, "Struggle": 16, "Startle": 10, "Graze": 4, "Exhausted": 3}[clip]

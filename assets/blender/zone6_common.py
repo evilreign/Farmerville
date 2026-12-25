@@ -961,8 +961,18 @@ class Animal:
 			q /= _len(q)[:, None]
 			ang = np.degrees(np.arccos(np.clip(q @ f, -1, 1)))
 			slit = np.degrees(np.sqrt(((q @ s) / L["slit"]) ** 2 + (q @ u) ** 2))
-			c = np.tile(L["ball"], (m.sum(), 1))
+			if L.get("iris_at"):  # opt-in: the iris and pupil turned (up, towards the nose) degrees off the gaze
+				up, fw = np.radians(L["iris_at"])
+				fi = unit(f + math.tan(up) * u + math.tan(fw) * s * np.sign(s[1] or 1))
+				ang = np.degrees(np.arccos(np.clip(q @ fi, -1, 1)))
+				slit = np.degrees(np.sqrt(((q @ s - fi @ s) / L["slit"]) ** 2 + (q @ u - fi @ u) ** 2))
+			if L.get("sclera") is None:
+				c = np.tile(L["ball"], (m.sum(), 1))
+			else:  # opt-in (eye_look "sclera"): an off-white ball, shaded towards its back and under the upper lid
+				c = np.asarray(L["sclera"], float)[None] * (1 - 0.2 * smoothstep(L["ring"], 100, ang) - 0.1 * smoothstep(-0.1, 0.8, q @ u))[:, None]
 			iris = L["iris"] * (0.8 + 0.35 * smoothstep(0.3, -0.5, q @ u))[:, None]
+			if L.get("limbus"):  # opt-in: a dark rim round the iris, of this strength (0 to 1)
+				c = mix(c, iris * 0.4, L["limbus"] * smoothstep(L["ring"] + 8, L["ring"] + 1, ang))
 			c = mix(c, iris, smoothstep(L["ring"] + 4, L["ring"] - 4, ang))
 			c = mix(c, rgb(24, 17, 20), smoothstep(L["pupil"] + 3, L["pupil"] - 3, slit) * (q @ f > 0))
 			hl = unit(f + 0.42 * u + 0.22 * s * np.sign(s[1] or 1))
