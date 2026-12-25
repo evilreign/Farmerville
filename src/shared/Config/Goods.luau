@@ -9,7 +9,7 @@
 --
 -- A player's goods are { [key] = count } (PlayerData data.goods, PlayerState.goods).
 -- Sizes use the ids of AnimalInfo.SIZE_CLASSES. The pictures are Blender models
--- (assets/blender/animal_items.py), built by Shared/Models/Good.luau.
+-- (assets/blender/animal_items*.py), built by Shared/Models/Good.luau.
 
 local Goods = {}
 
@@ -65,6 +65,42 @@ add("buffalo_hair", "Buffalo Hair", "Buffalo", "BuffaloHair", "tuft", rgb(128, 8
 add("rabbit_hair", "Rabbit Fur", "Rabbit", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
 add("truffle", "Pig Truffle", "Pig", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
+-- Zone 4
+add("tree_frog_slime", "Tree Frog Slime", "TreeFrog", "TreeFrogSlime", "bottle", rgb(74, 206, 122), "Caught on a leaf, and it glows a little.")
+add("toucan_feather", "Toucan Feather", "Toucan", "ToucanFeather", "feather", rgb(48, 48, 62), "Glossy black, with a tip as bright as the beak.")
+add("koala_fur", "Koala Fur", "Koala", "KoalaFur", "tuft", rgb(168, 172, 182), "Thick and grey, and it smells of eucalyptus.")
+add("sloth_milk", "Sloth Milk", "Sloth", "SlothMilk", "bottle", rgb(196, 206, 150), "It took all day to fill this.")
+add("lemur_fur", "Lemur Fur", "Lemur", "LemurFur", "tuft", rgb(150, 150, 160), "Ringed in black and white, like the tail.")
+-- Zone 5
+add("flamingo_feather", "Flamingo Feather", "Flamingo", "FlamingoFeather", "feather", rgb(255, 130, 164), "The pinkest thing in the lagoon.")
+add("macaque_fur", "Macaque Fur", "Macaque", "MacaqueFur", "tuft", rgb(190, 160, 126), "Warm enough for a hot spring in the snow.")
+add("tortoise_egg", "Giant Tortoise Egg", "GiantTortoise", "TortoiseEgg", "egg", rgb(236, 228, 206), "Round, heavy and in no hurry to hatch.")
+add("crocodile_tooth", "Crocodile Tooth", "Crocodile", "CrocodileTooth", "ball", rgb(244, 234, 208), "It had plenty to spare.")
+add("hippo_milk", "Hippo Milk", "Hippo", "HippoMilk", "bottle", rgb(244, 176, 190), "A big jug from a very big mother.")
+-- Zone 6
+add("komodo_scale", "Komodo Dragon Scale", "KomodoDragon", "KomodoScale", "ball", rgb(110, 112, 86), "As tough as a knight's armour.")
+add("anaconda_egg", "Anaconda Egg", "Anaconda", "AnacondaEgg", "egg", rgb(226, 226, 178), "Soft, long and best left alone.")
+add("gorilla_hair", "Gorilla Hair", "Gorilla", "GorillaHair", "tuft", rgb(62, 62, 72), "Coarse and black, with a touch of silver.")
+add("jaguar_milk", "Jaguar Milk", "Jaguar", "JaguarMilk", "bottle", rgb(236, 170, 76), "Whoever fetched this was very brave.")
+add("tiger_fur", "Tiger Striped Fur", "Tiger", "TigerFur", "tuft", rgb(240, 134, 46), "Bold orange with stripes of black.")
+-- Zone 7
+add("iguana_egg", "Iguana Egg", "Iguana", "IguanaEgg", "egg", rgb(214, 230, 196), "Dug out of the warm sand.")
+add("armadillo_milk", "Armadillo Milk", "Armadillo", "ArmadilloMilk", "bottle", rgb(204, 164, 130), "In a bottle as well armoured as its owner.")
+add("vulture_feather", "Vulture Feather", "Vulture", "VultureFeather", "feather", rgb(78, 60, 52), "Dark, ragged and a little bit spooky.")
+add("warthog_hair", "Warthog Hair", "Warthog", "WarthogHair", "tuft", rgb(146, 92, 62), "Stiff bristles, good for a brush.")
+add("baboon_fur", "Baboon Fur", "Baboon", "BaboonFur", "tuft", rgb(160, 144, 94), "Olive and gold, from a proud cape.")
+-- Zone 8
+add("meerkat_milk", "Meerkat Milk", "Meerkat", "MeerkatMilk", "bottle", rgb(226, 190, 140), "A tiny bottle, always on the lookout.")
+add("zebra_hair", "Zebra Striped Hair", "Zebra", "ZebraHair", "tuft", rgb(236, 236, 236), "Black on white, or white on black?")
+add("gazelle_milk", "Gazelle Milk", "Gazelle", "GazelleMilk", "bottle", rgb(222, 164, 104), "Light, sweet and gone in a flash.")
+add("hyena_fur", "Hyena Fur", "Hyena", "HyenaFur", "tuft", rgb(186, 154, 108), "Scruffy and spotted. No laughing matter.")
+add("cobra_venom", "King Cobra Venom", "KingCobra", "CobraVenom", "bottle", rgb(164, 222, 60), "Handle with care, and never drink it.")
+-- Zone 9
+add("giraffe_hair", "Giraffe Tail Hair", "Giraffe", "GiraffeHair", "tuft", rgb(76, 54, 42), "Long, dark and strong as wire.")
+add("cheetah_fur", "Cheetah Spotted Fur", "Cheetah", "CheetahFur", "tuft", rgb(240, 190, 92), "Golden, with spots that look fast standing still.")
+add("rhino_milk", "Rhino Milk", "Rhino", "RhinoMilk", "bottle", rgb(160, 164, 174), "Served in a churn that can take a knock.")
+add("lion_hair", "Lion Mane Hair", "Lion", "LionHair", "tuft", rgb(200, 122, 46), "A lock from the king of the savannah.")
+add("elephant_milk", "Elephant Milk", "Elephant", "ElephantMilk", "bottle", rgb(150, 160, 180), "Enough here for the whole village.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]
