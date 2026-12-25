@@ -17,30 +17,39 @@ Every upgrade is a new bull. The first five are plain ranch and rodeo ones (Barr
 Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed and start time on the station part.
 
+Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
+who turned on Reduced Motion. The bull grunts as it lands, bellows on some bucks and when it throws you,
+and snorts with its steam. The sounds are original, made by `assets/audio/make_bull_audio.py`, and play
+once they have ids in `src/shared/Chase/SoundIds.luau`.
+
+**If the bull stands still in the Roblox app** but bucks in Studio, its clips aren't uploaded yet: run
+`tools/upload_clips_and_sounds.ps1` (docs/CHASE.md, "Publishing").
+
 ## Rooster race (speed)
 
 Two laps of an oval against a rooster on the inside. A and D (arrows, D-pad, buttons) change lane.
-Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged, and from
-the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
+Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
+farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
+one and the game says to go around. From the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays 1.5 to 2 times the XP of the one before. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md). Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full round | Rooster | The course |
 |---|---|---|---|---|
 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 500 | 150 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 2,000 | 220 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 5,000 | 340 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 12,000 | 640 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 30,000 | 1,280 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 150,000 | 2,560 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 750,000 | 5,120 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Sheriff Strut's Main Street | 3,000 | 175 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Nugget's Gold Mine | 25,000 | 275 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 150,000 | 400 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 350,000 | 550 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 1,000,000 | 725 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 3,000,000 | 950 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 8,000,000 | 1,200 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

@@ -10,9 +10,10 @@
 --   rig:change(tier)                     the show for an upgrade; returns at once
 --   rig:play(clip, fade?, speed?) / rig:stop(clip, fade?)
 --   rig:snort()                          an angry breath of steam
+--   rig:sound(name, volume, pitch?)      one of the bull's own sounds, from its head
 --   rig:mount(character) -> release      hat on, bull knows it has a rider
 --   rig:saddle(character) -> CFrame      where the rider's root goes this frame
---   rig:follow(show, tick, onBuck?)      plays a ride's bucks and spins as they come
+--   rig:follow(show, tick, onBuck?, onHit?)   plays a ride's bucks and spins as they come
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -22,6 +23,7 @@ local BullModels = require(Shared.Training.BullModels)
 local BullRide = require(Shared.Training.BullRide)
 local Config = require(Shared.Training.Config)
 local ClipBuilder = require(Shared.Chase.ClipBuilder)
+local SoundIds = require(Shared.Chase.SoundIds)
 
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
 
@@ -52,7 +54,10 @@ BullRig.WHIP_CLIPS = { "Ride_WhipRight", "Ride_WhipLeft", "Ride_WhipUp", "Ride_W
 local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35
+local HEARD = 110 -- studs
+local BELLOWS = 0.3 -- of the bucks come with a short bellow
 local FENCE_DROP = 4.5
+local rng = Random.new()
 
 -- Which bucks of a ride have been shown so far.
 export type Show = { sim: any, buck: number, step: number }
@@ -66,6 +71,7 @@ export type Rig = typeof(setmetatable(
 		fixed: { [BasePart]: CFrame }, -- the parts that don't move: mat and fence
 		carriers: { [string]: BasePart },
 		tracks: { [string]: AnimationTrack | false },
+		sounds: { [string]: Sound },
 		nostrils: { ParticleEmitter },
 		stacks: { ParticleEmitter },
 		cloud: ParticleEmitter,
@@ -210,6 +216,7 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 		fixed = {},
 		carriers = carriers,
 		tracks = {},
+		sounds = {},
 		nostrils = nostrils,
 		stacks = stacks,
 		cloud = cloud,
@@ -328,6 +335,56 @@ function BullRig.stop(self: Rig, name: string, fade: number?)
 	end
 end
 
+-- The sounds are uploaded ones (Shared/Chase/SoundIds). A bigger bull has a deeper voice.
+local function soundOf(self: Rig, name: string): Sound?
+	local have = self.sounds[name]
+	if have then
+		return have
+	end
+	local id = SoundIds[name]
+	if not id or id == 0 then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = "rbxassetid://" .. id
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 14, HEARD
+	sound.Parent = if name == "BullMachine" then self.carriers.BullTurn else self.carriers.BullHead
+	self.sounds[name] = sound
+	return sound
+end
+
+function BullRig.sound(self: Rig, name: string, volume: number, pitch: number?)
+	local sound = soundOf(self, name)
+	if sound then
+		sound.Volume = volume
+		sound.PlaybackSpeed = (1.1 - 0.03 * self.tier) * (pitch or 1) * rng:NextNumber(0.95, 1.05)
+		sound.TimePosition = 0
+		sound:Play()
+	end
+end
+
+local function machine(self: Rig, on: boolean)
+	local sound = soundOf(self, "BullMachine")
+	if not sound then
+		return
+	end
+	sound.Looped = true
+	if on then
+		sound.Volume, sound.PlaybackSpeed = 0, 0.7
+		sound:Play()
+	end
+	-- The motor winds up, and down again.
+	local tween = TweenService:Create(sound, TweenInfo.new(if on then 1.2 else 0.8), { Volume = if on then 0.22 else 0, PlaybackSpeed = if on then 1.05 else 0.6 })
+	tween.Completed:Once(function(state)
+		if not on and state == Enum.PlaybackState.Completed then
+			sound:Stop()
+		end
+	end)
+	tween:Play()
+end
+
 function BullRig.steam(self: Rig, count: number)
 	for _, e in self.nostrils do
 		e:Emit(count)
@@ -337,7 +394,12 @@ end
 function BullRig.snort(self: Rig)
 	self:play("Bull_Snort", 0.12)
 	local mine = self.model
-	-- Two breaths, one hard on the other.
+	-- Two breaths, one hard on the other. The sound has both in it.
+	task.delay(SNORT_STEAM, function()
+		if mine.Parent then
+			self:sound("BullSnort", 0.7)
+		end
+	end)
 	for i, count in { 16, 10 } do
 		task.delay(SNORT_STEAM + (i - 1) * 0.32, function()
 			if mine.Parent then
@@ -372,6 +434,9 @@ function BullRig.change(self: Rig, tier: number)
 	end
 	self.busyUntil = os.clock() + BullRig.CHANGE_SECONDS
 	self:play("Bull_Change", 0.1)
+	at(0.15, function()
+		self:sound("BullSnort", 0.6)
+	end)
 	for i = 0, 5 do
 		at(0.15 + i * 0.22, function()
 			self:steam(6)
@@ -398,6 +463,7 @@ function BullRig.change(self: Rig, tier: number)
 		self.cloud.Enabled = false
 	end)
 	at(CHANGE.roar, function()
+		self:sound("BullBellowA", 1, 0.92)
 		self:steam(30)
 		self.sparks:Emit(60)
 		local light = self.eyeLight
@@ -497,6 +563,7 @@ export type Mounted = { release: () -> (), hatOff: () -> () }
 function BullRig.mount(self: Rig, character: Model): Mounted
 	self.rider = character
 	self:play("Bull_Ride", 0.4)
+	machine(self, true)
 	local weld, takeOff = hatOn(character)
 	local gone = false
 	return {
@@ -515,14 +582,16 @@ function BullRig.mount(self: Rig, character: Model): Mounted
 				self.rider = nil
 				self.solid.CanCollide = true
 				self:stop("Bull_Ride", 0.6)
+				machine(self, false)
 			end
 		end,
 	}
 end
 
 -- Every buck's clip starts early enough to land on its tick, and a step ends with
--- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip.
-function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?)
+-- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip, onHit(buck) for the
+-- moment it lands.
+function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?, onHit: ((buck: BullRide.Buck) -> ())?)
 	local sim = show.sim
 	while true do
 		local buck = sim.bucks[show.buck]
@@ -543,6 +612,20 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 			if onBuck then
 				onBuck(buck, speed)
 			end
+			local rider = self.rider
+			task.delay((buck.tick - tick) * Config.TICK, function()
+				if self.rider ~= rider or not self.model.Parent then
+					return -- bucked off meanwhile
+				end
+				self:sound("BullGrunt", 0.55)
+				if rng:NextNumber() < BELLOWS then
+					self:sound("BullBellowB", 0.75)
+					self:steam(8)
+				end
+				if onHit then
+					onHit(buck)
+				end
+			end)
 		end
 	end
 	local ends = sim.stepEnds[show.step]
@@ -553,6 +636,7 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 				self:play("Bull_Spin", 0.1)
 			end
 			self:steam(18)
+			self:sound("BullSnort", 0.8)
 			task.delay(0.35, function()
 				self:steam(12)
 			end)
