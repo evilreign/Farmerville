@@ -114,7 +114,7 @@ B.PAINTS.update({
     "canary": sol((250, 200, 50), (255, 226, 104), 1.2), "canary_w": sol((226, 164, 36), (246, 196, 68), 1.2),
     "lf_core": sol((44, 92, 40), (66, 118, 50), 0.8), "lf_a": sol((62, 126, 48), (92, 158, 62), 0.8), "lf_b": sol((82, 146, 56), (116, 178, 72), 0.8), "lf_c": sol((116, 178, 66), (156, 208, 88), 0.8),
     "ndl_core": sol((30, 76, 54), (46, 98, 64), 0.8), "ndl_a": sol((40, 104, 68), (64, 132, 82), 0.8), "ndl_b": sol((58, 124, 78), (88, 154, 92), 0.8), "ndl_c": sol((92, 154, 92), (128, 184, 108), 0.8),
-    "gld_core": sol((176, 96, 24), (206, 124, 34), 0.8), "gld_a": sol((232, 142, 28), (250, 176, 46), 0.8), "gld_b": sol((246, 178, 44), (255, 210, 78), 0.8), "gld_c": sol((255, 214, 92), (255, 236, 150), 0.8), "gld_r": sol((212, 88, 30), (238, 122, 44), 0.8),
+    "gld_core": sol((214, 122, 26), (238, 152, 40), 0.8), "gld_a": sol((232, 142, 28), (250, 176, 46), 0.8), "gld_b": sol((246, 178, 44), (255, 210, 78), 0.8), "gld_c": sol((255, 214, 92), (255, 236, 150), 0.8), "gld_r": sol((212, 88, 30), (238, 122, 44), 0.8),
     "trunk": sol((108, 78, 58), (150, 112, 82), 1.1), "trunk_d": sol((82, 58, 46), (110, 80, 62), 1.1),
     "rose_r": sol((206, 30, 58), (238, 66, 84), 1.4), "rose_p": sol((240, 116, 152), (255, 166, 190), 1.4), "rose_w": sol((252, 226, 226), (255, 248, 244), 1.4),
     "gera": sol((222, 40, 44), (250, 84, 70), 1.4), "tulip_y": sol((250, 196, 46), (255, 224, 96), 1.4), "violet": sol((132, 84, 196), (170, 124, 226), 1.4), "sky_f": sol((96, 156, 230), (142, 194, 250), 1.4),
@@ -282,7 +282,7 @@ def blades(k, rng, x, y, z, key="turf_l", n=5, h=0.2, top=0.4):
 
 
 def pebble(k, rng, x, y, z, r, key):
-    n = 6
+    n = 8
     rot = rng.uniform(0, TAU)
     poly = [(x + r * rng.uniform(0.8, 1.1) * math.cos(rot + TAU * i / n), y + r * 0.8 * rng.uniform(0.8, 1.1) * math.sin(rot + TAU * i / n)) for i in range(n)]
     slab(k, poly, z, z + r * 0.62, key, r * 0.28, r * 0.12)
@@ -349,6 +349,9 @@ def scatter(rng, faces, spacing, keep=None):
     return out
 
 
+LIGHTER = {"lf_a": "lf_b", "lf_b": "lf_c", "ndl_a": "ndl_b", "ndl_b": "ndl_c", "gld_r": "gld_a", "gld_a": "gld_b", "gld_b": "gld_c"}      # the sunny half of a leaf
+
+
 def leaf(k, p, n, down, length, width, key, lift=0.35, fold=0.18):
     """One folded leaf lying on a surface like a tile: rooted at p, pointing `down`, its tip off the surface."""
     lay = soft_layer(k)
@@ -359,15 +362,21 @@ def leaf(k, p, n, down, length, width, key, lift=0.35, fold=0.18):
     up = side.cross(d).normalized()
     if up.dot(n) < 0:
         up = -up
-    mid = p + d * length * 0.45
-    pts = (p, mid + side * width / 2, p + d * length, mid - side * width / 2)
-    ridge = mid + up * width * fold
-    v = [k.bm.verts.new(q) for q in pts] + [k.bm.verts.new(ridge)]
-    for q in v:
+    # a pointed oval in two halves, one a shade lighter, folded along a rib that bends down to the tip
+    rib, left, right = [], [], []
+    shape = ((0.0, 0.0), (0.22, 0.85), (0.6, 0.45), (1.0, 0.0)) if key.startswith("ndl") else ((0.0, 0.0), (0.3, 1.0), (0.7, 0.74), (1.0, 0.0))      # needles taper
+    for t, w in shape:
+        q = p + d * length * t - up * length * 0.16 * t * t
+        rib.append(k.bm.verts.new(q + up * width * fold * (1 - t) * (1.0 if w else 0.0)))
+        if w:
+            left.append(k.bm.verts.new(q + side * width * w / 2))
+            right.append(k.bm.verts.new(q - side * width * w / 2))
+    for q in rib + left + right:
         q[lay] = n
-    idx = k.mi(key)
-    for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
-        k.bm.faces.new((v[a], v[b], v[4])).material_index = idx
+    dark, light = k.mi(key), k.mi(LIGHTER.get(key, key))
+    for edge, idx in ((left, dark), (right, light)):
+        for f in ((rib[0], edge[0], rib[1]), (rib[1], edge[0], edge[1], rib[2]), (rib[2], edge[1], rib[3])):
+            k.bm.faces.new(f).material_index = idx
 
 
 def hem(k, start, spacing, keep=None):
@@ -633,13 +642,29 @@ def crate(s, rng, sign, top, wood=("crate_w", "crate_v", "crate_t"), iron="crate
 # Build
 # ---------------------------------------------------------------------------
 
+class RoundKit(B.Kit):
+    """A Kit that gives whatever is meant to look round more sides than its model script asks for."""
+    more = 1.0
+
+    def _sides(self, n):
+        return n if n < 5 else min(max(n, round(n * self.more)), 40)
+
+    def tube(self, pts, radius, key, sides=6, caps=True, square=False, closed=False):
+        super().tube(pts, radius, key, sides if square else self._sides(sides), caps, square, closed)
+
+    def lathe(self, prof, sides, key, at=(0, 0, 0), closed=False, rot=0.0, **rest):
+        return super().lathe(prof, sides if rot else self._sides(sides), key, at, closed, rot, **rest)      # turned to a side: meant to have corners
+
+
 class Pack:
     """sheets: {texture name: {item id: function(s, rng)}}, where s(part) is the Kit of one part.
     sizes: {id: (width, depth, height)}, the most a model may take up. joints: {part: (x, y, z)}.
     plain: {part: colour}. weight: {id or part: share of the texture compared to its size}."""
 
-    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None):
+    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None, more=1.0, ready=None):
         self.name, self.sheets, self.sizes, self.joints, self.plain, self.weight = name, sheets, sizes, joints, plain, weight or {}
+        self.ready = ready or {}                                   # {item: {part: function(where)}} of meshes that bring their own pictures (woods.py)
+        self.more = more                                           # sides of round things, compared to what the script asks
         self.hang = hang or {}                                     # {part: the joint it follows}, for the previews
         self.loose = set(loose)                                    # parts that may stand outside the item (a bird on its way)
         self.out = os.path.join(OUT_DIR, "FarmPack_%s.glb" % name)
@@ -658,7 +683,8 @@ class Pack:
         kits = {}
         def s(part):
             if part not in kits:
-                kits[part] = B.Kit(part)
+                kits[part] = RoundKit(part)
+                kits[part].more = self.more
             return kits[part]
         B.PAINTS.update({n: ("solid", dict(c0=c, c1=c)) for n, c in self.plain.items()})
         self.fns[name](s, random.Random(name))
@@ -685,6 +711,8 @@ class Pack:
                 me.normals_split_custom_set(normals)
                 me.attributes.remove(me.attributes["soft"])
             out[part] = o
+        for part, make in self.ready.get(name, {}).items():
+            out[part] = make(os.path.join(OUT_DIR if DRAFT else SA.TEX if hasattr(SA, "TEX") else OUT_DIR, "%s_%s" % (name, part)))
         return out
 
     def export(self):
@@ -718,7 +746,7 @@ class Pack:
                     m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = srgb(self.plain[part])
                     o.data.materials.clear()
                     o.data.materials.append(m)
-                else:
+                elif part not in self.ready.get(name, {}):
                     objs, weights = sheets_[next(n for n, fns in self.sheets.items() if name in fns)]
                     objs.append(o)
                     weights.append(self.weight.get(name, 1.0) * self.weight.get(part, 1.0))
@@ -754,7 +782,7 @@ class Pack:
             at.setdefault(name, n.get("translation", [0])[0] - self.at(part)[0])
         want = sorted("Item_" + n for n in self.sizes)
         assert sorted(at, key=at.get) == want, at
-        assert len(js["images"]) == len(self.sheets)
+        assert len(js["images"]) == len(self.sheets) + 2 * sum(len(q) for i, q in self.ready.items() if i in self.fns), len(js["images"])
         print("CHECK ok: %d models, %d meshes, %d textures" % (len(at), len(js["nodes"]), len(js["images"])))
 
     def load(self, places, pose=None):

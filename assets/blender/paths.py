@@ -454,7 +454,7 @@ MOVING = {f.__name__: f for f in (path_brook, path_cogs, path_dragon, crate_path
 SIZES = {n: (8, 8, 0.4) for n in list(STILL) + list(MOVING)}
 SIZES.update(land_path_gravel=(8, 8, 0.3), land_gravel_yard=(16, 16, 0.3), land_path_boardwalk=(8, 8, 0.8), crate_path=(4.1, 4.1, 4))
 WEIGHT = dict(land_gravel_yard=0.55, crate_path=1.5, path_mosaic=1.1, PathFish=1.5, PathFishB=1.5, PathPadA=1.5, PathPadB=1.5)
-PACK = D.Pack("Paths", {"paths_still": STILL, "paths_moving": MOVING}, SIZES, JOINTS, PLAIN, WEIGHT, hang={"CrateLid": "CrateBody", "CrateGlow": "CrateBody"})
+PACK = D.Pack("Paths", {"paths_still": STILL, "paths_moving": MOVING}, SIZES, JOINTS, PLAIN, WEIGHT, hang={"CrateLid": "CrateBody", "CrateGlow": "CrateBody"}, more=1.6)
 
 
 LIFT = {"PathScale%d%s" % (r, q): Matrix.Rotation(-math.radians(26 * max(0.0, math.sin(r * 0.8 + (q == "B") * 0.5))), 4, "X") for r in range(ROWS) for q in "AB"}

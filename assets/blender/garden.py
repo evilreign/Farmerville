@@ -13,6 +13,7 @@ import bpy  # noqa: F401  (bpy first, or mathutils isn't found)
 from mathutils import Matrix, Vector
 
 import decor_pack as D
+import woods
 from decor_pack import (TAU, ball, bed, bird, blades, bloom, butterfly, cells, circle, coat, curve, faces_of, fin, inset, leaf, moved, pebble, rect,
                         rose, rounded, scatter, sheet, slab)
 
@@ -391,11 +392,6 @@ def fly(s, name, key, light, yaw, size=1.0):
 
 def land_tree_pine(s, rng):
     """A tall pine, seven skirts of needles one above the other."""
-    k = s("Body")
-    k.tube([(0, 0, 0), (0.05, 0, 3), (-0.05, 0.05, 9), (0, 0, 14)], [0.95, 0.72, 0.6, 0.4], "trunk", 10)
-    for i in range(6):
-        a = TAU * i / 6 + 0.3
-        k.tube([(0.5 * math.cos(a), 0.5 * math.sin(a), 1.1), (1.0 * math.cos(a), 1.0 * math.sin(a), 0.35), (1.6 * math.cos(a), 1.6 * math.sin(a), 0.03)], [0.34, 0.26, 0.08], "trunk", 6)
     c = s("Canopy")
     start = len(c.bm.faces)
     n = 18
@@ -411,15 +407,13 @@ def land_tree_pine(s, rng):
     coat(c, rng, start, ("ndl_a", "ndl_a", "ndl_b"), 0.6, 1.0, 0.4, lift=0.3, lit="ndl_c", keep=lambda p, n: n.z > 0.05)
     for v in c.bm.verts:
         v.co.x, v.co.y, v.co.z = min(max(v.co.x, -4.98), 4.98), min(max(v.co.y, -4.98), 4.98), min(max(v.co.z, 0), 29.98)
-    for v in k.bm.verts:
-        v.co.z = max(v.co.z, 0)
     for i in range(16):                                            # cones
         t = rng.random()
         a = rng.uniform(0, TAU)
         r = 2.95 * (1 - t) ** 0.85 + 0.8
         z = 4.4 + 19.6 * t ** 0.94 - 0.35
         c.lathe([(0.0, -0.5), (0.2, -0.3), (0.22, 0.0), (0.08, 0.2)], 6, "trunk_d", at=(r * 0.9 * math.cos(a), r * 0.9 * math.sin(a), z), caps=False)
-    tufts(k, rng, [(1.7, 0.6), (-1.5, 0.9), (0.4, -1.7), (-1.0, -1.4)], 0, 0.5)
+    tufts(c, rng, [(1.7, 0.6), (-1.5, 0.9), (0.4, -1.7), (-1.0, -1.4)], 0, 0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -741,12 +735,7 @@ def fallen(k, rng, n, r, keys, size=0.62):
 
 
 def deco_golden_maple(s, rng):
-    k, c = s("Body"), s("Canopy")
-    big_trunk(k, [(0, 0, 0), (0.15, 0.05, 3), (-0.1, 0, 6), (0.1, 0, 9)], [1.35, 1.05, 0.95, 0.85], roots=7, reach=3.6)
-    limbs = [((0, 0, 7.4), (2.6, -0.4, 9.6), (5.4, -1.2, 10.4)), ((0, 0, 8), (-2.8, -0.8, 10.2), (-5.0, -1.6, 12.4)), ((0, 0, 8.4), (0.4, 2.8, 10.6), (1.0, 5.0, 12.6)),
-             ((0, 0, 8.6), (0.2, -2.4, 11.4), (0.6, -4.2, 13.4)), ((0, 0, 8.6), (0.1, 0.1, 13), (0, 0, 17))]
-    for pts in limbs:
-        c.tube(curve(pts, 7), [0.62, 0.55, 0.48, 0.42, 0.34, 0.26, 0.16], "trunk", 8)
+    c = s("Canopy")                                                # the trunk is READY's
     blobs = [((0, 0, 17.6), 4.3), ((4.6, -0.8, 13.6), 3.7), ((-4.6, -0.8, 14.0), 3.8), ((0.8, 4.4, 14.0), 3.8), ((0.4, -4.4, 14.4), 3.8), ((2.8, -2.8, 17.0), 3.2), ((-2.8, 2.4, 17.4), 3.4), ((-3.4, -3.6, 12.6), 2.6), ((3.8, 3.4, 13.0), 2.8)]
     start = len(c.bm.faces)
     for at, r in blobs:
@@ -764,8 +753,8 @@ def deco_golden_maple(s, rng):
         sw.tube([(x, -1.2, 10.3), (x, -1.2, 2.1)], 0.07, "rope", 6)
         sw.tube([(x, -1.55, 2.02), (x, -1.2, 2.2), (x, -0.85, 2.02)], 0.06, "rope", 5)
     sw.box((2.2, 0.95, 0.18), (5.2, -1.2, 1.94), "board_c", 0.05)
-    fallen(k, rng, 110, 7.2, GOLDS + ("gld_c",))
-    tufts(k, rng, [(2.4, 1.6), (-2.6, 1.0), (-1.6, -2.6), (1.4, -2.9), (0.3, 3.2)], 0, 0.5)
+    fallen(c, rng, 110, 7.2, GOLDS + ("gld_c",))
+    tufts(c, rng, [(2.4, 1.6), (-2.6, 1.0), (-1.6, -2.6), (1.4, -2.9), (0.3, 3.2)], 0, 0.5)
 
 
 def spirit(k, at, yaw, h=1.0, tilt=0.0):
@@ -944,7 +933,17 @@ WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_gard
 HANG = {"CrateLid": "CrateBody", "CrateGlow": "CrateBody", "GlassL": "VentL", "GlassR": "VentR", "SpiritBuds": "SpiritCrown"}
 HANG.update({"Fly%s%s" % (f, q): "Fly" + f for f in "ABC" for q in "LR"})
 LOOSE = [n for n in JOINTS if n.startswith("Fly")]
-PACK = D.Pack("Garden", {"garden_small": SMALL, "garden_big": BIG, "garden_trees": TREES}, SIZES, JOINTS, PLAIN, WEIGHT, LOOSE, HANG)
+# sculpted trunks with pictures of their own
+READY = {
+    "deco_golden_maple": {"Body": woods.trunk([
+        ([(0, 0, 0), (0.25, 0.05, 2.6), (-0.15, 0.1, 5.4), (0.1, 0, 7.6), (0, 0, 9.6), (0.1, 0.1, 13), (0, 0, 17)], [1.25, 0.95, 0.86, 0.8, 0.6, 0.4, 0.16]),
+        ([(0, 0, 6.8), (1.0, -0.2, 8.4), (2.8, -0.6, 9.7), (5.3, -1.2, 10.3)], [0.55, 0.5, 0.4, 0.2]), ([(0, 0, 7.2), (-1.2, -0.3, 8.9), (-2.8, -0.8, 10.3), (-5.0, -1.6, 12.4)], [0.55, 0.48, 0.36, 0.16]),
+        ([(0, 0, 7.6), (0.2, 1.2, 9.4), (0.4, 2.8, 10.8), (1.0, 5.0, 12.6)], [0.5, 0.44, 0.34, 0.16]), ([(0, 0, 7.8), (0.1, -1.2, 9.8), (0.2, -2.6, 11.5), (0.6, -4.2, 13.4)], [0.5, 0.44, 0.34, 0.16])],
+        "maple", roots=7, reach=3.9, foot=1.25, step=0.075, tris=6500, seed=4)},
+    "land_tree_pine": {"Body": woods.trunk([([(0, 0, 0), (0.06, 0, 3), (-0.05, 0.05, 9), (0, 0, 14)], [0.85, 0.64, 0.54, 0.34])], "pine", roots=6, reach=2.2, foot=0.85, step=0.055, tris=3000, seed=2)},
+}
+
+PACK = D.Pack("Garden", {"garden_small": SMALL, "garden_big": BIG, "garden_trees": TREES}, SIZES, JOINTS, PLAIN, WEIGHT, LOOSE, HANG, more=1.7, ready=READY)
 
 
 WAKE = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
