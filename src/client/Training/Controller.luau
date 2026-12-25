@@ -38,8 +38,9 @@ local closeCard: (() -> ())? = nil
 local started = false
 local WALK_AWAY = 16 -- studs from the station before its card closes
 local LOOK_SECONDS = 4.6 -- the change of look after an upgrade, before the card comes back
-local AUTO_GAP = 1.6 -- between two auto rounds...
-local AUTO_GAP_LEVEL = 4.5 -- ...and when there is a level-up to watch
+-- On auto a game runs from round to round by itself (Link.again). This is for one that
+-- couldn't: just over Config.COOLDOWN, or the server says no.
+local AUTO_GAP = Config.COOLDOWN + 0.1
 
 type Game = {
 	-- Yields. True when the round was played to the end.
@@ -96,7 +97,8 @@ local quiet = false -- an admin is leafing through the tiers: no show for each
 -- The buttons that stay up from the first round to the last, and what they act on.
 type Stay = { overlay: TrainingUI.Overlay, left: boolean, session: Session.Session?, link: Link.Link? }
 
--- One round. Returns the server's answer, or nil if it was cut short.
+-- One round, or on auto one after another without a break. Returns the server's
+-- answer to the last one, or nil if it was cut short.
 local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local character, humanoid, root = body()
 	if not character or not humanoid or not root then
@@ -111,6 +113,7 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local session = Session.new(character, humanoid, root)
 	local link = Link.new(kind, begun, auto[kind])
 	local total = 0
+	local level = (State.current :: any).levels[kind].level
 	local overlay = stay.overlay
 	overlay.reset()
 	stay.session, stay.link = session, link
@@ -119,9 +122,20 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	end
 	link.Paid:Connect(function(pay)
 		total += pay.gained
+		-- The celebration waits for the end of the last round, which on auto can be a while.
+		if link.auto and pay.level > level then
+			Notifications.show(string.format("%s level %d!", if kind == "speed" then "Speed" else "Strength", pay.level), "success")
+		end
+		level = pay.level
 		if session.alive then
 			overlay.gained(TrainingUI.gainText(pay.gained), TrainingUI.gainText(total))
 		end
+	end)
+	-- Auto: that one is done and the next is already running.
+	link.Finished:Connect(function(reply)
+		total = 0
+		overlay.reset()
+		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
 	end)
 	link.Broken:Connect(function(message)
 		Notifications.show(message, "error")
@@ -145,12 +159,12 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 			scene.won = link.sim.won
 			Cutscenes.play("outro", scene)
 		else
-			task.spawn(Net.request, "TrainCancel", { token = begun.token })
+			link.cancel()
 		end
 	end)
 	if not ok then
 		warn("[Farmerville] Training failed:", err)
-		task.spawn(Net.request, "TrainCancel", { token = begun.token })
+		link.cancel()
 	end
 	-- Back to where you signed up, so another round can start from there.
 	if root.Parent and humanoid.Health > 0 then
@@ -200,7 +214,7 @@ play = function(part, kind, station)
 		end
 		-- Auto: straight into the next one.
 		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
-		local until_ = os.clock() + (if reply.levelsGained > 0 then AUTO_GAP_LEVEL else AUTO_GAP)
+		local until_ = os.clock() + AUTO_GAP
 		while os.clock() < until_ and auto[kind] and body() do
 			task.wait()
 		end
