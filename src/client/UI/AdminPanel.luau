@@ -53,9 +53,13 @@ function AdminPanel.init()
 	-- The pages, and the numbered buttons beside the title that switch them.
 	local pages: { Frame } = {}
 	local tabs: { any } = {}
+	local shownPage = 1
+	-- With the perks off there are no pages, only the switch to turn them on.
 	local function showPage(number: number)
+		shownPage = number
 		for i, frame in pages do
-			frame.Visible = i == number
+			frame.Visible = State.current.isAdmin and i == number
+			tabs[i].button.Visible = State.current.isAdmin
 			tabs[i].setStyle(if i == number then "gold" else "neutral")
 		end
 	end
@@ -64,7 +68,7 @@ function AdminPanel.init()
 			Name = "Page" .. number,
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			LayoutOrder = number,
+			LayoutOrder = number + 1, -- under the perks switch
 			Parent = body,
 		})
 		Theme.list(frame, Enum.FillDirection.Vertical, 8)
@@ -196,6 +200,8 @@ function AdminPanel.init()
 		show()
 	end
 
+	switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOff", true)
+
 	local fly = row(page1, 1, "Fly: off", Flight.toggle)
 	switch(page1, 2, "Battles", "AdminSetBattles", "BattlesOff", true)
 
@@ -267,9 +273,9 @@ function AdminPanel.init()
 	end)
 
 	local function refresh()
-		local admin = State.current.isAdmin
-		gui.Enabled = admin
-		Flight.setAllowed(admin)
+		gui.Enabled = State.current.adminPanel
+		Flight.setAllowed(State.current.isAdmin)
+		showPage(shownPage)
 	end
 	State.Changed:Connect(refresh)
 	refresh()

@@ -8,7 +8,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity })` after a crate purchase, for the reveal animation |
-| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
+| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord, broughtBack: boolean)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen, and after it calls `TeleportHome` if the player walked the animal back (`broughtBack`) |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
@@ -31,9 +31,11 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
   upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
-  isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
+  isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
+  adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
+  autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
@@ -71,6 +73,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
+| `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. Off sets your Player attribute `AdminPerksOff`: the game treats you as a regular player and refuses every other admin action | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
 Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's
@@ -135,18 +138,20 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | action | payload | extra result fields |
 |---|---|---|
 | `UsePortal` | `{ worldId }` 0 is the farm world. Only within 40 studs of a portal | – |
-| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone | – |
+| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
+| `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |
+| `AllowAutoTicket` | `{ worldId, zoneId }` auto-buy may buy this ticket on this trip, though the zone is too hard | – |
 
 - There is no action for using a ticket. The zone barrier's server code calls
   `TicketService.trySpend(player, worldId, zoneId)` as the player walks in.
-- One ticket is one trip, into its zone and every zone before it, until the player is
-  back in the hub or leaves World 1. Entering uses the lowest ticket that covers the
-  zone. Going deeper than it covers uses a better ticket and gives the first one back.
+- Every zone needs its own ticket, for one trip: until the player is back in the hub or leaves
+  World 1. With auto-buy on, walking through the next gate buys a missing ticket.
 - A new player starts with `Worlds.STARTING_TICKETS`. A player who can't pay for any trip and has
   no animal that earns coins (`freeTicket` in the state) gets the Zone 1 ticket free.
 - Admins (`src/server/Admins.luau`) have unlimited tickets and see the same messages.
-- The Player attribute `TripZone` is the zone of the ticket being used, or 0 without a trip.
-- The Player attributes `TicketsZone1` to `TicketsZone4` are above 0 when the player may
+- The Player attribute `TripZone` is the deepest zone the player has used or still carries a ticket
+  for, or 0 without a trip.
+- The Player attributes `TicketsZone1` to `TicketsZone9` are above 0 when the player may
   walk into that World 1 zone now.
 - A zone's tickets are on sale when `open` is true in `Worlds.luau` and a part tagged
   `W1_Barrier` with that number in its `Zone` attribute exists.

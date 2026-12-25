@@ -42,6 +42,9 @@ local function add(inst: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "LeadRope"
 	folder.Parent = workspace
+	-- The lasso its leader owns.
+	local id = animal:GetAttribute("LedBy")
+	local tier = RopeMesh.tierOf(if type(id) == "number" then Players:GetPlayerByUserId(id) else nil)
 	local neck, radius = Lasso.neckOf(animal)
 	local size = animal:GetExtentsSize()
 	-- From the hand of a leader just ahead of the nose to the neck, however high
@@ -52,8 +55,8 @@ local function add(inst: Instance)
 	drawn[animal] = {
 		animal = animal,
 		folder = folder,
-		line = RopeMesh.rope(folder),
-		loop = RopeMesh.loop(folder),
+		line = RopeMesh.rope(folder, tier),
+		loop = RopeMesh.loop(folder, tier),
 		neck = neck,
 		radius = radius,
 		slack = math.max(math.max(size.X, size.Z) / 2 + 4, reach + 1),

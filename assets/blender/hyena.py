@@ -3,7 +3,9 @@
     python assets/blender/hyena.py --preview     # options in zone8_common.py
 
 One mesh, rig and set of clips; four coats: Spotted, Striped, Brown, Ginger. The jaw is cut free of the muzzle by a
-real slit, so the mouth opens on a painted palate and tongue when it giggles, cackles, snaps and pants.
+real slit, so the mouth opens on a painted palate and tongue when it giggles, cackles, snaps and pants. The coat is real
+tufts of fur (fur_tufts.py), and the mane is slim curved bristles (Hyena.bristles). The back legs stay long and nearly
+straight, standing and moving (Hyena.gait_target).
 
 An adult, built to ratios measured on side-on photos, as shares of the shoulder height (3.75 studs with the mane):
 head length 0.34, head width 0.26, neck depth 0.31, chest depth 0.52, belly depth 0.48, front leg up to the chest 0.47,
@@ -28,11 +30,12 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zone6_common import (Part, Rx, Ry, Rz, _len, chain_w, const_w, fur_strands, mix, noise3, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402
 	sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smin, smoothstep, spline)
+import fur_tufts  # noqa: E402
 from zone8_common import SIDES, TAU, Zone8Animal, main  # noqa: E402
 
 LEG_X = 0.34
 FRONT = dict(top=(1.06, 2.62), joint=(0.74, 1.84), foot=(0.93, 0.42), ground=1.03)
-BACK = dict(top=(-1.28, 2.42), joint=(-1.84, 0.92), foot=(-1.6, 0.38), ground=-1.48)
+BACK = dict(top=(-1.28, 2.42), joint=(-1.7, 0.94), foot=(-1.57, 0.38), ground=-1.45)  # nearly straight, the hock only a little behind
 TAIL = [(-1.62, 2.82, 0.1), (-1.93, 2.62, 0.1), (-2.1, 2.26, 0.13), (-2.18, 1.9, 0.165), (-2.17, 1.52, 0.165), (-2.13, 1.2, 0.11), (-2.1, 0.96, 0.035)]
 TAIL_S = (0.0, 0.33, 0.66, 1.0)
 NECK_A, NECK_B = (0, 0.95, 2.76), (0, 2.22, 3.48)
@@ -96,7 +99,10 @@ class Hyena(Zone8Animal):
 	SPECIES = "Hyena"
 	VARIANTS = ["Spotted", "Striped", "Brown", "Ginger"]
 	VOXEL = 0.024
-	TRIS = 3820
+	TRIS = 3300
+	MAX_TRIS = 9000  # with the fur
+	TEX_RES = 1024
+	MAX_KB = 2560
 	LO, HI = (-0.95, -2.6, -0.06), (0.95, 3.85, 4.7)
 	SIZE = ((1.2, 1.7), (5.2, 6.2), (4.4, 5.0))
 	CLIPS = {"Idle": 72, "Walk": 24, "Run": 13, "Graze": 96, "Startle": 33, "Flee": 11, "Struggle": 24, "Exhausted": 72}
@@ -178,7 +184,7 @@ class Hyena(Zone8Animal):
 			thigh = (lambda s: lambda P: (lambda w: {"Hips": 1 - w, f"LegB{s}_Upper": w})(0.2 + 0.65 * smoothstep(2.4, 1.7, P[:, 2])))(s)
 			add("haunch" + s, ell((sx * 0.29, -1.34, 2.3), (0.23, 0.52, 0.7), rot_x(10)), 0.13, thigh, "torso")
 			add("knee" + s, ell((sx * 0.35, -1.06, 1.86), (0.165, 0.25, 0.34), rot_x(22)), 0.22, thigh, "leg")
-			add("calf" + s, cone((sx * 0.35, -1.17, 1.76), (sx * LEG_X, -1.76, 1.0), 0.22, 0.125), 0.12, thigh, "leg")
+			add("calf" + s, cone((sx * 0.35, -1.17, 1.76), (sx * LEG_X, -1.64, 1.02), 0.22, 0.125), 0.12, thigh, "leg")
 		add("neck", cone(NECK_A, NECK_B, 0.66, 0.475, 0.82), 0.28, neck_w, "torso")
 		# A long low skull on strong jaw muscles, and a deep blunt muzzle.
 		add("skull", ell((0, 2.56, 3.67), (0.375, 0.45, 0.31), rot_x(-6)), 0.14, head_w, "head")
@@ -221,7 +227,7 @@ class Hyena(Zone8Animal):
 		for i, y in enumerate(ys):
 			size = spline(y, [(-0.8, 0.12), (0.0, 0.6), (0.7, 0.95), (1.5, 1.1), (2.1, 1.0), (2.7, 0.55)]) * rng.uniform(0.85, 1.15)
 			back = y - 0.4 * size
-			z1 = float(np.interp(back, ys[::-1], line[::-1])) + rng.uniform(0.1, 0.18) * size
+			z1 = float(np.interp(back, ys[::-1], line[::-1])) + rng.uniform(0.03, 0.07) * size
 			x = 0.045 * (-1) ** i
 			add(f"crest{i}", cone((x, y + 0.03, line[i] - 0.06), (x * 1.3, back, z1), 0.125 * (0.55 + 0.45 * size), 0.03, 0.8), 0.11, crest_w, "crest")
 		pts, rad, S = self.tail()
@@ -254,8 +260,8 @@ class Hyena(Zone8Animal):
 					add("tendon" + s, cone((x, 0.68, 1.5), (x, 0.8, 0.55), 0.08, 0.065), 0.05, low_w, "leg")
 					add("elbow" + s, cone((x, 0.64, 1.96), (x, 0.5, 1.7), 0.15, 0.06), 0.09, upper_w, "leg")
 				else:  # the hock and the tendon that runs down from its point
-					add("lower" + fb + s, cone(b, (x, -1.57, 0.26), 0.135, 0.13, 0.92), 0.05, low_w, "leg")
-					add("hock" + s, ell((x, -1.9, 0.98), (0.09, 0.1, 0.13), rot_x(-20)), 0.07, low_w, "leg")
+					add("lower" + fb + s, cone(b, (x, -1.54, 0.26), 0.135, 0.13, 0.92), 0.05, low_w, "leg")
+					add("hock" + s, ell((x, -1.77, 0.99), (0.085, 0.085, 0.13), rot_x(-12)), 0.07, low_w, "leg")
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.48, 0.32, P[:, 2])))(n)
 				g = L["ground"]
 				add("paw" + fb + s, ell((x, g + 0.03, 0.12), (0.165, 0.27, 0.15), rot_x(-8)), 0.09, w, "paw")
@@ -350,6 +356,122 @@ class Hyena(Zone8Animal):
 		ear = region == "ear"
 		f[ear] = (0.2, 0, 1)
 		return f
+
+	def coat_sites(self, P, N):
+		"""Tufts all over the coat, shaggy on the neck, belly, rump and tail. The face, the ears and the lower legs stay
+		smooth."""
+		region = self.regions(P)
+		open_skin = self.sdf(P + N * 0.06) > 0.025  # not down in a fold
+		P = unlift(P)
+		x, y, z = P.T
+		body, leg, tail = np.isin(region, ["torso", "crest"]), (region == "leg") & (z > 1.2), region == "tail"
+		cheek = (region == "head") & (y < 2.6 - 0.25 * smoothstep(3.55, 3.75, z))
+		length = 0.26 + 0.08 * smoothstep(0.9, 1.6, y) - 0.1 * smoothstep(2.0, 2.5, y) + 0.05 * smoothstep(-0.9, -1.4, y) + 0.05 * (N[:, 2] < -0.3)
+		length = np.where(leg, 0.13 + 0.1 * smoothstep(1.2, 2.1, z), length)
+		length = np.where(cheek, 0.1 + 0.1 * smoothstep(2.6, 2.4, y), length)
+		length = np.where(tail, 0.3 + 0.12 * smoothstep(2.3, 1.7, z), length)
+		return (body | leg | tail | cheek) & open_skin & ~self.on_mane(P, N), length, self.flow(P, region)
+
+	@staticmethod
+	def on_mane(P, N):
+		return (np.abs(P[:, 0]) < 0.17) & (N[:, 2] > 0.45) & (P[:, 1] > -0.7) & (P[:, 1] < 2.55) & (P[:, 2] > 2.6)
+
+	def mane_sites(self, P, N):
+		"""The bristly mane from the crown to the middle of the back, longest over the shoulders. It leans back and
+		opens a little to both sides."""
+		P = unlift(P)
+		x, y = P[:, 0], P[:, 1]
+		length = np.interp(y, (-0.7, -0.1, 0.7, 1.5, 2.1, 2.55), (0.24, 0.36, 0.5, 0.56, 0.46, 0.2))
+		return self.on_mane(P, N), length, np.stack([1.8 * x, -np.ones(len(P)), 0 * y], 1)
+
+	def rasterize(self, ob, res):
+		"""The fur grows once the body has its UVs: the tufts take their colour from the skin they stand on."""
+		uv = ob.data.uv_layers.active.data
+		for c in uv:  # frees a strip along the top for the mane's own colours
+			c.uv = c.uv * self.STRIP
+		raster = super().rasterize(ob, res)
+		body = self.kind == 0
+		bare = len(body)
+		me, root = fur_tufts.grow(ob.data, body, 900, self.coat_sites, gap=0.4, width=0.34, lift=0.27)
+		body = np.concatenate([body, np.zeros(len(root) - bare, bool)])
+		ob.data, root2 = self.bristles(me, body)
+		self.roots = np.concatenate([root, root2[len(root):]])
+		more = len(self.roots) - bare
+		print(f"{self.SPECIES}: {(len(root) - bare) // 4} tufts of fur, {(len(root2) - len(root)) // 7} bristly locks in the mane")
+		self.kind, self.side = np.append(self.kind, np.zeros(more, int)), np.append(self.side, np.full(more, ""))
+		return raster
+
+	STRIP = 0.965  # the body's share of the texture's height; the mane's colours lie above it
+	MANE_CELLS = 16  # differently drawn locks in that strip
+
+	def bristles(self, me, body):
+		"""The mane: slim curved locks, three-sided, that rise from the skin and bend back over it."""
+		rng = np.random.default_rng(5)
+		S = fur_tufts.spread(me, body, 260, self.mane_sites, rng, 0.17)
+		n = len(S["P"])
+		one = lambda sd: rng.normal(0, sd, (n, 1))
+		N, P = S["N"], S["P"]
+		L = S["length"][:, None] * rng.uniform(0.7, 1.25, (n, 1))
+		T = fur_tufts._unit(S["lie"] + rng.normal(0, 0.16, (n, 3)))
+		T = fur_tufts._unit(T - (T * N).sum(1, keepdims=True) * N)
+		up = np.radians(46 - 20 * smoothstep(2.1, 2.5, unlift(P)[:, 1])[:, None] + one(7))
+		d1, d2 = (T * np.cos(a) + N * np.sin(a) for a in (up, up - np.radians(30)))
+		B = np.cross(N, T)
+		w = 0.085 * L ** 0.5 * rng.uniform(0.8, 1.25, (n, 1))
+		over = N * np.cos(up) - T * np.sin(up)
+		foot, mid = P - 0.03 * N, P + d1 * L * 0.5 + B * one(0.02)
+		tip = mid + d2 * L * 0.55 + B * one(0.05)
+		V = np.stack([foot - B * w, foot + over * w, foot + B * w, mid - B * w * 0.8, mid + over * w * 0.7, mid + B * w * 0.8, tip], 1)
+		C = V[:, :6].mean(1, keepdims=True)
+		soft = fur_tufts._unit(0.55 * N[:, None] + 0.45 * fur_tufts._unit(V - C))
+		uvd = me.uv_layers.active.data
+		polys = [tuple(p.vertices) for p in me.polygons]
+		uvs = [tuple(uvd[i].uv) for p in me.polygons for i in p.loop_indices]
+		normals = [tuple(c.vector) for c in me.corner_normals]
+		base = len(me.vertices)
+		faces = [f for i, j in ((0, 1), (1, 2), (2, 0)) for f in ((i, j, j + 3), (i, j + 3, i + 3), (i + 3, j + 3, 6))]
+		cell = rng.integers(0, self.MANE_CELLS, n)
+		across, along = (0.1, 0.5, 0.9, 0.15, 0.5, 0.85, 0.5), (0.04, 0.04, 0.04, 0.5, 0.5, 0.5, 0.96)
+		for k in range(n):
+			for f in faces:
+				a, b, c = V[k, list(f)]
+				if np.dot(np.cross(b - a, c - a), (a + b + c) / 3 - V[k, [0, 1, 2, 3, 4, 5]].mean(0)) < 0:
+					f = f[::-1]
+				polys.append(tuple(base + 7 * k + j for j in f))
+				uvs += [((cell[k] + along[j]) / self.MANE_CELLS, self.STRIP + 0.004 + (0.996 - self.STRIP) * across[j]) for j in f]
+				normals += [tuple(soft[k, j]) for j in f]
+		new = bpy.data.meshes.new(me.name)
+		new.from_pydata([v.co[:] for v in me.vertices] + V.reshape(-1, 3).tolist(), [], polys)
+		new.uv_layers.new(name=me.uv_layers.active.name).data.foreach_set("uv", np.array(uvs, np.float32).ravel())
+		new.shade_smooth()
+		new.normals_split_custom_set(normals)
+		return new, np.concatenate([np.zeros((base, 3)), np.repeat(P, 7, 0)])
+
+	def paint_all(self, raster, variant):
+		"""And the locks of the mane: dark at the root, light at the tip, with single hairs along them."""
+		img = super().paint_all(raster, variant)
+		C, res = self.COATS[variant], len(img)
+		y0 = int(res * self.STRIP) + 1
+		x, y = np.meshgrid((np.arange(res) + 0.5) / res * self.MANE_CELLS, np.arange(y0, res))
+		cell, t = np.floor(x), x % 1.0
+		q = (y - y0) * 0.9 * (1 - 0.3 * t) + cell * 1.7
+		hair = 0.6 * np.sin(q + 0.8 * np.sin(4 * t + cell)) + 0.4 * np.sin(2.3 * q + cell)
+		c = np.tile(C["root"] * 0.8, (*x.shape, 1))
+		c = c + ((0.8 * C["crest"] + 0.2 * C["coat"]) * 1.04 - c) * smoothstep(0.0, 0.62, t + 0.08 * hair)[..., None]
+		if "stripes" in C:  # black tips
+			c = c + (C["mark"] - c) * (0.85 * smoothstep(0.55, 0.75, t + 0.08 * hair))[..., None]
+		tone = np.random.default_rng(3).uniform(0.84, 1.1, self.MANE_CELLS)[cell.astype(int)]
+		img[y0:] = np.clip(c * (tone * (1 + 0.12 * hair))[..., None], 0, 1)
+		return img
+
+	def skin(self, ob, arm):
+		"""Each tuft moves with the skin at its root."""
+		me = ob.data
+		co = np.array([v.co[:] for v in me.vertices], np.float32)
+		me.vertices.foreach_set("co", self.roots.astype(np.float32).ravel())
+		super().skin(ob, arm)
+		me.vertices.foreach_set("co", co.ravel())
+		me.update()
 
 	def detail(self, P, N, region):
 		"""Hair strands: fine and in clumps (both -1..1), and crease shading (0..1); the same for every coat."""
@@ -571,7 +693,7 @@ class Hyena(Zone8Animal):
 			ears(Rz(16 * flick) @ Rx(10 * flick + 14 * gig), Rx(14 * gig - 6 * tilt))
 			tail(Rz(9 * s(1)) @ Rx(-10 * gig), Rz(9 * z(1, -0.12)) @ Rx(-6 * gig), Rz(9 * z(1, -0.22)))
 		elif clip == "Walk":
-			b["Hips"] = (Rz(3.5 * s(1, 0.05)) @ Ry(3.5 * s(1)), v(0, 0, -0.1 + 0.035 * s(2, 0.1)))
+			b["Hips"] = (Rz(3.5 * s(1, 0.05)) @ Ry(3.5 * s(1)), v(0, 0, -0.035 + 0.025 * s(2, 0.1)))
 			b["Spine"] = (Rz(-3.5 * s(1, 0.05)) @ Ry(-2 * s(1)), None)
 			b["Chest"] = (Rz(-3 * s(1, 0.1)) @ Ry(-3.5 * s(1, 0.25)) @ Rx(-2 + 1.2 * s(2, 0.3)), v(0, 0, 0.03 * s(2, 0.35)))
 			b["Neck"] = (Rz(4 * s(1, 0.1)) @ Rx(-25 + 5 * s(2, 0.15)), None)
@@ -582,7 +704,7 @@ class Hyena(Zone8Animal):
 		elif clip in ("Run", "Flee"):
 			fast = clip == "Flee"
 			A = 0.85 if fast else 0.66
-			b["Hips"] = (Ry(3 * s(1, 0.1)) @ Rx(A * 9 * c(0.28)), v(0, 0, -0.18 + 0.16 * A * math.cos(TAU * (t - 0.42) * 2)))
+			b["Hips"] = (Ry(3 * s(1, 0.1)) @ Rx(A * 9 * c(0.28)), v(0, 0, -0.07 + 0.09 * A * math.cos(TAU * (t - 0.42) * 2)))
 			b["Spine"] = (Rx(A * -8 * c(0.02)), None)
 			b["Chest"] = (Ry(-4 * s(1, 0.2)) @ Rx(A * -7 * c(0.02)), None)
 			b["Neck"] = (Rx((-22 if fast else -14) + A * 8 * c(0.08)), None)
@@ -596,7 +718,7 @@ class Hyena(Zone8Animal):
 			gn = smoothstep(0.42, 0.5, t) * smoothstep(0.96, 0.88, t)
 			sn = 1 - gn
 			tug = pulse(t * 5 % 1.0, 0.5, 0.35) * gn
-			b["Hips"] = (Rx(-3), v(0, 0, -0.1))
+			b["Hips"] = (Rx(-4), v(0, 0, -0.03))
 			b["Spine"] = (Rx(-6 + 0.6 * s(3)), None)
 			b["Chest"] = (Rz(2 * s(1)) @ Rx(-11 + 0.6 * s(3)), v(0, 0, -0.13))
 			b["Neck"] = (Rz(8 * s(1) * sn + 2 * s(5) * gn) @ Rx(-63 + 1.5 * s(4) * sn + 5 * tug), None)
@@ -606,7 +728,7 @@ class Hyena(Zone8Animal):
 			tail(Rz(8 * s(2)), Rz(10 * s(2, -0.12)), Rz(12 * s(2, -0.24)))
 		elif clip == "Startle":
 			q = lambda *p: spline(f, p)
-			rise = q((0, 0), (3, -0.18), (6, -0.36), (8, -0.12), (11, 0.55), (13.5, 0.7), (16, 0.42), (18, -0.02), (20, -0.26), (24, -0.12), (29, -0.03), (33, 0))
+			rise = q((0, 0), (3, -0.12), (6, -0.22), (8, -0.08), (11, 0.55), (13.5, 0.7), (16, 0.42), (18, -0.02), (20, -0.17), (24, -0.08), (29, -0.03), (33, 0))
 			back = q((0, 0), (5, -0.16), (9, -0.1), (20, -0.08), (33, 0))
 			cack = q((0, 0), (9, 0), (12, 1), (26, 1), (31, 0), (33, 0))
 			ha = math.sin(TAU * f / 4) * cack
@@ -622,7 +744,7 @@ class Hyena(Zone8Animal):
 		elif clip == "Struggle":
 			up = 11 + 11 * s(2, -0.1)
 			tw = 9 * s(1)
-			b["Hips"] = (Rz(0.7 * tw) @ Rx(up * 0.7), v(0.05 * s(1), -0.14, -0.16 + 0.05 * s(2)))
+			b["Hips"] = (Rz(0.7 * tw) @ Rx(up * 0.7), v(0.05 * s(1), -0.1, -0.09 + 0.04 * s(2)))
 			b["Spine"] = (Rz(-1.1 * tw) @ Ry(5 * s(1, 0.1)) @ Rx(up * 0.3), None)
 			b["Chest"] = (Rz(-0.9 * tw) @ Ry(8 * s(1, 0.15)) @ Rx(up * 0.2), None)
 			b["Neck"] = (Rz(27 * s(1, 0.32)) @ Rx(-8 + 9 * s(2, 0.3)), None)
@@ -633,7 +755,7 @@ class Hyena(Zone8Animal):
 		elif clip == "Exhausted":
 			br = s(6) + 0.15 * s(12)
 			sway = s(1)
-			b["Hips"] = (Ry(2 * sway) @ Rx(1), v(0.04 * sway, 0, -0.2 + 0.015 * br))
+			b["Hips"] = (Ry(2 * sway) @ Rx(1), v(0.04 * sway, 0, -0.07 + 0.015 * br))
 			b["Spine"] = (Rx(-3 + 1.5 * br), v(0, 0, 0.025 * br))
 			b["Chest"] = (Rx(-4 + 1.4 * br), v(0, 0, -0.12 + 0.03 * br))
 			b["Neck"] = (Rz(4 * s(1, -0.07)) @ Rx(-44 + 3 * s(6, -0.12)), None)
@@ -644,6 +766,29 @@ class Hyena(Zone8Animal):
 		R, tr = b.get("Jaw", (Rx(0), None))
 		b["Jaw"] = (Rx(6.5) @ R, tr)  # the jaw is modelled a little open; this closes the lips
 		return b
+
+	# The least the back legs open at the hock in a stride, degrees; and how far those feet lift and fold.
+	HOCK = {"Walk": (112, 0.2, 24), "Run": (98, 0.34, 34), "Flee": (92, 0.4, 38)}
+
+	def gait_target(self, clip, g, leg, t, P):
+		"""A hyena swings its back legs from the hip, long and nearly straight. Left to the shared gait they folded up at
+		the hock, so here the foot stays far enough from the hip."""
+		if leg["front"]:
+			return super().gait_target(clip, g, leg, t, P)
+		least, lift, flex = self.HOCK[clip]
+		F, th = super().gait_target(clip, dict(g, lift=lift / 0.85, flex=flex), leg, t, P)
+		a, b = self.rig.length[leg["up"]], self.rig.length[leg["lo"]]
+		near = math.sqrt(a * a + b * b - 2 * a * b * math.cos(math.radians(least)))
+		S = self.shoulder(P, leg)
+		d = (F - S).length
+		soft = 0.05  # eases into the limit
+		far = near + soft * math.log1p(math.exp((d - near) / soft)) if d < near + 6 * soft else d
+		s = ((t - g["phase"][leg["key"]]) % 1.0 - g["duty"]) / (1 - g["duty"])
+		if s >= 0:
+			G = S + (F - S) * (far / d)
+			F = Vector((F.x, G.y, max(G.z, leg["fet"].z + 0.11 * math.sin(math.pi * s))))
+			th = max(th, -math.asin(min(1.0, max(0.0, F.z - leg["fet"].z - 0.05 * math.sin(math.pi * s)) / self.TOE)))  # the toes clear the ground
+		return F, th
 
 	def leg_target(self, clip, t, f, key, leg, P):
 		front = leg["front"]

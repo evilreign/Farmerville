@@ -652,7 +652,7 @@ class Animal:
 	SNOUT_MAX = 0.5  # ... at least this low
 	TEX_RES = TEX
 	MAX_TRIS = 4500
-	MAX_KB = 1536
+	MAX_KB = 1536  # of one exported file
 	FUR_OPTIONS: dict = {}  # for fur_locks.grow, if the species has a coat(P, N)
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
