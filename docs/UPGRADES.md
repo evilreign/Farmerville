@@ -54,6 +54,9 @@ until the player has rebirthed.
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
 - `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
+- `src/server/Services/WornGearService.luau`: puts the boots a player owns on their feet
+  (`src/shared/Models/WornBoots.luau`; tier 1 is the avatar's own shoes) and sets their attribute
+  `LassoTier`, which `src/client/Chase/RopeMesh.luau` reads to draw that lasso.
 - The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
