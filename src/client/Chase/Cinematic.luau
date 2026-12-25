@@ -68,7 +68,7 @@ local TUNING = {
 	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 0.6 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, grassPitch = { 32, 1.5, 3 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -1733,8 +1733,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- the subject (and the camera) is left alone.
 		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
 		for _, part in parts :: { BasePart } do
-			-- Flat slabs (paths, floors) are ground, not obstacles.
-			if canHide(part) and part.Size.Y > 0.5 and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+			-- Flat slabs (paths, floors) are ground, not obstacles; a thin leaf
+			-- or a tilted plank isn't a slab.
+			if canHide(part) and not (part.Size.Y <= 0.5 and math.min(part.Size.X, part.Size.Z) >= 3 and math.abs(part.CFrame.UpVector.Y) > 0.9) and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
 				markHidden(part)
 			end
 		end
@@ -2225,6 +2226,18 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local pos = b.cf.Position + b.cf.LookVector * dolly.value
 		local wanted = pos
 		local low = active ~= nil and active.low == true
+		-- A small animal in Terrain grass (which can't be hidden) is lost in
+		-- the blades from a shallow angle: after the intro, look down on it
+		-- from at least grassPitch (less for bigger animals, none from 3 studs).
+		local gp = TUNING.collision.grassPitch
+		if curPhase ~= "intro" and c.lowClear >= TUNING.collision.grassClearance and c.H < gp[3] then
+			local k = clamp01((gp[3] - c.H) / (gp[3] - gp[2]))
+			local flatDist = Vector3.new(pos.X - c.ac.X, 0, pos.Z - c.ac.Z).Magnitude
+			local needY = c.ac.Y + flatDist * math.tan(math.rad(gp[1]) * k)
+			if pos.Y < needY then
+				pos = Vector3.new(pos.X, needY, pos.Z)
+			end
+		end
 		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
 		-- Every shot: nothing small between the camera and the player or the
 		-- animal (whichever the shot frames), hidden while it's in the way.
@@ -2238,7 +2251,24 @@ function Cinematic.new(scene: Types.Scene): Cine
 			hideScenery(pos, c.ac, fov, c.aspect)
 		end
 		-- The bodies and the faces: a log across the animal's head counts too.
-		for _, target in { c.p, c.ac, c.aEyes.Position, c.pEyes.Position } do
+		-- Several points on the animal (its back, both ends) and along the
+		-- rope, not only the middle: a big leafy plant can cover a rump.
+		local along = c.aLook * (math.max(size.Z, size.X) * 0.38)
+		local targets = {
+			c.p,
+			c.ac,
+			c.aEyes.Position,
+			c.pEyes.Position,
+			c.ac + UP * (c.H * 0.4),
+			c.ac + along,
+			c.ac - along,
+		}
+		if curPhase == "tug" or curPhase == "throw" or curPhase == "success" then
+			local hand = c.p + UP * 1.2
+			table.insert(targets, hand:Lerp(c.aEyes.Position, 0.33))
+			table.insert(targets, hand:Lerp(c.aEyes.Position, 0.66))
+		end
+		for _, target in targets do
 			solidHit(pos, target - pos, TUNING.collision.blockSize)
 		end
 		applyHidden()

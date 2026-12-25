@@ -231,7 +231,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 			local r = SWING_RADIUS + (neckRadius * 1.6 - SWING_RADIUS) * e
 			tip = loop:place(loopPos, Vector3.yAxis:Lerp(neckAxis, e * e), hp, r)
 			-- Rope paying out behind it, slack in the air (more on a long throw), as slack as the cinch starts.
-			line:setPath(RopeMesh.sag(hp, tip, (hp - tip).Magnitude * (0.06 * (1 - e) + 0.1), 12))
+			line:setPath(RopeMesh.sag(hp, tip, (hp - tip).Magnitude * (0.05 * (1 - e) + 0.07), 12))
 			if e >= 1 then
 				state, t = "tight", 0
 			end
@@ -243,7 +243,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance): Lasso
 			loopPos = target + axis * neckRadius * 1.5 * math.exp(-t * 12)
 			local r = neckRadius * (1 + 0.6 * math.exp(-t * 9))
 			tip = loop:place(loopPos, axis, hp, r)
-			local sag = (hp - tip).Magnitude * (0.02 + 0.08 * math.exp(-t * 6))
+			local sag = (hp - tip).Magnitude * (0.012 + 0.058 * math.exp(-t * 8))
 			line:setPath(RopeMesh.sag(hp, tip, sag, 12))
 		end
 	end

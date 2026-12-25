@@ -35,7 +35,7 @@ local TUNING = {
 	-- Slow motion pulls the grade toward a bleached, high-contrast look.
 	slowMo = { contrast = 0.14, saturation = -0.25, tint = Color3.fromRGB(255, 214, 160) },
 	-- The extreme close-up of the eyes (added while "eyes" is on).
-	eyes = { contrast = 0.2, saturation = -0.15, brightness = -0.02, tint = Color3.fromRGB(255, 200, 140) },
+	eyes = { contrast = 0.06, saturation = -0.15, brightness = -0.05, tint = Color3.fromRGB(255, 200, 140) }, -- gentle: a white face (llama) mustn't blow out
 	blurDecay = 30, -- blur size per second
 	haze = { blur = 1.6, wobble = 0.9, speed = 5.5 }, -- heat haze: blur base + sine wobble
 	sunRays = { base = 0.03, spread = 0.75, decay = 1.4 }, -- intensity pulses decay per second
