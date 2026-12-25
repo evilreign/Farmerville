@@ -82,14 +82,14 @@ LION = dict(
 	x=0.4,
 	front=dict(blade=(0.74, 2.84), top=(1.12, 2.2), joint=(0.74, 1.5), foot=(0.87, 0.4), ground=1.0),
 	back=dict(top=(-1.32, 2.38), knee=(-1.02, 1.48), joint=(-1.62, 0.68), foot=(-1.53, 0.2), ground=-1.43),
-	haunch=(0.3, 0.62, 0.72), haunch_x=0.32, thigh=(0.42, 0.28), ham=(0.33, 0.19), calf=(0.235, 0.125), shin=(0.2, 0.125),
+	haunch=(0.31, 0.62, 0.73), haunch_x=0.34, thigh=(0.42, 0.28), ham=(0.33, 0.19), calf=(0.235, 0.125), shin=(0.2, 0.125),
 	heel=(0.1, 0.07), cannon=(0.128, 0.14), back_paw=(0.255, 0.32, 0.18),
-	blade=(0.15, 0.36, 0.3), shoulder=(0.24, 0.43, 0.64), shoulder_x=0.38, triceps=(0.2, 0.35, 0.42), arm=(0.27, 0.21), elbow=0.145,
+	blade=(0.15, 0.36, 0.3), shoulder=(0.25, 0.42, 0.64), shoulder_x=0.4, triceps=(0.2, 0.35, 0.42), arm=(0.27, 0.21), elbow=0.145,
 	forearm=(0.24, 0.27, 0.42), bone=(0.205, 0.16), wrist=(0.175, 0.19, 0.16), front_paw=(0.28, 0.345, 0.19), toe=0.108)
 LIONESS = dict(LION,
-	haunch=(0.275, 0.6, 0.7), haunch_x=0.305, thigh=(0.39, 0.25), ham=(0.31, 0.17), calf=(0.215, 0.112), shin=(0.18, 0.112),
+	haunch=(0.285, 0.6, 0.71), haunch_x=0.325, thigh=(0.39, 0.25), ham=(0.31, 0.17), calf=(0.215, 0.112), shin=(0.18, 0.112),
 	heel=(0.092, 0.063), cannon=(0.115, 0.128), back_paw=(0.232, 0.305, 0.168),
-	shoulder=(0.22, 0.41, 0.62), shoulder_x=0.36, triceps=(0.18, 0.33, 0.4), arm=(0.245, 0.185), elbow=0.13,
+	shoulder=(0.235, 0.4, 0.62), shoulder_x=0.38, triceps=(0.18, 0.33, 0.4), arm=(0.245, 0.185), elbow=0.13,
 	forearm=(0.21, 0.24, 0.4), bone=(0.182, 0.143), wrist=(0.155, 0.17, 0.15), front_paw=(0.25, 0.325, 0.176), toe=0.1)
 CHEETAH = dict(  # the flesh is drawn in cheetah.py's own leg_parts; thigh and front_paw still scale the engine's sizes
 	x=0.24,
@@ -240,8 +240,9 @@ class CatLegs(Animal):
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
 		def low(f):
-			"""The same muscle below z = 2, a hair fuller: painted as leg, so the pale belly paint stops above it."""
-			return lambda P: np.maximum(f(P) - 0.012, P[:, 2] - 2.0)
+			"""The same muscle below z = 2, a hair fuller: painted as leg, so the pale belly paint stops above it. It ends softly:
+			a step in the skin would leave torn faces."""
+			return lambda P: f(P) - 0.012 + 0.07 * smoothstep(1.85, 2.1, P[:, 2])
 		k = C["thigh"][1] / 0.2
 		mid = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 		off = lambda p, dy, dz: (p[0] + dy, p[1] + dz)
