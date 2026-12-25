@@ -283,6 +283,15 @@ for _, c in Catalog.CRATES do
 end
 Catalog.CRATES_BY_ID = cratesById
 
+-- Finished but not given out: no crate rolls or shows them, and the chances of the rest fill up
+-- the 100%. Take an item out of this list to put it in its crates.
+Catalog.HELD_BACK = {
+	path_dragon = true,
+	deco_spirit_tree = true,
+	deco_storm_cage = true,
+	deco_rainbow_koi = true,
+} :: { [string]: boolean }
+
 function Catalog.isCrateItem(item: Item): boolean
 	return item.category == "Landscaping" or item.category == "Decoration"
 end
@@ -308,6 +317,7 @@ function Catalog.crateOdds(crate: Crate): { Odd }
 		for _, item in items do
 			if
 				Catalog.isCrateItem(item)
+				and not Catalog.HELD_BACK[item.id]
 				and item.rarity == info.name
 				and item.theme
 				and table.find(crate.themes, item.theme)
