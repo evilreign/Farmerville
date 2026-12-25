@@ -47,18 +47,16 @@ WorldLayout.BOUNDARY_RADIUS = 760 -- invisible wall ring keeps players in the vi
 WorldLayout.SPAWN_CFRAME = CFrame.lookAt(Vector3.new(0, 1, WorldLayout.MARKET_OUTER_RADIUS + 13), Vector3.new(0, 1, 0))
 
 -- World portal: on the grass just outside the market lane, to the right of the
--- spawn, midway between two farm paths. The arch and the ticket booth stand
--- side by side, both facing the market. All on the ground, LookVector = front.
+-- spawn, midway between two farm paths, facing the market. On the ground, LookVector = front.
 do
 	local a = math.rad(54)
 	local spot = Vector3.new(math.sin(a) * 98, WorldLayout.GROUND_Y, math.cos(a) * 98)
 	local frame = CFrame.lookAt(spot, Vector3.new(0, WorldLayout.GROUND_Y, 0))
 	WorldLayout.PORTAL_SPOT = spot
 	WorldLayout.PORTAL_CFRAME = frame * CFrame.new(-7, 0, 0)
-	WorldLayout.TICKET_SELLER_CFRAME = frame * CFrame.new(12, 0, -2) * CFrame.Angles(0, math.rad(12), 0)
 	WorldLayout.PORTAL_ARRIVAL_CFRAME = WorldLayout.PORTAL_CFRAME * CFrame.new(0, 0, -15)
 end
-WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT that holds both
+WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT kept clear for it
 
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
 -- the spawn, turned a little towards it. On the ground, LookVector = front.

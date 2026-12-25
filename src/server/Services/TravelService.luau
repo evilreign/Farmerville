@@ -26,12 +26,13 @@ local TravelService = {}
 TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
 TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
 
-export type Spots = { arrival: CFrame, portal: CFrame, seller: CFrame }
+export type Spots = { arrival: CFrame, portal: CFrame, seller: CFrame? }
 
 -- Where a world's portal, ticket seller and arrival spot are (nil: no such world yet).
+-- The farm world has no ticket seller.
 function TravelService.spots(worldId: number): Spots?
 	if worldId == Worlds.HOME then
-		return { arrival = WorldLayout.PORTAL_ARRIVAL_CFRAME, portal = WorldLayout.PORTAL_CFRAME, seller = WorldLayout.TICKET_SELLER_CFRAME }
+		return { arrival = WorldLayout.PORTAL_ARRIVAL_CFRAME, portal = WorldLayout.PORTAL_CFRAME }
 	end
 	local module = Config:FindFirstChild("World" .. worldId .. "Layout")
 	if module then

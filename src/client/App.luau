@@ -213,7 +213,7 @@ function App.start(player: Player?)
 			-- A player with no animals yet: where to begin.
 			if #State.current.animals == 0 and not State.current.isAdmin then
 				if State.current.freeTicket then
-					Notifications.show("Tilly beside the portal has a free Zone 1 ticket for you. Use it to catch an animal!", "info")
+					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to World 1 and get it from the booth there!", Worlds.TICKET_SELLER.name), "info")
 				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
 					Notifications.show("You have a zone ticket! Go through the portal beside the market and catch your first animal.", "info")
 				end
