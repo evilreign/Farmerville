@@ -1,6 +1,6 @@
 --!strict
 -- The animals living on players' farms: placing them from the bag, wandering,
--- running off, hunger, thirst, eating and drinking.
+-- running off, hunger, thirst, eating and drinking, and walks on the leash.
 --
 --   FarmAnimalService.start()          after ChaseService exists
 --   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
@@ -9,13 +9,14 @@
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
+--   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
 --   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size,
---   Water, Food, Grow (updated every SYNC_SECONDS), Penned, Loose
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, Loose, Leashed
 -- which is all the client's panel reads.
 --
 -- How they behave:
@@ -30,6 +31,9 @@
 --     chase again. It then goes back in the bag.
 --   * They keep out of each other's way (Shared/AnimalHerd.luau), and stand side
 --     by side at a trough. When it is full, the next one waits its turn.
+--   * On the leash (LeashService) one animal at a time follows its owner anywhere
+--     in the farm world. `placed` stays its place on the farm all along, and its
+--     space there stays taken, so whatever happens it is saved at home.
 -- The server only decides one leg at a time (Animals.moveTo); nothing here
 -- runs per frame.
 
@@ -49,6 +53,7 @@ local Goods = require(Shared.Config.Goods)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local Worlds = require(Shared.Config.Worlds)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -58,6 +63,8 @@ local ChaseService = require(script.Parent.ChaseService)
 local GoodsService = require(script.Parent.GoodsService)
 local WaterService = require(script.Parent.WaterService)
 local FeedService = require(script.Parent.FeedService)
+local LeashService = require(script.Parent.LeashService)
+local TravelService = require(script.Parent.TravelService)
 
 local FarmAnimalService = {}
 
@@ -96,6 +103,8 @@ type Animal = {
 	nextMeal: number,
 	stuck: number, -- times in a row it found no room to walk
 	noWay: number, -- times in a row it couldn't get to the water or food
+	leash: {}?, -- on the leash: a new table for every walk
+	away: boolean, -- from the start of a walk until it is back: its place is rec.placed, not where it is
 }
 
 -- What the walls around an animal depend on. An animal in the bag has it too.
@@ -260,8 +269,19 @@ local function positionOf(a: Animal): (Vector2, number)
 	return Vector2.new(rel.X, rel.Z), PlotService.yawOf(rel)
 end
 
+-- Its place on the farm: where it is, or while it is out on the leash, where it
+-- was. Third: whether that is on the barn's loft.
+local function homeOf(a: Animal): (Vector2, number, boolean)
+	if a.away then
+		local placed = a.rec.placed
+		return Vector2.new(placed.x, placed.z), placed.yaw, placed.up == true
+	end
+	local p, yaw = positionOf(a)
+	return p, yaw, a.up
+end
+
 local function savePosition(a: Animal)
-	if a.rec.placed and not a.rec.placed.loose then
+	if a.rec.placed and not a.rec.placed.loose and not a.away then
 		local p, yaw = positionOf(a)
 		a.rec.placed.x, a.rec.placed.z, a.rec.placed.yaw = p.X, p.Y, yaw
 	end
@@ -769,6 +789,27 @@ local function retryIn(a: Animal): number
 	return if a.patience > 0 then FarmAnimalService.QUEUE_RETRY else FarmAnimalService.DRINK_RETRY
 end
 
+local comeHome: (Animal) -> () -- below, with what it needs to know whether a spot is free
+
+-- Out with its owner, until they let it off or leave the farm world.
+local function walkOnLeash(a: Animal)
+	local leash = a.leash
+	a.patience = 0
+	a.leaving = false
+	a.up = false
+	a.model:SetAttribute(AnimalHerd.LOFT, false)
+	if leash then
+		LeashService.follow(a.player, a.model, function()
+			return a.alive and a.leash == leash and TravelService.worldOf(a.player) == Worlds.HOME
+		end)
+	end
+	if not a.alive or not a.model.Parent or a.leash ~= leash then
+		return -- gone, let off, or already on the next walk: live() looks again
+	end
+	a.leash = nil
+	a.model:SetAttribute("Leashed", nil)
+end
+
 local function live(a: Animal)
 	rest(a, rng:NextNumber(0.5, 2))
 	while a.alive and a.model.Parent do
@@ -778,6 +819,12 @@ local function live(a: Animal)
 			AnimalHerd.unclaim(a.model)
 		end
 		a.interrupted = false
+		if a.leash then
+			walkOnLeash(a)
+			continue
+		elseif a.away then
+			comeHome(a)
+		end
 		local p = positionOf(a)
 		local here = barnOf(a.plot)
 		if a.up and not (here and BarnPen.contains(here.at, here.tier, p.X, p.Y)) then
@@ -847,6 +894,8 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		noWay = 0,
 		leaving = false,
 		patience = 0,
+		leash = nil,
+		away = false,
 	}
 	model:SetAttribute(AnimalHerd.LOFT, a.up)
 	model:SetAttribute("Variant", rec.variant)
@@ -896,8 +945,11 @@ end
 local function spaceUsed(player: any, key: string, up: boolean?): number
 	local used = 0
 	for _, a in farms[player] or {} do
-		if a.alive and (up == nil or a.up == up) then
-			local p = positionOf(a)
+		if not a.alive then
+			continue
+		end
+		local p, _, loft = homeOf(a)
+		if up == nil or loft == up then
 			local pen = PlotService.penAt(player, p.X, p.Y)
 			if pen and pen.key == key then
 				used += a.info.space
@@ -1023,6 +1075,29 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	return if clear then nil else no(rec.name .. " doesn't fit there. Try a more open spot.", "Something is in the way")
 end
 
+-- Back from a walk. In its own pen it stays where it was let off; from anywhere
+-- else it goes back to its place.
+function comeHome(a: Animal)
+	local plot, placed = a.plot, a.rec.placed
+	local home = homeOf(a)
+	local p, yaw = positionOf(a)
+	local pen, homePen = PlotService.penAt(a.player, p.X, p.Y), PlotService.penAt(a.player, home.X, home.Y)
+	local same = (pen and pen.key) == (homePen and homePen.key) and not (pen and pen.key == BarnPen.KEY)
+	if not (same and refusalAt(a.player, plot, a.rec, p, yaw, false, nil) == nil) then
+		a.up = placed.up == true
+		Animals.halt(a.model)
+		local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+		a.model:PivotTo(upright - upright.Position + groundPoint(plot, home, a.up))
+		yaw = placed.yaw
+		Net.notify(a.player, a.rec.name .. " is back in its place on your farm.", "info")
+	end
+	a.heading = -yaw - math.pi / 2
+	a.model:SetAttribute(AnimalHerd.LOFT, a.up)
+	a.away = false
+	savePosition(a)
+	PlayerData.markDirty(a.player)
+end
+
 -- With `check` it only answers whether the spot is fine, for the placing bar.
 local function place(player: any, payload: any): any
 	local plot = plotOf(player)
@@ -1078,6 +1153,47 @@ local function store(player: any, payload: any): any
 	takeIn(a)
 	a.rec.placed = nil
 	return { ok = true }
+end
+
+local function setLeash(a: Animal, on: boolean)
+	if on then
+		savePosition(a) -- this is its place until it is back
+		-- On the land, even for one that was just about to run off.
+		local edge, placed = landHalf(a.plot) - 4, a.rec.placed
+		placed.x, placed.z = math.clamp(placed.x, -edge, edge), math.clamp(placed.z, -edge, edge)
+		a.away = true
+		a.leash = {}
+	else
+		a.leash = nil
+	end
+	a.model:SetAttribute("Leashed", if on then true else nil)
+	a.interrupted = true -- live() takes it from here
+end
+
+-- One animal at a time: the one that was on the leash goes home.
+local function leash(player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	local farm = farms[player]
+	local a = uid and farm and farm[uid]
+	if not a then
+		return Net.fail("That animal isn't on your farm.")
+	end
+	if a.rec.placed.loose then
+		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
+	end
+	local on = payload.on == true
+	if on and TravelService.worldOf(player) ~= Worlds.HOME then
+		return Net.fail("You can only walk your animals around Farmerville.")
+	end
+	if on ~= (a.leash ~= nil) then
+		for _, other in farm do
+			if on and other.leash then
+				setLeash(other, false)
+			end
+		end
+		setLeash(a, on)
+	end
+	return { ok = true, noStateChange = true }
 end
 
 -- Takes what the animal has grown, and it starts growing the next one.
@@ -1235,16 +1351,21 @@ local function barnMoved(player: any)
 		return
 	end
 	for _, a in farm do
-		local p, yaw = positionOf(a)
+		local p, yaw, up = homeOf(a)
 		if a.alive and BarnPen.contains(old.at, old.tier, p.X, p.Y) then
 			local q = BarnPen.fromBuilding(new.at, new.tier, BarnPen.toBuilding(old.at, old.tier, p.X, p.Y))
 			local turned = yaw + new.at.yaw - old.at.yaw
-			Animals.halt(a.model)
-			local upright = plot.info.cframe * CFrame.Angles(0, turned, 0)
-			if a.up and not BarnPen.upperContains(new.at, new.tier, q.X, q.Y) then
+			if up and not BarnPen.upperContains(new.at, new.tier, q.X, q.Y) then
 				local r = BarnPen.upperRect(new.at, new.tier)
 				q = Vector2.new(r.x, r.z)
 			end
+			if a.away then
+				-- Only its place moves: it is out on the leash.
+				a.rec.placed.x, a.rec.placed.z, a.rec.placed.yaw = q.X, q.Y, turned
+				continue
+			end
+			Animals.halt(a.model)
+			local upright = plot.info.cframe * CFrame.Angles(0, turned, 0)
 			a.model:PivotTo(upright - upright.Position + groundPoint(plot, q, a.up))
 			a.heading = -turned - math.pi / 2
 			savePosition(a)
@@ -1324,6 +1445,7 @@ function FarmAnimalService.start()
 	table.insert(ChaseService.catchHandlers, caught)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
+	Net.register("LeashAnimal", leash)
 	Net.register("CollectGood", collect)
 	Net.register("GetEnclosure", getEnclosure)
 	Net.register("GetBarn", getBarn)

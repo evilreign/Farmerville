@@ -208,15 +208,40 @@ function AnimalPanel.show(model: Model)
 			collectApi.setBusy(false)
 		end,
 	})
+	-- Side by side, so the panel stays short enough for a phone.
+	local actions = C.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 7, Parent = body })
+	local leashButton, leashApi
+	leashButton, leashApi = C.button({
+		Name = "Leash",
+		text = "Put on leash",
+		style = "primary",
+		Size = UDim2.new(0.5, -4, 1, 0),
+		textSize = 16,
+		Parent = actions,
+		onClick = function()
+			local on = model:GetAttribute("Leashed") ~= true
+			local name = tostring(model:GetAttribute("AnimalName"))
+			leashApi.setBusy(true)
+			local result = Net.call("LeashAnimal", { uid = model:GetAttribute("AnimalUid"), on = on })
+			leashApi.setBusy(false)
+			if result.ok and on then
+				Notifications.show(name .. " is on the leash. Take it for a walk around Farmerville!", "success")
+				if current and current.model == model then
+					AnimalPanel.hide()
+				end
+			end
+		end,
+	})
 	local bagButton, bagApi
 	bagButton, bagApi = C.button({
 		Name = "ToBag",
 		text = "Put in inventory",
 		style = "neutral",
-		Size = UDim2.new(1, 0, 0, 40),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0.5, -4, 1, 0),
 		textSize = 16,
-		LayoutOrder = 7,
-		Parent = body,
+		Parent = actions,
 		onClick = function()
 			bagApi.setBusy(true)
 			local name = model:GetAttribute("AnimalName")
@@ -260,10 +285,17 @@ function AnimalPanel.show(model: Model)
 		local left = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
-		bagButton.Visible = not loose
+		local leashed = model:GetAttribute("Leashed") == true
+		actions.Visible = not loose
+		if leashApi.enabled then -- not while it says "..."
+			leashApi.setText(if leashed then "Take off leash" else "Put on leash")
+		end
 		if loose then
 			status.Text = "On the loose! Win the chase to get it back."
 			status.TextColor3 = Colors.coralDeep
+		elseif leashed then
+			status.Text = "On a walk with you"
+			status.TextColor3 = Colors.leafDeep
 		elseif model:GetAttribute("Penned") then
 			status.Text = "Safe inside a fence"
 			status.TextColor3 = Colors.leafDeep
