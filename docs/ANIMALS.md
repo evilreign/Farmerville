@@ -124,7 +124,7 @@ and out of `Animals.list()`. Until they are imported a white chicken runs instea
 
 Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `Anaconda.glb`,
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
-others; nothing that is already in has to be imported again. They give no items yet.
+others; nothing that is already in has to be imported again.
 
 `assets/Animals/Cubs/` holds the Jaguar Cub and the Tiger Cub (`JaguarCub`, `TigerCub`), half the size of the
 adults, with all colours and clips, saved for later. They are not in the game, so do not import them.
@@ -146,14 +146,14 @@ and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
 in the 48 above. If the other animals are in already, import only these five and run
-`sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
+`sortImported()`. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### The savannah animals (Zone 8)
 
 Meerkat, zebra, gazelle, hyena and king cobra: `Meerkat.glb`, `Zebra.glb`, `Gazelle.glb`, `Hyena.glb`
 and `KingCobra.glb` in `assets/Animals/Combined/`, counted in the 48 above. If the other animals are
-in already, import only these five and run `sortImported()`. They give no item yet. They live in
+in already, import only these five and run `sortImported()`. They live in
 Baobab Springs (`Animals.ZONES[8]`).
 
 The meerkat stands upright in Idle and goes on all fours to walk, run and dig. The king cobra has no
@@ -164,7 +164,7 @@ the neck.
 
 Giraffe, cheetah, rhino, lion and elephant: import `Giraffe.glb`, `Cheetah.glb`, `Rhino.glb`,
 `Lion.glb`, `Lion_Lioness.glb` and `Elephant.glb` from `assets/Animals/Combined/` and sort them like
-the others; nothing that is already in has to be imported again. They give no items yet.
+the others; nothing that is already in has to be imported again.
 
 The lioness has her own body without a mane, and shares the lion's rig, clips, speeds and stats, like
 `Cow_Bull` and `Pig_Hog`. Her noose is her own (`Animals.VARIANT_NECKS`). The giraffe has two extra
