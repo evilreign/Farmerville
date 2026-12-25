@@ -500,8 +500,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 197, strength = 210 },
-		eyes = { left = Vector3.new(-0.162, 0.583, 0.195), right = Vector3.new(0.162, 0.583, 0.195), radius = 0.076, restLeft = Vector3.new(-0.162, 0.177, -0.588), restRight = Vector3.new(0.162, 0.177, -0.588) },
-		neck = { centre = Vector3.new(0, -0.154, -0.127), axis = Vector3.new(0, 0.781, 0.625), radius = 0.389, noose = 0.428, restCentre = Vector3.new(0, -0.123, 0.158), restAxis = Vector3.new(0, 0.6, -0.8) },
+		eyes = { left = Vector3.new(-0.162, 0.582, 0.192), right = Vector3.new(0.162, 0.582, 0.192), radius = 0.076, restLeft = Vector3.new(-0.162, 0.177, -0.587), restRight = Vector3.new(0.162, 0.177, -0.587) },
+		neck = { centre = Vector3.new(0, -0.155, -0.127), axis = Vector3.new(0, 0.784, 0.621), radius = 0.389, noose = 0.428, restCentre = Vector3.new(0, -0.123, 0.158), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
 	},
 	-- Savannah, Zone 8 (assets/blender/zone8_common.py)
