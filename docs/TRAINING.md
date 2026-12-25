@@ -66,7 +66,9 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 ## Auto and Leave
 
-Both are big buttons at the bottom of the screen for the whole visit. Auto never plays: you still have
+**Go again** on the result card starts the next round at once.
+
+Auto and Leave are big buttons at the bottom of the screen for the whole visit. Auto never plays: you still have
 to press the buttons. When a round ends it runs straight into the next one, with no countdown, card or
 pause, until you turn it off or press Leave.
 
