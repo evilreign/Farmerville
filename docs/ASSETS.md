@@ -126,6 +126,16 @@ versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 
+## Feed assets
+
+`assets/Feed` holds 18 files made by `assets/blender/feed.py`: six food troughs (`FeedTrough_…`, the same
+sizes and insides as the water troughs), a bag for each rarity (`FeedBag_…`) and the feed that fills a trough
+(`FeedPile_…`). Import them like the rest: scale 1, keep the names.
+
+- A bag has three parts: `Bag`, `Top` (the sewn strip that gets torn off) and `Feed` (what shows once it is open).
+- A pile has two shapes: `Round` for the aluminum trough, `Square` for the others.
+- The bags' printed labels come from `assets/blender/feed_labels.py`. Run it before `feed.py` if you change them.
+
 ## World portal
 
 `Portal_Arch`, `Stall_Tickets` and `NPC_Tickets` are made by
