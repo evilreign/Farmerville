@@ -8,8 +8,9 @@ as each step of a round is passed.
 ## Mechanical bull (strength)
 
 A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
-five steps of four bucks. An arrow shows which way the next buck throws you: press that way (WASD,
-arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide further down the side
+five steps of four bucks. Press the opposite way to each buck (WASD, arrows, D-pad, buttons on touch)
+as the ring closes: it bucks left, you press right; it rears up, you press down. Left and right are as
+you see them on the screen, where the bull faces you, and the arrow shows the button to press. Miss, and you slide further down the side
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
@@ -18,8 +19,9 @@ Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are buil
 the same ride from the seed and start time on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
-who turned on Reduced Motion. The bull grunts as it lands, bellows on some bucks and when it throws you,
-and snorts with its steam. The sounds are original, made by `assets/audio/make_bull_audio.py`, and play
+who turned on Reduced Motion. The bull grunts as it lands, moos on some bucks and when it throws you,
+and snorts with its steam. The moos are a real cow with a little robot in it, made by
+`assets/audio/make_bull_audio.py` from CC0 recordings (`assets/audio/recordings/SOURCES.md`). Sounds play
 once they have ids in `src/shared/Chase/SoundIds.luau`.
 
 **If the bull stands still in the Roblox app** but bucks in Studio, its clips aren't uploaded yet: run
@@ -56,6 +58,15 @@ Each player sees the course they own, and nobody else's: `RaceLook.luau` hides t
 you upgrade, the change runs round the track from the start line while the camera flies over. Names,
 colours and ground are in `src/shared/Training/RaceThemes.luau`.
 
+## The ring round the bulls
+
+One fence goes round all three bulls, and the arch is the only way in. At the back are two bucking
+chutes with a deck you can climb, and an announcer's booth; a small stand is on each side. The ride
+camera stays inside the fence, so nothing comes between it and the rider. `TrainingLayout.ring()`
+says where each piece goes and `src/server/World/BullRing.luau` builds it. A world baked
+before the ring gets it at server start, and `Training.clearBlades` paints its dirt floor then too.
+Players bump into invisible boxes, not the models; if you change a model's size, change `SOLID` in `BullRing.luau`.
+
 No grass blades grow under the race course or the bull yard, because they would stick up through an
 upgraded course's ground and the bulls' mats. `Training.clearBlades` turns the Grass there into
 LeafyGrass (same colour, no blades) at every server start, so an older bake doesn't need redoing.
@@ -68,9 +79,17 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 **Go again** on the result card starts the next round at once.
 
-Auto and Leave are big buttons at the bottom of the screen for the whole visit. Auto starts the next round by
-itself when one ends. It never plays: you still have to press the buttons. Walking away between two
-rounds, or Leave, stops it. It can be switched on and off in the middle of a round.
+Auto and Leave are big buttons at the bottom of the screen for the whole visit. Auto never plays: you still have
+to press the buttons. When a round ends it runs straight into the next one, with no countdown, card or
+pause, until you turn it off or press Leave.
+
+There is no wait because the server hands out the seed of the following round (`next`) when a round
+begins. The game calls `Link.again`, which swaps `link.sim` for the next round at once and sends the
+result of the last one behind the player's back. The server starts its copy from the moment the last
+round ended. Rules can have a `carryOn(old, seed, tier)` that starts the next round from how the last
+one ended: the racer keeps their lane and speed. The race also puts up the next race's obstacles early.
+The bull keeps bucking, a rider who was thrown off is back in the saddle in half a second, and the first
+arrow comes within a second. Other players' screens know such a ride by the station's `RideAgain`.
 
 ## How a round is checked
 
@@ -90,6 +109,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | what | where |
 |---|---|
 | grounds, arches, prompts | `src/server/World/Training.luau` |
+| the ring round the bulls | `src/server/World/BullRing.luau`; `assets/blender/bull_ring.py` writes `assets/World1/W1Pack_BullRing.glb` |
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |

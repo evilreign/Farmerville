@@ -1,6 +1,6 @@
 """Real tufts of fur: small locks of hair standing off an animal's body, so its outline is furry and not flat.
 
-Each tuft is a wedge of four triangles rooted in the body mesh. It takes its colour from the texture of the skin
+Each tuft is a wedge of four triangles (or, for short coats, a folded blade of two) rooted in the body mesh. It takes its colour from the texture of the skin
 under its root, its bone weights from the root too, and most of its normal from the body, so it reads as part of
 the coat. Use it after the texture is painted:
 
@@ -55,16 +55,17 @@ def spread(me, body, count, sites, rng, gap):
 	return dict(P=P[i], N=N[i], tri=tris[pick[i]], loop=loops[pick[i]], bary=bary[i], length=length[i], lie=lie[i])
 
 
-def grow(me, body, count, sites, seed=3, gap=0.42, width=0.36, lift=0.3, soft=0.6):
+def grow(me, body, count, sites, seed=3, gap=0.42, width=0.36, lift=0.3, soft=0.6, stray=0.22, blade=False):
 	"""me with `count` tufts on it. body: which vertices may carry one. width and lift are shares of the length;
-	soft: how much of a tuft's normal comes from the body under it."""
+	soft: how much of a tuft's normal comes from the body under it. stray: how untidily the hairs lie. blade: a lock
+	of two triangles, pointed at both ends and folded along its spine, for short hair that lies close to the body."""
 	rng = np.random.default_rng(seed)
 	S = spread(me, body, count, sites, rng, gap)
 	n = len(S["P"])
 	co = np.array([v.co[:] for v in me.vertices])
 	uvd = me.uv_layers.active.data
 	P, N, L = S["P"], S["N"], S["length"][:, None] * rng.uniform(0.75, 1.25, (n, 1))
-	T = S["lie"] + rng.normal(0, 0.22, (n, 3))  # hairs never lie quite the same way
+	T = S["lie"] + rng.normal(0, stray, (n, 3))  # hairs never lie quite the same way
 	T = _unit(T - (T * N).sum(1, keepdims=True) * N)
 	B = np.cross(N, T)
 	w = width * L * rng.uniform(0.8, 1.2, (n, 1))
@@ -72,6 +73,8 @@ def grow(me, body, count, sites, seed=3, gap=0.42, width=0.36, lift=0.3, soft=0.
 	left, right = P - B * w * 0.5 - N * 0.012, P + B * w * 0.5 - N * 0.012
 	ridge = P + T * L * 0.4 + N * (up * 0.75 + 0.01)
 	tip = P + T * L + N * up * 0.8 + B * w * rng.uniform(-0.35, 0.35, (n, 1))
+	if blade:
+		left, right, ridge = left + T * L * 0.38, right + T * L * 0.38, P - N * 0.01
 	V = np.stack([left, right, ridge, tip], 1)
 	V[..., 2] = np.maximum(V[..., 2], 0.01)
 	# Where each vertex takes its colour: over its own spot, but no further than the triangle the tuft stands on.
@@ -95,15 +98,15 @@ def grow(me, body, count, sites, seed=3, gap=0.42, width=0.36, lift=0.3, soft=0.
 	uvs = [tuple(uvd[l].uv) for p in me.polygons for l in p.loop_indices]
 	normals = [tuple(me.vertices[i].normal) for p in polys for i in p]
 	base = len(co)
-	face = ((1, 0, 2), (3, 1, 2), (0, 3, 2), (3, 0, 1))
+	face = ((2, 3, 1), (2, 0, 3)) if blade else ((1, 0, 2), (3, 1, 2), (0, 3, 2), (3, 0, 1))
 	for i in range(n):
 		for f in face:
 			a, b, c = V[i, f[0]], V[i, f[1]], V[i, f[2]]
 			own = _unit(np.cross(b - a, c - a))
 			polys.append(tuple(base + 4 * i + j for j in f))
 			uvs += [tuple(UV[i, j]) for j in f]
-			under = 0.35 if f == face[3] else 1.0
-			normals += [tuple(_unit(own * (1 - soft) + N[i] * soft * under))] * 3
+			share = 0.35 if f == (3, 0, 1) else 1.0
+			normals += [tuple(_unit(own * (1 - soft) + N[i] * soft * share))] * 3
 	new = bpy.data.meshes.new(me.name)
 	new.from_pydata(np.concatenate([co, V.reshape(-1, 3)]).tolist(), [], polys)
 	layer = new.uv_layers.new(name=me.uv_layers.active.name)

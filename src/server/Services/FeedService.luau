@@ -18,7 +18,7 @@
 -- for the bags (Shared/Config/Feed.luau). The client goes by these attributes:
 --   trough model  Feed, FeedCapacity, FeedMix, TroughActive
 --   Player        FeedBag (id, nil without one), FeedLeft,
---                 FeedAction "Tear" or "Pour" while it happens (client/FeedBag.luau)
+--                 FeedAction "Tear", "Pour" or "PourHigh" while it happens (client/FeedBag.luau)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -48,6 +48,7 @@ type Hold = {
 	duration: number,
 	ripAt: number?, -- a sealed bag is opened then
 	pourAt: number,
+	pour: string, -- the FeedAction for it: tall troughs need the bag held higher
 }
 local holds: { [any]: Hold } = {}
 
@@ -166,7 +167,7 @@ local function bringBag(player: any, data: any, bag: Feed.Bag): Tool?
 	if not tool or tool:GetAttribute("FV_FeedBag") ~= bag.id then
 		putAway(player)
 		local root = character:FindFirstChild("HumanoidRootPart")
-		local scale = if root then root.Size.Y / 2 else 1 -- a tall avatar gets a bag to match
+		local scale = if root then Feed.bagScale(root.Size) else 1
 		tool = FeedBag.tool(bag, data.feedOpen[bag.id] ~= nil, scale)
 		FeedBag.fit(tool, character, scale)
 		tool.Parent = backpack
@@ -342,7 +343,7 @@ local function advance(player: any, hold: Hold, dt: number)
 		running = pour(player, data, hold, seconds)
 	end
 	if now >= hold.pourAt - Feed.TILT_SECONDS then
-		setAction(player, "Pour")
+		setAction(player, hold.pour)
 	end
 	local tool = findTool(player)
 	if tool then
@@ -369,7 +370,13 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 	if not bag or not bringBag(player, data, bag) then
 		return
 	end
+	local _, _, info = troughOf(player, uid)
+	local root = player.Character:FindFirstChild("HumanoidRootPart")
+	if not info or not root then
+		return
+	end
 	local sealed = data.feedOpen[bag.id] == nil
+	local pourAction = Feed.pourAt(info, root.Size)
 	holds[player] = {
 		uid = uid,
 		prompt = prompt,
@@ -378,8 +385,9 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 		duration = prompt.HoldDuration,
 		ripAt = if sealed then Feed.RIP_AT else nil,
 		pourAt = pourStart(data, bag),
+		pour = pourAction,
 	}
-	setAction(player, if sealed then "Tear" else "Pour")
+	setAction(player, if sealed then "Tear" else pourAction)
 end
 
 -- completed: the prompt's ring filled up, so top up what the last frames missed.

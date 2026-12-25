@@ -59,6 +59,7 @@ return {
 	Garden_Shed_Idle = 0,
 	Garden_Maple_Idle = 0,
 	Garden_Spirit_Idle = 0,
+	Feed_PourHigh = 0,
 	Bull_Idle = 101819473225088,
 	Bull_Eyes = 134088843625778,
 	Bull_Ride = 81964786338652,

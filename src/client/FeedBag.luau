@@ -7,6 +7,7 @@
 -- attribute FeedAction. Each client plays the clips for its own character only,
 -- because that replicates through the Animator.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,15 +17,15 @@ local AnimationLibrary = require(script.Parent.Chase.AnimationLibrary)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Feed = require(Shared.Config.Feed)
+local Assets = require(Shared.Util.Assets)
 
 local FeedBag = {}
 
 local FADE = 0.2
-local STAND_OFF = 2.3 -- studs from the trough's edge, so the bag's mouth is over it
 local MAX_STEP = 7
 local STEP_SECONDS = 0.3
 
-local CLIPS = { Hold = "Feed_Hold", Tear = "Feed_Tear", Pour = "Feed_Pour" }
+local CLIPS = { Hold = "Feed_Hold", Tear = "Feed_Tear", Pour = "Feed_Pour", PourHigh = "Feed_PourHigh" }
 
 local function watchCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -55,6 +56,7 @@ local function watchCharacter(player: Player, character: Model)
 		set("Hold", holding)
 		set("Tear", holding and action == "Tear")
 		set("Pour", holding and action == "Pour")
+		set("PourHigh", holding and action == "PourHigh")
 	end
 	character.ChildAdded:Connect(update)
 	character.ChildRemoved:Connect(update)
@@ -91,8 +93,7 @@ local function stepUp(character: Model, trough: Model)
 		out = Vector3.new(0, 0, if here.Z < 0 then -1 else 1)
 		edge = Vector3.new(math.clamp(here.X, -halfX + 1.2, halfX - 1.2), here.Y, out.Z * halfZ)
 	end
-	local scale = root.Size.Y / 2
-	local spot = pivot:PointToWorldSpace(edge + out * STAND_OFF * scale)
+	local spot = pivot:PointToWorldSpace(edge + out * Feed.standOff(info, root.Size, out.X ~= 0))
 	spot = Vector3.new(spot.X, root.Position.Y, spot.Z)
 	local facing = -pivot:VectorToWorldSpace(out)
 
@@ -116,6 +117,10 @@ local function stepUp(character: Model, trough: Model)
 end
 
 function FeedBag.start(player: Player)
+	-- Otherwise a bag is plain grey until its picture has loaded.
+	task.spawn(function()
+		ContentProvider:PreloadAsync(Assets.list("Feed"))
+	end)
 	player.CharacterAdded:Connect(function(character)
 		watchCharacter(player, character)
 	end)

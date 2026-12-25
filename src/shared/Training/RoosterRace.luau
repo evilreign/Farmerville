@@ -83,6 +83,7 @@ export type Event = { kind: string, obstacle: Obstacle? }
 export type Sim = typeof(setmetatable(
 	{} :: {
 		tier: Tier,
+		seed: number,
 		tick: number,
 		s: number,
 		v: number,
@@ -91,6 +92,7 @@ export type Sim = typeof(setmetatable(
 		jump: number, -- steps into a jump, 0 = on the ground
 		boost: number,
 		safe: number,
+		rolling: boolean, -- it follows another race on auto: nobody starts from a standstill
 		rooster: number,
 		roosterDone: number?, -- the step it crossed the line
 		obstacles: { Obstacle },
@@ -188,6 +190,7 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 	local tier = RoosterRace.TIERS[tierIndex]
 	return setmetatable({
 		tier = tier,
+		seed = seed,
 		tick = 0,
 		s = 0,
 		v = tier.speed * 0.4,
@@ -196,6 +199,7 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 		jump = 0,
 		boost = 0,
 		safe = 0,
+		rolling = false,
 		rooster = 0,
 		roosterDone = nil :: number?,
 		obstacles = obstacles,
@@ -214,6 +218,16 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 		done = false,
 		won = false,
 	}, RoosterRace) :: any
+end
+
+-- Auto: the next race, run straight on from the finish line of the last one.
+function RoosterRace.carryOn(old: Sim, seed: number, tierIndex: number): Sim
+	local sim = RoosterRace.new(seed, tierIndex)
+	sim.rolling = true
+	sim.s = math.max(0, old.s - RoosterRace.DISTANCE)
+	sim.v, sim.boost, sim.jump, sim.safe = old.v, old.boost, old.jump, old.safe
+	sim.lane, sim.lanePos = old.lane, old.lanePos
+	return sim
 end
 
 local function meet(self: Sim, o: Obstacle)
@@ -296,7 +310,7 @@ function RoosterRace.step(self: Sim, action: number?)
 
 	-- The rooster: quick off the line, then steady.
 	if not self.roosterDone then
-		self.rooster += self.tier.speed * self.tier.rooster * (if self.tick < 30 then 0.5 + self.tick / 60 else 1) * TICK
+		self.rooster += self.tier.speed * self.tier.rooster * (if self.tick < 30 and not self.rolling then 0.5 + self.tick / 60 else 1) * TICK
 		if self.rooster >= RoosterRace.DISTANCE then
 			self.roosterDone = self.tick
 		end

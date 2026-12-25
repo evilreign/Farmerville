@@ -47,7 +47,7 @@ local NOSTRILS = { Vector3.new(-0.27, 3.98, -5), Vector3.new(0.27, 3.98, -5) }
 local STACKS = { Vector3.new(-0.88, 6.25, -1), Vector3.new(0.88, 6.25, -1) }
 
 BullRig.BUCK_HIT = 0.5 -- seconds into a buck clip that it lands
--- By BullRide's LEFT, RIGHT, FORWARD, BACK. The camera looks the bull in the face, so
+-- By the way BullRide's bull bucks: LEFT, RIGHT, UP, DOWN. The camera looks the bull in the face, so
 -- left on the screen is the bull's own right.
 local BUCK_CLIPS = { "Bull_BuckRight", "Bull_BuckLeft", "Bull_BuckUp", "Bull_BuckDown" }
 BullRig.WHIP_CLIPS = { "Ride_WhipRight", "Ride_WhipLeft", "Ride_WhipUp", "Ride_WhipDown" }
@@ -55,7 +55,7 @@ local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35
 local HEARD = 110 -- studs
-local BELLOWS = 0.3 -- of the bucks come with a short bellow
+local MOOS = 0.3 -- of the bucks come with a short moo
 local FENCE_DROP = 4.5
 local rng = Random.new()
 
@@ -335,7 +335,8 @@ function BullRig.stop(self: Rig, name: string, fade: number?)
 	end
 end
 
--- The sounds are uploaded ones (Shared/Chase/SoundIds). A bigger bull has a deeper voice.
+-- The sounds are uploaded ones (Shared/Chase/SoundIds). A bigger bull has a
+-- slightly deeper voice: much further from 1 and it stops sounding like a cow.
 local function soundOf(self: Rig, name: string): Sound?
 	local have = self.sounds[name]
 	if have then
@@ -350,7 +351,7 @@ local function soundOf(self: Rig, name: string): Sound?
 	sound.SoundId = "rbxassetid://" .. id
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance, sound.RollOffMaxDistance = 14, HEARD
-	sound.Parent = if name == "BullMachine" then self.carriers.BullTurn else self.carriers.BullHead
+	sound.Parent = if name == "BullMotor" then self.carriers.BullTurn else self.carriers.BullHead
 	self.sounds[name] = sound
 	return sound
 end
@@ -359,14 +360,14 @@ function BullRig.sound(self: Rig, name: string, volume: number, pitch: number?)
 	local sound = soundOf(self, name)
 	if sound then
 		sound.Volume = volume
-		sound.PlaybackSpeed = (1.1 - 0.03 * self.tier) * (pitch or 1) * rng:NextNumber(0.95, 1.05)
+		sound.PlaybackSpeed = (1.06 - 0.015 * self.tier) * (pitch or 1) * rng:NextNumber(0.95, 1.05)
 		sound.TimePosition = 0
 		sound:Play()
 	end
 end
 
 local function machine(self: Rig, on: boolean)
-	local sound = soundOf(self, "BullMachine")
+	local sound = soundOf(self, "BullMotor")
 	if not sound then
 		return
 	end
@@ -463,7 +464,7 @@ function BullRig.change(self: Rig, tier: number)
 		self.cloud.Enabled = false
 	end)
 	at(CHANGE.roar, function()
-		self:sound("BullBellowA", 1, 0.92)
+		self:sound("BullMooLong", 1, 0.92)
 		self:steam(30)
 		self.sparks:Emit(60)
 		local light = self.eyeLight
@@ -618,8 +619,8 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 					return -- bucked off meanwhile
 				end
 				self:sound("BullGrunt", 0.55)
-				if rng:NextNumber() < BELLOWS then
-					self:sound("BullBellowB", 0.75)
+				if rng:NextNumber() < MOOS then
+					self:sound("BullMooShort", 0.75)
 					self:steam(8)
 				end
 				if onHit then

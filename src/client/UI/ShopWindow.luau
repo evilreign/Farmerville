@@ -213,13 +213,19 @@ function ShopWindow.rarityOdds(crate: Catalog.Crate): { { rarity: string, chance
 	return out
 end
 
-local CRATE_CARD = Vector2.new(244, 474)
+local CRATE_CARD = Vector2.new(248, 471)
+local CRATE_CARD_SHORT = Vector2.new(248, 351) -- a smaller picture, no description
 local PRIZE_CARD = Vector2.new(184, 232)
 
+local function crateCardSize(win): Vector2
+	return if win.short then CRATE_CARD_SHORT else CRATE_CARD
+end
+
 local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent: Instance, look: () -> ())
+	local size = crateCardSize(win)
 	local holder, body = C.panel({
 		Name = "Crate_" .. crate.id,
-		Size = UDim2.fromOffset(CRATE_CARD.X, CRATE_CARD.Y),
+		Size = UDim2.fromOffset(size.X, size.Y),
 		style = "paper",
 		radius = 10,
 		shadowStrength = 0.8,
@@ -229,7 +235,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	Theme.padding(body, 8)
 	Theme.list(body, Enum.FillDirection.Vertical, 5, Enum.HorizontalAlignment.Center)
 
-	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, if win.short then 74 else 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	C.shelf(area, crate.color)
 	Viewport.create(area, function()
 		return Models.buildCrate(crate.id)
@@ -258,6 +264,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		TextColor3 = Colors.woodTextDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		Visible = not win.short,
 		Size = UDim2.new(1, 0, 0, 40),
 		LayoutOrder = 3,
 		Parent = body,
@@ -265,7 +272,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 
 	local oddsBox = C.frame({
 		Name = "Odds",
-		Size = UDim2.new(1, 0, 0, 160),
+		Size = UDim2.new(1, 0, 0, if win.short then 140 else 160),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Colors.paperInset,
 		LayoutOrder = 4,
@@ -276,6 +283,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	Theme.list(oddsBox, Enum.FillDirection.Vertical, 2)
 	C.label({
 		Text = "DROP CHANCES",
+		Visible = not win.short,
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 14,
 		TextColor3 = Colors.woodTextDim,
@@ -458,9 +466,10 @@ local function insidePage(win, crate: Catalog.Crate, back: () -> ()): Frame
 end
 
 local function cratesPage(win, page: Frame)
+	local headerHeight = if win.short then 38 else 50
 	local header = C.frame({
 		Name = "RotationHeader",
-		Size = UDim2.new(1, 0, 0, 50),
+		Size = UDim2.new(1, 0, 0, headerHeight),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Colors.woodEdge,
 		Parent = page,
@@ -495,7 +504,7 @@ local function cratesPage(win, page: Frame)
 		Parent = timerPill,
 	})
 
-	local g = grid(page, CRATE_CARD, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
+	local g = grid(page, crateCardSize(win), { Position = UDim2.fromOffset(0, headerHeight + 8), Size = UDim2.new(1, 0, 1, -headerHeight - 8) })
 	local empty = C.label({
 		Name = "Empty",
 		Text = "Diana is restocking the shelves...",

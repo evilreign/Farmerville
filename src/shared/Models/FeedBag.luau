@@ -26,6 +26,9 @@ local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 local STRIP_IN_HAND = CFrame.new(-0.7, -0.3, 0)
 local MOUTH = Vector3.new(0, 2.1, 0.23) -- the lip on the label side
 local PILE_HEIGHT = 0.8
+-- Studs the heap stays off each wall where they are thinner than the heap's corners
+-- or the ribs allow; otherwise it reaches into the walls.
+local PILE_INSET = { FeedTrough_Plastic = 0.075, FeedTrough_Aluminum = 0.04 } :: { [string]: number }
 
 function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	local size = scale or 1
@@ -79,7 +82,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 		grain.Size = NumberSequence.new(0.32 * size, 0.24 * size)
 		grain.Transparency = NumberSequence.new(0)
 		grain.Rate = 160 / #bag.colors
-		grain.Lifetime = NumberRange.new(0.32, 0.42)
+		grain.Lifetime = NumberRange.new(0.4, 0.5)
 		grain.Speed = NumberRange.new(2.5, 4)
 		grain.SpreadAngle = Vector2.new(9, 9)
 		grain.Acceleration = Vector3.new(0, -26, 0)
@@ -168,7 +171,7 @@ function FeedBag.showPile(model: Model, trough: Water.Trough, mix: Feed.Mix?)
 	local basin = trough.basin
 	local shown = pile or buildPile(bag, basin.round == true)
 	local f = math.clamp(Feed.total(mix) / trough.capacity, 0, 1)
-	local size = basin.floor:Lerp(basin.full, f)
+	local size = basin.floor:Lerp(basin.full, f) - Vector2.one * 2 * (PILE_INSET[trough.asset] or 0)
 	local height = PILE_HEIGHT * (0.5 + 0.5 * f)
 	-- The heap's edge is 3/8 of its height: that meets the brim when full.
 	local bottom = basin.floorY + (basin.fullY - basin.floorY - PILE_HEIGHT * 0.375) * f

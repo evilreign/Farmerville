@@ -36,10 +36,12 @@ kind comes out. Packing up a trough puts its feed back into bags.
 
 ## Animations
 
-`Feed_Hold`, `Feed_Tear` and `Feed_Pour` are ordinary clips in `src/shared/Clips/Feed.luau`,
+`Feed_Hold`, `Feed_Tear`, `Feed_Pour` and `Feed_PourHigh` (held at eye level, for the concrete,
+gilded and marble troughs) are ordinary clips in `src/shared/Clips/Feed.luau`,
 written by `assets/animation/feed_r15.py` (previews in `assets/previews/feed_*.png`). They move
 only the upper body, so walking works with a bag. Changing how the bag is held changes
-`IN_HAND`, which the script prints: copy it to `src/shared/Models/FeedBag.luau`. The published game
+`IN_HAND`, which the script prints: copy it to `src/shared/Models/FeedBag.luau`. The brim each
+pour clears and its reach go in `Feed.POURS`. The published game
 plays them only after `tools/upload_clips_and_sounds.ps1` has filled in their ids.
 
 ## Models

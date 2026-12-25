@@ -665,7 +665,7 @@ end
 -- The space the animals in a pen take up, in the barn on one of its floors.
 local function spaceUsed(player: any, key: string, up: boolean?): number
 	local used = 0
-	for _, a in farms[player] do
+	for _, a in farms[player] or {} do
 		if a.alive and (up == nil or a.up == up) then
 			local p = positionOf(a)
 			local pen = PlotService.penAt(player, p.X, p.Y)
@@ -675,6 +675,39 @@ local function spaceUsed(player: any, key: string, up: boolean?): number
 		end
 	end
 	return used
+end
+
+-- What the sign on a fence shows: the pen's space and how much of it is used.
+local function getEnclosure(_player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	if not uid then
+		return Net.fail("Bad request.")
+	end
+	local result, owner, key = PlotService.getEnclosure(uid)
+	if not result then
+		return Net.fail("That isn't a fence.")
+	end
+	result.used = if owner and key then spaceUsed(owner, key) else 0
+	return result
+end
+
+-- The same for the barn on any plot. Each floor has its own space.
+local function getBarn(_player: any, payload: any): any
+	for owner in farms do
+		local plot = plotOf(owner)
+		local here = plot and plot.info.id == payload.plotId and barnOf(plot)
+		if here then
+			return {
+				ok = true,
+				noStateChange = true,
+				tier = here.tier.tier,
+				floorUnits = Progression.areaToUnits(BarnPen.floorArea(here.tier)),
+				groundUsed = spaceUsed(owner, BarnPen.KEY, false),
+				loftUsed = spaceUsed(owner, BarnPen.KEY, true),
+			}
+		end
+	end
+	return Net.fail("Nobody is using that barn.")
 end
 
 -- Why an animal can't stand at a plot-local spot: the whole sentence, and a few
@@ -1062,6 +1095,8 @@ function FarmAnimalService.start()
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
 	Net.register("CollectGood", collect)
+	Net.register("GetEnclosure", getEnclosure)
+	Net.register("GetBarn", getBarn)
 	task.spawn(clockLoop)
 end
 

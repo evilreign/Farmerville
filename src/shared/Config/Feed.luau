@@ -110,6 +110,34 @@ Feed.TEAR_SECONDS = 1.4 -- the length of the Feed_Tear clip
 Feed.RIP_AT = 0.78 -- when the strip comes off in it
 Feed.TILT_SECONDS = 0.35 -- from tipping the bag to the first grain
 
+-- The two ways to pour, for an avatar of the usual size: the highest brim the bag
+-- clears, and how far ahead of the player its mouth is (both printed by
+-- assets/animation/feed_r15.py). The names are the clips' without "Feed_".
+Feed.POURS = {
+	Pour = { brim = 2.7, reach = 2.6 },
+	PourHigh = { brim = 3.85, reach = 2.45 },
+}
+local MOUTH_BEYOND_HANDS = 1.1
+
+-- How big a bag suits this avatar, by its HumanoidRootPart (2 x 2 x 1 usually). A
+-- tall, slim one gets a bag that fits between its arms.
+function Feed.bagScale(rootSize: Vector3): number
+	return math.min(rootSize.X, rootSize.Y) / 2
+end
+
+function Feed.pourAt(trough: Water.Trough, rootSize: Vector3): "Pour" | "PourHigh"
+	return if trough.size.Y <= Feed.POURS.Pour.brim * rootSize.Y / 2 then "Pour" else "PourHigh"
+end
+
+-- How far from the trough's edge to stand, so that the feed falls just inside the
+-- wall. `atEnd`: at one of its short sides.
+function Feed.standOff(trough: Water.Trough, rootSize: Vector3, atEnd: boolean): number
+	local tall = rootSize.Y / 2
+	local reach = Feed.POURS[Feed.pourAt(trough, rootSize)].reach * tall - MOUTH_BEYOND_HANDS * (tall - Feed.bagScale(rootSize))
+	local wall = (if atEnd then trough.size.X - trough.basin.full.X else trough.size.Z - trough.basin.full.Y) / 2
+	return math.max(reach - wall - 0.35, 0.9)
+end
+
 -------------------------------------------------------------------------------
 -- What lies in a trough: units of each feed, by bag id
 -------------------------------------------------------------------------------
