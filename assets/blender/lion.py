@@ -150,7 +150,7 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 	VARIANTS = ["Golden", "White", "Dark", "Red"]
 	K = 1.38
 	MANE = True
-	WIDE = 0.65
+	WIDE = 1.1
 	TEX_RES = 1024
 	earless = False  # while the body is meshed: the ears are added by hand
 	EAR = np.array((0.5, 2.24, 3.47))  # the right ear, head units: his stand out of the mane
@@ -173,7 +173,7 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		self.LO, self.HI = (-1.35 * k, -4.6 * k, -0.06), (1.35 * k, 3.7 * k, 4.6 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = 2.76 * k, 0.45 * k
 		self.EYE = dict(r=0.073 * k, sink=0.66, origin=tuple(k * v for v in from_head((0.18, 2.2, 3.06))), aim=(0.1, 1, 0), gaze=(0.31, 0.95, -0.03))
-		self.LID = dict(open=21, low=-52, close=25, low_close=14, angry=5)
+		self.LID = dict(open=21, low=-52, close=15, low_close=24, angry=5)  # the squint leaves the middle of the pupil in view
 		self.NECK = dict(at=(0, 1.62 * k, 2.74 * k), axis=(0, 0.87, 0.5), reach=1.6 * k)
 		self.HEAD_LOOK = (0, -0.25 * k, -0.15 * k, (1.9 if self.MANE else 1.6) * k)
 		super(BigCat, self).__init__(voxel_scale)  # BigCat's own set-up is replaced by the lines above
@@ -978,7 +978,7 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Chest"] = (Ry(1.6 * shake) @ Rx(q((0, 0), (6, 4), (10, 5), (14, -5), (18, -8), (23, 5), (30, 5), (36, 0))), v(0, 0.05 * roar, 0))
 			b["Neck"] = (Rz(2 * shake) @ Rx(q((0, 0), (4, 14), (8, 10), (13, 2), (17, -16), (22, -5), (29, -7), (36, 0))), v(0, 0.14 * roar, 0.02 * roar))
 			b["Head"] = (Rz(3 * shake) @ Ry(5 * roar * math.sin(TAU * f / 4.5 + 0.8)) @ Rx(q((0, 0), (4, -10), (9, 2), (14, 4), (17, -4), (22, 19), (29, 17), (33, 3), (36, 0))), v(0, 0.08 * roar, 0))
-			b["Jaw"] = (Rx(q((0, 0), (5, -4), (11, -14), (16, -8), (21, -42), (25, -39), (29, -42), (33, -10), (36, 0))), None)
+			b["Jaw"] = (Rx(q((0, 0), (5, -2), (11, -7), (16, -4), (21, -20), (25, -18.5), (29, -20), (33, -5), (36, 0))), None)
 			ears(Rx(q((0, 0), (3, 30), (8, 42), (15, 20), (22, 40), (30, 34), (36, 0))))
 			puff = q((0, 0), (5, 6), (11, 30), (17, 12), (23, 26), (30, 18), (36, 0))
 			tail(Rx(-1.2 * puff), Rx(-0.8 * puff), Rx(-0.3 * puff) @ Rz(8 * shake), Rx(0.4 * puff) @ Rz(16 * shake))
@@ -992,7 +992,7 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Chest"] = (Rz(-0.9 * tw) @ Ry(8 * s(1, 0.15)) @ Rx(up * 0.14), None)
 			b["Neck"] = (Rz(16 * s(1, 0.35)) @ Rx(-20 + 16 * pull), None)
 			b["Head"] = (Rz(15 * s(1, 0.25)) @ Ry(-13 * s(1, 0.25)) @ Rx(-8 + 15 * s(2, -0.07)), None)
-			b["Jaw"] = (Rx(-20 - 12 * pull), None)
+			b["Jaw"] = (Rx(-9 - 6 * pull), None)
 			ears(Rx(44 + 8 * s(2)))
 			tail(Rz(18 * s(2)) @ Rx(-12), Rz(20 * s(2, -0.12)), Rz(24 * s(2, -0.24)), Rz(30 * s(2, -0.36)))
 		elif clip == "Exhausted":
@@ -1004,7 +1004,7 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Chest"] = (Ry(-1 * sway) @ Rx(-4 + 1.6 * br), v(0, 0, -0.12 + 0.034 * br))
 			b["Neck"] = (Rz(4 * s(1, -0.07)) @ Rx(-38 + 3.5 * s(4, -0.12)), None)
 			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(20 + 3.5 * s(4, -0.2)), None)
-			b["Jaw"] = (Rx(-26 - 6 * s(4, -0.1)), None)
+			b["Jaw"] = (Rx(-9 - 3 * s(4, -0.1)), None)
 			ears(Rx(20 + 3 * br) @ Ry(-16), Rx(20 + 3 * br) @ Ry(16))
 			tail(Rx(12 + 1.5 * sway), Rx(3), Rz(4 * sway) @ Rx(-4), Rz(6 * s(1, -0.1)) @ Rx(-10))
 		return b
