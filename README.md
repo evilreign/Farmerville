@@ -56,6 +56,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
+| Food trough, hold **E** | Tear a bag of feed open and pour it in |
 | Click any fence | Pop-up with the pen's size in units |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds). Also works in build mode, unless **E** is turning an item |
 | In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
@@ -74,9 +75,10 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Pen gates** (`src/shared/PenGates.luau`): every closed pen gets a gate of the same type as its fence, free. The server picks a long section in the middle of a straight side, facing the front of the farm and clear of other things. Animals never walk through a gate, open or not.
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units.
-- **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), six water troughs, Golden Grain Food Co. (feeders now; food arrives with the animals) and Dusty's Training Gear. Diana also sells paths, hedges, walls and trees.
+- **Shops** (`src/shared/Config/Shops.luau`): decorations (rotating stock every 30 minutes plus 7 themed crates), fencing (6 tiers), six water troughs, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear. Diana also sells paths, hedges, walls and trees.
 - **Upgrades** (`docs/UPGRADES.md`): the Upgrade Farm button sells farm size, barn tiers, buckets and pasture, and does the rebirth. Dusty's stall in the market sells lassos and boots that make training faster.
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
+- **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.

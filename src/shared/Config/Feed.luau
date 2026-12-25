@@ -1,0 +1,216 @@
+--!strict
+-- The food system's numbers: food troughs, bags of animal feed, and which animal
+-- eats what. FeedService runs the rules (docs/FEED.md); the meshes come from Blender.
+
+local Animals = require(script.Parent.Parent.Animals)
+local Rarity = require(script.Parent.Rarity)
+local Water = require(script.Parent.Water)
+
+local Feed = {}
+
+-- Food troughs match the water troughs in size, basin, capacity and price.
+Feed.TROUGHS = {} :: { Water.Trough }
+Feed.TROUGHS_BY_ID = {} :: { [string]: Water.Trough }
+local NAMES = {
+	trough_plastic = "Plastic Food Trough",
+	trough_wooden = "Wooden Food Trough",
+	trough_aluminum = "Aluminum Food Trough",
+	trough_concrete = "Concrete Food Trough",
+	trough_gilded = "Gilded Wooden Food Trough",
+	trough_marble = "Marble Food Trough",
+}
+for _, water in Water.TROUGHS do
+	local trough = table.clone(water)
+	trough.id = "feed" .. water.id
+	trough.name = NAMES[water.id]
+	trough.asset = "Feed" .. water.asset
+	table.insert(Feed.TROUGHS, trough)
+	Feed.TROUGHS_BY_ID[trough.id] = trough
+end
+
+-- What the feeders sold before turned into: the trough nearest in price, never a
+-- cheaper one. `size` is the old one's footprint, to see if the new one fits its place.
+Feed.REPLACED = {
+	feeder_pail = { id = "feedtrough_plastic", size = Vector2.new(3, 3) },
+	feeder_trough = { id = "feedtrough_plastic", size = Vector2.new(8, 3) },
+	feeder_hayrack = { id = "feedtrough_wooden", size = Vector2.new(8, 4) },
+	feeder_hopper = { id = "feedtrough_concrete", size = Vector2.new(6, 6) },
+	feeder_auto = { id = "feedtrough_gilded", size = Vector2.new(8, 8) },
+	feeder_banquet = { id = "feedtrough_marble", size = Vector2.new(14, 6) },
+} :: { [string]: { id: string, size: Vector2 } }
+
+-- Is there room for the new trough where the old feeder stood?
+function Feed.fitsOldSpot(oldId: string): boolean
+	local old = Feed.REPLACED[oldId]
+	local size = Feed.TROUGHS_BY_ID[old.id].size
+	return size.X <= old.size.X + 0.2 and size.Z <= old.size.Y + 0.2
+end
+
+-- Bags of feed, one per rarity. A bag feeds animals of its own tier and every
+-- tier below. `units` is what one bag holds.
+export type Bag = {
+	id: string,
+	tier: number, -- the rarity's order: 1 Common .. 6 Mythic
+	rarity: string,
+	name: string,
+	price: number,
+	units: number,
+	asset: string,
+	pile: string,
+	color: Color3, -- of the feed itself
+	description: string,
+}
+
+local bags = {
+	{ "food_common", "Basic Grain Mix", 100, 100, Color3.fromRGB(214, 176, 98), "Oats, corn and barley for farmyard animals." },
+	{ "food_uncommon", "Hearty Hay Mix", 600, 150, Color3.fromRGB(152, 168, 84), "Sweet meadow hay with clover." },
+	{ "food_rare", "Premium Pellets", 2500, 200, Color3.fromRGB(168, 112, 64), "Balanced pellets with minerals." },
+	{ "food_epic", "Gourmet Harvest Medley", 10000, 250, Color3.fromRGB(206, 110, 62), "Apples, carrots and honeyed grains." },
+	{ "food_legendary", "Golden Harvest Feast", 50000, 350, Color3.fromRGB(240, 190, 70), "Golden wheat and orchard fruit." },
+	{ "food_mythic", "Starfruit Ambrosia", 200000, 500, Color3.fromRGB(236, 120, 170), "Shimmering fruit from beyond the meadow." },
+} :: { { any } }
+
+Feed.BAGS = {} :: { Bag }
+Feed.BAGS_BY_ID = {} :: { [string]: Bag }
+for tier, b in bags do
+	local rarity = Rarity.LIST[tier].name
+	local bag: Bag = {
+		id = b[1],
+		tier = tier,
+		rarity = rarity,
+		name = b[2],
+		price = b[3],
+		units = b[4],
+		asset = "FeedBag_" .. rarity,
+		pile = "FeedPile_" .. rarity,
+		color = b[5],
+		description = b[6],
+	}
+	Feed.BAGS[tier] = bag
+	Feed.BAGS_BY_ID[bag.id] = bag
+end
+
+-- The plainest feed each species eats, by the zone it is caught in.
+local ZONE_TIERS = { 1, 2, 3, 4, 4, 5, 5, 6, 6 }
+local tierOf: { [string]: number } = {}
+for zone, list in Animals.ZONES do
+	for _, species in list do
+		tierOf[species] = ZONE_TIERS[zone]
+	end
+end
+
+function Feed.tierOfSpecies(species: string): number
+	return tierOf[species] or 1
+end
+
+Feed.TROUGH_REACH = Water.TROUGH_REACH
+Feed.POUR_SECONDS = 5 -- to empty a full bag
+Feed.TEAR_SECONDS = 1.4 -- the length of the Feed_Tear clip
+Feed.RIP_AT = 0.78 -- when the strip comes off in it
+Feed.TILT_SECONDS = 0.35 -- from tipping the bag to the first grain
+
+-------------------------------------------------------------------------------
+-- What lies in a trough: units of each feed, by bag id
+-------------------------------------------------------------------------------
+export type Mix = { [string]: number }
+
+function Feed.total(mix: Mix?): number
+	local sum = 0
+	for _, n in mix or {} :: Mix do
+		sum += n
+	end
+	return sum
+end
+
+-- How much of it an animal of this tier can eat.
+function Feed.edible(mix: Mix?, tier: number): number
+	local sum = 0
+	for id, n in mix or {} :: Mix do
+		if Feed.BAGS_BY_ID[id].tier >= tier then
+			sum += n
+		end
+	end
+	return sum
+end
+
+-- Takes up to `amount` that an animal of this tier can eat, the plainest feed
+-- first. Returns what it got.
+function Feed.take(mix: Mix, tier: number, amount: number): number
+	local got = 0
+	for i = tier, #Feed.BAGS do
+		local id = Feed.BAGS[i].id
+		local bite = math.min(mix[id] or 0, amount - got)
+		if bite > 0 then
+			got += bite
+			local left = (mix[id] or 0) - bite
+			mix[id] = if left > 1e-6 then left else nil
+		end
+	end
+	return got
+end
+
+-- The feed there is most of.
+function Feed.mostOf(mix: Mix?): Bag?
+	local best, most = nil, 0
+	for _, bag in Feed.BAGS do
+		local n = if mix then mix[bag.id] or 0 else 0
+		if n > most then
+			best, most = bag, n
+		end
+	end
+	return best
+end
+
+local function finite(v: any): boolean
+	return type(v) == "number" and v == v and math.abs(v) ~= math.huge
+end
+
+-- A saved mix without anything invalid, never more than `capacity` in all.
+function Feed.cleanMix(raw: any, capacity: number): Mix?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local out: Mix = {}
+	local room = capacity
+	for _, bag in Feed.BAGS do
+		local n = raw[bag.id]
+		if finite(n) and n > 0 and room > 0 then
+			out[bag.id] = math.min(n, room)
+			room -= out[bag.id]
+		end
+	end
+	return if next(out) then out else nil
+end
+
+-------------------------------------------------------------------------------
+-- A player's bags. data.inventory counts them, the opened one included, and
+-- data.feedOpen[id] is what is left in the opened one (nil: all still sewn shut).
+-------------------------------------------------------------------------------
+function Feed.cleanOpen(raw: any, inventory: { [string]: number }): Mix
+	local out: Mix = {}
+	if type(raw) == "table" then
+		for id, bag in Feed.BAGS_BY_ID do
+			local n = raw[id]
+			if finite(n) and n > 0 and n <= bag.units and (inventory[id] or 0) > 0 then
+				out[id] = n
+			end
+		end
+	end
+	return out
+end
+
+-- Puts loose feed back into bags, as when its trough is packed up.
+function Feed.giveBack(data: any, mix: Mix?)
+	for id, n in mix or {} :: Mix do
+		local size = Feed.BAGS_BY_ID[id].units
+		local count = data.inventory[id] or 0
+		local open = data.feedOpen[id]
+		local units = n + (if open then (count - 1) * size + open else count * size)
+		local bagsNow = math.ceil(units / size - 1e-6)
+		local rest = units - (bagsNow - 1) * size
+		data.inventory[id] = bagsNow
+		data.feedOpen[id] = if rest < size - 1e-6 then rest else nil
+	end
+end
+
+return Feed

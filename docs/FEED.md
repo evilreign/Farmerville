@@ -1,0 +1,68 @@
+# Food
+
+Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All numbers are in
+`src/shared/Config/Feed.luau`; the rules are in `src/server/Services/FeedService.luau`.
+
+## Troughs
+
+The same six as for water: same size, price and capacity (200 to 8,000). They only work inside
+a closed fence or in the barn. One trough can hold several kinds of feed at once.
+
+## Feed
+
+| Bag | Price | Holds | Feeds animals from |
+|---|---|---|---|
+| Common | 100 | 100 | Zone 1 |
+| Uncommon | 600 | 150 | Zones 1–2 |
+| Rare | 2,500 | 200 | Zones 1–3 |
+| Epic | 10,000 | 250 | Zones 1–5 |
+| Legendary | 50,000 | 350 | Zones 1–7 |
+| Mythic | 200,000 | 500 | every zone |
+
+An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
+that it can eat. With no food left its item grows at half speed. It never dies.
+
+## Pouring
+
+A bought bag goes straight into your arms. It can also be taken out with **Hold** in the
+inventory. Holding **E** at a trough:
+
+1. a new bag is torn open (1.4 s, the strip comes off at 0.78 s). Letting go before that
+   leaves the bag shut;
+2. the bag is tipped and pours. A full bag takes 5 seconds, and the trough fills as it runs.
+
+What is left in an opened bag is saved. An empty bag is thrown away and the next one of the same
+kind comes out. Packing up a trough puts its feed back into bags.
+
+## Animations
+
+`Feed_Hold`, `Feed_Tear` and `Feed_Pour` are ordinary clips in `src/shared/Clips/Feed.luau`,
+written by `assets/animation/feed_r15.py` (previews in `assets/previews/feed_*.png`). They move
+only the upper body, so walking works with a bag. Changing how the bag is held changes
+`IN_HAND`, which the script prints: copy it to `src/shared/Models/FeedBag.luau`. The published game
+plays them only after `tools/upload_clips_and_sounds.ps1` has filled in their ids.
+
+## Models
+
+From `assets/Feed`, sorted into `ReplicatedStorage.Assets.Feed`. Stand-ins built from parts are
+used until they are imported.
+
+- `FeedTrough_Plastic`, `_Wooden`, `_Aluminum`, `_Concrete`, `_Gilded`, `_Marble`
+- `FeedBag_Common` to `FeedBag_Mythic`, each with the parts `Bag`, `Top` (torn off) and `Feed`
+- `FeedPile_Common` to `FeedPile_Mythic`, the heap in a trough, with the parts `Square` and
+  `Round` (for the aluminum trough)
+
+## Saves from before
+
+Nothing owned is lost. Each old feeder becomes a food trough that costs at least as much:
+
+| Old | New |
+|---|---|
+| Feed Pail, Wooden Feed Trough | Plastic Food Trough |
+| Hay Rack | Wooden Food Trough |
+| Grain Hopper | Concrete Food Trough |
+| Automatic Feeder | Gilded Wooden Food Trough |
+| Golden Banquet Trough | Marble Food Trough |
+
+A placed one stays where it is if the new trough fits in its place, and otherwise goes to the
+inventory. Every animal starts with a full stomach the first time a save from before is loaded.

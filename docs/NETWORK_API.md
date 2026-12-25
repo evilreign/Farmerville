@@ -121,6 +121,15 @@ server (`WaterService`) moves the water while the owner holds E. Numbers are in
   `WaterService.drink(player, uid, amount)`.
 - Storing a trough throws away the water in it.
 
+### Food
+
+- Food troughs carry `Feed`, `FeedCapacity`, `FeedMix` ("Common 120 · Rare 40") and `TroughActive`.
+- The Player carries `FeedBag` (the id of the bag they have out, nil without one), `FeedLeft`,
+  and `FeedAction`, "Tear" or "Pour" while that happens.
+- Server code: `FeedService.hold(player, bagId)`, `FeedService.troughs(player)` and
+  `FeedService.eat(player, uid, tier, amount)`.
+- Storing a food trough puts its feed back into bags.
+
 ## Shops
 
 `TeleportToShop` reads `Workspace.Market.ShopSpots.<shopId>`: a BasePart (or Model) resting on
@@ -179,6 +188,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, and `class` (the animal's size) if it could have been a sized one |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
+| `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Water`, `Food`, `Grow` (seconds of

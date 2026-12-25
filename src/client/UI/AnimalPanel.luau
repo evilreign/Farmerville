@@ -19,6 +19,7 @@ local Harvest = require(script.Parent.Parent.Harvest)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Feed = require(Shared.Config.Feed)
 local Animals = require(Shared.Animals)
 
 local AnimalPanel = {}
@@ -156,6 +157,8 @@ function AnimalPanel.show(model: Model)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, 0, 0, -2)
 
+	local feed = Feed.BAGS[Feed.tierOfSpecies(AnimalInfo.speciesOf(variant))]
+	local feedText = feed.rarity .. " feed" .. (if feed.tier < #Feed.BAGS then " or better" else "")
 	local setFood = meter(body, "Hunger", Colors.gold, 2)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
@@ -247,8 +250,8 @@ function AnimalPanel.show(model: Model)
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
-		local dry = attr(model, "Water") <= 0
-		local left = (info.growSeconds - attr(model, "Grow")) / (if dry then AnimalInfo.DRY_GROWTH else 1) - since
+		local water, food = attr(model, "Water"), attr(model, "Food")
+		local left = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
 		bagButton.Visible = not loose
@@ -262,9 +265,13 @@ function AnimalPanel.show(model: Model)
 			status.Text = "Not fenced in: it can run away"
 			status.TextColor3 = Colors.coralDeep
 		end
-		if dry and not loose and info.product then
-			status.Text ..= "\nOut of water: its items grow at half speed"
+		if (water <= 0 or food <= 0) and not loose and info.product then
+			local out = if water > 0 then "food" elseif food > 0 then "water" else "food and water"
+			status.Text ..= "\nOut of " .. out .. ": its items grow at half speed"
 			status.TextColor3 = Colors.coralDeep
+		end
+		if not loose then
+			status.Text ..= "\nEats " .. feedText
 		end
 	end
 	refresh()

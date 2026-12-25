@@ -54,11 +54,11 @@ local Shops: { Shop } = {
 		stall = 4,
 		title = "Golden Grain Food Co.",
 		npcName = "Aemion",
-		tagline = "Everything your animals eat, and the troughs to serve it in. Fresh food arrives soon!",
+		tagline = "Everything your animals eat, and the troughs to serve it in.",
 		open = true,
 		accent = Color3.fromRGB(214, 164, 60),
 		outfit = { shirt = Color3.fromRGB(214, 164, 60), pants = Color3.fromRGB(70, 90, 120), skin = Color3.fromRGB(240, 204, 172) },
-		categories = { "Feeder" }, -- food goes on sale once animals arrive
+		categories = { "FoodTrough", "Food" },
 	},
 	{
 		id = "training",

@@ -329,16 +329,17 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   saved with more on one floor keep those animals. The animals in the barn move
   along with it. Animals can be put on the loft floor too (aim at it from inside the
   barn): they stay up there, wander the loft but not the stair opening, and
-  drink only from troughs on the loft. A gate in each doorway lets players
+  eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
-- With no water left an animal grows its item at half speed (`AnimalInfo.DRY_GROWTH`) until it
-  drinks. It never dies or runs off from thirst. Its owner gets a message, at most one every
-  five minutes, and the panel says so. Hunger has no effect yet, because food isn't on sale.
+- With no water or no food left an animal grows its item at half speed
+  (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
+  dies or runs off from it. Its owner gets a message, at most one every five minutes for water
+  and one for food, and the panel says so. Which feed each species eats: `docs/FEED.md`.
 - Hunger, thirst and growing only run while the owner is in the game and the
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 

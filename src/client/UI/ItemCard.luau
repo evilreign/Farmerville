@@ -2,7 +2,7 @@
 --   ItemCard.shop(item, opts)       -> Frame (buy card with quantity and price)
 --   ItemCard.inventory(item, opts)  -> Frame, api { setCount(n) }
 --   ItemCard.statLines(item)        -> { string }
---   ItemCard.accentFor(item)        -> Color3 (rarity colour, water blue for water)
+--   ItemCard.accentFor(item)        -> Color3 (rarity colour, blue for water, gold for food troughs)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -24,16 +24,24 @@ local Fonts = Theme.Fonts
 
 local WATER_ACCENT = Theme.Colors.sky
 local WATER_DARK = Theme.Colors.skyDeep
+local FOOD_ACCENT = Theme.Colors.gold
+local FOOD_DARK = Theme.shade(Theme.Colors.gold, -0.5)
 
 ItemCard.SHOP_CARD = Vector2.new(232, 376)
 ItemCard.INVENTORY_CARD = Vector2.new(184, 252)
 
 ItemCard.QUANTITIES = {
 	Fence = { 1, 10, 25 },
-	Food = { 1, 10, 50 },
+	Food = { 1, 5, 25 },
 }
 
+-- What an inventory card calls each category, where its name alone won't do.
+ItemCard.CATEGORY_NAMES = { FoodTrough = "Food trough", Water = "Water trough", Food = "Animal feed" }
+
 function ItemCard.accentFor(item: Catalog.Item): Color3
+	if item.category == "FoodTrough" then
+		return FOOD_ACCENT
+	end
 	if item.category == "Water" or not item.rarity then
 		return WATER_ACCENT
 	end
@@ -41,6 +49,9 @@ function ItemCard.accentFor(item: Catalog.Item): Color3
 end
 
 function ItemCard.darkFor(item: Catalog.Item): Color3
+	if item.category == "FoodTrough" then
+		return FOOD_DARK
+	end
 	if item.category == "Water" or not item.rarity then
 		return WATER_DARK
 	end
@@ -60,12 +71,12 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 	elseif item.category == "Water" then
 		table.insert(lines, string.format("Holds %s water", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
-	elseif item.category == "Feeder" then
-		table.insert(lines, string.format("Holds %s food portions", Util.commas(stats.capacity or 0)))
+	elseif item.category == "FoodTrough" then
+		table.insert(lines, string.format("Holds %s feed", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Food" then
-		table.insert(lines, string.format("Food tier: %s", stats.foodTier or item.rarity or "Common"))
-		table.insert(lines, "Per portion · kept in your inventory")
+		table.insert(lines, string.format("%s feed in every bag", Util.commas(stats.units or 0)))
+		table.insert(lines, if item.rarity == "Common" then "For Common animals" elseif item.rarity == "Mythic" then "For every animal" else string.format("For %s animals and below", item.rarity or "Common"))
 	elseif item.category == "Decoration" then
 		table.insert(lines, string.format("Theme: %s", item.theme or "Decor"))
 		table.insert(lines, "Footprint " .. footprint(item))
@@ -164,7 +175,7 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 	if item.rarity and item.category ~= "Water" then
 		C.rarityPill(item.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, Parent = area })
 	else
-		C.pill("WATER", Theme.tint(WATER_ACCENT, 0.8), WATER_DARK, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, stroke = WATER_ACCENT, Parent = area })
+		C.pill(if item.category == "FoodTrough" then "FOOD" else "WATER", Theme.tint(accent, 0.8), ItemCard.darkFor(item), { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, stroke = accent, Parent = area })
 	end
 	local ownedPill = C.pill("Owned 0", Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
@@ -299,7 +310,7 @@ end
 ---------------------------------------------------------------------------
 -- Inventory card
 ---------------------------------------------------------------------------
--- opts: group, Parent, LayoutOrder, count, onPlace(itemId)
+-- opts: group, Parent, LayoutOrder, count, onPlace(itemId), onHold(itemId) for feed
 function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	local accent = ItemCard.accentFor(item)
 	local holder, body = C.panel({
@@ -347,7 +358,7 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	})
 	C.label({
 		Name = "Category",
-		Text = if item.category == "Decoration" then (item.theme or "") .. " decoration" else item.category,
+		Text = if item.category == "Decoration" then (item.theme or "") .. " decoration" else ItemCard.CATEGORY_NAMES[item.category] or item.category,
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
 		TextColor3 = Colors.textDim,
@@ -371,16 +382,19 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 			end,
 		})
 	else
-		C.label({
-			Name = "Note",
-			Text = "Feeds your animals (coming soon)",
-			FontFace = Fonts.body,
-			TextSize = 14,
-			TextColor3 = Colors.textDim,
-			TextXAlignment = Enum.TextXAlignment.Center,
+		C.button({
+			Name = "Hold",
+			text = "Hold",
+			style = "primary",
 			Size = UDim2.new(1, 0, 0, 36),
+			textSize = 16,
 			LayoutOrder = 4,
 			Parent = body,
+			onClick = function()
+				if opts.onHold then
+					opts.onHold(item.id)
+				end
+			end,
 		})
 	end
 	local api = {}

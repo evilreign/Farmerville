@@ -22,15 +22,14 @@ local Rarity = require(Shared.Config.Rarity)
 local Models = require(Shared.Models)
 
 local ShopWindow = {}
-ShopWindow.FOOD_SOON_TEXT = "Fresh food for every animal is coming soon!"
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local CATEGORY_TITLES = {
 	Fence = "Fences",
 	Water = "Water",
-	Feeder = "Feeders",
-	Food = "Food",
+	FoodTrough = "Food Troughs",
+	Food = "Animal Feed",
 	Landscaping = "Landscaping",
 	Decoration = "Decorations",
 }
@@ -38,8 +37,8 @@ local CATEGORY_TITLES = {
 local CATEGORY_TIPS = {
 	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. An enclosure counts as the lowest tier used in it.",
 	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
-	Feeder = "Feeders hold food portions for your animals. Bigger feeders need refilling less often.",
-	Food = "Rarer animals need rarer food. Each tier also feeds every animal below it.",
+	FoodTrough = "Place a food trough inside a closed fence, then carry a bag of feed to it and hold E to pour. Bigger troughs need refilling less often.",
+	Food = "Rarer animals need rarer feed. Each bag also feeds every animal below it. Click an animal to see which one it eats.",
 	Landscaping = "Paths, hedges, walls and trees are always in stock. Stack, rotate and move them freely in build mode.",
 }
 
@@ -554,20 +553,13 @@ local function openStock(shop: Shops.Shop)
 		subtitle = shop.tagline,
 		accent = shop.accent,
 		build = function(win)
-			-- Food is not on sale yet: never list it, and tell feed-shop visitors it is on the way
-			local categories = {}
-			for _, cat in shop.categories do
-				if cat ~= "Food" then
-					table.insert(categories, cat)
-				end
-			end
-			local banner = if shop.id == "feed" then ShopWindow.FOOD_SOON_TEXT else nil
+			local categories = shop.categories
 			if #categories == 0 then
 				local holder = C.frame({ Name = "Empty", Size = UDim2.fromScale(1, 1), Parent = win.content })
 				Theme.padding(holder, 8, 14, 14, 8)
-				comingSoonBanner(holder, banner or "New stock is on its way!", shop.accent)
+				comingSoonBanner(holder, "New stock is on its way!", shop.accent)
 			elseif #categories == 1 then
-				categoryPage(win.content, win, categories[1], shop.accent, banner)
+				categoryPage(win.content, win, categories[1], shop.accent, nil)
 			else
 				local names = {}
 				local byName = {}
@@ -577,7 +569,7 @@ local function openStock(shop: Shops.Shop)
 					byName[n] = cat
 				end
 				tabbedPages(win, names, function(name, page)
-					categoryPage(page, win, byName[name], shop.accent, banner)
+					categoryPage(page, win, byName[name], shop.accent, nil)
 				end)
 			end
 		end,
