@@ -126,12 +126,17 @@ Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
 others; nothing that is already in has to be imported again. They give no items yet.
 
-`assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
-do not import them. `big_cat_cub.py` made them.
+`assets/Animals/Cubs/` holds the Jaguar Cub and the Tiger Cub (`JaguarCub`, `TigerCub`), half the size of the
+adults, with all colours and clips, saved for later. They are not in the game, so do not import them.
+`save_cubs.py` wrote them and `jungle_cat_cubs.py` is where they came from. `Cubs/FirstVersion/` holds an
+earlier pair without fur (`big_cat_cub.py`).
 
-The jaguar and the tiger share their bones (`jungle_cats.py`); the jaguar has its own, lower and heavier gaits. Their legs have one bone more than the
+The jaguar and the tiger share their bones (`jungle_cats.py`) but not their bodies: the jaguar is long and low, the tiger
+thick and muscular, with its head modelled by `RELIEF` (bumps and hollows laid over the basic shape). Their legs have one bone more than the
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
-hind foot. Import both files again if you had the old ones: the bones changed.
+hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
+Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so the
+jaguar has 8,500 triangles and the tiger 9,300, with a 1024 texture.
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
@@ -346,20 +351,21 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   saved with more on one floor keep those animals. The animals in the barn move
   along with it. Animals can be put on the loft floor too (aim at it from inside the
   barn): they stay up there, wander the loft but not the stair opening, and
-  drink only from troughs on the loft. A gate in each doorway lets players
+  eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
   is loose until its owner wins the chase again.
-- With no water left an animal grows its item at half speed (`AnimalInfo.DRY_GROWTH`) until it
-  drinks. It never dies or runs off from thirst. Its owner gets a message, at most one every
-  five minutes, and the panel says so. Hunger has no effect yet, because food isn't on sale.
+- With no water or no food left an animal grows its item at half speed
+  (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
+  dies or runs off from it. Its owner gets a message, at most one every five minutes for water
+  and one for food, and the panel says so. Which feed each species eats: `docs/FEED.md`.
 - Hunger, thirst and growing only run while the owner is in the game and the
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 
-Click one of your animals for its panel.
+Click one of your animals for its panel. It closes once you walk about 30 studs away.
 
 ## What they give
 

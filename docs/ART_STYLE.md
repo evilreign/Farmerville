@@ -65,6 +65,21 @@ much grass and too tall", "everything is in the ground".
    afterwards with `Fill*` calls: they voxelise differently and leave dips
    and patchy material blends. There is no water on the map.
 
+## Shop menus
+
+Every place that sells something opens as a market stall: a striped awning in the shop's
+colour, its name on a wooden sign, the shopkeeper talking, your coins, and the goods on paper
+cards against a plank wall. `src/client/UI/Stall.luau` draws it.
+
+- A window becomes a stall with `Window.open({ stall = { awning = Color3?, figure = "NPC_..." }, ... })`.
+  The stalls in the market take both from `src/shared/Config/Shops.luau`.
+- Cards are `C.panel({ style = "paper" })`, and a preview stands on `C.shelf(area, colour)`.
+- Words use `Theme.Fonts.western` for names and titles, and `Colors.woodText` / `woodTextDim`.
+- Buttons are `"woodOn"` (green: yes, buy) and `"wood"` (everything else).
+
+A new catalog category needs no drawing of its own: list it in the shop's `categories`.
+Preview: `assets/previews/shop_menus.png`.
+
 ## Engine features
 
 - Lighting is set in `default.project.json` (Future, soft shadows, bright

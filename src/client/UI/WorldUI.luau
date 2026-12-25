@@ -58,12 +58,12 @@ local function cardRow(win: any, top: number, count: number?): Frame
 	return row
 end
 
-local function card(row: Frame, order: number, count: number): Frame
+local function card(row: Frame, order: number, count: number, style: string): Frame
 	local _, body = C.panel({
 		Name = "Card" .. order,
 		Size = UDim2.new(1 / count, -math.ceil(CARD_GAP * (count - 1) / count), 1, -8),
 		LayoutOrder = order,
-		style = "card",
+		style = style,
 		shadowStrength = 0.6,
 		Parent = row,
 	})
@@ -152,7 +152,7 @@ function WorldUI.openPortal(portal: Model)
 				end
 				order += 1
 				local open = State.current.worlds[tostring(world.id)] == true
-				local body = card(row, order, #Worlds.LIST - 1)
+				local body = card(row, order, #Worlds.LIST - 1, "card")
 				swirlBadge(body, if open then world.color else Color3.fromRGB(176, 182, 188), win)
 				centred({ Text = world.name, FontFace = Fonts.headingHeavy, TextSize = 24, Position = UDim2.fromOffset(0, 124), Parent = body })
 				centred({ Text = if open then world.theme else "Coming soon", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 154), Parent = body })
@@ -189,34 +189,40 @@ local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), n
 		title = "Are you sure?",
 		subtitle = zone.name .. " ticket",
 		accent = Colors.coral,
+		stall = {},
 		width = 560,
-		height = 330,
+		height = 390,
 		build = function(win)
+			local note = C.frame({ Name = "Note", Size = UDim2.new(1, 0, 1, -64), Parent = win.content })
+			Theme.paper(note, 10)
 			centred({
 				Name = "Warning",
 				Text = string.format("The animals in %s are too strong for you right now.", zone.name),
 				FontFace = Fonts.bodyBold,
 				TextSize = 20,
-				Size = UDim2.new(1, 0, 0, 50),
-				Parent = win.content,
+				TextColor3 = Colors.woodText,
+				Position = UDim2.fromOffset(14, 8),
+				Size = UDim2.new(1, -28, 0, 50),
+				Parent = note,
 			})
 			centred({
 				Name = "Needs",
 				Text = string.format("Easiest animal: %s. It needs Speed %d and Strength %d.", needs.name, needs.speed, needs.strength),
 				TextSize = 18,
-				Position = UDim2.fromOffset(0, 56),
-				Size = UDim2.new(1, 0, 0, 44),
-				Parent = win.content,
+				TextColor3 = Colors.woodText,
+				Position = UDim2.fromOffset(14, 58),
+				Size = UDim2.new(1, -28, 0, 44),
+				Parent = note,
 			})
 			centred({
 				Name = "Yours",
 				Text = string.format("You have Speed %d and Strength %d.", levels.speed.level, levels.strength.level),
 				FontFace = Fonts.bodyBold,
 				TextSize = 18,
-				TextColor3 = Colors.coralDeep,
-				Position = UDim2.fromOffset(0, 102),
-				Size = UDim2.new(1, 0, 0, 26),
-				Parent = win.content,
+				TextColor3 = Colors.woodBad,
+				Position = UDim2.fromOffset(14, 106),
+				Size = UDim2.new(1, -28, 0, 26),
+				Parent = note,
 			})
 			local function choice(name: string, text: string, style: string, side: number, onClick: () -> ())
 				C.button({
@@ -231,13 +237,13 @@ local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), n
 					onClick = onClick,
 				})
 			end
-			choice("No", "Not yet", "blue", 0, function()
+			choice("No", "Not yet", "wood", 0, function()
 				win.close()
 				if no then
 					no()
 				end
 			end)
-			choice("Yes", string.format("Buy for %s", Util.commas(zone.price)), "gold", 1, function()
+			choice("Yes", string.format("Buy for %s", Util.commas(zone.price)), "woodOn", 1, function()
 				win.close()
 				yes()
 			end)
@@ -267,17 +273,18 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 		title = seller.name .. "'s " .. seller.title,
 		subtitle = seller.tagline,
 		accent = seller.accent,
+		stall = { figure = seller.figure },
 		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
-		height = 560,
+		height = 620,
 		build = function(win)
-			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.heading, TextSize = 20, Size = UDim2.new(1, -400, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Size = UDim2.new(1, -210, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
 			local setting = false
 			local _, auto = C.button({
 				Name = "AutoBuy",
-				style = "blue",
+				style = "wood",
 				textSize = 18,
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -190, 0, 0),
+				Position = UDim2.fromScale(1, 0),
 				Size = UDim2.fromOffset(190, 44),
 				Parent = win.content,
 				onClick = function()
@@ -293,11 +300,6 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 					end
 				end,
 			})
-			local coins, coinsApi = C.price(State.current.coins, { textSize = 20 })
-			coins.AnchorPoint = Vector2.new(1, 0)
-			coins.Position = UDim2.new(1, -4, 0, 8)
-			coins.Parent = win.content
-
 			local row = cardRow(win, 54, #world.zones)
 			if zoneId and row:IsA("ScrollingFrame") then
 				-- After the layout, when the row knows how wide it is.
@@ -307,15 +309,16 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 			end
 			local refreshers = {}
 			for i, zone in world.zones do
-				local body = card(row, i, #world.zones)
+				local body = card(row, i, #world.zones, "paper")
 				local ready = State.current.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] == true
 
+				local lift = if win.short then 24 else 0 -- a lower ticket, and all under it moves up
 				-- the ticket itself, with a notch at each side
 				local ticket = C.frame({
 					Name = "Ticket",
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, 4),
-					Size = UDim2.new(1, -16, 0, 96),
+					Size = UDim2.new(1, -16, 0, 96 - lift),
 					BackgroundTransparency = 0,
 					BackgroundColor3 = Color3.new(1, 1, 1),
 					ClipsDescendants = true,
@@ -325,25 +328,25 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local tint = if ready then world.color else Color3.fromRGB(176, 182, 188)
 				Theme.gradient(ticket, Theme.tint(tint, 0.45), Theme.tint(tint, 0.2))
 				for _, x in { 0, 1 } do
-					local notch = C.frame({ Name = "Notch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 0, BackgroundColor3 = Colors.card, Parent = ticket })
+					local notch = C.frame({ Name = "Notch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperTop, Parent = ticket })
 					Theme.corner(notch, 999)
 				end
-				centred({ Text = string.upper(world.name), FontFace = Fonts.bodyBold, TextSize = 15, Position = UDim2.fromOffset(0, 16), Parent = ticket })
-				centred({ Text = zone.name, FontFace = Fonts.headingHeavy, TextSize = 32, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
+				centred({ Text = string.upper(world.name), FontFace = Fonts.bodyBold, TextSize = 15, Position = UDim2.fromOffset(0, 16 - lift / 2), Parent = ticket })
+				centred({ Text = zone.name, FontFace = Fonts.western, TextSize = 32, Position = UDim2.fromOffset(0, 38 - lift / 2), Size = UDim2.new(1, 0, 0, 40), Parent = ticket })
 
-				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 108), Parent = body })
+				centred({ Text = zone.blurb, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 108 - lift), Parent = body })
 				local covers = if zone.id == 1 then "For one trip" elseif zone.id == 2 then "On top of the Zone 1 ticket" else string.format("On top of Zones 1 to %d", zone.id - 1)
-				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 130), Parent = body })
-				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160), Parent = body })
+				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 130 - lift), Parent = body })
+				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160 - lift), Parent = body })
 				-- What you need to catch something there, so nobody buys a ticket too early.
 				local needs = ZoneNeeds.of(zone.id)
 				local needed: TextLabel? = nil
 				if needs then
-					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 190), Parent = body })
-					needed = centred({ Name = "Needed", Text = string.format("Speed %d, Strength %d", needs.speed, needs.strength), FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 211), Parent = body })
-					centred({ Name = "Hardest", Text = string.format("Up to Speed %d, Strength %d", needs.topSpeed, needs.topStrength), TextSize = 15, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 234), Parent = body })
+					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 190 - lift), Parent = body })
+					needed = centred({ Name = "Needed", Text = string.format("Speed %d, Strength %d", needs.speed, needs.strength), FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 211 - lift), Parent = body })
+					centred({ Name = "Hardest", Text = string.format("Up to Speed %d, Strength %d", needs.topSpeed, needs.topStrength), TextSize = 15, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 234 - lift), Parent = body })
 				end
-				local price, priceApi = C.price(zone.price, { textSize = 24 })
+				local price, priceApi = C.price(zone.price, { textSize = 24, color = Colors.woodText })
 				price.AnchorPoint = Vector2.new(0.5, 1)
 				price.Position = UDim2.new(0.5, 0, 1, -64)
 				price.Visible = ready
@@ -353,7 +356,7 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local refresh
 				local _, buy = C.button({
 					Name = "Buy",
-					style = "gold",
+					style = "woodOn",
 					textSize = 20,
 					AnchorPoint = Vector2.new(0.5, 1),
 					Position = UDim2.fromScale(0.5, 1),
@@ -402,7 +405,7 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 					if needs and needed then
 						local levels = State.current.levels
 						local able = levels.speed.level >= needs.speed and levels.strength.level >= needs.strength
-						needed.TextColor3 = if able then Colors.leafDeep else Colors.coralDeep
+						needed.TextColor3 = if able then Colors.woodGood else Colors.woodBad
 					end
 					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" elseif cost == 0 then "Take free ticket" else "Buy ticket")
 					buy.setEnabled(ready and not admin and not buying and not full and afford)
@@ -414,8 +417,8 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local levels = State.current.levels
 				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
 				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
-				coinsApi.set(State.current.coins)
 				auto.setText(if State.current.isAdmin then "Auto-buy: not needed" elseif State.current.autoTickets then "Auto-buy: on" else "Auto-buy: off")
+				auto.setStyle(if State.current.autoTickets then "woodOn" else "wood")
 				auto.setEnabled(not State.current.isAdmin)
 				for _, refresh in refreshers do
 					refresh()

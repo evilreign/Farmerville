@@ -9,7 +9,7 @@
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
 --     World1 (the meadow valley, W1_...), Lasso, Gear,
---     Goods, Fences                  (Folders)
+--     Goods, Fences, Feed            (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -20,7 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Fences" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Fences", "Feed" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -253,6 +253,9 @@ local PREFIXES = {
 	{ "NPC_", "NPCs" },
 	{ "Portal_", "Portal" },
 	{ "Trough_", "Water" },
+	{ "FeedTrough_", "Feed" }, -- food troughs, feed bags and the feed in a trough (Models/FeedBag.luau)
+	{ "FeedBag_", "Feed" },
+	{ "FeedPile_", "Feed" },
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)

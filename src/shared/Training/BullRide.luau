@@ -3,8 +3,8 @@
 -- (docs/TRAINING.md). The client steps it as you ride; the server steps the same
 -- thing from what you pressed.
 --
--- Five steps of four bucks. A buck comes with an arrow, and you press that way as
--- it lands. Get it right and you pull yourself back up; get it wrong, or miss it,
+-- Five steps of four bucks. You press the opposite way to each buck as it lands: it
+-- bucks left, you press right. An arrow shows the button. Get it right and you pull yourself back up; get it wrong, or miss it,
 -- and you slide further off the side. All the way off and the ride is over.
 --
 -- The bucks come from the seed and tier only, never from what is pressed, so that
@@ -15,15 +15,17 @@ BullRide.__index = BullRide
 
 local TICK = 1 / 30
 
--- The way to lean, as seen on the rider's own screen.
+-- As seen on the rider's own screen, where the bull faces you: rearing is up, and
+-- kicking its back end so that its nose dips is down.
 BullRide.LEFT = 1
 BullRide.RIGHT = 2
-BullRide.FORWARD = 3
-BullRide.BACK = 4
+BullRide.UP = 3
+BullRide.DOWN = 4
+local OPPOSITE = { BullRide.RIGHT, BullRide.LEFT, BullRide.DOWN, BullRide.UP }
 
 BullRide.STEPS = 5
 BullRide.BUCKS = 4 -- in each step
-BullRide.START = 36 -- ticks before the first gap
+BullRide.START = 36 -- ticks before the first gap; none when Auto carries on
 BullRide.REST = 48 -- after each step, while the bull spins round
 BullRide.LEAD = 30 -- the arrow shows this long before the buck, or less if they come quickly
 BullRide.PERFECT = 2 -- ticks either side
@@ -49,7 +51,8 @@ BullRide.TIERS = {
 export type Buck = {
 	tick: number, -- when it lands
 	lead: number, -- ticks before that the arrow shows
-	way: number, -- LEFT, RIGHT, FORWARD or BACK
+	way: number, -- the way the bull bucks: LEFT, RIGHT, UP or DOWN
+	press: number, -- the button that holds you on, always the opposite
 	step: number,
 	quality: number?, -- once judged: 1 perfect, 0.6 good, 0 missed
 }
@@ -76,12 +79,13 @@ export type Sim = typeof(setmetatable(
 	BullRide
 ))
 
-function BullRide.new(seed: number, tierIndex: number): Sim
+-- straightOn: from the ride before, so there is no lead-in.
+function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Sim
 	local rng = Random.new(seed)
 	local tier = BullRide.TIERS[tierIndex]
 	local bucks: { Buck } = {}
 	local stepEnds: { number } = {}
-	local tick = BullRide.START
+	local tick = if straightOn then 0 else BullRide.START
 	local last, repeats = 0, 0
 	for step = 1, BullRide.STEPS do
 		for _ = 1, BullRide.BUCKS do
@@ -98,7 +102,7 @@ function BullRide.new(seed: number, tierIndex: number): Sim
 				repeats = 0
 			end
 			last = way
-			table.insert(bucks, { tick = tick, lead = math.min(BullRide.LEAD, gap - tier.good - 1), way = way, step = step })
+			table.insert(bucks, { tick = tick, lead = math.min(BullRide.LEAD, gap - tier.good - 1), way = way, press = OPPOSITE[way], step = step })
 		end
 		tick += tier.good + 5
 		table.insert(stepEnds, tick)
@@ -121,6 +125,11 @@ function BullRide.new(seed: number, tierIndex: number): Sim
 		won = false,
 		events = {},
 	}, BullRide) :: any
+end
+
+-- The next ride with Auto on: back in the saddle, and the bull never stops.
+function BullRide.carryOn(_before: Sim, seed: number, tierIndex: number): Sim
+	return BullRide.new(seed, tierIndex, true)
 end
 
 local function tell(self: Sim, event: Event)
@@ -157,7 +166,7 @@ function BullRide.step(self: Sim, input: number?)
 		if input and input >= 1 and input <= 4 and off >= -buck.lead then
 			if off < -self.tier.good then
 				judge(self, buck, "early", 0)
-			elseif input ~= buck.way then
+			elseif input ~= buck.press then
 				judge(self, buck, "wrong", 0)
 			elseif math.abs(off) <= BullRide.PERFECT then
 				judge(self, buck, "perfect", 1)

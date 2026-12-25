@@ -21,7 +21,7 @@ end
 -- east side (where the upgrade stall stood), the rooster track on the west
 -- side, as close in as its oval fits between the paths.
 TrainingLayout.YARD_CFRAME = frame(113, 100)
-TrainingLayout.YARD_RADIUS = 24
+TrainingLayout.YARD_RADIUS = 27 -- holds the ring's fence
 TrainingLayout.TRACK_CFRAME = frame(294, 176)
 TrainingLayout.TRACK_RADIUS = 78 -- circle that holds the whole track
 -- Circles (local x, local z, radius in the track frame) that hug the oval and
@@ -41,6 +41,63 @@ for i, spot in { Vector3.new(-14.5, 0, 6), Vector3.new(0, 0, 13), Vector3.new(14
 	local pad = TrainingLayout.YARD_CFRAME * CFrame.new(spot) * CFrame.Angles(0, math.rad((i - 2) * 18), 0)
 	local console = pad * CFrame.new(-5, 0, -6.6)
 	TrainingLayout.BULLS[i] = { pad = pad, console = console, signUp = console * CFrame.new(0, 0, -2.5) }
+end
+
+-------------------------------------------------------------------------------
+-- The ring round the bulls (World/BullRing.luau, assets/blender/bull_ring.py).
+-- A round fence with a flat front, where the arch is the only way in. The bulls,
+-- their riders and the ride camera all stay inside it. The preview of
+-- bull_ring.py reads the plain numbers here and repeats the sums of ring().
+-------------------------------------------------------------------------------
+TrainingLayout.RING_RADIUS = 25.4
+TrainingLayout.RING_FRONT = -21 -- z of the flat front, in line with the arch
+TrainingLayout.RING_ARCH_HALF = 7.9 -- from the middle of the arch to where a wing starts, inside its post
+TrainingLayout.RING_RAILS = 7 -- lengths of fence on each side
+TrainingLayout.CHUTES_WIDTH = 16 -- between its corner posts
+TrainingLayout.CHUTES_Z = 28.74 -- z of the middle of the chutes' footprint
+TrainingLayout.STAND_ANGLE = 118 -- degrees round from the arch, on both sides
+TrainingLayout.STAND_DISTANCE = 29.8
+
+export type RingPiece = { model: string, cframe: CFrame }
+-- Every piece of the ring. Each frame is the middle of the piece's footprint, and
+-- looks at the bulls (a length of fence looks the same from both sides).
+function TrainingLayout.ring(): { RingPiece }
+	local out: { RingPiece } = {}
+	local function put(model: string, frameInYard: CFrame)
+		table.insert(out, { model = model, cframe = TrainingLayout.YARD_CFRAME * frameInYard })
+	end
+	local r, front = TrainingLayout.RING_RADIUS, TrainingLayout.RING_FRONT
+	local corner = math.sqrt(r * r - front * front)
+	-- Angles from the front, where the arch is.
+	local from = math.atan2(corner, -front)
+	local to = math.pi - math.asin(TrainingLayout.CHUTES_WIDTH / 2 / r)
+	local count = TrainingLayout.RING_RAILS
+	for _, side in { 1, -1 } do
+		put("Wing", CFrame.new(side * (TrainingLayout.RING_ARCH_HALF + corner) / 2, 0, front))
+		local function at(i: number): Vector3
+			local a = from + (to - from) * i / count
+			return Vector3.new(math.sin(a) * r * side, 0, -math.cos(a) * r)
+		end
+		for i = 0, count - 1 do
+			-- A length of fence has its own post at its +X end (seen in the game); that
+			-- goes nearest the arch, and the last one ends in the chutes' corner post.
+			local p, q = at(i), at(i + 1)
+			local d = (p - q).Unit
+			put(if i % 2 == 0 then "Rail" else "Banner", CFrame.new((p + q) / 2) * CFrame.Angles(0, math.atan2(-d.Z, d.X), 0))
+		end
+		local a = math.rad(TrainingLayout.STAND_ANGLE) * side
+		put("Stand", CFrame.new(Vector3.new(math.sin(a), 0, -math.cos(a)) * TrainingLayout.STAND_DISTANCE) * CFrame.Angles(0, math.pi - a, 0))
+	end
+	put("Chutes", CFrame.new(0, 0, TrainingLayout.CHUTES_Z))
+	return out
+end
+
+-- Circles (local x, local z, radius in the yard frame) that hold what stands
+-- outside the fence; trees and props keep off these too.
+TrainingLayout.RING_CIRCLES = { { 0, TrainingLayout.CHUTES_Z, 10 } }
+for _, side in { 1, -1 } do
+	local a = math.rad(TrainingLayout.STAND_ANGLE) * side
+	table.insert(TrainingLayout.RING_CIRCLES, { math.sin(a) * TrainingLayout.STAND_DISTANCE, -math.cos(a) * TrainingLayout.STAND_DISTANCE, 8 })
 end
 
 -------------------------------------------------------------------------------

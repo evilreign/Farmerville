@@ -5,6 +5,7 @@
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
+-- The panel closes by itself once you walk away from the animal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +20,7 @@ local Harvest = require(script.Parent.Parent.Harvest)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Feed = require(Shared.Config.Feed)
 local Animals = require(Shared.Animals)
 
 local AnimalPanel = {}
@@ -26,6 +28,11 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local WIDTH = 330
+-- Studs between you and the animal's body before the panel closes. Animals can
+-- be clicked from much further off: then it closes once you are WALK_OFF
+-- further away than the nearest you have been since.
+local CLOSE_DISTANCE = 30
+local WALK_OFF = 15
 
 local root: Frame? = nil
 local current: { maid: any, model: Model }? = nil
@@ -96,6 +103,16 @@ local function meter(parent: Instance, name: string, color: Color3, order: numbe
 	end
 end
 
+-- Studs from your character to the animal's body, or nil without a character.
+local function gapTo(model: Model, radius: number): number?
+	local character = Players.LocalPlayer.Character
+	local part = character and character:FindFirstChild("HumanoidRootPart")
+	if not part or not part:IsA("BasePart") then
+		return nil
+	end
+	return math.max(0, (model:GetPivot().Position - part.Position).Magnitude - radius)
+end
+
 function AnimalPanel.show(model: Model)
 	if current and current.model == model then
 		return
@@ -156,6 +173,8 @@ function AnimalPanel.show(model: Model)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, 0, 0, -2)
 
+	local feed = Feed.BAGS[Feed.tierOfSpecies(AnimalInfo.speciesOf(variant))]
+	local feedText = feed.rarity .. " feed" .. (if feed.tier < #Feed.BAGS then " or better" else "")
 	local setFood = meter(body, "Hunger", Colors.gold, 2)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
@@ -247,8 +266,8 @@ function AnimalPanel.show(model: Model)
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
-		local dry = attr(model, "Water") <= 0
-		local left = (info.growSeconds - attr(model, "Grow")) / (if dry then AnimalInfo.DRY_GROWTH else 1) - since
+		local water, food = attr(model, "Water"), attr(model, "Food")
+		local left = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
 		bagButton.Visible = not loose
@@ -262,17 +281,31 @@ function AnimalPanel.show(model: Model)
 			status.Text = "Not fenced in: it can run away"
 			status.TextColor3 = Colors.coralDeep
 		end
-		if dry and not loose and info.product then
-			status.Text ..= "\nOut of water: its items grow at half speed"
+		if (water <= 0 or food <= 0) and not loose and info.product then
+			local out = if water > 0 then "food" elseif food > 0 then "water" else "food and water"
+			status.Text ..= "\nOut of " .. out .. ": its items grow at half speed"
 			status.TextColor3 = Colors.coralDeep
+		end
+		if not loose then
+			status.Text ..= "\nEats " .. feedText
 		end
 	end
 	refresh()
+	local radius = model:GetExtentsSize().Magnitude / 2
+	local nearest = math.huge
 	task.spawn(function()
 		while current and current.maid == maid do
 			if not model:IsDescendantOf(workspace) or not model:GetAttribute("AnimalUid") then
 				AnimalPanel.hide()
 				return
+			end
+			local gap = gapTo(model, radius)
+			if gap then
+				nearest = math.min(nearest, gap)
+				if gap > math.max(CLOSE_DISTANCE, nearest + WALK_OFF) then
+					AnimalPanel.hide()
+					return
+				end
 			end
 			refresh()
 			task.wait(0.25)

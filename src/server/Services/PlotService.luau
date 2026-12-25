@@ -21,6 +21,7 @@ local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
 local Ground = require(Shared.Util.Ground)
 local Catalog = require(Config.Catalog)
+local Feed = require(Config.Feed)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
 local Worlds = require(Config.Worlds)
@@ -1208,6 +1209,7 @@ Net.register("Store", function(player, payload)
 	removeRecordFromData(data, uid)
 	despawnItem(state, uid)
 	data.inventory[rec.id] = (data.inventory[rec.id] or 0) + 1
+	Feed.giveBack(data, rec.feed)
 	layoutChanged(state)
 	return { ok = true }
 end)
@@ -1344,8 +1346,10 @@ function PlotService.penAt(player: any, x: number, z: number): any
 	return FenceGraph.enclosureAt(graph, x, z)
 end
 
--- Enclosure info for any fence section in any plot.
-function PlotService.getEnclosure(uid: string)
+-- Enclosure info for any fence section in any plot, the plot's player, and the
+-- key PlotService.penAt gives that pen (nil when the fence isn't closed).
+-- FarmAnimalService adds the space its animals use and answers GetEnclosure.
+function PlotService.getEnclosure(uid: string): (any, any, string?)
 	local state, rec = nil, nil
 	for _, s in plots do
 		if s.records[uid] then
@@ -1380,7 +1384,7 @@ function PlotService.getEnclosure(uid: string)
 		fenceName = lowest.name,
 		supportsRarity = lowest.stats.supportsRarity,
 		noStateChange = true,
-	}
+	}, state.owner, result.key
 end
 
 -- Makes a fence section a gate, or a gate plain fence again. A closed pen always
@@ -1417,18 +1421,6 @@ Net.register("SetGate", function(player, payload)
 	end
 	layoutChanged(state)
 	return { ok = true }
-end)
-
-Net.register("GetEnclosure", function(_player, payload)
-	local uid = Net.check.string(payload.uid)
-	if not uid then
-		return Net.fail("Bad request.")
-	end
-	local result = PlotService.getEnclosure(uid)
-	if not result then
-		return Net.fail("That isn't a fence.")
-	end
-	return result
 end)
 
 Net.register("TeleportHome", function(player)

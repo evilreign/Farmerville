@@ -52,9 +52,14 @@ type Base = {
 	growSeconds: number,
 }
 
--- How fast an animal grows its item without any water, of the usual speed. Thirst
--- does nothing worse than this, and one drink ends it.
-AnimalInfo.DRY_GROWTH = 0.5
+-- How fast an animal grows its item without any water or without any food, of the
+-- usual speed. Hunger and thirst do nothing worse than this, not even together,
+-- and one drink or bite ends it.
+AnimalInfo.STARVED_GROWTH = 0.5
+
+function AnimalInfo.growthPace(water: number, food: number): number
+	return if water > 0 and food > 0 then 1 else AnimalInfo.STARVED_GROWTH
+end
 
 -- Every species at size 1. Everything except growSeconds is multiplied by the
 -- animal's size. What each one gives is in Config/Goods.luau.

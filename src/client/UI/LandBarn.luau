@@ -25,7 +25,7 @@ local function column(parent: Instance, name: string, position: UDim2, size: UDi
 		Name = name,
 		Position = position,
 		Size = size,
-		style = "card",
+		style = "paper",
 		shadowStrength = 0.8,
 		Parent = parent,
 	})
@@ -41,7 +41,7 @@ local function noPlotCard(win, parent: Instance)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(1, -40, 1, -30),
-		style = "card",
+		style = "paper",
 		Parent = parent,
 	})
 	Theme.padding(card, 24)
@@ -58,9 +58,9 @@ local function noPlotCard(win, parent: Instance)
 	C.label({
 		Name = "Headline",
 		Text = if State.received then "All six farms are taken right now" else "Loading your farm...",
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 24,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -74,19 +74,19 @@ local function noPlotCard(win, parent: Instance)
 			else "Hang on a moment while we fetch your land and barn.",
 		FontFace = Fonts.body,
 		TextSize = 17,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 3,
 		Parent = card,
 	})
-	C.button({ text = "Okay!", style = "primary", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
+	C.button({ text = "Okay!", style = "woodOn", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
 end
 
 local function farmView(win, parent: Instance)
 	local scroll = C.scroll({ Name = "Scroll", Size = UDim2.fromScale(1, 1), Parent = parent })
-	local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, 520), Parent = scroll })
+	local inner = C.frame({ Name = "Inner", Size = UDim2.new(1, -12, 0, if win.short then 400 else 480), Parent = scroll })
 
 	---------------------------------------------------------------
 	-- Land column
@@ -96,18 +96,19 @@ local function farmView(win, parent: Instance)
 	local setLandPips = C.pips(land, #Progression.LAND_TIERS, 2)
 
 	-- a little map: the full 256 claim, the current land, and the next expansion
-	local mapHolder = C.frame({ Name = "MapHolder", Size = UDim2.new(1, 0, 0, 200), LayoutOrder = 3, Parent = land })
+	local mapSize = if win.short then 114 else 190
+	local mapHolder = C.frame({ Name = "MapHolder", Size = UDim2.new(1, 0, 0, mapSize + 10), LayoutOrder = 3, Parent = land })
 	local map = C.frame({
 		Name = "Map",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(190, 190),
+		Size = UDim2.fromOffset(mapSize, mapSize),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = mapHolder,
 	})
 	Theme.corner(map, 10)
-	Theme.stroke(map, Colors.lineStrong, 1.5, 0)
+	Theme.stroke(map, Colors.paperEdge, 1.5, 0)
 	Theme.gradient(map, Color3.fromRGB(226, 236, 216), Color3.fromRGB(204, 218, 194), 45)
 	local nextSquare = C.frame({
 		Name = "Next",
@@ -147,12 +148,12 @@ local function farmView(win, parent: Instance)
 	local landNext = C.statRow(land, "Next expansion", 6)
 	local landNextUnits = C.statRow(land, "Extra area", 7)
 	local landBottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 8, Parent = land })
-	local _, landPrice = C.price(0, { textSize = 20, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = landBottom })
+	local _, landPrice = C.price(0, { textSize = 20, color = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = landBottom })
 	local landBusy = false
 	local landButton, landApi = C.button({
 		Name = "UpgradeLand",
 		text = "Expand Land",
-		style = "success",
+		style = "woodOn",
 		Size = UDim2.fromOffset(170, 46),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
@@ -165,7 +166,7 @@ local function farmView(win, parent: Instance)
 	local barn = column(inner, "BarnInfo", UDim2.new(0.42, 8, 0, 6), UDim2.new(0.58, -8, 1, -12))
 	C.sectionTitle(barn, "Your Barn", 1)
 	local setBarnPips = C.pips(barn, #Progression.BARN_TIERS, 2)
-	local barnTop = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, 196), LayoutOrder = 3, Parent = barn })
+	local barnTop = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, if win.short then 158 else 196), LayoutOrder = 3, Parent = barn })
 	local previewArea = C.frame({
 		Name = "PreviewArea",
 		Size = UDim2.new(0.5, -6, 1, 0),
@@ -174,13 +175,11 @@ local function farmView(win, parent: Instance)
 	})
 	Theme.corner(previewArea, 10)
 	Viewport.backdrop(previewArea, Colors.sky)
-	Theme.stroke(previewArea, Colors.line, 1.5, 0)
-	local previewCaption = C.pill("NEXT TIER", Colors.white, Colors.text, {
+	Theme.stroke(previewArea, Colors.woodEdge, 2, 0)
+	local previewCaption = C.woodPill("NEXT TIER", {
 		Position = UDim2.fromOffset(6, 6),
 		ZIndex = 3,
 		textSize = 14,
-		transparency = 0.05,
-		stroke = Colors.line,
 		Parent = previewArea,
 	})
 	local previewCaptionText = previewCaption:FindFirstChild("Text") :: TextLabel
@@ -196,29 +195,30 @@ local function farmView(win, parent: Instance)
 	local barnName = C.label({
 		Name = "BarnName",
 		Text = "",
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 19,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		Size = UDim2.new(1, 0, 0, 26),
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 1,
 		Parent = nowBox,
 	})
-	C.label({ Name = "SpaceTitle", Text = "Room for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
-	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, RichText = true, TextColor3 = Colors.text, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
+	C.label({ Name = "SpaceTitle", Text = "Room for animals", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = nowBox })
+	local barnSpace = C.label({ Name = "Space", Text = "", FontFace = Fonts.numberHeavy, TextSize = 44, RichText = true, TextColor3 = Colors.woodText, Size = UDim2.new(1, 0, 0, 48), TextWrapped = false, LayoutOrder = 3, Parent = nowBox })
 	local floorSpace = C.statRow(nowBox, "Each floor", 4)
 	local nextSpace = C.statRow(nowBox, "After upgrade", 5)
-	local barnSize = C.statRow(nowBox, "Barn size", 6)
+	local barnSize = C.statRow(nowBox, "Barn size", 6);
+	(barnSize.Parent :: Frame).Visible = not win.short -- no room for it on a phone
 
 	local divider = C.divider({ LayoutOrder = 4 })
 	divider.Parent = barn
 	local nextTitle = C.label({
 		Name = "NextTitle",
 		Text = "",
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 17,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		Size = UDim2.new(1, 0, 0, 24),
 		LayoutOrder = 5,
 		Parent = barn,
@@ -228,7 +228,7 @@ local function farmView(win, parent: Instance)
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(1, 0, 0, 44),
 		TextYAlignment = Enum.TextYAlignment.Top,
 		RichText = true,
@@ -236,12 +236,12 @@ local function farmView(win, parent: Instance)
 		Parent = barn,
 	})
 	local barnBottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 7, Parent = barn })
-	local _, barnPrice = C.price(0, { textSize = 20, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = barnBottom })
+	local _, barnPrice = C.price(0, { textSize = 20, color = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = barnBottom })
 	local barnBusy = false
 	local barnButton, barnApi = C.button({
 		Name = "UpgradeBarn",
 		text = "Upgrade Barn",
-		style = "success",
+		style = "woodOn",
 		Size = UDim2.fromOffset(170, 46),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
@@ -276,7 +276,7 @@ local function farmView(win, parent: Instance)
 			if not landBusy then
 				landApi.setText("Expand Land")
 				landApi.setEnabled(true)
-				landApi.setStyle(if affordable then "primary" else "neutral")
+				landApi.setStyle(if affordable then "woodOn" else "wood")
 			end
 		else
 			nextSquare.Visible = false
@@ -313,8 +313,8 @@ local function farmView(win, parent: Instance)
 			nextTitle.Text = string.format("Next: %s (Tier %d)", nextBarn.name, nextBarn.tier)
 			local landOk = s.landTier >= nextBarn.minLandTier
 			local requirement = if landOk
-				then string.format("<font color=\"%s\">Land tier %d needed - done</font>", Theme.hex(Colors.leafDeep), nextBarn.minLandTier)
-				else string.format("<font color=\"%s\">Needs land tier %d (you have %d)</font>", Theme.hex(Colors.coralDeep), nextBarn.minLandTier, s.landTier)
+				then string.format("<font color=\"%s\">Land tier %d needed - done</font>", Theme.hex(Colors.woodGood), nextBarn.minLandTier)
+				else string.format("<font color=\"%s\">Needs land tier %d (you have %d)</font>", Theme.hex(Colors.woodBad), nextBarn.minLandTier, s.landTier)
 			local after = Progression.areaToUnits(BarnPen.area(nextBarn))
 			nextSpace.Text = Util.sqFt(after)
 			nextStats.Text = string.format(
@@ -329,7 +329,7 @@ local function farmView(win, parent: Instance)
 			if not barnBusy then
 				barnApi.setText("Upgrade Barn")
 				barnApi.setEnabled(true)
-				barnApi.setStyle(if affordable and landOk then "primary" else "neutral")
+				barnApi.setStyle(if affordable and landOk then "woodOn" else "wood")
 			end
 		else
 			nextTitle.Text = "Your barn is the grandest in the valley!"
