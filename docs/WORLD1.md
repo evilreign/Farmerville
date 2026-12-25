@@ -48,6 +48,9 @@ A zone with no player in or near it rests: its animals stand still and none come
   `Worlds.costTo` adds up what it costs to reach a zone.
 - **Auto-buy**, a button in the ticket window, buys a missing ticket as you walk through the gate
   if you have the coins. It is off until the player turns it on, and is saved.
+- Before a ticket is bought for a zone where your stats are below what every animal needs
+  (`ZoneNeeds.tooHard`), you are asked if you are sure: in the ticket window, and at the gate with
+  auto-buy on, once a trip. The server refuses without that yes.
 - Every ticket at Tilly's shows the stats the zone's easiest animal needs, green when you have
   them and red when you don't, and the highest stats in the zone (`WorldUI.openTickets`).
 - The trip ends when you walk out through the first barrier, the **Meadow Gate**, or leave any

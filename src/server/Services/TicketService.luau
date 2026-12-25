@@ -5,6 +5,9 @@
 -- the hub or leaves the world. The way to a zone leads through the ones before it,
 -- so those tickets are needed too. With auto-buy on (SetAutoTickets, saved), a
 -- missing ticket is bought as the player walks through the gate.
+-- A ticket for a zone where the player can't match any animal (ZoneNeeds.tooHard) is
+-- never bought unasked: BuyTicket wants confirmed = true, and auto-buy waits for
+-- AllowAutoTicket, once a trip.
 -- Admins never run out, but see the same messages.
 --
 --   TicketService.trySpend(player, worldId, zoneId) -> (ok, message?)
@@ -32,6 +35,7 @@ local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Goods = require(ReplicatedStorage.Shared.Config.Goods)
 local Orders = require(ReplicatedStorage.Shared.Config.Orders)
 local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
+local ZoneNeeds = require(ReplicatedStorage.Shared.ZoneNeeds)
 
 local AdminList = require(script.Parent.AdminList)
 local LevelService = require(script.Parent.LevelService)
@@ -47,6 +51,8 @@ local BARRIER_TAG = "W1_Barrier" -- a part with the attribute Zone, one for each
 -- How deep each player has paid their way on this trip.
 type Trip = { worldId: number, covers: number }
 local trips: { [any]: Trip } = {}
+-- The zones that are too hard for a player, but that auto-buy may buy on this trip.
+local allowed: { [any]: { [string]: boolean } } = {}
 
 local function coveredZone(player: any, worldId: number): number
 	local trip = trips[player]
@@ -71,12 +77,23 @@ local function priceFor(player: any, worldId: number, zoneId: number): number
 	return (Worlds.zone(worldId, zoneId) :: Worlds.Zone).price
 end
 
+-- Below what every animal of the zone needs: ask before selling them a ticket.
+local function tooHard(data: any, worldId: number, zoneId: number): boolean
+	return worldId == BARRIER_WORLD and ZoneNeeds.tooHard(zoneId, data.levels.speed.level, data.levels.strength.level)
+end
+
+local function mustAsk(player: any, data: any, worldId: number, zoneId: number): boolean
+	local zones = allowed[player]
+	return tooHard(data, worldId, zoneId) and not (zones and zones[Worlds.ticketKey(worldId, zoneId)]) and priceFor(player, worldId, zoneId) > 0
+end
+
 -- Only at the next gate, so being thrown far into the valley can't buy a row of tickets.
 local function canAutoBuy(player: any, data: any, worldId: number, zoneId: number): boolean
 	return data.autoTickets
 		and zoneId == coveredZone(player, worldId) + 1
 		and TicketService.onSale(worldId, zoneId)
 		and data.coins >= priceFor(player, worldId, zoneId)
+		and not mustAsk(player, data, worldId, zoneId)
 end
 
 local function syncAttributes(player: any, data: any)
@@ -130,9 +147,11 @@ end
 
 function TicketService.release(player: any)
 	trips[player] = nil
+	allowed[player] = nil
 end
 
 function TicketService.endTrip(player: any)
+	allowed[player] = nil
 	if trips[player] then
 		trips[player] = nil
 		TicketService.load(player)
@@ -205,6 +224,8 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 				return false, string.format("You need a ticket. %s beside the gate has a free one for you.", seller)
 			elseif data.autoTickets and data.coins < price then
 				return false, string.format("You need %s more coins for a %s ticket.", commas(price - data.coins), need.name)
+			elseif data.autoTickets and mustAsk(player, data, worldId, id) then
+				return false, string.format("The animals in %s are too strong for you, so auto-buy didn't buy a ticket.", need.name)
 			end
 			return false, string.format("You need a %s ticket. Buy one from %s beside the gate.", need.name, seller)
 		end
@@ -238,6 +259,18 @@ Net.register("SetAutoTickets", function(player, payload)
 	return { ok = true }
 end)
 
+-- Payload { worldId, zoneId }: the player said yes to a ticket for a zone that is too hard.
+Net.register("AllowAutoTicket", function(player, payload)
+	local worldId = Net.check.int(payload.worldId, 1, 100)
+	local zoneId = Net.check.int(payload.zoneId, 1, 100)
+	if not (worldId and zoneId and Worlds.zone(worldId, zoneId)) then
+		return Net.fail("That ticket doesn't exist.")
+	end
+	allowed[player] = allowed[player] or {}
+	allowed[player][Worlds.ticketKey(worldId, zoneId)] = true
+	return { ok = true }
+end)
+
 Net.register("BuyTicket", function(player, payload)
 	local worldId = Net.check.int(payload.worldId, 1, 100)
 	local zoneId = Net.check.int(payload.zoneId, 1, 100)
@@ -259,6 +292,9 @@ Net.register("BuyTicket", function(player, payload)
 	end
 	if data.coins < price then
 		return Net.fail("You need " .. price - data.coins .. " more coins.")
+	end
+	if price > 0 and payload.confirmed ~= true and tooHard(data, worldId :: number, zoneId :: number) then
+		return { ok = false, needsConfirm = true, error = "The animals in " .. zone.name .. " are too strong for you. Are you sure?" }
 	end
 	data.coins -= price
 	change(data, worldId :: number, zoneId :: number, 1)

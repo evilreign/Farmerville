@@ -136,8 +136,9 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | action | payload | extra result fields |
 |---|---|---|
 | `UsePortal` | `{ worldId }` 0 is the farm world. Only within 40 studs of a portal | – |
-| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone | – |
+| `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |
+| `AllowAutoTicket` | `{ worldId, zoneId }` auto-buy may buy this ticket on this trip, though the zone is too hard | – |
 
 - There is no action for using a ticket. The zone barrier's server code calls
   `TicketService.trySpend(player, worldId, zoneId)` as the player walks in.

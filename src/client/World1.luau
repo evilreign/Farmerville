@@ -9,15 +9,19 @@
 -- The server has the last word on who gets through (World1Service).
 --   World1.start(player)
 local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
 local State = require(script.Parent.State)
 local Notifications = require(script.Parent.UI.Notifications)
 local Util = require(script.Parent.Util)
+local Window = require(script.Parent.UI.Window)
+local WorldUI = require(script.Parent.UI.WorldUI)
 
 local World1 = {}
 
@@ -41,7 +45,21 @@ local function mayPass(player: Player, barrier: Instance): boolean
 	return type(tickets) == "number" and tickets > 0
 end
 
+-- Auto-buy would pay for this zone, but nothing in it is within the player's reach.
+local function mustAsk(zone: Worlds.Zone?): boolean
+	local s = State.current
+	return zone ~= nil
+		and zone.open
+		and s.autoTickets
+		and not (zone.id == 1 and s.freeTicket)
+		and s.coins >= zone.price
+		and ZoneNeeds.tooHard(zone.id, s.levels.speed.level, s.levels.strength.level)
+end
+
+local ASK_AGAIN = 14 -- studs to step back from a barrier before it asks again
+
 local function runBarrier(player: Player)
+	local asked: { [Instance]: boolean } = {}
 	local shutAt: { [Instance]: number? } = {}
 	local nextHint = 0
 	while true do
@@ -64,14 +82,27 @@ local function runBarrier(player: Player)
 				barrier.CanCollide = not open
 			end
 			barrier.Transparency = if open then OPEN else SHUT
+			if asked[barrier] then
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") and math.abs(barrier.CFrame:PointToObjectSpace(root.Position).Z) > ASK_AGAIN then
+					asked[barrier] = nil
+				end
+			end
 			if not open and os.clock() > nextHint then
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if root and root:IsA("BasePart") then
 					local p = barrier.CFrame:PointToObjectSpace(root.Position)
 					if math.abs(p.Z) < 4 and math.abs(p.X) < barrier.Size.X / 2 then
-						nextHint = os.clock() + HINT_EVERY
 						local id = barrier:GetAttribute("Zone") :: number
 						local zone = Worlds.zone(1, id)
+						if mustAsk(zone) then
+							if not asked[barrier] and not Window.isOpen() and ProximityPromptService.Enabled then -- not in a chase
+								asked[barrier] = true
+								WorldUI.askAutoTicket(id, root.Position)
+							end
+							continue
+						end
+						nextHint = os.clock() + HINT_EVERY
 						local seller = Worlds.TICKET_SELLER.name
 						local short = if zone then zone.price - State.current.coins else 0
 						local text = if zone and not zone.open
