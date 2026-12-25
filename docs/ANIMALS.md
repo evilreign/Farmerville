@@ -270,9 +270,13 @@ which the game uses first. Do this once, and again after a clip changes.
    Publish to Roblox**. Commit `src/shared/AnimalClipIds.luau` and
    `tools/animal_clip_ids.json`.
 
-Ids typed into a species' `clipIds` in `Animals.luau` win over the uploaded
-ones; the clips built in Studio are the last fallback. When a clip changes,
-run the script with `-Only <Species> -Force` to upload that species again.
+The live game plays the uploaded ids. In Studio the clips `sortImported()`
+built from the newest clip data win instead, so a changed walk shows in
+Studio (Play) before it is uploaded again. When clips change: sync, run
+`sortImported()`, look at them in Studio, save the Clips folder to
+`tools\Clips.rbxmx` again (the script uploads what is in that file), then
+upload just those species with `-Force`, for example
+`-Only Lion,Tiger,Elephant -Force`, and commit the two id files.
 
 ## Using animals in code
 

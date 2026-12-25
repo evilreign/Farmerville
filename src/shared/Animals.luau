@@ -755,14 +755,20 @@ end
 
 -- Where a clip comes from: a published id ("rbxassetid://..."), or the
 -- imported animation instance in Assets.Animals.Clips, or nil.
+-- In Studio a clip built from the newest clip data (sortImported) wins over
+-- an uploaded id, so a changed walk can be seen before it is uploaded again;
+-- the live game always plays the uploaded ids.
 function Animals.clipSource(species: string, clip: string): (string | Instance)?
 	local spec = Animals.SPECIES[species]
-	if spec and spec.clipIds[clip] then
-		return spec.clipIds[clip]
-	end
 	local f = Animals.folder()
 	local clips = f and f:FindFirstChild("Clips")
 	local inst = clips and clips:FindFirstChild(species .. "_" .. clip)
+	if inst and RunService:IsStudio() and not inst:IsA("Animation") then
+		return inst
+	end
+	if spec and spec.clipIds[clip] then
+		return spec.clipIds[clip]
+	end
 	if inst and inst:IsA("Animation") then
 		return if inst.AnimationId ~= "" then inst.AnimationId else nil
 	end
