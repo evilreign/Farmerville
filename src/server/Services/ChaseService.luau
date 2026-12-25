@@ -51,6 +51,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
@@ -198,9 +199,9 @@ local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: strin
 	if not model then
 		return nil
 	end
-	-- Not inside a tree or a rock: the nearest free spot will do.
+	-- Not inside a tree, a rock or another animal: the nearest free spot will do.
 	local want = at.Position
-	local spot = AnimalNav.freeSpot(Vector2.new(want.X, want.Z), 12, AnimalNav.body(model), rng)
+	local spot = AnimalHerd.freeSpot(model, Vector2.new(want.X, want.Z), 12, rng)
 	local stand = onGround(if spot then Vector3.new(spot.X, want.Y, spot.Y) else want)
 	model:PivotTo(at.Rotation + stand)
 	ChaseService.roam(model, stand)
@@ -473,7 +474,7 @@ local function begin(player: Player, payload: any): any
 	local seed = math.random(1, 2 ^ 30)
 	-- Giants run sqrt(size) times faster, so they need that much more path.
 	local pathLength = Config.PATH_LENGTH * math.sqrt(math.max(Animals.sizeOf(animal), 1))
-	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength)
+	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength, animal)
 	local sampler = Path.sampler(points)
 	local session: Session = {
 		player = player,

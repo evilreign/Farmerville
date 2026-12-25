@@ -43,6 +43,7 @@ local RunService = game:GetService("RunService")
 
 local PenWalk = require(script.Parent.PenWalk)
 local AnimalNav = require(script.Parent.AnimalNav)
+local AnimalHerd = require(script.Parent.AnimalHerd)
 local AnimalClipBuilder = require(script.Parent.AnimalClipBuilder)
 
 local Animals = {}
@@ -706,11 +707,8 @@ function Animals.pace(species: string, gait: string, size: number?): number
 	return Animals.speed(species, gait, size) / math.sqrt(math.max(size or 1, 0.01))
 end
 
--- How quickly it swings round to a new heading (PenWalk.TURN_RATE at 1x). A
--- giant's nose would sweep across half the meadow at the rate of a small one.
-function Animals.turnRate(size: number): number
-	return PenWalk.TURN_RATE / math.max(size, 1) ^ 0.7
-end
+-- How quickly it swings round to a new heading.
+Animals.turnRate = PenWalk.turnRate
 
 -- The gait whose clip suits going at `v` studs/s best, and its rate. `now` is
 -- the clip that is playing: it only changes for one that is clearly better.
@@ -945,11 +943,13 @@ function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "F
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local duration = dist / math.max(v, 0.01)
 	local yaw = flatYaw(from, target)
+	local before, start = model:GetPivot().LookVector, workspace:GetServerTimeNow()
 	model:PivotTo(CFrame.new(from) * yaw)
+	AnimalHerd.setOff(model, math.atan2(before.Z, before.X), math.atan2(yaw.LookVector.Z, yaw.LookVector.X), start)
 	model:SetAttribute("MoveFrom", from)
 	model:SetAttribute("MoveTo", target)
 	model:SetAttribute("MoveSpeed", v)
-	model:SetAttribute("MoveStart", workspace:GetServerTimeNow())
+	model:SetAttribute("MoveStart", start)
 	model:SetAttribute("AnimalState", gait)
 	local token = (model:GetAttribute("MoveToken") :: number? or 0) + 1
 	model:SetAttribute("MoveToken", token)
@@ -993,7 +993,7 @@ function Animals.halt(model: Model)
 end
 
 -- Server: a calm wander inside a circle (radius in studs), around everything
--- in the way (AnimalNav). Mostly grazing and walking, with the odd run. One
+-- in the way (AnimalNav) and clear of other animals (AnimalHerd). Mostly grazing and walking, with the odd run. One
 -- task per animal that sleeps between legs, so it costs nothing per frame.
 -- Returns a function that stops the wander.
 local LONGEST_LEG = 45
@@ -1005,8 +1005,16 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	local stuck = 0
 	local rested = false
 
+	local function company(): { AnimalHerd.Other }
+		return AnimalHerd.near(model, LONGEST_LEG)
+	end
+
 	-- Walks or runs somewhere in the circle. False when there is no room.
 	local function stroll(gait: "Walk" | "Run"): boolean
+		local others = company()
+		-- One that stands in another gets out of there soon, whatever it takes.
+		local ease = if AnimalHerd.crowded(model, others) then stuck * 4 else stuck
+		local speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 		local pivot = model:GetPivot()
 		local here = Vector2.new(pivot.X, pivot.Z)
 		local look = pivot.LookVector
@@ -1015,7 +1023,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			facing = math.atan2(look.Z, look.X),
 			side = body.side,
 			spine = body.spine,
-			speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
+			speed = speed,
 			turnRate = Animals.turnRate(Animals.sizeOf(model)),
 			pick = function(try): (number, number)
 				if try > 6 then
@@ -1030,7 +1038,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			margin = AnimalNav.PADDING,
 			stuck = stuck,
 			limit = function(h, t)
-				return AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+				return AnimalHerd.limit(model, others, h, AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t), speed, ease)
 			end,
 		})
 		if not heading then
@@ -1039,7 +1047,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 		end
 		stuck = 0
 		local to = here + Vector2.new(math.cos(heading), math.sin(heading)) * travel
-		task.wait(Animals.moveTo(model, Vector3.new(to.X, pivot.Y, to.Y), gait) + 0.05)
+		task.wait(Animals.moveTo(model, Vector3.new(to.X, pivot.Y, to.Y), gait, speed) + 0.05)
 		return true
 	end
 
@@ -1049,7 +1057,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			-- Mostly walking about: a short graze now and then, brief idles,
 			-- and the odd run. Never two rests in a row.
 			local roll = rng:NextNumber()
-			if roll < 0.3 and not rested then
+			if roll < 0.3 and not rested and not AnimalHerd.crowded(model, company()) then
 				rested = true
 				Animals.setState(model, if roll < 0.12 then "Graze" else "Idle")
 				task.wait(if roll < 0.12 then rng:NextNumber(3, 6) else rng:NextNumber(1.5, 4))
@@ -1070,7 +1078,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 end
 
 -- Server: walks an animal all the way to `goal`, around everything in the
--- way, and stands it there. Returns a function that stops the trip (the leg
+-- way, other animals included, and stands it there. Returns a function that stops the trip (the leg
 -- it is on still ends, unless Animals.halt cuts it short).
 function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -> ()
 	local rng = Random.new()
@@ -1091,6 +1099,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 			end
 			local straight = math.atan2(left.Y, left.X)
 			local outlines = AnimalNav.around(here.X, here.Y, LONGEST_LEG + body.side + body.spine * 2, body.height)
+			local others = AnimalHerd.near(model, LONGEST_LEG)
 			local side = lean
 			local heading, travel = PenWalk.leg(AnimalNav.walls(outlines, here), here, {
 				facing = math.atan2(look.Z, look.X),
@@ -1111,7 +1120,7 @@ function Animals.travel(model: Model, goal: Vector3, gait: "Walk" | "Run"): () -
 				margin = AnimalNav.PADDING,
 				stuck = stuck,
 				limit = function(h, t)
-					return AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+					return AnimalHerd.limit(model, others, h, AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t), speed, stuck)
 				end,
 			})
 			if heading then
