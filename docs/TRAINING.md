@@ -8,8 +8,9 @@ as each step of a round is passed.
 ## Mechanical bull (strength)
 
 A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
-five steps of four bucks. An arrow shows which way the next buck throws you: press that way (WASD,
-arrows, D-pad, buttons on touch) as the ring closes on it. Miss, and you slide further down the side
+five steps of four bucks. Press the opposite way to each buck (WASD, arrows, D-pad, buttons on touch)
+as the ring closes: it bucks left, you press right; it rears up, you press down. Left and right are as
+you see them on the screen, where the bull faces you, and the arrow shows the button to press. Miss, and you slide further down the side
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
