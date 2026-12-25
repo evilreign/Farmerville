@@ -111,7 +111,7 @@ ONESHOT = {"Startle", "Squint"}  # not looped (Startle: frame 0 and the last fra
 BODY_CLIPS = {c: n for c, n in CLIPS.items() if c != "Squint"}
 # Eyelids (see sheep_goat_pig_lids.py): painted-eye ellipsoid radii and tuning.
 EYE_RADII = (0.06, 0.075, 0.08)
-LID_CFG = dict(depth=0.16, cover=0.64)
+LID_CFG = dict(depth=0.16, cover=0.45, low_rise=0.34, min_cover=0.4)  # squint slit through the pupil centre
 LIDS = None  # LidSet of the current build
 LID_RASTER = None
 

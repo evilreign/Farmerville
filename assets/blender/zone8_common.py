@@ -28,6 +28,7 @@ class Zone8Animal(Z.Animal):
 	# The iris reaches IRIS degrees from the gaze. The lids rest outside it.
 	IRIS = 42
 	LID = dict(open=48, low=-50, close=56, low_close=18, angry=16)
+	SQUINT_COVER = (0.5, 0.72)  # allowed share of the iris under the upper lid in Squint (a species may lower it so the pupil centre shows)
 
 	def eye_look(self, variant):
 		return dict(iris=rgb(58, 40, 32), pupil=30, ring=self.IRIS)
@@ -41,7 +42,7 @@ class Zone8Animal(Z.Animal):
 
 	def verify(self, paths):
 		assert self.iris_cover(0) == 0, "the upper lid covers the eye at rest"
-		assert 0.5 <= self.iris_cover(1) <= 0.72, f"Squint covers {self.iris_cover(1):.0%} of the eye, want about 60%"
+		assert self.SQUINT_COVER[0] <= self.iris_cover(1) <= self.SQUINT_COVER[1], f"Squint covers {self.iris_cover(1):.0%} of the eye, want about 60%"
 		self.check_head(paths[-1])
 		print(f"squint cover ({self.iris_cover(1):.0%}) and head frame ok")
 		super().verify(paths)

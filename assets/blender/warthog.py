@@ -33,7 +33,7 @@ class Warthog(Quad):
 	FINS = ("mane", "ear", "wart")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.16, -0.19, 0.18, 0.3
 	EYE = dict(r=0.088, sink=0.36, origin=(0.05, 2.02, 2.46), aim=(0.9, 0.16, 0.16), gaze=(0.86, 0.48, 0.12))
-	LID = dict(Quad.LID, close=60, angry=16)  # the squint edge 10 degrees under the gaze: about 60% of the eye
+	LID = dict(Quad.LID, close=46, low_close=44, angry=16)  # squint pass: the slit runs through the pupil centre (upper edge 4 degrees over the gaze, lower 12 under)
 	NECK = dict(at=(0, 1.38, 2.2), axis=(0, 0.98, 0.18), reach=1.6)
 	FRONT = dict(top=(0.35, 0.85, 1.66), joint=(0.36, 0.95, 0.88), foot=(0.36, 0.84, 0.22), ground=(0.36, 0.92))
 	BACK = dict(top=(0.34, -1.12, 1.72), joint=(0.36, -1.4, 0.92), foot=(0.36, -1.2, 0.22), ground=(0.36, -1.12))

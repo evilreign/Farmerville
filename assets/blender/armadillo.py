@@ -31,7 +31,7 @@ class Armadillo(Quad):
 	FINS = ("shell", "shield", "ear")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.27, -0.24, 0.12, 0.26
 	EYE = dict(r=0.07, sink=0.36, origin=(0.03, 1.36, 0.98), aim=(0.9, 0.2, 0.22), gaze=(0.86, 0.46, 0.16))
-	LID_KIT = dict(cover=0.6, rise=0.18, angry=14, crease=20)  # the lid kit in zone6_common; lids between skin and shell (eye_look)
+	LID_KIT = dict(cover=0.42, rise=0.38, angry=14, crease=20)  # squint pass: slit through the pupil centre; the lid kit in zone6_common; lids between skin and shell (eye_look)
 	NECK = dict(at=(0, 1.08, 0.9), axis=(0, 0.95, 0.1), reach=0.9)
 	FRONT = dict(top=(0.4, 0.6, 0.74), joint=(0.45, 0.47, 0.44), foot=(0.45, 0.62, 0.15), ground=(0.45, 0.74))
 	BACK = dict(top=(0.42, -0.74, 0.76), joint=(0.49, -0.52, 0.46), foot=(0.48, -0.74, 0.15), ground=(0.48, -0.6))

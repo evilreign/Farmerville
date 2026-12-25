@@ -219,7 +219,7 @@ class Elephant(Grown, SteadyLegs, Zone9Animal):
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.74, -0.74, 0.3, 1.05
 	EYE = dict(r=0.2, sink=0.46, origin=from_head(0.05, 3.98, 7.52), aim=(0.93, 0.37, 0.0), gaze=(0.88, 0.47, 0.02))
 	NECK = dict(at=(0, 2.7, 7.6), axis=(0, 0.97, 0.25), reach=2.6)
-	LID = dict(Zone9Animal.LID, angry=20, open=42, close=48, low=-46, low_close=14)
+	LID = dict(Zone9Animal.LID, angry=20, open=42, close=36, low=-46, low_close=26)
 	SNOUT_Y, SNOUT_MAX = 5.8, 0.3
 	ROLL_TOE = 0.86
 	START_AIR = 0

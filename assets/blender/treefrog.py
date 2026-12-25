@@ -34,6 +34,8 @@ GROW = 1.35 / frog.Frog.SCALE  # the hops cover this much more ground than the f
 
 class TreeFrog(z4.EyedAnimal, frog.Frog):
 	SPECIES = "TreeFrog"
+	SQUINT_TO = (87.0, 70.0)  # held squint: the slit runs through the pupil centre
+	SQUINT_ROLL = 10.0
 	VARIANTS = ["RedEye", "Blue", "Golden", "Strawberry"]
 	SCALE = 1.35
 	VOXEL = 0.0105

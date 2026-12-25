@@ -176,6 +176,7 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 	LID_COLORS = {"Toco": rgb(255, 172, 62), "Rainbow": rgb(255, 216, 70), "Emerald": rgb(176, 230, 122), "Crimson": rgb(255, 210, 80)}
 	LID_EDGE = 0.22  # a dark lash line along the free edge
 	LID_REST = (6.0, 0.0)  # tucked further back than the kit's (32, 12), so no lid edge shows above the eye at rest
+	SQUINT_TO = (85.0, 72.0)  # (kit: 98, 50) the squint slit runs through the pupil centre: upper lid stops just above it, lower lid just below
 
 	def lid_color(self, variant):
 		return self.LID_COLORS[variant]

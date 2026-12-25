@@ -112,7 +112,7 @@ class GiantTortoise(L.Quad):
 		"Star": dict(iris=(168, 112, 36), white=(50, 40, 32)),
 	}
 	LID = {"Grey": (112, 105, 97), "Sand": (166, 142, 110), "Moss": (90, 88, 74), "Star": (146, 124, 84)}
-	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted
+	SQUINT_COVER = (0.45, 0.3, 18.0)  # lagoon_kit.squint_amounts: upper lid down 45 % of the eye, lower up 30 %, tilted (slit through the pupil centre)
 	LID_TOP = {"Grey": (196, 190, 178), "Sand": (226, 212, 184), "Moss": (162, 160, 136), "Star": (224, 206, 160)}  # the upper lid where it is under the skin at rest: lighter, it shows as the lid comes down
 	LID_MESH = {"up": (13, (0.23, 0.5, 0.95)), "low": (10, (0.33, 0.66, 1.0))}  # smooth lids: 336 triangles (was 360)
 	LID_LIP_K = False  # no dark streaks across the lids

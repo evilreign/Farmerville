@@ -109,7 +109,7 @@ ONESHOT = {"Startle", "Squint"}
 BODY_CLIPS = {c: n for c, n in CLIPS.items() if c != "Squint"}
 # Eyelids (see sheep_goat_pig_lids.py): painted-eye radii (design units) and tuning.
 EYE_RADII = (0.05, 0.055, 0.062)
-LID_CFG = dict(depth=0.14, hide=0.01)  # deeper hiding: the skin round the hog's eyes shifts a little in Struggle
+LID_CFG = dict(depth=0.14, hide=0.01, cover=0.43, low_rise=0.38, min_cover=0.38)  # squint slit through the pupil centre; deeper hiding: the skin round the hog's eyes shifts a little in Struggle
 LIDS = None  # LidSet of the current build
 LID_RASTER = None
 LID_INFO = {}  # body -> data for the re-import checks

@@ -2044,7 +2044,7 @@ OSTRICH = dict(
 	voxel=0.034,
 	target_tris=3150,
 	lid_refine=0,  # (refine_socket splits the head round the eyes)
-	lids=dict(cover=0.16, tilt=12.0, low=0.3, low_tilt=-4.0,  # upper lid straight down from the top over ~58% of the eye, front corner a little lower
+	lids=dict(cover=-0.1, tilt=12.0, low=0.55, low_tilt=-4.0,  # upper lid stops just above the pupil centre (~46% of the eye), front corner a little lower; lower lid rises to just below it
 		layers=dict(gap=0.06, th_low=0.06, th_up=0.08)),  # thinner lids: a shallower socket round the big eye
 	lid_socket=dict(depth=0.3),
 	lid_shape=dict(up=dict(), low=dict()),  # bird_common's shape: long enough to stay under the socket rim

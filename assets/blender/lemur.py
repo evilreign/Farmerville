@@ -50,6 +50,8 @@ def tail_t(P):
 
 class Lemur(z4.Walker):
 	SPECIES = "Lemur"
+	SQUINT_TO = (89.0, 70.0)  # held squint: the slit runs through the pupil centre
+	SQUINT_ROLL = 10.0
 	VARIANTS = ["Ringtail", "Ruffed", "Red", "Golden"]
 	VOXEL = 0.022
 	TARGET_TRIS = 2900

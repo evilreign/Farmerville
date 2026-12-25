@@ -241,7 +241,7 @@ class Rhino(Grown, Zone9Animal):
 	SNOUT_Y, SNOUT_MAX = 4.7, 0.4
 	EYE = dict(r=0.18, sink=0.4, origin=tuple(hp(0.05, 1.72, -0.1)), aim=(1, 0.05, 0.1), gaze=(0.86, 0.5, 0.02))
 	WIDE = 0.3
-	LID = dict(Zone9Animal.LID, open=42, low=-46, close=46, low_close=16, angry=24)
+	LID = dict(Zone9Animal.LID, open=42, low=-46, close=36, low_close=26, angry=24)
 	NECK = dict(at=(0, 2.38, 3.36), axis=(0, 1, -0.12), reach=1.9)
 	HEAD_LOOK = (0, 0.25, -0.15, 3.4)
 

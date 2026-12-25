@@ -146,7 +146,7 @@ class Macaque(L.Quad):
 		"Golden": dict(iris=(140, 84, 40), white=(90, 56, 38), pupil_r=0.48, iris_r=0.9),
 	}
 	LID = {"Brown": (206, 146, 126), "Snow": (196, 100, 90), "Black": (76, 63, 63), "Golden": (190, 142, 110)}
-	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted
+	SQUINT_COVER = (0.45, 0.3, 18.0)  # lagoon_kit.squint_amounts: upper lid down 45 % of the eye, lower up 30 %, tilted (slit through the pupil centre)
 	LID_TOP = {"Brown": (240, 222, 208), "Snow": (246, 228, 220), "Black": (176, 160, 156), "Golden": (244, 224, 196)}  # the upper lid where it is under the skin at rest: lighter, it shows as the lid comes down
 	LID_BLEND = (21.0, 33.0)  # tucked under the brow: by angle from the edge, not by depth under the skin
 	LID_MESH = {"up": (13, (0.23, 0.5, 0.95)), "low": (10, (0.33, 0.66, 1.0))}  # smooth lids: 336 triangles (was 360)

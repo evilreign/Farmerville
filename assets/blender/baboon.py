@@ -40,7 +40,7 @@ class Baboon(Quad):
 	EYE = dict(r=0.076, sink=0.34, origin=(0.115, 1.5, 3.05), aim=(0.12, 1, 0.02), gaze=(0.22, 0.97, 0.02))
 	# The eyes face forward under the brow, where the lid kit's lids can't hide, so these are the classic lids: the
 	# squint edge 10 degrees under the gaze (about 60% of the eye), in pale lid_tone colours.
-	LID = dict(Quad.LID, close=60, angry=16)
+	LID = dict(Quad.LID, close=46, low_close=44, angry=16)  # squint pass: the slit runs through the pupil centre (upper edge 4 degrees over the gaze, lower 12 under)
 	LID_TONE = dict(Olive=rgb(228, 218, 200), Golden=rgb(236, 224, 206), Silver=rgb(246, 238, 236), Black=rgb(206, 196, 192))
 	NECK = dict(at=(0, 1.12, 2.72), axis=(0, 0.8, 0.6), reach=1.2)
 	FRONT = dict(top=(0.4, 0.68, 2.2), joint=(0.43, 0.5, 1.2), foot=(0.42, 0.68, 0.2), ground=(0.42, 0.82))

@@ -63,7 +63,7 @@ class Gorilla(Z.Animal):
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.3, -0.2, 0.25, 0.5
 	EYE = dict(r=0.072, sink=0.3, origin=(0.17, 1.5, 4.03), aim=(0.0, 1.0, 0.0), gaze=(0.24, 0.97, -0.04))
 	LID = dict(open=34, low=-46, close=30, low_close=18, angry=20)
-	LID_KIT = dict()  # the real lids rest in the head; LID open/low is the outline of the eye
+	LID_KIT = dict(cover=0.42, rise=0.34)  # the real lids rest in the head; LID open/low is the outline of the eye; Squint slit runs through the pupil centre
 	NECK = dict(at=(0, 1.12, 3.68), axis=(0, 0.75, 0.66), reach=1.6)
 	SNOUT_Y, SNOUT_MAX = 2.1, 0.9
 	START_AIR = 0
