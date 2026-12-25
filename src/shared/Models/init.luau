@@ -22,6 +22,7 @@ local Feed = require(script.Parent.Config.Feed)
 local Water = require(script.Parent.Config.Water)
 local Assets = require(script.Parent.Util.Assets)
 local FenceMesh = require(script.FenceMesh)
+local DecorRig = require(script.DecorRig)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
 -- staying inside `size`. rng is seeded per item id so the same item always
@@ -76,7 +77,7 @@ local function placeholder(model: Model, size: Vector3)
 end
 
 -- Imported art (ReplicatedStorage.Assets) replaces the procedural model when
--- available: Assets.Items.<itemId> if it exists, else one of these.
+-- available: Assets.Items.Item_<itemId> (put together by DecorRig) if it exists, else one of these.
 type AssetOverride = { category: string, names: { string }, contains: { string } }
 Models.ASSET_OVERRIDES = {
 	land_tree_oak = { category = "Trees", names = { "Tree_Oak_Large", "Tree_Broadleaf_A" }, contains = { "Oak", "Broadleaf" } },
@@ -97,10 +98,6 @@ end
 
 -- Returns the imported template to use for an item, or nil.
 function Models.assetTemplate(itemId: string): Instance?
-	local exact = Assets.get("Items", itemId)
-	if exact and (exact:IsA("Model") or exact:IsA("BasePart")) then
-		return exact
-	end
 	local o = Models.ASSET_OVERRIDES[itemId]
 	if not o then
 		return nil
@@ -120,6 +117,20 @@ function Models.assetTemplate(itemId: string): Instance?
 		end
 	end
 	return nil
+end
+
+-- Fills `model` with the item or crate made in Blender for exactly this id, if it is imported.
+local function buildFromPack(model: Model, id: string): boolean
+	local template = Assets.get("Items", "Item_" .. id)
+	if not template then
+		return false
+	end
+	local ok, err = pcall(DecorRig.build, model, template, id)
+	if not ok then
+		warn("[Models] could not put together", template.Name, err)
+		model:ClearAllChildren()
+	end
+	return ok
 end
 
 -- Fills `model` with a copy of the asset, uniformly scaled so its height
@@ -147,7 +158,7 @@ function Models.build(itemId: string): Model
 	local model = Build.model(item.name)
 	local builder = itemBuilders[itemId]
 	local template = Models.assetTemplate(itemId)
-	if template and buildFromAsset(model, template, item.size) then
+	if buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
 		-- built from the imported asset
 	elseif builder then
 		local ok, err = pcall(builder, model, item.size, Random.new(seedFor(itemId)))
@@ -237,7 +248,9 @@ function Models.buildCrate(crateId: string): Model
 	assert(crate, "unknown crate " .. crateId)
 	local model = Build.model(crate.name)
 	local size = Vector3.new(4, 4, 4)
-	if crateBuilder then
+	if buildFromPack(model, crateId) then
+		-- built from the imported asset
+	elseif crateBuilder then
 		local ok, err = pcall(crateBuilder, model, crate)
 		if not ok then
 			warn("[Models] crate builder error", err)

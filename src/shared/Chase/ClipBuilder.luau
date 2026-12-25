@@ -11,6 +11,7 @@
 --   ClipBuilder.build(name) -> KeyframeSequence?   (a new instance each call)
 --   ClipBuilder.names() -> { string }
 --   ClipBuilder.info(name) -> { loop, priority, length }?
+--   ClipBuilder.markers(name) -> { string }   (each name once)
 
 local AnimationData = require(script.Parent:WaitForChild("AnimationData"))
 
@@ -69,6 +70,18 @@ function ClipBuilder.info(name: string): { loop: boolean, priority: Enum.Animati
 		priority = enumFrom(Enum.AnimationPriority, clip.priority) or Enum.AnimationPriority.Action,
 		length = clip.keys[#clip.keys].t,
 	}
+end
+
+function ClipBuilder.markers(name: string): { string }
+	local out: { string } = {}
+	for _, key in (if clips[name] then clips[name].keys else {}) do
+		for _, marker in key.markers do
+			if not table.find(out, marker) then
+				table.insert(out, marker)
+			end
+		end
+	end
+	return out
 end
 
 function ClipBuilder.build(name: string): KeyframeSequence?

@@ -230,7 +230,7 @@ function Net.buildState(player: any)
 		plotId = nil,
 		landTier = data.landTier,
 		barnTier = data.barnTier,
-		shopRotation = { endsAt = 0, items = {} },
+		shopRotation = { endsAt = 0, crates = {} },
 		isStudio = RunService:IsStudio(),
 	}
 	for _, fn in providers do
