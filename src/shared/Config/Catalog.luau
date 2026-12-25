@@ -4,8 +4,8 @@
 -- Categories:
 --   Fence       placed as straight runs inside a plot; joined runs make enclosures
 --   Water       placeable troughs (no rarity: bigger costs more)
---   Feeder      placeable food containers
---   Food        consumable food, kept in the inventory (not placed)
+--   FoodTrough  placeable troughs for animal feed (the same six as for water)
+--   Food        bags of animal feed, held in the hand and poured into a food trough
 --   Landscaping placeable paths, hedges, walls and plants (Diana's Decorations)
 --   Decoration  placeable flair; sold in the rotating shop and in crates
 --
@@ -13,6 +13,7 @@
 -- when placed with no rotation. Models are built to fit inside it, with the
 -- model pivot at the bottom centre.
 
+local Feed = require(script.Parent.Feed)
 local Water = require(script.Parent.Water)
 
 local Catalog = {}
@@ -20,7 +21,7 @@ local Catalog = {}
 export type Item = {
 	id: string,
 	name: string,
-	category: "Fence" | "Water" | "Feeder" | "Food" | "Landscaping" | "Decoration",
+	category: "Fence" | "Water" | "FoodTrough" | "Food" | "Landscaping" | "Decoration",
 	theme: string?, -- decorations only: which crate category it belongs to
 	rarity: string?, -- nil for troughs
 	price: number,
@@ -68,70 +69,39 @@ for i, f in fences do
 end
 
 ---------------------------------------------------------------------------
--- Troughs: defined in Config/Water.luau with the rest of the water system.
+-- Troughs: defined in Config/Water.luau and Config/Feed.luau with the rest of
+-- the water and food systems.
 ---------------------------------------------------------------------------
-for _, t in Water.TROUGHS do
-	add({
-		id = t.id,
-		name = t.name,
-		category = "Water",
-		rarity = nil,
-		price = t.price,
-		placeable = true,
-		size = t.size,
-		description = t.description,
-		stats = { capacity = t.capacity },
-	})
+for category, troughs in { Water = Water.TROUGHS, FoodTrough = Feed.TROUGHS } do
+	for _, t in troughs do
+		add({
+			id = t.id,
+			name = t.name,
+			category = category :: any,
+			rarity = nil,
+			price = t.price,
+			placeable = true,
+			size = t.size,
+			description = t.description,
+			stats = { capacity = t.capacity },
+		})
+	end
 end
 
 ---------------------------------------------------------------------------
--- Feeders: placeable containers that hold food.
+-- Animal feed: one bag per rarity, also in Config/Feed.luau.
 ---------------------------------------------------------------------------
-local feeders = {
-	{ "feeder_pail", "Feed Pail", "Common", 120, Vector3.new(3, 3, 3), 20, "A tin pail for scattering feed." },
-	{ "feeder_trough", "Wooden Feed Trough", "Common", 500, Vector3.new(8, 3, 3), 60, "A long V-trough on legs." },
-	{ "feeder_hayrack", "Hay Rack", "Uncommon", 1500, Vector3.new(8, 7, 4), 120, "Slatted rack piled with hay." },
-	{ "feeder_hopper", "Grain Hopper", "Rare", 5000, Vector3.new(6, 10, 6), 300, "Gravity-fed hopper on a timber stand." },
-	{ "feeder_auto", "Automatic Feeder", "Epic", 15000, Vector3.new(8, 9, 8), 700, "Clockwork dispenser that portions meals." },
-	{ "feeder_banquet", "Golden Banquet Trough", "Legendary", 50000, Vector3.new(14, 5, 6), 1500, "A gilded trough fit for prize animals." },
-}
-for _, f in feeders do
+for _, bag in Feed.BAGS do
 	add({
-		id = f[1],
-		name = f[2],
-		category = "Feeder",
-		rarity = f[3],
-		price = f[4],
-		placeable = true,
-		size = f[5],
-		description = f[7],
-		stats = { capacity = f[6] },
-	})
-end
-
----------------------------------------------------------------------------
--- Food: bought by rarity. Rarer animals will need rarer food.
--- Price is per portion; shops sell portions in packs.
----------------------------------------------------------------------------
-local foods = {
-	{ "food_common", "Basic Grain Mix", "Common", 10, "Oats, corn and barley. Feeds Common animals." },
-	{ "food_uncommon", "Hearty Hay Bundle", "Uncommon", 30, "Sweet meadow hay with clover. Feeds up to Uncommon animals." },
-	{ "food_rare", "Premium Pellets", "Rare", 90, "Balanced pellets with minerals. Feeds up to Rare animals." },
-	{ "food_epic", "Gourmet Harvest Medley", "Epic", 280, "Apples, carrots and honeyed grains. Feeds up to Epic animals." },
-	{ "food_legendary", "Golden Harvest Feast", "Legendary", 900, "Golden wheat and orchard fruit. Feeds up to Legendary animals." },
-	{ "food_mythic", "Starfruit Ambrosia", "Mythic", 3000, "Shimmering fruit from beyond the meadow. Feeds any animal." },
-}
-for _, f in foods do
-	add({
-		id = f[1],
-		name = f[2],
+		id = bag.id,
+		name = bag.name,
 		category = "Food",
-		rarity = f[3],
-		price = f[4],
+		rarity = bag.rarity,
+		price = bag.price,
 		placeable = false,
-		size = Vector3.new(2, 2, 2),
-		description = f[5],
-		stats = { foodTier = f[3] },
+		size = Vector3.new(1.7, 2.5, 0.9),
+		description = bag.description,
+		stats = { units = bag.units },
 	})
 end
 

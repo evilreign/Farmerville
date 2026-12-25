@@ -1,5 +1,5 @@
--- Water on screen: a tooltip on troughs, a pill with the water of the bucket in hand, and
--- hiding well and trough prompts that belong to someone else.
+-- Water and feed on screen: a tooltip on troughs, a pill with what is left in the bucket or
+-- feed bag in hand, and hiding well and trough prompts that belong to someone else.
 --   WaterUI.start(localPlayer)
 --   WaterUI.troughText(model) -> (string, boolean)   the text, and whether it works
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local Placement = require(script.Parent.Parent.Build.Placement)
 local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Feed = require(Shared.Config.Feed)
 local Water = require(Shared.Config.Water)
 
 local WaterUI = {}
@@ -21,22 +22,28 @@ local WaterUI = {}
 local HOVER_INTERVAL = 0.1
 local TAP_SECONDS = 3
 
-local function amount(value: any, capacity: any): string
-	return string.format("%s / %s water", Util.commas(math.floor((tonumber(value) or 0) + 0.5)), Util.commas(tonumber(capacity) or 0))
+local function amount(value: any, capacity: any, word: string): string
+	return string.format("%s / %s %s", Util.commas(math.floor((tonumber(value) or 0) + 0.5)), Util.commas(tonumber(capacity) or 0), word)
 end
 
 function WaterUI.troughText(model: Instance): (string, boolean)
 	if model:GetAttribute("TroughActive") ~= true then
 		return Water.INACTIVE_MESSAGE, false
 	end
-	return amount(model:GetAttribute("Water"), model:GetAttribute("WaterCapacity")), true
+	local feedCapacity = model:GetAttribute("FeedCapacity")
+	if feedCapacity then
+		local text = amount(model:GetAttribute("Feed"), feedCapacity, "feed")
+		local mix = tostring(model:GetAttribute("FeedMix") or "")
+		return if mix == "" then text else text .. "\n" .. mix, true
+	end
+	return amount(model:GetAttribute("Water"), model:GetAttribute("WaterCapacity"), "water"), true
 end
 
 local function troughAt(position: Vector2, isViewportPoint: boolean): Model?
 	local ray = Placement.screenRay(position, isViewportPoint)
 	local result = ray and Placement.raycast(ray, "select", nil)
 	local model = result and Placement.placedModelFrom(result.Instance)
-	return if model and model:GetAttribute("WaterCapacity") then model else nil
+	return if model and (model:GetAttribute("WaterCapacity") or model:GetAttribute("FeedCapacity")) then model else nil
 end
 
 local function startTooltip()
@@ -85,8 +92,8 @@ local function startTooltip()
 	end)
 end
 
--- Shows only while the bucket is in the player's hand.
-local function startBucketPill(player: Player)
+-- Shows only while the bucket or a bag of feed is in the player's hand.
+local function startHandPill(player: Player)
 	local _, root = C.screen("FV_Bucket", 12)
 	local pill = C.woodPill("", {
 		Name = "BucketPill",
@@ -96,17 +103,26 @@ local function startBucketPill(player: Player)
 		Parent = root,
 	})
 	local text = pill:FindFirstChild("Text") :: TextLabel
-	local function inHand(): boolean
+	local function handText(): string?
 		local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
-		return tool ~= nil and tool:GetAttribute("FV_Bucket") ~= nil
+		if not tool then
+			return nil
+		end
+		local capacity = tonumber(player:GetAttribute("BucketCapacity")) or 0
+		if tool:GetAttribute("FV_Bucket") and capacity > 0 then
+			return "Bucket: " .. amount(player:GetAttribute("BucketWater"), capacity, "water")
+		end
+		local bag = Feed.BAGS_BY_ID[tool:GetAttribute("FV_FeedBag") :: any]
+		return if bag then bag.name .. ": " .. amount(player:GetAttribute("FeedLeft"), bag.units, "feed") else nil
 	end
 	local function update()
-		local capacity = tonumber(player:GetAttribute("BucketCapacity")) or 0
-		pill.Visible = capacity > 0 and inHand()
-		text.Text = "Bucket: " .. amount(player:GetAttribute("BucketWater"), capacity)
+		local now = handText()
+		pill.Visible = now ~= nil
+		text.Text = now or ""
 	end
-	player:GetAttributeChangedSignal("BucketWater"):Connect(update)
-	player:GetAttributeChangedSignal("BucketCapacity"):Connect(update)
+	for _, name in { "BucketWater", "BucketCapacity", "FeedBag", "FeedLeft" } do
+		player:GetAttributeChangedSignal(name):Connect(update)
+	end
 	-- An equipped tool is a child of the character.
 	local function watch(character: Model)
 		character.ChildAdded:Connect(update)
@@ -136,7 +152,7 @@ end
 
 function WaterUI.start(player: Player)
 	startTooltip()
-	startBucketPill(player)
+	startHandPill(player)
 	hideOthersPrompts(player)
 end
 

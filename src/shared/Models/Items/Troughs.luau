@@ -1,14 +1,15 @@
--- Stand-in troughs built from parts, used until the meshes in assets/Water are
--- imported (docs/ASSETS.md). They share the meshes' size and basin, so the
+-- Stand-in troughs for water and food built from parts, used until the meshes in
+-- assets/Water and assets/Feed are imported (docs/ASSETS.md). They share the meshes' size and basin, so the
 -- water surface fits both.
 
 local Shared = script.Parent.Parent.Parent
 local Build = require(Shared.Util.Build)
+local Feed = require(Shared.Config.Feed)
 local Water = require(Shared.Config.Water)
 
 local items = {}
 
-for _, trough in Water.TROUGHS do
+local function add(trough: Water.Trough)
 	items[trough.id] = function(model: Model, size: Vector3, _rng: Random)
 		local basin = trough.basin
 		local inner = basin.full
@@ -23,6 +24,12 @@ for _, trough in Water.TROUGHS do
 			box("Side", Vector3.new(size.X, h, wallZ), Vector3.new(0, y, s * (size.Z - wallZ) / 2))
 			box("End", Vector3.new(wallX, h, inner.Y), Vector3.new(s * (size.X - wallX) / 2, y, 0))
 		end
+	end
+end
+
+for _, list in { Water.TROUGHS, Feed.TROUGHS } do
+	for _, trough in list do
+		add(trough)
 	end
 end
 

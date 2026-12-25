@@ -1,6 +1,6 @@
 --!strict
 -- The animals living on players' farms: placing them from the bag, wandering,
--- running off, hunger, thirst and drinking.
+-- running off, hunger, thirst, eating and drinking.
 --
 --   FarmAnimalService.start()          after ChaseService exists
 --   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
@@ -20,10 +20,11 @@
 --
 -- How they behave:
 --   * Animals put on the barn's loft floor live up there: they wander the
---     loft (not the stair opening) and drink from troughs on the loft.
+--     loft (not the stair opening) and use the troughs on the loft.
 --   * Inside a closed fence or the barn: a slow wander. They never cross a
 --     fence or go out of a barn door; they walk up to it and turn round. At THIRSTY of full or less they walk to a
---     trough in the same pen and drink, unit for unit.
+--     trough in the same pen and drink, unit for unit. Eating is the same, from food
+--     troughs with feed for their tier (Shared/Config/Feed.luau).
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
 --     land is loose: ChaseService takes it over, and its owner has to win the
 --     chase again. It then goes back in the bag.
@@ -40,6 +41,7 @@ local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
+local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
@@ -51,19 +53,17 @@ local PlotService = require(script.Parent.PlotService)
 local AnimalService = require(script.Parent.AnimalService)
 local ChaseService = require(script.Parent.ChaseService)
 local GoodsService = require(script.Parent.GoodsService)
--- Troughs and their water. Until that service is in the game, animals just
--- find nothing to drink.
-local waterModule = script.Parent:FindFirstChild("WaterService")
-local WaterService: any = if waterModule then require(waterModule) :: any else nil
+local WaterService = require(script.Parent.WaterService)
+local FeedService = require(script.Parent.FeedService)
 
 local FarmAnimalService = {}
 
-FarmAnimalService.THIRSTY = 0.75 -- drinks at 25% below full
+FarmAnimalService.THIRSTY = 0.75 -- drinks, and eats, at 25% below full
 FarmAnimalService.PEN_PACE = 0.45 -- walking speed in a pen, of the normal walk
-FarmAnimalService.DRINK_SECONDS = 8 -- to drink from empty to full
-FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water again
+FarmAnimalService.DRINK_SECONDS = 8 -- to drink or eat from empty to full
+FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water or food again
 FarmAnimalService.SYNC_SECONDS = 5
-FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about animals without water
+FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about animals without water, or without food
 
 type Animal = {
 	player: any,
@@ -79,9 +79,11 @@ type Animal = {
 	penned: boolean?,
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
+	tier: number, -- the plainest feed it eats (Shared/Config/Feed.luau)
 	nextDrink: number,
+	nextMeal: number,
 	stuck: number, -- times in a row it found no room to walk
-	noWay: number, -- times in a row it couldn't get to the water
+	noWay: number, -- times in a row it couldn't get to the water or food
 }
 
 -- What the walls around an animal depend on. An animal in the bag has it too.
@@ -366,7 +368,7 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 end
 
 -------------------------------------------------------------------------------
--- Drinking
+-- Drinking and eating
 -------------------------------------------------------------------------------
 -- A place just short of the trough, on the side nearest that it can reach,
 -- and the way there. Third: true when it must turn on the spot at every corner.
@@ -416,14 +418,61 @@ local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vec
 	return nil, nil, false
 end
 
--- Goes to the nearest trough with water in the same pen and drinks until
--- full. False when there is nothing to drink or no way to it.
-local function drink(a: Animal, p: Vector2, pen: any): boolean
+-- The two things an animal walks to a trough for.
+type Need = {
+	stat: "water" | "food", -- in its record
+	attribute: string, -- on its model
+	max: string, -- in its AnimalInfo
+	word: string,
+	troughs: (Animal) -> { any },
+	holds: (Animal, any) -> number, -- what of use to this animal is in a trough
+	take: (Animal, string, number) -> number,
+}
+
+local WATER: Need = {
+	stat = "water",
+	attribute = "Water",
+	max = "maxWater",
+	word = "water",
+	troughs = function(a)
+		return WaterService.troughs(a.player)
+	end,
+	holds = function(_a, trough)
+		return trough.water
+	end,
+	take = function(a, uid, amount)
+		return WaterService.drink(a.player, uid, amount)
+	end,
+}
+
+local FOOD: Need = {
+	stat = "food",
+	attribute = "Food",
+	max = "maxFood",
+	word = "food",
+	troughs = function(a)
+		return FeedService.troughs(a.player)
+	end,
+	holds = function(a, trough)
+		return Feed.edible(trough.feed, a.tier)
+	end,
+	take = function(a, uid, amount)
+		return FeedService.eat(a.player, uid, a.tier, amount)
+	end,
+}
+
+local function wants(a: Animal, need: Need): boolean
+	return a.rec[need.stat] <= a.info[need.max] * FarmAnimalService.THIRSTY
+end
+
+-- Goes to the nearest trough in the same pen that has what it needs, and drinks
+-- or eats until full. False when there is nothing for it or no way to it.
+local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): boolean
 	local troughs = {}
-	for _, t in (if WaterService then WaterService.troughs(a.player) else {}) do
+	for _, t in need.troughs(a) do
 		-- In the barn, only troughs on the same floor.
 		local sameFloor = pen.key ~= BarnPen.KEY or ((t.y or 0) >= 5) == a.up
-		if t.penKey == pen.key and t.water > 0 and sameFloor then
+		if t.penKey == pen.key and sameFloor and need.holds(a, t) > 0 then
 			table.insert(troughs, t)
 		end
 	end
@@ -448,15 +497,15 @@ local function drink(a: Animal, p: Vector2, pen: any): boolean
 				return true
 			end
 			Animals.setState(a.model, "Graze") -- head down
-			local rec, full = a.rec, a.info.maxWater
-			while rec.water < full - 1e-3 and rest(a, 0.5) do
-				local sip = math.min(full * 0.5 / FarmAnimalService.DRINK_SECONDS, full - rec.water)
-				local taken = WaterService.drink(a.player, trough.uid, sip)
+			local rec, full = a.rec, a.info[need.max]
+			while rec[need.stat] < full - 1e-3 and rest(a, 0.5) do
+				local sip = math.min(full * 0.5 / FarmAnimalService.DRINK_SECONDS, full - rec[need.stat])
+				local taken = need.take(a, trough.uid, sip)
 				if taken <= 0 then
 					break
 				end
-				rec.water = math.min(full, rec.water + taken)
-				a.model:SetAttribute("Water", rec.water)
+				rec[need.stat] = math.min(full, rec[need.stat] + taken)
+				a.model:SetAttribute(need.attribute, rec[need.stat])
 				PlayerData.markDirty(a.player)
 			end
 			return true
@@ -466,7 +515,7 @@ local function drink(a: Animal, p: Vector2, pen: any): boolean
 		-- It may only have stood awkwardly, so say it once it keeps failing.
 		a.noWay += 1
 		if a.noWay == 4 then
-			Net.notify(a.player, a.rec.name .. " can't get to the water. Give it more room around the trough.", "error")
+			Net.notify(a.player, a.rec.name .. " can't get to the " .. need.word .. ". Give it more room around the trough.", "error")
 		end
 	end
 	return false
@@ -516,10 +565,13 @@ local function live(a: Animal)
 		end
 		local pen = PlotService.penAt(a.player, p.X, p.Y)
 		setPenned(a, pen ~= nil)
-		local thirsty = a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY
-		if pen and thirsty and os.clock() >= a.nextDrink then
-			if not drink(a, p, pen) or a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY then
+		if pen and wants(a, WATER) and os.clock() >= a.nextDrink then
+			if not visitTrough(a, p, pen, WATER) or wants(a, WATER) then
 				a.nextDrink = os.clock() + FarmAnimalService.DRINK_RETRY
+			end
+		elseif pen and wants(a, FOOD) and os.clock() >= a.nextMeal then
+			if not visitTrough(a, p, pen, FOOD) or wants(a, FOOD) then
+				a.nextMeal = os.clock() + FarmAnimalService.DRINK_RETRY
 			end
 		else
 			wanderStep(a, p, pen ~= nil)
@@ -561,7 +613,9 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		penned = nil,
 		alive = true,
 		interrupted = false,
+		tier = Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
 		nextDrink = 0,
+		nextMeal = 0,
 		stuck = 0,
 		noWay = 0,
 	}
@@ -874,16 +928,23 @@ function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetit
 	local used = seconds / 3600 * (appetite or 1)
 	rec.water = math.max(0, rec.water - info.waterPerHour * used)
 	rec.food = math.max(0, rec.food - info.foodPerHour * used)
-	local pace = if rec.water > 0 then 1 else AnimalInfo.DRY_GROWTH
-	rec.grow = math.min(info.growSeconds, rec.grow + seconds * pace)
+	rec.grow = math.min(info.growSeconds, rec.grow + seconds * AnimalInfo.growthPace(rec.water, rec.food))
 end
 
--- Says that an animal has just run out of water, but not for each one of a thirsty barn.
-local dryToldAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
-local function tellDry(player: any, a: Animal)
-	if a.info.product and os.clock() - (dryToldAt[player] or -math.huge) >= FarmAnimalService.DRY_NOTICE_EVERY then
-		dryToldAt[player] = os.clock()
-		Net.notify(player, a.rec.name .. " is out of water, so its items grow at half speed. Fill a trough in its pen!", "info")
+-- Says that an animal has just run out of water or food, but not for each one of a
+-- thirsty barn.
+local toldAt: { [Need]: { [any]: number } } = {
+	[WATER] = setmetatable({}, { __mode = "k" }) :: any,
+	[FOOD] = setmetatable({}, { __mode = "k" }) :: any,
+}
+local function tellOut(player: any, a: Animal, need: Need)
+	local told = toldAt[need]
+	if a.info.product and os.clock() - (told[player] or -math.huge) >= FarmAnimalService.DRY_NOTICE_EVERY then
+		told[player] = os.clock()
+		local fix = if need == WATER
+			then "Fill a trough in its pen!"
+			else "Pour " .. Feed.BAGS[a.tier].rarity .. " feed" .. (if a.tier < #Feed.BAGS then " or better" else "") .. " into a food trough in its pen!"
+		Net.notify(player, a.rec.name .. " is out of " .. need.word .. ", so its items grow at half speed. " .. fix, "info")
 	end
 end
 
@@ -904,11 +965,13 @@ local function clockLoop()
 			for _, a in farm do
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
-					local wet = a.rec.water > 0
+					local had = { [WATER] = a.rec.water > 0, [FOOD] = a.rec.food > 0 }
 					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
-					if wet and a.rec.water <= 0 then
-						a.model:SetAttribute("Water", 0)
-						tellDry(player, a)
+					for need, before in had do
+						if before and a.rec[need.stat] <= 0 then
+							a.model:SetAttribute(need.attribute, 0)
+							tellOut(player, a, need)
+						end
 					end
 					if growing and a.rec.grow >= a.info.growSeconds then
 						a.model:SetAttribute("Grow", a.rec.grow) -- ready: say so at once
@@ -1024,6 +1087,7 @@ function FarmAnimalService.start()
 		for _, a in farms[player] or {} do
 			a.interrupted = true
 			a.nextDrink = 0
+			a.nextMeal = 0
 			a.noWay = 0
 		end
 	end)

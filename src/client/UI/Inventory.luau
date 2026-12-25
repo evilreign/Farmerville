@@ -70,9 +70,9 @@ local TABS: { Tab } = {
 	{
 		name = "Food & Water",
 		icon = function()
-			return group({ "trough_wooden", "feeder_pail" })
+			return group({ "trough_wooden", "food_common" })
 		end,
-		categories = { "Water", "Feeder", "Food" },
+		categories = { "Water", "FoodTrough", "Food" },
 	},
 	{
 		name = "Landscape & Decor",
@@ -101,7 +101,7 @@ local EMPTY_ITEMS = "Nothing here yet. Visit the farmers market shops to stock u
 local EMPTY_ANIMALS = "No animals yet. Walk up to a wild one in the meadows and catch it!"
 local EMPTY_GOODS = "Nothing collected yet. Keep an animal on your farm until it's ready, then walk up and press E."
 
-local CATEGORY_ORDER = { Fence = 1, Water = 2, Feeder = 3, Food = 4, Landscaping = 5, Decoration = 6 }
+local CATEGORY_ORDER = { Fence = 1, Water = 2, FoodTrough = 3, Food = 4, Landscaping = 5, Decoration = 6 }
 
 -- Owned items in any of these categories, sorted for display.
 function Inventory.ownedItems(categories: { string }): { { item: Catalog.Item, count: number } }
@@ -374,6 +374,11 @@ function Inventory.open()
 								win.close()
 								if placeHandler then
 									placeHandler(itemId)
+								end
+							end,
+							onHold = function(itemId)
+								if Net.call("HoldFeed", { itemId = itemId }).ok then
+									win.close()
 								end
 							end,
 						})

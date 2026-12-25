@@ -8,8 +8,9 @@
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
---     items = { { uid, id, x, y, z, yaw, len?, gate?, water? } }  -- plot-local placed items
+--     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
+--     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
 --     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again
@@ -36,6 +37,7 @@ local Config = Shared.Config
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
+local Feed = require(Config.Feed)
 local Goods = require(Config.Goods)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
@@ -54,7 +56,7 @@ PlayerData.LOAD_RETRIES = 4
 -- All a new player's bag holds (owner's request).
 PlayerData.STARTER_GIFT = {
 	trough_plastic = 1,
-	feeder_trough = 1,
+	feedtrough_plastic = 1,
 }
 
 type Profile = {
@@ -121,6 +123,7 @@ function PlayerData.defaultData()
 		barn = nil,
 		items = {},
 		bucket = { tier = 1, water = 0 },
+		feedOpen = {},
 		animals = {},
 		goods = {},
 		index = {},
@@ -161,6 +164,12 @@ local function cleanAnimal(rec: any)
 	}
 end
 
+-- Things that are no longer sold turn into what replaced them.
+local function currentId(id: any): any
+	local feeder = Feed.REPLACED[id]
+	return if feeder then feeder.id else Water.REPLACED[id] or id
+end
+
 -- Fills missing fields and drops anything invalid from loaded data.
 function PlayerData.sanitize(raw: any)
 	local data = PlayerData.defaultData()
@@ -173,7 +182,7 @@ function PlayerData.sanitize(raw: any)
 	if type(raw.inventory) == "table" then
 		local inv = {}
 		for savedId, count in raw.inventory do
-			local id = Water.REPLACED[savedId] or savedId
+			local id = currentId(savedId)
 			if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
 				inv[id] = (inv[id] or 0) + math.floor(count)
 			end
@@ -197,7 +206,7 @@ function PlayerData.sanitize(raw: any)
 				and type(rec.uid) == "string"
 				and not seen[rec.uid]
 				and type(rec.id) == "string"
-				and Catalog.get(Water.REPLACED[rec.id] or rec.id)
+				and Catalog.get(currentId(rec.id))
 				and finite(rec.x)
 				and finite(rec.y)
 				and finite(rec.z)
@@ -205,10 +214,17 @@ function PlayerData.sanitize(raw: any)
 				and (rec.len == nil or (finite(rec.len) and rec.len > 0))
 			then
 				seen[rec.uid] = true
-				local id = Water.REPLACED[rec.id] or rec.id
+				local id = currentId(rec.id)
+				if Feed.REPLACED[rec.id] and not Feed.fitsOldSpot(rec.id) then
+					-- The new trough is bigger than the feeder that stood here.
+					data.inventory[id] = (data.inventory[id] or 0) + 1
+					continue
+				end
 				local trough = Water.TROUGHS_BY_ID[id]
 				local water = if trough and finite(rec.water) then math.clamp(rec.water, 0, trough.capacity) else nil
-				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water })
+				local feedTrough = Feed.TROUGHS_BY_ID[id]
+				local feed = if feedTrough then Feed.cleanMix(rec.feed, feedTrough.capacity) else nil
+				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed })
 			end
 		end
 		data.items = items
@@ -217,6 +233,7 @@ function PlayerData.sanitize(raw: any)
 		local tier = math.clamp(math.floor(raw.bucket.tier), 1, #Water.BUCKETS)
 		data.bucket = { tier = tier, water = math.clamp(raw.bucket.water, 0, Water.BUCKETS[tier].capacity) }
 	end
+	data.feedOpen = Feed.cleanOpen(raw.feedOpen, data.inventory)
 	if type(raw.animals) == "table" then
 		local seen = {}
 		for _, rec in raw.animals do
@@ -225,6 +242,12 @@ function PlayerData.sanitize(raw: any)
 				seen[animal.uid] = true
 				table.insert(data.animals, animal)
 			end
+		end
+	end
+	if raw.feedOpen == nil then
+		-- From before there was food to buy: everyone starts well fed.
+		for _, animal in data.animals do
+			animal.food = AnimalInfo.derive(animal.variant, animal.size).maxFood
 		end
 	end
 	data.goods = Goods.clean(raw.goods)
@@ -313,7 +336,7 @@ function PlayerData.serialize(data: any)
 	end
 	local items = {}
 	for _, rec in data.items do
-		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water })
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water, feed = rec.feed and table.clone(rec.feed) })
 	end
 	local animals = {}
 	for _, rec in data.animals do
@@ -341,6 +364,7 @@ function PlayerData.serialize(data: any)
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
+		feedOpen = table.clone(data.feedOpen),
 		animals = animals,
 		goods = table.clone(data.goods),
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
