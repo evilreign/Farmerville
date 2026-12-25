@@ -204,8 +204,8 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own) |
+| `TrainBegin` | `{ kind: "strength" \| "speed", station }` within reach of that station | `token, seed, tier` (the tier you own), `next = { token, seed }` of the round that would follow |
 | `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, level, atLimit` |
-| `TrainResult` | the same for the last part, and `auto` | the same, and `result, stars, total, levelsGained` |
+| `TrainResult` | the same for the last part, and `auto`. `again = true` starts the `next` round at once | the same, and `result, stars, total, levelsGained`. With `again`, the `next` after that |
 | `TrainCancel` | `{ token }` | – |
 | `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |

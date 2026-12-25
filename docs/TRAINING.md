@@ -66,11 +66,15 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 ## Auto and Leave
 
-**Go again** on the result card starts the next round at once.
+Both are big buttons at the bottom of the screen for the whole visit. Auto never plays: you still have
+to press the buttons. When a round ends it runs straight into the next one, with no countdown, card or
+pause, until you turn it off or press Leave.
 
-Auto and Leave are big buttons at the bottom of the screen for the whole visit. Auto starts the next round by
-itself when one ends. It never plays: you still have to press the buttons. Walking away between two
-rounds, or Leave, stops it. It can be switched on and off in the middle of a round.
+There is no wait because the server hands out the seed of the following round (`next`) when a round
+begins. The game calls `Link.again`, which swaps `link.sim` for the next round at once and sends the
+result of the last one behind the player's back. The server starts its copy from the moment the last
+round ended. Rules can have a `carryOn(old, seed, tier)` that starts the next round from how the last
+one ended: the racer keeps their lane and speed. The race also puts up the next race's obstacles early.
 
 ## How a round is checked
 

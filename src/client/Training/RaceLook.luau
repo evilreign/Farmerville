@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
+local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
 local Models = require(Shared.Training.Models)
 local RaceSigns = require(Shared.Training.RaceSigns)
@@ -34,6 +35,7 @@ local DEPTH = 7 -- studs underground it starts from
 local SEE = 220 -- closer than this you get the camera flight too
 local SEGMENTS = 76 -- pieces of track surface
 local VERGE = Layout.VERGE
+local VERGE_TOP = 0.415 -- how high its surface is above the real ground
 -- The themed ground starts where the track ends, so no farm grass shows under the fence.
 local TRACK_EDGE = Layout.TRACK_WIDTH / 2 - 0.1
 
@@ -44,6 +46,7 @@ local shownTier = 1
 local pieces: { Piece } = {}
 local folder: Folder? = nil
 local bird: Model? = nil
+local courseY = 0 -- the ground the pieces stand on
 local run = 0 -- a newer apply() stops the one before
 
 local function turnOf(position: Vector3): number
@@ -140,6 +143,7 @@ local function build(tier: number, parent: Instance): { Piece }
 	local out: { Piece } = {}
 	local centre = Layout.TRACK_CFRAME.Position
 	local groundY = AnimalNav.ground(centre.X, centre.Z, 0)
+	courseY = groundY
 	local function ground(cf: CFrame): CFrame
 		return cf + Vector3.new(0, groundY - cf.Position.Y, 0)
 	end
@@ -261,6 +265,13 @@ function RaceLook.buildBird(tier: number): Model?
 	return model
 end
 
+-- Where the rooster's feet go. An upgraded course has its own ground over the real one.
+local function birdSpot(): CFrame
+	local at = Layout.BIRD_SPOT
+	local y = AnimalNav.ground(at.X, at.Z, 0) + (if shownTier > 1 then VERGE_TOP else 0)
+	return at + Vector3.new(0, y - at.Y, 0)
+end
+
 local birdShown = true
 local function placeBird()
 	if bird then
@@ -269,9 +280,8 @@ local function placeBird()
 	end
 	local model = if birdShown then RaceLook.buildBird(shownTier) else nil
 	if model then
-		local at = Layout.BIRD_SPOT
 		model.Name = "WaitingRooster"
-		model:PivotTo(at + Vector3.new(0, AnimalNav.ground(at.X, at.Z, 0) - at.Y, 0))
+		model:PivotTo(birdSpot())
 		model.Parent = workspace
 		model:AddTag(Animals.TAG)
 		bird = model
@@ -282,6 +292,38 @@ function RaceLook.showBird(on: boolean)
 	birdShown = on
 	placeBird()
 end
+
+-- When you join, the course is dressed before the ground there has streamed in, and
+-- from far off it is only roughly right. So keep looking, and stand things on what is
+-- really there.
+local function settle()
+	local centre = Layout.TRACK_CFRAME.Position
+	if folder and Ground.terrainY(centre.X, centre.Z) then
+		local off = AnimalNav.ground(centre.X, centre.Z, courseY) - courseY
+		if math.abs(off) > 0.02 then
+			courseY += off
+			for _, p in pieces do
+				p.at += Vector3.new(0, off, 0)
+				if p.model.Parent then
+					p.model:PivotTo(p.model:GetPivot() + Vector3.new(0, off, 0))
+				end
+			end
+		end
+	end
+	local at = Layout.BIRD_SPOT.Position
+	if bird and Ground.terrainY(at.X, at.Z) then
+		local spot = birdSpot()
+		if math.abs(bird:GetPivot().Y - spot.Y) > 0.02 then
+			bird:PivotTo(spot)
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		settle()
+	end
+end)
 
 -------------------------------------------------------------------------------
 -- The change
