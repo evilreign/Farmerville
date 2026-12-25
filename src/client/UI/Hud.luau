@@ -138,7 +138,7 @@ function Hud.init(handlers: { [string]: any })
 	local topLeft = C.frame({
 		Name = "TopLeft",
 		Position = UDim2.fromOffset(16, 12),
-		Size = UDim2.fromOffset(520, 150),
+		Size = UDim2.fromOffset(520, 56 + 8 + LevelBars.HEIGHT),
 		Parent = root,
 	})
 	Theme.list(topLeft, Enum.FillDirection.Vertical, 8)
@@ -175,7 +175,7 @@ function Hud.init(handlers: { [string]: any })
 	amountScale.Parent = coinBody
 
 	-- floating "+1,500" / "-300" text, on its own little pill so it reads over the world
-	local deltaHolder = C.frame({ Name = "DeltaHolder", Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 2, Parent = coinRow })
+	local deltaHolder = C.frame({ Name = "DeltaHolder", Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 2, ZIndex = 5, Parent = coinRow })
 	local deltaPill = C.frame({
 		Name = "DeltaPill",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -245,6 +245,7 @@ function Hud.init(handlers: { [string]: any })
 		Theme.tween(deltaStroke, 1.2, { Transparency = 1 }, Enum.EasingStyle.Quad)
 	end
 
+	LevelBars.star(coinRow, 3)
 	LevelBars.mount(topLeft, 2)
 
 	---------------------------------------------------------------------------
@@ -257,8 +258,8 @@ function Hud.init(handlers: { [string]: any })
 		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 3,
-		Parent = topLeft,
+		LayoutOrder = 4,
+		Parent = coinRow,
 	})
 	devButton.Visible = false
 	local devBusy = false
@@ -283,13 +284,9 @@ function Hud.init(handlers: { [string]: any })
 		Name = "Buttons",
 		Parent = root,
 	})
-	-- Leaves room for the dev button only while there is one.
-	local function placeDock()
-		local y = if devButton.Visible then 176 else 136
-		stack.Position = UDim2.fromOffset(16, y)
-		stack.Size = UDim2.new(0, size * 2 + 14, 1, -y - 12)
-	end
-	placeDock()
+	local top = 12 + 56 + 8 + LevelBars.HEIGHT + 14
+	stack.Position = UDim2.fromOffset(16, top)
+	stack.Size = UDim2.new(0, size * 2 + 14, 1, -top - 8)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(size, size)
 	grid.CellPadding = UDim2.fromOffset(14, 12)
@@ -360,7 +357,6 @@ function Hud.init(handlers: { [string]: any })
 		local s = State.current
 		onCoins(s.coins)
 		devButton.Visible = s.isStudio
-		placeDock()
 	end
 	State.Changed:Connect(refresh)
 	refresh()
