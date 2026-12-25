@@ -342,7 +342,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - Hunger, thirst and growing only run while the owner is in the game and the
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 
-Click one of your animals for its panel.
+Click one of your animals for its panel. It closes once you walk about 30 studs away.
 
 ## What they give
 
