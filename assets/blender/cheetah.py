@@ -34,14 +34,14 @@ import cat_legs  # noqa: E402
 import zone6_common as Z  # noqa: E402
 from big_cat import TAIL_S, BigCat, torso_w  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, main, mix, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402
-	sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smoothstep, spline)
+	sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smoothstep, spline, unit)
 from zone9_common import Zone9Animal  # noqa: E402
 
 LEG_X, FRONT, BACK = (cat_legs.CHEETAH[n] for n in ("x", "front", "back"))
-FACE = np.array([0, 2.3, 3.46])  # the middle of the skull: everything on the head is measured from here
-TEAR = [(33, -0.05), (39, -0.105), (50, -0.17), (61, -0.235)]  # the tear line below the eye: degrees round the head from its nose, height
-EAR = np.array([0.255, -0.1, 0.215])  # the middle of the right ear, from FACE
-CORNER = 0.185  # how far in front of FACE the mouth starts
+FACE = np.array([0, 2.02, 3.33])  # the middle of the skull: everything on the head is measured from here
+TEAR = [(30, -0.03), (37, -0.1), (48, -0.18), (60, -0.255)]  # the tear line below the eye: degrees round the head from its nose, height
+EAR = np.array([0.3, -0.17, 0.27])  # the middle of the right ear, from FACE
+CORNER = 0.17  # how far in front of FACE the mouth starts
 MOUTH, TONGUE, FANG = 4, 5, 6  # vertex kinds, after zone6_common's
 
 COMMON = dict(coat=rgb(214, 166, 100), back=rgb(194, 142, 78), pale=rgb(246, 235, 214), mark=rgb(42, 32, 29), tear=rgb(30, 23, 22),
@@ -49,6 +49,41 @@ COMMON = dict(coat=rgb(214, 166, 100), back=rgb(194, 142, 78), pale=rgb(246, 235
 	tip=rgb(248, 242, 228), iris=rgb(206, 132, 40), lid=rgb(230, 176, 108))
 
 MAW = rgb(38, 17, 20), rgb(98, 44, 46), rgb(204, 116, 112), rgb(240, 230, 206)  # throat, gums, tongue, fangs
+
+
+# The body as cross-sections, traced from a photo: along its axis, the two edges in the side view, half the width, and how
+# much narrower the lower edge is. Trunk: along y, belly and back. Neck: along its axis, throat and nape.
+TRUNK = [(-1.66, 2.12, 2.42, 0.1, 0), (-1.5, 1.98, 2.7, 0.21, 0), (-1.25, 1.9, 2.88, 0.27, 0), (-0.95, 1.88, 2.94, 0.295, 0), (-0.55, 1.85, 2.92, 0.29, 0.1),
+	(-0.1, 1.74, 2.88, 0.31, 0.2), (0.35, 1.62, 2.88, 0.33, 0.3), (0.75, 1.55, 2.94, 0.33, 0.35), (1.05, 1.56, 2.92, 0.315, 0.35), (1.35, 1.63, 2.8, 0.28, 0.3),
+	(1.58, 1.78, 2.6, 0.215, 0.2), (1.72, 1.92, 2.42, 0.13, 0)]
+NECK_A, NECK_B = np.array([1.1, 2.35]), np.array([1.8, 3.22])
+NECK_ROWS = [(0.1, -0.62, 0.52, 0.24, 0), (0.35, -0.59, 0.5, 0.25, 0.1), (0.6, -0.48, 0.43, 0.235, 0.1), (0.85, -0.37, 0.375, 0.225, 0.1), (1.1, -0.3, 0.35, 0.215, 0)]
+# Legs, along z: the hind and the front edge, half the width, and how far out the middle is.
+FORELEG = [(0.1, 1.05, 1.27, 0.09, 0.24), (0.34, 1.0, 1.25, 0.098, 0.24), (0.6, 0.98, 1.23, 0.088, 0.24), (0.9, 0.94, 1.23, 0.1, 0.24), (1.25, 0.88, 1.24, 0.118, 0.235),
+	(1.55, 0.86, 1.32, 0.135, 0.23), (1.85, 0.86, 1.52, 0.15, 0.225), (2.15, 0.85, 1.6, 0.145, 0.215), (2.5, 0.75, 1.42, 0.115, 0.19), (2.8, 0.75, 1.1, 0.08, 0.13)]
+HINDLEG = [(0.1, -1.67, -1.46, 0.085, 0.24), (0.3, -1.73, -1.52, 0.076, 0.24), (0.57, -1.8, -1.55, 0.077, 0.24), (0.78, -1.86, -1.52, 0.088, 0.24), (0.98, -1.8, -1.4, 0.094, 0.24),
+	(1.22, -1.75, -1.17, 0.118, 0.235), (1.5, -1.78, -0.99, 0.145, 0.225), (1.8, -1.8, -0.95, 0.165, 0.215), (2.15, -1.78, -0.96, 0.165, 0.2), (2.5, -1.64, -1.0, 0.13, 0.18), (2.75, -1.45, -1.1, 0.08, 0.14)]
+
+
+def sd_loft(s, v, x, rows):
+	"""Distance to a body drawn as oval sections along s. rows: s, the two edges along v, half the width, then for the trunk
+	(5 columns, x symmetric) how much narrower it is towards the first edge, or for a leg the middle in x."""
+	keys = np.array(rows)
+	S = np.linspace(keys[0, 0], keys[-1, 0], 60)
+	T = [np.array([spline(q, list(zip(keys[:, 0], keys[:, i]))) for q in S]) for i in range(1, 5)]
+	u = np.clip(s, S[0], S[-1])
+	lo, hi, w, e = (np.interp(u, S, t) for t in T)
+	leg = keys[0, 4] > 0.1
+	c, h = (lo + hi) / 2, (hi - lo) / 2
+	p, q = (x - e if leg else x), v - c
+	if not leg:
+		w = w * (1 - e * smoothstep(0.3, -1, q / h))
+	k0 = np.sqrt((p / w) ** 2 + (q / h) ** 2)
+	k1 = np.sqrt((p / w ** 2) ** 2 + (q / h ** 2) ** 2)
+	slope = np.interp(u, S, np.gradient((T[0] + T[1]) / 2, S))
+	d = k0 * (k0 - 1) / np.maximum(k1, 1e-6) / np.sqrt(1 + slope ** 2)
+	past = np.abs(s - u)
+	return np.where(past > 0, np.hypot(np.maximum(d, 0), past) + np.minimum(d, 0) * (past == 0), d)
 
 
 def face(bm, verts, out):
@@ -90,11 +125,11 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 	GAITS = cat_legs.gaits(GAIT)
 	VOXEL = 0.021
 	TRIS = 4370
-	LO, HI = (-0.85, -4.8, -0.05), (0.85, 3.1, 4.2)
-	SIZE = ((0.9, 1.4), (7.0, 7.8), (3.5, 3.9))
+	LO, HI = (-0.75, -4.6, -0.05), (0.75, 2.85, 4.1)
+	SIZE = ((0.7, 1.2), (6.3, 7.4), (3.6, 3.95))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.23, -0.15, 0.2, 0.4
 	SNOUT_Y, SNOUT_MAX = 2.62, 0.35
-	EYE = dict(r=0.06, sink=0.62, origin=(0.05, 2.32, 3.53), aim=(0.46, 0.89, 0.0), gaze=(0.3, 0.95, 0.0))
+	EYE = dict(r=0.076, sink=0.62, origin=(0.05, 2.0, 3.41), aim=(0.44, 0.9, 0.0), gaze=(0.3, 0.95, 0.0))
 	SLANT = 17  # degrees the inner corner of the eye sits lower
 	LID = dict(open=33, low=-48, close=40, low_close=14, angry=12)
 	NECK = dict(at=(0, 1.82, 3.02), axis=(0, 0.83, 0.56), reach=1.2)
@@ -126,7 +161,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 	# -- mouth --
 	def mouth_z(self, ax, y):
 		"""Height of the mouth line from FACE: a shallow bow under the nose, turning down at the corners."""
-		return -0.18 - 0.03 * smoothstep(0.0, 0.11, ax) - 0.05 * smoothstep(0.36, 0.17, y)
+		return -0.258 - 0.03 * smoothstep(0.0, 0.11, ax) - 0.05 * smoothstep(0.36, 0.17, y)
 
 	def refine(self, bm, kind, near, longest):
 		"""Split the long edges of the body's faces near a place and put the new vertices on the shape."""
@@ -288,12 +323,12 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 
 	# -- anatomy --
 	def tail(self):
-		pts = [(-1.48, 2.7), (-1.84, 2.52), (-2.2, 2.1), (-2.58, 1.63), (-3.05, 1.3), (-3.58, 1.22), (-4.08, 1.4), (-4.44, 1.72)]
+		pts = [(-1.5, 2.6), (-1.82, 2.4), (-2.03, 1.92), (-2.16, 1.4), (-2.4, 0.95), (-2.82, 0.66), (-3.32, 0.6), (-3.76, 0.78), (-4.1, 1.12)]
 		x = np.linspace(0, len(pts) - 1, 28)
 		out = np.array([[0, spline(v, [(i, p[0]) for i, p in enumerate(pts)]), spline(v, [(i, p[1]) for i, p in enumerate(pts)])] for v in x])
 		L = np.concatenate([[0], np.cumsum(_len(np.diff(out, axis=0)))])
 		S = L / L[-1]
-		return out, np.interp(S, [0, 0.1, 0.3, 0.6, 0.88, 1], [0.15, 0.11, 0.092, 0.095, 0.135, 0.085]), S
+		return out, np.interp(S, [0, 0.12, 0.5, 0.85, 1], [0.15, 0.118, 0.112, 0.12, 0.085]), S
 
 	def tail_s(self, P):
 		"""How far down the tail each point is, 0..1."""
@@ -306,15 +341,16 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		at = lambda s: tuple(np.interp(s, S, pts[:, i]) for i in range(3))
 		B = {
 			"Root": ((0, 0, 0), (0, 0.4, 0), None),
-			"Hips": ((0, -1.05, 2.5), (0, -0.3, 2.58), "Root"),
-			"Spine": ((0, -0.3, 2.58), (0, 0.5, 2.58), "Hips"),
-			"Chest": ((0, 0.5, 2.58), (0, 1.25, 2.6), "Spine"),
-			"Neck": ((0, 1.25, 2.6), (0, 2.04, 3.22), "Chest"),
-			"Head": ((0, 2.04, 3.22), (0, 2.8, 3.4), "Neck"),
-			"Jaw": ((0, 2.33, 3.27), (0, 2.7, 3.2), "Head"),
+			"Hips": ((0, -1.25, 2.54), (0, -0.45, 2.6), "Root"),
+			"Spine": ((0, -0.45, 2.6), (0, 0.4, 2.56), "Hips"),
+			"Chest": ((0, 0.4, 2.56), (0, 1.25, 2.6), "Spine"),
+			"Neck": ((0, 1.25, 2.6), (0, 1.68, 3.2), "Chest"),
+			"Head": ((0, 1.68, 3.2), (0, 2.5, 3.26), "Neck"),
+			"Jaw": ((0, 2.04, 3.11), (0, 2.44, 3.0), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.21, 2.2, 3.61), (sx * 0.31, 2.17, 3.78), "Head")
+			e = FACE + EAR * (sx, 1, 1)
+			B["Ear" + s] = (tuple(e + (-sx * 0.07, 0.01, -0.08)), tuple(e + (sx * 0.06, -0.02, 0.1)), "Head")
 		B.update(self.leg_bones())
 		for i in range(4):
 			B[f"Tail{i + 1}"] = (at(TAIL_S[i]), at(TAIL_S[i + 1]), "Hips" if i == 0 else f"Tail{i}")
@@ -331,22 +367,22 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 
 		def cone(a, b, r1, r2):
 			return lambda P: sd_roundcone(P, a, b, r1, r2)
-		# Greyhound lines: a deep narrow keel, a waist tucked high, a light sloping rump.
-		add("loin", ell((0, -0.35, 2.61), (0.3, 1.15, 0.33)), 0, torso_w, "torso")
-		add("chest", ell((0, 0.72, 2.32), (0.355, 0.84, 0.69), rot_x(-9)), 0.3, torso_w, "torso")
-		add("flank", cone((0, 0.35, 2.13), (0, -0.8, 2.43), 0.33, 0.28), 0.22, torso_w, "torso")
-		add("rump", ell((0, -1.08, 2.56), (0.32, 0.55, 0.4), rot_x(8)), 0.25, torso_w, "torso")
-		na, nb = (0, 1.2, 2.58), (0, 2.06, 3.27)
+		# The trunk and the neck are drawn as cross-sections traced from a photo of a walking cheetah.
+		add("trunk", lambda P: sd_loft(P[:, 1], P[:, 2], P[:, 0], TRUNK), 0, torso_w, "torso")
+		ax = unit(NECK_B - NECK_A)
+		up = np.array([-ax[1], ax[0]])
+		na, nb = (0, *(NECK_A + 0.1 * ax)), (0, *NECK_B)
 
 		def neck_w(P):
 			t = seg_t(P, na, nb)
-			wc = np.clip(1 - t / 0.5, 0, 1)
-			wh = np.clip((t - 0.72) / 0.28, 0, 1) * 0.6
+			wc = np.clip(1 - t / 0.55, 0, 1)
+			wh = np.clip((t - 0.7) / 0.3, 0, 1) * 0.6
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(na, nb, 0.4, 0.215), 0.22, neck_w, "torso")
-		# The mane: one low smooth ridge from the nape over the withers. The paint does the rest.
-		add("mane", cone((0, 1.66, 3.13), (0, 1.1, 2.94), 0.12, 0.11), 0.16, neck_w, "torso")
-		add("withers", cone((0, 1.1, 2.94), (0, 0.45, 2.87), 0.11, 0.08), 0.16, torso_w, "torso")
+
+		def neck_d(P):
+			q = P[:, 1:] - NECK_A
+			return sd_loft(q @ ax, q @ up, P[:, 0], NECK_ROWS)
+		add("neck", neck_d, 0.2, neck_w, "torso")
 
 		at = lambda x, y, z: (x, FACE[1] + y, FACE[2] + z)
 
@@ -356,25 +392,25 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			mz = self.mouth_z(np.abs(q[:, 0]), q[:, 1])
 			j = smoothstep(mz + w, mz - w, q[:, 2]) * smoothstep(0.0, CORNER, q[:, 1])
 			return {"Head": 1 - j, "Jaw": j}
-		# Head: a short high skull with a rounded forehead, strong cheeks, a clear stop and a very short blunt muzzle.
-		add("skull", ell(at(0, -0.03, 0.02), (0.285, 0.3, 0.25)), 0.09, head_w, "head")
-		add("dome", ell(at(0, 0.05, 0.095), (0.2, 0.2, 0.175)), 0.08, head_w, "head")
-		add("bridge", cone(at(0, 0.17, 0.015), at(0, 0.38, -0.055), 0.11, 0.078), 0.06, head_w, "head")
-		add("snout", cone(at(0, 0.12, -0.12), at(0, 0.28, -0.15), 0.19, 0.16), 0.08, head_w, "head")
+		# Head: a round high skull, a domed forehead that falls steeply to a very short deep muzzle, wide cheeks.
+		add("skull", ell(at(0, -0.07, 0.03), (0.325, 0.375, 0.325)), 0.09, head_w, "head")
+		add("dome", ell(at(0, 0.09, 0.13), (0.24, 0.235, 0.215)), 0.1, head_w, "head")
+		add("bridge", cone(at(0, 0.2, 0.01), at(0, 0.385, -0.1), 0.125, 0.09), 0.07, head_w, "head")
+		add("snout", cone(at(0, 0.12, -0.17), at(0, 0.29, -0.215), 0.21, 0.165), 0.09, head_w, "head")
 		for s, sx in SIDES.items():
-			add("cheek" + s, ell(at(sx * 0.2, 0.04, -0.05), (0.125, 0.18, 0.15)), 0.08, head_w, "head")
-			add("jowl" + s, cone(at(sx * 0.145, -0.03, -0.19), at(sx * 0.08, 0.27, -0.25), 0.11, 0.085), 0.07, head_w, "head")
-			add("brow" + s, cone(at(sx * 0.06, 0.275, 0.09), at(sx * 0.185, 0.19, 0.135), 0.046, 0.045), 0.05, const_w(Head=1), "head")
-			add("pad" + s, ell(at(sx * 0.082, 0.345, -0.13), (0.112, 0.13, 0.105)), 0.04, head_w, "muzzle")
-		add("nose", ell(at(0, 0.46, -0.05), (0.064, 0.036, 0.042), rot_x(-15)), 0.022, const_w(Head=1), "nose")
-		add("chin", ell(at(0, 0.35, -0.268), (0.105, 0.1, 0.07)), 0.035, head_w, "muzzle")
+			add("cheek" + s, ell(at(sx * 0.215, 0.06, -0.08), (0.145, 0.23, 0.19)), 0.09, head_w, "head")
+			add("jowl" + s, cone(at(sx * 0.17, -0.03, -0.22), at(sx * 0.085, 0.25, -0.31), 0.13, 0.085), 0.08, head_w, "head")
+			add("brow" + s, cone(at(sx * 0.075, 0.29, 0.13), at(sx * 0.215, 0.19, 0.17), 0.05, 0.05), 0.06, const_w(Head=1), "head")
+			add("pad" + s, ell(at(sx * 0.085, 0.36, -0.195), (0.115, 0.125, 0.105)), 0.045, head_w, "muzzle")
+		add("nose", ell(at(0, 0.475, -0.1), (0.084, 0.04, 0.05), rot_x(-15)), 0.025, const_w(Head=1), "nose")
+		add("chin", ell(at(0, 0.335, -0.335), (0.11, 0.105, 0.07)), 0.04, head_w, "muzzle")
 		for s, sx in SIDES.items():  # small, round, set low and wide
-			a, b = at(sx * 0.21, -0.1, 0.15), at(sx * 0.31, -0.13, 0.32)
+			a, b = at(sx * (EAR[0] - 0.08), EAR[1], EAR[2] - 0.09), at(sx * (EAR[0] + 0.05), EAR[1] - 0.03, EAR[2] + 0.09)
 			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.4, seg_t(P, a, b))))(a, b, "Ear" + s)
 			turn = rot_z(-sx * 26) @ rot_y(sx * 42)
-			c, h = at(*(EAR * (sx, 1, 1))), at(*((EAR + (0.03, 0.058, 0.01)) * (sx, 1, 1)))
-			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.092, 0.058, 0.094), t), -sd_ellipsoid(P, h, (0.064, 0.058, 0.067), t)))(c, h, turn),
-				0.03, w, "ear")
+			c, h = at(*(EAR * (sx, 1, 1))), at(*((EAR + (0.035, 0.068, 0.012)) * (sx, 1, 1)))
+			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.115, 0.068, 0.12), t), -sd_ellipsoid(P, h, (0.082, 0.068, 0.087), t)))(c, h, turn),
+				0.04, w, "ear")
 		pts, rad, _ = self.tail()
 
 		def tail_w(P):
@@ -390,8 +426,27 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		self.leg_parts(add)
 		return out
 
+	def leg_parts(self, add):
+		"""The legs' flesh, drawn as cross-sections too: slim forelegs, and hind legs with one long flat thigh."""
+		C = self.CAT
+		for s, sx in SIDES.items():
+			for fb, rows, L, paw, k, cut in (("F", FORELEG, C["front"], C["front_paw"], 0.12, 1.75), ("B", HINDLEG, C["back"], C["back_paw"], 0.16, 1.95)):
+				w = self.leg_w(fb + s)
+				leg = (lambda rows, sx: lambda P: sd_loft(P[:, 2], P[:, 1], P[:, 0] * sx, rows))(rows, sx)
+				add("limb" + fb + s, leg, k, w, "torso")
+				add("low" + fb + s, (lambda leg, cut: lambda P: np.maximum(leg(P) - 0.004, P[:, 2] - cut))(leg, cut), 0, w, "leg")
+				if fb == "F":
+					add("elbow" + s, lambda P, sx=sx: sd_roundcone(P, (sx * C["x"], 0.98, 1.52), (sx * C["x"], 0.9, 1.6), 0.085, 0.06), 0.08, w, "leg")
+				else:
+					add("heel" + s, lambda P, sx=sx: sd_roundcone(P, (sx * C["x"], -1.75, 0.76), (sx * C["x"], -1.83, 0.84), 0.075, 0.045), 0.07, w, "leg")
+				g, t, x = L["ground"], C["toe"], sx * C["x"]
+				add("paw" + fb + s, lambda P, g=g, r=paw, x=x: sd_ellipsoid(P, (x, g + 0.015, r[2] * 0.88), r), 0.06, w, "paw")
+				for i in (-1.5, -0.5, 0.5, 1.5):
+					toe = (x + i * t * paw[0] / C["front_paw"][0], g + paw[1] * 0.8 - t * 0.5 * abs(i), t * 1.05)
+					add(f"toe{fb}{s}{i}", lambda P, toe=toe: sd_ellipsoid(P, toe, (t * 0.63, t * 1.2, t * 1.1)), 0.3 * t, w, "paw")
+
 	def uv_scale(self, c):
-		return 2.2 if c[1] > 2.05 and c[2] > 3.0 else 1.35 if c[1] > 1.2 and c[2] > 2.7 else 1.0
+		return 2.2 if c[1] > 1.95 and c[2] > 2.85 else 1.5 if c[1] > 1.5 and c[2] > 2.85 else 1.0
 
 	# -- coat --
 	def coat_detail(self, P, N, region):
