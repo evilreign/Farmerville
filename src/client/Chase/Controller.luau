@@ -952,7 +952,12 @@ local function run(animal: Model, info: { [string]: any })
 		cine:update(dtReal, phase, phaseTime)
 
 		if (phase == "success" and phaseTime >= Config.SUCCESS_LENGTH) or (phase == "fail" and phaseTime >= Config.FAIL_LENGTH) then
+			local lost = phase == "fail"
 			cleanup()
+			if lost and (player:GetAttribute("TripZone") or 0) > 0 then
+				-- Players leave after a loss, thinking the ticket is gone.
+				(Net.Notify :: any):Fire("It got away, but your ticket still counts. Go after another one!", "info")
+			end
 		end
 	end
 
