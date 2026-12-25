@@ -147,7 +147,8 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 	SNOUT_Y, SNOUT_MAX = 2.36, 0.35
 	EYE = dict(r=0.063, sink=0.8, origin=(0.045, 2.0, 3.412), aim=(0.3, 0.95, 0.0), gaze=(0.26, 0.96, 0.0))
 	SLANT = 17  # degrees the inner corner of the eye sits lower
-	LID = dict(open=20, low=-38, close=31, low_close=7, angry=12)
+	LID = dict(open=20, low=-38, close=13, low_close=18, angry=12)  # the squint leaves the middle of the pupil in view
+	WIDE = 1.1
 	NECK = dict(at=(0, 1.55, 2.92), axis=(0, 0.627, 0.779), reach=1.2)
 	HEAD_LOOK = (0, -0.1, -0.08, 1.15)
 	COATS = {
@@ -945,7 +946,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Spine"], b["Chest"] = (Rx(arch), None), (Rx(arch * 0.8), None)
 			b["Neck"] = (Rz(q((0, 0), (12, -14), (20, -16), (28, 0), (33, 0))) @ Rx(q((0, 0), (3, 10), (6, -4), (11, 12), (17, -4), (22, 6), (28, -4), (33, 0))), None)
 			b["Head"] = (Rz(q((0, 0), (12, -10), (20, -12), (28, 0), (33, 0))) @ Rx(q((0, 0), (4, 4), (11, 14), (17, 20), (24, 12), (33, 0))), None)
-			b["Jaw"] = (Rx(q((0, 0), (5, -6), (9, -24), (14, -26), (20, -24), (26, -10), (31, 0), (33, 0))), None)
+			b["Jaw"] = (Rx(q((0, 0), (5, -5), (9, -18), (14, -20), (20, -18), (26, -8), (31, 0), (33, 0))), None)
 			ears(Rx(q((0, 0), (3, -10), (7, 42), (24, 44), (33, 0))))
 			puff = q((0, 0), (5, 6), (11, 32), (18, 28), (24, 30), (29, 8), (33, 0))
 			idle = q((0, 1), (7, 0), (27, 0), (33, 1))  # the tail leaves from Idle's first frame and ends there
@@ -960,7 +961,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Chest"] = (Rz(-tw) @ Ry(9 * s(1, 0.15)) @ Rx(up * 0.1 - 8 * hop), None)
 			b["Neck"] = (Rz(20 * s(1, 0.35)) @ Rx(-32 + 9 * s(2, 0.3)), None)
 			b["Head"] = (Rz(16 * s(1, 0.25)) @ Ry(-12 * s(1, 0.25)) @ Rx(-6 + 10 * s(2, 0.45)), None)
-			b["Jaw"] = (Rx(-19 - 7 * s(3)), None)
+			b["Jaw"] = (Rx(-10 - 5 * s(3)), None)
 			ears(Rx(44 + 8 * s(3)))
 			tail(Rz(22 * s(1, 0.4)) @ Rx(-14 - 10 * hop), Rz(22 * s(1, 0.28)) @ Rx(-6), Rz(26 * s(1, 0.16)), Rz(30 * s(2, -0.3)))
 		elif clip == "Exhausted":
@@ -972,7 +973,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Chest"] = (Rx(-4 + 1.2 * br), v(0, 0, -0.1 + 0.022 * br))
 			b["Neck"] = (Rz(5 * s(1, -0.07)) @ Rx(-41 + 2 * s(2) + 2 * s(10, -0.12)), None)
 			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(21 + 2.5 * s(10, -0.2)), None)
-			b["Jaw"] = (Rx(-18 - 5 * s(10, -0.1)), None)
+			b["Jaw"] = (Rx(-9 - 3 * s(10, -0.1)), None)
 			ears(Rx(18 + 2 * br) @ Ry(-12), Rx(18 + 2 * br) @ Ry(12))
 			tail(Rx(-3 + 2 * sway), Rx(3), Rz(5 * sway) @ Rx(-3), Rz(8 * s(1, -0.1)) @ Rx(-8))
 		return b
