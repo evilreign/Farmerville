@@ -38,6 +38,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import fur_locks  # noqa: E402
 import lagoon_skin  # noqa: E402
 import name_animal_roots  # noqa: E402
 import rabbit as kit  # noqa: E402
@@ -523,9 +524,9 @@ def scene_triangles():
 		vi, li = np.empty(n * 3, int), np.empty(n * 3, int)
 		me.loop_triangles.foreach_get("vertices", vi)
 		me.loop_triangles.foreach_get("loops", li)
-		co, no = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+		co, no = np.empty(len(me.vertices) * 3), np.empty(len(me.loops) * 3)
 		me.vertices.foreach_get("co", co)
-		me.vertices.foreach_get("normal", no)
+		me.corner_normals.foreach_get("vector", no)
 		co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
 		no = no.reshape(-1, 3) @ np.linalg.inv(M[:3, :3])
 		no /= np.maximum(np.linalg.norm(no, axis=1, keepdims=True), 1e-9)
@@ -543,7 +544,7 @@ def scene_triangles():
 					img.pixels.foreach_get(px)
 					_pixels[key] = px.reshape(img.size[1], img.size[0], 4)[..., :3].copy()
 				tex = _pixels[key]
-		out.append((co[vi].reshape(n, 3, 3), no[vi].reshape(n, 3, 3), uv, tex))
+		out.append((co[vi].reshape(n, 3, 3), no[li].reshape(n, 3, 3), uv, tex))
 		ev.to_mesh_clear()
 	return out
 
@@ -644,6 +645,8 @@ def load(path, loc=(0, 0, 0), yaw=0.0):
 	bpy.ops.import_scene.gltf(filepath=path)
 	new = [o for o in bpy.data.objects if o not in before]
 	arm = next(o for o in new if o.type == "ARMATURE")
+	for m in {m for o in new if o.type == "MESH" for m in o.data.materials if m}:
+		fur_locks.cull(m)
 	top = arm
 	while top.parent:
 		top = top.parent
@@ -838,6 +841,7 @@ class Quad:
 	LID_BLEND = None  # or (from, to) degrees from the lid's edge over which it turns to LID_TOP (paint_lid `blend`)
 	LID_MESH = None  # finer lids: {"up": (vertices along the edge, row shares), "low": ...} (eye_geometry), or None
 	AIR_CLIPS = {"Startle", "Struggle"}
+	FUR_OPTIONS: dict = {}  # for fur_locks.grow, if the species has a coat(parts, P, N)
 	eyes = ()
 	LEG_BONES = [f"Leg{k}_{p}" for k in ("FL", "FR", "BL", "BR") for p in ("Upper", "Lower", "Hoof")]
 
@@ -928,9 +932,12 @@ def run_quad(sp):
 	ob.data.calc_loop_triangles()
 	print(f"Body: {len(ob.data.vertices)} verts, {len(ob.data.loop_triangles)} tris (body {sum(max(t.vertices) < n0 for t in ob.data.loop_triangles)})")
 	lua = game_data(sp.SPECIES, ob, arm, sp.eyes, sp.NECK, n0)
+	if hasattr(sp, "coat"):  # real locks of fur (fur_locks.py)
+		fur_locks.grow(ob, list(tex.values()), lambda P, N: sp.coat(parts, sp.unwarp(P), N), np.arange(len(ob.data.vertices)) < n0, **sp.FUR_OPTIONS)
 	paths = []
 	clips = list(sp.CLIPS)
-	kit.set_variant_image(mat, tex[sp.VARIANTS[0]])
+	first = tex[sp.VARIANTS[0]]
+	kit.set_variant_image(mat, fur_locks.small(first) if hasattr(sp, "coat") else first)
 	for clip in clips:
 		if out.draft and clip != "Squint":
 			continue

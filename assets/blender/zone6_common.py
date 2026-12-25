@@ -33,6 +33,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
 	sys.path.insert(0, HERE)
+import fur_locks  # noqa: E402
 import name_animal_roots  # noqa: E402
 import split_lid_channels  # noqa: E402
 
@@ -651,6 +652,8 @@ class Animal:
 	SNOUT_MAX = 0.5  # ... at least this low
 	TEX_RES = TEX
 	MAX_TRIS = 4500
+	MAX_KB = 1536
+	FUR_OPTIONS: dict = {}  # for fur_locks.grow, if the species has a coat(P, N)
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
 	def bones(self) -> dict:
@@ -1268,6 +1271,8 @@ class Animal:
 		self.arm = self.build_armature()
 		self.skin(self.ob, self.arm)
 		self.rig = Rig(self.arm)
+		if hasattr(self, "coat"):  # real locks of fur (fur_locks.py)
+			fur_locks.grow(self.ob, list(self.tex.values()), self.coat, self.kind == BODY, **self.FUR_OPTIONS)
 		self.ob.data.calc_loop_triangles()
 		print(f"{self.SPECIES}: {len(self.ob.data.vertices)} verts, {len(self.ob.data.loop_triangles)} tris, {len(self.B)} bones", flush=True)
 
@@ -1293,6 +1298,8 @@ class Animal:
 			for a in list(bpy.data.actions):
 				bpy.data.actions.remove(a)
 		paths = []
+		if hasattr(self, "coat"):
+			self.mat.node_tree.nodes["Tex"].image = bpy.data.images.load(fur_locks.small(self.tex[self.VARIANTS[0]]))
 		for clip in self.CLIPS:
 			wipe()
 			self.make_action(clip)
@@ -1385,8 +1392,8 @@ class Animal:
 			kb = os.path.getsize(path) / 1024
 			if abs(co[:, 2].min()) > 0.02:
 				errors.append(f"{name}: rest min z {co[:, 2].min():.3f}")
-			if kb > 1536 or not 1200 <= tris <= self.MAX_TRIS:
-				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits 1536 KB, {self.MAX_TRIS})")
+			if kb > self.MAX_KB or not 1200 <= tris <= self.MAX_TRIS:
+				errors.append(f"{name}: {kb:.0f} KB, {tris} triangles (limits {self.MAX_KB} KB, {self.MAX_TRIS})")
 			if not all(lo <= size[i] <= hi for i, (lo, hi) in enumerate(self.SIZE)):
 				errors.append(f"{name}: size {size.round(2)} outside {self.SIZE}")
 			rows.append(f"{name:26} {tris:5d} tris {len(bones):3d} bones  {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f}  {kb:5.0f} KB  {' '.join(want)}")
@@ -1519,6 +1526,9 @@ class Animal:
 		bpy.ops.import_scene.gltf(filepath=path)
 		new = [o for o in bpy.data.objects if o not in before]
 		arm = next(o for o in new if o.type == "ARMATURE")
+		if hasattr(self, "coat"):
+			for m in {m for o in new if o.type == "MESH" for m in o.data.materials if m}:
+				fur_locks.cull(m)
 		top = arm
 		while top.parent is not None:
 			top = top.parent
