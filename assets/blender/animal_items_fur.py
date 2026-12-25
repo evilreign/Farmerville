@@ -12,7 +12,6 @@ FarmPack_Goods, which looked too much like the Buffalo Hair.
 """
 import math
 import os
-import random
 import sys
 
 import bpy  # noqa: I001  (first: it brings mathutils)
