@@ -37,6 +37,7 @@ different texture. 3 to 4 per species.
 - Soft, rounded, stylized forms that match the trees (`assets/previews/trees_closeup.png`):
   chunky smooth shapes, no sharp edges, no realism. Smooth shading.
 - 1,500 to 4,500 triangles. Closed, single-sided, normals outwards.
+  Furry animals may go to 6,500 for real tufts of fur (`fur_tufts.py`, used by the baboon).
 - Units: 1 m = 1 stud. Origin at the ground between the hooves, ground at
   z = 0 in the rest pose (hooves touch z = 0, never below).
 - Facing: the animal looks along **+Y** in Blender (becomes Roblox's forward
@@ -138,12 +139,12 @@ Small animals are a little bigger than life so they read well in a game.
 | Armadillo | 1.7 to the top of the shell, 5.1 long with its tail |
 | Vulture | 3.1 to the top, hunched, 3.3 long |
 | Warthog | 3.0 to the mane, 5.1 long, tusks and a tufted tail |
-| Baboon | 3.5 to the top of the head, 4.9 long |
-| Giraffe | 11.5 to the top of the horns, 7.7 long |
+| Baboon | 3.5 to the top of the head, 4.5 long |
+| Giraffe | 15 to the top of the horns, 10 long |
 | Cheetah | 3.8 to the ear tips, 7.3 long with its tail |
-| Rhino | 5.5 at the hump, 10.5 long with its horn |
+| Rhino | 7.2 at the hump, 13.6 long with its horn |
 | Lion | 5.1 to the top of the mane, 9.2 long with its tail; Lioness 4.5 |
-| Elephant | 9.2 tall, 12.5 long with its tusks, 5.2 wide with the ears |
+| Elephant | 12 tall, 16.3 long with its tusks, 6.8 wide with the ears |
 
 ## Eyelids (every species)
 

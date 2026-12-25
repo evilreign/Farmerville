@@ -2,15 +2,17 @@
 
     /tmp/bvenv/bin/python assets/blender/baboon.py --preview
 
-A big male baboon on all fours, 3.6 studs to the top of the head: a long dog-like muzzle under a heavy brow, a thick
+A big male baboon on all fours, 3.6 studs to the top of the head: a short square muzzle under a heavy brow, a thick
 cape of fur over the shoulders and cheeks, long arms with real hands, a bright seat and a tail with its bend. It
 picks food off the ground with one hand and eats it, and swats with both when it struggles.
+Its coat is painted hair with real tufts standing off it (fur_tufts.py).
 Variants: Olive, Golden, Silver, Black.
 """
 
-from zone7_common import (SIDES, TAU, Quad, Rx, Ry, Rz, Vector, blob, cone, const_w, ell, main, math, mix, np, pulse, rgb, rot_x, rot_y, rot_z, seg_t, smoothstep, spline)
+from zone7_common import (SIDES, TAU, Quad, Rx, Ry, Rz, Vector, _len, blob, cone, const_w, ell, main, math, mix, np, pulse, rgb, rot_x, rot_y, rot_z, seg_t, smoothstep, spline)
 from bird_common import sd_roundbox  # the one that turns
-from skin_detail import folds, fur
+from fur_tufts import grow
+from skin_detail import along, folds, fur, noise, strands
 
 BASE = dict(face=rgb(92, 72, 74), hand=rgb(86, 68, 68), nose=rgb(58, 44, 46), seat=rgb(206, 124, 120), ridge=rgb(128, 104, 108), liner=rgb(48, 36, 38), iris=rgb(214, 138, 50))
 
@@ -27,7 +29,10 @@ class Baboon(Quad):
 			ridge=rgb(122, 142, 186), seat=rgb(226, 98, 112), liner=rgb(30, 24, 30), iris=rgb(240, 172, 60)),
 	}
 	VOXEL = 0.027
-	TRIS = 3850
+	TRIS = 3250
+	TUFTS = 650
+	MAX_TRIS = 6500  # with the tufts
+	TEX_RES = 720  # fine enough for hairs
 	LO, HI = (-1.05, -2.6, -0.06), (1.05, 2.7, 3.8)
 	SIZE = ((1.3, 1.9), (4.3, 5.1), (3.2, 3.75))
 	FINS = ("cape", "ear")
@@ -58,8 +63,8 @@ class Baboon(Quad):
 			"Spine": ((0, -0.4, 2.14), (0, 0.2, 2.28), "Hips"),
 			"Chest": ((0, 0.2, 2.28), (0, 0.85, 2.52), "Spine"),
 			"Neck": ((0, 0.85, 2.52), (0, 1.25, 2.88), "Chest"),
-			"Head": ((0, 1.25, 2.88), (0, 2.2, 2.85), "Neck"),
-			"Jaw": ((0, 1.58, 2.7), (0, 2.15, 2.6), "Head"),
+			"Head": ((0, 1.25, 2.88), (0, 2.0, 2.86), "Neck"),
+			"Jaw": ((0, 1.5, 2.72), (0, 1.95, 2.64), "Head"),
 		}
 		for s, sx in SIDES.items():
 			B["Ear" + s] = ((sx * 0.38, 1.35, 3.12), (sx * 0.52, 1.28, 3.24), "Head")
@@ -98,18 +103,18 @@ class Baboon(Quad):
 			p = (0.44 * s_, 0.06 - 0.1 * c + 0.22 * abs(s_) ** 3, 2.31 + 0.3 * c)
 			q = (p[0] * 1.1, p[1] - 0.34 - 0.07 * (i % 2), p[2] - 0.2 + 0.06 * c)
 			add(f"lock{i}", cone(p, q, 0.12, 0.03), 0.1, W, "cape")
-		# The head: a low skull behind a heavy brow, and a long square muzzle with a ridge down each side.
-		add("skull", ell((0, 1.42, 3.06), (0.32, 0.4, 0.33)), 0.12, H, "fur")
+		# The head: a low skull behind a heavy brow, and a short square muzzle with a ridge down each side.
+		add("skull", ell((0, 1.42, 3.05), (0.35, 0.4, 0.36)), 0.12, H, "fur")
 		add("brow", cone((-0.17, 1.76, 3.17), (0.17, 1.76, 3.17), 0.085, 0.085), 0.07, H, "fur")
-		add("muzzle", lambda P: sd_roundbox(P, (0, 1.98, 2.885), (0.16, 0.4, 0.132), 0.1, rot_x(-8)), 0.08, H, "face")
-		add("nose", ell((0, 2.37, 2.88), (0.115, 0.085, 0.085)), 0.04, H, "nose")
+		add("muzzle", lambda P: sd_roundbox(P, (0, 1.78, 2.87), (0.18, 0.24, 0.152), 0.115, rot_x(-10)), 0.08, H, "face")
+		add("nose", ell((0, 2.01, 2.875), (0.12, 0.075, 0.085)), 0.04, H, "nose")
 
 		def jaw_w(P):
-			j = smoothstep(1.55, 1.8, P[:, 1])
+			j = smoothstep(1.5, 1.68, P[:, 1])
 			return {"Jaw": j, "Head": 1 - j}
-		add("jaw", cone((0, 1.62, 2.75), (0, 2.12, 2.735), 0.16, 0.09), 0.035, jaw_w, "face")
+		add("jaw", cone((0, 1.55, 2.72), (0, 1.825, 2.715), 0.175, 0.115), 0.035, jaw_w, "face")
 		for s, sx in SIDES.items():
-			add("ridge" + s, cone((sx * 0.105, 1.82, 3.0), (sx * 0.1, 2.2, 2.95), 0.062, 0.05), 0.035, H, "face")
+			add("ridge" + s, cone((sx * 0.112, 1.78, 3.0), (sx * 0.105, 1.93, 2.965), 0.06, 0.05), 0.035, H, "face")
 			add("cheek" + s, cone((sx * 0.24, 1.5, 2.95), (sx * 0.2, 1.72, 2.92), 0.15, 0.1), 0.08, H, "fur")
 			# Whiskers swept back over the cheeks.
 			add("ruff" + s, ell((sx * 0.33, 1.26, 2.9), (0.15, 0.27, 0.32), rot_z(sx * 16)), 0.1, H, "cape")
@@ -143,31 +148,80 @@ class Baboon(Quad):
 		col = np.where((cape | fur_)[:, None], C["cape"], col)
 		col = mix(col, C["tip"], 0.45 * cape * smoothstep(0.35, -0.3, y))
 		col = mix(col, C["pale"], 0.5 * (cape | fur_) * blob(np.stack([ax, y, z], 1), (0.36, 1.34, 2.86), (0.2, 0.3, 0.26), 0.6))
-		# Hair: down the legs, back over the body, away from the face.
-		lie = np.where((leg | tail)[:, None], (0, -0.25, -1.0), (0, -1.0, -0.45))
-		hair = once("hair", lambda: fur(P, N, lie, 15, 0.28))
+		# Hair: down the legs, back over the body, away from the face. Coarse locks, fine hairs in them, and the
+		# banded hairs of a baboon, which fleck the coat with the tip colour.
+		lie = self.lie(P, region)
+		hair = once("hair", lambda: smoothstep(0.28, 0.72, strands(P, along(lie, N), 40, 0.26, 0, 16)))
+		lock = once("lock", lambda: smoothstep(0.25, 0.75, strands(P, along(lie, N), 17, 0.42, 9, 12)))
+		fleck = once("fleck", lambda: smoothstep(0.52, 0.8, fur(P, N, lie, 34, 0.1, 4)) * smoothstep(0.3, 0.6, noise(P, 5, 2)))
 		coat = torso | leg | tail | cape | fur_
-		amount = np.where(cape | fur_, 0.65, 0.3) * coat * smoothstep(0.24, 0.45, z)
-		col = col * (1 + amount * (hair - 0.5))[:, None]
-		col = mix(col, C["tip"], 0.5 * amount * smoothstep(0.6, 0.95, hair))
+		amount = np.where(cape | fur_, 1.0, 0.75) * coat * smoothstep(0.24, 0.5, z)
+		col = col * (1 + amount * (0.42 * (hair - 0.5) + 0.3 * (lock - 0.5)))[:, None]
+		col = mix(col, C["tip"], amount * np.clip(0.3 * hair * lock + 0.25 * fleck, 0, 0.6))
 		# The bare face: round the eyes and down the muzzle, paler on the ridges.
 		col = mix(col, C["face"], fur_ * blob(P, (0, 1.84, 2.99), (0.27, 0.2, 0.15), 0.12))
 		face = region == "face"
-		f = mix(np.tile(C["face"], (len(P), 1)), C["ridge"], 0.55 * blob(P, (0, 2.02, 3.02), (0.19, 0.26, 0.09), 0.5) * smoothstep(0.03, 0.08, ax))
+		f = mix(np.tile(C["face"], (len(P), 1)), C["ridge"], 0.55 * blob(P, (0, 1.88, 3.02), (0.19, 0.17, 0.09), 0.5) * smoothstep(0.03, 0.08, ax))
 		groove = once("groove", lambda: folds(P, (1.0, 0, 0.6), 11, 2, 0.12))
-		f = mix(f, C["face"] * 0.7, 0.4 * groove * smoothstep(0.05, 0.1, ax) * smoothstep(1.75, 1.9, y) * smoothstep(2.25, 2.1, y))
+		f = mix(f, C["face"] * 0.7, 0.4 * groove * smoothstep(0.05, 0.1, ax) * smoothstep(1.75, 1.84, y) * smoothstep(2.03, 1.96, y))
 		col = np.where(face[:, None], f, col)
 		col = col * self.shade(N) * self.depth(P, N)
 		nose = region == "nose"
 		col = np.where(nose[:, None], C["nose"], col)
 		for sx in SIDES.values():
-			col = mix(col, C["nose"] * 0.4, nose * blob(P, (sx * 0.05, 2.44, 2.88), (0.03, 0.05, 0.03), 0.25))
-		mz = 2.79 - 0.06 * (y - 1.9)
-		col = mix(col, C["liner"], 0.7 * face * smoothstep(0.02, 0.008, np.abs(z - mz)) * smoothstep(1.72, 1.8, y))
+			col = mix(col, C["nose"] * 0.4, nose * blob(P, (sx * 0.052, 2.075, 2.88), (0.032, 0.05, 0.03), 0.25))
+		mz = 2.765 - 0.06 * (y - 1.8)
+		col = mix(col, C["liner"], 0.7 * face * smoothstep(0.02, 0.008, np.abs(z - mz)) * smoothstep(1.64, 1.7, y))
 		col = np.where((region == "hand")[:, None], C["hand"] * self.shade(N) * self.depth(P, N, 0.08, 0.7), col)
 		col = np.where((region == "seat")[:, None], C["seat"], col)
 		col = np.where((region == "ear")[:, None], mix(C["face"], C["face"] * 0.7, smoothstep(0.2, 0.6, N[:, 1])), col)
 		return self.eye_liner(P, col, C["liner"], 1.25, 0.6)
+
+	@staticmethod
+	def lie(P, region):
+		"""The way the hair lies at each point."""
+		down = np.isin(region, ("leg", "tail"))
+		D = np.where(down[:, None], (0, -0.25, -1.0), (0, -1.0, -0.45))
+		side = np.stack([np.sign(P[:, 0]) * 0.7, np.full(len(P), -1.0), np.full(len(P), -0.35)], 1)
+		return np.where((region == "cape")[:, None] & (np.abs(P[:, 0]) > 0.15)[:, None] & (P[:, 1] > 0.95)[:, None], side, D)
+
+	# -- tufts --
+	def tuft_sites(self, P, N):
+		"""Where the tufts grow, how long they are and how they lie."""
+		region = self.regions(P)
+		x, y, z = P.T
+		on = lambda *r: np.isin(region, r)
+		length = np.select([on("cape"), on("fur"), on("torso"), on("tail")], [0.33, 0.17, 0.24, 0.16], 0.17)
+		chance = np.select([on("cape"), on("fur"), on("torso"), on("tail"), on("leg")], [0.75, 1.0, 0.42, 0.3, 0.32], 0.0)
+		head = (on("cape") | on("fur")) & (y > 1.0)  # shorter and closer together on the head and cheeks
+		length = np.where(head, 0.18, length)
+		chance = np.where(head, 1.0, chance)
+		chance = chance * smoothstep(0.5, 0.9, z)  # short hair on the shins
+		bare = blob(P, (0, 1.9, 2.95), (0.34, 0.27, 0.36), 0.05)  # the face, and room round the eyes
+		chance = np.where(bare > 0.05, 0, chance)
+		bald = np.min([p.sdf(P) for p in self.PARTS if p.region in ("ear", "seat")], 0)
+		chance = np.where(bald < 0.05, 0, chance)
+		for e in self.eyes.values():
+			chance = np.where(_len(P - e["c"]) < 2.4 * e["r"], 0, chance)
+		return chance, length * np.where(on("leg"), 0.75 + 0.25 * smoothstep(1.2, 2.0, z), 1), self.lie(P, region)
+
+	def make_material(self, path):
+		"""The tufts grow once the texture is painted: they take their colour from it."""
+		body = (self.kind == 0)
+		me, self.root_at = grow(self.ob.data, body, self.TUFTS, self.tuft_sites, width=0.3, lift=0.2)
+		self.ob.data = me
+		more = len(me.vertices) - len(self.kind)
+		self.kind = np.concatenate([self.kind, np.zeros(more, int)])
+		self.side = np.concatenate([self.side, np.array([""] * more, self.side.dtype)])
+		return super().make_material(path)
+
+	def skin(self, ob, arm):
+		"""A tuft moves with the skin it is rooted in."""
+		at = np.array([v.co[:] for v in ob.data.vertices], np.float32)
+		ob.data.vertices.foreach_set("co", self.root_at.astype(np.float32).ravel())
+		super().skin(ob, arm)
+		ob.data.vertices.foreach_set("co", at.ravel())
+		ob.data.update()
 
 	def eye_look(self, variant):
 		return dict(iris=self.COATS[variant]["iris"], pupil=26, ring=52)
@@ -204,7 +258,7 @@ class Baboon(Quad):
 		if clip == "Graze" and key == "FR":
 			u = self.bite(t)
 			M = P["Head"] @ self.rig.rest["Head"].inverted()
-			mouth = M @ Vector((0.05, 2.2, 2.5))
+			mouth = M @ Vector((0.05, 1.93, 2.5))
 			spot = Vector((0.3, 1.42, 0.27))
 			F = spot.lerp(mouth, u)
 			F.y += 0.12 * math.sin(math.pi * u)

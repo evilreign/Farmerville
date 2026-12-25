@@ -239,6 +239,20 @@ buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses
 Until then the stall and gear are simple shapes built from parts. The script is
 `assets/blender/upgrade_shops.py`. `Stall_Builder` and `NPC_Builder` are no longer used.
 
+### Boots and lassos in use
+
+One file, `assets/Shops/FarmPack_Worn.glb`, with two textures. It is a pack like the ones above
+and holds 23 models: 5 pairs of boots to wear, and the rope, noose and coil of each of the 6 lassos.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Gear`
+   and `Lasso`.
+
+It doesn't need a bake. Until then the boots are simple shapes and every lasso is the rope below
+in its own colour. The script is `assets/blender/worn_gear.py`. It also writes
+`src/shared/Models/WornShapes.luau`, the size and place of every boot mesh, so after changing a
+boot, commit both files and import the pack again.
+
 ## Hank's Trading Post
 
 One file, `assets/Shops/FarmPack_Trading.glb`, with one texture. It is a pack like the ones

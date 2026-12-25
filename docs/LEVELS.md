@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 7.5% more up to 60, 4.5% up to 120 and 2.1% after that |
+| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 7.5% more up to 60, 4.5% up to 120 and 2.3% after that |
 | Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
@@ -21,45 +21,45 @@ XP stops at the limit; none is stored for later.
 
 The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round, and it goes up by about half to double every time. An average round earns 70 to
-75% of it. Six rounds at 75% on each tier, without boots or lassos:
+XP of a flawless round. An average round earns 70 to 75% of it. Dusty's boots and lassos
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 13, so they are the bigger half of the
+progress and the minigame tiers the smaller one:
 
-| Tier | Coins | XP, flawless | Level after six rounds |
+| Tier | Coins | XP, flawless | Bought around level |
 |---|---|---|---|
-| 1 | free | 50 | 9 |
-| 2 | 100 | 100 | 15 |
-| 3 | 500 | 150 | 20 |
-| 4 | 2,000 | 220 | 24 |
-| 5 | 5,000 | 340 | 27 |
-| 6 | 12,000 | 640 | 30, the limit before a rebirth |
-| 7 | 30,000 | 1,280 | |
-| 8 | 150,000 | 2,560 | |
-| 9 | 750,000 | 5,120 | |
+| 1 | free | 50 | |
+| 2 | 100 | 100 | 5 |
+| 3 | 3,000 | 175 | 20 to 25 |
+| 4 | 25,000 | 275 | 30 to 40, after the first rebirth |
+| 5 | 150,000 | 400 | 50 to 60 |
+| 6 | 350,000 | 550 | 60 to 90 |
+| 7 | 1,000,000 | 725 | 90 to 120 |
+| 8 | 3,000,000 | 950 | 150 to 180 |
+| 9 | 8,000,000 | 1,200 | 180 to 240 |
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
-animals. The last three are for after a rebirth, when they make the higher limits reachable.
-Average rounds a stat to get back to the limit, on the seventh tier after the first rebirth,
-the eighth after the second and the ninth from then on:
+animals. Average rounds a stat to get from level 1 to the limit, on the tiers a player usually
+has by the end of that stretch:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Rounds | 49 | 79 | 90 | 146 | 180 | 203 | 219 | 232 |
-| With the best boots or lasso | 17 | 27 | 30 | 49 | 60 | 68 | 73 | 78 |
+| Minigame tier, boots or lasso tier | 4, 4 | 6, 5 | 7, 5 | 8, 6 | 9, 6 | 9, 6 | 9, 6 | 9, 6 |
+| Rounds | 38 | 41 | 71 | 62 | 63 | 74 | 85 | 94 |
 
 Rebirths should get slower as they go. Simulated hours since the one before. The fast player
-trains without breaks, like the test player in Studio, whose first two rebirths the simulation
-was set to. The rest hasn't been checked by playing:
+trains without breaks. The simulation was set to a test player in Studio on older numbers, and
+these haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Fast player | 1.6 | 1.6 | 2.2 | 2.6 | 2.5 | 3.0 | 2.9 | 3.0 |
-| Normal player | 2.1 | 2.8 | 2.4 | 2.8 | 4.1 | 4.7 | 5.2 | 5.5 |
+| Fast player | 1.5 | 1.9 | 3.2 | 3.8 | 4.1 | 4.5 | 4.1 | 4.0 |
+| Normal player | 1.9 | 3.7 | 3.5 | 4.3 | 4.6 | 5.1 | 5.8 | 5.6 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back its ticket in about 3 minutes of plain selling in Zone 1, half an hour in Zone 2
-and one hour in Zone 3, and in about half that with orders.
+animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour
+in Zone 2 and 40 minutes in Zone 3, and in about half that with orders.
 
-The target for a normal new player is a Zone 2 ticket, and the levels to catch a Sheep, after
+The target for a normal new player is a trip to Zone 2, and the levels to catch a Sheep, after
 15 to 20 minutes. Everything after that takes longer than the step before it.
 
 The animals' stats (`Animals.SPECIES`) are levels too:

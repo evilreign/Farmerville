@@ -176,6 +176,57 @@ local function insideBarn(barn: any, tierInfo: any, x: number, z: number): boole
 	return math.abs(lx) <= fp.X / 2 + 1e-6 and math.abs(lz) <= fp.Y / 2 + 1e-6
 end
 
+-- Barns always face their plot's gate, which faces the market in the middle.
+-- Saves from before this rule can hold a turned barn: turn it back (around its
+-- own centre, or onto the default spot if it no longer fits) and carry every
+-- saved item inside its footprint along, so pens and troughs stay in place
+-- relative to the barn. Returns true if the save was changed.
+function PlotService.straightenBarn(data: any): boolean
+	local old = data.barn
+	if not old or math.abs(normYaw(old.yaw)) < 1e-3 then
+		if old then
+			old.yaw = 0
+		end
+		return false
+	end
+	local tierInfo = barnTierInfo(data)
+	local half = landHalf(data.landTier)
+	local oldCF = localCFrame(old.x, 0, old.z, old.yaw)
+	local function try(new: any): { any }?
+		if not barnFits(new, tierInfo, half) then
+			return nil
+		end
+		local delta = localCFrame(new.x, 0, new.z, 0) * oldCF:Inverse()
+		local moves = {}
+		for _, rec in data.items do
+			if insideBarn(old, tierInfo, rec.x, rec.z) then
+				local p = delta * Vector3.new(rec.x, rec.y, rec.z)
+				local moved = { id = rec.id, x = p.X, y = p.Y, z = p.Z, yaw = normYaw(rec.yaw - old.yaw), len = rec.len }
+				if not recordValid(moved, half) then
+					return nil
+				end
+				table.insert(moves, { rec = rec, to = moved })
+			end
+		end
+		return moves
+	end
+	local target = { x = old.x, z = old.z, yaw = 0 }
+	local moves = try(target)
+	if not moves then
+		target = PlotService.defaultBarn(data)
+		moves = try(target)
+	end
+	if not moves then
+		warn("[PlotService] could not straighten a saved barn; leaving it turned")
+		return false
+	end
+	for _, m in moves do
+		m.rec.x, m.rec.y, m.rec.z, m.rec.yaw = m.to.x, m.to.y, m.to.z, m.to.yaw
+	end
+	data.barn = target
+	return true
+end
+
 -- Fence section ends in plot-local XZ (Vector2 x, z).
 local function fenceEnds(rec: any): (Vector2, Vector2)
 	local half = (rec.len or SECTION) / 2
@@ -827,6 +878,7 @@ function PlotService.claim(player: any): number?
 	if not data.barn then
 		data.barn = PlotService.defaultBarn(data)
 	end
+	PlotService.straightenBarn(data)
 	refreshLand(state, data.landTier)
 	spawnBarn(state)
 	for _, rec in data.items do
@@ -1072,9 +1124,10 @@ local function moveBarn(state: PlotState, cf: CFrame)
 	local data = state.data
 	local tierInfo = barnTierInfo(data)
 	local half = landHalf(data.landTier)
-	local x, _, z, yaw = toLocal(state, cf)
+	-- The barn can be moved but never turned: it always faces the gate.
+	local x, _, z = toLocal(state, cf)
 	local old = data.barn
-	local new = { x = x, z = z, yaw = yaw }
+	local new = { x = x, z = z, yaw = 0 }
 	if not barnFits(new, tierInfo, half) then
 		return Net.fail("The barn must fit inside your land.")
 	end

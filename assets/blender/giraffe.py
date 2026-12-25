@@ -2,10 +2,11 @@
 
     /tmp/bvenv/bin/python assets/blender/giraffe.py --preview     # options in zone6_common.py
 
-About 11.5 studs to the tips of the ossicones, 6.8 at the withers, 7.7 from tail to muzzle, 1.7 wide at the ears.
+Modelled about 11.5 studs to the tips of the ossicones, 6.8 at the withers, 7.7 from tail to muzzle, 1.7 wide at the ears;
+the files are 1.3 times that (GROW: 15 studs tall).
 Bones: the shared four-legged set, plus Jaw and two extra neck bones (Chest > Neck > Neck2 > Neck3 > Head).
 
-Clips (24 fps): Idle 72 (chewing the cud), Walk 32 (the legs of one side swing almost together, the neck swings
+Clips (24 fps): Idle 72 (chewing the cud), Walk 40 (steady_legs.py: straight legs, the feet set in under the body; the legs of one side swing almost together, the neck swings
 fore and aft), Run 18 and Flee 14 (a rolling gallop, the hind feet landing outside the front ones, the neck pumping),
 Graze 96 (front legs splayed, muzzle on the ground), Startle 36 (the head whips up, half a rear and a stamp),
 Struggle 32 (neck swinging, front legs striking, then a buck), Exhausted 72 (neck drooping), Squint 48.
@@ -27,6 +28,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from zone6_common import (BODY, EYE, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, const_w, fur_strands, main, mix, noise3, pulse, rgb,  # noqa: E402
 	rot_x, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline)
+from grown import Grown  # noqa: E402
+from steady_legs import SteadyLegs  # noqa: E402
 from zone9_common import Zone9Animal  # noqa: E402
 
 LEG_X = 0.46
@@ -167,12 +170,15 @@ def torso_w(P):
 	return {"Hips": wh, "Chest": wc, "Spine": 1 - wh - wc}
 
 
-class Giraffe(Zone9Animal):
+class Giraffe(Grown, SteadyLegs, Zone9Animal):
+	GROW = 1.3
 	SPECIES = "Giraffe"
 	VARIANTS = ["Golden", "Reticulated", "White", "Dark"]
-	CLIPS = {"Idle": 72, "Walk": 32, "Run": 18, "Graze": 96, "Startle": 36, "Flee": 14, "Struggle": 32, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 40, "Run": 18, "Graze": 96, "Startle": 36, "Flee": 14, "Struggle": 32, "Exhausted": 72}
 	GAITS = {
-		"Walk": dict(duty=0.64, exc=2.5, lift=0.42, flex=42, phase={"BL": 0.0, "FL": 0.14, "BR": 0.5, "FR": 0.64}),
+		# Straight legs with the feet set in under the body: knees and hocks that stay bent, on feet set wide, look bow-legged.
+		"Walk": dict(duty=0.7, exc=2.8, lift=(0.16, 0.16), flex=(28, 26), off=(9, 16), land=3, swing=(0.3, 0.14), hike=(0.12, 0.06), narrow=(0.12, 0.08),
+			phase={"BL": 0.0, "FL": 0.14, "BR": 0.5, "FR": 0.64}),
 		"Run": dict(duty=0.38, exc=2.9, lift=0.85, flex=70, phase={"BL": 0.0, "BR": 0.1, "FL": 0.44, "FR": 0.56}),
 		"Flee": dict(duty=0.33, exc=3.4, lift=1.05, flex=82, phase={"BL": 0.0, "BR": 0.08, "FL": 0.44, "FR": 0.54}),
 	}
@@ -592,7 +598,7 @@ class Giraffe(Zone9Animal):
 			tail(Ry(7 * s(1)), Ry(12 * o(1, -0.12)), Ry(18 * o(1, -0.24)))
 		elif clip == "Walk":
 			# The body rolls over the legs of one side at a time and the neck swings fore and aft twice a stride.
-			b["Hips"] = (Rz(2 * s(1, 0.05)) @ Ry(2.2 * s(1, 0.08)) @ Rx(0.8 * s(2, 0.2)), v(0.04 * s(1, 0.05), 0, -0.13 + 0.035 * s(2, 0.12)))
+			b["Hips"] = (Rz(2 * s(1, 0.05)) @ Ry(2.2 * s(1, 0.08)) @ Rx(0.8 * s(2, 0.2)), v(0.04 * s(1, 0.05), 0, -0.03 + 0.025 * s(2, 0.12)))
 			b["Spine"] = (Rz(-1.5 * s(1, 0.05)), None)
 			b["Chest"] = (Rz(-1.5 * s(1, 0.05)) @ Ry(-1.5 * s(1, 0.1)), None)
 			sw = lambda ph: s(2, ph)
@@ -669,7 +675,9 @@ class Giraffe(Zone9Animal):
 		return b
 
 	def gait_target(self, clip, g, leg, t, P):
-		F, th = super().gait_target(clip, g, leg, t, P)
+		if clip == "Walk":
+			return super().gait_target(clip, g, leg, t, P)
+		F, th = Zone9Animal.gait_target(self, clip, g, leg, t, P)  # the gallop folds its legs as it always did
 		if clip in ("Run", "Flee"):  # the hind feet pass outside the front ones
 			F.x += math.copysign(0.36 if not leg["front"] else -0.12, leg["ground"].x)
 		return F, th

@@ -171,6 +171,11 @@ The lion, the lioness and the cheetah have one bone more in each leg (`cat_legs.
 shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright hind foot. Import their files again if
 you had older ones: the bones changed.
 
+The elephant, giraffe and rhino are 1.3 times the size they were first made at (`GROW` in their scripts, `grown.py`):
+the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
+so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
+barn. The elephant and giraffe walk with `steady_legs.py`.
+
 ### See them move
 
 Press **Play**, then in the Command Bar:
@@ -210,8 +215,8 @@ the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
 |---|---|---|---|---|---|---|
-| Horse | 20 | 100 | 100 | 30 | 20 | 20 min |
-| Cow | 15 | 140 | 120 | 40 | 25 | 15 min |
+| Horse | 20 | 100 | 100 | 30 | 20 | 6 min |
+| Cow | 15 | 140 | 120 | 40 | 25 | 5 min |
 
 A species without an item in `Config/Goods.luau` works like any other but gives nothing: no
 harvest time, sign or Collect button, no "Gives" in the index and no orders. Adding its item there
@@ -272,9 +277,13 @@ which the game uses first. Do this once, and again after a clip changes.
    Publish to Roblox**. Commit `src/shared/AnimalClipIds.luau` and
    `tools/animal_clip_ids.json`.
 
-Ids typed into a species' `clipIds` in `Animals.luau` win over the uploaded
-ones; the clips built in Studio are the last fallback. When a clip changes,
-run the script with `-Only <Species> -Force` to upload that species again.
+The live game plays the uploaded ids. In Studio the clips `sortImported()`
+built from the newest clip data win instead, so a changed walk shows in
+Studio (Play) before it is uploaded again. When clips change: sync, run
+`sortImported()`, look at them in Studio, save the Clips folder to
+`tools\Clips.rbxmx` again (the script uploads what is in that file), then
+upload just those species with `-Force`, for example
+`-Only Lion,Tiger,Elephant -Force`, and commit the two id files.
 
 ## Using animals in code
 
@@ -316,9 +325,11 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
 - The inside of the barn works like a closed fence, doorways included. It has
-  room for four times the ground the barn takes up (two floors, each holding
-  twice its area: `src/shared/BarnPen.luau`), and the animals in it move along
-  with it. Animals can be put on the loft floor too (aim at it from inside the
+  room for four times the ground the barn takes up: two floors, each holding
+  twice its area (`src/shared/BarnPen.luau`). Each floor's half is its own, so a
+  full ground floor takes no more animals even while the loft is empty. Farms
+  saved with more on one floor keep those animals. The animals in the barn move
+  along with it. Animals can be put on the loft floor too (aim at it from inside the
   barn): they stay up there, wander the loft but not the stair opening, and
   drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
@@ -339,7 +350,9 @@ Click one of your animals for its panel.
 
 Every species gives one good, listed in `src/shared/Config/Goods.luau`: the only place to
 change a name, a description or which animal gives what. The growing time is `growSeconds` in
-`src/shared/AnimalInfo.luau`.
+`src/shared/AnimalInfo.luau`: 1 to 2 minutes in Zone 1, 3 to 4 in Zone 2, 5 to 7 in Zone 3 and 7 to
+15 after that. A new animal's first item is ready 30 seconds after it is put on the farm
+(`AnimalInfo.FIRST_HARVEST`).
 
 - An animal on the farm that is ready shows its good over its head. Its owner walks up and
   presses **E**, or clicks it and presses **Collect**. It then starts growing the next one.

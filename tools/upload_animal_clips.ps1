@@ -38,6 +38,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# "-Only Horse,Frog" arrives as one string when run with -File; split it.
+$Only = @($Only | ForEach-Object { $_ -split "[,\s]+" } | Where-Object { $_ -ne "" })
 $Repo = Split-Path -Parent $PSScriptRoot
 if ($File -eq "") { $File = Join-Path $PSScriptRoot "Clips.rbxmx" }
 $IdsJson = Join-Path $PSScriptRoot "animal_clip_ids.json"

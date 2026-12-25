@@ -113,6 +113,9 @@ class Macaque(L.Quad):
 	VARIANTS = ["Brown", "Snow", "Black", "Golden"]
 	VOXEL = 0.026
 	TARGET_TRIS = 3740
+	TRIS_RANGE = (6000, 14000)  # about 4,400 of body, the rest is fur
+	MAX_KB = 3072
+	TEX = 1024
 	PROTECT_FACTOR = 1.0
 	GRID_LO = (-0.8, -2.75, -0.05)
 	GRID_HI = (0.8, 2.1, 3.85)
@@ -301,6 +304,28 @@ class Macaque(L.Quad):
 	def eye(self, sdf):
 		g = (0.14, 1.0, 0.0)
 		return L.seat_eye(sdf, (0.118, 1.2, 2.985), (0.0, 1.0, 0.0), 0.078, 0.36, g), 0.078, g, 44.0, 40.0
+
+	# -- coat --
+	def coat(self, parts, P, N):
+		"""Locks of fur (fur_locks.py): long on the cheeks, shoulders and flanks, short on the brow and hands."""
+		x, y, z = P.T
+		ax = np.abs(x)
+		region = self.regions(parts, P)
+		limb, tail, head = region == "leg", region == "tail", np.isin(region, ["head", "ruff"])
+		ln = 0.28 + 0.06 * smoothstep(0.2, 0.7, y) * smoothstep(2.0, 2.5, z)  # the mantle over the shoulders
+		ln = np.where(limb, 0.2 * smoothstep(0.1, 0.8, z) + 0.07, ln)
+		ln = np.where(tail, 0.2, ln)
+		ln = np.where(head, 0.11 + 0.14 * smoothstep(1.5, 1.05, y), ln)
+		ln = np.where((region == "ruff"), 0.17 + 0.14 * smoothstep(1.45, 1.1, y), ln)
+		off = (self.bare(P) > 0.05) | (region == "ear") | (region == "hand") | (z < 0.3) | (y > 1.6) | ((y > 1.52) & (np.abs(z - 2.99) < 0.09))
+		ln = np.where(off, 0.0, ln)
+		body = np.stack([0.15 * np.sign(x) * smoothstep(0, 0.2, ax), np.full(len(P), -0.85), -0.25 - 0.55 * smoothstep(0.15, 0.45, ax)], 1)
+		down = np.stack([0.0 * x, np.full(len(P), -0.35), np.full(len(P), -1.0)], 1)
+		back = np.stack([1.1 * x, np.full(len(P), -1.0), 0.9 * (z - 2.95) - 0.25], 1)
+		T = np.array(self.TAIL, float)
+		seg = np.argmin(np.stack([np.linalg.norm(P - (T[i] + T[i + 1]) / 2, axis=1) for i in range(3)], 1), 1)
+		flow = np.where(head[:, None], back, np.where(limb[:, None], down, np.where(tail[:, None], (T[1:] - T[:-1])[seg], body)))
+		return dict(length=ln, width=0.5 * ln, lift=np.where(head | tail, 0.26, 0.22), flow=flow)
 
 	# -- paint --
 	def regions(self, parts, P):
