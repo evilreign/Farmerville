@@ -3,8 +3,9 @@
 --
 --   AdminService.start()           after ChaseService and FarmAnimalService
 --
--- PlayerState.isAdmin tells the client to show the Admin button and allow
--- flying (src/client/UI/AdminPanel.luau, src/client/Flight.luau).
+-- PlayerState.adminPanel tells the client to show the Admin button, and
+-- PlayerState.isAdmin to allow the perks, such as flying
+-- (src/client/UI/AdminPanel.luau, src/client/Flight.luau).
 --
 -- Requests, admins only:
 --   AdminSpawnAnimals {}  100 wild animals around you
@@ -23,6 +24,10 @@
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
 --                         Off sets your Player attribute BattlesOff, which the
 --                         chase reads; it lasts until you turn it on or leave
+--   AdminSetPerks { on }  off: the game treats you as a regular player, and every
+--                         request above is refused, until you turn it on or leave.
+--                         Also ends the two switches above. What you already got
+--                         (coins, land, tiers, a zone you are in) stays
 --
 -- Characters are moved by their own client, so hiding the button can't stop a
 -- cheater from flying. The server therefore watches everyone who isn't an
@@ -42,6 +47,7 @@ local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
+local TicketService = require(script.Parent.TicketService)
 
 local AdminService = {}
 
@@ -172,6 +178,23 @@ local function setMatchStats(player: any, payload: any)
 	return { ok = true, noStateChange = true }
 end
 
+-- Registered without the perks check below, or nobody could turn them on again.
+local function setPerks(player: any, payload: any)
+	if not AdminList.isListed(player) then
+		return Net.fail("Admins only.")
+	end
+	if type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	player:SetAttribute(AdminList.PERKS_OFF, if payload.on then nil else true)
+	if not payload.on then
+		player:SetAttribute("BattlesOff", nil)
+		player:SetAttribute("MatchAnimalStats", nil)
+	end
+	TicketService.load(player) -- which zone barriers are open for them
+	return { ok = true }
+end
+
 local function addFences(player: any)
 	local inventory = PlayerData.get(player).inventory
 	inventory[AdminService.FENCE_ID] = (inventory[AdminService.FENCE_ID] or 0) + AdminService.FENCES
@@ -252,10 +275,12 @@ function AdminService.start()
 	register("AdminFillIndex", fillIndex)
 	register("AdminSetBattles", setBattles)
 	register("AdminMatchStats", setMatchStats)
+	Net.register("AdminSetPerks", setPerks)
 	register("AdminAddFences", addFences)
 	register("AdminMaxLand", maxLand)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
+		state.adminPanel = AdminList.isListed(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		airborneSince[player] = nil
