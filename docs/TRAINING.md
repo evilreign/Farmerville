@@ -87,6 +87,8 @@ begins. The game calls `Link.again`, which swaps `link.sim` for the next round a
 result of the last one behind the player's back. The server starts its copy from the moment the last
 round ended. Rules can have a `carryOn(old, seed, tier)` that starts the next round from how the last
 one ended: the racer keeps their lane and speed. The race also puts up the next race's obstacles early.
+The bull keeps bucking, a rider who was thrown off is back in the saddle in half a second, and the first
+arrow comes within a second. Other players' screens know such a ride by the station's `RideAgain`.
 
 ## How a round is checked
 
