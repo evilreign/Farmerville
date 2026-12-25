@@ -279,12 +279,14 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Four files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+Six files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
 45 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
-| `FarmPack_Goods.glb` | 15, for the animals of zones 1 to 3 | `animal_items.py` |
+| `FarmPack_Goods.glb` | 7, zones 1 to 3: feathers, eggs, truffle, slime | `animal_items.py` |
+| `FarmPack_GoodsWool.glb` | 5, zones 1 to 3: wool, fur and hair | `animal_items_wool.py` |
+| `FarmPack_GoodsMilkFarm.glb` | 3, zones 1 to 3: milk | `animal_items_milk_farm.py` |
 | `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
 | `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
 | `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
