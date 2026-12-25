@@ -56,7 +56,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `UpgradeLand` | `{}` | – |
 | `UpgradeBarn` | `{}` | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
-| `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, used: number` (space its animals take up)`, areaStuds: number, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetBarn` | `{ plotId }` of any plot in use | `tier: number, floorUnits: number` (space on each floor)`, groundUsed: number, loftUsed: number` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
