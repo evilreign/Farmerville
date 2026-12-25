@@ -42,7 +42,9 @@ Until a pack is imported, `Models` builds the old version out of parts.
 
 It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look ember` sculpts it (into `/tmp/spirit`), `spirit_pack.py`
 makes the parts and the pack, `spirit_pack.py --frames 3 9 12` pictures its clip at those seconds. The light in its bark, blossom and mushrooms is an
-emissive picture: after an import each of those parts must have an `EmissiveMaskContent` on its SurfaceAppearance.
+emissive picture: after an import each of those parts must have an `EmissiveMaskContent` on its SurfaceAppearance. Studio's
+import leaves it empty; the uploaded pictures are 120666321742612 (Body), 90402884695734 (Mushrooms) and 76974610502365 (Leaves and Blossom).
+A pack with one model can also come in backwards: turn it so that the face looks to +Z before `sortAssets`.
 
 Alex chose the pink one (`ember`). The lavender one (`willow`) and the pale one with teal leaves (`elder`) are kept for later: their settings are in
 `LOOKS`, their finished trunks and pictures in the project's files under `crates/spirit-tree/stored`. Copy a folder's files to `/tmp/spirit` and run
