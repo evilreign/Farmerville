@@ -107,7 +107,10 @@ How the village/market assets are used:
   scale 1.
 - `Stall_<Shop>` replace the market stalls; the shop name is written on the
   stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
-  shop's **Shop** prompt.
+  shop's **Shop** prompt. What stands on the shelves is what the shop sells: when the
+  server starts, `src/server/World/StallGoods.luau` takes the mesh's own `Goods` away and
+  puts small copies of the real items there, so this needs no new import or bake. Keep the
+  middle of the counter free, or it hides the shopkeeper's face.
 - `Market_Fountain_Stone` is the plaza centrepiece: a carved limestone
   fountain with a moulded basin, flower urns and two tiers of bowls. Its `Water` part is restyled as
   water, and the falling streams (`WaterFall_<k>_<i>`) are animated on the
