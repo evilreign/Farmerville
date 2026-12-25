@@ -579,8 +579,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 267, strength = 223 },
-		eyes = { left = Vector3.new(-0.161, 0.571, 0.183), right = Vector3.new(0.161, 0.571, 0.183), radius = 0.06, restLeft = Vector3.new(-0.161, 0.31, -0.513), restRight = Vector3.new(0.161, 0.31, -0.513) },
-		neck = { centre = Vector3.new(0, -0.279, -0.094), axis = Vector3.new(0, 0.936, 0.353), radius = 0.299, noose = 0.329, restCentre = Vector3.new(0, -0.155, 0.25), restAxis = Vector3.new(0, 0.559, -0.829) },
+		eyes = { left = Vector3.new(-0.165, 0.663, 0.162), right = Vector3.new(0.165, 0.663, 0.162), radius = 0.068, restLeft = Vector3.new(-0.165, 0.21, -0.65), restRight = Vector3.new(0.165, 0.21, -0.65) },
+		neck = { centre = Vector3.new(0, -0.137, -0.282), axis = Vector3.new(0, 0.682, 0.731), radius = 0.425, noose = 0.468, restCentre = Vector3.new(0, -0.291, 0.116), restAxis = Vector3.new(0, 0.779, -0.627) },
 		clipIds = {},
 	},
 	Rhino = {
