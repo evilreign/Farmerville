@@ -331,7 +331,8 @@ which they never touch, or a shorter one.
 - At a trough they stand side by side, each in a place it has claimed. When it is full the
   next one claims a place and gets it as soon as it is free, so newcomers can't slip in, and
   one that is done makes room at once. They never stand in each other to eat or drink.
-- One that is chased picks a flee path round the others where it can. One on the lasso
+- One that is chased picks a flee path round the others where it can, and they get off that
+  path during the standoff (`AnimalHerd.clearWay`). One on the lasso
   follows its player; the others look out for it.
 - One coming out of a tunnel waits inside for a moment while another is in front of it.
 
