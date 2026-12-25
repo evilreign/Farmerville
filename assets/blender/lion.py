@@ -13,7 +13,7 @@ The trunk is lean: a deep narrow ribcage, a step at the last rib, a slim loin an
 The lioness is a second body: same bones, rest pose and clips, no mane, a lighter frame. She is exported as
 Lion_Lioness.glb and plays the Lion_* clip files. About 9.2 studs long and 5.2 tall (she is 4.5).
 
-Clips (24 fps): Idle 72 (slow proud look round), Walk 28 (shoulder blades sliding, head level), Run 16 (gallop, the bend
+Clips (24 fps): Idle 72 (slow proud look round), Walk 30 (shoulder blades sliding, head level), Run 16 (gallop, the bend
 between pelvis and ribs), Graze 96 (crouched, sniffing and lapping), Startle 36 (flinch and hop, then a big roar), Flee 13,
 Struggle 26 (rearing, swatting, wrenching backwards), Exhausted 72 (panting, head low), Squint 48.
 """

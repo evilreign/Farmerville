@@ -8,7 +8,7 @@ blades that slide, hind legs with a real knee and hock, long lean legs and a lon
 tip. About 3.8 studs to the ear tips, 7.3 long with the tail.
 
 The legs, the shoulders and the gaits come from cat_legs.py (extra bones: LegB*_Hock, LegF*_Shoulder).
-Clips (24 fps): Idle 72 (alert scanning, the first second straight ahead: the squint plays over it), Walk 26 (long,
+Clips (24 fps): Idle 72 (alert scanning, the first second straight ahead: the squint plays over it), Walk 27 (long,
 flowing, level), Run 13 and Flee 11 (rotary gallop, both suspensions, the back bends between pelvis and ribs while chest
 and head stay level), Graze 96 (crouched, lapping), Startle 33 (arched hop to the side and a skip back), Struggle 24
 (leaping, twisting, swatting), Exhausted 72 (panting fast), Squint 48.
