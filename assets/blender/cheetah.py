@@ -52,7 +52,7 @@ MOUTH, TONGUE, FANG = 4, 5, 6  # vertex kinds, after zone6_common's
 
 COMMON = dict(coat=rgb(232, 176, 108), back=rgb(210, 146, 78), pale=rgb(246, 235, 214), mark=rgb(42, 32, 29), tear=rgb(30, 23, 22),
 	nose=rgb(44, 33, 33), mouth=rgb(48, 34, 32), ear=rgb(50, 38, 34), inner=rgb(222, 200, 172), mantle=rgb(222, 190, 142),
-	tip=rgb(248, 242, 228), iris=rgb(206, 132, 40), lid=rgb(230, 176, 108))
+	tip=rgb(248, 242, 228), iris=rgb(206, 132, 40), lid=rgb(222, 176, 118))
 
 MAW = rgb(38, 17, 20), rgb(98, 44, 46), rgb(204, 116, 112), rgb(240, 230, 206)  # throat, gums, tongue, fangs
 
@@ -776,10 +776,11 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 				col = mix(col, C["mouth"], 0.65 * soft(p, (0.0085, 0.0085, 0.0085)) * np.isin(region, ["muzzle", "head"]))
 		# The frown: a shadow under the brows, falling towards the nose, and two dark streaks up the forehead between them.
 		for sx in (-1, 1):
-			d = sd_polyline(q * (1, 0.6, 1), np.array([(sx * 0.06, 0.18, 0.125), (sx * 0.13, 0.165, 0.165), (sx * 0.21, 0.12, 0.17)]), np.array([0.012, 0.018, 0.008]))[0]
-			col = mix(col, C["back"] * 0.55, 0.5 * skull * smoothstep(0.022, -0.01, d + 0.008 * hair) * ~lid)
-			d = sd_polyline(q * (1, 0.3, 1), np.array([(sx * 0.03, 0.085, 0.13), (sx * 0.042, 0.075, 0.24)]), np.array([0.007, 0.004]))[0]
-			col = mix(col, C["mark"], 0.6 * skull * smoothstep(0.012, -0.004, d + 0.008 * hair))
+			flat, ahead = q * (1, 0, 1), skull * smoothstep(0.1, 0.16, q[:, 1])
+			d = sd_polyline(flat, np.array([(sx * 0.07, 0, 0.125), (sx * 0.13, 0, 0.158), (sx * 0.215, 0, 0.15)]), np.array([0.009, 0.014, 0.006]))[0]
+			col = mix(col, C["back"] * 0.5, 0.6 * ahead * smoothstep(0.02, -0.008, d + 0.008 * hair) * ~lid)
+			d = sd_polyline(flat, np.array([(sx * 0.03, 0, 0.12), (sx * 0.036, 0, 0.17), (sx * 0.05, 0, 0.215)]), np.array([0.004, 0.009, 0.004]))[0]
+			col = mix(col, C["mark"], 0.7 * ahead * smoothstep(0.01, -0.004, d + 0.01 * hair))
 		for e in self.eyes.values():
 			# Eye liner, drawn out to a point at both corners.
 			c, sx = e["c"], e["sx"]
