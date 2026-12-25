@@ -161,7 +161,8 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 	TRIS = 3050
 	LOCK_ROWS = ((1.3, 20), (1.05, 19), (0.75, 20), (0.45, 18), (0.15, 17), (-0.15, 15), (-0.45, 15))  # of the mane behind the face: where along the neck, how many locks
 	LOCK_STEPS = 4  # points along a lock
-	SIZE = ((2.0, 2.9), (8.6, 9.4), (5.0, 5.4))
+	SIZE = ((2.0, 3.0), (8.8, 9.6), (5.1, 5.6))
+	MAX_TRIS = 8500
 	CAT, GAIT = cat_legs.LION, cat_legs.LION_GAITS
 	CLIPS = cat_legs.clips(GAIT, {"Idle": 72, "Graze": 96, "Startle": 36, "Struggle": 26, "Exhausted": 72})
 	GAITS0 = cat_legs.gaits(GAIT)
@@ -186,6 +187,19 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		u, s = e["u"], e["s"]
 		e["u"], e["s"] = math.cos(a) * u - math.sin(a) * s, math.cos(a) * s + math.sin(a) * u
 		return e
+
+	def load(self, path, loc, yaw):
+		"""For the pictures: the hair is seen from outside only, as in the game."""
+		out = super().load(path, loc, yaw)
+		for mat in bpy.data.materials:
+			nt = mat.node_tree
+			bsdf = nt and nt.nodes.get("Principled BSDF")
+			end = nt and next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+			if bsdf and end and any(n.type == "TEX_IMAGE" for n in nt.nodes) and not any(n.type == "BSDF_TRANSPARENT" for n in nt.nodes):
+				back, clear, both = (nt.nodes.new("ShaderNode" + n) for n in ("NewGeometry", "BsdfTransparent", "MixShader"))
+				for a, b in ((back.outputs["Backfacing"], both.inputs[0]), (bsdf.outputs[0], both.inputs[1]), (clear.outputs[0], both.inputs[2]), (both.outputs[0], end.inputs[0])):
+					nt.links.new(a, b)
+		return out
 
 	def luau(self):
 		"""His noose draws the mane in: it is measured a little way inside the hair, without the locks."""
@@ -986,7 +1000,7 @@ class Lioness(Lion):
 	EAR_S = 1.0
 	TRIS = 4300
 	LOCK_STEPS = 3
-	SIZE = ((1.4, 2.2), (8.6, 9.4), (4.4, 4.8))
+	SIZE = ((1.4, 2.2), (8.8, 9.6), (4.4, 4.9))
 
 
 def main():
