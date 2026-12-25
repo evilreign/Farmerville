@@ -133,7 +133,7 @@ ONE_SHOTS = {"Startle", SQUINT}
 
 # Eyelids (built by the eyelid helpers of rabbit.py, in design units here)
 # level upper-lid edge with a slight angry tilt, a clear slit left; the lids hide under the fur at rest (sink)
-LIDS = dict(off=0.0012, thick=0.0028, rim=0.007, cover=0.52, tilt=9.0, low_rise=0.16, low_tilt=-4.0, sink=0.0025,
+LIDS = dict(off=0.0012, thick=0.0028, rim=0.007, cover=0.36, tilt=9.0, low_rise=0.32, low_tilt=-4.0, sink=0.0025,
 	up_extra=0.06, paint_up=0.55, paint_low=0.35,
 	seg_up=8, seg_low=6, seg_bunch=0.6, taper_min=0.1, r_fit=True)  # smooth crescent shells, ~300 lid triangles  # lids painted like the plain fur clear of the lash marks
 LID_BONE_LEN = 0.03
@@ -1853,7 +1853,7 @@ def verify(paths, speeds):
 				errs = []
 				lidkit.lid_checks(arm, body, studs_eyes(), {c: acts[have.index(c)] for c in CLIPS}, errs,
 					lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)), set_action, lidkit.eval_verts,
-					hidden=0.5 * LIDS["sink"] * K)
+					hidden=0.5 * LIDS["sink"] * K, squint_min=0.32)  # the slit runs through the pupil centre
 				for e in errs:
 					print("  LID CHECK FAILED:", e)
 				ok_all &= not errs

@@ -31,6 +31,8 @@ from zone4_common import ball, cone, limb_top, torso_weights  # noqa: E402
 
 class Koala(z4.Walker):
 	SPECIES = "Koala"
+	SQUINT_TO = (89.0, 70.0)  # held squint: the slit runs through the pupil centre
+	SQUINT_ROLL = 10.0
 	VARIANTS = ["Grey", "Brown", "Cream", "Charcoal"]
 	VOXEL = 0.024
 	TARGET_TRIS = 2900

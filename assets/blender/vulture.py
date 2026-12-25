@@ -60,6 +60,7 @@ class Vulture(bc.Bird):
 	BEAK_TIP = (0, 1.5 + DY, 2.86 + DZ)
 	EYE_R = 0.058
 	SQUINT_VARIANTS = ("Brown", "Black")
+	LIDS = dict(cover=-0.1, low=0.68)  # squint slit through the pupil centre: upper lid stops just above it, lower lid just below
 	PREVIEW_K = 1.9
 	ACTION_VARIANT = "Brown"
 	A = dict(bc.Bird.A)

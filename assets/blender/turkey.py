@@ -90,6 +90,7 @@ class Turkey(bc.Bird):
 	BEAK_TIP = (0, 1.0, 2.54)
 	EYE_R = 0.0364  # painted eye incl. its coloured ring (the lids cover this)
 	SQUINT_VARIANTS = ("White", "Black")
+	LIDS = dict(cover=-0.1, low=0.68)  # squint slit through the pupil centre: upper lid stops just above it, lower lid just below
 
 	def lid_base(self, variant):
 		# Red on red reads as no eye at all: a turkey-blue lid stands out against the red face and the dark eye.

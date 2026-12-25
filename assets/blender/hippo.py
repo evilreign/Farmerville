@@ -170,7 +170,7 @@ class Hippo(L.Quad):
 		"Spotted": dict(iris=(120, 76, 40), pupil_r=0.55),
 	}
 	LID = {"Grey": (172, 126, 128), "Brown": (176, 124, 100), "Pink": (232, 164, 164), "Spotted": (150, 108, 112)}
-	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted
+	SQUINT_COVER = (0.45, 0.3, 18.0)  # lagoon_kit.squint_amounts: upper lid down 45 % of the eye, lower up 30 %, tilted (slit through the pupil centre)
 	LID_TOP = {"Grey": (236, 196, 196), "Brown": (236, 196, 170), "Pink": (228, 140, 150), "Spotted": (232, 190, 194)}  # the upper lid where it is under the skin at rest: lighter, it shows as the lid comes down
 	LID_MESH = {"up": (13, (0.23, 0.5, 0.95)), "low": (10, (0.33, 0.66, 1.0))}  # smooth lids: 336 triangles (was 360)
 	LID_LIP_K = False  # no dark streaks across the lids

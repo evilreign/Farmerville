@@ -115,7 +115,7 @@ class Hyena(Zone8Animal):
 	IRIS = 36
 	EYE = dict(r=0.066, sink=0.5, origin=lift((0.06, 2.76, 3.74)), aim=(0.62, 0.78, 0.0), gaze=(0.6, 0.8, 0.03))
 	LID = dict(open=38, low=-39, close=43, low_close=14, angry=26)
-	LID_KIT = dict(angry=10, rise=0.12)  # the real lids rest in the head; LID open/low is the outline of the eye (already slanted)
+	LID_KIT = dict(angry=10, cover=0.51, rise=0.3)  # the real lids rest in the head; LID open/low is the outline of the eye (already slanted)
 	NECK = dict(at=lift((0, 2.0, 3.36)), axis=(0, 0.82, 0.57), reach=1.4)
 	SNOUT_Y, SNOUT_MAX = 3.2, 0.35
 	HEAD_LOOK = (0, -0.3, -0.05, 1.7)

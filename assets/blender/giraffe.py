@@ -191,7 +191,7 @@ class Giraffe(Grown, SteadyLegs, Zone9Animal):
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.24, -0.2, 0.3, 0.42
 	EYE = dict(r=0.092, sink=0.8, origin=tuple(head_at(0.05, 0.37, 0.12)), aim=(0.93, 0.32, 0.12), gaze=(0.86, 0.5, 0.0))
 	NECK = dict(at=(0, 2.68, 9.4), axis=(0, 0.39, 0.92), reach=1.2)
-	LID = dict(Zone9Animal.LID, open=52, close=58, low=-50, low_close=14, angry=22)  # wide and round at rest; a hard slant in the squint
+	LID = dict(Zone9Animal.LID, open=52, close=46, low=-50, low_close=32, angry=22)  # wide and round at rest; a hard slant in the squint
 	HEAD_LOOK = (0, 0.25, -0.1, 2.5)
 	SNOUT_Y, SNOUT_MAX = 4.2, 0.25
 	START_AIR = 0

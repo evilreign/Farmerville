@@ -41,6 +41,8 @@ class Sloth(z4.Walker):
 	LOOK_Z = 0.65
 	LEG = 0.95
 	LID_REST = (52.0, 12.0)  # always sleepy
+	SQUINT_TO = (83.0, 78.0)  # held squint: the slit runs through the pupil centre
+	SQUINT_ROLL = 6.0
 	CONTACT = {"F": (-0.05, 0.42), "B": (-0.05, 0.4)}
 	MAXANG = {"F": 40, "B": 45}
 	A = dict(z4.Walker.A, roll=6.0, yaw=8.0, sway=0.07, bob=0.03, look=14.0, snack=False, graze=(-11.0, -24.0, -16.0), graze_drop=0.14,

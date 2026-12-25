@@ -450,9 +450,9 @@ EYE_AB = (0.040, 0.029)
 # Eyelids (equine_lids.py), design units / degrees
 LID_PARAMS = dict(
 	cover_range=(0.5, 0.8),
-	La=0.046, hinge=-8.0, up_cover=0.5, up_tilt=10.0, up_span=58.0, nt=10, nr_up=3, smooth=4, lid_shade=1.0, tuck=0.006, hug_end=True, edge_tuck_up=0.01, dome_up=0.35,
+	La=0.046, hinge=-8.0, up_cover=0.38, up_tilt=10.0, up_span=58.0, nt=10, nr_up=3, smooth=4, lid_shade=1.0, tuck=0.006, hug_end=True, edge_tuck_up=0.01, dome_up=0.35,
 	lash_w_up=0.42, lash_w_low=0.22,
-	low_cover=0.15, low_span=50.0, eye_ab=EYE_AB, eye_e=1.15,
+	low_cover=0.34, low_span=50.0, eye_ab=EYE_AB, eye_e=1.15,
 	up_pivot=0.011, up_pivot_in=0.015, low_pivot=0.0, gap=0.003, hide=0.0025, hide_up=0.007, fold=0.003, proxy_up=0.04, proxy_low=0.038)
 # Lid colour: blended toward a coat tone lighter than the eye (a warm light
 # grey on the black coat), so the shut lid reads as a lid, not a dark cap.

@@ -120,7 +120,7 @@ class KingCobra(Z8.Zone8Animal, A.Anaconda):
 	START_AIR = -0.05  # it never jumps
 	SNOUT_MAX = 0.25
 	RINGS = 18
-	LID_KIT = dict()  # the real lids rest in the head; LID open/low (Zone8Animal) is the outline of the eye
+	LID_KIT = dict(cover=0.51, rise=0.25, angry=8)  # the real lids rest in the head; LID open/low (Zone8Animal) is the outline of the eye
 
 	def __init__(self, voxel_scale=1.0):
 		pts, s, _ = self.rest_curve()

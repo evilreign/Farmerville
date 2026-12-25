@@ -908,8 +908,8 @@ LID_TONE = {
 LID_BONES = ["LidL", "LidR", "LidLowL", "LidLowR"]
 SQUINT_N = 48  # frames (24 fps, not looped)
 SQUINT_CLOSE = 30  # frames 0..30 the lids close, 30..48 they hold still
-SQUINT_UP = 0.6  # share of the eye's height the upper lid covers (at the middle)
-SQUINT_LOW = 0.15  # ... and the lower lid
+SQUINT_UP = 0.48  # share of the eye's height the upper lid covers (at the middle)
+SQUINT_LOW = 0.3  # ... and the lower lid
 LIDS = {}  # filled by add_lids(); read by the rig, the Squint clip, the texture and the checks
 
 
@@ -1438,8 +1438,8 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 				errors.append(f"{label}: {clip} frame {fr}: lids cover {max(ca):.0%} of an eye (want open)")
 			if clip == "Squint" and fr == f1:
 				res["squint"] = (w, cu, ca)
-				if min(cu) < 0.5 or max(cu) > 0.8:
-					errors.append(f"{label}: Squint last frame: upper lids cover {cu[0]:.0%} / {cu[1]:.0%} of the eyes (want 50..80%)")
+				if min(cu) < 0.4 or max(cu) > 0.8:  # 0.4: the slit runs through the pupil centre
+					errors.append(f"{label}: Squint last frame: upper lids cover {cu[0]:.0%} / {cu[1]:.0%} of the eyes (want 40..80%)")
 				if max(ca) > 0.9:
 					errors.append(f"{label}: Squint last frame: eyes {ca[0]:.0%} / {ca[1]:.0%} covered (closed shut)")
 		if clip == "Squint" and f1 - f0 != SQUINT_N:

@@ -2187,7 +2187,7 @@ class Rabbit:
 	ONESHOT = {"Startle", SQUINT}
 	# Eyelids (see the eyelid section of the kit): mesh units are studs here.
 	# level upper-lid edge with a slight angry tilt; the lids hide under the fur at rest (sink)
-	LIDS = dict(off=0.0015, thick=0.0035, cover=0.54, tilt=9.0, low_rise=0.15, low_tilt=-4.0, sink=0.005,
+	LIDS = dict(off=0.0015, thick=0.0035, cover=0.46, tilt=9.0, low_rise=0.26, low_tilt=-4.0, sink=0.005,
 		seg_up=8, seg_low=6, seg_bunch=0.6, taper_min=0.1,  # smooth crescent outline, ~300 lid triangles
 		paint_up=0.5, paint_low=0.5)  # painted like the fur beyond the pale eye ring
 	LID_BONE_LEN = 0.06

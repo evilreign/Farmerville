@@ -672,7 +672,8 @@ class LidSet:
 			q = np.sqrt(np.sum(((P - e.c) / e.radii) ** 2, 1))
 			pts[s] = P[q < 0.92]
 		reach = 1.6 * max(float(e.radii.max()) for e in self.eyes.values()) + 0.02
-		return dict(eye_pts=pts, centre=(self.eyes["L"].c + self.eyes["R"].c) / 2, reach=reach)
+		return dict(eye_pts=pts, centre=(self.eyes["L"].c + self.eyes["R"].c) / 2, reach=reach,
+			min_cover=self.cfg.get("min_cover", 0.45))  # opt-in: a species whose slit must sit lower can ask less
 
 
 def mark_lid_skip(pb_name, clip):
@@ -851,7 +852,7 @@ def check_geometry(name, arm, ob, info, find_action, assign, clips, errors, fram
 			res["hold_motion"] = float(np.abs(co - hold).max())
 	ca, cu, _ = res["squint_cover"]
 	res.update(under=worst_under, stray=worst_stray)
-	if cu < 0.45:
+	if cu < info.get("min_cover", 0.45):
 		errors.append(f"{name}: Squint last frame: upper lids cover only {cu:.0%} of the eyes")
 	if ca > 0.97:
 		errors.append(f"{name}: Squint last frame: the eyes are fully shut ({ca:.0%})")

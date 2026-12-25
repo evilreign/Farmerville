@@ -60,7 +60,7 @@ class Meerkat(Z8.Zone8Animal):
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.17, -0.12, 0.05, 0.27
 	EYE = dict(r=0.037, sink=0.5, origin=(0.012, 0.975, 1.55), aim=(0.58, 0.76, 0.19), gaze=(0.66, 0.74, 0.1))
 	LID = dict(open=46, low=-46, close=54, low_close=18, angry=14)
-	LID_KIT = dict()  # the real lids rest in the head; LID open/low is the outline of the eye
+	LID_KIT = dict(cover=0.5, rise=0.25)  # the real lids rest in the head; LID open/low is the outline of the eye; Squint slit runs through the pupil centre
 	HEAD_LOOK = (0, -0.1, -0.06, 1.0)
 	NECK = dict(at=(0, 0.55, 1.18), axis=(0, 0.6, 0.8), reach=0.8)
 	SNOUT_Y, SNOUT_MAX = 1.16, 0.12
