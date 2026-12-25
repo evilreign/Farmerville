@@ -12,8 +12,8 @@
 -- fan of headings around the current one (plus a gentle left/right weave),
 -- and keeps the one with the most open space ahead that doesn't climb a
 -- wall, drop into water or leave the village. Blocked ahead in every
--- direction, it turns as hard as it can. It would rather go round other
--- animals too, but they never block it: they will have moved a bit by then.
+-- direction, it turns as hard as it can. It goes round other animals where it
+-- can, but they never block it: AnimalHerd.clearWay has them step aside.
 
 local Config = require(script.Parent.Config)
 local WorldLayout = require(script.Parent.Parent.Config.WorldLayout)
@@ -30,6 +30,9 @@ local LOOK_AGAIN = 12 -- studs between looks at what is around
 local MAX_CLIMB = 3.2 -- largest ground change per step
 local TURNS = { 0, 12, -12, 24, -24, 40, -40, 60, -60, 85, -85, 115, -115 }
 local HERD_COST = 0.8 -- score lost per stud of open space behind another animal
+local CLIP_COST = 8 -- and per stud of a step that is inside one
+local LOOP = 14 -- studs it keeps from where it has already been
+local LOOP_COST = 4 -- per stud closer than that
 local EDGE = WorldLayout.BOUNDARY_RADIUS - 40
 local VALLEY_EDGE = 16 -- studs from the valley's walls where a chase starts turning back in
 
@@ -69,7 +72,16 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 	-- What is in the way is looked up once every couple of steps.
 	local lookedAt: Vector3? = nil
 	local outlines: { AnimalNav.Outline } = {}
-	local herd = if animal then AnimalHerd.standing(AnimalHerd.near(animal, total)) else {}
+	-- Each of the others as a line from nose to tail, where it is or will stop.
+	type Beast = { spine: { PenWalk.Wall }, p: Vector2, long: number, half: number }
+	local herd: { Beast } = {}
+	for _, o in if animal then AnimalHerd.standing(AnimalHerd.near(animal, total), math.huge) else {} do
+		local p, half = Vector2.new(o.x, o.z), o.sz / 2
+		local long = o.sx / 2 - half
+		local d = Vector2.new(math.cos(o.yaw), -math.sin(o.yaw)) * long
+		table.insert(herd, { spine = { { a = p - d, b = p + d } }, p = p, long = long, half = half })
+	end
+	local halfWidth = body.side - AnimalNav.PADDING
 	while travelled < total do
 		if not lookedAt or flat(pos - lookedAt).Magnitude > LOOK_AGAIN then
 			lookedAt = pos
@@ -77,7 +89,12 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 		end
 		local here = Vector2.new(pos.X, pos.Z)
 		local walls = AnimalNav.walls(outlines, here)
-		local animals = AnimalNav.walls(herd, here)
+		local close: { Beast } = {}
+		for _, o in herd do
+			if (o.p - here).Magnitude < LOOK_AHEAD + side + o.long + o.half then
+				table.insert(close, o)
+			end
+		end
 		local wantTurn = math.sin(phase + travelled * weaveRate) * 9 * weave
 		local bestScore, bestDir, bestPos = -math.huge, nil :: Vector3?, nil :: Vector3?
 		-- Only when there is no way through with room to spare does it squeeze.
@@ -92,7 +109,20 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 						local np = Vector3.new(nx, gy, nz)
 						local r = flat(np).Magnitude
 						local score = open * 1.0 - math.abs(turn) * 0.09
-						score -= (open - PenWalk.open(animals, here, Vector2.new(d.X, d.Z), open, side)) * HERD_COST
+						local ahead, inside = open, 0
+						local at, heading = Vector2.new(nx, nz), math.atan2(d.Z, d.X)
+						for _, o in close do
+							ahead = math.min(ahead, PenWalk.open(o.spine, here, Vector2.new(d.X, d.Z), ahead, halfWidth + o.half + 0.5))
+							local near = halfWidth + o.half
+							if (o.p - at).Magnitude < near + body.spine + o.long then
+								inside = math.max(inside, near - PenWalk.bodyDistance(o.spine, at, heading, body.spine))
+							end
+						end
+						score -= (open - ahead) * HERD_COST + inside * CLIP_COST
+						-- Hemmed in by others it would run in circles.
+						for i = 1, if #close > 0 then #points - 3 else 0 do
+							score -= math.max(0, LOOP - flat(np - points[i]).Magnitude) * LOOP_COST
+						end
 						if inWorld1 then
 							-- In the valley: away from its walls, and never through a barrier.
 							local over = pastZone(np, zone) + VALLEY_EDGE

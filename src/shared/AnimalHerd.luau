@@ -16,11 +16,14 @@
 --
 --   local others = AnimalHerd.near(model, reach)      who could be in the way
 --   AnimalHerd.limit(model, others, heading, travel, speed, patience) -> how far it can go
---   AnimalHerd.crowded(model, others)                 it stands in somebody
+--   AnimalHerd.crowded(model, others)                 it stands in somebody, or in the way of a chase
 --   AnimalHerd.taken(model, others, p, heading)       somebody stands there, or is about to; and has it claimed
 --   AnimalHerd.claimBlocked(model, others)            somebody stands where it is going
 --   AnimalHerd.claim(model, p, heading) / unclaim(model)   "I'm going to stand there"
 --   AnimalHerd.standing(others)                       outlines to plan a route around
+--   AnimalHerd.clearWay(model, points) / wayDone(model)   a chased animal is about to run
+--                                                     along these: the others get off that line
+--                                                     and stay off it until the chase is over
 --   AnimalHerd.freeSpot(model, centre, radius, rng)   AnimalNav.freeSpot, clear of others
 --
 -- Server only. Everything is on the ground plane in world studs (Vector2 x, z),
@@ -43,9 +46,11 @@ local GIVE = 0.1 -- studs that don't matter
 local CHASE_AHEAD = 3 -- seconds a chased animal is expected to run straight on
 
 type Spot = { p: Vector2, heading: number }
+type Lane = { line: { PenWalk.Wall }, half: number }
 -- What is remembered of an animal. `turn`: how far it had to turn when it set
--- off on the leg that started at `turnAt`.
-type Known = { half: number, spine: number, rate: number, turn: number, turnAt: number, claim: Spot? }
+-- off on the leg that started at `turnAt`. `lanes`: the ways that others are about
+-- to run along, as far as they are near it (AnimalHerd.near).
+type Known = { half: number, spine: number, rate: number, turn: number, turnAt: number, claim: Spot?, lanes: { Lane } }
 
 -- An animal as the others see it: on a leg, or standing at the end of it.
 export type Other = {
@@ -63,6 +68,7 @@ export type Other = {
 }
 
 local known: { [Model]: Known } = {}
+local ways: { [Model]: Lane } = {}
 local watching = false
 
 local function learn(inst: Instance)
@@ -75,6 +81,7 @@ local function learn(inst: Instance)
 			turn = 0,
 			turnAt = 0,
 			claim = nil,
+			lanes = {},
 		}
 	end
 end
@@ -87,6 +94,7 @@ local function watch()
 	CollectionService:GetInstanceAddedSignal(AnimalHerd.TAG):Connect(learn)
 	CollectionService:GetInstanceRemovedSignal(AnimalHerd.TAG):Connect(function(inst)
 		known[inst :: Model] = nil
+		ways[inst :: Model] = nil
 	end)
 	for _, inst in CollectionService:GetTagged(AnimalHerd.TAG) do
 		learn(inst)
@@ -173,6 +181,21 @@ function AnimalHerd.near(model: Model, reach: number): { Other }
 	local here = model:GetPivot().Position
 	local loft = model:GetAttribute(AnimalHerd.LOFT) == true
 	local now = workspace:GetServerTimeNow()
+	table.clear(me.lanes)
+	for other, way in ways do
+		if other == model then
+			continue
+		end
+		local line: { PenWalk.Wall } = {}
+		for _, w in way.line do
+			if PenWalk.wallDistance({ w }, flat(here)) < reach + me.half + me.spine + way.half then
+				table.insert(line, w)
+			end
+		end
+		if #line > 0 then
+			table.insert(me.lanes, { line = line, half = way.half })
+		end
+	end
 	local out: { Other } = {}
 	for other, k in known do
 		if other == model or not other.Parent then
@@ -282,15 +305,50 @@ local function inside(k: Known, others: { Other }, p: Vector2, heading: number):
 	return false
 end
 
+function AnimalHerd.clearWay(model: Model, points: { Vector3 })
+	local line: { PenWalk.Wall } = {}
+	for i = 2, #points do
+		table.insert(line, { a = flat(points[i - 1]), b = flat(points[i]) })
+	end
+	ways[model] = { line = line, half = about(model).half }
+end
+
+function AnimalHerd.wayDone(model: Model)
+	ways[model] = nil
+end
+
+-- How many studs a body is in the way of one that is about to run by. `spine`
+-- can be a whole leg, for everything it passes over.
+local function inWay(k: Known, p: Vector2, heading: number, spine: number): number
+	local most = 0
+	for _, lane in k.lanes do
+		most = math.max(most, k.half + lane.half + AnimalNav.PADDING - PenWalk.bodyDistance(lane.line, p, heading, spine))
+	end
+	return most
+end
+
+-- May it walk this leg? Not onto or across such a way, only out of one.
+local function offWay(k: Known, p: Vector2, facing: number, heading: number, travel: number): boolean
+	if #k.lanes == 0 then
+		return true
+	end
+	local dir = unit(heading)
+	local now = inWay(k, p, facing, k.spine)
+	if now > 0 then
+		return inWay(k, p + dir * travel, heading, k.spine) <= now - math.min(now, 1)
+	end
+	return inWay(k, p + dir * travel / 2, heading, k.spine + travel / 2) <= 0
+end
+
 -- How far `model` can go from where it stands, up to `travel` studs, without
 -- getting in anybody's way. 0 when it can't.
 function AnimalHerd.limit(model: Model, others: { Other }, heading: number, travel: number, speed: number, patience: number?): number
 	local calm = patience or 0
-	if #others == 0 or calm >= AnimalHerd.PUSH * 2 then
+	local k = about(model)
+	if (#others == 0 and #k.lanes == 0) or calm >= AnimalHerd.PUSH * 2 then
 		return travel
 	end
 	local pivot = model:GetPivot()
-	local k = about(model)
 	if calm >= AnimalHerd.PUSH then
 		-- Past them, but not to stop in the middle of one.
 		return if inside(k, others, flat(pivot.Position) + unit(heading) * travel, heading) then 0 else travel
@@ -322,7 +380,7 @@ function AnimalHerd.limit(model: Model, others: { Other }, heading: number, trav
 			end
 		end
 		if free then
-			return me.travel
+			return if offWay(k, me.from, headingOf(pivot), heading, me.travel) then me.travel else 0
 		end
 	end
 	return 0
@@ -331,6 +389,9 @@ end
 function AnimalHerd.crowded(model: Model, others: { Other }): boolean
 	local k = about(model)
 	local pivot = model:GetPivot()
+	if inWay(k, flat(pivot.Position), headingOf(pivot), k.spine) > 0 then
+		return true
+	end
 	for _, o in others do
 		local q, i = at(o, 0)
 		if between(flat(pivot.Position), headingOf(pivot), k.spine, q, i, o.spine) < k.half + o.half - GIVE then
@@ -374,11 +435,12 @@ function AnimalHerd.unclaim(model: Model)
 	end
 end
 
--- The ones that aren't going anywhere. Their yaw is as in CFrame.Angles(0, yaw, 0).
-function AnimalHerd.standing(others: { Other }): { AnimalNav.Outline }
+-- The ones that stand still, or will `within` seconds from now, where they stop.
+-- Their yaw is as in CFrame.Angles(0, yaw, 0).
+function AnimalHerd.standing(others: { Other }, within: number?): { AnimalNav.Outline }
 	local out: { AnimalNav.Outline } = {}
 	for _, o in others do
-		if o.started + o.travel / o.speed <= 0.5 then
+		if o.started + o.travel / o.speed <= (within or 0.5) then
 			local p = o.from + o.dir * o.travel
 			table.insert(out, { x = p.X, z = p.Y, yaw = -o.heading, sx = (o.half + o.spine) * 2, sz = o.half * 2 })
 		end
