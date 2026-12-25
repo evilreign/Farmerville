@@ -15,6 +15,18 @@ return {
 		AuroraStones = "HumanoidRootPart",
 		VeilAuroraA = "HumanoidRootPart",
 		VeilAuroraC = "HumanoidRootPart",
+		BathBirdA = "HumanoidRootPart",
+		BathBirdAHead = "BathBirdA",
+		BathBirdAWingL = "BathBirdA",
+		BathBirdAWingR = "BathBirdA",
+		BathBirdB = "HumanoidRootPart",
+		BathBirdBHead = "BathBirdB",
+		BathBirdBWingL = "BathBirdB",
+		BathBirdBWingR = "BathBirdB",
+		BathBirdC = "HumanoidRootPart",
+		BathBirdCHead = "BathBirdC",
+		BathBirdCWingL = "BathBirdC",
+		BathBirdCWingR = "BathBirdC",
 		BirdhouseBird = "HumanoidRootPart",
 		GlassLampCrystal = "HumanoidRootPart",
 		LampShards = "HumanoidRootPart",
@@ -23,6 +35,21 @@ return {
 		FlameFireA = "HumanoidRootPart",
 		FlameFireB = "HumanoidRootPart",
 		GlowFire = "HumanoidRootPart",
+		FrogKing = "HumanoidRootPart",
+		FrogKingThroat = "FrogKing",
+		FrogB = "HumanoidRootPart",
+		FrogBThighs = "FrogB",
+		FrogBShins = "FrogBThighs",
+		FrogBFeet = "FrogBShins",
+		FrogC = "HumanoidRootPart",
+		FrogCThighs = "FrogC",
+		FrogCShins = "FrogCThighs",
+		FrogCFeet = "FrogCShins",
+		FrogFly = "HumanoidRootPart",
+		FrogPadA = "HumanoidRootPart",
+		FrogPadB = "HumanoidRootPart",
+		FrogPadC = "HumanoidRootPart",
+		FrogPadD = "HumanoidRootPart",
 		GnomeHead = "HumanoidRootPart",
 		GnomeArm = "HumanoidRootPart",
 		MapleSwing = "HumanoidRootPart",
@@ -35,6 +62,22 @@ return {
 		VentL = "HumanoidRootPart",
 		VentR = "HumanoidRootPart",
 		GreenBasket = "HumanoidRootPart",
+		PumpHandle = "HumanoidRootPart",
+		PumpRod = "HumanoidRootPart",
+		PumpDuck = "HumanoidRootPart",
+		PondKoiA = "HumanoidRootPart",
+		PondKoiATail = "PondKoiA",
+		PondKoiB = "HumanoidRootPart",
+		PondKoiBTail = "PondKoiB",
+		PondKoiC = "HumanoidRootPart",
+		PondKoiCTail = "PondKoiC",
+		PondKoiD = "HumanoidRootPart",
+		PondKoiDTail = "PondKoiD",
+		PondKoiE = "HumanoidRootPart",
+		PondKoiETail = "PondKoiE",
+		KoiSpout = "HumanoidRootPart",
+		KoiPadA = "HumanoidRootPart",
+		KoiPadB = "HumanoidRootPart",
 		LampBasketL = "HumanoidRootPart",
 		LampBasketR = "HumanoidRootPart",
 		LampMothA = "HumanoidRootPart",
@@ -51,6 +94,45 @@ return {
 		PostMoth = "HumanoidRootPart",
 		PostMothL = "PostMoth",
 		PostMothR = "PostMoth",
+		MoonwellMoon = "HumanoidRootPart",
+		MoonwellHeart = "HumanoidRootPart",
+		MoonwellMotesA = "HumanoidRootPart",
+		MoonwellMotesB = "HumanoidRootPart",
+		MoonwellMotesC = "HumanoidRootPart",
+		MoonwellStarsA = "HumanoidRootPart",
+		MoonwellStarsB = "HumanoidRootPart",
+		MoonwellStarsC = "HumanoidRootPart",
+		MoonwellPadA = "HumanoidRootPart",
+		MoonwellPadB = "HumanoidRootPart",
+		MoonwellPadC = "HumanoidRootPart",
+		MoonwellPetal0 = "HumanoidRootPart",
+		MoonwellPetal1 = "HumanoidRootPart",
+		MoonwellPetal2 = "HumanoidRootPart",
+		MoonwellPetal3 = "HumanoidRootPart",
+		MoonwellPetal4 = "HumanoidRootPart",
+		MoonwellPetal5 = "HumanoidRootPart",
+		MoonwellPetal6 = "HumanoidRootPart",
+		MoonwellPetal7 = "HumanoidRootPart",
+		RainChain = "HumanoidRootPart",
+		RainChainLow = "RainChain",
+		RainKoiA = "HumanoidRootPart",
+		RainKoiATail = "RainKoiA",
+		RainKoiB = "HumanoidRootPart",
+		RainKoiBTail = "RainKoiB",
+		RainKoiC = "HumanoidRootPart",
+		RainKoiCTail = "RainKoiC",
+		RainKoiD = "HumanoidRootPart",
+		RainKoiDTail = "RainKoiD",
+		RainKoiE = "HumanoidRootPart",
+		RainKoiETail = "RainKoiE",
+		RainKoiF = "HumanoidRootPart",
+		RainKoiFTail = "RainKoiF",
+		RainKoiG = "HumanoidRootPart",
+		RainKoiGTail = "RainKoiG",
+		RainLotusA = "HumanoidRootPart",
+		RainLotusB = "HumanoidRootPart",
+		RainLotusC = "HumanoidRootPart",
+		RainPearl = "HumanoidRootPart",
 		FlyA = "HumanoidRootPart",
 		FlyB = "HumanoidRootPart",
 		FlyAL = "FlyA",
@@ -77,12 +159,36 @@ return {
 		StringFlags = "HumanoidRootPart",
 		SundialRingA = "HumanoidRootPart",
 		SundialRingB = "SundialRingA",
+		FountainLilyA = "HumanoidRootPart",
+		FountainLilyB = "HumanoidRootPart",
+		FountainLilyC = "HumanoidRootPart",
 		FlameTorchA = "HumanoidRootPart",
 		FlameTorchB = "HumanoidRootPart",
 		GlowTorch = "HumanoidRootPart",
+		MillWheel = "HumanoidRootPart",
+		MillCog = "HumanoidRootPart",
+		MillPinion = "HumanoidRootPart",
+		MillVane = "HumanoidRootPart",
+		MillLantern = "HumanoidRootPart",
+		MillFoam = "HumanoidRootPart",
+		FallsStreamA = "HumanoidRootPart",
+		FallsStreamB = "HumanoidRootPart",
+		FallsFoam = "HumanoidRootPart",
+		FallsLilyA = "HumanoidRootPart",
+		FallsLilyB = "HumanoidRootPart",
+		WellCrank = "HumanoidRootPart",
+		WellBucket = "HumanoidRootPart",
+		WellCoin = "HumanoidRootPart",
 		FlyC = "HumanoidRootPart",
 		FlyCL = "FlyC",
 		FlyCR = "FlyC",
+		DuckMum = "HumanoidRootPart",
+		DuckOne = "HumanoidRootPart",
+		DuckTwo = "HumanoidRootPart",
+		DuckThree = "HumanoidRootPart",
+		DuckMumHead = "DuckMum",
+		PondPadA = "HumanoidRootPart",
+		PondPadB = "HumanoidRootPart",
 		ShedVane = "HumanoidRootPart",
 		PathFish = "HumanoidRootPart",
 		PathFishB = "HumanoidRootPart",
@@ -6873,6 +6979,5875 @@ return {
 					PathScale6B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
 					PathScale7A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
 					PathScale7B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_RainbowKoi_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					RainKoiA = { -180, 20.15, -177.51, 2.698, -0.01, 2.571, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 20.72, 178.43, -1.192, 0.042, -0.262, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 21.43, 179.33, -4.748, -0.049, 1.883, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -27.62, -178.18, -0.858, 0.027, 5.146, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -26.39, 177.51, 2.039, 0.011, 5.193, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -74.64, -178.85, 3.695, -0.042, -1.208, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -57.99, 0.49, -0.26, 0.049, -0.693, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainLotusB = { 0, -8, 0, 0.04, 0.02, -0.05, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					RainKoiA = { -180, 11.2, -178.31, 3.402, -0.037, 2.768, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 11.84, -179.81, -0.566, 0.05, -0.079, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 12.64, 177.55, -4.2, -0.033, 2.051, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -42.69, -177.84, -0.156, -0.004, 4.652, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -41.31, 178.36, 2.643, 0.038, 4.788, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -84.26, -0.2, 3.767, -0.05, -2.058, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -30.8, 1.63, -0.884, 0.032, -1.304, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					RainKoiA = { -180, 2.24, -179.81, 4.128, -0.05, 2.854, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 2.96, -178.13, 0.081, 0.038, 0.005, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 3.85, 176.77, -3.632, -0.003, 2.133, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -57.77, -178.39, 0.392, -0.033, 3.993, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -56.23, 179.87, 3.122, 0.05, 4.241, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -63.15, -1.46, 3.527, -0.037, -2.878, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -3.62, 2.11, -1.719, 0.002, -1.563, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					RainKoiA = { -180, -6.71, 178.62, 4.858, -0.042, 2.825, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -5.93, -177.21, 0.732, 0.01, -0.012, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -4.94, 177.3, -3.059, 0.028, 2.128, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -72.85, -179.59, 0.751, -0.049, 3.213, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -71.16, -178.56, 3.444, 0.041, 3.589, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -42.04, -2.13, 3.009, -0.009, -3.556, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 23.56, 1.73, -2.58, -0.029, -1.412, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					RainKoiA = { -180, -15.67, 177.61, 5.575, -0.017, 2.684, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -14.81, -177.43, 1.374, -0.022, -0.129, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -13.73, 178.94, -2.493, 0.047, 2.035, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -87.93, 179.04, 0.894, -0.045, 2.367, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -86.08, -177.58, 3.588, 0.016, 2.876, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -20.93, -1.93, 2.281, 0.023, -4.001, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 50.74, 0.64, -3.277, -0.048, -0.884, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.4, markers = {  }, poses = {
+					RainKoiD = { 0, -79.93, -64.96, 0.847, -0.028, 1.681, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					RainKoiA = { -180, -24.62, 177.57, 6.261, 0.015, 2.432, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -23.69, -178.7, 1.989, -0.044, -0.344, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -22.52, -178.99, -1.949, 0.048, 1.856, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -79, 2.41, 3.543, -0.016, 2.151, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 0.17, -0.94, 1.441, 0.045, -4.155, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 77.92, -0.71, -3.656, -0.047, -0.096, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 2.52, markers = { "Burst RainOutD" }, poses = {
+				} },
+				{ t = 2.525, markers = {  }, poses = {
+					RainKoiD = { 0, -74.63, -65, 0.781, 0.879, 1.39, 0, 0, 1 },
+				} },
+				{ t = 2.65, markers = {  }, poses = {
+					RainKoiD = { -13.26, -57.59, -62.21, 0.636, 1.587, 0.971, 0, 0, 1 },
+				} },
+				{ t = 2.775, markers = {  }, poses = {
+					RainKoiD = { -41.99, -16.91, -62.27, 0.379, 2.095, 0.484, 0, 0, 1 },
+				} },
+				{ t = 2.85, markers = { "Glow RainGlowD" }, poses = {
+				} },
+				{ t = 2.9, markers = {  }, poses = {
+					RainKoiD = { -92.23, 26.91, -42.59, -0.005, 2.403, -0.005, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					RainKoiA = { -180, -33.58, 178.53, 6.899, 0.041, 2.077, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -32.57, 179.5, 2.564, -0.049, -0.652, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -31.31, -177.33, -1.438, 0.028, 1.597, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -64.08, 1.42, 3.313, -0.041, 1.461, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 21.28, 0.43, 0.603, 0.049, -3.996, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 74.9, 178.24, -3.632, -0.027, 0.778, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, -9, 0, -0.05, -0.02, -0.04, 5, 2, 1 },
+					RainPearl = { 0, -20, 0, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 3.025, markers = {  }, poses = {
+					RainKoiD = { -180, 34.87, 0.68, -0.504, 2.511, -0.434, 0, 0, 1 },
+				} },
+				{ t = 3.15, markers = {  }, poses = {
+					RainKoiD = { 103.59, 22.63, 17.59, -1.079, 2.419, -0.754, 0, 0, 1 },
+				} },
+				{ t = 3.275, markers = {  }, poses = {
+					RainKoiD = { 42.49, 16.49, 31.96, -1.671, 2.126, -0.945, 0, 0, 1 },
+				} },
+				{ t = 3.4, markers = {  }, poses = {
+					RainKoiD = { 7.19, 5.65, 49.59, -2.217, 1.632, -1.017, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					RainKoiA = { -180, -42.53, -179.92, 7.474, 0.05, 1.626, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -41.45, 177.91, 3.085, -0.034, -1.044, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -40.1, -176.76, -0.972, -0.002, 1.262, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -49.16, -0.15, 2.912, -0.05, 0.854, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 42.39, 1.63, -0.122, 0.033, -3.546, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 47.72, 177.9, -3.213, 0.004, 1.545, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.525, markers = {  }, poses = {
+					RainKoiD = { 0, 4.89, 64.65, -2.66, 0.938, -1.008, 0, 0, 1 },
+				} },
+				{ t = 3.55, markers = { "Burst RainInD" }, poses = {
+				} },
+				{ t = 3.65, markers = {  }, poses = {
+					RainKoiD = { 0, 10.18, 64.47, -2.956, 0.043, -0.969, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					RainLotusB = { 0, 8, 0, -0.04, -0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					RainKoiA = { -180, -51.49, -178.39, 7.973, 0.039, 1.092, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -50.34, 177.16, 3.539, -0.005, -1.512, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -48.89, -177.51, -0.563, -0.032, 0.86, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 20.81, -0.18, -3.536, 0.05, -0.808, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -34.23, -1.66, 2.369, -0.038, 0.37, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 63.49, 2.16, -0.637, 0.004, -2.865, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 20.54, 178.41, -2.489, 0.033, 2.035, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					RainKoiA = { -180, -60.44, -177.53, 8.382, 0.012, 0.486, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -59.22, 177.58, 3.915, 0.026, -2.045, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -57.68, -179.28, -0.22, -0.049, 0.401, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 35.89, 1.16, -4.291, 0.042, -0.4, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -19.31, -2.49, 1.72, -0.011, 0.043, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 84.6, 1.81, -0.871, -0.027, -2.044, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -6.65, 179.58, -1.621, 0.049, 2.141, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					RainKoiA = { -180, -69.4, -177.67, 8.691, -0.02, -0.176, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -68.1, 178.98, 4.204, 0.047, -2.629, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -66.48, 178.66, 0.048, -0.046, -0.106, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 50.97, 2.03, -4.914, 0.017, 0.19, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -4.39, -2.31, 1.009, 0.021, -0.107, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 74.29, -179.27, -0.795, -0.047, -1.194, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -33.83, -179.08, -0.801, 0.045, 1.839, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					RainKoiA = { -180, -73.04, 112.41, 8.786, -0.031, -0.453, 0, 0, 1 },
+				} },
+				{ t = 5.32, markers = { "Burst RainOutA" }, poses = {
+				} },
+				{ t = 5.325, markers = {  }, poses = {
+					RainKoiA = { -180, -76.34, 113.42, 8.856, 0.863, -0.71, 0, 0, 1 },
+				} },
+				{ t = 5.45, markers = {  }, poses = {
+					RainKoiA = { -180, -81.35, 128.29, 8.936, 1.558, -1.113, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -76.98, -179.2, 4.4, 0.048, -3.251, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -75.27, 177.15, 0.236, -0.024, -0.647, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 66.05, 2.07, -5.362, -0.015, 0.921, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 10.53, -1.19, 0.282, 0.044, -0.068, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 53.18, 179.34, -0.417, -0.048, -0.429, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -61.01, -178.12, -0.21, 0.023, 1.195, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.575, markers = {  }, poses = {
+					RainKoiA = { -180, -87.68, 144.69, 8.987, 2.054, -1.629, 0, 0, 1 },
+				} },
+				{ t = 5.65, markers = { "Glow RainGlowA" }, poses = {
+				} },
+				{ t = 5.7, markers = {  }, poses = {
+					RainKoiA = { 0, -85.11, -17.87, 8.974, 2.352, -2.219, 0, 0, 1 },
+				} },
+				{ t = 5.825, markers = {  }, poses = {
+					RainKoiA = { 0, -77.46, 0.06, 8.879, 2.45, -2.839, 0, 0, 1 },
+				} },
+				{ t = 5.95, markers = {  }, poses = {
+					RainKoiA = { 0, -69.81, 17.99, 8.702, 2.35, -3.44, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -85.86, -177.71, 4.497, 0.03, -3.896, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -84.06, 176.8, 0.339, 0.008, -1.211, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 81.13, 1.27, -5.605, -0.041, 1.745, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 25.45, 0.42, -0.409, 0.049, 0.157, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 32.08, 178.23, 0.211, -0.029, 0.149, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -88.19, -177.92, 0.022, -0.009, 0.352, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 6.075, markers = {  }, poses = {
+					RainKoiA = { 0, -62.6, 35.4, 8.464, 2.051, -3.98, 0, 0, 1 },
+				} },
+				{ t = 6.2, markers = {  }, poses = {
+					RainKoiA = { 0, -56.27, 51.77, 8.2, 1.554, -4.426, 0, 0, 1 },
+				} },
+				{ t = 6.325, markers = {  }, poses = {
+					RainKoiA = { 0, -51.26, 66.61, 7.956, 0.858, -4.757, 0, 0, 1 },
+				} },
+				{ t = 6.35, markers = { "Burst RainInA" }, poses = {
+				} },
+				{ t = 6.45, markers = {  }, poses = {
+					RainKoiA = { 0, -47.96, 67.63, 7.783, -0.037, -4.96, 0, 0, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					RainKoiA = { 0, -47.01, -1.81, 7.734, -0.035, -5.014, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -85.25, 2.85, 4.493, -0.001, -4.548, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -87.15, -2.25, 0.354, 0.036, -1.784, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 83.79, 179.95, -5.625, -0.05, 2.603, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 40.38, 1.86, -1.02, 0.034, 0.552, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 10.97, 177.83, 1.005, 0.002, 0.462, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -64.63, 1.43, -0.156, -0.037, -0.504, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					RainKoiA = { 0, -38.05, -2.52, 7.195, -0.006, -5.508, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -76.37, 2.25, 4.389, -0.031, -5.191, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -78.36, -0.38, 0.282, 0.05, -2.353, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 68.71, 178.65, -5.421, -0.039, 3.436, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 55.3, 2.54, -1.508, 0.005, 1.091, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -10.14, 178.32, 1.858, 0.032, 0.468, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -37.45, 0.19, -0.706, -0.05, -1.183, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					RainKoiA = { 0, -29.1, -2.21, 6.586, 0.025, -5.912, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -67.49, 0.73, 4.187, -0.048, -5.811, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -69.57, 1.65, 0.124, 0.043, -2.904, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 53.64, 177.9, -5.007, -0.012, 4.188, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 70.22, 2.18, -1.841, -0.026, 1.737, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -31.25, 179.5, 2.657, 0.049, 0.167, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -10.27, -1.12, -1.505, -0.042, -1.537, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusB = { 0, -8, 0, 0.04, 0.02, -0.05, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					RainKoiA = { 0, -20.14, -0.99, 5.922, 0.046, -6.216, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -58.61, -1.09, 3.892, -0.046, -6.392, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -60.78, 3, -0.117, 0.019, -3.424, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 38.56, 178.01, -4.412, 0.02, 4.806, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 85.14, 0.94, -1.996, -0.047, 2.448, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -52.46, 115.44, 3.293, 0.046, -0.402, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 16.91, -1.97, -2.378, -0.018, -1.486, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.12, markers = { "Burst RainOutF" }, poses = {
+				} },
+				{ t = 8.125, markers = {  }, poses = {
+					RainKoiF = { -180, -59.88, 115.29, 3.46, 0.942, -0.649, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					RainKoiF = { -146.05, -77.13, 162.9, 3.646, 1.637, -1.05, 0, 0, 1 },
+				} },
+				{ t = 8.375, markers = {  }, poses = {
+					RainKoiF = { -60.57, -42.02, -96.49, 3.766, 2.131, -1.586, 0, 0, 1 },
+				} },
+				{ t = 8.45, markers = { "Glow RainGlowF" }, poses = {
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					RainKoiA = { 0, -11.19, 0.63, 5.219, 0.048, -6.414, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -49.72, -2.46, 3.51, -0.025, -6.921, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -51.99, 3.13, -0.435, -0.013, -3.902, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 23.48, 178.93, -3.677, 0.043, 5.248, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 79.94, 179.31, -1.963, -0.048, 3.174, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -77.03, 23.02, -80.14, 3.747, 2.424, -2.207, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 44.1, -2.02, -3.131, 0.014, -1.042, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.625, markers = {  }, poses = {
+					RainKoiF = { -180, 64.38, -0.66, 3.549, 2.517, -2.833, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					RainKoiF = { 91.29, 26.98, 44.65, 3.185, 2.409, -3.379, 0, 0, 1 },
+				} },
+				{ t = 8.875, markers = {  }, poses = {
+					RainKoiF = { 39.79, 1.61, 46.31, 2.713, 2.101, -3.782, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					RainKoiA = { 0, -2.23, 1.99, 4.493, 0.031, -6.499, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -40.84, -2.83, 3.051, 0.006, -7.384, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -43.2, 1.98, -0.821, -0.04, -4.325, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 8.4, -179.71, -2.851, 0.05, 5.484, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 65.01, 177.96, -1.744, -0.03, 3.868, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 7.18, -10.76, 52.36, 2.22, 1.593, -4.024, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 71.28, -1.25, -3.598, 0.04, -0.304, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, -9, 0, -0.05, -0.02, -0.04, 5, 2, 1 },
+					RainPearl = { 0, -20, 0, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 9.125, markers = {  }, poses = {
+					RainKoiF = { 0, -8.63, 65.05, 1.791, 0.885, -4.13, 0, 0, 1 },
+				} },
+				{ t = 9.15, markers = { "Burst RainInF" }, poses = {
+				} },
+				{ t = 9.25, markers = {  }, poses = {
+					RainKoiF = { 0, -1.22, 65.04, 1.493, -0.023, -4.155, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					RainKoiA = { 0, 6.72, 2.54, 3.763, 0.001, -6.47, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -31.96, -2.04, 2.526, 0.035, -7.771, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -34.41, 0.03, -1.268, -0.05, -4.684, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -6.68, -178.47, -1.993, 0.035, 5.497, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 50.09, 177.45, -1.354, 0, 4.481, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 9.45, 1.52, 1.066, -0.036, -4.124, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 81.54, -179.97, -3.676, 0.05, 0.567, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					RainKoiA = { 0, 15.68, 2.06, 3.046, -0.029, -6.328, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -23.08, -0.43, 1.948, 0.049, -8.073, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -25.62, -1.94, -1.764, -0.04, -4.971, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -21.76, -177.86, -1.162, 0.007, 5.286, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 35.17, 177.98, -0.819, 0.03, 4.974, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 30.55, 0.27, 0.264, -0.05, -3.832, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 54.36, -178.7, -3.348, 0.039, 1.377, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					RainKoiA = { 0, 24.63, 0.73, 2.36, -0.048, -6.077, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -14.2, 1.37, 1.33, 0.044, -8.281, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, -16.83, -3.12, -2.299, -0.014, -5.178, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -36.84, -178.12, -0.413, -0.025, 4.866, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 20.25, 179.33, -0.175, 0.048, 5.312, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 51.66, -1.09, -0.379, -0.043, -3.27, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 27.18, -177.96, -2.686, 0.013, 1.948, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.8, markers = {  }, poses = {
+					RainKoiC = { 0, -11.48, -72.25, -2.632, 0.006, -5.263, 0, 0, 1 },
+				} },
+				{ t = 10.92, markers = { "Burst RainOutC" }, poses = {
+				} },
+				{ t = 10.925, markers = {  }, poses = {
+					RainKoiC = { 0, -7.95, -69.33, -2.856, 0.913, -5.301, 0, 0, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					RainKoiA = { 0, 33.59, -0.89, 1.722, -0.047, -5.721, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, -5.31, 2.6, 0.688, 0.02, -8.391, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -51.92, -179.14, 0.2, -0.046, 4.266, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 5.33, -179.05, 0.534, 0.046, 5.473, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 72.77, -2, -0.777, -0.019, -2.515, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 0, -178.05, -1.837, -0.019, 2.153, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.05, markers = {  }, poses = {
+					RainKoiC = { 0, -2.29, -54.66, -3.226, 1.621, -5.335, 0, 0, 1 },
+				} },
+				{ t = 11.175, markers = {  }, poses = {
+					RainKoiC = { 0, 5.03, -37.99, -3.705, 2.128, -5.324, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = { "Glow RainGlowC" }, poses = {
+					RainLotusB = { 0, 8, 0, -0.04, -0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 11.3, markers = {  }, poses = {
+					RainKoiC = { 0, 13.45, -19.71, -4.249, 2.434, -5.236, 0, 0, 1 },
+				} },
+				{ t = 11.425, markers = {  }, poses = {
+					RainKoiC = { 0, 22.42, -0.47, -4.807, 2.54, -5.056, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					RainKoiA = { 0, 42.54, -2.15, 1.146, -0.027, -5.271, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 3.57, 2.78, 0.036, -0.011, -8.401, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -67, 179.48, 0.636, -0.049, 3.527, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -9.6, -177.81, 1.261, 0.026, 5.446, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 86.12, 177.9, -0.876, 0.013, -1.668, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -27.18, -178.94, -0.987, -0.043, 1.948, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.55, markers = {  }, poses = {
+					RainKoiC = { 0, 31.39, 18.85, -5.331, 2.444, -4.79, 0, 0, 1 },
+				} },
+				{ t = 11.675, markers = {  }, poses = {
+					RainKoiC = { 0, 39.81, 37.35, -5.778, 2.147, -4.469, 0, 0, 1 },
+				} },
+				{ t = 11.8, markers = {  }, poses = {
+					RainKoiC = { 0, 47.12, 54.27, -6.126, 1.649, -4.139, 0, 0, 1 },
+				} },
+				{ t = 11.925, markers = {  }, poses = {
+					RainKoiC = { 0, 52.79, 69.14, -6.364, 0.95, -3.854, 0, 0, 1 },
+				} },
+				{ t = 11.95, markers = { "Burst RainInC" }, poses = {
+				} },
+				{ t = 12, markers = {  }, poses = {
+					RainKoiA = { 0, 51.5, -2.53, 0.648, 0.004, -4.736, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 12.45, 1.82, -0.61, -0.039, -8.31, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -82.07, 178.32, 0.865, -0.031, 2.7, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -24.52, -177.47, 1.956, -0.006, 5.233, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 65.02, 178.66, -0.664, 0.039, -0.841, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -54.36, 179.74, -0.325, -0.05, 1.377, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 12.05, markers = {  }, poses = {
+					RainKoiC = { 0, 56.32, 72.02, -6.496, 0.049, -3.669, 0, 0, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					RainKoiA = { 0, 60.45, -1.88, 0.239, 0.034, -4.13, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 21.33, 0.12, -1.234, -0.05, -8.121, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, 64.3, 2.21, -6.751, 0.037, -3.221, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -82.85, -2.16, 0.871, -0.001, 1.842, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -39.44, -178.15, 2.573, -0.035, 4.847, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 43.91, 179.96, -0.168, 0.05, -0.147, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -81.55, 178.52, 0.003, -0.036, 0.567, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					RainKoiA = { 0, 69.41, -0.46, -0.07, 0.049, -3.469, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 30.21, -1.63, -1.821, -0.041, -7.838, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, 73.09, 3.19, -6.959, 0.008, -2.686, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -67.77, -1.76, 0.653, 0.029, 1.012, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -54.36, -179.6, 3.07, -0.049, 4.316, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 22.8, -178.72, 0.545, 0.04, 0.323, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -71.27, -2.09, -0.075, -0.007, -0.304, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.4, markers = {  }, poses = {
+					RainKoiG = { 0, -49.39, -64.48, -0.422, 0.018, -0.914, 0, 0, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					RainKoiA = { 0, 78.36, 1.15, -0.273, 0.045, -2.767, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 39.1, -2.71, -2.357, -0.015, -7.467, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { 0, 81.88, 2.88, -7.084, -0.023, -2.127, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -52.69, -0.64, 0.227, 0.048, 0.267, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -69.28, 178.8, 3.413, -0.044, 3.676, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 1.7, -177.92, 1.379, 0.014, 0.504, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.52, markers = { "Burst RainOutG" }, poses = {
+				} },
+				{ t = 13.525, markers = {  }, poses = {
+					RainKoiG = { 0, -39.92, -64.69, -0.638, 0.926, -1.128, 0, 0, 1 },
+				} },
+				{ t = 13.65, markers = {  }, poses = {
+					RainKoiG = { 0, -26.16, -50.07, -1.012, 1.632, -1.374, 0, 0, 1 },
+				} },
+				{ t = 13.775, markers = {  }, poses = {
+					RainKoiG = { 0, -9.07, -34.17, -1.54, 2.138, -1.543, 0, 0, 1 },
+				} },
+				{ t = 13.85, markers = { "Glow RainGlowG" }, poses = {
+				} },
+				{ t = 13.9, markers = {  }, poses = {
+					RainKoiG = { 0, 10.24, -17.43, -2.166, 2.443, -1.537, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					RainKoiA = { 0, 87.32, 2.29, -0.364, 0.022, -2.041, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 47.98, -2.69, -2.83, 0.017, -7.018, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 89.33, -178.61, -7.121, -0.045, -1.555, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -37.61, 0.74, -0.378, 0.047, -0.341, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -84.2, 177.68, 3.58, -0.021, 2.968, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -19.41, -177.97, 2.223, -0.018, 0.372, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.025, markers = {  }, poses = {
+					RainKoiG = { 0, 30.65, -0.26, -2.785, 2.546, -1.307, 0, 0, 1 },
+				} },
+				{ t = 14.15, markers = {  }, poses = {
+					RainKoiG = { 0, 51.07, 16.94, -3.285, 2.449, -0.874, 0, 0, 1 },
+				} },
+				{ t = 14.275, markers = {  }, poses = {
+					RainKoiG = { 0, 70.38, 33.79, -3.59, 2.15, -0.328, 0, 0, 1 },
+				} },
+				{ t = 14.4, markers = {  }, poses = {
+					RainKoiG = { 0, 87.47, 49.82, -3.695, 1.65, 0.217, 0, 0, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					RainKoiA = { -180, 83.73, -177.51, -0.341, -0.01, -1.311, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 56.86, -1.57, -3.227, 0.042, -6.501, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 80.54, 179.33, -7.07, -0.049, -0.984, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -22.53, 1.82, -1.121, 0.027, -0.771, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -80.87, -2.49, 3.559, 0.011, 2.241, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -40.52, -178.85, 2.962, -0.042, -0.054, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.525, markers = {  }, poses = {
+					RainKoiG = { -180, 78.77, -115.45, -3.66, 0.948, 0.663, 0, 0, 1 },
+				} },
+				{ t = 14.55, markers = { "Burst RainInG" }, poses = {
+				} },
+				{ t = 14.65, markers = {  }, poses = {
+					RainKoiG = { -180, 69.3, -115.71, -3.575, 0.045, 0.955, 0, 0, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					RainKoiA = { -180, 74.77, -178.31, -0.205, -0.037, -0.593, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 65.74, 0.19, -3.54, 0.05, -5.929, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 71.75, 177.55, -6.933, -0.033, -0.427, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, -7.45, 2.16, -1.95, -0.004, -0.993, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -65.95, -1.64, 3.351, 0.038, 1.544, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -61.63, 179.8, 3.498, -0.05, -0.718, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 50.14, -178.37, -3.264, 0.032, 1.486, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, -9, 0, -0.05, -0.02, -0.04, 5, 2, 1 },
+					RainLotusB = { 0, -8, 0, 0.04, 0.02, -0.05, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+					RainPearl = { 0, -20, 0, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					RainKoiA = { -180, 65.82, -179.81, 0.041, -0.05, 0.095, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 74.62, 1.87, -3.762, 0.038, -5.316, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 62.96, 176.77, -6.712, -0.003, 0.102, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 7.63, 1.61, -2.808, -0.033, -0.992, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -51.03, -0.13, 2.971, 0.05, 0.924, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -82.73, 178.54, 3.76, -0.037, -1.53, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 22.95, -177.89, -2.562, 0.002, 2.006, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					RainKoiA = { -180, 56.86, 178.62, 0.392, -0.042, 0.736, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 0, 83.57, -69.58, -3.885, 0.01, -4.676, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 54.17, 177.3, -6.413, 0.028, 0.591, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 22.71, 0.41, -3.636, -0.049, -0.768, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -36.11, 1.44, 2.444, 0.041, 0.423, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -76.16, -2.13, 3.711, -0.009, -2.383, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -4.23, -178.27, -1.7, -0.029, 2.148, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.12, markers = { "Burst RainOutB" }, poses = {
+				} },
+				{ t = 16.125, markers = {  }, poses = {
+					RainKoiB = { 0, 86.97, -67.72, -3.906, 0.902, -4.429, 0, 0, 1 },
+				} },
+				{ t = 16.25, markers = {  }, poses = {
+					RainKoiB = { -148.71, 77, 96.11, -3.909, 1.594, -4.038, 0, 0, 1 },
+				} },
+				{ t = 16.375, markers = {  }, poses = {
+					RainKoiB = { -131.15, 33.34, 98.75, -3.861, 2.086, -3.542, 0, 0, 1 },
+				} },
+				{ t = 16.45, markers = { "Glow RainGlowB" }, poses = {
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					RainKoiA = { -180, 47.91, 177.61, 0.838, -0.017, 1.315, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -101.11, -24.84, 107.62, -3.733, 2.378, -2.985, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 45.38, 178.94, -6.043, 0.047, 1.029, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 37.78, -0.96, -4.377, -0.045, -0.335, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -21.19, 2.42, 1.806, 0.016, 0.074, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -55.05, -1.93, 3.358, 0.023, -3.16, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -31.41, -179.36, -0.867, -0.048, 1.881, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.625, markers = {  }, poses = {
+					RainKoiB = { 0, -64.98, 179.38, -3.517, 2.471, -2.419, 0, 0, 1 },
+				} },
+				{ t = 16.75, markers = {  }, poses = {
+					RainKoiB = { 94.09, -27.52, -125.76, -3.222, 2.365, -1.889, 0, 0, 1 },
+				} },
+				{ t = 16.875, markers = {  }, poses = {
+					RainKoiB = { 140.86, 9.72, -122.2, -2.877, 2.06, -1.434, 0, 0, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					RainKoiA = { -180, 38.95, 177.57, 1.368, 0.015, 1.817, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { 172.09, 33.01, -121.88, -2.527, 1.556, -1.078, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 36.59, -178.99, -5.61, 0.048, 1.405, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 52.86, -1.94, -4.981, -0.022, 0.275, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, -6.26, 2.41, 1.1, -0.016, -0.098, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -33.94, -0.94, 2.749, 0.045, -3.758, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -58.59, 179.29, -0.249, -0.047, 1.263, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.125, markers = {  }, poses = {
+					RainKoiB = { 180, 36.92, -112.02, -2.226, 0.852, -0.829, 0, 0, 1 },
+				} },
+				{ t = 17.15, markers = { "Burst RainInB" }, poses = {
+				} },
+				{ t = 17.25, markers = {  }, poses = {
+					RainKoiB = { -180, 33.52, -110.07, -2.023, -0.049, -0.687, 0, 0, 1 },
+				} },
+				{ t = 17.5, markers = {  }, poses = {
+					RainKoiA = { -180, 30, 178.53, 1.971, 0.041, 2.231, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 29.02, 179.5, -1.745, -0.049, -0.518, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 27.8, -177.33, -5.125, 0.028, 1.71, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 67.94, -2.12, -5.404, 0.009, 1.021, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 8.66, 1.42, 0.373, -0.042, -0.083, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, -12.84, 0.43, 1.966, 0.049, -4.097, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -85.77, 178.23, 0.018, -0.027, 0.431, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					RainKoiA = { -180, 21.04, -179.91, 2.63, 0.05, 2.545, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 20.14, 177.91, -1.152, -0.034, -0.247, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 19.01, -176.76, -4.599, -0.002, 1.938, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { 0, 83.02, -1.45, -5.62, 0.037, 1.852, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 23.58, -0.15, -0.326, -0.05, 0.119, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 8.27, 1.63, 1.113, 0.033, -4.131, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -67.05, -2.1, -0.124, 0.004, -0.432, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					RainKoiA = { -180, 12.09, -178.39, 3.331, 0.039, 2.754, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 11.26, 177.16, -0.524, -0.005, -0.07, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 10.21, -177.51, -4.044, -0.032, 2.082, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 81.9, 179.82, -5.611, 0.05, 2.71, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { 0, 38.5, -1.66, -0.949, -0.038, 0.494, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 29.38, 2.16, 0.305, 0.004, -3.856, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -39.87, -1.58, -0.644, 0.033, -1.134, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					RainLotusB = { 0, 8, 0, -0.04, -0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 18.8, markers = {  }, poses = {
+					RainKoiE = { 0, 47.55, -68.21, -1.269, -0.023, 0.792, 0, 0, 1 },
+				} },
+				{ t = 18.92, markers = { "Burst RainOutE" }, poses = {
+				} },
+				{ t = 18.925, markers = {  }, poses = {
+					RainKoiE = { 0, 53.06, -66.96, -1.439, 0.885, 0.996, 0, 0, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					RainKoiA = { -180, 3.13, -177.53, 4.055, 0.012, 2.851, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 2.37, 177.58, 0.123, 0.026, 0.007, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 1.42, -179.28, -3.474, -0.049, 2.14, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 66.82, -178.84, -5.38, 0.042, 3.536, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 50.48, 1.81, -0.349, -0.027, -3.308, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -12.69, -0.42, -1.428, 0.049, -1.521, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.05, markers = {  }, poses = {
+					RainKoiE = { 0, 61.41, -52.33, -1.662, 1.593, 1.34, 0, 0, 1 },
+				} },
+				{ t = 19.175, markers = {  }, poses = {
+					RainKoiE = { 0, 71.98, -36.12, -1.867, 2.101, 1.815, 0, 0, 1 },
+				} },
+				{ t = 19.25, markers = { "Glow RainGlowE" }, poses = {
+				} },
+				{ t = 19.3, markers = {  }, poses = {
+					RainKoiE = { 0, 84.02, -18.74, -1.99, 2.409, 2.392, 0, 0, 1 },
+				} },
+				{ t = 19.425, markers = {  }, poses = {
+					RainKoiE = { -180, 83.2, 179.31, -1.986, 2.517, 3.017, 0, 0, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					RainKoiA = { -180, -5.82, -177.67, 4.785, -0.02, 2.833, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -6.51, 178.98, 0.775, 0.047, -0.017, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -7.37, 178.66, -2.902, -0.046, 2.111, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 51.74, -177.97, -4.941, 0.017, 4.274, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { 0, 71.59, 0.73, -0.762, -0.047, -2.561, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 14.5, 0.92, -2.302, 0.045, -1.507, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.55, markers = {  }, poses = {
+					RainKoiE = { -180, 70.42, -162.54, -1.843, 2.424, 3.625, 0, 0, 1 },
+				} },
+				{ t = 19.675, markers = {  }, poses = {
+					RainKoiE = { -180, 58.38, -144.86, -1.588, 2.131, 4.156, 0, 0, 1 },
+				} },
+				{ t = 19.8, markers = {  }, poses = {
+					RainKoiE = { -180, 47.81, -128.3, -1.277, 1.637, 4.57, 0, 0, 1 },
+				} },
+				{ t = 19.925, markers = {  }, poses = {
+					RainKoiE = { -180, 39.45, -113.36, -0.979, 0.942, 4.852, 0, 0, 1 },
+				} },
+				{ t = 19.95, markers = { "Burst RainInE" }, poses = {
+				} },
+				{ t = 20, markers = {  }, poses = {
+					RainKoiA = { -180, -14.78, -178.76, 5.504, -0.044, 2.703, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -15.39, -179.2, 1.415, 0.048, -0.14, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -16.16, 177.15, -2.34, -0.024, 1.994, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 36.66, -177.93, -4.326, -0.015, 4.872, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 87.3, 179.34, -0.879, -0.048, -1.715, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 41.68, 1.88, -3.073, 0.023, -1.096, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 20.05, markers = {  }, poses = {
+					RainKoiE = { -180, 33.94, -112.22, -0.765, 0.046, 5.01, 0, 0, 1 },
+				} },
+				{ t = 20.5, markers = {  }, poses = {
+					RainKoiA = { -180, -23.73, 179.64, 6.194, -0.049, 2.462, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -24.27, -177.71, 2.028, 0.03, -0.362, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -24.95, 176.8, -1.804, 0.008, 1.793, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 21.58, -178.74, -3.577, -0.041, 5.29, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 20.42, -179.58, -0.183, 0.049, 5.309, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 66.19, 178.23, -0.683, -0.029, -0.885, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, 68.86, 2.08, -3.572, -0.009, -0.377, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					RainKoiA = { -180, -32.69, 178.19, 6.838, -0.035, 2.116, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -33.15, -177.15, 2.6, -0.001, -0.675, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -33.74, 177.75, -1.304, 0.036, 1.512, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 6.51, 179.95, -2.744, -0.05, 5.498, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 5.5, -178.14, 0.526, 0.034, 5.472, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 45.09, 177.83, -0.202, 0.002, -0.18, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 83.96, -178.58, -3.686, -0.037, 0.489, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, -9, 0, -0.05, -0.02, -0.04, 5, 2, 1 },
+					RainPearl = { 0, -20, 0, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 21.5, markers = {  }, poses = {
+					RainKoiA = { -180, -41.64, 177.48, 7.42, -0.006, 1.675, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -42.04, -177.75, 3.117, -0.031, -1.073, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -42.53, 179.62, -0.853, 0.05, 1.158, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -8.57, 178.65, -1.886, -0.039, 5.482, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -9.42, -177.46, 1.253, 0.005, 5.447, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 23.98, 178.32, 0.501, 0.032, 0.304, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 56.78, -179.81, -3.393, -0.05, 1.312, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					RainKoiA = { -180, -50.6, 177.79, 7.927, 0.025, 1.148, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -50.92, -179.27, 3.566, -0.048, -1.545, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -51.32, -178.35, -0.462, 0.043, 0.739, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -23.65, 177.9, -1.062, -0.012, 5.244, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -24.34, -177.82, 1.948, -0.026, 5.236, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 2.87, 179.5, 1.332, 0.049, 0.502, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 29.6, 178.88, -2.755, -0.042, 1.911, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.5, markers = {  }, poses = {
+					RainKoiA = { -180, -59.55, 179.01, 8.345, 0.046, 0.549, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -59.8, 178.91, 3.936, -0.046, -2.082, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -60.11, -177, -0.139, 0.019, 0.265, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -38.73, 178.01, -0.328, 0.02, 4.8, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -39.27, -179.07, 2.566, -0.047, 4.853, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -18.24, -179.12, 2.177, 0.046, 0.388, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 2.42, 178.03, -1.915, -0.018, 2.152, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusB = { 0, -8, 0, 0.04, 0.02, -0.05, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 23, markers = {  }, poses = {
+					RainKoiA = { -180, -68.51, -179.37, 8.665, 0.048, -0.108, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -68.68, 177.54, 4.22, -0.025, -2.669, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -68.9, -176.87, 0.108, -0.013, -0.252, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -53.81, 178.93, 0.265, 0.043, 4.18, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -54.19, 179.31, 3.065, -0.048, 4.323, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -39.34, -178.1, 2.925, 0.024, -0.023, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -24.76, 177.98, -1.058, 0.014, 1.982, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.5, markers = {  }, poses = {
+					RainKoiA = { -180, -77.46, -178.01, 8.879, 0.031, -0.807, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, -77.57, 177.17, 4.409, 0.006, -3.293, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, -77.69, -178.02, 0.273, -0.04, -0.801, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -68.89, -179.71, 0.677, 0.05, 3.427, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -69.11, 177.96, 3.41, -0.03, 3.683, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -60.45, -177.86, 3.475, -0.007, -0.676, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -51.95, 178.75, -0.372, 0.04, 1.44, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.84, markers = {  }, poses = {
+					RainKoiA = { -180, -83.55, -177.52, 8.961, 0.011, -1.297, 0, 0, 1 },
+					RainKoiB = { -180, -83.6, 177.59, 4.482, 0.027, -3.731, 0, 0, 1 },
+					RainKoiC = { -180, -83.67, -179.31, 0.336, -0.049, -1.186, 0, 0, 1 },
+					RainKoiD = { -180, -79.14, -178.82, 0.838, 0.042, 2.865, 0, 0, 1 },
+					RainKoiE = { -180, -79.26, 177.5, 3.545, -0.01, 3.207, 0, 0, 1 },
+					RainKoiF = { -180, -74.8, -178.2, 3.697, -0.028, -1.214, 0, 0, 1 },
+					RainKoiG = { -180, -70.43, 179.6, -0.084, 0.049, 0.916, 0, 0, 1 },
+				} },
+				{ t = 23.96, markers = {  }, poses = {
+					RainKoiA = { -89.92, -73.98, -105.21, 8.977, 0.004, -1.472, 0, 0, 1 },
+					RainKoiB = { -85.11, -73.92, -104.68, 4.496, 0.033, -3.886, 0, 0, 1 },
+					RainKoiC = { -87.31, -73.96, -104.74, 0.349, -0.05, -1.323, 0, 0, 1 },
+					RainKoiD = { -99.02, -73.79, -115.73, 0.87, 0.037, 2.661, 0, 0, 1 },
+					RainKoiE = { -94.78, -73.93, -115.12, 3.572, -0.002, 3.034, 0, 0, 1 },
+					RainKoiF = { -108.74, -73.13, -125.71, 3.742, -0.034, -1.415, 0, 0, 1 },
+					RainKoiG = { -116.16, -72.26, -135.06, -0.025, 0.05, 0.713, 0, 0, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 24.08, markers = {  }, poses = {
+					RainKoiA = { -20.88, -8.96, -90.76, 8.987, -0.004, -1.647, 0, 0, 1 },
+					RainKoiB = { -20.35, -8.75, -90.74, 4.505, 0.038, -4.043, 0, 0, 1 },
+					RainKoiC = { -20.54, -8.82, -90.74, 0.356, -0.05, -1.461, 0, 0, 1 },
+					RainKoiD = { -20.84, -8.95, -91.29, 0.89, 0.032, 2.455, 0, 0, 1 },
+					RainKoiE = { -20.31, -8.73, -91.24, 3.589, 0.005, 2.86, 0, 0, 1 },
+					RainKoiF = { -20.85, -8.95, -91.8, 3.769, -0.039, -1.619, 0, 0, 1 },
+					RainKoiG = { -20.75, -8.91, -92.3, 0.011, 0.05, 0.505, 0, 0, 1 },
+				} },
+				{ t = 24.2, markers = {  }, poses = {
+					RainKoiA = { 0.01, 0, -89.99, 8.991, -0.012, -1.822, 0, 0, 1 },
+					RainKoiB = { 0.01, 0, -89.99, 4.508, 0.043, -4.199, 0, 0, 1 },
+					RainKoiC = { 0.01, 0, -89.99, 0.359, -0.048, -1.598, 0, 0, 1 },
+					RainKoiD = { 0.01, 0, -89.99, 0.896, 0.025, 2.249, 0, 0, 1 },
+					RainKoiE = { 0.01, 0, -89.99, 3.594, 0.013, 2.685, 0, 0, 1 },
+					RainKoiF = { 0.01, 0, -89.99, 3.778, -0.044, -1.825, 0, 0, 1 },
+					RainKoiG = { 0.01, 0, -89.99, 0.023, 0.048, 0.293, 0, 0, 1 },
+				} },
+				{ t = 24.3, markers = { "Burst RainOutA", "Burst RainOutB", "Burst RainOutC", "Burst RainOutD", "Burst RainOutE", "Burst RainOutF", "Burst RainOutG" }, poses = {
+				} },
+				{ t = 24.358, markers = {  }, poses = {
+					RainKoiA = { 0, 0, -75.03, 8.832, 1.209, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, -75.03, 4.365, 1.087, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, -75.03, 0.232, 0.966, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, -75.03, 0.785, 0.845, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, -75.03, 3.499, 0.723, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, -75.03, 3.699, 0.602, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, -75.03, -0.04, 0.48, 0.293, 0, 0, 1 },
+				} },
+				{ t = 24.5, markers = {  }, poses = {
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.517, markers = {  }, poses = {
+					RainKoiA = { 0, 0, -59.97, 8.362, 2.342, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, -59.97, 3.943, 2.107, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, -59.97, -0.143, 1.872, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, -59.97, 0.457, 1.637, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, -59.97, 3.218, 1.401, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, -59.97, 3.466, 1.166, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, -59.97, -0.226, 0.931, 0.293, 0, 0, 1 },
+				} },
+				{ t = 24.675, markers = {  }, poses = {
+					RainKoiA = { 0, 0, -45, 7.62, 3.309, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, -45, 3.275, 2.977, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, -45, -0.737, 2.645, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, -45, -0.062, 2.312, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, -45, 2.774, 1.98, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, -45, 3.096, 1.648, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, -45, -0.521, 1.315, 0.293, 0, 0, 1 },
+				} },
+				{ t = 24.833, markers = {  }, poses = {
+					RainKoiA = { 0, 0, -30.03, 6.653, 4.052, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, -30.03, 2.405, 3.645, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, -30.03, -1.509, 3.238, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, -30.03, -0.737, 2.831, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, -30.03, 2.196, 2.424, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, -30.03, 2.614, 2.017, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, -30.03, -0.906, 1.61, 0.293, 0, 0, 1 },
+				} },
+				{ t = 24.95, markers = { "Burst RainStars0", "Shine RainBowA", "Shine RainBowB", "Shine RainBowC", "Shine RainBowD", "Shine RainBowE", "Shine RainBowF", "Shine RainBowG" }, poses = {
+				} },
+				{ t = 24.992, markers = {  }, poses = {
+					RainKoiA = { 0, 0, -14.97, 5.519, 4.521, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, -14.97, 1.385, 4.067, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, -14.97, -2.415, 3.613, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, -14.97, -1.529, 3.159, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, -14.97, 1.517, 2.705, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, -14.97, 2.05, 2.251, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, -14.97, -1.356, 1.797, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25, markers = {  }, poses = {
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 25.15, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 0, 4.311, 4.68, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 0, 0.298, 4.21, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 0, -3.381, 3.74, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 0, -2.374, 3.27, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 0, 0.794, 2.8, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 0, 1.448, 2.33, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 0, -1.837, 1.86, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25.2, markers = { "Burst RainStars1" }, poses = {
+				} },
+				{ t = 25.308, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 14.97, 3.102, 4.521, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 14.97, -0.79, 4.067, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 14.97, -4.347, 3.613, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 14.97, -3.218, 3.159, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 14.97, 0.071, 2.705, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 14.97, 0.847, 2.251, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 14.97, -2.317, 1.797, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25.45, markers = { "Burst RainStars2" }, poses = {
+				} },
+				{ t = 25.467, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 30.03, 1.968, 4.052, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 30.03, -1.809, 3.645, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 30.03, -5.253, 3.238, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 30.03, -4.01, 2.831, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 30.03, -0.607, 2.424, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 30.03, 0.282, 2.017, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 30.03, -2.768, 1.61, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25.5, markers = {  }, poses = {
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 25.625, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 45, 1.001, 3.309, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 45, -2.679, 2.977, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 45, -6.026, 2.645, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 45, -4.686, 2.312, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 45, -1.186, 1.98, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 45, -0.199, 1.648, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 45, -3.152, 1.315, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25.7, markers = { "Burst RainStars3" }, poses = {
+				} },
+				{ t = 25.783, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 59.97, 0.259, 2.342, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 59.97, -3.347, 2.107, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 59.97, -6.619, 1.872, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 59.97, -5.205, 1.637, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 59.97, -1.63, 1.401, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 59.97, -0.569, 1.166, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 59.97, -3.447, 0.931, 0.293, 0, 0, 1 },
+				} },
+				{ t = 25.942, markers = {  }, poses = {
+					RainKoiA = { 0, 0, 75.03, -0.211, 1.209, -1.822, 0, 0, 1 },
+					RainKoiB = { 0, 0, 75.03, -3.769, 1.087, -4.199, 0, 0, 1 },
+					RainKoiC = { 0, 0, 75.03, -6.994, 0.966, -1.598, 0, 0, 1 },
+					RainKoiD = { 0, 0, 75.03, -5.533, 0.845, 2.249, 0, 0, 1 },
+					RainKoiE = { 0, 0, 75.03, -1.911, 0.723, 2.685, 0, 0, 1 },
+					RainKoiF = { 0, 0, 75.03, -0.803, 0.602, -1.825, 0, 0, 1 },
+					RainKoiG = { 0, 0, 75.03, -3.634, 0.48, 0.293, 0, 0, 1 },
+				} },
+				{ t = 26, markers = {  }, poses = {
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 26.02, markers = { "Burst RainInA", "Burst RainInB", "Burst RainInC", "Burst RainInD", "Burst RainInE", "Burst RainInF", "Burst RainInG" }, poses = {
+				} },
+				{ t = 26.1, markers = {  }, poses = {
+					RainKoiA = { -0.01, 0, 89.99, -0.369, -0.049, -1.822, 0, 0, 1 },
+					RainKoiB = { -0.01, 0, 89.99, -3.912, 0.04, -4.199, 0, 0, 1 },
+					RainKoiC = { -0.01, 0, 89.99, -7.121, -0.007, -1.598, 0, 0, 1 },
+					RainKoiD = { -0.01, 0, 89.99, -5.644, -0.03, 2.249, 0, 0, 1 },
+					RainKoiE = { -0.01, 0, 89.99, -2.006, 0.05, 2.685, 0, 0, 1 },
+					RainKoiF = { -0.01, 0, 89.99, -0.882, -0.04, -1.825, 0, 0, 1 },
+					RainKoiG = { -0.01, 0, 89.99, -3.697, 0.006, 0.293, 0, 0, 1 },
+				} },
+				{ t = 26.22, markers = {  }, poses = {
+					RainKoiA = { -20.6, 8.85, 90.75, -0.366, -0.05, -1.647, 0, 0, 1 },
+					RainKoiB = { -20.34, 8.74, 90.74, -3.909, 0.035, -4.043, 0, 0, 1 },
+					RainKoiC = { -20.98, 9, 90.75, -7.119, 0, -1.461, 0, 0, 1 },
+					RainKoiD = { -20.47, 8.79, 91.26, -5.637, -0.036, 2.455, 0, 0, 1 },
+					RainKoiE = { -20.65, 8.87, 91.26, -2, 0.05, 2.86, 0, 0, 1 },
+					RainKoiF = { -20.9, 8.97, 91.8, -0.873, -0.034, -1.619, 0, 0, 1 },
+					RainKoiG = { -20.46, 8.79, 92.27, -3.685, -0.002, 0.505, 0, 0, 1 },
+				} },
+				{ t = 26.25, markers = {  }, poses = {
+					RainLotusB = { 0, 8, 0, -0.04, -0.02, 0.05, 5, 2, 1 },
+				} },
+				{ t = 26.34, markers = {  }, poses = {
+					RainKoiA = { -87.79, 73.97, 105.04, -0.356, -0.049, -1.472, 0, 0, 1 },
+					RainKoiB = { -84.97, 73.92, 104.66, -3.901, 0.029, -3.886, 0, 0, 1 },
+					RainKoiC = { -90.31, 73.98, 104.96, -7.111, 0.008, -1.323, 0, 0, 1 },
+					RainKoiD = { -96.36, 73.88, 115.52, -5.618, -0.041, 2.661, 0, 0, 1 },
+					RainKoiE = { -96.91, 73.87, 115.32, -1.984, 0.049, 3.034, 0, 0, 1 },
+					RainKoiF = { -108.92, 73.12, 125.7, -0.845, -0.028, -1.415, 0, 0, 1 },
+					RainKoiG = { -114.48, 72.49, 135.19, -3.649, -0.009, 0.713, 0, 0, 1 },
+				} },
+				{ t = 26.46, markers = {  }, poses = {
+					RainKoiA = { -180, 83.55, 179.23, -0.34, -0.048, -1.297, 0, 0, 1 },
+					RainKoiB = { -180, 83.6, -177.46, -3.886, 0.023, -3.731, 0, 0, 1 },
+					RainKoiC = { -180, 83.67, 176.92, -7.098, 0.016, -1.186, 0, 0, 1 },
+					RainKoiD = { -180, 79.14, -179.04, -5.585, -0.045, 2.865, 0, 0, 1 },
+					RainKoiE = { -180, 79.26, -179.17, -1.957, 0.047, 3.207, 0, 0, 1 },
+					RainKoiF = { -180, 74.8, 178.05, -0.8, -0.022, -1.214, 0, 0, 1 },
+					RainKoiG = { -180, 70.43, -178.01, -3.589, -0.017, 0.916, 0, 0, 1 },
+				} },
+				{ t = 26.5, markers = {  }, poses = {
+					RainKoiA = { -180, 82.84, 179.11, -0.333, -0.047, -1.239, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 82.89, -177.4, -3.88, 0.02, -3.679, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 82.97, 176.98, -7.093, 0.018, -1.14, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 77.94, -179.14, -5.572, -0.046, 2.932, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 78.06, -179.05, -1.945, 0.046, 3.264, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 73.11, 178, -0.781, -0.019, -1.148, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 68.25, -178.05, -3.564, -0.019, 0.982, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 27, markers = {  }, poses = {
+					RainKoiA = { -180, 73.88, 177.85, -0.185, -0.027, -0.523, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 74.01, -177.22, -3.749, -0.011, -3.04, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 74.18, 178.3, -6.98, 0.043, -0.579, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 62.86, 179.48, -5.284, -0.049, 3.741, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 63.14, -177.81, -1.704, 0.026, 3.95, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 52.01, 177.9, -0.388, 0.013, -0.391, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 41.07, -178.94, -3.059, -0.043, 1.696, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, -9, 0, -0.05, -0.02, -0.04, 5, 2, 1 },
+					RainPearl = { 0, -20, 0, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 27.5, markers = {  }, poses = {
+					RainKoiA = { -180, 64.93, 177.47, 0.072, 0.004, 0.161, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 65.13, -178.18, -3.522, -0.039, -2.429, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 65.39, -179.68, -6.781, 0.05, -0.041, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 47.78, 178.32, -4.795, -0.031, 4.446, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 48.22, -177.47, -1.294, -0.006, 4.551, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 30.9, 178.66, 0.252, 0.039, 0.174, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, 13.89, 179.74, -2.283, -0.05, 2.099, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusC = { 0, -10, 0, 0.04, -0.02, -0.05, 5, 2, 1 },
+				} },
+				{ t = 28, markers = {  }, poses = {
+					RainKoiA = { -180, 55.97, 178.12, 0.432, 0.034, 0.797, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 56.25, -179.88, -3.203, -0.05, -1.86, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 56.6, -177.79, -6.503, 0.037, 0.461, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 32.7, 177.84, -4.14, -0.001, 5.001, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 33.3, -178.15, -0.743, -0.035, 5.025, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, 9.79, 179.96, 1.052, 0.05, 0.471, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -13.29, 178.52, -1.409, -0.036, 2.104, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 28.5, markers = {  }, poses = {
+					RainKoiA = { -180, 47.02, 179.54, 0.887, 0.049, 1.368, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 47.37, 178.37, -2.799, -0.041, -1.348, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 47.8, -176.81, -6.152, 0.009, 0.914, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 17.62, 178.24, -3.364, 0.029, 5.366, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 18.37, -179.6, -0.088, -0.049, 5.342, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -11.31, -178.72, 1.905, 0.04, 0.46, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -40.47, 177.91, -0.629, -0.007, 1.708, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 29, markers = {  }, poses = {
+					RainKoiA = { -180, 38.06, -178.86, 1.425, 0.045, 1.862, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 38.48, 177.29, -2.322, -0.015, -0.904, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 39.01, -177.12, -5.736, -0.023, 1.308, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, 2.54, 179.36, -2.519, 0.048, 5.516, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, 3.45, 178.8, 0.626, -0.044, 5.48, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -32.42, -177.92, 2.698, 0.014, 0.142, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { -180, -67.65, 178.15, -0.116, 0.024, 1.001, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 29.5, markers = {  }, poses = {
+					RainKoiA = { -180, 29.11, -177.71, 2.034, 0.022, 2.267, 0, 0, 1 },
+					RainKoiATail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 29.6, 177.31, -1.782, 0.017, -0.539, 0, 0, 1 },
+					RainKoiBTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 30.22, -178.61, -5.264, -0.045, 1.633, 0, 0, 1 },
+					RainKoiCTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -12.54, -179.26, -1.664, 0.047, 5.441, 0, 0, 1 },
+					RainKoiDTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -11.47, 177.68, 1.351, -0.021, 5.429, 0, 0, 1 },
+					RainKoiETail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -53.53, -177.97, 3.322, -0.018, -0.44, 0, 0, 1 },
+					RainKoiFTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -85.17, -0.85, 0.017, 0.046, 0.137, 0, 0, 1 },
+					RainKoiGTail = { 0, 24, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 30, markers = {  }, poses = {
+					RainKoiA = { -180, 20.15, -177.51, 2.698, -0.01, 2.571, 0, 0, 1 },
+					RainKoiATail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiB = { -180, 20.72, 178.43, -1.192, 0.042, -0.262, 0, 0, 1 },
+					RainKoiBTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiC = { -180, 21.43, 179.33, -4.748, -0.049, 1.883, 0, 0, 1 },
+					RainKoiCTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiD = { -180, -27.62, -178.18, -0.858, 0.027, 5.146, 0, 0, 1 },
+					RainKoiDTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiE = { -180, -26.39, 177.51, 2.039, 0.011, 5.193, 0, 0, 1 },
+					RainKoiETail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiF = { -180, -74.64, -178.85, 3.695, -0.042, -1.208, 0, 0, 1 },
+					RainKoiFTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainKoiG = { 0, -57.99, 0.49, -0.26, 0.049, -0.693, 0, 0, 1 },
+					RainKoiGTail = { 0, -24, 0, 0, 0, 0, 5, 2, 1 },
+					RainLotusA = { 0, 9, 0, 0.05, 0.02, 0.04, 5, 2, 1 },
+					RainLotusB = { 0, -8, 0, 0.04, 0.02, -0.05, 5, 2, 1 },
+					RainLotusC = { 0, 10, 0, -0.04, 0.02, 0.05, 5, 2, 1 },
+					RainPearl = { 0, 20, 0, 0, 0.05, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_KoiPond_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PondKoiA = { -180, 75.14, 178.86, 0, 0, 0, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 42.17, 0.81, 0, 0, 0, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -58.53, 0.86, 0, 0, 0, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -89.84, -178.92, 0, 0, 0, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -30.74, 179.33, 0, 0, 0, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadA = { 0, 8, 0, 0.03, 0.01, 0.02, 5, 2, 1 },
+					KoiPadB = { 0, -7, 0, 0.02, 0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					PondKoiA = { -180, 55.73, 179.11, 0.239, 0.01, 0.519, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 26.14, 1.12, -0.414, -0.009, 0.281, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -27.4, 0.62, -0.526, -0.009, -0.47, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -72.35, 0.92, -0.093, -0.011, -0.613, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 2.57, 178.91, 0.46, 0.007, -0.112, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					PondKoiA = { -180, 38.39, 179.48, 0.643, 0.018, 0.949, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 9.84, 1.27, -0.906, -0.02, 0.44, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -11.33, 0.33, -1.18, -0.015, -0.685, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -53.78, 0.62, -0.379, -0.02, -1.175, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 26.99, 178.54, 0.902, 0.018, 0.012, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.875, markers = {  }, poses = {
+					PondKoiA = { -180, 24.57, 179.9, 1.159, 0.021, 1.261, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -5.41, 1.26, -1.426, -0.031, 0.459, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -3.59, -0.07, -1.835, -0.017, -0.772, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -36.75, 0.24, -0.833, -0.024, -1.63, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 37.89, 178.37, 1.255, 0.029, 0.244, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					PondKoiA = { -180, 14.69, -179.66, 1.721, 0.02, 1.458, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -18.53, 1.09, -1.925, -0.042, 0.352, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 13.76, -0.41, -2.534, -0.014, -0.724, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -22.8, -0.17, -1.394, -0.025, -1.947, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 49.24, 178.63, 1.563, 0.041, 0.528, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, 7, 0, -0.02, -0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 3.125, markers = {  }, poses = {
+					PondKoiA = { -180, 8.56, -179.24, 2.286, 0.014, 1.571, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -28.58, 0.75, -2.37, -0.05, 0.156, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 44.69, -0.7, -3.171, -0.006, -0.382, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -12.67, -0.57, -1.995, -0.021, -2.135, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 75.92, 179.06, 1.776, 0.05, 0.917, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.333, markers = {  }, poses = {
+					KoiPadA = { 0, -8, 0, -0.03, -0.01, -0.02, 5, 2, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					PondKoiA = { -180, 4.91, -178.93, 2.841, 0.005, 1.636, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -35.1, 0.23, -2.758, -0.054, -0.088, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 80.39, -0.94, -3.487, 0.004, 0.23, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -6.35, -0.92, -2.592, -0.013, -2.232, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 67.42, -0.43, 1.744, 0.055, 1.365, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.375, markers = {  }, poses = {
+					PondKoiA = { -180, 1.18, -178.82, 3.401, -0.006, 1.667, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -39.1, -0.36, -3.108, -0.053, -0.354, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 75.14, 178.93, -3.443, 0.015, 0.879, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, -2.56, -1.12, -3.178, -0.002, -2.277, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 37.09, 0.14, 1.46, 0.056, 1.719, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					PondKoiA = { -180, -5.13, -178.92, 3.982, -0.018, 1.649, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -43.36, -0.9, -3.438, -0.049, -0.641, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 65.14, 179.01, -3.228, 0.027, 1.454, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 1.46, -1.11, -3.767, 0.009, -2.284, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 22.09, 0.75, 1.078, 0.053, 1.925, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, -7, 0, 0.02, 0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 5.6, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.625, markers = {  }, poses = {
+					PondKoiA = { -180, -15.04, -179.15, 4.578, -0.028, 1.547, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -50.73, -1.26, -3.745, -0.04, -0.967, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 50.53, 179.34, -2.899, 0.036, 2, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 8.28, -0.92, -4.376, 0.02, -2.235, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 13.68, 1.2, 0.677, 0.046, 2.057, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.25, markers = {  }, poses = {
+					PondKoiA = { -180, -28.57, -179.49, 5.15, -0.035, 1.321, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -62.57, -1.43, -4.001, -0.029, -1.35, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 22.46, 179.71, -2.336, 0.042, 2.426, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 18.93, -0.61, -4.995, 0.029, -2.089, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -6.11, 1.37, 0.227, 0.035, 2.096, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 6, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 6.667, markers = {  }, poses = {
+					KoiPadA = { 0, 8, 0, 0.03, 0.01, 0.02, 5, 2, 1 },
+				} },
+				{ t = 6.875, markers = {  }, poses = {
+					PondKoiA = { -180, -45.26, -179.9, 5.635, -0.039, 0.96, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, -78.8, -1.4, -4.157, -0.017, -1.789, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -9.75, -179.94, -1.599, 0.043, 2.506, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 33.22, -0.24, -5.579, 0.034, -1.806, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -38.2, 1.42, -0.21, 0.024, 1.924, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.9, markers = { "Burst KoiPour" }, poses = {
+				} },
+				{ t = 6.95, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.2, markers = { "Burst KoiPour" }, poses = {
+				} },
+				{ t = 7.5, markers = { "Burst KoiPour" }, poses = {
+					PondKoiA = { -180, -63.89, 179.65, 5.974, -0.038, 0.486, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -82.02, 178.84, -4.172, -0.007, -2.255, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -35.4, -179.56, -0.941, 0.04, 2.222, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 50.35, 0.17, -6.062, 0.034, -1.378, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -71.92, 1.33, -0.469, 0.012, 1.549, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, 7, 0, -0.02, -0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 7.9, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 38, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 8.125, markers = {  }, poses = {
+					PondKoiA = { -180, -82.17, 179.22, 6.137, -0.032, -0.051, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -62.6, 179.26, -4.027, 0.001, -2.705, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -47.84, -179.19, -0.464, 0.033, 1.783, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 68.74, 0.56, -6.383, 0.03, -0.832, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -86.5, -178.96, -0.514, 0.003, 1.123, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.3, markers = {  }, poses = {
+					KoiSpout = { 0, 0, -1, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 8.42, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 4, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 8.55, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					PondKoiA = { 0, -82.54, -1.11, 6.136, -0.023, -0.595, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -45.61, 179.78, -3.743, 0.005, -3.093, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -58.31, -179.01, -0.078, 0.023, 1.285, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { 0, 86.14, 0.89, -6.516, 0.022, -0.227, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -77.35, -179.51, -0.455, -0.002, 0.726, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.375, markers = {  }, poses = {
+					PondKoiA = { 0, -71.8, -1.3, 6.016, -0.012, -1.108, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -32.48, -179.67, -3.364, 0.005, -3.397, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -84.2, -179.01, 0.149, 0.011, 0.664, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 79.58, -178.9, -6.479, 0.012, 0.376, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -60.97, 179.86, -0.314, -0.003, 0.331, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					PondKoiA = { 0, -65.45, -1.28, 5.828, 0, -1.582, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -23.57, -179.15, -2.943, 0, -3.618, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -58.53, 0.86, 0, 0, 0, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 69.59, -178.84, -6.32, 0, 0.939, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -30.74, 179.33, 0, 0, 0, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadA = { 0, -8, 0, -0.03, -0.01, -0.02, 5, 2, 1 },
+					KoiPadB = { 0, -7, 0, 0.02, 0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 10.625, markers = {  }, poses = {
+					PondKoiA = { 0, -61.32, -1.03, 5.603, 0.01, -2.03, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -18.33, -178.73, -2.511, -0.009, -3.781, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -27.4, 0.62, -0.526, -0.009, -0.47, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 63.68, -178.96, -6.094, -0.011, 1.455, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 2.57, 178.91, 0.46, 0.007, -0.112, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					PondKoiA = { 0, -55.98, -0.6, 5.337, 0.018, -2.469, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -14.86, -178.53, -2.077, -0.02, -3.91, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -11.33, 0.33, -1.18, -0.015, -0.685, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 59.72, -179.29, -5.832, -0.02, 1.941, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 26.99, 178.54, 0.902, 0.018, 0.012, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.875, markers = {  }, poses = {
+					PondKoiA = { 0, -47.18, -0.11, 5.002, 0.021, -2.895, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -10.29, -178.61, -1.627, -0.031, -4.012, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -3.59, -0.07, -1.835, -0.017, -0.772, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 54.47, -179.73, -5.527, -0.024, 2.416, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 37.89, 178.37, 1.255, 0.029, 0.244, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					PondKoiA = { 0, -34.81, 0.33, 4.567, 0.02, -3.277, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, -2.58, -178.9, -1.147, -0.042, -4.069, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 13.76, -0.41, -2.534, -0.014, -0.724, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 45.69, 179.83, -5.149, -0.025, 2.873, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 49.24, 178.63, 1.563, 0.041, 0.528, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, 7, 0, -0.02, -0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 13.125, markers = {  }, poses = {
+					PondKoiA = { 0, -20.1, 0.69, 4.025, 0.014, -3.559, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 8.69, -179.31, -0.643, -0.05, -4.044, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 44.69, -0.7, -3.171, -0.006, -0.382, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 33.21, 179.45, -4.666, -0.021, 3.273, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, 75.92, 179.06, 1.776, 0.05, 0.917, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.333, markers = {  }, poses = {
+					KoiPadA = { 0, 8, 0, 0.03, 0.01, 0.02, 5, 2, 1 },
+				} },
+				{ t = 13.75, markers = {  }, poses = {
+					PondKoiA = { 0, -4.45, 0.93, 3.406, 0.005, -3.694, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 23.12, -179.8, -0.149, -0.054, -3.906, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, 80.39, -0.94, -3.487, 0.004, 0.23, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 18.02, 179.18, -4.078, -0.013, 3.557, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 67.42, -0.43, 1.744, 0.055, 1.365, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.375, markers = {  }, poses = {
+					PondKoiA = { 0, 10.95, 1.06, 2.77, -0.006, -3.657, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 39.95, 179.68, 0.282, -0.053, -3.643, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 75.14, 178.93, -3.443, 0.015, 0.879, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, 1.56, 179.02, -3.421, -0.002, 3.671, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 37.09, 0.14, 1.46, 0.056, 1.719, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					PondKoiA = { 0, 25, 1.06, 2.18, -0.018, -3.464, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 57.78, 179.17, 0.605, -0.049, -3.275, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 65.14, 179.01, -3.228, 0.027, 1.454, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -14.73, 179, -2.758, 0.009, 3.593, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 22.09, 0.75, 1.078, 0.053, 1.925, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, -7, 0, 0.02, 0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 15.6, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.625, markers = {  }, poses = {
+					PondKoiA = { 0, 36.55, 0.91, 1.673, -0.028, -3.16, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 74.51, 178.75, 0.793, -0.04, -2.845, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 50.53, 179.34, -2.899, 0.036, 2, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -29.42, 179.11, -2.153, 0.02, 3.346, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, 13.68, 1.2, 0.677, 0.046, 2.057, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.25, markers = {  }, poses = {
+					PondKoiA = { 0, 44.64, 0.59, 1.255, -0.035, -2.798, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { -180, 87.96, 178.49, 0.86, -0.029, -2.399, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, 22.46, 179.71, -2.336, 0.042, 2.426, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -41.22, 179.35, -1.643, 0.029, 2.982, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -6.11, 1.37, 0.227, 0.035, 2.096, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 6, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 16.667, markers = {  }, poses = {
+					KoiPadA = { 0, -8, 0, -0.03, -0.01, -0.02, 5, 2, 1 },
+				} },
+				{ t = 16.875, markers = {  }, poses = {
+					PondKoiA = { 0, 49.53, 0.12, 0.899, -0.039, -2.413, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 83, -1.55, 0.839, -0.017, -1.968, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -9.75, -179.94, -1.599, 0.043, 2.506, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -49.28, 179.73, -1.228, 0.034, 2.559, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -38.2, 1.42, -0.21, 0.024, 1.924, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.9, markers = { "Burst KoiPour" }, poses = {
+				} },
+				{ t = 16.95, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.2, markers = { "Burst KoiPour" }, poses = {
+				} },
+				{ t = 17.5, markers = { "Burst KoiPour" }, poses = {
+					PondKoiA = { 0, 53.52, -0.39, 0.579, -0.038, -2.011, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 77.73, -1.33, 0.767, -0.007, -1.559, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -35.4, -179.56, -0.941, 0.04, 2.222, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -54.08, -179.81, -0.879, 0.034, 2.114, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { 0, -71.92, 1.33, -0.469, 0.012, 1.549, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadB = { 0, 7, 0, -0.02, -0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 17.9, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 38, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 18.125, markers = {  }, poses = {
+					PondKoiA = { 0, 59.87, -0.81, 0.29, -0.032, -1.577, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 73.47, -0.85, 0.665, 0.001, -1.16, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -47.84, -179.19, -0.464, 0.033, 1.783, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -58.07, -179.37, -0.567, 0.03, 1.652, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -86.5, -178.96, -0.514, 0.003, 1.123, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.3, markers = {  }, poses = {
+					KoiSpout = { 0, 0, -1, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 18.42, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 4, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 18.55, markers = {  }, poses = {
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					PondKoiA = { 0, 70.63, -1.1, 0.062, -0.023, -1.091, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 66.84, -0.24, 0.523, 0.005, -0.759, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -58.31, -179.01, -0.078, 0.023, 1.285, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -64.44, -179.06, -0.291, 0.022, 1.155, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -77.35, -179.51, -0.455, -0.002, 0.726, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.375, markers = {  }, poses = {
+					PondKoiA = { 0, 86.07, -1.21, -0.052, -0.012, -0.554, 0, 0, 1 },
+					PondKoiATail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 56.25, 0.34, 0.31, 0.005, -0.362, 0, 0, 1 },
+					PondKoiBTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { -180, -84.2, -179.01, 0.149, 0.011, 0.664, 0, 0, 1 },
+					PondKoiCTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -75.01, -178.91, -0.083, 0.012, 0.602, 0, 0, 1 },
+					PondKoiDTail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -60.97, 179.86, -0.314, -0.003, 0.331, 0, 0, 1 },
+					PondKoiETail = { 0, 20, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20, markers = {  }, poses = {
+					PondKoiA = { -180, 75.14, 178.86, 0, 0, 0, 0, 0, 1 },
+					PondKoiATail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiB = { 0, 42.17, 0.81, 0, 0, 0, 0, 0, 1 },
+					PondKoiBTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiC = { 0, -58.53, 0.86, 0, 0, 0, 0, 0, 1 },
+					PondKoiCTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiD = { -180, -89.84, -178.92, 0, 0, 0, 0, 0, 1 },
+					PondKoiDTail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					PondKoiE = { -180, -30.74, 179.33, 0, 0, 0, 0, 0, 1 },
+					PondKoiETail = { 0, -20, 0, 0, 0, 0, 5, 2, 1 },
+					KoiSpout = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					KoiPadA = { 0, 8, 0, 0.03, 0.01, 0.02, 5, 2, 1 },
+					KoiPadB = { 0, -7, 0, 0.02, 0.01, -0.03, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_FrogPond_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					FrogB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogFly = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadD = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.6, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.8, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 0.82, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 1.05, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 1.3, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.7, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 1.72, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 1.95, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 2.2, markers = {  }, poses = {
+					FrogB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogFly = { 0, 10, 0, -0.1, 0.19, 0.15, 5, 2, 1 },
+				} },
+				{ t = 2.32, markers = {  }, poses = {
+					FrogB = { 7.8, 39.63, -4.99, 0, 0.08, 0, 5, 2, 1 },
+				} },
+				{ t = 2.44, markers = {  }, poses = {
+					FrogB = { 0, 79.78, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.7, markers = {  }, poses = {
+					FrogB = { 0, 79.78, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogFly = { 0, 80, 0, -2, -0.192, -1.4, 5, 2, 1 },
+				} },
+				{ t = 2.9, markers = {  }, poses = {
+					FrogB = { -21.51, 79.03, 21.15, 0, -0.04, 0, 5, 0, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 3.003, markers = {  }, poses = {
+					FrogB = { 77.38, 50.47, -73.81, -0.508, 0.75, -0.092, 0, 0, 1 },
+				} },
+				{ t = 3.074, markers = {  }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.107, markers = {  }, poses = {
+					FrogB = { 68.38, 63.92, -66.19, -1.017, 1.2, -0.183, 0, 0, 1 },
+				} },
+				{ t = 3.21, markers = {  }, poses = {
+					FrogB = { 0, 79.78, 0, -1.525, 1.35, -0.275, 0, 0, 1 },
+				} },
+				{ t = 3.241, markers = {  }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.313, markers = {  }, poses = {
+					FrogB = { -68.38, 63.92, 66.19, -2.033, 1.2, -0.367, 0, 0, 1 },
+				} },
+				{ t = 3.417, markers = {  }, poses = {
+					FrogB = { -77.82, 49.49, 74.15, -2.542, 0.75, -0.458, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 3.52, markers = { "Burst FrogPadB" }, poses = {
+					FrogB = { 0, 79.78, 0, -3.05, 0, -0.55, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.64, markers = {  }, poses = {
+					FrogB = { -26.24, 78.63, 25.8, -3.05, -0.05, -0.55, 5, 2, 1 },
+				} },
+				{ t = 3.66, markers = {  }, poses = {
+					FrogPadB = { 4, 0, 3, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 3.82, markers = {  }, poses = {
+					FrogB = { 0, 79.78, 0, -3.05, 0, -0.55, 5, 2, 1 },
+				} },
+				{ t = 3.94, markers = {  }, poses = {
+					FrogPadB = { -2, 0, -2, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 4.27, markers = {  }, poses = {
+					FrogPadB = { 1, 0, 1, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 4.6, markers = {  }, poses = {
+					FrogB = { 0, 79.78, 0, -3.05, 0, -0.55, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.62, markers = {  }, poses = {
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.72, markers = {  }, poses = {
+					FrogB = { 9.27, 49.52, -7.07, -3.05, 0.08, -0.55, 5, 2, 1 },
+				} },
+				{ t = 4.8, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 4.82, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 4.84, markers = {  }, poses = {
+					FrogB = { 0, 20, 0, -3.05, 0, -0.55, 5, 2, 1 },
+				} },
+				{ t = 5.05, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					FrogFly = { 0, 95, 0, -2.1, 0.004, -1.2, 5, 2, 1 },
+				} },
+				{ t = 5.3, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.7, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 5.72, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 5.8, markers = {  }, poses = {
+					FrogFly = { 0, 150, 0, -4.3, 0.188, 0.6, 5, 2, 1 },
+				} },
+				{ t = 5.95, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 6.2, markers = {  }, poses = {
+					FrogC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.32, markers = {  }, poses = {
+					FrogC = { 9.09, -48.57, 6.84, 0, 0.059, 0, 5, 2, 1 },
+				} },
+				{ t = 6.44, markers = {  }, poses = {
+					FrogC = { -180, -82.15, -180, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.7, markers = {  }, poses = {
+					FrogC = { -180, -82.15, -180, 0, 0, 0, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.9, markers = {  }, poses = {
+					FrogC = { -152.9, -81.19, -153.17, 0, -0.04, 0, 5, 0, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 7.003, markers = {  }, poses = {
+					FrogC = { 100.63, -53.22, 103.19, 0.483, 0.611, 0.067, 0, 0, 1 },
+				} },
+				{ t = 7.074, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.107, markers = {  }, poses = {
+					FrogC = { 109.32, -67.37, 110.8, 0.967, 0.978, 0.133, 0, 0, 1 },
+				} },
+				{ t = 7.21, markers = {  }, poses = {
+					FrogC = { -180, -82.15, -180, 1.45, 1.1, 0.2, 0, 0, 1 },
+				} },
+				{ t = 7.241, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.313, markers = {  }, poses = {
+					FrogC = { -109.32, -67.37, -110.8, 1.933, 0.978, 0.267, 0, 0, 1 },
+				} },
+				{ t = 7.417, markers = {  }, poses = {
+					FrogC = { -100.63, -53.22, -103.19, 2.417, 0.611, 0.333, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					FrogPadD = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 7.52, markers = { "Burst FrogPadD" }, poses = {
+					FrogC = { -180, -82.15, -180, 2.9, 0, 0.4, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.64, markers = {  }, poses = {
+					FrogC = { -147.37, -80.7, -147.71, 2.9, -0.05, 0.4, 5, 2, 1 },
+				} },
+				{ t = 7.66, markers = {  }, poses = {
+					FrogPadD = { 4, 0, 3, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 7.82, markers = {  }, poses = {
+					FrogC = { -180, -82.15, -180, 2.9, 0, 0.4, 5, 2, 1 },
+				} },
+				{ t = 7.94, markers = {  }, poses = {
+					FrogPadD = { -2, 0, -2, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 8.2, markers = {  }, poses = {
+					FrogC = { -180, -82.15, -180, 2.9, 0, 0.4, 5, 2, 1 },
+				} },
+				{ t = 8.27, markers = {  }, poses = {
+					FrogPadD = { 1, 0, 1, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 8.32, markers = {  }, poses = {
+					FrogC = { 7.98, -41.15, 5.27, 2.9, 0.059, 0.4, 5, 2, 1 },
+				} },
+				{ t = 8.44, markers = {  }, poses = {
+					FrogC = { 0, 15, 0, 2.9, 0, 0.4, 5, 2, 1 },
+				} },
+				{ t = 8.6, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.62, markers = {  }, poses = {
+					FrogPadD = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.9, markers = {  }, poses = {
+					FrogKing = { 0, -28, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					FrogB = { 0, 20, 0, -3.05, 0, -0.55, 5, 2, 1 },
+				} },
+				{ t = 9.12, markers = {  }, poses = {
+					FrogB = { 154.48, 75.96, -155.15, -3.05, 0.08, -0.55, 5, 2, 1 },
+				} },
+				{ t = 9.24, markers = {  }, poses = {
+					FrogB = { -180, -5.44, -180, -3.05, 0, -0.55, 5, 2, 1 },
+				} },
+				{ t = 9.4, markers = {  }, poses = {
+					FrogFly = { 0, 170, 0, -4.2, -0.194, 0.5, 5, 2, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					FrogB = { -180, -5.44, -180, -3.05, 0, -0.55, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.7, markers = {  }, poses = {
+					FrogB = { -175.98, -5.43, -179.62, -3.05, -0.04, -0.55, 5, 0, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 9.833, markers = {  }, poses = {
+					FrogB = { 150.45, -4.74, 177.32, -2.983, 0.671, 0.15, 0, 0, 1 },
+				} },
+				{ t = 9.924, markers = {  }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.967, markers = {  }, poses = {
+					FrogB = { 165.02, -5.26, 178.6, -2.917, 1.052, 0.85, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					FrogFly = { 0, 235, 0, -2.4, 0.007, 2.6, 5, 2, 1 },
+				} },
+				{ t = 10.1, markers = {  }, poses = {
+					FrogB = { -176.62, -5.43, -179.68, -2.85, 1.145, 1.55, 0, 0, 1 },
+				} },
+				{ t = 10.233, markers = {  }, poses = {
+					FrogB = { -159.24, -5.09, -178.07, -2.783, 0.949, 2.25, 0, 0, 1 },
+				} },
+				{ t = 10.367, markers = {  }, poses = {
+					FrogB = { -146.41, -4.54, -176.99, -2.717, 0.464, 2.95, 0, 0, 1 },
+				} },
+				{ t = 10.46, markers = { "Burst FrogDiveB" }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					FrogB = { -137.82, -4.04, -176.35, -2.65, -0.31, 3.65, 5, 2, 1 },
+				} },
+				{ t = 10.7, markers = {  }, poses = {
+					FrogBThighs = { -31.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.98, markers = {  }, poses = {
+					FrogBThighs = { -150.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					FrogKing = { 0, -28, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.284, markers = {  }, poses = {
+					FrogBThighs = { -47.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -45, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.3, markers = {  }, poses = {
+					FrogB = { -180, -83.83, -180, -0.8, -0.37, 3.85, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					FrogBThighs = { -31.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.78, markers = {  }, poses = {
+					FrogBThighs = { -150.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.084, markers = {  }, poses = {
+					FrogBThighs = { -47.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -45, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.1, markers = {  }, poses = {
+					FrogB = { 0, -64.65, 0, 1.1, -0.39, 2.95, 5, 2, 1 },
+				} },
+				{ t = 12.2, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 12.22, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 12.3, markers = {  }, poses = {
+					FrogBThighs = { -31.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.45, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 12.58, markers = {  }, poses = {
+					FrogBThighs = { -150.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.7, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.884, markers = {  }, poses = {
+					FrogBThighs = { -47.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -45, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.9, markers = {  }, poses = {
+					FrogB = { 0, -29.36, 0, 2, -0.37, 1.35, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					FrogC = { 0, 15, 0, 2.9, 0, 0.4, 5, 2, 1 },
+				} },
+				{ t = 13.1, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 13.12, markers = {  }, poses = {
+					FrogC = { 6.36, 19.33, -2.11, 2.9, 0.059, 0.4, 5, 2, 1 },
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 13.24, markers = {  }, poses = {
+					FrogC = { 0, 23.88, 0, 2.9, 0, 0.4, 5, 2, 1 },
+				} },
+				{ t = 13.35, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					FrogC = { 0, 23.88, 0, 2.9, 0, 0.4, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.6, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogFly = { 0, 250, 0, -2.5, 0.186, 2.7, 5, 2, 1 },
+				} },
+				{ t = 13.7, markers = {  }, poses = {
+					FrogC = { -4.37, 23.81, 1.77, 2.9, -0.04, 0.4, 5, 0, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.8, markers = {  }, poses = {
+					FrogB = { 20.8, 54.17, -17.12, 1.85, -0.21, 0.75, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.803, markers = {  }, poses = {
+					FrogC = { 35.45, 19.83, -13.58, 2.675, 0.611, -0.108, 0, 0, 1 },
+				} },
+				{ t = 13.874, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.907, markers = {  }, poses = {
+					FrogC = { 20.62, 22.5, -8.2, 2.45, 0.978, -0.617, 0, 0, 1 },
+				} },
+				{ t = 14, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 14.01, markers = {  }, poses = {
+					FrogC = { 0, 23.88, 0, 2.225, 1.1, -1.125, 0, 0, 1 },
+				} },
+				{ t = 14.02, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 14.041, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.113, markers = {  }, poses = {
+					FrogC = { -20.62, 22.5, 8.2, 2, 0.978, -1.633, 0, 0, 1 },
+				} },
+				{ t = 14.217, markers = {  }, poses = {
+					FrogC = { -35.45, 19.83, 13.58, 1.775, 0.611, -2.142, 0, 0, 1 },
+				} },
+				{ t = 14.25, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 14.3, markers = {  }, poses = {
+					FrogFly = { 0, 300, 0, 0.8, -0.195, 1.6, 5, 2, 1 },
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 14.32, markers = { "Burst FrogPadB" }, poses = {
+					FrogC = { 0, 23.88, 0, 1.55, 0, -2.65, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.44, markers = {  }, poses = {
+					FrogC = { -5.47, 23.78, 2.21, 1.55, -0.05, -2.65, 5, 2, 1 },
+				} },
+				{ t = 14.46, markers = {  }, poses = {
+					FrogPadB = { 4, 0, 3, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.62, markers = {  }, poses = {
+					FrogC = { 0, 23.88, 0, 1.55, 0, -2.65, 5, 2, 1 },
+				} },
+				{ t = 14.74, markers = {  }, poses = {
+					FrogPadB = { -2, 0, -2, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 15.07, markers = {  }, poses = {
+					FrogPadB = { 1, 0, 1, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 15.3, markers = {  }, poses = {
+					FrogB = { 0, 55.98, 0, 1.85, -0.21, 0.75, 5, 2, 1 },
+				} },
+				{ t = 15.42, markers = {  }, poses = {
+					FrogB = { 12.6, 61.37, -11.1, 1.85, -0.13, 0.75, 5, 2, 1 },
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.54, markers = {  }, poses = {
+					FrogB = { 0, 67.93, 0, 1.85, -0.21, 0.75, 5, 2, 1 },
+				} },
+				{ t = 15.8, markers = {  }, poses = {
+					FrogB = { 0, 67.93, 0, 1.85, -0.21, 0.75, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					FrogB = { -10.54, 67.59, 9.76, 1.85, -0.25, 0.75, 5, 0, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 16.02, markers = { "Burst FrogOutB" }, poses = {
+				} },
+				{ t = 16.092, markers = {  }, poses = {
+					FrogB = { 64.64, 46.58, -56.87, 1.542, 0.381, 0.625, 0, 0, 1 },
+				} },
+				{ t = 16.154, markers = {  }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.183, markers = {  }, poses = {
+					FrogB = { 57.12, 53.25, -51.11, 1.233, 0.749, 0.5, 0, 0, 1 },
+				} },
+				{ t = 16.275, markers = {  }, poses = {
+					FrogB = { 12.61, 67.44, -11.67, 0.925, 0.895, 0.375, 0, 0, 1 },
+				} },
+				{ t = 16.303, markers = {  }, poses = {
+					FrogBThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.367, markers = {  }, poses = {
+					FrogB = { -49.16, 58.2, 44.52, 0.617, 0.819, 0.25, 0, 0, 1 },
+				} },
+				{ t = 16.458, markers = {  }, poses = {
+					FrogB = { -66.42, 44.62, 58.14, 0.308, 0.521, 0.125, 0, 0, 1 },
+				} },
+				{ t = 16.53, markers = {  }, poses = {
+					FrogPadA = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 16.55, markers = { "Burst FrogPadA" }, poses = {
+					FrogB = { 0, 67.93, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.67, markers = {  }, poses = {
+					FrogB = { -13.11, 67.4, 12.13, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 16.69, markers = {  }, poses = {
+					FrogPadA = { 4, 0, 3, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 16.85, markers = {  }, poses = {
+					FrogB = { 0, 67.93, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.97, markers = {  }, poses = {
+					FrogPadA = { -2, 0, -2, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					FrogC = { 0, 23.88, 0, 1.55, 0, -2.65, 5, 2, 1 },
+				} },
+				{ t = 17.12, markers = {  }, poses = {
+					FrogC = { 18.05, 70.28, -17.06, 1.55, 0.059, -2.65, 5, 2, 1 },
+				} },
+				{ t = 17.24, markers = {  }, poses = {
+					FrogC = { -180, 61.5, -180, 1.55, 0, -2.65, 5, 2, 1 },
+				} },
+				{ t = 17.3, markers = {  }, poses = {
+					FrogPadA = { 1, 0, 1, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 17.5, markers = {  }, poses = {
+					FrogC = { -180, 61.5, -180, 1.55, 0, -2.65, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.55, markers = {  }, poses = {
+					FrogB = { 0, 67.93, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.65, markers = {  }, poses = {
+					FrogPadA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.67, markers = {  }, poses = {
+					FrogB = { 7.22, 33.75, -4.03, 0, 0.08, 0, 5, 2, 1 },
+				} },
+				{ t = 17.7, markers = {  }, poses = {
+					FrogC = { -171.66, 61.25, 172.68, 1.55, -0.04, -2.65, 5, 0, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 17.79, markers = {  }, poses = {
+					FrogB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.8, markers = {  }, poses = {
+					FrogC = { 122.24, 44.5, -131.98, 1.258, 0.448, -2.492, 0, 0, 1 },
+				} },
+				{ t = 17.868, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.9, markers = {  }, poses = {
+					FrogC = { 143.77, 56.06, -148.71, 0.967, 0.697, -2.333, 0, 0, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					FrogC = { -165.41, 60.71, 167.21, 0.675, 0.745, -2.175, 0, 0, 1 },
+				} },
+				{ t = 18.1, markers = {  }, poses = {
+					FrogC = { -129.87, 49.74, 137.58, 0.383, 0.593, -2.017, 0, 0, 1 },
+				} },
+				{ t = 18.2, markers = {  }, poses = {
+					FrogC = { -117.13, 40.03, 128.54, 0.092, 0.242, -1.858, 0, 0, 1 },
+					FrogFly = { 0, 320, 0, 0.7, 0.011, 1.5, 5, 2, 1 },
+				} },
+				{ t = 18.26, markers = { "Burst FrogDiveC" }, poses = {
+				} },
+				{ t = 18.27, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.3, markers = {  }, poses = {
+					FrogC = { -112.1, 34.72, 125.48, -0.2, -0.31, -1.7, 5, 2, 1 },
+				} },
+				{ t = 18.475, markers = {  }, poses = {
+					FrogCThighs = { -31.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.72, markers = {  }, poses = {
+					FrogCThighs = { -150.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.986, markers = {  }, poses = {
+					FrogCThighs = { -47.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -45, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					FrogC = { -180, 53.13, -180, -1.2, -0.37, -0.95, 5, 2, 1 },
+					FrogFly = { 0, 360, 0, -0.2, 0.184, 0.1, 5, 2, 1 },
+				} },
+				{ t = 19.175, markers = {  }, poses = {
+					FrogCThighs = { -31.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.42, markers = {  }, poses = {
+					FrogCThighs = { -150.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -142.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.686, markers = {  }, poses = {
+					FrogCThighs = { -47.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -45, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.7, markers = {  }, poses = {
+					FrogC = { -180, 2.86, -180, -1.25, -0.35, 0.05, 5, 2, 1 },
+				} },
+				{ t = 20.3, markers = {  }, poses = {
+					FrogC = { 77.23, -79.74, 77.03, -1.15, -0.25, 0.25, 5, 2, 1 },
+				} },
+				{ t = 20.6, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.8, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 20.82, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 21.05, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 21.1, markers = {  }, poses = {
+					FrogC = { 0, -87.71, 0, -1.15, -0.25, 0.25, 5, 2, 1 },
+				} },
+				{ t = 21.22, markers = {  }, poses = {
+					FrogC = { 39.68, -80.58, 39.3, -1.15, -0.191, 0.25, 5, 2, 1 },
+				} },
+				{ t = 21.3, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.34, markers = {  }, poses = {
+					FrogC = { 0, -77.74, 0, -1.15, -0.25, 0.25, 5, 2, 1 },
+				} },
+				{ t = 21.5, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.6, markers = {  }, poses = {
+					FrogC = { 0, -77.74, 0, -1.15, -0.25, 0.25, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.7, markers = { "Burst FrogCroak" }, poses = {
+				} },
+				{ t = 21.72, markers = {  }, poses = {
+					FrogKing = { 3, 0, 0, 0, 0.04, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.27, 5, 2, 1 },
+				} },
+				{ t = 21.8, markers = {  }, poses = {
+					FrogC = { -18.22, -77.11, -17.79, -1.15, -0.29, 0.25, 5, 0, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 21.82, markers = { "Burst FrogOutC" }, poses = {
+				} },
+				{ t = 21.883, markers = {  }, poses = {
+					FrogC = { 75, -49.98, 70.71, -0.958, 0.236, 0.208, 0, 0, 1 },
+				} },
+				{ t = 21.94, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.95, markers = {  }, poses = {
+					FrogKingThroat = { 0, 0, 0, 0, -0.03, -0.25, 5, 2, 1 },
+				} },
+				{ t = 21.967, markers = {  }, poses = {
+					FrogC = { 75, -49.98, 70.71, -0.767, 0.544, 0.167, 0, 0, 1 },
+				} },
+				{ t = 22.05, markers = {  }, poses = {
+					FrogC = { 38.51, -74.47, 37.48, -0.575, 0.675, 0.125, 0, 0, 1 },
+				} },
+				{ t = 22.075, markers = {  }, poses = {
+					FrogCThighs = { -158, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 150, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { -150, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.133, markers = {  }, poses = {
+					FrogC = { -68.06, -59.81, -65.01, -0.383, 0.628, 0.083, 0, 0, 1 },
+				} },
+				{ t = 22.2, markers = {  }, poses = {
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.217, markers = {  }, poses = {
+					FrogC = { -78.56, -42.37, -73.29, -0.192, 0.403, 0.042, 0, 0, 1 },
+				} },
+				{ t = 22.28, markers = {  }, poses = {
+					FrogPadC = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 22.3, markers = { "Burst FrogPadC" }, poses = {
+					FrogC = { 0, -77.74, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.42, markers = {  }, poses = {
+					FrogC = { -22.38, -76.77, -21.85, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 22.44, markers = {  }, poses = {
+					FrogPadC = { 4, 0, 3, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 22.6, markers = {  }, poses = {
+					FrogC = { 0, -77.74, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.72, markers = {  }, poses = {
+					FrogPadC = { -2, 0, -2, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 23.05, markers = {  }, poses = {
+					FrogPadC = { 1, 0, 1, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 23.2, markers = {  }, poses = {
+					FrogC = { 0, -77.74, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.32, markers = {  }, poses = {
+					FrogC = { 7.69, -38.62, 4.82, 0, 0.059, 0, 5, 2, 1 },
+				} },
+				{ t = 23.4, markers = {  }, poses = {
+					FrogPadC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.44, markers = {  }, poses = {
+					FrogC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 26, markers = {  }, poses = {
+					FrogB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogBFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCThighs = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCShins = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogCFeet = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKing = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogKingThroat = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogFly = { 0, 360, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					FrogPadD = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_SmallPond_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					DuckMum = { 0, -9.87, 0, 0, 0, 0, 0, 0, 1 },
+					DuckOne = { -3.31, -40.22, -2.14, -0.067, 0.017, 0.079, 0, 0, 1 },
+					DuckTwo = { -4.63, -53.9, -3.75, 0.085, 0.018, -0.061, 0, 0, 1 },
+					DuckThree = { -0.99, -64.61, -0.89, -0.002, 0.003, 0.001, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PondPadA = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+					PondPadB = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					DuckMum = { -2.13, -3.42, -0.13, -0.485, 0.012, -0.055, 0, 0, 1 },
+					DuckOne = { -1.9, -31.6, -1, -0.348, 0.018, -0.163, 0, 0, 1 },
+					DuckTwo = { 1.92, -49.41, 1.46, -0.146, 0.002, -0.378, 0, 0, 1 },
+					DuckThree = { 5.8, -59.13, 4.98, -0.213, -0.016, -0.295, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					DuckMum = { -3, 1.78, 0.09, -1.007, 0.019, -0.062, 0, 0, 1 },
+					DuckOne = { 2.73, -22.27, 1.03, -0.677, 0.001, -0.378, 0, 0, 1 },
+					DuckTwo = { 3.74, -43.22, 2.57, -0.418, -0.016, -0.66, 0, 0, 1 },
+					DuckThree = { 0.74, -55.19, 0.61, -0.447, -0.019, -0.588, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					DuckMum = { -2.13, 6.16, 0.23, -1.546, 0.018, -0.024, 0, 0, 1 },
+					DuckOne = { 1.67, -13.66, 0.39, -1.07, -0.017, -0.553, 0, 0, 1 },
+					DuckTwo = { -1.53, -35.22, -0.88, -0.737, -0.018, -0.894, 0, 0, 1 },
+					DuckThree = { -4.71, -50.83, -3.65, -0.693, -0.003, -0.872, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					DuckMum = { 0, 10.19, 0, -2.08, 0.01, 0.053, 0, 0, 1 },
+					DuckOne = { -2.54, -6.46, -0.29, -1.529, -0.018, -0.678, 0, 0, 1 },
+					DuckTwo = { -3.03, -25.98, -1.33, -1.102, -0.002, -1.069, 0, 0, 1 },
+					DuckThree = { -0.6, -45.33, -0.43, -0.944, 0.016, -1.142, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					DuckMum = { 2.19, 14.26, -0.54, -2.587, -0.003, 0.163, 0, 0, 1 },
+					DuckOne = { -1.62, -0.69, -0.02, -2.04, -0.001, -0.744, 0, 0, 1 },
+					DuckTwo = { 1.31, -16.97, 0.38, -1.51, 0.016, -1.181, 0, 0, 1 },
+					DuckThree = { 3.76, -37.76, 2.3, -1.209, 0.019, -1.392, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					DuckMum = { 3.17, 18.71, -1.02, -3.051, -0.014, 0.299, 0, 0, 1 },
+					DuckOne = { 2.53, 4.04, -0.18, -2.583, 0.017, -0.747, 0, 0, 1 },
+					DuckTwo = { 2.76, -9.15, 0.44, -1.961, 0.018, -1.236, 0, 0, 1 },
+					DuckThree = { 0.48, -28.82, 0.23, -1.505, 0.003, -1.618, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PondPadB = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 3.35, markers = {  }, poses = {
+					DuckMumHead = { 0, 70, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					DuckMum = { 2.32, 23.74, -0.93, -3.461, -0.02, 0.458, 0, 0, 1 },
+					DuckOne = { 1.64, 8.19, -0.23, -3.131, 0.018, -0.691, 0, 0, 1 },
+					DuckTwo = { -1.25, -2.85, -0.06, -2.449, 0.002, -1.244, 0, 0, 1 },
+					DuckThree = { -3.15, -19.56, -1.06, -1.85, -0.016, -1.816, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					DuckMum = { 0, 29.31, 0, -3.819, -0.017, 0.636, 0, 0, 1 },
+					DuckOne = { -2.58, 12.19, 0.55, -3.659, 0.001, -0.581, 0, 0, 1 },
+					DuckTwo = { -2.73, 2.24, 0.11, -2.965, -0.016, -1.216, 0, 0, 1 },
+					DuckThree = { -0.43, -11.34, -0.08, -2.26, -0.019, -1.976, 0, 0, 1 },
+					PondPadA = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					DuckMum = { -2.59, 35.02, 1.49, -4.13, -0.008, 0.832, 0, 0, 1 },
+					DuckOne = { -1.69, 16.43, 0.48, -4.144, -0.017, -0.425, 0, 0, 1 },
+					DuckTwo = { 1.26, 6.57, -0.14, -3.496, -0.018, -1.16, 0, 0, 1 },
+					DuckThree = { 2.98, -4.59, 0.24, -2.733, -0.003, -2.087, 0, 0, 1 },
+					DuckMumHead = { 0, 70, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.85, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					DuckMum = { -3.94, 40.46, 2.56, -4.404, 0.005, 1.045, 0, 0, 1 },
+					DuckOne = { 2.71, 21.15, -0.98, -4.572, -0.018, -0.236, 0, 0, 1 },
+					DuckTwo = { 2.78, 10.58, -0.51, -4.02, -0.002, -1.084, 0, 0, 1 },
+					DuckThree = { 0.42, 0.82, -0.01, -3.254, 0.016, -2.141, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					DuckMum = { -3.03, 45.61, 2.17, -4.651, 0.016, 1.275, 0, 0, 1 },
+					DuckOne = { 1.81, 26.48, -0.81, -4.938, -0.001, -0.024, 0, 0, 1 },
+					DuckTwo = { -1.29, 14.7, 0.33, -4.521, 0.016, -0.994, 0, 0, 1 },
+					DuckThree = { -2.98, 5.32, 0.28, -3.801, 0.019, -2.136, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					DuckMum = { 0, 50.82, 0, -4.874, 0.02, 1.525, 0, 0, 1 },
+					DuckOne = { -2.98, 32.15, 1.59, -5.246, 0.017, 0.2, 0, 0, 1 },
+					DuckTwo = { -2.89, 19.19, 0.95, -4.984, 0.018, -0.891, 0, 0, 1 },
+					DuckThree = { -0.43, 9.4, 0.07, -4.347, 0.003, -2.074, 0, 0, 1 },
+					PondPadB = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					DuckMum = { 3.88, 56.88, -3.26, -5.071, 0.016, 1.794, 0, 0, 1 },
+					DuckOne = { -2.05, 37.82, 1.26, -5.511, 0.018, 0.428, 0, 0, 1 },
+					DuckTwo = { 1.37, 24.29, -0.56, -5.403, 0.002, -0.772, 0, 0, 1 },
+					DuckThree = { 3.05, 13.42, -0.71, -4.867, -0.016, -1.959, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					DuckMum = { 7.09, 64.92, -6.43, -5.232, 0.005, 2.082, 0, 0, 1 },
+					DuckOne = { 3.46, 43.07, -2.36, -5.75, 0.001, 0.659, 0, 0, 1 },
+					DuckTwo = { 3.15, 29.85, -1.57, -5.777, -0.016, -0.633, 0, 0, 1 },
+					DuckThree = { 0.44, 17.8, -0.14, -5.34, -0.019, -1.8, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					DuckMum = { 8.87, 76.1, -8.61, -5.341, -0.008, 2.385, 0, 0, 1 },
+					DuckOne = { 2.43, 48.16, -1.81, -5.975, -0.017, 0.893, 0, 0, 1 },
+					DuckTwo = { -1.54, 35.6, 0.89, -6.111, -0.018, -0.468, 0, 0, 1 },
+					DuckThree = { -3.22, 22.68, 1.24, -5.753, -0.003, -1.606, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					DuckMum = { 180, 89.29, -180, -5.378, -0.017, 2.701, 0, 0, 1 },
+					DuckOne = { -4.26, 53.62, 3.43, -6.192, -0.018, 1.135, 0, 0, 1 },
+					DuckTwo = { -3.62, 41, 2.37, -6.408, -0.002, -0.272, 0, 0, 1 },
+					DuckThree = { -0.48, 28.17, 0.23, -6.103, 0.016, -1.39, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PondPadA = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 8.36, markers = { "Burst DuckDip" }, poses = {
+				} },
+				{ t = 8.4, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -78, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					DuckMum = { -172.77, 72.9, 173.09, -5.328, -0.02, 3.021, 0, 0, 1 },
+					DuckOne = { -3.31, 60.65, 2.88, -6.393, -0.001, 1.387, 0, 0, 1 },
+					DuckTwo = { 1.8, 46.14, -1.3, -6.669, 0.016, -0.044, 0, 0, 1 },
+					DuckThree = { 3.58, 33.86, -1.99, -6.397, 0.019, -1.16, 0, 0, 1 },
+				} },
+				{ t = 8.85, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -70, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					DuckMum = { -174.4, 57.54, 175.27, -5.181, -0.014, 3.336, 0, 0, 1 },
+					DuckOne = { 7.43, 70.1, -7, -6.564, 0.017, 1.658, 0, 0, 1 },
+					DuckTwo = { 4.37, 51.3, -3.41, -6.894, 0.018, 0.218, 0, 0, 1 },
+					DuckThree = { 0.55, 39.47, -0.35, -6.649, 0.003, -0.923, 0, 0, 1 },
+					PondPadB = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 9.2, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 6, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.36, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.4, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					DuckMum = { -177, 44.98, 177.88, -4.936, -0.003, 3.639, 0, 0, 1 },
+					DuckOne = { 13.3, 82.93, -13.2, -6.684, 0.018, 1.956, 0, 0, 1 },
+					DuckTwo = { -2.33, 57.63, 1.97, -7.078, 0.002, 0.511, 0, 0, 1 },
+					DuckThree = { -4.17, 44.56, 2.93, -6.877, -0.016, -0.684, 0, 0, 1 },
+				} },
+				{ t = 9.76, markers = { "Burst DuckDip" }, poses = {
+				} },
+				{ t = 9.8, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -78, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					DuckMum = { -180, 35.19, 180, -4.602, 0.01, 3.917, 0, 0, 1 },
+					DuckOne = { -163.89, 80.87, 164.08, -6.723, 0.001, 2.286, 0, 0, 1 },
+					DuckTwo = { -6.7, 65.91, 6.12, -7.209, -0.016, 0.827, 0, 0, 1 },
+					DuckThree = { -0.66, 49.74, 0.5, -7.092, -0.019, -0.44, 0, 0, 1 },
+				} },
+				{ t = 10.25, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -70, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					DuckMum = { 177.61, 27.41, -178.9, -4.197, 0.018, 4.162, 0, 0, 1 },
+					DuckOne = { -176.16, 65.03, 176.52, -6.652, -0.017, 2.636, 0, 0, 1 },
+					DuckTwo = { 5.78, 77.51, -5.65, -7.271, -0.018, 1.153, 0, 0, 1 },
+					DuckThree = { 5.25, 55.48, -4.33, -7.296, -0.003, -0.19, 0, 0, 1 },
+				} },
+				{ t = 10.6, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 6, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.76, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					DuckMum = { 176.79, 20.89, -178.85, -3.741, 0.019, 4.365, 0, 0, 1 },
+					DuckOne = { 176, 50.9, -176.89, -6.459, -0.018, 2.979, 0, 0, 1 },
+					DuckTwo = { 130.06, 86.43, -130.11, -7.254, -0.002, 1.471, 0, 0, 1 },
+					DuckThree = { 0.94, 63.24, -0.84, -7.481, 0.016, 0.07, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					DuckMum = { 177.8, 14.99, -179.43, -3.258, 0.012, 4.522, 0, 0, 1 },
+					DuckOne = { 177.89, 39.78, -178.65, -6.154, -0.001, 3.289, 0, 0, 1 },
+					DuckTwo = { -176.09, 71.37, 176.29, -7.157, 0.016, 1.768, 0, 0, 1 },
+					DuckThree = { -10.51, 73.49, 10.08, -7.634, 0.019, 0.345, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					DuckMum = { 180, 9.26, -180, -2.765, 0, 4.628, 0, 0, 1 },
+					DuckOne = { -177.05, 31.07, 178.48, -5.759, 0.017, 3.549, 0, 0, 1 },
+					DuckTwo = { -175.1, 56.17, 175.92, -6.983, 0.018, 2.049, 0, 0, 1 },
+					DuckThree = { -10.01, 87.56, 10, -7.731, 0.003, 0.646, 0, 0, 1 },
+					PondPadA = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+					PondPadB = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					DuckMum = { -177.87, 3.55, 179.87, -2.275, -0.012, 4.683, 0, 0, 1 },
+					DuckOne = { -178.22, 24.06, 179.28, -5.302, 0.018, 3.752, 0, 0, 1 },
+					DuckTwo = { 178.27, 43.91, -178.8, -6.733, 0.002, 2.321, 0, 0, 1 },
+					DuckThree = { 167.65, 75.98, -168, -7.744, -0.016, 0.977, 0, 0, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					DuckMum = { -177, -1.97, -179.9, -1.79, -0.019, 4.689, 0, 0, 1 },
+					DuckOne = { 177.35, 17.9, -179.18, -4.81, 0.001, 3.895, 0, 0, 1 },
+					DuckTwo = { 176.7, 34.29, -178.14, -6.408, -0.016, 2.587, 0, 0, 1 },
+					DuckThree = { 179.14, 60.55, -179.25, -7.646, -0.019, 1.326, 0, 0, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					DuckMum = { -177.86, -6.93, -179.74, -1.31, -0.018, 4.651, 0, 0, 1 },
+					DuckOne = { 178.34, 12.12, -179.65, -4.307, -0.017, 3.982, 0, 0, 1 },
+					DuckTwo = { -178.6, 26.73, 179.37, -6.02, -0.018, 2.839, 0, 0, 1 },
+					DuckThree = { -175.62, 47.23, 176.79, -7.427, -0.003, 1.665, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					DuckMum = { -180, -11.01, -180, -0.828, -0.01, 4.575, 0, 0, 1 },
+					DuckOne = { -177.46, 6.39, 179.72, -3.811, -0.018, 4.018, 0, 0, 1 },
+					DuckTwo = { -177.09, 20.29, 178.99, -5.582, -0.002, 3.068, 0, 0, 1 },
+					DuckThree = { -179.47, 36.96, 179.68, -7.1, 0.016, 1.969, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.35, markers = {  }, poses = {
+					DuckMumHead = { 0, 70, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					DuckMum = { 177.81, -14.18, 179.46, -0.341, 0.003, 4.465, 0, 0, 1 },
+					DuckOne = { -178.38, 0.74, 179.98, -3.329, -0.001, 4.013, 0, 0, 1 },
+					DuckTwo = { 178.71, 14.42, -179.68, -5.114, 0.016, 3.26, 0, 0, 1 },
+					DuckThree = { 176.61, 28.82, -178.36, -6.688, 0.019, 2.222, 0, 0, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					DuckMum = { 176.87, -16.73, 179.1, 0.151, 0.014, 4.328, 0, 0, 1 },
+					DuckOne = { 177.47, -4.54, 179.8, -2.858, 0.017, 3.976, 0, 0, 1 },
+					DuckTwo = { 177.24, 8.68, -179.58, -4.63, 0.018, 3.407, 0, 0, 1 },
+					DuckThree = { 179.54, 22.16, -179.83, -6.219, 0.003, 2.415, 0, 0, 1 },
+					PondPadB = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					DuckMum = { 177.75, -19.2, 179.26, 0.641, 0.02, 4.169, 0, 0, 1 },
+					DuckOne = { 178.36, -9.09, 179.74, -2.387, 0.018, 3.916, 0, 0, 1 },
+					DuckTwo = { -178.75, 2.98, 179.93, -4.139, 0.002, 3.499, 0, 0, 1 },
+					DuckThree = { -176.91, 16.14, 179.14, -5.72, -0.016, 2.546, 0, 0, 1 },
+					DuckMumHead = { 0, 70, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.85, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					DuckMum = { 180, -22.21, 180, 1.115, 0.017, 3.991, 0, 0, 1 },
+					DuckOne = { -177.41, -12.69, -179.43, -1.907, 0.001, 3.839, 0, 0, 1 },
+					DuckTwo = { -177.27, -2.5, -179.88, -3.647, -0.016, 3.532, 0, 0, 1 },
+					DuckThree = { -179.57, 10.41, 179.92, -5.215, -0.019, 2.618, 0, 0, 1 },
+					PondPadA = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					DuckMum = { -177.63, -26.51, -178.94, 1.55, 0.008, 3.796, 0, 0, 1 },
+					DuckOne = { -178.32, -15.51, -179.55, -1.413, -0.017, 3.746, 0, 0, 1 },
+					DuckTwo = { 178.74, -7.38, 179.84, -3.156, -0.018, 3.503, 0, 0, 1 },
+					DuckThree = { 177.02, 4.68, -179.76, -4.72, -0.003, 2.638, 0, 0, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					DuckMum = { -176.41, -33.23, -178.03, 1.925, -0.005, 3.583, 0, 0, 1 },
+					DuckOne = { 177.35, -17.94, 179.18, -0.911, -0.018, 3.639, 0, 0, 1 },
+					DuckTwo = { 177.22, -11.36, 179.45, -2.666, -0.002, 3.418, 0, 0, 1 },
+					DuckThree = { 179.58, -0.9, 179.99, -4.24, 0.016, 2.615, 0, 0, 1 },
+				} },
+				{ t = 17.5, markers = {  }, poses = {
+					DuckMum = { -177.05, -43.93, -177.96, 2.219, -0.016, 3.352, 0, 0, 1 },
+					DuckOne = { 178.27, -20.59, 179.39, -0.412, -0.001, 3.514, 0, 0, 1 },
+					DuckTwo = { -178.71, -14.46, -179.68, -2.178, 0.016, 3.283, 0, 0, 1 },
+					DuckThree = { -177.01, -6, -179.69, -3.77, 0.019, 2.561, 0, 0, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					DuckMum = { -180, -59.85, -180, 2.419, -0.02, 3.103, 0, 0, 1 },
+					DuckOne = { -177.23, -24.12, -178.87, 0.064, 0.017, 3.367, 0, 0, 1 },
+					DuckTwo = { -177.15, -16.97, -179.17, -1.691, 0.018, 3.109, 0, 0, 1 },
+					DuckThree = { -179.57, -10.27, -179.92, -3.298, 0.003, 2.484, 0, 0, 1 },
+					PondPadB = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					DuckMum = { 168.77, -79.04, 168.97, 2.521, -0.016, 2.834, 0, 0, 1 },
+					DuckOne = { -178.14, -29.5, -179.08, 0.495, 0.018, 3.191, 0, 0, 1 },
+					DuckTwo = { 178.68, -19.47, 179.56, -1.214, 0.002, 2.906, 0, 0, 1 },
+					DuckThree = { 176.94, -13.6, 179.28, -2.817, -0.016, 2.392, 0, 0, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					DuckMum = { 24.02, -82.61, 23.84, 2.528, -0.005, 2.546, 0, 0, 1 },
+					DuckOne = { 176.8, -37.98, 178.03, 0.856, 0.001, 2.978, 0, 0, 1 },
+					DuckTwo = { 177.05, -22.54, 178.87, -0.761, -0.016, 2.682, 0, 0, 1 },
+					DuckThree = { 179.56, -16.27, 179.88, -2.323, -0.019, 2.287, 0, 0, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					DuckMum = { 6.49, -70.9, 6.14, 2.456, 0.008, 2.242, 0, 0, 1 },
+					DuckOne = { 177.41, -51.22, 177.98, 1.126, -0.017, 2.721, 0, 0, 1 },
+					DuckTwo = { -178.6, -27.07, -179.36, -0.352, -0.018, 2.449, 0, 0, 1 },
+					DuckThree = { -176.86, -18.68, -179, -1.822, -0.003, 2.17, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.86, markers = { "Burst DuckDip" }, poses = {
+				} },
+				{ t = 19.9, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -78, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 20, markers = {  }, poses = {
+					DuckMum = { 0, -63.36, 0, 2.321, 0.017, 1.927, 0, 0, 1 },
+					DuckOne = { -172.86, -69.26, -173.31, 1.28, -0.018, 2.423, 0, 0, 1 },
+					DuckTwo = { -176.71, -34.1, -178.15, -0.01, -0.002, 2.214, 0, 0, 1 },
+					DuckThree = { -179.54, -21.53, -179.83, -1.329, 0.016, 2.04, 0, 0, 1 },
+					PondPadA = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+				{ t = 20.35, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, -70, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 20.5, markers = {  }, poses = {
+					DuckMum = { -4.04, -58.33, -3.44, 2.141, 0.02, 1.607, 0, 0, 1 },
+					DuckOne = { -131.48, -87.84, -131.5, 1.309, -0.001, 2.11, 0, 0, 1 },
+					DuckTwo = { 178.22, -45.3, 178.74, 0.25, 0.016, 1.984, 0, 0, 1 },
+					DuckThree = { 176.71, -25.48, 178.58, -0.865, 0.019, 1.889, 0, 0, 1 },
+				} },
+				{ t = 20.7, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 6, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.86, markers = {  }, poses = {
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					DuckMum = { -5.14, -54.29, -4.18, 1.931, 0.014, 1.291, 0, 0, 1 },
+					DuckOne = { 10.66, -76.22, 10.36, 1.232, 0.017, 1.805, 0, 0, 1 },
+					DuckTwo = { 174.26, -61.58, 174.95, 0.423, 0.018, 1.762, 0, 0, 1 },
+					DuckThree = { 179.5, -31.66, 179.74, -0.451, 0.003, 1.71, 0, 0, 1 },
+					PondPadB = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+				} },
+				{ t = 21.5, markers = {  }, poses = {
+					DuckMum = { -3.29, -49.9, -2.52, 1.698, 0.003, 0.989, 0, 0, 1 },
+					DuckOne = { 4.1, -66.68, 3.76, 1.081, 0.018, 1.509, 0, 0, 1 },
+					DuckTwo = { -171.91, -81.09, -172.01, 0.523, 0.002, 1.531, 0, 0, 1 },
+					DuckThree = { -176.04, -41.37, -177.38, -0.111, -0.016, 1.493, 0, 0, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					DuckMum = { 0, -43.98, 0, 1.439, -0.01, 0.711, 0, 0, 1 },
+					DuckOne = { -5.14, -60.56, -4.48, 0.884, 0.001, 1.213, 0, 0, 1 },
+					DuckTwo = { -18.42, -81.34, -18.22, 0.557, -0.016, 1.264, 0, 0, 1 },
+					DuckThree = { -179.24, -56.26, -179.37, 0.135, -0.019, 1.23, 0, 0, 1 },
+				} },
+				{ t = 22.5, markers = {  }, poses = {
+					DuckMum = { 2.63, -36.08, 1.55, 1.149, -0.018, 0.466, 0, 0, 1 },
+					DuckOne = { -2.92, -56.33, -2.44, 0.661, -0.017, 0.917, 0, 0, 1 },
+					DuckTwo = { 3.66, -70.03, 3.44, 0.522, -0.018, 0.956, 0, 0, 1 },
+					DuckThree = { 168.42, -75.04, 168.81, 0.263, -0.003, 0.926, 0, 0, 1 },
+				} },
+				{ t = 23, markers = {  }, poses = {
+					DuckMum = { 3.36, -26.91, 1.52, 0.818, -0.019, 0.262, 0, 0, 1 },
+					DuckOne = { 4.12, -52.23, 3.26, 0.427, -0.018, 0.625, 0, 0, 1 },
+					DuckTwo = { 5.95, -62.65, 5.28, 0.424, -0.002, 0.62, 0, 0, 1 },
+					DuckThree = { 6.64, -86.34, 6.63, 0.265, 0.016, 0.609, 0, 0, 1 },
+				} },
+				{ t = 23.5, markers = {  }, poses = {
+					DuckMum = { 2.23, -17.82, 0.68, 0.436, -0.012, 0.106, 0, 0, 1 },
+					DuckOne = { 2.38, -47.17, 1.75, 0.186, -0.001, 0.344, 0, 0, 1 },
+					DuckTwo = { -2.35, -57.95, -2, 0.275, 0.016, 0.276, 0, 0, 1 },
+					DuckThree = { -10.08, -72.79, -9.64, 0.166, 0.019, 0.301, 0, 0, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					DuckMum = { 0, -9.87, 0, 0, 0, 0, 0, 0, 1 },
+					DuckOne = { -3.31, -40.22, -2.14, -0.067, 0.017, 0.079, 0, 0, 1 },
+					DuckTwo = { -4.63, -53.9, -3.75, 0.085, 0.018, -0.061, 0, 0, 1 },
+					DuckThree = { -0.99, -64.61, -0.89, -0.002, 0.003, 0.001, 0, 0, 1 },
+					DuckMumHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PondPadA = { 0, -7, 0, -0.03, -0.01, -0.03, 5, 2, 1 },
+					PondPadB = { 0, 7, 0, 0.03, 0.01, 0.03, 5, 2, 1 },
+				} },
+			},
+		},
+		Fountain_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					FountainLilyA = { 0, 24, 0, 0.1, 0.012, 0.08, 5, 2, 1 },
+					FountainLilyB = { 0, -18, 0, 0.08, -0.012, -0.1, 5, 2, 1 },
+					FountainLilyC = { 0, -28, 0, -0.1, -0.012, 0.04, 5, 2, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					FountainLilyB = { 0, 18, 0, -0.08, 0.012, 0.1, 5, 2, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					FountainLilyA = { 0, -24, 0, -0.1, -0.012, -0.08, 5, 2, 1 },
+					FountainLilyB = { 0, -18, 0, 0.08, -0.012, -0.1, 5, 2, 1 },
+					FountainLilyC = { 0, 28, 0, 0.1, 0.012, -0.04, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					FountainLilyB = { 0, 18, 0, -0.08, 0.012, 0.1, 5, 2, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					FountainLilyA = { 0, 24, 0, 0.1, 0.012, 0.08, 5, 2, 1 },
+					FountainLilyB = { 0, -18, 0, 0.08, -0.012, -0.1, 5, 2, 1 },
+					FountainLilyC = { 0, -28, 0, -0.1, -0.012, 0.04, 5, 2, 1 },
+				} },
+			},
+		},
+		Falls_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, 0.03, 0.045, 0, 5, 2, 1 },
+					FallsLilyA = { 1.5, 7, 1.5, 0.04, 0.015, 0, 5, 2, 1 },
+					FallsLilyB = { -1.5, -6, 1.5, 0, -0.015, -0.05, 5, 2, 1 },
+				} },
+				{ t = 0.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 0.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 0.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, 0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 0.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 0.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 0.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, -0.03, 0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 1.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 1.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 1.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, -0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 1.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 1.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 1.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, 0.03, 0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 2.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 2.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 2.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, 0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 2.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 2.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 2.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 2.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, -0.03, 0.045, 0, 5, 2, 1 },
+					FallsLilyA = { -1.5, -7, -1.5, -0.04, -0.015, 0, 5, 2, 1 },
+					FallsLilyB = { 1.5, 6, -1.5, 0, 0.015, 0.05, 5, 2, 1 },
+				} },
+				{ t = 3.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 3.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 3.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 3.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, -0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 3.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 3.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 3.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, 0.03, 0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 4.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 4.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 4.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, 0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 4.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 4.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 4.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 4.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, -0.03, 0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 5.198, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.248, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.398, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 5.4, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.498, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, -4, 0, -0.03, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 5.598, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 5.6, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.748, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+				} },
+				{ t = 5.75, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.798, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 5.8, markers = {  }, poses = {
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.998, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, -1.491, -0.162, 1, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, -1.294, -0.119, 1, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					FallsStreamA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsStreamB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					FallsFoam = { 0, 4, 0, 0.03, 0.045, 0, 5, 2, 1 },
+					FallsLilyA = { 1.5, 7, 1.5, 0.04, 0.015, 0, 5, 2, 1 },
+					FallsLilyB = { -1.5, -6, 1.5, 0, -0.015, -0.05, 5, 2, 1 },
+				} },
+			},
+		},
+		Moonwell_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					MoonwellMoon = { 0, 0, 0, 0, -0.1, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 0, 0, 0, 0.14, 0, 0, 0, 1 },
+					MoonwellStarsA = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellStarsB = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellStarsC = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellPetal0 = { 0, 0, -38, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal1 = { -25.964, 6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal2 = { -38, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal3 = { -25.964, -6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal4 = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal5 = { 25.964, 6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal6 = { 38, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal7 = { 25.964, -6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellHeart = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPadA = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+					MoonwellPadB = { 0, 16, 0, 0.07, 0.012, 0.06, 5, 2, 1 },
+					MoonwellPadC = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 11.25, 2.222, 0, -0.066, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 22.5, 3.696, 0, 0.01, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 22.5, 0, 0, 0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -22.5, 0, 0, 0.185, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 45, 0, 0, 0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 33.75, 3.923, 0, 0.086, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					MoonwellMoon = { 0, 45, 2.828, 0, 0.12, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 45, 0, 0, 0.16, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -45, 0, 0, 0.141, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 90, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 56.25, 0.78, 0, 0.086, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					MoonwellPetal0 = { 0, 0, -28, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.09, markers = {  }, poses = {
+					MoonwellPetal1 = { -19.423, 3.355, -19.423, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.18, markers = {  }, poses = {
+					MoonwellPetal2 = { -28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.27, markers = {  }, poses = {
+					MoonwellPetal3 = { -19.423, -3.355, 19.423, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.36, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, 28, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.45, markers = {  }, poses = {
+					MoonwellPetal5 = { 19.423, 3.355, 19.423, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 67.5, -1.531, 0, 0.01, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 67.5, 0, 0, 0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -67.5, 0, 0, -0.077, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 135, 0, 0, -0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 4.54, markers = {  }, poses = {
+					MoonwellPetal6 = { 28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.63, markers = {  }, poses = {
+					MoonwellPetal7 = { 19.423, -3.355, -19.423, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 78.75, -3.326, 0, -0.066, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					MoonwellMoon = { 0, 90, -4, 0, -0.1, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 90, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -90, 0, 0, -0.2, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 180, 0, 0, -0.14, 0, 0, 0, 1 },
+					MoonwellPadB = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 101.25, -3.326, 0, -0.066, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 112.5, -1.531, 0, 0.01, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 112.5, 0, 0, -0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -112.5, 0, 0, -0.077, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 225, 0, 0, -0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					MoonwellPetal0 = { 0, 0, -38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.09, markers = {  }, poses = {
+					MoonwellPetal1 = { -25.964, 6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.18, markers = {  }, poses = {
+					MoonwellPetal2 = { -38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 123.75, 0.78, 0, 0.086, 0, 0, 0, 1 },
+				} },
+				{ t = 8.27, markers = {  }, poses = {
+					MoonwellPetal3 = { -25.964, -6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.36, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.45, markers = {  }, poses = {
+					MoonwellPetal5 = { 25.964, 6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.54, markers = {  }, poses = {
+					MoonwellPetal6 = { 38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.63, markers = {  }, poses = {
+					MoonwellPetal7 = { 25.964, -6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					MoonwellMoon = { 0, 135, 2.828, 0, 0.12, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 135, 0, 0, -0.16, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -135, 0, 0, 0.141, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 270, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 146.25, 3.923, 0, 0.086, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 157.5, 3.696, 0, 0.01, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 157.5, 0, 0, -0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -157.5, 0, 0, 0.185, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 315, 0, 0, 0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 168.75, 2.222, 0, -0.066, 0, 0, 0, 1 },
+				} },
+				{ t = 11.6, markers = {  }, poses = {
+					MoonwellPetal0 = { 0, 0, -38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.69, markers = {  }, poses = {
+					MoonwellPetal1 = { -25.964, 6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.78, markers = {  }, poses = {
+					MoonwellPetal2 = { -38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.87, markers = {  }, poses = {
+					MoonwellPetal3 = { -25.964, -6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.96, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					MoonwellMoon = { 0, 180, 0, 0, -0.1, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 180, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -180, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 360, 0, 0, 0.14, 0, 0, 0, 1 },
+					MoonwellPadA = { 0, 16, 0, 0.07, 0.012, 0.06, 5, 2, 1 },
+					MoonwellPadB = { 0, 16, 0, 0.07, 0.012, 0.06, 5, 2, 1 },
+					MoonwellPadC = { 0, 16, 0, 0.07, 0.012, 0.06, 5, 2, 1 },
+				} },
+				{ t = 12.05, markers = {  }, poses = {
+					MoonwellPetal5 = { 25.964, 6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.14, markers = {  }, poses = {
+					MoonwellPetal6 = { 38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.23, markers = {  }, poses = {
+					MoonwellPetal7 = { 25.964, -6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 191.25, -2.222, 0, -0.069, 0, 0, 0, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					MoonwellStarsA = { 0, -14, 0, 0, -0.2, 0, 0, 0, 1 },
+					MoonwellStarsB = { 0, -14, 0, 0, -0.2, 0, 0, 0, 1 },
+					MoonwellStarsC = { 0, -14, 0, 0, -0.2, 0, 0, 0, 1 },
+					MoonwellHeart = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 202.5, -3.696, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 202.5, 0, 0, 0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -202.5, 0, 0, -0.185, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 405, 0, 0, 0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 14.2, markers = { "Burst Pollen" }, poses = {
+				} },
+				{ t = 14.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 213.75, -3.923, 0, 0.069, 0, 0, 0, 1 },
+				} },
+				{ t = 14.4, markers = {  }, poses = {
+					MoonwellPetal0 = { 0, 0, 18, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.49, markers = {  }, poses = {
+					MoonwellPetal1 = { 12.625, 1.402, 12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.58, markers = {  }, poses = {
+					MoonwellPetal2 = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.67, markers = {  }, poses = {
+					MoonwellPetal3 = { 12.625, -1.402, -12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.76, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, -18, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.85, markers = {  }, poses = {
+					MoonwellPetal5 = { -12.625, 1.402, -12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.94, markers = {  }, poses = {
+					MoonwellPetal6 = { -18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15, markers = { "Glow MoonwellStarsA" }, poses = {
+					MoonwellMoon = { 0, 225, -2.828, 0, 0.1, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 225, 0, 0, 0.16, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -225, 0, 0, -0.141, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 450, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.03, markers = {  }, poses = {
+					MoonwellPetal7 = { -12.625, -1.402, 12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.2, markers = {  }, poses = {
+					MoonwellHeart = { 0, 180, 0, 0, 0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 15.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 236.25, -0.78, 0, 0.193, 0, 0, 0, 1 },
+				} },
+				{ t = 16.3, markers = { "Glow MoonwellStarsB" }, poses = {
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 247.5, 1.531, 0, 0.373, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 247.5, 0, 0, 0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -247.5, 0, 0, 0.077, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 495, 0, 0, -0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 17.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 258.75, 3.326, 0, 0.496, 0, 0, 0, 1 },
+				} },
+				{ t = 17.6, markers = { "Glow MoonwellStarsC" }, poses = {
+				} },
+				{ t = 17.7, markers = { "Burst Moonrise" }, poses = {
+				} },
+				{ t = 18, markers = {  }, poses = {
+					MoonwellMoon = { 0, 270, 4, 0, 0.5, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 270, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -270, 0, 0, 0.2, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 540, 0, 0, -0.14, 0, 0, 0, 1 },
+					MoonwellPadB = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 281.25, 3.326, 0, 0.5, 0, 0, 0, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					MoonwellStarsA = { 0, 22, 0, 0, 0.25, 0, 1, 0, 1 },
+					MoonwellStarsB = { 0, 22, 0, 0, 0.25, 0, 1, 0, 1 },
+					MoonwellStarsC = { 0, 22, 0, 0, 0.25, 0, 1, 0, 1 },
+					MoonwellPetal0 = { 0, 0, 18, 0, 0, 0, 5, 2, 1 },
+					MoonwellHeart = { 0, 180, 0, 0, 0.4, 0, 5, 2, 1 },
+				} },
+				{ t = 19.09, markers = {  }, poses = {
+					MoonwellPetal1 = { 12.625, 1.402, 12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.18, markers = {  }, poses = {
+					MoonwellPetal2 = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.27, markers = {  }, poses = {
+					MoonwellPetal3 = { 12.625, -1.402, -12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.36, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, -18, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.45, markers = {  }, poses = {
+					MoonwellPetal5 = { -12.625, 1.402, -12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 292.5, 1.531, 0, 0.479, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 292.5, 0, 0, -0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -292.5, 0, 0, 0.077, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 585, 0, 0, -0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 19.54, markers = {  }, poses = {
+					MoonwellPetal6 = { -18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.63, markers = {  }, poses = {
+					MoonwellPetal7 = { -12.625, -1.402, 12.625, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 303.75, -0.78, 0, 0.304, 0, 0, 0, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					MoonwellMoon = { 0, 315, -2.828, 0, 0.105, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 315, 0, 0, -0.16, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -315, 0, 0, -0.141, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 630, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21.4, markers = {  }, poses = {
+					MoonwellHeart = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.75, markers = {  }, poses = {
+					MoonwellMoon = { 0, 326.25, -3.923, 0, 0.046, 0, 0, 0, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					MoonwellPetal0 = { 0, 0, -38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.09, markers = {  }, poses = {
+					MoonwellPetal1 = { -25.964, 6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.18, markers = {  }, poses = {
+					MoonwellPetal2 = { -38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.27, markers = {  }, poses = {
+					MoonwellPetal3 = { -25.964, -6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.36, markers = {  }, poses = {
+					MoonwellPetal4 = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.45, markers = {  }, poses = {
+					MoonwellPetal5 = { 25.964, 6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.5, markers = {  }, poses = {
+					MoonwellMoon = { 0, 337.5, -3.696, 0, -0.003, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 337.5, 0, 0, -0.113, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -337.5, 0, 0, -0.185, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 675, 0, 0, 0.099, 0, 0, 0, 1 },
+				} },
+				{ t = 22.54, markers = {  }, poses = {
+					MoonwellPetal6 = { 38, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.63, markers = {  }, poses = {
+					MoonwellPetal7 = { 25.964, -6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.25, markers = {  }, poses = {
+					MoonwellMoon = { 0, 348.75, -2.222, 0, -0.068, 0, 0, 0, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					MoonwellMoon = { 0, 360, 0, 0, -0.1, 0, 0, 0, 1 },
+					MoonwellMotesA = { 0, 360, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesB = { 0, -360, 0, 0, 0, 0, 0, 0, 1 },
+					MoonwellMotesC = { 0, 720, 0, 0, 0.14, 0, 0, 0, 1 },
+					MoonwellStarsA = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellStarsB = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellStarsC = { 0, -14, 0, 0, -0.2, 0, 5, 2, 1 },
+					MoonwellPetal0 = { 0, 0, -38, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal1 = { -25.964, 6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal2 = { -38, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal3 = { -25.964, -6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal4 = { 0, 0, 38, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal5 = { 25.964, 6.084, 25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal6 = { 38, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPetal7 = { 25.964, -6.084, -25.964, 0, 0, 0, 5, 2, 1 },
+					MoonwellHeart = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					MoonwellPadA = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+					MoonwellPadB = { 0, 16, 0, 0.07, 0.012, 0.06, 5, 2, 1 },
+					MoonwellPadC = { 0, -16, 0, -0.07, -0.012, -0.06, 5, 2, 1 },
+				} },
+			},
+		},
+		Mill_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					MillWheel = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillCog = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillPinion = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillVane = { 0, -14, 0, 0, 0, 0, 5, 2, 1 },
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					MillPinion = { 90, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					MillVane = { 0, 9, 0, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					MillWheel = { -90, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillCog = { -90, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillPinion = { 180, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					MillVane = { 0, 4, 0, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					MillPinion = { 270, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					MillVane = { 0, 38, 0, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					MillWheel = { -180, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillCog = { -180, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillPinion = { 360, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					MillVane = { 0, 30, 0, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					MillPinion = { 450, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					MillWheel = { -270, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillCog = { -270, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillPinion = { 540, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					MillVane = { 0, -22, 0, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 20, markers = {  }, poses = {
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					MillPinion = { 630, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					MillLantern = { -5, 0, -3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+				{ t = 23, markers = {  }, poses = {
+					MillFoam = { 0, -5, 0, -0.03, -0.05, -0.03, 5, 2, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					MillWheel = { -360, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillCog = { -360, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillPinion = { 720, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MillVane = { 0, -14, 0, 0, 0, 0, 5, 2, 1 },
+					MillLantern = { 5, 0, 3, 0, 0, 0, 5, 2, 1 },
+					MillFoam = { 0, 5, 0, 0.03, 0.05, 0.03, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_Birdbath_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					BathBirdA = { -167.36, 38.3, 172.09, 14, 8.69, -3.58, 0, 0, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdB = { -12.71, -26.62, -5.77, -13, 9.46, 4.9, 0, 0, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdC = { -23.6, -60.77, -20.87, -5, 9.69, 12.58, 0, 0, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.2, markers = { "Show BathBirdA", "Show BathBirdAHead", "Show BathBirdAWingL", "Show BathBirdAWingR" }, poses = {
+					BathBirdA = { -167.36, 38.3, 172.09, 14, 8.69, -3.58, 0, 0, 1 },
+				} },
+				{ t = 1.21, markers = {  }, poses = {
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.31, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.362, markers = {  }, poses = {
+					BathBirdA = { -169.16, 35.25, 173.7, 12.525, 7.877, -1.583, 0, 0, 1 },
+				} },
+				{ t = 1.42, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.525, markers = {  }, poses = {
+					BathBirdA = { -167.24, 38.5, 171.97, 10.521, 6.763, 1.078, 0, 0, 1 },
+				} },
+				{ t = 1.529, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.639, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.688, markers = {  }, poses = {
+					BathBirdA = { -157.86, 50.81, 162.5, 8.617, 5.611, 3.055, 0, 0, 1 },
+				} },
+				{ t = 1.748, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.85, markers = {  }, poses = {
+					BathBirdA = { -60.25, 67.66, 58.29, 7.147, 4.535, 3.482, 0, 0, 1 },
+				} },
+				{ t = 1.858, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.967, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.012, markers = {  }, poses = {
+					BathBirdA = { -27.03, 47.92, 20.74, 5.83, 3.392, 2.776, 0, 0, 1 },
+				} },
+				{ t = 2.077, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.175, markers = {  }, poses = {
+					BathBirdA = { -22.73, 41.53, 15.52, 4.704, 2.331, 1.704, 0, 0, 1 },
+				} },
+				{ t = 2.186, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.296, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.337, markers = {  }, poses = {
+					BathBirdA = { -25.51, 45.22, 18.71, 3.821, 1.482, 0.808, 0, 0, 1 },
+				} },
+				{ t = 2.405, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					BathBirdA = { -42.26, 59.44, 38.04, 3.208, 0.915, 0.407, 0, 0, 1 },
+				} },
+				{ t = 2.515, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.625, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.662, markers = {  }, poses = {
+					BathBirdA = { -58.87, 71.78, 57.56, 2.834, 0.567, 0.287, 0, 0, 1 },
+				} },
+				{ t = 2.734, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.825, markers = {  }, poses = {
+					BathBirdA = { 161.7, 79.08, -162.01, 2.616, 0.356, 0.285, 0, 0, 1 },
+				} },
+				{ t = 2.844, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.953, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.987, markers = {  }, poses = {
+					BathBirdA = { 144.88, 57.77, -149.25, 2.489, 0.228, 0.333, 0, 0, 1 },
+				} },
+				{ t = 3.063, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.15, markers = {  }, poses = {
+					BathBirdA = { 135.85, 50.08, -143.33, 2.411, 0.146, 0.39, 0, 0, 1 },
+				} },
+				{ t = 3.172, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.282, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.312, markers = {  }, poses = {
+					BathBirdA = { 125.01, 54.4, -130.75, 2.357, 0.089, 0.433, 0, 0, 1 },
+				} },
+				{ t = 3.391, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.475, markers = {  }, poses = {
+					BathBirdA = { 108.35, 63.91, -110.27, 2.316, 0.046, 0.456, 0, 0, 1 },
+				} },
+				{ t = 3.501, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.61, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.637, markers = {  }, poses = {
+					BathBirdA = { 93.6, 73.96, -93.75, 2.284, 0.015, 0.464, 0, 0, 1 },
+				} },
+				{ t = 3.72, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.8, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+				} },
+				{ t = 3.92, markers = {  }, poses = {
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.32, markers = {  }, poses = {
+					BathBirdAHead = { 4.88, 34.9, 2.45, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.6, markers = { "Show BathBirdB", "Show BathBirdBHead", "Show BathBirdBWingL", "Show BathBirdBWingR" }, poses = {
+					BathBirdB = { -12.71, -26.62, -5.77, -13, 9.46, 4.9, 0, 0, 1 },
+				} },
+				{ t = 4.61, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.66, markers = {  }, poses = {
+					BathBirdAHead = { 4.88, 34.9, 2.45, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.71, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.762, markers = {  }, poses = {
+					BathBirdB = { -11.31, -23.13, -4.49, -11.831, 8.359, 2.313, 0, 0, 1 },
+				} },
+				{ t = 4.82, markers = {  }, poses = {
+					BathBirdAHead = { 4.62, -29.92, -2.19, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.925, markers = {  }, poses = {
+					BathBirdB = { -12.8, -26.84, -5.86, -10.231, 6.862, -1.132, 0, 0, 1 },
+				} },
+				{ t = 4.929, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.039, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.087, markers = {  }, poses = {
+					BathBirdB = { -20.48, -42.53, -14.17, -8.591, 5.429, -3.656, 0, 0, 1 },
+				} },
+				{ t = 5.148, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.16, markers = {  }, poses = {
+					BathBirdAHead = { 4.62, -29.92, -2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					BathBirdB = { -136.21, -65.85, -138.82, -7.086, 4.306, -4.11, 0, 0, 1 },
+				} },
+				{ t = 5.258, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.32, markers = {  }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.367, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.412, markers = {  }, poses = {
+					BathBirdB = { -162.58, -45.51, -167.38, -5.5, 3.287, -3.031, 0, 0, 1 },
+				} },
+				{ t = 5.477, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.575, markers = {  }, poses = {
+					BathBirdB = { -165.75, -40.33, -170.67, -4.042, 2.404, -1.476, 0, 0, 1 },
+				} },
+				{ t = 5.586, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.696, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.737, markers = {  }, poses = {
+					BathBirdB = { -163.24, -43.66, -168.26, -2.894, 1.702, -0.196, 0, 0, 1 },
+				} },
+				{ t = 5.8, markers = {  }, poses = {
+					BathBirdA = { -87.25, 53.95, 86.6, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.805, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.9, markers = {  }, poses = {
+					BathBirdB = { -146.81, -58.55, -150.84, -2.153, 1.201, 0.37, 0, 0, 1 },
+				} },
+				{ t = 5.915, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.92, markers = { "Burst BathSipA" }, poses = {
+					BathBirdAHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.02, markers = {  }, poses = {
+					BathBirdAHead = { -28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.025, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.062, markers = {  }, poses = {
+					BathBirdB = { -110.86, -74.24, -111.6, -1.741, 0.873, 0.511, 0, 0, 1 },
+				} },
+				{ t = 6.12, markers = {  }, poses = {
+					BathBirdA = { -87.25, 53.95, 86.6, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.134, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.225, markers = {  }, poses = {
+					BathBirdB = { 6.62, -59.42, 5.7, -1.527, 0.661, 0.471, 0, 0, 1 },
+				} },
+				{ t = 6.244, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.353, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.388, markers = {  }, poses = {
+					BathBirdB = { 23.15, -33.41, 13.25, -1.422, 0.523, 0.358, 0, 0, 1 },
+				} },
+				{ t = 6.45, markers = {  }, poses = {
+					BathBirdA = { 78.8, 79.8, -78.63, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.463, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.55, markers = {  }, poses = {
+					BathBirdB = { 32.61, -29.23, 17.35, -1.367, 0.431, 0.24, 0, 0, 1 },
+				} },
+				{ t = 6.572, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.6, markers = {  }, poses = {
+					BathBirdAHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.682, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.713, markers = {  }, poses = {
+					BathBirdB = { 38.58, -37.99, 26.15, -1.331, 0.365, 0.151, 0, 0, 1 },
+				} },
+				{ t = 6.72, markers = {  }, poses = {
+					BathBirdAHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.791, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.875, markers = {  }, poses = {
+					BathBirdB = { 46.2, -54.34, 40.27, -1.3, 0.317, 0.101, 0, 0, 1 },
+				} },
+				{ t = 6.9, markers = {  }, poses = {
+					BathBirdA = { 78.8, 79.8, -78.63, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.901, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.01, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.037, markers = {  }, poses = {
+					BathBirdB = { 50.8, -69.18, 48.89, -1.272, 0.285, 0.081, 0, 0, 1 },
+				} },
+				{ t = 7.12, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.15, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.2, markers = {  }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 7.32, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.6, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.72, markers = {  }, poses = {
+					BathBirdBHead = { 4.62, -29.92, -2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.8, markers = {  }, poses = {
+					BathBirdA = { -87.25, 53.95, 86.6, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.92, markers = { "Burst BathSipA" }, poses = {
+					BathBirdAHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.02, markers = {  }, poses = {
+					BathBirdAHead = { -28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.06, markers = {  }, poses = {
+					BathBirdBHead = { 4.62, -29.92, -2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.12, markers = {  }, poses = {
+					BathBirdA = { -87.25, 53.95, 86.6, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.22, markers = {  }, poses = {
+					BathBirdBHead = { 5.22, 39.88, 2.65, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.4, markers = { "Show BathBirdC", "Show BathBirdCHead", "Show BathBirdCWingL", "Show BathBirdCWingR" }, poses = {
+					BathBirdC = { -23.6, -60.77, -20.87, -5, 9.69, 12.58, 0, 0, 1 },
+				} },
+				{ t = 8.41, markers = {  }, poses = {
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.45, markers = {  }, poses = {
+					BathBirdA = { 78.8, 79.8, -78.63, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.51, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.56, markers = {  }, poses = {
+					BathBirdBHead = { 5.22, 39.88, 2.65, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.562, markers = {  }, poses = {
+					BathBirdC = { -24.29, -64.58, -22.18, -2.401, 8.606, 11.411, 0, 0, 1 },
+				} },
+				{ t = 8.6, markers = {  }, poses = {
+					BathBirdAHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.62, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.72, markers = {  }, poses = {
+					BathBirdAHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.725, markers = {  }, poses = {
+					BathBirdC = { -23.55, -60.52, -20.78, 1.059, 7.128, 9.81, 0, 0, 1 },
+				} },
+				{ t = 8.729, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.839, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.888, markers = {  }, poses = {
+					BathBirdC = { -21.39, -43, -14.96, 3.571, 5.681, 8.171, 0, 0, 1 },
+				} },
+				{ t = 8.9, markers = {  }, poses = {
+					BathBirdA = { 78.8, 79.8, -78.63, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.948, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.05, markers = {  }, poses = {
+					BathBirdC = { -18.75, 19.48, 6.46, 3.971, 4.479, 6.667, 0, 0, 1 },
+				} },
+				{ t = 9.058, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.15, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.167, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.213, markers = {  }, poses = {
+					BathBirdC = { -18.61, 43.53, 13.06, 2.801, 3.32, 5.082, 0, 0, 1 },
+				} },
+				{ t = 9.277, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.3, markers = {  }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 9.37, markers = {  }, poses = {
+					BathBirdB = { -45.28, -78.7, -44.72, -1.258, 0.24, 0.077, 5, 1, 1 },
+				} },
+				{ t = 9.375, markers = {  }, poses = {
+					BathBirdC = { -18.59, 49.1, 14.26, 1.144, 2.291, 3.626, 0, 0, 1 },
+				} },
+				{ t = 9.386, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.496, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.52, markers = {  }, poses = {
+					BathBirdB = { 30.15, -73.92, 29.17, -0.839, 0.57, -0.062, 5, 0, 1 },
+				} },
+				{ t = 9.537, markers = {  }, poses = {
+					BathBirdC = { -18.97, 45.9, 13.87, -0.228, 1.475, 2.479, 0, 0, 1 },
+				} },
+				{ t = 9.605, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.67, markers = {  }, poses = {
+					BathBirdB = { -17.08, -69.15, -16.02, -0.42, 0, -0.2, 5, 2, 1 },
+				} },
+				{ t = 9.68, markers = { "Burst BathSplash" }, poses = {
+				} },
+				{ t = 9.7, markers = {  }, poses = {
+					BathBirdC = { -19.9, 30.81, 10.5, -0.866, 0.915, 1.739, 0, 0, 1 },
+				} },
+				{ t = 9.715, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.8, markers = {  }, poses = {
+					BathBirdB = { 0, -70, 0, -0.42, 0, -0.2, 5, 2, 1 },
+				} },
+				{ t = 9.825, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.863, markers = {  }, poses = {
+					BathBirdC = { -15.13, 16.73, 4.45, -1.073, 0.567, 1.326, 0, 0, 1 },
+				} },
+				{ t = 9.934, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.025, markers = {  }, poses = {
+					BathBirdC = { 2.43, -12.79, 0.54, -1.091, 0.356, 1.112, 0, 0, 1 },
+				} },
+				{ t = 10.044, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.153, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.188, markers = {  }, poses = {
+					BathBirdC = { 22.87, -39.55, 15.03, -1.028, 0.228, 1.006, 0, 0, 1 },
+				} },
+				{ t = 10.2, markers = {  }, poses = {
+					BathBirdB = { 0, -70, 0, -0.42, 0, -0.2, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.263, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.3, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.35, markers = {  }, poses = {
+					BathBirdC = { 36.36, -40.43, 25.52, -0.948, 0.146, 0.951, 0, 0, 1 },
+				} },
+				{ t = 10.372, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.4, markers = {  }, poses = {
+					BathBirdB = { -59.36, -54.47, -53.95, -0.4, -0.05, -0.2, 5, 2, 1 },
+					BathBirdBHead = { -34, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.42, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.482, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					BathBirdA = { 0, 88, 0, 2.269, 0, 0.464, 5, 2, 1 },
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.51, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.512, markers = {  }, poses = {
+					BathBirdC = { 32.9, -28.75, 17.29, -0.886, 0.089, 0.915, 0, 0, 1 },
+				} },
+				{ t = 10.52, markers = { "Burst BathSplash" }, poses = {
+				} },
+				{ t = 10.57, markers = {  }, poses = {
+					BathBirdA = { -76.05, 81.76, 75.91, 2.269, -0.03, 0.464, 5, 1, 1 },
+				} },
+				{ t = 10.59, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.591, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.6, markers = {  }, poses = {
+					BathBirdBHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.675, markers = {  }, poses = {
+					BathBirdC = { 24.69, -9.95, 4.54, -0.854, 0.046, 0.883, 0, 0, 1 },
+				} },
+				{ t = 10.68, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.69, markers = {  }, poses = {
+					BathBirdA = { 142.36, 76.83, -143.1, 2.219, 0.2, 0.194, 5, 0, 1 },
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.701, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.77, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.78, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.8, markers = { "Burst BathSplash" }, poses = {
+				} },
+				{ t = 10.81, markers = {  }, poses = {
+					BathBirdA = { -164.94, 66.27, 166.17, 2.169, 0, -0.076, 5, 2, 1 },
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.838, markers = {  }, poses = {
+					BathBirdC = { 15.85, 2.09, -0.59, -0.845, 0.015, 0.855, 0, 0, 1 },
+				} },
+				{ t = 10.86, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.87, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.92, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.94, markers = {  }, poses = {
+					BathBirdA = { -180, 67, -180, 2.169, 0, -0.076, 5, 2, 1 },
+				} },
+				{ t = 10.95, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdC = { 0, 7, 0, -0.845, 0, 0.841, 5, 2, 1 },
+				} },
+				{ t = 11.06, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.1, markers = {  }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.12, markers = {  }, poses = {
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.22, markers = {  }, poses = {
+					BathBirdAHead = { 4.41, -24.93, -1.89, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.4, markers = {  }, poses = {
+					BathBirdB = { 0, -70, 0, -0.42, 0, -0.2, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.52, markers = {  }, poses = {
+					BathBirdCHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.56, markers = {  }, poses = {
+					BathBirdAHead = { 4.41, -24.93, -1.89, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.6, markers = {  }, poses = {
+					BathBirdB = { -59.36, -54.47, -53.95, -0.4, -0.05, -0.2, 5, 2, 1 },
+					BathBirdBHead = { -34, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.62, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.7, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 11.71, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.72, markers = { "Burst BathSplash" }, poses = {
+					BathBirdAHead = { 5.65, -44.86, -2.76, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.79, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 11.8, markers = {  }, poses = {
+					BathBirdBHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.86, markers = {  }, poses = {
+					BathBirdCHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.88, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 11.89, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.97, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 11.98, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12, markers = { "Burst BathSplash" }, poses = {
+				} },
+				{ t = 12.02, markers = {  }, poses = {
+					BathBirdCHead = { 5.22, -39.88, -2.65, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.06, markers = {  }, poses = {
+					BathBirdAHead = { 5.65, -44.86, -2.76, 0, 0, 0, 5, 2, 1 },
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 12.07, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.15, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 12.2, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.22, markers = {  }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.26, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.36, markers = {  }, poses = {
+					BathBirdCHead = { 5.22, -39.88, -2.65, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.52, markers = {  }, poses = {
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.6, markers = {  }, poses = {
+					BathBirdB = { 0, -70, 0, -0.42, 0, -0.2, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.7, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.8, markers = {  }, poses = {
+					BathBirdB = { -59.36, -54.47, -53.95, -0.4, -0.05, -0.2, 5, 2, 1 },
+					BathBirdBHead = { -34, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.82, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.9, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 12.91, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.92, markers = { "Burst BathSplash" }, poses = {
+				} },
+				{ t = 12.99, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					BathBirdBHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.08, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.09, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.17, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.18, markers = {  }, poses = {
+					BathBirdBWingL = { 101.06, 61.9, 151.77, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 101.06, -61.9, -151.77, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.2, markers = { "Burst BathSplash" }, poses = {
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.26, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -38.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.27, markers = {  }, poses = {
+					BathBirdBWingL = { -101.55, 63.19, -8.11, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -101.55, -63.19, 8.11, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.35, markers = {  }, poses = {
+					BathBirdB = { -27.27, -67.73, -12.51, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.36, markers = {  }, poses = {
+					BathBirdCHead = { 26.22, -7.19, 3.53, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.4, markers = { "Burst BathSong" }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.46, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.52, markers = {  }, poses = {
+					BathBirdAHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.56, markers = {  }, poses = {
+					BathBirdCHead = { 20.18, -7.51, 2.75, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.7, markers = {  }, poses = {
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.86, markers = {  }, poses = {
+					BathBirdAHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+					BathBirdCHead = { 26.22, 7.19, -3.53, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.9, markers = {  }, poses = {
+					BathBirdB = { 0, -70, 0, -0.42, -0.02, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.97, markers = {  }, poses = {
+					BathBirdB = { -22.34, -68.52, -20.93, -0.42, -0.05, -0.2, 5, 1, 1 },
+				} },
+				{ t = 14.02, markers = {  }, poses = {
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.06, markers = {  }, poses = {
+					BathBirdCHead = { 20.18, 7.51, -2.75, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.12, markers = {  }, poses = {
+					BathBirdB = { 30.15, -73.92, 29.17, -0.839, 0.61, -0.062, 5, 0, 1 },
+				} },
+				{ t = 14.2, markers = {  }, poses = {
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.27, markers = {  }, poses = {
+					BathBirdB = { -37.06, -80.01, -36.64, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 14.36, markers = {  }, poses = {
+					BathBirdCHead = { 26.22, -7.19, 3.53, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.4, markers = { "Burst BathSong" }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 14.56, markers = {  }, poses = {
+					BathBirdCHead = { 20.18, -7.51, 2.75, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.7, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 26.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.77, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 38.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 14.84, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 14.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 14.85, markers = { "Burst BathShake" }, poses = {
+				} },
+				{ t = 14.86, markers = {  }, poses = {
+					BathBirdCHead = { 26.22, 7.19, -3.53, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.91, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 38.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 14.98, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 14.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 15.05, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 38.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 15.06, markers = {  }, poses = {
+					BathBirdCHead = { 20.18, 7.51, -2.75, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.12, markers = {  }, poses = {
+					BathBirdB = { 26.68, -81.06, 26.4, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 15.2, markers = {  }, poses = {
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.3, markers = {  }, poses = {
+					BathBirdA = { -180, 67, -180, 2.169, 0, -0.076, 5, 2, 1 },
+				} },
+				{ t = 15.37, markers = {  }, poses = {
+					BathBirdA = { -160.22, 65.72, 161.85, 2.169, -0.03, -0.076, 5, 1, 1 },
+				} },
+				{ t = 15.49, markers = {  }, poses = {
+					BathBirdA = { 8.68, 22.76, -3.38, 2.169, 0.24, -0.076, 5, 0, 1 },
+				} },
+				{ t = 15.61, markers = {  }, poses = {
+					BathBirdA = { -15.06, -66.27, -13.83, 2.169, 0, -0.076, 5, 2, 1 },
+				} },
+				{ t = 15.74, markers = {  }, poses = {
+					BathBirdA = { 0, -67, 0, 2.169, 0, -0.076, 5, 2, 1 },
+				} },
+				{ t = 15.8, markers = {  }, poses = {
+					BathBirdC = { 0, 7, 0, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.84, markers = {  }, poses = {
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.9, markers = {  }, poses = {
+					BathBirdA = { 67.82, -41.65, 58.47, 2.169, 0, -0.076, 0, 0, 1 },
+				} },
+				{ t = 15.94, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.048, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.057, markers = {  }, poses = {
+					BathBirdA = { 68.51, -42.44, 59.74, 2.184, 0.021, -0.082, 0, 0, 1 },
+				} },
+				{ t = 16.1, markers = {  }, poses = {
+					BathBirdC = { -36.2, 5.66, 4.13, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.156, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.2, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.214, markers = {  }, poses = {
+					BathBirdA = { 89.79, -39.93, 89.67, 2.197, 0.063, -0.084, 0, 0, 1 },
+				} },
+				{ t = 16.22, markers = {  }, poses = {
+					BathBirdCHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.22, markers = { "Burst BathSipC" }, poses = {
+				} },
+				{ t = 16.263, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.32, markers = {  }, poses = {
+					BathBirdBHead = { 5.22, 39.88, 2.65, 0, 0, 0, 5, 2, 1 },
+					BathBirdCHead = { -28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.371, markers = {  }, poses = {
+					BathBirdA = { 133.28, -19.17, 160.77, 2.194, 0.119, -0.072, 0, 0, 1 },
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.42, markers = {  }, poses = {
+					BathBirdC = { -36.2, 5.66, 4.13, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.479, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.529, markers = {  }, poses = {
+					BathBirdA = { 124.02, -33.15, 140.99, 2.188, 0.202, -0.055, 0, 0, 1 },
+				} },
+				{ t = 16.587, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.66, markers = {  }, poses = {
+					BathBirdBHead = { 5.22, 39.88, 2.65, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.686, markers = {  }, poses = {
+					BathBirdA = { 59.95, -55.67, 54.98, 2.234, 0.337, -0.061, 0, 0, 1 },
+				} },
+				{ t = 16.694, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.75, markers = {  }, poses = {
+					BathBirdC = { 10.07, 6.89, -1.22, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.802, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.82, markers = {  }, poses = {
+					BathBirdBHead = { 4.88, -34.9, -2.45, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.843, markers = {  }, poses = {
+					BathBirdA = { 40.58, -58.13, 36.03, 2.434, 0.571, -0.148, 0, 0, 1 },
+				} },
+				{ t = 16.9, markers = {  }, poses = {
+					BathBirdCHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.91, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					BathBirdA = { 32.07, -59.29, 28.31, 2.952, 0.976, -0.406, 0, 0, 1 },
+				} },
+				{ t = 17.018, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.02, markers = {  }, poses = {
+					BathBirdCHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.126, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.157, markers = {  }, poses = {
+					BathBirdA = { 29.93, -62.69, 27.1, 4.031, 1.614, -0.909, 0, 0, 1 },
+				} },
+				{ t = 17.16, markers = {  }, poses = {
+					BathBirdBHead = { 4.88, -34.9, -2.45, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.2, markers = {  }, poses = {
+					BathBirdC = { 10.07, 6.89, -1.22, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { 28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.233, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.314, markers = {  }, poses = {
+					BathBirdA = { 28.79, -61.79, 25.84, 5.653, 2.486, -1.644, 0, 0, 1 },
+				} },
+				{ t = 17.32, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.341, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.449, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.45, markers = {  }, poses = {
+					BathBirdC = { 0, 7, 0, -0.845, 0, 0.841, 5, 2, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.471, markers = {  }, poses = {
+					BathBirdA = { 27.88, -57.21, 23.98, 7.524, 3.582, -2.6, 0, 0, 1 },
+				} },
+				{ t = 17.557, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.629, markers = {  }, poses = {
+					BathBirdA = { 26.54, -45.5, 19.61, 9.198, 4.879, -3.748, 0, 0, 1 },
+				} },
+				{ t = 17.664, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.772, markers = {  }, poses = {
+					BathBirdAWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.786, markers = {  }, poses = {
+					BathBirdA = { 25.36, -35.68, 15.46, 10.681, 6.663, -5.359, 0, 0, 1 },
+				} },
+				{ t = 17.8, markers = {  }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.88, markers = {  }, poses = {
+					BathBirdAWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.943, markers = {  }, poses = {
+					BathBirdA = { 25, -32.08, 13.91, 12.03, 8.685, -7.204, 0, 0, 1 },
+				} },
+				{ t = 18.08, markers = {  }, poses = {
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.1, markers = { "Hide BathBirdA", "Hide BathBirdAHead", "Hide BathBirdAWingL", "Hide BathBirdAWingR" }, poses = {
+					BathBirdA = { 25.26, -34.69, 15.03, 13, 10.19, -8.58, 5, 2, 1 },
+					BathBirdB = { -79.16, -53.24, -76.55, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { -30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.22, markers = {  }, poses = {
+					BathBirdBHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.22, markers = { "Burst BathSipB" }, poses = {
+				} },
+				{ t = 18.32, markers = {  }, poses = {
+					BathBirdBHead = { -28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.42, markers = {  }, poses = {
+					BathBirdB = { -79.16, -53.24, -76.55, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { -40, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					BathBirdC = { 0, 7, 0, -0.845, 0, 0.841, 5, 2, 1 },
+				} },
+				{ t = 18.57, markers = {  }, poses = {
+					BathBirdC = { -8.06, 6.93, 0.98, -0.845, -0.03, 0.841, 5, 1, 1 },
+				} },
+				{ t = 18.69, markers = {  }, poses = {
+					BathBirdC = { 45.28, 78.7, -44.72, -0.845, 0.24, 0.841, 5, 0, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					BathBirdB = { 51.72, -77.22, 51.02, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.81, markers = {  }, poses = {
+					BathBirdC = { -173.49, 22.87, 177.46, -0.845, 0, 0.841, 5, 2, 1 },
+				} },
+				{ t = 18.9, markers = {  }, poses = {
+					BathBirdBHead = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.94, markers = {  }, poses = {
+					BathBirdC = { -180, 23, -180, -0.845, 0, 0.841, 5, 2, 1 },
+				} },
+				{ t = 19.02, markers = {  }, poses = {
+					BathBirdBHead = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.04, markers = {  }, poses = {
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.1, markers = {  }, poses = {
+					BathBirdC = { 137.68, 17.42, -164.75, -0.845, 0, 0.841, 0, 0, 1 },
+				} },
+				{ t = 19.14, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.2, markers = {  }, poses = {
+					BathBirdB = { 51.72, -77.22, 51.02, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { 28, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.248, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.257, markers = {  }, poses = {
+					BathBirdC = { 143.84, 8.54, -173.8, -0.839, 0.021, 0.858, 0, 0, 1 },
+				} },
+				{ t = 19.356, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.414, markers = {  }, poses = {
+					BathBirdC = { 152.63, -12.05, 173.83, -0.803, 0.059, 0.883, 0, 0, 1 },
+				} },
+				{ t = 19.45, markers = {  }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.463, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.571, markers = {  }, poses = {
+					BathBirdC = { 155.35, -35.39, 165.12, -0.719, 0.107, 0.907, 0, 0, 1 },
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.679, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.729, markers = {  }, poses = {
+					BathBirdC = { 150.19, -47.94, 156.96, -0.596, 0.177, 0.94, 0, 0, 1 },
+				} },
+				{ t = 19.787, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.886, markers = {  }, poses = {
+					BathBirdC = { 152.74, -29.35, 165.83, -0.48, 0.301, 1.025, 0, 0, 1 },
+				} },
+				{ t = 19.894, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.9, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.002, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.02, markers = {  }, poses = {
+					BathBirdBHead = { 5.65, -44.86, -2.76, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.043, markers = {  }, poses = {
+					BathBirdC = { 156.93, 14.48, -173.92, -0.467, 0.537, 1.236, 0, 0, 1 },
+				} },
+				{ t = 20.11, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.2, markers = {  }, poses = {
+					BathBirdC = { 158.08, 33, -167.64, -0.716, 0.973, 1.694, 0, 0, 1 },
+				} },
+				{ t = 20.218, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.326, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.357, markers = {  }, poses = {
+					BathBirdC = { 159.52, 35.83, -167.67, -1.368, 1.713, 2.566, 0, 0, 1 },
+				} },
+				{ t = 20.36, markers = {  }, poses = {
+					BathBirdBHead = { 5.65, -44.86, -2.76, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.433, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.514, markers = {  }, poses = {
+					BathBirdC = { 159.41, 38.01, -166.97, -2.393, 2.753, 3.845, 0, 0, 1 },
+				} },
+				{ t = 20.52, markers = {  }, poses = {
+					BathBirdBHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.541, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.649, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.671, markers = {  }, poses = {
+					BathBirdC = { 158.01, 41.31, -165.07, -3.715, 4.016, 5.339, 0, 0, 1 },
+				} },
+				{ t = 20.757, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.829, markers = {  }, poses = {
+					BathBirdC = { 154.11, 47.55, -160.3, -5.21, 5.377, 6.757, 0, 0, 1 },
+				} },
+				{ t = 20.86, markers = {  }, poses = {
+					BathBirdBHead = { 4.62, 29.92, 2.19, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.864, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.972, markers = {  }, poses = {
+					BathBirdCWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.986, markers = {  }, poses = {
+					BathBirdC = { 150.51, 52.66, -155.79, -7.17, 7.046, 8.176, 0, 0, 1 },
+				} },
+				{ t = 21.02, markers = {  }, poses = {
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.08, markers = {  }, poses = {
+					BathBirdCWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.143, markers = {  }, poses = {
+					BathBirdC = { 149.05, 54.41, -154, -9.367, 8.853, 9.567, 0, 0, 1 },
+				} },
+				{ t = 21.28, markers = {  }, poses = {
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.3, markers = { "Hide BathBirdC", "Hide BathBirdCHead", "Hide BathBirdCWingL", "Hide BathBirdCWingR" }, poses = {
+					BathBirdC = { 150.12, 53.15, -155.31, -11, 10.19, 10.58, 5, 2, 1 },
+				} },
+				{ t = 21.6, markers = {  }, poses = {
+					BathBirdB = { 0, -82, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 21.67, markers = {  }, poses = {
+					BathBirdB = { -45.28, -78.7, -44.72, -1.258, 0.24, 0.077, 5, 1, 1 },
+				} },
+				{ t = 21.79, markers = {  }, poses = {
+					BathBirdB = { 8.01, 2.97, -0.42, -1.258, 0.51, 0.077, 5, 0, 1 },
+				} },
+				{ t = 21.91, markers = {  }, poses = {
+					BathBirdB = { -71.63, 83.68, 71.53, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 22.04, markers = {  }, poses = {
+					BathBirdB = { 0, 88, 0, -1.258, 0.27, 0.077, 5, 2, 1 },
+				} },
+				{ t = 22.14, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.2, markers = {  }, poses = {
+					BathBirdB = { 87.6, 50.12, -86.88, -1.258, 0.27, 0.077, 0, 0, 1 },
+				} },
+				{ t = 22.24, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.348, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.357, markers = {  }, poses = {
+					BathBirdB = { 100.24, 54.09, -102.57, -1.275, 0.291, 0.085, 0, 0, 1 },
+				} },
+				{ t = 22.456, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.514, markers = {  }, poses = {
+					BathBirdB = { 133.54, 52.76, -140.05, -1.3, 0.333, 0.129, 0, 0, 1 },
+				} },
+				{ t = 22.563, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.671, markers = {  }, poses = {
+					BathBirdB = { 154.31, 39.31, -163.05, -1.323, 0.389, 0.231, 0, 0, 1 },
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.779, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.829, markers = {  }, poses = {
+					BathBirdB = { 158.31, 29.25, -169, -1.357, 0.472, 0.382, 0, 0, 1 },
+				} },
+				{ t = 22.887, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.986, markers = {  }, poses = {
+					BathBirdB = { 144.89, 46.7, -152.9, -1.44, 0.607, 0.524, 0, 0, 1 },
+				} },
+				{ t = 22.994, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.102, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.143, markers = {  }, poses = {
+					BathBirdB = { 49.4, 61.27, -45.65, -1.651, 0.841, 0.538, 0, 0, 1 },
+				} },
+				{ t = 23.21, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.3, markers = {  }, poses = {
+					BathBirdB = { 22.85, 45.76, -16.8, -2.109, 1.246, 0.227, 0, 0, 1 },
+				} },
+				{ t = 23.318, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.426, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.457, markers = {  }, poses = {
+					BathBirdB = { 16.36, 38.25, -10.3, -2.942, 1.894, -0.692, 0, 0, 1 },
+				} },
+				{ t = 23.533, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.614, markers = {  }, poses = {
+					BathBirdB = { 15.96, 38, -9.98, -4.142, 2.786, -2.186, 0, 0, 1 },
+				} },
+				{ t = 23.641, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.749, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.771, markers = {  }, poses = {
+					BathBirdB = { 18.86, 42.26, -12.94, -5.617, 3.887, -3.886, 0, 0, 1 },
+				} },
+				{ t = 23.857, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.929, markers = {  }, poses = {
+					BathBirdB = { 30.97, 54.72, -26.11, -7.221, 5.138, -5.241, 0, 0, 1 },
+				} },
+				{ t = 23.964, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.072, markers = {  }, poses = {
+					BathBirdBWingL = { 97, 42.13, 156.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 97, -42.13, -156.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.086, markers = {  }, poses = {
+					BathBirdB = { 48.11, 63.79, -45.01, -9.214, 6.779, -6.111, 0, 0, 1 },
+				} },
+				{ t = 24.18, markers = {  }, poses = {
+					BathBirdBWingL = { -96.92, 41.45, -13.85, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { -96.92, -41.45, 13.85, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.243, markers = {  }, poses = {
+					BathBirdB = { 57.37, 66.42, -55.06, -11.389, 8.604, -6.701, 0, 0, 1 },
+				} },
+				{ t = 24.38, markers = {  }, poses = {
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.4, markers = { "Hide BathBirdB", "Hide BathBirdBHead", "Hide BathBirdBWingL", "Hide BathBirdBWingR" }, poses = {
+					BathBirdB = { 50.46, 64.57, -47.58, -13, 9.96, -7.1, 5, 2, 1 },
+				} },
+				{ t = 28, markers = {  }, poses = {
+					BathBirdA = { -167.36, 38.3, 172.09, 14, 8.69, -3.58, 0, 0, 1 },
+					BathBirdAHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdAWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdB = { -12.71, -26.62, -5.77, -13, 9.46, 4.9, 0, 0, 1 },
+					BathBirdBHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdBWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdC = { -23.6, -60.77, -20.87, -5, 9.69, 12.58, 0, 0, 1 },
+					BathBirdCHead = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingL = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					BathBirdCWingR = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_Pump_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpDuck = { 0, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					PumpDuck = { 2, 6, -2, 0, 0.015, 0, 5, 2, 1 },
+				} },
+				{ t = 1.6, markers = {  }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					PumpDuck = { -2, 10, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.02, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 2, 1 },
+				} },
+				{ t = 2.1, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 0, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 0, 1 },
+				} },
+				{ t = 2.2, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.29, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.38, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.46, markers = { "Burst PumpSplash" }, poses = {
+					PumpHandle = { 0, 0, 4, 0, 0, 0, 5, 1, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 2.47, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.56, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.6, markers = {  }, poses = {
+					PumpDuck = { -6, 10, -5, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 2.65, markers = { "Burst PumpGush" }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.73, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 2.74, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.83, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 2.92, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 3.07, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 2, 1 },
+				} },
+				{ t = 3.12, markers = {  }, poses = {
+					PumpDuck = { 6, 19, 5, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 3.15, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 0, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 0, 1 },
+				} },
+				{ t = 3.25, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.34, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.43, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.51, markers = { "Burst PumpSplash" }, poses = {
+					PumpHandle = { 0, 0, 4, 0, 0, 0, 5, 1, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 3.52, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.61, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.64, markers = {  }, poses = {
+					PumpDuck = { -6, 28, -5, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 3.7, markers = { "Burst PumpGush" }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.78, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 3.79, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.88, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 3.97, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.05, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 4.12, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 2, 1 },
+				} },
+				{ t = 4.16, markers = {  }, poses = {
+					PumpDuck = { 6, 37, 5, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 0, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 0, 1 },
+				} },
+				{ t = 4.3, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.39, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.48, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.56, markers = { "Burst PumpSplash" }, poses = {
+					PumpHandle = { 0, 0, 4, 0, 0, 0, 5, 1, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 4.57, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.66, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.68, markers = {  }, poses = {
+					PumpDuck = { -6, 46, -5, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 4.75, markers = { "Burst PumpGush" }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.83, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 4.84, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 4.93, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.02, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.1, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 5.17, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 2, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					PumpDuck = { 6, 55, 5, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					PumpHandle = { 0, 0, -52, 0, 0, 0, 5, 0, 1 },
+					PumpRod = { 0, 0, 0, 0, -0.3, 0, 5, 0, 1 },
+				} },
+				{ t = 5.35, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.44, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.53, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.61, markers = { "Burst PumpSplash" }, poses = {
+					PumpHandle = { 0, 0, 4, 0, 0, 0, 5, 1, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 5.62, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.71, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.72, markers = {  }, poses = {
+					PumpDuck = { -6, 64, -5, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 5.8, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.88, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 5.89, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 5.98, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 6.07, markers = { "Burst PumpGush" }, poses = {
+				} },
+				{ t = 6.15, markers = { "Burst PumpSplash" }, poses = {
+				} },
+				{ t = 6.24, markers = {  }, poses = {
+					PumpDuck = { 6, 73, 5, 0, 0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 6.76, markers = {  }, poses = {
+					PumpDuck = { -6, 82, -5, 0, -0.05, 0, 5, 2, 1 },
+				} },
+				{ t = 7.9, markers = {  }, poses = {
+					PumpDuck = { -3, 70, 3, 0, 0.02, 0, 5, 2, 1 },
+				} },
+				{ t = 9.2, markers = {  }, poses = {
+					PumpDuck = { 3, 50, -3, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.6, markers = {  }, poses = {
+					PumpDuck = { -2, 30, 2, 0, 0.015, 0, 5, 2, 1 },
+				} },
+				{ t = 12.2, markers = {  }, poses = {
+					PumpDuck = { 2, 12, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					PumpHandle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpRod = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PumpDuck = { 0, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Water_Well_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					WellCrank = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					WellBucket = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					WellCoin = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					WellCrank = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.283, markers = {  }, poses = {
+					WellCrank = { -21.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.349, 0, 0.627, 0, -0.034, 0, 0, 0, 1 },
+				} },
+				{ t = 1.567, markers = {  }, poses = {
+					WellCrank = { -80, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.722, 0, 0.779, 0, -0.13, 0, 0, 0, 1 },
+				} },
+				{ t = 1.85, markers = {  }, poses = {
+					WellCrank = { -168.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -0.963, 0, 0.342, 0, -0.273, 0, 0, 0, 1 },
+				} },
+				{ t = 2.133, markers = {  }, poses = {
+					WellCrank = { -280, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.237, 0, -0.354, 0, -0.454, 0, 0, 0, 1 },
+				} },
+				{ t = 2.417, markers = {  }, poses = {
+					WellCrank = { -406.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.301, 0, -0.782, 0, -0.658, 0, 0, 0, 1 },
+				} },
+				{ t = 2.7, markers = {  }, poses = {
+					WellCrank = { -540, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.398, 0, -0.618, 0, -0.875, 0, 0, 0, 1 },
+				} },
+				{ t = 2.983, markers = {  }, poses = {
+					WellCrank = { -673.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.447, 0, 0.013, 0, -1.092, 0, 0, 0, 1 },
+				} },
+				{ t = 3.267, markers = {  }, poses = {
+					WellCrank = { -800, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.159, 0, 0.635, 0, -1.296, 0, 0, 0, 1 },
+				} },
+				{ t = 3.55, markers = {  }, poses = {
+					WellCrank = { -911.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.067, 0, 0.776, 0, -1.477, 0, 0, 0, 1 },
+				} },
+				{ t = 3.833, markers = {  }, poses = {
+					WellCrank = { -1000, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.588, 0, 0.33, 0, -1.62, 0, 0, 0, 1 },
+				} },
+				{ t = 4.117, markers = {  }, poses = {
+					WellCrank = { -1058.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.381, 0, -0.366, 0, -1.716, 0, 0, 0, 1 },
+				} },
+				{ t = 4.4, markers = {  }, poses = {
+					WellCrank = { -1080, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0, 0, 0, 0, -1.75, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = { "Burst WellDip" }, poses = {
+				} },
+				{ t = 4.9, markers = {  }, poses = {
+					WellBucket = { 3, 0, 5, 0, -1.83, 0, 5, 2, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					WellBucket = { 0, 0, 0, 0, -1.75, 0, 5, 2, 1 },
+				} },
+				{ t = 5.9, markers = {  }, poses = {
+					WellCrank = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0, 0, 0, 0, -1.75, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					WellCrank = { -1080, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0, 0, 0, 0, -1.75, 0, 0, 0, 1 },
+				} },
+				{ t = 6.35, markers = {  }, poses = {
+					WellCrank = { -1058.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.349, 0, 0.627, 0, -1.716, 0, 0, 0, 1 },
+				} },
+				{ t = 6.6, markers = { "Burst WellDrip" }, poses = {
+				} },
+				{ t = 6.7, markers = {  }, poses = {
+					WellCrank = { -1000, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.722, 0, 0.779, 0, -1.62, 0, 0, 0, 1 },
+				} },
+				{ t = 7.05, markers = {  }, poses = {
+					WellCrank = { -911.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -0.963, 0, 0.342, 0, -1.477, 0, 0, 0, 1 },
+				} },
+				{ t = 7.4, markers = {  }, poses = {
+					WellCrank = { -800, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.237, 0, -0.354, 0, -1.296, 0, 0, 0, 1 },
+				} },
+				{ t = 7.6, markers = { "Burst WellDrip" }, poses = {
+				} },
+				{ t = 7.75, markers = {  }, poses = {
+					WellCrank = { -673.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.301, 0, -0.782, 0, -1.092, 0, 0, 0, 1 },
+				} },
+				{ t = 8.1, markers = {  }, poses = {
+					WellCrank = { -540, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.398, 0, -0.618, 0, -0.875, 0, 0, 0, 1 },
+				} },
+				{ t = 8.45, markers = {  }, poses = {
+					WellCrank = { -406.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.447, 0, 0.013, 0, -0.658, 0, 0, 0, 1 },
+				} },
+				{ t = 8.6, markers = { "Burst WellDrip" }, poses = {
+				} },
+				{ t = 8.8, markers = {  }, poses = {
+					WellCrank = { -280, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.159, 0, 0.635, 0, -0.454, 0, 0, 0, 1 },
+				} },
+				{ t = 9.15, markers = {  }, poses = {
+					WellCrank = { -168.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { -1.067, 0, 0.776, 0, -0.273, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					WellCrank = { -80, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0.588, 0, 0.33, 0, -0.13, 0, 0, 0, 1 },
+				} },
+				{ t = 9.8, markers = { "Burst WellDrip" }, poses = {
+				} },
+				{ t = 9.85, markers = {  }, poses = {
+					WellCrank = { -21.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 1.381, 0, -0.366, 0, -0.034, 0, 0, 0, 1 },
+				} },
+				{ t = 10.2, markers = {  }, poses = {
+					WellCrank = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					WellBucket = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.7, markers = {  }, poses = {
+					WellBucket = { 3, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.3, markers = {  }, poses = {
+					WellBucket = { -2, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.9, markers = {  }, poses = {
+					WellBucket = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					WellBucket = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.1, markers = {  }, poses = {
+					WellCoin = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.2, markers = { "Show WellCoin" }, poses = {
+					WellCoin = { 0, 0, 0, -0.6, 1.3, -4.3, 0, 0, 1 },
+				} },
+				{ t = 14.293, markers = {  }, poses = {
+					WellCoin = { -85, 0, 0, -0.557, 1.734, -3.993, 0, 0, 1 },
+				} },
+				{ t = 14.386, markers = {  }, poses = {
+					WellCoin = { -170, 0, 0, -0.514, 2.086, -3.686, 0, 0, 1 },
+				} },
+				{ t = 14.479, markers = {  }, poses = {
+					WellCoin = { 105, 0, 0, -0.471, 2.358, -3.379, 0, 0, 1 },
+				} },
+				{ t = 14.571, markers = {  }, poses = {
+					WellCoin = { 20, 0, 0, -0.429, 2.548, -3.071, 0, 0, 1 },
+				} },
+				{ t = 14.664, markers = {  }, poses = {
+					WellCoin = { -65, 0, 0, -0.386, 2.658, -2.764, 0, 0, 1 },
+				} },
+				{ t = 14.757, markers = {  }, poses = {
+					WellCoin = { -150, 0, 0, -0.343, 2.686, -2.457, 0, 0, 1 },
+				} },
+				{ t = 14.85, markers = {  }, poses = {
+					WellCoin = { 125, 0, 0, -0.3, 2.634, -2.15, 0, 0, 1 },
+				} },
+				{ t = 14.943, markers = {  }, poses = {
+					WellCoin = { 40, 0, 0, -0.257, 2.501, -1.843, 0, 0, 1 },
+				} },
+				{ t = 15.036, markers = {  }, poses = {
+					WellCoin = { -45, 0, 0, -0.214, 2.286, -1.536, 0, 0, 1 },
+				} },
+				{ t = 15.129, markers = {  }, poses = {
+					WellCoin = { -130, 0, 0, -0.171, 1.991, -1.229, 0, 0, 1 },
+				} },
+				{ t = 15.221, markers = {  }, poses = {
+					WellCoin = { 145, 0, 0, -0.129, 1.615, -0.921, 0, 0, 1 },
+				} },
+				{ t = 15.314, markers = {  }, poses = {
+					WellCoin = { 60, 0, 0, -0.086, 1.157, -0.614, 0, 0, 1 },
+				} },
+				{ t = 15.407, markers = {  }, poses = {
+					WellCoin = { -25, 0, 0, -0.043, 0.619, -0.307, 0, 0, 1 },
+				} },
+				{ t = 15.5, markers = { "Hide WellCoin" }, poses = {
+					WellCoin = { -110, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.51, markers = { "Burst WellDip" }, poses = {
+				} },
+				{ t = 15.8, markers = { "Burst WellWish" }, poses = {
+				} },
+				{ t = 16.5, markers = { "Burst WellWish" }, poses = {
+				} },
+				{ t = 20, markers = {  }, poses = {
+					WellCrank = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					WellBucket = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					WellCoin = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Water_RainChain_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					RainChain = { 0, 0, 0.623, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.076, 0, -0.815, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					RainChain = { 1.114, 0, 1.247, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 0.554, 1.913, 0.479, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					RainChain = { 1.036, 0, 1.141, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 1.5, 3.536, 1.492, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					RainChain = { -0.062, 0, 0.366, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 0.594, 4.619, 1.631, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					RainChain = { -0.9, 0, -0.623, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.045, 5, 0.815, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					RainChain = { -0.627, 0, -1.247, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.394, 4.619, -0.479, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					RainChain = { 0.236, 0, -1.141, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -0.022, 3.536, -1.492, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					RainChain = { 0.549, 0, -0.366, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 1.377, 1.913, -1.631, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					RainChain = { 0, 0, 0.623, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 1.076, 0, -0.815, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					RainChain = { -0.549, 0, 1.247, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -0.554, -1.913, 0.479, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					RainChain = { -0.236, 0, 1.141, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.5, -3.536, 1.492, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					RainChain = { 0.627, 0, 0.366, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -0.594, -4.619, 1.631, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					RainChain = { 0.9, 0, -0.623, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 1.045, -5, 0.815, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					RainChain = { 0.062, 0, -1.247, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 1.394, -4.619, -0.479, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					RainChain = { -1.036, 0, -1.141, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { 0.022, -3.536, -1.492, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					RainChain = { -1.114, 0, -0.366, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.377, -1.913, -1.631, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					RainChain = { 0, 0, 0.623, 0, 0, 0, 0, 0, 1 },
+					RainChainLow = { -1.076, 0, -0.815, 0, 0, 0, 0, 0, 1 },
 				} },
 			},
 		},

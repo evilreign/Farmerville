@@ -286,7 +286,6 @@ Catalog.CRATES_BY_ID = cratesById
 -- Finished but not given out: no crate rolls or shows them, and the chances of the rest fill up
 -- the 100%. Take an item out of this list to put it in its crates.
 Catalog.HELD_BACK = {
-	deco_rainbow_koi = true,
 	deco_spirit_tree = true,
 } :: { [string]: boolean }
 
