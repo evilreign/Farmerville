@@ -30,6 +30,16 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	crate_lighting = {
+		height = 4,
+		plain = { CrateBulbs = Color3.fromRGB(255, 214, 130), CrateGlow = Color3.fromRGB(255, 214, 130) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" }, { "CrateBulbs", "CrateLid" } },
+	},
 	crate_path = {
 		height = 3.886,
 		plain = { CrateGlow = Color3.fromRGB(255, 214, 130) },
@@ -40,12 +50,38 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	deco_aurora_beacon = {
+		height = 19.67,
+		plain = { AuroraGlow = Color3.fromRGB(214, 200, 255), AuroraRunes = Color3.fromRGB(110, 240, 220), AuroraSigns = Color3.fromRGB(190, 150, 255), VeilAuroraA = Color3.fromRGB(96, 240, 160), VeilAuroraB = Color3.fromRGB(80, 200, 240), VeilAuroraC = Color3.fromRGB(90, 226, 226), VeilAuroraD = Color3.fromRGB(182, 120, 255) },
+		idle = "Aurora_Beacon_Idle",
+		joints = {
+			{ "AuroraHeart", "HumanoidRootPart", Vector3.new(0, 17.3, 0) },
+			{ "AuroraRingA", "HumanoidRootPart", Vector3.new(0, 17.3, 0) },
+			{ "AuroraRingB", "HumanoidRootPart", Vector3.new(0, 17.3, 0) },
+			{ "AuroraRingC", "HumanoidRootPart", Vector3.new(0, 17.3, 0) },
+			{ "AuroraStones", "HumanoidRootPart", Vector3.new(0, 4.2, 0) },
+			{ "VeilAuroraA", "HumanoidRootPart", Vector3.new(0, 7, 0) },
+			{ "VeilAuroraC", "HumanoidRootPart", Vector3.new(0, 7, 0) },
+		},
+		welds = { { "AuroraGlow", "AuroraHeart" }, { "AuroraSigns", "AuroraStones" }, { "VeilAuroraB", "VeilAuroraA" }, { "VeilAuroraD", "VeilAuroraC" } },
+	},
 	deco_birdhouse = {
 		height = 7.72,
 		idle = "Garden_Birdhouse_Idle",
 		joints = {
 			{ "BirdhouseBird", "HumanoidRootPart", Vector3.new(0, 5.72, -0.94) },
 		},
+	},
+	deco_crystal_lamp = {
+		height = 11.213,
+		plain = { GlassLampCrystal = Color3.fromRGB(255, 196, 110), LampBuds = Color3.fromRGB(255, 214, 130), LampCore = Color3.fromRGB(255, 226, 160), LampGlow = Color3.fromRGB(255, 214, 130) },
+		idle = "Crystal_Lamp_Idle",
+		joints = {
+			{ "GlassLampCrystal", "HumanoidRootPart", Vector3.new(0, 9.45, 0) },
+			{ "LampShards", "HumanoidRootPart", Vector3.new(0, 9.45, 0) },
+			{ "LampHalo", "HumanoidRootPart", Vector3.new(0, 9.45, 0) },
+		},
+		welds = { { "LampCore", "GlassLampCrystal" }, { "LampEdges", "GlassLampCrystal" } },
 	},
 	deco_fire_pit = {
 		height = 2.945,
@@ -160,6 +196,23 @@ return {
 			{ "SpiritD", "HumanoidRootPart", Vector3.new(2.939, 2.8, 3.783) },
 		},
 		welds = { { "SpiritBuds", "SpiritCrown" } },
+	},
+	deco_storm_cage = {
+		height = 14,
+		plain = { StormBig = Color3.fromRGB(232, 238, 255), StormBolt1 = Color3.fromRGB(206, 226, 255), StormBolt2 = Color3.fromRGB(206, 226, 255), StormBolt3 = Color3.fromRGB(206, 226, 255), StormOrbs = Color3.fromRGB(170, 206, 255), StormVeins = Color3.fromRGB(186, 176, 255), StormWindows = Color3.fromRGB(255, 214, 130) },
+		idle = "Storm_Cage_Idle",
+		hides = { "StormVeins", "StormBolt1", "StormBolt2", "StormBolt3", "StormBig", "StormOrbs" },
+		joints = {
+			{ "StormCloud", "HumanoidRootPart", Vector3.new(0, 8.75, 0) },
+			{ "StormSkirt", "HumanoidRootPart", Vector3.new(0, 7.72, 0) },
+			{ "StormNeedle", "HumanoidRootPart", Vector3.new(0, 1.32, -3.3) },
+			{ "StormVane", "HumanoidRootPart", Vector3.new(0, 13.3, 0) },
+			{ "StormLock", "HumanoidRootPart", Vector3.new(-0.92, 5.62, -3.52) },
+			{ "StormRainbow", "HumanoidRootPart", Vector3.new(0, 2.75, 1.05) },
+			{ "StormTreeA", "HumanoidRootPart", Vector3.new(1.75, 2.72, -0.35) },
+			{ "StormTreeB", "HumanoidRootPart", Vector3.new(-1.85, 2.72, 0.3) },
+		},
+		welds = { { "StormVeins", "StormCloud" } },
 	},
 	deco_string_lights = {
 		height = 10,
