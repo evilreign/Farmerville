@@ -108,10 +108,11 @@ local function follow(index: number, rig: BullRig.Rig)
 			drop(index)
 		end
 		local seed, tier = (part :: BasePart):GetAttribute("RideSeed"), (part :: BasePart):GetAttribute("RideTier")
+		local again = (part :: BasePart):GetAttribute("RideAgain") == true -- straight on from their last one
 		if type(seed) ~= "number" or type(tier) ~= "number" or not BullRide.TIERS[tier] then
 			return
 		end
-		local new: Guest = { userId = userId, began = began, show = BullRig.newShow(BullRide.new(seed, tier)), character = nil, mounted = nil, fell = false, nextLook = 0 }
+		local new: Guest = { userId = userId, began = began, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, fell = false, nextLook = 0 }
 		guest = new
 		guests[index] = new
 	end

@@ -1344,8 +1344,10 @@ function PlotService.penAt(player: any, x: number, z: number): any
 	return FenceGraph.enclosureAt(graph, x, z)
 end
 
--- Enclosure info for any fence section in any plot.
-function PlotService.getEnclosure(uid: string)
+-- Enclosure info for any fence section in any plot, the plot's player, and the
+-- key PlotService.penAt gives that pen (nil when the fence isn't closed).
+-- FarmAnimalService adds the space its animals use and answers GetEnclosure.
+function PlotService.getEnclosure(uid: string): (any, any, string?)
 	local state, rec = nil, nil
 	for _, s in plots do
 		if s.records[uid] then
@@ -1380,7 +1382,7 @@ function PlotService.getEnclosure(uid: string)
 		fenceName = lowest.name,
 		supportsRarity = lowest.stats.supportsRarity,
 		noStateChange = true,
-	}
+	}, state.owner, result.key
 end
 
 -- Makes a fence section a gate, or a gate plain fence again. A closed pen always
@@ -1417,18 +1419,6 @@ Net.register("SetGate", function(player, payload)
 	end
 	layoutChanged(state)
 	return { ok = true }
-end)
-
-Net.register("GetEnclosure", function(_player, payload)
-	local uid = Net.check.string(payload.uid)
-	if not uid then
-		return Net.fail("Bad request.")
-	end
-	local result = PlotService.getEnclosure(uid)
-	if not result then
-		return Net.fail("That isn't a fence.")
-	end
-	return result
 end)
 
 Net.register("TeleportHome", function(player)

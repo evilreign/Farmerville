@@ -198,6 +198,13 @@ local function play(e: Entry, clip: string, rate: number)
 		return
 	end
 	local old = if e.current then e.tracks[e.current] else nil
+	-- A clip whose animation hasn't downloaded yet (Length 0) poses nothing:
+	-- switching now would leave the animal in its rest pose until it arrives
+	-- (a duck snapped upright as the noose landed). Keep the old clip going
+	-- and try again next frame; LoadAnimation has already started the download.
+	if t.Length <= 0 and old and old.IsPlaying then
+		return
+	end
 	if old then
 		old:Stop(FADE)
 	end
@@ -214,6 +221,31 @@ local function stopAll(e: Entry)
 		t:Stop(FADE)
 	end
 	e.current = nil
+end
+
+-- Starts downloading an animal's clips ahead of need (a chase's standoff
+-- gives several seconds before Flee, Struggle and Exhausted are wanted).
+function AnimalAnimator.preload(model: Model, clips: { string })
+	local e = entries[model]
+	if not e then
+		return
+	end
+	e.animator = e.animator or findAnimator(model)
+	local anims: { Instance } = {}
+	for _, clip in clips do
+		track(e, clip)
+		local anim = animationFor(e.species, clip)
+		if anim then
+			table.insert(anims, anim)
+		end
+	end
+	if #anims > 0 then
+		task.spawn(function()
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(anims)
+			end)
+		end)
+	end
 end
 
 -- The AnimationTrack an animal uses for `clip` (loaded on demand), e.g. to

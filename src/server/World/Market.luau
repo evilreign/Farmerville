@@ -292,7 +292,6 @@ local folders: { [string]: Instance } = {}
 
 -- Shop id -> imported asset names.
 Market.STALL_ASSETS = { decor = "Stall_Decor", fences = "Stall_Fences", water = "Stall_Water", feed = "Stall_Food", training = "Stall_Training" }
-Market.NPC_ASSETS = { decor = "NPC_Decor", fences = "NPC_Fences", water = "NPC_Water", feed = "NPC_Food", training = "NPC_Training" }
 
 local function templateSize(template: Instance): Vector3
 	if template:IsA("Model") then
@@ -1300,7 +1299,7 @@ local NPC_SPOTS: { [string]: Vector3 } = { training = Vector3.new(0, 0.4, 0.9) }
 -- prompt, so shops open exactly like with the part-built rigs. nil if the
 -- asset was not imported.
 local function assetNPC(k: number, shop: any, parent: Instance, frame: CFrame, floorY: number): Model?
-	local template = Assets.get("NPCs", Market.NPC_ASSETS[shop.id] or "")
+	local template = Assets.get("NPCs", shop.figure)
 	if not template then
 		return nil
 	end

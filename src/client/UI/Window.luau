@@ -2,9 +2,12 @@
 --   Window.open({ title, subtitle, accent, width, height, build = function(win) end, onClose })
 --   Window.open({ name, bare = true, ... })   no header or margins: win.content is
 --     the whole panel, and build adds its own title and close button
+--   Window.open({ stall = { awning, figure }, ... })   a shop: drawn as a market stall
+--     (Stall.luau), with the subtitle as the shopkeeper's words and your coins beside it
 --     win.content  (Frame)   the area to fill
 --     win.maid     (Maid)    cleaned when the window closes
 --     win.group    (string)  viewport group: previews in this window spin while it is open
+--     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
 --   Window.close(), Window.current
 --   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
@@ -13,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Viewport = require(script.Parent.Viewport)
+local Stall = require(script.Parent.Stall)
 local Maid = require(script.Parent.Parent.Maid)
 local Context = require(script.Parent.Parent.Context)
 
@@ -25,6 +29,7 @@ Window.current = nil :: any
 local screenRoot: Frame? = nil -- windows (respects the top bar)
 local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
+local WINDOW_HEIGHT = 0.92 -- of the screen, at most
 
 function Window.init()
 	if screenRoot then
@@ -95,6 +100,16 @@ function Window.closeWhenFar(win: any, position: Vector3)
 	end))
 end
 
+-- How tall a window can be on this screen.
+local function roomFor(): number
+	local root = screenRoot :: Frame
+	local pixels = root.AbsoluteSize.Y
+	if pixels < 1 then
+		pixels = workspace.CurrentCamera.ViewportSize.Y -- not laid out yet
+	end
+	return pixels / C.currentScale * WINDOW_HEIGHT
+end
+
 function Window.isOpen(): boolean
 	return Window.current ~= nil
 end
@@ -121,7 +136,7 @@ function Window.open(def: { [string]: any })
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 18),
-		Size = UDim2.new(0.94, 0, 0.92, 0),
+		Size = UDim2.fromScale(0.94, WINDOW_HEIGHT),
 		ZIndex = 5,
 		shadowStrength = 1.6,
 		shadowOffset = 10,
@@ -138,7 +153,18 @@ function Window.open(def: { [string]: any })
 	local header: Frame? = nil
 	local title: TextLabel? = nil
 	local subtitle: TextLabel? = nil
-	if not def.bare then
+	local maid = Maid.new()
+	local group = "window" .. serial
+	local contentTop, margin = 92, 18
+	local short = def.stall ~= nil and roomFor() < height - 60
+	if def.stall then
+		local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Parent = body })
+		title, subtitle, contentTop = Stall.dress(board, def, group, maid, width, short)
+		header = board
+		margin = 22
+	elseif def.bare then
+		contentTop, margin = 0, 0
+	else
 		-- Header: a soft wash of the shop's accent colour over the frosted panel,
 		-- an accent badge, dark slate title text and a hairline underneath.
 		header = C.frame({
@@ -240,8 +266,8 @@ function Window.open(def: { [string]: any })
 
 	local content = C.frame({
 		Name = "Content",
-		Position = if def.bare then UDim2.new() else UDim2.fromOffset(18, 92),
-		Size = if def.bare then UDim2.fromScale(1, 1) else UDim2.new(1, -36, 1, -108),
+		Position = UDim2.fromOffset(margin, contentTop),
+		Size = UDim2.new(1, -margin * 2, 1, -contentTop - (if def.bare then 0 else 16)),
 		ZIndex = 2,
 		Parent = body,
 	})
@@ -249,14 +275,15 @@ function Window.open(def: { [string]: any })
 	local win = {
 		id = serial,
 		name = def.name or def.title,
-		group = "window" .. serial,
+		group = group,
+		short = short,
 		holder = holder,
 		body = body,
 		content = content,
 		scale = scale,
 		title = title,
 		subtitle = subtitle,
-		maid = Maid.new(),
+		maid = maid,
 		onClose = def.onClose,
 		closed = false,
 		close = nil :: any,
@@ -269,10 +296,10 @@ function Window.open(def: { [string]: any })
 	end
 
 	if header then
-		local close = C.closeButton(header, win.close)
+		local close = C.closeButton(header, win.close, def.stall ~= nil)
 		close.AnchorPoint = Vector2.new(1, 0.5)
-		close.Position = UDim2.new(1, -18, 0.5, 0)
-		close.ZIndex = 4
+		close.Position = if def.stall then UDim2.new(1, -14, 0, 28) else UDim2.new(1, -18, 0.5, 0)
+		close.ZIndex = if def.stall then 5 else 4
 	end
 
 	C.freeMouse(holder)

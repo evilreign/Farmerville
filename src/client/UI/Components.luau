@@ -194,7 +194,9 @@ function C.panel(opts: { [string]: any }): (Frame, Frame)
 		Active = opts.active ~= false,
 		Parent = holder,
 	})
-	if opts.style == "parchment" or opts.style == "card" then
+	if opts.style == "paper" then
+		Theme.paper(body, radius)
+	elseif opts.style == "parchment" or opts.style == "card" then
 		Theme.cardPanel(body, radius)
 		Theme.stroke(body, Colors.line, 1.5, 0)
 	else
@@ -560,7 +562,7 @@ function C.scroll(props: { [string]: any }): ScrollingFrame
 end
 
 ---------------------------------------------------------------------------
--- Tabs: a row of pill buttons. Returns { select(name), buttons }
+-- Tabs: a row of pill buttons, or wooden signs with opts.wood. Returns { select(name), buttons }
 ---------------------------------------------------------------------------
 function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), opts: { [string]: any }?)
 	local o = opts or {}
@@ -572,16 +574,18 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 		Parent = parent,
 	})
 	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local on, off = if o.wood then "woodOn" else "primary", if o.wood then "wood" else "neutral"
 	local api = { buttons = {}, selected = nil :: string? }
 	for i, name in names do
 		local _, b = C.button({
 			Name = "Tab_" .. name,
 			text = name,
-			style = "neutral",
-			textSize = 16,
-			Size = UDim2.fromOffset(o.width or 150, 36),
+			style = off,
+			font = if o.wood then Fonts.western else nil,
+			textSize = if o.wood then 17 else 16,
+			Size = UDim2.fromOffset(o.width or 150, if o.wood then 40 else 36),
 			LayoutOrder = i,
-			radius = 999,
+			radius = if o.wood then nil else 999,
 			Parent = row,
 			onClick = function()
 				api.select(name)
@@ -595,7 +599,7 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 		end
 		api.selected = name
 		for n, b in api.buttons do
-			b.setStyle(if n == name then "primary" else "neutral")
+			b.setStyle(if n == name then on else off)
 		end
 		onSelect(name)
 	end
@@ -603,7 +607,7 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 end
 
 ---------------------------------------------------------------------------
--- Pieces of the upgrade panels
+-- Pieces of the upgrade panels (on paper cards)
 ---------------------------------------------------------------------------
 -- A label on the left and a value on the right. Returns the value label.
 function C.statRow(parent: Instance, label: string, layoutOrder: number): TextLabel
@@ -612,7 +616,7 @@ function C.statRow(parent: Instance, label: string, layoutOrder: number): TextLa
 		Text = label,
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(0.55, 0, 1, 0),
 		TextWrapped = false,
 		Parent = row,
@@ -622,7 +626,7 @@ function C.statRow(parent: Instance, label: string, layoutOrder: number): TextLa
 		Text = "",
 		FontFace = Fonts.number,
 		TextSize = 16,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -636,9 +640,9 @@ end
 function C.sectionTitle(parent: Instance, text: string, layoutOrder: number)
 	C.label({
 		Text = text,
-		FontFace = Fonts.headingHeavy,
+		FontFace = Fonts.western,
 		TextSize = 22,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		Size = UDim2.new(1, 0, 0, 28),
 		LayoutOrder = layoutOrder,
 		Parent = parent,
@@ -655,17 +659,17 @@ function C.pips(parent: Instance, count: number, layoutOrder: number)
 			Name = "Pip" .. i,
 			Size = UDim2.new(1 / count, -4, 0, 10),
 			BackgroundTransparency = 0,
-			BackgroundColor3 = Colors.insetDeep,
+			BackgroundColor3 = Colors.paperInset,
 			LayoutOrder = i,
 			Parent = row,
 		})
 		Theme.corner(pip, 999)
-		Theme.stroke(pip, Colors.line, 1, 0)
+		Theme.stroke(pip, Colors.paperEdge, 1, 0)
 		list[i] = pip
 	end
 	return function(filled: number)
 		for i, pip in list do
-			pip.BackgroundColor3 = if i <= filled then Colors.leaf else Colors.insetDeep
+			pip.BackgroundColor3 = if i <= filled then Colors.leaf else Colors.paperInset
 		end
 	end
 end
@@ -681,16 +685,18 @@ function C.segmented(parent: Instance, values: { number }, onChange: (number) ->
 		LayoutOrder = o.LayoutOrder or 0,
 		Parent = parent,
 	})
-	Theme.list(row, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local gap = if o.wood then 8 else 4 -- wood has a thicker edge
+	Theme.list(row, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local on, off = if o.wood then "woodOn" else "primary", if o.wood then "wood" else "neutral"
 	local api = { value = values[1], buttons = {} }
 	local width = 1 / #values
 	for i, v in values do
 		local _, b = C.button({
 			Name = "Q" .. v,
 			text = (o.prefix or "x") .. tostring(v),
-			style = "neutral",
+			style = off,
 			textSize = 15,
-			Size = UDim2.new(width, -4, 1, 0),
+			Size = UDim2.new(width, -gap, 1, 0),
 			LayoutOrder = i,
 			radius = 999,
 			Parent = row,
@@ -703,12 +709,12 @@ function C.segmented(parent: Instance, values: { number }, onChange: (number) ->
 	function api.set(v: number)
 		api.value = v
 		for value, b in api.buttons do
-			b.setStyle(if value == v then "primary" else "neutral")
+			b.setStyle(if value == v then on else off)
 		end
 		onChange(v)
 	end
 	for value, b in api.buttons do
-		b.setStyle(if value == api.value then "primary" else "neutral")
+		b.setStyle(if value == api.value then on else off)
 	end
 	return api
 end
@@ -745,6 +751,20 @@ function C.glow(parent: Instance, color: Color3, props: { [string]: any }?): Fra
 	end
 	holder.Parent = parent
 	return holder
+end
+
+-- Makes a preview frame a wooden shelf: a wall washed in `color` (the rarity), a
+-- plank for the goods to stand on, and a frame around it.
+function C.shelf(area: Frame, color: Color3)
+	Theme.corner(area, 6)
+	Theme.stroke(area, Theme.shade(color, -0.25), 2, 0)
+	local wall = C.frame({ Name = "Wall", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Colors.white, Parent = area })
+	Theme.corner(wall, 6)
+	Theme.gradient(wall, Theme.tint(color, 0.45), Theme.tint(color, 0.85))
+	local plank = C.frame({ Name = "Shelf", Position = UDim2.fromScale(0, 0.78), Size = UDim2.fromScale(1, 0.22), Parent = area })
+	Theme.woodSign(plank, 0)
+	-- its front edge, in shadow
+	C.frame({ Name = "Front", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 7), BackgroundTransparency = 0.35, BackgroundColor3 = Colors.woodEdge, Parent = plank })
 end
 
 -- A small wooden sign that fits its text, for the HUD.

@@ -26,6 +26,8 @@ ShopWindow.FOOD_SOON_TEXT = "Fresh food for every animal is coming soon!"
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
+local WIDTH, HEIGHT = 1060, 700 -- four cards side by side
+
 local CATEGORY_TITLES = {
 	Fence = "Fences",
 	Water = "Water",
@@ -74,24 +76,24 @@ local function grid(parent: Instance, cell: Vector2, props: { [string]: any }?):
 	return scroll
 end
 
-local function tipStrip(parent: Instance, text: string, accent: Color3, layoutOrder: number?): Frame
+-- The shop's advice, on a dark plaque.
+local function tipStrip(parent: Instance, text: string, layoutOrder: number?): Frame
 	local strip = C.frame({
 		Name = "Tip",
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.tint(accent, 0.9),
+		BackgroundColor3 = Colors.woodEdge,
 		LayoutOrder = layoutOrder or 0,
 		Parent = parent,
 	})
-	Theme.corner(strip, 12)
-	Theme.stroke(strip, Theme.tint(accent, 0.5), 1.5, 0)
+	Theme.corner(strip, 10)
 	Theme.padding(strip, 8, 14, 8, 14)
 	C.label({
 		Text = text,
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.paperTop,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = strip,
@@ -99,29 +101,25 @@ local function tipStrip(parent: Instance, text: string, accent: Color3, layoutOr
 	return strip
 end
 
--- A friendly "coming soon" strip: a tinted card with a stamp pill and a line of text.
-local function comingSoonBanner(parent: Instance, text: string, accent: Color3, layoutOrder: number?): Frame
-	local bg = Theme.tint(accent, 0.8)
+-- A friendly "coming soon" strip: a paper note with a stamp and a line of text.
+local function comingSoonBanner(parent: Instance, text: string, layoutOrder: number?): Frame
 	local strip = C.frame({
 		Name = "ComingSoon",
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 0,
-		BackgroundColor3 = bg,
 		LayoutOrder = layoutOrder or 0,
 		Parent = parent,
 	})
-	Theme.corner(strip, 14)
-	Theme.stroke(strip, accent, 2, 0)
+	Theme.paper(strip, 8)
 	Theme.padding(strip, 12, 16, 12, 16)
 	Theme.list(strip, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	C.pill("COMING SOON", Colors.white, Theme.readableOn(Theme.shade(accent, -0.45), Colors.white), { textSize = 15, stroke = accent, LayoutOrder = 1, Parent = strip })
+	C.pill("COMING SOON", Colors.woodBad, Colors.white, { textSize = 15, LayoutOrder = 1, Parent = strip })
 	C.label({
 		Name = "Text",
 		Text = text,
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 19,
-		TextColor3 = Theme.readableOn(Colors.text, bg),
+		TextColor3 = Colors.woodText,
 		Size = UDim2.new(1, -160, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 2,
@@ -157,10 +155,10 @@ local function sortedItems(category: string): { Catalog.Item }
 end
 
 -- A column: optional tip on top, grid filling the rest.
-local function categoryPage(parent: Instance, win, category: string, accent: Color3, banner: string?): Frame
+local function categoryPage(parent: Instance, win, category: string, banner: string?): Frame
 	local page = C.frame({ Name = "Page_" .. category, Size = UDim2.fromScale(1, 1), Parent = parent })
 	local tip = CATEGORY_TIPS[category]
-	local g = grid(page, ItemCard.SHOP_CARD, {})
+	local g = grid(page, ItemCard.shopCardSize(category), {})
 	if tip or banner then
 		-- the banner (if any) sits above the tip; both auto-size to their text
 		local header = C.frame({
@@ -171,10 +169,10 @@ local function categoryPage(parent: Instance, win, category: string, accent: Col
 		})
 		Theme.list(header, Enum.FillDirection.Vertical, 8)
 		if banner then
-			comingSoonBanner(header, banner, accent, 1)
+			comingSoonBanner(header, banner, 1)
 		end
 		if tip then
-			tipStrip(header, tip, accent, 2)
+			tipStrip(header, tip, 2)
 		end
 		stackBelow(header, g, 8)
 	end
@@ -188,7 +186,7 @@ end
 local function tabbedPages(win, names: { string }, buildPage: (string, Frame) -> ())
 	local content = win.content
 	local pages: { [string]: Frame } = {}
-	local holder = C.frame({ Name = "Pages", Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -48), Parent = content })
+	local holder = C.frame({ Name = "Pages", Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50), Parent = content })
 	local tabs = C.tabs(content, names, function(name)
 		for n, page in pages do
 			page.Visible = n == name
@@ -198,7 +196,7 @@ local function tabbedPages(win, names: { string }, buildPage: (string, Frame) ->
 			pages[name] = page
 			buildPage(name, page)
 		end
-	end, { width = 170 })
+	end, { width = 170, wood = true })
 	tabs.select(names[1])
 	return tabs
 end
@@ -247,31 +245,29 @@ local function formatChance(p: number): string
 	return string.format("%.2f%%", pct)
 end
 
-local CRATE_CARD = Vector2.new(248, 444)
+local CRATE_CARD = Vector2.new(248, 430)
+local CRATE_CARD_SHORT = Vector2.new(248, 351) -- a smaller picture and no description
+
+local function crateCardSize(win): Vector2
+	return if win.short then CRATE_CARD_SHORT else CRATE_CARD
+end
 
 local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent: Instance)
+	local size = crateCardSize(win)
 	local holder, body = C.panel({
 		Name = "Crate_" .. crate.id,
-		Size = UDim2.fromOffset(CRATE_CARD.X, CRATE_CARD.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		Size = UDim2.fromOffset(size.X, size.Y),
+		style = "paper",
+		radius = 10,
 		shadowStrength = 0.8,
 		shadowOffset = 4,
 		LayoutOrder = layoutOrder,
 	})
-	local border = body:FindFirstChildOfClass("UIStroke")
-	if border then
-		border.Color = crate.color
-		border.Thickness = 2.5
-		border.Transparency = 0
-	end
 	Theme.padding(body, 8)
 	Theme.list(body, Enum.FillDirection.Vertical, 5, Enum.HorizontalAlignment.Center)
 
-	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
-	Theme.corner(area, Theme.Radius.medium)
-	Viewport.backdrop(area, crate.color)
-	C.glow(area, crate.color, { Size = UDim2.fromScale(1.1, 1.3), Position = UDim2.fromScale(0.5, 0.6) })
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, if win.short then 96 else 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	C.shelf(area, crate.color)
 	Viewport.create(area, function()
 		return Models.buildCrate(crate.id)
 	end, { group = win.group, ZIndex = 2, pitch = 24, speed = 22 })
@@ -282,9 +278,9 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	C.label({
 		Name = "CrateName",
 		Text = crate.name,
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 17,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, 0, 0, 22),
@@ -296,9 +292,10 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		Text = crate.description,
 		FontFace = Fonts.body,
 		TextSize = 16,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		Visible = not win.short,
 		Size = UDim2.new(1, 0, 0, 40),
 		LayoutOrder = 3,
 		Parent = body,
@@ -306,9 +303,9 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 
 	local oddsBox = C.frame({
 		Name = "Odds",
-		Size = UDim2.new(1, 0, 0, 156),
+		Size = UDim2.new(1, 0, 0, 160),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Colors.inset,
+		BackgroundColor3 = Colors.paperInset,
 		LayoutOrder = 4,
 		Parent = body,
 	})
@@ -319,7 +316,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		Text = "DROP CHANCES",
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 14,
-		TextColor3 = Colors.textFaint,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 0,
 		Parent = oddsBox,
@@ -340,7 +337,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 			Text = odd.rarity,
 			FontFace = Fonts.bodyBold,
 			TextSize = 14,
-			TextColor3 = C.rarityTextColor(odd.rarity, Colors.inset),
+			TextColor3 = C.rarityTextColor(odd.rarity, Colors.paperInset),
 			Position = UDim2.fromOffset(14, 0),
 			Size = UDim2.new(0, 78, 1, 0),
 			TextWrapped = false,
@@ -350,7 +347,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 			Position = UDim2.new(0, 94, 0.5, -3),
 			Size = UDim2.new(1, -150, 0, 6),
 			BackgroundTransparency = 0,
-			BackgroundColor3 = Colors.insetDeep,
+			BackgroundColor3 = Colors.paperTop,
 			Parent = row,
 		})
 		Theme.corner(barBack, 999)
@@ -365,7 +362,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 			Text = formatChance(odd.chance),
 			FontFace = Fonts.number,
 			TextSize = 14,
-			TextColor3 = Colors.text,
+			TextColor3 = Colors.woodText,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 0, 0, 0),
@@ -376,12 +373,12 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	end
 
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 5, Parent = body })
-	local _, priceApi = C.price(crate.price, { textSize = 18, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
+	local _, priceApi = C.price(crate.price, { textSize = 18, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
 	local busy = false
 	local buyButton, buyApi = C.button({
 		Name = "BuyOpen",
 		text = "Buy & Open",
-		style = "primary",
+		style = "woodOn",
 		Size = UDim2.fromOffset(116, 40),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
@@ -392,7 +389,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		local affordable = State.current.coins >= crate.price
 		priceApi.set(crate.price, affordable)
 		if not busy then
-			buyApi.setStyle(if affordable then "primary" else "neutral")
+			buyApi.setStyle(if affordable then "woodOn" else "wood")
 		end
 	end
 	buyButton.Activated:Connect(function()
@@ -415,23 +412,22 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	holder.Parent = parent
 end
 
-local function rotationPage(win, page: Frame, shop: Shops.Shop)
+local function rotationPage(win, page: Frame)
 	local header = C.frame({
 		Name = "RotationHeader",
 		Size = UDim2.new(1, 0, 0, 50),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.tint(shop.accent, 0.9),
+		BackgroundColor3 = Colors.woodEdge,
 		Parent = page,
 	})
-	Theme.corner(header, 12)
-	Theme.stroke(header, Theme.tint(shop.accent, 0.5), 1.5, 0)
+	Theme.corner(header, 10)
 	Theme.padding(header, 0, 14, 0, 14)
 	C.label({
 		Name = "Blurb",
 		Text = "Fresh stock every 30 minutes. Rarer pieces cost more, so grab them while they last!",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.paperTop,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, -230, 1, 0),
 		Parent = header,
@@ -441,29 +437,26 @@ local function rotationPage(win, page: Frame, shop: Shops.Shop)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
 		Size = UDim2.fromOffset(214, 34),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Colors.white,
 		Parent = header,
 	})
-	Theme.corner(timerPill, 999)
-	Theme.stroke(timerPill, shop.accent, 1.5, 0.2)
+	Theme.woodSign(timerPill, 999)
 	local timerText = C.label({
 		Text = "New stock in --:--",
-		FontFace = Fonts.number,
+		FontFace = Fonts.western,
 		TextSize = 15,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromScale(1, 1),
 		Parent = timerPill,
 	})
 
-	local g = grid(page, ItemCard.SHOP_CARD, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
+	local g = grid(page, ItemCard.shopCardSize("Decoration"), { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
 	local empty = C.label({
 		Name = "Empty",
 		Text = "Diana is restocking the shelves...",
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 20,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 120),
 		Size = UDim2.new(1, 0, 0, 30),
@@ -521,20 +514,28 @@ local function rotationPage(win, page: Frame, shop: Shops.Shop)
 	end)
 end
 
+-- What makes a shop's window a market stall (Stall.luau).
+local function stall(shop: Shops.Shop)
+	return { awning = shop.awning, figure = shop.figure }
+end
+
 local function openDecor(shop: Shops.Shop)
 	Window.open({
 		title = shop.title,
 		subtitle = shop.tagline,
 		accent = shop.accent,
+		stall = stall(shop),
+		width = WIDTH,
+		height = HEIGHT,
 		build = function(win)
 			tabbedPages(win, { "Rotating Stock", "Crates", CATEGORY_TITLES.Landscaping }, function(name, page)
 				if name == "Rotating Stock" then
-					rotationPage(win, page, shop)
+					rotationPage(win, page)
 				elseif name == CATEGORY_TITLES.Landscaping then
-					categoryPage(page, win, "Landscaping", shop.accent, nil)
+					categoryPage(page, win, "Landscaping", nil)
 				else
-					local strip = tipStrip(page, "Each crate rolls a rarity, then a random decoration of that rarity from its theme. Odds are shown on every crate.", shop.accent)
-					local g = grid(page, CRATE_CARD, {})
+					local strip = tipStrip(page, "Each crate rolls a rarity, then a random decoration of that rarity from its theme. Odds are shown on every crate.")
+					local g = grid(page, crateCardSize(win), {})
 					stackBelow(strip, g, 8)
 					for i, crate in Catalog.CRATES do
 						crateCard(crate, win, i, g)
@@ -553,6 +554,9 @@ local function openStock(shop: Shops.Shop)
 		title = shop.title,
 		subtitle = shop.tagline,
 		accent = shop.accent,
+		stall = stall(shop),
+		width = WIDTH,
+		height = HEIGHT,
 		build = function(win)
 			-- Food is not on sale yet: never list it, and tell feed-shop visitors it is on the way
 			local categories = {}
@@ -565,9 +569,9 @@ local function openStock(shop: Shops.Shop)
 			if #categories == 0 then
 				local holder = C.frame({ Name = "Empty", Size = UDim2.fromScale(1, 1), Parent = win.content })
 				Theme.padding(holder, 8, 14, 14, 8)
-				comingSoonBanner(holder, banner or "New stock is on its way!", shop.accent)
+				comingSoonBanner(holder, banner or "New stock is on its way!")
 			elseif #categories == 1 then
-				categoryPage(win.content, win, categories[1], shop.accent, banner)
+				categoryPage(win.content, win, categories[1], banner)
 			else
 				local names = {}
 				local byName = {}
@@ -577,7 +581,7 @@ local function openStock(shop: Shops.Shop)
 					byName[n] = cat
 				end
 				tabbedPages(win, names, function(name, page)
-					categoryPage(page, win, byName[name], shop.accent, banner)
+					categoryPage(page, win, byName[name], banner)
 				end)
 			end
 		end,
@@ -592,6 +596,7 @@ local function openComingSoon(shop: Shops.Shop)
 		title = shop.title,
 		subtitle = "Opening soon",
 		accent = shop.accent,
+		stall = stall(shop),
 		width = 720,
 		height = 460,
 		build = function(win)
@@ -600,19 +605,18 @@ local function openComingSoon(shop: Shops.Shop)
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.new(1, -40, 1, -30),
-				style = "card",
+				style = "paper",
 				Parent = win.content,
 			})
 			Theme.padding(card, 24)
 			Theme.list(card, Enum.FillDirection.Vertical, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-			local stampBg = Theme.tint(shop.accent, 0.82)
-			local stamp = C.pill("COMING SOON", stampBg, Theme.readableOn(Theme.shade(shop.accent, -0.3), stampBg), { textSize = 22, stroke = shop.accent, LayoutOrder = 1, Parent = card })
+			local stamp = C.pill("COMING SOON", Colors.woodBad, Colors.white, { textSize = 22, LayoutOrder = 1, Parent = card })
 			stamp.Rotation = -4
 			C.label({
 				Text = shop.tagline,
-				FontFace = Fonts.heading,
+				FontFace = Fonts.western,
 				TextSize = 22,
-				TextColor3 = Colors.text,
+				TextColor3 = Colors.woodText,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
@@ -623,14 +627,14 @@ local function openComingSoon(shop: Shops.Shop)
 				Text = "This stall is being set up. In the meantime, open Upgrade Farm (U) to grow your land and raise a bigger barn, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
-				TextColor3 = Colors.textDim,
+				TextColor3 = Colors.woodTextDim,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				LayoutOrder = 3,
 				Parent = card,
 			})
-			C.button({ text = "Okay!", style = "primary", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
+			C.button({ text = "Okay!", style = "woodOn", Size = UDim2.fromOffset(160, 44), LayoutOrder = 4, Parent = card, onClick = win.close })
 		end,
 	})
 end
