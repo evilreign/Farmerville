@@ -9,7 +9,6 @@
 -- The server has the last word on who gets through (World1Service).
 --   World1.start(player)
 local CollectionService = game:GetService("CollectionService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
+local Chase = require(script.Parent.Chase.Controller)
 local State = require(script.Parent.State)
 local Notifications = require(script.Parent.UI.Notifications)
 local Util = require(script.Parent.Util)
@@ -96,7 +96,7 @@ local function runBarrier(player: Player)
 						local id = barrier:GetAttribute("Zone") :: number
 						local zone = Worlds.zone(1, id)
 						if mustAsk(zone) then
-							if not asked[barrier] and not Window.isOpen() and ProximityPromptService.Enabled then -- not in a chase
+							if not asked[barrier] and not Window.isOpen() and not Chase.isBusy() then
 								asked[barrier] = true
 								WorldUI.askAutoTicket(id, root.Position)
 							end
