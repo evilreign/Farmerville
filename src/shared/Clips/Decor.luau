@@ -8,7 +8,17 @@ return {
 	parents = {
 		CrateBody = "HumanoidRootPart",
 		CrateLid = "CrateBody",
+		AuroraHeart = "HumanoidRootPart",
+		AuroraRingA = "HumanoidRootPart",
+		AuroraRingB = "HumanoidRootPart",
+		AuroraRingC = "HumanoidRootPart",
+		AuroraStones = "HumanoidRootPart",
+		VeilAuroraA = "HumanoidRootPart",
+		VeilAuroraC = "HumanoidRootPart",
 		BirdhouseBird = "HumanoidRootPart",
+		GlassLampCrystal = "HumanoidRootPart",
+		LampShards = "HumanoidRootPart",
+		LampHalo = "HumanoidRootPart",
 		FireKettle = "HumanoidRootPart",
 		FlameFireA = "HumanoidRootPart",
 		FlameFireB = "HumanoidRootPart",
@@ -55,6 +65,14 @@ return {
 		SpiritB = "HumanoidRootPart",
 		SpiritC = "HumanoidRootPart",
 		SpiritD = "HumanoidRootPart",
+		StormCloud = "HumanoidRootPart",
+		StormSkirt = "HumanoidRootPart",
+		StormNeedle = "HumanoidRootPart",
+		StormVane = "HumanoidRootPart",
+		StormLock = "HumanoidRootPart",
+		StormRainbow = "HumanoidRootPart",
+		StormTreeA = "HumanoidRootPart",
+		StormTreeB = "HumanoidRootPart",
 		StringBulbs = "HumanoidRootPart",
 		StringFlags = "HumanoidRootPart",
 		SundialRingA = "HumanoidRootPart",
@@ -4263,6 +4281,1637 @@ return {
 					PaperB = { 6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
 					PaperC = { -1.854, 0, 0, 0, 0, 0, 0, 0, 1 },
 					PaperD = { -6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Storm_Cage_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					StormCloud = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StormVane = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormLock = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormRainbow = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormTreeA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormTreeB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					StormVane = { 0, 6.569, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					StormCloud = { 0, 11.02, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -16.071, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormVane = { 0, 13.139, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.7, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					StormVane = { 0, 19.708, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					StormCloud = { 0, 22.041, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -32.143, 0, 0, 0.072, 0, 0, 0, 1 },
+					StormVane = { 0, 26.277, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.1, markers = {  }, poses = {
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					StormVane = { 0, 32.847, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					StormCloud = { 0, 33.061, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -48.214, 0, 0, 0.079, 0, 0, 0, 1 },
+					StormVane = { 0, 39.416, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					StormVane = { 0, 45.985, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					StormCloud = { 0, 44.082, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -64.286, 0, 0, 0.063, 0, 0, 0, 1 },
+					StormVane = { 0, 52.555, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.1, markers = {  }, poses = {
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					StormVane = { 0, 59.124, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.4, markers = { "Glow StormBolt1" }, poses = {
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					StormCloud = { 0, 55.102, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -80.357, 0, 0, 0.026, 0, 0, 0, 1 },
+					StormVane = { 0, 65.693, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 14, 0, 0, 0, 5, 2, 1 },
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.75, markers = {  }, poses = {
+					StormVane = { 0, 72.263, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					StormCloud = { 0, 66.123, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -96.429, 0, 0, -0.018, 0, 0, 0, 1 },
+					StormVane = { 0, 78.832, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.25, markers = {  }, poses = {
+					StormVane = { 0, 85.401, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					StormCloud = { 0, 77.143, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -112.5, 0, 0, -0.057, 0, 0, 0, 1 },
+					StormVane = { 0, 91.971, 0, 0, 0, 0, 0, 0, 1 },
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					StormVane = { 0, 98.54, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.9, markers = {  }, poses = {
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					StormCloud = { 0, 88.163, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -128.572, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormVane = { 0, 105.11, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 6, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.25, markers = {  }, poses = {
+					StormVane = { 0, 111.679, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					StormCloud = { 0, 99.184, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -144.643, 0, 0, -0.076, 0, 0, 0, 1 },
+					StormVane = { 0, 118.248, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.75, markers = {  }, poses = {
+					StormVane = { 0, 124.818, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.9, markers = {  }, poses = {
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					StormCloud = { 0, 110.204, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -160.715, 0, 0, -0.05, 0, 0, 0, 1 },
+					StormVane = { 0, 131.387, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					StormVane = { 0, 137.956, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.3, markers = {  }, poses = {
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.5, markers = { "Glow StormBolt3" }, poses = {
+					StormCloud = { 0, 121.225, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -176.786, 0, 0, -0.009, 0, 0, 0, 1 },
+					StormVane = { 0, 144.526, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.6, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 22, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.75, markers = {  }, poses = {
+					StormVane = { 0, 151.095, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					StormCloud = { 0, 132.245, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -192.857, 0, 0, 0.035, 0, 0, 0, 1 },
+					StormVane = { 0, 157.664, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.25, markers = {  }, poses = {
+					StormVane = { 0, 164.234, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.3, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					StormCloud = { 0, 143.266, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -208.929, 0, 0, 0.068, 0, 0, 0, 1 },
+					StormVane = { 0, 170.803, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.7, markers = {  }, poses = {
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					StormVane = { 0, 177.372, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					StormCloud = { 0, 154.286, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -225, 0, 0, 0.08, 0, 0, 0, 1 },
+					StormVane = { 0, 183.942, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.25, markers = {  }, poses = {
+					StormVane = { 0, 190.511, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.4, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					StormCloud = { 0, 165.306, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -241.072, 0, 0, 0.068, 0, 0, 0, 1 },
+					StormVane = { 0, 197.08, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.7, markers = {  }, poses = {
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.75, markers = {  }, poses = {
+					StormVane = { 0, 203.65, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					StormCloud = { 0, 176.327, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -257.143, 0, 0, 0.035, 0, 0, 0, 1 },
+					StormVane = { 0, 210.219, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.1, markers = {  }, poses = {
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.2, markers = { "Glow StormVeins" }, poses = {
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					StormVane = { 0, 216.788, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					StormCloud = { 0, 187.347, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -273.215, 0, 0, -0.009, 0, 0, 0, 1 },
+					StormVane = { 0, 223.358, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					StormVane = { 0, 229.927, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					StormCloud = { 0, 198.368, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -289.286, 0, 0, -0.05, 0, 0, 0, 1 },
+					StormVane = { 0, 236.496, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 18, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.1, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.25, markers = {  }, poses = {
+					StormVane = { 0, 243.066, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					StormCloud = { 0, 209.388, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -305.358, 0, 0, -0.076, 0, 0, 0, 1 },
+					StormVane = { 0, 249.635, 0, 0, 0, 0, 0, 0, 1 },
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					StormVane = { 0, 256.204, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					StormCloud = { 0, 220.409, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -321.429, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormVane = { 0, 262.774, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.25, markers = {  }, poses = {
+					StormVane = { 0, 269.343, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					StormCloud = { 0, 231.429, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -337.5, 0, 0, -0.057, 0, 0, 0, 1 },
+					StormVane = { 0, 275.912, 0, 0, 0, 0, 0, 0, 1 },
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.6, markers = { "Glow StormBolt2" }, poses = {
+				} },
+				{ t = 10.75, markers = {  }, poses = {
+					StormVane = { 0, 282.482, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.9, markers = {  }, poses = {
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					StormCloud = { 0, 242.449, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -353.572, 0, 0, -0.018, 0, 0, 0, 1 },
+					StormVane = { 0, 289.051, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					StormVane = { 0, 295.62, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					StormCloud = { 0, 253.47, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -369.643, 0, 0, 0.026, 0, 0, 0, 1 },
+					StormVane = { 0, 302.19, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 12, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.75, markers = {  }, poses = {
+					StormVane = { 0, 308.759, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.9, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					StormCloud = { 0, 264.49, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -385.715, 0, 0, 0.063, 0, 0, 0, 1 },
+					StormVane = { 0, 315.329, 0, 0, 0, 0, 0, 0, 1 },
+					StormLock = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.25, markers = {  }, poses = {
+					StormVane = { 0, 321.898, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.3, markers = {  }, poses = {
+					StormTreeB = { -1.042, 0, -2.037, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.4, markers = {  }, poses = {
+					StormLock = { 0, 0, 3.563, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					StormCloud = { 0, 275.515, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -401.792, 0, 0, 0.084, 0, 0, 0, 1 },
+					StormVane = { 0, 328.474, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.64, markers = {  }, poses = {
+					StormLock = { 0, 0, -3.563, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.75, markers = {  }, poses = {
+					StormVane = { 0, 335.272, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.88, markers = {  }, poses = {
+					StormLock = { 0, 0, 4.238, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					StormCloud = { 0, 287.084, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -418.503, 0, 0, 0.086, 0, 0, 0, 1 },
+					StormVane = { 0, 342.773, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 48, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.12, markers = {  }, poses = {
+					StormLock = { 0, 0, -4.238, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.2, markers = { "Glow StormVeins" }, poses = {
+				} },
+				{ t = 13.25, markers = {  }, poses = {
+					StormVane = { 0, 351.469, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.3, markers = {  }, poses = {
+					StormTreeA = { -1.496, 0, -0.646, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.36, markers = {  }, poses = {
+					StormLock = { 0, 0, 4.913, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					StormCloud = { 0, 300.868, 0, 0, -0.034, 0, 0, 0, 1 },
+					StormSkirt = { 0, -437.799, 0, 0, 0.071, 0, 0, 0, 1 },
+					StormVane = { 0, 361.829, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.6, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 40, 0, 0, 0, 5, 2, 1 },
+					StormLock = { 0, 0, -4.913, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.69, markers = {  }, poses = {
+					StormTreeB = { 1.793, 0, 2.315, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.75, markers = {  }, poses = {
+					StormVane = { 0, 374.292, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.84, markers = {  }, poses = {
+					StormLock = { 0, 0, 5.588, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					StormCloud = { 0, 318.557, 0, 0, 0.032, 0, 0, 0, 1 },
+					StormSkirt = { 0, -461.65, 0, 0, 0.047, 0, 0, 0, 1 },
+					StormVane = { 0, 389.265, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.08, markers = {  }, poses = {
+					StormLock = { 0, 0, -5.588, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.25, markers = {  }, poses = {
+					StormVane = { 0, 407.11, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.32, markers = {  }, poses = {
+					StormLock = { 0, 0, 6.263, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					StormCloud = { 0, 341.573, 0, 0, 0.108, 0, 0, 0, 1 },
+					StormSkirt = { 0, -491.717, 0, 0, 0.027, 0, 0, 0, 1 },
+					StormVane = { 0, 428.139, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.56, markers = {  }, poses = {
+					StormLock = { 0, 0, -6.263, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.61, markers = {  }, poses = {
+					StormTreeA = { 2.671, 0, 7.2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.75, markers = {  }, poses = {
+					StormVane = { 0, 452.61, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.8, markers = { "Glow StormBolt3" }, poses = {
+					StormLock = { 0, 0, 6.938, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.95, markers = {  }, poses = {
+					StormTreeB = { -3.035, 0, -3.808, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					StormCloud = { 0, 370.978, 0, 0, 0.183, 0, 0, 0, 1 },
+					StormSkirt = { 0, -529.236, 0, 0, 0.021, 0, 0, 0, 1 },
+					StormVane = { 0, 480.723, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 84, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.04, markers = {  }, poses = {
+					StormLock = { 0, 0, -6.938, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.25, markers = {  }, poses = {
+					StormVane = { 0, 512.616, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.28, markers = {  }, poses = {
+					StormLock = { 0, 0, 7.613, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					StormCloud = { 0, 407.394, 0, 0, 0.246, 0, 0, 0, 1 },
+					StormSkirt = { 0, -574.936, 0, 0, 0.037, 0, 0, 0, 1 },
+					StormVane = { 0, 548.361, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 76, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.52, markers = {  }, poses = {
+					StormLock = { 0, 0, -7.613, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.71, markers = {  }, poses = {
+					StormTreeA = { -3.857, 0, 0.089, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.75, markers = {  }, poses = {
+					StormVane = { 0, 587.964, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.76, markers = {  }, poses = {
+					StormLock = { 0, 0, 8.288, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 15.99, markers = {  }, poses = {
+					StormTreeB = { 4.138, 0, 6.798, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16, markers = { "Glow StormVeins" }, poses = {
+					StormCloud = { 0, 450.971, 0, 0, 0.289, 0, 0, 0, 1 },
+					StormSkirt = { 0, -628.99, 0, 0, 0.077, 0, 0, 0, 1 },
+					StormVane = { 0, 631.367, 0, 0, 0, 0, 0, 0, 1 },
+					StormLock = { 0, 0, -8.288, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.24, markers = {  }, poses = {
+					StormLock = { 0, 0, 8.963, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.25, markers = {  }, poses = {
+					StormVane = { 0, 678.444, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.48, markers = {  }, poses = {
+					StormLock = { 0, 0, -8.963, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					StormCloud = { 0, 501.365, 0, 0, 0.307, 0, 0, 0, 1 },
+					StormSkirt = { 0, -690.997, 0, 0, 0.134, 0, 0, 0, 1 },
+					StormVane = { 0, 729.008, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.61, markers = {  }, poses = {
+					StormTreeA = { 4.707, 0, 13.532, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.72, markers = {  }, poses = {
+					StormLock = { 0, 0, 9.638, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.75, markers = {  }, poses = {
+					StormVane = { 0, 782.813, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.8, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 118, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.83, markers = {  }, poses = {
+					StormTreeB = { -4.884, 0, -5.453, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 16.96, markers = {  }, poses = {
+					StormLock = { 0, 0, -9.638, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					StormCloud = { 0, 557.772, 0, 0, 0.302, 0, 0, 0, 1 },
+					StormSkirt = { 0, -760.02, 0, 0, 0.196, 0, 0, 0, 1 },
+					StormVane = { 0, 839.556, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 116, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.2, markers = { "Glow StormOrbs" }, poses = {
+					StormNeedle = { 0, 0, 126, 0, 0, 0, 5, 2, 1 },
+					StormLock = { 0, 0, 10.313, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.25, markers = {  }, poses = {
+					StormVane = { 0, 898.884, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.35, markers = {  }, poses = {
+					StormTreeA = { -5.215, 0, 0.511, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.4, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 116, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.44, markers = {  }, poses = {
+					StormLock = { 0, 0, -10.313, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.5, markers = {  }, poses = {
+					StormCloud = { 0, 618.976, 0, 0, 0.276, 0, 0, 0, 1 },
+					StormSkirt = { 0, -834.639, 0, 0, 0.247, 0, 0, 0, 1 },
+					StormVane = { 0, 960.401, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.54, markers = {  }, poses = {
+					StormTreeB = { 5.309, 0, 9.035, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.6, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 126, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.68, markers = {  }, poses = {
+					StormLock = { 0, 0, 10.988, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.75, markers = {  }, poses = {
+					StormVane = { 0, 1023.672, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.8, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 116, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 17.92, markers = {  }, poses = {
+					StormLock = { 0, 0, -10.988, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					StormCloud = { 0, 683.435, 0, 0, 0.228, 0, 0, 0, 1 },
+					StormSkirt = { 0, -913.055, 0, 0, 0.276, 0, 0, 0, 1 },
+					StormVane = { 0, 1088.233, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 126, 0, 0, 0, 5, 2, 1 },
+					StormTreeA = { 5.458, 0, 15.869, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.16, markers = {  }, poses = {
+					StormLock = { 0, 0, 11.663, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.18, markers = {  }, poses = {
+					StormTreeB = { -5.487, 0, -5.988, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.2, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 116, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.25, markers = {  }, poses = {
+					StormVane = { 0, 1153.597, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.4, markers = { "Glow StormBig" }, poses = {
+				} },
+				{ t = 18.45, markers = { "Burst Strike" }, poses = {
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					StormCloud = { 0, 749.36, 0, 0, -0.029, 0, 0, 0, 1 },
+					StormSkirt = { 0, -993.182, 0, 0, 0.274, 0, 0, 0, 1 },
+					StormVane = { 0, 1219.244, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.52, markers = {  }, poses = {
+					StormLock = { -26, 0, 8, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 18.55, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 134, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.61, markers = {  }, poses = {
+					StormTreeA = { -5.403, 0, 0.57, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					StormVane = { 0, 1284.029, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.78, markers = {  }, poses = {
+					StormTreeB = { 5.181, 0, 8.79, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18.8, markers = {  }, poses = {
+					StormLock = { 6, 0, -10, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					StormCloud = { 0, 812.148, 0, 0, -0.316, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1069.649, 0, 0, 0.215, 0, 0, 0, 1 },
+					StormVane = { 0, 1346.056, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.2, markers = {  }, poses = {
+					StormLock = { 0, 0, 8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.22, markers = {  }, poses = {
+					StormTreeA = { 4.116, 0, 11.695, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.25, markers = {  }, poses = {
+					StormVane = { 0, 1403.562, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.43, markers = {  }, poses = {
+					StormTreeB = { -3.46, 0, -4.187, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					StormCloud = { 0, 862.662, 0, 0, -0.262, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1131.797, 0, 0, 0.109, 0, 0, 0, 1 },
+					StormVane = { 0, 1455.09, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.65, markers = { "Glow StormVeins" }, poses = {
+				} },
+				{ t = 19.7, markers = {  }, poses = {
+					StormLock = { 0, 0, -5, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.75, markers = {  }, poses = {
+					StormVane = { 0, 1499.591, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.8, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 60, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 19.9, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 20, markers = {  }, poses = {
+					StormCloud = { 0, 895.966, 0, 0, -0.151, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1173.865, 0, 0, 0, 0, 0, 0, 1 },
+					StormVane = { 0, 1536.494, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20.07, markers = {  }, poses = {
+					StormTreeA = { -1.616, 0, -0.608, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.25, markers = {  }, poses = {
+					StormVane = { 0, 1565.746, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20.3, markers = {  }, poses = {
+					StormLock = { 0, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.4, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 68, 0, 0, 0, 5, 2, 1 },
+					StormTreeB = { 1.094, 0, 0.979, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 20.5, markers = {  }, poses = {
+					StormCloud = { 0, 914.237, 0, 0, -0.05, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1198.395, 0, 0, -0.067, 0, 0, 0, 1 },
+					StormVane = { 0, 1587.817, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20.65, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 90, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 20.75, markers = {  }, poses = {
+					StormVane = { 0, 1603.665, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20.9, markers = {  }, poses = {
+					StormLock = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					StormCloud = { 0, 925.714, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1215, 0, 0, -0.08, 0, 0, 0, 1 },
+					StormVane = { 0, 1614.671, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21.25, markers = {  }, poses = {
+					StormVane = { 0, 1622.549, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21.36, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.4, markers = { "Burst Rainbow" }, poses = {
+				} },
+				{ t = 21.5, markers = {  }, poses = {
+					StormCloud = { 0, 936.734, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1231.071, 0, 0, -0.068, 0, 0, 0, 1 },
+					StormVane = { 0, 1629.197, 0, 0, 0, 0, 0, 0, 1 },
+					StormRainbow = { 0, 0, 180, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.75, markers = {  }, poses = {
+					StormVane = { 0, 1635.766, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21.78, markers = {  }, poses = {
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 21.9, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 176, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					StormCloud = { 0, 947.755, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1247.143, 0, 0, -0.035, 0, 0, 0, 1 },
+					StormVane = { 0, 1642.336, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, -6, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.25, markers = {  }, poses = {
+					StormVane = { 0, 1648.905, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 22.3, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 180, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.5, markers = {  }, poses = {
+					StormCloud = { 0, 958.775, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1263.214, 0, 0, 0.009, 0, 0, 0, 1 },
+					StormVane = { 0, 1655.474, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 22.75, markers = {  }, poses = {
+					StormVane = { 0, 1662.044, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 22.76, markers = {  }, poses = {
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 22.8, markers = {  }, poses = {
+					StormNeedle = { 0, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23, markers = {  }, poses = {
+					StormCloud = { 0, 969.796, 0, 0, 0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1279.285, 0, 0, 0.05, 0, 0, 0, 1 },
+					StormVane = { 0, 1668.613, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 23.18, markers = {  }, poses = {
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 23.25, markers = {  }, poses = {
+					StormVane = { 0, 1675.182, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 23.5, markers = {  }, poses = {
+					StormCloud = { 0, 980.816, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1295.357, 0, 0, 0.076, 0, 0, 0, 1 },
+					StormVane = { 0, 1681.752, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 23.75, markers = {  }, poses = {
+					StormVane = { 0, 1688.321, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					StormCloud = { 0, 991.837, 0, 0, 0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1311.428, 0, 0, 0.078, 0, 0, 0, 1 },
+					StormVane = { 0, 1694.89, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24.16, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.25, markers = {  }, poses = {
+					StormVane = { 0, 1701.46, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24.5, markers = {  }, poses = {
+					StormCloud = { 0, 1002.857, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1327.5, 0, 0, 0.057, 0, 0, 0, 1 },
+					StormVane = { 0, 1708.029, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24.58, markers = {  }, poses = {
+					StormTreeB = { -1, 0, -2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 24.75, markers = {  }, poses = {
+					StormVane = { 0, 1714.599, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 25, markers = {  }, poses = {
+					StormCloud = { 0, 1013.877, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1343.571, 0, 0, 0.018, 0, 0, 0, 1 },
+					StormVane = { 0, 1721.168, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 25.25, markers = {  }, poses = {
+					StormVane = { 0, 1727.737, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 25.5, markers = {  }, poses = {
+					StormCloud = { 0, 1024.898, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1359.643, 0, 0, -0.026, 0, 0, 0, 1 },
+					StormVane = { 0, 1734.307, 0, 0, 0, 0, 0, 0, 1 },
+					StormRainbow = { 0, 0, 180, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 25.56, markers = {  }, poses = {
+					StormTreeA = { -1, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 25.75, markers = {  }, poses = {
+					StormVane = { 0, 1740.876, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 25.98, markers = {  }, poses = {
+					StormTreeB = { 1, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 26, markers = {  }, poses = {
+					StormCloud = { 0, 1035.918, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1375.714, 0, 0, -0.063, 0, 0, 0, 1 },
+					StormVane = { 0, 1747.445, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.25, markers = {  }, poses = {
+					StormVane = { 0, 1754.015, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.4, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 270, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 26.5, markers = {  }, poses = {
+					StormCloud = { 0, 1046.939, 0, 0, -0.097, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1391.786, 0, 0, -0.079, 0, 0, 0, 1 },
+					StormVane = { 0, 1760.584, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.75, markers = {  }, poses = {
+					StormVane = { 0, 1767.153, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.96, markers = {  }, poses = {
+					StormTreeA = { 1, 0, 2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 27, markers = {  }, poses = {
+					StormCloud = { 0, 1057.959, 0, 0, -0.078, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1407.857, 0, 0, -0.072, 0, 0, 0, 1 },
+					StormVane = { 0, 1773.723, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 27.2, markers = {  }, poses = {
+					StormRainbow = { 0, 0, 360, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 27.25, markers = {  }, poses = {
+					StormVane = { 0, 1780.292, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 27.5, markers = {  }, poses = {
+					StormCloud = { 0, 1068.98, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1423.929, 0, 0, -0.043, 0, 0, 0, 1 },
+					StormVane = { 0, 1786.861, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 27.75, markers = {  }, poses = {
+					StormVane = { 0, 1793.431, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 28, markers = {  }, poses = {
+					StormCloud = { 0, 1080, 0, 0, 0, 0, 0, 0, 1 },
+					StormSkirt = { 0, -1440, 0, 0, 0, 0, 0, 0, 1 },
+					StormVane = { 0, 1800, 0, 0, 0, 0, 0, 0, 1 },
+					StormNeedle = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormLock = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormRainbow = { 0, 0, 360, 0, 0, 0, 5, 2, 1 },
+					StormTreeA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					StormTreeB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Crystal_Lamp_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, 0, 0, 0, 0.114, 0, 0, 0, 1 },
+					LampHalo = { 12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LampShards = { 0, -11.066, 0, 0, 0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 13.139, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -22.131, 0, 0, 0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LampShards = { 0, -33.197, 0, 0, 0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 26.277, 0, 0, 0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -44.262, 0, 0, -0.037, 0, 0, 0, 1 },
+					LampHalo = { 11.087, 0, 4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					LampShards = { 0, -55.328, 0, 0, -0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 39.416, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -66.393, 0, 0, -0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					LampShards = { 0, -77.459, 0, 0, -0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 52.554, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -88.525, 0, 0, -0.114, 0, 0, 0, 1 },
+					LampHalo = { 8.485, 0, 8.485, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					LampShards = { 0, -99.59, 0, 0, -0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 65.693, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -110.656, 0, 0, -0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 2.75, markers = {  }, poses = {
+					LampShards = { 0, -121.721, 0, 0, -0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 78.831, 0, 0, -0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -132.787, 0, 0, 0.037, 0, 0, 0, 1 },
+					LampHalo = { 4.592, 0, 11.087, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.25, markers = {  }, poses = {
+					LampShards = { 0, -143.852, 0, 0, 0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 91.97, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -154.918, 0, 0, 0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					LampShards = { 0, -165.984, 0, 0, 0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 105.109, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -177.049, 0, 0, 0.114, 0, 0, 0, 1 },
+					LampHalo = { 0, 0, 12, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.25, markers = {  }, poses = {
+					LampShards = { 0, -188.115, 0, 0, 0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 118.247, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -199.18, 0, 0, 0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 4.75, markers = {  }, poses = {
+					LampShards = { 0, -210.246, 0, 0, 0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 131.386, 0, 0, 0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -221.311, 0, 0, -0.037, 0, 0, 0, 1 },
+					LampHalo = { -4.592, 0, 11.087, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					LampShards = { 0, -232.377, 0, 0, -0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 144.524, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -243.443, 0, 0, -0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 5.75, markers = {  }, poses = {
+					LampShards = { 0, -254.508, 0, 0, -0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 157.663, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -265.574, 0, 0, -0.114, 0, 0, 0, 1 },
+					LampHalo = { -8.485, 0, 8.485, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.25, markers = {  }, poses = {
+					LampShards = { 0, -276.639, 0, 0, -0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 170.801, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -287.705, 0, 0, -0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					LampShards = { 0, -298.77, 0, 0, -0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 183.94, 0, 0, -0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -309.836, 0, 0, 0.037, 0, 0, 0, 1 },
+					LampHalo = { -11.087, 0, 4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.25, markers = {  }, poses = {
+					LampShards = { 0, -320.902, 0, 0, 0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 197.173, 0, 0, -0.112, 0, 0, 0, 1 },
+					LampShards = { 0, -332.035, 0, 0, 0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 7.75, markers = {  }, poses = {
+					LampShards = { 0, -345.451, 0, 0, 0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 220.615, 0, 0, 0.037, 0, 0, 0, 1 },
+					LampShards = { 0, -365.612, 0, 0, 0.114, 0, 0, 0, 1 },
+					LampHalo = { -12, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					LampShards = { 0, -395.598, 0, 0, 0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 276.861, 0, 0, 0.206, 0, 0, 0, 1 },
+					LampShards = { 0, -436.167, 0, 0, 0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					LampShards = { 0, -485.577, 0, 0, 0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = { "Burst Shine" }, poses = {
+					GlassLampCrystal = { 0, 362.629, 0, 0, 0.28, 0, 0, 0, 1 },
+					LampShards = { 0, -540, 0, 0, -0.037, 0, 0, 0, 1 },
+					LampHalo = { -11.087, 0, -4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.25, markers = {  }, poses = {
+					LampShards = { 0, -594.983, 0, 0, -0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 451.239, 0, 0, 0.218, 0, 0, 0, 1 },
+					LampShards = { 0, -647.992, 0, 0, -0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					LampShards = { 0, -697.235, 0, 0, -0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 522.235, 0, 0, 0.069, 0, 0, 0, 1 },
+					LampShards = { 0, -741.257, 0, 0, -0.114, 0, 0, 0, 1 },
+					LampHalo = { -8.485, 0, -8.485, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.25, markers = {  }, poses = {
+					LampShards = { 0, -779.079, 0, 0, -0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 566.61, 0, 0, -0.086, 0, 0, 0, 1 },
+					LampShards = { 0, -810.281, 0, 0, -0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 10.75, markers = {  }, poses = {
+					LampShards = { 0, -835.045, 0, 0, -0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 588.358, 0, 0, -0.158, 0, 0, 0, 1 },
+					LampShards = { 0, -854.133, 0, 0, 0.037, 0, 0, 0, 1 },
+					LampHalo = { -4.592, 0, -11.087, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					LampShards = { 0, -868.824, 0, 0, 0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 601.753, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -880.794, 0, 0, 0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 11.75, markers = {  }, poses = {
+					LampShards = { 0, -891.885, 0, 0, 0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 614.891, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -902.951, 0, 0, 0.114, 0, 0, 0, 1 },
+					LampHalo = { 0, 0, -12, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.25, markers = {  }, poses = {
+					LampShards = { 0, -914.016, 0, 0, 0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 628.03, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -925.082, 0, 0, 0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 12.75, markers = {  }, poses = {
+					LampShards = { 0, -936.148, 0, 0, 0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 641.169, 0, 0, 0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -947.213, 0, 0, -0.037, 0, 0, 0, 1 },
+					LampHalo = { 4.592, 0, -11.087, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.25, markers = {  }, poses = {
+					LampShards = { 0, -958.279, 0, 0, -0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 654.307, 0, 0, 0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -969.344, 0, 0, -0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 13.75, markers = {  }, poses = {
+					LampShards = { 0, -980.41, 0, 0, -0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 667.446, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -991.475, 0, 0, -0.114, 0, 0, 0, 1 },
+					LampHalo = { 8.485, 0, -8.485, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.25, markers = {  }, poses = {
+					LampShards = { 0, -1002.541, 0, 0, -0.091, 0, 0, 0, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 680.584, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -1013.607, 0, 0, -0.054, 0, 0, 0, 1 },
+				} },
+				{ t = 14.75, markers = {  }, poses = {
+					LampShards = { 0, -1024.672, 0, 0, -0.009, 0, 0, 0, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 693.723, 0, 0, -0.16, 0, 0, 0, 1 },
+					LampShards = { 0, -1035.738, 0, 0, 0.037, 0, 0, 0, 1 },
+					LampHalo = { 11.087, 0, -4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.25, markers = {  }, poses = {
+					LampShards = { 0, -1046.803, 0, 0, 0.078, 0, 0, 0, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 706.861, 0, 0, -0.113, 0, 0, 0, 1 },
+					LampShards = { 0, -1057.869, 0, 0, 0.107, 0, 0, 0, 1 },
+				} },
+				{ t = 15.75, markers = {  }, poses = {
+					LampShards = { 0, -1068.934, 0, 0, 0.12, 0, 0, 0, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					GlassLampCrystal = { 0, 720, 0, 0, 0, 0, 0, 0, 1 },
+					LampShards = { 0, -1080, 0, 0, 0.114, 0, 0, 0, 1 },
+					LampHalo = { 12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Aurora_Beacon_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					AuroraHeart = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingA = { 24, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, 0, 0, 0, 0.176, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 8.571, 0, 0, 0.048, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 8.675, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -10.843, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 17.143, 0, 0, 0.091, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 17.349, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -21.687, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -5.217, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 25.714, 0, 0, 0.125, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 26.024, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -32.53, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					AuroraHeart = { 0, 34.286, 0, 0, 0.145, 0, 0, 0, 1 },
+					AuroraRingA = { 20.785, 0, 12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 34.699, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -43.373, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -10.435, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 11.429, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -12.414, 0, 0, 0.031, 0, 0, 0, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 42.857, 0, 0, 0.15, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 43.373, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -54.217, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 51.429, 0, 0, 0.139, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 52.048, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -65.06, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -15.652, 0, 0, 0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 60, 0, 0, 0.113, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 60.723, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -75.904, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					AuroraHeart = { 0, 68.571, 0, 0, 0.075, 0, 0, 0, 1 },
+					AuroraRingA = { 12, 0, 20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 69.398, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -86.747, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -20.87, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 22.857, 0, 0, 0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -24.828, 0, 0, -0.122, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 77.143, 0, 0, 0.029, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 78.072, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -97.59, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 85.714, 0, 0, -0.02, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 86.747, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -108.434, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -26.087, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 2.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 94.286, 0, 0, -0.066, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 95.422, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -119.277, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					AuroraHeart = { 0, 102.857, 0, 0, -0.106, 0, 0, 0, 1 },
+					AuroraRingA = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 104.096, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -130.12, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -31.304, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 34.286, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -37.241, 0, 0, -0.243, 0, 0, 0, 1 },
+				} },
+				{ t = 3.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 111.429, 0, 0, -0.135, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 112.771, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -140.964, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 120, 0, 0, -0.149, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 121.446, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -151.807, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -36.522, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 128.571, 0, 0, -0.147, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 130.12, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -162.651, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					AuroraHeart = { 0, 137.143, 0, 0, -0.13, 0, 0, 0, 1 },
+					AuroraRingA = { -12, 0, 20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 138.795, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -173.494, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -41.739, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 45.714, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -49.655, 0, 0, -0.298, 0, 0, 0, 1 },
+				} },
+				{ t = 4.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 145.714, 0, 0, -0.099, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 147.47, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -184.337, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 154.286, 0, 0, -0.057, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 156.145, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -195.181, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -46.957, 0, 0, -0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 4.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 162.857, 0, 0, -0.01, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 164.819, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -206.024, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					AuroraHeart = { 0, 171.429, 0, 0, 0.039, 0, 0, 0, 1 },
+					AuroraRingA = { -20.785, 0, 12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 173.494, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -216.867, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -52.174, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 57.143, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -62.069, 0, 0, -0.274, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 180, 0, 0, 0.083, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 182.169, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -227.711, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 188.571, 0, 0, 0.119, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 190.843, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -238.554, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -57.391, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 5.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 197.143, 0, 0, 0.142, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 199.518, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -249.398, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					AuroraHeart = { 0, 205.714, 0, 0, 0.15, 0, 0, 0, 1 },
+					AuroraRingA = { -24, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 208.193, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -260.241, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -62.609, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 68.571, 0, 0, -0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -74.483, 0, 0, -0.176, 0, 0, 0, 1 },
+				} },
+				{ t = 6.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 214.286, 0, 0, 0.142, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 216.867, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -271.084, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 222.857, 0, 0, 0.119, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 225.542, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -281.928, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -67.826, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 231.429, 0, 0, 0.083, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 234.217, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -292.771, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					AuroraHeart = { 0, 240, 0, 0, 0.039, 0, 0, 0, 1 },
+					AuroraRingA = { -20.785, 0, -12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 242.892, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -303.614, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -73.043, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 80, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -86.897, 0, 0, -0.031, 0, 0, 0, 1 },
+				} },
+				{ t = 7.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 248.571, 0, 0, -0.01, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 251.566, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -314.458, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 257.143, 0, 0, -0.057, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 260.241, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -325.301, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -78.261, 0, 0, 0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 7.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 265.714, 0, 0, -0.099, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 268.916, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -336.145, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					AuroraHeart = { 0, 274.286, 0, 0, -0.13, 0, 0, 0, 1 },
+					AuroraRingA = { -12, 0, -20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 277.59, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -346.988, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -83.478, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 91.429, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -99.31, 0, 0, 0.122, 0, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 282.857, 0, 0, -0.147, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 286.265, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -357.831, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 291.429, 0, 0, -0.149, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 294.94, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -368.675, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -88.696, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 300, 0, 0, -0.135, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 303.614, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -379.518, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					AuroraHeart = { 0, 308.571, 0, 0, -0.106, 0, 0, 0, 1 },
+					AuroraRingA = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 312.289, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -390.361, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -93.913, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 102.857, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -111.724, 0, 0, 0.243, 0, 0, 0, 1 },
+				} },
+				{ t = 9.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 317.143, 0, 0, -0.066, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 320.964, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -401.205, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 325.714, 0, 0, -0.02, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 329.639, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -412.048, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -99.13, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 334.286, 0, 0, 0.029, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 338.313, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -422.892, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					AuroraHeart = { 0, 342.857, 0, 0, 0.075, 0, 0, 0, 1 },
+					AuroraRingA = { 12, 0, -20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 346.988, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -433.735, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -104.348, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 114.286, 0, 0, 0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -124.138, 0, 0, 0.298, 0, 0, 0, 1 },
+				} },
+				{ t = 10.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 351.429, 0, 0, 0.113, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 355.663, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -444.578, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 360, 0, 0, 0.139, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 364.337, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -455.422, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -109.565, 0, 0, -0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 10.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 368.571, 0, 0, 0.15, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 373.012, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -466.265, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					AuroraHeart = { 0, 377.143, 0, 0, 0.145, 0, 0, 0, 1 },
+					AuroraRingA = { 20.785, 0, -12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 381.687, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -477.108, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -114.783, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 126.284, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -136.964, 0, 0, 0.274, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 385.714, 0, 0, 0.125, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 390.361, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -487.952, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 394.286, 0, 0, 0.091, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 399.036, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -498.795, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -120, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 11.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 402.857, 0, 0, 0.048, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 407.898, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -509.873, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					AuroraHeart = { 0, 411.429, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingA = { 24, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 417.838, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -522.297, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -125.217, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 141.338, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -152.004, 0, 0, 0.176, 0, 0, 0, 1 },
+				} },
+				{ t = 12.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 420.302, 0, 0, -0.048, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 429.88, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -537.35, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 430.907, 0, 0, -0.091, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 444.943, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -556.179, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -130.798, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 12.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 444.858, 0, 0, -0.116, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 463.793, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -579.742, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					AuroraHeart = { 0, 463.54, 0, 0, -0.111, 0, 0, 0, 1 },
+					AuroraRingA = { 20.785, 0, 12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 487.009, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -608.761, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -138.379, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 161.338, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -170.624, 0, 0, 0.031, 0, 0, 0, 1 },
+				} },
+				{ t = 13.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 488.016, 0, 0, -0.078, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 514.948, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -643.685, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 518.957, 0, 0, -0.018, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 547.732, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -684.665, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -149.422, 0, 0, 0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 13.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 556.588, 0, 0, 0.062, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 585.239, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -731.549, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					AuroraHeart = { 0, 600.682, 0, 0, 0.154, 0, 0, 0, 1 },
+					AuroraRingA = { 12, 0, 20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 627.112, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -783.889, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -164.466, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 186.284, 0, 0, -0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -192.826, 0, 0, -0.122, 0, 0, 0, 1 },
+				} },
+				{ t = 14.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 650.572, 0, 0, 0.249, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 672.772, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -840.965, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 705.193, 0, 0, 0.336, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 721.452, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -901.816, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -182.972, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 14.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 763.159, 0, 0, 0.408, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 772.235, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -965.294, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15, markers = { "Burst Flare" }, poses = {
+					AuroraHeart = { 0, 822.857, 0, 0, 0.456, 0, 0, 0, 1 },
+					AuroraRingA = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 824.096, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1030.12, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -203.478, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 214.286, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -217.241, 0, 0, -0.243, 0, 0, 0, 1 },
+				} },
+				{ t = 15.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 882.555, 0, 0, 0.479, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 875.957, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1094.947, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 940.522, 0, 0, 0.475, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 926.74, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1158.425, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -224.142, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 15.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 995.142, 0, 0, 0.446, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 975.421, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1219.276, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16, markers = {  }, poses = {
+					AuroraHeart = { 0, 1045.032, 0, 0, 0.392, 0, 0, 0, 1 },
+					AuroraRingA = { -12, 0, 20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1021.081, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1276.352, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -243.646, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 242.288, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -241.657, 0, 0, -0.298, 0, 0, 0, 1 },
+				} },
+				{ t = 16.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1089.126, 0, 0, 0.319, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1062.954, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1328.692, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1126.758, 0, 0, 0.232, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1100.461, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1375.576, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -261.006, 0, 0, -0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 16.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1157.698, 0, 0, 0.14, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1133.245, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1416.556, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					AuroraHeart = { 0, 1182.175, 0, 0, 0.049, 0, 0, 0, 1 },
+					AuroraRingA = { -20.785, 0, 12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1161.184, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1451.48, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -275.565, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 267.233, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -263.859, 0, 0, -0.274, 0, 0, 0, 1 },
+				} },
+				{ t = 17.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1200.857, 0, 0, -0.032, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1184.399, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1480.499, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1214.807, 0, 0, -0.096, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1203.25, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1504.062, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -287.093, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 17.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1225.412, 0, 0, -0.136, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1218.313, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1522.891, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					AuroraHeart = { 0, 1234.286, 0, 0, -0.15, 0, 0, 0, 1 },
+					AuroraRingA = { -24, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1230.355, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1537.943, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -295.82, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 287.233, 0, 0, 0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -282.479, 0, 0, -0.176, 0, 0, 0, 1 },
+				} },
+				{ t = 18.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1242.857, 0, 0, -0.142, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1240.295, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1550.368, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1251.429, 0, 0, -0.119, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1249.157, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1561.446, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -302.403, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 18.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1260, 0, 0, -0.083, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1257.831, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1572.289, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					AuroraHeart = { 0, 1268.571, 0, 0, -0.039, 0, 0, 0, 1 },
+					AuroraRingA = { -20.785, 0, -12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1266.506, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1583.133, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -307.826, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 302.288, 0, 0, 0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -297.519, 0, 0, -0.031, 0, 0, 0, 1 },
+				} },
+				{ t = 19.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1277.143, 0, 0, 0.01, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1275.181, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1593.976, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1285.714, 0, 0, 0.057, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1283.855, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1604.819, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -313.043, 0, 0, 0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 19.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1294.286, 0, 0, 0.099, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1292.53, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1615.663, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20, markers = {  }, poses = {
+					AuroraHeart = { 0, 1302.857, 0, 0, 0.13, 0, 0, 0, 1 },
+					AuroraRingA = { -12, 0, -20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1301.205, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1626.506, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -318.261, 0, 0, 0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 314.286, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -310.345, 0, 0, 0.122, 0, 0, 0, 1 },
+				} },
+				{ t = 20.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1311.429, 0, 0, 0.147, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1309.88, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1637.349, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 20.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1320, 0, 0, 0.149, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1318.554, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1648.193, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -323.478, 0, 0, 0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 20.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1328.571, 0, 0, 0.135, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1327.229, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1659.036, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21, markers = {  }, poses = {
+					AuroraHeart = { 0, 1337.143, 0, 0, 0.106, 0, 0, 0, 1 },
+					AuroraRingA = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1335.904, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1669.88, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -328.696, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 325.714, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -322.759, 0, 0, 0.243, 0, 0, 0, 1 },
+				} },
+				{ t = 21.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1345.714, 0, 0, 0.066, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1344.578, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1680.723, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 21.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1354.286, 0, 0, 0.02, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1353.253, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1691.566, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -333.913, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 21.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1362.857, 0, 0, -0.029, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1361.928, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1702.41, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 22, markers = {  }, poses = {
+					AuroraHeart = { 0, 1371.429, 0, 0, -0.075, 0, 0, 0, 1 },
+					AuroraRingA = { 12, 0, -20.785, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1370.602, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1713.253, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -339.13, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 337.143, 0, 0, -0.3, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -335.172, 0, 0, 0.298, 0, 0, 0, 1 },
+				} },
+				{ t = 22.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1380, 0, 0, -0.113, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1379.277, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1724.096, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 22.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1388.571, 0, 0, -0.139, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1387.952, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1734.94, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -344.348, 0, 0, -0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 22.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1397.143, 0, 0, -0.15, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1396.627, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1745.783, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 23, markers = {  }, poses = {
+					AuroraHeart = { 0, 1405.714, 0, 0, -0.145, 0, 0, 0, 1 },
+					AuroraRingA = { 20.785, 0, -12, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1405.301, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1756.627, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -349.565, 0, 0, -0.173, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 348.571, 0, 0, -0.212, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -347.586, 0, 0, 0.274, 0, 0, 0, 1 },
+				} },
+				{ t = 23.25, markers = {  }, poses = {
+					AuroraHeart = { 0, 1414.286, 0, 0, -0.125, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1413.976, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1767.47, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 23.5, markers = {  }, poses = {
+					AuroraHeart = { 0, 1422.857, 0, 0, -0.091, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1422.651, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1778.313, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -354.783, 0, 0, -0.1, 0, 0, 0, 1 },
+				} },
+				{ t = 23.75, markers = {  }, poses = {
+					AuroraHeart = { 0, 1431.429, 0, 0, -0.048, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1431.325, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1789.157, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24, markers = {  }, poses = {
+					AuroraHeart = { 0, 1440, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingA = { 24, 0, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingB = { 0, 1440, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraRingC = { 0, -1800, 0, 0, 0, 0, 0, 0, 1 },
+					AuroraStones = { 0, -360, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraA = { 0, 360, 0, 0, 0, 0, 0, 0, 1 },
+					VeilAuroraC = { 0, -360, 0, 0, 0.176, 0, 0, 0, 1 },
 				} },
 			},
 		},
