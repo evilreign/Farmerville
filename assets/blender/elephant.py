@@ -30,7 +30,7 @@ from bpy_extras.mesh_utils import mesh_linked_uv_islands
 from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zone6_common import (BODY, OUT_ANIMALS, OUT_PREV, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, capsule_player, chain_w, const_w,  # noqa: E402
+from zone6_common import (BODY, EYE, OUT_ANIMALS, OUT_PREV, SIDES, TAU, Part, Rx, Ry, Rz, _len, camera, capsule_player, chain_w, const_w,  # noqa: E402
 	main, mix, noise3, pulse, render, render_setup, rgb, rot_x, sd_ellipsoid, sd_polyline, sd_roundcone, seg_t, smoothstep, spline)
 from zone9_common import Zone9Animal  # noqa: E402
 
@@ -201,15 +201,15 @@ class Elephant(Zone9Animal):
 		"Flee": dict(duty=0.5, exc=4.5, lift=0.95, flex=44, phase={"BL": 0.0, "FL": 0.18, "BR": 0.5, "FR": 0.68}),
 	}
 	VOXEL = 0.055
-	TRIS = 5750
+	TRIS = 5160
 	MAX_TRIS = 6500
-	TEX_RES = 752
+	TEX_RES = 724
 	LO, HI = (-3.7, -5.7, -0.1), (3.7, 7.9, 10.0)
 	SIZE = ((4.6, 6.5), (10.5, 12.5), (8.8, 9.45))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.74, -0.74, 0.3, 1.05
-	EYE = dict(r=0.138, sink=0.5, origin=from_head(0.05, 3.98, 7.52), aim=(0.93, 0.37, 0.0), gaze=(0.88, 0.47, 0.02))
+	EYE = dict(r=0.2, sink=0.46, origin=from_head(0.05, 3.98, 7.52), aim=(0.93, 0.37, 0.0), gaze=(0.88, 0.47, 0.02))
 	NECK = dict(at=(0, 2.7, 7.6), axis=(0, 0.97, 0.25), reach=2.6)
-	LID = dict(Zone9Animal.LID, angry=27, open=42, close=44, low_close=16)
+	LID = dict(Zone9Animal.LID, angry=20, open=42, close=48, low=-46, low_close=14)
 	SNOUT_Y, SNOUT_MAX = 5.8, 0.3
 	START_AIR = 0
 	HEAD_LOOK = (0, 0.1, -0.7, 5.6)
@@ -470,6 +470,7 @@ class Elephant(Zone9Animal):
 		bm.verts.ensure_lookup_table()
 		slim = lambda v: v.co.y < -4.8 and v.co.z < 5.9 and abs(v.co.x) < 0.45  # the thin tail is fine as it is
 		skin_faces = lambda: [f for f in bm.faces if self.kind[f.verts[0].index] == BODY and not any(slim(v) for v in f.verts)]
+		self.refine_sockets(bm)
 		skin = skin_faces()
 
 		def bad():
@@ -505,6 +506,25 @@ class Elephant(Zone9Animal):
 		bm.free()
 		ob.data.shade_smooth()
 		return ob
+
+	def refine_sockets(self, bm):
+		"""Finer skin round the eyes: the chase close-up shows one eye at a third of the screen."""
+		near = [f for f in bm.faces if self.kind[f.verts[0].index] == BODY
+			and any(_len((np.array(f.calc_center_median()) - e["c"])[None])[0] < 0.5 for e in self.eyes.values())]
+		n = len(bm.verts)
+		edges = list({e for f in near for e in f.edges if e.calc_length() > 0.13})
+		bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1)
+		bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3 and any(v.index >= n or v.index < 0 for v in f.verts)])
+		bm.verts.index_update()
+		bm.verts.ensure_lookup_table()
+		new = bm.verts[n:]
+		P = np.array([v.co[:] for v in new])
+		for _ in range(3):
+			P = P - self.sdf(P)[:, None] * self.outward(P)
+		for v, q in zip(new, P):
+			v.co = q
+		self.kind = np.append(self.kind, np.full(len(new), BODY))
+		self.side = np.append(self.side, np.full(len(new), ""))
 
 	def unwrap(self, ob):
 		"""Like the shared unwrap, but part by part: in one go the curled trunk, tusks and ears fold over each other
@@ -610,20 +630,26 @@ class Elephant(Zone9Animal):
 		return {"head": 1.45, "trunk": 1.35, "tusk": 1.2, "ear": 1.05, "leg": 1.05, "torso": 0.95}.get(region, 1.0)
 
 	# -- skin --
-	# crack: the colour down in the wrinkles; dust: earth on the skin; bare: unpigmented pink; back: dust-pale top line.
+	# lid: flat and clear of both the eye and the skin round it, so the squint reads. crack: the colour down in the wrinkles; dust: earth on the skin; bare: unpigmented pink; back: dust-pale top line.
 	SKINS = {
 		"Grey": dict(skin=rgb(152, 133, 115), back=rgb(174, 155, 135), crack=rgb(72, 63, 58), bare=rgb(186, 146, 132), dust=rgb(160, 138, 112), amount=0.25,
-			nail=rgb(196, 182, 160), tuft=rgb(44, 38, 36), tusk=rgb(240, 228, 198), iris=rgb(112, 70, 36)),
+			nail=rgb(196, 182, 160), tuft=rgb(44, 38, 36), tusk=rgb(240, 228, 198), iris=rgb(158, 94, 38), lid=rgb(196, 168, 144)),
 		"Brown": dict(skin=rgb(124, 96, 74), back=rgb(150, 118, 90), crack=rgb(62, 43, 32), bare=rgb(176, 126, 104), dust=rgb(176, 138, 98), amount=0.85,
-			nail=rgb(190, 164, 130), tuft=rgb(48, 34, 28), tusk=rgb(236, 220, 184), iris=rgb(96, 58, 30)),
+			nail=rgb(190, 164, 130), tuft=rgb(48, 34, 28), tusk=rgb(236, 220, 184), iris=rgb(156, 90, 36), lid=rgb(186, 148, 114)),
 		"White": dict(skin=rgb(214, 193, 182), back=rgb(228, 212, 198), crack=rgb(152, 116, 106), bare=rgb(226, 164, 152), dust=rgb(222, 200, 176), amount=0.3,
-			nail=rgb(236, 222, 202), tuft=rgb(176, 140, 112), tusk=rgb(246, 236, 210), iris=rgb(150, 124, 92)),
+			nail=rgb(236, 222, 202), tuft=rgb(176, 140, 112), tusk=rgb(246, 236, 210), iris=rgb(166, 106, 48), lid=rgb(180, 126, 110)),
 		"Red": dict(skin=rgb(128, 108, 98), back=rgb(164, 94, 64), crack=rgb(84, 42, 28), bare=rgb(182, 122, 100), dust=rgb(163, 88, 57), amount=1.0,
-			nail=rgb(186, 142, 110), tuft=rgb(60, 36, 28), tusk=rgb(236, 214, 176), iris=rgb(104, 60, 30)),
+			nail=rgb(186, 142, 110), tuft=rgb(60, 36, 28), tusk=rgb(236, 214, 176), iris=rgb(158, 92, 36), lid=rgb(208, 156, 126)),
 	}
 
 	def eye_look(self, variant):
-		return dict(iris=self.SKINS[variant]["iris"], pupil=30, ring=66, lid=0.86)
+		return dict(iris=self.SKINS[variant]["iris"], pupil=25, ring=62, lid=1.0)
+
+	def paint_all(self, raster, variant):
+		M, K = raster[2:4]
+		k = K[M]
+		self.on_lid = k[k != EYE] != BODY  # paint() gives the lids their own colour
+		return super().paint_all(raster, variant)
 
 	def skin_height(self, P, reg):
 		"""Relief of the skin: 0 on the smooth, about -1 down in a fold. reg: the regions as masks."""
@@ -669,12 +695,14 @@ class Elephant(Zone9Animal):
 		m = reg["head"] | m
 		for e in self.eyes.values():
 			d = (P[m] - e["c"]) / HEAD_SCALE
-			u, v = d @ e["s"], d @ e["u"]
+			u, v = d @ e["s"] / 1.35, d @ e["u"] / 1.35
 			f = np.zeros(m.sum())
 			for i, (wide, high, deep) in enumerate(((0.3, 0.22, 1.0), (0.42, 0.31, 0.7), (0.6, 0.4, 0.5), (0.34, -0.2, 0.9), (0.5, -0.29, 0.65), (0.62, -0.4, 0.5), (0.7, -0.54, 0.35))):
 				arc = high * (1 - (u / wide) ** 2) + 0.05 * u * e["sx"] + 0.16 * wob[m] * (i % 3 > 0)  # a bag of skin above, more below
 				f = np.maximum(f, deep * dip(v - arc, 0.024) * smoothstep(1.15, 0.7, np.abs(u) / wide))
-			h[m] -= f * (_len(d) < 0.8)
+			r = _len(d)
+			h[m] *= smoothstep(0.3, 0.5, r)  # smooth, calm skin next to the lids
+			h[m] -= 0.8 * f * smoothstep(1.08, 0.95, r)
 		# Ears: raised veins, slack ripples near the rim.
 		for sx in (-1, 1):
 			m = reg["ear"] & (np.sign(x) == sx)
@@ -771,7 +799,18 @@ class Elephant(Zone9Animal):
 					col = mix(col, C["crack"], 0.7 * near * smoothstep(1.35, 1.05, r) * (nz > -0.6))
 					col = mix(col, C["nail"] * (0.84 + 0.2 * smoothstep(-0.6, 0.8, v))[:, None], near * smoothstep(1.02, 0.86, r) * (nz > -0.6))
 		shade = (0.97 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.1 * smoothstep(0.0, -0.8, nz)) * (1 - 0.42 * occ)
-		return col * shade[:, None]
+		col = col * shade[:, None]
+		# The lids: one clean tone, a touch deeper towards the brow.
+		q = P[self.on_lid]
+		if len(q):
+			col[self.on_lid] = C["lid"]
+			for e in self.eyes.values():
+				lon = np.degrees(np.arctan2((q - e["c"]) @ e["u"], (q - e["c"]) @ e["f"]))
+				mine = np.sign(q[:, 0]) == e["sx"]
+				edge = np.where(lon > 0, lon - self.LID["open"], self.LID["low"] - lon)
+				i = np.nonzero(self.on_lid)[0][mine]
+				col[i] *= ((1 - 0.15 * smoothstep(30, 100, edge)) * (1 - 0.5 * smoothstep(9, 5, edge)))[mine][:, None]
+		return col
 
 	@contextmanager
 	def no_ears(self):
@@ -832,9 +871,10 @@ class Elephant(Zone9Animal):
 			sway = s(1)
 			b["Hips"] = (Ry(0.9 * sway), v(0.05 * sway, 0, -0.02))
 			b["Spine"] = (Rx(0.5 * br), v(0, 0, 0.02 * br))
-			b["Chest"] = (Rx(0.4 * br), v(0, 0, 0.02 * br))
-			b["Neck"] = (Rz(3 * s(1, -0.05)) @ Rx(-1 + 1.0 * s(2, 0.1)), None)
-			b["Head"] = (Rz(4 * s(1, -0.1)) @ Ry(-2 * s(1, 0.05)) @ Rx(1.2 * s(2, 0.2)), None)
+			b["Chest"] = (Rx(0.4 * br), v(0, 0, -0.07 + 0.02 * br))  # low enough that the forelegs never stretch and lift the soles
+			look = lambda ph: s(1, ph) * (0.6 - 0.4 * s(1, ph))  # hardly any turn at first: the squint plays then, and both eyes must show
+			b["Neck"] = (Rz(3 * look(-0.05)) @ Rx(-1 + 1.0 * s(2, 0.1)), None)
+			b["Head"] = (Rz(4 * look(-0.1)) @ Ry(-2 * s(1, 0.05)) @ Rx(1.2 * s(2, 0.2)), None)
 			ears(4 + 8 * s(2, 0.0), tip=7 * s(2, -0.14))
 			trunk(Ry(6 * s(1, -0.1)) @ Rx(2 * s(2)), Ry(8 * s(1, -0.2)) @ Rx(3 * s(2, -0.1)), Ry(10 * s(1, -0.3)) @ Rx(-4 + 5 * s(2, -0.2)), Ry(9 * s(1, -0.4)) @ Rx(8 + 14 * s(2, -0.3)))
 			tail(Ry(6 * s(2, 0.1)), Ry(9 * s(2, -0.02)), Ry(13 * s(2, -0.14)))

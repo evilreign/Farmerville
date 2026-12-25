@@ -161,6 +161,10 @@ The lioness has her own body without a mane, and shares the lion's rig, clips, s
 `Cow_Bull` and `Pig_Hog`. Her noose is her own (`Animals.VARIANT_NECKS`). The giraffe has two extra
 neck bones, `Neck2` and `Neck3`.
 
+The lion, the lioness and the cheetah have one bone more in each leg (`cat_legs.py`): `LegF*_Shoulder`, the
+shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright hind foot. Import their files again if
+you had older ones: the bones changed.
+
 ### See them move
 
 Press **Play**, then in the Command Bar:

@@ -636,6 +636,7 @@ class Animal:
 	SOLE = 0.3  # radius round a foot's ground point that the checks watch
 	EYE = dict(r=0.1, sink=0.35, origin=(0.05, 0, 0), aim=(1, 0.5, 0.2), gaze=(0.8, 0.6, 0.1))  # right eye: marched out of the head
 	LID = dict(open=38, low=-50, close=34, low_close=20, angry=20)  # degrees
+	EYE_SEGS, LID_SEGS, EYE_UV = 12, 8, (3.0, 1.8)  # how fine the balls and lids are, and their texture detail (ball, lid)
 	NECK = dict(at=(0, 0, 0), axis=(0, 1, 0), reach=2.0)  # where the noose sits
 	SNOUT_Y = None  # vertices in front of this (rest pose) must reach the ground in Graze
 	SNOUT_MAX = 0.5  # ... at least this low
@@ -745,8 +746,9 @@ class Animal:
 		def ball(a, b):
 			th, ph = math.radians(3 + 102 * a), TAU * b
 			return c + r * (math.cos(th) * f + math.sin(th) * (math.cos(ph) * s + math.sin(ph) * u))
-		grid(ball, 5, 12, EYE, wrap=True)
-		F.append([12 - 1 - j for j in range(12)])  # the small cap in front
+		n = self.EYE_SEGS
+		grid(ball, 5, n, EYE, wrap=True)
+		F.append([n - 1 - j for j in range(n)])  # the small cap in front
 		A = np.array([V[k] for k in F[-1]])
 		if np.cross(A[1] - A[0], A[2] - A[1]) @ f < 0:
 			F[-1] = F[-1][::-1]
@@ -760,7 +762,7 @@ class Animal:
 					lon, q = edge + (back - edge) * (a * (n + 1) - 1) / n, R
 				lon = math.radians(lon)
 				return c + q * (math.cos(lat) * (math.cos(lon) * f + math.sin(lon) * u) + math.sin(lat) * s)
-			grid(pt, n + 1, 8, kind)
+			grid(pt, n + 1, self.LID_SEGS, kind)
 		lid(self.LID["open"], 165, r * 1.13, LID_UP, 5)
 		lid(self.LID["low"], -165, r * 1.08, LID_LOW, 4)
 		return V, F, K
@@ -814,7 +816,7 @@ class Animal:
 		uv = me.uv_layers.active.data
 		for poly in me.polygons:
 			k = self.kind[poly.vertices[0]]
-			s = 3.0 if k == EYE else 1.8 if k != BODY else self.uv_scale(np.array(poly.center[:]))
+			s = self.EYE_UV[0] if k == EYE else self.EYE_UV[1] if k != BODY else self.uv_scale(np.array(poly.center[:]))
 			if s != 1:
 				for li in poly.loop_indices:
 					uv[li].uv = uv[li].uv * s

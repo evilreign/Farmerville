@@ -177,15 +177,15 @@ class Giraffe(Zone9Animal):
 		"Flee": dict(duty=0.33, exc=3.4, lift=1.05, flex=82, phase={"BL": 0.0, "BR": 0.08, "FL": 0.44, "FR": 0.54}),
 	}
 	VOXEL = 0.03
-	TRIS = 5200
+	TRIS = 4640
 	MAX_TRIS = 6500
 	TEX_RES = 800
 	LO, HI = (-1.4, -3.75, -0.08), (1.4, 5.1, 12.0)
 	SIZE = ((1.5, 2.0), (7.0, 8.4), (11.4, 11.8))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.24, -0.2, 0.3, 0.42
-	EYE = dict(r=0.084, sink=0.8, origin=tuple(head_at(0.05, 0.37, 0.12)), aim=(0.93, 0.32, 0.12), gaze=(0.86, 0.5, 0.0))
+	EYE = dict(r=0.092, sink=0.8, origin=tuple(head_at(0.05, 0.37, 0.12)), aim=(0.93, 0.32, 0.12), gaze=(0.86, 0.5, 0.0))
 	NECK = dict(at=(0, 2.68, 9.4), axis=(0, 0.39, 0.92), reach=1.2)
-	LID = dict(Zone9Animal.LID, open=42, close=42, low=-44, low_close=16, angry=26)
+	LID = dict(Zone9Animal.LID, open=52, close=58, low=-50, low_close=14, angry=22)  # wide and round at rest; a hard slant in the squint
 	HEAD_LOOK = (0, 0.25, -0.1, 2.5)
 	SNOUT_Y, SNOUT_MAX = 4.2, 0.25
 	START_AIR = 0
@@ -378,7 +378,7 @@ class Giraffe(Zone9Animal):
 		o, n = self.LID["open"], 11
 		for i in range(n):
 			a = -62 + 124 * i / (n - 1)
-			tip = at(a * 1.1, o - 4, 1.46 - 0.12 * abs(a) / 62)
+			tip = at(a * 1.1, o + 14, 1.46 - 0.12 * abs(a) / 62)  # curling up, clear of the strip of eye left in the squint
 			tri = [at(a - 3.5, o + 2, 1.16), at(a + 3.5, o + 2, 1.16), tip]
 			for turn in (1, -1):  # seen from both sides
 				b = len(V)
@@ -393,16 +393,17 @@ class Giraffe(Zone9Animal):
 
 	# -- coat --
 	# line: width of the pale lines between the patches; cell: patch size; rag: how ragged their edges are; patch / heart: rim and
-	# centre colours; vary: how much the patches differ; tint: warms the face, ears and horns (the patch colour if left out).
+	# centre colours; vary: how much the patches differ; tint: warms the face, ears and horns (the patch colour if left out);
+	# lid: the eyelids, plain and well apart from both the dark eye and the face, so the squint shows.
 	COATS = {
 		"Golden": dict(base=rgb(232, 206, 158), patch=rgb(186, 122, 62), heart=rgb(150, 88, 42), line=0.13, cell=1.0, rag=0.16, vary=0.16, belly=rgb(240, 224, 192),
-			muzzle=rgb(208, 172, 136), mane=rgb(134, 78, 42), dark=rgb(52, 36, 31), hoof=rgb(84, 66, 54), iris=rgb(74, 44, 26)),
+			lid=rgb(188, 126, 80), muzzle=rgb(208, 172, 136), mane=rgb(134, 78, 42), dark=rgb(52, 36, 31), hoof=rgb(84, 66, 54), iris=rgb(124, 74, 36)),
 		"Reticulated": dict(base=rgb(243, 233, 214), patch=rgb(136, 66, 38), heart=rgb(108, 47, 28), tint=rgb(154, 94, 56), line=0.062, cell=1.1, rag=0.035, vary=0.12, belly=rgb(245, 238, 224),
-			muzzle=rgb(206, 174, 146), mane=rgb(122, 60, 36), dark=rgb(46, 32, 30), hoof=rgb(66, 53, 48), iris=rgb(66, 38, 24)),
+			lid=rgb(204, 146, 106), muzzle=rgb(206, 174, 146), mane=rgb(122, 60, 36), dark=rgb(46, 32, 30), hoof=rgb(66, 53, 48), iris=rgb(118, 68, 34)),
 		"White": dict(base=rgb(242, 233, 215), patch=rgb(222, 199, 165), heart=rgb(212, 185, 148), line=0.12, cell=1.0, rag=0.14, vary=0.06, belly=rgb(248, 241, 228),
-			muzzle=rgb(226, 202, 188), mane=rgb(206, 184, 154), dark=rgb(134, 112, 94), hoof=rgb(158, 142, 128), iris=rgb(74, 58, 48)),
+			lid=rgb(212, 162, 134), muzzle=rgb(226, 202, 188), mane=rgb(206, 184, 154), dark=rgb(134, 112, 94), hoof=rgb(158, 142, 128), iris=rgb(118, 84, 58)),
 		"Dark": dict(base=rgb(206, 166, 108), patch=rgb(74, 45, 34), heart=rgb(46, 29, 25), tint=rgb(126, 78, 46), line=0.115, cell=0.94, rag=0.24, vary=0.14, belly=rgb(220, 188, 138),
-			muzzle=rgb(150, 116, 86), mane=rgb(62, 39, 31), dark=rgb(34, 25, 24), hoof=rgb(50, 41, 38), iris=rgb(64, 38, 22)),
+			lid=rgb(224, 182, 128), muzzle=rgb(150, 116, 86), mane=rgb(62, 39, 31), dark=rgb(34, 25, 24), hoof=rgb(50, 41, 38), iris=rgb(128, 76, 34)),
 	}
 
 	def patches(self, P, region, C):
@@ -530,8 +531,6 @@ class Giraffe(Zone9Animal):
 			face = is_head * ~self.on_lid
 			col = mix(col, mix(C["base"], C["belly"], 0.6), 0.5 * smoothstep(2.1, 1.5, d) * face)
 			col = mix(col, C["dark"], 0.92 * smoothstep(1.42, 1.16, d) * face)
-			lash = self.on_lid * smoothstep(1.135, 1.155, d) * (d < 2)
-			col = np.where((self.on_lid & (d < 2))[:, None], mix(flat(mix(C["base"], tint, 0.7)), C["dark"] * 0.5, lash), col)
 		# Hooves, darker at the ground, with the pale hair ending in a soft line above them.
 		hoof = is_leg * smoothstep(0.37, 0.33, z + 0.02 * strands)
 		col = mix(col, C["hoof"] * (0.75 + 0.45 * smoothstep(0.0, 0.33, z) + 0.06 * np.sin(z * 90))[:, None], hoof)
@@ -547,11 +546,20 @@ class Giraffe(Zone9Animal):
 		# Light from above, hair and creases.
 		light = 0.96 + 0.07 * smoothstep(-0.2, 0.9, nz) - 0.12 * smoothstep(0.0, -0.8, nz)
 		hair = np.where(np.isin(region, ["mane", "tail"]), 0.24, np.where(region == "muzzle", 0.05, 0.1)) * (1 - 0.8 * hoof)
-		return col * (light * (1 + hair * strands) * (1 - 0.5 * crease * ~self.on_lid))[:, None]
+		col = col * (light * (1 + hair * strands) * (1 - 0.5 * crease))[:, None]
+		# Eyelids: one flat colour with a crisp dark lash line along the edge; the lashes are dark too.
+		for eye in self.eyes.values():
+			q = P - eye["c"]
+			d = _len(q) / eye["r"]
+			lon = np.degrees(np.arctan2(q @ eye["u"], q @ eye["f"]))
+			edge = np.where(lon > 0, lon - self.LID["open"], self.LID["low"] - lon)
+			lash = np.maximum(smoothstep(1.135, 1.155, d), smoothstep(10, 8, edge))
+			col = np.where((self.on_lid & (d < 2))[:, None], mix(flat(C["lid"]), C["dark"] * 0.4, lash), col)
+		return col
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(iris=C["iris"], pupil=36, ring=66, lid=0.62, ball=C["iris"] * 0.45)
+		return dict(iris=C["iris"], pupil=34, ring=66, lid=1.0, ball=C["iris"] * 0.45)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -575,8 +583,9 @@ class Giraffe(Zone9Animal):
 			o = lambda n, ph=0.0: s(n, ph) - math.sin(TAU * ph)
 			b["Spine"] = (Rx(0.5 * s(2)), v(0, 0, 0.015 * s(2)))
 			b["Chest"] = (Rx(0.4 * s(2)), None)
-			neck(Rz(2 * s(1)) @ Rx(0.8 * s(1)), Rz(4 * o(1, -0.05)) @ Rx(0.8 * s(1)), Rz(5 * o(1, -0.1)) @ Rx(0.8 * o(1, -0.1)))
-			b["Head"] = (Rz(7 * o(1, -0.14)) @ Rx(1.5 * o(2, 0.1)), None)
+			# Only small turns: the squint plays over this clip and the eyes have to stay in view.
+			neck(Rz(1.5 * s(1)) @ Rx(0.8 * s(1)), Rz(2 * o(1, -0.05)) @ Rx(0.8 * s(1)), Rz(2 * o(1, -0.1)) @ Rx(0.8 * o(1, -0.1)))
+			b["Head"] = (Rz(2 * o(1, -0.14)) @ Rx(1.5 * o(2, 0.1)), None)
 			b["Jaw"] = (Rz(4 * s(6)) @ Rx(-3 * o(6, -0.25)), None)  # chewing the cud, side to side
 			fl, fr = pulse(t, 0.3, 0.05) + pulse(t, 0.4, 0.05), pulse(t, 0.72, 0.05)
 			ears(Rz(24 * fl) @ Ry(6 * s(1)), Rz(-24 * fr) @ Ry(-6 * s(1)))
