@@ -126,12 +126,17 @@ Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
 others; nothing that is already in has to be imported again. They give no items yet.
 
-`assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
-do not import them. `big_cat_cub.py` made them.
+`assets/Animals/Cubs/` holds the Jaguar Cub and the Tiger Cub (`JaguarCub`, `TigerCub`), half the size of the
+adults, with all colours and clips, saved for later. They are not in the game, so do not import them.
+`save_cubs.py` wrote them and `jungle_cat_cubs.py` is where they came from. `Cubs/FirstVersion/` holds an
+earlier pair without fur (`big_cat_cub.py`).
 
-The jaguar and the tiger share their bones (`jungle_cats.py`); the jaguar has its own, lower and heavier gaits. Their legs have one bone more than the
+The jaguar and the tiger share their bones (`jungle_cats.py`) but not their bodies: the jaguar is long and low, the tiger
+thick and muscular, with its head modelled by `RELIEF` (bumps and hollows laid over the basic shape). Their legs have one bone more than the
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
-hind foot. Import both files again if you had the old ones: the bones changed.
+hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
+Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so the
+jaguar has 8,500 triangles and the tiger 9,300, with a 1024 texture.
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
