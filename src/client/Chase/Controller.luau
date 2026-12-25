@@ -425,8 +425,8 @@ local function run(animal: Model, info: { [string]: any })
 	end
 
 	-- One haul on the clip. Mashing (5-14 a second) restarted it before its
-	-- Haul peak (0.16 s), so the player only twitched forward: let it reach
-	-- the throw-back first, and never stomp a Slip stumble (same priority,
+	-- Haul peak (0.16 s), so the player only twitched forward: let it play
+	-- nearly to its end (0.34 of 0.40 s) first, and never stomp a Slip stumble (same priority,
 	-- the two would blend into mush).
 	local function playHeave()
 		local sl = tracks.Chase_Slip
@@ -434,7 +434,7 @@ local function run(animal: Model, info: { [string]: any })
 			return
 		end
 		local h = tracks.Chase_Heave
-		if h and h.IsPlaying and h.TimePosition < 0.24 then
+		if h and h.IsPlaying and h.TimePosition < 0.34 then
 			return
 		end
 		play("Chase_Heave", 0.05)

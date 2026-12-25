@@ -68,7 +68,7 @@ local TUNING = {
 	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 0.6 }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -199,7 +199,7 @@ local TUNING = {
 		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
 		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
 		-- push over `push` seconds.
-		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2), maxPitch = math.rad(30) },
+		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2), maxPitch = math.rad(30), inGrass = 1.0, grassPitch = math.rad(58) },
 		-- eyeOpen/eyePush: the animal's close-up holds the whole face with the eyes wide for eyeOpen s, then pushes in over eyePush s
 		-- onto the eye on the camera's side (from eyeAngle off the nose), framing eyeBox eye-radii, as the squint narrows it.
 		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
@@ -566,7 +566,10 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 		-- steeper than maxPitch, and zoom in below, rather than staring
 		-- straight down on its head from close by.
 		local up = minY - centre.Y
-		local across = math.max(math.sqrt(math.max(d * d - up * up, 0)), up / math.tan(k.maxPitch))
+		-- A face down in the grass (a frog's) is seen from higher, over the
+		-- blades rather than through them.
+		local pitch = if centre.Y - groundY < k.inGrass then k.grassPitch else k.maxPitch
+		local across = math.max(math.sqrt(math.max(d * d - up * up, 0)), up / math.tan(pitch))
 		pos = Vector3.new(centre.X, minY, centre.Z) + flat(dir, c.fwd) * across
 	end
 	-- Lifted further away: zoom in so the face still fills the strip.
@@ -1736,9 +1739,17 @@ function Cinematic.new(scene: Types.Scene): Cine
 			end
 		end
 	end
-	local function applyHidden()
+	-- A part stays hidden for keepHidden s after it was last in the way, so
+	-- one on the edge of the view doesn't flicker on and off.
+	local lastWanted: { [BasePart]: number } = {}
+	local function applyHidden(force: boolean?)
+		local now = os.clock()
+		for part in hideNow do
+			lastWanted[part] = now
+		end
 		for part, was in hidden do
-			if not hideNow[part] then
+			if not hideNow[part] and (force or now - (lastWanted[part] or 0) > TUNING.collision.keepHidden or not part.Parent) then
+				lastWanted[part] = nil
 				if part.Parent then
 					part.LocalTransparencyModifier = was
 				end
@@ -1755,7 +1766,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 	end
 	local function showScenery()
 		table.clear(hideNow)
-		applyHidden()
+		applyHidden(true)
 	end
 
 	-- Collision rays see every part (collidable or not) except what we hide.
@@ -2220,6 +2231,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		hideScenery(pos, b.focus, fov, c.aspect)
 		if (b.anchor - b.focus).Magnitude > 1 then
 			hideScenery(pos, b.anchor, fov, c.aspect)
+		end
+		-- And the animal itself, whatever the shot centres on (grass clumps
+		-- and flowers in front of a duck in the tug).
+		if (c.ac - b.focus).Magnitude > 1 and (c.ac - b.anchor).Magnitude > 1 then
+			hideScenery(pos, c.ac, fov, c.aspect)
 		end
 		-- The bodies and the faces: a log across the animal's head counts too.
 		for _, target in { c.p, c.ac, c.aEyes.Position, c.pEyes.Position } do
