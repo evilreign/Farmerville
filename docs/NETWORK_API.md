@@ -31,7 +31,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
   upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
-  isAdmin = boolean,                   -- on the list in src/server/Admins.luau: show the admin panel, allow flying
+  isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
+  adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   autoTickets = boolean, -- auto-buy at the zone gates
@@ -72,6 +73,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
+| `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. Off sets your Player attribute `AdminPerksOff`: the game treats you as a regular player and refuses every other admin action | – |
 
 Only the yaw (rotation around Y) of a sent CFrame is kept; items are always upright.
 Every model's pivot is at the BASE of its Root (`Build.root`), so a sent CFrame's

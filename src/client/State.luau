@@ -49,7 +49,8 @@ export type PlayerState = {
 	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
-	isAdmin: boolean, -- may use the admin panel and fly
+	isAdmin: boolean, -- has the admin perks now, such as flying
+	adminPanel: boolean, -- sees the Admin button, also with the perks turned off
 }
 
 local State = {}
@@ -106,6 +107,7 @@ State.current = {
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
 	isAdmin = false,
+	adminPanel = false,
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -150,6 +152,7 @@ local function sanitize(raw: any): PlayerState
 		upgrades = upgradeTiers(s.upgrades),
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
+		adminPanel = s.adminPanel == true,
 	}
 end
 
