@@ -8,8 +8,7 @@ Where the recordings come from is in recordings/SOURCES.md. All are Creative Com
 
 Outputs (in the same folder as this script):
     bull_moo_long.ogg   ~1.9 s  a long moo (bucked off, a change of look)
-    bull_moo_short.ogg  ~1.2 s  a short one (some bucks)
-    bull_grunt.ogg      ~0.5 s  a grunt and a thump, as a buck lands
+    bull_moo_short.ogg  ~1.2 s  a short one (softly, on every buck)
     bull_snort.ogg      ~1.1 s  two blasts of breath (when the steam comes out)
     bull_motor.ogg      ~2.0 s  loop: soft motor while somebody rides (synthesised)
     previews/bull_audio.png     a spectrogram of each
@@ -86,13 +85,6 @@ def lay(seconds, *parts):
     return out
 
 
-def click():
-    """A small metal catch."""
-    t = np.arange(int(0.05 * SR)) / SR
-    x = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((1900, 1), (3170, 0.6), (4730, 0.35))) * np.exp(-t / 0.008)
-    return x / np.abs(x).max()
-
-
 # The cow stands further off than a bull you sit on: this brings the chest and the edge of the voice nearer.
 NEARER = ((70, -4), (110, -6), (150, 2), (250, 4), (330, 6), (450, 1), (800, 5), (1100, 1), (1600, 6), (2000, 5), (2500, -2), (4500, -3), (6000, -6), (9000, -6))
 
@@ -119,16 +111,6 @@ def moo_short():
     return normalise(fade(air(body(moo(1.39, 0.93), ROBOT), 0.08), 0.01, 0.08))
 
 
-def grunt():
-    pig = take("pig-oink", 0.021, 0.343, 0.7)
-    cow = moo(1.06, 0.7)[int(0.15 * SR):][:len(pig)]
-    cow = cow / np.abs(cow).max() * curve([(0, 0), (0.04, 1), (0.2, 0.7), (0.4, 0)], len(cow))
-    t = np.arange(int(0.5 * SR)) / SR
-    thud = np.sin(2 * np.pi * np.cumsum(55 + 55 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.07)
-    x = body(lay(len(pig) / SR, (0, 1, pig), (0, 0.2, cow)), ROBOT)
-    return normalise(fade(lay(0.5, (0.005, 1, x / np.abs(x).max()), (0, 0.2, thud), (0, 0.08 * ROBOT, click())), 0.002, 0.06))
-
-
 def snort():
     """The second starts 0.32 s after the first: BullRig.snort lets the steam out then."""
     a, b = take("breath-pant", 0.08, 0.368, 0.72), take("breath-pant", 4.15, 4.64, 0.72)
@@ -150,7 +132,7 @@ def motor():
     return normalise(run / run.std() + 0.22 * gears / gears.std() + (0.1 + 0.4 * ROBOT) * whine / whine.std(), -6)
 
 
-SOUNDS = {"bull_moo_long": moo_long, "bull_moo_short": moo_short, "bull_grunt": grunt, "bull_snort": snort, "bull_motor": motor}
+SOUNDS = {"bull_moo_long": moo_long, "bull_moo_short": moo_short, "bull_snort": snort, "bull_motor": motor}
 
 
 def preview(out):
