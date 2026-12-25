@@ -131,7 +131,9 @@ do not import them. `big_cat_cub.py` made them.
 
 The jaguar and the tiger share their bones (`jungle_cats.py`); the jaguar has its own, lower and heavier gaits. Their legs have one bone more than the
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
-hind foot. Import both files again if you had the old ones: the bones changed.
+hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
+Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so a
+cat has 8,500 triangles and a 1024 texture.
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),

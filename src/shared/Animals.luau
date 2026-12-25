@@ -433,8 +433,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 177, strength = 160 },
-		eyes = { left = Vector3.new(-0.253, 0.874, 0.139), right = Vector3.new(0.253, 0.874, 0.139), radius = 0.100552, restLeft = Vector3.new(-0.253, 0.139, -0.874), restRight = Vector3.new(0.253, 0.139, -0.874) },
-		neck = { centre = Vector3.new(0, -0.349, -0.325), axis = Vector3.new(0, 0.902, 0.431), radius = 0.743, noose = 0.817, restCentre = Vector3.new(0, -0.325, 0.349), restAxis = Vector3.new(0, 0.431, -0.902) },
+		eyes = { left = Vector3.new(-0.25, 0.822, 0.127), right = Vector3.new(0.25, 0.822, 0.127), radius = 0.100276, restLeft = Vector3.new(-0.25, 0.127, -0.822), restRight = Vector3.new(0.25, 0.127, -0.822) },
+		neck = { centre = Vector3.new(0, -0.347, -0.329), axis = Vector3.new(0, 0.902, 0.431), radius = 0.712, noose = 0.783, restCentre = Vector3.new(0, -0.329, 0.347), restAxis = Vector3.new(0, 0.431, -0.902) },
 		clipIds = {},
 	},
 	Tiger = {
@@ -444,8 +444,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 180, strength = 173 },
-		eyes = { left = Vector3.new(-0.303, 1.038, 0.167), right = Vector3.new(0.303, 1.038, 0.167), radius = 0.1209, restLeft = Vector3.new(-0.303, 0.167, -1.038), restRight = Vector3.new(0.303, 0.167, -1.038) },
-		neck = { centre = Vector3.new(0, -0.431, -0.39), axis = Vector3.new(0, 0.902, 0.431), radius = 0.877, noose = 0.964, restCentre = Vector3.new(0, -0.39, 0.431), restAxis = Vector3.new(0, 0.431, -0.902) },
+		eyes = { left = Vector3.new(-0.3, 0.978, 0.153), right = Vector3.new(0.3, 0.978, 0.153), radius = 0.120744, restLeft = Vector3.new(-0.3, 0.153, -0.978), restRight = Vector3.new(0.3, 0.153, -0.978) },
+		neck = { centre = Vector3.new(0, -0.429, -0.395), axis = Vector3.new(0, 0.902, 0.431), radius = 0.838, noose = 0.921, restCentre = Vector3.new(0, -0.395, 0.429), restAxis = Vector3.new(0, 0.431, -0.902) },
 		clipIds = {},
 	},
 	-- Savannah, Zone 7 (assets/blender/zone7_common.py)
