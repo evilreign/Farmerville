@@ -132,9 +132,10 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 			if preview then
 				preview:Destroy()
 			end
+			local flat = line.id == "lasso" -- from the side its loop can't be seen
 			preview = Viewport.create(area, function()
 				return Gear.build(line.id, show)
-			end, { group = win.group, ZIndex = 2, yaw = 205, pitch = 24, speed = 24 })
+			end, { group = win.group, ZIndex = 2, yaw = if flat then 180 else 205, pitch = if flat then 12 else 24, speed = 24, sway = if flat then 35 else nil })
 		end
 	end
 	refresh()
