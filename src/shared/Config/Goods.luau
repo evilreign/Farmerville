@@ -66,7 +66,7 @@ add("rabbit_hair", "Rabbit Fur", "Rabbit", "RabbitHair", "tuft", rgb(250, 240, 2
 add("truffle", "Pig Truffle", "Pig", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
 add("frog_slime", "Frog Slime", "Frog", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
 -- Zone 4
-add("tree_frog_slime", "Tree Frog Slime", "TreeFrog", "TreeFrogSlime", "bottle", rgb(74, 206, 122), "Caught on a leaf, and it glows a little.")
+add("tree_frog_slime", "Tree Frog Slime", "TreeFrog", "TreeFrogSlime", "bottle", rgb(74, 206, 122), "It bubbles out of its bamboo cup and glows a little.")
 add("toucan_feather", "Toucan Feather", "Toucan", "ToucanFeather", "feather", rgb(48, 48, 62), "Glossy black, with a tip as bright as the beak.")
 add("koala_fur", "Koala Fur", "Koala", "KoalaFur", "tuft", rgb(168, 172, 182), "Thick and grey, and it smells of eucalyptus.")
 add("sloth_milk", "Sloth Milk", "Sloth", "SlothMilk", "bottle", rgb(196, 206, 150), "It took all day to fill this.")
@@ -78,7 +78,7 @@ add("tortoise_egg", "Giant Tortoise Egg", "GiantTortoise", "TortoiseEgg", "egg",
 add("crocodile_tooth", "Crocodile Tooth", "Crocodile", "CrocodileTooth", "ball", rgb(244, 234, 208), "It had plenty to spare.")
 add("hippo_milk", "Hippo Milk", "Hippo", "HippoMilk", "bottle", rgb(244, 176, 190), "A big jug from a very big mother.")
 -- Zone 6
-add("komodo_scale", "Komodo Dragon Scale", "KomodoDragon", "KomodoScale", "ball", rgb(110, 112, 86), "As tough as a knight's armour.")
+add("komodo_scale", "Komodo Dragon Scale", "KomodoDragon", "KomodoScale", "ball", rgb(128, 136, 142), "As tough as a knight's armour.")
 add("anaconda_egg", "Anaconda Egg", "Anaconda", "AnacondaEgg", "egg", rgb(226, 226, 178), "Soft, long and best left alone.")
 add("gorilla_hair", "Gorilla Hair", "Gorilla", "GorillaHair", "tuft", rgb(62, 62, 72), "Coarse and black, with a touch of silver.")
 add("jaguar_milk", "Jaguar Milk", "Jaguar", "JaguarMilk", "bottle", rgb(236, 170, 76), "Whoever fetched this was very brave.")

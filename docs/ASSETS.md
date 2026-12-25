@@ -279,14 +279,22 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-One file, `assets/Goods/FarmPack_Goods.glb`, with one texture. It is a pack like the ones above
-and holds 15 models, one for each species: milk, wool, eggs, feathers, hair, truffles and slime.
+Four files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+45 models, a different one for each species:
+
+| File | Models | Script in `assets/blender` |
+|---|---|---|
+| `FarmPack_Goods.glb` | 15, for the animals of zones 1 to 3 | `animal_items.py` |
+| `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
+| `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
+| `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
+
 They are the pictures in the inventory's Goods tab, and what a player holds.
 
-1. Import it (scale 1, keep the names).
+1. Import them (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
 
-Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
+Until then simple shapes stand in.
 
 `assets/Goods/FarmPack_Prizes.glb` is the wagon wheel of wanted posters that turns when you
 collect from a big animal: 6 models, one texture, imported the same way, also into `Goods`.
