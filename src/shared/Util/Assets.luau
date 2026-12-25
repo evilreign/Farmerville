@@ -232,6 +232,15 @@ function Assets.prepareTemplates(): number
 			end)
 		end
 	end
+	-- Decorations have arches, cages, benches and basins: what you bump into follows the mesh.
+	local items = root:FindFirstChild("Items")
+	for _, d in if items then items:GetDescendants() else {} do
+		if d.Name == "Body" and d:IsA("MeshPart") then
+			pcall(function()
+				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			end)
+		end
+	end
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
 end
