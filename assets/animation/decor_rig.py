@@ -31,7 +31,7 @@ LINEAR, SMOOTH, HOLD = (0, 0), (5, 2), (1, 0)      # Enum.PoseEasingStyle, PoseE
 SPEED_UP, SLOW_DOWN = (5, 0), (5, 1)
 
 # item: idle clip, joints {part: what it hangs from}, welds {part: the joint it goes with}, hides = parts that are gone until a
-# marker shows them. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
+# marker shows them, shines = {part: (asleep, lit)}, how strongly its picture shines. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
 CRATE = dict(idle="Crate_Idle", joints={"CrateBody": TOP, "CrateLid": "CrateBody"}, welds={"CrateGlow": "CrateBody"})
 RIGS = {}
 
@@ -172,8 +172,9 @@ def main():
     w("--   step    the idle clip runs this much faster while somebody stands on it")
     w("--   awake   the clip that plays while somebody stands on it")
     w("--   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)")
+    w("--   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }")
     w("export type Rig = {")
-    for f in ("height: number", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?"):
+    for f in ("height: number", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?", "shines: { [string]: { number } }?"):
         w("\t%s," % f)
     w("}")
     w("")
@@ -196,6 +197,9 @@ def main():
             if "hides" in rig:
                 assert all(h in parts for h in rig["hides"]), (item, rig["hides"])
                 w("\t\thides = { %s }," % ", ".join('"%s"' % h for h in rig["hides"]))
+            if "shines" in rig:
+                assert all(n in parts for n in rig["shines"]), (item, rig["shines"])
+                w("\t\tshines = { %s }," % ", ".join("%s = { %s, %s }" % (n, num(a), num(b)) for n, (a, b) in rig["shines"].items()))
             w("\t\tjoints = {")
             for j, up in rig["joints"].items():
                 assert j in parts, (item, j, sorted(parts))

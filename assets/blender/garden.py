@@ -34,15 +34,9 @@ for _f in "ABC":
 LEAVES = {"MapleLeafA": (4.2, -5.0, 11.5), "MapleLeafB": (-5.0, -3.6, 12.0), "MapleLeafC": (-1.2, -6.2, 11.0), "MapleLeafD": (6.0, 1.8, 12.4),
           "MapleLeafE": (-5.6, 2.6, 11.6), "MapleLeafF": (1.4, 5.6, 11.8)}
 JOINTS.update(LEAVES)
-# The spirit tree: its eyes, lids and the four little ones.
-EYES = {"L": (-0.98, -1.86, 5.75), "R": (0.98, -1.86, 5.75)}
-JOINTS.update({"SpiritLidL": EYES["L"], "SpiritLidR": EYES["R"], "SpiritEyes": (0, -1.86, 5.75), "SpiritMouth": (0, -1.2, 4.24), "SpiritCrown": (0, 0, 9.5)})
-SPIRITS = {"SpiritA": (4.6, -3.4, 3.4), "SpiritB": (-4.8, -2.6, 5.2), "SpiritC": (3.2, 4.4, 6.4), "SpiritD": (-3.0, 4.4, 2.8)}
-JOINTS.update(SPIRITS)
 
 GLASS = (206, 236, 238)
-PLAIN = {"CrateGlow": (150, 230, 110), "Glass": GLASS, "GlassL": GLASS, "GlassR": GLASS, "SpiritEyes": (150, 255, 236), "SpiritVein": (110, 240, 216),
-         "SpiritBuds": (176, 255, 232)}
+PLAIN = {"CrateGlow": (150, 230, 110), "Glass": GLASS, "GlassL": GLASS, "GlassR": GLASS}
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +157,7 @@ def hedge(k, rng, w, d, h, flowers=0):
                 ((-1, -1), (-0.5, -1.0), (0, -1.0), (0.5, -1.0), (1, -1), (1, 0), (1, 1), (0.5, 1.0), (0, 1.0), (-0.5, 1.0), (-1, 1), (-1, 0))]
     top = h - 0.18
     k.loft([ring(0.0, 0.92), ring(0.3, 0.96), ring(h * 0.5, 1.0), ring(top - 0.35, 0.94), ring(top - 0.05, 0.8), ring(top, 0.6)], "lf_core")
-    spots = coat(k, rng, start, GREENS, 0.33, 0.44, 0.3, lift=0.22, lit="lf_c", keep=lambda p, n: abs(p.x) < w / 2 - 0.2 or abs(n.x) > 0.6)
+    spots = coat(k, rng, start, GREENS, 0.42, 0.56, 0.44, lift=0.2, lit="lf_c", keep=lambda p, n: p.z > 0.22 and (abs(p.x) < w / 2 - 0.2 or abs(n.x) > 0.6))
     lo = [v for v in k.bm.verts if abs(v.co.x) > w / 2 - 0.005 or abs(v.co.y) > d / 2 - 0.005]
     for v in lo:                                                   # trimmed flat where hedges meet
         v.co.x = min(max(v.co.x, -w / 2), w / 2)
@@ -252,7 +246,7 @@ def land_grass_mound(s, rng):
     n = 24
     def z(x, y):
         r = min(math.hypot(x, y) / (5.75 + 0.18 * math.sin(3 * math.atan2(y, x) + 1)), 1.0)
-        return 2.62 * (1 - r * r) ** 1.35 * (1 + 0.04 * math.sin(1.4 * x) * math.cos(1.2 * y))
+        return 2.28 * (1 - r * r) ** 1.35 * (1 + 0.04 * math.sin(1.4 * x) * math.cos(1.2 * y))
     rings = []
     for i in range(9):
         r = 5.95 * (1 - i / 8)
@@ -265,14 +259,14 @@ def land_grass_mound(s, rng):
             q = (j + 1) % n
             f = (a[j], a[q], b[q], b[j]) if len(b) > 1 else (a[j], a[q], b[0])
             k.bm.faces.new(f).material_index = idx
-    k.lathe([(5.95, 0.0), (0.0, 0.0)], n, "turf", caps=False)
-    for p, nn in scatter(rng, faces_of(k, start)[:n * 8], 0.6):
+    k.lathe([(5.93, 0.0), (0.0, 0.0)], 14, "turf", caps=False)
+    for p, nn in scatter(rng, faces_of(k, start)[:n * 8], 0.52):
         if math.hypot(p.x, p.y) < 5.5:
-            blades(k, rng, p.x, p.y, p.z - 0.02, rng.choice(("turf", "turf_l", "moss")), 5, 0.3, p.z + 0.36)
-    for _ in range(64):
+            blades(k, rng, p.x, p.y, p.z - 0.02, rng.choice(("turf", "turf_l", "moss")), 4, 0.42, p.z + 0.5)
+    for _ in range(84):
         a, r = rng.uniform(0, TAU), 5.2 * math.sqrt(rng.random())
         x, y = r * math.cos(a), r * math.sin(a)
-        stalk(k, rng, x, y, z(x, y), rng.uniform(0.28, 0.42), rng.choice(("daisy", "daisy", "tulip_y", "sky_f", "rose_p", "violet")), "daisy", 0.24, 0.06)
+        stalk(k, rng, x, y, z(x, y), rng.uniform(0.36, 0.55), rng.choice(("daisy", "daisy", "tulip_y", "sky_f", "rose_p", "violet")), "daisy", 0.29, 0.06)
     for a, r, q in ((0.6, 4.6, 0.55), (0.95, 4.9, 0.32), (3.7, 4.4, 0.5), (4.1, 4.8, 0.3)):
         x, y = r * math.cos(a), r * math.sin(a)
         ball(k, (x, y, z(x, y) + q * 0.2), q, rng.choice(("grey_s", "cob_a")), 8, 5, 0.7, wob=lambda d: 1 + 0.14 * math.sin(4 * d.x + 2) * math.cos(3 * d.y))
@@ -534,6 +528,7 @@ def land_shed(s, rng):
             y = -Dp / 2 + w * (i + 0.5)
             top = H + (1 - abs(y) / (Dp / 2)) * 3.1
             k.box((0.22, w - 0.05, top - 0.3), (q * (W / 2 - 0.1), y, 0.3 + (top - 0.3) / 2 - 0.15), rng.choice(("shed_a", "shed_b")), 0.03)
+        k.prism([(-Dp / 2, H - 0.2), (Dp / 2, H - 0.2), (Dp / 2, H + 0.06), (0, H + 3.2), (-Dp / 2, H + 0.06)], q * (W / 2 - 0.1) - 0.07, q * (W / 2 - 0.1) + 0.07, "shed_b", "X")   # behind the boards' stepped tops
         for p in (-1, 1):
             k.box((0.42, 0.42, H + 0.1), (q * (W / 2 - 0.05), p * (Dp / 2 - 0.05), H / 2 + 0.1), "white_w", 0.05)
     rise, run = 3.35, Dp / 2 + 0.55
@@ -623,7 +618,7 @@ def deco_greenhouse(s, rng):
         bar((q * X, 0, E), (q * X, 0, RZ), 0.2)
         bar((q * X, -Y, 4.3), (q * X, Y, 4.3), 0.14)
         k.box((0.36, 2 * Y + 0.4, 0.3), (q * X, 0, E), "white_w", 0.05)
-        k.box((2 * X + 0.4, 0.36, 0.3), (0, q * Y, E), "white_w", 0.05)
+        k.box((2 * X + 0.46, 0.42, 0.36), (0, q * Y, E), "white_w", 0.05)
         mid = Vector((0, q * Y / 2, (E + RZ) / 2))
         bar((-X, mid.y, mid.z), (X, mid.y, mid.z), 0.14)
         g.box((0.06, 2 * Y - 0.1, E - P - 0.1), (q * X, 0, (E + P) / 2), "Glass", 0.0)
@@ -679,10 +674,10 @@ def deco_greenhouse(s, rng):
                 k.box((0.18, 0.18, 2.2), (x + a * (w / 2 - 0.15), y + b * (d / 2 - 0.15), 1.3), "edge_wood_v", 0.03)
     blooms = ("gera", "rose_p", "tulip_y", "violet", "sky_f", "daisy")
     for i, (x, y) in enumerate([(-4.4, 3.2), (-2.6, 3.2), (-0.9, 3.2), (0.9, 3.2), (2.6, 3.2), (4.4, 3.2), (-5.1, 1.2), (-5.1, -0.4), (-5.1, -2.0), (5.1, 1.2), (5.1, -0.4), (5.1, -2.0)]):
-        potted(k, rng, x, y, 2.48, rng.uniform(0.36, 0.46), blooms[i % 6])
+        potted(s("Canopy"), rng, x, y, 2.48, rng.uniform(0.36, 0.46), blooms[i % 6])
     for q in (-1, 1):                                              # clipped balls by the door
         k.lathe([(0.5, 0.0), (0.68, 1.0), (0.76, 1.0), (0.76, 1.2), (0.6, 1.2), (0.0, 1.1)], 12, "pot", at=(q * 2.3, -Y - 0.02 - 0.0, 0) if False else (q * 3.0, -2.9, 0.2), caps=False)
-        bush(k, rng, (q * 3.0, -2.9, 2.2), 0.85, spacing=0.3, length=0.42)
+        bush(s("Canopy"), rng, (q * 3.0, -2.9, 2.2), 0.85, spacing=0.3, length=0.42)
     b = s("GreenBasket")
     b.tube([(0, 0, 10.62), (0, 0, 8.3)], 0.04, "crate_iron", 5)
     for i in range(3):
@@ -696,29 +691,6 @@ def deco_greenhouse(s, rng):
         for q in range(4):
             leaf(b, Vector((0.66 * math.cos(a), 0.66 * math.sin(a), 7.55 - L * q / 4)), Vector((math.cos(a), math.sin(a), 0.1)).normalized(), Vector((0, 0, -1)), 0.34, 0.2, rng.choice(GREENS), 0.2)
         bloom(b, (0.72 * math.cos(a), 0.72 * math.sin(a), 7.62 - 0.4 * (i % 2)), (math.cos(a), math.sin(a), 0.4), 0.17, ("rose_p", "daisy")[i % 2])
-
-
-def big_trunk(k, pts, rad, key="trunk", roots=7, reach=3.0, sides=14, twist=0.0):
-    """A thick trunk with ridges that run down into roots."""
-    line = curve(pts, 11)
-    rings = []
-    for i, p in enumerate(line):
-        t = i / 10
-        x = t * (len(rad) - 1)
-        q = min(int(x), len(rad) - 2)
-        r = rad[q] + (rad[q + 1] - rad[q]) * (x - q)
-        rings.append([(p.x + r * (1 + 0.09 * math.cos(roots * (a + twist * t))) * math.cos(a), p.y + r * (1 + 0.09 * math.cos(roots * (a + twist * t))) * math.sin(a), p.z) for a in [TAU * j / (roots * 3) for j in range(roots * 3)]])
-    k.loft(rings, key)
-    r0 = rad[0]
-    for i in range(roots):
-        a = TAU * i / roots
-        b = a + 0.16 * (-1) ** i
-        L = reach * (1 + 0.14 * math.sin(3 * i + 1))
-        k.tube(curve([(r0 * 0.6 * math.cos(a), r0 * 0.6 * math.sin(a), r0 * 1.3), (r0 * 1.1 * math.cos(a), r0 * 1.1 * math.sin(a), r0 * 0.44), ((r0 + L) * 0.68 * math.cos(b), (r0 + L) * 0.68 * math.sin(b), 0.2),
-                      (L * 0.86 * math.cos(b + 0.1 * (-1) ** i), L * 0.86 * math.sin(b + 0.1 * (-1) ** i), 0.12), (L * math.cos(b), L * math.sin(b), 0.03)], 10),
-               [r0 * f for f in (0.3, 0.33, 0.32, 0.28, 0.23, 0.18, 0.14, 0.1, 0.065, 0.02)], key, 8)
-    for v in k.bm.verts:                                           # the roots run into the ground, not through it
-        v.co.z = max(v.co.z, 0)
 
 
 def squashed(d, by):
@@ -755,121 +727,6 @@ def deco_golden_maple(s, rng):
     sw.box((2.2, 0.95, 0.18), (5.2, -1.2, 1.94), "board_c", 0.05)
     fallen(c, rng, 110, 7.2, GOLDS + ("gld_c",))
     tufts(c, rng, [(2.4, 1.6), (-2.6, 1.0), (-1.6, -2.6), (1.4, -2.9), (0.3, 3.2)], 0, 0.5)
-
-
-def spirit(k, at, yaw, h=1.0, tilt=0.0):
-    """One of the forest's little ones: a round-headed, bean-bodied thing with holes for a face."""
-    def body(m):
-        m.lathe([(0.0, 0.0), (0.2, 0.02), (0.27, 0.14), (0.24, 0.4), (0.15, 0.58), (0.0, 0.62)], 12, "spirit_w", caps=False)
-        for q in (-1, 1):
-            m.tube([(q * 0.18, 0, 0.44), (q * 0.36, -0.06, 0.3), (q * 0.4, -0.1, 0.16)], [0.07, 0.06, 0.035], "spirit_w", 6)
-            ball(m, (q * 0.12, -0.02, 0.0), 0.11, "spirit_w", 8, 5, 0.6)
-        def head(n):
-            ball(n, (0, 0, 0.3), 0.36, "spirit_w", 14, 9, 0.88, wob=lambda d: 1 + 0.08 * max(d.x, 0) - 0.05 * max(-d.x, 0))
-            for x, z, r in ((-0.14, 0.36, 0.062), (0.15, 0.33, 0.075), (0.02, 0.17, 0.045)):
-                ball(n, (x, -0.335, z), r, "bead", 8, 5)
-            for q in (-1, 1):
-                ball(n, (q * 0.24, -0.26, 0.2), 0.05, "cheek", 6, 4)
-            fin(n, [(0, 0.02, 0.6), (0.06, 0.02, 0.72), (0.2, 0.02, 0.8), (0.12, 0.02, 0.66)], "sp_b", 0.03)      # a sprout
-            fin(n, [(0, 0.02, 0.6), (-0.06, 0.02, 0.74), (-0.18, 0.02, 0.84), (-0.12, 0.02, 0.68)], "sp_c", 0.03)
-        moved(m, T((0, 0, 0.56)) @ R(tilt, 4, "Y"), head)
-    moved(k, T(at) @ R(yaw, 4, "Z") @ Matrix.Scale(h, 4) @ T((0, 0, -0.6)), body)
-
-
-def deco_spirit_tree(s, rng):
-    """A pale old tree that sleeps, wakes, looks about and nods off again."""
-    k = s("Body")
-    rad, line, twist = [2.6, 2.2, 2.1, 1.35], [(0, 0.2, 0), (0, 0.1, 3), (0, 0, 6), (0.1, 0.1, 9.4)], 0.7
-    big_trunk(k, line, rad, "sp_bark", 9, 5.8, twist=twist)
-    (ex, ey, ez) = EYES["R"]
-    for q in (-1, 1):
-        ring = lambda r, y, n=20: [(q * ex + r * math.cos(TAU * i / n), ey + y + 0.1 * (1 + math.cos(TAU * i / n) * q) * 0.9, ez + r * 0.98 * math.sin(TAU * i / n)) for i in range(n)]
-        k.loft([ring(0.98, 0.5), ring(0.96, 0.06), ring(0.87, -0.1), ring(0.75, -0.08), ring(0.7, 0.14), ring(0.66, 0.4)], "sp_bark", caps=False)   # a knothole round each eye
-        ball(k, (q * ex, ey + 0.42, ez), 0.72, "sp_dark", 16, 8, 1.0)
-        ball(s("SpiritEyes"), (q * ex, ey + 0.1, ez), 0.58, "SpiritEyes", 18, 11, 1.02)
-        ball(k, (q * (ex - 0.05), ey - 0.22, ez - 0.02), 0.34, "sp_pupil", 14, 8, 1.15, wob=lambda d: 0.92)
-        ball(s("SpiritEyes"), (q * (ex - 0.05) + 0.13, ey - 0.5, ez + 0.17), 0.1, "SpiritEyes", 8, 5)
-        lid = s("SpiritLid" + ("R" if q > 0 else "L"))             # half a ball in front of the eye, which turns up into the trunk
-        rr = 0.76
-        rows = [[(q * ex + rr * math.sin(t) * math.cos(u), ey + 0.06 - rr * math.cos(t), ez + rr * math.sin(t) * math.sin(u)) for u in [TAU * j / 18 for j in range(18)]] for t in [math.radians(d) for d in (88, 70, 50, 30, 10)]]
-        lid.loft(rows, "sp_lid", caps=False)
-        lid.bm.faces.new([lid.bm.verts.new(P) for P in rows[-1]]).material_index = lid.mi("sp_lid")
-        lash = [math.radians(200 + 14 * j) for j in range(11)]     # the sleepy line it closes on
-        lid.tube([(q * ex + 0.6 * math.cos(u), ey + 0.06 - math.sqrt(max(rr * rr - 0.36 * math.cos(u) ** 2 - (0.36 * math.sin(u)) ** 2, 0.02)) - 0.01, ez + 0.36 * math.sin(u)) for u in lash], [0.03] + [0.06] * 9 + [0.03], "sp_dark", 6)
-        ball(k, (q * 1.6, -1.72, 4.68), 0.36, "sp_blush", 12, 6, 0.72, wob=lambda d: 1 - 0.25 * abs(d.y))
-        for i in range(9):                                         # brows of moss
-            x = q * (0.42 + 1.15 * i / 8)
-            leaf(k, Vector((x, ey - 0.02 + 0.06 * i, ez + 1.06 + 0.16 * math.sin(math.pi * i / 8))), Vector((0, -1, 0.3)).normalized(), Vector((q * 0.9, 0, -0.35)), 0.62, 0.34, ("sp_a", "sp_b", "sp_c")[i % 3], 0.4)
-    k.lathe([(0.3, 0.0), (0.27, 0.22), (0.2, 0.36), (0.0, 0.42)], 10, "sp_bark", M=T((0, -2.12, 5.05)) @ R(math.radians(80), 4, "X"), caps=False)   # the stub of a twig for a nose
-    leaf(k, Vector((0.06, -2.48, 5.17)), Vector((0, -0.4, 1)).normalized(), Vector((1, -0.3, 0.3)), 0.5, 0.3, "sp_c", 0.5)
-    smile = curve([(-0.92, -2.12, 4.5), (-0.55, -2.36, 4.14), (0, -2.46, 4.0), (0.55, -2.36, 4.14), (0.92, -2.12, 4.5)], 11)
-    k.tube(smile, [0.03, 0.07, 0.085, 0.09, 0.09, 0.09, 0.09, 0.09, 0.085, 0.07, 0.03], "sp_dark", 7)
-    for q in (-1, 1):
-        ball(k, (q * 0.97, -2.08, 4.56), 0.13, "sp_bark", 8, 5)
-    m = s("SpiritMouth")                                           # wide open, waiting inside the trunk
-    ball(m, (0, -1.2, 4.24), 0.6, "sp_dark", 16, 8, 0.6, wob=lambda d: 1.0 if d.z < 0.1 else 0.72)
-    ball(m, (0, -1.38, 4.1), 0.36, "sp_blush", 12, 6, 0.5)
-    for i in range(16):                                            # a little beard of moss
-        x = rng.uniform(-0.75, 0.75)
-        leaf(k, Vector((x, -2.3 + 0.16 * x * x, 3.36 - rng.uniform(0, 0.45) + 0.25 * x * x)), Vector((0, -1, 0.2)).normalized(), Vector((-0.2 * x, 0, -1)), 0.72, 0.34, rng.choice(("sp_a", "sp_b", "sp_c")), 0.16)
-    v = s("SpiritVein")                                            # light climbing the ridges of the bark
-    along = curve(line, 11)
-    def on_ridge(i, z):
-        t = z / 9.4
-        x = min(t * 3, 2.999)
-        r = rad[int(x)] + (rad[int(x) + 1] - rad[int(x)]) * (x - int(x))
-        a = TAU * i / 9 - twist * t
-        c = along[min(round(t * 10), 10)]
-        return Vector((c.x + r * 1.085 * math.cos(a), c.y + r * 1.085 * math.sin(a), z)), a
-    for i in range(9):
-        top = 8.6 - 1.4 * (i % 3)
-        low = 1.9
-        pts = [on_ridge(i, low + (top - low) * j / 11)[0] for j in range(12)]
-        if any(abs(P.x) < 2.0 and P.y < -0.9 and 2.2 < P.z < 7.3 for P in pts):
-            continue
-        v.tube(pts, [0.03] + [0.1 - 0.004 * j for j in range(10)] + [0.02], "SpiritVein", 6)
-        for j in (3, 6, 8):                                        # short side shoots
-            P, a = on_ridge(i, low + (top - low) * j / 11)
-            side = Vector((-math.sin(a), math.cos(a), 0)) * (-1) ** j
-            v.tube([P, P + side * 0.3 + Vector((0, 0, 0.3)) - Vector((math.cos(a), math.sin(a), 0)) * 0.05, P + side * 0.42 + Vector((0, 0, 0.75)) - Vector((math.cos(a), math.sin(a), 0)) * 0.12], [0.07, 0.055, 0.015], "SpiritVein", 5)
-    c, b = s("SpiritCrown"), s("SpiritBuds")
-    for pts in (((0, 0, 8.4), (2.8, -0.6, 10.6), (5.2, -1.4, 12.2)), ((0, 0, 8.4), (-2.8, -0.8, 10.8), (-5.2, -1.4, 12.4)), ((0, 0, 8.6), (0.6, 2.8, 11), (0.8, 5, 12.6)), ((0, 0, 9), (0, 0, 12), (0, 0, 15))):
-        c.tube(curve(pts, 7), [0.95, 0.8, 0.66, 0.54, 0.42, 0.3, 0.18], "sp_bark", 9)
-    blobs = [((0, 0.2, 16.2), 3.7), ((4.4, -1.0, 13.8), 3.2), ((-4.4, -1.0, 14.0), 3.2), ((0.6, 4.2, 13.8), 3.4), ((0.2, -3.2, 14.8), 3.0), ((-3.4, 3.2, 14.6), 2.7), ((3.6, 3.2, 14.4), 2.7)]
-    start = len(c.bm.faces)
-    for at, r in blobs:
-        ball(c, at, r * 0.95, "sp_core", 12, 8, 0.8, wob=lambda d: 1 + 0.06 * math.sin(4 * d.x + 5 * d.z))
-    outside = lambda p, n: all(squashed(p - Vector(at), 0.8).length > r * 0.84 for at, r in blobs) and n.z > -0.8
-    spots = coat(c, rng, start, ("sp_a", "sp_b", "sp_b", "sp_d"), 0.58, 0.98, 0.6, lift=0.42, lit="sp_c", soft=(0, 0, 12), keep=outside)
-    for p, n in rng.sample(spots, 60):
-        ball(b, p + n * 0.3, rng.uniform(0.13, 0.22), "SpiritBuds", 6, 4)
-    for i in range(20):                                            # strings of light hanging from the crown
-        a = TAU * i / 20
-        r = 4.2 + 2.0 * math.sin(2.3 * i)
-        x, y = r * math.cos(a), r * math.sin(a) * 0.95
-        if y < -2.4 and abs(x) < 2.6:
-            continue
-        z = 12.0
-        L = 1.6 + 1.6 * abs(math.sin(1.7 * i))
-        c.tube([(x, y, z + 0.6), (x, y, z - L)], 0.02, "sp_c", 4)
-        for q in range(4):
-            ball(b, (x, y, z - L * (q + 1) / 4), 0.075 + 0.02 * q, "SpiritBuds", 6, 4)
-            leaf(c, Vector((x, y, z - L * (q + 0.5) / 4)), Vector((math.cos(a), math.sin(a), 0)), Vector((0.3, 0.2, -1)), 0.4, 0.17, "sp_c", 0.3)
-    for vv in list(c.bm.verts) + list(b.bm.verts):
-        vv.co.x, vv.co.y, vv.co.z = min(max(vv.co.x, -7.98), 7.98), min(max(vv.co.y, -7.98), 7.98), min(vv.co.z, 19.98)
-    for name, at in SPIRITS.items():
-        yaw = math.atan2(-at[0], at[1]) * 0.6 if at[1] < 0 else math.atan2(at[1], at[0]) + math.pi / 2
-        spirit(s(name), at, yaw, {"A": 1.6, "B": 1.35, "C": 1.4, "D": 1.75}[name[-1]], {"A": 0.18, "B": -0.22, "C": 0.1, "D": 0.0}[name[-1]])
-    for i in range(16):                                            # glowing mushrooms and ferns among the roots
-        a = TAU * i / 16 + rng.uniform(-0.1, 0.1)
-        r = rng.uniform(3.4, 6.4)
-        x, y, h = r * math.cos(a), r * math.sin(a), rng.uniform(0.3, 0.7)
-        k.tube([(x, y, 0), (x, y, h)], 0.07, "spirit_w", 6)
-        b.lathe([(0.0, h + 0.2), (0.16, h + 0.15), (0.26, h), (0.1, h + 0.02)], 9, "SpiritBuds", at=(x, y, 0), caps=False)
-        for q in range(5):
-            t = TAU * q / 5 + a
-            leaf(k, Vector((x + 0.5, y + 0.3, 0.02)), Vector((0, 0, 1)), Vector((math.cos(t), math.sin(t), 0)), 0.75, 0.22, rng.choice(("sp_a", "lf_b", "moss")), 0.8)
-    tufts(k, rng, [(rng.uniform(-6.5, 6.5), rng.uniform(-6.5, 6.5)) for _ in range(22)], 0, 0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -916,21 +773,19 @@ D.B.PAINTS.update({
     "edge_wood_v": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="v", gap=(90, 62, 44), grain=1.1)),
     "shed_a": ("planks", dict(c0=(196, 96, 70), c1=(224, 128, 94), w=7.0, mode="v", gap=(110, 50, 42), grain=0.9)), "shed_b": ("planks", dict(c0=(180, 84, 62), c1=(208, 112, 82), w=7.0, mode="v", gap=(110, 50, 42), grain=0.9)),
     "roof_r": D.sol((106, 84, 92), (140, 116, 122), 0.8), "roof_s": D.sol((124, 98, 100), (160, 132, 130), 0.8), "roof_t": D.sol((88, 70, 80), (118, 96, 104), 0.8),
-    "sp_bark": D.sol((136, 112, 150), (182, 154, 186), 1.0), "sp_lid": D.sol((160, 130, 170), (200, 170, 202), 1.0), "sp_dark": D.sol((58, 42, 76), (80, 60, 98), 1.0), "sp_pupil": D.sol((22, 52, 78), (30, 72, 98), 1.0), "sp_blush": D.sol((240, 140, 170), (255, 172, 190), 1.0), "spirit_w": D.sol((236, 244, 240), (255, 255, 252), 0.9),
-    "sp_core": D.sol((44, 130, 132), (68, 158, 152), 0.8), "sp_a": D.sol((70, 170, 164), (108, 202, 186), 0.8), "sp_b": D.sol((112, 204, 188), (156, 230, 208), 0.8), "sp_c": D.sol((178, 240, 220), (222, 255, 240), 0.8), "sp_d": D.sol((156, 168, 232), (196, 204, 250), 0.8),
 })
 for _k in list(D.B.PAINTS):
-    if _k.startswith(("lf_", "ndl_", "gld_", "sp_")) and _k not in ("sp_bark", "sp_lid", "sp_dark", "sp_pupil", "sp_blush"):
+    if _k.startswith(("lf_", "ndl_", "gld_")):
         D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.5, edge_amt=0.0, top=0.04)
 
 SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, deco_sundial, land_planter, land_flower_bed, crate_garden)}
 BIG = {f.__name__: f for f in (deco_greenhouse, land_shed, land_stone_wall, land_hedge, land_hedge_tall, land_grass_mound)}
-TREES = {f.__name__: f for f in (deco_golden_maple, deco_spirit_tree, land_tree_pine)}
+TREES = {f.__name__: f for f in (deco_golden_maple, land_tree_pine)}
 SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11), deco_sundial=(4, 4, 4), deco_greenhouse=(14, 10, 13),
-             deco_golden_maple=(18, 18, 22), deco_spirit_tree=(16, 16, 20), land_planter=(4, 4, 3), land_flower_bed=(8, 4, 2.5), land_shed=(10, 8, 11), land_stone_wall=(8, 2.5, 4), land_hedge=(8, 3, 4),
+             deco_golden_maple=(18, 18, 22), land_planter=(4, 4, 3), land_flower_bed=(8, 4, 2.5), land_shed=(10, 8, 11), land_stone_wall=(8, 2.5, 4), land_hedge=(8, 3, 4),
              land_hedge_tall=(8, 3.5, 9), land_grass_mound=(12, 12, 3), land_tree_pine=(10, 10, 30), crate_garden=(4.1, 4.1, 4))
-WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, deco_sundial=1.3, BirdhouseBird=1.5, SpiritLidL=2, SpiritLidR=2, SpiritA=1.6, SpiritB=1.6, SpiritC=1.6, SpiritD=1.6)
-HANG = {"CrateLid": "CrateBody", "CrateGlow": "CrateBody", "GlassL": "VentL", "GlassR": "VentR", "SpiritBuds": "SpiritCrown"}
+WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, deco_sundial=1.3, BirdhouseBird=1.5)
+HANG = {"CrateLid": "CrateBody", "CrateGlow": "CrateBody", "GlassL": "VentL", "GlassR": "VentR"}
 HANG.update({"Fly%s%s" % (f, q): "Fly" + f for f in "ABC" for q in "LR"})
 LOOSE = [n for n in JOINTS if n.startswith("Fly")]
 # sculpted trunks with pictures of their own
@@ -946,10 +801,6 @@ READY = {
 PACK = D.Pack("Garden", {"garden_small": SMALL, "garden_big": BIG, "garden_trees": TREES}, SIZES, JOINTS, PLAIN, WEIGHT, LOOSE, HANG, more=1.7, ready=READY)
 
 
-WAKE = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
-WAKE["SpiritMouth"] = T((0, -0.8, 0))
-
-
 def previews(pack):
     D.scene((1800, 1000))
     yaw = math.radians(-18)
@@ -957,10 +808,10 @@ def previews(pack):
                "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0), "deco_greenhouse": (11.4, 1, 0)})
     D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
-    pack.load({"deco_golden_maple": (-13, 4, 0), "deco_spirit_tree": (7.5, 0, 0), "land_tree_pine": (24, 8, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0), "land_grass_mound": (21, -8, 0),
-               "crate_garden": (-2.8, -11, yaw)}, WAKE)
+    pack.load({"deco_golden_maple": (-13, 4, 0), "land_tree_pine": (10, 6, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0), "land_grass_mound": (21, -8, 0),
+               "crate_garden": (-2.8, -11, yaw)})
     D.shot("garden_big", (0, -66, 21), (0, 0, 10.5), 34)
 
 
 if __name__ == "__main__":
-    PACK.main(previews, {"deco_spirit_tree": WAKE})
+    PACK.main(previews)

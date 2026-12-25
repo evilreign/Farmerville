@@ -35,6 +35,19 @@ Until a pack is imported, `Models` builds the old version out of parts.
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
 
+- Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
+  trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.
+
+## The spirit tree
+
+It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look ember` sculpts it (into `/tmp/spirit`), `spirit_pack.py`
+makes the parts and the pack, `spirit_pack.py --frames 3 9 12` pictures its clip at those seconds. The light in its bark, blossom and mushrooms is an
+emissive picture: after an import each of those parts must have an `EmissiveMaskContent` on its SurfaceAppearance.
+
+Alex chose the pink one (`ember`). The lavender one (`willow`) and the pale one with teal leaves (`elder`) are kept for later: their settings are in
+`LOOKS`, their finished trunks and pictures in the project's files under `crates/spirit-tree/stored`. Copy a folder's files to `/tmp/spirit` and run
+`spirit_pack.py --look willow` to have it as a pack; the lights in `DecorFx/SpiritTree.luau` and the light, petal and texture names are shared.
+
 ## Making it move
 
 - A moving piece is a part of its own, called like its joint, and `Pack.joints` says where it turns, in Blender's x, y, z. Names are shared by all
@@ -46,6 +59,7 @@ Until a pack is imported, `Models` builds the old version out of parts.
   wave of embers, the spirit tree waking up.
 - Markers do what a clip can't: `Burst <name>` lets the emitters at that spot go once, `Glow <part>` makes a hidden glowing part and its light
   swell up and fade, `Shine <part>` does it slower (3.4 seconds), `Show <part>` and `Hide <part>`. Parts named in the rig's `hides` are gone until then. Glows are soft and at least a second
-  apart (or start together), never a strobe; the generator refuses closer ones.
+  apart (or start together), never a strobe; the generator refuses closer ones. `Light <part>` brings a hidden part, or the shine of a
+  part's own picture (the rig's `shines`), up slowly and leaves it on until `Dim <part>`.
 - While somebody stands on an item, `step` speeds its clip up or `awake` plays another one, with the lights and particles called Awake.
 - New clips need a line with 0 in `src/shared/Chase/AnimationIds.luau`; `tools/upload_clips_and_sounds.ps1` uploads them and fills in the ids.

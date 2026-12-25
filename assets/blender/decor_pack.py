@@ -661,9 +661,10 @@ class Pack:
     sizes: {id: (width, depth, height)}, the most a model may take up. joints: {part: (x, y, z)}.
     plain: {part: colour}. weight: {id or part: share of the texture compared to its size}."""
 
-    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None, more=1.0, ready=None):
+    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None, more=1.0, ready=None, pictures=None):
         self.name, self.sheets, self.sizes, self.joints, self.plain, self.weight = name, sheets, sizes, joints, plain, weight or {}
         self.ready = ready or {}                                   # {item: {part: function(where)}} of meshes that bring their own pictures (woods.py)
+        self.pictures = pictures                                   # how many the file has, when it isn't one per sheet and two per ready part
         self.more = more                                           # sides of round things, compared to what the script asks
         self.hang = hang or {}                                     # {part: the joint it follows}, for the previews
         self.loose = set(loose)                                    # parts that may stand outside the item (a bird on its way)
@@ -756,7 +757,8 @@ class Pack:
         import world1_packs as WP
         WP.SIZE, WP.DRAFT, WP.OUT = SIZE, DRAFT, OUT_DIR
         for out, (objs, weights) in sheets_.items():
-            WP.bake(objs, weights, out + ("_draft" if DRAFT else ""))
+            if objs:                                               # none when every part brings its own pictures
+                WP.bake(objs, weights, out + ("_draft" if DRAFT else ""))
         bpy.context.scene.name = "FarmPack_" + self.name
         bpy.ops.object.select_all(action="DESELECT")
         for o in everything:
@@ -782,7 +784,8 @@ class Pack:
             at.setdefault(name, n.get("translation", [0])[0] - self.at(part)[0])
         want = sorted("Item_" + n for n in self.sizes)
         assert sorted(at, key=at.get) == want, at
-        assert len(js["images"]) == len(self.sheets) + 2 * sum(len(q) for i, q in self.ready.items() if i in self.fns), len(js["images"])
+        want = self.pictures or len(self.sheets) + 2 * sum(len(q) for i, q in self.ready.items() if i in self.fns)
+        assert len(js["images"]) == want, len(js["images"])
         print("CHECK ok: %d models, %d meshes, %d textures" % (len(at), len(js["nodes"]), len(js["images"])))
 
     def load(self, places, pose=None):

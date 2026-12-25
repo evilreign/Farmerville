@@ -129,6 +129,14 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:AddTag(DecorRig.TAG)
 	end
+	-- What waits for a marker is gone from the start, also where no clip plays.
+	for _, name in if rig and rig.hides then rig.hides else {} do
+		local part = parts[name]
+		if part then
+			part:SetAttribute("Lit", part.Transparency)
+			part.Transparency = 1
+		end
+	end
 	DecorFx.apply(id, parts)
 	model:SetAttribute("AssetName", template.Name)
 end

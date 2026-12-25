@@ -11,7 +11,6 @@ def fly_joints(*names):
 
 
 LEAVES = ["MapleLeaf" + c for c in "ABCDEF"]
-SPIRITS = {"SpiritA": (-4.6, 3.4, -3.4), "SpiritB": (4.8, 5.2, -2.6), "SpiritC": (-3.2, 6.4, 4.4), "SpiritD": (3.0, 2.8, 4.4)}      # where blender/garden.py puts them
 RIGS = {
     "crate_garden": CRATE,
     "deco_gnome": dict(idle="Garden_Gnome_Idle", joints={"GnomeHead": TOP, "GnomeArm": TOP}),
@@ -22,8 +21,6 @@ RIGS = {
     "deco_greenhouse": dict(idle="Garden_Greenhouse_Idle", joints={"VentL": TOP, "VentR": TOP, "GreenBasket": TOP}, welds={"GlassL": "VentL", "GlassR": "VentR"}),
     "land_shed": dict(idle="Garden_Shed_Idle", joints={"ShedVane": TOP}),
     "deco_golden_maple": dict(idle="Garden_Maple_Idle", joints=dict({"MapleSwing": TOP}, **{n: TOP for n in LEAVES}), hides=LEAVES),
-    "deco_spirit_tree": dict(idle="Garden_Spirit_Idle", joints=dict({"SpiritLidL": TOP, "SpiritLidR": TOP, "SpiritMouth": TOP, "SpiritCrown": TOP}, **{n: TOP for n in SPIRITS}),
-                             welds={"SpiritBuds": "SpiritCrown"}),
 }
 
 
@@ -95,7 +92,6 @@ def clips():
     s = 14
     clip("Garden_Shed_Idle", {"ShedVane": beats(s, (1.6, (0, 40, 0)), (2.4, (0, 28, 0)), (3.2, (0, 35, 0)), (5.6, (0, -52, 0)), (6.6, (0, -34, 0)), (7.4, (0, -44, 0)), (10.4, (0, 14, 0)), (11.4, (0, -6, 0)), (12.4, (0, 0, 0)))})
     maple()
-    spirit_tree()
 
 
 def maple():
@@ -116,35 +112,3 @@ def maple():
         joints[name] = keys
         marks += [(t, "Show " + name), (down + 1.55, "Hide " + name)]
     clip("Garden_Maple_Idle", joints, markers=sorted(marks))
-
-
-def spirit_tree():
-    """Asleep; one eye opens, then both; the little ones dance a round about the trunk; a yawn, and asleep again."""
-    s = 26
-    shut, peek, wide = (0, 0, 0), (58, 0, 0), (142, 0, 0)
-    start, end = 11.0, 19.0
-    def lid(first):
-        keys = [(8.6 if first else 9.9, wide if not first else peek)]
-        keys = ([(7.8, shut), (8.4, peek), (9.0, peek), (9.2, shut), (9.7, shut)] if first else [(9.6, shut)]) + [(10.0, wide)]
-        for t in (11.6, 14.2, 14.55, 17.5):                        # blinks
-            keys += [(t, wide), (t + 0.1, (8, 0, 0)), (t + 0.24, wide)]
-        return beats(s, *(keys + [(19.6, wide), (20.3, (45, 0, 0)), (20.9, (62, 0, 0)), (21.8, shut)]))
-    joints = {
-        "SpiritLidL": lid(True), "SpiritLidR": lid(False),
-        "SpiritMouth": beats(s, (10.0, shut), (10.35, (0, 0, 0, 0, 0, -0.86)), (18.6, (0, 0, 0, 0, 0, -0.8)), (19.4, shut), (19.8, shut), (20.4, (0, 0, 0, 0, 0, -1.0)), (21.2, (0, 0, 0, 0, 0, -1.0)), (21.9, shut)),
-        "SpiritCrown": beats(s, (2.4, (0, 0, 0.9, 0, 0.12, 0)), (4.8, shut), (7.2, (0, 0, -0.9, 0, 0.12, 0)), (9.7, shut), (10.0, (0, 0, 0, 0, 0.35, 0)), (10.4, (0, 0, 0, 0, -0.06, 0)), (10.8, shut),
-                             *[(start + 0.5 + k, (0.6, 0, 2.0 * (-1) ** k, 0, 0.1 * (k % 2), 0)) for k in range(8)], (20.4, (1.6, 0, 0, 0, 0.2, 0)), (22, shut)),
-    }
-    for i, (name, (x, y, z)) in enumerate(SPIRITS.items()):
-        r, a = math.hypot(x, z), math.atan2(z, x)
-        keys = [(1.6 + 0.3 * i, (0, 0, 4, 0, 0.35, 0)), (3.4 + 0.3 * i, (0, 0, -4, 0, -0.1, 0)), (5.2 + 0.3 * i, (0, 0, 4, 0, 0.35, 0)), (7.0 + 0.3 * i, shut), (9.9, shut), (10.15, (0, 0, 0, 0, 0.8, 0)), (10.5, shut), (start, shut, LINEAR)]
-        steps = 24
-        for k in range(1, steps + 1):
-            b = a - math.tau * k / steps
-            ease = min(1, k / 4, (steps - k) / 4)
-            R = r + 0.5 * ease * math.sin(math.tau * k / 6 + i)
-            hop = 0.75 * ease * abs(math.sin(math.pi * k / 3 + i))
-            keys.append((start + (end - start) * k / steps, (0, 360.0 * k / steps + 40 * ease * math.sin(math.tau * k / 6), 14 * ease * (-1) ** (k // 2), R * math.cos(b) - x, hop + 0.5 * ease * math.sin(math.tau * k / steps + i), R * math.sin(b) - z), LINEAR))
-        keys += [(21.5 + 0.3 * i, (0, 360, -4, 0, 0.3, 0)), (24 + 0.3 * i, (0, 360, 3, 0, -0.1, 0)), (s, (0, 360, 0))]
-        joints[name] = beats(s, *keys)
-    clip("Garden_Spirit_Idle", joints, markers=[(10.05, "Burst SpiritWake"), (12.5, "Burst SpiritDance"), (14.5, "Burst SpiritDance"), (16.5, "Burst SpiritDance"), (18.5, "Burst SpiritWake")])

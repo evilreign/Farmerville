@@ -11,6 +11,8 @@
 --   Show <part>, Hide <part>   a part comes or goes (rig.hides: gone until its first Show)
 --   Glow <part>                a hidden part shines up softly and fades, with the lights of that name
 --   Shine <part>               the same, but slower and longer
+--   Light <part>, Dim <part>   a part comes up slowly and stays, with the lights of that name, or
+--                              its picture shines stronger (rig.shines), until it is dimmed
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -31,6 +33,7 @@ local EVERY = 0.2 -- seconds between looks
 -- the Glow markers of a clip at least a second apart.
 local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
 local SHINE = { into = 0.6, hold = 1.6, out = 1.2 }
+local LIGHT, DIM = 1.2, 2 -- seconds a Light and a Dim take
 
 local animations: { [string]: Animation } = {}
 local rng = Random.new()
@@ -80,11 +83,36 @@ local function glow(model: Model, name: string, pace: typeof(GLOW))
 	end)
 end
 
+-- Up and staying, or down again.
+local function light(model: Model, name: string, on: boolean, seconds: number)
+	local part = model:FindFirstChild(name)
+	if not (part and part:IsA("BasePart")) then
+		return
+	end
+	local rig = rigOf(model)
+	local shine = rig and rig.shines and rig.shines[name]
+	if shine then
+		local look = part:FindFirstChildOfClass("SurfaceAppearance")
+		if look then
+			fade(look, seconds, { EmissiveStrength = if on then shine[2] else shine[1] })
+		end
+	else
+		fade(part, seconds, { Transparency = if on then part:GetAttribute("Lit") or 0 else 1 })
+	end
+	for _, inst in spots(model, name) do
+		if inst:IsA("Light") then
+			fade(inst, seconds, { Brightness = if on then inst:GetAttribute("Full") or inst.Brightness else 0 })
+		end
+	end
+end
+
 local function marker(model: Model, what: string, name: string)
 	if what == "Glow" then
 		glow(model, name, GLOW)
 	elseif what == "Shine" then
 		glow(model, name, SHINE)
+	elseif what == "Light" or what == "Dim" then
+		light(model, name, what == "Light", if what == "Light" then LIGHT else DIM)
 	elseif what == "Burst" then
 		for _, inst in spots(model, name) do
 			if inst:IsA("ParticleEmitter") then
@@ -102,6 +130,9 @@ end
 -- Parts that wait for their marker, and the lights that glow with them.
 local function hide(model: Model)
 	local rig = rigOf(model)
+	for name in if rig and rig.shines then rig.shines else {} do
+		light(model, name, false, 0)
+	end
 	for _, name in if rig and rig.hides then rig.hides else {} do
 		marker(model, "Hide", name)
 		for _, inst in spots(model, name) do

@@ -8,6 +8,7 @@
 --   step    the idle clip runs this much faster while somebody stands on it
 --   awake   the clip that plays while somebody stands on it
 --   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)
+--   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }
 export type Rig = {
 	height: number,
 	idle: string?,
@@ -17,6 +18,7 @@ export type Rig = {
 	step: number?,
 	awake: string?,
 	hides: { string }?,
+	shines: { [string]: { number } }?,
 }
 
 return {
@@ -125,7 +127,7 @@ return {
 		},
 	},
 	deco_flowerpot = {
-		height = 2.893,
+		height = 2.896,
 	},
 	deco_frog_pond = {
 		height = 2.851,
@@ -159,17 +161,17 @@ return {
 		},
 	},
 	deco_golden_maple = {
-		height = 21.798,
+		height = 21.468,
 		idle = "Garden_Maple_Idle",
 		hides = { "MapleLeafA", "MapleLeafB", "MapleLeafC", "MapleLeafD", "MapleLeafE", "MapleLeafF" },
 		joints = {
-			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.27, 9.4, -1.247) },
-			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.27, 11.5, -5.047) },
-			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.93, 12, -3.647) },
-			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.13, 11, -6.247) },
-			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.07, 12.4, 1.753) },
-			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.53, 11.6, 2.553) },
-			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.47, 11.8, 5.553) },
+			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.334, 9.4, -1.192) },
+			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.334, 11.5, -4.992) },
+			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.866, 12, -3.592) },
+			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.066, 11, -6.192) },
+			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.134, 12.4, 1.808) },
+			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.466, 11.6, 2.608) },
+			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.534, 11.8, 5.608) },
 		},
 	},
 	deco_greenhouse = {
@@ -329,20 +331,32 @@ return {
 		},
 	},
 	deco_spirit_tree = {
-		height = 19.395,
-		plain = { SpiritBuds = Color3.fromRGB(176, 255, 232), SpiritEyes = Color3.fromRGB(150, 255, 236), SpiritVein = Color3.fromRGB(110, 240, 216) },
+		height = 19.46,
+		plain = { GlowBoughs = Color3.fromRGB(255, 204, 109), GlowBrow = Color3.fromRGB(255, 204, 109), GlowRootTips = Color3.fromRGB(255, 204, 109), GlowRoots = Color3.fromRGB(255, 204, 109), GlowTrunk = Color3.fromRGB(255, 204, 109), PetalRingA = Color3.fromRGB(255, 150, 186), PetalRingB = Color3.fromRGB(255, 150, 186), PetalRingC = Color3.fromRGB(255, 150, 186), SpiritPupils = Color3.fromRGB(255, 231, 186), VeilWispA = Color3.fromRGB(255, 201, 101), VeilWispB = Color3.fromRGB(255, 201, 101), VeilWispC = Color3.fromRGB(255, 201, 101), VeilWispD = Color3.fromRGB(255, 201, 101), VeilWispE = Color3.fromRGB(255, 201, 101), VeilWispF = Color3.fromRGB(255, 201, 101), WispA = Color3.fromRGB(255, 231, 186), WispB = Color3.fromRGB(255, 231, 186), WispC = Color3.fromRGB(255, 231, 186), WispD = Color3.fromRGB(255, 231, 186), WispE = Color3.fromRGB(255, 231, 186), WispF = Color3.fromRGB(255, 231, 186) },
 		idle = "Garden_Spirit_Idle",
+		hides = { "GlowRootTips", "GlowRoots", "GlowTrunk", "GlowBrow", "GlowBoughs", "SpiritPupils", "PetalRingA", "PetalRingB", "PetalRingC", "WispA", "VeilWispA", "WispB", "VeilWispB", "WispC", "VeilWispC", "WispD", "VeilWispD", "WispE", "VeilWispE", "WispF", "VeilWispF" },
+		shines = { Body = { 0.6, 3 }, Mushrooms = { 0.5, 2 }, LeavesA = { 0.1, 0.8 }, LeavesB = { 0.1, 0.8 }, LeavesC = { 0.1, 0.8 }, BlossomA = { 0.1, 0.8 }, BlossomB = { 0.1, 0.8 }, BlossomC = { 0.1, 0.8 }, BlossomD = { 0.1, 0.8 } },
 		joints = {
-			{ "SpiritLidL", "HumanoidRootPart", Vector3.new(0.919, 5.75, -2.477) },
-			{ "SpiritLidR", "HumanoidRootPart", Vector3.new(-1.041, 5.75, -2.477) },
-			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -1.817) },
-			{ "SpiritCrown", "HumanoidRootPart", Vector3.new(-0.061, 9.5, -0.617) },
-			{ "SpiritA", "HumanoidRootPart", Vector3.new(-4.661, 3.4, -4.017) },
-			{ "SpiritB", "HumanoidRootPart", Vector3.new(4.739, 5.2, -3.217) },
-			{ "SpiritC", "HumanoidRootPart", Vector3.new(-3.261, 6.4, 3.783) },
-			{ "SpiritD", "HumanoidRootPart", Vector3.new(2.939, 2.8, 3.783) },
+			{ "SpiritLidL", "HumanoidRootPart", Vector3.new(-0.931, 5.6, -1.697) },
+			{ "SpiritLidR", "HumanoidRootPart", Vector3.new(0.469, 5.6, -1.697) },
+			{ "LeavesA", "HumanoidRootPart", Vector3.new(0.076, 9.5, -0.099) },
+			{ "LeavesB", "HumanoidRootPart", Vector3.new(0.076, 9.5, -0.099) },
+			{ "LeavesC", "HumanoidRootPart", Vector3.new(0.076, 9.5, -0.099) },
+			{ "BlossomA", "HumanoidRootPart", Vector3.new(-3.035, 12.6, 3.012) },
+			{ "BlossomB", "HumanoidRootPart", Vector3.new(3.188, 12.6, 3.012) },
+			{ "BlossomC", "HumanoidRootPart", Vector3.new(3.188, 12.6, -3.21) },
+			{ "BlossomD", "HumanoidRootPart", Vector3.new(-3.035, 12.6, -3.21) },
+			{ "PetalRingA", "HumanoidRootPart", Vector3.new(0.076, 3, -0.099) },
+			{ "PetalRingB", "HumanoidRootPart", Vector3.new(0.076, 7, -0.099) },
+			{ "PetalRingC", "HumanoidRootPart", Vector3.new(0.076, 11.5, -0.099) },
+			{ "WispA", "HumanoidRootPart", Vector3.new(-2.907, 12.4, 1.531) },
+			{ "WispB", "HumanoidRootPart", Vector3.new(-0.004, 12.9, 3.3) },
+			{ "WispC", "HumanoidRootPart", Vector3.new(2.98, 13.4, 1.67) },
+			{ "WispD", "HumanoidRootPart", Vector3.new(3.06, 12.4, -1.729) },
+			{ "WispE", "HumanoidRootPart", Vector3.new(0.157, 12.9, -3.498) },
+			{ "WispF", "HumanoidRootPart", Vector3.new(-2.827, 13.4, -1.868) },
 		},
-		welds = { { "SpiritBuds", "SpiritCrown" } },
+		welds = { { "VeilWispA", "WispA" }, { "VeilWispB", "WispB" }, { "VeilWispC", "WispC" }, { "VeilWispD", "WispD" }, { "VeilWispE", "WispE" }, { "VeilWispF", "WispF" } },
 	},
 	deco_storm_cage = {
 		height = 14,
@@ -390,7 +404,7 @@ return {
 		},
 	},
 	deco_topiary = {
-		height = 8.842,
+		height = 8.757,
 	},
 	deco_torch = {
 		height = 4.96,
@@ -449,7 +463,7 @@ return {
 		},
 	},
 	land_grass_mound = {
-		height = 3,
+		height = 2.924,
 	},
 	land_gravel_yard = {
 		height = 0.3,
@@ -473,7 +487,7 @@ return {
 		height = 0.3,
 	},
 	land_planter = {
-		height = 3,
+		height = 2.943,
 	},
 	land_pond = {
 		height = 1.415,

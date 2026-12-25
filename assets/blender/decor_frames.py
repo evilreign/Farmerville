@@ -1,6 +1,6 @@
 """Pictures of a decoration at chosen seconds of its clip, to look at the movement without Studio.
 
-    python assets/blender/decor_frames.py garden deco_spirit_tree Garden_Spirit_Idle 4 10.2 13 16 20.4
+    python assets/blender/decor_frames.py garden deco_golden_maple Garden_Maple_Idle 1 3 5 8
 
 The crate's model script, the item, the clip (assets/animation/decor_*.py), then the seconds. It reads the exported pack, so
 bake that first, and writes /tmp/decor_frames/<item>.png with the frames side by side, the earliest on the left. The eases are

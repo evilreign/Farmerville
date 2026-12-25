@@ -119,7 +119,7 @@ def land_path_cobble(s, rng):
             x, y = -3.45 + w * (c + 0.5) + rng.uniform(-0.04, 0.04), -3.45 + h * (r + 0.5) + rng.uniform(-0.04, 0.04)
             a, b = w * rng.uniform(0.44, 0.48), h * rng.uniform(0.44, 0.48)
             poly = [(x + a * math.copysign(abs(math.cos(t)) ** 0.7, math.cos(t)), y + b * math.copysign(abs(math.sin(t)) ** 0.7, math.sin(t)))
-                    for t in [TAU * (q + 0.5) / 8 for q in range(8)]]
+                    for t in [TAU * (q + 0.5) / 12 for q in range(12)]]
             slab(k, poly, 0.12, rng.uniform(0.34, 0.4), rng.choice(("cob_a", "cob_a", "cob_b", "cob_c", "cob_d")), 0.1, 0.05)
 
 
@@ -202,7 +202,7 @@ def path_log(s, rng):
                 done.append((x, y, r))
                 break
     for x, y, r in done:
-        n = 14 if r > 0.6 else 10
+        n = 24 if r > 0.6 else 16
         wob = [1 + 0.05 * math.sin(2 * TAU * i / n + x) + 0.03 * math.sin(3 * TAU * i / n + y) for i in range(n)]
         ring = lambda f, z: [(x + r * f * wob[i] * math.cos(TAU * i / n), y + r * f * wob[i] * math.sin(TAU * i / n), z) for i in range(n)]
         h = rng.uniform(0.33, 0.4)

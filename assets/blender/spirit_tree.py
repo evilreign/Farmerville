@@ -534,14 +534,14 @@ def mushrooms(high, L):
     return stems, caps
 
 
-def wisp(at, s, heading, seed):
+def wisp(at, s, heading, seed, tail=5.2):
     """A spirit: a bright heart in a veil of light that trails away behind it. (hearts, veils)"""
     rng = random.Random(seed)
     at = np.array(at, float)
     h = unit(heading)
     x = unit(np.cross(h, (0, 0, 1)))
     y = np.cross(x, h)
-    path = lambda f, k=0.0: at - h * s * 5.2 * f + (x * math.sin(f * 5 + k) + y * 0.7 * math.sin(f * 4.1 + 1.3 + k)) * s * 1.25 * f
+    path = lambda f, k=0.0: at - h * s * tail * f + (x * math.sin(f * 5 + k) + y * 0.7 * math.sin(f * 4.1 + 1.3 + k)) * s * 1.25 * f
 
     def ribbon(k, r0, f1, n=14, m=8):
         V, F = [], []

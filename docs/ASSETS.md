@@ -294,7 +294,7 @@ Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`
 
 ## Diana's decorations
 
-One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb`, the `FarmPack_Lights` ones and the
+One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb`, the `FarmPack_Lights` ones and the
 `FarmPack_Water` ones. They are packs like the ones above; the models are called `Item_<id in the catalog>`, and the crate
 itself is in there too.
 

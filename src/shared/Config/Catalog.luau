@@ -175,7 +175,7 @@ local decorations = {
 	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13, 10), "Glass panes, white iron and potted plants." },
 	{ "deco_golden_maple", "Golden Maple", "Garden", "Legendary", 32000, Vector3.new(18, 22, 18), "A painted autumn tree in warm gold and amber." },
 	{ "deco_grand_oak", "Grand Old Oak", "Garden", "Mythic", 120000, Vector3.new(24, 30, 24), "A huge storybook oak that crowns any farm." },
-	{ "deco_spirit_tree", "Spirit Tree", "Garden", "Mythic", 130000, Vector3.new(16, 20, 16), "A sleeping face in glowing bark. Now and then it wakes, and its little spirits dance." },
+	{ "deco_spirit_tree", "Spirit Tree", "Garden", "Mythic", 130000, Vector3.new(16, 20, 16), "A face asleep in the bark. Light climbs its roots, its eyes open, and spirits and petals circle it." },
 	-- Rustic
 	{ "deco_hay_bale", "Hay Bale Stack", "Rustic", "Common", 180, Vector3.new(6, 4, 4), "Golden bales tied with twine." },
 	{ "deco_barrel", "Oak Barrel", "Rustic", "Common", 220, Vector3.new(3, 4, 3), "An iron-banded cask." },
@@ -285,9 +285,7 @@ Catalog.CRATES_BY_ID = cratesById
 
 -- Finished but not given out: no crate rolls or shows them, and the chances of the rest fill up
 -- the 100%. Take an item out of this list to put it in its crates.
-Catalog.HELD_BACK = {
-	deco_spirit_tree = true,
-} :: { [string]: boolean }
+Catalog.HELD_BACK = {} :: { [string]: boolean }
 
 function Catalog.isCrateItem(item: Item): boolean
 	return item.category == "Landscaping" or item.category == "Decoration"
