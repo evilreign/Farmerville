@@ -82,6 +82,15 @@ local TUNING = {
 	COIL_SAG = 0.4, -- droop of that rope, share of its length
 	COIL_POINTS = 8,
 	COIL_GRIP_DROP = 0.05, -- the coil model's pivot: this share of the hand's height below the LeftHand centre
+	-- The animal's body, for the rope to lie over (not pass through its rump):
+	-- an ellipsoid in its bounding box, these shares of the half-size, its
+	-- centre BODY_DROP of the height below the box's.
+	BODY_WIDTH = 0.9,
+	BODY_HEIGHT = 0.65,
+	BODY_LENGTH = 0.85,
+	BODY_DROP = 0.1,
+	BODY_FREE = 3, -- the last this many rope points (by the noose) are left alone
+	BODY_CLEAR = 0.6, -- the rope lies this many rope thicknesses over the back
 }
 
 local AnimationInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("AnimationInfo"))
@@ -397,6 +406,38 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 	local ropeLen = 0.5
 	local pinA, pinB = lastHand, lastHand
 
+	-- The body the rope must go over, in the animal's own frame.
+	local bodyLocal = CFrame.identity
+	local bodyRadii = Vector3.one
+	do
+		local okBox, boxCF, boxSize = pcall(function()
+			return animal:GetBoundingBox()
+		end)
+		if okBox then
+			bodyLocal = animal:GetPivot():ToObjectSpace((boxCF :: CFrame) * CFrame.new(0, -(boxSize :: Vector3).Y * TUNING.BODY_DROP, 0))
+			local half = (boxSize :: Vector3) * 0.5
+			bodyRadii = Vector3.new(half.X * TUNING.BODY_WIDTH, half.Y * TUNING.BODY_HEIGHT, half.Z * TUNING.BODY_LENGTH)
+		end
+	end
+	-- Point i of the rope lifted onto the back if it's inside the body.
+	local function overBody(x: Vector3, i: number, body: CFrame, clear: number): Vector3
+		if i > N - TUNING.BODY_FREE or i <= 1 then
+			return x
+		end
+		local l = body:PointToObjectSpace(x)
+		local nx, nz = l.X / bodyRadii.X, l.Z / bodyRadii.Z
+		local flat = nx * nx + nz * nz
+		if flat >= 1 then
+			return x
+		end
+		local top = bodyRadii.Y * math.sqrt(1 - flat) + clear
+		if l.Y >= top or l.Y < -bodyRadii.Y then
+			return x
+		end
+		local lifted: Vector3 = body * Vector3.new(l.X, top, l.Z)
+		return lifted
+	end
+
 	local function resetChain(a: Vector3, b: Vector3)
 		for i = 1, N do
 			local p = a:Lerp(b, (i - 1) / (N - 1))
@@ -457,6 +498,10 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			end
 		end
 		pinA, pinB = a, b
+		local body = animal:GetPivot() * bodyLocal
+		for i = 2, N - 1 do
+			xs[i] = overBody(xs[i], i, body, 0.1)
+		end
 		for i = 1, N do
 			if not finite(xs[i]) then
 				resetChain(a, b)
@@ -472,6 +517,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			local u = (i - 1) / (N - 1)
 			local curve = a:Lerp(b, u) - UP * (sag * 4 * u * (1 - u))
 			drawn[i] = xs[i]:Lerp(curve, w)
+		end
+		local body = animal:GetPivot() * bodyLocal
+		local clear = thick * TUNING.BODY_CLEAR
+		for i = 2, N - 1 do
+			drawn[i] = overBody(drawn[i], i, body, clear)
 		end
 		drawn[1], drawn[N] = a, b
 		line:setPath(drawn)

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
+local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Lasso = require(script.Parent.Lasso)
 local RopeMesh = require(script.Parent.RopeMesh)
 
@@ -25,6 +26,7 @@ type Watched = { lasso: Lasso.Lasso, state: string, character: Model }
 
 local watched: { [Model]: Watched } = {}
 local folder: Folder? = nil
+local preloaded: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function stopWatching(animal: Model)
 	local w = watched[animal]
@@ -63,6 +65,11 @@ local function scan()
 			if inst:IsA("Model") and not seen[inst] then
 				seen[inst] = true
 				local animal = inst :: Model
+				-- Someone else's chase: fetch the clips it will play.
+				if animal:GetAttribute("ChasedBy") ~= nil and not preloaded[animal] then
+					preloaded[animal] = true
+					pcall(AnimalAnimator.preload, animal, { "Startle", "Flee", "Struggle", "Exhausted" })
+				end
 				local by = animal:GetAttribute("LassoBy")
 				local state = animal:GetAttribute("LassoState")
 				local chaser = if type(by) == "number" then Players:GetPlayerByUserId(by) else nil

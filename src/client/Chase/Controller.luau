@@ -665,6 +665,8 @@ local function run(animal: Model, info: { [string]: any })
 	end)
 
 	-- The animal: its clip and rate each frame (AnimalAnimator poses the bones).
+	-- Download the clips the chase will want while the standoff plays.
+	pcall(AnimalAnimator.preload, animal, { "Startle", "Flee", "Walk", "Struggle", "Exhausted", "Squint" })
 	local animalClip = "Idle" -- what the override last played, for watchers
 	local function animalPose(): (string, number)
 		local ts = scene.timeScale
