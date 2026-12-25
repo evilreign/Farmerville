@@ -64,7 +64,7 @@ def smooth(u):
 # ---------------------------------------------------------------------------
 RAIN = "ABCDEFG"                                                   # red, orange, yellow, green, blue, indigo, violet
 LANE = {q: 4.68 - 0.47 * i for i, q in enumerate(RAIN)}
-RAIN_WATER, RAIN_DEEP = 0.98, 0.56                                 # the surface, and where they swim
+RAIN_WATER, RAIN_DEEP = 0.98, 0.84                                 # the surface, and where they swim
 ROUNDS = dict(A=3, B=3, C=3, D=5, E=5, F=7, G=9)                   # half rounds between two leaps together
 RAIN_REST = {q: (LANE[q] * math.cos(a), LANE[q] * math.sin(a), RAIN_DEEP) for q, a in zip(RAIN, (0.4, 1.5, 2.7, 3.9, 5.0, 0.9, 3.3))}
 RAIN_END, TOGETHER, OVER = 30.0, 24.2, 1.9
@@ -131,7 +131,7 @@ def rain():
 # ---------------------------------------------------------------------------
 # The koi pond: five koi on rounds of their own, a bamboo that fills, tips and knocks on its stone.
 # ---------------------------------------------------------------------------
-KOI_MID, KOI_WATER, KOI_DEEP = (1.5, 0.0), 0.72, 0.4
+KOI_MID, KOI_WATER, KOI_DEEP = (1.5, 0.0), 0.72, 0.57
 KOI = {"A": (3.05, 1, 0.3, 0.35), "B": (2.5, -1, 2.2, 0.3), "C": (1.8, 1, 3.6, 0.25), "D": (3.2, 1, 3.3, 0.2), "E": (1.15, -1, 5.2, 0.15)}   # distance, way round, start, how oval
 KOI_END = 20.0
 SPOUT = (-3.72, -1.55, 1.42)                                       # where the bamboo turns

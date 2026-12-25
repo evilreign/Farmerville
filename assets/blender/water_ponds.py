@@ -66,11 +66,12 @@ P = {
     "wp_koibed": ("wp_pool", dict(deep=(34, 92, 104), mid=(70, 138, 132), edge=(176, 184, 150), r0=3.0, r1=4.8, cx=1.5)),
     "wp_frogbed": ("wp_pool", dict(deep=(38, 88, 74), mid=(86, 140, 92), edge=(176, 176, 116), r0=3.4, r1=5.4, squash=1.2)),
     "wp_pondbed": ("wp_pool", dict(deep=(38, 100, 122), mid=(88, 158, 156), edge=(222, 202, 150), r0=4.2, r1=6.6, squash=1.4)),
+    "wp_rock_a": sol((150, 146, 166), (182, 178, 194), 1.4), "wp_rock_b": sol((172, 162, 160), (206, 198, 190), 1.4), "wp_rock_c": sol((132, 130, 152), (164, 162, 182), 1.4), "wp_rock_d": sol((190, 176, 160), (220, 208, 190), 1.4), "wp_rock_e": sol((128, 140, 158), (162, 174, 188), 1.4),
     "wp_bank": sol((92, 142, 62), (138, 188, 84), 1.2), "wp_mud": sol((128, 98, 66), (166, 132, 92), 1.6), "wp_shore": sol((206, 180, 130), (238, 216, 168), 1.8),
     "wp_reed": sol((74, 134, 62), (124, 180, 82), 1.0), "wp_cattail": sol((112, 70, 42), (150, 100, 62), 2.0),
     "wp_bamboo": sol((150, 176, 78), (196, 212, 112), 1.4), "wp_bamboo_d": sol((116, 140, 60), (150, 172, 82), 1.4), "wp_bamboo_i": sol((226, 214, 160), (246, 238, 200), 1.4),
     "wp_pearl": sol((236, 230, 240), (255, 252, 250), 0.9), "wp_white": sol((250, 244, 236), (255, 254, 250), 1.6), "wp_ink": sol((38, 36, 48), (62, 58, 74), 1.4),
-    "wp_orange": sol((240, 98, 28), (255, 138, 50), 1.6), "wp_gold": sol((246, 178, 40), (255, 214, 92), 1.6), "wp_eye": sol((16, 14, 20), (26, 22, 32), 1.0),
+    "wp_orange": sol((236, 70, 14), (255, 112, 28), 1.6), "wp_gold": sol((246, 178, 40), (255, 214, 92), 1.6), "wp_eye": sol((16, 14, 20), (26, 22, 32), 1.0),
     "wp_frog": sol((74, 154, 52), (118, 194, 72), 1.6), "wp_frog_d": sol((44, 112, 46), (66, 140, 56), 1.6), "wp_frog_b": sol((232, 226, 160), (252, 246, 200), 1.4),
     "wp_lime": sol((142, 206, 44), (188, 236, 82), 1.6), "wp_lime_d": sol((58, 156, 148), (92, 186, 170), 1.6), "wp_toe": sol((244, 122, 40), (255, 158, 70), 1.6),
     "wp_king": sol((64, 128, 62), (104, 168, 80), 1.6), "wp_king_d": sol((44, 94, 52), (66, 122, 62), 1.6), "wp_iris": sol((250, 186, 40), (255, 216, 92), 1.0), "wp_mouth": sol((60, 72, 38), (84, 96, 50), 1.0),
@@ -83,21 +84,22 @@ for _i, (_h, _p) in enumerate(zip(HUES, PASTEL)):
     P["wp_hue%d" % _i] = sol(tuple(round(c * 0.88) for c in _h), tuple(round(c + (255 - c) * 0.16) for c in _h), 1.6)
     P["wp_hue%dd" % _i] = sol(dark, tuple(round(c * 0.9) for c in _h), 1.6)
     P["wp_hue%dl" % _i] = sol(tuple(round(c + (255 - c) * 0.35) for c in _h), tuple(round(c + (255 - c) * 0.6) for c in _h), 1.6)
+    P["wp_rim%d" % _i] = sol(tuple(round(c + (255 - c) * 0.36) for c in _h), tuple(round(c + (255 - c) * 0.6) for c in _h), 0.9)
     P["wp_past%d" % _i] = sol(tuple(round(c * 0.95) for c in _p), tuple(round(c + (255 - c) * 0.5) for c in _p), 0.9)
 D.B.PAINTS.update(P)
 for _k in P:
     D.B.FINISH[_k] = dict(ao_dist=0.18, ao_amt=0.35, edge_amt=0.0, top=0.04)
 for _k in ("wp_opal", "wp_koibed", "wp_frogbed", "wp_pondbed"):
     D.B.FINISH[_k] = dict(ao_dist=0.5, ao_amt=0.4, edge_amt=0.0, top=0.0)
-for _k in ("wp_pearl", "wp_bamboo", "wp_bamboo_d") + tuple("wp_past%d" % i for i in range(7)):
+for _k in ("wp_pearl", "wp_bamboo", "wp_bamboo_d") + tuple("wp_%s%d" % (w, i) for i in range(7) for w in ("past", "rim")):
     D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.6, edge_amt=0.25, top=0.05, edge_r=0.05)
-for _k in ("wp_bank", "wp_mud", "wp_shore"):
+for _k in ("wp_bank", "wp_mud", "wp_shore") + tuple("wp_rock_" + c for c in "abcde"):
     D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.65, edge_amt=0.0, top=0.04)
 
 WATER = (112, 200, 218)
-PLAIN = {"WaterRainbow": (120, 190, 235), "WaterRainbowFall": (186, 226, 246), "WaterKoi": (110, 196, 200), "WaterFrog": (128, 196, 160), "WaterPond": WATER, "GlassFlyWings": (214, 240, 250), "KoiLamp": (255, 206, 120)}
+PLAIN = {"WaterRainbow": (146, 204, 246), "WaterRainbowFall": (186, 226, 246), "WaterKoi": (150, 216, 214), "WaterFrog": (128, 196, 160), "WaterPond": WATER, "GlassFlyWings": (214, 240, 250), "KoiLamp": (255, 206, 120)}
 PLAIN.update({"RainBow" + q: h for q, h in zip(A.RAIN, HUES)})
-PLAIN.update({"RainGlow" + q: PASTEL[(i + 1) % 7] for i, q in enumerate(A.RAIN)})        # each lights up in its neighbour's colour
+PLAIN.update({"RainGlow" + q: tuple(round(c + (255 - c) * 0.2) for c in HUES[(i + 1) % 7]) for i, q in enumerate(A.RAIN)})        # each lights up in its neighbour's colour
 
 JOINTS = {"KoiSpout": A.SPOUT, "FrogKing": A.FROG_KING, "FrogKingThroat": A.FROG_KING, "FrogFly": (0.4, -0.3, 2.2), "RainPearl": (0, 5.75, 2.1)}
 HANG = {"FrogKingThroat": "FrogKing", "GlassFlyWings": "FrogFly", "DuckMumHead": "DuckMum"}
@@ -226,7 +228,7 @@ def floor(k, at, key, rows):
     k.bm.faces.new([k.bm.verts.new(p) for p in at(*rows[-1])]).material_index = k.mi(key)
 
 
-def boulder(k, rng, at, r, key, squash=0.7, sides=10, rings=6, mossy=0.0):
+def boulder(k, rng, at, r, key, squash=0.7, sides=12, rings=7, mossy=0.0):
     a, b, c = (rng.uniform(0, TAU) for _ in range(3))
     sx, turn = rng.uniform(1.0, 1.3), rng.uniform(0, TAU)
     start = len(k.bm.faces)
@@ -298,7 +300,7 @@ def rain_paint(i):
         if x > 0.36:
             return "wp_pearl" if z > 0.02 and abs(j - 4) < 2 else mine
         g = (row * 5 + j * 3) % 7
-        return "wp_pearl" if g == 0 and z > 0.0 else base + "l" if g in (2, 5) else base + "d" if g == 3 and z > 0.06 else base
+        return "wp_pearl" if g == 0 and row % 2 and z > 0.0 else base + "l" if g == 2 else base + "d" if g == 3 and z > 0.06 else base
     return paint
 
 
@@ -322,7 +324,7 @@ def shell(k, base, R0, lean, ribs=13):
         hue = min(int(rib / ribs * 7), 6)
         for j in range(m):
             deep = i % 4 in (0, 3)
-            key = "wp_pearl" if j < 2 or (j == m - 1 and deep) else "wp_past%d" % hue if deep or j in (3, 4) else "wp_hue%dl" % hue
+            key = "wp_pearl" if j < 2 else "wp_past%d" % hue if deep or j in (3, 4) else "wp_hue%dl" % hue
             k.bm.faces.new((front[j][i], front[j][i + 1], front[j + 1][i + 1], front[j + 1][i])).material_index = k.mi(key)
             k.bm.faces.new((rear[j][i], rear[j + 1][i], rear[j + 1][i + 1], rear[j][i + 1])).material_index = k.mi("wp_past%d" % hue)
         k.bm.faces.new((front[m][i], front[m][i + 1], rear[m][i + 1], rear[m][i])).material_index = k.mi("wg_gold")
@@ -333,6 +335,20 @@ def shell(k, base, R0, lean, ribs=13):
             k.bm.faces.new(f if i == 0 else f[::-1]).material_index = k.mi("wg_gold")
 
 
+def pillow(k, r, a, thick, wide, z0, z1, key, sides=11, rings=5):
+    """A plump stone of a round rim: thick = half its depth, wide = half its angle."""
+    lay = D.soft_layer(k)
+    soft = lambda c, e: math.copysign(abs(c) ** e, c)
+    for v in ball(k, (0, 0, 0), 1.0, key, sides, rings):
+        d = v.co.normalized()
+        out, along, up = soft(d.x, 0.55), soft(d.y, 0.55), soft(d.z, 0.5)
+        t = a + wide * along
+        n = Vector((soft(d.x, 1.5), soft(d.y, 1.5), soft(d.z, 1.4))).normalized()
+        R_ = r + thick * out
+        v.co = (R_ * math.cos(t), R_ * math.sin(t), (z0 + z1) / 2 + (z1 - z0) / 2 * up)
+        v[lay] = Vector((n.x * math.cos(t) - n.y * math.sin(t), n.x * math.sin(t) + n.y * math.cos(t), n.z)).normalized()
+
+
 SPOUTS = {-1: (-5.55, 4.35), 1: (5.55, 4.35)}
 
 
@@ -341,10 +357,10 @@ def deco_rainbow_koi(s, rng):
     W = A.RAIN_WATER
     k.lathe([(7.96, 0.0), (7.96, 0.2), (7.88, 0.28), (7.5, 0.3)], 64, "wp_pearl", caps=False)
     k.lathe([(7.66, 0.29), (7.72, 0.34), (7.66, 0.4), (7.55, 0.42)], 64, "wg_gold", caps=False)
-    n = 35
-    for i in range(n):                                             # the rim: pearly pillows, once round the rainbow
-        a0 = TAU * i / n
-        S.arc_stone(k, 6.62, 7.6, a0 + 0.006, a0 + TAU / n - 0.006, 0.3, 1.3 + 0.04 * (i % 2), "wp_past%d" % (i * 7 // n), 0.12, 0.05)
+    n = 28
+    for i in range(n):                                             # the rim: soft pillows, once round the rainbow
+        pillow(k, 7.12, TAU * (i + 0.5) / n, 0.53, math.pi / n * 1.01, 0.32, 1.33, "wp_rim%d" % (i * 7 // n))
+    k.lathe([(7.48, 0.3), (7.44, 1.14), (6.7, 1.16)], 64, "wg_gold", caps=False)      # behind the joints
     k.lathe([(6.66, 1.02), (6.6, 1.12), (6.66, 1.22)], 64, "wg_gold", caps=False)
     floor(k, shape(6.7, 6.7, 0.0), "wp_opal", [(1.0, 1.1), (0.99, 0.5), (0.95, 0.26), (0.8, 0.16), (0.4, 0.12)])
     sheet(s("WaterRainbow"), D.circle(0, 0, 6.64, 56), W, "WaterRainbow")
@@ -354,7 +370,7 @@ def deco_rainbow_koi(s, rng):
         x, y = 7.62 * math.cos(a), 7.62 * math.sin(a)
         h = i * 7 // 14
         big = i % 2 == 0
-        for q, (dx, r, L) in enumerate(((0.0, 0.17, 1.0), (0.17, 0.11, 0.62), (-0.16, 0.1, 0.5)) if big else ((0.0, 0.12, 0.6), (0.13, 0.08, 0.36))):
+        for q, (dx, r, L) in enumerate(((0.0, 0.19, 1.25), (0.22, 0.13, 0.8), (-0.2, 0.12, 0.62)) if big else ((0.0, 0.14, 0.75), (0.16, 0.1, 0.45))):
             t = Vector((-math.sin(a), math.cos(a), 0))
             G.crystal(k, Vector((x, y, 0.28)) + t * dx, Vector((math.cos(a) * 0.1, math.sin(a) * 0.1, 1)) + t * dx * 1.6, r, L, ("wp_hue%d" % h, "wp_hue%dl" % h, "wp_hue%dl" % h)[q], 6, q)
     # the shell with its pearl, and the dish that spills into the pond
@@ -374,13 +390,13 @@ def deco_rainbow_koi(s, rng):
         G.pour(fall, "WaterRainbowFall", pts, [0.4, 0.46, 0.44, 0.42, 0.46], 0.05)
     for q, (x, y) in SPOUTS.items():                               # golden koi that spout
         k.lathe([(0.0, 1.25), (0.62, 1.25), (0.66, 1.33), (0.5, 1.42), (0.42, 1.62), (0.52, 1.72), (0.0, 1.76)], 24, "wp_pearl", at=(x * 1.02, y * 1.02, 0), caps=False)
-        for i in range(9):                                         # a wave it rides on
-            a = TAU * i / 9
+        for i in range(7):                                         # a wave it rides on
+            a = TAU * i / 7
             S_ = S.scroll((x * 1.02 + 0.36 * math.cos(a), y * 1.02 + 0.36 * math.sin(a), 1.86), 0.17, 1.1, 2.6, -1, 8, ((math.cos(a), math.sin(a), 0), (0, 0, 1)))
             k.tube(S_, [0.07, 0.065, 0.06, 0.055, 0.05, 0.045, 0.04, 0.03], "wp_past4", 6)
         yaw = math.atan2(-y, -x)
         M = T((x * 1.02, y * 1.02, 2.72)) @ R(yaw, 4, "Z") @ R(math.radians(-66), 4, "Y") @ Matrix.Scale(1.9, 4)
-        koi(k, k, M, lambda X, z, row, j: "wg_gold_d" if (row * 3 + j) % 5 == 0 else "wg_gold", ("wg_gold", "wg_gold_d"), "wg_gold_d", 14)
+        koi(k, k, M, lambda X, z, row, j: "wp_gold" if (row * 3 + j) % 5 == 0 else "wg_gold", ("wg_gold", "wp_gold"), "wg_gold_d", 14)
         mouth = M @ Vector((0.49, 0, -0.01))
         d = Vector((-x, -y, 0)).normalized()
         pts = [mouth + d * u * 2.0 + UP * (1.0 * u - (mouth.z + 1.0 - W + 0.03) * u * u) for u in [i / 9 for i in range(10)]]
@@ -392,16 +408,16 @@ def deco_rainbow_koi(s, rng):
 
     for i, q in enumerate(A.RAIN):
         M = T(A.RAIN_REST[q]) @ Matrix.Scale(RAIN_KOI, 4)
-        fins = ("wp_hue%dl" % i, "wp_past%d" % ((i + 6) % 7), "wp_hue%dl" % i, "wp_pearl")
+        fins = ("wp_hue%dl" % i, "wp_past%d" % ((i + 6) % 7), "wp_hue%dl" % i, "wp_hue%d" % i)
         koi(s("RainKoi" + q), s("RainKoi%sTail" % q), M, rain_paint(i), fins, whiskers="wp_hue%dl" % i)
         g = s("RainGlow" + q)                                      # a skin of light just over its own
         moved(g, M, lambda k_: skin(k_, [(x + (0.012 if x > 0.4 else 0), h + 0.009, w + 0.009, m) for x, h, w, m in SIDE if x > -0.2], 12, lambda *_: "RainGlow" + q))
         b, r = s("RainBow" + q), A.LANE[q]                         # its band of the rainbow, from water to water
         rows = []
-        for t in range(37):
-            a = math.radians(-4 + 188 * t / 36)
+        for t in range(25):
+            a = math.radians(-4 + 188 * t / 24)
             c, u = Vector((r * math.cos(a), 0, A.RAIN_DEEP + r * math.sin(a))), Vector((math.cos(a), 0, math.sin(a)))
-            rows.append([c + u * 0.17 * math.cos(TAU * e / 8) + Vector((0, 0.07 * math.sin(TAU * e / 8), 0)) for e in range(8)])
+            rows.append([c + u * 0.17 * math.cos(TAU * e / 6) + Vector((0, 0.07 * math.sin(TAU * e / 6), 0)) for e in range(6)])
         b.loft(rows, "RainBow" + q)
 
 
@@ -446,15 +462,15 @@ def deco_koi_pond(s, rng):
     cx, W = A.KOI_MID[0], A.KOI_WATER
     out = shape(4.3, 4.1, 0.02, 0.7, cx)
     floor(k, out, "wp_koibed", [(1.03, 0.78), (1.0, 0.55), (0.94, 0.24), (0.7, 0.12), (0.3, 0.1)])
-    k.loft([out(1.0, 0.0, 1.0), out(1.0, 0.16, 0.94), out(1.0, 0.22, 0.7)], "wp_bank", caps=False)
+    k.loft([out(1.0, 0.0, 1.0), out(1.0, 0.16, 0.94), out(1.0, 0.22, 0.7), out(1.02, 0.5, 0.16), out(1.03, 0.77, 0.02)], "wp_bank", caps=False)
     sheet(s("WaterKoi"), [p[:2] for p in out(1.03, 0)], W, "WaterKoi")
-    keys = ("cob_a", "cob_c", "grey_s", "slab_b", "cob_b", "slab_a")
+    keys = ("wp_rock_a", "wp_rock_c", "wp_rock_b", "wp_rock_e", "wp_rock_d", "wp_rock_a")
     n = 25
     ring_ = out(1.0, 0.0, 0.42)
     for i in range(n):
         p = ring_[int(i / n * 48)]
         big = i % 3 == 0
-        boulder(k, rng, (p[0], p[1], 0.36 if big else 0.3), rng.uniform(0.68, 0.76) if big else rng.uniform(0.54, 0.62), keys[(i * 5) % 6], 0.92 if big else 0.86, 10, 6, 0.28 if i % 4 == 1 else 0)
+        boulder(k, rng, (p[0], p[1], 0.36 if big else 0.3), rng.uniform(0.68, 0.76) if big else rng.uniform(0.54, 0.62), keys[(i * 5) % 6], 0.92 if big else 0.86, 12, 6, 0.36 if i % 4 == 1 else 0)
     for i in range(16):                                            # pebbles on the floor
         a, d = rng.uniform(0, TAU), 3.9 * math.sqrt(rng.random())
         pebble(k, rng, cx + d * math.cos(a), d * math.sin(a), 0.12, rng.uniform(0.08, 0.17), rng.choice(("peb_a", "peb_b", "cob_a")))
@@ -492,9 +508,9 @@ def deco_koi_pond(s, rng):
     sp = s("KoiSpout")
     tilt = 0.14
     bamboo(sp, (X - 0.9, Y, Z - 0.9 * tilt), (X + 1.25, Y, Z + 1.25 * tilt), 0.15, 4)
-    boulder(k, rng, (X - 0.95, Y, 0.62), 0.5, "cob_c", 0.95, 12, 7)
-    bamboo(k, (X + 0.2, Y + 1.0, 0.1), (X + 0.2, Y + 1.0, 1.9), 0.1, 4, "wp_bamboo", False)
-    k.tube(curve([(X + 0.2, Y + 1.0, 1.72), (X + 0.5, Y + 0.6, 1.76), (X + 0.92, Y + 0.1, 1.72)], 6), 0.065, "wp_bamboo", 10)
+    boulder(k, rng, (X - 0.95, Y, 0.62), 0.5, "wp_rock_c", 0.95, 12, 7)
+    bamboo(k, (X + 0.2, Y + 1.0, 0.1), (X + 0.2, Y + 1.0, 1.98), 0.1, 4, "wp_bamboo", False)
+    k.tube(curve([(X + 0.2, Y + 1.0, 1.86), (X + 0.5, Y + 0.6, 1.92), (X + 0.92, Y + 0.1, 1.86)], 6), 0.065, "wp_bamboo", 10)
     for i, (name, (x, y, r)) in enumerate(KOI_PADS.items()):
         lily(s, name, r, W, 2.2 * i + 0.6, ("wg_lotus", "wg_lotus_l") if i == 0 else ("wp_white", "wp_pearl"))
         G.pad(s(name), x + (-1.05 if i == 0 else 0.95) * r * 1.35, y + 0.2, W + 0.015, r * 0.62, 1.5 + i, 16)
@@ -502,7 +518,7 @@ def deco_koi_pond(s, rng):
         paint, fins = KOI_LOOKS[q]
         koi(s("PondKoi" + q), s("PondKoi%sTail" % q), T(A.KOI_REST[q]) @ Matrix.Scale(size, 4), paint, fins, sides=12)
     S.tufts(k, rng, [(-6.5, 2.0), (-4.2, 2.7), (-6.3, -1.2), (-4.9, -2.4), (6.55, 1.6), (6.3, -2.2), (0.4, -4.85), (3.4, 4.75)], 0.08, 0.34)
-    boulder(k, rng, (-5.5, -2.2, 0.3), 0.6, "slab_a", 0.9, 12, 7, 0.3)
+    boulder(k, rng, (-5.5, -2.2, 0.3), 0.6, "wp_rock_e", 0.9, 12, 7, 0.3)
     fill(k, 7.0, 5.0)
 
 
@@ -536,10 +552,10 @@ def frog(s, name, at, size, look):
         start = len(k.bm.faces)
         line = [(0.42, 0.15, 0.03, 0.03), (0.38, 0.17, 0.12, 0.1), (0.26, 0.21, 0.21, 0.17), (0.08, 0.28, 0.27, 0.225), (-0.1, 0.345, 0.285, 0.235), (-0.26, 0.39, 0.27, 0.21), (-0.4, 0.4, 0.21, 0.15), (-0.48, 0.39, 0.12, 0.08), (-0.505, 0.385, 0.03, 0.02)]
         rows = [Vector(p) for p in line]
-        n = 18
+        n = 16
         rings = []
-        for i in range(17):
-            x = i / 16 * (len(rows) - 1)
+        for i in range(14):
+            x = i / 13 * (len(rows) - 1)
             a = min(int(x), len(rows) - 2)
             f = x - a
             q = [line[max(a - 1, 0)], line[a], line[a + 1], line[min(a + 2, len(line) - 1)]]
@@ -557,18 +573,18 @@ def frog(s, name, at, size, look):
         S.tint(k, start, coat_)
         for q in (-1, 1):
             e = Vector((q * 0.165, -0.29, 0.6))
-            ball(k, e, 0.115, main, 14, 9)
+            ball(k, e, 0.115, main, 11, 7)
             d = Vector((q * 0.62, -0.72, 0.16)).normalized()
-            ball(k, e + d * 0.034, 0.093, "wp_iris", 14, 9)
-            moved(k, T(e + d * 0.078) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((1.0, 0.72, 0.55, 1)), lambda k_: ball(k_, (0, 0, 0), 0.062, "wp_eye", 12, 7))
+            ball(k, e + d * 0.034, 0.093, "wp_iris", 12, 7)
+            moved(k, T(e + d * 0.078) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((1.0, 0.72, 0.55, 1)), lambda k_: ball(k_, (0, 0, 0), 0.062, "wp_eye", 10, 5))
             ball(k, e + d * 0.116 + Vector((q * -0.012, -0.004, 0.03)), 0.017, "wp_white", 6, 4)
             ball(k, (q * 0.045, -0.497, 0.445), 0.012, dark, 6, 4)
             arm = curve([(q * 0.2, -0.2, 0.26), (q * 0.32, -0.22, 0.2), (q * 0.31, -0.34, 0.05)], 6)
             k.tube(arm, [0.075, 0.07, 0.062, 0.055, 0.048, 0.045], main, 9)
             for t in (-0.5, 0.0, 0.5):
                 tip = Vector((q * 0.31 + 0.13 * math.sin(t + q * 0.25), -0.34 - 0.13 * math.cos(t), 0.028))
-                k.tube([(q * 0.31, -0.33, 0.04), tip], [0.03, 0.02], main, 6)
-                ball(k, tip, 0.032, toe, 7, 5, 0.75)
+                k.tube([(q * 0.31, -0.33, 0.04), tip], [0.03, 0.02], main, 5)
+                ball(k, tip, 0.032, toe, 6, 3, 0.75)
         smile = curve([(-0.215, -0.33, 0.405), (-0.15, -0.435, 0.365), (0, -0.497, 0.35), (0.15, -0.435, 0.365), (0.215, -0.33, 0.405)], 13)
         k.tube([p + Vector((0, -0.004, 0)) for p in smile], [0.004] + [0.013] * 11 + [0.004], "wp_mouth", 6)
 
@@ -587,8 +603,8 @@ def frog(s, name, at, size, look):
             tips = [Vector((q * (0.4 + 0.1 * t), 0.02 + 0.07 * abs(t), 0.022)) for t in (-1, 0, 1)]
             k.tube([(q * 0.32, 0.31, 0.045), (q * 0.38, 0.12, 0.035)], [0.045, 0.036], main, 7)
             for p in tips:
-                k.tube([(q * 0.375, 0.14, 0.035), p], [0.028, 0.016], main, 6)
-                ball(k, p, 0.03, toe, 7, 5, 0.75)
+                k.tube([(q * 0.375, 0.14, 0.035), p], [0.028, 0.016], main, 5)
+                ball(k, p, 0.03, toe, 6, 3, 0.75)
             for a, b in zip(tips, tips[1:]):
                 D.fin(k, [(q * 0.375, 0.15, 0.025), a.lerp(Vector((q * 0.375, 0.15, 0.025)), 0.1), (a + b) / 2 + Vector((0, 0.05, 0)), b.lerp(Vector((q * 0.375, 0.15, 0.025)), 0.1)], pale, 0.01)
     moved(s(name), M, body)
@@ -639,7 +655,7 @@ def deco_frog_pond(s, rng):
     for i in range(11):                                            # stones on the shore, away from the way out
         a = (0.35, 0.62, 1.25, 1.5, 3.55, 4.0, 4.3, 4.75, 5.15, 5.6, 6.05)[i]
         p = Vector((5.15 * math.cos(a), 4.2 * math.sin(a), 0.42))
-        boulder(k, rng, p, rng.uniform(0.3, 0.52), rng.choice(("cob_a", "cob_c", "grey_s", "slab_b")), 0.85, 11, 7, 0.35 if i % 2 else 0)
+        boulder(k, rng, p, rng.uniform(0.3, 0.52), rng.choice(("wp_rock_a", "wp_rock_b", "wp_rock_c", "wp_rock_d")), 0.85, 12, 7, 0.35 if i % 2 else 0)
     spots = []
     for i in range(26):
         a = TAU * i / 26 + rng.uniform(-0.08, 0.08)
@@ -666,11 +682,11 @@ def deco_frog_pond(s, rng):
     M = T(c) @ R(math.radians(8), 4, "X") @ R(math.radians(9), 4, "Y")
     n = 30
     up = lambda i: 0.13 + 0.15 * abs(math.cos(math.pi * i / 6)) ** 2.2
-    K.loft([[M @ Vector((r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), h if h < 0.1 else up(i))) for i in range(n)] for r, h in ((0.17, 0.0), (0.2, 0.0), (0.2, 0.05), (0.185, 0.06), (0.215, 1), (0.19, 1), (0.16, 0.05), (0.17, 0.0))], "wg_gold", caps=False)
+    K.loft([[M @ Vector((r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), h if h < 0.1 else up(i))) for i in range(n)] for r, h in ((0.2, 0.0), (0.2, 0.05), (0.185, 0.06), (0.215, 1), (0.19, 1), (0.16, 0.05))], "wg_gold", caps=False)
     for i in range(5):
         a = TAU * i * 6 / 30
-        ball(K, M @ Vector((0.205 * math.cos(a), 0.205 * math.sin(a), 0.3)), 0.034, "wg_gold", 7, 5)
-        ball(K, M @ Vector((0.195 * math.cos(a + 0.6), 0.195 * math.sin(a + 0.6), 0.09)), 0.028, "gem_red", 7, 5)
+        ball(K, M @ Vector((0.205 * math.cos(a), 0.205 * math.sin(a), 0.3)), 0.034, "wg_gold", 6, 4)
+        ball(K, M @ Vector((0.195 * math.cos(a + 0.6), 0.195 * math.sin(a + 0.6), 0.09)), 0.028, "gem_red", 6, 4)
     fly = s("FrogFly")
     x, y, z = JOINTS["FrogFly"]
     fly.tube([(x, y - 0.12, z), (x, y, z + 0.02), (x, y + 0.12, z), (x, y + 0.2, z - 0.01), (x, y + 0.75, z + 0.02), (x, y + 0.82, z + 0.02)], [0.05, 0.085, 0.07, 0.035, 0.03, 0.012], "wp_blue", 10)
@@ -732,12 +748,12 @@ def land_pond(s, rng):
     k.loft([out(1.075, 0.45), out(1.045, 0.5), out(1.0, 0.45), out(0.97, 0.37)], "wp_shore", caps=False)
     sheet(s("WaterPond"), [p[:2] for p in out(1.02, 0)], W, "WaterPond")
     ring_ = out(1.07, 0.0)
-    keys = ("cob_a", "cob_c", "grey_s", "cob_b", "cob_d", "slab_b")
+    keys = ("wp_rock_a", "wp_rock_c", "wp_rock_b", "wp_rock_e", "wp_rock_d", "wp_rock_a")
     for i in range(17):                                            # stones, in groups with open shore between them
         j = (0, 2, 3, 7, 9, 10, 15, 17, 18, 24, 26, 27, 32, 33, 39, 41, 42)[i]
         p = ring_[j]
         r = rng.uniform(0.46, 0.7) if i % 3 else rng.uniform(0.75, 0.86)
-        boulder(k, rng, (p[0], p[1], 0.36), r, keys[(i * 5) % 6], 0.8, 10, 6, 0.32 if i % 3 == 1 else 0)
+        boulder(k, rng, (p[0], p[1], 0.36), r, keys[(i * 5) % 6], 0.8, 12, 6, 0.32 if i % 3 == 1 else 0)
     for x, y, m in ((-5.3, 2.95, 4), (5.75, -2.3, 3), (0.9, 4.75, 3)):
         for i in range(m):
             cattail(k, rng, x + 0.42 * i - 0.5, y + 0.28 * math.sin(3 * i), 0.4, rng.uniform(0.82, 1.02), 3)
@@ -758,7 +774,8 @@ def land_pond(s, rng):
     fill(k, 8.0, 6.0)
 
 
-MODELS = {f.__name__: f for f in (deco_rainbow_koi, deco_koi_pond, deco_frog_pond, land_pond)}
+MODELS = {f.__name__: f for f in (deco_koi_pond, deco_frog_pond, land_pond)}
+RARE = {"deco_rainbow_koi": deco_rainbow_koi}                      # in a pack and a texture of its own
 SIZES = dict(deco_rainbow_koi=(16, 16, 6), deco_koi_pond=(14, 10, 2), deco_frog_pond=(12, 10, 3), land_pond=(16, 12, 1.5))
 WEIGHT = dict(deco_frog_pond=1.15, FrogKing=1.5, FrogB=1.7, FrogC=1.9, FrogFly=1.5, DuckMum=1.4, DuckMumHead=2, DuckOne=1.6, DuckTwo=1.6, DuckThree=1.6)
 WEIGHT.update({"RainKoi" + q: 1.4 for q in A.RAIN})
@@ -774,11 +791,16 @@ def previews(pack):
         pose.update(W.pose_at(rig.CLIPS[A.RIGS[item]["idle"]], t))
     D.scene((1800, 900))
     pack.load({"deco_koi_pond": (-15.5, 0, 0), "deco_frog_pond": (0, 0, 0), "land_pond": (15.5, 0, 0)}, pose)
-    D.shot("water_crate_ponds", (0, -31, 20), (0, -0.4, 0), 27)
+    D.shot("water_crate_ponds", (0, -32, 19), (0, 0.2, 0), 31)
+
+
+def previews_rare(pack):
+    import water_crate as W
+    rig = W.load_clips()
     D.scene((1800, 1100))
     t = A.TOGETHER + 1.05
     pack.load({"deco_rainbow_koi": (0, 0, 0)}, W.pose_at(rig.CLIPS["Water_RainbowKoi_Idle"], t))
     for o in bpy.data.objects:
         if "RainGlow" in o.name:
             o.hide_render = True
-    D.shot("water_crate_rainbow_koi", (5.5, -20, 10.5), (0, 0.4, 2.1), 38)
+    D.shot("water_crate_rainbow_koi", (6, -23, 11.5), (0, 0.2, 1.9), 40)

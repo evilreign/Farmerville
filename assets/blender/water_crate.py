@@ -1,12 +1,13 @@
-"""Diana's Water Feature Crate: ponds, wells, fountains and falls, as one pack to import.
+"""Diana's Water Feature Crate: ponds, wells, fountains and falls, as two packs to import.
 
     python assets/blender/water_crate.py                        # bake, export, check, previews
     python assets/blender/water_crate.py --draft [--only a,b]   # small quick bakes into /tmp/decor_draft
     ... --draft --only a --frames 0,1.5,3                       # item a at those seconds of its idle clip, in one picture
+    ... --rare                                                  # the rainbow koi pond (the 1% find), which has a pack of its own
 Options: --no-export (only the previews, from the last export)  --no-preview  --eye x,y,z  --target x,y,z  --lens mm (for --frames)
 
-Writes assets/Decor/FarmPack_WaterCrate.glb and a texture for each of the files the models are in (assets/textures/water_crate_*.png):
-    water_ponds.py   the ponds, with the rainbow koi (the 1% find)
+Writes assets/Decor/FarmPack_WaterCrate.glb (with --rare: FarmPack_WaterRare.glb) and a texture for each of the files the models are in (assets/textures/water_crate_*.png):
+    water_ponds.py   the ponds; its RARE is what --rare builds
     water_small.py   bird bath, hand pump, wishing well, rain chain and the crate itself
     water_grand.py   tiered fountain, waterfall, moonlit spring and mill wheel
 Each has MODELS, SIZES, JOINTS, PLAIN, WEIGHT, LOOSE and HANG as decor_pack.Pack wants them. How packs work is in decor_pack.py.
@@ -29,20 +30,24 @@ def option(name, default=None):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
-def make_pack():
+def make_pack(rare=False):
+    """The crate's pack, or the one with the 1% find alone."""
     sheets, merged = {}, {k: {} for k in ("SIZES", "JOINTS", "PLAIN", "WEIGHT", "HANG")}
     loose = []
     for name in FILES:
         m = importlib.import_module(name)
-        if D.ONLY and not set(m.MODELS) & set(D.ONLY):
+        models = getattr(m, "RARE", {}) if rare else m.MODELS
+        if not models or D.ONLY and not set(models) & set(D.ONLY):
             continue
-        sheets[name.replace("water_", "water_crate_")] = m.MODELS
+        sheets["water_crate_rare" if rare else name.replace("water_", "water_crate_")] = models
         for k, all_ in merged.items():
             more = getattr(m, k)
+            if k == "SIZES":
+                more = {n: v for n, v in more.items() if n in models}
             assert all(all_.get(q, v) == v for q, v in more.items()), (name, k)
             all_.update(more)
         loose += m.LOOSE
-    return D.Pack("WaterCrate", sheets, merged["SIZES"], merged["JOINTS"], merged["PLAIN"], merged["WEIGHT"], loose, merged["HANG"])
+    return D.Pack("WaterRare" if rare else "WaterCrate", sheets, merged["SIZES"], merged["JOINTS"], merged["PLAIN"], merged["WEIGHT"], loose, merged["HANG"])
 
 
 # ---------------------------------------------------------------------------
@@ -133,12 +138,14 @@ def frames(pack, item, times, clip=None):
 
 
 def previews(pack):
+    if pack.name == "WaterRare":
+        return importlib.import_module("water_ponds").previews_rare(pack)
     for name in FILES:
         importlib.import_module(name).previews(pack)
 
 
 if __name__ == "__main__":
-    pack = make_pack()
+    pack = make_pack("--rare" in sys.argv)
     if "--frames" in sys.argv:
         if "--no-export" not in sys.argv:
             pack.export()
