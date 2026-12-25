@@ -1,6 +1,6 @@
 """The young jaguar and tiger, kept for later (Alex, 24 December 2026). Not in the game.
 
-Their finished models, clips included, are in assets/Animals/Cubs. To make them again, import Jaguar or Tiger
+Their finished models, clips included, are in assets/Animals/Cubs/FirstVersion. To make them again, import Jaguar or Tiger
 from here in jaguar.py or tiger.py. What follows describes them as they were when they were the only ones.
 
 The jaguar and the tiger: one big-cat rig and set of clips, two bodies and coats.
