@@ -52,8 +52,8 @@ these haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Fast player | 1.5 | 1.8 | 2.7 | 3.3 | 3.8 | 4.2 | 3.9 | 4.1 |
-| Normal player | 2.0 | 3.4 | 3.3 | 4.1 | 4.8 | 5.4 | 5.5 | 6.2 |
+| Fast player | 1.5 | 1.9 | 3.2 | 3.8 | 4.1 | 4.5 | 4.1 | 4.0 |
+| Normal player | 1.9 | 3.7 | 3.5 | 4.3 | 4.6 | 5.1 | 5.8 | 5.6 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in about 1 minute of plain selling in Zone 1, a quarter of an hour
