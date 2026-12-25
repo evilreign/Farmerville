@@ -49,13 +49,10 @@ PlayerData.SCHEMA_VERSION = 1
 PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
 
+-- All a new player's bag holds (owner's request).
 PlayerData.STARTER_GIFT = {
-	fence_t1 = 24,
 	trough_plastic = 1,
 	feeder_trough = 1,
-	deco_hay_bale = 2,
-	deco_bench = 1,
-	land_path_cobble = 12,
 }
 
 type Profile = {

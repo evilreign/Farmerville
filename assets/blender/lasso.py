@@ -213,11 +213,13 @@ def frames_xy(pts):
     return out
 
 
-def sweep(m, pts, frames, s, scale=1.0, sides=8, theta0=0.0, twist=TWIST, cap_start=False, cap_end=False):
+def sweep(m, pts, frames, s, scale=1.0, sides=8, theta0=0.0, twist=TWIST, cap_start=False, cap_end=False, cell=None):
     """Three strands round the path. s[k] is the arc length at pts[k] (studs);
     strand i sits at angle theta0 + 2*pi*i/3 + twist * s from N towards B.
     Each strand only gets the part of its round surface that can be seen
-    (VISIBLE degrees either side of outward): the rest is buried in its neighbours."""
+    (VISIBLE degrees either side of outward): the rest is buried in its neighbours.
+    cell(strand, u) gives the texture u, for a texture with several ropes side by side."""
+    cell = cell or (lambda _, u: u)
     sr, sd = STRAND_R * scale, STRAND_D * scale
     half = math.radians(VISIBLE)
     for i in range(3):
@@ -238,7 +240,7 @@ def sweep(m, pts, frames, s, scale=1.0, sides=8, theta0=0.0, twist=TWIST, cap_st
                     n = -n
                 ring.append(m.add_vert(c + radial * sr, n))
             rings.append(ring)
-        us = [0.5 + (-half + 2 * half * j / sides) / (2 * math.pi) for j in range(sides + 1)]
+        us = [cell(i, 0.5 + (-half + 2 * half * j / sides) / (2 * math.pi)) for j in range(sides + 1)]
         for k in range(len(pts) - 1):
             r0, r1 = rings[k], rings[k + 1]
             v0, v1 = s[k], s[k + 1]
@@ -255,10 +257,10 @@ def sweep(m, pts, frames, s, scale=1.0, sides=8, theta0=0.0, twist=TWIST, cap_st
                 a, b = ids[j], ids[j + 1]
                 e = (Vector(m.verts[a]) - pts[k]).cross(Vector(m.verts[b]) - pts[k])
                 tri = (ctr, a, b) if e.dot(T) > 0 else (ctr, b, a)
-                m.face(tri, [(0.5, s[k] % 1.0), (0.42, s[k] % 1.0), (0.58, s[k] % 1.0)], smooth=False)
+                m.face(tri, [(cell(i, u), s[k] % 1.0) for u in (0.5, 0.42, 0.58)], smooth=False)
 
 
-def make_rope():
+def make_rope(name="Lasso_Rope", mat=None, twist=TWIST, cell=None):
     """Lasso_Rope: 1 stud along +Y, centred on the origin."""
     m = Mesh()
     n = 13   # 480 degrees over 13 segments (the strand helix is only 0.05 out, so that's smooth)
@@ -266,8 +268,8 @@ def make_rope():
     pts = [Vector((0, y, 0)) for y in ys]
     T, B = Vector((0, 1, 0)), Vector((0, 0, 1))
     frames = [(T, B.cross(T), B)] * len(pts)
-    sweep(m, pts, frames, [y + 0.5 for y in ys], sides=8, cap_start=True, cap_end=True)
-    return m.build("Lasso_Rope", tex_material("Lasso_Rope", TEX_PATH, rough=0.9))
+    sweep(m, pts, frames, [y + 0.5 for y in ys], sides=8, twist=twist, cap_start=True, cap_end=True, cell=cell)
+    return m.build(name, mat or tex_material("Lasso_Rope", TEX_PATH, rough=0.9))
 
 
 def smoothstep(x):
@@ -308,10 +310,10 @@ def loop_path(arc_segs=66, tail_segs=7):
     return pts, s, len(pts) - len(tail) - 1
 
 
-def make_loop():
+def make_loop(name="Lasso_Loop", mat=None, twist=TWIST, cell=None, eye_cell=None, bind_cell=None):
     m = Mesh()
     pts, s, k_honda = loop_path()
-    sweep(m, pts, frames_xy(pts), s, sides=7, cap_end=True)
+    sweep(m, pts, frames_xy(pts), s, sides=7, twist=twist, cap_end=True, cell=cell)
     # honda eye: a ring of thinner rope standing up in the YZ plane round the line
     eye_n = 16
     epts, eframes = [], []
@@ -325,15 +327,16 @@ def make_loop():
     es = [2 * math.pi * EYE_R * k / eye_n for k in range(eye_n + 1)]
     # a whole number of 120-degree turns round the eye, so its strands close up
     turns = max(1, round(es[-1] * TWIST / (2 * math.pi / 3)))
-    sweep(m, epts, eframes, es, scale=EYE_SCALE, sides=5, twist=turns * (2 * math.pi / 3) / es[-1])
-    seizing(m)
-    return m.build("Lasso_Loop", tex_material("Lasso_Loop", TEX_PATH, rough=0.9)), pts, s, k_honda
+    sweep(m, epts, eframes, es, scale=EYE_SCALE, sides=5, twist=turns * (2 * math.pi / 3) / es[-1], cell=eye_cell or cell)
+    seizing(m, cell=bind_cell or cell)
+    return m.build(name, mat or tex_material("Lasso_Loop", TEX_PATH, rough=0.9)), pts, s, k_honda
 
 
-def seizing(m, sides=12):
+def seizing(m, sides=12, cell=None):
     """Rawhide-wrapped binding where the eye's leg joins the noose: a short barrel
     round the rope's start, just +X of the eye's bottom. Texture runs round it,
     so the strand fibres read as wound cord."""
+    cell = cell or (lambda _, u: u)
     y = LOOP_R - EYE_R
     prof = [(-0.07, 0.0), (-0.065, 0.085), (-0.045, 0.118), (0.08, 0.122), (0.115, 0.114), (0.13, 0.06), (0.132, 0.0)]
     rings = []
@@ -347,8 +350,8 @@ def seizing(m, sides=12):
         for j in range(sides):
             # u along the barrel (uses the yarn ridges as wraps), v round it
             m.face((rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]),
-                   ((0.3 + 0.4 * k / 6, j / sides * 0.6), (0.3 + 0.4 * (k + 1) / 6, j / sides * 0.6),
-                    (0.3 + 0.4 * (k + 1) / 6, (j + 1) / sides * 0.6), (0.3 + 0.4 * k / 6, (j + 1) / sides * 0.6)))
+                   ((cell(0, 0.3 + 0.4 * k / 6), j / sides * 0.6), (cell(0, 0.3 + 0.4 * (k + 1) / 6), j / sides * 0.6),
+                    (cell(0, 0.3 + 0.4 * (k + 1) / 6), (j + 1) / sides * 0.6), (cell(0, 0.3 + 0.4 * k / 6), (j + 1) / sides * 0.6)))
 
 
 # ---------------------------------------------------------------------------

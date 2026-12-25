@@ -7,11 +7,12 @@
 --   local track = AnimationLibrary.loadClip(humanoid, name) -- one clip, also from Shared.Clips
 --
 -- Where each clip comes from:
---   1. Its published id in Shared.Chase.AnimationIds, if not 0 (live games).
---   2. In Studio, the KeyframeSequence registered as a temporary animation
+--   1. In Studio, so that you always see the newest version, the KeyframeSequence registered as a temporary animation
 --      (AnimationClipProvider / KeyframeSequenceProvider): your own edit from
 --      the Animation Editor if ReplicatedStorage.ChaseAnimationEdits has one
 --      (EditorSetup.useEdits), otherwise the clip built from the data.
+--   2. Its uploaded id in Shared.Chase.AnimationIds, if not 0. This is all a live
+--      game can play (tools/upload_clips_and_sounds.ps1).
 -- A clip with neither is skipped with one warning; the chase still runs.
 -- The clips are made for R15 characters.
 
@@ -60,25 +61,30 @@ function AnimationLibrary.contentId(name: string): string?
 	end
 	local id: string? = nil
 	local published = AnimationIds[name]
-	if published and published > 0 then
-		id = "rbxassetid://" .. tostring(published)
-	elseif RunService:IsStudio() then
+	if RunService:IsStudio() then
 		local edits = ReplicatedStorage:FindFirstChild("ChaseAnimationEdits")
 		local edited = edits and edits:FindFirstChild(name)
 		local kfs: KeyframeSequence? = if edited and edited:IsA("KeyframeSequence") then edited else ClipBuilder.build(name)
 		if kfs then
 			id = register(kfs)
-			if not id then
-				warnOnce(name, "couldn't register " .. name .. " in Studio; publish it and add its id to AnimationIds.")
-			end
 		else
 			warnOnce(name, name .. " has no clip data (Shared.Chase.AnimationData).")
 		end
-	else
-		warnOnce("live", "clips aren't published yet, so the chase plays without them (see docs/CHASE.md, Publishing).")
 	end
-	contentIds[name] = id or false
-	return id
+	if not id and published and published > 0 then
+		id = "rbxassetid://" .. tostring(published)
+	end
+	if id then
+		contentIds[name] = id
+		return id
+	end
+	if RunService:IsStudio() then
+		warnOnce(name, "couldn't register " .. name .. " in Studio; upload it (docs/CHASE.md, Publishing).")
+	else
+		warnOnce("live", "clips aren't published yet, so the chase plays without them (run tools/upload_clips_and_sounds.ps1; docs/CHASE.md, Publishing).")
+	end
+	contentIds[name] = false
+	return nil
 end
 
 -- One clip by name, or nil if it can't play here (R6, or not published yet).

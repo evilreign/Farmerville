@@ -1,6 +1,8 @@
 --!strict
 -- What the shops show for each tier in Config/Upgrades.luau.
 --   Gear.build(lineId, tier) -> Model, standing at the origin
+--   Gear.COLORS.lasso / .boots       their main colour by tier
+-- Boots on a player are WornBoots.luau; a lasso in use is client Chase/RopeMesh.luau.
 -- Lassos, boots and buckets are Blender meshes. Until they are imported, and
 -- for the pasture (which grows from the grass and flower assets), a simple
 -- model is built from parts.
@@ -17,6 +19,7 @@ local rgb = Color3.fromRGB
 -- Stand-in colours, by tier.
 local LASSO = { rgb(196, 160, 108), rgb(222, 170, 90), rgb(160, 82, 60), rgb(112, 70, 44), rgb(196, 204, 214), rgb(240, 192, 72) }
 local BOOTS = { rgb(150, 150, 156), rgb(74, 130, 84), rgb(150, 112, 72), rgb(128, 72, 42), rgb(74, 62, 66), rgb(240, 192, 72) }
+Gear.COLORS = { lasso = LASSO, boots = BOOTS }
 local MEADOW = { rgb(134, 168, 92), rgb(112, 170, 84), rgb(98, 172, 82), rgb(82, 168, 76), rgb(170, 178, 72) }
 local BLOOMS = { rgb(246, 246, 240), rgb(236, 150, 180), rgb(250, 206, 84), rgb(160, 120, 210) }
 

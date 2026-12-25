@@ -218,7 +218,7 @@ def bucket_plastic(b):
 def k_shaft(N, c0, c1):
     """Stone that fades to black going down, so a shallow well reads as a deep one."""
     stone = B.k_stone(N, c0, c1, mortar=(120, 110, 100))
-    return N.mix(N.maprange(N.z, 2.75, 3.4), (0.0, 0.0, 0.0, 1.0), stone)
+    return N.mix(N.maprange(N.z, 0.75, 2.7), (0.0, 0.0, 0.0, 1.0), stone)
 
 
 def k_black(N):
@@ -231,13 +231,14 @@ B.FINISH.update({"shaft": dict(edge_amt=0.0, top=0.0), "black": dict(ao_amt=0.0,
 
 
 def well_ring(k, key, waist=2.08, n=20):
-    """Stepped footing, drum and coping round a black hole. The hole is a disc 2.6 studs up: above
-    any ground that rises inside the ring."""
+    """Stepped footing, drum and coping round a black hole. The shaft's stones show near the
+    top and fade to black at a disc 0.45 studs up, just above the ground: the barn is lifted so none
+    rises higher. The shaft narrows going down, which makes it look deeper than it is."""
     rot = math.pi / n
     k.lathe([(1.5, 0.0), (2.34, 0.0), (2.34, 0.5), (2.12, 0.62), (waist, 2.98), (2.3, 3.06), (2.3, 3.5), (1.5, 3.5), (1.5, 3.3)], n,
             key, closed=True, rot=rot)
-    k.lathe([(1.5, 3.34), (1.47, 3.34), (1.44, 2.55), (1.5, 2.55)], n, "shaft", closed=True, rot=rot)
-    k.lathe([(0.0, 2.5), (1.5, 2.5), (1.5, 2.6), (0.0, 2.6)], n, "black", rot=rot)
+    k.lathe([(1.5, 3.34), (1.47, 3.34), (1.32, 2.4), (1.18, 1.4), (1.05, 0.4), (1.5, 0.4)], n, "shaft", closed=True, rot=rot)
+    k.lathe([(0.0, 0.35), (1.2, 0.35), (1.2, 0.45), (0.0, 0.45)], n, "black", rot=rot)
 
 
 def hoop(k, r, z, h, key, t=0.08, n=20):

@@ -8,7 +8,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity })` after a crate purchase, for the reveal animation |
-| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
+| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord, broughtBack: boolean)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen, and after it calls `TeleportHome` if the player walked the animal back (`broughtBack`) |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
