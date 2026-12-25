@@ -2,9 +2,8 @@
 -- The sign over a wild animal: its Speed and Strength beside yours, and how
 -- hard it would be to catch, before a chase starts (docs/CHASE.md).
 --   Scout.start()        once, from App
---   Scout.pick(ray, before?) -> boolean   shows the wild animal under a screen
---                        ray, from any distance, if nothing nearer than
---                        `before` studs is in front of it
+--   Scout.animals() -> { Model }   the wild animals that can be clicked
+--   Scout.show(animal)   gives a clicked one the sign, from any distance
 --
 -- The nearest animal in view gets the sign by itself. One you click or tap
 -- keeps it for a while instead. The sign is a normal screen element that follows
@@ -302,29 +301,20 @@ local function follow()
 	c.body.Visible = true
 end
 
-function Scout.pick(ray: Ray, before: number?): boolean
+function Scout.animals(): { Model }
 	local animals: { Model } = {}
+	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, inst in CollectionService:GetTagged(WILD_TAG) do
-		if inst:IsA("Model") and mayShow(inst) then
-			table.insert(animals, inst :: Model)
+		if inst:IsA("Model") and mayShow(inst) and (inst:GetPivot().Position - eye).Magnitude <= PICK_RANGE then
+			table.insert(animals, inst)
 		end
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = animals :: any
-	-- A little wider than a point, so a moving animal is easy to click.
-	local hit = workspace:Spherecast(ray.Origin, 0.8, ray.Direction.Unit * PICK_RANGE, params)
-	if not hit or (before and hit.Distance > before + 1) then
-		return false
-	end
-	for _, animal in animals do
-		if hit.Instance:IsDescendantOf(animal) then
-			picked = { animal = animal, untilTime = os.clock() + PICK_TIME }
-			refresh()
-			return true
-		end
-	end
-	return false
+	return animals
+end
+
+function Scout.show(animal: Model)
+	picked = { animal = animal, untilTime = os.clock() + PICK_TIME }
+	refresh()
 end
 
 function Scout.start()

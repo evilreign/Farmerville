@@ -1,6 +1,5 @@
 -- The corner panel for one of your own animals: click it to open.
---   AnimalPanel.pick(ray, before?) -> Model?   your animal under a screen ray, if nothing
---                                              nearer than `before` studs is in front of it
+--   AnimalPanel.animals() -> { Model }   your animals that are out, which can be clicked
 --   AnimalPanel.show(model) / AnimalPanel.hide()
 --
 -- Everything shown comes from the model's attributes, which the server updates
@@ -41,24 +40,15 @@ local function attr(model: Model, name: string): number
 	return tonumber(model:GetAttribute(name)) or 0
 end
 
-function AnimalPanel.pick(ray: Ray, before: number?): Model?
+function AnimalPanel.animals(): { Model }
+	local list: { Model } = {}
 	local folder = workspace:FindFirstChild("FarmAnimals")
-	if not folder then
-		return nil
+	for _, model in if folder then folder:GetChildren() else {} do
+		if model:IsA("Model") and model:GetAttribute("AnimalUid") ~= nil and model:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+			table.insert(list, model)
+		end
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { folder }
-	-- A little wider than a point, so a moving animal is easy to click.
-	local hit = workspace:Spherecast(ray.Origin, 0.6, ray.Direction.Unit * 900, params)
-	if not hit or (before and hit.Distance > before + 1) then
-		return nil
-	end
-	local model = Util.ancestorWithAttribute(hit.Instance, "AnimalUid", folder)
-	if model and model:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
-		return model
-	end
-	return nil
+	return list
 end
 
 function AnimalPanel.hide()
