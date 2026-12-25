@@ -10,9 +10,9 @@ return {
 	StandoffSting = 70498373393007, -- assets/audio/standoff_sting.ogg: the guitar hit as the animal bolts
 	Wind = 97534124423507, -- assets/audio/wind_loop.ogg: looped desert wind under the standoff
 	PosterWheel = 94161877614330, -- assets/audio/poster_wheel.ogg: the prize wheel's tick, stop and loss in one file
-	BullMooLong = 0, -- assets/audio/bull_moo_long.ogg: a long moo, when you are bucked off
-	BullMooShort = 0, -- assets/audio/bull_moo_short.ogg: a short one, on some bucks
-	BullGrunt = 0, -- assets/audio/bull_grunt.ogg: a grunt as a buck lands
-	BullSnort = 0, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
-	BullMotor = 0, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
+	BullMooLong = 126934843347721, -- assets/audio/bull_moo_long.ogg: a long moo, when you are bucked off
+	BullMooShort = 89650950331380, -- assets/audio/bull_moo_short.ogg: a short one, on some bucks
+	BullGrunt = 93095376181649, -- assets/audio/bull_grunt.ogg: a grunt as a buck lands
+	BullSnort = 84546283627881, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
+	BullMotor = 127281603223929, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
 } :: { [string]: number }
