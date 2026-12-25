@@ -427,9 +427,9 @@ Animals.SPECIES = {
 		clipIds = {},
 	},
 	Jaguar = {
-		walkSpeed = 2.90,
-		runSpeed = 13.78,
-		fleeSpeed = 19.22,
+		walkSpeed = 2.57,
+		runSpeed = 13.52,
+		fleeSpeed = 19.25,
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 177, strength = 160 },

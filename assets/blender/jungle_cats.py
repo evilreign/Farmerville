@@ -1,4 +1,4 @@
-"""The jaguar and the tiger: one skeleton and one set of clips, two bodies and coats.
+"""The jaguar and the tiger: one skeleton, two bodies and coats. The jaguar moves like the stockier cat it is (SWAY, FOLD, ...).
 
 Run jaguar.py or tiger.py (options in zone6_common.py). Lengths are in design units: the shoulder is 3 high and
 the trunk 4 long; a species is K studs a unit. The head is drawn in its own units (see to_head).
@@ -15,8 +15,8 @@ How they move (see trunk, foot and GAITS):
   * a foot is a point on the ground plus the pitch of the paw. It lands heel first, stays put, rolls over the toes,
     folds, swings and is already moving back when it lands.
 
-Clips (24 fps): Idle 72, Walk 34, Run 16 (a gallop: hind pair, fore pair, then all four feet gathered in the air),
-Graze 96 (crouched, lapping), Startle 36 (flinch, hop back, snarl), Flee 14, Struggle 28 (rearing and swatting),
+Clips (24 fps): Idle 72, Walk 34 (jaguar 36), Run 16 (15) (a gallop: hind pair, fore pair, then all four feet gathered in the air),
+Graze 96 (crouched, lapping), Startle 36 (flinch, hop back, snarl), Flee 14 (13), Struggle 28 (rearing and swatting),
 Exhausted 72 (panting), Squint 48.
 """
 
@@ -93,6 +93,9 @@ class JungleCat(Z.Animal):
 	BULK = 1.08  # width of the trunk and thickness of the limbs
 	WIDE = 1.0  # of the head
 	HEAD_S = 1.0
+	# How a species carries itself: roll and sway of the walk, how far the back folds in the gallop, and how much lower
+	# the head hangs in the walk and the trunk in the gallop.
+	SWAY, FOLD, HEAD_LOW, RUN_LOW = 1.0, 1.0, 0.0, 0.0
 	VOXEL = 0.026
 	TRIS = 5150
 	EYE_SEGS, LID_SEGS, EYE_UV = 20, 16, (3.6, 2.8)  # the chase pushes in until one eye fills a third of the screen
@@ -776,19 +779,20 @@ class JungleCat(Z.Animal):
 			tail(Rz(5 * s(1)), Rz(8 * lag(0.1)), Rz(12 * lag(0.2)), Rz(20 * lag(0.3)) @ Rx(-8 * s(1)))
 		elif clip == "Walk":
 			# The head goes level and low; the hips and the shoulders drop and sway against each other, step by step.
-			self.trunk(b, pelvis=0.6 * c(0.1, 2), waist=0.0, chest=0.8 * c(0.3, 2) - 1, head=-3 + 1.2 * c(0.42, 2), head_z=-0.28 + 0.025 * c(0.36, 2),
-				at=(0, -0.05 + 0.022 * c(0.32, 2)), x=0.035 * s(1, -0.05),
-				yaw=(3.5 * s(1, 0.03), -3 * s(1, 0.03), -3.5 * s(1, 0.0), 2 * s(1, 0.02), 1.2 * s(1, 0.02)),
-				roll=(3.2 * s(1, -0.05), -2.2 * s(1, -0.05), -3.4 * s(1, -0.28), 1.6 * s(1, -0.28), 1.2 * s(1, -0.28)))
+			w = self.SWAY
+			self.trunk(b, pelvis=0.6 * c(0.1, 2), waist=0.0, chest=0.8 * c(0.3, 2) - 1, head=-3 + 1.2 * c(0.42, 2), head_z=-0.28 - self.HEAD_LOW + 0.025 * c(0.36, 2),
+				at=(0, -0.05 + 0.022 * c(0.32, 2)), x=0.035 * w * s(1, -0.05),
+				yaw=(3.5 * w * s(1, 0.03), -3 * w * s(1, 0.03), -3.5 * w * s(1, 0.0), 2 * w * s(1, 0.02), 1.2 * w * s(1, 0.02)),
+				roll=(3.2 * w * s(1, -0.05), -2.2 * w * s(1, -0.05), -3.4 * w * s(1, -0.28), 1.6 * w * s(1, -0.28), 1.2 * w * s(1, -0.28)))
 			ears(Rx(3 * c(0.4, 2)))
 			tail(Rz(5 * s(1, 0.35)) @ Rx(2), Rz(7 * s(1, 0.25)), Rz(10 * s(1, 0.14)), Rz(14 * s(1, 0.02)) @ Rx(-4))
 		elif clip in ("Run", "Flee"):
 			# Hind feet reach in under a tucked pelvis, the back unfolds as they push, the forelegs catch and pull, and all
 			# four gather in the air. A = how hard.
-			A = 1.2 if clip == "Flee" else 1.0
+			A = (1.2 if clip == "Flee" else 1.0) * self.FOLD
 			tuck = c(0.93)  # 1 with the feet gathered, -1 stretched out
-			self.trunk(b, pelvis=A * (3 + 18 * tuck), waist=A * (4 * c(0.12) + 1), chest=A * (-2 - 5.5 * c(0.92)), head=-4 + 2 * c(0.3), head_z=-0.2 + 0.05 * c(0.06),
-				at=(0, -0.06 + A * (0.09 * c(0.95) + 0.035 * c(0.38, 2))), yaw=(0, 0, 0, 0, 0), roll=(1.5 * s(1), 0, -1.5 * s(1), 0, 0))
+			self.trunk(b, pelvis=A * (3 + 18 * tuck), waist=A * (4 * c(0.12) + 1), chest=A * (-2 - 5.5 * c(0.92)), head=-4 + 2 * c(0.3), head_z=-0.2 - 1.5 * self.RUN_LOW + 0.05 * c(0.06),
+				at=(0, -0.06 - self.RUN_LOW + A * (0.09 * c(0.95) + 0.035 * c(0.38, 2))), yaw=(0, 0, 0, 0, 0), roll=(1.5 * s(1), 0, -1.5 * s(1), 0, 0))
 			ears(Rx(48 + 5 * s(1)) if clip == "Flee" else Rx(16 + 6 * c(0.4)))
 			jaw(9 + 4 * c(0.6) if clip == "Flee" else 3 + 2 * c(0.6))
 			tail(Rx(-22 * A - 9 * c(0.0)), Rx(-14 - 9 * c(0.12)), Rx(-8 - 10 * c(0.24)), Rx(10 - 13 * c(0.38)))
@@ -881,6 +885,10 @@ class Jaguar(JungleCat):
 	WIDE = 1.1
 	HEAD_S = 1.02
 	TEX_RES = 784  # the spots pack worse than stripes: 800 is just over the file size limit
+	# Stockier than the tiger: a slower, shorter, more rolling walk with the head low, and a lower, choppier gallop.
+	SWAY, FOLD, HEAD_LOW, RUN_LOW = 1.35, 0.88, 0.07, 0.05
+	CLIPS = dict(JungleCat.CLIPS, Walk=36, Run=15, Flee=13)
+	GAITS0 = {c: dict(g, exc=g["exc"] * m) for (c, g), m in zip(JungleCat.GAITS0.items(), (0.94, 0.92, 0.93))}
 	VARIANTS = ["Golden", "Black", "White", "Red"]
 	SIZE = ((1.1, 2.0), (6.4, 9.0), (3.0, 3.8))
 	COATS = {

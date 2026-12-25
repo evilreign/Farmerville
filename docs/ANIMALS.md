@@ -129,7 +129,7 @@ others; nothing that is already in has to be imported again. They give no items 
 `assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
 do not import them. `big_cat_cub.py` made them.
 
-The jaguar and the tiger share their bones and clips (`jungle_cats.py`). Their legs have one bone more than the
+The jaguar and the tiger share their bones (`jungle_cats.py`); the jaguar has its own, lower and heavier gaits. Their legs have one bone more than the
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
 hind foot. Import both files again if you had the old ones: the bones changed.
 
