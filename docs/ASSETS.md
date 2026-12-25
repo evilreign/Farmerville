@@ -305,6 +305,19 @@ Until then simple shapes stand in.
 collect from a big animal: 6 models, one texture, imported the same way, also into `Goods`.
 Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`.
 
+## Diana's decorations
+
+One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb`, the `FarmPack_Lights` ones and the
+`FarmPack_Water` ones. They are packs like the ones above; the models are called `Item_<id in the catalog>`, and the crate
+itself is in there too.
+
+1. Import each one (scale 1, keep the names). An upload that stops at 20 MB needs smaller files instead of
+   `FarmPack_Garden.glb` and `FarmPack_WaterCrate.glb`. This writes the same models, two files each, to `assets/Decor/Split/`:
+   `python assets/blender/split_pack.py FarmPack_Garden FarmPack_WaterCrate`.
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Items`.
+
+Until then the old versions, built from parts, stand in, and nothing moves. [CRATES.md](CRATES.md) says how they are made.
+
 ## The players' fences and gates
 
 One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above

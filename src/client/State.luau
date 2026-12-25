@@ -35,7 +35,7 @@ export type PlayerState = {
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
-	shopRotation: { endsAt: number, items: { string } },
+	shopRotation: { endsAt: number, crates: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size
@@ -92,7 +92,7 @@ State.current = {
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
-	shopRotation = { endsAt = 0, items = {} },
+	shopRotation = { endsAt = 0, crates = {} },
 	animals = {},
 	goods = {},
 	index = {},
@@ -128,7 +128,7 @@ local function sanitize(raw: any): PlayerState
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),
 		shopRotation = {
 			endsAt = tonumber(rotation.endsAt) or 0,
-			items = if type(rotation.items) == "table" then rotation.items else {},
+			crates = if type(rotation.crates) == "table" then rotation.crates else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},

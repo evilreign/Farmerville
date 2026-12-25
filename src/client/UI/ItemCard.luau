@@ -81,12 +81,8 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 	elseif item.category == "Food" then
 		table.insert(lines, string.format("%s feed in every bag", Util.commas(stats.units or 0)))
 		table.insert(lines, if item.rarity == "Common" then "For Common animals" elseif item.rarity == "Mythic" then "For every animal" else string.format("For %s animals and below", item.rarity or "Common"))
-	elseif item.category == "Decoration" then
-		table.insert(lines, string.format("Theme: %s", item.theme or "Decor"))
-		table.insert(lines, "Footprint " .. footprint(item))
 	else
 		table.insert(lines, "Footprint " .. footprint(item))
-		table.insert(lines, "Always in stock")
 	end
 	return lines
 end

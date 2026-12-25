@@ -1,0 +1,67 @@
+# Diana's crates
+
+Diana sells crates and nothing else. `Config/Catalog.luau` has the crates and says which item comes out of which
+(`theme`), how many come at once (`crateCount`) and the odds; `Catalog.crateOdds(crate)` is the one place both the
+server's roll and the shop's "See what's inside" page read. The rarest thing in a crate is a 1% find
+(`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. Four crates are in stock at a time and change every half hour.
+
+Ids of items are saved in players' farms and inventories: never rename or remove one, and keep an item's `size`.
+
+## Where a decoration comes from
+
+| What | Where |
+| --- | --- |
+| Models, in Blender | `assets/blender/{paths,garden,...}.py`, one file per crate, on top of `decor_pack.py` |
+| The files to import | `assets/Decor/FarmPack_<Name>.glb` (then `sortAssets`, as in docs/ASSETS.md) |
+| Joints and clips | `assets/animation/decor_<crate>.py`; run `decor_rig.py`, which writes `Config/DecorRigs.luau` and `Clips/Decor.luau` |
+| Lights and particles | `src/shared/Models/DecorFx/<Crate>.luau` |
+| Putting it together | `src/shared/Models/DecorRig.luau` (nothing to add per item) |
+| Playing it | `src/client/DecorClips.luau` (nothing to add per item) |
+
+Until a pack is imported, `Models` builds the old version out of parts.
+
+## Making a model
+
+- A model is `def <catalog id>(s, rng)`. `s("Body")` is the Kit (buildings.py) of a part called Body. 1 m = 1 stud, the front
+  faces **-Y**, the ground is z = 0, and it stays inside the catalog's `size` (catalog X, Y, Z = Blender x, **z, y**).
+- `decor_pack.py` has the shapes (`slab`, `ball`, `bloom`, `rose`, `leaf`, `coat`, `fin`, `bird`, `butterfly`, `curve`, `pebble`, `blades`,
+  ...), `crate(s, rng, sign, top)` for the crate itself, and most paints. Add your own paints in your own file with
+  `D.B.PAINTS.update({...})`: `D.sol(dark, light, scale)` is a soft two-tone.
+- Everything gets baked, painted textures: warm shades, light edges, darker creases (docs/ART_STYLE.md). One 2048 texture for
+  about 6 to 10 models, given as `sheets` to `D.Pack`.
+- Triangles: common up to 3,000, uncommon 6,000, rare 9,000, epic 14,000, legendary and mythic 30,000 in all, and never 20,000 in one part.
+- Parts in `Pack.plain` get no texture but a colour and a material by name: `Water...` and `Glass...` and `Gem...` are see-through, `Veil...` is a see-through glow, anything else is
+  neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
+- `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
+  `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
+
+- Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
+  trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.
+
+## The spirit tree
+
+It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look ember` sculpts it (into `/tmp/spirit`), `spirit_pack.py`
+makes the parts and the pack, `spirit_pack.py --frames 3 9 12` pictures its clip at those seconds. The light in its bark, blossom and mushrooms is an
+emissive picture: after an import each of those parts must have an `EmissiveMaskContent` on its SurfaceAppearance. Studio's
+import leaves it empty; the uploaded pictures are 120666321742612 (Body), 90402884695734 (Mushrooms) and 76974610502365 (Leaves and Blossom).
+A pack with one model can also come in backwards: turn it so that the face looks to +Z before `sortAssets`.
+
+Alex chose the pink one (`ember`). The lavender one (`willow`) and the pale one with teal leaves (`elder`) are kept for later: their settings are in
+`LOOKS`, their finished trunks and pictures in the project's files under `crates/spirit-tree/stored`. Copy a folder's files to `/tmp/spirit` and run
+`spirit_pack.py --look willow` to have it as a pack; the lights in `DecorFx/SpiritTree.luau` and the light, petal and texture names are shared.
+
+## Making it move
+
+- A moving piece is a part of its own, called like its joint, and `Pack.joints` says where it turns, in Blender's x, y, z. Names are shared by all
+  decorations, so begin them with the item: `GnomeHead`, `StormBolt1`. Moving parts never collide.
+- In `assets/animation/decor_<crate>.py`, `RIGS` says what hangs from what and `clips()` calls `clip(name, {joint: keys}, markers=...)`. Poses are in the
+  game's axes: x right, y up, **front at -z**; from Blender's (x, y, z) that is (-x, z, y). Clips are ordinary Roblox clips that can be opened in the Animation Editor:
+  few keys, eased.
+- The idle clip loops. A long loop (15 to 30 seconds) with one special thing in it is how an item surprises: the dragon path's
+  wave of embers, the spirit tree waking up.
+- Markers do what a clip can't: `Burst <name>` lets the emitters at that spot go once, `Glow <part>` makes a hidden glowing part and its light
+  swell up and fade, `Shine <part>` does it slower (3.4 seconds), `Show <part>` and `Hide <part>`. Parts named in the rig's `hides` are gone until then. Glows are soft and at least a second
+  apart (or start together), never a strobe; the generator refuses closer ones. `Light <part>` brings a hidden part, or the shine of a
+  part's own picture (the rig's `shines`), up slowly and leaves it on until `Dim <part>`.
+- While somebody stands on an item, `step` speeds its clip up or `awake` plays another one, with the lights and particles called Awake.
+- New clips need a line with 0 in `src/shared/Chase/AnimationIds.luau`; `tools/upload_clips_and_sounds.ps1` uploads them and fills in the ids.

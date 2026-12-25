@@ -18,6 +18,8 @@
 --   AdminClearIndex {}    empties your animal index (your animals stay)
 --   AdminFillIndex {}     marks every animal as caught at every size in your index
 --   AdminAddFences {}     +25 Starlight Crystal Fences in your inventory
+--   AdminAddDecorations {}  one crate pick of every decoration and path in the
+--                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
@@ -40,6 +42,7 @@ local Workspace = game:GetService("Workspace")
 local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Animals = require(ReplicatedStorage.Shared.Animals)
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local FarmAnimalService = require(script.Parent.FarmAnimalService)
@@ -56,6 +59,7 @@ AdminService.MAX_SPAWNED = 300 -- at once, so repeated presses can't stall the s
 AdminService.COINS = 100000
 AdminService.FENCE_ID = "fence_t6" -- Starlight Crystal Fence
 AdminService.FENCES = 25
+AdminService.CRATES_TO_TRY = { crate_path = true, crate_garden = true, crate_lighting = true, crate_water = true }
 
 local WATCH_INTERVAL = 0.5
 local GROUND_REACH = 14 -- studs below the character that count as standing or jumping
@@ -204,6 +208,20 @@ local function addFences(player: any)
 	return { ok = true, count = AdminService.FENCES }
 end
 
+local function addDecorations(player: any)
+	local inventory = PlayerData.get(player).inventory
+	local count = 0
+	for _, crate in Catalog.CRATES do
+		if AdminService.CRATES_TO_TRY[crate.id] then
+			for _, odd in Catalog.crateOdds(crate) do
+				inventory[odd.item.id] = (inventory[odd.item.id] or 0) + odd.count
+				count += 1
+			end
+		end
+	end
+	return { ok = true, count = count }
+end
+
 local function maxLand(player: any)
 	local size, err = PlotService.maxLand(player)
 	if not size then
@@ -280,6 +298,7 @@ function AdminService.start()
 	register("AdminMatchStats", setMatchStats)
 	Net.register("AdminSetPerks", setPerks)
 	register("AdminAddFences", addFences)
+	register("AdminAddDecorations", addDecorations)
 	register("AdminMaxLand", maxLand)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)

@@ -1,7 +1,8 @@
--- ShopService: the rotating decoration stock, buying items and opening crates.
+-- ShopService: buying items, Diana's rotating stock of crates and opening them.
 --
--- Rotation: window = floor(os.time() / ROTATION_SECONDS), seeded with
--- Random.new(window * 7919 + 17), so every server shows the same stock.
+-- Rotation: window = floor(os.time() / ROTATION_SECONDS). The crates are shuffled
+-- like a deck and dealt out over a few windows, so each one is back in stock at least
+-- once per deck. The seed is the deck's number, so every server shows the same stock.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,7 +11,6 @@ local Players = game:GetService("Players")
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Catalog = require(Config.Catalog)
-local Rarity = require(Config.Rarity)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -20,128 +20,56 @@ local ShopService = {}
 
 ShopService.MAX_QUANTITY = 100
 
--- Decorations by rarity name, in catalog order (deterministic).
-local decorationsByRarity: { [string]: { any } } = {}
-for _, info in Rarity.LIST do
-	decorationsByRarity[info.name] = {}
-end
-for _, item in Catalog.ITEMS do
-	if item.category == "Decoration" and item.rarity then
-		table.insert(decorationsByRarity[item.rarity], item)
-	end
-end
-
--- Rarity names to try, starting at `name`, then lower, then higher.
-local function fallbackOrder(name: string): { string }
-	local order = Rarity.get(name).order
-	local out = { name }
-	for o = order - 1, 1, -1 do
-		table.insert(out, Rarity.LIST[o].name)
-	end
-	for o = order + 1, #Rarity.LIST do
-		table.insert(out, Rarity.LIST[o].name)
-	end
-	return out
-end
-
 function ShopService.windowAt(t: number): number
 	return math.floor(t / Catalog.ROTATION_SECONDS)
 end
 
--- The stock for a given time window: { endsAt, items = { itemId } }.
-function ShopService.rotationForWindow(window: number)
-	local rng = Random.new(window * 7919 + 17)
-	local chosen: { [string]: boolean } = {}
-	local items = {}
-	for _ = 1, Catalog.ROTATION_SLOTS do
-		local rolled = Rarity.roll(rng, "shopWeight")
-		for _, rarityName in fallbackOrder(rolled) do
-			local candidates = {}
-			for _, item in decorationsByRarity[rarityName] do
-				if not chosen[item.id] then
-					table.insert(candidates, item)
-				end
-			end
-			if #candidates > 0 then
-				local pick = candidates[rng:NextInteger(1, #candidates)]
-				chosen[pick.id] = true
-				table.insert(items, pick.id)
-				break
-			end
-		end
+-- The ids of the crates in stock in a window.
+function ShopService.cratesForWindow(window: number): { string }
+	local n, slots = #Catalog.CRATES, math.min(Catalog.CRATE_SLOTS, #Catalog.CRATES)
+	local deals = math.ceil(n / slots)
+	local rng = Random.new(math.floor(window / deals) * 7919 + 17)
+	local deck = {}
+	for i, crate in Catalog.CRATES do
+		deck[i] = crate.id
 	end
-	return { endsAt = (window + 1) * Catalog.ROTATION_SECONDS, items = items }
+	for i = n, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		deck[i], deck[j] = deck[j], deck[i]
+	end
+	local out = {}
+	for i = 0, slots - 1 do
+		-- the last deal is filled up from the start of the deck
+		table.insert(out, deck[((window % deals) * slots + i) % n + 1])
+	end
+	return out
 end
 
 local cachedWindow: number? = nil
 local cachedRotation: any = nil
 
+-- { endsAt, crates = { crateId } }
 function ShopService.getRotation()
 	local window = ShopService.windowAt(os.time())
 	if window ~= cachedWindow then
 		cachedWindow = window
-		cachedRotation = ShopService.rotationForWindow(window)
+		cachedRotation = { endsAt = (window + 1) * Catalog.ROTATION_SECONDS, crates = ShopService.cratesForWindow(window) }
 	end
 	return cachedRotation
 end
 
-function ShopService.isInRotation(itemId: string): boolean
-	return table.find(ShopService.getRotation().items, itemId) ~= nil
-end
-
--------------------------------------------------------------------------------
--- Crates
--------------------------------------------------------------------------------
 local crateRng = Random.new()
 
--- Rolls a rarity with crateWeight * rarityBoost^(order - 1).
-function ShopService.rollCrateRarity(crate: any, rng: Random): string
-	local total = 0
-	local weights = {}
-	for i, info in Rarity.LIST do
-		local w = info.crateWeight * (crate.rarityBoost ^ (info.order - 1))
-		weights[i] = w
-		total += w
-	end
-	local pick = rng:NextNumber() * total
-	for i, info in Rarity.LIST do
-		pick -= weights[i]
-		if pick <= 0 then
-			return info.name
+function ShopService.rollCrate(crate: Catalog.Crate, rng: Random): Catalog.Odd
+	local odds = Catalog.crateOdds(crate)
+	local pick = rng:NextNumber()
+	for _, odd in odds do
+		pick -= odd.chance
+		if pick < 0 then
+			return odd
 		end
 	end
-	return Rarity.LIST[1].name
-end
-
--- Returns itemId, rarity of a crate roll.
-function ShopService.rollCrate(crate: any, rng: Random): (string?, string?)
-	local rolled = ShopService.rollCrateRarity(crate, rng)
-	local themes = {}
-	for _, t in crate.themes do
-		themes[t] = true
-	end
-	local order = Rarity.get(rolled).order
-	-- nearest lower rarity with items, then higher as a last resort
-	local tryOrder = {}
-	for o = order, 1, -1 do
-		table.insert(tryOrder, o)
-	end
-	for o = order + 1, #Rarity.LIST do
-		table.insert(tryOrder, o)
-	end
-	for _, o in tryOrder do
-		local name = Rarity.LIST[o].name
-		local pool = {}
-		for _, item in decorationsByRarity[name] do
-			if item.theme and themes[item.theme] then
-				table.insert(pool, item)
-			end
-		end
-		if #pool > 0 then
-			return pool[rng:NextInteger(1, #pool)].id, name
-		end
-	end
-	return nil, nil
+	return odds[1] -- only through rounding
 end
 
 -------------------------------------------------------------------------------
@@ -168,13 +96,8 @@ Net.register("BuyItem", function(player, payload)
 	if item.price <= 0 then
 		return Net.fail("That item isn't for sale.")
 	end
-	if item.category == "Decoration" then
-		if not ShopService.isInRotation(item.id) then
-			return Net.fail("That decoration isn't in stock right now.")
-		end
-		if quantity ~= 1 then
-			return Net.fail("Rotating stock is sold one at a time.")
-		end
+	if Catalog.isCrateItem(item) then
+		return Net.fail("Decorations only come out of Diana's crates.")
 	end
 	local data = PlayerData.get(player)
 	local cost = item.price * quantity
@@ -195,18 +118,19 @@ Net.register("BuyCrate", function(player, payload)
 	if not crate then
 		return Net.fail("That crate doesn't exist.")
 	end
+	if not table.find(ShopService.getRotation().crates, crate.id) then
+		return Net.fail("That crate isn't in stock right now.")
+	end
 	local data = PlayerData.get(player)
 	if data.coins < crate.price then
 		return Net.fail("You need " .. crate.price - data.coins .. " more coins.")
 	end
-	local itemId, rarity = ShopService.rollCrate(crate, crateRng)
-	if not itemId then
-		return Net.fail("This crate is empty right now.")
-	end
+	local odd = ShopService.rollCrate(crate, crateRng)
+	local item = odd.item
 	data.coins -= crate.price
-	addItem(data, itemId, 1)
-	Net.fireCrate(player, { crateId = crate.id, itemId = itemId, rarity = rarity })
-	return { ok = true, itemId = itemId, rarity = rarity }
+	addItem(data, item.id, odd.count)
+	Net.fireCrate(player, { crateId = crate.id, itemId = item.id, rarity = item.rarity, count = odd.count })
+	return { ok = true, itemId = item.id, rarity = item.rarity, count = odd.count }
 end)
 
 -------------------------------------------------------------------------------
@@ -215,7 +139,7 @@ end)
 function ShopService.init()
 	Net.addStateProvider(function(_player, state)
 		local rot = ShopService.getRotation()
-		state.shopRotation = { endsAt = rot.endsAt, items = table.clone(rot.items) }
+		state.shopRotation = { endsAt = rot.endsAt, crates = table.clone(rot.crates) }
 	end)
 end
 
@@ -233,11 +157,10 @@ function ShopService.start()
 		local window = ShopService.windowAt(os.time())
 		if window ~= lastWindow then
 			lastWindow = window
-			ShopService.getRotation()
 			for _, player in Players:GetPlayers() do
 				if PlayerData.get(player) then
 					Net.pushState(player)
-					Net.notify(player, "Diana's Decorations has fresh stock!", "info")
+					Net.notify(player, "Diana's Decorations has new crates in!", "info")
 				end
 			end
 		end

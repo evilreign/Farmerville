@@ -4,12 +4,14 @@
 --     per frame from a queue so opening a big shop never hitches.
 --     opts: group (string), spin (bool, default true), size, position, zindex,
 --           yaw (deg), pitch (deg), zoom (multiplier), speed (deg/s),
+--           clip (instead of the model's idle clip, if it has clips),
 --           sway (deg): swing this far to each side of yaw instead of turning round
 --   Viewport.setGroupActive(group, on)  only active groups spin
 --   The camera orbits the model (cheap) instead of moving its parts.
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Theme)
+local DecorClips = require(script.Parent.Parent.DecorClips)
 
 local Viewport = {}
 
@@ -30,6 +32,7 @@ type Entry = {
 	ready: boolean,
 	scroller: ScrollingFrame?,
 	scrollerChecked: boolean,
+	clip: string?,
 }
 
 local entries: { Entry } = {}
@@ -70,6 +73,27 @@ local function frameModel(entry: Entry, model: Model)
 	entry.camera.FieldOfView = FOV
 	entry.camera.Focus = CFrame.new(center)
 	placeCamera(entry)
+end
+
+-- Puts a new model in front of the camera, playing its clip if it has one.
+local function present(entry: Entry, model: Model)
+	model:PivotTo(CFrame.new())
+	for _, d in model:GetDescendants() do
+		-- lights and particles do nothing useful in a ViewportFrame
+		if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
+			d:Destroy()
+		end
+	end
+	if model:FindFirstChildOfClass("AnimationController") then
+		local world = Instance.new("WorldModel") -- joints only work in one
+		world.Parent = entry.vp
+		model.Parent = world
+		DecorClips.play(model, entry.clip)
+	else
+		model.Parent = entry.vp
+	end
+	frameModel(entry, model)
+	entry.ready = true
 end
 
 local function onScreen(entry: Entry): boolean
@@ -117,16 +141,7 @@ local function step(dt: number)
 		if entry.vp.Parent then
 			local ok, model = pcall(job.build)
 			if ok and model then
-				model:PivotTo(CFrame.new())
-				for _, d in model:GetDescendants() do
-					-- lights and particles do nothing useful in a ViewportFrame
-					if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
-						d:Destroy()
-					end
-				end
-				model.Parent = entry.vp
-				frameModel(entry, model)
-				entry.ready = true
+				present(entry, model)
 			elseif not ok then
 				warn("[Viewport] build failed:", model)
 			end
@@ -194,6 +209,7 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		ready = false,
 		scroller = nil,
 		scrollerChecked = false,
+		clip = o.clip,
 	}
 	table.insert(entries, entry)
 	table.insert(buildQueue, { entry = entry, build = build })
@@ -209,15 +225,7 @@ function Viewport.createNow(parent: Instance, build: () -> Model?, opts: { [stri
 	local entry = entries[#entries]
 	local ok, model = pcall(build)
 	if ok and model then
-		model:PivotTo(CFrame.new())
-		for _, d in model:GetDescendants() do
-			if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
-				d:Destroy()
-			end
-		end
-		model.Parent = vp
-		frameModel(entry, model)
-		entry.ready = true
+		present(entry, model)
 	elseif not ok then
 		warn("[Viewport] build failed:", model)
 	end
