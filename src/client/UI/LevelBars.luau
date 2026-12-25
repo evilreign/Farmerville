@@ -1,6 +1,7 @@
 -- The HUD's Speed and Strength pills: the level and the XP towards the next
 -- one, and a star with the number of rebirths once there is one (docs/LEVELS.md).
 --   LevelBars.mount(parent, layoutOrder)
+--   LevelBars.star(parent, layoutOrder)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Levels = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Levels)
@@ -11,7 +12,9 @@ local LevelBars = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WIDTH, HEIGHT = 226, 44
+local WIDTH, HEIGHT = 340, 58
+local GAP = 7
+LevelBars.HEIGHT = HEIGHT * 2 + GAP -- one above the other, clear of the messages at the top centre
 local GAIN_SHOWN = 1.4 -- seconds "+12 XP" stands in for the count
 
 -- "12/62 XP"
@@ -30,44 +33,45 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 	C.label({
 		Name = "Icon",
 		Text = icon,
-		TextSize = 20,
+		TextSize = 30,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(6, 0),
-		Size = UDim2.new(0, 26, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(0, 38, 1, 0),
 		Parent = body,
 	})
 	local title = C.label({
 		Name = "Title",
 		Text = "",
 		FontFace = Fonts.western,
-		TextSize = 15,
+		TextSize = 21,
 		TextColor3 = Colors.woodText,
 		TextWrapped = false,
-		Position = UDim2.fromOffset(36, 5),
-		Size = UDim2.new(1, -46, 0, 20),
+		Position = UDim2.fromOffset(52, 4),
+		Size = UDim2.new(1, -66, 0, 26),
 		Parent = body,
 	})
 	local count = C.label({
 		Name = "Count",
 		Text = "",
 		FontFace = Fonts.bodyBold,
-		TextSize = 14,
+		TextSize = 17,
 		TextColor3 = Colors.woodTextDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false,
-		Position = UDim2.fromOffset(36, 5),
-		Size = UDim2.new(1, -46, 0, 20),
+		Position = UDim2.fromOffset(52, 4),
+		Size = UDim2.new(1, -66, 0, 26),
 		Parent = body,
 	})
 	local track = C.frame({
 		Name = "Track",
-		Position = UDim2.new(0, 36, 1, -14),
-		Size = UDim2.new(1, -46, 0, 7),
+		Position = UDim2.new(0, 52, 1, -24),
+		Size = UDim2.new(1, -66, 0, 15),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Colors.woodGroove,
 		Parent = body,
 	})
 	Theme.corner(track, Theme.Radius.pill)
+	Theme.stroke(track, Colors.woodEdge, 2, 0)
 	local fill = C.frame({
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
@@ -117,14 +121,10 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 end
 
 function LevelBars.mount(parent: Instance, layoutOrder: number)
-	local row = C.frame({ Name = "Levels", Size = UDim2.new(1, 0, 0, HEIGHT), LayoutOrder = layoutOrder, Parent = parent })
-	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	local setSpeed = pill(row, "👟", "Speed", Colors.sky, 1)
-	local setStrength = pill(row, "💪", "Strength", Colors.coral, 2)
-	local star = C.woodPill("", { Name = "Rebirths", textSize = 15, LayoutOrder = 3 })
-	star.Visible = false
-	star.Parent = row
-	local starText = star:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel
+	local column = C.frame({ Name = "Levels", Size = UDim2.fromOffset(WIDTH, LevelBars.HEIGHT), LayoutOrder = layoutOrder, Parent = parent })
+	Theme.list(column, Enum.FillDirection.Vertical, GAP)
+	local setSpeed = pill(column, "👟", "Speed", Colors.sky, 1)
+	local setStrength = pill(column, "💪", "Strength", Colors.coral, 2)
 
 	local seen = false
 	local function refresh(state: State.PlayerState, old: State.PlayerState?)
@@ -133,11 +133,23 @@ function LevelBars.mount(parent: Instance, layoutOrder: number)
 		seen = State.received
 		setSpeed(state.levels.speed, if before then before.speed else nil)
 		setStrength(state.levels.strength, if before then before.strength else nil)
-		star.Visible = state.rebirth.count > 0
-		starText.Text = "★ " .. state.rebirth.count
 	end
 	State.Changed:Connect(refresh)
 	refresh(State.current, nil)
+end
+
+-- "★ 2", the number of rebirths, once there is one.
+function LevelBars.star(parent: Instance, layoutOrder: number)
+	local star = C.woodPill("", { Name = "Rebirths", textSize = 18, LayoutOrder = layoutOrder })
+	star.Parent = parent
+	local text = star:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel
+	local function refresh()
+		local count = State.current.rebirth.count
+		star.Visible = count > 0
+		text.Text = "★ " .. count
+	end
+	State.Changed:Connect(refresh)
+	refresh()
 end
 
 return LevelBars
