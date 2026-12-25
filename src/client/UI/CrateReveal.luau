@@ -1,6 +1,6 @@
 -- The crate opening reveal: the crate shakes, bursts in rarity-coloured light,
 -- then the won decoration spins into view with its name and rarity.
---   CrateReveal.play({ crateId, itemId, rarity })   (queued if one is already showing)
+--   CrateReveal.play({ crateId, itemId, rarity, count })   (queued if one is already showing)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -130,13 +130,15 @@ local function playOne(info: { [string]: any })
 	maid:give(function()
 		Viewport.cancelGroup(group)
 	end)
+	local crateModel = Models.buildCrate(info.crateId)
+	local rigged = crateModel:FindFirstChildOfClass("AnimationController") ~= nil -- its clip does the shaking
 	Viewport.createNow(crateHolder, function()
-		return Models.buildCrate(info.crateId)
-	end, { group = group, spin = false, yaw = 28, pitch = 22, zoom = 0.9, ZIndex = 4 })
+		return crateModel
+	end, { clip = "Crate_Open", group = group, spin = false, yaw = 28, pitch = 22, zoom = 0.9, ZIndex = 4 })
 
 	-- shake with rising intensity
 	local t0 = os.clock()
-	local SHAKE = 1.5
+	local SHAKE = 1.5 -- the lid of Crate_Open flies up just before
 	local phase = "shake"
 	local burst: Frame? = nil
 	local flash: Frame? = nil
@@ -144,9 +146,11 @@ local function playOne(info: { [string]: any })
 		local t = os.clock() - t0
 		if phase == "shake" then
 			local k = math.clamp(t / SHAKE, 0, 1)
-			local amp = 2 + k * k * 12
+			local amp = if rigged then k * k * 4 else 2 + k * k * 12
 			crateHolder.Position = UDim2.new(0.5, math.random(-100, 100) / 100 * amp, 0.5, math.random(-100, 100) / 100 * amp * 0.6)
-			crateHolder.Rotation = math.sin(t * (18 + k * 30)) * (2 + k * 7)
+			if not rigged then
+				crateHolder.Rotation = math.sin(t * (18 + k * 30)) * (2 + k * 7)
+			end
 			local pulse = 0.8 + 0.08 * math.sin(t * 10) + k * 0.25
 			glow.Size = UDim2.fromScale(pulse, pulse)
 		else
@@ -272,7 +276,7 @@ local function playOne(info: { [string]: any })
 	Theme.list(info2, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center)
 	local nameLabel = C.label({
 		Name = "ItemName",
-		Text = if item then item.name else tostring(info.itemId),
+		Text = (if item then item.name else tostring(info.itemId)) .. (if type(info.count) == "number" and info.count > 1 then "  x" .. info.count else ""),
 		FontFace = Fonts.headingHeavy,
 		TextSize = 38,
 		TextColor3 = Colors.white,

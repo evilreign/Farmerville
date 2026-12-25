@@ -9,7 +9,8 @@
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
 --     World1 (the meadow valley, W1_...), Lasso, Gear,
---     Goods, Fences, Feed            (Folders)
+--     Goods, Fences, Feed,
+--     Items (decorations and crates, Item_<catalog id>)   (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
 --
 -- Everything that places vegetation, rocks or lamps goes through this module.
@@ -20,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Fences", "Feed" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Fences", "Feed", "Items" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -263,6 +264,7 @@ local PREFIXES = {
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
 	{ "Prize_", "Goods" }, -- the wheel of wanted posters (client UI/PrizeWheel.luau)
 	{ "Fence_", "Fences" }, -- the players' fences and gates (Models/FenceMesh.luau)
+	{ "Item_", "Items" }, -- decorations, landscaping and crates by catalog id (Models/DecorRig.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 

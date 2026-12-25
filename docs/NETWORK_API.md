@@ -7,7 +7,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `Request` | RemoteFunction | client → server | `Request:InvokeServer(action: string, payload: table?) -> Result` |
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
-| `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity })` after a crate purchase, for the reveal animation |
+| `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord, broughtBack: boolean)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen, and after it calls `TeleportHome` if the player walked the animal back (`broughtBack`) |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
 
@@ -23,7 +23,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   plotId = number?,                    -- 1..12, nil if no free plot
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
-  shopRotation = { endsAt = number, items = { itemId } }, -- endsAt is os.time() seconds
+  shopRotation = { endsAt = number, crates = { crateId } }, -- the crates Diana has in stock; endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
@@ -46,8 +46,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 
 | action | payload | extra result fields |
 |---|---|---|
-| `BuyItem` | `{ itemId, quantity }` | – (decorations must be in the current rotation) |
-| `BuyCrate` | `{ crateId }` | `itemId, rarity` |
+| `BuyItem` | `{ itemId, quantity }` | – (not landscaping or decorations: those only come out of crates) |
+| `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (the crate must be in stock) |
 | `Place` | `{ itemId, cframe }` world CFrame of the model pivot | `uid` |
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section) |
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |

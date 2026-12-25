@@ -32,8 +32,6 @@ local CATEGORY_TITLES = {
 	Water = "Water",
 	FoodTrough = "Food Troughs",
 	Food = "Animal Feed",
-	Landscaping = "Landscaping",
-	Decoration = "Decorations",
 }
 
 local CATEGORY_TIPS = {
@@ -41,7 +39,6 @@ local CATEGORY_TIPS = {
 	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
 	FoodTrough = "Place a food trough inside a closed fence, then carry a bag of feed to it and hold E to pour. Bigger troughs need refilling less often.",
 	Food = "Rarer animals need rarer feed. Each bag also feeds every animal below it. Click an animal to see which one it eats.",
-	Landscaping = "Paths, hedges, walls and trees are always in stock. Stack, rotate and move them freely in build mode.",
 }
 
 function ShopWindow.findShop(shopId: string): Shops.Shop?
@@ -187,42 +184,11 @@ local function tabbedPages(win, names: { string }, buildPage: (string, Frame) ->
 end
 
 ---------------------------------------------------------------------------
--- Decoration shop (rotating stock + crates)
+-- Decoration shop: Diana's rotating stock of crates
 ---------------------------------------------------------------------------
-function ShopWindow.crateOdds(crate: Catalog.Crate): { { rarity: string, chance: number, color: Color3 } }
-	-- rarities that actually exist in the crate's themes
-	local present: { [string]: boolean } = {}
-	local themes: { [string]: boolean } = {}
-	for _, theme in crate.themes do
-		themes[theme] = true
-	end
-	for _, item in Catalog.ITEMS do
-		if item.category == "Decoration" and item.theme and themes[item.theme] and item.rarity then
-			present[item.rarity] = true
-		end
-	end
-	local total = 0
-	local weights = {}
-	for _, info in Rarity.LIST do
-		if present[info.name] then
-			local w = info.crateWeight * (crate.rarityBoost ^ (info.order - 1))
-			weights[info.name] = w
-			total += w
-		end
-	end
-	local out = {}
-	for _, info in Rarity.LIST do
-		local w = weights[info.name]
-		if w then
-			table.insert(out, { rarity = info.name, chance = w / total, color = info.color })
-		end
-	end
-	return out
-end
-
 local function formatChance(p: number): string
 	local pct = p * 100
-	if pct >= 10 then
+	if pct >= 10 and math.abs(pct - math.round(pct)) < 0.05 then
 		return string.format("%.0f%%", pct)
 	elseif pct >= 1 then
 		return string.format("%.1f%%", pct)
@@ -230,9 +196,27 @@ local function formatChance(p: number): string
 	return string.format("%.2f%%", pct)
 end
 
-local CRATE_CARD = Vector2.new(248, 430)
+-- The chance of each rarity in a crate, most common first.
+function ShopWindow.rarityOdds(crate: Catalog.Crate): { { rarity: string, chance: number, color: Color3 } }
+	local out = {}
+	local byName = {}
+	for _, odd in Catalog.crateOdds(crate) do
+		local name = odd.item.rarity :: string
+		local row = byName[name]
+		if not row then
+			row = { rarity = name, chance = 0, color = Rarity.get(name).color }
+			byName[name] = row
+			table.insert(out, row)
+		end
+		row.chance += odd.chance
+	end
+	return out
+end
 
-local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent: Instance)
+local CRATE_CARD = Vector2.new(244, 474)
+local PRIZE_CARD = Vector2.new(184, 232)
+
+local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent: Instance, look: () -> ())
 	local holder, body = C.panel({
 		Name = "Crate_" .. crate.id,
 		Size = UDim2.fromOffset(CRATE_CARD.X, CRATE_CARD.Y),
@@ -250,7 +234,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	Viewport.create(area, function()
 		return Models.buildCrate(crate.id)
 	end, { group = win.group, ZIndex = 2, pitch = 24, speed = 22 })
-	if crate.rarityBoost > 1 then
+	if crate.chances then
 		C.pill("BETTER ODDS", Colors.leafSoft, Colors.leafDeep, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, stroke = Colors.leaf, Parent = area })
 	end
 
@@ -299,7 +283,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		LayoutOrder = 0,
 		Parent = oddsBox,
 	})
-	for i, odd in ShopWindow.crateOdds(crate) do
+	for i, odd in ShopWindow.rarityOdds(crate) do
 		local row = C.frame({ Name = odd.rarity, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = i, Parent = oddsBox })
 		local dot = C.frame({
 			Size = UDim2.fromOffset(9, 9),
@@ -350,7 +334,17 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		})
 	end
 
-	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 5, Parent = body })
+	C.button({
+		Name = "Inside",
+		text = "See what's inside",
+		style = "wood",
+		Size = UDim2.new(1, 0, 0, 36),
+		textSize = 16,
+		LayoutOrder = 5,
+		Parent = body,
+		onClick = look,
+	})
+	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 6, Parent = body })
 	local _, priceApi = C.price(crate.price, { textSize = 18, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
 	local busy = false
 	local buyButton, buyApi = C.button({
@@ -382,7 +376,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		buyApi.setBusy(false)
 		refresh()
 		if result.ok and type(result.itemId) == "string" then
-			CrateReveal.fromResult(started, { crateId = crate.id, itemId = result.itemId, rarity = result.rarity })
+			CrateReveal.fromResult(started, { crateId = crate.id, itemId = result.itemId, rarity = result.rarity, count = result.count })
 		end
 	end)
 	refresh()
@@ -390,7 +384,80 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	holder.Parent = parent
 end
 
-local function rotationPage(win, page: Frame)
+-- One thing a crate can give: its picture, how many come at once and the exact chance.
+local function prizeCard(odd: Catalog.Odd, win, layoutOrder: number, parent: Instance)
+	local item = odd.item
+	local rarity = item.rarity :: string
+	local holder, body = C.panel({
+		Name = "Prize_" .. item.id,
+		Size = UDim2.fromOffset(PRIZE_CARD.X, PRIZE_CARD.Y),
+		style = "paper",
+		radius = 10,
+		shadowStrength = 0.8,
+		shadowOffset = 4,
+		LayoutOrder = layoutOrder,
+	})
+	Theme.padding(body, 8)
+	Theme.list(body, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Center)
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 124), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	C.shelf(area, Rarity.get(rarity).color)
+	Viewport.create(area, function()
+		return ItemCard.buildPreview(item.id)
+	end, { group = win.group, ZIndex = 2, pitch = if item.size.Y < 1 then 42 else 20 })
+	C.rarityPill(rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 13, Parent = area })
+	if odd.count > 1 then
+		C.woodPill("x" .. odd.count, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -6), ZIndex = 3, textSize = 15, Parent = area })
+	end
+	C.label({
+		Name = "ItemName",
+		Text = item.name,
+		FontFace = Fonts.western,
+		TextSize = 15,
+		TextColor3 = Colors.woodText,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 38),
+		LayoutOrder = 2,
+		Parent = body,
+	})
+	C.label({
+		Name = "Chance",
+		Text = formatChance(odd.chance) .. " chance",
+		FontFace = Fonts.number,
+		TextSize = 17,
+		TextColor3 = C.rarityTextColor(rarity, Colors.paperTop),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		Size = UDim2.new(1, 0, 0, 22),
+		LayoutOrder = 3,
+		Parent = body,
+	})
+	holder.Parent = parent
+end
+
+local function insidePage(win, crate: Catalog.Crate, back: () -> ()): Frame
+	local page = C.frame({ Name = "Inside_" .. crate.id, Size = UDim2.fromScale(1, 1), Parent = win.content })
+	C.button({ Name = "Back", text = "Back", style = "wood", Size = UDim2.fromOffset(110, 44), textSize = 17, Parent = page, onClick = back })
+	C.label({
+		Name = "Title",
+		Text = "Inside the " .. crate.name .. ": each one gives one of these",
+		FontFace = Fonts.western,
+		TextSize = 19,
+		TextColor3 = Colors.woodText,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(126, 0),
+		Size = UDim2.new(1, -126, 0, 44),
+		Parent = page,
+	})
+	local g = grid(page, PRIZE_CARD, { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52) })
+	local odds = Catalog.crateOdds(crate)
+	for i, odd in odds do
+		prizeCard(odd, win, #odds - i, g) -- the rarest first
+	end
+	return page
+end
+
+local function cratesPage(win, page: Frame)
 	local header = C.frame({
 		Name = "RotationHeader",
 		Size = UDim2.new(1, 0, 0, 50),
@@ -402,7 +469,7 @@ local function rotationPage(win, page: Frame)
 	Theme.padding(header, 0, 14, 0, 14)
 	C.label({
 		Name = "Blurb",
-		Text = "Fresh stock every 30 minutes. Rarer pieces cost more, so grab them while they last!",
+		Text = "Different crates every 30 minutes. Everything inside is yours to keep.",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.paperTop,
@@ -419,7 +486,7 @@ local function rotationPage(win, page: Frame)
 	})
 	Theme.woodSign(timerPill, 999)
 	local timerText = C.label({
-		Text = "New stock in --:--",
+		Text = "New crates in --:--",
 		FontFace = Fonts.western,
 		TextSize = 15,
 		TextColor3 = Colors.woodText,
@@ -428,7 +495,7 @@ local function rotationPage(win, page: Frame)
 		Parent = timerPill,
 	})
 
-	local g = grid(page, ItemCard.shopCardSize("Decoration"), { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
+	local g = grid(page, CRATE_CARD, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58) })
 	local empty = C.label({
 		Name = "Empty",
 		Text = "Diana is restocking the shelves...",
@@ -442,10 +509,25 @@ local function rotationPage(win, page: Frame)
 		Parent = page,
 	})
 
+	local inside: Frame? = nil
+	local function look(crate: Catalog.Crate)
+		if inside then
+			return
+		end
+		page.Visible = false
+		inside = insidePage(win, crate, function()
+			if inside then
+				inside:Destroy()
+				inside = nil
+			end
+			page.Visible = true
+		end)
+	end
+
 	local signature = nil
 	local function rebuild()
-		local items = State.current.shopRotation.items
-		local sig = table.concat(items, ",")
+		local ids = State.current.shopRotation.crates
+		local sig = table.concat(ids, ",")
 		if sig == signature then
 			return
 		end
@@ -455,24 +537,16 @@ local function rotationPage(win, page: Frame)
 				child:Destroy()
 			end
 		end
-		local list = {}
-		for _, id in items do
-			local item = Catalog.get(id)
-			if item then
-				table.insert(list, item)
+		local shown = 0
+		for i, crate in Catalog.CRATES do
+			if table.find(ids, crate.id) then
+				shown += 1
+				crateCard(crate, win, i, g, function()
+					look(crate)
+				end)
 			end
 		end
-		table.sort(list, function(a, b)
-			local ra, rb = Rarity.get(a.rarity or "Common").order, Rarity.get(b.rarity or "Common").order
-			if ra ~= rb then
-				return ra > rb
-			end
-			return a.price > b.price
-		end)
-		for i, item in list do
-			ItemCard.shop(item, { group = win.group, maid = win.maid, LayoutOrder = i, Parent = g })
-		end
-		empty.Visible = #list == 0
+		empty.Visible = shown == 0
 	end
 	rebuild()
 	win.maid:give(State.Changed:Connect(rebuild))
@@ -481,9 +555,9 @@ local function rotationPage(win, page: Frame)
 		while not win.closed and page.Parent do
 			local remaining = State.current.shopRotation.endsAt - os.time()
 			if State.current.shopRotation.endsAt <= 0 then
-				timerText.Text = "New stock soon"
+				timerText.Text = "New crates soon"
 			elseif remaining > 0 then
-				timerText.Text = "New stock in " .. Util.clock(remaining)
+				timerText.Text = "New crates in " .. Util.clock(remaining)
 			else
 				timerText.Text = "Restocking..."
 			end
@@ -506,20 +580,7 @@ local function openDecor(shop: Shops.Shop)
 		width = WIDTH,
 		height = HEIGHT,
 		build = function(win)
-			tabbedPages(win, { "Rotating Stock", "Crates", CATEGORY_TITLES.Landscaping }, function(name, page)
-				if name == "Rotating Stock" then
-					rotationPage(win, page)
-				elseif name == CATEGORY_TITLES.Landscaping then
-					categoryPage(page, win, "Landscaping")
-				else
-					local strip = tipStrip(page, "Each crate rolls a rarity, then a random decoration of that rarity from its theme. Odds are shown on every crate.")
-					local g = grid(page, CRATE_CARD, {})
-					stackBelow(strip, g, 8)
-					for i, crate in Catalog.CRATES do
-						crateCard(crate, win, i, g)
-					end
-				end
-			end)
+			cratesPage(win, C.frame({ Name = "Page_Crates", Size = UDim2.fromScale(1, 1), Parent = win.content }))
 		end,
 	})
 end
