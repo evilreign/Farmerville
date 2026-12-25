@@ -791,7 +791,7 @@ def previews(pack):
         pose.update(W.pose_at(rig.CLIPS[A.RIGS[item]["idle"]], t))
     D.scene((1800, 900))
     pack.load({"deco_koi_pond": (-15.5, 0, 0), "deco_frog_pond": (0, 0, 0), "land_pond": (15.5, 0, 0)}, pose)
-    D.shot("water_crate_ponds", (0, -32, 19), (0, 0.2, 0), 31)
+    D.shot("water_crate_ponds", (0, -32, 19), (0, 0.2, 0), 27)
 
 
 def previews_rare(pack):
