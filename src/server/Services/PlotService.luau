@@ -63,8 +63,6 @@ local ROCK = Color3.fromRGB(150, 150, 176)
 local LAMP = Color3.fromRGB(255, 214, 150)
 local LAMP_GLASS = Color3.fromRGB(255, 238, 206)
 local LANTERN_METAL = Color3.fromRGB(84, 102, 106) -- soft teal-grey, never black
-local SIGN_TEXT = Color3.fromRGB(44, 58, 68) -- dark slate on cream
-local SIGN_SUBTEXT = Color3.fromRGB(46, 110, 76) -- deep green on cream
 local FLAG_COLORS = {
 	Color3.fromRGB(240, 150, 110),
 	Color3.fromRGB(246, 206, 96),
@@ -470,89 +468,54 @@ local function buildLockedScatter(state: PlotState, _tier: number)
 	end
 end
 
-local function signText(state: PlotState): (string, string)
-	local id = state.info.id
+-- The plot's name lives on the sign board of its gate (Village builds the
+-- gate, "PlotGate_<id>", and writes "Plot <id>" on both faces). Once a player
+-- has the plot it says "<name>'s Farm", and goes back to "Plot <id>" when they
+-- leave. (The separate owner sign inside the claim is gone, owner's request.)
+local function gateSignText(state: PlotState): string
 	if state.owner then
-		local size = Progression.LAND_TIERS[state.visualTier].size
-		return tostring(state.owner.Name) .. "'s Farm", string.format("Plot %d  ·  %d × %d", id, size, size)
+		return tostring(state.owner.Name) .. "'s Farm"
 	end
-	return string.format("Plot %d — Available", id), "Unclaimed meadow land"
+	return "Plot " .. state.info.id
 end
 
-local function addSignGui(board: BasePart, face: Enum.NormalId, title: string, subtitle: string)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "SignGui_" .. face.Name
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 60
-	gui.LightInfluence = 0.4
-	gui.MaxDistance = 300
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Name = "Title"
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.Size = UDim2.fromScale(0.92, 0.5)
-	titleLabel.Position = UDim2.fromScale(0.04, 0.1)
-	titleLabel.Font = Enum.Font.FredokaOne
-	titleLabel.TextScaled = true
-	titleLabel.TextColor3 = SIGN_TEXT
-	titleLabel.TextStrokeTransparency = 1
-	titleLabel.Text = title
-	titleLabel.Parent = gui
-	local sub = Instance.new("TextLabel")
-	sub.Name = "Subtitle"
-	sub.BackgroundTransparency = 1
-	sub.Size = UDim2.fromScale(0.8, 0.24)
-	sub.Position = UDim2.fromScale(0.1, 0.64)
-	sub.Font = Enum.Font.GothamMedium
-	sub.TextScaled = true
-	sub.TextColor3 = SIGN_SUBTEXT
-	sub.TextStrokeTransparency = 1
-	sub.Text = subtitle
-	sub.Parent = gui
-	gui.Parent = board
+local gateBoards: { [number]: BasePart } = {}
+local function gateBoard(id: number): BasePart?
+	local cached = gateBoards[id]
+	if cached and cached.Parent then
+		return cached
+	end
+	local gate = workspace:FindFirstChild("PlotGate_" .. id, true)
+	local board = gate and gate:FindFirstChild("PlotSign", true)
+	if board and board:IsA("BasePart") then
+		gateBoards[id] = board
+		return board
+	end
+	return nil
 end
 
--- The owner sign: a rounded cream board framed in timber on two round posts,
--- inside the claim near its front, beside the village's farm gate.
-PlotService.SIGN_X = 19
-PlotService.SIGN_Z = -CLAIM_HALF + 5
-local function buildSign(state: PlotState)
-	if state.sign then
+local function updateSign(state: PlotState)
+	if state.sign then -- an owner sign left by older versions
 		state.sign:Destroy()
+		state.sign = nil
 	end
-	local base = worldCF(state, PlotService.SIGN_X, 0, PlotService.SIGN_Z)
-	local rng = Random.new(state.info.id * 17 + 1)
-	local sign = Build.model("Sign")
-	local boardY = 3.7
-	local boardW, boardH = 6.0, 2.6
-	local timber = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04)
-	-- Posts (behind the board) on stone footings, with turned caps.
-	for _, sx in { -3.3, 3.3 } do
-		Build.cylinder({ Name = "Footing", Height = 0.3, Diameter = 1.2, CFrame = base * CFrame.new(sx, 0.15, 0.45), Material = Enum.Material.Limestone, Color = Build.vary(ROCK, rng, 0.01, 0.04, 0.05), decor = true, Parent = sign })
-		local post = Build.cylinder({ Name = "SignPost", Height = 5.2, Diameter = 0.6, CFrame = base * CFrame.new(sx, 2.6, 0.45), Material = Enum.Material.Wood, Color = Build.vary(TIMBER, rng, 0.01, 0.03, 0.04), Parent = sign })
-		post.CanQuery = false -- never blocks build-mode raycasts
-		Build.cylinder({ Name = "Finial", Height = 0.22, Diameter = 0.82, CFrame = base * CFrame.new(sx, 5.31, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
-		Build.cylinder({ Name = "Finial", Height = 0.14, Diameter = 0.46, CFrame = base * CFrame.new(sx, 5.49, 0.45), Material = Enum.Material.Wood, Color = Build.vary(CUT_WOOD, rng, 0.01, 0.03, 0.04), decor = true, Parent = sign })
+	local board = gateBoard(state.info.id)
+	if not board then
+		return
 	end
-	-- Timber backing (a rounded "pill" one rim wider than the board).
-	Build.part({ Name = "Backing", Size = Vector3.new(boardW, boardH + 0.36, 0.2), CFrame = base * CFrame.new(0, boardY, 0.22), Material = Enum.Material.Wood, Color = timber, decor = true, Parent = sign })
-	for _, e in { -1, 1 } do
-		Build.cylinder({ Name = "BackingEnd", Height = 0.2, Diameter = boardH + 0.36, CFrame = base * CFrame.new(e * boardW / 2, boardY, 0.22) * UPRIGHT_Z, Material = Enum.Material.Wood, Color = timber, decor = true, Parent = sign })
+	local text = gateSignText(state)
+	for _, gui in board:GetChildren() do
+		if gui:IsA("SurfaceGui") then
+			local label = gui:FindFirstChildWhichIsA("TextLabel")
+			if label then
+				label.Text = text
+				label.TextScaled = true
+				label.TextWrapped = false -- one line: long names shrink to fit
+			end
+		end
 	end
-	-- The cream board itself, with rounded ends.
-	local board = Build.part({ Name = "Board", Size = Vector3.new(boardW, boardH, 0.3), CFrame = base * CFrame.new(0, boardY, 0), Color = CREAM, Parent = sign })
-	board.CanQuery = false
-	for _, e in { -1, 1 } do
-		Build.cylinder({ Name = "BoardEnd", Height = 0.3, Diameter = boardH, CFrame = base * CFrame.new(e * boardW / 2, boardY, 0) * UPRIGHT_Z, Color = CREAM, decor = true, Parent = sign })
-	end
-	local title, subtitle = signText(state)
-	addSignGui(board, Enum.NormalId.Front, title, subtitle)
-	local backing = sign:FindFirstChild("Backing") :: BasePart
-	addSignGui(backing, Enum.NormalId.Back, title, subtitle)
-	sign.WorldPivot = base
-	sign.Parent = state.model
-	state.sign = sign
 end
+PlotService.gateSignText = gateSignText
 
 local function setAttributes(state: PlotState)
 	local m = state.model
@@ -568,13 +531,10 @@ local function refreshLand(state: PlotState, tier: number)
 	paintTerrain(state, tier)
 	buildLand(state, tier)
 	buildLockedScatter(state, tier)
-	buildSign(state)
+	updateSign(state)
 	-- Share the world's soft finish (Style skips parts it has already styled).
 	Style.apply(state.land)
 	Style.apply(state.locked)
-	if state.sign then
-		Style.apply(state.sign)
-	end
 	setAttributes(state)
 end
 
