@@ -1012,6 +1012,8 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	-- Walks or runs somewhere in the circle. False when there is no room.
 	local function stroll(gait: "Walk" | "Run"): boolean
 		local others = company()
+		-- One that stands in another gets out of there soon, whatever it takes.
+		local ease = if AnimalHerd.crowded(model, others) then stuck * 4 else stuck
 		local speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 		local pivot = model:GetPivot()
 		local here = Vector2.new(pivot.X, pivot.Z)
@@ -1036,7 +1038,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			margin = AnimalNav.PADDING,
 			stuck = stuck,
 			limit = function(h, t)
-				return AnimalHerd.limit(model, others, h, AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t), speed, stuck)
+				return AnimalHerd.limit(model, others, h, AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t), speed, ease)
 			end,
 		})
 		if not heading then

@@ -9,14 +9,16 @@
 --
 -- They try, they don't have to: `patience` is how many times in a row there was
 -- no room, and the higher it is, the closer an animal may pass. From
--- AnimalHerd.PUSH on it goes regardless, so none is ever trapped by the others.
+-- AnimalHerd.PUSH on it walks through them to a free place, and from twice that on
+-- it goes regardless, so none is ever trapped by the others.
 -- One that is being chased, led or walks through a tunnel goes where it has to;
 -- the others look out for it.
 --
 --   local others = AnimalHerd.near(model, reach)      who could be in the way
 --   AnimalHerd.limit(model, others, heading, travel, speed, patience) -> how far it can go
 --   AnimalHerd.crowded(model, others)                 it stands in somebody
---   AnimalHerd.taken(model, others, p, heading)       somebody stands there, or is about to
+--   AnimalHerd.taken(model, others, p, heading)       somebody stands there, or is about to; and has it claimed
+--   AnimalHerd.claimBlocked(model, others)            somebody stands where it is going
 --   AnimalHerd.claim(model, p, heading) / unclaim(model)   "I'm going to stand there"
 --   AnimalHerd.standing(others)                       outlines to plan a route around
 --   AnimalHerd.freeSpot(model, centre, radius, rng)   AnimalNav.freeSpot, clear of others
@@ -34,7 +36,7 @@ local AnimalHerd = {}
 AnimalHerd.TAG = "FV_Animal"
 -- On farm animals that live on a barn's loft: those below are not in their way.
 AnimalHerd.LOFT = "OnLoft"
-AnimalHerd.PUSH = 5
+AnimalHerd.PUSH = 10
 local FURTHEST_LEG = 60 -- studs; no leg is longer than this
 local SHORTEST = 1 -- studs; not worth cutting a leg down to less
 local GIVE = 0.1 -- studs that don't matter
@@ -219,7 +221,7 @@ local function room(a: number, b: number, patience: number): number
 		-- Some air between them, and more of it between big ones.
 		return a + b + math.max(AnimalNav.PADDING, math.min(a, b) * 0.25)
 	end
-	return if patience <= 2 then a + b else (a + b) * 0.5
+	return if patience <= AnimalHerd.PUSH / 2 then a + b else (a + b) * 0.5
 end
 
 -- The moment `me` gets too close to `o` on its way or standing at the end of
@@ -270,15 +272,29 @@ local function meets(me: Other, o: Other, patience: number): number?
 	end
 end
 
+-- Would it stand in somebody at `p`, now or when that one gets there?
+local function inside(k: Known, others: { Other }, p: Vector2, heading: number): boolean
+	for _, o in others do
+		if between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < k.half + o.half - GIVE then
+			return true
+		end
+	end
+	return false
+end
+
 -- How far `model` can go from where it stands, up to `travel` studs, without
 -- getting in anybody's way. 0 when it can't.
 function AnimalHerd.limit(model: Model, others: { Other }, heading: number, travel: number, speed: number, patience: number?): number
 	local calm = patience or 0
-	if #others == 0 or calm >= AnimalHerd.PUSH then
+	if #others == 0 or calm >= AnimalHerd.PUSH * 2 then
 		return travel
 	end
 	local pivot = model:GetPivot()
 	local k = about(model)
+	if calm >= AnimalHerd.PUSH then
+		-- Past them, but not to stop in the middle of one.
+		return if inside(k, others, flat(pivot.Position) + unit(heading) * travel, heading) then 0 else travel
+	end
 	local me: Other = {
 		half = k.half,
 		spine = k.spine,
@@ -324,21 +340,27 @@ function AnimalHerd.crowded(model: Model, others: { Other }): boolean
 	return false
 end
 
--- Would `model`, standing at `p`, be right up against one that stands there, is on its way
--- there or has claimed it?
-function AnimalHerd.taken(model: Model, others: { Other }, p: Vector2, heading: number): boolean
+-- Would `model`, standing at `p`, be right up against one that stands there, is
+-- on its way there or has claimed it? Second: true when somebody has claimed it.
+function AnimalHerd.taken(model: Model, others: { Other }, p: Vector2, heading: number): (boolean, boolean)
 	local k = about(model)
+	local taken = false
 	for _, o in others do
 		local touch = k.half + o.half + AnimalNav.PADDING / 2 + GIVE
-		if between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < touch then
-			return true
-		end
 		local claim = o.claim
 		if claim and between(p, heading, k.spine, claim.p, claim.heading, o.spine) < touch then
-			return true
+			return true, true
 		end
+		taken = taken or between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < touch
 	end
-	return false
+	return taken, false
+end
+
+-- Does somebody stand in the place that `model` has claimed?
+function AnimalHerd.claimBlocked(model: Model, others: { Other }): boolean
+	local k = about(model)
+	local claim = k.claim
+	return claim ~= nil and inside(k, others, claim.p, claim.heading)
 end
 
 function AnimalHerd.claim(model: Model, p: Vector2, heading: number)
@@ -371,7 +393,7 @@ function AnimalHerd.freeSpot(model: Model, centre: Vector2, radius: number, rng:
 	local others = AnimalHerd.near(model, radius + (centre - flat(model:GetPivot().Position)).Magnitude)
 	local heading = headingOf(model:GetPivot())
 	return AnimalNav.freeSpot(centre, radius, body, rng, function(p)
-		return AnimalHerd.taken(model, others, p, heading)
+		return (AnimalHerd.taken(model, others, p, heading))
 	end) or AnimalNav.freeSpot(centre, radius, body, rng)
 end
 

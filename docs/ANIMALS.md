@@ -326,11 +326,11 @@ about to walk can work out where the others will be the whole time.
 which they never touch, or a shorter one.
 
 - They try, but are never trapped: each time there is no room, an animal accepts a tighter
-  squeeze, and after `AnimalHerd.PUSH` times in a row it walks on regardless.
+  squeeze, and after `AnimalHerd.PUSH` times in a row it walks past them to a free place.
 - Animals that end up in each other (placed there, or let go) walk apart before they rest.
 - At a trough they stand side by side, each in a place it has claimed. When it is full the
-  next one waits (`WAIT_SECONDS`, `WAIT_TRIES`), and one that is done makes room at once. After
-  waiting `PATIENCE` times it pushes in, so all of them get to drink.
+  next one claims a place and gets it as soon as it is free, so newcomers can't slip in, and
+  one that is done makes room at once. They never stand in each other to eat or drink.
 - One that is chased picks a flee path round the others where it can. One on the lasso
   follows its player; the others look out for it.
 - One coming out of a tunnel waits inside for a moment while another is in front of it.
