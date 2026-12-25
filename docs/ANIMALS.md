@@ -124,7 +124,7 @@ and out of `Animals.list()`. Until they are imported a white chicken runs instea
 
 Komodo dragon, anaconda, gorilla, jaguar and tiger: import `KomodoDragon.glb`, `Anaconda.glb`,
 `Gorilla.glb`, `Jaguar.glb` and `Tiger.glb` from `assets/Animals/Combined/` and sort them like the
-others; nothing that is already in has to be imported again. They give no items yet.
+others; nothing that is already in has to be imported again.
 
 `assets/Animals/Cubs/` holds the Jaguar Cub and the Tiger Cub (`JaguarCub`, `TigerCub`), half the size of the
 adults, with all colours and clips, saved for later. They are not in the game, so do not import them.
@@ -146,14 +146,14 @@ and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
 
 Iguana, armadillo, vulture, warthog and baboon: five files in `assets/Animals/Combined/`, counted
 in the 48 above. If the other animals are in already, import only these five and run
-`sortImported()`. They give no item yet. They walk out of the tunnels of Zone 7
+`sortImported()`. They walk out of the tunnels of Zone 7
 (`Animals.ZONES[7]`) once that zone is in `World1Layout.luau`.
 
 ### The savannah animals (Zone 8)
 
 Meerkat, zebra, gazelle, hyena and king cobra: `Meerkat.glb`, `Zebra.glb`, `Gazelle.glb`, `Hyena.glb`
 and `KingCobra.glb` in `assets/Animals/Combined/`, counted in the 48 above. If the other animals are
-in already, import only these five and run `sortImported()`. They give no item yet. They live in
+in already, import only these five and run `sortImported()`. They live in
 Baobab Springs (`Animals.ZONES[8]`).
 
 The meerkat stands upright in Idle and goes on all fours to walk, run and dig. The king cobra has no
@@ -164,7 +164,7 @@ the neck.
 
 Giraffe, cheetah, rhino, lion and elephant: import `Giraffe.glb`, `Cheetah.glb`, `Rhino.glb`,
 `Lion.glb`, `Lion_Lioness.glb` and `Elephant.glb` from `assets/Animals/Combined/` and sort them like
-the others; nothing that is already in has to be imported again. They give no items yet.
+the others; nothing that is already in has to be imported again.
 
 The lioness has her own body without a mane, and shares the lion's rig, clips, speeds and stats, like
 `Cow_Bull` and `Pig_Hog`. Her noose is her own (`Animals.VARIANT_NECKS`). The giraffe has two extra
@@ -318,6 +318,24 @@ Wild, loose, farm and chased animals all follow the same rules:
 `src/shared/AnimalNav.luau` finds the ground and what is in the way.
 `src/shared/PenWalk.luau` does the geometry on the result.
 
+### Keeping out of each other's way
+
+Every leg is a straight line that is known when the animal sets off, so an animal that is
+about to walk can work out where the others will be the whole time.
+`src/shared/AnimalHerd.luau` does that with their real sizes, and only lets it take a leg on
+which they never touch, or a shorter one.
+
+- They try, but are never trapped: each time there is no room, an animal accepts a tighter
+  squeeze, and after `AnimalHerd.PUSH` times in a row it walks past them to a free place.
+- Animals that end up in each other (placed there, or let go) walk apart before they rest.
+- At a trough they stand side by side, each in a place it has claimed. When it is full the
+  next one claims a place and gets it as soon as it is free, so newcomers can't slip in, and
+  one that is done makes room at once. They never stand in each other to eat or drink.
+- One that is chased picks a flee path round the others where it can, and they get off that
+  path during the standoff (`AnimalHerd.clearWay`). One on the lasso
+  follows its player; the others look out for it.
+- One coming out of a tunnel waits inside for a moment while another is in front of it.
+
 ## Animals on a farm
 
 A caught animal goes from the bag onto bought land (**Place** on its card).
@@ -385,8 +403,8 @@ change a name, a description or which animal gives what. The growing time is `gr
 - **Clients animate only nearby animals** (within 220 studs of the camera, times
   the animal's size): they slide moving animals along their leg and play the
   clips locally. Further away the tracks stop.
-- **They walk through each other.** Animals never count as something in the
-  way for other animals, whatever their size.
+- **They look ahead once per leg** to stay clear of each other (`AnimalHerd`, below), and
+  only at the animals close by. No collisions, no checks while they walk.
 - **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
   on a model whose bones haven't arrived. `ClientAnimatorThrottling` is off in
   `default.project.json`: with it on, small animals in a crowd can seem to glide.

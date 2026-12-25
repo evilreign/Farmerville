@@ -15,6 +15,7 @@ export type Line = {
 	-- "farm": the Upgrade Farm window. "training": Dusty's stall. "race", "bull"
 	-- and "well" are bought at the thing itself.
 	shop: "farm" | "training" | "race" | "bull" | "well",
+	alsoAt: "training"?, -- a second shop that sells the same line
 	title: string,
 	blurb: string,
 	stat: string?, -- "speed" or "strength": value multiplies the XP from training it
@@ -41,8 +42,9 @@ Upgrades.LINES = {
 	{
 		id = "bucket",
 		shop = "farm",
+		alsoAt = "training",
 		title = "Bucket",
-		blurb = "Carry more water from the well in one trip. Filling up takes no longer than before.",
+		blurb = "Carry more water in one trip. Filling up takes no longer.",
 		effect = "Holds %s water",
 		color = Color3.fromRGB(86, 160, 220),
 		tiers = bucketTiers,
@@ -179,6 +181,19 @@ function Upgrades.clean(raw: any): Tiers
 		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
 	end
 	return out
+end
+
+-- What a shop sells: its own lines, then the ones it shares with another shop.
+function Upgrades.soldAt(shop: string): { Line }
+	local own, shared = {}, {}
+	for _, line in Upgrades.LINES do
+		if line.shop == shop then
+			table.insert(own, line)
+		elseif line.alsoAt == shop then
+			table.insert(shared, line)
+		end
+	end
+	return table.move(shared, 1, #shared, #own + 1, own)
 end
 
 -- "1,500" would need the client's helpers, so numbers are written plainly.

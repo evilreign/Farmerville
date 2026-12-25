@@ -9,8 +9,8 @@
 -- registered with AnimationClipProvider (that only works in Studio; publish
 -- the clips before going live, docs/ANIMALS.md).
 --
--- Animals pass straight through each other: they have no collisions, and
--- AnimalNav leaves them out of what is in the way.
+-- Animals have no collisions. The server picks legs on which they stay clear of
+-- each other (AnimalHerd); nothing here has to.
 --
 -- Workspace.ClientAnimatorThrottling is Disabled in default.project.json:
 -- with it on, Roblox updates the poses of animals that are small on screen

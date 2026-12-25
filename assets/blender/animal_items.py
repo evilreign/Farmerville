@@ -1,4 +1,5 @@
-"""What the farm animals give: one item for each species, all in ONE file.
+"""The feathers, eggs, truffle and slime of zones 1 to 3, all in ONE file. Each shows the animal it is from.
+The other animal_items_*.py scripts hold the rest, and use the shapes and the export here.
 
 Run (Blender 5.x as a Python module):
     python assets/blender/animal_items.py              # bake, export, check, preview
@@ -100,11 +101,32 @@ B.PAINTS.update({
     "steel_d": sol((62, 68, 84), (88, 96, 112)),
     "truffle": sol((50, 36, 34), (98, 72, 60), 5),
     "flesh": ("marbled", dict(c0=(108, 74, 56), c1=(242, 222, 190))),
-    "oakleaf": sol((206, 118, 40), (240, 164, 68)),
     "slime": sol((92, 186, 40), (162, 232, 72)),
     "slime_l": sol((196, 246, 118), (228, 255, 168)),
     "slime_d": sol((52, 136, 40), (84, 172, 48)),
     "cork": sol((176, 126, 80), (216, 168, 116), 5),
+})
+
+
+B.PAINTS.update({
+    "ink": sol((32, 27, 33), (50, 43, 50)),
+    "amber": sol((232, 136, 40), (252, 178, 74)),
+    "beak": sol((236, 146, 42), (255, 190, 80)),
+    "beak_d": sol((196, 104, 34), (224, 136, 52)),
+    "hen": sol((250, 240, 222), (255, 252, 242), 3),
+    "hen_d": sol((222, 176, 120), (244, 206, 152), 3),
+    "comb": sol((204, 40, 40), (240, 78, 64)),
+    "emu_blue": sol((72, 126, 160), (112, 172, 200), 2),
+    "emu_dark": sol((52, 44, 46), (80, 68, 66), 3),
+    "ostrich": sol((228, 156, 144), (250, 192, 176), 2),
+    "plume": sol((38, 34, 40), (62, 56, 64), 3),
+    "turkey_red": sol((196, 40, 44), (232, 78, 68)),
+    "turkey_blue": sol((96, 150, 190), (146, 196, 224)),
+    "mallard": sol((20, 104, 72), (44, 152, 100), 2),
+    "duck_breast": sol((122, 72, 48), (160, 100, 68), 3),
+    "duck_wing": sol((130, 118, 106), (168, 154, 138), 3),
+    "pink": sol((232, 138, 142), (252, 178, 176)),
+    "slime_g": sol((122, 212, 48), (190, 250, 96)),
 })
 
 
@@ -221,187 +243,6 @@ def nest(k, rng, r, count, h=0.34):
         k.tube(pts, 0.04, "straw" if i % 3 else "straw_d", 4)
 
 
-# ---------------------------------------------------------------------------
-# Milk
-# ---------------------------------------------------------------------------
-
-def cow_milk(k, rng):
-    """The classic glass bottle, with a cowhide label and a bell."""
-    k.lathe([(0, 0), (0.56, 0), (0.64, 0.08), (0.64, 1.5), (0.6, 1.7), (0.36, 2.12), (0.3, 2.35), (0.3, 2.5)], 24, "milk", caps=False)
-    k.lathe([(0.3, 2.44), (0.38, 2.46), (0.38, 2.64), (0.3, 2.66)], 24, "glass", closed=True)
-    k.lathe([(0.57, 0.0), (0.665, 0.05), (0.665, 0.16), (0.6, 0.2)], 24, "glass", closed=True)
-    k.lathe([(0.6, 0.42), (0.675, 0.44), (0.675, 1.34), (0.6, 1.36)], 24, "label", closed=True)
-    for a, z, w, h in ((-108, 1.04, 0.24, 0.2), (-72, 0.72, 0.2, 0.24), (-36, 1.1, 0.2, 0.17), (-140, 0.66, 0.15, 0.16), (-5, 0.68, 0.2, 0.15), (30, 1.0, 0.22, 0.2), (75, 0.8, 0.24, 0.22), (120, 1.0, 0.2, 0.22), (170, 0.95, 0.24, 0.24)):
-        wob = [rng.uniform(0.78, 1.2) for _ in range(5)]  # a cow's patch, curved round the glass
-        rim = []
-        for i in range(20):
-            t = TAU * i / 20
-            q = 1 + 0.2 * (wob[0] - 0.4) * math.sin(2 * t + wob[1] * 9) + 0.14 * math.sin(3 * t + wob[2] * 9)
-            b = math.radians(a) + math.cos(t) * w * q / 0.675
-            rim.append((b, min(1.33, max(0.45, z + math.sin(t) * h * q))))
-        mid = math.radians(a)
-        rows = [[(mid + (b - mid) * f, z + (y - z) * f) for b, y in rim] for f in (0.35, 0.7, 1.0)]
-        k.loft([[(math.cos(b) * 0.684, math.sin(b) * 0.684, y) for b, y in row] for row in rows]
-               + [[(math.cos(b) * 0.66, math.sin(b) * 0.66, y) for b, y in rows[2]]], "patch")
-    k.lathe([(0.41, 2.58), (0.43, 2.66), (0.4, 2.84), (0.33, 2.89), (0, 2.9)], 20, "redfoil")
-    k.tube(ring(0.36, (0, 0, 2.16), 18), 0.045, "twine", 6, closed=True)
-    k.tube([(0, -0.38, 2.14), (0, -0.52, 1.95)], 0.035, "twine", 5)
-    M = Matrix.Translation((0, -0.63, 1.62)) @ Matrix.Rotation(math.radians(-14), 4, "X")
-    k.lathe([(0.0, 0.02), (0.2, 0.02), (0.235, 0.0), (0.225, 0.05), (0.17, 0.2), (0.13, 0.31), (0, 0.35)], 14, "goldy", M=M)
-    ball(k, 0.06, (0, -0.64, 1.61), "steel_d", 8, 5)
-
-
-def goat_milk(k, rng):
-    """A squat jar under a green cloth tied down with twine."""
-    k.lathe([(0, 0), (0.78, 0), (0.88, 0.1), (0.9, 0.9), (0.84, 1.2), (0.62, 1.44), (0.6, 1.6)], 24, "milk", caps=False)
-    k.lathe([(0.78, 0.0), (0.905, 0.07), (0.92, 0.18), (0.84, 0.22)], 24, "glass", closed=True)
-    n = 32
-    rows = [(0.0, 1.98, 0), (0.42, 1.94, 0), (0.62, 1.82, 0), (0.67, 1.56, 0.01), (0.8, 1.36, 0.07), (1.0, 1.16, 0.12)]
-    pts = [[Vector((math.cos(TAU * i / n) * (r + w * math.cos(8 * TAU * i / n)), math.sin(TAU * i / n) * (r + w * math.cos(8 * TAU * i / n)), z + w * 0.4 * math.sin(8 * TAU * i / n)))
-            for i in range(n)] for r, z, w in rows]
-    for j in range(1, len(pts)):  # checks: each patch of cloth is a thin tile
-        for i in range(n):
-            a, b, c, d = pts[j - 1][i], pts[j - 1][(i + 1) % n], pts[j][(i + 1) % n], pts[j][i]
-            key = "gingham" if (i // 2 + j) % 2 else "gingham_w"
-            low = [p * 0.95 for p in (a, b, c, d)]
-            k.loft([[a, b, c, d], low], key) if j > 1 else k.loft([[a, c, d], [a * 0.95, c * 0.95, d * 0.95]], key)
-    k.tube(ring(0.7, (0, 0, 1.55), 22), 0.06, "twine", 6, closed=True)
-    bow(k, (0, -0.76, 1.55), 0.3, "twine")
-    # a pair of curled horns on the front of the jar
-    for s in (-1, 1):
-        k.tube(curve([(s * 0.1, -0.9, 0.5), (s * 0.2, -0.93, 0.92), (s * 0.48, -0.83, 1.0), (s * 0.56, -0.77, 0.7), (s * 0.4, -0.87, 0.58)], 4),
-               [0.1 - 0.0045 * i for i in range(17)], "needle", 7)
-
-
-def donkey_milk(k, rng):
-    """A blue enamel churn, full to the brim, with its lid leaning on it."""
-    prof = [(0, 0), (0.74, 0), (0.8, 0.07), (0.8, 1.35), (0.74, 1.55), (0.48, 1.86), (0.46, 2.1), (0.6, 2.28), (0.6, 2.36), (0.52, 2.36), (0.42, 2.22), (0, 2.22)]
-    k.lathe(prof, 26, "enamel", caps=False)
-    k.lathe([(0, 2.21), (0.46, 2.21), (0.45, 2.29), (0.2, 2.33), (0, 2.34)], 20, "milk")
-    for z in (0.02, 1.3):
-        k.lathe([(0.76, z), (0.85, z + 0.02), (0.85, z + 0.14), (0.76, z + 0.16)], 26, "enamel_d", closed=True)
-    k.lathe([(0.55, 2.3), (0.64, 2.28), (0.64, 2.38), (0.55, 2.4)], 22, "enamel_d", closed=True)
-    for s in (-1, 1):
-        k.tube(curve([(s * 0.46, 0, 2.0), (s * 0.92, 0, 2.0), (s * 1.0, 0, 1.7), (s * 0.76, 0, 1.48)], 4), 0.07, "enamel_d", 7)
-    # milk run over the lip
-    k.tube(curve([(0.1, -0.5, 2.33), (0.13, -0.65, 2.28), (0.14, -0.55, 2.02), (0.15, -0.62, 1.78)], 4), [0.13, 0.14, 0.13, 0.12, 0.11, 0.1, 0.1, 0.1, 0.1, 0.11, 0.12, 0.12, 0.12], "milk", 8)
-    ball(k, 0.15, (0.15, -0.64, 1.78), "milk", 10, 7)
-    # a drop on the front
-    M = Matrix.Translation((0, -0.8, 0.72)) @ Matrix.Diagonal((1, 0.3, 1, 1))
-    k.lathe([(0, -0.3), (0.2, -0.22), (0.27, -0.05), (0.2, 0.14), (0.08, 0.34), (0, 0.46)], 16, "milk", M=M)
-    M = Matrix.Translation((1.0, -0.62, 0.52)) @ Matrix.Rotation(math.radians(28), 4, "Z") @ Matrix.Rotation(math.radians(74), 4, "X")
-    k.lathe([(0, 0), (0.46, 0), (0.52, 0.05), (0.5, 0.13), (0.3, 0.2), (0.12, 0.22), (0.1, 0.3), (0.16, 0.36), (0.1, 0.43), (0, 0.44)], 20, "enamel_d", M=M)
-
-
-# ---------------------------------------------------------------------------
-# Wool and hair
-# ---------------------------------------------------------------------------
-
-def sheep_wool(k, rng):
-    """A plump, curly fleece rolled up and tied round the middle."""
-    g = math.pi * (3 - math.sqrt(5))
-    count = 58
-    for i in range(count):
-        z = 1 - 2 * (i + 0.5) / count
-        q = math.sqrt(1 - z * z)
-        x, y = math.cos(i * g) * q, math.sin(i * g) * q
-        waist = 0.86 if abs(x) < 0.16 else 1.0
-        c = (x * 1.1, y * 0.74 * waist, 0.92 + z * 0.66 * waist)
-        r = rng.uniform(0.25, 0.33) * (0.72 if abs(x) < 0.16 else 1)
-        ball(k, r, c, "fleece" if i % 4 else "fleece_d", 9, 6)
-        if y < 0.35 and i % 2 == 0:  # a curl on top of the puff
-            out = Vector((x, y * 1.3, z)).normalized()
-            t = out.to_track_quat("Z", "Y")
-            spiral = [Vector(c) + out * r * 0.93 + t @ Vector((math.cos(a) * r * 0.62 * (1 - j / 13), math.sin(a) * r * 0.62 * (1 - j / 13), 0.05 * j / 13)) for j, a in enumerate([j * 0.85 for j in range(12)])]
-            k.tube(spiral, 0.042, "fleece", 5)
-    ball(k, 0.8, (0, 0, 0.92), "fleece_d", 14, 8, 0.8)
-    turn = Matrix.Rotation(math.pi / 2, 3, "Y")
-    for dx in (-0.055, 0.055):
-        k.tube([Vector((dx, p.y * 0.92, 0.92 + p.z * 0.86)) for p in ring(0.98, n=24, tilt=turn)], 0.065, "twine", 6, closed=True)
-    bow(k, (0, -0.95, 1.15), 0.34, "twine")
-
-
-def llama_wool(k, rng):
-    """Spun into a warm ball of yarn, with two needles through it."""
-    R, c = 0.92, Vector((0, 0, 0.92))
-    ball(k, R * 0.95, c, "yarn_d", 20, 12)
-    axes = [(0.2, -0.5, 1), (1, -0.5, 0.35), (-0.9, -0.6, 0.5), (0.35, -1, -0.2), (-0.3, 0.9, 0.6)]
-    for j, a in enumerate(axes):
-        tilt = Vector(a).normalized().to_track_quat("Z", "Y").to_matrix()
-        lift = 0.97 + 0.022 * ((j * 2) % 5)
-        for i in range(-3, 4):
-            h = i * 0.115
-            k.tube(ring(math.sqrt(1 - h * h) * R * lift, c + tilt @ Vector((0, 0, h * R * lift)), 22, tilt), 0.062, ("yarn", "yarn_l")[(i + j) % 2] if i % 3 else "yarn", 5, closed=True)
-    k.tube(curve([(0.55, -0.72, 0.3), (0.9, -0.95, 0.07), (1.25, -0.6, 0.07), (1.5, -0.95, 0.07), (1.15, -1.25, 0.07)], 6), 0.062, "yarn_l", 6)
-    for s in (-1, 1):
-        a, b = Vector((s * -0.75, 0.35, 0.5)), Vector((s * 0.98, 0.3, 2.35))
-        k.tube([a, b], [0.055, 0.06], "needle", 7)
-        ball(k, 0.13, b, "redfoil", 10, 7)
-
-
-def buffalo_hair(k, rng):
-    """Dark, shaggy and wavy, bound with a leather strap."""
-    for i in range(84):
-        a, q = i * 2.39996, math.sqrt((i + 0.5) / 84)
-        d = Vector((math.cos(a) * q, math.sin(a) * q * 0.75, 0))
-        side = Vector((-math.sin(a), math.cos(a), 0)) * rng.choice((-1, 1))
-        h = (1.75 - 0.75 * q * q) * rng.uniform(0.8, 1.1)
-        w = rng.uniform(0.08, 0.17)
-        pts = curve([d * 0.2 + Vector((0, 0, 0.5)), d * 0.55 + side * w + Vector((0, 0, 0.55 + h * 0.35)), d * 0.85 - side * w + Vector((0, 0, 0.58 + h * 0.68)),
-                     d * 1.12 + side * w + Vector((0, 0, 0.6 + h * 0.9)), d * 1.4 - side * w * 0.5 + Vector((0, 0, 0.6 + h * (1 - 0.18 * q)))], 2)
-        n = len(pts) - 1
-        k.tube(pts, [max(0.008, 0.088 * (0.75 + 0.5 * math.sin(math.pi * min(1, 1.4 * j / n))) * min(1, 2.4 * (1 - j / n))) for j in range(n + 1)],
-               ["bison", "bison_l", "bison"][i % 3], 5)
-    for i in range(12):  # the cut ends under the tie
-        a = TAU * i / 12
-        lock(k, (math.cos(a) * 0.15, math.sin(a) * 0.15, 0.62), (math.cos(a) * 0.36, math.sin(a) * 0.36, rng.uniform(0.0, 0.1)), "bison", 0.11, (0, 0, 0), 4)
-    k.lathe([(0.2, 0.42), (0.31, 0.44), (0.33, 0.56), (0.31, 0.7), (0.2, 0.72)], 16, "leather", closed=True)
-    for s in (-1, 1):
-        k.tube(curve([(0, -0.32, 0.57), (s * 0.2, -0.46, 0.38), (s * 0.3, -0.42, 0.08)], 4), 0.05, "leather", 6)
-    ball(k, 0.1, (0, -0.36, 0.57), "leather", 8, 6)
-
-
-def horse_hair(k, rng):
-    """Long, smooth and swept to one side like a tail in the wind, with a red ribbon."""
-    for i in range(46):
-        a, q = i * 2.39996, math.sqrt((i + 0.5) / 46)
-        x, y = math.cos(a) * q, math.sin(a) * q
-        long = 1 - 0.3 * q * rng.uniform(0.5, 1.3)
-        pts = curve([(x * 0.17, y * 0.17, 0.5), (x * 0.42 - 0.22, y * 0.36, 1.25), (x * 0.5 - 0.02, y * 0.4, 1.25 + 0.95 * long),
-                     (0.62 * long + x * 0.42, y * 0.34, 1.35 + 1.35 * long), (1.45 * long + x * 0.2, y * 0.26, 1.3 + 1.12 * long)], 3)
-        n = len(pts) - 1
-        k.tube(pts, [max(0.006, 0.1 * (0.7 + 0.5 * math.sin(math.pi * min(1, 1.3 * j / n))) * min(1, 2.6 * (1 - j / n))) for j in range(n + 1)],
-               ["mane", "mane", "mane_l"][i % 3], 5)
-    for i in range(10):
-        a = TAU * i / 10
-        lock(k, (math.cos(a) * 0.14, math.sin(a) * 0.14, 0.62), (math.cos(a) * 0.27, math.sin(a) * 0.27, rng.uniform(0, 0.08)), "mane", 0.1, (0, 0, 0), 4)
-    k.lathe([(0.2, 0.4), (0.29, 0.42), (0.3, 0.55), (0.29, 0.68), (0.2, 0.7)], 16, "redfoil", closed=True)
-    bow(k, (0, -0.33, 0.55), 0.36, "redfoil")
-
-
-def rabbit_hair(k, rng):
-    """Short, pale and soft: a round, downy brush, with a pink ribbon."""
-    for i in range(110):
-        a, q = i * 2.39996, math.sqrt((i + 0.5) / 110)
-
-        def at(r, z, turn):
-            return Vector((math.cos(a + turn) * r * q, math.sin(a + turn) * r * q * 0.9, z))
-        top = (2.2 - 0.95 * q ** 2.6) * rng.uniform(0.93, 1.04)
-        j1, j2 = rng.uniform(-0.12, 0.12), rng.uniform(-0.16, 0.16)
-        pts = curve([at(0.2, 0.4, 0), at(0.62, 0.6 + (top - 0.6) * 0.3, j1), at(0.98, 0.6 + (top - 0.6) * 0.68, 0.12 + j1), at(1.12 + j2, top, 0.3 + j2)], 3)
-        n = len(pts) - 1
-        k.tube(pts, [max(0.008, 0.115 * (0.6 + 0.6 * math.sin(math.pi * j / n)) * min(1, 2.6 * (1 - j / n)) ** 0.6) for j in range(n + 1)], "bunny" if i % 4 else "bunny_d", 6)
-    for i in range(12):
-        a = TAU * i / 12
-        lock(k, (0, 0, 0.5), (math.cos(a) * 0.34, math.sin(a) * 0.34, 0.02), "bunny_d", 0.13, (0, 0, 0), 4)
-    k.tube(ring(0.27, (0, 0, 0.4), 16), 0.075, "ribbon", 7, closed=True)
-    bow(k, (0, -0.38, 0.42), 0.36, "ribbon")
-
-
-# ---------------------------------------------------------------------------
-# Feathers
-# ---------------------------------------------------------------------------
-
 def bulge(t, peak, power=0.8):
     """0 at both ends of a vane, 1 at `peak`."""
     t = min(max((t - 0.12) / 0.88, 0.001), 0.999)
@@ -409,32 +250,100 @@ def bulge(t, peak, power=0.8):
     return math.sin(math.pi * t ** e) ** power
 
 
+def blob(k, at, size, key, sides=14, rows=8, rot=None):
+    """A ball stretched to `size` (half its width, depth and height)."""
+    M = Matrix.Translation(at) @ (rot.to_4x4() if rot else Matrix.Identity(4)) @ Matrix.Diagonal((*size, 1))
+    return ball(k, 1.0, None, key, sides, rows, M=M)
+
+
+def eye(k, at, r, out=(0, -1, 0), white=None):
+    """A dark, shiny eye looking along `out`, set in a `white` if given."""
+    at, out = Vector(at), Vector(out).normalized()
+    if white:
+        ball(k, r * 1.55, at - out * r * 0.75, white, 12, 8)
+    ball(k, r, at, "ink", 12, 8)
+    ball(k, r * 0.34, at + out * r * 0.82 + Vector((-r * 0.3, 0, r * 0.42)), "label", 7, 5)
+
+
+def cone(k, a, b, r, key, flat=1.0, sides=10):
+    """A beak: from a wide base at `a` to a blunt tip at `b`, squashed up and down by `flat`."""
+    a, b = Vector(a), Vector(b)
+    M = Matrix.Translation(a) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((1, flat, 1, 1))
+    L = (b - a).length
+    k.lathe([(0, -r * 0.3), (r, 0), (r * 0.72, L * 0.45), (r * 0.3, L * 0.88), (0, L)], sides, key, M=M)
+
+
+# ---------------------------------------------------------------------------
+# Feathers, each held by its bird
+# ---------------------------------------------------------------------------
+
 def emu_feather(k, rng):
-    """An emu's feather has two shafts from one quill, loose and hairy."""
-    k.tube([(0, 0, 0), (0, 0, 0.42)], [0.05, 0.085], "quill", 7)
-    for s, y in ((-1, 0.06), (1, -0.06)):
-        feather(k, rng, [(0, y, 0.32), (s * 0.16, y, 1.0), (s * 0.5, y, 1.9), (s * 1.02, y, 2.55)], lambda t: 0.12 + 0.44 * bulge(t, 0.5, 0.6),
-                lambda t, out: "emu_l" if out else "emu", 40, thick=0.02, sweep=0.95, shaggy=0.55, lay=0.8, vane=False)
+    """An emu's feather has two shafts from one quill: here they rise from behind its head and blue neck."""
+    neck = curve([(0, 0.05, 0), (0, 0.08, 0.45), (0, 0.02, 0.9), (0, -0.05, 1.2)], 4)
+    k.tube(neck, [0.3, 0.27, 0.24, 0.22, 0.2, 0.19, 0.19, 0.19, 0.2, 0.2, 0.21, 0.21, 0.2], "emu_blue", 14)
+    for i in range(26):  # a shaggy ruff at the foot
+        a = i * 2.39996
+        z = 0.42 - 0.3 * (i / 26)
+        lock(k, (math.cos(a) * 0.2, 0.06 + math.sin(a) * 0.2, z + 0.08), (math.cos(a) * 0.5, 0.06 + math.sin(a) * 0.5, max(0.0, z - 0.28)), "emu" if i % 3 else "emu_l", 0.08, (0, 0, 0.06), 4)
+    blob(k, (0, -0.1, 1.32), (0.27, 0.32, 0.25), "emu_dark", 16, 10)
+    cone(k, (0, -0.34, 1.28), (0, -0.78, 1.2), 0.15, "ink", 0.62)
+    for s in (-1, 1):
+        eye(k, (s * 0.21, -0.25, 1.38), 0.075, (s * 0.8, -0.6, 0.1), "amber")
+        feather(k, rng, [(s * 0.05, 0.2, 1.0), (s * 0.22, 0.24, 1.5), (s * 0.55, 0.26, 2.1), (s * 1.0, 0.26, 2.6)], lambda t: 0.12 + 0.4 * bulge(t, 0.5, 0.6),
+                lambda t, out: "emu_l" if out else "emu", 36, thick=0.025, sweep=0.95, shaggy=0.45, lay=1.0, vane=False)
 
 
 def turkey_feather(k, rng):
-    """Broad and barred, with a pale tip."""
+    """One grand barred feather with the turkey itself strutting in front of it."""
     def colour(t, out):
-        if t + out * 0.05 > 0.76:
+        if t + out * 0.05 > 0.82:
             return "turkey_l"
-        if t > 0.64:
-            return "turkey_d"
-        return "turkey_d" if int(t * 15 + out * 0.8) % 2 else "turkey"
-    feather(k, rng, [(-0.35, 0, 0), (-0.2, 0, 0.9), (0.02, 0, 1.9), (0.3, 0, 2.8)], lambda t: 0.08 + 0.72 * bulge(t, 0.66, 0.6), colour, 34, sweep=0.55, lay=1.6)
+        return "turkey_d" if t > 0.72 or int(t * 15 + out * 0.8) % 2 else "turkey"
+    feather(k, rng, [(0, 0.22, 0.2), (0, 0.24, 1.0), (0, 0.26, 2.0), (0, 0.28, 2.9)], lambda t: 0.1 + 0.92 * bulge(t, 0.62, 0.5), colour, 34, sweep=0.5, lay=1.7)
+    for s in (-1, 1):
+        k.tube([(s * 0.18, -0.12, 0.35), (s * 0.2, -0.16, 0.06)], 0.05, "beak", 6)
+        for a in (-28, 0, 28):
+            k.tube([(s * 0.2, -0.15, 0.05), (s * 0.2 + math.sin(math.radians(a)) * 0.24, -0.15 - math.cos(math.radians(a)) * 0.24, 0.035)], [0.045, 0.03], "beak", 5)
+    blob(k, (0, -0.12, 0.66), (0.48, 0.42, 0.45), "turkey_d", 18, 11)
+    for row, (z, q, n) in enumerate(((0.94, 0.33, 7), (0.76, 0.43, 8), (0.56, 0.44, 7))):  # breast feathers, like roof tiles
+        for i in range(n):
+            a = math.radians(-90 + (i - (n - 1) / 2) * 22)
+            blob(k, (math.cos(a) * q, -0.12 + math.sin(a) * q * 0.92, z), (0.1, 0.06, 0.12), "turkey" if (i + row) % 2 else "turkey_l", 8, 5)
+    for s in (-1, 1):
+        blob(k, (s * 0.45, -0.06, 0.7), (0.1, 0.3, 0.28), "turkey", 10, 7)
+    k.tube(curve([(0, -0.34, 0.95), (0, -0.46, 1.2), (0, -0.42, 1.45)], 4), [0.17, 0.16, 0.15, 0.14, 0.13, 0.13, 0.13, 0.13, 0.13], "turkey_red", 10)
+    blob(k, (0, -0.46, 1.55), (0.2, 0.22, 0.19), "turkey_blue", 14, 9)
+    cone(k, (0, -0.63, 1.54), (0, -0.88, 1.47), 0.09, "beak")
+    k.tube(curve([(0.02, -0.66, 1.62), (0.1, -0.78, 1.55), (0.12, -0.78, 1.3)], 4), [0.045] * 8 + [0.06], "turkey_red", 7)
+    ball(k, 0.09, (0, -0.63, 1.33), "turkey_red", 9, 6)
+    for s in (-1, 1):
+        eye(k, (s * 0.15, -0.58, 1.6), 0.055, (s * 0.7, -0.7, 0.1))
 
 
 def duck_feather(k, rng):
-    """Small, white and curled at the end, with the blue band of a mallard's wing."""
+    """A white quill standing in an inkpot shaped like a mallard."""
     def colour(t, out):
-        if 0.44 < t < 0.66 and out:
+        if 0.5 < t < 0.7 and out:
             return "duck_b"
-        return "duck_g" if t < 0.32 and not out else "duck"
-    feather(k, rng, [(0.5, 0, 0), (0.2, 0, 0.55), (-0.06, 0, 1.25), (0.05, 0, 1.95), (0.5, 0, 2.3)], lambda t: 0.08 + 0.6 * bulge(t, 0.5, 0.65), colour, 28, sweep=0.6, lay=1.6)
+        return "duck_g" if t < 0.4 and not out else "duck"
+    k.lathe([(0, 0), (0.5, 0), (0.56, 0.06), (0.5, 0.14), (0, 0.14)], 20, "goldy", M=Matrix.Diagonal((1.15, 1, 1, 1)))
+    blob(k, (0.04, 0, 0.5), (0.72, 0.5, 0.42), "duck_g", 22, 13)
+    blob(k, (-0.4, -0.02, 0.56), (0.4, 0.42, 0.38), "duck_breast", 16, 10)
+    for s in (-1, 1):  # folded wings with the blue band
+        blob(k, (0.2, s * 0.44, 0.58), (0.44, 0.11, 0.24), "duck_wing", 14, 8, Matrix.Rotation(math.radians(-10), 3, "Y"))
+        blob(k, (0.36, s * 0.5, 0.56), (0.18, 0.08, 0.1), "duck_b", 10, 6, Matrix.Rotation(math.radians(-10), 3, "Y"))
+    cone(k, (0.6, 0, 0.62), (1.08, 0, 0.86), 0.26, "duck_wing", 0.6)
+    k.tube(curve([(0.78, 0, 0.8), (0.9, 0, 1.02), (0.74, 0, 1.08)], 4), [0.06] * 6 + [0.04, 0.03, 0.02], "ink", 6)
+    k.tube(curve([(-0.5, 0, 0.75), (-0.6, 0, 1.0), (-0.58, 0, 1.2)], 3), [0.25, 0.23, 0.21, 0.2, 0.2, 0.2, 0.2], "mallard", 14)
+    k.lathe([(0.2, 0.9), (0.265, 0.92), (0.255, 1.0), (0.2, 1.01)], 16, "label", at=(-0.575, 0, 0), closed=True)
+    blob(k, (-0.62, 0, 1.32), (0.32, 0.27, 0.28), "mallard", 18, 11)
+    blob(k, (-0.98, 0, 1.25), (0.25, 0.15, 0.065), "beak", 14, 8)
+    blob(k, (-0.95, 0, 1.19), (0.19, 0.13, 0.04), "beak_d", 12, 6)
+    for s in (-1, 1):
+        eye(k, (-0.75, s * 0.22, 1.4), 0.06, (-0.35, s, 0.1))
+    k.lathe([(0.12, 0.8), (0.2, 0.82), (0.2, 0.98), (0.14, 1.0)], 16, "goldy", at=(0.22, 0, 0), closed=True)
+    ball(k, 0.14, (0.22, 0, 0.88), "ink", 10, 6)
+    feather(k, rng, [(0.2, 0, 0.85), (0.24, 0, 1.4), (0.36, 0, 2.1), (0.78, 0, 2.8)], lambda t: 0.06 + 0.52 * bulge(t, 0.62, 0.55), colour, 32, sweep=0.6, lay=1.7)
 
 
 # ---------------------------------------------------------------------------
@@ -442,76 +351,139 @@ def duck_feather(k, rng):
 # ---------------------------------------------------------------------------
 
 def chicken_egg(k, rng):
-    """Three eggs in a straw nest."""
-    nest(k, rng, 1.05, 74, 0.5)
-    for x, y, yaw, tilt, key in ((-0.4, 0.08, 10, 14, "egg_b"), (0.42, 0.1, -20, -14, "egg_w"), (0.02, -0.38, 0, -4, "egg_b")):
-        M = Matrix.Translation((x, y, 0.2)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(-tilt), 4, "Y") @ Matrix.Rotation(math.radians(12 if y < 0 else -8), 4, "X")
-        egg(k, 1.12, key, M)
+    """Three eggs in a basket that is a hen, sitting on her straw."""
+    nest(k, rng, 0.98, 60, 0.36)
+    prof = [(0, 0.12), (0.5, 0.14), (0.86, 0.4), (0.96, 0.72), (0.9, 1.0), (0.8, 1.02), (0.78, 0.85), (0, 0.8)]
+    k.lathe(prof, 26, "hen", M=Matrix.Diagonal((1.12, 0.82, 1, 1)))
+    k.lathe([(0.76, 0.94), (0.92, 0.95), (0.93, 1.05), (0.76, 1.06)], 26, "hen_d", M=Matrix.Diagonal((1.12, 0.82, 1, 1)), closed=True)
+    for x, y, tip, key in ((-0.2, 0.18, 8, "egg_w"), (0.42, 0.12, -16, "egg_b"), (0.12, -0.26, -4, "egg_b")):
+        M = Matrix.Translation((x, y, 0.72)) @ Matrix.Rotation(math.radians(-tip), 4, "Y") @ Matrix.Rotation(math.radians(8 if y < 0 else -6), 4, "X")
+        egg(k, 0.98, key, M)
+    # head and breast on the left, looking round at you
+    blob(k, (-0.86, -0.1, 0.98), (0.34, 0.36, 0.5), "hen", 18, 11, Matrix.Rotation(math.radians(-12), 3, "Y"))
+    head = Vector((-1.0, -0.2, 1.5))
+    blob(k, head, (0.31, 0.31, 0.3), "hen", 18, 11)
+    look = Vector((-0.62, -0.78, 0))
+    side = Vector((look.y, -look.x, 0))
+    cone(k, head + look * 0.27, head + look * 0.56 - Vector((0, 0, 0.05)), 0.12, "beak", 0.75)
+    for s in (-1, 1):
+        eye(k, head + look * 0.21 + side * s * 0.21 + Vector((0, 0, 0.08)), 0.06, look + side * s * 0.8)
+        ball(k, 0.085, head + look * 0.3 + side * s * 0.05 - Vector((0, 0, 0.2)), "comb", 9, 7)
+    for i, r in enumerate((0.11, 0.14, 0.12)):  # the comb
+        ball(k, r, head + look * (0.16 - i * 0.16) + Vector((0, 0, 0.3 + 0.03 * (i == 1))), "comb", 10, 7)
+    for i in range(5):  # the tail, a fan of soft feathers
+        a = math.radians(-34 + 17 * i)
+        blob(k, (1.08 + 0.1 * math.cos(a), math.sin(a) * 0.34, 1.12 + 0.1 * math.cos(a * 2)), (0.13, 0.1, 0.42), "hen" if i % 2 else "hen_d", 10, 7, Matrix.Rotation(-a * 0.7, 3, "X") @ Matrix.Rotation(math.radians(30), 3, "Y"))
+    for j, (x, z, L) in enumerate(((-0.02, 0.72, 0.42), (0.16, 0.6, 0.4), (0.34, 0.5, 0.36))):  # a wing on the front
+        blob(k, (x, -0.76 + 0.02 * j, z), (L, 0.09, 0.15), "hen_d" if j % 2 == 0 else "hen", 12, 7, Matrix.Rotation(math.radians(10), 3, "Y"))
 
 
 def ostrich_egg(k, rng):
-    """One huge speckled egg, too big for its ring of straw."""
-    nest(k, rng, 0.98, 56, 0.4)
-    egg(k, 2.35, "egg_big", Matrix.Translation((0, 0, 0.12)), 28, 18)
+    """One huge speckled egg wearing the ostrich's black and white feathers, long neck and all."""
+    egg(k, 1.95, "egg_big", Matrix.Translation((0.12, 0.05, 0.34)), 28, 18)
+    for s in (-1, 1):  # two big toes each
+        for dx, L in ((-0.08, 0.3), (0.1, 0.44)):
+            blob(k, (0.12 + s * 0.34 + dx, -0.36, 0.07), (0.085, L * 0.62, 0.075), "ostrich", 10, 6)
+        k.tube([(0.12 + s * 0.34, -0.14, 0.05), (0.12 + s * 0.3, -0.04, 0.5)], [0.1, 0.13], "ostrich", 8)
+    for ring_, (z, q, n, L) in enumerate(((0.62, 0.66, 17, 0.4), (0.84, 0.72, 17, 0.44))):  # a skirt of plumes
+        for i in range(n):
+            a = TAU * (i + 0.5 * ring_) / n
+            c, s = math.cos(a), math.sin(a)
+            tip = i % 6 == 0
+            rot = Vector((c * 0.55, s * 0.55, -0.8)).to_track_quat("Z", "Y").to_matrix()
+            blob(k, (0.12 + c * (q + 0.1), 0.05 + s * (q + 0.1), z - 0.14), (0.17, 0.09, L * 0.62), "label" if tip else "plume", 9, 6, rot)
+    for s in (-1, 1):  # white-tipped wings
+        for j in range(3):
+            rot = Vector((s * 0.75, 0.25, 0.75 - 0.42 * j)).to_track_quat("Z", "Y").to_matrix()
+            blob(k, (0.12 + s * 0.98, 0.12, 1.2 - j * 0.15), (0.13, 0.09, 0.32), "label" if j == 0 else "plume", 9, 6, rot)
+    neck = curve([(-0.42, -0.5, 0.75), (-0.78, -0.66, 1.25), (-0.72, -0.62, 1.9), (-0.52, -0.6, 2.4)], 5)
+    n = len(neck) - 1
+    k.tube(neck, [0.2 - 0.08 * i / n for i in range(n + 1)], "ostrich", 12)
+    k.lathe([(0.13, -0.05), (0.21, -0.03), (0.21, 0.05), (0.13, 0.07)], 14, "label", at=(-0.76, -0.65, 1.42), closed=True)
+    head = Vector((-0.5, -0.66, 2.52))
+    blob(k, head, (0.24, 0.27, 0.2), "ostrich", 16, 10)
+    blob(k, head + Vector((0, -0.32, -0.06)), (0.17, 0.22, 0.075), "beak", 14, 7)
+    for s in (-1, 1):
+        eye(k, head + Vector((s * 0.17, -0.12, 0.1)), 0.09, (s * 0.7, -0.7, 0.15))
+        for j in (-1, 0, 1):
+            k.tube([head + Vector((s * 0.19, -0.14 + 0.05 * j, 0.18)), head + Vector((s * 0.29, -0.2 + 0.09 * j, 0.24))], [0.014, 0.006], "ink", 4)
+    for i in range(7):  # fluff on top
+        a = i * 2.39996
+        lock(k, head + Vector((0, 0, 0.15)), head + Vector((math.cos(a) * 0.13, 0.05 + math.sin(a) * 0.13, 0.38)), "plume", 0.03, (0, 0, 0), 4)
 
 
 # ---------------------------------------------------------------------------
 # The odd ones
 # ---------------------------------------------------------------------------
 
-def lump(k, rng, at, r, key, flat=None):
-    """A knobbly truffle, sliced off at the plane `flat` (a direction) if given."""
-    vs = ball(k, r, (0, 0, 0), key, 22, 14, 0.86)
-    bumps = [(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(0.06, 0.15)) for _ in range(38)]
+def lump(k, rng, at, r, key, size=(1, 1, 1)):
+    """A knobbly truffle."""
+    vs = ball(k, r, (0, 0, 0), key, 24, 15, 0.9)
+    bumps = [(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(), rng.uniform(0.06, 0.15)) for _ in range(44)]
     for v in vs:
         d = v.co.normalized()
-        v.co *= 0.9 + sum(h * math.exp(-((d - b).length / 0.24) ** 2) for b, h in bumps)
-        v.co += Vector(at)
-    if flat:
-        for v in vs:
-            over = (v.co - Vector(at)).dot(flat) - r * 0.1
-            if over > 0:
-                v.co -= flat * over
+        v.co *= 0.9 + sum(h * math.exp(-((d - b).length / 0.22) ** 2) for b, h in bumps)
+        v.co = Vector([a + c * q for a, c, q in zip(at, v.co, size)])
 
 
 def truffle(k, rng):
-    """A whole one, a cut one that shows its marbling, and an oak leaf."""
-    lump(k, rng, (-0.36, 0.3, 0.9), 0.95, "truffle")
-    face = Vector((0.22, -0.9, 0.38)).normalized()
-    at = Vector((0.62, -0.62, 0.58))
-    lump(k, rng, at, 0.68, "truffle", face)
-    M = Matrix.Translation(at + face * 0.05) @ face.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    k.lathe([(0.63, 0.0), (0.6, 0.05), (0.5, 0.07), (0, 0.075)], 22, "flesh", M=M)
-    side = [(0.0, 0.05), (0.16, 0.16), (0.3, 0.1), (0.46, 0.27), (0.62, 0.15), (0.78, 0.25), (0.92, 0.11), (1.08, 0.0)]
-    outline = side + [(u, -v) for u, v in reversed(side[1:-1])]
-    M = Matrix.Translation((-0.42, -0.86, 0.1)) @ Matrix.Rotation(math.radians(196), 4, "Z") @ Matrix.Rotation(math.radians(-24), 4, "Y") @ Matrix.Rotation(math.radians(-30), 4, "X")
-    k.loft([[M @ Vector((u, v, abs(v) * 0.4 + z)) for u, v in outline] for z in (0, 0.05)], "oakleaf")
-    k.tube([M @ Vector((-0.3, 0, 0.03)), M @ Vector((1.0, 0, 0.07))], [0.04, 0.02], "leather", 5)
+    """A truffle that grew into a little pig. Its snout is the cut end, pale and marbled."""
+    lump(k, rng, (0.08, 0.1, 1.02), 1.0, "truffle", (1.08, 1.0, 0.9))
+    for x, y in ((-0.5, -0.42), (0.56, -0.42), (-0.46, 0.56), (0.58, 0.56)):
+        lump(k, rng, (x, y, 0.24), 0.27, "truffle", (1, 1, 1.0))
+    M = Matrix.Translation((-0.04, -0.82, 1.02)) @ Matrix.Rotation(math.radians(82), 4, "X")
+    k.lathe([(0.5, -0.1), (0.5, 0.18), (0.46, 0.26)], 24, "truffle", M=M, caps=False)
+    k.lathe([(0.47, 0.18), (0.46, 0.27), (0.38, 0.3), (0, 0.31)], 24, "flesh", M=M)
+    for s in (-1, 1):
+        blob(k, M @ Vector((s * 0.16, 0.0, 0.31)), (0.075, 0.03, 0.12), "ink", 10, 6)
+        eye(k, (s * 0.42 - 0.02, -0.74, 1.46), 0.1, (s * 0.35, -0.9, 0.2), "label")
+        ear = [(0, 0), (0.3, 0.06), (0.36, 0.34), (0.12, 0.62), (-0.1, 0.32)]  # folded over at the tip
+        T = Matrix.Translation((s * 0.42, -0.3, 1.7)) @ Matrix.Rotation(math.radians(s * 24), 4, "Y") @ Matrix.Rotation(math.radians(24), 4, "X")
+        for key, f, y in (("truffle", 1.0, 0.0), ("pink", 0.68, -0.045)):
+            pts = [(u * f + 0.04 * (1 - f), v * f + 0.1 * (1 - f)) for u, v in ear]
+            k.loft([[T @ Vector((s * u, y + h - 0.5 * max(0, v - 0.3), v)) for u, v in pts] for h in (-0.035, 0.045)], key)
+    k.tube(curve([(0.62, 0.95, 1.1), (0.95, 1.05, 1.25), (0.98, 1.05, 1.5), (0.74, 1.05, 1.48), (0.8, 1.08, 1.24), (1.12, 1.12, 1.3)], 5), [0.09 - 0.0022 * i for i in range(26)], "pink", 7)
 
 
 def frog_slime(k, rng):
-    """A jar so full that the slime climbs out."""
-    k.lathe([(0, 0), (0.72, 0), (0.82, 0.1), (0.84, 1.15), (0.74, 1.42), (0.6, 1.52), (0.6, 1.66)], 24, "slime", caps=False)
-    k.lathe([(0.7, 0.0), (0.85, 0.05), (0.87, 0.17), (0.78, 0.2)], 24, "glass", closed=True)
-    k.lathe([(0.6, 1.5), (0.7, 1.52), (0.72, 1.62), (0.7, 1.72), (0.6, 1.74)], 24, "glass", closed=True)
-    k.lathe([(0.0, 1.6), (0.7, 1.7), (0.74, 1.8), (0.6, 1.96), (0.3, 2.08), (0, 2.1)], 22, "slime")
-    for a, L, r in ((-100, 1.0, 0.17), (-62, 0.55, 0.13), (-140, 0.45, 0.13), (-20, 0.8, 0.15), (170, 0.7, 0.15), (60, 0.8, 0.15), (110, 0.5, 0.14)):
+    """A glass jar that is a frog, filled to the brim and grinning about it."""
+    prof = [(0, 0.06), (0.62, 0.08), (0.9, 0.34), (0.98, 0.7), (0.9, 1.05), (0.68, 1.3), (0.6, 1.42), (0.6, 1.55)]
+    k.lathe(prof, 28, "slime", caps=False)
+    k.lathe([(0.6, 1.42), (0.7, 1.44), (0.72, 1.54), (0.7, 1.64), (0.6, 1.66)], 26, "glass", closed=True)
+    k.lathe([(0.55, 0.0), (0.72, 0.03), (0.75, 0.12), (0.62, 0.16)], 26, "glass", closed=True)
+    k.lathe([(0, 1.5), (0.62, 1.58), (0.66, 1.7), (0.5, 1.84), (0.24, 1.92), (0, 1.94)], 22, "slime_g")
+    blob(k, (0, -0.42, 0.5), (0.62, 0.56, 0.4), "slime_l", 20, 11)  # the pale belly
+    for s in (-1, 1):
+        ball(k, 0.33, (s * 0.52, -0.42, 1.5), "slime", 16, 10)
+        blob(k, (s * 0.54, -0.62, 1.54), (0.21, 0.15, 0.22), "goldy", 14, 9)
+        blob(k, (s * 0.55, -0.75, 1.54), (0.13, 0.06, 0.075), "ink", 12, 7)
+        ball(k, 0.035, (s * 0.55 - 0.05, -0.81, 1.59), "label", 6, 4)
+        # haunches and long-toed feet
+        blob(k, (s * 0.9, 0.1, 0.42), (0.34, 0.52, 0.38), "slime", 14, 9, Matrix.Rotation(math.radians(s * -14), 3, "Y"))
+        for a in (-34, 0, 34):
+            c, q = math.sin(math.radians(a + s * 16)), -math.cos(math.radians(a + s * 16))
+            k.tube([(s * 0.82, -0.36, 0.08), (s * 0.82 + c * 0.42, -0.36 + q * 0.42, 0.07)], [0.09, 0.055], "slime_d", 7)
+            ball(k, 0.095, (s * 0.82 + c * 0.45, -0.36 + q * 0.45, 0.085), "slime_d", 9, 6)
+        k.tube(curve([(s * 0.62, -0.66, 0.78), (s * 0.7, -0.96, 0.52), (s * 0.42, -1.04, 0.3)], 4), [0.12, 0.12, 0.11, 0.1, 0.1, 0.09, 0.09, 0.09, 0.1], "slime", 8)
+    smile = []
+    for i in range(13):
+        u = i / 6 - 1
+        a = math.radians(-90 + u * 44)
+        z = 0.98 + 0.16 * u * u
+        q = 0.925 - 0.1 * u * u
+        smile.append((math.cos(a) * q, math.sin(a) * q, z))
+    k.tube(smile, [0.025] + [0.045] * 11 + [0.025], "slime_d", 7)
+    for a, low, r in ((-52, 1.16, 0.13), (12, 0.72, 0.15), (168, 0.95, 0.13), (70, 0.8, 0.14), (125, 1.05, 0.12)):  # over the brim
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        q = 0.88 if L > 0.5 else 0.8
-        pts = curve([(c * 0.45, s * 0.45, 1.86), (c * 0.76, s * 0.76, 1.76), (c * 0.8, s * 0.8, 1.45), (c * q, s * q, 1.62 - L)], 4)
-        n = len(pts) - 1
-        k.tube(pts, [r * (0.95 - 0.3 * math.sin(math.pi * i / n) + (0.3 if i >= n - 1 else 0)) for i in range(n + 1)], "slime", 8)
-        ball(k, r * 1.2, pts[-1], "slime", 9, 7)
-    for x, z, r in ((-0.38, 0.72, 0.13), (0.28, 0.42, 0.17), (0.5, 0.95, 0.1), (-0.52, 0.36, 0.09), (-0.05, 0.28, 0.07)):  # bubbles against the glass
-        ball(k, r, (x, -math.sqrt(0.82 ** 2 - x * x), z), "slime_l", 10, 7, 1)
-    for s in (-1, 1):  # two bubbles on top that look like a frog's eyes
-        ball(k, 0.25, (s * 0.31, -0.2, 2.1), "slime_l", 14, 9)
-        ball(k, 0.115, (s * 0.33, -0.41, 2.14), "slime_d", 10, 7)
+        q = 0.8 if low > 1.1 else 0.98
+        pts = curve([(c * 0.45, s * 0.45, 1.74), (c * 0.72, s * 0.72, 1.62), (c * 0.76, s * 0.76, 1.42), (c * q, s * q, low)], 4)
+        k.tube(pts, [r] * 8 + [r * 0.8] * (len(pts) - 8), "slime_g", 8)
+        ball(k, r * 1.25, pts[-1], "slime_g", 10, 7)
+    for x, y, z, r in ((0.1, -0.1, 1.98, 0.17), (-0.2, 0.12, 1.92, 0.13), (0.28, 0.2, 1.88, 0.09)):
+        ball(k, r, (x, y, z), "slime_l", 11, 7)
 
 
 MODELS = {
-    "Good_CowMilk": cow_milk, "Good_GoatMilk": goat_milk, "Good_DonkeyMilk": donkey_milk,
-    "Good_SheepWool": sheep_wool, "Good_LlamaWool": llama_wool, "Good_HorseHair": horse_hair, "Good_BuffaloHair": buffalo_hair, "Good_RabbitHair": rabbit_hair,
     "Good_EmuFeather": emu_feather, "Good_TurkeyFeather": turkey_feather, "Good_DuckFeather": duck_feather,
     "Good_ChickenEgg": chicken_egg, "Good_OstrichEgg": ostrich_egg,
     "Good_Truffle": truffle, "Good_FrogSlime": frog_slime,
@@ -591,9 +563,9 @@ def check():
 def preview():
     """Every item from the exported file, seen the way the inventory shows them."""
     SA.clear_scene()
-    cols, rows = 5, 3
+    cols, rows = 5, math.ceil(len(MODELS) / 5)
     cell = 3.7
-    SA.setup_preview_scene((1500, 900), 8 if DRAFT else 48)
+    SA.setup_preview_scene((1500, 300 * rows), 8 if DRAFT else 48)
     sc = bpy.context.scene
     sc.render.threads = 4
     sun = bpy.data.objects["Sun"]

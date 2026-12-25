@@ -33,6 +33,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"))
 
 local ChaseService = require(script.Parent.ChaseService)
@@ -54,6 +55,7 @@ local TRY_AGAIN = NumberRange.new(30, 60) -- seconds, if it was stopped on its w
 local COMPANY = 22 -- it doesn't set off with a player this close, who may be after it
 local ROAM = 36 -- how far it wanders round its spot
 local LONGEST_WALK_OUT = 11 -- seconds; slower animals trot out instead
+local LONGEST_WAIT_INSIDE = 12 -- seconds one waits in the tunnel while others stand in front of it
 local LONGEST_WALK_HOME = 40 -- the same for the way back to a tunnel
 
 -- How often the species of a zone turn up, from its weakest to its strongest.
@@ -231,11 +233,31 @@ local function moveIn(model: Model, zone: number, rng: Random): Resident
 	return r
 end
 
--- Walks in a straight line, at a trot if walking would take too long.
-local function march(model: Model, to: Vector3): number
+-- Walking, or a trot if that would take too long.
+local function marchGait(model: Model, to: Vector3): "Walk" | "Run"
 	local distance = (to - model:GetPivot().Position).Magnitude
 	local walk = Animals.pace(model:GetAttribute("Species") :: string, "Walk", Animals.sizeOf(model))
-	return Animals.moveTo(model, to, if distance / walk > LONGEST_WALK_OUT then "Run" else "Walk")
+	return if distance / walk > LONGEST_WALK_OUT then "Run" else "Walk"
+end
+
+-- Walks in a straight line.
+local function march(model: Model, to: Vector3): number
+	return Animals.moveTo(model, to, marchGait(model, to))
+end
+
+-- Waits for the animals in front of a tunnel to move on, for a while.
+local function waitForRoom(model: Model, to: Vector3)
+	local d = to - model:GetPivot().Position
+	local distance = Vector2.new(d.X, d.Z).Magnitude
+	local speed = Animals.pace(model:GetAttribute("Species") :: string, marchGait(model, to), Animals.sizeOf(model))
+	local giveUp = os.clock() + LONGEST_WAIT_INSIDE
+	while model.Parent and os.clock() < giveUp do
+		local others = AnimalHerd.near(model, distance)
+		if AnimalHerd.limit(model, others, math.atan2(d.Z, d.X), distance, speed) >= distance then
+			return
+		end
+		task.wait(0.5)
+	end
 end
 
 local function tunnelsOf(zone: number): { Layout.Tunnel }
@@ -271,7 +293,10 @@ local function comeOut(zone: number, rng: Random)
 	resident.busy = true
 	task.spawn(function()
 		-- It can't be chased until it is out in the open.
-		task.wait(march(model, tunnel.front) + 0.1)
+		waitForRoom(model, tunnel.front)
+		if model.Parent then
+			task.wait(march(model, tunnel.front) + 0.1)
+		end
 		if model.Parent then
 			Animals.leavePortal(model)
 			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90), ROAM)
@@ -433,7 +458,7 @@ local function populate(zone: number, rng: Random)
 		local at = roamSpot(rng, zone, nil, 0)
 		local model = ChaseService.spawnAt(CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), variant.Name, AnimalInfo.rollSize(rng))
 		if model then
-			local spot = AnimalNav.freeSpot(Vector2.new(at.X, at.Z), 30, AnimalNav.body(model), rng)
+			local spot = AnimalHerd.freeSpot(model, Vector2.new(at.X, at.Z), 30, rng)
 			if spot then
 				model:PivotTo(model:GetPivot().Rotation + Vector3.new(spot.X, AnimalNav.ground(spot.X, spot.Y, 0), spot.Y))
 			end

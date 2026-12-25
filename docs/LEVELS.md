@@ -84,10 +84,12 @@ of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.
 - Server: `src/server/Services/LevelService.luau` (`award`, `info`,
   `addTrainingBoost`, `earnCoins`). Anything that pays a player for playing goes
   through `earnCoins`, or it misses the rebirth bonus. `OrderService` does.
-- Client: `State.current.levels` and `State.current.rebirth`; the HUD pills are
+- Client: `State.current.levels` and `State.current.rebirth`; the HUD bars are
   `src/client/UI/LevelBars.luau`.
 - `src/client/LevelUp.luau` plays the celebration. It waits while the player's
   `InMinigame` attribute is true.
+- `src/client/Training/LevelBar.luau` shows the bar and each level up live during training.
+  A level seen there is celebrated afterwards without the banner (`LevelUp.seen`).
 
 ## The level-up animation
 

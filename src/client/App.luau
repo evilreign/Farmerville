@@ -40,6 +40,7 @@ local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
+local Scout = require(script.Parent.Chase.Scout)
 local World1 = require(script.Parent.World1)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
@@ -87,8 +88,8 @@ local function devCoins()
 	end
 end
 
--- Outside build mode a click on one of your animals shows how it is doing, and
--- a click on any fence section or barn shows how much space it gives.
+-- Outside build mode a click on one of your animals shows how it is doing, a click
+-- on a wild one shows its Speed and Strength, and a click on any fence section or barn shows how much space it gives.
 local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if BuildMode.active or AnimalPlacer.active or Training.isPlaying() then
 		return
@@ -101,6 +102,9 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	local animal = AnimalPanel.pick(ray, if result then result.Distance else nil)
 	if animal then
 		AnimalPanel.show(animal)
+		return
+	end
+	if Scout.pick(ray, if result then result.Distance else nil) then
 		return
 	end
 	if not result then
@@ -327,6 +331,7 @@ function App.start(player: Player?)
 	Harvest.start()
 	Chase.start()
 	require(script.Parent.Chase.Watch).start()
+	Scout.start()
 	World1.start(localPlayer)
 	LevelUp.start()
 	Training.start()
