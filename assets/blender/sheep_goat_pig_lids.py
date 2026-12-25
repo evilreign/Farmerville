@@ -14,12 +14,21 @@ on the skin (the eye's outline grown a little, cut by a straight leading edge
 with a round, dark lash rim), then rotated back to its open place above
 (upper) / below (lower) the eye and sunk just under the skin, so the open eye
 looks exactly as before (nothing covers it). Lids get their own UV islands.
+The columns along each lid crowd toward its corners, so the outline is a smooth
+arc (~300 triangles for all 4 lids). Paint: the coat colour next to the lid,
+lifted toward a light warm grey on dark coats (lid_min / lid_lift / lid_tone),
+so a shut lid never vanishes into a dark face and eye, and a dark lash line on
+the free edge.
 
 Squint (24 fps, 48 frames, not looped; keys only the 4 lid bones): frames
 0..12 the lids come out from under the skin while they start to slide, they
-ease slowly into a hard squint by frame 30 (upper lids over ~64 % of the eye
-height at its centre, tilted so the inner corner toward the nose is lower =
-angry brow; the lower lids rise a little), frames 30..48 hold perfectly still.
+ease slowly into a hard squint by frame 30 (upper lids over ~60 % of the eye
+height at its centre, less on the goat whose pupil sits high; the edge tilted
+~12 deg so the inner corner toward the nose is lower = angry brow; the lower
+lids rise ~15 %), frames 30..48 hold perfectly still. Each lid swings on one
+hinge: the eye's level front-back axis (tangent to the eye, turned by the tilt
+so it runs along the lid edge), so the upper lid sweeps DOWN from above the
+eye and the lower lid up from below, never round the eye like a wiper.
 Lid vertices never pass under the eye surface on the way (constrained in the
 build, checked on re-import).
 """
@@ -41,14 +50,13 @@ SQUINT_CLOSE = 30  # frames 0..30 ease in, 30..48 hold
 EMERGE = 12  # frames 0..12: the lids come out from under the skin as they start to slide
 EMERGE_START_ROT = 2  # the slide over the eye starts here
 
-N_SEG = 6  # lateral segments per upper lid
-N_SEG_LOW = 4  # ... per lower lid
+N_SEG = 9  # lateral segments per upper lid (spaced closer toward the corners: a smooth outline)
+N_SEG_LOW = 6  # ... per lower lid
 # Cross-section loops (a: 0 = leading edge .. 1 = back edge, thickness fraction, outer side?).
 UPPER = [
 	(1.0, 0.0, 1),     # far edge: a thin sheet ending on the skin
-	(0.6, 0.5, 1),     # outer
-	(0.28, 0.85, 1),
-	(0.05, 1.0, 1),    # outer, at the leading edge
+	(0.5, 0.7, 1),     # outer
+	(0.08, 1.0, 1),    # outer, at the leading edge
 	(-1.0, 0.5, 1),    # the round rim of the leading edge (a < 0: just past the edge)
 	(0.4, 0.0, 0),     # inner side (faces the eye)
 ]
@@ -152,12 +160,12 @@ class LidSet:
 			gap=0.0025,       # lid above the (fitted) skin
 			thick=0.007, thick_low=0.006,  # lid thickness at the leading edge
 			open_m=0.006,     # open lid edge this far beyond the eye's outline
-			cover=0.64,       # squint: upper lid over this much of the eye height (centre)
-			low_rise=0.1,     # squint: lower lid rises over this much of the eye height
-			tilt=25.0,        # squint: upper lid tilt, inner corner down (degrees)
+			cover=0.6,        # squint: upper lid over this much of the eye height (centre)
+			low_rise=0.15,    # squint: lower lid rises over this much of the eye height
+			tilt=12.0,        # squint: upper lid tilt, inner corner down (degrees)
 			low_tilt=-4.0,    # lower lid tilt
 			hide=0.006,       # open lids this far under the skin
-			grow=1.12,        # lid footprint = the eye's outline grown by this
+			grow=1.25,        # lid footprint = the eye's outline grown by this (covers the soft paint edge)
 		)
 		self.cfg.update(cfg)
 		c = self.cfg
@@ -182,15 +190,14 @@ class LidSet:
 			# Upper lid: open, its leading edge just above the eye; the squint drops it to
 			# cover `cover` of the eye height (at the centre) and tilts it (inner corner down).
 			target = x["top"] - c["cover"] * h
-			drop = x["top"] + m - target
-			Ru = self._rot_full(e, -drop, c["tilt"])
+			Ru = self._hinge(e, ell, target, c["tilt"], 1.0)
 			self.lids["Lid" + s] = dict(eye=s, sgn=1.0, R=Ru, ell=ell, profile=UPPER, nseg=N_SEG,
 				thick=c["thick"], alpha_t=target, tilt=c["tilt"])
 			# Lower lid: leading edge just below the eye, rises a little.
-			rise = c["low_rise"] * h + m
-			Rl = self._rot_full(e, rise, c["low_tilt"])
+			low_t = x["bot"] + c["low_rise"] * h
+			Rl = self._hinge(e, ell, low_t, c["low_tilt"], -1.0)
 			self.lids["LidLow" + s] = dict(eye=s, sgn=-1.0, R=Rl, ell=ell, profile=LOWER, nseg=N_SEG_LOW,
-				thick=c["thick_low"], alpha_t=x["bot"] + c["low_rise"] * h, tilt=c["low_tilt"])
+				thick=c["thick_low"], alpha_t=low_t, tilt=c["low_tilt"])
 		self.bvh = bvh
 
 	@staticmethod
@@ -250,12 +257,22 @@ class LidSet:
 		return r, q
 
 	@staticmethod
-	def _rot_full(e, ang_w, tilt_deg):
-		"""Rotation (3x3, armature axes) about O: ang_w about the eye's w axis (lid travel)
-		then a tilt about the eye normal that lowers the side toward the nose."""
-		Rw = _rot(e.w, ang_w)
-		Rn = _rot(e.n, e.sigma * math.radians(tilt_deg))
-		return Rn @ Rw
+	def _hinge(e, ell, alpha_t, tilt_deg, sg):
+		"""Squint rotation (3x3, armature axes) about O for one lid: a single hinge swing
+		about the eye's horizontal w axis (level, front-back along the side of the head,
+		tangent to the eye), turned by the tilt about the eye normal so it lies parallel to
+		the lid's tilted leading edge. The lid therefore travels straight across its own edge:
+		the upper lid sweeps DOWN from above the eye, the lower lid up from below (never
+		round the eye like a wiper). The angle takes the open edge from just clear of the
+		eye's outline (margin m) to the held line through alpha_t."""
+		t = math.radians(tilt_deg)
+		axis = _rot(e.n, e.sigma * t) @ e.w
+		slope = -e.sigma * math.tan(t)
+		nn = math.sqrt(1.0 + slope * slope)
+		support = math.sqrt(ell["ha"] ** 2 + (ell["hb"] * slope) ** 2) / nn
+		d_held = sg * (alpha_t - ell["ac"]) / nn  # held edge, signed toward the lid's own side
+		ang = support + ell["m"] - d_held
+		return _rot(axis, -sg * ang)
 
 	def rot_at(self, bone, lam):
 		"""Rotation at fraction lam (0 = open, 1 = full squint), slerped."""
@@ -298,12 +315,14 @@ class LidSet:
 			bb = np.linspace(E["bc"] - E["hb"] * k, E["bc"] + E["hb"] * k, 801)
 			inside = [b for b in bb if sg * (bound(b) - line(b)) > 0.15 * E["ha"]]
 			b0, b1 = min(inside), max(inside)
-			cols = np.linspace(b0, b1, nseg + 1)
+			# Cosine spacing: the columns crowd toward the corners, where the outline
+			# curves fastest, so it reads as a smooth arc.
+			cols = b0 + (b1 - b0) * 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, nseg + 1)))
 			start = base + len(verts)
 			ring = []
 			rim = 0.6 * L["thick"] / e.depth
 			for j, beta in enumerate(cols):
-				u = j / nseg
+				u = (beta - b0) / (b1 - b0)
 				taper = 0.15 + 0.85 * math.sin(math.pi * u) ** 0.5
 				a0 = line(beta)
 				a1 = bound(beta)
@@ -541,13 +560,20 @@ class LidSet:
 		outer = lr["outer"][m]
 		k = lr["k"][m]
 		base = np.array([cols[lr["names"][i]] for i in k])
-		lash_c = base * 0.28 + np.array([0.05, 0.035, 0.035]) * 0.72
+		# Dark coats: a lid the colour of the coat vanishes over the dark eye, so lift it
+		# toward a light warm grey (lid_tone), the darker the coat the more; light coats
+		# keep their own colour. The dark lash line then outlines the free edge.
+		lum = base @ np.array([0.3, 0.59, 0.11])
+		lift = np.clip((self.cfg.get("lid_min", 0.5) - lum) / 0.3, 0.0, 1.0) * self.cfg.get("lid_lift", 0.9)
+		tone = np.array(self.cfg.get("lid_tone", (0.72, 0.63, 0.6)))
+		base = base + (tone[None] - base) * lift[:, None]
+		lash_c = base * 0.15 + np.array([0.04, 0.03, 0.03]) * 0.85
 		# Soft roundness: a touch lighter on the lid's crown, a crease shadow at the back edge.
 		# The lid hangs over the eye: a little deeper toward its edge (menace), lighter higher up.
 		crown = 0.93 + 0.07 * np.clip(a / 0.5, 0, 1) - 0.05 * np.clip((a - 0.8) / 0.2, 0, 1)
 		col = base * crown[:, None]
 		col = col * (0.8 + 0.2 * outer)[:, None]  # the inner side is in shadow
-		lash = np.clip((0.15 - a) / 0.09, 0, 1)
+		lash = np.clip((0.2 - a) / 0.1, 0, 1)
 		lash = lash * lash * (3 - 2 * lash)
 		col = col * (1 - lash[:, None]) + lash_c * lash[:, None]
 		img[m] = np.clip(col, 0, 1)

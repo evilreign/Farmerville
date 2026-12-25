@@ -228,6 +228,33 @@ class Quad(Z.Animal):
 			col = mix(col, colour, amount * blob(P, e["c"], [e["r"] * size] * 3, 0.14))
 		return col
 
+	# -- lids --
+	def lid_tone(self, variant):
+		"""The lids' own colour (rgb) for the classic lids (no LID_KIT); None: the head's colour, a little deeper."""
+		return None
+
+	def paint_all(self, raster, variant):
+		"""As in zone6_common, but with lid_tone the classic lids get that colour, a soft lighter band behind a dark
+		lash line on the free edge, so they read against both the face and the eye."""
+		img = super().paint_all(raster, variant)
+		tone = self.lid_tone(variant) if getattr(self, "LID_KIT", None) is None else None
+		if tone is None:
+			return img
+		P, N, M, K, S = raster
+		for e in self.eyes.values():
+			lid = M & (K >= Z.LID_UP) & (S == e["sx"])
+			q = P[lid] - e["c"]
+			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
+			edge = np.where(K[lid] == Z.LID_UP, lon - self.LID["open"], self.LID["low"] - lon)
+			c = np.tile(np.asarray(tone, float), (len(edge), 1)) * (1 - 0.12 * smoothstep(14, 60, edge))[:, None]
+			c = mix(c, np.minimum(c * 1.12 + 0.04, 1), smoothstep(6, 8, edge) * smoothstep(15, 10, edge))
+			c = mix(c, rgb(22, 16, 18), 0.92 * smoothstep(6, 3, edge))
+			# Wherever a lid shows at rest (outside the head: the rim round the eye, the corners) it keeps the old colour,
+			# so the open eye is unchanged; far back it fades into it too, so where it meets the face there is no hard line.
+			out = np.maximum(smoothstep(-0.05 * e["r"], 0.0, self.sdf(P[lid])), smoothstep(45, 65, edge))
+			img[lid] = np.clip(mix(c, img[lid], out), 0, 1)
+		return Z.dilate(np.where(M[..., None], img, 0), M)
+
 	def luau(self):
 		"""The noose goes round the neck itself: crests, manes and ears (FINS) don't widen it."""
 		whole = self.PARTS
@@ -403,6 +430,19 @@ class Quad(Z.Animal):
 				q = Z.rot2((leg["ground"].y + edge - leg["fet"].y, -leg["fet"].z), th)
 				F.z = max(F.z, clear - q[1])
 		return F, th
+
+	standing = False  # posing a clip in which it stands still
+
+	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
+		return super().pose(clip, f)
+
+	def stance(self, P, leg, dy=0.0, dx=0.0):
+		"""As in zone6_common, but standing still the shoulder gives a little instead: a foot must not tip up with every breath."""
+		F = leg["fet"] + Vector((dx, dy, 0))
+		if self.standing and (F - self.shoulder(P, leg)).length <= self.reach(leg) + self.SHIFT_MAX:
+			return F, 0.0
+		return super().stance(P, leg, dy, dx)
 
 	def leg_target(self, clip, t, f, key, leg, P):
 		front = leg["front"]

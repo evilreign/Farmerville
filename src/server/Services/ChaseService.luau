@@ -60,6 +60,7 @@ local Path = require(ChaseShared:WaitForChild("Path"))
 
 local LeadService = require(script.Parent.LeadService)
 local Net = require(script.Parent.Net)
+local TravelService = require(script.Parent.TravelService)
 
 local ChaseService = {}
 
@@ -88,6 +89,9 @@ local folder: Folder? = nil
 local wanderStops: { [Model]: () -> () } = {}
 local sessions: { [Player]: Session } = {}
 local cooldownUntil: { [Player]: number } = {}
+-- The player's own computer moves them during a chase, and until its last scene is
+-- over. A teleport before that would be undone, but would still end the trip.
+local sceneUntil: { [Player]: number } = {}
 local escapedFrom: { [Model]: { [Player]: number } } = {}
 local nextToken = 0
 local started = false
@@ -525,6 +529,7 @@ local function result(player: Player, payload: any): any
 		caught = false
 	end
 	local record = endSession(session, caught, distance)
+	sceneUntil[player] = os.clock() + math.max(Config.SUCCESS_LENGTH, Config.FAIL_LENGTH) + 0.5
 	return { ok = true, noStateChange = true, caught = caught, animal = record, led = session.led == true }
 end
 
@@ -532,6 +537,7 @@ local function cancel(player: Player, payload: any): any
 	local session = sessions[player]
 	if session and payload.token == session.token then
 		endSession(session, false)
+		sceneUntil[player] = nil
 	end
 	return { ok = true, noStateChange = true }
 end
@@ -735,6 +741,12 @@ function ChaseService.start()
 	end
 	folder = f :: Folder
 
+	TravelService.addBlocker(function(player: Player): string?
+		if sessions[player] or os.clock() < (sceneUntil[player] or 0) then
+			return "Finish the chase first!"
+		end
+		return nil
+	end)
 	Net.register("ChaseBegin", begin)
 	Net.register("ChaseResult", result)
 	Net.register("ChaseCancel", cancel)
@@ -773,6 +785,7 @@ function ChaseService.start()
 			endSession(s, false)
 		end
 		cooldownUntil[p] = nil
+		sceneUntil[p] = nil
 	end)
 end
 

@@ -424,6 +424,22 @@ local function run(animal: Model, info: { [string]: any })
 		return (Config.TUG_ROPE_MIN + (Config.TUG_ROPE_MAX - Config.TUG_ROPE_MIN) * clamp01(x)) * ropeScale + halfLen
 	end
 
+	-- One haul on the clip. Mashing (5-14 a second) restarted it before its
+	-- Haul peak (0.16 s), so the player only twitched forward: let it play
+	-- nearly to its end (0.34 of 0.40 s) first, and never stomp a Slip stumble (same priority,
+	-- the two would blend into mush).
+	local function playHeave()
+		local sl = tracks.Chase_Slip
+		if sl and sl.IsPlaying and sl.TimePosition < 0.5 then
+			return
+		end
+		local h = tracks.Chase_Heave
+		if h and h.IsPlaying and h.TimePosition < 0.34 then
+			return
+		end
+		play("Chase_Heave", 0.05)
+	end
+
 	-- The noose cinches: the tug-of-war starts.
 	local function startTug()
 		if done or phase ~= "throw" then
@@ -452,7 +468,7 @@ local function run(animal: Model, info: { [string]: any })
 				end
 				presses += 1
 				heaveKick = 1
-				play("Chase_Heave", 0.05)
+				playHeave()
 				cine:event("heave", { x = tugX, count = presses })
 			end,
 		})
@@ -505,11 +521,12 @@ local function run(animal: Model, info: { [string]: any })
 			lungeDir = 0
 			if hit then
 				braced += 1
-				play("Chase_Heave", 0.05)
+				playHeave()
 				cine:event("braced", { dir = dir })
 			else
 				slipped += 1
 				slipKick = 1
+				stop("Chase_Heave", 0.06)
 				play("Chase_Slip", 0.04)
 				cine:event("slip", { dir = dir })
 			end
@@ -533,26 +550,44 @@ local function run(animal: Model, info: { [string]: any })
 		for _, c in markerConns do
 			c:Disconnect()
 		end
-		AnimalAnimator.setOverride(animal, nil)
-		if squint then
-			squint()
-			squint = nil
-		end
-		if squintAnimal then
-			squintAnimal()
-			squintAnimal = nil
-		end
-		for _, snd in sounds do
-			snd:Destroy()
-		end
-		table.clear(sounds)
-		if lasso then
-			lasso:destroy()
-			lasso = nil
-		end
+		-- The camera first: nothing below may leave it Scriptable (each step
+		-- is guarded, so one failure can't skip the rest).
 		pcall(function()
 			cine:destroy()
 		end)
+		pcall(function()
+			local cam = workspace.CurrentCamera
+			if cam.CameraType ~= Enum.CameraType.Custom then
+				cam.CameraType = Enum.CameraType.Custom
+			end
+			if humanoid.Parent then
+				cam.CameraSubject = humanoid
+			end
+		end)
+		pcall(AnimalAnimator.setOverride, animal, nil)
+		pcall(function()
+			if squint then
+				squint()
+			end
+		end)
+		squint = nil
+		pcall(function()
+			if squintAnimal then
+				squintAnimal()
+			end
+		end)
+		squintAnimal = nil
+		for _, snd in sounds do
+			pcall(snd.Destroy, snd)
+		end
+		table.clear(sounds)
+		local l = lasso
+		if l then
+			pcall(function()
+				l:destroy()
+			end)
+			lasso = nil
+		end
 		pcall(function()
 			ui:destroy()
 		end)
@@ -597,8 +632,10 @@ local function run(animal: Model, info: { [string]: any })
 	AnimalAnimator.setOverride(animal, function(_dt: number)
 		local ts = scene.timeScale
 		if not introFlags.bolt then
-			-- Stares the player down in the standoff.
-			return "Idle", ts
+			-- Stares the player down in the standoff. From its close-up it
+			-- holds still (Idle paused), so its head doesn't turn or dip away
+			-- from the camera while it squints.
+			return "Idle", if introFlags.eyesAnimal then 0 else ts
 		end
 		if phase == "intro" and phaseTime - Config.INTRO.bolt < 0.35 then
 			-- The draw: a rear or head toss as it bolts.
@@ -947,12 +984,17 @@ local function run(animal: Model, info: { [string]: any })
 		end
 
 		if lasso then
-			lasso:update(dtReal)
+			lasso:update(dt)
 		end
 		cine:update(dtReal, phase, phaseTime)
 
 		if (phase == "success" and phaseTime >= Config.SUCCESS_LENGTH) or (phase == "fail" and phaseTime >= Config.FAIL_LENGTH) then
+			local lost = phase == "fail"
 			cleanup()
+			if lost and (player:GetAttribute("TripZone") or 0) > 0 then
+				-- Players leave after a loss, thinking the ticket is gone.
+				(Net.Notify :: any):Fire("It got away, but your ticket still counts. Go after another one!", "info")
+			end
 		end
 	end
 

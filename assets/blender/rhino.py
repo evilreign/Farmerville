@@ -232,13 +232,14 @@ class Rhino(Zone9Animal):
 		"Flee": dict(duty=0.32, exc=2.6, lift=0.7, flex=75, phase={"BL": 0.0, "BR": 0.11, "FL": 0.45, "FR": 0.57}),
 	}
 	VOXEL = 0.042
-	TRIS, MAX_TRIS = 5380, 6500
+	TRIS, MAX_TRIS = 4850, 6500
 	TEX_RES = 800
 	LO, HI = (-1.9, -4.8, -0.1), (1.9, 6.7, 5.9)
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.5, -0.42, 0.3, 0.68
 	SNOUT_Y, SNOUT_MAX = 4.7, 0.4
-	EYE = dict(r=0.115, sink=0.42, origin=tuple(hp(0.05, 1.72, -0.1)), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.06))
-	LID = dict(Zone9Animal.LID, open=34, low=-42, close=36, low_close=12, angry=22)
+	EYE = dict(r=0.18, sink=0.4, origin=tuple(hp(0.05, 1.72, -0.1)), aim=(1, 0.05, 0.1), gaze=(0.86, 0.5, 0.02))
+	WIDE = 0.3
+	LID = dict(Zone9Animal.LID, open=42, low=-46, close=46, low_close=16, angry=24)
 	NECK = dict(at=(0, 2.38, 3.36), axis=(0, 1, -0.12), reach=1.9)
 	HEAD_LOOK = (0, 0.25, -0.15, 3.4)
 
@@ -424,14 +425,14 @@ class Rhino(Zone9Animal):
 	# -- hide --
 	HORN = dict(horn=rgb(84, 75, 66), horn_dark=rgb(52, 46, 42), horn_tip=rgb(158, 143, 122))
 	COATS = {
-		"Grey": dict(HORN, hide=rgb(138, 126, 115), back=rgb(122, 112, 103), pale=rgb(156, 142, 128), fold=rgb(62, 55, 52), pink=rgb(156, 134, 124),
-			nail=rgb(174, 160, 138), inner=rgb(132, 106, 96), tuft=rgb(44, 39, 37), iris=rgb(74, 48, 30)),
-		"White": dict(HORN, hide=rgb(188, 178, 160), back=rgb(176, 165, 147), pale=rgb(204, 193, 175), fold=rgb(112, 98, 84), pink=rgb(202, 176, 160),
-			nail=rgb(158, 142, 120), inner=rgb(194, 156, 142), tuft=rgb(96, 84, 72), iris=rgb(86, 58, 36), horn=rgb(112, 100, 86), horn_dark=rgb(74, 65, 57)),
-		"Black": dict(HORN, hide=rgb(70, 64, 60), back=rgb(60, 56, 54), pale=rgb(84, 76, 70), fold=rgb(30, 26, 25), pink=rgb(88, 76, 71),
-			nail=rgb(106, 97, 86), inner=rgb(92, 72, 66), tuft=rgb(24, 21, 21), iris=rgb(96, 60, 32), horn=rgb(66, 59, 53), horn_dark=rgb(38, 34, 32)),
-		"Red": dict(HORN, hide=rgb(136, 121, 108), back=rgb(122, 108, 97), pale=rgb(146, 130, 118), fold=rgb(62, 50, 45), pink=rgb(154, 128, 114),
-			nail=rgb(150, 116, 92), inner=rgb(136, 104, 92), tuft=rgb(70, 40, 30), iris=rgb(74, 48, 30), mud=rgb(158, 82, 50), mud_dry=rgb(184, 114, 78), mud_dark=rgb(102, 50, 32)),
+		"Grey": dict(HORN, lid=rgb(172, 144, 125), hide=rgb(138, 126, 115), back=rgb(122, 112, 103), pale=rgb(156, 142, 128), fold=rgb(62, 55, 52), pink=rgb(156, 134, 124),
+			nail=rgb(174, 160, 138), inner=rgb(132, 106, 96), tuft=rgb(44, 39, 37), iris=rgb(128, 74, 36)),
+		"White": dict(HORN, lid=rgb(150, 116, 98), hide=rgb(188, 178, 160), back=rgb(176, 165, 147), pale=rgb(204, 193, 175), fold=rgb(112, 98, 84), pink=rgb(202, 176, 160),
+			nail=rgb(158, 142, 120), inner=rgb(194, 156, 142), tuft=rgb(96, 84, 72), iris=rgb(128, 74, 36), horn=rgb(112, 100, 86), horn_dark=rgb(74, 65, 57)),
+		"Black": dict(HORN, lid=rgb(134, 113, 101), hide=rgb(70, 64, 60), back=rgb(60, 56, 54), pale=rgb(84, 76, 70), fold=rgb(30, 26, 25), pink=rgb(88, 76, 71),
+			nail=rgb(106, 97, 86), inner=rgb(92, 72, 66), tuft=rgb(24, 21, 21), iris=rgb(140, 82, 38), horn=rgb(66, 59, 53), horn_dark=rgb(38, 34, 32)),
+		"Red": dict(HORN, lid=rgb(188, 150, 122), hide=rgb(136, 121, 108), back=rgb(122, 108, 97), pale=rgb(146, 130, 118), fold=rgb(62, 50, 45), pink=rgb(154, 128, 114),
+			nail=rgb(150, 116, 92), inner=rgb(136, 104, 92), tuft=rgb(70, 40, 30), iris=rgb(128, 74, 36), mud=rgb(158, 82, 50), mud_dry=rgb(184, 114, 78), mud_dark=rgb(102, 50, 32)),
 	}
 
 	def relief(self, P, region):
@@ -458,9 +459,25 @@ class Rhino(Zone9Animal):
 		for e in self.eyes.values():  # rings of loose skin round the eye
 			q = P - e["c"]
 			d = _len(q * np.array([1, 0.85, 1.15])) + 0.025 * noise3(P * 7)
-			for r, k in ((0.2, 0.9), (0.28, 0.8), (0.37, 0.6), (0.47, 0.35)):
+			for r, k in ((0.25, 0.9), (0.32, 0.8), (0.4, 0.6), (0.49, 0.35)):
 				eye = np.maximum(eye, k * smoothstep(0.03, 0.0, np.abs(d - r)) * smoothstep(0.75, 0.25, noise3(P * 5 + r * 40)))
 		return net, np.maximum(wr, eye)
+
+	def paint_all(self, raster, variant):
+		K = raster[3][raster[2]]
+		self.on_lid = K[K != Z.EYE] != Z.BODY  # paint() gives the lids a colour of their own
+		return super().paint_all(raster, variant)
+
+	def lid_paint(self, P, C):
+		"""Plain skin that stands out from the hide and the eye, with a dark lash edge."""
+		col = np.tile(C["lid"], (len(P), 1))
+		for e in self.eyes.values():
+			q = P - e["c"]
+			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
+			edge = np.where(lon > 0, lon - self.LID["open"], self.LID["low"] - lon)
+			near = np.sign(P[:, 0]) == e["sx"]
+			col = mix(col, C["fold"] * 0.5, smoothstep(12, 8, edge) * near)
+		return col
 
 	def paint(self, P, N, region, variant):
 		C = self.COATS[variant]
@@ -549,10 +566,13 @@ class Rhino(Zone9Animal):
 		mouth = smoothstep(MOUTH + 0.016, MOUTH + 0.004, gap) * smoothstep(2.42, 2.56, a)
 		col = mix(col, C["fold"] * 0.5, 0.95 * mouth * head)
 		for e in self.eyes.values():
-			col = mix(col, C["fold"] * 0.8, 0.55 * smoothstep(0.19, 0.12, _len(P - e["c"])) * head)
+			col = mix(col, C["fold"] * 0.8, 0.55 * smoothstep(0.25, 0.18, _len(P - e["c"])) * head)
 		# Light from above and shadow in every crease.
 		shade = 0.93 + 0.1 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
-		return col * (shade * (1 - 0.42 * smoothstep(0.1, 0.85, self.creases(P, N))))[:, None]
+		col = col * (shade * (1 - 0.42 * smoothstep(0.1, 0.85, self.creases(P, N))))[:, None]
+		if self.on_lid.any():
+			col[self.on_lid] = self.lid_paint(P[self.on_lid], C)
+		return col
 
 	def creases(self, P, N):
 		"""occlusion(), worked out once: every variant paints the same texels."""
@@ -568,7 +588,8 @@ class Rhino(Zone9Animal):
 		return super().load(path, (loc[0] - (1.3 if yaw < -90 else 0), *loc[1:]), yaw)  # the long nose stays inside the lineup
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=30, ring=62)
+		iris = self.COATS[variant]["iris"]
+		return dict(iris=iris, pupil=25, ring=64, ball=iris * 0.3, lid=1.0)
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -591,10 +612,10 @@ class Rhino(Zone9Animal):
 			lag = lambda n, ph: s(n, ph) - math.sin(TAU * ph)  # trails, but starts the loop at rest (Startle starts there too)
 			env = 0.5 - 0.5 * math.cos(TAU * t)
 			flick = lambda at: pulse(t, at, 0.035) + pulse(t, at + 0.075, 0.035)
-			b["Hips"] = (Ry(0.8 * s(1)), v(0.04 * s(1), 0, 0.01 * br))
-			b["Chest"] = (Rx(0.5 * br), v(0, 0, 0.015 * br))
-			b["Neck"] = (Rz(5 * s(1)) @ Rx(1.2 * lag(2, -0.08)), None)
-			b["Head"] = (Rz(5 * lag(1, -0.05)) @ Ry(2 * s(1)) @ Rx(1.5 * lag(2, -0.12)), None)
+			b["Hips"] = (Ry(0.5 * s(1)), v(0.04 * s(1), 0, 0.01 * (c(0, 2) - 1)))
+			b["Chest"] = (Rx(0.4 * (c(0, 2) - 1)), v(0, 0, 0.012 * (c(0, 2) - 1)))  # breathes downwards: the front legs are at full reach
+			b["Neck"] = (Rz(3.5 * s(1)) @ Rx(1.2 * lag(2, -0.08)), None)
+			b["Head"] = (Rz(3.5 * lag(1, -0.05)) @ Ry(2 * s(1)) @ Rx(1.5 * lag(2, -0.12)), None)
 			b["Jaw"] = (Rx(-1.2 * env), None)
 			ears(Rz(28 * flick(0.22)) @ Rx(-6 * s(1)), Rz(-28 * flick(0.62)) @ Rx(6 * s(1)))
 			ribs(0.035 * br)

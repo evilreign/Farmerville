@@ -64,7 +64,7 @@ class Duck(bc.Bird):
 	RUN = dict(duty=0.40, exc=0.44, lift=0.12, curl=60)
 	FLEE = dict(duty=0.34, exc=0.55, lift=0.14, curl=70)
 	SIZE = ((0.5, 1.0), (1.35, 1.8), (1.5, 1.68))
-	TRIS = (1200, 3200)
+	TRIS = (1200, 4000)  # spec: up to 4,500; the eye sockets add some round the eyes
 	BEAK_TIP = (0, 0.79, 1.335)
 	HEADC = (0, 0.43, 1.42)
 	EYE_R = 0.0336  # painted eye incl. its coloured ring (the lids cover this)

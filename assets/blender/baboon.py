@@ -33,6 +33,10 @@ class Baboon(Quad):
 	FINS = ("cape", "ear")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.31, -0.29, 0.18, 0.36
 	EYE = dict(r=0.076, sink=0.34, origin=(0.115, 1.5, 3.05), aim=(0.12, 1, 0.02), gaze=(0.22, 0.97, 0.02))
+	# The eyes face forward under the brow, where the lid kit's lids can't hide, so these are the classic lids: the
+	# squint edge 10 degrees under the gaze (about 60% of the eye), in pale lid_tone colours.
+	LID = dict(Quad.LID, close=60, angry=16)
+	LID_TONE = dict(Olive=rgb(228, 218, 200), Golden=rgb(236, 224, 206), Silver=rgb(246, 238, 236), Black=rgb(206, 196, 192))
 	NECK = dict(at=(0, 1.12, 2.72), axis=(0, 0.8, 0.6), reach=1.2)
 	FRONT = dict(top=(0.4, 0.68, 2.2), joint=(0.43, 0.5, 1.2), foot=(0.42, 0.68, 0.2), ground=(0.42, 0.82))
 	BACK = dict(top=(0.34, -0.95, 1.86), joint=(0.42, -0.62, 1.08), foot=(0.4, -1.0, 0.2), ground=(0.4, -0.84))
@@ -167,6 +171,10 @@ class Baboon(Quad):
 
 	def eye_look(self, variant):
 		return dict(iris=self.COATS[variant]["iris"], pupil=26, ring=52)
+
+	def lid_tone(self, variant):
+		"""Baboons really have pale lids, which stand out against the dark muzzle and the amber eye alike."""
+		return self.LID_TONE[variant]
 
 	@staticmethod
 	def bite(t):

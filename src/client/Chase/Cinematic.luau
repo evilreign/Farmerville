@@ -52,6 +52,7 @@ local Effects = require(script.Parent.Effects)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local FaceFrames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("FaceFrames"))
+local restWorld = require(script.Parent.BoneRest)
 
 local Cinematic = {}
 
@@ -64,10 +65,10 @@ local TUNING = {
 	speedFov = 14, -- extra FOV at full chase speed (scaled per shot)
 	speedFovRange = { 14, 30 }, -- studs/s mapped to 0..1
 	fovEase = 9,
-	fovRange = { 12, 110 },
+	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2 }, -- never lower than this above the ground under the camera (grass hides lower shots). Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, grassPitch = { 32, 1.5, 3 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -198,7 +199,9 @@ local TUNING = {
 		-- screen's height, Effects' LETTERBOX.eyesStrip), seen `angle` off
 		-- straight-on so an animal's side-set eyes show. `pushIn` is the slow
 		-- push over `push` seconds.
-		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0 },
+		eyes = { fov = 40, strip = 0.55, margin = 1.25, playerAngle = math.rad(18), animalAngle = math.rad(35), pushIn = 0.92, push = 1.6, minDist = 1.0, eyeOpen = 0.45, eyePush = 1.1, eyeAngle = math.rad(50), eyeBox = Vector3.new(7, 6, 2), maxPitch = math.rad(30), inGrass = 1.0, grassPitch = math.rad(58) },
+		-- eyeOpen/eyePush: the animal's close-up holds the whole face with the eyes wide for eyeOpen s, then pushes in over eyePush s
+		-- onto the eye on the camera's side (from eyeAngle off the nose), framing eyeBox eye-radii, as the squint narrows it.
 		standoffHip = { back = { 4.4, 3.8 }, side = 2.6, height = -0.6, fov = { 56, 34 }, fit = 1.2, pushIn = 0.94, push = 1.4 },
 		heroRise = { time = 2.4, sweep = { math.rad(110), math.rad(140), math.rad(80) }, threeQuarter = 0.9, radius = { 0.75, 1.05 }, height = { 4.25, 5.4 }, lookUp = { 1.6, 0.9 }, fov = { 52, 42 }, roll = math.rad(6) },
 		lassoWide = { fit = 0.95, extra = 5, back = 0.25, height = 3.2, time = 1.2, fov = { 50, 44 } },
@@ -365,6 +368,8 @@ type Ctx = {
 	aEyes: CFrame, -- the animal's face, the same way
 	pFace: Vector3, -- the player's face size (x across, y up, z front to back)
 	aFace: Vector3, -- ...and the animal's
+	aEyePts: { Vector3 }, -- the animal's eye centres (world, empty if unknown)
+	aEyeRadius: number,
 	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
@@ -556,9 +561,15 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 	local pos = centre + dir * d
 	local minY = groundY + c.lowClear + 0.05
 	if pos.Y < minY then
+		-- Lifted (a chicken's eye is far below the lowest the camera may go
+		-- over grass): back off along the same line until it looks down no
+		-- steeper than maxPitch, and zoom in below, rather than staring
+		-- straight down on its head from close by.
 		local up = minY - centre.Y
-		local dist = math.max(d, up * 1.05)
-		local across = math.sqrt(math.max(dist * dist - up * up, 0))
+		-- A face down in the grass (a frog's) is seen from higher, over the
+		-- blades rather than through them.
+		local pitch = if centre.Y - groundY < k.inGrass then k.grassPitch else k.maxPitch
+		local across = math.max(math.sqrt(math.max(d * d - up * up, 0)), up / math.tan(pitch))
 		pos = Vector3.new(centre.X, minY, centre.Z) + flat(dir, c.fwd) * across
 	end
 	-- Lifted further away: zoom in so the face still fills the strip.
@@ -567,7 +578,7 @@ local function faceShot(face: CFrame, size: Vector3, angle: number, side: number
 	if far > d * 1.05 then
 		-- Seen from above, the face's depth shows too: fit its biggest side.
 		local need = math.max(size.X, size.Y, size.Z) * k.margin * 1.15
-		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 10, k.fov)
+		fov = math.clamp(math.deg(2 * math.atan(need / (2 * k.strip * far))), 4, k.fov)
 	end
 	return out(pos, centre, fov, centre, centre, 0, 0.2, dofRadius)
 end
@@ -582,11 +593,35 @@ SHOTS.eyesPlayer = {
 }
 
 -- And the animal's, staring back (from the other side, as a reverse shot).
+-- The eyes start wide on the whole face, then it pushes in onto one eye as
+-- the squint narrows it (Squint.animal starts after S.eyes.eyeOpen), so the
+-- lids fill the screen.
 SHOTS.eyesAnimal = {
 	phase = "intro",
 	low = true,
 	fn = function(c: Ctx, t: number, m: Mem): Out
-		return faceShot(c.aEyes, c.aFace, S.eyes.animalAngle, -side(m), t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
+		local k = S.eyes
+		local sd = -side(m)
+		if #c.aEyePts < 2 or c.aEyeRadius <= 0 then
+			return faceShot(c.aEyes, c.aFace, k.animalAngle, sd, t, c, c.a.Y, math.max(c.aFace.Y, 0.5))
+		end
+		local u = smoothstep((t - k.eyeOpen) / k.eyePush)
+		local angle = lerp(k.animalAngle, k.eyeAngle, u)
+		local e1, e2 = c.aEyePts[1], c.aEyePts[2]
+		-- Where the head itself faces (across its eye line), so a head that
+		-- turns doesn't leave the camera looking at its cheek or its brow.
+		local across = Vector3.new(e1.X - e2.X, 0, e1.Z - e2.Z)
+		local headFwd = c.aEyes.LookVector
+		if across.Magnitude > 1e-3 then
+			local f = UP:Cross(across.Unit)
+			headFwd = if f:Dot(c.aEyes.LookVector) < 0 then -f else f
+		end
+		local dir = CFrame.fromAxisAngle(UP, sd * angle):VectorToWorldSpace(headFwd)
+		local near = if (e1 - e2):Dot(dir) > 0 then e1 else e2
+		local centre = c.aEyes.Position:Lerp(near, u)
+		local box = c.aFace:Lerp(k.eyeBox * c.aEyeRadius, u)
+		local face = CFrame.lookAt(centre, centre + headFwd)
+		return faceShot(face, box, angle, sd, t, c, c.a.Y, math.max(box.Y, 0.3))
 	end,
 }
 
@@ -1185,6 +1220,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 	local grabbed = false
 	local struggleStage = 0
 	local tugIndex = 1
+	local lungeHold = 0 -- real s: no timed tug cut while a brace prompt is up
 	local progress = 0
 	local requestedScale = 1
 	local slowToken = 0
@@ -1454,11 +1490,32 @@ function Cinematic.new(scene: Types.Scene): Cine
 	end
 	-- The face centre in the Head bone's frame, from the rest-pose offset (in
 	-- the model's axes), so it holds whichever way the importer turned the bone.
-	-- Bone.WorldCFrame is the rest pose (no animation).
+	-- restWorld: the bind pose (Bone.WorldCFrame carries the parents' animation).
 	local faceLocal = Vector3.zero
 	if faceData and animalHead then
-		local rest = animalHead.WorldCFrame
+		local rest = restWorld(animalHead)
 		faceLocal = rest:PointToObjectSpace(rest.Position + scene.animal:GetPivot():VectorToWorldSpace(faceData.rest * animalScale))
+	end
+	-- The eyes in the Head bone's frame (Animals eyes: rest offsets in the
+	-- model's axes at size 1), for the squint push-in.
+	local eyeLocal: { Vector3 } = {}
+	local eyeRadius = 0
+	do
+		local animalVariant = scene.animal:GetAttribute("Variant")
+		local name = if type(animalVariant) == "string" then animalVariant else scene.animal.Name
+		local species = scene.animal:GetAttribute("Species")
+		local specs: any = (Animals :: any).SPECIES
+		local spec = specs and specs[if type(species) == "string" then species else Animals.speciesOf(name)]
+		local eyes = spec and spec.eyes
+		if eyes and animalHead then
+			local rest = restWorld(animalHead)
+			local pivot = scene.animal:GetPivot()
+			local offs: { Vector3 } = { eyes.restLeft, eyes.restRight }
+			for i, off in offs do
+				eyeLocal[i] = rest:PointToObjectSpace(rest.Position + pivot:VectorToWorldSpace(off * animalScale))
+			end
+			eyeRadius = eyes.radius * animalScale
+		end
 	end
 	local animalFace = if faceData
 		then faceData.size * animalScale
@@ -1505,6 +1562,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		local at = scene.playerCF.Position + UP * 2.4
 		return CFrame.lookAt(at, at + toAnimal)
+	end
+	local function animalEyePoints(): { Vector3 }
+		local pts = {}
+		if animalHead then
+			local h = animalHead.TransformedWorldCFrame
+			for i, l in eyeLocal do
+				pts[i] = h:PointToWorldSpace(l)
+			end
+		end
+		return pts
 	end
 	local function animalEyes(): CFrame
 		local face = flat(scene.playerCF.Position - scene.animalCF.Position, scene.animalCF.LookVector)
@@ -1581,6 +1648,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aEyes = animalEyes(),
 			pFace = playerFace,
 			aFace = animalFace,
+			aEyePts = animalEyePoints(),
+			aEyeRadius = eyeRadius,
 			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,
@@ -1605,16 +1674,43 @@ function Cinematic.new(scene: Types.Scene): Cine
 		}
 	end
 
-	-- Low shots look through the grass: hide the small scenery (grass, flowers,
-	-- rocks, props) between the camera and what it looks at, locally, and put
-	-- it back when the shot changes.
+	-- Scenery between the camera and the subjects (trees, rocks, fences,
+	-- props) is hidden locally for as long as it's in the way, rather than
+	-- pulling the camera in front of it (which threw the framing). Each frame
+	-- collects what should be hidden; the rest comes back.
 	local hidden: { [BasePart]: number } = {}
+	local hideNow: { [BasePart]: boolean } = {}
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = filter
-	-- Low shots: hide small props (grass tufts, flowers, fence bits) between
-	-- the camera and what it frames. The box covers the view, not just the
-	-- line of sight: as wide and tall as the lens sees at the subject.
+	-- Other animals and characters (a giant horse's body is a huge part) and
+	-- see-through parts (a zone gate's barrier) are hidden whatever their size
+	-- and never stop the camera. Cached per part.
+	local alwaysHide: { [BasePart]: boolean } = {}
+	local function isAlwaysHide(part: BasePart): boolean
+		local v = alwaysHide[part]
+		if v == nil then
+			v = part.Transparency >= 0.3
+			local model = part:FindFirstAncestorOfClass("Model")
+			while not v and model do
+				v = model:GetAttribute("Species") ~= nil or model:FindFirstChildOfClass("Humanoid") ~= nil
+				model = model:FindFirstAncestorOfClass("Model")
+			end
+			alwaysHide[part] = v
+		end
+		return v
+	end
+	local function canHide(part: BasePart, limit: number?): boolean
+		if part:IsA("Terrain") or part.Transparency >= 1 then
+			return false
+		end
+		return part.Size.Magnitude < (limit or TUNING.collision.hideSize) or isAlwaysHide(part)
+	end
+	local function markHidden(part: BasePart)
+		hideNow[part] = true
+	end
+	-- Props in the view between the camera and `to`. The box covers what the
+	-- lens sees at the subject, not just the line of sight.
 	local function hideScenery(from: Vector3, to: Vector3, fovDeg: number, aspect: number)
 		local d = to - from
 		local len = d.Magnitude
@@ -1624,9 +1720,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local tanY = math.tan(math.rad(fovDeg) * 0.5)
 		local tall = math.clamp(2 * len * tanY, 1.5, 24)
 		local width = math.clamp(tall * math.max(aspect, 1), 1.5, 40)
-		local box = CFrame.lookAt(from:Lerp(to, 0.5), to)
+		-- Stop short of the subject: what stands behind it is background.
+		local reach = math.max(len - 1, 0.1)
+		local box = CFrame.lookAt(from + d.Unit * (reach * 0.5), to)
 		local ok, parts = pcall(function()
-			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, len + 1), overlap)
+			return workspace:GetPartBoundsInBox(box, Vector3.new(width, tall, reach), overlap)
 		end)
 		if not ok then
 			return
@@ -1635,32 +1733,126 @@ function Cinematic.new(scene: Types.Scene): Cine
 		-- the subject (and the camera) is left alone.
 		local lineBottom = math.min(from.Y, to.Y - tall * 0.3) - 0.05
 		for _, part in parts :: { BasePart } do
-			local top = part.Position.Y + part.Size.Magnitude * 0.5
-			if hidden[part] == nil and not part:IsA("Terrain") and part.Size.Magnitude < 25 and part.Transparency < 1 and top > lineBottom and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+			-- Flat slabs (paths, floors) are ground, not obstacles; a thin leaf
+			-- or a tilted plank isn't a slab.
+			if canHide(part) and not (part.Size.Y <= 0.5 and math.min(part.Size.X, part.Size.Z) >= 3 and math.abs(part.CFrame.UpVector.Y) > 0.9) and part.Position.Y + part.Size.Y * 0.5 > lineBottom then
+				markHidden(part)
+			end
+		end
+	end
+	-- A part stays hidden for keepHidden s after it was last in the way, so
+	-- one on the edge of the view doesn't flicker on and off.
+	local lastWanted: { [BasePart]: number } = {}
+	local function applyHidden(force: boolean?)
+		local now = os.clock()
+		for part in hideNow do
+			lastWanted[part] = now
+		end
+		for part, was in hidden do
+			if not hideNow[part] and (force or now - (lastWanted[part] or 0) > TUNING.collision.keepHidden or not part.Parent) then
+				lastWanted[part] = nil
+				if part.Parent then
+					part.LocalTransparencyModifier = was
+				end
+				hidden[part] = nil
+			end
+		end
+		for part in hideNow do
+			if hidden[part] == nil then
 				hidden[part] = part.LocalTransparencyModifier
 				part.LocalTransparencyModifier = 1
 			end
 		end
+		table.clear(hideNow)
 	end
 	local function showScenery()
-		if next(hidden) == nil then
-			return
-		end
-		for part, was in hidden do
-			if part.Parent then
-				part.LocalTransparencyModifier = was
+		table.clear(hideNow)
+		applyHidden(true)
+	end
+
+	-- Collision rays see every part (collidable or not) except what we hide.
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.IgnoreWater = true
+	-- A thin, wide part lying flat: a path, a floor, a plot's base.
+	local function isSlab(part: BasePart): boolean
+		return part.Size.Y <= 1.2 and math.min(part.Size.X, part.Size.Z) >= 3
+	end
+	-- First solid hit from `from` along `dir`: small parts on the way are
+	-- marked hidden and the ray goes on through them. Small invisible parts
+	-- (a fence's Barrier, a placed item's Root box, trigger zones) are passed
+	-- through too: nothing to hide, and the camera mustn't stop at them. A
+	-- slab hit from above is the floor the camera would dip under: solid.
+	-- `limit` (default solidSize): how big a part may be and still be passed through.
+	local function solidHit(from: Vector3, dir: Vector3, limit: number?): RaycastResult?
+		local most = limit or TUNING.collision.solidSize
+		local skip: { Instance } = table.clone(filter)
+		for _ = 1, 16 do
+			rayParams.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(from, dir, rayParams)
+			if not hit then
+				return nil
+			end
+			local part = hit.Instance
+			if
+				part:IsA("BasePart")
+				and not part:IsA("Terrain")
+				and (part.Size.Magnitude < most or isAlwaysHide(part))
+				and not (hit.Normal.Y > 0.7 and isSlab(part) and part.Transparency < 1)
+			then
+				if canHide(part, most) then
+					markHidden(part)
+				end
+				table.insert(skip, part)
+			else
+				return hit
 			end
 		end
-		table.clear(hidden)
+		return nil
+	end
+
+	-- The ground under `at`: Terrain, or a slab (a floor, a path) or big solid
+	-- part no higher than the camera itself. Props are skipped (the camera
+	-- mustn't stand on a hidden tree's canopy, a fence or a shed), and so is a
+	-- roof above it (an eave it is beside isn't its floor).
+	local groundParams = RaycastParams.new()
+	groundParams.FilterType = Enum.RaycastFilterType.Exclude
+	groundParams.IgnoreWater = true
+	groundParams.RespectCanCollide = true
+	local function groundBelow(at: Vector3): RaycastResult?
+		local skip: { Instance } = table.clone(filter)
+		for _ = 1, 8 do
+			groundParams.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(at + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), groundParams)
+			if not hit then
+				return nil
+			end
+			local part = hit.Instance
+			if not part:IsA("BasePart") or part:IsA("Terrain") then
+				return hit
+			end
+			local bp = part :: BasePart
+			if bp.Transparency < 1 and (isSlab(bp) or bp.Size.Magnitude >= TUNING.collision.solidSize) and hit.Position.Y <= at.Y + 1.5 then
+				return hit
+			end
+			table.insert(skip, part)
+		end
+		return nil
 	end
 
 	local function resolveCollision(anchor: Vector3, pos: Vector3, dt: number, clearance: number): Vector3
 		local k = TUNING.collision
+		-- Up over a hill under the shot first, rather than being pulled in
+		-- through its slope towards the subject.
+		local under = groundBelow(pos)
+		if under and pos.Y < under.Position.Y + clearance then
+			pos = Vector3.new(pos.X, under.Position.Y + clearance, pos.Z)
+		end
 		local dir = pos - anchor
 		local len = dir.Magnitude
 		local frac = 1
 		if len > 0.05 then
-			local hit = workspace:Raycast(anchor, dir, params)
+			local hit = solidHit(anchor, dir)
 			if hit then
 				frac = math.clamp((hit.Distance - k.padding) / len, math.min(k.minDistance / len, 1), 1)
 			end
@@ -1676,7 +1868,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local result = if len > 0.05 then anchor + dir * collideFrac else pos
 		-- Keep above the ground right under the camera.
 		-- Cast from well above so it still finds the ground when the shot dipped into it.
-		local down = workspace:Raycast(result + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		local down = groundBelow(result)
 		if down and result.Y < down.Position.Y + clearance and down.Position.Y < result.Y + 8 then
 			result = Vector3.new(result.X, down.Position.Y + clearance, result.Z)
 		end
@@ -1861,10 +2053,13 @@ function Cinematic.new(scene: Types.Scene): Cine
 				kick(fovPunch, P.press)
 				kick(dolly, K.press)
 			elseif name == "lunge" then
-				-- Cut to an angle that shows it bolting to that side.
-				-- Only angles from behind the rope, so the side it bolts to is
-				-- the side of the screen the prompt is on.
-				setShot(if activeName == "tugShoulder" then "tugWide" else "tugShoulder", 0, tonumber(d.dir) or currentSide)
+				-- Behind the rope (tugShoulder), so the side it bolts to is the
+				-- side of the screen the prompt is on (tugWide is side-on and
+				-- tugFace mirrored). Already there: hold it, no hard cut each lunge.
+				if activeName ~= "tugShoulder" then
+					setShot("tugShoulder", 0, tonumber(d.dir) or currentSide)
+				end
+				lungeHold = (tonumber(d.window) or 0.8) + 0.6
 				addTrauma(T.miss)
 				kick(fovPunch, P.miss)
 				dutchKick(D.miss)
@@ -1935,6 +2130,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		finaleReal = if phase == "finale" then finaleReal + dt else 0
 		sinceFinalPress += dt
 		sinceCut += dt
+		lungeHold -= dt
 
 		-- Never leave slow motion running into the mash window.
 		if phase == "finale" and not finalPressed and finaleReal >= Config.FINALE_LEAD_IN - TUNING.mashGuard and requestedScale < 1 then
@@ -1957,7 +2153,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			elseif activeT > hold then
 				nextChaseShot(TUNING.blends.chaseSwitch)
 			end
-		elseif phase == "tug" and activeRT > TUG_HOLD then
+		elseif phase == "tug" and activeRT > TUG_HOLD and lungeHold <= 0 then
 			tugIndex += 1
 			setShot(pick(TUG, tugIndex), TUNING.blends.struggleSwitch)
 		elseif phase == "fail" and activeName == "failWatch" and activeT > TUNING.failImpactFallback then
@@ -2030,12 +2226,52 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local pos = b.cf.Position + b.cf.LookVector * dolly.value
 		local wanted = pos
 		local low = active ~= nil and active.low == true
-		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
-		if low then
-			hideScenery(pos, b.focus, fov, c.aspect)
-		else
-			showScenery()
+		-- A small animal in Terrain grass (which can't be hidden) is lost in
+		-- the blades from a shallow angle: after the intro, look down on it
+		-- from at least grassPitch (less for bigger animals, none from 3 studs).
+		local gp = TUNING.collision.grassPitch
+		if curPhase ~= "intro" and c.lowClear >= TUNING.collision.grassClearance and c.H < gp[3] then
+			local k = clamp01((gp[3] - c.H) / (gp[3] - gp[2]))
+			local flatDist = Vector3.new(pos.X - c.ac.X, 0, pos.Z - c.ac.Z).Magnitude
+			local needY = c.ac.Y + flatDist * math.tan(math.rad(gp[1]) * k)
+			if pos.Y < needY then
+				pos = Vector3.new(pos.X, needY, pos.Z)
+			end
 		end
+		pos = resolveCollision(b.anchor, pos, dt, if low then c.lowClear else TUNING.collision.groundClearance)
+		-- Every shot: nothing small between the camera and the player or the
+		-- animal (whichever the shot frames), hidden while it's in the way.
+		hideScenery(pos, b.focus, fov, c.aspect)
+		if (b.anchor - b.focus).Magnitude > 1 then
+			hideScenery(pos, b.anchor, fov, c.aspect)
+		end
+		-- And the animal itself, whatever the shot centres on (grass clumps
+		-- and flowers in front of a duck in the tug).
+		if (c.ac - b.focus).Magnitude > 1 and (c.ac - b.anchor).Magnitude > 1 then
+			hideScenery(pos, c.ac, fov, c.aspect)
+		end
+		-- The bodies and the faces: a log across the animal's head counts too.
+		-- Several points on the animal (its back, both ends) and along the
+		-- rope, not only the middle: a big leafy plant can cover a rump.
+		local along = c.aLook * (math.max(size.Z, size.X) * 0.38)
+		local targets = {
+			c.p,
+			c.ac,
+			c.aEyes.Position,
+			c.pEyes.Position,
+			c.ac + UP * (c.H * 0.4),
+			c.ac + along,
+			c.ac - along,
+		}
+		if curPhase == "tug" or curPhase == "throw" or curPhase == "success" then
+			local hand = c.p + UP * 1.2
+			table.insert(targets, hand:Lerp(c.aEyes.Position, 0.33))
+			table.insert(targets, hand:Lerp(c.aEyes.Position, 0.66))
+		end
+		for _, target in targets do
+			solidHit(pos, target - pos, TUNING.collision.blockSize)
+		end
+		applyHidden()
 		snap = false
 		-- Lifted off the ground (resolveCollision keeps it groundClearance up):
 		-- keep looking at what the shot looked at, not over its head.
@@ -2115,7 +2351,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			return
 		end
 		dead = true
-		showScenery()
+		pcall(showScenery)
 		table.clear(timers)
 		pcall(function()
 			fx:destroy()

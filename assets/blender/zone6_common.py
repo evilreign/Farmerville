@@ -636,6 +636,16 @@ class Animal:
 	SOLE = 0.3  # radius round a foot's ground point that the checks watch
 	EYE = dict(r=0.1, sink=0.35, origin=(0.05, 0, 0), aim=(1, 0.5, 0.2), gaze=(0.8, 0.6, 0.1))  # right eye: marched out of the head
 	LID = dict(open=38, low=-50, close=34, low_close=20, angry=20)  # degrees
+	EYE_SEGS, LID_SEGS, EYE_UV = 12, 8, (3.0, 1.8)  # how fine the balls and lids are, and their texture detail (ball, lid)
+	# Opt-in lid kit (None: the lids above, as they always were). With a dict, LID's open and low only say where
+	# the eye's outline is at rest: the real lids rest out of sight inside the head (the band they used to show
+	# is painted onto the eyeball, so the eye looks as before), come down over cover of the eye's height and up
+	# by rise, in their own colour with a dark lash line. Keys (defaults in LID_KIT_DEFAULTS): seg (segments
+	# along the edge), cover, rise, angry (degrees), margin (degrees past the head),
+	# crease (a darker fold on each lid, which lies on the rest outline of the eye when shut, times this; 0: none), strip (share of the longest strip that clears the ball),
+	# lift / dim / pivot (lid_colour), lash (degrees), thick (radius of the upper and lower lid, in eye radii).
+	LID_KIT: dict | None = None
+	LID_KIT_DEFAULTS = dict(seg=12, cover=0.6, rise=0.16, angry=14, margin=4, strip=0.9, lift=0.22, dim=0.78, pivot=0.58, crease=1.0, lash=6, thick=(1.13, 1.08))
 	NECK = dict(at=(0, 0, 0), axis=(0, 1, 0), reach=2.0)  # where the noose sits
 	SNOUT_Y = None  # vertices in front of this (rest pose) must reach the ground in Graze
 	SNOUT_MAX = 0.5  # ... at least this low
@@ -745,13 +755,14 @@ class Animal:
 		def ball(a, b):
 			th, ph = math.radians(3 + 102 * a), TAU * b
 			return c + r * (math.cos(th) * f + math.sin(th) * (math.cos(ph) * s + math.sin(ph) * u))
-		grid(ball, 5, 12, EYE, wrap=True)
-		F.append([12 - 1 - j for j in range(12)])  # the small cap in front
+		n = self.EYE_SEGS
+		grid(ball, 5, n, EYE, wrap=True)
+		F.append([n - 1 - j for j in range(n)])  # the small cap in front
 		A = np.array([V[k] for k in F[-1]])
 		if np.cross(A[1] - A[0], A[2] - A[1]) @ f < 0:
 			F[-1] = F[-1][::-1]
 
-		def lid(edge, back, R, kind, n):
+		def lid(edge, back, R, kind, n, nb=self.LID_SEGS):
 			def pt(a, b):
 				lat = math.radians(-82 + 164 * b)
 				if a == 0:  # the lip turns in to the eyeball
@@ -760,10 +771,59 @@ class Animal:
 					lon, q = edge + (back - edge) * (a * (n + 1) - 1) / n, R
 				lon = math.radians(lon)
 				return c + q * (math.cos(lat) * (math.cos(lon) * f + math.sin(lon) * u) + math.sin(lat) * s)
-			grid(pt, n + 1, 8, kind)
-		lid(self.LID["open"], 165, r * 1.13, LID_UP, 5)
-		lid(self.LID["low"], -165, r * 1.08, LID_LOW, 4)
+			grid(pt, n + 1, nb, kind)
+		if self.LID_KIT is None:
+			lid(self.LID["open"], 165, r * 1.13, LID_UP, 5)
+			lid(self.LID["low"], -165, r * 1.08, LID_LOW, 4)
+			return V, F, K
+		kit = self.kit
+		up, low = kit["thick"]
+		for edge, back, R, kind in ((self.LID["open"], kit["back_up"], r * up, LID_UP), (self.LID["low"], kit["back_low"], r * low, LID_LOW)):
+			# Strips short enough to stay clear of the ball, and seg segments along the edge for a smooth curve.
+			strip = kit["strip"] * 2 * math.degrees(math.acos(r / R))  # share of the longest strip that clears the ball
+			lid(edge, back, R, kind, max(2, math.ceil(abs(back - edge) / strip)), kit["seg"])
 		return V, F, K
+
+	def setup_lid_kit(self):
+		"""With LID_KIT: where the real lids rest out of sight, how far they swing, and how long they are."""
+		if getattr(self, "kit", None) is not None:
+			return
+		kit = dict(self.LID_KIT_DEFAULTS, **self.LID_KIT)
+		face = self.face = dict(self.LID)
+		lat = np.radians(np.linspace(-82, 82, 41))
+
+		def hidden(sign, q):
+			"""First angle from the gaze (up or down) at which the rim at radius q*r lies inside the head on both eyes."""
+			for lon in range(0, 200):
+				a = math.radians(sign * lon)
+				ok = True
+				for e in self.eyes.values():
+					d = np.cos(lat)[:, None] * (math.cos(a) * e["f"] + math.sin(a) * e["u"]) + np.sin(lat)[:, None] * e["s"]
+					ok = ok and bool((self.sdf(e["c"] + q * e["r"] * d) < -0.002).all())
+				if ok:
+					return lon
+			raise AssertionError("the lids can't hide in the head")
+		up = max(hidden(1, 1.005), hidden(1, kit["thick"][0]), hidden(1, kit["thick"][0] + 0.07)) + kit["margin"]
+		low = -(max(hidden(-1, 1.005), hidden(-1, kit["thick"][1]), hidden(-1, kit["thick"][1] + 0.07)) + kit["margin"])
+		top, bot = math.sin(math.radians(face["open"])), math.sin(math.radians(face["low"]))
+		edge = math.degrees(math.asin(top - kit["cover"] * (top - bot)))
+		rim = math.degrees(math.asin(bot + kit["rise"] * (top - bot)))
+		self.LID = dict(open=up, low=low, close=up - edge, low_close=rim - low, angry=kit["angry"])
+		kit["back_up"] = up + self.LID["close"] + 10  # long enough to reach into the head when shut
+		kit["back_low"] = low - self.LID["low_close"] - 10
+		kit["edge"], kit["rim"] = edge, rim
+		self.kit = kit
+		print(f"{self.SPECIES} lids: rest {up} / {low} degrees, squint edge {edge:.0f} (cover {kit['cover']:.0%}), lower rim {rim:.0f}", flush=True)
+
+	def lid_colour(self, near, far):
+		"""The lid's own colour from the skin round the eye (near: right round it, far: the face beyond). On all
+		but a pale face it is lighter than the skin it rests on, in the face's hue; on a pale face a little darker."""
+		k, w = self.kit, np.array([0.3, 0.59, 0.11])
+		lum = float(near @ w)
+		if lum >= k["pivot"]:
+			return near * k["dim"]
+		want = min(0.62, lum + k["lift"])
+		return np.clip(far * want / max(float(far @ w), 0.02), 0, 1)
 
 	def build_mesh(self):
 		verts, quads = surface_nets(self.sdf, self.LO, self.HI, self.h)
@@ -814,7 +874,7 @@ class Animal:
 		uv = me.uv_layers.active.data
 		for poly in me.polygons:
 			k = self.kind[poly.vertices[0]]
-			s = 3.0 if k == EYE else 1.8 if k != BODY else self.uv_scale(np.array(poly.center[:]))
+			s = self.EYE_UV[0] if k == EYE else self.EYE_UV[1] if k != BODY else self.uv_scale(np.array(poly.center[:]))
 			if s != 1:
 				for li in poly.loop_indices:
 					uv[li].uv = uv[li].uv * s
@@ -888,8 +948,11 @@ class Animal:
 			q = p[lid] - e["c"]
 			lon = np.degrees(np.arctan2(q @ u, q @ f))
 			edge = np.where(k[lid] == LID_UP, lon - self.LID["open"], self.LID["low"] - lon)
-			lc = col[lid] * L["lid"]
-			col[lid] = mix(lc, lc * 0.35, smoothstep(13, 5, edge))
+			if self.LID_KIT is not None:
+				col[lid] = self.paint_kit_lid(col, p, k, e, lid, edge, L)
+			else:
+				lc = col[lid] * L["lid"]
+				col[lid] = mix(lc, lc * 0.35, smoothstep(13, 5, edge))
 			m = (k == EYE) & (sd == e["sx"])
 			q = p[m] - e["c"]
 			q /= _len(q)[:, None]
@@ -903,9 +966,46 @@ class Animal:
 			glint = np.degrees(np.arccos(np.clip(q @ hl, -1, 1)))
 			c = mix(c, rgb(253, 251, 247), smoothstep(14, 9, glint))
 			col[m] = c
+			if self.LID_KIT is not None:
+				self.paint_kit_ball(col, p, k, m, e, L)
 		img = np.zeros((*M.shape, 3))
 		img[M] = np.clip(col, 0, 1)
 		return dilate(img, M)
+
+	def paint_kit_lid(self, col, p, k, e, lid, edge, L):
+		"""LID_KIT: the real lids in one colour of their own, a soft fold, and a dark lash line on the free edge."""
+		kit = self.kit
+		d = _len(p - e["c"]) / e["r"]
+		ring = lambda a, b: (k == BODY) & (d > a) & (d < b)
+		med = lambda m: np.median(col[m], 0) if m.sum() > 8 else np.median(col[k == BODY], 0)
+		lc = np.asarray(L["lid_rgb"], float) if "lid_rgb" in L else self.lid_colour(med(ring(1.3, 2.2)), med(ring(2.2, 3.6)))
+		edge = np.where(edge < -40, edge + 360, edge)  # the long upper lid wraps round behind the eye
+		c = np.tile(lc, (len(edge), 1)) * (1 - 0.1 * smoothstep(12, 70, edge))[:, None]
+		if kit["crease"]:  # a fold that lies on the eye's outline at rest when the lids are shut
+			at = kit["crease"] * np.where(k[lid] == LID_UP, self.face["open"] - kit["edge"], kit["rim"] - self.face["low"])
+			c = mix(c, c * 0.7, smoothstep(6, 2, np.abs(edge - at)))
+		c = mix(c, np.minimum(c * 1.12 + 0.03, 1), smoothstep(kit["lash"], kit["lash"] + 2, edge) * smoothstep(kit["lash"] + 7, kit["lash"] + 3, edge))
+		return mix(c, rgb(22, 16, 18), 0.92 * smoothstep(kit["lash"], kit["lash"] * 0.45, edge))
+
+	def paint_kit_ball(self, col, p, k, m, e, L):
+		"""LID_KIT: the band of lid the eye used to show at rest, painted onto the ball, so the eye looks as before."""
+		f, u, s, c = e["f"], e["u"], e["s"], e["c"]
+		q = p[m] - c
+		n = q / _len(q)[:, None]
+		lon = np.degrees(np.arctan2(n @ u, n @ f))
+		lat = np.degrees(np.arcsin(np.clip(n @ s, -1, 1)))
+		for edge, R, side in ((lon - self.face["open"], 1.13, 1), (self.face["low"] - lon, 1.08, -1)):
+			band = (edge > 0) & (np.abs(lat) < 82) & (np.sign(lon) == side)
+			if not band.any():
+				continue
+			# The skin's colour at the nearest texel (paint() isn't point by point for every species).
+			P = c + n[band] * e["r"] * R
+			near = np.nonzero((k == BODY) & (_len(p - c) < e["r"] * 2.6))[0]
+			j = np.concatenate([np.argmin(_len(P[i:i + 256, None] - p[near][None]), 1) for i in range(0, len(P), 256)])
+			lc = col[near[j]] * L["lid"]
+			sub = col[m]
+			sub[band] = mix(lc, lc * 0.35, smoothstep(13, 5, edge[band]))
+			col[m] = sub
 
 	def make_texture(self, raster, variant, folder):
 		img = self.paint_all(raster, variant)
@@ -1157,6 +1257,8 @@ class Animal:
 	def build(self, variants, tex_dir, res=None):
 		res = res or self.TEX_RES
 		clear_scene()
+		if self.LID_KIT is not None:
+			self.setup_lid_kit()
 		self.ob = self.build_mesh()
 		self.unwrap(self.ob)
 		raster = self.rasterize(self.ob, res)

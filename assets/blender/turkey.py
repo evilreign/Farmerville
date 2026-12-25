@@ -78,7 +78,7 @@ class Turkey(bc.Bird):
 	SPECIES = "Turkey"
 	VARIANTS = ["Bronze", "White", "Black", "Slate"]
 	VOXEL = 0.019
-	TARGET_TRIS = 3200
+	TARGET_TRIS = 3000  # leaves room for the eye sockets (spec: at most 4,500)
 	LO = (-1.25, -1.15, -0.03)
 	HI = (1.25, 1.15, 2.88)
 	CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 30, "Flee": 12, "Struggle": 24, "Exhausted": 72}
@@ -90,6 +90,10 @@ class Turkey(bc.Bird):
 	BEAK_TIP = (0, 1.0, 2.54)
 	EYE_R = 0.0364  # painted eye incl. its coloured ring (the lids cover this)
 	SQUINT_VARIANTS = ("White", "Black")
+
+	def lid_base(self, variant):
+		# Red on red reads as no eye at all: a turkey-blue lid stands out against the red face and the dark eye.
+		return rgb(96, 124, 182)
 	PREVIEW_K = 1.55
 	ACTION_VARIANT = "Bronze"
 	A = dict(bc.Bird.A)

@@ -171,8 +171,14 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 	def eye_look(self, variant):
 		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(16, 14, 18), shape="round", size=0.72)
 
+	# The lids slide out over the eye only in Squint, so they wear a warm colour that stands out
+	# against the coloured ring round the eye and the dark eye (the ring colour itself hid them).
+	LID_COLORS = {"Toco": rgb(255, 172, 62), "Rainbow": rgb(255, 216, 70), "Emerald": rgb(176, 230, 122), "Crimson": rgb(255, 210, 80)}
+	LID_EDGE = 0.22  # a dark lash line along the free edge
+	LID_REST = (6.0, 0.0)  # tucked further back than the kit's (32, 12), so no lid edge shows above the eye at rest
+
 	def lid_color(self, variant):
-		return self.COATS[variant]["ring"]
+		return self.LID_COLORS[variant]
 
 	def coat(self, parts, P, N, variant):
 		c = self.COATS[variant]

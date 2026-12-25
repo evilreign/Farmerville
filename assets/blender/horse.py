@@ -459,10 +459,17 @@ EYE_AB = (0.036, 0.026)
 
 # Eyelids (equine_lids.py), design units / degrees
 LID_PARAMS = dict(
-	cover_range=(0.2, 0.6),
-	La=0.042, hinge=-15.0, up_cover=0.3, up_tilt=18.0, up_span=60.0, nt=10, nr_up=2, smooth=4, lid_shade=0.88, tuck=0.004,
-	low_cover=0.08, low_span=60.0, eye_ab=EYE_AB, eye_e=1.15,
-	up_pivot=0.01, low_pivot=0.008, gap=0.003, hide=0.0025, fold=0.003, proxy_up=0.036, proxy_low=0.034)
+	cover_range=(0.5, 0.8),
+	La=0.042, hinge=-8.0, up_cover=0.5, up_tilt=10.0, up_span=48.0, nt=10, nr_up=3, smooth=4, lid_shade=1.0, tuck=0.004, hug_end=True, edge_tuck_up=0.01, dome_up=0.35,
+	lash_w_up=0.42, lash_w_low=0.22,
+	low_cover=0.15, low_span=60.0, eye_ab=EYE_AB, eye_e=1.15,
+	up_pivot=0.01, up_pivot_in=0.025, low_pivot=0.008, gap=0.003, hide=0.0025, hide_up=0.006, fold=0.003, proxy_up=0.036, proxy_low=0.034)
+
+
+# Lid colour: blended toward a coat tone lighter than the eye (a warm light
+# grey on the black coat), so the shut lid reads as a lid, not a dark cap.
+LID_TONE = {"Bay": (196, 124, 74), "Chestnut": (228, 146, 80), "Black": (150, 146, 158), "Grey": (214, 216, 224)}
+LID_TONE_MIX = 0.85
 
 
 def eyeball_centres(sdf):
@@ -1926,7 +1933,7 @@ def build_scene():
 	tex_paths = {}
 	for v, spec in VARIANTS.items():
 		img = painter.paint(spec)
-		img = LIDS.paint_lashes(img, C(v_lash(spec)))
+		img = LIDS.paint_lashes(img, C(v_lash(spec)), C(LID_TONE[v]), LID_TONE_MIX)
 		img = dilate(img, painter.M)
 		pth = os.path.join(OUT_TEX, f"{SPECIES}_{v}.png")
 		save_png(img, pth, f"{SPECIES}_{v}")

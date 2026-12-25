@@ -48,7 +48,7 @@ class Vulture(bc.Bird):
 	SPECIES = "Vulture"
 	VARIANTS = ["Brown", "White", "Black", "Red"]
 	VOXEL = 0.022
-	TARGET_TRIS = 3300
+	TARGET_TRIS = 3050  # leaves room for the eye sockets (spec: at most 4,500)
 	LO = (-1.1, -1.95, -0.03)
 	HI = (1.1, 1.75, 3.45)
 	CLIPS = {"Idle": 72, "Walk": 28, "Run": 14, "Graze": 96, "Startle": 30, "Flee": 12, "Struggle": 24, "Exhausted": 72}

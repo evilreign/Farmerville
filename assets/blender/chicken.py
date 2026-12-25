@@ -66,7 +66,7 @@ class Chicken(bc.Bird):
 	RUN = dict(duty=0.40, exc=0.63, lift=0.17, curl=70)
 	FLEE = dict(duty=0.34, exc=0.78, lift=0.2, curl=80)
 	SIZE = ((0.5, 1.0), (1.15, 1.6), (1.72, 1.9))
-	TRIS = (1200, 3200)
+	TRIS = (1200, 4000)  # spec: up to 4,500; the eye sockets add some round the eyes
 	BEAK_TIP = (0, 0.66, 1.53)
 	HEADC = (0, 0.42, 1.585)
 	EYE_R = 0.0416  # painted eye incl. its coloured ring (the lids cover this)

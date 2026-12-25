@@ -129,6 +129,10 @@ others; nothing that is already in has to be imported again. They give no items 
 `assets/Animals/Cubs/` holds a young jaguar and tiger, saved for later. They are not in the game, so
 do not import them. `big_cat_cub.py` made them.
 
+The jaguar and the tiger share their bones (`jungle_cats.py`); the jaguar has its own, lower and heavier gaits. Their legs have one bone more than the
+other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
+hind foot. Import both files again if you had the old ones: the bones changed.
+
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
 and the noose sits on the raised neck. The gorilla's arms are the `LegF*` bones.
@@ -160,6 +164,10 @@ the others; nothing that is already in has to be imported again. They give no it
 The lioness has her own body without a mane, and shares the lion's rig, clips, speeds and stats, like
 `Cow_Bull` and `Pig_Hog`. Her noose is her own (`Animals.VARIANT_NECKS`). The giraffe has two extra
 neck bones, `Neck2` and `Neck3`.
+
+The lion, the lioness and the cheetah have one bone more in each leg (`cat_legs.py`): `LegF*_Shoulder`, the
+shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright hind foot. Import their files again if
+you had older ones: the bones changed.
 
 ### See them move
 
@@ -381,7 +389,7 @@ python assets/blender/hippo.py --preview
 python assets/blender/split_lid_channels.py               # Squint keys only the lids
 python assets/blender/name_animal_roots.py                # name each file's root after the file
 # Zone 6: komodo_dragon, anaconda, gorilla, jaguar, tiger. They share zone6_common.py (the cats also
-# big_cat.py), name their own roots, and take --draft for a quick look without exporting.
+# jungle_cats.py; big_cat.py is the older rig under the lion and the cheetah), name their own roots, and take --draft for a quick look without exporting.
 /tmp/bvenv/bin/python assets/blender/tiger.py --preview
 # Zone 8: meerkat, zebra, gazelle, hyena, king_cobra. The same pipeline and options (zone8_common.py).
 /tmp/bvenv/bin/python assets/blender/hyena.py --preview

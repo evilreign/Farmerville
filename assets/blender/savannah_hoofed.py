@@ -558,6 +558,12 @@ class Hoofed(Zone8Animal):
 		return mix(col, hoof * (0.85 + 0.2 * smoothstep(0, h, z))[:, None], leg * smoothstep(h + 0.008, h - 0.006, z))
 
 	# -- legs --
+	standing = False  # posing a clip in which it stands still
+
+	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
+		return super().pose(clip, f)
+
 	def plant(self, leg, dy=0.0, phi=0.0, S=None):
 		"""Ankle and pitch with the toe on the ground dy (studs) from its rest spot and the heel lifted by phi
 		degrees; lifted further when the shoulder S is too far away."""
@@ -568,11 +574,12 @@ class Hoofed(Zone8Animal):
 			q = rot2((a0.y, a0.z), -a)
 			return toe + Vector((0, q[0], q[1]))
 		a = math.radians(phi)
-		if S is not None and (F(a) - S).length > self.reach(leg):
+		slack = self.SHIFT_MAX if self.standing else 0  # standing still, the shoulder gives a little before the heel lifts
+		if S is not None and (F(a) - S).length > self.reach(leg) + slack:
 			lo, hi = a, a + math.radians(50)
 			for _ in range(20):
 				mid = (lo + hi) / 2
-				lo, hi = (mid, hi) if (F(mid) - S).length > self.reach(leg) else (lo, mid)
+				lo, hi = (mid, hi) if (F(mid) - S).length > self.reach(leg) + slack else (lo, mid)
 			a = hi
 		return F(a), -a
 
@@ -757,6 +764,10 @@ class Zebra(Hoofed):
 	BUCK = dict(pitch=1.0, hop=0.0, tail=-45, neck=0.8)
 	GRAZE = dict(hips=-3, spine=-2.5, chest=-7, neck=-79, head=60, drop=-0.03, feet={"FL": 0.22, "FR": 0.07})
 	NECK = dict(at=(0, 0.72 * 3, 1.46 * 3), axis=(0, 0.6, 0.8), reach=1.5)
+	# The lid kit in zone6_common. The eye is dark in a dark ring, so the lids are a light grey-brown from the coat
+	# and its stripes (LID_MIX of the way to the stripes), with the kit's dark lash line.
+	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
+	LID_MIX = dict(Plains=0.3, Brown=0.3, Golden=0.45, Dark=0.3)
 
 	def __init__(self, voxel_scale=1.0):
 		self.EYE = dict(r=0.1, sink=0.6, origin=(0.06, *(self.eye_at(0.345, -0.045) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.94, 0.3, 0.06))
@@ -968,7 +979,8 @@ class Zebra(Hoofed):
 
 	def eye_look(self, variant):
 		blue = variant == "Golden"
-		return dict(iris=self.COATS[variant]["iris"], pupil=24 if blue else 30, ring=self.IRIS)
+		C = self.COATS[variant]
+		return dict(iris=C["iris"], pupil=24 if blue else 30, ring=self.IRIS, lid_rgb=mix(C["coat"], C["mark"], self.LID_MIX[variant]))
 
 	# -- clips --
 	def gallop(self, clip, t, s, c, put):
@@ -1047,6 +1059,14 @@ class Gazelle(Hoofed):
 	TIRED = dict(neck=-72, head=36)
 	KICK = dict(y=0.62, z=0.4)
 	BUCK = dict(pitch=0.95, hop=0.16, tail=60, neck=0.9)
+	# The lid kit in zone6_common. Round the dark eye is a dark rim, so the lids are pale, from the pale ring and the coat.
+	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
+
+	def eye_look(self, variant):
+		C = self.COATS[variant]
+		lid = mix(C["pale"], C["neck"], 0.35) if variant != "Dark" else mix(C["pale"], rgb(255, 255, 255), 0.3)
+		return dict(super().eye_look(variant), lid_rgb=lid)
+
 
 	def __init__(self, voxel_scale=1.0):
 		self.EYE = dict(r=0.076, sink=0.6, origin=(0.05, *(self.eye_at(0.31, -0.065) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.93, 0.34, 0.08))

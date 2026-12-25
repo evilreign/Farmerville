@@ -111,7 +111,7 @@ ONESHOT = {"Startle", "Squint"}  # not looped (Startle: frame 0 and the last fra
 BODY_CLIPS = {c: n for c, n in CLIPS.items() if c != "Squint"}
 # Eyelids (see sheep_goat_pig_lids.py): painted-eye ellipsoid radii and tuning.
 EYE_RADII = (0.06, 0.075, 0.08)
-LID_CFG = dict(depth=0.16)
+LID_CFG = dict(depth=0.16, cover=0.64)
 LIDS = None  # LidSet of the current build
 LID_RASTER = None
 
@@ -1264,6 +1264,8 @@ class Animator:
 	def shoulder(self, P, leg):
 		return self.rig.frame0(P, leg["up"]).translation
 
+	standing = False  # posing a clip in which it stands still
+
 	def stance(self, P, leg, key, g):
 		"""Planted hoof with its centre at ground y = g. Returns (F, theta, shift)."""
 		S = self.shoulder(P, leg)
@@ -1272,6 +1274,9 @@ class Animator:
 		s2 = Vector((S.y, S.z))
 		if (F0 - s2).length <= lim:
 			return F0, 0.0, Vector((0, 0))
+		if self.standing and (F0 - s2).length <= lim + SHIFT_MAX:
+			# Standing still, the shoulder gives a little instead: the hoof must not tip up with every breath.
+			return F0, 0.0, (F0 - s2).normalized() * ((F0 - s2).length - lim)
 		ahead = g > S.y
 		piv = Vector((g + (HEEL if ahead else TOE), 0.0))
 		sign = 1.0 if ahead else -1.0
@@ -1353,6 +1358,7 @@ class Animator:
 		P[ho] = M2 @ Bh
 
 	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
 		n = CLIPS[clip]
 		t = min(max(f, 0), n) / n if clip in ONESHOT else (f % n) / n
 		basis = self.body_basis(clip, t)

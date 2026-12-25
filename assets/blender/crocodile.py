@@ -59,6 +59,10 @@ class Crocodile(BabyCrocodile):
 		"Albino": dict(iris=(214, 116, 130), white=(170, 84, 98), pupil=(110, 24, 44), iris_r=0.95, pupil_r=0.5, shape="slit"),
 	}
 	LID = {"Green": (74, 72, 44), "Swamp": (48, 48, 38), "Sand": (128, 104, 72), "Albino": (222, 204, 182)}
+	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted
+	LID_TOP = {"Green": (176, 170, 110), "Swamp": (152, 150, 118), "Sand": (214, 190, 148), "Albino": (236, 182, 176)}  # the upper lid where it is under the skin at rest: lighter, it shows as the lid comes down
+	LID_MESH = {"up": (13, (0.23, 0.5, 0.95)), "low": (10, (0.33, 0.66, 1.0))}  # smooth lids: 336 triangles (was 360)
+	LID_LIP_K = False  # no dark streaks across the lids
 	COLOURS = dict(
 		Green=dict(base=(84, 82, 50), light=(112, 106, 68), dark=(38, 39, 26), belly=(192, 174, 124), scute=(56, 56, 36), claw=(36, 33, 26)),
 		Swamp=dict(base=(58, 57, 45), light=(80, 77, 60), dark=(26, 26, 22), belly=(140, 130, 100), scute=(38, 38, 30), claw=(24, 23, 20)),

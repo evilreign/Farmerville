@@ -1,12 +1,7 @@
-"""The jaguar and the tiger: one big-cat rig and set of clips, two bodies and coats.
+"""The first big-cat rig and clips, kept because lion.py and cheetah.py build on it (BigCat, torso_w, TAIL_S).
 
-Run jaguar.py or tiger.py (options in zone6_common.py). Lengths below are in design units, the jaguar's
-studs; the tiger is the same skeleton times K with its own proportions (cheek ruff, longer tail, smaller head).
-Their young versions, not in the game yet, are in assets/Animals/Cubs, made by big_cat_cub.py.
-
-Clips (24 fps): Idle 72, Walk 24 (a prowl: head low, shoulders rolling), Run 13 (bound), Graze 96 (crouched,
-sniffing and lapping at the ground), Startle 33 (crouch, arched hop with a hiss, wary landing), Flee 11
-(flat-out bound), Struggle 24 (rearing and swatting), Exhausted 72 (panting), Squint 48.
+The jaguar and the tiger used to be made here: they are now in jungle_cats.py, drawn and animated again from
+scratch. Their young versions, not in the game, are in assets/Animals/Cubs, made by big_cat_cub.py.
 """
 
 from __future__ import annotations
@@ -516,41 +511,3 @@ class BigCat(Z.Animal):
 			side = 1 if leg["ground"].x > 0 else -1
 			return self.air_follow(P, leg, dy=(0.1 + 0.62 * w) * k, dz=(0.5 + 0.55 * w) * k, dx=-side * 0.12 * w * k, pitch=-30 + 60 * w, blend=0.05 * k)
 		return None
-
-
-COMMON = dict(nose=rgb(168, 96, 90), mouth=rgb(74, 48, 46), liner=rgb(44, 32, 32), inner=rgb(226, 196, 170), pale=rgb(244, 234, 216), iris=rgb(206, 150, 54))
-
-
-class Jaguar(BigCat):
-	SPECIES = "Jaguar"
-	K = 1.06
-	HEAD_K = 0.99
-	VARIANTS = ["Golden", "Black", "White", "Red"]
-	SIZE = ((1.3, 2.0), (7.4, 9.0), (3.0, 3.7))
-	COATS = {
-		"Golden": dict(COMMON, coat=rgb(214, 160, 88), back=rgb(194, 132, 62), rosette=rgb(176, 112, 52), mark=rgb(42, 32, 30), ear=rgb(62, 46, 44), paw=rgb(248, 214, 150)),
-		"Black": dict(COMMON, coat=rgb(62, 58, 74), back=rgb(74, 70, 90), rosette=rgb(50, 46, 62), mark=rgb(32, 29, 40), pale=rgb(80, 74, 92), ear=rgb(44, 40, 52),
-			paw=rgb(54, 50, 64), nose=rgb(96, 78, 90), mouth=rgb(24, 20, 28), liner=rgb(26, 23, 32), inner=rgb(116, 92, 106), iris=rgb(250, 206, 60)),
-		"White": dict(COMMON, coat=rgb(242, 240, 238), back=rgb(228, 228, 234), rosette=rgb(204, 206, 218), mark=rgb(104, 106, 124), pale=rgb(255, 253, 250), ear=rgb(112, 114, 132),
-			paw=rgb(252, 250, 248), nose=rgb(232, 156, 156), inner=rgb(246, 206, 204), iris=rgb(94, 176, 226)),
-		"Red": dict(COMMON, coat=rgb(176, 98, 60), back=rgb(152, 76, 46), rosette=rgb(126, 60, 40), mark=rgb(52, 28, 28), pale=rgb(250, 222, 192), ear=rgb(74, 40, 38),
-			paw=rgb(228, 150, 104), iris=rgb(166, 196, 70)),
-	}
-
-
-class Tiger(BigCat):
-	SPECIES = "Tiger"
-	VARIANTS = ["Orange", "White", "Golden", "Black"]
-	K = 1.28
-	TIGER = True
-	TRIS = 5100
-	SIZE = ((1.6, 2.4), (9.4, 11.2), (3.6, 4.5))
-	COATS = {
-		"Orange": dict(COMMON, coat=rgb(220, 132, 58), back=rgb(200, 104, 40), mark=rgb(34, 27, 28), ear=rgb(50, 38, 40), paw=rgb(252, 224, 188), nose=rgb(196, 112, 102)),
-		"White": dict(COMMON, coat=rgb(246, 244, 242), back=rgb(234, 234, 238), mark=rgb(74, 68, 78), pale=rgb(255, 254, 252), ear=rgb(80, 74, 84), paw=rgb(253, 252, 250),
-			nose=rgb(236, 156, 156), inner=rgb(248, 210, 206), iris=rgb(96, 180, 230)),
-		"Golden": dict(COMMON, coat=rgb(232, 188, 122), back=rgb(218, 162, 90), mark=rgb(190, 106, 56), pale=rgb(255, 247, 230), ear=rgb(196, 118, 68), paw=rgb(255, 242, 216),
-			nose=rgb(232, 150, 136), iris=rgb(120, 180, 130)),
-		"Black": dict(COMMON, coat=rgb(66, 62, 74), back=rgb(50, 47, 58), mark=rgb(236, 138, 62), marks=0.9, pale=rgb(96, 90, 102), ear=rgb(40, 37, 46), paw=rgb(58, 54, 66),
-			nose=rgb(104, 82, 90), mouth=rgb(24, 20, 26), liner=rgb(24, 21, 28), inner=rgb(120, 94, 104), iris=rgb(250, 190, 60)),
-	}

@@ -54,7 +54,7 @@ Clips (24 fps, first frame == last frame, in place):
   Standoff clip:
     Squint    frames 0..48 (2 s, NOT looped)  lid bones only: the lids come out
               from under the skin and ease slowly into a hard squint (upper lids
-              over ~64 % of the eye height, tilted inner corner down = angry
+              over ~49 % of the eye height, stopping on the bar pupil so a slit of it shows; lower lids rise ~20 %; tilted inner corner down = angry
               brow; lower lids rise a little) by frame 30, then hold perfectly
               still to frame 48 (the game freezes on the last frame).
 Legs are solved with 2-bone IK every frame so planted hooves do not slide.
@@ -109,7 +109,7 @@ ONESHOT = {"Startle", "Squint"}  # not looped (Startle: frame 0 and the last fra
 BODY_CLIPS = {c: n for c, n in CLIPS.items() if c != "Squint"}
 # Eyelids (see sheep_goat_pig_lids.py): painted-eye radii (the dark ring around the iris) and tuning.
 EYE_RADII = (0.045, 0.06, 0.058)
-LID_CFG = dict(depth=0.12)
+LID_CFG = dict(depth=0.12, cover=0.49, low_rise=0.2)  # the goat's bar pupil sits mid-eye: the upper lid stops on it, a slit of it shows
 LIDS = None  # LidSet of the current build
 PREVIEW_VARIANTS = ("White", "Black")  # light / dark variant for the squint preview
 PREVIEW_CAM = (0.6, 1.25, 0.2)  # camera offset from the eyes' midpoint (3/4 front)
@@ -1231,6 +1231,8 @@ class Animator:
 	def shoulder(self, P, leg):
 		return self.rig.frame0(P, leg["up"]).translation
 
+	standing = False  # posing a clip in which it stands still
+
 	def stance(self, P, leg, key, g):
 		"""Planted hoof with its centre at ground y = g. Returns (F, theta, shift)."""
 		S = self.shoulder(P, leg)
@@ -1239,6 +1241,9 @@ class Animator:
 		s2 = Vector((S.y, S.z))
 		if (F0 - s2).length <= lim:
 			return F0, 0.0, Vector((0, 0))
+		if self.standing and (F0 - s2).length <= lim + SHIFT_MAX:
+			# Standing still, the shoulder gives a little instead: the hoof must not tip up with every breath.
+			return F0, 0.0, (F0 - s2).normalized() * ((F0 - s2).length - lim)
 		ahead = g > S.y
 		piv = Vector((g + (HEEL if ahead else TOE), 0.0))
 		sign = 1.0 if ahead else -1.0
@@ -1320,6 +1325,7 @@ class Animator:
 		P[ho] = M2 @ Bh
 
 	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
 		n = CLIPS[clip]
 		t = min(max(f, 0), n) / n if clip in ONESHOT else (f % n) / n
 		basis = self.body_basis(clip, t)

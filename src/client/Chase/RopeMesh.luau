@@ -32,6 +32,7 @@ local LOOP_TAIL = Vector3.new(0.29, 0, -1.26) / LOOP_RADIUS
 -- pieces instead (a scaled mesh would thicken the rope with it), so a giant's
 -- noose is as big as its neck but the same rope as the line.
 local LOOP_MAX_SCALE = 1.6
+RopeMesh.LOOP_MAX_RADIUS = LOOP_RADIUS * LOOP_MAX_SCALE
 
 local function template(name: string): MeshPart?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -243,6 +244,7 @@ export type Loop = {
 	place: (self: Loop, centre: Vector3, normal: Vector3, toward: Vector3, radius: number) -> Vector3,
 	setVisible: (self: Loop, on: boolean) -> (),
 	setThickness: (self: Loop, d: number) -> (),
+	setRingOnly: (self: Loop, on: boolean) -> (),
 	destroy: (self: Loop) -> (),
 }
 
@@ -277,6 +279,11 @@ function RopeMesh.loop(parent: Instance): Loop
 		end
 	end
 	local big = false -- drawn as a rope ring (past LOOP_MAX_SCALE)
+	local ringOnly = false
+	-- Always a rope ring (a noose that will outgrow the mesh), never a swap.
+	function self:setRingOnly(on: boolean)
+		ringOnly = on
+	end
 
 	-- The ring lies in the plane facing `normal`; its honda and tail point at
 	-- `toward` (where the line goes). Returns the tail tip.
@@ -292,7 +299,7 @@ function RopeMesh.loop(parent: Instance): Loop
 		local frame = CFrame.lookAt(centre, centre + fwd, n)
 		local k = radius / LOOP_RADIUS
 		local m = mesh
-		big = k > LOOP_MAX_SCALE
+		big = ringOnly or k > LOOP_MAX_SCALE
 		if m and big then
 			m.Transparency = 1
 			if not ring then
@@ -315,13 +322,13 @@ function RopeMesh.loop(parent: Instance): Loop
 			return (frame :: CFrame) * (LOOP_TAIL * radius)
 		end
 		local r = ring :: Rope
-		r:setPath(RopeMesh.circle(centre, n, radius, 16))
+		r:setPath(RopeMesh.circle(centre, n, radius, math.clamp(math.floor(radius * 8), 16, 64)))
 		return centre + fwd * radius
 	end
 
 	function self:setVisible(on: boolean)
 		visible = on
-		local useRing = big or mesh == nil
+		local useRing = big or ringOnly or mesh == nil
 		if mesh then
 			mesh.Transparency = if on and not useRing then 0 else 1
 		end
