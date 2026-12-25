@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 5% more up to 120, then 2.2% more |
+| Each level after | 14.5% more than the one before up to level 30 (15, 17, 20, 23, ... 761), then 7.5% more up to 60, 4.5% up to 120 and 2.1% after that |
 | Level limit | 30, plus 30 for each rebirth |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
@@ -43,15 +43,17 @@ the eighth after the second and the ninth from then on:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Rounds | 33 | 45 | 55 | 95 | 121 | 140 | 156 | 169 |
-| With the best boots or lasso | 11 | 15 | 19 | 32 | 41 | 47 | 52 | 57 |
+| Rounds | 49 | 79 | 90 | 146 | 180 | 203 | 219 | 232 |
+| With the best boots or lasso | 17 | 27 | 30 | 49 | 60 | 68 | 73 | 78 |
 
-Each rebirth should take longer than the one before. Simulated hours for a normal player, not
-yet checked by playing:
+Rebirths should get slower as they go. Simulated hours since the one before. The fast player
+trains without breaks, like the test player in Studio, whose first two rebirths the simulation
+was set to. The rest hasn't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Hours since the one before | 2.0 | 2.1 | 2.5 | 3.1 | 4.0 | 4.6 | 5.1 | 5.5 |
+| Fast player | 1.6 | 1.6 | 2.2 | 2.6 | 2.5 | 3.0 | 2.9 | 3.0 |
+| Normal player | 2.1 | 2.8 | 2.4 | 2.8 | 4.1 | 4.7 | 5.2 | 5.5 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back its ticket in about 3 minutes of plain selling in Zone 1, half an hour in Zone 2
@@ -64,15 +66,15 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
-| 0 | 30 | Most of Zone 2. The Llama takes a good player; the Donkey, Emu and Cow are close to impossible |
-| 1 | 60 | The Donkey, the Emu and the Cow. The Horse is hard and the Ostrich brutal |
-| 2 | 90 | All of Zone 3, and the weakest of Zone 4 are hard |
-| 3 | 120 | All of Zone 4 |
-| 4 | 150 | All of Zone 5 |
-| 5 | 180 | All of Zone 6 |
-| 6 | 210 | All of Zone 7 |
-| 7 | 240 | Zone 8 (179 to 240) |
-| 8 | 270 | Zone 9 (223 to 270) |
+| 0 | 30 | Most of Zone 2. The Llama takes a good player; the Donkey and Emu are close to impossible, and the Cow can't be won |
+| 1 | 60 | The Donkey, the Emu, the Cow and the Horse. The Ostrich is hard |
+| 2 | 90 | All of Zone 3, and the Tree Frog and Toucan of Zone 4 |
+| 3 | 120 | All of Zone 4, and the Flamingo and Macaque of Zone 5 |
+| 4 | 150 | All of Zone 5, and the Komodo Dragon of Zone 6 |
+| 5 | 180 | All of Zone 6, and the Iguana of Zone 7 |
+| 6 | 210 | All of Zone 7, and the Meerkat of Zone 8 |
+| 7 | 240 | All of Zone 8, and the Giraffe of Zone 9 |
+| 8 | 270 | All of Zone 9 |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30.

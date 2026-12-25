@@ -56,7 +56,7 @@ buttons.
 With a player at the level limit of 30 (before a rebirth): zone 1 and most of
 zone 2 are easy to fair, the Donkey (28/38) takes about 9 hauls a second, the
 Emu is brutal (tiny brace windows), the Cow can't be out-hauled, and the
-Horse, Ostrich and Buffalo are refused.
+Horse (62/50), Ostrich and Buffalo are refused.
 
 Only the ratios matter, so there is no maximum on any stat. An animal with
 more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)
