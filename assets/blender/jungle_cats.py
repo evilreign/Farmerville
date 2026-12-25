@@ -36,7 +36,7 @@ from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mix, puls
 # The skeleton from the side, (y, z).
 HIPS, WAIST, RIBS, NECK, HEAD = (-1.35, 2.42), (-0.5, 2.5), (0.4, 2.5), (1.4, 2.45), (2.12, 2.72)
 FORE = dict(x=0.4, blade=(1.2, 2.72), joint=(1.62, 1.95), elbow=(1.17, 1.5), wrist=(1.3, 0.4), ground=1.52)
-HIND = dict(x=0.37, joint=(-1.42, 2.3), knee=(-1.02, 1.56), hock=(-1.84, 0.98), ball=(-1.6, 0.2), ground=-1.47)
+HIND = dict(x=0.37, joint=(-1.42, 2.3), knee=(-1.1, 1.57), hock=(-1.84, 0.98), ball=(-1.6, 0.2), ground=-1.47)
 TOE, HEEL = 0.27, -0.2  # from the middle of the pad to the points a paw rolls over
 # The trunk: y -> top, bottom, half width.
 TRUNK = np.array([
@@ -71,20 +71,26 @@ def stroke_field(Q, strokes):
 	return out
 
 
-def loop(u, keys):
-	"""Smooth curve through (time, value) keys that repeats every 1. It turns only at the keys, so a foot that is down stays down."""
+def loop(u, keys, soft):
+	"""Smooth curve through (time, value) keys that repeats every 1. It turns only at the keys, and then it is averaged over
+	about `soft` to each side: muscles don't start or stop a joint at once."""
 	n = len(keys)
-	i = max((j for j in range(n) if keys[j][0] <= u), default=n - 1)
 	at = lambda j: (keys[j % n][0] + j // n, keys[j % n][1])
 	rise = lambda j: (at(j + 1)[1] - at(j)[1]) / (at(j + 1)[0] - at(j)[0])
 
 	def tan(j):
 		a, b = rise(j - 1), rise(j)
 		return 0.0 if a * b <= 0 else 3 * a * b / (max(a, b, key=abs) + 2 * min(a, b, key=abs))
-	(x0, y0), (x1, y1) = at(i), at(i + 1)
-	d = x1 - x0
-	v = ((u - x0) % 1.0) / d
-	return (2 * v**3 - 3 * v**2 + 1) * y0 + (v**3 - 2 * v**2 + v) * tan(i) * d + (3 * v**2 - 2 * v**3) * y1 + (v**3 - v**2) * tan(i + 1) * d
+
+	def value(u):
+		i = max((j for j in range(n) if keys[j][0] <= u), default=n - 1)
+		(x0, y0), (x1, y1) = at(i), at(i + 1)
+		d = x1 - x0
+		v = ((u - x0) % 1.0) / d
+		return (2 * v**3 - 3 * v**2 + 1) * y0 + (v**3 - 2 * v**2 + v) * tan(i) * d + (3 * v**2 - 2 * v**3) * y1 + (v**3 - v**2) * tan(i + 1) * d
+	taps = [i / 4 for i in range(-10, 11)]
+	W = [math.exp(-i * i / 2) for i in taps]
+	return sum(w * value((u + i * soft) % 1.0) for w, i in zip(W, taps)) / sum(W)
 
 
 class JungleCat(Z.Animal):
@@ -96,17 +102,20 @@ class JungleCat(Z.Animal):
 	# How a species carries itself: roll and sway of the walk, how far the back folds in the gallop, and how much lower
 	# the head hangs in the walk and the trunk in the gallop.
 	SWAY, FOLD, HEAD_LOW, RUN_LOW = 1.0, 1.0, 0.0, 0.0
+	RISE = (0.1, -0.02)  # how much taller than in its stand it walks, at the hips and the shoulders
 	VOXEL = 0.026
 	TRIS = 5150
 	EYE_SEGS, LID_SEGS, EYE_UV = 20, 16, (3.6, 2.8)  # the chase pushes in until one eye fills a third of the screen
 	MAX_TRIS = 6500
 	TEX_RES = 800
 	CLIPS = {"Idle": 72, "Walk": 34, "Run": 16, "Graze": 96, "Startle": 36, "Flee": 14, "Struggle": 28, "Exhausted": 72}
-	# duty and exc as in zone6_common.py; ahead: share of the sweep in front of the foot's rest spot (hind, fore).
+	# duty and exc as in zone6_common.py. Then, for the (hind, fore) feet: ahead = share of the sweep in front of the foot's
+	# rest spot, lift = how high the swing goes, top = when in the swing that is, off and land = how fast the foot moves back as
+	# it leaves and as it lands (1 = as fast as the ground: exact, but in the gallop that whips the leg).
 	GAITS0 = {
-		"Walk": dict(duty=0.62, exc=2.4, lift=0.19, ahead=(0.56, 0.47), phase={"BL": 0.0, "FL": 0.23, "BR": 0.5, "FR": 0.73}),
-		"Run": dict(duty=0.3, exc=2.6, lift=0.55, ahead=(0.64, 0.46), phase={"BL": 0.0, "BR": 0.1, "FR": 0.42, "FL": 0.53}),
-		"Flee": dict(duty=0.26, exc=2.75, lift=0.62, ahead=(0.65, 0.46), phase={"BL": 0.0, "BR": 0.08, "FR": 0.4, "FL": 0.5}),
+		"Walk": dict(duty=0.6, exc=2.32, ahead=(0.44, 0.4), lift=(0.095, 0.075), top=(0.42, 0.53), off=(0.9, 0.9), land=(0.8, 0.5), phase={"BL": 0.0, "FL": 0.23, "BR": 0.5, "FR": 0.73}),
+		"Run": dict(duty=0.3, exc=2.6, ahead=(0.45, 0.375), lift=(0.34, 0.37), top=(0.42, 0.42), off=(0.35, 0.1), land=(0.2, 0.35), phase={"BL": 0.0, "BR": 0.1, "FR": 0.435, "FL": 0.53}),
+		"Flee": dict(duty=0.26, exc=2.75, ahead=(0.45, 0.38), lift=(0.36, 0.38), top=(0.41, 0.42), off=(0.35, 0.0), land=(0.2, 0.25), phase={"BL": 0.0, "BR": 0.08, "FR": 0.42, "FL": 0.5}),
 	}
 	ACTION = (("Startle", (4, 8, 12, 18, 25), "side"), ("Flee", (0, 3, 6, 8, 11), "side"), ("Struggle", (3, 8, 14, 19, 24), "q"), ("Exhausted", (0, 9, 18, 36, 54), "q"))
 
@@ -672,7 +681,7 @@ class JungleCat(Z.Animal):
 			D = M.to_3x3() @ rig.rest[n + "_Shoulder"].to_3x3().inverted()
 			away = D.inverted() @ (ankle - M.translation)
 			ahead = away.y / k - (FORE["wrist"][0] - FORE["blade"][0])
-			swing = max(-26.0, min(26.0, 13 * ahead))
+			swing = 26 * math.tanh(0.6 * ahead)
 			B = rig.basis(n + "_Shoulder", Rx(swing), Vector((0, 0.05 * ahead, foot["slide"])) * k)
 			basis[n + "_Shoulder"], P[n + "_Shoulder"] = B, M @ B
 			goal, pole = ankle, Vector((0, -1, -0.15))
@@ -719,37 +728,36 @@ class JungleCat(Z.Animal):
 		return basis
 
 	def step(self, clip, t, key):
-		"""A foot in a gait. Everything is a smooth loop over the stride, keyed at touch-down, push-off and in the swing."""
-		g, front = self.GAITS0[clip], key[0] == "F"
-		d, E, lift = g["duty"], g["exc"], g["lift"]
+		"""A foot in a gait. On the ground it moves back exactly as fast as the ground; the swing leaves and lands without a
+		jerk. The turns of the paw and the hock are smooth loops, 0..1 the stance, 1..2 the swing."""
+		g, front, walk = self.GAITS0[clip], key[0] == "F", clip == "Walk"
+		d, E = g["duty"], g["exc"]
+		ahead, lift, top, off, land = (g[k][1 if front else 0] for k in ("ahead", "lift", "top", "off", "land"))
 		u = (t - g["phase"][key]) % 1.0
-		ahead = g["ahead"][1 if front else 0] * E
 		s = (u - d) / (1 - d)
 		if u < d:
-			y = ahead - E * u / d
-		else:  # it leaves and lands moving back
-			v = -min(E * (1 - d) / d, 0.95 * E)
-			y = (2 * s**3 - 3 * s**2 + 1) * (ahead - E) + (s**3 - 2 * s**2 + s) * v + (3 * s**2 - 2 * s**3) * ahead + (s**3 - s**2) * v
-		on = lambda *keys: loop(u, [(q * d if q <= 1 else d + (q - 1) * (1 - d), v) for q, v in keys])  # 0..1 the stance, 1..2 the swing
-		fast = clip != "Walk"
-		x = (0.07 if key[1] == "L" else -0.07) * (1.4 if fast else 1)  # cats step close to the line they walk on
-		if front:
-			slide = on((0, 0.0), (0.5, 0.1), (1, 0.03), (1.5, -0.06))
-			if fast:
-				z = on((0, 0), (1, 0), (1.25, 0.9), (1.45, 1), (1.75, 0.5)) * lift
-				pitch = on((0, 6), (0.2, 0), (0.6, 0), (0.85, -18), (1, -46), (1.3, -100), (1.62, -52), (1.88, 6))
-			else:
-				z = on((0, 0), (1, 0), (1.35, 0.9), (1.55, 1), (1.8, 0.42)) * lift
-				pitch = on((0, 6), (0.2, 0), (0.6, 0), (0.85, -14), (1, -44), (1.3, -76), (1.65, -34), (1.9, 6))
-			return dict(at=(x, y, z), pitch=pitch, slide=slide)
-		if fast:
-			z = on((0, 0), (1, 0), (1.3, 0.9), (1.5, 1), (1.8, 0.35)) * lift
-			pitch = on((0, 5), (0.2, 0), (0.6, 0), (0.85, -20), (1, -52), (1.25, -74), (1.65, -24), (1.9, 6))
-			shank = on((0, 25), (0.35, 12), (0.7, -14), (1, -50), (1.1, -52), (1.5, 18), (1.8, 36))
+			y, z = ahead * E - E * u / d, 0.0
 		else:
-			z = on((0, 0), (1, 0), (1.4, 0.95), (1.6, 1), (1.85, 0.3)) * lift * 0.8
-			pitch = on((0, 5), (0.2, 0), (0.6, 0), (0.85, -16), (1, -46), (1.25, -60), (1.65, -20), (1.9, 6))
-			shank = on((0, 24), (0.3, 13), (0.7, -9), (1, -38), (1.1, -40), (1.5, 18), (1.8, 34))
+			v0, v1 = (-E * (1 - d) / d * k for k in (off, land))
+			y = (ahead - 1) * E + v0 * s + (10 * E - 6 * v0 - 4 * v1) * s**3 + (-15 * E + 8 * v0 + 7 * v1) * s**4 + (6 * E - 3 * v0 - 3 * v1) * s**5
+			z = lift * math.sin(math.pi * (s + (0.5 - top) / (top - top * top) * s * (1 - s))) ** (2 if walk else 1.5)
+		on = lambda *keys: loop(u, [(q * d if q <= 1 else d + (q - 1) * (1 - d), v) for q, v in keys], 0.03 if walk else 0.045)
+		# Cats step close to the line they walk on; in the gallop the hind feet pass outside the fore feet.
+		x = (1 if key[1] == "L" else -1) * (0.07 if walk else 0.11 if front else -0.05)
+		if front:
+			if walk:
+				pitch = on((0, 0), (0.2, 0), (0.65, 0), (1, -38), (1.35, -63), (1.75, -18), (1.95, 0))
+				slide = on((0, 0.0), (0.5, 0.05), (1, -0.005), (1.5, -0.012))
+			else:
+				pitch = on((0, 9), (0.2, 0), (0.6, 0), (1, -47), (1.35, -84), (1.7, -30), (1.9, 3))
+				slide = on((0, 0.0), (0.5, 0.11), (1, 0.0), (1.5, -0.06))
+			return dict(at=(x, y, z), pitch=pitch, slide=slide)
+		if walk:
+			pitch = on((0, 0), (0.2, 0), (0.65, 0), (1, -33), (1.3, -48), (1.75, -9), (1.95, 0))
+			shank = on((0, 21), (0.35, 5), (0.7, -9), (1, -33), (1.15, -41), (1.6, 3), (1.85, 20))
+		else:
+			pitch = on((0, 9), (0.2, 0), (0.6, 0), (1, -44), (1.3, -60), (1.7, -4), (1.9, 4))
+			shank = on((0, 27), (0.35, 12), (0.7, -8), (1, -38), (1.15, -44), (1.6, 12), (1.85, 25))
 		return dict(at=(x, y, z), pitch=pitch, shank=shank)
 
 	# -- clips --
@@ -778,21 +786,35 @@ class JungleCat(Z.Animal):
 			lag = lambda ph, n=1: s(n, -ph) + math.sin(TAU * ph) * (0.5 + 0.5 * c(0))
 			tail(Rz(5 * s(1)), Rz(8 * lag(0.1)), Rz(12 * lag(0.2)), Rz(20 * lag(0.3)) @ Rx(-8 * s(1)))
 		elif clip == "Walk":
-			# The head goes level and low; the hips and the shoulders drop and sway against each other, step by step.
-			w = self.SWAY
-			self.trunk(b, pelvis=0.6 * c(0.1, 2), waist=0.0, chest=0.8 * c(0.3, 2) - 1, head=-3 + 1.2 * c(0.42, 2), head_z=-0.28 - self.HEAD_LOW + 0.025 * c(0.36, 2),
-				at=(0, -0.05 + 0.022 * c(0.32, 2)), x=0.035 * w * s(1, -0.05),
-				yaw=(3.5 * w * s(1, 0.03), -3 * w * s(1, 0.03), -3.5 * w * s(1, 0.0), 2 * w * s(1, 0.02), 1.2 * w * s(1, 0.02)),
-				roll=(3.2 * w * s(1, -0.05), -2.2 * w * s(1, -0.05), -3.4 * w * s(1, -0.28), 1.6 * w * s(1, -0.28), 1.2 * w * s(1, -0.28)))
+			# Tall and loose. The hips and the shoulders each ride up and over the leg that carries them, shift towards it and dip on
+			# the other side, half a step apart; the head stays level and nods a little after the shoulders.
+			w, g = self.SWAY, self.GAITS0[clip]
+			hind, fore = (g["phase"][k] + g["duty"] / 2 for k in ("BL", "FL"))  # when the left leg stands straight
+			up = lambda at: c(at, 2)
+			lift_h, lift_f = self.RISE[0] + 0.024 * up(hind), self.RISE[1] + 0.026 * up(fore)
+			tilt = math.degrees(math.atan2(lift_f - lift_h, NECK[0] - HIPS[0]))
+			xh, xf = -0.05 * w * c(hind), -0.05 * w * c(fore)
+			bend = math.degrees(math.atan2(xh - xf, NECK[0] - HIPS[0]))
+			turn = (-4.0 * w * c(0.0), bend, -3.2 * w * c(g["phase"]["FL"]), 0.3 * bend, 0.0)  # in the world, + left
+			lean = (3.0 * w * c(hind), 0.0, 2.8 * w * c(fore), 0.6 * w * c(fore), 0.4 * w * c(fore + 0.05))  # in the world, + right side down
+			joint = lambda a: [a[0]] + [q - p for p, q in zip(a, a[1:])]
+			self.trunk(b, pelvis=tilt + 0.6 * c(hind + 0.1, 2), waist=tilt, chest=tilt - 0.5, head=-3 + 1.0 * c(fore + 0.1, 2), head_z=-0.08 - self.HEAD_LOW + 0.03 * up(fore + 0.06),
+				at=(0, (lift_h + lift_f) / 2), x=xh, yaw=joint(turn), roll=joint(lean))
 			ears(Rx(3 * c(0.4, 2)))
-			tail(Rz(5 * s(1, 0.35)) @ Rx(2), Rz(7 * s(1, 0.25)), Rz(10 * s(1, 0.14)), Rz(14 * s(1, 0.02)) @ Rx(-4))
+			tail(Rz(6 * c(0.55)) @ Rx(2 + 1.5 * c(0.1, 2)), Rz(7 * c(0.63)), Rz(9 * c(0.73)), Rz(13 * c(0.84)) @ Rx(-4 - 3 * c(0.3, 2)))  # away from the leg that trails
 		elif clip in ("Run", "Flee"):
 			# Hind feet reach in under a tucked pelvis, the back unfolds as they push, the forelegs catch and pull, and all
-			# four gather in the air. A = how hard.
+			# four gather in the air. The hips and the shoulders stay up all the while: it is the back between them that arches
+			# as the cat gathers and flattens as it stretches. A = how hard.
 			A = (1.2 if clip == "Flee" else 1.0) * self.FOLD
-			tuck = c(0.93)  # 1 with the feet gathered, -1 stretched out
-			self.trunk(b, pelvis=A * (3 + 18 * tuck), waist=A * (4 * c(0.12) + 1), chest=A * (-2 - 5.5 * c(0.92)), head=-4 + 2 * c(0.3), head_z=-0.2 - 1.5 * self.RUN_LOW + 0.05 * c(0.06),
-				at=(0, -0.06 - self.RUN_LOW + A * (0.09 * c(0.95) + 0.035 * c(0.38, 2))), yaw=(0, 0, 0, 0, 0), roll=(1.5 * s(1), 0, -1.5 * s(1), 0, 0))
+			tuck = c(0.95)  # 1 with the feet gathered, -1 stretched out
+			hips, neck = 0.05 - self.RUN_LOW + 0.03 * A * c(0.5), -0.03 - self.RUN_LOW + 0.03 * A * c(0.1)  # above the stand
+			pelvis, chest = A * (3 + 12 * tuck), A * (-2 - 7 * c(0.92))
+			up = lambda P, Q, deg: math.sin(math.radians(deg)) * (Q[0] - P[0]) + math.cos(math.radians(deg)) * (Q[1] - P[1])
+			waist = math.degrees(math.asin((NECK[1] + neck - HIPS[1] - hips - up(HIPS, WAIST, pelvis) - up(RIBS, NECK, chest)) / (RIBS[0] - WAIST[0])))
+			middle = HIPS[1] + hips + up(HIPS, WAIST, pelvis) + up(WAIST, RIBS, waist) / 2 - (WAIST[1] + RIBS[1]) / 2
+			self.trunk(b, pelvis=pelvis, waist=waist, chest=chest, head=-4 + 2 * c(0.3), head_z=-0.12 - 1.5 * self.RUN_LOW + 0.03 * c(0.06), at=(0, middle),
+				roll=(1.5 * s(1), 0, -1.5 * s(1), 0, 0))
 			ears(Rx(48 + 5 * s(1)) if clip == "Flee" else Rx(16 + 6 * c(0.4)))
 			jaw(9 + 4 * c(0.6) if clip == "Flee" else 3 + 2 * c(0.6))
 			tail(Rx(-22 * A - 9 * c(0.0)), Rx(-14 - 9 * c(0.12)), Rx(-8 - 10 * c(0.24)), Rx(10 - 13 * c(0.38)))
