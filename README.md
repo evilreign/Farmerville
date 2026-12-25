@@ -57,7 +57,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
-| Click any fence | Pop-up with the pen's size in units |
+| Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds). Also works in build mode, unless **E** is turning an item |
 | In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
 

@@ -85,6 +85,8 @@ type Session = {
 	led: boolean?, -- caught and now on the lasso
 	synced: boolean?, -- the chaser's client is streaming the animal (onSync)
 	lastS: number?, -- its last distance along the path
+	lastPos: Vector3?, -- where its animal was then, and which way it faced
+	lastLook: Vector3?,
 }
 
 local folder: Folder? = nil
@@ -337,6 +339,10 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		animal:SetAttribute("LassoBy", nil)
 		animal:SetAttribute("LassoState", nil)
 		local pos, dir = session.sampler:at(math.clamp(distance or 0, 0, session.sampler.length))
+		if session.lastPos and session.lastLook then
+			-- Where the tug dragged it to, as everyone sees it.
+			pos, dir = session.lastPos, session.lastLook
+		end
 		pos = onGround(pos)
 		session.moving = false
 		cancelMove(animal) -- or the run's last leg snaps it ahead later
@@ -393,7 +399,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		session.onArrive = settle
 		animal:SetAttribute("LassoBy", nil)
 		animal:SetAttribute("LassoState", nil)
-		if session.synced and not session.moving then
+		if session.synced and (session.lastS or 0) > 0 and not session.moving then
 			-- It carries on along the path from where the chaser last saw it.
 			runAlong(session, session.lastS or 0)
 		elseif not session.moving then
@@ -494,10 +500,13 @@ local function begin(player: Player, payload: any): any
 	local toPlayer = Vector3.new(root.Position.X - here.Position.X, 0, root.Position.Z - here.Position.Z)
 	animal:PivotTo(if toPlayer.Magnitude > 0.1 then CFrame.lookAt(here.Position, here.Position + toPlayer) else here)
 	Animals.setState(animal, "Idle")
-	-- It bolts on the intro's cue, for everyone watching.
+	-- It bolts on the intro's cue, for everyone watching. A chaser's client that
+	-- streams the animal (onSync, from the standoff on) says when itself.
 	task.delay(Config.INTRO.bolt, function()
 		if session.running then
-			Animals.setState(animal, "Startle")
+			if not session.synced then
+				Animals.setState(animal, "Startle")
+			end
 			-- The chaser's client streams the run from here (onSync); an
 			-- older client that doesn't is run along the path by the server.
 			task.delay(1.2, function()
@@ -531,6 +540,9 @@ end
 -- watchers see the chaser just behind it and the gap that shows how they're
 -- doing, and their clients draw the lasso (ChaseWatch).
 local LASSO_STATES = { swing = true, throw = true, tight = true }
+-- Players' characters are shown to others this much later than an animal's
+-- leg is: the animal waits for its chaser, or the gap looks studs too wide.
+local CHARACTER_LAG = 0.18
 local function onSync(player: Player, payload: any)
 	local session = sessions[player]
 	if not session or not session.running or type(payload) ~= "table" or payload.token ~= session.token then
@@ -563,11 +575,13 @@ local function onSync(player: Player, payload: any)
 	end
 	local flatLook = Vector3.new(look.X, 0, look.Z)
 	flatLook = if flatLook.Magnitude > 1e-3 then flatLook.Unit else Vector3.new(0, 0, -1)
+	session.lastPos, session.lastLook = pos, flatLook
 	local clip = if type(payload.clip) == "string" then payload.clip else "Flee"
 	if Animals.GAITS[clip] and speed > 0.3 then
 		-- A short leg ahead of where the chaser sees it: clients slide it along.
-		local to = pos + flatLook * math.max(speed * 0.35, 0.2)
-		animal:SetAttribute("MoveFrom", pos)
+		local from = pos - flatLook * (speed * CHARACTER_LAG)
+		local to = from + flatLook * math.max(speed * 0.35, 0.2)
+		animal:SetAttribute("MoveFrom", from)
 		animal:SetAttribute("MoveTo", to)
 		animal:SetAttribute("MoveSpeed", speed)
 		animal:SetAttribute("MoveStart", workspace:GetServerTimeNow())

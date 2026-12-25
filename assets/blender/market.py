@@ -642,11 +642,10 @@ def P_fountain():
     a baluster pedestal with gilded bands, two bowls with rolled lips, and a
     finial. About 21 studs across.
 
-    Water is kept apart so the game can animate it: "Water" (the still
-    surfaces), and for each falling tier k the ring of curtains cut into
-    bands "WaterFall_<k>_<i>" from the top (i = 1) down. Tier 1 spills from
-    the lower bowl into the basin, 2 from the upper bowl into the lower
-    bowl, and 3 is the four arcs from the finial."""
+    "Water" is the still surfaces only. The falling water (the lower bowl
+    into the basin, the upper bowl into the lower bowl and four jets from
+    the finial) is made in the game from droplets (src/client/Fountain.luau),
+    placed from the numbers here, so keep the two in step."""
     st, sd, gd, pl, w = Acc(), Acc(), Acc(), Acc(), Acc()
     rng = random.Random(1515)
     WATER_Z = 1.95
@@ -697,37 +696,8 @@ def P_fountain():
     out = [st.build("Fountain", mat("small")), sd.build("Basin", mat("small")), gd.build("Gilding", mat("small")),
            pl.build("Flowers", mat("small")), w.build("Water", mat("water"))]
 
-    # Falling water, one ring of curtains per tier, cut into bands.
-    def curtain(k, n_streams, r0, z0, z1, out_reach, width, bands, phase=0.0):
-        pts = []
-        for i in range(bands + 1):
-            t = i / bands
-            pts.append((r0 + out_reach * math.sin(t * math.pi / 2), z0 - (z0 - z1) * t ** 1.6))
-        for i in range(bands):
-            f = Acc()
-            (ra, za), (rb, zb) = pts[i], pts[i + 1]
-            ln = math.hypot(rb - ra, zb - za) + 0.1
-            pitch = math.degrees(math.atan2(za - zb, rb - ra))
-            for j in range(n_streams):
-                ang = phase + 360 * j / n_streams
-                c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-                rm, zm = (ra + rb) / 2, (za + zb) / 2
-                f.add(box(ln, width, 0.08, 0.0), M(rm * c, rm * s_, zm, rz=ang, ry=pitch), "water", "xy")
-            out.append(f.build("WaterFall_%d_%d" % (k, i + 1), mat("water")))
-
-    curtain(1, 8, L_R + 0.12, 5.2, WATER_Z, 1.0, 0.75, 5)
-    curtain(2, 6, U_R + 0.1, 7.62, L_Z + 0.1, 0.6, 0.55, 4, 30)
-    # tier 3: four arcs from the finial into the upper bowl
-    for i in range(3):
-        f = Acc()
-        for j in range(4):
-            ang = math.radians(90 * j)
-            d = Vector((math.cos(ang), math.sin(ang), 0))
-            t0, t1 = i / 3, (i + 1) / 3
-            p0 = d * (0.2 + 1.2 * t0) + Vector((0, 0, 8.7 + 0.35 * math.sin(t0 * math.pi) - 1.0 * t0 * t0))
-            p1 = d * (0.2 + 1.2 * t1) + Vector((0, 0, 8.7 + 0.35 * math.sin(t1 * math.pi) - 1.0 * t1 * t1))
-            f.add(tube([p0, p1 + (p1 - p0).normalized() * 0.06], [(0.07, 0.07)] * 2, 6, caps=True), M(), "water", "cyl")
-        out.append(f.build("WaterFall_3_%d" % (i + 1), mat("water")))
+    # The falling water is not a mesh: the game makes it from droplets
+    # (src/client/Fountain.luau), which reads as really flowing.
     return out
 
 def P_crate_a():

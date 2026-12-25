@@ -1,5 +1,5 @@
 --!strict
--- What shows while you ride the bull: the arrow for the coming buck with a ring
+-- What shows while you ride the bull: the arrow to press for the coming buck with a ring
 -- that closes on it, how well you're holding on, and the five steps.
 
 local UserInputService = game:GetService("UserInputService")
@@ -48,12 +48,12 @@ end
 
 export type Hud = {
 	root: Frame,
-	-- way: 1 to 4, or nil for nothing. left: 1 when the arrow appears, 0 as the buck lands.
-	prompt: (way: number?, left: number, now: boolean) -> (),
+	-- button: the one to press, 1 to 4, or nil for nothing. left: 1 when the arrow appears, 0 as the buck lands.
+	prompt: (button: number?, left: number, now: boolean) -> (),
 	judged: (good: boolean) -> (),
 	grip: (slip: number) -> (),
 	steps: (done: number) -> (),
-	pads: { TextButton }, -- left, right, forward, back
+	pads: { TextButton }, -- left, right, up, down
 	destroy: () -> (),
 }
 
@@ -108,8 +108,8 @@ function BullUI.new(title: string, steps: number): Hud
 	return {
 		root = root,
 		pads = pads,
-		prompt = function(way, left, now)
-			if not way then
+		prompt = function(button, left, now)
+			if not button then
 				if flash == 0 then
 					target.Visible = false
 				end
@@ -118,13 +118,13 @@ function BullUI.new(title: string, steps: number): Hud
 			flash = 0
 			target.Visible = true
 			target.BackgroundColor3 = Colors.ink
-			pointing.Rotation = TURN[way]
+			pointing.Rotation = TURN[button]
 			local s = 1 + math.max(left, 0) * 1.5
 			closing.Visible = true
 			closing.Size = UDim2.fromScale(s, s)
 			closingStroke.Color = if now then GREEN else Colors.gold
 			edge.Color = if now then GREEN else Colors.white
-			key.Text = if UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard then KEYS[way] else ""
+			key.Text = if UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard then KEYS[button] else ""
 		end,
 		judged = function(good)
 			flash += 1
