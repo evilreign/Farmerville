@@ -243,7 +243,7 @@ def preview():
     bg.inputs["Strength"].default_value = 1.2
     bpy.ops.import_scene.gltf(filepath=A.OUT)
     made = {name: bpy.data.objects[name + "__Body"] for name in MODELS}
-    bpy.ops.import_scene.gltf(filepath=os.path.join(SA.ROOT, "Goods", "FarmPack_Goods.glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(SA.ROOT, "Goods", "FarmPack_GoodsMilkFarm.glb"))
     milk = bpy.data.objects["Good_CowMilk__Body"]
     for o in list(sc.objects):
         if o.type == "MESH":
