@@ -32,7 +32,7 @@ local LANDS = CFrame.new(4.1, 0.46, -1.2) -- on the mat, on the side they slip d
 local WIN_OUTRO, FALL_OUTRO = 2.1, 2.5
 -- In front of the bull and on the side the rider slips down, so both faces show.
 local EYE, AIM = Vector3.new(6, 7.4, -13.5), Vector3.new(0, 4.7, -0.3)
--- Each buck (LEFT, RIGHT, FORWARD, BACK) knocks the camera the other way, which makes it
+-- Each buck (LEFT, RIGHT, UP, DOWN) knocks the camera the other way, which makes it
 -- look bigger, and a spring brings it back. All the while the camera drifts round the bull's face.
 local KNOCKS = { Vector3.new(1, -0.25, 0), Vector3.new(-1, -0.25, 0), Vector3.new(0, -1, 0.5), Vector3.new(0, 1, -0.6) }
 local KNOCK, SPRING, DAMPING = 18, 330, 13
@@ -54,19 +54,19 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	session.maid:give(hud.destroy)
 	local K = Enum.KeyCode
 	local bindings: { Input.Binding } = {}
-	for way, spec in {
+	for button, spec in {
 		{ "Left", { K.A, K.Left, K.DPadLeft, K.ButtonX } },
 		{ "Right", { K.D, K.Right, K.DPadRight, K.ButtonB } },
-		{ "Forward", { K.W, K.Up, K.DPadUp, K.ButtonY } },
-		{ "Back", { K.S, K.Down, K.DPadDown, K.ButtonA } },
+		{ "Up", { K.W, K.Up, K.DPadUp, K.ButtonY } },
+		{ "Down", { K.S, K.Down, K.DPadDown, K.ButtonA } },
 	} :: { { any } } do
 		local function press(down: boolean)
 			if down then
-				link.press(way)
+				link.press(button)
 			end
 		end
 		table.insert(bindings, { name = spec[1], keys = spec[2], on = press })
-		Input.hold(hud.pads[way], press)
+		Input.hold(hud.pads[button], press)
 	end
 	session.maid:give(Input.bind(bindings))
 
@@ -208,7 +208,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		local buck = sim.bucks[sim.at]
 		if buck and not sim.done and tick >= buck.tick - buck.lead then
 			local left = (buck.tick - tick) / buck.lead
-			hud.prompt(buck.way, left, math.abs(buck.tick - tick) <= sim.tier.good)
+			hud.prompt(buck.press, left, math.abs(buck.tick - tick) <= sim.tier.good)
 		else
 			hud.prompt(nil, 0, false)
 		end
