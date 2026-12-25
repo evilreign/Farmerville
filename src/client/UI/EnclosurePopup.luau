@@ -1,5 +1,6 @@
 -- The hanging sign shown when a fence section, a barn or a well is clicked: how many
--- Sq Ft it gives, or the well's tier and the button to upgrade it. A painted name
+-- Sq Ft are left and how many there are in all, kept up to date while it is open,
+-- or the well's tier and the button to upgrade it. A painted name
 -- board with a Bubble roped under it, both exactly as big as their words.
 --   EnclosurePopup.show(fenceModel, screenPosition?)   screenPosition in viewport pixels
 --   EnclosurePopup.showBarn(barnModel, screenPosition?)   the whole barn, or from inside it the floor you are on
@@ -33,10 +34,11 @@ local Fonts = Theme.Fonts
 local screen: ScreenGui? = nil
 local root: Frame? = nil
 local current: { maid: any, card: Frame, uid: string }? = nil
-local requestSerial = 0
 
-local MAX_WIDTH = 300 -- longer lines wrap
+local REFRESH = 1 -- seconds between looks at the space left
+local MAX_WIDTH = 360 -- longer lines wrap
 local ROPE = Color3.fromRGB(214, 180, 120)
+local FENCE_YELLOW = Color3.fromRGB(255, 236, 170)
 local PEN_GREEN = Color3.fromRGB(140, 230, 110)
 
 local function ensureScreen()
@@ -131,6 +133,17 @@ local function bigArea(units: number): string
 	return sized(number :: string, 42) .. sized(" " .. (unit :: string), 24)
 end
 
+-- What is left of a pen's or a barn floor's space. A farm from before an update
+-- can hold more than fits: then nothing is left.
+local function left(units: number, used: number): number
+	return math.max(0, units - used)
+end
+
+-- "80 Sq Ft" large, then "left of 126 Sq Ft".
+local function spaceLeft(units: number, used: number): string
+	return bigArea(left(units, used)) .. sized("\nleft of " .. Util.sqFt(units), 19)
+end
+
 -- Top of the usable screen in the popup's (full-screen, UI-scaled) space:
 -- keeps the card clear of the Roblox top bar.
 local function safeTop(scale: number): number
@@ -147,7 +160,6 @@ type Sign = { maid: any, holder: Frame, setTitle: (text: string, style: string) 
 local function openSign(uid: string, screenPosition: Vector2?, title: string, style: string, text: string): Sign
 	ensureScreen()
 	EnclosurePopup.hide()
-	requestSerial += 1
 	local maid = Maid.new()
 
 	local holder = C.frame({
@@ -257,6 +269,28 @@ local function openSign(uid: string, screenPosition: Vector2?, title: string, st
 	}
 end
 
+-- Asks the server now and then again while the sign is open.
+local function keepAsking(sign: Sign, action: string, payload: { [string]: any }, show: (result: any) -> ())
+	local function isOpen(): boolean
+		return current ~= nil and current.maid == sign.maid
+	end
+	task.spawn(function()
+		local first = true
+		while isOpen() do
+			local result = Net.request(action, payload)
+			if not isOpen() then
+				return
+			end
+			-- A later miss keeps the last words up.
+			if first or result.ok then
+				show(result)
+			end
+			first = false
+			task.wait(REFRESH)
+		end
+	end)
+end
+
 local function outline(maid: any, model: PVInstance, color: Color3): SelectionBox
 	local box = Instance.new("SelectionBox")
 	box.Adornee = model
@@ -347,17 +381,33 @@ function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	end
 	local name = string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
 	local floor = floorOf(barn, tier)
-	if floor then
-		local up = floor == "Upper"
-		local half = Progression.areaToUnits(BarnPen.floorArea(tier))
-		local other = string.format("\n%s: %s", if up then "Ground floor" else "Loft", Util.sqFt(half))
-		local sign = openSign(BarnPen.KEY, screenPosition, if up then "Barn Loft" else "Barn Ground Floor", "woodOn", bigArea(half) .. other .. name)
-		outline(sign.maid, sign.maid:give(barnRoom(barn, tier, up)), PEN_GREEN)
-		return
-	end
-	local words = bigArea(Progression.areaToUnits(BarnPen.area(tier))) .. name
-	local sign = openSign(BarnPen.KEY, screenPosition, "Barn", "woodOn", words)
-	outline(sign.maid, sign.maid:give(barnShell(barn, tier)), PEN_GREEN)
+	local up = floor == "Upper"
+	local title = if not floor then "Barn" elseif up then "Barn Loft" else "Barn Ground Floor"
+	local sign = openSign(BarnPen.KEY, screenPosition, title, "woodOn", "Measuring the barn...")
+	outline(sign.maid, sign.maid:give(if floor then barnRoom(barn, tier, up) else barnShell(barn, tier)), PEN_GREEN)
+
+	local plot = barn.Parent
+	keepAsking(sign, "GetBarn", { plotId = plot and plot:GetAttribute("PlotId") }, function(result)
+		if not result.ok then
+			sign.setText(plain(result.error or "Couldn't measure this barn."))
+			return
+		end
+		local each, ground, loft = result.floorUnits, result.groundUsed, result.loftUsed
+		-- Room on one floor can't be used on the other, so each has its own line.
+		local function line(floorName: string, used: number): string
+			local free = string.gsub(Util.sqFt(left(each, used)), " .*", "")
+			return string.format("\n%s: %s of %s left", floorName, free, Util.sqFt(each))
+		end
+		local groundLine, loftLine = line("Ground floor", ground), line("Loft", loft)
+		if not floor then
+			local free = left(each, ground) + left(each, loft)
+			sign.setText(spaceLeft(each * 2, each * 2 - free) .. groundLine .. loftLine .. name)
+		elseif up then
+			sign.setText(spaceLeft(each, loft) .. groundLine .. name)
+		else
+			sign.setText(spaceLeft(each, ground) .. loftLine .. name)
+		end
+	end)
 end
 
 -- The price and Upgrade button hung under a sign's words.
@@ -462,19 +512,21 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
 	local sign = openSign(uid, screenPosition, if item then item.name else "Fence", "wood", "Measuring the pen...")
 	local maid = sign.maid
-	local mySerial = requestSerial
 
 	local sections = EnclosurePopup.connectedSections(fence)
 	local boxes = {}
 	for _, section in sections do
-		table.insert(boxes, outline(maid, section, Color3.fromRGB(255, 236, 170)))
+		table.insert(boxes, outline(maid, section, FENCE_YELLOW))
 	end
 
-	task.spawn(function()
-		local result = Net.request("GetEnclosure", { uid = uid })
-		if mySerial ~= requestSerial or not current or current.maid ~= maid then
-			return
+	local function paint(color: Color3)
+		for _, box in boxes do
+			box.Color3 = color
+			box.SurfaceColor3 = color
 		end
+	end
+
+	keepAsking(sign, "GetEnclosure", { uid = uid }, function(result)
 		if not result.ok then
 			sign.setTitle("Fence", "woodOff")
 			sign.setText(plain(result.error or "Couldn't measure this fence."))
@@ -485,18 +537,19 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		local rarityName = Rarity.get(supports).name
 
 		if result.enclosed then
-			-- Only the pen's space and what it can hold (owner's request).
+			-- Only the pen's space, what is left of it and what it can hold (owner's request).
 			sign.setTitle("Enclosed Pen", "woodOn")
 			local color = C.rarityTextColor(rarityName, Theme.ButtonStyles.wood.bottom)
-			sign.setText(bigArea(tonumber(result.units) or 0) .. string.format("\nHolds up to <font color=\"%s\">%s</font>", Theme.hex(color), rarityName))
-			for _, box in boxes do
-				box.Color3 = PEN_GREEN
-				box.SurfaceColor3 = PEN_GREEN
-			end
+			sign.setText(
+				spaceLeft(tonumber(result.units) or 0, tonumber(result.used) or 0)
+					.. string.format("\nHolds up to <font color=\"%s\">%s</font>", Theme.hex(color), rarityName)
+			)
+			paint(PEN_GREEN)
 		else
 			sign.setTitle("Open Fence", "wood")
 			local sectionCount = string.format("%d section%s joined so far. In build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s")
 			sign.setText(sized(plain(fenceName), 19) .. "\nNot a closed pen yet. Connect the ends to enclose an area.\n" .. sized(sectionCount, 14, Colors.woodTextDim))
+			paint(FENCE_YELLOW)
 		end
 	end)
 end
