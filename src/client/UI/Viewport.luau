@@ -3,7 +3,8 @@
 --     buildFn() returns a Model (Models.build etc.). The model is built a few
 --     per frame from a queue so opening a big shop never hitches.
 --     opts: group (string), spin (bool, default true), size, position, zindex,
---           yaw (deg), pitch (deg), zoom (multiplier), speed (deg/s)
+--           yaw (deg), pitch (deg), zoom (multiplier), speed (deg/s),
+--           sway (deg): swing this far to each side of yaw instead of turning round
 --   Viewport.setGroupActive(group, on)  only active groups spin
 --   The camera orbits the model (cheap) instead of moving its parts.
 local RunService = game:GetService("RunService")
@@ -20,6 +21,9 @@ type Entry = {
 	yaw: number,
 	pitch: number,
 	speed: number,
+	sway: number?,
+	swing: number, -- how far along a sway is, in degrees of a full swing
+	front: number, -- the yaw it sways about
 	zoom: number,
 	center: Vector3,
 	distance: number,
@@ -134,7 +138,12 @@ local function step(dt: number)
 		if not entry.vp.Parent then
 			table.remove(entries, i)
 		elseif entry.spin and entry.ready and activeGroups[entry.group] and onScreen(entry) then
-			entry.yaw = (entry.yaw + entry.speed * dt) % 360
+			if entry.sway then
+				entry.swing = (entry.swing + entry.speed * 2 * dt) % 360
+				entry.yaw = entry.front + math.sin(math.rad(entry.swing)) * entry.sway
+			else
+				entry.yaw = (entry.yaw + entry.speed * dt) % 360
+			end
 			placeCamera(entry)
 		end
 	end
@@ -176,6 +185,9 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		yaw = o.yaw or 32,
 		pitch = o.pitch or 20,
 		speed = o.speed or 28,
+		sway = o.sway,
+		swing = 0,
+		front = o.yaw or 32,
 		zoom = o.zoom or 1,
 		center = Vector3.zero,
 		distance = 10,

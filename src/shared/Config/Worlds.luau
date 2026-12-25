@@ -41,6 +41,7 @@ Worlds.TICKET_SELLER = {
 	title = "Zone Tickets",
 	tagline = "Every zone needs its own ticket, good for one trip. You can carry 3.",
 	accent = Color3.fromRGB(96, 156, 208),
+	figure = "NPC_Tickets", -- her mesh in Assets.NPCs
 }
 
 Worlds.LIST = {

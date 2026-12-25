@@ -35,7 +35,7 @@ local function card(parent: Instance, name: string, order: number, count: number
 		Name = name,
 		Position = UDim2.new((order - 1) / count, math.floor((order - 1) * GAP / count), 0, 4),
 		Size = UDim2.new(1 / count, -math.ceil(GAP * (count - 1) / count), 1, -12),
-		style = "card",
+		style = "paper",
 		shadowStrength = 0.7,
 		Parent = parent,
 	})
@@ -54,28 +54,26 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	local body = card(parent, line.id, order, count)
 	stack(body, 6)
 	C.sectionTitle(body, line.title, 1)
-	C.label({ Name = "Blurb", Text = line.blurb, TextSize = 16, TextColor3 = Colors.textDim, Size = UDim2.new(1, 0, 0, 40), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 2, Parent = body })
+	C.label({ Name = "Blurb", Text = line.blurb, TextSize = 16, TextColor3 = Colors.woodTextDim, Size = UDim2.new(1, 0, 0, 40), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 2, Parent = body })
 
 	local area = C.frame({ Name = "Preview", Size = UDim2.new(1, 0, 1, -262), ClipsDescendants = true, LayoutOrder = 3, Parent = body })
-	Theme.corner(area, 10)
-	Viewport.backdrop(area, line.color)
-	Theme.stroke(area, Colors.line, 1.5, 0)
-	local caption = C.pill("NEXT", Colors.white, Colors.text, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, transparency = 0.05, stroke = Colors.line, Parent = area })
+	C.shelf(area, line.color)
+	local caption = C.woodPill("NEXT", { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, Parent = area })
 	local captionText = caption:FindFirstChild("Text") :: TextLabel
 
 	local setPips = C.pips(body, #line.tiers, 4)
 	local function tierText(name: string, layoutOrder: number): (TextLabel, TextLabel)
 		local holder = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 42), LayoutOrder = layoutOrder, Parent = body })
-		local title = C.label({ Name = "Name", FontFace = Fonts.heading, TextSize = 17, Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = holder })
-		local effect = C.label({ Name = "Effect", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 20), TextWrapped = false, Parent = holder })
+		local title = C.label({ Name = "Name", FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodText, Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = holder })
+		local effect = C.label({ Name = "Effect", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 20), TextWrapped = false, Parent = holder })
 		return title, effect
 	end
 	local nowName, nowEffect = tierText("Now", 5)
 	local nextName, nextEffect = tierText("Next", 6)
-	nextEffect.TextColor3 = Colors.leafDeep
+	nextEffect.TextColor3 = Colors.woodGood
 
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 7, Parent = body })
-	local _, price = C.price(0, { textSize = 22, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Parent = bottom })
+	local _, price = C.price(0, { textSize = 22, color = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Parent = bottom })
 
 	local buying = false
 	local shownTier = 0
@@ -83,7 +81,7 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	local refresh: () -> ()
 	local _, buy = C.button({
 		Name = "Buy",
-		style = "primary",
+		style = "woodOn",
 		textSize = 18,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
@@ -134,9 +132,10 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 			if preview then
 				preview:Destroy()
 			end
+			local flat = line.id == "lasso" -- from the side its loop can't be seen
 			preview = Viewport.create(area, function()
 				return Gear.build(line.id, show)
-			end, { group = win.group, ZIndex = 2, yaw = 205, pitch = 24, speed = 24 })
+			end, { group = win.group, ZIndex = 2, yaw = if flat then 180 else 205, pitch = if flat then 12 else 24, speed = 24, sway = if flat then 35 else nil })
 		end
 	end
 	refresh()
@@ -212,8 +211,8 @@ local function rebirthView(win: any, parent: Instance)
 		local body = card(cards, "List" .. i, i, 3)
 		stack(body, 10)
 		texts[i] = {
-			title = C.label({ Name = "Title", FontFace = Fonts.headingHeavy, TextSize = 22, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body }),
-			list = C.label({ Name = "List", FontFace = Fonts.bodyBold, TextSize = 18, LineHeight = 1.15, Size = UDim2.new(1, 0, 1, -38), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 2, Parent = body }),
+			title = C.label({ Name = "Title", FontFace = Fonts.western, TextSize = 22, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body }),
+			list = C.label({ Name = "List", FontFace = Fonts.bodyBold, TextSize = 18, TextColor3 = Colors.woodText, LineHeight = 1.15, Size = UDim2.new(1, 0, 1, -38), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 2, Parent = body }),
 		}
 	end
 	local status = C.label({ Name = "Status", FontFace = Fonts.bodyBold, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 1, -106), Size = UDim2.new(1, 0, 0, 44), Parent = parent })
@@ -225,7 +224,7 @@ local function rebirthView(win: any, parent: Instance)
 	local cancelButton = C.button({
 		Name = "Cancel",
 		text = "Not yet",
-		style = "neutral",
+		style = "wood",
 		textSize = 20,
 		Size = UDim2.fromOffset(190, 50),
 		LayoutOrder = 1,
@@ -276,7 +275,7 @@ local function rebirthView(win: any, parent: Instance)
 		if not s.rebirth.ready then
 			confirming = false
 		end
-		status.TextColor3 = if confirming then Colors.coralDeep else Colors.text
+		status.TextColor3 = if confirming then Colors.woodBad else Colors.woodText
 		status.Text = if confirming
 			then "This can't be undone. Are you sure?"
 			elseif not s.rebirth.ready then s.rebirth.reason or "You can't rebirth yet."
@@ -310,26 +309,22 @@ function UpgradeUI.openFarm(tab: string?)
 		title = FARM_TITLE,
 		subtitle = if plotId then string.format("Plot %d · rebirth, a bigger farm and better gear.", plotId) else "Rebirth, a bigger farm and better gear.",
 		accent = Colors.leaf,
+		stall = {},
 		width = 1040,
 		height = 720,
 		build = function(win)
 			local names, frames = {}, {}
 			for i, page in PAGES do
 				names[i] = page.name
-				local frame = C.frame({ Name = page.name, Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -48), Visible = false, Parent = win.content })
+				local frame = C.frame({ Name = page.name, Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50), Visible = false, Parent = win.content })
 				page.build(win, frame)
 				frames[page.name] = frame
 			end
-			local coins, coinsApi = C.price(State.current.coins, { textSize = 20, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 6), Parent = win.content })
-			coins.Name = "Coins"
-			win.maid:give(State.Changed:Connect(function()
-				coinsApi.set(State.current.coins)
-			end))
 			C.tabs(win.content, names, function(selected)
 				for name, frame in frames do
 					frame.Visible = name == selected
 				end
-			end, { width = 170 }).select(tab or names[1])
+			end, { width = 170, wood = true }).select(tab or names[1])
 		end,
 	})
 end
@@ -348,8 +343,9 @@ function UpgradeUI.openTraining(shop: any)
 		title = shop.title,
 		subtitle = shop.tagline,
 		accent = shop.accent,
+		stall = { awning = shop.awning, figure = shop.figure },
 		width = 860,
-		height = 640,
+		height = 690,
 		build = function(win)
 			linesView(win, win.content, "training")
 		end,
