@@ -212,9 +212,10 @@ and `world1_packs.py` exports them, as for the meadow.
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls. Each has one
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls. `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
+round them; it doesn't need a bake, the server adds it when it starts. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
-Until then plain shapes stand in. `assets/blender/training.py` and `assets/blender/bull.py` make
+Until then plain shapes stand in. `assets/blender/training.py`, `bull.py` and `bull_ring.py` make
 them. See [TRAINING.md](TRAINING.md).
 
 ### The race course packs

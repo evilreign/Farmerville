@@ -56,6 +56,15 @@ Each player sees the course they own, and nobody else's: `RaceLook.luau` hides t
 you upgrade, the change runs round the track from the start line while the camera flies over. Names,
 colours and ground are in `src/shared/Training/RaceThemes.luau`.
 
+## The ring round the bulls
+
+One fence goes round all three bulls, and the arch is the only way in. At the back are two bucking
+chutes with a deck you can climb, and an announcer's booth; a small stand is on each side. The ride
+camera stays inside the fence, so nothing comes between it and the rider. `TrainingLayout.ring()`
+says where each piece goes and `src/server/World/BullRing.luau` builds it. A world baked
+before the ring gets it at server start, and `Training.clearBlades` paints its dirt floor then too.
+Players bump into invisible boxes, not the models; if you change a model's size, change `SOLID` in `BullRing.luau`.
+
 No grass blades grow under the race course or the bull yard, because they would stick up through an
 upgraded course's ground and the bulls' mats. `Training.clearBlades` turns the Grass there into
 LeafyGrass (same colour, no blades) at every server start, so an older bake doesn't need redoing.
@@ -90,6 +99,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | what | where |
 |---|---|
 | grounds, arches, prompts | `src/server/World/Training.luau` |
+| the ring round the bulls | `src/server/World/BullRing.luau`; `assets/blender/bull_ring.py` writes `assets/World1/W1Pack_BullRing.glb` |
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
