@@ -178,6 +178,10 @@ local function rotateSelected(degrees: number)
 	if not sel or not sel.model.Parent or s.busy then
 		return
 	end
+	if sel.uid == "barn" then
+		notify("The barn always faces your gate, so it can be moved but not turned.", "info")
+		return
+	end
 	local model: Model = sel.model
 	local pivot = model:GetPivot()
 	local newCF = pivot * CFrame.Angles(0, math.rad(degrees), 0)
@@ -243,10 +247,12 @@ local function showActionBar(model: Model)
 		{ text = "Move", style = "primary", fn = function()
 			beginMove(model)
 		end },
-		{ text = "Rotate", style = "neutral", fn = function()
-			rotateSelected(90)
-		end },
 	}
+	if not isBarn then
+		table.insert(buttons, { text = "Rotate", style = "neutral", fn = function()
+			rotateSelected(90)
+		end })
+	end
 	if not isBarn then
 		table.insert(buttons, { text = "Store", style = "danger", fn = storeSelected })
 	end
@@ -335,7 +341,7 @@ beginMove = function(model: Model)
 	end
 	s.mode = "move"
 	s.moving = { model = model, uid = uid }
-	s.yaw = modelYaw(model)
+	s.yaw = if uid == "barn" then 0 else modelYaw(model)
 	setGhost(ghostModel)
 	Placement.setLocallyHidden(model, true)
 	s.movingConn = model.AncestryChanged:Connect(function(_, parent)
@@ -648,7 +654,9 @@ end
 
 local function rotate(degrees: number)
 	local s = session
-	if s.mode == "place" or s.mode == "move" then
+	if s.mode == "move" and s.moving and s.moving.uid == "barn" then
+		notify("The barn always faces your gate, so it can be moved but not turned.", "info")
+	elseif s.mode == "place" or s.mode == "move" then
 		s.yaw = (s.yaw + degrees) % 360
 		s.lastCF = nil -- force a refresh
 	elseif s.mode == "select" and s.selected then
