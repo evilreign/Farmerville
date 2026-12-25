@@ -8,15 +8,16 @@
 -- at the back of a porch.
 --
 --   BarnPen.contains(barn, tier, x, z) -> is that point inside the building?
---   BarnPen.area(tier)                 -> square studs of space for animals
+--   BarnPen.area(tier)                 -> square studs of space for animals, both floors
+--   BarnPen.floorArea(tier)            -> square studs of space on one floor
 --   BarnPen.building(barn, tier)       -> outline of the whole building
 --   BarnPen.edges(barn, tier)          -> walls animals never cross, doorways included
 --   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
 --   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
 --
--- Animals live on both floors. The space is the building's floor area times
--- LEVELS (two floors) times SPACE_MULTIPLIER, and bigger tiers have bigger
--- floors, so every upgrade multiplies it further.
+-- Animals live on both floors, and each floor has its own half of the space:
+-- the building's floor area times SPACE_MULTIPLIER. Room left on one floor
+-- can't be used on the other. Bigger tiers have bigger floors.
 
 local PenWalk = require(script.Parent.PenWalk)
 local Progression = require(script.Parent.Config.Progression)
@@ -57,8 +58,12 @@ function BarnPen.fromBuilding(barn: Barn, tier: Tier, p: Vector2): Vector2
 	return BarnPen.centre(barn, tier) + turn(barn, p.X, p.Y)
 end
 
+function BarnPen.floorArea(tier: Tier): number
+	return tier.width * tier.depth * BarnPen.SPACE_MULTIPLIER
+end
+
 function BarnPen.area(tier: Tier): number
-	return tier.width * tier.depth * BarnPen.LEVELS * BarnPen.SPACE_MULTIPLIER
+	return BarnPen.floorArea(tier) * BarnPen.LEVELS
 end
 
 -- The porch cut out of the front: half its width and its depth.
