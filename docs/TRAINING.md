@@ -19,7 +19,7 @@ Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are buil
 the same ride from the seed and start time on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
-who turned on Reduced Motion. The bull grunts as it lands, moos on some bucks and when it throws you,
+who turned on Reduced Motion. The bull gives a small moo on every buck, a long one when it throws you,
 and snorts with its steam. The moos are a real cow with a little robot in it, made by
 `assets/audio/make_bull_audio.py` from CC0 recordings (`assets/audio/recordings/SOURCES.md`). Sounds play
 once they have ids in `src/shared/Chase/SoundIds.luau`.
@@ -99,6 +99,9 @@ the server picks. The client sends which step each button was pressed on, a few 
 of it (`share`, 0 to 1) that has been passed since the last time. It refuses steps that arrive sooner
 than they could be played. This stops made-up scores. It can't tell a person from a program that
 presses the buttons well.
+
+Every payment also sends the player's new state, and `src/client/Training/LevelBar.luau` shows it at
+once: a bar over the Auto and Leave buttons fills, and each level up pops up the moment it is earned.
 
 While a round is on, the Player attribute `InMinigame` is true. The level-up animation waits for
 it, and chases and flying are off. `LevelService` owns levels, limits and multipliers

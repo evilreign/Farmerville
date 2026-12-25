@@ -1,7 +1,7 @@
 -- The Upgrade Farm window (the side button or U) and Dusty's Training Gear.
 --   UpgradeUI.openFarm(tab?)    tabs: Rebirth, Land & barn, Farm gear
 --   UpgradeUI.toggleFarm()
---   UpgradeUI.openTraining(shop)  lassos and boots (ShopWindow opens it at the stall)
+--   UpgradeUI.openTraining(shop)  lassos, boots and buckets (ShopWindow opens it at the stall)
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
 -- barn tiers are in Progression.luau.
@@ -79,13 +79,13 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	local shownTier = 0
 	local preview: ViewportFrame? = nil
 	local refresh: () -> ()
-	local _, buy = C.button({
+	local buyButton, buy = C.button({
 		Name = "Buy",
 		style = "woodOn",
 		textSize = 18,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromOffset(190, 46),
+		Size = UDim2.new(1, -148, 0, 46), -- leaves room for a price in the millions
 		Parent = bottom,
 		onClick = function()
 			local tier = State.current.upgrades[line.id] + 1
@@ -104,6 +104,10 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 			end
 		end,
 	})
+
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(190, 46)
+	limit.Parent = buyButton
 
 	function refresh()
 		local tier = State.current.upgrades[line.id]
@@ -143,12 +147,7 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 end
 
 local function linesView(win: any, parent: Instance, shopId: string)
-	local lines = {}
-	for _, line in Upgrades.LINES do
-		if line.shop == shopId then
-			table.insert(lines, line)
-		end
-	end
+	local lines = Upgrades.soldAt(shopId)
 	for i, line in lines do
 		lineCard(win, parent, line, i, #lines)
 	end
@@ -344,7 +343,7 @@ function UpgradeUI.openTraining(shop: any)
 		subtitle = shop.tagline,
 		accent = shop.accent,
 		stall = { awning = shop.awning, figure = shop.figure },
-		width = 860,
+		width = 1160,
 		height = 690,
 		build = function(win)
 			linesView(win, win.content, "training")

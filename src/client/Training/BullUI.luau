@@ -84,7 +84,7 @@ function BullUI.new(title: string, steps: number): Hud
 		pips[i] = pip
 	end
 
-	-- The coming buck. The Auto and Leave buttons and the total are below it, up to 132.
+	-- The coming buck. The Auto and Leave buttons and the level bar are below it, up to 132.
 	local target = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -236), Size = UDim2.fromOffset(RING, RING), BackgroundTransparency = 0.15, BackgroundColor3 = Colors.ink, Visible = false, Parent = root })
 	Theme.corner(target, 999)
 	local edge = Theme.stroke(target, Colors.white, 5)

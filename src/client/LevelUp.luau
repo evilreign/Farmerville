@@ -4,6 +4,9 @@
 --
 --   LevelUp.start()
 --   LevelUp.hold(reason, on)   while on, your own celebrations wait
+--   LevelUp.sparkle(kind)      sparks round you now, without the clip or the banner
+--   LevelUp.seen(kind, level)  you have been shown this level already (Training/LevelBar),
+--                              so its celebration plays without the banner
 --
 -- The server tells everyone (Net.Celebration). Each client plays the clip for
 -- its own character only, because that replicates through the Animator; the
@@ -37,10 +40,15 @@ local GAP = 2.4 -- seconds between two celebrations of one player
 local localPlayer = Players.LocalPlayer
 local holds: { [string]: boolean } = {}
 local pending: { [number]: { [string]: number } } = {} -- userId -> kind -> newest level
+local alreadySeen: { [string]: number } = {}
 local started = false
 
 function LevelUp.hold(reason: string, on: boolean)
 	holds[reason] = if on then true else nil
+end
+
+function LevelUp.seen(kind: string, level: number)
+	alreadySeen[kind] = level
 end
 
 local function mustWait(player: Player): boolean
@@ -69,29 +77,8 @@ local function lightPart(shape: Enum.PartType, color: Color3, transparency: numb
 	return part
 end
 
--- Flat rings racing outwards, a column of light and sparks, from the feet.
-local function burst(root: BasePart, humanoid: Humanoid, look: Look)
-	local feet = root.Position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight - 0.1, 0)
-	local onSide = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's length is its X axis
-	for i = 1, 2 do
-		task.delay((i - 1) * 0.12, function()
-			local ring = lightPart(Enum.PartType.Cylinder, look.color, 0.35)
-			ring.Size = Vector3.new(0.12, 2, 2)
-			ring.CFrame = CFrame.new(feet) * onSide
-			ring.Parent = workspace
-			local width = (12 + i * 5) * look.size
-			tween(ring, 0.7, { Size = Vector3.new(0.05, width, width), Transparency = 1 })
-			Debris:AddItem(ring, 0.8)
-		end)
-	end
-	local height = 16 * look.size
-	local column = lightPart(Enum.PartType.Cylinder, look.color, 0.55)
-	column.Size = Vector3.new(height, 5, 5)
-	column.CFrame = CFrame.new(feet + Vector3.new(0, height / 2, 0)) * onSide
-	column.Parent = workspace
-	tween(column, 0.9, { Size = Vector3.new(height, 0.3, 0.3), Transparency = 1 })
-	Debris:AddItem(column, 1)
-
+-- Sparks and a glow that stay with the player.
+local function sparksRound(root: BasePart, look: Look)
 	local at = Instance.new("Attachment")
 	at.Name = "FV_LevelUpSparks"
 	at.Parent = root
@@ -115,6 +102,31 @@ local function burst(root: BasePart, humanoid: Humanoid, look: Look)
 	glow.Parent = at
 	tween(glow, 1, { Brightness = 0 })
 	Debris:AddItem(at, 1.6)
+end
+
+-- Flat rings racing outwards, a column of light and sparks, from the feet.
+local function burst(root: BasePart, humanoid: Humanoid, look: Look)
+	local feet = root.Position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight - 0.1, 0)
+	local onSide = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's length is its X axis
+	for i = 1, 2 do
+		task.delay((i - 1) * 0.12, function()
+			local ring = lightPart(Enum.PartType.Cylinder, look.color, 0.35)
+			ring.Size = Vector3.new(0.12, 2, 2)
+			ring.CFrame = CFrame.new(feet) * onSide
+			ring.Parent = workspace
+			local width = (12 + i * 5) * look.size
+			tween(ring, 0.7, { Size = Vector3.new(0.05, width, width), Transparency = 1 })
+			Debris:AddItem(ring, 0.8)
+		end)
+	end
+	local height = 16 * look.size
+	local column = lightPart(Enum.PartType.Cylinder, look.color, 0.55)
+	column.Size = Vector3.new(height, 5, 5)
+	column.CFrame = CFrame.new(feet + Vector3.new(0, height / 2, 0)) * onSide
+	column.Parent = workspace
+	tween(column, 0.9, { Size = Vector3.new(height, 0.3, 0.3), Transparency = 1 })
+	Debris:AddItem(column, 1)
+	sparksRound(root, look)
 end
 
 -- Your own big words, over the middle of the screen, never in the way of a click.
@@ -198,7 +210,10 @@ local function play(player: Player, kind: string, level: number)
 	end
 	task.wait(look.burstAt)
 	if mine then
-		banner(look, level)
+		if alreadySeen[kind] ~= level then
+			banner(look, level)
+		end
+		alreadySeen[kind] = nil
 	end
 	local camera = workspace.CurrentCamera
 	if alive and (root :: BasePart).Parent and camera then
@@ -230,6 +245,14 @@ local function run(player: Player)
 		task.wait(GAP - 0.8)
 	end
 	pending[player.UserId] = nil
+end
+
+function LevelUp.sparkle(kind: string)
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		sparksRound(root, LOOKS[kind])
+	end
 end
 
 function LevelUp.start()
