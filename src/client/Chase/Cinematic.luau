@@ -372,6 +372,7 @@ type Ctx = {
 	aFace: Vector3, -- ...and the animal's
 	aEyePts: { Vector3 }, -- the animal's eye centres (world, empty if unknown)
 	aEyeRadius: number,
+	standH: number, -- how tall the player stands
 	big: number, -- 1 for an animal up to about a horse's size, more for bigger ones
 }
 
@@ -1039,11 +1040,13 @@ SHOTS.lassoWide = {
 -- A giant towers over the player (this many times their height or more):
 -- framing all of it would leave the player a speck, so the tug shots keep the
 -- player big and let the giant run out of the top of the frame.
-local GIANT = 2.5
+local GIANT = 2.2
 
 local function isGiant(c: Ctx): boolean
-	local playerH = math.max(c.pEyes.Position.Y + c.pFace.Y * 0.6 - c.feet.Y, 2)
-	return c.H > playerH * GIANT
+	-- The standing height, not where the head is now: the tug pose bobs, and
+	-- an elephant sat right on the limit, so the shot flicked between its two
+	-- framings (10 to 30 studs apart) several times a second.
+	return c.H > c.standH * GIANT
 end
 
 -- What every tug shot keeps clear of the tug gauge: the player's head and
@@ -1679,6 +1682,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			aFace = animalFace,
 			aEyePts = animalEyePoints(),
 			aEyeRadius = eyeRadius,
+			standH = groundOffset(scene) + scene.root.Size.Y,
 			big = math.max(1, math.max(size.Z, H) / BIG),
 			p = p,
 			feet = feet,

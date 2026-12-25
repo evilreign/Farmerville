@@ -8,9 +8,9 @@ return {
 	StandoffSting = 70498373393007, -- assets/audio/standoff_sting.ogg: the guitar hit as the animal bolts
 	Wind = 97534124423507, -- assets/audio/wind_loop.ogg: looped desert wind under the standoff
 	PosterWheel = 94161877614330, -- assets/audio/poster_wheel.ogg: the prize wheel's tick, stop and loss in one file
-	BullBellowA = 0, -- assets/audio/bull_bellow_a.ogg: a long roar, when you are bucked off
-	BullBellowB = 0, -- assets/audio/bull_bellow_b.ogg: a short angry one, on some bucks
-	BullGrunt = 0, -- assets/audio/bull_grunt.ogg: a huff as a buck lands
-	BullSnort = 0, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
-	BullMachine = 0, -- assets/audio/bull_machine.ogg: looped motor while somebody rides
+	BullBellowA = 107964819378637, -- assets/audio/bull_bellow_a.ogg: a long roar, when you are bucked off
+	BullBellowB = 119045593672229, -- assets/audio/bull_bellow_b.ogg: a short angry one, on some bucks
+	BullGrunt = 91346278881007, -- assets/audio/bull_grunt.ogg: a huff as a buck lands
+	BullSnort = 106602156767091, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
+	BullMachine = 99452834850748, -- assets/audio/bull_machine.ogg: looped motor while somebody rides
 } :: { [string]: number }
