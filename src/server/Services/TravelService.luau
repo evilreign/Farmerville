@@ -6,6 +6,9 @@
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
 --       before a player changes world, also by the Home and Market buttons
 --   TravelService.leaving(player, toWorldId)    fires it for other teleports
+--   TravelService.addBlocker(fn)   fn(player) -> message? says why a player can't
+--       teleport now (ChaseService: in the middle of a chase)
+--   TravelService.blocked(player) -> message?   ask this before any teleport the player asks for
 --
 -- World 1's own spots come from Shared/Config/World1Layout (ARRIVAL_CFRAME,
 -- PORTAL_CFRAME, SELLER_CFRAME: on the ground, LookVector = front).
@@ -104,6 +107,21 @@ function TravelService.leaving(player: any, toWorldId: number)
 	end
 end
 
+local blockers: { (any) -> string? } = {}
+function TravelService.addBlocker(fn: (any) -> string?)
+	table.insert(blockers, fn)
+end
+
+function TravelService.blocked(player: any): string?
+	for _, fn in blockers do
+		local message = fn(player)
+		if message then
+			return message
+		end
+	end
+	return nil
+end
+
 local travelling: { [any]: boolean } = {}
 
 function TravelService.travel(player: any, worldId: number): (boolean, string?)
@@ -119,6 +137,10 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	end
 	if not rootOf(player) then
 		return false, "You can't travel right now."
+	end
+	local why = TravelService.blocked(player)
+	if why then
+		return false, why
 	end
 	local arrival = (TravelService.spots(worldId) :: Spots).arrival
 	travelling[player] = true

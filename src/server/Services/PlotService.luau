@@ -1383,6 +1383,10 @@ Net.register("TeleportHome", function(player)
 	if not state then
 		return Net.fail(err :: string)
 	end
+	local why = TravelService.blocked(player)
+	if why then
+		return Net.fail(why)
+	end
 	if not moveCharacterHome(player) then
 		return Net.fail("You can't travel right now.")
 	end
@@ -1467,6 +1471,10 @@ Net.register("TeleportToShop", function(player, payload)
 	local cf = PlotService.shopTeleportCFrame(shopId)
 	if not cf then
 		return Net.fail("That shop doesn't exist.")
+	end
+	local why = TravelService.blocked(player)
+	if why then
+		return Net.fail(why)
 	end
 	if not moveCharacter(player, cf) then
 		return Net.fail("You can't travel right now.")
