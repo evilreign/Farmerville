@@ -591,9 +591,9 @@ def check():
 def preview():
     """Every item from the exported file, seen the way the inventory shows them."""
     SA.clear_scene()
-    cols, rows = 5, 3
+    cols, rows = 5, math.ceil(len(MODELS) / 5)
     cell = 3.7
-    SA.setup_preview_scene((1500, 900), 8 if DRAFT else 48)
+    SA.setup_preview_scene((1500, 300 * rows), 8 if DRAFT else 48)
     sc = bpy.context.scene
     sc.render.threads = 4
     sun = bpy.data.objects["Sun"]
