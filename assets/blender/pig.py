@@ -54,7 +54,7 @@ Clips (24 fps, first frame == last frame, in place):
   Standoff clip:
     Squint    frames 0..48 (2 s, NOT looped)  lid bones only: the lids come out
               from under the skin and ease slowly into a hard squint (upper lids
-              over ~64 % of the eye height, tilted inner corner down = angry
+              over ~60 % of the eye height, tilted inner corner down = angry
               brow; lower lids rise a little) by frame 30, then hold perfectly
               still to frame 48 (the game freezes on the last frame).
 

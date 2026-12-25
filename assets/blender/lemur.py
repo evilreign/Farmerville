@@ -182,8 +182,14 @@ class Lemur(z4.Walker):
 			muzzle=rgb(92, 62, 54), patch=rgb(110, 72, 58), dark=rgb(236, 158, 70), light=rgb(252, 232, 184), iris=rgb(246, 132, 40)),
 	}
 
+	LID_EDGE = 0.35  # a clear dark lash line on the free edge
+
 	def lid_color(self, variant):
-		return self.COATS[variant]["patch"] * 1.25
+		c = self.COATS[variant]
+		lc = c["patch"] * 1.25
+		if lc @ np.array([0.3, 0.59, 0.11]) < 0.3:  # dark eye patch: a lighter lid, so the squint reads on it
+			lc = mix(lc, c["back"], 0.5)
+		return lc
 
 	def eye_look(self, variant):
 		return dict(iris=self.COATS[variant]["iris"], pupil=rgb(18, 14, 16), shape="round", size=0.46)

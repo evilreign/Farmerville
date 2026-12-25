@@ -21,7 +21,7 @@ real lids to that same mesh (same material and texture):
   the skin just above / below the eye (each variant's own coat), with a dark
   lash line along the free edge.
 * `Squint` (24 fps, 48 frames, one-shot): frames 0-30 ease the lids from open
-  into a hard glare (upper lids cover ~30 % of the eye (up_cover) and tilt so the inner
+  into a hard glare (upper lids cover up_cover of the eye height: horse / donkey 50 % and tilt so the inner
   corner, toward the nose, is lower: an angry brow; lower lids rise a
   little), frames 30-48 hold it perfectly still. It keys only the lid bones;
   no other clip keys them.
@@ -90,6 +90,15 @@ class Lids:
 	          full swing the lids are shaped for (1 = up_cover / low_cover;
 	          less keeps the pupil showing: a squint, not a shut eye)
 	proxy_up, proxy_low  where on the skin above / below the eye a lid takes its colour
+	optional (defaults keep the old behaviour): up_pivot_in / low_pivot_in
+	          (hinge this much deeper in the head, along -o: a flatter shell that
+	          hugs a flat eye better), lash_w_up / lash_w_low (lash band width,
+	          see paint_lashes), hug, hug_end, tuck, smooth, hide_up / hide_low,
+	          nr_low (shell rows of the lower lid, default 2), dome_up / dome_low
+	          (rows toward the base get shorter: an arched outline, default 0),
+	          edge_tuck_up / edge_tuck_low (squint: the shell lies just over the
+	          skin and only its border dips this far under it, so the outline is
+	          smooth; default None = off)
 	The rest (open) angle of each lid is searched: the smallest one at which
 	the whole lid hides under the skin, so the open eye looks as before.
 	"""
@@ -124,6 +133,17 @@ class Lids:
 			return Rt @ Rc
 		return _rot(np.cross(o, u), alpha * lid["close"])  # o -> u: the lid rises
 
+	def _width(self, lid, j, NR):
+		"""Share of the full lid length La that shell row j spans (1 = all of
+		it). Optional param dome (default 0, every row full length): the rows
+		toward the lid's base get shorter, so the lid's outline is a rounded
+		arch instead of a box."""
+		dome = self.p.get("dome_" + lid["kind"], 0.0)
+		if dome <= 0.0 or NR <= 0:
+			return 1.0
+		x = j / NR
+		return 1.0 - dome * x * x
+
 	def _radii(self, lid, psis, ts):
 		"""Per vertex: just clear (gap) of the eye surface it ever passes over."""
 		P = self.p
@@ -132,8 +152,8 @@ class Lids:
 		Rs = [self.rotation(lid, al) for al in alphas]
 		O, D, key = [], [], []
 		for i, t in enumerate(ts):
-			b = a * t * P["La"]
 			for j, ps in enumerate(psis):
+				b = a * t * P["La"] * self._width(lid, j, len(psis) - 1)
 				d = o * math.cos(math.radians(ps)) + u * math.sin(math.radians(ps))
 				for R in Rs:
 					O.append(c + R @ b)
@@ -153,6 +173,7 @@ class Lids:
 			if n % nA == nA - 1 or (n % nA == 0 and not P.get("hug")):
 				hide[i, j] = min(hide[i, j], dv)
 		con = ~np.isnan(r)
+		clear = np.where(con, np.nan_to_num(r) + P["gap"], 0.0)  # clearance over the eye on the way
 		if P.get("hug_end"):
 			# over skin (not the eye) at the end of the squint: lie on the skin
 			# there instead of standing off it by the eye's bulge
@@ -166,6 +187,27 @@ class Lids:
 			sm = r.copy()
 			sm[1:-1] = 0.25 * r[:-2] + 0.5 * r[1:-1] + 0.25 * r[2:]
 			r = np.where(con, np.maximum(r, sm), np.minimum(r, sm))
+		edge_tuck = P.get("edge_tuck_" + lid["kind"])
+		if edge_tuck is not None:
+			# optional (default off): a smooth outline. In the squint every shell
+			# vertex that is not over the eye lies just on the skin, and only the
+			# lid's outer border (the last row and the two end columns) dips
+			# edge_tuck under it, so where the lid meets the skin runs evenly along
+			# that one border strip instead of zigzagging between vertices that
+			# stand off the skin and vertices tucked under it.
+			end = np.full((len(ts), len(psis)), np.nan)  # skin distance at the end of the squint
+			over = np.zeros((len(ts), len(psis)), bool)
+			for n, ((i, j), dv, ok) in enumerate(zip(key, dist, inside)):
+				if n % nA == nA - 1:
+					end[i, j] = dv
+					over[i, j] = ok
+			end = np.where(np.isnan(end), r, end)
+			r = np.where(over, r, end + P["gap"])
+			tk = np.minimum(edge_tuck, 0.5 * end)  # never past the hinge (close to it, half the depth)
+			r[:, -1] = end[:, -1] - tk[:, -1]
+			r[0, :] = end[0, :] - tk[0, :]
+			r[-1, :] = end[-1, :] - tk[-1, :]
+			r = np.maximum(r, clear)  # but never into the eye on the way (a border vertex at an eye corner)
 		return r
 
 	def _geometry(self, lid, psis, ts, r):
@@ -181,7 +223,7 @@ class Lids:
 			d = o * math.cos(ps) + u * math.sin(ps)
 			for i, t in enumerate(ts):
 				rr = r[i, j] - (P["fold"] if jj < 0 else 0.0)
-				verts.append(c + a * t * P["La"] + d * rr)
+				verts.append(c + a * t * P["La"] * self._width(lid, j, NR) + d * rr)
 				rows.append(jj)
 				uvp.append((i / NT, (jj + 1) / (NR + 1)))
 		return np.array(verts), np.array(rows), np.array(uvp)
@@ -215,12 +257,15 @@ class Lids:
 		P = self.p
 		up = kind == "up"
 		NT = P.get("nt", 8)
-		NR = P.get("nr_up", 3) if up else 2
+		NR = P.get("nr_up", 3) if up else P.get("nr_low", 2)
 		ts = np.linspace(-1.0, 1.0, NT + 1)
 		# the lid swings about a hinge a little above (upper) / below (lower) the
 		# eyeball centre, like a real lid under the brow: its free edge then
 		# sweeps close over the curve of the eye instead of standing off it
 		piv = c + self.u * (P["up_pivot"] if up else -P["low_pivot"])
+		# optional: hinge deeper in the head (along -o), for a flatter shell that
+		# follows a flat eye / skin profile more closely (default 0: as before)
+		piv = piv - o * (P.get("up_pivot_in", 0.0) if up else P.get("low_pivot_in", 0.0))
 		lid = dict(side=side, s=s, c=c, q=q, o=o, kind=kind, pivot=piv, bone=("Lid" if up else "LidLow") + side)
 		span = P["up_span"] if up else P["low_span"]
 		sg = 1.0 if up else -1.0
@@ -384,17 +429,24 @@ class Lids:
 		painter.ao[idx] = 0.55 * ao1 + 0.45 * ao2
 		self._tex = dict(yy=yy[idx], xx=xx[idx], k=lidk[idx], pv=pv[idx])
 
-	def paint_lashes(self, img, lash_rgb):
+	def paint_lashes(self, img, lash_rgb, tone=None, tone_mix=0.0):
 		"""Dark lash / rim line along each lid's free edge (the fold and the
-		first part of the shell), a soft shadow in the lid crease."""
+		first part of the shell), a soft shadow in the lid crease.
+		tone / tone_mix (optional): blend the lid texels toward this colour
+		first (e.g. a coat colour lighter than the eye, so the shut lid reads
+		as a lid, not a dark cap). Params lash_w_up / lash_w_low set the width
+		of the lash band (share of a shell row; default 0.5 / 0.28)."""
 		T = self._tex
 		lash = np.array(lash_rgb, float)
 		out = img.copy()
+		if tone is not None and tone_mix > 0.0:
+			sel = (T["yy"], T["xx"])
+			out[sel] = out[sel] * (1.0 - tone_mix) + np.array(tone, float)[None] * tone_mix
 		for k, lid in enumerate(self.lids):
 			m = T["k"] == k
 			NR = lid["NR"]
 			row = T["pv"][m] * (NR + 1) - 1.0  # -1 fold inner edge, 0 free edge, NR base
-			width = 0.5 if lid["kind"] == "up" else 0.28
+			width = self.p.get("lash_w_up", 0.5) if lid["kind"] == "up" else self.p.get("lash_w_low", 0.28)
 			w = np.clip(1.0 - (row - 0.0) / width, 0, 1)
 			w = np.where(row < 0, 1.0, w * w * (3 - 2 * w))
 			strength = 0.92 if lid["kind"] == "up" else 0.75

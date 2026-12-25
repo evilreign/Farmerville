@@ -160,6 +160,9 @@ class EyedAnimal:
 	"""Mixin. The species gives eyes() and coat(), and may change eye_look() and lid_color()."""
 
 	LID_REST = REST  # a sleepy species rests with its upper lids lower
+	LID_EDGE = 0.55  # brightness of the dark lash line along each lid's free edge (fraction of the lid colour)
+	SQUINT_TO = SQUINT  # (upper, lower) lid angles at the held squint
+	SQUINT_ROLL = SQUINT_TILT  # how far the inner corners drop in the squint
 
 	SQUINT_VIEW = (0.35, 1.0, 0.18)
 	NECK_AT = (0.05, 0.6)  # where along the neck a rope can sit (0 = the skull, 1 = the shoulders)
@@ -226,7 +229,7 @@ class EyedAnimal:
 				lc = self.lid_color(variant)
 				pole = turn(-g, ax, -self.LID_REST[0]) if not sh.bone.startswith("LidLow") else turn(-g, ax, self.LID_REST[1])
 				edge = smoothstep(0.24, 0.05, q @ pole)
-				col[m] = mix(np.tile(lc, (m.sum(), 1)), lc * 0.55, edge)
+				col[m] = mix(np.tile(lc, (m.sum(), 1)), lc * self.LID_EDGE, edge)
 		return np.clip(col, 0, 1)
 
 	def squint_pose(self, rest, f):
@@ -236,9 +239,9 @@ class EyedAnimal:
 		for s, (_, g, _) in self.eyes().items():
 			g = unit(g)
 			ax, gv = Vector(eye_axis(g)), Vector(g)
-			roll = Matrix.Rotation(math.radians(-SIDES[s] * SQUINT_TILT * k), 3, gv)
-			up = roll @ Matrix.Rotation(math.radians(-(SQUINT[0] - self.LID_REST[0]) * k), 3, ax)
-			low = roll @ Matrix.Rotation(math.radians((SQUINT[1] - self.LID_REST[1]) * k), 3, ax)
+			roll = Matrix.Rotation(math.radians(-SIDES[s] * self.SQUINT_ROLL * k), 3, gv)
+			up = roll @ Matrix.Rotation(math.radians(-(self.SQUINT_TO[0] - self.LID_REST[0]) * k), 3, ax)
+			low = roll @ Matrix.Rotation(math.radians((self.SQUINT_TO[1] - self.LID_REST[1]) * k), 3, ax)
 			for bone, R in (("Lid" + s, up), ("LidLow" + s, low)):
 				R0 = rest[bone].to_3x3()
 				out[bone] = (R0.inverted() @ R @ R0).to_4x4()
@@ -552,7 +555,7 @@ def run(sp):
 			pb.matrix_basis = Matrix.Identity(4)
 		assign(arm, act)
 	kit.assign = assign_from_rest
-	kit.lid_checks = lambda arm, ob, eyes, acts, errors, *_: check_lids(sp, arm, ob, errors)
+	kit.lid_checks = lambda arm, ob, eyes, acts, errors, *_, **__: check_lids(sp, arm, ob, errors)
 	bc.lid_checks = check_lids
 	bc.preview_squint = squint_sheet
 	kit.squint_preview = squint_sheet

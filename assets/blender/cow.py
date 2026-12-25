@@ -67,8 +67,9 @@ Clips (24 fps, first frame == last frame, in place):
               lower lids rise a little), frames 30..48 hold it still (the game
               freezes on the last frame). No other clip keys the lid bones.
 Eyelids: an upper and a lower lid per eye in the Body mesh (closed shells,
-248 triangles in all, coat-coloured with a dark lash line), folded above and
-below the painted eye at rest; see add_lids(). Each export is post-processed
+312 triangles in all, columns closer toward the corners for a smooth outline, a light coat / skin tone (LID_TONE)
+with a dark lash line), tucked under the skin above and
+below the painted eye at rest (LID_SINK) and shaped to hug the eye when shut; see add_lids(). Each export is post-processed
 (prune_lid_channels) because the glTF exporter samples every bone in every
 action: the lid channels are kept only in Squint, and Squint keeps only them.
 `--squint` renders only previews/<species>_squint.png (rest | Squint end).
@@ -862,15 +863,29 @@ def feature_points(parts):
 
 # Eyelid shape (see add_lids).
 EYE_RAD = np.array((0.06, 0.085, 0.095))  # the painted eye ellipse (design units, as in paint())
-LID_MARGIN = 0.1  # rest clearance of the lash line from the eye's outline (share of the eye's half-height)
+LID_MARGIN = 0.2  # rest clearance of the lash line from the eye's outline (share of the eye's half-height)
 LID_WIDTH = 1.1  # lid width (share of the eye's half-width)
 LID_GAP = 0.012 if BULL else 0.005  # studs between head and lid (the bull also plays the cow's Squint: more room)
 LID_THICK = 0.016  # studs, at the lash (thinner toward the far edge)
-SQUINT_TILT = 18.0  # degrees the shut upper lid tilts, nose-side corner lower (angry brow)
-LID_SLANT = 20.0  # degrees the upper lash line slants down toward the nose (rest shape)
+SQUINT_TILT = 14.0  # degrees the shut upper lid tilts, nose-side corner lower (angry brow)
+LID_SLANT = 6.0  # degrees the upper lash line slants down toward the nose (rest shape)
 LID_ARCH = {"Lid": 0.8, "LidLow": 0.6}  # lash line flatness (1 = straight)
-LID_COLS = {"Lid": 7, "LidLow": 6}  # vertex columns across the lid
+LID_COLS = {"Lid": 9, "LidLow": 7}  # vertex columns across the lid (closer toward the corners: a smooth outline)
 LASH_W = 0.2  # width of the dark lash band (share of the lid's height)
+# At rest the lids are tucked under the skin: the bind shape is the skin-hugging
+# shell pushed LID_SINK studs into the head along the eye's normal (so the open
+# eye looks exactly as before and the lids can be coloured to stand out). The
+# Squint clip pushes them back out over e in [0, LID_EMERGE] (the lash still
+# clear of the eye), then closes them as before.
+LID_SINK = 0.065  # studs (the bull plays the cow's Squint too: one value for both)
+LID_HIDE = 0.003  # studs every lid point stays under the skin at rest (at least)
+LID_EMERGE = 0.1  # share of the Squint swing over which the lids come out of the skin
+# Lid colour per variant: lighter than the eye and its patch (the coat, or a
+# warm skin tone on the dark coats), so the squint reads in the close-up.
+LID_TONE = {
+	"Holstein": (238, 230, 214), "Brown": (216, 166, 118), "Highland": (236, 156, 92),
+	"Belted": (150, 126, 126), "Bull": (150, 110, 92),
+}
 
 # ---------------------------------------------------------------------------
 # Eyelids (the chase opens on an extreme close-up: the animal squints)
@@ -973,7 +988,7 @@ def eye_frame(parts, s):
 	al = np.arctan2(dc @ a, dc @ n)
 	ph = np.arctan2(dc @ b, dc @ n)
 	ext = q < 1.04
-	f = dict(E=E, n=n, a=a, b=b, C=C, R=R, es=es, H=E - n * 0.6 * es,
+	f = dict(E=E, n=n, a=a, b=b, C=C, R=R, es=es, H=E - n * 0.6 * es, ce=ce,
 		al_c=0.5 * (al[ext].max() + al[ext].min()), al_h=0.5 * (al[ext].max() - al[ext].min()),
 		ph_c=0.5 * (ph[ext].max() + ph[ext].min()), ph_h=0.5 * (ph[ext].max() - ph[ext].min()),
 		eye_pts=S[q < 1.0])
@@ -1066,7 +1081,8 @@ def add_lids(parts, ob):
 		m = LID_MARGIN * al_h
 		for kind, sign, rows, hgt in (("Lid", 1.0, (0.0, 0.5, 1.0), d_up + 0.14 * al_h), ("LidLow", -1.0, (0.0, 1.0), d_low + 0.2 * al_h)):
 			bone = kind + s
-			u = np.linspace(-LID_WIDTH, LID_WIDTH, LID_COLS[kind])
+			x = np.linspace(-1.0, 1.0, LID_COLS[kind])
+			u = LID_WIDTH * (0.4 * x + 0.6 * np.sin(0.5 * math.pi * x))  # columns crowd toward the corners
 			arc = np.sqrt(np.maximum(0.0, 1.0 - u * u))
 			taper = 1.0 - 0.55 * (u / LID_WIDTH) ** 4  # rounded: lower at the corners
 			ph = ph_c + u * ph_h
@@ -1092,22 +1108,29 @@ def add_lids(parts, ob):
 			PH = np.broadcast_to(ph[:, None], AL.shape)
 			D0 = _lid_dir(f, PH.ravel(), AL.ravel())
 			path = paths[bone]
-			# At rest the lid hugs the head (gap only). Along the Squint path the
-			# bone also lifts the lid out along the eye normal by just enough to
-			# clear every point of the head it passes over.
 			r_rest = _ray_exit(parts, C, D0, 3.5 * f["R"])
 			if np.isnan(r_rest).any():
 				raise SystemExit(f"lid {bone}: no head surface under the lid")
-			r_in = r_rest + LID_GAP
+			# Shape: the lid hugs the head (gap only) in its SHUT pose, so the
+			# squinting lid lies on the eye and the skin around it instead of
+			# standing off them. A point C + D0 r at rest goes to C1 + D1 r shut
+			# (lines through the pivot stay lines through the moved pivot).
+			R1, t1 = path(1.0)
+			C1 = R1 @ C + t1
+			D1 = D0 @ R1.T
+			r_end = _ray_exit(parts, C1, D1, 3.5 * f["R"])
+			if np.isnan(r_end).any():
+				raise SystemExit(f"lid {bone}: no head surface under the shut lid")
+			r_in = r_end + LID_GAP
 			# The head has bumps finer than the lid's few faces: test points all
 			# over each face of the underside and raise its corners until every
-			# one clears the head at rest.
+			# one clears the head in the shut pose.
 			nu, nv = AL.shape
 			for _ in range(6):
-				P_in, cell = _lid_fine(C + D0 * r_in[:, None], nu, nv)
-				Q = P_in - C
+				P_in, cell = _lid_fine(C1 + D1 * r_in[:, None], nu, nv)
+				Q = P_in - C1
 				rq = _len(Q)
-				r = _ray_exit(parts, C, Q / rq[:, None], 3.5 * f["R"])
+				r = _ray_exit(parts, C1, Q / rq[:, None], 3.5 * f["R"])
 				need = np.nan_to_num(r + LID_GAP - rq, nan=0.0)
 				if need.max() <= 1e-4:
 					break
@@ -1116,6 +1139,10 @@ def add_lids(parts, ob):
 					bump[cell[k]] = np.maximum(bump[cell[k]], need[k] * 1.1)
 				r_in += bump
 			P_in, cell = _lid_fine(C + D0 * r_in[:, None], nu, nv)
+			# Along the Squint path the bone lifts the lid out along the eye
+			# normal just enough that no part of it dips into the EYE (over the
+			# skin around it the lid may slide under the skin, like a real lid
+			# coming out from under the brow); none once shut.
 			e_s = np.linspace(0.0, 1.0, 21)
 			lift = []
 			for e in e_s:
@@ -1126,9 +1153,14 @@ def add_lids(parts, ob):
 				r = _ray_exit(parts, C, De, 3.5 * f["R"])
 				if np.isnan(r).any():
 					raise SystemExit(f"lid {bone}: no head surface along a lid ray")
+				on_eye = _len((unwarp(C + De * r[:, None]) - f["ce"]) / EYE_RAD) < 1.1
 				need = (r + LID_GAP - rq) / np.maximum(De @ f["n"], 0.3)
+				need = np.where(on_eye, need, 0.0)
 				lift.append(max(0.0, float(need.max())) * 1.1)
-			lift = np.maximum.accumulate(np.array(lift))
+			# Ramp into each needed lift (no pops): L(e) >= need(e) everywhere.
+			lift = np.array(lift)
+			ramp = np.clip(1.0 - np.abs(e_s[:, None] - e_s[None, :]) / 0.25, 0.0, 1.0)
+			lift = (ramp * lift[None, :]).max(1)
 			LIDS.setdefault("lift", {})[bone] = (e_s, lift)
 			shp = AL.shape + (3,)
 			nwall = 2 * (AL.shape[0] + AL.shape[1]) - 4
@@ -1136,6 +1168,19 @@ def add_lids(parts, ob):
 			# Thick at the lash, thinning toward the far edge and the corners (a soft fold).
 			thick = LID_THICK * (1.0 - 0.8 * np.broadcast_to(V[None, :], AL.shape)) * (1.0 - 0.6 * (np.broadcast_to(u[:, None], AL.shape) / LID_WIDTH) ** 2)
 			top = (C + D0 * (r_in + thick.ravel())[:, None]).reshape(shp)
+			# Tuck the lid under the skin at rest (checked: every point of both faces).
+			hid = []
+			for g in (top, bot):
+				Pf, _ = _lid_fine(g.reshape(-1, 3) - f["n"] * LID_SINK, nu, nv)
+				Q = Pf - C
+				rq = _len(Q)
+				rx = _ray_exit(parts, C, Q / rq[:, None], 3.5 * f["R"])
+				hid.append(np.nanmin(rx - rq))
+			LIDS.setdefault("rest_depth", {})[bone] = float(min(hid))
+			if min(hid) < LID_HIDE:
+				print(f"   WARNING lid {bone}: only {min(hid):.4f} under the skin at rest")
+			top = top - f["n"] * LID_SINK
+			bot = bot - f["n"] * LID_SINK
 			v, fc = _slab(top, bot)
 			base = nbody + len(all_v)
 			all_v.extend(v.tolist())
@@ -1204,7 +1249,8 @@ def print_lids(rep):
 		if "squint" in r:
 			w2, cu2, ca2 = r["squint"]
 			line += f"; Squint end: upper lids {cu2[0]:.0%} / {cu2[1]:.0%}, all lids {ca2[0]:.0%} / {ca2[1]:.0%}"
-		line += f"; closest lid-to-head distance over every clip {r['worst']:+.3f} studs"
+		line += f"; lids under the skin at rest / in the other clips (furthest out {r.get('out', 0):+.3f} studs)"
+		line += f"; Squint: lid furthest out of the skin {r.get('sq_out', 0):+.3f} studs, eye poke-through {r.get('pokes', 0)}"
 		print(line)
 
 
@@ -1216,25 +1262,44 @@ def paint_lids(parts, X, variant):
 	# Colour: toward the lash, the skin right around the eye (where the shut lid
 	# lies); toward the far edge, the head under the lid at rest.
 	E = np.where((anchor[:, 0] < 0)[:, None], LIDS["frames"]["L"]["E"], LIDS["frames"]["R"]["E"])
+	# Mostly the variant's lid tone (lighter than the eye patch), a touch of
+	# the real coat under the lid at rest toward the far edge (tucked away).
 	pp = E + (anchor - E) * (0.4 + 0.6 * v)[:, None]
 	nrm = _surf_normal(parts, anchor)
-	col = paint(parts, unwarp(pp), nrm, variant, eyes=False)
+	coat = paint(parts, unwarp(pp), nrm, variant, eyes=False)
+	tone = rgb(*LID_TONE[variant])
+	col = mix(np.broadcast_to(tone, coat.shape), coat, 0.25 * smoothstep(0.5, 1.0, v))
+	col = col * (1.0 - 0.1 * smoothstep(0.3, 0.9, v))[:, None]  # a soft crease toward the fold
 	lash = smoothstep(LASH_W, 0.0, v)
-	dark = col * 0.3 + rgb(26, 20, 20) * 0.45
-	col = mix(col * (1.0 - 0.25 * under)[:, None], dark, 0.92 * lash)
+	dark = rgb(30, 22, 22)
+	# The underside stays light (it shows edge-on where the eye is on the
+	# silhouette); the dark lash line is on the top face and the rim.
+	col = mix(col * (1.0 - 0.15 * under)[:, None], dark, 0.95 * lash * (1.0 - 0.8 * under))
 	return np.clip(col, 0, 1)
+
+
+def squint_e(f):
+	"""Share of the Squint swing at frame f (smootherstep over frames 0..SQUINT_CLOSE)."""
+	x = min(max(f, 0), SQUINT_CLOSE) / SQUINT_CLOSE
+	return x * x * x * (x * (6 * x - 15) + 10)
+
+
+def lid_emerge(e):
+	"""How far out of the skin (0 tucked, 1 out) the lids are at swing share e."""
+	x = min(max(e / LID_EMERGE, 0.0), 1.0)
+	return x * x * (3 - 2 * x)
 
 
 def squint_basis(rig, f):
 	"""Pose of the lid bones at Squint frame f (only the lid bones)."""
-	x = min(max(f, 0), SQUINT_CLOSE) / SQUINT_CLOSE
-	e = x * x * x * (x * (6 * x - 15) + 10)  # smootherstep: slow start, slow settle
+	e = squint_e(f)  # smootherstep: slow start, slow settle
 	out = {}
 	for b in LID_BONES:
 		f = LIDS["frames"][b[-1]]
 		R, t0 = LIDS["paths"][b](e)
 		e_s, lift = LIDS["lift"][b]
 		t = R @ f["H"] + t0 - f["H"] + f["n"] * float(np.interp(e, e_s, lift))
+		t = t + R @ f["n"] * (LID_SINK * lid_emerge(e))  # out of the skin first
 		out[b] = rig.basis_from_axes(b, Matrix(R.tolist()), Vector(t))
 	return out
 
@@ -1304,16 +1369,18 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 		co = eval_verts(ob)
 		body = BVHTree.FromPolygons(co.tolist(), body_f)
 		pts = np.concatenate([co[lid_ids], np.array([co[p].mean(0) for p in lid_f])])
-		worst = 1.0
+		worst, most_out = 1.0, -1.0
 		for p in pts:
 			loc, nrm, _, dist = body.find_nearest(Vector(p))
 			if loc is not None:
-				worst = min(worst, float((Vector(p) - loc) @ nrm))
+				sd = float((Vector(p) - loc) @ nrm)
+				worst, most_out = min(worst, sd), max(most_out, sd)
 		up = BVHTree.FromPolygons(co.tolist(), up_f)
 		alll = BVHTree.FromPolygons(co.tolist(), lid_f)
 		M = arm.matrix_world @ hb.matrix @ hb.bone.matrix_local.inverted()
 		R3 = M.to_3x3()
 		cov_up, cov_any = [], []
+		poke = 0
 		for s, f in eye_frames.items():
 			nn = (R3 @ Vector(f["n"])).normalized()
 			cu = ca = 0
@@ -1321,20 +1388,29 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 				o = M @ Vector(p) + nn * 0.002
 				cu += up.ray_cast(o, nn, 1.0)[0] is not None
 				ca += alll.ray_cast(o, nn, 1.0)[0] is not None
+				# a lid just under the eye's surface: poking through the eye
+				poke += alll.ray_cast(M @ Vector(p) - nn * 0.0005, -nn, 0.03)[0] is not None
 			cov_up.append(cu / len(f["eye_pts"]))
 			cov_any.append(ca / len(f["eye_pts"]))
-		return worst, cov_up, cov_any
+		return worst, cov_up, cov_any, most_out, poke
 
 	ad = arm.animation_data or arm.animation_data_create()
 	ad.action = None
 	for pb in arm.pose.bones:
 		pb.matrix_basis = Matrix.Identity(4)
 	res = {}
-	w, cu, ca = measure()
+	w, cu, ca, out, poke = measure()
 	res["rest"] = (w, cu, ca)
+	res["rest_out"] = out
 	if max(ca) > 0.05:
 		errors.append(f"{label}: rest pose: lids cover {max(ca):.0%} of an eye (want open)")
-	worst_all = w
+	# At rest the lids are tucked under the skin (hidden).
+	if out > 0.0:
+		errors.append(f"{label}: rest pose: a lid shows {out:.3f} out of the skin (want tucked under it)")
+	worst_all = 1.0
+	out_all = out
+	pokes = poke
+	sq_out = -1.0
 	for a in bpy.data.actions:
 		base = a.name.split("|")[0].split(".")[0]
 		clip = next((c for c in CLIPS if base == c or base.startswith(c + "_")), a.name)
@@ -1345,10 +1421,19 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 		frames = sorted(set(list(range(f0, f1 + 1, 4)) + [f1]))
 		for fr in frames:
 			bpy.context.scene.frame_set(fr)
-			w, cu, ca = measure()
-			worst_all = min(worst_all, w)
-			if w < -0.003:
-				errors.append(f"{label}: {clip} frame {fr}: a lid sinks {-w:.3f} into the head")
+			w, cu, ca, out, poke = measure()
+			pokes += poke
+			if poke:
+				errors.append(f"{label}: {clip} frame {fr}: a lid pokes through the eye ({poke} eye points)")
+			if clip != "Squint":
+				out_all = max(out_all, out)
+				if out > 0.002:
+					errors.append(f"{label}: {clip} frame {fr}: a lid shows {out:.3f} out of the skin")
+			else:
+				# Squinting: over the eye the lids clear it (checked above); over
+				# the skin around it they lie on it or slide under it.
+				worst_all = min(worst_all, w)
+				sq_out = max(sq_out, out)
 			if clip != "Squint" and max(ca) > 0.05:
 				errors.append(f"{label}: {clip} frame {fr}: lids cover {max(ca):.0%} of an eye (want open)")
 			if clip == "Squint" and fr == f1:
@@ -1360,6 +1445,9 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 		if clip == "Squint" and f1 - f0 != SQUINT_N:
 			errors.append(f"{label}: Squint is {f1 - f0} frames (want {SQUINT_N})")
 	res["worst"] = worst_all
+	res["out"] = out_all
+	res["sq_out"] = sq_out
+	res["pokes"] = pokes
 	ad.action = None
 	for pb in arm.pose.bones:
 		pb.matrix_basis = Matrix.Identity(4)

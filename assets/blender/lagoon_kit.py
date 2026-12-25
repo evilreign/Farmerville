@@ -116,8 +116,18 @@ def seat_eye(sdf, origin, direction, r, out=0.45, gaze=None, far=2.0):
 	return P[i] - g * r * (1 - out)
 
 
-def lid_curve(clip, t):
-	"""(upper, lower, roll) of the lids at t (0..1) of a clip. 0 open, 1 closed."""
+def squint_amounts(eye, cover_up=0.6, cover_low=0.17, roll=18.0):
+	"""SQUINT-style (upper, lower, roll) for this eye's opening, so that at the hold the upper lid covers `cover_up`
+	and the lower lid `cover_low` of the open eye's height (measured up the eye through the middle of the iris)."""
+	ou, ol = math.radians(eye.open_up), math.radians(eye.open_low)
+	H = math.sin(ou) + math.sin(ol)
+	a_up = math.asin(max(-1.0, min(1.0, math.sin(ou) - cover_up * H)))  # where the upper edge ends, up from the gaze
+	a_low = math.asin(max(-1.0, min(1.0, math.sin(ol) - cover_low * H)))  # ...the lower edge, down from the gaze
+	return (ou - a_up) / math.radians(eye.open_up + 5), (ol - a_low) / math.radians(eye.open_low - 5), roll
+
+
+def lid_curve(clip, t, squint=None):
+	"""(upper, lower, roll) of the lids at t (0..1) of a clip. 0 open, 1 closed. squint: the Squint hold, if not SQUINT."""
 	blink = lambda *cs: min(1.0, sum(pulse(t, c, 0.035) for c in cs))
 	if clip == "Idle":
 		b = blink(0.17, 0.62)
@@ -138,7 +148,8 @@ def lid_curve(clip, t):
 		return k, 0.45 * k, -7.0
 	if clip == "Squint":
 		k = smoothstep(0.0, 30.0 / SQUINT_FRAMES, np.array(t)).item()
-		return SQUINT[0] * k, SQUINT[1] * k, SQUINT[2] * k
+		q = squint or SQUINT
+		return q[0] * k, q[1] * k, q[2] * k
 	return 0.0, 0.0, 0.0
 
 
@@ -161,10 +172,17 @@ def eye_geometry(eye):
 			F.append((at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)))
 	out.append(("eye", "Head", V, F, U))
 	# Lids: a shell just over the eyeball from the open edge back into the head, with a turned-in lip.
-	bs = np.linspace(-86, 86, 10)
+	mesh = getattr(eye, "lid_mesh", None)
 	for bone, a0, a1 in ((f"Lid{eye.side}", eye.open_up, eye.open_up + 105), (f"LidLow{eye.side}", -eye.open_low, -eye.open_low - 95)):
 		k_out = 1.115 if bone[3:6] != "Low" else 1.095
-		rows = [(a0, 0.985), (a0, k_out)] + [(a0 + (a1 - a0) * q, k_out) for q in (0.25, 0.5, 0.75, 1.0)]
+		if mesh is None:
+			bs = np.linspace(-86, 86, 10)
+			rows = [(a0, 0.985), (a0, k_out)] + [(a0 + (a1 - a0) * q, k_out) for q in (0.25, 0.5, 0.75, 1.0)]
+		else:  # finer along the edge (denser in the middle, where it crosses the eye), rows packed towards the edge
+			n, qs = mesh["low" if bone[3:6] == "Low" else "up"]
+			x = np.linspace(-1, 1, n)
+			bs = 86 * np.sign(x) * np.abs(x) ** 1.25
+			rows = [(a0, 0.985), (a0, k_out)] + [(a0 + (a1 - a0) * q, k_out) for q in qs]
 		V, U, F = [], [], []
 		run = 0.0
 		for ri, (a, k) in enumerate(rows):
@@ -179,6 +197,12 @@ def eye_geometry(eye):
 				F.append((i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j))
 		out.append(("lid", bone, V, F, U))
 	return out
+
+
+def lid_cols(eye, bone):
+	"""Vertices along a lid's edge (eye_geometry)."""
+	mesh = getattr(eye, "lid_mesh", None)
+	return 10 if mesh is None else mesh["low" if bone[3:6] == "Low" else "up"][0]
 
 
 def add_eyes(ob, eyes, density=2.4):
@@ -207,7 +231,7 @@ def add_eyes(ob, eyes, density=2.4):
 				p = [vs[i] for i in f]
 				nrm = (p[1].co - p[0].co).cross(p[2].co - p[0].co)
 				cen = sum((v.co for v in p), Vector()) / len(p)
-				lip = kind == "lid" and max(f) < 20
+				lip = kind == "lid" and max(f) < 2 * lid_cols(eye, bone)
 				want = cen - mid
 				if lip:  # the lip faces the way the lid closes
 					want = Vector(eye.g) - want.normalized() * want.normalized().dot(Vector(eye.g))
@@ -296,18 +320,53 @@ def paint_eyeball(eye, P, look):
 	return col
 
 
-def paint_lid(eye, P, N, colour):
-	"""The skin colour, lit from above, with a dark lash line at the edge."""
+def paint_lid(eye, P, N, colour, lash=(9.0, 4.0), top=None, under=None, depth=(0.03, 0.12), blend=None, lip_k=True):
+	"""The skin colour, lit from above, with a dark lash line at the edge. lash: degrees from the free edge where the
+	line starts / is full. top: a colour for the part of the upper lid that is under the skin at rest (under: (P,
+	directions) -> how far out along them the skin is, 0 where it isn't; depth: from how deep to how deep, in eye
+	radii, it turns to `top`), so the lid stands out from the skin and the eye as it comes down, while the eye looks
+	just as before at rest. blend: (from, to) degrees from the free edge instead, where `under` can't tell (a lid
+	tucked under a brow rather than under the skin). lip_k: also darken by nearness to the eyeball, which marks the
+	lip but also the middle of big flat lid faces, where the shell sags towards the eye (dark streaks); False leaves
+	the lip to the lash line alone, which covers it anyway."""
 	d = P - eye.c
 	k = np.linalg.norm(d, axis=1) / eye.r
 	a = np.degrees(np.arctan2(d @ eye.u, d @ eye.g))
 	edge = np.where(a > 0, a - eye.open_up, -a - eye.open_low)
-	col = np.tile(rgb(*colour), (len(P), 1)) * (0.93 + 0.1 * smoothstep(-0.4, 0.8, N[:, 2]))[:, None]
-	line = np.maximum(smoothstep(9, 4, edge), smoothstep(1.07, 1.03, k))
+	base = np.tile(rgb(*colour), (len(P), 1))
+	if top is not None and blend is not None:
+		w = smoothstep(blend[0], blend[1], edge) * (a > 0) * smoothstep(1.06, 1.1, k)
+		base = mix(base, np.tile(rgb(*top), (len(P), 1)), w)
+	elif top is not None and under is not None:
+		w = smoothstep(depth[0], depth[1], under(P, d / np.linalg.norm(d, axis=1, keepdims=True), 0.6 * eye.r) / eye.r) * (a > 0) * smoothstep(1.06, 1.1, k)
+		base = mix(base, np.tile(rgb(*top), (len(P), 1)), w)
+	col = base * (0.93 + 0.1 * smoothstep(-0.4, 0.8, N[:, 2]))[:, None]
+	line = smoothstep(lash[0], lash[1], edge)
+	if lip_k:
+		line = np.maximum(line, smoothstep(1.07, 1.03, k))
 	return mix(col, rgb(*colour) * 0.32, 0.85 * line)
 
 
-def overlay_eyes(img, body_mask, me, eyes, by_kind, n0, look, lid_colour):
+def skin_depth(me, n0):
+	"""(P, unit directions) -> how far along each direction the body's skin (vertices below n0) is, 0 if it isn't
+	within reach: how deep under the skin each point of a lid is at rest."""
+	from mathutils.bvhtree import BVHTree
+	me.calc_loop_triangles()
+	co = [v.co.copy() for v in me.vertices]
+	tris = [tuple(t.vertices) for t in me.loop_triangles if max(t.vertices) < n0]
+	bvh = BVHTree.FromPolygons(co, tris)
+
+	def depth(P, D, far=1.0):
+		out = np.zeros(len(P))
+		for i, (p, d) in enumerate(zip(P, D)):
+			hit = bvh.ray_cast(Vector(p), Vector(d), far)
+			if hit[0] is not None:
+				out[i] = hit[3]
+		return out
+	return depth
+
+
+def overlay_eyes(img, body_mask, me, eyes, by_kind, n0, look, lid_colour, **lid):
 	"""Paints the texels of the eyeballs and lids into a finished body texture (rows bottom-up)."""
 	S = img.shape[0]
 	out, done = img.copy(), body_mask.copy()
@@ -321,7 +380,7 @@ def overlay_eyes(img, body_mask, me, eyes, by_kind, n0, look, lid_colour):
 		for kind in ("eye", "lid"):
 			P, N, M = rasterize(me, S, lambda vi: mine[vi[0]] and is_eye[vi[0]] == (kind == "eye"))
 			if M.any():
-				out[M] = paint_eyeball(eye, P[M], look) if kind == "eye" else paint_lid(eye, P[M], N[M], lid_colour)
+				out[M] = paint_eyeball(eye, P[M], look) if kind == "eye" else paint_lid(eye, P[M], N[M], lid_colour, **lid)
 				new |= M
 	for _ in range(3):  # bleed a little so no seam shows
 		acc, cnt = np.zeros_like(out), np.zeros((S, S))
@@ -771,6 +830,13 @@ class Quad:
 	MAX_SLIP = 0.05
 	STARTLE_AIR = 0.0
 	ONESHOT = {"Startle", "Squint"}
+	SQUINT_COVER = None  # (upper, lower, roll): the Squint hold as shares of the eye's height (squint_amounts); None: SQUINT
+	LASH = (9.0, 4.0)  # degrees from the lid's free edge where the dark lash line starts / is full
+	LID_TOP = None  # {variant: colour} of the upper lid where it is under the skin at rest (paint_lid `top`), or None
+	LID_DEPTH = (0.03, 0.12)  # eye radii under the skin over which it turns to LID_TOP
+	LID_LIP_K = True  # paint_lid `lip_k`: False for no dark streaks in the middle of the lid faces
+	LID_BLEND = None  # or (from, to) degrees from the lid's edge over which it turns to LID_TOP (paint_lid `blend`)
+	LID_MESH = None  # finer lids: {"up": (vertices along the edge, row shares), "low": ...} (eye_geometry), or None
 	AIR_CLIPS = {"Startle", "Struggle"}
 	eyes = ()
 	LEG_BONES = [f"Leg{k}_{p}" for k in ("FL", "FR", "BL", "BR") for p in ("Upper", "Lower", "Hoof")]
@@ -782,6 +848,8 @@ class Quad:
 		parts = self.build_parts()
 		c, r, gaze, *opening = self.eye(lambda P: kit.full_sdf(parts, P))  # the right eye, design units
 		self.eyes = eye_pair(self.warp(np.asarray(c)), r * self.SCALE, gaze, *opening)
+		for e in self.eyes:
+			e.lid_mesh = self.LID_MESH
 
 	def warp(self, P):
 		return np.asarray(P, float) * self.SCALE
@@ -805,7 +873,8 @@ class Quad:
 	def body(self, an, clip, t):
 		b = {} if clip == "Squint" else dict(self.motion(clip, t))
 		for e in self.eyes:
-			for n, R in e.turns(*lid_curve(clip, t)).items():
+			q = squint_amounts(e, *self.SQUINT_COVER) if self.SQUINT_COVER else None
+			for n, R in e.turns(*lid_curve(clip, t, q)).items():
 				b[n] = (R, None)
 		return b
 
@@ -846,7 +915,8 @@ def run_quad(sp):
 	for v in sp.VARIANTS[:1] if "--one" in args else sp.VARIANTS:
 		img = np.zeros((sp.TEX, sp.TEX, 3))
 		img[M] = np.clip(sp.paint(parts, sp.unwarp(P[M]), N[M], v), 0, 1)
-		img = overlay_eyes(kit.dilate(img, M), M, ob.data, sp.eyes, by_kind, n0, sp.LOOK[v], sp.LID[v])
+		img = overlay_eyes(kit.dilate(img, M), M, ob.data, sp.eyes, by_kind, n0, sp.LOOK[v], sp.LID[v],
+			lash=sp.LASH, top=(sp.LID_TOP or {}).get(v), under=skin_depth(ob.data, n0), depth=sp.LID_DEPTH, blend=sp.LID_BLEND, lip_k=sp.LID_LIP_K)
 		tex[v] = os.path.join(out.tex, f"{sp.SPECIES}_{v}.png")
 		save_png(img, tex[v], f"{sp.SPECIES}_{v}")
 	mat = kit.make_material(sp, tex[sp.VARIANTS[0]])

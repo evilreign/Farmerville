@@ -106,6 +106,7 @@ class Anaconda(Z.Animal):
 	SNOUT_Y, SNOUT_MAX = BIND_HEAD_Y + 0.95, 0.25
 	EYE = dict(r=0.075, sink=0.7, origin=(0.05, BIND_HEAD_Y + 0.7, Z_HEAD + 0.03), aim=(0.86, 0.3, 0.42), gaze=(0.88, 0.45, 0.14))
 	LID = dict(open=44, low=-50, close=36, low_close=22, angry=14)
+	LID_KIT = dict(thick=(1.07, 1.05), seg=10)  # the real lids rest in the head; LID open/low is the outline of the eye; thin, to stay inside the head
 	HEAD_LOOK = (0, -0.25, -0.12, 1.6)
 
 	def __init__(self, voxel_scale=1.0):

@@ -84,6 +84,7 @@ class KomodoDragon(Z.Animal):
 	TOE, HEEL, SOLE, SHIFT_MAX = 0.44, -0.27, 0.42, 0.12
 	EYE = dict(r=0.07, sink=0.6, origin=(0.05, 2.76, 1.835), aim=(0.95, 0.16, 0.12), gaze=(0.9, 0.42, 0.06))
 	LID = dict(open=32, low=-42, close=26, low_close=16, angry=14)
+	LID_KIT = dict()  # the real lids rest in the head; LID open/low is the outline of the eye
 	HEAD_LOOK = (0, 0.05, -0.12, 1.75)
 	NECK = dict(at=(0, 1.8, 1.5), axis=(0, 0.95, 0.3), reach=1.2)
 	SNOUT_Y, SNOUT_MAX, START_AIR = 3.4, 0.2, 0.12

@@ -7,7 +7,7 @@
 Follows assets/blender/ANIMAL_SPEC.md. Built from the same pipeline as
 horse.py / donkey.py: a signed distance field of soft primitives, surface
 nets (with a light blur of the field and a repair of the odd pinched cell),
-smoothing, symmetric decimation to ~4,280 triangles (plus 224 for the eyelids), smart-UV unwrap with
+smoothing, symmetric decimation to ~4,280 triangles (plus 304 for the eyelids), smart-UV unwrap with
 the face upscaled. `--mesh-only` renders a quick look at the static mesh.
 
 A llama, not a horse: a level, deep barrel buried in a thick shaggy fleece
@@ -40,10 +40,11 @@ Neck2 -> Head) and four eyelid bones under Head (`LidL`, `LidR` upper,
 `LidLowL`, `LidLowR` lower), 29 bones; the long neck bends in two places so
 Graze and Startle read naturally.
 
-Eyelids: an upper and a lower lid per eye inside the Body mesh (224
+Eyelids: an upper and a lower lid per eye inside the Body mesh (304
 triangles in all, painted like the face with a dark lash line along the
 edge), built by the eyelid helpers in rabbit.py: thin curved shells round a
-pivot behind each painted eye, folded open in the rest pose; every lid
+pivot behind each painted eye, folded open and sunk under the fur in the
+rest pose (hidden); Squint slides them out and swings them down; every lid
 vertex is weighted 100 % to its lid bone. Only `Squint` keys the lid bones. Clips use the side-plane leg IK of horse.py, in
 place, no root motion; every clip loops except Startle.
 
@@ -110,7 +111,7 @@ FPS = 24
 TEX = 512
 SEED = 3107
 VOXEL = 0.0115  # design units
-TARGET_TRIS = 3860  # the body; the eyelids add 224 (total <= 4,500)
+TARGET_TRIS = 3860  # the body; the eyelids add 304 (total <= 4,500)
 
 WALK_SPEED = 3.00
 WALK_FRAMES = 24
@@ -131,7 +132,10 @@ CLIPS = ["Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhaust
 ONE_SHOTS = {"Startle", SQUINT}
 
 # Eyelids (built by the eyelid helpers of rabbit.py, in design units here)
-LIDS = dict(off=0.0012, thick=0.0028, rim=0.0042, cover=0.57, tilt=26.0, low_rise=0.24)
+# level upper-lid edge with a slight angry tilt, a clear slit left; the lids hide under the fur at rest (sink)
+LIDS = dict(off=0.0012, thick=0.0028, rim=0.007, cover=0.52, tilt=9.0, low_rise=0.16, low_tilt=-4.0, sink=0.0025,
+	up_extra=0.06, paint_up=0.55, paint_low=0.35,
+	seg_up=8, seg_low=6, seg_bunch=0.6, taper_min=0.1, r_fit=True)  # smooth crescent shells, ~300 lid triangles  # lids painted like the plain fur clear of the lash marks
 LID_BONE_LEN = 0.03
 EYES = None  # [Eye L, Eye R] (design units) once the mesh is built
 LID_INDEX = {}
@@ -847,7 +851,8 @@ VARIANTS = {
 	"Black": dict(
 		top=(88, 80, 82), mid=(68, 62, 66), belly=(58, 54, 58), face=(72, 66, 70),
 		muzzle=(60, 56, 60), nose=(36, 32, 34), inner_ear=(54, 48, 52),
-		foot=(62, 58, 58), nail=(38, 34, 36), eye=(20, 16, 18)),
+		foot=(62, 58, 58), nail=(38, 34, 36), eye=(20, 16, 18),
+		lid_lift=0.6),  # lighter lids so the squint reads on the dark face and the dark eye
 	"Patched": dict(
 		top=(246, 240, 228), mid=(226, 218, 204), belly=(204, 196, 184), face=(150, 104, 70),
 		muzzle=(118, 84, 62), nose=(52, 40, 36), inner_ear=(110, 76, 56),
@@ -1037,7 +1042,7 @@ class Painter:
 		img = np.zeros((TEX, TEX, 3))
 		img[self.M] = np.clip(col, 0, 1)
 		if self.lid_r is not None:
-			img = lidkit.lid_overlay(img, self.lid_r)
+			img = lidkit.lid_overlay(img, self.lid_r, lift=v.get("lid_lift", 0.0))
 		return dilate(img, self.M)
 
 
@@ -1847,7 +1852,8 @@ def verify(paths, speeds):
 			if EYES:
 				errs = []
 				lidkit.lid_checks(arm, body, studs_eyes(), {c: acts[have.index(c)] for c in CLIPS}, errs,
-					lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)), set_action, lidkit.eval_verts)
+					lambda a: list(range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)), set_action, lidkit.eval_verts,
+					hidden=0.5 * LIDS["sink"] * K)
 				for e in errs:
 					print("  LID CHECK FAILED:", e)
 				ok_all &= not errs
@@ -2172,7 +2178,7 @@ def build_scene():
 	rig = Rig(arm)
 	clips = {"Idle": clip_idle(rig), "Walk": clip_walk(rig), "Run": clip_run(rig), "Graze": clip_graze(rig),
 		"Startle": clip_startle(rig), "Flee": clip_flee(rig), "Struggle": clip_struggle(rig), "Exhausted": clip_exhausted(rig),
-		SQUINT: [lidkit.squint_basis(EYES, rig.rest, f) for f in range(SQUINT_FRAMES + 1)]}
+		SQUINT: [lidkit.squint_basis(EYES, rig.rest, f, unit=K) for f in range(SQUINT_FRAMES + 1)]}
 	acts = {k: bake_action(arm, k, fr, loop=k not in ONE_SHOTS) for k, fr in clips.items()}
 	return body, arm, texnode, tex_paths, acts
 

@@ -38,8 +38,12 @@ normal, skinning from the SDF parts, clips authored as FK body curves plus
 Eyelids: each eye has an upper and a lower lid (thin closed shells in the
 Body mesh, bones LidL / LidR / LidLowL / LidLowR under Head, 100% weighted)
 on a sphere fitted to the head around the painted eye; the head there is
-pulled onto that sphere so the lids lie flush and can never cut into it. At
-rest they are folded open (the eye looks as before); only the `Squint` clip
+pulled onto that sphere, with a shallow socket round the eye whose rim stands
+a little proud (LID_SOCKET). At rest the lids are folded away under that rim,
+fully hidden (the eye looks as before), so they can wear a colour that stands
+out from the face (lid_tone, or a species' lid_base) with a lighter rim band
+and a dark lash line on the free edge; in Squint they slide out from under the
+rim over the eye. Only the `Squint` clip
 (48 frames, not looped: lids ease shut over 0..30, then hold) keys them, for
 the chase stand-off close-up: upper lids down over ~60-65% of the eye and
 tilted so the beak-side corner is lower (angry brow), lower lids up a bit.
@@ -518,6 +522,10 @@ class Bird:
 
 	BEAK_TIP = (0, 0.6, 1.5)
 
+	def lid_base(self, variant):
+		"""A fixed lid colour (rgb 0..1) for this variant, or None to derive it from the face (lid_tone)."""
+		return None
+
 	def is_face(self, c):
 		return False
 
@@ -552,7 +560,7 @@ class Bird:
 #
 # so rotating a lid bone (head at E) about t moves a lid along the sphere:
 # th -> th - alpha. In the rest pose the upper lid is folded up above the eye
-# and the lower lid tucked below it (the eye looks as before); Squint swings
+# and the lower lid tucked below it, both under the socket's rim (hidden); Squint swings
 # them over the eye and tilts the upper lid about n so the front (beak-side)
 # corner is lower: an angry brow.
 
@@ -584,18 +592,27 @@ def lid_dirs(fr, psi, th):
 
 def lid_edge(which, beta, psi):
 	"""Free-edge elevation of a lid at rest (upper: just above the eye, lower: just below)."""
+	sh = LID_SHAPE[which]
+	q = psi / (sh["w"] * beta)
 	if which == "up":
-		q = psi / (1.2 * beta)
-		return beta * (1.03 - 0.22 * q * q)
-	q = psi / (1.1 * beta)
-	return -beta * (1.03 - 0.45 * q * q)
+		# A nearly level free edge (a squint, not a sleepy arch): it comes straight down over the eye.
+		return beta * (sh["e0"] - sh["arch"] * q * q)
+	return -beta * (sh["e0"] - sh["arch"] * q * q)
 
 
 LID_SHAPE = {
 	# psi half-width (x beta), span from the free edge (x beta), grid (psi, th) segments
-	"up": dict(w=1.2, span=1.6, grid=(6, 2), sgn=1.0, round=0.4),
-	"low": dict(w=1.1, span=0.85, grid=(4, 1), sgn=-1.0, round=0.45),
+	# arch: how far the free edge's corners drop (x beta); wide enough that the side rims stay off the eye
+	# e0: the free edge's rest elevation (x beta), up under the socket's rim (LID_SOCKET) so the lid is hidden at rest
+	"up": dict(w=1.5, span=1.6, grid=(8, 2), sgn=1.0, round=0.6, round_p=2.5, arch=0.3, e0=1.62),
+	"low": dict(w=1.3, span=0.9, grid=(4, 1), sgn=-1.0, round=0.6, arch=0.5, e0=1.55),
 }
+
+# The eye sits in a shallow socket: the head around it is raised by depth (x eye radius) between
+# a0 and a1 (x beta) from the eye centre. The lids live under that rim at rest (fully hidden) and
+# slide out from under it over the eye in Squint, so they can wear a colour that stands out.
+LID_SOCKET = dict(a0=0.95, a1=1.32, depth=0.4)
+LID_UV = 2.0  # texel density of the lids relative to the face
 
 
 def rodrigues(axis, ang):
@@ -609,15 +626,15 @@ def lid_rot(info, which, s, cfg):
 	n, u, t = info["fr"]
 	beta = info["beta"]
 	if which == "up":
-		alpha = (1.03 + cfg["cover"]) * beta  # free edge from 1.1 beta down to -cover*beta
+		alpha = (LID_SHAPE["up"]["e0"] + cfg["cover"]) * beta  # free edge from under the rim down to -cover*beta
 		front = 1.0 if t[1] > 0 else -1.0
 		return rodrigues(n, math.radians(cfg["tilt"]) * s * front) @ rodrigues(t, -alpha * s)
-	alpha = cfg["low"] * beta
+	alpha = (LID_SHAPE["low"]["e0"] - 1.03 + cfg["low"]) * beta  # free edge from under the rim up to -(1.03 - low)*beta
 	front = 1.0 if t[1] > 0 else -1.0
 	return rodrigues(n, math.radians(cfg.get("low_tilt", 0.0)) * s * front) @ rodrigues(t, alpha * s)
 
 
-LID_CFG = dict(cover=0.18, tilt=30.0, low=0.34, low_tilt=-6.0)
+LID_CFG = dict(cover=0.16, tilt=14.0, low=0.3, low_tilt=-4.0)
 
 
 def lid_grid(which, beta, res=None):
@@ -627,7 +644,7 @@ def lid_grid(which, beta, res=None):
 	jj = np.linspace(0, 1, nj + 1)
 	PS, JJ = np.meshgrid(psi, jj, indexing="ij")
 	Q = PS / (sh["w"] * beta)
-	TH = lid_edge(which, beta, PS) + sh["sgn"] * sh["span"] * beta * JJ * (1 - sh["round"] * Q ** 4)
+	TH = lid_edge(which, beta, PS) + sh["sgn"] * sh["span"] * beta * JJ * (1 - sh["round"] * np.abs(Q) ** sh.get("round_p", 4))
 	return PS, TH, JJ
 
 
@@ -672,11 +689,11 @@ def fit_lids(verts, polys, eyes, cfg=LID_CFG, rs_range=(1.6, 7.0)):
 		cost, Rs, beta, E, dev, D = best
 		ang = np.arccos(np.clip(D @ fr[0], -1, 1))
 		out[s] = dict(c=c, fr=fr, re=re, Rs=Rs, beta=beta, E=E, dev_max=float(dev.max()), dev_min=float(dev.min()),
-			reach=float(ang.max()), **lid_layers(re))
+			reach=float(ang.max()), **lid_layers(re, **cfg.get("layers", {})))
 	return out
 
 
-def lid_layers(re, gap=0.08, th_low=0.1, th_up=0.13):
+def lid_layers(re, gap=0.08, th_low=0.08, th_up=0.1):
 	"""Radial layout above the (conformed) head sphere: the lower lid sits
 	under the upper lid where they meet at the eye corners."""
 	r_low = gap * re
@@ -710,7 +727,120 @@ def refine_eye_region(me, lids, max_edge, passes=2, extra=0.5):
 		me.update()
 
 
-def conform_head(verts, lids, out_reach=0.4, in_reach=0.4, plateau=0.3, falloff=1.0, eye_keep=0.85):
+def refine_socket(me, lids, max_edge, passes=4, socket=None, outer=2.0):
+	"""Split the head's edges round each eye: shorter than max_edge round the socket's rim (where
+	the lids slide out from under the skin, so the rim and the lid crease are smooth), shorter than
+	outer x max_edge over the rest of the lids' reach (so the resting lids stay under the skin)."""
+	sk = dict(LID_SOCKET, **(socket or {}))
+	for _ in range(passes):
+		bm = bmesh.new()
+		bm.from_mesh(me)
+		bm.verts.ensure_lookup_table()
+		co = np.array([v.co[:] for v in bm.verts])
+
+		def zone(P):
+			z = np.zeros(len(P))
+			for info in lids.values():
+				d = P - info["E"]
+				r = _len(d)
+				ang = np.arccos(np.clip((d / np.maximum(r, 1e-9)[:, None]) @ info["fr"][0], -1, 1)) / info["beta"]
+				near = np.abs(r - info["Rs"]) < 1.0 * info["re"]
+				z = np.maximum(z, near * (ang < info["reach"] / info["beta"] + 0.3) * 1.0)
+				z = np.maximum(z, near * (ang > sk["a0"] - 0.35) * (ang < sk["a1"] + 0.45) * 2.0)
+			return z
+		ev = np.array([(e.verts[0].index, e.verts[1].index) for e in bm.edges])
+		mid = 0.5 * (co[ev[:, 0]] + co[ev[:, 1]])
+		z = np.maximum(np.maximum(zone(co[ev[:, 0]]), zone(co[ev[:, 1]])), zone(mid))
+		ln = _len(co[ev[:, 0]] - co[ev[:, 1]])
+		lim = np.where(z >= 2, max_edge, outer * max_edge)
+		edges = [e for e, zz, l, m in zip(bm.edges, z, ln, lim) if zz > 0 and l > m]
+		if not edges:
+			bm.free()
+			break
+		bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+		faces = [f for f in bm.faces if len(f.verts) > 3]
+		bmesh.ops.triangulate(bm, faces=faces)
+		bm.to_mesh(me)
+		bm.free()
+		me.update()
+
+
+def snap_socket(me, lids, socket=None, rings=4):
+	"""Move the head's vertices on each socket's wall (angle only) onto a few rings round the eye,
+	so its rim, and the crease where the lids slide out, is a clean smooth curve and not a zigzag
+	of triangles. A vertex whose move would fold a triangle stays where it was."""
+	sk = dict(LID_SOCKET, **(socket or {}))
+	co = np.array([v.co[:] for v in me.vertices])
+	tris = np.array([t.vertices[:] for t in me.loop_triangles]) if me.loop_triangles else None
+	if tris is None or not len(tris):
+		me.calc_loop_triangles()
+		tris = np.array([t.vertices[:] for t in me.loop_triangles])
+	for info in lids.values():
+		n, u, t = info["fr"]
+		b = info["beta"]
+		d = co - info["E"]
+		r = _len(d)
+		dn = d / np.maximum(r, 1e-9)[:, None]
+		ang = np.arccos(np.clip(dn @ n, -1, 1))
+		phi = np.arctan2(dn @ t, dn @ u)
+		levels = np.linspace(sk["a0"], sk["a1"], rings) * b
+		cand = (ang > (sk["a0"] - 0.12) * b) & (ang < (sk["a1"] + 0.15) * b) & (np.abs(r - info["Rs"]) < 0.8 * info["re"])
+		new_ang = np.where(cand, levels[np.argmin(np.abs(ang[:, None] - levels[None]), 1)], ang)
+
+		def orient(a):
+			x, y = a * np.cos(phi), a * np.sin(phi)
+			A, B, C = tris[:, 0], tris[:, 1], tris[:, 2]
+			return (x[B] - x[A]) * (y[C] - y[A]) - (y[B] - y[A]) * (x[C] - x[A])
+		near = (ang[tris] < (sk["a1"] + 0.6) * b).all(1) & (np.abs(r[tris] - info["Rs"]) < 1.0 * info["re"]).all(1)
+		o0 = orient(ang)
+		for _ in range(20):
+			o1 = orient(new_ang)
+			bad = near & ((np.sign(o1) != np.sign(o0)) | (np.abs(o1) < 0.15 * np.abs(o0)))
+			if not bad.any():
+				break
+			vs = np.unique(tris[bad])
+			moved = vs[new_ang[vs] != ang[vs]]
+			if not len(moved):
+				break
+			new_ang[moved] = ang[moved]
+		perp = dn - (dn @ n)[:, None] * n
+		perp /= np.maximum(_len(perp), 1e-9)[:, None]
+		nd = np.cos(new_ang)[:, None] * n + np.sin(new_ang)[:, None] * perp
+		co = np.where(cand[:, None], info["E"] + nd * r[:, None], co)
+	me.vertices.foreach_set("co", co.ravel())
+	me.update()
+
+
+def tidy_eye_region(me, lids, extra=1.0):
+	"""Rotate edges round the eyes for well-shaped triangles: projecting the head onto the lid
+	sphere can flatten a thin triangle into a sliver, which shades as a dark speck."""
+	bm = bmesh.new()
+	bm.from_mesh(me)
+	faces = []
+	for f in bm.faces:
+		c = np.array(f.calc_center_median()[:])
+		for info in lids.values():
+			d = c - info["E"]
+			r = float(np.linalg.norm(d))
+			ang = math.acos(max(-1.0, min(1.0, float(d @ info["fr"][0]) / max(r, 1e-9))))
+			if ang < info["reach"] + extra * info["beta"] and abs(r - info["Rs"]) < 1.2 * info["re"]:
+				faces.append(f)
+				break
+	edges = list({e for f in faces for e in f.edges})
+	re = min(info["re"] for info in lids.values())
+	bmesh.ops.dissolve_degenerate(bm, dist=0.03 * re, edges=edges)
+	ng = [f for f in bm.faces if len(f.verts) > 3]
+	if ng:
+		bmesh.ops.triangulate(bm, faces=ng)
+	faces = [f for f in faces if f.is_valid]
+	edges = list({e for f in faces for e in f.edges})
+	bmesh.ops.beautify_fill(bm, faces=faces, edges=edges)
+	bm.to_mesh(me)
+	bm.free()
+	me.update()
+
+
+def conform_head(verts, lids, out_reach=0.7, in_reach=0.5, plateau=0.3, falloff=1.0, eye_keep=0.85, socket=None):
 	"""Pull the head surface around each eye onto the lid sphere (a soft
 	eyeball dome), so the lids can lie flush and sweep over it without ever
 	going inside. Returns the new vertex array and the largest move."""
@@ -723,10 +853,18 @@ def conform_head(verts, lids, out_reach=0.4, in_reach=0.4, plateau=0.3, falloff=
 		ang = np.arccos(np.clip(dn @ info["fr"][0], -1, 1))
 		w = smoothstep(info["reach"] + falloff * info["beta"], info["reach"] + plateau * info["beta"], ang)
 		dr = r - info["Rs"]
-		w = w * (dr < in_reach * info["re"]) * (dr > -out_reach * info["re"])
-		# Leave the painted eye itself alone (its shape and paint stay exactly as before).
-		w = w * smoothstep(eye_keep * info["beta"], (eye_keep + 0.3) * info["beta"], ang)
-		newp = info["E"] + dn * (r + w * (info["Rs"] - r))[:, None]
+		w = w * smoothstep((in_reach + 0.3) * info["re"], in_reach * info["re"], dr) * smoothstep(-(out_reach + 0.3) * info["re"], -out_reach * info["re"], dr)
+		# Leave the painted eye itself alone (its shape and paint stay exactly as before); round it
+		# the head rises smoothly into the socket's rim, which the resting lids hide under.
+		sk = dict(LID_SOCKET, **(socket or {}))
+		a0, a1 = sk["a0"] * info["beta"], sk["a1"] * info["beta"]
+		# (snap_socket has put the wall's vertices on rings: a0 keeps its radius, the rest rise.)
+		ring0 = np.abs(ang - a0) < 1e-6
+		inwall = (ang > a0 + 1e-6) & (ang < a1 + 0.2 * info["beta"]) & (np.abs(r - info["Rs"]) < 0.8 * info["re"])
+		w = np.where(inwall, 1.0, w * smoothstep(a0, a0 + 0.15 * info["beta"], ang))
+		w = np.where(ring0, 0.0, w)
+		target = info["Rs"] + sk["depth"] * info["re"] * smoothstep(a0, a1, ang)
+		newp = info["E"] + dn * (r + w * (target - r))[:, None]
 		moved = max(moved, float(np.abs(_len(newp - V)).max()))
 		V = newp
 	return V, moved
@@ -745,11 +883,12 @@ def lid_geometry(lids):
 			PS, TH, JJ = lid_grid(which, info["beta"])
 			ni, nj = PS.shape[0] - 1, PS.shape[1] - 1
 			D = lid_dirs(info["fr"], PS, TH)
-			Ri = info["Rs"] + info["r"][which]
+			# The lid sinks towards its far (attached) side, so only the free edge stands proud of the head.
+			Ri = info["Rs"] + info["r"][which] * (1.0 - 0.7 * JJ ** 2)
 			Q = PS / PS.max()
 			Ro = Ri + info["th"][which] * (1.0 - 0.85 * JJ) * (1.0 - 0.95 * Q ** 4)
 			o0 = len(V)
-			inner = info["E"] + D * Ri
+			inner = info["E"] + D * Ri[..., None]
 			outer = info["E"] + D * Ro[..., None]
 			grid_o = {}
 			grid_i = {}
@@ -788,11 +927,24 @@ def lid_params(info, which, P):
 	return psi, th, e, r - (info["Rs"] + info["r"][which])
 
 
-def paint_lid_texels(P, lid_tag, lid_kind, lids, sample_fn, dark=None, push_to=None, lash_w=0.16, fold_hi=0.28):
-	"""Lid texel colours: the head colour just behind the lid at rest (so the
-	folded lid blends in), a dark lash line along the free edge and the rim,
-	and a darker inside. sample_fn(Ps, Ns) paints head points."""
+def lid_tone(c, base=None):
+	"""The lid's own colour, from the head colour round the eye: it only shows while squinting, so
+	it is set apart from the face: dark coats get a clearly lighter lid, light ones a darker one."""
+	if base is not None:
+		return np.broadcast_to(np.asarray(base, float), c.shape).copy()
+	Y = c @ np.array([0.3, 0.59, 0.11])
+	light = mix(c, np.array([0.86, 0.8, 0.74]), 0.58)  # dark and mid coats: a warm, clearly lighter lid
+	dark = mix(c * 0.52, np.array([0.34, 0.29, 0.27]), 0.3)  # white / pale coats: a clearly darker, duller lid
+	return mix(light, dark, smoothstep(0.6, 0.72, Y))
+
+
+def paint_lid_texels(P, lid_tag, lid_kind, lids, sample_fn, dark=None, push_to=1.7, lash_w=0.16, fold_hi=0.28, base=None):
+	"""Lid texel colours. The lids are hidden under the socket's rim at rest, so they can stand
+	out: a lid tone set apart from the face (lid_tone, or base), a lighter rim band just above a
+	dark lash line along the free edge (reads against the dark eye and on dark coats) and a
+	darker inside. sample_fn(Ps, Ns) paints head points (sampled round the eye)."""
 	col = np.zeros((len(P), 3))
+	lashc = np.array([0.055, 0.045, 0.045]) if dark is None else np.asarray(dark, float)
 	for tag, bone in enumerate(LID_BONES, 1):
 		m = lid_tag == tag
 		if not m.any():
@@ -801,28 +953,26 @@ def paint_lid_texels(P, lid_tag, lid_kind, lids, sample_fn, dark=None, push_to=N
 		info = lids[bone[-1]]
 		Q = P[m]
 		kind = lid_kind[m]
-		# Sample the head a little further from the eye so the eye paint never leaks onto a lid.
 		psi, th, e, rad = lid_params(info, which, Q)
-		push = LID_SHAPE[which]["sgn"] * 0.12 * info["beta"] * smoothstep(0.4 * info["beta"], 0.0, e)
-		ds = lid_dirs(info["fr"], psi, th + push)
-		if push_to is not None:
-			# Sample the head well away from the painted eye (its lash line and socket shading).
-			n = info["fr"][0]
-			a = np.arccos(np.clip(ds @ n, -1, 1))
-			perp = ds - (ds @ n)[:, None] * n
-			perp /= np.maximum(_len(perp), 1e-9)[:, None]
-			a2 = np.maximum(a, push_to * info["beta"])
-			ds = np.cos(a2)[:, None] * n + np.sin(a2)[:, None] * perp
-		c = sample_fn(info["E"] + ds * info["Rs"], ds)
-		lashc = c * 0.28 + np.array([0.05, 0.035, 0.035]) * 0.7 if dark is None else dark
-		lash = 0.75 * smoothstep(lash_w * info["beta"], 0.02 * info["beta"], e) * (kind != 3)
+		# Sample the head just outside the socket (above the eye for the upper lid, below for the lower).
+		n, u, t = info["fr"]
+		a = (push_to + 0.15 * np.clip(e / info["beta"], 0, 2)) * info["beta"]
+		ds = np.cos(a)[:, None] * n + np.sin(a)[:, None] * (LID_SHAPE[which]["sgn"] * u)
+		ds = ds + 0.6 * np.sin(psi)[:, None] * t
+		ds /= _len(ds)[:, None]
+		c = lid_tone(sample_fn(info["E"] + ds * info["Rs"], ds), base)
+		Y = c @ np.array([0.3, 0.59, 0.11])
+		# A soft shade towards the far side (it dives under the rim there).
+		c = c * (1.0 - 0.18 * smoothstep(0.3 * info["beta"], 1.1 * info["beta"], e))[:, None]
+		# Rim band: a lighter strip just above the lash line, so the free edge reads against the eye.
+		band = smoothstep(0.05 * info["beta"], 0.12 * info["beta"], e) * smoothstep(0.34 * info["beta"], 0.2 * info["beta"], e) * (kind == 0)
+		c = mix(c, np.minimum(c * 1.25 + 0.16, 1.0), (0.55 + 0.35 * (Y < 0.3)) * band * (fold_hi > 0))
+		lash = smoothstep(lash_w * info["beta"] * 0.6, 0.02 * info["beta"], e) * (kind != 3)
 		lash = np.where(kind == 2, 1.0, lash)
-		if which == "up" and fold_hi > 0:
-			# A soft lighter fold just above the lash line, so the lid edge reads on dark birds too.
-			fold = smoothstep(0.1 * info["beta"], 0.24 * info["beta"], e) * smoothstep(0.6 * info["beta"], 0.3 * info["beta"], e)
-			c = np.minimum(c * (1 + fold_hi * fold * (kind == 0))[:, None] + (0.03 / 0.28) * fold_hi * (fold * (kind == 0))[:, None], 1.0)
-		c = mix(c, lashc, 0.92 * lash)
-		c = np.where((kind == 1)[:, None], mix(c, lashc, 0.25), c)
+		if which == "low":
+			lash = 0.7 * lash
+		c = mix(c, lashc, 0.95 * lash)
+		c = np.where((kind == 1)[:, None], c * 0.45, c)
 		col[m] = c
 	return col
 
@@ -935,10 +1085,16 @@ def unwrap(bird, ob):
 	bpy.ops.object.mode_set(mode="OBJECT")
 	me = ob.data
 	uv = me.uv_layers.active.data
+	lid_tag = getattr(bird, "lid_face_tag", None)
+	if lid_tag is not None and len(lid_tag) != len(me.polygons):
+		lid_tag = None  # (a kit with its own lids, e.g. zone4_common)
 	for poly in me.polygons:
-		if bird.is_face(poly.center):
+		k = bird.FACE_UV if bird.is_face(poly.center) else 1.0
+		if lid_tag is not None and lid_tag[poly.index] > 0:
+			k = bird.FACE_UV * LID_UV  # the lids get extra texels: a crisp, smooth lash line in the close-up
+		if k != 1.0:
 			for li in poly.loop_indices:
-				uv[li].uv = uv[li].uv * bird.FACE_UV
+				uv[li].uv = uv[li].uv * k
 	bpy.ops.object.mode_set(mode="EDIT")
 	bpy.ops.mesh.select_all(action="SELECT")
 	bpy.ops.uv.select_all(action="SELECT")
@@ -1043,7 +1199,14 @@ def add_lids(bird, ob, parts, fp):
 	n, u, t = r["fr"]
 	lids["L"] = dict(r, c=r["c"] * m, E=r["E"] * m, fr=lid_frame(n * m))
 	bird.lids = lids
+	refine_socket(me, lids, getattr(bird, "SOCKET_EDGE", 0.45) * bird.EYE_R, outer=3.0)
+	snap_socket(me, lids)
+	verts = np.array([v.co[:] for v in me.vertices])
 	verts, moved = conform_head(verts, lids)
+	me.vertices.foreach_set("co", verts.ravel())
+	me.update()
+	tidy_eye_region(me, lids)  # may merge a few vertices: read them back
+	verts = np.array([v.co[:] for v in me.vertices])
 	rig = np.zeros(len(verts))
 	for info in lids.values():
 		d = verts - info["E"]
@@ -1051,8 +1214,6 @@ def add_lids(bird, ob, parts, fp):
 		near = _len(d) < info["Rs"] + 0.6 * info["re"]
 		rig = np.maximum(rig, smoothstep(info["reach"] + 1.6 * info["beta"], info["reach"] + 0.6 * info["beta"], ang) * near)
 	bird.lid_rigid = np.concatenate([rig, np.zeros(10000)])
-	me.vertices.foreach_set("co", verts.ravel())
-	me.update()
 	V, F, VB, FT, FK = lid_geometry(lids)
 	bm = bmesh.new()
 	bm.from_mesh(me)
@@ -1115,7 +1276,8 @@ def make_texture(bird, parts, variant, raster, fp):
 	lm = M & (tag > 0)
 	if lm.any():
 		kind = np.where(FI >= 0, bird.lid_face_kind[np.maximum(FI, 0)], 0)
-		img[lm] = np.clip(paint_lid_texels(P[lm], tag[lm], kind[lm], bird.lids, lambda Ps, Ns: bird.paint(parts, Ps, Ns, variant, fp)), 0, 1)
+		img[lm] = np.clip(paint_lid_texels(P[lm], tag[lm], kind[lm], bird.lids, lambda Ps, Ns: bird.paint(parts, Ps, Ns, variant, fp),
+			base=bird.lid_base(variant)), 0, 1)
 	img = dilate(img, M)
 	os.makedirs(OUT_TEX, exist_ok=True)
 	name = f"{bird.SPECIES}_{variant}"
@@ -2149,23 +2311,41 @@ def lid_checks(bird, arm, ob, errors, lids=None, clips=None, head_bones=("Head",
 			errors.append(f"Squint end: eye {s} fully shut ({all_sq[s]:.2f})")
 	if still > 1e-4:
 		errors.append(f"Squint: the held squint moves ({still:.5f})")
-	# Lids stay outside the head in every clip.
+	# In every clip: over the eye (inside the socket) the lids stay outside the eye; round it they
+	# stay under the skin of the socket's rim (hidden), and nowhere do they stand out of the head.
 	scale = min(l["re"] for l in lids.values())
-	worst = (1.0, "")
+	a0 = LID_SOCKET["a0"]
+	hb = arm.data.bones["Head"]
+	worst_in, worst_show, worst_out = (1.0, ""), (-1.0, ""), (-1.0, "")
+	lid_idx = np.nonzero(lidv)[0]
 	for clip, nf in clips.items():
 		assign(arm, find_action(clip))
 		for f in sorted(set(list(range(0, nf + 1, 3)) + [nf])):
 			bpy.context.scene.frame_set(f)
 			co = eval_verts(ob)
+			M = np.array(arm.matrix_world @ arm.pose.bones["Head"].matrix @ hb.matrix_local.inverted())
 			bvh = BVHTree.FromPolygons([tuple(v) for v in co], head_tris)
-			for vi in np.nonzero(lidv)[0]:
+			for vi in lid_idx:
 				loc, nrm, _, dist = bvh.find_nearest(Vector(co[vi].tolist()))
 				sd = (Vector(co[vi].tolist()) - loc).dot(nrm)
-				if sd < worst[0]:
-					worst = (sd, f"{clip} f{f}")
-	print(f"Lids: closest lid vertex to the head surface over all clips {worst[0]:+.4f} studs ({worst[1]})")
-	if worst[0] < -0.04 * scale:
-		errors.append(f"lid inside the head by {-worst[0]:.4f} at {worst[1]}")
+				# where on the head (rest frame) is the nearest point: inside the socket or on its rim?
+				q = np.linalg.solve(M[:3, :3], np.array(loc) - M[:3, 3])
+				ang = min(math.acos(max(-1.0, min(1.0, float(_unit(q - l["E"]) @ l["fr"][0])))) / l["beta"] for l in lids.values())
+				if ang < a0 - 0.05:
+					if sd < worst_in[0]:
+						worst_in = (sd, f"{clip} f{f}")
+				elif ang > LID_SOCKET["a1"] + 0.1 and sd > worst_show[0]:
+					worst_show = (sd, f"{clip} f{f} {vb[vi]} at {ang:.2f} beta")
+				if sd > worst_out[0]:
+					worst_out = (sd, f"{clip} f{f}")
+	print(f"Lids over all clips: closest to the eye {worst_in[0]:+.4f} ({worst_in[1]}), highest over the rim {worst_show[0]:+.4f} "
+		f"({worst_show[1]}), highest over the head {worst_out[0]:+.4f} studs ({worst_out[1]})")
+	if worst_in[0] < -0.04 * scale:
+		errors.append(f"lid inside the eye by {-worst_in[0]:.4f} at {worst_in[1]}")
+	if worst_show[0] > 0.02 * scale:
+		errors.append(f"lid shows through the socket rim by {worst_show[0]:.4f} at {worst_show[1]}")
+	if worst_out[0] > 0.6 * scale:
+		errors.append(f"lid stands {worst_out[0]:.4f} out of the head at {worst_out[1]}")
 
 
 def gait_checks(bird, arm, ob, speeds, errors):
