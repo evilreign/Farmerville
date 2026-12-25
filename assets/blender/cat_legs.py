@@ -102,8 +102,8 @@ CHEETAH = dict(  # the flesh is drawn in cheetah.py's own leg_parts; thigh and f
 # Gaits. exc, lift, centre and the body's y and z are in design units, angles in degrees.
 #   paw, pair, elbow, load: keys along a leg's own loop: 0 to 1 the stance, 1 to 2 the swing. paw: its pitch; pair: how much
 #   wider the hock stands open than the knee; elbow: its angle, kept by the sliding blade; load: how strictly.
-#   lift: how high the toes swing; over: the higher, the less a foot runs on past the ends of its stroke; centre: the
-#   stroke's middle; track: how far in from the hip or shoulder the paw is set down; wide: how far out it swings.
+#   lift: how high the toes swing; over: the higher, the less a foot runs on past the front end of its stroke, trail: past
+#   the back end; centre: the stroke's middle; track: how far in from the hip or shoulder the paw is set down; wide: how far out it swings.
 #   pelvis, ribs: their pitch in the world; y, z: where the ribs hang; hip: the height of the hips (0: as when standing).
 # Phases are touch-downs.
 # ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ LION_GAITS = {
 			elbow=[(0, 150), (0.3, 144), (0.75, 146), (1, 142), (1.4, 120), (1.8, 146)], load=[(0, 1), (1, 1), (1.45, 0.3)]),
 		body=dict(z=(-0.03, (2, 0.018, 0.06)), hip=(0.02, (2, 0.02, 0.33)), ribs=(0,), pelvis=(0, (2, 0.5, 0.05)), roll=3.5, yaw=5, sway=0.04, neck=-12, head=11)),
 	"Run": dict(frames=16, duty=0.32, exc=2.45, phase={"BL": 0.0, "BR": 0.1, "FL": 0.38, "FR": 0.49},
-		back=dict(lift=0.32, early=0.8, soft=1.2, over=5, centre=0.0, wide=0.1,
+		back=dict(lift=0.32, early=0.8, soft=1.2, over=5, trail=4, centre=0.0, wide=0.1,
 			paw=[(0, 4), (0.12, 0), (0.55, 0), (0.8, -18), (1, -48), (1.25, -80), (1.6, -50), (1.9, 4)],
 			pair=[(0, 4), (0.4, -8), (0.75, 4), (1, 10), (1.4, 16), (1.8, 6)]),
 		front=dict(lift=0.36, early=0.7, soft=1.2, over=5, centre=-0.17,
@@ -127,7 +127,7 @@ LION_GAITS = {
 		body=dict(pelvis=(4, (1, 12, 0.94)), ribs=(-1, (1, 4.5, 0.27)), tuck=(0.06, (1, 0.1, 0.94)), y=(0, (1, 0.04, 0.95)),
 			z=(-0.03, (1, 0.06, 0.1)), hip=(0.03, (1, 0.06, 0.62)), roll=2, yaw=2, neck=-8, head=7, tail=-16)),
 	"Flee": dict(frames=13, duty=0.29, exc=2.6, phase={"BL": 0.0, "BR": 0.09, "FL": 0.4, "FR": 0.5},
-		back=dict(lift=0.38, early=0.8, soft=1.2, over=5, centre=0.03, wide=0.12,
+		back=dict(lift=0.38, early=0.8, soft=1.2, over=5, trail=4, centre=0.03, wide=0.12,
 			paw=[(0, 4), (0.12, 0), (0.55, 0), (0.8, -20), (1, -52), (1.25, -86), (1.6, -54), (1.9, 4)],
 			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 12), (1.4, 18), (1.8, 6)]),
 		front=dict(lift=0.42, early=0.7, soft=1.2, over=5, centre=-0.22,
@@ -140,31 +140,31 @@ LION_GAITS = {
 # The cheetah's rotary gallop: hind left, hind right, stretched flight, front right, front left, gathered flight.
 CHEETAH_GAITS = {
 	"Walk": dict(frames=27, duty=0.63, exc=2.25, phase={"BL": 0.0, "FL": 0.22, "BR": 0.5, "FR": 0.72},
-		back=dict(lift=0.12, over=3, centre=0.0, track=0.06,
+		back=dict(lift=0.12, over=3, centre=0.0, track=0.03,
 			paw=[(0, 4), (0.1, 0), (0.72, 0), (0.87, -12), (1, -36), (1.25, -64), (1.6, -30), (1.88, 3)],
 			pair=[(0, 6), (0.35, -2), (0.7, 4), (1, 12), (1.35, 16), (1.8, 8)]),
-		front=dict(lift=0.12, over=3, centre=-0.12, track=0.09,
+		front=dict(lift=0.12, over=3, centre=-0.14, track=0.05,
 			paw=[(0, 5), (0.1, 0), (0.75, 0), (0.9, -15), (1, -40), (1.28, -80), (1.6, -42), (1.88, 5)],
 			elbow=[(0, 153), (0.3, 148), (0.75, 150), (1, 146), (1.4, 116), (1.8, 150)], load=[(0, 1), (1, 1), (1.45, 0.3)]),
-		body=dict(z=(-0.03, (2, 0.018, 0.06)), hip=(0.02, (2, 0.022, 0.33)), ribs=(0,), pelvis=(0, (2, 0.6, 0.05)), roll=4.5, yaw=6, sway=0.03, neck=-20, head=16)),
+		body=dict(z=(-0.03, (2, 0.018, 0.06)), hip=(0.005, (2, 0.022, 0.33)), ribs=(0,), pelvis=(0, (2, 0.6, 0.05)), roll=4.5, yaw=6, sway=0.03, neck=-20, head=16)),
 	"Run": dict(frames=13, duty=0.25, exc=2.5, phase={"BL": 0.0, "BR": 0.09, "FR": 0.45, "FL": 0.55},
-		back=dict(lift=0.42, early=0.8, soft=1.2, over=5, centre=0.05, wide=0.13,
+		back=dict(lift=0.42, early=0.8, soft=1.2, over=5, trail=2.8, centre=-0.02, wide=0.13,
 			paw=[(0, 4), (0.12, 0), (0.55, 0), (0.8, -20), (1, -52), (1.22, -88), (1.6, -56), (1.9, 4)],
-			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 12), (1.4, 20), (1.8, 6)]),
-		front=dict(lift=0.5, early=0.7, soft=1.2, over=5, centre=-0.24,
+			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 10), (1.2, 10), (1.5, 20), (1.8, 6)]),
+		front=dict(lift=0.5, early=0.7, soft=1.2, over=4.3, trail=5, centre=-0.38,
 			paw=[(0, 5), (0.12, 0), (0.58, 0), (0.82, -20), (1, -52), (1.22, -100), (1.58, -66), (1.88, 5)],
 			elbow=[(0, 152), (0.4, 138), (0.8, 148), (1, 142), (1.4, 104), (1.8, 150)], load=[(0, 1), (1, 1), (1.35, 0.3), (1.75, 1)]),
-		body=dict(pelvis=(4, (1, 17, 0.93)), ribs=(-2, (1, 5, 0.33)), tuck=(0.04, (1, 0.15, 0.93)), y=(0, (1, 0.05, 0.93)),
-			z=(-0.05, (1, 0.03, 0.15), (2, 0.045, 0.9)), hip=(0.02, (1, 0.04, 0.65), (2, 0.045, 0.9)), roll=1.5, yaw=2, neck=-12, head=11, tail=-16)),
+		body=dict(pelvis=(4, (1, 17, 0.93)), ribs=(-2, (1, 5, 0.27)), tuck=(0.04, (1, 0.15, 0.93)), y=(0, (1, 0.05, 0.93)),
+			z=(-0.07, (1, 0.04, 0.12), (2, 0.03, 0.88)), hip=(0.02, (1, 0.04, 0.65), (2, 0.045, 0.9)), roll=1.5, yaw=2, neck=-12, head=11, tail=-16)),
 	"Flee": dict(frames=11, duty=0.21, exc=2.7, phase={"BL": 0.0, "BR": 0.08, "FR": 0.45, "FL": 0.54},
-		back=dict(lift=0.48, early=0.8, soft=1.2, over=5, centre=0.05, wide=0.15,
+		back=dict(lift=0.48, early=0.8, soft=1.2, over=5, trail=3.5, centre=-0.02, wide=0.15,
 			paw=[(0, 4), (0.12, 0), (0.55, 0), (0.8, -20), (1, -56), (1.22, -94), (1.6, -60), (1.9, 4)],
-			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 12), (1.4, 22), (1.8, 6)]),
-		front=dict(lift=0.56, early=0.7, soft=1.2, over=5, centre=-0.3,
+			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 10), (1.2, 10), (1.5, 22), (1.8, 6)]),
+		front=dict(lift=0.56, early=0.7, soft=1.2, over=5, trail=5, centre=-0.38,
 			paw=[(0, 5), (0.12, 0), (0.58, 0), (0.82, -20), (1, -56), (1.22, -106), (1.58, -70), (1.88, 5)],
 			elbow=[(0, 152), (0.4, 136), (0.8, 148), (1, 142), (1.4, 100), (1.8, 150)], load=[(0, 1), (1, 1), (1.35, 0.3), (1.75, 1)]),
-		body=dict(pelvis=(5, (1, 20, 0.93)), ribs=(-3, (1, 5.5, 0.33)), tuck=(0.04, (1, 0.18, 0.93)), y=(0, (1, 0.07, 0.93)),
-			z=(-0.07, (1, 0.03, 0.15), (2, 0.055, 0.9)), hip=(0.02, (1, 0.05, 0.65), (2, 0.055, 0.9)), roll=1.5, yaw=2, neck=-14, head=13, tail=-18)),
+		body=dict(pelvis=(5, (1, 20, 0.93)), ribs=(-3, (1, 5.5, 0.26)), tuck=(0.04, (1, 0.18, 0.93)), y=(0, (1, 0.07, 0.93)),
+			z=(-0.09, (1, 0.045, 0.12), (2, 0.035, 0.88)), hip=(0.02, (1, 0.05, 0.65), (2, 0.055, 0.9)), roll=1.5, yaw=2, neck=-14, head=13, tail=-18)),
 }
 
 
@@ -323,10 +323,10 @@ class CatLegs(Animal):
 		if x < 1:
 			y, z, wide = E * (0.5 - x), 0.0, 0.0
 		else:
-			s, n = x - 1, L["over"]
+			s, n, m = x - 1, L["over"], L.get("trail", L["over"])
 			go = s * s * s * (s * (6 * s - 15) + 10)
 			V = E * (1 - duty) / duty  # it leaves and meets the ground at the ground's own speed
-			y = -E / 2 + E * go - V * s * (1 - s) ** n + V * (1 - s) * s ** n
+			y = -E / 2 + E * go - V * s * (1 - s) ** m + V * (1 - s) * s ** n
 			bell = math.sin(math.pi * s)
 			z = L["lift"] * k * math.sin(math.pi * s ** L.get("early", 0.85)) ** L.get("soft", 1.5)
 			wide = L.get("wide", 0.0) * k * bell ** 2 * side
