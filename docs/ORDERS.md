@@ -25,6 +25,8 @@ Walk up to Hank and press **E**:
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
   counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
+  A banner on the board gives the rule, and every notice says what it would pay with the biggest
+  fitting item the player owns, or with a Gigantic one.
 - The board has a tab for each world. World 2 and World 3 are locked until their ids are in
   `Orders.WORLDS`; their orders still have to be built.
 

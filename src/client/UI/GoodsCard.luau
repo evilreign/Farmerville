@@ -39,7 +39,7 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	Theme.padding(body, 7)
 	Theme.list(body, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Center)
 
-	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 112), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 134), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	Theme.corner(area, Theme.Radius.medium)
 	Viewport.backdrop(area, if classColors then classColors[1] else Colors.leaf)
 	Viewport.create(area, function()
@@ -75,23 +75,13 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 		LayoutOrder = 2,
 		Parent = body,
 	})
-	C.label({
-		Name = "Source",
-		Text = good.source,
-		FontFace = Fonts.bodyBold,
-		TextSize = 14,
-		TextColor3 = Colors.textDim,
-		Size = UDim2.new(1, 0, 0, 18),
-		LayoutOrder = 3,
-		Parent = body,
-	})
 	local _, hold = C.button({
 		Name = "Hold",
 		text = "Hold",
 		style = "primary",
 		Size = UDim2.new(1, 0, 0, 36),
 		textSize = 16,
-		LayoutOrder = 4,
+		LayoutOrder = 3,
 		Parent = body,
 		onClick = function()
 			opts.onHold(key)
