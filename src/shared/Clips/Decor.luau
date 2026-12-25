@@ -9,6 +9,10 @@ return {
 		CrateBody = "HumanoidRootPart",
 		CrateLid = "CrateBody",
 		BirdhouseBird = "HumanoidRootPart",
+		FireKettle = "HumanoidRootPart",
+		FlameFireA = "HumanoidRootPart",
+		FlameFireB = "HumanoidRootPart",
+		GlowFire = "HumanoidRootPart",
 		GnomeHead = "HumanoidRootPart",
 		GnomeArm = "HumanoidRootPart",
 		MapleSwing = "HumanoidRootPart",
@@ -21,6 +25,22 @@ return {
 		VentL = "HumanoidRootPart",
 		VentR = "HumanoidRootPart",
 		GreenBasket = "HumanoidRootPart",
+		LampBasketL = "HumanoidRootPart",
+		LampBasketR = "HumanoidRootPart",
+		LampMothA = "HumanoidRootPart",
+		LampMothAL = "LampMothA",
+		LampMothAR = "LampMothA",
+		LampMothB = "HumanoidRootPart",
+		LampMothBL = "LampMothB",
+		LampMothBR = "LampMothB",
+		PaperA = "HumanoidRootPart",
+		PaperB = "HumanoidRootPart",
+		PaperC = "HumanoidRootPart",
+		PaperD = "HumanoidRootPart",
+		PostLantern = "HumanoidRootPart",
+		PostMoth = "HumanoidRootPart",
+		PostMothL = "PostMoth",
+		PostMothR = "PostMoth",
 		FlyA = "HumanoidRootPart",
 		FlyB = "HumanoidRootPart",
 		FlyAL = "FlyA",
@@ -35,8 +55,13 @@ return {
 		SpiritB = "HumanoidRootPart",
 		SpiritC = "HumanoidRootPart",
 		SpiritD = "HumanoidRootPart",
+		StringBulbs = "HumanoidRootPart",
+		StringFlags = "HumanoidRootPart",
 		SundialRingA = "HumanoidRootPart",
 		SundialRingB = "SundialRingA",
+		FlameTorchA = "HumanoidRootPart",
+		FlameTorchB = "HumanoidRootPart",
+		GlowTorch = "HumanoidRootPart",
 		FlyC = "HumanoidRootPart",
 		FlyCL = "FlyC",
 		FlyCR = "FlyC",
@@ -2159,6 +2184,2085 @@ return {
 					SpiritB = { 0, 360, 0, 0, 0, 0, 5, 2, 1 },
 					SpiritC = { 0, 360, 0, 0, 0, 0, 5, 2, 1 },
 					SpiritD = { 0, 360, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Lantern_Post_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PostLantern = { 0, 0, 5, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.14, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.279, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					PostLantern = { 2.487, 0, 3.553, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.419, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					PostMoth = { 0, 45, 0, 0, 0.195, 0, 0, 0, 1 },
+				} },
+				{ t = 0.558, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.698, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					PostLantern = { 3.567, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.837, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.977, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					PostMoth = { 0, 90, 0, 0, 0.235, 0, 0, 0, 1 },
+				} },
+				{ t = 1.116, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.125, markers = {  }, poses = {
+					PostLantern = { 2.579, 0, -3.684, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.256, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.395, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					PostLantern = { 0, 0, -5.366, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 135, 0, 0, 0.158, 0, 0, 0, 1 },
+				} },
+				{ t = 1.535, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.674, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.814, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.875, markers = {  }, poses = {
+					PostLantern = { -2.75, 0, -3.928, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.953, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					PostMoth = { 0, 180, 0, 0, 0.114, 0, 0, 0, 1 },
+				} },
+				{ t = 2.093, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.233, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					PostLantern = { -4.04, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.372, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					PostMoth = { 0, 225, 0, 0, 0.133, 0, 0, 0, 1 },
+				} },
+				{ t = 2.512, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.625, markers = {  }, poses = {
+					PostLantern = { -2.973, 0, 4.247, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.651, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.791, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.93, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					PostLantern = { 0, 0, 6.25, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 270, 0, 0, 0.088, 0, 0, 0, 1 },
+				} },
+				{ t = 3.07, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.209, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.349, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.375, markers = {  }, poses = {
+					PostLantern = { 3.214, 0, 4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.488, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					PostMoth = { 0, 315, 0, 0, -0.087, 0, 0, 0, 1 },
+				} },
+				{ t = 3.628, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					PostLantern = { 4.71, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.767, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.907, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					PostMoth = { 0, 360, 0, 0, -0.267, 0, 0, 0, 1 },
+				} },
+				{ t = 4.047, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.125, markers = {  }, poses = {
+					PostLantern = { 3.437, 0, -4.91, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.186, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.326, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.465, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					PostLantern = { 0, 0, -7.134, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 405, 0, 0, -0.282, 0, 0, 0, 1 },
+				} },
+				{ t = 4.605, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.744, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.875, markers = {  }, poses = {
+					PostLantern = { -3.608, 0, -5.154, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.884, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					PostMoth = { 0, 450, 0, 0, -0.147, 0, 0, 0, 1 },
+				} },
+				{ t = 5.023, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.163, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					PostLantern = { -5.183, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.302, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.442, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					PostMoth = { 0, 495, 0, 0, -0.025, 0, 0, 0, 1 },
+				} },
+				{ t = 5.581, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.625, markers = {  }, poses = {
+					PostLantern = { -3.7, 0, 5.286, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.721, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.86, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					PostLantern = { 0, 0, 7.5, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 540, 0, 0, 0, 0, 0, 0, 1 },
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.14, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.279, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.375, markers = {  }, poses = {
+					PostLantern = { 3.7, 0, 5.286, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.419, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					PostMoth = { 0, 585, 0, 0, 0.025, 0, 0, 0, 1 },
+				} },
+				{ t = 6.558, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.698, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					PostLantern = { 5.183, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.837, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.977, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					PostMoth = { 0, 630, 0, 0, 0.147, 0, 0, 0, 1 },
+				} },
+				{ t = 7.116, markers = {  }, poses = {
+					PostMothL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.125, markers = {  }, poses = {
+					PostLantern = { 3.608, 0, -5.154, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.256, markers = {  }, poses = {
+					PostMothL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.395, markers = {  }, poses = {
+					PostMothL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					PostLantern = { 0, 0, -7.134, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 675, 0, 0, 0.282, 0, 0, 0, 1 },
+				} },
+				{ t = 7.535, markers = {  }, poses = {
+					PostMothL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.674, markers = {  }, poses = {
+					PostMothL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.814, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.875, markers = {  }, poses = {
+					PostLantern = { -3.437, 0, -4.91, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.953, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					PostMoth = { 0, 720, 0, 0, 0.267, 0, 0, 0, 1 },
+				} },
+				{ t = 8.093, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.233, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					PostLantern = { -4.71, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.372, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					PostMoth = { 0, 765, 0, 0, 0.087, 0, 0, 0, 1 },
+				} },
+				{ t = 8.512, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.625, markers = {  }, poses = {
+					PostLantern = { -3.214, 0, 4.592, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.651, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.791, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.93, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					PostLantern = { 0, 0, 6.25, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 810, 0, 0, -0.088, 0, 0, 0, 1 },
+				} },
+				{ t = 9.07, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.209, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.349, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.375, markers = {  }, poses = {
+					PostLantern = { 2.973, 0, 4.247, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.488, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					PostMoth = { 0, 855, 0, 0, -0.133, 0, 0, 0, 1 },
+				} },
+				{ t = 9.628, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					PostLantern = { 4.04, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.767, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.907, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					PostMoth = { 0, 900, 0, 0, -0.114, 0, 0, 0, 1 },
+				} },
+				{ t = 10.047, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.125, markers = {  }, poses = {
+					PostLantern = { 2.75, 0, -3.928, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.186, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.326, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.465, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					PostLantern = { 0, 0, -5.366, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 945, 0, 0, -0.158, 0, 0, 0, 1 },
+				} },
+				{ t = 10.605, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.744, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.875, markers = {  }, poses = {
+					PostLantern = { -2.579, 0, -3.684, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.884, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					PostMoth = { 0, 990, 0, 0, -0.235, 0, 0, 0, 1 },
+				} },
+				{ t = 11.023, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.163, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					PostLantern = { -3.567, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.302, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.442, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					PostMoth = { 0, 1035, 0, 0, -0.195, 0, 0, 0, 1 },
+				} },
+				{ t = 11.581, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.625, markers = {  }, poses = {
+					PostLantern = { -2.487, 0, 3.553, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.721, markers = {  }, poses = {
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.86, markers = {  }, poses = {
+					PostMothL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					PostLantern = { 0, 0, 5, 0, 0, 0, 0, 0, 1 },
+					PostMoth = { 0, 1080, 0, 0, 0, 0, 0, 0, 1 },
+					PostMothL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					PostMothR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Torch_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					FlameTorchA = { 2.8, 0, 1.4, 0, -0.02, 0, 5, 2, 1 },
+					FlameTorchB = { -3, 4, 1.8, 0, -0.128, 0, 5, 2, 1 },
+					GlowTorch = { 0.8, -8, -2.4, 0, -0.03, 0, 5, 2, 1 },
+				} },
+				{ t = 0.384, markers = {  }, poses = {
+					FlameTorchA = { -2.1, 9, 4.2, 0, -0.14, 0, 5, 2, 1 },
+				} },
+				{ t = 0.448, markers = {  }, poses = {
+					FlameTorchB = { 1.8, -8, 5.4, 0, -0.016, 0, 5, 2, 1 },
+				} },
+				{ t = 0.576, markers = {  }, poses = {
+					GlowTorch = { 2.8, 6, 0.4, 0, -0.09, 0, 5, 2, 1 },
+				} },
+				{ t = 0.768, markers = {  }, poses = {
+					FlameTorchA = { -5.6, -6, -1.4, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.96, markers = {  }, poses = {
+					FlameTorchB = { 4.8, -2, -1.8, 0, -0.12, 0, 5, 2, 1 },
+				} },
+				{ t = 1.088, markers = {  }, poses = {
+					GlowTorch = { -2, 12, 2.8, 0, -0.015, 0, 5, 2, 1 },
+				} },
+				{ t = 1.28, markers = {  }, poses = {
+					FlameTorchA = { 2.1, 5, -6.3, 0, -0.11, 0, 5, 2, 1 },
+				} },
+				{ t = 1.408, markers = {  }, poses = {
+					FlameTorchB = { -1.2, 11, -4.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.6, markers = {  }, poses = {
+					GlowTorch = { -2.8, -4, -1.6, 0, -0.08, 0, 5, 2, 1 },
+				} },
+				{ t = 1.664, markers = {  }, poses = {
+					FlameTorchA = { 6.3, 14, 0.7, 0, -0.04, 0, 5, 2, 1 },
+				} },
+				{ t = 1.92, markers = {  }, poses = {
+					FlameTorchB = { -5.4, 5, 1.2, 0, -0.096, 0, 5, 2, 1 },
+				} },
+				{ t = 2.112, markers = {  }, poses = {
+					FlameTorchA = { 0.7, 2, 5.6, 0, -0.18, 0, 5, 2, 1 },
+				} },
+				{ t = 2.176, markers = {  }, poses = {
+					GlowTorch = { 1.6, -12, -3.2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.304, markers = {  }, poses = {
+					FlameTorchB = { 1.2, -10, 3.6, 0, -0.024, 0, 5, 2, 1 },
+				} },
+				{ t = 2.496, markers = {  }, poses = {
+					FlameTorchA = { -4.2, -9, 2.8, 0, -0.01, 0, 5, 2, 1 },
+				} },
+				{ t = 2.688, markers = {  }, poses = {
+					GlowTorch = { 2.4, 3, 2.4, 0, -0.07, 0, 5, 2, 1 },
+				} },
+				{ t = 2.752, markers = {  }, poses = {
+					FlameTorchB = { 3.6, -4, -2.4, 0, -0.16, 0, 5, 2, 1 },
+				} },
+				{ t = 2.88, markers = {  }, poses = {
+					FlameTorchA = { -1.4, -3, -3.5, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 3.2, markers = {  }, poses = {
+					FlameTorchA = { 2.8, 0, 1.4, 0, -0.02, 0, 5, 2, 1 },
+					FlameTorchB = { -3, 4, 1.8, 0, -0.128, 0, 5, 2, 1 },
+					GlowTorch = { 0.8, -8, -2.4, 0, -0.03, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		String_Lights_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { 7.608, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					StringFlags = { 7.183, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					StringBulbs = { 3.584, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					StringFlags = { 2.547, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					StringBulbs = { 5.268, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.125, markers = {  }, poses = {
+					StringFlags = { -3.877, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					StringBulbs = { 3.95, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { -8.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.875, markers = {  }, poses = {
+					StringFlags = { -8.395, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					StringFlags = { -3.083, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					StringBulbs = { -4.584, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.625, markers = {  }, poses = {
+					StringFlags = { 4.801, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					StringBulbs = { -7, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { 10.652, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.375, markers = {  }, poses = {
+					StringFlags = { 10.536, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					StringBulbs = { -5.316, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.75, markers = {  }, poses = {
+					StringFlags = { 3.839, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.125, markers = {  }, poses = {
+					StringFlags = { -5.892, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					StringBulbs = { 5.95, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { -12.804, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.875, markers = {  }, poses = {
+					StringFlags = { -12.35, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5, markers = {  }, poses = {
+					StringBulbs = { 8.732, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					StringFlags = { -4.375, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.5, markers = {  }, poses = {
+					StringBulbs = { 6.316, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.625, markers = {  }, poses = {
+					StringFlags = { 6.51, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { 13.695, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.375, markers = {  }, poses = {
+					StringFlags = { 12.776, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					StringBulbs = { -6.316, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.75, markers = {  }, poses = {
+					StringFlags = { 4.375, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					StringBulbs = { -8.732, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.125, markers = {  }, poses = {
+					StringFlags = { -6.293, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					StringBulbs = { -5.95, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { -12.804, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.875, markers = {  }, poses = {
+					StringFlags = { -11.563, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					StringFlags = { -3.839, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.5, markers = {  }, poses = {
+					StringBulbs = { 5.316, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.625, markers = {  }, poses = {
+					StringFlags = { 5.368, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					StringBulbs = { 7, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { 10.652, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.375, markers = {  }, poses = {
+					StringFlags = { 9.423, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.5, markers = {  }, poses = {
+					StringBulbs = { 4.584, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.75, markers = {  }, poses = {
+					StringFlags = { 3.083, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.125, markers = {  }, poses = {
+					StringFlags = { -4.278, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					StringBulbs = { -3.95, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { -8.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.875, markers = {  }, poses = {
+					StringFlags = { -7.609, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					StringBulbs = { -5.268, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.25, markers = {  }, poses = {
+					StringFlags = { -2.547, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					StringBulbs = { -3.584, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.625, markers = {  }, poses = {
+					StringFlags = { 3.66, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					StringBulbs = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					StringFlags = { 7.608, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Lamp_Post_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LampBasketL = { 0, 0, 3, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.427, 0, -1.763, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.14, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.28, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.42, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.438, markers = {  }, poses = {
+					LampBasketL = { 2.132, 0, 2.132, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 0.472, 0, -2.977, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 45, 0, 0, 0.25, 0, 0, 0, 1 },
+				} },
+				{ t = 0.56, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583, markers = {  }, poses = {
+					LampMothA = { 0, 45, 0, 0, 0.266, 0, 0, 0, 1 },
+				} },
+				{ t = 0.7, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.84, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LampBasketL = { 3.057, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -1.797, 0, -2.473, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 90, 0, 0, 0.377, 0, 0, 0, 1 },
+				} },
+				{ t = 0.98, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.12, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.167, markers = {  }, poses = {
+					LampMothA = { 0, 90, 0, 0, 0.32, 0, 0, 0, 1 },
+				} },
+				{ t = 1.26, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.312, markers = {  }, poses = {
+					LampBasketL = { 2.211, 0, -2.211, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -3.088, 0, -0.489, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 135, 0, 0, 0.351, 0, 0, 0, 1 },
+				} },
+				{ t = 1.4, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.54, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.68, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					LampBasketL = { 0, 0, -3.22, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -2.605, 0, 1.892, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 135, 0, 0, 0.215, 0, 0, 0, 1 },
+					LampMothB = { 0, 180, 0, 0, 0.251, 0, 0, 0, 1 },
+				} },
+				{ t = 1.82, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.96, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.1, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.188, markers = {  }, poses = {
+					LampBasketL = { -2.357, 0, -2.357, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -0.521, 0, 3.292, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 225, 0, 0, 0.186, 0, 0, 0, 1 },
+				} },
+				{ t = 2.24, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.333, markers = {  }, poses = {
+					LampMothA = { 0, 180, 0, 0, 0.156, 0, 0, 0, 1 },
+				} },
+				{ t = 2.38, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.52, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.625, markers = {  }, poses = {
+					LampBasketL = { -3.463, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.035, 0, 2.802, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 270, 0, 0, 0.194, 0, 0, 0, 1 },
+				} },
+				{ t = 2.66, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.8, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.917, markers = {  }, poses = {
+					LampMothA = { 0, 225, 0, 0, 0.181, 0, 0, 0, 1 },
+				} },
+				{ t = 2.94, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.062, markers = {  }, poses = {
+					LampBasketL = { -2.548, 0, 2.548, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 3.559, 0, 0.564, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 315, 0, 0, 0.212, 0, 0, 0, 1 },
+				} },
+				{ t = 3.08, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.22, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.36, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					LampBasketL = { 0, 0, 3.75, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 3.034, 0, -2.204, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 270, 0, 0, 0.12, 0, 0, 0, 1 },
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 360, 0, 0, 0.14, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.64, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.78, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.92, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.938, markers = {  }, poses = {
+					LampBasketL = { 2.755, 0, 2.755, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 0.61, 0, -3.848, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 405, 0, 0, -0.056, 0, 0, 0, 1 },
+				} },
+				{ t = 4.06, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.083, markers = {  }, poses = {
+					LampMothA = { 0, 315, 0, 0, -0.119, 0, 0, 0, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.34, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.375, markers = {  }, poses = {
+					LampBasketL = { 4.037, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -2.373, 0, -3.266, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 450, 0, 0, -0.301, 0, 0, 0, 1 },
+				} },
+				{ t = 4.48, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.62, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.667, markers = {  }, poses = {
+					LampMothA = { 0, 360, 0, 0, -0.364, 0, 0, 0, 1 },
+				} },
+				{ t = 4.76, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.812, markers = {  }, poses = {
+					LampBasketL = { 2.946, 0, -2.946, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -4.115, 0, -0.652, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 495, 0, 0, -0.461, 0, 0, 0, 1 },
+				} },
+				{ t = 4.9, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.04, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.18, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					LampBasketL = { 0, 0, -4.28, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -3.463, 0, 2.516, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 405, 0, 0, -0.385, 0, 0, 0, 1 },
+					LampMothB = { 0, 540, 0, 0, -0.449, 0, 0, 0, 1 },
+				} },
+				{ t = 5.32, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.46, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.6, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.688, markers = {  }, poses = {
+					LampBasketL = { -3.093, 0, -3.093, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -0.684, 0, 4.32, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 585, 0, 0, -0.296, 0, 0, 0, 1 },
+				} },
+				{ t = 5.74, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.833, markers = {  }, poses = {
+					LampMothA = { 0, 450, 0, 0, -0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 5.88, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.02, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.125, markers = {  }, poses = {
+					LampBasketL = { -4.443, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.611, 0, 3.594, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 630, 0, 0, -0.118, 0, 0, 0, 1 },
+				} },
+				{ t = 6.16, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.3, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.417, markers = {  }, poses = {
+					LampMothA = { 0, 495, 0, 0, -0.034, 0, 0, 0, 1 },
+				} },
+				{ t = 6.44, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.562, markers = {  }, poses = {
+					LampBasketL = { -3.172, 0, 3.172, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 4.43, 0, 0.702, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 675, 0, 0, -0.018, 0, 0, 0, 1 },
+				} },
+				{ t = 6.58, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.72, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.86, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					LampBasketL = { 0, 0, 4.5, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 3.641, 0, -2.645, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 540, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 720, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.14, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.28, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.42, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.438, markers = {  }, poses = {
+					LampBasketL = { 3.172, 0, 3.172, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 0.702, 0, -4.43, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 765, 0, 0, 0.018, 0, 0, 0, 1 },
+				} },
+				{ t = 7.56, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.583, markers = {  }, poses = {
+					LampMothA = { 0, 585, 0, 0, 0.034, 0, 0, 0, 1 },
+				} },
+				{ t = 7.7, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.84, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.875, markers = {  }, poses = {
+					LampBasketL = { 4.443, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -2.611, 0, -3.594, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 810, 0, 0, 0.118, 0, 0, 0, 1 },
+				} },
+				{ t = 7.98, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.12, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.167, markers = {  }, poses = {
+					LampMothA = { 0, 630, 0, 0, 0.2, 0, 0, 0, 1 },
+				} },
+				{ t = 8.26, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.312, markers = {  }, poses = {
+					LampBasketL = { 3.093, 0, -3.093, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -4.32, 0, -0.684, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 855, 0, 0, 0.296, 0, 0, 0, 1 },
+				} },
+				{ t = 8.4, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.54, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.68, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					LampBasketL = { 0, 0, -4.28, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -3.463, 0, 2.516, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 675, 0, 0, 0.385, 0, 0, 0, 1 },
+					LampMothB = { 0, 900, 0, 0, 0.449, 0, 0, 0, 1 },
+				} },
+				{ t = 8.82, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.96, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 24, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -24, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.1, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.188, markers = {  }, poses = {
+					LampBasketL = { -2.946, 0, -2.946, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -0.652, 0, 4.115, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 945, 0, 0, 0.461, 0, 0, 0, 1 },
+				} },
+				{ t = 9.24, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.333, markers = {  }, poses = {
+					LampMothA = { 0, 720, 0, 0, 0.364, 0, 0, 0, 1 },
+				} },
+				{ t = 9.38, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.52, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.625, markers = {  }, poses = {
+					LampBasketL = { -4.037, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.373, 0, 3.266, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 990, 0, 0, 0.301, 0, 0, 0, 1 },
+				} },
+				{ t = 9.66, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.8, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.917, markers = {  }, poses = {
+					LampMothA = { 0, 765, 0, 0, 0.119, 0, 0, 0, 1 },
+				} },
+				{ t = 9.94, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.062, markers = {  }, poses = {
+					LampBasketL = { -2.755, 0, 2.755, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 3.848, 0, 0.61, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1035, 0, 0, 0.056, 0, 0, 0, 1 },
+				} },
+				{ t = 10.08, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.22, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.36, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					LampBasketL = { 0, 0, 3.75, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 3.034, 0, -2.204, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 810, 0, 0, -0.12, 0, 0, 0, 1 },
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1080, 0, 0, -0.14, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.64, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.78, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.92, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.938, markers = {  }, poses = {
+					LampBasketL = { 2.548, 0, 2.548, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 0.564, 0, -3.559, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1125, 0, 0, -0.212, 0, 0, 0, 1 },
+				} },
+				{ t = 11.06, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.083, markers = {  }, poses = {
+					LampMothA = { 0, 855, 0, 0, -0.181, 0, 0, 0, 1 },
+				} },
+				{ t = 11.2, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.34, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.375, markers = {  }, poses = {
+					LampBasketL = { 3.463, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -2.035, 0, -2.802, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1170, 0, 0, -0.194, 0, 0, 0, 1 },
+				} },
+				{ t = 11.48, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.62, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.667, markers = {  }, poses = {
+					LampMothA = { 0, 900, 0, 0, -0.156, 0, 0, 0, 1 },
+				} },
+				{ t = 11.76, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.812, markers = {  }, poses = {
+					LampBasketL = { 2.357, 0, -2.357, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -3.292, 0, -0.521, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1215, 0, 0, -0.186, 0, 0, 0, 1 },
+				} },
+				{ t = 11.9, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.04, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.18, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.25, markers = {  }, poses = {
+					LampBasketL = { 0, 0, -3.22, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -2.605, 0, 1.892, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 945, 0, 0, -0.215, 0, 0, 0, 1 },
+					LampMothB = { 0, 1260, 0, 0, -0.251, 0, 0, 0, 1 },
+				} },
+				{ t = 12.32, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.46, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.6, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.688, markers = {  }, poses = {
+					LampBasketL = { -2.211, 0, -2.211, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { -0.489, 0, 3.088, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1305, 0, 0, -0.351, 0, 0, 0, 1 },
+				} },
+				{ t = 12.74, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.833, markers = {  }, poses = {
+					LampMothA = { 0, 990, 0, 0, -0.32, 0, 0, 0, 1 },
+				} },
+				{ t = 12.88, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.02, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.125, markers = {  }, poses = {
+					LampBasketL = { -3.057, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 1.797, 0, 2.473, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1350, 0, 0, -0.377, 0, 0, 0, 1 },
+				} },
+				{ t = 13.16, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.3, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.417, markers = {  }, poses = {
+					LampMothA = { 0, 1035, 0, 0, -0.266, 0, 0, 0, 1 },
+				} },
+				{ t = 13.44, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.562, markers = {  }, poses = {
+					LampBasketL = { -2.132, 0, 2.132, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.977, 0, 0.472, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1395, 0, 0, -0.25, 0, 0, 0, 1 },
+				} },
+				{ t = 13.58, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.72, markers = {  }, poses = {
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.86, markers = {  }, poses = {
+					LampMothAL = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, -22, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, 22, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					LampBasketL = { 0, 0, 3, 0, 0, 0, 0, 0, 1 },
+					LampBasketR = { 2.427, 0, -1.763, 0, 0, 0, 0, 0, 1 },
+					LampMothA = { 0, 1080, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothAL = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+					LampMothAR = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothB = { 0, 1440, 0, 0, 0, 0, 0, 0, 1 },
+					LampMothBL = { 0, 0, 62, 0, 0, 0, 0, 0, 1 },
+					LampMothBR = { 0, 0, -62, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Fire_Pit_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					FlameFireA = { 2.4, 0, 1.2, 0, -0.05, 0, 5, 2, 1 },
+					FlameFireB = { -3, 4, 1.8, 0, -0.36, 0, 5, 2, 1 },
+					GlowFire = { 1, -8, -3, 0, -0.105, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, 4, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.3, markers = {  }, poses = {
+					FireKettle = { 1.774, 0, 2.839, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.48, markers = {  }, poses = {
+					FlameFireA = { -1.8, 9, 3.6, 0, -0.35, 0, 5, 2, 1 },
+				} },
+				{ t = 0.56, markers = {  }, poses = {
+					FlameFireB = { 1.8, -8, 5.4, 0, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 0.6, markers = {  }, poses = {
+					FireKettle = { 2.537, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.72, markers = {  }, poses = {
+					GlowFire = { 3.5, 6, 0.5, 0, -0.315, 0, 5, 2, 1 },
+				} },
+				{ t = 0.9, markers = {  }, poses = {
+					FireKettle = { 1.826, 0, -2.921, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.96, markers = {  }, poses = {
+					FlameFireA = { -4.8, -6, -1.2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.2, markers = {  }, poses = {
+					FlameFireB = { 4.8, -2, -1.8, 0, -0.338, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, -4.229, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.36, markers = {  }, poses = {
+					GlowFire = { -2.5, 12, 3.5, 0, -0.052, 0, 5, 2, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					FireKettle = { -1.923, 0, -3.077, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.6, markers = {  }, poses = {
+					FlameFireA = { 1.8, 5, -5.4, 0, -0.275, 0, 5, 2, 1 },
+				} },
+				{ t = 1.76, markers = {  }, poses = {
+					FlameFireB = { -1.2, 11, -4.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.8, markers = {  }, poses = {
+					FireKettle = { -2.809, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					GlowFire = { -3.5, -4, -2, 0, -0.28, 0, 5, 2, 1 },
+				} },
+				{ t = 2.08, markers = {  }, poses = {
+					FlameFireA = { 5.4, 14, 0.6, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 2.1, markers = {  }, poses = {
+					FireKettle = { -2.057, 0, 3.292, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.4, markers = {  }, poses = {
+					FlameFireB = { -5.4, 5, 1.2, 0, -0.27, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, 4.829, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.64, markers = {  }, poses = {
+					FlameFireA = { 0.6, 2, 4.8, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 2.7, markers = {  }, poses = {
+					FireKettle = { 2.215, 0, 3.544, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.72, markers = {  }, poses = {
+					GlowFire = { 2, -12, -4, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.88, markers = {  }, poses = {
+					FlameFireB = { 1.2, -10, 3.6, 0, -0.068, 0, 5, 2, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					FireKettle = { 3.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.12, markers = {  }, poses = {
+					FlameFireA = { -3.6, -9, 2.4, 0, -0.025, 0, 5, 2, 1 },
+				} },
+				{ t = 3.3, markers = {  }, poses = {
+					FireKettle = { 2.381, 0, -3.81, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.36, markers = {  }, poses = {
+					GlowFire = { 3, 3, 3, 0, -0.245, 0, 5, 2, 1 },
+				} },
+				{ t = 3.44, markers = {  }, poses = {
+					FlameFireB = { 3.6, -4, -2.4, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 3.6, markers = {  }, poses = {
+					FlameFireA = { -1.2, -3, -3, 0, -0.25, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, -5.571, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.9, markers = {  }, poses = {
+					FireKettle = { -2.539, 0, -4.062, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					FlameFireA = { 2.4, 0, 1.2, 0, -0.05, 0, 5, 2, 1 },
+					FlameFireB = { -3, 4, 1.8, 0, -0.36, 0, 5, 2, 1 },
+					GlowFire = { 1, -8, -3, 0, -0.105, 0, 5, 2, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					FireKettle = { -3.691, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.48, markers = {  }, poses = {
+					FlameFireA = { -1.8, 9, 3.6, 0, -0.35, 0, 5, 2, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					FireKettle = { -2.673, 0, 4.277, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.56, markers = {  }, poses = {
+					FlameFireB = { 1.8, -8, 5.4, 0, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 4.72, markers = {  }, poses = {
+					GlowFire = { 3.5, 6, 0.5, 0, -0.315, 0, 5, 2, 1 },
+				} },
+				{ t = 4.8, markers = {  }, poses = {
+					FireKettle = { 0, 0, 6.171, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.96, markers = {  }, poses = {
+					FlameFireA = { -4.8, -6, -1.2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.1, markers = {  }, poses = {
+					FireKettle = { 2.771, 0, 4.433, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					FlameFireB = { 4.8, -2, -1.8, 0, -0.338, 0, 5, 2, 1 },
+				} },
+				{ t = 5.36, markers = {  }, poses = {
+					GlowFire = { -2.5, 12, 3.5, 0, -0.052, 0, 5, 2, 1 },
+				} },
+				{ t = 5.4, markers = {  }, poses = {
+					FireKettle = { 3.963, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.6, markers = {  }, poses = {
+					FlameFireA = { 1.8, 5, -5.4, 0, -0.275, 0, 5, 2, 1 },
+				} },
+				{ t = 5.7, markers = {  }, poses = {
+					FireKettle = { 2.822, 0, -4.515, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.76, markers = {  }, poses = {
+					FlameFireB = { -1.2, 11, -4.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					GlowFire = { -3.5, -4, -2, 0, -0.28, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, -6.4, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.08, markers = {  }, poses = {
+					FlameFireA = { 5.4, 14, 0.6, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 6.3, markers = {  }, poses = {
+					FireKettle = { -2.822, 0, -4.515, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.4, markers = {  }, poses = {
+					FlameFireB = { -5.4, 5, 1.2, 0, -0.27, 0, 5, 2, 1 },
+				} },
+				{ t = 6.6, markers = {  }, poses = {
+					FireKettle = { -3.963, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.64, markers = {  }, poses = {
+					FlameFireA = { 0.6, 2, 4.8, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 6.72, markers = {  }, poses = {
+					GlowFire = { 2, -12, -4, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.88, markers = {  }, poses = {
+					FlameFireB = { 1.2, -10, 3.6, 0, -0.068, 0, 5, 2, 1 },
+				} },
+				{ t = 6.9, markers = {  }, poses = {
+					FireKettle = { -2.771, 0, 4.433, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.12, markers = {  }, poses = {
+					FlameFireA = { -3.6, -9, 2.4, 0, -0.025, 0, 5, 2, 1 },
+				} },
+				{ t = 7.2, markers = {  }, poses = {
+					FireKettle = { 0, 0, 6.171, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.36, markers = {  }, poses = {
+					GlowFire = { 3, 3, 3, 0, -0.245, 0, 5, 2, 1 },
+				} },
+				{ t = 7.4, markers = { "Burst Pop" }, poses = {
+				} },
+				{ t = 7.44, markers = {  }, poses = {
+					FlameFireB = { 3.6, -4, -2.4, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					FireKettle = { 2.673, 0, 4.277, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.6, markers = {  }, poses = {
+					FlameFireA = { -1.2, -3, -3, 0, -0.25, 0, 5, 2, 1 },
+				} },
+				{ t = 7.8, markers = {  }, poses = {
+					FireKettle = { 3.691, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					FlameFireA = { 2.4, 0, 1.2, 0, -0.05, 0, 5, 2, 1 },
+					FlameFireB = { -3, 4, 1.8, 0, -0.36, 0, 5, 2, 1 },
+					GlowFire = { 1, -8, -3, 0, -0.105, 0, 5, 2, 1 },
+				} },
+				{ t = 8.1, markers = {  }, poses = {
+					FireKettle = { 2.539, 0, -4.062, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.4, markers = {  }, poses = {
+					FireKettle = { 0, 0, -5.571, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.48, markers = {  }, poses = {
+					FlameFireA = { -1.8, 9, 3.6, 0, -0.35, 0, 5, 2, 1 },
+				} },
+				{ t = 8.56, markers = {  }, poses = {
+					FlameFireB = { 1.8, -8, 5.4, 0, -0.045, 0, 5, 2, 1 },
+				} },
+				{ t = 8.7, markers = {  }, poses = {
+					FireKettle = { -2.381, 0, -3.81, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.72, markers = {  }, poses = {
+					GlowFire = { 3.5, 6, 0.5, 0, -0.315, 0, 5, 2, 1 },
+				} },
+				{ t = 8.96, markers = {  }, poses = {
+					FlameFireA = { -4.8, -6, -1.2, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					FireKettle = { -3.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.2, markers = {  }, poses = {
+					FlameFireB = { 4.8, -2, -1.8, 0, -0.338, 0, 5, 2, 1 },
+				} },
+				{ t = 9.3, markers = {  }, poses = {
+					FireKettle = { -2.215, 0, 3.544, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.36, markers = {  }, poses = {
+					GlowFire = { -2.5, 12, 3.5, 0, -0.052, 0, 5, 2, 1 },
+				} },
+				{ t = 9.6, markers = {  }, poses = {
+					FlameFireA = { 1.8, 5, -5.4, 0, -0.275, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, 4.829, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.76, markers = {  }, poses = {
+					FlameFireB = { -1.2, 11, -4.8, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.9, markers = {  }, poses = {
+					FireKettle = { 2.057, 0, 3.292, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					GlowFire = { -3.5, -4, -2, 0, -0.28, 0, 5, 2, 1 },
+				} },
+				{ t = 10.08, markers = {  }, poses = {
+					FlameFireA = { 5.4, 14, 0.6, 0, -0.1, 0, 5, 2, 1 },
+				} },
+				{ t = 10.2, markers = {  }, poses = {
+					FireKettle = { 2.809, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.4, markers = {  }, poses = {
+					FlameFireB = { -5.4, 5, 1.2, 0, -0.27, 0, 5, 2, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					FireKettle = { 1.923, 0, -3.077, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.64, markers = {  }, poses = {
+					FlameFireA = { 0.6, 2, 4.8, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 10.72, markers = {  }, poses = {
+					GlowFire = { 2, -12, -4, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.8, markers = {  }, poses = {
+					FireKettle = { 0, 0, -4.229, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.88, markers = {  }, poses = {
+					FlameFireB = { 1.2, -10, 3.6, 0, -0.068, 0, 5, 2, 1 },
+				} },
+				{ t = 11.1, markers = {  }, poses = {
+					FireKettle = { -1.826, 0, -2.921, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.12, markers = {  }, poses = {
+					FlameFireA = { -3.6, -9, 2.4, 0, -0.025, 0, 5, 2, 1 },
+				} },
+				{ t = 11.36, markers = {  }, poses = {
+					GlowFire = { 3, 3, 3, 0, -0.245, 0, 5, 2, 1 },
+				} },
+				{ t = 11.4, markers = {  }, poses = {
+					FireKettle = { -2.537, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.44, markers = {  }, poses = {
+					FlameFireB = { 3.6, -4, -2.4, 0, -0.45, 0, 5, 2, 1 },
+				} },
+				{ t = 11.6, markers = {  }, poses = {
+					FlameFireA = { -1.2, -3, -3, 0, -0.25, 0, 5, 2, 1 },
+				} },
+				{ t = 11.7, markers = {  }, poses = {
+					FireKettle = { -1.774, 0, 2.839, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					FlameFireA = { 2.4, 0, 1.2, 0, -0.05, 0, 5, 2, 1 },
+					FlameFireB = { -3, 4, 1.8, 0, -0.36, 0, 5, 2, 1 },
+					GlowFire = { 1, -8, -3, 0, -0.105, 0, 5, 2, 1 },
+					FireKettle = { 0, 0, 4, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Lantern_Arch_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { 6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -1.854, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.438, markers = {  }, poses = {
+					PaperB = { 3.199, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -3.199, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583, markers = {  }, poses = {
+					PaperA = { 4.293, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -5.41, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					PaperB = { -2.221, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 2.221, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.167, markers = {  }, poses = {
+					PaperA = { 6.281, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -5.974, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.312, markers = {  }, poses = {
+					PaperB = { -6.605, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 6.605, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.75, markers = {  }, poses = {
+					PaperA = { 4.678, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { -7.34, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -3.003, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 7.34, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.188, markers = {  }, poses = {
+					PaperB = { -3.672, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 3.672, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.333, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 2.179, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.625, markers = {  }, poses = {
+					PaperB = { 2.63, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -2.63, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.917, markers = {  }, poses = {
+					PaperA = { -5.343, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 6.733, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.062, markers = {  }, poses = {
+					PaperB = { 7.994, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -7.994, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.5, markers = {  }, poses = {
+					PaperA = { -8.1, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { 8.987, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 7.704, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -8.987, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.938, markers = {  }, poses = {
+					PaperB = { 4.507, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -4.507, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.083, markers = {  }, poses = {
+					PaperA = { -6.112, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 3.924, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.375, markers = {  }, poses = {
+					PaperB = { -3.21, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 3.21, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.667, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -2.828, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.812, markers = {  }, poses = {
+					PaperB = { -9.633, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 9.633, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.25, markers = {  }, poses = {
+					PaperA = { 6.778, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { -10.635, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -8.54, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 10.635, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.688, markers = {  }, poses = {
+					PaperB = { -5.215, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 5.215, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.833, markers = {  }, poses = {
+					PaperA = { 9.919, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -9.433, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.125, markers = {  }, poses = {
+					PaperB = { 3.62, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -3.62, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.417, markers = {  }, poses = {
+					PaperA = { 7.162, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -4.598, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.562, markers = {  }, poses = {
+					PaperB = { 10.561, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -10.561, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { 11.318, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 3.152, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -11.318, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.438, markers = {  }, poses = {
+					PaperB = { 5.381, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -5.381, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.583, markers = {  }, poses = {
+					PaperA = { -7.162, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 9.025, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.875, markers = {  }, poses = {
+					PaperB = { -3.62, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 3.62, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.167, markers = {  }, poses = {
+					PaperA = { -9.919, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 9.433, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.312, markers = {  }, poses = {
+					PaperB = { -10.235, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 10.235, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.75, markers = {  }, poses = {
+					PaperA = { -6.778, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { -10.635, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 4.351, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 10.635, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.188, markers = {  }, poses = {
+					PaperB = { -4.908, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 4.908, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.333, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -2.828, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.625, markers = {  }, poses = {
+					PaperB = { 3.21, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -3.21, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.917, markers = {  }, poses = {
+					PaperA = { 6.112, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -7.701, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.062, markers = {  }, poses = {
+					PaperB = { 8.846, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -8.846, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					PaperA = { 8.1, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { 8.987, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -7.704, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -8.987, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.938, markers = {  }, poses = {
+					PaperB = { 4.073, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -4.073, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.083, markers = {  }, poses = {
+					PaperA = { 5.343, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -3.431, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.375, markers = {  }, poses = {
+					PaperB = { -2.63, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 2.63, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.667, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 2.179, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.812, markers = {  }, poses = {
+					PaperB = { -7.207, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 7.207, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.25, markers = {  }, poses = {
+					PaperA = { -4.678, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { -7.34, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 5.894, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 7.34, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.688, markers = {  }, poses = {
+					PaperB = { -3.365, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { 3.365, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.833, markers = {  }, poses = {
+					PaperA = { -6.281, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 5.974, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.125, markers = {  }, poses = {
+					PaperB = { 2.221, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -2.221, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.417, markers = {  }, poses = {
+					PaperA = { -4.293, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { 2.756, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.562, markers = {  }, poses = {
+					PaperB = { 6.279, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -6.279, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14, markers = {  }, poses = {
+					PaperA = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperB = { 6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperC = { -1.854, 0, 0, 0, 0, 0, 0, 0, 1 },
+					PaperD = { -6.657, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 			},
 		},
