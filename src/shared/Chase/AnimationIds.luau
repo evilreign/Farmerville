@@ -1,12 +1,11 @@
 --!strict
--- Published asset ids of the player clips: the chase and Shared.Clips (docs/CHASE.md, "Publishing").
+-- Uploaded asset ids of the player and bull clips: the chase and Shared.Clips.
 --
--- In Studio the clips play from KeyframeSequences built at runtime
--- (Shared.Chase.ClipBuilder), so these can stay 0 while you test and edit.
--- A live game can only play uploaded animations: run EditorSetup.setup(),
--- right-click each clip in ServerStorage > RBX_ANIMSAVES > ChaseRig,
--- choose "Save to Roblox", and paste the number here. Re-publish (and update
--- the number) whenever a clip changes.
+-- Studio plays the clips straight from their data (Shared.Chase.ClipBuilder), so
+-- there a 0 doesn't show. A live game can only play uploaded ones: with a 0 the
+-- bull stands still and the player moves without that clip.
+-- tools/upload_clips_and_sounds.ps1 uploads what is new or changed and fills in the
+-- numbers (docs/CHASE.md, "Publishing").
 return {
 	Chase_Notice = 0,
 	Chase_Standoff = 0,
