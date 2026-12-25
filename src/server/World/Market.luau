@@ -10,7 +10,8 @@
 --
 -- Imported assets (docs/ASSETS.md) replace the part-built versions when they
 -- exist in ReplicatedStorage.Assets: Stalls/Stall_<Shop> (title written on
--- its "Sign" part), NPCs/NPC_<Shop> (static figures; an invisible
+-- its "Sign" part, and the shop's real wares put on its shelves by
+-- StallGoods.luau), NPCs/NPC_<Shop> (static figures; an invisible
 -- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Stone (its
 -- "Water" part is made to look like water) and Props/Prop_* (benches, carts,
 -- crates, barrels, sacks, baskets, planters, notice board, bunting poles, a
@@ -54,6 +55,7 @@ local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Shops = require(Shared.Config.Shops)
+local StallGoods = require(script.Parent.StallGoods)
 
 local Market = {}
 
@@ -1728,6 +1730,7 @@ function Market.build(parent: Instance?): Folder
 		local stall = buildStall(k, shop, stalls, frame)
 		stallFromAsset[k] = stall:GetAttribute("FromAsset") == true
 		local npc = buildNPC(k, shop, npcs, frame, stallFromAsset[k])
+		StallGoods.dress(stall, npc, shop.id) -- the real wares, and the keeper on the deck
 		-- Teleport spot on the ground ~8 studs in front of the counter, facing the NPC.
 		local spotPos = (frame * CFrame.new(0, 0.1, COUNTER_Z - 0.9 - 8)).Position
 		local npcPos = (npc.PrimaryPart :: BasePart).CFrame.Position
