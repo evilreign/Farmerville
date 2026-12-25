@@ -1856,7 +1856,7 @@ return {
 					SpiritD = { 0, 0, 0, 0, 0.8, 0, 5, 2, 1 },
 				} },
 				{ t = 10.35, markers = {  }, poses = {
-					SpiritMouth = { 0, 0, 0, 0, 0, -0.62, 5, 2, 1 },
+					SpiritMouth = { 0, 0, 0, 0, 0, -0.86, 5, 2, 1 },
 				} },
 				{ t = 10.4, markers = {  }, poses = {
 					SpiritCrown = { 0, 0, 0, 0, -0.06, 0, 5, 2, 1 },
@@ -2079,7 +2079,7 @@ return {
 					SpiritCrown = { 0.6, 0, -2, 0, 0.1, 0, 5, 2, 1 },
 				} },
 				{ t = 18.6, markers = {  }, poses = {
-					SpiritMouth = { 0, 0, 0, 0, 0, -0.55, 5, 2, 1 },
+					SpiritMouth = { 0, 0, 0, 0, 0, -0.8, 5, 2, 1 },
 				} },
 				{ t = 18.667, markers = {  }, poses = {
 					SpiritA = { 0, 336.34, -3.5, 1.104, 0.13, -0.99, 0, 0, 1 },
@@ -2108,7 +2108,7 @@ return {
 					SpiritLidR = { 45, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 				{ t = 20.4, markers = {  }, poses = {
-					SpiritMouth = { 0, 0, 0, 0, 0, -0.78, 5, 2, 1 },
+					SpiritMouth = { 0, 0, 0, 0, 0, -1, 5, 2, 1 },
 					SpiritCrown = { 1.6, 0, 0, 0, 0.2, 0, 5, 2, 1 },
 				} },
 				{ t = 20.9, markers = {  }, poses = {
@@ -2116,7 +2116,7 @@ return {
 					SpiritLidR = { 62, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 				{ t = 21.2, markers = {  }, poses = {
-					SpiritMouth = { 0, 0, 0, 0, 0, -0.78, 5, 2, 1 },
+					SpiritMouth = { 0, 0, 0, 0, 0, -1, 5, 2, 1 },
 				} },
 				{ t = 21.5, markers = {  }, poses = {
 					SpiritA = { 0, 360, -4, 0, 0.3, 0, 5, 2, 1 },

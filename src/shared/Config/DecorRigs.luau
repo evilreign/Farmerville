@@ -48,7 +48,7 @@ return {
 		},
 	},
 	deco_flowerpot = {
-		height = 2.896,
+		height = 2.893,
 	},
 	deco_gnome = {
 		height = 2.91,
@@ -63,13 +63,13 @@ return {
 		idle = "Garden_Maple_Idle",
 		hides = { "MapleLeafA", "MapleLeafB", "MapleLeafC", "MapleLeafD", "MapleLeafE", "MapleLeafF" },
 		joints = {
-			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.23, 9.4, -1.273) },
-			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.23, 11.5, -5.073) },
-			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.97, 12, -3.673) },
-			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.17, 11, -6.273) },
-			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.03, 12.4, 1.727) },
-			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.57, 11.6, 2.527) },
-			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.43, 11.8, 5.527) },
+			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.27, 9.4, -1.247) },
+			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.27, 11.5, -5.047) },
+			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.93, 12, -3.647) },
+			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.13, 11, -6.247) },
+			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.07, 12.4, 1.753) },
+			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.53, 11.6, 2.553) },
+			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.47, 11.8, 5.553) },
 		},
 	},
 	deco_greenhouse = {
@@ -102,7 +102,7 @@ return {
 		joints = {
 			{ "SpiritLidL", "HumanoidRootPart", Vector3.new(0.919, 5.75, -2.477) },
 			{ "SpiritLidR", "HumanoidRootPart", Vector3.new(-1.041, 5.75, -2.477) },
-			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -2.067) },
+			{ "SpiritMouth", "HumanoidRootPart", Vector3.new(-0.061, 4.24, -1.817) },
 			{ "SpiritCrown", "HumanoidRootPart", Vector3.new(-0.061, 9.5, -0.617) },
 			{ "SpiritA", "HumanoidRootPart", Vector3.new(-4.661, 3.4, -4.017) },
 			{ "SpiritB", "HumanoidRootPart", Vector3.new(4.739, 5.2, -3.217) },
