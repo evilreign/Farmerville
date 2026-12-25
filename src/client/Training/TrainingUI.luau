@@ -178,25 +178,20 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 end
 
 -------------------------------------------------------------------------------
--- During a round: auto on or off, a way out, and what you have earned so far
+-- During a round: auto on or off, a way out, and each bit of XP as it is earned
 -------------------------------------------------------------------------------
-export type Overlay = { root: Frame, gained: (text: string, total: string) -> (), reset: () -> (), destroy: () -> () }
+export type Overlay = { root: Frame, gained: (text: string) -> (), destroy: () -> () }
 
 -- Auto and Leave stay up from the first round to the last. They take the middle of
--- the bottom of the screen: 24 to 96 pixels up, 440 wide.
+-- the bottom of the screen: 24 to 96 pixels up, 440 wide. LevelBar is right above.
 function TrainingUI.overlay(kind: Config.Kind, auto: boolean, onAuto: (on: boolean) -> (), onLeave: () -> ()): Overlay
 	local gui, root = C.screen("TrainingOverlay", 45)
 	C.freeMouse(root)
 	autoButton({ textSize = 30, radius = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 30, 1, -24), Size = UDim2.fromOffset(250, 72), Parent = root }, auto, onAuto)
 	C.button({ text = "Leave", textSize = 30, radius = 18, style = "neutral", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 44, 1, -24), Size = UDim2.fromOffset(176, 72), Parent = root, onClick = onLeave })
-	local total = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.fromOffset(300, 32), Parent = root })
 	return {
 		root = root,
-		reset = function()
-			total.Text = ""
-		end,
-		gained = function(text, sum)
-			total.Text = sum
+		gained = function(text)
 			-- Floats up beside the player.
 			local label = big({ Text = text, TextSize = 30, TextColor3 = GREEN, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.63, 0.5), Size = UDim2.fromOffset(260, 40), Parent = root })
 			Theme.tween(label, 0.9, { Position = UDim2.fromScale(0.63, 0.4) })

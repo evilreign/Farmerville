@@ -100,6 +100,9 @@ of it (`share`, 0 to 1) that has been passed since the last time. It refuses ste
 than they could be played. This stops made-up scores. It can't tell a person from a program that
 presses the buttons well.
 
+Every payment also sends the player's new state, and `src/client/Training/LevelBar.luau` shows it at
+once: a bar over the Auto and Leave buttons fills, and each level up pops up the moment it is earned.
+
 While a round is on, the Player attribute `InMinigame` is true. The level-up animation waits for
 it, and chases and flying are off. `LevelService` owns levels, limits and multipliers
 (docs/LEVELS.md).
