@@ -37,11 +37,14 @@ local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"
 
 local ChaseService = require(script.Parent.ChaseService)
 local Net = require(script.Parent.Net)
+local TravelService = require(script.Parent.TravelService)
 
 local World1Service = {}
 
 World1Service.EnteredZone = Instance.new("BindableEvent")
 World1Service.LeftZone = Instance.new("BindableEvent")
+
+local WORLD_ID = 1 -- in Config/Worlds
 
 World1Service.MAX_ANIMALS = 16 -- in each zone
 local START_ANIMALS = 9 -- in each zone, already grazing when the server starts
@@ -65,7 +68,11 @@ local started = false
 -------------------------------------------------------------------------------
 -- Players and the barrier
 -------------------------------------------------------------------------------
-type Presence = { zone: number?, last: Vector3?, character: Model? }
+-- awayUntil: just teleported out of World 1. For a moment after that the server can
+-- still get old positions from the player's own computer, back in the zone they left.
+-- Those must not count as walking in, or they would cost a ticket or turn them back.
+type Presence = { zone: number?, last: Vector3?, character: Model?, awayUntil: number? }
+local AWAY_TIME = 5 -- seconds
 local presence: { [Player]: Presence } = {}
 local spendTicket: ((Player, number) -> (boolean, string?))? = nil
 
@@ -114,6 +121,13 @@ local function track(player: Player, p: Presence)
 	local alive = character ~= nil and root ~= nil and root:IsA("BasePart") and humanoid ~= nil and humanoid.Health > 0
 	local position = if alive then (root :: BasePart).Position else nil
 	local now = position and Layout.zoneAt(position)
+	if p.awayUntil then
+		if os.clock() > p.awayUntil or p.character ~= character then
+			p.awayUntil = nil
+		else
+			now = nil
+		end
+	end
 	local before = p.zone
 	local jumped = not position or not p.last or p.character ~= character or (position - p.last).Magnitude > STEP_LIMIT
 	p.last = position
@@ -450,6 +464,12 @@ function World1Service.start()
 		end
 	end)
 	Players.PlayerAdded:Connect(join)
+	TravelService.onTravel(function(player: Player, from: number, to: number)
+		local p = presence[player]
+		if p then
+			p.awayUntil = if from == WORLD_ID and to ~= WORLD_ID then os.clock() + AWAY_TIME else nil
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local p = presence[player]
 		presence[player] = nil

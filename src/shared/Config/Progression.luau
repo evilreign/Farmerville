@@ -39,9 +39,9 @@ Progression.LAND_TIERS = {
 	{ tier = 6, size = 176, cost = 20000 },
 	{ tier = 7, size = 192, cost = 40000 },
 	{ tier = 8, size = 208, cost = 75000 },
-	{ tier = 9, size = 224, cost = 140000 },
-	{ tier = 10, size = 240, cost = 260000 },
-	{ tier = 11, size = 256, cost = 500000 },
+	{ tier = 9, size = 224, cost = 300000 },
+	{ tier = 10, size = 240, cost = 2500000 },
+	{ tier = 11, size = 256, cost = 12000000 },
 } :: { LandTier }
 
 ---------------------------------------------------------------------------
@@ -75,9 +75,9 @@ Progression.BARN_TIERS = {
 	{ tier = 6, name = "Gambrel Barn", width = 40, depth = 56, groundHeight = 15, upperHeight = 12, penDepth = 26, cost = 35000, minLandTier = 4 },
 	{ tier = 7, name = "Grand Gambrel", width = 44, depth = 60, groundHeight = 16, upperHeight = 12, penDepth = 28, cost = 65000, minLandTier = 5 },
 	{ tier = 8, name = "Dairy Hall", width = 48, depth = 66, groundHeight = 16, upperHeight = 13, penDepth = 30, cost = 120000, minLandTier = 6 },
-	{ tier = 9, name = "Estate Barn", width = 52, depth = 72, groundHeight = 17, upperHeight = 13, penDepth = 32, cost = 220000, minLandTier = 7 },
-	{ tier = 10, name = "Manor Barn", width = 56, depth = 80, groundHeight = 17, upperHeight = 14, penDepth = 34, cost = 400000, minLandTier = 8 },
-	{ tier = 11, name = "Royal Stables", width = 64, depth = 88, groundHeight = 18, upperHeight = 15, penDepth = 36, cost = 750000, minLandTier = 9 },
+	{ tier = 9, name = "Estate Barn", width = 52, depth = 72, groundHeight = 17, upperHeight = 13, penDepth = 32, cost = 600000, minLandTier = 7 },
+	{ tier = 10, name = "Manor Barn", width = 56, depth = 80, groundHeight = 17, upperHeight = 14, penDepth = 34, cost = 5000000, minLandTier = 8 },
+	{ tier = 11, name = "Royal Stables", width = 64, depth = 88, groundHeight = 18, upperHeight = 15, penDepth = 36, cost = 20000000, minLandTier = 9 },
 } :: { BarnTier }
 
 -- Floor space of one barn level, in units.

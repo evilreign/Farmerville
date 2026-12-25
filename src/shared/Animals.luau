@@ -81,14 +81,14 @@ export type Species = {
 	-- (Config/Levels.luau). World 1's meadow zones (Animals.ZONES):
 	--   Zone 1  1-8    Frog, Duck, Chicken, Rabbit, Turkey
 	--   Zone 2  10-38  Sheep, Goat, Pig, Llama, Donkey (the Donkey wants a rebirth)
-	--   Zone 3  40-90  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 and 2)
+	--   Zone 3  34-80  Emu, Cow, Horse, Ostrich, Buffalo (rebirths 1 and 2)
 	-- and its jungle zones:
-	--   Zone 4  84-120  TreeFrog, Toucan, Koala, Sloth, Lemur (rebirth 3)
-	--   Zone 5  103-150  Flamingo, Macaque, GiantTortoise, Crocodile, Hippo (rebirth 4)
-	--   Zone 6  139-180  KomodoDragon, Anaconda, Gorilla, Jaguar, Tiger (rebirth 5)
-	-- The savannah, for players with 6 to 8 rebirths:
-	--   Zone 7  160-210  Iguana, Armadillo, Vulture, Warthog, Baboon
-	--   Zone 8  179-240  Meerkat, Zebra, Gazelle, Hyena, KingCobra
+	--   Zone 4  70-116  TreeFrog, Toucan, Koala, Sloth, Lemur (rebirths 2 and 3)
+	--   Zone 5  96-150  Flamingo, Macaque, GiantTortoise, Crocodile, Hippo (rebirths 3 and 4)
+	--   Zone 6  138-180  KomodoDragon, Anaconda, Gorilla, Jaguar, Tiger (rebirths 4 and 5)
+	-- The savannah, for players with 5 to 8 rebirths:
+	--   Zone 7  150-210  Iguana, Armadillo, Vulture, Warthog, Baboon
+	--   Zone 8  170-240  Meerkat, Zebra, Gazelle, Hyena, KingCobra
 	--   Zone 9  223-270  Giraffe, Cheetah, Rhino, Lion, Elephant
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
@@ -118,7 +118,7 @@ Animals.SPECIES = {
 		fleeSpeed = 26,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 72, strength = 60 },
+		stats = { speed = 62, strength = 50 },
 		eyes = { left = Vector3.new(-0.504, 0.871, 0.245), right = Vector3.new(0.504, 0.871, 0.245), radius = 0.121, restLeft = Vector3.new(-0.504, -0.476, -0.77), restRight = Vector3.new(0.504, -0.476, -0.77) },
 		neck = { centre = Vector3.new(0.0, -0.155, -0.937), axis = Vector3.new(0.0, -0.23, 0.973), radius = 0.843, noose = 0.927, restCentre = Vector3.new(0.0, -0.521, 0.795), restAxis = Vector3.new(0.0, 0.828, -0.561) },
 		clipIds = {
@@ -131,7 +131,7 @@ Animals.SPECIES = {
 		fleeSpeed = 12.94,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 40, strength = 50 },
+		stats = { speed = 36, strength = 46 },
 		eyes = { left = Vector3.new(-0.462, 0.719, 0.312), right = Vector3.new(0.462, 0.719, 0.312), radius = 0.132, restLeft = Vector3.new(-0.462, 0.208, -0.756), restRight = Vector3.new(0.462, 0.208, -0.756) },
 		neck = { centre = Vector3.new(0.0, -0.081, -0.04), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.644, noose = 0.708, restCentre = Vector3.new(0.0, -0.029, 0.086), restAxis = Vector3.new(0.0, 0.319, -0.948) },
 		clipIds = {},
@@ -177,7 +177,7 @@ Animals.SPECIES = {
 		fleeSpeed = 13.82,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 62, strength = 90 },
+		stats = { speed = 58, strength = 80 },
 		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
 		neck = { centre = Vector3.new(0.0, 0.1, -0.092), axis = Vector3.new(0.0, 0.941, 0.338), radius = 1.217, noose = 1.339, restCentre = Vector3.new(0.0, -0.134, -0.022), restAxis = Vector3.new(0.0, -0.316, -0.949) },
 		clipIds = {},
@@ -243,7 +243,7 @@ Animals.SPECIES = {
 		fleeSpeed = 25,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 90, strength = 58 },
+		stats = { speed = 76, strength = 54 },
 		eyes = { left = Vector3.new(-0.189, 0.187, 0.204), right = Vector3.new(0.189, 0.187, 0.204), radius = 0.072, restLeft = Vector3.new(-0.189, 0.218, -0.171), restRight = Vector3.new(0.189, 0.218, -0.171) },
 		neck = { centre = Vector3.new(0.0, -0.021, -0.155), axis = Vector3.new(0.0, 0.123, 0.992), radius = 0.133, noose = 0.146, restCentre = Vector3.new(0.0, -0.156, 0.009), restAxis = Vector3.new(0.0, 0.999, -0.048) },
 		clipIds = {},
@@ -254,7 +254,7 @@ Animals.SPECIES = {
 		fleeSpeed = 20,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 50, strength = 40 },
+		stats = { speed = 40, strength = 34 },
 		eyes = { left = Vector3.new(-0.153, 0.148, 0.161), right = Vector3.new(0.153, 0.148, 0.161), radius = 0.049, restLeft = Vector3.new(-0.153, 0.173, -0.134), restRight = Vector3.new(0.153, 0.173, -0.134) },
 		neck = { centre = Vector3.new(0.0, -0.017, -0.145), axis = Vector3.new(0.0, 0.117, 0.993), radius = 0.114, noose = 0.125, restCentre = Vector3.new(0.0, -0.146, 0.005), restAxis = Vector3.new(0.0, 0.999, -0.036) },
 		clipIds = {},
@@ -287,7 +287,7 @@ Animals.SPECIES = {
 		fleeSpeed = 8.28,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 100, strength = 84 },
+		stats = { speed = 84, strength = 70 },
 		eyes = { left = Vector3.new(-0.45, 0.254, 0.194), right = Vector3.new(0.45, 0.254, 0.194), radius = 0.182, restLeft = Vector3.new(-0.45, 0.194, -0.254), restRight = Vector3.new(0.45, 0.194, -0.254) },
 		neck = { centre = Vector3.new(0, -0.027, -0.101), axis = Vector3.new(0, 0.848, 0.53), radius = 0.421, noose = 0.463, restCentre = Vector3.new(0, -0.101, 0.027), restAxis = Vector3.new(0, 0.53, -0.848) },
 		clipIds = {},
@@ -298,7 +298,7 @@ Animals.SPECIES = {
 		fleeSpeed = 4.36,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 106, strength = 88 },
+		stats = { speed = 92, strength = 78 },
 		eyes = { left = Vector3.new(-0.226, 0.217, 0.098), right = Vector3.new(0.226, 0.217, 0.098), radius = 0.062, restLeft = Vector3.new(-0.226, 0.174, -0.162), restRight = Vector3.new(0.226, 0.174, -0.162) },
 		neck = { centre = Vector3.new(0, -0.041, -0.046), axis = Vector3.new(0, 0.805, 0.594), radius = 0.221, noose = 0.243, restCentre = Vector3.new(0, -0.058, 0.02), restAxis = Vector3.new(0, 0.857, -0.514) },
 		clipIds = {},
@@ -309,7 +309,7 @@ Animals.SPECIES = {
 		fleeSpeed = 7.4,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 90, strength = 110 },
+		stats = { speed = 84, strength = 102 },
 		eyes = { left = Vector3.new(-0.317, 0.811, 0.243), right = Vector3.new(0.317, 0.811, 0.243), radius = 0.088, restLeft = Vector3.new(-0.317, 0.397, -0.747), restRight = Vector3.new(0.317, 0.397, -0.747) },
 		neck = { centre = Vector3.new(0, -0.083, -0.035), axis = Vector3.new(0, 0.802, 0.598), radius = 0.462, noose = 0.508, restCentre = Vector3.new(0, -0.05, 0.075), restAxis = Vector3.new(0, 0.743, -0.669) },
 		clipIds = {},
@@ -320,7 +320,7 @@ Animals.SPECIES = {
 		fleeSpeed = 6.4,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 84, strength = 116 },
+		stats = { speed = 80, strength = 112 },
 		eyes = { left = Vector3.new(-0.217, 0.661, 0.114), right = Vector3.new(0.217, 0.661, 0.114), radius = 0.078, restLeft = Vector3.new(-0.217, 0.228, -0.631), restRight = Vector3.new(0.217, 0.228, -0.631) },
 		neck = { centre = Vector3.new(0, -0.149, -0.028), axis = Vector3.new(0, 0.942, 0.337), radius = 0.393, noose = 0.432, restCentre = Vector3.new(0, -0.053, 0.141), restAxis = Vector3.new(0, 0.496, -0.868) },
 		clipIds = {},
@@ -331,7 +331,7 @@ Animals.SPECIES = {
 		fleeSpeed = 12.5,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 120, strength = 98 },
+		stats = { speed = 116, strength = 96 },
 		eyes = { left = Vector3.new(-0.209, 0.522, 0.126), right = Vector3.new(0.209, 0.522, 0.126), radius = 0.088, restLeft = Vector3.new(-0.209, 0.249, -0.475), restRight = Vector3.new(0.209, 0.249, -0.475) },
 		neck = { centre = Vector3.new(0, -0.095, -0.042), axis = Vector3.new(0, 0.749, 0.662), radius = 0.246, noose = 0.271, restCentre = Vector3.new(0, -0.064, 0.082), restAxis = Vector3.new(0, 0.824, -0.567) },
 		clipIds = {},
@@ -343,7 +343,7 @@ Animals.SPECIES = {
 		fleeSpeed = 18,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 130, strength = 107 },
+		stats = { speed = 114, strength = 96 },
 		eyes = { left = Vector3.new(-0.127, 0.117, 0.247), right = Vector3.new(0.127, 0.117, 0.247), radius = 0.082, restLeft = Vector3.new(-0.127, 0.188, -0.199), restRight = Vector3.new(0.127, 0.188, -0.199) },
 		neck = { centre = Vector3.new(0, 0.076, -0.485), axis = Vector3.new(0, -0.268, 0.963), radius = 0.145, noose = 0.16, restCentre = Vector3.new(0, -0.479, 0.105), restAxis = Vector3.new(0, 0.995, -0.1) },
 		clipIds = {},
@@ -354,7 +354,7 @@ Animals.SPECIES = {
 		fleeSpeed = 15,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 136, strength = 118 },
+		stats = { speed = 122, strength = 106 },
 		eyes = { left = Vector3.new(-0.111, 0.534, 0.082), right = Vector3.new(0.111, 0.534, 0.082), radius = 0.078, restLeft = Vector3.new(-0.111, 0.205, -0.5), restRight = Vector3.new(0.111, 0.205, -0.5) },
 		neck = { centre = Vector3.new(0, -0.207, -0.096), axis = Vector3.new(0, 0.918, 0.396), radius = 0.527, noose = 0.58, restCentre = Vector3.new(0, -0.142, 0.178), restAxis = Vector3.new(0, 0.6, -0.8) },
 		clipIds = {},
@@ -399,7 +399,7 @@ Animals.SPECIES = {
 		fleeSpeed = 11.82,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 148, strength = 158 },
+		stats = { speed = 138, strength = 148 },
 		eyes = { left = Vector3.new(-0.322, 0.519, 0.136), right = Vector3.new(0.322, 0.519, 0.136), radius = 0.07, restLeft = Vector3.new(-0.322, 0.126, -0.521), restRight = Vector3.new(0.322, 0.126, -0.521) },
 		neck = { centre = Vector3.new(0, -0.483, -0.286), axis = Vector3.new(0, 0.948, 0.318), radius = 0.535, noose = 0.588, restCentre = Vector3.new(0, -0.277, 0.488), restAxis = Vector3.new(0, 0.301, -0.954) },
 		clipIds = {},
@@ -455,7 +455,7 @@ Animals.SPECIES = {
 		fleeSpeed = 7,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 188, strength = 160 },
+		stats = { speed = 174, strength = 150 },
 		eyes = { left = Vector3.new(-0.253, 0.338, 0.178), right = Vector3.new(0.253, 0.338, 0.178), radius = 0.095, restLeft = Vector3.new(-0.253, 0.187, -0.333), restRight = Vector3.new(0.253, 0.187, -0.333) },
 		neck = { centre = Vector3.new(0, -0.228, -0.089), axis = Vector3.new(0, 0.879, 0.478), radius = 0.306, noose = 0.337, restCentre = Vector3.new(0, -0.096, 0.226), restAxis = Vector3.new(0, 0.503, -0.865) },
 		clipIds = {},
@@ -511,7 +511,7 @@ Animals.SPECIES = {
 		fleeSpeed = 10.47,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 217, strength = 179 },
+		stats = { speed = 204, strength = 170 },
 		eyes = { left = Vector3.new(-0.099, 0.395, 0.154), right = Vector3.new(0.099, 0.395, 0.154), radius = 0.037, restLeft = Vector3.new(-0.099, 0.215, -0.365), restRight = Vector3.new(0.099, 0.215, -0.365) },
 		neck = { centre = Vector3.new(0, -0.225, -0.121), axis = Vector3.new(0, 0.721, 0.693), radius = 0.216, noose = 0.237, restCentre = Vector3.new(0, -0.156, 0.202), restAxis = Vector3.new(0, 0.8, -0.6) },
 		clipIds = {},
@@ -567,7 +567,7 @@ Animals.SPECIES = {
 		fleeSpeed = 17.66,
 		scale = 1,
 		yawOffset = 0,
-		stats = { speed = 234, strength = 248 },
+		stats = { speed = 226, strength = 238 },
 		eyes = { left = Vector3.new(-0.311, 0.459, 0.279), right = Vector3.new(0.311, 0.459, 0.279), radius = 0.084, restLeft = Vector3.new(-0.311, 0.135, -0.52), restRight = Vector3.new(0.311, 0.135, -0.52) },
 		neck = { centre = Vector3.new(0, -0.136, -1.008), axis = Vector3.new(0, 0.109, 0.994), radius = 0.510, noose = 0.562, restCentre = Vector3.new(0, -0.926, 0.42), restAxis = Vector3.new(0, 0.921, -0.39) },
 		clipIds = {},

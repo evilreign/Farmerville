@@ -7,8 +7,9 @@
 --
 -- The limit goes with the animals. At the first one, 30, a player can catch most
 -- of Zone 2, but not its Donkey, and nothing in Zone 3. After that each rebirth is
--- worth about a zone: the first matches the Emu and the Cow and makes the Horse and
--- the Ostrich a hard fight, the second all of Zone 3, the third Zone 4, and so on.
+-- worth about a zone: the first matches most of Zone 3, the second the rest of it and
+-- the easiest of Zone 4, the third all of Zone 4 and the easiest of Zone 5, and so on.
+-- So there is always a new zone to start on before the next rebirth.
 
 local Levels = {}
 
@@ -20,17 +21,22 @@ Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
--- Each level costs this many times the one before. It is steep up to the first
--- limit because every training tier pays about twice the XP, and those levels take the
--- first six tiers. After that the tiers run out, so it eases off.
-Levels.GROWTH = 1.134
-Levels.LATE_GROWTH = 1.027
+-- Each level costs this many times the one before, up to the level in `to`. It is
+-- steep up to the first limit, because every training tier pays about twice the XP and
+-- those levels take the first six tiers. The best tiers and gear come with the next
+-- three rebirths, so it stays fairly steep up to their limit and eases off after it.
+Levels.GROWTH = {
+	{ to = 30, times = 1.145 },
+	{ to = 60, times = 1.075 },
+	{ to = 120, times = 1.045 },
+	{ to = math.huge, times = 1.021 },
+}
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
 
-Levels.REBIRTH_TRAINING = 1.5 -- each rebirth multiplies XP gain by this
-Levels.REBIRTH_COINS = 1.2 -- and coins earned by this
+Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
+Levels.REBIRTH_COINS = 1.4 -- and coins earned by this
 
 -- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 26 at 30,
 -- 31 at 60, and never past RUN_START + RUN_BONUS however high it gets.
@@ -53,10 +59,14 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 17, 19, 22, ... 575 at 30.
+-- XP to go from `level` to the next one: 15, 17, 20, 23, ... 761 at 30.
 function Levels.needed(level: number): number
-	local early = math.min(level, Levels.BASE_LIMIT)
-	return math.floor(Levels.FIRST_COST * Levels.GROWTH ^ (early - 1) * Levels.LATE_GROWTH ^ (level - early) + 0.5)
+	local cost, from = Levels.FIRST_COST, 1
+	for _, band in Levels.GROWTH do
+		cost *= band.times ^ (math.clamp(level, from, band.to) - from)
+		from = band.to
+	end
+	return math.floor(cost + 0.5)
 end
 
 function Levels.limit(rebirths: number): number
