@@ -110,12 +110,13 @@ DIRECTION = {"In": 0, "Out": 1, "InOut": 2}
 PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4,
             "Action4": 5, "Core": 1000}
 
-# Easing presets. Roblox's PoseEasingDirection is the reverse of TweenService:
-# Pose "In" starts fast and settles into the next key, Pose "Out" starts slow
-# and speeds up into it.
+# Easing presets. CubicV2 follows TweenService (measured in the engine, a 0..1
+# joint over 1 s: In = 0.02/0.12/0.42 at t = .25/.5/.75, a slow start; Out =
+# 0.58/0.88/0.98, a fast start). The legacy styles (Cubic, Elastic, Bounce) are
+# the reverse, which is all Roblox's PoseEasingDirection page describes.
 EASE_SMOOTH = ("CubicV2", "InOut")
-EASE_SETTLE = ("CubicV2", "In")    # fast out of this key, eases into the next
-EASE_ACCEL = ("CubicV2", "Out")    # slow out of this key, snaps into the next
+EASE_SETTLE = ("CubicV2", "Out")   # fast out of this key, eases into the next
+EASE_ACCEL = ("CubicV2", "In")     # slow out of this key, snaps into the next
 EASE_LINEAR = ("Linear", "In")
 EASE_HOLD = ("Constant", "In")
 
@@ -193,7 +194,8 @@ def slerp(a, b, t):
 
 
 def ease(style, direction, t):
-    """Pose easing as Roblox applies it (Pose 'Out' = curve forward = slow start)."""
+    """Pose easing as Roblox applies it: CubicV2 'In' = slow start (like
+    TweenService); the legacy styles are reversed ('Out' = slow start)."""
     if style == "Linear":
         return t
     if style == "Constant":
@@ -210,9 +212,10 @@ def ease(style, direction, t):
             return 1 - bounce_out(1 - x)
         return x
 
-    if direction == "Out":
+    slow_start = "In" if style == "CubicV2" else "Out"
+    if direction == slow_start:
         return fwd(t)
-    if direction == "In":
+    if direction in ("In", "Out"):
         return 1 - fwd(1 - t)
     return fwd(2 * t) / 2 if t < 0.5 else 1 - fwd(2 - 2 * t) / 2
 
@@ -1867,9 +1870,10 @@ def route_fix(clip, max_inserts=24):
     return clip
 
 
-SPLIT = {"InOut": (("CubicV2", "Out"), ("CubicV2", "In")),
-         "Out": (("CubicV2", "Out"), EASE_LINEAR),
-         "In": (EASE_LINEAR, ("CubicV2", "In"))}
+# Halves of a split CubicV2 key (In = slow start, Out = fast start).
+SPLIT = {"InOut": (("CubicV2", "In"), ("CubicV2", "Out")),
+         "In": (("CubicV2", "In"), EASE_LINEAR),
+         "Out": (EASE_LINEAR, ("CubicV2", "Out"))}
 
 
 def floor_fix(clip, max_inserts=14):
