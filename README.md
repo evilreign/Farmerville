@@ -37,6 +37,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
 | Walk up to Hank beside the spawn, press **E** | See the orders, or sell your items |
+| Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
 | **I** | Inventory: pick an item to place it (this starts build mode) |
