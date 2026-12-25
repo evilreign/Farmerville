@@ -63,6 +63,11 @@ Only the ratios matter, so there is no maximum on any stat. An animal with
 more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)
 can't be chased at all: walking up to it shows "far too fast for you" instead.
 
+Before a chase, a wooden sign over the nearest wild animal within 45 studs shows its
+Speed and Strength beside yours, and how hard it would be to catch, worked out with the
+same `Difficulty.compute`. Clicking or tapping a wild animal shows the sign for that one
+for 8 seconds, from up to 400 studs away (`src/client/Chase/Scout.luau`).
+
 The admin menu's "no battles" switch sets the Player attribute `BattlesOff`;
 while it is on, no chase starts for that admin.
 
@@ -104,6 +109,7 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
 | `src/client/Chase/Effects/` | Western film look: sepia grades, film grain and scratches, letterbox and the eye-strip close-up, heat shimmer, lens flares, blowing dust, tumbleweed, dust explosions |
+| `src/client/Chase/Scout.luau` | The sign over a wild animal with its Speed and Strength beside yours |
 | `src/client/Chase/QteUI/` | WANTED poster, the tug gauge (braided rope, brass knot, pocket watch), the brace prompts, the wooden result sign |
 | `src/client/Chase/Squint.luau` | The squint in the eye close-ups (face controls, or lids on a classic face) |
 | `src/shared/Chase/SoundIds.luau` | Uploaded ids of the whistle, the draw sting and the wind (files in `assets/audio`) |
