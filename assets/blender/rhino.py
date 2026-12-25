@@ -5,7 +5,7 @@
 A white rhino: a long, heavy wedge of a head hung low from the nape hump, square lips, two fibrous horns, trumpet ears at
 the back of the crown, a barrel belly, sculpted skin folds and stout legs on three broad toes. The hide is painted from a
 height field (cracked net, wrinkles, folds), lit from above; the horns are turned as clean rings and set into fleshy pads.
-About 5.5 studs at the hump, 10.4 long with the horn, 3.2 wide.
+Modelled about 5.5 studs at the hump, 10.4 long with the horn, 3.2 wide; the files are 1.3 times that (GROW: 7.2, 13.6, 4.2).
 Bones: the shared four-legged set, Jaw, and FlankL / FlankR (the ribs, which swell with each breath).
 
 Clips (24 fps): Idle 72, Walk 28 (head low, heavy nod), Run 15 (bouncy trot, diagonal pairs), Graze 96 (wide lips
@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, chain_w, const_w, main, mix, noise3, pulse, rgb, rot_x,  # noqa: E402
 	rot_z, sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
+from grown import Grown  # noqa: E402
 from zone9_common import Zone9Animal  # noqa: E402
 
 # Legs, side view (y, z). The front one bends at the wrist (forward), the back one at the hock (backward).
@@ -221,7 +222,8 @@ def plate_w(leg):
 	return f
 
 
-class Rhino(Zone9Animal):
+class Rhino(Grown, Zone9Animal):
+	GROW = 1.3
 	SPECIES = "Rhino"
 	VARIANTS = ["Grey", "White", "Black", "Red"]
 	SIZE = ((2.9, 3.4), (9.8, 10.8), (5.35, 5.75))

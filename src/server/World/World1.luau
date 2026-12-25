@@ -107,7 +107,7 @@ local SCENERY: { Scenery } = {
 			{ name = "W1_BigBoulders", count = 1, r = 10, near = 40 },
 			{ name = "W1_Mushrooms", count = 1, r = 7, near = 26 },
 		},
-		acrossTrail = { { name = "W1_WillowArch", along = 200, scale = 1.5 } },
+		acrossTrail = { { name = "W1_WillowArch", along = 200, scale = 1.75 } },
 	},
 	{ -- Mossy Ruins: what is left of an old village
 		trees = { W1_Tree_Ancient = 3, W1_Tree_Cypress = 4, W1_Tree_Twisted = 3, W1_Tree_Windswept = 1 },
@@ -172,7 +172,7 @@ local SCENERY: { Scenery } = {
 			{ name = "W1_DugoutCanoe", count = 1, r = 8, near = 44 },
 			{ name = "W1_TikiTorch", count = 3, r = 2.5, near = 60 },
 		},
-		acrossTrail = { { name = "W1_VineArch", along = 200, r = 15, scale = 1.5 } },
+		acrossTrail = { { name = "W1_VineArch", along = 200, r = 16, scale = 1.65 } },
 	},
 	{ -- Sunken Temple: old stone under giant roots
 		trees = { W1_Tree_Kapok = 3, W1_Tree_Strangler = 3, W1_Tree_Umbrella = 4, W1_Tree_Flame = 2, W1_Tree_JungleSapling = 1 },
