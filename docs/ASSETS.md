@@ -311,8 +311,8 @@ One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.gl
 `FarmPack_Water` ones. They are packs like the ones above; the models are called `Item_<id in the catalog>`, and the crate
 itself is in there too.
 
-1. Import each one (scale 1, keep the names). An upload that stops at 20 MB takes the files in `assets/Decor/Split/` instead of
-   `FarmPack_Garden.glb` and `FarmPack_WaterCrate.glb`: the same models, two files each. After a new bake, write them again with
+1. Import each one (scale 1, keep the names). An upload that stops at 20 MB needs smaller files instead of
+   `FarmPack_Garden.glb` and `FarmPack_WaterCrate.glb`. This writes the same models, two files each, to `assets/Decor/Split/`:
    `python assets/blender/split_pack.py FarmPack_Garden FarmPack_WaterCrate`.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Items`.
 
