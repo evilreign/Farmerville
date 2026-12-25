@@ -1334,22 +1334,6 @@ def lid_checks(arm, ob, errors, label, eye_frames=None):
 	return res
 
 
-def eye_whites(col, P, z, c, e, soft_ell, iris_c):
-	"""Paint one eye (EYE_RAD ellipse e around c): a thin dark lid margin, an
-	off-white sclera, then the dark iris a little narrower than the eye and a
-	little toward the nose (it glares ahead), so white shows at the front and
-	back corners, which stay open in the Squint slit. Returns (col, iris)."""
-	r = EYE_RAD
-	margin = soft_ell(c, r * np.array([1.07, 1.07, 1.06]), 0.08) * (1 - e)
-	col = mix(col, rgb(46, 36, 34), 0.65 * margin)
-	q = _len((P - c) / r)
-	scl = rgb(240, 236, 228) * (1 - 0.1 * smoothstep(0.6, 1.0, q) - 0.06 * smoothstep(c[2], c[2] + r[2] * 0.7, z))[:, None]
-	col = mix(col, scl, e)
-	iris = soft_ell(c + np.array([0, r[1] * 0.1, 0]), r * np.array([1.0, 0.56, 1.02]), 0.1)
-	col = mix(col, iris_c, iris)
-	return col, iris
-
-
 def paint(parts, P, N, variant, eyes=True):
 	"""Paint every texel from its rest position and normal (eyes=False: no eyes, for the lids)."""
 	n = len(P)
@@ -1411,16 +1395,15 @@ def paint(parts, P, N, variant, eyes=True):
 	mouth = soft_ell((0, 2.16, 0.88), (0.22, 0.12, 0.014), 0.6) * is_head
 	col = mix(col, muzzle_c * 0.7, 0.6 * mouth)
 
-	# Eyes: a dark iris with a highlight, a faint warm rim, a thin dark lid margin
-	# and an off-white sclera at the front and back corners (eye_whites).
+	# Eyes: dark with a highlight and a faint warm rim.
 	for s in (SIDES if eyes else ()):
 		c = fp["eye" + s]
 		rim = soft_ell(c, (0.08, 0.1, 0.1), 0.12)
 		col = mix(col, mix(face_c, rgb(150, 110, 84), 0.5), 0.5 * rim)
 		e = soft_ell(c, (0.055, 0.075, 0.08), 0.12)
-		col, iris = eye_whites(col, P, z, c, e, soft_ell, rgb(26, 20, 20))
+		col = mix(col, rgb(26, 20, 20), e)
 		hl = soft_ell(c + np.array([0, 0.028, 0.03]), (0.035, 0.022, 0.022), 0.3)
-		col = mix(col, rgb(252, 250, 246), hl * iris)
+		col = mix(col, rgb(252, 250, 246), hl * e)
 
 	# Inner ears.
 	ear = region == "ear"

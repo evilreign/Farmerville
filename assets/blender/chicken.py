@@ -291,7 +291,7 @@ class Chicken(bc.Bird):
 		# Feathered drumstick bottom fades into the leg colour at the ankle.
 		dr = region == "drum"
 		col = np.where(dr[:, None], mix(col, legc, smoothstep(0.5, 0.42, z)), col)
-		col = paint_eyes(P, col, fp, (0.026, 0.026, 0.028), rgb(232, 140, 40), ring=1.6, sclera=1.42)
+		col = paint_eyes(P, col, fp, (0.026, 0.026, 0.028), rgb(232, 140, 40), ring=1.6)
 		return col
 
 

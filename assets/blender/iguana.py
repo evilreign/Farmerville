@@ -49,7 +49,7 @@ class Iguana(Quad):
 	SNOUT_Y, SNOUT_MAX = 2.0, 0.2
 	FINS = ("crest", "fan")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.3, -0.24, 0.12, 0.32
-	LID = dict(open=50, low=-50, close=59, low_close=18, angry=11)  # the squint edge 9 degrees under the gaze: about 60% of the eye; the lower lid up 16%; a mild frown keeps the front corner open, for its white
+	LID = dict(open=50, low=-50, close=59, low_close=22, angry=16)  # the squint edge 9 degrees under the gaze: about 60% of the eye
 	EYE = dict(r=0.095, sink=0.3, origin=(0.04, 1.68, 1.13), aim=(0.9, 0.14, 0.3), gaze=(0.9, 0.4, 0.12))
 	NECK = dict(at=(0, 1.2, 0.86), axis=(0, 0.86, 0.5), reach=0.75)
 	FRONT = dict(top=(0.26, 0.72, 0.68), joint=(0.7, 0.5, 0.72), foot=(0.78, 0.72, 0.17), ground=(0.82, 0.86))
@@ -282,7 +282,7 @@ class Iguana(Quad):
 		return self.eye_liner(P, col, C["liner"], 1.2, 0.35)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=18, ring=40)  # room for white in the corners (zone7_common.paint_sclera)
+		return dict(iris=self.COATS[variant]["iris"], pupil=24, ring=60)
 
 	def air_follow(self, P, leg, dy=0.0, dz=0.0, pitch=0.0, **kw):
 		"""Off the ground the feet stay nearly flat: hanging, the long claws would reach into it."""

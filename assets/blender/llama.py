@@ -1031,16 +1031,7 @@ class Painter:
 			side = (x * s) > 0.04
 			e = np.sqrt((a / 0.030) ** 2 + (b / 0.025) ** 2 + (d[:, 0] / 0.04) ** 2)
 			col = mix(col, col * 0.72, smoothstep(1.5, 1.12, e) * side)
-			em = smoothstep(1.06, 0.9, e) * side
-			# The white of the eye: the dark iris is narrower front to back than the eye, so off-white
-			# corners show at the front and back of the Squint slit (the staredown always shows some
-			# white); greyer up under the brow and toward the corners, the dark rim kept round the eye.
-			ir = np.sqrt((a / 0.0175) ** 2 + (b / 0.026) ** 2 + (d[:, 0] / 0.04) ** 2)
-			scl = mix(C((240, 236, 228)), C((204, 198, 190)), smoothstep(-0.004, 0.018, b))
-			scl = mix(scl, C((196, 190, 182)), smoothstep(0.8, 1.0, e))
-			eyec = mix(scl, np.tile(C(v["eye"]), (len(e), 1)), smoothstep(1.06, 0.94, ir))
-			eyec = mix(eyec, C(v["eye"]), smoothstep(0.93, 1.04, e))
-			col = mix(col, eyec, em)
+			col = mix(col, C(v["eye"]), smoothstep(1.06, 0.9, e) * side)
 			lash = smoothstep(0.006, 0.0, np.abs(b - 0.024 + 0.25 * (a / 0.03) ** 2 * 0.01)) * smoothstep(1.35, 1.0, np.abs(a) / 0.03) * side
 			col = mix(col, C(v["eye"]), lash * 0.8)
 			hi = np.sqrt(((a + 0.008) / 0.008) ** 2 + ((b - 0.008) / 0.0075) ** 2 + (d[:, 0] / 0.04) ** 2)

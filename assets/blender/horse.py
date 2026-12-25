@@ -837,7 +837,7 @@ class Painter:
 			hc = mix(C(v["mane"]) * 0.88, C(v["mane_hi"]), root_t * 0.55 + lit * 0.3)
 			hc = hc * (0.93 + 0.1 * strands[:, None])
 			col = mix(col, hc, hair)
-		# --- eyes: dark iris in an off-white almond, soft lid ring, small highlight (side of the head)
+		# --- eyes: dark almond, soft lid ring, small highlight (side of the head)
 		for i, eq in enumerate(self.eyes):
 			s = -1 if i == 0 else 1
 			d = p - eq
@@ -846,17 +846,9 @@ class Painter:
 			side = (x * s) > 0.06
 			e = np.sqrt((a / 0.036) ** 2 + (b / 0.026) ** 2 + (d[:, 0] / 0.05) ** 2)
 			col = mix(col, col * 0.62, smoothstep(1.45, 1.12, e) * side)  # soft lid / socket shadow
-			# off-white sclera, then the dark iris a little narrower than the almond and a
-			# little toward the nose (it glares ahead): white shows at the front and back
-			# corners, which stay open in the Squint slit
-			eye_m = smoothstep(1.06, 0.9, e) * side
-			scl = C((240, 236, 228)) * (1 - 0.1 * smoothstep(0.6, 1.0, e) - 0.06 * smoothstep(0.0, 0.7, b / 0.026))[:, None]
-			col = mix(col, scl, eye_m)
-			ei = np.sqrt(((a - 0.1 * 0.036) / (0.56 * 0.036)) ** 2 + (b / (1.02 * 0.026)) ** 2 + (d[:, 0] / 0.05) ** 2)
-			iris = smoothstep(1.16, 0.88, ei) * eye_m
-			col = mix(col, C(v["eye"]), iris)
-			hi = np.sqrt(((a - 0.02 * 0.036) / (0.2 * 0.036)) ** 2 + ((b - 0.42 * 0.026) / (0.26 * 0.026)) ** 2 + (d[:, 0] / 0.05) ** 2)
-			col = mix(col, C((250, 248, 240)), smoothstep(1.0, 0.55, hi) * iris * 0.9)
+			col = mix(col, C(v["eye"]), smoothstep(1.06, 0.9, e) * side)
+			hi = np.sqrt(((a + 0.010) / 0.010) ** 2 + ((b - 0.010) / 0.009) ** 2 + (d[:, 0] / 0.05) ** 2)
+			col = mix(col, C((250, 248, 240)), smoothstep(1.0, 0.55, hi) * side * 0.9)
 		# soft occlusion / creases
 		shade = 0.74 + 0.26 * self.ao
 		col = col * shade[:, None]

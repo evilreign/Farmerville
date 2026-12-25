@@ -2500,18 +2500,9 @@ class Rabbit:
 		for s in SIDES:
 			c = fp["eye" + s]
 			e = se(c, (0.07, 0.064, 0.064), 0.12)
-			# A believable white of the eye: the dark iris is a little narrower front to back than
-			# the eye, so off-white crescents show at the front and back corners, which stay open
-			# in the Squint slit (the staredown always shows some white). Shaded: greyer up under
-			# the brow and toward the rim, a darker rim line round the eye.
-			iris = se(c, (0.07, 0.036, 0.058), 0.1)
-			q = _len((P - np.asarray(c)) / np.array([0.07, 0.064, 0.064]))
-			sclera = mix(rgb(242, 238, 230), rgb(206, 200, 192), smoothstep(c[2] - 0.01, c[2] + 0.05, z))
-			sclera = mix(sclera, rgb(196, 188, 180), smoothstep(0.6, 0.95, q))
-			col = mix(col, mix(sclera, eye_c, iris), e)
-			col = mix(col, eye_c * 0.6, 0.85 * e * smoothstep(0.84, 1.0, q) * (1 - iris))
+			col = mix(col, eye_c, e)
 			deep = se(c, (0.07, 0.04, 0.04), 0.4)
-			col = mix(col, eye_c * 0.55, 0.6 * deep * e * iris)
+			col = mix(col, eye_c * 0.55, 0.6 * deep * e)
 			hl = se(c + np.array([0, 0.022, 0.026]), (0.04, 0.018, 0.018), 0.3)
 			col = mix(col, rgb(252, 250, 246), hl * e)
 			lid = se(c, (0.08, 0.075, 0.075), 0.08) * (1 - e)

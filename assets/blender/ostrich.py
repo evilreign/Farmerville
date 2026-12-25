@@ -770,9 +770,7 @@ class Painter:
 		db = self.D[~isin].min(0) if (~isin).any() else np.full(len(self.p), 9.0)
 		return smoothstep(w, -w, da - db)
 
-	def eye(self, col, v, r=0.075, lash=True, sclera=(0.86, 0.74)):
-		"""sclera: (top/bottom, corners) inner edge (x the eye's radius) of a pale off-white band round
-		the edge of the eye, wider at the front and back corners so they stay white in the Squint slit."""
+	def eye(self, col, v, r=0.075, lash=True):
 		p, x = self.p, self.p[:, 0]
 		for i, eq in enumerate(self.eyes):
 			s = -1 if i == 0 else 1
@@ -781,13 +779,6 @@ class Painter:
 			e = np.sqrt((d[:, 1] / r) ** 2 + (d[:, 2] / (r * 0.86)) ** 2 + (d[:, 0] / (r * 1.4)) ** 2)
 			col = mix(col, col * 0.66, smoothstep(1.55, 1.15, e) * side)  # socket shadow
 			col = mix(col, C(v["iris"]), smoothstep(1.08, 0.94, e) * side)
-			if sclera is not None:
-				corner = (d[:, 1] / r) ** 2 / np.maximum(e * e, 1e-9)
-				rin = sclera[0] + (sclera[1] - sclera[0]) * np.clip(corner, 0, 1)
-				band = smoothstep(rin - 0.05, rin + 0.03, e) * smoothstep(1.08, 0.94, e) * side
-				# a touch cooler and darker towards the top (not flat)
-				sc = mix(np.tile(BC.SCLERA, (len(p), 1)), C((196, 198, 206)), 0.14 * smoothstep(-0.3 * r, 0.8 * r, d[:, 2]))
-				col = mix(col, sc, band)
 			pu = np.sqrt((d[:, 1] / (r * 0.55)) ** 2 + (d[:, 2] / (r * 0.55)) ** 2 + (d[:, 0] / r) ** 2)
 			col = mix(col, C((24, 20, 20)), smoothstep(1.0, 0.8, pu) * side)
 			if lash:  # dark upper lid line and lashes

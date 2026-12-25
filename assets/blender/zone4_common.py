@@ -50,7 +50,6 @@ SQUINT_TILT = 16.0  # how far the inner corners drop in the squint
 UPPER_R, LOWER_R = 1.12, 1.08  # shell radius relative to the eye
 
 WHITE = rgb(252, 250, 246)
-SCLERA_C = rgb(240, 236, 228)  # the white of the eye (look["sclera"])
 
 
 # --- eyes and lids: geometry ------------------------------------------------
@@ -208,13 +207,6 @@ class EyedAnimal:
 			up = np.cross(ax, g)
 			u, w, f = q @ up, q @ ax, q @ g
 			if sh.kind == "eye":
-				# look["sclera"] = (across, up): an eye with a white. The whole iris pattern is drawn
-				# that much smaller across / up, and the rest of the ball is an off-white sclera, so the
-				# front and back corners stay white in the Squint slit. Without the key, as before.
-				scl = look.get("sclera")
-				if scl:
-					u0, w0 = u, w
-					u, w = u / scl[1], w / scl[0]
 				e = np.tile(look["iris"], (m.sum(), 1))
 				e = mix(e * 1.12, e * 0.72, smoothstep(-0.7, 0.8, u))  # lighter below, in the lid's shade above
 				e = mix(e, look["iris"] * 0.4, smoothstep(0.42, 0.2, f))
@@ -232,12 +224,6 @@ class EyedAnimal:
 				e = mix(e, WHITE, smoothstep(0.23, 0.17, hl) * (f > 0))
 				hl2 = np.sqrt((u + 0.34) ** 2 + (w + 0.3) ** 2)
 				e = mix(e, WHITE, 0.45 * smoothstep(0.13, 0.07, hl2) * (f > 0))
-				if scl:
-					r0 = np.sqrt(u0 * u0 + w0 * w0)
-					sc = np.tile(SCLERA_C, (m.sum(), 1))
-					sc = mix(sc, SCLERA_C * 0.84, smoothstep(-0.3, 0.8, u0))  # in the lid's shade above
-					sc = mix(sc, SCLERA_C * 0.8, np.minimum(smoothstep(0.7, 0.98, r0) + smoothstep(0.35, 0.1, f), 1))  # rounder toward the socket
-					e = mix(sc, e, smoothstep(0.94, 0.86, ring) * (f > 0))
 				col[m] = e
 			else:
 				lc = self.lid_color(variant)

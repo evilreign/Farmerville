@@ -33,7 +33,7 @@ class Warthog(Quad):
 	FINS = ("mane", "ear", "wart")
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.16, -0.19, 0.18, 0.3
 	EYE = dict(r=0.088, sink=0.36, origin=(0.05, 2.02, 2.46), aim=(0.9, 0.16, 0.16), gaze=(0.86, 0.48, 0.12))
-	LID = dict(Quad.LID, close=60, angry=11)  # the squint edge 10 degrees under the gaze: about 60% of the eye; a mild frown keeps the front corner open, for its white
+	LID = dict(Quad.LID, close=60, angry=16)  # the squint edge 10 degrees under the gaze: about 60% of the eye
 	NECK = dict(at=(0, 1.38, 2.2), axis=(0, 0.98, 0.18), reach=1.6)
 	FRONT = dict(top=(0.35, 0.85, 1.66), joint=(0.36, 0.95, 0.88), foot=(0.36, 0.84, 0.22), ground=(0.36, 0.92))
 	BACK = dict(top=(0.34, -1.12, 1.72), joint=(0.36, -1.4, 0.92), foot=(0.36, -1.2, 0.22), ground=(0.36, -1.12))
@@ -164,7 +164,7 @@ class Warthog(Quad):
 		return self.eye_liner(P, col, C["liner"], 1.3)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=23, ring=40)  # room for white in the corners (zone7_common.paint_sclera)
+		return dict(iris=self.COATS[variant]["iris"], pupil=30, ring=52)
 
 	def lid_tone(self, variant):
 		"""The black coat's lids would vanish in it, so they are a lighter grey-brown, from the coat and the pale mane."""

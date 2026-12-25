@@ -663,8 +663,7 @@ class Hyena(Zone8Animal):
 		return col
 
 	def eye_look(self, variant):
-		# An off-white ball round a smaller iris, set a little towards the nose: white stays in the squint's slit.
-		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=26, ring=40, iris_at=(0, 8), lid=0.7, sclera=rgb(238, 232, 222), limbus=0.5)
+		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=24, lid=0.7)
 
 	# -- clips --
 	def body(self, clip, t, f):

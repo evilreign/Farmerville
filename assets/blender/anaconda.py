@@ -472,8 +472,7 @@ class Anaconda(Z.Animal):
 		return img
 
 	def eye_look(self, variant):
-		# An off-white ball round a smaller iris, set a little towards the nose: white stays in the squint's slit.
-		return dict(iris=self.COATS[variant]["iris"], pupil=24, ring=38, iris_at=(0, 12), slit=0.3, lid=0.95, sclera=rgb(238, 232, 216), limbus=0.5)
+		return dict(iris=self.COATS[variant]["iris"], pupil=44, ring=66, slit=0.3, lid=0.95)
 
 	# -- movement --
 	def speeds(self):

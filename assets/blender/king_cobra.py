@@ -590,8 +590,7 @@ class KingCobra(Z8.Zone8Animal, A.Anaconda):
 		return img
 
 	def eye_look(self, variant):
-		# An off-white ball round a smaller iris, set a little towards the nose: white stays in the squint's slit.
-		return dict(iris=self.COATS[variant]["iris"], pupil=22, ring=36, iris_at=(0, 8), slit=1.0, sclera=rgb(238, 232, 216), limbus=0.5)
+		return dict(iris=self.COATS[variant]["iris"], pupil=21, ring=self.IRIS, slit=1.0)
 
 	# -- movement --
 	def shape(self, clip, t, f):

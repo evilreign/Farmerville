@@ -22,7 +22,6 @@ from mathutils import Vector
 from zone6_common import (BODY, OUT_ANIMALS, OUT_PREV, Part, Rx, Ry, Rz, _len, const_w, ease, fur_strands, laplacian_smooth, mix, pulse, render, render_setup, rgb, rot2, rot_x, sd_ellipsoid, sd_polyline,
 	sd_roundcone, smin, smoothstep, spline, surface_nets, unit, camera)
 from zone8_common import SIDES, TAU, Zone8Animal
-from zone7_common import paint_sclera
 
 
 def ramp(x, a, b):
@@ -439,7 +438,7 @@ class Hoofed(Zone8Animal):
 		super().build(variants, tex_dir, res)
 
 	def paint_all(self, raster, variant):
-		img = paint_sclera(self, super().paint_all(raster, variant), raster, variant)  # white in the corners of the eye
+		img = super().paint_all(raster, variant)
 		n, s = len(img) // self.SS, self.SS
 		return img.reshape(n, s, n, s, 3).mean((1, 3))
 
@@ -767,7 +766,7 @@ class Zebra(Hoofed):
 	NECK = dict(at=(0, 0.72 * 3, 1.46 * 3), axis=(0, 0.6, 0.8), reach=1.5)
 	# The lid kit in zone6_common. The eye is dark in a dark ring, so the lids are a light grey-brown from the coat
 	# and its stripes (LID_MIX of the way to the stripes), with the kit's dark lash line.
-	LID_KIT = dict(cover=0.6, rise=0.17, angry=10)  # a mild frown keeps the front corner open, for its white
+	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
 	LID_MIX = dict(Plains=0.3, Brown=0.3, Golden=0.45, Dark=0.3)
 
 	def __init__(self, voxel_scale=1.0):
@@ -981,8 +980,7 @@ class Zebra(Hoofed):
 	def eye_look(self, variant):
 		blue = variant == "Golden"
 		C = self.COATS[variant]
-		# The iris a little inside IRIS (which the squint is measured by), for white in the corners (zone7_common.paint_sclera).
-		return dict(iris=C["iris"], pupil=20 if blue else 25, ring=self.IRIS - 7, lid_rgb=mix(C["coat"], C["mark"], self.LID_MIX[variant]))
+		return dict(iris=C["iris"], pupil=24 if blue else 30, ring=self.IRIS, lid_rgb=mix(C["coat"], C["mark"], self.LID_MIX[variant]))
 
 	# -- clips --
 	def gallop(self, clip, t, s, c, put):
@@ -1062,13 +1060,12 @@ class Gazelle(Hoofed):
 	KICK = dict(y=0.62, z=0.4)
 	BUCK = dict(pitch=0.95, hop=0.16, tail=60, neck=0.9)
 	# The lid kit in zone6_common. Round the dark eye is a dark rim, so the lids are pale, from the pale ring and the coat.
-	LID_KIT = dict(cover=0.6, rise=0.17, angry=10)  # a mild frown keeps the front corner open, for its white
+	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
 		lid = mix(C["pale"], C["neck"], 0.35) if variant != "Dark" else mix(C["pale"], rgb(255, 255, 255), 0.3)
-		# The iris a little inside IRIS (which the squint is measured by), for white in the corners (zone7_common.paint_sclera).
-		return dict(super().eye_look(variant), pupil=25, ring=self.IRIS - 7, lid_rgb=lid)
+		return dict(super().eye_look(variant), lid_rgb=lid)
 
 
 	def __init__(self, voxel_scale=1.0):

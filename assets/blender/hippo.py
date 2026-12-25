@@ -163,12 +163,11 @@ class Hippo(L.Quad):
 	VIEW = dict(size=9.2, mid=2.1, gap=1.1, eye_at=(0, 3.7, 2.75), eye_size=4.2,
 		action=dict(Startle=(4, 9, 13, 17, 21), Struggle=(2, 7, 12, 16, 21), Exhausted=(0, 9, 24, 45, 60)))
 	NECK = dict(at=(0, 1.75, 2.75), axis=(0, 1, 0.0), reach=2.0)
-	WHITES = dict(sclera=(240, 234, 228), iris_r=0.74, iris_w=0.72, pupil_r=0.42)  # the whites show at the corners, also in the staredown squint
 	LOOK = {
-		"Grey": dict(WHITES, iris=(104, 62, 38)),
-		"Brown": dict(WHITES, iris=(140, 86, 40)),
-		"Pink": dict(WHITES, iris=(110, 124, 146), white=(96, 60, 66), pupil_r=0.38),
-		"Spotted": dict(WHITES, iris=(120, 76, 40)),
+		"Grey": dict(iris=(104, 62, 38), pupil_r=0.55),
+		"Brown": dict(iris=(140, 86, 40), pupil_r=0.55),
+		"Pink": dict(iris=(110, 124, 146), white=(96, 60, 66)),
+		"Spotted": dict(iris=(120, 76, 40), pupil_r=0.55),
 	}
 	LID = {"Grey": (172, 126, 128), "Brown": (176, 124, 100), "Pink": (232, 164, 164), "Spotted": (150, 108, 112)}
 	SQUINT_COVER = (0.6, 0.17, 18.0)  # lagoon_kit.squint_amounts: upper lid down 60 % of the eye, lower up 17 %, tilted

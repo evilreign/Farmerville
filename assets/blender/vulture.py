@@ -259,7 +259,7 @@ class Vulture(bc.Bird):
 		lc = tile(C["leg"]) * (0.84 + 0.1 * tone + 0.14 * smoothstep(0.02, 0.14, border))[:, None]
 		lc = mix(lc, C["flight"], 0.85 * smoothstep(0.36, 0.43, np.hypot((np.abs(x) - LX) * 1.35, y - 0.03)))
 		col = np.where(leg[:, None], lc, col)
-		return paint_eyes(P, col, fp, (0.041, 0.041, 0.043), C["face"] * 0.45, ring=1.4, iris=C["iris"], sclera=1.21)
+		return paint_eyes(P, col, fp, (0.041, 0.041, 0.043), C["face"] * 0.45, ring=1.4, iris=C["iris"])
 
 
 if __name__ == "__main__":

@@ -1250,14 +1250,8 @@ def add_lids(bird, ob, parts, fp):
 		f"head deviation {r['dev_min']:+.4f}..{r['dev_max']:+.4f} (conformed, max move {moved:.4f}), lid radii {r['r']}, thickness {r['th']}")
 
 
-SCLERA = rgb(240, 236, 226)  # the pale (off-white) outer band of a bird's eye
-
-
-def paint_eyes(P, col, fp, r, ring_col, ring=1.35, iris=None, sclera=None, sclera_col=None):
-	"""Round dark eyes with a coloured ring and a white highlight.
-	sclera: optional inner radius (x r) of a pale off-white band that fills the outer edge of the
-	painted eye out to r * ring, a little wider at the front and back corners, so the eye's corners
-	stay white in the Squint slit (the lids cover the whole painted eye). None leaves it out."""
+def paint_eyes(P, col, fp, r, ring_col, ring=1.35, iris=None):
+	"""Round dark eyes with a coloured ring and a white highlight."""
 	for s in SIDES:
 		c = fp["eye" + s]
 		if iris is not None:
@@ -1265,24 +1259,6 @@ def paint_eyes(P, col, fp, r, ring_col, ring=1.35, iris=None, sclera=None, scler
 			col = mix(col, iris, ir)
 		rr = soft_ell(P, c, np.array(r) * ring, 0.1) * (1 - soft_ell(P, c, np.array(r) * (1.25 if iris is not None else 1.0), 0.1))
 		col = mix(col, ring_col, 0.85 * rr)
-		if sclera is not None:
-			d = np.asarray(fp["eyedir" + s], float)
-			d = d / np.linalg.norm(d)
-			up = np.array([0.0, 0.0, 1.0]) - d[2] * d
-			up = up / np.linalg.norm(up)
-			fw = np.cross(up, d)
-			Q = P - c
-			a, b = Q @ fw, Q @ up
-			rho = np.hypot(a, b) + 1e-9
-			corner = (a / rho) ** 2  # 1 at the front/back corners, 0 above and below
-			R = r[0] * ring
-			rin = r[0] * (sclera - (sclera - 1.0) * 0.35 * corner)
-			band = smoothstep(rin - 0.06 * R, rin + 0.04 * R, rho) * smoothstep(R * 1.04, R * 0.94, rho) * smoothstep(0.6 * R, 0.4 * R, np.abs(Q @ d))
-			sc = sclera_col if sclera_col is not None else SCLERA
-			# subtle shade: a touch cooler and darker towards the top and the outer edge (not flat)
-			shade = 0.1 * smoothstep(-0.2, 1.0, b / R) + 0.06 * smoothstep(0.7, 1.0, rho / R)
-			scol = mix(np.broadcast_to(sc, Q.shape), rgb(196, 198, 206), shade)
-			col = mix(col, scol, band)
 		e = soft_ell(P, c, r, 0.12)
 		col = mix(col, rgb(26, 22, 26), e)
 		d = fp["eyedir" + s]
