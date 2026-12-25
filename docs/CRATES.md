@@ -45,7 +45,7 @@ Until a pack is imported, `Models` builds the old version out of parts.
 - The idle clip loops. A long loop (15 to 30 seconds) with one special thing in it is how an item surprises: the dragon path's
   wave of embers, the spirit tree waking up.
 - Markers do what a clip can't: `Burst <name>` lets the emitters at that spot go once, `Glow <part>` makes a hidden glowing part and its light
-  swell up and fade, `Show <part>` and `Hide <part>`. Parts named in the rig's `hides` are gone until then. Glows are soft and at least a second
-  apart, never a strobe; the generator refuses closer ones.
+  swell up and fade, `Shine <part>` does it slower (3.4 seconds), `Show <part>` and `Hide <part>`. Parts named in the rig's `hides` are gone until then. Glows are soft and at least a second
+  apart (or start together), never a strobe; the generator refuses closer ones.
 - While somebody stands on an item, `step` speeds its clip up or `awake` plays another one, with the lights and particles called Awake.
 - New clips need a line with 0 in `src/shared/Chase/AnimationIds.luau`; `tools/upload_clips_and_sounds.ps1` uploads them and fills in the ids.

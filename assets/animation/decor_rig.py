@@ -50,8 +50,8 @@ def clip(name, joints, loop=True, priority=None, markers=()):
             assert keys[-1][0] == end, (name, j, "ends early")
             a, b = full(keys[0][1]), full(keys[-1][1])
             assert all(abs(p - q) < 1e-6 for p, q in zip(a[3:], b[3:])), (name, j, "jumps when it starts again")
-    glows = sorted(t for t, m in markers if m.startswith("Glow "))
-    assert all(b - a >= 1 for a, b in zip(glows, glows[1:])), (name, "glows too close together for sensitive eyes", glows)
+    glows = sorted(t for t, m in markers if m.startswith(("Glow ", "Shine ")))
+    assert all(b - a >= 1 or b == a for a, b in zip(glows, glows[1:])), (name, "glows too close together for sensitive eyes", glows)
     CLIPS[name] = dict(loop=loop, priority=priority if priority is not None else (0 if loop else 2), joints=joints, markers=list(markers))
 
 
