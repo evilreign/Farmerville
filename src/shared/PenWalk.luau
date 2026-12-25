@@ -142,6 +142,12 @@ end
 -- that is left every second (exponential; AnimalAnimator does the turning).
 PenWalk.TURN_RATE = 5
 
+-- The same for an animal of this size. A giant's nose would sweep across half
+-- the meadow at the rate of a small one.
+function PenWalk.turnRate(size: number): number
+	return PenWalk.TURN_RATE / math.max(size, 1) ^ 0.7
+end
+
 -- Can it swing from facing `facing` to `heading` while setting off, without
 -- its nose or tail hitting anything?
 function PenWalk.turnClear(
@@ -249,11 +255,12 @@ function PenWalk.leg(walls: { Wall }, p: Vector2, o: LegOptions): (number?, numb
 end
 
 -- Corners to walk from `from` to `to` around the walls (A* on a grid, then
--- straightened), ending at `to`. Nil when there is no way through.
+-- straightened), ending at `to`. Nil when there is no way through, or none was
+-- found within `maxNodes` steps of the search.
 PenWalk.MAX_NODES = 700
 local NEIGHBOURS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
 
-function PenWalk.route(walls: { Wall }, from: Vector2, to: Vector2, side: number): { Vector2 }?
+function PenWalk.route(walls: { Wall }, from: Vector2, to: Vector2, side: number, maxNodes: number?): { Vector2 }?
 	if PenWalk.clear(walls, from, to, side) then
 		return { to }
 	end
@@ -269,7 +276,7 @@ function PenWalk.route(walls: { Wall }, from: Vector2, to: Vector2, side: number
 	local nodes: { [string]: Node } = { [key(0, 0)] = start }
 	local openList: { Node } = { start }
 	local expanded = 0
-	while #openList > 0 and expanded < PenWalk.MAX_NODES do
+	while #openList > 0 and expanded < (maxNodes or PenWalk.MAX_NODES) do
 		local bestIndex = 1
 		for k = 2, #openList do
 			if openList[k].f < openList[bestIndex].f then
@@ -328,7 +335,7 @@ end
 -- stand at `to`. Slower than route, so try that first.
 PenWalk.MAX_TIGHT_NODES = 500
 local EIGHTH = math.pi / 4
-function PenWalk.tightRoute(walls: { Wall }, from: Vector2, facing: number, to: Vector2, last: number, spine: number, side: number): { Vector2 }?
+function PenWalk.tightRoute(walls: { Wall }, from: Vector2, facing: number, to: Vector2, last: number, spine: number, side: number, maxNodes: number?): { Vector2 }?
 	if PenWalk.bodyDistance(walls, to, last, spine) < side then
 		return nil -- it doesn't fit there at all
 	end
@@ -363,7 +370,7 @@ function PenWalk.tightRoute(walls: { Wall }, from: Vector2, facing: number, to: 
 	local nodes: { [string]: Node } = {}
 	local openList: { Node } = { start }
 	local expanded = 0
-	while #openList > 0 and expanded < PenWalk.MAX_TIGHT_NODES do
+	while #openList > 0 and expanded < (maxNodes or PenWalk.MAX_TIGHT_NODES) do
 		local bestIndex = 1
 		for k = 2, #openList do
 			if openList[k].f < openList[bestIndex].f then
