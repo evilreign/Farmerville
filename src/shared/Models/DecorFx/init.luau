@@ -10,6 +10,7 @@
 --
 -- `on` is a part of the model, `at` a place from the middle of the item on the ground (front at -Z).
 -- PointLight, SpotLight and ParticleEmitter take their properties by name.
+-- A Beam runs from `at` to `to`, a second place like it.
 -- An emitter with EmitCount = n only gives a burst of n when its clip has the marker "Burst <name>".
 -- A light in a spot called like a part that glows ("Glow <part>") comes and goes with it.
 -- Anything in a spot called "Awake" is on only while somebody stands on the item.
@@ -29,7 +30,7 @@ for _, module in script:GetChildren() do
 	end
 end
 
-local CLASSES = { "PointLight", "SpotLight", "ParticleEmitter" }
+local CLASSES = { "PointLight", "SpotLight", "ParticleEmitter", "Beam" }
 
 function DecorFx.apply(id: string, parts: { [string]: BasePart })
 	for _, fx in DecorFx.LIST[id] or {} do
@@ -43,17 +44,24 @@ function DecorFx.apply(id: string, parts: { [string]: BasePart })
 		for _, class in CLASSES do
 			local props = fx[class]
 			if props then
-				local inst = Instance.new(class :: any)
+				local inst: any = Instance.new(class :: any)
 				for k, v in props do
 					if k == "EmitCount" then
 						inst:SetAttribute("EmitCount", v)
 						inst.Enabled = false
 					else
-						(inst :: any)[k] = v
+						inst[k] = v
 					end
 				end
 				if spot.Name == "Awake" then
 					inst.Enabled = false
+				end
+				if class == "Beam" then
+					local far = Instance.new("Attachment")
+					far.Name = spot.Name .. "End"
+					far.CFrame = part.CFrame:ToObjectSpace(CFrame.new(fx.to))
+					far.Parent = part
+					inst.Attachment0, inst.Attachment1 = spot, far
 				end
 				if inst:IsA("Light") then
 					inst.Shadows = false

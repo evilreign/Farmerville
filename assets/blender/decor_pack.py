@@ -84,9 +84,9 @@ B.PAINTS.update({
     "brick_c": sol((166, 74, 58), (194, 100, 76)), "brick_d": sol((214, 130, 92), (236, 160, 118)),
     "edge_wood": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="y", gap=(90, 62, 44), grain=1.1)),
     "edge_wood_x": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="x", gap=(90, 62, 44), grain=1.1)),
-    "board_a": ("planks", dict(c0=(176, 130, 86), c1=(206, 160, 110), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
-    "board_b": ("planks", dict(c0=(156, 114, 78), c1=(186, 142, 100), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
-    "board_c": ("planks", dict(c0=(192, 148, 102), c1=(222, 180, 130), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
+    "board_a": ("planks", dict(c0=(172, 112, 62), c1=(206, 148, 88), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
+    "board_b": ("planks", dict(c0=(148, 94, 54), c1=(182, 124, 76), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
+    "board_c": ("planks", dict(c0=(192, 134, 78), c1=(224, 170, 108), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
     "log_bark": sol((100, 70, 50), (138, 98, 68), 1.6), "log_l": sol((222, 180, 122), (244, 210, 154), 1.2),
     "log_m": sol((198, 150, 96), (222, 176, 118), 1.2), "log_d": sol((168, 118, 74), (194, 144, 92), 1.2),
     "tess_gold": sol((248, 184, 44), (255, 214, 92), 1.6), "tess_amber": sol((234, 140, 40), (250, 172, 66), 1.6),
@@ -370,12 +370,29 @@ def leaf(k, p, n, down, length, width, key, lift=0.35, fold=0.18):
         k.bm.faces.new((v[a], v[b], v[4])).material_index = idx
 
 
+def hem(k, start, spacing, keep=None):
+    """[(point, normal)] along the sharp edges, where a coat would otherwise show what is under it."""
+    out = []
+    faces = set(faces_of(k, start))
+    for e in {e for f in faces for e in f.edges}:
+        if len(e.link_faces) == 2 and all(f in faces for f in e.link_faces) and e.calc_face_angle() > 0.6:
+            n = (e.link_faces[0].normal + e.link_faces[1].normal).normalized()
+            a, b = (v.co.copy() for v in e.verts)
+            count = max(1, round((b - a).length / spacing / 0.8))
+            for i in range(count):
+                p = a + (b - a) * ((i + 0.5) / count)
+                if n.z > -0.3 and (not keep or keep(p, n)):
+                    out.append((p, n))
+    return out
+
+
 def coat(k, rng, start, keys, spacing=0.42, length=0.62, width=0.42, lift=0.35, keep=None, up=0.0, lit=None, soft=None):
     """Leaves all over what was built since face number `start`. lit: the key for leaves that face the sky.
     soft: a point that the light should round the whole shape about, instead of each face for itself."""
     spacing, length, width = spacing * 0.74, length * 1.15, width * 1.25
     bmesh.ops.recalc_face_normals(k.bm, faces=faces_of(k, start))
     spots = scatter(rng, faces_of(k, start), spacing, keep or (lambda p, n: n.z > -0.6))
+    spots += hem(k, start, spacing, keep)
     lay = soft_layer(k)
     for p, n in spots:
         a = rng.uniform(-0.9, 0.9)
@@ -766,10 +783,10 @@ class Pack:
                     c.matrix_world = Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(yaw, 4, "Z") @ X @ Matrix.Translation(self.at(part)) @ rot
                 if part in self.plain:
                     b = o.data.materials[0].node_tree.nodes["Principled BSDF"]
-                    if part.startswith(("Water", "Glass", "Gem")):
-                        b.inputs["Alpha"].default_value = 0.4 if part.startswith("Water") else 0.28 if part.startswith("Glass") else 0.75
+                    if part.startswith(("Water", "Glass", "Gem", "Veil")):
+                        b.inputs["Alpha"].default_value = 0.4 if part.startswith("Water") else 0.28 if part.startswith("Glass") else 0.4 if part.startswith("Veil") else 0.75
                         b.inputs["Roughness"].default_value = 0.05
-                    else:
+                    if not part.startswith(("Water", "Glass", "Gem")):
                         b.inputs["Emission Color"].default_value = srgb(self.plain[part])
                         b.inputs["Emission Strength"].default_value = 1.6
             bpy.data.objects.remove(o)

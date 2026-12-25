@@ -30,7 +30,7 @@ Until a pack is imported, `Models` builds the old version out of parts.
 - Everything gets baked, painted textures: warm shades, light edges, darker creases (docs/ART_STYLE.md). One 2048 texture for
   about 6 to 10 models, given as `sheets` to `D.Pack`.
 - Triangles: common up to 3,000, uncommon 6,000, rare 9,000, epic 14,000, legendary and mythic 30,000 in all, and never 20,000 in one part.
-- Parts in `Pack.plain` get no texture but a colour and a material by name: `Water...` and `Glass...` and `Gem...` are see-through, anything else is
+- Parts in `Pack.plain` get no texture but a colour and a material by name: `Water...` and `Glass...` and `Gem...` are see-through, `Veil...` is a see-through glow, anything else is
   neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.

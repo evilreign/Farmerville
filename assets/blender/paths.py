@@ -14,7 +14,7 @@ import bpy  # noqa: F401  (bpy first, or mathutils isn't found)
 from mathutils import Matrix, Vector
 
 import decor_pack as D
-from decor_pack import B, TAU, area, bed, blades, cells, centre, circle, clip, clip_rect, inset, pebble, rect, rounded, sector, sheet, slab, tidy
+from decor_pack import B, TAU, area, bed, blades, bloom, cells, centre, circle, clip, clip_rect, inset, pebble, rect, rounded, sector, sheet, slab, tidy
 
 # Cogs of the clockwork path: teeth, centre, and the angle of one tooth. A drives B and C.
 MODULE = 0.19
@@ -40,6 +40,10 @@ PLAIN = {"Ember": (255, 112, 32), "CrateGlow": (255, 214, 130), "Water": (96, 19
 # The paths. Each fills its catalog size exactly: 8 x 8, flat on the ground.
 # ---------------------------------------------------------------------------
 
+def flower(k, rng, x, y, z):
+    bloom(k, (x, y, z), (rng.uniform(-0.25, 0.25), -0.25, 1), rng.uniform(0.13, 0.17), rng.choice(("lily", "tess_cream", "tess_gold")), cup=0.12, turn=rng.uniform(0, 1))
+
+
 def path_dirt(s, rng):
     """Trodden earth between grassy edges."""
     k = s("Body")
@@ -55,8 +59,9 @@ def path_dirt(s, rng):
             k.bm.faces.new((v[i][j], v[i + 1][j], v[i + 1][j + 1], v[i][j + 1])).material_index = idx
     k.box((8.0, 8.0, 0.1), (0, 0, 0.05), "earth", 0.0)
     for s_ in (-1, 1):                                             # a wavy strip of turf down each side
-        inner = [(s_ * (3.12 + 0.22 * math.sin(TAU * t / 12 * 2 + s_) + 0.1 * math.sin(TAU * t / 12 * 3)), -4 + 8 * t / 12) for t in range(13)]
-        for t in range(12):
+        N = 44
+        inner = [(s_ * (3.12 + 0.2 * math.sin(TAU * t / N * 2 + s_) + 0.09 * math.sin(TAU * t / N * 5) + 0.045 * math.sin(TAU * t / N * 11)), -4 + 8 * t / N) for t in range(N + 1)]
+        for t in range(N):
             (x0, y0), (x1, y1) = inner[t], inner[t + 1]
             top, low = 0.3, 0.12
             lip = s_ * 0.12
@@ -65,11 +70,16 @@ def path_dirt(s, rng):
             w = [(s_ * 4, y0, top - 0.02), (s_ * 4, y1, top - 0.02), (s_ * 4, y1, 0), (s_ * 4, y0, 0)]
             for f in (q, r, w):
                 k.bm.faces.new([k.bm.verts.new(p) for p in f]).material_index = k.mi("turf")
-        for t in range(15):
-            y = -3.8 + 7.6 * t / 14
-            blades(k, rng, s_ * rng.uniform(3.35, 3.85), y, 0.27, rng.choice(("turf_l", "turf", "moss")), 5, 0.13)
-    for _ in range(12):
-        pebble(k, rng, rng.uniform(-2.7, 2.7), rng.uniform(-3.7, 3.7), 0.16, rng.uniform(0.09, 0.17), rng.choice(("peb_a", "peb_b", "cob_a")))
+        for (x, y) in (inner[0], inner[-1]):                       # close the ends
+            q = [(x, y, 0.05), (s_ * 4, y, 0.05), (s_ * 4, y, 0.28), (x + s_ * 0.12, y, 0.3)]
+            k.bm.faces.new([k.bm.verts.new(p) for p in (q if (y < 0) == (s_ > 0) else q[::-1])]).material_index = k.mi("turf")
+        for t in range(34):
+            y = -3.85 + 7.7 * t / 33
+            blades(k, rng, s_ * rng.uniform(3.4, 3.88), y, 0.26, rng.choice(("turf_l", "turf_l", "turf", "moss")), 6, 0.2)
+        for y in (-2.9, -0.4, 2.3):
+            flower(k, rng, s_ * rng.uniform(3.6, 3.75), y + s_ * 0.5, 0.35)
+    for _ in range(26):
+        pebble(k, rng, rng.uniform(-2.7, 2.7), rng.uniform(-3.7, 3.7), 0.16, rng.uniform(0.07, 0.2), rng.choice(("peb_a", "peb_b", "cob_a")))
 
 
 def gravel(k, rng, half, h, count, sides=2):
@@ -81,15 +91,15 @@ def gravel(k, rng, half, h, count, sides=2):
     for _ in range(count):
         e = half - 0.6
         pebble(k, rng, rng.uniform(-e, e), rng.uniform(-e, e) if sides == 4 else rng.uniform(-half + 0.25, half - 0.25), h * 0.7,
-               rng.uniform(0.07, 0.13), rng.choice(("peb_a", "peb_b", "cob_b", "cob_a")))
+               rng.uniform(0.07, 0.17), rng.choice(("peb_a", "peb_b", "cob_b", "cob_a")))
 
 
 def land_path_gravel(s, rng):
-    gravel(s("Body"), rng, 4.0, 0.3, 46)
+    gravel(s("Body"), rng, 4.0, 0.3, 80)
 
 
 def land_gravel_yard(s, rng):
-    gravel(s("Body"), rng, 8.0, 0.3, 90, 4)
+    gravel(s("Body"), rng, 8.0, 0.3, 150, 4)
 
 
 def land_path_cobble(s, rng):
@@ -113,13 +123,34 @@ def land_path_cobble(s, rng):
             slab(k, poly, 0.12, rng.uniform(0.34, 0.4), rng.choice(("cob_a", "cob_a", "cob_b", "cob_c", "cob_d")), 0.1, 0.05)
 
 
+def inside(p, x, y):
+    odd = False
+    for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (x1 - x0) * (y - y0) / (y1 - y0):
+            odd = not odd
+    return odd
+
+
 def land_path_flagstone(s, rng):
     """Big slates sunk in turf."""
     k = s("Body")
     bed(k, "turf", 0.22)
+    stones = []
     for poly in cells(rng, (-3.95, -3.95, 3.95, 3.95), 9, 4):
         p = rounded(inset(poly, 0.24), 0.16)
+        stones.append(p)
         slab(k, p, 0.1, rng.uniform(0.32, 0.36), rng.choice(("slab_a", "slab_b", "slab_c")), 0.06)
+    def free(x, y, gap):
+        return all(min(math.dist((x, y), (a[0] + (b[0] - a[0]) * q / 4, a[1] + (b[1] - a[1]) * q / 4)) for a, b in zip(p, p[1:] + p[:1]) for q in range(4)) > gap and not inside(p, x, y) for p in stones)
+    grown = 0
+    for _ in range(4000):                                          # grass and small flowers in the joints
+        x, y = rng.uniform(-3.85, 3.85), rng.uniform(-3.85, 3.85)
+        if grown < 90 and free(x, y, 0.08):
+            grown += 1
+            if grown % 9 == 0:
+                flower(k, rng, x, y, 0.31)
+            else:
+                blades(k, rng, x, y, 0.21, rng.choice(("turf_l", "turf_l", "moss")), 5, 0.19)
 
 
 def land_path_boardwalk(s, rng):
@@ -229,7 +260,7 @@ def path_mosaic(s, rng):
 
 def fish(k, r, a, size, flip=1, spots=()):
     """A koi seen from above, swimming round the middle at distance r."""
-    M = Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((r, 0, 0.14)) @ Matrix.Rotation(math.pi / 2 * flip, 4, "Z") @ Matrix.Scale(size, 4)
+    M = Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((r, 0, 0.235)) @ Matrix.Rotation(math.pi / 2 * flip, 4, "Z") @ Matrix.Scale(size, 4)
     prof = [(0.5, 0.0), (0.42, 0.1), (0.24, 0.155), (0.0, 0.15), (-0.24, 0.1), (-0.44, 0.045)]
     bend = lambda x: -0.18 * flip * x * x
     n = 8
@@ -436,10 +467,10 @@ def previews(pack):
     places = {n: ((i % 4 - 1.5) * 9.4 + 0, -(i // 4) * 9.6, 0) for i, n in enumerate(order)}
     places["crate_path"] = (14.4, -19.6, math.radians(-24))
     pack.load(places)
-    D.shot("paths_all", (0, -54, 38), (0, -9.4, 0), 52)
+    D.shot("paths_all", (0, -54, 38), (0, -11, 0), 46)
     D.scene((1500, 700))
     pack.load({"path_brook": (-13.2, 0, 0), "path_cogs": (-4.4, 0, 0), "path_dragon": (4.4, 0, 0), "crate_path": (11.8, 0, math.radians(-24))}, LIFT)
-    D.shot("paths_moving", (0, -31, 24), (-0.6, 0.2, 0.6), 40)
+    D.shot("paths_moving", (0, -31, 24), (-0.6, 0.2, 0.6), 38)
 
 
 if __name__ == "__main__":

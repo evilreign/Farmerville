@@ -34,8 +34,8 @@ LEAVES = {"MapleLeafA": (4.2, -5.0, 11.5), "MapleLeafB": (-5.0, -3.6, 12.0), "Ma
           "MapleLeafE": (-5.6, 2.6, 11.6), "MapleLeafF": (1.4, 5.6, 11.8)}
 JOINTS.update(LEAVES)
 # The spirit tree: its eyes, lids and the four little ones.
-EYES = {"L": (-0.78, -1.98, 5.35), "R": (0.78, -1.98, 5.35)}
-JOINTS.update({"SpiritLidL": EYES["L"], "SpiritLidR": EYES["R"], "SpiritEyes": (0, -2.02, 5.35), "SpiritMouth": (0, -2.2, 3.95), "SpiritCrown": (0, 0, 9.5)})
+EYES = {"L": (-0.98, -1.86, 5.75), "R": (0.98, -1.86, 5.75)}
+JOINTS.update({"SpiritLidL": EYES["L"], "SpiritLidR": EYES["R"], "SpiritEyes": (0, -1.86, 5.75), "SpiritMouth": (0, -1.45, 3.98), "SpiritCrown": (0, 0, 9.5)})
 SPIRITS = {"SpiritA": (4.6, -3.4, 3.4), "SpiritB": (-4.8, -2.6, 5.2), "SpiritC": (3.2, 4.4, 6.4), "SpiritD": (-3.0, 4.4, 2.8)}
 JOINTS.update(SPIRITS)
 
@@ -588,7 +588,7 @@ def land_shed(s, rng):
 
 def potted(k, rng, x, y, z, r, key):
     k.lathe([(r * 0.68, 0.0), (r * 0.95, r * 1.2), (r * 1.08, r * 1.2), (r * 1.08, r * 1.5), (r * 0.9, r * 1.5), (0.0, r * 1.4)], 10, rng.choice(("pot", "pot_d", "glaze")), at=(x, y, z), caps=False)
-    spots = bush(k, rng, (x, y, z + r * 2.3), r * 1.15, spacing=r * 0.5, length=r * 0.85)
+    spots = bush(k, rng, (x, y, z + r * 2.3), r * 1.15, spacing=r * 0.66, length=r * 1.0)
     for p, n in rng.sample(spots, min(len(spots), 9)):
         if n.z > 0:
             bloom(k, p + n * r * 0.35, n, r * 0.36, key)
@@ -603,7 +603,7 @@ def deco_greenhouse(s, rng):
             k.box((0.52, 0.9, 0.08), (-0.84 + 0.56 * j, -Y + 0.4 + 0.94 * i, 0.22), rng.choice(("brick_a", "brick_b", "brick_c")), 0.02)
     def plinth(x0, y0, x1, y1):
         L = math.dist((x0, y0), (x1, y1))
-        n = max(2, round(L / 0.9))
+        n = max(2, round(L / 1.25))
         M = T((x0, y0, 0)) @ R(math.atan2(y1 - y0, x1 - x0), 4, "Z")
         for r in range(3):
             for i in range(n + (r % 2)):
@@ -658,7 +658,7 @@ def deco_greenhouse(s, rng):
             pane(vent, "teal_p", lo, hi, q, t0, t1, 0.13)
     # doors, standing open
     for q in (-1, 1):
-        M = T((q * 1.36, -Y, 0.24)) @ R(q * math.radians(74), 4, "Z") @ T((-q * 0.66, 0, 0))
+        M = T((q * 1.36, -Y, 0.24)) @ R(q * math.radians(152), 4, "Z") @ T((-q * 0.66, 0, 0))
         k.box((1.3, 0.1, 1.0), (0, 0, 0.5), "teal_v", 0.03, M=M)
         for x in (-0.6, 0.6):
             k.box((0.13, 0.12, 4.4), (x, 0, 2.2), "teal_v", 0.03, M=M)
@@ -715,8 +715,16 @@ def big_trunk(k, pts, rad, key="trunk", roots=7, reach=3.0, sides=14, twist=0.0)
         a = TAU * i / roots
         b = a + 0.16 * (-1) ** i
         L = reach * (1 + 0.14 * math.sin(3 * i + 1))
-        k.tube(curve([(r0 * 0.62 * math.cos(a), r0 * 0.62 * math.sin(a), r0 * 1.15), (r0 * 1.12 * math.cos(a), r0 * 1.12 * math.sin(a), r0 * 0.42), ((r0 + L) * 0.72 * math.cos(b), (r0 + L) * 0.72 * math.sin(b), 0.16), (L * math.cos(b), L * math.sin(b), 0.03)], 7),
-               [r0 * 0.36, r0 * 0.34, r0 * 0.3, r0 * 0.24, r0 * 0.17, r0 * 0.11, r0 * 0.05], key, 7)
+        k.tube(curve([(r0 * 0.6 * math.cos(a), r0 * 0.6 * math.sin(a), r0 * 1.3), (r0 * 1.1 * math.cos(a), r0 * 1.1 * math.sin(a), r0 * 0.44), ((r0 + L) * 0.68 * math.cos(b), (r0 + L) * 0.68 * math.sin(b), 0.2),
+                      (L * 0.86 * math.cos(b + 0.1 * (-1) ** i), L * 0.86 * math.sin(b + 0.1 * (-1) ** i), 0.12), (L * math.cos(b), L * math.sin(b), 0.03)], 10),
+               [r0 * f for f in (0.3, 0.33, 0.32, 0.28, 0.23, 0.18, 0.14, 0.1, 0.065, 0.02)], key, 8)
+    for v in k.bm.verts:                                           # the roots run into the ground, not through it
+        v.co.z = max(v.co.z, 0)
+
+
+def squashed(d, by):
+    """How far off a flattened ball something is, measured as if it were round."""
+    return Vector((d.x, d.y, d.z / by))
 
 
 def fallen(k, rng, n, r, keys, size=0.62):
@@ -738,7 +746,7 @@ def deco_golden_maple(s, rng):
     start = len(c.bm.faces)
     for at, r in blobs:
         ball(c, at, r * 0.95, "gld_core", 12, 8, 0.86, wob=lambda d: 1 + 0.06 * math.sin(4 * d.x + 5 * d.z) + 0.05 * math.cos(5 * d.y))
-    inside = lambda p, n: all((p - Vector(at)).length > r * 0.86 for at, r in blobs) and n.z > -0.75
+    inside = lambda p, n: all(squashed(p - Vector(at), 0.86).length > r * 0.86 for at, r in blobs) and n.z > -0.75
     coat(c, rng, start, GOLDS, 0.6, 1.0, 0.72, lift=0.42, lit="gld_c", soft=(0, 0, 12), keep=inside)
     for v in c.bm.verts:
         v.co.x, v.co.y, v.co.z = min(max(v.co.x, -8.98), 8.98), min(max(v.co.y, -8.98), 8.98), min(v.co.z, 21.98)
@@ -777,42 +785,59 @@ def spirit(k, at, yaw, h=1.0, tilt=0.0):
 def deco_spirit_tree(s, rng):
     """A pale old tree that sleeps, wakes, looks about and nods off again."""
     k = s("Body")
-    big_trunk(k, [(0, 0.2, 0), (0, 0.1, 3), (0, 0, 6), (0.1, 0.1, 9.4)], [2.35, 1.95, 1.85, 1.25], "sp_bark", 9, 5.6, twist=0.7)
-    F = lambda x, z, y=-1.92: Vector((x, y, z))
-    for q in (-1, 1):                                              # brows, cheeks, eye hollows
-        k.tube(curve([F(q * 0.2, 5.75, -2.0), F(q * 0.75, 6.12, -2.14), F(q * 1.42, 5.82, -1.72)], 7), [0.16, 0.26, 0.3, 0.31, 0.28, 0.2, 0.1], "sp_bark", 8)
-        ball(k, (q * 1.08, -1.72, 4.62), 0.44, "sp_bark", 10, 6, 0.8)
-        ball(k, (q * 0.78, -1.72, 5.35), 0.52, "sp_dark", 14, 8, 0.72)
-        e = s("SpiritEyes")
-        ball(e, (q * 0.78, -1.98, 5.35), 0.29, "SpiritEyes", 12, 7, 0.92)
-        for side in ("L", "R"):
-            if (side == "L") == (q < 0):                           # the lid: a cap that turns up over the eye
-                lid = s("SpiritLid" + side)
-                rr = 0.42
-                rows = []
-                for i in range(7):
-                    t = math.radians(-78 + 26 * i)                 # from under the eye, over its front, to above it
-                    rows.append([(q * 0.78 + rr * 1.12 * math.sin(u) * 1.0, -1.98 - rr * math.cos(t) * math.cos(u) * 0.98, 5.35 + rr * 0.92 * math.sin(t) * (0.55 + 0.45 * math.cos(u))) for u in [math.radians(-84 + 24 * j) for j in range(8)]])
-                lid.loft(rows, "sp_lid", caps=False, closed=False)
-                lid.loft([[(x * 1.0, y + 0.05, z) for x, y, z in row] for row in rows[::-1]], "sp_lid", caps=False, closed=False)
-                lid.tube([(q * 0.78 + 0.46 * math.sin(u), -1.98 - 0.43 * math.cos(u) * 0.3, 5.35 - 0.36) for u in [math.radians(-70 + 28 * j) for j in range(6)]], 0.045, "sp_dark", 5)
-    k.tube(curve([F(0, 5.5, -1.95), F(0.02, 5.0, -2.26), F(0, 4.6, -2.42), F(0, 4.45, -2.1)], 7), [0.14, 0.2, 0.26, 0.32, 0.36, 0.3, 0.12], "sp_bark", 9)   # nose
-    m = s("SpiritMouth")
-    ball(k, (0, -1.86, 3.92), 0.62, "sp_dark", 14, 7, 0.42)
-    m.tube(curve([F(-0.78, 4.02, -1.86), F(-0.4, 3.82, -2.2), F(0, 3.76, -2.3), F(0.4, 3.82, -2.2), F(0.78, 4.02, -1.86)], 9), [0.05, 0.13, 0.18, 0.2, 0.21, 0.2, 0.18, 0.13, 0.05], "sp_bark", 8)
-    k.tube(curve([F(-0.8, 4.08, -1.84), F(-0.4, 4.1, -2.16), F(0, 4.05, -2.26), F(0.4, 4.1, -2.16), F(0.8, 4.08, -1.84)], 9), [0.05, 0.12, 0.16, 0.17, 0.17, 0.17, 0.16, 0.12, 0.05], "sp_bark", 8)
-    for q in (-1, 0, 1):                                           # a beard of moss
-        for i in range(9):
-            x = q * 0.55 + rng.uniform(-0.3, 0.3)
-            leaf(k, Vector((x, -2.02 + abs(x) * 0.25, 3.5 - rng.uniform(0, 0.9))), Vector((0, -1, 0.2)).normalized(), Vector((0, 0, -1)), 0.6, 0.24, rng.choice(("sp_a", "sp_b", "sp_c")), 0.12)
-    v = s("SpiritVein")                                            # light running up from the roots
-    for i in range(7):
-        a = TAU * (i + 0.5) / 7
-        if abs((a - 1.5 * math.pi + math.pi) % TAU - math.pi) < 0.7:
+    rad, line, twist = [2.6, 2.2, 2.1, 1.35], [(0, 0.2, 0), (0, 0.1, 3), (0, 0, 6), (0.1, 0.1, 9.4)], 0.7
+    big_trunk(k, line, rad, "sp_bark", 9, 5.8, twist=twist)
+    (ex, ey, ez) = EYES["R"]
+    for q in (-1, 1):
+        ring = lambda r, y, n=20: [(q * ex + r * math.cos(TAU * i / n), ey + y + 0.1 * (1 + math.cos(TAU * i / n) * q) * 0.9, ez + r * 0.98 * math.sin(TAU * i / n)) for i in range(n)]
+        k.loft([ring(0.98, 0.5), ring(0.96, 0.06), ring(0.87, -0.1), ring(0.75, -0.08), ring(0.7, 0.14), ring(0.66, 0.4)], "sp_bark", caps=False)   # a knothole round each eye
+        ball(k, (q * ex, ey + 0.42, ez), 0.72, "sp_dark", 16, 8, 1.0)
+        ball(s("SpiritEyes"), (q * ex, ey + 0.1, ez), 0.58, "SpiritEyes", 18, 11, 1.02)
+        ball(k, (q * (ex - 0.05), ey - 0.22, ez - 0.02), 0.34, "sp_pupil", 14, 8, 1.15, wob=lambda d: 0.92)
+        ball(s("SpiritEyes"), (q * (ex - 0.05) + 0.13, ey - 0.5, ez + 0.17), 0.1, "SpiritEyes", 8, 5)
+        lid = s("SpiritLid" + ("R" if q > 0 else "L"))             # half a ball in front of the eye, which turns up into the trunk
+        rr = 0.68
+        rows = [[(q * ex + rr * math.sin(t) * math.cos(u), ey + 0.06 - rr * math.cos(t), ez + rr * math.sin(t) * math.sin(u)) for u in [TAU * j / 18 for j in range(18)]] for t in [math.radians(d) for d in (88, 70, 50, 30, 10)]]
+        lid.loft(rows, "sp_lid", caps=False)
+        lid.bm.faces.new([lid.bm.verts.new(P) for P in rows[-1]]).material_index = lid.mi("sp_lid")
+        lash = [math.radians(200 + 14 * j) for j in range(11)]     # the sleepy line it closes on
+        lid.tube([(q * ex + 0.6 * math.cos(u), ey + 0.06 - math.sqrt(max(rr * rr - 0.36 * math.cos(u) ** 2 - (0.36 * math.sin(u)) ** 2, 0.02)) - 0.01, ez + 0.36 * math.sin(u)) for u in lash], [0.03] + [0.06] * 9 + [0.03], "sp_dark", 6)
+        ball(k, (q * 1.6, -1.72, 4.68), 0.36, "sp_blush", 12, 6, 0.72, wob=lambda d: 1 - 0.25 * abs(d.y))
+        for i in range(9):                                         # brows of moss
+            x = q * (0.42 + 1.15 * i / 8)
+            leaf(k, Vector((x, ey - 0.02 + 0.06 * i, ez + 1.06 + 0.16 * math.sin(math.pi * i / 8))), Vector((0, -1, 0.3)).normalized(), Vector((q * 0.9, 0, -0.35)), 0.62, 0.34, ("sp_a", "sp_b", "sp_c")[i % 3], 0.4)
+    k.lathe([(0.3, 0.0), (0.27, 0.22), (0.2, 0.36), (0.0, 0.42)], 10, "sp_bark", M=T((0, -2.12, 5.05)) @ R(math.radians(80), 4, "X"), caps=False)   # the stub of a twig for a nose
+    leaf(k, Vector((0.06, -2.48, 5.17)), Vector((0, -0.4, 1)).normalized(), Vector((1, -0.3, 0.3)), 0.5, 0.3, "sp_c", 0.5)
+    smile = curve([(-0.92, -2.12, 4.5), (-0.55, -2.36, 4.14), (0, -2.46, 4.0), (0.55, -2.36, 4.14), (0.92, -2.12, 4.5)], 11)
+    k.tube(smile, [0.03, 0.07, 0.085, 0.09, 0.09, 0.09, 0.09, 0.09, 0.085, 0.07, 0.03], "sp_dark", 7)
+    for q in (-1, 1):
+        ball(k, (q * 0.97, -2.08, 4.56), 0.13, "sp_bark", 8, 5)
+    m = s("SpiritMouth")                                           # wide open, waiting inside the trunk
+    ball(m, (0, -1.45, 3.98), 0.6, "sp_dark", 16, 8, 0.72, wob=lambda d: 1.0 if d.z < 0.1 else 0.72)
+    ball(m, (0, -1.65, 3.74), 0.4, "sp_blush", 12, 6, 0.5)
+    for i in range(16):                                            # a little beard of moss
+        x = rng.uniform(-0.75, 0.75)
+        leaf(k, Vector((x, -2.3 + 0.16 * x * x, 3.36 - rng.uniform(0, 0.45) + 0.25 * x * x)), Vector((0, -1, 0.2)).normalized(), Vector((-0.2 * x, 0, -1)), 0.72, 0.34, rng.choice(("sp_a", "sp_b", "sp_c")), 0.16)
+    v = s("SpiritVein")                                            # light climbing the ridges of the bark
+    along = curve(line, 11)
+    def on_ridge(i, z):
+        t = z / 9.4
+        x = min(t * 3, 2.999)
+        r = rad[int(x)] + (rad[int(x) + 1] - rad[int(x)]) * (x - int(x))
+        a = TAU * i / 9 - twist * t
+        c = along[min(round(t * 10), 10)]
+        return Vector((c.x + r * 1.085 * math.cos(a), c.y + r * 1.085 * math.sin(a), z)), a
+    for i in range(9):
+        top = 8.6 - 1.4 * (i % 3)
+        low = 1.9
+        pts = [on_ridge(i, low + (top - low) * j / 11)[0] for j in range(12)]
+        if any(abs(P.x) < 2.0 and P.y < -0.9 and 2.2 < P.z < 7.3 for P in pts):
             continue
-        pts = [((2.55 - 0.26 * z ** 0.62) * 0.93 * math.cos(a + 0.09 * z), (2.55 - 0.26 * z ** 0.62) * 0.93 * math.sin(a + 0.09 * z) + 0.12, z) for z in (0.9, 1.8, 3.0, 4.4, 6.0, 7.4)]
-        pts = [(x + 0.16 * math.sin(3 * z) * math.sin(a), y - 0.16 * math.sin(3 * z) * math.cos(a), z) for x, y, z in pts]
-        v.tube(curve(pts, 12), [0.03] + [0.085] * 10 + [0.02], "SpiritVein", 5)
+        v.tube(pts, [0.03] + [0.1 - 0.004 * j for j in range(10)] + [0.02], "SpiritVein", 6)
+        for j in (3, 6, 8):                                        # short side shoots
+            P, a = on_ridge(i, low + (top - low) * j / 11)
+            side = Vector((-math.sin(a), math.cos(a), 0)) * (-1) ** j
+            v.tube([P, P + side * 0.3 + Vector((0, 0, 0.3)) - Vector((math.cos(a), math.sin(a), 0)) * 0.05, P + side * 0.42 + Vector((0, 0, 0.75)) - Vector((math.cos(a), math.sin(a), 0)) * 0.12], [0.07, 0.055, 0.015], "SpiritVein", 5)
     c, b = s("SpiritCrown"), s("SpiritBuds")
     for pts in (((0, 0, 8.4), (2.8, -0.6, 10.6), (5.2, -1.4, 12.2)), ((0, 0, 8.4), (-2.8, -0.8, 10.8), (-5.2, -1.4, 12.4)), ((0, 0, 8.6), (0.6, 2.8, 11), (0.8, 5, 12.6)), ((0, 0, 9), (0, 0, 12), (0, 0, 15))):
         c.tube(curve(pts, 7), [0.95, 0.8, 0.66, 0.54, 0.42, 0.3, 0.18], "sp_bark", 9)
@@ -820,10 +845,10 @@ def deco_spirit_tree(s, rng):
     start = len(c.bm.faces)
     for at, r in blobs:
         ball(c, at, r * 0.95, "sp_core", 12, 8, 0.8, wob=lambda d: 1 + 0.06 * math.sin(4 * d.x + 5 * d.z))
-    outside = lambda p, n: all((p - Vector(at)).length > r * 0.78 for at, r in blobs) and n.z > -0.8
+    outside = lambda p, n: all(squashed(p - Vector(at), 0.8).length > r * 0.84 for at, r in blobs) and n.z > -0.8
     spots = coat(c, rng, start, ("sp_a", "sp_b", "sp_b", "sp_d"), 0.58, 0.98, 0.6, lift=0.42, lit="sp_c", soft=(0, 0, 12), keep=outside)
     for p, n in rng.sample(spots, 60):
-        ball(b, p + n * 0.3, rng.uniform(0.09, 0.16), "SpiritBuds", 6, 4)
+        ball(b, p + n * 0.3, rng.uniform(0.13, 0.22), "SpiritBuds", 6, 4)
     for i in range(20):                                            # strings of light hanging from the crown
         a = TAU * i / 20
         r = 4.2 + 2.0 * math.sin(2.3 * i)
@@ -897,11 +922,11 @@ D.B.PAINTS.update({
     "edge_wood_v": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="v", gap=(90, 62, 44), grain=1.1)),
     "shed_a": ("planks", dict(c0=(196, 96, 70), c1=(224, 128, 94), w=7.0, mode="v", gap=(110, 50, 42), grain=0.9)), "shed_b": ("planks", dict(c0=(180, 84, 62), c1=(208, 112, 82), w=7.0, mode="v", gap=(110, 50, 42), grain=0.9)),
     "roof_r": D.sol((106, 84, 92), (140, 116, 122), 0.8), "roof_s": D.sol((124, 98, 100), (160, 132, 130), 0.8), "roof_t": D.sol((88, 70, 80), (118, 96, 104), 0.8),
-    "sp_bark": D.sol((196, 190, 196), (236, 230, 226), 1.0), "sp_lid": D.sol((186, 178, 186), (222, 214, 212), 1.0), "sp_dark": D.sol((70, 66, 88), (100, 94, 116), 1.0), "spirit_w": D.sol((236, 244, 240), (255, 255, 252), 0.9),
+    "sp_bark": D.sol((136, 112, 150), (182, 154, 186), 1.0), "sp_lid": D.sol((160, 130, 170), (200, 170, 202), 1.0), "sp_dark": D.sol((58, 42, 76), (80, 60, 98), 1.0), "sp_pupil": D.sol((22, 52, 78), (30, 72, 98), 1.0), "sp_blush": D.sol((240, 140, 170), (255, 172, 190), 1.0), "spirit_w": D.sol((236, 244, 240), (255, 255, 252), 0.9),
     "sp_core": D.sol((44, 130, 132), (68, 158, 152), 0.8), "sp_a": D.sol((70, 170, 164), (108, 202, 186), 0.8), "sp_b": D.sol((112, 204, 188), (156, 230, 208), 0.8), "sp_c": D.sol((178, 240, 220), (222, 255, 240), 0.8), "sp_d": D.sol((156, 168, 232), (196, 204, 250), 0.8),
 })
 for _k in list(D.B.PAINTS):
-    if _k.startswith(("lf_", "ndl_", "gld_", "sp_")) and _k not in ("sp_bark", "sp_lid"):
+    if _k.startswith(("lf_", "ndl_", "gld_", "sp_")) and _k not in ("sp_bark", "sp_lid", "sp_dark", "sp_pupil", "sp_blush"):
         D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.5, edge_amt=0.0, top=0.04)
 
 SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, deco_sundial, land_planter, land_flower_bed, crate_garden)}
@@ -930,6 +955,6 @@ def previews(pack):
 
 
 if __name__ == "__main__":
-    wake = {"SpiritLid" + q: R(math.radians(-100), 4, "X") for q in "LR"}
-    wake["SpiritMouth"] = T((0, 0, -0.22))
+    wake = {"SpiritLid" + q: R(math.radians(-140), 4, "X") for q in "LR"}
+    wake["SpiritMouth"] = T((0, -0.55, 0))
     PACK.main(previews, {"deco_spirit_tree": wake})

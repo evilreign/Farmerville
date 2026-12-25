@@ -22,6 +22,7 @@ local PLAIN = {
 	{ "Water", Enum.Material.Glass, 0.45 },
 	{ "Glass", Enum.Material.Glass, 0.6 },
 	{ "Gem", Enum.Material.Glass, 0.2 },
+	{ "Veil", Enum.Material.Neon, 0.6 }, -- see-through curtains of light
 	{ "", Enum.Material.Neon, 0 },
 } :: { { any } }
 

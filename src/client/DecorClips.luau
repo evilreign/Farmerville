@@ -84,7 +84,7 @@ local function marker(model: Model, what: string, name: string)
 	elseif what == "Burst" then
 		for _, inst in spots(model, name) do
 			if inst:IsA("ParticleEmitter") then
-				inst:Emit(inst:GetAttribute("EmitCount") or 12)
+				inst:Emit((inst:GetAttribute("EmitCount") :: number?) or 12)
 			end
 		end
 	else
