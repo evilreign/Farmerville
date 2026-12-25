@@ -56,10 +56,10 @@ these haven't been checked by playing:
 | Normal player | 1.9 | 3.7 | 3.5 | 4.3 | 4.6 | 5.1 | 5.8 | 5.6 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back its ticket in about 1 minute of plain selling in Zone 1, a quarter of an hour
+animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour
 in Zone 2 and 40 minutes in Zone 3, and in about half that with orders.
 
-The target for a normal new player is a Zone 2 ticket, and the levels to catch a Sheep, after
+The target for a normal new player is a trip to Zone 2, and the levels to catch a Sheep, after
 15 to 20 minutes. Everything after that takes longer than the step before it.
 
 The animals' stats (`Animals.SPECIES`) are levels too:

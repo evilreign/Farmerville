@@ -1,11 +1,11 @@
 -- Portal.luau
 -- Builds the world portals: one on the grass by the market, and one in the hub
--- of every other world that exists. Those hubs also get the ticket seller's
--- booth. The farm world has no seller.
+-- of every other world that exists. World 1 also gets a
+-- ticket booth at every zone's gate. The farm world has no seller.
 --
 --   Portal.build(world)   called by WorldBuilder, last
 --   Portal.ensure()       server start: adds any that an older baked world lacks,
---                         and removes the farm world's old ticket seller
+--                         and removes the old ticket sellers beside the portals
 --
 -- Models come from Blender (assets/blender/portal.py): Portal/Portal_Arch,
 -- Stalls/Stall_Tickets and NPCs/NPC_Tickets. Until they are imported, simple
@@ -16,8 +16,9 @@
 --                            stands in). "Gate" is the invisible part with the
 --                            ProximityPrompt "PortalPrompt". Sub-models Swirl1..3
 --                            and Orbit1..2 are tagged FV_Spin (client Animator).
---   TicketBooth_<worldId>    the booth
---   TicketSeller_<worldId>   Tilly; prompt "TicketPrompt" on HumanoidRootPart
+--   TicketBooth_<worldId>_<zone>    the booth
+--   TicketSeller_<worldId>_<zone>   Tilly, attributes WorldId and Zone; prompt
+--                            "TicketPrompt" on HumanoidRootPart
 --
 -- The client opens the menus from the two prompts (client/UI/WorldUI.luau).
 
@@ -295,15 +296,15 @@ end
 local BOOTH_FLOOR = 0.48
 local NAVY = rgb(60, 74, 110)
 
-local function buildSeller(worldId: number, cf: CFrame, parent: Instance)
+local function buildSeller(worldId: number, zoneId: number, cf: CFrame, parent: Instance)
 	local info = Worlds.TICKET_SELLER
 	local booth = Booth.spawnAsset("Stalls", "Stall_Tickets", cf, "Frame", "Sign") or Booth.partStall(cf, "Stall_Tickets", { width = 8.8, floor = BOOTH_FLOOR, main = NAVY, stripe = info.accent, trim = rgb(232, 190, 98) })
-	booth.Name = "TicketBooth_" .. worldId
+	booth.Name = string.format("TicketBooth_%d_%d", worldId, zoneId)
 	booth:SetAttribute("FV_Object", true)
 	booth:SetAttribute("FV_NoSnap", true)
 	local sign = booth:FindFirstChild("Sign", true)
 	if sign and sign:IsA("BasePart") then
-		Booth.writeOn(sign, "Tickets")
+		Booth.writeOn(sign, string.format("Zone %d Tickets", zoneId))
 	end
 	local glass = booth:FindFirstChild("Glass", true)
 	if glass and glass:IsA("BasePart") then
@@ -313,16 +314,17 @@ local function buildSeller(worldId: number, cf: CFrame, parent: Instance)
 
 	local floor = cf * CFrame.new(0, BOOTH_FLOOR, 0.2)
 	local npc = Booth.spawnAsset("NPCs", "NPC_Tickets", floor, "Body", "Tickets") or Booth.partKeeper(floor, "NPC_Tickets", { shirt = NAVY, pants = NAVY, skin = rgb(196, 144, 108) })
-	npc.Name = "TicketSeller_" .. worldId
+	npc.Name = string.format("TicketSeller_%d_%d", worldId, zoneId)
 	npc:SetAttribute("FV_Object", true)
 	npc:SetAttribute("FV_NoSnap", true)
 	npc:SetAttribute("WorldId", worldId)
+	npc:SetAttribute("Zone", zoneId)
 	local root = npc:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		root = Booth.ghost("HumanoidRootPart", Vector3.new(2, 2, 1), floor * CFrame.new(0, 3, 0), npc)
 	end
-	Booth.nameTag(root :: BasePart, info.name, info.title, 3.7, 7)
-	Booth.prompt(root :: BasePart, "TicketPrompt", "Buy tickets", info.title, 12)
+	Booth.nameTag(root :: BasePart, info.name, string.format("Zone %d Tickets", zoneId), 3.7, 7)
+	Booth.prompt(root :: BasePart, "TicketPrompt", "Buy tickets", string.format("Zone %d Tickets", zoneId), 12)
 	npc.Parent = parent
 end
 
@@ -330,30 +332,36 @@ end
 -- Entry points
 -------------------------------------------------------------------------------
 
-local function buildFor(worldId: number, parent: Instance)
+-- The ticket sellers of a world, one at each zone's gate (World<id>Layout.SELLERS).
+local function buildSellers(worldId: number, parent: Instance)
+	local module = Shared.Config:FindFirstChild("World" .. worldId .. "Layout")
+	for _, seller in if module then (require(module) :: any).SELLERS or {} else {} do
+		if not parent:FindFirstChild(string.format("TicketSeller_%d_%d", worldId, seller.zone), true) then
+			buildSeller(worldId, seller.zone, Booth.onGround(seller.cframe, 3), parent)
+		end
+	end
+end
+
+local function buildArch(worldId: number, parent: Instance)
 	local spots = TravelService.spots(worldId)
 	if spots then
 		buildPortal(worldId, Booth.onGround(spots.portal, 6), parent)
-		if spots.seller then
-			buildSeller(worldId, Booth.onGround(spots.seller, 3), parent)
-		end
 	end
 end
 
 function Portal.build(world: Instance): Folder
 	local folder = Build.folder("Portal", world)
 	for _, info in Worlds.LIST do
-		buildFor(info.id, folder)
+		buildArch(info.id, folder)
+		buildSellers(info.id, folder)
 	end
 	return folder
 end
 
--- Older bakes have a ticket seller in the farm world too.
-local function removeHomeSeller()
-	local world = Workspace:FindFirstChild("World")
-	local folder = world and world:FindFirstChild("Portal")
-	if folder then
-		for _, name in { "TicketBooth_" .. Worlds.HOME, "TicketSeller_" .. Worlds.HOME } do
+-- Older bakes have one ticket seller beside each portal, also in the farm world.
+local function removeOldSellers(folder: Instance)
+	for _, info in Worlds.LIST do
+		for _, name in { "TicketBooth_" .. info.id, "TicketSeller_" .. info.id } do
 			local old = folder:FindFirstChild(name, true)
 			if old then
 				old:Destroy()
@@ -363,18 +371,22 @@ local function removeHomeSeller()
 end
 
 function Portal.ensure()
-	removeHomeSeller()
 	local have: { [number]: boolean } = {}
 	for _, portal in CollectionService:GetTagged(Portal.TAG) do
 		if portal:IsDescendantOf(Workspace) then
 			have[portal:GetAttribute("WorldId") :: number] = true
 		end
 	end
+	local world = Workspace:FindFirstChild("World") or Workspace
+	local folder = world:FindFirstChild("Portal") or Build.folder("Portal", world)
+	removeOldSellers(folder)
 	for _, info in Worlds.LIST do
 		-- Only where there is ground, so an old bake doesn't get a portal in mid-air.
-		if not have[info.id] and TravelService.isReady(info.id) then
-			local world = Workspace:FindFirstChild("World") or Workspace
-			buildFor(info.id, world:FindFirstChild("Portal") or Build.folder("Portal", world))
+		if TravelService.isReady(info.id) then
+			if not have[info.id] then
+				buildArch(info.id, folder)
+			end
+			buildSellers(info.id, folder)
 		end
 	end
 end

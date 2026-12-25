@@ -40,7 +40,7 @@ the stall, where only they see it. It works for one refresh, then they can pick 
 
 Coins for one ordinary item without an order:
 
-| Zone 1 (ticket 150) | | Zone 2 (ticket 2,000) | | Zone 3 (ticket 10,000) | |
+| Zone 1 (trip 150) | | Zone 2 (trip 2,000) | | Zone 3 (trip 10,000) | |
 |---|---|---|---|---|---|
 | Frog | 130 | Sheep | 480 | Cow | 1,300 |
 | Duck | 135 | Goat | 500 | Emu | 1,450 |
@@ -49,7 +49,7 @@ Coins for one ordinary item without an order:
 | Turkey | 300 | Donkey | 830 | Buffalo | 2,200 |
 
 They follow from how long each animal's item takes to grow (1 to 2 minutes in Zone 1, 3 to 4 in
-Zone 2, 5 to 7 in Zone 3): one animal earns back a ticket to its zone in about 1 minute,
+Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about 1 minute,
 a quarter of an hour and 40 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
