@@ -86,14 +86,11 @@ LIONESS = dict(LION,
 	heel=(0.086, 0.056), cannon=(0.095, 0.115), back_paw=(0.215, 0.29, 0.155),
 	shoulder=(0.19, 0.35, 0.57), shoulder_x=0.345, triceps=(0.145, 0.27, 0.33), arm=(0.2, 0.155), elbow=0.12,
 	forearm=(0.18, 0.21, 0.35), bone=(0.16, 0.125), wrist=(0.138, 0.152, 0.14), front_paw=(0.228, 0.305, 0.16))
-CHEETAH = dict(
-	x=0.31,
-	front=dict(blade=(0.62, 2.86), top=(1.02, 2.2), joint=(0.68, 1.5), foot=(0.88, 0.36), ground=1.0),
-	back=dict(top=(-1.08, 2.38), knee=(-0.8, 1.52), joint=(-1.48, 0.72), foot=(-1.34, 0.17), ground=-1.25),
-	haunch=(0.21, 0.44, 0.58), haunch_x=0.25, thigh=(0.26, 0.15), ham=(0.18, 0.1), calf=(0.135, 0.062), shin=(0.115, 0.068),
-	heel=(0.066, 0.042), cannon=(0.071, 0.081), back_paw=(0.135, 0.205, 0.12),
-	blade=(0.095, 0.3, 0.27), shoulder=(0.17, 0.31, 0.5), shoulder_x=0.285, triceps=(0.12, 0.24, 0.32), arm=(0.17, 0.11), elbow=0.085,
-	forearm=(0.105, 0.135, 0.34), bone=(0.105, 0.078), wrist=(0.086, 0.095, 0.1), front_paw=(0.142, 0.21, 0.125), toe=0.072)
+CHEETAH = dict(  # the flesh is drawn in cheetah.py's own leg_parts; thigh and front_paw still scale the engine's sizes
+	x=0.24,
+	front=dict(blade=(0.92, 2.8), top=(1.36, 2.1), joint=(1.03, 1.52), foot=(1.13, 0.34), ground=1.25),
+	back=dict(top=(-1.32, 2.36), knee=(-1.08, 1.54), joint=(-1.7, 0.76), foot=(-1.57, 0.17), ground=-1.48),
+	thigh=(0.26, 0.165), front_paw=(0.15, 0.22, 0.13), back_paw=(0.14, 0.21, 0.125), toe=0.075)
 
 
 # ---------------------------------------------------------------------------
