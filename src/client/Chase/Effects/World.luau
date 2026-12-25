@@ -43,7 +43,7 @@ local TUNING = {
 	blowRate = 34, -- blowing dust puffs/s at full wind
 	churnRate = 40, -- finale dust churn at full progress
 	dustLightInfluence = 0.85,
-	tumbleweed = { radius = 1.8, seconds = 4.0, delay = 4.4, hops = 4, hopHeight = 1.3, twigs = 34, thick = 0.17 }, -- delay: it crosses between them halfway through the hip shot (Config.INTRO.wide .. bolt, about 6.4 s in), the one shot that shows the gap
+	tumbleweed = { radius = 1.8, seconds = 4.0, delay = 5.2, hops = 4, hopHeight = 1.3, twigs = 34, thick = 0.17 }, -- delay: it crosses between them halfway through the hip shot (Config.INTRO.wide .. bolt, about 7.2 s in), the one shot that shows the gap
 }
 
 export type World = {
@@ -53,6 +53,7 @@ export type World = {
 	windDirection: () -> Vector3,
 	setMotes: (amount: number) -> (),
 	tumbleweed: () -> (),
+	setWeedHidden: (on: boolean) -> (),
 	bolt: () -> (),
 	launch: () -> (),
 	footstep: (side: string) -> (),
@@ -448,6 +449,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 	-- Tumbleweed ------------------------------------------------------------------------------
 	local weedBusy = false
+	local weedHidden = false -- during the face close-ups: it mustn't roll through them
 	local function rollWeed()
 		if not alive then
 			weedBusy = false
@@ -514,7 +516,7 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 			local fadeK = math.min(Util.clamp01(a / 0.1), Util.clamp01((1 - a) / 0.1))
 			for i, p in twigs do
 				p.CFrame = root * offsets[i]
-				p.Transparency = 1 - fadeK
+				p.Transparency = if weedHidden then 1 else 1 - fadeK
 			end
 			local hopIndex = math.floor(hopPhase)
 			if hopIndex ~= lastHop then
@@ -555,6 +557,9 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		moteAmount = math.max(amount, 0)
 	end
 	self.tumbleweed = tumbleweed
+	function self.setWeedHidden(on: boolean)
+		weedHidden = on
+	end
 
 	function self.bolt()
 		local a = scene.animalCF.Position
