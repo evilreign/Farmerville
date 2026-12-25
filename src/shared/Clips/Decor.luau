@@ -15,6 +15,22 @@ return {
 		PathCogA = "HumanoidRootPart",
 		PathCogB = "HumanoidRootPart",
 		PathCogC = "HumanoidRootPart",
+		PathScale0A = "HumanoidRootPart",
+		PathScale0B = "HumanoidRootPart",
+		PathScale1A = "HumanoidRootPart",
+		PathScale1B = "HumanoidRootPart",
+		PathScale2A = "HumanoidRootPart",
+		PathScale2B = "HumanoidRootPart",
+		PathScale3A = "HumanoidRootPart",
+		PathScale3B = "HumanoidRootPart",
+		PathScale4A = "HumanoidRootPart",
+		PathScale4B = "HumanoidRootPart",
+		PathScale5A = "HumanoidRootPart",
+		PathScale5B = "HumanoidRootPart",
+		PathScale6A = "HumanoidRootPart",
+		PathScale6B = "HumanoidRootPart",
+		PathScale7A = "HumanoidRootPart",
+		PathScale7B = "HumanoidRootPart",
 	},
 	clips = {
 		Crate_Idle = {
@@ -305,6 +321,814 @@ return {
 					PathCogA = { 0, 360, 0, 0, 0, 0, 0, 0, 1 },
 					PathCogB = { 0, -576, 0, 0, 0, 0, 0, 0, 1 },
 					PathCogC = { 0, -720, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Path_Dragon_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.4, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.53, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.6, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.66, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.73, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.79, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.86, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.92, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.99, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.05, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.12, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.18, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.25, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.31, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.38, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.51, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.6, markers = {  }, poses = {
+					PathScale0A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.73, markers = {  }, poses = {
+					PathScale1A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.8, markers = {  }, poses = {
+					PathScale0B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.86, markers = {  }, poses = {
+					PathScale2A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.93, markers = {  }, poses = {
+					PathScale1B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.99, markers = {  }, poses = {
+					PathScale3A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.06, markers = {  }, poses = {
+					PathScale2B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.12, markers = {  }, poses = {
+					PathScale4A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.19, markers = {  }, poses = {
+					PathScale3B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.25, markers = {  }, poses = {
+					PathScale5A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.32, markers = {  }, poses = {
+					PathScale4B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.38, markers = {  }, poses = {
+					PathScale6A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.45, markers = {  }, poses = {
+					PathScale5B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.51, markers = {  }, poses = {
+					PathScale7A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.58, markers = {  }, poses = {
+					PathScale6B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.71, markers = {  }, poses = {
+					PathScale7B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.13, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.2, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.26, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.33, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.39, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.46, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.52, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.59, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.65, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.72, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.78, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.85, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.91, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3.98, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.11, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.13, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.2, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.26, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.33, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.39, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.46, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.52, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.59, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.65, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.72, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.78, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.85, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.91, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 4.98, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.11, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.2, markers = {  }, poses = {
+					PathScale0A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.33, markers = {  }, poses = {
+					PathScale1A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.4, markers = {  }, poses = {
+					PathScale0B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.46, markers = {  }, poses = {
+					PathScale2A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.53, markers = {  }, poses = {
+					PathScale1B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.59, markers = {  }, poses = {
+					PathScale3A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.66, markers = {  }, poses = {
+					PathScale2B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.72, markers = {  }, poses = {
+					PathScale4A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.79, markers = {  }, poses = {
+					PathScale3B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.85, markers = {  }, poses = {
+					PathScale5A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.92, markers = {  }, poses = {
+					PathScale4B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 5.98, markers = {  }, poses = {
+					PathScale6A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.05, markers = {  }, poses = {
+					PathScale5B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.11, markers = {  }, poses = {
+					PathScale7A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.18, markers = {  }, poses = {
+					PathScale6B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.31, markers = {  }, poses = {
+					PathScale7B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.6, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.73, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.8, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.86, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.93, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 6.99, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.06, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.12, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.19, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.25, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.32, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.38, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.45, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.51, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.58, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.6, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.71, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.73, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.8, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.86, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.93, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 7.99, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.06, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.12, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.19, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.25, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.32, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.38, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.45, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.51, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.58, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.71, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.8, markers = {  }, poses = {
+					PathScale0A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 8.93, markers = {  }, poses = {
+					PathScale1A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					PathScale0B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.06, markers = {  }, poses = {
+					PathScale2A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.13, markers = {  }, poses = {
+					PathScale1B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.19, markers = {  }, poses = {
+					PathScale3A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.26, markers = {  }, poses = {
+					PathScale2B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.32, markers = {  }, poses = {
+					PathScale4A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.39, markers = {  }, poses = {
+					PathScale3B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.45, markers = {  }, poses = {
+					PathScale5A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.52, markers = {  }, poses = {
+					PathScale4B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.58, markers = {  }, poses = {
+					PathScale6A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.65, markers = {  }, poses = {
+					PathScale5B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.71, markers = {  }, poses = {
+					PathScale7A = { 6, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.78, markers = {  }, poses = {
+					PathScale6B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 9.91, markers = {  }, poses = {
+					PathScale7B = { 8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.2, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.33, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.4, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.46, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.53, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.59, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.66, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.72, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.79, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.85, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.92, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 10.98, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.05, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.11, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.18, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 11.31, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.05, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.16, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.21, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.28, markers = {  }, poses = {
+					PathScale0A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.3, markers = { "Burst Wave1" }, poses = {
+				} },
+				{ t = 12.32, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.33, markers = {  }, poses = {
+					PathScale0B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.37, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.44, markers = {  }, poses = {
+					PathScale1A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.48, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.49, markers = {  }, poses = {
+					PathScale1B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.53, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.6, markers = {  }, poses = {
+					PathScale2A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.64, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.65, markers = {  }, poses = {
+					PathScale2B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.69, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.75, markers = { "Burst Wave2" }, poses = {
+					PathScale0A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.76, markers = {  }, poses = {
+					PathScale3A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.8, markers = {  }, poses = {
+					PathScale0B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.81, markers = {  }, poses = {
+					PathScale3B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.85, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.91, markers = {  }, poses = {
+					PathScale1A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 12.92, markers = {  }, poses = {
+					PathScale4A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 12.96, markers = {  }, poses = {
+					PathScale1B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 12.97, markers = {  }, poses = {
+					PathScale4B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.01, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 13.05, markers = {  }, poses = {
+					PathScale0A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.07, markers = {  }, poses = {
+					PathScale2A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.08, markers = {  }, poses = {
+					PathScale5A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.1, markers = {  }, poses = {
+					PathScale0B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.12, markers = {  }, poses = {
+					PathScale2B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 13.13, markers = {  }, poses = {
+					PathScale5B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.17, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 13.2, markers = { "Burst Wave3" }, poses = {
+				} },
+				{ t = 13.21, markers = {  }, poses = {
+					PathScale1A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.23, markers = {  }, poses = {
+					PathScale3A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.24, markers = {  }, poses = {
+					PathScale6A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.26, markers = {  }, poses = {
+					PathScale1B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.28, markers = {  }, poses = {
+					PathScale3B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.29, markers = {  }, poses = {
+					PathScale6B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.37, markers = {  }, poses = {
+					PathScale2A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.39, markers = {  }, poses = {
+					PathScale4A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.4, markers = {  }, poses = {
+					PathScale7A = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.42, markers = {  }, poses = {
+					PathScale2B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.44, markers = {  }, poses = {
+					PathScale4B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.45, markers = {  }, poses = {
+					PathScale7B = { 38, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 13.53, markers = {  }, poses = {
+					PathScale3A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.55, markers = {  }, poses = {
+					PathScale5A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.58, markers = {  }, poses = {
+					PathScale3B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.6, markers = {  }, poses = {
+					PathScale5B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.69, markers = {  }, poses = {
+					PathScale4A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.7, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.71, markers = {  }, poses = {
+					PathScale6A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.74, markers = {  }, poses = {
+					PathScale4B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.75, markers = {  }, poses = {
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.76, markers = {  }, poses = {
+					PathScale6B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.85, markers = {  }, poses = {
+					PathScale5A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.86, markers = {  }, poses = {
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.87, markers = {  }, poses = {
+					PathScale7A = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.9, markers = {  }, poses = {
+					PathScale5B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.91, markers = {  }, poses = {
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 13.92, markers = {  }, poses = {
+					PathScale7B = { 9, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.01, markers = {  }, poses = {
+					PathScale6A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.02, markers = {  }, poses = {
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.06, markers = {  }, poses = {
+					PathScale6B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.07, markers = {  }, poses = {
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.17, markers = {  }, poses = {
+					PathScale7A = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.18, markers = {  }, poses = {
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.22, markers = {  }, poses = {
+					PathScale7B = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.23, markers = {  }, poses = {
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.34, markers = {  }, poses = {
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.39, markers = {  }, poses = {
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.55, markers = {  }, poses = {
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.66, markers = {  }, poses = {
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.71, markers = {  }, poses = {
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.82, markers = {  }, poses = {
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 14.87, markers = {  }, poses = {
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					PathScale0A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Path_Dragon_Awake = {
+			loop = true,
+			priority = 1,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					PathScale0A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 25.375, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 15.891, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 7.057, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 4.047, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 8.625, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 18.109, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.45, markers = {  }, poses = {
+					PathScale0A = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 25.375, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 15.891, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 7.057, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 4.047, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 8.625, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 18.109, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.9, markers = {  }, poses = {
+					PathScale0A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 8.625, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 18.109, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 25.375, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 15.891, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 7.057, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 4.047, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.35, markers = {  }, poses = {
+					PathScale0A = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 7.057, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 4.047, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 8.625, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 18.109, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 25.375, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 15.891, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.8, markers = {  }, poses = {
+					PathScale0A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale0B = { 25.375, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale1B = { 15.891, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2A = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale2B = { 7.057, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3A = { 7.808, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale3B = { 4.047, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4A = { 17, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale4B = { 8.625, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale5B = { 18.109, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6A = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale6B = { 26.943, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7A = { 26.192, 0, 0, 0, 0, 0, 5, 2, 1 },
+					PathScale7B = { 29.953, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 			},
 		},

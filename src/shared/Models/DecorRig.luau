@@ -73,6 +73,8 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 			if color then
 				dress(d, color)
 				d.CanCollide = false
+			elseif d.Name == "Canopy" then
+				d.CanCollide = false -- leaves, high up or soft
 			end
 		end
 	end

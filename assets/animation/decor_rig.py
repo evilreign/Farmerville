@@ -6,18 +6,22 @@
 Reads the models out of assets/Decor/*.glb and writes
     src/shared/Config/DecorRigs.luau   where every joint is, taken from the models themselves
     src/shared/Clips/Decor.luau        the clips, as data. Shared.Chase.ClipBuilder makes KeyframeSequences of it.
-Run it again after changing a model or a clip. No packages needed.
+Every crate has its own file beside this one, decor_<crate>.py, with RIGS (what is joined to what) and clips() (which calls
+clip()). Run this one again after changing a model or a clip. No packages needed.
 
 A moving mesh is one part called like its joint (its Motor6D). Item space: x right, y up, the front at -z, studs, from the
 middle of the item on the ground. A clip is {joint: [(time, pose, ease), ...]}; pose = (rx, ry, rz) or (rx, ry, rz, x, y, z) in degrees
 and studs, on top of how the model stands in Blender. Every joint has its own keys.
 """
 import glob
+import importlib
 import json
 import math
 import os
+import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 PACKS = os.path.join(ROOT, "assets", "Decor", "FarmPack_*.glb")
 RIGS_OUT = os.path.join(ROOT, "src", "shared", "Config", "DecorRigs.luau")
 CLIPS_OUT = os.path.join(ROOT, "src", "shared", "Clips", "Decor.luau")
@@ -26,14 +30,10 @@ TOP = "HumanoidRootPart"
 LINEAR, SMOOTH, HOLD = (0, 0), (5, 2), (1, 0)      # Enum.PoseEasingStyle, PoseEasingDirection
 SPEED_UP, SLOW_DOWN = (5, 0), (5, 1)
 
-# item: idle clip, what each joint hangs from (default: nothing), welds {part: joint}, step = how much faster the clip runs
-# while somebody stands on it, hides = parts that a clip's Hide marker takes away and its Show marker brings back.
+# item: idle clip, joints {part: what it hangs from}, welds {part: the joint it goes with}, hides = parts that are gone until a
+# marker shows them. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
 CRATE = dict(idle="Crate_Idle", joints={"CrateBody": TOP, "CrateLid": "CrateBody"}, welds={"CrateGlow": "CrateBody"})
-RIGS = {
-    "crate_path": CRATE,
-    "path_brook": dict(idle="Path_Brook_Idle", joints={"PathFish": TOP, "PathFishB": TOP, "PathPadA": TOP, "PathPadB": TOP}),
-    "path_cogs": dict(idle="Path_Cogs_Idle", step=5, joints={"PathCogA": TOP, "PathCogB": TOP, "PathCogC": TOP}),
-}
+RIGS = {}
 
 CLIPS = {}
 
@@ -50,6 +50,8 @@ def clip(name, joints, loop=True, priority=None, markers=()):
             assert keys[-1][0] == end, (name, j, "ends early")
             a, b = full(keys[0][1]), full(keys[-1][1])
             assert all(abs(p - q) < 1e-6 for p, q in zip(a[3:], b[3:])), (name, j, "jumps when it starts again")
+    glows = sorted(t for t, m in markers if m.startswith("Glow "))
+    assert all(b - a >= 1 for a, b in zip(glows, glows[1:])), (name, "glows too close together for sensitive eyes", glows)
     CLIPS[name] = dict(loop=loop, priority=priority if priority is not None else (0 if loop else 2), joints=joints, markers=list(markers))
 
 
@@ -99,15 +101,15 @@ def crate_clips():
     clip("Crate_Open", {"CrateBody": body, "CrateLid": lid}, loop=False, markers=[(1.44, "Open")])
 
 
-def path_clips():
-    s = 12
-    clip("Path_Brook_Idle", {
-        "PathFish": turn(s, 360, steps=8, wobble=lambda k: (0.12 * math.sin(math.tau * 2 * k), 0, 0)),
-        "PathFishB": turn(s, -360, steps=8, wobble=lambda k: (0, 0, 0.12 * math.sin(math.tau * 2 * k))),
-        "PathPadA": sway(s, (0, 7, 0, 0.03, 0.01, 0), 2), "PathPadB": sway(s, (0, 6, 0, 0, 0.01, 0.03), 3, -1),
-    })
-    s = 16
-    clip("Path_Cogs_Idle", {"PathCogA": turn(s, 360, steps=16), "PathCogB": turn(s, -576, steps=16), "PathCogC": turn(s, -720, steps=16)})
+def beats(seconds, *keys):
+    """Keys of a joint that rests between them: (time, pose) or (time, pose, ease). It starts and ends as it stands."""
+    out = [(k + (SMOOTH,))[:3] for k in keys]
+    rest = (0, 0, 0)
+    if not out or out[0][0] > 0:
+        out.insert(0, (0, rest, SMOOTH))
+    if out[-1][0] < seconds:
+        out.append((seconds, rest, SMOOTH))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -150,9 +152,13 @@ def rgb(linear):
 
 def main():
     crate_clips()
-    path_clips()
-    for f in EXTRA:
-        f()
+    for path in sorted(glob.glob(os.path.join(HERE, "decor_*.py"))):
+        name = os.path.basename(path)[:-3]
+        if name != "decor_rig":
+            module = importlib.import_module(name)
+            assert not set(module.RIGS) & set(RIGS), name
+            module.clips()
+            RIGS.update(module.RIGS)
     models = read_packs()
     parents, L = {}, []
     w = L.append
@@ -164,9 +170,10 @@ def main():
     w("--   welds   { part, the joint it goes with }")
     w("--   plain   parts without a texture, by colour")
     w("--   step    the idle clip runs this much faster while somebody stands on it")
-    w("--   hides   parts a Hide marker in the clip takes away and a Show marker brings back")
+    w("--   awake   the clip that plays while somebody stands on it")
+    w("--   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)")
     w("export type Rig = {")
-    for f in ("height: number", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "hides: { string }?"):
+    for f in ("height: number", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?"):
         w("\t%s," % f)
     w("}")
     w("")
@@ -183,7 +190,11 @@ def main():
             w('\t\tidle = "%s",' % rig["idle"])
             if "step" in rig:
                 w("\t\tstep = %s," % num(rig["step"]))
+            if "awake" in rig:
+                assert rig["awake"] in CLIPS, rig["awake"]
+                w('\t\tawake = "%s",' % rig["awake"])
             if "hides" in rig:
+                assert all(h in parts for h in rig["hides"]), (item, rig["hides"])
                 w("\t\thides = { %s }," % ", ".join('"%s"' % h for h in rig["hides"]))
             w("\t\tjoints = {")
             for j, up in rig["joints"].items():
@@ -196,7 +207,8 @@ def main():
                 w("\t\twelds = { %s }," % ", ".join('{ "%s", "%s" }' % kv for kv in rig["welds"].items()))
         w("\t},")
     for item in RIGS:
-        assert item in models, item + " is not in assets/Decor"
+        if item not in models:
+            print("NOTE: %s is not in assets/Decor yet" % item)
     w("} :: { [string]: Rig }")
     open(RIGS_OUT, "w", newline="\n").write("\n".join(L) + "\n")
 
@@ -210,7 +222,9 @@ def main():
     w("\t},")
     w("\tclips = {")
     for name, c in CLIPS.items():
-        assert all(j in parents for j in c["joints"]), (name, sorted(c["joints"]))
+        if not all(j in parents for j in c["joints"]):
+            print("NOTE: %s left out, its model isn't in assets/Decor yet" % name)
+            continue
         times = sorted({round(k[0], 3) for keys in c["joints"].values() for k in keys} | {t for t, _ in c["markers"]})
         w("\t\t%s = {" % name)
         w("\t\t\tloop = %s," % str(c["loop"]).lower())
@@ -232,7 +246,6 @@ def main():
     return models
 
 
-EXTRA = []
-
 if __name__ == "__main__":
+    sys.modules["decor_rig"] = sys.modules["__main__"]             # so that the crates' files add to this one
     main()

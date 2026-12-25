@@ -6,7 +6,8 @@
 --   welds   { part, the joint it goes with }
 --   plain   parts without a texture, by colour
 --   step    the idle clip runs this much faster while somebody stands on it
---   hides   parts a Hide marker in the clip takes away and a Show marker brings back
+--   awake   the clip that plays while somebody stands on it
+--   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)
 export type Rig = {
 	height: number,
 	idle: string?,
@@ -14,6 +15,7 @@ export type Rig = {
 	welds: { { string } }?,
 	plain: { [string]: Color3 }?,
 	step: number?,
+	awake: string?,
 	hides: { string }?,
 }
 
@@ -69,6 +71,30 @@ return {
 	},
 	path_dirt = {
 		height = 0.4,
+	},
+	path_dragon = {
+		height = 0.395,
+		plain = { Ember = Color3.fromRGB(255, 112, 32) },
+		idle = "Path_Dragon_Idle",
+		awake = "Path_Dragon_Awake",
+		joints = {
+			{ "PathScale0A", "HumanoidRootPart", Vector3.new(0, 0.1, 3.995) },
+			{ "PathScale0B", "HumanoidRootPart", Vector3.new(0, 0.1, 3.995) },
+			{ "PathScale1A", "HumanoidRootPart", Vector3.new(0, 0.1, 2.995) },
+			{ "PathScale1B", "HumanoidRootPart", Vector3.new(0, 0.1, 2.995) },
+			{ "PathScale2A", "HumanoidRootPart", Vector3.new(0, 0.1, 1.995) },
+			{ "PathScale2B", "HumanoidRootPart", Vector3.new(0, 0.1, 1.995) },
+			{ "PathScale3A", "HumanoidRootPart", Vector3.new(0, 0.1, 0.995) },
+			{ "PathScale3B", "HumanoidRootPart", Vector3.new(0, 0.1, 0.995) },
+			{ "PathScale4A", "HumanoidRootPart", Vector3.new(0, 0.1, -0.005) },
+			{ "PathScale4B", "HumanoidRootPart", Vector3.new(0, 0.1, -0.005) },
+			{ "PathScale5A", "HumanoidRootPart", Vector3.new(0, 0.1, -1.005) },
+			{ "PathScale5B", "HumanoidRootPart", Vector3.new(0, 0.1, -1.005) },
+			{ "PathScale6A", "HumanoidRootPart", Vector3.new(0, 0.1, -2.005) },
+			{ "PathScale6B", "HumanoidRootPart", Vector3.new(0, 0.1, -2.005) },
+			{ "PathScale7A", "HumanoidRootPart", Vector3.new(0, 0.1, -3.005) },
+			{ "PathScale7B", "HumanoidRootPart", Vector3.new(0, 0.1, -3.005) },
+		},
 	},
 	path_log = {
 		height = 0.4,

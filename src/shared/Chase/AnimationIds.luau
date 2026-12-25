@@ -48,6 +48,8 @@ return {
 	Crate_Open = 0,
 	Path_Brook_Idle = 0,
 	Path_Cogs_Idle = 0,
+	Path_Dragon_Idle = 0,
+	Path_Dragon_Awake = 0,
 	Bull_Idle = 101819473225088,
 	Bull_Eyes = 134088843625778,
 	Bull_Ride = 81964786338652,

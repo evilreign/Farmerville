@@ -2,14 +2,19 @@
 -- Plays the clips of the decorations that move (Shared/Models/DecorRig.luau), as ordinary
 -- AnimationTracks on this player's screen.
 --   DecorClips.start()               the placed ones near you, slowing to a stop far away
---   DecorClips.play(model, clip?)    a model's idle clip or another one; nil if it can't play
+--   DecorClips.play(model, clip?, fade?)    a model's idle clip or another one; nil if it can't play
 --
--- A decoration can answer whoever stands on it (rig.step: the clip runs faster), and a clip's
--- markers do what a clip can't: Hide and Show for parts that come and go, and Burst, which lets
--- the particles called Burst out once.
+-- A decoration can answer whoever stands on it: with rig.step its clip runs faster, with rig.awake
+-- another clip takes over and the lights and particles called Awake come on.
+--
+-- Markers in a clip do what a clip can't:
+--   Show <part>, Hide <part>   a part comes or goes (rig.hides: gone until its first Show)
+--   Glow <part>                a hidden part shines up softly and fades, with the lights of that name
+--   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local DecorRigs = require(Shared.Config.DecorRigs)
@@ -21,33 +26,90 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
-local BURST = 14 -- particles
+-- How a Glow comes and goes. Gentle on purpose, for players who are sensitive to flashes: keep
+-- the Glow markers of a clip at least a second apart.
+local GLOW_IN, GLOW_HOLD, GLOW_OUT = 0.18, 0.12, 0.9
 
 local animations: { [string]: Animation } = {}
 local rng = Random.new()
 
-local function show(model: Model, rig: any, on: boolean)
-	for _, name in rig.hides or {} do
+local function rigOf(model: Model): any
+	return DecorRigs[model:GetAttribute("Rig") :: any]
+end
+
+local function spots(model: Model, name: string): { Instance }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Attachment") and d.Name == name then
+			for _, inst in d:GetChildren() do
+				table.insert(out, inst)
+			end
+		end
+	end
+	return out
+end
+
+local function fade(inst: Instance, seconds: number, goal: { [string]: any })
+	TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine), goal):Play()
+end
+
+local function glow(model: Model, name: string)
+	local part = model:FindFirstChild(name)
+	local lights = {}
+	for _, inst in spots(model, name) do
+		if inst:IsA("Light") then
+			local full = inst:GetAttribute("Full") or inst.Brightness
+			inst:SetAttribute("Full", full)
+			inst.Brightness = 0
+			fade(inst, GLOW_IN, { Brightness = full })
+			table.insert(lights, inst)
+		end
+	end
+	if part then
+		fade(part, GLOW_IN, { Transparency = 0 })
+	end
+	task.delay(GLOW_IN + GLOW_HOLD, function()
+		if part and part.Parent then
+			fade(part, GLOW_OUT, { Transparency = 1 })
+		end
+		for _, light in lights do
+			fade(light, GLOW_OUT, { Brightness = 0 })
+		end
+	end)
+end
+
+local function marker(model: Model, what: string, name: string)
+	if what == "Glow" then
+		glow(model, name)
+	elseif what == "Burst" then
+		for _, inst in spots(model, name) do
+			if inst:IsA("ParticleEmitter") then
+				inst:Emit(inst:GetAttribute("EmitCount") or 12)
+			end
+		end
+	else
 		local part = model:FindFirstChild(name)
 		if part and part:IsA("BasePart") then
-			part.Transparency = if on then 0 else 1
+			part.Transparency = if what == "Show" then 0 else 1
 		end
 	end
 end
 
-local function burst(model: Model)
-	for _, d in model:GetDescendants() do
-		if d:IsA("Attachment") and d.Name == "Burst" then
-			for _, e in d:GetChildren() do
-				if e:IsA("ParticleEmitter") then
-					e:Emit(BURST)
-				end
+-- Parts that wait for their marker, and the lights that glow with them.
+local function hide(model: Model)
+	local rig = rigOf(model)
+	for _, name in if rig and rig.hides then rig.hides else {} do
+		marker(model, "Hide", name)
+		for _, inst in spots(model, name) do
+			if inst:IsA("Light") then
+				inst:SetAttribute("Full", inst:GetAttribute("Full") or inst.Brightness)
+				inst.Brightness = 0
 			end
 		end
 	end
 end
 
-function DecorClips.play(model: Model, clip: string?): AnimationTrack?
+function DecorClips.play(model: Model, clip: string?, fadeTime: number?): AnimationTrack?
 	local name = clip or model:GetAttribute("Idle")
 	local animator = model:FindFirstChildWhichIsA("Animator", true)
 	if type(name) ~= "string" or not animator then
@@ -67,27 +129,27 @@ function DecorClips.play(model: Model, clip: string?): AnimationTrack?
 		return nil
 	end
 	track.Looped, track.Priority = info.loop, info.priority
-	local rig = DecorRigs[model:GetAttribute("Rig") :: any]
-	if rig and rig.hides then
-		show(model, rig, false)
-		track:GetMarkerReachedSignal("Show"):Connect(function()
-			show(model, rig, true)
-		end)
-		track:GetMarkerReachedSignal("Hide"):Connect(function()
-			show(model, rig, false)
-		end)
+	if name == model:GetAttribute("Idle") then
+		hide(model)
 	end
-	track:GetMarkerReachedSignal("Burst"):Connect(function()
-		burst(model)
-	end)
-	track:Play(0)
+	for _, full in ClipBuilder.markers(name) do
+		local what, whom = string.match(full, "^(%u%l+) (.+)$")
+		if what then
+			track:GetMarkerReachedSignal(full):Connect(function()
+				if model.Parent then
+					marker(model, what, whom :: string)
+				end
+			end)
+		end
+	end
+	track:Play(fadeTime or 0)
 	return track
 end
 
 -------------------------------------------------------------------------------
 -- In the world
 -------------------------------------------------------------------------------
-type Entry = { track: AnimationTrack?, speed: number }
+type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack? }
 local entries: { [Model]: Entry } = {}
 local started = false
 
@@ -118,24 +180,44 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 		if distance < NEAR then
 			track = DecorClips.play(model)
 			entry.track = track
-			if track and track.Length > 0 and not (DecorRigs[model:GetAttribute("Rig") :: any] or {} :: any).hides then
+			if track and track.Length > 0 and not (rigOf(model) or {}).hides then
 				track.TimePosition = rng:NextNumber() * track.Length -- not all in step
 			end
 		end
 		return
 	end
 	if distance > FAR then
-		track:Stop(0)
-		track:Destroy()
-		entry.track, entry.speed = nil, 1
+		for _, t in { track, entry.awake } :: { AnimationTrack } do
+			t:Stop(0)
+			t:Destroy()
+		end
+		entry.track, entry.awake, entry.speed = nil, nil, 1
 		return
 	end
-	local rig = DecorRigs[model:GetAttribute("Rig") :: any]
-	if rig and rig.step then
-		local want = if steppedOn(model) then rig.step else 1
-		if math.abs(want - entry.speed) > 0.01 then
-			entry.speed += (want - entry.speed) * 0.35
-			track:AdjustSpeed(entry.speed)
+	local rig = rigOf(model)
+	if rig and (rig.step or rig.awake) then
+		local on = steppedOn(model)
+		if rig.step then
+			local want = if on then rig.step else 1
+			if math.abs(want - entry.speed) > 0.01 then
+				entry.speed += (want - entry.speed) * 0.35
+				track:AdjustSpeed(entry.speed)
+			end
+		end
+		if rig.awake and on ~= (entry.awake ~= nil) then
+			if on then
+				entry.awake = DecorClips.play(model, rig.awake, 0.25)
+			elseif entry.awake then
+				local old = entry.awake
+				old:Stop(0.6)
+				task.delay(0.7, function()
+					old:Destroy()
+				end)
+				entry.awake = nil
+			end
+			for _, inst in spots(model, "Awake") do
+				(inst :: any).Enabled = on
+			end
 		end
 	end
 end
@@ -147,7 +229,7 @@ function DecorClips.start()
 	started = true
 	local function add(inst: Instance)
 		if inst:IsA("Model") and inst:IsDescendantOf(workspace) then
-			entries[inst] = { track = nil, speed = 1 }
+			entries[inst] = { track = nil, speed = 1, awake = nil }
 		end
 	end
 	CollectionService:GetInstanceAddedSignal(DecorRig.TAG):Connect(add)

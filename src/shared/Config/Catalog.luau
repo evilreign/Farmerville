@@ -126,6 +126,7 @@ local landscaping = {
 	{ "path_mosaic", "Sunflower Mosaic", "Paths", "Rare", 320, Vector3.new(8, 0.4, 8), 4, "A sunflower laid in little painted tiles." },
 	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), 4, "Stepping stones over a brook where koi swim." },
 	{ "path_cogs", "Golden Clockwork Path", "Paths", "Legendary", 5000, Vector3.new(8, 0.4, 8), 4, "Golden bricks round turning cogs that race when you step on them." },
+	{ "path_dragon", "Dragon Scale Path", "Paths", "Mythic", 15000, Vector3.new(8, 0.4, 8), 4, "Dragon scales over glowing embers. They rise and flare under your feet." },
 	-- Garden Crate
 	{ "land_hedge", "Boxwood Hedge", "Garden", "Common", 120, Vector3.new(8, 4, 3), 6, "A neatly clipped low hedge." },
 	{ "land_stone_wall", "Dry Stone Wall", "Garden", "Common", 260, Vector3.new(8, 4, 2.5), 4, "Stacked fieldstone, decorative only." },
@@ -159,7 +160,7 @@ end
 -- Decorations, grouped into crate themes.
 ---------------------------------------------------------------------------
 -- Too grand for their own theme's crate, whose one 1% find is its animated rare.
-local GRAND_ONLY = { deco_grand_oak = true, deco_aurora_beacon = true }
+local GRAND_ONLY = { deco_grand_oak = true, deco_aurora_beacon = true, deco_moonwell = true }
 
 Catalog.DECORATION_THEMES = { "Garden", "Rustic", "Lighting", "Water", "Leisure", "Whimsy" }
 
@@ -174,6 +175,7 @@ local decorations = {
 	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13, 10), "Glass panes, white iron and potted plants." },
 	{ "deco_golden_maple", "Golden Maple", "Garden", "Legendary", 32000, Vector3.new(18, 22, 18), "A painted autumn tree in warm gold and amber." },
 	{ "deco_grand_oak", "Grand Old Oak", "Garden", "Mythic", 120000, Vector3.new(24, 30, 24), "A huge storybook oak that crowns any farm." },
+	{ "deco_spirit_tree", "Spirit Tree", "Garden", "Mythic", 130000, Vector3.new(16, 20, 16), "A sleeping face in glowing bark. Now and then it wakes, and its little spirits dance." },
 	-- Rustic
 	{ "deco_hay_bale", "Hay Bale Stack", "Rustic", "Common", 180, Vector3.new(6, 4, 4), "Golden bales tied with twine." },
 	{ "deco_barrel", "Oak Barrel", "Rustic", "Common", 220, Vector3.new(3, 4, 3), "An iron-banded cask." },
@@ -194,15 +196,18 @@ local decorations = {
 	{ "deco_lantern_arch", "Paper Lantern Arch", "Lighting", "Epic", 8500, Vector3.new(12, 12, 4), "Glowing paper lanterns on a timber arch." },
 	{ "deco_crystal_lamp", "Crystal Lamp", "Lighting", "Legendary", 28000, Vector3.new(4, 12, 4), "A floating crystal casting soft light." },
 	{ "deco_aurora_beacon", "Aurora Beacon", "Lighting", "Mythic", 110000, Vector3.new(8, 22, 8), "A spire that paints the sky with colour." },
+	{ "deco_storm_cage", "Caged Lightning Storm", "Lighting", "Mythic", 125000, Vector3.new(8, 14, 8), "A real thunderstorm behind bars. Sometimes it gathers itself for one big bolt." },
 	-- Water
 	{ "deco_birdbath", "Stone Birdbath", "Water", "Common", 300, Vector3.new(3, 4, 3), "A carved bowl on a fluted column." },
 	{ "deco_hand_pump", "Hand Water Pump", "Water", "Common", 350, Vector3.new(3, 5, 4), "A cast iron pump over a tub." },
 	{ "deco_wishing_well", "Wishing Well", "Water", "Uncommon", 1100, Vector3.new(7, 11, 7), "Stone well with a shingled roof and bucket." },
 	{ "deco_rain_chain", "Rain Chain Basin", "Water", "Uncommon", 800, Vector3.new(3, 9, 3), "Copper cups chiming into a basin." },
+	{ "deco_frog_pond", "Frog Pond", "Water", "Rare", 3800, Vector3.new(12, 3, 10), "Frogs on lily pads that croak, hop and dive." },
 	{ "deco_koi_pond", "Koi Pond", "Water", "Rare", 4000, Vector3.new(14, 2, 10), "Stone-edged pond with lilies and koi." },
 	{ "deco_tiered_fountain", "Tiered Fountain", "Water", "Epic", 12000, Vector3.new(10, 10, 10), "Three marble tiers of falling water." },
 	{ "deco_waterfall", "Rock Waterfall", "Water", "Legendary", 38000, Vector3.new(14, 14, 12), "A mossy rock cascade into a pool." },
 	{ "deco_moonwell", "Moonlit Spring", "Water", "Mythic", 130000, Vector3.new(12, 8, 12), "A silver pool that glows under any sky." },
+	{ "deco_rainbow_koi", "Rainbow Koi Pond", "Water", "Mythic", 135000, Vector3.new(16, 6, 16), "Shimmering koi in every color. Now and then they all leap at once in a rainbow." },
 	-- Leisure
 	{ "deco_bench", "Park Bench", "Leisure", "Common", 250, Vector3.new(6, 4, 3), "Slatted oak bench with iron arms." },
 	{ "deco_picnic_table", "Picnic Table", "Leisure", "Common", 400, Vector3.new(7, 3, 6), "A sturdy table with gingham cloth." },

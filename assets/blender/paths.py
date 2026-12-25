@@ -1,40 +1,20 @@
-"""Diana's Path Crate: the eleven paths that come out of it and the crate itself, as one pack to import.
+"""Diana's Path Crate: the twelve paths that come out of it and the crate itself, as one pack to import.
 
     python assets/blender/paths.py                 # bake, export, check, previews
-    python assets/blender/paths.py --draft         # small quick bakes into /tmp/paths_draft
+    python assets/blender/paths.py --draft         # small quick bakes into /tmp/decor_draft
 Options: --no-export (only the previews, from the last export)  --no-preview
 
-Writes assets/Decor/FarmPack_Paths.glb and two textures (assets/textures/paths_still.png, paths_moving.png). Pack rules
-are those of world1_packs.py: meshes named <Model>__<Part>, models in a row along +X in alphabetical order, fronts
-facing -Y, 1 m = 1 stud. A model is called Item_<catalog id>, and is exactly as big as `size` in Config/Catalog.luau.
-
-Parts that move are called after their joint. JOINTS says where each one turns; src/shared/Config/DecorRigs.luau has the
-same numbers (there z = -y) and assets/animation/paths_rig.py makes the clips. NEON parts and Water get no texture: the
-game gives them their material and colour.
+Writes assets/Decor/FarmPack_Paths.glb and two textures (assets/textures/paths_still.png, paths_moving.png). How packs work
+is in decor_pack.py.
 """
-import json
 import math
-import os
 import random
-import sys
 
-import bpy
+import bpy  # noqa: F401  (bpy first, or mathutils isn't found)
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import buildings as B  # noqa: E402
-import small_assets as SA  # noqa: E402
-
-DRAFT = "--draft" in sys.argv
-OUT_DIR = "/tmp/paths_draft" if DRAFT else os.path.join(SA.ROOT, "Decor")
-OUT = os.path.join(OUT_DIR, "FarmPack_Paths.glb")
-PREV = OUT_DIR if DRAFT else SA.PREV
-SIZE = 1024 if DRAFT else 2048
-GAP = 4.0
-TAU = math.tau
-srgb = SA.srgb
-HALF = 4.0
+import decor_pack as D
+from decor_pack import B, TAU, area, bed, blades, cells, centre, circle, clip, clip_rect, inset, pebble, rect, rounded, sector, sheet, slab, tidy
 
 # Cogs of the clockwork path: teeth, centre, and the angle of one tooth. A drives B and C.
 MODULE = 0.19
@@ -47,259 +27,13 @@ for _n, _t, _a in (("PathCogB", 10, AB), ("PathCogC", 8, AC)):
 
 PADS = {"PathPadA": (1.75, 1.7), "PathPadB": (-1.9, -1.55)}
 HINGE = (0.0, 1.9, 3.3)
+ROWS, ROW = 8, 1.0                          # of dragon scales
 
 JOINTS = {n: (c[0], c[1], 0.0) for n, (_, c, _) in COGS.items()}
 JOINTS.update({n: (x, y, 0.27) for n, (x, y) in PADS.items()})
 JOINTS.update({"PathFish": (0, 0, 0), "PathFishB": (0, 0, 0), "CrateBody": (0, 0, 0), "CrateLid": HINGE})
-NEON = {"CrateGlow": (255, 214, 130), "Water": (96, 190, 204)}
-
-
-# ---------------------------------------------------------------------------
-# Paints
-# ---------------------------------------------------------------------------
-
-def sol(c0, c1, scale=0.7):
-    return ("solid", dict(c0=c0, c1=c1, scale=scale))
-
-
-def k_bits(N, colors, piece, gap=0.5):
-    """Loose pieces lying flat (gravel, bark): one colour each, dark in the gaps."""
-    f1 = N.voronoi(N.obj, 1 / piece, "F1", 0.95)
-    edge = N.voronoi(N.obj, 1 / piece, "DISTANCE_TO_EDGE", 0.95)
-    r = N.red(f1.outputs["Color"])
-    col = srgb(colors[0])
-    for i, c in enumerate(colors[1:]):
-        at = (i + 1) / len(colors)
-        col = N.mix(N.maprange(r, at - 0.02, at + 0.02), col, srgb(c))
-    col = N.mix(N.maprange(f1.outputs["Distance"], 0.45, 0.05, 0.0, 0.3), col, N.lighten(col, 0.5))
-    big = N.vnoise(N.obj, 0.45, 2.0)
-    col = N.mix(N.maprange(big, 0.42, 0.62, 0.0, 0.22), col, N.mul(col, 0.8))
-    return N.mix(N.maprange(edge.outputs["Distance"], 0.1, 0.0, 0.0, gap), col, N.mul(srgb(colors[0]), 0.62))
-
-
-def k_earth(N, c0, c1, dry):
-    """Trodden soil: soft patches, paler where feet have dried it out in the middle."""
-    n = N.vnoise(N.obj, 0.7, 4.0, 0.6)
-    col = N.mix(N.centred(n, 2.0), srgb(c0), srgb(c1))
-    mid = N.maprange(N.math("ABSOLUTE", N.x), 2.6, 0.4, 0.0, 0.6)
-    col = N.mix(N.math("MULTIPLY", mid, N.maprange(N.vnoise(N.obj, 1.3, 3.0), 0.35, 0.65)), col, srgb(dry))
-    f = N.voronoi(N.obj, 3.2, "F1", 1.0)
-    return N.mix(N.maprange(f.outputs["Distance"], 0.16, 0.08, 0.0, 0.45), col, N.lighten(col, 0.4))
-
-
-B.KINDS.update(bits=k_bits, earth=k_earth)
-B.PAINTS.update({
-    "earth": ("earth", dict(c0=(150, 104, 68), c1=(190, 142, 96), dry=(216, 178, 130))),
-    "gravel": ("bits", dict(colors=((158, 148, 146), (186, 176, 168), (208, 198, 184), (226, 218, 206)), piece=0.24)),
-    "bark": ("bits", dict(colors=((112, 74, 52), (138, 94, 64), (164, 116, 78), (124, 82, 56)), piece=0.3)),
-    "sandbed": ("bits", dict(colors=((206, 182, 138), (222, 200, 156), (234, 214, 174)), piece=0.2, gap=0.25)),
-    "joint_sand": sol((186, 160, 122), (214, 190, 150), 1.4), "joint_dark": sol((112, 84, 70), (142, 108, 88), 1.4),
-    "turf": sol((92, 150, 62), (132, 188, 80), 1.0), "turf_l": sol((128, 186, 76), (170, 216, 98), 1.0),
-    "moss": sol((98, 150, 62), (142, 190, 84), 1.4),
-    "cob_a": sol((150, 146, 166), (182, 178, 194)), "cob_b": sol((168, 158, 160), (202, 194, 190)),
-    "cob_c": sol((134, 132, 154), (166, 164, 184)), "cob_d": sol((186, 172, 158), (216, 204, 188)),
-    "peb_a": sol((170, 162, 160), (208, 200, 194)), "peb_b": sol((200, 190, 176), (236, 228, 214)),
-    "slab_a": sol((124, 136, 156), (160, 172, 188)), "slab_b": sol((140, 146, 160), (180, 184, 194)),
-    "slab_c": sol((110, 124, 146), (146, 160, 178)),
-    "brick_a": sol((184, 88, 64), (212, 118, 86)), "brick_b": sol((200, 106, 74), (228, 138, 100)),
-    "brick_c": sol((166, 74, 58), (194, 100, 76)), "brick_d": sol((214, 130, 92), (236, 160, 118)),
-    "edge_wood": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="y", gap=(90, 62, 44), grain=1.1)),
-    "edge_wood_x": ("planks", dict(c0=(134, 94, 62), c1=(172, 126, 84), w=7.0, mode="x", gap=(90, 62, 44), grain=1.1)),
-    "board_a": ("planks", dict(c0=(176, 130, 86), c1=(206, 160, 110), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
-    "board_b": ("planks", dict(c0=(156, 114, 78), c1=(186, 142, 100), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
-    "board_c": ("planks", dict(c0=(192, 148, 102), c1=(222, 180, 130), w=9.0, mode="y", gap=(100, 70, 48), grain=1.2)),
-    "log_bark": sol((100, 70, 50), (138, 98, 68), 1.6), "log_l": sol((222, 180, 122), (244, 210, 154), 1.2),
-    "log_m": sol((198, 150, 96), (222, 176, 118), 1.2), "log_d": sol((168, 118, 74), (194, 144, 92), 1.2),
-    "tess_gold": sol((248, 184, 44), (255, 214, 92), 1.6), "tess_amber": sol((234, 140, 40), (250, 172, 66), 1.6),
-    "tess_seed": sol((96, 58, 42), (134, 84, 58), 1.6), "tess_seed_l": sol((150, 96, 58), (184, 124, 76), 1.6),
-    "tess_blue": sol((70, 132, 178), (112, 172, 208), 1.6), "tess_sky": sol((140, 194, 216), (182, 222, 234), 1.6),
-    "tess_cream": sol((236, 224, 196), (254, 248, 230), 1.6), "tess_leaf": sol((92, 150, 78), (130, 184, 100), 1.6),
-    "grout": sol((206, 194, 172), (226, 216, 196), 1.0),
-    "wet_a": sol((132, 136, 160), (170, 174, 192)), "wet_b": sol((152, 148, 164), (190, 186, 198)),
-    "pad": sol((82, 156, 74), (128, 194, 92), 1.2), "pad_rim": sol((58, 122, 62), (86, 152, 74), 1.2),
-    "lily": sol((250, 180, 206), (255, 226, 236), 1.6), "lily_heart": sol((250, 200, 70), (255, 224, 120)),
-    "koi_o": sol((244, 110, 36), (255, 146, 60), 1.4), "koi_w": sol((250, 240, 226), (255, 252, 246), 1.4),
-    "gold_a": sol((226, 162, 48), (252, 206, 96)), "gold_b": sol((240, 184, 66), (255, 226, 130)),
-    "gold_c": sol((206, 138, 38), (236, 178, 72)), "brass_l": sol((238, 190, 92), (255, 228, 150), 0.9),
-    "brass_m": sol((204, 146, 62), (238, 188, 100), 0.9), "copper": sol((206, 112, 70), (236, 152, 104), 0.9),
-    "clock_bed": sol((66, 52, 62), (94, 74, 80), 1.0), "gem_red": sol((214, 48, 66), (246, 96, 100), 0.6),
-    "crate_w": ("planks", dict(c0=(172, 122, 76), c1=(206, 154, 102), w=9.0, mode="h", gap=(100, 70, 48), grain=1.1)),
-    "crate_v": ("planks", dict(c0=(132, 88, 56), c1=(166, 116, 74), w=9.0, mode="v", gap=(90, 62, 44), grain=1.0)),
-    "crate_t": ("planks", dict(c0=(132, 88, 56), c1=(166, 116, 74), w=9.0, mode="y", gap=(90, 62, 44), grain=1.0)),
-    "crate_in": sol((84, 58, 42), (112, 78, 56)), "crate_iron": sol((74, 76, 92), (112, 116, 134), 0.8),
-    "sign_sky": sol((150, 204, 226), (198, 232, 242), 0.9), "sign_hill": sol((104, 168, 74), (148, 202, 92), 0.9),
-    "sign_hill2": sol((82, 142, 66), (116, 176, 82), 0.9), "sign_path": sol((226, 194, 140), (246, 222, 174), 0.9),
-    "sign_sun": sol((250, 196, 66), (255, 224, 116), 0.9),
-})
-FLAT = dict(ao_dist=0.35, ao_amt=0.55, edge_amt=0.28, top=0.06, edge_r=0.05)
-for _k in list(B.PAINTS):
-    if _k.split("_")[0] in ("cob", "slab", "brick", "tess", "wet", "gold", "log", "peb"):
-        B.FINISH[_k] = FLAT
-for _k in ("gravel", "bark", "sandbed", "earth", "joint_sand", "joint_dark", "turf", "grout", "clock_bed"):
-    B.FINISH[_k] = dict(ao_dist=0.3, ao_amt=0.6, edge_amt=0.0, top=0.0)
-
-
-# ---------------------------------------------------------------------------
-# Shapes
-# ---------------------------------------------------------------------------
-
-def clip(poly, a, b, c):
-    """The part of a polygon where a x + b y <= c."""
-    out = []
-    for i, p in enumerate(poly):
-        q = poly[(i + 1) % len(poly)]
-        dp, dq = a * p[0] + b * p[1] - c, a * q[0] + b * q[1] - c
-        if dp <= 0:
-            out.append(p)
-        if (dp < 0 < dq) or (dq < 0 < dp):
-            t = dp / (dp - dq)
-            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
-    return out
-
-
-def rect(x0, y0, x1, y1):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
-
-def clip_rect(poly, x0, y0, x1, y1):
-    for a, b, c in ((-1, 0, -x0), (1, 0, x1), (0, -1, -y0), (0, 1, y1)):
-        poly = clip(poly, a, b, c)
-        if len(poly) < 3:
-            return []
-    return poly
-
-
-def area(poly):
-    return 0.5 * sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))
-
-
-def centre(poly):
-    return sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
-
-
-def tidy(poly, d=0.03):
-    """No two corners on top of each other."""
-    out = [p for i, p in enumerate(poly) if math.dist(p, poly[i - 1]) > d]
-    return out if len(out) >= 3 else []
-
-
-def inset(poly, d):
-    """A convex polygon, every side moved in by d."""
-    if area(poly) < 0:
-        poly = poly[::-1]
-    out = poly
-    n = len(poly)
-    for i in range(n):
-        p, q = poly[i], poly[(i + 1) % n]
-        dx, dy = q[0] - p[0], q[1] - p[1]
-        L = math.hypot(dx, dy)
-        if L < 1e-6:
-            continue
-        a, b = dy / L, -dx / L
-        out = clip(out, a, b, a * p[0] + b * p[1] - d)
-        if len(out) < 3:
-            return []
-    return out
-
-
-def rounded(poly, r=0.25):
-    """Corners cut off, twice, so they read as worn."""
-    for amt in (r, 0.25):
-        out = []
-        for i, p in enumerate(poly):
-            a, b = poly[i - 1], poly[(i + 1) % len(poly)]
-            out += [(p[0] + (a[0] - p[0]) * amt, p[1] + (a[1] - p[1]) * amt), (p[0] + (b[0] - p[0]) * amt, p[1] + (b[1] - p[1]) * amt)]
-        poly = tidy(out)
-        if len(poly) < 3:
-            return []
-    return poly
-
-
-def cells(rng, box, n, relax=3, seeds=None):
-    """Voronoi cells of n points spread over a rectangle."""
-    x0, y0, x1, y1 = box
-    pts = seeds or [(rng.uniform(x0, x1), rng.uniform(y0, y1)) for _ in range(n)]
-    for step in range(relax + 1):
-        out = []
-        for i, p in enumerate(pts):
-            poly = rect(*box)
-            for j, q in enumerate(pts):
-                if i != j:
-                    a, b = q[0] - p[0], q[1] - p[1]
-                    poly = clip(poly, a, b, (q[0] ** 2 + q[1] ** 2 - p[0] ** 2 - p[1] ** 2) / 2)
-                    if len(poly) < 3:
-                        break
-            if len(poly) >= 3:
-                out.append(poly)
-        if step < relax:
-            pts = [centre(p) for p in out]
-    return out
-
-
-def slab(k, poly, z0, z1, key, bevel=0.06, dome=0.0):
-    """A stone standing on z0: straight sides, a soft top edge and, with dome, a raised middle."""
-    if len(poly) < 3:
-        return
-    if area(poly) < 0:
-        poly = poly[::-1]
-    c = centre(poly)
-    size = min(math.dist(p, c) for p in poly)
-    f = 1 - min(bevel / max(size, 1e-3), 0.45)
-    top = [(c[0] + (x - c[0]) * f, c[1] + (y - c[1]) * f) for x, y in poly]
-    rings = [[(x, y, z0) for x, y in poly], [(x, y, z1 - bevel - dome) for x, y in poly], [(x, y, z1 - dome) for x, y in top]]
-    v = k.loft(rings, key, caps=False)
-    n = len(poly)
-    idx = k.mi(key)
-    if dome:
-        m = k.bm.verts.new((c[0], c[1], z1))
-        for i in range(n):
-            k.bm.faces.new((v[2 * n + i], v[2 * n + (i + 1) % n], m)).material_index = idx
-    else:
-        k.bm.faces.new(v[2 * n:]).material_index = idx
-
-
-def sheet(k, poly, z, key):
-    """One flat face looking up."""
-    if area(poly) < 0:
-        poly = poly[::-1]
-    k.bm.faces.new([k.bm.verts.new((x, y, z)) for x, y in poly]).material_index = k.mi(key)
-
-
-def bed(k, key, h, half=HALF, half_y=None):
-    k.box((2 * half, 2 * (half_y or half), h), (0, 0, h / 2), key, 0.02)
-
-
-def blades(k, rng, x, y, z, key="turf_l", n=5, h=0.2, top=0.4):
-    """A tuft of short grass."""
-    for i in range(n):
-        a = TAU * i / n + rng.uniform(-0.4, 0.4)
-        L = min(h * rng.uniform(0.7, 1.15), top - z)
-        r = rng.uniform(0.03, 0.09)
-        bx, by = x + r * math.cos(a), y + r * math.sin(a)
-        w = 0.04
-        tip = (bx + math.cos(a) * L * 0.5, by + math.sin(a) * L * 0.5, z + L)
-        s, c = math.sin(a) * w, math.cos(a) * w
-        v = [k.bm.verts.new(p) for p in ((bx - s, by + c, z), (bx + s, by - c, z), (bx + c * 0.9, by + s * 0.9, z), tip)]
-        for f in ((0, 1, 3), (1, 2, 3), (2, 0, 3)):
-            k.bm.faces.new([v[q] for q in f]).material_index = k.mi(key)
-
-
-def pebble(k, rng, x, y, z, r, key):
-    n = 6
-    rot = rng.uniform(0, TAU)
-    poly = [(x + r * rng.uniform(0.8, 1.1) * math.cos(rot + TAU * i / n), y + r * 0.8 * rng.uniform(0.8, 1.1) * math.sin(rot + TAU * i / n)) for i in range(n)]
-    slab(k, poly, z, z + r * 0.62, key, r * 0.28, r * 0.12)
-
-
-def sector(r0, r1, a0, a1, n=4):
-    """Part of a ring, as a polygon. Slightly hollow inside, which slab copes with."""
-    out = [(r1 * math.cos(a0 + (a1 - a0) * i / n), r1 * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
-    m = n if r0 > 0.6 * r1 else max(n // 2, 1)
-    return out + [(r0 * math.cos(a1 - (a1 - a0) * i / m), r0 * math.sin(a1 - (a1 - a0) * i / m)) for i in range(m + 1)]
-
-
-def circle(x, y, r, n=20, rot=0.0):
-    return [(x + r * math.cos(rot + TAU * i / n), y + r * math.sin(rot + TAU * i / n)) for i in range(n)]
+JOINTS.update({"PathScale%d%s" % (r, q): (0, 4.0 - r * ROW, 0.1) for r in range(ROWS) for q in "AB"})
+PLAIN = {"Ember": (255, 112, 32), "CrateGlow": (255, 214, 130), "Water": (96, 190, 204)}
 
 
 # ---------------------------------------------------------------------------
@@ -622,68 +356,47 @@ def path_cogs(s, rng):
     cog(s("PathCogC"), "PathCogC", "copper", "brass_l", 0.13, 0.27, 4)
 
 
-def crate_path(s, rng):
-    """The crate: planks and iron, a winding path on its sign and a cobbled lid."""
-    k = s("CrateBody")
-    H = 3.3
-    k.box((3.5, 3.5, 0.2), (0, 0, 0.2), "crate_in", 0.0)
-    for i in range(4):
-        M = Matrix.Rotation(i * math.pi / 2, 4, "Z")
-        for j in range(4):
-            h = (H - 0.1) / 4
-            k.box((3.5, 0.18, h - 0.04), (0, -1.76 + rng.uniform(-0.015, 0.015), 0.1 + h * (j + 0.5)), "crate_w", 0.04, M=M)
-        k.box((3.4, 0.02, H - 0.3), (0, -1.64, H / 2), "crate_in", 0.0, M=M)
-        k.box((0.46, 0.46, H), (-1.74, -1.74, H / 2), "crate_v", 0.07, M=M)
-        for z in (0.24, H - 0.2):
-            k.box((3.1, 0.2, 0.36), (0, -1.86, z), "crate_t" if i % 2 == 0 else "crate_v", 0.05, M=M)
-        for z in (0.17, H - 0.34):                                # iron corners with rivets
-            k.box((0.62, 0.62, 0.32), (-1.7, -1.7, z), "crate_iron", 0.05, M=M)
-            for q in (0, 1):
-                k.lathe([(0.06, 0.0), (0.04, 0.035), (0.0, 0.04)], 6, "brass_l", caps=False,
-                        M=M @ (Matrix.Translation((-1.72, -2.005, z)) @ Matrix.Rotation(math.pi / 2, 4, "X") if q == 0
-                               else Matrix.Translation((-2.005, -1.72, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Y")))
-    for q in (-1, 1):                                             # rope handles
-        k.tube([(q * 1.86, -0.62, 2.1), (q * 1.985, -0.5, 1.78), (q * 1.99, 0, 1.62), (q * 1.985, 0.5, 1.78), (q * 1.86, 0.62, 2.1)], 0.075, "rope", sides=7)
-        for y in (-0.62, 0.62):
-            k.box((0.12, 0.34, 0.34), (q * 1.89, y, 2.12), "crate_iron", 0.04)
-    # the sign on the front: sky, sun, two hills and the path winding over them
-    F = Matrix.Translation((0, -1.85, 1.66)) @ Matrix.Rotation(math.pi / 2, 4, "X")      # x right, y up, z out
-    def plate(poly, z, key, d=0.03):
-        slab(kf, poly, z - d, z, key, 0.012)
-    kf = B.Kit("sign")
-    R = 0.98
-    disc = circle(0, 0, R, 32)
-    kf.lathe([(R - 0.02, 0.0), (R + 0.16, 0.0), (R + 0.16, 0.08), (R + 0.1, 0.13), (R - 0.02, 0.13)], 32, "brass_l", closed=True)
+def path_dragon(s, rng):
+    """Dragon scales like tiles over glowing embers. Every row lifts in two halves, PathScale<row>A and B, about its back edge."""
+    k = s("Body")
+    bed(k, "scale_bed", 0.06, 3.99)
+    sheet(s("Ember"), rect(-3.95, -3.95, 3.95, 3.95), 0.075, "Ember")
+    W = 8 / 7
+    for r in range(ROWS):
+        y0 = 4.0 - r * ROW
+        length = 1.6 if r < ROWS - 1 else ROW - 0.02
+        for c in range(8 if r % 2 else 7):
+            x0 = -4 + W * (c + (0.0 if r % 2 else 0.5))
+            w = W * 0.49
+            shape = [(-w * 0.62, 0.0), (w * 0.62, 0.0), (w, -0.32), (w * 0.98, -0.8), (w * 0.62, -1.2), (0.0, -1.6), (-w * 0.62, -1.2), (-w * 0.98, -0.8), (-w, -0.32)]
+            shape = clip_rect([(x0 + x, y0 + y) for x, y in shape[::-1]], -3.99, y0 - length, 3.99, y0)
+            shape = tidy(shape)
+            q = s("PathScale%d%s" % (r, "AB"[c % 2]))
+            tone = rng.choice(("scale_a", "scale_a", "scale_b", "scale_c"))
+            low = lambda y: 0.085 + 0.125 * min((y0 - y) / 1.3, 1.0) * (0.75 if r == ROWS - 1 else 1)
+            cx, cy = min(max(x0, -3.9), 3.9), y0 - 0.72
+            ring = lambda f, up, back=0.0: [(cx + (x - cx) * f, cy + (y - cy) * f + back, low(cy + (y - cy) * f) + up) for x, y in shape]
+            q.loft([ring(1.0, 0.0), ring(0.99, 0.045), ring(0.9, 0.075)], "scale_rim", caps=False)
+            keel = lambda fx, fy, up: [(cx + (x - cx) * fx, cy + (y - cy) * fy + 0.05, low(cy + (y - cy) * fy) + up) for x, y in shape]
+            q.loft([ring(0.9, 0.075), keel(0.5, 0.82, 0.125)], tone, caps=False)
+            v = q.loft([keel(0.5, 0.82, 0.125), keel(0.07, 0.7, 0.185)], "scale_b" if tone == "scale_a" else "scale_c" if tone == "scale_b" else "scale_l", caps=False)
+            q.bm.faces.new(v[len(shape):]).material_index = q.mi("scale_l")
+            low_ = [q.bm.verts.new(P) for P in ring(1.0, 0.0)]
+            q.bm.faces.new(low_[::-1]).material_index = q.mi("scale_bed")
+
+
+def sign(plate, disc, below):
+    """Sky, sun, two hills and the path winding over them."""
     plate(disc, 0.045, "sign_sky", 0.045)
     plate(circle(0.42, 0.48, 0.24, 16), 0.06, "sign_sun")
-    def below(f, inner=R - 0.015):
-        xs = [-inner + 2 * inner * i / 24 for i in range(25)]
-        top = [(x, min(f(x), math.sqrt(max(inner ** 2 - x * x, 0)))) for x in xs]
-        low = [(x, -math.sqrt(max(inner ** 2 - x * x, 0))) for x in xs]
-        return tidy(low + top[::-1], 1e-3)
     plate(below(lambda x: 0.12 + 0.16 * math.sin(2.2 * x + 2.4)), 0.075, "sign_hill2")
     plate(below(lambda x: -0.12 + 0.14 * math.sin(2.0 * x - 0.5)), 0.1, "sign_hill")
     way = [(-0.06, -0.96, 0.3), (0.2, -0.72, 0.25), (0.26, -0.5, 0.2), (0.02, -0.32, 0.155), (-0.2, -0.2, 0.12), (-0.14, -0.06, 0.085), (0.02, 0.06, 0.06), (0.05, 0.16, 0.035)]
     plate([(x + w, y) for x, y, w in way] + [(x - w, y) for x, y, w in way[::-1]], 0.125, "sign_path")
-    me = bpy.data.meshes.new("tmp")
-    kf.bm.to_mesh(me)
-    me.transform(F)
-    base = len(k.bm.faces)
-    k.bm.from_mesh(me)
-    k.bm.faces.ensure_lookup_table()
-    for f in k.bm.faces[base:]:
-        f.material_index = k.mi(kf.keys[f.material_index])
-    bpy.data.meshes.remove(me)
 
-    g = s("CrateGlow")
-    sheet(g, rect(-1.62, -1.62, 1.62, 1.62), H - 0.35, "CrateGlow")
 
-    lid = s("CrateLid")
-    z = H + 0.01
-    lid.box((3.96, 3.96, 0.26), (0, 0, z + 0.13), "crate_t", 0.06)
-    for i in range(4):
-        M = Matrix.Rotation(i * math.pi / 2, 4, "Z")
-        lid.box((3.6, 0.36, 0.2), (0.18, -1.8, z + 0.36), "crate_t" if i % 2 == 0 else "crate_v", 0.05, M=M)
+def lid_top(lid, z, rng):
+    """Cobbles winding through grass."""
     sheet(lid, rect(-1.63, -1.63, 1.63, 1.63), z + 0.3, "turf")
     way = lambda y: 0.42 * math.sin(1.9 * y)
     stones = cells(random.Random(8), (-1.6, -1.6, 1.6, 1.6), 46, 3)
@@ -699,184 +412,35 @@ def crate_path(s, rng):
             lid.lathe([(0.075, 0.0), (0.06, 0.05), (0.0, 0.06)], 6, c, at=(x + 0.1 * math.cos(a), y + 0.1 * math.sin(a), z + 0.46), caps=False)
         lid.lathe([(0.06, 0.0), (0.0, 0.05)], 6, "lily_heart", at=(x, y, z + 0.5), caps=False)
         lid.cyl(0.03, 0.2, (x, y, z + 0.29), "turf", 5)
-    for x in (-1.1, 1.1):                                         # hinges and a hasp
-        lid.box((0.4, 0.5, 0.06), (x, 1.76, z + 0.485), "crate_iron", 0.02)
-        lid.cyl(0.09, 0.4, (x - 0.2, 1.97 - 0.06, z), "crate_iron", 8, "X")
-    lid.box((0.44, 0.1, 0.62), (0, -1.96 + 0.02, z + 0.0), "crate_iron", 0.03)
-    lid.lathe([(0.1, 0.0), (0.1, 0.05), (0.0, 0.06)], 8, "brass_l", M=Matrix.Translation((0, -1.95, z - 0.14)) @ Matrix.Rotation(math.pi / 2, 4, "X"), caps=False)
+
+
+def crate_path(s, rng):
+    D.crate(s, rng, sign, lid_top)
 
 
 STILL = {f.__name__: f for f in (path_dirt, land_path_gravel, land_gravel_yard, land_path_cobble, land_path_flagstone, land_path_boardwalk, path_brick, path_log, path_mosaic)}
-MOVING = {f.__name__: f for f in (path_brook, path_cogs, crate_path)}
-# Width, depth, height in the catalog; what is lower than this is fine, higher or wider is not.
+MOVING = {f.__name__: f for f in (path_brook, path_cogs, path_dragon, crate_path)}
 SIZES = {n: (8, 8, 0.4) for n in list(STILL) + list(MOVING)}
 SIZES.update(land_path_gravel=(8, 8, 0.3), land_gravel_yard=(16, 16, 0.3), land_path_boardwalk=(8, 8, 0.8), crate_path=(4.1, 4.1, 4))
-# How much of the texture a model gets compared to its size.
-WEIGHT = {"land_gravel_yard": 0.55, "crate_path": 1.5, "path_mosaic": 1.1}
+WEIGHT = dict(land_gravel_yard=0.55, crate_path=1.5, path_mosaic=1.1, PathFish=1.5, PathFishB=1.5, PathPadA=1.5, PathPadB=1.5)
+PACK = D.Pack("Paths", {"paths_still": STILL, "paths_moving": MOVING}, SIZES, JOINTS, PLAIN, WEIGHT, hang={"CrateLid": "CrateBody", "CrateGlow": "CrateBody"})
 
 
-# ---------------------------------------------------------------------------
-# Build
-# ---------------------------------------------------------------------------
-
-def model(name, fn):
-    """{part: object} standing at the origin."""
-    kits = {}
-    def s(part):
-        if part not in kits:
-            kits[part] = B.Kit(part)
-        return kits[part]
-    plain = {n: ("solid", dict(c0=c, c1=c)) for n, c in NEON.items()}
-    B.PAINTS.update(plain)
-    fn(s, random.Random(name))
-    out = {}
-    for part, kit in kits.items():
-        o = kit.to_object(part)
-        flat = part in NEON
-        if flat:                                                   # recalc may have turned a flat sheet over
-            for p in o.data.polygons:
-                if p.normal.z < 0:
-                    p.flip()
-        out[part] = o
-    return out
+LIFT = {"PathScale%d%s" % (r, q): Matrix.Rotation(-math.radians(26 * max(0.0, math.sin(r * 0.8 + (q == "B") * 0.5))), 4, "X") for r in range(ROWS) for q in "AB"}
 
 
-def bake(objs, weights, name):
-    import world1_packs as WP
-    WP.SIZE, WP.DRAFT, WP.OUT = SIZE, DRAFT, OUT_DIR
-    WP.bake(objs, weights, name)
-
-
-def export():
-    SA.clear_scene()
-    os.makedirs(OUT_DIR, exist_ok=True)
-    everything, x = [], 0.0
-    sheets_ = {"paths_still": ([], []), "paths_moving": ([], [])}
-    for name in sorted(list(STILL) + list(MOVING), key=lambda n: "Item_" + n):
-        parts = model(name, STILL.get(name) or MOVING[name])
-        w, d, h = SIZES[name]
-        pts = [v.co for o in parts.values() for v in o.data.vertices]
-        lo, hi = [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
-        assert all(-e / 2 - 0.02 <= a and b <= e / 2 + 0.02 for a, b, e in zip(lo, hi, (w, d))) and lo[2] >= -1e-4 and hi[2] <= h + 0.02, (name, lo, hi)
-        x += w / 2
-        tris = {}
-        for part, o in parts.items():
-            tris[part] = SA.tri_count(o)
-            j = Vector(JOINTS.get(part, (0, 0, 0)))
-            o.data.transform(Matrix.Translation(-j))
-            o.location = j + Vector((x, 0, 0))
-            o.name = o.data.name = "Item_%s__%s" % (name, part)
-            everything.append(o)
-            if part in NEON:
-                m = bpy.data.materials.new("plain_" + part)
-                m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = srgb(NEON[part])
-                o.data.materials.clear()
-                o.data.materials.append(m)
-            else:
-                objs, weights = sheets_["paths_moving" if name in MOVING else "paths_still"]
-                objs.append(o)
-                weights.append(WEIGHT.get(name, 1.0) * (1.5 if part.startswith(("PathFish", "PathPad")) else 1.0))
-        x += w / 2 + GAP
-        print("%-22s %6d triangles %s" % (name, sum(tris.values()), tris), flush=True)
-    bpy.context.view_layer.update()
-    for out, (objs, weights) in sheets_.items():
-        bake(objs, weights, out + ("_draft" if DRAFT else ""))
-    bpy.context.scene.name = "FarmPack_Paths"
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in everything:
-        o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_normals=True,
-                              export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
-    print("exported %s: %.1f MB" % (OUT, os.path.getsize(OUT) / 1e6))
-
-
-def check():
-    """Reads the file back the way the game does."""
-    d = open(OUT, "rb").read()
-    js = json.loads(d[20:20 + int.from_bytes(d[12:16], "little")])
-    at = {}
-    for n in js["nodes"]:
-        name, part = n["name"].split("__")
-        mesh = js["meshes"][n["mesh"]]
-        assert mesh["name"] == n["name"] and len(mesh["primitives"]) == 1, n["name"]
-        tris = js["accessors"][mesh["primitives"][0]["indices"]]["count"] // 3
-        assert tris < 20000, (n["name"], tris)
-        textured = "baseColorTexture" in js["materials"][mesh["primitives"][0]["material"]].get("pbrMetallicRoughness", {})
-        assert textured == (part not in NEON), n["name"]
-        at.setdefault(name, n.get("translation", [0])[0])
-    want = sorted("Item_" + n for n in SIZES)
-    assert sorted(at, key=at.get) == want, at
-    assert len(js["images"]) == 2
-    print("CHECK ok: %d models, %d meshes, 2 textures" % (len(at), len(js["nodes"])))
-
-
-# ---------------------------------------------------------------------------
-# Previews
-# ---------------------------------------------------------------------------
-
-def load(names, places, pose=None):
-    """The models from the exported file at places, glowing and see-through like in the game."""
-    bpy.ops.import_scene.gltf(filepath=OUT)
-    keep = set()
-    for o in list(bpy.context.scene.objects):
-        if "__" not in o.name:
-            continue
-        name, part = o.name.split("__")
-        name = name[5:]
-        if name not in names:
-            bpy.data.objects.remove(o)
-            continue
-        part = part.split(".")[0]
-        j = Vector(JOINTS.get(part, (0, 0, 0)))
-        X = Matrix.Identity(4)
-        for q in (part, {"CrateGlow": "CrateBody"}.get(part)):
-            if pose and q in pose:
-                X = pose[q]
-        bpy.context.view_layer.update()
-        rot = o.matrix_world.to_3x3().to_4x4()
-        copies = places[names.index(name)]
-        for (x, y, yaw) in copies if isinstance(copies, list) else [copies]:
-            c = o.copy()
-            bpy.context.scene.collection.objects.link(c)
-            c.matrix_world = Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Translation(j) @ X @ rot
-            keep.add(c)
-        if part in NEON:
-            m = o.data.materials[0]
-            b = m.node_tree.nodes["Principled BSDF"]
-            if part == "Water":
-                b.inputs["Alpha"].default_value = 0.4
-                b.inputs["Roughness"].default_value = 0.05
-            else:
-                b.inputs["Emission Color"].default_value = srgb(NEON[part])
-                b.inputs["Emission Strength"].default_value = 1.6
-        bpy.data.objects.remove(o)
-
-
-def scene(res, samples=40):
-    SA.clear_scene()
-    SA.setup_preview_scene(res, 8 if DRAFT else samples)
-    bpy.context.scene.render.threads = 4
-
-
-def previews():
+def previews(pack):
     order = ["path_dirt", "land_path_gravel", "land_path_cobble", "land_path_flagstone", "land_path_boardwalk", "path_brick", "path_log", "path_mosaic",
-             "path_brook", "path_cogs"]
-    scene((1800, 1240))
-    spots = [((i % 4 - 1.5) * 9.4, -(i // 4) * 9.6, 0) for i in range(10)] + [(7, -19.6, math.radians(-24))]
-    load(order + ["crate_path"], spots)
-    SA.render(os.path.join(PREV, "paths_all.png"), (0, -52, 37), (0, -9.4, 0), 52)
-    scene((1500, 700))
-    load(["path_brook", "path_cogs", "crate_path"], [(-8.6, 0, 0), (0.2, 0, 0), (7.6, 0, math.radians(-24))])
-    SA.render(os.path.join(PREV, "paths_moving.png"), (0, -21, 17), (-1, 0.2, 0.6), 38)
-
-
-def main():
-    if "--no-export" not in sys.argv:
-        export()
-        check()
-    if "--no-preview" not in sys.argv:
-        previews()
+             "path_brook", "path_cogs", "path_dragon"]
+    D.scene((1800, 1240))
+    places = {n: ((i % 4 - 1.5) * 9.4 + 0, -(i // 4) * 9.6, 0) for i, n in enumerate(order)}
+    places["crate_path"] = (14.4, -19.6, math.radians(-24))
+    pack.load(places)
+    D.shot("paths_all", (0, -54, 38), (0, -9.4, 0), 52)
+    D.scene((1500, 700))
+    pack.load({"path_brook": (-13.2, 0, 0), "path_cogs": (-4.4, 0, 0), "path_dragon": (4.4, 0, 0), "crate_path": (11.8, 0, math.radians(-24))}, LIFT)
+    D.shot("paths_moving", (0, -31, 24), (-0.6, 0.2, 0.6), 40)
 
 
 if __name__ == "__main__":
-    main()
+    PACK.main(previews, {"path_dragon": LIFT})
