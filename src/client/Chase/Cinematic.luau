@@ -52,6 +52,7 @@ local Effects = require(script.Parent.Effects)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("Config"))
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local FaceFrames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("FaceFrames"))
+local restWorld = require(script.Parent.BoneRest)
 
 local Cinematic = {}
 
@@ -1486,10 +1487,10 @@ function Cinematic.new(scene: Types.Scene): Cine
 	end
 	-- The face centre in the Head bone's frame, from the rest-pose offset (in
 	-- the model's axes), so it holds whichever way the importer turned the bone.
-	-- Bone.WorldCFrame is the rest pose (no animation).
+	-- restWorld: the bind pose (Bone.WorldCFrame carries the parents' animation).
 	local faceLocal = Vector3.zero
 	if faceData and animalHead then
-		local rest = animalHead.WorldCFrame
+		local rest = restWorld(animalHead)
 		faceLocal = rest:PointToObjectSpace(rest.Position + scene.animal:GetPivot():VectorToWorldSpace(faceData.rest * animalScale))
 	end
 	-- The eyes in the Head bone's frame (Animals eyes: rest offsets in the
@@ -1504,7 +1505,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local spec = specs and specs[if type(species) == "string" then species else Animals.speciesOf(name)]
 		local eyes = spec and spec.eyes
 		if eyes and animalHead then
-			local rest = animalHead.WorldCFrame
+			local rest = restWorld(animalHead)
 			local pivot = scene.animal:GetPivot()
 			local offs: { Vector3 } = { eyes.restLeft, eyes.restRight }
 			for i, off in offs do

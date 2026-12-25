@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local RopeMesh = require(script.Parent.RopeMesh)
+local restWorld = require(script.Parent.BoneRest)
 
 local Lasso = {}
 
@@ -77,14 +78,14 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 		local nb: Bone? = if hb.Parent and hb.Parent:IsA("Bone") then hb.Parent :: Bone else nil
 		local nCentre, nAxis = Vector3.zero, Vector3.yAxis
 		if typeof(measured.restCentre) == "Vector3" and typeof(measured.restAxis) == "Vector3" then
-			local rest = hb.WorldCFrame
+			local rest = restWorld(hb)
 			local model = animal:GetPivot()
 			local worldAt = rest.Position + model:VectorToWorldSpace(measured.restCentre * scale)
 			local worldAxis = model:VectorToWorldSpace((measured.restAxis :: Vector3).Unit)
 			centre = rest:PointToObjectSpace(worldAt) / scale
 			axis = rest:VectorToObjectSpace(worldAxis)
 			if nb then
-				local nRest = nb.WorldCFrame
+				local nRest = restWorld(nb)
 				nCentre = nRest:PointToObjectSpace(worldAt)
 				nAxis = nRest:VectorToObjectSpace(worldAxis)
 			end
