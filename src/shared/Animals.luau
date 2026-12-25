@@ -574,14 +574,14 @@ Animals.SPECIES = {
 		clipIds = {},
 	},
 	Cheetah = {
-		walkSpeed = 3.42,
+		walkSpeed = 3.17,
 		runSpeed = 18.46,
 		fleeSpeed = 28.05,
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 267, strength = 223 },
-		eyes = { left = Vector3.new(-0.161, 0.571, 0.183), right = Vector3.new(0.161, 0.571, 0.183), radius = 0.06, restLeft = Vector3.new(-0.161, 0.31, -0.513), restRight = Vector3.new(0.161, 0.31, -0.513) },
-		neck = { centre = Vector3.new(0, -0.279, -0.094), axis = Vector3.new(0, 0.936, 0.353), radius = 0.299, noose = 0.329, restCentre = Vector3.new(0, -0.155, 0.25), restAxis = Vector3.new(0, 0.559, -0.829) },
+		eyes = { left = Vector3.new(-0.147, 0.664, 0.164), right = Vector3.new(0.147, 0.664, 0.164), radius = 0.063, restLeft = Vector3.new(-0.147, 0.212, -0.651), restRight = Vector3.new(0.147, 0.212, -0.651) },
+		neck = { centre = Vector3.new(0, -0.137, -0.282), axis = Vector3.new(0, 0.682, 0.731), radius = 0.425, noose = 0.468, restCentre = Vector3.new(0, -0.291, 0.116), restAxis = Vector3.new(0, 0.779, -0.627) },
 		clipIds = {},
 	},
 	Rhino = {
@@ -596,14 +596,14 @@ Animals.SPECIES = {
 		clipIds = {},
 	},
 	Lion = {
-		walkSpeed = 4.24,
-		runSpeed = 15.16,
-		fleeSpeed = 21.85,
+		walkSpeed = 3.74,
+		runSpeed = 15.85,
+		fleeSpeed = 22.84,
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 260, strength = 267 },
-		eyes = { left = Vector3.new(-0.289, 0.925, 0.203), right = Vector3.new(0.289, 0.925, 0.203), radius = 0.111, restLeft = Vector3.new(-0.289, 0.256, -0.912), restRight = Vector3.new(0.289, 0.256, -0.912) },
-		neck = { centre = Vector3.new(0, -0.407, -0.08), axis = Vector3.new(0, 0.894, 0.448), radius = 0.994, noose = 1.094, restCentre = Vector3.new(0, -0.103, 0.401), restAxis = Vector3.new(0, 0.498, -0.867) },
+		eyes = { left = Vector3.new(-0.3, 0.893, 0.219), right = Vector3.new(0.3, 0.893, 0.219), radius = 0.10074, restLeft = Vector3.new(-0.3, 0.26, -0.882), restRight = Vector3.new(0.3, 0.26, -0.882) },
+		neck = { centre = Vector3.new(0, -0.474, -0.247), axis = Vector3.new(0, 0.889, 0.457), radius = 1.133, noose = 1.246, restCentre = Vector3.new(0, -0.269, 0.462), restAxis = Vector3.new(0, 0.498, -0.867) },
 		clipIds = {},
 	},
 	Elephant = {
@@ -663,7 +663,7 @@ Animals.ZONES = {
 Animals.VARIANT_NECKS = {
 	Cow_Bull = { centre = Vector3.new(0.0, -0.069, -0.036), axis = Vector3.new(0.0, 0.894, 0.448), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.026, 0.073), restAxis = Vector3.new(0.0, 0.319, -0.948) },
 	Pig_Hog = { centre = Vector3.new(0.0, -0.013, -0.031), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.767, noose = 0.844, restCentre = Vector3.new(0.0, -0.022, 0.025), restAxis = Vector3.new(0.0, -0.071, -0.997) },
-	Lion_Lioness = { centre = Vector3.new(0, -0.329, -0.235), axis = Vector3.new(0, 0.894, 0.448), radius = 0.517, noose = 0.568, restCentre = Vector3.new(0, -0.254, 0.315), restAxis = Vector3.new(0, 0.498, -0.867) },
+	Lion_Lioness = { centre = Vector3.new(0, -0.429, -0.334), axis = Vector3.new(0, 0.889, 0.457), radius = 0.768, noose = 0.844, restCentre = Vector3.new(0, -0.354, 0.413), restAxis = Vector3.new(0, 0.498, -0.867) },
 } :: { [string]: Neck }
 
 -- The noose data for a variant ("Cow_Bull") or species ("Horse"), at size 1.
