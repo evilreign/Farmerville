@@ -308,6 +308,15 @@ class CatLegs(Animal):
 		return self.limb(leg)["max"] * 0.997 + (0.6 * self.SLIDE * self.K if leg["front"] else 0)
 
 	# -- feet --
+	def sole(self, leg):
+		"""The underside of the paw, (y, z) from the tip of its toes on the ground."""
+		if "sole" not in leg:
+			V = np.array([v.co[:] for v in self.ob.data.vertices])
+			g = leg["ground"]
+			mine = (V[:, 2] < leg["fet"].z) & (V[:, 0] * g.x > 0) & (np.abs(V[:, 1] - g.y) < 1.6 * self.SOLE)
+			leg["sole"] = V[mine][:, 1:] - np.array((g.y + self.TOE, 0))
+		return leg["sole"]
+
 	def gait_target(self, clip, g, leg, t, P):
 		"""Where the ankle is and how the paw is pitched. The toes' tip is led along the stroke and the swing; the paw turns
 		about it."""
@@ -332,8 +341,8 @@ class CatLegs(Animal):
 			wide = L.get("wide", 0.0) * k * bell ** 2 * side
 		F = leg["fet"] - piv
 		r = rot2((F.y, F.z), th)
-		if th > 0:  # on its heel
-			z += (self.TOE - self.HEEL) * math.sin(th)
+		q = self.sole(leg)
+		z -= float((q[:, 0] * math.sin(th) + q[:, 1] * math.cos(th)).min())  # the paw's lowest point just clears the ground
 		F = piv + Vector((wide - side * L.get("track", 0.0) * k, y + mid + r[0], z + r[1]))
 		if leg["front"]:
 			leg["hold"] = self.leg_curve(L["elbow"], x, duty), self.leg_curve(L["load"], x, duty)
