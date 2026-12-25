@@ -7,6 +7,7 @@
 --     win.content  (Frame)   the area to fill
 --     win.maid     (Maid)    cleaned when the window closes
 --     win.group    (string)  viewport group: previews in this window spin while it is open
+--     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
 --   Window.close(), Window.current
 --   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
@@ -28,6 +29,7 @@ Window.current = nil :: any
 local screenRoot: Frame? = nil -- windows (respects the top bar)
 local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
+local WINDOW_HEIGHT = 0.92 -- of the screen, at most
 
 function Window.init()
 	if screenRoot then
@@ -98,6 +100,16 @@ function Window.closeWhenFar(win: any, position: Vector3)
 	end))
 end
 
+-- How tall a window can be on this screen.
+local function roomFor(): number
+	local root = screenRoot :: Frame
+	local pixels = root.AbsoluteSize.Y
+	if pixels < 1 then
+		pixels = workspace.CurrentCamera.ViewportSize.Y -- not laid out yet
+	end
+	return pixels / C.currentScale * WINDOW_HEIGHT
+end
+
 function Window.isOpen(): boolean
 	return Window.current ~= nil
 end
@@ -124,7 +136,7 @@ function Window.open(def: { [string]: any })
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 18),
-		Size = UDim2.new(0.94, 0, 0.92, 0),
+		Size = UDim2.fromScale(0.94, WINDOW_HEIGHT),
 		ZIndex = 5,
 		shadowStrength = 1.6,
 		shadowOffset = 10,
@@ -144,9 +156,10 @@ function Window.open(def: { [string]: any })
 	local maid = Maid.new()
 	local group = "window" .. serial
 	local contentTop, margin = 92, 18
+	local short = def.stall ~= nil and roomFor() < height - 60
 	if def.stall then
 		local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Parent = body })
-		title, subtitle, contentTop = Stall.dress(board, def, group, maid, width)
+		title, subtitle, contentTop = Stall.dress(board, def, group, maid, width, short)
 		header = board
 		margin = 22
 	elseif def.bare then
@@ -263,6 +276,7 @@ function Window.open(def: { [string]: any })
 		id = serial,
 		name = def.name or def.title,
 		group = group,
+		short = short,
 		holder = holder,
 		body = body,
 		content = content,

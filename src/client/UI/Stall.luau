@@ -6,6 +6,9 @@
 -- shopkeeper's mesh in ReplicatedStorage.Assets.NPCs; without it, or until it is
 -- imported, the menu simply has no portrait.
 --
+-- On a short screen (a phone) the shopkeeper's words are left out, and the portrait and
+-- coins move up onto the awning, so the goods get the room.
+--
 -- Goods go on paper cards: C.panel({ style = "paper" }), with Colors.woodText and
 -- woodTextDim for words and the "wood" and "woodOn" button styles.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -124,12 +127,14 @@ local function sign(board: Frame, text: string): TextLabel
 end
 
 -- The shopkeeper, from the chest up, in a wooden frame. False if there is no mesh.
-local function portrait(board: Frame, figure: string?, color: Color3, group: string): boolean
+local function portrait(board: Frame, figure: string?, color: Color3, group: string, short: boolean): boolean
 	local template = figure and Assets.get("NPCs", figure)
 	if not template then
 		return false
 	end
-	local frame = C.frame({ Name = "Shopkeeper", Position = UDim2.fromOffset(22, ROW_TOP + ROW_HEIGHT - PORTRAIT.Y), Size = UDim2.fromOffset(PORTRAIT.X, PORTRAIT.Y), ZIndex = 6, Parent = board })
+	local k = if short then 0.72 else 1
+	local top = if short then 2 else ROW_TOP + ROW_HEIGHT - PORTRAIT.Y
+	local frame = C.frame({ Name = "Shopkeeper", Position = UDim2.fromOffset(22, top), Size = UDim2.fromOffset(PORTRAIT.X * k, PORTRAIT.Y * k), ZIndex = 6, Parent = board })
 	local view = C.frame({ Name = "View", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = frame })
 	Theme.corner(view, 10)
 	Viewport.backdrop(view, color)
@@ -144,8 +149,8 @@ local function portrait(board: Frame, figure: string?, color: Color3, group: str
 		yaw = if template:GetAttribute("FrontFixed") then 194 else 14,
 		pitch = 4,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, -10),
-		Size = UDim2.fromOffset(216, 216),
+		Position = UDim2.new(0.5, 0, 0, -10 * k),
+		Size = UDim2.fromOffset(216 * k, 216 * k),
 	})
 	local rim = C.frame({ Name = "Rim", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = frame })
 	Theme.corner(rim, 10)
@@ -153,14 +158,14 @@ local function portrait(board: Frame, figure: string?, color: Color3, group: str
 	return true
 end
 
-local function coinCounter(board: Frame, maid: any)
+local function coinCounter(board: Frame, maid: any, short: boolean)
 	local pill = C.frame({
 		Name = "Coins",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -22, 0, ROW_TOP + ROW_HEIGHT / 2),
+		Position = if short then UDim2.new(1, -66, 0, 28) else UDim2.new(1, -22, 0, ROW_TOP + ROW_HEIGHT / 2), -- short: beside the close button
 		Size = UDim2.fromOffset(0, 40),
 		AutomaticSize = Enum.AutomaticSize.X,
-		ZIndex = 3,
+		ZIndex = 5,
 		Parent = board,
 	})
 	Theme.woodSign(pill, 999)
@@ -172,8 +177,9 @@ local function coinCounter(board: Frame, maid: any)
 end
 
 -- Draws the stall on a window's empty `board`. `def` is what Window.open was given.
+-- `short`: there is little height, see the top of this file.
 -- Returns the title label, the subtitle label and where the content starts.
-function Stall.dress(board: Frame, def: { [string]: any }, group: string, maid: any, width: number): (TextLabel, TextLabel?, number)
+function Stall.dress(board: Frame, def: { [string]: any }, group: string, maid: any, width: number, short: boolean): (TextLabel, TextLabel?, number)
 	local color: Color3 = def.stall.awning or def.accent or Colors.leaf
 	Theme.woodWall(board, Theme.Radius.large)
 	awning(board, color, width)
@@ -182,7 +188,13 @@ function Stall.dress(board: Frame, def: { [string]: any }, group: string, maid: 
 		return title, nil, AWNING_HEIGHT + 18
 	end
 
-	local left = if portrait(board, def.stall.figure, color, group) then 22 + PORTRAIT.X + 20 else 22
+	if short then
+		portrait(board, def.stall.figure, color, group, true)
+		coinCounter(board, maid, true)
+		return title, nil, AWNING_HEIGHT + 18
+	end
+
+	local left = if portrait(board, def.stall.figure, color, group, false) then 22 + PORTRAIT.X + 20 else 22
 	local speech = C.frame({ Name = "Speech", Position = UDim2.fromOffset(left, ROW_TOP), Size = UDim2.new(1, -left - 226, 0, ROW_HEIGHT), ZIndex = 3, Parent = board })
 	Theme.paper(speech, 12)
 	if left > 22 then
@@ -202,7 +214,7 @@ function Stall.dress(board: Frame, def: { [string]: any }, group: string, maid: 
 		ZIndex = 2,
 		Parent = speech,
 	})
-	coinCounter(board, maid)
+	coinCounter(board, maid, false)
 	return title, words, ROW_TOP + ROW_HEIGHT + 14
 end
 

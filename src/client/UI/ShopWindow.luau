@@ -231,11 +231,17 @@ local function formatChance(p: number): string
 end
 
 local CRATE_CARD = Vector2.new(248, 430)
+local CRATE_CARD_SHORT = Vector2.new(248, 351) -- a smaller picture and no description
+
+local function crateCardSize(win): Vector2
+	return if win.short then CRATE_CARD_SHORT else CRATE_CARD
+end
 
 local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent: Instance)
+	local size = crateCardSize(win)
 	local holder, body = C.panel({
 		Name = "Crate_" .. crate.id,
-		Size = UDim2.fromOffset(CRATE_CARD.X, CRATE_CARD.Y),
+		Size = UDim2.fromOffset(size.X, size.Y),
 		style = "paper",
 		radius = 10,
 		shadowStrength = 0.8,
@@ -245,7 +251,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	Theme.padding(body, 8)
 	Theme.list(body, Enum.FillDirection.Vertical, 5, Enum.HorizontalAlignment.Center)
 
-	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, if win.short then 96 else 130), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	C.shelf(area, crate.color)
 	Viewport.create(area, function()
 		return Models.buildCrate(crate.id)
@@ -274,6 +280,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		TextColor3 = Colors.woodTextDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		Visible = not win.short,
 		Size = UDim2.new(1, 0, 0, 40),
 		LayoutOrder = 3,
 		Parent = body,
@@ -513,7 +520,7 @@ local function openDecor(shop: Shops.Shop)
 					categoryPage(page, win, "Landscaping")
 				else
 					local strip = tipStrip(page, "Each crate rolls a rarity, then a random decoration of that rarity from its theme. Odds are shown on every crate.")
-					local g = grid(page, CRATE_CARD, {})
+					local g = grid(page, crateCardSize(win), {})
 					stackBelow(strip, g, 8)
 					for i, crate in Catalog.CRATES do
 						crateCard(crate, win, i, g)
