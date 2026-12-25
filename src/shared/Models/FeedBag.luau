@@ -24,7 +24,7 @@ local IN_HAND = CFrame.new(0.1315, 0.5897, 1.2631, 0.4669, -0.589, -0.6596, 0.11
 local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 -- The torn strip in the left hand, held by the tab at its +X end.
 local STRIP_IN_HAND = CFrame.new(-0.7, -0.3, 0)
-local MOUTH = Vector3.new(0, 2.15, 0.2)
+local MOUTH = Vector3.new(0, 2.1, 0.23) -- the lip on the label side
 local PILE_HEIGHT = 0.8
 
 function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
@@ -70,22 +70,24 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	mouth.Name = "Mouth"
 	mouth.Position = MOUTH * size
 	mouth.Parent = handle
-	local grain = Instance.new("ParticleEmitter")
-	grain.Name = "Grain"
-	grain.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	grain.Color = ColorSequence.new(bag.color)
-	grain.LightInfluence = 1
-	grain.Size = NumberSequence.new(0.32 * size, 0.24 * size)
-	grain.Transparency = NumberSequence.new(0)
-	grain.Rate = 160
-	grain.Lifetime = NumberRange.new(0.32, 0.42)
-	grain.Speed = NumberRange.new(2.5, 4)
-	grain.SpreadAngle = Vector2.new(9, 9)
-	grain.Acceleration = Vector3.new(0, -26, 0)
-	grain.RotSpeed = NumberRange.new(-200, 200)
-	grain.EmissionDirection = Enum.NormalId.Top
-	grain.Enabled = false
-	grain.Parent = mouth
+	for _, color in bag.colors do
+		local grain = Instance.new("ParticleEmitter")
+		grain.Name = "Grain"
+		grain.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		grain.Color = ColorSequence.new(color)
+		grain.LightInfluence = 1
+		grain.Size = NumberSequence.new(0.32 * size, 0.24 * size)
+		grain.Transparency = NumberSequence.new(0)
+		grain.Rate = 160 / #bag.colors
+		grain.Lifetime = NumberRange.new(0.32, 0.42)
+		grain.Speed = NumberRange.new(2.5, 4)
+		grain.SpreadAngle = Vector2.new(9, 9)
+		grain.Acceleration = Vector3.new(0, -26, 0)
+		grain.RotSpeed = NumberRange.new(-200, 200)
+		grain.EmissionDirection = Enum.NormalId.Top
+		grain.Enabled = false
+		grain.Parent = mouth
+	end
 	return tool
 end
 
@@ -125,9 +127,10 @@ function FeedBag.rip(tool: Tool, character: Instance)
 end
 
 function FeedBag.pour(tool: Tool, on: boolean)
-	local grain = tool:FindFirstChild("Grain", true) :: ParticleEmitter?
-	if grain and grain.Enabled ~= on then
-		grain.Enabled = on
+	for _, grain in tool:GetDescendants() do
+		if grain:IsA("ParticleEmitter") and grain.Enabled ~= on then
+			grain.Enabled = on
+		end
 	end
 end
 
@@ -143,7 +146,7 @@ local function buildPile(bag: Feed.Bag, round: boolean): BasePart
 		pile.CanTouch = false
 		pile.CanQuery = false
 	else
-		pile = Build.part({ Color = bag.color, Material = Enum.Material.Sand, decor = true })
+		pile = Build.part({ Color = bag.colors[1], Material = Enum.Material.Sand, decor = true })
 	end
 	pile.Name = "FeedPile"
 	pile:SetAttribute("Feed", bag.id)

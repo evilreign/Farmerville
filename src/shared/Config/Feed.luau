@@ -57,17 +57,18 @@ export type Bag = {
 	units: number,
 	asset: string,
 	pile: string,
-	color: Color3, -- of the feed itself
+	colors: { Color3 }, -- of the grains in the feed, the main one first
 	description: string,
 }
 
+local rgb = Color3.fromRGB
 local bags = {
-	{ "food_common", "Basic Grain Mix", 100, 100, Color3.fromRGB(214, 176, 98), "Oats, corn and barley for farmyard animals." },
-	{ "food_uncommon", "Hearty Hay Mix", 600, 150, Color3.fromRGB(152, 168, 84), "Sweet meadow hay with clover." },
-	{ "food_rare", "Premium Pellets", 2500, 200, Color3.fromRGB(168, 112, 64), "Balanced pellets with minerals." },
-	{ "food_epic", "Gourmet Harvest Medley", 10000, 250, Color3.fromRGB(206, 110, 62), "Apples, carrots and honeyed grains." },
-	{ "food_legendary", "Golden Harvest Feast", 50000, 350, Color3.fromRGB(240, 190, 70), "Golden wheat and orchard fruit." },
-	{ "food_mythic", "Starfruit Ambrosia", 200000, 500, Color3.fromRGB(236, 120, 170), "Shimmering fruit from beyond the meadow." },
+	{ "food_common", "Basic Grain Mix", 100, 100, { rgb(214, 168, 88), rgb(176, 122, 56), rgb(234, 198, 120), rgb(240, 176, 52) }, "Oats, corn and barley for farmyard animals." },
+	{ "food_uncommon", "Hearty Hay Mix", 600, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
+	{ "food_rare", "Premium Pellets", 2500, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
+	{ "food_epic", "Gourmet Harvest Medley", 10000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
+	{ "food_legendary", "Golden Harvest Feast", 50000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
+	{ "food_mythic", "Starfruit Ambrosia", 200000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
 } :: { { any } }
 
 Feed.BAGS = {} :: { Bag }
@@ -83,7 +84,7 @@ for tier, b in bags do
 		units = b[4],
 		asset = "FeedBag_" .. rarity,
 		pile = "FeedPile_" .. rarity,
-		color = b[5],
+		colors = b[5],
 		description = b[6],
 	}
 	Feed.BAGS[tier] = bag
