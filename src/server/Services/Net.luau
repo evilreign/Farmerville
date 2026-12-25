@@ -50,6 +50,9 @@ function Net.createRemotes()
 		CrateOpened = ensure("RemoteEvent", "CrateOpened"),
 		AnimalClaimed = ensure("RemoteEvent", "AnimalClaimed"),
 		Celebration = ensure("RemoteEvent", "Celebration"),
+		-- The chaser's client streams where its animal is (ChaseService), so
+		-- everyone watching sees the chase as the chaser does.
+		ChaseSync = ensure("UnreliableRemoteEvent", "ChaseSync"),
 	}
 	folder.Parent = ReplicatedStorage
 	local ok, err = pcall(function()
@@ -87,6 +90,11 @@ end
 -------------------------------------------------------------------------------
 local check = {}
 Net.check = check
+
+-- One of the remotes made by createRemotes (nil before it ran).
+function Net.remote(name: string): Instance?
+	return remotes and remotes[name]
+end
 
 function check.finite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
