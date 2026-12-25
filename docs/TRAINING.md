@@ -28,8 +28,9 @@ once they have ids in `src/shared/Chase/SoundIds.luau`.
 ## Rooster race (speed)
 
 Two laps of an oval against a rooster on the inside. A and D (arrows, D-pad, buttons) change lane.
-Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged, and from
-the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
+Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
+farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
+one and the game says to go around. From the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
