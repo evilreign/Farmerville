@@ -7,14 +7,27 @@
 -- Until those are imported, the rope is built from three thin twisted strands
 -- of parts, and the noose is a ring of that rope.
 --
---   local rope = RopeMesh.rope(parent)
+-- Every lasso from Dusty's stall has its own Lasso_Rope_<tier>, Lasso_Loop_<tier> and
+-- Lasso_Coil_<tier> (assets/blender/worn_gear.py). Until those are imported, the pieces
+-- above are used in that lasso's colour. `tier` is 1 when left out.
+--
+--   RopeMesh.tierOf(player) -> tier    the lasso a player owns (their attribute LassoTier)
+--   local rope = RopeMesh.rope(parent, tier?)
 --   rope:setPath(points)               a polyline (use RopeMesh.sag for a hanging rope)
 --   rope:setVisible(on) / rope:destroy()
---   local loop = RopeMesh.loop(parent)
+--   local loop = RopeMesh.loop(parent, tier?)
 --   loop:place(centre, normal, toward, radius) -> tail tip (where the line attaches)
 --   loop:setVisible(on) / loop:destroy()
+--   RopeMesh.coil(tier?) -> Model      the spare rope for in the hand, about 1 stud across.
+--                                      Its PrimaryPart (invisible) is where the fist grips:
+--                                      weld that to the hand. The loops hang along its -Y,
+--                                      in its YZ plane.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Build = require(Shared.Util.Build)
+local Gear = require(Shared.Models.Gear)
 
 local RopeMesh = {}
 
@@ -34,7 +47,7 @@ local LOOP_TAIL = Vector3.new(0.29, 0, -1.26) / LOOP_RADIUS
 local LOOP_MAX_SCALE = 1.6
 RopeMesh.LOOP_MAX_RADIUS = LOOP_RADIUS * LOOP_MAX_SCALE
 
-local function template(name: string): MeshPart?
+local function find(name: string): MeshPart?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild("Lasso")
 	local t = folder and folder:FindFirstChild(name)
@@ -45,6 +58,47 @@ local function template(name: string): MeshPart?
 		return m
 	end
 	return nil
+end
+
+-- The colours of the three strands, for a lasso whose own pieces aren't imported.
+local function strandColors(tier: number): { Color3 }
+	local main = Gear.COLORS.lasso[tier]
+	if tier == 1 or not main then
+		return COLORS
+	end
+	return { main, main:Lerp(Color3.new(), 0.16), main:Lerp(Color3.new(1, 1, 1), 0.12) }
+end
+
+-- A fresh copy of a lasso's piece, and how the importer left it turned (only pieces from
+-- a pack, which Assets.splitPacks has put straight). Nil when there is nothing imported.
+local function copyPiece(name: string, tier: number): (MeshPart?, CFrame)
+	local own = find(name .. "_" .. tier)
+	local source = own or find(name)
+	if not source then
+		return nil, CFrame.identity
+	end
+	local m = source:Clone()
+	for _, c in m:GetChildren() do
+		if not c:IsA("SurfaceAppearance") then
+			c:Destroy()
+		elseif not own and tier > 1 then
+			pcall(function()
+				(c :: any).Color = Gear.COLORS.lasso[tier]
+			end)
+		end
+	end
+	return m, if own then source.CFrame.Rotation else CFrame.identity
+end
+
+-- A size along the piece's own axes, for one that is `size` once turned.
+local function turnedSize(turn: CFrame, size: Vector3): Vector3
+	local v = turn:VectorToObjectSpace(size)
+	return Vector3.new(math.abs(v.X), math.abs(v.Y), math.abs(v.Z))
+end
+
+function RopeMesh.tierOf(player: Instance?): number
+	local tier = player and player:GetAttribute("LassoTier")
+	return if type(tier) == "number" then tier else 1
 end
 
 local function prep(p: BasePart, parent: Instance)
@@ -133,8 +187,9 @@ export type Rope = {
 	destroy: (self: Rope) -> (),
 }
 
-function RopeMesh.rope(parent: Instance): Rope
-	local tpl = template("Lasso_Rope")
+function RopeMesh.rope(parent: Instance, tier: number?): Rope
+	local tpl, turn = copyPiece("Lasso_Rope", tier or 1)
+	local colors = strandColors(tier or 1)
 	local thick = THICK
 	local folder = Instance.new("Folder")
 	folder.Name = "LassoRope"
@@ -150,11 +205,6 @@ function RopeMesh.rope(parent: Instance): Rope
 		local parts: { BasePart } = {}
 		if tpl then
 			local m = tpl:Clone()
-			for _, c in m:GetChildren() do
-				if not c:IsA("SurfaceAppearance") then
-					c:Destroy()
-				end
-			end
 			prep(m, folder)
 			parts[1] = m
 		else
@@ -162,7 +212,7 @@ function RopeMesh.rope(parent: Instance): Rope
 				local strand = Instance.new("Part")
 				strand.Shape = Enum.PartType.Cylinder
 				strand.Material = Enum.Material.Fabric
-				strand.Color = COLORS[s]
+				strand.Color = colors[s]
 				strand.TopSurface = Enum.SurfaceType.Smooth
 				strand.BottomSurface = Enum.SurfaceType.Smooth
 				prep(strand, folder)
@@ -191,9 +241,9 @@ function RopeMesh.rope(parent: Instance): Rope
 			if tpl then
 				local p = parts[1]
 				-- A stretched piece keeps its twist pattern, so copies still meet.
-				p.Size = Vector3.new(thick, thick, len + 0.01)
+				p.Size = turnedSize(turn, Vector3.new(thick, thick, len + 0.01))
 				table.insert(moveParts, p)
-				table.insert(moveCFs, cf)
+				table.insert(moveCFs, cf * turn)
 				p.Transparency = if visible then 0 else 1
 			else
 				local roll = along * LAY_TURNS
@@ -248,23 +298,16 @@ export type Loop = {
 	destroy: (self: Loop) -> (),
 }
 
-function RopeMesh.loop(parent: Instance): Loop
-	local tpl = template("Lasso_Loop")
-	local mesh: MeshPart? = nil
+function RopeMesh.loop(parent: Instance, tier: number?): Loop
+	local mesh, turn = copyPiece("Lasso_Loop", tier or 1)
 	local ring: Rope? = nil
 	local baseSize = Vector3.one
-	if tpl then
-		local m = tpl:Clone()
-		for _, c in m:GetChildren() do
-			if not c:IsA("SurfaceAppearance") then
-				c:Destroy()
-			end
-		end
-		baseSize = m.Size
-		prep(m, parent)
-		mesh = m
+	if mesh then
+		local s = turn:VectorToWorldSpace(mesh.Size)
+		baseSize = Vector3.new(math.abs(s.X), math.abs(s.Y), math.abs(s.Z))
+		prep(mesh, parent)
 	else
-		ring = RopeMesh.rope(parent)
+		ring = RopeMesh.rope(parent, tier)
 	end
 
 	local self = {} :: Loop
@@ -303,7 +346,7 @@ function RopeMesh.loop(parent: Instance): Loop
 		if m and big then
 			m.Transparency = 1
 			if not ring then
-				local made = RopeMesh.rope(parent)
+				local made = RopeMesh.rope(parent, tier)
 				made:setThickness(thick)
 				ring = made
 			end
@@ -316,9 +359,9 @@ function RopeMesh.loop(parent: Instance): Loop
 			if ring then
 				ring:setVisible(false)
 			end
-			m.Size = baseSize * k
-			local centreOff = Vector3.new(0, 0, LOOP_CENTRE_Z * m.Size.Z)
-			m.CFrame = frame * CFrame.new(-centreOff)
+			local size = baseSize * k
+			m.Size = turnedSize(turn, size)
+			m.CFrame = frame * CFrame.new(0, 0, -LOOP_CENTRE_Z * size.Z) * turn
 			return (frame :: CFrame) * (LOOP_TAIL * radius)
 		end
 		local r = ring :: Rope
@@ -347,6 +390,56 @@ function RopeMesh.loop(parent: Instance): Loop
 	end
 
 	return self
+end
+
+local COIL_RADIUS = 0.4
+
+function RopeMesh.coil(tier: number?): Model
+	local model = Instance.new("Model")
+	model.Name = "LassoCoil"
+	local grip = Instance.new("Part")
+	grip.Name = "Grip"
+	grip.Size = Vector3.one * 0.2
+	grip.Transparency = 1
+	local parts: { BasePart } = { grip }
+	local mesh, turn = copyPiece("Lasso_Coil", tier or 1)
+	if mesh then
+		local s = turn:VectorToWorldSpace(mesh.Size)
+		-- The binding at the top is what the fist closes on.
+		mesh.CFrame = CFrame.new(0, 0.1 - math.abs(s.Y) / 2, 0) * turn
+		table.insert(parts, mesh)
+	else
+		local colors = strandColors(tier or 1)
+		for ring = 1, 3 do
+			local x, r = (ring - 2) * 0.12, COIL_RADIUS - (ring % 2) * 0.03
+			for i = 0, 11 do
+				local a, b = i * math.pi / 6, (i + 1) * math.pi / 6
+				table.insert(parts, Build.cylinderBetween(
+					Vector3.new(x, math.cos(a) * r - COIL_RADIUS, math.sin(a) * r),
+					Vector3.new(x, math.cos(b) * r - COIL_RADIUS, math.sin(b) * r),
+					0.12,
+					{ Name = "Rope", Color = colors[ring] }
+				))
+			end
+		end
+	end
+	for _, p in parts do
+		p.Anchored = false
+		p.Massless = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		if p ~= grip then
+			local weld = Instance.new("Weld")
+			weld.Part0 = grip
+			weld.Part1 = p
+			weld.C0 = p.CFrame
+			weld.Parent = p
+		end
+		p.Parent = model
+	end
+	model.PrimaryPart = grip
+	return model
 end
 
 return RopeMesh

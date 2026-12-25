@@ -45,29 +45,29 @@ Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
--- share. One animal earns back a ticket to its zone in about 3 minutes of plain
--- selling in Zone 1, half an hour in Zone 2, an hour in Zone 3 and two in Zone 7, and in
--- about half that with orders. Zones 1 and 2 are generous on purpose: a new player should
+-- share. One animal earns back a trip to its zone (Worlds.costTo) in about 1 minute of plain
+-- selling in Zone 1, a quarter of an hour in Zone 2 and 40 minutes in Zone 3, and in
+-- about half that with orders, if every item is collected as soon as it is ready. Zones 1 and 2 are generous on purpose: a new player should
 -- be ready for Zone 2 in 15 to 20 minutes. A price does nothing until its species has a good in Goods.luau.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
-	Frog = 180,
-	Duck = 190,
-	Chicken = 220,
-	Rabbit = 240,
-	Turkey = 430,
+	Frog = 130,
+	Duck = 135,
+	Chicken = 170,
+	Rabbit = 175,
+	Turkey = 300,
 	-- Zone 2
-	Sheep = 720,
-	Goat = 780,
-	Pig = 840,
-	Llama = 1300,
-	Donkey = 1450,
+	Sheep = 480,
+	Goat = 500,
+	Pig = 530,
+	Llama = 780,
+	Donkey = 830,
 	-- Zone 3
-	Emu = 2700,
-	Cow = 2300,
-	Horse = 3500,
-	Ostrich = 3800,
-	Buffalo = 4400,
+	Emu = 1450,
+	Cow = 1300,
+	Horse = 1750,
+	Ostrich = 1850,
+	Buffalo = 2200,
 	-- Zone 4
 	TreeFrog = 9000,
 	Toucan = 10000,

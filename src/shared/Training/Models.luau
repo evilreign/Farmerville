@@ -42,8 +42,10 @@ local MAKERS: { [string]: Maker } = {
 		box(Vector3.new(5, 0.5, 0.5), Vector3.new(0, 1.45, 0), rgb(214, 90, 70))
 	end,
 	Bale = function(box)
-		box(Vector3.new(4.3, 2.2, 2.4), Vector3.new(0, 1.1, 0), HAY)
-		box(Vector3.new(3.4, 1.7, 2.1), Vector3.new(0, 3.05, 0), HAY)
+		-- Clearly taller than a jump (RaceGame's JUMP_HEIGHT), with a red board across.
+		box(Vector3.new(4.4, 4.5, 2.4), Vector3.new(0, 2.25, 0), HAY)
+		box(Vector3.new(3.6, 2.1, 2.2), Vector3.new(0, 5.55, 0), HAY)
+		box(Vector3.new(4.2, 1, 0.2), Vector3.new(0, 3.2, -1.35), rgb(222, 56, 46))
 	end,
 	Mud = function(_, disc)
 		disc(4.8, 0.12, Vector3.new(0, 0.06, 0), rgb(110, 78, 56))

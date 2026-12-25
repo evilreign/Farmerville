@@ -1,8 +1,8 @@
 --!strict
 -- The lasso: after a won chase in World 1 the animal walks along behind the
 -- player on a rope, and is only claimed (into the bag, then the naming
--- screen) when they walk it back through the Zone 1 barrier to the hub
--- (docs/CHASE.md, "The lasso").
+-- screen) when they walk it back through the Zone 1 barrier to the hub.
+-- Naming it then takes them home to their farm (docs/CHASE.md, "The lasso").
 --
 --   LeadService.start(hooks)                   once, from ChaseService.start
 --   LeadService.shouldLead(player) -> bool     a catch here goes on the lasso (in a World 1 zone)
@@ -174,7 +174,8 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 	end)
 end
 
--- Into the bag, and the naming screen opens on the player's screen.
+-- Into the bag, and the naming screen opens on the player's screen. An animal
+-- they walked back takes them to their farm once it has a name.
 function LeadService.claim(player: Player, animal: Model?, variant: string?, size: number?): AnimalInfo.AnimalRecord?
 	local lead = leads[player]
 	if lead then
@@ -189,7 +190,7 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 	if record then
 		local name = AnimalStats.get(variant).cinematic.displayName
 		Net.notify(player, "You wrangled the " .. AnimalInfo.withClass(name, s) .. "! It's in your inventory.", "success")
-		Net.fireClaimed(player, record)
+		Net.fireClaimed(player, record, lead ~= nil)
 	end
 	if lead and animal and animal.Parent and hooks then
 		if record then

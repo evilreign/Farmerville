@@ -15,10 +15,9 @@ local Goods = {}
 
 export type Good = {
 	id: string, -- saved with players' data: never rename one
-	name: string,
+	name: string, -- always says which animal it is from
 	description: string,
 	species: { string }, -- the animals that give it
-	source: string, -- "From cows"
 	asset: string, -- the model in ReplicatedStorage.Assets.Goods
 	shape: string, -- the stand-in until that is imported (Models/Good.luau)
 	color: Color3, -- the stand-in's colour, and the tint behind the picture
@@ -35,13 +34,12 @@ Goods.LIST = {} :: { Good }
 Goods.BY_ID = {} :: { [string]: Good }
 local bySpecies: { [string]: Good } = {}
 
-local function add(id: string, name: string, species: string, source: string, asset: string, shape: string, color: Color3, description: string)
+local function add(id: string, name: string, species: string, asset: string, shape: string, color: Color3, description: string)
 	local good: Good = {
 		id = id,
 		name = name,
 		description = description,
 		species = { species },
-		source = "From " .. source,
 		asset = "Good_" .. asset,
 		shape = shape,
 		color = color,
@@ -52,22 +50,21 @@ local function add(id: string, name: string, species: string, source: string, as
 	bySpecies[species] = good
 end
 
-add("cow_milk", "Cow Milk", "Cow", "cows", "CowMilk", "bottle", rgb(255, 250, 238), "Fresh from the pail, in a glass bottle.")
-add("goat_milk", "Goat Milk", "Goat", "goats", "GoatMilk", "bottle", rgb(132, 190, 124), "Rich and creamy, under a gingham cloth.")
-add("donkey_milk", "Donkey Milk", "Donkey", "donkeys", "DonkeyMilk", "bottle", rgb(108, 160, 200), "A rare treat, brought in an enamel churn.")
-add("sheep_wool", "Sheep Wool", "Sheep", "sheep", "SheepWool", "ball", rgb(250, 240, 216), "A plump, curly fleece.")
-add("llama_wool", "Llama Wool", "Llama", "llamas", "LlamaWool", "ball", rgb(214, 146, 88), "Spun into a warm ball of yarn.")
-add("chicken_egg", "Chicken Egg", "Chicken", "chickens", "ChickenEgg", "egg", rgb(226, 168, 120), "Still warm from the nest.")
-add("ostrich_egg", "Ostrich Egg", "Ostrich", "ostriches", "OstrichEgg", "egg", rgb(246, 232, 200), "One of these feeds the whole village.")
-add("duck_feather", "Duck Feather", "Duck", "ducks", "DuckFeather", "feather", rgb(84, 172, 190), "White and curled, with a flash of blue.")
-add("turkey_feather", "Turkey Feather", "Turkey", "turkeys", "TurkeyFeather", "feather", rgb(170, 100, 56), "Broad, barred and good for a hat.")
-add("emu_feather", "Emu Feather", "Emu", "emus", "EmuFeather", "feather", rgb(150, 122, 96), "Two shaggy plumes from one quill.")
--- All hair is called the same; the picture and the source tell them apart.
-add("horse_hair", "Tuft of Hair", "Horse", "horses", "HorseHair", "tuft", rgb(196, 108, 56), "Long and glossy, tied with a red ribbon.")
-add("buffalo_hair", "Tuft of Hair", "Buffalo", "bison", "BuffaloHair", "tuft", rgb(128, 84, 54), "Thick, dark and shaggy.")
-add("rabbit_hair", "Tuft of Hair", "Rabbit", "rabbits", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
-add("truffle", "Truffle", "Pig", "pigs", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
-add("frog_slime", "Frog Slime", "Frog", "frogs", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
+add("cow_milk", "Cow Milk", "Cow", "CowMilk", "bottle", rgb(255, 250, 238), "Fresh from the pail, in a glass bottle.")
+add("goat_milk", "Goat Milk", "Goat", "GoatMilk", "bottle", rgb(132, 190, 124), "Rich and creamy, under a gingham cloth.")
+add("donkey_milk", "Donkey Milk", "Donkey", "DonkeyMilk", "bottle", rgb(108, 160, 200), "A rare treat, brought in an enamel churn.")
+add("sheep_wool", "Sheep Wool", "Sheep", "SheepWool", "ball", rgb(250, 240, 216), "A plump, curly fleece.")
+add("llama_wool", "Llama Wool", "Llama", "LlamaWool", "ball", rgb(214, 146, 88), "Spun into a warm ball of yarn.")
+add("chicken_egg", "Chicken Egg", "Chicken", "ChickenEgg", "egg", rgb(226, 168, 120), "Still warm from the nest.")
+add("ostrich_egg", "Ostrich Egg", "Ostrich", "OstrichEgg", "egg", rgb(246, 232, 200), "One of these feeds the whole village.")
+add("duck_feather", "Duck Feather", "Duck", "DuckFeather", "feather", rgb(84, 172, 190), "White and curled, with a flash of blue.")
+add("turkey_feather", "Turkey Feather", "Turkey", "TurkeyFeather", "feather", rgb(170, 100, 56), "Broad, barred and good for a hat.")
+add("emu_feather", "Emu Feather", "Emu", "EmuFeather", "feather", rgb(150, 122, 96), "Two shaggy plumes from one quill.")
+add("horse_hair", "Horsehair", "Horse", "HorseHair", "tuft", rgb(196, 108, 56), "Long and glossy, tied with a red ribbon.")
+add("buffalo_hair", "Buffalo Hair", "Buffalo", "BuffaloHair", "tuft", rgb(128, 84, 54), "Thick, dark and shaggy.")
+add("rabbit_hair", "Rabbit Fur", "Rabbit", "RabbitHair", "tuft", rgb(250, 240, 230), "The softest thing on the farm.")
+add("truffle", "Pig Truffle", "Pig", "Truffle", "ball", rgb(112, 82, 68), "Sniffed out and dug up by a clever snout.")
+add("frog_slime", "Frog Slime", "Frog", "FrogSlime", "bottle", rgb(140, 214, 62), "Nobody asks what it's for.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

@@ -16,12 +16,12 @@ local Fountain = {}
 local TAG = "FV_Fountain" -- Market.FOUNTAIN_TAG on the server
 local NEAR = 170 -- studs from the camera
 local STEP = 1 / 20
-local FLOW = 1.8 -- bands a second running down a stream
-local BASE, SWING = 0.38, 0.22 -- transparency of a fall: middle and how far it moves
+local FLOW = 1.2 -- bands a second running down a stream
+local BASE, SWING = 0.42, 0.36 -- transparency of a fall: middle and how far it moves (0.06 to 0.78)
 local SPLASH_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
 
-type Stream = { parts: { BasePart }, emitters: { ParticleEmitter } }
-type Rig = { model: Model, streams: { Stream }, still: { BasePart }, stillColor: { [BasePart]: Color3 }, near: boolean }
+type Stream = { tier: number, parts: { BasePart }, emitters: { ParticleEmitter }, color: Color3 }
+type Rig = { model: Model, streams: { Stream }, still: { BasePart }, stillColor: { [BasePart]: Color3 }, near: boolean, conns: { RBXScriptConnection } }
 local rigs: { [Model]: Rig } = {}
 
 -- Droplets thrown up round the bottom band of a tier: the emitter sits on
@@ -37,11 +37,11 @@ local function splash(band: BasePart): ParticleEmitter
 	e.Color = ColorSequence.new(Color3.fromRGB(226, 246, 250), Color3.fromRGB(176, 226, 236))
 	e.LightEmission = 0.35
 	e.LightInfluence = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.7) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1.1) })
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(0.4, 0.75)
-	e.Rate = math.clamp(band.Size.X * 1.2, 4, 18)
-	e.Speed = NumberRange.new(1.5, 3)
+	e.Rate = math.clamp(band.Size.X * 2.4, 8, 32)
+	e.Speed = NumberRange.new(2, 4)
 	e.SpreadAngle = Vector2.new(30, 30)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Acceleration = Vector3.new(0, -16, 0)
@@ -53,9 +53,17 @@ local function splash(band: BasePart): ParticleEmitter
 	return e
 end
 
-local function rig(model: Model)
-	if rigs[model] then
-		return
+-- Parts can reach this computer after the tagged model does (the model
+-- streams in piece by piece), so the rig is rebuilt whenever water parts
+-- arrive or leave, a moment after the last one.
+local function build(model: Model)
+	local old = rigs[model]
+	if old then
+		for _, s in old.streams do
+			for _, e in s.emitters do
+				e:Destroy()
+			end
+		end
 	end
 	local byStream: { [number]: { { i: number, part: BasePart } } } = {}
 	local still: { BasePart } = {}
@@ -81,13 +89,53 @@ local function rig(model: Model)
 			table.insert(parts, e.part)
 		end
 		local emitters = { splash(parts[#parts]) }
-		streams[k] = { parts = parts, emitters = emitters }
+		table.insert(streams, { tier = k, parts = parts, emitters = emitters, color = parts[1].Color })
 	end
 	local stillColor = {}
 	for _, p in still do
-		stillColor[p] = p.Color
+		stillColor[p] = if old and old.stillColor[p] then old.stillColor[p] else p.Color
 	end
-	rigs[model] = { model = model, streams = streams, still = still, stillColor = stillColor, near = false }
+	local r: Rig = { model = model, streams = streams, still = still, stillColor = stillColor, near = false, conns = if old then old.conns else {} }
+	rigs[model] = r
+	-- For checking in a play test: how many tiers were found on this computer.
+	model:SetAttribute("FountainTiers", #streams)
+end
+
+local function isWater(d: Instance): boolean
+	return d:IsA("BasePart") and (d.Name == "Water" or string.match(d.Name, "^WaterFall_%d+_%d+$") ~= nil)
+end
+
+local function rig(model: Model)
+	if rigs[model] then
+		return
+	end
+	build(model)
+	local r = rigs[model] :: Rig
+	local pending = false
+	local function soon(d: Instance)
+		if not isWater(d) or pending then
+			return
+		end
+		pending = true
+		task.delay(0.5, function()
+			pending = false
+			if rigs[model] and model.Parent then
+				build(model)
+			end
+		end)
+	end
+	table.insert(r.conns, model.DescendantAdded:Connect(soon))
+	table.insert(r.conns, model.DescendantRemoving:Connect(soon))
+end
+
+local function unrig(model: Model)
+	local r = rigs[model]
+	if r then
+		for _, c in r.conns do
+			c:Disconnect()
+		end
+		rigs[model] = nil
+	end
 end
 
 local function setNear(r: Rig, near: boolean)
@@ -102,24 +150,30 @@ local function setNear(r: Rig, near: boolean)
 		if not near then
 			for _, p in s.parts do
 				p.Transparency = BASE
+				p.Color = s.color
 			end
 		end
 	end
 end
 
+local FOAM = Color3.fromRGB(240, 252, 255)
+
 local function animate(r: Rig, t: number)
-	for k, s in r.streams do
+	for _, s in r.streams do
 		local n = #s.parts
 		for i, p in s.parts do
-			-- A lighter band running down; each stream a little out of step.
-			local wave = math.sin((t * FLOW - i / n * 1.6 + k * 0.37) * 2 * math.pi)
+			-- A bright, nearly opaque band of foam running down the curtain;
+			-- each tier a little out of step.
+			local wave = math.sin((t * FLOW - i / n * 1.6 + s.tier * 0.37) * 2 * math.pi)
+			local crest = math.max(wave, 0) ^ 2
 			p.Transparency = BASE + SWING * wave
+			p.Color = s.color:Lerp(FOAM, 0.75 * crest)
 		end
 	end
-	local glint = 0.5 + 0.5 * math.sin(t * 0.9)
+	local glint = 0.5 + 0.5 * math.sin(t * 1.3)
 	for _, p in r.still do
 		local c = r.stillColor[p]
-		p.Color = c:Lerp(Color3.fromRGB(196, 238, 244), 0.12 * glint)
+		p.Color = c:Lerp(FOAM, 0.25 * glint)
 	end
 end
 
@@ -135,7 +189,7 @@ function Fountain.start()
 		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(m)
-		rigs[m :: Model] = nil
+		unrig(m :: Model)
 	end)
 	local acc, checkAcc = 0, 1
 	RunService.Heartbeat:Connect(function(dt)
@@ -153,7 +207,7 @@ function Fountain.start()
 		local t = os.clock()
 		for model, r in rigs do
 			if not model.Parent then
-				rigs[model] = nil
+				unrig(model)
 			else
 				if check and camera then
 					setNear(r, (model:GetPivot().Position - camera.CFrame.Position).Magnitude < NEAR)

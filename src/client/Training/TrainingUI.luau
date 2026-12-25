@@ -30,7 +30,7 @@ local TEXT = {
 	},
 	speed = {
 		title = "Rooster race",
-		how = "Two laps against the rooster. Change lane with %s. Jump hurdles and mud, dodge the rest, and grab the golden boosts. A last-moment jump is a burst of speed.",
+		how = "Two laps against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
 		start = "Line up",
 		icon = "🐓",
 		round = "race",

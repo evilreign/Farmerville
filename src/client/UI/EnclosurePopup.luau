@@ -2,7 +2,7 @@
 -- Sq Ft it gives, or the well's tier and the button to upgrade it. A painted name
 -- board with a Bubble roped under it, both exactly as big as their words.
 --   EnclosurePopup.show(fenceModel, screenPosition?)   screenPosition in viewport pixels
---   EnclosurePopup.showBarn(barnModel, screenPosition?)
+--   EnclosurePopup.showBarn(barnModel, screenPosition?)   the whole barn, or from inside it the floor you are on
 --   EnclosurePopup.showWell(wellModel, screenPosition?, mine)   mine: the player's own
 --   EnclosurePopup.hide()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +15,7 @@ local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
 local State = require(script.Parent.Parent.State)
+local Context = require(script.Parent.Parent.Context)
 local Notifications = require(script.Parent.Notifications)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -268,6 +269,22 @@ local function outline(maid: any, model: PVInstance, color: Color3): SelectionBo
 	return box
 end
 
+-- An invisible box in the barn's own space, to put an outline round.
+local function invisibleBox(pivot: CFrame, lo: Vector3, hi: Vector3): BasePart
+	local shell = Instance.new("Part")
+	shell.Name = "BarnOutline"
+	shell.Anchored = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	shell.Transparency = 1
+	shell.Size = hi - lo
+	shell.CFrame = pivot * CFrame.new((lo + hi) / 2)
+	shell.Parent = workspace.CurrentCamera
+	return shell
+end
+
 -- An invisible box round just the barn building (walls and roof), for the
 -- outline: the model also holds the grass strip beside it with the well, and
 -- gates that swing out, which made the box far too big.
@@ -297,18 +314,30 @@ local function barnShell(barn: Model, tier: any): BasePart
 		hi = Vector3.new(-footprint.X / 2 + tier.width, tier.groundHeight + tier.upperHeight, tier.depth / 2)
 	end
 	lo = Vector3.new(lo.X, math.max(lo.Y, 0), lo.Z) -- not the foundation under the ground
-	local shell = Instance.new("Part")
-	shell.Name = "BarnOutline"
-	shell.Anchored = true
-	shell.CanCollide = false
-	shell.CanQuery = false
-	shell.CanTouch = false
-	shell.CastShadow = false
-	shell.Transparency = 1
-	shell.Size = hi - lo
-	shell.CFrame = pivot * CFrame.new((lo + hi) / 2)
-	shell.Parent = workspace.CurrentCamera
-	return shell
+	return invisibleBox(pivot, lo, hi)
+end
+
+-- The same round one floor's room.
+local function barnRoom(barn: Model, tier: any, up: boolean): BasePart
+	local x = -Progression.barnFootprint(tier).X / 2
+	local bottom = if up then tier.groundHeight else 0
+	local top = if up then tier.groundHeight + tier.upperHeight else tier.groundHeight - 1
+	return invisibleBox(barn:GetPivot(), Vector3.new(x + 1, bottom, 1 - tier.depth / 2), Vector3.new(x + tier.width - 1, top, tier.depth / 2 - 1))
+end
+
+-- The floor of this barn the player stands on. Nil when they are outside it.
+local function floorOf(barn: Model, tier: any): ("Ground" | "Upper")?
+	local character = Context.player and Context.player.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if not body or not body:IsA("BasePart") then
+		return nil
+	end
+	local p = barn:GetPivot():PointToObjectSpace(body.Position)
+	-- Above the eaves they stand on the roof.
+	if p.Y < 0 or p.Y > tier.groundHeight + tier.upperHeight + 2 or not BarnPen.contains({ x = 0, z = 0, yaw = 0 }, tier, p.X, p.Z) then
+		return nil
+	end
+	return if p.Y > tier.groundHeight + 1 then "Upper" else "Ground"
 end
 
 function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
@@ -316,7 +345,17 @@ function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	if not tier then
 		return
 	end
-	local words = bigArea(Progression.areaToUnits(BarnPen.area(tier))) .. string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
+	local name = string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
+	local floor = floorOf(barn, tier)
+	if floor then
+		local up = floor == "Upper"
+		local half = Progression.areaToUnits(BarnPen.floorArea(tier))
+		local other = string.format("\n%s: %s", if up then "Ground floor" else "Loft", Util.sqFt(half))
+		local sign = openSign(BarnPen.KEY, screenPosition, if up then "Barn Loft" else "Barn Ground Floor", "woodOn", bigArea(half) .. other .. name)
+		outline(sign.maid, sign.maid:give(barnRoom(barn, tier, up)), PEN_GREEN)
+		return
+	end
+	local words = bigArea(Progression.areaToUnits(BarnPen.area(tier))) .. name
 	local sign = openSign(BarnPen.KEY, screenPosition, "Barn", "woodOn", words)
 	outline(sign.maid, sign.maid:give(barnShell(barn, tier)), PEN_GREEN)
 end

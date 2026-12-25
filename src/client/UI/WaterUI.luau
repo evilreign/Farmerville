@@ -1,4 +1,4 @@
--- Water on screen: a tooltip on troughs, a pill with the bucket's water, and
+-- Water on screen: a tooltip on troughs, a pill with the water of the bucket in hand, and
 -- hiding well and trough prompts that belong to someone else.
 --   WaterUI.start(localPlayer)
 --   WaterUI.troughText(model) -> (string, boolean)   the text, and whether it works
@@ -85,6 +85,7 @@ local function startTooltip()
 	end)
 end
 
+-- Shows only while the bucket is in the player's hand.
 local function startBucketPill(player: Player)
 	local _, root = C.screen("FV_Bucket", 12)
 	local pill = C.woodPill("", {
@@ -95,13 +96,27 @@ local function startBucketPill(player: Player)
 		Parent = root,
 	})
 	local text = pill:FindFirstChild("Text") :: TextLabel
+	local function inHand(): boolean
+		local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+		return tool ~= nil and tool:GetAttribute("FV_Bucket") ~= nil
+	end
 	local function update()
 		local capacity = tonumber(player:GetAttribute("BucketCapacity")) or 0
-		pill.Visible = capacity > 0
+		pill.Visible = capacity > 0 and inHand()
 		text.Text = "Bucket: " .. amount(player:GetAttribute("BucketWater"), capacity)
 	end
 	player:GetAttributeChangedSignal("BucketWater"):Connect(update)
 	player:GetAttributeChangedSignal("BucketCapacity"):Connect(update)
+	-- An equipped tool is a child of the character.
+	local function watch(character: Model)
+		character.ChildAdded:Connect(update)
+		character.ChildRemoved:Connect(update)
+		update()
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then
+		watch(player.Character)
+	end
 	update()
 end
 

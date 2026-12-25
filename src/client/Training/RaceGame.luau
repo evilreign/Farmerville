@@ -171,7 +171,9 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			hitLane[o.index] = sim.lanePos
 			session:overlay("Chase_Stumble")
 			session:puff(here, 16, 2.6, theme.tint)
-			TrainingUI.pop(bar.root, theme.hits[kind], BAD, 0.3, 0.5)
+			-- Jumped at something that can only be run round? Say so.
+			local tooTall = sim.jump > 0 and (kind == "bale" or kind == "roller")
+			TrainingUI.pop(bar.root, if tooTall then "TOO TALL! GO AROUND!" else theme.hits[kind], BAD, 0.3, if tooTall then 0.9 else 0.5)
 		end
 	end
 

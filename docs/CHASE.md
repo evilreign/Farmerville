@@ -23,7 +23,8 @@ Walk up to a wild horse or cow and a cinematic takes over:
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
 5. **Lead it home.** In World 1 the animal walks along behind you on the
    lasso. It is only yours once you walk it back through the Zone 1 barrier
-   to the hub: then it goes into your bag and the naming screen opens. You can
+   to the hub: then it goes into your bag and the naming screen opens. Once you
+   have named it, you are taken home to your farm. You can
    only bring back one animal at a time. Teleporting, dying or leaving the zone
    any other way lets it go, and it turns wild again where it stands.
    Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
@@ -121,7 +122,8 @@ flares on the big moments.
 The whistle, the draw sting and the wind are original, made by
 `assets/audio/make_standoff_audio.py` (files in `assets/audio`). They are
 uploaded, and their ids are in `src/shared/Chase/SoundIds.luau`. If you change
-one, upload the new `.ogg` and paste its id there. An id of 0 skips that sound.
+one, set its id there to 0 and run `tools/upload_clips_and_sounds.ps1` (see Publishing). A sound with
+id 0 is skipped.
 
 Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks one of two sprint styles. The tug cuts between
@@ -166,15 +168,26 @@ catch. The chase picks them through
 
 ### Publishing (needed before a live game)
 
-In Studio the clips play straight from KeyframeSequences built at runtime,
-with nothing to upload. A live game can only play uploaded animations:
+In Studio the clips play straight from KeyframeSequences built at runtime, with nothing to
+upload, so everything looks fine there. A live game can only play uploaded animations. Until then
+the chase, the lasso, the rider and the mechanical bull (docs/TRAINING.md) don't move in the Roblox
+app. `tools/upload_clips_and_sounds.ps1` uploads them all, and the sounds that have no id yet:
 
-1. Run `EditorSetup.setup()` (above). Open `ServerStorage > RBX_ANIMSAVES > ChaseRig`.
-2. Right-click each `Chase_` clip and choose **Save to Roblox**. Then copy its id.
-3. Paste each id into `src/shared/Chase/AnimationIds.luau`.
+1. Have an Open Cloud API key and your user id ready, as for the animals
+   (docs/ANIMALS.md, "Publishing", steps 1 and 2). The same key works.
+2. Open PowerShell in the repo folder and run, with your id:
 
-Do it again for any clip you change. Until a clip has an id, a live game plays
-the chase without that animation and warns once in the Output window.
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\upload_clips_and_sounds.ps1 -UserId 12345678
+   ```
+
+   Paste the key when it asks. Try one first with `-Only Bull_Idle`, then run it without `-Only`.
+   `-DryRun` only lists what it would upload.
+3. Let Rojo sync, then **File > Publish to Roblox**. Commit `AnimationIds.luau`, `SoundIds.luau` and
+   `tools/clip_and_sound_ids.json`.
+
+Run it again after any clip changes; it uploads only what is new or different. It reads the clip data
+in the repo, so an edit made in the Animation Editor has to be brought into `assets/animation` first.
 
 ## Multiplayer
 
@@ -201,7 +214,9 @@ The claim happens on `World1Service.LeftZone(player, zone, how)`: `"barrier"`
 claims, anything else releases. `World1Service` and `TravelService` are looked
 up by name. Without them, or when the Player attribute `World1Zone` isn't 1 or
 more, a catch is claimed at once. The claim fires the `AnimalClaimed` remote,
-and the client opens the naming screen after any cinematic.
+and the client opens the naming screen after any cinematic. After an animal that
+was walked back, closing the naming screen teleports the player to their farm;
+catches claimed on the spot leave them where they are.
 
 While on the rope the animal has the attributes `Caught = true` and
 `LedBy = userId`, and the player has `LeadingAnimal` (its name).
