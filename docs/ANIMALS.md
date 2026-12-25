@@ -236,22 +236,43 @@ edit `assets/blender/horse.py` or `cow.py` and re-import the clip file.
 
 ### Publishing (before the game goes live)
 
-In Studio the imported clips play straight away. A live game can only play
-uploaded animations: right-click each clip in
-`ReplicatedStorage.Assets.Animals.Clips` > **Save to Roblox**, and paste the
-id into `clipIds` for its species in `src/shared/Animals.luau`:
+In Studio the built clips play straight away, but a live game (the normal
+Roblox client) can only play uploaded animations. `tools/upload_animal_clips.ps1`
+uploads them all and writes their ids into `src/shared/AnimalClipIds.luau`,
+which the game uses first. Do this once, and again after a clip changes.
 
-```lua
-Horse = {
-    ...
-    clipIds = {
-        Walk = "rbxassetid://1234567890",
-        ...
-    },
-},
-```
+1. **Make an API key** at https://create.roblox.com/dashboard/credentials
+   (Create API Key). Add the **assets** API system with **Read** and **Write**.
+   Under accepted IP addresses add your own, or `0.0.0.0/0`. Set an expiry if
+   you like. Copy the key somewhere private, and never paste it into a chat.
+   If the game belongs to a group, make the key under that group.
+2. **Find the owner id:** your user id is the number in your profile's
+   address (roblox.com/users/**12345678**/profile). A group id is the number in
+   the group page's address. The clips must have the same owner as the game,
+   or they won't play.
+3. **Save the clips from Studio:** run `sortImported()`, then in the Explorer
+   right-click `ReplicatedStorage > Assets > Animals > Clips` > **Save to
+   File...**, and save it as `tools\Clips.rbxmx` in the repo folder (pick the
+   XML type, .rbxmx).
+4. **Upload:** open PowerShell in the repo folder (in File Explorer, type
+   `powershell` in the address bar and press Enter) and run, with your id:
 
-Published ids are used first; the imported clips are the fallback.
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\upload_animal_clips.ps1 -UserId 12345678
+   ```
+
+   (`-GroupId 12345` instead for a group game). It asks for the key; paste
+   it and press Enter (it stays hidden and isn't saved). Try it on one
+   species first with `-Only Horse`, then run it again without `-Only` for
+   the rest. Clips already uploaded are skipped, so you can stop it and run it
+   again. `-DryRun` checks the file without uploading anything.
+5. **Publish:** let Rojo sync `AnimalClipIds.luau` into Studio, then **File >
+   Publish to Roblox**. Commit `src/shared/AnimalClipIds.luau` and
+   `tools/animal_clip_ids.json`.
+
+Ids typed into a species' `clipIds` in `Animals.luau` win over the uploaded
+ones; the clips built in Studio are the last fallback. When a clip changes,
+run the script with `-Only <Species> -Force` to upload that species again.
 
 ## Using animals in code
 
