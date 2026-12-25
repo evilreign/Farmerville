@@ -32,7 +32,7 @@ import math
 
 import numpy as np
 from mathutils import Matrix, Vector
-from zone6_common import (SIDES, TAU, Animal, Rx, Ry, Rz, ease, pulse, rot2, rot_x, sd_ellipsoid,
+from zone6_common import (SIDES, TAU, Animal, Rx, Ry, Rz, _len, rot2, rot_x, sd_ellipsoid,
 	sd_roundcone, smoothstep, unit)
 
 FRONTS, BACKS = ("FL", "FR"), ("BL", "BR")
@@ -149,10 +149,10 @@ CHEETAH_GAITS = {
 		body=dict(z=(-0.03, (2, 0.018, 0.06)), hip=(0.005, (2, 0.022, 0.33)), ribs=(0,), pelvis=(0, (2, 0.6, 0.05)), roll=4.5, yaw=6, sway=0.03, neck=-20, head=16)),
 	"Run": dict(frames=13, duty=0.25, exc=2.5, phase={"BL": 0.0, "BR": 0.09, "FR": 0.45, "FL": 0.55},
 		back=dict(lift=0.42, early=0.8, soft=1.2, over=5, trail=2.8, centre=-0.02, track=-0.08, wide=0.12,
-			paw=[(0, 4), (0.12, 0), (0.55, 0), (0.8, -20), (1, -52), (1.22, -88), (1.6, -56), (1.9, 4)],
+			paw=[(0, 4), (0.12, 0), (0.6, 0), (0.82, -14), (1, -44), (1.22, -86), (1.6, -56), (1.9, 4)],
 			pair=[(0, 4), (0.4, -10), (0.75, 4), (1, 10), (1.2, 10), (1.5, 20), (1.8, 6)]),
 		front=dict(lift=0.5, early=0.7, soft=1.2, over=4.3, trail=5, centre=-0.38, track=0.05,
-			paw=[(0, 5), (0.12, 0), (0.58, 0), (0.82, -20), (1, -52), (1.22, -100), (1.58, -66), (1.88, 5)],
+			paw=[(0, 5), (0.12, 0), (0.6, 0), (0.83, -15), (1, -46), (1.22, -98), (1.58, -66), (1.88, 5)],
 			elbow=[(0, 152), (0.4, 138), (0.8, 148), (1, 142), (1.4, 104), (1.8, 150)], load=[(0, 1), (1, 1), (1.35, 0.3), (1.75, 1)]),
 		body=dict(pelvis=(4, (1, 17, 0.93)), ribs=(-2, (1, 5, 0.27)), tuck=(0.04, (1, 0.15, 0.93)), y=(0, (1, 0.05, 0.93)),
 			z=(-0.07, (1, 0.04, 0.12), (2, 0.03, 0.88)), hip=(0.02, (1, 0.04, 0.65), (2, 0.045, 0.9)), roll=1.5, yaw=2, neck=-12, head=11, tail=-16)),
@@ -308,25 +308,44 @@ class CatLegs(Animal):
 		return self.limb(leg)["max"] * 0.997 + (0.6 * self.SLIDE * self.K if leg["front"] else 0)
 
 	# -- feet --
-	def sole(self, leg):
-		"""The underside of the paw, (y, z) from the tip of its toes on the ground."""
+	def roll(self, leg, th):
+		"""Where the ankle goes, (y, z) from where it rests, when the paw rolls by th over the edge of its sole, without
+		slipping: over the toes (th < 0) or the heel."""
 		if "sole" not in leg:
-			V = np.array([v.co[:] for v in self.ob.data.vertices])
-			g = leg["ground"]
+			V, g = np.array([v.co[:] for v in self.ob.data.vertices]), leg["ground"]
 			mine = (V[:, 2] < leg["fet"].z) & (V[:, 0] * g.x > 0) & (np.abs(V[:, 1] - g.y) < 1.6 * self.SOLE)
-			leg["sole"] = V[mine][:, 1:] - np.array((g.y + self.TOE, 0))
-		return leg["sole"]
+			Q, leg["sole"] = V[mine][:, 1:], {}
+			for d in (-1, 1):  # the paw's outline from the edge of the sole upwards, and how far it has rolled at each point
+				q = Q * (-d, 1)
+				at = q[q[:, 1] < q[:, 1].min() + 0.004]
+				run = [at[at[:, 0].argmax()]]
+				while True:
+					e = q - run[-1]
+					on = (e[:, 0] > 1e-5) & (e[:, 1] > -1e-5)
+					if not on.any():
+						break
+					run.append(q[on][np.argmin(e[on, 1] / e[on, 0])])
+				run = np.array(run)
+				run[0, 1] = q[:, 1].min()
+				far = run[0, 0] + np.concatenate([[0], np.cumsum(_len(np.diff(run, axis=0)))])
+				leg["sole"][d] = run * (-d, 1), far * -d
+		run, far = leg["sole"][1 if th > 0 else -1]
+		c, s = math.cos(th), math.sin(th)
+		z = run[:, 0] * s + run[:, 1] * c
+		i = int(z.argmin())
+		F = leg["fet"]
+		r = rot2((F.y, F.z), th)
+		return Vector((r[0] - (run[i, 0] * c - run[i, 1] * s) + far[i] - F.y, r[1] - z[i] - F.z))
 
 	def gait_target(self, clip, g, leg, t, P):
-		"""Where the ankle is and how the paw is pitched. The toes' tip is led along the stroke and the swing; the paw turns
-		about it."""
+		"""Where the ankle is and how the paw is pitched. The edge of the sole is led along the stroke and the swing; the paw
+		rolls over it."""
 		G = self.GAIT[clip]
 		L = G["front" if leg["front"] else "back"]
 		k, duty, E = self.K, g["duty"], g["exc"]
 		u = (t - g["phase"][leg["key"]]) % 1.0
 		x = u / duty if u < duty else 1 + (u - duty) / (1 - duty)
 		th = math.radians(self.leg_curve(L["paw"], x, duty))
-		piv = Vector((leg["ground"].x, leg["ground"].y + self.TOE, 0))
 		mid = L["centre"] * k
 		side = 1 if leg["ground"].x > 0 else -1
 		if x < 1:
@@ -338,11 +357,8 @@ class CatLegs(Animal):
 			y = -E / 2 + E * go - V * s * (1 - s) ** m + V * (1 - s) * s ** n
 			z = L["lift"] * k * math.sin(math.pi * s ** L.get("early", 0.85)) ** L.get("soft", 1.5)
 			wide = L.get("wide", 0.0) * k * math.sin(math.pi * s ** 1.6) ** 2 * side  # round the forepaws, late in the swing
-		F = leg["fet"] - piv
-		r = rot2((F.y, F.z), th)
-		q = self.sole(leg)
-		z -= float((q[:, 0] * math.sin(th) + q[:, 1] * math.cos(th)).min())  # the paw's lowest point just clears the ground
-		F = piv + Vector((wide - side * L.get("track", 0.0) * k, y + mid + r[0], z + r[1]))
+		r = self.roll(leg, th)
+		F = leg["fet"] + Vector((wide - side * L.get("track", 0.0) * k, y + mid + r[0], z + r[1]))
 		if leg["front"]:
 			leg["hold"] = self.leg_curve(L["elbow"], x, duty), self.leg_curve(L["load"], x, duty)
 		else:
