@@ -916,5 +916,30 @@ PACK = D.Pack("LightsRare", {"lights_storm": STORM, "lights_grand": GRAND}, SIZE
 RISEN = {"StormRainbow": R(math.pi, 4, "Y"), "StormNeedle": R(rad(120), 4, "Y")}
 POSES = {"deco_storm_cage": RISEN}
 
+BOLTS = ("StormBolt1", "StormBolt2", "StormBolt3", "StormBig", "StormVeins", "StormOrbs")
+MOMENTS = [((), 20, 40, False), (("StormBolt1",), 34, 90, False), (("StormBig", "StormVeins", "StormOrbs"), 134, 200, False), ((), 0, 260, True)]   # what shines, the gauge, how far the cloud has turned, the rainbow
+
+
+def moment(pack, x, y, yaw, shine, gauge, turned, rainbow):
+    """The storm cage as it is at one moment of its clip."""
+    had = set(bpy.data.objects)
+    pack.load({"deco_storm_cage": (x, y, yaw)}, {"StormNeedle": R(rad(gauge), 4, "Y"), "StormCloud": R(rad(turned), 4, "Z"), "StormVane": R(rad(turned), 4, "Z"), **({"StormRainbow": RISEN["StormRainbow"]} if rainbow else {})})
+    for o in [o for o in bpy.data.objects if o not in had]:
+        if o.name.split("__")[-1].split(".")[0] in set(BOLTS) - set(shine):
+            bpy.data.objects.remove(o)
+
+
+def previews(pack):
+    yaw = rad(-16)
+    D.scene((1800, 1150))
+    moment(pack, -8.6, 0, yaw, *MOMENTS[2])
+    pack.load({"deco_crystal_lamp": (-0.4, -1.5, yaw), "deco_aurora_beacon": (8.2, 2, yaw), "crate_lighting": (3.0, -7.5, rad(-24))})
+    D.shot("lights_rare", (0, -52, 16), (0, 0, 9.4), 44)
+    D.scene((2000, 860))
+    for i, m in enumerate(MOMENTS):
+        moment(pack, (i - 1.5) * 10.2, 0, rad(-10), *m)
+    D.shot("lights_storm", (0, -46, 14), (0, 0, 6.6), 40)
+
+
 if __name__ == "__main__":
-    PACK.main(lambda p: None, POSES)
+    PACK.main(previews, POSES)
