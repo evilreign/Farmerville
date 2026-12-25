@@ -44,6 +44,7 @@ return {
 	Feed_Hold = 0,
 	Feed_Tear = 0,
 	Feed_Pour = 0,
+	Feed_PourHigh = 0,
 	Bull_Idle = 101819473225088,
 	Bull_Eyes = 134088843625778,
 	Bull_Ride = 81964786338652,

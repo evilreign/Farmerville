@@ -126,7 +126,7 @@ server (`WaterService`) moves the water while the owner holds E. Numbers are in
 
 - Food troughs carry `Feed`, `FeedCapacity`, `FeedMix` ("Common 120 · Rare 40") and `TroughActive`.
 - The Player carries `FeedBag` (the id of the bag they have out, nil without one), `FeedLeft`,
-  and `FeedAction`, "Tear" or "Pour" while that happens.
+  and `FeedAction`, "Tear", "Pour" or "PourHigh" while that happens.
 - Server code: `FeedService.hold(player, bagId)`, `FeedService.troughs(player)` and
   `FeedService.eat(player, uid, tier, amount)`.
 - Storing a food trough puts its feed back into bags.
