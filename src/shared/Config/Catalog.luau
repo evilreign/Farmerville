@@ -287,6 +287,7 @@ Catalog.CRATES_BY_ID = cratesById
 -- the 100%. Take an item out of this list to put it in its crates.
 Catalog.HELD_BACK = {
 	deco_rainbow_koi = true,
+	deco_spirit_tree = true,
 } :: { [string]: boolean }
 
 function Catalog.isCrateItem(item: Item): boolean
