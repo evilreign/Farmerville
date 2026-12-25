@@ -2,12 +2,15 @@
 
     /tmp/bvenv/bin/python assets/blender/cheetah.py --preview     # options in zone6_common.py
 
-A grown animal built for speed: a small, short, high-browed head with a very short blunt muzzle, amber eyes under a
-frowning brow and black tear lines, a strong neck carried forward, a deep narrow chest, a waist tucked high, shoulder
-blades that slide, hind legs with a real knee and hock, long lean legs and a long tail that flattens to a bushy ringed
-tip. About 3.8 studs to the ear tips, 7.3 long with the tail.
+Traced from a side photo of a walking cheetah: trunk, neck and legs are lofts of oval cross-sections (TRUNK, NECK_ROWS,
+FORELEG, HINDLEG; sd_loft). A long lean trunk with a narrow chest and a level back, a short thick neck, upright slim legs,
+a round high head with a very short deep muzzle, amber eyes and black tear lines, a thick ringed tail that hangs almost to
+the ground. About 3.0 studs at the withers, 3.8 to the ear tips, 6.6 long with the tail.
 
-The legs, the shoulders and the gaits come from cat_legs.py (extra bones: LegB*_Hock, LegF*_Shoulder).
+The coat is painted as thousands of small overlapping locks (locks) lying along hair_flow; fur_zones, FUR and fur_length
+say where the hair is long and how long, for tufts of real geometry.
+
+The leg bones and the gaits come from cat_legs.py (extra bones: LegB*_Hock, LegF*_Shoulder), the flesh from leg_parts here.
 Clips (24 fps): Idle 72 (alert scanning, the first second straight ahead: the squint plays over it), Walk 26 (long,
 flowing, level), Run 13 and Flee 11 (rotary gallop, both suspensions, the back bends between pelvis and ribs while chest
 and head stay level), Graze 96 (crouched, lapping), Startle 33 (arched hop to the side and a skip back), Struggle 24
@@ -133,17 +136,17 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 	CLIPS = cat_legs.clips(GAIT, {"Idle": 72, "Graze": 96, "Startle": 33, "Struggle": 24, "Exhausted": 72})
 	GAITS = cat_legs.gaits(GAIT)
 	VOXEL = 0.021
-	TEX_RES = 1024
+	TEX_RES, MAX_TRIS = 1024, 8500
 	EYE_UV, LID_SEGS = (3.0, 1.2), 14
 	TRIS = 3650
 	LO, HI = (-0.75, -4.6, -0.05), (0.75, 2.85, 4.1)
 	SIZE = ((0.7, 1.2), (6.3, 7.4), (3.6, 3.95))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.23, -0.15, 0.2, 0.4
-	SNOUT_Y, SNOUT_MAX = 2.62, 0.35
+	SNOUT_Y, SNOUT_MAX = 2.36, 0.35
 	EYE = dict(r=0.068, sink=0.62, origin=(0.05, 2.0, 3.41), aim=(0.34, 0.94, 0.0), gaze=(0.26, 0.96, 0.0))
 	SLANT = 17  # degrees the inner corner of the eye sits lower
 	LID = dict(open=30, low=-46, close=41, low_close=14, angry=12)
-	NECK = dict(at=(0, 1.82, 3.02), axis=(0, 0.83, 0.56), reach=1.2)
+	NECK = dict(at=(0, 1.55, 2.92), axis=(0, 0.627, 0.779), reach=1.2)
 	HEAD_LOOK = (0, -0.1, -0.08, 1.15)
 	COATS = {
 		"Golden": COMMON,
@@ -341,7 +344,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		out = np.array([[0, spline(v, [(i, p[0]) for i, p in enumerate(pts)]), spline(v, [(i, p[1]) for i, p in enumerate(pts)])] for v in x])
 		L = np.concatenate([[0], np.cumsum(_len(np.diff(out, axis=0)))])
 		S = L / L[-1]
-		return out, np.interp(S, [0, 0.12, 0.5, 0.85, 1], [0.15, 0.118, 0.112, 0.12, 0.085]), S
+		return out, np.interp(S, [0, 0.12, 0.5, 0.85, 0.94, 1], [0.15, 0.118, 0.112, 0.122, 0.115, 0.05]), S
 
 	def tail_s(self, P):
 		"""How far down the tail each point is, 0..1."""
@@ -624,7 +627,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		ok &= ~face | (q[:, 2] > 0.17) & (q[:, 1] < 0.32) | (ax > 0.2) & (q[:, 1] < 0.2) & (q[:, 2] > -0.27)  # crown and cheeks
 		ok &= ~((level < 0.13) & (region == "torso") & (y < 1.1))  # clean belly
 		ok &= ~((leg | (region == "limb")) & (N[:, 0] * np.sign(x) < np.where((z > 1.2) & (y > 0), -0.25, -0.7)))  # and inner legs
-		ok &= ~((ax < 0.2) & (z < 1.9) & (z > 1.4) & (y > 0.7))  # and between the elbows
+		ok &= ~((ax < np.where(region == "torso", 0.3, 0.2)) & (z < 1.8) & (z > 1.4) & (y > 0.7))  # and between the elbows
 		ok &= ~((y > 1.1) & (ax < 0.12) & (N[:, 2] < 0.1) & ~leg & ~head)  # and throat
 		if king:
 			ok &= ~((ax < 0.27) & (N[:, 2] > 0.4) & (y < 1.4) & ~tail & ~head)  # the stripes go here
@@ -872,11 +875,11 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			ears(Rx(q((0, 0), (3, -10), (7, 42), (24, 44), (33, 0))))
 			puff = q((0, 0), (5, 6), (11, 32), (18, 28), (24, 30), (29, 8), (33, 0))
 			idle = q((0, 1), (7, 0), (27, 0), (33, 1))  # the tail leaves from Idle's first frame and ends there
-			tail(Rx(-1.7 * puff), Rx(-0.8 * puff) @ Rz(-5.5 * idle), Rx(-0.3 * puff) @ Rz(-12 * idle), Rx(0.6 * puff) @ Rz(-11.8 * idle + q((0, 0), (15, 0), (18, 22), (22, -22), (26, 12), (33, 0))))
+			tail(Rx(-1.15 * puff), Rx(-0.95 * puff) @ Rz(-5.5 * idle), Rx(-0.3 * puff) @ Rz(-12 * idle), Rx(0.6 * puff) @ Rz(-11.8 * idle + q((0, 0), (15, 0), (18, 22), (22, -22), (26, 12), (33, 0))))
 		elif clip == "Struggle":
 			# Two leaps a loop on the hind legs, the body wrung one way and then the other, front paws swatting.
 			hop = max(0.0, s(2, -0.12))
-			up = 25 + 9 * s(2, 0.05)
+			up = 31 + 9 * s(2, 0.05)
 			tw = 13 * s(1)
 			b["Hips"] = (Rz(0.8 * tw) @ Ry(6 * s(1, 0.1)) @ Rx(up * 0.7), v(0.1 * s(1, 0.1), -0.1, -0.2 + 0.52 * hop))
 			b["Spine"] = (Rz(-1.1 * tw) @ Ry(8 * s(1, 0.1)) @ Rx(up * 0.35 - 12 * hop), None)
