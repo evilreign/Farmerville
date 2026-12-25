@@ -4,7 +4,7 @@
 --
 --   * How high is the ground here? The terrain or a barn's floor, plus flat
 --     things lying on it (paths, paving). Never the top of a tree, rock, trough or roof.
---   * What is in the way? Everything solid, and bushes. Animals walk through
+--   * What is in the way? Everything solid, and bushes (other animals: AnimalHerd). Animals walk through
 --     flowers and grass, and nothing else.
 --
 --   AnimalNav.ground(x, z, fallback)           -> Y to stand on
@@ -13,7 +13,8 @@
 --                                              (baseY: the floor it stands on, for a loft)
 --   AnimalNav.walls(outlines, p)               -> the same as walls for PenWalk
 --   AnimalNav.footing(from, dir, want)         -> how far before water or a cliff
---   AnimalNav.freeSpot(centre, radius, body, rng) -> a point with room for its body
+--   AnimalNav.freeSpot(centre, radius, body, rng, taken?) -> a point with room for its body
+--                                              (AnimalHerd.freeSpot: and no animal on it)
 --
 -- Nothing here runs per frame except ground().
 
@@ -326,14 +327,15 @@ end
 
 -- A point within `radius` of `centre` where the whole animal fits whichever
 -- way it faces; the centre itself if that is free. Nil if there is none.
-function AnimalNav.freeSpot(centre: Vector2, radius: number, body: Body, rng: Random): Vector2?
+-- `taken(p)` rules out more points.
+function AnimalNav.freeSpot(centre: Vector2, radius: number, body: Body, rng: Random, taken: ((Vector2) -> boolean)?): Vector2?
 	local reach = body.side + body.spine
 	local outlines = AnimalNav.around(centre.X, centre.Y, radius + reach, body.height)
 	for try = 0, 30 do
 		local a = rng:NextNumber(0, math.pi * 2)
 		local r = if try == 0 then 0 else radius * math.sqrt(rng:NextNumber())
 		local p = centre + Vector2.new(math.cos(a), math.sin(a)) * r
-		local inside = false
+		local inside = taken ~= nil and taken(p)
 		for _, o in outlines do
 			inside = inside or PenWalk.inRectangle(p, o.x, o.z, o.yaw, o.sx, o.sz)
 		end

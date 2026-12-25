@@ -98,6 +98,12 @@ Orders.SPECIES_PRICE = {
 	Gazelle = 1000000,
 	Hyena = 1160000,
 	KingCobra = 1300000,
+	-- Zone 9
+	Giraffe = 2350000,
+	Cheetah = 2400000,
+	Rhino = 2650000,
+	Lion = 2500000,
+	Elephant = 2900000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

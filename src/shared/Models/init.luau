@@ -18,6 +18,7 @@ local Build = require(script.Parent.Util.Build)
 local Catalog = require(script.Parent.Config.Catalog)
 local Progression = require(script.Parent.Config.Progression)
 local Style = require(script.Parent.Util.Style)
+local Feed = require(script.Parent.Config.Feed)
 local Water = require(script.Parent.Config.Water)
 local Assets = require(script.Parent.Util.Assets)
 local FenceMesh = require(script.FenceMesh)
@@ -86,6 +87,12 @@ Models.ASSET_OVERRIDES = {
 } :: { [string]: AssetOverride }
 for _, trough in Water.TROUGHS do
 	Models.ASSET_OVERRIDES[trough.id] = { category = "Water", names = { trough.asset }, contains = {} }
+end
+for _, trough in Feed.TROUGHS do
+	Models.ASSET_OVERRIDES[trough.id] = { category = "Feed", names = { trough.asset }, contains = {} }
+end
+for _, bag in Feed.BAGS do
+	Models.ASSET_OVERRIDES[bag.id] = { category = "Feed", names = { bag.asset }, contains = {} }
 end
 
 -- Returns the imported template to use for an item, or nil.

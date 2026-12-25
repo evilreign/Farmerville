@@ -199,6 +199,7 @@ local function run(animal: Model, info: { [string]: any })
 			ctl:Disable()
 		end)
 	end
+	humanoid:UnequipTools() -- a bucket or a bag of feed is in the way of the clips
 	local oldAutoRotate = humanoid.AutoRotate
 	humanoid.AutoRotate = false
 	local oldTouch = GuiService.TouchControlsEnabled

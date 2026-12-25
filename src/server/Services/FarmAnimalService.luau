@@ -1,6 +1,6 @@
 --!strict
 -- The animals living on players' farms: placing them from the bag, wandering,
--- running off, hunger, thirst and drinking.
+-- running off, hunger, thirst, eating and drinking.
 --
 --   FarmAnimalService.start()          after ChaseService exists
 --   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
@@ -20,13 +20,16 @@
 --
 -- How they behave:
 --   * Animals put on the barn's loft floor live up there: they wander the
---     loft (not the stair opening) and drink from troughs on the loft.
+--     loft (not the stair opening) and use the troughs on the loft.
 --   * Inside a closed fence or the barn: a slow wander. They never cross a
 --     fence or go out of a barn door; they walk up to it and turn round. At THIRSTY of full or less they walk to a
---     trough in the same pen and drink, unit for unit.
+--     trough in the same pen and drink, unit for unit. Eating is the same, from food
+--     troughs with feed for their tier (Shared/Config/Feed.luau).
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
 --     land is loose: ChaseService takes it over, and its owner has to win the
 --     chase again. It then goes back in the bag.
+--   * They keep out of each other's way (Shared/AnimalHerd.luau), and stand side
+--     by side at a trough. When it is full, the next one waits its turn.
 -- The server only decides one leg at a time (Animals.moveTo); nothing here
 -- runs per frame.
 
@@ -38,8 +41,10 @@ local Animals = require(Shared.Animals)
 local AnimalInfo = require(Shared.AnimalInfo)
 local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
+local AnimalHerd = require(Shared.AnimalHerd)
 local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
+local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
@@ -51,19 +56,24 @@ local PlotService = require(script.Parent.PlotService)
 local AnimalService = require(script.Parent.AnimalService)
 local ChaseService = require(script.Parent.ChaseService)
 local GoodsService = require(script.Parent.GoodsService)
--- Troughs and their water. Until that service is in the game, animals just
--- find nothing to drink.
-local waterModule = script.Parent:FindFirstChild("WaterService")
-local WaterService: any = if waterModule then require(waterModule) :: any else nil
+local WaterService = require(script.Parent.WaterService)
+local FeedService = require(script.Parent.FeedService)
 
 local FarmAnimalService = {}
 
-FarmAnimalService.THIRSTY = 0.75 -- drinks at 25% below full
+FarmAnimalService.THIRSTY = 0.75 -- drinks, and eats, at 25% below full
 FarmAnimalService.PEN_PACE = 0.45 -- walking speed in a pen, of the normal walk
-FarmAnimalService.DRINK_SECONDS = 8 -- to drink from empty to full
-FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water again
+FarmAnimalService.DRINK_SECONDS = 8 -- to drink or eat from empty to full
+FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water or food again
 FarmAnimalService.SYNC_SECONDS = 5
-FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about animals without water
+FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about animals without water, or without food
+
+-- Making room for each other.
+FarmAnimalService.WAIT_SECONDS = 1.5 -- between two looks at whether others are out of the way
+FarmAnimalService.WAIT_TRIES = 4
+FarmAnimalService.QUEUE_TRIES = 14 -- the same at a full trough: longer than one takes to drink or eat
+FarmAnimalService.QUEUE_RETRY = 3 -- seconds before one that was still waiting tries again
+FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
 
 type Animal = {
 	player: any,
@@ -75,13 +85,17 @@ type Animal = {
 	spine: number, -- how much further its nose and tail reach
 	height: number,
 	heading: number, -- radians, plot-local
+	leaving: boolean, -- it is at a trough, and makes room before it rests
+	patience: number, -- times in a row others kept it from a trough
 	up: boolean, -- on the barn's loft floor
 	penned: boolean?,
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
+	tier: number, -- the plainest feed it eats (Shared/Config/Feed.luau)
 	nextDrink: number,
+	nextMeal: number,
 	stuck: number, -- times in a row it found no room to walk
-	noWay: number, -- times in a row it couldn't get to the water
+	noWay: number, -- times in a row it couldn't get to the water or food
 }
 
 -- What the walls around an animal depend on. An animal in the bag has it too.
@@ -257,6 +271,17 @@ local function worldPoint(a: Animal, p: Vector2): Vector3
 	return groundPoint(a.plot, p, a.up)
 end
 
+-- Plot-local headings and points in the world, for AnimalHerd.
+local function worldHeading(a: Animal, heading: number): number
+	local d = a.plot.info.cframe:VectorToWorldSpace(Vector3.new(math.cos(heading), 0, math.sin(heading)))
+	return math.atan2(d.Z, d.X)
+end
+
+local function worldFlat(a: Animal, p: Vector2): Vector2
+	local w = a.plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
+	return Vector2.new(w.X, w.Z)
+end
+
 local function direction(heading: number): Vector2
 	return Vector2.new(math.cos(heading), math.sin(heading))
 end
@@ -304,23 +329,65 @@ local function swing(a: Animal, heading: number): boolean
 	return walk(a, (positionOf(a)) + direction(heading) * 0.2, "Walk", 0.2 / seconds)
 end
 
+-- Waits until no other animal is on its way to `target`. False when that takes
+-- too long; after a few of those it squeezes past them. At the `last` corner, its
+-- place at the trough, nobody may be standing in the way however long it waits.
+local function letPass(a: Animal, target: Vector2, speed: number, last: boolean): boolean
+	local d = target - positionOf(a)
+	local heading = worldHeading(a, math.atan2(d.Y, d.X))
+	-- Troughs are close quarters: no more room than their bodies take.
+	local ease = if a.patience >= FarmAnimalService.PATIENCE then AnimalHerd.PUSH else 1
+	for try = 1, FarmAnimalService.WAIT_TRIES do
+		local others = AnimalHerd.near(a.model, d.Magnitude)
+		local free = not (last and AnimalHerd.claimBlocked(a.model, others))
+		if free and AnimalHerd.limit(a.model, others, heading, d.Magnitude, speed, ease) >= d.Magnitude - 0.01 then
+			return true
+		end
+		if try == 1 then
+			Animals.setState(a.model, "Idle")
+		end
+		if not rest(a, FarmAnimalService.WAIT_SECONDS) then
+			return false
+		end
+	end
+	a.patience += 1
+	return false
+end
+
 -- Walks from corner to corner. `tight`: it turns on the spot at every one.
 local function follow(a: Animal, route: { Vector2 }, tight: boolean, speed: number): boolean
-	for _, corner in route do
+	for i, corner in route do
+		if not letPass(a, corner, speed, i == #route) then
+			return false
+		end
 		local d = corner - positionOf(a)
 		if tight and not swing(a, math.atan2(d.Y, d.X)) then
+			return false
+		end
+		-- That took a moment: somebody else may have set off meanwhile.
+		if tight and not letPass(a, corner, speed, i == #route) then
 			return false
 		end
 		if not walk(a, corner, "Walk", speed) then
 			return false
 		end
 	end
+	a.patience = 0
+	AnimalHerd.unclaim(a.model) -- it stands there now, so the next one may claim it
 	return true
 end
 
 -- One bit of everyday life: graze, stand, or walk a little way.
 local function wanderStep(a: Animal, p: Vector2, penned: boolean)
+	local longest = if penned then 18 else 40
+	local others = AnimalHerd.near(a.model, longest)
 	local roll = rng:NextNumber()
+	local crowded = AnimalHerd.crowded(a.model, others)
+	-- One that stands in another gets out of there soon, whatever it takes.
+	local ease = if crowded then a.stuck * 4 else a.stuck
+	if a.leaving or crowded then
+		roll = 0.5 -- walk on
+	end
 	if roll < (if penned then 0.25 else 0.12) then
 		Animals.setState(a.model, "Graze")
 		rest(a, rng:NextNumber(4, if penned then 10 else 6))
@@ -332,7 +399,7 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	end
 
 	local reach = a.side + a.spine * 2
-	local walls = wallsFor(a, p, (if penned then 18 else 40) + reach)
+	local walls = wallsFor(a, p, longest + reach)
 	local gait: "Walk" | "Run" = if not penned and roll > 0.9 then "Run" else "Walk"
 	local speed = paceOf(a, gait, penned)
 	local want = if penned then rng:NextNumber(6, 18) else rng:NextNumber(14, 40)
@@ -349,13 +416,18 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		least = 1.5,
 		margin = AnimalNav.PADDING,
 		stuck = a.stuck,
+		limit = function(h, t)
+			return AnimalHerd.limit(a.model, others, worldHeading(a, h), t, speed, ease)
+		end,
 	})
 	a.stuck = if heading then 0 else a.stuck + 1
 	if not heading then
 		Animals.setState(a.model, "Graze") -- no room to walk
-		rest(a, rng:NextNumber(5, 9))
+		-- The others won't be there for long.
+		rest(a, if #others > 0 then rng:NextNumber(1, 2) else rng:NextNumber(5, 9))
 		return
 	end
+	a.leaving = false
 
 	local target = p + direction(heading) * travel
 	if walk(a, target, gait, speed) and blocked then
@@ -366,70 +438,264 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 end
 
 -------------------------------------------------------------------------------
--- Drinking
+-- Drinking and eating
 -------------------------------------------------------------------------------
--- A place just short of the trough, on the side nearest that it can reach,
--- and the way there. Third: true when it must turn on the spot at every corner.
-local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vector2 }?, Vector2?, boolean)
-	local layout = layoutOf(a.player, a.plot)
+-- Where an animal can stand to use a trough: just short of it, facing `aim`, a
+-- point on its middle line. Along each side there are as many as it has room for.
+type Stand = { spot: Vector2, aim: Vector2, side: number, middle: boolean, taken: boolean, claimed: boolean }
+local function standsAt(a: Animal, trough: any, others: { AnimalHerd.Other }): { Stand }
 	local centre = Vector2.new(trough.x, trough.z)
 	local reach = a.side + a.spine
+	local c, s = math.cos(trough.yaw), math.sin(trough.yaw)
+	local axisX, axisZ = Vector2.new(c, -s), Vector2.new(s, c)
+	local out: { Stand } = {}
+	local function line(along: Vector2, length: number, across: Vector2, depth: number, id: number)
+		-- Its head stays within the ends; one wider than the trough takes the middle.
+		local spare = math.max(length / 2 - a.side, 0)
+		local each = math.min(math.floor(spare / (a.side * 0.75)), 4)
+		for side = -1, 1, 2 do
+			for i = -each, each do
+				local aim = centre + along * (if each > 0 then spare * i / each else 0)
+				local spot = aim + across * side * (depth / 2 + reach + 0.05)
+				local d = aim - spot
+				local heading = worldHeading(a, math.atan2(d.Y, d.X))
+				local taken, claimed = AnimalHerd.taken(a.model, others, worldFlat(a, spot), heading)
+				table.insert(out, { spot = spot, aim = aim, side = id * side, middle = i == 0, taken = taken, claimed = claimed })
+			end
+		end
+	end
+	line(axisX, trough.sizeX, axisZ, trough.sizeZ, 1)
+	line(axisZ, trough.sizeZ, axisX, trough.sizeX, 2)
+	return out
+end
+
+local function othersAround(a: Animal, p: Vector2, trough: any): { AnimalHerd.Other }
+	return AnimalHerd.near(a.model, (Vector2.new(trough.x, trough.z) - p).Magnitude + trough.sizeX + trough.sizeZ + a.side + a.spine)
+end
+
+-- The places at a trough where it fits, in its own pen.
+local function usable(a: Animal, pen: any, trough: any, others: { AnimalHerd.Other }, walls: { PenWalk.Wall }): { Stand }
+	local fences = layoutOf(a.player, a.plot).fences
+	local out: { Stand } = {}
+	for _, stand in standsAt(a, trough, others) do
+		local toTrough = stand.aim - stand.spot
+		local there = PlotService.penAt(a.player, stand.spot.X, stand.spot.Y)
+		if
+			there
+			and there.key == pen.key
+			and PenWalk.firstHit(fences, stand.spot, toTrough.Unit) > toTrough.Magnitude
+			and PenWalk.bodyDistance(walls, stand.spot, math.atan2(toTrough.Y, toTrough.X), a.spine) >= a.side - AnimalNav.PADDING / 2
+		then
+			table.insert(out, stand)
+		end
+	end
+	return out
+end
+
+-- Waits for its turn while every place at the troughs is taken. It claims the
+-- nearest one that nobody else waits for, so that it is next there and no
+-- newcomer slips in. False when it is still waiting after a good while.
+local function queue(a: Animal, p: Vector2, pen: any, troughs: { any }): boolean
+	local walls: { { PenWalk.Wall } } = {}
+	for i, trough in troughs do
+		walls[i] = wallsFor(a, p, (Vector2.new(trough.x, trough.z) - p).Magnitude + a.side + a.spine + 10)
+	end
+	for try = 1, FarmAnimalService.QUEUE_TRIES do
+		local any = false
+		local best: Stand? = nil
+		for i, trough in troughs do
+			for _, stand in usable(a, pen, trough, othersAround(a, p, trough), walls[i]) do
+				if not stand.taken then
+					return true
+				end
+				any = true
+				if not stand.claimed and (not best or (stand.spot - p).Magnitude < (best.spot - p).Magnitude) then
+					best = stand
+				end
+			end
+		end
+		if not any then
+			return true -- it fits nowhere: nothing to wait for
+		end
+		if AnimalHerd.crowded(a.model, othersAround(a, p, troughs[1])) then
+			-- Not in the middle of somebody: it steps aside and comes back.
+			a.patience = math.max(a.patience, 1)
+			return false
+		end
+		if best then
+			local d = best.aim - best.spot
+			AnimalHerd.claim(a.model, worldFlat(a, best.spot), worldHeading(a, math.atan2(d.Y, d.X)))
+		end
+		if try == 1 then
+			Animals.setState(a.model, "Idle")
+		end
+		if not rest(a, FarmAnimalService.WAIT_SECONDS) then
+			return false
+		end
+	end
+	a.patience += 1
+	return false
+end
+
+local QUICK_NODES = 60 -- a short search for a way round the other animals
+
+-- A place at the trough, the nearest that it can reach and nobody has, where to
+-- look, and the way there. Third: true when it must turn on the spot at every corner.
+local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vector2 }?, Vector2?, boolean)
+	local centre = Vector2.new(trough.x, trough.z)
+	local reach = a.side + a.spine
+	local side = a.side - AnimalNav.PADDING / 2
 	local _, yaw = positionOf(a)
 	local facing = -yaw - math.pi / 2
 	local speed = paceOf(a, "Walk", true)
 	local walls = wallsFor(a, p, (centre - p).Magnitude + reach + 10)
-	local c, s = math.cos(trough.yaw), math.sin(trough.yaw)
-	local axisX, axisZ = Vector2.new(c, -s), Vector2.new(s, c)
-	local spots: { Vector2 } = {}
-	for _, side in { 1, -1 } do
-		table.insert(spots, centre + axisZ * side * (trough.sizeZ / 2 + reach + 0.05))
-		table.insert(spots, centre + axisX * side * (trough.sizeX / 2 + reach + 0.05))
+	local others = othersAround(a, p, trough)
+
+	local stands: { Stand } = {}
+	local kept = false -- others have a place it could use
+	for _, stand in usable(a, pen, trough, others, walls) do
+		if stand.taken then
+			kept = true
+		else
+			table.insert(stands, stand)
+		end
 	end
-	table.sort(spots, function(q, r)
-		return (q - p).Magnitude < (r - p).Magnitude
+	table.sort(stands, function(q: Stand, r: Stand)
+		return (q.spot - p).Magnitude < (r.spot - p).Magnitude
 	end)
-	for _, spot in spots do
-		local toTrough = centre - spot
-		local there = PlotService.penAt(a.player, spot.X, spot.Y)
-		if
-			there
-			and there.key == pen.key
-			and PenWalk.firstHit(layout.fences, spot, toTrough.Unit) > toTrough.Magnitude
-		then
+
+	-- Round the ones that stand still if there is a way, or else past where they are
+	-- now: they will have moved on (letPass).
+	local around = table.clone(walls)
+	local searched = false
+	local frame = a.plot.info.cframe
+	local plotYaw = PlotService.yawOf(frame)
+	local standing: { Solid } = {}
+	for _, o in AnimalHerd.standing(others) do
+		local rel = frame:PointToObjectSpace(Vector3.new(o.x, 0, o.z))
+		-- Only those along the way: every wall makes looking for one slower.
+		local q = Vector2.new(rel.X, rel.Z)
+		if PenWalk.wallDistance({ { a = p, b = centre } }, q) < reach * 2 + o.sx / 2 + math.max(trough.sizeX, trough.sizeZ) / 2 then
+			table.insert(standing, { x = q.X, z = q.Y, yaw = o.yaw - plotYaw, sx = o.sx, sz = o.sz })
+		end
+	end
+	for _, w in AnimalNav.walls(standing, p) do
+		table.insert(around, w)
+	end
+	for pass, inTheWay in (if #standing > 0 then { around, walls } else { walls }) do
+		local quick = pass == 1 and #standing > 0
+		local each = if quick then 1 else 2
+		local tried: { [number]: number } = {}
+		for _, stand in stands do
+			-- Looking for a way is slow, so not for every place along a side, and
+			-- one search per frame.
+			local n = (tried[stand.side] or 0) + 1
+			tried[stand.side] = n
+			if n > each and not (stand.middle and each > 1) then
+				continue
+			end
+			if searched then
+				task.wait()
+				if not a.alive or a.interrupted then
+					return nil, nil, false
+				end
+			end
+			searched = true
+			local spot = stand.spot
+			local toTrough = stand.aim - spot
+			local last = math.atan2(toTrough.Y, toTrough.X)
 			-- With this much room it can turn any way it likes on the way.
-			local route = PenWalk.route(walls, p, spot, reach)
+			local route = PenWalk.route(inTheWay, p, spot, reach, if quick then QUICK_NODES else nil)
+			local tight = false
 			if route then
 				local first = route[1] - p
 				local heading = math.atan2(first.Y, first.X)
-				if PenWalk.turnClear(walls, p, facing, heading, first.Magnitude, speed, a.spine, a.side - AnimalNav.PADDING / 2, Animals.turnRate(a.rec.size)) then
-					return route, centre, false
+				if not PenWalk.turnClear(inTheWay, p, facing, heading, first.Magnitude, speed, a.spine, side, Animals.turnRate(a.rec.size)) then
+					route = nil
 				end
 			end
-			-- Otherwise it has to pick the places where it turns.
-			local last = math.atan2(toTrough.Y, toTrough.X)
-			route = PenWalk.tightRoute(walls, p, facing, spot, last, a.spine, a.side - AnimalNav.PADDING / 2)
+			if not route then
+				-- Otherwise it has to pick the places where it turns.
+				route = PenWalk.tightRoute(inTheWay, p, facing, spot, last, a.spine, side, if quick then QUICK_NODES else nil)
+				tight = true
+			end
 			if route then
-				return route, centre, true
+				AnimalHerd.claim(a.model, worldFlat(a, spot), worldHeading(a, last))
+				a.leaving = true
+				return route, stand.aim, tight
 			end
 		end
+	end
+	if kept then
+		a.patience += 1
 	end
 	return nil, nil, false
 end
 
--- Goes to the nearest trough with water in the same pen and drinks until
--- full. False when there is nothing to drink or no way to it.
-local function drink(a: Animal, p: Vector2, pen: any): boolean
-	local troughs = {}
-	for _, t in (if WaterService then WaterService.troughs(a.player) else {}) do
+-- The two things an animal walks to a trough for.
+type Need = {
+	stat: "water" | "food", -- in its record
+	attribute: string, -- on its model
+	max: string, -- in its AnimalInfo
+	word: string,
+	troughs: (Animal) -> { any },
+	holds: (Animal, any) -> number, -- what of use to this animal is in a trough
+	take: (Animal, string, number) -> number,
+}
+
+local WATER: Need = {
+	stat = "water",
+	attribute = "Water",
+	max = "maxWater",
+	word = "water",
+	troughs = function(a)
+		return WaterService.troughs(a.player)
+	end,
+	holds = function(_a, trough)
+		return trough.water
+	end,
+	take = function(a, uid, amount)
+		return WaterService.drink(a.player, uid, amount)
+	end,
+}
+
+local FOOD: Need = {
+	stat = "food",
+	attribute = "Food",
+	max = "maxFood",
+	word = "food",
+	troughs = function(a)
+		return FeedService.troughs(a.player)
+	end,
+	holds = function(a, trough)
+		return Feed.edible(trough.feed, a.tier)
+	end,
+	take = function(a, uid, amount)
+		return FeedService.eat(a.player, uid, a.tier, amount)
+	end,
+}
+
+local function wants(a: Animal, need: Need): boolean
+	return a.rec[need.stat] <= a.info[need.max] * FarmAnimalService.THIRSTY
+end
+
+-- Goes to the nearest trough in the same pen that has what it needs, and drinks
+-- or eats until full. False when there is nothing for it or no way to it.
+local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): boolean
+	local troughs: { any } = {}
+	for _, t in need.troughs(a) do
 		-- In the barn, only troughs on the same floor.
 		local sameFloor = pen.key ~= BarnPen.KEY or ((t.y or 0) >= 5) == a.up
-		if t.penKey == pen.key and t.water > 0 and sameFloor then
+		if t.penKey == pen.key and sameFloor and need.holds(a, t) > 0 then
 			table.insert(troughs, t)
 		end
 	end
 	table.sort(troughs, function(q, r)
 		return (Vector2.new(q.x, q.z) - p).Magnitude < (Vector2.new(r.x, r.z) - p).Magnitude
 	end)
+	if not queue(a, p, pen, troughs) then
+		return true -- it is still waiting
+	end
 	for _, trough in troughs do
 		local route, centre, tight = wayToTrough(a, p, pen, trough)
 		if route and centre then
@@ -448,25 +714,25 @@ local function drink(a: Animal, p: Vector2, pen: any): boolean
 				return true
 			end
 			Animals.setState(a.model, "Graze") -- head down
-			local rec, full = a.rec, a.info.maxWater
-			while rec.water < full - 1e-3 and rest(a, 0.5) do
-				local sip = math.min(full * 0.5 / FarmAnimalService.DRINK_SECONDS, full - rec.water)
-				local taken = WaterService.drink(a.player, trough.uid, sip)
+			local rec, full = a.rec, a.info[need.max]
+			while rec[need.stat] < full - 1e-3 and rest(a, 0.5) do
+				local sip = math.min(full * 0.5 / FarmAnimalService.DRINK_SECONDS, full - rec[need.stat])
+				local taken = need.take(a, trough.uid, sip)
 				if taken <= 0 then
 					break
 				end
-				rec.water = math.min(full, rec.water + taken)
-				a.model:SetAttribute("Water", rec.water)
+				rec[need.stat] = math.min(full, rec[need.stat] + taken)
+				a.model:SetAttribute(need.attribute, rec[need.stat])
 				PlayerData.markDirty(a.player)
 			end
 			return true
 		end
 	end
-	if #troughs > 0 then
+	if #troughs > 0 and a.patience == 0 then
 		-- It may only have stood awkwardly, so say it once it keeps failing.
 		a.noWay += 1
 		if a.noWay == 4 then
-			Net.notify(a.player, a.rec.name .. " can't get to the water. Give it more room around the trough.", "error")
+			Net.notify(a.player, a.rec.name .. " can't get to the " .. need.word .. ". Give it more room around the trough.", "error")
 		end
 	end
 	return false
@@ -499,15 +765,25 @@ local function runOff(a: Animal, p: Vector2)
 	Net.notify(a.player, a.rec.name .. " ran off your farm! Chase it down to get it back.", "error")
 end
 
+local function retryIn(a: Animal): number
+	return if a.patience > 0 then FarmAnimalService.QUEUE_RETRY else FarmAnimalService.DRINK_RETRY
+end
+
 local function live(a: Animal)
 	rest(a, rng:NextNumber(0.5, 2))
 	while a.alive and a.model.Parent do
+		if a.interrupted or a.patience == 0 or a.patience > FarmAnimalService.PATIENCE then
+			-- One that is still waiting keeps its place in the queue.
+			a.patience = 0
+			AnimalHerd.unclaim(a.model)
+		end
 		a.interrupted = false
 		local p = positionOf(a)
 		local here = barnOf(a.plot)
 		if a.up and not (here and BarnPen.contains(here.at, here.tier, p.X, p.Y)) then
 			-- The barn went away under it: it is on the ground now.
 			a.up = false
+			a.model:SetAttribute(AnimalHerd.LOFT, false)
 			a.rec.placed.up = nil
 		end
 		if not onLand(a.plot, p) then
@@ -516,10 +792,13 @@ local function live(a: Animal)
 		end
 		local pen = PlotService.penAt(a.player, p.X, p.Y)
 		setPenned(a, pen ~= nil)
-		local thirsty = a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY
-		if pen and thirsty and os.clock() >= a.nextDrink then
-			if not drink(a, p, pen) or a.rec.water <= a.info.maxWater * FarmAnimalService.THIRSTY then
-				a.nextDrink = os.clock() + FarmAnimalService.DRINK_RETRY
+		if pen and wants(a, WATER) and os.clock() >= a.nextDrink then
+			if not visitTrough(a, p, pen, WATER) or wants(a, WATER) then
+				a.nextDrink = os.clock() + retryIn(a)
+			end
+		elseif pen and wants(a, FOOD) and os.clock() >= a.nextMeal then
+			if not visitTrough(a, p, pen, FOOD) or wants(a, FOOD) then
+				a.nextMeal = os.clock() + retryIn(a)
 			end
 		else
 			wanderStep(a, p, pen ~= nil)
@@ -561,10 +840,15 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		penned = nil,
 		alive = true,
 		interrupted = false,
+		tier = Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
 		nextDrink = 0,
+		nextMeal = 0,
 		stuck = 0,
 		noWay = 0,
+		leaving = false,
+		patience = 0,
 	}
+	model:SetAttribute(AnimalHerd.LOFT, a.up)
 	model:SetAttribute("Variant", rec.variant)
 	model:SetAttribute("AnimalUid", rec.uid)
 	model:SetAttribute("OwnerUserId", player.UserId)
@@ -874,16 +1158,23 @@ function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetit
 	local used = seconds / 3600 * (appetite or 1)
 	rec.water = math.max(0, rec.water - info.waterPerHour * used)
 	rec.food = math.max(0, rec.food - info.foodPerHour * used)
-	local pace = if rec.water > 0 then 1 else AnimalInfo.DRY_GROWTH
-	rec.grow = math.min(info.growSeconds, rec.grow + seconds * pace)
+	rec.grow = math.min(info.growSeconds, rec.grow + seconds * AnimalInfo.growthPace(rec.water, rec.food))
 end
 
--- Says that an animal has just run out of water, but not for each one of a thirsty barn.
-local dryToldAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
-local function tellDry(player: any, a: Animal)
-	if a.info.product and os.clock() - (dryToldAt[player] or -math.huge) >= FarmAnimalService.DRY_NOTICE_EVERY then
-		dryToldAt[player] = os.clock()
-		Net.notify(player, a.rec.name .. " is out of water, so its items grow at half speed. Fill a trough in its pen!", "info")
+-- Says that an animal has just run out of water or food, but not for each one of a
+-- thirsty barn.
+local toldAt: { [Need]: { [any]: number } } = {
+	[WATER] = setmetatable({}, { __mode = "k" }) :: any,
+	[FOOD] = setmetatable({}, { __mode = "k" }) :: any,
+}
+local function tellOut(player: any, a: Animal, need: Need)
+	local told = toldAt[need]
+	if a.info.product and os.clock() - (told[player] or -math.huge) >= FarmAnimalService.DRY_NOTICE_EVERY then
+		told[player] = os.clock()
+		local fix = if need == WATER
+			then "Fill a trough in its pen!"
+			else "Pour " .. Feed.BAGS[a.tier].rarity .. " feed" .. (if a.tier < #Feed.BAGS then " or better" else "") .. " into a food trough in its pen!"
+		Net.notify(player, a.rec.name .. " is out of " .. need.word .. ", so its items grow at half speed. " .. fix, "info")
 	end
 end
 
@@ -904,11 +1195,13 @@ local function clockLoop()
 			for _, a in farm do
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
-					local wet = a.rec.water > 0
+					local had = { [WATER] = a.rec.water > 0, [FOOD] = a.rec.food > 0 }
 					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
-					if wet and a.rec.water <= 0 then
-						a.model:SetAttribute("Water", 0)
-						tellDry(player, a)
+					for need, before in had do
+						if before and a.rec[need.stat] <= 0 then
+							a.model:SetAttribute(need.attribute, 0)
+							tellOut(player, a, need)
+						end
 					end
 					if growing and a.rec.grow >= a.info.growSeconds then
 						a.model:SetAttribute("Grow", a.rec.grow) -- ready: say so at once
@@ -983,7 +1276,7 @@ function FarmAnimalService.load(player: any)
 				a.model:SetAttribute("Loose", true)
 				a.model:SetAttribute("Penned", false)
 				local at = a.model:GetPivot()
-				local spot = AnimalNav.freeSpot(Vector2.new(at.X, at.Z), 20, AnimalNav.body(a.model), rng)
+				local spot = AnimalHerd.freeSpot(a.model, Vector2.new(at.X, at.Z), 20, rng)
 				if spot then
 					at = at.Rotation + Vector3.new(spot.X, AnimalNav.ground(spot.X, spot.Y, at.Y), spot.Y)
 					a.model:PivotTo(at)
@@ -1024,6 +1317,7 @@ function FarmAnimalService.start()
 		for _, a in farms[player] or {} do
 			a.interrupted = true
 			a.nextDrink = 0
+			a.nextMeal = 0
 			a.noWay = 0
 		end
 	end)

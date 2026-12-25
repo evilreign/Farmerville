@@ -23,7 +23,7 @@ BuildUI.__index = BuildUI
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local CATEGORY_ORDER = { Fence = 1, Water = 2, Feeder = 3, Landscaping = 4, Decoration = 5 }
+local CATEGORY_ORDER = { Fence = 1, Water = 2, FoodTrough = 3, Landscaping = 4, Decoration = 5 }
 
 local HINTS = {
 	select = "Click an item on your plot to select it  ·  M move  ·  pick something below to place it  ·  B to leave",

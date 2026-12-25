@@ -19,8 +19,9 @@ Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are buil
 the same ride from the seed and start time on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
-who turned on Reduced Motion. The bull grunts as it lands, bellows on some bucks and when it throws you,
-and snorts with its steam. The sounds are original, made by `assets/audio/make_bull_audio.py`, and play
+who turned on Reduced Motion. The bull grunts as it lands, moos on some bucks and when it throws you,
+and snorts with its steam. The moos are a real cow with a little robot in it, made by
+`assets/audio/make_bull_audio.py` from CC0 recordings (`assets/audio/recordings/SOURCES.md`). Sounds play
 once they have ids in `src/shared/Chase/SoundIds.luau`.
 
 **If the bull stands still in the Roblox app** but bucks in Studio, its clips aren't uploaded yet: run

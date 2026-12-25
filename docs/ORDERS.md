@@ -52,7 +52,8 @@ Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.cos
 a quarter of an hour and 40 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-The animals of Zones 4 to 8 have prices ready in `Orders.SPECIES_PRICE`, but give no item yet.
+Zones 4 to 9 follow the same rule, at 30 to 45 minutes a trip: from 9,000 (Tree Frog) in Zone 4 to
+2,900,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times. The rebirth bonus is added on top of both orders and sales.

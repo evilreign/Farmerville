@@ -14,6 +14,7 @@ local Rarity = require(Config.Rarity)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local FeedService = require(script.Parent.FeedService)
 
 local ShopService = {}
 
@@ -167,10 +168,6 @@ Net.register("BuyItem", function(player, payload)
 	if item.price <= 0 then
 		return Net.fail("That item isn't for sale.")
 	end
-	if item.category == "Food" then
-		-- Food goes on sale once animals arrive.
-		return Net.fail("Food isn't on sale yet. It arrives with the animals!")
-	end
 	if item.category == "Decoration" then
 		if not ShopService.isInRotation(item.id) then
 			return Net.fail("That decoration isn't in stock right now.")
@@ -186,6 +183,9 @@ Net.register("BuyItem", function(player, payload)
 	end
 	data.coins -= cost
 	addItem(data, item.id, quantity)
+	if item.category == "Food" then
+		FeedService.hold(player, item.id) -- they carry it home in their arms
+	end
 	return { ok = true }
 end)
 
