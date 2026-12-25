@@ -114,7 +114,10 @@ local function spawnSized(player: any, payload: any)
 	end
 	local model = ChaseService.spawnSized(root.Position, root.CFrame.LookVector, size)
 	if not model then
-		return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
+		if #Animals.list() == 0 then
+			return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
+		end
+		return Net.fail("There's no room for one that big around here. Clear the animals, or go somewhere more open.")
 	end
 	local offset = model:GetPivot().Position - root.Position
 	return {

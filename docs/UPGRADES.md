@@ -4,7 +4,7 @@
 |---|---|
 | **Upgrade Farm** (side button or U) | Rebirth, land and barn, farm gear (bucket, pasture) |
 | **Your well** (click it) | A better well, which gives more water at a time |
-| **Dusty's Training Gear** (stall 5 of the market) | lassos (Strength XP), boots (Speed XP) |
+| **Dusty's Training Gear** (stall 5 of the market) | lassos (Strength XP), boots (Speed XP) and the same buckets as Upgrade Farm |
 
 ## Prices
 
@@ -61,6 +61,7 @@ until the player has rebirthed.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
   beside the barn.
+- A line with `alsoAt` is sold in a second shop too, at the same price and tier.
 - To add a line: add it to `Upgrades.LINES` and `Upgrades.SAVED`, give it a
   preview in `src/shared/Models/Gear.luau`, and use its tier (`data.upgrades.<id>`)
   on the server.

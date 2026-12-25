@@ -14,12 +14,14 @@ local Context = require(script.Parent.Context)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
+local AnimalPick = require(script.Parent.AnimalPick)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
 local DecorClips = require(script.Parent.DecorClips)
 local Fountain = require(script.Parent.Fountain)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
+local TouchTap = require(script.Parent.TouchTap)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
@@ -41,6 +43,7 @@ local BuildMode = require(script.Parent.Build.BuildMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
+local Scout = require(script.Parent.Chase.Scout)
 local World1 = require(script.Parent.World1)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
@@ -88,22 +91,38 @@ local function devCoins()
 	end
 end
 
--- Outside build mode a click on one of your animals shows how it is doing, and
--- a click on any fence section or barn shows how much space it gives.
-local function inspectAt(position: Vector2, isViewportPoint: boolean)
-	if BuildMode.active or AnimalPlacer.active or Training.isPlaying() then
+-- Pixels round an animal's middle that count as a click or tap on it, however
+-- small it looks: a fingertip needs more than a mouse.
+local CLICK_RADIUS, TAP_RADIUS = 24, 44
+local PICK_RANGE = 900
+
+local function mayInspect(): boolean
+	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy())
+end
+
+-- Outside build mode a click on or near one of your animals shows how it is
+-- doing, a click on or near a wild one shows its Speed and Strength, and a click
+-- on any fence section or barn shows how much space it gives.
+local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
+	if not mayInspect() then
 		return
 	end
-	local ray = Placement.screenRay(position, isViewportPoint)
-	if not ray then
-		return
+	local mine = AnimalPanel.animals()
+	local all = table.clone(mine)
+	for _, wild in Scout.animals() do
+		table.insert(all, wild)
 	end
-	local result = Placement.raycast(ray, "select", nil)
-	local animal = AnimalPanel.pick(ray, if result then result.Distance else nil)
+	local animal = AnimalPick.at(point, radius, all, PICK_RANGE)
 	if animal then
-		AnimalPanel.show(animal)
+		if table.find(mine, animal) then
+			AnimalPanel.show(animal)
+		else
+			Scout.show(animal)
+		end
 		return
 	end
+	local ray = if animalsOnly then nil else Placement.screenRay(point, true)
+	local result = ray and Placement.raycast(ray, "select", nil)
 	if not result then
 		return
 	end
@@ -111,16 +130,15 @@ local function inspectAt(position: Vector2, isViewportPoint: boolean)
 	if not model then
 		return
 	end
-	local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
 	if Placement.isFence(model) then
-		EnclosurePopup.show(model, viewportPos)
+		EnclosurePopup.show(model, point)
 	elseif model == Placement.barnModelFrom(result.Instance) then
 		local well = model:FindFirstChild("Well")
 		if well and result.Instance:IsDescendantOf(well) then
-			local mine = plot ~= nil and plot:GetAttribute("PlotId") == State.current.plotId
-			EnclosurePopup.showWell(well, viewportPos, mine)
+			local isMine = plot ~= nil and plot:GetAttribute("PlotId") == State.current.plotId
+			EnclosurePopup.showWell(well, point, isMine)
 		else
-			EnclosurePopup.showBarn(model, viewportPos)
+			EnclosurePopup.showBarn(model, point)
 		end
 	end
 end
@@ -248,7 +266,7 @@ function App.start(player: Player?)
 	local mouseDown: Vector2? = nil
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
+			mouseDown = if processed or not mayInspect() then nil else UserInputService:GetMouseLocation()
 			return
 		end
 		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() or Training.isPlaying() then
@@ -297,18 +315,17 @@ function App.start(player: Player?)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			local down = mouseDown
 			mouseDown = nil
-			if down and not BuildMode.active then
+			if down then
 				local up = UserInputService:GetMouseLocation()
 				if (up - down).Magnitude <= 8 then
-					inspectAt(up, true)
+					inspectAt(up, CLICK_RADIUS, false)
 				end
 			end
 		end
 	end)
-	UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
-		if not processedByUI and not BuildMode.active then
-			inspectAt(position, false)
-		end
+	-- Where the thumbstick is, a tap only counts for animals.
+	TouchTap.connect(mayInspect, function(point, onStick)
+		inspectAt(point, TAP_RADIUS, onStick)
 	end)
 
 	-- respawns: nothing in the UI depends on the character, but leave build
@@ -329,6 +346,7 @@ function App.start(player: Player?)
 	Harvest.start()
 	Chase.start()
 	require(script.Parent.Chase.Watch).start()
+	Scout.start()
 	World1.start(localPlayer)
 	LevelUp.start()
 	Training.start()

@@ -51,6 +51,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
@@ -198,9 +199,9 @@ local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: strin
 	if not model then
 		return nil
 	end
-	-- Not inside a tree or a rock: the nearest free spot will do.
+	-- Not inside a tree, a rock or another animal: the nearest free spot will do.
 	local want = at.Position
-	local spot = AnimalNav.freeSpot(Vector2.new(want.X, want.Z), 12, AnimalNav.body(model), rng)
+	local spot = AnimalHerd.freeSpot(model, Vector2.new(want.X, want.Z), 12, rng)
 	local stand = onGround(if spot then Vector3.new(spot.X, want.Y, spot.Y) else want)
 	model:PivotTo(at.Rotation + stand)
 	ChaseService.roam(model, stand)
@@ -336,6 +337,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 	local record: AnimalInfo.AnimalRecord? = nil
 	animal:SetAttribute("ChasedBy", nil)
 	if caught then
+		AnimalHerd.wayDone(animal)
 		animal:SetAttribute("LassoBy", nil)
 		animal:SetAttribute("LassoState", nil)
 		local pos, dir = session.sampler:at(math.clamp(distance or 0, 0, session.sampler.length))
@@ -392,6 +394,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		-- The run along the flee path carries on (runAlong); once it arrives it
 		-- settles down and wanders there.
 		local function settle()
+			AnimalHerd.wayDone(animal)
 			if animal.Parent and not animal:GetAttribute("ChasedBy") then
 				startWander(animal, animal:GetPivot().Position)
 			end
@@ -473,8 +476,9 @@ local function begin(player: Player, payload: any): any
 	local seed = math.random(1, 2 ^ 30)
 	-- Giants run sqrt(size) times faster, so they need that much more path.
 	local pathLength = Config.PATH_LENGTH * math.sqrt(math.max(Animals.sizeOf(animal), 1))
-	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength)
+	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength, animal)
 	local sampler = Path.sampler(points)
+	AnimalHerd.clearWay(animal, points)
 	local session: Session = {
 		player = player,
 		token = nextToken,
@@ -670,6 +674,8 @@ local CROWD_WALL_GAP = -8 -- floorDistance: this far inside the valley's edge
 local CROWD_TRIES = 300 -- other spots to try, each a bit further out up to CROWD_FURTHEST
 local CROWD_FURTHEST = 300
 local CROWD_PER_STEP = 4
+local CROWD_PLACES = 80 -- free places to look for, per animal
+local CROWD_LOOKS = 8 -- of those, how many to check for trees and rocks
 local crowd: { [Model]: boolean } = {}
 local crowdLeaving: { [Model]: boolean } = {}
 local crowdPending = 0
@@ -718,20 +724,71 @@ local function crowdSpot(usable: (Vector3) -> boolean, centre: Vector3, first: V
 	return nil
 end
 
+-- A wild animal at `first`, or further out where no other animal is in its way.
+-- Nil when there is no room for one of its size anywhere near.
+local function spawnWithRoom(usable: (Vector3) -> boolean, centre: Vector3, first: Vector3, inner: number, rng: Random, size: number?): Model?
+	local turned = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local model = ChaseService.spawnAt(CFrame.new(first) * turned, nil, size)
+	if not model then
+		return nil
+	end
+	local body = AnimalNav.body(model)
+	local others = AnimalHerd.near(model, (first - centre).Magnitude + CROWD_FURTHEST)
+	local look = turned.LookVector
+	local heading = math.atan2(look.Z, look.X)
+	local function clear(p: Vector2): boolean
+		-- Lengthwise and across, so that it can turn round as well.
+		return usable(Vector3.new(p.X, first.Y, p.Y))
+			and not AnimalHerd.taken(model, others, p, heading)
+			and not AnimalHerd.taken(model, others, p, heading + math.pi / 2)
+	end
+	local spot: Vector2? = nil
+	local looks = 0
+	for try = 1, CROWD_PLACES do
+		local p = Vector2.new(first.X, first.Z)
+		if try > 1 then
+			local a = rng:NextNumber(0, math.pi * 2)
+			local r = rng:NextNumber(inner, math.max(inner, CROWD_OUTER) + (CROWD_FURTHEST - CROWD_OUTER) * try / CROWD_PLACES)
+			p = Vector2.new(centre.X + math.cos(a) * r, centre.Z + math.sin(a) * r)
+		end
+		if clear(p) then
+			-- Beside a tree will do for a giant that fits nowhere in the open.
+			spot = spot or p
+			looks += 1
+			local open = AnimalNav.freeSpot(p, 12, body, rng, function(q)
+				return not clear(q)
+			end)
+			if open then
+				spot = open
+				break
+			elseif looks >= CROWD_LOOKS then
+				break
+			end
+		end
+	end
+	if not spot then
+		model:Destroy()
+		return nil
+	end
+	local stand = onGround(Vector3.new(spot.X, first.Y, spot.Y))
+	model:PivotTo(turned + stand)
+	ChaseService.roam(model, stand)
+	crowd[model] = true
+	return model
+end
+
 -- Spawns one random wild animal of `size` in front of `centre` (`look` is the
--- way to face), further off the bigger it is. Nil when no animals are imported.
+-- way to face), further off the bigger it is. Nil when no animals are imported or
+-- there is no room for it.
 local SIZED_DISTANCE, SIZED_DISTANCE_PER_SIZE = 20, 6
 function ChaseService.spawnSized(centre: Vector3, look: Vector3, size: number): Model?
 	local rng = Random.new()
 	local distance = SIZED_DISTANCE + SIZED_DISTANCE_PER_SIZE * size
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local ahead = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
-	local at = crowdSpot(crowdFilter(centre), centre, centre + ahead * distance, distance, rng)
-	local model = at and spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng, nil, size)
-	if model then
-		crowd[model] = true
-	end
-	return model
+	local usable = crowdFilter(centre)
+	local at = crowdSpot(usable, centre, centre + ahead * distance, distance, rng)
+	return if at then spawnWithRoom(usable, centre, onGround(at), distance, rng, size) else nil
 end
 
 -- Spawns `count` random wild animals spread evenly around `centre`, a few at a
@@ -758,13 +815,11 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 				if not at then
 					return nil
 				end
-				return spawnWild(nil, CFrame.new(onGround(at)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng)
+				return spawnWithRoom(usable, centre, onGround(at), CROWD_INNER, rng)
 			end)
 			crowdPending -= 1
 			if not ok then
 				warn("[Farmerville] Chase: couldn't spawn an animal:", model)
-			elseif model then
-				crowd[model] = true
 			end
 			if i % CROWD_PER_STEP == 0 then
 				task.wait()

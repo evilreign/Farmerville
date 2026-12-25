@@ -72,12 +72,12 @@ local Shops: { Shop } = {
 		stall = 5,
 		title = "Dusty's Training Gear",
 		npcName = "Dusty",
-		tagline = "Better lassos build strength faster. Better boots build speed faster.",
+		tagline = "Lassos for strength, boots for speed, and buckets that carry more water.",
 		open = true,
 		accent = Color3.fromRGB(196, 80, 66),
 		figure = "NPC_Training",
 		outfit = { shirt = Color3.fromRGB(204, 74, 66), pants = Color3.fromRGB(86, 112, 150), skin = Color3.fromRGB(196, 144, 108) },
-		categories = {}, -- sells the lasso and boots lines in Config/Upgrades.luau
+		categories = {}, -- sells the lasso, boots and bucket lines in Config/Upgrades.luau
 	},
 
 }

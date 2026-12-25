@@ -141,9 +141,9 @@ Small animals are a little bigger than life so they read well in a game.
 | Warthog | 3.0 to the mane, 5.1 long, tusks and a tufted tail |
 | Baboon | 3.5 to the top of the head, 4.5 long |
 | Giraffe | 15 to the top of the horns, 10 long |
-| Cheetah | 3.8 to the ear tips, 7.3 long with its tail |
+| Cheetah | 3.7 to the ear tips, 6.75 long with its tail |
 | Rhino | 7.2 at the hump, 13.6 long with its horn |
-| Lion | 5.1 to the top of the mane, 9.2 long with its tail; Lioness 4.5 |
+| Lion | 5.4 to the top of the mane, 9.5 long with its tail; Lioness 4.8 |
 | Elephant | 12 tall, 16.3 long with its tusks, 6.8 wide with the ears |
 
 ## Eyelids (every species)

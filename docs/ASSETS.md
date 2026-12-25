@@ -107,7 +107,10 @@ How the village/market assets are used:
   scale 1.
 - `Stall_<Shop>` replace the market stalls; the shop name is written on the
   stall's `Sign` part. `NPC_<Shop>` stand behind the counters and keep the
-  shop's **Shop** prompt.
+  shop's **Shop** prompt. What stands on the shelves is what the shop sells: when the
+  server starts, `src/server/World/StallGoods.luau` takes the mesh's own `Goods` away and
+  puts small copies of the real items there, so this needs no new import or bake. Keep the
+  middle of the counter free, or it hides the shopkeeper's face.
 - `Market_Fountain_Stone` is the plaza centrepiece: a carved limestone
   fountain with a moulded basin, flower urns and two tiers of bowls. Its `Water` part is restyled as
   water, and the falling streams (`WaterFall_<k>_<i>`) are animated on the
@@ -279,14 +282,24 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-One file, `assets/Goods/FarmPack_Goods.glb`, with one texture. It is a pack like the ones above
-and holds 15 models, one for each species: milk, wool, eggs, feathers, hair, truffles and slime.
+Six files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+45 models, a different one for each species:
+
+| File | Models | Script in `assets/blender` |
+|---|---|---|
+| `FarmPack_Goods.glb` | 7, zones 1 to 3: feathers, eggs, truffle, slime | `animal_items.py` |
+| `FarmPack_GoodsWool.glb` | 5, zones 1 to 3: wool, fur and hair | `animal_items_wool.py` |
+| `FarmPack_GoodsMilkFarm.glb` | 3, zones 1 to 3: milk | `animal_items_milk_farm.py` |
+| `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
+| `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
+| `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
+
 They are the pictures in the inventory's Goods tab, and what a player holds.
 
-1. Import it (scale 1, keep the names).
+1. Import them (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Goods`.
 
-Until then simple shapes stand in. The script is `assets/blender/animal_items.py`.
+Until then simple shapes stand in.
 
 `assets/Goods/FarmPack_Prizes.glb` is the wagon wheel of wanted posters that turns when you
 collect from a big animal: 6 models, one texture, imported the same way, also into `Goods`.

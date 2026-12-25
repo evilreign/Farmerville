@@ -71,6 +71,13 @@ class Chicken(bc.Bird):
 	HEADC = (0, 0.42, 1.585)
 	EYE_R = 0.0416  # painted eye incl. its coloured ring (the lids cover this)
 	SQUINT_VARIANTS = ("White", "Black")
+	LIDS = dict(cover=-0.1, low=0.68)  # squint slit through the pupil centre: upper lid stops just above it, lower lid just below
+
+	def __init_subclass__(cls, **kw):
+		super().__init_subclass__(**kw)
+		if "LIDS" not in cls.__dict__:
+			cls.LIDS = None  # subclasses (race_chickens.py) keep the kit's squint unless they set their own
+
 	PREVIEW_K = 1.0
 	A = dict(bc.Bird.A)
 	A.update(bob=0.75, bob_hold=0.6, waddle=3.0, waddle_yaw=3.0, hop=0.62, scratch=True, peck_y=0.46,

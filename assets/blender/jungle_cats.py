@@ -139,7 +139,7 @@ class JungleCat(Z.Animal):
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.74, 0)[1], 0.4 * k
 		self.EYE = dict(r=0.082 * h, sink=0.6, origin=at(0.18, 0.2, 0.13), aim=(0.05, 1, 0), gaze=(0.25, 0.97, -0.02))
-		self.LID = dict(open=27, low=-36, close=28, low_close=18, angry=17)
+		self.LID = dict(open=27, low=-36, close=17, low_close=25, angry=17)  # shut: +10 and -11 degrees, so the middle of the pupil stays in sight
 		self.NECK = dict(at=(0, 1.75 * k, 2.5 * k), axis=(0, 0.9, 0.43), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.2 * h, -0.1 * h, 1.75 * h)
 		super().__init__(voxel_scale)
@@ -937,7 +937,7 @@ class JungleCat(Z.Animal):
 			self.trunk(b, pelvis=q((0, p), (5, -4), (9, 10), (13, 14), (18, 4), (28, 4), (36, p)), waist=q((0, p), (8, 0), (13, 2), (18, -2), (28, -2), (36, p)),
 				chest=q((0, p), (5, 3), (9, 8), (13, -9), (18, -9), (28, -7), (36, p)), neck=q((0, 0), (4, 14), (9, 10), (14, 0), (19, -16), (28, -14), (36, 0)),
 				head=q((0, 0), (4, 6), (10, 6), (14, 0), (20, 4), (28, 3), (36, 0)), at=(back, up), yaw=(0, 0, 0, 1.5 * shake, 3 * shake), roll=(0, 0, 0, 0, 4 * snarl * math.sin(TAU * f / 9)))
-			jaw(q((0, 0), (5, 6), (10, 22), (15, 12), (19, 36), (28, 33), (33, 6), (36, 0)))
+			jaw(q((0, 0), (5, 3), (10, 11), (15, 7), (19, 18), (28, 16), (33, 3), (36, 0)))
 			ears(Rx(q((0, 0), (3, 20), (7, 48), (28, 52), (36, 0))))
 			puff = q((0, 0), (5, 6), (11, 30), (18, 14), (24, 24), (30, 12), (36, 0))
 			tail(Rx(-1.2 * puff), Rx(-0.8 * puff), Rx(-0.2 * puff) @ Rz(8 * shake), Rx(0.4 * puff) @ Rz(16 * shake))
@@ -947,7 +947,7 @@ class JungleCat(Z.Animal):
 			tw = 7 * s(1)
 			self.trunk(b, pelvis=17 + 8 * pull, waist=24 + 9 * pull, chest=29 + 10 * pull, neck=8 + 16 * pull, head=2 + 10 * s(2, -0.07), at=(-0.35 - 0.15 * pull, 0.16 + 0.12 * pull),
 				yaw=(0.6 * tw, -tw, -0.9 * tw, 13 * s(1, 0.35), 13 * s(1, 0.25)), roll=(0, 4 * s(1, 0.1), 7 * s(1, 0.15), 0, -11 * s(1, 0.25)))
-			jaw(22 + 11 * pull)
+			jaw(10 + 5 * pull)
 			ears(Rx(46 + 6 * s(2)))
 			tail(Rz(16 * s(2)) @ Rx(-30 - 9 * pull), Rz(20 * s(2, -0.12)) @ Rx(-8), Rz(22 * s(2, -0.24)), Rz(24 * s(2, -0.36)))
 		elif clip == "Exhausted":
@@ -956,7 +956,7 @@ class JungleCat(Z.Animal):
 			sway = s(1)
 			self.trunk(b, pelvis=-2, waist=-4 + 0.8 * br, chest=-7 + 1.5 * br, neck=-40 + 3 * s(5, -0.1), head=-19 + 3 * s(5, -0.18), at=(0, -0.2 + 0.022 * br), x=0.03 * sway,
 				yaw=(0, 0, 0, 4 * s(1, -0.07), 3 * s(1, -0.16)), roll=(2 * sway, 0, -1.5 * sway, 0, 3 * sway))
-			jaw(23 + 5 * s(5, -0.1))
+			jaw(9 + 3 * s(5, -0.1))
 			ears(Rx(20 + 3 * br) @ Ry(-14), Rx(20 + 3 * br) @ Ry(14))
 			tail(Rx(8 + 1.5 * sway), Rx(4), Rz(5 * sway) @ Rx(-3), Rz(8 * s(1, -0.1)) @ Rx(-12))
 		return b

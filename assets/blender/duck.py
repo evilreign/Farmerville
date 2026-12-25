@@ -69,6 +69,7 @@ class Duck(bc.Bird):
 	HEADC = (0, 0.43, 1.42)
 	EYE_R = 0.0336  # painted eye incl. its coloured ring (the lids cover this)
 	SQUINT_VARIANTS = ("White", "Black")
+	LIDS = dict(cover=-0.1, low=0.68)  # squint slit through the pupil centre: upper lid stops just above it, lower lid just below
 	PREVIEW_K = 0.95
 	A = dict(bc.Bird.A)
 	A.update(bob=0.15, bob_hold=0.5, waddle=9.0, waddle_yaw=7.0, sway=0.03, hop=0.45, scratch=False, dabble=True,

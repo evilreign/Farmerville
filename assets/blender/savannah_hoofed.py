@@ -766,7 +766,8 @@ class Zebra(Hoofed):
 	NECK = dict(at=(0, 0.72 * 3, 1.46 * 3), axis=(0, 0.6, 0.8), reach=1.5)
 	# The lid kit in zone6_common. The eye is dark in a dark ring, so the lids are a light grey-brown from the coat
 	# and its stripes (LID_MIX of the way to the stripes), with the kit's dark lash line.
-	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
+	LID_KIT = dict(cover=0.44, rise=0.30, angry=14)  # the squint's slit runs through the pupil centre
+	SQUINT_COVER = (0.3, 0.72)
 	LID_MIX = dict(Plains=0.3, Brown=0.3, Golden=0.45, Dark=0.3)
 
 	def __init__(self, voxel_scale=1.0):
@@ -1060,7 +1061,8 @@ class Gazelle(Hoofed):
 	KICK = dict(y=0.62, z=0.4)
 	BUCK = dict(pitch=0.95, hop=0.16, tail=60, neck=0.9)
 	# The lid kit in zone6_common. Round the dark eye is a dark rim, so the lids are pale, from the pale ring and the coat.
-	LID_KIT = dict(cover=0.6, rise=0.17, angry=14)
+	LID_KIT = dict(cover=0.44, rise=0.30, angry=14)  # the squint's slit runs through the pupil centre
+	SQUINT_COVER = (0.3, 0.72)
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]

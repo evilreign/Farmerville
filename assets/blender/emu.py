@@ -293,7 +293,7 @@ EMU = dict(
 	lid_refine=O.OSTRICH["lid_refine"],
 	lid_rs=O.OSTRICH["lid_rs"],
 	lid_socket=O.OSTRICH["lid_socket"],
-	lids=dict(O.OSTRICH["lids"], cover=0.08, low=0.26),  # the emu's painted pupil sits low: keep a clear slit of it
+	lids=dict(O.OSTRICH["lids"], cover=-0.12, low=0.5),  # the emu's painted pupil sits low: the slit runs through its centre
 	lid_shape=O.OSTRICH["lid_shape"],
 	head_sel=lambda c: c.z > 4.85,
 	back_y=-0.15,

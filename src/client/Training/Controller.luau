@@ -26,6 +26,7 @@ local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local Window = require(script.Parent.Parent.UI.Window)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Cutscenes = require(script.Parent.Cutscenes)
+local LevelBar = require(script.Parent.LevelBar)
 local Link = require(script.Parent.Link)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
@@ -112,29 +113,18 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local home = root.CFrame
 	local session = Session.new(character, humanoid, root)
 	local link = Link.new(kind, begun, auto[kind])
-	local total = 0
-	local level = (State.current :: any).levels[kind].level
 	local overlay = stay.overlay
-	overlay.reset()
 	stay.session, stay.link = session, link
 	if stay.left then
 		session.alive = false
 	end
 	link.Paid:Connect(function(pay)
-		total += pay.gained
-		-- The celebration waits for the end of the last round, which on auto can be a while.
-		if link.auto and pay.level > level then
-			Notifications.show(string.format("%s level %d!", if kind == "speed" then "Speed" else "Strength", pay.level), "success")
-		end
-		level = pay.level
 		if session.alive then
-			overlay.gained(TrainingUI.gainText(pay.gained), TrainingUI.gainText(total))
+			overlay.gained(TrainingUI.gainText(pay.gained)) -- LevelBar shows the rest
 		end
 	end)
 	-- Auto: that one is done and the next is already running.
 	link.Finished:Connect(function(reply)
-		total = 0
-		overlay.reset()
 		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
 	end)
 	link.Broken:Connect(function(message)
@@ -192,6 +182,7 @@ play = function(part, kind, station)
 	local tools = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	local stay = { left = false } :: any
+	local levelBar = LevelBar.new(kind)
 	stay.overlay = TrainingUI.overlay(kind, auto[kind], function(on)
 		auto[kind] = on
 		if stay.link then
@@ -234,11 +225,18 @@ play = function(part, kind, station)
 	playing = false
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
-		setCard(TrainingUI.result(kind, title, line, reply, function()
+		-- The bar stays with the card: the last XP comes in just before it opens.
+		local close = TrainingUI.result(kind, title, line, reply, function()
 			play(part, kind, station) -- straight into the next round
 		end, function()
 			setCard(nil)
-		end))
+		end)
+		setCard(function()
+			close()
+			levelBar.destroy()
+		end)
+	else
+		levelBar.destroy()
 	end
 end
 

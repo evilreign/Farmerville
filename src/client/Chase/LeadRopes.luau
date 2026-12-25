@@ -3,7 +3,8 @@
 -- the leader's right hand to a noose round the animal's neck, hanging slack
 -- when the animal is close and pulling straighter as it falls behind. The
 -- server tags the animal FV_Lassoed and sets LedBy = the leader's UserId
--- (LeadService). Built from the Blender rope pieces through RopeMesh.
+-- (LeadService, or LeashService for a farm animal on a walk). Built from the
+-- Blender rope pieces through RopeMesh.
 --
 --   LeadRopes.start()   once, from the chase Controller
 

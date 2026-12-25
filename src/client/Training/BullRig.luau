@@ -55,7 +55,9 @@ local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35
 local HEARD = 110 -- studs
-local MOOS = 0.3 -- of the bucks come with a short moo
+local SMALL_MOO = { volume = 0.3, pitch = 1.2 } -- on every buck: soft, and about over by the next one
+local STEP_SNORT = 0.5 -- seconds after a step is over
+local PUFFS = 0.3 -- of the bucks come with a puff of steam
 local FENCE_DROP = 4.5
 local rng = Random.new()
 
@@ -618,9 +620,8 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 				if self.rider ~= rider or not self.model.Parent then
 					return -- bucked off meanwhile
 				end
-				self:sound("BullGrunt", 0.55)
-				if rng:NextNumber() < MOOS then
-					self:sound("BullMooShort", 0.75)
+				self:sound("BullMooShort", SMALL_MOO.volume, SMALL_MOO.pitch)
+				if rng:NextNumber() < PUFFS then
 					self:steam(8)
 				end
 				if onHit then
@@ -636,10 +637,18 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 			if show.step <= BullRide.STEPS then
 				self:play("Bull_Spin", 0.1)
 			end
-			self:steam(18)
-			self:sound("BullSnort", 0.8)
-			task.delay(0.35, function()
-				self:steam(12)
+			-- Well after the last buck, so that the snort doesn't seem to answer the button.
+			local mine = self.model
+			task.delay(STEP_SNORT, function()
+				if mine.Parent then
+					self:sound("BullSnort", 0.8)
+					self:steam(18)
+				end
+			end)
+			task.delay(STEP_SNORT + 0.32, function()
+				if mine.Parent then
+					self:steam(12)
+				end
 			end)
 		end
 	end
