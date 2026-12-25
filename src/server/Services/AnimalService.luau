@@ -55,7 +55,7 @@ function AnimalService.capture(player: any, variant: string, size: number)
 		name = AnimalInfo.label(variant),
 		water = AnimalInfo.START_WATER,
 		food = AnimalInfo.START_FOOD,
-		grow = 0,
+		grow = math.max(0, AnimalInfo.derive(variant, size).growSeconds - AnimalInfo.FIRST_HARVEST),
 		placed = nil,
 	}
 	table.insert(data.animals, rec)

@@ -40,17 +40,17 @@ the stall, where only they see it. It works for one refresh, then they can pick 
 
 Coins for one ordinary item without an order:
 
-| Zone 1 (ticket 150) | | Zone 2 (ticket 2,000) | | Zone 3 (ticket 10,000) | |
+| Zone 1 (trip 150) | | Zone 2 (trip 2,000) | | Zone 3 (trip 10,000) | |
 |---|---|---|---|---|---|
-| Frog | 180 | Sheep | 720 | Cow | 2,300 |
-| Duck | 190 | Goat | 780 | Emu | 2,700 |
-| Chicken | 220 | Pig | 840 | Horse | 3,500 |
-| Rabbit | 240 | Llama | 1,300 | Ostrich | 3,800 |
-| Turkey | 430 | Donkey | 1,450 | Buffalo | 4,400 |
+| Frog | 130 | Sheep | 480 | Cow | 1,300 |
+| Duck | 135 | Goat | 500 | Emu | 1,450 |
+| Chicken | 170 | Pig | 530 | Horse | 1,750 |
+| Rabbit | 175 | Llama | 780 | Ostrich | 1,850 |
+| Turkey | 300 | Donkey | 830 | Buffalo | 2,200 |
 
-They follow from how long each animal's item takes to grow (3 to 7 minutes in Zone 1, 10 to 14 in
-Zone 2, 15 to 22 in Zone 3): one animal earns back a ticket to its zone in about 3 minutes,
-half an hour and an hour of selling, and in about half that with orders. If ticket prices or
+They follow from how long each animal's item takes to grow (1 to 2 minutes in Zone 1, 3 to 4 in
+Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about 1 minute,
+a quarter of an hour and 40 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
 The animals of Zones 4 to 8 have prices ready in `Orders.SPECIES_PRICE`, but give no item yet.

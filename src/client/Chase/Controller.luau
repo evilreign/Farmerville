@@ -1149,7 +1149,7 @@ local function askAbout(animal: Model?, reach: number?)
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ChasePrompt"
-	prompt.ObjectText = string.format("Uses your Zone %d trip", player:GetAttribute("TripZone") :: number)
+	prompt.ObjectText = string.format("You have a ticket up to Zone %d", player:GetAttribute("TripZone") :: number)
 	prompt.ActionText = "Chase " .. AnimalInfo.speciesName(Animals.speciesOf(variant))
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
