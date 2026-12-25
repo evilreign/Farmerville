@@ -16,8 +16,8 @@ Walk up to Hank and press **E**:
 
 - The board holds 10 orders. Each asks for 1 to 3 items and can be filled once.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
-  Each notice shows how many times more, and how many coins more. The biggest gain is marked
-  **Best deal!**
+  Each notice shows how many times more, and how many coins more. The open order with
+  the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
 - New orders come every 5 minutes, at the same moment for everyone. Each player has their
   own list. It is saved, so leaving and rejoining doesn't give a new one.
 - About 60% of orders ask only for things the player's animals give or that are in their bag.
@@ -25,8 +25,7 @@ Walk up to Hank and press **E**:
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
   counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
-  A banner on the board gives the rule, and every notice says what it would pay with the biggest
-  fitting item the player owns, or with a Gigantic one.
+  A banner on the board gives the rule.
 - The board has a tab for each world. World 2 and World 3 are locked until their ids are in
   `Orders.WORLDS`; their orders still have to be built.
 
