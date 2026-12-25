@@ -760,12 +760,15 @@ class Animator:
 		return basis
 
 	# -- legs --
+	standing = False  # posing a clip in which it stands still
+
 	def stance(self, P, leg, dy, dx=0.0):
 		"""Planted foot shifted by dy along Y (rest = 0). Returns (ankle target, sole angle)."""
 		S = self.rig.frame0(P, leg.up).translation
 		lim = 0.995 * leg.reach
 		A = leg.A0 + Vector((dx, dy, 0))
-		if (A - S).length <= lim:
+		if (A - S).length <= lim + (self.sp.SHIFT_MAX if self.standing else 0):
+			# Standing still, the shoulder gives a little: the foot must not tip up with every breath.
 			return A, 0.0
 		ahead = A.y > S.y
 		pv = Vector((0.0, (leg.heel if ahead else leg.toe) + dy, 0.0))
@@ -838,6 +841,7 @@ class Animator:
 
 	def pose(self, clip, f):
 		sp = self.sp
+		self.standing = clip in ("Idle", "Exhausted")
 		n = sp.CLIPS[clip]
 		if clip == SQUINT:  # only the lids move
 			return {b: Matrix.Translation(loc) @ q.to_matrix().to_4x4() for b, (loc, q) in squint_basis(sp.lid_eyes, self.rig.rest, f).items()}

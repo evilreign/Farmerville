@@ -1751,6 +1751,8 @@ class Animator:
 	def shoulder(self, P, leg):
 		return self.rig.frame0(P, leg["up"]).translation
 
+	standing = False  # posing a clip in which it stands still
+
 	def stance(self, P, leg, key, g):
 		"""Planted hoof with its centre at ground y = g. Returns (F, theta, shift)."""
 		S = self.shoulder(P, leg)
@@ -1759,6 +1761,9 @@ class Animator:
 		s2 = Vector((S.y, S.z))
 		if (F0 - s2).length <= lim:
 			return F0, 0.0, Vector((0, 0))
+		if self.standing and (F0 - s2).length <= lim + SHIFT_MAX:
+			# Standing still, the shoulder gives a little instead: the hoof must not tip up with every breath.
+			return F0, 0.0, (F0 - s2).normalized() * ((F0 - s2).length - lim)
 		ahead = g > S.y
 		piv = Vector((g + (HEEL if ahead else TOE), 0.0))
 		sign = 1.0 if ahead else -1.0
@@ -1840,6 +1845,7 @@ class Animator:
 		P[ho] = M2 @ Bh
 
 	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
 		if clip == "Squint":
 			return squint_basis(self.rig, f)
 		n = CLIPS[clip]

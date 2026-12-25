@@ -558,6 +558,12 @@ class Hoofed(Zone8Animal):
 		return mix(col, hoof * (0.85 + 0.2 * smoothstep(0, h, z))[:, None], leg * smoothstep(h + 0.008, h - 0.006, z))
 
 	# -- legs --
+	standing = False  # posing a clip in which it stands still
+
+	def pose(self, clip, f):
+		self.standing = clip in ("Idle", "Exhausted")
+		return super().pose(clip, f)
+
 	def plant(self, leg, dy=0.0, phi=0.0, S=None):
 		"""Ankle and pitch with the toe on the ground dy (studs) from its rest spot and the heel lifted by phi
 		degrees; lifted further when the shoulder S is too far away."""
@@ -568,11 +574,12 @@ class Hoofed(Zone8Animal):
 			q = rot2((a0.y, a0.z), -a)
 			return toe + Vector((0, q[0], q[1]))
 		a = math.radians(phi)
-		if S is not None and (F(a) - S).length > self.reach(leg):
+		slack = self.SHIFT_MAX if self.standing else 0  # standing still, the shoulder gives a little before the heel lifts
+		if S is not None and (F(a) - S).length > self.reach(leg) + slack:
 			lo, hi = a, a + math.radians(50)
 			for _ in range(20):
 				mid = (lo + hi) / 2
-				lo, hi = (mid, hi) if (F(mid) - S).length > self.reach(leg) else (lo, mid)
+				lo, hi = (mid, hi) if (F(mid) - S).length > self.reach(leg) + slack else (lo, mid)
 			a = hi
 		return F(a), -a
 

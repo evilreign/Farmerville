@@ -975,6 +975,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 	local body = AnimalNav.body(model)
 	local middle = Vector2.new(centre.X, centre.Z)
 	local stuck = 0
+	local rested = false
 
 	-- Walks or runs somewhere in the circle. False when there is no room.
 	local function stroll(gait: "Walk" | "Run"): boolean
@@ -988,7 +989,11 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			spine = body.spine,
 			speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)),
 			turnRate = Animals.turnRate(Animals.sizeOf(model)),
-			pick = function(): (number, number)
+			pick = function(try): (number, number)
+				if try > 6 then
+					-- Something is between it and its circle: round it, any way that is open.
+					return rng:NextNumber(0, math.pi * 2), rng:NextNumber(8, 18)
+				end
 				local a = rng:NextNumber(0, math.pi * 2)
 				local d = middle + Vector2.new(math.cos(a), math.sin(a)) * radius * math.sqrt(rng:NextNumber()) - here
 				return math.atan2(d.Y, d.X), math.min(d.Magnitude, LONGEST_LEG)
@@ -1014,13 +1019,19 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 		task.wait(rng:NextNumber(0, 3))
 		while running and model.Parent do
 			-- Mostly walking about: a short graze now and then, brief idles,
-			-- and the odd run.
+			-- and the odd run. Never two rests in a row.
 			local roll = rng:NextNumber()
-			if roll >= 0.12 and roll < 0.3 then
-				Animals.setState(model, "Idle")
-				task.wait(rng:NextNumber(1.5, 4))
-			elseif roll < 0.12 or not stroll(if roll > 0.9 then "Run" else "Walk") then
-				Animals.setState(model, "Graze")
+			if roll < 0.3 and not rested then
+				rested = true
+				Animals.setState(model, if roll < 0.12 then "Graze" else "Idle")
+				task.wait(if roll < 0.12 then rng:NextNumber(3, 6) else rng:NextNumber(1.5, 4))
+			elseif stroll(if roll > 0.9 then "Run" else "Walk") then
+				rested = false
+			elseif stuck <= PenWalk.STUCK then
+				Animals.setState(model, "Idle") -- no way open: look again in a moment
+				task.wait(1)
+			else
+				Animals.setState(model, "Graze") -- boxed in
 				task.wait(rng:NextNumber(3, 6))
 			end
 		end
