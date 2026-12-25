@@ -6,6 +6,9 @@
 --
 -- The rider's root is fixed to the saddle. How far they have slipped is a blend of
 -- four clips: Ride_Sit, then Ride_Slip1, 2 and 3 further and further down the side.
+--
+-- With Auto on, the end of a ride is the start of the next one: the same bull bucks on
+-- and the rider pulls themselves back up, or never left the saddle.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +32,7 @@ local GOOD, GREAT, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 220,
 local HOLDS = { "Ride_Sit", "Ride_Slip1", "Ride_Slip2", "Ride_Slip3" }
 local FALL_SECONDS = 0.55 -- from the saddle to the mat: Thud in Ride_Fall
 local LANDS = CFrame.new(4.1, 0.46, -1.2) -- on the mat, on the side they slip down
+local REMOUNT = 0.45 -- how long a bucked-off rider takes back into the saddle on Auto
 local WIN_OUTRO, FALL_OUTRO = 2.1, 2.5
 -- In front of the bull and on the side the rider slips down, so both faces show.
 local EYE, AIM = Vector3.new(6, 7.4, -13.5), Vector3.new(0, 4.7, -0.3)
@@ -90,6 +94,8 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local clock, behind = 0, 0
 	local count = Config.COUNTDOWN + 1
 	local over = 0
+	local hanging = 0 -- how far down the side they still are after a fall on Auto
+	local auto = false -- the next ride has taken over from this one
 	local kick = 0 -- camera shake, dying away
 	local knock, knockSpeed = Vector3.zero, Vector3.zero
 	local pan = 1 -- how much the camera drifts; dies away when the ride is over
@@ -130,6 +136,13 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			if not sim.done then
 				TrainingUI.pop(hud.root, string.format("Step %d of %d!", event.step or 0, BullRide.STEPS), GREAT, 0.2, 0.9)
 			end
+		elseif auto then
+			if kind == "fall" then
+				rig:sound("BullBellowA", 1)
+				kick = 1
+				hanging = 1
+			end
+			TrainingUI.pop(hud.root, if kind == "win" then "YOU TAMED IT! AGAIN!" else "BACK ON! AGAIN!", if kind == "win" then GREAT else GOOD, 0.24, 0.9)
 		elseif kind == "win" then
 			TrainingUI.pop(hud.root, "YOU TAMED IT!", GREAT, 0.24, 1.4)
 			session:play("Ride_Win", 0.15)
@@ -170,8 +183,17 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			while behind >= Config.TICK and not sim.done do
 				behind -= Config.TICK
 				link.step()
-				for _, event in table.clone(sim.events) do
+				local events = table.clone(sim.events)
+				auto = sim.done and link.again()
+				for _, event in events do
 					handle(event)
+				end
+				if auto then
+					auto = false
+					rig:follow(show, sim.tick) -- the steam after its last step
+					sim = link.sim
+					show = BullRig.newShow(sim)
+					hud.steps(0)
 				end
 			end
 		end
@@ -195,7 +217,8 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			end
 		else
 			session.root.CFrame = rig:saddle(session.character)
-			hang(sim.slip)
+			hanging = math.max(0, hanging - dt / REMOUNT)
+			hang(math.max(sim.slip, hanging))
 			if sim.won and not hatOff and over > 0.2 then
 				hatOff = true
 				mounted.hatOff()

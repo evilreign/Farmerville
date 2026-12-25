@@ -25,7 +25,7 @@ local OPPOSITE = { BullRide.RIGHT, BullRide.LEFT, BullRide.DOWN, BullRide.UP }
 
 BullRide.STEPS = 5
 BullRide.BUCKS = 4 -- in each step
-BullRide.START = 36 -- ticks before the first gap
+BullRide.START = 36 -- ticks before the first gap; none when Auto carries on
 BullRide.REST = 48 -- after each step, while the bull spins round
 BullRide.LEAD = 30 -- the arrow shows this long before the buck, or less if they come quickly
 BullRide.PERFECT = 2 -- ticks either side
@@ -79,12 +79,13 @@ export type Sim = typeof(setmetatable(
 	BullRide
 ))
 
-function BullRide.new(seed: number, tierIndex: number): Sim
+-- straightOn: from the ride before, so there is no lead-in.
+function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Sim
 	local rng = Random.new(seed)
 	local tier = BullRide.TIERS[tierIndex]
 	local bucks: { Buck } = {}
 	local stepEnds: { number } = {}
-	local tick = BullRide.START
+	local tick = if straightOn then 0 else BullRide.START
 	local last, repeats = 0, 0
 	for step = 1, BullRide.STEPS do
 		for _ = 1, BullRide.BUCKS do
@@ -124,6 +125,11 @@ function BullRide.new(seed: number, tierIndex: number): Sim
 		won = false,
 		events = {},
 	}, BullRide) :: any
+end
+
+-- The next ride with Auto on: back in the saddle, and the bull never stops.
+function BullRide.carryOn(_before: Sim, seed: number, tierIndex: number): Sim
+	return BullRide.new(seed, tierIndex, true)
 end
 
 local function tell(self: Sim, event: Event)
