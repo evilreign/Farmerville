@@ -19,6 +19,8 @@
 --                             -- Shared/Config/Levels.luau; rebirth resets levels and coins only
 --     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
+--     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
+--                              -- without it are from when a ticket covered the zones before it too
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --   }
@@ -49,13 +51,10 @@ PlayerData.SCHEMA_VERSION = 1
 PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
 
+-- All a new player's bag holds (owner's request).
 PlayerData.STARTER_GIFT = {
-	fence_t1 = 24,
 	trough_plastic = 1,
 	feeder_trough = 1,
-	deco_hay_bale = 2,
-	deco_bench = 1,
-	land_path_cobble = 12,
 }
 
 type Profile = {
@@ -129,6 +128,7 @@ function PlayerData.defaultData()
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
 		tickets = table.clone(Worlds.STARTING_TICKETS),
+		autoTickets = false,
 		orders = Orders.clean(nil),
 	}
 end
@@ -233,6 +233,17 @@ function PlayerData.sanitize(raw: any)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
+	if type(raw.autoTickets) == "boolean" then
+		data.autoTickets = raw.autoTickets
+	else
+		-- A ticket used to cover the zones before it, and cost as much as all of theirs
+		-- together. It is for its own zone now, so give back the rest of its price.
+		for _, world in Worlds.LIST do
+			for _, zone in world.zones do
+				data.coins += (data.tickets[Worlds.ticketKey(world.id, zone.id)] or 0) * (Worlds.costTo(world.id, zone.id) - zone.price)
+			end
+		end
+	end
 	data.orders = Orders.clean(raw.orders)
 	return data
 end
@@ -337,6 +348,7 @@ function PlayerData.serialize(data: any)
 		rebirths = data.rebirths,
 		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),
+		autoTickets = data.autoTickets,
 		orders = Orders.clean(data.orders),
 		savedAt = os.time(),
 	}

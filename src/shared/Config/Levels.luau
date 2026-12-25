@@ -22,14 +22,13 @@ Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string 
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before, up to the level in `to`. It is
--- steep up to the first limit, because every training tier pays about twice the XP and
--- those levels take the first six tiers. The best tiers and gear come with the next
--- three rebirths, so it stays fairly steep up to their limit and eases off after it.
+-- steep up to the first limit, where new minigame tiers and Dusty's gear come quickly.
+-- They come slower after each rebirth, so it eases off.
 Levels.GROWTH = {
 	{ to = 30, times = 1.145 },
 	{ to = 60, times = 1.075 },
 	{ to = 120, times = 1.045 },
-	{ to = math.huge, times = 1.021 },
+	{ to = math.huge, times = 1.023 },
 }
 
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth

@@ -16,11 +16,11 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 2,000 | 1.25x | 1,500 | 200 | 3,000 | 10% less |
-| 3 | 8,000 | 1.5x | 6,000 | 400 | 12,000 | 20% less |
-| 4 | 40,000 | 2x | 25,000 | 900 | 45,000 | 30% less |
-| 5 | 300,000 | 2.5x | 1,000,000 | 2,000 | 7,000,000 | 40% less |
-| 6 | 1,500,000 | 3x | | | | |
+| 2 | 1,000 | 2x | 1,500 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 3.5x | 6,000 | 400 | 12,000 | 20% less |
+| 4 | 30,000 | 6x | 25,000 | 900 | 45,000 | 30% less |
+| 5 | 250,000 | 9x | 1,000,000 | 2,000 | 7,000,000 | 40% less |
+| 6 | 1,500,000 | 13x | | | | |
 
 The last tiers, and the last land and barn sizes, cost millions on purpose. They are what a
 player saves for between new animals after the fourth rebirth.
@@ -54,6 +54,9 @@ until the player has rebirthed.
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
 - `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
+- `src/server/Services/WornGearService.luau`: puts the boots a player owns on their feet
+  (`src/shared/Models/WornBoots.luau`; tier 1 is the avatar's own shoes) and sets their attribute
+  `LassoTier`, which `src/client/Chase/RopeMesh.luau` reads to draw that lasso.
 - The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
