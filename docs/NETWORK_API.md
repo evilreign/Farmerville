@@ -70,6 +70,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
+| `AdminAddDecorations` | `{}` admins only, one crate pick of everything in the Path, Garden, Lights and Water Crates | `count` |
 | `AdminAddFences` | `{}` admins only, +25 Starlight Crystal Fences | `count` |
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
