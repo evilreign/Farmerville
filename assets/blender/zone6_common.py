@@ -33,6 +33,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
 	sys.path.insert(0, HERE)
+import fur_locks  # noqa: E402
 import name_animal_roots  # noqa: E402
 import split_lid_channels  # noqa: E402
 
@@ -652,6 +653,7 @@ class Animal:
 	TEX_RES = TEX
 	MAX_TRIS = 4500
 	MAX_KB = 1536  # of one exported file
+	FUR_OPTIONS: dict = {}  # for fur_locks.grow, if the species has a coat(P, N)
 	START_AIR = 0.2  # Startle has to lift the lowest vertex this high (0: no jump)
 
 	def bones(self) -> dict:
@@ -1269,6 +1271,8 @@ class Animal:
 		self.arm = self.build_armature()
 		self.skin(self.ob, self.arm)
 		self.rig = Rig(self.arm)
+		if hasattr(self, "coat"):  # real locks of fur (fur_locks.py)
+			fur_locks.grow(self.ob, list(self.tex.values()), self.coat, self.kind == BODY, **self.FUR_OPTIONS)
 		self.ob.data.calc_loop_triangles()
 		print(f"{self.SPECIES}: {len(self.ob.data.vertices)} verts, {len(self.ob.data.loop_triangles)} tris, {len(self.B)} bones", flush=True)
 
@@ -1294,6 +1298,8 @@ class Animal:
 			for a in list(bpy.data.actions):
 				bpy.data.actions.remove(a)
 		paths = []
+		if hasattr(self, "coat"):
+			self.mat.node_tree.nodes["Tex"].image = bpy.data.images.load(fur_locks.small(self.tex[self.VARIANTS[0]]))
 		for clip in self.CLIPS:
 			wipe()
 			self.make_action(clip)
@@ -1520,6 +1526,9 @@ class Animal:
 		bpy.ops.import_scene.gltf(filepath=path)
 		new = [o for o in bpy.data.objects if o not in before]
 		arm = next(o for o in new if o.type == "ARMATURE")
+		if hasattr(self, "coat"):
+			for m in {m for o in new if o.type == "MESH" for m in o.data.materials if m}:
+				fur_locks.cull(m)
 		top = arm
 		while top.parent is not None:
 			top = top.parent

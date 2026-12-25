@@ -54,11 +54,12 @@ class Gorilla(Z.Animal):
 	}
 	VOXEL = 0.029
 	TRIS = 5300
-	MAX_TRIS = 6500
+	MAX_TRIS = 15000  # about 6,000 of body, the rest is fur
+	MAX_KB = 3072
 	TEX_RES = 1024
 	HEAD_LOOK = (0, -0.25, -0.05, 1.75)
 	LO, HI = (-1.95, -2.35, -0.07), (1.95, 2.75, 5.25)
-	SIZE = ((2.6, 3.6), (3.9, 4.7), (4.6, 5.2))
+	SIZE = ((2.6, 3.75), (3.9, 4.7), (4.6, 5.2))  # with the fur
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.3, -0.2, 0.25, 0.5
 	EYE = dict(r=0.072, sink=0.3, origin=(0.17, 1.5, 4.03), aim=(0.0, 1.0, 0.0), gaze=(0.24, 0.97, -0.04))
 	LID = dict(open=34, low=-46, close=30, low_close=18, angry=20)
@@ -205,6 +206,28 @@ class Gorilla(Z.Animal):
 		return 1.0
 
 	# -- coat --
+	def coat(self, P, N):
+		"""Locks of fur (fur_locks.py): long and shaggy on the arms, flanks and legs, short on the back of a grown
+		male and the crown; none on the leather of the face, chest, hands and feet."""
+		x, y, z = P.T
+		ax = np.abs(x)
+		region = self.regions(P)
+		limb, up = np.isin(region, ["arm", "leg"]), np.isin(region, ["head", "crest", "nape"])
+		ln = 0.36 + 0.08 * smoothstep(2.9, 1.9, z)
+		ln = np.where(region == "arm", 0.38 + 0.14 * smoothstep(0.35, 0.0, y) * smoothstep(2.6, 1.8, z), ln)
+		ln = np.where(limb, ln * (0.5 + 0.5 * smoothstep(0.4, 1.0, z)), ln)
+		ln = np.where(up, 0.22 + 0.14 * smoothstep(1.6, 0.8, y), ln)
+		soft = lambda c, r: _len((np.stack([ax, y, z], 1) - np.array(c)) / np.array(r)) < 1.0
+		chest = (region == "torso") & (N[:, 1] > 0.2) & (soft((0.4, 1.36, 3.0), (0.42, 0.34, 0.32)) | soft((0.0, 1.3, 2.86), (0.32, 0.4, 0.27)))
+		off = np.isin(region, ["face", "brow", "nose", "ear", "hand", "foot"]) | chest | (z < 0.42) | ((region == "arm") & (z < 0.62)) | (up & (y > 1.8)) | (up & (y > 1.6) & (z < 4.15) & (N[:, 1] > 0.6))
+		ln = np.where(off, 0.0, ln)
+		one = np.ones(len(P))
+		crown = np.stack([0.5 * x, -0.9 * one, 0.55 * (y - 1.35) - 0.35 * smoothstep(0.25, 0.45, ax)], 1)
+		body = np.stack([0.3 * x, -0.6 * one, -0.35 - 0.7 * smoothstep(0.3, 0.8, ax)], 1)
+		down = np.stack([0.0 * x, -0.4 * one, -1.0 * one], 1)
+		flow = np.where(up[:, None], crown, np.where(limb[:, None], down, body))
+		return dict(length=ln, width=0.5 * ln, lift=np.where(up, 0.16, 0.2), flow=flow)
+
 	SKIN = dict(skin=rgb(62, 56, 60), skin_l=rgb(112, 104, 108), lip=rgb(30, 26, 30), hand=rgb(54, 49, 53), iris=rgb(96, 54, 28))
 	COATS = {
 		"Black": dict(SKIN, fur=rgb(54, 50, 54), top=rgb(76, 70, 72), low=rgb(38, 35, 39), crest=rgb(72, 60, 58)),
