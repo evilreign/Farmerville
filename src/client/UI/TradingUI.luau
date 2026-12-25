@@ -715,8 +715,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					setOrders("Not yet", "Keep my items")
 					setAll("Yes, sell it all", string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))))
 				else
-					local top = Orders.SIZES[#Orders.SIZES]
-					words.Text = string.format("Howdy! Orders pay best. Hand in one %s item and a whole order pays %sx!", top.id, tostring(top.times))
+					words.Text = "Howdy! Orders pay best, but I'll buy anything your animals give."
 					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "They pay two to three times as much")
 					setHeld("Sell what's in my hand", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
 					setAll("Sell everything", if count > 0 then string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))) else "You have no items yet")
