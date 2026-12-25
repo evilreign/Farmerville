@@ -138,7 +138,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			end
 		elseif auto then
 			if kind == "fall" then
-				rig:sound("BullBellowA", 1)
+				rig:sound("BullMooLong", 1)
 				kick = 1
 				hanging = 1
 			end
@@ -147,7 +147,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			TrainingUI.pop(hud.root, "YOU TAMED IT!", GREAT, 0.24, 1.4)
 			session:play("Ride_Win", 0.15)
 		elseif kind == "fall" then
-			rig:sound("BullBellowA", 1)
+			rig:sound("BullMooLong", 1)
 			fellFrom = session.root.CFrame
 			kick = 1
 			TrainingUI.pop(hud.root, "BUCKED OFF!", BAD, 0.24, 1.3)
