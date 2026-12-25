@@ -60,7 +60,7 @@ TRUNK = [(-1.66, 2.12, 2.42, 0.1, 0), (-1.5, 1.98, 2.7, 0.21, 0), (-1.25, 1.9, 2
 	(-0.1, 1.74, 2.88, 0.31, 0.2), (0.35, 1.62, 2.88, 0.33, 0.3), (0.75, 1.55, 2.94, 0.33, 0.35), (1.05, 1.56, 2.92, 0.315, 0.35), (1.35, 1.66, 2.8, 0.27, 0.3),
 	(1.52, 1.82, 2.6, 0.2, 0.2), (1.62, 1.95, 2.42, 0.12, 0)]
 NECK_A, NECK_B = np.array([1.1, 2.35]), np.array([1.8, 3.22])
-NECK_ROWS = [(-0.42, -0.5, -0.1, 0.1, 0), (-0.28, -0.59, 0.1, 0.17, 0), (-0.1, -0.63, 0.35, 0.215, 0), (0.1, -0.62, 0.52, 0.24, 0), (0.35, -0.59, 0.5, 0.25, 0.1), (0.6, -0.48, 0.43, 0.235, 0.1), (0.85, -0.37, 0.375, 0.225, 0.1), (1.1, -0.28, 0.32, 0.21, 0), (1.25, -0.2, 0.2, 0.15, 0)]
+NECK_ROWS = [(-0.42, -0.5, -0.1, 0.1, 0), (-0.28, -0.53, 0.1, 0.17, 0), (-0.1, -0.58, 0.35, 0.215, 0), (0.1, -0.6, 0.52, 0.24, 0), (0.35, -0.59, 0.5, 0.25, 0.1), (0.6, -0.48, 0.43, 0.235, 0.1), (0.85, -0.37, 0.375, 0.225, 0.1), (1.1, -0.28, 0.32, 0.21, 0), (1.25, -0.2, 0.2, 0.15, 0)]
 # Legs, along z: the hind and the front edge, half the width, and how far out the middle is.
 FORELEG = [(0.1, 1.05, 1.27, 0.09, 0.24), (0.34, 1.0, 1.25, 0.098, 0.24), (0.6, 0.98, 1.23, 0.088, 0.24), (0.9, 0.94, 1.23, 0.1, 0.24), (1.25, 0.88, 1.24, 0.118, 0.235),
 	(1.55, 0.86, 1.32, 0.135, 0.23), (1.85, 0.86, 1.52, 0.162, 0.225), (2.15, 0.83, 1.6, 0.165, 0.215), (2.5, 0.72, 1.44, 0.135, 0.195), (2.8, 0.75, 1.1, 0.08, 0.13)]
@@ -136,7 +136,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 	SNOUT_Y, SNOUT_MAX = 2.62, 0.35
 	EYE = dict(r=0.068, sink=0.62, origin=(0.05, 2.0, 3.41), aim=(0.34, 0.94, 0.0), gaze=(0.26, 0.96, 0.0))
 	SLANT = 17  # degrees the inner corner of the eye sits lower
-	LID = dict(open=25, low=-46, close=36, low_close=14, angry=12)
+	LID = dict(open=30, low=-46, close=41, low_close=14, angry=12)
 	NECK = dict(at=(0, 1.82, 3.02), axis=(0, 0.83, 0.56), reach=1.2)
 	HEAD_LOOK = (0, -0.1, -0.08, 1.15)
 	COATS = {
@@ -415,22 +415,46 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			w = (lambda a, b, n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.0, 0.4, seg_t(P, a, b))))(a, b, "Ear" + s)
 			turn = rot_z(-sx * 26) @ rot_y(sx * 42)
 			c, h = at(*(EAR * (sx, 1, 1))), at(*((EAR + (0.035, 0.068, 0.012)) * (sx, 1, 1)))
-			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.098, 0.066, 0.108), t), -sd_ellipsoid(P, h, (0.07, 0.056, 0.078), t)))(c, h, turn),
+			add("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.1, 0.066, 0.1), t), -sd_ellipsoid(P, h, (0.072, 0.056, 0.072), t)))(c, h, turn),
 				0.07, w, "ear")
 		pts, rad, _ = self.tail()
 
 		def tail_w(P):
 			s = self.tail_s(P)
 			c = [smoothstep(b - 0.07, b + 0.07, s) for b in TAIL_S[1:4]]
-			wh = 0.6 * np.clip(1 - s / 0.1, 0, 1)
+			wh = 0.75 * smoothstep(0.24, 0.0, s)
 			return {"Hips": wh, "Tail1": 1 - c[0] - wh, "Tail2": c[0] - c[1], "Tail3": c[1] - c[2], "Tail4": c[2]}
 
 		def tail_d(P):  # flat like a rudder towards the tip
 			flat = 1 + 0.55 * smoothstep(-2.5, -3.9, P[:, 1])
 			return sd_polyline(P * np.stack([flat, np.ones(len(P)), np.ones(len(P))], 1), pts, rad)[0]
-		add("tail", tail_d, 0.1, tail_w, "tail")
+		add("tail", tail_d, 0.16, tail_w, "tail")
 		self.leg_parts(add)
 		return out
+
+	def leg_w(self, key):
+		"""cat_legs.py's weights, but the skin under the breastbone stays with the chest and the haunch turns over a longer way."""
+		f, trunk = super().leg_w(key), "Chest" if key[0] == "F" else "Hips"
+		up, lo = f"Leg{key}_Upper", f"Leg{key}_Lower"
+		hip, knee, hock = (np.array(self.CAT["back"][n]) for n in ("top", "knee", "joint"))
+		down = unit(unit(knee - hip) + unit(hock - knee))
+
+		def g(P):
+			w = f(P)
+			if trunk == "Chest":
+				keep = smoothstep(0.03, 0.17, np.abs(P[:, 0])) + smoothstep(1.5, 1.35, P[:, 2])
+			else:
+				keep = smoothstep(2.95, 2.0, P[:, 2] - 0.15 * (P[:, 1] + 1.3))
+				# Behind the knee the skin turns over a longer way: the ham is far from the joint.
+				r = 0.2 + 0.75 * np.clip(knee[0] - 0.1 - P[:, 1], 0, 0.6)
+				past = smoothstep(-r, r, (P[:, 1:] - knee) @ down)
+				both = w[up] + w[lo]
+				w = dict(w, **{up: both * (1 - past), lo: both * past})
+			keep = np.clip(keep, 0, 1)
+			w = {b: v * keep for b, v in w.items() if b != trunk}
+			w[trunk] = 1 - sum(w.values())
+			return w
+		return g
 
 	def leg_parts(self, add):
 		"""The legs' flesh, drawn as cross-sections too: slim forelegs, and hind legs with one long flat thigh."""
@@ -542,7 +566,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			_, k = tree.query(P[b] - flow[b] * long[b, None] * 0.5, k=14)
 			v = P[b][:, None] - C[k]
 			t = np.einsum("ijk,ijk->ij", v, F[k]) / L[k]
-			side = _len(v - (t * L[k])[..., None] * F[k]) / (0.17 * L[k] * np.sqrt(np.clip(1 - t, 0.001, 1)) * np.clip(0.4 + 3 * t, 0, 1))
+			side = _len(v - (t * L[k])[..., None] * F[k]) / (0.17 * L[k] * np.sqrt(np.clip(1 - t, 0.001, 1)) * np.clip(0.4 + 3 * t, 0.01, 1))
 			on = np.where((t > 0) & (t < 1) & (side < 1), t, -1)  # the hair rooted furthest ahead lies on top
 			j = on.argmax(1)
 			i = np.arange(len(j))
@@ -620,7 +644,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		amp = (gap * (0.3 if king else 0.11))[:, None]
 		# No two outlines match, and the hairs carry the dark colour over the edge and the pale one in.
 		W = P + (np.stack([Z.noise3(P * (7 if king else 15) + o) for o in (0, 17, 41)], 1) - 0.5) * amp * 1.5
-		W = W + flow * (np.where(face, 0.005, 0.01) * tuft - 0.4 * along)[:, None]  # a lock takes the colour near its root
+		W = W + flow * (np.where(face, 0.005, 0.01) * tuft - 0.24 * along)[:, None]  # a lock takes the colour near its root
 		dark = np.zeros(len(P))
 		for a in range(0, len(P), 8000):
 			v = W[a:a + 8000][:, None] - C[None]
@@ -698,7 +722,8 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		pale = np.maximum(pale, 0.6 * is_leg * smoothstep(-0.5, -0.85, N[:, 1]) * (y < -1.4) * (z > 1.0))
 		pale = np.maximum(pale, 0.55 * tail * smoothstep(0.1, -0.7, nz + 0.2 * hair))
 		pale = np.maximum(pale, 0.5 * (region == "paw") * smoothstep(0.3, 0.1, z))
-		pale = np.maximum(pale, 0.95 * head * smoothstep(-0.2, -0.29, q[:, 2] + 0.03 * hair))
+		throat = smoothstep(-0.2, -0.29, q[:, 2] + 0.03 * hair) * smoothstep(0.16, 0.04, ax - 0.55 * (q[:, 1] + 0.3) + 0.03 * hair)
+		pale = np.maximum(pale, 0.95 * throat * (head | torso) * (y > 1.6))
 		for sx in (-1, 1):
 			pale = np.maximum(pale, 0.95 * head * on((sx * 0.09, 0.36, -0.225), (0.15, 0.18, 0.085), 0.25))
 			pale = np.maximum(pale, 0.5 * skull * on((sx * 0.17, 0.24, 0.165), (0.07, 0.12, 0.03), 0.5))
@@ -725,7 +750,7 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		ec = mix(ec, mix(C["ear"], C["inner"], smoothstep(0.045, 0.085, _len(c) + 0.03 * hair)), 0.95 * inside * smoothstep(0.096, 0.08, _len(c) + 0.01 * hair))
 		col = np.where((region == "ear")[:, None], ec * (1 + 0.12 * hair)[:, None], col)
 		# Nose, the split under it, the mouth and rows of whisker dots.
-		nose = head * smoothstep(1.08, 0.94, np.sqrt((q[:, 0] / (0.088 - 0.3 * np.clip(-0.12 - q[:, 2], 0, 0.1))) ** 2 + ((q[:, 2] + 0.118) / 0.055) ** 2)) * smoothstep(0.41, 0.43, q[:, 1])
+		nose = head * smoothstep(1.08, 0.94, np.sqrt((q[:, 0] / (0.097 - 0.75 * np.clip(-0.11 - q[:, 2], 0, 0.1))) ** 2 + ((q[:, 2] + 0.118) / 0.06) ** 2)) * smoothstep(0.41, 0.43, q[:, 1])
 		col = mix(col, C["nose"], nose)
 		for sx in (-1, 1):
 			col = mix(col, C["nose"] * 0.3, soft(FACE + (sx * 0.044, 0.49, -0.13), (0.021, 0.05, 0.014)) * nose)
@@ -762,7 +787,10 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 				way.append(self.march(FACE + np.array([0, 0.1, pz]), (sx * math.sin(az), math.cos(az), 0)))
 			d = sd_polyline(P, np.array(way), np.interp(np.linspace(0, 1, len(way)), [0, 0.5, 1], TEAR_WIDTH))[0]
 			col = mix(col, C["tear"], 0.96 * smoothstep(0.006, -0.004, d + 0.003 * hair) * np.isin(region, ["head", "muzzle"]) * ~lid)
-			for az, pz, r in ((58, 0.035, 0.017), (70, 0.0, 0.017), (82, -0.04, 0.019), (94, -0.075, 0.017)):
+			way = [self.march(FACE + np.array([0, 0.0, pz]), (sx * math.sin(math.radians(az)), math.cos(math.radians(az)), 0)) for az, pz in ((44, 0.06), (50, 0.048), (56, 0.028), (61, 0.002))]
+			d = sd_polyline(P, np.array(way), np.array([0.011, 0.008, 0.005, 0.002]))[0]
+			col = mix(col, C["tear"], 0.9 * smoothstep(0.006, -0.004, d + 0.004 * hair) * skull * ~lid)
+			for az, pz, r in ((76, -0.03, 0.016), (86, -0.06, 0.018), (97, -0.085, 0.016)):
 				p = self.march(FACE + np.array([0, 0.0, pz]), (sx * math.sin(math.radians(az)), math.cos(math.radians(az)), 0))
 				col = mix(col, C["mark"], 0.9 * smoothstep(1.2, 0.8, _len((P - p) / (r, 1.6 * r, r)) + 0.25 * hair) * skull)
 		# Toes.
@@ -814,11 +842,11 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 		elif clip == "Graze":
 			# Elbows out, shoulder blades up, rump high: lapping, with a quick look round now and then.
 			lap = s(12)
-			b["Hips"] = (Rx(-9), v(0, 0.05, -0.12))
-			b["Spine"] = (Rx(-9 + 0.5 * s(3)), None)
-			b["Chest"] = (Rx(-6 + 0.5 * s(3)), v(0, 0, -0.4))
-			b["Neck"] = (Rz(8 * s(1)) @ Rx(-49.5 + 1.5 * s(2)), v(0, 0.04, -0.08))
-			b["Head"] = (Rz(6 * s(1, 0.12)) @ Rx(30 + 2 * lap), None)
+			b["Hips"] = (Rx(-9), v(0, -0.12, -0.42))
+			b["Spine"] = (Rx(-6 + 0.5 * s(3)), None)
+			b["Chest"] = (Rx(-3 + 0.5 * s(3)), v(0, 0, -0.3))
+			b["Neck"] = (Rz(8 * s(1)) @ Rx(-58 + 1.5 * s(2)), v(0, 0.04, -0.06))
+			b["Head"] = (Rz(6 * s(1, 0.12)) @ Rx(34 + 2 * lap), None)
 			b["Jaw"] = (Rx(-6 - 5 * s(12, 0.2)), None)
 			ears(Rx(-6 - 16 * pulse(t, 0.42, 0.05)) @ Rz(12 * pulse(t, 0.42, 0.05)), Rx(-6 - 16 * pulse(t, 0.8, 0.05)))
 			tail(Rz(5 * s(1)) @ Rx(6), Rz(8 * s(1, -0.1)), Rz(13 * s(2, -0.2)), Rz(20 * s(2, -0.35)) @ Rx(-12))
@@ -861,11 +889,13 @@ class Cheetah(cat_legs.CatLegs, Zone9Animal, BigCat):
 			b["Head"] = (Rz(3 * s(1, -0.16)) @ Ry(3 * sway) @ Rx(21 + 2.5 * s(10, -0.2)), None)
 			b["Jaw"] = (Rx(-18 - 5 * s(10, -0.1)), None)
 			ears(Rx(18 + 2 * br) @ Ry(-12), Rx(18 + 2 * br) @ Ry(12))
-			tail(Rx(14 + 2 * sway), Rx(6), Rz(5 * sway) @ Rx(-6), Rz(8 * s(1, -0.1)) @ Rx(-20))
+			tail(Rx(-3 + 2 * sway), Rx(3), Rz(5 * sway) @ Rx(-3), Rz(8 * s(1, -0.1)) @ Rx(-8))
 		return b
 
 	def leg_target(self, clip, t, f, key, leg, P):
 		front, side = leg["front"], 1 if leg["ground"].x > 0 else -1
+		if clip == "Graze" and front:  # the paws a little apart and one ahead of the other
+			return self.stance(P, leg, dy=0.34 if side > 0 else 0.2, dx=0.07 * side)
 		if clip == "Startle":
 			air = spline(f, [(0, 0), (6, 0), (11, 1), (14, 0.2), (15.5, 0), (33, 0)])
 			spot = self.stance(P, leg, dx=0.62 if 11 <= f < 24 else 0.0)  # where it stands between the hops
