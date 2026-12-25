@@ -7,7 +7,7 @@ Options: --no-export (only the preview, from the last export)  --no-preview
 
 Writes assets/Goods/FarmPack_GoodsFur.glb and assets/textures/animal_items_fur.png. A pack like animal_items.py,
 whose export it uses. All of it is shed or brushed-out hair, and each item has a shape of its own, because the
-inventory shows them side by side at about 110 pixels.
+inventory shows them side by side at about 110 pixels. Those of zones 1 to 3 are in animal_items_wool.py.
 """
 import math
 import os
@@ -130,8 +130,6 @@ PAINTS = {
     "lion": ("hair", dict(c0=(182, 86, 24), c1=(248, 158, 66))),
     "lion_l": ("hair", dict(c0=(236, 154, 54), c1=(255, 222, 132))),
     "lion_d": ("hair", dict(c0=(64, 28, 16), c1=(140, 72, 40))),
-    "puff": ("hair", dict(c0=(232, 222, 218), c1=(255, 254, 251))),
-    "puff_d": ("hair", dict(c0=(208, 190, 186), c1=(244, 234, 228))),
 }
 # Painted by where they are on the model; pattern() fills in the rest.
 PATTERNS = {
@@ -732,7 +730,8 @@ def bake_object(o, name, size, others):
     o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
     o.data.materials.append(B.tex_material(name, path, alpha=False, rough=0.85))
     for extra in ("hair", "skin", "lock"):  # only the painting needed them
-        o.data.attributes.remove(o.data.attributes[extra])
+        if extra in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes[extra])
 
 
 MODELS = {
@@ -743,11 +742,11 @@ MODELS = {
 
 
 def fitted(make):
-    """No wider than 2.6 studs and no taller than 3."""
+    """No wider than 2.6 studs, no deeper than 2.4 and no taller than 3."""
     def build(k, rng):
         make(k, rng)
-        size = [max(v.co[i] for v in k.bm.verts) - min(v.co[i] for v in k.bm.verts) for i in (0, 2)]
-        bmesh.ops.scale(k.bm, vec=[min(1, 2.6 / size[0], 3.0 / size[1])] * 3, verts=k.bm.verts[:])
+        size = [max(v.co[i] for v in k.bm.verts) - min(v.co[i] for v in k.bm.verts) for i in range(3)]
+        bmesh.ops.scale(k.bm, vec=[min(1, 2.6 / size[0], 2.4 / size[1], 3.0 / size[2])] * 3, verts=k.bm.verts[:])
     return build
 
 
@@ -761,7 +760,7 @@ def check_sizes():
         tris = len(o.data.polygons)
         w, d, h = o.dimensions
         print("%-18s %.2f wide  %.2f deep  %.2f tall  %5d triangles" % (name, w, d, h, tris))
-        if not (w <= 2.61 and d <= 2.4 and 1.5 <= h <= 3.01 and tris < 12000):
+        if not (w <= 2.61 and d <= 2.41 and 1.5 <= h <= 3.01 and tris < 12000):
             bad.append(name)
     assert not bad, bad
 
