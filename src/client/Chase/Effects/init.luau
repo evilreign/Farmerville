@@ -11,6 +11,7 @@
 --   World   dust (hooves, feet, explosions, blowing dust, motes), grit, a
 --           tumbleweed, restrained sparks, the finale dust churn
 -- Events (fx:event(name, data)), on top of the ones listed in Types.luau:
+--   "walkAway" { from, to, seconds } a tumbleweed rolls along behind the player's walk-off
 --   "standoffStart"               deep warm grade, wind + blowing dust, heat haze, tumbleweed
 --   "standoffEyes" { who }        bars close to a narrow strip (extreme close-up), harder grade
 --   "standoffWide"                bars back to the 2.39:1 letterbox
@@ -190,6 +191,12 @@ function Effects.new(scene: Types.Scene): Fx
 				post.setGrade("intro")
 				pulse(PULSES.notice, animalCenter())
 				screen.pulseVignette(COLORS.dark, 0.2, 0.6)
+			elseif name == "walkAway" then
+				-- The aerial walk-off: a tumbleweed rolls along behind the player.
+				local from, to, seconds = d.from, d.to, tonumber(d.seconds)
+				if typeof(from) == "Vector3" and typeof(to) == "Vector3" and seconds and seconds > 0.3 then
+					world.tumbleweedBehind(from, to, seconds)
+				end
 			elseif name == "standoffStart" then
 				standoff = true
 				post.setGrade("standoff")

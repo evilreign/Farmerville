@@ -191,60 +191,6 @@ local function run(animal: Model, info: { [string]: any })
 		GuiService.TouchControlsEnabled = false
 	end)
 
-	-- Paces apart: a player who set the chase off right on top of the animal
-	-- walks off to the standoff distance, then turns to face it, so the
-	-- standoff never starts nose to nose. The animal stays where it is.
-	do
-		local ap = animal:GetPivot().Position
-		local function apart(): Vector3
-			return Vector3.new(root.Position.X - ap.X, 0, root.Position.Z - ap.Z)
-		end
-		local want = Config.STANDOFF_GAP + halfLen
-		local away = apart()
-		if away.Magnitude < want - 1 then
-			local dir = if away.Magnitude > 0.1 then away.Unit else flat(-root.CFrame.LookVector)
-			local target = Vector3.new(ap.X, root.Position.Y, ap.Z) + dir * want
-			-- At a walk, whatever their Speed (a fast player's run speed covered
-			-- the gap in a blink and read as no walk at all). Animate plays the
-			-- walk clip at this speed, and it replicates to everyone watching.
-			local oldWalk = humanoid.WalkSpeed
-			humanoid.WalkSpeed = math.min(oldWalk, Config.STANDOFF_WALK_SPEED)
-			humanoid.AutoRotate = true
-			humanoid:MoveTo(target)
-			local t0 = os.clock()
-			while os.clock() - t0 < Config.STANDOFF_WALK_MAX do
-				task.wait()
-				if not character.Parent or not root.Parent or humanoid.Health <= 0 or not animal.Parent then
-					break
-				end
-				if apart().Magnitude >= want - 0.5 then
-					break
-				end
-			end
-			humanoid:MoveTo(root.Position)
-			humanoid.AutoRotate = false
-			if humanoid.WalkSpeed == math.min(oldWalk, Config.STANDOFF_WALK_SPEED) then
-				humanoid.WalkSpeed = oldWalk -- unless the server set a new one meanwhile
-			end
-			task.wait(0.15) -- the last step settles before the turn
-		end
-		-- Turn round to face it.
-		local toA = -apart()
-		if toA.Magnitude > 0.1 and root.Parent then
-			local from = root.CFrame
-			local goal = CFrame.lookAt(from.Position, from.Position + toA.Unit)
-			local t0 = os.clock()
-			while os.clock() - t0 < Config.STANDOFF_TURN and root.Parent do
-				local k = (os.clock() - t0) / Config.STANDOFF_TURN
-				root.CFrame = from:Lerp(CFrame.new(root.Position) * (goal - goal.Position), k * k * (3 - 2 * k))
-				task.wait()
-			end
-			if root.Parent then
-				root.CFrame = CFrame.new(root.Position) * (goal - goal.Position)
-			end
-		end
-	end
-
 	local tracks = AnimationLibrary.load(humanoid)
 	local baseSpeed: { [AnimationTrack]: number } = {}
 	local markerConns: { RBXScriptConnection } = {}
@@ -286,6 +232,86 @@ local function run(animal: Model, info: { [string]: any })
 		error(uiOrErr, 0)
 	end
 	local ui = uiOrErr :: QteUI.Ui
+
+	-- Paces apart, seen from the air: the player walks off to the standoff
+	-- distance (at least STANDOFF_WALK_MIN studs, so the shot always has a
+	-- walk), turns to face the animal and holds a beat, while the camera looks
+	-- down on the gap from high above and a tumbleweed rolls along behind
+	-- them (Cinematic walkAerial, Effects "walkAway"). The animal stays where
+	-- it is. The cinematic then blends down into the standoff's wide shot.
+	do
+		local ap = animal:GetPivot().Position
+		local function apart(): Vector3
+			return Vector3.new(root.Position.X - ap.X, 0, root.Position.Z - ap.Z)
+		end
+		local function frame()
+			local dt = task.wait()
+			scene.playerCF = root.CFrame
+			scene.animalCF = animal:GetPivot()
+			cine:update(dt, "intro", 0)
+		end
+		local want = Config.STANDOFF_GAP + halfLen
+		local away = apart()
+		local dir = if away.Magnitude > 0.1 then away.Unit else flat(-root.CFrame.LookVector)
+		local goal = math.max(want, away.Magnitude + Config.STANDOFF_WALK_MIN)
+		local target = Vector3.new(ap.X, root.Position.Y, ap.Z) + dir * goal
+		local walkTime = math.min((goal - away.Magnitude) / Config.STANDOFF_WALK_SPEED, Config.STANDOFF_WALK_MAX)
+		cine:event("walkAway", {
+			from = root.Position,
+			to = target,
+			seconds = walkTime + 0.15 + Config.STANDOFF_TURN + Config.STANDOFF_HOLD,
+		})
+		-- At a walk, whatever their Speed (a fast player's run speed covered
+		-- the gap in a blink and read as no walk at all). Animate plays the
+		-- walk clip at this speed, and it replicates to everyone watching.
+		local oldWalk = humanoid.WalkSpeed
+		humanoid.WalkSpeed = math.min(oldWalk, Config.STANDOFF_WALK_SPEED)
+		humanoid.AutoRotate = true
+		humanoid:MoveTo(target)
+		local t0 = os.clock()
+		while os.clock() - t0 < Config.STANDOFF_WALK_MAX do
+			frame()
+			if not character.Parent or not root.Parent or humanoid.Health <= 0 or not animal.Parent then
+				break
+			end
+			if apart().Magnitude >= goal - 0.5 then
+				break
+			end
+		end
+		humanoid:MoveTo(root.Position)
+		humanoid.AutoRotate = false
+		if humanoid.WalkSpeed == math.min(oldWalk, Config.STANDOFF_WALK_SPEED) then
+			humanoid.WalkSpeed = oldWalk -- unless the server set a new one meanwhile
+		end
+		t0 = os.clock()
+		while os.clock() - t0 < 0.15 and root.Parent do -- the last step settles before the turn
+			frame()
+		end
+		-- Turn round to face it.
+		local toA = -apart()
+		if toA.Magnitude > 0.1 and root.Parent then
+			local from = root.CFrame
+			local face = CFrame.lookAt(from.Position, from.Position + toA.Unit)
+			t0 = os.clock()
+			while os.clock() - t0 < Config.STANDOFF_TURN and root.Parent do
+				local k = (os.clock() - t0) / Config.STANDOFF_TURN
+				root.CFrame = from:Lerp(CFrame.new(root.Position) * (face - face.Position), k * k * (3 - 2 * k))
+				frame()
+			end
+			if root.Parent then
+				root.CFrame = CFrame.new(root.Position) * (face - face.Position)
+			end
+		end
+		t0 = os.clock()
+		while os.clock() - t0 < Config.STANDOFF_HOLD and root.Parent do
+			frame()
+		end
+		if root.Parent then
+			startCF = root.CFrame
+			scene.playerCF = startCF
+		end
+	end
+
 
 	-- Animation helpers --------------------------------------------------------
 	local function play(name: string, fade: number?, speedMul: number?, timePos: number?): AnimationTrack?

@@ -150,6 +150,7 @@ local TUNING = {
 	failImpactFallback = 1.3, -- scaled s into the fail phase: cut to the face-plant anyway
 	blends = {
 		enter = 0.8, -- from the gameplay camera into the first shot
+		aerialDown = 1.0, -- from the aerial walk-off down into the standoff's wide
 		boltWhip = 0.16, -- whip pan out of the freeze frame
 		chaseStart = 0.45,
 		chaseSwitch = 0.5, -- timed switches without a hit
@@ -190,6 +191,11 @@ local TUNING = {
 		struggleSide = { lateral = 3.6, back = 1.8, height = 2.0, fov = { 40, 30 } },
 		struggleFront = { ahead = 3.8, lateral = 2.8, height = 4.8, fov = { 46, 36 } },
 		struggleLow = { back = 3.8, side = 2.2, height = 4.45, fov = { 48, 38 } },
+		-- Looks down on the walk-off from `el` above the ground (easing from the
+		-- first to the second over `time`), from the side, `yaw` swinging round;
+		-- everything (the animal, the player now and where they stop) fits inside
+		-- `top` of the screen's height and `edge` of its width, letterbox included.
+		walkAerial = { fov = 38, el = { math.rad(70), math.rad(55) }, yaw = { math.rad(-16), math.rad(6) }, time = 2.2, top = 0.82, edge = 0.84, lift = 1.06, minDist = 24, reach = 16, weedLane = 2.7, weedR = 1.8, faceCap = 2.2 },
 		standoffWide = { fov = 38, frame = 1.05, height = 1.4, pushIn = 0.9, push = 4 },
 		-- Both eye close-ups frame the eyes the same way (the pair spans `span`
 		-- of the screen's width, centred), so the cut from one to the other
@@ -520,6 +526,123 @@ local function chaseAim(c: Ctx, up: number): Vector3
 	local y = math.min(c.ac.Y + c.H * up, c.feet.Y + 2 + c.dist * 0.12)
 	return atY(c.ac, y)
 end
+
+-- Aerial: high over the gap, looking down, as the player walks off to the
+-- standoff distance, turns and squares up, a tumbleweed rolling along behind
+-- them (Effects). The walk runs across the screen, the animal at one end and
+-- where the player stops at the other, framed from the start so the camera
+-- doesn't chase them. It cranes slowly down and round as it goes, into the
+-- low wide of the standoff. m.to: where the walk ends (the "walkAway" event).
+SHOTS.walkAerial = {
+	phase = "intro",
+	fn = function(c: Ctx, t: number, m: Mem): Out
+		local k = S.walkAerial
+		local toV = m.to
+		local to = if typeof(toV) == "Vector3" then atY(toV, c.feet.Y) else c.feet
+		local aGround = atY(c.ac, c.feet.Y)
+		local dir = frozenDir(m, "dir", flat(to - aGround, flat(c.p - c.ac, c.fwd)))
+		local across = UP:Cross(dir) * side(m) -- the standoff wide's side, so it cranes straight down into it
+		local function view(el: number, yaw: number): Vector3
+			local hor = CFrame.fromAxisAngle(UP, yaw * side(m)):VectorToWorldSpace(across)
+			return hor * math.cos(el) + UP * math.sin(el)
+		end
+		-- How far back it stands, fitted once at the start and the end of the
+		-- crane (everything the shot will show is known from the first frame),
+		-- so the move is smooth rather than stepping with each refit.
+		if type(m.d1) ~= "number" then
+			-- The walk (start and end, head to toe) and the tumbleweed's lane
+			-- beside it (Effects World.tumbleweedBehind).
+			local pts = { c.feet, c.feet + UP * c.standH, to, to + UP * c.standH }
+			local lane = dir:Cross(UP)
+			for _, at in { c.feet, to } do
+				for _, off in { k.weedLane - k.weedR, k.weedLane + k.weedR } do
+					table.insert(pts, at + lane * off)
+					table.insert(pts, at + lane * off + UP * (k.weedR * 2 + 1.3))
+				end
+			end
+			-- The animal's box as it stands now (the standoff turns it later),
+			-- but no further than `reach` from the walk along the ground: a
+			-- giant's rump runs off the edge instead of shrinking the player
+			-- to a speck (the camera still stays above its back: aboveAnimal).
+			-- Its head is framed too, as long as that leaves the player at least
+			-- 1 / faceCap of the size they'd be without it.
+			local walkMid = c.feet:Lerp(to, 0.5)
+			local reach = math.max(k.reach, (to - c.feet).Magnitude * 1.3)
+			local halfL, halfW = c.L * 0.5, c.W * 0.5
+			local aF = flat(c.aLook, dir)
+			local aR = aF:Cross(UP)
+			for _, y in { 0, c.H } do
+				for _, f in { halfL, -halfL } do
+					for _, r in { halfW, -halfW } do
+						local q = aGround + aF * f + aR * r
+						local off = Vector3.new(q.X - walkMid.X, 0, q.Z - walkMid.Z)
+						if off.Magnitude > reach then
+							q = walkMid + off.Unit * reach
+						end
+						table.insert(pts, atY(q, c.feet.Y + math.min(y, k.reach)))
+					end
+				end
+			end
+			-- Aimed at the middle of it all (along the walk, across it, and low).
+			local lo, hi = pts[1], pts[1]
+			for _, q in pts do
+				lo, hi = lo:Min(q), hi:Max(q)
+			end
+			local mid = (lo + hi) * 0.5
+			m.look = Vector3.new(mid.X, c.feet.Y + math.min(c.H * 0.3, c.standH * 0.5), mid.Z)
+			local look: Vector3 = m.look
+			-- The letterbox hides the top and bottom (less on a screen wider than 2.39:1).
+			local bars = math.clamp((1 - c.aspect / 2.39) * 0.5, 0.05, 0.2)
+			local high = (1 - 2 * bars) * k.top
+			local tanY = math.tan(math.rad(k.fov) * 0.5)
+			local tanX = tanY * math.max(c.aspect, 0.5) * k.edge
+			-- The nearest distance along this view at which every point is on screen.
+			local face = { c.aEyes.Position + UP * c.aFace.Y, c.aEyes.Position + c.aEyes.LookVector * c.aFace.Z }
+			local function fit(el: number, yaw: number, extra: { Vector3 }?): number
+				local v = view(el, yaw)
+				local function fits(d: number): boolean
+					local cf = CFrame.lookAt(look + v * d, look)
+					for _, list in { pts, extra or {} } do
+						for _, q in list do
+							local l = cf:PointToObjectSpace(q)
+							local z = -l.Z
+							if z < 0.5 or math.abs(l.Y) > z * tanY * high or math.abs(l.X) > z * tanX then
+								return false
+							end
+						end
+					end
+					return true
+				end
+				local lo, hi = 1, 8
+				while not fits(hi) and hi < 4000 do
+					lo, hi = hi, hi * 2
+				end
+				for _ = 1, 24 do
+					local mid = (lo + hi) * 0.5
+					if fits(mid) then
+						hi = mid
+					else
+						lo = mid
+					end
+				end
+				-- Never lower than over the animal's back (a giant's).
+				local aboveAnimal = (c.feet.Y + c.H * 1.15 + 2 - look.Y) / math.sin(el)
+				return math.max(hi, k.minDist, aboveAnimal)
+			end
+			local function fitHead(el: number, yaw: number): number
+				return math.min(fit(el, yaw, face), fit(el, yaw) * k.faceCap)
+			end
+			m.d1 = fitHead(k.el[1], k.yaw[1]) * k.lift
+			m.d2 = fitHead(k.el[2], k.yaw[2])
+		end
+		local look: Vector3 = m.look
+		local k01 = smoothstep(t / k.time)
+		local d = lerp(m.d1, m.d2, k01)
+		local pos = look + view(lerp(k.el[1], k.el[2], k01), lerp(k.yaw[1], k.yaw[2], k01)) * d
+		local fov = k.fov
+		return out(pos, look, fov, look, look, 0, 0.3, math.max(8, (pos - look).Magnitude * 0.5))
+	end,
+}
 
 -- Wide, low side-on two-shot: player and animal at opposite edges, the
 -- ground and sky between them. Creeps in slowly.
@@ -1990,8 +2113,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		local forward = true
 		local ok, err = pcall(function()
 			local T, P, K, B, Z, D, SM = TUNING.trauma, TUNING.punch, TUNING.kicks, TUNING.blends, TUNING.zooms, TUNING.dutch, TUNING.slowMo
-			if name == "standoffStart" then
-				setShot("standoffWide", B.enter)
+			if name == "walkAway" then
+				setShot("walkAerial", 0) -- a hard cut up into the air
+				activeMem.to = d.to
+			elseif name == "standoffStart" then
+				setShot("standoffWide", if activeName == "walkAerial" then B.aerialDown else B.enter)
 				addTrauma(T.notice * 0.3)
 			elseif name == "standoffEyes" then
 				-- Hard cuts, like the films.
