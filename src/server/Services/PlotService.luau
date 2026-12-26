@@ -1417,7 +1417,6 @@ function PlotService.getEnclosure(uid: string): (any, any, string?)
 		enclosed = result.enclosed,
 		units = Progression.areaToUnits(area),
 		yardUnits = Progression.areaToUnits(result.yard), -- above 0: joined to the barn, and `units` is all of it
-		areaStuds = math.floor(area * 10 + 0.5) / 10,
 		sections = #result.boundaryIds,
 		tier = lowest.stats.tier,
 		fenceName = lowest.name,

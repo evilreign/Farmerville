@@ -5,13 +5,16 @@
 -- covers one of the barn's doorways is joined to the barn: that gate stands open, animals
 -- walk between the two, and they are one home with the space of both together.
 --
+-- A pen has SPACE_MULTIPLIER times the ground in it as space, the same as each floor of
+-- the barn (BarnPen.SPACE_MULTIPLIER).
+--
 -- Pure logic on plot-local XZ, no instances. The server (PlotService) and the client
 -- (AnimalPlacer) both use it.
 --
 --   FarmPens.build(segments, barn?, tier?) -> Farm   segments: the fences { id, a, b }
 --   FarmPens.at(farm, x, z)        -> the pen a point is in, or nil:
---       { key, area, inside, yard }  key: BarnPen.KEY in the barn and in every pen joined to it;
---                                    inside: in the barn itself; yard: square studs of
+--       { key, area, inside, yard }  area: square studs of space for animals; key: BarnPen.KEY in the barn and in every pen joined to it;
+--                                    inside: in the barn itself; yard: the space of
 --                                    the pens joined to it (0: none, or another pen)
 --   FarmPens.ofFence(farm, id)     -> { enclosed, key, area, boundaryIds, yard }
 --   FarmPens.regionAt(farm, x, z)  -> which part of the farm it is: a face, "barn" or 0
@@ -24,8 +27,9 @@ local Progression = require(script.Parent.Config.Progression)
 
 local FarmPens = {}
 
+FarmPens.SPACE_MULTIPLIER = 2 -- a pen holds twice its area (owner's request)
 FarmPens.LINK = 1.25 -- a loose fence end this close to the barn counts as touching it
-FarmPens.MIN_YARD = 40 -- square studs; anything smaller is a gap between a fence and the barn
+FarmPens.MIN_YARD = 40 -- square studs of ground; anything smaller is a gap between a fence and the barn
 FarmPens.WALL = "barn:wall" -- id of the barn's walls in the graph
 local DOOR = "barn:door:"
 local TOUCH = 0.1
@@ -45,7 +49,7 @@ export type Farm = {
 	doors: { OpenDoor }, -- the barn's doorways that a pen covers, and which one
 	open: { [string]: boolean }, -- the same by name
 	joined: { [number]: boolean }, -- those pens
-	yard: number, -- their square studs
+	yard: number, -- their space, in square studs
 }
 
 local function closestOn(p: Vector2, a: Vector2, b: Vector2): Vector2
@@ -163,7 +167,7 @@ function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.Ba
 			farm.open[door.name] = true
 			if not farm.joined[region] then
 				farm.joined[region] = true
-				farm.yard += FenceGraph.areaOf(graph, region)
+				farm.yard += FenceGraph.areaOf(graph, region) * FarmPens.SPACE_MULTIPLIER
 			end
 		end
 	end
@@ -181,6 +185,7 @@ function FarmPens.at(farm: Farm, x: number, z: number): any
 	end
 	local pen: any = FenceGraph.enclosureAt(farm.graph, x, z)
 	if pen then
+		pen.area *= FarmPens.SPACE_MULTIPLIER
 		pen.inside, pen.yard = false, 0
 	end
 	return pen
@@ -205,6 +210,7 @@ function FarmPens.ofFence(farm: Farm, id: any): any
 		end
 	end
 	result.boundaryIds = ids
+	result.area *= FarmPens.SPACE_MULTIPLIER
 	result.yard = 0
 	if face and farm.joined[face] and farm.tier then
 		result.key = BarnPen.KEY
