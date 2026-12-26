@@ -22,6 +22,8 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 
 Feed takes 0.5 to 5% of what an animal earns.
 
+The same tiers decide which fence an animal needs (`Catalog.fenceFor`).
+
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.
 

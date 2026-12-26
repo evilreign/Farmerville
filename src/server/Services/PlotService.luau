@@ -692,9 +692,10 @@ local function pensOf(state: PlotState): FarmPens.Farm
 	if not pens then
 		local segments = {}
 		for _, r in state.records do
-			if Catalog.get(r.id).category == "Fence" then
+			local item = Catalog.get(r.id)
+			if item.category == "Fence" then
 				local a, b = fenceEnds(r)
-				table.insert(segments, { id = r.uid, a = a, b = b })
+				table.insert(segments, { id = r.uid, a = a, b = b, tier = item.stats.tier })
 			end
 		end
 		pens = FarmPens.build(segments, state.data and state.data.barn, if state.data then barnTierInfo(state.data) else nil)
@@ -1410,6 +1411,9 @@ function PlotService.getEnclosure(uid: string): (any, any, string?)
 			end
 		end
 		lowest = lowest or Catalog.get(rec.id)
+		if result.strength and result.strength < math.huge then
+			lowest = Catalog.fenceOfTier(result.strength) -- a weak fence to a stronger pen lets nothing out
+		end
 	end
 	local area = result.enclosed and result.area or 0
 	return {

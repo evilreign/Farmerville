@@ -16,7 +16,9 @@
 --       { key, area, inside, yard }  area: square studs of space for animals; key: BarnPen.KEY in the barn and in every pen joined to it;
 --                                    inside: in the barn itself; yard: the space of
 --                                    the pens joined to it (0: none, or another pen)
---   FarmPens.ofFence(farm, id)     -> { enclosed, key, area, boundaryIds, yard }
+--   FarmPens.ofFence(farm, id)     -> { enclosed, key, area, boundaryIds, yard, strength? }
+--   FarmPens.strengthAt(farm, x, z) -> the highest tier of animal that can't get out of there
+--   FarmPens.waysOut(farm, x, z, tier) -> the fences that one of a higher tier can get out through
 --   FarmPens.regionAt(farm, x, z)  -> which part of the farm it is: a face, "barn" or 0
 --   FarmPens.snap(barn, tier, p, reach, from?) -> the point on the barn's wall to end a fence
 --                                    at, or nil when that is further away
@@ -36,7 +38,8 @@ local TOUCH = 0.1
 local DOOR_CLEAR = 0.6 -- a fence ends this far beside a doorway
 
 type Barn = { x: number, z: number, yaw: number }
-type Segment = { id: any, a: Vector2, b: Vector2 }
+-- tier: how strong a fence is (Catalog, stats.tier). Without one it holds everything.
+type Segment = { id: any, a: Vector2, b: Vector2, tier: number? }
 export type OpenDoor = BarnPen.Door & { region: number }
 export type Farm = {
 	graph: any, -- FenceGraph of the fences outside the barn, and the barn's walls
@@ -50,6 +53,7 @@ export type Farm = {
 	open: { [string]: boolean }, -- the same by name
 	joined: { [number]: boolean }, -- those pens
 	yard: number, -- their space, in square studs
+	strength: { [number]: number }, -- by pen: the tier of animal it still holds (0: open ground)
 }
 
 local function closestOn(p: Vector2, a: Vector2, b: Vector2): Vector2
@@ -78,10 +82,54 @@ local function cut(s: Segment, walls: { { a: Vector2, b: Vector2 } }): { Segment
 	local out: { Segment } = {}
 	for i = 1, #at - 1 do
 		if (at[i + 1] - at[i]) * dir.Magnitude > 0.02 then
-			table.insert(out, { id = s.id, a = s.a + dir * at[i], b = s.a + dir * at[i + 1] })
+			table.insert(out, { id = s.id, a = s.a + dir * at[i], b = s.a + dir * at[i + 1], tier = s.tier })
 		end
 	end
 	return out
+end
+
+-- What an animal has to be stronger than to get across an edge of the graph: the best
+-- fence that stands there. Nothing gets through the barn's walls.
+local function toughness(farm: Farm, tiers: { [any]: number }, e: number): number
+	local most = 0
+	for _, id in farm.graph.edgeIds[e] do
+		most = math.max(most, if farm.fixed[id] then math.huge else tiers[id] or math.huge)
+	end
+	return most
+end
+
+local function tiersOf(farm: Farm): { [any]: number }
+	local tiers: { [any]: number } = {}
+	for _, s in farm.fences do
+		tiers[s.id] = s.tier or math.huge
+	end
+	return tiers
+end
+
+-- A pen is as strong as the weakest way out of it, through other pens too. An animal of
+-- a higher tier than that can get out.
+local function addStrengths(farm: Farm)
+	local graph = farm.graph
+	local tiers = tiersOf(farm)
+	local strength: { [number]: number } = { [0] = 0 }
+	local changed = true
+	while changed do
+		changed = false
+		for e = 1, graph.edgeCount do
+			local r, s = FenceGraph.regionOf(graph, 2 * e - 1), FenceGraph.regionOf(graph, 2 * e)
+			if r ~= s then
+				local tough = toughness(farm, tiers, e)
+				for _, pair in { { r, s }, { s, r } } do
+					local through = math.max(strength[pair[1]] or math.huge, tough)
+					if through < (strength[pair[2]] or math.huge) then
+						strength[pair[2]] = through
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	farm.strength = strength
 end
 
 function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.BarnTier?): Farm
@@ -97,9 +145,11 @@ function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.Ba
 		open = {},
 		joined = {},
 		yard = 0,
+		strength = {},
 	}
 	if not barn or not tier then
 		farm.graph = FenceGraph.build(segments)
+		addStrengths(farm)
 		return farm
 	end
 
@@ -171,6 +221,7 @@ function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.Ba
 			end
 		end
 	end
+	addStrengths(farm)
 	return farm
 end
 
@@ -198,6 +249,60 @@ function FarmPens.regionAt(farm: Farm, x: number, z: number): number | "barn"
 	return FenceGraph.faceAt(farm.graph, x, z) or 0
 end
 
+-- The tier of animal that the fences around a point still hold: 0 outside any pen, and
+-- any tier in the barn itself.
+function FarmPens.strengthAt(farm: Farm, x: number, z: number): number
+	local region = FarmPens.regionAt(farm, x, z)
+	return if region == "barn" then math.huge else farm.strength[region :: number] or math.huge
+end
+
+-- The fences that an animal of this tier can leave a pen through, on its way out of all
+-- of them: `out` points away from the pen.
+export type Way = { a: Vector2, b: Vector2, out: Vector2 }
+function FarmPens.waysOut(farm: Farm, x: number, z: number, tier: number): { Way }
+	local graph, region = farm.graph, FarmPens.regionAt(farm, x, z)
+	local ways: { Way } = {}
+	if region == "barn" or region == 0 then
+		return ways
+	end
+	local tiers = tiersOf(farm)
+	-- How many fences each pen is from open ground, for this tier.
+	local steps: { [number]: number } = { [0] = 0 }
+	local changed = true
+	while changed do
+		changed = false
+		for e = 1, graph.edgeCount do
+			local r, s = FenceGraph.regionOf(graph, 2 * e - 1), FenceGraph.regionOf(graph, 2 * e)
+			if r ~= s and toughness(farm, tiers, e) < tier then
+				for _, pair in { { r, s }, { s, r } } do
+					local more = (steps[pair[1]] or math.huge) + 1
+					if more < (steps[pair[2]] or math.huge) then
+						steps[pair[2]] = more
+						changed = true
+					end
+				end
+			end
+		end
+	end
+	local here = steps[region :: number] or math.huge
+	for e = 1, graph.edgeCount do
+		local r, s = FenceGraph.regionOf(graph, 2 * e - 1), FenceGraph.regionOf(graph, 2 * e)
+		local beyond = if r == region then s elseif s == region then r else region
+		if beyond ~= region and toughness(farm, tiers, e) < tier and (steps[beyond] or math.huge) < here then
+			local i, j = graph.edgeA[e], graph.edgeB[e]
+			local a, b = Vector2.new(graph.xs[i], graph.ys[i]), Vector2.new(graph.xs[j], graph.ys[j])
+			local along = (b - a).Unit
+			local out = Vector2.new(-along.Y, along.X)
+			local mid = (a + b) / 2 + out * 0.05
+			if FarmPens.regionAt(farm, mid.X, mid.Y) == region then
+				out = -out
+			end
+			table.insert(ways, { a = a, b = b, out = out })
+		end
+	end
+	return ways
+end
+
 function FarmPens.ofFence(farm: Farm, id: any): any
 	local result: any, face = FenceGraph.findEnclosureInGraph(farm.graph, id, farm.barnFace)
 	if not result.enclosed and #farm.inside > 0 then
@@ -210,6 +315,7 @@ function FarmPens.ofFence(farm: Farm, id: any): any
 		end
 	end
 	result.boundaryIds = ids
+	result.strength = if face then farm.strength[face] else nil
 	result.area *= FarmPens.SPACE_MULTIPLIER
 	result.yard = 0
 	if face and farm.joined[face] and farm.tier then

@@ -370,6 +370,15 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
   are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
+- A fence holds animals of its own tier and below: the same tiers as for feed (`docs/FEED.md`,
+  `Catalog.fenceFor`). A pen is as strong as the weakest way out of it (`FarmPens.strengthAt`).
+  Placing an animal behind a weaker fence asks first. Placed anyway, it walks out through a
+  weak section after 30 to 75 seconds (`ESCAPE_AFTER`) and roams like one without a fence.
+  - When the owner changes the fences so that they no longer hold an animal, they get a
+    message and it can walk out too. `placed.risk` marks animals whose owner knows.
+  - Animals that were behind a weak fence before this rule stay until the fences change.
+  - The barn holds every animal. One that a pen joined to the barn is too weak for stays
+    in the barn, and goes back into it when the pen's fence becomes too weak.
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
