@@ -26,10 +26,11 @@
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
 --                         Off sets your Player attribute BattlesOff, which the
 --                         chase reads; it lasts until you turn it on or leave
---   AdminSetPerks { on }  off: the game treats you as a regular player, and every
---                         request above is refused, until you turn it on or leave.
---                         Also ends the two switches above. What you already got
---                         (coins, land, tiers, a zone you are in) stays
+--   AdminSetPerks { on }  off, as at the start of every visit: the game treats you
+--                         as a regular player and refuses every request above.
+--                         Turning it off also ends the two switches above. What
+--                         you already got (coins, land, tiers, a zone you are in)
+--                         stays
 --
 -- Characters are moved by their own client, so hiding the button can't stop a
 -- cheater from flying. The server therefore watches everyone who isn't an
@@ -193,7 +194,7 @@ local function setPerks(player: any, payload: any)
 	if type(payload.on) ~= "boolean" then
 		return Net.fail("Bad request.")
 	end
-	player:SetAttribute(AdminList.PERKS_OFF, if payload.on then nil else true)
+	player:SetAttribute(AdminList.PERKS_ON, if payload.on then true else nil)
 	if not payload.on then
 		player:SetAttribute("BattlesOff", nil)
 		player:SetAttribute("MatchAnimalStats", nil)
