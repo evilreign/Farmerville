@@ -28,6 +28,9 @@ Walk up to a wild horse or cow and a cinematic takes over:
    in World 1 until you take the portal home, which brings you to your farm. You can
    only bring back one animal at a time. Teleporting, dying or leaving the zone
    any other way lets it go, and it turns wild again where it stands.
+   To let it go yourself, hold the red **LET GO** button for a second
+   (Backspace, or View on a gamepad). It wanders off, your ticket stays good, and you can
+   chase another one at once. The same animal is wary of you for 20 seconds.
    Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
    so a catch is claimed straight away.
 
@@ -234,6 +237,9 @@ teleported after that: the portal to Farmerville is the way home.
 
 While on the rope the animal has the attributes `Caught = true` and
 `LedBy = userId`, and the player has `LeadingAnimal` (its name).
+
+`client/UI/LetGo.luau` is the button, and `LeadService.letGo` answers it. However an animal gets
+loose, `World1Service.brokeLoose` moves it to the zone it is in now, so it roams there.
 
 In the cinematic, `src/client/Chase/Lasso.luau` draws the local rope and loop,
 timed by the `Chase_Lasso` clip's markers `LassoSwing`, `LassoThrow` and

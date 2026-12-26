@@ -3,6 +3,7 @@
 --   AutoTickets.button(opts)   a button that shows whether it is on and switches it
 --                              (opts as for C.button) -> button, disconnect
 --   AutoTickets.start(player)  the one at the bottom of the screen while in World 1
+--   AutoTickets.top(player)    how far its top edge is above the bottom, in our scaled pixels
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
@@ -58,6 +59,15 @@ local function holdsWaterOrFeed(player: Player): boolean
 	return tool ~= nil and (tool:GetAttribute("FV_Bucket") ~= nil or tool:GetAttribute("FV_FeedBag") ~= nil)
 end
 
+local HEIGHT = 48
+local function liftFor(player: Player): number
+	return math.ceil(math.max(HOTBAR / C.currentScale, if holdsWaterOrFeed(player) then OVER_PILL else LOWEST))
+end
+
+function AutoTickets.top(player: Player): number
+	return liftFor(player) + HEIGHT
+end
+
 function AutoTickets.start(player: Player)
 	local _, root = C.screen("FV_AutoTickets", 11)
 	local button = AutoTickets.button({
@@ -66,7 +76,7 @@ function AutoTickets.start(player: Player)
 		textSize = 18,
 		radius = 14,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(250, 48),
+		Size = UDim2.fromOffset(250, HEIGHT),
 		Parent = root,
 	})
 	button.Visible = false
@@ -79,8 +89,7 @@ function AutoTickets.start(player: Player)
 				and not BuildMode.active
 				and not AnimalPlacer.active
 			if shown then
-				local lift = math.max(HOTBAR / C.currentScale, if holdsWaterOrFeed(player) then OVER_PILL else LOWEST)
-				button.Position = UDim2.new(0.5, 0, 1, -math.ceil(lift))
+				button.Position = UDim2.new(0.5, 0, 1, -liftFor(player))
 			end
 			button.Visible = shown
 			task.wait(0.1)

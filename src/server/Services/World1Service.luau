@@ -366,6 +366,27 @@ local function leaveBy(model: Model, tunnel: Layout.Tunnel, hurry: boolean, goin
 	return true
 end
 
+-- An animal that was led on a lasso is loose at `at`, perhaps far from the zone it
+-- came from. It belongs to the zone it is in now: one that still counted for a zone
+-- nobody is in would stand still there. Returns the middle of where it can roam,
+-- clear of the gates, or nil outside the zones.
+function World1Service.brokeLoose(model: Model, at: Vector3): Vector3?
+	local zone = Layout.zoneAt(at)
+	if not zone then
+		return nil
+	end
+	zone = math.max(zone, 1) -- led just past the Meadow Gate: back into the meadow
+	for _, r in residents do
+		if r.model == model then
+			r.zone = zone
+			r.resting = false
+			r.tries = 0
+			r.leaveAt = math.max(r.leaveAt, os.clock() + TRY_AGAIN.Max)
+		end
+	end
+	return roamSpot(rngRest, zone, Layout.toLocal(at).Z, 0)
+end
+
 -- A resident has had enough of the meadow.
 local function goHome(resident: Resident, rng: Random)
 	local model = resident.model

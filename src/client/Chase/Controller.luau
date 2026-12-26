@@ -1343,6 +1343,11 @@ local function scan()
 	end
 end
 
+-- Walking near this animal doesn't start a chase for a while: you just let it go.
+function Controller.leaveBe(animal: Model, seconds: number)
+	localCooldown[animal] = os.clock() + seconds
+end
+
 function Controller.isBusy(): boolean
 	return busy
 end
