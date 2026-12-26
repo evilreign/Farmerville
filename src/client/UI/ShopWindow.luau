@@ -140,12 +140,7 @@ local function stackBelow(strip: Frame, below: GuiObject, gap: number)
 end
 
 local function sortedItems(category: string): { Catalog.Item }
-	local list = {}
-	for _, item in Catalog.byCategory(category) do
-		if Catalog.isSold(item) then
-			table.insert(list, item)
-		end
-	end
+	local list = Catalog.byCategory(category)
 	table.sort(list, function(a, b)
 		if a.price ~= b.price then
 			return a.price < b.price

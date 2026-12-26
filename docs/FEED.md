@@ -14,17 +14,19 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 | Bag | Price | Holds | Feeds animals from |
 |---|---|---|---|
 | Common | 100 | 100 | Zones 1–2 |
-| Uncommon | 4,000 | 150 | Zones 1–4 |
-| Rare | 50,000 | 200 | Zones 1–6 |
-| Epic | 600,000 | 250 | Zones 1–8 |
-| Legendary | 3,000,000 | 350 | Zones 1–10 |
-| Mythic | 25,000,000 | 500 | every zone |
+| Uncommon | 250 | 150 | Zones 1–4 |
+| Rare | 1,000 | 200 | Zones 1–6 |
+| Epic | 5,000 | 250 | Zones 1–8 |
+| Legendary | 25,000 | 350 | Zones 1–10 |
+| Mythic | 100,000 | 500 | every zone |
 
-There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet and the shop
-doesn't sell it (`Feed.isNeeded`, `Catalog.isSold`). It goes on sale by itself once Zone 11 has animals. Set its
-price again then. Bags that players already own still feed every animal.
+There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet, and its card
+in the shop says so (`Feed.isNeeded`).
 
-Feed takes up to 5% of what an animal earns.
+Feed is a small regular cost. Judge a price by the coins a player has when they catch their first animal of that rarity,
+not by what the farm earns an hour: those coins mostly go to tickets and upgrades, and filling a farm's troughs takes
+several bags. In the simulation they have 900 to 2,900 coins at Zone 3, 100,000 at Zone 5, 1.5 million at Zone 7 and
+11 million at Zone 9.
 
 The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). Water has no rarity.
 
