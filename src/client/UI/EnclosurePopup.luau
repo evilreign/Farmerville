@@ -144,6 +144,11 @@ local function spaceLeft(units: number, used: number): string
 	return bigArea(left(units, used)) .. sized("\nleft of " .. Util.sqFt(units), 19)
 end
 
+-- For a pen joined to the barn: what each of them adds.
+local function sharedSpace(barnUnits: number, yardUnits: number): string
+	return string.format("\nBarn %s + pen %s", Util.sqFt(barnUnits), Util.sqFt(yardUnits))
+end
+
 -- Top of the usable screen in the popup's (full-screen, UI-scaled) space:
 -- keeps the card clear of the Roblox top bar.
 local function safeTop(scale: number): number
@@ -398,6 +403,13 @@ function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 			local free = string.gsub(Util.sqFt(left(each, used)), " .*", "")
 			return string.format("\n%s: %s of %s left", floorName, free, Util.sqFt(each))
 		end
+		local yard = tonumber(result.yardUnits) or 0
+		if yard > 0 then
+			sign.setTitle("Barn and Pen", "woodOn")
+			sign.setText(spaceLeft(each * 2 + yard, ground + loft) .. sharedSpace(each * 2, yard) .. name)
+			return
+		end
+		sign.setTitle(title, "woodOn")
 		local groundLine, loftLine = line("Ground floor", ground), line("Loft", loft)
 		if not floor then
 			local free = left(each, ground) + left(each, loft)
@@ -538,10 +550,12 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 
 		if result.enclosed then
 			-- Only the pen's space, what is left of it and what it can hold (owner's request).
-			sign.setTitle("Enclosed Pen", "woodOn")
+			local units, yard = tonumber(result.units) or 0, tonumber(result.yardUnits) or 0
+			sign.setTitle(if yard > 0 then "Pen and Barn" else "Enclosed Pen", "woodOn")
 			local color = C.rarityTextColor(rarityName, Theme.ButtonStyles.wood.bottom)
 			sign.setText(
-				spaceLeft(tonumber(result.units) or 0, tonumber(result.used) or 0)
+				spaceLeft(units, tonumber(result.used) or 0)
+					.. (if yard > 0 then sharedSpace(units - yard, yard) else "")
 					.. string.format("\nHolds up to <font color=\"%s\">%s</font>", Theme.hex(color), rarityName)
 			)
 			paint(PEN_GREEN)

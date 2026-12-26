@@ -415,6 +415,9 @@ local function pickItem(itemId: string)
 			end,
 			snapStep = snapStep,
 			itemsFolder = itemsFolder,
+			barn = function(): Instance?
+				return s.plotModel:FindFirstChild("Barn")
+			end,
 			notify = notify,
 		})
 		aimAtScreenCentre()

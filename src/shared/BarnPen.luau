@@ -14,6 +14,11 @@
 --   BarnPen.edges(barn, tier)          -> walls animals never cross, doorways included
 --   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
 --   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
+--   BarnPen.covers(barn, tier, x, z)   -> inside the building or in its walls (not on the porch)?
+--   BarnPen.outline(barn, tier)        -> the outside of its walls, in pieces, every doorway one of them
+--   BarnPen.nearest(barn, tier, p)     -> the closest point on the outside of its walls
+--   BarnPen.doors(barn, tier)          -> its ground-floor doorways
+--   BarnPen.shell(barn, tier, open)    -> both sides of its walls, with ways through the `open` doors
 --
 -- Animals live on both floors, and each floor has its own half of the space:
 -- the building's floor area times SPACE_MULTIPLIER. Room left on one floor
@@ -75,13 +80,161 @@ local function porch(tier: Tier): (number, number)
 	return door + 1.5, PORCH_DEPTH
 end
 
-function BarnPen.contains(barn: Barn, tier: Tier, x: number, z: number): boolean
-	local p = BarnPen.toBuilding(barn, tier, x, z)
-	if math.abs(p.X) > tier.width / 2 - WALL or math.abs(p.Y) > tier.depth / 2 - WALL then
+-- Is a point (measured from the middle) inside the building, `inset` studs from
+-- the outside of its walls?
+local function within(tier: Tier, p: Vector2, inset: number): boolean
+	if math.abs(p.X) > tier.width / 2 - inset or math.abs(p.Y) > tier.depth / 2 - inset then
 		return false
 	end
 	local halfWidth, depth = porch(tier)
-	return not (math.abs(p.X) <= halfWidth + WALL and p.Y < -tier.depth / 2 + depth + WALL)
+	return depth == 0 or not (math.abs(p.X) <= halfWidth + inset and p.Y < -tier.depth / 2 + depth + inset)
+end
+
+function BarnPen.contains(barn: Barn, tier: Tier, x: number, z: number): boolean
+	return within(tier, BarnPen.toBuilding(barn, tier, x, z), WALL)
+end
+
+function BarnPen.covers(barn: Barn, tier: Tier, x: number, z: number): boolean
+	return within(tier, BarnPen.toBuilding(barn, tier, x, z), 0)
+end
+
+-- The corners of the building, `inset` studs in from the outside of its walls.
+local function corners(tier: Tier, inset: number): { Vector2 }
+	local x, z = tier.width / 2 - inset, tier.depth / 2 - inset
+	local out = { Vector2.new(-x, z), Vector2.new(-x, -z) }
+	local halfWidth, depth = porch(tier)
+	if depth > 0 then
+		local px, pz = halfWidth + inset, -tier.depth / 2 + depth + inset
+		for _, p in { Vector2.new(-px, -z), Vector2.new(-px, pz), Vector2.new(px, pz), Vector2.new(px, -z) } do
+			table.insert(out, p)
+		end
+	end
+	table.insert(out, Vector2.new(x, -z))
+	table.insert(out, Vector2.new(x, z))
+	return out
+end
+
+-- A ground-floor doorway. `centre` is on the outside of the wall, `out` points away
+-- from the building, and `half` is half its width. `leaf` is how far an open gate
+-- sticks out, on the sides of the doorway in `hinges` (along `along`).
+export type Door = {
+	name: string, -- the gate's attribute Door (Models/Barn.luau)
+	centre: Vector2,
+	out: Vector2,
+	along: Vector2,
+	half: number,
+	height: number,
+	leaf: number,
+	hinges: { number },
+}
+
+-- Measured from the middle of the building. The same doorways as Models/Barn.luau cuts.
+local function doorsOf(tier: Tier): { Door }
+	local W, D, t = tier.width, tier.depth, tier.tier
+	local _, depth = porch(tier)
+	local front = math.clamp(math.floor(W * 0.34 + 0.5), 9, 16)
+	local small = if t <= 5 then 6 elseif t <= 8 then 7 else 8
+	local tall = if t <= 5 then 9 elseif t <= 8 then 10 else 11
+	local east, south = Vector2.new(1, 0), Vector2.new(0, 1)
+	local doors: { Door } = {
+		{ name = "Front", centre = Vector2.new(0, -D / 2 + depth), out = -south, along = east, half = front / 2, height = tier.groundHeight - 3, leaf = front / 2, hinges = { -1, 1 } },
+		{ name = "Back", centre = Vector2.new(0, D / 2), out = south, along = east, half = small / 2, height = tall, leaf = small, hinges = { 1 } },
+		{ name = "Side1", centre = Vector2.new(W / 2, -D / 2 + D * 0.3), out = east, along = south, half = small / 2, height = tall, leaf = small, hinges = { 1 } },
+	}
+	if t >= 8 then
+		table.insert(doors, { name = "Side2", centre = Vector2.new(W / 2, -D / 2 + D * 0.74), out = east, along = south, half = small / 2, height = tall, leaf = small, hinges = { 1 } })
+	end
+	return doors
+end
+
+function BarnPen.doors(barn: Barn, tier: Tier): { Door }
+	local out: { Door } = {}
+	for _, d in doorsOf(tier) do
+		local door = table.clone(d)
+		door.centre = BarnPen.fromBuilding(barn, tier, d.centre)
+		door.out, door.along = turn(barn, d.out.X, d.out.Y), turn(barn, d.along.X, d.along.Y)
+		table.insert(out, door)
+	end
+	return out
+end
+
+-- Walks round the building and hands over every straight piece of wall, and every
+-- doorway in `doors` (narrowed by `trim` on both sides) as a piece of its own.
+local function pieces(tier: Tier, inset: number, doors: { Door }, trim: number, piece: (a: Vector2, b: Vector2, door: Door?) -> ())
+	local loop = corners(tier, inset)
+	for i, a in loop do
+		local b = loop[i % #loop + 1]
+		local length = (b - a).Magnitude
+		local dir = (b - a) / length
+		local here: { { from: number, to: number, door: Door } } = {}
+		for _, door in doors do
+			local rel = door.centre - door.out * inset - a
+			local at, half = rel:Dot(dir), door.half - trim
+			if math.abs(rel:Dot(door.out)) < 0.01 and math.abs(dir:Dot(door.out)) < 0.01 and at > 0 and at < length then
+				table.insert(here, { from = at - half, to = at + half, door = door })
+			end
+		end
+		table.sort(here, function(p: any, q: any)
+			return p.from < q.from
+		end)
+		local done = 0
+		for _, h in here do
+			piece(a + dir * done, a + dir * h.from, nil)
+			piece(a + dir * h.from, a + dir * h.to, h.door)
+			done = h.to
+		end
+		piece(a + dir * done, b, nil)
+	end
+end
+
+function BarnPen.outline(barn: Barn, tier: Tier): { { a: Vector2, b: Vector2, door: string? } }
+	local out = {}
+	pieces(tier, 0, doorsOf(tier), 0, function(a, b, door)
+		table.insert(out, { a = BarnPen.fromBuilding(barn, tier, a), b = BarnPen.fromBuilding(barn, tier, b), door = if door then door.name else nil })
+	end)
+	return out
+end
+
+function BarnPen.nearest(barn: Barn, tier: Tier, p: Vector2): Vector2
+	local best, least = p, math.huge
+	for _, w in BarnPen.outline(barn, tier) do
+		local ab = w.b - w.a
+		local q = w.a + ab * math.clamp((p - w.a):Dot(ab) / ab:Dot(ab), 0, 1)
+		local d = (q - p).Magnitude
+		if d < least then
+			best, least = q, d
+		end
+	end
+	return best
+end
+
+BarnPen.JAMB = 0.45 -- of a doorway's width, taken up by the gate's posts on each side
+
+-- `open` holds names of doors: { Front = true }.
+function BarnPen.shell(barn: Barn, tier: Tier, open: { [string]: any }): { PenWalk.Wall }
+	local walls: { PenWalk.Wall } = {}
+	local function wall(a: Vector2, b: Vector2)
+		table.insert(walls, { a = BarnPen.fromBuilding(barn, tier, a), b = BarnPen.fromBuilding(barn, tier, b) })
+	end
+	local doors: { Door } = {}
+	for _, d in doorsOf(tier) do
+		if open[d.name] then
+			table.insert(doors, d)
+			for side = -1, 1, 2 do
+				-- Through the wall, and on along the leaf where one stands open.
+				local jamb = d.centre + d.along * side * (d.half - BarnPen.JAMB)
+				wall(jamb - d.out * WALL, jamb + d.out * (if table.find(d.hinges, side) then d.leaf else 0))
+			end
+		end
+	end
+	for _, inset in { 0, WALL } do
+		pieces(tier, inset, doors, BarnPen.JAMB, function(a, b, door)
+			if not door then
+				wall(a, b)
+			end
+		end)
+	end
+	return walls
 end
 
 function BarnPen.building(barn: Barn, tier: Tier): { x: number, z: number, yaw: number, sx: number, sz: number }
