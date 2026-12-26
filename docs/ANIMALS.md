@@ -533,3 +533,6 @@ puts them on. All colours of a species share a body, so they share one gold and 
   animal"). Wild ones wait for `wild = true` in `Config/Finishes.luau`.
 
 To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
+For 17 species (`TURNED` in the script) the bones in the file are turned half round their own length, because the
+ordinary animal in the place was imported that way and its clips are fitted to it. After importing one, compare each
+bone's rotation with the ordinary animal's: they must match, or it moves the wrong way.

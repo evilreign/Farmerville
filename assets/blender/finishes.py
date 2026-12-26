@@ -35,7 +35,10 @@ ANIMALS = os.path.join(ROOT, "assets", "Animals")
 OUT = os.path.join(ROOT, "build", "finishes")
 
 GOLD = [(0.0, (104, 46, 6)), (0.35, (200, 100, 14)), (0.7, (255, 164, 34)), (1.0, (255, 204, 92))]
+CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
+GOLD_MIDDLE = 0.62  # how light an animal is halfway at least, from 0 to 1
+EYE_PIXELS, FACE_PIXELS = 3.0, 1.5  # times the pixels of the body, each way
 FACE_FACETS = 350
 FACETS = 900  # of a cut body, without the ones round its eyes
 
@@ -151,7 +154,7 @@ def near_eyes(p, mask, paint, eyes, radius):
         d = np.linalg.norm(p - e, axis=-1) / radius
         beside = mask & (d > 1.3) & (d < 1.9)
         skin = np.median(paint[beside], 0) if beside.any() else np.array([128, 128, 128])
-        other = np.clip((np.linalg.norm(paint - skin, axis=-1) - 30) / 40, 0, 1)
+        other = np.clip((np.linalg.norm(paint - skin, axis=-1) - 14) / 16, 0, 1)
         keep = np.maximum(keep, np.clip((1.12 - d) / 0.06, 0, 1) * np.maximum(np.clip((0.45 - d) / 0.1, 0, 1), other))
     return keep * mask
 
@@ -193,6 +196,13 @@ def gold(rgb, t, height, open_):
     return colour, tangent, metal, rough
 
 
+def on_head(obj):
+    """How much each facet belongs to the head, 0 to 1."""
+    head = {g.index for g in obj.vertex_groups if g.name in ("Head", "Jaw")}
+    on = [sum(g.weight for g in v.groups if g.group in head) for v in obj.data.vertices]
+    return np.array([min(1, min(on[v] for v in q.vertices)) for q in obj.data.polygons])
+
+
 def cut(obj, eyes, radius):
     """The body as a cut stone: few, large, flat facets. The skin round the eyes is left
     alone, so the lids still close. Bones and weights carry over."""
@@ -226,7 +236,9 @@ def cut(obj, eyes, radius):
         budget += (FACETS - body) * 1.3
     me = new.data
     new.vertex_groups.remove(new.vertex_groups["_cut"])
-    unwrap(new)
+    near = np.min([np.linalg.norm(corners(new) - e, axis=1) for e in eyes], 0) / radius
+    eye = np.array([min(near[v] for v in q.vertices) < 1.15 for q in me.polygons])
+    unwrap(new, np.where(eye, EYE_PIXELS, np.where(on_head(new) > 0.5, FACE_PIXELS, 1.0)))
     print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes", flush=True)
     return new
 
@@ -245,12 +257,34 @@ def decimate(new, ratio, group=""):
         p.use_smooth = False
 
 
-def unwrap(new):
+def unwrap(new, scale=None):
+    """`scale` says for each face how many times the pixels it gets, each way."""
+    me = new.data
     bpy.context.view_layer.objects.active = new
     bpy.ops.object.select_all(action="DESELECT"); new.select_set(True)
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=0.6, island_margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    def project(chosen):
+        me.vertices.foreach_set("select", np.zeros(len(me.vertices), bool)); me.edges.foreach_set("select", np.zeros(len(me.edges), bool))
+        me.polygons.foreach_set("select", chosen)
+        bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.smart_project(angle_limit=0.6, island_margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    if scale is None:
+        project(np.ones(len(me.polygons), bool))
+        return
+    for k in np.unique(scale):
+        project(scale == k)
+    def islands(change, **how):
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
+        change(**how)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    islands(bpy.ops.uv.average_islands_scale)
+    layer = me.uv_layers.active.data
+    for q in me.polygons:
+        for li in q.loop_indices:
+            layer[li].uv = layer[li].uv * float(scale[q.index])
+    islands(bpy.ops.uv.pack_islands, rotate=True, scale=True, margin=0.004)
 
 
 ICE = [(0.0, (22, 84, 176)), (0.25, (76, 156, 232)), (0.5, (158, 214, 250)), (0.72, (226, 244, 255)), (1.0, (255, 255, 255))]
@@ -298,8 +332,9 @@ def look_inside(obj, geo):
     return tone, shard
 
 
-def diamond(rgb, obj, source, n, paint_shows=0.3):
+def diamond(rgb, obj, source, n, paint_shows=0.3, calm=None):
     """Maps for the cut body `obj`; `source` is the painted one, for the eyes and the pattern.
+    `calm`, 0 to 1 for each facet, quiets the shards so that the painting shows instead.
     Worked out at twice the size, so the edges of the shards come out smooth."""
     small = raster(obj, n)
     n *= 2
@@ -311,14 +346,15 @@ def diamond(rgb, obj, source, n, paint_shows=0.3):
     paint = np.zeros((n, n, 3), np.float32); paint[mask] = rgb[smask][i]
     t = ndimage.gaussian_filter(pattern(paint, mask, np.zeros((n, n)))[0], 1.2)[mask]
     tone, shard = look_inside(obj, geo)
-    c = ramp(ICE, np.clip((tone - 0.5) * 2.0 + 0.51 + paint_shows * (t - 0.5), 0, 1))
+    quiet = np.zeros(len(tone)) if calm is None else calm[geo[5][mask]]
+    c = ramp(ICE, np.clip((tone - 0.5) * 2.0 * (1 - 0.8 * quiet) + 0.51 + (paint_shows + 0.9 * quiet) * (t - 0.5 - 0.14 * quiet), 0, 1))
     # Some shards split the light into colours.
     fire = (shard * 48271 % 65521) / 65521
     for low, tint in ((0.0, (255, 170, 226)), (0.03, (160, 255, 226)), (0.06, (190, 170, 255)), (0.09, (255, 240, 170))):
         hit = (fire >= low) & (fire < low + 0.03)
         c[hit] = c[hit] * 0.45 + np.array(tint, np.float32) * 0.55
     wide = max(obj.dimensions) * 0.0022
-    c += (255 - c) * (np.clip(1 - rim[mask] / wide, 0, 1) * 0.8)[:, None]
+    c += (255 - c) * (np.clip(1 - rim[mask] / wide, 0, 1) * 0.8 * (1 - 0.75 * quiet))[:, None]
     colour = np.zeros_like(paint); colour[mask] = c
     half = lambda a: spread_out(a, mask).reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3))
     colour, paint, geo = half(colour), half(paint), small
@@ -379,13 +415,16 @@ def bake_animal(variant, stones=True):
     radius, eyes = eye_spots(new, variant.split("_")[0])
     keep = near_eyes(geo[0], geo[4], rgb, eyes, radius)
     t, height = pattern(rgb, geo[4], keep)
+    middle = np.median(t[geo[4] & (keep < 0.01)])
+    if middle < GOLD_MIDDLE:  # a dark animal would come out as copper
+        t = t ** (np.log(GOLD_MIDDLE) / np.log(max(middle, 0.02)))
     save(variant, "Gold", rgb, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
 
     if not stones:
         return
     stone = cut(obj, eyes, radius)
     stone.name = stone.data.name = "Stone"
-    *maps, sgeo, paint = diamond(rgb, stone, geo, 512)
+    *maps, sgeo, paint = diamond(rgb, stone, geo, 1024, calm=on_head(stone))
     save(variant, "Diamond", paint, sgeo[4], near_eyes(sgeo[0], sgeo[4], paint, eyes, radius), *maps)
     for o in list(bpy.context.scene.objects):
         o.hide_render = False
@@ -405,6 +444,29 @@ def jpeg(path, size=None):
     return b.getvalue()
 
 
+# The ordinary animals of these species were imported when Studio turned every bone half round
+# its own length, and their clips are fitted to that. A cut body imported today has to be turned
+# in the file, or it moves the wrong way (the goat lifted its head to graze).
+TURNED = {"Goat", "Chicken", "RaceChicken", "Crocodile", "Duck", "Flamingo", "GiantTortoise", "Hippo", "Koala", "Lemur",
+          "Ostrich", "Sloth", "Toucan", "TreeFrog", "Turkey", "Vulture", "Warthog"}
+
+
+def turn_bones(g):
+    """Turns every bone of a glTF 180 degrees about its own Y. The skeleton keeps its shape."""
+    joints = set(g["skins"][0]["joints"])
+    parent = {c: i for i, n in enumerate(g["nodes"]) for c in n.get("children", [])}
+    for i, n in enumerate(g["nodes"]):
+        x, y, z, w = n.get("rotation", (0, 0, 0, 1))
+        if parent.get(i) in joints:  # undo the parent's turn: T^-1 * local
+            a, b, c = n.get("translation", (0, 0, 0))
+            n["translation"] = [-a, b, -c]
+            x, y, z, w = -z, -w, x, y
+        if i in joints:  # local * T
+            x, y, z, w = -z, w, x, -y
+        if i in joints or parent.get(i) in joints:
+            n["rotation"] = [x, y, z, w]
+
+
 def export_stone(variant, body):
     """Writes assets/Animals/<body>_Diamond.glb: the ordinary file with the cut body and its
     skin in place of its own. Bones stay byte for byte the same, so every clip fits."""
@@ -415,6 +477,9 @@ def export_stone(variant, body):
     size = struct.unpack("<I", raw[12:16])[0]
     g = json.loads(raw[20:20 + size]); old = raw[28 + size:]
     skin = g["skins"][0]
+    turned = body.split("_")[0] in TURNED
+    if turned:
+        turn_bones(g)
     joint = {g["nodes"][n]["name"]: i for i, n in enumerate(skin["joints"])}
     names = [v.name for v in obj.vertex_groups]
     pos, nrm, uvs, jts, wts = [], [], [], [], []
@@ -446,7 +511,10 @@ def export_stone(variant, body):
         "WEIGHTS_0": accessor(f32(wts), "VEC4", 5126, 34962)},
         "indices": accessor(np.arange(len(pos), dtype=np.uint16), "SCALAR", 5123, 34963), "material": 0}
     binds = g["accessors"][skin["inverseBindMatrices"]]; bv = g["bufferViews"][binds["bufferView"]]
-    accs.append({**binds, "bufferView": view(old[bv.get("byteOffset", 0):][:bv["byteLength"]]), "byteOffset": 0})
+    inverse = old[bv.get("byteOffset", 0):][:bv["byteLength"]]
+    if turned:
+        inverse = (np.frombuffer(inverse, np.float32).reshape(-1, 4, 4) * np.array([-1, 1, -1, 1], np.float32)).tobytes()
+    accs.append({**binds, "bufferView": view(inverse), "byteOffset": 0})
     skin["inverseBindMatrices"] = len(accs) - 1
     name = body + "_Diamond"
     g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Diamond_{k}.png")))} for n, k in (("", "color"), ("_mr", "mr"))]
@@ -493,6 +561,40 @@ def export_good_stones(chosen):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_normals=True,
                               export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
     print("exported", path, os.path.getsize(path) // 1024, "KB", flush=True)
+
+
+def export_gold(name, chosen):
+    """Writes assets/Finishes/<name>.glb: small plates that only carry the gold skins into
+    Studio. `chosen` is [(bake, [what wears it, ...]), ...]: one animal, or the items of a pack."""
+    clear()
+    n = 0
+    for bake, wearers in chosen:
+        m = material(bake, "Gold", os.path.join(OUT, "jpg"))
+        m.name = bake + "_Gold"
+        for w in wearers:
+            me = bpy.data.meshes.new(f"Finish_{w}_Gold__Plate")
+            me.from_pydata([(-.5, 0, 0), (.5, 0, 0), (.5, 0, 1), (-.5, 0, 1), (0, .1, .5)], [],
+                           [(0, 1, 2, 3), (1, 0, 4), (2, 1, 4), (3, 2, 4), (0, 3, 4)])
+            uv = me.uv_layers.new(name="UVMap").data
+            for li, l in enumerate(me.loops):
+                x, _, z = me.vertices[l.vertex_index].co
+                uv[li].uv = (x + .5, z)
+            me.materials.append(m)
+            o = bpy.data.objects.new(me.name, me)
+            o.location = (n % 10 * 1.5, 0, n // 10 * 1.5)
+            bpy.context.collection.objects.link(o); n += 1
+    folder = os.path.join(ROOT, "assets", "Finishes"); os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name + ".glb")
+    bpy.context.scene.name = name
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_normals=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
+    print("exported", path, n, "plates", os.path.getsize(path) // 1024, "KB", flush=True)
+
+
+def items_of(pack):
+    raw = open(os.path.join(ROOT, "assets", "Goods", pack + ".glb"), "rb").read()
+    g = json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+    return sorted({m["name"].split("__")[0].removeprefix("Good_") for m in g["meshes"]})
 
 
 def weld(obj):
@@ -602,7 +704,7 @@ def bake_goods(pack):
             bpy.data.objects.remove(only)
         unwrap(stone)
         name = o.name.split("__")[0]
-        *maps, sgeo, paint = diamond(rgb, stone, g, GOOD_PIXELS, 0.6)
+        *maps, sgeo, paint = diamond(rgb, stone, g, GOOD_PIXELS * (2 if name in CALM_GOODS else 1), 0.6, np.full(len(stone.data.polygons), CALM_GOODS.get(name, 0.0)))
         k = ((sgeo[5] >= cutcount) & sgeo[4]).astype(np.float32)
         save(name, "Diamond", paint, sgeo[4], k, *maps)
         stone.name = stone.data.name = name + "_Diamond"
@@ -847,6 +949,8 @@ if __name__ == "__main__":
     elif what == "goods":
         for pack in args:
             bake_goods(pack)
+    elif what == "goldpack":  # name variant=body ... or name FarmPack_... ...
+        export_gold(args[0], [(a.split("=")[0], [a.split("=")[1]] if "=" in a else items_of(a)) for a in args[1:]])
     elif what == "goodsview":
         preview_goods(args[0], args[1], args[2:])
     elif what == "preview":
