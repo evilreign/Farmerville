@@ -24,7 +24,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Levels = require(Shared:WaitForChild("Config"):WaitForChild("Levels"))
-local Progression = require(Shared:WaitForChild("Config"):WaitForChild("Progression"))
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -185,10 +184,9 @@ local function rebirth(player: any, payload: any): any
 	if blocker then
 		return Net.fail(blocker)
 	end
-	-- Only these three fields. The farm, animals, gear and upgrades stay.
+	-- Only these two fields. Coins, the farm, animals, gear and upgrades stay.
 	data.rebirths += 1
 	data.levels = Levels.fresh()
-	data.coins = Progression.REBIRTH_COINS or data.coins
 	toldMaxed[player] = nil
 	PlayerData.markDirty(player)
 	publish(player, data)

@@ -3,13 +3,11 @@
 --   RebirthMenu.open()
 --   RebirthMenu.toggle()
 --
--- The rules and numbers are in Shared/Config/Levels.luau; coins after a rebirth in
--- Progression.REBIRTH_COINS.
+-- The rules and numbers are in Shared/Config/Levels.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Levels = require(Shared.Config.Levels)
-local Progression = require(Shared.Config.Progression)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -122,8 +120,8 @@ local function build(win: any)
 	local setCoins = gainRow(poster, 2, "💰", "Coins you earn")
 	local setLimit = gainRow(poster, 3, "🏆", "Highest Speed and Strength")
 
-	local setLost = listCard(board, "You start over with", Colors.coralDeep, TOP, 114)
-	local setKept = listCard(board, "You keep", Colors.leafDeep, TOP + 126, CARDS_HEIGHT - 126)
+	local setLost = listCard(board, "You start over with", Colors.coralDeep, TOP, 100)
+	local setKept = listCard(board, "You keep", Colors.leafDeep, TOP + 112, CARDS_HEIGHT - 112)
 
 	local setSpeed = goalBar(board, "speed", "👟", Colors.sky, UDim.new(0, EDGE))
 	local setStrength = goalBar(board, "strength", "💪", Colors.coral, UDim.new(0.5, 7))
@@ -189,16 +187,8 @@ local function build(win: any)
 		setCoins(times(now.coinMultiplier), times(after.coinMultiplier))
 		setLimit(tostring(now.limit), tostring(after.limit))
 
-		local reset = Progression.REBIRTH_COINS
-		local lost = { "Speed and Strength at level 1", "Your first running speed" }
-		local kept = { "Your land, barn and buildings", string.format("Your animals (%d), bag and tickets", #s.animals), "Every upgrade you bought" }
-		if reset then
-			table.insert(lost, string.format("%s coins", Util.commas(reset)))
-		else
-			table.insert(kept, 1, "Your coins")
-		end
-		setLost(lost)
-		setKept(kept)
+		setLost({ "Speed and Strength at level 1", "Your first running speed" })
+		setKept({ "All your coins", "Your land, barn and buildings", string.format("Your animals (%d), bag and tickets", #s.animals), "Every upgrade you bought" })
 		setSpeed(s.levels.speed.level, now.limit)
 		setStrength(s.levels.strength.level, now.limit)
 
@@ -209,7 +199,6 @@ local function build(win: any)
 		status.Text = if confirming
 			then "This can't be undone. Are you sure?"
 			elseif not s.rebirth.ready then s.rebirth.reason or "You can't rebirth yet."
-			elseif reset and s.coins > reset then "You're ready! Spend your coins first: whatever you buy, you keep."
 			else "You're ready to start again, stronger."
 		cancelButton.Visible = confirming and not sending
 		go.setText(if sending then "Starting over..." elseif confirming then "Yes, rebirth" else "Rebirth")
