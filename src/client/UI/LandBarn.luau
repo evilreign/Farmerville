@@ -57,7 +57,7 @@ local function noPlotCard(win, parent: Instance)
 	})
 	C.label({
 		Name = "Headline",
-		Text = if State.received then "All six farms are taken right now" else "Loading your farm...",
+		Text = if State.received then "All farms are taken right now" else "Loading your farm...",
 		FontFace = Fonts.western,
 		TextSize = 24,
 		TextColor3 = Colors.woodText,
