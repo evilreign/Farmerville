@@ -685,6 +685,16 @@ function WorldBuilder.ensureWorld1()
 			(require(module) :: any).build(world)
 		end)
 	end
+	-- The hub's notice board stood in front of the Zone 1 ticket booth and was
+	-- removed (owner's request); older bakes still have it.
+	local hub = world and world:FindFirstChild("World1") and world.World1:FindFirstChild("Hub")
+	if hub then
+		for _, m in hub:GetChildren() do
+			if m.Name == "Prop_NoticeBoard" or m:GetAttribute("AssetName") == "Prop_NoticeBoard" then
+				m:Destroy()
+			end
+		end
+	end
 end
 
 -------------------------------------------------------------------------------

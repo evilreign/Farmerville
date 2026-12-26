@@ -1035,7 +1035,9 @@ local function buildHub(rng: Random)
 	old("Props", "Prop_Bench", -17.5, -9, facing(17, 9))
 	put(new("W1_Signpost"), "Hub", -14, -31, facing(14, 31))
 	take(-14, -31, 3)
-	old("Props", "Prop_NoticeBoard", 15, -29, facing(-15, 29))
+	-- (No notice board here any more: it stood right in front of the Zone 1
+	-- ticket booth, owner's request. WorldBuilder.ensureWorld1 clears it from
+	-- older bakes.)
 	old("Props", "Prop_Barrel", -22, -13, 0)
 	old("Props", "Prop_Crate_Stack", 24, 3, 0.4)
 	for i = 0, 1 do
