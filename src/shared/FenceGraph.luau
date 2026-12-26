@@ -481,7 +481,23 @@ local function penKey(ids: { any }, area: number): string
 	return string.format("%s:%d", table.concat(names, ","), math.floor(area * 10 + 0.5))
 end
 
-function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
+-- The pen (a face) a half-edge looks into, or 0 for open ground.
+function FenceGraph.regionOf(graph, halfEdge: number): number
+	local f = graph.heFace[halfEdge]
+	local face = graph.faces[f]
+	if face.bounded then
+		return f
+	end
+	return if graph.outerOf[face.comp] == f then graph.parentFace[face.comp] or 0 else 0
+end
+
+-- Square studs of a bounded face, without the pens inside it.
+function FenceGraph.areaOf(graph, f: number): number
+	return (describeFace(graph, f))
+end
+
+-- With `skip`, a face that doesn't count as a pen. Also returns the pen's face.
+function FenceGraph.findEnclosureInGraph(graph, segmentId: any, skip: number?): (any, number?)
 	local edges = graph.segEdges[segmentId]
 	local bestFace, bestArea = nil, math.huge
 	if edges then
@@ -495,7 +511,7 @@ function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
 				elseif graph.outerOf[face.comp] == f then
 					candidate = graph.parentFace[face.comp]
 				end
-				if candidate and candidate ~= bestFace then
+				if candidate and candidate ~= bestFace and candidate ~= skip then
 					local area = describeFace(graph, candidate)
 					if area > AREA_EPS and area < bestArea then
 						bestFace, bestArea = candidate, area
@@ -505,21 +521,26 @@ function FenceGraph.findEnclosureInGraph(graph, segmentId: any)
 		end
 	end
 	if not bestFace then
-		return { enclosed = false, area = 0, boundaryIds = {} }
+		return { enclosed = false, area = 0, boundaryIds = {} }, nil
 	end
 	local area, ids = describeFace(graph, bestFace)
-	return { enclosed = true, key = penKey(ids, area), area = area, boundaryIds = ids }
+	return { enclosed = true, key = penKey(ids, area), area = area, boundaryIds = ids }, bestFace
 end
 
 -- The pen containing a point: the smallest bounded face around it (a smaller
 -- pen inside a bigger one wins, and the bigger one's area excludes it).
-function FenceGraph.enclosureAt(graph, x: number, z: number)
+function FenceGraph.faceAt(graph, x: number, z: number): number?
 	local best, bestArea = nil, math.huge
 	for f, face in graph.faces do
 		if face.bounded and face.area < bestArea and pointInLoop(x, z, graph.xs, graph.ys, face.loop) then
 			best, bestArea = f, face.area
 		end
 	end
+	return best
+end
+
+function FenceGraph.enclosureAt(graph, x: number, z: number)
+	local best = FenceGraph.faceAt(graph, x, z)
 	if not best then
 		return nil
 	end

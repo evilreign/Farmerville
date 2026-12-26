@@ -29,8 +29,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
-local BarnPen = require(Shared.BarnPen)
-local FenceGraph = require(Shared.FenceGraph)
+local FarmPens = require(Shared.FarmPens)
 local Progression = require(Shared.Config.Progression)
 
 local AnimalPlacer = {}
@@ -52,17 +51,17 @@ local function findRecord(uid: string): AnimalInfo.AnimalRecord?
 	return nil
 end
 
--- Is a plot-local point inside the player's barn?
-local function inBarn(plotCF: CFrame, p: Vector3): boolean
+-- The player's barn as FarmPens wants it, plot-local.
+local function barnOf(plotCF: CFrame): (any, any)
 	local plot = State.plotModel()
 	local barn = plot and plot:FindFirstChild("Barn")
 	local tier = barn and Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
 	if not barn or not barn:IsA("Model") or not tier then
-		return false
+		return nil, nil
 	end
 	local rel = plotCF:ToObjectSpace(barn:GetPivot())
 	local look = rel.LookVector
-	return BarnPen.contains({ x = rel.X, z = rel.Z, yaw = math.atan2(-look.X, -look.Z) }, tier, p.X, p.Z)
+	return { x = rel.X, z = rel.Z, yaw = math.atan2(-look.X, -look.Z) }, tier
 end
 
 -- Where the pointer meets a barn's loft floor, if that is the first thing it
@@ -88,8 +87,8 @@ local function loftPoint(ray: Ray, ghost: Instance): Vector3?
 	return nil
 end
 
--- The fences standing on the player's plot, as a graph in plot-local space.
-local function fenceGraph(plotCF: CFrame)
+-- The pens on the player's plot, the barn included, in plot-local space.
+local function pensOn(plotCF: CFrame): any
 	local segments = {}
 	local plot = State.plotModel()
 	local items = plot and plot:FindFirstChild("Items")
@@ -101,7 +100,7 @@ local function fenceGraph(plotCF: CFrame)
 			table.insert(segments, { id = model, a = Vector2.new(a.X, a.Z), b = Vector2.new(b.X, b.Z) })
 		end
 	end
-	return FenceGraph.build(segments)
+	return FarmPens.build(segments, barnOf(plotCF))
 end
 
 function AnimalPlacer.stop()
@@ -313,13 +312,14 @@ local function update()
 	local now = os.clock()
 	if now >= s.nextGraph then
 		s.nextGraph = now + 1
-		s.graph = fenceGraph(s.plotCF)
+		s.pens = pensOn(s.plotCF)
 	end
 	local p = s.plotCF:PointToObjectSpace(point)
 	local half = State.landSize() / 2
 	s.valid = math.abs(p.X) <= half and math.abs(p.Z) <= half
-	local indoors = s.valid and inBarn(s.plotCF, p)
-	local fenced = indoors or (s.valid and FenceGraph.enclosureAt(s.graph, p.X, p.Z) ~= nil)
+	local pen = if s.valid then FarmPens.at(s.pens, p.X, p.Z) else nil
+	local fenced = pen ~= nil
+	local indoors = pen ~= nil and pen.inside
 	if s.valid then
 		askFit(s)
 	end
