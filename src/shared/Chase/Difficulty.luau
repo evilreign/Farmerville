@@ -133,6 +133,20 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	}
 end
 
+-- Studs from the animal's body (add its half-length for its pivot) at which
+-- walking up to it starts the chase. Animals near or above you: the full
+-- TRIGGER_DISTANCE. The more you outclass it (your weaker stat over its),
+-- the closer you have to get, down to TRIGGER_DISTANCE_MIN.
+function Difficulty.triggerDistance(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): number
+	local edge = math.min(playerSpeed / math.max(animalSpeed, 0.01), playerStrength / math.max(animalStrength, 0.01))
+	local from, full = Config.TRIGGER_OUTLEVEL_FROM, Config.TRIGGER_OUTLEVEL_FULL
+	if edge <= from then
+		return Config.TRIGGER_DISTANCE
+	end
+	local k = clamp(math.log(edge / from) / math.log(full / from), 0, 1)
+	return Config.TRIGGER_DISTANCE + (Config.TRIGGER_DISTANCE_MIN - Config.TRIGGER_DISTANCE) * k
+end
+
 -- What to tell a player who can't chase it yet.
 function Difficulty.outmatchedText(chase: Chase, name: string): string
 	local what = if chase.speedRatio <= Config.OUTMATCHED_RATIO and chase.strengthRatio <= Config.OUTMATCHED_RATIO

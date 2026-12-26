@@ -1223,6 +1223,22 @@ for zone, list in Animals.ZONES do
 end
 local ASK_EXTRA = 3 -- studs the prompt reaches past where a chase would start
 
+-- Studs from this animal's body where walking up to it starts a chase: closer
+-- the more you outclass it (Difficulty.triggerDistance), as ChaseService sees it.
+local function triggerDistanceFor(animal: Model): number
+	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
+	local stats = Animals.stats(variant)
+	local as = (animal:GetAttribute("AnimalSpeed") :: number?) or stats.speed
+	local at = (animal:GetAttribute("AnimalStrength") :: number?) or stats.strength
+	local levels = State.current.levels
+	local ps = (player:GetAttribute("Speed") :: number?) or levels.speed.level
+	local pt = (player:GetAttribute("Strength") :: number?) or levels.strength.level
+	if State.current.isAdmin and player:GetAttribute("MatchAnimalStats") == true then
+		ps, pt = as, at
+	end
+	return Difficulty.triggerDistance(ps, pt, as, at)
+end
+
 local function mustAsk(animal: Model): boolean
 	local trip = player:GetAttribute("TripZone")
 	if type(trip) ~= "number" or animal:GetAttribute("OwnerUserId") then
@@ -1294,7 +1310,7 @@ local function scan()
 				local d = flat(pivot - root.Position).Magnitude
 				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
 					local _, size = inst:GetBoundingBox()
-					local reach = Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2
+					local reach = triggerDistanceFor(inst) + math.max(size.X, size.Z) / 2
 					if mustAsk(inst) then
 						if d <= reach + ASK_EXTRA and d < toAskD then
 							toAsk, toAskD, toAskReach = inst, d, reach + ASK_EXTRA
