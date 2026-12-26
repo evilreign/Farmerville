@@ -1,8 +1,8 @@
-"""Farmerville feed assets: six food troughs, six bags of animal feed and the feed that fills a trough.
+"""Farmerville feed assets: six food troughs and the feed that fills them. The bags are in feed_bags.py.
 
-Run (Blender 5.x as a Python module; feed_labels.py first if the bags' print changed):
+Run (Blender 5.x as a Python module):
     python assets/blender/feed.py                                   # export, verify, previews
-    python assets/blender/feed.py --only FeedBag_Rare --no-preview
+    python assets/blender/feed.py --only FeedPile_Rare --no-preview
 Options: --no-export, --no-verify, --no-preview, --fast (small bakes, for iteration)
 
 Same conventions and baked painterly shaders as water.py: 1 metre = 1 stud, origin at the bottom
@@ -10,8 +10,6 @@ centre, one texture per file (assets/textures/feed_<asset>.png).
 
 FeedTrough_*  one mesh. Outer size and inside match the water trough of the same tier exactly
               (Config/Water.luau: `size` and `basin`), which verify checks.
-FeedBag_*     "Bag" (torn edge at the top), "Top" (the sewn strip that is torn off) and "Feed" (what
-              shows in the mouth once Top is gone). The label faces -Y, which is +Z in Roblox.
 FeedPile_*    "Square" and "Round" (for the aluminum trough), each filling PILE. No underside.
 """
 import math
@@ -30,10 +28,8 @@ sys.path.insert(0, HERE)
 import buildings as B  # noqa: E402
 import small_assets as SA  # noqa: E402
 import water as W  # noqa: E402
-from feed_labels import STYLES  # noqa: E402
 
 OUT_DIR = os.path.join(SA.ROOT, "Feed")
-RARITIES = list(STYLES)
 TIERS = ("Plastic", "Wooden", "Aluminum", "Concrete", "Gilded", "Marble")
 PILE = (10.0, 3.5, 0.8)
 PILE_EDGE = 0.3         # height of a pile's outside edge
@@ -49,6 +45,7 @@ FEEDS = {
     "Mythic": (((226, 62, 126), (255, 132, 172), (255, 218, 104), (150, 92, 226)), 0.26),
 }
 
+RARITIES = list(FEEDS)
 
 # ---------------------------------------------------------------------------
 # Extra paints
@@ -68,36 +65,8 @@ def k_feed(N, colors, piece):
     return N.mix(N.maprange(edge.outputs["Distance"], 0.09, 0.0, 0.0, 0.62), col, N.mul(srgb(colors[0]), 0.5))
 
 
-def weave(N, col, amt=0.12, w=0.045):
-    """Coarse threads crossing, over any colour."""
-    a = N.math("SINE", N.math("MULTIPLY", N.u, 2 * math.pi / w))
-    b = N.math("SINE", N.math("MULTIPLY", N.z, 2 * math.pi / w))
-    t = N.maprange(N.math("MULTIPLY", a, b), -0.7, 0.7)
-    return N.mix(N.math("MULTIPLY", t, amt), col, N.mul(col, 0.55))
-
-
-def k_print(N, rarity, amt):
-    """The bag's cloth with feed_print_<rarity>.png on the front and, the right way round, the back."""
-    u = N.lerp(N.math("GREATER_THAN", N.tny, 0.0), N.x, N.math("MULTIPLY", N.x, -1.0))
-    t = N.new("ShaderNodeTexImage", extension="EXTEND")
-    t.image = SA.load_image(SA.tex("feed_print_%s.png" % rarity.lower()))
-    N.link(N.combine(N.math("DIVIDE", N.math("ADD", u, 0.9), 1.8), N.math("DIVIDE", N.z, 2.5)), t.inputs["Vector"])
-    col = weave(N, t.outputs["Color"], amt)
-    folds = N.vnoise(N.combine(N.math("MULTIPLY", N.u, 3.2), N.math("MULTIPLY", N.z, 0.9), N.y), 1.6, 2.0)
-    col = N.mix(N.maprange(folds, 0.5, 0.75, 0.0, 0.3), col, N.mul(col, 0.72))
-    return N.mix(N.maprange(folds, 0.45, 0.25, 0.0, 0.16), col, (1.0, 0.98, 0.93, 1.0))
-
-
-def k_stitch(N, c0, c1, thread):
-    """Tape with a line of stitches along the middle (z = 2.4)."""
-    col = weave(N, B.k_solid(N, c0, c1, 0.8), 0.08)
-    dash = N.math("LESS_THAN", N.math("FRACT", N.math("DIVIDE", N.x, 0.13)), 0.62)
-    line = N.math("LESS_THAN", N.math("ABSOLUTE", N.math("SUBTRACT", N.z, 2.4)), 0.02)
-    return N.mix(N.math("MULTIPLY", dash, line), col, srgb(thread))
-
-
 srgb = SA.srgb
-B.KINDS.update(feed=k_feed, print=k_print, stitch=k_stitch)
+B.KINDS.update(feed=k_feed)
 B.PAINTS.update({
     "maize": ("solid", dict(c0=(238, 162, 36), c1=(255, 198, 72), scale=0.3)),
     "maize_dark": ("solid", dict(c0=(206, 118, 24), c1=(232, 146, 40), scale=0.3)),
@@ -112,17 +81,9 @@ B.PAINTS.update({
     "marble_green": ("marble", dict(c0=(34, 92, 72), c1=(58, 124, 96), vein=(178, 206, 172))),
 })
 for _n, (_c, _p) in FEEDS.items():
-    _s = STYLES[_n]
     B.PAINTS["feed_" + _n] = ("feed", dict(colors=_c, piece=_p))
-    B.PAINTS["feedbag_" + _n] = ("feed", dict(colors=_c, piece=_p * 0.5))
-    B.PAINTS["print_" + _n] = ("print", dict(rarity=_n, amt=0.5 if _n == "Common" else 0.22))
-    B.PAINTS["tape_" + _n] = ("stitch", dict(c0=tuple(int(v * 0.9) for v in _s["stripe"]), c1=_s["stripe"], thread=_s["dark"] if _n != "Legendary" else (255, 226, 150)))
-    B.PAINTS["cord_" + _n] = ("solid", dict(c0=_s["dark"], c1=_s["ink"], scale=1.0))
-    B.FINISH["feed_" + _n] = B.FINISH["feedbag_" + _n] = dict(ao_amt=0.25, edge_amt=0.0, top=0.0)
-    B.FINISH["print_" + _n] = dict(ao_dist=0.4, ao_amt=0.45, edge_amt=0.12, edge_r=0.03, top=0.0)
+    B.FINISH["feed_" + _n] = dict(ao_amt=0.25, edge_amt=0.0, top=0.0)
 B.FINISH["red_paint"] = B.FINISH["red_paint_v"] = dict(edge_amt=0.12, top=0.0)
-B.PAINTS["paper"] = ("solid", dict(c0=(206, 180, 140), c1=(232, 210, 174), scale=0.8))
-B.PAINTS["paper_edge"] = ("solid", dict(c0=(240, 228, 200), c1=(255, 248, 230), scale=1.0))
 
 
 # ---------------------------------------------------------------------------
@@ -316,97 +277,6 @@ def trough_marble(b):
 
 
 # ---------------------------------------------------------------------------
-# Bags
-# ---------------------------------------------------------------------------
-
-BAG_N = 32
-
-
-def oval(a, d, z, e=2.6, rag=0.0, seed=0, lump=0.0):
-    """Superellipse ring, 2a wide and 2d deep; rag tears its height up and down, lump dents its sides."""
-    rng = random.Random(seed)
-    out = []
-    for i in range(BAG_N):
-        t = 2 * math.pi * i / BAG_N
-        c, s = math.cos(t), math.sin(t)
-        x = math.copysign(abs(c) ** (2 / e), c)
-        y = math.copysign(abs(s) ** (2 / e), s)
-        k = 1 - lump * (0.5 + 0.5 * math.sin(3 * t + 5 * z) * math.sin(2 * t - 3 * z))
-        out.append((a * x, d * y * k, z + (rag * (1 if i % 2 else -1) * rng.uniform(0.35, 1.0) if rag else 0.0)))
-    return out
-
-
-def ring_at(z):
-    """Half width and depth of the bag's side at height z."""
-    for (z0, a0, d0), (z1, a1, d1) in zip(SIDE, SIDE[1:]):
-        if z <= z1:
-            t = (z - z0) / (z1 - z0)
-            return a0 + (a1 - a0) * t, d0 + (d1 - d0) * t
-    return SIDE[-1][1:]
-
-
-SIDE = [(0.0, 0.66, 0.3), (0.05, 0.78, 0.39), (0.18, 0.835, 0.435), (0.5, 0.85, 0.45), (0.9, 0.845, 0.45), (1.25, 0.84, 0.44), (1.55, 0.825, 0.41),
-        (1.8, 0.8, 0.35), (1.98, 0.775, 0.28), (2.1, 0.76, 0.245)]
-
-
-def bag(b, name):
-    s, tier = STYLES[name], RARITIES.index(name)
-    cloth = "print_" + name
-    k = b.k("Bag")
-    seed = 11 + tier
-    k.loft([oval(a, d, z, lump=0.05 if 0.05 < z < 2 else 0.0, rag=0.05 if z == 2.1 else 0, seed=seed) for z, a, d in SIDE], cloth, caps=False)
-    k.bm.faces.new([k.bm.verts.new(p) for p in reversed(oval(0.66, 0.3, 0.0))]).material_index = k.mi(cloth)
-    # the pale torn lip, then the inside of the bag
-    k.loft([oval(0.76, 0.245, 2.1, rag=0.05, seed=seed), oval(0.735, 0.222, 2.105, rag=0.05, seed=seed)], "paper_edge", caps=False)
-    k.loft([oval(0.735, 0.222, 2.105, rag=0.05, seed=seed), oval(0.75, 0.25, 1.86)], "paper", caps=False)
-    if tier >= 2:                                                # cloth ears on the bottom corners
-        for q in (-1, 1):
-            k.lathe([(0.0, 0.0), (0.12, 0.02), (0.13, 0.12), (0.0, 0.26)], 8, "tape_" + name,
-                    M=Matrix.Translation((q * 0.72, 0, 0.0)) @ Matrix.Diagonal((1, 2.3, 1, 1)))
-    if tier >= 1:                                                # cord round the neck, gold from Epic up
-        cord = "gold" if tier >= 3 else ("rope" if tier == 1 else "tape_" + name)
-        z = 1.93
-        a, d = ring_at(z)
-        r = 0.032 if tier < 3 else 0.042
-        k.tube([Vector(p) for p in oval(a + 0.012, d + 0.012, z)][::1], r, cord, sides=5, closed=True)
-        front = -(d + 0.05)
-        if tier <= 2:                                            # a bow
-            for q in (-1, 1):
-                k.tube([(0, front, z), (q * 0.13, front - 0.03, z + 0.07), (q * 0.2, front - 0.02, z), (q * 0.13, front - 0.03, z - 0.06), (0, front, z)],
-                       0.024, cord, sides=5)
-                k.tube([(0, front, z), (q * 0.05, front - 0.05, z - 0.1), (q * 0.09, front - 0.06, z - 0.17)], 0.024, cord, sides=5)
-        else:                                                    # a seal: gem, crown points or star
-            M = Matrix.Translation((0, front + 0.02, z - 0.02)) @ Matrix.Rotation(math.pi / 2, 4, "X")
-            if tier == 3:
-                k.lathe([(0.0, 0.0), (0.15, 0.0), (0.15, 0.05), (0.0, 0.05)], 12, "gold", M=M)
-                k.lathe([(0.1, 0.04), (0.1, 0.07), (0.05, 0.11), (0.0, 0.11)], 6, "ruby", M=M, caps=False)
-            else:
-                n = 16 if tier == 4 else 10
-                rad = [(0.17 if i % 2 == 0 else (0.135 if tier == 4 else 0.085)) for i in range(n)]
-                ring = lambda f, h: [M @ Vector((f * q * math.sin(2 * math.pi * i / n), f * q * math.cos(2 * math.pi * i / n), h))
-                                     for i, q in enumerate(rad)]
-                k.loft([ring(1.0, 0.0), ring(1.0, 0.05), ring(0.75, 0.075)], "gold")
-                k.lathe([(0.075, 0.07), (0.075, 0.1), (0.04, 0.13), (0.0, 0.13)], 6, "ruby" if tier == 4 else "sapphire", M=M, caps=False)
-
-    f = b.k("Feed")
-    rng = random.Random(seed)
-    rings = [oval(0.742, 0.232, 1.95), oval(0.72, 0.21, 2.0), oval(0.5, 0.14, 2.09), oval(0.22, 0.06, 2.14)]
-    f.loft([[(x, y, z + (rng.uniform(-0.02, 0.02) if i else 0)) for x, y, z in r] for i, r in enumerate(rings)], "feedbag_" + name, caps=False)
-    f.bm.verts.ensure_lookup_table()
-    f.bm.faces.new(list(f.bm.verts)[-BAG_N:])
-
-    t = b.k("Top")
-    lip = dict(rag=0.045, seed=seed + 40)
-    t.loft([oval(0.792, 0.286, 2.0, **lip), oval(0.79, 0.283, 2.1), oval(0.795, 0.262, 2.17), oval(0.805, 0.15, 2.25), oval(0.81, 0.07, 2.32), oval(0.81, 0.035, 2.4)],
-           cloth, caps=False)
-    t.loft([oval(0.77, 0.264, 2.005, **lip), oval(0.792, 0.286, 2.0, **lip)], "paper_edge", caps=False)
-    t.loft([oval(0.77, 0.264, 2.005, **lip), oval(0.772, 0.263, 2.1), oval(0.777, 0.242, 2.165), oval(0.785, 0.13, 2.24), oval(0.79, 0.045, 2.31)], "paper", caps=True)
-    t.box((1.68, 0.12, 0.2), (0, 0, 2.4), "tape_" + name, 0.025)
-    t.tube([(0.82, 0, 2.42), (0.875, 0, 2.43), (0.89, 0, 2.38)], 0.016, "cord_" + name, sides=5)
-    t.box((0.05, 0.16, 0.24), (0.885, 0, 2.28), "cord_" + name, 0.015)                     # pull tab
-
-
-# ---------------------------------------------------------------------------
 # The feed in a trough
 # ---------------------------------------------------------------------------
 
@@ -441,7 +311,6 @@ def pile(k, name, round_ends):
 # ---------------------------------------------------------------------------
 
 ASSETS = {"FeedTrough_" + t: 1024 if t != "Plastic" else 512 for t in TIERS}
-ASSETS.update({"FeedBag_" + r: 1024 for r in RARITIES})
 ASSETS.update({"FeedPile_" + r: 1024 for r in RARITIES})
 
 
@@ -497,20 +366,14 @@ def build(name):
         o = b.kits["Body"].to_object("Body")
         B.bake_object(o, "feed_" + name.lower(), size, [o])
         return SA.export_asset(name, [o], OUT_DIR)
-    if kind == "FeedBag":
-        bag(b, which)
-        # Top is baked away from the bag, so it doesn't darken the mouth it hides.
-        objs = [(b.kits[n].to_object(n), 6.0 if n == "Top" else 0.0) for n in ("Bag", "Top", "Feed")]
-    else:
-        objs = []
-        for i, n in enumerate(("Square", "Round")):
-            k = b.k(n)
-            pile(k, which, i)
-            objs.append((k.to_object(n), 0.0))
-        objs = bake_together(objs, name, size)
-        objs[1].data.transform(Matrix.Translation((0, -(PILE[1] + 1.0), 0)))
-        return SA.export_asset(name, objs, OUT_DIR)
-    return SA.export_asset(name, bake_together(objs, name, size), OUT_DIR)
+    objs = []
+    for i, n in enumerate(("Square", "Round")):
+        k = b.k(n)
+        pile(k, which, i)
+        objs.append((k.to_object(n), 0.0))
+    objs = bake_together(objs, name, size)
+    objs[1].data.transform(Matrix.Translation((0, -(PILE[1] + 1.0), 0)))
+    return SA.export_asset(name, objs, OUT_DIR)
 
 
 # ---------------------------------------------------------------------------
@@ -574,9 +437,9 @@ def verify(names):
             print("    basin floor %.2f (surface starts at %.2f), walls beyond the surface's edge by %s" % (down, y0, ", ".join("%+.2f" % w for w in wall)))
             if down > y0 or min(wall) < -0.2 or max(wall) > 0.05:
                 bad.append("%s: the basin does not match" % name)
-        elif kind == "FeedBag" and set(objs) != {"Bag", "Top", "Feed"} or kind == "FeedPile" and set(objs) != {"Square", "Round"}:
+        elif set(objs) != {"Square", "Round"}:
             bad.append("%s: objects are %s" % (name, sorted(objs)))
-        elif kind == "FeedPile":
+        else:
             for n, o in objs.items():
                 lo, hi = bounds(o)
                 if max(abs(hi[i] - lo[i] - PILE[i]) for i in range(3)) > 0.01 or abs(hi[1] + lo[1]) > 0.01:
@@ -635,16 +498,6 @@ def preview_filling():
     SA.render(os.path.join(SA.PREV, "feed_trough_filling.png"), (0, -26, 17), (0, 0, 0.8), 32)
 
 
-def preview_bags():
-    scene((1800, 1000))
-    for i, r in enumerate(RARITIES):
-        x = (i - 2.5) * 2.2
-        show("FeedBag_" + r, Matrix.Translation((x, 1.6, 0)))
-        show("FeedBag_" + r, Matrix.Translation((x, -1.2, 0)), hide=("Top",))
-        show("FeedBag_" + r, Matrix.Translation((x + 0.1, -2.75, -1.94)) @ Matrix.Rotation(0.1, 4, "Z"), hide=("Bag", "Feed"))
-    SA.render(os.path.join(SA.PREV, "feed_bags.png"), (0, -14.5, 8.2), (0, -0.3, 0.9), 36)
-
-
 def preview_closeups():
     """Every trough from the front corner and the back, close enough to judge the paint."""
     scene((2000, 1500))
@@ -654,7 +507,7 @@ def preview_closeups():
     SA.render(os.path.join(SA.PREV, "feed_troughs_closeup.png"), (0, -26, 25), (0, 10.5, 0), 38)
 
 
-PREVIEWS = {"FeedTrough": (preview_troughs, preview_filling, preview_closeups), "FeedBag": (preview_bags,), "FeedPile": ()}
+PREVIEWS = {"FeedTrough": (preview_troughs, preview_filling, preview_closeups), "FeedPile": ()}
 
 
 def main():

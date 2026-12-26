@@ -28,6 +28,7 @@ local Shared = ReplicatedStorage.Shared
 local Feed = require(Shared.Config.Feed)
 local Water = require(Shared.Config.Water)
 local FeedBag = require(Shared.Models.FeedBag)
+local FeedGrip = require(Shared.Models.FeedGrip)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -166,10 +167,8 @@ local function bringBag(player: any, data: any, bag: Feed.Bag): Tool?
 	local tool = findTool(player)
 	if not tool or tool:GetAttribute("FV_FeedBag") ~= bag.id then
 		putAway(player)
-		local root = character:FindFirstChild("HumanoidRootPart")
-		local scale = if root then Feed.bagScale(root.Size) else 1
-		tool = FeedBag.tool(bag, data.feedOpen[bag.id] ~= nil, scale)
-		FeedBag.fit(tool, character, scale)
+		tool = FeedBag.tool(bag, data.feedOpen[bag.id] ~= nil, FeedGrip.scale(character))
+		FeedBag.fit(tool, character)
 		tool.Parent = backpack
 	end
 	if (tool :: Tool).Parent ~= character then
@@ -371,12 +370,11 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 		return
 	end
 	local _, _, info = troughOf(player, uid)
-	local root = player.Character:FindFirstChild("HumanoidRootPart")
-	if not info or not root then
+	if not info then
 		return
 	end
 	local sealed = data.feedOpen[bag.id] == nil
-	local pourAction = Feed.pourAt(info, root.Size)
+	local pourAction = FeedGrip.pourAt(player.Character, info.size.Y)
 	holds[player] = {
 		uid = uid,
 		prompt = prompt,

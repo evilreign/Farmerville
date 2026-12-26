@@ -131,13 +131,15 @@ so it can rise and fall. If you change the inside of a trough, update its
 
 ## Feed assets
 
-`assets/Feed` holds 18 files made by `assets/blender/feed.py`: six food troughs (`FeedTrough_…`, the same
+`assets/Feed` holds 18 files. `assets/blender/feed_bags.py` makes the bags and `feed.py` the rest: six food troughs (`FeedTrough_…`, the same
 sizes and insides as the water troughs), a bag for each rarity (`FeedBag_…`) and the feed that fills a trough
 (`FeedPile_…`). Import them like the rest: scale 1, keep the names.
 
-- A bag has three parts: `Bag`, `Top` (the sewn strip that gets torn off) and `Feed` (what shows once it is open).
+- A bag has four parts: `Bag` (the printed cloth), `Trim` (cord, seams, bottom and lining), `Top` (the sewn strip that
+  gets torn off) and `Feed` (what shows once it is open). Its sides are flat where the hands go.
 - A pile has two shapes: `Round` for the aluminum trough, `Square` for the others.
-- The bags' printed labels come from `assets/blender/feed_labels.py`. Run it before `feed.py` if you change them.
+- The cloth and labels are painted by `assets/blender/feed_bag_art.py`, which `feed_bags.py` runs. Each bag has two
+  1024 pictures: one is only for the printed cloth, so that the label stays sharp up close.
 
 ## World portal
 

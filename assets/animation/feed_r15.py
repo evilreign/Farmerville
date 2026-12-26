@@ -2,18 +2,22 @@
 """Player (R15) clips for carrying a bag of feed, tearing it open and pouring it.
 
 Uses the rig, helpers and preview renderer of chase_r15.py (read the notes at
-the top of that file to edit a clip) and writes src/shared/Clips/Feed.luau.
-Shared.Chase.ClipBuilder turns every file in src/shared/Clips into standard
-KeyframeSequences, editable in Studio's Animation Editor.
+the top of that file to edit a clip). Writes src/shared/Clips/Feed.luau, which
+Shared.Chase.ClipBuilder turns into standard KeyframeSequences, editable in
+Studio's Animation Editor, and src/shared/Config/FeedPoses.luau, which
+Models/FeedGrip.luau uses to size and place the bag for each avatar.
 
-    python3 assets/animation/feed_r15.py            # write Feed.luau
+    python3 assets/animation/feed_r15.py            # write both, check the hands on every body
     python3 assets/animation/feed_r15.py --preview  # also render contact sheets, bag included
 
-The bag is a Tool, so it follows the right hand. Every key says where the bag
-is; the right hand is worked out from that, and the left hand holds the other
-side or the strip. The arms and torso are all these clips move: the player's own
-legs keep standing or walking. GRIP below must match Models/FeedBag.luau, which
-the script checks against the hold pose and prints.
+Why both palms stay on the bag on any avatar: a clip only holds joint angles, so
+longer arms put the hands somewhere else. Here both arms mirror each other, and
+seen from the front they never move: every part turns about the shoulder-to-shoulder
+axis only, on top of a fixed splay (SPLAY). So the palms stay flat, face each other,
+and stay the same distance apart all through holding and pouring, on any
+proportions. The bag is made as wide as that distance. The torso and head can turn
+freely, because the arms and the bag go with them. Keep to this when editing: change
+arm angles through arms(), and both arms alike. Only the tear moves the left hand away.
 """
 
 import math
@@ -21,14 +25,69 @@ import os
 import sys
 
 import chase_r15 as rig
-from chase_r15 import (EASE_ACCEL, EASE_SETTLE, EASE_SMOOTH, Clip, K, P,
-                       angles, cf_mul, cf_pos, fk, grip, mat_mul, mat_to_euler)
+from chase_r15 import (EASE_ACCEL, EASE_SETTLE, EASE_SMOOTH, Clip, K, angles,
+                       cf_mul, cf_pos, fk, grip, mat_mul)
 
-OUT = os.path.join(rig.ROOT, "src", "shared", "Clips", "Feed.luau")
-BAG = (1.7, 2.5, 0.9)       # assets/Feed/FeedBag_*: origin at the bottom centre
-SIDE = 0.98                 # a hand's middle beside the bag, from the bag's middle
-HOLD_Y = 1.0                # hands this high on the bag
-TAB = (-0.95, 2.35, 0.0)    # the strip's pull tab, on the player's left
+SHARED = os.path.join(rig.ROOT, "src", "shared")
+OUT = os.path.join(SHARED, "Clips", "Feed.luau")
+OUT_POSES = os.path.join(SHARED, "Config", "FeedPoses.luau")
+
+# assets/blender/feed_bags.py: origin at the bottom centre, the label away from the player.
+BAG = (1.7, 2.5, 0.92)
+GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
+TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
+MOUTH_Y = 2.12
+
+SPLAY = (5, -10)            # upper arm out, forearm back in, degrees
+GRIP = dict(pitch=-153, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
+
+# Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
+# The bag's tilt is hand + GRIP pitch: 0 upright, -90 lying with its top ahead.
+HOLD = dict(lean=2, upper=30, fore=75, hand=143)
+POUR = dict(lean=-7, upper=87, fore=92, hand=49)
+POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=57)
+
+# Only the upper body, so the legs keep walking under a carried bag.
+UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
+
+# Bodies measured in Studio: the two block shapes' extremes, a Rthro and a slender one,
+# and a real avatar.
+# Ground to root middle; then each joint in its parent part and in the part; hand size.
+BODIES = {
+    "normal": dict(root=3.0, waist=((0, -1.0, 0), (0, -0.2, 0), (0, 0.2, 0), (0, -0.8, 0)), shoulder=((1.0, 0.563, 0), (-0.5, 0.394, 0)),
+                   elbow=(-0.334, 0.259), wrist=(-0.501, 0.125), hand=(1.0, 0.3, 1.0), torso=(2.0, 1.6, 1.0), neck=(0.8, -0.586)),
+    "min": dict(root=3.557, waist=((0, -0.9, 0), (0, -0.236, 0), (0, 0.236, 0), (0, -0.942, 0)), shoulder=((0.723, 0.663, 0), (-0.395, 0.476, 0)),
+                elbow=(-0.404, 0.312), wrist=(-0.605, 0.132), hand=(0.746, 0.317, 0.862), torso=(1.446, 1.885, 0.798), neck=(0.943, -0.552)),
+    "max": dict(root=3.15, waist=((0, -1.05, 0), (0, -0.21, 0), (0, 0.21, 0), (0, -0.84, 0)), shoulder=((1.0, 0.591, 0), (-0.5, 0.414, 0)),
+                elbow=(-0.351, 0.272), wrist=(-0.526, 0.131), hand=(1.0, 0.315, 1.0), torso=(2.0, 1.68, 1.0), neck=(0.84, -0.586)),
+    "rthro": dict(root=3.952, waist=((0, -1.0, 0), (0, -0.262, 0), (0, 0.262, 0), (0, -1.047, 0)), shoulder=((1.033, 0.737, 0), (-0.565, 0.529, 0)),
+                  elbow=(-0.448, 0.347), wrist=(-0.672, 0.147), hand=(1.066, 0.352, 1.231), torso=(2.066, 2.094, 1.14), neck=(1.047, -0.552)),
+    "slender": dict(root=3.823, waist=((0, -1.05, 0), (0, -0.211, 0), (0, 0.211, 0), (0, -1.012, 0)), shoulder=((0.634, 0.712, 0), (-0.351, 0.5, 0)),
+                    elbow=(-0.424, 0.328), wrist=(-0.635, 0.154), hand=(0.663, 0.37, 0.766), torso=(1.267, 2.023, 0.709), neck=(1.012, -0.552)),
+    # Alex's avatar: modelled limbs whose joints are off centre, and hands 1.1 tall
+    "modelled": dict(root=2.9712, waist=((0, -1.0, 0), (0, -0.1304, 0.1), (0, 0.2696, 0.1), (0, -0.7441, 0.0443)),
+                     shoulder=((1.0, 0.6189, 0.0443), (-0.1926, 0.4621, -0.019)), elbow=((0.3074, -0.2659, -0.019), (0.1899, 0.2811, -0.1021)),
+                     wrist=((0.1899, -0.4789, -0.1021), (0.1171, 0.2164, -0.002)), hand=(0.6933, 1.1019, 0.7443), torso=(1.8154, 1.7732, 1.1102),
+                     neck=(0.8, -0.586)),
+}
+
+
+def use_body(name):
+    """Makes chase_r15's fk() work out poses for another body."""
+    b = BODIES[name]
+    rig.HRP_POS = (0.0, b["root"], 0.0)
+    r = dict(rig.RIG)
+    size = lambda j, s=None: s or r[j][3]
+    r["LowerTorso"] = ("HumanoidRootPart", b["waist"][0], b["waist"][1], size("LowerTorso"))
+    r["UpperTorso"] = ("LowerTorso", b["waist"][2], b["waist"][3], b["torso"])
+    r["Head"] = ("UpperTorso", (0, b["neck"][0], 0), (0, b["neck"][1], 0), size("Head"))
+    for side, s in (("Right", 1), ("Left", -1)):
+        def ends(joint):            # a number is a height on the part's middle line
+            return [(s * v[0], v[1], v[2]) if isinstance(v, tuple) else (0, v, 0) for v in b[joint]]
+        r[side + "UpperArm"] = ("UpperTorso", *ends("shoulder"), size(side + "UpperArm"))
+        r[side + "LowerArm"] = (side + "UpperArm", *ends("elbow"), size(side + "LowerArm"))
+        r[side + "Hand"] = (side + "LowerArm", *ends("wrist"), b["hand"])
+    rig.RIG = r
 
 
 def inverse(cf):
@@ -41,150 +100,158 @@ def point(cf, v):
     return cf_mul(cf, cf_pos(v))[1]
 
 
-def bag(y, z, pitch=0.0, roll=0.0, x=0.0, yaw=0.0):
-    """Bag in character space with the middle between the hands at (x, y, z).
-    pitch + tips the top away from the player."""
-    return cf_mul((angles(-pitch, yaw, roll), (x, y, z)), cf_pos((0, -HOLD_Y, 0)))
+def arms(pose, at, sides=("Right", "Left")):
+    """Puts the arms at `at`'s world angles. Mirrored, and always with the same splay."""
+    pose = dict(pose)
+    out, back = SPLAY
+    for side in sides:
+        s = 1 if side == "Right" else -1
+        fore = mat_mul(mat_mul(angles(0, 0, -s * out), angles(at["fore"] - at["upper"], 0, 0)), angles(0, 0, s * back))
+        hand = mat_mul(angles(0, 0, -s * back), angles(at["hand"] - at["fore"], 0, 0))
+        pose[side + "UpperArm"] = (at["upper"] - at["lean"], 0, s * out, 0, 0, 0)
+        for joint, m in (("LowerArm", fore), ("Hand", hand)):
+            pose[side + joint] = tuple(round(a, 3) + 0 for a in rig.mat_to_euler(m)) + (0, 0, 0)
+    return pose
 
 
-# The bag turns about 140 degrees in the hand between holding and pouring. The grip
-# puts half of that in each, so neither pose has a broken-looking wrist, and the
-# forearm takes over most of the twist (Roblox rigs allow it).
-GRIP = None                 # bag relative to the right hand
-TWIST = 0.6
-
-# Only the upper body, so the legs keep walking under a carried bag.
-UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
-
-
-def turn_hand(p, side, want):
-    """Turns forearm and hand until the hand's rotation is `want` (character space)."""
-    have = fk({**p, side + "Hand": (0,) * 6})[side + "Hand"]
-    m = mat_mul(inverse(have)[0], want)
-    x, y, z, w = rig.mat_to_quat(m)
-    twist = math.degrees(2 * math.atan2(y, w))
-    twist = (twist + 180) % 360 - 180
-    fore = p[side + "LowerArm"]
-    p[side + "LowerArm"] = (fore[0], round(twist * TWIST, 2), 0, 0, 0, 0)
-    have = fk({**p, side + "Hand": (0,) * 6})[side + "Hand"]
-    p[side + "Hand"] = tuple(round(a, 2) for a in mat_to_euler(mat_mul(inverse(have)[0], want))) + (0, 0, 0)
-    return p
+def pose(at, turn=(0, 0, 0), head=(0, 0, 0), back=0.0, **change):
+    """A pose with both palms on the bag. `turn` moves the whole upper body, bag
+    included; `head` is on top of looking straight ahead."""
+    at = {**at, **{k: at[k] + v for k, v in change.items()}}
+    p = {"UpperTorso": (at["lean"] + turn[0], turn[1], turn[2], 0, 0, 0),
+         "Head": (head[0] - at["lean"], head[1], head[2], 0, 0, back)}
+    return arms(p, at)
 
 
-def right_arm(p, b, out=0.12, drop=0.3):
-    p = grip(p, "R", point(b, (SIDE, HOLD_Y, 0)), out, drop)
-    if GRIP is None:
-        return p
-    return turn_hand(p, "Right", cf_mul(b, inverse(GRIP))[0])
+def fit():
+    """(scale, middle of the right hand from the bag's middle) on the current body.
+    Models/FeedGrip.luau does the same sum."""
+    x = fk(pose(HOLD))["RightHand"][1][0]
+    return 2 * (x - rig.RIG["RightHand"][3][0] / 2) / GRIP_WIDTH, x
 
 
-def find_grip(hold, pour):
-    global GRIP
-    def forearm(b, **body):
-        p = grip(P(**body), "R", point(b, (SIDE, HOLD_Y, 0)), 0.12, 0.3)
-        return fk({**p, "RightHand": (0,) * 6})["RightHand"]
-    fh, fp = forearm(hold, ut=(3, 0, 0)), forearm(pour, ut=(-6, 0, 0))
-    whole = mat_mul(mat_mul(inverse(fp)[0], pour[0]), mat_mul(inverse(hold)[0], fh[0]))
-    half = rig.quat_to_mat(rig.slerp((0, 0, 0, 1), rig.mat_to_quat(whole), 0.5))
-    hand = (mat_mul(fh[0], inverse((half, (0, 0, 0)))[0]), fh[1])
-    # the hand turns about its joint, so aim its middle at the bag's side again
-    hand = (hand[0], point(hold, (SIDE, HOLD_Y, 0)))
-    GRIP = cf_mul(inverse(hand), hold)
+def bag_in_hand():
+    scale, x = fit()
+    turn = (angles(GRIP["pitch"], 0, 0), (-x, 0, 0))
+    return cf_mul(turn, cf_pos((0, -GRIP["height"] * scale, -GRIP["depth"] * scale)))
 
 
-def pose(b, left=None, lh=None, l_out=0.12, l_drop=0.3, **body):
-    p = P(**body)
-    p.setdefault("LowerTorso", (0,) * 6)
-    p.setdefault("UpperTorso", (0,) * 6)
-    p.setdefault("Head", (0,) * 6)
-    p = right_arm(p, b)
-    p = grip(p, "L", left or point(b, (-SIDE, HOLD_Y, 0)), l_out, l_drop)
-    if lh:
-        p["LeftHand"] = tuple(lh) + (0, 0, 0)
-    elif left is None:                       # the right hand's mirror image
-        for joint in ("LowerArm", "Hand"):
-            r = p["Right" + joint]
-            p["Left" + joint] = (r[0] if joint == "Hand" else p["LeftLowerArm"][0], -r[1], -r[2], 0, 0, 0)
-    # the legs stay the player's own, so the hips do too
-    p.pop("LowerTorso")
-    return p
+def bag(world):
+    return cf_mul(world["RightHand"], bag_in_hand())
 
+
+# ---- the clips -------------------------------------------------------------
 
 def clip_hold():
-    a = pose(bag(2.62, -1.22, pitch=-6), ut=(3, 0, 0), hd=(2, 0, 0))
-    b = pose(bag(2.58, -1.22, pitch=-6), ut=(1.5, 0, 0), hd=(3, 0, 0))
-    return Clip("Feed_Hold", joints=UPPER, keys=[K(0, a, EASE_SMOOTH), K(1.2, b, EASE_SMOOTH), K(2.4, a, EASE_SMOOTH)], loop=True,
-                priority="Action", floor=False, note="Hugs the bag of feed in front of the chest.")
+    a = pose(HOLD)
+    b = pose(HOLD, turn=(-0.8, 0, 0), head=(0.8, 0, 0))
+    return Clip("Feed_Hold", [K(0, a, EASE_SMOOTH), K(1.1, b, EASE_SMOOTH), K(2.2, a, EASE_SMOOTH)], joints=UPPER, loop=True,
+                priority="Action", floor=False, note="Carries the bag in both arms. Legs are left to the walk.")
 
 
 def clip_tear():
-    rest = bag(2.62, -1.22, pitch=-6)
-    up = bag(2.72, -1.22, pitch=2, roll=-5)
-    start = pose(rest, ut=(3, 0, 0), hd=(2, 0, 0))
-    grab = pose(up, left=point(up, TAB), lh=(20, 0, -10), l_out=0.45, l_drop=0.1, ut=(-3, 6, 0), hd=(-14, 8, 0))
-    strain = pose(bag(2.66, -1.2, pitch=6, roll=-9), left=point(up, (-0.85, 2.5, 0.12)), lh=(35, 0, -10), l_out=0.5, l_drop=0.0,
-                  ut=(-6, 12, 0), hd=(-16, 10, 0))
-    # across the bag and out: the strip comes off along its whole length
-    rip = pose(bag(2.6, -1.18, pitch=-2, roll=7), left=(0.35, 4.35, -1.35), lh=(10, 0, 0), l_out=0.3, l_drop=0.0,
-               ut=(4, -16, 0), hd=(2, -10, 0))
-    toss = pose(bag(2.6, -1.2, pitch=-4, roll=3), left=(-1.55, 3.9, -1.0), lh=(-10, 0, 20), l_out=0.3, l_drop=0.1,
-                ut=(4, 10, 0), hd=(0, 14, 0))
+    """The right hand keeps the bag; the left takes the tab, strains and rips."""
+    def at(left=None, tab=None, lh=(0, 0, 0), out=0.35, drop=0.25, **body):
+        p = pose(HOLD, **body)
+        if tab:
+            left = point(bag(fk(p)), (TAB[0] + tab[0], TAB[1] + tab[1], TAB[2] + tab[2]))
+        p = grip(p, "L", left, out, drop, seed=(80, 0, 10, 60))
+        p["LeftHand"] = (*lh, 0, 0, 0)
+        return p
+    start = pose(HOLD)
+    grab = at(tab=(-0.2, 0.02, 0), lh=(10, 0, 0), turn=(0, -4, 0), head=(-10, 14, 0))
+    strain = at(tab=(-0.24, 0.04, 0.03), lh=(18, 0, 0), turn=(-3, -9, 2), head=(-12, 18, 0))
+    rip = at(tab=(-0.3, 0.12, 0.04), lh=(4, 0, -6), turn=(1, 2, 0), head=(-8, 14, 0))
+    toss = at(left=(-2.2, 4.0, -0.8), lh=(-10, 0, -20), out=0.2, drop=0.1, turn=(3, 12, 0), head=(-4, 16, 0))
     keys = [K(0, start, EASE_SMOOTH), K(0.3, grab, EASE_SMOOTH), K(0.62, strain, EASE_ACCEL),
             K(0.78, rip, EASE_SETTLE, markers=["Rip"]), K(1.04, toss, EASE_SMOOTH), K(1.4, start, EASE_SMOOTH)]
     return Clip("Feed_Tear", keys, joints=UPPER, priority="Action3", floor=False, note="Grabs the tab, strains and rips the top strip off the bag.")
 
 
+def shake(at, head, back):
+    a = pose(at, head=head, back=back)
+    b = pose(at, head=head, back=back, upper=3, fore=4, hand=1, turn=(0, 0, 2.5))
+    c = pose(at, head=head, back=back, upper=1, fore=1, hand=-4, turn=(0, 0, -2.5))
+    return [K(0, a, EASE_SMOOTH), K(0.28, b, EASE_ACCEL), K(0.42, a, EASE_SMOOTH), K(0.72, c, EASE_SMOOTH), K(1.0, a, EASE_SMOOTH)]
+
+
 def clip_pour():
-    def at(pitch, y, roll, nod=0.0):
-        return pose(bag(y, -1.86, pitch=pitch, roll=roll), l_out=0.25, l_drop=0.2, ut=(-6 + nod, 0, 0), hd=(4, 0, 0))
-    a, b, c = at(104, 3.8, 0), at(112, 3.92, 3, 1.5), at(108, 3.74, -3, -1)
-    keys = [K(0, a, EASE_SMOOTH), K(0.28, b, EASE_ACCEL), K(0.42, a, EASE_SMOOTH), K(0.72, c, EASE_SMOOTH), K(1.0, a, EASE_SMOOTH)]
-    return Clip("Feed_Pour", keys, joints=UPPER, loop=True, priority="Action3", floor=False, note="Tips the open bag over the trough and shakes it out.")
+    return Clip("Feed_Pour", shake(POUR, (-10, 0, 0), 0.15), joints=UPPER, loop=True, priority="Action3", floor=False,
+                note="Tips the open bag over the trough and shakes it out.")
 
 
 def clip_pour_high():
-    """For troughs with a brim at chest height: the bag is held up at eye level,
-    the head drawn back from it. Solved for a bag tipped 108 degrees that clears a
-    3.8 brim, with the wrist bent as little as the grip allows; the shake is all in
-    the shoulders."""
-    def at(lift=0.0, lean=0.0):
-        right = {"UpperArm": (125.9 + lift, 32.4, -16.5), "LowerArm": (0, -74.5, 0), "Hand": (-15.7, -48.4, 69.2)}
-        p = {"UpperTorso": (-2, 0, lean, 0, 0, 0), "Head": (15, 0, -lean, 0, 0, 0.22)}
-        for joint, (x, y, z) in right.items():
-            p["Right" + joint] = (x, y, z, 0, 0, 0)
-            p["Left" + joint] = (x, -y, -z, 0, 0, 0)
-        return p
-    a, b, c = at(), at(5, 1.5), at(1, -1.5)
-    keys = [K(0, a, EASE_SMOOTH), K(0.28, b, EASE_ACCEL), K(0.42, a, EASE_SMOOTH), K(0.72, c, EASE_SMOOTH), K(1.0, a, EASE_SMOOTH)]
-    return Clip("Feed_PourHigh", keys, joints=UPPER, loop=True, priority="Action3", floor=False, note="The same from higher up, over a tall trough's brim.")
+    return Clip("Feed_PourHigh", shake(POUR_HIGH, (6, 0, 0), 0.3), joints=UPPER, loop=True, priority="Action3", floor=False,
+                note="The same with the arms up, over a tall trough's brim. The head is drawn back.")
+
+
+# ---- checks and output -------------------------------------------------------
+
+def samples(clip, n=40):
+    return [rig.fk_sample(clip.sample(clip.length * i / n)) for i in range(n + 1)]
 
 
 def mouth(clip):
     """Lowest point of the open end over the clip, and how far ahead the lip is."""
-    low, ahead = 9, []
-    for i in range(41):
-        b = cf_mul(rig.fk_sample(clip.sample(clip.length * i / 40))["RightHand"], GRIP)
-        # the open end is 2.15 up; the torn edge is as wide and deep as the bag
-        pts = [point(b, (sx * 0.85, 2.15, sz * 0.45)) for sx in (-1, 1) for sz in (-1, 1)]
-        low = min(low, min(q[1] for q in pts))
-        lip = point(b, (0, 2.1, -0.23))
-        ahead.append(-lip[2])
-    return round(low, 2), round(min(ahead), 2), round(max(ahead), 2)
+    scale, _ = fit()
+    low, ahead = 9, 9
+    for world in samples(clip):
+        b = bag(world)
+        low = min(low, *(point(b, (sx * 0.8 * scale, MOUTH_Y * scale, sz * 0.33 * scale))[1] for sx in (-1, 1) for sz in (-1, 1)))
+        ahead = min(ahead, -point(b, (0, MOUTH_Y * scale, 0))[2])
+    return low, ahead
 
 
-def lua_cf(cf):
-    r, p = cf
-    n = [*p, *r[0], *r[1], *r[2]]
-    return "CFrame.new(" + ", ".join(f"{round(v, 4) + 0:g}" for v in n) + ")"
+def check(clips):
+    """How far each palm is from the bag's side, in studs, on every body."""
+    print(f"{'body':8} {'bag':>5}  {'palm to bag side, furthest off (R, L)':38} {'palm slips':>10}  brim/reach low and high")
+    worst = 0
+    for name in BODIES:
+        use_body(name)
+        scale, _ = fit()
+        half, off, slip = rig.RIG["RightHand"][3][0] / 2, [0, 0], 0
+        for clip in (clips[0], clips[2], clips[3]):
+            for world in samples(clip):
+                b = inverse(bag(world))
+                for i, (side, s) in enumerate((("Right", 1), ("Left", -1))):
+                    palm = point(cf_mul(b, world[side + "Hand"]), (-s * half, 0, 0))
+                    off[i] = max(off[i], abs(abs(palm[0]) - GRIP_WIDTH * scale / 2))
+                    slip = max(slip, math.hypot(palm[1] - GRIP["height"] * scale, palm[2] - GRIP["depth"] * scale))
+        worst = max(worst, *off, slip)
+        tab = clips[1].keys[2].pose
+        world = fk(tab)
+        reach = math.dist(world["LeftHand"][1], point(bag(world), tuple(v * scale for v in TAB)))
+        pours = "  ".join("%.2f / %.2f" % mouth(c) for c in clips[2:])
+        print(f"{name:8} {scale:5.3f}  {off[0]:.4f}, {off[1]:.4f} {'':22} {slip:10.4f}  {pours}   hand to tab {reach:.2f}")
+    use_body("normal")
+    if worst > 0.01:
+        sys.exit("a palm leaves the bag")
+
+
+def poses_luau(tear):
+    world = fk(next(k for k in tear.keys if "Rip" in k.markers).pose)
+    r, p = cf_mul(inverse(world["LeftHand"]), bag(world))
+    # held by the tab, whatever the size of the hand that takes it
+    n = ", ".join(f"{round(v, 4) + 0:g}" for v in [*p, *r[0], *r[1], *r[2]])
+    row = lambda name, d: f"\t{name} = {{ " + ", ".join(f"{k} = {v:g}" for k, v in d.items()) + " },\n"
+    return ("--!strict\n-- GENERATED by assets/animation/feed_r15.py -- do not edit by hand.\n"
+            "-- The arm angles in the Feed_ clips, for Models/FeedGrip.luau, in degrees about the\n"
+            "-- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.\n"
+            "return {\n"
+            f"\tsplay = {{ upper = {SPLAY[0]}, fore = {SPLAY[1]} }}, -- arms seen from the front, the same in every pose\n"
+            + row("grip", GRIP) + f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tmouth = {MOUTH_Y}, -- height of the open end\n"
+            + row("hold", HOLD) + row("Pour", POUR) + row("PourHigh", POUR_HIGH)
+            + f"\t-- the bag relative to the left hand when the strip comes off, for a bag of scale {fit()[0]:.3f}\n"
+            + f"\tripScale = {fit()[0]:.4g},\n\tbagInLeftHand = CFrame.new({n}),\n}}\n")
 
 
 def draw_bag(plain):
     """Adds the bag to chase_r15's stick figure."""
     def draw(d, world, view, cx, cy, scale, offset_z=0.0):
         plain(d, world, view, cx, cy, scale, offset_z)
-        b = cf_mul(world["RightHand"], GRIP)
+        b, size = bag(world), fit()[0]
         r, u, _ = rig.camera(view)
-        pts = [point(b, (sx * BAG[0] / 2, y, sz * BAG[2] / 2)) for y in (0, BAG[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        pts = [point(b, (sx * size * BAG[0] / 2, y * size, sz * size * BAG[2] / 2)) for y in (0, BAG[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         s = [(cx + sum(q[i] * r[i] for i in range(3)) * scale, cy - sum(q[i] * u[i] for i in range(3)) * scale) for q in pts]
         for i in range(4):
             j = (i + 1) % 4
@@ -195,19 +262,16 @@ def draw_bag(plain):
 
 
 def main(argv):
-    find_grip(bag(2.62, -1.22, pitch=-6), bag(3.8, -1.86, pitch=104))
+    use_body("normal")
     clips = [clip_hold(), clip_tear(), clip_pour(), clip_pour_high()]
+    check(clips)
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write(rig.data_luau(clips).replace("chase_r15.py", "feed_r15.py")
                  .replace("The player chase clips", "The feed bag clips")
                  .replace("docs/CHASE.md, Animations", "docs/FEED.md"))
-    print("wrote", os.path.relpath(OUT, rig.ROOT))
-    print("IN_HAND =", lua_cf(GRIP))
-    for c in clips:                          # a wrist past about 90 degrees looks broken
-        bend = [rig.angles(*k.pose["RightHand"][:3]) for k in c.keys]
-        print(c.name, "right wrist", [round(math.degrees(math.acos(max(-1, min(1, (m[0][0] + m[1][1] + m[2][2] - 1) / 2))))) for m in bend])
-    for c in clips[2:]:                      # Config/Feed.luau's POURS
-        print(c.name, "mouth: lowest %s, ahead %s to %s" % mouth(c))
+    with open(OUT_POSES, "w", encoding="utf-8") as fh:
+        fh.write(poses_luau(clips[1]))
+    print("wrote", os.path.relpath(OUT, rig.ROOT), "and", os.path.relpath(OUT_POSES, rig.ROOT))
     if "--preview" in argv:
         rig.draw_figure = draw_bag(rig.draw_figure)
         font = rig.load_font()

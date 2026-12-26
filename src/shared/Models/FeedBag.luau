@@ -1,30 +1,27 @@
 --!strict
 -- A bag of feed in a player's hands, as a Tool, and the feed lying in a trough.
 --   FeedBag.tool(bag, open, scale?) -> Tool   (bag from Config/Feed BAGS)
---   FeedBag.fit(tool, character)       puts it where the Feed_ clips hold it
+--   FeedBag.fit(tool, character)       puts it between the palms in the Feed_ clips
 --   FeedBag.rip(tool, character)       the strip comes off in the left hand and drops
 --   FeedBag.pour(tool, on)             feed runs out of the mouth
 --   FeedBag.showPile(model, trough, mix)
 -- The shapes come from Models/Items/FeedBags.luau or the imported meshes: upright,
--- origin at the bottom, label at +Z, with the parts Bag, Top and Feed.
+-- origin at the bottom, label at +Z, with the parts Bag, Trim, Top and Feed.
 
 local Shared = script.Parent.Parent
 local Models = require(Shared.Models)
+local FeedGrip = require(script.Parent.FeedGrip)
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local Feed = require(Shared.Config.Feed)
+local FeedPoses = require(Shared.Config.FeedPoses)
 local Water = require(Shared.Config.Water)
 
 local FeedBag = {}
 
--- The bag's bottom relative to the right hand in the clips (IN_HAND, printed by
--- assets/animation/feed_r15.py). The label (+Z) faces away from the player there.
-local IN_HAND = CFrame.new(0.1315, 0.5897, 1.2631, 0.4669, -0.589, -0.6596, 0.1127, -0.7002, 0.705, -0.8771, -0.4035, -0.2605) * CFrame.Angles(0, math.pi, 0)
 -- Where Roblox's rigs attach a tool to the right hand.
 local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
--- The torn strip in the left hand, held by the tab at its +X end.
-local STRIP_IN_HAND = CFrame.new(-0.7, -0.3, 0)
-local MOUTH = Vector3.new(0, 2.1, 0.23) -- the lip on the label side
+local MOUTH = Vector3.new(0, 2.05, 0.23) -- the lip on the label side
 local PILE_HEIGHT = 0.8
 -- Studs the heap stays off each wall where they are thinner than the heap's corners
 -- or the ribs allow; otherwise it reaches into the walls.
@@ -38,6 +35,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	tool.RequiresHandle = true
 	tool.ManualActivationOnly = true
 	tool:SetAttribute("FV_FeedBag", bag.id)
+	tool:SetAttribute("BagScale", size)
 	local handle = Build.part({ Name = "Handle", Size = Vector3.new(0.3, 0.3, 0.3), CFrame = CFrame.new(), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
 	handle.Anchored = false
 	handle.Massless = true
@@ -94,12 +92,11 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	return tool
 end
 
-function FeedBag.fit(tool: Tool, character: Instance, scale: number?)
+function FeedBag.fit(tool: Tool, character: Instance)
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	local at = if grip and grip:IsA("Attachment") then grip.CFrame else HAND_GRIP
-	local bagInHand = IN_HAND.Rotation + IN_HAND.Position * (scale or 1)
-	tool.Grip = bagInHand:Inverse() * at
+	tool.Grip = FeedGrip.inHand(character):Inverse() * at
 end
 
 function FeedBag.rip(tool: Tool, character: Instance)
@@ -115,8 +112,11 @@ function FeedBag.rip(tool: Tool, character: Instance)
 	end
 	top.Name = "TornStrip"
 	top.Parent = character
+	-- The left hand has the tab at this moment of the clip, so the strip carries on from there.
+	local inHand = FeedPoses.bagInLeftHand * CFrame.Angles(0, math.pi, 0)
+	local size = (tool:GetAttribute("BagScale") :: number?) or 1
 	weld.Part0 = hand
-	weld.C0 = STRIP_IN_HAND
+	weld.C0 = (inHand.Rotation + inHand.Position * size / FeedPoses.ripScale) * weld.C0
 	task.delay(0.35, function()
 		if top.Parent then
 			weld:Destroy()
