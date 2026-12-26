@@ -127,6 +127,10 @@ end
 -- A species: its name and facts, then its cards: one for each of its colours, or
 -- in gold and diamond one for each of its bodies.
 local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, cards: { Card })
+	local infos = AnimalIndex.cards(group.variants, section)
+	if #infos == 0 then
+		return
+	end
 	local block = C.frame({
 		Name = "Species_" .. group.species,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -156,7 +160,7 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, s
 	layout.CellPadding = UDim2.fromOffset(12, 12)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	for i, info in AnimalIndex.cards(group.variants, section) do
+	for i, info in infos do
 		table.insert(cards, createCard(grid, info, section.finish, i, viewportGroup))
 	end
 end

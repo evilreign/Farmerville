@@ -5,6 +5,7 @@
 --   Finishes.roll(rng)            -> "Gold", "Diamond" or nil (FinishLook.roll for a wild animal)
 --   Finishes.get("Gold")          -> its entry below, or nil
 --   Finishes.clean(anything)      -> "Gold", "Diamond" or nil: for saved data and requests
+--   Finishes.allows("Rabbit", "Gold") -> false while that species is held back (HELD below)
 --   Finishes.times("Gold")        -> how many times the ordinary price; 1 for nil
 --
 -- An animal's finish is saved as AnimalRecord.finish and is the "Finish" attribute
@@ -31,6 +32,13 @@ Finishes.LIST = {
 	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
 } :: { Finish }
 
+-- Species that don't come in a finish for now, because their look isn't good enough yet.
+-- No wild one turns into it, admins can't spawn it, and the index leaves it out, so
+-- nobody has an entry they can't complete. One a player already owns keeps its finish.
+Finishes.HELD = {
+	Gold = { Rabbit = true, Armadillo = true, Crocodile = true, Jaguar = true, Sheep = true, Turkey = true, GiantTortoise = true, Ostrich = true },
+} :: { [string]: { [string]: boolean } }
+
 local byId: { [string]: Finish } = {}
 for _, finish in Finishes.LIST do
 	byId[finish.id] = finish
@@ -46,6 +54,11 @@ end
 
 function Finishes.clean(raw: any): string?
 	return if type(raw) == "string" and byId[raw] then raw else nil
+end
+
+function Finishes.allows(species: string, id: string): boolean
+	local held = Finishes.HELD[id]
+	return not (held and held[species])
 end
 
 function Finishes.times(id: string?): number

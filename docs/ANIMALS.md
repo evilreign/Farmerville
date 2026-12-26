@@ -547,6 +547,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   reflects another way and hundreds of them look like clustered marks. Import it like a diamond body. It goes before the skin.
 - An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
   animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: gold is on, diamond is off.
+  `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
 
 To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
 The top of the script lists the commands for gold and for the items.

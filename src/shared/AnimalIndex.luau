@@ -94,10 +94,14 @@ end
 
 -- Gold and diamond hide an animal's colour, so on those pages all the variants
 -- that look and are called the same share a card. On the others each has its own.
+-- A species held back from a finish (Finishes.HELD) has no card there.
 function AnimalIndex.cards(variants: { string }, section: Section): { Card }
 	local out: { Card } = {}
 	local byName: { [string]: Card } = {}
 	for _, variant in variants do
+		if section.finish and not Finishes.allows(AnimalInfo.speciesOf(variant), section.finish) then
+			continue
+		end
 		local name = if section.finish then AnimalInfo.label(variant, 1, section.finish) else variant
 		local card = byName[name]
 		if not card then
