@@ -3,7 +3,7 @@
 Run (Blender 5.x as a Python module):
     python assets/blender/worn_gear.py                      # texture, export, check, shapes, previews
     python assets/blender/worn_gear.py --no-export --previews boots
-Options: --no-export  --no-preview  --previews boots,lassos
+Options: --no-export  --no-preview  --previews boots,player,lassos
 
 Writes assets/Shops/FarmPack_Worn.glb (pack rules as in upgrade_shops.py: every mesh is
 called <Model>__<Part>, the models stand in one row along +X in alphabetical order) and
@@ -30,7 +30,7 @@ import sys
 
 import bpy  # noqa: I001
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,7 +38,7 @@ sys.path.insert(0, HERE)
 import lasso as L  # noqa: E402
 import market as K  # noqa: E402
 import upgrade_shops as U  # noqa: E402
-from market import M, Acc, box, cyl, prism, tube  # noqa: E402
+from market import M, Acc, cyl, prism, sphere, tube  # noqa: E402
 from small_assets import srgb, tex_material, tri_count  # noqa: E402
 
 U.OUT = os.path.join(K.ROOT, "Shops", "FarmPack_Worn.glb")
@@ -160,137 +160,243 @@ def coil(name, tier):
 # Boots
 # ---------------------------------------------------------------------------
 
-FOOT = 0.3   # height of the foot under the lower leg
-LEG = 1.2
+# A standing Roblox block leg: where its joints are, and where the thigh ends (it reaches
+# down past the knee). The game hides the foot and lower leg, so a boot can be slimmer.
+ANKLE, KNEE, THIGH = 0.252, 1.178, 0.97
+FOOT = 0.3        # height of the foot
+LEG = 1.193       # height of the lower leg
+LEG_FROM = 0.2025  # its bottom, a little inside the foot
 
-# shaft height (of the lower leg), shaft, foot, trim, sole
+# shaft, foot, trim, sole, collar
 BOOTS = {
-    2: (0.86, "green_paint", "green_paint", "yellow", "charcoal"),
-    3: (0.5, "leather", "leather", "yellow", "wood_dark"),
-    4: (0.88, "leather_dark", "leather", "cream", "wood_dark"),
-    5: (0.88, "navy", "navy", "silver", "charcoal"),
-    6: (0.88, "white", "white", "gold", "gold"),
+    2: ("green_paint", "green_paint", "yellow", "charcoal", "yellow"),
+    3: ("leather", "leather", "cream", "wood_dark", "leather_dark"),
+    4: ("leather_dark", "leather", "cream", "wood_dark", "leather"),
+    5: ("navy", "navy", "silver", "charcoal", "silver"),
+    6: ("white", "white", "gold", "gold", "gold"),
 }
 
+# The foot from heel to toe: y, half width, bottom, top. The front is at -Y.
+FOOT_ROWS = [
+    (0.45, 0.10, 0.31, 0.46), (0.42, 0.21, 0.25, 0.55), (0.32, 0.285, 0.215, 0.64), (0.10, 0.31, 0.2, 0.68),
+    (-0.10, 0.31, 0.175, 0.65), (-0.27, 0.32, 0.12, 0.53), (-0.45, 0.345, 0.085, 0.42), (-0.62, 0.325, 0.075, 0.345),
+    (-0.80, 0.24, 0.085, 0.275), (-0.96, 0.135, 0.105, 0.225), (-1.06, 0.05, 0.125, 0.185),
+]
+ROUND_TOE = [(-0.80, 0.29, 0.08, 0.3), (-0.93, 0.2, 0.095, 0.255), (-0.99, 0.09, 0.12, 0.2)]
 
-def rounded(half, corner, n=3):
-    """Outline of a leg seen from above: a square with round corners."""
+# The shaft from the ankle up: z, half width, half depth, middle y, how square it is
+# (1 round, 0 square: at the top it goes round a square thigh).
+SHAFT_ROWS = [
+    (0.28, 0.27, 0.30, 0.06, 1.0), (0.44, 0.295, 0.33, 0.06, 0.95), (0.58, 0.32, 0.355, 0.05, 0.9), (0.72, 0.375, 0.41, 0.035, 0.75),
+    (0.84, 0.475, 0.50, 0.015, 0.45), (0.95, 0.54, 0.575, 0.0, 0.27), (1.32, 0.555, 0.61, 0.0, 0.25),
+]
+
+
+def smooth(rows, y):
+    """Catmull-Rom through rows sorted by their first value."""
+    rows = sorted(rows)
+    y = min(max(y, rows[0][0]), rows[-1][0])
+    k = max(i for i in range(len(rows) - 1) if rows[i][0] <= y or i == 0)
+    p0, p1, p2, p3 = rows[max(k - 1, 0)], rows[k], rows[k + 1], rows[min(k + 2, len(rows) - 1)]
+    h = p2[0] - p1[0]
+    t = (y - p1[0]) / h
     out = []
-    for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
-        for k in range(n + 1):
-            q = math.radians(a0 + 90 * k / n)
-            out.append((sx * (half - corner) + math.cos(q) * corner, sy * (half - corner) + math.sin(q) * corner))
+    for c in range(1, len(p1)):
+        m1 = (p2[c] - p0[c]) / max(p2[0] - p0[0], 1e-6) * h
+        m2 = (p3[c] - p1[c]) / max(p3[0] - p1[0], 1e-6) * h
+        out.append((2 * t ** 3 - 3 * t * t + 1) * p1[c] + (t ** 3 - 2 * t * t + t) * m1 + (3 * t * t - 2 * t ** 3) * p2[c] + (t ** 3 - t * t) * m2)
     return out
 
 
-def loft(layers):
-    """Walls through outlines [(outline, z)], closed at both ends."""
+def power(v, e):
+    return math.copysign(abs(v) ** e, v)
+
+
+def skin(rings, close=True):
+    """Walls through rings of points, all with the same number of points."""
     import bmesh
     bm = bmesh.new()
-    rings = [[bm.verts.new((x, y, z if not callable(z) else z(x, y))) for x, y in o] for o, z in layers]
-    n = len(rings[0])
-    for a, b in zip(rings, rings[1:]):
+    vs = [[bm.verts.new(p) for p in ring] for ring in rings]
+    n = len(vs[0])
+    for a, b in zip(vs, vs[1:]):
         for k in range(n):
             bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(rings[-1])
+    if close:
+        bm.faces.new(list(reversed(vs[0])))
+        bm.faces.new(vs[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return bm
 
 
-def side_view(rows):
-    """Loft of cross-sections along the foot: [(y, half width, bottom, top)], back to front."""
-    import bmesh
-    bm = bmesh.new()
-    rings = []
-    for y, w, z0, z1 in rows:
-        c, h = (z0 + z1) / 2, (z1 - z0) / 2
-        ring = []
-        for k in range(16):
-            q = TURN * (k + 0.5) / 16
-            cx, cz = math.cos(q), math.sin(q)
-            # between a circle and a box, so it closes round a square foot
-            e = 0.42
-            ring.append(bm.verts.new((math.copysign(abs(cx) ** e, cx) * w, y, c + math.copysign(abs(cz) ** e, cz) * h)))
-        rings.append(ring)
-    for a, b in zip(rings, rings[1:]):
-        for k in range(16):
-            bm.faces.new((a[k], b[k], b[(k + 1) % 16], a[(k + 1) % 16]))
-    bm.faces.new(rings[0])
-    bm.faces.new(list(reversed(rings[-1])))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return bm
+def foot_rows(tier):
+    return FOOT_ROWS[:8] + ROUND_TOE if tier == 2 else FOOT_ROWS
+
+
+def upper(rows, y, q, grow=0.0):
+    """A point on the leather of the foot; q goes round it, 90 is on top."""
+    w, z0, z1 = smooth(rows, y)
+    s, c = math.sin(q), math.cos(q)
+    split = z0 + (z1 - z0) * 0.32  # widest low down, round above and flat below
+    z = split + s * (z1 - split + grow) if s > 0 else split + power(s, 0.4) * (split - z0)
+    return Vector((power(c, 0.85 if s > 0 else 0.5) * (w + grow), y, z))
+
+
+def ring_steps(rows, n):
+    lo, hi = min(r[0] for r in rows), max(r[0] for r in rows)
+    # closer together at the ends, where it curves most
+    return [(lo + hi) / 2 + math.cos(math.pi * i / (n - 1)) * (hi - lo) / 2 for i in range(n)]
 
 
 def foot(a, tier, side):
-    _, _, cell, trim, sole = BOOTS[tier]
-    cowboy = tier >= 4
-    toe = -0.98 if cowboy else -0.8
-    # the foot, high at the ankle and low at the toe
-    end = [(-0.66, 0.4, 0.0, 0.32), (-0.84, 0.27, 0.0, 0.25), (toe, 0.1, 0.03, 0.17)] if cowboy else [(-0.68, 0.47, 0.0, 0.36), (toe, 0.34, 0.02, 0.26)]
-    a.add(side_view([(0.59, 0.42, 0.02, 0.44), (0.54, 0.55, 0.0, 0.52), (0.1, 0.57, 0.0, 0.54), (-0.36, 0.57, 0.0, 0.5), (-0.53, 0.55, 0.0, 0.42)] + end), M(), cell, "cyl")
-    # welt all round, and a heel block
-    def welt(grow):
-        return side_view([(0.62 + grow, 0.44, -0.035, 0.075), (0.57, 0.585 + grow, -0.035, 0.08), (-0.5, 0.6 + grow, -0.035, 0.08)]
-                         + [(y - (0.04 if i == len(end) - 1 else 0), w + 0.045 + grow, -0.035, 0.08) for i, (y, w, _, _) in enumerate(end)])
-    a.add(welt(0.0), M(), sole, "cyl")
-    a.add(box(1.24, 0.5, 0.2 if cowboy else 0.13, 0.03), M(0, 0.4, 0.065 if cowboy else 0.03), sole)
-    if tier == 2:  # a rubber toe cap
-        a.add(side_view([(-0.52, 0.585, 0.02, 0.2), (-0.7, 0.49, 0.02, 0.2), (toe - 0.025, 0.36, 0.02, 0.17)]), M(), trim, "cyl")
-    if cowboy:  # stitched toe: two rows of cord over the vamp
+    _, cell, trim, sole, _ = BOOTS[tier]
+    rows = foot_rows(tier)
+    ys = ring_steps(rows, 20)
+    a.add(skin([[upper(rows, y, TURN * k / 18) for k in range(18)] for y in ys]), M(), cell, "cyl")
+
+    # The sole follows the arch from the heel down to the ball; its edge shows as a welt.
+    def slab(y, grow, z_lo, z_hi, wide):
+        w, z0, _ = smooth(rows, y)
+        out = []
+        for k in range(12):
+            q = TURN * (k + 0.5) / 12
+            out.append((power(math.cos(q), 0.35) * (w * wide + grow), y, z0 + (z_lo + z_hi) / 2 + power(math.sin(q), 0.35) * (z_hi - z_lo) / 2))
+        return out
+    lo, hi = min(r[0] for r in rows), max(r[0] for r in rows)
+    def sole_at(y, *rest):
+        ring = slab(y, *rest)
+        push = 0.035 * (1 if y < (lo + hi) / 2 else -1)
+        return [(x, py - (push if y in (ys[0], ys[-1]) else 0), z) for x, py, z in ring]
+    a.add(skin([sole_at(y, 0.035, -0.06, 0.012, 1.0) for y in ys]), M(), sole, "cyl")
+    # stitches along the welt
+    for sx in (-1, 1):
+        line = []
+        for i in range(14):
+            y = 0.0 + (lo + 0.03) * i / 13
+            w, z0, _ = smooth(rows, y)
+            line.append((sx * (w + 0.018), y, z0 + 0.016))
+        a.add(tube(line, 0.013, 5), M(), trim, "cyl")
+
+    # A stacked heel that slants forward under the boot.
+    heel = []
+    for z, hx, y0, y1 in ((0.235, 0.265, 0.42, 0.02), (0.16, 0.25, 0.39, 0.035), (0.0, 0.22, 0.32, 0.05)):
+        ring = []
+        for k in range(16):
+            q = TURN * (k + 0.5) / 16
+            e = 0.8 if math.sin(q) > 0 else 0.3  # round at the back, straight at the front
+            ring.append((power(math.cos(q), e) * hx, (y0 + y1) / 2 + power(math.sin(q), e) * (y0 - y1) / 2, z))
+        heel.append(ring)
+    a.add(skin(heel), M(), sole, "cyl")
+
+    def cord(points, r=0.015, where=None):
+        """Stitching over the foot: points are (y, degrees round it)."""
+        a.add(tube([upper(rows, y, math.radians(d), 0.006) for y, d in points], r, 5), M(), where or trim, "cyl")
+
+    if tier >= 4:
+        # The stitched toe of a western boot: a pointed arch and a flower inside it.
         for k in range(2):
-            y = -0.56 - 0.13 * k
-            w, top = (0.44, 0.385) if k == 0 else (0.37, 0.325)
-            a.add(tube([(-w, y + 0.12, top - 0.2), (-w * 0.6, y, top - 0.035), (0, y - 0.07, top - 0.01), (w * 0.6, y, top - 0.035), (w, y + 0.12, top - 0.2)], 0.022, 5), M(), trim, "cyl")
-    if tier == 5:  # spurs
+            d = 0.075 * k
+            arch = [(-0.42 - d * 0.4 - 0.33 * math.sin(math.pi / 2 * (1 - abs(t))) ** 1.0 * (1 - d * 2), 90 - 62 * t) for t in [i / 8 - 1 for i in range(17)]]
+            cord(arch)
+        for turn in (-1, 1):
+            cord([(-0.50 - 0.13 * math.sin(math.pi * i / 8), 90 + turn * 17 * math.sin(TURN * i / 16) * (1.4 - i / 8)) for i in range(9)], 0.013)
+    if tier != 2:
+        # the seam where the vamp meets the shaft: a tongue shape over the instep
+        cord([(-0.05 - 0.27 * math.cos(math.radians(t * 80)) ** 2, 90 - 80 * t) for t in [i / 8 - 1 for i in range(17)]], 0.017)
+        # and the counter round the heel
+        for sx in (0, 1):
+            cord([(0.1 + 0.27 * math.sin(math.pi / 2 * i / 8), (30 + 40 * i / 8) if sx == 0 else 150 - 40 * i / 8) for i in range(9)], 0.015)
+    if tier == 2:  # rubber toe cap and a ridge over the instep
+        cap = [r for r in rows]
+        a.add(skin([[upper(cap, y, TURN * k / 18, 0.014) for k in range(18)] for y in (-0.70, -0.76, -0.84, -0.91, -0.96, -0.985)]), M(), trim, "cyl")
+        cord([(-0.2 - 0.1 * math.cos(math.radians(t * 85)), 90 - 85 * t) for t in [i / 8 - 1 for i in range(17)]], 0.03)
+    if tier == 5:  # spurs, with their straps and wheels
+        band = [(sx * abs(math.cos(q)) * 0.36, 0.12 + math.sin(q) * 0.38, 0.43) for sx, q in
+                [(-1, math.radians(v)) for v in (-35, -10, 20, 50, 75)] + [(1, math.radians(v)) for v in (75, 50, 20, -10, -35)]]
+        a.add(tube(band, (0.045, 0.022), 6, hint=Vector((0, 0, 1))), M(), "silver", "cyl")
+        cord([(-0.16 - 0.06 * math.cos(math.radians(t * 80)), 90 - 78 * t) for t in [i / 8 - 1 for i in range(17)]], 0.034, "leather_dark")
         for sx in (-1, 1):
-            a.add(tube([(sx * 0.6, -0.12, 0.36), (sx * 0.62, 0.3, 0.33), (sx * 0.42, 0.63, 0.33), (0, 0.68, 0.33)], 0.045, 6), M(), "silver", "cyl")
-        a.add(tube([(0, 0.66, 0.33), (0, 0.84, 0.36)], 0.05, 6), M(), "silver", "cyl")
-        U.star(a, M(0, 0.92, 0.37, rz=90), 0.17, "silver")
-        for sx in (-1, 1):
-            a.add(cyl(0.08, 0.08, 0.05, 10, 0.01), M(sx * 0.6, -0.12, 0.36, ry=90 * sx), "gold", "cyl")
+            a.add(cyl(0.065, 0.055, 0.035, 12, 0.01), M(sx * 0.325, -0.11, 0.42, ry=90 * sx), "gold", "cyl")
+        a.add(tube([(0, 0.48, 0.43), (0, 0.6, 0.44), (0, 0.7, 0.39)], 0.034, 6), M(), "silver", "cyl")
+        U.star(a, M(0, 0.73, 0.375, rz=90), 0.15, "gold")
+
+
+def rim(q):
+    """Height of the top: deep scallops at the front and back, high at the sides."""
+    return 1.0 + 0.3 * abs(math.cos(q)) ** 1.4
+
+
+def wall(q, z, grow=0.0):
+    """A point on the shaft; q goes round it, -90 is the front."""
+    hx, hy, cy, e = smooth(SHAFT_ROWS, z)
+    return Vector((power(math.cos(q), e) * (hx + grow), cy + power(math.sin(q), e) * (hy + grow), z))
 
 
 def shaft(a, tier, side):
-    height, cell, _, trim, sole = BOOTS[tier]
-    cowboy = tier >= 4
-    z0, top = FOOT - 0.02, FOOT + LEG * height
-    oval = lambda g: rounded(0.565 + g, 0.15 + g)  # noqa: E731
-    if cowboy:  # the top dips in the middle of the front and back... and rises at the sides
-        def rim(up):
-            return lambda x, y: top + up + 0.13 * (abs(x) / 0.6) ** 2 - 0.13 * max(0.0, 1 - abs(x) / 0.3) * (abs(y) / 0.6)
-    else:
-        def rim(up):
-            return lambda x, y: top + up
-    a.add(loft([(oval(-0.02), z0), (oval(-0.01), z0 + 0.18), (oval(0.0), z0 + (top - z0) * 0.5), (oval(0.05), rim(-0.05)), (oval(0.05), rim(0.0))]), M(), cell, "cyl")
-    # trim round the rim
-    edge = [(x, y, rim(0.0)(x, y)) for x, y in oval(0.045)]
-    a.add(tube(edge + edge[:1], 0.055, 6, hint=Vector((0, 0, 1)), caps=False), M(), trim, "cyl")
-    if tier == 2:  # a band at the ankle
-        ring = [(x, y, z0 + 0.24) for x, y in oval(0.01)]
-        a.add(tube(ring + ring[:1], 0.045, 6, hint=Vector((0, 0, 1)), caps=False), M(), trim, "cyl")
-    if tier == 3:  # laces, and a padded tongue behind them
-        a.add(box(0.44, 0.08, top - z0 - 0.02, 0.03), M(0, -0.575, (z0 + top) / 2 + 0.05), "leather_dark")
-        for k in range(4):
-            z = z0 + 0.12 + k * 0.14
-            for sx in (-1, 1):
-                a.add(tube([(-0.2 * sx, -0.625, z), (0.2 * sx, -0.625, z + 0.12)], 0.028, 5), M(), trim, "cyl")
-                a.add(cyl(0.045, 0.045, 0.04, 8, 0.01), M(0.2 * sx, -0.6, z, rx=90), "iron", "cyl")
-    if cowboy:
-        for sx in (-1, 1):
-            # pull straps
-            a.add(box(0.05, 0.26, 0.36, 0.02), M(sx * 0.645, 0, top - 0.02), trim)
-            # scrolls of stitching either side of the star, on the front and the sides
-            curl = [(sx * (0.2 + 0.16 * math.sin(q)), -0.6 + 0.02 * abs(math.sin(q)), z0 + 0.24 + 0.42 * q / math.pi) for q in [math.pi * i / 10 for i in range(11)]]
-            a.add(tube(curl, 0.024, 5), M(), trim, "cyl")
-            line = [(sx * (0.585 + 0.012 * i / 6), 0.25 * math.cos(math.pi * i / 6), z0 + 0.2 + 0.09 * i) for i in range(7)]
-            a.add(tube(line, 0.024, 5), M(), trim, "cyl")
-        U.star(a, M(0, -0.62, z0 + 0.52), 0.2, trim)
-    if tier == 6:  # a wing on the outside of the ankle
+    cell, _, trim, sole, collar = BOOTS[tier]
+    n = 28
+    qs = [TURN * k / n for k in range(n)]
+    base = SHAFT_ROWS[0][0]
+    # outside, over the rim, and a little way down the inside
+    rings = [[wall(q, base + (rim(q) - base) * t) for q in qs] for t in [i / 11 for i in range(12)]]
+    a.add(skin(rings, close=False), M(), cell, "cyl")
+    inside = [[wall(q, rim(q), 0.0) for q in qs], [wall(q, rim(q) + 0.012, -0.03) for q in qs], [wall(q, rim(q) - 0.02, -0.055) for q in qs],
+              [wall(q, 0.9, -0.04) for q in qs]]
+    a.add(skin(inside), M(), "leather_dark" if cell != "leather_dark" else "wood_dark", "cyl")
+    # A round knee inside the thigh, so nothing opens up when the leg bends.
+    a.add(cyl(0.36, 0.36, 0.7, 16, 0.04), M(-0.35, 0, KNEE, ry=90), cell, "cyl")
+
+    def cord(points, r=0.015, where=None):
+        a.add(tube([wall(math.radians(d), z, 0.006) for d, z in points], r, 5), M(), where or trim, "cyl")
+
+    # collar: a band of another leather along the scalloped top
+    deep = 0.13
+    a.add(skin([[wall(q, rim(q) - deep - 0.04 * abs(math.cos(3 * q)), 0.002) for q in qs]] + [[wall(q, rim(q) - deep * (1 - t), 0.016) for q in qs] for t in (0.15, 0.6, 1.0)]
+               + [[wall(q, rim(q) + 0.02, -0.02) for q in qs]], close=False), M(), collar, "cyl")
+    edge = [wall(q, rim(q), 0.012) for q in qs]
+    a.add(tube(edge + edge[:1], 0.026, 6, hint=Vector((0, 0, 1)), caps=False), M(), trim, "cyl")
+    # the piped side seams, and a pull strap over the top (outside only: the legs touch inside)
+    for sx, q in ((1, 0.0), (-1, math.pi)):
+        top = rim(q)
+        a.add(tube([wall(q, z, 0.004) for z in [0.45 + (top - 0.22 - 0.45) * i / 8 for i in range(9)]], 0.02, 5), M(), trim, "cyl")
+        if sx != side:
+            continue
+        path = [wall(q, z, 0.03) for z in (top - 0.24, top - 0.12, top)]
+        path += [Vector((sx * 0.565, 0, top + 0.085)), Vector((sx * 0.52, 0, top + 0.06)), Vector((sx * 0.51, 0, top - 0.06))]
+        a.add(tube(path, (0.075, 0.017), 6, hint=Vector((0, 1, 0))), M(), trim, "cyl")
+
+    if tier >= 4:
+        # Rows of flame stitching on the front and the back.
+        for face in (-90, 90):
+            for k in range(3):
+                w, low, high = 33 - 10 * k, 0.5 + 0.055 * k, 0.86 - 0.06 * k
+                flame = []
+                for i in range(21):
+                    t = i / 10 - 1
+                    s = abs(t)
+                    z = low + (high - low) * (1 - (1 - s) ** 1.0) if s < 1 else high
+                    flame.append((face + math.copysign(1, t) * w * math.sin(math.pi / 2 * s) * (0.75 + 0.25 * math.cos(3 * math.pi * s)), z))
+                cord(flame, 0.0135)
+    if tier == 3:  # laced up the front over a tongue
         for k in range(5):
-            size, up = 0.86 - 0.13 * k, 48 - 19 * k
-            pts = [(0, -0.085), (size * 0.6, -0.12), (size, 0.03), (size * 0.55, 0.12), (0, 0.085)]
-            a.add(prism(pts, 0.07, 0.02), M(side * (0.64 + 0.012 * (k % 2)), -0.12, z0 + 0.42 - 0.075 * k, rz=90 + side * -16, ry=-up), ["gold", "yellow"][k % 2], "xz", back_ny=2)
+            z = 0.52 + 0.075 * k
+            for sx in (-1, 1):
+                cord([(-90 - 17 * sx, z), (-90, z + 0.035), (-90 + 17 * sx, z + 0.07)], 0.017)
+                p = wall(math.radians(-90 + 18 * sx), z, 0.012)
+                a.add(sphere(0.026, 8, 5), M(*p), "gold", "cyl")
+        for sx in (-1, 1):
+            cord([(-90 + 23 * sx, z) for z in [0.46 + 0.42 * i / 6 for i in range(7)]], 0.014)
+    if tier == 2:  # a moulded ridge
+        ring = [wall(q, 0.6, 0.004) for q in qs]
+        a.add(tube(ring + ring[:1], 0.026, 6, hint=Vector((0, 0, 1)), caps=False), M(), trim, "cyl")
+    if tier >= 5:  # a star on the outside
+        p = wall(0 if side > 0 else math.pi, 0.84, 0.03)
+        if tier == 5:
+            U.star(a, M(p.x, 0, 0.84, rz=90, ry=0), 0.15, "gold")
+    if tier == 6:  # wings on the outside of the ankle
+        for k in range(5):
+            size, up = 0.78 - 0.12 * k, 52 - 19 * k
+            pts = [(0, -0.075), (size * 0.6, -0.11), (size, 0.03), (size * 0.55, 0.11), (0, 0.075)]
+            a.add(prism(pts, 0.05, 0.015), M(side * (0.37 + 0.012 * (k % 2)), 0.02, 0.62 - 0.06 * k, rz=90 - side * 20, ry=-up), ["gold", "yellow"][k % 2], "xz", back_ny=2)
 
 
 def boots(name, tier):
@@ -301,7 +407,7 @@ def boots(name, tier):
             a = Acc()
             make(a, tier, -side)
             ob = a.build("%s__%s%s" % (name, part, letter), U.atlas_mat())
-            ob.location.x = -side * 0.8
+            ob.location.x = -side * 0.46
             out.append(ob)
     return out
 
@@ -360,7 +466,8 @@ def write_shapes(shapes):
     out = ["--!strict", "-- Written by assets/blender/worn_gear.py. Don't edit by hand.",
            "-- Every boot mesh in FarmPack_Worn: { middle x, y, z, size x, y, z } in studs. The sole",
            "-- is at Y = 0 and the toe points to +Z. They fit a foot of FOOT with a lower leg of LEG on it.",
-           "return {", "\tFOOT = Vector3.new(1, %g, 1)," % FOOT, "\tLEG = Vector3.new(1, %g, 1)," % LEG, "\tBOOTS = {"]
+           "return {", "\tFOOT = Vector3.new(1, %g, 1)," % FOOT, "\tLEG = Vector3.new(1, %g, 1)," % LEG,
+           "\tLEG_FROM = %g, -- the bottom of the lower leg" % LEG_FROM, "\tBOOTS = {"]
     for name in sorted(shapes):
         if name.startswith("Gear_"):
             out.append("\t\t[%s] = {" % name.rsplit("_", 1)[1])
@@ -392,22 +499,62 @@ def check():
 # Previews (from the exported file, so they show what Studio gets)
 # ---------------------------------------------------------------------------
 
-def dummy(x, skin=(236, 190, 150), jeans=(70, 96, 150), y=0.0):
-    """The legs of a Roblox block avatar, to see the boots on."""
-    for sx in (-0.5, 0.5):
-        for size, z, c in (((1, 1, FOOT), FOOT / 2, skin), ((1, 1, LEG), FOOT + LEG / 2, jeans), ((1, 1, 0.9), FOOT + LEG + 0.45, jeans)):
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x + sx * 1.02, y, z))
-            o = bpy.context.active_object
-            o.scale = size
-            m = bpy.data.materials.new("dummy")
+HIP = 1.998
+PAINT = {"skin": (236, 190, 150), "jeans": (62, 88, 146), "shirt": (196, 62, 52), "hair": (92, 58, 36), "hat": (150, 104, 62), "dark": (30, 26, 26)}
+# Degrees forward: thighs, bend of the knees, tilt of the ankles (left, right), and how far
+# the arms swing.
+POSES = {"stand": ((0, 0), (0, 0), (0, 0), 0), "walk": ((34, -20), (8, 38), (-6, -10), 32)}
+
+
+def player(at, pose, boots, put, whole=True):
+    """A Roblox block avatar in `boots` ({part: object}), its own feet and shins hidden."""
+    mats = {}
+
+    def block(size, T, paint, bevel=0.03):
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Diagonal((*size, 1)))
+        mod = o.modifiers.new("Bevel", "BEVEL")
+        mod.width, mod.segments = bevel, 3
+        if paint not in mats:
+            m = mats[paint] = bpy.data.materials.new(paint)
             m.use_nodes = True
-            m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = srgb(c)
-            o.data.materials.append(m)
+            m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = srgb(PAINT[paint])
+            m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
+        o.data.materials.append(mats[paint])
+        put(o, at @ T)
+
+    thighs, knees, ankles, swing = POSES[pose]
+    legs = []
+    for k, (x, letter) in enumerate(((0.5, "L"), (-0.5, "R"))):  # from the front the left leg is at +X
+        thigh = M(x, 0, HIP, rx=-thighs[k]) @ M(0, 0, -HIP)
+        shin = thigh @ M(0, 0, KNEE, rx=knees[k]) @ M(0, 0, -KNEE)
+        legs.append((thigh, shin, shin @ M(0, 0, ANKLE, rx=-ankles[k]) @ M(0, 0, -ANKLE), letter))
+    # stand on the lowest sole
+    low = min((foot @ v.co).z for _, _, foot, letter in legs for v in boots["Foot" + letter].data.vertices)
+    at = at @ M(0, 0, -low)
+    for thigh, shin, foot, letter in legs:
+        block((0.99, 0.99, 1.217), thigh @ M(0, 0, THIGH + 0.608), "jeans")
+        put(boots["Shaft" + letter], at @ shin)
+        put(boots["Foot" + letter], at @ foot)
+    if not whole:
+        return
+    block((2, 1, 0.4), M(0, 0, 2.2), "jeans")
+    block((2, 1, 1.6), M(0, 0, 3.2), "shirt")
+    for x, sign in ((1.5, -1), (-1.5, 1)):
+        arm = M(x, 0, 3.75, rx=-swing * sign)
+        block((0.98, 0.98, 1.55), arm @ M(0, 0, -0.55), "shirt")
+        block((0.96, 0.96, 0.5), arm @ M(0, 0, -1.5), "skin")
+    block((1.2, 1.2, 1.2), M(0, 0, 4.6), "skin", 0.3)
+    for x in (-0.2, 0.2):
+        block((0.1, 0.04, 0.22), M(x, -0.6, 4.7), "dark", 0.015)
+    block((2.1, 2.3, 0.1), M(0, 0, 5.12), "hat", 0.05)
+    block((1.15, 1.2, 0.6), M(0, 0, 5.4), "hat", 0.2)
 
 
 def preview(kind):
     U.fresh()
-    K.setup_preview_scene({"boots": (1700, 950), "lassos": (1700, 900)}[kind], 32)
+    K.setup_preview_scene({"boots": (1800, 1000), "player": (1800, 1000), "lassos": (1700, 900)}[kind], 32)
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=U.OUT)
     parts = {}
@@ -420,20 +567,18 @@ def preview(kind):
         o.matrix_world = T
         shown.add(o)
 
-    if kind == "boots":
-        for row, yaw in ((0, 25), (1, 205)):
+    def pair(t):
+        return {part: copy(o) for part, o in parts["Gear_Worn_%d" % t].items()}
+
+    if kind == "boots":  # the legs up close, from the front and from behind
+        for row, yaw in ((0, 48), (1, 220)):
             for t in BOOTS:
-                x, y = (t - 4) * 3.3, row * 4.2
-                for part, o in parts["Gear_Worn_%d" % t].items():
-                    sx = 0.51 if part.endswith("L") else -0.51  # from the front the left leg is at +X
-                    put(o if row == 0 else copy(o), M(x, y, 0, rz=yaw) @ M(sx))
-                n0 = set(bpy.data.objects)
-                dummy(0)
-                bpy.context.view_layer.update()
-                for o in set(bpy.data.objects) - n0:
-                    o.matrix_world = M(x, y, 0, rz=yaw) @ o.matrix_world
-                    shown.add(o)
-        cam = ((0, -17, 7.5), (0, 1.3, 0.9), 38)
+                player(M((t - 4) * 3.0 + row * 1.5 - 0.6, row * 3.6, 0, rz=yaw), "stand", pair(t), put, whole=False)
+        cam = ((0, -17, 9), (0, 1.4, 0.7), 43)
+    elif kind == "player":  # whole players in the cowboy boots, standing and walking
+        for k, (t, pose, yaw) in enumerate(((4, "stand", 25), (4, "walk", 62), (5, "stand", 20), (5, "walk", 55), (6, "walk", 48))):
+            player(M((k - 2) * 3.9, 0, 0, rz=yaw), pose, pair(t), put)
+        cam = ((0, -21, 4.0), (0, 0, 2.6), 36)
     else:
         for t in range(1, 7):
             x = (t - 3.5) * 2.7
@@ -460,7 +605,7 @@ def copy(o):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--previews", default="boots,lassos")
+    ap.add_argument("--previews", default="boots,player,lassos")
     ap.add_argument("--no-export", action="store_true")
     ap.add_argument("--no-preview", action="store_true")
     o = ap.parse_args()
