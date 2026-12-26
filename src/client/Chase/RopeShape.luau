@@ -13,8 +13,13 @@
 --     lifting the rope right next to it bent it double, Studio thread 26 Dec);
 --   * points ahead of opts.front, the loop's place along the body: nothing in
 --     front of the shoulders is "the back".
--- The head is a ball the rope stays out of. After each push the rope is
--- smoothed, opts.smooth times, and pushed again.
+-- The head is a ball the rope stays out of, always round the same side of it:
+-- opts.side, kept from frame to frame by the caller. Pushing each point
+-- straight out from the centre flipped the rope from one side to the other
+-- when it ran through the middle (a 3.9 stud jump in one frame, Studio thread
+-- 26 Dec). The side follows the rope only while the rope's line is clear of
+-- the head, where changing it moves nothing; otherwise the rope wraps round.
+-- After each push the rope is smoothed, opts.smooth times, and pushed again.
 local RopeShape = {}
 
 export type Opts = {
@@ -27,7 +32,9 @@ export type Opts = {
 	head: Vector3?,
 	headR: number,
 	smooth: number,
+	side: Vector3?, -- in: last frame's side of the head; out: this frame's
 }
+
 
 local function clamp01(x: number): number
 	return if x < 0 then 0 elseif x > 1 then 1 else x
@@ -53,20 +60,57 @@ local function overBody(x: Vector3, o: Opts, w: number): Vector3
 	return lifted
 end
 
-local function offHead(x: Vector3, o: Opts): Vector3
-	local hc = o.head
-	if not hc then
+local function offHead(x: Vector3, o: Opts, t: Vector3): Vector3
+	local hc, side = o.head, o.side
+	if not hc or not side then
 		return x
 	end
+	local r = o.headR
 	local d = x - hc
-	local m = d.Magnitude
-	if m >= o.headR or m < 1e-4 then
+	if d.Magnitude >= r then
 		return x
 	end
-	return hc + d * (o.headR / m)
+	-- Out across the rope's line, leaning to its side (never through the
+	-- middle), only as far as the edge: a point just inside barely moves.
+	local across = d - t * d:Dot(t)
+	local dir = across + side * (2 * r)
+	dir = if dir.Magnitude > 1e-5 then dir.Unit else side
+	local k = d:Dot(dir)
+	local s = -k + math.sqrt(math.max(k * k - (d:Dot(d) - r * r), 0))
+	return x + dir * s
 end
 
-local function push(points: { Vector3 }, o: Opts)
+-- Which side of the head the rope goes round this frame.
+local function pickSide(points: { Vector3 }, o: Opts, t: Vector3)
+	local hc = o.head
+	if not hc then
+		o.side = nil
+		return
+	end
+	local a, b = points[1], points[#points]
+	local ab = b - a
+	local u = math.clamp((hc - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	local off = a + ab * u - hc -- from the head to the rope's line
+	off -= t * off:Dot(t)
+	local side = o.side
+	if side then
+		side -= t * side:Dot(t)
+		if side.Magnitude < 1e-3 then
+			side = nil
+		end
+	end
+	if not side then
+		-- First frame: the side the rope is already on, or under the chin.
+		local down = Vector3.new(0, -1, 0)
+		down -= t * down:Dot(t)
+		side = if off.Magnitude > 1e-3 then off elseif down.Magnitude > 1e-3 then down else t:Cross(Vector3.new(1, 0, 0))
+	elseif off.Magnitude > o.headR then
+		side = off
+	end
+	o.side = (side :: Vector3).Unit
+end
+
+local function push(points: { Vector3 }, o: Opts, t: Vector3)
 	local n = #points
 	for i = 2, n - 1 do
 		local fromNoose = n - i
@@ -75,7 +119,7 @@ local function push(points: { Vector3 }, o: Opts)
 		if w > 0 then
 			x = overBody(x, o, w)
 		end
-		points[i] = offHead(x, o)
+		points[i] = offHead(x, o, t)
 	end
 end
 
@@ -86,7 +130,10 @@ function RopeShape.constrain(points: { Vector3 }, o: Opts)
 	if n < 3 then
 		return
 	end
-	push(points, o)
+	local ab = points[n] - points[1]
+	local t = if ab.Magnitude > 1e-5 then ab.Unit else Vector3.new(0, 0, -1)
+	pickSide(points, o, t)
+	push(points, o, t)
 	for _ = 1, o.smooth do
 		for i = 1, n do
 			scratch[i] = points[i]
@@ -94,7 +141,7 @@ function RopeShape.constrain(points: { Vector3 }, o: Opts)
 		for i = 2, n - 1 do
 			points[i] = scratch[i]:Lerp((scratch[i - 1] + scratch[i + 1]) * 0.5, 0.5)
 		end
-		push(points, o)
+		push(points, o, t)
 	end
 end
 
