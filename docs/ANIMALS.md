@@ -114,7 +114,7 @@ plus any `Scene` or `Armature` models in Workspace.
 
 ### The rooster race's chickens
 
-The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
+The 17 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
 (docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.

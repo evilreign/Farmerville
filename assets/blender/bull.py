@@ -1,10 +1,10 @@
-"""The mechanical bull: its nine looks, the yard's arch, the control box and the rider's hat, as two packs to import.
+"""The mechanical bull: its eighteen looks, the yard's arch, the control box and the rider's hat, as three packs to import.
 
-    python assets/blender/bull.py                  # assets/World1/W1Pack_Bull.glb, W1Pack_BullWest.glb + textures + preview
+    python assets/blender/bull.py                  # assets/World1/W1Pack_Bull.glb, W1Pack_BullWest.glb, W1Pack_BullMore.glb + textures + preview
     python assets/blender/bull.py --draft          # quick low-quality run into /tmp/w1draft
-Options: --pack Bull or --pack BullWest (just that one), --no-preview, --only-preview
+Options: --pack Bull, BullWest or BullMore (just that one), --no-preview, --only-preview
 
-BullWest holds the three plain western bulls. ORDER below is which look belongs to which tier; the game has the same
+BullWest holds the three plain western bulls, BullMore the second bull of each zone. ORDER below is which look belongs to which tier; the game has the same
 list in src/shared/Training/BullModels.luau.
 
 Pack rules are those of world1_packs.py (meshes named <Model>__<Part>, models in a row along +X in alphabetical order,
@@ -72,9 +72,24 @@ B.PAINTS.update({
     "cow_black": sol((40, 36, 38), (70, 64, 66), 0.6), "leather": sol((150, 92, 48), (194, 132, 78), 0.6),
     "flag_red": sol((196, 44, 44), (228, 72, 64), 0.4), "flag_blue": sol((44, 76, 140), (74, 112, 184), 0.4),
     "serape": pl((176, 62, 48), (206, 88, 64), (244, 222, 178), 0.4, "h"), "quilt": pl((46, 78, 140), (70, 106, 174), (246, 240, 226), 0.5, "h"),
+    "trac_green": sol((48, 118, 58), (84, 162, 78), 0.6), "trac_yellow": sol((230, 172, 40), (255, 214, 84), 0.6),
+    "bison": sol((116, 76, 50), (156, 108, 72), 1.0), "bison_d": sol((80, 54, 40), (124, 86, 60), 1.2),
+    "fair_pink": sol((226, 92, 138), (252, 142, 176), 0.5), "fair_purple": sol((92, 48, 140), (138, 84, 190), 0.6),
+    "fair_stripe": pl((50, 84, 158), (74, 112, 190), (250, 236, 206), 0.5, "h"),
+    "cact": sol((62, 122, 70), (106, 164, 92), 0.9), "cact_l": sol((112, 168, 92), (156, 204, 120), 0.8), "cact_d": sol((42, 92, 60), (72, 126, 78), 0.8),
+    "adobe": sol((182, 104, 70), (218, 144, 100), 0.8), "r_sandy": sol((222, 182, 122), (244, 212, 156), 0.8),
+    "ice": sol((130, 196, 232), (206, 238, 252), 0.6), "ice_deep": sol((66, 134, 198), (122, 186, 230), 0.6), "snow": sol((226, 238, 250), (255, 255, 255), 0.5),
+    "nordic": pl((44, 92, 158), (62, 114, 182), (236, 246, 255), 0.45, "h"),
+    "bone_w": sol((222, 210, 184), (252, 246, 228), 0.7), "bone_d": sol((168, 150, 120), (206, 190, 158), 0.7), "ghost": sol((180, 90, 255), (214, 150, 255), 0.4),
+    "spook": sol((92, 50, 130), (134, 82, 176), 0.6), "grave": sol((70, 64, 80), (102, 96, 114), 0.9), "grave_l": sol((126, 122, 138), (172, 168, 184), 0.9),
+    "drag": sol((38, 132, 84), (82, 184, 116), 0.6), "drag_d": sol((22, 88, 66), (48, 128, 86), 0.6), "drag_l": sol((150, 196, 96), (204, 232, 142), 0.6),
+    "drag_glow": sol((150, 255, 90), (200, 255, 140), 0.4), "castle_st": sol((128, 122, 140), (178, 172, 186), 0.9), "castle_dk": sol((86, 80, 98), (124, 118, 138), 0.9),
+    "ruby_g": sol((190, 30, 60), (250, 90, 110), 0.5),
+    "cos": sol((34, 24, 84), (62, 42, 124), 0.7), "cos_l": sol((84, 60, 160), (126, 94, 206), 0.7), "cos_pink": sol((196, 70, 170), (246, 126, 208), 0.7),
+    "cos_blue": sol((48, 106, 206), (98, 170, 246), 0.7), "starlight": sol((255, 214, 110), (255, 240, 180), 0.4), "moon_g": sol((186, 184, 204), (226, 224, 238), 0.7),
     "panel": pl((60, 128, 126), (86, 158, 152), (40, 92, 94), 0.8),
 })
-for _k in ("eye", "neon_pink", "neon_teal", "lava", "bolt"):
+for _k in ("eye", "neon_pink", "neon_teal", "lava", "bolt", "ghost", "drag_glow", "starlight"):
     B.FINISH[_k] = dict(ao_amt=0.0, edge_amt=0.0)
 
 
@@ -642,6 +657,545 @@ def titan(s):
 
 
 # ---------------------------------------------------------------------------
+# The second bull of each zone (W1Pack_BullMore)
+# ---------------------------------------------------------------------------
+def tuft(k, at, d, L, r, key, n=5, spread=0.5, seed=0):
+    """A few blades, straws or locks of hair fanning out of one spot."""
+    d = Vector(d).normalized()
+    a = d.orthogonal().normalized()
+    b = d.cross(a)
+    for i in range(n):
+        t = TAU * i / n + seed
+        q = (d + (a * math.cos(t) + b * math.sin(t)) * spread * (0.6 + 0.4 * (i % 2))).normalized()
+        M = Matrix.Translation(at) @ q.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        k.lathe([(r, 0), (r * 0.8, L * 0.5), (0, L * (0.8 + 0.2 * ((i * 3) % 4) / 3))], 5, key, M=M)
+
+
+def shard(k, at, d, h, r, key, sides=6):
+    M = Matrix.Translation(at) @ Vector(d).normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+    k.lathe([(r * 0.8, 0), (r * 1.1, h * 0.28), (r * 0.7, h * 0.72), (0, h)], sides, key, M=M, rot=0.3)
+
+
+def flower(k, at, d, r, petal, heart, n=5):
+    M = Matrix.Translation(at) @ Vector(d).normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+    for i in range(n):
+        k.lathe([(0, -0.3 * r), (0.42 * r, -0.12 * r), (0.46 * r, 0.05 * r), (0, 0.22 * r)], 6, petal, M=M @ Matrix.Rotation(TAU * i / n, 4, "Z") @ Matrix.Translation((r * 0.6, 0, 0.06 * r)))
+    k.lathe([(0.34 * r, 0), (0.3 * r, 0.25 * r), (0, 0.38 * r)], 8, heart, M=M)
+
+
+def star5(r, q=0.45):
+    return [(math.sin(TAU * i / 10) * (r if i % 2 == 0 else r * q), math.cos(TAU * i / 10) * (r if i % 2 == 0 else r * q)) for i in range(10)]
+
+
+def flat_star(k, at, r, t, key, a=0.0, q=0.45):
+    """A star lying on the ground."""
+    M = Matrix.Translation(at) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+    k.prism(star5(r, q), 0, t, key, axis="Y", bevel=0.01, M=M)
+
+
+def globe(k, at, r, keys, M=None, n=14, rows=8):
+    M = Matrix.Translation(at) @ (M or Matrix.Identity(4))
+    prof = [(math.sin(math.pi * i / rows) * r, -math.cos(math.pi * i / rows) * r) for i in range(rows + 1)]
+    prof[0], prof[-1] = (0, -r), (0, r)
+    for i in range(rows):
+        k.lathe([prof[i], prof[i + 1]], n, keys[i % len(keys)], M=M, caps=False)
+
+
+def straw(s):
+    """Zone 1. Haystack Hank: burlap sewn round a hay bale, straw coming out of every seam."""
+    base_bull(s, dict(metal="rope", metal2="hoop", hide="burlap", hide2="hay", stud="tin", brow="timber", blanket="quilt",
+                      saddle="hay", saddle2="rope", grip="rope", tail="rope", tuft="hay", ring=False))
+    b, h = s.part("Body"), s.part("Head")
+    for y, a, w, key in ((-1.62, 58, 0.95, "flag_red"), (1.75, -52, 0.95, "tin_blue"), (-1.6, -70, 0.85, "blanket"), (1.8, 66, 0.8, "vane_red")):    # patches, with stitches
+        p, q = on_trunk(y, a, 0.04), on_trunk(y, a, 1.0)
+        n = (q - p).normalized()
+        b.beam(p - V(0, w / 2, 0), p + V(0, w / 2, 0), w * 0.9, 0.08, n, key, 0.03)
+        side = n.cross(V(0, 1, 0)).normalized()
+        for e in (-1, 1):
+            for i in (-1, 1):
+                c = p + side * (e * w * 0.45) + V(0, i * w * 0.24, 0) + n * 0.05
+                b.beam(c - side * 0.13, c + side * 0.13, 0.07, 0.05, n, "rope", 0.0)
+    for sx in (1, -1):
+        for y in (1.62, -1.45):                                       # straw out of the trouser legs
+            for i in range(5):
+                a = TAU * i / 5 + 0.3
+                tuft(b, (sx * 0.98 + math.cos(a) * 0.4, y + math.sin(a) * 0.4, 2.5), (math.cos(a) * 0.9, math.sin(a) * 0.9, -1), 0.6, 0.075, "hay", 3, 0.3, i)
+        tuft(h, (sx * 0.72, -2.5, 4.95), (sx * 0.9, 0.3, 0.8), 0.7, 0.08, "hay", 5, 0.5, sx)
+        tuft(b, on_trunk(2.35, sx * 60, -0.1), (sx, 0.8, 0.5), 0.75, 0.08, "hay", 5, 0.6, sx)
+    for i, y in enumerate((-2.1, -1.75, -1.35)):
+        tuft(b, on_trunk(y, 0, -0.1), (0.15 * (-1) ** i, 0.25, 1), 0.85, 0.09, "hay", 5, 0.55, i)
+    tuft(h, (0, -3.1, 5.05), (0, -0.55, 1), 0.7, 0.09, "hay", 6, 0.6, 1)
+    horn(h, [(0.55, -2.95, 5.0), (1.1, -3.0, 5.05), (1.5, -3.15, 5.35), (1.6, -3.3, 5.8)], 0.23, "bark", "oak", 0.75)
+    mat(s, "planks_red", "burlap", "rope", segs=8)
+    r, pts = s.part("Ring"), arc(RING_R, 84, 276, 5)
+    for i, (a, c) in enumerate(zip(pts, pts[1:])):                      # split rails, laid crosswise
+        for j, z in enumerate((0.5, 1.2, 1.9)):
+            r.tube([(a[0], a[1], z + 0.14 * (i % 2)), (c[0], c[1], z + 0.14 * ((i + 1) % 2))], [0.17, 0.14], "bark" if (i + j) % 2 else "timber", 6)
+    for x, y in pts:
+        r.tube([(x * 1.02, y * 1.02, 0), (x * 1.02, y * 1.02, 2.5)], [0.24, 0.2], "bark", 7)
+    for a, q in ((60, 1.0), (300, 0.9)):                               # round bales by the gate
+        x, y = arc(RING_R - 0.1, a, a, 1)[0]
+        M = Matrix.Translation((x, y, 1.05 * q)) @ Matrix.Rotation(math.atan2(y, x), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        r.lathe([(0.98 * q, -0.75), (1.05 * q, -0.6), (1.05 * q, 0.6), (0.98 * q, 0.75)], 18, "hay", M=M)
+        for z in (-0.35, 0.35):
+            r.lathe([(1.07 * q, z - 0.05), (1.07 * q, z + 0.05)], 18, "rope", M=M)
+    x, y = arc(RING_R - 0.2, 128, 128, 1)[0]                           # a pitchfork
+    r.tube([(x, y, 0), (x * 1.05, y * 1.05, 3.6)], 0.09, "oak", 6)
+    for e in (-1, 0, 1):
+        d = V(-y, x, 0).normalized() * 0.34 * e
+        top = V(x * 1.05, y * 1.05, 3.6)
+        r.tube([top, top + d + V(0, 0, 0.25), top + d + V(0, 0, 1.0)], [0.06, 0.06, 0.02], "tin", 5)
+
+
+def tyre(k, M, r, w, hub, lugs=9):
+    k.lathe([(r * 0.62, -w / 2), (r * 0.92, -w / 2), (r, -w * 0.3), (r, w * 0.3), (r * 0.92, w / 2), (r * 0.62, w / 2)], 20, "rubber", M=M, closed=True)
+    k.lathe([(r * 0.64, -w * 0.3), (r * 0.5, -w * 0.12), (r * 0.5, w * 0.12), (r * 0.64, w * 0.3)], 16, hub, M=M)
+    k.lathe([(r * 0.22, -w * 0.4), (r * 0.22, w * 0.4), (0, w * 0.5)], 8, "steel_d", M=M)
+    for i in range(lugs):                                               # plain bars right across, not knobs
+        k.box((r * 0.1, r * 0.15, w * 0.94), (r * 0.99, 0, 0), "rubber", 0.0, M=M @ Matrix.Rotation(TAU * i / lugs, 4, "Z") @ Matrix.Rotation(0.3, 4, "X"))
+
+
+def tractor(s):
+    """Zone 2. Tractor Toro: a farm tractor that was given horns."""
+    base_bull(s, dict(metal="steel_d", metal2="trac_yellow", hide="trac_green", hide2="trac_yellow", stud="trac_yellow", brow="trac_green", blanket="steel_d",
+                      saddle="trac_yellow", saddle2="rubber", grip="rubber", tail="rubber", tuft="vane_red", ring=False))
+    b, h, gh = s.part("Body"), s.part("Head"), s.part("GlowHead")
+    X = Matrix.Rotation(math.pi / 2, 4, "Y")
+    for sx in (1, -1):
+        tyre(b, Matrix.Translation((sx * 1.52, 1.72, 3.05)) @ X, 1.12, 0.52, "trac_yellow")
+        tyre(b, Matrix.Translation((sx * 1.5, -1.5, 2.75)) @ X, 0.72, 0.42, "trac_yellow", 8)
+        fender = [V(sx * 1.5, 1.72 + math.cos(t) * 1.3, 3.05 + math.sin(t) * 1.3) for t in [0.35 + i * 0.3 for i in range(9)]]
+        for p, q in zip(fender, fender[1:]):
+            m = (p + q) / 2
+            b.beam(p, q, 0.62, 0.08, m - V(sx * 1.5, 1.72, 3.05), "trac_green", 0.02, ext=0.03)
+        x, y, z = sx * 0.9, -2.75, 5.1                                 # headlamps
+        M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+        h.lathe([(0.12, -0.3), (0.27, -0.05), (0.3, 0.16), (0.24, 0.16)], 12, "steel_l", M=M)
+        gh.lathe([(0.235, 0.12), (0.16, 0.2), (0, 0.23)], 12, "gold", M=M)
+        b.box((0.1, 1.0, 0.16), on_trunk(-1.5, sx * 62, 0.05), "trac_yellow", 0.02)
+        for i in range(3):                                            # louvres in the bonnet
+            b.box((0.1, 0.12, 0.5), on_trunk(-2.0 + i * 0.3, sx * 84, 0.03), "steel_d", 0.02)
+    b.tube([(0.55, -1.55, 4.7), (0.55, -1.55, 6.2)], 0.17, "steel_d", 10)    # exhaust with a rain cap
+    b.lathe([(0.24, 0), (0.24, 0.55)], 10, "steel_l", at=(0.55, -1.55, 5.15))
+    b.box((0.42, 0.42, 0.07), (0.55, -1.44, 6.3), "steel_l", 0.02, M=Matrix.Translation((0.55, -1.55, 6.25)) @ Matrix.Rotation(0.5, 4, "X") @ Matrix.Translation((-0.55, 1.55, -6.25)))
+    b.lathe([(0.2, 0), (0.2, 0.2), (0.12, 0.3), (0, 0.34)], 10, "vane_red", at=(-0.4, -1.6, 4.9))
+    for i in range(5):                                                # a radiator grille down the nose
+        y = -3.45 - i * 0.18
+        cz, hw, hh = at_y(SKULL, y)
+        h.box((hw * 1.0, 0.07, 0.1), (0, y, cz + hh + 0.02), "trac_yellow", 0.02)
+    horn(h, [(0.55, -2.95, 5.0), (1.2, -3.0, 5.02), (1.75, -3.35, 5.2), (1.85, -3.8, 5.6)], 0.25, "steel_l", "trac_yellow", 0.72)
+    mat(s, "trac_green", "soil", None)
+    p = s.part("Pad")                                                 # tyre tracks across the dirt
+    for e in (-1, 1):
+        for i in range(17):
+            y = -5.2 + i * 0.65
+            x = e * 2.9
+            if x * x + y * y < 27:
+                for f in (-1, 1):
+                    p.beam((x - 0.05, y, 0.49), (x + f * 0.55, y + 0.22, 0.49), 0.16, 0.06, (0, 0, 1), "rust_dark", 0.0)
+    r, pts = s.part("Ring"), arc(RING_R, 84, 276, 6)
+    rails(r, pts, "trac_green", "trac_yellow", (0.8, 1.5, 2.15), 2.5)
+    for a, n in ((62, 3), (298, 2)):                                   # tyres in a stack
+        x, y = arc(RING_R, a, a, 1)[0]
+        for i in range(n):
+            tyre(r, Matrix.Translation((x + 0.06 * (-1) ** i, y, 0.3 + i * 0.58)), 0.95, 0.56, "trac_yellow")
+    x, y = arc(RING_R + 0.2, 180, 180, 1)[0]                           # and one big one at the back
+    tyre(r, Matrix.Translation((x, y, 1.6)) @ Matrix.Rotation(math.pi / 2, 4, "X"), 1.6, 0.7, "trac_yellow", 11)
+
+
+def bison(s):
+    """Zone 3. Prairie Bison: a wool coat over the shoulders, a beard and short black horns."""
+    base_bull(s, dict(metal="saddle_d", metal2="brassy", hide="bison", hide2="bison_d", stud="brassy", brow="bison_d", blanket="serape",
+                      saddle="leather", saddle2="saddle_d", grip="saddle_d", tail="bison_d", tuft="bison_d"))
+    b, h = s.part("Body"), s.part("Head")
+    b.loft([oval(y, cz, hw, hh, p=2.2) for y, cz, hw, hh in ((-0.98, 3.75, 1.1, 1.05), (-1.12, 3.95, 1.38, 1.42), (-1.5, 4.08, 1.52, 1.62), (-1.95, 4.05, 1.4, 1.5), (-2.35, 3.95, 1.1, 1.2), (-2.5, 3.9, 0.8, 0.9))], "bison_d")
+    rng = s.rng
+    for row, (y, a0, L) in enumerate(((-1.05, 25, 0.95), (-1.6, 0, 1.05), (-2.15, 25, 0.95))):    # big locks of wool, lying backwards and down
+        for i in range(-3, 4):
+            a = a0 + i * 50
+            if abs(a) > 130:
+                continue
+            q = math.radians(a)
+            hw, hh = ((1.34, 1.36), (1.5, 1.6), (1.26, 1.36))[row]
+            p = V(math.sin(q) * hw * 0.96, y, 4.03 + math.cos(q) * hh * 0.96)
+            d = V(math.sin(q) * 0.75, 0.75, math.cos(q) * 0.45 - 0.65)
+            M = Matrix.Translation(p) @ d.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((1.7, 0.7, 1, 1))
+            b.lathe([(0.12, -0.2), (0.36, 0.12), (0.27, L * 0.55), (0, L * rng.uniform(0.95, 1.1))], 8, "bison" if (i + row) % 3 == 0 else "bison_d", M=M)
+    for i, (x, L) in enumerate(((-0.42, 0.55), (-0.2, 0.8), (0, 0.95), (0.2, 0.8), (0.42, 0.55))):    # beard, on the neck side of the jaw
+        h.lathe([(0.16, 0.25), (0.2, 0), (0.12, -L * 0.6), (0, -L)], 7, "bison_d", at=(x, -2.75, 3.66))
+    for i in range(7):                                                # a mop between the horns
+        a = -1.2 + i * 0.4
+        M = Matrix.Translation((math.sin(a) * 0.5, -3.0, 5.0)) @ V(math.sin(a) * 0.9, -0.75, 0.45).normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+        h.lathe([(0.16, -0.1), (0.24, 0.12), (0.14, 0.4), (0, 0.62)], 7, "bison_d", M=M)
+    horn(h, [(0.6, -2.9, 4.95), (1.15, -2.92, 4.98), (1.45, -3.0, 5.3), (1.3, -3.05, 5.75)], 0.27, "horn_tip", "socket", 0.72)
+    mat(s, "drystone", "soil", None)
+    p, r, pts = s.part("Pad"), s.part("Ring"), arc(RING_R, RING_FROM + 8, RING_TO - 8, 6)
+    for i in range(9):                                                # dry grass pushing through the dirt
+        a = 0.4 + i * TAU / 9
+        q = 4.6 + 0.6 * (i % 2)
+        tuft(p, (math.cos(a) * q, math.sin(a) * q, 0.42), (0, 0, 1), 0.7, 0.06, "hay", 5, 0.45, i)
+    for i, (x, y) in enumerate(pts):
+        r.tube([(x, y, 0), (x * 1.01, y * 1.01, 2.6)], [0.3, 0.24], "bark", 8)
+        r.lathe([(0.32, 0), (0.33, 0.3)], 8, "rope", at=(x, y, 1.9))
+    for a, c in zip(pts, pts[1:]):
+        r.tube([(a[0], a[1], 2.05), (c[0], c[1], 2.05)], 0.17, "timber", 7)
+        r.tube([(a[0], a[1], 0.55), (c[0], c[1], 1.75)], 0.13, "timber", 6)
+        r.tube([(a[0], a[1], 1.75), (c[0], c[1], 0.55)], 0.13, "timber", 6)
+    for a, q in ((58, 1.0), (302, 1.1), (180, 0.9)):
+        x, y = arc(RING_R + 0.2, a, a, 1)[0]
+        s.rock((2.0 * q, 1.6 * q, 1.5 * q), (x, y, 0), "drystone", kit=r)
+        s.rock((1.0 * q, 0.9 * q, 0.7 * q), (x * 0.96 + 0.9, y * 0.96 - 0.5, 0), "drystone", kit=r)
+        tuft(r, (x * 0.93 - 0.7, y * 0.93 - 0.4, 0), (0, 0, 1), 1.3, 0.08, "hay", 7, 0.45, a)
+
+
+def carousel(s):
+    """Zone 4. Carousel King: off a fairground ride, with a plume, roses and light bulbs."""
+    base_bull(s, dict(metal="gold", metal2="flag_red", hide="vinyl_cream", hide2="fair_pink", stud="gold", brow="gold", blanket="fair_stripe",
+                      saddle="flag_red", saddle2="gold", grip="gold", tail="fair_pink", tuft="flag_red"))
+    b, h, gb, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowPad")
+    for y in (-1.95, 1.5):
+        shell(b, TRUNK, y - 0.1, y + 0.1, "gold", 0.06, 1)
+    for sx in (1, -1):
+        for i in range(7):                                            # scallops under the blanket, a bulb on every other one
+            y = -0.42 + i * 0.27
+            p = on_trunk(y, sx * 104, 0.05)
+            M = Matrix.Translation(p - V(0, 0, 0.1)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+            b.lathe([(0.2, -0.05), (0.2, 0.05)], 10, "gold" if i % 2 else "flag_red", M=M)
+        for y, a in ((-1.5, 82), (1.9, 74)):                           # a rose on each quarter, two leaves under it
+            p, q = on_trunk(y, sx * a, 0.03), on_trunk(y, sx * a, 1.0)
+            n = (q - p).normalized()
+            for e in (-1, 1):
+                b.beam(p + V(0, e * 0.25, 0), p + V(0, e * 0.72, -0.12), 0.26, 0.07, n, "leafy", 0.03)
+            M = Matrix.Translation(p) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            for j, (r0, z) in enumerate(((0.42, 0.0), (0.31, 0.1), (0.19, 0.18))):
+                b.lathe([(r0, -0.06), (r0 * 1.05, 0.06), (r0 * 0.7, 0.14)], 6, "fair_pink" if j % 2 == 0 else "flag_red", M=M, rot=j * 0.5)
+        gb.tube([on_trunk(y, sx * 57, 0.07) for y in (-0.55, 0.0, 0.6, 1.25)], 0.05, "gold", 5)
+        h.beam((sx * 0.78, -3.1, 4.9), (sx * 0.62, -4.25, 4.1), 0.12, 0.08, (sx, 0, 0), "flag_red", 0.02)    # bridle
+        h.lathe([(0.2, -0.05), (0.2, 0.05), (0, 0.12)], 10, "gold", M=Matrix.Translation((sx * 0.84, -3.05, 4.95)) @ Matrix.Rotation(sx * math.pi / 2, 4, "Y"))
+    for i, (a, L, key) in enumerate(((-0.42, 1.2, "flag_blue"), (0.42, 1.2, "flag_blue"), (-0.2, 1.5, "fair_pink"), (0.2, 1.5, "fair_pink"), (0, 1.8, "flag_red"))):    # plume
+        pts = curve([(0, -2.95, 5.05), (math.sin(a) * L * 0.5, -2.9, 5.05 + L * 0.55), (math.sin(a) * L * 0.95, -2.6, 5.05 + L * 0.95), (math.sin(a) * L * 1.15, -2.2, 5.0 + L * 0.88)], 3)
+        h.tube(pts, [0.06, 0.1, 0.15, 0.19, 0.22, 0.23, 0.21, 0.17, 0.11, 0.03], key, 7)
+    h.lathe([(0.3, 0), (0.24, 0.2), (0.3, 0.32)], 10, "gold", at=(0, -2.95, 4.98))
+    pts = curve([(0.6, -2.95, 4.98), (1.35, -3.0, 5.05), (1.85, -3.2, 5.45), (1.8, -3.35, 6.1)], 4)
+    for sx in (1, -1):                                                # horns wound with a stripe
+        c = [V(p.x * sx, p.y, p.z) for p in pts]
+        n = len(c) - 1
+        for i in range(n):
+            h.tube([c[i], c[i + 1]], [0.27 * (1 - 0.9 * (i / n) ** 1.4), 0.27 * (1 - 0.9 * ((i + 1) / n) ** 1.4)], "gold" if i % 2 else "vinyl_cream", 9)
+    k = mat(s, "gold", "vinyl_cream", None)
+    for i in range(0, 12, 2):                                         # striped like a tent
+        a, c = TAU * i / 12, TAU * (i + 1) / 12
+        steps = [a + (c - a) * j / 4 for j in range(5)]
+        k.loft([[V(math.cos(t) * q, math.sin(t) * q, z) for t in steps] + [V(math.cos(t) * q, math.sin(t) * q, z - 0.05) for t in reversed(steps)] for q, z in ((2.1, 0.5), (5.6, 0.52))], "flag_red")
+    for i in range(12):
+        a = TAU * (i + 0.5) / 12
+        dot(gp, (math.cos(a) * 6.02, math.sin(a) * 6.02, 0.72), 0.17, "gold", 8)
+    r, pts = s.part("Ring"), arc(RING_R, RING_FROM, RING_TO, 6)
+    for i, (x, y) in enumerate(pts):                                    # barley-sugar poles
+        r.lathe([(0.42, 0), (0.42, 0.25), (0.26, 0.4)], 10, "gold", at=(x, y, 0))
+        for j in range(6):
+            r.lathe([(0.2, 0), (0.2, 0.42)], 9, "flag_red" if j % 2 else "vinyl_cream", at=(x, y, 0.38 + j * 0.42))
+        r.lathe([(0.2, 0), (0.34, 0.12), (0.2, 0.24)], 10, "gold", at=(x, y, 2.88))
+        dot(gp, (x, y, 3.36), 0.27, "gold", 10)
+    for a, c in zip(pts, pts[1:]):
+        A, C = V(a[0], a[1], 2.72), V(c[0], c[1], 2.72)
+        r.beam(A, C, 0.14, 0.14, (0, 0, 1), "gold", 0.02)
+        d, n = (C - A), V(A.y - C.y, C.x - A.x, 0).normalized()
+        for j in range(4):                                            # a valance between them
+            p, q = A + d * (j / 4), A + d * ((j + 1) / 4)
+            m = (p + q) / 2
+            front = [p, q, q - V(0, 0, 0.4), m - V(0, 0, 0.72), p - V(0, 0, 0.4)]
+            r.loft([[v + n * 0.04 for v in front], [v - n * 0.04 for v in front]], ("flag_red", "vinyl_cream", "flag_blue", "vinyl_cream")[j])
+        r.beam(A - V(0, 0, 1.75), C - V(0, 0, 1.75), 0.2, 0.14, (0, 0, 1), "gold", 0.03)
+
+
+def cactus(s):
+    """Zone 5. Cactus Jack: the one nobody wants to fall off."""
+    base_bull(s, dict(metal="saddle_d", metal2="brassy", hide="cact", hide2="cact_l", stud="brassy", brow="cact_d", blanket="serape",
+                      saddle="leather", saddle2="saddle_d", grip="saddle_d", tail="cact_d", tuft="fair_pink"))
+    b, h = s.part("Body"), s.part("Head")
+    for a in range(-150, 151, 30):                                    # ribs along the body, clear of the saddle
+        for y0, y1 in ((-2.25, -1.02), (1.3, 2.6)):
+            pts = [on_trunk(y0 + (y1 - y0) * i / 6, a, 0.0) for i in range(7)]
+            b.tube(pts, [0.05, 0.13, 0.16, 0.17, 0.16, 0.13, 0.05], "cact_l" if (a // 30) % 2 else "cact_d", 6)
+            if abs(a) < 130 and (a // 30) % 2 == 0:
+                for y in ((-1.95, -1.3) if y1 < 0 else (1.6, 2.25)):       # a few long thorns, well apart
+                    p, q = on_trunk(y, a, 0.1), on_trunk(y, a, 1.0)
+                    d = (q - p).normalized() + V(0, 0.3 if y > 0 else -0.2, 0)
+                    b.lathe([(0.06, 0), (0, 0.5)], 5, "tooth", M=Matrix.Translation(p) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
+    for sx in (1, -1):                                                # arms for horns
+        pts = curve([(sx * 0.5, -2.95, 4.95), (sx * 1.25, -2.98, 4.98), (sx * 1.65, -3.0, 5.35), (sx * 1.68, -3.0, 6.0)], 4)
+        h.tube(pts + [pts[-1] + V(0, 0, 0.16), pts[-1] + V(0, 0, 0.26)], [0.3] * len(pts) + [0.23, 0.08], "cact", 9)
+        for e in (-1, 1):
+            h.tube([p + V(0, e * 0.24, 0.05) for p in pts[2:]], 0.08, "cact_l", 5)
+        flower(h, pts[-1] + V(0, 0, 0.24), (0, 0, 1), 0.38, "fair_pink", "gold")
+        flower(b, on_trunk(2.2, sx * 42, 0.12), on_trunk(2.2, sx * 42, 1) - on_trunk(2.2, sx * 42, 0), 0.4, "fair_pink", "gold")
+        for y in (-2.45, -2.95):
+            p = on_trunk(y, sx * 58, 0.02, SKULL, 2.7)
+            h.lathe([(0.06, 0), (0, 0.45)], 5, "tooth", M=Matrix.Translation(p) @ V(sx, 0.4, 0.8).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    flower(h, (0.0, -3.1, 5.18), (0, -0.4, 1), 0.52, "fair_pink", "gold", 6)
+    mat(s, "adobe", "r_sandy", None)
+    p = s.part("Pad")
+    for q in (3.0, 4.0, 5.0):                                         # raked sand
+        for j in range(3):
+            a0 = j * TAU / 3 + q
+            p.tube([(math.cos(a0 + i * 0.13) * (q + 0.12 * math.sin(i)), math.sin(a0 + i * 0.13) * (q + 0.12 * math.sin(i)), 0.44) for i in range(12)], 0.07, "adobe", 5)
+    r = s.part("Ring")
+
+    def saguaro(x, y, H, w, arms):
+        def col(pts, w):
+            pts = curve(pts, 2)
+            r.tube(pts + [pts[-1] + V(0, 0, w * 0.5), pts[-1] + V(0, 0, w * 0.8)], [w] * len(pts) + [w * 0.75, w * 0.2], "cact", 8)
+            for i in range(5):
+                a = TAU * i / 5
+                r.tube([p_ + V(math.cos(a) * w * 0.94, math.sin(a) * w * 0.94, 0) for p_ in pts[1:]], w * 0.16, "cact_l", 4)
+            return pts[-1] + V(0, 0, w * 0.8)
+        top = col([(x, y, 0), (x, y, H * 0.5), (x, y, H - w)], w)
+        flower(r, top, (0, 0, 1), w * 0.9, "fair_pink", "gold")
+        t = V(-y, x, 0).normalized()
+        for e, z, up in arms:
+            c = V(x, y, H * z)
+            col([c + t * e * w * 0.6, c + t * e * w * 2.0, c + t * e * w * 2.4 + V(0, 0, 0.35), c + t * e * w * 2.4 + V(0, 0, 0.35 + up)], w * 0.6)
+    for i, (x, y) in enumerate(arc(RING_R, 66, 294, 6)):
+        H = (2.6, 3.6, 2.4, 3.9, 2.8, 3.3, 2.6)[i]
+        saguaro(x, y, H, 0.36 if H < 3 else 0.44, ((1, 0.42, 0.7), (-1, 0.55, 0.5)) if H > 3 else ((1 if i % 2 else -1, 0.45, 0.45),))
+        s.rock((1.1, 0.9, 0.6), (x * 1.03 + 0.8, y * 1.03 - 0.4, 0), "adobe", kit=r)
+    pts = arc(RING_R, 66, 294, 6)
+    for a, c in zip(pts, pts[1:]):                                     # rope from one to the next
+        r.tube(curve([(a[0], a[1], 1.5), ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 1.0), (c[0], c[1], 1.5)], 4), 0.08, "rope", 6)
+
+
+def frost(s):
+    """Zone 6. Frozen Fury: carved from a glacier, snow still on its back."""
+    base_bull(s, dict(metal="ice_deep", metal2="steel_l", hide="ice", hide2="snow", stud="steel_l", brow="ice_deep", blanket="nordic",
+                      saddle="ice_deep", saddle2="snow", grip="steel_l", tail="ice_deep", tuft="snow"))
+    b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
+    for y0, y1 in ((-2.2, -1.02), (1.32, 2.6)):                         # snow lying along the top
+        rows = []
+        for i in range(6):
+            y = y0 + (y1 - y0) * i / 5
+            w = 52 + 9 * math.sin(i * 2.1)
+            e = 0.02 if i in (0, 5) else 0.15
+            rows.append([on_trunk(y, a / 4 * w, e if abs(a) < 4 else 0.0) for a in range(-4, 5)] + [on_trunk(y, a / 4 * w, -0.08) for a in range(4, -5, -1)])
+        b.loft(rows, "snow")
+    for i, y in enumerate((-2.05, -1.65, -1.25)):                       # crest
+        shard(b, on_trunk(y, 0, 0.0), (0, 0.35, 1), 1.0 - 0.1 * i, 0.24, "ice")
+        for sx in (1, -1):
+            shard(b, on_trunk(y + 0.1, sx * 24, 0.0), (sx * 0.55, 0.3, 1), 0.62, 0.17, "ice_deep")
+    for sx in (1, -1):
+        for y, L in ((-1.95, 0.5), (-0.35, 0.55), (0.25, 0.75), (0.85, 0.5), (2.2, 0.55)):    # icicles
+            p = on_trunk(y, sx * 122, 0.0)
+            b.lathe([(0.13, 0.1), (0.1, -L * 0.35), (0, -L)], 6, "ice", at=p)
+        for y0, a0 in ((-1.9, 70), (1.95, 68)):                         # light inside the ice
+            gb.tube([on_trunk(y0 + 0.16 * math.sin(i * 2.4), sx * (a0 + i * 13 - 20), 0.0) for i in range(5)], [0.03, 0.08, 0.1, 0.08, 0.03], "bolt", 5)
+        gh.tube([on_trunk(y, sx * a, 0.0, SKULL, 2.7) for y, a in ((-2.5, 70), (-2.85, 92), (-3.2, 104), (-3.6, 98))], [0.03, 0.07, 0.07, 0.03], "bolt", 5)
+        for i in range(2):
+            h.lathe([(0.1, 0.12), (0.08, -0.16), (0, -0.5 + 0.12 * i)], 6, "ice", at=(sx * (0.62 - 0.14 * i), -4.0 - i * 0.42, 3.72))
+    pts = [(0.55, -2.95, 5.0), (1.3, -2.95, 5.0), (1.95, -3.15, 5.4), (2.15, -3.4, 6.2)]
+    horn(h, pts, 0.32, "ice_deep", "snow", 0.66, 6)
+    for sx in (1, -1):
+        shard(h, (sx * 1.35, -2.95, 5.1), (sx * 0.3, 0.2, 1), 0.6, 0.14, "ice")
+    mat(s, "snow", "ice", None)
+    for i in range(7):
+        a = TAU * i / 7 + 0.25
+        gp.tube([V(math.cos(a + 0.1 * math.sin(j * 2.2 + i)) * q, math.sin(a + 0.1 * math.sin(j * 2.2 + i)) * q, 0.46) for j, q in enumerate((2.2, 2.9, 3.6, 4.3, 5.0, 5.5))], [0.03, 0.08, 0.06, 0.09, 0.06, 0.02], "bolt", 5)
+    r = s.part("Ring")
+    for i, (x, y) in enumerate(arc(RING_R, RING_FROM, RING_TO, 10)):
+        H = (3.3, 1.9, 2.6)[i % 3]
+        d = V(x, y, 0).normalized()
+        shard(r, (x, y, 0), d * 0.12 + V(0, 0, 1), H, 0.5, "ice" if i % 2 else "ice_deep")
+        t = V(-d.y, d.x, 0)
+        shard(r, V(x, y, 0) + t * 0.6, t * 0.35 + V(0, 0, 1), H * 0.5, 0.3, "ice")
+        shard(gp if i % 3 == 1 else r, V(x, y, 0) - t * 0.6, t * -0.35 + V(0, 0, 1), H * 0.55, 0.28, "bolt" if i % 3 == 1 else "ice_deep")
+        s.rock((1.9, 1.3, 0.55), (x, y, 0), "snow", kit=r)
+
+
+def bones(s):
+    """Zone 7. Bone Rattler: a skeleton with something alight inside it."""
+    base_bull(s, dict(metal="ink_l", metal2="bone_d", hide="ink", hide2="bone_w", stud="bone_d", brow="bone_w", blanket="spook",
+                      saddle="ink_l", saddle2="bone_w", grip="bone_w", tail="bone_w", tuft="spook", ring=False))
+    b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
+    for y in (-2.12, -1.66, -1.2, 1.5, 1.95, 2.4):                       # ribs
+        for sx in (1, -1):
+            b.tube([on_trunk(y + 0.1 * math.sin(i * 0.5), sx * a, 0.05) for i, a in enumerate(range(6, 140, 19))], [0.13, 0.14, 0.14, 0.13, 0.12, 0.1, 0.07, 0.04][:len(range(6, 140, 19))], "bone_w", 7)
+    for y in (-1.89, -1.43, 1.72, 2.17):                                 # and the light between them
+        for sx in (1, -1):
+            gb.tube([on_trunk(y, sx * a, 0.0) for a in range(20, 122, 17)], [0.02, 0.06, 0.08, 0.08, 0.06, 0.02], "ghost", 5)
+    for i, y in enumerate((-2.2, -1.88, -1.56, -1.24, 1.45, 1.77, 2.09, 2.41)):    # backbone
+        p = on_trunk(y, 0, 0.06)
+        b.lathe([(0.2, -0.1), (0.23, 0.02), (0.13, 0.14), (0.05, 0.42), (0, 0.46)], 7, "bone_w", at=p)
+    shell(h, SKULL, -4.3, -3.0, "bone_w", 0.05, 5, 2.7)                    # a skull for a face
+    for sx in (1, -1):
+        h.tube(curve([(sx * 0.93, -3.0, 4.3), (sx * 0.98, -3.5, 4.12), (sx * 0.78, -4.1, 3.98)]), 0.11, "bone_w", 7)    # cheekbone
+        gh.tube([on_trunk(y, sx * 58, 0.0, SKULL, 2.7) for y in (-2.05, -2.3, -2.6, -2.9)], [0.03, 0.08, 0.08, 0.03], "ghost", 5)
+        for i in range(3):                                            # teeth
+            h.box((0.13, 0.13, 0.3), (sx * (0.56 - 0.02 * i), -4.3 - i * 0.2, 3.72), "bone_w", 0.03)
+        for y in (1.62, -1.45):                                        # shin bones over the stub legs
+            b.tube([(sx * 1.36, y - 0.02, 3.35), (sx * 1.44, y, 2.75), (sx * 1.38, y, 2.3)], [0.17, 0.11, 0.17], "bone_w", 7)
+    horn(h, [(0.6, -2.95, 4.98), (1.5, -2.9, 5.0), (2.25, -3.2, 5.4), (2.35, -3.7, 6.2)], 0.33, "bone_w", "ink", 0.8)
+    mat(s, "ink", "grave", None)
+    for q, w in ((5.3, 0.08), (3.4, 0.06)):
+        gp.tube([(math.cos(TAU * i / 44) * q, math.sin(TAU * i / 44) * q, 0.47) for i in range(44)], w, "ghost", 5, closed=True)
+    p = s.part("Pad")
+    for i in range(6):                                                # bones lie about between the rings
+        a = TAU * i / 6 + 0.3
+        c, d = V(math.cos(a) * 4.35, math.sin(a) * 4.35, 0.5), V(math.cos(a + 0.9), math.sin(a + 0.9), 0) * 0.55
+        p.tube([c - d, c + d], 0.09, "bone_w", 6)
+        for e in (-1, 1):
+            for f in (-1, 1):
+                dot(p, c + d * e * 1.08 + V(-d.y, d.x, 0) * 0.2 * f, 0.15, "bone_w", 7)
+    r, pts = s.part("Ring"), arc(RING_R, RING_FROM, RING_TO, 8)
+    for i, (x, y) in enumerate(pts):
+        M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.atan2(y, x) + math.pi / 2, 4, "Z") @ Matrix.Rotation(0.09 * (-1) ** i, 4, "Y")
+        if i % 2 == 0:                                                # headstones and iron railings by turns
+            w, H = 0.72, 2.1 if i % 4 else 2.6
+            r.prism([(-w, 0), (w, 0)] + [(math.cos(t) * w, H - w + math.sin(t) * w) for t in [math.pi * j / 8 for j in range(9)]], -0.2, 0.2, "grave_l", axis="Y", bevel=0.05, M=M)
+            for e in (-1, 1):                                         # a carved pair of horns and two lines of writing
+                r.tube([M @ V(x_, e * 0.21, H * 0.62 + z_) for x_, z_ in ((-0.36, 0.3), (-0.3, 0.08), (0, 0), (0.3, 0.08), (0.36, 0.3))], 0.07, "ink", 5)
+                for z_ in (0.42, 0.28):
+                    r.box((0.7, 0.08, 0.09), (0, e * 0.2, H * z_), "ink", 0.0, M=M)
+            s.rock((2.0, 1.3, 0.4), (x, y, 0), "grave", kit=r)
+        else:
+            r.lathe([(0.28, 0), (0.24, 0.2), (0.15, 0.4), (0.15, 2.5)], 7, "ink_l", at=(x, y, 0))
+            r.lathe([(0.3, 0), (0.34, 0.1), (0.2, 0.3)], 7, "ink_l", at=(x, y, 2.45))
+            gp.lathe([(0.14, 0), (0.24, 0.22), (0.13, 0.55), (0, 0.85)], 8, "ghost", at=(x, y, 2.72))
+    for a, c in zip(pts, pts[1:]):
+        for z in (0.6, 1.6):
+            r.beam((a[0], a[1], z), (c[0], c[1], z), 0.1, 0.1, (0, 0, 1), "ink_l", 0.0)
+        for j in (1, 2, 3):
+            x, y = a[0] + (c[0] - a[0]) * j / 4, a[1] + (c[1] - a[1]) * j / 4
+            r.tube([(x, y, 0.1), (x, y, 1.8)], 0.06, "ink_l", 5)
+            r.lathe([(0.13, 0), (0, 0.36)], 5, "ink_l", at=(x, y, 1.78))
+
+
+def dragon(s):
+    """Zone 8. Emerald Dragon: folded wings, a gold belly and a hoard to guard."""
+    base_bull(s, dict(metal="gold", metal2="drag_d", hide="drag", hide2="drag_l", stud="gold", brow="drag_d", blanket="fair_purple",
+                      saddle="fair_purple", saddle2="gold", grip="gold", tail="drag", tuft="fair_purple"))
+    b, h, tl, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("Tail"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
+    for ys in ((-1.05, -1.4, -1.75, -2.1), (2.5, 2.2, 1.9, 1.6)):         # overlapping bands of scale, like armour
+        for i, y in enumerate(ys):
+            cz, hw, hh = at_y(TRUNK, y)
+            q = at_y(TRUNK, y + 0.34)
+            b.loft([oval(y, cz, hw + 0.03, hh + 0.03), oval(y + 0.3, q[0], q[1] + 0.13, q[2] + 0.13), oval(y + 0.34, q[0], q[1] + 0.02, q[2] + 0.02)], "drag" if i % 2 else "drag_d")
+    for i in range(6):                                                # gold plates down the chest
+        y = -2.32 + i * 0.25
+        cz, hw, hh = at_y(TRUNK, y)
+        b.box((1.15 - 0.05 * i, 0.3, 0.2), (0, y, cz - hh - 0.1), "gold", 0.06)
+    spikes(b, (-2.1, -1.7, -1.3), 0.95, 0.24, "fair_purple")
+    spikes(b, (1.5, 1.9, 2.3), 0.8, 0.22, "fair_purple")
+    for sx in (1, -1):                                                # wings, half folded behind the saddle
+        root = V(sx * 0.95, 1.45, 4.25)
+        elbow = V(sx * 1.75, 1.75, 5.85)
+        tips = [V(sx * 2.95, 2.5, 5.75), V(sx * 2.65, 3.15, 4.95), V(sx * 2.05, 3.35, 4.1), V(sx * 1.25, 2.75, 3.7)]
+        b.tube([root, elbow], [0.2, 0.14], "drag_d", 7)
+        b.lathe([(0.12, 0), (0, 0.5)], 6, "horn", M=Matrix.Translation(elbow))
+        for t in tips:
+            b.tube([elbow, (elbow + t) / 2 + V(sx * 0.12, 0, 0.12), t], [0.11, 0.08, 0.03], "drag_d", 6)
+        edge = [root] + list(reversed(tips))
+        for p, q in zip(edge, edge[1:]):                               # the skin between two fingers, sagging in at the edge
+            m = (p + q) / 2 + (elbow - (p + q) / 2) * 0.2
+            n = (p - elbow).cross(q - elbow).normalized() * 0.035
+            for tri in ((elbow, p, m), (elbow, m, q)):
+                b.loft([[v + n for v in tri], [v - n for v in tri]], "fair_purple")
+        gb.tube([on_trunk(y, sx * 66, 0.1) for y in (-2.25, -1.9, -1.55, -1.15)], [0.03, 0.07, 0.07, 0.03], "drag_glow", 5)
+        gb.tube([on_trunk(y, sx * 66, 0.1) for y in (1.6, 1.95, 2.3, 2.6)], [0.03, 0.07, 0.07, 0.03], "drag_glow", 5)
+        for i in range(3):                                            # frill behind the cheeks
+            d = V(sx * 1.0, 0.75, 0.5 - i * 0.55)
+            M = Matrix.Translation((sx * 0.72, -2.75, 4.65 - i * 0.3)) @ d.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+            h.lathe([(0.17, 0), (0.13, 0.4), (0, 0.95)], 6, "fair_purple", M=M)
+        gh.tube([(sx * 0.3, -4.55, 4.5), (sx * 0.42, -4.1, 4.66), (sx * 0.46, -3.72, 4.98)], [0.03, 0.06, 0.03], "drag_glow", 5)
+    horn(h, [(0.5, -3.0, 5.0), (0.95, -2.7, 5.45), (1.25, -2.1, 5.8), (1.35, -1.5, 6.3)], 0.28, "horn", "gold", 0.72)
+    h.lathe([(0.17, 0), (0.1, 0.3), (0, 0.6)], 6, "horn", M=Matrix.Translation((0, -4.6, 4.42)) @ Matrix.Rotation(0.35, 4, "X"))
+    tl.prism([(0, 0.55), (0.42, 0.1), (0.2, -0.15), (0, -0.75), (-0.2, -0.15), (-0.42, 0.1)], -0.07, 0.07, "fair_purple", axis="Y", bevel=0.03, M=Matrix.Translation((0, 3.78, 2.1)))
+    mat(s, "castle_st", "castle_dk", None)
+    for i in range(3):                                                # claw marks that glow
+        for f in range(3):
+            a = TAU * i / 3 + 0.6
+            M = Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((3.9, (f - 1) * 0.6, 0.45))
+            gp.tube([M @ V(-1.2, 0.1, 0), M @ V(0, -0.1, 0), M @ V(1.3 - 0.25 * abs(f - 1), 0.12, 0)], [0.03, 0.12, 0.03], "drag_glow", 5)
+    r, pts = s.part("Ring"), arc(RING_R, RING_FROM, RING_TO, 6)
+    for i, (x, y) in enumerate(pts):                                    # broken castle wall between fire bowls
+        r.lathe([(0.55, 0), (0.55, 0.3), (0.42, 0.45), (0.4, 2.0), (0.6, 2.2), (0.6, 2.45)], 8, "castle_st", at=(x, y, 0))
+        r.lathe([(0.3, 0), (0.55, 0.3), (0.45, 0.3), (0, 0.15)], 9, "gold", at=(x, y, 2.45))
+        gp.lathe([(0.26, 0), (0.36, 0.3), (0.2, 0.75), (0, 1.15)], 8, "drag_glow", at=(x, y, 2.62))
+    for i, (a, c) in enumerate(zip(pts, pts[1:])):
+        for j in range(4):
+            t0, t1 = 0.1 + j * 0.2, 0.1 + (j + 1) * 0.2
+            A, C = V(a[0] + (c[0] - a[0]) * t0, a[1] + (c[1] - a[1]) * t0, 0), V(a[0] + (c[0] - a[0]) * t1, a[1] + (c[1] - a[1]) * t1, 0)
+            H = (1.5, 1.05, 1.5, 0.9)[(i + j) % 4]
+            r.beam(A + V(0, 0, H / 2), C + V(0, 0, H / 2), H, 0.5, V(a[1] - c[1], c[0] - a[0], 0), "castle_st" if (i + j) % 2 else "castle_dk", 0.05)
+    for a in (74, 286):                                               # the hoard
+        x, y = arc(RING_R - 0.75, a, a, 1)[0]
+        r.lathe([(0.95, 0), (0.7, 0.32), (0.3, 0.62), (0, 0.7)], 11, "gold", at=(x, y, 0.4))
+        shard(r, (x + 0.3, y - 0.2, 0.75), (0.4, -0.3, 1), 0.7, 0.2, "ruby_g")
+        r.lathe([(0.12, 0), (0.12, 0.1), (0.05, 0.16), (0.05, 0.4), (0.24, 0.62), (0.26, 0.85), (0.18, 0.85)], 9, "gold", M=Matrix.Translation((x - 0.3, y - 0.1, 0.85)) @ Matrix.Rotation(-0.3, 4, "Y"))
+
+
+def cosmic(s):
+    """Zone 9. Cosmic Taurus: the one from the night sky, stars and all."""
+    base_bull(s, dict(metal="gold", metal2="cos_pink", hide="cos", hide2="cos_l", stud="gold", brow="gold", blanket="cos_pink",
+                      saddle="cos_l", saddle2="gold", grip="gold", tail="cos_pink", tuft="gold"))
+    b, h, gb, gh, gp = s.part("Body"), s.part("Head"), s.part("GlowBody"), s.part("GlowHead"), s.part("GlowPad")
+
+    def lit(k, p, n, r):
+        k.prism(star5(r, 0.4), -0.05, 0.05, "starlight", axis="Y", bevel=0.01, M=Matrix.Translation(p) @ Vector(n).normalized().to_track_quat("-Y", "Z").to_matrix().to_4x4())
+    for y0, y1, key, w in ((-2.2, -1.02, "cos_pink", 9), (1.32, 2.55, "cos_blue", 9)):    # bands of nebula
+        for a0 in (-104, 30):
+            rows = []
+            for i in range(7):
+                y = y0 + (y1 - y0) * i / 6
+                c, e = a0 + i * 12, w * math.sin(math.pi * (i + 0.6) / 7.2) + 3
+                rows.append([on_trunk(y, c + e * u / 3, 0.035) for u in range(-3, 4)] + [on_trunk(y, c + e * u / 3, -0.04) for u in range(3, -4, -1)])
+            b.loft(rows, key)
+    for sx in (1, -1):                                                # the constellation, on both flanks
+        for net in (((-2.15, 48), (-1.75, 70), (-1.3, 52), (-1.2, 92)), ((1.5, 44), (1.85, 70), (2.3, 52), (2.2, 94))):
+            pts = [on_trunk(y, sx * a, 0.06) for y, a in net]
+            for p, q in ((0, 1), (1, 2), (1, 3)):
+                gb.tube([pts[p], (pts[p] + pts[q]) / 2 + (pts[p] + pts[q] - V(0, 2 * pts[p].y, 7.2)).normalized() * 0.03, pts[q]], 0.03, "starlight", 4)
+            for (y, a), p, q in zip(net, pts, (0.2, 0.27, 0.17, 0.2)):
+                lit(gb, p, on_trunk(y, sx * a, 1.0) - p, q)
+        n = on_trunk(-2.7, sx * 70, 1.0, SKULL, 2.7) - on_trunk(-2.7, sx * 70, 0.0, SKULL, 2.7)
+        lit(gh, on_trunk(-2.7, sx * 70, 0.05, SKULL, 2.7), n, 0.24)
+    pts = [(0.55, -2.95, 5.0), (1.4, -2.9, 5.0), (2.2, -3.1, 5.5), (2.35, -3.3, 6.4), (1.75, -3.35, 7.1)]    # horns like a new moon
+    horn(h, pts, 0.36, "gold", "gold", 0.7)
+    for sx in (1, -1):
+        c = curve([(x * sx, y - 0.2, z + 0.12) for x, y, z in pts])
+        gh.tube(c[4:15], [0.02] + [0.07] * 9 + [0.02], "starlight", 5)
+    lit(gh, (0, -3.5, 5.42), (0, -1, 0.35), 0.4)
+    h.lathe([(0.12, 0), (0.12, 0.3)], 7, "gold", at=(0, -3.35, 5.0))
+    M = Matrix.Translation((0, 2.05, 4.0)) @ Matrix.Rotation(0.5, 4, "X")    # a ring round the hips, as a planet has
+    b.lathe([(1.55, -0.05), (2.15, -0.03), (2.15, 0.03), (1.55, 0.05)], 30, "gold", M=M, closed=True)
+    gb.tube([M @ V(math.cos(TAU * i / 32) * 2.25, math.sin(TAU * i / 32) * 2.25, 0) for i in range(32)], 0.06, "starlight", 5, closed=True)
+    mat(s, "gold", "cos", None)
+    p = s.part("Pad")
+    for arm in range(3):                                              # a galaxy on the mat
+        for k, key, off, w in ((p, "cos_pink", 0.0, 0.42), (p, "cos_blue", 0.45, 0.3), (gp, "starlight", 0.2, 0.12)):
+            pts, rad = [], []
+            for i in range(14):
+                t = i / 13
+                a, q = arm * TAU / 3 + t * 3.0 + off, 2.2 + 3.1 * t
+                pts.append((math.cos(a) * q, math.sin(a) * q, 0.34 if k is p else 0.45))
+                rad.append(w * (1 - 0.75 * t))
+            k.tube(pts, rad, key, 6)
+    r, pts = s.part("Ring"), arc(RING_R, RING_FROM, RING_TO, 7)
+    looks = [(("cos_pink", "gold"), True), (("cos_blue", "cos_l"), False), (("moon_g",), False), (("cos_l", "cos_pink", "gold"), True)]
+    for i, (x, y) in enumerate(pts):                                    # a planet on every post
+        r.lathe([(0.5, 0), (0.5, 0.25), (0.22, 0.5), (0.16, 1.6), (0.34, 1.85)], 9, "gold", at=(x, y, 0))
+        keys, ringed = looks[i % 4]
+        q = (0.62, 0.5, 0.42, 0.58)[i % 4]
+        T_ = Matrix.Rotation(0.4 * (-1) ** i, 4, "Y")
+        globe(r, (x, y, 2.55), q, keys, T_)
+        if ringed:
+            r.lathe([(q * 1.25, -0.03), (q * 1.7, -0.02), (q * 1.7, 0.02), (q * 1.25, 0.03)], 20, "gold", M=Matrix.Translation((x, y, 2.55)) @ T_, closed=True)
+    for a, c in zip(pts, pts[1:]):
+        A, C = V(a[0], a[1], 1.3), V(c[0], c[1], 1.3)
+        m = (A + C) / 2 - V(0, 0, 0.42)
+        gp.tube(curve([A, m, C], 4), 0.06, "starlight", 5)
+        lit(gp, m, V(a[0] + c[0], a[1] + c[1], 0), 0.34)
+
+
+# ---------------------------------------------------------------------------
 # Yard pieces
 # ---------------------------------------------------------------------------
 def yard_arch(s):
@@ -713,12 +1267,14 @@ def hat(s):
 MODELS = {"Bull_1": rusty, "Bull_2": saloon, "Bull_3": iron, "Bull_4": outlaw, "Bull_5": diablo, "Bull_6": titan,
           "Bull_Arch": yard_arch, "Bull_Console": console, "Bull_Hat": hat}
 WEST = {"Bull_Barrel": barrel, "Bull_Ranch": ranch, "Bull_Rodeo": rodeo}
-PACKS = {"Bull": MODELS, "BullWest": WEST}
+MORE = {"Bull_Bones": bones, "Bull_Cactus": cactus, "Bull_Carousel": carousel, "Bull_Cosmic": cosmic, "Bull_Dragon": dragon, "Bull_Frost": frost,
+        "Bull_Bison": bison, "Bull_Straw": straw, "Bull_Tractor": tractor}
+PACKS = {"Bull": MODELS, "BullWest": WEST, "BullMore": MORE}
 P.ZONES.update(PACKS)
 WP.PROPS.update(PACKS)
-ALL = {**MODELS, **WEST}
+ALL = {**MODELS, **WEST, **MORE}
 # The look of each tier. The numbered names are from when there were six.
-ORDER = ("Barrel", "1", "Ranch", "2", "Rodeo", "3", "4", "5", "6")
+ORDER = ("Barrel", "Straw", "1", "Tractor", "Ranch", "Bison", "2", "Carousel", "Rodeo", "Cactus", "3", "Frost", "4", "Bones", "5", "Dragon", "6", "Cosmic")
 
 
 def build_model(_pack, name):
@@ -770,15 +1326,15 @@ def load():
 def preview():
     out = "/tmp/w1draft" if WP.DRAFT else SA.PREV
     T.clear_scene()
-    SA.setup_preview_scene((1800, 1300), 12 if WP.DRAFT else 24)
+    SA.setup_preview_scene((2400, 1300), 12 if WP.DRAFT else 24)
     models = load()
-    for i, look in enumerate(ORDER):                                    # tier 1 front left, tier 9 back right
+    for i, look in enumerate(ORDER):                                    # tier 1 front left, tier 18 back right
         for o in models["W1_Bull_" + look].values():
-            o.matrix_world = Matrix.Translation(((i % 3 - 1) * 16.5, -14 + (i // 3) * 18, 0)) @ Matrix.Rotation(math.radians(-32), 4, "Z")
-    for n, at in (("W1_Bull_Arch", (0, 42, 0)), ("W1_Bull_Console", (-8.2, -20, 0)), ("W1_Bull_Hat", (8.2, -20, 0))):
+            o.matrix_world = Matrix.Translation(((i % 6 - 2.5) * 16.5, -14 + (i // 6) * 19, 0)) @ Matrix.Rotation(math.radians(-32), 4, "Z")
+    for n, at in (("W1_Bull_Arch", (0, 45, 0)), ("W1_Bull_Console", (-8.2, -22, 0)), ("W1_Bull_Hat", (8.2, -22, 0))):
         for o in models[n].values():
             o.matrix_world = Matrix.Translation(at)
-    SA.render(os.path.join(out, "bull_lineup.png"), (0, -62, 36), (0, 2, 1.5), 42)
+    SA.render(os.path.join(out, "bull_lineup.png"), (0, -112, 66), (0, 4, 0), 42)
 
 
 def main():

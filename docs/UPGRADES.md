@@ -49,7 +49,7 @@ and these have to move with it. Nothing bought with coins can be sold back.
 | Marble Well | 100,000 | 3x | 2.7 seconds |
 | Golden Well | 10,000,000 | 4x | 2 seconds |
 
-- The bull and the rooster race have eight coin upgrades each, bought at the minigame itself
+- The bull and the rooster race have 17 coin upgrades each, two for every zone of World 1, bought at the minigame itself
   (docs/TRAINING.md).
 - Tiers are bought in order and never lost, not even by a rebirth.
 - Lassos and boots multiply with the rebirth bonus (docs/LEVELS.md).
