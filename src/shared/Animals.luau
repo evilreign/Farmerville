@@ -936,19 +936,20 @@ Animals.flatYaw = flatYaw
 -- here). The animal turns to face it, the clients animate the leg, and the
 -- server snaps the model to the target when it arrives. Returns the travel
 -- time in seconds. `speed` defaults to the animal's natural speed for `gait`.
-function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?): number
+function Animals.moveTo(model: Model, target: Vector3, gait: "Walk" | "Run" | "Flee", speed: number?, backwards: boolean?): number
 	local v = speed or Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 	local from = model:GetPivot().Position
 	target = Vector3.new(target.X, AnimalNav.ground(target.X, target.Z, target.Y), target.Z)
 	local dist = (Vector3.new(target.X, 0, target.Z) - Vector3.new(from.X, 0, from.Z)).Magnitude
 	local duration = dist / math.max(v, 0.01)
-	local yaw = flatYaw(from, target)
+	local yaw = if backwards then flatYaw(target, from) else flatYaw(from, target)
 	local before, start = model:GetPivot().LookVector, workspace:GetServerTimeNow()
 	model:PivotTo(CFrame.new(from) * yaw)
 	AnimalHerd.setOff(model, math.atan2(before.Z, before.X), math.atan2(yaw.LookVector.Z, yaw.LookVector.X), start)
 	model:SetAttribute("MoveFrom", from)
 	model:SetAttribute("MoveTo", target)
 	model:SetAttribute("MoveSpeed", v)
+	model:SetAttribute("MoveBack", if backwards then true else nil)
 	model:SetAttribute("MoveStart", start)
 	model:SetAttribute("AnimalState", gait)
 	local token = (model:GetAttribute("MoveToken") :: number? or 0) + 1
@@ -979,7 +980,8 @@ function Animals.currentCFrame(model: Model): CFrame
 	local to = model:GetAttribute("MoveTo")
 	local v = model:GetAttribute("MoveSpeed")
 	if type(start) == "number" and typeof(from) == "Vector3" and typeof(to) == "Vector3" and type(v) == "number" then
-		return CFrame.new((Animals.along(from, to, v, start))) * flatYaw(from, to)
+		local yaw = if model:GetAttribute("MoveBack") then flatYaw(to, from) else flatYaw(from, to)
+		return CFrame.new((Animals.along(from, to, v, start))) * yaw
 	end
 	return model:GetPivot()
 end

@@ -9,44 +9,64 @@
 --   PenWalk.open(walls, from, dir, want, side)  -- how far it can walk that way
 --   PenWalk.clear(walls, from, to, side)        -- is the straight line open?
 --   PenWalk.leg(walls, from, options)           -- a random next walk that fits its body
---   PenWalk.route(walls, from, to, side)        -- corners to walk, or nil
---   PenWalk.tightRoute(walls, ...)              -- the same where there is little room to turn
+--   PenWalk.plan(walls, from, goals, options)   -- corners to walk to the nearest goal, or nil
 
 local PenWalk = {}
 
 export type Wall = { a: Vector2, b: Vector2 }
 
-local function cross(a: Vector2, b: Vector2): number
-	return a.X * b.Y - a.Y * b.X
+-- The walls as plain numbers (ax, az, bx, bz, ...). Everything below looks at every
+-- wall many times over, and reading vectors is most of what that costs. Kept for as
+-- long as the caller keeps the list; adding walls to it is fine, changing them isn't.
+local plain: { [{ Wall }]: { number } } = setmetatable({}, { __mode = "k" }) :: any
+local function numbers(walls: { Wall }): { number }
+	local n = plain[walls]
+	if n and #n == #walls * 4 then
+		return n
+	end
+	local new = table.create(#walls * 4)
+	for i, w in walls do
+		local at, a, b = i * 4, w.a, w.b
+		new[at - 3], new[at - 2], new[at - 1], new[at] = a.X, a.Y, b.X, b.Y
+	end
+	plain[walls] = new
+	return new
 end
 
-local function pointToSegment(p: Vector2, a: Vector2, b: Vector2): number
-	local ab = b - a
-	local len2 = ab:Dot(ab)
-	local t = if len2 > 1e-9 then math.clamp((p - a):Dot(ab) / len2, 0, 1) else 0
-	return (a + ab * t - p).Magnitude
+-- Squared distance from (px, pz) to the segment a-b.
+local function toSegment2(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number
+	local dx, dz = bx - ax, bz - az
+	local len2 = dx * dx + dz * dz
+	local t = if len2 > 1e-9 then math.clamp(((px - ax) * dx + (pz - az) * dz) / len2, 0, 1) else 0
+	local ex, ez = ax + dx * t - px, az + dz * t - pz
+	return ex * ex + ez * ez
 end
 
 -- Distance from a point to the nearest wall.
 local function wallDistance(walls: { Wall }, p: Vector2): number
+	local n = numbers(walls)
+	local px, pz = p.X, p.Y
 	local best = math.huge
-	for _, w in walls do
-		best = math.min(best, pointToSegment(p, w.a, w.b))
+	for i = 1, #n, 4 do
+		best = math.min(best, toSegment2(px, pz, n[i], n[i + 1], n[i + 2], n[i + 3]))
 	end
-	return best
+	return math.sqrt(best)
 end
 PenWalk.wallDistance = wallDistance
 
 -- Distance along the ray to the first wall it hits, or infinity.
 local function firstHit(walls: { Wall }, from: Vector2, dir: Vector2): number
+	local n = numbers(walls)
+	local fx, fz, dx, dz = from.X, from.Y, dir.X, dir.Y
 	local best = math.huge
-	for _, w in walls do
-		local s = w.b - w.a
-		local denom = cross(dir, s)
+	for i = 1, #n, 4 do
+		local ax, az = n[i], n[i + 1]
+		local sx, sz = n[i + 2] - ax, n[i + 3] - az
+		local denom = dx * sz - dz * sx
 		if math.abs(denom) > 1e-9 then
-			local q = w.a - from
-			local t = cross(q, s) / denom
-			local u = cross(q, dir) / denom
+			local qx, qz = ax - fx, az - fz
+			local t = (qx * sz - qz * sx) / denom
+			local u = (qx * dz - qz * dx) / denom
 			if t >= 0 and u >= -1e-6 and u <= 1 + 1e-6 then
 				best = math.min(best, t)
 			end
@@ -56,24 +76,28 @@ local function firstHit(walls: { Wall }, from: Vector2, dir: Vector2): number
 end
 PenWalk.firstHit = firstHit
 
--- Distance from `from` along `dir` until a circle of radius `side` touches
--- one wall. If it is already closer than that (someone built next to the
--- animal), it may still move away from the wall, but not towards it.
-local function untilWall(w: Wall, from: Vector2, dir: Vector2, side: number): number
-	local ab = w.b - w.a
-	local length = ab.Magnitude
-	local t = if length > 1e-6 then math.clamp((from - w.a):Dot(ab) / (length * length), 0, 1) else 0
-	local away = from - (w.a + ab * t)
-	local d = away.Magnitude
+-- Distance from (fx, fz) along the unit vector (dx, dz) until a circle of radius
+-- `side` touches the wall a-b. If it is already closer than that (someone built next
+-- to the animal), it may still move away from the wall, but not towards it.
+local function untilWall(ax: number, az: number, bx: number, bz: number, fx: number, fz: number, dx: number, dz: number, side: number): number
+	local sx, sz = bx - ax, bz - az
+	local length = math.sqrt(sx * sx + sz * sz)
+	local mx, mz = fx - ax, fz - az
+	local t = if length > 1e-6 then math.clamp((mx * sx + mz * sz) / (length * length), 0, 1) else 0
+	local awayX, awayZ = mx - sx * t, mz - sz * t
+	local d = math.sqrt(awayX * awayX + awayZ * awayZ)
 	if d <= side then
-		return if d > 1e-6 and dir:Dot(away) >= -1e-4 * d then math.huge else 0
+		return if d > 1e-6 and dx * awayX + dz * awayZ >= -1e-4 * d then math.huge else 0
 	end
 	-- Outside: the wall's rounded outline is two circles and two sides.
 	local best = math.huge
-	for _, c in { w.a, w.b } do
-		local m = from - c
-		local b = m:Dot(dir)
-		local disc = b * b - (m:Dot(m) - side * side)
+	for corner = 1, 2 do
+		local cx, cz = mx, mz
+		if corner == 2 then
+			cx, cz = fx - bx, fz - bz
+		end
+		local b = cx * dx + cz * dz
+		local disc = b * b - (cx * cx + cz * cz - side * side)
 		if disc >= 0 then
 			local hit = -b - math.sqrt(disc)
 			if hit >= 0 then
@@ -82,12 +106,11 @@ local function untilWall(w: Wall, from: Vector2, dir: Vector2, side: number): nu
 		end
 	end
 	if length > 1e-6 then
-		local u = ab / length
-		local normal = Vector2.new(-u.Y, u.X)
-		local height, slope = (from - w.a):Dot(normal), dir:Dot(normal)
+		local ux, uz = sx / length, sz / length
+		local height, slope = uz * -mx + ux * mz, uz * -dx + ux * dz
 		if math.abs(slope) > 1e-9 then
 			local hit = ((if height > 0 then side else -side) - height) / slope
-			local along = (from + dir * hit - w.a):Dot(u)
+			local along = (mx + dx * hit) * ux + (mz + dz * hit) * uz
 			if hit >= 0 and along >= 0 and along <= length then
 				best = math.min(best, hit)
 			end
@@ -99,9 +122,11 @@ end
 -- How far an animal at `from` can walk along `dir` (a unit vector), up to
 -- `want` studs, keeping `side` studs from every wall.
 function PenWalk.open(walls: { Wall }, from: Vector2, dir: Vector2, want: number, side: number): number
+	local n = numbers(walls)
+	local fx, fz, dx, dz = from.X, from.Y, dir.X, dir.Y
 	local best = want
-	for _, w in walls do
-		best = math.min(best, untilWall(w, from, dir, side) - 0.01)
+	for i = 1, #n, 4 do
+		best = math.min(best, untilWall(n[i], n[i + 1], n[i + 2], n[i + 3], fx, fz, dx, dz, side) - 0.01)
 		if best <= 0 then
 			return 0
 		end
@@ -117,25 +142,46 @@ end
 
 -- Distance from an animal's spine (a line `spine` studs to the front and back
 -- of `p`) to the nearest wall; 0 when it lies across one.
-function PenWalk.bodyDistance(walls: { Wall }, p: Vector2, heading: number, spine: number): number
-	local half = Vector2.new(math.cos(heading), math.sin(heading)) * spine
-	local nose, tail = p + half, p - half
+-- With `enough` it stops looking at the first wall closer than that.
+local function lineDistance(n: { number }, nx: number, nz: number, tx: number, tz: number, enough: number?): number
+	local limit = if enough and enough > 0 then enough * enough else 0
+	local lowX, highX, lowZ, highZ = math.min(nx, tx), math.max(nx, tx), math.min(nz, tz), math.max(nz, tz)
 	local best = math.huge
-	for _, w in walls do
-		local d1, d2 = cross(w.b - w.a, nose - w.a), cross(w.b - w.a, tail - w.a)
-		local d3, d4 = cross(nose - tail, w.a - tail), cross(nose - tail, w.b - tail)
-		if d1 * d2 < 0 and d3 * d4 < 0 then
-			return 0
+	for i = 1, #n, 4 do
+		local ax, az, bx, bz = n[i], n[i + 1], n[i + 2], n[i + 3]
+		-- Too far off to be the nearest?
+		local gapX = math.max(lowX - math.max(ax, bx), math.min(ax, bx) - highX, 0)
+		local gapZ = math.max(lowZ - math.max(az, bz), math.min(az, bz) - highZ, 0)
+		if gapX * gapX + gapZ * gapZ >= best then
+			continue
+		end
+		local wx, wz, sx, sz = bx - ax, bz - az, nx - tx, nz - tz
+		local d1 = wx * (nz - az) - wz * (nx - ax)
+		local d2 = wx * (tz - az) - wz * (tx - ax)
+		if d1 * d2 < 0 then
+			local d3 = sx * (az - tz) - sz * (ax - tx)
+			local d4 = sx * (bz - tz) - sz * (bx - tx)
+			if d3 * d4 < 0 then
+				return 0
+			end
 		end
 		best = math.min(
 			best,
-			pointToSegment(nose, w.a, w.b),
-			pointToSegment(tail, w.a, w.b),
-			pointToSegment(w.a, tail, nose),
-			pointToSegment(w.b, tail, nose)
+			toSegment2(nx, nz, ax, az, bx, bz),
+			toSegment2(tx, tz, ax, az, bx, bz),
+			toSegment2(ax, az, tx, tz, nx, nz),
+			toSegment2(bx, bz, tx, tz, nx, nz)
 		)
+		if best < limit then
+			break
+		end
 	end
-	return best
+	return math.sqrt(best)
+end
+
+function PenWalk.bodyDistance(walls: { Wall }, p: Vector2, heading: number, spine: number, enough: number?): number
+	local hx, hz = math.cos(heading) * spine, math.sin(heading) * spine
+	return lineDistance(numbers(walls), p.X + hx, p.Y + hz, p.X - hx, p.Y - hz, enough)
 end
 
 -- Animals swing round while they set off, covering this share of the turn
@@ -173,7 +219,7 @@ function PenWalk.turnClear(
 		local left = 1 - i / (steps + 1)
 		local seconds = -math.log(left) / (turnRate or PenWalk.TURN_RATE)
 		local at = p + dir * math.min(travel, speed * seconds)
-		if PenWalk.bodyDistance(walls, at, heading + off * left, spine) < need then
+		if PenWalk.bodyDistance(walls, at, heading + off * left, spine, need) < need then
 			return false
 		end
 	end
@@ -189,7 +235,7 @@ function PenWalk.canTurnBack(walls: { Wall }, p: Vector2, heading: number, spine
 	for _, way in { 1, -1 } do
 		local free = true
 		for i = 0, 16 do
-			if PenWalk.bodyDistance(walls, p, heading + way * math.pi * i / 16, spine) < side then
+			if PenWalk.bodyDistance(walls, p, heading + way * math.pi * i / 16, spine, side) < side then
 				free = false
 				break
 			end
@@ -254,174 +300,285 @@ function PenWalk.leg(walls: { Wall }, p: Vector2, o: LegOptions): (number?, numb
 	return nil, 0, true
 end
 
--- Corners to walk from `from` to `to` around the walls (A* on a grid, then
--- straightened), ending at `to`. Nil when there is no way through, or none was
--- found within `maxNodes` steps of the search.
-PenWalk.MAX_NODES = 700
-local NEIGHBOURS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+-- The way for an animal's whole body to the nearest of `goals`, places to stand with
+-- the heading it has to stand in: it turns on the spot, where its nose and tail have
+-- the space to swing round, and walks straight in between. A* over a grid of places
+-- times eight headings, then straightened. Where it can't turn at a goal itself, it
+-- walks into it straight from up to BACK studs behind. Returns the corners, the last one
+-- the goal, which goal it is, and how far behind it that last turn is, for it to back out
+-- to (0 when it can turn there); nil when there is no way.
+PenWalk.MAX_NODES = 5000
+export type Goal = { p: Vector2, heading: number }
+export type PlanOptions = {
+	facing: number, -- how it stands now
+	spine: number,
+	side: number,
+	maxNodes: number?,
+	-- Called every few steps, for the caller to spread a long search over frames.
+	-- Returning false gives up.
+	pause: (() -> boolean)?,
+}
+local EIGHTH = math.pi / 4
+local TURN_COST = 0.8 -- studs of walking that an eighth of a turn is worth
+local PAUSE_EVERY = 12
+local BACK = { 0, 2, 4, 6 }
 
-function PenWalk.route(walls: { Wall }, from: Vector2, to: Vector2, side: number, maxNodes: number?): { Vector2 }?
-	if PenWalk.clear(walls, from, to, side) then
-		return { to }
-	end
-	local cell = math.clamp((to - from).Magnitude / 12, 2, 6)
-	local function key(i: number, j: number): string
-		return i .. "," .. j
-	end
-	local function at(i: number, j: number): Vector2
-		return from + Vector2.new(i * cell, j * cell)
-	end
-	type Node = { i: number, j: number, p: Vector2, g: number, f: number, parent: Node?, done: boolean }
-	local start: Node = { i = 0, j = 0, p = from, g = 0, f = (to - from).Magnitude, parent = nil, done = false }
-	local nodes: { [string]: Node } = { [key(0, 0)] = start }
-	local openList: { Node } = { start }
-	local expanded = 0
-	while #openList > 0 and expanded < (maxNodes or PenWalk.MAX_NODES) do
-		local bestIndex = 1
-		for k = 2, #openList do
-			if openList[k].f < openList[bestIndex].f then
-				bestIndex = k
-			end
-		end
-		local n = openList[bestIndex]
-		openList[bestIndex] = openList[#openList]
-		table.remove(openList)
-		n.done = true
-		expanded += 1
-		if (to - n.p).Magnitude <= cell * 2 and PenWalk.clear(walls, n.p, to, side) then
-			local chain: { Vector2 } = { to }
-			local cur: Node? = n
-			while cur do
-				table.insert(chain, 1, cur.p)
-				cur = cur.parent
-			end
-			-- Straighten: from each corner, go to the furthest one in sight.
-			local out: { Vector2 } = {}
-			local i = 1
-			while i < #chain do
-				local j = #chain
-				while j > i + 1 and not PenWalk.clear(walls, chain[i], chain[j], side) do
-					j -= 1
-				end
-				table.insert(out, chain[j])
-				i = j
-			end
-			return out
-		end
-		for _, o in NEIGHBOURS do
-			local i, j = n.i + o[1], n.j + o[2]
-			local k = key(i, j)
-			local seen = nodes[k]
-			local p = at(i, j)
-			local g = n.g + (p - n.p).Magnitude
-			if not (seen and (seen.done or seen.g <= g)) and PenWalk.clear(walls, n.p, p, side) then
-				local f = g + (to - p).Magnitude
-				if seen then
-					seen.g, seen.f, seen.parent = g, f, n
-				else
-					local node: Node = { i = i, j = j, p = p, g = g, f = f, parent = n, done = false }
-					nodes[k] = node
-					table.insert(openList, node)
-				end
-			end
-		end
-	end
-	return nil
+local function between(h0: number, h1: number): number
+	return (h1 - h0 + math.pi) % (2 * math.pi) - math.pi
 end
 
--- The same for a long animal in a pen with little room: it only turns on the
--- spot, where its nose and tail have the space to swing round, and walks
--- straight in between. `facing` is how it stands now and `last` how it has to
--- stand at `to`. Slower than route, so try that first.
-PenWalk.MAX_TIGHT_NODES = 500
-local EIGHTH = math.pi / 4
-function PenWalk.tightRoute(walls: { Wall }, from: Vector2, facing: number, to: Vector2, last: number, spine: number, side: number, maxNodes: number?): { Vector2 }?
-	if PenWalk.bodyDistance(walls, to, last, spine) < side then
-		return nil -- it doesn't fit there at all
+function PenWalk.plan(walls: { Wall }, from: Vector2, goals: { Goal }, o: PlanOptions): ({ Vector2 }?, number?, number)
+	if #goals == 0 then
+		return nil, nil, 0
 	end
-	-- Where it stands now it may be closer to something than it should be.
-	local startGap = math.min(side, PenWalk.bodyDistance(walls, from, facing, spine) - 0.05)
-	-- Turning on the spot from one heading to another, the short way round.
-	local function canTurn(p: Vector2, h0: number, h1: number): boolean
-		if PenWalk.wallDistance(walls, p) >= side + spine then
+	local n = numbers(walls)
+	local spine, side = o.spine, o.side
+	local fx, fz = from.X, from.Y
+
+	local function room(x: number, z: number): number
+		local best = math.huge
+		for i = 1, #n, 4 do
+			best = math.min(best, toSegment2(x, z, n[i], n[i + 1], n[i + 2], n[i + 3]))
+		end
+		return math.sqrt(best)
+	end
+	-- Where it stands now it may be closer to something than it should be, with its
+	-- nose over the rim of a trough, say. Then it may get out, as long as its middle
+	-- doesn't come closer to anything than it is.
+	local startRoom = room(fx, fz)
+	local function bodyFits(x: number, z: number, heading: number, reach: number): boolean
+		local hx, hz = math.cos(heading) * reach, math.sin(heading) * reach
+		return lineDistance(n, x + hx, z + hz, x - hx, z - hz, side) >= side
+	end
+	local startFits = bodyFits(fx, fz, o.facing, spine)
+	local loose = if startFits then 0 else spine + side
+	local function nearStart(x: number, z: number): boolean
+		return loose > 0 and (x - fx) * (x - fx) + (z - fz) * (z - fz) <= loose * loose
+	end
+	local startNeed = math.min(side, startRoom) - 0.05
+
+	-- Turning on the spot, the short way round. `clear`: the room round that place.
+	local function canTurn(x: number, z: number, clear: number, h0: number, h1: number): boolean
+		if clear >= side + spine or (x == fx and z == fz and not startFits) then
 			return true
 		end
-		local off = (h1 - h0 + math.pi) % (2 * math.pi) - math.pi
+		local off = between(h0, h1)
 		local steps = math.max(1, math.ceil(math.abs(off) / 0.2))
 		for i = 0, steps do
-			if PenWalk.bodyDistance(walls, p, h0 + off * i / steps, spine) < (if p == from then startGap else side) then
+			if not bodyFits(x, z, h0 + off * i / steps, spine) then
 				return false
 			end
 		end
 		return true
 	end
-	local function canWalk(p: Vector2, q: Vector2): boolean
-		local d = q - p
-		if d.Magnitude < 1e-3 then
+	local function canWalk(x0: number, z0: number, x1: number, z1: number, heading: number): boolean
+		local dx, dz = x1 - x0, z1 - z0
+		local half = math.sqrt(dx * dx + dz * dz) / 2
+		if bodyFits((x0 + x1) / 2, (z0 + z1) / 2, heading, spine + half) then
 			return true
 		end
-		local ahead = d.Unit * spine
-		return PenWalk.clear(walls, p - ahead, q + ahead, side)
+		return nearStart(x0, z0)
+			and lineDistance(n, x0, z0, x1, z1, startNeed) >= startNeed
+			and (nearStart(x1, z1) or bodyFits(x1, z1, heading, spine))
 	end
 
-	local cell = 2
-	type Node = { p: Vector2, i: number, j: number, h: number, heading: number, g: number, f: number, parent: Node?, done: boolean }
-	local start: Node = { p = from, i = 0, j = 0, h = 0, heading = facing, g = 0, f = (to - from).Magnitude, parent = nil, done = false }
-	local nodes: { [string]: Node } = {}
-	local openList: { Node } = { start }
+	-- How far it is at least, to the circle round all the goals.
+	local mx, mz = 0, 0
+	for _, g in goals do
+		mx += g.p.X / #goals
+		mz += g.p.Y / #goals
+	end
+	local round, furthest = 0, 0
+	for _, g in goals do
+		round = math.max(round, math.sqrt((g.p.X - mx) ^ 2 + (g.p.Y - mz) ^ 2))
+		furthest = math.max(furthest, (g.p - from).Magnitude)
+	end
+	local cell = math.clamp(math.max((spine + side) / 4, furthest / 30), 1, 8)
+
+	-- Nodes: where (in cells from the start) and which way it faces, in eighths.
+	local COLS = 1024
+	local function key(i: number, j: number, h: number): number
+		return ((i + COLS / 2) * COLS + j + COLS / 2) * 8 + h
+	end
+	local best: { [number]: number } = {}
+	local parent: { [number]: number } = {}
+	local done: { [number]: boolean } = {}
+	local clearAt: { [number]: number } = {}
+	local heap: { number } = {} -- cost and key, in turns
+	local function push(cost: number, k: number)
+		local at = #heap // 2 + 1
+		while at > 1 do
+			local up = at // 2
+			if heap[up * 2 - 1] <= cost then
+				break
+			end
+			heap[at * 2 - 1], heap[at * 2] = heap[up * 2 - 1], heap[up * 2]
+			at = up
+		end
+		heap[at * 2 - 1], heap[at * 2] = cost, k
+	end
+	local function pop(): number
+		local top = heap[2]
+		local count = #heap // 2
+		local cost, k = heap[count * 2 - 1], heap[count * 2]
+		heap[count * 2], heap[count * 2 - 1] = nil :: any, nil :: any
+		count -= 1
+		if count > 0 then
+			local at = 1
+			while true do
+				local down = at * 2
+				if down > count then
+					break
+				end
+				if down < count and heap[down * 2 + 1] < heap[down * 2 - 1] then
+					down += 1
+				end
+				if heap[down * 2 - 1] >= cost then
+					break
+				end
+				heap[at * 2 - 1], heap[at * 2] = heap[down * 2 - 1], heap[down * 2]
+				at = down
+			end
+			heap[at * 2 - 1], heap[at * 2] = cost, k
+		end
+		return top
+	end
+	local function offer(i: number, j: number, h: number, g: number, by: number)
+		local k = key(i, j, h)
+		if not done[k] and g < (best[k] or math.huge) then
+			best[k], parent[k] = g, by
+			local x, z = fx + i * cell - mx, fz + j * cell - mz
+			push(g + math.max(0, math.sqrt(x * x + z * z) - round), k)
+		end
+	end
+
+	-- The places to come at each goal from: itself, and those behind it.
+	type Entry = { x: number, z: number, room: number, goal: number, back: number }
+	local entries: { Entry } = {}
+	for index, g in goals do
+		local dx, dz = math.cos(g.heading), math.sin(g.heading)
+		for _, back in BACK do
+			local x, z = g.p.X - dx * back, g.p.Y - dz * back
+			if not bodyFits(x, z, g.heading, spine) then
+				break
+			end
+			table.insert(entries, { x = x, z = z, room = room(x, z), goal = index, back = back })
+		end
+	end
+	-- From a place, facing `h`: straight to one of those within `far` studs?
+	local function finish(x: number, z: number, clear: number, h: number, far: number): Entry?
+		local found: Entry?, least = nil, far
+		for _, e in entries do
+			local dx, dz = e.x - x, e.z - z
+			local d = math.sqrt(dx * dx + dz * dz) + e.back
+			if d <= least then
+				local heading = if d - e.back > 1e-3 then math.atan2(dz, dx) else h
+				if
+					canWalk(x, z, e.x, e.z, heading)
+					and canTurn(x, z, clear, h, heading)
+					and canTurn(e.x, e.z, e.room, heading, goals[e.goal].heading)
+				then
+					found, least = e, d
+				end
+			end
+		end
+		return found
+	end
+	local function ending(e: Entry): { Vector2 }
+		local goal = goals[e.goal].p
+		return if e.back > 0 then { Vector2.new(e.x, e.z), goal } else { goal }
+	end
+
+	local reached = finish(fx, fz, startRoom, o.facing, math.huge)
+	if reached then
+		return ending(reached), reached.goal, reached.back
+	end
+	for h = 0, 7 do
+		if canTurn(fx, fz, startRoom, o.facing, h * EIGHTH) then
+			offer(0, 0, h, math.abs(between(o.facing, h * EIGHTH)) / EIGHTH * TURN_COST, -1)
+		end
+	end
+	local last = -1
 	local expanded = 0
-	while #openList > 0 and expanded < (maxNodes or PenWalk.MAX_TIGHT_NODES) do
-		local bestIndex = 1
-		for k = 2, #openList do
-			if openList[k].f < openList[bestIndex].f then
-				bestIndex = k
-			end
+	while #heap > 0 and expanded < (o.maxNodes or PenWalk.MAX_NODES) do
+		local k = pop()
+		if done[k] then
+			continue
 		end
-		local n = openList[bestIndex]
-		openList[bestIndex] = openList[#openList]
-		table.remove(openList)
-		n.done = true
+		done[k] = true
 		expanded += 1
-		local left = to - n.p
-		if left.Magnitude <= cell * 3 then
-			local heading = if left.Magnitude > 1e-3 then math.atan2(left.Y, left.X) else n.heading
-			if canWalk(n.p, to) and canTurn(n.p, n.heading, heading) and canTurn(to, heading, last) then
-				local out: { Vector2 } = { to }
-				local cur: Node = n
-				local nextHeading: number? = nil
-				while cur.parent do
-					-- Corners only, not every point along a straight.
-					if cur.heading ~= nextHeading then
-						table.insert(out, 1, cur.p)
-					end
-					nextHeading = cur.heading
-					cur = cur.parent
-				end
-				return out
+		if expanded % PAUSE_EVERY == 0 and o.pause and not o.pause() then
+			return nil, nil, 0
+		end
+		local h = k % 8
+		local place = k // 8
+		local i, j = place // COLS - COLS / 2, place % COLS - COLS / 2
+		local x, z = fx + i * cell, fz + j * cell
+		local clear = clearAt[place]
+		if not clear then
+			clear = room(x, z)
+			clearAt[place] = clear
+		end
+		reached = finish(x, z, clear, h * EIGHTH, cell * 3 + 4)
+		if reached then
+			last = k
+			break
+		end
+		local g = best[k]
+		for turn = -1, 1, 2 do
+			local to = (h + turn) % 8
+			if not done[key(i, j, to)] and canTurn(x, z, clear, h * EIGHTH, to * EIGHTH) then
+				offer(i, j, to, g + TURN_COST, k)
 			end
 		end
-		for h = 1, 8 do
-			local heading = h * EIGHTH
-			local di, dj = math.round(math.cos(heading)), math.round(math.sin(heading))
-			local i, j = n.i + di, n.j + dj
-			local k = i .. "," .. j .. "," .. h
-			local p = from + Vector2.new(i * cell, j * cell)
-			local turn = math.abs((heading - n.heading + math.pi) % (2 * math.pi) - math.pi)
-			local g = n.g + (p - n.p).Magnitude + turn * 2
-			local seen = nodes[k]
-			if not (seen and (seen.done or seen.g <= g)) and canWalk(n.p, p) and canTurn(n.p, n.heading, heading) then
-				local f = g + (to - p).Magnitude
-				if seen then
-					seen.g, seen.f, seen.parent = g, f, n
-				else
-					local node: Node = { p = p, i = i, j = j, h = h, heading = heading, g = g, f = f, parent = n, done = false }
-					nodes[k] = node
-					table.insert(openList, node)
-				end
+		local di, dj = math.round(math.cos(h * EIGHTH)), math.round(math.sin(h * EIGHTH))
+		if math.abs(i + di) < COLS / 2 - 1 and math.abs(j + dj) < COLS / 2 - 1 and not done[key(i + di, j + dj, h)] then
+			if canWalk(x, z, x + di * cell, z + dj * cell, h * EIGHTH) then
+				offer(i + di, j + dj, h, g + cell * (if di ~= 0 and dj ~= 0 then math.sqrt(2) else 1), k)
 			end
 		end
 	end
-	return nil
+	if not reached or last < 0 then
+		return nil, nil, 0
+	end
+
+	-- The places on the way, then as few straight walks as will do.
+	local goalHeading = goals[reached.goal].heading
+	local points: { Vector2 } = { Vector2.new(reached.x, reached.z) }
+	local k = last
+	while k >= 0 do
+		local place = k // 8
+		local p = from + Vector2.new((place // COLS - COLS / 2) * cell, (place % COLS - COLS / 2) * cell)
+		if p ~= points[1] then
+			table.insert(points, 1, p)
+		end
+		k = parent[k]
+	end
+	local function towards(a: Vector2, b: Vector2): number
+		return math.atan2(b.Y - a.Y, b.X - a.X)
+	end
+	local out: { Vector2 } = {}
+	local at, heading = 1, o.facing
+	while at < #points do
+		local p = points[at]
+		local pick = at + 1
+		for to = #points, at + 2, -1 do
+			local q = points[to]
+			local way = towards(p, q)
+			local after = if to == #points then goalHeading else towards(q, points[to + 1])
+			if canWalk(p.X, p.Y, q.X, q.Y, way) and canTurn(p.X, p.Y, room(p.X, p.Y), heading, way) and canTurn(q.X, q.Y, room(q.X, q.Y), way, after) then
+				pick = to
+				break
+			end
+		end
+		heading = towards(p, points[pick])
+		table.insert(out, points[pick])
+		at = pick
+	end
+	if reached.back > 0 then
+		table.insert(out, goals[reached.goal].p)
+	end
+	return out, reached.goal, reached.back
 end
 
 -- The four sides of a turned rectangle (yaw as in CFrame.Angles(0, yaw, 0)).
