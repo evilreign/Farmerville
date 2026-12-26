@@ -5,7 +5,8 @@ Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All n
 
 ## Troughs
 
-The same six as for water: same size, price and capacity (200 to 8,000). They only work inside
+The same six as for water: same size, price and capacity (200 to 8,000). They cost 500, 2,000, 8,000, 40,000,
+250,000 and 2,500,000. They only work inside
 a closed fence or in the barn. One trough can hold several kinds of feed at once.
 
 ## Feed
@@ -13,11 +14,13 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 | Bag | Price | Holds | Feeds animals from |
 |---|---|---|---|
 | Common | 100 | 100 | Zone 1 |
-| Uncommon | 600 | 150 | Zones 1–2 |
-| Rare | 2,500 | 200 | Zones 1–3 |
-| Epic | 10,000 | 250 | Zones 1–5 |
-| Legendary | 50,000 | 350 | Zones 1–7 |
-| Mythic | 200,000 | 500 | every zone |
+| Uncommon | 1,000 | 150 | Zones 1–2 |
+| Rare | 6,000 | 200 | Zones 1–3 |
+| Epic | 40,000 | 250 | Zones 1–5 |
+| Legendary | 300,000 | 350 | Zones 1–7 |
+| Mythic | 2,500,000 | 500 | every zone |
+
+Feed takes 0.5 to 5% of what an animal earns.
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.

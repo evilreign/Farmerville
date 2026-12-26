@@ -38,7 +38,7 @@ local function buy(player: any, payload: any): any
 		return Net.fail("The shop has changed. Take another look.")
 	end
 	if data.coins < info.cost then
-		return Net.fail("You need " .. info.cost - data.coins .. " more coins.")
+		return Net.needCoins(info.cost - data.coins)
 	end
 	data.coins -= info.cost
 	if line.id == "bucket" then

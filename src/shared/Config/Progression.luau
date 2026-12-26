@@ -31,15 +31,15 @@ export type LandTier = { tier: number, size: number, cost: number }
 Progression.LAND_TIERS = {
 	{ tier = 1, size = 96, cost = 0 },
 	{ tier = 2, size = 112, cost = 1000 },
-	{ tier = 3, size = 128, cost = 2500 },
-	{ tier = 4, size = 144, cost = 5000 },
-	{ tier = 5, size = 160, cost = 10000 },
-	{ tier = 6, size = 176, cost = 20000 },
-	{ tier = 7, size = 192, cost = 40000 },
-	{ tier = 8, size = 208, cost = 75000 },
-	{ tier = 9, size = 224, cost = 300000 },
-	{ tier = 10, size = 240, cost = 2500000 },
-	{ tier = 11, size = 256, cost = 12000000 },
+	{ tier = 3, size = 128, cost = 3000 },
+	{ tier = 4, size = 144, cost = 10000 },
+	{ tier = 5, size = 160, cost = 35000 },
+	{ tier = 6, size = 176, cost = 100000 },
+	{ tier = 7, size = 192, cost = 300000 },
+	{ tier = 8, size = 208, cost = 1000000 },
+	{ tier = 9, size = 224, cost = 5000000 },
+	{ tier = 10, size = 240, cost = 30000000 },
+	{ tier = 11, size = 256, cost = 500000000 },
 } :: { LandTier }
 
 ---------------------------------------------------------------------------
@@ -67,15 +67,15 @@ export type BarnTier = {
 Progression.BARN_TIERS = {
 	{ tier = 1, name = "Homestead Shed", width = 24, depth = 32, groundHeight = 13, upperHeight = 9, penDepth = 16, cost = 0, minLandTier = 1 },
 	{ tier = 2, name = "Small Barn", width = 28, depth = 36, groundHeight = 13, upperHeight = 10, penDepth = 18, cost = 1500, minLandTier = 1 },
-	{ tier = 3, name = "Farmstead Barn", width = 32, depth = 40, groundHeight = 14, upperHeight = 10, penDepth = 20, cost = 4000, minLandTier = 1 },
-	{ tier = 4, name = "Timber Barn", width = 32, depth = 48, groundHeight = 14, upperHeight = 11, penDepth = 22, cost = 9000, minLandTier = 2 },
-	{ tier = 5, name = "Bank Barn", width = 36, depth = 52, groundHeight = 15, upperHeight = 11, penDepth = 24, cost = 18000, minLandTier = 3 },
-	{ tier = 6, name = "Gambrel Barn", width = 40, depth = 56, groundHeight = 15, upperHeight = 12, penDepth = 26, cost = 35000, minLandTier = 4 },
-	{ tier = 7, name = "Grand Gambrel", width = 44, depth = 60, groundHeight = 16, upperHeight = 12, penDepth = 28, cost = 65000, minLandTier = 5 },
-	{ tier = 8, name = "Dairy Hall", width = 48, depth = 66, groundHeight = 16, upperHeight = 13, penDepth = 30, cost = 120000, minLandTier = 6 },
-	{ tier = 9, name = "Estate Barn", width = 52, depth = 72, groundHeight = 17, upperHeight = 13, penDepth = 32, cost = 600000, minLandTier = 7 },
-	{ tier = 10, name = "Manor Barn", width = 56, depth = 80, groundHeight = 17, upperHeight = 14, penDepth = 34, cost = 5000000, minLandTier = 8 },
-	{ tier = 11, name = "Royal Stables", width = 64, depth = 88, groundHeight = 18, upperHeight = 15, penDepth = 36, cost = 20000000, minLandTier = 9 },
+	{ tier = 3, name = "Farmstead Barn", width = 32, depth = 40, groundHeight = 14, upperHeight = 10, penDepth = 20, cost = 5000, minLandTier = 1 },
+	{ tier = 4, name = "Timber Barn", width = 32, depth = 48, groundHeight = 14, upperHeight = 11, penDepth = 22, cost = 18000, minLandTier = 2 },
+	{ tier = 5, name = "Bank Barn", width = 36, depth = 52, groundHeight = 15, upperHeight = 11, penDepth = 24, cost = 60000, minLandTier = 3 },
+	{ tier = 6, name = "Gambrel Barn", width = 40, depth = 56, groundHeight = 15, upperHeight = 12, penDepth = 26, cost = 200000, minLandTier = 4 },
+	{ tier = 7, name = "Grand Gambrel", width = 44, depth = 60, groundHeight = 16, upperHeight = 12, penDepth = 28, cost = 600000, minLandTier = 5 },
+	{ tier = 8, name = "Dairy Hall", width = 48, depth = 66, groundHeight = 16, upperHeight = 13, penDepth = 30, cost = 2000000, minLandTier = 6 },
+	{ tier = 9, name = "Estate Barn", width = 52, depth = 72, groundHeight = 17, upperHeight = 13, penDepth = 32, cost = 12000000, minLandTier = 7 },
+	{ tier = 10, name = "Manor Barn", width = 56, depth = 80, groundHeight = 17, upperHeight = 14, penDepth = 34, cost = 75000000, minLandTier = 8 },
+	{ tier = 11, name = "Royal Stables", width = 64, depth = 88, groundHeight = 18, upperHeight = 15, penDepth = 36, cost = 1000000000, minLandTier = 9 },
 } :: { BarnTier }
 
 -- Floor space of one barn level, in units.

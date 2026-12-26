@@ -7,6 +7,10 @@ server's roll and the shop's "See what's inside" page read. The rarest thing in 
 
 Ids of items are saved in players' farms and inventories: never rename or remove one, and keep an item's `size`.
 
+Prices: Path 1,000, Garden 2,500, Rustic 5,000, Leisure 10,000, Lights 25,000, Water 75,000, Whimsy 250,000 and the Grand
+Festival Crate 50,000,000. The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%),
+Epic (30%), Legendary (20%) and Mythic (10%) decorations.
+
 ## Where a decoration comes from
 
 | What | Where |

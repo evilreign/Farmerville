@@ -64,11 +64,11 @@ export type Bag = {
 local rgb = Color3.fromRGB
 local bags = {
 	{ "food_common", "Basic Grain Mix", 100, 100, { rgb(214, 168, 88), rgb(176, 122, 56), rgb(234, 198, 120), rgb(240, 176, 52) }, "Oats, corn and barley for farmyard animals." },
-	{ "food_uncommon", "Hearty Hay Mix", 600, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
-	{ "food_rare", "Premium Pellets", 2500, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
-	{ "food_epic", "Gourmet Harvest Medley", 10000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
-	{ "food_legendary", "Golden Harvest Feast", 50000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
-	{ "food_mythic", "Starfruit Ambrosia", 200000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
+	{ "food_uncommon", "Hearty Hay Mix", 1000, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
+	{ "food_rare", "Premium Pellets", 6000, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
+	{ "food_epic", "Gourmet Harvest Medley", 40000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
+	{ "food_legendary", "Golden Harvest Feast", 300000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
+	{ "food_mythic", "Starfruit Ambrosia", 2500000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
 } :: { { any } }
 
 Feed.BAGS = {} :: { Bag }

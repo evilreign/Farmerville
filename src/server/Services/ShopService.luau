@@ -102,7 +102,7 @@ Net.register("BuyItem", function(player, payload)
 	local data = PlayerData.get(player)
 	local cost = item.price * quantity
 	if data.coins < cost then
-		return Net.fail("You need " .. cost - data.coins .. " more coins.")
+		return Net.needCoins(cost - data.coins)
 	end
 	data.coins -= cost
 	addItem(data, item.id, quantity)
@@ -123,7 +123,7 @@ Net.register("BuyCrate", function(player, payload)
 	end
 	local data = PlayerData.get(player)
 	if data.coins < crate.price then
-		return Net.fail("You need " .. crate.price - data.coins .. " more coins.")
+		return Net.needCoins(crate.price - data.coins)
 	end
 	local odd = ShopService.rollCrate(crate, crateRng)
 	local item = odd.item

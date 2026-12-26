@@ -1263,7 +1263,7 @@ Net.register("UpgradeLand", function(player)
 		return Net.fail("Your land is already at its full size.")
 	end
 	if data.coins < nextTier.cost then
-		return Net.fail("You need " .. nextTier.cost - data.coins .. " more coins.")
+		return Net.needCoins(nextTier.cost - data.coins)
 	end
 	data.coins -= nextTier.cost
 	data.landTier = nextTier.tier
@@ -1314,7 +1314,7 @@ Net.register("UpgradeBarn", function(player)
 		return Net.fail("Your barn is already the biggest it can be.")
 	end
 	if data.coins < nextTier.cost then
-		return Net.fail("You need " .. nextTier.cost - data.coins .. " more coins.")
+		return Net.needCoins(nextTier.cost - data.coins)
 	end
 	if data.landTier < nextTier.minLandTier then
 		local size = Progression.LAND_TIERS[nextTier.minLandTier].size

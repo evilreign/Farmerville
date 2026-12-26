@@ -59,12 +59,6 @@ local function coveredZone(player: any, worldId: number): number
 	return if trip and trip.worldId == worldId then trip.covers else 0
 end
 
--- 1850 -> "1,850"
-local function commas(n: number): string
-	local grouped = string.reverse((string.gsub(string.reverse(string.format("%d", n)), "(%d%d%d)", "%1,")))
-	return (string.gsub(grouped, "^,", ""))
-end
-
 local function held(data: any, worldId: number, zoneId: number): number
 	return data.tickets[Worlds.ticketKey(worldId, zoneId)] or 0
 end
@@ -223,7 +217,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 			if price == 0 then
 				return false, string.format("You need a ticket. %s beside the gate has a free one for you.", seller)
 			elseif data.autoTickets and data.coins < price then
-				return false, string.format("You need %s more coins for a %s ticket.", commas(price - data.coins), need.name)
+				return false, string.format("You need %s more coins for a %s ticket.", Net.commas(price - data.coins), need.name)
 			elseif data.autoTickets and mustAsk(player, data, worldId, id) then
 				return false, string.format("The animals in %s are too strong for you, so auto-buy didn't buy a ticket.", need.name)
 			end
@@ -235,7 +229,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	if buy then
 		local price = priceFor(player, worldId, zoneId)
 		data.coins -= price
-		message = if price == 0 then string.format("You used a free %s ticket.", zone.name) else string.format("You bought and used a %s ticket for %s coins.", zone.name, commas(price))
+		message = if price == 0 then string.format("You used a free %s ticket.", zone.name) else string.format("You bought and used a %s ticket for %s coins.", zone.name, Net.commas(price))
 	else
 		for id = covered + 1, zoneId do
 			change(data, worldId, id, -1)
@@ -291,7 +285,7 @@ Net.register("BuyTicket", function(player, payload)
 		return Net.fail("You can only carry " .. Worlds.MAX_TICKETS .. " tickets. Use one first.")
 	end
 	if data.coins < price then
-		return Net.fail("You need " .. price - data.coins .. " more coins.")
+		return Net.needCoins(price - data.coins)
 	end
 	if price > 0 and payload.confirmed ~= true and tooHard(data, worldId :: number, zoneId :: number) then
 		return { ok = false, needsConfirm = true, error = "The animals in " .. zone.name .. " are too strong for you. Are you sure?" }
