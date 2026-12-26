@@ -327,13 +327,18 @@ def meadow():
     strings = s.part("strings", 48, 0.42, 0.0, 0.32)
     drums = s.part("drums", 0, 0.36, 0.0, 0.16, drums=True)
 
+    every = range(BARS)
     full = [*range(8, 24), *range(32, 44)]
-    s.strum(guitar, [*range(0, 24), *range(32, 48)], "D.DU.UDU", 50, 60)
-    s.pick(harp, [*range(8, 16), *range(24, 32), *range(44, 48)], "02435342", 55, 66)
-    s.bass(bass, [*range(4, 24), *range(32, 48)], "R..RF...", 86)
+    # The strumming only comes in under the whole band: on its own it sounds stiff. The opening and
+    # the way back to it are picked, on strings, with the bass and a soft beat from the first bar.
+    s.strum(guitar, [*range(8, 24), *range(32, 40)], "D.DU.UDU", 50, 60)
+    s.pick(guitar, [*range(0, 8), *range(40, 48)], "03142315", 50, 72)
+    s.pick(harp, [*range(0, 16), *range(24, 32), *range(40, 48)], "02435342", 55, 66)
+    s.bass(bass, [*range(0, 24), *range(32, 48)], "R..RF...", 86)
     s.bass(bass, range(24, 32), "R.......", 80)
-    s.pad(strings, range(8, 40), 55)
-    s.sing(flute, WILD_A, 0, shift=12, loud=82, held=True)
+    s.pad(strings, every, 55)
+    s.sing(flute, WILD_A, 0, shift=12, loud=80, held=True)
+    s.sing(fiddle, WILD_A, 0, loud=72, held=True)
     s.sing(fiddle, WILD_A2, 8, loud=84, held=True)
     s.sing(flute, WILD_B, 16, loud=86, held=True)
     s.under(horn, WILD_B, 16, loud=70)
@@ -343,8 +348,8 @@ def meadow():
     s.under(horn, WILD_A2, 32, loud=68)
     s.run(flute, 41 * BAR, "E5 G5 C6 . . . . .", EIGHTH, 70)
     s.run(flute, 43 * BAR, "A5 F#5 D5 . . . . .", EIGHTH, 66)
-    s.beat(drums, full, 36, "x.....o.", 76)
-    s.beat(drums, [*range(4, 24), *range(32, 48)], 82, "xoxoxoxo", 62)  # shaker
+    s.beat(drums, every, 36, "x.....o.", 76)
+    s.beat(drums, [*range(0, 24), *range(32, 48)], 82, "xoxoxoxo", 62)  # shaker
     s.beat(drums, full, 54, "..x...x.", 52)  # tambourine
     s.beat(drums, [15, 23, 39], 47, "........o.o.x.x.", 74)
     return s
@@ -365,10 +370,10 @@ def jungle():
 
     every = range(BARS)
     s.pick(marimba, [*range(0, 24), *range(32, 48)], "0.24.2.3", 45, 72)
-    s.pick(kalimba, [*range(8, 16), *range(24, 48)], "4.6.35.6", 57, 64)
-    s.bass(bass, [*range(4, 24), *range(32, 48)], "R..R..F.", 88)
+    s.pick(kalimba, [*range(0, 16), *range(24, 48)], "4.6.35.6", 57, 64)
+    s.bass(bass, [*range(0, 24), *range(32, 48)], "R..R..F.", 88)
     s.bass(bass, range(24, 32), "R.......", 80)
-    s.pad(choir, [*range(16, 40)], 52)
+    s.pad(choir, [*range(0, 8), *range(16, 40)], 52)
     s.sing(pipes, WILD_A, 0, loud=84, held=True)
     s.sing(lead, WILD_A2, 8, loud=86)
     s.sing(lead, WILD_A2, 8, shift=12, loud=66)
@@ -378,8 +383,8 @@ def jungle():
     s.under(lead, WILD_A2, 32, loud=72)
     s.run(ocarina, 41 * BAR + 2 * EIGHTH, "G5 E5 G5 C6", EIGHTH, 62)  # a bird, and one that answers
     s.run(pipes, 43 * BAR + 2 * EIGHTH, "A5 F5 A5 D5", EIGHTH, 62)
-    s.beat(hands, [*range(2, 24), *range(32, 48)], 64, "x.....x...x.....", 84)  # low conga
-    s.beat(hands, [*range(2, 24), *range(32, 48)], 63, "...o..o....x..o.", 74)
+    s.beat(hands, [*range(0, 24), *range(32, 48)], 64, "x.....x...x.....", 84)  # low conga
+    s.beat(hands, [*range(0, 24), *range(32, 48)], 63, "...o..o....x..o.", 74)
     s.beat(hands, [*range(8, 24), *range(32, 48)], 61, "..o.o...o.....oo", 62)  # bongo
     s.beat(shakes, every, 70, "xoxoxoxo", 70)
     s.beat(shakes, [*range(8, 24), *range(32, 44)], 75, "x..x....x.......", 60)  # claves
@@ -407,11 +412,12 @@ def savannah():
     s.pick(kalimba, range(BARS), "3.52.46.", 55, 68)
     s.pick(balafon, full, "2..4.23.", 50, 72)
     s.strum(guitar, [*range(16, 24), *range(32, 48)], "..U..U.U", 57, 58)
-    s.bass(bass, full, "R..F..O.", 86)
-    s.bass(bass, [*range(0, 8), *range(24, 32)], "R.......", 78)
+    s.bass(bass, [*range(0, 8), *full], "R..F..O.", 86)
+    s.bass(bass, range(24, 32), "R.......", 78)
     s.pad(strings, [*range(0, 8), *range(16, 40)], 50)
     s.sing(lead, WILD_A, 0, shift=12, loud=92)
     s.sing(lead, WILD_A, 0, loud=78)
+    s.sing(answer, WILD_A, 0, loud=66, held=True)
     s.sing(choir, WILD_A2, 8, loud=84, held=True)
     s.under(answer, WILD_A2, 8, loud=70)
     s.sing(choir, WILD_B, 16, shift=-12, loud=86, held=True)
@@ -423,9 +429,9 @@ def savannah():
     for n, names in ((41, "E4 G4 C5"), (43, "F#4 A4 D5"), (45, "E4 G4 C5")):  # the choir calls back
         for i, name in enumerate(names.split()):
             answer.note(n * BAR + i * EIGHTH, EIGHTH * (5 if i == 2 else 1), pitch(name), 76)
-    s.beat(hands, [*range(4, 24), *range(32, 48)], 64, "x..x..x...x.x...", 84)
-    s.beat(hands, [*range(4, 24), *range(32, 48)], 62, "..o..o..x..o..xo", 70)
-    s.beat(shakes, range(4, BARS), 69, "xooxooxo", 66)  # beads
+    s.beat(hands, [*range(0, 24), *range(32, 48)], 64, "x..x..x...x.x...", 84)
+    s.beat(hands, [*range(0, 24), *range(32, 48)], 62, "..o..o..x..o..xo", 70)
+    s.beat(shakes, range(BARS), 69, "xooxooxo", 66)  # beads
     s.beat(shakes, [*range(8, 24), *range(32, 40)], 67, "x.......", 46)  # a bell
     s.beat(shakes, [*range(8, 24), *range(32, 40)], 68, "...x..x.", 42)
     for n in [*range(8, 24), *range(32, 44)]:
