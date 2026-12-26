@@ -5,7 +5,7 @@
 --   Orders.price(key)              what the trader pays for one item without an order
 --   Orders.generate(rng, options)  a fresh list of orders
 --   Orders.pick(order, goods)     which of the player's items would fill an order
---   Orders.best(keys)             the item that raises the pay most, and by how many times
+--   Orders.multiplier(keys)       how many times the pay these items make it
 --   Orders.payout(order, keys)    what it pays for exactly those items
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
 --
@@ -123,8 +123,8 @@ local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
 -- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
 -- ordinary price, a gold or diamond one for Finishes.times, and one that is both for the
--- two multiplied. Handed in for an order it multiplies the whole order's pay instead: the
--- best one counts, once (Orders.payout). Selling can then never beat an order.
+-- two multiplied. Handed in for an order it multiplies the whole order's pay instead, and
+-- so does every other special item in it (Orders.multiplier). Selling can then never beat an order.
 export type Size = { id: string, times: number }
 Orders.SIZES = {
 	{ id = "Big", times = SizeWorth.Big },
@@ -279,24 +279,21 @@ function Orders.bestFinish(keys: { string }): Finishes.Finish?
 	return best
 end
 
--- The most valuable of these items for its kind, and how many times an ordinary one
--- it is worth: 1.5 for a big one, more when it is gold as well.
-function Orders.best(keys: { string }): (string?, number)
-	local best: string?, most = nil, 1
+-- What these items multiply an order's pay by: each one's own multiplier, one after the
+-- other. Two big ones make 1.5 x 1.5 = 2.25. 1 when all are ordinary.
+function Orders.multiplier(keys: { string }): number
+	local times = 1
 	for _, key in keys do
 		local good = Goods.parse(key)
-		local times = if good then Orders.price(key) / Orders.price(good.id) else 1
-		if times > most then
-			best, most = key, times
+		if good then
+			times *= Orders.price(key) / Orders.price(good.id)
 		end
 	end
-	return best, most
+	return times
 end
 
--- The best item multiplies the whole order's pay, once.
 function Orders.payout(order: Order, keys: { string }): number
-	local _, times = Orders.best(keys)
-	return math.floor(order.pay * times + 0.5)
+	return math.floor(order.pay * Orders.multiplier(keys) + 0.5)
 end
 
 -- What an order's items would sell for in their ordinary size.

@@ -146,15 +146,35 @@ local function choiceText(key: string): string
 	return if size then sizeText(size) else "Normal"
 end
 
--- What the best item among these does for the pay, or nil when all are ordinary.
+-- How many times, as short as it can be: 1.5x, 2.25x, 27x.
+local function timesText(times: number): string
+	local hundredths = math.round(times * 100)
+	local rest = string.gsub(string.format(".%02d", hundredths % 100), "%.?0*$", "")
+	return Util.commas(hundredths // 100) .. rest .. "x"
+end
+
+-- What the special items among these do for the pay, or nil when all are ordinary:
+-- "Big 1.5x for the whole order!" or "1.5x x 1.75x = 2.63x for the whole order!"
 local function bonusText(keys: { string }): string?
-	local best, times = Orders.best(keys)
-	if not best then
+	local special = {}
+	for _, key in keys do
+		if Orders.multiplier({ key }) > 1 then
+			table.insert(special, key)
+		end
+	end
+	if #special == 0 then
 		return nil
 	end
-	local _, class, finish = Goods.parse(best)
-	local both = if class and finish then string.format(" %.1fx", times) else "" -- the others say it already
-	return choiceText(best) .. both .. " for the whole order!"
+	local total = timesText(Orders.multiplier(special))
+	if #special == 1 then
+		local _, class, finish = Goods.parse(special[1])
+		return choiceText(special[1]) .. (if class and finish then " " .. total else "") .. " for the whole order!"
+	end
+	local parts = {}
+	for _, key in special do
+		table.insert(parts, timesText(Orders.multiplier({ key })))
+	end
+	return table.concat(parts, " x ") .. " = " .. total .. " for the whole order!"
 end
 
 -- The keys they have of these goods, the least valuable first.
@@ -171,14 +191,14 @@ local function ownedFor(ids: { string }): { string }
 end
 
 -- Asks which ones to hand in, when the player has special ones that fit. The
--- whole order's pay changes with the best one.
+-- whole order's pay goes up with every one of them.
 local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (keys: { string }) -> ())
 	local units = Orders.units(order)
 	local keys = Orders.pick(order, State.current.goods) :: { string }
 	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
 	local sheet = paper({ Name = "Chooser", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 440), Parent = shade })
 	centred({ Name = "Heading", Text = "Hand in something better?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
-	centred({ Name = "Hint", Text = if Orders.bestFinish(ownedFor(units)) then "The best item raises the pay for the whole order." else "The biggest item raises the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
+	centred({ Name = "Hint", Text = "Every special item multiplies the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
 
 	local refresh: () -> ()
 	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 270), Parent = sheet })
@@ -212,7 +232,7 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 	end
 
 	local _, price = C.price(paid(order.pay), { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -52), Parent = sheet })
-	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -8), Size = UDim2.fromOffset(280, 42), Parent = sheet })
+	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -8), Size = UDim2.fromOffset(280, 42), Parent = sheet })
 	local connection: RBXScriptConnection
 	local function close()
 		connection:Disconnect()
@@ -465,7 +485,7 @@ local function biggerBanner(board: Frame)
 			table.insert(finishes, finish)
 		end
 	end
-	rule(if #finishes > 0 then "Just one and the WHOLE order pays more:" else "Hand in just one bigger item and the WHOLE order pays more:", 1)
+	rule(if #finishes > 0 then "Each one multiplies the WHOLE order:" else "Each bigger item you hand in multiplies the WHOLE order:", 1)
 	-- The least valuable first.
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]
