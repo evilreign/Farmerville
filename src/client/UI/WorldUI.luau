@@ -17,6 +17,7 @@ local ZoneNeeds = require(Shared.ZoneNeeds)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AutoTickets = require(script.Parent.AutoTickets)
 local Window = require(script.Parent.Window)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -277,29 +278,16 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
 		height = 620,
 		build = function(win)
-			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Size = UDim2.new(1, -210, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
-			local setting = false
-			local _, auto = C.button({
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Size = UDim2.new(1, -250, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local _, stopAuto = AutoTickets.button({
 				Name = "AutoBuy",
-				style = "wood",
 				textSize = 18,
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.fromScale(1, 0),
-				Size = UDim2.fromOffset(190, 44),
+				Size = UDim2.fromOffset(230, 44),
 				Parent = win.content,
-				onClick = function()
-					if setting then
-						return
-					end
-					setting = true
-					local on = not State.current.autoTickets
-					local result = Net.call("SetAutoTickets", { on = on })
-					setting = false
-					if result.ok then
-						Notifications.show(if on then "Auto-buy is on. Walk through a gate and its ticket is bought for you." else "Auto-buy is off.", "success")
-					end
-				end,
 			})
+			win.maid:give(stopAuto)
 			local row = cardRow(win, 54, #world.zones)
 			if zoneId and row:IsA("ScrollingFrame") then
 				-- After the layout, when the row knows how wide it is.
@@ -417,9 +405,6 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local levels = State.current.levels
 				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
 				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
-				auto.setText(if State.current.isAdmin then "Auto-buy: not needed" elseif State.current.autoTickets then "Auto-buy: on" else "Auto-buy: off")
-				auto.setStyle(if State.current.autoTickets then "woodOn" else "wood")
-				auto.setEnabled(not State.current.isAdmin)
 				for _, refresh in refreshers do
 					refresh()
 				end
