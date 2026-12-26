@@ -48,9 +48,10 @@ function RaceSound.new(): RaceSound
 				shot:Play()
 			end
 			if music then
+				local band: Sound = music
 				task.delay(BAND_WAITS, function()
 					if not stopped then
-						music:Play()
+						band:Play()
 					end
 				end)
 			end
