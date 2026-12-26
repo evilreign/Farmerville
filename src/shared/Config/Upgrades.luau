@@ -107,7 +107,9 @@ Upgrades.LINES = {
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round. Not a boost, so no `stat`. These are the small, slow steps: about tier 4 at
+	-- round. A bull gives about twice what the same tier of race does, because a ride takes
+	-- about twice as long: on Auto both come to the same XP a minute.
+	-- Not a boost, so no `stat`. These are the small, slow steps: about tier 4 at
 	-- level 40 and tier 9 near level 200. Dusty's lassos and boots are the big ones.
 	{
 		id = "race",
@@ -136,15 +138,15 @@ Upgrades.LINES = {
 		effect = "Up to %s Strength XP a ride",
 		color = Color3.fromRGB(222, 96, 70),
 		tiers = {
-			{ name = "Barrel Buck", cost = 0, value = 50 },
-			{ name = "Rusty Bucker", cost = 100, value = 100 },
-			{ name = "Ranch Hereford", cost = 3000, value = 200 },
-			{ name = "Saloon Bronco", cost = 25000, value = 325 },
-			{ name = "Rodeo Champion", cost = 150000, value = 475 },
-			{ name = "Iron Longhorn", cost = 350000, value = 650 },
-			{ name = "Midnight Outlaw", cost = 1000000, value = 850 },
-			{ name = "Molten Diablo", cost = 3000000, value = 1100 },
-			{ name = "Thunder Titan", cost = 8000000, value = 1400 },
+			{ name = "Barrel Buck", cost = 0, value = 100 },
+			{ name = "Rusty Bucker", cost = 100, value = 200 },
+			{ name = "Ranch Hereford", cost = 3000, value = 400 },
+			{ name = "Saloon Bronco", cost = 25000, value = 650 },
+			{ name = "Rodeo Champion", cost = 150000, value = 1000 },
+			{ name = "Iron Longhorn", cost = 350000, value = 1400 },
+			{ name = "Midnight Outlaw", cost = 1000000, value = 1800 },
+			{ name = "Molten Diablo", cost = 3000000, value = 2400 },
+			{ name = "Thunder Titan", cost = 8000000, value = 3000 },
 		},
 	},
 } :: { Line }

@@ -43,9 +43,10 @@ notes are written out in `assets/audio/make_race_music.py`.
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md). Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md).
+A bull gives about twice what the course of the same tier does, because a ride takes about twice as long. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
-| Course | Coins | XP for a full round | Rooster | The course |
+| Course | Coins | XP for a full race | Rooster | The course |
 |---|---|---|---|---|
 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
