@@ -355,7 +355,7 @@ function PlayerData.serialize(data: any)
 			water = rec.water,
 			food = rec.food,
 			grow = rec.grow,
-			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose } or nil,
+			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose, up = rec.placed.up } or nil,
 		})
 	end
 	local index = {}
