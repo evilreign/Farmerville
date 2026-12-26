@@ -33,7 +33,6 @@ local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 local ROLLER_RADIUS = 1.9
-local MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
 local function smooth(t: number): number
@@ -70,7 +69,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			if (sim.tick == 0 and not sim.rolling) or sim.done or sim.rooster >= RoosterRace.DISTANCE then
 				return "Idle", 1
 			end
-			return "Flee", math.min(tier.speed / natural, MAX_LEG_RATE)
+			return "Flee", math.min(tier.speed / natural, RoosterRace.MAX_LEG_RATE)
 		end)
 		session.maid:give(function()
 			AnimalAnimator.setOverride(model, nil)

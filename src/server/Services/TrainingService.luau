@@ -46,6 +46,7 @@ type Round = {
 	tier: number,
 	sim: any,
 	began: number, -- when its first step was due
+	late: number, -- how far behind that the player's steps come in
 	next: { token: number, seed: number },
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
@@ -53,6 +54,7 @@ type Round = {
 }
 
 local RESULT_SECONDS = 4 -- how long the result shows before the level-up animation may play
+local LATE_CHANGE = 0.1 -- seconds a race may be off before watchers are told
 local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
@@ -78,6 +80,8 @@ local function stop(player: Player, busyFor: number)
 	lastEnd[player] = os.clock()
 	if round.kind == "strength" then
 		round.station:SetAttribute("Rider", nil)
+	else
+		player:SetAttribute("Race", nil)
 	end
 	local function free()
 		if not rounds[player] then
@@ -96,8 +100,13 @@ local function ticket(): { token: number, seed: number }
 	return { token = nextToken, seed = seeds:NextInteger(1, 2 ^ 31 - 1) }
 end
 
+-- Tells other players' screens when a race's rooster set off (client Training/RaceWatch).
+local function tellRace(player: Player, round: Round)
+	player:SetAttribute("RaceBegan", workspace:GetServerTimeNow() + round.began + round.late - os.clock())
+end
+
 -- `began` is when its first step is due, by os.clock().
-local function start(player: Player, kind: Config.Kind, station: BasePart, tier: number, this: { token: number, seed: number }, sim: any, began: number, again: boolean): Round
+local function start(player: Player, kind: Config.Kind, station: BasePart, tier: number, this: { token: number, seed: number }, sim: any, began: number, again: boolean, late: number): Round
 	local round: Round = {
 		token = this.token,
 		kind = kind,
@@ -105,6 +114,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		tier = tier,
 		sim = sim,
 		began = began,
+		late = late,
 		next = ticket(),
 		paid = 0,
 		total = 0,
@@ -120,6 +130,11 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		station:SetAttribute("RideTier", tier)
 		station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
 		station:SetAttribute("Rider", player.UserId)
+	else
+		player:SetAttribute("RaceTier", tier)
+		player:SetAttribute("RaceRolling", again) -- it carries on from the last one (auto)
+		tellRace(player, round)
+		player:SetAttribute("Race", this.token) -- last: a new number is a new race
 	end
 	task.delay(Config.ROUND_LIMIT, function()
 		if rounds[player] == round then
@@ -166,13 +181,13 @@ local function begin(player: Player, payload: any): any
 	stop(player, 0)
 	local tier = PlayerData.get(player).upgrades[Config.LINES[kind :: Config.Kind].id]
 	local this = ticket()
-	local round = start(player, kind :: Config.Kind, station, tier, this, rules.new(this.seed, tier), os.clock() + Config.COUNTDOWN, false)
+	local round = start(player, kind :: Config.Kind, station, tier, this, rules.new(this.seed, tier), os.clock() + Config.COUNTDOWN, false, 0)
 	return { ok = true, noStateChange = true, token = this.token, seed = this.seed, tier = tier, next = round.next }
 end
 
 -- Plays the round on to `tick` with what was pressed. False if that can't be
 -- what happened.
-local function advance(round: Round, tick: any, inputs: any): boolean
+local function advance(player: Player, round: Round, tick: any, inputs: any): boolean
 	local sim = round.sim
 	local to = Net.check.int(tick, sim.tick, sim.tick + MAX_BATCH)
 	if not to or type(inputs) ~= "table" or #inputs % 2 ~= 0 or #inputs > MAX_BATCH * 2 then
@@ -181,6 +196,11 @@ local function advance(round: Round, tick: any, inputs: any): boolean
 	local played = os.clock() - round.began - to * Config.TICK
 	if played < -Config.EARLY_SLACK or played > Config.LATE_SLACK then
 		return false
+	end
+	local late = math.max(0, played)
+	if round.kind == "speed" and math.abs(late - round.late) > LATE_CHANGE then
+		round.late = late
+		tellRace(player, round)
 	end
 	local last = sim.tick
 	for i = 1, #inputs, 2 do
@@ -223,7 +243,7 @@ local function step(player: Player, payload: any): any
 	if not round or payload.token ~= round.token then
 		return Net.fail("That round is already over.")
 	end
-	if not advance(round, payload.tick, payload.inputs) then
+	if not advance(player, round, payload.tick, payload.inputs) then
 		stop(player, 0)
 		return Net.fail("That round couldn't be followed, so it stopped here.")
 	end
@@ -247,7 +267,7 @@ local function finish(player: Player, payload: any): any
 		local now = os.clock()
 		local began = math.clamp(round.began + round.sim.tick * Config.TICK, now - Config.JITTER, now)
 		local sim = (Games :: any).follow(round.kind, round.sim, round.next.seed, round.tier)
-		reply.next = start(player, round.kind, round.station, round.tier, round.next, sim, began, true).next
+		reply.next = start(player, round.kind, round.station, round.tier, round.next, sim, began, true, round.late).next
 	else
 		-- A level-up may play as soon as an auto round is over: no card is in its way.
 		stop(player, if payload.auto == true then 0 else RESULT_SECONDS)
