@@ -208,8 +208,8 @@ exactly 1x, the smallest. The rest are bigger, in steps of 0.01, and get
 exponentially rarer: 1 in 20 reach 2x, 1 in 200 reach 5x, 1 in 2,000 reach 6x
 and 1 in 8,000 reach 10x. Past 10x they get much rarer still, with no maximum. Change `SIZE_ODDS` there to retune it.
 
-Animals over 2x are **Big**, over 5x **Huge** and over 6x **Gigantic**, whatever
-the species. The class has its own wording on the catch and naming screens and in
+Animals over 1.75x are **Big** (about 1 in 10), over 3.5x **Huge** (1 in 63) and over 6x
+**Gigantic** (1 in 2,000), whatever the species. Change `SIZE_CLASSES` to move them. The class has its own wording on the catch and naming screens and in
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
 
