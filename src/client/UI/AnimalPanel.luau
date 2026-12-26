@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AnimalCard = require(script.Parent.AnimalCard)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
@@ -21,6 +22,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
+local Finishes = require(Shared.Config.Finishes)
 local Animals = require(Shared.Animals)
 
 local AnimalPanel = {}
@@ -118,7 +120,9 @@ function AnimalPanel.show(model: Model)
 
 	local variant = tostring(model:GetAttribute("Variant") or model.Name)
 	local size = Animals.sizeOf(model)
+	local finish = Animals.finishOf(model)
 	local info = AnimalInfo.derive(variant, size)
+	local product = (if finish then finish .. " " else "") .. (info.product or "")
 
 	-- Bottom-right corner; on touch screens the jump button is there, so higher up.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -145,12 +149,15 @@ function AnimalPanel.show(model: Model)
 		TextColor3 = Colors.text,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, -40, 0, 26),
+		Size = UDim2.new(1, if finish then -146 else -40, 0, 26),
 		Parent = header,
 	})
+	if finish then
+		AnimalCard.finishBadge(finish, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -40, 0, 1), Parent = header })
+	end
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(variant, size) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.sqFt(info.space),
+		Text = AnimalInfo.label(variant, size, finish) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.sqFt(info.space),
 		FontFace = Fonts.bodyBold,
 		TextSize = 15,
 		TextColor3 = Colors.textDim,
@@ -171,7 +178,7 @@ function AnimalPanel.show(model: Model)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
 	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Visible = info.product ~= nil, Parent = body })
-	C.label({ Text = (info.product or "") .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.6, 0, 1, 0), Parent = harvest })
+	C.label({ Text = product .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -70, 1, 0), Parent = harvest })
 	local harvestText = C.label({
 		Name = "Time",
 		Text = "",
@@ -198,7 +205,7 @@ function AnimalPanel.show(model: Model)
 	local collectButton, collectApi
 	collectButton, collectApi = C.button({
 		Name = "Collect",
-		text = "Collect " .. (info.product or ""),
+		text = "Collect " .. product,
 		style = "success",
 		Size = UDim2.new(1, 0, 0, 44),
 		textSize = 17,
@@ -261,7 +268,7 @@ function AnimalPanel.show(model: Model)
 
 	local outline = Instance.new("Highlight")
 	outline.FillTransparency = 1
-	outline.OutlineColor = Color3.fromRGB(255, 236, 170)
+	outline.OutlineColor = if finish then (Finishes.get(finish) :: Finishes.Finish).color else Color3.fromRGB(255, 236, 170)
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Adornee = model
 	outline.Parent = root
@@ -277,7 +284,7 @@ function AnimalPanel.show(model: Model)
 	local function refresh()
 		local loose = model:GetAttribute("Loose") == true
 		local since = if loose then 0 else math.min(os.clock() - syncedAt, 10)
-		title.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant))
+		title.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant, nil, finish))
 		-- Less than 1 with a better pasture (Config/Upgrades.luau).
 		local appetite = tonumber(model:GetAttribute("Appetite")) or 1
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite

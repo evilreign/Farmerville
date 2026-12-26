@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
 local Worlds = require(Shared.Config.Worlds)
@@ -128,35 +129,82 @@ local function sizeText(size: Orders.Size): string
 	return string.format("%s %sx", size.id, tostring(size.times))
 end
 
--- Asks which sizes to hand in, when the player has bigger ones that fit. The
--- whole order's pay changes with the biggest one.
-local function sizeChooser(win: any, board: Frame, order: Orders.Order, onDone: (keys: { string }) -> ())
+local function finishText(finish: Finishes.Finish): string
+	return string.format("%s %sx", finish.name, tostring(finish.times))
+end
+
+-- "Normal", "Big 1.5x", "Gold 3x" or "Big Gold": a choice for one item of an order.
+local function choiceText(key: string): string
+	local _, class, finishId = Goods.parse(key)
+	local finish = Finishes.get(finishId)
+	if class and finish then
+		return class .. " " .. finish.name
+	elseif finish then
+		return finishText(finish)
+	end
+	local size = Orders.bestSize({ key })
+	return if size then sizeText(size) else "Normal"
+end
+
+-- What the special items among these do for the pay, or nil when all are ordinary.
+local function bonusText(keys: { string }, between: string): string?
+	local size, finish = Orders.bestSize(keys), Orders.bestFinish(keys)
+	local parts = {}
+	if size then
+		table.insert(parts, sizeText(size) .. " for the whole order!")
+	end
+	if finish then
+		table.insert(parts, finishText(finish) .. (if #keys > 1 then " for that item!" else "!"))
+	end
+	return if #parts > 0 then table.concat(parts, between) else nil
+end
+
+-- The keys they have of these goods, the least valuable first.
+local function ownedFor(ids: { string }): { string }
+	local keys = {}
+	for _, id in ids do
+		for _, key in Orders.keysOf(id) do
+			if (State.current.goods[key] or 0) > 0 then
+				table.insert(keys, key)
+			end
+		end
+	end
+	return keys
+end
+
+-- Asks which ones to hand in, when the player has special ones that fit. The
+-- whole order's pay changes with the biggest one, and a gold or diamond item's
+-- own share of it with its finish.
+local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (keys: { string }) -> ())
 	local units = Orders.units(order)
 	local keys = Orders.pick(order, State.current.goods) :: { string }
 	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
 	local sheet = paper({ Name = "Chooser", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 440), Parent = shade })
-	centred({ Name = "Heading", Text = "Hand in something bigger?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
-	centred({ Name = "Hint", Text = "The biggest item raises the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
+	centred({ Name = "Heading", Text = "Hand in something better?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
+	centred({ Name = "Hint", Text = if Orders.bestFinish(ownedFor(units)) then "Bigger raises the whole order's pay, gold and diamond their own part." else "The biggest item raises the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
 
 	local refresh: () -> ()
 	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 270), Parent = sheet })
 	Theme.list(columns, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
 	local buttons: { { unit: number, key: string, api: any } } = {}
+	local columnOf: { Frame } = {}
+	local pictures: { { key: string, view: ViewportFrame } } = {}
 	for i, id in units do
 		local column = C.frame({ Name = "Unit" .. i, Size = UDim2.fromOffset(180, 270), LayoutOrder = i, Parent = columns })
-		picture(column, win, id, 72, { Position = UDim2.new(0.5, -36, 0, 0) })
+		columnOf[i] = column
 		centred({ Name = "Name", Text = Goods.label(id), FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 22), Parent = column })
-		for row = 0, #Orders.SIZES do
-			local size: Orders.Size? = Orders.SIZES[row]
-			local key = Goods.key(id, if size then size.id else nil)
+		local list = C.scroll({ Name = "Choices", Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 170), ScrollBarImageColor3 = Colors.woodEdge, Parent = column })
+		Theme.padding(list, 2, 10, 2, 10)
+		Theme.list(list, Enum.FillDirection.Vertical, 6)
+		for row, key in ownedFor({ id }) do
 			local _, api = C.button({
 				Name = key,
-				text = if size then sizeText(size) else "Normal",
+				text = choiceText(key),
 				style = "wood",
 				textSize = 16,
-				Position = UDim2.fromOffset(10, 102 + row * 42),
-				Size = UDim2.new(1, -20, 0, 36),
-				Parent = column,
+				LayoutOrder = row,
+				Size = UDim2.new(1, 0, 0, 36),
+				Parent = list,
 				onClick = function()
 					keys[i] = key
 					refresh()
@@ -166,8 +214,8 @@ local function sizeChooser(win: any, board: Frame, order: Orders.Order, onDone: 
 		end
 	end
 
-	local _, price = C.price(paid(order.pay), { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -40), Parent = sheet })
-	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -16), Size = UDim2.fromOffset(280, 22), Parent = sheet })
+	local _, price = C.price(paid(order.pay), { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -52), Parent = sheet })
+	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -8), Size = UDim2.fromOffset(280, 42), Parent = sheet })
 	local connection: RBXScriptConnection
 	local function close()
 		connection:Disconnect()
@@ -204,10 +252,21 @@ local function sizeChooser(win: any, board: Frame, order: Orders.Order, onDone: 
 			b.api.setEnabled(left(b.key, b.unit) > 0)
 			b.api.setStyle(if keys[b.unit] == b.key then "woodOn" else "wood")
 		end
+		for i, key in keys do
+			local good, _, finish = Goods.parse(key)
+			local look = Goods.key((good :: Goods.Good).id, nil, finish) -- every size looks the same here
+			local old = pictures[i]
+			if not old or old.key ~= look then
+				if old then
+					old.view:Destroy()
+				end
+				pictures[i] = { key = look, view = picture(columnOf[i], win, look, 72, { Position = UDim2.new(0.5, -36, 0, 0) }) }
+			end
+		end
 		price.set(paid(Orders.payout(order, keys)))
-		local size = Orders.bestSize(keys)
-		bonus.Text = if size then sizeText(size) .. " for the whole order!" else "Normal pay"
-		bonus.TextColor3 = if size then Colors.woodGood else Colors.woodTextDim
+		local text = bonusText(keys, "\n")
+		bonus.Text = text or "Normal pay"
+		bonus.TextColor3 = if text then Colors.woodGood else Colors.woodTextDim
 	end
 	refresh()
 	local window = State.current.orders.window
@@ -271,8 +330,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		}
 	end
 
-	-- Whether they own a bigger one of something this order asks for.
-	local function hasBigger(): boolean
+	-- Whether they own a bigger, gold or diamond one of something this order asks for.
+	local function hasBetter(): boolean
 		for _, item in order.items do
 			if Orders.countAll(State.current.goods, item.key) > (State.current.goods[item.key] or 0) then
 				return true
@@ -293,8 +352,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		local result = Net.call("FillOrder", { window = State.current.orders.window, index = index, items = keys })
 		sending = false
 		if result.ok then
-			local size = Orders.bestSize(keys)
-			local extra = if size then string.format(" That's %sx pay for a %s item!", tostring(size.times), string.lower(size.id)) else ""
+			local bonus = bonusText(keys, " ")
+			local extra = if bonus then " " .. bonus else ""
 			Notifications.show(string.format("%s paid you %s coins!%s", order.buyer, Util.commas(result.paid), extra), "success")
 		end
 		if not win.closed and note.Parent then
@@ -315,8 +374,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 			if sending or not keys then
 				return
 			end
-			if hasBigger() then
-				sizeChooser(win, board, order, send)
+			if hasBetter() then
+				chooser(win, board, order, send)
 			else
 				send(keys)
 			end
@@ -389,19 +448,40 @@ local function worldTabs(board: Frame)
 	end
 end
 
--- The rule about bigger items, across the board above the notes.
+-- The rule about bigger items, and gold and diamond ones once those are in the
+-- game or the player's bag, across the board above the notes.
 local function biggerBanner(board: Frame)
 	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(34, 64), Size = UDim2.new(1, -68, 0, 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
 	Theme.corner(banner, 10)
 	Theme.list(banner, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	C.label({ Name = "Rule", Text = "Hand in just one bigger item and the WHOLE order pays more:", FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Parent = banner })
+	local function rule(text: string, order: number)
+		C.label({ Name = "Rule", Text = text, FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = order, Parent = banner })
+	end
+	local finishes = {}
+	for i = #Finishes.LIST, 1, -1 do -- rarest first there
+		local finish = Finishes.LIST[i]
+		local show = finish.wild
+		for key in State.current.goods do
+			show = show or Orders.bestFinish({ key }) == finish
+		end
+		if show then
+			table.insert(finishes, finish)
+		end
+	end
+	rule(if #finishes > 0 then "WHOLE order pays more:" else "Hand in just one bigger item and the WHOLE order pays more:", 1)
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]
 		C.pill(sizeText(size), colors[1], colors[2], { Name = size.id, textSize = 13 + i * 2, LayoutOrder = 1 + i, Parent = banner }) -- bigger sizes, bigger tags
 	end
+	if #finishes > 0 then
+		rule("That item pays more:", 10)
+		for i, finish in finishes do
+			C.pill(finishText(finish), finish.color, finish.ink, { Name = finish.id, textSize = 17, LayoutOrder = 10 + i, Parent = banner })
+		end
+	end
 end
 
--- Ids of the goods they own in any size, the most valuable first.
+-- Ids of the goods they own in any size or finish, the most valuable first.
 local function ownedGoods(): { string }
 	local ids = {}
 	for _, good in Goods.LIST do

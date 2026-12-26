@@ -295,7 +295,7 @@ local function textureKey(model: Model): string
 		if d:IsA("MeshPart") and d.TextureID ~= "" then
 			table.insert(ids, d.TextureID)
 		elseif d:IsA("SurfaceAppearance") then
-			table.insert(ids, d.ColorMap)
+			table.insert(ids, d.ColorMapContent.Uri or "") -- scripts may not read ColorMap itself
 		end
 	end
 	return table.concat(ids, "|")

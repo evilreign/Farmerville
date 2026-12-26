@@ -364,7 +364,7 @@ function AnimalPlacer.start(uid: string)
 		Notifications.show("You need a farm to put animals on.", "info")
 		return
 	end
-	local model = Animals.build(record.variant, record.size)
+	local model = Animals.build(record.variant, record.size, record.finish)
 	if not model then
 		Notifications.show("This animal's model hasn't been imported yet.", "error")
 		return

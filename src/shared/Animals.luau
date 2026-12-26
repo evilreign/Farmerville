@@ -45,6 +45,8 @@ local PenWalk = require(script.Parent.PenWalk)
 local AnimalNav = require(script.Parent.AnimalNav)
 local AnimalHerd = require(script.Parent.AnimalHerd)
 local AnimalClipBuilder = require(script.Parent.AnimalClipBuilder)
+local FinishLook = require(script.Parent.FinishLook)
+local Finishes = require(script.Parent.Config.Finishes)
 
 local Animals = {}
 
@@ -762,7 +764,9 @@ function Animals.list(species: string?): { Model }
 	if f then
 		for _, m in f:GetChildren() do
 			local own = Animals.speciesOf(m.Name)
-			if m:IsA("Model") and (if species == nil then not Animals.RACERS[own] else own == species) then
+			-- A cut diamond body (Horse_Diamond) is no colour of its own.
+			local special = Finishes.clean(string.match(m.Name, "_([^_]+)$"))
+			if m:IsA("Model") and not special and (if species == nil then not Animals.RACERS[own] else own == species) then
 				table.insert(out, m)
 			end
 		end
@@ -841,7 +845,7 @@ end
 -- Clones a variant at `size` (default 1) with its pivot at the hooves, facing
 -- where its head is. Not tagged or parented, so nothing animates it: use it
 -- for previews, and Animals.spawn for animals in the world.
-function Animals.build(variant: string | Model, size: number?): Model?
+function Animals.build(variant: string | Model, size: number?, finish: string?): Model?
 	local template: Model? = nil
 	if typeof(variant) == "Instance" then
 		template = variant
@@ -854,8 +858,11 @@ function Animals.build(variant: string | Model, size: number?): Model?
 		warn("[Farmerville] Animal not imported: " .. tostring(variant) .. " (see docs/ANIMALS.md)")
 		return nil
 	end
-	local model = template:Clone()
-	local species = Animals.speciesOf(template.Name)
+	local variantName = template.Name
+	template = FinishLook.template(Animals.folder(), variantName, finish) or template
+	local model = (template :: Model):Clone()
+	model.Name = variantName
+	local species = Animals.speciesOf(variantName)
 	species = Animals.RACERS[species] or species
 	local spec = Animals.SPECIES[species]
 	for _, d in model:GetDescendants() do
@@ -918,13 +925,20 @@ function Animals.build(variant: string | Model, size: number?): Model?
 	model:SetAttribute("Species", species)
 	-- Speed and strength are per species (Animals.stats); only size varies.
 	model:SetAttribute("Size", size or 1)
+	model:SetAttribute("Finish", finish) -- "Gold", "Diamond" or nil (Config/Finishes.luau)
+	FinishLook.animal(model, variantName, finish)
 	return model
+end
+
+-- "Gold", "Diamond" or nil.
+function Animals.finishOf(model: Model): string?
+	return Finishes.clean(model:GetAttribute("Finish"))
 end
 
 -- Builds a variant at `size` (default 1) and stands it on the ground at
 -- `cframe` (its hooves at cframe.Y, facing cframe.LookVector).
-function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance?, size: number?): Model?
-	local model = Animals.build(variant, size)
+function Animals.spawn(variant: string | Model, cframe: CFrame, parent: Instance?, size: number?, finish: string?): Model?
+	local model = Animals.build(variant, size, finish)
 	if not model then
 		return nil
 	end

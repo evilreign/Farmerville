@@ -24,6 +24,10 @@
 -- only then despawns, so there is always someone new on the way. It can still
 -- be chased on its way there. Animals spawned by other code (the admin panel)
 -- aren't counted, but they leave the same way.
+--
+-- Now and then one is gold or diamond (Config/Finishes.luau). It stays longer, and
+-- players are told as it comes out: everybody in World 1 about a diamond one, the
+-- players in its zone about a gold one.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -34,6 +38,7 @@ local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
+local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"))
 
 local ChaseService = require(script.Parent.ChaseService)
@@ -60,6 +65,9 @@ local LONGEST_WALK_HOME = 40 -- the same for the way back to a tunnel
 
 -- How often the species of a zone turn up, from its weakest to its strongest.
 local WEIGHTS = { 10, 9, 7, 5, 3 }
+
+-- Which finishes everybody in World 1 hears about, not just the players in the zone.
+local TELL_ALL: { [string]: boolean } = { Diamond = true }
 
 type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean, leaving: boolean, tries: number }
 local residents: { Resident } = {}
@@ -228,9 +236,26 @@ local function roamSpot(rng: Random, zone: number, z: number?, reach: number): V
 end
 
 local function moveIn(model: Model, zone: number, rng: Random): Resident
-	local r: Resident = { model = model, zone = zone, leaveAt = os.clock() + rng:NextNumber(STAY.Min, STAY.Max), busy = false, resting = false, leaving = false, tries = 0 }
+	local stay = rng:NextNumber(STAY.Min, STAY.Max) * (if Animals.finishOf(model) then Finishes.STAY_LONGER else 1)
+	local r: Resident = { model = model, zone = zone, leaveAt = os.clock() + stay, busy = false, resting = false, leaving = false, tries = 0 }
 	table.insert(residents, r)
 	return r
+end
+
+-- One notice for a gold or diamond animal that has just come out. The ones that are
+-- there when the server starts aren't announced: nobody is in World 1 yet.
+local function announce(model: Model, zone: number)
+	local finish = Finishes.get(Animals.finishOf(model))
+	if not finish then
+		return
+	end
+	-- The name always starts with a size or the finish, so "A" is right.
+	local text = string.format("A %s just came out in Zone %d!", AnimalInfo.label(model.Name, Animals.sizeOf(model), finish.id), zone)
+	for player, p in presence do
+		if p.zone and (p.zone == zone or TELL_ALL[finish.id]) then
+			Net.notify(player, text, "info")
+		end
+	end
 end
 
 -- Walking, or a trot if that would take too long.
@@ -282,7 +307,7 @@ local function comeOut(zone: number, rng: Random)
 	end
 	lastTunnel[zone] = pick
 	local tunnel = tunnels[pick]
-	local model = ChaseService.spawnAt(CFrame.lookAt(tunnel.hidden, tunnel.hidden + tunnel.inward), variant.Name, AnimalInfo.rollSize(rng))
+	local model = ChaseService.spawnAt(CFrame.lookAt(tunnel.hidden, tunnel.hidden + tunnel.inward), variant.Name, AnimalInfo.rollSize(rng), Finishes.roll(rng))
 	if not model then
 		return
 	end
@@ -300,6 +325,7 @@ local function comeOut(zone: number, rng: Random)
 		if model.Parent then
 			Animals.leavePortal(model)
 			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90), ROAM)
+			announce(model, zone)
 		end
 		resident.busy = false
 	end)
@@ -477,7 +503,7 @@ local function populate(zone: number, rng: Random)
 			return
 		end
 		local at = roamSpot(rng, zone, nil, 0)
-		local model = ChaseService.spawnAt(CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), variant.Name, AnimalInfo.rollSize(rng))
+		local model = ChaseService.spawnAt(CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), variant.Name, AnimalInfo.rollSize(rng), Finishes.roll(rng))
 		if model then
 			local spot = AnimalHerd.freeSpot(model, Vector2.new(at.X, at.Z), 30, rng)
 			if spot then

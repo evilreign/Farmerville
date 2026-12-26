@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
+local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local Difficulty = require(Shared:WaitForChild("Chase"):WaitForChild("Difficulty"))
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local C = require(script.Parent.Parent.UI.Components)
@@ -270,7 +271,9 @@ local function refresh()
 	if State.current.isAdmin and player:GetAttribute("MatchAnimalStats") == true then
 		speed, strength = animalSpeed, animalStrength -- as ChaseService does
 	end
-	c.name.Text = AnimalInfo.label(variant, Animals.sizeOf(animal))
+	local finish = Finishes.get(Animals.finishOf(animal))
+	c.name.Text = AnimalInfo.label(variant, Animals.sizeOf(animal), if finish then finish.id else nil)
+	c.name.TextColor3 = if finish then finish.color else Colors.woodText
 	c.speed(animalSpeed, speed)
 	c.strength(animalStrength, strength)
 	c.verdict(verdict(speed, strength, animalSpeed, animalStrength))

@@ -213,7 +213,13 @@ Animals over 1.75x are **Big** (about 1 in 10), over 3.5x **Huge** (1 in 63) and
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
 
-The same file holds what each species needs at 1x. All of it is multiplied by
+A wild animal can also be **Gold** (1 in 50) or **Diamond** (1 in 200), whatever its species and
+size (`src/shared/Config/Finishes.luau`; `wild` there switches each on). The server rolls it
+as the animal appears. It is the model's `Finish` attribute (`Animals.finishOf(model)`) and is
+saved as `finish` in the animal's record. It is exactly as easy to catch as an ordinary one, and
+everything it gives is gold or diamond too. In Studio the admin panel can spawn one while it is off.
+
+`AnimalInfo.luau` also holds what each species needs at 1x. All of it is multiplied by
 the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
@@ -426,6 +432,9 @@ change a name, a description or which animal gives what. The growing time is `gr
   posters, half with the big good, turning under a sheriff's star. The server has already
   decided; the wheel only stops on the answer. It gets quicker when you collect from several
   animals in a row.
+- A gold or diamond animal always gives a gold or diamond good (`Goods.roll`), of its own size half
+  the time when it is big. It gets the bigger moment too, in the finish's colour, and all the posters
+  of its wheel show one.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
@@ -435,6 +444,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   plays the chase's guitar sting.
 - Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
   in the player's hand.
+- The animal index (**J**, `src/shared/AnimalIndex.luau`) counts every catch in its size's section. A
+  gold or diamond one also counts in the **Gold** or **Diamond** section, where each species has one
+  card, as the colour doesn't show, and bulls, hogs and lionesses have their own. Those two pages stay
+  hidden until its `wild` switch is on or the player has caught one.
 - To test without waiting: Admin > **Animals ready to collect**.
 
 ## Why they are cheap
@@ -504,3 +517,19 @@ Each generator rebuilds its textures, variant and clip files and previews,
 and re-imports every file to check the triangle count, bone names, clips,
 ground contact and size. Then import the changed `Combined/` files again. A
 changed clip needs no import: sync with Rojo and run `sortImported()`.
+
+## Gold and diamond
+
+`assets/blender/finishes.py` makes both looks from the ordinary files; `src/shared/FinishLook.luau`
+puts them on. All colours of a species share a body, so they share one gold and one diamond look.
+
+- **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
+  `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
+  clips and never counts as a colour (`Animals.list` leaves it out). The items are
+  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond.glb`: import it like the other packs
+  and run `sortAssets()`.
+- **Gold** is a skin (`SurfaceAppearance`) for the ordinary body, in `Assets.Finishes`.
+- An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
+  animal"). Wild ones wait for `wild = true` in `Config/Finishes.luau`.
+
+To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.

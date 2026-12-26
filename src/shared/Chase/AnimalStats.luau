@@ -14,6 +14,8 @@
 -- every cow the same. VARIANTS can only change the cinematic look.
 
 local Animals = require(script.Parent.Parent.Animals)
+local AnimalInfo = require(script.Parent.Parent.AnimalInfo)
+local Finishes = require(script.Parent.Parent.Config.Finishes)
 
 local AnimalStats = {}
 
@@ -523,8 +525,9 @@ local function speciesOf(name: string): string
 	return (string.match(name, "^([^_]+)")) or name
 end
 
--- The stats of a variant ("Horse_Bay") or species ("Horse").
-function AnimalStats.get(variantOrSpecies: string): Profile
+-- The stats of a variant ("Horse_Bay") or species ("Horse"). A gold or diamond one
+-- (`finish`) is called "Gold Horse" instead of "Wild Horse"; its numbers are the same.
+function AnimalStats.get(variantOrSpecies: string, finish: string?): Profile
 	local species = speciesOf(variantOrSpecies)
 	local base: { cinematic: Cinematic } = AnimalStats.SPECIES[species] or FALLBACK
 	local over = AnimalStats.VARIANTS[variantOrSpecies] or {}
@@ -533,6 +536,9 @@ function AnimalStats.get(variantOrSpecies: string): Profile
 		for k, v in over.cinematic do
 			(cin :: any)[k] = v
 		end
+	end
+	if Finishes.get(finish) then
+		cin.displayName = AnimalInfo.label(variantOrSpecies, nil, finish)
 	end
 	local stats = if Animals.SPECIES[species] then Animals.stats(species) else { speed = FALLBACK.speed, strength = FALLBACK.strength }
 	return {

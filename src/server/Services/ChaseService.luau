@@ -12,13 +12,14 @@
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
 --                                    zone, so they never count towards normal spawning
---   ChaseService.spawnSized(centre, look, size)  admin panel: one random animal of that size in
---                                    front of a point; it counts as part of the crowd
+--   ChaseService.spawnSized(centre, look, size, finish?)  admin panel: one random animal of that
+--                                    size in front of a point; it counts as part of the crowd
 --   ChaseService.crowdSize() / clearCrowd()  in World 1 the crowd runs home into the tunnels;
 --                                    clearing again takes the ones on their way out at once
 --   ChaseService.sendHome            fn(model) -> boolean, set by World1Service: walks a wild
 --                                    animal into a tunnel, or false when it can't from there
---   ChaseService.spawnAt(cframe, variant?, size?)  a wild animal standing there, not chaseable yet
+--   ChaseService.spawnAt(cframe, variant?, size?, finish?)  a wild animal standing there, not chaseable
+--                                    yet; an ordinary one without a finish (Config/Finishes.luau)
 --   ChaseService.roam(model, centre, radius)  it can be chased, and wanders round `centre`
 --   ChaseService.travel(model, goal, gait)  it can be chased, and walks to `goal`
 --   ChaseService.hold(model)         stops it wandering; it can't be chased until the next roam
@@ -35,7 +36,7 @@
 --       ChaseBegin   { animal: Model }  -> { token, points, speed, chase, variant }
 --       ChaseResult  { token, presses, slipped, braced, tugTime, distance } -> { caught, animal? }
 --       ChaseCancel  { token }
---       ChaseDevSpawn { variant?, size? } Studio only: spawnNear(you)
+--       ChaseDevSpawn { variant?, size?, finish? } Studio only: spawnNear(you)
 --       ChaseDevStats { speed, strength } Studio only: set your stats
 --   * While a chase runs the server runs the animal along the same flee path
 --     the client gets, so other players see it bolt with the player behind it.
@@ -53,6 +54,7 @@ local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
+local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
@@ -137,7 +139,7 @@ local function startWander(model: Model, centre: Vector3, radius: number?)
 end
 
 -- A wild animal standing at `at`, set up but not chaseable or moving yet.
-function ChaseService.spawnAt(at: CFrame, variantName: string?, size: number?): Model?
+function ChaseService.spawnAt(at: CFrame, variantName: string?, size: number?, finish: string?): Model?
 	local rng = Random.new()
 	local variant = pickVariant(rng)
 	if variantName then
@@ -150,7 +152,7 @@ function ChaseService.spawnAt(at: CFrame, variantName: string?, size: number?): 
 	if not variant or not folder then
 		return nil
 	end
-	local model = Animals.spawn(variant, at, folder, size or AnimalInfo.rollSize(rng))
+	local model = Animals.spawn(variant, at, folder, size or AnimalInfo.rollSize(rng), finish)
 	if not model then
 		return nil
 	end
@@ -194,8 +196,8 @@ end
 
 -- A wild animal at (or beside) `at`, wandering there. The first argument was
 -- the animal's zone and is no longer used.
-local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: string?, size: number?): Model?
-	local model = ChaseService.spawnAt(at, variantName, size)
+local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: string?, size: number?, finish: string?): Model?
+	local model = ChaseService.spawnAt(at, variantName, size, finish)
 	if not model then
 		return nil
 	end
@@ -353,7 +355,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		animal:SetAttribute("Caught", true)
 		CollectionService:RemoveTag(animal, ChaseService.TAG)
 		local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
-		local profile = AnimalStats.get(variant)
+		local profile = AnimalStats.get(variant, Animals.finishOf(animal))
 		local handled = false
 		for _, handler in ChaseService.catchHandlers do
 			local ok, result = pcall(handler, session.player, animal)
@@ -459,7 +461,7 @@ local function begin(player: Player, payload: any): any
 	end
 
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
-	local profile = AnimalStats.get(variant)
+	local profile = AnimalStats.get(variant, Animals.finishOf(animal))
 	local ps, pt = ChaseService.statsOf(player)
 	if isAdmin(player) and player:GetAttribute("MatchAnimalStats") == true then
 		-- The admin menu's "match animal stats" switch: an even match. Off by
@@ -649,8 +651,8 @@ end
 -------------------------------------------------------------------------------
 -- Spawns a wild animal 26 studs in front of `player` (default: the first
 -- player) facing away from them. `variant` e.g. "Horse_Bay" and `size` e.g. 2.5
--- are random by default.
-function ChaseService.spawnNear(player: Player?, variant: string?, size: number?): Model?
+-- are random by default; `finish` is "Gold", "Diamond" or nil for an ordinary one.
+function ChaseService.spawnNear(player: Player?, variant: string?, size: number?, finish: string?): Model?
 	local p = player or Players:GetPlayers()[1]
 	local root = p and rootOf(p)
 	if not root then
@@ -660,7 +662,7 @@ function ChaseService.spawnNear(player: Player?, variant: string?, size: number?
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
 	local pos = root.Position + look * 26
 	local ground = onGround(pos - Vector3.new(0, 3, 0))
-	local model = spawnWild(nil, CFrame.lookAt(ground, ground + look), Random.new(), variant, size)
+	local model = spawnWild(nil, CFrame.lookAt(ground, ground + look), Random.new(), variant, size, finish)
 	if model then
 		print(string.format("[Farmerville] Chase: spawned a %s wild %s in front of %s. Walk up to it!", AnimalInfo.sizeText(Animals.sizeOf(model)), model.Name, p.Name))
 	else
@@ -727,9 +729,9 @@ end
 
 -- A wild animal at `first`, or further out where no other animal is in its way.
 -- Nil when there is no room for one of its size anywhere near.
-local function spawnWithRoom(usable: (Vector3) -> boolean, centre: Vector3, first: Vector3, inner: number, rng: Random, size: number?): Model?
+local function spawnWithRoom(usable: (Vector3) -> boolean, centre: Vector3, first: Vector3, inner: number, rng: Random, size: number?, finish: string?, variant: string?): Model?
 	local turned = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
-	local model = ChaseService.spawnAt(CFrame.new(first) * turned, nil, size)
+	local model = ChaseService.spawnAt(CFrame.new(first) * turned, variant, size, finish)
 	if not model then
 		return nil
 	end
@@ -778,18 +780,18 @@ local function spawnWithRoom(usable: (Vector3) -> boolean, centre: Vector3, firs
 	return model
 end
 
--- Spawns one random wild animal of `size` in front of `centre` (`look` is the
--- way to face), further off the bigger it is. Nil when no animals are imported or
+-- Spawns one wild animal of `size` (a random kind without `variant`) in front of `centre` (`look` is the
+-- way to face), further off the bigger it is. An ordinary one without a `finish`. Nil when no animals are imported or
 -- there is no room for it.
 local SIZED_DISTANCE, SIZED_DISTANCE_PER_SIZE = 20, 6
-function ChaseService.spawnSized(centre: Vector3, look: Vector3, size: number): Model?
+function ChaseService.spawnSized(centre: Vector3, look: Vector3, size: number, finish: string?, variant: string?): Model?
 	local rng = Random.new()
 	local distance = SIZED_DISTANCE + SIZED_DISTANCE_PER_SIZE * size
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local ahead = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 	local usable = crowdFilter(centre)
 	local at = crowdSpot(usable, centre, centre + ahead * distance, distance, rng)
-	return if at then spawnWithRoom(usable, centre, onGround(at), distance, rng, size) else nil
+	return if at then spawnWithRoom(usable, centre, onGround(at), distance, rng, size, finish, variant) else nil
 end
 
 -- Spawns `count` random wild animals spread evenly around `centre`, a few at a
@@ -816,7 +818,7 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 				if not at then
 					return nil
 				end
-				return spawnWithRoom(usable, centre, onGround(at), CROWD_INNER, rng)
+				return spawnWithRoom(usable, centre, onGround(at), CROWD_INNER, rng, nil, Finishes.roll(rng))
 			end)
 			crowdPending -= 1
 			if not ok then
@@ -917,7 +919,7 @@ function ChaseService.start()
 			return Net.fail("Studio only.")
 		end
 		local size = if Net.check.finite(payload.size) then math.clamp(payload.size, 1, 20) else nil
-		local m = ChaseService.spawnNear(player, Net.check.string(payload.variant), size)
+		local m = ChaseService.spawnNear(player, Net.check.string(payload.variant), size, Finishes.clean(payload.finish))
 		return if m then { ok = true, noStateChange = true } else Net.fail("No animals imported yet (see docs/ANIMALS.md).")
 	end)
 	Net.register("ChaseDevStats", function(player, payload)

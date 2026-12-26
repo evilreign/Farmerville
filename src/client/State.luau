@@ -38,7 +38,7 @@ export type PlayerState = {
 	shopRotation: { endsAt: number, crates: { string } },
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
-	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size
+	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
 	autoTickets: boolean, -- buy a missing zone ticket when walking through its gate

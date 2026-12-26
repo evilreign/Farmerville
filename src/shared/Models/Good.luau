@@ -1,11 +1,13 @@
 --!strict
 -- What an animal gives, as a model and as something to hold.
---   Good.build(key) -> Model   standing at the origin with its front at -Z, bigger for bigger sizes
+--   Good.build(key) -> Model   standing at the origin with its front at -Z, bigger for bigger sizes,
+--                              and of gold or diamond when its key says so
 --   Good.tool(key)  -> Tool    the same, held in the hand
 -- Keys are those of Config/Goods.luau. The models are Blender meshes
 -- (docs/ASSETS.md); until they are imported a simple one is built from parts.
 
 local Shared = script.Parent.Parent
+local FinishLook = require(Shared.FinishLook)
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local Goods = require(Shared.Config.Goods)
@@ -42,13 +44,14 @@ local STANDINS: { [string]: (Model, Color3) -> () } = {
 }
 
 function Good.build(key: string): Model
-	local good, class = Goods.parse(key)
+	local good, class, finish = Goods.parse(key)
 	assert(good, "no such good: " .. tostring(key))
 	local scale = if class then Good.SCALE[class] or 1 else 1
-	local asset = Assets.get("Goods", good.asset)
+	local asset = Assets.get("Goods", FinishLook.goodAsset(good.asset, finish))
 	if asset then
 		local mesh = Assets.spawn(asset, CFrame.Angles(0, math.pi, 0), scale, nil)
 		mesh.WorldPivot = CFrame.new() -- packs face +Z (Assets.splitPacks); turned round for good
+		FinishLook.good(mesh, good.asset, finish)
 		return mesh
 	end
 	local model = Build.model(good.asset)
@@ -57,6 +60,7 @@ function Good.build(key: string): Model
 	if scale ~= 1 then
 		model:ScaleTo(scale)
 	end
+	FinishLook.good(model, good.asset, finish)
 	return model
 end
 
