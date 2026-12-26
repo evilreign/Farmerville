@@ -21,8 +21,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
+local Worlds = require(Shared.Config.Worlds)
 
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
@@ -34,28 +36,6 @@ local OrderService = {}
 OrderService.TAG = "FV_Trader" -- the trader's HumanoidRootPart (World/TradingPost.luau)
 
 local rng = Random.new()
-
--- Ids of the goods the player's animals can give, or that are already in the bag.
-local function ownGoods(data: any): { string }
-	local own: { [string]: boolean } = {}
-	for _, animal in data.animals do
-		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
-		if good then
-			own[good.id] = true
-		end
-	end
-	for key, count in data.goods do
-		local good = Goods.parse(key)
-		if good and count > 0 then
-			own[good.id] = true
-		end
-	end
-	local ids = {}
-	for id in own do
-		table.insert(ids, id)
-	end
-	return ids
-end
 
 local zoneOfSpecies: { [string]: number } = {}
 for zoneId, list in Animals.ZONES do
@@ -72,21 +52,60 @@ local function zoneOf(good: Goods.Good): number
 	return zoneId
 end
 
--- Ids of the goods an order may ask for: from the zones the player has items from,
--- and the next one, so the board shows what to go for without filling up with
--- orders that are hours away.
-local function withinReach(own: { string }): { string }
-	local top = 0
-	for _, id in own do
-		top = math.max(top, zoneOf(Goods.BY_ID[id]))
+-- The rarity of the animal a good comes from, as for its feed and fence.
+local function rarityOf(good: Goods.Good): number
+	local tier = 1
+	for _, species in good.species do
+		tier = Feed.tierOfSpecies(species)
 	end
-	local ids = {}
-	for _, good in Goods.LIST do
-		if zoneOf(good) <= top + 1 then
-			table.insert(ids, good.id)
+	return tier
+end
+
+-- What this player's orders can be made from (Orders.MIX).
+local function poolsFor(data: any): Orders.Pools
+	local bag: { [string]: number } = {}
+	local fromAnimals: { [string]: boolean } = {}
+	local topZone = 0
+	local rarities: { [number]: boolean } = {}
+	local function has(good: Goods.Good)
+		topZone = math.max(topZone, zoneOf(good))
+		rarities[rarityOf(good)] = true
+	end
+	for key, count in data.goods do
+		local good = Goods.parse(key)
+		if good and count > 0 then
+			bag[good.id] = (bag[good.id] or 0) + count
+			has(good)
 		end
 	end
-	return ids
+	for _, animal in data.animals do
+		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
+		if good then
+			fromAnimals[good.id] = true
+			has(good)
+		end
+	end
+	local nextZone = Worlds.zone(Orders.WORLDS[1], topZone + 1)
+	local reachZone = if nextZone and nextZone.open then topZone + 1 else topZone
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, nextZone = {}, shown = data.orders.shown }
+	for _, good in Goods.LIST do
+		local id = good.id
+		if fromAnimals[id] then
+			table.insert(pools.animals, id)
+		end
+		local zoneId = zoneOf(good)
+		if zoneId <= reachZone then
+			table.insert(pools.reach, id)
+			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
+				table.insert(pools.rarity, id)
+			end
+			-- Someone with nothing yet starts in the first zone: that isn't far.
+			if zoneId > math.max(1, topZone) then
+				pools.nextZone[id] = true
+			end
+		end
+	end
+	return pools
 end
 
 -- A clean copy of the keys the player hands in and how many there are of each, or
@@ -111,12 +130,7 @@ local function refresh(player: any, data: any): boolean
 	if data.orders.window == window then
 		return false
 	end
-	local own = ownGoods(data)
-	data.orders = {
-		window = window,
-		list = Orders.generate(rng, { own = own, any = withinReach(own), shown = data.orders.shown }),
-		shown = nil,
-	}
+	data.orders = { window = window, list = Orders.generate(rng, poolsFor(data)), shown = nil }
 	PlayerData.markDirty(player)
 	return true
 end

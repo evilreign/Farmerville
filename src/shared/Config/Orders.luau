@@ -29,9 +29,20 @@ Orders.BONUS_MAX = 3
 Orders.SHOWN_MIN = 3
 Orders.SHOWN_MAX = 4
 
--- The share of orders made only from what the player's own animals give or what
--- is in their bag. The rest can also ask for things from the next zone (OrderService).
-Orders.OWN_SHARE = 0.6
+-- What the orders of one board are made from. They add up to COUNT. When a player
+-- has nothing for one line, the next line down makes that order.
+Orders.MIX = {
+	{ from = "bag", orders = 3 }, -- items in their bag right now, never more than they have
+	{ from = "animals", orders = 2 }, -- items their own animals give
+	{ from = "rarity", orders = 3 }, -- items they don't have, from animals as rare as theirs
+	{ from = "reach", orders = 2 }, -- any item up to the zone after their best one
+} :: { { from: string, orders: number } }
+
+-- One board asks for the same item in at most this many orders, however much of it
+-- a player has, so emptying the bag of everything else can't fill the board with one thing.
+Orders.SAME_MAX = 4
+-- And at most this many orders need something from the zone after their best one.
+Orders.NEXT_ZONE_MAX = 2
 
 Orders.TRADER = {
 	name = "Hank",
@@ -243,63 +254,126 @@ function Orders.sellValue(order: Order): number
 	return coins
 end
 
-local function makeOrder(rng: Random, buyer: string, first: { string }, total: number, nextKey: () -> string): Order
-	local items: { Item } = {}
-	local value = 0
-	for i = 1, total do
-		local key = first[i] or nextKey()
-		value += Orders.price(key)
-		local known = false
-		for _, item in items do
-			if item.key == key then
-				item.count += 1
-				known = true
+-- What a player's orders can be made from: ids of goods (Config/Goods.luau).
+export type Pools = {
+	bag: { [string]: number }, -- how many they have, all sizes together
+	animals: { string },
+	rarity: { string },
+	reach: { string },
+	nextZone: { [string]: boolean }, -- the ones that count for NEXT_ZONE_MAX
+	shown: string?, -- the one they are showing off
+}
+
+function Orders.generate(rng: Random, pools: Pools): { Order }
+	local left = table.clone(pools.bag) -- what no order has asked for yet
+	local asked: { [string]: number } = {} -- orders that ask for each good
+	local nextZoneOrders = 0
+
+	-- A good for the order that already asks for `counts`, or nil when that line has none.
+	local function choose(from: string, counts: { [string]: number }): string?
+		local ids: { string } = {}
+		if from == "bag" then
+			for id, n in left do
+				if n > 0 then
+					table.insert(ids, id)
+				end
+			end
+			table.sort(ids)
+		else
+			ids = (pools :: any)[from]
+		end
+		local hasNextZone = false
+		for id in counts do
+			hasNextZone = hasNextZone or pools.nextZone[id] == true
+		end
+		local open = {}
+		for _, id in ids do
+			local tooMany = not counts[id] and (asked[id] or 0) >= Orders.SAME_MAX
+			local tooFar = pools.nextZone[id] and not hasNextZone and nextZoneOrders >= Orders.NEXT_ZONE_MAX
+			if not tooMany and not tooFar then
+				table.insert(open, id)
 			end
 		end
-		if not known then
-			table.insert(items, { key = key, count = 1 })
-		end
+		return if #open > 0 then open[rng:NextInteger(1, #open)] else nil
 	end
-	local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
-	return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
-end
 
--- options.own: ids of goods the player can get themselves. options.any: ids an order
--- outside OWN_SHARE may ask for, or nil for every good. options.shown: the id of the
--- one they are showing off.
-function Orders.generate(rng: Random, options: { own: { string }, any: { string }?, shown: string? }): { Order }
-	local any: { string } = options.any or {}
-	if #any == 0 then
-		any = {}
-		for _, good in Goods.LIST do
-			table.insert(any, good.id)
+	-- When every line is at its limits, which happens with only Zone 1's few items
+	-- to choose from: the one the fewest orders ask for.
+	local function leastAsked(): string
+		local best: string? = nil
+		for _, id in pools.reach do
+			if not pools.nextZone[id] and (not best or (asked[id] or 0) < (asked[best] or 0)) then
+				best = id
+			end
 		end
+		return best or Goods.LIST[1].id
 	end
+
+	local function makeOrder(buyer: string, line: number, shown: string?): Order
+		local total = rng:NextInteger(1, Orders.MAX_ITEMS)
+		local counts: { [string]: number } = {}
+		local items: { Item } = {}
+		local value, n = 0, 0
+		local function add(id: string)
+			counts[id] = (counts[id] or 0) + 1
+			left[id] = (left[id] or 0) - 1
+			value += Orders.price(id)
+			n += 1
+			if counts[id] == 1 then
+				table.insert(items, { key = id, count = 1 })
+			else
+				for _, item in items do
+					if item.key == id then
+						item.count += 1
+					end
+				end
+			end
+		end
+		if shown then
+			add(shown)
+		end
+		while n < total do
+			local id = choose(Orders.MIX[line].from, counts)
+			if id then
+				add(id)
+			elseif n > 0 then
+				break -- a shorter order, rather than one that mixes in something out of reach
+			elseif line < #Orders.MIX then
+				line += 1
+			else
+				add(leastAsked())
+			end
+		end
+		local needsNextZone = false
+		for id in counts do
+			asked[id] = (asked[id] or 0) + 1
+			needsNextZone = needsNextZone or pools.nextZone[id] == true
+		end
+		if needsNextZone then
+			nextZoneOrders += 1
+		end
+		local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
+		return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
+	end
+
 	local buyers = table.clone(Orders.BUYERS)
 	rng:Shuffle(buyers)
-	local wanted: { [number]: boolean } = {}
-	if options.shown and Goods.BY_ID[options.shown] then
-		local places = {}
-		for i = 1, Orders.COUNT do
-			places[i] = i
-		end
-		rng:Shuffle(places)
-		for i = 1, rng:NextInteger(Orders.SHOWN_MIN, Orders.SHOWN_MAX) do
-			wanted[places[i]] = true
+	local lines = {} -- the line of MIX each order is made from
+	for line, entry in Orders.MIX do
+		for _ = 1, entry.orders do
+			table.insert(lines, line)
 		end
 	end
-	local function ownKey(): string
-		return options.own[rng:NextInteger(1, #options.own)]
+	local shownOrders = 0
+	if pools.shown and Goods.BY_ID[pools.shown] then
+		shownOrders = rng:NextInteger(Orders.SHOWN_MIN, Orders.SHOWN_MAX)
 	end
+	-- The shown item takes the first lines, so what goes with it is something they have.
 	local list = {}
 	for i = 1, Orders.COUNT do
-		local own = #options.own > 0 and rng:NextNumber() < Orders.OWN_SHARE
-		local first = if wanted[i] then { options.shown :: string } else {}
-		list[i] = makeOrder(rng, buyers[i], first, rng:NextInteger(1, Orders.MAX_ITEMS), function()
-			-- What goes with a shown item is always something they can get.
-			return if #options.own > 0 and (own or wanted[i]) then ownKey() else any[rng:NextInteger(1, #any)]
-		end)
+		list[i] = makeOrder(buyers[i], lines[i], if i <= shownOrders then pools.shown else nil)
 	end
+	rng:Shuffle(list)
 	return list
 end
 
