@@ -68,7 +68,7 @@ local TravelService = require(script.Parent.TravelService)
 
 local FarmAnimalService = {}
 
-FarmAnimalService.THIRSTY = 0.75 -- drinks, and eats, at 25% below full
+FarmAnimalService.THIRSTY = AnimalInfo.NEEDY_AT -- drinks, and eats, at 25% below full
 FarmAnimalService.PEN_PACE = 0.45 -- walking speed in a pen, of the normal walk
 FarmAnimalService.DRINK_SECONDS = 8 -- to drink or eat from empty to full
 FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water or food again
