@@ -15,6 +15,7 @@ local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared.Config.Rarity)
+local Animals = require(Shared.Animals)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Models = require(Shared.Models)
@@ -72,7 +73,7 @@ local function feedZones(tier: number): string
 	local last = Feed.lastZone(tier)
 	if last == 1 then
 		return "For animals from Zone 1"
-	elseif tier == #Feed.BAGS then
+	elseif last == #Animals.ZONES then
 		return "For animals from every zone"
 	end
 	return "For animals up to Zone " .. last

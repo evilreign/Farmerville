@@ -38,7 +38,7 @@ local CATEGORY_TIPS = {
 	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. A pen is only as strong as its weakest fence. Animals from later zones need stronger fences, and walk out of weak ones.",
 	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
 	FoodTrough = "Place a food trough inside a closed fence, then carry a bag of feed to it and hold E to pour. Bigger troughs need refilling less often.",
-	Food = "Rarer animals need rarer feed. Each bag also feeds every animal below it. Click an animal to see which one it eats.",
+	Food = "Animals from later zones need better feed. Each bag also feeds the animals from every zone before. Click an animal to see which one it eats.",
 }
 
 function ShopWindow.findShop(shopId: string): Shops.Shop?
@@ -140,7 +140,12 @@ local function stackBelow(strip: Frame, below: GuiObject, gap: number)
 end
 
 local function sortedItems(category: string): { Catalog.Item }
-	local list = Catalog.byCategory(category)
+	local list = {}
+	for _, item in Catalog.byCategory(category) do
+		if Catalog.isSold(item) then
+			table.insert(list, item)
+		end
+	end
 	table.sort(list, function(a, b)
 		if a.price ~= b.price then
 			return a.price < b.price

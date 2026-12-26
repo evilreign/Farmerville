@@ -64,11 +64,11 @@ export type Bag = {
 local rgb = Color3.fromRGB
 local bags = {
 	{ "food_common", "Basic Grain Mix", 100, 100, { rgb(214, 168, 88), rgb(176, 122, 56), rgb(234, 198, 120), rgb(240, 176, 52) }, "Oats, corn and barley for farmyard animals." },
-	{ "food_uncommon", "Hearty Hay Mix", 1000, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
-	{ "food_rare", "Premium Pellets", 6000, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
-	{ "food_epic", "Gourmet Harvest Medley", 40000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
-	{ "food_legendary", "Golden Harvest Feast", 300000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
-	{ "food_mythic", "Starfruit Ambrosia", 2500000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
+	{ "food_uncommon", "Hearty Hay Mix", 4000, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
+	{ "food_rare", "Premium Pellets", 50000, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
+	{ "food_epic", "Gourmet Harvest Medley", 600000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
+	{ "food_legendary", "Golden Harvest Feast", 3000000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
+	{ "food_mythic", "Starfruit Ambrosia", 25000000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
 } :: { { any } }
 
 Feed.BAGS = {} :: { Bag }
@@ -91,24 +91,32 @@ for tier, b in bags do
 	Feed.BAGS_BY_ID[bag.id] = bag
 end
 
--- The plainest feed each species eats, by the zone it is caught in.
-local ZONE_TIERS = { 1, 2, 3, 4, 4, 5, 5, 6, 6 }
+-- The plainest feed each species eats, by the zone it is caught in: a new one every two
+-- zones. Zones 10 to 12 aren't built yet. Fences go by Catalog.FENCE_ZONE_TIERS.
+local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
+local topTier = 1 -- the best feed any animal needs so far
 local tierOf: { [string]: number } = {}
 for zone, list in Animals.ZONES do
 	for _, species in list do
 		tierOf[species] = ZONE_TIERS[zone]
 	end
+	topTier = math.max(topTier, ZONE_TIERS[zone])
 end
 
 function Feed.tierOfSpecies(species: string): number
 	return tierOf[species] or 1
 end
 
+-- Is there an animal yet that needs feed this good? If not, the shop doesn't sell it.
+function Feed.isNeeded(tier: number): boolean
+	return tier <= topTier
+end
+
 -- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
 function Feed.lastZone(tier: number): number
 	local last = 1
-	for zone, needed in ZONE_TIERS do
-		if needed <= tier then
+	for zone in Animals.ZONES do
+		if ZONE_TIERS[zone] <= tier then
 			last = math.max(last, zone)
 		end
 	end
