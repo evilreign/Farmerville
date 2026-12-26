@@ -1,6 +1,6 @@
 -- An owned animal in the inventory, and the details shown while hovering over it.
 --   AnimalCard.create(record, opts) -> Frame, api { set(record) }
---     opts: group, Parent, onPlace(uid)?, onHover(record, card)?, onLeave(card)?
+--     opts: group, Parent, onPlace(uid)?, onRename(record)?, onHover(record, card)?, onLeave(card)?
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -47,7 +47,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 
 	local area = C.frame({
 		Name = "PreviewArea",
-		Size = UDim2.new(1, 0, 0, if opts.onPlace then 112 else 152),
+		Size = UDim2.new(1, 0, 0, if opts.onPlace or opts.onRename then 112 else 152),
 		LayoutOrder = 1,
 		ClipsDescendants = true,
 		Parent = body,
@@ -99,17 +99,34 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		LayoutOrder = 3,
 		Parent = body,
 	})
+	local actions = C.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 4, Parent = body })
+	Theme.list(actions, Enum.FillDirection.Horizontal, 6)
+	local buttonSize = if opts.onPlace and opts.onRename then UDim2.new(0.5, -3, 1, 0) else UDim2.fromScale(1, 1)
 	if opts.onPlace then
 		C.button({
 			Name = "Place",
 			text = "Place",
 			style = "primary",
-			Size = UDim2.new(1, 0, 0, 36),
+			Size = buttonSize,
 			textSize = 16,
-			LayoutOrder = 4,
-			Parent = body,
+			LayoutOrder = 1,
+			Parent = actions,
 			onClick = function()
 				opts.onPlace(record.uid)
+			end,
+		})
+	end
+	if opts.onRename then
+		C.button({
+			Name = "Rename",
+			text = "Rename",
+			style = "neutral",
+			Size = buttonSize,
+			textSize = 16,
+			LayoutOrder = 2,
+			Parent = actions,
+			onClick = function()
+				opts.onRename(current)
 			end,
 		})
 	end
