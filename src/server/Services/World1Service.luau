@@ -39,6 +39,7 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
+local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"))
 
 local ChaseService = require(script.Parent.ChaseService)
@@ -307,7 +308,7 @@ local function comeOut(zone: number, rng: Random)
 	end
 	lastTunnel[zone] = pick
 	local tunnel = tunnels[pick]
-	local model = ChaseService.spawnAt(CFrame.lookAt(tunnel.hidden, tunnel.hidden + tunnel.inward), variant.Name, AnimalInfo.rollSize(rng), Finishes.roll(rng))
+	local model = ChaseService.spawnAt(CFrame.lookAt(tunnel.hidden, tunnel.hidden + tunnel.inward), variant.Name, AnimalInfo.rollSize(rng), FinishLook.roll(variant.Name, rng))
 	if not model then
 		return
 	end
@@ -503,7 +504,7 @@ local function populate(zone: number, rng: Random)
 			return
 		end
 		local at = roamSpot(rng, zone, nil, 0)
-		local model = ChaseService.spawnAt(CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), variant.Name, AnimalInfo.rollSize(rng), Finishes.roll(rng))
+		local model = ChaseService.spawnAt(CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), variant.Name, AnimalInfo.rollSize(rng), FinishLook.roll(variant.Name, rng))
 		if model then
 			local spot = AnimalHerd.freeSpot(model, Vector2.new(at.X, at.Z), 30, rng)
 			if spot then

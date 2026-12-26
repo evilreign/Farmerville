@@ -1,7 +1,11 @@
 """Gold and diamond skins for the animals and their items.
 
-    python3 assets/blender/finishes.py bake Goat_White Tiger_Orange     (no names: every body)
-    python3 assets/blender/finishes.py pack                             the .glb files for Studio
+    python3 assets/blender/finishes.py bake Goat_White Tiger_Orange     gold and diamond
+    python3 assets/blender/finishes.py gold Goat_White Tiger_Orange     gold alone
+    python3 assets/blender/finishes.py goods FarmPack_Goods:none        gold for a pack of items (or :item,item to cut those)
+    python3 assets/blender/finishes.py stone Goat_Brown=Goat            writes assets/Animals/Goat_Diamond.glb
+    python3 assets/blender/finishes.py goodstones FarmPack_GoodsFur:Good_TigerFur   writes FarmPack_GoodsDiamond.glb
+    python3 assets/blender/finishes.py goldpack NAME Goat_Brown=Goat ...   writes assets/Finishes/NAME.glb (FarmPack_... for items)
     python3 assets/blender/finishes.py preview out.png Goat_White ...   ordinary, gold and diamond
 
 A skin is a set of PBR maps on the mesh's own UVs, so the game keeps one mesh per
@@ -35,9 +39,12 @@ ANIMALS = os.path.join(ROOT, "assets", "Animals")
 OUT = os.path.join(ROOT, "build", "finishes")
 
 GOLD = [(0.0, (104, 46, 6)), (0.35, (200, 100, 14)), (0.7, (255, 164, 34)), (1.0, (255, 204, 92))]
+# Eyes that aren't a plain ball: where, and how far their parts reach.
+OTHER_EYES = {"Good_FrogSlime": [((x, -0.68, 1.56), 0.25) for x in (-0.54, 0.54)],
+              "Good_CobraVenom": [((0.61, -0.82, 2.36), 0.07), ((0.97, -0.79, 2.36), 0.07)]}
 CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
-GOLD_MIDDLE = 0.62  # how light an animal is halfway at least, from 0 to 1
+GOLD_MIDDLE = 0.62  # how light the gold of an animal or item is halfway at least, from 0 to 1
 EYE_PIXELS, FACE_PIXELS = 3.0, 1.5  # times the pixels of the body, each way
 FACE_FACETS = 350
 FACETS = 900  # of a cut body, without the ones round its eyes
@@ -154,7 +161,9 @@ def near_eyes(p, mask, paint, eyes, radius):
         d = np.linalg.norm(p - e, axis=-1) / radius
         beside = mask & (d > 1.3) & (d < 1.9)
         skin = np.median(paint[beside], 0) if beside.any() else np.array([128, 128, 128])
-        other = np.clip((np.linalg.norm(paint - skin, axis=-1) - 14) / 16, 0, 1)
+        # The skin's own colour in light or shade is still skin.
+        shade = np.clip((paint @ skin) / max(skin @ skin, 1), 0.8, 1.35)[..., None]
+        other = np.clip((np.linalg.norm(paint - shade * skin, axis=-1) - 14) / 16, 0, 1)
         keep = np.maximum(keep, np.clip((1.12 - d) / 0.06, 0, 1) * np.maximum(np.clip((0.45 - d) / 0.1, 0, 1), other))
     return keep * mask
 
@@ -184,10 +193,16 @@ def to_byte(a):
     return np.clip(a + 0.5, 0, 255).astype(np.uint8)
 
 
+def lifted(t, use):
+    """A dark animal or item would come out as copper: brings its middle tone up."""
+    middle = np.median(t[use])
+    return t ** (np.log(GOLD_MIDDLE) / np.log(max(middle, 0.02))) if middle < GOLD_MIDDLE else t
+
+
 def gold(rgb, t, height, open_):
     n = rgb.shape[0]
     fold = np.clip((open_ - 0.35) / 0.6, 0, 1)
-    colour = ramp(GOLD, (0.4 + 0.54 * t + np.clip(height, -0.4, 0.4) * 0.5) * (0.45 + 0.55 * fold))
+    colour = ramp(GOLD, (0.47 + 0.48 * t + np.clip(height, -0.4, 0.4) * 0.5) * (0.62 + 0.38 * fold))
     gy, gx = np.gradient(ndimage.gaussian_filter(height, 0.7 * n / 512))
     k = 3.2 * n / 512
     tangent = unit(np.stack([-gx * k, gy * k, np.ones_like(gx)], -1))
@@ -413,11 +428,13 @@ def bake_animal(variant, stones=True):
     n = rgb.shape[0]
     geo = raster(obj, n)
     radius, eyes = eye_spots(new, variant.split("_")[0])
+    if variant == "Pig_Hog":  # its head is wider than the pig's: look for the dark of its eyes
+        dark = geo[4] & (rgb.sum(-1) < 110)
+        eyes = [geo[0][dark & (np.linalg.norm(geo[0] - e, axis=-1) < radius * 2.2)].mean(0) for e in eyes]
+        print("  hog eyes", eyes, flush=True)
     keep = near_eyes(geo[0], geo[4], rgb, eyes, radius)
     t, height = pattern(rgb, geo[4], keep)
-    middle = np.median(t[geo[4] & (keep < 0.01)])
-    if middle < GOLD_MIDDLE:  # a dark animal would come out as copper
-        t = t ** (np.log(GOLD_MIDDLE) / np.log(max(middle, 0.02)))
+    t = lifted(t, geo[4] & (keep < 0.01))
     save(variant, "Gold", rgb, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
 
     if not stones:
@@ -628,6 +645,9 @@ def eye_faces(obj):
     whites = lambda c, r: any(c2 is not c and r > r2 * 1.2 and np.linalg.norm(c - c2) < r for _, c2, r2 in balls)
     eyes = [e for e in balls if not whites(e[1], e[2])]
     found = [co for co, *_ in balls]
+    for at, r in OTHER_EYES.get(obj.name.split("__")[0], ()):
+        found += [co for co, c, h in parts if np.linalg.norm(c - at) < r and h.max() < r]
+        eyes.append((None, np.array(at), r))
     found += [co for co, c, h in parts if len(co) <= 62 and any(np.linalg.norm(c - e) < r * 1.3 and h.max() < r for _, e, r in eyes)]
     me = obj.data
     if not eyes:
@@ -678,7 +698,7 @@ def bake_goods(pack):
     t, height = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
     for g, _ in geos.values():  # light and dark within each item, not within the pack
         t1, h1 = pattern(rgb, g[4], keep)
-        t[g[4]], height[g[4]] = t1[g[4]], h1[g[4]]
+        t[g[4]], height[g[4]] = lifted(t1, g[4] & (keep < 0.01))[g[4]], h1[g[4]]
     save(pack, "Gold", rgb, mask, keep, *gold(rgb, t, height, ndimage.zoom(folds(meshes, n // 4), 4, order=1)))
     del mask, keep
     stones = []
@@ -728,7 +748,7 @@ def material(name, finish, jpegs=None):
         path = os.path.join(OUT, f"{name}_{finish}_{kind}.png")
         if jpegs:  # for export: smaller files, and named as Studio shows them
             os.makedirs(jpegs, exist_ok=True)
-            data_, path = jpeg(path), os.path.join(jpegs, f"{name}_{finish}_{kind}.jpg")
+            data_, path = jpeg(path, 1024 if kind == "mr" else None), os.path.join(jpegs, f"{name}_{finish}_{kind}.jpg")
             open(path, "wb").write(data_)
         node.image = bpy.data.images.load(path)
         if data:

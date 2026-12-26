@@ -3,6 +3,7 @@
 -- assets/blender/finishes.py (docs/ANIMALS.md, "Gold and diamond").
 --
 --   FinishLook.has("Horse_Bay", "Diamond")            is that animal's look imported?
+--   FinishLook.roll("Horse_Bay", rng)                 a new wild animal's finish, or nil (server only)
 --   FinishLook.template(folder, "Horse_Bay", finish)  the animal to clone, if it has a body of its own
 --   FinishLook.animal(model, "Horse_Bay", finish)     dresses an animal (Animals.build)
 --   FinishLook.goodAsset("Good_GoatMilk", finish)     the name of the item's model
@@ -43,6 +44,12 @@ end
 
 function FinishLook.has(variant: string, finish: string): boolean
 	return FinishLook.template(assets("Animals"), variant, finish) ~= nil or skin(AnimalInfo.bodyOf(variant), finish) ~= nil
+end
+
+-- Until its look is imported, a wild animal stays ordinary.
+function FinishLook.roll(variant: string, rng: { NextNumber: (any) -> number }): string?
+	local finish = Finishes.roll(rng)
+	return if finish and FinishLook.has(variant, finish) then finish else nil
 end
 
 function FinishLook.goodAsset(asset: string, finish: string?): string

@@ -2,7 +2,7 @@
 -- Gold and diamond animals: how often they turn up, what their goods are worth
 -- and what they are called. Every chance and bonus is here.
 --
---   Finishes.roll(rng)            -> "Gold", "Diamond" or nil, for a new wild animal (server only)
+--   Finishes.roll(rng)            -> "Gold", "Diamond" or nil (FinishLook.roll for a wild animal)
 --   Finishes.get("Gold")          -> its entry below, or nil
 --   Finishes.clean(anything)      -> "Gold", "Diamond" or nil: for saved data and requests
 --   Finishes.times("Gold")        -> how many times the ordinary price; 1 for nil
@@ -28,7 +28,7 @@ export type Finish = {
 -- 10% sooner when they pick out the gold and diamond ones. 4 and 15 made that 15%.
 Finishes.LIST = {
 	{ id = "Diamond", name = "Diamond", wild = false, chance = 1 / 200, times = 10, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
-	{ id = "Gold", name = "Gold", wild = false, chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
+	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
 } :: { Finish }
 
 local byId: { [string]: Finish } = {}
