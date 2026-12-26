@@ -24,6 +24,7 @@ local Window = require(script.Parent.Window)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
+local Building = require(script.Parent.Parent.Build.Building)
 local Context = require(script.Parent.Parent.Context)
 local Util = require(script.Parent.Parent.Util)
 
@@ -133,6 +134,7 @@ end
 -- Portal menu
 ---------------------------------------------------------------------------
 function WorldUI.openPortal(portal: Model)
+	Building.stop()
 	local here = portal:GetAttribute("WorldId")
 	local hereWorld = Worlds.get(here)
 	if travelling or not hereWorld then
@@ -205,6 +207,7 @@ end
 
 -- Auto-buy is on and the player is at the gate of a zone that is too hard for them.
 function WorldUI.askAutoTicket(zoneId: number, position: Vector3)
+	Building.stop()
 	local zone = Worlds.zone(1, zoneId)
 	if zone then
 		askTooHard(zone, position, function()
@@ -217,6 +220,7 @@ end
 
 -- `zoneId`: the zone at whose gate the booth stands. Its ticket is in view first.
 function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
+	Building.stop()
 	local seller = Worlds.TICKET_SELLER
 	local world = Worlds.get(1) :: Worlds.World
 	local win = Window.open({

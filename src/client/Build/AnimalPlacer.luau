@@ -6,7 +6,7 @@
 --   AnimalPlacer.stop()
 --   AnimalPlacer.active       boolean
 --
--- Click to place, R / Shift+R / Q / E to turn, X / Esc / right-click to cancel.
+-- Click to place, R / Shift+R / Q / E to turn (E only with no prompt in reach), X / Esc / right-click to cancel.
 -- On touch screens a tap aims and the Place button confirms.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
+local Prompts = require(script.Parent.Prompts)
 local State = require(script.Parent.Parent.State)
 local Net = require(script.Parent.Parent.Net)
 local Maid = require(script.Parent.Parent.Maid)
@@ -392,7 +393,9 @@ function AnimalPlacer.start(uid: string)
 			elseif key == Enum.KeyCode.Q then
 				s.yaw -= 90
 			elseif key == Enum.KeyCode.E then
-				s.yaw += 90
+				if not Prompts.inReach() then
+					s.yaw += 90
+				end
 			elseif key == Enum.KeyCode.X or key == Enum.KeyCode.Escape then
 				AnimalPlacer.stop()
 			end
