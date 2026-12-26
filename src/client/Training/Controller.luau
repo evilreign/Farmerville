@@ -23,7 +23,7 @@ local Levels = require(Shared.Config.Levels)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Flight = require(script.Parent.Parent.Flight)
-local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local Building = require(script.Parent.Parent.Build.Building)
 local Window = require(script.Parent.Parent.UI.Window)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Cutscenes = require(script.Parent.Cutscenes)
@@ -186,6 +186,7 @@ play = function(part, kind, station)
 		return
 	end
 	setCard(nil)
+	Building.stop()
 	playing = true
 	ProximityPromptService.Enabled = false
 	-- The tool bar sits where Auto and Leave go.
@@ -233,7 +234,7 @@ play = function(part, kind, station)
 	end
 	stay.overlay.destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
-	ProximityPromptService.Enabled = not BuildMode.usesE()
+	ProximityPromptService.Enabled = true
 	playing = false
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
@@ -256,9 +257,10 @@ end
 openSignUp = function(part: BasePart)
 	local kind = part:GetAttribute("Kind") :: Config.Kind
 	local station = part:GetAttribute("Station") :: number
-	if playing or BuildMode.active or not GAMES[kind] then
+	if playing or not GAMES[kind] then
 		return
 	end
+	Building.stop()
 	Window.close()
 	local line = Config.LINES[kind]
 	local state = State.current :: any

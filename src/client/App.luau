@@ -45,6 +45,7 @@ local WorldUI = require(script.Parent.UI.WorldUI)
 local TradingUI = require(script.Parent.UI.TradingUI)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
+local Building = require(script.Parent.Build.Building)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
@@ -110,6 +111,17 @@ local function mayInspect(): boolean
 	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy())
 end
 
+-- The animal on or near a click, and whether it is one of the player's own.
+local function animalAt(point: Vector2, radius: number): (Model?, boolean)
+	local mine = AnimalPanel.animals()
+	local all = table.clone(mine)
+	for _, wild in Scout.animals() do
+		table.insert(all, wild)
+	end
+	local animal = AnimalPick.at(point, radius, all, PICK_RANGE)
+	return animal, animal ~= nil and table.find(mine, animal) ~= nil
+end
+
 -- Outside build mode a click on or near one of your animals shows how it is
 -- doing, a click on or near a wild one shows its Speed and Strength, a click on
 -- something you placed opens build mode with it selected, and a click on any
@@ -118,14 +130,9 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 	if not mayInspect() then
 		return
 	end
-	local mine = AnimalPanel.animals()
-	local all = table.clone(mine)
-	for _, wild in Scout.animals() do
-		table.insert(all, wild)
-	end
-	local animal = AnimalPick.at(point, radius, all, PICK_RANGE)
+	local animal, isMine = animalAt(point, radius)
 	if animal then
-		if table.find(mine, animal) then
+		if isMine then
 			AnimalPanel.show(animal)
 		else
 			Scout.show(animal)
@@ -209,15 +216,21 @@ function App.start(player: Player?)
 	end)
 	BuildMode.Changed:Connect(function(active)
 		Hud.setBuildActive(active)
-		-- while E turns an item, it must not also fill buckets or open shops (BuildMode
-		-- keeps this up to date from here on)
-		ProximityPromptService.Enabled = not BuildMode.usesE()
 		if active then
 			EnclosurePopup.hide()
 			AnimalPanel.hide()
 			AnimalPlacer.stop()
 		end
 	end)
+	-- A click in build mode on an animal, or on someone else's barn or well, with
+	-- nothing to select there: what it does outside build mode.
+	BuildMode.onMissed = function(point, hit, touch)
+		local radius = if touch then TAP_RADIUS else CLICK_RADIUS
+		if animalAt(point, radius) or Placement.barnModelFrom(hit) then
+			BuildMode.exit()
+			inspectAt(point, radius, false)
+		end
+	end
 	Inventory.setPlaceHandler(function(itemId)
 		BuildMode.enter(itemId)
 	end)
@@ -265,10 +278,10 @@ function App.start(player: Player?)
 			return
 		end
 		local shopId = prompt:GetAttribute("ShopId")
+		if shopId or prompt:GetAttribute("Trading") or prompt:GetAttribute("SuggestionBoard") then
+			Building.stop() -- these open a window; TradingUI and SuggestionUI have their own
+		end
 		if type(shopId) == "string" then
-			if BuildMode.active then
-				BuildMode.exit()
-			end
 			ShopWindow.open(shopId, prompt.Parent)
 		end
 	end)

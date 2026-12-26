@@ -40,7 +40,7 @@ local AnimationInfo = require(ChaseShared:WaitForChild("AnimationInfo"))
 local Net = require(script.Parent.Parent.Net)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Flight = require(script.Parent.Parent.Flight)
-local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local Building = require(script.Parent.Parent.Build.Building)
 local Types = require(script.Parent.Types)
 local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
@@ -1132,7 +1132,7 @@ end
 -- Trigger
 -------------------------------------------------------------------------------
 local function canChase(): (Model?, Humanoid?, BasePart?)
-	if busy or Flight.isFlying() or BuildMode.active or NamingScreen.isOpen() or player:GetAttribute("InMinigame") then
+	if busy or Flight.isFlying() or NamingScreen.isOpen() or player:GetAttribute("InMinigame") then
 		return nil, nil, nil
 	end
 	local char = player.Character
@@ -1163,12 +1163,13 @@ local function tryBegin(animal: Model)
 		busy = false
 		return
 	end
+	Building.stop()
 	-- canChase() says no while busy, so check the character with busy off.
 	busy = false
 	local char, _, _ = canChase()
 	busy = true
 	if not char then
-		warn("[Farmerville] Chase cancelled: your character can't chase right now (flying, building, seated or no character).")
+		warn("[Farmerville] Chase cancelled: your character can't chase right now (flying, seated or no character).")
 		task.spawn(Net.request, "ChaseCancel", { token = result.token })
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
