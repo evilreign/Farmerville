@@ -19,7 +19,8 @@ Walk up to a wild horse or cow and a cinematic takes over:
      on screen with every haul.
    - When it **lunges to one side** a big arrow shows the side. Press **A**
      (left) or **D** (right) in time to brace. Miss it and it rips out a
-     length of rope and yanks you forward.
+     length of rope and yanks you forward. Brace in time and the pocket
+     watch winds back 0.75 s (up to 3 s in one tug), shown as a green "+0.8s".
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
 5. **Lead it home.** In World 1 the animal walks along behind you on the
    lasso. It is only yours once you walk it back through the Zone 1 barrier
