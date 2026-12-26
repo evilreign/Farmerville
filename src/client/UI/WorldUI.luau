@@ -1,7 +1,7 @@
--- The world portal's menu and the ticket seller's shop.
+-- The ticket seller's shop, and what opens it and the world portal's menu (PortalMenu.luau).
 --   WorldUI.start(player)   hooks the two prompts (PortalPrompt, TicketPrompt),
 --                           walking into the swirl, and the portal's glow
---   WorldUI.openPortal(portal) / WorldUI.openTickets(anchor, zoneId)
+--   WorldUI.openTickets(anchor, zoneId)
 --   WorldUI.askAutoTicket(zoneId, position)   auto-buy: is the player sure?
 --
 -- The portals and booths are built by server/World/Portal.luau. Worlds, zones,
@@ -19,7 +19,7 @@ local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local AreYouSure = require(script.Parent.AreYouSure)
 local AutoTickets = require(script.Parent.AutoTickets)
-local LeaveWarning = require(script.Parent.LeaveWarning)
+local PortalMenu = require(script.Parent.PortalMenu)
 local Window = require(script.Parent.Window)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -33,7 +33,6 @@ local WorldUI = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local PORTAL_TAG = "FV_WorldPortal"
-local PORTAL_BLUE = Color3.fromRGB(72, 150, 236)
 
 local function rootPart(): BasePart?
 	local character = Context.player and Context.player.Character
@@ -73,115 +72,6 @@ local function card(row: Frame, order: number, count: number, style: string): Fr
 	})
 	Theme.padding(body, 14)
 	return body
-end
-
--- A turning swirl in the world's colour. Grey when the world isn't open.
-local function swirlBadge(parent: Instance, color: Color3, win: any)
-	local holder = C.frame({ Name = "Swirl", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(112, 112), Parent = parent })
-	for i, size in { 1, 0.78, 0.55, 0.3 } do
-		local ring = C.frame({
-			Name = "Ring" .. i,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(size, size),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Parent = holder,
-		})
-		Theme.corner(ring, 999)
-		local g = Theme.gradient(ring, Theme.shade(color, 0.15 + i * 0.15), Theme.shade(color, -0.5 + i * 0.1), 0)
-		if i == 1 then
-			Theme.stroke(ring, Color3.fromRGB(140, 140, 166), 6)
-		end
-		local turn = TweenService:Create(g, TweenInfo.new(9 - i * 1.7, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
-		turn:Play()
-		win.maid:give(function()
-			turn:Cancel()
-		end)
-	end
-end
-
----------------------------------------------------------------------------
--- Travelling
----------------------------------------------------------------------------
-local flash: Frame? = nil
-local travelling = false
-
-local function travelTo(world: Worlds.World)
-	if travelling then
-		return
-	end
-	travelling = true
-	Window.close()
-	if not flash then
-		local _, root = C.screen("FV_PortalFlash", 60, true)
-		local f = C.frame({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = root })
-		Theme.gradientSeq(f, { { 0, Color3.fromRGB(190, 232, 255) }, { 0.5, Color3.fromRGB(70, 150, 240) }, { 1, Color3.fromRGB(190, 232, 255) } }, 35)
-		flash = f
-	end
-	local screen = flash :: Frame
-	Theme.tween(screen, 0.35, { BackgroundTransparency = 0 }).Completed:Wait()
-	local result = Net.call("UsePortal", { worldId = world.id })
-	if result.ok then
-		task.wait(0.25) -- the character's new position reaches us just after the reply
-		Notifications.show("Welcome to " .. world.name .. "!", "success")
-	end
-	Theme.tween(screen, 0.6, { BackgroundTransparency = 1 })
-	travelling = false
-end
-
----------------------------------------------------------------------------
--- Portal menu
----------------------------------------------------------------------------
-function WorldUI.openPortal(portal: Model)
-	Building.stop()
-	local here = portal:GetAttribute("WorldId")
-	local hereWorld = Worlds.get(here)
-	if travelling or not hereWorld then
-		return
-	end
-	local win = Window.open({
-		name = "WorldPortal",
-		title = "World Portal",
-		subtitle = "You are in " .. hereWorld.name .. ". Where to?",
-		accent = PORTAL_BLUE,
-		width = 860,
-		height = 500,
-		build = function(win)
-			local row = cardRow(win, 0)
-			local order = 0
-			for _, world in Worlds.LIST do
-				-- In the farm world: Worlds 1 to 3. In a world: home takes its place.
-				if world.id == here then
-					continue
-				end
-				order += 1
-				local open = State.current.worlds[tostring(world.id)] == true
-				local body = card(row, order, #Worlds.LIST - 1, "card")
-				swirlBadge(body, if open then world.color else Color3.fromRGB(176, 182, 188), win)
-				centred({ Text = world.name, FontFace = Fonts.headingHeavy, TextSize = 24, Position = UDim2.fromOffset(0, 124), Parent = body })
-				centred({ Text = if open then world.theme else "Coming soon", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 154), Parent = body })
-				centred({ Text = world.blurb, TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 182), Size = UDim2.new(1, 0, 0, 60), TextYAlignment = Enum.TextYAlignment.Top, Parent = body })
-				local _, go = C.button({
-					Name = "Go",
-					text = if not open then "Coming soon" elseif world.id == Worlds.HOME then "Go home" else "Travel",
-					style = "blue",
-					textSize = 20,
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.fromScale(0.5, 1),
-					Size = UDim2.new(1, 0, 0, 50),
-					Parent = body,
-					onClick = function()
-						LeaveWarning.check(function()
-							travelTo(world)
-						end)
-					end,
-				})
-				go.setEnabled(open)
-			end
-		end,
-	})
-	Window.closeWhenFar(win, portal:GetPivot().Position)
 end
 
 ---------------------------------------------------------------------------
@@ -417,7 +307,7 @@ function WorldUI.start(player: Player)
 		if prompt.Name == "PortalPrompt" then
 			local portal = prompt:FindFirstAncestorOfClass("Model")
 			if portal then
-				WorldUI.openPortal(portal)
+				PortalMenu.open(portal)
 			end
 		elseif prompt.Name == "TicketPrompt" and prompt.Parent and prompt.Parent:IsA("BasePart") then
 			local npc = prompt:FindFirstAncestorOfClass("Model")
@@ -438,7 +328,7 @@ function WorldUI.start(player: Player)
 			local root = rootPart()
 			local portal = root and touchedPortal(root.Position)
 			if portal and not inside and ProximityPromptService.Enabled and not Window.isOpen() then
-				WorldUI.openPortal(portal)
+				PortalMenu.open(portal)
 			end
 			inside = portal ~= nil
 		end

@@ -23,6 +23,20 @@ local UIArt = {
 		Boot = { id = "", size = ICON },
 		Dumbbell = { id = "", size = ICON },
 	} :: { [string]: Picture },
+	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
+	Portal = {
+		World_0 = { id = "", size = Vector2.new(512, 512) }, -- World_<id>: the look through the portal
+		World_1 = { id = "", size = Vector2.new(512, 512) },
+		World_2 = { id = "", size = Vector2.new(512, 512) },
+		World_3 = { id = "", size = Vector2.new(512, 512) },
+		Arch = { id = "", size = Vector2.new(640, 640) },
+		ArchOff = { id = "", size = Vector2.new(640, 640) }, -- for a closed world
+		Swirl = { id = "", size = Vector2.new(512, 512) },
+		SwirlRim = { id = "", size = Vector2.new(512, 512) },
+		Lock = { id = "", size = Vector2.new(512, 512) },
+		Ticket = { id = "", size = ICON },
+		PortalIcon = { id = "", size = ICON },
+	} :: { [string]: Picture },
 }
 
 return UIArt

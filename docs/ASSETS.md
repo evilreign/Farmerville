@@ -382,3 +382,7 @@ Rules for new assets:
 menu shares, and the icons. Upload each as an image and put its number in `src/shared/Config/UIArt.luau`. Until
 then the game draws its plain look. Menus use them through `C.board`, `C.icon` and `C.button({ art = true })`
 in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
+
+The world portal's menu has its own pictures in `assets/UI/Portal`, made with
+`python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
+group of the same file. All eleven are needed: until then the portals are drawn in code.

@@ -194,7 +194,7 @@ local function build(win: any)
 end
 
 function RebirthMenu.open()
-	Window.open({ name = WINDOW_NAME, bare = true, width = WIDTH, height = HEIGHT, build = build })
+	Window.open({ name = WINDOW_NAME, bare = true, clear = true, width = WIDTH, height = HEIGHT, build = build })
 end
 
 function RebirthMenu.toggle()
