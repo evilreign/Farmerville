@@ -11,6 +11,7 @@
 -- For animals (see WaterService, which has the same two):
 --   FeedService.troughs(player) -> { { uid, x, z, y, yaw, sizeX, sizeZ, feed, capacity, penKey? } }
 --   FeedService.eat(player, uid, tier, amount) -> units really eaten
+--   FeedService.pourHandlers       array of fn(player, uid), called after a pour into that trough
 --
 -- Request: HoldFeed { itemId? }   without an id, puts the bag away
 --
@@ -35,6 +36,8 @@ local PlotService = require(script.Parent.PlotService)
 
 local FeedService = {}
 
+FeedService.pourHandlers = {} :: { (any, string) -> () }
+
 local REACH_SLACK = 4 -- extra studs allowed while a hold is running
 local MIN_HOLD = 0.25
 local HOLD_GRACE = 2 -- seconds past the ring filling up before a hold is dropped
@@ -49,6 +52,7 @@ type Hold = {
 	ripAt: number?, -- a sealed bag is opened then
 	pourAt: number,
 	pour: string, -- the FeedAction for it: tall troughs need the bag held higher
+	poured: boolean, -- some feed went in
 }
 local holds: { [any]: Hold } = {}
 
@@ -309,6 +313,7 @@ local function pour(player: any, data: any, hold: Hold, seconds: number): boolea
 	local mix: Feed.Mix = rec.feed or {}
 	mix[bag.id] = (mix[bag.id] or 0) + amount
 	rec.feed = mix
+	hold.poured = true
 	if left - amount > 1e-6 then
 		data.feedOpen[bag.id] = left - amount
 	else
@@ -386,6 +391,7 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 		ripAt = if sealed then Feed.RIP_AT else nil,
 		pourAt = pourStart(data, bag),
 		pour = pourAction,
+		poured = false,
 	}
 	setAction(player, if sealed then "Tear" else pourAction)
 end
@@ -411,6 +417,11 @@ function finishHold(player: any, completed: boolean)
 	end
 	refreshPrompts(player)
 	Net.pushState(player)
+	if hold.poured then
+		for _, handler in FeedService.pourHandlers do
+			handler(player, hold.uid)
+		end
+	end
 end
 
 function FeedService.step(dt: number)

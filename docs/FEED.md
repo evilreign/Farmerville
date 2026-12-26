@@ -35,7 +35,8 @@ catch the first animal of a rarity.
 The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). Water has no rarity.
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
-that it can eat. With no food left its item grows at half speed. It never dies.
+that it can eat: feed of its own rarity or any better one. When you pour feed that it can eat, it
+comes at once, also when it isn't hungry yet (below 95% full, `FarmAnimalService.TOP_UP`). With no food left its item grows at half speed. It never dies.
 
 ## Pouring
 
