@@ -81,6 +81,7 @@ export type Ui = {
 	tugUpdate: (self: Ui, x: number, tension: number, timeLeft: number) -> (),
 	tugBrace: (self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ()) -> (),
 	tugEnd: (self: Ui, success: boolean) -> (),
+	leave: (self: Ui, onLeave: (() -> ())?) -> (),
 	destroy: (self: Ui) -> (),
 }
 
@@ -2770,6 +2771,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		activeTug = nil
 		activeBrace = nil
 		ContextActionService:UnbindAction(ACTION)
+		ContextActionService:UnbindAction("FV_ChaseLeave")
 		if tugBound then
 			ContextActionService:UnbindAction(TUG_ACTION)
 			tugBound = false
@@ -2786,6 +2788,138 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		gui:Destroy()
 	end
 
+	---------------------------------------------------------------- leave
+	-- The red button at the bottom of the screen: hold it (or Backspace, or
+	-- the gamepad's View button) to give up the chase. A hold, not a tap, so a
+	-- thumb that brushes it on a phone doesn't throw the chase away. It sits
+	-- under the tug gauge, clear of HAUL (bottom right) and LEFT / RIGHT.
+	local LEAVE_ACTION = "FV_ChaseLeave"
+	local LEAVE_HOLD = 0.6 -- seconds to hold
+	local LEAVE_KEYS = { Enum.KeyCode.Backspace, Enum.KeyCode.ButtonSelect }
+	local onLeave: (() -> ())? = nil
+	local leaveHeld: { [any]: boolean } = {} -- what is holding it: an InputObject or a key
+	local leaveProgress = 0
+	local leaveMode: Mode? = nil
+	local leaveBound = false
+
+	local leaveLayer = frame({ Name = "Leave", Size = UDim2.fromScale(1, 1), ZIndex = 95 }, root)
+	local leaveBtn: TextButton = new("TextButton", {
+		Name = "LeaveButton",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Size = UDim2.fromOffset(236, 46),
+		BackgroundColor3 = RED,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		ClipsDescendants = true,
+		Visible = false,
+		ZIndex = 96,
+	}, leaveLayer)
+	corner(leaveBtn, 10)
+	stroke(leaveBtn, INK, 2.5)
+	local leaveScale = uiScale(leaveBtn)
+	-- a lighter band on top, like the light catching a painted board
+	local leaveShine = frame({
+		Size = UDim2.new(1, 0, 0.45, 0),
+		BackgroundColor3 = shade(RED, 0.18),
+		BackgroundTransparency = 0,
+		ZIndex = 97,
+	}, leaveBtn)
+	corner(leaveShine, 10)
+	-- the hold fills in dark from the left
+	local leaveFill = frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = shade(RED, -0.45),
+		BackgroundTransparency = 0,
+		ZIndex = 98,
+	}, leaveBtn)
+	local leaveText = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "HOLD TO LEAVE",
+		TextSize = 22,
+		FontFace = CONDENSED,
+		TextColor3 = CREAM,
+		ZIndex = 99,
+	}, leaveBtn)
+	stroke(leaveText, INK, 1.5, 0, false)
+
+	local function leaveRelease(what: any)
+		leaveHeld[what] = nil
+	end
+	leaveBtn.InputBegan:Connect(function(input: InputObject)
+		local t = input.UserInputType
+		if onLeave and (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) then
+			leaveHeld[input] = true
+		end
+	end)
+	leaveBtn.InputEnded:Connect(function(input: InputObject)
+		leaveRelease(input)
+	end)
+	table.insert(
+		connections,
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			-- a finger or the mouse let go anywhere (it may have slid off)
+			leaveRelease(input)
+		end)
+	)
+	local function onLeaveAction(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+		if not onLeave then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
+			leaveHeld[input.KeyCode] = true
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			leaveHeld[input.KeyCode] = nil
+		end
+		return Enum.ContextActionResult.Sink
+	end
+
+	every(function(dt: number, _now: number)
+		if not onLeave then
+			return true
+		end
+		if mode ~= leaveMode then
+			leaveMode = mode
+			leaveText.Text = if mode == "gamepad" then "HOLD VIEW TO LEAVE"
+				elseif mode == "keyboard" then "HOLD TO LEAVE  [BKSP]"
+				else "HOLD TO LEAVE"
+		end
+		local holding = next(leaveHeld) ~= nil
+		if holding then
+			leaveProgress = math.min(1, leaveProgress + dt / LEAVE_HOLD)
+		else
+			leaveProgress = math.max(0, leaveProgress - dt * 3)
+		end
+		leaveFill.Size = UDim2.fromScale(leaveProgress, 1)
+		leaveScale.Scale = if holding then 0.95 else 1
+		if leaveProgress >= 1 then
+			local fn = onLeave
+			onLeave = nil
+			leaveBtn.Visible = false
+			table.clear(leaveHeld)
+			task.spawn(fn)
+		end
+		return true
+	end)
+
+	local function leave(_self: Ui, fn: (() -> ())?)
+		if destroyed then
+			return
+		end
+		onLeave = fn
+		leaveProgress = 0
+		table.clear(leaveHeld)
+		leaveBtn.Visible = fn ~= nil
+		if fn and not leaveBound then
+			leaveBound = true
+			ContextActionService:BindActionAtPriority(LEAVE_ACTION, onLeaveAction, false, PRIORITY + 2, table.unpack(LEAVE_KEYS))
+		elseif not fn and leaveBound then
+			leaveBound = false
+			ContextActionService:UnbindAction(LEAVE_ACTION)
+		end
+	end
+
 	local ui: Ui = {
 		timeScale = 1,
 		title = showTitle,
@@ -2799,6 +2933,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		tugUpdate = tugUpdate,
 		tugBrace = tugBrace,
 		tugEnd = tugEnd,
+		leave = leave,
 		destroy = destroy,
 	}
 	uiRef = ui
