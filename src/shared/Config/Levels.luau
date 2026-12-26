@@ -25,7 +25,7 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- steep up to the first limit, where new minigame tiers and Dusty's gear come quickly.
 -- They come slower after each rebirth, so it eases off.
 Levels.GROWTH = {
-	{ to = 30, times = 1.145 },
+	{ to = 30, times = 1.13 },
 	{ to = 60, times = 1.075 },
 	{ to = 120, times = 1.045 },
 	{ to = math.huge, times = 1.023 },
@@ -58,7 +58,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 17, 20, 23, ... 761 at 30.
+-- XP to go from `level` to the next one: 15, 17, 19, 22, ... 519 at 30.
 function Levels.needed(level: number): number
 	local cost, from = Levels.FIRST_COST, 1
 	for _, band in Levels.GROWTH do
@@ -153,9 +153,9 @@ function Levels.clean(raw: any, rebirths: number): Saved
 				local converted = convert(level, xp, raw.scale, rebirths)
 				level, xp = converted.level, converted.xp
 			end
-			level = math.min(level, limit)
-			local cleaned: Entry = { level = level, xp = if level >= limit then 0 else math.min(xp, Levels.needed(level) - 0.01) };
-			(saved :: any)[stat] = cleaned
+			-- A level may have needed more XP when this was saved. What is over goes on
+			-- to the next one, so nobody loses any.
+			(saved :: any)[stat] = Levels.add({ level = math.min(level, limit), xp = xp }, 0, limit)
 		end
 	end
 	return saved

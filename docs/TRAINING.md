@@ -36,6 +36,10 @@ one and the game says to go around. From the third course on something rolls acr
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
+A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the last lap. On
+auto it plays on from race to race. Only the racer hears them. The tune, "Cluck and Run", is our own: the
+notes are written out in `assets/audio/make_race_music.py`.
+
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
@@ -45,13 +49,13 @@ Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos 
 |---|---|---|---|---|
 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 3,000 | 175 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 25,000 | 275 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 150,000 | 400 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 350,000 | 550 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 1,000,000 | 725 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 3,000,000 | 950 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 8,000,000 | 1,200 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Sheriff Strut's Main Street | 3,000 | 200 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| Nugget's Gold Mine | 25,000 | 325 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 150,000 | 475 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 350,000 | 650 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 1,000,000 | 850 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 3,000,000 | 1,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 8,000,000 | 1,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
@@ -127,6 +131,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
 | bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` and `W1Pack_BullWest.glb` |
+| the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |

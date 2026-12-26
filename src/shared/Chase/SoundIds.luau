@@ -1,8 +1,8 @@
 --!strict
 -- Uploaded sound ids, for the chase (docs/CHASE.md, "Sounds"), the prize wheel
--- (docs/ANIMALS.md) and the mechanical bull (docs/TRAINING.md). The files are in
--- assets/audio, made by the scripts there; the recordings behind the bull's are listed
--- in assets/audio/recordings/SOURCES.md. tools/upload_clips_and_sounds.ps1 uploads those
+-- (docs/ANIMALS.md), the mechanical bull and the rooster race (docs/TRAINING.md). The files
+-- are in assets/audio, made by the scripts there; the recordings behind some are listed in
+-- assets/audio/recordings/SOURCES.md. tools/upload_clips_and_sounds.ps1 uploads those
 -- that are still 0 and fills in their number; it finds the file in the comment. A 0
 -- means that sound is skipped.
 return {
@@ -18,4 +18,6 @@ return {
 	MusicMeadow = 0, -- assets/audio/music_meadow.ogg: looped, World 1's hub and meadow zones
 	MusicJungle = 0, -- assets/audio/music_jungle.ogg: looped, World 1's jungle zones
 	MusicSavannah = 0, -- assets/audio/music_savannah.ogg: looped, World 1's savannah zones
+	RaceShot = 94897420538656, -- assets/audio/race_shot.ogg: the shot for "GO!" in the rooster race
+	RaceMusic = 84544216202614, -- assets/audio/race_music.ogg: looped chase tune while you race
 } :: { [string]: number }

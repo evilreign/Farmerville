@@ -345,6 +345,14 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   never cross it.
 - At 25% below full (`AnimalInfo.NEEDY_AT`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
+- One that is both hungry and thirsty picks what it needs most and sticks to it until it is
+  full or gives up (`goalOf`), so it never goes back and forth between the two.
+- Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
+  stands at an angle where there is no room to stand straight on, and backs out where it
+  can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
+- A trough that animals can't get to gets a red "!" over it that only its owner sees
+  (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
+  animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
   twice its area (`src/shared/BarnPen.luau`). Each floor's half is its own, so a

@@ -265,7 +265,10 @@ and holds 23 models: 5 pairs of boots to wear, and the rope, noose and coil of e
 It doesn't need a bake. Until then the boots are simple shapes and every lasso is the rope below
 in its own colour. The script is `assets/blender/worn_gear.py`. It also writes
 `src/shared/Models/WornShapes.luau`, the size and place of every boot mesh, so after changing a
-boot, commit both files and import the pack again.
+boot, commit both files, import the pack again and publish the code and the models together.
+
+The boots replace the player's own feet and lower legs (hidden while boots are on), so they can
+have a slim ankle and a pointed toe. `assets/previews/worn_player.png` shows them on players.
 
 ## Hank's Trading Post
 
