@@ -48,18 +48,18 @@ end
 -- Fences: price is per 8-stud section. Higher tiers are for rarer animals.
 -- An enclosure is as strong as the weakest section an animal can leave it through
 -- (FarmPens). Which one an animal needs is Catalog.fenceFor. Fences can't be sold, so a
--- price is only what a pen costs: about one trip to the first zone that needs that fence,
--- for the 16 sections of a 32 x 32 stud pen.
+-- price is only what a pen costs: the 16 sections of a 32 x 32 stud pen are 10 to 25
+-- minutes of what a player earns when they first need that fence.
 ---------------------------------------------------------------------------
 Catalog.FENCE_SECTION_LENGTH = 8
 
 local fences = {
 	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals, from Zone 1." },
 	{ "fence_t2", "Painted Picket Fence", "Uncommon", 90, 5, "Crisp white pickets with a cap rail. Holds animals from Zones 1 and 2." },
-	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 600, 6, "Mortared fieldstone base with timber rails. Holds animals from Zones 1 to 3." },
-	{ "fence_t4", "Wrought Iron Fence", "Epic", 4000, 7, "Forged iron bars with stone pillars. Holds animals from Zones 1 to 5." },
-	{ "fence_t5", "Gilded Royal Fence", "Legendary", 40000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals from Zones 1 to 7." },
-	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 300000, 9, "Glowing crystal pylons joined by light. Holds any animal." },
+	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 1000, 6, "Mortared fieldstone base with timber rails. Holds animals from Zones 1 to 3." },
+	{ "fence_t4", "Wrought Iron Fence", "Epic", 10000, 7, "Forged iron bars with stone pillars. Holds animals from Zones 1 to 5." },
+	{ "fence_t5", "Gilded Royal Fence", "Legendary", 150000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals from Zones 1 to 7." },
+	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 1500000, 9, "Glowing crystal pylons joined by light. Holds any animal." },
 }
 for i, f in fences do
 	add({
