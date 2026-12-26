@@ -2,8 +2,9 @@
 -- How the rooster race looks at each tier: the bird, what lies on the course, the
 -- fence and the ground. Each player sees the look of the tier they own
 -- (client/Training/RaceLook). The first is the farm look that is built into the
--- world; the rest come from assets/blender/race_courses.py and race_chickens.py.
--- The first four stay in the west; from the fifth on it gets strange.
+-- world; the rest come from assets/blender/race_courses.py, race_courses2.py and
+-- race_chickens.py. There are two for each zone of World 1. The first eight stay on the farm
+-- and in the west; from there on it gets strange.
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -40,6 +41,20 @@ local Themes: { Theme } = {
 		tint = rgb(240, 206, 120),
 	},
 	{
+		key = "Orchard",
+		rooster = "Pippin",
+		chicken = "RaceChicken_Pippin",
+		size = 1.7,
+		boost = "GOLDEN APPLE!",
+		hits = { bale = "CRUNCH!", hurdle = "CLONK!", mud = "SPLASH!", roller = "BONK!" },
+		sign = "APPLE ORCHARD",
+		signColor = rgb(255, 246, 224),
+		track = { material = M.Ground, colors = { rgb(150, 112, 76), rgb(142, 106, 72) } },
+		infield = { material = M.Grass, color = rgb(112, 160, 74) },
+		glow = rgb(255, 222, 110),
+		tint = rgb(206, 74, 60),
+	},
+	{
 		key = "Trail",
 		rooster = "Dusty",
 		chicken = "RaceChicken_Dusty",
@@ -52,6 +67,20 @@ local Themes: { Theme } = {
 		infield = { material = M.Sand, color = rgb(222, 186, 128) },
 		glow = rgb(255, 196, 90),
 		tint = rgb(196, 146, 92),
+	},
+	{
+		key = "Railway",
+		rooster = "Casey",
+		chicken = "RaceChicken_Casey",
+		size = 1.7,
+		boost = "FULL STEAM!",
+		hits = { bale = "LOST LUGGAGE!", hurdle = "CLANG!", mud = "SPLASH!", roller = "CHOO CHOO!" },
+		sign = "CASEY'S EXPRESS",
+		signColor = rgb(255, 240, 200),
+		track = { material = M.Slate, colors = { rgb(128, 116, 106), rgb(120, 108, 100) } },
+		infield = { material = M.Ground, color = rgb(170, 146, 110) },
+		glow = rgb(255, 190, 96),
+		tint = rgb(62, 120, 100),
 	},
 	{
 		key = "Town",
@@ -68,6 +97,20 @@ local Themes: { Theme } = {
 		tint = rgb(170, 112, 74),
 	},
 	{
+		key = "Bandit",
+		rooster = "Six-Peck Pete",
+		chicken = "RaceChicken_Bandit",
+		size = 1.75,
+		boost = "JACKPOT!",
+		hits = { bale = "KABOOM!", hurdle = "CLONK!", mud = "STICKY!", roller = "BARRELED OVER!" },
+		sign = "BANDIT CANYON",
+		signColor = rgb(255, 226, 170),
+		track = { material = M.Sandstone, colors = { rgb(186, 104, 70), rgb(176, 98, 66) } },
+		infield = { material = M.Sandstone, color = rgb(206, 126, 84) },
+		glow = rgb(255, 140, 60),
+		tint = rgb(190, 96, 62),
+	},
+	{
 		key = "Mine",
 		rooster = "Nugget",
 		chicken = "RaceChicken_Nugget",
@@ -80,6 +123,20 @@ local Themes: { Theme } = {
 		infield = { material = M.Rock, color = rgb(136, 112, 94) },
 		glow = rgb(255, 204, 70),
 		tint = rgb(140, 112, 88),
+	},
+	{
+		key = "Temple",
+		rooster = "Rumblebeak",
+		chicken = "RaceChicken_Idol",
+		size = 1.85,
+		boost = "SUN POWER!",
+		hits = { bale = "STONE COLD!", hurdle = "CLONK!", mud = "SPLASH!", roller = "BOULDER!" },
+		sign = "LOST TEMPLE",
+		signColor = rgb(255, 230, 140),
+		track = { material = M.Cobblestone, colors = { rgb(146, 140, 116), rgb(136, 132, 110) } },
+		infield = { material = M.LeafyGrass, color = rgb(88, 126, 70) },
+		glow = rgb(70, 240, 200),
+		tint = rgb(150, 146, 130),
 	},
 	{
 		key = "Wood",
@@ -96,6 +153,20 @@ local Themes: { Theme } = {
 		tint = rgb(110, 160, 84),
 	},
 	{
+		key = "Haunted",
+		rooster = "Boocluck",
+		chicken = "RaceChicken_Boo",
+		size = 1.75,
+		boost = "SUGAR RUSH!",
+		hits = { bale = "SQUASHED!", hurdle = "RATTLED!", mud = "BUBBLE TROUBLE!", roller = "PUMPKIN PIE!" },
+		sign = "HAUNTED HOLLOW",
+		signColor = rgb(255, 196, 110),
+		track = { material = M.Ground, colors = { rgb(82, 70, 92), rgb(76, 64, 86) } },
+		infield = { material = M.Ground, color = rgb(62, 72, 60) },
+		glow = rgb(255, 170, 50),
+		tint = rgb(96, 84, 120),
+	},
+	{
 		key = "Ice",
 		rooster = "Frostfeather",
 		chicken = "RaceChicken_Frost",
@@ -108,6 +179,20 @@ local Themes: { Theme } = {
 		infield = { material = M.Snow, color = rgb(240, 246, 252) },
 		glow = rgb(130, 224, 255),
 		tint = rgb(170, 216, 242),
+	},
+	{
+		key = "Pirate",
+		rooster = "Captain Cluckbeard",
+		chicken = "RaceChicken_Captain",
+		size = 1.8,
+		boost = "TREASURE!",
+		hits = { bale = "SHIVER ME TIMBERS!", hurdle = "CLONK!", mud = "SHARK!", roller = "CANNONBALL!" },
+		sign = "PIRATE COVE",
+		signColor = rgb(255, 226, 150),
+		track = { material = M.Sand, colors = { rgb(214, 184, 130), rgb(206, 176, 122) } },
+		infield = { material = M.Sand, color = rgb(236, 210, 156) },
+		glow = rgb(255, 212, 96),
+		tint = rgb(140, 96, 66),
 	},
 	{
 		key = "Lava",
@@ -124,6 +209,20 @@ local Themes: { Theme } = {
 		tint = rgb(92, 72, 76),
 	},
 	{
+		key = "Clock",
+		rooster = "Cogsworth",
+		chicken = "RaceChicken_Cog",
+		size = 1.85,
+		boost = "WOUND UP!",
+		hits = { bale = "ALARMING!", hurdle = "CLANG!", mud = "WELL OILED!", roller = "GEARED DOWN!" },
+		sign = "CLOCKWORK CITY",
+		signColor = rgb(255, 226, 160),
+		track = { material = M.Brick, colors = { rgb(122, 92, 72), rgb(114, 86, 68) } },
+		infield = { material = M.Pavement, color = rgb(96, 82, 80) },
+		glow = rgb(96, 240, 214),
+		tint = rgb(196, 140, 72),
+	},
+	{
 		key = "Castle",
 		rooster = "Hydracluck",
 		chicken = "RaceChicken_Hydra",
@@ -138,6 +237,20 @@ local Themes: { Theme } = {
 		tint = rgb(150, 140, 160),
 	},
 	{
+		key = "Cloud",
+		rooster = "Thunderplume",
+		chicken = "RaceChicken_Zephyr",
+		size = 2,
+		boost = "LIGHTNING SPEED!",
+		hits = { bale = "THUNDERSTRUCK!", hurdle = "ZAPPED!", mud = "MIND THE GAP!", roller = "KA-BOOM!" },
+		sign = "CLOUD KINGDOM",
+		signColor = rgb(255, 246, 200),
+		track = { material = M.SmoothPlastic, colors = { rgb(168, 196, 236), rgb(158, 188, 232) } },
+		infield = { material = M.Snow, color = rgb(208, 222, 246) },
+		glow = rgb(255, 214, 60),
+		tint = rgb(226, 232, 248),
+	},
+	{
 		key = "Space",
 		rooster = "Cosmocluck",
 		chicken = "RaceChicken_Cosmos",
@@ -150,6 +263,20 @@ local Themes: { Theme } = {
 		infield = { material = M.Slate, color = rgb(36, 28, 74) },
 		glow = rgb(110, 246, 255),
 		tint = rgb(120, 96, 190),
+	},
+	{
+		key = "Diamond",
+		rooster = "King Gemcluck",
+		chicken = "RaceChicken_Prism",
+		size = 2.3,
+		boost = "CROWNED!",
+		hits = { bale = "PRICELESS!", hurdle = "CLINK!", mud = "DAZZLED!", roller = "ROLLING IN IT!" },
+		sign = "DIAMOND PALACE",
+		signColor = rgb(255, 226, 250),
+		track = { material = M.Marble, colors = { rgb(206, 170, 226), rgb(196, 160, 220) } },
+		infield = { material = M.Marble, color = rgb(226, 208, 242) },
+		glow = rgb(255, 110, 214),
+		tint = rgb(190, 200, 246),
 	},
 }
 

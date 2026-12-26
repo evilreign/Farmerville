@@ -65,14 +65,23 @@ export type Tier = {
 }
 RoosterRace.TIERS = {
 	{ speed = 26, rooster = 0.93, gap = 30, bales = 36, hurdles = 26, mixed = 20, corn = 18, rollers = 0, rollSpeed = 0 },
+	{ speed = 26.5, rooster = 0.935, gap = 30, bales = 30, hurdles = 32, mixed = 18, corn = 20, rollers = 0, rollSpeed = 0 },
 	{ speed = 27, rooster = 0.94, gap = 30, bales = 30, hurdles = 34, mixed = 18, corn = 18, rollers = 0, rollSpeed = 0 },
+	{ speed = 28, rooster = 0.943, gap = 30, bales = 30, hurdles = 30, mixed = 20, corn = 18, rollers = 4, rollSpeed = 0.5 },
 	{ speed = 28.5, rooster = 0.945, gap = 30, bales = 26, hurdles = 28, mixed = 20, corn = 18, rollers = 8, rollSpeed = 0.6 },
+	{ speed = 29.5, rooster = 0.948, gap = 30, bales = 24, hurdles = 28, mixed = 18, corn = 16, rollers = 12, rollSpeed = 0.7 },
 	{ speed = 30, rooster = 0.95, gap = 30, bales = 24, hurdles = 26, mixed = 18, corn = 16, rollers = 16, rollSpeed = 0.7 },
+	{ speed = 31, rooster = 0.955, gap = 30.5, bales = 26, hurdles = 24, mixed = 20, corn = 16, rollers = 14, rollSpeed = 0.8 },
 	{ speed = 31.5, rooster = 0.96, gap = 30.5, bales = 24, hurdles = 26, mixed = 20, corn = 15, rollers = 15, rollSpeed = 0.8 },
+	{ speed = 32.5, rooster = 0.963, gap = 31, bales = 20, hurdles = 28, mixed = 20, corn = 15, rollers = 17, rollSpeed = 0.9 },
 	{ speed = 33, rooster = 0.965, gap = 31, bales = 18, hurdles = 26, mixed = 22, corn = 14, rollers = 20, rollSpeed = 0.9 },
+	{ speed = 34, rooster = 0.968, gap = 31.5, bales = 20, hurdles = 24, mixed = 24, corn = 14, rollers = 18, rollSpeed = 1 },
 	{ speed = 34.5, rooster = 0.97, gap = 31.5, bales = 22, hurdles = 22, mixed = 26, corn = 13, rollers = 17, rollSpeed = 1 },
+	{ speed = 35.5, rooster = 0.973, gap = 32, bales = 24, hurdles = 22, mixed = 26, corn = 12, rollers = 16, rollSpeed = 1.1 },
 	{ speed = 36, rooster = 0.975, gap = 32, bales = 24, hurdles = 20, mixed = 28, corn = 12, rollers = 16, rollSpeed = 1.1 },
+	{ speed = 37, rooster = 0.98, gap = 32.5, bales = 18, hurdles = 22, mixed = 26, corn = 13, rollers = 21, rollSpeed = 1.2 },
 	{ speed = 38, rooster = 0.985, gap = 33, bales = 14, hurdles = 24, mixed = 22, corn = 14, rollers = 26, rollSpeed = 1.3 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
 } :: { Tier }
 
 export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller"

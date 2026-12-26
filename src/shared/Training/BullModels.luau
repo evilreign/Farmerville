@@ -1,6 +1,6 @@
 --!strict
--- The mechanical bull's models (assets/World1/W1Pack_Bull.glb and
--- W1Pack_BullWest.glb, made by assets/blender/bull.py). Until a pack is imported, simple part-built shapes
+-- The mechanical bull's models (assets/World1/W1Pack_Bull.glb,
+-- W1Pack_BullWest.glb and W1Pack_BullMore.glb, made by assets/blender/bull.py). Until a pack is imported, simple part-built shapes
 -- of the same size stand in, so the minigame can be tried straight away.
 --
 --   BullModels.bull(tier, cframe) -> Model    the middle of its mat on cframe, facing cframe.LookVector
@@ -22,14 +22,23 @@ export type Look = { model: string, glow: Color3, spark: Color3, steam: Color3, 
 -- glow: neon trim and eyelight. stacks: it has chimneys. body, trim: the stand-in shapes.
 BullModels.LOOKS = {
 	{ model = "Barrel", glow = RED, spark = rgb(255, 214, 140), steam = rgb(246, 244, 238), stacks = false, body = rgb(180, 128, 78), trim = rgb(160, 114, 74) },
+	{ model = "Straw", glow = RED, spark = rgb(255, 226, 140), steam = rgb(250, 240, 206), stacks = false, body = rgb(222, 184, 96), trim = rgb(120, 156, 76) },
 	{ model = "1", glow = RED, spark = rgb(255, 190, 110), steam = rgb(240, 240, 240), stacks = false, body = rgb(176, 104, 64), trim = rgb(160, 168, 172) },
+	{ model = "Tractor", glow = rgb(255, 226, 130), spark = rgb(255, 210, 120), steam = rgb(200, 200, 204), stacks = true, body = rgb(74, 142, 72), trim = rgb(240, 196, 60) },
 	{ model = "Ranch", glow = RED, spark = rgb(255, 214, 140), steam = rgb(246, 244, 238), stacks = false, body = rgb(156, 80, 50), trim = rgb(246, 240, 228) },
+	{ model = "Bison", glow = RED, spark = rgb(255, 210, 130), steam = rgb(240, 236, 228), stacks = false, body = rgb(110, 76, 54), trim = rgb(196, 150, 96) },
 	{ model = "2", glow = RED, spark = rgb(255, 214, 120), steam = rgb(246, 246, 246), stacks = false, body = rgb(148, 92, 56), trim = rgb(222, 168, 80) },
+	{ model = "Carousel", glow = rgb(255, 216, 120), spark = rgb(255, 226, 150), steam = rgb(255, 240, 248), stacks = false, body = rgb(244, 238, 232), trim = rgb(206, 64, 80) },
 	{ model = "Rodeo", glow = RED, spark = rgb(255, 220, 130), steam = rgb(246, 246, 246), stacks = false, body = rgb(54, 50, 52), trim = rgb(60, 94, 164) },
+	{ model = "Cactus", glow = RED, spark = rgb(255, 214, 120), steam = rgb(238, 232, 214), stacks = false, body = rgb(92, 150, 84), trim = rgb(236, 120, 150) },
 	{ model = "3", glow = RED, spark = rgb(255, 224, 130), steam = rgb(226, 230, 236), stacks = true, body = rgb(126, 134, 148), trim = rgb(210, 162, 80) },
+	{ model = "Frost", glow = rgb(130, 224, 255), spark = rgb(190, 242, 255), steam = rgb(232, 248, 255), stacks = false, body = rgb(170, 216, 242), trim = rgb(90, 150, 214) },
 	{ model = "4", glow = rgb(255, 60, 170), spark = rgb(255, 120, 210), steam = rgb(226, 214, 236), stacks = false, body = rgb(60, 54, 74), trim = rgb(196, 40, 52) },
+	{ model = "Bones", glow = rgb(180, 90, 255), spark = rgb(204, 140, 255), steam = rgb(206, 190, 226), stacks = false, body = rgb(226, 218, 200), trim = rgb(84, 72, 100) },
 	{ model = "5", glow = rgb(255, 128, 28), spark = rgb(255, 150, 50), steam = rgb(120, 104, 100), stacks = false, body = rgb(72, 52, 54), trim = rgb(236, 98, 40) },
+	{ model = "Dragon", glow = rgb(150, 255, 90), spark = rgb(190, 255, 130), steam = rgb(196, 236, 180), stacks = false, body = rgb(52, 140, 92), trim = rgb(232, 184, 72) },
 	{ model = "6", glow = rgb(120, 230, 255), spark = rgb(170, 240, 255), steam = rgb(236, 248, 255), stacks = false, body = rgb(240, 242, 252), trim = rgb(236, 184, 80) },
+	{ model = "Cosmic", glow = rgb(255, 214, 110), spark = rgb(255, 232, 170), steam = rgb(190, 170, 240), stacks = false, body = rgb(58, 44, 116), trim = rgb(236, 186, 90) },
 } :: { Look }
 
 -------------------------------------------------------------------------------

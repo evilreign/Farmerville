@@ -470,6 +470,7 @@ class Bird:
 	SPECIES = "Bird"
 	VARIANTS = []
 	VOXEL = 0.015
+	SYMMETRIC = True  # off for a body with thin pieces lying across x = 0: collapsing in pairs tears them
 	TARGET_TRIS = 2200
 	LO = (-0.6, -1.0, -0.03)
 	HI = (0.6, 1.0, 2.0)
@@ -1053,7 +1054,7 @@ def build_mesh(bird, parts):
 	raw = len(me.polygons) * 2
 	mod = ob.modifiers.new("Decimate", "DECIMATE")
 	mod.ratio = bird.TARGET_TRIS / raw
-	mod.use_symmetry = True
+	mod.use_symmetry = bird.SYMMETRIC
 	mod.symmetry_axis = "X"
 	mod.use_collapse_triangulate = True
 	dg = bpy.context.evaluated_depsgraph_get()

@@ -1434,7 +1434,7 @@ def preview(look):
             c.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, "Z")
 
     SA.setup_preview_scene((1600, 900), 10 if WP.DRAFT else 28)
-    if look == "Ice":                                       # snow in full sun is only white
+    if look in ("Ice", "Cloud", "Diamond"):                 # snow in full sun is only white
         bpy.context.scene.view_settings.exposure -= 0.8
     for o in bpy.context.scene.objects:
         if o.type == "MESH" and max(o.dimensions) > 60 and not o.hide_render:

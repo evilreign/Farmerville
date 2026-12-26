@@ -38,14 +38,23 @@ type Tier = { gap: number, good: number, slip: number }
 -- gap: ticks between bucks. good: ticks either side that count. slip: how far a mistake throws you.
 BullRide.TIERS = {
 	{ gap = 42, good = 7, slip = 0.26 },
+	{ gap = 42, good = 7, slip = 0.265 },
 	{ gap = 41, good = 7, slip = 0.27 },
+	{ gap = 40, good = 7, slip = 0.275 },
 	{ gap = 39, good = 7, slip = 0.28 },
+	{ gap = 38, good = 7, slip = 0.285 },
 	{ gap = 37, good = 6, slip = 0.29 },
+	{ gap = 37, good = 6, slip = 0.295 },
 	{ gap = 36, good = 6, slip = 0.3 },
+	{ gap = 35, good = 6, slip = 0.305 },
 	{ gap = 34, good = 6, slip = 0.31 },
+	{ gap = 33, good = 6, slip = 0.315 },
 	{ gap = 32, good = 5, slip = 0.32 },
+	{ gap = 32, good = 5, slip = 0.325 },
 	{ gap = 31, good = 5, slip = 0.33 },
+	{ gap = 30, good = 5, slip = 0.335 },
 	{ gap = 29, good = 5, slip = 0.34 },
+	{ gap = 28, good = 5, slip = 0.345 },
 } :: { Tier }
 
 export type Buck = {
