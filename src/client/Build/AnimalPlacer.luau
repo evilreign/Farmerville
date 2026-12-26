@@ -31,6 +31,7 @@ local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
 local FarmPens = require(Shared.FarmPens)
 local Catalog = require(Shared.Config.Catalog)
+local Feed = require(Shared.Config.Feed)
 local Progression = require(Shared.Config.Progression)
 
 local AnimalPlacer = {}
@@ -335,7 +336,7 @@ local function update()
 	local indoors = pen ~= nil and pen.inside
 	local weak = false
 	if pen and not indoors then
-		weak = FarmPens.strengthAt(s.pens, p.X, p.Z) < Catalog.fenceTier(AnimalInfo.speciesOf(s.record.variant))
+		weak = FarmPens.strengthAt(s.pens, p.X, p.Z) < Feed.tierOfSpecies(AnimalInfo.speciesOf(s.record.variant))
 	end
 	local safe = fenced and not weak
 	if s.valid then

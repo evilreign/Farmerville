@@ -91,8 +91,9 @@ for tier, b in bags do
 	Feed.BAGS_BY_ID[bag.id] = bag
 end
 
--- The plainest feed each species eats, by the zone it is caught in: a new one every two
--- zones. Zones 10 to 12 aren't built yet. Fences go by Catalog.FENCE_ZONE_TIERS.
+-- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
+-- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
+-- Zones 10 to 12 aren't built yet.
 local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
 local topTier = 1 -- the best feed any animal needs so far
 local tierOf: { [string]: number } = {}

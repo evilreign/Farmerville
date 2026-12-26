@@ -14,7 +14,6 @@
 -- when placed with no rotation. Models are built to fit inside it, with the
 -- model pivot at the bottom centre.
 
-local Animals = require(script.Parent.Parent.Animals)
 local Feed = require(script.Parent.Feed)
 local Rarity = require(script.Parent.Rarity)
 local Water = require(script.Parent.Water)
@@ -55,11 +54,11 @@ end
 Catalog.FENCE_SECTION_LENGTH = 8
 
 local fences = {
-	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals, from Zone 1." },
-	{ "fence_t2", "Painted Picket Fence", "Uncommon", 90, 5, "Crisp white pickets with a cap rail. Holds animals from Zones 1 and 2." },
-	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 1000, 6, "Mortared fieldstone base with timber rails. Holds animals from Zones 1 to 3." },
-	{ "fence_t4", "Wrought Iron Fence", "Epic", 10000, 7, "Forged iron bars with stone pillars. Holds animals from Zones 1 to 5." },
-	{ "fence_t5", "Gilded Royal Fence", "Legendary", 150000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals from Zones 1 to 7." },
+	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals." },
+	{ "fence_t2", "Painted Picket Fence", "Uncommon", 90, 5, "Crisp white pickets with a cap rail. Holds Uncommon and Common animals." },
+	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 1000, 6, "Mortared fieldstone base with timber rails. Holds animals up to Rare." },
+	{ "fence_t4", "Wrought Iron Fence", "Epic", 10000, 7, "Forged iron bars with stone pillars. Holds animals up to Epic." },
+	{ "fence_t5", "Gilded Royal Fence", "Legendary", 150000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals up to Legendary." },
 	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 1500000, 9, "Glowing crystal pylons joined by light. Holds any animal." },
 }
 for i, f in fences do
@@ -71,7 +70,8 @@ for i, f in fences do
 		price = f[4],
 		placeable = true,
 		size = Vector3.new(Catalog.FENCE_SECTION_LENGTH, f[5], 1.2),
-		description = f[6],
+		-- Which zones those are goes by Feed, like all that has to do with an animal's rarity.
+		description = f[6] .. (if i < #fences then (if Feed.lastZone(i) > 2 then " Zones 1 to " else " Zones 1 and ") .. Feed.lastZone(i) .. "." else ""),
 		stats = { tier = i, supportsRarity = f[3], height = f[5] },
 	})
 end
@@ -350,31 +350,20 @@ function Catalog.get(id: string): Item?
 	return byId[id]
 end
 
--- The tier of the plainest fence that holds a species, by the zone it is caught in.
-Catalog.FENCE_ZONE_TIERS = { 1, 2, 3, 4, 4, 5, 5, 6, 6 }
-local fenceTierOf: { [string]: number } = {}
-for zone, list in Animals.ZONES do
-	for _, species in list do
-		fenceTierOf[species] = Catalog.FENCE_ZONE_TIERS[zone] or #fences
-	end
-end
-
-function Catalog.fenceTier(species: string): number
-	return fenceTierOf[species] or 1
-end
-
+-- The plainest fence that holds a species is of its own rarity, the same one as its feed
+-- (Feed.tierOfSpecies is the one place that decides it).
 function Catalog.fenceFor(species: string): Item
-	return Catalog.fenceOfTier(Catalog.fenceTier(species))
+	return Catalog.fenceOfTier(Feed.tierOfSpecies(species))
 end
 
 function Catalog.fenceOfTier(tier: number): Item
 	return byId["fence_t" .. math.clamp(tier, 1, #fences)]
 end
 
--- "Wrought Iron Fence or better"
+-- "Wrought Iron Fence (Epic) or better"
 function Catalog.fenceNeed(species: string): string
 	local item = Catalog.fenceFor(species)
-	return item.name .. (if (item.stats :: any).tier < #fences then " or better" else "")
+	return string.format("%s (%s)", item.name, item.rarity or "Common") .. (if (item.stats :: any).tier < #fences then " or better" else "")
 end
 
 -- Can it be bought by itself? Decorations only come out of crates, and feed that no
