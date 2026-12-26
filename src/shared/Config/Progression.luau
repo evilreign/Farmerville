@@ -2,8 +2,8 @@
 -- Plot growth: land expansions, barn upgrades, and how space is measured.
 --
 -- Space is measured in UNITS. One unit is a 4 x 4 stud square of floor
--- (16 square studs). Fence enclosures, barn floors and barn pens all report
--- their size in units, so a player can compare them with what an animal needs
+-- (16 square studs). Fence enclosures and barn floors hold twice their area
+-- (SPACE_MULTIPLIER in FarmPens and BarnPen) and report it in units, so a player can compare them with what an animal needs
 -- (for example, an animal that needs 15 units fits in a 20 unit enclosure).
 
 local Progression = {}
