@@ -7,7 +7,7 @@
 --
 -- The limit goes with the animals. At the first one, 50, a player can catch all of
 -- Zone 2 and most of Zone 3, but not its Buffalo, and nothing in Zone 4. After
--- that each rebirth is worth about a zone, so there is always a new one to start on
+-- that a rebirth is worth one or two zones, so there is always a new one to start on
 -- before the next rebirth (the table is in docs/LEVELS.md).
 
 local Levels = {}
@@ -23,16 +23,18 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- Each level costs this many times the one before, up to the level in `to`. It is
 -- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
 -- they come slower and no rebirth helps yet, so it eases off, and again later on.
+-- Over the 50 levels of a late rebirth the last number comes to 1.8 times, the same as
+-- REBIRTH_TRAINING, so each rebirth takes about as long as the one before.
 Levels.GROWTH = {
 	{ to = 30, times = 1.13 },
 	{ to = 50, times = 1.055 },
 	{ to = 60, times = 1.075 },
-	{ to = 120, times = 1.045 },
-	{ to = math.huge, times = 1.023 },
+	{ to = 120, times = 1.03 },
+	{ to = math.huge, times = 1.012 },
 }
 
 Levels.BASE_LIMIT = 50 -- highest level before any rebirth
-Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
+Levels.LIMIT_PER_REBIRTH = 50 -- and how much each rebirth raises it, without end
 
 Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
 Levels.REBIRTH_COINS = 1.4 -- and coins earned by this
