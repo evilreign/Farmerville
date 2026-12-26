@@ -191,7 +191,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in and `confirmed` wasn't sent. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
+| `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, and `class` (the animal's size) if it could have been a sized one |
@@ -200,7 +200,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Water`, `Food`, `Grow` (seconds of
-growth; these three update every 5 seconds), `Penned`, `Loose` and `Leashed`. A loose animal also has the
+growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose` and `Leashed`. A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
 

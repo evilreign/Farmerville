@@ -13,6 +13,7 @@ local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Catalog = require(Shared.Config.Catalog)
 local Animals = require(Shared.Animals)
 
 local AnimalCard = {}
@@ -152,7 +153,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 end
 
 -- Room to leave for the tooltip when choosing which side of the card it goes.
-local TOOLTIP_ROOM = Vector2.new(300, 120)
+local TOOLTIP_ROOM = Vector2.new(300, 165)
 
 -- Players choose animal names, so they can't be allowed to act as rich text.
 local function plain(text: string): string
@@ -183,6 +184,7 @@ function AnimalCard.tooltip(parent: Frame)
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
 				.. row("Space needed", Util.sqFt(needs.space))
+				.. row("Fence needed", Catalog.fenceNeed(AnimalInfo.speciesOf(record.variant)))
 				.. (if needs.product then row("Produces", needs.product) else "")
 		)
 		-- Beside the card, on whichever side has room. Absolute positions are

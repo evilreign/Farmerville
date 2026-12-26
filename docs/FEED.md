@@ -19,6 +19,8 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 | Legendary | 50,000 | 350 | Zones 1–7 |
 | Mythic | 200,000 | 500 | every zone |
 
+The same tiers decide which fence an animal needs (`Catalog.fenceFor`).
+
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.
 

@@ -19,6 +19,7 @@ local Harvest = require(script.Parent.Parent.Harvest)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Animals = require(Shared.Animals)
 
@@ -165,6 +166,7 @@ function AnimalPanel.show(model: Model)
 
 	local feed = Feed.BAGS[Feed.tierOfSpecies(AnimalInfo.speciesOf(variant))]
 	local feedText = feed.rarity .. " feed" .. (if feed.tier < #Feed.BAGS then " or better" else "")
+	local fenceText = Catalog.fenceNeed(AnimalInfo.speciesOf(variant))
 	local setFood = meter(body, "Hunger", Colors.gold, 2)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
@@ -296,6 +298,9 @@ function AnimalPanel.show(model: Model)
 		elseif leashed then
 			status.Text = "On a walk with you"
 			status.TextColor3 = Colors.leafDeep
+		elseif model:GetAttribute("WeakFence") then
+			status.Text = "This fence is too weak to hold it!"
+			status.TextColor3 = Colors.coralDeep
 		elseif model:GetAttribute("Penned") then
 			status.Text = "Safe inside a fence"
 			status.TextColor3 = Colors.leafDeep
@@ -309,7 +314,7 @@ function AnimalPanel.show(model: Model)
 			status.TextColor3 = Colors.coralDeep
 		end
 		if not loose then
-			status.Text ..= "\nEats " .. feedText
+			status.Text ..= "\nEats " .. feedText .. "\nFence: " .. fenceText
 		end
 	end
 	refresh()

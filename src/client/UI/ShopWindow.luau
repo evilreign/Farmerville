@@ -35,7 +35,7 @@ local CATEGORY_TITLES = {
 }
 
 local CATEGORY_TIPS = {
-	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. An enclosure counts as the lowest tier used in it.",
+	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. A pen is only as strong as its weakest fence. Animals from later zones need stronger fences, and walk out of weak ones.",
 	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
 	FoodTrough = "Place a food trough inside a closed fence, then carry a bag of feed to it and hold E to pour. Bigger troughs need refilling less often.",
 	Food = "Rarer animals need rarer feed. Each bag also feeds every animal below it. Click an animal to see which one it eats.",
