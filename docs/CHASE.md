@@ -35,6 +35,13 @@ Gamepad players haul with A or R2 and brace with the D-pad or a flick of the
 left stick. On touch screens there is a big HAUL button and LEFT / RIGHT
 buttons.
 
+**Leaving.** A red HOLD TO LEAVE button sits at the bottom of the screen, under
+the tug gauge, from the standoff until the outcome. Hold it for 0.6 s (or hold
+Backspace, or the gamepad's View button) to give up: the camera and controls
+come straight back, the animal gets away as if it had escaped (it runs on,
+the rope disappears for watchers, and it's wary of you for a while), and a
+trip ticket still counts.
+
 ## Stats
 
 | Who | Where | Fields |

@@ -473,6 +473,7 @@ local function run(animal: Model, info: { [string]: any })
 			promptTimer = nil
 		end
 		local wasTug = phase == "tug"
+		ui:leave(nil) -- nothing to leave once it's decided
 		setPhase(if success then "success" else "fail")
 		for _, name in { "Chase_Hold", sprintName, "Chase_Sprint_B", "Chase_Sprint", "Chase_Lasso", "Chase_Brace", "Chase_Heave", "Chase_Slip" } do
 			stop(name, 0.25)
@@ -708,6 +709,24 @@ local function run(animal: Model, info: { [string]: any })
 
 	diedConn = humanoid.Died:Connect(function()
 		cleanup()
+	end)
+
+	-- The red LEAVE button (QteUI): give up at any point before the outcome.
+	-- cleanup() hands the camera and controls back at once and tells the
+	-- server (ChaseCancel), which lets the animal go as an escape: it runs on
+	-- from where everyone saw it, drops the rope for watchers, and stays wary
+	-- of this player for ESCAPE_COOLDOWN.
+	ui:leave(function()
+		if done or phase == "success" or phase == "fail" then
+			return
+		end
+		cleanup()
+		pcall(function()
+			local tripZone = player:GetAttribute("TripZone")
+			local ticket = type(tripZone) == "number" and tripZone > 0
+			local notify: any = Net.Notify
+			notify:Fire(if ticket then "You let it go. Your ticket still counts." else "You let it go.", "info")
+		end)
 	end)
 
 	-- The animal: its clip and rate each frame (AnimalAnimator poses the bones).
