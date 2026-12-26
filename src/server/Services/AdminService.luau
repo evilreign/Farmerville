@@ -12,7 +12,7 @@
 --   AdminSpawnSized { class, finish? }  one random animal in front of you: "Normal", "Big",
 --                         "Huge" or "Gigantic" (AnimalInfo.SIZE_CLASSES), and "Gold" or
 --                         "Diamond" (Config/Finishes.luau): only
---                         kinds whose look is imported
+--                         kinds whose look is imported, each once before any repeats
 --   AdminClearAnimals {}  removes the ones spawned either way
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
@@ -108,6 +108,42 @@ local function spawnAnimals(player: any)
 	return { ok = true, noStateChange = true, count = spawning }
 end
 
+-- Which kinds each finish has still to show, so that every kind comes once, in random
+-- order, before any comes again. A random pick alone often gives the same one three times.
+local toShow: { [string]: { string } } = {}
+local lastShown: { [string]: string } = {}
+
+local function nextKind(finish: string): string?
+	local colours: { [string]: { string } } = {}
+	local bodies = {}
+	for _, m in Animals.list() do
+		if FinishLook.has(m.Name, finish) then
+			local body = AnimalInfo.bodyOf(m.Name)
+			if not colours[body] then
+				colours[body] = {}
+				table.insert(bodies, body)
+			end
+			table.insert(colours[body], m.Name)
+		end
+	end
+	if #bodies == 0 then
+		return nil
+	end
+	local deck = toShow[finish]
+	if not deck or #deck == 0 then
+		deck = bodies
+		Random.new():Shuffle(deck)
+		if #deck > 1 and deck[#deck] == lastShown[finish] then
+			deck[1], deck[#deck] = deck[#deck], deck[1]
+		end
+		toShow[finish] = deck
+	end
+	local body = table.remove(deck) :: string
+	lastShown[finish] = body
+	local names = colours[body]
+	return if names then names[math.random(#names)] else nextKind(finish)
+end
+
 local function spawnSized(player: any, payload: any)
 	local class = Net.check.string(payload.class)
 	local size = class and AnimalInfo.rollSizeIn(class, Random.new())
@@ -118,16 +154,10 @@ local function spawnSized(player: any, payload: any)
 	-- A gold or diamond one is of a kind whose look is imported.
 	local variant: string? = nil
 	if finish then
-		local ready = {}
-		for _, m in Animals.list() do
-			if FinishLook.has(m.Name, finish) then
-				table.insert(ready, m.Name)
-			end
-		end
-		if #ready == 0 then
+		variant = nextKind(finish)
+		if not variant then
 			return Net.fail("No animal has a " .. string.lower(finish) .. " look yet.")
 		end
-		variant = ready[math.random(#ready)]
 	end
 	local root = rootOf(player)
 	if not root then

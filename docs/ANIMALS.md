@@ -535,11 +535,16 @@ puts them on. All colours of a species share a body, so they share one gold and 
   clips and never counts as a colour (`Animals.list` leaves it out). The items are
   `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond.glb`: import it like the other packs
   and run `sortAssets()`.
-- **Gold** is a skin (`SurfaceAppearance`) for the ordinary body, in `Assets.Finishes`.
+- **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
+  five packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`) and run
+  `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
+  No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
+  with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
 - An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
-  animal"). Wild ones wait for `wild = true` in `Config/Finishes.luau`.
+  animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: gold is on, diamond is off.
 
 To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
+The top of the script lists the commands for gold and for the items.
 For 17 species (`TURNED` in the script) the bones in the file are turned half round their own length, because the
 ordinary animal in the place was imported that way and its clips are fitted to it. After importing one, compare each
 bone's rotation with the ordinary animal's: they must match, or it moves the wrong way.
