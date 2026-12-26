@@ -5,6 +5,7 @@
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
+local PhoneStats = require(script.Parent.PhoneStats)
 local Context = require(script.Parent.Parent.Context)
 local Flight = require(script.Parent.Parent.Flight)
 local Net = require(script.Parent.Parent.Net)
@@ -303,6 +304,13 @@ function AdminPanel.init()
 	switch(page2, 3, "Match animal stats", "AdminMatchStats", "MatchAnimalStats")
 	tierPicker(page2, 4, "Race chicken", "race", "speed")
 	tierPicker(page2, 5, "Training bull", "bull", "strength")
+
+	local stats: any
+	stats = row(page2, 7, "Performance numbers: off", function()
+		local on = PhoneStats.toggle()
+		stats.setText(if on then "Performance numbers: on" else "Performance numbers: off")
+		stats.setStyle(if on then "gold" else "neutral")
+	end)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
