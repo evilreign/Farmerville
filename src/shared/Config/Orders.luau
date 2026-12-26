@@ -5,6 +5,7 @@
 --   Orders.price(key)              what the trader pays for one item without an order
 --   Orders.generate(rng, options)  a fresh list of orders
 --   Orders.pick(order, goods)     which of the player's items would fill an order
+--   Orders.best(keys)             the item that raises the pay most, and by how many times
 --   Orders.payout(order, keys)    what it pays for exactly those items
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
 --
@@ -14,6 +15,7 @@
 
 local Finishes = require(script.Parent.Finishes)
 local Goods = require(script.Parent.Goods)
+local SizeWorth = require(script.Parent.SizeWorth)
 
 local Orders = {}
 
@@ -120,14 +122,14 @@ Orders.SPECIES_PRICE = {
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
 -- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
--- ordinary price. Handed in for an order it multiplies the whole order's pay
--- instead: the biggest one counts, once. A gold or diamond item (Finishes.luau) multiplies
--- only its own share of that pay (Orders.payout). Selling can then never beat an order.
+-- ordinary price, a gold or diamond one for Finishes.times, and one that is both for the
+-- two multiplied. Handed in for an order it multiplies the whole order's pay instead: the
+-- best one counts, once (Orders.payout). Selling can then never beat an order.
 export type Size = { id: string, times: number }
 Orders.SIZES = {
-	{ id = "Big", times = 1.5 },
-	{ id = "Huge", times = 2 },
-	{ id = "Gigantic", times = 3 },
+	{ id = "Big", times = SizeWorth.Big },
+	{ id = "Huge", times = SizeWorth.Huge },
+	{ id = "Gigantic", times = SizeWorth.Gigantic },
 } :: { Size }
 
 Orders.BUYERS = {
@@ -277,22 +279,24 @@ function Orders.bestFinish(keys: { string }): Finishes.Finish?
 	return best
 end
 
--- The biggest size multiplies the whole order's pay. A gold or diamond item
--- multiplies only its own part of it, by what each item is worth when ordinary:
--- so one diamond egg can't multiply the pay for two buffalo hairs.
-function Orders.payout(order: Order, keys: { string }): number
-	local size = Orders.bestSize(keys)
-	local plain, worth = 0, 0
+-- The most valuable of these items for its kind, and how many times an ordinary one
+-- it is worth: 1.5 for a big one, more when it is gold as well.
+function Orders.best(keys: { string }): (string?, number)
+	local best: string?, most = nil, 1
 	for _, key in keys do
-		local good, _, finish = Goods.parse(key)
-		if good then
-			local value = Orders.price(good.id)
-			plain += value
-			worth += value * Finishes.times(finish)
+		local good = Goods.parse(key)
+		local times = if good then Orders.price(key) / Orders.price(good.id) else 1
+		if times > most then
+			best, most = key, times
 		end
 	end
-	local share = if plain > 0 then worth / plain else 1
-	return math.floor(order.pay * (if size then size.times else 1) * share + 0.5)
+	return best, most
+end
+
+-- The best item multiplies the whole order's pay, once.
+function Orders.payout(order: Order, keys: { string }): number
+	local _, times = Orders.best(keys)
+	return math.floor(order.pay * times + 0.5)
 end
 
 -- What an order's items would sell for in their ordinary size.

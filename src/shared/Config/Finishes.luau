@@ -12,6 +12,8 @@
 -- of its model; nil means an ordinary animal. Its goods carry it in their key
 -- (Config/Goods.luau). The look is Shared/FinishLook.luau.
 
+local SizeWorth = require(script.Parent.SizeWorth)
+
 local Finishes = {}
 
 export type Finish = {
@@ -24,19 +26,19 @@ export type Finish = {
 	ink: Color3, -- text on that colour
 }
 
--- Rarest first. `times` was set by playing 40 simulated players for a day: at 3 and 10
--- they reach a zone or a rebirth about 5% sooner when they catch at random, and about
--- 10% sooner when they pick out the gold and diamond ones. 4 and 15 made that 15%.
+-- Rarest first. Gold is worth a little more than a big one and diamond a little less than
+-- a gigantic one, whatever those are set to.
 Finishes.LIST = {
-	{ id = "Diamond", name = "Diamond", wild = false, chance = 1 / 200, times = 10, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
-	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
+	{ id = "Diamond", name = "Diamond", wild = true, chance = 1 / 200, times = SizeWorth.Gigantic - 0.25, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
+	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 50, times = SizeWorth.Big + 0.25, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
 } :: { Finish }
 
 -- Species that don't come in a finish for now, because their look isn't good enough yet.
 -- No wild one turns into it, admins can't spawn it, and the index leaves it out, so
 -- nobody has an entry they can't complete. One a player already owns keeps its finish.
 Finishes.HELD = {
-	Gold = { Rabbit = true, Armadillo = true, Crocodile = true, Jaguar = true, Sheep = true, Turkey = true, GiantTortoise = true, Ostrich = true },
+	Gold = {}, -- { Rabbit = true } holds back gold rabbits
+	Diamond = {},
 } :: { [string]: { [string]: boolean } }
 
 local byId: { [string]: Finish } = {}
