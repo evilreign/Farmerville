@@ -43,7 +43,7 @@ notes are written out in `assets/audio/make_race_music.py`.
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md).
+Each one pays 1.5 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md).
 A bull gives about twice what the course of the same tier does, because a ride takes about twice as long. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Course | Coins | XP for a full race | Rooster | The course |
@@ -51,12 +51,12 @@ A bull gives about twice what the course of the same tier does, because a ride t
 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
 | Sheriff Strut's Main Street | 3,000 | 200 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 25,000 | 325 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 150,000 | 475 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 500,000 | 650 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 2,000,000 | 850 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 10,000,000 | 1,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 50,000,000 | 1,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Nugget's Gold Mine | 25,000 | 350 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| Mossbeak's Wild Wood | 150,000 | 550 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| Frostfeather's Glacier | 500,000 | 850 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 2,000,000 | 1,300 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 10,000,000 | 2,000 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 50,000,000 | 3,000 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

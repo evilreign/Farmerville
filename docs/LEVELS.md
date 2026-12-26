@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 5.5% more up to 50, 7.5% up to 60, 3% up to 120 and 1.2% after that |
+| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 5.5% more up to 50, 7.5% up to 60, 3% up to 120, 1.2% up to 200, 3% up to 250 and 1.2% after that |
 | Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -24,7 +24,7 @@ once. Players who rebirthed then keep their rebirths, levels and bonuses, and th
 The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 20, so they are the bigger half of the
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 32, so they are the bigger half of the
 progress and the minigame tiers the smaller one:
 
 | Tier | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
@@ -32,12 +32,15 @@ progress and the minigame tiers the smaller one:
 | 1 | free | 50 | 100 | |
 | 2 | 100 | 100 | 200 | 5 |
 | 3 | 3,000 | 200 | 400 | 20 to 25 |
-| 4 | 25,000 | 325 | 650 | 30 to 40 |
-| 5 | 150,000 | 475 | 1,000 | 50 to 60, after the first rebirth |
-| 6 | 500,000 | 650 | 1,400 | 60 to 90 |
-| 7 | 2,000,000 | 850 | 1,800 | 90 to 120 |
-| 8 | 10,000,000 | 1,100 | 2,400 | 150 to 180 |
-| 9 | 50,000,000 | 1,400 | 3,000 | 180 to 240 |
+| 4 | 25,000 | 350 | 700 | 30 to 40 |
+| 5 | 150,000 | 550 | 1,100 | 50 to 60, after the first rebirth |
+| 6 | 500,000 | 850 | 1,700 | 60 to 90 |
+| 7 | 2,000,000 | 1,300 | 2,600 | 90 to 120 |
+| 8 | 10,000,000 | 2,000 | 4,000 | 150 to 180 |
+| 9 | 50,000,000 | 3,000 | 6,000 | 180 to 240 |
+
+Every tier of the minigames, boots and lassos gives at least 1.5 times the XP of the one before, so a player
+feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
 A bull gives about twice what the race does because a ride takes about twice as long (36 seconds against
 21 on the first tier, 27 against 15 on the last). On Auto both come to the same XP a minute, for the
@@ -47,7 +50,8 @@ A new player starts with no coins and one Zone 1 ticket, so all of these are ear
 animals.
 
 The first rebirth is meant to be a goal of its own, and the second and third are long because each opens
-several zones. After that the pace is steady: over 50 levels the XP grows about 1.8 times, the same as what a
+several zones. The fifth and sixth are the quickest, with all the best
+upgrades just bought. After that the pace is steady: over 50 levels the XP grows about 1.8 times, the same as what a
 rebirth gives. If the limit or the XP growth changes, check that again, or later rebirths soon take days.
 
 Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
@@ -56,9 +60,9 @@ test player in Studio on older numbers, and these haven't been checked by playin
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 2.2 | 2.8 | 1.9 | 1.6 | 1.0 | 1.0 | 1.0 | 1.1 |
-| Normal player | 2.5 | 3.1 | 2.2 | 1.9 | 1.3 | 1.2 | 1.2 | 1.2 |
-| Rounds, both minigames together, normal player | 52 | 72 | 63 | 51 | 45 | 48 | 51 | 51 |
+| Fast player | 1.9 | 2.4 | 1.6 | 1.2 | 0.6 | 0.5 | 0.8 | 0.8 |
+| Normal player | 2.3 | 2.7 | 1.7 | 1.3 | 0.7 | 0.7 | 0.8 | 0.8 |
+| Rounds, both minigames together, normal player | 50 | 58 | 39 | 25 | 19 | 27 | 33 | 33 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour

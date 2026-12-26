@@ -81,11 +81,11 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 170, 90),
 		tiers = {
 			{ name = "Old Rope", cost = 0, value = 1 },
-			{ name = "Ranch Lasso", cost = 1000, value = 2.5 },
-			{ name = "Braided Lasso", cost = 6000, value = 5 },
-			{ name = "Leather Lasso", cost = 30000, value = 8.5 },
-			{ name = "Silver Lasso", cost = 400000, value = 14 },
-			{ name = "Golden Lasso", cost = 5000000, value = 20 },
+			{ name = "Ranch Lasso", cost = 1000, value = 3 },
+			{ name = "Braided Lasso", cost = 6000, value = 6 },
+			{ name = "Leather Lasso", cost = 30000, value = 11 },
+			{ name = "Silver Lasso", cost = 400000, value = 19 },
+			{ name = "Golden Lasso", cost = 5000000, value = 32 },
 		},
 	},
 	{
@@ -98,11 +98,11 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(196, 100, 70),
 		tiers = {
 			{ name = "Worn Sneakers", cost = 0, value = 1 },
-			{ name = "Rubber Boots", cost = 1000, value = 2.5 },
-			{ name = "Trail Boots", cost = 6000, value = 5 },
-			{ name = "Cowboy Boots", cost = 30000, value = 8.5 },
-			{ name = "Spurred Boots", cost = 400000, value = 14 },
-			{ name = "Winged Boots", cost = 5000000, value = 20 },
+			{ name = "Rubber Boots", cost = 1000, value = 3 },
+			{ name = "Trail Boots", cost = 6000, value = 6 },
+			{ name = "Cowboy Boots", cost = 30000, value = 11 },
+			{ name = "Spurred Boots", cost = 400000, value = 19 },
+			{ name = "Winged Boots", cost = 5000000, value = 32 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
@@ -122,12 +122,12 @@ Upgrades.LINES = {
 			{ name = "Clucky's Farm Run", cost = 0, value = 50 },
 			{ name = "Dusty's Cattle Trail", cost = 100, value = 100 },
 			{ name = "Sheriff Strut's Main Street", cost = 3000, value = 200 },
-			{ name = "Nugget's Gold Mine", cost = 25000, value = 325 },
-			{ name = "Mossbeak's Wild Wood", cost = 150000, value = 475 },
-			{ name = "Frostfeather's Glacier", cost = 500000, value = 650 },
-			{ name = "Magmaclaw's Volcano", cost = 2000000, value = 850 },
-			{ name = "Hydracluck's Castle", cost = 10000000, value = 1100 },
-			{ name = "Cosmocluck's Galaxy", cost = 50000000, value = 1400 },
+			{ name = "Nugget's Gold Mine", cost = 25000, value = 350 },
+			{ name = "Mossbeak's Wild Wood", cost = 150000, value = 550 },
+			{ name = "Frostfeather's Glacier", cost = 500000, value = 850 },
+			{ name = "Magmaclaw's Volcano", cost = 2000000, value = 1300 },
+			{ name = "Hydracluck's Castle", cost = 10000000, value = 2000 },
+			{ name = "Cosmocluck's Galaxy", cost = 50000000, value = 3000 },
 		},
 	},
 	{
@@ -141,12 +141,12 @@ Upgrades.LINES = {
 			{ name = "Barrel Buck", cost = 0, value = 100 },
 			{ name = "Rusty Bucker", cost = 100, value = 200 },
 			{ name = "Ranch Hereford", cost = 3000, value = 400 },
-			{ name = "Saloon Bronco", cost = 25000, value = 650 },
-			{ name = "Rodeo Champion", cost = 150000, value = 1000 },
-			{ name = "Iron Longhorn", cost = 500000, value = 1400 },
-			{ name = "Midnight Outlaw", cost = 2000000, value = 1800 },
-			{ name = "Molten Diablo", cost = 10000000, value = 2400 },
-			{ name = "Thunder Titan", cost = 50000000, value = 3000 },
+			{ name = "Saloon Bronco", cost = 25000, value = 700 },
+			{ name = "Rodeo Champion", cost = 150000, value = 1100 },
+			{ name = "Iron Longhorn", cost = 500000, value = 1700 },
+			{ name = "Midnight Outlaw", cost = 2000000, value = 2600 },
+			{ name = "Molten Diablo", cost = 10000000, value = 4000 },
+			{ name = "Thunder Titan", cost = 50000000, value = 6000 },
 		},
 	},
 } :: { Line }
@@ -181,6 +181,17 @@ function Upgrades.clean(raw: any): Tiers
 		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
 	end
 	return out
+end
+
+-- How much more XP this tier of a training line gives than the one before: "1.8x the XP
+-- you got before". Nil for the farm's lines. Every step should be at least 1.5, or a
+-- player can't feel it.
+function Upgrades.xpStep(line: Line, tier: number): string?
+	if tier < 2 or not (line.stat or line.shop == "race" or line.shop == "bull") then
+		return nil
+	end
+	local step = line.tiers[tier].value / line.tiers[tier - 1].value
+	return string.format("%gx the XP you got before", math.floor(step * 10 + 0.5) / 10)
 end
 
 -- What a shop, or a page of one, sells.

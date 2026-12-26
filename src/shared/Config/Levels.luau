@@ -30,6 +30,8 @@ Levels.GROWTH = {
 	{ to = 50, times = 1.055 },
 	{ to = 60, times = 1.075 },
 	{ to = 120, times = 1.03 },
+	{ to = 200, times = 1.012 },
+	{ to = 250, times = 1.03 }, -- the last tiers of everything are bought around here
 	{ to = math.huge, times = 1.012 },
 }
 
