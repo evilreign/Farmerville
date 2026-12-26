@@ -37,7 +37,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
 | Walk up to Hank beside the spawn, press **E** | See the orders, or sell your items |
-| Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins can also read the notes there and take them down |
+| Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins with their perks on can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
 | **I** | Inventory: click an item to place it (this starts build mode) |
@@ -60,14 +60,15 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
 | Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
-| Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds). Also works in build mode, unless **E** is turning an item |
+| Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
+| In build mode: anything with an **E** sign | Works as usual, and while the sign is up **E** no longer turns your item (**Q**, **R** and **T** do). Starting a bull ride, a race or a chase, or opening a shop, the portal, the orders or the suggestion board leaves build mode by itself. So does clicking an animal with nothing to select behind it. An item you were moving stays where it was, and one you were placing stays in your inventory |
 | In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
 
 In Studio a **Dev: +100k coins** button appears for testing.
 
 ### Admin panel
 
-Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. **Admin perks** at the top turns all of it off, unlimited tickets included, so you play as a regular player; the button stays so you can turn it back on, and what you already got stays yours. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. All of it, unlimited tickets included, is off each time you join, so you play as a regular player until you turn on **Admin perks** at the top of the menu. Turning it off again keeps what you already got. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 
@@ -76,6 +77,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Pen gates** (`src/shared/PenGates.luau`): every closed pen gets a gate of the same type as its fence, free. The server picks a long section in the middle of a straight side, facing the front of the farm and clear of other things. Animals never walk through a gate, open or not.
+- **Pens joined to the barn** (`src/shared/FarmPens.luau`): fences snap to the side of the barn. A closed pen over one of the barn's gates holds that gate open, animals walk between the two, and their space adds up.
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, 4 in stock at a time, changing every 30 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
 - **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells every upgrade: lassos and boots that make training faster, buckets, pasture, farm size and barn tiers. The Rebirth button opens the rebirth menu.

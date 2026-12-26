@@ -482,6 +482,21 @@ function Placement.setLocallyHidden(model: Model, hidden: boolean)
 					d:SetAttribute("FV_WasEnabled", nil)
 				end
 			end
+		elseif d:IsA("ProximityPrompt") then
+			-- No filling a trough that is in the player's hands. The server never
+			-- changes a prompt's reach.
+			if hidden then
+				if d:GetAttribute("FV_WasReach") == nil then
+					d:SetAttribute("FV_WasReach", d.MaxActivationDistance)
+				end
+				d.MaxActivationDistance = 0
+			else
+				local reach = d:GetAttribute("FV_WasReach")
+				if reach ~= nil then
+					d.MaxActivationDistance = reach
+					d:SetAttribute("FV_WasReach", nil)
+				end
+			end
 		elseif d:IsA("Decal") or d:IsA("Texture") then
 			d.LocalTransparencyModifier = if hidden then 1 else 0
 		end

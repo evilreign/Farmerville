@@ -18,6 +18,7 @@ local C = require(script.Parent.Components)
 local LeaveWarning = require(script.Parent.LeaveWarning)
 local Notifications = require(script.Parent.Notifications)
 local Window = require(script.Parent.Window)
+local Building = require(script.Parent.Parent.Build.Building)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 
@@ -237,6 +238,7 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 end
 
 function PortalMenu.open(portal: Model)
+	Building.stop()
 	local here = portal:GetAttribute("WorldId")
 	local hereWorld = Worlds.get(here)
 	if travelling or not hereWorld then

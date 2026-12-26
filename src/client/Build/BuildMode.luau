@@ -6,7 +6,8 @@
 --   BuildMode.exit()
 --   BuildMode.active            boolean
 --   BuildMode.Changed           Signal(active)
---   BuildMode.usesE()           is E turning something right now? Prompts are off only then
+--   BuildMode.onMissed          fn(viewportPosition, hit: BasePart?, touch), set by App: a click
+--                               with nothing of yours to select under it
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G cycle grid (4 / 1 / free), X / Esc / right-click cancel, Delete store,
@@ -17,7 +18,6 @@
 -- placement raycast, then a downward probe at the snapped XZ). Moving an
 -- item or the barn re-grounds it under the cursor; the CFrame sent to the
 -- server is exactly the ghost's base CFrame.
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -26,6 +26,7 @@ local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local BuildUI = require(script.Parent.BuildUI)
+local Prompts = require(script.Parent.Prompts)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Signal = require(script.Parent.Parent.Signal)
@@ -44,6 +45,7 @@ local Well = require(Shared.Models.Well)
 local BuildMode = {}
 BuildMode.active = false
 BuildMode.Changed = Signal.new()
+BuildMode.onMissed = nil :: ((Vector2, BasePart?, boolean) -> ())?
 
 local SNAPS = {
 	{ step = 4, label = "4 studs", short = "4" },
@@ -415,6 +417,9 @@ local function pickItem(itemId: string)
 			end,
 			snapStep = snapStep,
 			itemsFolder = itemsFolder,
+			barn = function(): Instance?
+				return s.plotModel:FindFirstChild("Barn")
+			end,
 			notify = notify,
 		})
 		aimAtScreenCentre()
@@ -642,12 +647,12 @@ local function cancel(): boolean
 	return false
 end
 
--- E turns what you hold or have selected, so prompts (gates, wells, shops) make way
--- for it. With nothing to turn, or a fence selected, E is free: right after closing a
--- pen, or clicking on its gate, players expect it to open the gate.
-function BuildMode.usesE(): boolean
+-- E turns what you hold or have selected, unless a prompt (a gate, a trough, the
+-- bull) is in reach: then it is the prompt's. A fence is never turned by it: right
+-- after closing a pen, or clicking on its gate, players expect it to open the gate.
+local function turnsWithE(): boolean
 	local s = session
-	if not s then
+	if not s or Prompts.inReach() then
 		return false
 	end
 	if s.mode == "select" then
@@ -718,6 +723,9 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 		EnclosurePopup.show(model, viewportPos)
 	else
 		deselect()
+		if BuildMode.onMissed then
+			BuildMode.onMissed(viewportPos, result and result.Instance, not isViewportPoint)
+		end
 	end
 end
 
@@ -830,7 +838,6 @@ function BuildMode.enter(itemId: string?)
 		if not ok then
 			warn("[BuildMode] update error:", err)
 		end
-		ProximityPromptService.Enabled = not BuildMode.usesE()
 	end))
 
 	-- refresh land size / plot model when things change
@@ -898,7 +905,7 @@ function BuildMode.enter(itemId: string?)
 		elseif key == Enum.KeyCode.Q then
 			rotate(-90)
 		elseif key == Enum.KeyCode.E then
-			if BuildMode.usesE() then
+			if turnsWithE() then
 				rotate(90)
 			end
 		elseif key == Enum.KeyCode.X or key == Enum.KeyCode.Backspace then
@@ -951,8 +958,7 @@ function BuildMode.enter(itemId: string?)
 	end
 end
 
--- With a bucket or a bag of feed in hand, a trough is for filling: selecting it
--- would turn its prompt off (see usesE).
+-- With a bucket or a bag of feed in hand, a trough is for filling.
 local function isFilling(character: Model, model: Model): boolean
 	if model:GetAttribute("WaterCapacity") == nil and model:GetAttribute("FeedCapacity") == nil then
 		return false

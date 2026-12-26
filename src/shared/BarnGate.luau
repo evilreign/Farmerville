@@ -10,4 +10,5 @@ return {
 	TAG = "FV_BarnGate",
 	SWING_SECONDS = 0.6,
 	OPEN_SECONDS = 8, -- then it closes by itself
+	HELD = "Held", -- attribute of a barn's gate: true while a pen is joined to the barn there (FarmPens)
 }

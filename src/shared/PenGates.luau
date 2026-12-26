@@ -10,8 +10,12 @@
 --     isGate            { [id]: anything truthy } the sections that are gates now
 --     options.entrance  plot-local point players arrive from (the gate faces it)
 --     options.blocked   (point) -> boolean: does something stand there?
+--     options.fixed     { [id]: true } walls that can't be gates (the barn's, see FarmPens)
+--     options.skip      a face of the graph that needs no way in (the barn)
 --   side is 1 or -1: which way the gate opens, along the section's own +Z or -Z
 --   (+Z is left of the walk from a to b). It opens away from the pen.
+
+local FenceGraph = require(script.Parent.FenceGraph)
 
 local PenGates = {}
 
@@ -22,38 +26,24 @@ local CLEARANCE = 2.5 -- room wanted in front of and behind a gate
 local OUTSIDE = 0
 
 type Segment = { id: any, a: Vector2, b: Vector2 }
-export type Options = { entrance: Vector2, blocked: ((Vector2) -> boolean)? }
+export type Options = { entrance: Vector2, blocked: ((Vector2) -> boolean)?, fixed: { [any]: boolean }?, skip: number? }
 type Wall = { ids: { any }, left: number, right: number, from: number, to: number }
-
--- The pen (a face) a half-edge looks into, or OUTSIDE.
-local function regionOf(graph: any, halfEdge: number): number
-	local f = graph.heFace[halfEdge]
-	local face = graph.faces[f]
-	if face.bounded then
-		return f
-	end
-	return if graph.outerOf[face.comp] == f then graph.parentFace[face.comp] or OUTSIDE else OUTSIDE
-end
 
 -- Every piece of fence with a different region on each side. `left` is the
 -- region left of the walk from vertex `from` to vertex `to`.
-local function wallsOf(graph: any): { Wall }
+local function wallsOf(graph: any, fixed: { [any]: boolean }): { Wall }
 	local walls = {}
 	for e, ids in graph.edgeIds do
-		local left, right = regionOf(graph, 2 * e - 1), regionOf(graph, 2 * e)
-		if left ~= right then
+		local left, right = FenceGraph.regionOf(graph, 2 * e - 1), FenceGraph.regionOf(graph, 2 * e)
+		local solid = false
+		for _, id in ids do
+			solid = solid or fixed[id] == true
+		end
+		if left ~= right and not solid then
 			table.insert(walls, { ids = ids, left = left, right = right, from = graph.edgeA[e], to = graph.edgeB[e] })
 		end
 	end
 	return walls
-end
-
-local function areaOf(graph: any, f: number): number
-	local area = graph.faces[f].area
-	for _, hole in graph.faces[f].holes do
-		area += graph.faces[hole].area -- holes are negative
-	end
-	return area
 end
 
 function PenGates.missing(segments: { Segment }, graph: any, isGate: { [any]: any }, options: Options): { { id: any, side: number } }
@@ -61,7 +51,7 @@ function PenGates.missing(segments: { Segment }, graph: any, isGate: { [any]: an
 	for _, s in segments do
 		byId[s.id] = s
 	end
-	local walls = wallsOf(graph)
+	local walls = wallsOf(graph, options.fixed or {})
 	-- Which way the fences leave each vertex, to tell corners from straight runs.
 	local leaving: { [number]: { Vector2 } } = {}
 	for e in graph.edgeIds do
@@ -121,7 +111,7 @@ function PenGates.missing(segments: { Segment }, graph: any, isGate: { [any]: an
 		end
 		local shut = false
 		for f, face in graph.faces do
-			shut = shut or (face.bounded and not reached[f] and areaOf(graph, f) >= PenGates.MIN_AREA)
+			shut = shut or (face.bounded and f ~= options.skip and not reached[f] and FenceGraph.areaOf(graph, f) >= PenGates.MIN_AREA)
 		end
 		if not shut then
 			return added
