@@ -119,6 +119,8 @@ server (`WaterService`) moves the water while the owner holds E. Numbers are in
 - The barn's `Well` model carries `WellTier` (1 to 5).
 - Trough models carry `Water`, `WaterCapacity` and `TroughActive` (true only
   inside a closed fence).
+- Troughs that animals can't get to, food troughs too, have the tag `FV_TroughBlocked` and
+  `CantReach`: the names of those animals, or "" outside any fence.
 - The Player carries `BucketWater` and `BucketCapacity` (0 until the bucket is out).
 - Prompts are tagged `FV_WaterPrompt` with `OwnerUserId`; the client hides
   everyone else's.

@@ -55,6 +55,7 @@ local Goods = require(Shared.Config.Goods)
 local GroundSpill = require(Shared.Models.GroundSpill)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
+local Water = require(Shared.Config.Water)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Worlds = require(Shared.Config.Worlds)
 
@@ -107,6 +108,7 @@ type Animal = {
 	backOut: number, -- how far it backs away from the trough it is at, to turn round
 	goal: any, -- the need it is seeing to (Need), until it is full or gives up
 	places: { [string]: { Stand } }, -- by trough: where it fits (standsAt)
+	been: { [string]: boolean }, -- the troughs it has got to since the farm last changed
 	stuck: number, -- times in a row it found no room to walk
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
@@ -830,6 +832,7 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 			if nudge > 0 and not walk(a, (positionOf(a)) + direction(stand.heading) * nudge, "Walk", math.min(speed, 1)) then
 				return "wait"
 			end
+			a.been[trough.uid] = true
 			local spill = if short then GroundSpill.show(a.model, if need == FOOD then "food" else "water", trough.feed) else nil
 			Animals.setState(a.model, "Graze") -- head down
 			local rec, full = a.rec, a.info[need.max]
@@ -853,12 +856,171 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 	if waiting then
 		return "wait"
 	end
-	-- It may only have stood awkwardly, so say it once it keeps failing.
+	-- It may only have stood awkwardly. Once it keeps failing, look at the troughs again.
 	a.noWay += 1
 	if a.noWay == 4 then
-		Net.notify(a.player, a.rec.name .. " can't get to the " .. need.word .. ". Give it more room around the trough.", "error")
+		FarmAnimalService.checkTroughs(a.player)
 	end
 	return "none"
+end
+
+-------------------------------------------------------------------------------
+-- Troughs that animals can't get to
+-------------------------------------------------------------------------------
+-- A while after anything changes on a farm, one animal of every kind and size in a pen
+-- looks for a way to each trough there. A trough that none of them can get to, or that
+-- one has no other instead of, gets the tag Water.BLOCKED_TAG and CantReach, the
+-- names of those animals (client/TroughSigns.luau). So does one outside any fence.
+-- An animal may only be standing awkwardly, so it looks again after a while, and only
+-- a trough that is still out of reach then gets a message too.
+local CHECK_AFTER = 1.5 -- seconds without another change
+local CHECK_AGAIN = 30 -- seconds, as long as there is one out of reach
+local checks: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local fails: { [any]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any -- by trough, in a row
+
+-- Can it get there from where it is, if no other animal were in the way? Nil when
+-- something changed meanwhile.
+local function canReach(a: Animal, pen: any, trough: any): boolean?
+	if a.been[trough.uid] then
+		return true
+	end
+	local p, yaw = positionOf(a)
+	local goals: { PenWalk.Goal } = {}
+	for _, stand in usable(a, p, pen, trough) do
+		table.insert(goals, { p = stand.spot, heading = stand.heading })
+	end
+	breathe()
+	local current = a.places
+	local route = PenWalk.plan(wallsTo(a, p, trough), p, goals, {
+		facing = -yaw - math.pi / 2,
+		spine = a.spine,
+		side = tightSide(a),
+		pause = function(): boolean
+			breathe()
+			return a.alive and a.places == current
+		end,
+	})
+	if not a.alive or a.places ~= current then
+		return nil
+	end
+	return route ~= nil
+end
+
+local function lookAtTroughs(player: any, stale: () -> boolean)
+	local plot, farm = plotOf(player), farms[player]
+	if not plot or not farm then
+		return
+	end
+	local blocked: { [string]: string } = {} -- by trough, whom for
+	local all: { any } = {}
+	for _, need in { WATER, FOOD } do
+		local troughs = need.troughs({ player = player } :: any)
+		for _, t in troughs do
+			table.insert(all, t)
+			if not t.penKey then
+				blocked[t.uid] = ""
+			end
+		end
+		-- By pen and floor: who lives there, and who gets where.
+		local seen: { [string]: { a: Animal, pen: any, names: { string } } } = {}
+		for _, a in farm do
+			if a.alive and not a.away then
+				local p = positionOf(a)
+				local pen = PlotService.penAt(player, p.X, p.Y)
+				if pen then
+					-- About the same size will do; the biggest of them has to get there.
+					local kind = string.format("%s:%s:%s:%d", pen.key, tostring(a.up), a.rec.variant, math.floor(a.rec.size * 3))
+					local same = seen[kind]
+					if same then
+						table.insert(same.names, a.rec.name)
+						if a.rec.size > same.a.rec.size then
+							same.a = a
+						end
+					else
+						seen[kind] = { a = a, pen = pen, names = { a.rec.name } }
+					end
+				end
+			end
+		end
+		local reached: { [string]: boolean } = {}
+		local failed: { [string]: { { names: { string }, stranded: boolean } } } = {}
+		for _, kind in seen do
+			local missed: { string } = {}
+			local any = false
+			for _, t in troughs do
+				local sameFloor = kind.pen.key ~= BarnPen.KEY or ((t.y or 0) >= 5) == kind.a.up
+				if t.penKey == kind.pen.key and sameFloor then
+					local ok = canReach(kind.a, kind.pen, t)
+					if stale() then
+						return
+					end
+					if ok then
+						reached[t.uid], any = true, true
+					elseif ok == false then
+						table.insert(missed, t.uid)
+					end
+				end
+			end
+			for _, uid in missed do
+				failed[uid] = failed[uid] or {}
+				table.insert(failed[uid], { names = kind.names, stranded = not any })
+			end
+		end
+		for uid, list in failed do
+			local names: { string } = {}
+			for _, one in list do
+				if one.stranded or not reached[uid] then
+					for _, name in one.names do
+						table.insert(names, name)
+					end
+				end
+			end
+			if #names > 0 then
+				table.sort(names)
+				local more = #names - 3
+				blocked[uid] = table.concat(names, ", ", 1, math.min(#names, 3)) .. (if more > 0 then " and " .. more .. " more" else "")
+			end
+		end
+	end
+
+	local before, now = fails[player] or {}, {}
+	fails[player] = now
+	for _, t in all do
+		local model = plot.models[t.uid]
+		if not model then
+			continue
+		end
+		local names = blocked[t.uid]
+		model:SetAttribute("CantReach", names)
+		if names then
+			model:AddTag(Water.BLOCKED_TAG)
+		else
+			model:RemoveTag(Water.BLOCKED_TAG)
+		end
+		if not names or names == "" then
+			continue
+		end
+		now[t.uid] = (before[t.uid] or 0) + 1
+		if now[t.uid] == 2 then
+			Net.notify(player, names .. " can't reach the " .. Catalog.get(plot.records[t.uid].id).name .. ". Give it more room around it.", "error")
+		end
+	end
+	if next(now) then
+		FarmAnimalService.checkTroughs(player, CHECK_AGAIN)
+	end
+end
+
+function FarmAnimalService.checkTroughs(player: any, after: number?)
+	local mine = (checks[player] or 0) + 1
+	checks[player] = mine
+	task.delay(after or CHECK_AFTER, function()
+		local function stale(): boolean
+			return checks[player] ~= mine or farms[player] == nil
+		end
+		if not stale() then
+			lookAtTroughs(player, stale)
+		end
+	end)
 end
 
 -- The one thing an animal sees to now. It keeps to what it has started on: going
@@ -1026,6 +1188,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		backOut = 0,
 		goal = nil,
 		places = {},
+		been = {},
 		stuck = 0,
 		noWay = 0,
 		leaving = false,
@@ -1273,6 +1436,7 @@ local function place(player: any, payload: any): any
 	end
 	setPenned(a, pen ~= nil)
 	task.spawn(live, a)
+	FarmAnimalService.checkTroughs(player)
 	return { ok = true }
 end
 
@@ -1288,6 +1452,7 @@ local function store(player: any, payload: any): any
 	end
 	takeIn(a)
 	a.rec.placed = nil
+	FarmAnimalService.checkTroughs(player)
 	return { ok = true }
 end
 
@@ -1544,6 +1709,7 @@ function FarmAnimalService.load(player: any)
 			end
 		end
 	end
+	FarmAnimalService.checkTroughs(player)
 end
 
 function FarmAnimalService.release(player: any)
@@ -1571,10 +1737,12 @@ function FarmAnimalService.start()
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
 		barnMoved(player)
+		FarmAnimalService.checkTroughs(player)
 		for _, a in farms[player] or {} do
 			a.interrupted = true
 			a.next = { water = 0, food = 0 }
 			a.places = {}
+			a.been = {}
 			a.noWay = 0
 		end
 	end)
