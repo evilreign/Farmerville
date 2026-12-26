@@ -9,6 +9,7 @@
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
+--   Hud.setHint(id?)   a pulsing gold rim round one button ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
 -- column when the screen is short. A new button is one hudButton line in init.
@@ -410,6 +411,33 @@ function Hud.setRebirthAlert(on: boolean)
 	local pulse = TweenService:Create(scale, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.12 })
 	pulse:Play()
 	rebirthAlert = { badge = badge, pulse = pulse }
+end
+
+local hint: { id: string, rim: Frame, pulse: Tween }? = nil
+function Hud.setHint(id: string?)
+	if hint and hint.id ~= id then
+		hint.pulse:Cancel()
+		hint.rim:Destroy()
+		hint = nil
+	end
+	local b = if id then dock[id] else nil
+	if not id or not b or hint then
+		return
+	end
+	local rim = C.frame({
+		Name = "HintRim",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 8, 1, 8),
+		BackgroundColor3 = Colors.goldBright,
+		BackgroundTransparency = 0,
+		ZIndex = 0,
+		Parent = b.button.Parent,
+	})
+	Theme.corner(rim, 18)
+	local pulse = TweenService:Create(rim, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(1, 20, 1, 20), BackgroundTransparency = 0.35 })
+	pulse:Play()
+	hint = { id = id, rim = rim, pulse = pulse }
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)

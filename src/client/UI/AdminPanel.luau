@@ -312,6 +312,10 @@ function AdminPanel.init()
 		stats.setStyle(if on then "gold" else "neutral")
 	end)
 
+	action(page2, 8, "Replay the tutorial", "AdminReplayTutorial", function()
+		return "The tutorial starts again from the first step."
+	end)
+
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
 		fly.setStyle(if flying then "gold" else "neutral")

@@ -25,6 +25,7 @@
 --                              -- without it are from when a ticket covered the zones before it too
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
+--     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -44,6 +45,7 @@ local Goods = require(Config.Goods)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
+local Tutorial = require(Config.Tutorial)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
 local Worlds = require(Config.Worlds)
@@ -138,6 +140,7 @@ function PlayerData.defaultData()
 		tickets = table.clone(Worlds.STARTING_TICKETS),
 		autoTickets = false,
 		orders = Orders.clean(nil),
+		tutorial = Tutorial.fresh(),
 	}
 end
 
@@ -278,6 +281,9 @@ function PlayerData.sanitize(raw: any)
 		end
 	end
 	data.orders = Orders.clean(raw.orders)
+	-- Saves from before there was a tutorial: only for a player who never got an animal or coins.
+	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
+	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	return data
 end
 
@@ -386,6 +392,7 @@ function PlayerData.serialize(data: any)
 		tickets = table.clone(data.tickets),
 		autoTickets = data.autoTickets,
 		orders = Orders.clean(data.orders),
+		tutorial = table.clone(data.tutorial),
 		savedAt = os.time(),
 	}
 end

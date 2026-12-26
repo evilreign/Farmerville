@@ -38,6 +38,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
+  tutorial = { step, replay? },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -73,6 +74,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminAddDecorations` | `{}` admins only, one crate pick of everything in the Path, Garden, Lights and Water Crates | `count` |
 | `AdminAddFences` | `{}` admins only, +25 Starlight Crystal Fences | `count` |
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
+| `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
+| `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 | `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. On sets your Player attribute `AdminPerksOn`. Without it, as in every new visit, the game treats you as a regular player and refuses every other admin action | – |

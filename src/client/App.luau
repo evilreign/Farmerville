@@ -8,6 +8,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
@@ -57,6 +58,7 @@ local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
+local TutorialGuide = require(script.Parent.Tutorial.Guide)
 
 local App = {}
 local started = false
@@ -277,8 +279,8 @@ function App.start(player: Player?)
 			else
 				Notifications.show("Welcome to Farmerville! Every farm is taken right now, but feel free to explore.", "info")
 			end
-			-- A player with no animals yet: where to begin.
-			if #State.current.animals == 0 and not State.current.isAdmin then
+			-- A player with no animals yet: where to begin, unless the tutorial says so.
+			if #State.current.animals == 0 and not State.current.isAdmin and State.current.tutorial.step == Tutorial.DONE then
 				if State.current.freeTicket then
 					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to World 1 and get it from the booth there!", Worlds.TICKET_SELLER.name), "info")
 				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
@@ -405,6 +407,7 @@ function App.start(player: Player?)
 	Training.start()
 	Music.start(localPlayer)
 	RebirthGuide.start(localPlayer)
+	TutorialGuide.start(localPlayer)
 end
 
 return App

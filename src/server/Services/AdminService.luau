@@ -23,6 +23,7 @@
 --   AdminAddDecorations {}  one crate pick of every decoration and path in the
 --                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
+--   AdminReplayTutorial {}  the tutorial from its first step again
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
@@ -56,6 +57,7 @@ local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local TicketService = require(script.Parent.TicketService)
+local TutorialService = require(script.Parent.TutorialService)
 
 local AdminService = {}
 
@@ -280,6 +282,11 @@ local function maxLand(player: any)
 	return { ok = true, size = size }
 end
 
+local function replayTutorial(player: any)
+	TutorialService.replay(player)
+	return { ok = true }
+end
+
 -------------------------------------------------------------------------------
 -- No flying for anyone else
 -------------------------------------------------------------------------------
@@ -350,6 +357,7 @@ function AdminService.start()
 	register("AdminAddFences", addFences)
 	register("AdminAddDecorations", addDecorations)
 	register("AdminMaxLand", maxLand)
+	register("AdminReplayTutorial", replayTutorial)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 		state.adminPanel = AdminList.isListed(player)

@@ -10,6 +10,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
+local Tutorial = require(Shared.Config.Tutorial)
 local Upgrades = require(Shared.Config.Upgrades)
 local Signal = require(script.Parent.Signal)
 
@@ -51,6 +52,7 @@ export type PlayerState = {
 	isStudio: boolean,
 	isAdmin: boolean, -- has the admin perks now, such as flying
 	adminPanel: boolean, -- sees the Admin button, also with the perks turned off
+	tutorial: Tutorial.Saved, -- how far the player is in it
 }
 
 local State = {}
@@ -108,6 +110,7 @@ State.current = {
 	isStudio = false,
 	isAdmin = false,
 	adminPanel = false,
+	tutorial = Tutorial.clean(nil, false),
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -153,6 +156,7 @@ local function sanitize(raw: any): PlayerState
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 		adminPanel = s.adminPanel == true,
+		tutorial = Tutorial.clean(s.tutorial, false),
 	}
 end
 
