@@ -14,6 +14,7 @@ local UIArt = {
 		Paper = { id = "117361283306225", size = Vector2.new(512, 512), slice = Rect.new(52, 52, 460, 460) },
 		ButtonGold = { id = "84682503517808", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) },
 		ButtonWood = { id = "84182277035205", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) },
+		ButtonRed = { id = "", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) }, -- the chase's LEAVE button
 	} :: { [string]: Picture },
 	Icons = {
 		Rebirth = { id = "81492331930709", size = ICON },
