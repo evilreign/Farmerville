@@ -18,3 +18,6 @@ __pycache__/
 # Clips saved from Studio for the uploader (docs/ANIMALS.md, Publishing)
 tools/Clips.rbxmx
 assets/Decor/Split/
+
+# Baked gold and diamond skins (assets/blender/finishes.py)
+build/

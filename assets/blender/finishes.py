@@ -1,0 +1,726 @@
+"""Gold and diamond skins for the animals and their items.
+
+    python3 assets/blender/finishes.py bake Goat_White Tiger_Orange     (no names: every body)
+    python3 assets/blender/finishes.py pack                             the .glb files for Studio
+    python3 assets/blender/finishes.py preview out.png Goat_White ...   ordinary, gold and diamond
+
+A skin is a set of PBR maps on the mesh's own UVs, so the game keeps one mesh per
+animal and only swaps the skin (src/shared/FinishLook.luau). For each body:
+
+  gold     the painted pattern as light and dark gold, engraved: stripes, spots
+           and wool still show. Metal, polished on the light parts.
+  diamond  the surface cut into flat facets, each with its own tilt and tint.
+           The pattern shows as deeper blue facets.
+
+The eyes keep their painted colour in both, or the animal looks blind. Colours of a
+species share one mesh and one UV layout, so a body needs one skin per finish.
+Needs bpy, numpy, scipy and Pillow. Bakes go to build/finishes (not in git).
+"""
+import json, os, re, sys, zlib
+
+import bpy
+import bmesh  # only there once bpy is
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from PIL import Image
+from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+ANIMALS = os.path.join(ROOT, "assets", "Animals")
+OUT = os.path.join(ROOT, "build", "finishes")
+
+GOLD = [(0.0, (104, 46, 6)), (0.35, (200, 100, 14)), (0.7, (255, 164, 34)), (1.0, (255, 204, 92))]
+GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
+FACETS = 900  # of a cut body, without the ones round its eyes
+
+
+def ramp(stops, t):
+    xs = [s[0] for s in stops]
+    return np.stack([np.interp(t, xs, [s[1][c] for s in stops]) for c in range(3)], -1).astype(np.float32)
+
+
+def unit(v):
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+# ---------------------------------------------------------------- reading a body
+
+def clear():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def load(path):
+    """Imports a .glb and returns its mesh objects."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in [o for o in new if o.name.startswith("Icosphere")]:  # how the importer draws bones
+        new.remove(o); bpy.data.objects.remove(o)
+    return new, [o for o in new if o.type == "MESH"]
+
+
+def image_of(obj):
+    for node in obj.data.materials[0].node_tree.nodes:
+        if node.type == "TEX_IMAGE":
+            im = node.image
+            a = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)
+            return a[::-1, :, :3] * 255  # top row first
+    raise RuntimeError(obj.name + " has no texture")
+
+
+def raster(obj, n):
+    """Position, normal, tangent and bitangent of the surface at every texel, a mask, and
+    which triangle it is on with the distance to that triangle's nearest edge."""
+    me = obj.data
+    me.calc_tangents()
+    count = len(me.loops)
+    def read(name, dim):
+        a = np.empty(count * dim, np.float32)
+        me.loops.foreach_get(name, a)
+        return a.reshape(-1, dim)
+    normal, tangent, sign = read("normal", 3), read("tangent", 3), read("bitangent_sign", 1)
+    vi = np.empty(count, np.int32); me.loops.foreach_get("vertex_index", vi)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co)
+    m = np.array(obj.matrix_world, np.float32)
+    pos = (co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])[vi]
+    turn = unit(m[:3, :3].T).T
+    normal, tangent = unit(normal @ turn.T), unit(tangent @ turn.T)
+    uv = np.empty(count * 2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * n
+    uv[:, 1] = n - uv[:, 1]
+    data = np.concatenate([pos, normal, tangent, sign], 1)
+    out = np.zeros((n, n, data.shape[1]), np.float32)
+    mask = np.zeros((n, n), bool)
+    face = np.zeros((n, n), np.int32)
+    rim = np.zeros((n, n), np.float32)
+    tris = np.array([p.loop_indices[:] for p in me.polygons])
+    for f, t in enumerate(tris):
+        a, b, c = uv[t]
+        lo = np.clip(np.floor(np.min(uv[t], 0) - 1), 0, n - 1).astype(int)
+        hi = np.clip(np.ceil(np.max(uv[t], 0) + 1), 0, n).astype(int)
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(area) < 1e-6 or (hi <= lo).any():
+            continue
+        x, y = np.meshgrid(np.arange(lo[0], hi[0]) + 0.5, np.arange(lo[1], hi[1]) + 0.5)
+        w1 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area
+        w2 = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area
+        w0 = 1 - w1 - w2
+        slack = -0.75 / max(np.sqrt(abs(area)), 1)  # a little over the edge: no gaps at seams
+        inside = (w0 >= slack) & (w1 >= slack) & (w2 >= slack)
+        v = w0[..., None] * data[t[0]] + w1[..., None] * data[t[1]] + w2[..., None] * data[t[2]]
+        sub = out[lo[1]:hi[1], lo[0]:hi[0]]
+        sub[inside] = v[inside]
+        mask[lo[1]:hi[1], lo[0]:hi[0]] |= inside
+        face[lo[1]:hi[1], lo[0]:hi[0]][inside] = f
+        long = [np.linalg.norm(pos[t[(k + 2) % 3]] - pos[t[(k + 1) % 3]]) for k in range(3)]
+        size = np.linalg.norm(np.cross(pos[t[1]] - pos[t[0]], pos[t[2]] - pos[t[0]]))
+        near = np.min([w * size / max(l, 1e-9) for w, l in zip((w0, w1, w2), long)], 0)
+        rim[lo[1]:hi[1], lo[0]:hi[0]][inside] = near[inside]
+    p, nn, tt = out[..., :3], unit(out[..., 3:6]), out[..., 6:9]
+    tt = unit(tt - nn * (tt * nn).sum(-1, keepdims=True))
+    bb = np.cross(nn, tt) * np.sign(out[..., 9:10] + 1e-9)
+    return p, nn, tt, bb, mask, face, rim
+
+
+def eyes_of(species):
+    """Eye centres (offsets from the Head bone at rest) and radius, from Animals.luau."""
+    text = open(os.path.join(ROOT, "src", "shared", "Animals.luau")).read()
+    m = re.search(r"\n\t%s = \{.*?radius = ([\d.]+), restLeft = Vector3\.new\(([^)]*)\), restRight = Vector3\.new\(([^)]*)\)" % species, text, re.S)
+    return float(m[1]), [[float(x) for x in g.split(",")] for g in (m[2], m[3])]
+
+
+def eye_spots(new, species):
+    rig = next(o for o in new if o.type == "ARMATURE")
+    head = rig.matrix_world @ rig.data.bones["Head"].head_local
+    hips = rig.matrix_world @ rig.data.bones["Hips"].head_local
+    forward = 1 if (head - hips).y > 0 else -1
+    radius, eyes = eyes_of(species)
+    return radius, [np.array([head.x + x * forward, head.y - z * forward, head.z + y], np.float32) for x, y, z in eyes]
+
+
+def near_eyes(p, mask, paint, eyes, radius):
+    """1 on the eyes. At their rim only what isn't coloured like the skin beside it."""
+    keep = np.zeros(p.shape[:2], np.float32)
+    for e in eyes:
+        d = np.linalg.norm(p - e, axis=-1) / radius
+        beside = mask & (d > 1.3) & (d < 1.9)
+        skin = np.median(paint[beside], 0) if beside.any() else np.array([128, 128, 128])
+        other = np.clip((np.linalg.norm(paint - skin, axis=-1) - 30) / 40, 0, 1)
+        keep = np.maximum(keep, np.clip((1.12 - d) / 0.06, 0, 1) * np.maximum(np.clip((0.45 - d) / 0.1, 0, 1), other))
+    return keep * mask
+
+
+# ---------------------------------------------------------------- the two finishes
+
+def pattern(rgb, mask, keep):
+    """The painting as 0 (dark) to 1 (light), and its fine detail as a height."""
+    luma = (rgb @ np.array([0.3, 0.59, 0.11], np.float32)) / 255
+    use = mask & (keep < 0.01)
+    lo, hi = np.percentile(luma[use], [3, 97])
+    spread = max(hi - lo, 0.3)  # a plain animal stays nearly plain
+    t = np.clip((luma - hi) / spread + 1, 0, 1)
+    w = mask.astype(np.float32)
+    soft = lambda a, s: ndimage.gaussian_filter(a * w, s) / np.maximum(ndimage.gaussian_filter(w, s), 1e-3)
+    size = rgb.shape[0] / 512
+    return t, (luma - soft(luma, 6 * size)) / spread
+
+
+def spread_out(img, mask):
+    """Fills the gaps between UV islands with the nearest texel, for mip maps."""
+    i = ndimage.distance_transform_edt(~mask, return_distances=False, return_indices=True)
+    return img[i[0], i[1]]
+
+
+def to_byte(a):
+    return np.clip(a + 0.5, 0, 255).astype(np.uint8)
+
+
+def gold(rgb, t, height, open_):
+    n = rgb.shape[0]
+    fold = np.clip((open_ - 0.35) / 0.6, 0, 1)
+    colour = ramp(GOLD, (0.4 + 0.54 * t + np.clip(height, -0.4, 0.4) * 0.5) * (0.45 + 0.55 * fold))
+    gy, gx = np.gradient(ndimage.gaussian_filter(height, 0.7 * n / 512))
+    k = 3.2 * n / 512
+    tangent = unit(np.stack([-gx * k, gy * k, np.ones_like(gx)], -1))
+    metal = np.full_like(t, 0.95)
+    rough = 0.32 - 0.14 * t + 0.25 * (1 - fold)
+    return colour, tangent, metal, rough
+
+
+def cut(obj, eyes, radius):
+    """The body as a cut stone: few, large, flat facets. The skin round the eyes is left
+    alone, so the lids still close. Bones and weights carry over."""
+    new = obj.copy(); new.data = obj.data.copy()
+    bpy.context.collection.objects.link(new)
+    me = new.data
+    m = np.array(new.matrix_world)
+    co = np.array([v.co[:] for v in me.vertices]) @ m[:3, :3].T + m[:3, 3]
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4 / max(np.linalg.norm(m[:3, 0]), 1e-6))
+    bm.to_mesh(me); bm.free()
+    co = np.array([v.co[:] for v in me.vertices]) @ m[:3, :3].T + m[:3, 3]
+    near = np.min([np.linalg.norm(co - e, axis=1) for e in eyes], 0) / radius
+    group = new.vertex_groups.new(name="_cut")
+    for i, d in enumerate(near):
+        group.add([i], float(np.clip((d - 1.5) / 1.5, 0, 1)), "REPLACE")
+    guarded = sum(1 for p in me.polygons if min(near[v] for v in p.vertices) < 1.5)
+    total = len(me.polygons)
+    decimate(new, (FACETS + guarded) / total, "_cut")
+    new.vertex_groups.remove(new.vertex_groups["_cut"])
+    unwrap(new)
+    print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes", flush=True)
+    return new
+
+
+def decimate(new, ratio, group=""):
+    mod = new.modifiers.new("Cut", "DECIMATE")
+    mod.ratio = min(1, ratio)
+    if group:
+        mod.vertex_group = group; mod.vertex_group_factor = 10
+    while new.modifiers[0] != mod:
+        bpy.context.view_layer.objects.active = new
+        bpy.ops.object.modifier_move_up(modifier="Cut")
+    bpy.context.view_layer.objects.active = new
+    bpy.ops.object.modifier_apply(modifier="Cut")
+    for p in new.data.polygons:
+        p.use_smooth = False
+
+
+def unwrap(new):
+    bpy.context.view_layer.objects.active = new
+    bpy.ops.object.select_all(action="DESELECT"); new.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=0.6, island_margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+ICE = [(0.0, (22, 84, 176)), (0.25, (76, 156, 232)), (0.5, (158, 214, 250)), (0.72, (226, 244, 255)), (1.0, (255, 255, 255))]
+
+
+def look_inside(obj, geo):
+    """What you see through each facet of a clear stone: the facets at the back, some of them
+    through one more reflection. Every shard is a flat tone, as in a real cut diamond.
+    Returns the tone 0..1 and which shard it is."""
+    p, nn, mask, face = geo[0], geo[1], geo[4], geo[5]
+    me = obj.data
+    m = np.array(obj.matrix_world)
+    co = [Vector(c) for c in corners(obj)]
+    # Only the facets of the same loose part count: a horn doesn't show the jar behind it.
+    links = np.array([e.vertices[:] for e in me.edges])
+    _, part = connected_components(coo_matrix((np.ones(len(links)), (links[:, 0], links[:, 1])), (len(co), len(co))), directed=False)
+    polys = [q.vertices[:] for q in me.polygons]
+    of = np.array([part[q[0]] for q in polys])
+    trees, first = {}, {}
+    for k in np.unique(of):
+        first[k] = np.where(of == k)[0]
+        trees[k] = BVHTree.FromPolygons(co, [polys[f] for f in first[k]])
+    rng = np.random.default_rng(5)
+    count = len(me.polygons)
+    normals = unit(np.array([q.normal[:] for q in me.polygons]) @ m[:3, :3].T)
+    bend = unit(-normals + rng.normal(0, 0.28, (count, 3)))
+    own, back = rng.random(count), rng.random(count)
+    pts, faces = p[mask], face[mask]
+    tone = np.empty(len(pts), np.float32); shard = np.empty(len(pts), np.int64)
+    skip = max(obj.dimensions) * 1e-3
+    for i in range(len(pts)):
+        f = faces[i]
+        way = bend[f]
+        tree, ids = trees[of[f]], first[of[f]]
+        hit, _, j, _ = tree.ray_cast(Vector(pts[i] + way * skip), Vector(way))
+        if hit is None:
+            j = k = f
+        else:
+            j = ids[j]
+            way = way - 2 * way.dot(normals[j]) * normals[j]
+            _, _, k, _ = tree.ray_cast(hit + Vector(way) * skip, Vector(way))
+            k = j if k is None else ids[k]
+        tone[i] = 0.44 * own[f] + 0.34 * back[j] + 0.22 * back[k]
+        shard[i] = (f * 7919 + j * 104729 + k) % 1000003
+    return tone, shard
+
+
+def diamond(rgb, obj, source, n, paint_shows=0.3):
+    """Maps for the cut body `obj`; `source` is the painted one, for the eyes and the pattern.
+    Worked out at twice the size, so the edges of the shards come out smooth."""
+    small = raster(obj, n)
+    n *= 2
+    geo = raster(obj, n)
+    p, mask, rim = geo[0], geo[4], geo[6]
+    # The painting at each texel: from the nearest texel of the painted body.
+    sp, smask = source[0], source[4]
+    _, i = cKDTree(sp[smask]).query(p[mask], workers=2)
+    paint = np.zeros((n, n, 3), np.float32); paint[mask] = rgb[smask][i]
+    t = ndimage.gaussian_filter(pattern(paint, mask, np.zeros((n, n)))[0], 1.2)[mask]
+    tone, shard = look_inside(obj, geo)
+    c = ramp(ICE, np.clip((tone - 0.5) * 2.0 + 0.51 + paint_shows * (t - 0.5), 0, 1))
+    # Some shards split the light into colours.
+    fire = (shard * 48271 % 65521) / 65521
+    for low, tint in ((0.0, (255, 170, 226)), (0.03, (160, 255, 226)), (0.06, (190, 170, 255)), (0.09, (255, 240, 170))):
+        hit = (fire >= low) & (fire < low + 0.03)
+        c[hit] = c[hit] * 0.45 + np.array(tint, np.float32) * 0.55
+    wide = max(obj.dimensions) * 0.0022
+    c += (255 - c) * (np.clip(1 - rim[mask] / wide, 0, 1) * 0.8)[:, None]
+    colour = np.zeros_like(paint); colour[mask] = c
+    half = lambda a: spread_out(a, mask).reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3))
+    colour, paint, geo = half(colour), half(paint), small
+    n //= 2
+    flat = np.zeros_like(paint); flat[..., 2] = 1
+    return colour, flat, np.full((n, n), 0.4, np.float32), np.full((n, n), 0.06, np.float32), geo, paint
+
+
+def folds(objs, n):
+    """How open each spot of the surface is, 0 in a deep fold to 1."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"; sc.cycles.samples = 24
+    if not sc.world:
+        sc.world = bpy.data.worlds.new("World")
+    sc.world.light_settings.distance = max(objs[0].dimensions) * 0.12
+    nt = objs[0].data.materials[0].node_tree
+    node = nt.nodes.new("ShaderNodeTexImage"); node.image = bpy.data.images.new("Folds", n, n, float_buffer=True)
+    nt.nodes.active = node
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.bake(type="AO", margin=4)
+    a = np.empty(n * n * 4, np.float32); node.image.pixels.foreach_get(a)
+    nt.nodes.remove(node)
+    return ndimage.gaussian_filter(a.reshape(n, n, 4)[::-1, :, 0], 1)
+
+
+def save(name, finish, rgb, mask, keep, colour, tangent, metal, rough):
+    k = keep[..., None]
+    colour = colour * (1 - k) + rgb * k
+    tangent = unit(tangent * (1 - k) + np.array([0, 0, 1], np.float32) * k)
+    metal, rough = metal * (1 - keep), rough * (1 - keep) + 0.18 * keep
+    mr = np.stack([np.full_like(rough, 255), rough * 255, metal * 255], -1)
+    os.makedirs(OUT, exist_ok=True)
+    for kind, img in (("color", colour), ("normal", tangent * 127.5 + 127.5), ("mr", mr)):
+        Image.fromarray(spread_out(to_byte(img), mask)).save(os.path.join(OUT, f"{name}_{finish}_{kind}.png"))
+
+
+def rest(new):
+    """The pose it was modelled in, without a clip playing."""
+    for o in new:
+        o.animation_data_clear()
+        if o.type == "ARMATURE":
+            for b in o.pose.bones:
+                b.matrix_basis.identity()
+    bpy.context.view_layer.update()
+
+
+def bake_animal(variant):
+    clear()
+    new, meshes = load(os.path.join(ANIMALS, variant + ".glb"))
+    rest(new)
+    obj = max(meshes, key=lambda o: len(o.data.vertices))
+    rgb = image_of(obj)
+    n = rgb.shape[0]
+    geo = raster(obj, n)
+    radius, eyes = eye_spots(new, variant.split("_")[0])
+    keep = near_eyes(geo[0], geo[4], rgb, eyes, radius)
+    t, height = pattern(rgb, geo[4], keep)
+    save(variant, "Gold", rgb, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
+
+    stone = cut(obj, eyes, radius)
+    stone.name = stone.data.name = "Stone"
+    *maps, sgeo, paint = diamond(rgb, stone, geo, 512)
+    save(variant, "Diamond", paint, sgeo[4], near_eyes(sgeo[0], sgeo[4], paint, eyes, radius), *maps)
+    for o in list(bpy.context.scene.objects):
+        o.hide_render = False
+    bpy.data.objects.remove(obj)
+    stone.data.materials.clear()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, variant + "_Diamond.blend"))
+    print(variant, "done", flush=True)
+
+
+# ---------------------------------------------------------------- the items
+
+def weld(obj):
+    """Joins the vertices the .glb had to split, so loose parts are whole again."""
+    bm = bmesh.new(); bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.to_mesh(obj.data); bm.free()
+
+
+def eye_faces(obj):
+    """Which faces of an item are its eyes: round balls of 12 x 8 (the generators' eye()),
+    with the glint and the pupil on them. Also how many eyes there are."""
+    bm = bmesh.new(); bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    seen, parts = set(), []
+    for v in bm.verts:
+        if v in seen:
+            continue
+        stack, part = [v], []
+        seen.add(v)
+        while stack:
+            a = stack.pop(); part.append(a.co[:])
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b not in seen:
+                    seen.add(b); stack.append(b)
+        co = np.array(part); lo, hi = co.min(0), co.max(0)
+        parts.append((co, (lo + hi) / 2, (hi - lo) / 2))
+    bm.free()
+    balls = [(co, c, h.max()) for co, c, h in parts if len(co) == 86 and h.max() < h.min() * 1.04]
+    whites = lambda c, r: any(c2 is not c and r > r2 * 1.2 and np.linalg.norm(c - c2) < r for _, c2, r2 in balls)
+    eyes = [e for e in balls if not whites(e[1], e[2])]
+    found = [co for co, *_ in balls]
+    found += [co for co, c, h in parts if len(co) <= 62 and any(np.linalg.norm(c - e) < r * 1.3 and h.max() < r for _, e, r in eyes)]
+    me = obj.data
+    if not eyes:
+        return np.zeros(len(me.polygons), bool), 0
+    d, _ = cKDTree(np.concatenate(found)).query([v.co[:] for v in me.vertices])
+    return np.array([(d[list(q.vertices)] < 1e-3).all() for q in me.polygons]), len(eyes)
+
+
+def cut_parts(obj):
+    """Cuts every loose part of an item by itself, so that horns, ears and lids keep their
+    shape. Big parts get the most facets; small ones such as single locks stay as they are."""
+    bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.separate(type="LOOSE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    parts = list(bpy.context.selected_objects)
+    area = [sum(q.area for q in o.data.polygons) for o in parts]
+    for o, a in zip(parts, area):
+        have, want = len(o.data.polygons), 34 + GOOD_FACETS * a / sum(area)
+        if have > 48 and want < have:
+            decimate(o, want / have)
+        for q in o.data.polygons:
+            q.use_smooth = False
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1:
+        bpy.ops.object.join()
+    return bpy.context.view_layer.objects.active
+
+
+def bake_goods(pack):
+    pack, _, some = pack.partition(":")  # FarmPack_Goods:Good_ChickenEgg cuts only that one
+    clear()
+    _, meshes = load(os.path.join(ROOT, "assets", "Goods", pack + ".glb"))
+    meshes.sort(key=lambda o: o.name)
+    rgb = image_of(meshes[0]); n = rgb.shape[0]
+    mask, keep, eyes = np.zeros((n, n), bool), np.zeros((n, n), np.float32), {}
+    geos = {}
+    for o in meshes:
+        flags, count = eye_faces(o)
+        g = raster(o, n)
+        geos[o.name] = (g, flags)
+        mask |= g[4]; keep = np.maximum(keep, (flags[g[5]] & g[4]).astype(np.float32))
+        eyes[o.name] = count
+    print(pack, "eyes:", eyes, flush=True)
+    t, height = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+    for g, _ in geos.values():  # light and dark within each item, not within the pack
+        t1, h1 = pattern(rgb, g[4], keep)
+        t[g[4]], height[g[4]] = t1[g[4]], h1[g[4]]
+    save(pack, "Gold", rgb, mask, keep, *gold(rgb, t, height, ndimage.zoom(folds(meshes, n // 4), 4, order=1)))
+    del mask, keep
+    stones = []
+    for o in meshes:
+        g, flags = geos.pop(o.name)
+        if some and o.name.split("__")[0] not in some.split(","):
+            continue
+        stone = o.copy(); stone.data = o.data.copy(); bpy.context.collection.objects.link(stone)
+        stone.data.materials.clear()
+        # The eyes go aside while the rest is cut.
+        only = stone.copy(); only.data = stone.data.copy(); bpy.context.collection.objects.link(only)
+        for piece, drop in ((stone, flags), (only, ~flags)):
+            bm = bmesh.new(); bm.from_mesh(piece.data); bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop[f.index]], context="FACES")
+            bm.to_mesh(piece.data); bm.free(); weld(piece)
+        stone = cut_parts(stone)
+        cutcount = len(stone.data.polygons)
+        if len(only.data.polygons):
+            bpy.ops.object.select_all(action="DESELECT"); only.select_set(True); stone.select_set(True)
+            bpy.context.view_layer.objects.active = stone
+            bpy.ops.object.join()
+        else:
+            bpy.data.objects.remove(only)
+        unwrap(stone)
+        name = o.name.split("__")[0]
+        *maps, sgeo, paint = diamond(rgb, stone, g, GOOD_PIXELS, 0.6)
+        k = ((sgeo[5] >= cutcount) & sgeo[4]).astype(np.float32)
+        save(name, "Diamond", paint, sgeo[4], k, *maps)
+        stone.name = stone.data.name = name + "_Diamond"
+        stone.location.x = 0
+        stones.append(stone)
+    for o in meshes:
+        bpy.data.objects.remove(o)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, pack + "_Diamond.blend"))
+    print(pack, "done", flush=True)
+
+
+# ---------------------------------------------------------------- pictures
+
+def material(name, finish):
+    m = bpy.data.materials.new(f"{name}_{finish}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    def tex(kind, data):
+        node = nt.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(os.path.join(OUT, f"{name}_{finish}_{kind}.png"))
+        if data:
+            node.image.colorspace_settings.name = "Non-Color"
+        return node.outputs[0]
+    nt.links.new(tex("color", False), bsdf.inputs["Base Color"])
+    split = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(tex("mr", True), split.inputs[0])
+    nt.links.new(split.outputs[1], bsdf.inputs["Roughness"])
+    nt.links.new(split.outputs[2], bsdf.inputs["Metallic"])
+    bump = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex("normal", True), bump.inputs["Color"])
+    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    return m
+
+
+def sky():
+    """The kind of surroundings Roblox reflects: blue sky, clouds and haze."""
+    h, w = 512, 1024
+    rng = np.random.default_rng(3)
+    v = np.linspace(1, -1, h)[:, None] * np.ones((1, w))
+    noise = sum(ndimage.zoom(rng.random((4 * 2 ** i, 8 * 2 ** i)), (h / (4 * 2 ** i), w / (8 * 2 ** i)), order=3, mode="grid-wrap") / 2 ** i for i in range(5))
+    cloud = np.clip((noise - np.percentile(noise, 62)) * 3, 0, 1) * np.clip(v * 5, 0, 1)
+    up = np.clip(v, 0, 1)[..., None]
+    s = np.array([0.72, 0.86, 1.0]) * (1 - up) + np.array([0.16, 0.38, 0.86]) * up
+    s = s * (1 - cloud[..., None]) + 1.25 * cloud[..., None]
+    g = np.array([0.5, 0.56, 0.62]) * np.ones((h, w, 1))  # Roblox reflects the sky alone, haze below
+    s = np.where(v[..., None] > 0, s, g)
+    environment(s)
+
+
+def environment(rgb):
+    h, w = rgb.shape[:2]
+    im = bpy.data.images.new("Sky", w, h, float_buffer=True)
+    im.pixels.foreach_set(np.concatenate([rgb, np.ones((h, w, 1))], -1)[::-1].astype(np.float32).ravel())
+    im.pack()
+    world = bpy.data.worlds.new("World"); bpy.context.scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    back = next(n for n in nt.nodes if n.type == "BACKGROUND")
+    env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = im
+    nt.links.new(env.outputs[0], back.inputs[0])
+
+
+def star(at, size, colour, cam):
+    """A sparkle: what the particles look like in the game."""
+    me = bpy.data.meshes.new("Star")
+    pts = []
+    for i in range(8):
+        a, r = i * np.pi / 4, (1, 0.1)[i % 2]
+        pts.append((np.cos(a) * r * size * (0.6 if i % 4 == 0 else 1), np.sin(a) * r * size, 0))
+    me.from_pydata(pts, [], [list(range(8))])
+    o = bpy.data.objects.new("Star", me)
+    bpy.context.collection.objects.link(o)
+    o.matrix_world = cam.matrix_world.to_3x3().to_4x4()
+    o.location = at
+    m = bpy.data.materials.new("Star"); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (*colour, 1); e.inputs[1].default_value = 1.6
+    nt.links.new(e.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    me.materials.append(m)
+    o.visible_shadow = o.visible_glossy = o.visible_diffuse = False
+
+
+def stage(width, height, samples):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 2; sc.cycles.glossy_bounces = 1; sc.cycles.diffuse_bounces = 1
+    sc.render.resolution_x, sc.render.resolution_y = width, height
+    sc.view_settings.view_transform = "Standard"
+    sky()
+    sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 3.2; sun.angle = 0.03; sun.color = (1, 0.95, 0.86)
+    so = bpy.data.objects.new("Sun", sun); so.rotation_euler = (0.75, 0.25, 0.5)
+    bpy.context.collection.objects.link(so)
+    me = bpy.data.meshes.new("Ground"); me.from_pydata([(-200, -200, 0), (200, -200, 0), (200, 200, 0), (-200, 200, 0)], [], [(0, 1, 2, 3)])
+    ground = bpy.data.objects.new("Ground", me); bpy.context.collection.objects.link(ground)
+    m = bpy.data.materials.new("Grass"); m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (0.16, 0.36, 0.09, 1); b.inputs["Roughness"].default_value = 1
+    me.materials.append(m)
+
+
+def bring(name, finish):
+    """One animal in the scene: its root objects, body, head and hips."""
+    if finish == "Diamond":
+        with bpy.data.libraries.load(os.path.join(OUT, name + "_Diamond.blend")) as (src, dst):
+            dst.objects = [o for o in src.objects]
+        new = [o for o in dst.objects if o]
+        for o in new:
+            bpy.context.collection.objects.link(o)
+        obj = next(o for o in new if o.type == "MESH" and o.name.startswith("Stone"))
+    else:
+        new, meshes = load(os.path.join(ANIMALS, name + ".glb"))
+        obj = max(meshes, key=lambda o: len(o.data.vertices))
+    rest(new)
+    if finish:
+        obj.data.materials.clear(); obj.data.materials.append(material(name, finish))
+    rig = next(o for o in new if o.type == "ARMATURE")
+    at = lambda b: np.array(rig.matrix_world @ rig.data.bones[b].head_local)
+    return [o for o in new if o.parent is None], obj, at("Head"), at("Hips")
+
+
+def corners(obj):
+    co = np.empty(len(obj.data.vertices) * 3, np.float32); obj.data.vertices.foreach_get("co", co)
+    m = np.array(obj.matrix_world)
+    return co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+def preview(out, names, closeup=False, px=560, samples=16):
+    """One row per animal: ordinary, gold, diamond."""
+    rows = []
+    for name in names:
+        clear()
+        stage(px * 3, int(px * 0.78), samples)
+        cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); bpy.context.collection.objects.link(cam)
+        bpy.context.scene.camera = cam
+        group = [bring(name, f) for f in (None, "Gold", "Diamond")]
+        _, obj, head, hips = group[0]
+        co = corners(obj)
+        face = np.arctan2(head[1] - hips[1], head[0] - hips[0])
+        want = np.radians(180 + (62 if closeup else 30))  # to the left, a little towards the camera
+        turn = Matrix.Rotation(want - face, 4, "Z")
+        co = co @ np.array(turn)[:3, :3].T
+        head = np.array(turn)[:3, :3] @ head
+        size = co.max(0) - co.min(0)
+        skull = np.linalg.norm(co[:, :2] - head[:2], axis=1) + np.abs(co[:, 2] - head[2])
+        mid = head + (0, 0, 0) if closeup else (co.max(0) + co.min(0)) / 2
+        gap = size[0] * 1.1 if not closeup else 5.2 * np.linalg.norm(eyes_of(name.split("_")[0])[1][0])
+        for i, (roots, *_ ) in enumerate(group):
+            move = Matrix.Translation(((i - 1) * gap - mid[0], -mid[1], 0)) @ turn
+            for r in roots:
+                r.matrix_world = move @ r.matrix_world
+        bpy.context.view_layer.update()
+        wide = max(gap * 3.12, size[2] * 1.12 * 3 / 0.78 if not closeup else 0)
+        cam.data.lens = 60
+        away = wide / (36 / 60)
+        cam.location = (0, -away, mid[2] + away * 0.13)
+        cam.rotation_euler = (Vector((0, 0, mid[2])) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
+        rng = np.random.default_rng(zlib.crc32(name.encode()))
+        for (roots, obj, *_), glow in zip(group[1:], ((1, 0.9, 0.5), (0.88, 0.96, 1))):
+            pts = corners(obj)
+            view = unit(np.array(cam.location) - pts)
+            nrm = np.array([obj.matrix_world.to_3x3() @ v.normal for v in obj.data.vertices])
+            front = np.where(((unit(nrm) * view).sum(1) > 0.3) & (pts[:, 0] > np.percentile(pts[:, 0], 45)))[0]
+            for j in rng.choice(front, 5):
+                star(pts[j] + view[j] * 0.5, wide * rng.uniform(0.006, 0.016), glow, cam)
+        path = f"/tmp/finish_{name}.png"
+        bpy.context.scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        rows.append(Image.open(path).convert("RGB"))
+    sheet = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)))
+    y = 0
+    for r in rows:
+        sheet.paste(r, (0, y)); y += r.height
+    sheet.save(out)
+
+
+def preview_goods(out, pack, names, px=420, samples=16):
+    """Three rows: ordinary, gold and diamond, one column per item."""
+    clear()
+    stage(px * len(names), int(px * 3 * 0.95), samples)
+    _, meshes = load(os.path.join(ROOT, "assets", "Goods", pack + ".glb"))
+    plain = {o.name.split("__")[0]: o for o in meshes}
+    with bpy.data.libraries.load(os.path.join(OUT, pack + "_Diamond.blend")) as (src, dst):
+        dst.objects = [n + "_Diamond" for n in names]
+    skin = material(pack, "Gold")
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); bpy.context.collection.objects.link(cam)
+    bpy.context.scene.camera = cam
+    cam.data.type = "ORTHO"; cam.data.ortho_scale = max(3.3 * len(names), 9.4)
+    cam.rotation_euler = (np.radians(76), 0, 0)
+    up = Vector((0, np.cos(np.radians(76)), np.sin(np.radians(76))))
+    cam.location = Vector((0, -np.sin(np.radians(76)), np.cos(np.radians(76)))) * 60 + Vector((0, 0, 1.2))
+    shown = []
+    for col, name in enumerate(names):
+        for row in range(3):
+            if row == 2:
+                o = next(o for o in dst.objects if o.name.startswith(name + "_Diamond")); bpy.context.collection.objects.link(o)
+                o.data.materials.clear(); o.data.materials.append(material(name, "Diamond"))
+            else:
+                o = plain[name].copy(); o.data = plain[name].data.copy(); bpy.context.collection.objects.link(o)
+                if row:
+                    o.data.materials.clear(); o.data.materials.append(skin)
+            o.parent = None
+            o.rotation_mode = "XYZ"; o.rotation_euler = (0, 0, np.radians(-24))
+            o.location = Vector(((col - (len(names) - 1) / 2) * 3.2, 0, 0)) + up * (1 - row) * 3.05 - Vector((0, 0, 0.1))
+            shown.append((row, o))
+    for o in meshes:
+        bpy.data.objects.remove(o)
+    bpy.data.objects["Ground"].location.z = -30
+    bpy.context.view_layer.update()
+    rng = np.random.default_rng(4)
+    for row, o in shown:
+        if row:
+            pts = corners(o); front = np.where((pts[:, 1] < np.median(pts[:, 1])) & (abs(pts[:, 0] - pts[:, 0].mean()) > np.ptp(pts[:, 0]) * 0.32))[0]
+            for j in rng.choice(front, 3):
+                star(pts[j] + np.array((0, -2, 0.5)), rng.uniform(0.1, 0.22), ((1, 0.9, 0.5), (0.88, 0.96, 1))[row - 1], cam)
+    bpy.context.scene.render.filepath = out
+    bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    what, args = sys.argv[1], sys.argv[2:]
+    if what == "bake":
+        for name in args:
+            bake_animal(name)
+    elif what == "goods":
+        for pack in args:
+            bake_goods(pack)
+    elif what == "goodsview":
+        preview_goods(args[0], args[1], args[2:])
+    elif what == "preview":
+        preview(args[0], args[1:])
+    elif what == "closeup":
+        preview(args[0], args[1:], closeup=True)
