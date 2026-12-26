@@ -5,7 +5,7 @@
 --   LevelService.start()
 --   LevelService.load(player)                 after PlayerData.load
 --   LevelService.award(player, stat, baseXp)  -> { ok, gained, level, xp, needed, limit, levelsGained, atLimit }
---        stat is "speed" or "strength". The level, rebirth and shop multipliers are applied here.
+--        stat is "speed" or "strength". The rebirth and shop multipliers are applied here.
 --        XP may be a fraction, so a game can pay it in small parts; `gained` isn't rounded.
 --   LevelService.info(player, stat)           -> { level, xp, needed, limit }?
 --   LevelService.addTrainingBoost(fn)         fn(player, stat) -> multiplier, 1 = no boost
@@ -120,11 +120,10 @@ function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 		warn("[LevelService] bad award:", stat, baseXp)
 		return Net.fail("Something went wrong. Please try again.")
 	end
-	local level = data.levels[stat].level
-	if level >= Levels.limit(data.rebirths) then
+	if data.levels[stat].level >= Levels.limit(data.rebirths) then
 		return apply(player, data, stat, 0)
 	end
-	return apply(player, data, stat, baseXp * Levels.xpBonus(level) * LevelService.trainingMultiplier(player, stat))
+	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat))
 end
 
 -- Admin menu: up some levels in a stat, never past the limit.

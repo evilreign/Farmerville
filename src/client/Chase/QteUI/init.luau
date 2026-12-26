@@ -1683,6 +1683,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local tension, tensionS = 0, 0
 		local timeLeft = timeLimit
 		local nudge, squeeze, pop = 0, 0, 0
+		local bonusT = 1 -- seconds since the clock was last wound back (a braced lunge)
 		local heaves = 0
 		local done = false
 		local stickLatch = 0
@@ -1904,6 +1905,21 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			TextColor3 = INK,
 			ZIndex = 36,
 		}, watchFace)
+
+		-- "+0.75s" floats up beside the watch when a braced lunge winds it back
+		local bonusText = label({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromOffset(GAUGE_W - 92, 54),
+			Size = UDim2.fromOffset(90, 30),
+			Text = "",
+			TextSize = 24,
+			FontFace = CONDENSED,
+			TextColor3 = GREEN,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextTransparency = 1,
+			ZIndex = 37,
+		}, gauge)
+		local bonusStroke = stroke(bonusText, INK, 2, 1, false)
 
 		-- the braided rope (beads of two-strand twist) and the brass knot
 		local ropeHolder = frame({ Size = UDim2.fromScale(1, 1), ZIndex = 14 }, gauge)
@@ -2139,6 +2155,20 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				watchText.TextColor3 = INK:Lerp(RED, f)
 				watchScale.Scale = 1 + 0.06 * f
 			end
+			-- the clock wound back: a green flash on the face and "+Xs" rising
+			bonusT += dt
+			if bonusT < 0.9 then
+				local f = bonusT / 0.9
+				local a = if f < 0.15 then f / 0.15 else 1 - (f - 0.15) / 0.85
+				bonusText.TextTransparency = 1 - a
+				bonusStroke.Transparency = 1 - a
+				bonusText.Position = UDim2.fromOffset(GAUGE_W - 92, 54 - 18 * f)
+				watchText.TextColor3 = watchText.TextColor3:Lerp(GREEN, a)
+				watchScale.Scale = math.max(watchScale.Scale, 1 + 0.12 * a)
+			else
+				bonusText.TextTransparency = 1
+				bonusStroke.Transparency = 1
+			end
 			local tl = math.max(0, timeLeft)
 			watchText.Text = if tl >= 10 then tostring(math.ceil(tl)) else string.format("%.1f", tl)
 			return true
@@ -2155,6 +2185,12 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				end
 				targetX = math.clamp(x, 0, 1)
 				tension = math.clamp(t, 0, 1)
+				-- More time than a frame ago: a braced lunge wound the clock back.
+				local gained = left - timeLeft
+				if gained > 0.1 then
+					bonusText.Text = string.format("+%gs", math.floor(gained * 4 + 0.5) / 4)
+					bonusT = 0
+				end
 				timeLeft = left
 			end,
 			jolt = function(good: boolean)
