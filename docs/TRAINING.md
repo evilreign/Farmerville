@@ -36,6 +36,10 @@ one and the game says to go around. From the third course on something rolls acr
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
+A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the last lap. On
+auto it plays on from race to race. Only the racer hears them. The tune, "Cluck and Run", is our own: the
+notes are written out in `assets/audio/make_race_music.py`.
+
 ## Upgrades
 
 Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
@@ -127,6 +131,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
 | bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` and `W1Pack_BullWest.glb` |
+| the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |

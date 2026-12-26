@@ -22,6 +22,7 @@ local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Input = require(script.Parent.Input)
 local Link = require(script.Parent.Link)
 local RaceLook = require(script.Parent.RaceLook)
+local RaceSound = require(script.Parent.RaceSound)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
 
@@ -46,6 +47,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local tier = sim.tier
 	local bar = TrainingUI.raceBar(theme.rooster)
 	session.maid:give(bar.destroy)
+	local sound = RaceSound.new()
+	session.maid:give(sound.stop)
 
 	local groundY = AnimalNav.ground(Layout.trackAt(0).Position.X, Layout.trackAt(0).Position.Z, 0)
 	local function at(s: number, offset: number): CFrame
@@ -234,6 +237,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		knocked, hitLane = {}, {}
 		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
 		lastLap = 1
+		sound.lap(false)
 		return true
 	end
 
@@ -249,6 +253,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			if count > 0 then
 				count = 0
 				link.clear()
+				sound.go()
 				TrainingUI.pop(bar.root, "GO!", GOOD, 0.34, 0.5)
 				sprint(0.1)
 			end
@@ -268,6 +273,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 				sprint()
 			end
 			if sim.done then
+				sound.stop()
 				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else theme.rooster .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
 				session:play(if sim.won then "Chase_Victory" else "Train_Tired", 0.25)
 			end
@@ -298,6 +304,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		local lap = math.clamp(math.floor(s / Layout.TRACK_LENGTH) + 1, 1, RoosterRace.LAPS)
 		if lap ~= lastLap then
 			lastLap = lap
+			sound.lap(lap == RoosterRace.LAPS)
 			TrainingUI.pop(bar.root, "LAST LAP!", nil, 0.24, 0.8)
 		end
 		bar.update(s / RoosterRace.DISTANCE, sim.rooster / RoosterRace.DISTANCE, lap, RoosterRace.LAPS)

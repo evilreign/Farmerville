@@ -1,0 +1,80 @@
+--!strict
+-- What the racer hears: a shot for "GO!" and the chase tune, which hurries up on the
+-- last lap. Only on their own machine. (The files: assets/audio/make_race_*.py.)
+--
+--   local sound = RaceSound.new()   while the countdown runs, so both have loaded by "GO!"
+--   sound.go()                      the shot, and the band right after it
+--   sound.lap(last)                 whether this is the last lap
+--   sound.stop()                    fades out and tidies up; calling it again does nothing
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local SoundIds = require(ReplicatedStorage:WaitForChild("Shared").Chase.SoundIds)
+
+local RaceSound = {}
+
+local SHOT_VOLUME, MUSIC_VOLUME = 0.7, 0.35
+local BAND_WAITS = 0.35 -- seconds after the shot
+local HURRY = 1.1 -- how much faster (and higher) the last lap is
+local FADE = 1.2
+
+export type RaceSound = { go: () -> (), lap: (last: boolean) -> (), stop: () -> () }
+
+-- Nil until it has been uploaded.
+local function make(name: string, volume: number): Sound?
+	local id = SoundIds[name]
+	if not id or id == 0 then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = "rbxassetid://" .. id
+	sound.Volume = volume
+	sound.Parent = SoundService
+	return sound
+end
+
+function RaceSound.new(): RaceSound
+	local shot, music = make("RaceShot", SHOT_VOLUME), make("RaceMusic", MUSIC_VOLUME)
+	local stopped = false
+	if music then
+		music.Looped = true
+	end
+	return {
+		go = function()
+			if shot then
+				shot:Play()
+			end
+			if music then
+				task.delay(BAND_WAITS, function()
+					if not stopped then
+						music:Play()
+					end
+				end)
+			end
+		end,
+		lap = function(last)
+			if music and not stopped then
+				TweenService:Create(music, TweenInfo.new(0.4), { PlaybackSpeed = if last then HURRY else 1 }):Play()
+			end
+		end,
+		stop = function()
+			if stopped then
+				return
+			end
+			stopped = true
+			if music then
+				TweenService:Create(music, TweenInfo.new(FADE), { Volume = 0 }):Play()
+			end
+			task.delay(FADE + 0.1, function()
+				for _, sound in { shot, music } :: { Sound } do
+					sound:Destroy()
+				end
+			end)
+		end,
+	}
+end
+
+return RaceSound
