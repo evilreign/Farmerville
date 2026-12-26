@@ -1906,7 +1906,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 36,
 		}, watchFace)
 
-		-- "+0.8s" floats up beside the watch when a braced lunge winds it back
+		-- "+0.75s" floats up beside the watch when a braced lunge winds it back
 		local bonusText = label({
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.fromOffset(GAUGE_W - 92, 54),
@@ -2188,7 +2188,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				-- More time than a frame ago: a braced lunge wound the clock back.
 				local gained = left - timeLeft
 				if gained > 0.1 then
-					bonusText.Text = string.format("+%.1fs", gained)
+					bonusText.Text = string.format("+%gs", math.floor(gained * 4 + 0.5) / 4)
 					bonusT = 0
 				end
 				timeLeft = left
