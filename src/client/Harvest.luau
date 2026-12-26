@@ -6,9 +6,8 @@
 --   Harvest.lift() -> number            how far the bubbles have bobbed up right now
 --
 -- An animal of yours that is ready has a picture of its good bobbing over it
--- and a prompt (E). While you can reach it, a gate next to you hides its own E. What comes out pops up and flies to you. From a big, huge or
--- gigantic animal the prize wheel (UI/PrizeWheel.luau) first shows whether it is
--- a good of that size. Such a good stays in the air a moment, in a column of
+-- and a prompt (E). While you can reach it, a gate next to you hides its own E. What comes out pops up and flies to you. From a big, huge,
+-- gigantic, gold or diamond animal the prize wheel (UI/PrizeWheel.luau) turns for it first. Such a good stays in the air a moment, in a column of
 -- light, with its name across the screen. So does everything from a gold or
 -- diamond animal, in that colour.
 local CollectionService = game:GetService("CollectionService")
@@ -272,7 +271,8 @@ function Harvest.collect(model: Model): boolean
 	end
 	removeSign(model)
 	task.spawn(function()
-		if result.class then
+		local _, _, finish = Goods.parse(result.key)
+		if result.class or finish then
 			sparkle(from, Color3.new(1, 1, 1), 10, 1)
 			PrizeWheel.spin(result.key, result.class)
 			if model.Parent then
