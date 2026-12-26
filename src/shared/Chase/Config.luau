@@ -92,7 +92,9 @@ Config.PERFECT_FRACTION = 0.45
 Config.BRACE_BONUS = 0.75
 Config.BRACE_BONUS_MAX = 3
 Config.STANDOFF_GAP = 9
-Config.STANDOFF_WALK_MAX = 2.5
+Config.STANDOFF_WALK_MAX = 3.5
+Config.STANDOFF_WALK_SPEED = 8 -- studs a second: a walk (the default run is 16, a fast player's up to 36)
+Config.STANDOFF_TURN = 0.4 -- seconds to turn round and face it
 Config.CLOSE_GAP = 1.5
 Config.FAR_GAP = 10
 -- Where the sprint ends (gap) by speed ratio: GAP_END[1] at GAP_RATIO[1] or

@@ -204,6 +204,11 @@ local function run(animal: Model, info: { [string]: any })
 		if away.Magnitude < want - 1 then
 			local dir = if away.Magnitude > 0.1 then away.Unit else flat(-root.CFrame.LookVector)
 			local target = Vector3.new(ap.X, root.Position.Y, ap.Z) + dir * want
+			-- At a walk, whatever their Speed (a fast player's run speed covered
+			-- the gap in a blink and read as no walk at all). Animate plays the
+			-- walk clip at this speed, and it replicates to everyone watching.
+			local oldWalk = humanoid.WalkSpeed
+			humanoid.WalkSpeed = math.min(oldWalk, Config.STANDOFF_WALK_SPEED)
 			humanoid.AutoRotate = true
 			humanoid:MoveTo(target)
 			local t0 = os.clock()
@@ -218,15 +223,19 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			humanoid:MoveTo(root.Position)
 			humanoid.AutoRotate = false
+			if humanoid.WalkSpeed == math.min(oldWalk, Config.STANDOFF_WALK_SPEED) then
+				humanoid.WalkSpeed = oldWalk -- unless the server set a new one meanwhile
+			end
+			task.wait(0.15) -- the last step settles before the turn
 		end
-		-- Turn round to face it (a quarter of a second).
+		-- Turn round to face it.
 		local toA = -apart()
 		if toA.Magnitude > 0.1 and root.Parent then
 			local from = root.CFrame
 			local goal = CFrame.lookAt(from.Position, from.Position + toA.Unit)
 			local t0 = os.clock()
-			while os.clock() - t0 < 0.25 and root.Parent do
-				local k = (os.clock() - t0) / 0.25
+			while os.clock() - t0 < Config.STANDOFF_TURN and root.Parent do
+				local k = (os.clock() - t0) / Config.STANDOFF_TURN
 				root.CFrame = from:Lerp(CFrame.new(root.Position) * (goal - goal.Position), k * k * (3 - 2 * k))
 				task.wait()
 			end
