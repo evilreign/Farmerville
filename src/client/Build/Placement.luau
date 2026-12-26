@@ -397,6 +397,22 @@ function Placement.isFence(model: Instance): boolean
 	return type(model:GetAttribute("FenceLength")) == "number"
 end
 
+-- How far along the ray a model's visible parts are, or nil if it only passes
+-- between them, such as through the gap between two rails.
+function Placement.seenAt(ray: Ray, model: Model): number?
+	local parts = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.9 then
+			table.insert(parts, d)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = parts
+	local hit = workspace:Raycast(ray.Origin, ray.Direction.Unit * 1500, params)
+	return hit and hit.Distance
+end
+
 -- Size used for footprint checks: the Root part, else the bounding box.
 function Placement.modelSize(model: Model): Vector3
 	local root = model.PrimaryPart or model:FindFirstChild("Root")

@@ -6,8 +6,9 @@
 --   BuildMode.exit()
 --   BuildMode.active            boolean
 --   BuildMode.Changed           Signal(active)
---   BuildMode.onMissed          fn(viewportPosition, hit: BasePart?, touch), set by App: a click
---                               with nothing of yours to select under it
+--   BuildMode.onClick           fn(viewportPosition, hit: BasePart?, touch) -> boolean, set by App:
+--                               looks at a click before anything is selected. True: it was
+--                               for something else, such as an animal
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G cycle grid (4 / 1 / free), X / Esc / right-click cancel, Delete store,
@@ -45,7 +46,7 @@ local Well = require(Shared.Models.Well)
 local BuildMode = {}
 BuildMode.active = false
 BuildMode.Changed = Signal.new()
-BuildMode.onMissed = nil :: ((Vector2, BasePart?, boolean) -> ())?
+BuildMode.onClick = nil :: ((Vector2, BasePart?, boolean) -> boolean)?
 
 local SNAPS = {
 	{ step = 4, label = "4 studs", short = "4" },
@@ -715,6 +716,9 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 		model, plot = Placement.placedModelFrom(result.Instance)
 	end
 	local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
+	if BuildMode.onClick and BuildMode.onClick(viewportPos, result and result.Instance, not isViewportPoint) then
+		return
+	end
 	if model and plot == s.plotModel and plot ~= nil then
 		selectClicked(model, viewportPos)
 	elseif model and Placement.isFence(model) then
@@ -723,9 +727,6 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 		EnclosurePopup.show(model, viewportPos)
 	else
 		deselect()
-		if BuildMode.onMissed then
-			BuildMode.onMissed(viewportPos, result and result.Instance, not isViewportPoint)
-		end
 	end
 end
 

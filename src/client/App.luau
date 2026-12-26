@@ -111,15 +111,22 @@ local function mayInspect(): boolean
 	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy())
 end
 
--- The animal on or near a click, and whether it is one of the player's own.
-local function animalAt(point: Vector2, radius: number): (Model?, boolean)
-	local mine = AnimalPanel.animals()
-	local all = table.clone(mine)
-	for _, wild in Scout.animals() do
-		table.insert(all, wild)
+-- The animal on or near a click, and what shows how it is doing. Another player's
+-- has nothing to show, but the click was still for it and not for what is behind.
+local function animalAt(point: Vector2, radius: number, range: number?, onlyOnIt: boolean?): (Model?, ((Model) -> ())?)
+	local mine, wild = AnimalPanel.animals(), Scout.animals()
+	local all = table.clone(wild)
+	local farm = workspace:FindFirstChild("FarmAnimals")
+	for _, model in if farm then farm:GetChildren() else {} do
+		if model:IsA("Model") then
+			table.insert(all, model)
+		end
 	end
-	local animal = AnimalPick.at(point, radius, all, PICK_RANGE)
-	return animal, animal ~= nil and table.find(mine, animal) ~= nil
+	local animal = AnimalPick.at(point, radius, all, range or PICK_RANGE, onlyOnIt)
+	if not animal then
+		return nil, nil
+	end
+	return animal, if table.find(mine, animal) then AnimalPanel.show elseif table.find(wild, animal) then Scout.show else nil
 end
 
 -- Outside build mode a click on or near one of your animals shows how it is
@@ -130,12 +137,10 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 	if not mayInspect() then
 		return
 	end
-	local animal, isMine = animalAt(point, radius)
+	local animal, show = animalAt(point, radius)
 	if animal then
-		if isMine then
-			AnimalPanel.show(animal)
-		else
-			Scout.show(animal)
+		if show then
+			show(animal)
 		end
 		return
 	end
@@ -222,14 +227,30 @@ function App.start(player: Player?)
 			AnimalPlacer.stop()
 		end
 	end)
-	-- A click in build mode on an animal, or on someone else's barn or well, with
-	-- nothing to select there: what it does outside build mode.
-	BuildMode.onMissed = function(point, hit, touch)
+	-- A click in build mode does what it does outside when it is on an animal in
+	-- front of the item there, or when there is nothing to select and it is near an
+	-- animal or on someone else's barn or well. (One click on a fence opens build
+	-- mode, so without this the next click on an animal would go to what is behind.)
+	BuildMode.onClick = function(point, hit, touch)
 		local radius = if touch then TAP_RADIUS else CLICK_RADIUS
-		if animalAt(point, radius) or Placement.barnModelFrom(hit) then
+		local item, plot = Placement.placedModelFrom(hit)
+		if item and (plot == State.plotModel() or Placement.isFence(item)) then
+			local ray = Placement.screenRay(point, true)
+			local animal, show = animalAt(point, radius, ray and Placement.seenAt(ray, item), true)
+			if not animal or not show then
+				return false
+			end
 			BuildMode.exit()
-			inspectAt(point, radius, false)
+			show(animal)
+			return true
 		end
+		local _, show = animalAt(point, radius)
+		if not show and not Placement.barnModelFrom(hit) then
+			return false
+		end
+		BuildMode.exit()
+		inspectAt(point, radius, false)
+		return true
 	end
 	Inventory.setPlaceHandler(function(itemId)
 		BuildMode.enter(itemId)
