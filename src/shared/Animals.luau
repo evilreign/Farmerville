@@ -78,7 +78,7 @@ export type Species = {
 	yawOffset: number,
 	-- Built-in stats, the same for every animal of the species: levels, like the
 	-- player's own Speed and Strength, with no maximum. A player starts at 1 and
-	-- can reach 50, then 80, 110 and 140 after one, two and three rebirths
+	-- can reach 50, then 100, 150 and 200 after one, two and three rebirths
 	-- (Config/Levels.luau). World 1's meadow zones (Animals.ZONES):
 	--   Zone 1  1-8    Frog, Duck, Chicken, Rabbit, Turkey
 	--   Zone 2  10-38  Sheep, Goat, Pig, Llama, Donkey
@@ -86,8 +86,8 @@ export type Species = {
 	-- and its jungle zones:
 	--   Zone 4  70-116  TreeFrog, Toucan, Koala, Sloth, Lemur (a rebirth)
 	--   Zone 5  96-150  Flamingo, Macaque, GiantTortoise, Crocodile, Hippo (rebirths 1 and 2)
-	--   Zone 6  138-180  KomodoDragon, Anaconda, Gorilla, Jaguar, Tiger (rebirths 2 and 3)
-	-- The savannah, for players with 3 to 5 rebirths:
+	--   Zone 6  138-180  KomodoDragon, Anaconda, Gorilla, Jaguar, Tiger (2 rebirths)
+	-- The savannah, for players with 2 to 4 rebirths:
 	--   Zone 7  150-210  Iguana, Armadillo, Vulture, Warthog, Baboon
 	--   Zone 8  170-240  Meerkat, Zebra, Gazelle, Hyena, KingCobra
 	--   Zone 9  223-270  Giraffe, Cheetah, Rhino, Lion, Elephant
