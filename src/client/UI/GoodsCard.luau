@@ -11,6 +11,7 @@ local Viewport = require(script.Parent.Viewport)
 local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Good = require(Shared.Models.Good)
 
@@ -19,9 +20,11 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 function GoodsCard.create(key: string, opts: { [string]: any })
-	local good, class = Goods.parse(key)
+	local good, class, finishId = Goods.parse(key)
 	assert(good, "no such good: " .. key)
+	local finish = Finishes.get(finishId)
 	local classColors = if class then AnimalCard.CLASS_COLORS[class] else nil
+	local accent = if finish then finish.color elseif classColors then classColors[1] else Colors.leaf
 	local holder, body = C.panel({
 		Name = "Good_" .. key,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
@@ -32,7 +35,7 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	})
 	local border = body:FindFirstChildOfClass("UIStroke")
 	if border then
-		border.Color = if classColors then classColors[1] else Colors.leaf
+		border.Color = accent
 		border.Thickness = 2.5
 		border.Transparency = 0
 	end
@@ -41,9 +44,9 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 
 	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 134), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	Theme.corner(area, Theme.Radius.medium)
-	Viewport.backdrop(area, if classColors then classColors[1] else Colors.leaf)
+	Viewport.backdrop(area, accent)
 	Viewport.create(area, function()
-		return Good.build(good.id) -- the same picture at every size; the badge tells them apart
+		return Good.build(Goods.key(good.id, nil, finishId)) -- the same picture at every size; the badge tells them apart
 	end, { group = opts.group, ZIndex = 2, yaw = 24, pitch = 16 })
 	local countPill = C.pill("x0", Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
@@ -55,16 +58,7 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 		Parent = area,
 	})
 	local countText = countPill:FindFirstChild("Text") :: TextLabel
-	if class and classColors then
-		C.pill(string.upper(class), classColors[1], classColors[2], {
-			Name = "SizeClass",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 5, 1, -5),
-			ZIndex = 3,
-			textSize = 14,
-			Parent = area,
-		})
-	end
+	AnimalCard.badges(area, class, finishId)
 	C.label({
 		Name = "GoodName",
 		Text = Goods.label(key),

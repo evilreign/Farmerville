@@ -434,6 +434,9 @@ change a name, a description or which animal gives what. The growing time is `gr
   posters, half with the big good, turning under a sheriff's star. The server has already
   decided; the wheel only stops on the answer. It gets quicker when you collect from several
   animals in a row.
+- A gold or diamond animal always gives a gold or diamond good (`Goods.roll`), of its own size half
+  the time when it is big. It gets the bigger moment too, in the finish's colour, and all the posters
+  of its wheel show one.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
@@ -443,6 +446,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   plays the chase's guitar sting.
 - Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
   in the player's hand.
+- The animal index (**J**, `src/shared/AnimalIndex.luau`) counts every catch in its size's section. A
+  gold or diamond one also counts in the **Gold** or **Diamond** section, where each species has one
+  card, as the colour doesn't show, and bulls, hogs and lionesses have their own. Those two pages stay
+  hidden until `Finishes.ENABLED` is on or the player has caught one.
 - To test without waiting: Admin > **Animals ready to collect**.
 
 ## Why they are cheap

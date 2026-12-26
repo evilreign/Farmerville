@@ -1,7 +1,10 @@
 -- The wagon wheel that shows whether a big animal gave a good of its own size.
 --   PrizeWheel.spin(key, class)   yields until the wheel has stopped on `key`
---     key    what the server already gave ("cow_milk" or "cow_milk:Big")
+--     key    what the server already gave ("cow_milk", "cow_milk:Big"; "cow_milk:Gold" from a gold cow)
 --     class  the size of the animal it came from ("Big", "Huge", "Gigantic")
+--
+-- A gold or diamond animal always gives a gold or diamond good, so then all the
+-- posters show one.
 --
 -- It only shows a result, it never decides one. Half its posters carry the big
 -- good and half the plain one, which are the real odds (Goods.SIZED_CHANCE).
@@ -34,7 +37,7 @@ local PrizeWheel = {}
 local POSTERS = 8 -- every other one carries the big good
 local STEP = math.pi * 2 / POSTERS
 local WIDTH, HEIGHT = 540, 387 -- on screen
-local AWAY = -HEIGHT - 20
+local AWAY = -HEIGHT - 40
 
 -- These match assets/blender/prize_wheel.py.
 local WHEEL_BOTTOM = -0.75
@@ -117,7 +120,7 @@ local function mountPiece(): Model
 	return model
 end
 
-local function posterPiece(good: any, class: string?): Model
+local function posterPiece(good: any, class: string?, finish: string?): Model
 	local model = mesh("Poster" .. (class or "Plain"), CFrame.new(0, POSTER_BOTTOM, POSTER_OUT))
 	if not model then
 		local sheet = Build.model("Poster")
@@ -129,7 +132,7 @@ local function posterPiece(good: any, class: string?): Model
 	end
 	assert(model)
 	-- The good itself, in front of the paper. Good.build faces -Z, the posters +Z.
-	local picture = Good.build(good.id)
+	local picture = Good.build(Goods.key(good.id, nil, finish))
 	picture:PivotTo(CFrame.Angles(0, math.pi, 0))
 	local _, size = picture:GetBoundingBox()
 	local scale = (if class then 1.4 else 1.05) / math.max(size.X, size.Y, size.Z)
@@ -153,7 +156,7 @@ end
 local HANG = CFrame.new(0, 0, POSTER_OUT)
 
 local function run(key: string, class: string, spin: { seconds: number, turns: number }, hurried: () -> boolean)
-	local good, won = Goods.parse(key)
+	local good, won, finish = Goods.parse(key)
 	if not good then
 		return
 	end
@@ -180,7 +183,7 @@ local function run(key: string, class: string, spin: { seconds: number, turns: n
 	mount.Parent = view
 	local posters: { Model } = {}
 	for i = 0, POSTERS - 1 do
-		local poster = posterPiece(good, if i % 2 == 0 then class else nil)
+		local poster = posterPiece(good, if i % 2 == 0 then class else nil, finish)
 		hingeAt(poster, HANG)
 		poster.Parent = view
 		posters[i] = poster
@@ -202,6 +205,9 @@ local function run(key: string, class: string, spin: { seconds: number, turns: n
 		end
 	end
 	pose(0, 0)
+	if finish then
+		AnimalCard.finishBadge(finish, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), textSize = 20, Parent = view })
+	end
 	view.Parent = root
 	Theme.tween(view, 0.3, { Position = UDim2.fromScale(0.5, 0) }, Enum.EasingStyle.Back)
 
@@ -233,10 +239,10 @@ local function run(key: string, class: string, spin: { seconds: number, turns: n
 			play(SoundIds.StandoffSting, 0.5, 1)
 		else
 			play(SoundIds.PosterWheel, 0.45, 1, REGIONS.loss)
-			local note = C.woodPill("Maybe next time", {
+			local note = C.woodPill(if finish then "Not a big one this time" else "Maybe next time", {
 				Name = "Note",
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, HEIGHT - 4),
+				Position = UDim2.new(0.5, 0, 0, if finish then HEIGHT + 38 else HEIGHT - 4),
 				textSize = 20,
 				Parent = root,
 			})

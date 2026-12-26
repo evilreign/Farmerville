@@ -46,7 +46,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
-| **J** | Animal index: every animal in the game, by size, and which ones you have caught |
+| **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |

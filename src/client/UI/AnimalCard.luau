@@ -2,6 +2,8 @@
 --   AnimalCard.create(record, opts) -> Frame, api { set(record) }
 --     opts: group, Parent, onPlace(uid)?, onRename(record)?, onHover(record, card)?, onLeave(card)?
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
+--   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
+--   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -14,6 +16,7 @@ local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Shared.Config.Catalog)
+local Finishes = require(Shared.Config.Finishes)
 local Animals = require(Shared.Animals)
 
 local AnimalCard = {}
@@ -27,8 +30,46 @@ AnimalCard.CLASS_COLORS = {
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
+-- A gleam runs across it, so that a gold badge can't pass for a Gigantic one.
+function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Frame
+	local finish = Finishes.get(finishId) :: Finishes.Finish
+	local o: { [string]: any } = table.clone(opts or {})
+	o.Name = o.Name or "Finish"
+	o.stroke = finish.ink
+	local pill = C.pill(string.upper(finish.name), Colors.white, finish.ink, o)
+	Theme.gradientSeq(pill, {
+		{ 0, finish.color },
+		{ 0.38, Theme.tint(finish.color, 0.15) },
+		{ 0.5, Colors.white },
+		{ 0.62, Theme.tint(finish.color, 0.15) },
+		{ 1, Theme.shade(finish.color, -0.12) },
+	}, 20)
+	return pill
+end
+
+function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
+	local corner = C.frame({
+		Name = "Badges",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 5, 1, -5),
+		Size = UDim2.new(1, -10, 0, 54),
+		ZIndex = 3,
+		Parent = area,
+	})
+	Theme.list(corner, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
+	if Finishes.get(finishId) then
+		AnimalCard.finishBadge(finishId :: string, { textSize = 14, ZIndex = 3, LayoutOrder = 1, Parent = corner })
+	end
+	if classId then
+		local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
+		C.pill(string.upper(classId), colors[1], colors[2], { Name = "SizeClass", textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
+	end
+end
+
 function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: any })
 	local current = record
+	local finish = Finishes.get(record.finish)
+	local accent = if finish then finish.color else Colors.leaf
 	local holder, body = C.panel({
 		Name = "Animal_" .. record.uid,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
@@ -39,7 +80,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	local border = body:FindFirstChildOfClass("UIStroke")
 	if border then
-		border.Color = Colors.leaf
+		border.Color = accent
 		border.Thickness = 2.5
 		border.Transparency = 0
 	end
@@ -54,9 +95,9 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		Parent = body,
 	})
 	Theme.corner(area, Theme.Radius.medium)
-	Viewport.backdrop(area, Colors.leaf)
+	Viewport.backdrop(area, accent)
 	Viewport.create(area, function()
-		return Animals.build(record.variant)
+		return Animals.build(record.variant, nil, record.finish)
 	end, { group = opts.group, ZIndex = 2, yaw = 55, pitch = 12 })
 	C.pill(AnimalInfo.sizeText(record.size), Colors.white, Colors.text, {
 		AnchorPoint = Vector2.new(1, 0),
@@ -68,17 +109,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		Parent = area,
 	})
 	local class = AnimalInfo.sizeClass(record.size)
-	if class then
-		local colors = AnimalCard.CLASS_COLORS[class.id] or AnimalCard.CLASS_COLORS.Big
-		C.pill(string.upper(class.name), colors[1], colors[2], {
-			Name = "SizeClass",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 5, 1, -5),
-			ZIndex = 3,
-			textSize = 14,
-			Parent = area,
-		})
-	end
+	AnimalCard.badges(area, if class then class.id else nil, record.finish)
 	local nameLabel = C.label({
 		Name = "AnimalName",
 		Text = record.name,
@@ -92,7 +123,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(record.variant), -- the badge says how big
+		Text = AnimalInfo.label(record.variant, nil, record.finish), -- the badge says how big
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
 		TextColor3 = Colors.textDim,
@@ -153,7 +184,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 end
 
 -- Room to leave for the tooltip when choosing which side of the card it goes.
-local TOOLTIP_ROOM = Vector2.new(300, 165)
+local TOOLTIP_ROOM = Vector2.new(300, 185)
 
 -- Players choose animal names, so they can't be allowed to act as rich text.
 local function plain(text: string): string
@@ -180,9 +211,11 @@ function AnimalCard.tooltip(parent: Frame)
 	function api.show(record: AnimalInfo.AnimalRecord, card: Frame)
 		local needs = AnimalInfo.derive(record.variant, record.size)
 		local class = AnimalInfo.sizeClass(record.size)
+		local finish = Finishes.get(record.finish)
 		bubble.setText(
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
+				.. (if finish then row("Finish", string.format("%s (items worth %sx)", finish.name, tostring(finish.times))) else "")
 				.. row("Space needed", Util.sqFt(needs.space))
 				.. row("Fence needed", Catalog.fenceNeed(AnimalInfo.speciesOf(record.variant)))
 				.. (if needs.product then row("Produces", needs.product) else "")
