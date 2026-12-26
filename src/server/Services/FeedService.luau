@@ -448,6 +448,7 @@ function FeedService.troughs(player: any): { any }
 				yaw = rec.yaw,
 				sizeX = info.size.X,
 				sizeZ = info.size.Z,
+				sizeY = info.size.Y, -- the rim height
 				feed = rec.feed,
 				capacity = info.capacity,
 				penKey = penKeyOf(player, rec),

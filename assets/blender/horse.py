@@ -1254,7 +1254,7 @@ def clip_walk(rig):
 
 def clip_run(rig):
 	g = dict(duty=0.24, travel=RUN_SPEED * 0.24 * RUN_FRAMES / FPS, reach_f=0.31, reach_b=0.45,
-		heel_f=40, heel_b=36, lift_f=0.37, lift_b=0.265, flex_f=120, flex_b=85, peak_f=0.34, peak_b=0.36)
+		heel_f=40, heel_b=36, lift_f=0.37, lift_b=0.17, flex_f=120, flex_b=40, peak_f=0.34, peak_b=0.36)
 	phase = {"BL": 0.0, "BR": 0.10, "FL": 0.30, "FR": 0.40}
 
 	def fn(t):
@@ -1349,7 +1349,7 @@ def clip_flee(rig):
 	"""Flat-out chase gallop: longer reach, a long suspension, the whole body
 	stretching and gathering, neck stretched forward, ears pinned, tail streaming."""
 	g = dict(duty=0.22, travel=FLEE_SPEED * 0.22 * FLEE_FRAMES / FPS, reach_f=0.37, reach_b=0.50,
-		heel_f=48, heel_b=42, lift_f=0.36, lift_b=0.30, flex_f=128, flex_b=95, peak_f=0.30, peak_b=0.34)
+		heel_f=48, heel_b=42, lift_f=0.36, lift_b=0.19, flex_f=128, flex_b=45, peak_f=0.30, peak_b=0.34)
 	phase = {"BL": 0.0, "BR": 0.09, "FL": 0.33, "FR": 0.42}
 
 	def fn(t):

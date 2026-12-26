@@ -52,6 +52,7 @@ local BarnPen = require(Shared.BarnPen)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
+local GroundSpill = require(Shared.Models.GroundSpill)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local Water = require(Shared.Config.Water)
@@ -823,10 +824,16 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 			if math.abs(off) > 0.1 and not swing(a, stand.heading) then
 				return "wait"
 			end
-			if not walk(a, (positionOf(a)) + direction(stand.heading) * stand.nudge, "Walk", math.min(speed, 1)) then
+			-- Too short to reach over the rim (a duck, a chicken, a frog...): it stays
+			-- where it stands and eats spilled feed, or drinks from a puddle, on the
+			-- ground at the trough's foot, so its Graze aims at something.
+			local short = trough.sizeY ~= nil and GroundSpill.short(a.model, trough.sizeY)
+			local nudge = if short then 0 else stand.nudge
+			if nudge > 0 and not walk(a, (positionOf(a)) + direction(stand.heading) * nudge, "Walk", math.min(speed, 1)) then
 				return "wait"
 			end
 			a.been[trough.uid] = true
+			local spill = if short then GroundSpill.show(a.model, if need == FOOD then "food" else "water", trough.feed) else nil
 			Animals.setState(a.model, "Graze") -- head down
 			local rec, full = a.rec, a.info[need.max]
 			while rec[need.stat] < full - 1e-3 and rest(a, 0.5) do
@@ -839,8 +846,9 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 				a.model:SetAttribute(need.attribute, rec[need.stat])
 				PlayerData.markDirty(a.player)
 			end
+			GroundSpill.hide(spill)
 			if a.alive and not a.interrupted then
-				backOff(a, stand.heading, stand.nudge + a.backOut)
+				backOff(a, stand.heading, nudge + a.backOut)
 			end
 			return "done"
 		end
