@@ -370,6 +370,12 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
   are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
+  The barn holds every rarity. One that a joined pen can't hold never goes out to it and only
+  uses troughs it can get to; if it is out there already (a saved farm, a fence that was
+  changed), it walks into the barn, unless its owner put it there after the warning.
+- On the server a gate's leaves always hang shut. Each client swings them, and poses every
+  part again when it streams in or the server moves it, so a gate always looks the way its
+  attribute `Open` says.
 - A fence holds animals of its own tier and below: a Common animal needs a Common
   fence and Common feed, and so on up (`Feed.tierOfSpecies`, `Catalog.fenceFor`). A pen is as strong as the weakest way out of it (`FarmPens.strengthAt`).
   Placing an animal behind a weaker fence asks first. Placed anyway, it walks out through a
