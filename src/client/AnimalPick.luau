@@ -1,8 +1,13 @@
 --!strict
 -- Which animal a click or tap was meant for.
---   AnimalPick.at(point, radius, animals, range) -> Model?
+--   AnimalPick.at(point, radius, animals, range, onlyOnIt?) -> Model?
 --       point: viewport point. radius: pixels round an animal's middle that
 --       always count, however small or far away it is.
+--       onlyOnIt: only a click on the animal itself, not one near it.
+--
+-- A raycast only knows the shape an animal's mesh was imported in, not the pose
+-- it is in: a lowered head or a lifted leg is missed. So the bones count too, as
+-- they are drawn right now, each as thick as the animal is wide.
 --
 -- An animal right under the point wins. Otherwise it is the closest one whose
 -- target the point is in. Only what really hides an animal is in its way:
@@ -13,7 +18,7 @@ local Placement = require(script.Parent.Build.Placement)
 
 local AnimalPick = {}
 
-type Near = { animal: Model, score: number, frame: CFrame, size: Vector3 }
+type Near = { animal: Model, score: number, frame: CFrame, size: Vector3, touched: Vector3? }
 
 local EDGE = 8 -- pixels round an animal that is already bigger than `radius`
 -- A tiny animal standing in front of a big one: this near its middle (as a
@@ -48,6 +53,36 @@ local function onScreen(camera: Camera, frame: CFrame, size: Vector3): (Vector2?
 		end
 	end
 	return Vector2.new(lowX, lowY), Vector2.new(highX, highY)
+end
+
+-- How far the click is from the animal's bones as drawn: 0 on one, 1 where the
+-- body ends (with `edge` more pixels), and the point of the body it is closest to.
+-- Nil if no bone is in front of the camera.
+local function onBody(camera: Camera, point: Vector2, animal: Model, size: Vector3, edge: number): (number?, Vector3?)
+	local thickness = math.min(size.X, size.Y, size.Z) / 2
+	local focal = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2)) -- pixels per stud, one stud away
+	local best: number?, touched: Vector3? = nil, nil
+	for _, bone in animal:GetDescendants() do
+		if not bone:IsA("Bone") or bone.Name == "Root" then -- that one lies on the ground
+			continue
+		end
+		local parent = bone.Parent
+		local to = bone.TransformedWorldCFrame.Position
+		local from = if parent and parent:IsA("Bone") and parent.Name ~= "Root" then parent.TransformedWorldCFrame.Position else to
+		local a, b = camera:WorldToViewportPoint(from), camera:WorldToViewportPoint(to)
+		if a.Z <= 0 or b.Z <= 0 then
+			continue
+		end
+		local start, along = Vector2.new(a.X, a.Y), Vector2.new(b.X - a.X, b.Y - a.Y)
+		local length = along:Dot(along)
+		local t = if length > 0 then math.clamp((point - start):Dot(along) / length, 0, 1) else 0
+		local depth = a.Z + (b.Z - a.Z) * t
+		local score = (point - (start + along * t)).Magnitude / (thickness * focal / depth + edge)
+		if not best or score < best then
+			best, touched = score, from:Lerp(to, t)
+		end
+	end
+	return best, touched
 end
 
 local function lookPast(): { Instance }
@@ -92,7 +127,7 @@ local function hidden(from: Vector3, to: Vector3, past: { Instance }): boolean
 	return false
 end
 
-function AnimalPick.at(point: Vector2, radius: number, animals: { Model }, range: number): Model?
+function AnimalPick.at(point: Vector2, radius: number, animals: { Model }, range: number, onlyOnIt: boolean?): Model?
 	local camera = workspace.CurrentCamera
 	if not camera or #animals == 0 then
 		return nil
@@ -119,24 +154,37 @@ function AnimalPick.at(point: Vector2, radius: number, animals: { Model }, range
 	for _, animal in animals do
 		local frame, size = animal:GetBoundingBox()
 		local distance = (frame.Position - eye).Magnitude
-		if animal == direct or distance > range then
+		if animal == direct or distance - size.Magnitude / 2 > range then
 			continue
 		end
 		if direct and hit and distance > hit.Distance then
 			continue
 		end
-		local low, high = onScreen(camera, frame, size)
-		if low and high then
-			local score = AnimalPick.score(point, low, high, radius)
-			if score <= (if direct then BULLSEYE else 1) then
-				table.insert(near, { animal = animal, score = score, frame = frame, size = size })
+		local score, touched = math.huge, nil :: Vector3?
+		-- Not worth looking at its bones when the click is nowhere near it.
+		if ray.Direction.Unit:Cross(frame.Position - eye).Magnitude <= size.Magnitude then
+			local body, at = onBody(camera, point, animal, size, if onlyOnIt then 0 else EDGE)
+			if body and at and (at - eye).Magnitude <= range then
+				score, touched = body, at
 			end
+		end
+		if not onlyOnIt then
+			local low, high = onScreen(camera, frame, size)
+			if low and high then
+				score = math.min(score, AnimalPick.score(point, low, high, radius))
+			end
+		end
+		if score <= (if direct then BULLSEYE else 1) then
+			table.insert(near, { animal = animal, score = score, frame = frame, size = size, touched = touched })
 		end
 	end
 	table.sort(near, function(a: Near, b: Near)
 		return a.score < b.score
 	end)
 	for _, entry in near do
+		if entry.touched and not hidden(eye, entry.touched, past) then
+			return entry.animal
+		end
 		-- In view if its middle, top or either side is.
 		local half = entry.size / 2 * 0.8
 		for _, offset in { Vector3.zero, Vector3.yAxis * half.Y, camera.CFrame.RightVector * half.X, -camera.CFrame.RightVector * half.X } do
