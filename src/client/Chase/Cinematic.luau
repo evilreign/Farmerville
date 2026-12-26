@@ -2495,6 +2495,14 @@ function Cinematic.new(scene: Types.Scene): Cine
 			camera.FieldOfView = startFov
 			camera.CameraSubject = scene.humanoid
 		end)
+		-- Show the player again: the animal's close-up (eyesAnimal) hides
+		-- them, and a chase left during it (the LEAVE button in the standoff)
+		-- kept them invisible on their own screen until the next respawn.
+		for _, part in bodyParts do
+			pcall(function()
+				part.LocalTransparencyModifier = 0
+			end)
+		end
 		table.clear(bodyParts)
 	end
 
