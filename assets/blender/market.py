@@ -1027,21 +1027,19 @@ def P_ranch_gate():
     a.add(cyl(0.42, 0.42, 2 * PX, 8, 0.05), M(-PX, 0, 13.4, ry=90), "wood_dark", "cyl")
     for x in (-PX - 2.5, PX + 2.5):  # sawn beam ends
         a.add(cyl(0.6, 0.6, 0.06, 10, 0.0), M(x - (0.03 if x < 0 else -0.03), 0, 15.2, ry=90), "wood_light", "cyl")
-    # sign board and its frame
-    BW, BH, BZ = 11.0, 3.4, 9.6
+    # sign board and its frame: as big as fits between the knee braces and
+    # under the tie beam (round 15, so the owner's name reads from the path)
+    BW, BH, BZ = 13.6, 5.0, 10.0
     sg.add(box(BW, 0.4, BH, 0.04), M(0, 0, BZ), "cream")
     for z in (BZ - BH / 2 - 0.2, BZ + BH / 2 + 0.2):
         a.add(box(BW + 0.9, 0.56, 0.4, 0.06), M(0, 0, z), "wood_dark")
     for x in (-BW / 2 - 0.25, BW / 2 + 0.25):
         a.add(box(0.5, 0.56, BH + 0.8, 0.06), M(x, 0, BZ), "wood_dark")
-    # chains from the tie beam to the board
+    # short iron hangers from the tie beam to the top of the frame
     top = BZ + BH / 2 + 0.4
-    for x in (-3.8, 3.8):
-        n = 3
-        for k in range(n):
-            z = top + (13.0 - top) * (k + 0.5) / n
-            ir.add(box(0.12 if k % 2 else 0.34, 0.34 if k % 2 else 0.12, (13.0 - top) / n + 0.12, 0.04), M(x, 0, z), "iron")
-        ir.add(box(0.6, 0.6, 0.18, 0.03), M(x, 0, top + 0.05), "iron")
+    for x in (-4.8, 4.8):
+        ir.add(box(0.34, 0.12, 13.1 - top + 0.1, 0.03), M(x, 0, (top + 13.1) / 2), "iron")
+        ir.add(box(0.7, 0.62, 0.18, 0.03), M(x, 0, top + 0.05), "iron")
     # horseshoe on top of the beam (open end up, for luck)
     arc = [Vector((1.05 * math.cos(t), -0.05, 16.95 + 1.05 * math.sin(t)))
            for t in [math.radians(150 + 240 * k / 16) for k in range(17)]]
