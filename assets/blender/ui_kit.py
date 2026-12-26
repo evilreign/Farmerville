@@ -114,6 +114,10 @@ def red():
     return material("red", "D8432F", 0.35, coat=0.4)
 
 
+def red_deep():
+    return material("red_deep", "641409", 0.55)
+
+
 def leather():
     return material("leather", "A65A2A", 0.45, grain=(1.5, 1.5), dark="8E4820", bump=0.1, coat=0.15)
 
@@ -413,6 +417,7 @@ PIECES = {
     "Paper": (512, 512, paper_card),
     "ButtonGold": (512, 160, lambda: button(gold(), gold_deep())),
     "ButtonWood": (512, 160, lambda: button(wood(), wood_edge())),
+    "ButtonRed": (512, 160, lambda: button(red(), red_deep())),  # the chase's LEAVE button
     "Rebirth": (256, 256, rebirth),
     "Bolt": (256, 256, bolt),
     "Coins": (256, 256, coins),

@@ -2843,6 +2843,24 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		ZIndex = 99,
 	}, leaveBtn)
 	stroke(leaveText, INK, 1.5, 0, false)
+	-- The Blender button (assets/UI/ButtonRed.png) once it's uploaded; until
+	-- then the red board drawn above.
+	do
+		local okArt, Art = pcall(require, script.Parent.Parent.UI.Art)
+		local okCfg, UIArt = pcall(require, ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UIArt"))
+		local pic = okCfg and UIArt.Kit.ButtonRed
+		if okArt and pic and pic.id ~= "" and Art.back(leaveBtn, pic, 46 / pic.size.Y) then
+			leaveBtn.BackgroundTransparency = 1
+			leaveShine.Visible = false
+			local edge = leaveBtn:FindFirstChildOfClass("UIStroke")
+			if edge then
+				edge.Enabled = false
+			end
+			leaveFill.BackgroundTransparency = 0.45
+			leaveFill.Position = UDim2.fromOffset(4, 4)
+			leaveFill.ZIndex = 98
+		end
+	end
 
 	local function leaveRelease(what: any)
 		leaveHeld[what] = nil
