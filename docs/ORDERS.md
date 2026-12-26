@@ -41,7 +41,7 @@ Walk up to Hank and press **E**:
   A banner on the board gives the rule.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
   than Gigantic. An item that is both, such as a Big Gold one, counts for the two multiplied (2.6x),
-  just as it does when sold. The most an order can reach is three Gigantic Diamond ones: 8.25 x 8.25 x 8.25 = 561x.
+  just as it does when sold. Together they make at most 10x (`Orders.MOST_TIMES`).
   So an order still always pays at least twice what the same items sell for.
 - What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
   Gold, Huge, then the rest by price.

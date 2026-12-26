@@ -174,7 +174,7 @@ local function bonusText(keys: { string }): string?
 	for _, key in special do
 		table.insert(parts, timesText(Orders.multiplier({ key })))
 	end
-	return table.concat(parts, " x ") .. " = " .. total .. " for the whole order!"
+	return table.concat(parts, " x ") .. " = " .. (if Orders.multiplier(special) >= Orders.MOST_TIMES then total .. ", the most an order can get!" else total .. " for the whole order!")
 end
 
 -- The keys they have of these goods, the least valuable first.
