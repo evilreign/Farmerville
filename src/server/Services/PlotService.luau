@@ -479,6 +479,50 @@ local function gateSignText(state: PlotState): string
 	return "Plot " .. state.info.id
 end
 
+-- Western lettering: Roblox's "Antique" face (a wanted-poster slab serif),
+-- dark brown on the cream board with a light inline. A claimed plot reads
+-- "<NAME>'S" big on top and "FARM" under it; a free one "PLOT <id>" filling
+-- the board. TextScaled keeps the longest names (20 letters) on the board.
+local SIGN_FONT = Font.fromEnum(Enum.Font.Antique)
+local SIGN_INK = Color3.fromRGB(78, 42, 22)
+local SIGN_INLINE = Color3.fromRGB(255, 236, 196)
+local SIGN_ACCENT = Color3.fromRGB(150, 52, 32)
+
+local function signLabel(gui: SurfaceGui, name: string, text: string, y: number, h: number, color: Color3)
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromScale(0, y)
+	t.Size = UDim2.fromScale(1, h)
+	t.FontFace = SIGN_FONT
+	t.Text = text
+	t.TextScaled = true
+	t.TextWrapped = false
+	t.TextColor3 = color
+	t.TextStrokeColor3 = SIGN_INLINE
+	t.TextStrokeTransparency = 0.35
+	t.Parent = gui
+end
+
+local function writeSign(gui: SurfaceGui, state: PlotState)
+	gui:ClearAllChildren()
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 80
+	gui.MaxDistance = 260
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0.035, 0)
+	pad.PaddingRight = UDim.new(0.035, 0)
+	pad.PaddingTop = UDim.new(0.05, 0)
+	pad.PaddingBottom = UDim.new(0.05, 0)
+	pad.Parent = gui
+	if state.owner then
+		signLabel(gui, "Owner", string.upper(tostring(state.owner.Name)) .. "'S", 0, 0.6, SIGN_INK)
+		signLabel(gui, "Farm", "FARM", 0.6, 0.4, SIGN_ACCENT)
+	else
+		signLabel(gui, "Plot", "PLOT " .. state.info.id, 0.04, 0.92, SIGN_INK)
+	end
+end
+
 local gateBoards: { [number]: BasePart } = {}
 local function gateBoard(id: number): BasePart?
 	local cached = gateBoards[id]
@@ -503,15 +547,10 @@ local function updateSign(state: PlotState)
 	if not board then
 		return
 	end
-	local text = gateSignText(state)
+	board:SetAttribute("SignText", gateSignText(state))
 	for _, gui in board:GetChildren() do
 		if gui:IsA("SurfaceGui") then
-			local label = gui:FindFirstChildWhichIsA("TextLabel")
-			if label then
-				label.Text = text
-				label.TextScaled = true
-				label.TextWrapped = false -- one line: long names shrink to fit
-			end
+			writeSign(gui, state)
 		end
 	end
 end
@@ -731,6 +770,15 @@ function PlotService.init()
 	end
 	folder = Build.folder("Plots")
 	plotsFolder = folder
+	-- The sandy strip that used to run under each gate, and the rocks along
+	-- it, are gone (owner's request); a world baked before that still has
+	-- them, so clear them here.
+	for _, d in Workspace:GetDescendants() do
+		if (d.Name:match("^Connector_%d+$") and d:IsA("BasePart"))
+			or (d.Name == "EdgeRock" and d:GetAttribute("PlotId") ~= nil) then
+			d:Destroy()
+		end
+	end
 	for _, info in WorldLayout.PLOTS do
 		local model = Build.model("Plot_" .. info.id)
 		model.WorldPivot = info.cframe
