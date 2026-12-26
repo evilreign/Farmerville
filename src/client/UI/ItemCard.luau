@@ -363,6 +363,11 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 		Parent = body,
 	})
 	if item.placeable then
+		local function place()
+			if opts.onPlace then
+				opts.onPlace(item.id)
+			end
+		end
 		C.button({
 			Name = "Place",
 			text = "Place",
@@ -371,12 +376,19 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 			textSize = 16,
 			LayoutOrder = 4,
 			Parent = body,
-			onClick = function()
-				if opts.onPlace then
-					opts.onPlace(item.id)
-				end
-			end,
+			onClick = place,
 		})
+		-- the rest of the card, above the button, does the same
+		local cover = C.make("TextButton", {
+			Name = "Cover",
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 1, -48),
+			ZIndex = 10,
+			Parent = holder,
+		})
+		cover.Activated:Connect(place)
 	else
 		C.button({
 			Name = "Hold",

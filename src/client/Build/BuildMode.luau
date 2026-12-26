@@ -1,6 +1,8 @@
 -- Build mode: place, move, rotate and store items (and the barn) on your own plot.
 --   BuildMode.toggle()
 --   BuildMode.enter(itemId?)    optionally with an item selected for placing
+--   BuildMode.edit(model, plot, viewportPosition) -> boolean   opens with a placed item of
+--                               your own selected; false if this one can't be
 --   BuildMode.exit()
 --   BuildMode.active            boolean
 --   BuildMode.Changed           Signal(active)
@@ -48,6 +50,8 @@ local SNAPS = {
 	{ step = 1, label = "1 stud", short = "1" },
 	{ step = 0.25, label = "free", short = "Free" },
 }
+
+local HOME_RANGE = 260 -- studs from the middle of your plot
 
 local session: any = nil
 
@@ -672,6 +676,14 @@ local function cycleGrid()
 	s.lastCF = nil
 end
 
+-- Selects one of your own items; a fence also shows its pen's space.
+local function selectClicked(model: Model, viewportPos: Vector2)
+	selectModel(model)
+	if Placement.isFence(model) then
+		EnclosurePopup.show(model, viewportPos)
+	end
+end
+
 -- A click or tap in the world at a screen position.
 local function worldClick(position: Vector2, isViewportPoint: boolean)
 	local s = session
@@ -699,10 +711,7 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 	end
 	local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
 	if model and plot == s.plotModel and plot ~= nil then
-		selectModel(model)
-		if Placement.isFence(model) then
-			EnclosurePopup.show(model, viewportPos)
-		end
+		selectClicked(model, viewportPos)
 	elseif model and Placement.isFence(model) then
 		-- someone else's fence: just show the pen info
 		deselect()
@@ -812,7 +821,7 @@ function BuildMode.enter(itemId: string?)
 	local player = Context.player
 	local character = player and player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > 260 then
+	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > HOME_RANGE then
 		notify("Build mode works on your own plot. Press My Plot to go home.", "info")
 	end
 
@@ -940,6 +949,36 @@ function BuildMode.enter(itemId: string?)
 	if itemId then
 		pickItem(itemId)
 	end
+end
+
+-- With a bucket or a bag of feed in hand, a trough is for filling: selecting it
+-- would turn its prompt off (see usesE).
+local function isFilling(character: Model, model: Model): boolean
+	if model:GetAttribute("WaterCapacity") == nil and model:GetAttribute("FeedCapacity") == nil then
+		return false
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and (tool:GetAttribute("FV_Bucket") ~= nil or tool:GetAttribute("FV_FeedBag") ~= nil)
+end
+
+-- A click on a placed item outside build mode. The barn is left out: clicking it
+-- shows its space, and players walk around inside it.
+function BuildMode.edit(model: Model, plot: Model?, viewportPos: Vector2): boolean
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	if session or not plotCF or not plot or plot ~= State.plotModel() or model:GetAttribute("Uid") == "barn" then
+		return false
+	end
+	local character = Context.player and Context.player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp or (hrp.Position - plotCF.Position).Magnitude > HOME_RANGE or isFilling(character, model) then
+		return false
+	end
+	BuildMode.enter()
+	if not session then
+		return false
+	end
+	selectClicked(model, viewportPos)
+	return true
 end
 
 function BuildMode.exit()
