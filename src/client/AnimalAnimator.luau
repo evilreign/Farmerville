@@ -53,12 +53,14 @@ local FALLBACKS: { [string]: { string } } = {
 }
 local GAITS = Animals.GAITS
 local MAX_FALLBACK_RATE = 3
+local LOAD_WAIT = 2 -- seconds for a clip to download before another gait stands in
 
 type Entry = {
 	model: Model,
 	species: string,
 	animator: Animator?,
 	tracks: { [string]: AnimationTrack },
+	waiting: { [string]: number }, -- since when a clip has been wanted that isn't there yet
 	current: string?,
 	oneShotDone: string?, -- a one-shot state whose clip has finished
 	active: boolean,
@@ -72,6 +74,7 @@ type Entry = {
 	gap: Vector3, -- from where the server has it to where it is shown; shrinks to nothing
 	movedAt: number, -- when it was last on its way somewhere
 	speed: number, -- of its last leg
+	backwards: boolean, -- that one was backing away from a trough
 }
 
 local entries: { [Model]: Entry } = {}
@@ -203,8 +206,23 @@ local function play(e: Entry, clip: string, rate: number)
 	-- (a duck snapped upright as the noose landed). Keep the old clip going
 	-- and try again next frame; LoadAnimation has already started the download.
 	if t.Length <= 0 and old and old.IsPlaying then
+		local since = e.waiting[clip] or os.clock()
+		e.waiting[clip] = since
+		-- One that never comes would leave it sliding along in its old pose: use the
+		-- next best gait until it does.
+		if GAITS[clip] and not GAITS[e.current or ""] and os.clock() - since > LOAD_WAIT then
+			for _, alt in FALLBACKS[clip] do
+				local other = track(e, alt)
+				if other and other.Length > 0 then
+					local ratio = Animals.speed(e.species, clip) / math.max(Animals.speed(e.species, alt), 0.1)
+					play(e, alt, math.clamp(rate * ratio, -MAX_FALLBACK_RATE, MAX_FALLBACK_RATE))
+					return
+				end
+			end
+		end
 		return
 	end
+	e.waiting[clip] = nil
 	if old then
 		old:Stop(FADE)
 	end
@@ -348,6 +366,7 @@ local function add(model: Instance)
 		species = species,
 		animator = nil,
 		tracks = {},
+		waiting = {},
 		current = nil,
 		oneShotDone = nil,
 		active = false,
@@ -356,6 +375,7 @@ local function add(model: Instance)
 		gap = Vector3.zero,
 		movedAt = -math.huge,
 		speed = 0,
+		backwards = false,
 	}
 	whenTextured(entries[model])
 end
@@ -467,6 +487,10 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 		here, alpha = Animals.along(from, to, v, start)
 		if (Vector3.new(to.X - from.X, 0, to.Z - from.Z)).Magnitude > 1e-3 then
 			wantYaw = math.atan2(from.X - to.X, from.Z - to.Z)
+			e.backwards = model:GetAttribute("MoveBack") == true
+			if e.backwards then
+				wantYaw += math.pi
+			end
 		end
 		e.rest = CFrame.new(here) * CFrame.Angles(0, wantYaw, 0) -- it stops here if the server says no more
 		-- A short leg can be over before word of it gets here: it still counts.
@@ -488,7 +512,9 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 			e.yaw = wantYaw
 		end
 	end
+	local caughtUp = e.gap.Magnitude
 	e.gap *= math.exp(-CATCH_UP * dt)
+	caughtUp = (caughtUp - e.gap.Magnitude) / math.max(dt, 1e-3) -- studs/s
 	if e.gap.Magnitude < 0.01 then
 		e.gap = Vector3.zero
 	end
@@ -508,8 +534,15 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 	local stride = Animals.speed(e.species, "Walk", size)
 	local turning = math.abs(turned) / math.max(dt, 1e-3) * stride * 0.5 -- studs/s at its feet, roughly
 	local v = if now - e.movedAt < STEADY then e.speed else 0
+	-- Making up what is left of the way is walking too, or it would slide there.
+	if caughtUp > stride * 0.25 then
+		v = math.max(v, caughtUp)
+	end
 	if v == 0 and turning < stride * 0.1 then
 		return (if Animals.GAITS[state] then "Idle" else state), 1
+	end
+	if e.backwards and now - e.movedAt < STEADY then
+		return "Walk", -math.min(math.max(v, turning) / stride, Animals.MAX_CLIP_RATE)
 	end
 	return Animals.gaitAt(e.species, math.max(v, turning), size, e.current)
 end
