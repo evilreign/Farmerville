@@ -2,7 +2,12 @@
 
 Walk up to a wild horse or cow and a cinematic takes over:
 
-1. **Standoff** (about 7 s). A western standoff: a lonely whistle and wind,
+1. **Walk-off** (about 2 s). Seen from high above: you walk away from the
+   animal to the standoff distance (at least 5 studs), turn round and square
+   up, while a tumbleweed rolls along behind you. The camera cranes down into
+   the standoff. Framed for any screen; a giant animal fills the frame and you
+   look small beside it.
+2. **Standoff** (about 7 s). A western standoff: a lonely whistle and wind,
    a wide low two-shot, then close-ups of your face and the animal's as both
    slowly squint (the screen closes to a strip across the face; each shot
    frames the whole face, measured per species by
@@ -10,9 +15,9 @@ Walk up to a wild horse or cow and a cinematic takes over:
    three-quarters on so an animal's side-set eyes show), a low shot over
    your rope hand with a WANTED poster comparing your Speed and Strength with
    its own, and then the draw: the animal bolts and you launch after it.
-2. **Sprint and throw.** You close in for a couple of seconds (no keys), then
+3. **Sprint and throw.** You close in for a couple of seconds (no keys), then
    swing the lasso and throw it on the run. The noose cinches round its neck.
-3. **Tug-of-war.** It pulls against the rope and drags you along. A gauge
+4. **Tug-of-war.** It pulls against the rope and drags you along. A gauge
    along the bottom shows the knot: haul it to your end and it's caught, let
    it reach the red end (or run out the clock) and it slips free.
    - **Mash Space** to haul the rope in, hand over hand. The rope gets shorter
@@ -21,8 +26,8 @@ Walk up to a wild horse or cow and a cinematic takes over:
      (left) or **D** (right) in time to brace. Miss it and it rips out a
      length of rope and yanks you forward. Brace in time and the pocket
      watch winds back 0.75 s (up to 3 s in one tug), shown as a green "+0.75s".
-4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
-5. **Lead it home.** In World 1 the animal walks along behind you on the
+5. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
+6. **Lead it home.** In World 1 the animal walks along behind you on the
    lasso. It is only yours once you walk it back through the Zone 1 barrier
    to the hub: then it goes into your bag and the naming screen opens. You stay
    in World 1 until you take the portal home, which brings you to your farm. You can

@@ -53,6 +53,7 @@ export type World = {
 	windDirection: () -> Vector3,
 	setMotes: (amount: number) -> (),
 	tumbleweed: () -> (),
+	tumbleweedBehind: (from: Vector3, to: Vector3, seconds: number) -> (),
 	setWeedHidden: (on: boolean) -> (),
 	bolt: () -> (),
 	launch: () -> (),
@@ -450,7 +451,9 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 	-- Tumbleweed ------------------------------------------------------------------------------
 	local weedBusy = false
 	local weedHidden = false -- during the face close-ups: it mustn't roll through them
-	local function rollWeed()
+	-- Rolls from `from` to `to` (ground level, roughly) over `seconds`; by
+	-- default across the gap between the player and the animal, with the wind.
+	local function rollWeed(fromAt: Vector3?, toAt: Vector3?, seconds: number?)
 		if not alive then
 			weedBusy = false
 			return
@@ -494,20 +497,27 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 
 		local pg = playerGround()
 		local ap = scene.animalCF.Position
-		-- Nearer the animal than the player, so the player's body doesn't hide it.
-		local mid = pg:Lerp(ap, 0.68)
-		local span = math.clamp((ap - pg).Magnitude * 0.6 + 10, 14, 28)
-		local from = mid - windDir * span
-		local to = mid + windDir * span
-		local axis = Vector3.yAxis:Cross(windDir)
+		local from: Vector3, to: Vector3
+		if fromAt and toAt then
+			from, to = fromAt, toAt
+		else
+			-- Nearer the animal than the player, so the player's body doesn't hide it.
+			local mid = pg:Lerp(ap, 0.68)
+			local span = math.clamp((ap - pg).Magnitude * 0.6 + 10, 14, 28)
+			from = mid - windDir * span
+			to = mid + windDir * span
+		end
+		local rollDir = Util.flat(to - from, windDir)
+		local axis = Vector3.yAxis:Cross(rollDir)
 		local rollAngle = 0
 		local lastPos = from
 		local lastHop = 0
-		local baseY = (pg.Y + ap.Y) * 0.5
-		Util.addTask(tasks, T.seconds, true, function(a: number)
+		local baseY = if fromAt then fromAt.Y else (pg.Y + ap.Y) * 0.5
+		local hops = if seconds then math.max(2, math.floor(T.hops * seconds / T.seconds + 0.5)) else T.hops
+		Util.addTask(tasks, seconds or T.seconds, true, function(a: number)
 			local flat = from:Lerp(to, a)
 			local ground = groundAt(flat, baseY)
-			local hopPhase = a * T.hops
+			local hopPhase = a * hops
 			local hop = math.abs(math.sin(hopPhase * math.pi)) * T.hopHeight * (1 - 0.4 * a)
 			local pos = Vector3.new(flat.X, ground + r * 0.9 + hop, flat.Z)
 			rollAngle += (pos - lastPos).Magnitude / r
@@ -537,7 +547,9 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 			return
 		end
 		weedBusy = true
-		task.delay(TUNING.tumbleweed.delay, rollWeed)
+		task.delay(TUNING.tumbleweed.delay, function()
+			rollWeed()
+		end)
 	end
 
 	-- API -----------------------------------------------------------------------------------
@@ -557,6 +569,21 @@ function World.new(scene: Types.Scene, tasks: Util.Tasks): World
 		moteAmount = math.max(amount, 0)
 	end
 	self.tumbleweed = tumbleweed
+	-- The walk-off: the player's root walks from `from` to `to` in about
+	-- `seconds` (with the turn and the hold). The weed rolls the same way
+	-- behind them, from where they start to short of where they stop, slower
+	-- than they walk, off to one side so they don't hide it from above.
+	function self.tumbleweedBehind(from: Vector3, to: Vector3, seconds: number)
+		if weedBusy or not alive then
+			return
+		end
+		weedBusy = true
+		local dir = Util.flat(to - from, Vector3.zAxis)
+		local side = dir:Cross(Vector3.yAxis)
+		local down = Vector3.new(0, groundOffset(scene), 0)
+		local lane = TUNING.tumbleweed.radius * 1.5 -- Cinematic walkAerial frames this lane (weedLane)
+		rollWeed(from - down + side * lane, to - down - dir * 2.5 + side * lane, seconds + 0.4)
+	end
 	function self.setWeedHidden(on: boolean)
 		weedHidden = on
 	end
