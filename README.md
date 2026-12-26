@@ -86,6 +86,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.
 - **Orders and selling** (`docs/ORDERS.md`): Hank's Trading Post buys what the animals give. Ten orders, new every 5 minutes, pay 2 to 3 times the normal price.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).
+- **Music** (`src/client/Music.luau`): a country tune in the farm world, and in World 1 one theme in three arrangements, for the meadow, jungle and savannah zones. It is quiet during chases and training. Both tunes are our own, written out in `assets/audio/make_world_music.py`; a tune plays once it has its id in `src/shared/Chase/SoundIds.luau`.
 - **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 
 ## Where code goes

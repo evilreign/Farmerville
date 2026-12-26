@@ -37,6 +37,9 @@ All nine are open. With `open = false` in `Worlds.luau` a zone sells no tickets 
 walk in. A zone's ticket only goes on sale while every zone before it is open too, because the way in
 leads through them.
 
+The music is one theme in three arrangements, for meadow (and the hub), jungle and savannah. It fades from
+one to the next at the gates without starting over (`src/client/Music.luau`).
+
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
 ## Tickets and claiming
