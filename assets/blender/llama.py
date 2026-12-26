@@ -1452,7 +1452,7 @@ def clip_run(rig):
 	fold (front feet don't flick up to the belly, hind feet don't kick
 	forward), and only a short moment with all four feet off the ground."""
 	g = dict(duty=0.30, travel=RUN_SPEED * 0.30 * RUN_FRAMES / FPS, reach_f=0.24, reach_b=0.28,
-		heel_f=28, heel_b=26, lift_f=0.22, lift_b=0.17, flex_f=78, flex_b=55, peak_f=0.36, peak_b=0.40)
+		heel_f=28, heel_b=26, lift_f=0.22, lift_b=0.12, flex_f=78, flex_b=32, peak_f=0.36, peak_b=0.40)
 	phase = {"BL": 0.0, "BR": 0.10, "FL": 0.32, "FR": 0.42}
 
 	def fn(t):
@@ -1551,7 +1551,7 @@ def clip_flee(rig):
 	"""Flat-out gallop: long reach and suspension, neck stretched forward
 	like a lance, ears pinned flat, tail up."""
 	g = dict(duty=0.23, travel=FLEE_SPEED * 0.23 * FLEE_FRAMES / FPS, reach_f=0.36, reach_b=0.46,
-		heel_f=44, heel_b=40, lift_f=0.32, lift_b=0.28, flex_f=124, flex_b=92, peak_f=0.30, peak_b=0.34)
+		heel_f=44, heel_b=40, lift_f=0.32, lift_b=0.17, flex_f=124, flex_b=40, peak_f=0.30, peak_b=0.34)
 	phase = {"BL": 0.0, "BR": 0.09, "FL": 0.34, "FR": 0.43}
 
 	def fn(t):
