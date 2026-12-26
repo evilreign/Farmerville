@@ -53,9 +53,9 @@ local function hook(remotes: Instance)
 	task.spawn(function()
 		local claimed = (remotes:FindFirstChild("AnimalClaimed") or remotes:WaitForChild("AnimalClaimed", 60))
 		if claimed and claimed:IsA("RemoteEvent") then
-			claimed.OnClientEvent:Connect(function(record, broughtBack)
+			claimed.OnClientEvent:Connect(function(record)
 				if type(record) == "table" then
-					Net.AnimalClaimed:Fire(record, broughtBack == true)
+					Net.AnimalClaimed:Fire(record)
 				end
 			end)
 		end

@@ -351,8 +351,6 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   never cross it.
 - At 25% below full (`AnimalInfo.NEEDY_AT`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
-- Feed poured into a trough brings the animals in its pen that can eat it at once, unless they are
-  more than 95% full (`TOP_UP`).
 - One that is both hungry and thirsty picks what it needs most and sticks to it until it is
   full or gives up (`goalOf`), so it never goes back and forth between the two.
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it

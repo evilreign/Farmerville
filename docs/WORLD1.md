@@ -66,7 +66,7 @@ A zone with no player in or near it rests: its animals stand still and none come
   other way. Walking out through the gate is what claims an animal you are leading.
 - Close to the gate without an animal, you are warned that leaving wastes the ticket. With one
   on the lasso, you are told to take it back to the Meadow Gate.
-- Teleporting away (My Plot, Market or a portal) with an animal on the lasso sets it loose, so you
+- Teleporting away (My Farm, Market or a portal) with an animal on the lasso sets it loose, so you
   are asked first (`UI/LeaveWarning`). A new teleport button should go through `LeaveWarning.check`.
 
 ## Setting it up in Studio

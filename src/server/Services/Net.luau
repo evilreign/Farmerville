@@ -265,9 +265,8 @@ function Net.fireCrate(player: any, info: any)
 end
 
 -- A new animal went into the bag (the lasso claim): the client opens the naming screen.
--- `broughtBack`: they walked it back on the lasso, so they go to their farm after naming it.
-function Net.fireClaimed(player: any, record: any, broughtBack: boolean)
-	fire("AnimalClaimed", player, record, broughtBack)
+function Net.fireClaimed(player: any, record: any)
+	fire("AnimalClaimed", player, record)
 end
 
 -- Someone levelled up or was reborn: { userId, kind = "speed" | "strength" | "rebirth", level }.

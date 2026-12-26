@@ -937,7 +937,16 @@ function ChaseService.start()
 		return { ok = true, noStateChange = true }
 	end)
 
-	LeadService.start({ setLoose = ChaseService.setLoose, remove = removeWild })
+	LeadService.start({
+		setLoose = ChaseService.setLoose,
+		remove = removeWild,
+		-- As after an escape: no new chase between these two for a while.
+		wary = function(animal: Model, player: Player)
+			local list = escapedFrom[animal] or {}
+			list[player] = os.clock() + Config.ESCAPE_COOLDOWN
+			escapedFrom[animal] = list
+		end,
+	})
 
 	for _, p in Players:GetPlayers() do
 		setupPlayer(p)

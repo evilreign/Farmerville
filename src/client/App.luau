@@ -39,6 +39,7 @@ local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
 local AutoTickets = require(script.Parent.UI.AutoTickets)
+local LetGo = require(script.Parent.UI.LetGo)
 local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local WorldUI = require(script.Parent.UI.WorldUI)
@@ -64,7 +65,7 @@ local function teleportHome()
 		return
 	end
 	if not State.current.plotId then
-		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
+		Notifications.show(if State.received then "You don't have a farm yet - they are all taken right now." else "Still loading your farm...", "info")
 		return
 	end
 	LeaveWarning.check(function()
@@ -271,9 +272,9 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, H to go home to it, K for the market.", plotId), "success")
 			else
-				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
+				Notifications.show("Welcome to Farmerville! Every farm is taken right now, but feel free to explore.", "info")
 			end
 			-- A player with no animals yet: where to begin.
 			if #State.current.animals == 0 and not State.current.isAdmin then
@@ -383,6 +384,7 @@ function App.start(player: Player?)
 	FeedBag.start(localPlayer)
 	WorldUI.start(localPlayer)
 	AutoTickets.start(localPlayer)
+	LetGo.start(localPlayer)
 	TradingUI.start(localPlayer)
 	SuggestionUI.start(localPlayer)
 	Animator.start()

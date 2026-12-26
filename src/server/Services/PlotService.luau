@@ -870,6 +870,12 @@ local function moveCharacterHome(player: any)
 	return moveCharacter(player, frontSpawnCFrame(state))
 end
 
+-- The portal to the farm world brings you to your own farm too.
+TravelService.setFarmSpot(function(player: any): CFrame?
+	local state = plotOf[player]
+	return if state then frontSpawnCFrame(state) - Vector3.new(0, 3, 0) else nil
+end)
+
 local function hookCharacter(player: any)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return
@@ -903,7 +909,7 @@ function PlotService.claim(player: any): number?
 		end
 	end
 	if not state then
-		Net.notify(player, "All plots are taken — you can still explore!", "info")
+		Net.notify(player, "All farms are taken, but you can still explore!", "info")
 		return nil
 	end
 	state.owner = player
@@ -972,7 +978,7 @@ end
 local function ownPlot(player: any): (PlotState?, string?)
 	local state = plotOf[player]
 	if not state then
-		return nil, "You don't have a plot right now."
+		return nil, "You don't have a farm right now."
 	end
 	return state, nil
 end
@@ -1215,7 +1221,7 @@ Net.register("Move", function(player, payload)
 	end
 	local rec = state.records[uid]
 	if not rec then
-		return Net.fail("That item isn't on your plot.")
+		return Net.fail("That item isn't on your farm.")
 	end
 	local x, y, z, yaw = toLocal(state, cf)
 	local moved = { uid = rec.uid, id = rec.id, x = x, y = y, z = z, yaw = yaw, len = rec.len }
@@ -1242,7 +1248,7 @@ Net.register("Store", function(player, payload)
 	end
 	local rec = state.records[uid]
 	if not rec then
-		return Net.fail("That item isn't on your plot.")
+		return Net.fail("That item isn't on your farm.")
 	end
 	local data = state.data
 	removeRecordFromData(data, uid)

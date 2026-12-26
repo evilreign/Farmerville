@@ -27,8 +27,9 @@ type Drawn = {
 	folder: Folder,
 	line: RopeMesh.Rope,
 	loop: RopeMesh.Loop,
-	neck: () -> (Vector3, Vector3),
+	neck: () -> (Vector3, Vector3, Vector3?),
 	radius: number,
+	wide: number, -- the neck's width over its height where the loop sits
 	slack: number, -- the rope's length at rest
 }
 
@@ -46,7 +47,7 @@ local function add(inst: Instance)
 	-- The lasso its leader owns.
 	local id = animal:GetAttribute("LedBy")
 	local tier = RopeMesh.tierOf(if type(id) == "number" then Players:GetPlayerByUserId(id) else nil)
-	local neck, radius = Lasso.neckOf(animal)
+	local neck, radius, wide = Lasso.neckOf(animal)
 	local size = animal:GetExtentsSize()
 	-- From the hand of a leader just ahead of the nose to the neck, however high
 	-- it is: a tall animal needs more rope to hang slack.
@@ -60,8 +61,12 @@ local function add(inst: Instance)
 		loop = RopeMesh.loop(folder, tier),
 		neck = neck,
 		radius = radius,
+		wide = wide,
 		slack = math.max(math.max(size.X, size.Z) / 2 + 4, reach + 1),
 	}
+	if wide < 0.9 then
+		drawn[animal].loop:setRingOnly(true) -- an oval: the mesh only scales round
+	end
 end
 
 local function remove(inst: Instance)
@@ -82,7 +87,7 @@ local function step()
 		local leader = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
 		local char = leader and leader.Character
 		local hp = char and Lasso.handOf(char)()
-		local neckPos, axis = d.neck()
+		local neckPos, axis, neckUp = d.neck()
 		if not hp or (neckPos - camPos).Magnitude > MAX_DRAW_DISTANCE or not animal.Parent then
 			d.line:setVisible(false)
 			d.loop:setVisible(false)
@@ -90,7 +95,7 @@ local function step()
 		end
 		d.line:setVisible(true)
 		d.loop:setVisible(true)
-		local tip = d.loop:place(neckPos, axis, hp, d.radius)
+		local tip = d.loop:place(neckPos, axis, hp, d.radius, d.radius * d.wide, neckUp)
 		local dist = (tip - hp).Magnitude
 		-- Slack rope hangs; a taut one is nearly straight.
 		local sag = math.clamp((d.slack - dist) * 0.45, 0.08, 2.2)

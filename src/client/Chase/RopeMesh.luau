@@ -180,6 +180,25 @@ function RopeMesh.circle(centre: Vector3, normal: Vector3, r: number, n: number?
 	return out
 end
 
+-- An oval: semi-axis `ra` along `major` (made perpendicular to `normal`),
+-- `rb` across it. A noose pulled snug round a neck that is taller than wide.
+function RopeMesh.ellipse(centre: Vector3, normal: Vector3, major: Vector3, ra: number, rb: number, n: number?): { Vector3 }
+	local count = n or 14
+	local nn = if normal.Magnitude > 1e-3 then normal.Unit else Vector3.yAxis
+	local u = major - nn * major:Dot(nn)
+	if u.Magnitude < 1e-3 then
+		return RopeMesh.circle(centre, nn, ra, count)
+	end
+	u = u.Unit
+	local v = nn:Cross(u)
+	local out = {}
+	for i = 0, count do
+		local th = i / count * math.pi * 2
+		out[i + 1] = centre + u * (math.cos(th) * ra) + v * (math.sin(th) * rb)
+	end
+	return out
+end
+
 export type Rope = {
 	setPath: (self: Rope, points: { Vector3 }) -> (),
 	setVisible: (self: Rope, on: boolean) -> (),
@@ -291,7 +310,7 @@ function RopeMesh.rope(parent: Instance, tier: number?): Rope
 end
 
 export type Loop = {
-	place: (self: Loop, centre: Vector3, normal: Vector3, toward: Vector3, radius: number) -> Vector3,
+	place: (self: Loop, centre: Vector3, normal: Vector3, toward: Vector3, radius: number, minor: number?, major: Vector3?) -> Vector3,
 	setVisible: (self: Loop, on: boolean) -> (),
 	setThickness: (self: Loop, d: number) -> (),
 	setRingOnly: (self: Loop, on: boolean) -> (),
@@ -308,6 +327,24 @@ function RopeMesh.loop(parent: Instance, tier: number?): Loop
 		prep(mesh, parent)
 	else
 		ring = RopeMesh.rope(parent, tier)
+	end
+
+	-- The ring drawn from rope pieces, round or oval; returns where the line
+	-- leaves it (the point of the ring towards `fwd`).
+	local function ringPath(r: Rope, centre: Vector3, n: Vector3, fwd: Vector3, radius: number, minor: number?, major: Vector3?): Vector3
+		local count = math.clamp(math.floor(radius * 8), 16, 64)
+		if minor and major and minor < radius * 0.98 then
+			local u = major - n * major:Dot(n)
+			if u.Magnitude > 1e-3 then
+				u = u.Unit
+				local v = n:Cross(u)
+				r:setPath(RopeMesh.ellipse(centre, n, u, radius, minor, count))
+				local th = math.atan2(fwd:Dot(v) / minor, fwd:Dot(u) / radius)
+				return centre + u * (math.cos(th) * radius) + v * (math.sin(th) * minor)
+			end
+		end
+		r:setPath(RopeMesh.circle(centre, n, radius, count))
+		return centre + fwd * radius
 	end
 
 	local self = {} :: Loop
@@ -330,7 +367,9 @@ function RopeMesh.loop(parent: Instance, tier: number?): Loop
 
 	-- The ring lies in the plane facing `normal`; its honda and tail point at
 	-- `toward` (where the line goes). Returns the tail tip.
-	function self:place(centre: Vector3, normal: Vector3, toward: Vector3, radius: number): Vector3
+	-- With `minor` and `major` the ring is an oval (rope ring only; the mesh
+	-- stays round): `radius` along `major`, `minor` across.
+	function self:place(centre: Vector3, normal: Vector3, toward: Vector3, radius: number, minor: number?, major: Vector3?): Vector3
 		local n = if normal.Magnitude > 1e-3 then normal.Unit else Vector3.yAxis
 		local fwd = toward - centre
 		fwd -= n * fwd:Dot(n)
@@ -352,8 +391,7 @@ function RopeMesh.loop(parent: Instance, tier: number?): Loop
 			end
 			local r = ring :: Rope
 			r:setVisible(visible)
-			r:setPath(RopeMesh.circle(centre, n, radius, math.clamp(math.floor(radius * 8), 16, 64)))
-			return centre + fwd * radius
+			return ringPath(r, centre, n, fwd, radius, minor, major)
 		elseif m then
 			m.Transparency = if visible then 0 else 1
 			if ring then
@@ -365,8 +403,7 @@ function RopeMesh.loop(parent: Instance, tier: number?): Loop
 			return (frame :: CFrame) * (LOOP_TAIL * radius)
 		end
 		local r = ring :: Rope
-		r:setPath(RopeMesh.circle(centre, n, radius, math.clamp(math.floor(radius * 8), 16, 64)))
-		return centre + fwd * radius
+		return ringPath(r, centre, n, fwd, radius, minor, major)
 	end
 
 	function self:setVisible(on: boolean)

@@ -8,7 +8,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
-| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord, broughtBack: boolean)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen, and after it calls `TeleportHome` if the player walked the animal back (`broughtBack`) |
+| `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
@@ -153,7 +153,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `UsePortal` | `{ worldId }` 0 is the farm world. Only within 40 studs of a portal | – |
+| `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |
 | `AllowAutoTicket` | `{ worldId, zoneId }` auto-buy may buy this ticket on this trip, though the zone is too hard | – |
@@ -183,6 +183,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `ChaseBegin` | `{ animal: Model }` a model tagged `FV_WildAnimal` within reach | `token, points: { Vector3 }, speed, chase (Difficulty.Chase), variant, playerSpeed, playerStrength` |
 | `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?, led: boolean` (`animal` when a new one went into the bag at once; `led` when it is on the lasso, to be claimed at the barrier) |
 | `ChaseCancel` | `{ token }` | – |
+| `LetGoAnimal` | `{}` lets go of the animal on the player's lasso; the trip goes on. Refused before the rope is on | – |
 | `ChaseDevSpawn` | `{ variant?, size?, finish? }` Studio only: a wild animal in front of you | – |
 | `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter. Its default name always works | `name` |
 | `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |

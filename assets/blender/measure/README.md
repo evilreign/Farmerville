@@ -18,3 +18,5 @@ Add a seed for a new species in measure.py.
 
 These were written as one-off tools; expect to adjust windows and seeds for
 new body shapes and check the printed sanity numbers.
+
+Base of the neck (where the lasso rests): `python3 base.py`, see its docstring.

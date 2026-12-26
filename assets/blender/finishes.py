@@ -16,7 +16,7 @@ The eyes keep their painted colour in both, or the animal looks blind. Colours o
 species share one mesh and one UV layout, so a body needs one skin per finish.
 Needs bpy, numpy, scipy and Pillow. Bakes go to build/finishes (not in git).
 """
-import json, os, re, sys, zlib
+import io, json, os, re, struct, sys, zlib
 
 import bpy
 import bmesh  # only there once bpy is
@@ -36,6 +36,7 @@ OUT = os.path.join(ROOT, "build", "finishes")
 
 GOLD = [(0.0, (104, 46, 6)), (0.35, (200, 100, 14)), (0.7, (255, 164, 34)), (1.0, (255, 204, 92))]
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
+FACE_FACETS = 350
 FACETS = 900  # of a cut body, without the ones round its eyes
 
 
@@ -206,11 +207,14 @@ def cut(obj, eyes, radius):
     co = np.array([v.co[:] for v in me.vertices]) @ m[:3, :3].T + m[:3, 3]
     near = np.min([np.linalg.norm(co - e, axis=1) for e in eyes], 0) / radius
     group = new.vertex_groups.new(name="_cut")
+    face = {g.index for g in new.vertex_groups if g.name in ("Head", "Jaw") or g.name.startswith("Lid")}
     for i, d in enumerate(near):
-        group.add([i], float(np.clip((d - 1.5) / 1.5, 0, 1)), "REPLACE")
+        # The face keeps more facets than the body, so its nose and mouth still show.
+        on_face = sum(g.weight for g in me.vertices[i].groups if g.group in face)
+        group.add([i], float(np.clip((d - 1.5) / 1.5, 0, 1)) * (1 - 0.8 * min(on_face, 1)), "REPLACE")
     guarded = sum(1 for p in me.polygons if min(near[v] for v in p.vertices) < 1.5)
     total = len(me.polygons)
-    decimate(new, (FACETS + guarded) / total, "_cut")
+    decimate(new, (FACETS + FACE_FACETS + guarded) / total, "_cut")
     new.vertex_groups.remove(new.vertex_groups["_cut"])
     unwrap(new)
     print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes", flush=True)
@@ -381,6 +385,104 @@ def bake_animal(variant):
 
 # ---------------------------------------------------------------- the items
 
+def jpeg(path, size=None):
+    im = Image.open(path).convert("RGB")
+    if size and im.width > size:
+        im = im.resize((size, size), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, "JPEG", quality=92, subsampling=0)
+    return b.getvalue()
+
+
+def export_stone(variant, body):
+    """Writes assets/Animals/<body>_Diamond.glb: the ordinary file with the cut body and its
+    skin in place of its own. Bones stay byte for byte the same, so every clip fits."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, variant + "_Diamond.blend"))
+    obj = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Stone"))
+    me = obj.data
+    raw = open(os.path.join(ANIMALS, variant + ".glb"), "rb").read()
+    size = struct.unpack("<I", raw[12:16])[0]
+    g = json.loads(raw[20:20 + size]); old = raw[28 + size:]
+    skin = g["skins"][0]
+    joint = {g["nodes"][n]["name"]: i for i, n in enumerate(skin["joints"])}
+    names = [v.name for v in obj.vertex_groups]
+    pos, nrm, uvs, jts, wts = [], [], [], [], []
+    layer = me.uv_layers.active.data
+    for q in me.polygons:
+        for li in q.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index]
+            x, y, z = v.co; a, b, c = q.normal
+            pos.append((x, z, -y)); nrm.append((a, c, -b))
+            u, w = layer[li].uv; uvs.append((u, 1 - w))
+            near = sorted(((e.weight, joint[names[e.group]]) for e in v.groups if names[e.group] in joint), reverse=True)[:4]
+            near += [(0, 0)] * (4 - len(near)); total = sum(e[0] for e in near)
+            wts.append([e[0] / total for e in near]); jts.append([e[1] for e in near])
+    blob, views, accs = bytearray(), [], []
+    def view(data, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), **({"target": target} if target else {})})
+        blob.extend(data)
+        return len(views) - 1
+    def accessor(a, kind, code, target, bounds=False):
+        accs.append({"bufferView": view(a.tobytes(), target), "componentType": code, "count": len(a), "type": kind,
+                     **({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if bounds else {})})
+        return len(accs) - 1
+    f32 = lambda a: np.array(a, np.float32)
+    prim = {"attributes": {
+        "POSITION": accessor(f32(pos), "VEC3", 5126, 34962, True), "NORMAL": accessor(unit(f32(nrm)), "VEC3", 5126, 34962),
+        "TEXCOORD_0": accessor(f32(uvs), "VEC2", 5126, 34962), "JOINTS_0": accessor(np.array(jts, np.uint8), "VEC4", 5121, 34962),
+        "WEIGHTS_0": accessor(f32(wts), "VEC4", 5126, 34962)},
+        "indices": accessor(np.arange(len(pos), dtype=np.uint16), "SCALAR", 5123, 34963), "material": 0}
+    binds = g["accessors"][skin["inverseBindMatrices"]]; bv = g["bufferViews"][binds["bufferView"]]
+    accs.append({**binds, "bufferView": view(old[bv.get("byteOffset", 0):][:bv["byteLength"]]), "byteOffset": 0})
+    skin["inverseBindMatrices"] = len(accs) - 1
+    name = body + "_Diamond"
+    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Diamond_{k}.png")))} for n, k in (("", "color"), ("_mr", "mr"))]
+    g["textures"] = [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]
+    g["materials"] = [{"name": name, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}}]
+    g["meshes"][0]["primitives"] = [prim]
+    for n in g["nodes"]:
+        if n["name"] == variant:
+            n["name"] = name
+    for n in g["scenes"]:
+        if n.get("name") == variant:
+            n["name"] = name
+    g.pop("animations", None); g.pop("extensionsUsed", None)
+    g["accessors"], g["bufferViews"], g["buffers"] = accs, views, [{"byteLength": len(blob)}]
+    text = json.dumps(g, separators=(",", ":")).encode(); text += b" " * (-len(text) % 4)
+    while len(blob) % 4:
+        blob.append(0)
+    path = os.path.join(ANIMALS, name + ".glb")
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+    print(f"exported {name}.glb, {len(me.polygons)} facets, {os.path.getsize(path) // 1024} KB", flush=True)
+
+
+def export_good_stones(chosen):
+    """Writes assets/Goods/FarmPack_GoodsDiamond.glb. `chosen` is {pack: [item, ...]}."""
+    clear()
+    objs = []
+    for pack, names in chosen.items():
+        with bpy.data.libraries.load(os.path.join(OUT, pack + "_Diamond.blend")) as (src, dst):
+            dst.objects = [n + "_Diamond" for n in names]
+        for name, o in zip(names, dst.objects):
+            bpy.context.collection.objects.link(o)
+            m = material(name, "Diamond", os.path.join(OUT, "jpg"))
+            m.name = name + "_Diamond"
+            o.data.materials.clear(); o.data.materials.append(m)
+            o.parent = None; o.matrix_world = Matrix.Translation((len(objs) * 6, 0, 0))
+            o.name = o.data.name = name + "_Diamond__Body"
+            objs.append(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    path = os.path.join(ROOT, "assets", "Goods", "FarmPack_GoodsDiamond.glb")
+    bpy.context.scene.name = "FarmPack_GoodsDiamond"
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_normals=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
+    print("exported", path, os.path.getsize(path) // 1024, "KB", flush=True)
+
+
 def weld(obj):
     """Joins the vertices the .glb had to split, so loose parts are whole again."""
     bm = bmesh.new(); bm.from_mesh(obj.data)
@@ -502,14 +604,19 @@ def bake_goods(pack):
 
 # ---------------------------------------------------------------- pictures
 
-def material(name, finish):
+def material(name, finish, jpegs=None):
     m = bpy.data.materials.new(f"{name}_{finish}")
     m.use_nodes = True
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     def tex(kind, data):
         node = nt.nodes.new("ShaderNodeTexImage")
-        node.image = bpy.data.images.load(os.path.join(OUT, f"{name}_{finish}_{kind}.png"))
+        path = os.path.join(OUT, f"{name}_{finish}_{kind}.png")
+        if jpegs:  # for export: smaller files, and named as Studio shows them
+            os.makedirs(jpegs, exist_ok=True)
+            data_, path = jpeg(path), os.path.join(jpegs, f"{name}_{finish}_{kind}.jpg")
+            open(path, "wb").write(data_)
+        node.image = bpy.data.images.load(path)
         if data:
             node.image.colorspace_settings.name = "Non-Color"
         return node.outputs[0]
@@ -518,9 +625,10 @@ def material(name, finish):
     nt.links.new(tex("mr", True), split.inputs[0])
     nt.links.new(split.outputs[1], bsdf.inputs["Roughness"])
     nt.links.new(split.outputs[2], bsdf.inputs["Metallic"])
-    bump = nt.nodes.new("ShaderNodeNormalMap")
-    nt.links.new(tex("normal", True), bump.inputs["Color"])
-    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    if finish != "Diamond":  # its facets are real, so it has no normal map
+        bump = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tex("normal", True), bump.inputs["Color"])
+        nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
     return m
 
 
@@ -715,6 +823,11 @@ if __name__ == "__main__":
     if what == "bake":
         for name in args:
             bake_animal(name)
+    elif what == "stone":  # variant=body
+        for a in args:
+            export_stone(*a.split("="))
+    elif what == "goodstones":  # pack:item,item
+        export_good_stones({a.split(":")[0]: a.split(":")[1].split(",") for a in args})
     elif what == "goods":
         for pack in args:
             bake_goods(pack)

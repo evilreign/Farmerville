@@ -22,6 +22,7 @@ local UIArt = {
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
+		Farm = { id = "80527241255305", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)

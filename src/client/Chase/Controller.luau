@@ -51,7 +51,6 @@ local Squint = require(script.Parent.Squint)
 local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
-local Notifications = require(script.Parent.Parent.UI.Notifications)
 local State = require(script.Parent.Parent.State)
 
 local Controller = {}
@@ -74,17 +73,6 @@ local LUNGE_TIME = 0.55 -- seconds a lunge's bolt lasts (it then settles back)
 local inCinematic = false -- a chase cinematic is on screen
 local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
-local homeAfterNaming = false -- one of them was walked back on the lasso
-
--- Back from the wild with an animal: on to the farm, where it will live.
-local function goHome()
-	if not State.current.plotId or player:GetAttribute("InMinigame") then
-		return
-	end
-	if Net.call("TeleportHome", {}).ok then
-		Notifications.show("Welcome home! Your new animal is in your inventory.", "success")
-	end
-end
 
 -- Opens the naming screen for each claimed animal in turn, never over a
 -- chase cinematic or another naming screen.
@@ -104,10 +92,6 @@ local function openNextName()
 			end
 		end
 		namingQueued = false
-		if homeAfterNaming then
-			homeAfterNaming = false
-			goHome()
-		end
 	end)
 end
 local localCooldown: { [Model]: number } = {}
@@ -220,6 +204,11 @@ local function run(animal: Model, info: { [string]: any })
 		if away.Magnitude < want - 1 then
 			local dir = if away.Magnitude > 0.1 then away.Unit else flat(-root.CFrame.LookVector)
 			local target = Vector3.new(ap.X, root.Position.Y, ap.Z) + dir * want
+			-- At a walk, whatever their Speed (a fast player's run speed covered
+			-- the gap in a blink and read as no walk at all). Animate plays the
+			-- walk clip at this speed, and it replicates to everyone watching.
+			local oldWalk = humanoid.WalkSpeed
+			humanoid.WalkSpeed = math.min(oldWalk, Config.STANDOFF_WALK_SPEED)
 			humanoid.AutoRotate = true
 			humanoid:MoveTo(target)
 			local t0 = os.clock()
@@ -234,15 +223,19 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			humanoid:MoveTo(root.Position)
 			humanoid.AutoRotate = false
+			if humanoid.WalkSpeed == math.min(oldWalk, Config.STANDOFF_WALK_SPEED) then
+				humanoid.WalkSpeed = oldWalk -- unless the server set a new one meanwhile
+			end
+			task.wait(0.15) -- the last step settles before the turn
 		end
-		-- Turn round to face it (a quarter of a second).
+		-- Turn round to face it.
 		local toA = -apart()
 		if toA.Magnitude > 0.1 and root.Parent then
 			local from = root.CFrame
 			local goal = CFrame.lookAt(from.Position, from.Position + toA.Unit)
 			local t0 = os.clock()
-			while os.clock() - t0 < 0.25 and root.Parent do
-				local k = (os.clock() - t0) / 0.25
+			while os.clock() - t0 < Config.STANDOFF_TURN and root.Parent do
+				local k = (os.clock() - t0) / Config.STANDOFF_TURN
 				root.CFrame = from:Lerp(CFrame.new(root.Position) * (goal - goal.Position), k * k * (3 - 2 * k))
 				task.wait()
 			end
@@ -648,6 +641,16 @@ local function run(animal: Model, info: { [string]: any })
 			end
 		end)
 		pcall(AnimalAnimator.setOverride, animal, nil)
+		-- Every way out comes through here: make sure the player is shown,
+		-- whatever the cinematic did to their parts (and to a hat or tool
+		-- picked up mid-chase, which it never knew about).
+		pcall(function()
+			for _, d in character:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end)
 		pcall(function()
 			if squint then
 				squint()
@@ -1350,6 +1353,11 @@ local function scan()
 	end
 end
 
+-- Walking near this animal doesn't start a chase for a while: you just let it go.
+function Controller.leaveBe(animal: Model, seconds: number)
+	localCooldown[animal] = os.clock() + seconds
+end
+
 function Controller.isBusy(): boolean
 	return busy
 end
@@ -1361,11 +1369,8 @@ function Controller.start()
 	started = true
 	LeadRopes.start()
 	local claimed = Net.AnimalClaimed :: any
-	claimed:Connect(function(record, broughtBack)
+	claimed:Connect(function(record)
 		table.insert(pendingNames, record)
-		if broughtBack then
-			homeAfterNaming = true
-		end
 		openNextName()
 	end)
 	task.spawn(function()
