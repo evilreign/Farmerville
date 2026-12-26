@@ -7,15 +7,16 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 7.5% more up to 60, 4.5% up to 120 and 2.3% after that |
-| Level limit | 30, plus 30 for each rebirth |
+| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 5.5% more up to 50, 7.5% up to 60, 4.5% up to 120 and 2.3% after that |
+| Level limit | 50, plus 30 for each rebirth: 80, 110, 140 and so on |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
 | Rebirth keeps | everything else: farm, barn, items, animals, tickets, gear, minigame upgrades |
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
-XP stops at the limit; none is stored for later.
+XP stops at the limit; none is stored for later. The first limit was 30 once. Players who rebirthed then keep
+their rebirths and levels, and their limit is 20 higher than it was.
 
 ## How the numbers fit together
 
@@ -30,8 +31,8 @@ progress and the minigame tiers the smaller one:
 | 1 | free | 50 | |
 | 2 | 100 | 100 | 5 |
 | 3 | 3,000 | 200 | 20 to 25 |
-| 4 | 25,000 | 325 | 30 to 40, after the first rebirth |
-| 5 | 150,000 | 475 | 50 to 60 |
+| 4 | 25,000 | 325 | 30 to 40 |
+| 5 | 150,000 | 475 | 50 to 60, after the first rebirth |
 | 6 | 350,000 | 650 | 60 to 90 |
 | 7 | 1,000,000 | 850 | 90 to 120 |
 | 8 | 3,000,000 | 1,100 | 150 to 180 |
@@ -43,17 +44,17 @@ has by the end of that stretch:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Minigame tier, boots or lasso tier | 4, 4 | 6, 5 | 7, 5 | 8, 6 | 9, 6 | 9, 6 | 9, 6 | 9, 6 |
-| Rounds | 16 | 16 | 27 | 25 | 25 | 29 | 33 | 37 |
+| Minigame tier, boots or lasso tier | 5, 5 | 6, 5 | 7, 6 | 8, 6 | 9, 6 | 9, 6 | 9, 6 | 9, 6 |
+| Rounds | 16 | 28 | 29 | 30 | 28 | 32 | 36 | 40 |
 
-Rebirths should get a little slower as they go. Simulated hours since the one before. The fast player
+The first rebirth is meant to be a goal of its own. The ones after it keep a steady pace. Simulated hours since the one before. The fast player
 trains without breaks. The simulation was set to a test player in Studio on older numbers, and
 these haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Fast player | 1.2 | 1.1 | 1.7 | 1.5 | 1.8 | 1.8 | 1.9 | 1.7 |
-| Normal player | 1.4 | 2.0 | 2.0 | 1.9 | 2.1 | 2.4 | 2.9 | 2.6 |
+| Fast player | 2.3 | 1.7 | 1.7 | 1.8 | 1.6 | 1.9 | 1.6 | 1.7 |
+| Normal player | 2.9 | 3.0 | 1.8 | 2.1 | 2.3 | 2.8 | 2.7 | 2.8 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour
@@ -66,18 +67,16 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
-| 0 | 30 | Most of Zone 2. The Llama takes a good player; the Donkey and Emu are close to impossible, and the Cow can't be won |
-| 1 | 60 | The Donkey, the Emu, the Cow and the Horse. The Ostrich is hard |
-| 2 | 90 | All of Zone 3, and the Tree Frog and Toucan of Zone 4 |
-| 3 | 120 | All of Zone 4, and the Flamingo and Macaque of Zone 5 |
-| 4 | 150 | All of Zone 5, and the Komodo Dragon of Zone 6 |
-| 5 | 180 | All of Zone 6, and the Iguana of Zone 7 |
-| 6 | 210 | All of Zone 7, and the Meerkat of Zone 8 |
-| 7 | 240 | All of Zone 8, and the Giraffe of Zone 9 |
-| 8 | 270 | All of Zone 9 |
+| 0 | 50 | All of Zone 2, and the Emu, the Cow and the Horse. The Ostrich is hard, the Buffalo close to impossible |
+| 1 | 80 | All of Zone 3 and Zone 4, where the Sloth and Lemur are hard, and the Flamingo of Zone 5 |
+| 2 | 110 | All of Zone 5, and the Komodo Dragon of Zone 6 |
+| 3 | 140 | All of Zone 6, and most of Zone 7 |
+| 4 | 170 | All of Zone 7 and Zone 8, where the Hyena and King Cobra are hard |
+| 5 | 200 | All of Zone 9, where the Lion is hard |
+| 6 and up | 230 and up | Everything in World 1, easily |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
-of the new limit (`Levels.clean`), so 10 of 10 becomes 30 of 30. If a level comes to need less XP
+of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP
 than a player has saved in it, the rest goes on to the next level. No level is ever taken away.
 
 ## For other code

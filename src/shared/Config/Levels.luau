@@ -5,11 +5,10 @@
 -- player sees and what the chase compares with the animal's level in the same
 -- stat (Animals.SPECIES, Shared/Chase/Difficulty.luau).
 --
--- The limit goes with the animals. At the first one, 30, a player can catch most
--- of Zone 2, but not its Donkey, and nothing in Zone 3. After that each rebirth is
--- worth about a zone: the first matches most of Zone 3, the second the rest of it and
--- the easiest of Zone 4, the third all of Zone 4 and the easiest of Zone 5, and so on.
--- So there is always a new zone to start on before the next rebirth.
+-- The limit goes with the animals. At the first one, 50, a player can catch all of
+-- Zone 2 and most of Zone 3, but not its Buffalo, and nothing in Zone 4. After
+-- that each rebirth is worth about a zone, so there is always a new one to start on
+-- before the next rebirth (the table is in docs/LEVELS.md).
 
 local Levels = {}
 
@@ -22,16 +21,17 @@ Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string 
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before, up to the level in `to`. It is
--- steep up to the first limit, where new minigame tiers and Dusty's gear come quickly.
--- They come slower after each rebirth, so it eases off.
+-- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
+-- they come slower and no rebirth helps yet, so it eases off, and again later on.
 Levels.GROWTH = {
 	{ to = 30, times = 1.13 },
+	{ to = 50, times = 1.055 },
 	{ to = 60, times = 1.075 },
 	{ to = 120, times = 1.045 },
 	{ to = math.huge, times = 1.023 },
 }
 
-Levels.BASE_LIMIT = 30 -- highest level before any rebirth
+Levels.BASE_LIMIT = 50 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
 
 Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
@@ -50,9 +50,11 @@ end
 -- Older saves had fewer, bigger levels, each costing 1.2 times the one before:
 --   scale 2: up to 10, plus 7 for each rebirth
 --   none:    up to 8, plus 6 for each rebirth
--- clean() moves them to the same share of the limit.
+-- clean() moves them to the same share of the limit there was when the levels changed
+-- to these, 30 and 30 more for each rebirth. That was before the first limit became 50.
 local SCALE = 3
 local OLD_FIRST_COST, OLD_GROWTH = 30, 1.2
+local CONVERTED_LIMIT = 30
 
 function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
@@ -127,12 +129,12 @@ function Levels.cleanRebirths(raw: any): number
 	return whole(raw, 0) or 0
 end
 
--- An older save's entry, as far along the new limit as it was along its own.
+-- An older save's entry, as far along the limit it is moved to as it was along its own.
 local function convert(level: number, xp: number, scale: any, rebirths: number): Entry
 	local oldLimit = if scale == 2 then 10 + 7 * rebirths else 8 + 6 * rebirths
 	local part = math.min(xp / (OLD_FIRST_COST * OLD_GROWTH ^ (level - 1)), 1)
 	local share = math.min((level - 1 + part) / (oldLimit - 1), 1)
-	local exact = 1 + share * (Levels.limit(rebirths) - 1) + 1e-6
+	local exact = 1 + share * (CONVERTED_LIMIT * (1 + rebirths) - 1) + 1e-6
 	local now = math.floor(exact)
 	return { level = now, xp = (exact - now) * Levels.needed(now) }
 end

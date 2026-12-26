@@ -55,10 +55,9 @@ buttons.
   brace (0.75 s, down to 0.28 s), how much rope a missed brace costs, and the
   time limit (9 s, from 5 s to 13 s).
 
-With a player at the level limit of 30 (before a rebirth): zone 1 and most of
-zone 2 are easy to fair, the Donkey (28/38) takes about 9 hauls a second, the
-Emu is brutal (tiny brace windows), the Cow can't be out-hauled, and the
-Horse (62/50), Ostrich and Buffalo are refused.
+With a player at the first level limit, 50: zones 1 and 2 and the Emu, Cow and Horse
+are easy to fair, the Ostrich takes about 8.5 hauls a second and the Buffalo about
+11.5, and nothing in zone 4 can be won.
 
 Only the ratios matter, so there is no maximum on any stat. An animal with
 more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)
