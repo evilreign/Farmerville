@@ -535,7 +535,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
 - **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
   `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
   clips and never counts as a colour (`Animals.list` leaves it out). The items are
-  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond.glb`: import it like the other packs
+  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `4`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
   five packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`) and run
