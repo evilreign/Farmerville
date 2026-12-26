@@ -17,6 +17,9 @@ local ZoneNeeds = require(Shared.ZoneNeeds)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AreYouSure = require(script.Parent.AreYouSure)
+local AutoTickets = require(script.Parent.AutoTickets)
+local LeaveWarning = require(script.Parent.LeaveWarning)
 local Window = require(script.Parent.Window)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -167,7 +170,9 @@ function WorldUI.openPortal(portal: Model)
 					Size = UDim2.new(1, 0, 0, 50),
 					Parent = body,
 					onClick = function()
-						travelTo(world)
+						LeaveWarning.check(function()
+							travelTo(world)
+						end)
 					end,
 				})
 				go.setEnabled(open)
@@ -184,70 +189,16 @@ end
 local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), no: (() -> ())?)
 	local needs = ZoneNeeds.of(zone.id) :: ZoneNeeds.Needs
 	local levels = State.current.levels
-	local win = Window.open({
+	local win = AreYouSure.ask({
 		name = "TicketWarning",
-		title = "Are you sure?",
 		subtitle = zone.name .. " ticket",
-		accent = Colors.coral,
-		stall = {},
-		width = 560,
-		height = 390,
-		build = function(win)
-			local note = C.frame({ Name = "Note", Size = UDim2.new(1, 0, 1, -64), Parent = win.content })
-			Theme.paper(note, 10)
-			centred({
-				Name = "Warning",
-				Text = string.format("The animals in %s are too strong for you right now.", zone.name),
-				FontFace = Fonts.bodyBold,
-				TextSize = 20,
-				TextColor3 = Colors.woodText,
-				Position = UDim2.fromOffset(14, 8),
-				Size = UDim2.new(1, -28, 0, 50),
-				Parent = note,
-			})
-			centred({
-				Name = "Needs",
-				Text = string.format("Easiest animal: %s. It needs Speed %d and Strength %d.", needs.name, needs.speed, needs.strength),
-				TextSize = 18,
-				TextColor3 = Colors.woodText,
-				Position = UDim2.fromOffset(14, 58),
-				Size = UDim2.new(1, -28, 0, 44),
-				Parent = note,
-			})
-			centred({
-				Name = "Yours",
-				Text = string.format("You have Speed %d and Strength %d.", levels.speed.level, levels.strength.level),
-				FontFace = Fonts.bodyBold,
-				TextSize = 18,
-				TextColor3 = Colors.woodBad,
-				Position = UDim2.fromOffset(14, 106),
-				Size = UDim2.new(1, -28, 0, 26),
-				Parent = note,
-			})
-			local function choice(name: string, text: string, style: string, side: number, onClick: () -> ())
-				C.button({
-					Name = name,
-					text = text,
-					style = style,
-					textSize = 20,
-					AnchorPoint = Vector2.new(side, 1),
-					Position = UDim2.fromScale(side, 1),
-					Size = UDim2.new(0.5, -7, 0, 50),
-					Parent = win.content,
-					onClick = onClick,
-				})
-			end
-			choice("No", "Not yet", "wood", 0, function()
-				win.close()
-				if no then
-					no()
-				end
-			end)
-			choice("Yes", string.format("Buy for %s", Util.commas(zone.price)), "woodOn", 1, function()
-				win.close()
-				yes()
-			end)
-		end,
+		warning = string.format("The animals in %s are too strong for you right now.", zone.name),
+		detail = string.format("Easiest animal: %s. It needs Speed %d and Strength %d.", needs.name, needs.speed, needs.strength),
+		last = string.format("You have Speed %d and Strength %d.", levels.speed.level, levels.strength.level),
+		noText = "Not yet",
+		yesText = string.format("Buy for %s", Util.commas(zone.price)),
+		yes = yes,
+		no = no,
 	})
 	Window.closeWhenFar(win, position)
 end
@@ -277,29 +228,16 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 		width = math.clamp(60 + 265 * #world.zones, 860, 1120),
 		height = 620,
 		build = function(win)
-			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Size = UDim2.new(1, -210, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
-			local setting = false
-			local _, auto = C.button({
+			local carrying = C.label({ Name = "Carrying", FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Size = UDim2.new(1, -250, 0, 44), Position = UDim2.fromOffset(4, 0), Parent = win.content })
+			local _, stopAuto = AutoTickets.button({
 				Name = "AutoBuy",
-				style = "wood",
 				textSize = 18,
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.fromScale(1, 0),
-				Size = UDim2.fromOffset(190, 44),
+				Size = UDim2.fromOffset(230, 44),
 				Parent = win.content,
-				onClick = function()
-					if setting then
-						return
-					end
-					setting = true
-					local on = not State.current.autoTickets
-					local result = Net.call("SetAutoTickets", { on = on })
-					setting = false
-					if result.ok then
-						Notifications.show(if on then "Auto-buy is on. Walk through a gate and its ticket is bought for you." else "Auto-buy is off.", "success")
-					end
-				end,
 			})
+			win.maid:give(stopAuto)
 			local row = cardRow(win, 54, #world.zones)
 			if zoneId and row:IsA("ScrollingFrame") then
 				-- After the layout, when the row knows how wide it is.
@@ -417,9 +355,6 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				local levels = State.current.levels
 				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
 				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
-				auto.setText(if State.current.isAdmin then "Auto-buy: not needed" elseif State.current.autoTickets then "Auto-buy: on" else "Auto-buy: off")
-				auto.setStyle(if State.current.autoTickets then "woodOn" else "wood")
-				auto.setEnabled(not State.current.isAdmin)
 				for _, refresh in refreshers do
 					refresh()
 				end

@@ -26,6 +26,8 @@ local Difficulty = {}
 export type Chase = {
 	speedRatio: number, -- player speed / animal speed (clamped)
 	strengthRatio: number, -- player strength / animal strength (clamped)
+	speedEdge: number, -- the speed ratio the chase uses: helped by spare strength (compensate)
+	strengthEdge: number, -- the strength ratio it uses: helped by spare speed
 	-- The tug (knot position x: 0 caught, 1 loose).
 	tugStart: number, -- x when the noose cinches
 	pull: number, -- x per second the animal pulls toward 1
@@ -53,29 +55,48 @@ local MAX_RATE = 14 -- nobody keeps up more than this
 local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
--- about TUG_TARGET seconds. An even match: 5 a second. The weak side is steep
--- on purpose (Alex: above your stats it should be almost impossible): 0.9 ->
--- 6.6, 0.8 -> 9.1, 0.7 -> 13.1 (barely), 0.6 -> 19.8 (out of reach).
+-- about TUG_TARGET seconds. An even match: 4.5 a second. The weak side is
+-- still steep (Alex: above your stats it should be almost impossible), a bit
+-- less than before (Alex, 26 Dec: "a bit too hard"): 0.9 -> 5.7, 0.8 -> 7.4,
+-- 0.7 -> 9.9, 0.6 -> 13.8 (barely), 0.55 -> 16.8 (out of reach).
 local function needRate(tr: number): number
-	return 5 * tr ^ (if tr < 1 then -2.7 else -0.8)
+	return 4.5 * tr ^ (if tr < 1 then -2.2 else -0.8)
+end
+
+-- One stat well above the animal's makes up for the other being a little
+-- under (Alex: "if one stat is high enough and the other is sort of close,
+-- it should be factored in"). `weak` is lifted by up to the square root of
+-- `strong`'s edge (capped at 2x, so at most x1.41), fully while it is within
+-- 80% of the animal's and fading out by 60%. Nothing changes when both are
+-- above or both below.
+local function compensate(weak: number, strong: number): number
+	if weak >= 1 or strong <= 1 then
+		return weak
+	end
+	local close = clamp((weak - 0.6) / 0.2, 0, 1)
+	local lifted = weak * math.min(strong, 2) ^ (0.5 * close)
+	return math.min(lifted, 1)
 end
 
 function Difficulty.compute(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): Chase
 	local rawSr = playerSpeed / math.max(animalSpeed, 0.01)
 	local rawTr = playerStrength / math.max(animalStrength, 0.01)
 	local possible = rawSr >= Config.OUTMATCHED_RATIO - 1e-6 and rawTr >= Config.OUTMATCHED_RATIO - 1e-6
-	local sr = clamp(rawSr, Config.OUTMATCHED_RATIO, 4)
-	local tr = clamp(rawTr, Config.OUTMATCHED_RATIO, 4)
+	local rawClampS = clamp(rawSr, Config.OUTMATCHED_RATIO, 4)
+	local rawClampT = clamp(rawTr, Config.OUTMATCHED_RATIO, 4)
+	-- The ratios the chase plays with: the strong stat helps the weak one.
+	local sr = compensate(rawClampS, rawClampT)
+	local tr = compensate(rawClampT, rawClampS)
 	local slowS, slowT = sr < 1, tr < 1
 
-	-- Lunges (speed). Even match: one every 1.9 s, 0.75 s to brace, a missed
-	-- brace costs 0.12 of the rope. A faster animal lunges more often, gives
-	-- you far less time and rips out more.
-	local lungeEvery = clamp(1.9 * sr ^ (if slowS then 1.3 else 0.5), 0.9, 3.2)
-	local braceWindow = clamp(0.75 * sr ^ (if slowS then 2.5 else 0.6), 0.28, 1.3)
-	local slip = clamp(0.12 / sr ^ (if slowS then 1.5 else 0.5), 0.05, 0.3)
-	local bracedSlip = 0.015
-	local timeLimit = clamp(9 * sr ^ (if slowS then 1.2 else 0.4), 5, 13)
+	-- Lunges (speed). Even match: one every 2.1 s, 0.85 s to brace, a missed
+	-- brace costs 0.1 of the rope. A faster animal lunges more often, gives
+	-- you less time and rips out more.
+	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 1.2 else 0.5), 1.0, 3.4)
+	local braceWindow = clamp(0.85 * sr ^ (if slowS then 2.0 else 0.6), 0.32, 1.4)
+	local slip = clamp(0.1 / sr ^ (if slowS then 1.4 else 0.5), 0.04, 0.26)
+	local bracedSlip = 0.012
+	local timeLimit = clamp(10 * sr ^ (if slowS then 1.1 else 0.4), 6, 14)
 
 	-- Pull (strength): what's left of the needed rate after the start gap
 	-- and the braced lunges are paid for over TUG_TARGET seconds.
@@ -91,8 +112,10 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 
 	return {
-		speedRatio = sr,
-		strengthRatio = tr,
+		speedRatio = rawClampS,
+		strengthRatio = rawClampT,
+		speedEdge = sr,
+		strengthEdge = tr,
 		tugStart = TUG_START,
 		pull = pull,
 		heave = HEAVE,
@@ -134,9 +157,14 @@ function Difficulty.lungesBy(chase: Chase, elapsed: number): number
 	return math.floor((elapsed - chase.firstLunge) / chase.lungeEvery) + 1
 end
 
+-- The tug's time limit after `braced` braced lunges: each one adds a little.
+function Difficulty.timeLimitFor(chase: Chase, braced: number): number
+	return chase.timeLimit + math.min(braced * Config.BRACE_BONUS, Config.BRACE_BONUS_MAX)
+end
+
 -- Server check of a finished tug: do the reported numbers add up to a catch?
 function Difficulty.isCatch(chase: Chase, elapsed: number, presses: number, slipped: number, braced: number): boolean
-	if elapsed < 0 or elapsed > chase.timeLimit + 0.3 then
+	if elapsed < 0 or elapsed > Difficulty.timeLimitFor(chase, braced) + 0.3 then
 		return false
 	end
 	-- Presses faster than the counted rate aren't counted by the client either.

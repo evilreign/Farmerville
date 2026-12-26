@@ -37,6 +37,8 @@ local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
+local AutoTickets = require(script.Parent.UI.AutoTickets)
+local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local WorldUI = require(script.Parent.UI.WorldUI)
 local TradingUI = require(script.Parent.UI.TradingUI)
@@ -62,11 +64,13 @@ local function teleportHome()
 		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
 		return
 	end
-	Window.close()
-	local result = Net.call("TeleportHome", {})
-	if result.ok then
-		Notifications.show("Welcome home!", "success")
-	end
+	LeaveWarning.check(function()
+		Window.close()
+		local result = Net.call("TeleportHome", {})
+		if result.ok then
+			Notifications.show("Welcome home!", "success")
+		end
+	end)
 end
 
 -- Market button / K: straight into the farmers market square.
@@ -78,11 +82,13 @@ local function travelToMarket()
 	if BuildMode.active then
 		BuildMode.exit()
 	end
-	Window.close()
-	local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
-	if result.ok then
-		Notifications.show("Welcome to the farmers market!", "success")
-	end
+	LeaveWarning.check(function()
+		Window.close()
+		local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
+		if result.ok then
+			Notifications.show("Welcome to the farmers market!", "success")
+		end
+	end)
 end
 App.travelToMarket = travelToMarket
 
@@ -340,6 +346,7 @@ function App.start(player: Player?)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
 	WorldUI.start(localPlayer)
+	AutoTickets.start(localPlayer)
 	TradingUI.start(localPlayer)
 	SuggestionUI.start(localPlayer)
 	Animator.start()
