@@ -95,6 +95,19 @@ function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
 	return out
 end
 
+-- After a size class starts lower than it did: an animal the player owns can be
+-- in a bigger class than when it was caught, so it counts there too. Nothing is
+-- taken away, and a variant that isn't in the index stays out.
+function AnimalIndex.addOwned(caught: Caught, owned: { AnimalInfo.AnimalRecord })
+	for _, animal in owned do
+		local sizes = caught[animal.variant]
+		if sizes then
+			local section = AnimalIndex.sectionOf(animal.size)
+			sizes[section] = math.max(sizes[section] or 0, 1)
+		end
+	end
+end
+
 -- Variants grouped by species: zone by zone in the order `zones` lists them
 -- (Animals.ZONES), then species without a zone, by name.
 function AnimalIndex.group(variants: { string }, zones: { { string } }): { SpeciesGroup }
