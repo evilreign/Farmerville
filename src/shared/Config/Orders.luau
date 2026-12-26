@@ -28,6 +28,10 @@ Orders.MAX_ITEMS = 3 -- an order asks for 1 to this many items
 Orders.BONUS_MIN = 2
 Orders.BONUS_MAX = 3
 
+-- Special items together multiply an order's pay by this at most. Without it, three
+-- gigantic diamond ones would make 561. One item alone must stay below it.
+Orders.MOST_TIMES = 10
+
 -- How many of the next orders ask for the item a player shows off.
 Orders.SHOWN_MIN = 3
 Orders.SHOWN_MAX = 4
@@ -280,7 +284,7 @@ function Orders.bestFinish(keys: { string }): Finishes.Finish?
 end
 
 -- What these items multiply an order's pay by: each one's own multiplier, one after the
--- other. Two big ones make 1.5 x 1.5 = 2.25. 1 when all are ordinary.
+-- other, up to MOST_TIMES. Two big ones make 1.5 x 1.5 = 2.25. 1 when all are ordinary.
 function Orders.multiplier(keys: { string }): number
 	local times = 1
 	for _, key in keys do
@@ -289,7 +293,7 @@ function Orders.multiplier(keys: { string }): number
 			times *= Orders.price(key) / Orders.price(good.id)
 		end
 	end
-	return times
+	return math.min(times, Orders.MOST_TIMES)
 end
 
 function Orders.payout(order: Order, keys: { string }): number
