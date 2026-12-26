@@ -13,6 +13,7 @@ local Window = require(script.Parent.Window)
 local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
 local GoodsCard = require(script.Parent.GoodsCard)
+local NamingScreen = require(script.Parent.NamingScreen)
 local BagBackground = require(script.Parent.BagBackground)
 local Viewport = require(script.Parent.Viewport)
 local Net = require(script.Parent.Parent.Net)
@@ -397,6 +398,7 @@ function Inventory.open()
 							Parent = scroll,
 							onHover = tooltip.show,
 							onLeave = tooltip.hide,
+							onRename = NamingScreen.rename,
 							onPlace = if animalPlaceHandler
 								then function(uid)
 									win.close()
