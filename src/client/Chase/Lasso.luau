@@ -143,12 +143,21 @@ end
 --     meets head; the noose goes a quarter of the way back from it towards the
 --     last neck bone (the first "Neck" bone starts inside the shoulders), with
 --     a share of the body's width as its radius.
-function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
+--   * Base (measured.base, Alex 26 Dec: the loop sat "too high up on its
+--     neck"): the base of the neck by the shoulders, following that neck bone
+--     only, so the head tossing in the tug doesn't move it. The third return
+--     is the loop's width over its height there (an upright oval on a
+--     horse), and the function's third result the neck's "up" in the loop's
+--     plane, for drawing the oval.
+function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), number, number)
 	local head: Bone? = nil
+	local bones: { [string]: Bone } = {}
 	for _, d in animal:GetDescendants() do
-		if d:IsA("Bone") and d.Name == "Head" then
-			head = d
-			break
+		if d:IsA("Bone") then
+			if d.Name == "Head" and not head then
+				head = d
+			end
+			bones[d.Name] = bones[d.Name] or d
 		end
 	end
 	local scale = Animals.sizeOf(animal)
@@ -165,6 +174,28 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 	else
 		local spec = (Animals.SPECIES :: any)[Animals.speciesOf(name)]
 		measured = spec and spec.neck
+	end
+	local base = if type(measured) == "table" then measured.base else nil
+	local baseBone: Bone? = if type(base) == "table" and type(base.bone) == "string" then bones[base.bone] else nil
+	if baseBone and typeof(base.restCentre) == "Vector3" and typeof(base.restAxis) == "Vector3" and type(base.noose) == "number" then
+		local bb = baseBone :: Bone
+		local rest = restWorld(bb)
+		local model = animal:GetPivot()
+		local worldAt = rest.Position + model:VectorToWorldSpace((base.restCentre :: Vector3) * scale)
+		local worldAxis = model:VectorToWorldSpace((base.restAxis :: Vector3).Unit)
+		local worldUp = model.UpVector - worldAxis * model.UpVector:Dot(worldAxis)
+		worldUp = if worldUp.Magnitude > 1e-3 then worldUp.Unit else model.LookVector
+		local lCentre = rest:PointToObjectSpace(worldAt)
+		local lAxis = rest:VectorToObjectSpace(worldAxis)
+		local lUp = rest:VectorToObjectSpace(worldUp)
+		local wide = if type(base.wide) == "number" then math.clamp(base.wide, 0.3, 1) else 1
+		return function(): (Vector3, Vector3, Vector3?)
+			local cf = bb.TransformedWorldCFrame
+			local at: Vector3 = cf:PointToWorldSpace(lCentre)
+			local dir: Vector3 = cf:VectorToWorldSpace(lAxis)
+			local up: Vector3 = cf:VectorToWorldSpace(lUp)
+			return at, dir, up
+		end, math.max((base.noose :: number) * scale, TUNING.MIN_NOOSE), wide
 	end
 	if head and type(measured) == "table" and typeof(measured.centre) == "Vector3" and typeof(measured.axis) == "Vector3" and type(measured.radius) == "number" then
 		local centre = measured.centre :: Vector3
@@ -192,7 +223,7 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 		else
 			nb = nil
 		end
-		return function(): (Vector3, Vector3)
+		return function(): (Vector3, Vector3, Vector3?)
 			local cf = hb.TransformedWorldCFrame
 			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
 			local dir: Vector3 = cf:VectorToWorldSpace(axis)
@@ -205,8 +236,8 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 0.5)
 				dir = (dir + ncf:VectorToWorldSpace(nAxis)).Unit
 			end
-			return at, dir
-		end, math.max(r * scale, TUNING.MIN_NOOSE)
+			return at, dir, nil
+		end, math.max(r * scale, TUNING.MIN_NOOSE), 1
 	end
 	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
@@ -214,17 +245,17 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3), number)
 	-- No stored neck thickness: a share of the body's width, capped by the
 	-- neck's length, with no upper limit (both grow with the animal).
 	local radius = math.max(0.22, math.min(math.min(size.X, size.Z) * 0.24, neckLen * 0.65)) * 1.1 + 0.06
-	return function()
+	return function(): (Vector3, Vector3, Vector3?)
 		if head and head.Parent and neck and neck.Parent then
 			local h = head.TransformedWorldCFrame.Position
 			local n = neck.TransformedWorldCFrame.Position
 			local axis = h - n
-			return h:Lerp(n, 0.25), if axis.Magnitude > 1e-3 then axis.Unit else Vector3.yAxis
+			return h:Lerp(n, 0.25), if axis.Magnitude > 1e-3 then axis.Unit else Vector3.yAxis, nil
 		end
 		local cf, s = animal:GetBoundingBox()
 		local look = animal:GetPivot().LookVector
-		return cf.Position + look * s.Z * 0.35 + Vector3.yAxis * s.Y * 0.3, (look + Vector3.yAxis).Unit
-	end, radius
+		return cf.Position + look * s.Z * 0.35 + Vector3.yAxis * s.Y * 0.3, (look + Vector3.yAxis).Unit, nil
+	end, radius, 1
 end
 
 -- Where a character holds the rope.
@@ -253,7 +284,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 	line:setVisible(false)
 	coilLine:setVisible(false)
 	loop:setVisible(false)
-	local neck, neckRadius = Lasso.neckOf(animal)
+	local neck, neckRadius, neckWide = Lasso.neckOf(animal)
 	local hand = Lasso.handOf(character)
 
 	local function part(name: string, alt: string?): BasePart?
@@ -278,7 +309,9 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 	loop:setThickness(thick)
 	-- Too big a noose for the loop mesh at its slackest: a rope ring from the
 	-- start, so it doesn't swap from mesh to ring mid-throw.
-	local ringOnly = neckRadius * TUNING.NOOSE_OPEN > RopeMesh.LOOP_MAX_RADIUS
+	-- An oval neck (a horse's base of the neck) needs the rope ring too: the
+	-- mesh only scales round.
+	local ringOnly = neckRadius * TUNING.NOOSE_OPEN > RopeMesh.LOOP_MAX_RADIUS or neckWide < 0.9
 	loop:setRingOnly(ringOnly)
 	-- The neck axis pointing to the head (the measured axis has no set sign).
 	local function headward(axis: Vector3): Vector3
@@ -780,7 +813,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 				state, t = "tight", 0
 			end
 		else
-			local target, axis = neck()
+			local target, axis, neckUp = neck()
 			axis = headward(axis)
 			if not finite(target) then
 				target = loopPos
@@ -788,8 +821,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			-- Slides back off the head onto the neck, cinching from slack to
 			-- snug, then the rope pulls nearly straight.
 			loopPos = target + axis * neckRadius * TUNING.LAND_ABOVE * math.exp(-t * TUNING.CINCH_SLIDE)
-			local r = neckRadius * (1 + (TUNING.NOOSE_OPEN - 1) * math.exp(-t * TUNING.CINCH_CLOSE))
-			tip = loop:place(loopPos, axis, hp, r)
+			local open = math.exp(-t * TUNING.CINCH_CLOSE)
+			local r = neckRadius * (1 + (TUNING.NOOSE_OPEN - 1) * open)
+			-- Round while it is open, closing onto the neck's oval as it cinches.
+			local minor = r * (neckWide + (1 - neckWide) * open)
+			tip = loop:place(loopPos, axis, hp, r, minor, neckUp)
 			if not finite(tip) then
 				tip = loopPos
 			end
