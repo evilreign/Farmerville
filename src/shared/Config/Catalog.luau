@@ -46,17 +46,20 @@ end
 
 ---------------------------------------------------------------------------
 -- Fences: price is per 8-stud section. Higher tiers are for rarer animals.
--- An enclosure's tier is the lowest tier of any section in it.
+-- An enclosure is as strong as the weakest section an animal can leave it through
+-- (FarmPens). Which one an animal needs is Catalog.fenceFor. Fences can't be sold, so a
+-- price is only what a pen costs: about one trip to the first zone that needs that fence,
+-- for the 16 sections of a 32 x 32 stud pen.
 ---------------------------------------------------------------------------
 Catalog.FENCE_SECTION_LENGTH = 8
 
 local fences = {
-	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals." },
-	{ "fence_t2", "Painted Picket Fence", "Uncommon", 60, 5, "Crisp white pickets with a cap rail. Holds up to Uncommon animals." },
-	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 150, 6, "Mortared fieldstone base with timber rails. Holds up to Rare animals." },
-	{ "fence_t4", "Wrought Iron Fence", "Epic", 400, 7, "Forged iron bars with stone pillars. Holds up to Epic animals." },
-	{ "fence_t5", "Gilded Royal Fence", "Legendary", 1000, 8, "Marble pillars and gold-trimmed ironwork. Holds up to Legendary animals." },
-	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 2500, 9, "Glowing crystal pylons joined by light. Holds any animal." },
+	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals, from Zone 1." },
+	{ "fence_t2", "Painted Picket Fence", "Uncommon", 90, 5, "Crisp white pickets with a cap rail. Holds animals from Zones 1 and 2." },
+	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 600, 6, "Mortared fieldstone base with timber rails. Holds animals from Zones 1 to 3." },
+	{ "fence_t4", "Wrought Iron Fence", "Epic", 4000, 7, "Forged iron bars with stone pillars. Holds animals from Zones 1 to 5." },
+	{ "fence_t5", "Gilded Royal Fence", "Legendary", 40000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals from Zones 1 to 7." },
+	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 300000, 9, "Glowing crystal pylons joined by light. Holds any animal." },
 }
 for i, f in fences do
 	add({
@@ -344,6 +347,21 @@ Catalog.BY_ID = byId
 
 function Catalog.get(id: string): Item?
 	return byId[id]
+end
+
+-- The plainest fence that holds a species. It goes by the same tiers as its feed.
+function Catalog.fenceFor(species: string): Item
+	return Catalog.fenceOfTier(Feed.tierOfSpecies(species))
+end
+
+function Catalog.fenceOfTier(tier: number): Item
+	return byId["fence_t" .. math.clamp(tier, 1, #fences)]
+end
+
+-- "Wrought Iron Fence or better"
+function Catalog.fenceNeed(species: string): string
+	local item = Catalog.fenceFor(species)
+	return item.name .. (if (item.stats :: any).tier < #fences then " or better" else "")
 end
 
 function Catalog.byCategory(category: string): { Item }
