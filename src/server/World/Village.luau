@@ -1029,41 +1029,14 @@ local function ranchGate(template: Instance, gcf: CFrame, plotId: number): Model
 	return m
 end
 
-local function plotGate(plot, path, rng: Random)
+local function plotGate(plot, _path, rng: Random)
 	local L = plot.cframe.LookVector
 	L = V3(L.X, 0, L.Z).Unit
 	local Fr = V3(plot.front.X, 0, plot.front.Z)
 	local R = L:Cross(UP)
 
-	-- Sandy connector from the claim edge to the start of the painted path,
-	-- in short segments that follow the ground.
-	local reach = 26
-	if path then
-		local s0 = path.points[1]
-		reach = math.clamp((V3(s0.X, 0, s0.Y) - Fr):Dot(L) + 4, 10, 34)
-	end
-	local nSeg = ceil(reach / 7)
-	for i = 1, nSeg do
-		local a = Fr + L * (0.4 + (reach - 0.4) * (i - 1) / nSeg)
-		local b = Fr + L * (0.4 + (reach - 0.4) * i / nSeg)
-		local ya, yb = ground(a.X, a.Z), ground(b.X, b.Z)
-		local strip = SLAB(F.gates, V3(a.X, ya - 0.12, a.Z), V3(b.X, yb - 0.12, b.Z) + L * 0.2, 12, 0.3, UP, vary(PAL.sand, rng, 0.01, 0.03, 0.03), MAT.Sand)
-		if strip then
-			strip.Name = "Connector_" .. plot.id
-		end
-	end
-	for _, side in { -1, 1 } do
-		for i = 1, 4 do
-			local t = (i - 0.4) / 4
-			local c = Fr + L * (reach * t) + R * side * rng:NextNumber(6.6, 7.4)
-			if WL.distanceToPlot(c.X, c.Z) > 1.5 then
-				local stone = edgeStone(F.edging, gp(c.X, c.Z), rng)
-				if stone then
-					stone:SetAttribute("PlotId", plot.id) -- part of the plot's entrance
-				end
-			end
-		end
-	end
+	-- (No sandy strip or edge rocks under the gate any more: it read as a
+	-- rectangle on the grass, owner's request.)
 
 	-- Gate just outside the claim. Local -Z (LookVector) points away from the plot.
 	local Gc = Fr + L * 3.5
