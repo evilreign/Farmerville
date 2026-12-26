@@ -48,14 +48,16 @@ end
 -- Fences: price is per 8-stud section. Higher tiers are for rarer animals.
 -- An enclosure is as strong as the weakest section an animal can leave it through
 -- (FarmPens). Which one an animal needs is Catalog.fenceFor. Fences can't be sold, so a
--- price is only what a pen costs: the 16 sections of a 32 x 32 stud pen are about 10
--- minutes of what a player earns when they first need that fence (Zone 3, 5, 7, 9, 11).
+-- price is only what a pen costs. Set against the coins in hand (not only the income) of a
+-- player who catches the first animal that needs that fence, in Zone 3, 5, 7, 9 and 11:
+-- 8 sections, a 16 x 16 stud pen for one or two animals, cost about what they have then, or
+-- a few minutes more. The second fence stays close to the first (owner's request).
 ---------------------------------------------------------------------------
 Catalog.FENCE_SECTION_LENGTH = 8
 
 local fences = {
 	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals." },
-	{ "fence_t2", "Painted Picket Fence", "Uncommon", 750, 5, "Crisp white pickets with a cap rail. Holds Uncommon and Common animals." },
+	{ "fence_t2", "Painted Picket Fence", "Uncommon", 100, 5, "Crisp white pickets with a cap rail. Holds Uncommon and Common animals." },
 	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 12000, 6, "Mortared fieldstone base with timber rails. Holds animals up to Rare." },
 	{ "fence_t4", "Wrought Iron Fence", "Epic", 100000, 7, "Forged iron bars with stone pillars. Holds animals up to Epic." },
 	{ "fence_t5", "Gilded Royal Fence", "Legendary", 1000000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals up to Legendary." },
