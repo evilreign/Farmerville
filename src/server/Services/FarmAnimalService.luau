@@ -13,8 +13,7 @@
 --   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
---   placed = { x, z, yaw, loose?, up?, risk? }   plot-local; nil = in the bag; up = on the
---     barn's loft; risk = its owner knows that its fence is too weak
+--   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size,
 --   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed
@@ -29,10 +28,10 @@
 --     trough in the same pen and drink, unit for unit. Eating is the same, from food
 --     troughs with feed for their tier (Shared/Config/Feed.luau).
 --   * A fence that is too weak for it (Catalog.fenceFor, FarmPens.strengthAt) doesn't hold
---     it: after ESCAPE_AFTER it walks out through the weak section. Its owner always knows
---     beforehand: they placed it there anyway, or were told when they changed the fences.
---     Until then (farms from before this rule) it stays. The barn holds every animal; one
---     that a pen joined to it can't hold doesn't go out there.
+--     it: it walks out through the weak section and heads off the land. Placed there anyway
+--     it goes after ESCAPE_AFTER. After joining, or a change to the fences, its owner is
+--     told and has ESCAPE_WARNED. The barn holds every animal; one that a pen joined to it
+--     can't hold doesn't go out there.
 --   * One that is both hungry and thirsty picks one, the one it needs most, and
 --     sticks to it until it is full or gives up. Only then it looks at the other.
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
@@ -95,7 +94,8 @@ FarmAnimalService.QUEUE_TRIES = 14 -- the same at a full trough: longer than one
 FarmAnimalService.QUEUE_RETRY = 3 -- seconds before one that was still waiting tries again
 FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
 FarmAnimalService.VISIT_CHANCE = 0.12 -- of its walks go through a gate between the barn and a pen
-FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak
+FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
+FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
 FarmAnimalService.SEARCH_SECONDS = 0.003 -- of every frame, at most, for all animals looking for a way
 
@@ -115,6 +115,8 @@ type Animal = {
 	penned: boolean?,
 	weak: boolean?, -- its fence doesn't hold it
 	outAt: number?, -- when it walks out of there
+	noOut: number, -- times in a row it found no way out
+	fled: boolean, -- it walked out, and is on its way off the land
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
 	tier: number, -- the plainest fence that holds it (Catalog.fenceTier)
@@ -769,6 +771,11 @@ local function breakOut(a: Animal, p: Vector2): boolean
 			return swing(a, math.atan2(d.Y, d.X)) and through(try.beyond)
 		end
 	end
+	-- Something is always in the way: it squeezes past, or it would never get out.
+	if a.noOut >= 3 and tries[1] then
+		local d = tries[1].beyond - p
+		return swing(a, math.atan2(d.Y, d.X)) and walk(a, tries[1].beyond, "Walk", speed)
+	end
 	return false
 end
 
@@ -821,7 +828,12 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		speed = speed,
 		turnRate = Animals.turnRate(a.rec.size),
 		pick = function(try): (number, number)
-			return a.heading + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi), want
+			local ahead = a.heading
+			if a.fled then
+				-- The nearest edge of the land.
+				ahead = if math.abs(p.X) > math.abs(p.Y) then (if p.X > 0 then 0 else math.pi) else math.pi / 2 * (if p.Y > 0 then 1 else -1)
+			end
+			return ahead + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi), want
 		end,
 		least = 1.5,
 		margin = AnimalNav.PADDING,
@@ -1407,21 +1419,25 @@ local function setPenned(a: Animal, penned: boolean)
 	a.model:SetAttribute("Penned", penned)
 end
 
-local function setWeak(a: Animal, weak: boolean)
+-- `putAnyway`: its owner just put it there after the warning.
+local function setWeak(a: Animal, weak: boolean, putAnyway: boolean?)
 	if a.weak ~= weak then
 		a.weak = weak
 		a.model:SetAttribute("WeakFence", if weak then true else nil)
 	end
 	if not weak then
 		a.outAt = nil
-	elseif a.rec.placed.risk and not a.outAt then
-		a.outAt = os.clock() + rng:NextNumber(FarmAnimalService.ESCAPE_AFTER.Min, FarmAnimalService.ESCAPE_AFTER.Max)
+		a.noOut = 0
+	elseif not a.outAt then
+		local wait = if putAnyway then FarmAnimalService.ESCAPE_AFTER else FarmAnimalService.ESCAPE_WARNED
+		a.outAt = os.clock() + rng:NextNumber(wait.Min, wait.Max)
 	end
 end
 
 -- Its time has come to walk out of a fence that is too weak. False when it can't yet.
 local function escape(a: Animal, p: Vector2): boolean
 	if not breakOut(a, p) then
+		a.noOut += 1
 		a.outAt = os.clock() + FarmAnimalService.ESCAPE_RETRY
 		return false
 	end
@@ -1430,6 +1446,7 @@ local function escape(a: Animal, p: Vector2): boolean
 		a.outAt = os.clock() + FarmAnimalService.ESCAPE_RETRY -- in the pen next door, on to the next fence
 	else
 		a.penned = false
+		a.fled = true
 		a.model:SetAttribute("Penned", false)
 		Net.notify(
 			a.player,
@@ -1444,7 +1461,6 @@ end
 local function runOff(a: Animal, p: Vector2)
 	a.alive = false
 	a.rec.placed.loose = true
-	a.rec.placed.risk = nil
 	setWeak(a, false)
 	a.model:SetAttribute("Loose", true)
 	a.model:SetAttribute("Penned", false)
@@ -1460,6 +1476,8 @@ local comeHome: (Animal) -> () -- below, with what it needs to know whether a sp
 -- Out with its owner, until they let it off or leave the farm world.
 local function walkOnLeash(a: Animal)
 	local leash = a.leash
+	a.outAt = nil
+	a.fled = false
 	a.patience = 0
 	a.leaving = false
 	a.goal = nil
@@ -1507,6 +1525,7 @@ local function live(a: Animal)
 		end
 		local pen = PlotService.penAt(a.player, p.X, p.Y)
 		setPenned(a, pen ~= nil)
+		a.fled = a.fled and pen == nil
 		setWeak(a, pen ~= nil and not a.up and strengthAt(a.player, p) < a.tier)
 		local need = if pen then goalOf(a) else nil
 		if a.outAt and os.clock() >= a.outAt and escape(a, p) then
@@ -1559,6 +1578,8 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		penned = nil,
 		weak = nil,
 		outAt = nil,
+		noOut = 0,
+		fled = false,
 		alive = true,
 		interrupted = false,
 		tier = tierOf(rec),
@@ -1821,14 +1842,14 @@ local function place(player: any, payload: any): any
 		-- `weak`: the fence that is there and can't hold it.
 		return { ok = true, noStateChange = true, needsConfirm = true, weak = if weak then Catalog.fenceOfTier(strength).name else nil }
 	end
-	rec.placed = { x = p.X, z = p.Y, yaw = yaw, up = if up then true else nil, risk = if weak then true else nil }
+	rec.placed = { x = p.X, z = p.Y, yaw = yaw, up = if up then true else nil }
 	local a = putOut(player, plot, rec)
 	if not a then
 		rec.placed = nil
 		return Net.fail("This animal's model hasn't been imported yet (docs/ANIMALS.md).")
 	end
 	setPenned(a, pen ~= nil)
-	setWeak(a, weak)
+	setWeak(a, weak, true)
 	task.spawn(live, a)
 	FarmAnimalService.checkTroughs(player)
 	return { ok = true }
@@ -2135,32 +2156,25 @@ local function backToBarn(player: any)
 	end
 end
 
--- The fences changed: tells the owner which animals can walk out from now on.
+-- Tells the owner which animals will walk out. With `old`, the pens before a change to
+-- the fences, only about those that were fine until then.
 local function warnWeak(player: any, old: FarmPens.Farm?)
 	local names: { string } = {}
 	local species = ""
 	for _, a in farms[player] or {} do
-		if not a.alive then
-			continue
-		end
 		local p, _, up = homeOf(a)
-		local strength = strengthAt(player, p)
-		if up or strength >= a.tier then
-			a.rec.placed.risk = nil
-		elseif not a.rec.placed.risk and PlotService.penAt(player, p.X, p.Y) and old then
-			local before = FarmPens.strengthAt(old, p.X, p.Y)
-			-- One that was let be behind a weak fence already still is.
-			if before >= a.tier or before == 0 or strength < before then
-				a.rec.placed.risk = true
+		if a.alive and not up and strengthAt(player, p) < a.tier and PlotService.penAt(player, p.X, p.Y) then
+			local before = if old then FarmPens.strengthAt(old, p.X, p.Y) else 0
+			if before >= a.tier or before == 0 then
 				table.insert(names, a.rec.name)
 				species = AnimalInfo.speciesOf(a.rec.variant)
 			end
 		end
 	end
 	if #names == 1 then
-		Net.notify(player, string.format("This fence is too weak for %s, and it can walk out! It needs a %s.", names[1], Catalog.fenceNeed(species)), "error")
+		Net.notify(player, string.format("%s's fence is too weak, and it will walk out soon! Put it away, or build a %s.", names[1], Catalog.fenceNeed(species)), "error")
 	elseif #names > 1 then
-		Net.notify(player, #names .. " animals are behind fences that are too weak, and can walk out! Click one to see which fence it needs.", "error")
+		Net.notify(player, #names .. " animals are behind fences that are too weak, and will walk out soon! Put them away or build stronger fences. Click one to see which it needs.", "error")
 	end
 end
 
@@ -2201,6 +2215,15 @@ function FarmAnimalService.load(player: any)
 		end
 	end
 	FarmAnimalService.checkTroughs(player)
+	-- Twice: once they can see their farm, and again before the first one goes.
+	local farm = farms[player]
+	for _, after in { 8, 75 } do
+		task.delay(after, function()
+			if farms[player] == farm then
+				warnWeak(player)
+			end
+		end)
+	end
 end
 
 function FarmAnimalService.release(player: any)
