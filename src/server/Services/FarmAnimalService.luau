@@ -119,7 +119,7 @@ type Animal = {
 	fled: boolean, -- it walked out, and is on its way off the land
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
-	tier: number, -- the plainest fence that holds it (Catalog.fenceTier)
+	tier: number, -- the plainest fence that holds it (Catalog.fenceFor)
 	feedTier: number, -- the plainest feed it eats (Shared/Config/Feed.luau)
 	next: { [string]: number }, -- by need: when it looks for water or food again
 	backOut: number, -- how far it backs away from the trough it is at, to turn round
@@ -155,7 +155,7 @@ local function infoOf(rec: any): any
 end
 
 local function tierOf(rec: any): number
-	return Catalog.fenceTier(AnimalInfo.speciesOf(rec.variant))
+	return Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant))
 end
 
 local function plotOf(player: any): any

@@ -370,8 +370,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
   are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
-- A fence holds animals of its own tier and below: the tiers go by zone (`Catalog.FENCE_ZONE_TIERS`,
-  `Catalog.fenceFor`), and not by the feed an animal eats. A pen is as strong as the weakest way out of it (`FarmPens.strengthAt`).
+- A fence holds animals of its own tier and below: a Common animal needs a Common
+  fence and Common feed, and so on up (`Feed.tierOfSpecies`, `Catalog.fenceFor`). A pen is as strong as the weakest way out of it (`FarmPens.strengthAt`).
   Placing an animal behind a weaker fence asks first. Placed anyway, it walks out through a
   weak section after 30 to 75 seconds (`ESCAPE_AFTER`) and heads off the land.
   - The same goes for animals that are behind a weak fence when their owner joins, or after a

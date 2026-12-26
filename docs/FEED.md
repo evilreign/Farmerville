@@ -26,7 +26,7 @@ price again then. Bags that players already own still feed every animal.
 
 Feed takes up to 5% of what an animal earns.
 
-Fences have their own steps (`Catalog.FENCE_ZONE_TIERS`).
+The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). Water has no rarity.
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.
