@@ -31,13 +31,6 @@ Levels.GROWTH = {
 	{ to = math.huge, times = 1.023 },
 }
 
--- The higher the level, the more XP the same round gives: this many times more for each
--- level between BONUS_FROM and BONUS_TO, and the most it reached from there on. Without
--- it the levels from 20 to 30 drag, whatever the player has bought.
-Levels.BONUS_FROM = 15
-Levels.BONUS_TO = 30
-Levels.BONUS_GROWTH = 1.08
-
 Levels.BASE_LIMIT = 30 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 30 -- and how much each rebirth raises it, without end
 
@@ -73,11 +66,6 @@ function Levels.needed(level: number): number
 		from = band.to
 	end
 	return math.floor(cost + 0.5)
-end
-
--- What XP gained at this level is multiplied by: 1 up to 15, 1.5 at 20, 2.2 at 25, 3.2 from 30.
-function Levels.xpBonus(level: number): number
-	return Levels.BONUS_GROWTH ^ (math.clamp(level, Levels.BONUS_FROM, Levels.BONUS_TO) - Levels.BONUS_FROM)
 end
 
 function Levels.limit(rebirths: number): number
