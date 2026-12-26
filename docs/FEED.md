@@ -66,7 +66,7 @@ Both palms stay on the bag for every body shape and size:
   the bag is taken out. It makes the bag that wide and sets the Tool's `Grip`. It also tells how
   high a brim the avatar can pour over and how far from the trough to stand. It moves no joints.
 - The arm angles it needs are in `src/shared/Config/FeedPoses.luau`, which `feed_r15.py` writes
-  together with the clips. The script stops if a palm leaves the bag on any of five measured bodies.
+  together with the clips. The script stops if a palm leaves the bag on any of six measured bodies.
 
 ## Models
 

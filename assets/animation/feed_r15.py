@@ -39,18 +39,19 @@ TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
 SPLAY = (5, -10)            # upper arm out, forearm back in, degrees
-GRIP = dict(pitch=-153, height=1.08, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
+GRIP = dict(pitch=-153, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
 # The bag's tilt is hand + GRIP pitch: 0 upright, -90 lying with its top ahead.
-HOLD = dict(lean=2, upper=30, fore=80, hand=143)
-POUR = dict(lean=-7, upper=85, fore=90, hand=49)
-POUR_HIGH = dict(lean=-7, upper=121, fore=124, hand=57)
+HOLD = dict(lean=2, upper=30, fore=75, hand=143)
+POUR = dict(lean=-7, upper=87, fore=92, hand=49)
+POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=57)
 
 # Only the upper body, so the legs keep walking under a carried bag.
 UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
 
-# Bodies measured in Studio: the two block shapes' extremes, a Rthro and a slender one.
+# Bodies measured in Studio: the two block shapes' extremes, a Rthro and a slender one,
+# and a real avatar.
 # Ground to root middle; then each joint in its parent part and in the part; hand size.
 BODIES = {
     "normal": dict(root=3.0, waist=((0, -1.0, 0), (0, -0.2, 0), (0, 0.2, 0), (0, -0.8, 0)), shoulder=((1.0, 0.563, 0), (-0.5, 0.394, 0)),
@@ -63,6 +64,11 @@ BODIES = {
                   elbow=(-0.448, 0.347), wrist=(-0.672, 0.147), hand=(1.066, 0.352, 1.231), torso=(2.066, 2.094, 1.14), neck=(1.047, -0.552)),
     "slender": dict(root=3.823, waist=((0, -1.05, 0), (0, -0.211, 0), (0, 0.211, 0), (0, -1.012, 0)), shoulder=((0.634, 0.712, 0), (-0.351, 0.5, 0)),
                     elbow=(-0.424, 0.328), wrist=(-0.635, 0.154), hand=(0.663, 0.37, 0.766), torso=(1.267, 2.023, 0.709), neck=(1.012, -0.552)),
+    # Alex's avatar: modelled limbs whose joints are off centre, and hands 1.1 tall
+    "modelled": dict(root=2.9712, waist=((0, -1.0, 0), (0, -0.1304, 0.1), (0, 0.2696, 0.1), (0, -0.7441, 0.0443)),
+                     shoulder=((1.0, 0.6189, 0.0443), (-0.1926, 0.4621, -0.019)), elbow=((0.3074, -0.2659, -0.019), (0.1899, 0.2811, -0.1021)),
+                     wrist=((0.1899, -0.4789, -0.1021), (0.1171, 0.2164, -0.002)), hand=(0.6933, 1.1019, 0.7443), torso=(1.8154, 1.7732, 1.1102),
+                     neck=(0.8, -0.586)),
 }
 
 
@@ -76,10 +82,11 @@ def use_body(name):
     r["UpperTorso"] = ("LowerTorso", b["waist"][2], b["waist"][3], b["torso"])
     r["Head"] = ("UpperTorso", (0, b["neck"][0], 0), (0, b["neck"][1], 0), size("Head"))
     for side, s in (("Right", 1), ("Left", -1)):
-        a, c = b["shoulder"]
-        r[side + "UpperArm"] = ("UpperTorso", (s * a[0], a[1], a[2]), (s * c[0], c[1], c[2]), size(side + "UpperArm"))
-        r[side + "LowerArm"] = (side + "UpperArm", (0, b["elbow"][0], 0), (0, b["elbow"][1], 0), size(side + "LowerArm"))
-        r[side + "Hand"] = (side + "LowerArm", (0, b["wrist"][0], 0), (0, b["wrist"][1], 0), b["hand"])
+        def ends(joint):            # a number is a height on the part's middle line
+            return [(s * v[0], v[1], v[2]) if isinstance(v, tuple) else (0, v, 0) for v in b[joint]]
+        r[side + "UpperArm"] = ("UpperTorso", *ends("shoulder"), size(side + "UpperArm"))
+        r[side + "LowerArm"] = (side + "UpperArm", *ends("elbow"), size(side + "LowerArm"))
+        r[side + "Hand"] = (side + "LowerArm", *ends("wrist"), b["hand"])
     rig.RIG = r
 
 
@@ -169,12 +176,12 @@ def shake(at, head, back):
 
 
 def clip_pour():
-    return Clip("Feed_Pour", shake(POUR, (-14, 0, 0), 0.0), joints=UPPER, loop=True, priority="Action3", floor=False,
+    return Clip("Feed_Pour", shake(POUR, (-10, 0, 0), 0.15), joints=UPPER, loop=True, priority="Action3", floor=False,
                 note="Tips the open bag over the trough and shakes it out.")
 
 
 def clip_pour_high():
-    return Clip("Feed_PourHigh", shake(POUR_HIGH, (6, 0, 0), 0.25), joints=UPPER, loop=True, priority="Action3", floor=False,
+    return Clip("Feed_PourHigh", shake(POUR_HIGH, (6, 0, 0), 0.3), joints=UPPER, loop=True, priority="Action3", floor=False,
                 note="The same with the arms up, over a tall trough's brim. The head is drawn back.")
 
 
