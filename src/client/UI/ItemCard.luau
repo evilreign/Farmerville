@@ -92,8 +92,14 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 		table.insert(lines, string.format("Holds %s feed", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Food" then
-		table.insert(lines, string.format("%s feed in every bag", Util.commas(stats.units or 0)))
-		table.insert(lines, feedZones(Feed.BAGS_BY_ID[item.id].tier))
+		local tier = Feed.BAGS_BY_ID[item.id].tier
+		if Feed.isNeeded(tier) then
+			table.insert(lines, string.format("%s feed in every bag", Util.commas(stats.units or 0)))
+			table.insert(lines, feedZones(tier))
+		else
+			table.insert(lines, string.format("%s feed for any animal", Util.commas(stats.units or 0)))
+			table.insert(lines, "No animal needs it yet")
+		end
 	else
 		table.insert(lines, "Footprint " .. footprint(item))
 	end

@@ -366,15 +366,6 @@ function Catalog.fenceNeed(species: string): string
 	return string.format("%s (%s)", item.name, item.rarity or "Common") .. (if (item.stats :: any).tier < #fences then " or better" else "")
 end
 
--- Can it be bought by itself? Decorations only come out of crates, and feed that no
--- animal needs yet isn't sold.
-function Catalog.isSold(item: Item): boolean
-	if item.category == "Food" then
-		return Feed.isNeeded(Feed.BAGS_BY_ID[item.id].tier)
-	end
-	return item.price > 0 and not Catalog.isCrateItem(item)
-end
-
 function Catalog.byCategory(category: string): { Item }
 	local out = {}
 	for _, item in items do
