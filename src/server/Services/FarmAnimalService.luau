@@ -117,7 +117,8 @@ type Animal = {
 	outAt: number?, -- when it walks out of there
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
-	tier: number, -- the plainest feed it eats, and the plainest fence that holds it (Shared/Config/Feed.luau)
+	tier: number, -- the plainest fence that holds it (Catalog.fenceTier)
+	feedTier: number, -- the plainest feed it eats (Shared/Config/Feed.luau)
 	next: { [string]: number }, -- by need: when it looks for water or food again
 	backOut: number, -- how far it backs away from the trough it is at, to turn round
 	goal: any, -- the need it is seeing to (Need), until it is full or gives up
@@ -152,7 +153,7 @@ local function infoOf(rec: any): any
 end
 
 local function tierOf(rec: any): number
-	return Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant))
+	return Catalog.fenceTier(AnimalInfo.speciesOf(rec.variant))
 end
 
 local function plotOf(player: any): any
@@ -1080,10 +1081,10 @@ local FOOD: Need = {
 		return FeedService.troughs(a.player)
 	end,
 	holds = function(a, trough)
-		return Feed.edible(trough.feed, a.tier)
+		return Feed.edible(trough.feed, a.feedTier)
 	end,
 	take = function(a, uid, amount)
-		return FeedService.eat(a.player, uid, a.tier, amount)
+		return FeedService.eat(a.player, uid, a.feedTier, amount)
 	end,
 }
 
@@ -1561,6 +1562,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		alive = true,
 		interrupted = false,
 		tier = tierOf(rec),
+		feedTier = Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
 		next = { water = 0, food = 0 },
 		backOut = 0,
 		goal = nil,
@@ -1982,7 +1984,7 @@ local function tellOut(player: any, a: Animal, need: Need)
 		told[player] = os.clock()
 		local fix = if need == WATER
 			then "Fill a trough in its pen!"
-			else "Pour " .. Feed.BAGS[a.tier].rarity .. " feed" .. (if a.tier < #Feed.BAGS then " or better" else "") .. " into a food trough in its pen!"
+			else "Pour " .. Feed.BAGS[a.feedTier].rarity .. " feed" .. (if a.feedTier < #Feed.BAGS then " or better" else "") .. " into a food trough in its pen!"
 		Net.notify(player, a.rec.name .. " is out of " .. need.word .. ", so its items grow at half speed. " .. fix, "info")
 	end
 end

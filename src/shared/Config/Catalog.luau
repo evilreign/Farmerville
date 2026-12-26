@@ -14,6 +14,7 @@
 -- when placed with no rotation. Models are built to fit inside it, with the
 -- model pivot at the bottom centre.
 
+local Animals = require(script.Parent.Parent.Animals)
 local Feed = require(script.Parent.Feed)
 local Rarity = require(script.Parent.Rarity)
 local Water = require(script.Parent.Water)
@@ -349,9 +350,21 @@ function Catalog.get(id: string): Item?
 	return byId[id]
 end
 
--- The plainest fence that holds a species. It goes by the same tiers as its feed.
+-- The tier of the plainest fence that holds a species, by the zone it is caught in.
+Catalog.FENCE_ZONE_TIERS = { 1, 2, 3, 4, 4, 5, 5, 6, 6 }
+local fenceTierOf: { [string]: number } = {}
+for zone, list in Animals.ZONES do
+	for _, species in list do
+		fenceTierOf[species] = Catalog.FENCE_ZONE_TIERS[zone] or #fences
+	end
+end
+
+function Catalog.fenceTier(species: string): number
+	return fenceTierOf[species] or 1
+end
+
 function Catalog.fenceFor(species: string): Item
-	return Catalog.fenceOfTier(Feed.tierOfSpecies(species))
+	return Catalog.fenceOfTier(Catalog.fenceTier(species))
 end
 
 function Catalog.fenceOfTier(tier: number): Item
@@ -362,6 +375,15 @@ end
 function Catalog.fenceNeed(species: string): string
 	local item = Catalog.fenceFor(species)
 	return item.name .. (if (item.stats :: any).tier < #fences then " or better" else "")
+end
+
+-- Can it be bought by itself? Decorations only come out of crates, and feed that no
+-- animal needs yet isn't sold.
+function Catalog.isSold(item: Item): boolean
+	if item.category == "Food" then
+		return Feed.isNeeded(Feed.BAGS_BY_ID[item.id].tier)
+	end
+	return item.price > 0 and not Catalog.isCrateItem(item)
 end
 
 function Catalog.byCategory(category: string): { Item }
