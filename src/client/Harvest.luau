@@ -334,7 +334,8 @@ local function yieldGates()
 		end
 	else
 		for prompt in hiddenGates do
-			prompt.Enabled = true
+			local gate = prompt:FindFirstAncestor(BarnGate.MODEL_NAME)
+			prompt.Enabled = not (gate and gate:GetAttribute(BarnGate.HELD))
 		end
 		table.clear(hiddenGates)
 	end

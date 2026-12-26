@@ -1,10 +1,10 @@
 -- Fence drawing tool: click to start, click to end; the run is split into
 -- sections of at most 8 studs (n = ceil(L / 8), each L / n long), exactly like
--- the server does. Ends snap to existing fence ends within 2 studs and to the
--- grid; directions snap to 15 degree steps unless Shift is held.
+-- the server does. Ends snap to existing fence ends within 2 studs, to the side of
+-- the barn (its walls close a pen like a fence does, see Shared/FarmPens) and to the grid; directions snap to 15 degree steps unless Shift is held.
 --   local tool = FenceTool.new(ctx)
 --     ctx = { itemId, plotCF, groundY, landSize: () -> number, snapStep: () -> number,
---             itemsFolder: () -> Instance?, notify: (string, string) -> () }
+--             itemsFolder: () -> Instance?, barn: () -> Instance?, notify: (string, string) -> () }
 --   tool:update(hitPosition?, freeAngle)   every frame
 --   tool:click()                           start / commit
 --   tool:endChain()                        stop chaining (Esc / right-click)
@@ -21,12 +21,15 @@ local Bubble = require(script.Parent.Parent.UI.Bubble)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local Progression = require(Shared.Config.Progression)
+local FarmPens = require(Shared.FarmPens)
 
 local FenceTool = {}
 FenceTool.__index = FenceTool
 
 local SECTION = Catalog.FENCE_SECTION_LENGTH
 local END_SNAP = 2
+local BARN_SNAP = 2.5
 local ANGLE_STEP = 15
 local REBUILD_INTERVAL = 0.06
 
@@ -69,6 +72,8 @@ function FenceTool.new(ctx: { [string]: any })
 	self.ends = {} :: { Vector3 }
 	self.extraEnds = {} :: { Vector3 }
 	self.endsDirty = true
+	self.onBarn = false -- the cursor is on the barn's wall
+	self.startOnBarn = false
 	self.lastEndsScan = 0
 	self.preview = nil :: Model?
 	self.previewKey = ""
@@ -189,6 +194,24 @@ function FenceTool:nearestEnd(point: Vector3): Vector3?
 	return best
 end
 
+-- The spot on the side of the barn to end a fence at, when `point` is close to it.
+-- `start` is the fence's other end, to come in straight.
+function FenceTool:barnWall(point: Vector3, start: Vector3?): Vector3?
+	local barn = self.ctx.barn()
+	local tier = barn and Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
+	if not barn or not tier then
+		return nil
+	end
+	-- Measured from the barn itself, which stands straight in its own space.
+	local pivot = barn:GetPivot()
+	local function flatIn(p: Vector3): Vector2
+		local rel = pivot:PointToObjectSpace(p)
+		return Vector2.new(rel.X, rel.Z)
+	end
+	local spot = FarmPens.snap({ x = 0, z = 0, yaw = 0 }, tier, flatIn(point), BARN_SNAP, if start then flatIn(start) else nil)
+	return if spot then flat(pivot:PointToWorldSpace(Vector3.new(spot.X, 0, spot.Y)), point.Y) else nil
+end
+
 function FenceTool:clearPreview()
 	if self.preview then
 		self.preview:Destroy()
@@ -252,6 +275,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	local raw = flat(hit, groundY)
 	local snappedEnd = self:nearestEnd(raw)
 	local point: Vector3
+	self.onBarn = false
 	if snappedEnd then
 		point = flat(snappedEnd, groundY)
 	else
@@ -273,11 +297,18 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 				point = flat(self.start + dir * length, groundY)
 			end
 		end
+		-- Near the barn it ends on its wall, coming in at the same angle.
+		local straight = if (flat(point, 0) - flat(raw, 0)).Magnitude < 4 then point else raw
+		local wall = self:barnWall(raw, nil) and (self:barnWall(straight, self.start) or self:barnWall(raw, nil))
+		if wall then
+			point = wall
+			self.onBarn = true
+		end
 	end
 	point = flat(point, self:groundAt(point))
 	self.finish = point
 	self.cursorMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
-	self.cursorMarker.Color = if snappedEnd then Color3.fromRGB(110, 200, 250) else Color3.fromRGB(255, 252, 240)
+	self.cursorMarker.Color = if snappedEnd or self.onBarn then Color3.fromRGB(110, 200, 250) else Color3.fromRGB(255, 252, 240)
 
 	local landSize = ctx.landSize()
 	local plotCF = ctx.plotCF
@@ -373,6 +404,7 @@ function FenceTool:click()
 		end
 		self.start = point
 		self.chainStart = point
+		self.startOnBarn = self.onBarn
 		self.startMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
 		self.startMarker.Parent = Placement.clientFolder()
 		return
@@ -392,6 +424,7 @@ function FenceTool:click()
 	end
 	self.busy = true
 	local a, b = self.start :: Vector3, point
+	local endsOnBarn = self.onBarn
 	-- Send the ground height each previewed section stands on, so the server
 	-- places the fence exactly where the ghost was.
 	local ys = {}
@@ -413,7 +446,10 @@ function FenceTool:click()
 		self.endsDirty = true
 		self:clearPreview()
 		local closed = self.chainStart and (Vector2.new(b.X - self.chainStart.X, b.Z - self.chainStart.Z).Magnitude < 0.05)
-		if closed then
+		if result.joinedBarn then
+			self:endChain()
+			notify("Pen joined to your barn! Its gate is open now, and they share their space.", "success")
+		elseif closed or (endsOnBarn and self.startOnBarn) then
 			-- the pen is closed: stop chaining
 			self:endChain()
 			notify("Pen closed! Walk up to its gate to open it.", "success")
@@ -427,6 +463,7 @@ end
 function FenceTool:endChain()
 	self.start = nil
 	self.chainStart = nil
+	self.startOnBarn = false
 	self.startMarker.Parent = nil
 	self:clearPreview()
 end

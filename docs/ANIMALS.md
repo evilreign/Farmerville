@@ -353,6 +353,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
+- A closed fence has room for twice the ground in it (`FarmPens.SPACE_MULTIPLIER`).
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
   twice its area (`src/shared/BarnPen.luau`). Each floor's half is its own, so a
@@ -363,6 +364,12 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
+- Fences can end at the side of the barn, whose walls then close the pen
+  (`src/shared/FarmPens.luau`). A pen that covers one of the barn's gates is joined to the
+  barn: that gate stands open (`BarnGate.HELD`), animals that fit through walk in and out
+  (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
+  are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
+  gate shuts; animals left outside go back into the barn, as many as there is space for.
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land

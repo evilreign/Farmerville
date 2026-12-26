@@ -29,9 +29,9 @@ local Shops = require(Config.Shops)
 local Models = require(Shared.Models)
 local FenceGraph = require(Shared.FenceGraph)
 local PenGates = require(Shared.PenGates)
+local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
-local BarnPen = require(Shared.BarnPen)
 local BarnGate = require(Shared.BarnGate)
 
 local Net = require(script.Parent.Net)
@@ -83,8 +83,7 @@ type PlotState = {
 	records: { [string]: any },
 	models: { [string]: Model },
 	visualTier: number,
-	fences: { any }?, -- cached fence segments and graph, nil after a change
-	fenceGraph: any?,
+	pens: FarmPens.Farm?, -- cached, nil after a change
 }
 
 local plots: { PlotState } = {}
@@ -686,22 +685,22 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- A plot's fence sections as segments { id, a, b } in plot-local XZ, and their
--- FenceGraph. Worked out once and kept until something on the plot changes.
-local function fencesOf(state: PlotState): ({ any }, any)
-	local segments = state.fences
-	if not segments then
-		segments = {}
+-- A plot's pens, the barn included (see FarmPens), in plot-local XZ. Worked out
+-- once and kept until something on the plot changes.
+local function pensOf(state: PlotState): FarmPens.Farm
+	local pens = state.pens
+	if not pens then
+		local segments = {}
 		for _, r in state.records do
 			if Catalog.get(r.id).category == "Fence" then
 				local a, b = fenceEnds(r)
 				table.insert(segments, { id = r.uid, a = a, b = b })
 			end
 		end
-		state.fences = segments
-		state.fenceGraph = FenceGraph.build(segments)
+		pens = FarmPens.build(segments, state.data and state.data.barn, if state.data then barnTierInfo(state.data) else nil)
+		state.pens = pens
 	end
-	return segments, state.fenceGraph
+	return pens :: FarmPens.Farm
 end
 
 -- Turns a fence section into a gate that opens to `side` (1 or -1, see PenGates),
@@ -734,13 +733,24 @@ end
 
 -- The gates this plot's closed pens still need, given which sections are gates.
 local function missingGates(state: PlotState, isGate: { [string]: any })
-	local segments, graph = fencesOf(state)
-	return PenGates.missing(segments, graph, isGate, {
+	local pens = pensOf(state)
+	local options = {
 		entrance = Vector2.new(0, -landHalf(state.data.landTier)),
 		blocked = function(p: Vector2)
 			return standsAt(state, p)
 		end,
-	})
+		fixed = pens.fixed,
+		skip = pens.barnFace,
+	}
+	local missing = PenGates.missing(pens.fences, pens.graph, isGate, options)
+	if #pens.inside > 0 then
+		-- Fences put up in the barn itself.
+		options.skip = nil
+		for _, new in PenGates.missing(pens.inside, FenceGraph.build(pens.inside), isGate, options) do
+			table.insert(missing, new)
+		end
+	end
+	return missing
 end
 
 local function gatesOf(state: PlotState): { [string]: any }
@@ -751,15 +761,25 @@ local function gatesOf(state: PlotState): { [string]: any }
 	return gates
 end
 
+-- The barn's gates that a pen covers stand open for the animals (BarnGateService).
+local function holdBarnGates(state: PlotState)
+	local open = pensOf(state).open
+	for _, gate in (if state.barn then state.barn:GetChildren() else {}) do
+		if gate.Name == BarnGate.MODEL_NAME then
+			gate:SetAttribute(BarnGate.HELD, open[gate:GetAttribute("Door") :: string] == true)
+		end
+	end
+end
+
 -- Call after any change to what stands on a plot. Every closed pen without a way in
 -- gets a gate, which also covers farms from before there were gates.
 local function layoutChanged(state: PlotState)
-	state.fences = nil
-	state.fenceGraph = nil
+	state.pens = nil
 	if state.owner then
 		for _, new in missingGates(state, gatesOf(state)) do
 			setGate(state, state.records[new.id], new.side)
 		end
+		holdBarnGates(state)
 		PlotService.LayoutChanged:Fire(state.owner)
 	end
 end
@@ -928,8 +948,7 @@ function PlotService.release(player: any)
 	end
 	state.owner = nil
 	state.data = nil
-	state.fences = nil
-	state.fenceGraph = nil
+	state.pens = nil
 	refreshLand(state, 1)
 end
 
@@ -1035,7 +1054,13 @@ local function snapFencePoint(state: PlotState, p: Vector2): Vector2
 	if best then
 		return best
 	end
-	-- Otherwise onto the nearest fence body (T-junction).
+	-- Otherwise onto the barn's wall (the fence tool aims for it, see FarmPens.snap).
+	local barn = state.data.barn
+	local wall = if barn then FarmPens.snap(barn, barnTierInfo(state.data), p, PlotService.SNAP_DIST) else nil
+	if wall then
+		return wall
+	end
+	-- Or onto the nearest fence body (T-junction).
 	bestD = PlotService.SNAP_DIST
 	for _, pair in ends do
 		local a, b = pair[1], pair[2]
@@ -1129,8 +1154,9 @@ Net.register("PlaceFence", function(player, payload)
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
 	end
+	local before = pensOf(state).yard
 	layoutChanged(state)
-	return { ok = true, uids = uids }
+	return { ok = true, uids = uids, joinedBarn = pensOf(state).yard > before }
 end)
 
 local function moveBarn(state: PlotState, cf: CFrame)
@@ -1332,30 +1358,31 @@ Net.register("UpgradeBarn", function(player)
 	return { ok = true }
 end)
 
--- The player's fence sections (see fencesOf), or an empty list without a plot.
-function PlotService.fencesOf(player: any): { any }
+-- All pens on the player's plot (see FarmPens), or nil without a plot.
+function PlotService.pensOf(player: any): FarmPens.Farm?
 	local state = plotOf[player]
-	if not state then
-		return {}
-	end
-	local segments = fencesOf(state)
-	return segments
+	return if state then pensOf(state) else nil
 end
 
--- The pen around a plot-local point on the player's plot: the barn (its key is
--- BarnPen.KEY) or a closed fence (see FenceGraph.enclosureAt). Nil when the
--- point is in neither.
+-- The player's fences { id, a, b }, or an empty list without a plot.
+function PlotService.fencesOf(player: any): { any }
+	local pens = PlotService.pensOf(player)
+	if not pens then
+		return {}
+	end
+	local all = table.clone(pens.fences)
+	for _, s in pens.inside do
+		table.insert(all, s)
+	end
+	return all
+end
+
+-- The pen around a plot-local point on the player's plot: the barn and the pens
+-- joined to it (key BarnPen.KEY), or another closed fence (see FarmPens.at). Nil
+-- when the point is in neither.
 function PlotService.penAt(player: any, x: number, z: number): any
-	local state = plotOf[player]
-	if not state then
-		return nil
-	end
-	local barn, tier = state.data.barn, barnTierInfo(state.data)
-	if barn and BarnPen.contains(barn, tier, x, z) then
-		return { key = BarnPen.KEY, area = BarnPen.area(tier), boundaryIds = {}, loops = {} }
-	end
-	local _, graph = fencesOf(state)
-	return FenceGraph.enclosureAt(graph, x, z)
+	local pens = PlotService.pensOf(player)
+	return if pens then FarmPens.at(pens, x, z) else nil
 end
 
 -- Enclosure info for any fence section in any plot, the plot's player, and the
@@ -1372,8 +1399,7 @@ function PlotService.getEnclosure(uid: string): (any, any, string?)
 	if not state or Catalog.get(rec.id).category ~= "Fence" then
 		return nil
 	end
-	local _, graph = fencesOf(state)
-	local result = FenceGraph.findEnclosureInGraph(graph, uid)
+	local result = FarmPens.ofFence(pensOf(state), uid)
 	local lowest = Catalog.get(rec.id)
 	if result.enclosed then
 		lowest = nil
@@ -1390,7 +1416,7 @@ function PlotService.getEnclosure(uid: string): (any, any, string?)
 		ok = true,
 		enclosed = result.enclosed,
 		units = Progression.areaToUnits(area),
-		areaStuds = math.floor(area * 10 + 0.5) / 10,
+		yardUnits = Progression.areaToUnits(result.yard), -- above 0: joined to the barn, and `units` is all of it
 		sections = #result.boundaryIds,
 		tier = lowest.stats.tier,
 		fenceName = lowest.name,
@@ -1419,9 +1445,8 @@ Net.register("SetGate", function(player, payload)
 			return Net.fail("That piece of fence is too short for a gate.")
 		end
 		-- Open away from the pen, like the gates that come by themselves.
-		local _, graph = fencesOf(state)
 		local yaw = rec.yaw
-		local front = FenceGraph.enclosureAt(graph, rec.x + math.sin(yaw) * 0.5, rec.z + math.cos(yaw) * 0.5)
+		local front = FarmPens.at(pensOf(state), rec.x + math.sin(yaw) * 0.5, rec.z + math.cos(yaw) * 0.5)
 		setGate(state, rec, if front then -1 else 1)
 	else
 		local gates = gatesOf(state)

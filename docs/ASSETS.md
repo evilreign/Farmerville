@@ -375,3 +375,14 @@ Rules for new assets:
   mostly up, leaves point out from the canopy and up. No normal points edge-on
   or behind its own face. Without this, cards flip between dark and light as
   you walk past them. `trees.py` and `small_assets.py` do this for you.
+
+## Menu and HUD pictures
+
+`assets/blender/ui_kit.py` renders `assets/UI/*.png`: the board, title sign, paper and buttons that every western
+menu shares, and the icons. Upload each as an image and put its number in `src/shared/Config/UIArt.luau`. Until
+then the game draws its plain look. Menus use them through `C.board`, `C.icon` and `C.button({ art = true })`
+in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
+
+The world portal's menu has its own pictures in `assets/UI/Portal`, made with
+`python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
+group of the same file. All eleven are needed: until then the portals are drawn in code.

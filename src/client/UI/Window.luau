@@ -1,7 +1,8 @@
 -- Modal window manager. One window is open at a time.
 --   Window.open({ title, subtitle, accent, width, height, build = function(win) end, onClose })
 --   Window.open({ name, bare = true, ... })   no header or margins: win.content is
---     the whole panel, and build adds its own title and close button
+--     the whole panel, and build adds its own title and close button. clear = true as well
+--     leaves out the white panel behind it, for a board with its own shape
 --   Window.open({ stall = { awning, figure }, ... })   a shop: drawn as a market stall
 --     (Stall.luau), with the subtitle as the shopkeeper's words and your coins beside it
 --     win.content  (Frame)   the area to fill
@@ -164,6 +165,10 @@ function Window.open(def: { [string]: any })
 		margin = 22
 	elseif def.bare then
 		contentTop, margin = 0, 0
+		if def.clear then
+			body.BackgroundTransparency = 1
+			(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+		end
 	else
 		-- Header: a soft wash of the shop's accent colour over the frosted panel,
 		-- an accent badge, dark slate title text and a hairline underneath.
