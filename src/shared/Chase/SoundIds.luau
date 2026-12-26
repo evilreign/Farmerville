@@ -14,6 +14,6 @@ return {
 	BullMooShort = 89650950331380, -- assets/audio/bull_moo_short.ogg: a short one, played softly on every buck
 	BullSnort = 84546283627881, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
 	BullMotor = 127281603223929, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
-	RaceShot = 0, -- assets/audio/race_shot.ogg: the shot for "GO!" in the rooster race
-	RaceMusic = 0, -- assets/audio/race_music.ogg: looped chase tune while you race
+	RaceShot = 94897420538656, -- assets/audio/race_shot.ogg: the shot for "GO!" in the rooster race
+	RaceMusic = 84544216202614, -- assets/audio/race_music.ogg: looped chase tune while you race
 } :: { [string]: number }
