@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local RopeMesh = require(script.Parent.RopeMesh)
 local restWorld = require(script.Parent.BoneRest)
+local RopeShape = require(script.Parent.RopeShape)
 
 local Lasso = {}
 
@@ -89,7 +90,9 @@ local TUNING = {
 	BODY_HEIGHT = 0.65,
 	BODY_LENGTH = 0.85,
 	BODY_DROP = 0.1,
-	BODY_FREE = 3, -- the last this many rope points (by the noose) are left alone
+	BODY_FREE = 2, -- the last this many rope points (by the noose) are left alone
+	BODY_FADE = 8, -- and the next this many only partly lifted (RopeShape)
+	ROPE_SMOOTH = 12, -- smoothing passes after the rope is pushed out of the body and head
 	BODY_CLEAR = 0.6, -- the rope lies this many rope thicknesses over the back
 }
 
@@ -496,37 +499,8 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			bodyRadii = Vector3.new(half.X * TUNING.BODY_WIDTH, half.Y * TUNING.BODY_HEIGHT, half.Z * TUNING.BODY_LENGTH)
 		end
 	end
-	-- Point i of the rope lifted onto the back if it's inside the body.
-	local function overBody(x: Vector3, i: number, body: CFrame, clear: number): Vector3
-		if i > N - TUNING.BODY_FREE or i <= 1 then
-			return x
-		end
-		local l = body:PointToObjectSpace(x)
-		local nx, nz = l.X / bodyRadii.X, l.Z / bodyRadii.Z
-		local flat = nx * nx + nz * nz
-		if flat >= 1 then
-			return x
-		end
-		local top = bodyRadii.Y * math.sqrt(1 - flat) + clear
-		if l.Y >= top or l.Y < -bodyRadii.Y then
-			return x
-		end
-		local lifted: Vector3 = body * Vector3.new(l.X, top, l.Z)
-		return lifted
-	end
-
-	-- Point i of the rope pushed out of the head, if it's inside it.
-	local function offHead(x: Vector3, i: number, hc: Vector3?, hr: number): Vector3
-		if not hc or i <= 1 or i >= N then
-			return x
-		end
-		local d = x - hc
-		local m = d.Magnitude
-		if m >= hr or m < 1e-4 then
-			return x
-		end
-		return hc + d * (hr / m)
-	end
+	-- How the rope keeps out of the animal this frame (RopeShape): over its
+	-- back, round its head, and nothing ahead of the loop counts as the back.
 	local function headNow(): (Vector3?, number)
 		if headBall then
 			local c, r = headBall()
@@ -535,6 +509,25 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			end
 		end
 		return nil, 0
+	end
+	local function shapeOpts(clear: number, smooth: number): RopeShape.Opts
+		local body = animal:GetPivot() * bodyLocal
+		local hc, hr = headNow()
+		local front: number? = nil
+		if state == "tight" and finite(loopPos) then
+			front = body:PointToObjectSpace(loopPos).Z
+		end
+		return {
+			body = body,
+			radii = bodyRadii,
+			clear = clear,
+			free = TUNING.BODY_FREE,
+			fade = TUNING.BODY_FADE,
+			front = front,
+			head = hc,
+			headR = hr,
+			smooth = smooth,
+		}
 	end
 
 	local function resetChain(a: Vector3, b: Vector3)
@@ -597,11 +590,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			end
 		end
 		pinA, pinB = a, b
-		local body = animal:GetPivot() * bodyLocal
-		local hc, hr = headNow()
-		for i = 2, N - 1 do
-			xs[i] = offHead(overBody(xs[i], i, body, 0.1), i, hc, hr)
-		end
+		RopeShape.constrain(xs, shapeOpts(0.1, 0))
 		for i = 1, N do
 			if not finite(xs[i]) then
 				resetChain(a, b)
@@ -618,13 +607,8 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			local curve = a:Lerp(b, u) - UP * (sag * 4 * u * (1 - u))
 			drawn[i] = xs[i]:Lerp(curve, w)
 		end
-		local body = animal:GetPivot() * bodyLocal
-		local clear = thick * TUNING.BODY_CLEAR
-		local hc, hr = headNow()
-		for i = 2, N - 1 do
-			drawn[i] = offHead(overBody(drawn[i], i, body, clear), i, hc, hr)
-		end
 		drawn[1], drawn[N] = a, b
+		RopeShape.constrain(drawn, shapeOpts(thick * TUNING.BODY_CLEAR, TUNING.ROPE_SMOOTH))
 		line:setPath(drawn)
 	end
 
