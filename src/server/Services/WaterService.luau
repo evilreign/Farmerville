@@ -389,6 +389,7 @@ function WaterService.troughs(player: any): { any }
 				yaw = rec.yaw,
 				sizeX = info.size.X,
 				sizeZ = info.size.Z,
+				sizeY = info.size.Y, -- the rim height
 				water = rec.water or 0,
 				capacity = info.capacity,
 				penKey = penKeyOf(player, rec),
