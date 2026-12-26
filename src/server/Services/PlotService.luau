@@ -495,8 +495,7 @@ local function signLabel(gui: SurfaceGui, name: string, text: string, y: number,
 	t.Size = UDim2.fromScale(1, h)
 	t.FontFace = SIGN_FONT
 	t.Text = text
-	t.TextScaled = true
-	t.TextWrapped = false
+	t.TextScaled = true -- keep TextWrapped alone: turning it off turns this off too, and the text drops to 8 pixels
 	t.TextColor3 = color
 	t.TextStrokeColor3 = SIGN_INLINE
 	t.TextStrokeTransparency = 0.35
