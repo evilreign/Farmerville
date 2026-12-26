@@ -8,6 +8,8 @@
 --   TravelService.leaving(player, toWorldId)    fires it for other teleports
 --   TravelService.addBlocker(fn)   fn(player) -> message? says why a player can't
 --       teleport now (ChaseService: in the middle of a chase)
+--   TravelService.setFarmSpot(fn)  fn(player) -> CFrame? on the ground: where the portal to
+--       the farm world puts a player (PlotService: their farm). nil = beside the portal there
 --   TravelService.blocked(player) -> message?   ask this before any teleport the player asks for
 --
 -- World 1's own spots come from Shared/Config/World1Layout (ARRIVAL_CFRAME,
@@ -122,6 +124,16 @@ function TravelService.blocked(player: any): string?
 	return nil
 end
 
+local farmSpot: ((any) -> CFrame?)? = nil
+function TravelService.setFarmSpot(fn: (any) -> CFrame?)
+	farmSpot = fn
+end
+
+local function arrivalFor(player: any, worldId: number): CFrame
+	local own = if worldId == Worlds.HOME and farmSpot then farmSpot(player) else nil
+	return own or (TravelService.spots(worldId) :: Spots).arrival
+end
+
 local travelling: { [any]: boolean } = {}
 
 function TravelService.travel(player: any, worldId: number): (boolean, string?)
@@ -142,7 +154,7 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	if why then
 		return false, why
 	end
-	local arrival = (TravelService.spots(worldId) :: Spots).arrival
+	local arrival = arrivalFor(player, worldId)
 	travelling[player] = true
 	pcall(function()
 		player:RequestStreamAroundAsync(arrival.Position, TravelService.STREAM_TIMEOUT)
