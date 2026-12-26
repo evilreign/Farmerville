@@ -65,7 +65,7 @@ local function teleportHome()
 		return
 	end
 	if not State.current.plotId then
-		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
+		Notifications.show(if State.received then "You don't have a farm yet - they are all taken right now." else "Still loading your farm...", "info")
 		return
 	end
 	LeaveWarning.check(function()
@@ -272,9 +272,9 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, H to go home to it, K for the market.", plotId), "success")
 			else
-				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
+				Notifications.show("Welcome to Farmerville! Every farm is taken right now, but feel free to explore.", "info")
 			end
 			-- A player with no animals yet: where to begin.
 			if #State.current.animals == 0 and not State.current.isAdmin then

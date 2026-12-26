@@ -314,7 +314,7 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
 	hudButton(stack, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 2, call("onRebirth"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
+	hudButton(stack, "Home", "🏡", "My Farm", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
 
 	---------------------------------------------------------------------------

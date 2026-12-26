@@ -361,7 +361,7 @@ function AnimalPlacer.start(uid: string)
 	end
 	local plotCF = Placement.plotFrame(State.current.plotId)
 	if not plotCF then
-		Notifications.show("You need a plot to put animals on.", "info")
+		Notifications.show("You need a farm to put animals on.", "info")
 		return
 	end
 	local model = Animals.build(record.variant, record.size)
