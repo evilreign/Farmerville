@@ -52,7 +52,7 @@ place, no root motion; every clip loops except Startle.
                                    neck sway, head looking around, ear flicks
     Walk       24 frames (1.0 s)   camelid pace (same-side legs nearly together),
                                    body rocking side to side, duty 0.62
-    Run        14 frames (0.58 s)  bouncy gallop, neck pumping, duty 0.26
+    Run        12 frames (0.5 s)   bouncy camelid gallop, head high, neck nodding, duty 0.30
     Graze      96 frames (4.0 s)   long neck down to the grass, nibbling reaches, chewing
     Startle    32 frames (1.33 s, one-shot)  head jerks back on the tall neck (ears
                                    pinned, nose up, body recoils onto the
@@ -116,7 +116,7 @@ TARGET_TRIS = 3860  # the body; the eyelids add 304 (total <= 4,500)
 WALK_SPEED = 3.00
 WALK_FRAMES = 24
 RUN_SPEED = 13.0
-RUN_FRAMES = 14
+RUN_FRAMES = 12
 FLEE_SPEED = 18.0
 FLEE_FRAMES = 12
 STARTLE_FRAMES = 32
@@ -1447,27 +1447,30 @@ def clip_walk(rig):
 
 
 def clip_run(rig):
-	"""Bouncy gallop: neck carried forward and pumping with the stride."""
-	g = dict(duty=0.26, travel=RUN_SPEED * 0.26 * RUN_FRAMES / FPS, reach_f=0.30, reach_b=0.40,
-		heel_f=36, heel_b=34, lift_f=0.30, lift_b=0.24, flex_f=110, flex_b=80, peak_f=0.34, peak_b=0.36)
+	"""Bouncy camelid gallop: head carried high on an upright neck that nods
+	with the stride, legs swinging under the fleece without the horse's deep
+	fold (front feet don't flick up to the belly, hind feet don't kick
+	forward), and only a short moment with all four feet off the ground."""
+	g = dict(duty=0.30, travel=RUN_SPEED * 0.30 * RUN_FRAMES / FPS, reach_f=0.24, reach_b=0.28,
+		heel_f=28, heel_b=26, lift_f=0.22, lift_b=0.17, flex_f=78, flex_b=55, peak_f=0.36, peak_b=0.40)
 	phase = {"BL": 0.0, "BR": 0.10, "FL": 0.32, "FR": 0.42}
 
 	def fn(t):
 		legs = {k: gait_leg(rig.legs[k], (t - ph) % 1.0, g) for k, ph in phase.items()}
 		c = lambda d: math.cos(math.tau * (t - d))
 		body = {
-			"Hips": {"rot": qx(6.0 * c(0.06))},
-			"Spine": {"rot": qx(-2.5 * c(0.25))},
-			"Chest": {"rot": qx(2.0 * c(0.2))},
-			"Neck": {"rot": qx(-12 + 6 * c(0.22))},
-			"Neck2": {"rot": qx(-4 + 4 * c(0.30))},
-			"Head": {"rot": qx(12 - 7 * c(0.36))},
+			"Hips": {"rot": qx(4.0 * c(0.06))},
+			"Spine": {"rot": qx(-2.0 * c(0.25))},
+			"Chest": {"rot": qx(1.5 * c(0.2))},
+			"Neck": {"rot": qx(-4 + 5 * c(0.22))},
+			"Neck2": {"rot": qx(-2 + 3 * c(0.30))},
+			"Head": {"rot": qx(5 - 6 * c(0.36))},
 			"EarL": {"rot": qx(-20)}, "EarR": {"rot": qx(-20)},
 			"Tail1": {"rot": qx(-28 + 6 * c(0.5))},
 			"Tail2": {"rot": qx(-8 + 8 * c(0.65))},
 			"Tail3": {"rot": qx(4 + 10 * c(0.8))},
 		}
-		return body, legs, 0.035 + 0.06 * c(0.84)
+		return body, legs, 0.02 + 0.045 * c(0.84)
 	return build_clip(rig, "Run", RUN_FRAMES, fn)
 
 
