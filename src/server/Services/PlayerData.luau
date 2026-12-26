@@ -52,8 +52,8 @@ local PlayerData = {}
 PlayerData.STORE_NAME = "FarmervillePlayers_v1"
 PlayerData.SCHEMA_VERSION = 1
 -- Raise it when AnimalInfo.SIZE_CLASSES starts a class lower: owned animals that move
--- up a class then count there in the index too. 2 = Big over 1.75x, Huge over 3.5x.
-PlayerData.SIZE_BANDS = 2
+-- up a class then count there in the index too. 3 = Big over 1.75x, Huge over 3.5x, Gigantic over 5.5x.
+PlayerData.SIZE_BANDS = 3
 PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
 
