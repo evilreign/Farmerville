@@ -1,10 +1,10 @@
-# Upgrade Farm and Dusty's Training Gear
+# Upgrades and rebirth
 
 | Where | What |
 |---|---|
-| **Upgrade Farm** (side button or U) | Rebirth, land and barn, farm gear (bucket, pasture) |
+| **The Rebirth menu** (side button or U) | Only the rebirth |
 | **Your well** (click it) | A better well, which gives more water at a time |
-| **Dusty's Training Gear** (stall 5 of the market) | lassos (Strength XP), boots (Speed XP) and the same buckets as Upgrade Farm |
+| **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on three pages: training gear (lassos for Strength XP, boots for Speed XP), farm gear (bucket, pasture), land and barn |
 
 ## Prices
 
@@ -44,8 +44,8 @@ player saves for between new animals after the fourth rebirth.
 
 ## Rebirth
 
-The Rebirth tab lists what the player loses, keeps and gains, with their own numbers,
-and asks twice. The rules are in docs/LEVELS.md. When both stats reach the limit,
+The menu (`src/client/UI/RebirthMenu.luau`) shows what a rebirth raises for good, what starts over,
+what stays, and how far Speed and Strength are from the limit. It asks twice. The rules are in docs/LEVELS.md. When both stats reach the limit,
 `src/client/RebirthGuide.luau` shows a card that leads there and marks the side button
 until the player has rebirthed.
 
@@ -53,7 +53,7 @@ until the player has rebirthed.
 
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
-- `src/client/UI/UpgradeUI.luau`: both windows. `LandBarn.luau` is the land and barn page.
+- `src/client/UI/UpgradeUI.luau`: Dusty's stall. `LandBarn.luau` is the land and barn page.
 - `src/server/Services/WornGearService.luau`: puts the boots a player owns on their feet
   (`src/shared/Models/WornBoots.luau`; tier 1 is the avatar's own shoes) and sets their attribute
   `LassoTier`, which `src/client/Chase/RopeMesh.luau` reads to draw that lasso.
@@ -61,7 +61,6 @@ until the player has rebirthed.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
   beside the barn.
-- A line with `alsoAt` is sold in a second shop too, at the same price and tier.
 - To add a line: add it to `Upgrades.LINES` and `Upgrades.SAVED`, give it a
   preview in `src/shared/Models/Gear.luau`, and use its tier (`data.upgrades.<id>`)
   on the server.

@@ -101,7 +101,7 @@ end
 export type SignUp = {
 	tier: number,
 	coins: number,
-	atLimit: boolean,
+	maxed: string?, -- what to do about being at the limit (Levels.maxedAdvice)
 	auto: boolean,
 	onStart: () -> (),
 	onUpgrade: () -> (),
@@ -162,7 +162,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		buy.setEnabled(o.coins >= after.cost)
 	end
 	C.label({
-		Text = if o.atLimit then "You're at your level limit. Rebirth to earn more." else "",
+		Text = if o.maxed then "Maxed out: no XP counts. " .. o.maxed else "",
 		TextSize = 15,
 		TextXAlignment = CENTER,
 		TextColor3 = Colors.coralDeep,
@@ -293,7 +293,7 @@ end
 -------------------------------------------------------------------------------
 -- Result card
 -------------------------------------------------------------------------------
--- reply is the server's answer; title and line come from the game's describe().
+-- reply is the server's answer, with `maxed` as on the sign-up card; title and line come from the game's describe().
 function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply: { [string]: any }, onAgain: () -> (), onClose: () -> ()): () -> ()
 	local gui, body = card("TrainingResult", 344)
 	C.label({ Text = title, FontFace = Fonts.headingHeavy, TextSize = 28, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 36), Parent = body })
@@ -301,7 +301,7 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 	stars.Text = string.rep("★", reply.stars) .. string.rep("☆", 3 - reply.stars)
 	C.label({ Text = line, TextSize = 17, TextXAlignment = CENTER, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 26), Parent = body })
 	C.label({
-		Text = if reply.total > 0 then TrainingUI.gainText(reply.total) else "Nothing earned",
+		Text = if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned",
 		FontFace = Fonts.headingHeavy,
 		TextSize = 34,
 		TextXAlignment = CENTER,
@@ -312,9 +312,9 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 	})
 	local note = if reply.levelsGained > 0
 		then string.format("Level up! You're now %s level %d.", kind, reply.level)
-		elseif reply.atLimit then "You're at your level limit. Rebirth to earn more."
+		elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
 		else ""
-	C.label({ Text = note, TextSize = 17, FontFace = Fonts.bodyBold, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 184), Size = UDim2.new(1, 0, 0, 26), Parent = body })
+	C.label({ Text = note, TextSize = 17, FontFace = Fonts.bodyBold, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, 0, 0, 44), Parent = body })
 	C.button({ text = "Go again", textSize = 20, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onAgain })
 	C.button({ text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
 	return function()

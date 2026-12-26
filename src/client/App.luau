@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U Upgrade Farm (rebirth, land, barn, gear), J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U rebirth menu, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
@@ -33,7 +33,7 @@ local CrateReveal = require(script.Parent.UI.CrateReveal)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
-local UpgradeUI = require(script.Parent.UI.UpgradeUI)
+local RebirthMenu = require(script.Parent.UI.RebirthMenu)
 local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
@@ -178,14 +178,14 @@ function App.start(player: Player?)
 		end,
 		onMarket = travelToMarket,
 		onHome = teleportHome,
-		onFarm = function()
+		onRebirth = function()
 			if Training.isPlaying() then
 				return
 			end
 			if BuildMode.active then
 				BuildMode.exit()
 			end
-			UpgradeUI.toggleFarm()
+			RebirthMenu.toggle()
 		end,
 		onIndex = function()
 			if Training.isPlaying() then
@@ -295,7 +295,7 @@ function App.start(player: Player?)
 			if BuildMode.active then
 				BuildMode.exit()
 			end
-			UpgradeUI.toggleFarm()
+			RebirthMenu.toggle()
 		elseif key == Enum.KeyCode.J then
 			if BuildMode.active then
 				BuildMode.exit()

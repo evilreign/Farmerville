@@ -111,6 +111,24 @@ local function apply(player: any, data: any, stat: Levels.Stat, gained: number):
 	return result
 end
 
+-- Training pays every second or so, and auto goes on for hours, so a player hears
+-- this once and then not again for a while. The level bar and the cards of the
+-- minigames say it all the time (client Training).
+local MAXED_AGAIN = 5 * 60 -- seconds
+local toldMaxed: { [any]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function tellMaxed(player: any, data: any, stat: Levels.Stat)
+	local limit = Levels.limit(data.rebirths)
+	local advice = Levels.maxedAdvice(data.levels, limit, stat)
+	local told = toldMaxed[player] or {}
+	toldMaxed[player] = told
+	local now = os.clock()
+	if advice and (not told[stat] or now - told[stat] >= MAXED_AGAIN) then
+		told[stat] = now
+		Net.notify(player, string.format("%s is maxed out at level %d, so XP doesn't count. %s", Levels.NAMES[stat], limit, advice), "info")
+	end
+end
+
 function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 	local data = PlayerData.get(player)
 	if not data then
@@ -121,6 +139,9 @@ function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 		return Net.fail("Something went wrong. Please try again.")
 	end
 	if data.levels[stat].level >= Levels.limit(data.rebirths) then
+		if baseXp > 0 then
+			tellMaxed(player, data, stat)
+		end
 		return apply(player, data, stat, 0)
 	end
 	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat))
@@ -167,7 +188,8 @@ local function rebirth(player: any, payload: any): any
 	-- Only these three fields. The farm, animals, gear and upgrades stay.
 	data.rebirths += 1
 	data.levels = Levels.fresh()
-	data.coins = Progression.REBIRTH_COINS
+	data.coins = Progression.REBIRTH_COINS or data.coins
+	toldMaxed[player] = nil
 	PlayerData.markDirty(player)
 	publish(player, data)
 	task.spawn(PlayerData.save, player) -- too big a step to wait for the autosave

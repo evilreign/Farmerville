@@ -1,6 +1,6 @@
 -- Tells the player when it is time to rebirth: a card with a button to the
--- Rebirth page once both stats reach the level limit, and a mark on the
--- Upgrade Farm button until they have done it.
+-- rebirth menu once both stats reach the level limit, and a mark on the
+-- Rebirth button until they have done it.
 --   RebirthGuide.start(player)   once, from App, after the HUD
 --
 -- The card waits for a quiet moment. It comes up once each time a rebirth
@@ -9,7 +9,7 @@ local Theme = require(script.Parent.UI.Theme)
 local C = require(script.Parent.UI.Components)
 local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
-local UpgradeUI = require(script.Parent.UI.UpgradeUI)
+local RebirthMenu = require(script.Parent.UI.RebirthMenu)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local State = require(script.Parent.State)
@@ -65,7 +65,7 @@ local function showCard()
 				LayoutOrder = 2,
 				Parent = row,
 				onClick = function()
-					UpgradeUI.openFarm("Rebirth")
+					RebirthMenu.open()
 				end,
 			})
 		end,
@@ -80,7 +80,7 @@ function RebirthGuide.start(player: Player)
 			return
 		end
 		ready = now
-		Hud.setFarmAlert(ready)
+		Hud.setRebirthAlert(ready)
 		if not ready or waiting then
 			return
 		end
