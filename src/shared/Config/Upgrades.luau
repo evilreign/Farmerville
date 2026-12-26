@@ -180,31 +180,51 @@ Upgrades.SAVED = { "well", "pasture", "lasso", "boots", "race", "bull" }
 
 export type Tiers = { [string]: number }
 
--- The race and the bull had six tiers, then nine, and now eighteen. A save from before
--- keeps the look it paid for. `layout` says how many there were: none = six, 2 = nine.
-local LAYOUT = 3
+-- The race and the bull had six tiers, then nine, and now eighteen. A save keeps the look
+-- it paid for. `layout` says how many tiers `race` and `bull` count: none = six, 2 = nine.
+-- The tiers out of eighteen are saved next to them, as `race18` and `bull18`: a server
+-- that still runs the nine-tier game reads `race` and `bull` as it always did, and drops
+-- the other two when it saves, so a player can go back and forth between old and new.
+local LAYOUT = 2
 local SIX_TO_NINE: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
 
 local function moved(id: string, tier: number, layout: any): number
 	local old = math.floor(tier)
-	if layout ~= 2 then
+	if layout ~= LAYOUT then
 		old = SIX_TO_NINE[id][math.clamp(old, 1, 6)]
 	end
 	return math.clamp(old, 1, 9) * 2 - 1 -- a new one came in after each of the nine
 end
 
+local function isTier(tier: any): boolean
+	return type(tier) == "number" and tier == tier
+end
+
 -- A valid copy of saved tiers. Anything missing or broken is tier 1.
 function Upgrades.clean(raw: any): Tiers
-	local out: Tiers = { layout = LAYOUT }
-	local old = type(raw) == "table" and raw.layout ~= LAYOUT
+	local out: Tiers = {}
 	for _, id in Upgrades.SAVED do
-		local tier = if type(raw) == "table" then raw[id] else nil
-		if type(tier) ~= "number" or tier ~= tier then
-			tier = 1
-		elseif old and SIX_TO_NINE[id] then
-			tier = moved(id, tier, raw.layout)
+		local tier: any = 1
+		if type(raw) == "table" then
+			if SIX_TO_NINE[id] and isTier(raw[id .. "18"]) then
+				tier = raw[id .. "18"]
+			elseif isTier(raw[id]) then
+				tier = if SIX_TO_NINE[id] then moved(id, raw[id], raw.layout) else raw[id]
+			end
 		end
 		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
+	end
+	return out
+end
+
+-- Tiers as they are saved; Upgrades.clean reads them back. One of the new runs or bulls
+-- counts as the old one after it; only the last, 18, comes back from an old server as 17.
+function Upgrades.toSave(tiers: Tiers): { [string]: number }
+	local out: { [string]: number } = table.clone(tiers)
+	out.layout = LAYOUT
+	for id in SIX_TO_NINE do
+		out[id .. "18"] = tiers[id]
+		out[id] = math.min(tiers[id] // 2 + 1, 9)
 	end
 	return out
 end
