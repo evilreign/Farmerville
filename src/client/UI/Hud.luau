@@ -1,5 +1,5 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Rebirth /
--- Market / My Plot / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -314,7 +314,7 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
 	hudButton(stack, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 2, call("onRebirth"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Home", "🏡", "My Farm", "H", 4, call("onHome"))
+	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
 
 	---------------------------------------------------------------------------
