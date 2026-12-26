@@ -46,8 +46,13 @@ CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # No clusters of small spots, pits or bumps (see without_spots). SPOTTED get their spots painted over,
 # BUMPY (and SPOTTED) a much shallower engraving.
-SPOTTED = {"Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Llama", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
-BUMPY = {"Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Crocodile", "Iguana", "Meerkat", "Macaque", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+SPOTTED = {"Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
+BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+# Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
+# tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
+SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16}
+OWN_BODY = {"Cow_Bull", "Pig_Hog", "Lion_Lioness"}  # as in AnimalInfo.luau
+TUFTS = 60
 STONE_MR = 128  # the shine of a stone is the same all over, but for the eyes: a tiny picture will do
 GOLD_MIDDLE = 0.62  # how light the gold of an animal or item is halfway at least, from 0 to 1
 EYE_PIXELS, FACE_PIXELS = 3.0, 1.5  # times the pixels of the body, each way
@@ -233,6 +238,104 @@ def on_head(obj):
     return np.array([min(1, min(on[v] for v in q.vertices)) for q in obj.data.polygons])
 
 
+def body_of(variant):
+    return variant if variant in OWN_BODY else variant.split("_")[0]
+
+
+def tuft_faces(co, tris, most):
+    """Which triangles belong to loose pieces of at most `most` faces. The .glb splits vertices
+    at seams, so pieces are joined by position."""
+    _, i = np.unique(co.round(4), axis=0, return_inverse=True)
+    t = i.ravel()[tris]
+    links = np.concatenate([t[:, :2], t[:, 1:]])
+    n = i.max() + 1
+    _, part = connected_components(coo_matrix((np.ones(len(links)), (links[:, 0], links[:, 1])), (n, n)), directed=False)
+    of = part[t[:, 0]]
+    return np.bincount(of)[of] <= most
+
+
+def shave(obj, most):
+    me = obj.data
+    gone = tuft_faces(np.array([v.co[:] for v in me.vertices]), np.array([q.vertices[:] for q in me.polygons]), most)
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if gone[f.index]], context="FACES")
+    bm.to_mesh(me); bm.free()
+
+
+def export_gold_body(variant):
+    """Writes assets/Animals/<body>_Gold.glb: the ordinary file with its gold skin and without tufts."""
+    body = body_of(variant)
+    raw = open(os.path.join(ANIMALS, variant + ".glb"), "rb").read()
+    size = struct.unpack("<I", raw[12:16])[0]
+    g = json.loads(raw[20:20 + size]); old = raw[28 + size:]
+    kinds = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+    def read(i):
+        a = g["accessors"][i]; v = g["bufferViews"][a["bufferView"]]; w = width[a["type"]]; kind = np.dtype(kinds[a["componentType"]])
+        at = v.get("byteOffset", 0) + a.get("byteOffset", 0); step = v.get("byteStride", w * kind.itemsize)
+        rows = np.frombuffer(old, np.uint8, step * (a["count"] - 1) + w * kind.itemsize, at)
+        return np.lib.stride_tricks.as_strided(rows, (a["count"], w * kind.itemsize), (step, 1)).copy().view(kind)
+    prim = g["meshes"][0]["primitives"][0]
+    tris = read(prim["indices"]).reshape(-1, 3).astype(np.int64)
+    kept = tris[~tuft_faces(read(prim["attributes"]["POSITION"]), tris, SLEEK[body])]
+    used, tight = np.unique(kept, return_inverse=True)
+    blob, views, accs = bytearray(), [], []
+    def view(data, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), **({"target": target} if target else {})})
+        blob.extend(data)
+        return len(views) - 1
+    def accessor(i, a, target=None):
+        accs.append({**{k: v for k, v in g["accessors"][i].items() if k not in ("min", "max", "byteOffset")}, "bufferView": view(a.tobytes(), target), "count": len(a),
+                     **({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if "min" in g["accessors"][i] else {})})
+        return len(accs) - 1
+    new = {"attributes": {k: accessor(i, read(i)[used], 34962) for k, i in prim["attributes"].items()}, "material": 0}
+    kind = np.uint16 if len(used) < 65536 else np.uint32
+    new["indices"] = accessor(prim["indices"], tight.reshape(-1, 1).astype(kind), 34963)
+    accs[-1]["componentType"] = 5123 if kind is np.uint16 else 5125
+    skin = g["skins"][0]
+    skin["inverseBindMatrices"] = accessor(skin["inverseBindMatrices"], read(skin["inverseBindMatrices"]))
+    name = body + "_Gold"
+    maps = (("", "color"), ("_normal", "normal"), ("_mr", "mr"))
+    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Gold_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
+    g["textures"] = [{"source": i, "sampler": 0} for i in range(3)]
+    g["materials"] = [{"name": name, "normalTexture": {"index": 1}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}]
+    g["meshes"][0]["primitives"] = [new]
+    for n in g["nodes"] + g["scenes"]:
+        if n.get("name") == variant:
+            n["name"] = name
+    g.pop("animations", None); g.pop("extensionsUsed", None)
+    g["accessors"], g["bufferViews"], g["buffers"] = accs, views, [{"byteLength": len(blob)}]
+    text = json.dumps(g, separators=(",", ":")).encode(); text += b" " * (-len(text) % 4)
+    while len(blob) % 4:
+        blob.append(0)
+    path = os.path.join(ANIMALS, name + ".glb")
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+    print(f"exported {name}.glb, {len(tris)} -> {len(kept)} triangles, {os.path.getsize(path) // 1024} KB", flush=True)
+
+
+def drop_tufts(me, near):
+    """Takes most of the loose tufts off a furry body, all but the TUFTS biggest: they can't be cut
+    any further, so hundreds of them would leave no facets for the body. Nothing near the eyes goes."""
+    co = np.array([v.co[:] for v in me.vertices])
+    links = np.array([e.vertices[:] for e in me.edges])
+    _, part = connected_components(coo_matrix((np.ones(len(links)), (links[:, 0], links[:, 1])), (len(co), len(co))), directed=False)
+    faces, area, eye = np.zeros(part.max() + 1), np.zeros(part.max() + 1), np.full(part.max() + 1, np.inf)
+    for q in me.polygons:
+        faces[part[q.vertices[0]]] += 1; area[part[q.vertices[0]]] += q.area
+    np.minimum.at(eye, part, near(co))
+    tufts = np.where((faces <= 16) & (eye > 3))[0]
+    if len(tufts) < 400:  # a crocodile keeps its scutes
+        return
+    gone = np.zeros(len(faces), bool); gone[tufts[np.argsort(-area[tufts])][TUFTS:]] = True
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if gone[part[v.index]]], context="VERTS")
+    bm.to_mesh(me); bm.free()
+    print("  took off", gone.sum(), "of", len(tufts), "tufts", flush=True)
+
+
 def cut(obj, eyes, radius):
     """The body as a cut stone: few, large, flat facets. The skin round the eyes is left
     alone, so the lids still close. Bones and weights carry over."""
@@ -244,6 +347,7 @@ def cut(obj, eyes, radius):
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4 / max(np.linalg.norm(m[:3, 0]), 1e-6))
     bm.to_mesh(me); bm.free()
+    drop_tufts(me, lambda c: np.min([np.linalg.norm(c @ m[:3, :3].T + m[:3, 3] - e, axis=1) for e in eyes], 0) / radius)
     co = np.array([v.co[:] for v in me.vertices]) @ m[:3, :3].T + m[:3, 3]
     near = np.min([np.linalg.norm(co - e, axis=1) for e in eyes], 0) / radius
     new.vertex_groups.new(name="_cut")
@@ -448,6 +552,8 @@ def bake_animal(variant, stones=True):
     obj = max(meshes, key=lambda o: len(o.data.vertices))
     rgb = image_of(obj)
     n = rgb.shape[0]
+    if body_of(variant) in SLEEK:
+        shave(obj, SLEEK[body_of(variant)])
     geo = raster(obj, n)
     radius, eyes = eye_spots(new, variant.split("_")[0])
     if variant == "Pig_Hog":  # its head is wider than the pig's: look for the dark of its eyes
@@ -460,9 +566,11 @@ def bake_animal(variant, stones=True):
     if species in SPOTTED:
         rgb = without_spots(rgb, geo[4], keep)
     t, height = pattern(rgb, geo[4], keep)
-    height = height * (0.3 if species in SPOTTED or species in BUMPY else 1)
+    open_ = folds([obj], n)
+    if species in SPOTTED or species in BUMPY:
+        height, open_ = height * 0.3, 1 - (1 - open_) * 0.5
     t = lifted(t, geo[4] & (keep < 0.01))
-    save(variant, "Gold", painted, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
+    save(variant, "Gold", painted, geo[4], keep, *gold(rgb, t, height, open_))
 
     if not stones:
         return
@@ -723,6 +831,7 @@ def bake_goods(pack):
         eyes[o.name] = count
     print(pack, "eyes:", eyes, flush=True)
     t, height = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+    painted, eased = rgb, np.ones((n, n), np.float32)
     for name, (g, _) in geos.items():  # light and dark within each item, not within the pack
         name = name.split("__")[0]
         if name in SPOTTED:
@@ -730,7 +839,10 @@ def bake_goods(pack):
         t1, h1 = pattern(rgb, g[4], keep)
         h1 = h1 * (0.3 if name in SPOTTED or name in BUMPY else 1)
         t[g[4]], height[g[4]] = lifted(t1, g[4] & (keep < 0.01))[g[4]], h1[g[4]]
-    save(pack, "Gold", rgb, mask, keep, *gold(rgb, t, height, ndimage.zoom(folds(meshes, n // 4), 4, order=1)))
+        if name in SPOTTED or name in BUMPY:
+            eased[g[4]] = 0.4
+    open_ = 1 - (1 - ndimage.zoom(folds(meshes, n // 4), 4, order=1)) * eased
+    save(pack, "Gold", painted, mask, keep, *gold(rgb, t, height, open_))
     del mask, keep
     stones = []
     for o in meshes:
@@ -761,6 +873,9 @@ def bake_goods(pack):
         stone.name = stone.data.name = name + "_Diamond"
         stone.location.x = 0
         stones.append(stone)
+    if some == "none":
+        print(pack, "gold", flush=True)
+        return
     for o in meshes:
         bpy.data.objects.remove(o)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, pack + "_Diamond.blend"))
@@ -992,6 +1107,9 @@ if __name__ == "__main__":
         for name in args:
             bake_animal(name, stones=False)
             print(name, "gold", flush=True)
+    elif what == "goldbody":  # variants of the SLEEK bodies
+        for a in args:
+            export_gold_body(a)
     elif what == "stone":  # variant=body
         for a in args:
             export_stone(*a.split("="))
