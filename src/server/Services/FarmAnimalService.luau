@@ -10,12 +10,12 @@
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
---   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
+--   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
---   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size,
+--   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
 --   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed
 -- which is all the client's panel reads.
 --
@@ -93,6 +93,9 @@ FarmAnimalService.WAIT_SECONDS = 1.5 -- between two looks at whether others are 
 FarmAnimalService.WAIT_TRIES = 4
 FarmAnimalService.QUEUE_TRIES = 14 -- the same at a full trough: longer than one takes to drink or eat
 FarmAnimalService.QUEUE_RETRY = 3 -- seconds before one that was still waiting tries again
+FarmAnimalService.SQUEEZE = { 1, 0.7, 0.45, 0.2, 0.1 } -- the share of its body that needs room on the way to a trough, see usable()
+FarmAnimalService.SQUEEZE_AFTER = 2 -- times it found no way, though there is a place at the trough with room for all of it
+FarmAnimalService.PUSH_AFTER = 60 -- seconds of others being in the way, before it goes to a trough right through them
 FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
 FarmAnimalService.VISIT_CHANCE = 0.12 -- of its walks go through a gate between the barn and a pen
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
@@ -129,7 +132,8 @@ type Animal = {
 	next: { [string]: number }, -- by need: when it looks for water or food again
 	backOut: number, -- how far it backs away from the trough it is at, to turn round
 	goal: any, -- the need it is seeing to (Need), until it is full or gives up
-	places: { [string]: { Stand } }, -- by trough: where it fits (standsAt)
+	places: { [string]: { [number]: { Stand } } }, -- by trough and share of its body: where it fits (usable)
+	waits: { [string]: number }, -- by need: since when others have kept it from every trough
 	been: { [string]: boolean }, -- the troughs it has got to since the farm last changed
 	stuck: number, -- times in a row it found no room to walk
 	noWay: number, -- times in a row it couldn't get to the water or food
@@ -515,6 +519,13 @@ local function swing(a: Animal, heading: number): boolean
 	return walk(a, (positionOf(a)) + direction(heading) * 0.2, "Walk", 0.2 / seconds)
 end
 
+-- Have others kept it from what it is after for so long that it goes right through them?
+-- In a small pen two big ones are always in each other's way.
+local function pushes(a: Animal): boolean
+	local since = if a.goal then a.waits[a.goal.stat] else nil
+	return since ~= nil and os.clock() - since > FarmAnimalService.PUSH_AFTER
+end
+
 -- Waits until no other animal is on its way to `target`. False when that takes
 -- too long. The longer they keep it from a trough, the less it minds them: it squeezes
 -- past, and in the end walks right through (better than starving in a full barn). At the
@@ -523,6 +534,9 @@ end
 local function letPass(a: Animal, target: Vector2, speed: number, last: boolean): boolean
 	local d = target - positionOf(a)
 	local heading = worldHeading(a, math.atan2(d.Y, d.X))
+	if pushes(a) then
+		return true
+	end
 	for try = 1, FarmAnimalService.WAIT_TRIES do
 		-- Troughs are close quarters: no more room than their bodies take.
 		local ease = if try <= 2 and a.patience == 0 then 1 elseif last then AnimalHerd.PUSH else AnimalHerd.PUSH * 2
@@ -960,23 +974,24 @@ end
 -- there is no way to stand like that.
 type Stand = { spot: Vector2, heading: number, nudge: number, straight: boolean }
 local SLANTS = { 0, 25, -25, 45, -45, 65, -65 } -- degrees
-local function standsAt(a: Animal, trough: any): { Stand }
+-- `side` and `spine` are the body that it stands there with (bodyAt).
+local function standsAt(trough: any, side: number, spine: number): { Stand }
 	local centre = Vector2.new(trough.x, trough.z)
 	local c, s = math.cos(trough.yaw), math.sin(trough.yaw)
 	local axisX, axisZ = Vector2.new(c, -s), Vector2.new(s, c)
 	local out: { Stand } = {}
 	local function line(along: Vector2, length: number, across: Vector2, depth: number)
 		-- Its head stays within the ends; one wider than the trough takes the middle.
-		local spare = math.max(length / 2 - a.side, 0)
-		local each = math.min(math.floor(spare / (a.side * 0.75)), 4)
-		for side = -1, 1, 2 do
+		local spare = math.max(length / 2 - side, 0)
+		local each = math.min(math.floor(spare / (side * 0.75)), 4)
+		for at = -1, 1, 2 do
 			for i = -each, each do
-				local nose = centre + along * (if each > 0 then spare * i / each else 0) + across * side * (depth / 2 + a.side + 0.05)
+				local nose = centre + along * (if each > 0 then spare * i / each else 0) + across * at * (depth / 2 + side + 0.05)
 				for _, slant in SLANTS do
 					local turned = math.rad(slant)
-					local dir = across * -side * math.cos(turned) + along * math.sin(turned)
+					local dir = across * -at * math.cos(turned) + along * math.sin(turned)
 					table.insert(out, {
-						spot = nose - dir * a.spine,
+						spot = nose - dir * spine,
 						heading = math.atan2(dir.Y, dir.X),
 						straight = slant == 0,
 						-- From there on until its nose is over the rim.
@@ -992,6 +1007,9 @@ local function standsAt(a: Animal, trough: any): { Stand }
 end
 
 local function othersAround(a: Animal, p: Vector2, trough: any): { AnimalHerd.Other }
+	if pushes(a) then
+		return {}
+	end
 	return AnimalHerd.near(a.model, (Vector2.new(trough.x, trough.z) - p).Magnitude + trough.sizeX + trough.sizeZ + a.side + a.spine)
 end
 
@@ -1001,33 +1019,64 @@ local function wallsTo(a: Animal, p: Vector2, trough: any): { PenWalk.Wall }
 	return wallsFor(a, p, math.max(reach, doorReach(a, p)))
 end
 
+-- How much of an animal has to fit when it squeezes: half its length without the ends, and
+-- half its width.
+local function bodyAt(a: Animal, share: number): (number, number)
+	return a.spine * share, tightSide(a) * share
+end
+
 -- The places at a trough where it fits, in its own pen. Remembered until something
 -- on the farm changes.
-local function usable(a: Animal, p: Vector2, pen: any, trough: any): { Stand }
+-- A big animal often has too little room: a pen may be as small as its Sq Ft say, and a
+-- Huge bull is longer than that. So with a `share` below 1 only that much of its body, round
+-- its middle, has to fit. Its nose is at the trough if that is possible, or else beyond it.
+-- The rest of it sticks through things, but it never goes hungry next to its food.
+local function usable(a: Animal, p: Vector2, pen: any, trough: any, share: number): { Stand }
 	local known = a.places[trough.uid]
-	if known then
-		return known
+	if not known then
+		known = {}
+		a.places[trough.uid] = known
+	end
+	if known[share] then
+		return known[share]
 	end
 	local fences = layoutOf(a.player, a.plot).fences
 	local here = barnOf(a.plot)
 	local barnWalls = if here and not a.up then BarnPen.shell(here.at, here.tier, {}) else {}
 	local walls = wallsTo(a, p, trough)
 	local out: { Stand } = {}
-	local need = tightSide(a)
-	for _, stand in standsAt(a, trough) do
-		local there = PlotService.penAt(a.player, stand.spot.X, stand.spot.Y)
-		if
-			there
-			and there.key == pen.key
-			and PenWalk.firstHit(fences, stand.spot, direction(stand.heading)) > a.spine + a.side
-			and PenWalk.firstHit(barnWalls, stand.spot, direction(stand.heading)) > a.spine + a.side
-			and PenWalk.bodyDistance(walls, stand.spot, stand.heading, a.spine, need) >= need
-		then
-			table.insert(out, stand)
+	local spine, need = bodyAt(a, share)
+	local function fitting(list: { Stand }, reach: number)
+		for _, stand in list do
+			local there = PlotService.penAt(a.player, stand.spot.X, stand.spot.Y)
+			if
+				there
+				and there.key == pen.key
+				and PenWalk.firstHit(fences, stand.spot, direction(stand.heading)) > reach
+				and PenWalk.firstHit(barnWalls, stand.spot, direction(stand.heading)) > reach
+				and PenWalk.bodyDistance(walls, stand.spot, stand.heading, spine, need) >= need
+			then
+				table.insert(out, stand)
+			end
 		end
 	end
-	a.places[trough.uid] = out
+	fitting(standsAt(trough, a.side, a.spine), a.spine + a.side)
+	if share < 1 and #out == 0 then
+		fitting(standsAt(trough, need, spine), spine + need)
+	end
+	known[share] = out
 	return out
+end
+
+-- The same with the largest share of its body that there is a place for.
+local function roomiest(a: Animal, p: Vector2, pen: any, trough: any): { Stand }
+	for _, share in FarmAnimalService.SQUEEZE do
+		local stands = usable(a, p, pen, trough, share)
+		if #stands > 0 then
+			return stands
+		end
+	end
+	return {}
 end
 
 -- Waits for its turn while every place at the troughs is taken. It claims the
@@ -1039,7 +1088,7 @@ local function queue(a: Animal, p: Vector2, pen: any, troughs: { any }): boolean
 		local best: Stand? = nil
 		for _, trough in troughs do
 			local others = othersAround(a, p, trough)
-			for _, stand in usable(a, p, pen, trough) do
+			for _, stand in roomiest(a, p, pen, trough) do
 				local taken, claimed = AnimalHerd.taken(a.model, others, worldFlat(a, stand.spot), worldHeading(a, stand.heading))
 				if not taken then
 					return true
@@ -1076,16 +1125,17 @@ local QUICK_NODES = 600 -- a short search for a way round the other animals
 
 -- A place at the trough that it can reach and nobody has, and the way there. Without
 -- a way, the third result says whether it is only the others that are in it.
-local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vector2 }?, Stand?, boolean)
+local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any, share: number): ({ Vector2 }?, Stand?, boolean)
 	local centre = Vector2.new(trough.x, trough.z)
 	local reach = a.side + a.spine
 	local _, yaw = positionOf(a)
 	local walls = wallsTo(a, p, trough)
 	local others = othersAround(a, p, trough)
+	local spine, side = bodyAt(a, share)
 	local options = {
 		facing = -yaw - math.pi / 2,
-		spine = a.spine,
-		side = tightSide(a),
+		spine = spine,
+		side = side,
 		maxNodes = nil :: number?,
 		pause = function(): boolean
 			breathe()
@@ -1095,7 +1145,7 @@ local function wayToTrough(a: Animal, p: Vector2, pen: any, trough: any): ({ Vec
 
 	local free: { [boolean]: { Stand } } = { [true] = {}, [false] = {} } -- straight on, or not
 	local kept = false -- others have a place it could use
-	for _, stand in usable(a, p, pen, trough) do
+	for _, stand in usable(a, p, pen, trough, share) do
 		if AnimalHerd.taken(a.model, others, worldFlat(a, stand.spot), worldHeading(a, stand.heading)) then
 			kept = true
 		else
@@ -1236,9 +1286,28 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 	if not queue(a, p, pen, troughs) then
 		return "wait"
 	end
+	-- With its whole body to any of them first. It squeezes only when there is no place for
+	-- that, or when it has found no way there a few times.
+	local tries: { { trough: any, share: number } } = {}
+	local whole = false
+	for _, share in FarmAnimalService.SQUEEZE do
+		for _, trough in troughs do
+			if #usable(a, p, pen, trough, share) > 0 then
+				whole = whole or share == 1
+				table.insert(tries, { trough = trough, share = share })
+			end
+		end
+	end
 	local waiting = false
-	for _, trough in troughs do
-		local route, stand, kept = wayToTrough(a, p, pen, trough)
+	for _, try in tries do
+		if try.share < 1 and (waiting or (whole and a.noWay < FarmAnimalService.SQUEEZE_AFTER)) then
+			break
+		end
+		local trough = try.trough
+		local route, stand, kept = wayToTrough(a, p, pen, trough, try.share)
+		if not a.alive or a.interrupted then
+			return "wait"
+		end
 		waiting = waiting or kept
 		if route and stand then
 			a.noWay = 0
@@ -1313,25 +1382,31 @@ local function canReach(a: Animal, pen: any, trough: any): boolean?
 		return true
 	end
 	local p, yaw = positionOf(a)
-	local goals: { PenWalk.Goal } = {}
-	for _, stand in usable(a, p, pen, trough) do
-		table.insert(goals, { p = stand.spot, heading = stand.heading })
-	end
-	breathe()
 	local current = a.places
-	local route = planTo(a, wallsTo(a, p, trough), p, goals, {
-		facing = -yaw - math.pi / 2,
-		spine = a.spine,
-		side = tightSide(a),
-		pause = function(): boolean
-			breathe()
-			return a.alive and a.places == current
-		end,
-	})
-	if not a.alive or a.places ~= current then
-		return nil
+	for _, share in FarmAnimalService.SQUEEZE do
+		local goals: { PenWalk.Goal } = {}
+		for _, stand in usable(a, p, pen, trough, share) do
+			table.insert(goals, { p = stand.spot, heading = stand.heading })
+		end
+		local spine, side = bodyAt(a, share)
+		breathe()
+		local route = planTo(a, wallsTo(a, p, trough), p, goals, {
+			facing = -yaw - math.pi / 2,
+			spine = spine,
+			side = side,
+			pause = function(): boolean
+				breathe()
+				return a.alive and a.places == current
+			end,
+		})
+		if not a.alive or a.places ~= current then
+			return nil
+		end
+		if route then
+			return true
+		end
 	end
-	return route ~= nil
+	return false
 end
 
 -- One that a pen at the barn is too weak for stays on its side of the barn's gates: true
@@ -1486,6 +1561,11 @@ local function seeTo(a: Animal, p: Vector2, pen: any, need: Need)
 	local result = visitTrough(a, p, pen, need)
 	if a.interrupted then
 		return -- the farm changed: the same thing again, from here
+	end
+	if result == "wait" then
+		a.waits[need.stat] = a.waits[need.stat] or os.clock()
+	elseif result == "done" then
+		a.waits[need.stat] = nil
 	end
 	if result == "wait" and a.patience <= FarmAnimalService.PATIENCE then
 		a.next[need.stat] = os.clock() + FarmAnimalService.QUEUE_RETRY
@@ -1677,7 +1757,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 	local placed = rec.placed
 	local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
 	local at = upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z), placed.up)
-	local model = Animals.spawn(rec.variant, at, folder, rec.size)
+	local model = Animals.spawn(rec.variant, at, folder, rec.size, rec.finish)
 	if not model then
 		return nil
 	end
@@ -1710,6 +1790,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		backOut = 0,
 		goal = nil,
 		places = {},
+		waits = {},
 		been = {},
 		stuck = 0,
 		noWay = 0,
@@ -1750,9 +1831,9 @@ end
 -- The size of a bag animal's body, measured once.
 local bodies: { [string]: AnimalNav.Body } = {}
 local function bodyOf(rec: any): AnimalNav.Body?
-	local key = rec.variant .. ":" .. rec.size
+	local key = string.format("%s:%s:%s", rec.variant, tostring(rec.size), rec.finish or "")
 	if not bodies[key] then
-		local model = Animals.build(rec.variant, rec.size)
+		local model = Animals.build(rec.variant, rec.size, rec.finish)
 		if not model then
 			return nil
 		end
@@ -1935,7 +2016,7 @@ end
 local function place(player: any, payload: any): any
 	local plot = plotOf(player)
 	if not plot or not farms[player] then
-		return Net.fail("You don't have a plot right now.")
+		return Net.fail("You don't have a farm right now.")
 	end
 	local uid = Net.check.string(payload.uid)
 	local cf = Net.check.cframe(payload.cframe)
@@ -2054,14 +2135,14 @@ local function collect(player: any, payload: any): any
 		return Net.fail(rec.name .. " isn't ready yet.")
 	end
 	local class = AnimalInfo.sizeClass(rec.size)
-	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber())
+	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber(), rec.finish)
 	if not key or not GoodsService.add(player, key, 1) then
 		return Net.fail(rec.name .. " has nothing to give.")
 	end
 	rec.grow = 0
 	a.model:SetAttribute("Grow", 0)
-	-- With a class, the client shows its prize wheel, which stops on `key`.
-	return { ok = true, key = key, class = if class then class.id else nil }
+	-- With a class or a finish, the client shows its prize wheel, which stops on `key`.
+	return { ok = true, key = key, class = if class then class.id else nil, finish = rec.finish }
 end
 
 -- For the admin panel: every animal on this farm can be collected from now.

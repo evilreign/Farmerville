@@ -9,8 +9,10 @@
 --
 -- Requests, admins only:
 --   AdminSpawnAnimals {}  100 wild animals around you
---   AdminSpawnSized { class }  one random animal in front of you: "Normal", "Big",
---                         "Huge" or "Gigantic" (AnimalInfo.SIZE_CLASSES)
+--   AdminSpawnSized { class, finish? }  one random animal in front of you: "Normal", "Big",
+--                         "Huge" or "Gigantic" (AnimalInfo.SIZE_CLASSES), and "Gold" or
+--                         "Diamond" (Config/Finishes.luau): only
+--                         kinds whose look is imported, each once before any repeats
 --   AdminClearAnimals {}  removes the ones spawned either way
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
@@ -21,6 +23,7 @@
 --   AdminAddDecorations {}  one crate pick of every decoration and path in the
 --                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
+--   AdminReplayTutorial {}  the tutorial from its first step again
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
@@ -44,6 +47,8 @@ local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Animals = require(ReplicatedStorage.Shared.Animals)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
+local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local FarmAnimalService = require(script.Parent.FarmAnimalService)
@@ -52,6 +57,7 @@ local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local TicketService = require(script.Parent.TicketService)
+local TutorialService = require(script.Parent.TutorialService)
 
 local AdminService = {}
 
@@ -104,11 +110,56 @@ local function spawnAnimals(player: any)
 	return { ok = true, noStateChange = true, count = spawning }
 end
 
+-- Which kinds each finish has still to show, so that every kind comes once, in random
+-- order, before any comes again. A random pick alone often gives the same one three times.
+local toShow: { [string]: { string } } = {}
+local lastShown: { [string]: string } = {}
+
+local function nextKind(finish: string): string?
+	local colours: { [string]: { string } } = {}
+	local bodies = {}
+	for _, m in Animals.list() do
+		if FinishLook.has(m.Name, finish) then
+			local body = AnimalInfo.bodyOf(m.Name)
+			if not colours[body] then
+				colours[body] = {}
+				table.insert(bodies, body)
+			end
+			table.insert(colours[body], m.Name)
+		end
+	end
+	if #bodies == 0 then
+		return nil
+	end
+	local deck = toShow[finish]
+	if not deck or #deck == 0 then
+		deck = bodies
+		Random.new():Shuffle(deck)
+		if #deck > 1 and deck[#deck] == lastShown[finish] then
+			deck[1], deck[#deck] = deck[#deck], deck[1]
+		end
+		toShow[finish] = deck
+	end
+	local body = table.remove(deck) :: string
+	lastShown[finish] = body
+	local names = colours[body]
+	return if names then names[math.random(#names)] else nextKind(finish)
+end
+
 local function spawnSized(player: any, payload: any)
 	local class = Net.check.string(payload.class)
 	local size = class and AnimalInfo.rollSizeIn(class, Random.new())
-	if not size then
+	local finish = Finishes.clean(payload.finish)
+	if not size or finish ~= payload.finish then
 		return Net.fail("Bad request.")
+	end
+	-- A gold or diamond one is of a kind whose look is imported.
+	local variant: string? = nil
+	if finish then
+		variant = nextKind(finish)
+		if not variant then
+			return Net.fail("No animal has a " .. string.lower(finish) .. " look yet.")
+		end
 	end
 	local root = rootOf(player)
 	if not root then
@@ -117,7 +168,7 @@ local function spawnSized(player: any, payload: any)
 	if ChaseService.crowdSize() >= AdminService.MAX_SPAWNED then
 		return tooMany()
 	end
-	local model = ChaseService.spawnSized(root.Position, root.CFrame.LookVector, size)
+	local model = ChaseService.spawnSized(root.Position, root.CFrame.LookVector, size, finish, variant)
 	if not model then
 		if #Animals.list() == 0 then
 			return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
@@ -128,7 +179,7 @@ local function spawnSized(player: any, payload: any)
 	return {
 		ok = true,
 		noStateChange = true,
-		label = AnimalInfo.label(model.Name, size),
+		label = AnimalInfo.label(model.Name, size, finish),
 		size = size,
 		distance = math.round(Vector3.new(offset.X, 0, offset.Z).Magnitude),
 	}
@@ -231,6 +282,11 @@ local function maxLand(player: any)
 	return { ok = true, size = size }
 end
 
+local function replayTutorial(player: any)
+	TutorialService.replay(player)
+	return { ok = true }
+end
+
 -------------------------------------------------------------------------------
 -- No flying for anyone else
 -------------------------------------------------------------------------------
@@ -301,6 +357,7 @@ function AdminService.start()
 	register("AdminAddFences", addFences)
 	register("AdminAddDecorations", addDecorations)
 	register("AdminMaxLand", maxLand)
+	register("AdminReplayTutorial", replayTutorial)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 		state.adminPanel = AdminList.isListed(player)

@@ -1,7 +1,7 @@
 -- AnimalService: the animals each player owns.
 --
 --   AnimalService.start()                          -- registers with Net
---   AnimalService.capture(player, variant, size)   -- adds a new animal, returns its record
+--   AnimalService.capture(player, variant, size, finish?)   -- adds a new animal, returns its record
 --   AnimalService.find(player, uid)                -- one of the player's records, or nil
 --
 -- Records live in PlayerData (data.animals, see AnimalInfo.AnimalRecord) and
@@ -43,7 +43,7 @@ local function newUid(player: any): string
 end
 
 -- Adds a freshly caught animal to the player's bag. Nil if their data isn't loaded.
-function AnimalService.capture(player: any, variant: string, size: number)
+function AnimalService.capture(player: any, variant: string, size: number, finish: string?)
 	local data = PlayerData.get(player)
 	if not data then
 		return nil
@@ -52,14 +52,15 @@ function AnimalService.capture(player: any, variant: string, size: number)
 		uid = newUid(player),
 		variant = variant,
 		size = size,
-		name = AnimalInfo.label(variant),
+		finish = finish,
+		name = AnimalInfo.label(variant, nil, finish),
 		water = AnimalInfo.START_WATER,
 		food = AnimalInfo.START_FOOD,
 		grow = math.max(0, AnimalInfo.derive(variant, size).growSeconds - AnimalInfo.FIRST_HARVEST),
 		placed = nil,
 	}
 	table.insert(data.animals, rec)
-	AnimalIndex.record(data.index, variant, size)
+	AnimalIndex.record(data.index, variant, size, finish)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	return rec
@@ -88,7 +89,7 @@ local function rename(player: any, payload: any)
 		return Net.fail("That animal isn't yours.")
 	end
 	-- Back to the name it was caught with: ours, so there is nothing to check.
-	if payload.name == AnimalInfo.label(owned.variant) then
+	if payload.name == AnimalInfo.label(owned.variant, nil, owned.finish) then
 		owned.name = payload.name
 		return { ok = true, name = owned.name }
 	end

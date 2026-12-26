@@ -47,7 +47,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
-| **J** | Animal index: every animal in the game, by size, and which ones you have caught |
+| **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | **R** / **Shift+R** | Rotate 15 degrees |
@@ -69,7 +69,7 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ### Admin panel
 
-Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. All of it, unlimited tickets included, is off each time you join, so you play as a regular player until you turn on **Admin perks** at the top of the menu. Turning it off again keeps what you already got. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), arrows to try every race chicken and training bull, **Replay the tutorial**, and **Performance numbers**: a box with the frame rate, draw calls, triangles, and how many animals are gliding on this device. All of it, unlimited tickets included, is off each time you join, so you play as a regular player until you turn on **Admin perks** at the top of the menu. Turning it off again keeps what you already got. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 
@@ -87,9 +87,11 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
+- **Tutorial** (`docs/TUTORIAL.md`): eleven steps that take a new player round training, the first ticket, the first animal, watering, the market and feeding.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.
 - **Orders and selling** (`docs/ORDERS.md`): Hank's Trading Post buys what the animals give. Ten orders, new every 5 minutes, pay 2 to 3 times the normal price.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).
+- **Phones** (`src/client/PhoneMode.luau`): on a phone or tablet small plants only show close by, far trees throw no shadow and the lighting may be simplified. One that still runs under 40 frames a second also loses the grass blades and the glow, and under 24 the shadows of trees and animals. Computers look the same as before.
 - **Music** (`src/client/Music.luau`): a country tune in the farm world, and in World 1 one theme in three arrangements, for the meadow, jungle and savannah zones. It is quiet during chases and training. Both tunes are our own, written out in `assets/audio/make_world_music.py`; a tune plays once it has its id in `src/shared/Chase/SoundIds.luau`.
 - **Look**: a soft, painterly style. Future lighting, soft shadows, atmosphere, bloom, colour grading, depth of field and shorter terrain grass are set in `default.project.json`, and `src/shared/Util/Style.luau` gives every part the same calm finish. The shared art rules are in `docs/ART_STYLE.md`, and the client/server contract is in `docs/NETWORK_API.md`.
 

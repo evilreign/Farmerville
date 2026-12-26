@@ -4,12 +4,16 @@
 --
 --   Goods.forSpecies("Cow")          -> { id = "cow_milk", name = "Cow Milk", ... } or nil
 --   Goods.key("cow_milk", "Big")     -> "cow_milk:Big", how a good is counted and saved
---   Goods.parse("cow_milk:Big")      -> good, "Big"   (good, nil for an ordinary one; nil for a bad key)
---   Goods.label("cow_milk:Big")      -> "Big Cow Milk"
+--   Goods.key("cow_milk", "Big", "Gold") -> "cow_milk:Big:Gold"; without a size "cow_milk:Gold"
+--   Goods.parse("cow_milk:Big:Gold") -> good, "Big", "Gold"   (nil for each part it hasn't got; nil for a bad key)
+--   Goods.label("cow_milk:Big:Gold") -> "Big Gold Cow Milk"
 --
 -- A player's goods are { [key] = count } (PlayerData data.goods, PlayerState.goods).
--- Sizes use the ids of AnimalInfo.SIZE_CLASSES. The pictures are Blender models
+-- Sizes use the ids of AnimalInfo.SIZE_CLASSES, and gold and diamond those of
+-- Config/Finishes.luau. The pictures are Blender models
 -- (assets/blender/animal_items*.py), built by Shared/Models/Good.luau.
+
+local Finishes = require(script.Parent.Finishes)
 
 local Goods = {}
 
@@ -106,41 +110,54 @@ function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]
 end
 
-function Goods.key(id: string, classId: string?): string
-	return if classId then id .. ":" .. classId else id
+function Goods.key(id: string, classId: string?, finishId: string?): string
+	local key = if classId then id .. ":" .. classId else id
+	return if finishId then key .. ":" .. finishId else key
 end
 
 local CLASSES = { Big = true, Huge = true, Gigantic = true }
 
-function Goods.parse(key: any): (Good?, string?)
+-- The good, its size class and its finish.
+function Goods.parse(key: any): (Good?, string?, string?)
 	if type(key) ~= "string" then
-		return nil, nil
+		return nil, nil, nil
 	end
-	local id, class = string.match(key, "^([^:]+):(.+)$")
-	if not id then
-		return Goods.BY_ID[key], nil
-	elseif not CLASSES[class] then
-		return nil, nil
+	local parts = string.split(key, ":")
+	local good = Goods.BY_ID[parts[1]]
+	local class: string? = nil
+	local at = 2
+	if CLASSES[parts[at]] then
+		class = parts[at]
+		at += 1
 	end
-	local good = Goods.BY_ID[id]
-	return good, if good then class else nil
+	local finish = Finishes.clean(parts[at])
+	if finish then
+		at += 1
+	end
+	if not good or parts[at] ~= nil then
+		return nil, nil, nil -- unknown, or something left over
+	end
+	return good, class, finish
 end
 
 function Goods.label(key: string): string
-	local good, class = Goods.parse(key)
+	local good, class, finishId = Goods.parse(key)
 	if not good then
 		return key
 	end
-	return if class then class .. " " .. good.name else good.name
+	local finish = Finishes.get(finishId)
+	local name = if finish then finish.name .. " " .. good.name else good.name
+	return if class then class .. " " .. name else name
 end
 
--- The key an animal of this species and size class gives. `roll` is 0..1.
-function Goods.roll(species: string, classId: string?, roll: number): string?
+-- The key an animal of this species, size class and finish gives. `roll` is 0..1
+-- and decides the size; a gold or diamond animal's good always has its finish.
+function Goods.roll(species: string, classId: string?, roll: number, finishId: string?): string?
 	local good = bySpecies[species]
 	if not good then
 		return nil
 	end
-	return Goods.key(good.id, if classId and roll < Goods.SIZED_CHANCE then classId else nil)
+	return Goods.key(good.id, if classId and roll < Goods.SIZED_CHANCE then classId else nil, finishId)
 end
 
 -- A clean copy of saved goods: known keys and whole numbers only.

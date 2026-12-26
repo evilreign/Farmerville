@@ -1,6 +1,6 @@
 -- Asks before a player teleports away from the animal on their lasso, which gets
 -- loose when they do (server LeadService). Every teleport the player asks for goes
--- through here: the portal, My Plot (H) and the Market (K).
+-- through here: the portal, My Farm (H) and the Market (K).
 --   LeaveWarning.check(go)   calls go() at once with no animal, or after "Leave anyway"
 local AreYouSure = require(script.Parent.AreYouSure)
 local Notifications = require(script.Parent.Notifications)

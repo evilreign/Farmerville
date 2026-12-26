@@ -11,7 +11,7 @@
 --     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
---     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose?, up? }? } }
+--     animals = { { uid, variant, size, finish?, name, water, food, grow, placed = { x, z, yaw, loose?, up? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again; up = on the barn's loft
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
@@ -19,12 +19,13 @@
 --     sizeBands = number       -- the PlayerData.SIZE_BANDS it was saved with
 --     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
---     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
+--     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth, saved by Upgrades.toSave
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
+--     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -39,10 +40,12 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Config.Catalog)
 local Feed = require(Config.Feed)
+local Finishes = require(Config.Finishes)
 local Goods = require(Config.Goods)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
+local Tutorial = require(Config.Tutorial)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
 local Worlds = require(Config.Worlds)
@@ -137,6 +140,7 @@ function PlayerData.defaultData()
 		tickets = table.clone(Worlds.STARTING_TICKETS),
 		autoTickets = false,
 		orders = Orders.clean(nil),
+		tutorial = Tutorial.fresh(),
 	}
 end
 
@@ -151,6 +155,7 @@ local function cleanAnimal(rec: any)
 		return nil
 	end
 	local size = if finite(rec.size) then math.max(1, rec.size) else 1
+	local finish = Finishes.clean(rec.finish)
 	local needs = AnimalInfo.derive(rec.variant, size)
 	local placed = nil
 	if type(rec.placed) == "table" and finite(rec.placed.x) and finite(rec.placed.z) then
@@ -160,7 +165,8 @@ local function cleanAnimal(rec: any)
 		uid = rec.uid,
 		variant = rec.variant,
 		size = size,
-		name = if type(rec.name) == "string" and rec.name ~= "" then rec.name else AnimalInfo.label(rec.variant),
+		finish = finish,
+		name = if type(rec.name) == "string" and rec.name ~= "" then rec.name else AnimalInfo.label(rec.variant, nil, finish),
 		water = math.clamp(if finite(rec.water) then rec.water else AnimalInfo.START_WATER, 0, needs.maxWater),
 		food = math.clamp(if finite(rec.food) then rec.food else AnimalInfo.START_FOOD, 0, needs.maxFood),
 		grow = if finite(rec.grow) then math.max(0, rec.grow) else 0,
@@ -275,6 +281,9 @@ function PlayerData.sanitize(raw: any)
 		end
 	end
 	data.orders = Orders.clean(raw.orders)
+	-- Saves from before there was a tutorial: only for a player who never got an animal or coins.
+	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
+	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	return data
 end
 
@@ -351,6 +360,7 @@ function PlayerData.serialize(data: any)
 			uid = rec.uid,
 			variant = rec.variant,
 			size = rec.size,
+			finish = rec.finish,
 			name = rec.name,
 			water = rec.water,
 			food = rec.food,
@@ -378,10 +388,11 @@ function PlayerData.serialize(data: any)
 		index = index,
 		sizeBands = PlayerData.SIZE_BANDS,
 		rebirths = data.rebirths,
-		upgrades = table.clone(data.upgrades),
+		upgrades = Upgrades.toSave(data.upgrades),
 		tickets = table.clone(data.tickets),
 		autoTickets = data.autoTickets,
 		orders = Orders.clean(data.orders),
+		tutorial = table.clone(data.tutorial),
 		savedAt = os.time(),
 	}
 end

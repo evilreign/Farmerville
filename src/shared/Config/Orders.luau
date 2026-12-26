@@ -5,14 +5,17 @@
 --   Orders.price(key)              what the trader pays for one item without an order
 --   Orders.generate(rng, options)  a fresh list of orders
 --   Orders.pick(order, goods)     which of the player's items would fill an order
+--   Orders.multiplier(keys)       how many times the pay these items make it
 --   Orders.payout(order, keys)    what it pays for exactly those items
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
 --
--- `key` is a goods key: "<good id>" or "<good id>:Big" (Config/Goods.luau).
--- Orders name goods by id alone. Any size counts, and a sized one raises the pay.
+-- `key` is a goods key: "<good id>", "<good id>:Big" or "<good id>:Big:Gold" (Config/Goods.luau).
+-- Orders name goods by id alone. Any size counts, gold and diamond too, and those raise the pay.
 -- Coins here are before the rebirth bonus, which LevelService.earnCoins adds.
 
+local Finishes = require(script.Parent.Finishes)
 local Goods = require(script.Parent.Goods)
+local SizeWorth = require(script.Parent.SizeWorth)
 
 local Orders = {}
 
@@ -119,13 +122,14 @@ Orders.SPECIES_PRICE = {
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
 -- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
--- ordinary price. Handed in for an order it multiplies the whole order's pay
--- instead: the biggest one counts, once. Selling can then never beat an order.
+-- ordinary price, a gold or diamond one for Finishes.times, and one that is both for the
+-- two added together. Handed in for an order it multiplies the whole order's pay instead, and
+-- the numbers of all the special items in it add up (Orders.multiplier). Selling can then never beat an order.
 export type Size = { id: string, times: number }
 Orders.SIZES = {
-	{ id = "Big", times = 1.5 },
-	{ id = "Huge", times = 2 },
-	{ id = "Gigantic", times = 3 },
+	{ id = "Big", times = SizeWorth.Big },
+	{ id = "Huge", times = SizeWorth.Huge },
+	{ id = "Gigantic", times = SizeWorth.Gigantic },
 } :: { Size }
 
 Orders.BUYERS = {
@@ -146,8 +150,20 @@ function Orders.windowEnd(window: number): number
 	return (window + 1) * Orders.REFRESH_SECONDS
 end
 
+-- How many times the ordinary price an item of this size and finish is worth. A big gold
+-- one is worth both numbers added together: 1.5 + 1.75 = 3.25.
+function Orders.timesOf(class: string?, finish: string?): number
+	local times = if finish then Finishes.times(finish) else 0
+	for _, size in Orders.SIZES do
+		if size.id == class then
+			times += size.times
+		end
+	end
+	return if times > 0 then times else 1
+end
+
 function Orders.price(key: string): number
-	local good, class = Goods.parse(key)
+	local good, class, finish = Goods.parse(key)
 	if not good then
 		return 0
 	end
@@ -155,12 +171,33 @@ function Orders.price(key: string): number
 	for _, species in good.species do
 		price = Orders.SPECIES_PRICE[species] or price
 	end
-	for _, size in Orders.SIZES do
-		if size.id == class then
-			price *= size.times
+	return price * Orders.timesOf(class, finish)
+end
+
+-- Every key of a good, the least valuable first. For the same price the ordinary
+-- finish comes first.
+local keysById: { [string]: { string } } = {}
+function Orders.keysOf(id: string): { string }
+	local keys = keysById[id]
+	if not keys then
+		keys = {}
+		local place: { [string]: number } = {}
+		for finish = #Finishes.LIST + 1, 1, -1 do -- rarest first there
+			local info = Finishes.LIST[finish]
+			for size = 0, #Orders.SIZES do
+				local class = Orders.SIZES[size]
+				local key = Goods.key(id, if class then class.id else nil, if info then info.id else nil)
+				table.insert(keys, key)
+				place[key] = #keys
+			end
 		end
+		table.sort(keys, function(a, b)
+			local pa, pb = Orders.price(a), Orders.price(b)
+			return if pa == pb then place[a] < place[b] else pa < pb
+		end)
+		keysById[id] = keys
 	end
-	return price
+	return keys
 end
 
 -- What a pile of goods, { [key] = count }, sells for without orders, and how
@@ -189,17 +226,13 @@ function Orders.units(order: Order): { string }
 end
 
 -- The player's items that would fill an order, one key for each of its units,
--- the smallest sizes first so nothing special is spent by accident. Nil when
+-- the least valuable first so nothing special is spent by accident. Nil when
 -- they don't have enough.
 function Orders.pick(order: Order, goods: { [string]: number }): { string }?
 	local used: { [string]: number } = {}
 	local keys = {}
 	for i, id in Orders.units(order) do
-		local choices = { id }
-		for _, size in Orders.SIZES do
-			table.insert(choices, Goods.key(id, size.id))
-		end
-		for _, key in choices do
+		for _, key in Orders.keysOf(id) do
 			if (goods[key] or 0) > (used[key] or 0) then
 				used[key] = (used[key] or 0) + 1
 				keys[i] = key
@@ -217,11 +250,11 @@ function Orders.canFill(order: Order, goods: { [string]: number }): boolean
 	return Orders.pick(order, goods) ~= nil
 end
 
--- How many of a good the player has, all sizes together.
+-- How many of a good the player has, all sizes and finishes together.
 function Orders.countAll(goods: { [string]: number }, id: string): number
-	local n = goods[id] or 0
-	for _, size in Orders.SIZES do
-		n += goods[Goods.key(id, size.id)] or 0
+	local n = 0
+	for _, key in Orders.keysOf(id) do
+		n += goods[key] or 0
 	end
 	return n
 end
@@ -240,9 +273,35 @@ function Orders.bestSize(keys: { string }): Size?
 	return best
 end
 
+-- The rarest finish among these items, or nil when all are ordinary.
+function Orders.bestFinish(keys: { string }): Finishes.Finish?
+	local best: Finishes.Finish? = nil
+	for _, key in keys do
+		local _, _, id = Goods.parse(key)
+		local finish = Finishes.get(id)
+		if finish and (not best or finish.times > best.times) then
+			best = finish
+		end
+	end
+	return best
+end
+
+-- What these items multiply an order's pay by: the numbers of all the special ones added
+-- together, so two big ones make 1.5 + 1.5 = 3. Ordinary ones add nothing, and it is 1
+-- when all are ordinary.
+function Orders.multiplier(keys: { string }): number
+	local times = 0
+	for _, key in keys do
+		local good, class, finish = Goods.parse(key)
+		if good and (class or finish) then
+			times += Orders.timesOf(class, finish)
+		end
+	end
+	return if times > 0 then times else 1
+end
+
 function Orders.payout(order: Order, keys: { string }): number
-	local size = Orders.bestSize(keys)
-	return math.floor(order.pay * (if size then size.times else 1) + 0.5)
+	return math.floor(order.pay * Orders.multiplier(keys) + 0.5)
 end
 
 -- What an order's items would sell for in their ordinary size.
@@ -256,7 +315,7 @@ end
 
 -- What a player's orders can be made from: ids of goods (Config/Goods.luau).
 export type Pools = {
-	bag: { [string]: number }, -- how many they have, all sizes together
+	bag: { [string]: number }, -- how many they have, all sizes and finishes together
 	animals: { string },
 	rarity: { string },
 	reach: { string },

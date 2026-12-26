@@ -114,7 +114,7 @@ plus any `Scene` or `Armature` models in Workspace.
 
 ### The rooster race's chickens
 
-The eight `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
+The 17 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
 (docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
@@ -213,7 +213,13 @@ Animals over 1.75x are **Big** (about 1 in 10), over 3.5x **Huge** (1 in 63) and
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
 
-The same file holds what each species needs at 1x. All of it is multiplied by
+A wild animal can also be **Gold** (1 in 250) or **Diamond** (1 in 1,000), whatever its species and
+size (`src/shared/Config/Finishes.luau`; `wild` there switches each on). The server rolls it
+as the animal appears. It is the model's `Finish` attribute (`Animals.finishOf(model)`) and is
+saved as `finish` in the animal's record. It is exactly as easy to catch as an ordinary one, and
+everything it gives is gold or diamond too. The admin panel can spawn one while it is off.
+
+`AnimalInfo.luau` also holds what each species needs at 1x. All of it is multiplied by
 the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
@@ -350,6 +356,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
   stands at an angle where there is no room to stand straight on, and backs out where it
   can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
+- A pen can be as small as an animal's Sq Ft, and a Big or Huge one is longer than that. When its
+  whole body doesn't fit at a trough, or it finds no way there twice, only a part of it round its
+  middle has to (`SQUEEZE`), and the rest sticks through the trough or a fence. When others have
+  kept it from every trough for `PUSH_AFTER` seconds, it walks right through them.
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
@@ -424,8 +434,13 @@ change a name, a description or which animal gives what. The growing time is `gr
   (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`). First the
   **prize wheel** (`src/client/UI/PrizeWheel.luau`) shows which it is: a wagon wheel of wanted
   posters, half with the big good, turning under a sheriff's star. The server has already
-  decided; the wheel only stops on the answer. It gets quicker when you collect from several
-  animals in a row.
+  decided; the wheel only stops on the answer. It slows down, hangs on the peg between two posters
+  and tips one way or the other, equally often on and back, so that it never gives the answer away. How long each
+  size takes is in `src/client/UI/PrizeSpin.luau`, tested by `lune run tests/prize_wheel/check.luau`.
+  With other animals waiting for theirs, wheels are short and hurry.
+- A gold or diamond animal always gives a gold or diamond good (`Goods.roll`), of its own size half
+  the time when it is big. It gets the bigger moment too, in the finish's colour, and a prize wheel at
+  any size: its posters turn to gold or diamond one by one as they come past the star.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
@@ -435,6 +450,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   plays the chase's guitar sting.
 - Goods are saved, kept by a rebirth, and shown in the inventory's Goods tab. **Hold** puts one
   in the player's hand.
+- The animal index (**J**, `src/shared/AnimalIndex.luau`) counts every catch in its size's section. A
+  gold or diamond one also counts in the **Gold** or **Diamond** section, where each species has one
+  card, as the colour doesn't show, and bulls, hogs and lionesses have their own. Those two pages stay
+  hidden until its `wild` switch is on or the player has caught one.
 - To test without waiting: Admin > **Animals ready to collect**.
 
 ## Why they are cheap
@@ -450,6 +469,13 @@ change a name, a description or which animal gives what. The growing time is `gr
 - **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
   on a model whose bones haven't arrived. `ClientAnimatorThrottling` is off in
   `default.project.json`: with it on, small animals in a crowd can seem to glide.
+  Each Animator also has `PreferLodEnabled` off, for the same reason.
+- **Clips are fetched early and until they are in.** A phone downloads slowly and some
+  downloads fail. A species' everyday clips start downloading as soon as one is anywhere
+  around, a failed one is tried again, and an animal that appears close by stays hidden for
+  up to 4 seconds until it can walk. Check: `lune run tests/phone/check.luau`.
+- **Out of view they cost little**: moved 5 times a second. The ground under a leg is looked
+  up once a stud, not every frame.
 - **Light assets.** One mesh (3,000 to 4,500 triangles), one 512 x 512
   texture, 24 bones and an `AnimationController` per animal. No Humanoid, no
   physics, no collisions.
@@ -504,3 +530,35 @@ Each generator rebuilds its textures, variant and clip files and previews,
 and re-imports every file to check the triangle count, bone names, clips,
 ground contact and size. Then import the changed `Combined/` files again. A
 changed clip needs no import: sync with Rojo and run `sortImported()`.
+
+## Gold and diamond
+
+`assets/blender/finishes.py` makes both looks from the ordinary files; `src/shared/FinishLook.luau`
+puts them on. All colours of a species share a body, so they share one gold and one diamond look.
+
+- **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
+  `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
+  clips and never counts as a colour (`Animals.list` leaves it out). The items are
+  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `4`: import them like the other packs
+  and run `sortAssets()`.
+- **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
+  five packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`) and run
+  `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
+  No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
+  with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
+- **Gold bodies:** nine furry animals (`SLEEK` in the script: the cats, gorilla, macaque, baboon and hyena) also have a
+  gold body, `assets/Animals/<Body>_Gold.glb`, the ordinary one without its loose tufts, because each tuft
+  reflects another way and hundreds of them look like clustered marks. Import it like a diamond body. It goes before the skin.
+  The crocodile (no scutes) and the sheep (smoother wool) have one too.
+- **Gold items without beads:** six items (`BEADS` in the script) have a gold body without their loose beads, studs, rings
+  or balls: `Good_<Item>_Gold` in `assets/Goods/FarmPack_GoodsGold.glb`. It has no picture: the game puts the
+  item's gold skin on it. `PLAIN` lists the animals and items whose painted plates or patches are left out of the gold.
+- An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
+  animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: both are on.
+  `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
+
+To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
+The top of the script lists the commands for gold and for the items.
+For 17 species (`TURNED` in the script) the bones in the file are turned half round their own length, because the
+ordinary animal in the place was imported that way and its clips are fitted to it. After importing one, compare each
+bone's rotation with the ordinary animal's: they must match, or it moves the wrong way.

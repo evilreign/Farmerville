@@ -409,6 +409,30 @@ def dumbbell():
         slab(pts, mat, z, 54, 5, 7)
 
 
+def farm():
+    """A red barn seen from the front, with white trim and crossed doors, on a bit of grass."""
+    white = material("trim", "FFF4DC", 0.6)
+    green = material("grass", "6DB04A", 0.7, grain=(3, 3), dark="569539", bump=0.15)
+    walls = [(-74, -88), (74, -88), (74, 22), (50, 70), (0, 100), (-50, 70), (-74, 22)]
+    grass = [(-104, -98), (104, -98), (112, -82), (92, -66), (66, -72), (-66, -72), (-92, -66), (-112, -82)]
+    # The roof: a thick band along the top of the walls, hanging over a little.
+    top = [(-94, 10), (-62, 78), (0, 116), (62, 78), (94, 10)]
+    under = [(74, 2), (48, 60), (0, 89), (-48, 60), (-74, 2)]
+    outline(walls, top + under, grass)
+    slab(walls, red(), 0, 30, 5)
+    slab(top + under, wood_edge(), 14, 44, 6)
+    slab([rounded(0, 34, 46, 42, 8), rounded(0, 34, 28, 24, 4)], white, 26, 16, 3)
+    slab(rounded(0, 34, 30, 26, 4), leather_dark(), 20, 14, 2)
+    slab(rounded(0, -42, 96, 84, 6), white, 26, 14, 3)
+    for s in (1, -1):
+        slab(rounded(s * 22, -42, 36, 68, 4), material("door", "B03024", 0.45), 32, 14, 3)
+        for turn in (1, -1):
+            a = math.radians(62 * turn)
+            bar = [(x * math.cos(a) - y * math.sin(a) + s * 22, x * math.sin(a) + y * math.cos(a) - 42) for x, y in rounded(0, 0, 70, 9, 3)]
+            slab(bar, white, 42 + turn, 9, 2)
+    slab(grass, green, 50, 26, 6)
+
+
 PIECES = {
     # name: (width, height, build)
     "Planks": (1024, 512, planks),
@@ -424,6 +448,7 @@ PIECES = {
     "Trophy": (256, 256, trophy),
     "Boot": (256, 256, boot),
     "Dumbbell": (256, 256, dumbbell),
+    "Farm": (256, 256, farm),
 }
 
 

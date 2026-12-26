@@ -2,7 +2,7 @@
 
     python assets/blender/bull_preview.py OUT.png LOOK "BullClip@t RiderClip@t" ... [--cam front|side|back|game] [--size 640x520] [--samples 8]
 
-One picture per pose, side by side. LOOK is the tier, 1 to 9. The rider is plain R15 blocks with the real hat. --draft uses the
+One picture per pose, side by side. LOOK is the tier, 1 to 18. The rider is plain R15 blocks with the real hat. --draft uses the
 draft pack in /tmp/w1draft.
 """
 import math

@@ -35,16 +35,24 @@ Walk up to Hank and press **E**:
   the zone after the player's best one (`NEXT_ZONE_MAX`). What a player holds changes which items are
   asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
-  for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
-  counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
+  for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The numbers of
+  all the special items in the order add up (`Orders.multiplier`), so two Big ones make 1.5 + 1.5 = 3x. Ordinary
+  ones add nothing.
+  If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
+- Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
+  than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
+  just as it does when sold.
+  So an order still always pays at least twice what the same items sell for.
+- What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
+  Gold, Huge, then the rest by price.
 - The board has a tab for each world. World 2 and World 3 are locked until their ids are in
   `Orders.WORLDS`; their orders still have to be built.
 
 ## Advertising an item
 
 At the bottom of the board a player picks an item and presses **Advertise**. At least 3 of the
-next 10 orders ask for it. Any size will do. The player keeps the item, and it stands on the barrel beside
+next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
 
 ## Prices
@@ -68,7 +76,8 @@ Zones 4 to 9 follow the same rule, at 30 to 45 minutes a trip: from 9,000 (Tree 
 2,900,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
-one 3 times. The rebirth bonus is added on top of both orders and sales.
+one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
+(`times` in `Finishes.luau`, which follows Big and Gigantic). One that is both is worth the two numbers added together. The rebirth bonus is added on top of both orders and sales.
 
 ## Where the code is
 

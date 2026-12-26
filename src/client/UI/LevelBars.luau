@@ -1,6 +1,8 @@
 -- The HUD's Speed and Strength pills: the level and the XP towards the next
 -- one, and a star with the number of rebirths once there is one (docs/LEVELS.md).
---   LevelBars.mount(parent, layoutOrder)
+--   LevelBars.mount(parent, layoutOrder) -> setBeside(x?)
+--       setBeside(x) makes the bars lower and moves them x to the right, next to the
+--       dock of a phone; setBeside(nil) puts them back
 --   LevelBars.star(parent, layoutOrder)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -13,6 +15,7 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local WIDTH, HEIGHT = 340, 58
+local LOW_HEIGHT = 44 -- next to the dock: clear of the "Ready!" beside the Rebirth button
 local GAP = 7
 LevelBars.HEIGHT = HEIGHT * 2 + GAP -- one above the other, clear of the messages at the top centre
 local GAIN_SHOWN = 1.4 -- seconds "+12 XP" stands in for the count
@@ -22,6 +25,7 @@ local function progress(info: State.LevelInfo): string
 	return if info.level >= info.limit then "Max" else Util.commas(info.xp) .. "/" .. Util.commas(info.needed) .. " XP"
 end
 
+-- Returns the function that fills it in, and one that makes it lower.
 local function pill(parent: Instance, icon: string, name: string, color: Color3, order: number)
 	local body = C.frame({
 		Name = name,
@@ -83,7 +87,7 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 
 	local token = 0
 	local shown = 0 -- XP in the "+12 XP" on show; a minigame pays in small parts, so they add up
-	return function(info: State.LevelInfo, old: State.LevelInfo?)
+	local function set(info: State.LevelInfo, old: State.LevelInfo?)
 		local full = info.level >= info.limit
 		title.Text = name .. " " .. info.level
 		local plain = progress(info)
@@ -118,13 +122,23 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 			count.TextColor3 = Colors.woodTextDim
 		end
 	end
+	local function setLow(low: boolean)
+		body.Size = UDim2.fromOffset(WIDTH, if low then LOW_HEIGHT else HEIGHT)
+		local textTop = if low then 1 else 4
+		title.Position = UDim2.fromOffset(52, textTop)
+		count.Position = UDim2.fromOffset(52, textTop)
+		track.Position = UDim2.new(0, 52, 1, if low then -16 else -24)
+		track.Size = UDim2.new(1, -66, 0, if low then 10 else 15)
+	end
+	return set, setLow
 end
 
-function LevelBars.mount(parent: Instance, layoutOrder: number)
+function LevelBars.mount(parent: Instance, layoutOrder: number): (x: number?) -> ()
 	local column = C.frame({ Name = "Levels", Size = UDim2.fromOffset(WIDTH, LevelBars.HEIGHT), LayoutOrder = layoutOrder, Parent = parent })
 	Theme.list(column, Enum.FillDirection.Vertical, GAP)
-	local setSpeed = pill(column, "👟", "Speed", Colors.sky, 1)
-	local setStrength = pill(column, "💪", "Strength", Colors.coral, 2)
+	local indent = Theme.padding(column, 0)
+	local setSpeed, setSpeedLow = pill(column, "👟", "Speed", Colors.sky, 1)
+	local setStrength, setStrengthLow = pill(column, "💪", "Strength", Colors.coral, 2)
 
 	local seen = false
 	local function refresh(state: State.PlayerState, old: State.PlayerState?)
@@ -136,6 +150,12 @@ function LevelBars.mount(parent: Instance, layoutOrder: number)
 	end
 	State.Changed:Connect(refresh)
 	refresh(State.current, nil)
+
+	return function(x: number?)
+		indent.PaddingLeft = UDim.new(0, x or 0)
+		setSpeedLow(x ~= nil)
+		setStrengthLow(x ~= nil)
+	end
 end
 
 -- "★ 2", the number of rebirths, once there is one.

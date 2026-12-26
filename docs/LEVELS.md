@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 5.5% more up to 50, 7.5% up to 60, 3% up to 120 and 1.2% after that |
+| Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 6.8% more up to 50, 7.5% up to 60, 5% up to 120, 2.4% up to 200, 4% up to 250 and 1.2% after that |
 | Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -21,33 +21,46 @@ once. Players who rebirthed then keep their rebirths, levels and bonuses, and th
 
 ## How the numbers fit together
 
-The two minigames have nine tiers each, one free and eight bought with coins
+The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 20, so they are the bigger half of the
-progress and the minigame tiers the smaller one:
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 32, in five big steps. The minigame tiers
+are 17 smaller ones that come in between:
 
-| Tier | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
-|---|---|---|---|---|
-| 1 | free | 50 | 100 | |
-| 2 | 100 | 100 | 200 | 5 |
-| 3 | 3,000 | 200 | 400 | 20 to 25 |
-| 4 | 25,000 | 325 | 650 | 30 to 40 |
-| 5 | 150,000 | 475 | 1,000 | 50 to 60, after the first rebirth |
-| 6 | 500,000 | 650 | 1,400 | 60 to 90 |
-| 7 | 2,000,000 | 850 | 1,800 | 90 to 120 |
-| 8 | 10,000,000 | 1,100 | 2,400 | 150 to 180 |
-| 9 | 50,000,000 | 1,400 | 3,000 | 180 to 240 |
+| Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
+|---|---|---|---|---|---|
+| 1 | 1 | free | 50 | 100 |  |
+| 2 | 1 | 100 | 75 | 150 | 5 |
+| 3 | 2 | 600 | 115 | 230 | 10 to 15 |
+| 4 | 2 | 2,500 | 175 | 350 | 15 to 20 |
+| 5 | 3 | 7,500 | 265 | 530 | 30 to 35 |
+| 6 | 3 | 20,000 | 400 | 800 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 600 | 1,200 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 900 | 1,800 | 70 to 80 |
+| 9 | 5 | 250,000 | 1,350 | 2,700 | 85 to 90 |
+| 10 | 5 | 500,000 | 2,050 | 4,100 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 3,100 | 6,200 | 90 to 110 |
+| 12 | 6 | 2,000,000 | 4,700 | 9,400 | 120 to 130 |
+| 13 | 7 | 4,000,000 | 7,100 | 14,200 | 140 |
+| 14 | 7 | 8,000,000 | 10,700 | 21,400 | around the third rebirth |
+| 15 | 8 | 12,000,000 | 16,100 | 32,200 | 120, after the third rebirth |
+| 16 | 8 | 20,000,000 | 24,200 | 48,400 | around the fourth rebirth |
+| 17 | 9 | 35,000,000 | 36,500 | 73,000 | 140 to 220 |
+| 18 | 9 | 60,000,000 | 55,000 | 110,000 | 220 to 250 |
+
+Every tier of the minigames, boots and lassos gives at least 1.5 times the XP of the one before, so a player
+feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
 A bull gives about twice what the race does because a ride takes about twice as long (36 seconds against
-21 on the first tier, 27 against 15 on the last). On Auto both come to the same XP a minute, for the
+21 on the first tier, 28 against 15 on the last). On Auto both come to the same XP a minute, for the
 same skill.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
 
 The first rebirth is meant to be a goal of its own, and the second and third are long because each opens
-several zones. After that the pace is steady: over 50 levels the XP grows about 1.8 times, the same as what a
+several zones. The fifth and sixth are the quickest, with all the best
+upgrades just bought. After that the pace is steady: over 50 levels the XP grows about 1.8 times, the same as what a
 rebirth gives. If the limit or the XP growth changes, check that again, or later rebirths soon take days.
 
 Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
@@ -56,9 +69,9 @@ test player in Studio on older numbers, and these haven't been checked by playin
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 2.2 | 2.8 | 1.9 | 1.6 | 1.0 | 1.0 | 1.0 | 1.1 |
-| Normal player | 2.5 | 3.1 | 2.2 | 1.9 | 1.3 | 1.2 | 1.2 | 1.2 |
-| Rounds, both minigames together, normal player | 52 | 72 | 63 | 51 | 45 | 48 | 51 | 51 |
+| Fast player | 1.6 | 2.5 | 1.8 | 1.3 | 0.7 | 0.5 | 0.6 | 0.7 |
+| Normal player | 2.3 | 2.7 | 1.7 | 1.3 | 0.6 | 0.6 | 0.7 | 0.8 |
+| Rounds, both minigames together, normal player | 49 | 58 | 42 | 26 | 18 | 24 | 30 | 33 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour

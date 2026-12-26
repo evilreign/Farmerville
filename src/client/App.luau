@@ -8,6 +8,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
@@ -22,6 +23,7 @@ local Fountain = require(script.Parent.Fountain)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
+local PhoneMode = require(script.Parent.PhoneMode)
 local NeedBubbles = require(script.Parent.NeedBubbles)
 local TroughSigns = require(script.Parent.TroughSigns)
 local Notifications = require(script.Parent.UI.Notifications)
@@ -56,6 +58,7 @@ local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
+local TutorialGuide = require(script.Parent.Tutorial.Guide)
 
 local App = {}
 local started = false
@@ -65,7 +68,7 @@ local function teleportHome()
 		return
 	end
 	if not State.current.plotId then
-		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
+		Notifications.show(if State.received then "You don't have a farm yet - they are all taken right now." else "Still loading your farm...", "info")
 		return
 	end
 	LeaveWarning.check(function()
@@ -272,12 +275,12 @@ function App.start(player: Player?)
 			welcomed = true
 			local plotId = State.current.plotId
 			if plotId then
-				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, U to upgrade your farm, K for the market.", plotId), "success")
+				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, H to go home to it, K for the market.", plotId), "success")
 			else
-				Notifications.show("Welcome to Farmerville! Every plot is taken right now, but feel free to explore.", "info")
+				Notifications.show("Welcome to Farmerville! Every farm is taken right now, but feel free to explore.", "info")
 			end
-			-- A player with no animals yet: where to begin.
-			if #State.current.animals == 0 and not State.current.isAdmin then
+			-- A player with no animals yet: where to begin, unless the tutorial says so.
+			if #State.current.animals == 0 and not State.current.isAdmin and State.current.tutorial.step == Tutorial.DONE then
 				if State.current.freeTicket then
 					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to World 1 and get it from the booth there!", Worlds.TICKET_SELLER.name), "info")
 				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
@@ -396,6 +399,7 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
+	PhoneMode.start(Chase.isBusy)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)
@@ -403,6 +407,7 @@ function App.start(player: Player?)
 	Training.start()
 	Music.start(localPlayer)
 	RebirthGuide.start(localPlayer)
+	TutorialGuide.start(localPlayer)
 end
 
 return App

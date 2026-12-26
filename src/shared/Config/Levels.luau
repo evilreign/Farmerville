@@ -27,9 +27,11 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- REBIRTH_TRAINING, so each rebirth takes about as long as the one before.
 Levels.GROWTH = {
 	{ to = 30, times = 1.13 },
-	{ to = 50, times = 1.055 },
+	{ to = 50, times = 1.068 },
 	{ to = 60, times = 1.075 },
-	{ to = 120, times = 1.03 },
+	{ to = 120, times = 1.05 },
+	{ to = 200, times = 1.024 },
+	{ to = 250, times = 1.04 }, -- the last tiers of everything are bought around here
 	{ to = math.huge, times = 1.012 },
 }
 

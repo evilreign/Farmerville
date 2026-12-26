@@ -21,6 +21,7 @@ local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
+local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Rarity = require(Shared.Config.Rarity)
 local AnimalInfo = require(Shared.AnimalInfo)
@@ -140,7 +141,7 @@ function Inventory.baggedAnimals()
 	return out
 end
 
--- What the animals gave: the order of the list, the biggest size first.
+-- What the animals gave: the order of the list, gold and diamond first, then the biggest size.
 function Inventory.ownedGoods(): { { key: string, count: number } }
 	local out = {}
 	for key, count in State.current.goods do
@@ -149,14 +150,20 @@ function Inventory.ownedGoods(): { { key: string, count: number } }
 		end
 	end
 	local function rank(key: string): number
-		local good, class = Goods.parse(key)
+		local good, class, finish = Goods.parse(key)
 		local size = #AnimalInfo.SIZE_CLASSES + 1
 		for i, info in AnimalInfo.SIZE_CLASSES do
 			if info.id == class then
 				size = i
 			end
 		end
-		return (good :: any).order * 10 + size
+		local special = #Finishes.LIST + 1 -- rarest first there
+		for i, info in Finishes.LIST do
+			if info.id == finish then
+				special = i
+			end
+		end
+		return (good :: any).order * 100 + special * 10 + size
 	end
 	table.sort(out, function(a, b)
 		return rank(a.key) < rank(b.key)

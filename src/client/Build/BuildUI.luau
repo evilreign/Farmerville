@@ -26,13 +26,13 @@ local Fonts = Theme.Fonts
 local CATEGORY_ORDER = { Fence = 1, Water = 2, FoodTrough = 3, Landscaping = 4, Decoration = 5 }
 
 local HINTS = {
-	select = "Click an item on your plot to select it  ·  M move  ·  pick something below to place it  ·  B to leave",
+	select = "Click an item on your farm to select it  ·  M move  ·  pick something below to place it  ·  B to leave",
 	place = "Click to place (snaps to the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X put away",
 	move = "Click to drop it here (follows the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X cancel",
 	fence = "Click to start, click again to finish (keeps chaining)  ·  Shift: free angle  ·  G grid: %s  ·  X stop",
 }
 local TOUCH_HINTS = {
-	select = "Tap an item on your plot to select it, or pick something below to place it",
+	select = "Tap an item on your farm to select it, or pick something below to place it",
 	place = "Tap the ground to aim, rotate, then press the check to place",
 	move = "Tap where it should go, rotate, then press the check",
 	fence = "Tap a point, press the check to start; tap the end point and press the check again",

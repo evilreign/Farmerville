@@ -1,5 +1,5 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Rebirth /
--- Market / My Plot / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -9,15 +9,18 @@
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
+--   Hud.setHint(id?)   a pulsing gold rim round one button ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
--- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
--- column when the screen is short. A new button is one hudButton line in init.
+-- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
+-- that way; a short window on a computer wraps it into a second column. A new button
+-- is one hudButton line in init.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Art = require(script.Parent.Art)
+local DockLayout = require(script.Parent.DockLayout)
 local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
@@ -136,7 +139,7 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 end
 
 function Hud.init(handlers: { [string]: any })
-	local _, root = C.screen("FV_Hud", 10)
+	local gui, root = C.screen("FV_Hud", 10)
 	dock = {}
 
 	---------------------------------------------------------------------------
@@ -253,7 +256,7 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	LevelBars.star(coinRow, 3)
-	LevelBars.mount(topLeft, 2)
+	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
@@ -284,9 +287,10 @@ function Hud.init(handlers: { [string]: any })
 	end)
 
 	---------------------------------------------------------------------------
-	-- Dock (left side, under the levels; wraps into two columns)
+	-- Dock (left side, under the levels; on a phone next to them, see DockLayout)
 	---------------------------------------------------------------------------
-	local size = if isTouch() then 84 else Hud.BUTTON_SIZE
+	local touch = isTouch()
+	local size = if touch then DockLayout.BUTTON else Hud.BUTTON_SIZE
 	local stack = C.frame({
 		Name = "Buttons",
 		Parent = root,
@@ -296,7 +300,7 @@ function Hud.init(handlers: { [string]: any })
 	stack.Size = UDim2.new(0, size * 2 + 14, 1, -top - 8)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(size, size)
-	grid.CellPadding = UDim2.fromOffset(14, 12)
+	grid.CellPadding = UDim2.fromOffset(14, DockLayout.GAP)
 	grid.FillDirection = Enum.FillDirection.Vertical
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	grid.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -314,8 +318,32 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
 	hudButton(stack, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 2, call("onRebirth"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
+	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
+
+	if touch then
+		local count = 0
+		for _ in dock do
+			count += 1
+		end
+		-- One column. The extra gap is slack: rounded to pixels, an exact fit could still wrap.
+		stack.Size = UDim2.fromOffset(size, DockLayout.length(count) + DockLayout.GAP)
+		local stackScale = Instance.new("UIScale")
+		stackScale.Parent = stack
+		local function arrange()
+			local height = gui.AbsoluteSize.Y / C.currentScale
+			if height <= 1 then
+				return -- not laid out yet
+			end
+			local layout = DockLayout.touch(height, count, LevelBars.HEIGHT)
+			stack.Position = UDim2.fromOffset(DockLayout.LEFT, layout.top)
+			stackScale.Scale = layout.scale
+			setLevelsBeside(layout.beside)
+		end
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
+		root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
+		arrange()
+	end
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)
@@ -410,6 +438,33 @@ function Hud.setRebirthAlert(on: boolean)
 	local pulse = TweenService:Create(scale, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.12 })
 	pulse:Play()
 	rebirthAlert = { badge = badge, pulse = pulse }
+end
+
+local hint: { id: string, rim: Frame, pulse: Tween }? = nil
+function Hud.setHint(id: string?)
+	if hint and hint.id ~= id then
+		hint.pulse:Cancel()
+		hint.rim:Destroy()
+		hint = nil
+	end
+	local b = if id then dock[id] else nil
+	if not id or not b or hint then
+		return
+	end
+	local rim = C.frame({
+		Name = "HintRim",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 8, 1, 8),
+		BackgroundColor3 = Colors.goldBright,
+		BackgroundTransparency = 0,
+		ZIndex = 0,
+		Parent = b.button.Parent,
+	})
+	Theme.corner(rim, 18)
+	local pulse = TweenService:Create(rim, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(1, 20, 1, 20), BackgroundTransparency = 0.35 })
+	pulse:Play()
+	hint = { id = id, rim = rim, pulse = pulse }
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)

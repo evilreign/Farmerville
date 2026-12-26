@@ -277,7 +277,7 @@ openSignUp = function(part: BasePart)
 			if bought.ok then
 				-- State.Changed starts the change of look; the card would hide it.
 				setCard(nil)
-				Notifications.show(line.tiers[bought.tier].name .. " is yours!", "success")
+				Notifications.show(string.format("%s is yours! %s.", line.tiers[bought.tier].name, Upgrades.xpStep(line, bought.tier) or ""), "success")
 				task.delay(LOOK_SECONDS, function()
 					local _, _, root = body()
 					if root and closeCard == nil and part.Parent and (root.Position - part.Position).Magnitude <= WALK_AWAY then

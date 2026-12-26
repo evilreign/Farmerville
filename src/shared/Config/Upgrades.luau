@@ -81,11 +81,11 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 170, 90),
 		tiers = {
 			{ name = "Old Rope", cost = 0, value = 1 },
-			{ name = "Ranch Lasso", cost = 1000, value = 2.5 },
-			{ name = "Braided Lasso", cost = 6000, value = 5 },
-			{ name = "Leather Lasso", cost = 30000, value = 8.5 },
-			{ name = "Silver Lasso", cost = 400000, value = 14 },
-			{ name = "Golden Lasso", cost = 5000000, value = 20 },
+			{ name = "Ranch Lasso", cost = 1000, value = 3 },
+			{ name = "Braided Lasso", cost = 6000, value = 6 },
+			{ name = "Leather Lasso", cost = 30000, value = 11 },
+			{ name = "Silver Lasso", cost = 400000, value = 19 },
+			{ name = "Golden Lasso", cost = 5000000, value = 32 },
 		},
 	},
 	{
@@ -98,19 +98,19 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(196, 100, 70),
 		tiers = {
 			{ name = "Worn Sneakers", cost = 0, value = 1 },
-			{ name = "Rubber Boots", cost = 1000, value = 2.5 },
-			{ name = "Trail Boots", cost = 6000, value = 5 },
-			{ name = "Cowboy Boots", cost = 30000, value = 8.5 },
-			{ name = "Spurred Boots", cost = 400000, value = 14 },
-			{ name = "Winged Boots", cost = 5000000, value = 20 },
+			{ name = "Rubber Boots", cost = 1000, value = 3 },
+			{ name = "Trail Boots", cost = 6000, value = 6 },
+			{ name = "Cowboy Boots", cost = 30000, value = 11 },
+			{ name = "Spurred Boots", cost = 400000, value = 19 },
+			{ name = "Winged Boots", cost = 5000000, value = 32 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
 	-- round. A bull gives about twice what the same tier of race does, because a ride takes
 	-- about twice as long: on Auto both come to the same XP a minute.
-	-- Not a boost, so no `stat`. These are the small, slow steps: about tier 4 at
-	-- level 40 and tier 9 near level 200. Dusty's lassos and boots are the big ones.
+	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
+	-- around the time a player gets there. Each gives half as much again as the one before.
 	{
 		id = "race",
 		shop = "race",
@@ -120,14 +120,23 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(96, 170, 230),
 		tiers = {
 			{ name = "Clucky's Farm Run", cost = 0, value = 50 },
-			{ name = "Dusty's Cattle Trail", cost = 100, value = 100 },
-			{ name = "Sheriff Strut's Main Street", cost = 3000, value = 200 },
-			{ name = "Nugget's Gold Mine", cost = 25000, value = 325 },
-			{ name = "Mossbeak's Wild Wood", cost = 150000, value = 475 },
-			{ name = "Frostfeather's Glacier", cost = 500000, value = 650 },
-			{ name = "Magmaclaw's Volcano", cost = 2000000, value = 850 },
-			{ name = "Hydracluck's Castle", cost = 10000000, value = 1100 },
-			{ name = "Cosmocluck's Galaxy", cost = 50000000, value = 1400 },
+			{ name = "Pippin's Apple Orchard", cost = 100, value = 75 },
+			{ name = "Dusty's Cattle Trail", cost = 600, value = 115 },
+			{ name = "Casey's Railroad", cost = 2500, value = 175 },
+			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 265 },
+			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 400 },
+			{ name = "Nugget's Gold Mine", cost = 50000, value = 600 },
+			{ name = "Rumblebeak's Temple", cost = 120000, value = 900 },
+			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 1350 },
+			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 2050 },
+			{ name = "Frostfeather's Glacier", cost = 1000000, value = 3100 },
+			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 4700 },
+			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 7100 },
+			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 10700 },
+			{ name = "Hydracluck's Castle", cost = 12000000, value = 16100 },
+			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 24200 },
+			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 36500 },
+			{ name = "King Gemcluck's Palace", cost = 60000000, value = 55000 },
 		},
 	},
 	{
@@ -139,14 +148,23 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 96, 70),
 		tiers = {
 			{ name = "Barrel Buck", cost = 0, value = 100 },
-			{ name = "Rusty Bucker", cost = 100, value = 200 },
-			{ name = "Ranch Hereford", cost = 3000, value = 400 },
-			{ name = "Saloon Bronco", cost = 25000, value = 650 },
-			{ name = "Rodeo Champion", cost = 150000, value = 1000 },
-			{ name = "Iron Longhorn", cost = 500000, value = 1400 },
-			{ name = "Midnight Outlaw", cost = 2000000, value = 1800 },
-			{ name = "Molten Diablo", cost = 10000000, value = 2400 },
-			{ name = "Thunder Titan", cost = 50000000, value = 3000 },
+			{ name = "Haystack Hank", cost = 100, value = 150 },
+			{ name = "Rusty Bucker", cost = 600, value = 230 },
+			{ name = "Tractor Toro", cost = 2500, value = 350 },
+			{ name = "Ranch Hereford", cost = 7500, value = 530 },
+			{ name = "Prairie Bison", cost = 20000, value = 800 },
+			{ name = "Saloon Bronco", cost = 50000, value = 1200 },
+			{ name = "Carousel King", cost = 120000, value = 1800 },
+			{ name = "Rodeo Champion", cost = 250000, value = 2700 },
+			{ name = "Cactus Jack", cost = 500000, value = 4100 },
+			{ name = "Iron Longhorn", cost = 1000000, value = 6200 },
+			{ name = "Frozen Fury", cost = 2000000, value = 9400 },
+			{ name = "Midnight Outlaw", cost = 4000000, value = 14200 },
+			{ name = "Bone Rattler", cost = 8000000, value = 21400 },
+			{ name = "Molten Diablo", cost = 12000000, value = 32200 },
+			{ name = "Emerald Dragon", cost = 20000000, value = 48400 },
+			{ name = "Thunder Titan", cost = 35000000, value = 73000 },
+			{ name = "Cosmic Taurus", cost = 60000000, value = 110000 },
 		},
 	},
 } :: { Line }
@@ -162,25 +180,64 @@ Upgrades.SAVED = { "well", "pasture", "lasso", "boots", "race", "bull" }
 
 export type Tiers = { [string]: number }
 
--- The race and the bull had six tiers before they had nine. A save from then keeps
--- the look it paid for: old tier -> new tier. `layout` tells the two apart.
+-- The race and the bull had six tiers, then nine, and now eighteen. A save keeps the look
+-- it paid for. `layout` says how many tiers `race` and `bull` count: none = six, 2 = nine.
+-- The tiers out of eighteen are saved next to them, as `race18` and `bull18`: a server
+-- that still runs the nine-tier game reads `race` and `bull` as it always did, and drops
+-- the other two when it saves, so a player can go back and forth between old and new.
 local LAYOUT = 2
-local MOVED: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
+local SIX_TO_NINE: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
+
+local function moved(id: string, tier: number, layout: any): number
+	local old = math.floor(tier)
+	if layout ~= LAYOUT then
+		old = SIX_TO_NINE[id][math.clamp(old, 1, 6)]
+	end
+	return math.clamp(old, 1, 9) * 2 - 1 -- a new one came in after each of the nine
+end
+
+local function isTier(tier: any): boolean
+	return type(tier) == "number" and tier == tier
+end
 
 -- A valid copy of saved tiers. Anything missing or broken is tier 1.
 function Upgrades.clean(raw: any): Tiers
-	local out: Tiers = { layout = LAYOUT }
-	local old = type(raw) == "table" and raw.layout ~= LAYOUT
+	local out: Tiers = {}
 	for _, id in Upgrades.SAVED do
-		local tier = if type(raw) == "table" then raw[id] else nil
-		if type(tier) ~= "number" or tier ~= tier then
-			tier = 1
-		elseif old and MOVED[id] and tier > 1 then
-			tier = MOVED[id][math.clamp(math.floor(tier), 1, 6)]
+		local tier: any = 1
+		if type(raw) == "table" then
+			if SIX_TO_NINE[id] and isTier(raw[id .. "18"]) then
+				tier = raw[id .. "18"]
+			elseif isTier(raw[id]) then
+				tier = if SIX_TO_NINE[id] then moved(id, raw[id], raw.layout) else raw[id]
+			end
 		end
 		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
 	end
 	return out
+end
+
+-- Tiers as they are saved; Upgrades.clean reads them back. One of the new runs or bulls
+-- counts as the old one after it; only the last, 18, comes back from an old server as 17.
+function Upgrades.toSave(tiers: Tiers): { [string]: number }
+	local out: { [string]: number } = table.clone(tiers)
+	out.layout = LAYOUT
+	for id in SIX_TO_NINE do
+		out[id .. "18"] = tiers[id]
+		out[id] = math.min(tiers[id] // 2 + 1, 9)
+	end
+	return out
+end
+
+-- How much more XP this tier of a training line gives than the one before: "1.8x the XP
+-- you got before". Nil for the farm's lines. Every step should be at least 1.5, or a
+-- player can't feel it.
+function Upgrades.xpStep(line: Line, tier: number): string?
+	if tier < 2 or not (line.stat or line.shop == "race" or line.shop == "bull") then
+		return nil
+	end
+	local step = line.tiers[tier].value / line.tiers[tier - 1].value
+	return string.format("%gx the XP you got before", math.floor(step * 10 + 0.5) / 10)
 end
 
 -- What a shop, or a page of one, sells.

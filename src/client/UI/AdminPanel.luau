@@ -5,6 +5,7 @@
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
+local PhoneStats = require(script.Parent.PhoneStats)
 local Context = require(script.Parent.Parent.Context)
 local Flight = require(script.Parent.Parent.Flight)
 local Net = require(script.Parent.Parent.Net)
@@ -12,6 +13,9 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
 local AnimalInfo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AnimalInfo"))
+local Animals = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Animals"))
+local FinishLook = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("FinishLook"))
+local Finishes = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Finishes"))
 local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Upgrades"))
 
 local AdminPanel = {}
@@ -208,8 +212,39 @@ function AdminPanel.init()
 	action(page1, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
-	-- One random animal of a chosen size.
-	C.label({ Name = "SizesTitle", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, LayoutOrder = 4, Parent = page1 })
+	-- One random animal of a chosen size, ordinary unless the button beside the title
+	-- says gold or diamond. The button isn't there where the server would refuse it.
+	local finishes = { "Ordinary" }
+	local finish = 1
+	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, Parent = page1 })
+	C.label({ Name = "Text", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, -100, 1, 0), Parent = title })
+	for i = #Finishes.LIST, 1, -1 do -- rarest first there
+		local id = Finishes.LIST[i].id
+		for _, model in Animals.list() do
+			if FinishLook.has(model.Name, id) then
+				table.insert(finishes, id)
+				break
+			end
+		end
+	end
+	if #finishes > 1 then
+		local api: any
+		_, api = C.button({
+			Name = "Finish",
+			text = finishes[1],
+			style = "neutral",
+			textSize = 16,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(92, 32),
+			Parent = title,
+			onClick = function()
+				finish = finish % #finishes + 1
+				api.setText(finishes[finish])
+				api.setStyle(if finish > 1 then "gold" else "neutral")
+			end,
+		})
+	end
 	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = page1 })
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(0.5, -4, 0, 38)
@@ -227,7 +262,7 @@ function AdminPanel.init()
 			Parent = sizes,
 			onClick = function()
 				api.setBusy(true)
-				local result = Net.call("AdminSpawnSized", { class = class })
+				local result = Net.call("AdminSpawnSized", { class = class, finish = if finish > 1 then finishes[finish] else nil })
 				api.setBusy(false)
 				if result.ok then
 					Notifications.show(string.format("%s (%s), %d studs away", result.label, AnimalInfo.sizeText(result.size), result.distance), "success")
@@ -269,6 +304,17 @@ function AdminPanel.init()
 	switch(page2, 3, "Match animal stats", "AdminMatchStats", "MatchAnimalStats")
 	tierPicker(page2, 4, "Race chicken", "race", "speed")
 	tierPicker(page2, 5, "Training bull", "bull", "strength")
+
+	local stats: any
+	stats = row(page2, 7, "Performance numbers: off", function()
+		local on = PhoneStats.toggle()
+		stats.setText(if on then "Performance numbers: on" else "Performance numbers: off")
+		stats.setStyle(if on then "gold" else "neutral")
+	end)
+
+	action(page2, 8, "Replay the tutorial", "AdminReplayTutorial", function()
+		return "The tutorial starts again from the first step."
+	end)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")

@@ -742,7 +742,7 @@ function BuildMode.enter(itemId: string?)
 	end
 	local plotId = State.current.plotId
 	if not plotId then
-		notify(if State.received then "You don't have a plot yet - all 12 are taken. Try again soon!" else "Still loading your farm...", "info")
+		notify(if State.received then "You don't have a farm yet - all 12 are taken. Try again soon!" else "Still loading your farm...", "info")
 		return
 	end
 	local plotCF = Placement.plotFrame(plotId)
@@ -820,7 +820,7 @@ function BuildMode.enter(itemId: string?)
 			if session == s then
 				refreshPlot()
 				if not s.plotModel then
-					notify("Your plot is still loading - head home with My Plot to see it.", "info")
+					notify("Your farm is still loading - head home with My Farm to see it.", "info")
 				end
 			end
 		end)
@@ -831,7 +831,7 @@ function BuildMode.enter(itemId: string?)
 	local character = player and player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > HOME_RANGE then
-		notify("Build mode works on your own plot. Press My Plot to go home.", "info")
+		notify("Build mode works on your own farm. Press My Farm to go home.", "info")
 	end
 
 	maid:give(RunService.RenderStepped:Connect(function()

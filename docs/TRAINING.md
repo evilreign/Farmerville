@@ -14,8 +14,8 @@ you see them on the screen, where the bull faces you, and the arrow shows the bu
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
-Every upgrade is a new bull. The first five are plain ranch and rodeo ones (Barrel, Rusty, Ranch, Saloon,
-Rodeo), then they get stranger (Iron, Outlaw, Diablo, Titan). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a
+bison), then they get stranger, up to a dragon and a bull made of stars. The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed and start time on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
@@ -32,7 +32,7 @@ once they have ids in `src/shared/Chase/SoundIds.luau`.
 Two laps of an oval against a rooster on the inside. A and D (arrows, D-pad, buttons) change lane.
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
-one and the game says to go around. From the third course on something rolls across the track. Golden pickups are a burst of speed, and so is
+one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
@@ -42,21 +42,42 @@ notes are written out in `assets/audio/make_race_music.py`.
 
 ## Upgrades
 
-Nine bulls and nine courses. The first is free, the other eight cost coins and are kept by a rebirth.
-Each one pays 1.3 to 2 times the XP of the one before. Dusty's boots and lassos multiply it, and matter more (docs/LEVELS.md).
+Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
+coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 1.5 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
 A bull gives about twice what the course of the same tier does, because a ride takes about twice as long. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
-| Course | Coins | XP for a full race | Rooster | The course |
-|---|---|---|---|---|
-| Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| Dusty's Cattle Trail | 100 | 100 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| Sheriff Strut's Main Street | 3,000 | 200 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| Nugget's Gold Mine | 25,000 | 325 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| Mossbeak's Wild Wood | 150,000 | 475 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 500,000 | 650 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 2,000,000 | 850 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 10,000,000 | 1,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 50,000,000 | 1,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Zone | Course | Coins | XP for a full race | Rooster | The course |
+|---|---|---|---|---|---|
+| 1 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| 1 | Pippin's Apple Orchard | 100 | 75 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
+| 2 | Dusty's Cattle Trail | 600 | 115 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| 2 | Casey's Railroad | 2,500 | 175 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
+| 3 | Sheriff Strut's Main Street | 7,500 | 265 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| 3 | Six-Peck Pete's Canyon | 20,000 | 400 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
+| 4 | Nugget's Gold Mine | 50,000 | 600 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| 4 | Rumblebeak's Temple | 120,000 | 900 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
+| 5 | Mossbeak's Wild Wood | 250,000 | 1,350 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| 5 | Boocluck's Haunted Hollow | 500,000 | 2,050 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
+| 6 | Frostfeather's Glacier | 1,000,000 | 3,100 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| 6 | Captain Cluckbeard's Cove | 2,000,000 | 4,700 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
+| 7 | Magmaclaw's Volcano | 4,000,000 | 7,100 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| 7 | Cogsworth's Clockwork City | 8,000,000 | 10,700 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
+| 8 | Hydracluck's Castle | 12,000,000 | 16,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 24,200 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
+| 9 | Cosmocluck's Galaxy | 35,000,000 | 36,500 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| 9 | King Gemcluck's Palace | 60,000,000 | 55,000 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
+
+| Zone | Bulls | Coins | XP for a full ride |
+|---|---|---|---|
+| 1 | Barrel Buck, Haystack Hank | free, 100 | 100, 150 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 230, 350 |
+| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 530, 800 |
+| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 1,200, 1,800 |
+| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 2,700, 4,100 |
+| 6 | Iron Longhorn, Frozen Fury | 1,000,000, 2,000,000 | 6,200, 9,400 |
+| 7 | Midnight Outlaw, Bone Rattler | 4,000,000, 8,000,000 | 14,200, 21,400 |
+| 8 | Molten Diablo, Emerald Dragon | 12,000,000, 20,000,000 | 32,200, 48,400 |
+| 9 | Thunder Titan, Cosmic Taurus | 35,000,000, 60,000,000 | 73,000, 110,000 |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
@@ -131,13 +152,13 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
-| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb` and `W1Pack_BullWest.glb` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb` |
 | the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
-| the eight other courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb` |
-| the eight other chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
+| the other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
+| the other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
 (docs/CHASE.md). Until they are published, a live game plays without them. Until the model pack is
