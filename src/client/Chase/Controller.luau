@@ -648,6 +648,16 @@ local function run(animal: Model, info: { [string]: any })
 			end
 		end)
 		pcall(AnimalAnimator.setOverride, animal, nil)
+		-- Every way out comes through here: make sure the player is shown,
+		-- whatever the cinematic did to their parts (and to a hat or tool
+		-- picked up mid-chase, which it never knew about).
+		pcall(function()
+			for _, d in character:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end)
 		pcall(function()
 			if squint then
 				squint()
