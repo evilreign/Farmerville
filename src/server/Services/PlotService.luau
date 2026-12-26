@@ -506,9 +506,13 @@ end
 
 local function writeSign(gui: SurfaceGui, state: PlotState)
 	gui:ClearAllChildren()
+	-- TextScaled never draws text taller than 100 pixels, so the pixel
+	-- density has to stay low for the letters to fill the board: at 24 a
+	-- stud, 100 pixels is just over 4 studs, more than the board's height
+	-- (at 80 the letters stopped at 1.25 studs, which read as tiny).
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 80
-	gui.MaxDistance = 260
+	gui.PixelsPerStud = 24
+	gui.MaxDistance = 0 -- always drawn, so it reads from down the path
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0.035, 0)
 	pad.PaddingRight = UDim.new(0.035, 0)
