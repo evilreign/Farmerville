@@ -217,7 +217,7 @@ A wild animal can also be **Gold** (1 in 50) or **Diamond** (1 in 200), whatever
 size (`src/shared/Config/Finishes.luau`; `wild` there switches each on). The server rolls it
 as the animal appears. It is the model's `Finish` attribute (`Animals.finishOf(model)`) and is
 saved as `finish` in the animal's record. It is exactly as easy to catch as an ordinary one, and
-everything it gives is gold or diamond too. In Studio the admin panel can spawn one while it is off.
+everything it gives is gold or diamond too. The admin panel can spawn one while it is off.
 
 `AnimalInfo.luau` also holds what each species needs at 1x. All of it is multiplied by
 the animal's size, except the harvest time:
@@ -550,7 +550,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   or balls: `Good_<Item>_Gold` in `assets/Goods/FarmPack_GoodsGold.glb`. It has no picture: the game puts the
   item's gold skin on it. `PLAIN` lists the animals and items whose painted plates or patches are left out of the gold.
 - An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
-  animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: gold is on, diamond is off.
+  animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: both are on.
   `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
 
 To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.

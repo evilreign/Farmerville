@@ -38,17 +38,12 @@ Walk up to Hank and press **E**:
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
   counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
-- Gold and diamond items count too. They raise the pay as well, but each only for **its own share** of
-  the order, by what the items are worth when ordinary (`Orders.payout`):
-
-  `pay x biggest size x sum(value x finish) / sum(value)`
-
-  With Gold at 3x, an order for a Cow Milk and a Horsehair (1,300 and 1,750) that pays 7,000 gives
-  12,967 for a gold milk and an ordinary hair. A full order of gold pays 3x. So an order still
-  always pays at least twice what the same items sell for, and one cheap diamond egg can't multiply the
-  pay for two expensive hairs.
-- What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, the
-  sizes, then gold and diamond.
+- Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
+  than Gigantic. An item that is both, such as a Big Gold one, counts for the two multiplied (2.6x).
+  The best item counts, once (`Orders.payout`). So an order still always pays at least twice
+  what the same items sell for.
+- What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
+  Gold, Huge, then the rest by price.
 - The board has a tab for each world. World 2 and World 3 are locked until their ids are in
   `Orders.WORLDS`; their orders still have to be built.
 
@@ -79,8 +74,8 @@ Zones 4 to 9 follow the same rule, at 30 to 45 minutes a trip: from 9,000 (Tree 
 2,900,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
-one 3 times. A gold item is worth 3 times as much and a diamond one 10 times (`times` in
-`src/shared/Config/Finishes.luau`), on top of its size. The rebirth bonus is added on top of both orders and sales.
+one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
+(`times` in `Finishes.luau`, which follows Big and Gigantic), on top of its size. The rebirth bonus is added on top of both orders and sales.
 
 ## Where the code is
 
