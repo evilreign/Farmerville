@@ -22,24 +22,28 @@ their rebirths and levels, and their limit is 20 higher than it was.
 
 The two minigames have nine tiers each, one free and eight bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round. An average round earns 70 to 75% of it. Dusty's boots and lassos
+XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 20, so they are the bigger half of the
 progress and the minigame tiers the smaller one:
 
-| Tier | Coins | XP, flawless | Bought around level |
-|---|---|---|---|
-| 1 | free | 50 | |
-| 2 | 100 | 100 | 5 |
-| 3 | 3,000 | 200 | 20 to 25 |
-| 4 | 25,000 | 325 | 30 to 40 |
-| 5 | 150,000 | 475 | 50 to 60, after the first rebirth |
-| 6 | 350,000 | 650 | 60 to 90 |
-| 7 | 1,000,000 | 850 | 90 to 120 |
-| 8 | 3,000,000 | 1,100 | 150 to 180 |
-| 9 | 8,000,000 | 1,400 | 180 to 240 |
+| Tier | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
+|---|---|---|---|---|
+| 1 | free | 50 | 100 | |
+| 2 | 100 | 100 | 200 | 5 |
+| 3 | 3,000 | 200 | 400 | 20 to 25 |
+| 4 | 25,000 | 325 | 650 | 30 to 40 |
+| 5 | 150,000 | 475 | 1,000 | 50 to 60, after the first rebirth |
+| 6 | 350,000 | 650 | 1,400 | 60 to 90 |
+| 7 | 1,000,000 | 850 | 1,800 | 90 to 120 |
+| 8 | 3,000,000 | 1,100 | 2,400 | 150 to 180 |
+| 9 | 8,000,000 | 1,400 | 3,000 | 180 to 240 |
+
+A bull gives about twice what the race does because a ride takes about twice as long (36 seconds against
+21 on the first tier, 27 against 15 on the last). On Auto both come to the same XP a minute, for the
+same skill.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
-animals. Average rounds a stat to get from level 1 to the limit, on the tiers a player usually
+animals. Average races to get Speed from level 1 to the limit, on the tiers a player usually
 has by the end of that stretch:
 
 | After rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -53,8 +57,8 @@ these haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Fast player | 2.3 | 1.7 | 1.7 | 1.8 | 1.6 | 1.9 | 1.6 | 1.7 |
-| Normal player | 2.9 | 3.0 | 1.8 | 2.1 | 2.3 | 2.8 | 2.7 | 2.8 |
+| Fast player | 2.1 | 1.2 | 1.2 | 1.2 | 0.9 | 1.1 | 0.7 | 0.8 |
+| Normal player | 2.4 | 2.2 | 1.2 | 1.3 | 1.3 | 1.4 | 1.2 | 1.3 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in about 1 minute of plain selling in Zone 1, a quarter of an hour
