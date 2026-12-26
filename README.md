@@ -37,7 +37,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 |---|---|
 | Walk up to a shop NPC, press **E** | Open that shop |
 | Walk up to Hank beside the spawn, press **E** | See the orders, or sell your items |
-| Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins can also read the notes there and take them down |
+| Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins with their perks on can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
 | **I** | Inventory: click an item to place it (this starts build mode) |
@@ -67,7 +67,7 @@ In Studio a **Dev: +100k coins** button appears for testing.
 
 ### Admin panel
 
-Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. **Admin perks** at the top turns all of it off, unlimited tickets included, so you play as a regular player; the button stays so you can turn it back on, and what you already got stays yours. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
+Players listed in `src/server/Admins.luau` get an **Admin** button in the top-right corner: fly, spawn 100 animals around you, spawn one random Normal, Big, Huge or Gigantic animal in front of you, clear them again, +100,000 coins, max out or clear your own animal index, and turn battles off so that walking up to an animal doesn't start a chase for you. Page 2 has +25 Starlight Crystal Fences, your farm's land at its full size, a switch that gives you the animal's own stats in every chase (off to start), and arrows to try every race chicken and training bull. All of it, unlimited tickets included, is off each time you join, so you play as a regular player until you turn on **Admin perks** at the top of the menu. Turning it off again keeps what you already got. To add someone, add their Roblox username to that file. The server refuses these actions from everyone else, and puts non-admins who fly back on the ground.
 
 ## What is in the world
 

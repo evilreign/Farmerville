@@ -200,7 +200,7 @@ function AdminPanel.init()
 		show()
 	end
 
-	switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOff", true)
+	switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOn")
 
 	local fly = row(page1, 1, "Fly: off", Flight.toggle)
 	switch(page1, 2, "Battles", "AdminSetBattles", "BattlesOff", true)

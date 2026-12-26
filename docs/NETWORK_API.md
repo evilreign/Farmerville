@@ -75,7 +75,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
-| `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. Off sets your Player attribute `AdminPerksOff`: the game treats you as a regular player and refuses every other admin action | – |
+| `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. On sets your Player attribute `AdminPerksOn`. Without it, as in every new visit, the game treats you as a regular player and refuses every other admin action | – |
 | `LeaveSuggestion` | `{ text }` 1 to 300 characters (`Config/Suggestions.luau`), refused if Roblox's text filter would change it | – |
 | `ReadSuggestions` | `{ page }` admins only, the notes on the suggestion board, newest first | `notes: { { id, name, at, text } }, page, pages, total` |
 | `RemoveSuggestion` | `{ id }` admins only, takes a note down for good | – |
