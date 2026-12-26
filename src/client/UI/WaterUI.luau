@@ -30,6 +30,10 @@ function WaterUI.troughText(model: Instance): (string, boolean)
 	if model:GetAttribute("TroughActive") ~= true then
 		return Water.INACTIVE_MESSAGE, false
 	end
+	local names = model:GetAttribute("CantReach")
+	if type(names) == "string" and names ~= "" then
+		return names .. " can't reach this trough.\nGive it more room, away from walls and the stairs.", false
+	end
 	local feedCapacity = model:GetAttribute("FeedCapacity")
 	if feedCapacity then
 		local text = amount(model:GetAttribute("Feed"), feedCapacity, "feed")
