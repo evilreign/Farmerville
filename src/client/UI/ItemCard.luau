@@ -259,7 +259,7 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 	end
 
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 6, Parent = body })
-	local _, pApi = C.price(item.price, { textSize = 18, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
+	local _, pApi = C.price(item.price, { textSize = 18, compactFrom = 1e7, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
 	priceApi = pApi
 	local buyButton, bApi = C.button({
 		Name = "Buy",

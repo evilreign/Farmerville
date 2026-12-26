@@ -353,7 +353,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		onClick = look,
 	})
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 6, Parent = body })
-	local _, priceApi = C.price(crate.price, { textSize = 18, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
+	local _, priceApi = C.price(crate.price, { textSize = 18, compactFrom = 1e6, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
 	local busy = false
 	local buyButton, buyApi = C.button({
 		Name = "BuyOpen",

@@ -17,21 +17,37 @@ more water a well gives (`src/shared/Config/Water.luau`).
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
 | 2 | 1,000 | 2.5x | 1,500 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 5x | 6,000 | 400 | 12,000 | 20% less |
-| 4 | 30,000 | 8.5x | 25,000 | 900 | 45,000 | 30% less |
-| 5 | 250,000 | 14x | 1,000,000 | 2,000 | 7,000,000 | 40% less |
-| 6 | 1,500,000 | 20x | | | | |
+| 3 | 6,000 | 5x | 8,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 8.5x | 60,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 14x | 5,000,000 | 2,000 | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 20x | | | | |
 
-The last tiers, and the last land and barn sizes, cost millions on purpose. They are what a
-player saves for between new animals after the fourth rebirth.
+Land and barns, from the first upgrade to the last:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Land | 1,000 | 3,000 | 10,000 | 35,000 | 100,000 | 300,000 | 1M | 5M | 30M | 500M |
+| Barn | 1,500 | 5,000 | 18,000 | 60,000 | 200,000 | 600,000 | 2M | 12M | 75M | 1B |
+
+## How prices are set
+
+A normal player's income in coins an hour, from the simulation (docs/LEVELS.md), with the coins kept at each rebirth:
+
+| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h | 8 h | 9 h | 10 h | 11 h |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Coins an hour | 17,000 | 95,000 | 220,000 | 460,000 | 1M | 4M | 6M | 20M | 60M | 80M | 400M | 1B |
+
+Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
+The last land and barn are the biggest goals, for after the sixth rebirth. Change an animal's price (docs/ORDERS.md)
+and these have to move with it. Nothing bought with coins can be sold back.
 
 | Well | Price | Water at a time | Fills any bucket in |
 |---|---|---|---|
 | Stone Well | free | 1x | 8 seconds |
-| Brick Well | 2,000 | 1.5x | 5.3 seconds |
-| Copper Well | 8,000 | 2x | 4 seconds |
-| Marble Well | 30,000 | 3x | 2.7 seconds |
-| Golden Well | 3,000,000 | 4x | 2 seconds |
+| Brick Well | 2,500 | 1.5x | 5.3 seconds |
+| Copper Well | 15,000 | 2x | 4 seconds |
+| Marble Well | 100,000 | 3x | 2.7 seconds |
+| Golden Well | 10,000,000 | 4x | 2 seconds |
 
 - The bull and the rooster race have eight coin upgrades each, bought at the minigame itself
   (docs/TRAINING.md).

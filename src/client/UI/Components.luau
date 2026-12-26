@@ -434,7 +434,8 @@ end
 
 export type PriceApi = { frame: Frame, set: (number, boolean?) -> () }
 
--- A coin + amount row. set(amount, affordable)
+-- A coin + amount row. set(amount, affordable). opts.compactFrom: from this amount on it
+-- reads "50M", for places too narrow for the whole number.
 function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
 	local o = opts or {}
 	local textSize = o.textSize or 18
@@ -451,9 +452,12 @@ function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
 	coin.LayoutOrder = 1
 	coin.Parent = row
 	local color = o.color or Colors.text
+	local function written(n: number): string
+		return if o.compactFrom and n >= o.compactFrom then Util.compact(n) else Util.commas(n)
+	end
 	local text = C.label({
 		Name = "Amount",
-		Text = Util.commas(amount),
+		Text = written(amount),
 		FontFace = Fonts.number,
 		TextSize = textSize,
 		TextColor3 = color,
@@ -466,7 +470,7 @@ function C.price(amount: number, opts: { [string]: any }?): (Frame, PriceApi)
 	local api = {
 		frame = row,
 		set = function(n: number, affordable: boolean?)
-			text.Text = Util.commas(n)
+			text.Text = written(n)
 			text.TextColor3 = if affordable == false then Colors.coralDeep else color
 		end,
 	}

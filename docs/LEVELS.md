@@ -34,10 +34,10 @@ progress and the minigame tiers the smaller one:
 | 3 | 3,000 | 200 | 400 | 20 to 25 |
 | 4 | 25,000 | 325 | 650 | 30 to 40 |
 | 5 | 150,000 | 475 | 1,000 | 50 to 60, after the first rebirth |
-| 6 | 350,000 | 650 | 1,400 | 60 to 90 |
-| 7 | 1,000,000 | 850 | 1,800 | 90 to 120 |
-| 8 | 3,000,000 | 1,100 | 2,400 | 150 to 180 |
-| 9 | 8,000,000 | 1,400 | 3,000 | 180 to 240 |
+| 6 | 500,000 | 650 | 1,400 | 60 to 90 |
+| 7 | 2,000,000 | 850 | 1,800 | 90 to 120 |
+| 8 | 10,000,000 | 1,100 | 2,400 | 150 to 180 |
+| 9 | 50,000,000 | 1,400 | 3,000 | 180 to 240 |
 
 A bull gives about twice what the race does because a ride takes about twice as long (36 seconds against
 21 on the first tier, 27 against 15 on the last). On Auto both come to the same XP a minute, for the
