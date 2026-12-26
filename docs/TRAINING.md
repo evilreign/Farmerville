@@ -53,10 +53,10 @@ A bull gives about twice what the course of the same tier does, because a ride t
 | Sheriff Strut's Main Street | 3,000 | 200 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
 | Nugget's Gold Mine | 25,000 | 325 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
 | Mossbeak's Wild Wood | 150,000 | 475 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| Frostfeather's Glacier | 350,000 | 650 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| Magmaclaw's Volcano | 1,000,000 | 850 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| Hydracluck's Castle | 3,000,000 | 1,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| Cosmocluck's Galaxy | 8,000,000 | 1,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| Frostfeather's Glacier | 500,000 | 650 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| Magmaclaw's Volcano | 2,000,000 | 850 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| Hydracluck's Castle | 10,000,000 | 1,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| Cosmocluck's Galaxy | 50,000,000 | 1,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

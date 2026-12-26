@@ -495,8 +495,7 @@ local function signLabel(gui: SurfaceGui, name: string, text: string, y: number,
 	t.Size = UDim2.fromScale(1, h)
 	t.FontFace = SIGN_FONT
 	t.Text = text
-	t.TextScaled = true
-	t.TextWrapped = false
+	t.TextScaled = true -- keep TextWrapped alone: turning it off turns this off too, and the text drops to 8 pixels
 	t.TextColor3 = color
 	t.TextStrokeColor3 = SIGN_INLINE
 	t.TextStrokeTransparency = 0.35
@@ -522,7 +521,8 @@ local function writeSign(gui: SurfaceGui, state: PlotState)
 		signLabel(gui, "Owner", string.upper(tostring(state.owner.Name)) .. "'S", 0, 0.6, SIGN_INK)
 		signLabel(gui, "Farm", "FARM", 0.6, 0.4, SIGN_ACCENT)
 	else
-		signLabel(gui, "Plot", "PLOT " .. state.info.id, 0.04, 0.92, SIGN_INK)
+		-- a no-break space, so scaling never splits "PLOT" and the number onto two lines
+		signLabel(gui, "Plot", "PLOT\u{00A0}" .. state.info.id, 0.04, 0.92, SIGN_INK)
 	end
 end
 
@@ -1264,7 +1264,7 @@ Net.register("UpgradeLand", function(player)
 		return Net.fail("Your land is already at its full size.")
 	end
 	if data.coins < nextTier.cost then
-		return Net.fail("You need " .. nextTier.cost - data.coins .. " more coins.")
+		return Net.needCoins(nextTier.cost - data.coins)
 	end
 	data.coins -= nextTier.cost
 	data.landTier = nextTier.tier
@@ -1315,7 +1315,7 @@ Net.register("UpgradeBarn", function(player)
 		return Net.fail("Your barn is already the biggest it can be.")
 	end
 	if data.coins < nextTier.cost then
-		return Net.fail("You need " .. nextTier.cost - data.coins .. " more coins.")
+		return Net.needCoins(nextTier.cost - data.coins)
 	end
 	if data.landTier < nextTier.minLandTier then
 		local size = Progression.LAND_TIERS[nextTier.minLandTier].size

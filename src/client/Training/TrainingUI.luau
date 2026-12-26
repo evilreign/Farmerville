@@ -150,7 +150,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	if after then
 		local row = tierRow(218, after.name, after)
 		local _, buy = C.button({
-			text = string.format("Upgrade\n%s coins", Util.commas(after.cost)),
+			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
 			textSize = 17,
 			style = "gold",
 			AnchorPoint = Vector2.new(1, 0.5),

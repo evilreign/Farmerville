@@ -154,6 +154,16 @@ function Net.fail(message: string)
 	return { ok = false, error = message }
 end
 
+-- 1850 -> "1,850"
+function Net.commas(n: number): string
+	local grouped = string.reverse((string.gsub(string.reverse(string.format("%d", n)), "(%d%d%d)", "%1,")))
+	return (string.gsub(grouped, "^,", ""))
+end
+
+function Net.needCoins(missing: number)
+	return Net.fail("You need " .. Net.commas(missing) .. " more coins.")
+end
+
 local function takeToken(player: any): boolean
 	local now = os.clock()
 	local b = buckets[player]

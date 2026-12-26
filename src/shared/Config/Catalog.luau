@@ -261,22 +261,22 @@ export type Crate = {
 }
 
 Catalog.CRATES = {
-	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 750, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, several tiles at a time." },
-	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 1500, color = Color3.fromRGB(120, 180, 90), description = "Hedges, trees, pots, topiary and arches." },
-	{ id = "crate_lighting", name = "Lights Crate", themes = { "Lighting" }, price = 2000, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
-	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 1500, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
-	{ id = "crate_water", name = "Water Feature Crate", themes = { "Water" }, price = 2500, color = Color3.fromRGB(86, 168, 220), description = "Birdbaths, wells, ponds and fountains." },
-	{ id = "crate_leisure", name = "Leisure Crate", themes = { "Leisure" }, price = 2000, color = Color3.fromRGB(214, 120, 96), description = "Benches, swings, gazebos and bandstands." },
-	{ id = "crate_whimsy", name = "Whimsy Crate", themes = { "Whimsy" }, price = 3000, color = Color3.fromRGB(190, 120, 230), description = "Fairy houses, balloons, topiary dragons and rainbows." },
+	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 1000, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, several tiles at a time." },
+	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 2500, color = Color3.fromRGB(120, 180, 90), description = "Hedges, trees, pots, topiary and arches." },
+	{ id = "crate_lighting", name = "Lights Crate", themes = { "Lighting" }, price = 25000, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
+	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 5000, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
+	{ id = "crate_water", name = "Water Feature Crate", themes = { "Water" }, price = 75000, color = Color3.fromRGB(86, 168, 220), description = "Birdbaths, wells, ponds and fountains." },
+	{ id = "crate_leisure", name = "Leisure Crate", themes = { "Leisure" }, price = 10000, color = Color3.fromRGB(214, 120, 96), description = "Benches, swings, gazebos and bandstands." },
+	{ id = "crate_whimsy", name = "Whimsy Crate", themes = { "Whimsy" }, price = 250000, color = Color3.fromRGB(190, 120, 230), description = "Fairy houses, balloons, topiary dragons and rainbows." },
 	{
 		id = "crate_grand",
 		name = "Grand Festival Crate",
 		themes = Catalog.DECORATION_THEMES,
 		decorationsOnly = true,
-		price = 15000,
-		chances = { Common = 25, Uncommon = 24, Rare = 21, Epic = 16, Legendary = 10, Mythic = 4 },
+		price = 50000000,
+		chances = { Rare = 40, Epic = 30, Legendary = 20, Mythic = 10 },
 		color = Color3.fromRGB(255, 210, 110),
-		description = "Any theme, with much better odds of rare finds.",
+		description = "The finest of every theme. Nothing below Rare.",
 	},
 } :: { Crate }
 
@@ -314,7 +314,8 @@ function Catalog.crateOdds(crate: Crate): { Odd }
 		local pool = {}
 		for _, item in items do
 			if
-				Catalog.isCrateItem(item)
+				weight(info) > 0
+				and Catalog.isCrateItem(item)
 				and not Catalog.HELD_BACK[item.id]
 				and item.rarity == info.name
 				and item.theme

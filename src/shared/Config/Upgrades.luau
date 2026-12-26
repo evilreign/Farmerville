@@ -24,14 +24,14 @@ export type Line = {
 }
 
 -- The bucket's own numbers are in Water.BUCKETS.
-local BUCKET_COSTS = { 0, 1500, 6000, 25000, 1000000 }
+local BUCKET_COSTS = { 0, 1500, 8000, 60000, 5000000 }
 local bucketTiers: { Tier } = {}
 for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
 end
 
 -- So are the well's, in Water.WELLS.
-local WELL_COSTS = { 0, 2000, 8000, 30000, 3000000 }
+local WELL_COSTS = { 0, 2500, 15000, 100000, 10000000 }
 local wellTiers: { Tier } = {}
 for i, well in Water.WELLS do
 	wellTiers[i] = { name = well.name, cost = WELL_COSTS[i], value = well.draw }
@@ -66,9 +66,9 @@ Upgrades.LINES = {
 		tiers = { -- value = percent saved
 			{ name = "Plain Meadow", cost = 0, value = 0 },
 			{ name = "Clover Patch", cost = 3000, value = 10 },
-			{ name = "Herb Meadow", cost = 12000, value = 20 },
-			{ name = "Lush Pasture", cost = 45000, value = 30 },
-			{ name = "Golden Meadow", cost = 7000000, value = 40 },
+			{ name = "Herb Meadow", cost = 20000, value = 20 },
+			{ name = "Lush Pasture", cost = 150000, value = 30 },
+			{ name = "Golden Meadow", cost = 25000000, value = 40 },
 		},
 	},
 	{
@@ -84,8 +84,8 @@ Upgrades.LINES = {
 			{ name = "Ranch Lasso", cost = 1000, value = 2.5 },
 			{ name = "Braided Lasso", cost = 6000, value = 5 },
 			{ name = "Leather Lasso", cost = 30000, value = 8.5 },
-			{ name = "Silver Lasso", cost = 250000, value = 14 },
-			{ name = "Golden Lasso", cost = 1500000, value = 20 },
+			{ name = "Silver Lasso", cost = 400000, value = 14 },
+			{ name = "Golden Lasso", cost = 5000000, value = 20 },
 		},
 	},
 	{
@@ -101,8 +101,8 @@ Upgrades.LINES = {
 			{ name = "Rubber Boots", cost = 1000, value = 2.5 },
 			{ name = "Trail Boots", cost = 6000, value = 5 },
 			{ name = "Cowboy Boots", cost = 30000, value = 8.5 },
-			{ name = "Spurred Boots", cost = 250000, value = 14 },
-			{ name = "Winged Boots", cost = 1500000, value = 20 },
+			{ name = "Spurred Boots", cost = 400000, value = 14 },
+			{ name = "Winged Boots", cost = 5000000, value = 20 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
@@ -124,10 +124,10 @@ Upgrades.LINES = {
 			{ name = "Sheriff Strut's Main Street", cost = 3000, value = 200 },
 			{ name = "Nugget's Gold Mine", cost = 25000, value = 325 },
 			{ name = "Mossbeak's Wild Wood", cost = 150000, value = 475 },
-			{ name = "Frostfeather's Glacier", cost = 350000, value = 650 },
-			{ name = "Magmaclaw's Volcano", cost = 1000000, value = 850 },
-			{ name = "Hydracluck's Castle", cost = 3000000, value = 1100 },
-			{ name = "Cosmocluck's Galaxy", cost = 8000000, value = 1400 },
+			{ name = "Frostfeather's Glacier", cost = 500000, value = 650 },
+			{ name = "Magmaclaw's Volcano", cost = 2000000, value = 850 },
+			{ name = "Hydracluck's Castle", cost = 10000000, value = 1100 },
+			{ name = "Cosmocluck's Galaxy", cost = 50000000, value = 1400 },
 		},
 	},
 	{
@@ -143,10 +143,10 @@ Upgrades.LINES = {
 			{ name = "Ranch Hereford", cost = 3000, value = 400 },
 			{ name = "Saloon Bronco", cost = 25000, value = 650 },
 			{ name = "Rodeo Champion", cost = 150000, value = 1000 },
-			{ name = "Iron Longhorn", cost = 350000, value = 1400 },
-			{ name = "Midnight Outlaw", cost = 1000000, value = 1800 },
-			{ name = "Molten Diablo", cost = 3000000, value = 2400 },
-			{ name = "Thunder Titan", cost = 8000000, value = 3000 },
+			{ name = "Iron Longhorn", cost = 500000, value = 1400 },
+			{ name = "Midnight Outlaw", cost = 2000000, value = 1800 },
+			{ name = "Molten Diablo", cost = 10000000, value = 2400 },
+			{ name = "Thunder Titan", cost = 50000000, value = 3000 },
 		},
 	},
 } :: { Line }
