@@ -2060,7 +2060,7 @@ local function collect(player: any, payload: any): any
 	end
 	rec.grow = 0
 	a.model:SetAttribute("Grow", 0)
-	-- With a class, the client shows its prize wheel, which stops on `key`.
+	-- With a class or a finish, the client shows its prize wheel, which stops on `key`.
 	return { ok = true, key = key, class = if class then class.id else nil, finish = rec.finish }
 end
 
