@@ -35,13 +35,14 @@ Walk up to Hank and press **E**:
   the zone after the player's best one (`NEXT_ZONE_MAX`). What a player holds changes which items are
   asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
-  for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. Every special
-  item in the order multiplies it again (`Orders.multiplier`), so two Big ones make 1.5 x 1.5 = 2.25x.
+  for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The numbers of
+  all the special items in the order add up (`Orders.multiplier`), so two Big ones make 1.5 + 1.5 = 3x. Ordinary
+  ones add nothing.
   If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
   than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
-  just as it does when sold. Together they make at most 10x (`Orders.MOST_TIMES`).
+  just as it does when sold.
   So an order still always pays at least twice what the same items sell for.
 - What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
   Gold, Huge, then the rest by price.
