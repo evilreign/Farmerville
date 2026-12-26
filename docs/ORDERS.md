@@ -20,8 +20,20 @@ Walk up to Hank and press **E**:
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
 - New orders come every 5 minutes, at the same moment for everyone. Each player has their
   own list. It is saved, so leaving and rejoining doesn't give a new one.
-- About 60% of orders ask only for things the player's animals give or that are in their bag.
-  The rest can also ask for anything else from those zones, or from the next one.
+- Each board is partly made for the player (`Orders.MIX`):
+
+  | Orders | Made from |
+  |---|---|
+  | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
+  | 2 | Items their own animals give |
+  | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
+  | 2 | Anything from Zone 1 up to the zone after their best one |
+
+  When there is nothing for one line, the next one makes that order. A new player with no animals
+  gets Zone 1 orders only.
+- At most 4 orders on a board ask for the same item (`SAME_MAX`), and at most 2 need something from
+  the zone after the player's best one (`NEXT_ZONE_MAX`). What a player holds changes which items are
+  asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The biggest item
   counts, once. If they own a bigger one that fits, **Fill** asks which to hand in.
