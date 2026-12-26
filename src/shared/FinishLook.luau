@@ -13,6 +13,7 @@
 -- the same clips. Assets.Animals.Horse_Diamond, Assets.Goods.Good_GoatMilk_Diamond.
 -- Gold is a skin on the ordinary body: a SurfaceAppearance taken from the part
 -- Assets.Finishes.Finish_Horse_Gold (Finish_GoatMilk_Gold for an item).
+-- Furry animals have a gold body without loose tufts instead: Assets.Animals.Tiger_Gold.
 -- The colours of a species share one body, so they share one look. One that isn't
 -- imported yet looks ordinary, and only sparkles.
 
