@@ -531,6 +531,8 @@ puts them on. All colours of a species share a body, so they share one gold and 
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
   five packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
+  No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
+  with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
 - An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
   animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: gold is on, diamond is off.
 

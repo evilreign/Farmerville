@@ -4,7 +4,7 @@
     python3 assets/blender/finishes.py gold Goat_White Tiger_Orange     gold alone
     python3 assets/blender/finishes.py goods FarmPack_Goods:none        gold for a pack of items (or :item,item to cut those)
     python3 assets/blender/finishes.py stone Goat_Brown=Goat            writes assets/Animals/Goat_Diamond.glb
-    python3 assets/blender/finishes.py goodstones FarmPack_GoodsFur:Good_TigerFur   writes FarmPack_GoodsDiamond.glb
+    python3 assets/blender/finishes.py goodstones NAME FarmPack_GoodsFur ...   writes assets/Goods/NAME.glb
     python3 assets/blender/finishes.py goldpack NAME Goat_Brown=Goat ...   writes assets/Finishes/NAME.glb (FarmPack_... for items)
     python3 assets/blender/finishes.py preview out.png Goat_White ...   ordinary, gold and diamond
 
@@ -44,10 +44,16 @@ OTHER_EYES = {"Good_FrogSlime": [((x, -0.68, 1.56), 0.25) for x in (-0.54, 0.54)
               "Good_CobraVenom": [((0.61, -0.82, 2.36), 0.07), ((0.97, -0.79, 2.36), 0.07)]}
 CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
+# No clusters of small spots, pits or bumps (see without_spots). SPOTTED get their spots painted over,
+# BUMPY (and SPOTTED) a much shallower engraving.
+SPOTTED = {"Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Llama", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
+BUMPY = {"Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Crocodile", "Iguana", "Meerkat", "Macaque", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+STONE_MR = 128  # the shine of a stone is the same all over, but for the eyes: a tiny picture will do
 GOLD_MIDDLE = 0.62  # how light the gold of an animal or item is halfway at least, from 0 to 1
 EYE_PIXELS, FACE_PIXELS = 3.0, 1.5  # times the pixels of the body, each way
-FACE_FACETS = 350
-FACETS = 900  # of a cut body, without the ones round its eyes
+FACE_FACETS = 300
+MOST_FACETS = 1400  # with a detailed face, again without those round the eyes
+FACETS = 700  # of a cut body, without the ones round its eyes
 
 
 def ramp(stops, t):
@@ -183,6 +189,15 @@ def pattern(rgb, mask, keep):
     return t, (luma - soft(luma, 6 * size)) / spread
 
 
+def without_spots(rgb, mask, keep):
+    """The painting with its spots painted over in the colour round them. Clusters of small
+    spots or pits upset people with trypophobia, and engraved in metal they look like holes."""
+    k = max(3, rgb.shape[0] // 22)
+    full = spread_out(rgb, mask)
+    clean = np.stack([ndimage.gaussian_filter(ndimage.grey_closing(ndimage.gaussian_filter(full[..., c], 1), size=(k, k)), k / 3) for c in range(3)], -1)
+    return (clean * (1 - keep[..., None]) + rgb * keep[..., None]).astype(np.float32)
+
+
 def spread_out(img, mask):
     """Fills the gaps between UV islands with the nearest texel, for mip maps."""
     i = ndimage.distance_transform_edt(~mask, return_distances=False, return_indices=True)
@@ -231,30 +246,37 @@ def cut(obj, eyes, radius):
     bm.to_mesh(me); bm.free()
     co = np.array([v.co[:] for v in me.vertices]) @ m[:3, :3].T + m[:3, 3]
     near = np.min([np.linalg.norm(co - e, axis=1) for e in eyes], 0) / radius
-    group = new.vertex_groups.new(name="_cut")
+    new.vertex_groups.new(name="_cut")
     face = {g.index for g in new.vertex_groups if g.name in ("Head", "Jaw") or g.name.startswith("Lid")}
-    for i, d in enumerate(near):
-        # The face keeps more facets than the body, so its nose and mouth still show.
-        on_face = sum(g.weight for g in me.vertices[i].groups if g.group in face)
-        group.add([i], float(np.clip((d - 1.5) / 1.5, 0, 1)) * (1 - 0.8 * min(on_face, 1)), "REPLACE")
+    on_face = [min(1, sum(g.weight for g in v.groups if g.group in face)) for v in me.vertices]
     guarded = sum(1 for p in me.polygons if min(near[v] for v in p.vertices) < 1.5)
     total = len(me.polygons)
-    # A detailed face can eat the whole budget: raise it until the body has its share too.
-    whole, budget = me.copy(), FACETS + FACE_FACETS + guarded
-    for _ in range(6):
-        new.data = me = whole.copy()
-        decimate(new, budget / total, "_cut")
-        on = [any(g.group in face and g.weight > 0.3 for g in v.groups) for v in new.data.vertices]
-        body = sum(1 for q in new.data.polygons if not any(on[v] for v in q.vertices))
-        if body >= FACETS * 0.9 or budget >= total:
+    whole, most = me.copy(), min(total * 0.6, MOST_FACETS + guarded)
+    # The face keeps more facets than the body, so its nose and mouth still show. A detailed face can
+    # eat the whole budget: then raise it, and then favour the face less, until the body has its share.
+    for favour in (0.8, 0.5, 0.0):
+        budget = min(most, FACETS + FACE_FACETS + guarded)
+        new.data = whole
+        group = new.vertex_groups["_cut"]  # the mesh holds the groups
+        for i, d in enumerate(near):
+            group.add([i], float(np.clip((d - 1.5) / (1.5 if favour else 0.2), 0, 1)) * (1 - favour * on_face[i]), "REPLACE")
+        bpy.context.view_layer.update()
+        while True:
+            new.data = whole.copy()
+            decimate(new, budget / total, "_cut")
+            on = [any(g.group in face and g.weight > 0.3 for g in v.groups) for v in new.data.vertices]
+            body = sum(1 for q in new.data.polygons if not any(on[v] for v in q.vertices))
+            if body >= FACETS * 0.9 or budget >= most:
+                break
+            budget = min(most, budget + (FACETS - body) * 1.3)
+        if body >= FACETS * 0.55:
             break
-        budget += (FACETS - body) * 1.3
     me = new.data
     new.vertex_groups.remove(new.vertex_groups["_cut"])
     near = np.min([np.linalg.norm(corners(new) - e, axis=1) for e in eyes], 0) / radius
     eye = np.array([min(near[v] for v in q.vertices) < 1.15 for q in me.polygons])
     unwrap(new, np.where(eye, EYE_PIXELS, np.where(on_head(new) > 0.5, FACE_PIXELS, 1.0)))
-    print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes", flush=True)
+    print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes,", body, "on the body", flush=True)
     return new
 
 
@@ -433,15 +455,20 @@ def bake_animal(variant, stones=True):
         eyes = [geo[0][dark & (np.linalg.norm(geo[0] - e, axis=-1) < radius * 2.2)].mean(0) for e in eyes]
         print("  hog eyes", eyes, flush=True)
     keep = near_eyes(geo[0], geo[4], rgb, eyes, radius)
+    species = variant.split("_")[0]
+    painted = rgb
+    if species in SPOTTED:
+        rgb = without_spots(rgb, geo[4], keep)
     t, height = pattern(rgb, geo[4], keep)
+    height = height * (0.3 if species in SPOTTED or species in BUMPY else 1)
     t = lifted(t, geo[4] & (keep < 0.01))
-    save(variant, "Gold", rgb, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
+    save(variant, "Gold", painted, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
 
     if not stones:
         return
     stone = cut(obj, eyes, radius)
     stone.name = stone.data.name = "Stone"
-    *maps, sgeo, paint = diamond(rgb, stone, geo, 1024, calm=on_head(stone))
+    *maps, sgeo, paint = diamond(rgb, stone, geo, 512 if n <= 512 else 1024, calm=on_head(stone))
     save(variant, "Diamond", paint, sgeo[4], near_eyes(sgeo[0], sgeo[4], paint, eyes, radius), *maps)
     for o in list(bpy.context.scene.objects):
         o.hide_render = False
@@ -534,7 +561,7 @@ def export_stone(variant, body):
     accs.append({**binds, "bufferView": view(inverse), "byteOffset": 0})
     skin["inverseBindMatrices"] = len(accs) - 1
     name = body + "_Diamond"
-    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Diamond_{k}.png")))} for n, k in (("", "color"), ("_mr", "mr"))]
+    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Diamond_{k}.png"), STONE_MR if k == "mr" else None))} for n, k in (("", "color"), ("_mr", "mr"))]
     g["textures"] = [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]
     g["materials"] = [{"name": name, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}}]
     g["meshes"][0]["primitives"] = [prim]
@@ -555,8 +582,8 @@ def export_stone(variant, body):
     print(f"exported {name}.glb, {len(me.polygons)} facets, {os.path.getsize(path) // 1024} KB", flush=True)
 
 
-def export_good_stones(chosen):
-    """Writes assets/Goods/FarmPack_GoodsDiamond.glb. `chosen` is {pack: [item, ...]}."""
+def export_good_stones(out, chosen):
+    """Writes assets/Goods/<out>.glb. `chosen` is {pack: [item, ...]}."""
     clear()
     objs = []
     for pack, names in chosen.items():
@@ -573,8 +600,8 @@ def export_good_stones(chosen):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
-    path = os.path.join(ROOT, "assets", "Goods", "FarmPack_GoodsDiamond.glb")
-    bpy.context.scene.name = "FarmPack_GoodsDiamond"
+    path = os.path.join(ROOT, "assets", "Goods", out + ".glb")
+    bpy.context.scene.name = out
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_normals=True,
                               export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
     print("exported", path, os.path.getsize(path) // 1024, "KB", flush=True)
@@ -696,8 +723,12 @@ def bake_goods(pack):
         eyes[o.name] = count
     print(pack, "eyes:", eyes, flush=True)
     t, height = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
-    for g, _ in geos.values():  # light and dark within each item, not within the pack
+    for name, (g, _) in geos.items():  # light and dark within each item, not within the pack
+        name = name.split("__")[0]
+        if name in SPOTTED:
+            rgb = np.where(g[4][..., None], without_spots(rgb, g[4], keep), rgb)
         t1, h1 = pattern(rgb, g[4], keep)
+        h1 = h1 * (0.3 if name in SPOTTED or name in BUMPY else 1)
         t[g[4]], height[g[4]] = lifted(t1, g[4] & (keep < 0.01))[g[4]], h1[g[4]]
     save(pack, "Gold", rgb, mask, keep, *gold(rgb, t, height, ndimage.zoom(folds(meshes, n // 4), 4, order=1)))
     del mask, keep
@@ -748,7 +779,7 @@ def material(name, finish, jpegs=None):
         path = os.path.join(OUT, f"{name}_{finish}_{kind}.png")
         if jpegs:  # for export: smaller files, and named as Studio shows them
             os.makedirs(jpegs, exist_ok=True)
-            data_, path = jpeg(path, 1024 if kind == "mr" else None), os.path.join(jpegs, f"{name}_{finish}_{kind}.jpg")
+            data_, path = jpeg(path, (STONE_MR if finish == "Diamond" else 1024) if kind == "mr" else None), os.path.join(jpegs, f"{name}_{finish}_{kind}.jpg")
             open(path, "wb").write(data_)
         node.image = bpy.data.images.load(path)
         if data:
@@ -964,8 +995,8 @@ if __name__ == "__main__":
     elif what == "stone":  # variant=body
         for a in args:
             export_stone(*a.split("="))
-    elif what == "goodstones":  # pack:item,item
-        export_good_stones({a.split(":")[0]: a.split(":")[1].split(",") for a in args})
+    elif what == "goodstones":  # name pack[:item,item] ...
+        export_good_stones(args[0], {a.split(":")[0]: a.split(":")[1].split(",") if ":" in a else ["Good_" + i for i in items_of(a)] for a in args[1:]})
     elif what == "goods":
         for pack in args:
             bake_goods(pack)
