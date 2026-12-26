@@ -157,9 +157,14 @@ function Difficulty.lungesBy(chase: Chase, elapsed: number): number
 	return math.floor((elapsed - chase.firstLunge) / chase.lungeEvery) + 1
 end
 
+-- The tug's time limit after `braced` braced lunges: each one adds a little.
+function Difficulty.timeLimitFor(chase: Chase, braced: number): number
+	return chase.timeLimit + math.min(braced * Config.BRACE_BONUS, Config.BRACE_BONUS_MAX)
+end
+
 -- Server check of a finished tug: do the reported numbers add up to a catch?
 function Difficulty.isCatch(chase: Chase, elapsed: number, presses: number, slipped: number, braced: number): boolean
-	if elapsed < 0 or elapsed > chase.timeLimit + 0.3 then
+	if elapsed < 0 or elapsed > Difficulty.timeLimitFor(chase, braced) + 0.3 then
 		return false
 	end
 	-- Presses faster than the counted rate aren't counted by the client either.

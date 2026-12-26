@@ -909,12 +909,14 @@ local function run(animal: Model, info: { [string]: any })
 			scene.gap = clamp01(tugX)
 			local lunging = lungeDir ~= 0
 			local tension = clamp01(0.3 + 0.45 * tugX + (if lunging then 0.35 else 0) + 0.3 * slipKick)
-			ui:tugUpdate(clamp01(tugX), tension, math.max(0, chase.timeLimit - tugT))
+			-- Every braced lunge buys a little more time (Config.BRACE_BONUS).
+			local limit = Difficulty.timeLimitFor(chase, braced)
+			ui:tugUpdate(clamp01(tugX), tension, math.max(0, limit - tugT))
 			if tugX <= 0 then
 				toOutcome(true)
 			elseif tugX >= 1 then
 				toOutcome(false, "loose")
-			elseif tugT >= chase.timeLimit then
+			elseif tugT >= limit then
 				toOutcome(false, "tired")
 			end
 		end
