@@ -91,6 +91,14 @@ one ended: the racer keeps their lane and speed. The race also puts up the next 
 The bull keeps bucking, a rider who was thrown off is back in the saddle in half a second, and the first
 arrow comes within a second. Other players' screens know such a ride by the station's `RideAgain`.
 
+## Watching a race
+
+Obstacles exist only on the racer's own screen. Their rooster is also shown to everyone who isn't racing
+(`src/client/Training/RaceWatch.luau`); a racer sees only their own. The server puts the race's number,
+course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceRolling`, `RaceBegan`), and
+each screen works out how far the rooster is with `RoosterRace.roosterAt`. The start time is
+corrected when the racer's steps come in late, so the rooster keeps its real distance to them.
+
 ## How a round is checked
 
 The rules are in `src/shared/Training` (`Games.luau` lists them), in fixed steps of 1/30 s from a seed
