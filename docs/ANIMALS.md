@@ -430,11 +430,13 @@ change a name, a description or which animal gives what. The growing time is `gr
   (`Goods.SIZED_CHANCE`), with a bigger moment on screen (`src/client/Harvest.luau`). First the
   **prize wheel** (`src/client/UI/PrizeWheel.luau`) shows which it is: a wagon wheel of wanted
   posters, half with the big good, turning under a sheriff's star. The server has already
-  decided; the wheel only stops on the answer. It gets quicker when you collect from several
-  animals in a row.
+  decided; the wheel only stops on the answer. It slows down, hangs on the peg between two posters
+  and tips one way or the other, equally often on and back, so that it never gives the answer away. How long each
+  size takes is in `src/client/UI/PrizeSpin.luau`, tested by `lune run tests/prize_wheel/check.luau`.
+  With other animals waiting for theirs, wheels are short and hurry.
 - A gold or diamond animal always gives a gold or diamond good (`Goods.roll`), of its own size half
-  the time when it is big. It gets the bigger moment too, in the finish's colour, and all the posters
-  of its wheel show one.
+  the time when it is big. It gets the bigger moment too, in the finish's colour, and a prize wheel at
+  any size: its posters turn to gold or diamond one by one as they come past the star.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
