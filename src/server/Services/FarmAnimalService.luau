@@ -27,8 +27,6 @@
 --     joined to the barn (Shared/FarmPens.luau) they go in and out through its gate, if they fit. At THIRSTY of full or less they walk to a
 --     trough in the same pen and drink, unit for unit. Eating is the same, from food
 --     troughs with feed for their tier (Shared/Config/Feed.luau).
---   * Fresh feed that they can eat brings them at once, the ones that aren't hungry yet too
---     (TOP_UP).
 --   * A fence that is too weak for it (Catalog.fenceFor, FarmPens.strengthAt) doesn't hold
 --     it: it walks out through the weak section and heads off the land. Placed there anyway
 --     it goes after ESCAPE_AFTER. After joining, or a change to the fences, its owner is
@@ -84,7 +82,6 @@ local TravelService = require(script.Parent.TravelService)
 local FarmAnimalService = {}
 
 FarmAnimalService.THIRSTY = AnimalInfo.NEEDY_AT -- drinks, and eats, at 25% below full
-FarmAnimalService.TOP_UP = 0.95 -- comes to feed that was just poured below this share of full
 FarmAnimalService.PEN_PACE = 0.7 -- walking speed in a pen, of the normal walk
 FarmAnimalService.DRINK_SECONDS = 8 -- to drink or eat from empty to full
 FarmAnimalService.DRINK_RETRY = 15 -- seconds before looking for water or food again
@@ -132,7 +129,6 @@ type Animal = {
 	next: { [string]: number }, -- by need: when it looks for water or food again
 	backOut: number, -- how far it backs away from the trough it is at, to turn round
 	goal: any, -- the need it is seeing to (Need), until it is full or gives up
-	topUp: boolean, -- feed was just poured: it goes to eat before it is hungry
 	places: { [string]: { Stand } }, -- by trough: where it fits (standsAt)
 	been: { [string]: boolean }, -- the troughs it has got to since the farm last changed
 	stuck: number, -- times in a row it found no room to walk
@@ -1195,8 +1191,7 @@ local FOOD: Need = {
 }
 
 local function wants(a: Animal, need: Need): boolean
-	local share = if need == FOOD and a.topUp then FarmAnimalService.TOP_UP else FarmAnimalService.THIRSTY
-	return a.rec[need.stat] <= a.info[need.max] * share
+	return a.rec[need.stat] <= a.info[need.max] * FarmAnimalService.THIRSTY
 end
 
 -- Backs away from a trough, to where it has the room to turn round.
@@ -1498,42 +1493,7 @@ local function seeTo(a: Animal, p: Vector2, pen: any, need: Need)
 	end
 	-- Full, or it gives up for now: time for the other one.
 	a.goal = nil
-	if need == FOOD then
-		a.topUp = false
-	end
 	a.next[need.stat] = if wants(a, need) then os.clock() + FarmAnimalService.DRINK_RETRY else 0
-end
-
--- Feed was just poured into a trough: every animal in that pen that can eat it comes now,
--- without waiting until it is hungry or looks for food again. Its owner is watching.
-local function fedTrough(player: any, uid: string)
-	local trough: any = nil
-	for _, t in FOOD.troughs({ player = player } :: any) do
-		if t.uid == uid then
-			trough = t
-		end
-	end
-	if not trough or not trough.penKey then
-		return
-	end
-	for _, a in farms[player] or {} do
-		if not a.alive or a.away or a.leash or a.goal == FOOD or a.rec.food > a.info.maxFood * FarmAnimalService.TOP_UP then
-			continue
-		end
-		local p = positionOf(a)
-		local pen = PlotService.penAt(player, p.X, p.Y)
-		local mine = if pen and pen.key == trough.penKey then troughsFor(a, p, pen, FOOD) else {}
-		for _, t in mine do
-			if t.uid == uid then
-				a.topUp = true
-				a.next.food = 0
-				if not a.goal then
-					a.interrupted = true -- it drops what it is doing
-				end
-				break
-			end
-		end
-	end
 end
 
 -------------------------------------------------------------------------------
@@ -1749,7 +1709,6 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		next = { water = 0, food = 0 },
 		backOut = 0,
 		goal = nil,
-		topUp = false,
 		places = {},
 		been = {},
 		stuck = 0,
@@ -2431,7 +2390,6 @@ function FarmAnimalService.start()
 		end
 	end)
 	table.insert(ChaseService.catchHandlers, caught)
-	table.insert(FeedService.pourHandlers, fedTrough)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
 	Net.register("LeashAnimal", leash)
