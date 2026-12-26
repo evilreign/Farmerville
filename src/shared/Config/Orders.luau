@@ -127,7 +127,7 @@ local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
 -- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
 -- ordinary price, a gold or diamond one for Finishes.times, and one that is both for the
--- two multiplied. Handed in for an order it multiplies the whole order's pay instead, and
+-- two added together. Handed in for an order it multiplies the whole order's pay instead, and
 -- so does every other special item in it (Orders.multiplier). Selling can then never beat an order.
 export type Size = { id: string, times: number }
 Orders.SIZES = {
@@ -154,6 +154,18 @@ function Orders.windowEnd(window: number): number
 	return (window + 1) * Orders.REFRESH_SECONDS
 end
 
+-- How many times the ordinary price an item of this size and finish is worth. A big gold
+-- one is worth both numbers added together: 1.5 + 1.75 = 3.25.
+function Orders.timesOf(class: string?, finish: string?): number
+	local times = if finish then Finishes.times(finish) else 0
+	for _, size in Orders.SIZES do
+		if size.id == class then
+			times += size.times
+		end
+	end
+	return if times > 0 then times else 1
+end
+
 function Orders.price(key: string): number
 	local good, class, finish = Goods.parse(key)
 	if not good then
@@ -163,12 +175,7 @@ function Orders.price(key: string): number
 	for _, species in good.species do
 		price = Orders.SPECIES_PRICE[species] or price
 	end
-	for _, size in Orders.SIZES do
-		if size.id == class then
-			price *= size.times
-		end
-	end
-	return price * Finishes.times(finish)
+	return price * Orders.timesOf(class, finish)
 end
 
 -- Every key of a good, the least valuable first. For the same price the ordinary
