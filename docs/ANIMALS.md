@@ -545,6 +545,10 @@ puts them on. All colours of a species share a body, so they share one gold and 
 - **Gold bodies:** nine furry animals (`SLEEK` in the script: the cats, gorilla, macaque, baboon and hyena) also have a
   gold body, `assets/Animals/<Body>_Gold.glb`, the ordinary one without its loose tufts, because each tuft
   reflects another way and hundreds of them look like clustered marks. Import it like a diamond body. It goes before the skin.
+  The crocodile (no scutes) and the sheep (smoother wool) have one too.
+- **Gold items without beads:** six items (`BEADS` in the script) have a gold body without their loose beads, studs, rings
+  or balls: `Good_<Item>_Gold` in `assets/Goods/FarmPack_GoodsGold.glb`. It has no picture: the game puts the
+  item's gold skin on it. `PLAIN` lists the animals and items whose painted plates or patches are left out of the gold.
 - An admin can spawn a kind as soon as its look is imported (Admin menu, the button beside "Spawn one
   animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: gold is on, diamond is off.
   `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
