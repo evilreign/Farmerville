@@ -356,6 +356,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
   stands at an angle where there is no room to stand straight on, and backs out where it
   can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
+- A pen can be as small as an animal's Sq Ft, and a Big or Huge one is longer than that. When its
+  whole body doesn't fit at a trough, or it finds no way there twice, only a part of it round its
+  middle has to (`SQUEEZE`), and the rest sticks through the trough or a fence. When others have
+  kept it from every trough for `PUSH_AFTER` seconds, it walks right through them.
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
