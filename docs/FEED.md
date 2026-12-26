@@ -13,16 +13,20 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 
 | Bag | Price | Holds | Feeds animals from |
 |---|---|---|---|
-| Common | 100 | 100 | Zone 1 |
-| Uncommon | 1,000 | 150 | Zones 1–2 |
-| Rare | 6,000 | 200 | Zones 1–3 |
-| Epic | 40,000 | 250 | Zones 1–5 |
-| Legendary | 300,000 | 350 | Zones 1–7 |
-| Mythic | 2,500,000 | 500 | every zone |
+| Common | 100 | 100 | Zones 1–2 |
+| Uncommon | 4,000 | 150 | Zones 1–4 |
+| Rare | 50,000 | 200 | Zones 1–6 |
+| Epic | 600,000 | 250 | Zones 1–8 |
+| Legendary | 3,000,000 | 350 | Zones 1–10 |
+| Mythic | 25,000,000 | 500 | every zone |
 
-Feed takes 0.5 to 5% of what an animal earns.
+There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet and the shop
+doesn't sell it (`Feed.isNeeded`, `Catalog.isSold`). It goes on sale by itself once Zone 11 has animals. Set its
+price again then. Bags that players already own still feed every animal.
 
-The same tiers decide which fence an animal needs (`Catalog.fenceFor`).
+Feed takes up to 5% of what an animal earns.
+
+Fences have their own steps (`Catalog.FENCE_ZONE_TIERS`).
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.

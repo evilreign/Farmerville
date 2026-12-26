@@ -99,6 +99,9 @@ Net.register("BuyItem", function(player, payload)
 	if Catalog.isCrateItem(item) then
 		return Net.fail("Decorations only come out of Diana's crates.")
 	end
+	if not Catalog.isSold(item) then
+		return Net.fail("That isn't for sale yet.")
+	end
 	local data = PlayerData.get(player)
 	local cost = item.price * quantity
 	if data.coins < cost then
