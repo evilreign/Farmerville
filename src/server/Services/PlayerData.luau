@@ -11,10 +11,9 @@
 --     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
---     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose?, up?, risk? }? } }
+--     animals = { { uid, variant, size, name, water, food, grow, placed = { x, z, yaw, loose?, up? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
---                             -- loose = it ran off the farm and has to be caught again; up = on the barn's loft;
---                             -- risk = its owner knows the fence is too weak: it may walk out
+--                             -- loose = it ran off the farm and has to be caught again; up = on the barn's loft
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
 --     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau
 --     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
@@ -151,7 +150,7 @@ local function cleanAnimal(rec: any)
 	local needs = AnimalInfo.derive(rec.variant, size)
 	local placed = nil
 	if type(rec.placed) == "table" and finite(rec.placed.x) and finite(rec.placed.z) then
-		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil, up = rec.placed.up == true or nil, risk = rec.placed.risk == true or nil }
+		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil, up = rec.placed.up == true or nil }
 	end
 	return {
 		uid = rec.uid,
