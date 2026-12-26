@@ -16,22 +16,19 @@ local Finishes = {}
 export type Finish = {
 	id: string, -- saved with players' data: never rename one
 	name: string, -- goes before the animal's and the item's name
+	wild: boolean, -- the switch: while it is off no wild animal turns into one. Owned ones keep it, and admins can spawn those whose look is imported
 	chance: number, -- share of all wild animals, every species and size alike
 	times: number, -- its goods are worth this many times the ordinary price
 	color: Color3, -- badges, name signs and sparkles
 	ink: Color3, -- text on that colour
 }
 
--- The switch. While it is off no wild animal turns gold or diamond; ones that
--- are already owned keep their finish. Studio can still spawn them from the admin panel.
-Finishes.ENABLED = false
-
 -- Rarest first. `times` was set by playing 40 simulated players for a day: at 3 and 10
 -- they reach a zone or a rebirth about 5% sooner when they catch at random, and about
 -- 10% sooner when they pick out the gold and diamond ones. 4 and 15 made that 15%.
 Finishes.LIST = {
-	{ id = "Diamond", name = "Diamond", chance = 1 / 200, times = 10, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
-	{ id = "Gold", name = "Gold", chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
+	{ id = "Diamond", name = "Diamond", wild = false, chance = 1 / 200, times = 10, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
+	{ id = "Gold", name = "Gold", wild = false, chance = 1 / 50, times = 3, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
 } :: { Finish }
 
 local byId: { [string]: Finish } = {}
@@ -58,13 +55,10 @@ end
 
 -- `rng` is a Random. One number decides, so the chances are exactly the ones above.
 function Finishes.roll(rng: { NextNumber: (any) -> number }): string?
-	if not Finishes.ENABLED then
-		return nil
-	end
 	local n = rng:NextNumber()
 	for _, finish in Finishes.LIST do
 		if n < finish.chance then
-			return finish.id
+			return if finish.wild then finish.id else nil
 		end
 		n -= finish.chance
 	end

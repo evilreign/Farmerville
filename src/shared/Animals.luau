@@ -764,7 +764,9 @@ function Animals.list(species: string?): { Model }
 	if f then
 		for _, m in f:GetChildren() do
 			local own = Animals.speciesOf(m.Name)
-			if m:IsA("Model") and (if species == nil then not Animals.RACERS[own] else own == species) then
+			-- A cut diamond body (Horse_Diamond) is no colour of its own.
+			local special = Finishes.clean(string.match(m.Name, "_([^_]+)$"))
+			if m:IsA("Model") and not special and (if species == nil then not Animals.RACERS[own] else own == species) then
 				table.insert(out, m)
 			end
 		end
@@ -856,8 +858,11 @@ function Animals.build(variant: string | Model, size: number?, finish: string?):
 		warn("[Farmerville] Animal not imported: " .. tostring(variant) .. " (see docs/ANIMALS.md)")
 		return nil
 	end
-	local model = template:Clone()
-	local species = Animals.speciesOf(template.Name)
+	local variantName = template.Name
+	template = FinishLook.template(Animals.folder(), variantName, finish) or template
+	local model = (template :: Model):Clone()
+	model.Name = variantName
+	local species = Animals.speciesOf(variantName)
 	species = Animals.RACERS[species] or species
 	local spec = Animals.SPECIES[species]
 	for _, d in model:GetDescendants() do
@@ -921,7 +926,7 @@ function Animals.build(variant: string | Model, size: number?, finish: string?):
 	-- Speed and strength are per species (Animals.stats); only size varies.
 	model:SetAttribute("Size", size or 1)
 	model:SetAttribute("Finish", finish) -- "Gold", "Diamond" or nil (Config/Finishes.luau)
-	FinishLook.animal(model, template.Name, finish)
+	FinishLook.animal(model, variantName, finish)
 	return model
 end
 

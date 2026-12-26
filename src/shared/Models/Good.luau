@@ -47,7 +47,7 @@ function Good.build(key: string): Model
 	local good, class, finish = Goods.parse(key)
 	assert(good, "no such good: " .. tostring(key))
 	local scale = if class then Good.SCALE[class] or 1 else 1
-	local asset = Assets.get("Goods", good.asset)
+	local asset = Assets.get("Goods", FinishLook.goodAsset(good.asset, finish))
 	if asset then
 		local mesh = Assets.spawn(asset, CFrame.Angles(0, math.pi, 0), scale, nil)
 		mesh.WorldPivot = CFrame.new() -- packs face +Z (Assets.splitPacks); turned round for good

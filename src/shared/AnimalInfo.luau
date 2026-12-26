@@ -533,6 +533,11 @@ end
 -- Variants with a body of their own, which a gold or diamond one still shows.
 local OWN_BODY = { Cow_Bull = true, Pig_Hog = true, Lion_Lioness = true } :: { [string]: boolean }
 
+-- "Horse_Bay" -> "Horse", "Cow_Bull" -> "Cow_Bull": the body all colours of it share.
+function AnimalInfo.bodyOf(variant: string): string
+	return if OWN_BODY[variant] then variant else AnimalInfo.speciesOf(variant)
+end
+
 -- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
 -- it. With a size, the class comes first: "Big Bay Horse". A gold or diamond one
 -- has lost its colour: "Big Gold Horse".

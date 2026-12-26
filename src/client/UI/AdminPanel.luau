@@ -11,9 +11,9 @@ local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
-local RunService = game:GetService("RunService")
-
 local AnimalInfo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AnimalInfo"))
+local Animals = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Animals"))
+local FinishLook = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("FinishLook"))
 local Finishes = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Finishes"))
 local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Upgrades"))
 
@@ -217,10 +217,16 @@ function AdminPanel.init()
 	local finish = 1
 	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, Parent = page1 })
 	C.label({ Name = "Text", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, -100, 1, 0), Parent = title })
-	if Finishes.ENABLED or RunService:IsStudio() then
-		for i = #Finishes.LIST, 1, -1 do -- rarest first there
-			table.insert(finishes, Finishes.LIST[i].id)
+	for i = #Finishes.LIST, 1, -1 do -- rarest first there
+		local id = Finishes.LIST[i].id
+		for _, model in Animals.list() do
+			if FinishLook.has(model.Name, id) then
+				table.insert(finishes, id)
+				break
+			end
 		end
+	end
+	if #finishes > 1 then
 		local api: any
 		_, api = C.button({
 			Name = "Finish",

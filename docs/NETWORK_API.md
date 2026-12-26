@@ -62,7 +62,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
-| `AdminSpawnSized` | `{ class, finish? }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic`, and `Gold` or `Diamond` (only in Studio while `Finishes.ENABLED` is off) | `label, size, distance` |
+| `AdminSpawnSized` | `{ class, finish? }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic`, and `Gold` or `Diamond` (of a kind whose look is imported) | `label, size, distance` |
 | `AdminClearIndex` | `{}` admins only, empties your animal index | – |
 | `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size, in gold and in diamond | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |

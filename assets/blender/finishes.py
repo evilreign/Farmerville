@@ -214,7 +214,17 @@ def cut(obj, eyes, radius):
         group.add([i], float(np.clip((d - 1.5) / 1.5, 0, 1)) * (1 - 0.8 * min(on_face, 1)), "REPLACE")
     guarded = sum(1 for p in me.polygons if min(near[v] for v in p.vertices) < 1.5)
     total = len(me.polygons)
-    decimate(new, (FACETS + FACE_FACETS + guarded) / total, "_cut")
+    # A detailed face can eat the whole budget: raise it until the body has its share too.
+    whole, budget = me.copy(), FACETS + FACE_FACETS + guarded
+    for _ in range(6):
+        new.data = me = whole.copy()
+        decimate(new, budget / total, "_cut")
+        on = [any(g.group in face and g.weight > 0.3 for g in v.groups) for v in new.data.vertices]
+        body = sum(1 for q in new.data.polygons if not any(on[v] for v in q.vertices))
+        if body >= FACETS * 0.9 or budget >= total:
+            break
+        budget += (FACETS - body) * 1.3
+    me = new.data
     new.vertex_groups.remove(new.vertex_groups["_cut"])
     unwrap(new)
     print("  cut", total, "->", len(me.polygons), "facets,", guarded, "kept round the eyes", flush=True)
@@ -358,7 +368,7 @@ def rest(new):
     bpy.context.view_layer.update()
 
 
-def bake_animal(variant):
+def bake_animal(variant, stones=True):
     clear()
     new, meshes = load(os.path.join(ANIMALS, variant + ".glb"))
     rest(new)
@@ -371,6 +381,8 @@ def bake_animal(variant):
     t, height = pattern(rgb, geo[4], keep)
     save(variant, "Gold", rgb, geo[4], keep, *gold(rgb, t, height, folds([obj], n)))
 
+    if not stones:
+        return
     stone = cut(obj, eyes, radius)
     stone.name = stone.data.name = "Stone"
     *maps, sgeo, paint = diamond(rgb, stone, geo, 512)
@@ -823,6 +835,10 @@ if __name__ == "__main__":
     if what == "bake":
         for name in args:
             bake_animal(name)
+    elif what == "gold":
+        for name in args:
+            bake_animal(name, stones=False)
+            print(name, "gold", flush=True)
     elif what == "stone":  # variant=body
         for a in args:
             export_stone(*a.split("="))

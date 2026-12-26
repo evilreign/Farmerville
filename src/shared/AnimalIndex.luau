@@ -55,15 +55,20 @@ for i = #Finishes.LIST, 1, -1 do -- rarest first there
 	table.insert(AnimalIndex.SECTIONS, { id = finish.id, name = finish.name, finish = finish.id })
 end
 
--- Gold and diamond stay a secret until they can be caught, or this player has one.
+-- Gold and diamond each stay a secret until wild ones turn up, or this player has one.
 function AnimalIndex.shown(caught: Caught): { Section }
-	local all = Finishes.ENABLED
-	for _, sections in caught do
-		for _, finish in Finishes.LIST do
-			all = all or (sections[finish.id] or 0) > 0
+	local out = {}
+	for _, section in AnimalIndex.SECTIONS do
+		local finish = Finishes.get(section.finish)
+		local show = not finish or finish.wild
+		for _, sections in caught do
+			show = show or (sections[section.id] or 0) > 0
+		end
+		if show then
+			table.insert(out, section)
 		end
 	end
-	return if all then AnimalIndex.SECTIONS else table.move(AnimalIndex.SECTIONS, 1, AnimalIndex.SIZES, 1, {})
+	return out
 end
 
 function AnimalIndex.sectionOf(size: number): string

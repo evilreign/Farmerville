@@ -457,20 +457,26 @@ local function biggerBanner(board: Frame)
 	local function rule(text: string, order: number)
 		C.label({ Name = "Rule", Text = text, FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = order, Parent = banner })
 	end
-	local finishes = Finishes.ENABLED
-	for key in State.current.goods do
-		finishes = finishes or Orders.bestFinish({ key }) ~= nil
+	local finishes = {}
+	for i = #Finishes.LIST, 1, -1 do -- rarest first there
+		local finish = Finishes.LIST[i]
+		local show = finish.wild
+		for key in State.current.goods do
+			show = show or Orders.bestFinish({ key }) == finish
+		end
+		if show then
+			table.insert(finishes, finish)
+		end
 	end
-	rule(if finishes then "WHOLE order pays more:" else "Hand in just one bigger item and the WHOLE order pays more:", 1)
+	rule(if #finishes > 0 then "WHOLE order pays more:" else "Hand in just one bigger item and the WHOLE order pays more:", 1)
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]
 		C.pill(sizeText(size), colors[1], colors[2], { Name = size.id, textSize = 13 + i * 2, LayoutOrder = 1 + i, Parent = banner }) -- bigger sizes, bigger tags
 	end
-	if finishes then
+	if #finishes > 0 then
 		rule("That item pays more:", 10)
-		for i = #Finishes.LIST, 1, -1 do -- rarest first there
-			local finish = Finishes.LIST[i]
-			C.pill(finishText(finish), finish.color, finish.ink, { Name = finish.id, textSize = 17, LayoutOrder = 20 - i, Parent = banner })
+		for i, finish in finishes do
+			C.pill(finishText(finish), finish.color, finish.ink, { Name = finish.id, textSize = 17, LayoutOrder = 10 + i, Parent = banner })
 		end
 	end
 end
