@@ -76,6 +76,11 @@ Config.PERFECT_FRACTION = 0.45
 
 -- Distance to the animal during the chase, in studs from the player's root to
 -- the animal's tail end. gap 0 = CLOSE_GAP, gap 1 = FAR_GAP.
+-- The standoff: before it starts, the player walks off to at least this many
+-- studs from the animal's body (its half-length is added), for at most
+-- STANDOFF_WALK_MAX seconds, then turns to face it.
+Config.STANDOFF_GAP = 9
+Config.STANDOFF_WALK_MAX = 2.5
 Config.CLOSE_GAP = 1.5
 Config.FAR_GAP = 10
 -- Where the sprint ends (gap) by speed ratio: GAP_END[1] at GAP_RATIO[1] or
