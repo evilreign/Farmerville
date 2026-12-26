@@ -16,6 +16,13 @@ Config.OUTMATCHED_RATIO = 0.5
 -- Trigger: walking within this many studs of a wild animal's pivot (plus
 -- half its length) starts the chase.
 Config.TRIGGER_DISTANCE = 4.5
+-- Weak animals let you walk closer before they bolt (Alex, 26 Dec: "you have
+-- to walk closer to them"). Once your weaker stat is more than
+-- TRIGGER_OUTLEVEL_FROM times the animal's, the distance shrinks gradually
+-- (log scale) to TRIGGER_DISTANCE_MIN at TRIGGER_OUTLEVEL_FULL times.
+Config.TRIGGER_DISTANCE_MIN = 1.5
+Config.TRIGGER_OUTLEVEL_FROM = 1.25
+Config.TRIGGER_OUTLEVEL_FULL = 4
 -- After a chase ends (caught or escaped) the player can't start another for
 -- this long, and an escaped animal ignores that player for ESCAPE_COOLDOWN.
 Config.PLAYER_COOLDOWN = 4
