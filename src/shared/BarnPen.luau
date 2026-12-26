@@ -19,6 +19,7 @@
 --   BarnPen.nearest(barn, tier, p)     -> the closest point on the outside of its walls
 --   BarnPen.doors(barn, tier)          -> its ground-floor doorways
 --   BarnPen.shell(barn, tier, open)    -> both sides of its walls, with ways through the `open` doors
+--   BarnPen.leaves(barn, tier, open)   -> the leaves of those doors, standing open
 --
 -- Animals live on both floors, and each floor has its own half of the space:
 -- the building's floor area times SPACE_MULTIPLIER. Room left on one floor
@@ -233,6 +234,21 @@ function BarnPen.shell(barn: Barn, tier: Tier, open: { [string]: any }): { PenWa
 				wall(a, b)
 			end
 		end)
+	end
+	return walls
+end
+
+-- The leaves of the `open` doors, which stand out from the wall whoever fits through.
+function BarnPen.leaves(barn: Barn, tier: Tier, open: { [string]: any }): { PenWalk.Wall }
+	local walls: { PenWalk.Wall } = {}
+	for _, d in doorsOf(tier) do
+		for _, side in (if open[d.name] then d.hinges else {}) do
+			local jamb = d.centre + d.along * side * (d.half - BarnPen.JAMB)
+			table.insert(walls, {
+				a = BarnPen.fromBuilding(barn, tier, jamb),
+				b = BarnPen.fromBuilding(barn, tier, jamb + d.out * d.leaf),
+			})
+		end
 	end
 	return walls
 end

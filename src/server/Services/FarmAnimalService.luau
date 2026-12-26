@@ -263,8 +263,10 @@ local function joinedWalls(a: Walker, doors: { FarmPens.OpenDoor }, p: Vector2, 
 	end
 	local walls = BarnPen.shell(here.at, here.tier, open)
 	local pens = PlotService.pensOf(a.player) :: FarmPens.Farm
-	for _, w in pens.fences do
-		table.insert(walls, w)
+	for _, list in { pens.fences, BarnPen.leaves(here.at, here.tier, pens.open) } do
+		for _, w in list do
+			table.insert(walls, w)
+		end
 	end
 	local solids: { Solid } = {}
 	local function inBuilding(o: Solid): boolean
@@ -337,6 +339,12 @@ local function wallsFor(a: Walker, p: Vector2, radius: number): { PenWalk.Wall }
 	else
 		for _, w in layout.fences do
 			table.insert(walls, w)
+		end
+		local pens = PlotService.pensOf(a.player)
+		if here and pens then
+			for _, w in BarnPen.leaves(here.at, here.tier, pens.open) do
+				table.insert(walls, w)
+			end
 		end
 		add(layout.solids)
 	end
