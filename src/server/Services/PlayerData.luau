@@ -19,7 +19,7 @@
 --     sizeBands = number       -- the PlayerData.SIZE_BANDS it was saved with
 --     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
---     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
+--     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth, saved by Upgrades.toSave
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
@@ -388,7 +388,7 @@ function PlayerData.serialize(data: any)
 		index = index,
 		sizeBands = PlayerData.SIZE_BANDS,
 		rebirths = data.rebirths,
-		upgrades = table.clone(data.upgrades),
+		upgrades = Upgrades.toSave(data.upgrades),
 		tickets = table.clone(data.tickets),
 		autoTickets = data.autoTickets,
 		orders = Orders.clean(data.orders),
