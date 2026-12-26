@@ -13,7 +13,9 @@
 -- the same clips. Assets.Animals.Horse_Diamond, Assets.Goods.Good_GoatMilk_Diamond.
 -- Gold is a skin on the ordinary body: a SurfaceAppearance taken from the part
 -- Assets.Finishes.Finish_Horse_Gold (Finish_GoatMilk_Gold for an item).
--- Furry animals have a gold body without loose tufts instead: Assets.Animals.Tiger_Gold.
+-- Some have a gold body without clusters of tufts, scutes or beads instead: an animal with
+-- its own skin (Assets.Animals.Tiger_Gold), an item that still wears the plate's
+-- (Assets.Goods.Good_SheepWool_Gold).
 -- The colours of a species share one body, so they share one look. One that isn't
 -- imported yet looks ordinary, and only sparkles.
 
@@ -121,7 +123,7 @@ function FinishLook.good(model: Model, asset: string, finish: string?)
 		return
 	end
 	local id = finish :: string
-	if FinishLook.goodAsset(asset, id) == asset then
+	if id == "Gold" or FinishLook.goodAsset(asset, id) == asset then
 		wear(model, string.gsub(asset, "^Good_", ""), id)
 	end
 	-- On a part, not the model: a held item keeps only its parts (Good.tool).
