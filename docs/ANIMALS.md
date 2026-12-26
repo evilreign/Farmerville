@@ -463,6 +463,13 @@ change a name, a description or which animal gives what. The growing time is `gr
 - **They stream as a whole** (`ModelStreamingMode` Atomic), so clips never start
   on a model whose bones haven't arrived. `ClientAnimatorThrottling` is off in
   `default.project.json`: with it on, small animals in a crowd can seem to glide.
+  Each Animator also has `PreferLodEnabled` off, for the same reason.
+- **Clips are fetched early and until they are in.** A phone downloads slowly and some
+  downloads fail. A species' everyday clips start downloading as soon as one is anywhere
+  around, a failed one is tried again, and an animal that appears close by stays hidden for
+  up to 4 seconds until it can walk. Check: `lune run tests/phone/check.luau`.
+- **Out of view they cost little**: moved 5 times a second. The ground under a leg is looked
+  up once a stud, not every frame.
 - **Light assets.** One mesh (3,000 to 4,500 triangles), one 512 x 512
   texture, 24 bones and an `AnimationController` per animal. No Humanoid, no
   physics, no collisions.
