@@ -998,10 +998,29 @@ end
 
 -- Where along a leg an animal is now, on the ground under it, and how far
 -- through the leg (0 to 1). Server and clients both use this.
-function Animals.along(from: Vector3, to: Vector3, speed: number, start: number): (Vector3, number)
-	local dur = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude / math.max(speed, 0.01)
+-- Finding the ground takes a few raycasts. For one that is asked about every
+-- frame, `heights` (an empty table for each new leg) remembers it every `step`
+-- studs along the leg, and the height in between is worked out from those.
+function Animals.along(from: Vector3, to: Vector3, speed: number, start: number, heights: { [number]: number }?, step: number?): (Vector3, number)
+	local length = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
+	local dur = length / math.max(speed, 0.01)
 	local alpha = if dur > 0 then math.clamp((workspace:GetServerTimeNow() - start) / dur, 0, 1) else 1
 	local p = from:Lerp(to, alpha)
+	if heights and step and length > 0 then
+		local function height(i: number): number
+			local y = heights[i]
+			if not y then
+				local q = from:Lerp(to, math.min(i * step / length, 1))
+				y = AnimalNav.ground(q.X, q.Z, q.Y)
+				heights[i] = y
+			end
+			return y
+		end
+		local i = math.floor(alpha * length / step)
+		local a, b = i * step, math.min((i + 1) * step, length)
+		local t = if b > a then math.clamp((alpha * length - a) / (b - a), 0, 1) else 0
+		return Vector3.new(p.X, height(i) + (height(i + 1) - height(i)) * t, p.Z), alpha
+	end
 	return Vector3.new(p.X, AnimalNav.ground(p.X, p.Z, p.Y), p.Z), alpha
 end
 

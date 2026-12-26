@@ -21,8 +21,15 @@
 --   * Animals further than ANIMATE_DISTANCE (times their size) from the camera are skipped and
 --     their tracks stopped. They still end up in the right spot because the
 --     server snaps them at the end of every leg.
+--   * One that is out of view is only moved a few times a second.
+--   * The ground under a leg is looked up once per stud or so, not every frame.
 --   * Tracks load the first time an animal comes close, not on spawn, and
 --     Animation objects are shared per clip.
+--
+-- Clips download like textures do, and on a phone that can take a while or fail.
+-- The ones every animal needs are fetched as soon as its species is anywhere
+-- around, tried again until they are in (fetch), and one that appears close by
+-- stays hidden for a moment until it has them, or it would glide.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +47,8 @@ local CATCH_UP = 8 -- how quickly it closes the gap to where the server has it, 
 local JUMP = 16 -- studs (more for big ones): a gap wider than this is a real teleport
 local STEADY = 0.25 -- seconds the legs keep going after a leg, as the next one is on its way
 local FADE = 0.25 -- seconds to blend from one clip to the next
+local UNSEEN_INTERVAL = 0.2 -- seconds between moves of one that is out of view
+local GROUND_STEP = 1 -- studs between looks at the ground along a leg (times the animal's size)
 
 -- What to play when a species' clip is missing, best first.
 local FALLBACKS: { [string]: { string } } = {
@@ -60,6 +69,7 @@ type Entry = {
 	species: string,
 	animator: Animator?,
 	tracks: { [string]: AnimationTrack },
+	empty: { [string]: number }, -- since when a clip is in but its track isn't filled
 	waiting: { [string]: number }, -- since when a clip has been wanted that isn't there yet
 	current: string?,
 	oneShotDone: string?, -- a one-shot state whose clip has finished
@@ -75,6 +85,9 @@ type Entry = {
 	movedAt: number, -- when it was last on its way somewhere
 	speed: number, -- of its last leg
 	backwards: boolean, -- that one was backing away from a trough
+	owed: number, -- seconds since it was last moved, while it is out of view
+	heights: { [number]: number }, -- the ground along its leg, by step (Animals.along)
+	heightsOf: number?, -- MoveStart of the leg they belong to
 }
 
 local entries: { [Model]: Entry } = {}
@@ -94,6 +107,41 @@ local RETRY = 3 -- seconds before looking again for a clip that wasn't there
 local animationCache: { [string]: Animation } = {}
 local retryAt: { [string]: number } = {} -- it may just not have replicated yet
 local warned: { [string]: boolean } = {}
+
+-- Clips that have downloaded, and those on their way, by animation key.
+local FIRST_CLIPS = { "Walk", "Idle", "Run", "Graze" } -- what an animal does all day
+local NEEDED = { "Walk", "Idle" } -- without these it isn't shown yet
+local FETCH_AGAIN = { 1, 2, 4, 8, 15 } -- seconds before trying again; the last one repeats
+local fetched: { [string]: boolean } = {}
+local fetching: { [string]: boolean } = {}
+
+-- Downloads a clip, and keeps trying: a phone on a poor connection drops some,
+-- and Roblox doesn't ask for them again by itself.
+local function fetch(key: string, anim: Animation)
+	if fetched[key] or fetching[key] then
+		return
+	elseif not string.find(anim.AnimationId, "^rbxassetid://") then
+		fetched[key] = true -- built in Studio: there is nothing to download
+		return
+	end
+	fetching[key] = true
+	task.spawn(function()
+		local try = 0
+		while true do
+			local failed = false
+			local ok = pcall(ContentProvider.PreloadAsync, ContentProvider, { anim }, function(_: any, status: any)
+				failed = failed or status ~= Enum.AssetFetchStatus.Success
+			end)
+			if (ok and not failed) or fetched[key] then
+				break
+			end
+			try += 1
+			task.wait(FETCH_AGAIN[math.min(try, #FETCH_AGAIN)])
+		end
+		fetching[key] = nil
+		fetched[key] = true
+	end)
+end
 
 -- Shared Animation object for species/clip, or nil if the clip isn't available.
 local function animationFor(species: string, clip: string): Animation?
@@ -131,6 +179,7 @@ local function animationFor(species: string, clip: string): Animation?
 	anim.Name = key
 	anim.AnimationId = id
 	animationCache[key] = anim
+	fetch(key, anim)
 	return anim
 end
 
@@ -145,12 +194,43 @@ local function findAnimator(model: Model): Animator
 		animator = Instance.new("Animator")
 		;(animator :: Instance).Parent = controller
 	end
+	-- Roblox poses animals less often when frames are slow or many are around, while
+	-- they are still slid along every frame: they would glide.
+	pcall(function()
+		(animator :: any).PreferLodEnabled = false
+	end)
 	return animator :: Animator
+end
+
+-- A track made while its clip couldn't be downloaded stays empty for good. Once
+-- the clip is in after all, a new one takes its place.
+local EMPTY_FOR = 1 -- seconds a track may take to fill once its clip is in
+local function refill(e: Entry, clip: string, t: AnimationTrack): boolean
+	if t.Length > 0 then
+		fetched[e.species .. "_" .. clip] = true
+		e.empty[clip] = nil
+		return false
+	elseif not fetched[e.species .. "_" .. clip] then
+		return false
+	end
+	local since = e.empty[clip] or os.clock()
+	e.empty[clip] = since
+	if os.clock() - since < EMPTY_FOR then
+		return false
+	end
+	e.empty[clip] = nil
+	t:Stop(0)
+	t:Destroy()
+	e.tracks[clip] = nil
+	if e.current == clip then
+		e.current = nil
+	end
+	return true
 end
 
 local function track(e: Entry, clip: string): AnimationTrack?
 	local t = e.tracks[clip]
-	if t then
+	if t and not refill(e, clip, t) then
 		return t
 	end
 	local animator = e.animator
@@ -174,8 +254,9 @@ local function track(e: Entry, clip: string): AnimationTrack?
 end
 
 local function play(e: Entry, clip: string, rate: number)
-	if e.current == clip then
-		local t = e.tracks[clip]
+	local held = if e.current == clip then e.tracks[clip] else nil
+	if e.current == clip and not (held and refill(e, clip, held)) then
+		local t = held
 		if t and not t.IsPlaying and not Animals.ONE_SHOT[clip] then
 			t:Play(FADE, 1, rate) -- a loop that something else stopped
 		elseif t and math.abs(t.Speed - rate) > 0.02 then
@@ -301,12 +382,27 @@ local function textureKey(model: Model): string
 	return table.concat(ids, "|")
 end
 
-local function whenTextured(e: Entry)
+local function clipsIn(species: string): boolean
+	for _, clip in NEEDED do
+		local key = species .. "_" .. clip
+		if animationCache[key] and not fetched[key] then
+			return false
+		end
+	end
+	return true
+end
+
+local function whenReady(e: Entry)
 	local model = e.model
+	for _, clip in if Animals.SPECIES[e.species] then FIRST_CLIPS else {} do
+		animationFor(e.species, clip) -- starts its download
+	end
 	local key = textureKey(model)
-	if key == "" or textureReady[key] then
+	local textured = key == "" or textureReady[key] == true
+	if textured and clipsIn(e.species) then
 		return
 	end
+	local hiddenAt = os.clock()
 	local function show()
 		if e.loading then
 			e.loading = false
@@ -326,12 +422,23 @@ local function whenTextured(e: Entry)
 		end
 	end
 	task.delay(TEXTURE_WAIT, show)
-	local waiting = textureLoading[key]
-	if waiting then
-		table.insert(waiting, show)
+	-- Its texture is in: now its clips, for what is left of the time.
+	local function showMoving()
+		while not clipsIn(e.species) and os.clock() - hiddenAt < TEXTURE_WAIT do
+			task.wait(0.1)
+		end
+		show()
+	end
+	if textured then
+		task.spawn(showMoving)
 		return
 	end
-	waiting = { show }
+	local waiting = textureLoading[key]
+	if waiting then
+		table.insert(waiting, showMoving)
+		return
+	end
+	waiting = { showMoving }
 	textureLoading[key] = waiting
 	task.spawn(function()
 		-- A texture Roblox is still processing after an upload reports
@@ -351,7 +458,7 @@ local function whenTextured(e: Entry)
 		textureReady[key] = true
 		textureLoading[key] = nil
 		for _, f in waiting :: { () -> () } do
-			f()
+			task.spawn(f)
 		end
 	end)
 end
@@ -367,6 +474,7 @@ local function add(model: Instance)
 		animator = nil,
 		tracks = {},
 		waiting = {},
+		empty = {},
 		current = nil,
 		oneShotDone = nil,
 		active = false,
@@ -376,8 +484,10 @@ local function add(model: Instance)
 		movedAt = -math.huge,
 		speed = 0,
 		backwards = false,
+		owed = 0,
+		heights = {},
 	}
-	whenTextured(entries[model])
+	whenReady(entries[model])
 end
 
 local function remove(model: Instance)
@@ -484,7 +594,11 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 		leg = start
 		local v = (model:GetAttribute("MoveSpeed") :: number?) or Animals.pace(e.species, state, size)
 		local alpha: number
-		here, alpha = Animals.along(from, to, v, start)
+		if e.heightsOf ~= start then
+			e.heightsOf = start
+			table.clear(e.heights)
+		end
+		here, alpha = Animals.along(from, to, v, start, e.heights, GROUND_STEP * math.max(1, size))
 		if (Vector3.new(to.X - from.X, 0, to.Z - from.Z)).Magnitude > 1e-3 then
 			wantYaw = math.atan2(from.X - to.X, from.Z - to.Z)
 			e.backwards = model:GetAttribute("MoveBack") == true
@@ -547,6 +661,21 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 	return Animals.gaitAt(e.species, math.max(v, turning), size, e.current)
 end
 
+-- Could any of it be on screen? Generous: its shadow and its turn count too.
+local function inView(camera: Camera, cf: CFrame, at: Vector3, size: number): boolean
+	local p = cf:PointToObjectSpace(at)
+	local room = 12 * math.max(1, size)
+	local depth = -p.Z
+	if depth < -room then
+		return false
+	end
+	local view = camera.ViewportSize
+	local up = math.tan(math.rad(camera.FieldOfView) / 2)
+	local side = up * view.X / math.max(view.Y, 1)
+	local d = math.max(depth, 0)
+	return math.abs(p.X) < d * side + room * math.sqrt(1 + side * side) and math.abs(p.Y) < d * up + room * math.sqrt(1 + up * up)
+end
+
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -573,16 +702,57 @@ local function step(dt: number)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
 		end
+		local passed = dt
+		if not override then
+			e.owed += dt
+			local shown = e.shown
+			if shown and e.owed < UNSEEN_INTERVAL and not inView(camera, camera.CFrame, shown.Position, Animals.sizeOf(model)) then
+				continue
+			end
+			passed = e.owed
+		end
+		e.owed = 0
 		local state = (model:GetAttribute("AnimalState") :: string?) or "Idle"
 		local clip: string, rate: number
 		if override then
 			clip, rate = override(dt)
 			e.shown = nil -- the caller moves it; carry on from there when it lets go
 		else
-			clip, rate = move(e, state, dt, now)
+			clip, rate = move(e, state, passed, now)
 		end
 		play(e, oneShot(e, clip), rate)
 	end
+end
+
+-- For the numbers in the Admin menu (UI/PhoneStats.luau). `gliding`: on its way
+-- somewhere with no clip that moves its legs. `held`: Roblox didn't pose it this frame.
+export type Counts = { animals: number, active: number, moving: number, gliding: number, held: number, clips: number }
+function AnimalAnimator.counts(): Counts
+	local c: Counts = { animals = 0, active = 0, moving = 0, gliding = 0, held = 0, clips = 0 }
+	local now = os.clock()
+	for _, e in entries do
+		c.animals += 1
+		if e.active then
+			c.active += 1
+			local ok, held = pcall(function()
+				return (e.animator :: any).EvaluationThrottled
+			end)
+			if ok and held then
+				c.held += 1
+			end
+			if now - e.movedAt < STEADY then
+				c.moving += 1
+				local t = if e.current then e.tracks[e.current] else nil
+				if not t or t.Length <= 0 or not t.IsPlaying or not GAITS[e.current :: string] then
+					c.gliding += 1
+				end
+			end
+		end
+	end
+	for _ in fetching do
+		c.clips += 1
+	end
+	return c
 end
 
 local started = false
