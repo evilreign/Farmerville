@@ -118,6 +118,20 @@ function Levels.rebirthBlocker(saved: Saved, rebirths: number): string?
 	return string.format("Reach level %d in %s to rebirth.", limit, table.concat(missing, " and "))
 end
 
+-- What a player who has reached the limit in `stat` should do, in a few words, or nil
+-- if they haven't. `levels` is anything with a level for each stat.
+function Levels.maxedAdvice(levels: any, limit: number, stat: Stat): string?
+	if levels[stat].level < limit then
+		return nil
+	end
+	for _, other in Levels.STATS do
+		if levels[other].level < limit then
+			return string.format("Get %s to level %d too, then rebirth to go higher.", Levels.NAMES[other], limit)
+		end
+	end
+	return "Rebirth to go higher!"
+end
+
 local function whole(n: any, min: number): number?
 	if type(n) == "number" and n == n and n ~= math.huge and n >= min then
 		return math.floor(n)

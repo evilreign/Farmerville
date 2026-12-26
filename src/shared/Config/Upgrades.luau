@@ -1,5 +1,5 @@
 --!strict
--- What the Upgrade Farm window and Dusty's Training Gear sell (docs/UPGRADES.md).
+-- What Dusty's stall, the minigames and the well sell (docs/UPGRADES.md).
 -- Every price and boost is here; land and barn tiers are in Progression.luau.
 --
 -- A line is bought one tier at a time and never lost, not even by a rebirth.
@@ -12,10 +12,9 @@ local Upgrades = {}
 export type Tier = { name: string, cost: number, value: number }
 export type Line = {
 	id: string,
-	-- "farm": the Upgrade Farm window. "training": Dusty's stall. "race", "bull"
+	-- "training" and "farm": two pages of Dusty's stall (client UpgradeUI). "race", "bull"
 	-- and "well" are bought at the thing itself.
 	shop: "farm" | "training" | "race" | "bull" | "well",
-	alsoAt: "training"?, -- a second shop that sells the same line
 	title: string,
 	blurb: string,
 	stat: string?, -- "speed" or "strength": value multiplies the XP from training it
@@ -42,7 +41,6 @@ Upgrades.LINES = {
 	{
 		id = "bucket",
 		shop = "farm",
-		alsoAt = "training",
 		title = "Bucket",
 		blurb = "Carry more water in one trip. Filling up takes no longer.",
 		effect = "Holds %s water",
@@ -183,17 +181,15 @@ function Upgrades.clean(raw: any): Tiers
 	return out
 end
 
--- What a shop sells: its own lines, then the ones it shares with another shop.
+-- What a shop, or a page of one, sells.
 function Upgrades.soldAt(shop: string): { Line }
-	local own, shared = {}, {}
+	local lines = {}
 	for _, line in Upgrades.LINES do
 		if line.shop == shop then
-			table.insert(own, line)
-		elseif line.alsoAt == shop then
-			table.insert(shared, line)
+			table.insert(lines, line)
 		end
 	end
-	return table.move(shared, 1, #shared, #own + 1, own)
+	return lines
 end
 
 -- "1,500" would need the client's helpers, so numbers are written plainly.

@@ -1,7 +1,7 @@
 --!strict
 -- The shop stalls in the central farmers market: 5 stalls around a fountain.
 -- stall = which market slot (1 faces spawn, then clockwise seen from above).
--- Land, barn and farm gear are bought in the Upgrade Farm window instead (docs/UPGRADES.md).
+-- Dusty sells every upgrade, land and barn included (docs/UPGRADES.md).
 
 export type Shop = {
 	id: string,
@@ -72,12 +72,12 @@ local Shops: { Shop } = {
 		stall = 5,
 		title = "Dusty's Training Gear",
 		npcName = "Dusty",
-		tagline = "Lassos for strength, boots for speed, and buckets that carry more water.",
+		tagline = "Lassos, boots and buckets, richer pasture, more land and a bigger barn. I sell every upgrade.",
 		open = true,
 		accent = Color3.fromRGB(196, 80, 66),
 		figure = "NPC_Training",
 		outfit = { shirt = Color3.fromRGB(204, 74, 66), pants = Color3.fromRGB(86, 112, 150), skin = Color3.fromRGB(196, 144, 108) },
-		categories = {}, -- sells the lasso, boots and bucket lines in Config/Upgrades.luau
+		categories = {}, -- sells the upgrades in Config/Upgrades.luau, land and barn
 	},
 
 }

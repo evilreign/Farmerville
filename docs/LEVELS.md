@@ -10,12 +10,13 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Each level after | 13% more than the one before up to level 30 (15, 17, 19, 22, ... 519), then 5.5% more up to 50, 7.5% up to 60, 4.5% up to 120 and 2.3% after that |
 | Level limit | 50, plus 30 for each rebirth: 80, 110, 140 and so on |
 | Rebirth needs | both stats at the limit; no coin price |
-| Rebirth resets | coins (to `Progression.REBIRTH_COINS`, 10,000), both levels and their XP |
-| Rebirth keeps | everything else: farm, barn, items, animals, tickets, gear, minigame upgrades |
+| Rebirth resets | both levels and their XP |
+| Rebirth keeps | everything else: coins, farm, barn, items, animals, tickets, gear, minigame upgrades |
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
-XP stops at the limit; none is stored for later. The first limit was 30 once. Players who rebirthed then keep
+XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
+minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The first limit was 30 once. Players who rebirthed then keep
 their rebirths and levels, and their limit is 20 higher than it was.
 
 ## How the numbers fit together

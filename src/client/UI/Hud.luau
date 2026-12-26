@@ -1,14 +1,14 @@
--- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Upgrade Farm /
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Rebirth /
 -- Market / My Plot / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onFarm, onMarket, onHome, onIndex, onDevCoins })
+--   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
---   Hud.setFarmAlert(on)   marks Upgrade Farm while the player can rebirth
+--   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
 -- column when the screen is short. A new button is one hudButton line in init.
@@ -305,7 +305,7 @@ function Hud.init(handlers: { [string]: any })
 		end
 	end
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
-	hudButton(stack, "Farm", "🌾", "Upgrade Farm", "U", 2, call("onFarm"))
+	hudButton(stack, "Rebirth", "🔄", "Rebirth", "U", 2, call("onRebirth"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
@@ -377,20 +377,20 @@ function Hud.setMarketActive(on: boolean)
 	end
 end
 
-local farmAlert: { badge: Frame, pulse: Tween }? = nil
-function Hud.setFarmAlert(on: boolean)
-	local b = dock.Farm
-	if not b or on == (farmAlert ~= nil) then
+local rebirthAlert: { badge: Frame, pulse: Tween }? = nil
+function Hud.setRebirthAlert(on: boolean)
+	local b = dock.Rebirth
+	if not b or on == (rebirthAlert ~= nil) then
 		return
 	end
-	if farmAlert then
-		farmAlert.pulse:Cancel()
-		farmAlert.badge:Destroy()
-		farmAlert = nil
+	if rebirthAlert then
+		rebirthAlert.pulse:Cancel()
+		rebirthAlert.badge:Destroy()
+		rebirthAlert = nil
 		return
 	end
-	local badge = C.pill("Rebirth!", Colors.goldBright, Colors.text, {
-		Name = "FarmAlert",
+	local badge = C.pill("Ready!", Colors.goldBright, Colors.text, {
+		Name = "RebirthAlert",
 		textSize = 15,
 		stroke = Colors.goldDark,
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -402,7 +402,7 @@ function Hud.setFarmAlert(on: boolean)
 	scale.Parent = badge
 	local pulse = TweenService:Create(scale, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.12 })
 	pulse:Play()
-	farmAlert = { badge = badge, pulse = pulse }
+	rebirthAlert = { badge = badge, pulse = pulse }
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)
