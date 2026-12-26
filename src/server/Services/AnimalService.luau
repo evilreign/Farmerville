@@ -83,8 +83,14 @@ function AnimalService.cleanName(raw: any): string?
 end
 
 local function rename(player: any, payload: any)
-	if not AnimalService.find(player, payload.uid) then
+	local owned = AnimalService.find(player, payload.uid)
+	if not owned then
 		return Net.fail("That animal isn't yours.")
+	end
+	-- Back to the name it was caught with: ours, so there is nothing to check.
+	if payload.name == AnimalInfo.label(owned.variant) then
+		owned.name = payload.name
+		return { ok = true, name = owned.name }
 	end
 	local name = AnimalService.cleanName(payload.name)
 	if not name then
