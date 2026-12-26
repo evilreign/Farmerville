@@ -28,6 +28,7 @@ local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Cutscenes = require(script.Parent.Cutscenes)
 local LevelBar = require(script.Parent.LevelBar)
 local Link = require(script.Parent.Link)
+local RaceWatch = require(script.Parent.RaceWatch)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
 
@@ -333,6 +334,7 @@ function Controller.start()
 			openSignUp(prompt.Parent)
 		end
 	end)
+	RaceWatch.start()
 	local changed: any = State.Changed
 	changed:Connect(dress)
 	dress()

@@ -46,8 +46,9 @@ A zone with no player in or near it rests: its animals stand still and none come
 - Every zone needs its own ticket, for one trip. Going back towards the hub, and in again on the
   same trip, is free (`TicketService`). The prices in `Worlds.luau` are for one zone each;
   `Worlds.costTo` adds up what it costs to reach a zone.
-- **Auto-buy**, a button in the ticket window, buys a missing ticket as you walk through the gate
-  if you have the coins. It is off until the player turns it on, and is saved.
+- **Auto-buy**, a button at the bottom of the screen in World 1 and in the ticket window
+  (`UI/AutoTickets`), buys a missing ticket as you walk through the gate if you have the coins. It
+  is off until the player turns it on, and is saved.
 - Before a ticket is bought for a zone where your stats are below what every animal needs
   (`ZoneNeeds.tooHard`), you are asked if you are sure: in the ticket window, and at the gate with
   auto-buy on, once a trip. The server refuses without that yes.

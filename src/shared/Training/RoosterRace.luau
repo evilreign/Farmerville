@@ -22,6 +22,7 @@ RoosterRace.__index = RoosterRace
 
 local TICK = Config.TICK
 RoosterRace.LAPS = 2
+RoosterRace.MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 RoosterRace.DISTANCE = Layout.TRACK_LENGTH * RoosterRace.LAPS
 RoosterRace.ACCEL = 17 -- studs per second squared
 RoosterRace.LANE_SPEED = 5.2 -- lanes per second
@@ -270,6 +271,16 @@ local function meet(self: Sim, o: Obstacle)
 		end
 		self.rowHit = false
 	end
+end
+
+-- How far the rooster has got after `tick` steps (fractions are fine). It runs the same
+-- whatever the racer does, so anyone watching can work it out. Matches step().
+function RoosterRace.roosterAt(tierIndex: number, tick: number, rolling: boolean): number
+	local tier = RoosterRace.TIERS[tierIndex]
+	local t = math.max(0, tick)
+	local slow = if rolling then 0 else math.min(t, 29) -- the steps of its start
+	local steps = slow * 0.5 + slow * (slow + 1) / 120 + (t - slow)
+	return math.min(steps * tier.speed * tier.rooster * TICK, RoosterRace.DISTANCE)
 end
 
 -- One step, with the action pressed on it (or nil).
