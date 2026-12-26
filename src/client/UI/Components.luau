@@ -1,10 +1,12 @@
 -- Reusable UI building blocks in the Farmerville style.
+local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Context = require(script.Parent.Parent.Context)
 local Util = require(script.Parent.Parent.Util)
 
 local Shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared") or game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rarity = require(Shared.Config.Rarity)
+local UIArt = require(Shared.Config.UIArt)
 
 local C = {}
 local Colors = Theme.Colors
@@ -233,7 +235,8 @@ local NORMAL = Color3.fromRGB(246, 246, 246)
 local HOVER = Color3.fromRGB(255, 255, 255)
 local PRESSED = Color3.fromRGB(220, 220, 220)
 
--- opts: text, style, size, position, anchor, textSize, font, onClick, parent, layoutOrder, radius
+-- opts: text, style, size, position, anchor, textSize, font, onClick, parent, layoutOrder, radius,
+-- art (the Blender button pictures, for the styles gold, danger, wood and disabled)
 function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 	local styleName = opts.style or "primary"
 	local btn = C.make("TextButton", {
@@ -273,8 +276,13 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 
 	local api = { button = btn, enabled = true } :: any
 	local currentStyle = styleName
+	local face: ((style: string) -> ())? = nil
 	local function paint()
-		local s = Theme.ButtonStyles[if api.enabled then currentStyle else "disabled"] or Theme.ButtonStyles.primary
+		local shown = if api.enabled then currentStyle else "disabled"
+		local s = Theme.ButtonStyles[shown] or Theme.ButtonStyles.primary
+		if face then
+			face(shown)
+		end
 		gradient.Color = s.planks or ColorSequence.new(s.top, s.bottom)
 		stroke.Color = s.stroke
 		stroke.Thickness = s.thickness or 1.5
@@ -304,6 +312,14 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 			end
 			api.setEnabled(true)
 		end
+	end
+	if opts.art then
+		face = Art.buttonFace(btn)
+	end
+	if face then
+		btn.BackgroundTransparency = 1
+		stroke.Enabled = false
+		shine.Visible = false
 	end
 	paint()
 
@@ -604,6 +620,51 @@ function C.tabs(parent: Instance, names: { string }, onSelect: (string) -> (), o
 		onSelect(name)
 	end
 	return api
+end
+
+---------------------------------------------------------------------------
+-- A western menu: a plank board with a title sign over its top edge. For a window
+-- with bare = true. Keep what is on it C.BOARD_EDGE from the sides.
+---------------------------------------------------------------------------
+C.BOARD_EDGE = 38
+local SIGN = Vector2.new(400, 76)
+
+-- The picture of a thing, or its emoji until the picture is uploaded. x is its middle.
+function C.icon(parent: Instance, picture: UIArt.Picture, emoji: string, x: number, size: number)
+	if not Art.icon(parent, picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, x, 0.5, 0), Size = UDim2.fromOffset(size, size) }) then
+		C.label({ Name = "Icon", Text = emoji, TextSize = size * 0.65, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, Position = UDim2.fromOffset(x - size / 2, 0), Size = UDim2.new(0, size, 1, 0), Parent = parent })
+	end
+end
+
+-- opts: title, onClose, icon (a UIArt picture) with emoji, signWidth
+-- Returns the board and the label under the sign, for a line of text.
+function C.board(parent: Instance, opts: { [string]: any }): (Frame, TextLabel)
+	local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Parent = parent })
+	if not Art.board(board) then
+		Theme.woodWall(board, Theme.Radius.large)
+	end
+	local close = C.closeButton(board, opts.onClose, true)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.new(1, -34, 0, 32)
+	close.ZIndex = 5
+
+	local width = opts.signWidth or SIGN.X
+	local plate = C.frame({ Name = "Sign", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -24), Size = UDim2.fromOffset(width, SIGN.Y), ZIndex = 4, Parent = board })
+	Theme.shadow(plate, 14, 1, 5)
+	local wood = C.frame({ Name = "Wood", Size = UDim2.fromScale(1, 1), Parent = plate })
+	if not Art.back(wood, UIArt.Kit.Sign, SIGN.Y / UIArt.Kit.Sign.size.Y) then
+		Theme.woodSign(wood, 14)
+	end
+	-- The icon and the title sit in the middle together.
+	local row = C.frame({ Name = "Title", Size = UDim2.fromScale(1, 1), Parent = wood })
+	Theme.list(row, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	if opts.icon then
+		C.icon(C.frame({ Name = "IconHolder", Size = UDim2.new(0, 62, 1, 0), LayoutOrder = 1, Parent = row }), opts.icon, opts.emoji or "", 31, 62)
+	end
+	C.label({ Name = "Text", Text = string.upper(opts.title), FontFace = Fonts.western, TextSize = 36, TextColor3 = Colors.woodText, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 2, Parent = row })
+
+	local under = C.label({ Name = "Under", Text = "", FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 55), Size = UDim2.fromOffset(width + 40, 24), Parent = board })
+	return board, under
 end
 
 ---------------------------------------------------------------------------

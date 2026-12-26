@@ -17,9 +17,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Art = require(script.Parent.Art)
 local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
+
+local UIArt = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UIArt"))
 
 local Hud = {}
 local Colors = Theme.Colors
@@ -42,7 +45,7 @@ Hud.BUTTON_SIZE = 80
 
 -- A square dock button: two nailed planks with an icon, a label (long ones go
 -- on two lines) and a key hint.
-local function hudButton(parent: Instance, id: string, icon: string, label: string, key: string?, layoutOrder: number, onClick: () -> ()): DockButton
+local function hudButton(parent: Instance, id: string, icon: string | UIArt.Picture, label: string, key: string?, layoutOrder: number, onClick: () -> ()): DockButton
 	local holder = C.frame({
 		Name = label .. "Holder",
 		Size = UDim2.fromScale(1, 1),
@@ -78,18 +81,22 @@ local function hudButton(parent: Instance, id: string, icon: string, label: stri
 		end
 	end
 	local twoLines = #label > 9
-	C.label({
-		Name = "Icon",
-		Text = icon,
-		FontFace = Fonts.bodyBold,
-		TextSize = 32,
-		TextColor3 = Colors.text,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, if twoLines then 4 else 7),
-		Size = UDim2.new(1, 0, 0, 36),
-		ZIndex = 2,
-		Parent = btn,
-	})
+	if type(icon) == "table" then
+		Art.icon(btn, icon, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if twoLines then 3 else 5), Size = UDim2.fromOffset(42, 42), ZIndex = 2 })
+	else
+		C.label({
+			Name = "Icon",
+			Text = icon,
+			FontFace = Fonts.bodyBold,
+			TextSize = 32,
+			TextColor3 = Colors.text,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, if twoLines then 4 else 7),
+			Size = UDim2.new(1, 0, 0, 36),
+			ZIndex = 2,
+			Parent = btn,
+		})
+	end
 	local text = C.label({
 		Name = "Label",
 		Text = label,
@@ -305,7 +312,7 @@ function Hud.init(handlers: { [string]: any })
 		end
 	end
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
-	hudButton(stack, "Rebirth", "🔄", "Rebirth", "U", 2, call("onRebirth"))
+	hudButton(stack, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 2, call("onRebirth"))
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Home", "🏡", "My Plot", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
