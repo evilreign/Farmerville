@@ -16,6 +16,7 @@ local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared.Config.Rarity)
 local Catalog = require(Shared.Config.Catalog)
+local Feed = require(Shared.Config.Feed)
 local Models = require(Shared.Models)
 
 local ItemCard = {}
@@ -66,6 +67,17 @@ local function footprint(item: Catalog.Item): string
 	return string.format("%s x %s", Util.round1(item.size.X), Util.round1(item.size.Z))
 end
 
+-- "For animals up to Zone 5"
+local function feedZones(tier: number): string
+	local last = Feed.lastZone(tier)
+	if last == 1 then
+		return "For animals from Zone 1"
+	elseif tier == #Feed.BAGS then
+		return "For animals from every zone"
+	end
+	return "For animals up to Zone " .. last
+end
+
 function ItemCard.statLines(item: Catalog.Item): { string }
 	local stats = (item.stats or {}) :: { [string]: any }
 	local lines = {}
@@ -80,7 +92,7 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 		table.insert(lines, "Footprint " .. footprint(item))
 	elseif item.category == "Food" then
 		table.insert(lines, string.format("%s feed in every bag", Util.commas(stats.units or 0)))
-		table.insert(lines, if item.rarity == "Common" then "For Common animals" elseif item.rarity == "Mythic" then "For every animal" else string.format("For %s animals and below", item.rarity or "Common"))
+		table.insert(lines, feedZones(Feed.BAGS_BY_ID[item.id].tier))
 	else
 		table.insert(lines, "Footprint " .. footprint(item))
 	end

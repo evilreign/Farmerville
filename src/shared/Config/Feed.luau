@@ -104,6 +104,17 @@ function Feed.tierOfSpecies(species: string): number
 	return tierOf[species] or 1
 end
 
+-- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
+function Feed.lastZone(tier: number): number
+	local last = 1
+	for zone, needed in ZONE_TIERS do
+		if needed <= tier then
+			last = math.max(last, zone)
+		end
+	end
+	return last
+end
+
 Feed.TROUGH_REACH = Water.TROUGH_REACH
 Feed.POUR_SECONDS = 5 -- to empty a full bag
 Feed.TEAR_SECONDS = 1.4 -- the length of the Feed_Tear clip
