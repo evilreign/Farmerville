@@ -9,7 +9,8 @@
 -- and a prompt (E). While you can reach it, a gate next to you hides its own E. What comes out pops up and flies to you. From a big, huge or
 -- gigantic animal the prize wheel (UI/PrizeWheel.luau) first shows whether it is
 -- a good of that size. Such a good stays in the air a moment, in a column of
--- light, with its name across the screen.
+-- light, with its name across the screen. So does everything from a gold or
+-- diamond animal, in that colour.
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -28,6 +29,7 @@ local Net = require(script.Parent.Net)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local BarnGate = require(Shared.BarnGate)
+local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Good = require(Shared.Models.Good)
 
@@ -38,11 +40,15 @@ Harvest.SIGN_SIZE = 3 -- studs
 Harvest.SIGN_DISTANCE = 140
 local FLY_SECONDS = 0.45
 
--- How the moment looks for each size: how long it stays up, and how many sparks.
-local MOMENTS: { [string]: { hang: number, sparks: number, zoom: number } } = {
+-- How the moment looks for each size and finish: how long it stays up, how many
+-- sparks, and how far the camera leans in. With both, the bigger numbers count.
+type Moment = { hang: number, sparks: number, zoom: number }
+local MOMENTS: { [string]: Moment } = {
 	Big = { hang = 1.3, sparks = 40, zoom = 5 },
 	Huge = { hang = 1.7, sparks = 80, zoom = 9 },
 	Gigantic = { hang = 2.2, sparks = 150, zoom = 14 },
+	Gold = { hang = 1.5, sparks = 90, zoom = 6 },
+	Diamond = { hang = 2.2, sparks = 160, zoom = 11 },
 }
 local PLAIN = { hang = 0.35, sparks = 8, zoom = 0 }
 
@@ -102,9 +108,21 @@ local function sparkle(at: Vector3, color: Color3, count: number, reach: number)
 	Debris:AddItem(holder, 1.6)
 end
 
-local function banner(good: any, class: string, hang: number)
-	local colors = AnimalCard.CLASS_COLORS[class]
+local function momentFor(class: string?, finish: string?): Moment
+	local a = if class then MOMENTS[class] else PLAIN
+	local b = if finish then MOMENTS[finish] else PLAIN
+	return { hang = math.max(a.hang, b.hang), sparks = math.max(a.sparks, b.sparks), zoom = math.max(a.zoom, b.zoom) }
+end
+
+-- "BIG!", "GOLD!" or "BIG GOLD!" over the good's name. A new one takes the place
+-- of the last, as gold and diamond ones can come in quick succession.
+local lastBanner: Instance? = nil
+local function banner(good: any, class: string?, finish: string?, color: Color3, hang: number)
+	if lastBanner then
+		lastBanner:Destroy()
+	end
 	local gui, root = C.screen("FV_Harvest", 30)
+	lastBanner = gui
 	local group = Instance.new("CanvasGroup")
 	group.Name = "Banner"
 	group.BackgroundTransparency = 1
@@ -129,7 +147,9 @@ local function banner(good: any, class: string, hang: number)
 		})
 		Theme.textStroke(label, Theme.Colors.ink, 4, 0)
 	end
-	words(string.upper(class) .. "!", 84, 0, Theme.tint(colors[1], 0.35))
+	local title = (if class then class .. " " else "") .. (finish or "")
+	local both = class ~= nil and finish ~= nil -- twice as long
+	words(string.upper(string.match(title, "^(.-)%s*$") :: string) .. "!", if both then 60 else 84, if both then 16 else 0, Theme.tint(color, 0.35))
 	words(good.name, 42, 106, Color3.new(1, 1, 1))
 	Theme.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(hang + 0.5, function()
@@ -161,12 +181,14 @@ end
 
 -- `from` is the top of the animal's back.
 local function show(from: Vector3, key: string)
-	local good, class = Goods.parse(key)
+	local good, class, finishId = Goods.parse(key)
 	if not good then
 		return
 	end
-	local moment = if class then MOMENTS[class] else PLAIN
-	local color = if class then AnimalCard.CLASS_COLORS[class][1] else good.color
+	local finish = Finishes.get(finishId)
+	local special = class ~= nil or finish ~= nil
+	local moment = momentFor(class, finishId)
+	local color = if finish then finish.color elseif class then AnimalCard.CLASS_COLORS[class][1] else good.color
 	local model = Good.build(key)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -184,9 +206,9 @@ local function show(from: Vector3, key: string)
 	model:PivotTo(CFrame.new(from))
 	model.Parent = workspace
 
-	sparkle(top, color, moment.sparks, if class then Good.SCALE[class] else 0.7)
-	if class then
-		banner(good, class, moment.hang)
+	sparkle(top, color, moment.sparks, if class then Good.SCALE[class] elseif finish then 1.3 else 0.7)
+	if special then
+		banner(good, class, finishId, color, moment.hang)
 		punch(moment.zoom, moment.hang)
 		local width = size.Magnitude * 1.1
 		local beam = glowPart(color, Vector3.new(70, width, width), CFrame.new(from + Vector3.new(0, 34, 0)), 0.5)
@@ -210,7 +232,7 @@ local function show(from: Vector3, key: string)
 			at = at:Lerp(root.Position, fly * fly)
 		end
 		model:ScaleTo(math.max(0.05, bounce * (1 - 0.85 * fly * fly)) * full)
-		model:PivotTo(CFrame.new(at) * CFrame.Angles(0, t * (if class then 4 else 3), 0))
+		model:PivotTo(CFrame.new(at) * CFrame.Angles(0, t * (if special then 4 else 3), 0))
 	end
 	model:Destroy()
 	local root = rootPart()
@@ -280,6 +302,8 @@ local function addSign(model: Model, part: BasePart)
 	if not good or not gui then
 		return
 	end
+	local finish = Finishes.get(model:GetAttribute("Finish"))
+	local key = Goods.key(good.id, nil, if finish then finish.id else nil)
 	local _, size = model:GetBoundingBox()
 	local board = Instance.new("BillboardGui")
 	board.Name = "FV_ReadySign"
@@ -290,15 +314,15 @@ local function addSign(model: Model, part: BasePart)
 	board.LightInfluence = 0
 	board.ResetOnSpawn = false
 	board.Parent = gui
-	local disc = Harvest.disc(board, good.color)
+	local disc = Harvest.disc(board, if finish then finish.color else good.color)
 	Viewport.create(disc, function()
-		return Good.build(good.id)
+		return Good.build(key)
 	end, { group = "harvest", spin = false, yaw = 24, pitch = 14, zoom = 1.15, ZIndex = 3 })
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "HarvestPrompt"
 	prompt.ObjectText = tostring(model:GetAttribute("AnimalName") or "")
-	prompt.ActionText = "Collect " .. good.name
+	prompt.ActionText = "Collect " .. Goods.label(key)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 7 + size.Magnitude / 2

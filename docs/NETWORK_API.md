@@ -25,10 +25,10 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
   shopRotation = { endsAt = number, crates = { crateId } }, -- the crates Diana has in stock; endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
-  index = { [variant] = { [section] = count } }, -- caught so far, by size section (Shared/AnimalIndex.luau)
-  goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big")
+  index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
+  goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
-  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size bonus; shown is the id of the good being advertised
+  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown is the id of the good being advertised
   upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau)
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
@@ -64,7 +64,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminSpawnSized` | `{ class }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic` | `label, size, distance` |
 | `AdminClearIndex` | `{}` admins only, empties your animal index | – |
-| `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size | `count` |
+| `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size, in gold and in diamond | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
 | `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
@@ -213,8 +213,8 @@ All four are refused more than `Orders.REACH` studs from the trader. `paid` incl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`) | `paid` |
-| `ShowGood` | `{ key }` a good they own, in any size; the next board asks for it 3 times or more. They keep it | – |
+| `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`), and gold and diamond ones their own share of it | `paid` |
+| `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
 

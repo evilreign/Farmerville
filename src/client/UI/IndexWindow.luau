@@ -1,6 +1,6 @@
 -- The animal index: every kind of animal in the game, with a section for each
--- size (Shared/AnimalIndex.luau). Kinds the player has caught at that size are
--- shown in colour, the rest as dark shapes. Admins can clear or max out their
+-- size, and for gold and diamond ones (Shared/AnimalIndex.luau). Kinds the player
+-- has caught there are shown in colour, the rest as dark shapes. Admins can clear or max out their
 -- own index from the admin panel.
 --   IndexWindow.open() / IndexWindow.toggle()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local Finishes = require(Shared.Config.Finishes)
 
 local IndexWindow = {}
 local WINDOW_NAME = "Index"
@@ -24,18 +25,26 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local CARD = Vector2.new(174, 178)
-local TAB_HEIGHT = 46
+local TAB_HEIGHT = 54 -- two lines, so that six tabs fit a phone too
+local TAB_GAP = 8
 local SHADOW = Color3.new(0, 0, 0) -- tints an uncaught animal into a dark shape
 
 -- How much of a card the animal fills, from the smallest section to the largest.
 local SMALLEST_VIEW = 0.76
 local LARGEST_VIEW = 1.16
+local FINISH_VIEW = 0.92 -- gold and diamond, at any size
 
 local NOTHING_IMPORTED = "No animals have been imported yet (see docs/ANIMALS.md)."
 
-type Card = { set: (count: number, section: number) -> () }
+type Card = { info: AnimalIndex.Card, set: (count: number, section: number) -> () }
 
-local function createCard(parent: Instance, variant: string, order: number, group: string): Card
+-- The sizes share one list of cards. Gold and diamond have one each, made when first opened.
+type Page = { scroll: ScrollingFrame, cards: { Card } }
+
+local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: string?, order: number, group: string): Card
+	local variant = info.variant
+	local finish = Finishes.get(finishId)
+	local accent = if finish then finish.color else Colors.leaf
 	local holder, body = C.panel({
 		Name = "Index_" .. variant,
 		Size = UDim2.fromOffset(CARD.X, CARD.Y),
@@ -50,14 +59,14 @@ local function createCard(parent: Instance, variant: string, order: number, grou
 	Theme.list(body, Enum.FillDirection.Vertical, 3, Enum.HorizontalAlignment.Center)
 	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 114), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	Theme.corner(area, Theme.Radius.medium)
-	local lit = Viewport.backdrop(area, Colors.leaf)
+	local lit = Viewport.backdrop(area, accent)
 	local unlit = Viewport.backdrop(area, Colors.textFaint)
 	local preview = Viewport.create(area, function()
-		return Animals.build(variant)
+		return Animals.build(variant, nil, finishId)
 	end, { group = group, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	C.label({
 		Name = "Kind",
-		Text = AnimalInfo.label(variant),
+		Text = AnimalInfo.label(variant, nil, finishId),
 		FontFace = Fonts.heading,
 		TextSize = 15,
 		TextWrapped = false,
@@ -85,18 +94,18 @@ local function createCard(parent: Instance, variant: string, order: number, grou
 		unlit.Visible = not shown
 		preview.ImageColor3 = if shown then Color3.new(1, 1, 1) else SHADOW
 		preview.ImageTransparency = if shown then 0 else 0.25
-		local fill = SMALLEST_VIEW + (LARGEST_VIEW - SMALLEST_VIEW) * (section - 1) / math.max(#AnimalIndex.SECTIONS - 1, 1)
+		local fill = if finish then FINISH_VIEW else SMALLEST_VIEW + (LARGEST_VIEW - SMALLEST_VIEW) * (section - 1) / math.max(AnimalIndex.SIZES - 1, 1)
 		preview.Size = UDim2.fromScale(fill, fill)
 		status.Text = if shown then "Caught " .. Util.commas(count) else "Not caught yet"
 		status.TextColor3 = if shown then Colors.leafDeep else Colors.textDim
 		if border then
 			local class = AnimalCard.CLASS_COLORS[AnimalIndex.SECTIONS[section].id]
-			border.Color = if not shown then Colors.lineStrong elseif class then class[1] else Colors.leaf
+			border.Color = if not shown then Colors.lineStrong elseif class then class[1] else accent
 			border.Thickness = 2.5
 			border.Transparency = 0
 		end
 	end
-	return { set = set }
+	return { info = info, set = set }
 end
 
 -- "Zone 2  ·  Speed 5  ·  Strength 3  ·  Gives Feather"
@@ -115,8 +124,9 @@ local function facts(group: AnimalIndex.SpeciesGroup): string
 	return table.concat(parts, "  ·  ")
 end
 
--- A species: its name and facts, then a card for each of its colours.
-local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, order: number, viewportGroup: string, cards: { [string]: Card })
+-- A species: its name and facts, then its cards: one for each of its colours, or
+-- in gold and diamond one for each of its bodies.
+local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, cards: { Card })
 	local block = C.frame({
 		Name = "Species_" .. group.species,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -146,14 +156,17 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, o
 	layout.CellPadding = UDim2.fromOffset(12, 12)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	for i, variant in group.variants do
-		cards[variant] = createCard(grid, variant, i, viewportGroup)
+	for i, info in AnimalIndex.cards(group.variants, section) do
+		table.insert(cards, createCard(grid, info, section.finish, i, viewportGroup))
 	end
 end
 
 -- "Over 3.5x size. About 1 in 63 wild animals are at least this big."
 local function describe(section: AnimalIndex.Section): string
-	if not section.above then
+	local finish = Finishes.get(section.finish)
+	if finish then
+		return string.format("About 1 in %d wild animals, at any size. What they give is worth %sx.", math.round(1 / finish.chance), tostring(finish.times))
+	elseif not section.above then
 		return "Ordinary sizes, from 1x up to " .. AnimalInfo.sizeText(AnimalIndex.SECTIONS[2].above :: number) .. "."
 	end
 	local oneIn = 1 / AnimalInfo.chanceOfAtLeast(section.above)
@@ -165,7 +178,7 @@ local function describe(section: AnimalIndex.Section): string
 	)
 end
 
-local lastSection = 1
+local lastSection = AnimalIndex.NORMAL
 
 function IndexWindow.open()
 	local variants = {}
@@ -178,12 +191,19 @@ function IndexWindow.open()
 		subtitle = "Every animal in the game",
 		accent = Colors.woodAccent,
 		build = function(win)
-			local cards: { [string]: Card } = {}
+			local sections = AnimalIndex.shown(State.current.index)
+			local groups = AnimalIndex.group(variants, Animals.ZONES)
+			local pages: { [string]: Page } = {}
 			local tabs = {}
-			local selected = lastSection
+			local selected = 1
+			for i, section in sections do
+				if section.id == lastSection then
+					selected = i
+				end
+			end
 
 			local row = C.frame({ Name = "Sections", Size = UDim2.new(1, 0, 0, TAB_HEIGHT), Parent = win.content })
-			Theme.list(row, Enum.FillDirection.Horizontal, 10)
+			Theme.list(row, Enum.FillDirection.Horizontal, TAB_GAP)
 			local note = C.label({
 				Name = "Note",
 				Text = "",
@@ -194,50 +214,66 @@ function IndexWindow.open()
 				Parent = win.content,
 			})
 			local top = TAB_HEIGHT + 34
-			local scroll = C.scroll({ Name = "Animals", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
-			Theme.padding(scroll, 6, 12, 14, 6)
-			Theme.list(scroll, Enum.FillDirection.Vertical, 20)
+			local function pageFor(section: AnimalIndex.Section): Page
+				local id = section.finish or "Sizes"
+				if not pages[id] then
+					local scroll = C.scroll({ Name = "Animals" .. id, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
+					Theme.padding(scroll, 6, 12, 14, 6)
+					Theme.list(scroll, Enum.FillDirection.Vertical, 20)
+					local page: Page = { scroll = scroll, cards = {} }
+					pages[id] = page
+					for i, group in groups do
+						speciesBlock(scroll, group, section, i, win.group, page.cards)
+					end
+				end
+				return pages[id]
+			end
 
+			local cardsOf: { { AnimalIndex.Card } } = {} -- for the numbers on the tabs
+			for i, section in sections do
+				cardsOf[i] = AnimalIndex.cards(variants, section)
+			end
 			local function refresh()
 				local caught = State.current.index
-				for i, section in AnimalIndex.SECTIONS do
+				for i, section in sections do
 					local found = 0
-					for _, variant in variants do
-						if AnimalIndex.count(caught, variant, section.id) > 0 then
+					for _, card in cardsOf[i] do
+						if AnimalIndex.countCard(caught, card, section.id) > 0 then
 							found += 1
 						end
 					end
-					tabs[i].setText(string.format("%s  %d/%d", section.name, found, #variants))
+					tabs[i].setText(string.format("%s\n%d/%d", section.name, found, #cardsOf[i]))
 					tabs[i].setStyle(if i == selected then "woodOn" else "wood")
 				end
-				local section = AnimalIndex.SECTIONS[selected]
+				local section = sections[selected]
 				note.Text = if #variants == 0 then NOTHING_IMPORTED else describe(section)
-				for variant, card in cards do
-					card.set(AnimalIndex.count(caught, variant, section.id), selected)
+				local shown = pageFor(section)
+				for _, page in pages do
+					page.scroll.Visible = page == shown
+				end
+				for _, card in shown.cards do
+					card.set(AnimalIndex.countCard(caught, card.info, section.id), selected)
 				end
 			end
 
-			local n = #AnimalIndex.SECTIONS
-			for i, section in AnimalIndex.SECTIONS do
+			local n = #sections
+			for i, section in sections do
 				local _, api = C.button({
 					Name = "Section_" .. section.id,
 					style = "wood",
 					font = Fonts.western,
 					textSize = 17,
-					Size = UDim2.new(1 / n, -10 * (n - 1) / n, 1, 0),
+					Size = UDim2.new(1 / n, -TAB_GAP * (n - 1) / n, 1, 0),
 					LayoutOrder = i,
 					Parent = row,
 					onClick = function()
 						selected = i
-						lastSection = i
-						scroll.CanvasPosition = Vector2.zero
+						lastSection = section.id
+						pageFor(section).scroll.CanvasPosition = Vector2.zero
 						refresh()
 					end,
 				})
 				tabs[i] = api
-			end
-			for i, group in AnimalIndex.group(variants, Animals.ZONES) do
-				speciesBlock(scroll, group, i, win.group, cards)
 			end
 			refresh()
 			win.maid:give(State.Changed:Connect(refresh))

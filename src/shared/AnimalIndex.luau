@@ -1,19 +1,23 @@
 --!strict
--- The animal index: which kinds of animal a player has caught, at which sizes.
+-- The animal index: which kinds of animal a player has caught, at which sizes,
+-- and which of them in gold and diamond.
 -- Pure tables with no Roblox services, used by the server (to record a catch)
 -- and the client (to show the window, src/client/UI/IndexWindow.luau).
 --
---   AnimalIndex.SECTIONS                          one per size, smallest first
+--   AnimalIndex.SECTIONS                          one per size, smallest first, then gold and diamond
+--   AnimalIndex.shown(caught)                     -> the sections this player gets to see
 --   AnimalIndex.sectionOf(2.3)                    -> "Big"
---   AnimalIndex.record(caught, "Horse_Bay", 2.3)  a new catch
+--   AnimalIndex.record(caught, "Horse_Bay", 2.3, "Gold")  a new catch: counts in Big and in Gold
 --   AnimalIndex.count(caught, "Horse_Bay", "Big") -> how many were caught
+--   AnimalIndex.cards(variants, section)          -> the cards on that section's page
 --   AnimalIndex.group(variants, zones)            -> variants by species, in zone order
 --
 -- Nothing here lists animals or sizes: the sections follow
--- AnimalInfo.SIZE_CLASSES, and the animals are whatever is imported
+-- AnimalInfo.SIZE_CLASSES and Finishes.LIST, and the animals are whatever is imported
 -- (Animals.list), so new ones show up in the index by themselves.
 
 local AnimalInfo = require(script.Parent.AnimalInfo)
+local Finishes = require(script.Parent.Config.Finishes)
 
 local AnimalIndex = {}
 
@@ -24,6 +28,12 @@ export type Section = {
 	id: string,
 	name: string,
 	above: number?, -- sizes over this; nil for the ordinary sizes
+	finish: string?, -- "Gold" or "Diamond": any size of those
+}
+
+export type Card = {
+	variant: string, -- the one to show
+	variants: { string }, -- all it stands for: it is found if any of these was caught
 }
 
 export type SpeciesGroup = {
@@ -39,6 +49,22 @@ for i = #AnimalInfo.SIZE_CLASSES, 1, -1 do -- largest first there
 	local class = AnimalInfo.SIZE_CLASSES[i]
 	table.insert(AnimalIndex.SECTIONS, { id = class.id, name = class.name, above = class.above })
 end
+AnimalIndex.SIZES = #AnimalIndex.SECTIONS -- the first this many are sizes
+for i = #Finishes.LIST, 1, -1 do -- rarest first there
+	local finish = Finishes.LIST[i]
+	table.insert(AnimalIndex.SECTIONS, { id = finish.id, name = finish.name, finish = finish.id })
+end
+
+-- Gold and diamond stay a secret until they can be caught, or this player has one.
+function AnimalIndex.shown(caught: Caught): { Section }
+	local all = Finishes.ENABLED
+	for _, sections in caught do
+		for _, finish in Finishes.LIST do
+			all = all or (sections[finish.id] or 0) > 0
+		end
+	end
+	return if all then AnimalIndex.SECTIONS else table.move(AnimalIndex.SECTIONS, 1, AnimalIndex.SIZES, 1, {})
+end
 
 function AnimalIndex.sectionOf(size: number): string
 	local class = AnimalInfo.sizeClass(size)
@@ -50,14 +76,45 @@ function AnimalIndex.count(caught: Caught, variant: string, section: string): nu
 	return sizes and sizes[section] or 0
 end
 
-function AnimalIndex.record(caught: Caught, variant: string, size: number)
+function AnimalIndex.record(caught: Caught, variant: string, size: number, finish: string?)
 	local sizes = caught[variant] or {}
 	caught[variant] = sizes
 	local section = AnimalIndex.sectionOf(size)
 	sizes[section] = (sizes[section] or 0) + 1
+	local special = Finishes.clean(finish)
+	if special then
+		sizes[special] = (sizes[special] or 0) + 1
+	end
 end
 
--- Marks every variant as caught at every size, keeping higher counts.
+-- Gold and diamond hide an animal's colour, so on those pages all the variants
+-- that look and are called the same share a card. On the others each has its own.
+function AnimalIndex.cards(variants: { string }, section: Section): { Card }
+	local out: { Card } = {}
+	local byName: { [string]: Card } = {}
+	for _, variant in variants do
+		local name = if section.finish then AnimalInfo.label(variant, 1, section.finish) else variant
+		local card = byName[name]
+		if not card then
+			card = { variant = variant, variants = {} }
+			byName[name] = card
+			table.insert(out, card)
+		end
+		table.insert(card.variants, variant)
+	end
+	return out
+end
+
+-- How many were caught of all a card stands for.
+function AnimalIndex.countCard(caught: Caught, card: Card, section: string): number
+	local n = 0
+	for _, variant in card.variants do
+		n += AnimalIndex.count(caught, variant, section)
+	end
+	return n
+end
+
+-- Marks every variant as caught in every section, keeping higher counts.
 function AnimalIndex.fill(caught: Caught, variants: { string })
 	for _, variant in variants do
 		local sizes = caught[variant] or {}
@@ -75,7 +132,7 @@ function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
 	local out: Caught = {}
 	if type(raw) ~= "table" then
 		for _, animal in owned do
-			AnimalIndex.record(out, animal.variant, animal.size)
+			AnimalIndex.record(out, animal.variant, animal.size, animal.finish)
 		end
 		return out
 	end
@@ -96,7 +153,8 @@ function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
 end
 
 -- After a size class starts lower than it did: an animal the player owns can be
--- in a bigger class than when it was caught, so it counts there too. Nothing is
+-- in a bigger class than when it was caught, so it counts there too, and in its
+-- finish's section. Nothing is
 -- taken away, and a variant that isn't in the index stays out.
 function AnimalIndex.addOwned(caught: Caught, owned: { AnimalInfo.AnimalRecord })
 	for _, animal in owned do
@@ -104,6 +162,10 @@ function AnimalIndex.addOwned(caught: Caught, owned: { AnimalInfo.AnimalRecord }
 		if sizes then
 			local section = AnimalIndex.sectionOf(animal.size)
 			sizes[section] = math.max(sizes[section] or 0, 1)
+			local finish = Finishes.clean(animal.finish)
+			if finish then
+				sizes[finish] = math.max(sizes[finish] or 0, 1)
+			end
 		end
 	end
 end

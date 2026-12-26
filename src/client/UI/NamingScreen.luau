@@ -12,12 +12,14 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AnimalCard = require(script.Parent.AnimalCard)
 local Notifications = require(script.Parent.Notifications)
 local Window = require(script.Parent.Window)
 local Net = require(script.Parent.Parent.Net)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Finishes = require(Shared.Config.Finishes)
 
 local NamingScreen = {}
 local Fonts = Theme.Fonts
@@ -41,7 +43,8 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	if not renaming then
 		Window.close()
 	end
-	local default = AnimalInfo.label(record.variant)
+	local default = AnimalInfo.label(record.variant, nil, record.finish)
+	local finish = Finishes.get(record.finish)
 
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "FV_NamingBlur"
@@ -75,6 +78,9 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	})
 	Theme.list(column, Enum.FillDirection.Vertical, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 
+	if finish then
+		AnimalCard.finishBadge(finish.id, { textSize = 24, LayoutOrder = 0, Parent = column })
+	end
 	C.label({
 		Name = "Congratulations",
 		Text = if renaming then "Rename your pet" else "Congratulations!",
@@ -88,10 +94,10 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	})
 	C.label({
 		Name = "Prompt",
-		Text = if renaming then AnimalInfo.label(record.variant, record.size) else "Name your new " .. AnimalInfo.withClass("animal", record.size) .. "!",
+		Text = if renaming then AnimalInfo.label(record.variant, record.size, record.finish) else "Name your new " .. AnimalInfo.withClass(if finish then string.lower(finish.name) .. " animal" else "animal", record.size) .. "!",
 		FontFace = Fonts.heading,
 		TextSize = 28,
-		TextColor3 = WHITE,
+		TextColor3 = if finish then finish.color else WHITE,
 		TextStrokeTransparency = 0.7,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 2,
