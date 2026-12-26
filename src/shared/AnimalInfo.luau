@@ -7,12 +7,14 @@
 --   AnimalInfo.rollSize(rng)              -> 1, 1.24, 2.32, ...
 --   AnimalInfo.label("Horse_Bay")         -> "Bay Horse"
 --   AnimalInfo.label("Horse_Bay", 2.3)    -> "Big Bay Horse"
+--   AnimalInfo.label("Horse_Bay", 2.3, "Gold") -> "Big Gold Horse"
 --   AnimalInfo.sizeClass(2.3)             -> { id = "Big", name = "Big", ... } or nil
 --
 -- A captured animal is saved as an AnimalRecord (PlayerData, data.animals).
 -- Only what can't be worked out is saved; the rest comes from derive(), so
 -- changing a number here changes it for every animal already caught.
 
+local Finishes = require(script.Parent.Config.Finishes)
 local Goods = require(script.Parent.Config.Goods)
 
 local AnimalInfo = {}
@@ -21,6 +23,7 @@ export type AnimalRecord = {
 	uid: string,
 	variant: string, -- "Horse_Bay"
 	size: number, -- 1 = the smallest and most common
+	finish: string?, -- "Gold" or "Diamond" (Config/Finishes.luau); nil = ordinary
 	name: string, -- chosen by the player
 	water: number, -- current amount, 0..maxWater
 	food: number, -- current amount, 0..maxFood
@@ -527,11 +530,21 @@ function AnimalInfo.speciesName(species: string): string
 	return AnimalInfo.SPECIES_NAMES[species] or species
 end
 
+-- Variants with a body of their own, which a gold or diamond one still shows.
+local OWN_BODY = { Cow_Bull = true, Pig_Hog = true, Lion_Lioness = true } :: { [string]: boolean }
+
 -- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
--- it. With a size, the class comes first: "Big Bay Horse".
-function AnimalInfo.label(variant: string, size: number?): string
+-- it. With a size, the class comes first: "Big Bay Horse". A gold or diamond one
+-- has lost its colour: "Big Gold Horse".
+function AnimalInfo.label(variant: string, size: number?, finishId: string?): string
 	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
-	local name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
+	local finish = Finishes.get(finishId)
+	local name
+	if finish then
+		name = finish.name .. " " .. (if OWN_BODY[variant] then AnimalInfo.LABELS[variant] else AnimalInfo.speciesName(AnimalInfo.speciesOf(variant)))
+	else
+		name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
+	end
 	return AnimalInfo.withClass(name, size or 1)
 end
 
