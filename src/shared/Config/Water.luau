@@ -126,6 +126,7 @@ Water.WELLS = {
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough
 Water.PROMPT_TAG = "FV_WaterPrompt" -- prompts that only their OwnerUserId may see
+Water.BLOCKED_TAG = "FV_TroughBlocked" -- troughs that animals can't get to
 Water.INACTIVE_MESSAGE = "Enclose a fence around the trough to activate it!"
 
 return Water
