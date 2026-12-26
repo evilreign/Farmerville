@@ -497,8 +497,8 @@ export type SizeClass = {
 -- Largest first.
 AnimalInfo.SIZE_CLASSES = {
 	{ id = "Gigantic", name = "Gigantic", above = 6 },
-	{ id = "Huge", name = "Huge", above = 5 },
-	{ id = "Big", name = "Big", above = 2 },
+	{ id = "Huge", name = "Huge", above = 3.5 },
+	{ id = "Big", name = "Big", above = 1.75 },
 } :: { SizeClass }
 
 -- The class of an animal this size, or nil for an ordinary one.

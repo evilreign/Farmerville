@@ -16,6 +16,7 @@
 --                             -- loose = it ran off the farm and has to be caught again; up = on the barn's loft
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
 --     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau
+--     sizeBands = number       -- the PlayerData.SIZE_BANDS it was saved with
 --     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
 --     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth
@@ -50,6 +51,9 @@ local PlayerData = {}
 
 PlayerData.STORE_NAME = "FarmervillePlayers_v1"
 PlayerData.SCHEMA_VERSION = 1
+-- Raise it when AnimalInfo.SIZE_CLASSES starts a class lower: owned animals that move
+-- up a class then count there in the index too. 2 = Big over 1.75x, Huge over 3.5x.
+PlayerData.SIZE_BANDS = 2
 PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
 
@@ -252,6 +256,9 @@ function PlayerData.sanitize(raw: any)
 	end
 	data.goods = Goods.clean(raw.goods)
 	data.index = AnimalIndex.clean(raw.index, data.animals)
+	if raw.sizeBands ~= PlayerData.SIZE_BANDS then
+		AnimalIndex.addOwned(data.index, data.animals)
+	end
 	data.rebirths = Levels.cleanRebirths(raw.rebirths)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
@@ -369,6 +376,7 @@ function PlayerData.serialize(data: any)
 		goods = table.clone(data.goods),
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
 		index = index,
+		sizeBands = PlayerData.SIZE_BANDS,
 		rebirths = data.rebirths,
 		upgrades = table.clone(data.upgrades),
 		tickets = table.clone(data.tickets),
