@@ -40,7 +40,7 @@ Walk up to Hank and press **E**:
   If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
-  than Gigantic. An item that is both, such as a Big Gold one, counts for the two multiplied (2.6x),
+  than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
   just as it does when sold. Together they make at most 10x (`Orders.MOST_TIMES`).
   So an order still always pays at least twice what the same items sell for.
 - What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
@@ -76,7 +76,7 @@ Zones 4 to 9 follow the same rule, at 30 to 45 minutes a trip: from 9,000 (Tree 
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
-(`times` in `Finishes.luau`, which follows Big and Gigantic), on top of its size. The rebirth bonus is added on top of both orders and sales.
+(`times` in `Finishes.luau`, which follows Big and Gigantic). One that is both is worth the two numbers added together. The rebirth bonus is added on top of both orders and sales.
 
 ## Where the code is
 

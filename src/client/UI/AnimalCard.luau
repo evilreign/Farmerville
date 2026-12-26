@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Shared.Config.Catalog)
 local Finishes = require(Shared.Config.Finishes)
+local Orders = require(Shared.Config.Orders)
 local Animals = require(Shared.Animals)
 
 local AnimalCard = {}
@@ -215,7 +216,7 @@ function AnimalCard.tooltip(parent: Frame)
 		bubble.setText(
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
-				.. (if finish then row("Finish", string.format("%s (items worth %sx)", finish.name, tostring(finish.times))) else "")
+				.. (if finish then row("Finish", string.format("%s (items worth %sx)", finish.name, tostring(Orders.timesOf(if class then class.id else nil, finish.id)))) else "")
 				.. row("Space needed", Util.sqFt(needs.space))
 				.. row("Fence needed", Catalog.fenceNeed(AnimalInfo.speciesOf(record.variant)))
 				.. (if needs.product then row("Produces", needs.product) else "")
