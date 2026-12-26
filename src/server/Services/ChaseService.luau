@@ -55,6 +55,7 @@ local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
+local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
@@ -818,7 +819,11 @@ function ChaseService.spawnCrowd(centre: Vector3, count: number): number
 				if not at then
 					return nil
 				end
-				return spawnWithRoom(usable, centre, onGround(at), CROWD_INNER, rng, nil, Finishes.roll(rng))
+				local variant = pickVariant(rng)
+				if not variant then
+					return nil
+				end
+				return spawnWithRoom(usable, centre, onGround(at), CROWD_INNER, rng, nil, FinishLook.roll(variant.Name, rng), variant.Name)
 			end)
 			crowdPending -= 1
 			if not ok then

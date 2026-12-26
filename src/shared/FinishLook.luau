@@ -2,7 +2,7 @@
 -- What makes a model look like solid gold or cut diamond. Made in Blender by
 -- assets/blender/finishes.py (docs/ANIMALS.md, "Gold and diamond").
 --
---   FinishLook.has("Horse_Bay", "Diamond")            is that animal's look imported?
+--   FinishLook.has("Horse_Bay", "Diamond")            is that animal's look imported, and not held back?
 --   FinishLook.roll("Horse_Bay", rng)                 a new wild animal's finish, or nil (server only)
 --   FinishLook.template(folder, "Horse_Bay", finish)  the animal to clone, if it has a body of its own
 --   FinishLook.animal(model, "Horse_Bay", finish)     dresses an animal (Animals.build)
@@ -44,10 +44,13 @@ function FinishLook.template(folder: Instance?, variant: string, finish: string?
 end
 
 function FinishLook.has(variant: string, finish: string): boolean
+	if not Finishes.allows(AnimalInfo.speciesOf(variant), finish) then
+		return false
+	end
 	return FinishLook.template(assets("Animals"), variant, finish) ~= nil or skin(AnimalInfo.bodyOf(variant), finish) ~= nil
 end
 
--- Until its look is imported, a wild animal stays ordinary.
+-- Until its look is imported, or while it is held back, a wild animal stays ordinary.
 function FinishLook.roll(variant: string, rng: { NextNumber: (any) -> number }): string?
 	local finish = Finishes.roll(rng)
 	return if finish and FinishLook.has(variant, finish) then finish else nil
