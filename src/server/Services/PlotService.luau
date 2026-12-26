@@ -521,7 +521,8 @@ local function writeSign(gui: SurfaceGui, state: PlotState)
 		signLabel(gui, "Owner", string.upper(tostring(state.owner.Name)) .. "'S", 0, 0.6, SIGN_INK)
 		signLabel(gui, "Farm", "FARM", 0.6, 0.4, SIGN_ACCENT)
 	else
-		signLabel(gui, "Plot", "PLOT " .. state.info.id, 0.04, 0.92, SIGN_INK)
+		-- a no-break space, so scaling never splits "PLOT" and the number onto two lines
+		signLabel(gui, "Plot", "PLOT\u{00A0}" .. state.info.id, 0.04, 0.92, SIGN_INK)
 	end
 end
 
