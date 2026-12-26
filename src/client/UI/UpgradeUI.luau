@@ -93,7 +93,8 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 			local result = Net.call("BuyUpgrade", { id = line.id, tier = tier })
 			buying = false
 			if result.ok then
-				Notifications.show(string.format("%s bought! %s.", line.tiers[tier].name, Upgrades.describe(line, tier)), "success")
+				local effect = Upgrades.xpStep(line, tier) or Upgrades.describe(line, tier)
+				Notifications.show(string.format("%s bought! %s.", line.tiers[tier].name, effect), "success")
 			end
 			if not win.closed then
 				refresh()
