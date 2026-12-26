@@ -11,14 +11,16 @@
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
 --   Hud.setHint(id?)   a pulsing gold rim round one button ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
--- (CoreUISafeInsets). The dock is a vertical grid that wraps into a second
--- column when the screen is short. A new button is one hudButton line in init.
+-- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
+-- that way; a short window on a computer wraps it into a second column. A new button
+-- is one hudButton line in init.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Art = require(script.Parent.Art)
+local DockLayout = require(script.Parent.DockLayout)
 local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
@@ -137,7 +139,7 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 end
 
 function Hud.init(handlers: { [string]: any })
-	local _, root = C.screen("FV_Hud", 10)
+	local gui, root = C.screen("FV_Hud", 10)
 	dock = {}
 
 	---------------------------------------------------------------------------
@@ -254,7 +256,7 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	LevelBars.star(coinRow, 3)
-	LevelBars.mount(topLeft, 2)
+	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
@@ -285,9 +287,10 @@ function Hud.init(handlers: { [string]: any })
 	end)
 
 	---------------------------------------------------------------------------
-	-- Dock (left side, under the levels; wraps into two columns)
+	-- Dock (left side, under the levels; on a phone next to them, see DockLayout)
 	---------------------------------------------------------------------------
-	local size = if isTouch() then 84 else Hud.BUTTON_SIZE
+	local touch = isTouch()
+	local size = if touch then DockLayout.BUTTON else Hud.BUTTON_SIZE
 	local stack = C.frame({
 		Name = "Buttons",
 		Parent = root,
@@ -297,7 +300,7 @@ function Hud.init(handlers: { [string]: any })
 	stack.Size = UDim2.new(0, size * 2 + 14, 1, -top - 8)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(size, size)
-	grid.CellPadding = UDim2.fromOffset(14, 12)
+	grid.CellPadding = UDim2.fromOffset(14, DockLayout.GAP)
 	grid.FillDirection = Enum.FillDirection.Vertical
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	grid.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -317,6 +320,30 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
 	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 4, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
+
+	if touch then
+		local count = 0
+		for _ in dock do
+			count += 1
+		end
+		-- One column. The extra gap is slack: rounded to pixels, an exact fit could still wrap.
+		stack.Size = UDim2.fromOffset(size, DockLayout.length(count) + DockLayout.GAP)
+		local stackScale = Instance.new("UIScale")
+		stackScale.Parent = stack
+		local function arrange()
+			local height = gui.AbsoluteSize.Y / C.currentScale
+			if height <= 1 then
+				return -- not laid out yet
+			end
+			local layout = DockLayout.touch(height, count, LevelBars.HEIGHT)
+			stack.Position = UDim2.fromOffset(DockLayout.LEFT, layout.top)
+			stackScale.Scale = layout.scale
+			setLevelsBeside(layout.beside)
+		end
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
+		root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
+		arrange()
+	end
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)

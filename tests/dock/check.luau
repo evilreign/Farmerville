@@ -1,0 +1,43 @@
+-- The HUD's dock on touch screens (src/client/UI/DockLayout.luau).
+--   lune run tests/dock/check.luau
+-- On every screen all the buttons fit in one column, stay big enough to tap, and
+-- don't touch the coins or the level bars.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+
+local Layout = luau.load(fs.readFile("src/client/UI/DockLayout.luau"))()
+local BUTTONS = 5
+local LEVELS = 58 * 2 + 7 -- LevelBars.HEIGHT
+local failed = 0
+
+-- name, size of the screen, and what the top bar and the safe area take off its height
+local SCREENS = {
+	{ "iPhone SE (1st)", 568, 320, 58, false },
+	{ "small Android", 640, 360, 58, true },
+	{ "iPhone SE", 667, 375, 58, true },
+	{ "iPhone 14", 844, 390, 79, true },
+	{ "wide Android", 915, 412, 58, true },
+	{ "iPhone Pro Max", 932, 430, 79, true },
+	{ "iPhone 14 upright", 390, 844, 100, true },
+	{ "iPad mini", 1024, 768, 58, true },
+	{ "iPad Pro", 1366, 1024, 78, true },
+}
+for _, s in SCREENS do
+	local name, x, y, taken, full = s[1], s[2], s[3], s[4], s[5]
+	local ui = math.clamp(math.min(x / 1280, y / 760), 0.55, 1.25) -- Components.computeScale
+	local height = (y - taken) / ui
+	local l = Layout.touch(height, BUTTONS, LEVELS)
+	local bottom = l.top + Layout.length(BUTTONS) * l.scale
+	local pixels = Layout.BUTTON * l.scale * ui
+	local ok = bottom <= height
+		and l.top >= Layout.COINS_BOTTOM
+		and (if l.beside then l.beside >= Layout.BUTTON * l.scale + 10 else l.top >= 76 + LEVELS)
+		and pixels >= (if full then 44 else 36)
+	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above"))
+	if not ok then
+		failed += 1
+	end
+end
+if failed > 0 then
+	error(failed .. " failed")
+end
