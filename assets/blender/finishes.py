@@ -348,7 +348,11 @@ def export_gold_body(variant):
     new["indices"] = accessor(prim["indices"], tight.reshape(-1, 1).astype(kind), 34963)
     accs[-1]["componentType"] = 5123 if kind is np.uint16 else 5125
     skin = g["skins"][0]
-    skin["inverseBindMatrices"] = accessor(skin["inverseBindMatrices"], read(skin["inverseBindMatrices"]))
+    inverse = read(skin["inverseBindMatrices"])
+    if body.split("_")[0] in TURNED:
+        turn_bones(g)
+        inverse = inverse * np.tile(np.array([-1, 1, -1, 1], np.float32), 4)
+    skin["inverseBindMatrices"] = accessor(skin["inverseBindMatrices"], inverse)
     name = body + "_Gold"
     maps = (("", "color"), ("_normal", "normal"), ("_mr", "mr"))
     g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Gold_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
