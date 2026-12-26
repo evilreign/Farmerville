@@ -1,15 +1,12 @@
--- The Upgrade Farm window (the side button or U) and Dusty's Training Gear.
---   UpgradeUI.openFarm(tab?)    tabs: Rebirth, Land & barn, Farm gear
---   UpgradeUI.toggleFarm()
---   UpgradeUI.openTraining(shop)  lassos, boots and buckets (ShopWindow opens it at the stall)
+-- Dusty's stall in the market, where every upgrade is sold: training gear (lassos, boots),
+-- farm gear (bucket, pasture), and land and barn. Rebirth has its own menu (RebirthMenu.luau).
+--   UpgradeUI.open(shop)   ShopWindow opens it at the stall
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
 -- barn tiers are in Progression.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
-local Levels = require(Shared.Config.Levels)
-local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gear = require(Shared.Models.Gear)
 
@@ -21,7 +18,6 @@ local Notifications = require(script.Parent.Notifications)
 local LandBarn = require(script.Parent.LandBarn)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
-local Util = require(script.Parent.Parent.Util)
 
 local UpgradeUI = {}
 
@@ -154,161 +150,24 @@ local function linesView(win: any, parent: Instance, shopId: string)
 end
 
 ---------------------------------------------------------------------------
--- Rebirth
+-- The stall
 ---------------------------------------------------------------------------
-local function times(n: number): string
-	return Util.trimNumber(n, 2) .. "x"
-end
-
--- { title, colour, lines } for what a rebirth does to this player right now.
-local function rebirthLists(s: State.PlayerState): { { title: string, color: Color3, lines: { string } } }
-	local now, after = Levels.rebirthPreview(s.rebirth.count), Levels.rebirthPreview(s.rebirth.count + 1)
-	local start = Util.commas(Progression.REBIRTH_COINS)
-	local land = Progression.LAND_TIERS[s.landTier]
-	local gear = {}
-	for _, line in Upgrades.LINES do
-		table.insert(gear, line.tiers[s.upgrades[line.id]].name)
-	end
-	return {
-		{
-			title = "You lose",
-			color = Colors.coralDeep,
-			lines = {
-				string.format("Coins: %s become %s", Util.commas(s.coins), start),
-				string.format("Speed: level %d becomes 1", s.levels.speed.level),
-				string.format("Strength: level %d becomes 1", s.levels.strength.level),
-				"Running speed, until you train it back up",
-			},
-		},
-		{
-			title = "You keep",
-			color = Colors.skyDeep,
-			lines = {
-				string.format("Your %d x %d land and %s", land.size, land.size, Progression.BARN_TIERS[s.barnTier].name),
-				"Everything built on your farm and in your bag",
-				string.format("Every animal you own (%d)", #s.animals),
-				"Zone tickets",
-				table.concat(gear, ", "),
-			},
-		},
-		{
-			title = "You gain, for good",
-			color = Colors.leafDeep,
-			lines = {
-				string.format("Training XP: %s becomes %s", times(now.trainingMultiplier), times(after.trainingMultiplier)),
-				string.format("Coins earned: %s becomes %s", times(now.coinMultiplier), times(after.coinMultiplier)),
-				string.format("Speed and Strength limit: level %d becomes %d", now.limit, after.limit),
-			},
-		},
-	}
-end
-
-local function rebirthView(win: any, parent: Instance)
-	local cards = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 1, -112), Parent = parent })
-	local texts: { { title: TextLabel, list: TextLabel } } = {}
-	for i = 1, 3 do
-		local body = card(cards, "List" .. i, i, 3)
-		stack(body, 10)
-		texts[i] = {
-			title = C.label({ Name = "Title", FontFace = Fonts.western, TextSize = 22, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, Parent = body }),
-			list = C.label({ Name = "List", FontFace = Fonts.bodyBold, TextSize = 18, TextColor3 = Colors.woodText, LineHeight = 1.15, Size = UDim2.new(1, 0, 1, -38), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 2, Parent = body }),
-		}
-	end
-	local status = C.label({ Name = "Status", FontFace = Fonts.bodyBold, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 1, -106), Size = UDim2.new(1, 0, 0, 44), Parent = parent })
-
-	local confirming, sending = false, false
-	local refresh: () -> ()
-	local row = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 54), Parent = parent })
-	Theme.list(row, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local cancelButton = C.button({
-		Name = "Cancel",
-		text = "Not yet",
-		style = "wood",
-		textSize = 20,
-		Size = UDim2.fromOffset(190, 50),
-		LayoutOrder = 1,
-		Parent = row,
-		onClick = function()
-			confirming = false
-			refresh()
-		end,
-	})
-	local _, go = C.button({
-		Name = "Rebirth",
-		style = "gold",
-		textSize = 20,
-		Size = UDim2.fromOffset(260, 50),
-		LayoutOrder = 2,
-		Parent = row,
-		onClick = function()
-			if sending or not State.current.rebirth.ready then
-				return
-			end
-			if not confirming then
-				confirming = true
-				refresh()
-				return
-			end
-			sending = true
-			refresh()
-			local result = Net.call("Rebirth", { confirmed = true })
-			sending, confirming = false, false
-			if win.closed then
-				return
-			end
-			if result.ok then
-				win.close() -- LevelUp.luau plays the celebration
-			else
-				refresh()
-			end
-		end,
-	})
-
-	function refresh()
-		local s = State.current
-		for i, list in rebirthLists(s) do
-			texts[i].title.Text = list.title
-			texts[i].title.TextColor3 = list.color
-			texts[i].list.Text = "• " .. table.concat(list.lines, "\n• ")
-		end
-		if not s.rebirth.ready then
-			confirming = false
-		end
-		status.TextColor3 = if confirming then Colors.woodBad else Colors.woodText
-		status.Text = if confirming
-			then "This can't be undone. Are you sure?"
-			elseif not s.rebirth.ready then s.rebirth.reason or "You can't rebirth yet."
-			elseif s.coins > Progression.REBIRTH_COINS then "You're ready! Spend your coins first: whatever you buy, you keep."
-			else "You're ready to start again, stronger."
-		cancelButton.Visible = confirming and not sending
-		go.setText(if sending then "Starting over..." elseif confirming then "Yes, rebirth" else "Rebirth")
-		go.setStyle(if confirming then "danger" else "gold")
-		go.setEnabled(s.rebirth.ready and not sending)
-	end
-	refresh()
-	win.maid:give(State.Changed:Connect(refresh))
-end
-
----------------------------------------------------------------------------
--- Windows
----------------------------------------------------------------------------
-local FARM_TITLE = "Upgrade Farm"
-
 local PAGES = {
-	{ name = "Rebirth", build = rebirthView },
-	{ name = "Land & barn", build = LandBarn.mount },
+	{ name = "Training gear", build = function(win: any, page: Frame)
+		linesView(win, page, "training")
+	end },
 	{ name = "Farm gear", build = function(win: any, page: Frame)
 		linesView(win, page, "farm")
 	end },
+	{ name = "Land & barn", build = LandBarn.mount },
 }
 
-function UpgradeUI.openFarm(tab: string?)
-	local plotId = State.current.plotId
+function UpgradeUI.open(shop: any)
 	Window.open({
-		title = FARM_TITLE,
-		subtitle = if plotId then string.format("Plot %d · rebirth, a bigger farm and better gear.", plotId) else "Rebirth, a bigger farm and better gear.",
-		accent = Colors.leaf,
-		stall = {},
+		title = shop.title,
+		subtitle = shop.tagline,
+		accent = shop.accent,
+		stall = { awning = shop.awning, figure = shop.figure },
 		width = 1040,
 		height = 720,
 		build = function(win)
@@ -323,30 +182,7 @@ function UpgradeUI.openFarm(tab: string?)
 				for name, frame in frames do
 					frame.Visible = name == selected
 				end
-			end, { width = 170, wood = true }).select(tab or names[1])
-		end,
-	})
-end
-
-function UpgradeUI.toggleFarm()
-	local win = Window.current
-	if win and win.title and win.title.Text == FARM_TITLE then
-		Window.close()
-	else
-		UpgradeUI.openFarm()
-	end
-end
-
-function UpgradeUI.openTraining(shop: any)
-	Window.open({
-		title = shop.title,
-		subtitle = shop.tagline,
-		accent = shop.accent,
-		stall = { awning = shop.awning, figure = shop.figure },
-		width = 1160,
-		height = 690,
-		build = function(win)
-			linesView(win, win.content, "training")
+			end, { width = 170, wood = true }).select(names[1])
 		end,
 	})
 end

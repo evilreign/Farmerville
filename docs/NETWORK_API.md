@@ -66,7 +66,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminClearIndex` | `{}` admins only, empties your animal index | – |
 | `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
-| `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets coins and levels | `rebirths` |
+| `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |

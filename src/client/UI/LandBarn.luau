@@ -1,5 +1,5 @@
 -- Your land and barn: what you have, the next tier and the buttons to buy it.
--- A page of the Upgrade Farm window (UpgradeUI.luau).
+-- A page of Dusty's stall (UpgradeUI.luau).
 --   LandBarn.mount(win, parent)   fills `parent`
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

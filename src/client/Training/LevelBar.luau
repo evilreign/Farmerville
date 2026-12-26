@@ -85,10 +85,15 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		filling = Theme.tween(fill, seconds, { Size = UDim2.fromScale(share, 1) }, Enum.EasingStyle.Quad)
 	end
 
+	local function canRebirth(): boolean
+		return (State.current :: any).rebirth.ready
+	end
+
 	local function label()
 		title.Text = string.format("%s %d", look.name, level)
 		if level == goal.level then
-			count.Text = if goal.level >= goal.limit then "Max level" else Util.commas(goal.xp) .. "/" .. Util.commas(goal.needed) .. " XP"
+			-- At the limit the bar says so for as long as you train: no XP counts any more.
+			count.Text = if goal.level >= goal.limit then (if canRebirth() then "Maxed out! Rebirth to go higher" else "Maxed out!") else Util.commas(goal.xp) .. "/" .. Util.commas(goal.needed) .. " XP"
 		end
 	end
 

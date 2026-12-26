@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Training.Config)
 local Games = require(Shared.Training.Games)
+local Levels = require(Shared.Config.Levels)
 
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -93,6 +94,11 @@ local function body(): (Model?, Humanoid?, BasePart?)
 	return nil, nil, nil
 end
 
+local function maxedAdvice(kind: Config.Kind): string?
+	local levels = (State.current :: any).levels
+	return Levels.maxedAdvice(levels, levels[kind].limit, kind)
+end
+
 local openSignUp: (part: BasePart) -> ()
 local quiet = false -- an admin is leafing through the tiers: no show for each
 
@@ -126,6 +132,9 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	end)
 	-- Auto: that one is done and the next is already running.
 	link.Finished:Connect(function(reply)
+		if reply.total <= 0 then
+			return -- maxed out: the level bar says so, and a message every round would be too much
+		end
 		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
 	end)
 	link.Broken:Connect(function(message)
@@ -205,7 +214,9 @@ play = function(part, kind, station)
 			break
 		end
 		-- Auto: straight into the next one.
-		Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
+		if reply.total > 0 then
+			Notifications.show(string.format("%s: %s", Config.LINES[kind].title, TrainingUI.gainText(reply.total)), "success")
+		end
 		local until_ = os.clock() + AUTO_GAP
 		while os.clock() < until_ and auto[kind] and body() do
 			task.wait()
@@ -227,6 +238,7 @@ play = function(part, kind, station)
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
 		-- The bar stays with the card: the last XP comes in just before it opens.
+		reply.maxed = maxedAdvice(kind)
 		local close = TrainingUI.result(kind, title, line, reply, function()
 			play(part, kind, station) -- straight into the next round
 		end, function()
@@ -250,11 +262,10 @@ openSignUp = function(part: BasePart)
 	Window.close()
 	local line = Config.LINES[kind]
 	local state = State.current :: any
-	local info = state.levels[kind]
 	setCard(TrainingUI.signUp(kind, {
 		tier = state.upgrades[line.id],
 		coins = state.coins,
-		atLimit = info.level >= info.limit,
+		maxed = maxedAdvice(kind),
 		auto = auto[kind],
 		onStart = function()
 			play(part, kind, station)

@@ -45,7 +45,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
-| **U** | Upgrade Farm: rebirth, land, barn and farm gear |
+| **U** | Rebirth menu |
 | **J** | Animal index: every animal in the game, by size, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
@@ -78,7 +78,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Pen gates** (`src/shared/PenGates.luau`): every closed pen gets a gate of the same type as its fence, free. The server picks a long section in the middle of a straight side, facing the front of the farm and clear of other things. Animals never walk through a gate, open or not.
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, 4 in stock at a time, changing every 30 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
-- **Upgrades** (`docs/UPGRADES.md`): the Upgrade Farm button sells farm size, barn tiers, buckets and pasture, and does the rebirth. Dusty's stall in the market sells lassos and boots that make training faster, and the buckets too.
+- **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells every upgrade: lassos and boots that make training faster, buckets, pasture, farm size and barn tiers. The Rebirth button opens the rebirth menu.
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
