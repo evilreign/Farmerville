@@ -40,8 +40,9 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
-| **I** | Inventory: pick an item to place it (this starts build mode) |
+| **I** | Inventory: click an item to place it (this starts build mode) |
 | **B** | Build mode on/off |
+| Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Upgrade Farm: rebirth, land, barn and farm gear |
@@ -58,7 +59,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
-| Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date |
+| Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds). Also works in build mode, unless **E** is turning an item |
 | In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
 

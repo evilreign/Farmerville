@@ -22,6 +22,7 @@ local Fountain = require(script.Parent.Fountain)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
+local NeedBubbles = require(script.Parent.NeedBubbles)
 local Notifications = require(script.Parent.UI.Notifications)
 local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
@@ -36,6 +37,8 @@ local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
+local AutoTickets = require(script.Parent.UI.AutoTickets)
+local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local WorldUI = require(script.Parent.UI.WorldUI)
 local TradingUI = require(script.Parent.UI.TradingUI)
@@ -61,11 +64,13 @@ local function teleportHome()
 		Notifications.show(if State.received then "You don't have a plot yet - every farm is taken right now." else "Still loading your farm...", "info")
 		return
 	end
-	Window.close()
-	local result = Net.call("TeleportHome", {})
-	if result.ok then
-		Notifications.show("Welcome home!", "success")
-	end
+	LeaveWarning.check(function()
+		Window.close()
+		local result = Net.call("TeleportHome", {})
+		if result.ok then
+			Notifications.show("Welcome home!", "success")
+		end
+	end)
 end
 
 -- Market button / K: straight into the farmers market square.
@@ -77,11 +82,13 @@ local function travelToMarket()
 	if BuildMode.active then
 		BuildMode.exit()
 	end
-	Window.close()
-	local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
-	if result.ok then
-		Notifications.show("Welcome to the farmers market!", "success")
-	end
+	LeaveWarning.check(function()
+		Window.close()
+		local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
+		if result.ok then
+			Notifications.show("Welcome to the farmers market!", "success")
+		end
+	end)
 end
 App.travelToMarket = travelToMarket
 
@@ -102,8 +109,9 @@ local function mayInspect(): boolean
 end
 
 -- Outside build mode a click on or near one of your animals shows how it is
--- doing, a click on or near a wild one shows its Speed and Strength, and a click
--- on any fence section or barn shows how much space it gives.
+-- doing, a click on or near a wild one shows its Speed and Strength, a click on
+-- something you placed opens build mode with it selected, and a click on any
+-- fence section or barn shows how much space it gives.
 local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 	if not mayInspect() then
 		return
@@ -128,7 +136,7 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 		return
 	end
 	local model, plot = Placement.placedModelFrom(result.Instance)
-	if not model then
+	if not model or BuildMode.edit(model, plot, point) then
 		return
 	end
 	if Placement.isFence(model) then
@@ -338,6 +346,7 @@ function App.start(player: Player?)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
 	WorldUI.start(localPlayer)
+	AutoTickets.start(localPlayer)
 	TradingUI.start(localPlayer)
 	SuggestionUI.start(localPlayer)
 	Animator.start()
@@ -346,6 +355,7 @@ function App.start(player: Player?)
 	BarnGates.start()
 	Fountain.start()
 	Harvest.start()
+	NeedBubbles.start()
 	Chase.start()
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()

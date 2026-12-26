@@ -207,6 +207,51 @@ local function run(animal: Model, info: { [string]: any })
 		GuiService.TouchControlsEnabled = false
 	end)
 
+	-- Paces apart: a player who set the chase off right on top of the animal
+	-- walks off to the standoff distance, then turns to face it, so the
+	-- standoff never starts nose to nose. The animal stays where it is.
+	do
+		local ap = animal:GetPivot().Position
+		local function apart(): Vector3
+			return Vector3.new(root.Position.X - ap.X, 0, root.Position.Z - ap.Z)
+		end
+		local want = Config.STANDOFF_GAP + halfLen
+		local away = apart()
+		if away.Magnitude < want - 1 then
+			local dir = if away.Magnitude > 0.1 then away.Unit else flat(-root.CFrame.LookVector)
+			local target = Vector3.new(ap.X, root.Position.Y, ap.Z) + dir * want
+			humanoid.AutoRotate = true
+			humanoid:MoveTo(target)
+			local t0 = os.clock()
+			while os.clock() - t0 < Config.STANDOFF_WALK_MAX do
+				task.wait()
+				if not character.Parent or not root.Parent or humanoid.Health <= 0 or not animal.Parent then
+					break
+				end
+				if apart().Magnitude >= want - 0.5 then
+					break
+				end
+			end
+			humanoid:MoveTo(root.Position)
+			humanoid.AutoRotate = false
+		end
+		-- Turn round to face it (a quarter of a second).
+		local toA = -apart()
+		if toA.Magnitude > 0.1 and root.Parent then
+			local from = root.CFrame
+			local goal = CFrame.lookAt(from.Position, from.Position + toA.Unit)
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.25 and root.Parent do
+				local k = (os.clock() - t0) / 0.25
+				root.CFrame = from:Lerp(CFrame.new(root.Position) * (goal - goal.Position), k * k * (3 - 2 * k))
+				task.wait()
+			end
+			if root.Parent then
+				root.CFrame = CFrame.new(root.Position) * (goal - goal.Position)
+			end
+		end
+	end
+
 	local tracks = AnimationLibrary.load(humanoid)
 	local baseSpeed: { [AnimationTrack]: number } = {}
 	local markerConns: { RBXScriptConnection } = {}
@@ -835,7 +880,7 @@ local function run(animal: Model, info: { [string]: any })
 			-- How close the sprint gets shows how you match up: a much faster
 			-- player ends up at its heels, a barely faster one hangs back
 			-- (everyone watching sees the same gap).
-			local edge = clamp01((chase.speedRatio - Config.GAP_RATIO[1]) / (Config.GAP_RATIO[2] - Config.GAP_RATIO[1]))
+			local edge = clamp01((chase.speedEdge - Config.GAP_RATIO[1]) / (Config.GAP_RATIO[2] - Config.GAP_RATIO[1]))
 			local endGap = Config.GAP_END[1] + (Config.GAP_END[2] - Config.GAP_END[1]) * edge
 			scene.gap = 0.75 + (endGap - 0.75) * smooth(phaseTime / Config.CHASE_RUN)
 			if phaseTime >= Config.CHASE_RUN then
@@ -864,12 +909,14 @@ local function run(animal: Model, info: { [string]: any })
 			scene.gap = clamp01(tugX)
 			local lunging = lungeDir ~= 0
 			local tension = clamp01(0.3 + 0.45 * tugX + (if lunging then 0.35 else 0) + 0.3 * slipKick)
-			ui:tugUpdate(clamp01(tugX), tension, math.max(0, chase.timeLimit - tugT))
+			-- Every braced lunge buys a little more time (Config.BRACE_BONUS).
+			local limit = Difficulty.timeLimitFor(chase, braced)
+			ui:tugUpdate(clamp01(tugX), tension, math.max(0, limit - tugT))
 			if tugX <= 0 then
 				toOutcome(true)
 			elseif tugX >= 1 then
 				toOutcome(false, "loose")
-			elseif tugT >= chase.timeLimit then
+			elseif tugT >= limit then
 				toOutcome(false, "tired")
 			end
 		end
