@@ -1935,7 +1935,7 @@ end
 local function place(player: any, payload: any): any
 	local plot = plotOf(player)
 	if not plot or not farms[player] then
-		return Net.fail("You don't have a plot right now.")
+		return Net.fail("You don't have a farm right now.")
 	end
 	local uid = Net.check.string(payload.uid)
 	local cf = Net.check.cframe(payload.cframe)
