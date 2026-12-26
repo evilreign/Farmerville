@@ -14,4 +14,8 @@ return {
 	BullMooShort = 89650950331380, -- assets/audio/bull_moo_short.ogg: a short one, played softly on every buck
 	BullSnort = 84546283627881, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
 	BullMotor = 127281603223929, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
+	MusicFarm = 0, -- assets/audio/music_farm.ogg: looped background music of the farm world
+	MusicMeadow = 0, -- assets/audio/music_meadow.ogg: looped, World 1's hub and meadow zones
+	MusicJungle = 0, -- assets/audio/music_jungle.ogg: looped, World 1's jungle zones
+	MusicSavannah = 0, -- assets/audio/music_savannah.ogg: looped, World 1's savannah zones
 } :: { [string]: number }

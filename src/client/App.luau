@@ -49,6 +49,7 @@ local Scout = require(script.Parent.Chase.Scout)
 local World1 = require(script.Parent.World1)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
+local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local App = {}
@@ -355,6 +356,7 @@ function App.start(player: Player?)
 	World1.start(localPlayer)
 	LevelUp.start()
 	Training.start()
+	Music.start(localPlayer)
 	RebirthGuide.start(localPlayer)
 end
 
