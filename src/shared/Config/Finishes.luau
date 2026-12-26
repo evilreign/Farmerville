@@ -37,6 +37,10 @@ for _, finish in Finishes.LIST do
 	byId[finish.id] = finish
 end
 
+-- A gold or diamond wild animal stays this many times as long before it goes home, so
+-- that players who hear of it have time to get there.
+Finishes.STAY_LONGER = 2
+
 function Finishes.get(id: string?): Finish?
 	return if id then byId[id] else nil
 end

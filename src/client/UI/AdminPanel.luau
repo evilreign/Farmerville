@@ -11,7 +11,10 @@ local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
+local RunService = game:GetService("RunService")
+
 local AnimalInfo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AnimalInfo"))
+local Finishes = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Finishes"))
 local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Upgrades"))
 
 local AdminPanel = {}
@@ -208,8 +211,33 @@ function AdminPanel.init()
 	action(page1, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
-	-- One random animal of a chosen size.
-	C.label({ Name = "SizesTitle", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, LayoutOrder = 4, Parent = page1 })
+	-- One random animal of a chosen size, ordinary unless the button beside the title
+	-- says gold or diamond. The button isn't there where the server would refuse it.
+	local finishes = { "Ordinary" }
+	local finish = 1
+	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, Parent = page1 })
+	C.label({ Name = "Text", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, -100, 1, 0), Parent = title })
+	if Finishes.ENABLED or RunService:IsStudio() then
+		for i = #Finishes.LIST, 1, -1 do -- rarest first there
+			table.insert(finishes, Finishes.LIST[i].id)
+		end
+		local api: any
+		_, api = C.button({
+			Name = "Finish",
+			text = finishes[1],
+			style = "neutral",
+			textSize = 16,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(92, 32),
+			Parent = title,
+			onClick = function()
+				finish = finish % #finishes + 1
+				api.setText(finishes[finish])
+				api.setStyle(if finish > 1 then "gold" else "neutral")
+			end,
+		})
+	end
 	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = page1 })
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(0.5, -4, 0, 38)
@@ -227,7 +255,7 @@ function AdminPanel.init()
 			Parent = sizes,
 			onClick = function()
 				api.setBusy(true)
-				local result = Net.call("AdminSpawnSized", { class = class })
+				local result = Net.call("AdminSpawnSized", { class = class, finish = if finish > 1 then finishes[finish] else nil })
 				api.setBusy(false)
 				if result.ok then
 					Notifications.show(string.format("%s (%s), %d studs away", result.label, AnimalInfo.sizeText(result.size), result.distance), "success")

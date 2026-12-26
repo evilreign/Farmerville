@@ -180,7 +180,7 @@ local function run(animal: Model, info: { [string]: any })
 	local speed = info.speed :: number
 	local chase = info.chase :: Difficulty.Chase
 	local variantName = info.variant :: string
-	local profile = AnimalStats.get(variantName)
+	local profile = AnimalStats.get(variantName, Animals.finishOf(animal))
 	local sampler = Path.sampler(points)
 	local rng = Random.new()
 	local _, animalSize = animal:GetBoundingBox()
@@ -1287,7 +1287,8 @@ local function askAbout(animal: Model?, reach: number?)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ChasePrompt"
 	prompt.ObjectText = string.format("You have a ticket up to Zone %d", player:GetAttribute("TripZone") :: number)
-	prompt.ActionText = "Chase " .. AnimalInfo.speciesName(Animals.speciesOf(variant))
+	local finish = Animals.finishOf(animal)
+	prompt.ActionText = "Chase " .. (if finish then AnimalInfo.label(variant, nil, finish) else AnimalInfo.speciesName(Animals.speciesOf(variant)))
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = reach or Config.TRIGGER_DISTANCE
@@ -1397,8 +1398,8 @@ end
 
 -- Studio Command Bar (client side while playing):
 --   require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devSpawn()
-function Controller.devSpawn(variant: string?, size: number?)
-	local r = devRequest("ChaseDevSpawn", { variant = variant, size = size })
+function Controller.devSpawn(variant: string?, size: number?, finish: string?)
+	local r = devRequest("ChaseDevSpawn", { variant = variant, size = size, finish = finish })
 	if r.ok then
 		print("[Farmerville] Chase: a wild animal is waiting in front of you. Walk up to it!")
 	else

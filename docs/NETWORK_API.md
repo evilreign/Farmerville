@@ -62,7 +62,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
-| `AdminSpawnSized` | `{ class }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic` | `label, size, distance` |
+| `AdminSpawnSized` | `{ class, finish? }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic`, and `Gold` or `Diamond` (only in Studio while `Finishes.ENABLED` is off) | `label, size, distance` |
 | `AdminClearIndex` | `{}` admins only, empties your animal index | – |
 | `AdminFillIndex` | `{}` admins only, marks every animal as caught at every size | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
@@ -183,7 +183,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `ChaseBegin` | `{ animal: Model }` a model tagged `FV_WildAnimal` within reach | `token, points: { Vector3 }, speed, chase (Difficulty.Chase), variant, playerSpeed, playerStrength` |
 | `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?, led: boolean` (`animal` when a new one went into the bag at once; `led` when it is on the lasso, to be claimed at the barrier) |
 | `ChaseCancel` | `{ token }` | – |
-| `ChaseDevSpawn` | `{ variant?, size? }` Studio only: a wild animal in front of you | – |
+| `ChaseDevSpawn` | `{ variant?, size?, finish? }` Studio only: a wild animal in front of you | – |
 | `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter. Its default name always works | `name` |
 | `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |
 
@@ -194,12 +194,12 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
-| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, and `class` (the animal's size) if it could have been a sized one |
+| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
-`OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Water`, `Food`, `Grow` (seconds of
+`OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Finish` (`Gold`, `Diamond` or nil), `Water`, `Food`, `Grow` (seconds of
 growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose` and `Leashed`. A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.

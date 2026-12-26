@@ -163,7 +163,7 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 	leads[player] = lead
 	-- Keeps clearCrowd and spawn caps off it (it is still marked Caught).
 	animal:SetAttribute("LedBy", player.UserId)
-	player:SetAttribute("LeadingAnimal", AnimalStats.get(variant).cinematic.displayName)
+	player:SetAttribute("LeadingAnimal", AnimalStats.get(variant, Animals.finishOf(animal)).cinematic.displayName)
 	task.delay(delay, function()
 		if leads[player] ~= lead or not animal.Parent then
 			return
@@ -186,9 +186,10 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 		return nil
 	end
 	local s = size or 1
-	local record = AnimalService.capture(player, variant, s)
+	local finish = if animal then Animals.finishOf(animal) else nil
+	local record = AnimalService.capture(player, variant, s, finish)
 	if record then
-		local name = AnimalStats.get(variant).cinematic.displayName
+		local name = AnimalStats.get(variant, finish).cinematic.displayName
 		Net.notify(player, "You wrangled the " .. AnimalInfo.withClass(name, s) .. "! It's in your inventory.", "success")
 		Net.fireClaimed(player, record, lead ~= nil)
 	end

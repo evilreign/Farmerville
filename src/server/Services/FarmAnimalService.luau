@@ -10,12 +10,12 @@
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
---   CollectGood { uid } -> { key }   what the animal gives, once it has grown it
+--   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
---   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size,
+--   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
 --   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed
 -- which is all the client's panel reads.
 --
@@ -1717,7 +1717,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 	local placed = rec.placed
 	local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
 	local at = upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z), placed.up)
-	local model = Animals.spawn(rec.variant, at, folder, rec.size)
+	local model = Animals.spawn(rec.variant, at, folder, rec.size, rec.finish)
 	if not model then
 		return nil
 	end
@@ -1791,9 +1791,9 @@ end
 -- The size of a bag animal's body, measured once.
 local bodies: { [string]: AnimalNav.Body } = {}
 local function bodyOf(rec: any): AnimalNav.Body?
-	local key = rec.variant .. ":" .. rec.size
+	local key = string.format("%s:%s:%s", rec.variant, tostring(rec.size), rec.finish or "")
 	if not bodies[key] then
-		local model = Animals.build(rec.variant, rec.size)
+		local model = Animals.build(rec.variant, rec.size, rec.finish)
 		if not model then
 			return nil
 		end
@@ -2095,14 +2095,14 @@ local function collect(player: any, payload: any): any
 		return Net.fail(rec.name .. " isn't ready yet.")
 	end
 	local class = AnimalInfo.sizeClass(rec.size)
-	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber())
+	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber(), rec.finish)
 	if not key or not GoodsService.add(player, key, 1) then
 		return Net.fail(rec.name .. " has nothing to give.")
 	end
 	rec.grow = 0
 	a.model:SetAttribute("Grow", 0)
 	-- With a class, the client shows its prize wheel, which stops on `key`.
-	return { ok = true, key = key, class = if class then class.id else nil }
+	return { ok = true, key = key, class = if class then class.id else nil, finish = rec.finish }
 end
 
 -- For the admin panel: every animal on this farm can be collected from now.

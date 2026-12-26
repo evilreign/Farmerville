@@ -213,7 +213,13 @@ Animals over 1.75x are **Big** (about 1 in 10), over 3.5x **Huge** (1 in 63) and
 the inventory (`AnimalInfo.sizeClass(size)`, `AnimalInfo.label(variant, size)`).
 It follows from the saved size, so it can't get lost.
 
-The same file holds what each species needs at 1x. All of it is multiplied by
+A wild animal can also be **Gold** (1 in 50) or **Diamond** (1 in 200), whatever its species and
+size (`src/shared/Config/Finishes.luau`; `ENABLED` there switches it on). The server rolls it
+as the animal appears. It is the model's `Finish` attribute (`Animals.finishOf(model)`) and is
+saved as `finish` in the animal's record. It is exactly as easy to catch as an ordinary one, and
+everything it gives is gold or diamond too. In Studio the admin panel can spawn one while it is off.
+
+`AnimalInfo.luau` also holds what each species needs at 1x. All of it is multiplied by
 the animal's size, except the harvest time:
 
 | | Space needed | Max water | Max food | Water per hour | Food per hour | Harvest time |
