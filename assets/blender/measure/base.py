@@ -6,8 +6,10 @@
 The neck chain (Neck .. Head joints) is a polyline; a plane across it at `s` (0 = the Neck
 joint in the shoulders, 1 = the Head joint) cuts the loop round the neck. F gives each
 species' s, chosen by looking at side views: just above where the body meets the neck.
-restCentre is the middle of the loop's extents from the bone's joint, noose its half-height
-(+6%) and wide its width over its height. Animals with short or no necks keep the throat noose.
+restCentre is the middle of the loop's extents from the bone's joint; the oval is scaled to enclose
+the loop and the vertices near it (+6%): noose its longer half-axis, wide shorter over longer, across
+when the longer runs side to side. head/headRadius: a ball round the head the rope keeps out of.
+land: how many nooses up the neck the open loop can land without cutting the face. Animals with short or no necks keep the throat noose.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -99,16 +101,43 @@ def measure(b, force=None):
 
 F={"Horse":("Horse_Bay",0.28),"Donkey":("Donkey_Grey",0.25),"Zebra":("Zebra_Brown",0.28),"Llama":("Llama_Black",0.32),"Giraffe":("Giraffe_Dark",0.25),"Gazelle":("Gazelle_Dama",0.4),"Emu":("Emu_Brown",0.2),"Ostrich":("Ostrich_Black",0.2),"Flamingo":("Flamingo_Pink",0.25),"Chicken":("Chicken_White",0.5),"Turkey":("Turkey_White",0.55),"Duck":("Duck_White",0.38)}
 f=lambda a:", ".join(f"{x:.3f}" for x in a)
+LAND_ABOVE, OPEN = 1.5, 1.6
 for sp,(b,s) in F.items():
-    e=measure(b,s)
+    e=measure(b,s); m=e['m']; P=m['P']
     r=min((x for x in e['out'] if x),key=lambda x:abs(x['s']-s))
     ax=r['ax']; lat=np.array([1.,0,0]); lat-=ax*(lat@ax); lat/=np.linalg.norm(lat); up=np.cross(ax,lat)
     if up[1]<0: up=-up
-    P=r['lp'].reshape(-1,3)-r['C']
-    pu,pl=P@up,P@lat
+    L=r['lp'].reshape(-1,3)
+    # points: section loop + vertices in a slab of the plane (rope thickness band)
+    d=(P-r['C'])@ax
+    R0=r['req']
+    # vertices of the neck near the plane: within 0.25 R0 and within 2 R0 radially of the loop centre
+    rad=np.linalg.norm((P-r['C'])-np.outer(d,ax),axis=1)
+    near=P[(np.abs(d)<0.25*R0)&(rad<1.8*R0)]
+    pts=np.vstack([L,near])
+    pu,pl=(pts-r['C'])@up,(pts-r['C'])@lat
     cu,cl=(pu.max()+pu.min())/2,(pl.max()+pl.min())/2
-    a=(pu.max()-pu.min())/2*1.06; bb=(pl.max()-pl.min())/2*1.06
+    a0=(pu.max()-pu.min())/2; b0=(pl.max()-pl.min())/2
     C=r['C']+up*cu+lat*cl
-    major=max(a,bb); wide=min(a,bb)/major
+    u,v=pu-cu,pl-cl
+    k=np.sqrt((u/a0)**2+(v/b0)**2).max()  # enclose every point
+    a,bb=a0*k*1.06,b0*k*1.06
+    if a>=bb: noose,wide,across=a,bb/a,False
+    else: noose,wide,across=bb,a/bb,True
+    # head sphere: Head/Jaw/ear weighted verts
+    hj=np.array([n in ('Head','Jaw') for n in m['jn']])
+    hw=(m['W']*hj[m['J']]).sum(1)
+    H=P[hw>0.6]; hn=e['J'][-1]
+    hc=H.mean(0); hr=np.percentile(np.linalg.norm(H-hc,axis=1),75)
+    # landing check (rest pose): open loop centre = C + ax*noose*LAND_ABOVE, radius noose*OPEN; head verts in its disc band?
+    hd=(hw>0.3)
+    HH=P[hd]
+    land=0.0
+    for above in np.arange(1.5,-0.01,-0.1):
+        lc=C+ax*noose*above; dd=(HH-lc)@ax; rr=np.linalg.norm((HH-lc)-np.outer(dd,ax),axis=1)
+        if int(((np.abs(dd)<0.15*noose)&(rr<noose*OPEN*1.15)).sum())==0:
+            land=above; break
+    hit=land
     rc=C-e['bonePos']
-    print(f'{sp}|base = {{ bone = "{e["bone"]}", restCentre = Vector3.new({f(rc)}), restAxis = Vector3.new({f(ax)}), noose = {major:.3f}, wide = {wide:.2f} }}')
+    print(f'{sp}|base = {{ bone = "{e["bone"]}", restCentre = Vector3.new({f(rc)}), restAxis = Vector3.new({f(ax)}), noose = {noose:.3f}, wide = {wide:.2f}{", across = true" if across else ""}, head = Vector3.new({f(hc-hn)}), headRadius = {hr:.3f}, land = {land:.1f} }}')
+    print(f'   {sp}: k={k:.2f} a0={a0:.3f} b0={b0:.3f} land={hit:.1f} distHeadToLand={np.linalg.norm(hc-lc):.2f} hr={hr:.2f}',file=sys.stderr)
