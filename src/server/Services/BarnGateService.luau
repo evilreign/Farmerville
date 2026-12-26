@@ -6,7 +6,7 @@
 -- attribute BarnGate.HELD and stays open, for the animals.
 --
 -- The server only keeps the attribute Open on the gate and lets players
--- through; src/client/BarnGates.luau swings the leaves.
+-- through; src/client/BarnGates.luau swings the leaves. Here they always hang shut.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +18,7 @@ local BarnGateService = {}
 
 local REACH = 9
 
-type Gate = { leaves: { BasePart }, prompt: ProximityPrompt, turn: number, at: CFrame }
+type Gate = { leaves: { BasePart }, prompt: ProximityPrompt, turn: number }
 local gates: { [Model]: Gate } = {}
 
 local function setOpen(model: Model, open: boolean)
@@ -51,24 +51,14 @@ local function setOpen(model: Model, open: boolean)
 	end)
 end
 
--- After a change on its farm. A gate that was moved closes first, held or not: the
--- clients hang its leaves anew where it is now.
+-- After a change on its farm: open for as long as a pen is joined to the barn there,
+-- shut otherwise.
 local function settle(model: Model)
 	local gate = gates[model]
-	if not gate then
-		return
-	end
-	local held = model:GetAttribute(BarnGate.HELD) == true
-	gate.prompt.Enabled = not held
-	local moved = (model:GetPivot().Position - gate.at.Position).Magnitude > 0.01
-	gate.at = model:GetPivot()
-	if not held or (moved and model:GetAttribute("Open")) then
-		setOpen(model, false)
-	end
-	if held and not moved then
-		setOpen(model, true)
-	elseif held then
-		task.delay(BarnGate.SWING_SECONDS + 0.1, settle, model)
+	if gate then
+		local held = model:GetAttribute(BarnGate.HELD) == true
+		gate.prompt.Enabled = not held
+		setOpen(model, held)
 	end
 end
 
@@ -78,11 +68,20 @@ local function add(inst: Instance)
 	end
 	local model = inst :: Model
 	local leaves: { BasePart } = {}
+	local base = BarnGate.base(model)
 	for _, leaf in model:GetChildren() do
-		if leaf.Name == BarnGate.LEAF_NAME then
+		if leaf.Name == BarnGate.LEAF_NAME and leaf:IsA("Model") then
+			if base then
+				leaf:SetAttribute(BarnGate.HINGE, base.CFrame:ToObjectSpace(leaf:GetPivot()))
+			end
 			for _, d in leaf:GetDescendants() do
-				if d:IsA("BasePart") and d.CanCollide then
-					table.insert(leaves, d)
+				if d:IsA("BasePart") then
+					if base then
+						d:SetAttribute(BarnGate.SHUT, base.CFrame:ToObjectSpace(d.CFrame))
+					end
+					if d.CanCollide then
+						table.insert(leaves, d)
+					end
 				end
 			end
 		end
@@ -105,7 +104,7 @@ local function add(inst: Instance)
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = REACH
 	prompt.Parent = spot
-	gates[model] = { leaves = leaves, prompt = prompt, turn = 0, at = model:GetPivot() }
+	gates[model] = { leaves = leaves, prompt = prompt, turn = 0 }
 	model:SetAttribute("Open", false)
 	prompt.Triggered:Connect(function()
 		setOpen(model, not model:GetAttribute("Open"))
@@ -121,7 +120,6 @@ function BarnGateService.start()
 	for _, inst in CollectionService:GetTagged(BarnGate.TAG) do
 		add(inst)
 	end
-	-- A moved barn or fence starts with its gates closed, except where a pen is joined.
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		local id = PlotService.getPlotId(player)
 		local state = id and PlotService.getPlotState(id)

@@ -31,7 +31,8 @@
 --     it: it walks out through the weak section and heads off the land. Placed there anyway
 --     it goes after ESCAPE_AFTER. After joining, or a change to the fences, its owner is
 --     told and has ESCAPE_WARNED. The barn holds every animal; one that a pen joined to it
---     can't hold doesn't go out there.
+--     can't hold doesn't go out there, and only uses the troughs it can get to. Is it out
+--     there already, it goes into the barn if it can, unless it was put there anyway.
 --   * One that is both hungry and thirsty picks one, the one it needs most, and
 --     sticks to it until it is full or gives up. Only then it looks at the other.
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
@@ -97,6 +98,7 @@ FarmAnimalService.VISIT_CHANCE = 0.12 -- of its walks go through a gate between 
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
+FarmAnimalService.INSIDE_TRIES = 4 -- to get into the barn from a pen that is too weak
 FarmAnimalService.SEARCH_SECONDS = 0.003 -- of every frame, at most, for all animals looking for a way
 
 type Animal = {
@@ -116,6 +118,9 @@ type Animal = {
 	weak: boolean?, -- its fence doesn't hold it
 	outAt: number?, -- when it walks out of there
 	noOut: number, -- times in a row it found no way out
+	putAnyway: boolean, -- behind that fence, after the warning
+	noIn: number, -- times it found no way into the barn from there
+	inAt: number, -- when it tries that again
 	fled: boolean, -- it walked out, and is on its way off the land
 	alive: boolean, -- its brain is running
 	interrupted: boolean, -- the plot changed: stop and think again
@@ -256,13 +261,14 @@ local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall 
 end
 
 -- The gates between the barn and the pens joined to it that this animal goes through: it
--- has to fit, and the pen's fence has to hold it.
-local function doorsFor(a: Walker): { FarmPens.OpenDoor }
+-- has to fit, and the pen's fence has to hold it. With `weak`, the ones it fits through
+-- whose pens can't hold it: only ever a way in.
+local function doorsFor(a: Walker, weak: boolean?): { FarmPens.OpenDoor }
 	local out: { FarmPens.OpenDoor } = {}
 	local pens = PlotService.pensOf(a.player)
 	if pens and not a.up then
 		for _, door in pens.doors do
-			if (pens.strength[door.region] or 0) >= a.tier and a.height < door.height - 0.3 and a.side - AnimalNav.PADDING + TIGHT < door.half - BarnPen.JAMB - 0.1 then
+			if ((pens.strength[door.region] or 0) < a.tier) == (weak == true) and a.height < door.height - 0.3 and a.side - AnimalNav.PADDING + TIGHT < door.half - BarnPen.JAMB - 0.1 then
 				table.insert(out, door)
 			end
 		end
@@ -779,6 +785,90 @@ local function breakOut(a: Animal, p: Vector2): boolean
 	return false
 end
 
+-- From a pen at the barn that is too weak for it into the barn. False when there is no
+-- way now.
+local function goInside(a: Animal, p: Vector2): boolean
+	local pens = PlotService.pensOf(a.player)
+	local region = if pens then FarmPens.regionAt(pens, p.X, p.Y) else 0
+	local doors: { FarmPens.OpenDoor } = {}
+	local radius = 0
+	for _, door in doorsFor(a, true) do
+		if door.region == region then
+			table.insert(doors, door)
+			radius = math.max(radius, (door.centre - p).Magnitude + (a.side + a.spine) * 2)
+		end
+	end
+	table.sort(doors, function(q, r)
+		return (q.centre - p).Magnitude < (r.centre - p).Magnitude
+	end)
+	for _, door in doors do
+		local lineUp, beyond, heading = crossing(a, door, false)
+		local walls = joinedWalls(a, doors, p, radius)
+		local _, yaw = positionOf(a)
+		breathe()
+		local route = PenWalk.plan(walls, p, { { p = lineUp, heading = heading } }, {
+			facing = -yaw - math.pi / 2,
+			spine = a.spine,
+			side = tightSide(a),
+			maxNodes = 1500,
+			pause = function(): boolean
+				breathe()
+				return a.alive and not a.interrupted
+			end,
+		})
+		if not a.alive or a.interrupted then
+			return false
+		end
+		if route then
+			table.insert(route, beyond)
+			local through = follow(a, route, walls, paceOf(a, "Walk", true))
+			a.leaving = true -- not in the way of the next one
+			return through
+		end
+	end
+	return false
+end
+
+-- One that stands in a gate of the barn whose pen can't hold it (that changed while it
+-- was on its way through) steps back in. False when it doesn't stand like that.
+local function stepBack(a: Animal, p: Vector2): boolean
+	local here = barnOf(a.plot)
+	local doors = doorsFor(a, true)
+	if not here or #doors == 0 or not BarnPen.covers(here.at, here.tier, p.X, p.Y) then
+		return false
+	end
+	local open: { [string]: boolean } = {}
+	for _, door in doorsFor(a) do
+		open[door.name] = true
+	end
+	local _, yaw = positionOf(a)
+	if PenWalk.bodyDistance(BarnPen.shell(here.at, here.tier, open), p, -yaw - math.pi / 2, a.spine) > 0.05 then
+		return false
+	end
+	for _, door in doors do
+		local rel = p - door.centre
+		if math.abs(rel:Dot(door.along)) < door.half and -rel:Dot(door.out) < a.spine + a.side + 1 then
+			local _, beyond = crossing(a, door, false)
+			return walk(a, beyond, "Walk", paceOf(a, "Walk", true))
+		end
+	end
+	return false
+end
+
+-- Can it get from one part of the farm to the other, as far as its gates go?
+local function sameSide(a: Animal, p: Vector2, q: Vector2): boolean
+	local pens = PlotService.pensOf(a.player)
+	if not pens or #pens.doors == 0 or a.up then
+		return true
+	end
+	local from, to = FarmPens.regionAt(pens, p.X, p.Y), FarmPens.regionAt(pens, q.X, q.Y)
+	local reached: { [any]: boolean } = { barn = true }
+	for _, door in doorsFor(a) do
+		reached[door.region] = true
+	end
+	return from == to or (reached[from] == true and reached[to] == true)
+end
+
 -- Does it stand in or right at an open gate?
 local function atGate(a: Animal, p: Vector2): boolean
 	for _, door in doorsFor(a) do
@@ -1118,13 +1208,14 @@ local function backOff(a: Animal, heading: number, distance: number)
 	walk(a, target, "Walk", paceOf(a, "Walk", true) * 0.6, true)
 end
 
--- The troughs in the pen an animal is in that have what it needs, nearest first.
+-- The troughs in the pen an animal is in that have what it needs, nearest first. Not the
+-- ones on the other side of a barn gate that it doesn't go through.
 local function troughsFor(a: Animal, p: Vector2, pen: any, need: Need): { any }
 	local troughs: { any } = {}
 	for _, t in need.troughs(a) do
 		-- In the barn, only troughs on the same floor.
 		local sameFloor = pen.key ~= BarnPen.KEY or ((t.y or 0) >= 5) == a.up
-		if t.penKey == pen.key and sameFloor and need.holds(a, t) > 0 then
+		if t.penKey == pen.key and sameFloor and need.holds(a, t) > 0 and sameSide(a, p, Vector2.new(t.x, t.z)) then
 			table.insert(troughs, t)
 		end
 	end
@@ -1425,9 +1516,11 @@ local function setWeak(a: Animal, weak: boolean, putAnyway: boolean?)
 		a.weak = weak
 		a.model:SetAttribute("WeakFence", if weak then true else nil)
 	end
+	a.putAnyway = weak and (a.putAnyway or putAnyway == true)
 	if not weak then
 		a.outAt = nil
 		a.noOut = 0
+		a.noIn = 0
 	elseif not a.outAt then
 		local wait = if putAnyway then FarmAnimalService.ESCAPE_AFTER else FarmAnimalService.ESCAPE_WARNED
 		a.outAt = os.clock() + rng:NextNumber(wait.Min, wait.Max)
@@ -1471,6 +1564,22 @@ local function runOff(a: Animal, p: Vector2)
 	Net.notify(a.player, a.rec.name .. " ran off your farm! Chase it down to get it back.", "error")
 end
 
+-- Will it go into the barn from the pen it is in, instead of walking out?
+local function headsInside(a: Animal, p: Vector2): boolean
+	local pens = PlotService.pensOf(a.player)
+	if a.up or a.putAnyway or a.noIn >= FarmAnimalService.INSIDE_TRIES or not pens then
+		return false
+	end
+	local region = FarmPens.regionAt(pens, p.X, p.Y)
+	for _, door in doorsFor(a, true) do
+		if door.region == region then
+			return true
+		end
+	end
+	return false
+end
+
+local warnWeak: (any, FarmPens.Farm?) -> () -- below
 local comeHome: (Animal) -> () -- below, with what it needs to know whether a spot is free
 
 -- Out with its owner, until they let it off or leave the farm world.
@@ -1528,7 +1637,17 @@ local function live(a: Animal)
 		a.fled = a.fled and pen == nil
 		setWeak(a, pen ~= nil and not a.up and strengthAt(a.player, p) < a.tier)
 		local need = if pen then goalOf(a) else nil
-		if a.outAt and os.clock() >= a.outAt and escape(a, p) then
+		if stepBack(a, p) then
+			a.goal = nil
+		elseif a.weak and os.clock() >= a.inAt and headsInside(a, p) then
+			if not goInside(a, p) and not a.interrupted then
+				a.noIn += 1
+				a.inAt = os.clock() + FarmAnimalService.DRINK_RETRY
+				if a.noIn == FarmAnimalService.INSIDE_TRIES then
+					warnWeak(a.player)
+				end
+			end
+		elseif a.outAt and os.clock() >= a.outAt and escape(a, p) then
 			a.goal = nil
 		elseif pen and need and os.clock() >= a.next[need.stat] then
 			seeTo(a, p, pen, need)
@@ -1579,6 +1698,9 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		weak = nil,
 		outAt = nil,
 		noOut = 0,
+		putAnyway = false,
+		noIn = 0,
+		inAt = 0,
 		fled = false,
 		alive = true,
 		interrupted = false,
@@ -1786,13 +1908,14 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 end
 
 -- Back from a walk. In its own pen it stays where it was let off; from anywhere
--- else it goes back to its place.
+-- else it goes back to its place, and from a pen at the barn that is too weak for it too.
 function comeHome(a: Animal)
 	local plot, placed = a.plot, a.rec.placed
 	local home = homeOf(a)
 	local p, yaw = positionOf(a)
 	local pen, homePen = PlotService.penAt(a.player, p.X, p.Y), PlotService.penAt(a.player, home.X, home.Y)
 	local same = (pen and pen.key) == (homePen and homePen.key) and not (pen and pen.inside) and not placed.up
+		and (strengthAt(a.player, p) >= a.tier or strengthAt(a.player, home) < a.tier)
 	if not (same and refusalAt(a.player, plot, a.rec, p, yaw, false, nil) == nil) then
 		a.up = placed.up == true
 		Animals.halt(a.model)
@@ -2157,13 +2280,14 @@ local function backToBarn(player: any)
 end
 
 -- Tells the owner which animals will walk out. With `old`, the pens before a change to
--- the fences, only about those that were fine until then.
-local function warnWeak(player: any, old: FarmPens.Farm?)
+-- the fences, only about those that were fine until then. Not about those that go into
+-- the barn instead.
+function warnWeak(player: any, old: FarmPens.Farm?)
 	local names: { string } = {}
 	local species = ""
 	for _, a in farms[player] or {} do
 		local p, _, up = homeOf(a)
-		if a.alive and not up and strengthAt(player, p) < a.tier and PlotService.penAt(player, p.X, p.Y) then
+		if a.alive and not up and strengthAt(player, p) < a.tier and PlotService.penAt(player, p.X, p.Y) and not headsInside(a, p) then
 			local before = if old then FarmPens.strengthAt(old, p.X, p.Y) else 0
 			if before >= a.tier or before == 0 then
 				table.insert(names, a.rec.name)
@@ -2258,6 +2382,7 @@ function FarmAnimalService.start()
 		FarmAnimalService.checkTroughs(player)
 		for _, a in farms[player] or {} do
 			a.interrupted = true
+			a.noIn, a.inAt = 0, 0
 			a.next = { water = 0, food = 0 }
 			a.places = {}
 			a.been = {}
