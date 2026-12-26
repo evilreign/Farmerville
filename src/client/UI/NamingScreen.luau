@@ -1,7 +1,10 @@
 -- "Congratulations! Name your new animal!" shown after a catch, over a blurred
 -- world. The box starts with the animal's own name, already selected, so
 -- typing replaces it. The animal keeps that name if the player leaves it.
---   NamingScreen.open(record)   record: AnimalInfo.AnimalRecord
+--   NamingScreen.open(record)     record: AnimalInfo.AnimalRecord
+--   NamingScreen.rename(record)   the same box for an animal you already have,
+--                                 over the open window, with a way back to its
+--                                 default name and a Cancel button
 --   NamingScreen.isOpen()
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,12 +33,15 @@ function NamingScreen.isOpen(): boolean
 	return open
 end
 
-function NamingScreen.open(record: AnimalInfo.AnimalRecord)
+local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	if open then
 		return
 	end
 	open = true
-	Window.close()
+	if not renaming then
+		Window.close()
+	end
+	local default = AnimalInfo.label(record.variant)
 
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "FV_NamingBlur"
@@ -56,7 +62,8 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 		Size = UDim2.fromScale(1, 1),
 		Parent = root,
 	})
-	Theme.tween(dim, 0.35, { BackgroundTransparency = 0.6 })
+	-- Darker over a window, which the blur doesn't reach.
+	Theme.tween(dim, 0.35, { BackgroundTransparency = if renaming then 0.2 else 0.6 })
 
 	local column = C.frame({
 		Name = "Column",
@@ -70,7 +77,7 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 
 	C.label({
 		Name = "Congratulations",
-		Text = "Congratulations!",
+		Text = if renaming then "Rename your pet" else "Congratulations!",
 		FontFace = Fonts.headingHeavy,
 		TextSize = 58,
 		TextColor3 = WHITE,
@@ -81,7 +88,7 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 	})
 	C.label({
 		Name = "Prompt",
-		Text = "Name your new " .. AnimalInfo.withClass("animal", record.size) .. "!",
+		Text = if renaming then AnimalInfo.label(record.variant, record.size) else "Name your new " .. AnimalInfo.withClass("animal", record.size) .. "!",
 		FontFace = Fonts.heading,
 		TextSize = 28,
 		TextColor3 = WHITE,
@@ -93,7 +100,7 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 	local box: TextBox = C.make("TextBox", {
 		Name = "NameBox",
 		Text = record.name,
-		PlaceholderText = AnimalInfo.label(record.variant),
+		PlaceholderText = default,
 		PlaceholderColor3 = Color3.fromRGB(150, 150, 150),
 		ClearTextOnFocus = false,
 		MultiLine = false,
@@ -148,27 +155,64 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 		busy = false
 		if result.ok then
 			close()
-			Notifications.show("Say hello to " .. result.name .. "!", "success")
+			Notifications.show(if renaming then record.name .. " is now called " .. result.name .. "." else "Say hello to " .. result.name .. "!", "success")
 		else
 			confirm.setBusy(false)
 			message.Text = result.error or "Something went wrong. Please try again."
 		end
 	end
 
+	local buttons = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 5, Parent = column })
+	Theme.list(buttons, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	local _
 	_, confirm = C.button({
 		Name = "Confirm",
-		text = "Done",
+		text = if renaming then "Save" else "Done",
 		style = "primary",
-		Size = UDim2.fromOffset(200, 50),
+		Size = UDim2.fromOffset(if renaming then 150 else 200, 50),
 		textSize = 20,
-		LayoutOrder = 5,
-		Parent = column,
+		LayoutOrder = 1,
+		Parent = buttons,
 		onClick = submit,
 	})
+	if renaming then
+		if record.name ~= default then
+			C.button({
+				Name = "Default",
+				text = "Default name",
+				style = "neutral",
+				Size = UDim2.fromOffset(170, 50),
+				textSize = 20,
+				LayoutOrder = 2,
+				Parent = buttons,
+				onClick = function()
+					if not busy then
+						box.Text = default
+					end
+				end,
+			})
+		end
+		C.button({
+			Name = "Cancel",
+			text = "Cancel",
+			style = "danger",
+			Size = UDim2.fromOffset(150, 50),
+			textSize = 20,
+			LayoutOrder = 3,
+			Parent = buttons,
+			onClick = function()
+				if not busy then
+					close()
+				end
+			end,
+		})
+	end
 
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		local text = box.Text
+		if text == default then
+			return -- always allowed, however long
+		end
 		local cut = utf8.offset(text, AnimalInfo.MAX_NAME_LENGTH + 1)
 		if cut and cut <= #text then
 			box.Text = string.sub(text, 1, cut - 1)
@@ -189,6 +233,14 @@ function NamingScreen.open(record: AnimalInfo.AnimalRecord)
 			end
 		end)
 	end
+end
+
+function NamingScreen.open(record: AnimalInfo.AnimalRecord)
+	show(record, false)
+end
+
+function NamingScreen.rename(record: AnimalInfo.AnimalRecord)
+	show(record, true)
 end
 
 return NamingScreen

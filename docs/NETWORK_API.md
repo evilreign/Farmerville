@@ -184,7 +184,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `ChaseResult` | `{ token, hits, misses, presses, finaleTime, distance }` | `caught: boolean, animal: AnimalRecord?, led: boolean` (`animal` when a new one went into the bag at once; `led` when it is on the lasso, to be claimed at the barrier) |
 | `ChaseCancel` | `{ token }` | – |
 | `ChaseDevSpawn` | `{ variant?, size? }` Studio only: a wild animal in front of you | – |
-| `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter | `name` |
+| `RenameAnimal` | `{ uid, name }` one of your animals, 1 to 24 characters, checked by Roblox's text filter. Its default name always works | `name` |
 | `ChaseDevStats` | `{ speed?, strength? }` Studio only: sets your Player attributes | – |
 
 ## Farm animals (FarmAnimalService)
