@@ -17,6 +17,7 @@ local AnimationLibrary = require(script.Parent.Chase.AnimationLibrary)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Feed = require(Shared.Config.Feed)
+local FeedGrip = require(Shared.Models.FeedGrip)
 local Assets = require(Shared.Util.Assets)
 
 local FeedBag = {}
@@ -93,7 +94,8 @@ local function stepUp(character: Model, trough: Model)
 		out = Vector3.new(0, 0, if here.Z < 0 then -1 else 1)
 		edge = Vector3.new(math.clamp(here.X, -halfX + 1.2, halfX - 1.2), here.Y, out.Z * halfZ)
 	end
-	local spot = pivot:PointToWorldSpace(edge + out * Feed.standOff(info, root.Size, out.X ~= 0))
+	local _, reach = FeedGrip.pourAt(character, info.size.Y)
+	local spot = pivot:PointToWorldSpace(edge + out * Feed.standOff(info, reach, out.X ~= 0))
 	spot = Vector3.new(spot.X, root.Position.Y, spot.Z)
 	local facing = -pivot:VectorToWorldSpace(out)
 
