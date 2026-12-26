@@ -510,14 +510,15 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 		end
 		return nil, 0
 	end
-	local function shapeOpts(clear: number, smooth: number): RopeShape.Opts
+	local headSide: Vector3? = nil -- which side of the head the rope goes round (RopeShape)
+	local function shape(points: { Vector3 }, clear: number, smooth: number)
 		local body = animal:GetPivot() * bodyLocal
 		local hc, hr = headNow()
 		local front: number? = nil
 		if state == "tight" and finite(loopPos) then
 			front = body:PointToObjectSpace(loopPos).Z
 		end
-		return {
+		local o: RopeShape.Opts = {
 			body = body,
 			radii = bodyRadii,
 			clear = clear,
@@ -527,7 +528,10 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			head = hc,
 			headR = hr,
 			smooth = smooth,
+			side = headSide,
 		}
+		RopeShape.constrain(points, o)
+		headSide = o.side
 	end
 
 	local function resetChain(a: Vector3, b: Vector3)
@@ -590,7 +594,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			end
 		end
 		pinA, pinB = a, b
-		RopeShape.constrain(xs, shapeOpts(0.1, 0))
+		shape(xs, 0.1, 0)
 		for i = 1, N do
 			if not finite(xs[i]) then
 				resetChain(a, b)
@@ -608,7 +612,7 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			drawn[i] = xs[i]:Lerp(curve, w)
 		end
 		drawn[1], drawn[N] = a, b
-		RopeShape.constrain(drawn, shapeOpts(thick * TUNING.BODY_CLEAR, TUNING.ROPE_SMOOTH))
+		shape(drawn, thick * TUNING.BODY_CLEAR, TUNING.ROPE_SMOOTH)
 		line:setPath(drawn)
 	end
 
