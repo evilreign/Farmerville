@@ -154,7 +154,7 @@ local function timesText(times: number): string
 end
 
 -- What the special items among these do for the pay, or nil when all are ordinary:
--- "Big 1.5x for the whole order!" or "1.5x x 1.75x = 2.63x for the whole order!"
+-- "Big 1.5x for the whole order!" or "1.5x + 1.75x = 3.25x for the whole order!"
 local function bonusText(keys: { string }): string?
 	local special = {}
 	for _, key in keys do
@@ -174,7 +174,7 @@ local function bonusText(keys: { string }): string?
 	for _, key in special do
 		table.insert(parts, timesText(Orders.multiplier({ key })))
 	end
-	return table.concat(parts, " x ") .. " = " .. (if Orders.multiplier(special) >= Orders.MOST_TIMES then total .. ", the most an order can get!" else total .. " for the whole order!")
+	return table.concat(parts, " + ") .. " = " .. total .. " for the whole order!"
 end
 
 -- The keys they have of these goods, the least valuable first.
@@ -198,7 +198,7 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
 	local sheet = paper({ Name = "Chooser", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 440), Parent = shade })
 	centred({ Name = "Heading", Text = "Hand in something better?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
-	centred({ Name = "Hint", Text = "Every special item multiplies the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
+	centred({ Name = "Hint", Text = "Special items add up and multiply the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
 
 	local refresh: () -> ()
 	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 270), Parent = sheet })
@@ -485,7 +485,7 @@ local function biggerBanner(board: Frame)
 			table.insert(finishes, finish)
 		end
 	end
-	rule(if #finishes > 0 then "Each one multiplies the WHOLE order:" else "Each bigger item you hand in multiplies the WHOLE order:", 1)
+	rule(if #finishes > 0 then "They add up for the WHOLE order:" else "Bigger items add up for the WHOLE order:", 1)
 	-- The least valuable first.
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]

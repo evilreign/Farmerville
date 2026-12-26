@@ -28,9 +28,12 @@ export type Finish = {
 
 -- Rarest first. Gold is worth a little more than a big one and diamond a little less than
 -- a gigantic one, whatever those are set to.
+-- About 140 animals an hour come out in a zone with players in it, so `chance` makes a gold
+-- one every 2 hours or so there, and a diamond one every 7. They stay longer
+-- (STAY_LONGER), so of the animals standing around twice as many are gold or diamond.
 Finishes.LIST = {
-	{ id = "Diamond", name = "Diamond", wild = true, chance = 1 / 200, times = SizeWorth.Gigantic - 0.25, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
-	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 50, times = SizeWorth.Big + 0.25, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
+	{ id = "Diamond", name = "Diamond", wild = true, chance = 1 / 1000, times = SizeWorth.Gigantic - 0.25, color = Color3.fromRGB(150, 226, 255), ink = Color3.fromRGB(14, 52, 84) },
+	{ id = "Gold", name = "Gold", wild = true, chance = 1 / 250, times = SizeWorth.Big + 0.25, color = Color3.fromRGB(255, 200, 60), ink = Color3.fromRGB(74, 44, 4) },
 } :: { Finish }
 
 -- Species that don't come in a finish for now, because their look isn't good enough yet.

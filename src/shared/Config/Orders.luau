@@ -28,10 +28,6 @@ Orders.MAX_ITEMS = 3 -- an order asks for 1 to this many items
 Orders.BONUS_MIN = 2
 Orders.BONUS_MAX = 3
 
--- Special items together multiply an order's pay by this at most. Without it, three
--- gigantic diamond ones would make 561. One item alone must stay below it.
-Orders.MOST_TIMES = 10
-
 -- How many of the next orders ask for the item a player shows off.
 Orders.SHOWN_MIN = 3
 Orders.SHOWN_MAX = 4
@@ -128,7 +124,7 @@ local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 -- By AnimalInfo.SIZE_CLASSES id, smallest first. A sized item sells for `times` the
 -- ordinary price, a gold or diamond one for Finishes.times, and one that is both for the
 -- two added together. Handed in for an order it multiplies the whole order's pay instead, and
--- so does every other special item in it (Orders.multiplier). Selling can then never beat an order.
+-- the numbers of all the special items in it add up (Orders.multiplier). Selling can then never beat an order.
 export type Size = { id: string, times: number }
 Orders.SIZES = {
 	{ id = "Big", times = SizeWorth.Big },
@@ -290,17 +286,18 @@ function Orders.bestFinish(keys: { string }): Finishes.Finish?
 	return best
 end
 
--- What these items multiply an order's pay by: each one's own multiplier, one after the
--- other, up to MOST_TIMES. Two big ones make 1.5 x 1.5 = 2.25. 1 when all are ordinary.
+-- What these items multiply an order's pay by: the numbers of all the special ones added
+-- together, so two big ones make 1.5 + 1.5 = 3. Ordinary ones add nothing, and it is 1
+-- when all are ordinary.
 function Orders.multiplier(keys: { string }): number
-	local times = 1
+	local times = 0
 	for _, key in keys do
-		local good = Goods.parse(key)
-		if good then
-			times *= Orders.price(key) / Orders.price(good.id)
+		local good, class, finish = Goods.parse(key)
+		if good and (class or finish) then
+			times += Orders.timesOf(class, finish)
 		end
 	end
-	return math.min(times, Orders.MOST_TIMES)
+	return if times > 0 then times else 1
 end
 
 function Orders.payout(order: Order, keys: { string }): number
