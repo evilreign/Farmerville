@@ -17,7 +17,9 @@ local ZoneNeeds = require(Shared.ZoneNeeds)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local AreYouSure = require(script.Parent.AreYouSure)
 local AutoTickets = require(script.Parent.AutoTickets)
+local LeaveWarning = require(script.Parent.LeaveWarning)
 local Window = require(script.Parent.Window)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -168,7 +170,9 @@ function WorldUI.openPortal(portal: Model)
 					Size = UDim2.new(1, 0, 0, 50),
 					Parent = body,
 					onClick = function()
-						travelTo(world)
+						LeaveWarning.check(function()
+							travelTo(world)
+						end)
 					end,
 				})
 				go.setEnabled(open)
@@ -185,70 +189,16 @@ end
 local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), no: (() -> ())?)
 	local needs = ZoneNeeds.of(zone.id) :: ZoneNeeds.Needs
 	local levels = State.current.levels
-	local win = Window.open({
+	local win = AreYouSure.ask({
 		name = "TicketWarning",
-		title = "Are you sure?",
 		subtitle = zone.name .. " ticket",
-		accent = Colors.coral,
-		stall = {},
-		width = 560,
-		height = 390,
-		build = function(win)
-			local note = C.frame({ Name = "Note", Size = UDim2.new(1, 0, 1, -64), Parent = win.content })
-			Theme.paper(note, 10)
-			centred({
-				Name = "Warning",
-				Text = string.format("The animals in %s are too strong for you right now.", zone.name),
-				FontFace = Fonts.bodyBold,
-				TextSize = 20,
-				TextColor3 = Colors.woodText,
-				Position = UDim2.fromOffset(14, 8),
-				Size = UDim2.new(1, -28, 0, 50),
-				Parent = note,
-			})
-			centred({
-				Name = "Needs",
-				Text = string.format("Easiest animal: %s. It needs Speed %d and Strength %d.", needs.name, needs.speed, needs.strength),
-				TextSize = 18,
-				TextColor3 = Colors.woodText,
-				Position = UDim2.fromOffset(14, 58),
-				Size = UDim2.new(1, -28, 0, 44),
-				Parent = note,
-			})
-			centred({
-				Name = "Yours",
-				Text = string.format("You have Speed %d and Strength %d.", levels.speed.level, levels.strength.level),
-				FontFace = Fonts.bodyBold,
-				TextSize = 18,
-				TextColor3 = Colors.woodBad,
-				Position = UDim2.fromOffset(14, 106),
-				Size = UDim2.new(1, -28, 0, 26),
-				Parent = note,
-			})
-			local function choice(name: string, text: string, style: string, side: number, onClick: () -> ())
-				C.button({
-					Name = name,
-					text = text,
-					style = style,
-					textSize = 20,
-					AnchorPoint = Vector2.new(side, 1),
-					Position = UDim2.fromScale(side, 1),
-					Size = UDim2.new(0.5, -7, 0, 50),
-					Parent = win.content,
-					onClick = onClick,
-				})
-			end
-			choice("No", "Not yet", "wood", 0, function()
-				win.close()
-				if no then
-					no()
-				end
-			end)
-			choice("Yes", string.format("Buy for %s", Util.commas(zone.price)), "woodOn", 1, function()
-				win.close()
-				yes()
-			end)
-		end,
+		warning = string.format("The animals in %s are too strong for you right now.", zone.name),
+		detail = string.format("Easiest animal: %s. It needs Speed %d and Strength %d.", needs.name, needs.speed, needs.strength),
+		last = string.format("You have Speed %d and Strength %d.", levels.speed.level, levels.strength.level),
+		noText = "Not yet",
+		yesText = string.format("Buy for %s", Util.commas(zone.price)),
+		yes = yes,
+		no = no,
 	})
 	Window.closeWhenFar(win, position)
 end
