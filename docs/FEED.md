@@ -47,13 +47,22 @@ kind comes out. Packing up a trough puts its feed back into bags.
 
 ## Animations
 
-`Feed_Hold`, `Feed_Tear`, `Feed_Pour` and `Feed_PourHigh` (held at eye level, for the concrete,
-gilded and marble troughs) are ordinary clips in `src/shared/Clips/Feed.luau`,
-written by `assets/animation/feed_r15.py` (previews in `assets/previews/feed_*.png`). They move
-only the upper body, so walking works with a bag. Changing how the bag is held changes
-`IN_HAND`, which the script prints: copy it to `src/shared/Models/FeedBag.luau`. The brim each
-pour clears and its reach go in `Feed.POURS`. The published game
-plays them only after `tools/upload_clips_and_sounds.ps1` has filled in their ids.
+`Feed_Hold`, `Feed_Tear`, `Feed_Pour` and `Feed_PourHigh` (arms up, for the gilded and marble
+troughs) are ordinary clips in `src/shared/Clips/Feed.luau`, written by
+`assets/animation/feed_r15.py` (previews in `assets/previews/feed_*.png`). They move only the
+upper body, so walking works with a bag. The published game plays them only after
+`tools/upload_clips_and_sounds.ps1` has filled in their ids.
+
+Both palms stay on the bag for every body shape and size:
+
+- Both arms mirror each other and only turn about the line between the shoulders. So the palms
+  face each other and stay the same distance apart in every pose, however long the arms are.
+  Keep to that when you edit a clip.
+- `src/shared/Models/FeedGrip.luau` works that distance out from the avatar's measurements when
+  the bag is taken out. It makes the bag that wide and sets the Tool's `Grip`. It also tells how
+  high a brim the avatar can pour over and how far from the trough to stand. It moves no joints.
+- The arm angles it needs are in `src/shared/Config/FeedPoses.luau`, which `feed_r15.py` writes
+  together with the clips. The script stops if a palm leaves the bag on any of five measured bodies.
 
 ## Models
 
@@ -61,7 +70,7 @@ From `assets/Feed`, sorted into `ReplicatedStorage.Assets.Feed`. Stand-ins built
 used until they are imported.
 
 - `FeedTrough_Plastic`, `_Wooden`, `_Aluminum`, `_Concrete`, `_Gilded`, `_Marble`
-- `FeedBag_Common` to `FeedBag_Mythic`, each with the parts `Bag`, `Top` (torn off) and `Feed`
+- `FeedBag_Common` to `FeedBag_Mythic`, each with the parts `Bag`, `Trim`, `Top` (torn off) and `Feed`
 - `FeedPile_Common` to `FeedPile_Mythic`, the heap in a trough, with the parts `Square` and
   `Round` (for the aluminum trough)
 
