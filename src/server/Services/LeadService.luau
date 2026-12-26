@@ -2,7 +2,7 @@
 -- The lasso: after a won chase in World 1 the animal walks along behind the
 -- player on a rope, and is only claimed (into the bag, then the naming
 -- screen) when they walk it back through the Zone 1 barrier to the hub.
--- Naming it then takes them home to their farm (docs/CHASE.md, "The lasso").
+-- They stay in World 1 until they take the portal home (docs/CHASE.md, "The lasso").
 --
 --   LeadService.start(hooks)                   once, from ChaseService.start
 --   LeadService.shouldLead(player) -> bool     a catch here goes on the lasso (in a World 1 zone)
@@ -10,6 +10,7 @@
 --   LeadService.lead(player, animal, variant, size, delay)  puts it on the lasso after `delay` s
 --   LeadService.claim(player)                  bag + naming screen (also used for an instant claim)
 --   LeadService.release(player)                lets it go: it turns wild again where it stands
+--   LeadService.letGo(player) -> (ok, message?)  the player chose to (the LetGoAnimal action)
 --
 -- World1Service (built in the World 1 thread) is looked up by name, so either
 -- can merge first: LeftZone(player, zone, "barrier") claims, any other way
@@ -27,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
+local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalStats = require(Shared:WaitForChild("Chase"):WaitForChild("AnimalStats"))
 
 local AnimalService = require(script.Parent.AnimalService)
@@ -39,6 +41,7 @@ LeadService.ROPE_TAG = "FV_Lassoed"
 export type Hooks = {
 	setLoose: (Model, Vector3, number) -> (), -- turns it wild again
 	remove: (Model) -> (), -- takes it out of the world
+	wary: (Model, Player) -> (), -- this player can't chase it for a while
 }
 
 type Lead = {
@@ -174,8 +177,7 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 	end)
 end
 
--- Into the bag, and the naming screen opens on the player's screen. An animal
--- they walked back takes them to their farm once it has a name.
+-- Into the bag, and the naming screen opens on the player's screen.
 function LeadService.claim(player: Player, animal: Model?, variant: string?, size: number?): AnimalInfo.AnimalRecord?
 	local lead = leads[player]
 	if lead then
@@ -189,8 +191,8 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 	local record = AnimalService.capture(player, variant, s)
 	if record then
 		local name = AnimalStats.get(variant).cinematic.displayName
-		Net.notify(player, "You wrangled the " .. AnimalInfo.withClass(name, s) .. "! It's in your inventory.", "success")
-		Net.fireClaimed(player, record, lead ~= nil)
+		Net.notify(player, "You wrangled the " .. AnimalInfo.withClass(name, s) .. "! It's in your inventory." .. (if lead then " The portal takes you home to your farm." else ""), "success")
+		Net.fireClaimed(player, record)
 	end
 	if lead and animal and animal.Parent and hooks then
 		if record then
@@ -215,13 +217,42 @@ function LeadService.release(player: Player)
 	local animal = lead.animal
 	if animal.Parent and hooks then
 		local here = Animals.currentCFrame(animal)
+		-- On the ground, also when it was following somebody through the air.
+		local at = Vector3.new(here.X, AnimalNav.ground(here.X, here.Z, here.Y), here.Z)
 		animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)
-		animal:PivotTo(here)
+		animal:PivotTo(here.Rotation + at)
 		animal:SetAttribute("Caught", nil)
 		Animals.setState(animal, "Idle")
-		hooks.setLoose(animal, here.Position, 30)
+		local brokeLoose = (if World1 then World1.brokeLoose else nil) :: any
+		local centre = if type(brokeLoose) == "function" then (brokeLoose :: any)(animal, at) else nil
+		hooks.setLoose(animal, centre or at, 30)
 	end
 end
+
+-- The player lets it go. Their trip goes on: only leaving the zones ends that.
+function LeadService.letGo(player: Player): (boolean, string?)
+	local lead = leads[player]
+	if not lead then
+		return false, "You don't have an animal on your lasso."
+	elseif not lead.roped then
+		return false, "Wait until the lasso is on."
+	end
+	if hooks then
+		hooks.wary(lead.animal, player)
+	end
+	local name = AnimalInfo.withClass(AnimalStats.get(lead.variant).cinematic.displayName, lead.size)
+	LeadService.release(player)
+	Net.notify(player, "You let the " .. name .. " go. Your ticket is still good, so you can catch another one!", "info")
+	return true, nil
+end
+
+Net.register("LetGoAnimal", function(player)
+	local ok, message = LeadService.letGo(player)
+	if not ok then
+		return Net.fail(message :: string)
+	end
+	return { ok = true, noStateChange = true }
+end)
 
 local function findService(name: string): any
 	local m = script.Parent:FindFirstChild(name)

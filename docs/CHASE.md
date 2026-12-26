@@ -24,10 +24,13 @@ Walk up to a wild horse or cow and a cinematic takes over:
 4. **SUCCESS! You have wrangled a Wild Horse!** with the animal's size, or **It got away...**, each with its own camera move and effects.
 5. **Lead it home.** In World 1 the animal walks along behind you on the
    lasso. It is only yours once you walk it back through the Zone 1 barrier
-   to the hub: then it goes into your bag and the naming screen opens. Once you
-   have named it, you are taken home to your farm. You can
+   to the hub: then it goes into your bag and the naming screen opens. You stay
+   in World 1 until you take the portal home, which brings you to your farm. You can
    only bring back one animal at a time. Teleporting, dying or leaving the zone
    any other way lets it go, and it turns wild again where it stands.
+   To let it go yourself, hold the red **LET GO** button for a second
+   (Backspace, or View on a gamepad). It wanders off, your ticket stays good, and you can
+   chase another one at once. The same animal is wary of you for 20 seconds.
    Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
    so a catch is claimed straight away.
 
@@ -229,12 +232,14 @@ The claim happens on `World1Service.LeftZone(player, zone, how)`: `"barrier"`
 claims, anything else releases. `World1Service` and `TravelService` are looked
 up by name. Without them, or when the Player attribute `World1Zone` isn't 1 or
 more, a catch is claimed at once. The claim fires the `AnimalClaimed` remote,
-and the client opens the naming screen after any cinematic. After an animal that
-was walked back, closing the naming screen teleports the player to their farm;
-catches claimed on the spot leave them where they are.
+and the client opens the naming screen after any cinematic. Nobody is
+teleported after that: the portal to Farmerville is the way home.
 
 While on the rope the animal has the attributes `Caught = true` and
 `LedBy = userId`, and the player has `LeadingAnimal` (its name).
+
+`client/UI/LetGo.luau` is the button, and `LeadService.letGo` answers it. However an animal gets
+loose, `World1Service.brokeLoose` moves it to the zone it is in now, so it roams there.
 
 In the cinematic, `src/client/Chase/Lasso.luau` draws the local rope and loop,
 timed by the `Chase_Lasso` clip's markers `LassoSwing`, `LassoThrow` and

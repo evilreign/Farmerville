@@ -151,7 +151,7 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, o
 	end
 end
 
--- "Over 3x size. About 1 in 260 wild animals are at least this big."
+-- "Over 3.5x size. About 1 in 63 wild animals are at least this big."
 local function describe(section: AnimalIndex.Section): string
 	if not section.above then
 		return "Ordinary sizes, from 1x up to " .. AnimalInfo.sizeText(AnimalIndex.SECTIONS[2].above :: number) .. "."

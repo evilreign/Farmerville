@@ -3,6 +3,7 @@
 -- eats what. FeedService runs the rules (docs/FEED.md); the meshes come from Blender.
 
 local Animals = require(script.Parent.Parent.Animals)
+local Orders = require(script.Parent.Orders)
 local Rarity = require(script.Parent.Rarity)
 local Water = require(script.Parent.Water)
 
@@ -46,6 +47,45 @@ function Feed.fitsOldSpot(oldId: string): boolean
 	return size.X <= old.size.X + 0.2 and size.Z <= old.size.Y + 0.2
 end
 
+-- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
+-- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
+-- Zones 10 to 12 aren't built yet.
+local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
+local topTier = 1 -- the best feed any animal needs so far
+local tierOf: { [string]: number } = {}
+for zone, list in Animals.ZONES do
+	for _, species in list do
+		tierOf[species] = ZONE_TIERS[zone]
+	end
+	topTier = math.max(topTier, ZONE_TIERS[zone])
+end
+
+-- What a bag costs: this many times what the first animal of its rarity pays for one item,
+-- sold without an order (Orders.SPECIES_PRICE). The first animal is the weakest one of the
+-- first zone with that rarity. 0.77 makes Common feed 100 coins. Every price follows when
+-- the payouts change.
+Feed.PAYOUTS_PER_BAG = 0.77
+
+-- What the first animal of each rarity pays. One without a zone yet goes on from the
+-- rarities before it, by the same step as between the last two.
+local firstPayouts: { number } = {}
+for tier in Rarity.LIST do
+	local zone = table.find(ZONE_TIERS, tier)
+	local list = if zone then Animals.ZONES[zone] else nil
+	if list then
+		firstPayouts[tier] = Orders.SPECIES_PRICE[list[1]]
+	else
+		firstPayouts[tier] = firstPayouts[tier - 1] ^ 2 / firstPayouts[tier - 2]
+	end
+end
+
+-- 231,000 becomes 230,000: two digits are enough on a price tag.
+local function bagPrice(tier: number): number
+	local exact = firstPayouts[tier] * Feed.PAYOUTS_PER_BAG
+	local step = 10 ^ math.max(math.floor(math.log10(exact)) - 1, 0)
+	return math.floor(exact / step + 0.5) * step
+end
+
 -- Bags of feed, one per rarity. A bag feeds animals of its own tier and every
 -- tier below. `units` is what one bag holds.
 export type Bag = {
@@ -63,12 +103,12 @@ export type Bag = {
 
 local rgb = Color3.fromRGB
 local bags = {
-	{ "food_common", "Basic Grain Mix", 100, 100, { rgb(214, 168, 88), rgb(176, 122, 56), rgb(234, 198, 120), rgb(240, 176, 52) }, "Oats, corn and barley for farmyard animals." },
-	{ "food_uncommon", "Hearty Hay Mix", 250, 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
-	{ "food_rare", "Premium Pellets", 1000, 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
-	{ "food_epic", "Gourmet Harvest Medley", 5000, 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
-	{ "food_legendary", "Golden Harvest Feast", 25000, 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
-	{ "food_mythic", "Starfruit Ambrosia", 100000, 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
+	{ "food_common", "Basic Grain Mix", 100, { rgb(214, 168, 88), rgb(176, 122, 56), rgb(234, 198, 120), rgb(240, 176, 52) }, "Oats, corn and barley for farmyard animals." },
+	{ "food_uncommon", "Hearty Hay Mix", 150, { rgb(146, 172, 74), rgb(104, 138, 54), rgb(188, 196, 104), rgb(222, 206, 128) }, "Sweet meadow hay with clover." },
+	{ "food_rare", "Premium Pellets", 200, { rgb(156, 112, 80), rgb(120, 84, 62), rgb(184, 142, 104), rgb(72, 146, 214) }, "Balanced pellets with minerals." },
+	{ "food_epic", "Gourmet Harvest Medley", 250, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
+	{ "food_legendary", "Golden Harvest Feast", 350, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
+	{ "food_mythic", "Starfruit Ambrosia", 500, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
 } :: { { any } }
 
 Feed.BAGS = {} :: { Bag }
@@ -80,28 +120,15 @@ for tier, b in bags do
 		tier = tier,
 		rarity = rarity,
 		name = b[2],
-		price = b[3],
-		units = b[4],
+		price = bagPrice(tier),
+		units = b[3],
 		asset = "FeedBag_" .. rarity,
 		pile = "FeedPile_" .. rarity,
-		colors = b[5],
-		description = b[6],
+		colors = b[4],
+		description = b[5],
 	}
 	Feed.BAGS[tier] = bag
 	Feed.BAGS_BY_ID[bag.id] = bag
-end
-
--- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
--- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
--- Zones 10 to 12 aren't built yet.
-local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
-local topTier = 1 -- the best feed any animal needs so far
-local tierOf: { [string]: number } = {}
-for zone, list in Animals.ZONES do
-	for _, species in list do
-		tierOf[species] = ZONE_TIERS[zone]
-	end
-	topTier = math.max(topTier, ZONE_TIERS[zone])
 end
 
 function Feed.tierOfSpecies(species: string): number

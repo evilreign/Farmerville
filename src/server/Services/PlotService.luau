@@ -870,6 +870,12 @@ local function moveCharacterHome(player: any)
 	return moveCharacter(player, frontSpawnCFrame(state))
 end
 
+-- The portal to the farm world brings you to your own farm too.
+TravelService.setFarmSpot(function(player: any): CFrame?
+	local state = plotOf[player]
+	return if state then frontSpawnCFrame(state) - Vector3.new(0, 3, 0) else nil
+end)
+
 local function hookCharacter(player: any)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return
