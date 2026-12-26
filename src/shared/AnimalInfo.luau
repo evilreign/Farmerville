@@ -61,6 +61,14 @@ function AnimalInfo.growthPace(water: number, food: number): number
 	return if water > 0 and food > 0 then 1 else AnimalInfo.STARVED_GROWTH
 end
 
+-- Hungry or thirsty at this share of full or less: it goes to eat or drink, and
+-- its owner sees a bubble over it (client/NeedBubbles.luau).
+AnimalInfo.NEEDY_AT = 0.75
+
+function AnimalInfo.isNeedy(amount: number, max: number): boolean
+	return amount <= max * AnimalInfo.NEEDY_AT
+end
+
 -- Every species at size 1. Everything except growSeconds is multiplied by the
 -- animal's size. What each one gives is in Config/Goods.luau.
 AnimalInfo.SPECIES = {

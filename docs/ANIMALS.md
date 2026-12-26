@@ -343,7 +343,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 
 - In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
   never cross it.
-- At 25% below full (`THIRSTY`) they walk to a trough in the same pen and drink:
+- At 25% below full (`AnimalInfo.NEEDY_AT`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
@@ -362,7 +362,11 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - With no water or no food left an animal grows its item at half speed
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
-  and one for food, and the panel says so. Which feed each species eats: `docs/FEED.md`.
+  and one for food, and the panel says so.
+- From 25% below full (`AnimalInfo.NEEDY_AT`) its owner sees a bubble over it, like the one for
+  harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
+  thirsty (`src/client/NeedBubbles.luau`). It is gone once the animal has had enough. Which feed each
+  species eats: `docs/FEED.md`.
 - Hunger, thirst and growing only run while the owner is in the game and the
   animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
 

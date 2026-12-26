@@ -2,6 +2,8 @@
 --   Harvest.start()
 --   Harvest.isReady(model) -> boolean
 --   Harvest.collect(model) -> boolean   asks the server, then shows what came out
+--   Harvest.disc(parent, color) -> Frame   the round bubble, also used by NeedBubbles
+--   Harvest.lift() -> number            how far the bubbles have bobbed up right now
 --
 -- An animal of yours that is ready has a picture of its good bobbing over it
 -- and a prompt (E). While you can reach it, a gate next to you hides its own E. What comes out pops up and flies to you. From a big, huge or
@@ -32,8 +34,8 @@ local Good = require(Shared.Models.Good)
 local Harvest = {}
 
 local CHECK_SECONDS = 0.4
-local SIGN_SIZE = 3 -- studs
-local SIGN_DISTANCE = 140
+Harvest.SIGN_SIZE = 3 -- studs
+Harvest.SIGN_DISTANCE = 140
 local FLY_SECONDS = 0.45
 
 -- How the moment looks for each size: how long it stays up, and how many sparks.
@@ -260,6 +262,18 @@ function Harvest.collect(model: Model): boolean
 	return true
 end
 
+function Harvest.disc(parent: Instance, color: Color3): Frame
+	local disc = C.frame({ Name = "Disc", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Theme.Colors.card, Parent = parent })
+	Theme.corner(disc, 999)
+	local rim = C.frame({ Name = "Rim", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.88, 0.88), BackgroundTransparency = 0, BackgroundColor3 = Theme.tint(color, 0.35), Parent = disc })
+	Theme.corner(rim, 999)
+	return disc
+end
+
+function Harvest.lift(): number
+	return math.sin(os.clock() * 2.6) * 0.06
+end
+
 local function addSign(model: Model, part: BasePart)
 	local good = Goods.forSpecies(AnimalInfo.speciesOf(model:GetAttribute("Variant") :: string))
 	local gui = Context.playerGui
@@ -270,16 +284,13 @@ local function addSign(model: Model, part: BasePart)
 	local board = Instance.new("BillboardGui")
 	board.Name = "FV_ReadySign"
 	board.Adornee = part
-	board.Size = UDim2.fromScale(SIGN_SIZE, SIGN_SIZE)
-	board.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + SIGN_SIZE * 0.6, 0)
-	board.MaxDistance = SIGN_DISTANCE
+	board.Size = UDim2.fromScale(Harvest.SIGN_SIZE, Harvest.SIGN_SIZE)
+	board.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + Harvest.SIGN_SIZE * 0.6, 0)
+	board.MaxDistance = Harvest.SIGN_DISTANCE
 	board.LightInfluence = 0
 	board.ResetOnSpawn = false
 	board.Parent = gui
-	local disc = C.frame({ Name = "Disc", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Theme.Colors.card, Parent = board })
-	Theme.corner(disc, 999)
-	local rim = C.frame({ Name = "Rim", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.88, 0.88), BackgroundTransparency = 0, BackgroundColor3 = Theme.tint(good.color, 0.35), Parent = disc })
-	Theme.corner(rim, 999)
+	local disc = Harvest.disc(board, good.color)
 	Viewport.create(disc, function()
 		return Good.build(good.id)
 	end, { group = "harvest", spin = false, yaw = 24, pitch = 14, zoom = 1.15, ZIndex = 3 })
@@ -364,7 +375,7 @@ function Harvest.start()
 		end
 	end)
 	RunService.Heartbeat:Connect(function()
-		local lift = math.sin(os.clock() * 2.6) * 0.06
+		local lift = Harvest.lift()
 		for _, sign in signs do
 			sign.gui.SizeOffset = Vector2.new(0, lift)
 		end
