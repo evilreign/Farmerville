@@ -87,7 +87,7 @@ def flat(name, color, trail=None):
 def rock(data, lo, hi):
     """The floor, walls and ceiling between two local z, from the grid the game's layout gave."""
     look = data["looks"][ZONE - 1]
-    mats = [flat("floor", look["floor"], look["trail"]), flat("wall", look["wall"])]
+    mats = [flat("floor", look["floor"], look["trail"]), flat("wall", look["wall"]), flat("beyond", look.get("beyond") or look["floor"], look["trail"])]
     cells = {(x, z): (f, c, k) for x, z, f, c, k in data["grid"] if lo - 8 <= z <= hi + 8}
     for name, pick in (("Floor", 0), ("Ceiling", 1)):
         index, verts, faces, kinds = {}, [], [], []
@@ -98,7 +98,7 @@ def rock(data, lo, hi):
             quad = [(x, z), (x + 4, z), (x + 4, z - 4), (x, z - 4)]
             if all(q in index for q in quad):
                 faces.append([index[q] for q in quad])
-                kinds.append(1 if pick or cell[2] == 2 else 0)
+                kinds.append(1 if pick or cell[2] == 2 else 2 if cell[2] == 3 else 0)
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         for m in mats:
@@ -121,7 +121,7 @@ def main():
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
     for o in list(sc.objects):
         bpy.data.objects.remove(o)
-    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 60)
+    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 300)
     models = {}
     for f in sorted(glob.glob(os.path.join(arg("--packs") or os.path.join(SA.ROOT, "World2"), "*.glb"))):
         bpy.ops.import_scene.gltf(filepath=f)

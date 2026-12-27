@@ -291,18 +291,27 @@ check(open, "the trail is level, with room overhead, all the way")
 
 local out = process.args[1]
 if out and string.sub(out, 1, 2) ~= "--" then
+	local sceneries = {}
+	for i in Layout.ZONES do
+		sceneries[i] = load(node("src/server/World/World2/Zone" .. i))
+	end
+	local function pastBeyond(z)
+		local zone = Layout.zoneOfZ(z)
+		local beyond = sceneries[zone.id].beyond
+		return beyond and z < zone.top - beyond.along
+	end
 	local grid = {}
 	for z = 88, Layout.VALLEY_END_Z - 40, -4 do
 		for x = -124, 124, 4 do
 			local d = Layout.floorDistance(x, z)
 			if d < Layout.EDGE_WIDTH then
-				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 then 1 elseif d > 6 then 2 else 0 })
+				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0 })
 			end
 		end
 	end
 	local looks = {}
 	for i in Layout.ZONES do
-		local s = load(node("src/server/World/World2/Zone" .. i))
+		local s = sceneries[i]
 		local function c(v)
 			return { v.R, v.G, v.B }
 		end
@@ -310,7 +319,7 @@ if out and string.sub(out, 1, 2) ~= "--" then
 		for material, color in load(node("src/server/World/Atmosphere")).MATERIAL_COLORS do
 			colors[material.Name] = color
 		end
-		looks[i] = { ambient = c(s.look.ambient), haze = c(s.look.haze), density = s.look.density, tint = c(s.look.tint), floor = c(colors[s.floor.Name]), wall = c(colors[s.wall.Name]), trail = c(colors.Ground) }
+		looks[i] = { ambient = c(s.look.ambient), haze = c(s.look.haze), density = s.look.density, tint = c(s.look.tint), floor = c(colors[s.floor.Name]), wall = c(colors[s.wall.Name]), trail = c(colors.Ground), beyond = if s.beyond then c(colors[s.beyond.floor.Name]) else nil }
 	end
 	fs.writeFile(out, serde.encode("json", { placed = placed, grid = grid, looks = looks }))
 end
