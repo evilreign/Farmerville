@@ -11,6 +11,7 @@
 --                                 items = one goods key for each single item, any size
 --   FillOrders { window, confirmed = true } -> { paid, count }   everything they can fill,
 --                                 for the highest total pay
+--   RefreshOrders {}              -> {}         admins only: a new board right away
 --   ShowGood { key }              -> {}         the next board asks for it a few times
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
@@ -28,6 +29,7 @@ local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
 local Worlds = require(Shared.Config.Worlds)
 
+local AdminList = require(script.Parent.AdminList)
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
@@ -119,14 +121,17 @@ local function handedIn(order: Orders.Order, raw: any): ({ string }?, { [string]
 	return keys, counts
 end
 
+local function newBoard(player: any, data: any)
+	data.orders = { window = Orders.windowAt(os.time()), list = Orders.generate(rng, poolsFor(data)), shown = nil }
+	PlayerData.markDirty(player)
+end
+
 -- Gives the player a new board if theirs is from an earlier 5 minutes.
 local function refresh(player: any, data: any): boolean
-	local window = Orders.windowAt(os.time())
-	if data.orders.window == window then
+	if data.orders.window == Orders.windowAt(os.time()) then
 		return false
 	end
-	data.orders = { window = window, list = Orders.generate(rng, poolsFor(data)), shown = nil }
-	PlayerData.markDirty(player)
+	newBoard(player, data)
 	return true
 end
 
@@ -212,6 +217,19 @@ local function fillOrders(player: any, payload: any): any
 		paid += LevelService.earnCoins(player, Orders.payout(order, fill.keys))
 	end
 	return { ok = true, paid = paid, count = #fills }
+end
+
+-- For everyone in Admins.luau, with their perks on or off. Only their own board changes.
+local function refreshOrders(player: any): any
+	if not AdminList.isListed(player) then
+		return Net.fail("Admins only.")
+	end
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	newBoard(player, data)
+	return { ok = true }
 end
 
 local function showGood(player: any, payload: any): any
@@ -308,6 +326,7 @@ end
 function OrderService.start()
 	Net.register("FillOrder", fillOrder)
 	Net.register("FillOrders", fillOrders)
+	Net.register("RefreshOrders", refreshOrders)
 	Net.register("ShowGood", showGood)
 	Net.register("SellHeldGood", sellHeld)
 	Net.register("SellAllGoods", sellAll)

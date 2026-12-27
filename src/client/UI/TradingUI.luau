@@ -430,7 +430,7 @@ local function fillAllButton(win: any, board: Frame): () -> ()
 		textSize = 20,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -284, 0, 14),
-		Size = UDim2.fromOffset(176, 46),
+		Size = UDim2.fromOffset(if State.current.adminPanel then 136 else 176, 46), -- room for refreshButton
 		ZIndex = 2,
 		Parent = board,
 		onClick = function()
@@ -456,6 +456,31 @@ local function fillAllButton(win: any, board: Frame): () -> ()
 	end
 	refresh()
 	return refresh
+end
+
+-- Admins get a new board without waiting. The server checks who asks.
+local function refreshButton(win: any, board: Frame)
+	local api: any
+	local _, made = C.button({
+		Name = "Refresh",
+		text = "Refresh",
+		style = "wood",
+		font = Fonts.western,
+		textSize = 17,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -428, 0, 14),
+		Size = UDim2.fromOffset(88, 46),
+		ZIndex = 2,
+		Parent = board,
+		onClick = function()
+			api.setEnabled(false)
+			Net.call("RefreshOrders", {})
+			if not win.closed then
+				api.setEnabled(true)
+			end
+		end,
+	})
+	api = made
 end
 
 -- One order: who wants it, what they want, what they pay and how much better
@@ -597,7 +622,7 @@ end
 
 -- World 1, 2, 3 along the top of the board. A world without orders yet is locked.
 local function worldTabs(board: Frame)
-	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(276, 18), Size = UDim2.fromOffset(400, 40), ZIndex = 2, Parent = board })
+	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(if State.current.adminPanel then 244 else 276, 18), Size = UDim2.fromOffset(400, 40), ZIndex = 2, Parent = board })
 	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	for _, world in Worlds.LIST do
 		if world.id == Worlds.HOME then
@@ -809,13 +834,18 @@ function TradingUI.openOrders(anchor: BasePart?)
 			})
 			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, NOTES_HEIGHT), Parent = pane })
 			local refreshNotes: { () -> () } = {}
-			local shownWindow: number? = nil
+			local shownBoard: string? = nil
 			local shownBest = 0
 			local function refresh()
 				local orders = State.current.orders
 				local best = bestOrder(orders.list) -- moves on once that order is filled
-				if orders.window ~= shownWindow or best ~= shownBest then
-					shownWindow, shownBest = orders.window, best
+				local parts = { tostring(orders.window) } -- an admin can get a new board within the same window
+				for _, order in orders.list do
+					table.insert(parts, order.buyer .. order.pay)
+				end
+				local boardId = table.concat(parts, " ")
+				if boardId ~= shownBoard or best ~= shownBest then
+					shownBoard, shownBest = boardId, best
 					notes:ClearAllChildren()
 					table.clear(refreshNotes)
 					for i, order in orders.list do
@@ -829,6 +859,9 @@ function TradingUI.openOrders(anchor: BasePart?)
 			refresh()
 			local refreshShelf = advertiseShelf(win, board)
 			local refreshFillAll = fillAllButton(win, board)
+			if State.current.adminPanel then
+				refreshButton(win, board)
+			end
 			win.maid:give(State.Changed:Connect(function()
 				refresh()
 				refreshShelf()
