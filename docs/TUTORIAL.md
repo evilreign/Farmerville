@@ -17,7 +17,7 @@ gets a pulsing gold rim. A step ends when the player has really done it.
 | `buy`, `feed` | Buys a bag of feed, puts the food trough in the barn, pours |
 
 - **Nobody gets stuck.** A step that needs something the player lacks shows how to get that first: without the
-  100 coins for feed it sends them to collect and sell, and after a lost ticket to Tilly for the free one.
+  coins for feed it sends them to collect and sell, and after a lost ticket to Tilly for the free one.
 - **Skip** asks whether to skip this step or all of it.
 - **Saved** as `tutorial = { step, replay? }` in the player's data. Leaving half way goes on from that step.
 - **Who gets it**: new players, and older saves that never had an animal, coins or a rebirth.

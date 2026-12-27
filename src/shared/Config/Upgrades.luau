@@ -83,11 +83,11 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 170, 90),
 		tiers = {
 			{ name = "Old Rope", cost = 0, value = 1 },
-			{ name = "Ranch Lasso", cost = 1000, value = 3 },
-			{ name = "Braided Lasso", cost = 6000, value = 6 },
-			{ name = "Leather Lasso", cost = 30000, value = 11 },
-			{ name = "Silver Lasso", cost = 400000, value = 19 },
-			{ name = "Golden Lasso", cost = 5000000, value = 32 },
+			{ name = "Ranch Lasso", cost = 1000, value = 5 },
+			{ name = "Braided Lasso", cost = 6000, value = 14 },
+			{ name = "Leather Lasso", cost = 30000, value = 32 },
+			{ name = "Silver Lasso", cost = 400000, value = 70 },
+			{ name = "Golden Lasso", cost = 5000000, value = 150 },
 		},
 	},
 	{
@@ -100,11 +100,11 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(196, 100, 70),
 		tiers = {
 			{ name = "Worn Sneakers", cost = 0, value = 1 },
-			{ name = "Rubber Boots", cost = 1000, value = 3 },
-			{ name = "Trail Boots", cost = 6000, value = 6 },
-			{ name = "Cowboy Boots", cost = 30000, value = 11 },
-			{ name = "Spurred Boots", cost = 400000, value = 19 },
-			{ name = "Winged Boots", cost = 5000000, value = 32 },
+			{ name = "Rubber Boots", cost = 1000, value = 5 },
+			{ name = "Trail Boots", cost = 6000, value = 14 },
+			{ name = "Cowboy Boots", cost = 30000, value = 32 },
+			{ name = "Spurred Boots", cost = 400000, value = 70 },
+			{ name = "Winged Boots", cost = 5000000, value = 150 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
