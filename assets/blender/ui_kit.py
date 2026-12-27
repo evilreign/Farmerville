@@ -336,22 +336,81 @@ def button(face, rim):
 
 
 # ---------------------------------------------------------------- icons, 256 x 256
+def chisel(rings, mat, z, height, smooth=False):
+    """A cut face like a sheriff's star: each strip runs from an edge at z up to a ridge.
+    rings: strips of (edge point, ridge point) pairs, in pixels, in order along the edge."""
+    verts, faces = [], []
+    for strip in rings:
+        n = len(verts)
+        for (ex, ey), (rx, ry) in strip:
+            verts += [(ex / K, ey / K, z / K), (rx / K, ry / K, (z + height) / K)]
+        faces += [(n + 2 * i, n + 2 * i + 2, n + 2 * i + 3, n + 2 * i + 1) for i in range(len(strip) - 1)]
+    me = bpy.data.meshes.new("chisel")
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    me.materials.append(mat)
+    o = bpy.data.objects.new("chisel", me)
+    bpy.context.collection.objects.link(o)
+    for f in me.polygons:
+        if f.normal.z < 0:  # toward the viewer
+            f.flip()
+        f.use_smooth = smooth
+    return o
+
+
+def turned(pts, degrees):
+    t = math.radians(degrees)
+    return [(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in pts]
+
+
 def rebirth():
-    """Two golden arrows running in a circle around a star."""
+    """Two golden arrows racing in a circle round a red star, all cut with a sharp ridge."""
+    bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
+    ruby = material("ruby", "E8321F", 0.22, coat=0.6)
+    r, tail, neck, tip = 82, -5, 100, 151  # degrees, along the arrow
+
+    def at(radius, degrees):
+        a = math.radians(degrees)
+        return (radius * math.cos(a), radius * math.sin(a))
+
+    def arrow(inset):
+        """Edges of one arrow, made `inset` pixels smaller: outer side, inner side, ridge."""
+        steps = 40
+        start, end = tail + inset * 1.4, neck - 0.2 * inset
+        outer, inner, ridge = [], [], []
+        for i in range(steps + 1):
+            k = i / steps
+            a = start + (end - start) * k
+            half = max(8 + 15 * k ** 0.7 - inset, 1.0)  # thin at the tail, wide at the head
+            outer.append(at(r + half, a))
+            inner.append(at(r - half, a))
+            ridge.append(at(r, a))
+        barb = 37 - 1.9 * inset
+        point = at(r - 4, tip - 1.3 * inset)
+        back = neck + 0.6 * inset
+        return outer, inner, ridge, at(r + barb, back + 3), at(r - barb, back - 6), point
+
+    def edge(inset):
+        outer, inner, _, high, low, point = arrow(inset)
+        return outer + [high, point, low] + inner[::-1]
+
     for turn in (0, 180):
-        a0, a1, r, half = 8, 122, 82, 18
-        arc = [math.radians(a0 + (a1 - a0) * i / 28) for i in range(29)]
-        pts = [((r + half) * math.cos(a), (r + half) * math.sin(a)) for a in arc]
-        end, tip = math.radians(a1 - 2), math.radians(a1 + 50)
-        pts += [((r + 48) * math.cos(end), (r + 48) * math.sin(end)), ((r + 2) * math.cos(tip), (r + 2) * math.sin(tip)), ((r - 46) * math.cos(end), (r - 46) * math.sin(end))]
-        pts += [((r - half) * math.cos(a), (r - half) * math.sin(a)) for a in reversed(arc)]
-        t = math.radians(turn)
-        pts = [(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in pts]
-        pts = fit([pts], 11)[0]
-        outline(pts, by=6)
-        slab(pts, gold(), 0, 30, 7)
-    outline(star(0, -2, 38, 0.52), by=6)
-    slab(star(0, -2, 38, 0.52), red(), 4, 30, 6)
+        whole = turned(edge(0), turn)
+        outline(whole, by=8)
+        slab(whole, gold_deep(), 0, 26, 2.5)
+        outer, inner, ridge, high, low, point = arrow(6)
+        neck_ridge = ridge[-1]
+        head = [(outer[-1], neck_ridge), (high, neck_ridge), (point, neck_ridge), (low, neck_ridge), (inner[-1], neck_ridge)]
+        shaft = [list(zip(outer, ridge)), list(zip(inner, ridge))]
+        for strips, smooth in ((shaft, True), ([head], False)):
+            chisel([[tuple(turned(pair, turn)) for pair in strip] for strip in strips], bright, 26, 15, smooth)
+
+    size, waist = 45, 0.47
+    whole = star(0, -2, size, waist)
+    outline(whole, by=7, z=0)
+    slab(whole, gold_deep(), 14, 26, 2)
+    points = star(0, -2, size - 9, waist)
+    chisel([[(q, (0, -2)) for q in points + points[:1]]], ruby, 40, 20)
 
 
 def bolt():
@@ -434,7 +493,7 @@ def farm():
 
 
 PIECES = {
-    # name: (width, height, build)
+    # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
     "Frame": (512, 512, frame),
     "Sign": (768, 160, sign),
@@ -442,7 +501,7 @@ PIECES = {
     "ButtonGold": (512, 160, lambda: button(gold(), gold_deep())),
     "ButtonWood": (512, 160, lambda: button(wood(), wood_edge())),
     "ButtonRed": (512, 160, lambda: button(red(), red_deep())),  # the chase's LEAVE button
-    "Rebirth": (256, 256, rebirth),
+    "Rebirth": (256, 256, rebirth, 2),
     "Bolt": (256, 256, bolt),
     "Coins": (256, 256, coins),
     "Trophy": (256, 256, trophy),
@@ -457,8 +516,9 @@ def main():
     out = args[0] if args else OUT
     os.makedirs(out, exist_ok=True)
     for name in args[1:] or PIECES:
-        w, h, build = PIECES[name]
+        w, h, build, *times = PIECES[name]
         new_scene(w, h)
+        bpy.context.scene.render.resolution_percentage = 100 * (times[0] if times else 1)
         build()
         bpy.context.scene.render.filepath = os.path.join(os.path.abspath(out), name + ".png")
         bpy.ops.render.render(write_still=True)
