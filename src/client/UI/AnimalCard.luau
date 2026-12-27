@@ -46,6 +46,7 @@ function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Fra
 		{ 0.62, Theme.tint(finish.color, 0.15) },
 		{ 1, Theme.shade(finish.color, -0.12) },
 	}, 20)
+	C.fitPill(pill, o.onWidth)
 	return pill
 end
 
@@ -53,10 +54,13 @@ function AnimalCard.sizeBadge(classId: string, opts: { [string]: any }?): Frame
 	local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
 	local o: { [string]: any } = table.clone(opts or {})
 	o.Name = o.Name or "SizeClass"
-	return C.pill(string.upper(classId), colors[1], colors[2], o)
+	local pill = C.pill(string.upper(classId), colors[1], colors[2], o)
+	C.fitPill(pill, o.onWidth)
+	return pill
 end
 
-function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
+-- onWidth(width) hears the width of each badge once its text is measured.
+function AnimalCard.badges(area: Instance, classId: string?, finishId: string?, onWidth: ((number) -> ())?)
 	local corner = C.frame({
 		Name = "Badges",
 		AnchorPoint = Vector2.new(0, 1),
@@ -67,10 +71,10 @@ function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 	})
 	Theme.list(corner, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 	if Finishes.get(finishId) then
-		AnimalCard.finishBadge(finishId :: string, { textSize = 14, ZIndex = 3, LayoutOrder = 1, Parent = corner })
+		AnimalCard.finishBadge(finishId :: string, { textSize = 14, tight = true, onWidth = onWidth, ZIndex = 3, LayoutOrder = 1, Parent = corner })
 	end
 	if classId then
-		AnimalCard.sizeBadge(classId, { textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
+		AnimalCard.sizeBadge(classId, { textSize = 14, tight = true, onWidth = onWidth, ZIndex = 3, LayoutOrder = 2, Parent = corner })
 	end
 end
 
@@ -198,7 +202,27 @@ local function plain(text: string): string
 	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
 end
 
+-- Where the details stand: beside the card, on the side with room for them, or over or under
+-- it when neither side has any (an upright phone). at, size: of the card. All in the parent's own
+-- offsets. Returns the anchor and the position.
+function AnimalCard.tooltipSpot(at: Vector2, size: Vector2, area: Vector2): (Vector2, Vector2)
+	local room = TOOLTIP_ROOM
+	local y = math.clamp(at.Y + 20, 0, math.max(area.Y - room.Y, 0))
+	if at.X + size.X + 8 + room.X <= area.X then
+		return Vector2.zero, Vector2.new(at.X + size.X + 8, y)
+	elseif at.X - 8 - room.X >= 0 then
+		return Vector2.new(1, 0), Vector2.new(at.X - 8, y)
+	end
+	local x = math.clamp(at.X + size.X / 2 - room.X / 2, 0, math.max(area.X - room.X, 0))
+	if at.Y + size.Y + 8 + room.Y <= area.Y or at.Y - 8 < room.Y then
+		return Vector2.zero, Vector2.new(x, math.clamp(at.Y + size.Y + 8, 0, math.max(area.Y - room.Y, 0)))
+	end
+	return Vector2.new(0, 1), Vector2.new(x, at.Y - 8)
+end
+
 function AnimalCard.tooltip(parent: Frame)
+	-- Shows how much the window is scaled. A card can't: in a grid its own Size says nothing.
+	local ruler = C.frame({ Name = "Ruler", Size = UDim2.fromOffset(100, 100), Parent = parent })
 	local bubble = Bubble.create({
 		Name = "AnimalTooltip",
 		richText = true,
@@ -227,15 +251,14 @@ function AnimalCard.tooltip(parent: Frame)
 				.. row("Fence needed", Catalog.fenceNeed(AnimalInfo.speciesOf(record.variant)))
 				.. (if needs.product then row("Produces", needs.product) else "")
 		)
-		-- Beside the card, on whichever side has room. Absolute positions are
-		-- in screen pixels; offsets inside the window are before its UIScale.
-		local scale = card.AbsoluteSize.X / card.Size.X.Offset
-		local at = (card.AbsolutePosition - parent.AbsolutePosition) / scale
-		local cardSize = card.AbsoluteSize / scale
-		local area = parent.AbsoluteSize / scale
-		local onRight = at.X + cardSize.X + 8 + TOOLTIP_ROOM.X <= area.X
-		tip.AnchorPoint = Vector2.new(if onRight then 0 else 1, 0)
-		tip.Position = UDim2.fromOffset(if onRight then at.X + cardSize.X + 8 else at.X - 8, math.clamp(at.Y + 20, 0, math.max(area.Y - TOOLTIP_ROOM.Y, 0)))
+		-- Absolute positions are in screen pixels; offsets inside the window are before its UIScale.
+		local scale = ruler.AbsoluteSize.X / 100
+		if scale <= 0 then
+			return -- not on the screen yet
+		end
+		local anchor, spot = AnimalCard.tooltipSpot((card.AbsolutePosition - parent.AbsolutePosition) / scale, card.AbsoluteSize / scale, parent.AbsoluteSize / scale)
+		tip.AnchorPoint = anchor
+		tip.Position = UDim2.fromOffset(spot.X, spot.Y)
 		tip.Visible = true
 		shownFor = card
 	end

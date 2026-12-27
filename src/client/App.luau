@@ -1,7 +1,8 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U rebirth menu, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
+--       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
@@ -21,11 +22,16 @@ local Animator = require(script.Parent.Animator)
 local AnimalPick = require(script.Parent.AnimalPick)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
+local CrateHands = require(script.Parent.CrateHands)
+local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
 local KeepWalking = require(script.Parent.KeepWalking)
+local Riding = require(script.Parent.Riding)
+local HopOn = require(script.Parent.HopOn)
+local RideGates = require(script.Parent.RideGates)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
 local PhoneMode = require(script.Parent.PhoneMode)
@@ -36,7 +42,6 @@ local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
 local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
-local CrateReveal = require(script.Parent.UI.CrateReveal)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
@@ -48,11 +53,14 @@ local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
 local AutoTickets = require(script.Parent.UI.AutoTickets)
 local LetGo = require(script.Parent.UI.LetGo)
+local GetOff = require(script.Parent.UI.GetOff)
 local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local WorldUI = require(script.Parent.UI.WorldUI)
 local TradingUI = require(script.Parent.UI.TradingUI)
+local OrderTruck = require(script.Parent.OrderTruck)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
+local TradeUI = require(script.Parent.UI.TradeUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
 local Hammer = require(script.Parent.Build.Hammer)
@@ -125,7 +133,8 @@ local CLICK_RADIUS, TAP_RADIUS = 24, 44
 local PICK_RANGE = 900
 
 local function mayInspect(): boolean
-	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy())
+	-- With a crate in your arms a click opens that.
+	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.mine())
 end
 
 -- The animal on or near a click, and what shows how it is doing. Another player's
@@ -245,6 +254,15 @@ function App.start(player: Player?)
 	Notifications.init()
 	Window.init()
 
+	local function toggleTrade()
+		if Training.isPlaying() or Chase.isBusy() then
+			return
+		end
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		TradeUI.toggle()
+	end
 	Hud.init({
 		onInventory = function()
 			if Training.isPlaying() then
@@ -284,6 +302,7 @@ function App.start(player: Player?)
 			end
 			IndexWindow.toggle()
 		end,
+		onTrade = toggleTrade,
 		onDevCoins = devCoins,
 	})
 
@@ -366,9 +385,10 @@ function App.start(player: Player?)
 	Net.Notify:Connect(function(message, kind)
 		Notifications.show(message, kind)
 	end)
-	Net.CrateOpened:Connect(function(info)
-		CrateReveal.fromServer(info)
-	end)
+	local function mayOpenCrate(): boolean
+		return not (BuildMode.active or AnimalPlacer.active or NamingScreen.isOpen() or Training.isPlaying() or Chase.isBusy())
+	end
+	CrateShow.start(localPlayer, mayOpenCrate) -- before the first event can come
 	Net.init()
 
 	-- shops
@@ -421,6 +441,8 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			ShopMenu.toggle()
+		elseif key == Enum.KeyCode.T and not BuildMode.active and not AnimalPlacer.active then -- T turns what is being placed
+			toggleTrade()
 		elseif key == Enum.KeyCode.J then
 			if BuildMode.active then
 				BuildMode.exit()
@@ -475,11 +497,22 @@ function App.start(player: Player?)
 	end)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
+	CrateHands.start(localPlayer, mayOpenCrate)
 	WorldUI.start(localPlayer)
 	AutoTickets.start(localPlayer)
 	LetGo.start(localPlayer)
+	GetOff.start(localPlayer)
 	TradingUI.start(localPlayer)
+	OrderTruck.start(localPlayer)
 	SuggestionUI.start(localPlayer)
+	TradeUI.start(localPlayer, function()
+		return Training.isPlaying() or Chase.isBusy()
+	end, function()
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		AnimalPlacer.stop()
+	end)
 	Animator.start()
 	DecorClips.start()
 	AnimalAnimator.start()
@@ -490,9 +523,13 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
-	KeepWalking.start(localPlayer, function()
+	local function minigame(): boolean
 		return Chase.hasControls() or Training.isPlaying()
-	end)
+	end
+	KeepWalking.start(localPlayer, minigame)
+	Riding.start(localPlayer, minigame)
+	RideGates.start(localPlayer)
+	HopOn.start(localPlayer)
 	PhoneMode.start(Chase.isBusy)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()

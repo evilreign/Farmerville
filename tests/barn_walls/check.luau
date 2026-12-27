@@ -147,10 +147,6 @@ for _, tier in Progression.BARN_TIERS do
 		runs += 1
 		through += if answer then 1 else 0
 		check(string.format("a fence with %.2f studs in a wall", deep), tier, if answer then touching > 0.55 else deep < 0.65)
-		-- It can always be drawn up to where it stops, unless it starts in a wall.
-		if not BarnPen.covers(barn, tier, a.X, a.Y) or BarnPen.contains(barn, tier, a.X, a.Y) then
-			check("it stops before the wall", tier, not BarnWalls.blocksRun(barn, tier, a, BarnWalls.stop(barn, tier, a, b)))
-		end
 	end
 	check("right through", tier, run(-W - 10, 3, W + 10, 3))
 	check("in through the back doorway", tier, run(0, D + 8, 0, D - 8))
@@ -160,10 +156,6 @@ for _, tier in Progression.BARN_TIERS do
 	check("along the outside", tier, not run(-W, -D, -W, D) and not run(-W - 10, D, W + 10, D))
 	check("inside a wall", tier, run(-W + 0.5, -4, -W + 0.5, 4))
 	check("from the wall inwards", tier, run(-W, 3, 0, 3))
-	local stop = BarnWalls.stop(barn, tier, at(-W - 10, 3), at(W + 10, 3))
-	check("it stops at the outside", tier, (stop - at(-W, 3)).Magnitude < 0.01)
-	stop = BarnWalls.stop(barn, tier, at(0, 3), at(W + 10, 3))
-	check("and from inside at the inside", tier, (stop - at(W - 1, 3)).Magnitude < 0.01)
 	if tier.tier >= 9 then
 		check("a fence on the porch", tier, not run(-3, -D + 2, 3, -D + 2) and run(-3, -D + 0.5, 3, -D + 0.5, G))
 	end

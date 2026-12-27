@@ -30,7 +30,10 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
   const pad = n => { const p = kids(n, 'UIPadding')[0]; return p ? [p.PaddingTop, p.PaddingRight, p.PaddingBottom, p.PaddingLeft].map(u => u[1]) : [0, 0, 0, 0]; };
   function sizeOf(n, w, h) {
     const most = kids(n, 'UISizeConstraint')[0], [x, y] = freeSize(n, w, h);
-    return most ? [Math.min(x, most.MaxSize[0]), Math.min(y, most.MaxSize[1])] : [x, y];
+    if (!most) return [x, y];
+    const [mostX, mostY] = most.MaxSize.map(v => v ?? Infinity); // no limit is written as null
+    if (x > mostX && /Y/.test(n.AutomaticSize)) return [mostX, Math.min(tall(n, mostX), mostY)]; // its text wraps
+    return [Math.min(x, mostX), Math.min(y, mostY)];
   }
   function freeSize(n, w, h) {
     const s = n.Size; let x = s[0] * w + s[1]; const y = s[2] * h + s[3];
@@ -104,8 +107,9 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
     if (typeof n.Text === 'string' && n.Text && !n.TextTransparency) {
       const t = document.createElement('div'), p = pad(n);
       if (n.TextScaled) { // the largest that fits on one line
-        n.TextSize = (kids(n, 'UITextSizeConstraint')[0] || { MaxTextSize: 100 }).MaxTextSize;
-        for (; n.TextSize > 14; n.TextSize--) { pen.font = font(n); if (pen.measureText(plain(n)).width <= w) break; }
+        const most = kids(n, 'UITextSizeConstraint')[0]; // in pixels of the screen, not of the scaled menu
+        n.TextSize = Math.floor(Math.min(h, most ? most.MaxTextSize / scale : 100));
+        for (; n.TextSize > 1; n.TextSize--) { pen.font = font(n); if (pen.measureText(plain(n)).width <= w) break; }
       }
       if (n.RichText) t.innerHTML = n.Text.replace(/<font([^>]*)>/g, (_, a) => `<span style="${(a.match(/color="([^"]*)"/) || [, ''])[1] && 'color:' + a.match(/color="([^"]*)"/)[1]};${/size="/.test(a) ? 'font-size:' + a.match(/size="([^"]*)"/)[1] + 'px' : ''}">`).replace(/<\/font>/g, '</span>');
       else t.textContent = n.Text;
@@ -164,7 +168,9 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
     await page.evaluate(draw, { ...s, images, sizes, back: phone ? 'farm_phone' : 'farm_pc', bar: phone || name.endsWith('placing') ? null : screens.bar, at: phone ? [575, 170] : [872, 320] });
     // A button that nobody can press: it, or the scrolling area that it is in, sticks out of the screen.
     const lost = await page.evaluate(() => [...document.querySelectorAll('[data-button]')].filter(b => {
-      const box = (b.closest('[data-scrolls]') || b).getBoundingClientRect();
+      let area = b; // the outermost scrolling area
+      for (let up = b; up; up = up.parentElement) if ('scrolls' in up.dataset) area = up;
+      const box = area.getBoundingClientRect();
       return box.left < -8 || box.top < -8 || box.right > innerWidth + 8 || box.bottom > innerHeight + 8;
     }).map(b => b.dataset.button));
     if (lost.length) { console.log(`${name}: off the screen: ${lost.join(', ')}`); process.exitCode = 1; }

@@ -20,6 +20,8 @@ Lasso_Loop_1..6   each lasso's own colours. The strands make one whole turn per 
 Lasso_Coil_1..6   the spare rope in the fist: loops hanging in the YZ plane from the binding
                   at the top, where the hand grips.
 
+Tiers 7 and up are in a pack of their own (high_gear.py), which uses the shapes in here.
+
 The boots use the shop's atlas and the ropes assets/textures/Lasso_Tiers.png: one column per
 colour, each tiling along the rope.
 """
@@ -83,7 +85,7 @@ def rope_mat():
     return bpy.data.materials.get("lasso_tiers") or tex_material("lasso_tiers", ROPES, rough=0.9)
 
 
-# strands, honda eye, bindings, star on the coil
+# strands, honda eye, bindings, star on the coil (or a function that adds something else)
 LASSOS = [
     (("old",), "old", "old", None),
     (("manila",), "manila", "leather", None),
@@ -149,7 +151,9 @@ def coil(name, tier):
         T = M(0, math.sin(ang) * COIL_R, math.cos(ang) * COIL_R - COIL_R, rx=90 - math.degrees(ang))
         band = tube([(math.cos(q) * 0.21, math.sin(q) * 0.105, 0) for q in [TURN * i / 14 for i in range(15)]], 0.034, 5, hint=Vector((0, 0, 1)))
         tint(a, band, T, column(bind))
-    if star:
+    if callable(star):
+        star(a)
+    elif star:
         for side in (-1, 1):
             pts2 = [(math.sin(math.pi * k / 5) * (0.13 if k % 2 == 0 else 0.06), math.cos(math.pi * k / 5) * (0.13 if k % 2 == 0 else 0.06)) for k in range(10)]
             tint(a, prism(pts2, 0.05, 0.012), M(side * 0.2, 0, -2 * COIL_R + 0.03, rz=90), column(star))
@@ -175,6 +179,10 @@ BOOTS = {
     5: ("navy", "navy", "silver", "charcoal", "silver"),
     6: ("white", "white", "gold", "gold", "gold"),
 }
+
+# Tier -> what else to add to its foot and shaft: functions of (acc, side), side being the
+# x of the outside of the leg (high_gear.py).
+FOOT_EXTRAS, SHAFT_EXTRAS = {}, {}
 
 # The foot from heel to toe: y, half width, bottom, top. The front is at -Y.
 FOOT_ROWS = [
@@ -318,6 +326,8 @@ def foot(a, tier, side):
             a.add(cyl(0.065, 0.055, 0.035, 12, 0.01), M(sx * 0.325, -0.11, 0.42, ry=90 * sx), "gold", "cyl")
         a.add(tube([(0, 0.48, 0.43), (0, 0.6, 0.44), (0, 0.7, 0.39)], 0.034, 6), M(), "silver", "cyl")
         U.star(a, M(0, 0.73, 0.375, rz=90), 0.15, "gold")
+    if tier in FOOT_EXTRAS:
+        FOOT_EXTRAS[tier](a, side)
 
 
 def rim(q):
@@ -397,6 +407,8 @@ def shaft(a, tier, side):
             size, up = 0.78 - 0.12 * k, 52 - 19 * k
             pts = [(0, -0.075), (size * 0.6, -0.11), (size, 0.03), (size * 0.55, 0.11), (0, 0.075)]
             a.add(prism(pts, 0.05, 0.015), M(side * (0.37 + 0.012 * (k % 2)), 0.02, 0.62 - 0.06 * k, rz=90 - side * 20, ry=-up), ["gold", "yellow"][k % 2], "xz", back_ny=2)
+    if tier in SHAFT_EXTRAS:
+        SHAFT_EXTRAS[tier](a, side)
 
 
 def boots(name, tier):
@@ -451,7 +463,7 @@ def export():
         x += max(highs) - min(lows) + 2.0
         everything += objs
         print("%-14s %s" % (name, {o.name.split("__")[1]: tri_count(o) for o in objs}))
-    bpy.context.scene.name = "FarmPack_Worn"
+    bpy.context.scene.name = os.path.splitext(os.path.basename(U.OUT))[0]
     bpy.ops.object.select_all(action="DESELECT")
     for o in everything:
         o.select_set(True)
@@ -461,18 +473,28 @@ def export():
     write_shapes(shapes)
 
 
+def other_shapes(mine):
+    """The lines of the boots that are in another pack, as they are in the file now."""
+    import re
+    if not os.path.exists(SHAPES):
+        return {}
+    with open(SHAPES) as f:
+        found = re.findall(r"^\t\t\[(\d+)\] = \{\n(.*?)^\t\t\},\n", f.read(), re.M | re.S)
+    return {int(t): lines.splitlines() for t, lines in found if int(t) not in mine}
+
+
 def write_shapes(shapes):
     row = lambda v: "{ " + ", ".join("%g" % round(n, 3) for n in v) + " }"  # noqa: E731
-    out = ["--!strict", "-- Written by assets/blender/worn_gear.py. Don't edit by hand.",
-           "-- Every boot mesh in FarmPack_Worn: { middle x, y, z, size x, y, z } in studs. The sole",
+    out = ["--!strict", "-- Written by assets/blender/worn_gear.py and high_gear.py. Don't edit by hand.",
+           "-- Every boot mesh in FarmPack_Worn and FarmPack_HighGear: { middle x, y, z, size x, y, z } in studs. The sole",
            "-- is at Y = 0 and the toe points to +Z. They fit a foot of FOOT with a lower leg of LEG on it.",
            "return {", "\tFOOT = Vector3.new(1, %g, 1)," % FOOT, "\tLEG = Vector3.new(1, %g, 1)," % LEG,
            "\tLEG_FROM = %g, -- the bottom of the lower leg" % LEG_FROM, "\tBOOTS = {"]
-    for name in sorted(shapes):
-        if name.startswith("Gear_"):
-            out.append("\t\t[%s] = {" % name.rsplit("_", 1)[1])
-            out += ["\t\t\t%s = %s," % (part, row(v)) for part, v in sorted(shapes[name].items())]
-            out.append("\t\t},")
+    tiers = {int(name.rsplit("_", 1)[1]): ["\t\t\t%s = %s," % (part, row(v)) for part, v in sorted(shapes[name].items())]
+             for name in shapes if name.startswith("Gear_Worn_")}
+    tiers.update(other_shapes(tiers))
+    for t in sorted(tiers):
+        out += ["\t\t[%d] = {" % t] + tiers[t] + ["\t\t},"]
     out += ["\t} :: { [number]: { [string]: { number } } },", "}", ""]
     with open(SHAPES, "w") as f:
         f.write("\n".join(out))

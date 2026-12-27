@@ -49,7 +49,7 @@ local function fire(inst, name: string)
 		f()
 	end
 end
-for class, names in { GuiObject = { "MouseEnter", "MouseLeave" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
+for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
 	for _, name in names do
 		roblox.implementProperty(class, name, function(self)
 			return signal(self, name)
@@ -344,7 +344,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
 	if s[1] == "phone_fence" then
 		local list = {}
-		for i, a in { { "Move", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "No gate", "Fence" }, { "Pen size", "Ruler" } } do
+		for i, a in { { "Move", "Move" }, { "Move all", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "No gate", "Fence" } } do
 			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear("") }
 		end
 		ui:setActions(list)
@@ -356,7 +356,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 		local Card = load("src/client/UI/TutorialCard")
 		ui:setHelpShown(true)
 		local panel = if s[1] == "phone_fence" then 236 else 180
-		Card.show({ step = "10 of 14", text = if s[1] == "phone_fence" then "Press Gate" else "Drag it with your finger", detail = if s[1] == "phone_fence" then "It puts a gate in the fence." else "Use a second finger to look around.", onClose = function() end, right = if s[5] then s[2] / C.currentScale - 16 - panel - 20 else nil })
+		Card.show({ step = "10 of 13", text = if s[1] == "phone_fence" then "Press Gate" else "Drag it with your finger", detail = if s[1] == "phone_fence" then "It puts a gate in the fence." else "Use a second finger to look around.", onClose = function() end, right = if s[5] then s[2] / C.currentScale - 16 - panel - 20 else nil })
 		local screen = playerGui:FindFirstChild("FV_Tutorial")
 		find(screen, "Note").Parent = ui.root
 		screen:Destroy()

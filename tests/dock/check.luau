@@ -30,32 +30,33 @@ for _, s in SCREENS do
 	local l = Layout.touch(height, BUTTONS, LEVELS)
 	local bottom = l.top + Layout.length(BUTTONS) * l.scale
 	local pixels = Layout.BUTTON * l.scale * ui
-	local half = Layout.BUTTON * Layout.RIGHT_SCALE / 2
-	local rebirth = height * Layout.REBIRTH_AT
-	local shop = rebirth + Layout.shopOffset(true)
+	local r = Layout.right(true, x / ui, height, ui)
+	local half = Layout.BUTTON * r.scale / 2
 	local ok = bottom <= height
 		and l.top >= Layout.COINS_BOTTOM
 		and (if l.beside then l.beside >= Layout.BUTTON * l.scale + 10 else l.top >= 76 + LEVELS)
 		and pixels >= (if full then 55 else 46)
-		and math.min(rebirth, shop) - half >= 60 -- the Admin button ends at 50
-		and (math.max(rebirth, shop) + half) * ui < y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
-	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above"))
+		and r.shop - half >= 59.9 -- the Admin button ends at 50
+		and r.rebirth - r.shop >= half * 2 + 10 and r.trade - r.rebirth >= half * 2 + 10
+		and half * 2 * ui >= (if x < 600 then 39 else 54) -- for a thumb
+		and (r.trade + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
+	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s; on the right %.0f px", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above", half * 2 * ui))
 	if not ok then
 		failed += 1
 	end
 end
 -- The tutorial's note, at most NOTE_HEIGHT high, stays off the coins, the level bars, the dock,
--- Rebirth, Shop and the thumbstick and jump button at the bottom, and wide enough to read.
+-- Rebirth, Shop, Trade and the thumbstick and jump button at the bottom, and wide enough to read.
 local NOTE_HEIGHT = 190
-local function checkNote(name: string, width: number, height: number, touch: boolean)
+local function checkNote(name: string, width: number, height: number, touch: boolean, ui: number)
 	local n = Layout.note(touch, width, height, LEVELS)
 	local left, right, bottom = n.middle - n.width / 2, n.middle + n.width / 2, n.top + NOTE_HEIGHT
 	local l = if touch then Layout.touch(height, BUTTONS, LEVELS) else { scale = Layout.COMPUTER_SCALE, beside = nil, top = 213 }
 	local levelsRight = Layout.LEFT + (l.beside or 0) + Layout.LEVELS_WIDTH
 	local levelsBottom = Layout.COINS_BOTTOM + Layout.COINS_GAP + LEVELS
-	local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * Layout.RIGHT_SCALE
-	local rebirth = height * Layout.REBIRTH_AT
-	local rightTop = math.min(rebirth, rebirth + Layout.shopOffset(touch)) - button / 2
+	local r = Layout.right(touch, width, height, if touch then ui else 1)
+	local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * r.scale
+	local rightTop = math.min(r.rebirth, r.shop) - button / 2
 	local ok = (left > levelsRight or n.top > levelsBottom)
 		and left > Layout.LEFT + Layout.BUTTON * l.scale
 		and right < width - 8
@@ -78,11 +79,16 @@ for _, s in SCREENS do
 end
 for _, s in SCREENS do
 	local ui = math.clamp(math.min(s[2] / 1280, s[3] / 760), 0.55, 1.25)
-	checkNote(s[1], s[2] / ui, (s[3] - s[4]) / ui, true)
+	checkNote(s[1], s[2] / ui, (s[3] - s[4]) / ui, true, ui)
 end
 for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 1024, 768 } } do
 	local ui = math.clamp(math.min(s[1] / 1280, s[2] / 760), 0.55, 1.25)
-	checkNote(string.format("computer %d x %d", s[1], s[2]), s[1] / ui, (s[2] - 58) / ui, false)
+	checkNote(string.format("computer %d x %d", s[1], s[2]), s[1] / ui, (s[2] - 58) / ui, false, ui)
+	local r = Layout.right(false, s[1] / ui, (s[2] - 58) / ui, ui)
+	if r.trade + Layout.COMPUTER_BUTTON * r.scale / 2 > (s[2] - 58) / ui - 8 then
+		print("FAIL  Trade is off the screen")
+		failed += 1
+	end
 end
 if failed > 0 then
 	error(failed .. " failed")

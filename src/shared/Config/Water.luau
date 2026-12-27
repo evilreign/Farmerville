@@ -19,6 +19,7 @@ export type Trough = {
 	description: string,
 }
 
+-- The food troughs cost the same (Config/Feed.luau). The steep steps are the owner's request.
 Water.TROUGHS = {
 	{
 		id = "trough_plastic", name = "Plastic Trough", price = 500, capacity = 200,
@@ -35,28 +36,28 @@ Water.TROUGHS = {
 		description = "Oak planks strapped with iron.",
 	},
 	{
-		id = "trough_aluminum", name = "Aluminum Trough", price = 8000, capacity = 1500,
+		id = "trough_aluminum", name = "Aluminum Trough", price = 50000, capacity = 1500,
 		size = Vector3.new(10.435, 2.6, 4.53), asset = "Trough_Aluminum",
 		basin = { floor = Vector2.new(9.45, 3.85), full = Vector2.new(9.45, 3.85), floorY = 0.27, fullY = 2.3, round = true },
 		color = Color3.fromRGB(190, 200, 210), material = Enum.Material.Metal,
 		description = "A ribbed stock tank that never rusts.",
 	},
 	{
-		id = "trough_concrete", name = "Concrete Trough", price = 40000, capacity = 3000,
+		id = "trough_concrete", name = "Concrete Trough", price = 750000, capacity = 3000,
 		size = Vector3.new(12, 2.8, 5.188), asset = "Trough_Concrete",
 		basin = { floor = Vector2.new(10.25, 3.25), full = Vector2.new(10.6, 3.6), floorY = 0.77, fullY = 2.5 },
 		color = Color3.fromRGB(184, 181, 177), material = Enum.Material.Concrete,
 		description = "Thick cast walls that shrug off big animals.",
 	},
 	{
-		id = "trough_gilded", name = "Gilded Wooden Trough", price = 250000, capacity = 5000,
+		id = "trough_gilded", name = "Gilded Wooden Trough", price = 10000000, capacity = 5000,
 		size = Vector3.new(12.65, 3.8, 4.85), asset = "Trough_Gilded",
 		basin = { floor = Vector2.new(11.05, 3.25), full = Vector2.new(11.3, 3.5), floorY = 1.17, fullY = 2.95 },
 		color = Color3.fromRGB(214, 164, 72), material = Enum.Material.Wood,
 		description = "Dark walnut bound in gold.",
 	},
 	{
-		id = "trough_marble", name = "Marble Trough", price = 2500000, capacity = 8000,
+		id = "trough_marble", name = "Marble Trough", price = 100000000, capacity = 8000,
 		size = Vector3.new(14.8, 3.7, 5.8), asset = "Trough_Marble",
 		basin = { floor = Vector2.new(12.75, 3.75), full = Vector2.new(13.1, 4.1), floorY = 1.52, fullY = 3.35 },
 		color = Color3.fromRGB(240, 240, 242), material = Enum.Material.Marble,
@@ -70,7 +71,7 @@ for _, t in Water.TROUGHS do
 end
 
 -- What saves from before the six troughs turn into: the new trough nearest in
--- price, never a cheaper one unless nothing dearer exists.
+-- price then, never a cheaper one unless nothing dearer exists.
 Water.REPLACED = {
 	water_bucket = "trough_plastic",
 	water_trough_small = "trough_wooden",
@@ -95,16 +96,21 @@ export type Bucket = {
 
 Water.BUCKETS = {
 	{ tier = 1, name = "Plastic Bucket", capacity = 100, fillRate = 12.5, pourRate = 50, asset = "Bucket_Plastic", color = Color3.fromRGB(220, 80, 68) },
-	{ tier = 2, name = "Wooden Bucket", capacity = 200, fillRate = 25, pourRate = 100, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
-	{ tier = 3, name = "Tin Bucket", capacity = 400, fillRate = 50, pourRate = 200, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
-	{ tier = 4, name = "Copper Bucket", capacity = 900, fillRate = 112.5, pourRate = 450, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
-	{ tier = 5, name = "Golden Bucket", capacity = 1500, fillRate = 187.5, pourRate = 750, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
+	{ tier = 2, name = "Wooden Bucket", capacity = 250, fillRate = 31.25, pourRate = 125, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
+	{ tier = 3, name = "Tin Bucket", capacity = 500, fillRate = 62.5, pourRate = 250, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
+	{ tier = 4, name = "Copper Bucket", capacity = 1000, fillRate = 125, pourRate = 500, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
+	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
+	{ tier = 6, name = "Frost Bucket", capacity = 3000, fillRate = 375, pourRate = 1500, asset = "Bucket_Frost", color = Color3.fromRGB(116, 188, 238) },
+	{ tier = 7, name = "Molten Bucket", capacity = 4500, fillRate = 562.5, pourRate = 2250, asset = "Bucket_Molten", color = Color3.fromRGB(255, 122, 26) },
+	{ tier = 8, name = "Thunder Bucket", capacity = 6500, fillRate = 812.5, pourRate = 3250, asset = "Bucket_Thunder", color = Color3.fromRGB(84, 82, 148) },
+	{ tier = 9, name = "Diamond Bucket", capacity = 9000, fillRate = 1125, pourRate = 4500, asset = "Bucket_Diamond", color = Color3.fromRGB(190, 214, 250) },
+	{ tier = 10, name = "Cosmic Bucket", capacity = 12000, fillRate = 1500, pourRate = 6000, asset = "Bucket_Cosmic", color = Color3.fromRGB(124, 62, 196) },
 } :: { Bucket }
 
 -- Wells, by tier. The Upgrade prompt at your own well, or a click on it, sells the later
 -- ones (prices in Upgrades.luau). A better well gives more water at a time: `draw` multiplies
 -- the bucket's fillRate, so a bucket fills in 8 / draw seconds. Every mesh has
--- the same footprint (Well.SIZE).
+-- the same footprint (Water.WELL_SIZE).
 export type Well = {
 	tier: number,
 	name: string,
@@ -122,6 +128,15 @@ Water.WELLS = {
 	{ tier = 4, name = "Marble Well", draw = 3, asset = "Well_Marble", stone = Color3.fromRGB(240, 240, 242), wood = Color3.fromRGB(235, 188, 85), roof = Color3.fromRGB(80, 125, 183) },
 	{ tier = 5, name = "Golden Well", draw = 4, asset = "Well_Golden", stone = Color3.fromRGB(235, 188, 85), wood = Color3.fromRGB(117, 74, 48), roof = Color3.fromRGB(240, 196, 96) },
 } :: { Well }
+
+Water.WELL_SIZE = Vector3.new(5.38, 10.975, 4.8) -- X along the roof ridge; no tier is bigger
+Water.WELL_GAP = 5.2 -- from the barn's wall to the middle of the well
+
+-- Middle of the well in barn space (front faces -Z, ground at Y = 0).
+--   wallX: outer face of the right wall; doorZ, doorWidth: the first side door
+function Water.wellPosition(wallX: number, doorZ: number, doorWidth: number): Vector3
+	return Vector3.new(wallX + Water.WELL_GAP, 0, doorZ - doorWidth)
+end
 
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough

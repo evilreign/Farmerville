@@ -11,6 +11,7 @@
 --     win.group    (string)  viewport group: previews in this window spin while it is open
 --     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
+--     keepOpen = true: a tap beside the window doesn't close it
 --   Window.close(), Window.current
 --   Window.room()                       the largest a window can be on this screen, for a menu with
 --                                       its own layout for phones
@@ -59,6 +60,9 @@ function Window.init()
 	})
 	-- tapping outside the window closes it
 	d.Activated:Connect(function()
+		if Window.current and Window.current.keepOpen then
+			return
+		end
 		Window.close()
 	end)
 	dim = d
@@ -124,6 +128,7 @@ function Window.open(def: { [string]: any })
 		-- swap instantly instead of animating both
 		local old = Window.current
 		Window.current = nil
+		old.closed = true
 		Viewport.cancelGroup(old.group)
 		old.maid:clean()
 		old.holder:Destroy()
@@ -178,6 +183,7 @@ function Window.open(def: { [string]: any })
 		scale = scale,
 		maid = maid,
 		onClose = def.onClose,
+		keepOpen = def.keepOpen == true,
 		closed = false,
 	} :: any
 	local myId = serial

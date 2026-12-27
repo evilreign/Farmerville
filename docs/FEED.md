@@ -5,9 +5,9 @@ Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All n
 
 ## Troughs
 
-The same six as for water, with the same size and capacity. The first two also cost the same; from the third on the
-food ones cost more. Each takes about 10 to 40 minutes to earn when a player wants it (income table in
-docs/UPGRADES.md). The price doesn't go up with how many a player has.
+The same six as for water, with the same size, capacity and price (`src/shared/Config/Water.luau`). By the income
+table in docs/UPGRADES.md each one from the third on takes about 15 to 50 minutes to earn: Aluminum after 1 hour of
+play, Concrete after 2, Gilded after 4 and Marble after 5. The price doesn't go up with how many a player has.
 
 | Trough | Price | Holds |
 |---|---|---|
@@ -27,16 +27,16 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 |---|---|---|---|
 | Common | 200 | 100 | Zones 1–2 |
 | Uncommon | 2,200 | 175 | Zones 1–4 |
-| Rare | 50,000 | 250 | Zones 1–6 |
-| Epic | 460,000 | 350 | Zones 1–8 |
-| Legendary | 3,600,000 | 475 | Zones 1–10 |
-| Mythic | 28,000,000 | 650 | every zone |
+| Rare | 40,000 | 250 | Zones 1–6 |
+| Epic | 280,000 | 350 | Zones 1–8 |
+| Legendary | 1,800,000 | 475 | Zones 1–10 |
+| Mythic | 12,000,000 | 650 | every zone |
 
 There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet, and its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its
-rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 65,000, Iguana 600,000, Giraffe 4,700,000.
+rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 52,000, Iguana 360,000, Giraffe 2,350,000.
 Change a payout (docs/ORDERS.md) and the feed follows. Mythic has no animal yet, so it goes on by the same step as from
 Epic to Legendary.
 

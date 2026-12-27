@@ -8,6 +8,8 @@ local BarnGate = {
 	MODEL_NAME = "BarnGate",
 	LEAF_NAME = "Leaf",
 	TAG = "FV_BarnGate",
+	LABEL = "Barn gate", -- of one without a Label
+	REACH = 9, -- studs from its middle that a prompt opens it
 	SWING_SECONDS = 0.6,
 	OPEN_SECONDS = 8, -- then it closes by itself
 	HELD = "Held", -- attribute of a barn's gate: true while a pen is joined to the barn there (FarmPens)
@@ -20,6 +22,16 @@ local BarnGate = {
 -- The part of a gate that never swings and that there is only one of.
 function BarnGate.base(gate: Instance): BasePart?
 	return (gate:FindFirstChild("Threshold") or gate:FindFirstChild("GateBase")) :: BasePart?
+end
+
+-- Studs along the ground from a gate to somebody riding at `at`, whose animal stands at the
+-- height `feet`. Endless for a gate on another floor.
+local FLOOR = 7
+function BarnGate.away(gate: Vector3, at: Vector3, feet: number): number
+	if math.abs(gate.Y - feet) > FLOOR then
+		return math.huge
+	end
+	return Vector3.new(gate.X - at.X, 0, gate.Z - at.Z).Magnitude
 end
 
 return BarnGate

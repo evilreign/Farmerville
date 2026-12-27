@@ -55,6 +55,11 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Compsognathus | `Compsognathus_Chestnut`, `Compsognathus_Olive`, `Compsognathus_Slate`, `Compsognathus_Sandy` | `Compsognathus_<Clip>` |
+| Protoceratops | `Protoceratops_Sand`, `Protoceratops_Ochre`, `Protoceratops_Olive`, `Protoceratops_Russet` | `Protoceratops_<Clip>` |
+| Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
+| Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
+| Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -139,7 +144,9 @@ thick and muscular, with its head modelled by `RELIEF` (bumps and hollows laid o
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
 hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
 Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so the
-jaguar has 8,500 triangles and the tiger 9,300, with a 1024 texture.
+jaguar and the tiger have 9,300 triangles each, with a 1024 texture. The jaguar's head has its own parts, measured on photos of
+real jaguars: the eyes 38 %, the nose 72 % and the mouth 86 % of the way down, a muzzle half as wide as the cheeks, one straight
+slope from the brow to the nose, and its own strokes for the spots on the face (`jaguar_face`).
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
@@ -181,6 +188,13 @@ The elephant, giraffe and rhino are 1.3 times the size they were first made at (
 the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
 so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
 barn. The elephant and giraffe walk with `steady_legs.py`.
+
+### The dinosaurs of The Breakthrough (World 2, zone 3)
+
+Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
+`assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
+`assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
+leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### See them move
 
@@ -372,6 +386,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
+- On its walks in a pen an animal looks at a few ways to go and takes the one that ends
+  furthest from the others and not right at a fence (`WALK_CHOICES`), so they spread out.
 - A closed fence has room for twice the ground in it (`FarmPens.SPACE_MULTIPLIER`).
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
@@ -379,7 +395,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   full ground floor takes no more animals even while the loft is empty. Farms
   saved with more on one floor keep those animals. The animals in the barn move
   along with it. Animals can be put on the loft floor too (aim at it from inside the
-  barn): they stay up there, wander the loft but not the stair opening, and
+  barn), as tall as fits under the roof there: they stay up there, wander the loft but not the stair opening, and
   eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
@@ -387,7 +403,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`src/shared/FarmPens.luau`). A pen that covers one of the barn's gates is joined to the
   barn: that gate stands open (`BarnGate.HELD`), animals that fit through walk in and out
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
-  are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
+  are one space, `penAt(...).key == BarnPen.KEY` in all of it. They share the barn's
+  ground floor and the joined pens by floor space, counted by the space each animal takes
+  up: the fewer there are on the other side for its size, the likelier one goes there, at
+  most `VISITORS` at a time unless they are off to eat or drink (`visitTo`). Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
   The barn holds every rarity. One that a joined pen can't hold never goes out to it and only
   uses troughs it can get to; if it is out there already (a saved farm, a fence that was
@@ -438,6 +457,39 @@ without the rope. Its record keeps its place on the farm the whole time, and its
 stays taken, so leaving the game in the middle of a walk simply puts it back home. *Take off leash*,
 any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
+
+**Riding.** *Ride* in an animal's panel puts its owner on its back, anywhere in the farm world
+(`RideAnimal`). It is a walk on the leash with the owner on top, so all of the above holds: one at a
+time, its place at home stays taken, and a teleport or respawn takes them off and sends it home. The *Get
+off* button (X, B on a gamepad) puts them down beside it. In a pen on their own farm that is the end of the walk;
+anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
+
+- Who can be ridden: every animal whose back is at least `MIN_SEAT` (2 studs) high at its real size
+  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden). So a big chicken can, a small one can't. Snakes
+  have no seat.
+- Speed: the player's own running speed times 1.1 to 1.5, the most for the fastest animals.
+- How it moves (`RideService`): the player's own Humanoid, held up by `HipHeight` at the height of the back, with the
+  animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
+  through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
+- Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
+  gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
+  (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
+  the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
+  ground beside the animal whenever the ride ends, also when the rider teleports or leaves.
+- Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
+  because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
+- Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
+  change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
+  apart, and `Mount_Front` has them ahead on a back too wide to straddle, mixed with `Mount_Uphill` or `Mount_Downhill` where the back slopes under them (`back` in AnimalSeats). `fits` in AnimalSeats has the sizes each one
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,
+  `Mount_Rock`, `Mount_Roll` and `Mount_Lift` move the rider with the back, standing, walking and running: each is one sine, weighted by what
+  `seat.py` measured on the animal's own clips. Each comes in two sizes, `Mount_Bob` and `Mount_Bob_Small`: Roblox leaves
+  out a track that weighs less than 0.001, and together they may not weigh over 1. `Riding.reach` picks the size. Roblox may stretch how far they move the hips by the rider's
+  HipHeight / 2; `src/client/Riding.luau` measures that and makes up for it. The seats must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+  game uses the bull rider's `Ride_Sit`.
+- Check: `lune run tests/riding/check.luau`.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
 or click something else: another animal, an item, a fence, the barn or the well.
@@ -545,6 +597,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
+# World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
+/tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

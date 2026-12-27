@@ -14,7 +14,7 @@ Walk up to Hank and press **E**:
 
 ## Orders
 
-- The board holds 10 orders. Each asks for 1 to 3 items and can be filled once.
+- The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`). Each can be filled once.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
   Each notice shows how many times more, and how many coins more. The open order with
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
@@ -24,12 +24,21 @@ Walk up to Hank and press **E**:
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
+  | 3 | Items in their bag at that moment, never more than they have |
   | 2 | Items their own animals give |
-  | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
-  | 2 | Anything from the zones they have unlocked |
+  | 2 | Items they don't have, from their newest zone or from animals of the same rarity as theirs (the one that sets feed and fence) |
+  | 3 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
+- Each order of the last two lines has a 20% chance to lean towards the bag as well (`LEAN_CHANCE`), from Zone 2 on: it takes items the
+  player has where it can, and never more than they have. With a well-filled bag 5 or 6 of the 10 orders can be filled at once.
+  Holding a lot of one item doesn't make more orders ask for it than `SAME_MAX`.
+- Newer items come up more. The items of the furthest zone with a ticket weigh 1 together, those of the zone before 0.3, then 0.09, and
+  no zone less than 0.05 (`OLDER_WEIGHT`, `OLDEST_WEIGHT`), so every zone keeps coming up. An order with only new items so
+  far takes an old one next more easily, and the other way around (`MIXED_WEIGHT`).
+- Older items the player has a Big, Huge, Gigantic, gold or diamond one of weigh 0.5 together in the orders made from the bag
+  (`SPECIAL_WEIGHT`), so those can be used whatever zone they are from. One such item finds an order on most boards.
+- An item comes up less with every order of the board that already asks for it, and when it was on the last board (`ASKED_WEIGHT`, `LAST_WEIGHT`).
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is
   always unlocked. Owning an animal, however they got it, unlocks its own zone too, but not the ones in between, for
@@ -48,6 +57,7 @@ Walk up to Hank and press **E**:
 - **Fill Orders** fills everything the player can at once, with the items that give the highest total
   payout (`Orders.fillAll`). It first warns that this uses their special items, and lists which.
 - The list to advertise from shows every kind of item apart, with the inventory's size, Gold and Diamond badges.
+  The most valuable come first, with those bonuses counted (`Orders.price`), as in the sheets for handing in.
   Hank advertises the good itself, so the orders ask for an ordinary one and any kind fits.
 - Admins also have **Refresh**, which gives them a new board right away by the same rules.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
@@ -64,6 +74,20 @@ Walk up to Hank and press **E**:
 At the bottom of the board a player picks an item and presses **Advertise**. At least 3 of the
 next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
+
+## The delivery truck
+
+Hank's truck stands beside the order board with its tailgate down, on the grass between the board and the big oak.
+
+- Every order you fill hops into the bed as one box. The truck holds 18.
+- 30 seconds after the last box it shuts its tailgate, the driver waves, and it drives south over the meadow and fades out.
+  An empty truck just waits. A full one leaves after 2 seconds.
+- 20 seconds later it comes back empty, turns and backs into its place. Orders can be filled all the time: boxes for a truck that is
+  away or full wait on the grass beside its place, and it comes back after 3 seconds to get them.
+- Everyone has a truck of their own that only they see, because everyone has their own orders. It is only for show: the server
+  and the pay know nothing of it, and it starts empty when you join.
+- It is solid only while it is parked, and not until you have stepped away from it, so it can't hit you or shut you in.
+- Until its models are imported ([ASSETS.md](ASSETS.md)) there is no truck.
 
 ## Prices
 
@@ -82,8 +106,8 @@ Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.cos
 8 minutes and 20 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-Zones 4 to 9 follow the same rule, at about 20 minutes a trip: from 18,000 (Tree Frog) in Zone 4 to
-5,750,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
+Zones 4 to 9 follow the same rule, at 20 to 30 minutes a trip: from 16,000 (Tree Frog) in Zone 4 to
+2,900,000 (Elephant) in Zone 9. What one board pays a full farm sets the prices of the late upgrades ([UPGRADES.md](UPGRADES.md)), so change them together. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
@@ -95,4 +119,7 @@ one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 time
 - `src/server/Services/OrderService.luau`: checks and pays. The player must be near Hank.
 - `src/server/World/TradingPost.luau`: builds the stall, Hank, the board and the barrel.
 - `src/client/UI/TradingUI.luau`: the windows.
+- `src/client/OrderTruck.luau`: the delivery truck. Its road, times and boxes are in `src/shared/Config/OrderTruck.luau`, its
+  model in `assets/blender/order_truck.py`, its clips (`Truck_...`) in `assets/animation/decor_truck.py`, and
+  `tests/order_truck` checks it.
 - `docs/NETWORK_API.md`, "Orders and selling": the requests and state.

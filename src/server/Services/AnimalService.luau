@@ -3,6 +3,9 @@
 --   AnimalService.start()                          -- registers with Net
 --   AnimalService.capture(player, variant, size, finish?)   -- adds a new animal, returns its record
 --   AnimalService.find(player, uid)                -- one of the player's records, or nil
+--   AnimalService.remove(player, uid)              -- takes a record out and returns it (a trade)
+--   AnimalService.give(player, record)             -- puts one in their bag that was somebody else's.
+--                                                  -- It wasn't caught, so it isn't in their index
 --
 -- Records live in PlayerData (data.animals, see AnimalInfo.AnimalRecord) and
 -- are sent to the client as PlayerState.animals. Every capture also counts
@@ -70,6 +73,27 @@ function AnimalService.capture(player: any, variant: string, size: number, finis
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	return rec
+end
+
+function AnimalService.remove(player: any, uid: string)
+	local data = PlayerData.get(player)
+	for i, rec in if data then data.animals else {} do
+		if rec.uid == uid then
+			PlayerData.markDirty(player)
+			return table.remove(data.animals, i)
+		end
+	end
+	return nil
+end
+
+function AnimalService.give(player: any, rec: any)
+	local data = PlayerData.get(player)
+	rec.placed = nil
+	if AnimalService.find(player, rec.uid) then
+		rec.uid = newUid(player) -- they are only different within one farm
+	end
+	table.insert(data.animals, rec)
+	PlayerData.markDirty(player)
 end
 
 -- Trims, drops control characters and joins runs of spaces. Nil if nothing is

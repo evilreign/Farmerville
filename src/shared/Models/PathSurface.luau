@@ -1,0 +1,284 @@
+--!strict
+-- Draws the paths of a farm so that all that touch become one (what goes where: PathShape). Only
+-- blocks and wedges with a repeating picture, so it needs no meshes made while the game runs.
+--
+--   PathSurface.moves(id)               does it have moving parts, from its own model?
+--   PathSurface.apply(model, id, shape, rec, at)  draws a path of the farm; does nothing if it is drawn
+--                                       like that already
+--   PathSurface.alone(model, id, size)  draws one that touches nothing, for the shop and previews
+--   PathSurface.texture(piece, id, frame)  how the picture lies on a piece: offsets and turn in degrees
+--   PathSurface.pieces(id, shape, rec)  the pieces of a path: blocks, and wedges on their sides
+
+local Shared = script.Parent.Parent
+local PathPictures = require(Shared.Config.PathPictures) :: { [string]: any }
+local PathLayers = require(Shared.PathLayers)
+local PathShape = require(Shared.PathShape)
+
+local PathSurface = {}
+
+local rgb = Color3.fromRGB
+local DEEP = 0.5 -- how far a path reaches into the ground
+local UNDER = 0.02 -- how far the ground of a cut path lies under its pieces
+local MORE = 0.005 -- blocks are this much bigger on each side, so that no line shows between them
+local BAND = 0.75 -- width of the strip over a seam
+local BAND_REPEAT = 2
+local BAND_LIFT = 0.008
+local OURS = { Surface = true, Under = true, Edge = true, Seam = true }
+local LOOK = "PathLook" -- attribute: how the path is drawn now
+local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
+
+-- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
+-- another kind, where the one with the lower number wins. `slope` is how far it runs out.
+type Loose = { color: Color3, rank: number, slope: number? }
+local LOOSE: { [string]: Loose } = {
+	path_dirt = { color = rgb(183, 135, 92), rank = 1, slope = 0.3 },
+	land_path_gravel = { color = rgb(185, 172, 149), rank = 2, slope = 0.3 },
+	land_path_cobble = { color = rgb(196, 174, 139), rank = 3, slope = 0.3 },
+	land_path_flagstone = { color = rgb(113, 172, 70), rank = 4, slope = 0.3 },
+	path_brook = { color = rgb(176, 156, 122), rank = 5, slope = 0.3 },
+	path_log = { color = rgb(127, 90, 62), rank = 6, slope = 0.3 },
+	path_brick = { color = rgb(150, 108, 86), rank = 7 },
+	land_path_boardwalk = { color = rgb(120, 84, 58), rank = 8 },
+	path_cogs = { color = rgb(150, 104, 56), rank = 9 },
+	path_mosaic = { color = rgb(226, 220, 204), rank = 10 },
+	path_dragon = { color = rgb(150, 60, 34), rank = 11 },
+}
+PathSurface.LOOSE = LOOSE
+
+-- These have moving parts. They show where the path is whole.
+local MOVING = { path_brook = true, path_cogs = true, path_dragon = true }
+
+local function kind(id: string): string
+	return PathLayers.LOOKS[id].like or id
+end
+
+function PathSurface.moves(id: string): boolean
+	return MOVING[id] == true
+end
+
+-- A piece of the surface around (x, z). A wedge's right angle is at its +X and +Z.
+export type Piece = { x: number, z: number, yaw: number, sx: number, sz: number, wedge: boolean }
+
+-- The picture on the top of a block runs along -X and -Z, from the corner at +X and +Z, and a texture
+-- turns round the middle of its face, clockwise from above. The face of a wedge counts as a full
+-- rectangle. All pieces of a shape show one picture, as it lies in `frame`.
+function PathSurface.texture(piece: Piece, id: string, frame: PathShape.Frame): (number, number, number)
+	local cell = PathLayers.LOOKS[id].cell
+	local dx, dz = piece.x - frame.x, piece.z - frame.z
+	local c, s = math.cos(frame.yaw), math.sin(frame.yaw)
+	local x, z = dx * c - dz * s, dx * s + dz * c
+	local turn = math.deg(piece.yaw - frame.yaw)
+	return (cell / 2 - x - piece.sx / 2) % cell, (cell / 2 - z - piece.sz / 2) % cell, turn % 360
+end
+
+local function block(face: PathShape.Face): Piece?
+	if #face ~= 4 then
+		return nil
+	end
+	local a, b, c, d = face[1], face[2], face[3], face[4]
+	local ux, uz, vx, vz = b.x - a.x, b.z - a.z, d.x - a.x, d.z - a.z
+	local u, v = math.sqrt(ux * ux + uz * uz), math.sqrt(vx * vx + vz * vz)
+	if u < 1e-6 or v < 1e-6 or math.abs(ux * vx + uz * vz) > 0.001 * u * v or math.abs(a.x + c.x - b.x - d.x) + math.abs(a.z + c.z - b.z - d.z) > 0.002 then
+		return nil
+	end
+	return { x = (a.x + c.x) / 2, z = (a.z + c.z) / 2, yaw = math.atan2(-uz, ux), sx = u, sz = v, wedge = false }
+end
+
+function PathSurface.pieces(id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }): { Piece }
+	local out: { Piece } = {}
+	local function add(face: PathShape.Face)
+		local whole = block(face)
+		if whole then
+			table.insert(out, whole)
+			return
+		end
+		for _, t in PathShape.triangles(face) do
+			local c, s = math.cos(t.yaw), math.sin(t.yaw)
+			-- Seen as the top of a block, the face of a wedge on its side is a quarter turn back.
+			table.insert(out, {
+				x = t.x - s * t.along / 2 - c * t.across / 2,
+				z = t.z - c * t.along / 2 + s * t.across / 2,
+				yaw = t.yaw - math.pi / 2,
+				sx = t.along,
+				sz = t.across,
+				wedge = true,
+			})
+		end
+	end
+	if shape.faces then
+		for _, face in shape.faces do
+			add(face)
+		end
+	else
+		local size = PathShape.sizeOf(id) + 2 * MORE
+		table.insert(out, { x = rec.x, z = rec.z, yaw = rec.yaw, sx = size, sz = size, wedge = false })
+	end
+	for _, face in shape.more do
+		add(face)
+	end
+	return out
+end
+
+-- Parts are used again, so a change doesn't make a whole path blink.
+type Pool = { old: { [string]: { BasePart } }, model: Model }
+
+local function take(pool: Pool, class: string, name: string): BasePart
+	local list = pool.old[name .. class]
+	local part = list and table.remove(list)
+	if part then
+		return part
+	end
+	local new = Instance.new(class) :: any
+	new.Name = name
+	new.Anchored = true
+	new.CanTouch = false
+	new.CastShadow = false
+	new.Material = Enum.Material.SmoothPlastic
+	new.TopSurface, new.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	new:SetAttribute("FV_Styled", true) -- the colours are those of the pictures
+	return new
+end
+
+local function picture(part: BasePart, face: Enum.NormalId, image: string, u: number, v: number, sizeU: number, sizeV: number, color: Color3, turn: number)
+	local texture = part:FindFirstChildOfClass("Texture") or Instance.new("Texture")
+	texture.Face = face
+	texture.Texture = "rbxassetid://" .. image
+	texture.StudsPerTileU, texture.StudsPerTileV = sizeU, sizeV
+	texture.OffsetStudsU, texture.OffsetStudsV = u, v
+	texture.Rotation = turn % 360 -- Roblox makes 0 of anything below 0
+	texture.Color3 = color
+	texture.Parent = part
+end
+
+-- One piece of the surface. `home` as in draw().
+local function surface(pool: Pool, id: string, home: CFrame, piece: Piece, frame: PathShape.Frame)
+	local look = PathLayers.LOOKS[id]
+	local height = look.top + DEEP
+	local part = take(pool, if piece.wedge then "WedgePart" else "Part", "Surface")
+	local middle = home * CFrame.new(piece.x, look.top - height / 2, piece.z) * CFrame.Angles(0, piece.yaw, 0)
+	if piece.wedge then
+		part.Size = Vector3.new(height, piece.sz, piece.sx)
+		part.CFrame = middle * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	else
+		part.Size = Vector3.new(piece.sx, height, piece.sz)
+		part.CFrame = middle
+	end
+	part.Color = LOOSE[kind(id)].color
+	part.CanCollide = true
+	local u, v, turn = PathSurface.texture(piece, id, frame)
+	picture(part, if piece.wedge then Enum.NormalId.Right else Enum.NormalId.Top, PathPictures[kind(id)].id, u, v, look.cell, look.cell, Color3.new(1, 1, 1), turn)
+	part.Parent = pool.model
+end
+
+-- `home` is where (0, 0) of the shape lies in the world, at the height of the path.
+local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }, home: CFrame)
+	local pool: Pool = { old = {}, model = model }
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and OURS[part.Name] then
+			local key = part.Name .. part.ClassName
+			pool.old[key] = pool.old[key] or {}
+			table.insert(pool.old[key], part)
+		end
+	end
+	local moving = MOVING[id] and shape.whole
+	if MOVING[id] then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part ~= model.PrimaryPart and not OURS[part.Name] then
+				local was = part:GetAttribute(WAS)
+				if not moving and was == nil then
+					part:SetAttribute(WAS, part.Transparency)
+					part.Transparency = 1
+				elseif moving and was ~= nil then
+					part.Transparency = was :: number
+					part:SetAttribute(WAS, nil)
+				end
+			end
+		end
+	end
+
+	local top = PathLayers.LOOKS[id].top
+	local loose = LOOSE[kind(id)]
+	for n, piece in PathSurface.pieces(id, shape, rec) do
+		-- Where the path moves, its own model is the whole square.
+		if not moving or n > 1 then
+			surface(pool, id, home, piece, shape.frame)
+		end
+	end
+	if shape.faces and #shape.faces > 0 and not moving then
+		-- The colour of the path under its pieces, so that no grass shows between them.
+		local size = PathShape.sizeOf(id)
+		local ground = take(pool, "Part", "Under")
+		ground.Size = Vector3.new(size, DEEP, size)
+		ground.CFrame = home * CFrame.new(rec.x, top - UNDER - DEEP / 2, rec.z) * CFrame.Angles(0, rec.yaw, 0)
+		ground.Color = loose.color
+		ground.CanCollide = true
+		ground.Parent = model
+	end
+	for n, line in shape.lines do
+		local dx, dz = line.x2 - line.x1, line.z2 - line.z1
+		local length = math.sqrt(dx * dx + dz * dz)
+		-- Its X runs along the line, its -Z away from the path.
+		local along = home * CFrame.new((line.x1 + line.x2) / 2, 0, (line.z1 + line.z2) / 2) * CFrame.Angles(0, math.atan2(-line.nx, -line.nz), 0)
+		if line.other then
+			local other = LOOSE[kind(line.other)]
+			local band = take(pool, "Part", "Seam")
+			band.Size = Vector3.new(length, 0.05, BAND)
+			-- Strips that cross each other never lie in one plane.
+			band.CFrame = along * CFrame.new(0, top + BAND_LIFT + (n % 8) * 0.001 + (if moving then 0.04 else 0) - 0.025, 0)
+			band.Transparency = 1
+			band.CanCollide, band.CanQuery = false, false
+			picture(band, Enum.NormalId.Top, PathPictures.seam, (line.x1 * 7.3 + line.z1 * 3.1) % BAND_REPEAT, 0, BAND_REPEAT, BAND, if other.rank < loose.rank then other.color else loose.color, 0)
+			band.Parent = model
+		elseif loose.slope and not moving then
+			local slope = loose.slope
+			local fall = top + 0.03
+			local edge = take(pool, "Part", "Edge")
+			local wide = math.sqrt(slope * slope + fall * fall)
+			edge.Size = Vector3.new(length, 0.05, wide)
+			edge.CFrame = along * CFrame.new(0, top - fall / 2, -slope / 2) * CFrame.Angles(-math.atan2(fall, slope), 0, 0) * CFrame.new(0, -0.025, 0)
+			edge.Color = loose.color
+			edge.CanCollide, edge.CanQuery = false, false
+			edge.Parent = model
+		end
+	end
+	for _, list in pool.old do
+		for _, part in list do
+			part:Destroy()
+		end
+	end
+end
+
+-- `rec` and the shape are in the plot's own places; the model stands at `at`.
+function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }, at: CFrame)
+	local frame = shape.frame
+	local c, s = math.cos(rec.yaw), math.sin(rec.yaw)
+	local function from(x: number, z: number): string
+		local dx, dz = x - rec.x, z - rec.z
+		return string.format("%.3f,%.3f", dx * c - dz * s + 0, dx * s + dz * c + 0)
+	end
+	local words = { from(frame.x, frame.z), string.format("%.4f", (frame.yaw - rec.yaw) % (2 * math.pi)), tostring(shape.whole) }
+	for _, line in shape.lines do
+		table.insert(words, from(line.x1, line.z1) .. ">" .. from(line.x2, line.z2) .. (line.other or ""))
+	end
+	for _, faces in { shape.faces or {}, shape.more } do
+		table.insert(words, "/")
+		for _, face in faces do
+			table.insert(words, "*")
+			for _, p in face do
+				table.insert(words, from(p.x, p.z))
+			end
+		end
+	end
+	local look = table.concat(words, " ")
+	if model:GetAttribute(LOOK) == look then
+		return
+	end
+	model:SetAttribute(LOOK, look)
+	draw(model, id, shape, rec, at * CFrame.Angles(0, -rec.yaw, 0) * CFrame.new(-rec.x, 0, -rec.z))
+end
+
+function PathSurface.alone(model: Model, id: string, size: number)
+	draw(model, id, PathShape.alone(size), { x = 0, z = 0, yaw = 0 }, CFrame.identity)
+end
+
+return PathSurface

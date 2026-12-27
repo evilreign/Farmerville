@@ -53,8 +53,9 @@ local function watchCharacter(player: Player, character: Model)
 	local function update()
 		local tool = character:FindFirstChildOfClass("Tool")
 		local holding = tool ~= nil and tool:GetAttribute("FV_FeedBag") ~= nil
+		local crate = tool ~= nil and tool:GetAttribute("FV_Crate") ~= nil -- carried the same way
 		local action = player:GetAttribute("FeedAction")
-		set("Hold", holding)
+		set("Hold", holding or crate)
 		set("Tear", holding and action == "Tear")
 		set("Pour", holding and action == "Pour")
 		set("PourHigh", holding and action == "PourHigh")
@@ -63,7 +64,7 @@ local function watchCharacter(player: Player, character: Model)
 	character.ChildRemoved:Connect(update)
 	local changed = player:GetAttributeChangedSignal("FeedAction"):Connect(update)
 	local training = player:GetAttributeChangedSignal("InMinigame"):Connect(function()
-		if player:GetAttribute("InMinigame") and player:GetAttribute("FeedBag") then
+		if player:GetAttribute("InMinigame") and (player:GetAttribute("FeedBag") or player:GetAttribute("HeldCrate")) then
 			humanoid:UnequipTools() -- back on the hotbar
 		end
 	end)

@@ -33,9 +33,11 @@ export type OrderBoard = {
 export type PlayerState = {
 	coins: number,
 	inventory: { [string]: number },
+	feedOpen: { [string]: number }, -- what is left in opened bags of feed, by bag
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
+	crates: { [string]: number }, -- bought and not opened yet, by crate
 	crateShop: { endsAt: number, stock: { [string]: number } }, -- how many of each crate are left for you
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
@@ -99,9 +101,11 @@ State.received = false -- true once the server has sent a state
 State.current = {
 	coins = 0,
 	inventory = {},
+	feedOpen = {},
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
+	crates = {},
 	crateShop = { endsAt = 0, stock = {} },
 	animals = {},
 	goods = {},
@@ -137,9 +141,11 @@ local function sanitize(raw: any): PlayerState
 	return {
 		coins = tonumber(s.coins) or 0,
 		inventory = if type(s.inventory) == "table" then s.inventory else {},
+		feedOpen = if type(s.feedOpen) == "table" then s.feedOpen else {},
 		plotId = plotId,
 		landTier = math.clamp(tonumber(s.landTier) or 1, 1, #Progression.LAND_TIERS),
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),
+		crates = if type(s.crates) == "table" then s.crates else {},
 		crateShop = {
 			endsAt = tonumber(crateShop.endsAt) or 0,
 			stock = if type(crateShop.stock) == "table" then crateShop.stock else {},

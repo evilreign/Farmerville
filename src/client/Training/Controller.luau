@@ -46,10 +46,11 @@ local closeCard: (() -> ())? = nil
 local leaveRound: (() -> ())? = nil -- while playing: what the Leave button does
 local started = false
 local WALK_AWAY = 16 -- studs from the station before its card closes
+local CHEER = "LevelUp_Run" -- a level up during a round: only the arms, so it breaks no stride
 local LOOK_SECONDS = 4.6 -- the change of look after an upgrade, before the card comes back
 -- On auto a game runs from round to round by itself (Link.again). This is for one that
--- couldn't: just over Config.COOLDOWN, or the server says no.
-local AUTO_GAP = Config.COOLDOWN + 0.1
+-- couldn't: until the server has seen them back at the start, or it says no.
+local AUTO_GAP = 0.4
 
 type Game = {
 	-- Yields. True when the round was played to the end.
@@ -145,6 +146,7 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 	local link = Link.new(kind, begun, auto[kind])
 	local overlay = stay.overlay
 	stay.session, stay.link = session, link
+	session:track(CHEER) -- so that it has downloaded by then
 	if stay.left then
 		session.alive = false
 	end
@@ -216,7 +218,23 @@ play = function(part, kind, station)
 	local tools = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	local stay = { left = false } :: any
-	local levelBar = LevelBar.new(kind)
+	local function onStage(): Session.Session?
+		local session = stay.session
+		return if session and session.alive then session else nil
+	end
+	local levelBar = LevelBar.new(kind, {
+		body = function()
+			local session, _, _, root = onStage(), body()
+			return if session then session:body() else root
+		end,
+		-- Not over the clip that ends a round, or before the first step of one.
+		cheer = function()
+			local session, link = onStage(), stay.link
+			if session and link and link.sim.tick > 0 and not link.sim.done then
+				session:overlay(CHEER, 0.1)
+			end
+		end,
+	})
 	local function leave()
 		auto[kind] = false
 		stay.left = true
@@ -279,6 +297,10 @@ play = function(part, kind, station)
 	else
 		levelBar.destroy()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
+		-- It didn't start, or broke off: the card is back at once for another try.
+		if not stay.left and body() then
+			openSignUp(part)
+		end
 	end
 end
 

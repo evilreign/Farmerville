@@ -4,6 +4,7 @@
 -- of the same size stand in, so the minigame can be tried straight away.
 --
 --   BullModels.bull(tier, cframe) -> Model    the middle of its mat on cframe, facing cframe.LookVector
+--   BullModels.face(tier) -> Model            only its head, at the origin, facing -Z
 --   BullModels.spawn(name, cframe, scale?, parent?) -> Model    Arch, Console or Hat; base at cframe
 
 local Shared = script.Parent.Parent
@@ -165,6 +166,22 @@ function BullModels.bull(tier: number, cframe: CFrame): Model
 	end
 	light(model, BullModels.LOOKS[tier].glow)
 	return model
+end
+
+local FACE = { Head = true, GlowHead = true, Jaw = true, EyeL = true, EyeR = true }
+
+function BullModels.face(tier: number): Model
+	local bull = BullModels.bull(tier, CFrame.identity)
+	local face = Instance.new("Model")
+	face.Name = bull.Name
+	for _, d in bull:GetDescendants() do
+		if d:IsA("BasePart") and FACE[d.Name] then
+			d.Parent = face
+		end
+	end
+	bull:Destroy()
+	face.WorldPivot = CFrame.identity
+	return face
 end
 
 return BullModels

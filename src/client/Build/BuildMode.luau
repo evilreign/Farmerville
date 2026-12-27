@@ -47,6 +47,7 @@ local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local Fingers = require(script.Parent.Fingers)
+local PenMove = require(script.Parent.PenMove)
 local BuildUI = require(script.Parent.BuildUI)
 local Practice = require(script.Parent.Practice)
 local Prompts = require(script.Parent.Prompts)
@@ -67,6 +68,7 @@ local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 local PathLayers = require(Shared.PathLayers)
+local PenGroup = require(Shared.PenGroup)
 local Well = require(Shared.Models.Well)
 local UIArt = require(Shared.Config.UIArt)
 
@@ -87,6 +89,12 @@ local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
 local AIM_FAR, AIM_AHEAD = 90, 10 -- studs from the player where a new item starts on touch
+
+-- Turning: a short press is one step, holding turns on until it is let go.
+local TURN_HOLD = 0.2 -- seconds a press may take and still be a short one
+local TURN_SPEED = 90 -- degrees a second
+local TURN_GRID = 15 -- degrees: the smallest step
+local TURN_REPEAT = 0.15 -- seconds between two of those, for what only turns in steps
 
 local snapping = true -- kept when build mode closes
 
@@ -237,7 +245,8 @@ local function clearGhost()
 	s.ghostSize = nil
 	s.ghostSign = nil
 	s.lastCF = nil
-	s.aimed = nil
+	s.turn = nil
+	s.refusal = nil
 	s.valid = false
 end
 
@@ -310,30 +319,33 @@ local function setGhost(model: Model?)
 	ghost:PivotTo(CFrame.new(0, -500, 0))
 end
 
--- Says over the thing you hold that the barn is in its way.
-local function showInWall(on: boolean)
+-- Says over the thing you hold why it can't stand there (nil: it can).
+local function showRefusal(text: string?)
 	local s = session
-	if on and not s.ghostSign then
+	if text and not s.ghostSign then
 		local gui = Instance.new("BillboardGui")
-		gui.Name = "BarnInWay"
+		gui.Name = "Refusal"
 		gui.Size = UDim2.fromOffset(320, 60)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, s.ghostSize.Y / 2 + 2, 0)
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.MaxDistance = 600
 		gui.Adornee = s.ghost.PrimaryPart
-		Bubble.create({
-			text = "The barn is in the way",
+		local bubble = Bubble.create({
+			text = text,
 			kind = "error",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -4),
 			Parent = gui,
 		})
 		gui.Parent = s.ghost
-		s.ghostSign = gui
+		s.ghostSign = { gui = gui, setText = bubble.setText }
 	end
 	if s.ghostSign then
-		s.ghostSign.Enabled = on
+		s.ghostSign.gui.Enabled = text ~= nil
+		if text then
+			s.ghostSign.setText(text)
+		end
 	end
 end
 
@@ -373,6 +385,20 @@ local function modelYaw(model: Model): number
 	return Placement.yawOf(model:GetPivot(), session.plotCF)
 end
 
+-- Fences and paths turn in steps only: at any other angle they don't meet the ones beside them.
+local function inSteps(model: Model): boolean
+	return Placement.isFence(model) or PathLayers.isPath(model:GetAttribute("ItemId") or "")
+end
+
+-- How far one step of `degrees` turns a thing that stands at `yaw`. After it was turned freely, a
+-- step goes to the next straight angle, so that it can be brought in line again.
+local function stepFrom(yaw: number, degrees: number): number
+	if math.abs(yaw / TURN_GRID - math.round(yaw / TURN_GRID)) * TURN_GRID < 0.01 then
+		return degrees
+	end
+	return math.ceil(yaw / degrees) * degrees - yaw
+end
+
 local function rotateSelected(degrees: number)
 	local s = session
 	local sel = s.selected
@@ -385,7 +411,8 @@ local function rotateSelected(degrees: number)
 	end
 	local model: Model = sel.model
 	local pivot = model:GetPivot()
-	local newCF = pivot * CFrame.Angles(0, math.rad(degrees), 0)
+	local turn = if inSteps(model) then degrees else stepFrom(modelYaw(model), degrees)
+	local newCF = pivot * CFrame.Angles(0, math.rad(turn), 0)
 	local items = itemsFolder()
 	if Placement.isFence(model) and items then
 		-- Its ends join up again after the turn.
@@ -460,6 +487,7 @@ local function toggleGate(gate: boolean)
 end
 
 local beginMove: (Model) -> ()
+local beginPenMove: (Model) -> ()
 
 local function showActionBar(model: Model)
 	hideActionBar()
@@ -477,6 +505,14 @@ local function showActionBar(model: Model)
 			beginMove(model)
 		end },
 	}
+	if isFence and not s.practice and s.plotModel then
+		local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+		if pen or why ~= "open" then
+			table.insert(buttons, { text = "Move all", icon = icons.Move, emoji = "✥", fn = function()
+				beginPenMove(model)
+			end })
+		end
+	end
 	if not isBarn then
 		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
 			rotateSelected(-90)
@@ -487,15 +523,6 @@ local function showActionBar(model: Model)
 		local isGate = model:GetAttribute("Gate") ~= nil
 		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
-		end })
-		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
-			if s.practice then
-				did("PenSize") -- there is no pen to measure
-				return
-			end
-			local camera = workspace.CurrentCamera
-			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
-			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
 		end })
 	end
 
@@ -600,12 +627,47 @@ beginMove = function(model: Model)
 	end
 end
 
+-- "Move all": the closed pen that this fence belongs to, with all that is in it.
+beginPenMove = function(model: Model)
+	local s = session
+	if not s or s.busy or not model.Parent or not s.plotModel then
+		return
+	end
+	local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+	if not pen then
+		notify(PenGroup.WHY[why], "info")
+		return
+	end
+	destroyFence()
+	deselect()
+	dropAim()
+	s.hovered = nil
+	s.hoverHighlight.Enabled = false
+	s.mode = "move"
+	s.moving = { model = model, uid = model:GetAttribute("Uid"), y = s.groundY, pen = pen }
+	s.yaw = 0
+	setGhost(pen:ghost())
+	s.restAt = pen.home
+	for _, part in pen.models do
+		Placement.setLocallyHidden(part, true)
+	end
+	s.movingConn = model.AncestryChanged:Connect(function(_, parent)
+		if parent == nil and session and session.moving and session.moving.model == model then
+			deselectAndMode("select")
+		end
+	end)
+	s.ui:setMode("move", nil)
+	if s.touchMode then
+		tellFingers()
+	end
+end
+
 local function endMove()
 	local s = session
 	s.drag = nil
 	if s.moving then
-		if s.moving.model then
-			Placement.setLocallyHidden(s.moving.model, false)
+		for _, model in if s.moving.pen then s.moving.pen.models else { s.moving.model } do
+			Placement.setLocallyHidden(model, false)
 		end
 		s.moving = nil
 	end
@@ -744,8 +806,8 @@ local function surfacePoint(ray: Ray, exclude: { Instance }?): Vector3?
 	return Placement.rayPlane(ray, s.groundY)
 end
 
--- Where the preview of a path shows: under the ones that are there, as it will lie.
-local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
+-- Where the preview of a path shows: over the ones that are there, as it will lie.
+local function overPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
 	local function lying(at: CFrame, model: Model): any
 		local l = plotCF:ToObjectSpace(at)
 		local _, yaw = l:ToOrientation()
@@ -759,8 +821,10 @@ local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CF
 		end
 	end
 	local rec = lying(cf, ghost)
-	return cf + Vector3.new(0, PathLayers.under(rec, laid) - rec.y, 0)
+	return cf + Vector3.new(0, PathLayers.over(rec, laid) - rec.y, 0)
 end
+
+local keepTurning: () -> ()
 
 local function update()
 	local s = session
@@ -788,6 +852,7 @@ local function update()
 		if not s.ghost or not (ray or rest) or (drag and s.busy) then
 			return
 		end
+		keepTurning()
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
@@ -825,6 +890,15 @@ local function update()
 				landSize = s.landSize,
 				groundY = s.groundY,
 			})
+		elseif s.moving and s.moving.pen and not rest then
+			-- A pen goes along the ground, from where the mouse took hold of it.
+			local pen = s.moving.pen
+			at = Placement.rayPlane(ray :: Ray, s.groundY)
+			if at and not s.touchMode then
+				pen.grip = pen.grip or at - pen.home
+				at -= pen.grip
+			end
+			base = at and Placement.snapPoint(at, snapStep(), s.plotCF)
 		elseif not rest then
 			base, hit = Placement.groundPoint(ray :: Ray, snapStep(), s.plotCF, s.groundY, exclude)
 		end
@@ -841,23 +915,17 @@ local function update()
 		end
 		local stays = rest ~= nil or (drag ~= nil and not drag.away)
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
-		if s.lastCF == nil or s.aimed ~= cf then
-			s.aimed = cf
-			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
-			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
-			if s.inWall and not stays and not (s.moving and s.moving.ends) then
-				-- It slides along the wall instead of into it.
-				local beside = Placement.besideBarn(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY, exclude)
-				if beside then
-					cf, s.inWall = beside, false
-				end
-			end
-			showInWall(s.inWall)
+		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(if isPath and not stays then underPaths(cf, s.ghost, paths, s.plotCF) else cf)
-			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
-			s.valid = valid
-			Placement.setGhostValid(s.ghostHighlight, valid)
+			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
+			-- It stands where the player points, also where it can't be put: there it is red.
+			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+			s.refusal = if s.moving and s.moving.pen
+				then s.moving.pen:refusal(cf, s.landSize)
+				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+			s.valid = s.refusal == nil
+			showRefusal(if s.refusal then s.refusal.sign else nil)
+			Placement.setGhostValid(s.ghostHighlight, s.valid)
 		end
 	elseif s.mode == "fence" then
 		if s.fence then
@@ -956,7 +1024,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "Place it inside your unlocked land (the glowing border).", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		local itemId = s.itemId
@@ -985,18 +1053,18 @@ local function confirm()
 		if not s.lastCF or not s.moving then
 			return
 		end
-		if s.touchMode and not s.drag and not s.aimRay and s.yaw == modelYaw(s.moving.model) then
+		if s.touchMode and not s.drag and not s.aimRay and s.yaw == (if s.moving.pen then 0 else modelYaw(s.moving.model)) then
 			cancel() -- it is still where it was
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "It has to stay inside your unlocked land.", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		s.busy = true
 		local cf = s.lastCF
-		local uid = s.moving.uid
-		local result = call("Move", { uid = uid, cframe = cf })
+		local uid, pen = s.moving.uid, s.moving.pen
+		local result = if pen then call("MovePen", { uid = uid, cframe = pen:fenceAt(cf) }) else call("Move", { uid = uid, cframe = cf })
 		s.busy = false
 		if result.ok and session == s then
 			pcall(sparkleAt, cf.Position)
@@ -1067,12 +1135,66 @@ local function rotate(degrees: number)
 	if s.mode == "move" and s.moving and s.moving.uid == "barn" then
 		notify("The barn always faces your gate, so it can be moved but not turned.", "info")
 	elseif s.mode == "place" or s.mode == "move" then
+		local held = s.moving and s.moving.model or s.ghost
+		local pen = s.moving and s.moving.pen
+		if held and (pen or not inSteps(held)) then
+			-- A whole pen is held as it stood: its own angle is that of its fence.
+			degrees = stepFrom(s.yaw + (if pen then modelYaw(held) else 0), degrees)
+		end
 		s.yaw = (s.yaw + degrees) % 360
 		did("Turn")
 		s.lastCF = nil -- force a refresh
 	elseif s.mode == "select" and s.selected then
 		rotateSelected(degrees)
 	end
+end
+
+-- `source` is what is pressed: a key, or the finger or mouse button on a button of the screen. The
+-- short press of that one comes as onTurn.
+local function pressTurn(source: any, way: number, step: number)
+	local s = session
+	if s.ghost and not (s.moving and s.moving.uid == "barn") then
+		s.turnedAt = nil
+		s.turn = { source = source, way = way, step = step, since = os.clock(), last = nil }
+	elseif typeof(source) == "EnumItem" then
+		rotate(way * step)
+	end
+end
+
+local function releaseTurn(source: any)
+	local s = session
+	local turn = s.turn
+	if not turn or turn.source ~= source then
+		return
+	end
+	s.turn = nil
+	if turn.last then
+		s.turnedAt = os.clock()
+	elseif typeof(source) == "EnumItem" then
+		rotate(turn.way * turn.step)
+	end
+end
+
+-- Every frame, while it is held.
+keepTurning = function()
+	local s = session
+	local turn, now = s.turn, os.clock()
+	if not turn or s.busy or (not turn.last and now - turn.since < TURN_HOLD) then
+		return
+	end
+	local held = s.moving and s.moving.model or s.ghost
+	if inSteps(held) and not (s.moving and s.moving.pen) then
+		if not turn.last or now - turn.last >= TURN_REPEAT * turn.step / TURN_GRID then
+			turn.last = now
+			rotate(turn.way * turn.step)
+		end
+		return
+	end
+	if not turn.last then
+		did("Turn")
+	end
+	s.yaw = (s.yaw + turn.way * TURN_SPEED * math.min(now - (turn.last or now), 0.1)) % 360
+	turn.last = now
 end
 
 local function toggleSnap()
@@ -1383,7 +1505,15 @@ function BuildMode.enter(itemId: string?)
 			BuildMode.exit()
 		end,
 		onTurn = function(way: number)
+			-- The end of a long press is no tap.
+			if (s.turn and s.turn.last) or os.clock() - (s.turnedAt or -1) < 0.3 then
+				return
+			end
+			s.turn = nil
 			rotate(way * (if snapping then 90 else 15))
+		end,
+		onTurnHeld = function(way: number, input: InputObject)
+			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, if snapping then 90 else 15)
 		end,
 		onConfirm = confirm,
 		onCancel = function()
@@ -1497,9 +1627,9 @@ function BuildMode.enter(itemId: string?)
 		if key == Enum.KeyCode.G then
 			toggleSnap()
 		elseif key == Enum.KeyCode.R then
-			rotate(if shiftDown() then -15 else 15)
+			pressTurn(key, if shiftDown() then -1 else 1, 15)
 		elseif key == Enum.KeyCode.T then
-			rotate(-15)
+			pressTurn(key, -1, 15)
 		elseif key == Enum.KeyCode.Q then
 			rotate(-90)
 		elseif key == Enum.KeyCode.E then
@@ -1523,7 +1653,12 @@ function BuildMode.enter(itemId: string?)
 			return
 		end
 		local t = input.UserInputType
-		if t == Enum.UserInputType.MouseButton1 then
+		if t == Enum.UserInputType.Keyboard then
+			releaseTurn(input.KeyCode)
+		elseif t == Enum.UserInputType.Touch then
+			releaseTurn(input)
+		elseif t == Enum.UserInputType.MouseButton1 then
+			releaseTurn("mouse")
 			local down = mouseDown
 			mouseDown = nil
 			pressed = nil
@@ -1544,6 +1679,12 @@ function BuildMode.enter(itemId: string?)
 			end
 		end
 	end))
+	-- The key may be let go in another window: that is never heard of here.
+	maid:give(UserInputService.WindowFocusReleased:Connect(function()
+		if session == s then
+			s.turn = nil
+		end
+	end))
 	maid:give(UserInputService.InputChanged:Connect(function(input)
 		if session ~= s or input.UserInputType ~= Enum.UserInputType.MouseMovement then
 			return
@@ -1561,6 +1702,9 @@ function BuildMode.enter(itemId: string?)
 	-- With one of the screen's buttons chosen, the gamepad is for that. B still goes back.
 	ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
 		local key = input.KeyCode
+		if session == s and state ~= Enum.UserInputState.Begin then
+			releaseTurn(key)
+		end
 		if session ~= s or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) or GuiService.MenuIsOpen then
 			return Enum.ContextActionResult.Pass
 		elseif state ~= Enum.UserInputState.Begin then
@@ -1576,7 +1720,7 @@ function BuildMode.enter(itemId: string?)
 				confirm()
 			end
 		elseif key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight then
-			rotate((if key == Enum.KeyCode.DPadLeft then 1 else -1) * (if snapping then 90 else 15))
+			pressTurn(key, if key == Enum.KeyCode.DPadLeft then 1 else -1, if snapping then 90 else 15)
 		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
 			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
 			if id then

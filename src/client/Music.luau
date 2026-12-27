@@ -20,6 +20,7 @@ local Music = {}
 local VOLUME = 0.4
 local FADE_IN, FADE_OUT, FADE_TO_QUIET = 3, 2.5, 0.8 -- seconds
 local SETTLE = 1.5 -- seconds in a new place before its music starts, so that a gate doesn't flicker
+local REAL = 0.7 -- seconds a chase must last to count: one the server turns down is over sooner
 
 local FARM = "MusicFarm"
 local THEMES = { meadow = "MusicMeadow", jungle = "MusicJungle", savannah = "MusicSavannah" }
@@ -62,6 +63,7 @@ function Music.start(player: Player)
 	local playing: string? = nil
 	local place: string? = nil -- where the player has settled
 	local entering: string?, enteredAt = nil, 0
+	local calmAt = os.clock() -- when no chase was on, last
 
 	local function fade(name: string, volume: number, seconds: number)
 		local sound = sounds[name]
@@ -104,7 +106,10 @@ function Music.start(player: Player)
 				place = entering
 			end
 			local now, wanted = playing, place
-			if Chase.isBusy() or Training.isPlaying() then
+			if not Chase.isBusy() then
+				calmAt = os.clock()
+			end
+			if Training.isPlaying() or os.clock() - calmAt >= REAL then
 				if now then
 					playing = nil
 					fade(now, 0, FADE_TO_QUIET)

@@ -32,10 +32,14 @@
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
+--     crates = { [crate id] = count }   -- bought and not opened yet (CrateService)
 --     crateBuys = { window, bought = { [crate id] = count } }   -- bought from Diana's stock in
 --                             -- that restock window (ShopService)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
+--     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
+--                              -- outcome isn't settled yet: neither side has these things until then
+--                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -186,21 +190,33 @@ function PlayerData.defaultData()
 		autoTickets = false,
 		unlockedZone = 0,
 		orders = Orders.clean(nil),
+		crates = {},
 		crateBuys = { window = 0, bought = {} },
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
+		trades = {},
 	}
+end
+
+-- What one side of a trade hands over.
+export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number }, coins: number }
+
+-- { [crate id] = count }
+local function cleanCrates(raw: any): { [string]: number }
+	local out = {}
+	for id, count in if type(raw) == "table" then raw else {} do
+		if Catalog.CRATES_BY_ID[id] and finite(count) and count >= 1 then
+			out[id] = math.floor(count)
+		end
+	end
+	return out
 end
 
 local function cleanCrateBuys(raw: any)
 	local out = { window = 0, bought = {} }
 	if type(raw) == "table" and finite(raw.window) and type(raw.bought) == "table" then
 		out.window = raw.window
-		for id, count in raw.bought do
-			if Catalog.CRATES_BY_ID[id] and finite(count) and count >= 1 then
-				out.bought[id] = math.floor(count)
-			end
-		end
+		out.bought = cleanCrates(raw.bought)
 	end
 	return out
 end
@@ -239,6 +255,42 @@ end
 local function currentId(id: any): any
 	local feeder = Feed.REPLACED[id]
 	return if feeder then feeder.id else Water.REPLACED[id] or id
+end
+
+local function cleanBundle(raw: any): Bundle
+	local out: Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, rec in if type(raw.animals) == "table" then raw.animals else {} do
+		local animal = cleanAnimal(rec)
+		if animal then
+			animal.placed = nil
+			table.insert(out.animals, animal)
+		end
+	end
+	out.goods = Goods.clean(raw.goods)
+	out.coins = if finite(raw.coins) then math.max(0, math.floor(raw.coins)) else 0
+	for savedId, count in if type(raw.items) == "table" then raw.items else {} do
+		local id = currentId(savedId)
+		if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
+			out.items[id] = (out.items[id] or 0) + math.floor(count)
+		end
+	end
+	return out
+end
+
+-- For loading and for saving: a copy that shares nothing with `raw`.
+local function cleanTrades(raw: any)
+	local out = {}
+	if type(raw) == "table" then
+		for id, trade in raw do
+			if type(id) == "string" and type(trade) == "table" then
+				out[id] = { gave = cleanBundle(trade.gave), got = cleanBundle(trade.got), with = if type(trade.with) == "string" then trade.with else "" }
+			end
+		end
+	end
+	return out
 end
 
 -- For saves from before zones were kept: the furthest zone that something of theirs comes from.
@@ -352,8 +404,9 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		if raw.flatPaths ~= true then
 			PathLayers.fromOldTiles(items, data.barn, Progression.BARN_TIERS[data.barnTier])
 		end
-		if raw.pathsUnder ~= true then
-			PathLayers.fromNewestOnTop(items, data.barn, Progression.BARN_TIERS[data.barnTier])
+		if raw.pathsJoined ~= true then
+			-- The paths had other surfaces: what stands on them comes along.
+			PathLayers.settle(items, nil, data.barn, Progression.BARN_TIERS[data.barnTier])
 		end
 		data.items = items
 	end
@@ -414,11 +467,13 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if not finite(raw.unlockedZone) then
 		data.orders.window = -1 -- made by the older rules: they get a new board
 	end
+	data.crates = cleanCrates(raw.crates)
 	data.crateBuys = cleanCrateBuys(raw.crateBuys)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
+	data.trades = cleanTrades(raw.trades)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
@@ -575,6 +630,17 @@ function PlayerData.isUnsaved(player: any): boolean
 	return p ~= nil and not p.canSave and not storeUnavailable
 end
 
+-- False in Studio without DataStores: nothing is saved there, and that is fine.
+function PlayerData.keepsSaves(): boolean
+	return getStore() ~= nil and not storeUnavailable
+end
+
+-- True from the moment they leave.
+function PlayerData.isLeaving(player: any): boolean
+	local p = profiles[player]
+	return p == nil or p.releasing or closing
+end
+
 -- A plain copy of the data as stored.
 function PlayerData.serialize(data: any)
 	local inv = {}
@@ -617,7 +683,7 @@ function PlayerData.serialize(data: any)
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
 		flatPaths = true, -- the farm has been through PathLayers.fromOldTiles
-		pathsUnder = true, -- and its paths are listed from the lowest to the highest
+		pathsJoined = true, -- and what stands on its paths is at the height they have now
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		feedOpen = table.clone(data.feedOpen),
 		animals = animals,
@@ -634,9 +700,11 @@ function PlayerData.serialize(data: any)
 		autoTickets = data.autoTickets,
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
+		crates = cleanCrates(data.crates),
 		crateBuys = cleanCrateBuys(data.crateBuys),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
+		trades = cleanTrades(data.trades),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end

@@ -22,7 +22,7 @@
 --                         Both only last while your perks are on: your real index is
 --                         kept, still counts your catches, and is back with them off
 --   AdminAddFences {}     +25 Starlight Crystal Fences in your inventory
---   AdminAddDecorations {}  one crate pick of every decoration and path in the
+--   AdminAddDecorations {}  one of every decoration and path in the
 --                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
 --   AdminReplayTutorial {}  the tutorial from its first step again
@@ -72,6 +72,7 @@ AdminService.CRATES_TO_TRY = { crate_path = true, crate_garden = true, crate_lig
 
 local WATCH_INTERVAL = 0.5
 local GROUND_REACH = 14 -- studs below the character that count as standing or jumping
+local WALKING_HIP = 3 -- HipHeight of the tallest avatars on foot, about
 local MAX_AIR_TIME = 4 -- seconds; a real fall from 500 studs takes about 2.3
 local FIND_GROUND = 5000
 
@@ -270,7 +271,7 @@ local function addDecorations(player: any)
 	for _, crate in Catalog.CRATES do
 		if AdminService.CRATES_TO_TRY[crate.id] then
 			for _, odd in Catalog.crateOdds(crate) do
-				inventory[odd.item.id] = (inventory[odd.item.id] or 0) + odd.count
+				inventory[odd.item.id] = (inventory[odd.item.id] or 0) + 1
 				count += 1
 			end
 		end
@@ -322,7 +323,9 @@ local function watch(player: Player, now: number)
 		return
 	end
 	local params = castParams(character)
-	if Workspace:Blockcast(CFrame.new(root.Position), Vector3.new(4, 1, 4), Vector3.new(0, -GROUND_REACH, 0), params) then
+	-- On a tall animal the server itself holds them up (RideService).
+	local reach = GROUND_REACH + math.max(0, humanoid.HipHeight - WALKING_HIP)
+	if Workspace:Blockcast(CFrame.new(root.Position), Vector3.new(4, 1, 4), Vector3.new(0, -reach, 0), params) then
 		airborneSince[player] = nil
 		return
 	end

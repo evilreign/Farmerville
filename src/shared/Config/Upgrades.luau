@@ -25,8 +25,9 @@ export type Line = {
 }
 
 -- The bucket's own numbers are in Water.BUCKETS.
--- Each costs about 10 to 30 minutes of what a player earns at that point (docs/UPGRADES.md).
-local BUCKET_COSTS = { 0, 10000, 100000, 1000000, 50000000 }
+-- Ten times as much each time, up to the molten one. Then about an hour of what a player earns by then
+-- (docs/UPGRADES.md).
+local BUCKET_COSTS = { 0, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 4000000000, 12000000000, 40000000000 }
 local bucketTiers: { Tier } = {}
 for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
@@ -84,11 +85,16 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 170, 90),
 		tiers = {
 			{ name = "Old Rope", cost = 0, value = 1 },
-			{ name = "Ranch Lasso", cost = 1000, value = 3 },
-			{ name = "Braided Lasso", cost = 6000, value = 7 },
-			{ name = "Leather Lasso", cost = 30000, value = 14 },
-			{ name = "Silver Lasso", cost = 400000, value = 25 },
-			{ name = "Golden Lasso", cost = 5000000, value = 45 },
+			{ name = "Ranch Lasso", cost = 1000, value = 4 },
+			{ name = "Braided Lasso", cost = 6000, value = 16 },
+			{ name = "Leather Lasso", cost = 30000, value = 64 },
+			{ name = "Silver Lasso", cost = 400000, value = 250 },
+			{ name = "Golden Lasso", cost = 7000000, value = 1000 },
+			{ name = "Frost Lasso", cost = 400000000, value = 3000 },
+			{ name = "Molten Lasso", cost = 1200000000, value = 9000 },
+			{ name = "Thunder Lasso", cost = 4000000000, value = 27000 },
+			{ name = "Diamond Lasso", cost = 12000000000, value = 80000 },
+			{ name = "Cosmic Lasso", cost = 35000000000, value = 240000 },
 		},
 	},
 	{
@@ -101,20 +107,27 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(196, 100, 70),
 		tiers = {
 			{ name = "Worn Sneakers", cost = 0, value = 1 },
-			{ name = "Rubber Boots", cost = 1000, value = 3 },
-			{ name = "Trail Boots", cost = 6000, value = 7 },
-			{ name = "Cowboy Boots", cost = 30000, value = 14 },
-			{ name = "Spurred Boots", cost = 400000, value = 25 },
-			{ name = "Winged Boots", cost = 5000000, value = 45 },
+			{ name = "Rubber Boots", cost = 1000, value = 4 },
+			{ name = "Trail Boots", cost = 6000, value = 16 },
+			{ name = "Cowboy Boots", cost = 30000, value = 64 },
+			{ name = "Spurred Boots", cost = 400000, value = 250 },
+			{ name = "Winged Boots", cost = 7000000, value = 1000 },
+			{ name = "Frost Boots", cost = 400000000, value = 3000 },
+			{ name = "Molten Boots", cost = 1200000000, value = 9000 },
+			{ name = "Thunder Boots", cost = 4000000000, value = 27000 },
+			{ name = "Diamond Boots", cost = 12000000000, value = 80000 },
+			{ name = "Cosmic Boots", cost = 35000000000, value = 240000 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round. A race gives a little more than the same tier of bull up to the ninth and
-	-- less from there on, 78% on the last seven, which with its shorter time is about the same XP
-	-- a minute (owner's request: too fast at high levels).
+	-- round. A race is shorter than a ride, so it gives less: 87% to 91% of the same tier of bull up to
+	-- the seventh, 84% to 85% up to the tenth and about 80% on the rest. Both then come to about the
+	-- same XP a minute, and a tier up in one beats the other (owner's request). Check that with both games'
+	-- real lengths when either changes.
 	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
-	-- around the time a player gets there. Each gives 1.4 to 1.6 times the one before.
+	-- around the time a player gets there. Each gives 2.5 times the one before (2.2 from tier 14), and
+	-- the boots and lassos 4 times, 3 from tier 7. Levels.GROWTH goes with it.
 	{
 		id = "race",
 		shop = "race",
@@ -124,23 +137,23 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(96, 170, 230),
 		tiers = {
 			{ name = "Clucky's Farm Run", cost = 0, value = 100 },
-			{ name = "Pippin's Apple Orchard", cost = 100, value = 155 },
-			{ name = "Dusty's Cattle Trail", cost = 600, value = 240 },
-			{ name = "Casey's Railroad", cost = 2500, value = 370 },
-			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 570 },
-			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 870 },
-			{ name = "Nugget's Gold Mine", cost = 50000, value = 1320 },
-			{ name = "Rumblebeak's Temple", cost = 120000, value = 1850 },
-			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 2650 },
-			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 3750 },
-			{ name = "Frostfeather's Glacier", cost = 1000000, value = 5300 },
-			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 7500 },
-			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 11300 },
-			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 17000 },
-			{ name = "Hydracluck's Castle", cost = 12000000, value = 25400 },
-			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 38200 },
-			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 57400 },
-			{ name = "King Gemcluck's Palace", cost = 60000000, value = 86100 },
+			{ name = "Pippin's Apple Orchard", cost = 100, value = 250 },
+			{ name = "Dusty's Cattle Trail", cost = 600, value = 625 },
+			{ name = "Casey's Railroad", cost = 2500, value = 1600 },
+			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 3900 },
+			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 9800 },
+			{ name = "Nugget's Gold Mine", cost = 50000, value = 24000 },
+			{ name = "Rumblebeak's Temple", cost = 120000, value = 61000 },
+			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 150000 },
+			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 380000 },
+			{ name = "Frostfeather's Glacier", cost = 1500000, value = 950000 },
+			{ name = "Captain Cluckbeard's Cove", cost = 3000000, value = 2400000 },
+			{ name = "Magmaclaw's Volcano", cost = 7000000, value = 6000000 },
+			{ name = "Cogsworth's Clockwork City", cost = 14000000, value = 14000000 },
+			{ name = "Hydracluck's Castle", cost = 30000000, value = 31000000 },
+			{ name = "Thunderplume's Cloud Kingdom", cost = 70000000, value = 68000000 },
+			{ name = "Cosmocluck's Galaxy", cost = 200000000, value = 150000000 },
+			{ name = "King Gemcluck's Palace", cost = 500000000, value = 330000000 },
 		},
 	},
 	{
@@ -151,24 +164,24 @@ Upgrades.LINES = {
 		effect = "Up to %s Strength XP a ride",
 		color = Color3.fromRGB(222, 96, 70),
 		tiers = {
-			{ name = "Barrel Buck", cost = 0, value = 100 },
-			{ name = "Haystack Hank", cost = 100, value = 150 },
-			{ name = "Rusty Bucker", cost = 600, value = 230 },
-			{ name = "Tractor Toro", cost = 2500, value = 350 },
-			{ name = "Ranch Hereford", cost = 7500, value = 530 },
-			{ name = "Prairie Bison", cost = 20000, value = 800 },
-			{ name = "Saloon Bronco", cost = 50000, value = 1200 },
-			{ name = "Carousel King", cost = 120000, value = 1800 },
-			{ name = "Rodeo Champion", cost = 250000, value = 2700 },
-			{ name = "Cactus Jack", cost = 500000, value = 4100 },
-			{ name = "Iron Longhorn", cost = 1000000, value = 6200 },
-			{ name = "Frozen Fury", cost = 2000000, value = 9400 },
-			{ name = "Midnight Outlaw", cost = 4000000, value = 14200 },
-			{ name = "Bone Rattler", cost = 8000000, value = 21400 },
-			{ name = "Molten Diablo", cost = 12000000, value = 32200 },
-			{ name = "Emerald Dragon", cost = 20000000, value = 48400 },
-			{ name = "Thunder Titan", cost = 35000000, value = 73000 },
-			{ name = "Cosmic Taurus", cost = 60000000, value = 110000 },
+			{ name = "Barrel Buck", cost = 0, value = 110 },
+			{ name = "Haystack Hank", cost = 100, value = 280 },
+			{ name = "Rusty Bucker", cost = 600, value = 715 },
+			{ name = "Tractor Toro", cost = 2500, value = 1800 },
+			{ name = "Ranch Hereford", cost = 7500, value = 4500 },
+			{ name = "Prairie Bison", cost = 20000, value = 11000 },
+			{ name = "Saloon Bronco", cost = 50000, value = 28000 },
+			{ name = "Carousel King", cost = 120000, value = 73000 },
+			{ name = "Rodeo Champion", cost = 250000, value = 180000 },
+			{ name = "Cactus Jack", cost = 500000, value = 450000 },
+			{ name = "Iron Longhorn", cost = 1500000, value = 1200000 },
+			{ name = "Frozen Fury", cost = 3000000, value = 3000000 },
+			{ name = "Midnight Outlaw", cost = 7000000, value = 7500000 },
+			{ name = "Bone Rattler", cost = 14000000, value = 18000000 },
+			{ name = "Molten Diablo", cost = 30000000, value = 40000000 },
+			{ name = "Emerald Dragon", cost = 70000000, value = 87000000 },
+			{ name = "Thunder Titan", cost = 200000000, value = 190000000 },
+			{ name = "Cosmic Taurus", cost = 500000000, value = 420000000 },
 		},
 	},
 } :: { Line }
@@ -234,7 +247,7 @@ function Upgrades.toSave(tiers: Tiers): { [string]: number }
 end
 
 -- How much more XP this tier of a training line gives than the one before: "1.8x the XP
--- you got before". Nil for the farm's lines. Every step should be at least 1.4, or a
+-- you got before". Nil for the farm's lines. Every step should be at least 2, or a
 -- player can't feel it.
 function Upgrades.xpStep(line: Line, tier: number): string?
 	if tier < 2 or not (line.stat or line.shop == "race" or line.shop == "bull") then
@@ -257,7 +270,11 @@ end
 
 -- "1,500" would need the client's helpers, so numbers are written plainly.
 function Upgrades.describe(line: Line, tier: number): string
-	return string.format(line.effect, string.format("%g", line.tiers[tier].value))
+	local value = line.tiers[tier].value
+	if value >= 1e6 then
+		return string.format(line.effect, string.format("%g million", value / 1e6))
+	end
+	return string.format(line.effect, string.format("%g", value))
 end
 
 return Upgrades
