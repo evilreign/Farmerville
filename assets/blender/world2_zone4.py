@@ -1002,8 +1002,8 @@ MODELS = named(MODELS, dict(
     HangingVeil="GlowHangVeil"), against=(), hangs=("GlowHangRoots", "GlowHangVeil"),
     weights=dict(GlowGreatCap=0.72, GlowArch=0.8, GlowFallenCap=0.85, GlowSmallCaps=1.3, GlowLantern=1.3))
 PACKS = {
-    "Zone4": ["GlowArch", "GlowFallenCap", "GlowLantern", "GlowPool", "GlowCurlFern", "GlowReeds", "GlowMossRock_A", "GlowMossRock_B", "GlowRootTangle", "GlowTrailCaps",
-              "GlowSmallCaps", "GlowMossMound", "GlowFernTuft", "GlowHangRoots", "GlowHangVeil"],
+    "Zone4": ["GlowHut", "GlowLantern", "GlowPool", "GlowCurlFern", "GlowReeds", "GlowMossRock_A", "GlowMossRock_B", "GlowRootTangle", "GlowTrailCaps", "GlowSmallCaps", "GlowMossMound", "GlowFernTuft"],
+    "Zone4Arch": ["GlowArch", "GlowFallenCap", "GlowHangRoots", "GlowHangVeil"],
     "Zone4Caps": ["GlowCap_A", "GlowCap_B", "GlowCap_C", "GlowCap_D", "GlowCapYoung"],
-    "Zone4Great": ["GlowGreatCap", "GlowHut"],
+    "Zone4Great": ["GlowGreatCap"],
 }

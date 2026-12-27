@@ -834,8 +834,8 @@ MODELS = named(MODELS, dict(
     HangRock="CrystalHangRock"), against=("CrystalFalls",), hangs=("CrystalHang_A", "CrystalHang_B", "CrystalHangRock"),
     weights=dict(CrystalHeart=0.85, CrystalFalls=0.75, CrystalRock_A=0.8, CrystalSplitBoulder=0.85, CrystalBalanced=0.85, CrystalPool=0.9, CrystalLamp=1.3, CrystalShards=1.4, CrystalGrass=1.4, CrystalArch=0.9))
 PACKS = {
-    "Zone5": ["CrystalFalls", "CrystalPool", "CrystalRuneColumn", "CrystalFallenColumn", "CrystalLamp", "CrystalSplitBoulder", "CrystalBalanced", "CrystalRock_A", "CrystalRock_B",
-              "CrystalShards", "CrystalStones", "CrystalGrass"],
-    "Zone5Heart": ["CrystalHeart", "CrystalShrine"],
+    "Zone5": ["CrystalShrine", "CrystalRuneColumn", "CrystalFallenColumn", "CrystalLamp", "CrystalRock_B", "CrystalShards", "CrystalStones", "CrystalGrass"],
+    "Zone5Falls": ["CrystalFalls", "CrystalPool", "CrystalSplitBoulder", "CrystalBalanced", "CrystalRock_A"],
+    "Zone5Heart": ["CrystalHeart"],
     "Zone5Spires": ["CrystalSpireViolet", "CrystalSpireCyan", "CrystalSpireRose", "CrystalSpireTwin", "CrystalBeam", "CrystalArch", "CrystalHang_A", "CrystalHang_B", "CrystalHangRock"],
 }
