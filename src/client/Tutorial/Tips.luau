@@ -26,7 +26,7 @@ local ARM_SECONDS = 0.9 -- keys that were already being mashed don't close it
 local OPEN_SECONDS = 60 -- then it goes on by itself (less than PAUSE_LIMIT in TrainingService)
 
 export type Device = "keys" | "touch" | "pad"
-type Words = { text: string, detail: string? }
+type Words = { text: string, detail: string?, low: boolean? }
 
 -- The bull's buttons as BullRide numbers them: left, right, up, down.
 local BULL_KEYS = { keys = { "A", "D", "W", "S" }, pad = { "X", "B", "Y", "A" } }
@@ -36,7 +36,7 @@ Tips.LIST = {
 	race = {
 		step = "race",
 		say = function()
-			return { text = "Beat the rooster!", detail = "Racing trains your Speed, to catch faster animals." }
+			return { text = "Beat the rooster!", detail = "More Speed lets you catch bigger, faster animals." }
 		end,
 	},
 	tall = {
@@ -73,7 +73,7 @@ Tips.LIST = {
 	bull = {
 		step = "bull",
 		say = function()
-			return { text = "Stay on the bull!", detail = "Riding trains your Strength, to catch stronger animals." }
+			return { text = "Stay on the bull!", detail = "More Strength lets you catch bigger, stronger animals." }
 		end,
 	},
 	disc = {
@@ -90,7 +90,7 @@ Tips.LIST = {
 	grip = {
 		step = "bull",
 		say = function()
-			return { text = "A miss costs you grip", detail = "Hit the next discs to pull yourself back up." }
+			return { text = "A miss costs you grip", detail = "Hit the next discs to pull yourself back up.", low = true }
 		end,
 	},
 	catch = {

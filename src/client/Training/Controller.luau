@@ -9,6 +9,7 @@
 --   Controller.start()     once, from App
 --   Controller.isActive()  a card or a round is on screen
 --   Controller.isPlaying()  a round is on screen
+--   Controller.hasCard()    the card before a round, or the one with its result, is open
 --   Controller.leave()     as if you pressed Leave, and closes the card; yields until it's over
 
 local Players = game:GetService("Players")
@@ -77,6 +78,10 @@ end
 -- A round is on: nothing else may move the player or open a window.
 function Controller.isPlaying(): boolean
 	return playing
+end
+
+function Controller.hasCard(): boolean
+	return closeCard ~= nil
 end
 
 local function setCard(close: (() -> ())?)

@@ -130,6 +130,7 @@ local stubs = {
 	["src/client/UI/LevelBars"] = { HEIGHT = 58 * 2 + 7 },
 	["src/client/UI/Notifications"] = { setTop = function() end },
 	["src/client/UI/KeyPictures"] = { HEIGHT = 128 },
+	["src/client/UI/AnimalRow"] = { HEIGHT = 158 },
 	["src/client/UI/ItemCard"] = {
 		accentFor = function()
 			return roblox.Color3.fromRGB(176, 136, 88)

@@ -161,7 +161,7 @@ local game_: any
 local function newGame()
 	table.clear(sleeping)
 	loaded["src/client/Tutorial/Guide"] = nil
-	local g: any = { attributes = { TicketsZone1 = 1, BucketWater = 0 }, items = {}, farm = {}, playing = false, position = plot.front, sent = {}, feedPrice = load("src/shared/Config/Feed").BAGS[1].price }
+	local g: any = { attributes = { TicketsZone1 = 1, BucketWater = 0 }, items = {}, farm = {}, playing = false, position = plot.front, sent = {}, told = {}, feedPrice = load("src/shared/Config/Feed").BAGS[1].price }
 	game_ = g
 	g.state = {
 		coins = 0,
@@ -242,6 +242,8 @@ local function newGame()
 	end }
 	stubs["src/client/Training/Controller"] = { isPlaying = function()
 		return g.playing
+	end, hasCard = function()
+		return g.card == true
 	end }
 	stubs["src/client/UI/AnimalPanel"] = { animals = function()
 		return g.farm
@@ -293,6 +295,12 @@ local function putOut(g, animal)
 	table.insert(g.farm, model(plot.center, { Variant = "Duck_Mallard", AnimalName = "Duck", Grow = 30 }))
 end
 local function obey(g)
+	if g.note and g.note.button == "OK" then
+		table.insert(g.told, g.note.text)
+		g.note.onButton()
+		pass(0.5)
+		return
+	end
 	local s, want = g.state, g.want
 	if g.hint == "Market" then
 		g.position, g.attributes.World1Zone = Vector3.new(0, 3, 44), nil
@@ -409,10 +417,14 @@ local everything = table.concat(Tutorial.STEPS, " ") .. " done"
 do
 	local g = newGame()
 	g.start()
-	check("starts with the race, far from it: the Market button", g.hint == "Market" and g.note.step == "1 of 11", g.note.text)
+	check("starts with why to race", g.note.text == "Race to get faster!" and #g.note.animals == 3 and g.at == nil, g.note.text)
+	obey(g)
+	check("then the race, far from it: the Market button", g.hint == "Market" and g.note.step == "1 of 11", g.note.text)
 	local order = playThrough(g)
 	check("a new player gets through all of it in order", table.concat(order, " ") == everything, table.concat(order, " "))
-	check("ends with a last word", g.note ~= nil and g.note.button == "Got it", g.note and g.note.text)
+	check("ends with a last word, and animals to go for", g.note ~= nil and g.note.button == "Got it" and #g.note.animals == 3, g.note and g.note.text)
+	local told = table.concat(g.told, " / ")
+	check("why, before and after each minigame and the first catch", told == "Race to get faster! / You got faster! / Ride to get stronger! / You're stronger! Strength 2 / You caught a Duck!", told)
 	pass(30)
 	check("which goes away by itself", g.note == nil and g.at == nil and g.hint == nil)
 end
@@ -426,12 +438,18 @@ end
 do
 	local g = newGame()
 	g.start()
+	obey(g)
 	g.playing = true
 	g.state.levels.speed.xp = 5
 	pass(5)
 	check("nothing shows or moves on during a round", g.note == nil and g.at == nil and g.state.tutorial.step == "race")
-	g.playing = false
-	pass(3)
+	g.playing, g.card = false, true
+	pass(30)
+	check("what it brought waits for the card with the result", g.note == nil and g.state.tutorial.step == "race")
+	g.card = false
+	pass(1)
+	check("and then shows", g.note.text == "You got faster!", g.note.text)
+	pass(25)
 	check("the round counts afterwards", g.state.tutorial.step == "bull")
 end
 do
@@ -508,6 +526,7 @@ local function goesThrough(name: string, change: ((any) -> ())?, expected: strin
 end
 do
 	local g = veteran()
+	obey(g)
 	check("a replay starts at the race, with nothing to skip it", g.note.step == "1 of 11" and g.note.button == nil)
 	pass(5)
 	check("and has to finish one", g.state.tutorial.step == "race")

@@ -42,6 +42,7 @@ local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local PlayedBefore = require(script.Parent.Parent.UI.PlayedBefore)
 local TutorialCard = require(script.Parent.Parent.UI.TutorialCard)
 local Basics = require(script.Parent.Basics)
+local Goals = require(script.Parent.Goals)
 local Hands = require(script.Parent.Hands)
 local Pointer = require(script.Parent.Pointer)
 local Steps = require(script.Parent.Steps)
@@ -52,6 +53,8 @@ local Guide = {}
 local LOOK_SECONDS = 0.25
 local PRAISE_SECONDS = 1.8 -- "Well done!" between two steps
 local FAREWELL_SECONDS = 25
+local WHY_SECONDS = 20 -- a note about what training is for goes away by itself after this long on screen
+local TRAINS: { [string]: Goals.Stat } = { race = "speed", bull = "strength" } -- the steps that are a minigame
 local MARKET_REACH = 260 -- studs from the middle of the market that count as near: both training grounds too
 local FARM_REACH = 190 -- from the middle of your farm
 local STALL_REACH, STALL_SECONDS = 18, 2.5 -- how close, and how long, counts as visiting a stall
@@ -404,6 +407,11 @@ local function look(step: string): (Steps.Look?, Hands.Aim)
 	}, aim
 end
 
+local function levelsNow(): Goals.Levels
+	local levels = State.current.levels
+	return { speed = levels.speed.level, strength = levels.strength.level }
+end
+
 -- A round or a chase has the whole screen: nothing shows and nothing moves on. So it is while
 -- they name an animal, but for a hint at the button there.
 local function busy(): boolean
@@ -435,12 +443,16 @@ function Guide.start(who: Player)
 	local began: Steps.Counts? = nil -- the counts when this step began
 	local praiseUntil: number? = nil
 	local farewellUntil = 0
+	-- What the training is for: before a minigame, after it, and after the first catch.
+	local why: { note: Goals.Note, left: number, after: boolean }? = nil
+	local toldWhy: string? = nil -- the step it was last told before
+	local levelsBefore: Goals.Levels? = nil -- when this step began
 	local walked, lastAt = 0, nil :: Vector3? -- seconds of walking around in this step
 
 	local function goTo(to: string)
 		step = to
 		Tips.step = to
-		began, praiseUntil = nil, nil
+		began, praiseUntil, why = nil, nil, nil
 		visited, atStall = 0, 0
 		walked = 0
 		wild = nil
@@ -495,6 +507,58 @@ function Guide.start(who: Player)
 		showStep(view, praise)
 	end
 
+	-- What they gained by doing this step, and what more of it brings.
+	local function tellAfter(seen: Steps.Look, start: Steps.Counts)
+		local stat = TRAINS[step] :: Goals.Stat?
+		local note = nil
+		if stat and (seen.counts :: any)[stat] > (start :: any)[stat] then
+			local levels = levelsNow()
+			note = Goals.after(stat, levels, if levelsBefore then (levels :: any)[stat] - (levelsBefore :: any)[stat] else 0)
+		elseif step == "catch" and seen.counts.animals > start.animals then
+			local newest = State.current.animals[#State.current.animals]
+			note = Goals.caught(AnimalInfo.speciesOf(newest.variant), levelsNow())
+		end
+		why = if note then { note = note, left = WHY_SECONDS, after = true } else nil
+	end
+
+	-- Shows it until they press OK. The cards of the minigame itself go first.
+	local function showWhy(dt: number, aim: Hands.Aim)
+		local this = why :: any
+		if Training.hasCard() then
+			if not this.after then
+				why = nil -- they are at the sign-up already
+				return
+			end
+			local press = Hands.next(nil, aim)
+			TutorialCard.hide()
+			Pointer.set(nil)
+			Hud.setHint(nil)
+			ButtonHint.set(if press then press.button else nil, if press then press.text else nil)
+			return
+		end
+		this.left -= dt
+		if this.left <= 0 or not noteFits() then
+			why = nil
+			return
+		end
+		Pointer.set(nil)
+		Hud.setHint(nil)
+		ButtonHint.set(nil)
+		TutorialCard.show({
+			step = string.format("%d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
+			text = this.note.text,
+			detail = this.note.detail,
+			animals = this.note.animals,
+			button = "OK",
+			onButton = function()
+				if why == this then
+					why = nil
+					TutorialCard.hide()
+				end
+			end,
+		})
+	end
+
 	-- What comes before the first step. A new player is asked whether they need the basics.
 	local function tickBefore(dt: number)
 		if busy() then
@@ -536,9 +600,11 @@ function Guide.start(who: Player)
 				Pointer.set(nil)
 				Hud.setHint(nil)
 				ButtonHint.set(nil)
+				local note = Goals.farewell(levelsNow())
 				TutorialCard.show({
-					text = "You're a farmer now!",
-					detail = "Train, catch better animals, and grow your farm.",
+					text = note.text,
+					detail = note.detail,
+					animals = note.animals,
 					button = "Got it",
 					onButton = function()
 						farewellUntil = 0
@@ -579,6 +645,12 @@ function Guide.start(who: Player)
 				goTo(to)
 				return true
 			end
+			levelsBefore = levelsNow()
+			local stat = TRAINS[step] :: Goals.Stat?
+			if stat and toldWhy ~= step then
+				toldWhy = step
+				why = { note = Goals.before(stat, levelsNow()), left = WHY_SECONDS, after = false }
+			end
 		end
 		local here = (player.Character :: Model):GetPivot().Position
 		if lastAt and (here - lastAt).Magnitude > WALKED then
@@ -590,6 +662,14 @@ function Guide.start(who: Player)
 		Steps.lower(start, seen.counts)
 		if not praiseUntil and (walked >= GIVE_UP_SECONDS or Steps.isDone(step, seen, start, replay)) then
 			praiseUntil = now + PRAISE_SECONDS
+			tellAfter(seen, start)
+			if why then
+				praiseUntil = now -- that is praise enough
+			end
+		end
+		if why then
+			showWhy(dt, aim)
+			return true
 		end
 		local praise = praiseUntil ~= nil
 		if praiseUntil and now >= praiseUntil then
@@ -638,7 +718,7 @@ function Guide.start(who: Player)
 			Tips.begin(step)
 			Basics.stop()
 			PlayedBefore.close()
-			began, praiseUntil = nil, nil
+			began, praiseUntil, why, toldWhy = nil, nil, nil, nil
 			visited, atStall = 0, 0
 			walked = 0
 			run()

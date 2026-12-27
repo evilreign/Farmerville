@@ -23,6 +23,19 @@ player has really done it.
 | `market` | Walks round the five stalls; each keeper gets one line about what they sell |
 | `buy`, `feed` | Buys a bag of feed, puts the food trough in the barn, pours |
 
+## Why to train
+
+Training is there to catch bigger animals, and the note says so with pictures of them (`client/Tutorial/Goals.luau`,
+`client/UI/AnimalRow.luau`). It stays until they press OK, or 20 seconds.
+
+- **Before** the race and the bull ride: "Race to get faster! Faster farmers catch bigger animals." Under it the next
+  animal above their Speed or Strength, a cooler one and a huge one, each with what it takes ("Horse, Speed 62").
+- **After** each: their new level, "Keep racing to catch bigger animals!" and the same row from there. It waits until the
+  card with the result is closed, and doesn't come if the step ended without a round.
+- **After the first catch, and as the last word**: "Keep training to catch bigger animals!" with the zones they live in.
+
+## Rules
+
 - **Nobody gets stuck.** A step that needs something the player lacks shows how to get that first: without the
   coins for feed it sends them to collect and sell, and after a lost ticket to Tilly for the free one.
 - **It can't be skipped.** Steps that are done already are passed over without a word. Should a step somehow be
@@ -58,7 +71,8 @@ swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any 
   that only in the tutorial, ten times a round and 70 seconds at a time. After 60 the game goes on by itself.
 - Tips come while the player is at or before the step the minigame belongs to, each once.
 - Catching an animal can't stop half way, because other players see the animal too. Its tip comes before it starts.
-- A tip ends 286 units down the screen, or 252 without a second line, above what comes at the player.
+- A tip ends 286 units down the screen, or 252 without a second line, above what comes at the player. On a phone held
+  sideways it goes over the bars at the top instead, except the one about the grip bar.
 
 ## The lesson in build mode
 
@@ -81,6 +95,7 @@ turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence
 |---|---|
 | the steps and what is saved | `src/shared/Config/Tutorial.luau` |
 | words, where to point, when a step is done | `src/client/Tutorial/Steps.luau` |
+| what training is for: which animals to show | `src/client/Tutorial/Goals.luau` |
 | looks at the game and runs the steps | `src/client/Tutorial/Guide.luau` |
 | which button is next on the open screen | `src/client/Tutorial/Hands.luau` |
 | marker and arrow in the world | `src/client/Tutorial/Pointer.luau` |
@@ -89,6 +104,7 @@ turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence
 | the note | `src/client/UI/TutorialCard.luau` |
 | saving | `src/server/Services/TutorialService.luau` |
 | test: `lune run tests/tutorial/check.luau` | plays all of it without Roblox |
+| test: `lune run tests/tutorial/goals.luau` | the animals shown at every level |
 | test: `lune run tests/tutorial/basics.luau` | the basics on a computer, a phone and a gamepad |
 | test: `lune run tests/tutorial/buttons.luau` | the buttons that Hands looks for exist |
 | test: `lune run tests/lessons/check.luau` | the pause, with the real server code and a slow network |
