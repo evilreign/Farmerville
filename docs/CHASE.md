@@ -40,8 +40,10 @@ Walk up to a wild horse or cow and a cinematic takes over:
    so a catch is claimed straight away.
 
 Gamepad players haul with A or R2 and brace with the D-pad or a flick of the
-left stick. On touch screens there is a big HAUL button and LEFT / RIGHT
-buttons.
+left stick. On touch screens you haul by tapping anywhere on the screen (a
+"TAP!" sign pops with each haul), with any number of fingers; taps closer than
+1/11 s apart count once, so two thumbs can't out-haul a keyboard. LEFT / RIGHT
+buttons brace, and LEAVE still works.
 
 **Leaving.** A red HOLD TO LEAVE button sits at the bottom of the screen, under
 the tug gauge, from the standoff until the outcome. Hold it for 0.6 s (or hold
