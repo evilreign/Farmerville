@@ -42,7 +42,13 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
 	handle.Parent = tool
 
 	local model = Models.build(bag.id)
+	-- The model is centred with its pull tab and charm; the hands need the bag itself centred.
 	local pivot = model:GetPivot()
+	local body = model:FindFirstChild("Bag", true)
+	if body and body:IsA("BasePart") then
+		local at = pivot:PointToObjectSpace(body.Position)
+		pivot *= CFrame.new(at.X, 0, at.Z)
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			if open and d.Name == "Top" then

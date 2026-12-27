@@ -38,14 +38,14 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-SPLAY = (3, -16, -10)       # upper arm out, forearm back in, fingers in, degrees
+SPLAY = (3, -16, -20)       # upper arm out, forearm back in, fingers in, degrees
 PRESS = 0.115               # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
-TALLEST, SLIM = 1.0, 1.25   # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
+TALLEST, SLIM = 0.92, 1.25  # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
 GRIP = dict(pitch=-153, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
 # The bag's tilt is hand + GRIP pitch: 0 upright, -90 lying with its top ahead.
-HOLD = dict(lean=2, upper=30, fore=75, hand=143)
+HOLD = dict(lean=2, upper=30, fore=68, hand=139)
 POUR = dict(lean=-7, upper=87, fore=92, hand=49)
 POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=57)
 
