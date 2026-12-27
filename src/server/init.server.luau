@@ -120,7 +120,9 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	handled[player] = true
-	PlayerData.load(player)
+	PlayerData.load(player, function()
+		return player.Parent == Players
+	end)
 	if player.Parent ~= Players then
 		-- Left while loading.
 		PlayerData.release(player)
@@ -135,6 +137,9 @@ local function onPlayerAdded(player: Player)
 	FarmAnimalService.load(player)
 	TicketService.load(player)
 	Net.pushState(player)
+	if PlayerData.isUnsaved(player) then
+		Net.notify(player, "We couldn't load your farm, so nothing you do now is saved. Your real farm is safe. Please leave and join again!", "error")
+	end
 end
 
 local function onPlayerRemoving(player: Player)

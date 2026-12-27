@@ -37,10 +37,17 @@
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
 --
+-- One server at a time: `session = { id, open }` in the save says which visit to a server
+-- wrote it last, and whether that is still going on. The next server waits for the one they
+-- left to finish saving, at most HANDOVER_SECONDS in case it crashed. A server that somebody
+-- else has taken over from doesn't write any more, so an old save never replaces a newer one.
+-- `fresh = true`: made by loading, nothing saved yet.
+--
 -- Profiles are keyed by the player object, so the logic works with any
 -- table that has UserId and Name (used by the offline tests).
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -72,6 +79,12 @@ PlayerData.SCHEMA_VERSION = 1
 PlayerData.SIZE_BANDS = 3
 PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
+PlayerData.HANDOVER_SECONDS = 30 -- longer than FINAL_WAITS together
+PlayerData.CLOSE_SECONDS = 28 -- Roblox gives a closing server 30
+local HANDOVER_RETRY = 2 -- seconds between two looks
+-- Seconds between the tries of one save. The last one, when they leave, has more of them.
+local SAVE_WAITS = { 1, 2 }
+local FINAL_WAITS = { 1, 2, 4, 6, 8 }
 
 -- All a new player's bag holds (owner's request).
 PlayerData.STARTER_GIFT = {
@@ -85,9 +98,13 @@ type Profile = {
 	canSave: boolean, -- false when loading failed, so real data is never overwritten
 	saving: boolean,
 	lastSave: number,
+	session: string,
+	releasing: boolean, -- they left: the last save is on its way
 }
 
 local profiles: { [any]: Profile } = {}
+local loading = 0 -- players
+local closing = false -- the server is shutting down
 local store: any = nil
 local storeUnavailable = false
 local warnedUnavailable = false
@@ -375,35 +392,66 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	return data
 end
 
--- Loads (or creates) a player's data. Yields while the DataStore answers.
-function PlayerData.load(player: any)
+-- Loads (or creates) a player's data. Yields while the DataStore answers, and while the
+-- server they just left is still saving (see "One server at a time" above). Nil when
+-- wanted() says that they left during that wait.
+function PlayerData.load(player: any, wanted: (() -> boolean)?)
 	if profiles[player] then
 		return profiles[player].data
 	end
-	local profile: Profile = { data = nil, dirty = false, canSave = false, saving = false, lastSave = os.clock() }
+	local profile: Profile = { data = nil, dirty = false, canSave = false, saving = false, lastSave = os.clock(), session = HttpService:GenerateGUID(false), releasing = false }
 	local ds = getStore()
 	if ds then
+		loading += 1
 		local key = keyFor(player.UserId)
 		local loaded, raw = false, nil
-		for attempt = 1, PlayerData.LOAD_RETRIES do
-			local ok, result = pcall(function()
-				return ds:GetAsync(key)
+		local failures = 0
+		local holder, patience = nil :: any, 0 -- the visit being waited for, and until when
+		while not loaded and not closing do
+			local held = false
+			local ok, err = pcall(function()
+				ds:UpdateAsync(key, function(old)
+					local session = if type(old) == "table" then old.session else nil
+					held = type(session) == "table" and session.open == true and session.id ~= profile.session
+					if held and session.id ~= holder then
+						holder, patience = session.id, os.clock() + PlayerData.HANDOVER_SECONDS
+					end
+					held = held and os.clock() < patience
+					if held then
+						return nil -- changes nothing
+					end
+					raw = old
+					local new = if type(old) == "table" then table.clone(old) else { fresh = true }
+					new.session = { id = profile.session, open = true }
+					return new
+				end)
 			end)
-			if ok then
-				loaded, raw = true, result
-				break
-			elseif isAccessError(result) then
-				warnUnavailable(result)
+			if ok and held then
+				task.wait(HANDOVER_RETRY)
+				if wanted and not wanted() then
+					loading -= 1
+					return nil
+				end
+			elseif ok then
+				loaded = true
+			elseif isAccessError(err) then
+				warnUnavailable(err)
 				break
 			else
-				warn(string.format("[PlayerData] load attempt %d for %s failed: %s", attempt, key, tostring(result)))
-				if attempt < PlayerData.LOAD_RETRIES then
-					task.wait(attempt * 1.5)
+				failures += 1
+				warn(string.format("[PlayerData] load attempt %d for %s failed: %s", failures, key, tostring(err)))
+				if failures >= PlayerData.LOAD_RETRIES then
+					break
 				end
+				task.wait(failures * 1.5)
 			end
+		end
+		if not loaded or (type(raw) == "table" and raw.fresh) then
+			raw = nil
 		end
 		profile.data = PlayerData.sanitize(raw, AdminList.isListed(player))
 		profile.canSave = loaded
+		loading -= 1
 		if not loaded and not storeUnavailable then
 			warn("[PlayerData] could not load data for " .. key .. "; this session will not be saved")
 		end
@@ -428,6 +476,13 @@ end
 
 function PlayerData.isLoaded(player: any): boolean
 	return profiles[player] ~= nil
+end
+
+-- True when a loading error means that nothing of this visit is kept. Not in Studio
+-- without DataStores.
+function PlayerData.isUnsaved(player: any): boolean
+	local p = profiles[player]
+	return p ~= nil and not p.canSave and not storeUnavailable
 end
 
 -- A plain copy of the data as stored.
@@ -494,63 +549,119 @@ function PlayerData.serialize(data: any)
 	}
 end
 
-function PlayerData.save(player: any): boolean
+-- Saves a player's data as it is now, after a save that is still going. `final` is the last
+-- one: it tries for longer, and lets the next server have them.
+function PlayerData.save(player: any, final: boolean?): boolean
 	local p = profiles[player]
-	if not p or not p.canSave or storeUnavailable then
-		return false
+	while p and p.saving do
+		task.wait(0.1)
+		p = profiles[player]
 	end
-	local ds = getStore()
-	if not ds or p.saving then
+	local ds = if p and p.canSave and not storeUnavailable then getStore() else nil
+	if not p or not ds then
 		return false
 	end
 	p.saving = true
-	local snapshot = PlayerData.serialize(p.data)
 	local key = keyFor(player.UserId)
-	local ok, err = false, nil
-	for attempt = 1, 3 do
+	local ok, err, taken = false, nil, false
+	local waits = if final then FINAL_WAITS else SAVE_WAITS
+	for attempt = 1, #waits + 1 do
+		p.dirty = false -- what changes from here on is for the next save
+		local snapshot: any = PlayerData.serialize(p.data)
+		snapshot.session = { id = p.session, open = not final }
 		ok, err = pcall(function()
-			ds:UpdateAsync(key, function(_old)
-				return snapshot
+			ds:UpdateAsync(key, function(old)
+				local session = if type(old) == "table" then old.session else nil
+				taken = type(session) == "table" and session.id ~= p.session
+				return if taken then nil else snapshot
 			end)
 		end)
 		if ok then
 			break
 		end
+		p.dirty = true
 		warn(string.format("[PlayerData] save attempt %d for %s failed: %s", attempt, key, tostring(err)))
 		if isAccessError(err) then
 			warnUnavailable(err)
 			break
 		end
-		if attempt < 3 then
-			task.wait(attempt)
+		if waits[attempt] then
+			task.wait(waits[attempt])
 		end
 	end
 	p.saving = false
+	if taken then
+		p.canSave = false
+		warn("[PlayerData] another server has " .. key .. " now, so this one no longer saves it")
+		return false
+	end
 	if ok then
-		p.dirty = false
 		p.lastSave = os.clock()
 	end
 	return ok
 end
 
--- Saves and forgets a player's data (on leave).
-function PlayerData.release(player: any)
-	if profiles[player] then
-		PlayerData.save(player)
-		profiles[player] = nil
-	end
+-- After loading failed: it may have been written after all that this visit is going on, and
+-- then the next server would wait for nothing.
+local function endVisit(player: any, id: string)
+	local ds = getStore()
+	pcall(function()
+		(ds :: any):UpdateAsync(keyFor(player.UserId), function(old)
+			local session = if type(old) == "table" then old.session else nil
+			if type(session) ~= "table" or session.id ~= id or not session.open then
+				return nil
+			end
+			local new = table.clone(old)
+			new.session = { id = id, open = false }
+			return new
+		end)
+	end)
 end
 
-function PlayerData.saveAll()
-	for player in profiles do
-		PlayerData.save(player)
+-- Saves and forgets a player's data (on leave).
+function PlayerData.release(player: any)
+	local p = profiles[player]
+	if not p then
+		return
 	end
+	if p.releasing then
+		while profiles[player] == p do
+			task.wait(0.1)
+		end
+		return
+	end
+	p.releasing = true
+	if PlayerData.isUnsaved(player) then
+		endVisit(player, p.session)
+	else
+		PlayerData.save(player, true)
+	end
+	profiles[player] = nil
 end
 
 -- fn() runs when the server shuts down, before everyone is saved. It mustn't wait.
-local closing: { () -> () } = {}
+local closingHandlers: { () -> () } = {}
 function PlayerData.onClosing(fn: () -> ())
-	table.insert(closing, fn)
+	table.insert(closingHandlers, fn)
+end
+
+local function close()
+	closing = true
+	for _, fn in closingHandlers do
+		local ok, err = pcall(fn)
+		if not ok then
+			warn("[PlayerData] closing failed:", err)
+		end
+	end
+	local t0 = os.clock()
+	while (next(profiles) ~= nil or loading > 0) and os.clock() - t0 < PlayerData.CLOSE_SECONDS do
+		for player, p in table.clone(profiles) do
+			if not p.releasing then
+				task.spawn(PlayerData.release, player)
+			end
+		end
+		task.wait(0.1)
+	end
 end
 
 -- Autosave dirty profiles every AUTOSAVE_SECONDS (driven by Heartbeat so it
@@ -564,39 +675,22 @@ function PlayerData.start()
 			return
 		end
 		acc = 0
-		for player, p in profiles do
-			if p.dirty and p.canSave then
+		for player, p in table.clone(profiles) do
+			if p.dirty and p.canSave and not p.saving then
 				task.spawn(PlayerData.save, player)
 			end
 		end
 	end)
 	pcall(function()
-		game:BindToClose(function()
-			for _, fn in closing do
-				local ok, err = pcall(fn)
-				if not ok then
-					warn("[PlayerData] closing failed:", err)
-				end
-			end
-			local threads = 0
-			for player in profiles do
-				threads += 1
-				task.spawn(function()
-					PlayerData.save(player)
-					threads -= 1
-				end)
-			end
-			local t0 = os.clock()
-			while threads > 0 and os.clock() - t0 < 25 do
-				task.wait(0.1)
-			end
-		end)
+		game:BindToClose(close)
 	end)
 end
 
 -- For tests.
 function PlayerData._reset()
 	profiles = {}
+	loading = 0
+	closing = false
 	store = nil
 	storeUnavailable = false
 	warnedUnavailable = false
