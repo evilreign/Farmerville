@@ -18,7 +18,7 @@ local PathPictures = {
 	path_mosaic = { id = "75146208761628" },
 	path_brook = { id = "122142774622216" },
 	path_cogs = { id = "85578024140706", turned = "107856752573969" }, -- Path_path_cogs.png, Path_path_cogs_turned.png
-	path_dragon = { id = "137832975063061", turned = "81488341562027" },
+	path_dragon = { id = "136070492089174", turned = "74033201964438" },
 }
 
 return PathPictures
