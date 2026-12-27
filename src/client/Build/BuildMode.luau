@@ -10,10 +10,20 @@
 --   BuildMode.onClick           fn(viewportPosition, hit: BasePart?, touch) -> boolean, set by App:
 --                               looks at a click before anything is selected. True: it was
 --                               for something else, such as an animal
+--   BuildMode.onHelp            fn(), set by the build lesson: the "?" button
+--   BuildMode.setHelpShown(on)  whether that button is there; it isn't at first
+--   BuildMode.startPractice(inventory) -> Practice   until stopPractice() or the end of build
+--                               mode, only practice things can be placed and touched, and
+--                               nothing goes to the server
+--   BuildMode.stopPractice(), BuildMode.selectPractice(model)
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G snap on / off, press an item and drag to move it, X / Esc / right-click cancel, Delete store,
 -- M move selected, Enter confirm, Shift (fences) free angle.
+--
+-- Controls (gamepad): what is in the middle of the screen counts. RT place / select, D-pad left
+-- and right turn, D-pad up and down take the previous / next item, B cancel. A selected
+-- item's buttons are chosen with the D-pad and pressed with A.
 --
 -- Controls (touch): tap an item to select it, or press it and drag it straight away. What
 -- you place or move then follows a finger anywhere on the screen, or goes where you tap,
@@ -25,6 +35,7 @@
 -- placement raycast, then a downward probe at the snapped XZ). Moving an
 -- item or the barn re-grounds it under the cursor; the CFrame sent to the
 -- server is exactly the ghost's base CFrame.
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -36,6 +47,7 @@ local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local Fingers = require(script.Parent.Fingers)
 local BuildUI = require(script.Parent.BuildUI)
+local Practice = require(script.Parent.Practice)
 local Prompts = require(script.Parent.Prompts)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -59,12 +71,14 @@ local BuildMode = {}
 BuildMode.active = false
 BuildMode.Changed = Signal.new()
 BuildMode.onClick = nil :: ((Vector2, BasePart?, boolean) -> boolean)?
+BuildMode.onHelp = nil :: (() -> ())?
 
 local SNAP_ON, SNAP_OFF = 4, 0.25 -- studs
 local CLICK_SLOP = 8 -- pixels the mouse may move in a click; further is a drag
 local DRAG_START = 1 -- studs an item has to be dragged before it leaves its place
 
 local DRAG_ACTION = "FV_BuildDrag"
+local PAD_ACTION = "FV_BuildPad"
 local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
@@ -100,6 +114,19 @@ local function lastInputIsTouch(now: boolean?): boolean
 	return if now == nil then onlyTouch else now
 end
 
+local function lastInputIsPad(now: boolean?): boolean
+	local ok, kind = pcall(function()
+		return UserInputService:GetLastInputType()
+	end)
+	local name = if ok then kind.Name else ""
+	if string.find(name, "^Gamepad") then
+		return true
+	elseif name == "Keyboard" or name == "Touch" or string.find(name, "^Mouse") then
+		return false
+	end
+	return now == true
+end
+
 local function shiftDown(): boolean
 	local ok, down = pcall(function()
 		return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
@@ -128,6 +155,53 @@ end
 ---------------------------------------------------------------------------
 local function snapStep(): number
 	return if snapping then SNAP_ON else SNAP_OFF
+end
+
+-- The player's bag and the server, or what stands in for them during the lesson.
+local function countOf(itemId: string): number
+	local practice = session and session.practice
+	return if practice then practice:count(itemId) else State.count(itemId)
+end
+
+local function call(name: string, payload: any): any
+	local s = session
+	local practice = s and s.practice
+	if not practice then
+		return Net.call(name, payload)
+	end
+	local result = practice:call(name, payload)
+	s.ui:refreshSlots()
+	return result
+end
+
+-- For the lesson: the player did this.
+local function did(what: string)
+	local practice = session and session.practice
+	if practice then
+		practice:note(what)
+	end
+end
+
+-- Not a thing to touch now: during practice, the player's own.
+local function isOff(model: Model): boolean
+	local practice = session.practice
+	return practice ~= nil and not practice:owns(model)
+end
+
+-- What a click goes through: during practice, everything of the player's own.
+local function outOfReach(): { Instance }?
+	local s = session
+	if not s.practice or not s.plotModel then
+		return nil
+	end
+	local list = { s.plotModel:FindFirstChild("Barn") }
+	local items = s.plotModel:FindFirstChild("Items")
+	for _, model in if items then items:GetChildren() else {} do
+		if isOff(model) then
+			table.insert(list, model)
+		end
+	end
+	return list
 end
 
 local function itemsFolder(): Instance?
@@ -308,7 +382,12 @@ local function rotateSelected(degrees: number)
 		return
 	end
 	s.busy = true
-	Net.call("Move", { uid = sel.uid, cframe = newCF })
+	if s.practice then
+		sel.model:PivotTo(newCF)
+		did("Turn")
+	else
+		call("Move", { uid = sel.uid, cframe = newCF })
+	end
 	s.busy = false
 end
 
@@ -324,7 +403,7 @@ local function storeSelected()
 	end
 	s.busy = true
 	local itemId = sel.model:GetAttribute("ItemId")
-	local result = Net.call("Store", { uid = sel.uid })
+	local result = call("Store", { uid = sel.uid })
 	s.busy = false
 	if result.ok then
 		local item = itemId and Catalog.get(itemId)
@@ -341,7 +420,7 @@ local function toggleGate(gate: boolean)
 		return
 	end
 	s.busy = true
-	local result = Net.call("SetGate", { uid = sel.uid, gate = gate })
+	local result = call("SetGate", { uid = sel.uid, gate = gate })
 	s.busy = false
 	if result.ok and session == s then
 		deselect() -- the server swaps the model for another one
@@ -378,14 +457,18 @@ local function showActionBar(model: Model)
 			toggleGate(not isGate)
 		end })
 		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
+			if s.practice then
+				did("PenSize") -- there is no pen to measure
+				return
+			end
 			local camera = workspace.CurrentCamera
 			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
 			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
 		end })
 	end
 
-	if s.touchMode then
-		s.ui:setActions(buttons) -- next to the thumb, not on top of the item
+	if s.touchMode or s.padMode then
+		s.ui:setActions(buttons, s.padMode) -- next to the thumb, not on top of the item
 		return
 	end
 	local scale = C.currentScale
@@ -526,7 +609,7 @@ local function pickItem(itemId: string)
 	if not item or not item.placeable then
 		return
 	end
-	if State.count(itemId) <= 0 then
+	if countOf(itemId) <= 0 then
 		notify("You don't have any " .. item.name .. " left.", "error")
 		return
 	end
@@ -551,6 +634,8 @@ local function pickItem(itemId: string)
 				return s.plotModel:FindFirstChild("Barn")
 			end,
 			notify = notify,
+			count = countOf,
+			call = call,
 		})
 		s.ui:setMode("fence", itemId)
 	else
@@ -591,6 +676,18 @@ local function setTouchMode(on: boolean)
 	end
 end
 
+local function setPadMode(on: boolean)
+	local s = session
+	if s.padMode == on then
+		return
+	end
+	s.padMode = on
+	s.ui:setPad(on)
+	if s.selected then
+		showActionBar(s.selected.model)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Per-frame update
 ---------------------------------------------------------------------------
@@ -598,6 +695,10 @@ local function currentRay(): Ray?
 	local s = session
 	if s.touchMode then
 		return s.aimRay
+	end
+	local camera = workspace.CurrentCamera
+	if s.padMode and camera then
+		return Placement.screenRay(camera.ViewportSize / 2, true)
 	end
 	return Placement.screenRay(UserInputService:GetMouseLocation(), true)
 end
@@ -635,6 +736,7 @@ local function update()
 		return
 	end
 	setTouchMode(lastInputIsTouch(s.touchMode))
+	setPadMode(lastInputIsPad(s.padMode))
 	-- The hand that carries something can't walk as well.
 	local walk = not (s.touchMode and s.mode ~= "select")
 	if s.walk ~= walk then
@@ -725,10 +827,10 @@ local function update()
 		-- hover outline
 		local hovered: Model? = nil
 		if ray then
-			local result = Placement.raycast(ray, "select", nil)
+			local result = Placement.raycast(ray, "select", outOfReach())
 			if result then
 				local model, plot = Placement.placedModelFrom(result.Instance)
-				if model and plot == s.plotModel and not isFixed(model) then
+				if model and plot == s.plotModel and not isFixed(model) and not isOff(model) then
 					hovered = model
 				end
 			end
@@ -817,14 +919,14 @@ local function confirm()
 			return
 		end
 		local itemId = s.itemId
-		if State.count(itemId) <= 0 then
+		if countOf(itemId) <= 0 then
 			notify("You're out of that item.", "error")
 			deselectAndMode("select")
 			return
 		end
 		s.busy = true
 		local cf = s.lastCF
-		local result = Net.call("Place", { itemId = itemId, cframe = cf })
+		local result = call("Place", { itemId = itemId, cframe = cf })
 		s.busy = false
 		if result.ok then
 			pcall(sparkleAt, cf.Position)
@@ -833,7 +935,7 @@ local function confirm()
 				besideLast(cf)
 			end
 			task.defer(function()
-				if session == s and s.mode == "place" and s.itemId == itemId and State.count(itemId) <= 0 then
+				if session == s and s.mode == "place" and s.itemId == itemId and countOf(itemId) <= 0 then
 					deselectAndMode("select")
 				end
 			end)
@@ -853,7 +955,7 @@ local function confirm()
 		s.busy = true
 		local cf = s.lastCF
 		local uid = s.moving.uid
-		local result = Net.call("Move", { uid = uid, cframe = cf })
+		local result = call("Move", { uid = uid, cframe = cf })
 		s.busy = false
 		if result.ok and session == s then
 			pcall(sparkleAt, cf.Position)
@@ -866,6 +968,9 @@ local function confirm()
 	elseif s.mode == "fence" then
 		if s.fence then
 			s.fence:click()
+			if s.practice and countOf(s.itemId) <= 0 then
+				deselectAndMode("select")
+			end
 		end
 	end
 end
@@ -874,6 +979,9 @@ cancel = function(): boolean
 	local s = session
 	if not s then
 		return false
+	end
+	if s.mode ~= "select" then
+		did("Cancel")
 	end
 	if s.mode == "move" then
 		local model = s.moving and s.moving.model
@@ -919,6 +1027,7 @@ local function rotate(degrees: number)
 		notify("The barn always faces your gate, so it can be moved but not turned.", "info")
 	elseif s.mode == "place" or s.mode == "move" then
 		s.yaw = (s.yaw + degrees) % 360
+		did("Turn")
 		s.lastCF = nil -- force a refresh
 	elseif s.mode == "select" and s.selected then
 		rotateSelected(degrees)
@@ -930,12 +1039,13 @@ local function toggleSnap()
 	snapping = not snapping
 	s.ui:setSnap(snapping)
 	s.lastCF = nil
+	did("Snap")
 end
 
 -- Selects one of your own items; a fence also shows its pen's space.
 local function selectClicked(model: Model, viewportPos: Vector2)
 	selectModel(model)
-	if Placement.isFence(model) then
+	if Placement.isFence(model) and not session.practice then
 		EnclosurePopup.show(model, viewportPos)
 	end
 end
@@ -956,7 +1066,7 @@ end
 
 local function ownItem(result: RaycastResult?): Model?
 	local model, plot = Placement.placedModelFrom(result and result.Instance)
-	return if model and plot ~= nil and plot == session.plotModel then model else nil
+	return if model and plot ~= nil and plot == session.plotModel and not isOff(model) then model else nil
 end
 
 -- What a finger is on. It covers more than the one point Roblox reports, so when that
@@ -964,7 +1074,7 @@ end
 local function touched(position: Vector2): RaycastResult?
 	local function look(at: Vector2): (RaycastResult?, boolean, boolean)
 		local ray = Placement.screenRay(at, false)
-		local result = ray and Placement.raycast(ray, "select", nil)
+		local result = ray and Placement.raycast(ray, "select", outOfReach())
 		local model = ownItem(result)
 		local path = model ~= nil and PathLayers.isPath(model:GetAttribute("ItemId") or "")
 		return result, model ~= nil and not path and model:GetAttribute("Uid") ~= "barn", path
@@ -991,7 +1101,7 @@ local function ownItemAt(position: Vector2, touch: boolean): Model?
 		return nil
 	end
 	local ray = Placement.screenRay(position, not touch)
-	local model = ownItem(ray and Placement.raycast(ray, "select", nil))
+	local model = ownItem(ray and Placement.raycast(ray, "select", outOfReach()))
 	if touch and s.selected and (not model or model ~= s.selected.model) then
 		-- The selected one is easy to get hold of.
 		local near = ownItem(touched(position))
@@ -1106,12 +1216,20 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 	if not ray then
 		return
 	end
-	local result = if isViewportPoint then Placement.raycast(ray, "select", nil) else touched(position)
+	local result = if isViewportPoint then Placement.raycast(ray, "select", outOfReach()) else touched(position)
 	local model, plot = nil, nil
 	if result then
 		model, plot = Placement.placedModelFrom(result.Instance)
 	end
 	local viewportPos = if isViewportPoint then position else position + Placement.guiInset()
+	if s.practice then
+		if model and not isOff(model) then
+			selectClicked(model, viewportPos)
+		else
+			deselect()
+		end
+		return
+	end
 	if BuildMode.onClick and BuildMode.onClick(viewportPos, result and result.Instance, not isViewportPoint) then
 		return
 	end
@@ -1139,6 +1257,7 @@ end
 function BuildMode.enter(itemId: string?)
 	if session then
 		if itemId then
+			BuildMode.stopPractice() -- they want to place something of their own
 			pickItem(itemId)
 		end
 		return
@@ -1165,6 +1284,7 @@ function BuildMode.enter(itemId: string?)
 		yaw = 0,
 		busy = false,
 		touchMode = lastInputIsTouch(),
+		padMode = lastInputIsPad(),
 		walk = true,
 		touchControls = GuiService.TouchControlsEnabled,
 		aimRay = nil,
@@ -1199,6 +1319,21 @@ function BuildMode.enter(itemId: string?)
 		onPickItem = pickItem,
 		snap = snapping,
 		touch = s.touchMode,
+		pad = s.padMode,
+		inventory = function()
+			if s.practice then
+				return s.practice.inventory, true
+			end
+			return State.current.inventory, false
+		end,
+		onTab = function(id: string)
+			did("Tab_" .. id)
+		end,
+		onHelp = function()
+			if BuildMode.onHelp then
+				BuildMode.onHelp()
+			end
+		end,
 		onSnap = toggleSnap,
 		onExit = function()
 			BuildMode.exit()
@@ -1267,9 +1402,9 @@ function BuildMode.enter(itemId: string?)
 		end
 		refreshPlot()
 		s.lastCF = nil
-		if s.mode == "place" and s.itemId and State.count(s.itemId) <= 0 then
+		if s.mode == "place" and s.itemId and countOf(s.itemId) <= 0 then
 			deselectAndMode("select")
-		elseif s.mode == "fence" and s.itemId and State.count(s.itemId) <= 0 and not (s.fence and s.fence:hasStart()) then
+		elseif s.mode == "fence" and s.itemId and countOf(s.itemId) <= 0 and not (s.fence and s.fence:hasStart()) then
 			deselectAndMode("select")
 		end
 	end))
@@ -1379,6 +1514,40 @@ function BuildMode.enter(itemId: string?)
 			dragTo(at)
 		end
 	end))
+	-- With one of the screen's buttons chosen, the gamepad is for that. B still goes back.
+	ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
+		local key = input.KeyCode
+		if session ~= s or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) or GuiService.MenuIsOpen then
+			return Enum.ContextActionResult.Pass
+		elseif state ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Sink
+		end
+		setTouchMode(false)
+		setPadMode(true)
+		local camera = workspace.CurrentCamera
+		if key == Enum.KeyCode.ButtonR2 and camera then
+			if s.mode == "select" then
+				worldClick(camera.ViewportSize / 2, true)
+			else
+				confirm()
+			end
+		elseif key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight then
+			rotate((if key == Enum.KeyCode.DPadLeft then 1 else -1) * (if snapping then 90 else 15))
+		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
+			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
+			if id then
+				pickItem(id)
+			end
+		elseif key == Enum.KeyCode.ButtonB then
+			if not cancel() then
+				GuiService.SelectedObject = nil
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown)
+	maid:give(function()
+		ContextActionService:UnbindAction(PAD_ACTION)
+	end)
 	maid:give(Fingers.watch(DRAG_ACTION, {
 		grab = function(at)
 			if session ~= s then
@@ -1478,6 +1647,7 @@ function BuildMode.exit()
 	if not s then
 		return
 	end
+	BuildMode.stopPractice()
 	endMove()
 	destroyFence()
 	clearGhost()
@@ -1487,6 +1657,48 @@ function BuildMode.exit()
 	Overlay.hide()
 	s.maid:clean()
 	BuildMode.Changed:Fire(false)
+end
+
+function BuildMode.setHelpShown(on: boolean)
+	if session then
+		session.ui:setHelpShown(on)
+	end
+end
+
+function BuildMode.startPractice(inventory: { [string]: number }): any
+	local s = session
+	if not s then
+		return nil
+	end
+	BuildMode.stopPractice()
+	deselectAndMode("select")
+	deselect()
+	s.snapBefore = snapping
+	s.practice = Practice.new(inventory, itemsFolder)
+	s.ui:showAll()
+	return s.practice
+end
+
+-- For a practice thing that the player can't get to, such as behind another one.
+function BuildMode.selectPractice(model: Model)
+	local s = session
+	if s and s.practice and s.practice:owns(model) and s.mode == "select" and not s.busy then
+		selectModel(model)
+	end
+end
+
+function BuildMode.stopPractice()
+	local s = session
+	if not s or not s.practice then
+		return
+	end
+	deselectAndMode("select")
+	deselect()
+	s.practice:clean()
+	s.practice = nil
+	snapping = s.snapBefore
+	s.ui:setSnap(snapping)
+	s.ui:showAll()
 end
 
 function BuildMode.toggle()

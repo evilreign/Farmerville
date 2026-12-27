@@ -6,6 +6,7 @@
 --   TutorialService.replay(player)   from the question before it again (AdminService)
 --
 -- Request TutorialStep { step }: the step the player is at now, or "done".
+-- Request BuildLessonDone {}: they finished or closed the lesson in build mode.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,9 +33,16 @@ Net.register("TutorialStep", function(player, payload)
 	return { ok = true }
 end)
 
+Net.register("BuildLessonDone", function(player)
+	PlayerData.get(player).buildLesson = true
+	return { ok = true }
+end)
+
 function TutorialService.start()
 	Net.addStateProvider(function(player, state)
-		state.tutorial = table.clone(PlayerData.get(player).tutorial)
+		local data = PlayerData.get(player)
+		state.tutorial = table.clone(data.tutorial)
+		state.buildLesson = data.buildLesson
 	end)
 end
 

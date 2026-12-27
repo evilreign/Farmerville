@@ -2,6 +2,7 @@
 -- The tutorial (docs/TUTORIAL.md): looks at what the player has and
 -- where they are, shows the step they are at, and goes on when they have done it.
 --   Guide.start(player)   once, from App, after the HUD
+--   Guide.isRunning()     until its farewell is gone; the build lesson waits for that
 --
 -- Hands.luau finds the button to press when a screen is open, and near a prompt (the "E"
 -- buttons in the world) the note says which key that is.
@@ -65,6 +66,7 @@ local CLEAR = 8 -- studs from the spot in the barn we point at to anything that 
 local TOO_STRONG = 40 -- studs that every level an animal is above you counts for
 
 local player: Player
+local running = false
 local wild: Model? = nil
 local visited, atStall = 0, 0 -- stalls, seconds
 local poured, fed = 0, 0 -- out of the bucket and out of bags of feed
@@ -421,6 +423,10 @@ local function noteFits(): boolean
 	return not (isTouch() and BuildMode.active)
 end
 
+function Guide.isRunning(): boolean
+	return running or State.current.tutorial.step ~= Tutorial.DONE
+end
+
 function Guide.start(who: Player)
 	player = who
 	local step: string = Tutorial.DONE
@@ -429,7 +435,6 @@ function Guide.start(who: Player)
 	local began: Steps.Counts? = nil -- the counts when this step began
 	local praiseUntil: number? = nil
 	local farewellUntil = 0
-	local running = false
 	local walked, lastAt = 0, nil :: Vector3? -- seconds of walking around in this step
 
 	local function goTo(to: string)

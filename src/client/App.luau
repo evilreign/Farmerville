@@ -65,6 +65,7 @@ local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 local TutorialGuide = require(script.Parent.Tutorial.Guide)
+local BuildLesson = require(script.Parent.Tutorial.BuildLesson)
 
 local App = {}
 local started = false
@@ -452,6 +453,7 @@ function App.start(player: Player?)
 	Music.start(localPlayer)
 	RebirthGuide.start(localPlayer)
 	TutorialGuide.start(localPlayer)
+	BuildLesson.start()
 end
 
 return App
