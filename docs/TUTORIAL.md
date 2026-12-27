@@ -32,6 +32,9 @@ Training is there to catch bigger animals, and the note says so with pictures of
   animal above their Speed or Strength, a cooler one and a huge one, each with what it takes ("Horse, Speed 62").
 - **After** each: their new level, "Keep racing to catch bigger animals!" and the same row from there. It waits until the
   card with the result is closed, and doesn't come if the step ended without a round.
+- **After the first catch**, a second note: "Some animals are special!", with the animal they caught as a Big, a Huge, a
+  Gigantic and a Gold one, and up to how many times the coins its items bring (`SizeWorth.luau`, `Finishes.luau`). It
+  comes after the naming screen. Who is past the first catch doesn't get it.
 - **After the first catch, and as the last word**: "Keep training to catch bigger animals!" with the zones they live in.
 
 ## Rules

@@ -89,6 +89,10 @@ for level = 1, 300 do
 end
 check("at every level: one to three, each harder than you and than the last", bad == nil, bad)
 
+local special = Goals.special("Duck_Mallard")
+check("what is special", said(special.animals) == "Big Up to 1.5x, Huge Up to 2x, Gigantic Up to 3x, Gold Up to 1.75x", said(special.animals))
+check("in few words too", #special.text <= 34 and #special.detail <= 44, #special.detail)
+
 local long = nil
 for _, list in Animals.ZONES do
 	for _, species in list do

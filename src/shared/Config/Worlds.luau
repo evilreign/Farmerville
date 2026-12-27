@@ -69,7 +69,7 @@ Worlds.LIST = {
 	},
 	{
 		id = 1,
-		name = "World 1",
+		name = "World 1 Earth", -- the name players see, everywhere
 		theme = "Meadow",
 		blurb = "Catch wild animals in the valley. Tilly sells tickets at every zone's gate.",
 		open = true,
