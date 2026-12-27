@@ -37,6 +37,7 @@ export type PlayerState = {
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
+	crates: { [string]: number }, -- bought and not opened yet, by crate
 	crateShop: { endsAt: number, stock: { [string]: number } }, -- how many of each crate are left for you
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
@@ -104,6 +105,7 @@ State.current = {
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
+	crates = {},
 	crateShop = { endsAt = 0, stock = {} },
 	animals = {},
 	goods = {},
@@ -143,6 +145,7 @@ local function sanitize(raw: any): PlayerState
 		plotId = plotId,
 		landTier = math.clamp(tonumber(s.landTier) or 1, 1, #Progression.LAND_TIERS),
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),
+		crates = if type(s.crates) == "table" then s.crates else {},
 		crateShop = {
 			endsAt = tonumber(crateShop.endsAt) or 0,
 			stock = if type(crateShop.stock) == "table" then crateShop.stock else {},

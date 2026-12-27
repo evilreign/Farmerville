@@ -25,7 +25,6 @@ Config.LATE_SLACK = 15
 Config.JITTER = 2 -- how late word of a finished round may be without cutting into the next one on auto
 Config.ROUND_LIMIT = 100 -- a round nobody finished is dropped after this long
 Config.COUNTDOWN = 3 -- seconds of 3, 2, 1 before a round
-Config.COOLDOWN = 1 -- between rounds
 Config.REACH = 26 -- how far from the station's prompt a round can start
 
 Config.LINES = {

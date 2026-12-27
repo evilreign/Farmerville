@@ -3,6 +3,10 @@
 --   FeedGrip.scale(character)       how big a bag its hands go round: width, height, depth
 --   FeedGrip.inHand(character, name?) the bag (origin bottom centre, label +Z) in the right hand,
 --                                   carried, or poured in the clip Feed_<name>
+--   FeedGrip.box(character) -> CFrame, number
+--                                   the middle of a cube between both palms in the right hand's space,
+--                                   in the clip Feed_Hold, and how wide it is
+--   FeedGrip.toolGrip(character, inHand) the Tool.Grip that holds a handle there
 --   FeedGrip.inLeftHand(character)  the same bag from the left hand as the strip comes off
 --   FeedGrip.pourAt(character, brim) -> "Pour" or "PourHigh" (the clip without "Feed_") for a trough
 --                                   this high, and how far ahead of the player the bag's mouth is
@@ -14,6 +18,9 @@ local Poses = require(script.Parent.Parent.Config.FeedPoses)
 
 local FeedGrip = {}
 
+-- Where Roblox's rigs attach a tool to the right hand.
+local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+local BACK = 0.46 -- from the bag's middle to its side at the player's chest
 local MARGIN = 0.05 -- the shaking dips the mouth this much per stud of arm
 
 type Body = {
@@ -107,6 +114,19 @@ function FeedGrip.inHand(character: Instance, name: PourName?): CFrame
 		* CFrame.Angles(math.rad(pose.pitch), 0, 0)
 		* CFrame.new(0, -pose.height * scale.Y, -pose.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
+end
+
+function FeedGrip.box(character: Instance): (CFrame, number)
+	local scale = scaleOf(measure(character))
+	local width = Poses.gripWidth * scale.X
+	-- A cube is deeper than the bag, so it reaches further out from the same place at the chest.
+	return FeedGrip.inHand(character) * CFrame.new(0, Poses.hold.height * scale.Y, width / 2 - BACK * scale.Z), width
+end
+
+function FeedGrip.toolGrip(character: Instance, inHand: CFrame): CFrame
+	local hand = character:FindFirstChild("RightHand")
+	local grip = hand and hand:FindFirstChild("RightGripAttachment")
+	return inHand:Inverse() * (if grip and grip:IsA("Attachment") then grip.CFrame else HAND_GRIP)
 end
 
 -- Where the left hand has the bag's strip at the Rip marker of Feed_Tear, so that the strip
