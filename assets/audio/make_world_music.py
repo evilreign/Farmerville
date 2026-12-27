@@ -474,6 +474,24 @@ def lufs(path):
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
 
 
+def even(mix):
+    """Rides the volume so that every part of the tune is about as loud as the rest, sparse or full.
+    Without it the quiet parts sound in the game as if the music had been turned down. It works
+    round the loop, so the end still meets the start."""
+    n = len(mix)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    for seconds in (3.0, 1.2, 1.2):
+        power = np.zeros(n)
+        for side in range(2):  # weighted about as the ear hears it
+            x = fft_filter(mix[:, side], lo=60, order=2, circular=True)
+            power += (x + 0.58 * fft_filter(x, lo=1500, order=1, circular=True)) ** 2
+        blur = np.exp(-2 * (np.pi * f * seconds / 2.5) ** 2)
+        power = np.maximum(np.fft.irfft(np.fft.rfft(power) * blur, n), 1e-9)
+        gain = np.sqrt(power.mean() / power) ** 0.9
+        mix = mix * np.clip(gain, 0.4, 2.5)[:, None]
+    return mix
+
+
 def make(job):
     track, out = job
     song = TRACKS[track]()
@@ -494,6 +512,7 @@ def make(job):
         for side in range(2):
             mix[:, side] = fft_filter(mix[:, side], lo=38, hi=11000, order=2, circular=True)  # a soft top: it sits behind the game
         mix = np.tanh(0.8 * mix / np.percentile(np.abs(mix), 99.8))  # rounds off only the peaks
+        mix = even(mix)
         base.OUT = folder
         mix *= 10 ** ((LOUDNESS - lufs(write_wav("level.wav", mix * 0.5))) / 20) * 0.5
     peak = 20 * np.log10(np.abs(mix).max())

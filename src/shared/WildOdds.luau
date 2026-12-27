@@ -1,11 +1,12 @@
 --!strict
 -- Which animal comes out in a World 1 zone, and how rare a find is.
 --   WildOdds.pick(rng, zone)                  -> a variant's model, or nil
---   WildOdds.share(variant)                   -> 0..1: the share of its zone's animals that are this variant
---   WildOdds.chance(variant, size, finish)    -> 0..1: that, at least this big and in this finish
---   WildOdds.text(chance)                     -> "1 in 2,500"
--- A size counts as "this big or bigger", so an ordinary one costs nothing and every bit of size
--- makes a find rarer. An animal without a finish isn't counted as special either.
+--   WildOdds.share(species)                   -> 0..1: its share of its zone's animals
+--   WildOdds.chance(variant, size, finish)    -> 0..1: how many of its zone's animals are what players call it
+--   WildOdds.text(chance)                     -> "1 in 2,481"
+-- The odds are those of the words on the sign: a 3.46x brown zebra is "a Big Zebra", so they count
+-- every Big zebra. Its coat and its exact size don't make it rarer: every animal has some coat and
+-- some size, and counting those made ordinary finds look like one in a thousand.
 local Animals = require(script.Parent.Animals)
 local AnimalInfo = require(script.Parent.AnimalInfo)
 local Finishes = require(script.Parent.Config.Finishes)
@@ -45,14 +46,13 @@ function WildOdds.pick(rng: Random, zone: number): Model?
 	return nil
 end
 
-function WildOdds.share(variant: string): number
-	local species = Animals.speciesOf(variant)
+function WildOdds.share(species: string): number
 	for zone, list in Animals.ZONES do
 		if table.find(list, species) then
 			local choices, total = choicesOf(zone)
 			for _, choice in choices do
 				if choice.species == species then
-					return choice.weight / total / #choice.list
+					return choice.weight / total
 				end
 			end
 		end
@@ -60,16 +60,40 @@ function WildOdds.share(variant: string): number
 	return 1
 end
 
-function WildOdds.chance(variant: string, size: number, finishId: string?): number
-	local finish = Finishes.get(finishId)
-	return WildOdds.share(variant) * AnimalInfo.chanceOfAtLeast(size) * (if finish then finish.chance else 1)
+-- The share of animals in the same size class: Big ones, but not Huge ones, for a Big one.
+local function classShare(size: number): number
+	local class = AnimalInfo.sizeClass(size)
+	local bigger = 0 -- the share of all the classes above it
+	for _, c in AnimalInfo.SIZE_CLASSES do -- largest first
+		local share = AnimalInfo.chanceOfAtLeast(c.above + 0.01) -- sizes come in steps of 0.01
+		if c == class then
+			return share - bigger
+		end
+		bigger = share
+	end
+	return 1 - bigger
 end
 
--- Two figures are plenty: 1 in 2,481 is "1 in 2,500".
+local function finishShare(id: string?): number
+	local plain = 1
+	for _, finish in Finishes.LIST do
+		if finish.id == id then
+			return finish.chance
+		elseif finish.wild then
+			plain -= finish.chance
+		end
+	end
+	return plain
+end
+
+function WildOdds.chance(variant: string, size: number, finishId: string?): number
+	return WildOdds.share(Animals.speciesOf(variant)) * classShare(size) * finishShare(finishId)
+end
+
+-- The exact number, to the nearest whole one: "1 in 24,694". Below 10 a tenth still matters: "1 in 3.8".
 function WildOdds.text(chance: number): string
 	local oneIn = 1 / chance
-	local step = 10 ^ math.max(math.floor(math.log10(oneIn)) - 1, 0)
-	local s = string.format("%.0f", math.round(oneIn / step) * step)
+	local s = if oneIn < 9.95 then (string.gsub(string.format("%.1f", oneIn), "%.0$", "")) else string.format("%.0f", oneIn)
 	local found
 	repeat
 		s, found = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2")
