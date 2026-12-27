@@ -10,6 +10,7 @@
 --   BuildMode.onClick           fn(viewportPosition, hit: BasePart?, touch) -> boolean, set by App:
 --                               looks at a click before anything is selected. True: it was
 --                               for something else, such as an animal
+--   BuildMode.onStart           fn(), set by the training minigames: build mode is about to start
 --   BuildMode.onHelp            fn(), set by the build lesson: the "?" button
 --   BuildMode.setHelpShown(on)  whether that button is there; it isn't at first
 --   BuildMode.startPractice(inventory) -> Practice   until stopPractice() or the end of build
@@ -71,6 +72,7 @@ local BuildMode = {}
 BuildMode.active = false
 BuildMode.Changed = Signal.new()
 BuildMode.onClick = nil :: ((Vector2, BasePart?, boolean) -> boolean)?
+BuildMode.onStart = nil :: (() -> ())?
 BuildMode.onHelp = nil :: (() -> ())?
 
 local SNAP_ON, SNAP_OFF = 4, 0.25 -- studs
@@ -1270,6 +1272,9 @@ function BuildMode.enter(itemId: string?)
 	local plotCF = Placement.plotFrame(plotId)
 	if not plotCF then
 		return
+	end
+	if BuildMode.onStart then
+		BuildMode.onStart()
 	end
 	local maid = Maid.new()
 	local s = {

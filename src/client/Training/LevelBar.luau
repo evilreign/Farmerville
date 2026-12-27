@@ -4,6 +4,7 @@
 -- full. It is on screen from the first round until the last result card closes.
 --
 --   local bar = LevelBar.new(kind)
+--   bar.lower()     Auto and Leave are gone: to the bottom, to leave room for the result card
 --   bar.destroy()
 --
 -- The numbers come with the player's state, which the server sends with every
@@ -18,6 +19,7 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
 
+local ResultLayout = require(script.Parent.ResultLayout)
 local TrainingUI = require(script.Parent.TrainingUI)
 
 local LevelBar = {}
@@ -33,7 +35,7 @@ local FILL_TIME = 0.35 -- seconds the bar takes to reach its new place
 local RUSH_TIME = 0.12 -- and to fill up when several levels came at once
 local WORDS_TIME = 1.5 -- seconds "LEVEL UP!" stays after the last level
 
-export type LevelBar = { destroy: () -> () }
+export type LevelBar = { lower: () -> (), destroy: () -> () }
 
 local function outlined(props: { [string]: any }): TextLabel
 	props.FontFace = Fonts.headingHeavy
@@ -59,11 +61,11 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		BackgroundColor3 = Colors.ink,
 		Parent = root,
 	})
-	if kind == "strength" then
-		TrainingUI.fit(root, function(corners)
-			bar.Position = UDim2.new(0.5, 0, 1, if corners then -12 else -102)
-		end)
+	local lowered = false
+	local function place(corners: boolean)
+		bar.Position = UDim2.new(0.5, 0, 1, if lowered or (corners and kind == "strength") then -ResultLayout.BAR_UP else -102)
 	end
+	TrainingUI.fit(root, place)
 	Theme.corner(bar, 14)
 	local edge = Theme.stroke(bar, Colors.white, 3)
 	local fill = C.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, BackgroundColor3 = look.fill, Parent = bar })
@@ -165,6 +167,10 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	end)
 
 	return {
+		lower = function()
+			lowered = true
+			place(false)
+		end,
 		destroy = function()
 			if alive then
 				alive = false
