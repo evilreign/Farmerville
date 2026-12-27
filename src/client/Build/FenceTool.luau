@@ -9,6 +9,9 @@
 --   tool:click()                           start / commit
 --   tool:endChain()                        stop chaining (Esc / right-click)
 --   tool:destroy()
+--   FenceTool.ends(items, except?)         where the fences on a plot end
+--   FenceTool.placeSection(opts)           where a section that is moved belongs, so that its
+--                                          ends meet other fences, the barn or the grid
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Placement = require(script.Parent.Placement)
@@ -30,6 +33,8 @@ FenceTool.__index = FenceTool
 local SECTION = Catalog.FENCE_SECTION_LENGTH
 local END_SNAP = 2
 local BARN_SNAP = 2.5
+local DEPTH = 1.2 -- of a fence
+local EDGE = 1.5 -- studs a moved section may stick out over the land and still be pulled in
 local ANGLE_STEP = 15
 local REBUILD_INTERVAL = 0.06
 
@@ -132,6 +137,19 @@ function FenceTool:height(): number
 	return if stats and stats.height then stats.height else 5
 end
 
+function FenceTool.ends(items: Instance, except: Instance?): { Vector3 }
+	local ends = {}
+	for _, child in items:GetChildren() do
+		local len = child:GetAttribute("FenceLength")
+		if child ~= except and child:IsA("Model") and type(len) == "number" then
+			local pivot = child:GetPivot()
+			table.insert(ends, (pivot * CFrame.new(len / 2, 0, 0)).Position)
+			table.insert(ends, (pivot * CFrame.new(-len / 2, 0, 0)).Position)
+		end
+	end
+	return ends
+end
+
 -- Collects the end points of every fence section on the plot.
 function FenceTool:scanEnds()
 	local now = os.clock()
@@ -143,14 +161,7 @@ function FenceTool:scanEnds()
 	local ends = {}
 	local items = self.ctx.itemsFolder()
 	if items then
-		for _, child in items:GetChildren() do
-			local len = child:GetAttribute("FenceLength")
-			if child:IsA("Model") and type(len) == "number" then
-				local pivot = child:GetPivot()
-				table.insert(ends, (pivot * CFrame.new(len / 2, 0, 0)).Position)
-				table.insert(ends, (pivot * CFrame.new(-len / 2, 0, 0)).Position)
-			end
-		end
+		ends = FenceTool.ends(items)
 	end
 	for _, p in self.extraEnds do
 		table.insert(ends, p)
@@ -161,15 +172,16 @@ end
 -- Ground height under a point: the surface found by a downward probe (the
 -- plot pad, terrain, a barn floor), ignoring other placed items so fences
 -- never perch on decorations. Falls back to the plot's build height.
-function FenceTool:groundAt(p: Vector3): number
-	local ctx = self.ctx
-	local groundY: number = ctx.groundY
-	local items = ctx.itemsFolder()
+local function groundAt(p: Vector3, groundY: number, items: Instance?): number
 	local y = Placement.surfaceYAt(p.X, p.Z, groundY + 6, if items then { items } else nil)
 	if not y or math.abs(y - groundY) > 6 then
 		return groundY
 	end
 	return y
+end
+
+function FenceTool:groundAt(p: Vector3): number
+	return groundAt(p, self.ctx.groundY, self.ctx.itemsFolder())
 end
 
 function FenceTool:nearestEnd(point: Vector3): Vector3?
@@ -196,8 +208,7 @@ end
 
 -- The spot on the side of the barn to end a fence at, when `point` is close to it.
 -- `start` is the fence's other end, to come in straight.
-function FenceTool:barnWall(point: Vector3, start: Vector3?): Vector3?
-	local barn = self.ctx.barn()
+local function wallSpot(barn: Instance?, point: Vector3, start: Vector3?): Vector3?
 	local tier = barn and Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
 	if not barn or not tier then
 		return nil
@@ -210,6 +221,61 @@ function FenceTool:barnWall(point: Vector3, start: Vector3?): Vector3?
 	end
 	local spot = FarmPens.snap({ x = 0, z = 0, yaw = 0 }, tier, flatIn(point), BARN_SNAP, if start then flatIn(start) else nil)
 	return if spot then flat(pivot:PointToWorldSpace(Vector3.new(spot.X, 0, spot.Y)), point.Y) else nil
+end
+
+function FenceTool:barnWall(point: Vector3, start: Vector3?): Vector3?
+	return wallSpot(self.ctx.barn(), point, start)
+end
+
+-- opts: point (its middle, where it is aimed), yaw (degrees), length, ends (FenceTool.ends of
+-- the others), barn, items, step, reach (studs to another fence's end), plotCF, landSize, groundY
+function FenceTool.placeSection(opts: { [string]: any }): Vector3
+	local plotCF: CFrame, groundY: number = opts.plotCF, opts.groundY
+	local point = flat(opts.point, groundY)
+	local half = Placement.makeCFrame(Vector3.zero, opts.yaw, plotCF).RightVector * (opts.length / 2)
+	local tips = { point + half, point - half }
+
+	local by: Vector3? = nil
+	local least: number = opts.reach
+	for _, tip in tips do
+		for _, e in opts.ends do
+			local gap = flat(e, groundY) - tip
+			if gap.Magnitude <= least then
+				by, least = gap, gap.Magnitude
+			end
+		end
+	end
+	if not by then
+		for i, tip in tips do
+			local wall = wallSpot(opts.barn, tip, tips[3 - i])
+			if wall and (not by or (wall - tip).Magnitude < by.Magnitude) then
+				by = wall - tip
+			end
+		end
+	end
+	if not by then
+		-- An end goes on the grid, not the middle: a section isn't always 8 studs long.
+		for _, tip in tips do
+			local gap = flat(Placement.snapPoint(tip, opts.step, plotCF), groundY) - tip
+			if not by or gap.Magnitude < by.Magnitude - 1e-3 then
+				by = gap
+			end
+		end
+	end
+	point += by :: Vector3
+
+	-- At the edge of the land it stands just inside it, as a new fence does.
+	local rel, along = plotCF:PointToObjectSpace(point), plotCF:VectorToObjectSpace(half)
+	local function inside(at: number, reach: number): number
+		local limit = opts.landSize / 2 - reach
+		local over = math.abs(at) - limit
+		return if over > 0 and over <= EDGE then math.sign(at) * limit else at
+	end
+	local thick = DEPTH / opts.length -- half its depth, per stud of half its length
+	local x = inside(rel.X, math.abs(along.X) + math.abs(along.Z) * thick)
+	local z = inside(rel.Z, math.abs(along.Z) + math.abs(along.X) * thick)
+	point = plotCF:PointToWorldSpace(Vector3.new(x, rel.Y, z))
+	return flat(point, groundAt(point, groundY, opts.items))
 end
 
 function FenceTool:clearPreview()
