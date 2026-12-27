@@ -1186,7 +1186,7 @@ Net.register("Place", function(player, payload)
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
 	end
-	rec.y = PathLayers.ground(rec, data.items)
+	rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
 	table.insert(data.items, rec)
 	spawnItem(state, rec)
 	layoutChanged(state)
@@ -1391,7 +1391,7 @@ Net.register("Move", function(player, payload)
 	if PathLayers.isPath(rec.id) then
 		-- What was moved last lies on top, like what was placed last.
 		removeRecordFromData(state.data, rec.uid)
-		rec.y = PathLayers.ground(rec, state.data.items)
+		rec.y = PathLayers.ground(rec, state.data.items, state.data.barn, barnTierInfo(state.data))
 		table.insert(state.data.items, rec)
 	end
 	syncModel(state, rec)

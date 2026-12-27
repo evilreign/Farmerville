@@ -3,7 +3,7 @@
 -- 1. Paths of one kind on the 4-stud grid stay level, whatever quarter turn they have.
 -- 2. Nothing flickers: any other two that overlap never have surfaces in the same place.
 -- 3. The newest lies on top, except that the dragon's moving scales are always on top.
--- 4. Old farms with thick, piled up tiles come down to the ground once.
+-- 4. Old farms with thick, piled up tiles come down to the ground (more in old_saves.luau).
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
@@ -16,9 +16,11 @@ local Catalog = {
 local catalog = fs.readFile("src/shared/Config/Catalog.luau")
 local P = luau.load(fs.readFile("src/shared/PathLayers.luau"), {
 	environment = {
-		script = { Parent = { Config = { Catalog = "Catalog" } } },
-		require = function()
-			return Catalog
+		script = { Parent = { BarnPen = "BarnPen", Config = { Catalog = "Catalog" } } },
+		require = function(module)
+			return if module == "Catalog" then Catalog else { contains = function(barn, _, x)
+				return x > barn.x
+			end }
 		end,
 		math = math,
 		table = table,
@@ -116,6 +118,10 @@ check("a piled up tile comes down", farm[2].y == 0)
 check("what stood on a tile comes down with it", farm[4].y < 0.2 and farm[5].y < 0.2 and farm[4].y > 0.1)
 check("what stood elsewhere stays", farm[6].y == 0.4)
 check("a new path goes to the ground of the others", P.ground(at("path_dirt", 1, 1, 0, 0.2), farm) == 0)
+local inside = at("path_brick", 23, 0, 0, 0.4)
+local outside = { at("path_brick", 17, 0) }
+check("a path in the barn stays on its floor beside one outside", P.ground(inside, outside, { x = 20 }, { groundHeight = 12 }) == 0.4)
+check("without the barn's wall between them it goes down", P.ground(inside, outside, { x = 40 }, { groundHeight = 12 }) == 0)
 
 local big = {}
 for i = 0, 399 do
