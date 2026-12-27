@@ -39,6 +39,7 @@ export type Scenery = {
 	look: { ambient: Color3, haze: Color3, density: number, tint: Color3 }, -- light and air
 	floor: Enum.Material,
 	patch: Enum.Material?, -- in soft patches on the floor
+	beyond: { along: number, floor: Enum.Material, patch: Enum.Material? }?, -- another floor from `along` studs in
 	wall: Enum.Material, -- and ceiling
 	props: { Prop },
 	hanging: { { name: string, count: number, r: number, scale: NumberRange?, lamp: boolean? } }?, -- from the ceiling
