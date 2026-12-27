@@ -67,6 +67,15 @@ local function checkNote(name: string, width: number, height: number, touch: boo
 		failed += 1
 	end
 end
+-- With animals on it, the note is too tall to end above Shop: it is beside it (TutorialCard).
+for _, s in SCREENS do
+	local ui = math.clamp(math.min(s[2] / 1280, s[3] / 760), 0.55, 1.25)
+	local width, height = s[2] / ui, (s[3] - s[4]) / ui
+	local n = Layout.note(true, width, height, LEVELS, width - Layout.RIGHT_CLEAR)
+	local ok = n.middle + n.width / 2 <= width - Layout.EDGE - Layout.BUTTON * Layout.RIGHT_SCALE - 9 and n.width >= 370
+	print(string.format("%s%s: with animals, %.0f wide", if ok then "ok    " else "FAIL  ", s[1], n.width))
+	failed += if ok then 0 else 1
+end
 for _, s in SCREENS do
 	local ui = math.clamp(math.min(s[2] / 1280, s[3] / 760), 0.55, 1.25)
 	checkNote(s[1], s[2] / ui, (s[3] - s[4]) / ui, true)
