@@ -14,8 +14,8 @@ Why both palms stay on the bag on any avatar: a clip only holds joint angles, so
 longer arms put the hands somewhere else. Here both arms mirror each other, and
 seen from the front they never move: every part turns about the shoulder-to-shoulder
 axis only, on top of a splay that stays the same ("splay" in HOLD and the pours). So the palms face each other, fingers turned in to grip,
-and stay the same distance apart all through holding and pouring, on any
-proportions. The bag is made as wide as that distance (fit()). The torso and head can turn
+and stay the same distance apart all through a clip, on any proportions
+(pouring about 0.1 studs a side looser than holding). The bag is made as wide as that distance (fit()). The torso and head can turn
 freely, because the arms and the bag go with them. Keep to this when editing: change
 arm angles through arms(), and both arms alike. Only the tear moves the left hand away.
 """
@@ -38,7 +38,7 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-PRESS, PRESS_BLOCK = 0.57, 0.15 # how far a modelled hand sinks into the cloth, in hand widths, and a plain block:
+PRESS, PRESS_BLOCK = 0.71, 0.25 # how far a modelled hand sinks into the cloth, in hand widths, and a plain block:
                             # a modelled one is hollow with its thumb out. Alex: rather slightly too close than not enough
 NARROWEST = 0.5             # long, thin arms meet closer than this: they hug the bag a little tighter
 TALLEST, SLIM = 0.88, 1.25  # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
@@ -46,11 +46,12 @@ TALLEST, SLIM = 0.88, 1.25  # the bag never grows taller than this, or it hides 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
 # pitch is the bag's turn in the hand, so its tilt is hand + pitch: 0 upright, -90 lying with
 # its top ahead. height and depth say where on the bag the palms are (depth - is the label side).
-# splay is upper arm out, forearm back in, fingers in. The hands must end up as far apart in
-# every pose, so check() compares them.
+# splay is upper arm out, forearm back in, fingers in. Carrying presses about 0.1 studs further
+# into each side than pouring, and the bag's width comes from HOLD. check() stops if the pours
+# leave the cloth.
 # Each clip has its own grip: carried with the fingers round the front corners, poured with them
-# lower along the sides. FeedBag.regrip turns the bag from one to the other while the arms go up.
-HOLD = dict(lean=2, upper=52, fore=56, hand=96, pitch=-109, height=1.2, depth=-0.04, splay=(3, -39, -34))
+# along the sides. FeedBag.regrip turns the bag from one to the other while the arms go up.
+HOLD = dict(lean=2, upper=55, fore=58, hand=96, pitch=-109, height=1.3, depth=-0.01, splay=(3, -48, -34))
 POUR = dict(lean=-7, upper=87, fore=90, hand=38, pitch=-140, height=0.9, depth=-0.05, splay=(3, -42.5, -20))
 POUR_HIGH = dict(lean=-7, upper=126, fore=129, hand=52, pitch=-148, height=0.75, depth=0.0, splay=(3, -42.5, -20))
 
@@ -233,14 +234,16 @@ def check(clips):
         for clip in (clips[0], clips[2], clips[3]):
             at = GRIPS[clip.name]
             x = fk(pose(at))["RightHand"][1][0]
-            apart = max(apart, abs(x - fit()[2]))
+            apart = max(apart, x - fit()[2])     # the pours hold it a little looser
             for world in samples(clip):
                 b = inverse(bag(world, at))
                 for i, (side, s) in enumerate((("Right", 1), ("Left", -1))):
                     hand = point(b, world[side + "Hand"][1])
                     off[i] = max(off[i], abs(hand[0] - s * x))
                     slip = max(slip, math.hypot(hand[1] - at["height"] * tall, hand[2] - at["depth"] * tall))
-        worst = max(worst, *off, slip, apart - 0.03)
+        hand = rig.RIG["RightHand"][3]
+        press = hand[0] * (PRESS if hand[1] > hand[0] else PRESS_BLOCK)
+        worst = max(worst, *off, slip, apart + 0.05 - press)
         tab = clips[1].keys[2].pose
         world = fk(tab)
         reach = math.dist(world["LeftHand"][1], point(bag(world, HOLD), on_bag(TAB)))
