@@ -4,13 +4,14 @@
 -- The obstacles exist only on the racer's own screen, so any number of players
 -- can race at once.
 --
--- So does the course they run on: a long one, far from the farm (RaceCourse). Their
--- real character goes round the oval meanwhile, just as far and in the same lane, and
--- that is what everyone else sees. On the racer's screen a copy of it runs the long one.
+-- So does the course they run on, which goes round the whole of Farmerville (RaceCourse).
+-- Their real character goes round the oval meanwhile, just as far and in the same lane, and
+-- that is what everyone else sees. On the racer's screen a copy of it runs the long way round.
 --
 --   RaceGame.run(session, seed, tier, station, link) -> finished?   (yields)
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -26,6 +27,7 @@ local Layout = require(Shared.Config.TrainingLayout)
 local AnimationInfo = require(Shared.Chase.AnimationInfo)
 
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
+local ClearWay = require(script.Parent.ClearWay)
 local Input = require(script.Parent.Input)
 local Link = require(script.Parent.Link)
 local RaceCourse = require(script.Parent.RaceCourse)
@@ -46,6 +48,21 @@ local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", r
 local ROLLER_RADIUS = 1.9
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
+-- A race is half the way round Farmerville. The next one takes the other half.
+local startsAt = 0
+
+-- Asks for the farms and houses along a race, in case this device has let go of them.
+local STREAM_EVERY = 230
+local function streamIn(from: number)
+	task.spawn(function()
+		for s = STREAM_EVERY / 2, LongCourse.LENGTH, STREAM_EVERY do
+			pcall(function()
+				Players.LocalPlayer:RequestStreamAroundAsync(LongCourse.at(from + s).Position, 5)
+			end)
+		end
+	end)
+end
+
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
@@ -65,12 +82,25 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local function outside(s: number, offset: number): CFrame
 		return Layout.trackAt(s, offset) + Vector3.new(0, groundY, 0)
 	end
-	-- On the long course, for the racer.
-	local at = LongCourse.at
+	-- Round Farmerville, for the racer.
+	local start = startsAt
+	startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
+	local function at(s: number, offset: number?): CFrame
+		return LongCourse.at(start + s, offset)
+	end
 	if not session:standIn() then
 		error("the character can't be copied")
 	end
-	local course = RaceCourse.new(tierIndex, session.folder)
+	streamIn(start)
+	local way = ClearWay.start()
+	session.maid:give(way.stop)
+	-- The course passes the oval, where they would see themselves run.
+	local own: ClearWay.Was = {}
+	ClearWay.hide(session.character, own)
+	session.maid:give(function()
+		ClearWay.restore(own)
+	end)
+	local course = RaceCourse.new(tierIndex, session.folder, start)
 	local showAhead = math.min(SHOW_AHEAD, course.ahead - 20) -- never beyond the track that is up
 	TrainingUI.cut()
 	session.maid:give(TrainingUI.cut)
@@ -130,15 +160,15 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	-- Auto: the next race's obstacles, up before this one is over.
 	local coming: { seed: number, obstacles: { RoosterRace.Obstacle }, shown: { [number]: Model }, nextShown: number }? = nil
 	local clock = 0
-	-- `start` is where their race starts: 0, or the finish line for the next one's.
-	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number, start: number): number
+	-- `line` is where their race starts: 0, or the finish line for the next one's.
+	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number, line: number): number
 		local nextUp = from
 		while true do
 			local o = obstacles[nextUp]
-			if not o or start + o.s > s + showAhead then
+			if not o or line + o.s > s + showAhead then
 				break
 			end
-			local cf = at(start + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
+			local cf = at(line + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
 			local model = Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
 			if model then
 				for _, d in model:GetDescendants() do
@@ -269,13 +299,10 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			coming = nil
 		end
 		dropComing()
-		-- The long course starts again where it ended, and nothing may be seen to jump:
-		-- what is on screen goes back with it.
-		course.back()
-		session.camera.CFrame -= LongCourse.SHIFT
-		for _, model in shown do
-			model:PivotTo(model:GetPivot() - LongCourse.SHIFT)
-		end
+		-- The finish line is where the next race starts: from here on, `s` counts from it.
+		start += LongCourse.LENGTH
+		startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
+		streamIn(start)
 		knocked, hitLane = {}, {}
 		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
 		hurrying = false
@@ -338,7 +365,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0)
 		session:stand(real * pose, if sim.tick > 0 and not sim.done then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
-		course.follow(s)
+		way.follow()
+		course.follow(start + s)
 		if rooster then
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
 			trail *= math.exp(-2.5 * dt)

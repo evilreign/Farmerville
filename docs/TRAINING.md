@@ -42,24 +42,27 @@ A pistol shot starts the race and a goofy chase tune plays until the finish, fas
 auto it plays on from race to race. Only the racer hears them. The tune, "Cluck and Run", is our own: the
 notes are written out in `assets/audio/make_race_music.py`.
 
-### The long course
+### The course round Farmerville
 
-Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a course
-as long as the whole race, with three gentle bends, in the look of the tier they own. It exists only on their own
-screen, 7,000 studs from the farm.
+Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a track
+that goes once round the whole village, between the houses and the farms and past every farm's gate, in the look of
+the tier they own. A race is half of it. The next race takes the other half, on Auto without a stop.
 
-- `src/shared/Training/LongCourse.luau` is its shape. A distance into the race is the same distance on both tracks,
-  so the lane, the jumps and the speed that others see are the real ones. To make races longer, change
-  `RoosterRace.LAPS` (whole laps, so that a race still ends at the line others see) and `BENDS`, and pay more XP
-  for the longer time (`race` in `src/shared/Config/Upgrades.luau`).
-- `src/client/Training/RaceCourse.luau` puts it up from the same models as the oval. It keeps about 340 studs of
-  track ahead, 250 on a phone, and uses what falls behind again.
-- The racer's real character runs the oval and that is what others get. What the racer sees on the long course is a
-  copy of it (`Session.standIn`) that plays the same clips.
-- On Auto the course starts again at the finish line, and everything on screen moves back with it, camera included,
-  so nothing is seen to jump.
+- `src/shared/Training/LongCourse.luau` is its way. A distance into the race is the same distance on both tracks,
+  so the lane, the jumps and the speed that others see are the real ones. To move it, change `RADII`. To make races
+  longer, change `RoosterRace.LAPS` (whole laps, so that a race still ends at the line others see), find new `RADII`
+  that make it two races long, and pay more XP for the longer time (`race` in `src/shared/Config/Upgrades.luau`).
+- `src/client/Training/RaceCourse.luau` puts up the track, the fence and the arches from the same models as the
+  oval, on the racer's screen only. It keeps about 340 studs of track ahead, 250 on a phone, and uses what falls
+  behind again.
+- `src/client/Training/ClearWay.luau` hides the few trees, bushes, lamps and stones that stand on it, also on the
+  racer's screen only, until the race is over. No house, gate or farm is in the way.
+- The racer's real character runs the oval and that is what others get. What the racer sees is a copy of it
+  (`Session.standIn`) that plays the same clips; the real one is hidden from them, because the course passes the oval.
+- The server takes the grass blades off the ground under it (`Training.clearBlades`), the only change others can see.
 
-`lune run tests/long_race/check.luau` runs whole races on it.
+`lune run tests/long_race/check.luau` runs whole races on it, and measures how far it keeps from what stands in the
+published place (`tests/long_race/farm.json`). Update that file when a house or a gate moves.
 
 ## Upgrades
 
@@ -177,7 +180,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
 | bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb` |
 | the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
-| the long course the racer sees | `RaceCourse.luau` beside it, `src/shared/Training/LongCourse.luau` |
+| the course round Farmerville the racer sees | `RaceCourse.luau` and `ClearWay.luau` beside it, `src/shared/Training/LongCourse.luau` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |

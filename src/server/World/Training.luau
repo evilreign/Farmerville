@@ -24,11 +24,14 @@ local BullModels = require(Shared.Training.BullModels)
 local BullRing = require(script.Parent.BullRing)
 local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
+local LongCourse = require(Shared.Training.LongCourse)
 local Models = require(Shared.Training.Models)
 local RaceSigns = require(Shared.Training.RaceSigns)
 local Themes = require(Shared.Training.RaceThemes)
 
 local Training = {}
+
+type Area = { any } -- middle, radius
 
 Training.STATION_TAG = "FV_TrainingStation"
 -- What a player with a better race course doesn't see (client/Training/RaceLook).
@@ -137,9 +140,11 @@ local function buildTrack(folder: Instance)
 end
 
 -- Only the Grass material grows blades, and they stick up through the ground of the
--- upgraded race courses and the bulls' mats. LeafyGrass has the same colour
--- and none. The margin is for the blades at the edge, which lean over.
+-- upgraded race courses, the bulls' mats and the track round Farmerville that a racer
+-- sees. LeafyGrass has the same colour and none. The margin is for the blades at the edge, which lean over.
 local BLADE_MARGIN = 6
+local ROUTE_MARGIN = 2 -- less beside the racer's track: the farms' own grass goes on there
+local ROUTE_PIECE = 48 -- studs of that track looked at together
 local VOXEL = 4
 
 local function bladeFree(x: number, z: number): boolean
@@ -147,7 +152,11 @@ local function bladeFree(x: number, z: number): boolean
 		return true
 	end
 	local yard = Layout.YARD_CFRAME.Position
-	return Vector3.new(x - yard.X, 0, z - yard.Z).Magnitude < Layout.YARD_RADIUS + BLADE_MARGIN
+	if Vector3.new(x - yard.X, 0, z - yard.Z).Magnitude < Layout.YARD_RADIUS + BLADE_MARGIN then
+		return true
+	end
+	local _, offset = LongCourse.nearest(x, z)
+	return math.abs(offset) < Layout.TRACK_WIDTH / 2 + ROUTE_MARGIN
 end
 
 -- The floor of the bulls' ring is the same dirt as the paths. It stops a little inside
@@ -161,7 +170,11 @@ end
 function Training.clearBlades(): number
 	local terrain = Workspace.Terrain
 	local changed = 0
-	for _, area in { { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS + 12 }, { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS + 12 } } do
+	local areas: { Area } = { { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS + 12 }, { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS + 12 } }
+	for s = 0, LongCourse.LOOP, ROUTE_PIECE do
+		table.insert(areas, { LongCourse.at(s).Position, ROUTE_PIECE / 2 + Layout.TRACK_WIDTH / 2 + ROUTE_MARGIN })
+	end
+	for _, area in areas do
 		local at, reach = area[1] :: Vector3, area[2] :: number
 		local x0 = math.floor((at.X - reach) / VOXEL) * VOXEL
 		local z0 = math.floor((at.Z - reach) / VOXEL) * VOXEL
@@ -200,8 +213,6 @@ function Training.build(world: Instance): Folder
 	buildTrack(folder)
 	return folder
 end
-
-type Area = { any } -- middle, radius
 
 -- The bull yard, and what stands outside its fence.
 local function yardAreas(): { Area }

@@ -2,7 +2,7 @@
 -- Makes the game lighter on phones and tablets. Computers aren't touched, and neither
 -- are the animals, except for their shadows on a phone that is still slow.
 --
---   PhoneMode.start(isBusy)   once; isBusy() is true while a chase or training owns the camera
+--   PhoneMode.start(isBusy)   once; isBusy() is true while a chase owns the camera
 --   PhoneMode.level()         0 on a computer, 1 on a phone, 2 or 3 on one that is slow
 --   PhoneMode.Changed         BindableEvent (level)
 --
@@ -192,8 +192,8 @@ function PhoneMode.start(isBusy: () -> boolean)
 
 	local quiet, time, frames, slow = SETTLE, 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
-		-- A chase hides what is in front of its camera and puts it back afterwards, and a
-		-- race has its camera far away. Leave the plants alone meanwhile.
+		-- A chase hides what is in front of its camera and puts it back afterwards.
+		-- Leave the plants alone meanwhile.
 		local camera = workspace.CurrentCamera
 		if camera and not isBusy() then
 			look(camera.CFrame.Position)
