@@ -627,10 +627,10 @@ local function bestOrder(list: { Orders.Order }): number
 	return best
 end
 
--- World 1, 2, 3 along the top of the board. A world without orders yet is locked.
+-- The worlds along the top of the board. A world without orders yet is locked.
 local function worldTabs(board: Frame)
-	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(if State.current.adminPanel then 244 else 276, 18), Size = UDim2.fromOffset(400, 40), ZIndex = 2, Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 18), Size = UDim2.fromOffset(406, 40), ZIndex = 2, Parent = board })
+	Theme.list(row, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	for _, world in Worlds.LIST do
 		if world.id == Worlds.HOME then
 			continue
@@ -642,7 +642,7 @@ local function worldTabs(board: Frame)
 			style = if ready then "woodOn" else "wood",
 			font = Fonts.western,
 			textSize = 15,
-			Size = UDim2.fromOffset(if ready then 92 else 142, 38),
+			Size = UDim2.fromOffset(if ready then 122 else 136, 38),
 			LayoutOrder = world.id,
 			ZIndex = 2,
 			Parent = row,

@@ -424,7 +424,7 @@ do
 	check("a new player gets through all of it in order", table.concat(order, " ") == everything, table.concat(order, " "))
 	check("ends with a last word, and animals to go for", g.note ~= nil and g.note.button == "Got it" and #g.note.animals == 3, g.note and g.note.text)
 	local told = table.concat(g.told, " / ")
-	check("why, before and after each minigame and the first catch", told == "Race to get faster! / You got faster! / Ride to get stronger! / You're stronger! Strength 2 / You caught a Duck!", told)
+	check("why, before and after each minigame and the first catch", told == "Race to get faster! / You got faster! / Ride to get stronger! / You're stronger! Strength 2 / You caught a Duck! / Some animals are special!", told)
 	pass(30)
 	check("which goes away by itself", g.note == nil and g.at == nil and g.hint == nil)
 end

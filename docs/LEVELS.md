@@ -7,9 +7,9 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.6% up to 200 and 5.4% after that, without end |
-| Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
-| Rebirth needs | both stats at level 50 for the first two rebirths, 75 for the next two, 100 for the two after that, and 25 more every two (`Levels.rebirthLevel`); no coin price |
+| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.2% up to 120, 3.4% up to 200, 2.2% up to 300 and 0.6% after that, without end |
+| Level limit | 50, then 100, 175, 250, 350, 450, 575, 700 and so on, one for each rebirth. The step grows by 25 every two rebirths (owner's request). Rebirthing puts both stats back to level 1 |
+| Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
 | Rebirth keeps | everything else: coins, farm, barn, items, animals, tickets, gear, minigame upgrades |
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
@@ -19,8 +19,7 @@ XP stops at the limit; none is stored for later. A player who trains at the limi
 minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The limits were lower
 once. Players who rebirthed then keep their rebirths, levels and bonuses.
 
-From the second rebirth on it needs less than the limit. A player can rebirth as soon as it is ready, or go on training
-up to the limit for the harder animals and rebirth later. Levels above what it needs stay until then.
+No limit is lower than it ever was, so nobody loses a level, and their next rebirth is at the new limit.
 Check: `lune run tests/rebirth_levels/check.luau`.
 
 ## How the numbers fit together
@@ -62,17 +61,16 @@ A new player starts with no coins and one Zone 1 ticket, so all of these are ear
 animals.
 
 World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
-normal player who rebirths as soon as they can first catches a Zone 9 animal after about 3.9 hours, and one who trains
-to the limit before each rebirth after about 4.6. If the rebirth levels, the
-limit or the XP growth changes, check the simulation again.
+normal player first catches a Zone 9 animal after about 4.7 hours, during the fourth rebirth's levels. If the limits or the XP growth
+change, check the simulation again.
 
-Simulated hours since the rebirth before, for a normal player who rebirths as soon as they can. These haven't been
-checked by playing:
+Simulated hours since the rebirth before. The fast player trains without breaks. These haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Level needed | 50 | 50 | 75 | 75 | 100 | 100 | 125 | 125 |
-| Hours | 1.2 | 0.5 | 0.4 | 0.5 | 0.5 | 0.5 | 0.6 | 0.6 |
+| Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
+| Fast player | 1.1 | 1.2 | 1.6 | 1.3 | 0.8 | 0.9 | 1.3 | 1.6 |
+| Normal player | 1.2 | 1.4 | 1.7 | 1.4 | 0.9 | 1.1 | 1.5 | 1.9 |
 
 ### Pace, by the minute
 
@@ -85,16 +83,20 @@ Levels a minute, with what the simulated player owns by then:
 | Level | Rebirths | Minigame tier | Boots or lasso tier | Race | Bull |
 |---|---|---|---|---|---|
 | 25 | 0 | 4 | 2 | 6 | 4 |
-| 50 | 1 | 6 | 4 | 17 | 13 |
-| 100 | 2 | 9 | 5 | 18 | 14 |
-| 150 | 3 | 12 | 6 | 19 | 17 |
-| 185 | 3 | 13 | 6 | 8 | 7 |
+| 50 | 1 | 6 | 4 | 18 | 13 |
+| 100 | 2 | 9 | 5 | 21 | 16 |
+| 150 | 2 | 11 | 5 | 9 | 8 |
+| 175 | 3 | 12 | 6 | 17 | 15 |
+| 185 | 3 | 13 | 6 | 18 | 16 |
+| 250 | 4 | 17 | 6 | 34 | 30 |
+| 350 | 5 | 18 | 6 | 31 | 27 |
+| 450 | 6 | 18 | 6 | 31 | 27 |
 
-Past 200 a level costs 5.4% more than the one before, for what is still to come. Two rebirths multiply XP by 3.24, and a level 25
-higher costs 3.7 times as much. So the pace slowly drops without new upgrades, and a new tier like
-today's (1.4 to 1.6 times the XP) is worth 6 to 9 levels.
+It is slowest just before a rebirth: 9 and 6 at level 90, 6 and 5 at 165, 19 and 17 at 340.
 
-With every upgrade bought, a rebirth takes only one race and one ride.
+Past 300 a level costs 0.6% more than the one before, for what is still to come. A rebirth raises the limit by 100 and more, which makes its
+top levels cost 1.8 to 2.1 times as much, for 1.8 times the XP. So with every upgrade bought each rebirth takes a bit longer than
+the one before (2.6 hours for the ninth), and new tiers like today's bring that down again.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
@@ -109,10 +111,9 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 |---|---|---|
 | 0 | 50 | All of Zone 2, and the Emu, the Cow and the Horse. The Ostrich is hard, the Buffalo close to impossible |
 | 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are hard |
-| 2 | 150 | All of Zone 5 and Zone 6, where only the Tiger is close to impossible, and the Iguana of Zone 7 |
-| 3 | 200 | All of Zone 7 and Zone 8, where most are hard |
-| 4 | 250 | All of Zone 9, where the Lion and Elephant are hard |
-| 5 and up | 300 and up | Everything in World 1 |
+| 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
+| 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
+| 4 and up | 350 and up | Everything in World 1 |
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP

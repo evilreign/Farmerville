@@ -25,6 +25,7 @@ local DecorClips = require(script.Parent.DecorClips)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
+local KeepWalking = require(script.Parent.KeepWalking)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
 local PhoneMode = require(script.Parent.PhoneMode)
@@ -355,7 +356,7 @@ function App.start(player: Player?)
 			-- A player with no animals yet: where to begin, unless the tutorial says so.
 			if #State.current.animals == 0 and not State.current.isAdmin and State.current.tutorial.step == Tutorial.DONE then
 				if State.current.freeTicket then
-					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to World 1 and get it from the booth there!", Worlds.TICKET_SELLER.name), "info")
+					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to %s and get it from the booth there!", Worlds.TICKET_SELLER.name, (Worlds.get(1) :: Worlds.World).name), "info")
 				elseif Worlds.ticketTotal(State.current.tickets) > 0 then
 					Notifications.show("You have a zone ticket! Go through the portal beside the market and catch your first animal.", "info")
 				end
@@ -489,6 +490,9 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
+	KeepWalking.start(localPlayer, function()
+		return Chase.hasControls() or Training.isPlaying()
+	end)
 	PhoneMode.start(Chase.isBusy)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()

@@ -444,7 +444,7 @@ function Guide.start(who: Player)
 	local praiseUntil: number? = nil
 	local farewellUntil = 0
 	-- What the training is for: before a minigame, after it, and after the first catch.
-	local why: { note: Goals.Note, left: number, after: boolean }? = nil
+	local why: { note: Goals.Note, left: number, after: boolean, next: Goals.Note? }? = nil
 	local toldWhy: string? = nil -- the step it was last told before
 	local levelsBefore: Goals.Levels? = nil -- when this step began
 	local walked, lastAt = 0, nil :: Vector3? -- seconds of walking around in this step
@@ -510,15 +510,21 @@ function Guide.start(who: Player)
 	-- What they gained by doing this step, and what more of it brings.
 	local function tellAfter(seen: Steps.Look, start: Steps.Counts)
 		local stat = TRAINS[step] :: Goals.Stat?
-		local note = nil
+		local note, next = nil, nil
 		if stat and (seen.counts :: any)[stat] > (start :: any)[stat] then
 			local levels = levelsNow()
 			note = Goals.after(stat, levels, if levelsBefore then (levels :: any)[stat] - (levelsBefore :: any)[stat] else 0)
 		elseif step == "catch" and seen.counts.animals > start.animals then
 			local newest = State.current.animals[#State.current.animals]
 			note = Goals.caught(AnimalInfo.speciesOf(newest.variant), levelsNow())
+			next = Goals.special(newest.variant)
 		end
-		why = if note then { note = note, left = WHY_SECONDS, after = true } else nil
+		why = if note then { note = note, left = WHY_SECONDS, after = true, next = next } else nil
+	end
+
+	local function endWhy()
+		local next = (why :: any).next
+		why = if next then { note = next, left = WHY_SECONDS, after = true } else nil
 	end
 
 	-- Shows it until they press OK. The cards of the minigame itself go first.
@@ -538,7 +544,7 @@ function Guide.start(who: Player)
 		end
 		this.left -= dt
 		if this.left <= 0 or not noteFits() then
-			why = nil
+			endWhy()
 			return
 		end
 		Pointer.set(nil)
@@ -552,7 +558,7 @@ function Guide.start(who: Player)
 			button = "OK",
 			onButton = function()
 				if why == this then
-					why = nil
+					endWhy()
 					TutorialCard.hide()
 				end
 			end,

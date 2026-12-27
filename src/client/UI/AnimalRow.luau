@@ -1,6 +1,6 @@
 --!strict
 -- A row of animals that get bigger from left to right, each with its name and a line under it
--- (the tutorial's note: what training is for).
+-- (the tutorial's note: what training is for, and what makes an animal special).
 --   AnimalRow.draw(animals, parent) -> clear   fills `parent`; clear() takes it away
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,7 +14,7 @@ local AnimalRow = {}
 
 AnimalRow.HEIGHT = 158
 
-export type Entry = { species: string, name: string, line: string }
+export type Entry = { species: string, name: string, line: string, variant: string?, finish: string?, share: number? }
 
 local GROUP = "tutorial"
 local CELL, GAP = 150, 10
@@ -27,7 +27,7 @@ function AnimalRow.draw(animals: { Entry }, parent: Instance): () -> ()
 	Viewport.setGroupActive(GROUP, true)
 	for i, animal in animals do
 		local cell = C.frame({
-			Name = animal.species,
+			Name = animal.name,
 			Size = UDim2.new(1 / #animals, -GAP, 1, 0),
 			LayoutOrder = i,
 			Parent = holder,
@@ -37,10 +37,10 @@ function AnimalRow.draw(animals: { Entry }, parent: Instance): () -> ()
 		limit.Parent = cell
 		local area = C.frame({ Name = "Picture", Size = UDim2.new(1, 0, 0, PICTURE), Parent = cell })
 		Viewport.backdrop(area, Theme.Colors.leaf)
-		local share = if #animals > 1 then SMALLEST + (1 - SMALLEST) * (i - 1) / (#animals - 1) else 1
+		local share = if animal.share then animal.share elseif #animals > 1 then SMALLEST + (1 - SMALLEST) * (i - 1) / (#animals - 1) else 1
 		Viewport.create(area, function()
-			local variant = Animals.list(animal.species)[1]
-			return if variant then Animals.build(variant) else nil
+			local variant = animal.variant or Animals.list(animal.species)[1]
+			return if variant then Animals.build(variant, nil, animal.finish) else nil
 		end, {
 			group = GROUP,
 			yaw = 55,
