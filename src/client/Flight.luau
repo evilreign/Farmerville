@@ -237,7 +237,7 @@ function Flight.setEnabled(on: boolean)
 		Flight.Changed:Fire(false, fast)
 		return
 	end
-	if not allowed or Players.LocalPlayer:GetAttribute("InMinigame") or Players.LocalPlayer:GetAttribute("Riding") then
+	if not allowed or Players.LocalPlayer:GetAttribute("InMinigame") or Players.LocalPlayer:GetAttribute("Riding") or Players.LocalPlayer:GetAttribute("RidingWith") then
 		return
 	end
 	local character, humanoid, root = getCharacterParts()

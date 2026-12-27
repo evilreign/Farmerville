@@ -2907,6 +2907,7 @@ function FarmAnimalService.start()
 	-- them: they are about to be put somewhere else.
 	local function endWalk(player: any)
 		RideService.getOff(player, false)
+		RideService.hopOff(player, false)
 		for _, a in farms[player] or {} do
 			if a.leash then
 				setLeash(a, false)

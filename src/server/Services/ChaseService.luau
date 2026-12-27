@@ -453,7 +453,7 @@ local function begin(player: Player, payload: any): any
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
-	if player:GetAttribute(Riding.RIDING) then
+	if player:GetAttribute(Riding.RIDING) or player:GetAttribute(Riding.WITH) then
 		return failFor("Get off your animal first.", SOON)
 	end
 	if LeadService.isLeading(player) then

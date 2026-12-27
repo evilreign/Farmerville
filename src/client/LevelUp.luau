@@ -203,7 +203,7 @@ local function banner(look: Look, level: number)
 end
 
 local function playClip(humanoid: Humanoid, root: BasePart, name: string)
-	if root.Anchored or humanoid.SeatPart then
+	if root.Anchored or humanoid.Sit then
 		return
 	end
 	local track = AnimationLibrary.loadClip(humanoid, name)
