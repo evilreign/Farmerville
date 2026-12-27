@@ -50,6 +50,9 @@ Riding.LIFT = "Mount_Lift" -- holds them BOB studs up
 -- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
 local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }
 local SQUEEZE = 1.1 -- this much bigger than Mount_Broad fits still does
+-- Where the back goes up or down ahead of them, Mount_Front mixes with these, made for so many degrees.
+local UPHILL, DOWNHILL = 60, -30
+local HEELS = { 1.3, 1.6, 1.9, 2.2 } -- studs ahead of the rider that their legs rest on
 local FRONT_LIFT = 0.3 -- studs; the thighs lie on the back then (mount_r15.py has it too)
 
 Riding.RIDER = "RiddenBy" -- on the animal: its rider's UserId
@@ -71,6 +74,7 @@ export type Seat = {
 	z: number, -- behind the middle of its feet
 	half: number, -- half its width there
 	scale: number, -- of the model, for `fits` and `bob`
+	slope: number, -- degrees its back goes up under legs that go ahead
 	fits: { number },
 	bob: { [string]: AnimalSeats.Bob },
 }
@@ -80,19 +84,44 @@ local function measured(model: Model): AnimalSeats.Seat?
 	return AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
 end
 
-local function scaled(at: AnimalSeats.Place, half: number, scale: number): Seat
+-- How high its back is at rest, at z.
+local function topAt(back: AnimalSeats.Back, z: number): number
+	local tops = back.tops
+	local n = math.clamp((z - back.from) / back.step + 1, 1, #tops)
+	local i = math.min(#tops - 1, math.floor(n))
+	return tops[i] + (tops[i + 1] - tops[i]) * (n - i)
+end
+
+local function slopeAt(back: AnimalSeats.Back, z: number, scale: number): number
+	local top, steepest = topAt(back, z), -math.huge
+	for _, ahead in HEELS do
+		steepest = math.max(steepest, math.deg(math.atan2((topAt(back, z - ahead / scale) - top) * scale, ahead)))
+	end
+	return math.clamp(steepest, DOWNHILL, UPHILL)
+end
+
+local function scaled(at: AnimalSeats.Place, from: AnimalSeats.Seat, scale: number): Seat
 	local lift = if scale > at.fits[#at.fits] * SQUEEZE then FRONT_LIFT else 0
-	return { height = at.height * scale, lift = lift, z = at.z * scale, half = half * scale, scale = scale, fits = at.fits, bob = at.bob }
+	return {
+		height = at.height * scale,
+		lift = lift,
+		z = at.z * scale,
+		half = from.half * scale,
+		scale = scale,
+		slope = if lift > 0 then slopeAt(from.back, at.z, scale) else 0,
+		fits = at.fits,
+		bob = at.bob,
+	}
 end
 
 function Riding.seat(model: Model): Seat?
 	local at = measured(model)
-	return if at then scaled(at, at.half, Animals.modelScale(model)) else nil
+	return if at then scaled(at, at, Animals.modelScale(model)) else nil
 end
 
 -- What the back does between two of its measured places, `k` of the way from a to b. They go
 -- up and down as one sine each, at the same beat, so what is between them does too.
-local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number): AnimalSeats.Place
+local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number, back: AnimalSeats.Back): AnimalSeats.Place
 	local function mix(x: number, y: number): number
 		return x + (y - x) * k
 	end
@@ -112,7 +141,10 @@ local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number): A
 	for i, size in a.fits do
 		fits[i] = mix(size, b.fits[i])
 	end
-	return { height = mix(a.height, b.height), z = mix(a.z, b.z), fits = fits, bob = bob }
+	-- Its back isn't straight in between: on a giant every dip is studs deep.
+	local z = mix(a.z, b.z)
+	local dip = topAt(back, z) - mix(topAt(back, a.z), topAt(back, b.z))
+	return { height = mix(a.height, b.height) + dip, z = z, fits = fits, bob = bob }
 end
 
 -- Every place behind the rider, front to back.
@@ -127,13 +159,13 @@ local function guestSeats(model: Model): { Seat }
 		table.insert(rows, row)
 	end
 	local function lined(gap: number): ({ Seat }, boolean)
-		local seats, ahead = {}, scaled(at, at.half, scale).lift > 0
+		local seats, ahead = {}, scaled(at, at, scale).lift > 0
 		local n = 1
 		for i = 1, #rows - 1 do
 			local from, to = rows[i], rows[i + 1]
 			while n <= Riding.MAX_GUESTS and at.z + n * gap / scale <= to.z do
-				local place = between(from, to, (at.z + n * gap / scale - from.z) / (to.z - from.z))
-				local seat = scaled(place, at.half, scale)
+				local place = between(from, to, (at.z + n * gap / scale - from.z) / (to.z - from.z), at.back)
+				local seat = scaled(place, at, scale)
 				ahead = ahead or seat.lift > 0
 				table.insert(seats, seat)
 				n += 1
@@ -158,7 +190,11 @@ end
 
 function Riding.pose(seat: Seat): (string, string?, number)
 	if seat.lift > 0 then
-		return "Mount_Front", nil, 0
+		local steep = seat.slope / (if seat.slope > 0 then UPHILL else DOWNHILL)
+		if steep < 0.02 then
+			return "Mount_Front", nil, 0
+		end
+		return "Mount_Front", if seat.slope > 0 then "Mount_Uphill" else "Mount_Downhill", steep
 	end
 	local before = 0
 	for i, fits in seat.fits do

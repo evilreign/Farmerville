@@ -12,7 +12,8 @@ tilting back and forth, and to the side (degrees). The rider's root is fixed to 
 with it, so the Mount_ clips do (assets/animation/mount_r15.py). All in studs at size 1, from the pivot Animals.build gives it: the middle
 of its footprint, on the ground, -Z ahead.
 
-`behind` has the same for three places further back, up to the last one a passenger can sit on.
+`behind` has the same for three places further back, up to the last one a passenger can sit on, and `back` how
+high the back is at rest all along, for the game to seat a giant's passengers on every hump and dip of it.
 
 `fits` is the size up to which a rider's legs go round it in Mount_Close, Mount_Round and Mount_Broad:
 the middle of a leg may go SINK studs under its skin, no more. Any bigger, and it takes Mount_Front.
@@ -35,8 +36,8 @@ FILES = os.path.join(ROOT, 'assets', 'Animals', 'Combined')
 CLIPS = os.path.join(ROOT, 'src', 'server', 'AnimalClipData')
 SHARE = 0.3
 SHARES = {  # the middle of its back is somewhere else on these; below 0 is behind the hips
-    'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.1, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.15,
-    'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35,
+    'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
+    'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.3,
 }
@@ -45,6 +46,7 @@ STILL = {'Meerkat': 'Graze'}  # in place of Idle (Shared/Riding.luau): it stands
 SINK = 0.05  # the middle of a leg 1 stud thick, under its skin
 SMALLEST = 0.1  # size to look at
 EDGE = 0.25  # the last place on its back, studs before its rump falls away
+LEGS_AHEAD = 2.4  # studs in front of a rider that their feet are in Mount_Front
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
@@ -124,13 +126,18 @@ class Animal:
         return z, self.height(self.rest, z)
 
     def height(self, P, z):
-        """Top of the back at z: triangles cut by the vertical line x = 0, averaged over a rider's seat."""
-        out = []
-        for dz in (-0.25, 0, 0.25):
-            t = self.top(P, 0.0, z + dz)
-            if t is not None:
-                out.append(t)
-        return float(np.mean(out)) if out else float('nan')
+        """Top of the back at z: triangles cut by the vertical line x = 0."""
+        t = self.top(P, 0.0, z)
+        if t is None:  # a crack in the skin
+            t = np.mean([v for v in (self.top(P, 0.0, z + d) for d in (-0.25, 0.25)) if v is not None] or [np.nan])
+        return float(t)
+
+    def back(self, z, last, fits):
+        """-> from, step, heights at rest: its back from where a rider's legs reach to the last passenger."""
+        first = max(z - LEGS_AHEAD / max(fits * 1.1, 0.8), self.rest[:, 2].min() + 0.05)
+        n = min(60, max(8, math.ceil((last - first) / 0.04)))
+        step = (last - first) / n
+        return first, step, [self.height(self.rest, first + i * step) for i in range(n + 1)]
 
     def top(self, P, x, z):
         T = P[self.m['I']]
@@ -207,7 +214,7 @@ def wave(h, only=None, but=None):
     """The bounce that fits one loop best: h = mid + studs * sin(2 pi (times * t + phase))."""
     n = len(h)
     best = None
-    for times in (only,) if only else [t for t in (1, 2, 3, 4) if t != but]:
+    for times in (only,) if only else [t for t in range(1, min(8, (n - 1) // 2) + 1) if t != but]:
         c = np.fft.fft(h)[times] * 2 / n
         studs, angle = abs(c), np.angle(c) + math.pi / 2  # cos -> sin
         if best is None or studs > best[0]:
@@ -271,7 +278,7 @@ def measure(name):
         top = a.height(a.rest, at)
         fits = [a.fits(legs, at, top) for legs in mount.LEGS]
         out.append((at, min(w[1] for w in g.values()), g, [max(fits[:i + 1]) for i in range(3)]))
-    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]
+    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]  # a.back(z, z + long, out[0][3][2]) goes with it
 
 
 def row(z, low, gaits, fits, half=None):
@@ -279,7 +286,7 @@ def row(z, low, gaits, fits, half=None):
                       for c, w in gaits.items())
     sizes = ', '.join(f'{f:.2f}' for f in fits)
     wide = f'half = {half:.2f}, ' if half is not None else ''
-    return f'height = {low:.3f}, z = {z:.2f}, {wide}fits = {{ {sizes} }}, bob = {{ {lines} }}'
+    return f'height = {low:.3f}, z = {z:.3f}, {wide}fits = {{ {sizes} }}, bob = {{ {lines} }}'
 
 
 if __name__ == '__main__':
@@ -293,7 +300,8 @@ if __name__ == '__main__':
         print(f'\t{name} = {{ {row(z, low, gaits, fits, half)}, behind = {{')
         for at, height, g, sizes in behind:
             print(f'\t\t{{ {row(at, height, g, sizes)} }},')
-        print('\t} },')
+        first, step, tops = a.back(z, behind[-1][0], fits[2])
+        print(f'\t}}, back = {{ from = {first:.3f}, step = {step:.4f}, tops = {{ ' + ', '.join(f'{t:.3f}' for t in tops) + ' } } },')
         if verbose:
             print(f"   rest {rest:.2f}, off by " + ', '.join(f'{c} {w[2]:.2f} (mid {w[1]:.2f})' for c, w in gaits.items())
                   + f" | tall {a.size[1]:.1f} long {a.size[2]:.1f} hips {a.at('Hips')[2]:.2f} head {a.at('Head')[2]:.2f}")

@@ -431,8 +431,8 @@ do
 	local before, wrong = 0, nil
 	for size = 0.3, 3, 0.01 do
 		local one, other, k = pose("Horse_Bay", size)
-		local now = place[one] + (if other then k else 0)
-		if now < before - 1e-6 or (now ~= 3 and now > before + 0.2) or (other and place[other] ~= place[one] + 1) then
+		local now = place[one] + (if other and one ~= "Mount_Front" then k else 0)
+		if now < before - 1e-6 or (now ~= 3 and now > before + 0.2) or (other and one ~= "Mount_Front" and place[other] ~= place[one] + 1) then
 			wrong = wrong or size
 		end
 		before = now
@@ -574,7 +574,7 @@ end
 do
 	local wrong, seats = nil, 0
 	for name, clip in server.run("src/shared/Clips/Mount").clips do
-		if name == "Mount_Close" or name == "Mount_Round" or name == "Mount_Broad" or name == "Mount_Front" then
+		if name == "Mount_Close" or name == "Mount_Round" or name == "Mount_Broad" or name == "Mount_Front" or name == "Mount_Uphill" or name == "Mount_Downhill" then
 			seats += 1
 			for _, key in clip.keys do
 				local hips = key.poses.LowerTorso
@@ -584,7 +584,42 @@ do
 			end
 		end
 	end
-	check("the four seats leave the hips where they are", seats == 4 and wrong == nil, wrong or seats)
+	check("the six seats leave the hips where they are", seats == 6 and wrong == nil, wrong or seats)
+end
+
+print("-- legs ahead, on a slope")
+do
+	local flat, uphill = Riding.seat(Animals.build("Hippo_Grey", 8)), Riding.seat(Animals.build("Horse_Bay", 8))
+	local _, none = Riding.pose(flat)
+	local _, up, k = Riding.pose(uphill)
+	check("a hippo's back is about level", math.abs(flat.slope) < 10, flat.slope)
+	check("a giant horse's goes up ahead: so do the legs", up == "Mount_Uphill" and k > 0.2 and k <= 1, `{up} {k}`)
+	check("  legs down its sides don't care", Riding.seat(Animals.build("Horse_Bay", 1)).slope == 0 and none ~= "Mount_Close")
+	-- Every passenger sits on its back as it is right there, not on a line between two measured places.
+	local worst, which = 0, ""
+	for name, at in Seats do
+		local function top(z: number): number
+			local n = (z - at.back.from) / at.back.step + 1
+			local i = math.clamp(math.floor(n), 1, #at.back.tops - 1)
+			return at.back.tops[i] + (at.back.tops[i + 1] - at.back.tops[i]) * (n - i)
+		end
+		-- Lower than at rest by what the gaits do to it, which is measured at four places.
+		local least, most = math.huge, -math.huge
+		local rows = { at, at.behind[1], at.behind[2], at.behind[3] }
+		for _, row in rows do
+			least, most = math.min(least, row.height - top(row.z)), math.max(most, row.height - top(row.z))
+		end
+		local model = Animals.build(name, 12)
+		for n = 1, Riding.guests(model) do
+			local seat = Riding.guestSeat(model, n)
+			local over = seat.height - top(seat.z / seat.scale) * seat.scale
+			local off = math.max(over - most * seat.scale, least * seat.scale - over)
+			if off > worst then
+				worst, which = off, `{name} place {n}`
+			end
+		end
+	end
+	check("passengers of a 12x sit on every hump and dip", worst < 0.01, `{which}: {worst}`)
 end
 
 print(if failed == 0 then "all fine" else failed .. " failed")

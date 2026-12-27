@@ -109,6 +109,8 @@ return {
 	Mount_Round = 83168192450206,
 	Mount_Broad = 126721475066036,
 	Mount_Front = 100051090228094,
+	Mount_Uphill = 0,
+	Mount_Downhill = 0,
 	Mount_Lift = 0,
 	Mount_Bob = 0,
 	Mount_Bob2 = 0,

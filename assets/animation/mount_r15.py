@@ -47,6 +47,9 @@ LEGS = {"Close": (5, 38, 14), "Round": (24, 40, 14), "Broad": (41, 44, 10)}
 FRONT_LIFT = 0.3  # studs the game sits this one higher (Shared/Riding.luau has it too): the thighs lie on the back
 
 
+UPHILL, DOWNHILL = 60, -30  # degrees (Shared/Riding.luau has them too)
+
+
 def leg(name):
     """-> knee, ankle on the right, x mirrored on the left"""
     out, thigh, shin = (math.radians(v) for v in LEGS[name])
@@ -70,13 +73,18 @@ def seat(name, breath=0.0):
     return p
 
 
-def front(breath=0.0):
-    """Both legs ahead, knees up a little, heels on the back, hands on the thighs."""
-    p = P(lt=(4, 0, 0), ut=(2 + 1.6 * breath, 0, 0), hd=(-3 - 1.2 * breath, 0, 0),
+def front(breath=0.0, slope=0):
+    """Both legs ahead, knees up a little, heels on the back, hands on the thighs; `slope`: how
+    many degrees the back goes up ahead of them. The hips lean with it, the chest hardly."""
+    p = P(lt=(4 + slope, 0, 0), ut=(2 - 0.7 * slope + 1.6 * breath, 0, 0), hd=(-3 - 0.2 * slope - 1.2 * breath, 0, 0),
           lua=(35, 0, -12), lla=(45, 0, 0), rua=(35, 0, 12), rla=(45, 0, 0),
           lul=(110, 0, -7), lll=(-55, 0, 0), rul=(110, 0, 7), rll=(-55, 0, 0), lf=(-12, 0, 0), rf=(-12, 0, 0))
+    turn, up = math.radians(slope), 0.88  # of the thighs, over the hips
+
+    def hand(x, breath):
+        return x * 0.62, 2 + up * math.cos(turn) + 0.62 * math.sin(turn) + 0.03 * breath, up * math.sin(turn) - 0.62 * math.cos(turn)
     for s, side, x in (("L", "Left", -1), ("R", "Right", 1)):
-        p = bull.solve(p, bull.ARM[s], (side + "Hand", (0, -0.05, 0)), (x * 0.62, 2.88 + 0.03 * breath, -0.62), (x * 1.6, 3.1, 0.1))
+        p = bull.solve(p, bull.ARM[s], (side + "Hand", (0, -0.05, 0)), hand(x, breath), (x * 1.6, 3.1, 0.1))
     return p
 
 
@@ -119,6 +127,8 @@ def build():
             clip_seat("Round", legs("Round"), "Riding a rounder back, legs round its sides."),
             clip_seat("Broad", legs("Broad"), "Riding a broad back, legs as far out as they go."),
             clip_seat("Front", front, "Sitting on a back too wide to straddle, legs ahead."),
+            clip_seat("Uphill", lambda breath=0.0: front(breath, UPHILL), "The same where the back goes up steeply ahead."),
+            clip_seat("Downhill", lambda breath=0.0: front(breath, DOWNHILL), "The same where it goes down."),
             clip_move("Bob", 1, "The hips, up and down with the animal's back."),
             clip_move("Bob2", 1, "The same, for its second beat."),
             clip_move("Sway", 0, "The hips, from side to side with the animal's back."),
