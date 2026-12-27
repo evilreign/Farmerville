@@ -21,10 +21,10 @@ where the wild animals live. Wild animals don't appear in the farm world.
   animals** sends its animals out the same way; pressing it again removes any that are still
   walking.
 - **Gold and diamond animals**: a new animal is gold 1 time in 250 and diamond 1 in 1,000, once
-  its `wild` switch is on (`Config/Finishes.luau`). They stay twice as long (`STAY_LONGER`). As
-  one walks out, a diamond one is announced to everybody in World 1 and a gold one to the players in
-  its zone. For each zone with players near it that is a gold one about every 20 minutes and a
-  diamond one about every 85; more often when players catch animals and make room.
+  its `wild` switch is on (`Config/Finishes.luau`). They stay twice as long (`STAY_LONGER`).
+  Nobody is told when one comes out or where it is: players find it by looking. For each zone
+  with players in it that is a gold one about every 2 hours and a diamond one about every 7; more
+  often when players catch animals and make room.
 
 | Zone | Length | Look | Animals, weakest first (`Animals.ZONES`) |
 |---|---|---|---|
