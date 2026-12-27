@@ -100,7 +100,7 @@ function draw({ tree, images, scale, width, height, top, back, bar, at }) {
     const page = await browser.newPage({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2 });
     await page.setContent(`<style>${faces}</style>`);
     await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
-    await page.evaluate(draw, { ...s, images, back: phone ? 'farm_phone' : 'farm_pc', bar: name.endsWith('placing') ? null : screens.bar, at: phone ? [575, 170] : [872, 320] });
+    await page.evaluate(draw, { ...s, images, back: phone ? 'farm_phone' : 'farm_pc', bar: phone || name.endsWith('placing') ? null : screens.bar, at: phone ? [575, 170] : [872, 320] });
     await page.screenshot({ path: path.join(out, name + '.png') });
   }
   await browser.close();

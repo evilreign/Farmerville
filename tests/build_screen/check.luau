@@ -208,7 +208,7 @@ for _, s in SCREENS do
 			and (l.left >= dockRight or top >= dockBottom)
 			and l.controls >= jump[2] / ui
 			and l.controls + 276 <= h -- turn, cancel and place stay on the screen, and three rows for a fence
-			and (l.controls >= l.bottom + Layout.HEIGHT + Layout.TABS or right <= w - 16 - 180 or l.bottom + Layout.HEIGHT <= l.controls)
+			and (l.controls >= l.bottom + Layout.HEIGHT + Layout.TABS or right <= w - 16 - 236 or l.bottom + Layout.HEIGHT <= l.controls)
 	else
 		ok = ok and l.bottom * ui >= 70 -- the hotbar
 	end
@@ -303,12 +303,20 @@ end
 
 local film = {}
 local first = "trough_wooden"
-for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" } } do
+for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" } } do
 	local ui = open(s[2], s[3], s[4], s[5])
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
+	if s[1] == "phone_fence" then
+		local list = {}
+		for i, a in { { "Move", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "No gate", "Fence" }, { "Pen size", "Ruler" } } do
+			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear("") }
+		end
+		ui:setActions(list)
+	end
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(ui.gui) }
 	local touch, placing = s[5], s[6] == "place"
 	check(s[1] .. ": turn and place buttons", find(ui.gui, "TouchControls").Visible == (touch and placing))
+	check(s[1] .. ": one check mark", find(ui.gui, "Done").Visible == not (touch and placing))
 	local keys = 0
 	for _, child in find(ui.gui, "Keys"):GetChildren() do
 		keys += if child:IsA("Frame") then 1 else 0
@@ -360,6 +368,31 @@ local actions = find(ui.gui, "TouchActions")
 fire(find(actions, "Move"), "Activated")
 fire(find(actions, "Store"), "Activated")
 check("touch: buttons for the selected item", actions.Visible and table.concat(heard, ", ") == "move, store")
+-- One to five of them: the panel is filled from the bottom, nothing overlaps or sticks out.
+for n = 1, 5 do
+	local list = {}
+	for i = 1, n do
+		list[i] = { text = "B" .. i, icon = UIArt.Icons.Move, emoji = "", fn = hear("b") }
+	end
+	ui:setActions(list)
+	local rows, first = {}, nil
+	for _, b in actions:GetChildren() do
+		local y = b.Position.Y.Offset
+		rows[y] = rows[y] or {}
+		table.insert(rows[y], b)
+		first = if b.Name == "B1" then b else first
+	end
+	local ok, wide = true, actions.Size.X.Offset
+	for y, row in rows do
+		local sum = 12 * (#row - 1)
+		for _, b in row do
+			sum += b.Size.X.Offset
+			ok = ok and b.Position.X.Offset - b.Size.X.Offset >= -wide and y - b.Size.Y.Offset >= -actions.Size.Y.Offset
+		end
+		ok = ok and sum == wide
+	end
+	check("touch: " .. n .. " buttons fill their rows", ok and first.Position.X.Offset == 0 and first.Position.Y.Offset == 0)
+end
 ui:setActions(nil)
 check("and they go away", not actions.Visible and find(actions, "Move") == nil)
 ui:setMode("fence", "x")
@@ -376,6 +409,7 @@ check("no warnings", #problems == 0, table.concat(problems, "; "))
 
 if process.args[1] then
 	-- What stands over a trough that is selected (BuildMode's showActionBar).
+	-- On a touch screen they are in the corner.
 	local bar = Instance.new("Frame")
 	bar.BackgroundTransparency = 1
 	bar.Size = roblox.UDim2.fromOffset(256, 92)
