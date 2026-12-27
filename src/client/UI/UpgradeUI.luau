@@ -1,5 +1,5 @@
 -- Dusty's stall in the market, where every upgrade is sold: training gear (lassos, boots),
--- farm gear (bucket, pasture), and land and barn. Rebirth has its own menu (RebirthMenu.luau).
+-- farm gear (bucket, well), and land and barn. Rebirth has its own menu (RebirthMenu.luau).
 --   UpgradeUI.open(shop)   ShopWindow opens it at the stall
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and

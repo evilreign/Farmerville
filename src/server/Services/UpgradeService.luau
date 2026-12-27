@@ -25,7 +25,7 @@ end
 local function buy(player: any, payload: any): any
 	local id = Net.check.string(payload.id, 16)
 	local line = id and Upgrades.BY_ID[id]
-	if not line then
+	if not line or line.shop == "none" then
 		return Net.fail("That upgrade doesn't exist.")
 	end
 	local data = PlayerData.get(player)

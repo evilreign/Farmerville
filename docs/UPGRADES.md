@@ -3,8 +3,8 @@
 | Where | What |
 |---|---|
 | **The Rebirth menu** (side button or U) | Only the rebirth |
-| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time |
-| **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on three pages: training gear (lassos for Strength XP, boots for Speed XP), farm gear (bucket, pasture), land and barn |
+| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time. Dusty sells the same ones |
+| **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on three pages: training gear (lassos for Strength XP, boots for Speed XP), farm gear (bucket, well), land and barn |
 
 ## Prices
 
@@ -28,6 +28,9 @@ Land and barns, from the first upgrade to the last:
 |---|---|---|---|---|---|---|---|---|---|---|
 | Land | 1,000 | 3,000 | 10,000 | 35,000 | 100,000 | 300,000 | 1M | 5M | 30M | 500M |
 | Barn | 1,500 | 5,000 | 18,000 | 60,000 | 200,000 | 600,000 | 2M | 12M | 75M | 1B |
+
+The pasture is no longer sold: the well took its place at the stall. Players who bought
+a tier keep it and what it saves.
 
 ## How prices are set
 
