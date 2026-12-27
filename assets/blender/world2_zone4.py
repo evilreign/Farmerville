@@ -651,8 +651,8 @@ def greatglowcap(s):
     arch_block(k, f2, 4.4, 6.6, -2.2, 0.0, "glow_wall")
     B.door(Joiner(s), f2, 0, 2.6, 5.2, "glow_door_plum", "glow_wood", frame_w=0.5, step=None)
     Cap(k, Matrix.Translation(f2.p(0, 0.4, 6.7)) @ Matrix.Rotation(0.16, 4, UP.cross(n)), 3.5, DISH, "glow_cap_teal", "glow_under", 18, 3, 0.03, 0.03, 9, thick=0.09, cup=0.03)
-    lantern(s, edge[3] + UP * 3.2, 0.95, "Glow_2")
-    lantern(s, edge[9] + UP * 3.2, 0.95, "Glow_2")
+    lantern(s, edge[3] + UP * 3.2, 0.95, "GlowGold")
+    lantern(s, edge[9] + UP * 3.2, 0.95, "GlowGold")
 
     # its children: two on side stems, some at the foot
     b = Stem(k, [st.at(st.t_at(24), 0.15, -1.6), V(11.2, 1.8, 26.4), V(15.6, 1.4, 31.0), V(17.0, 1.0, 36.0)], [2.6, 1.9, 1.6, 1.6], "glow_stem_plain", 11, 9, 3, 0.05, 0.03)
@@ -992,3 +992,18 @@ MODELS = {
     "HangingRoots": hangingroots, "HangingVeil": hangingveil,
 }
 MODELS = {n: grounded(f) for n, f in MODELS.items()}
+
+# In the game every name starts with the zone's tag, and every model keeps the seed it was drawn with.
+MODELS = named(MODELS, dict(
+    Glowcap_A="GlowCap_A", Glowcap_B="GlowCap_B", Glowcap_C="GlowCap_C", Glowcap_D="GlowCap_D", Glowcap_Young="GlowCapYoung",
+    GreatGlowcap="GlowGreatCap", GlowArch="GlowArch", MushroomHut="GlowHut", CapLantern="GlowLantern", FallenCap="GlowFallenCap", GlowPool="GlowPool",
+    CurlFern="GlowCurlFern", GlowReeds="GlowReeds", MossRock_A="GlowMossRock_A", MossRock_B="GlowMossRock_B", RootTangle="GlowRootTangle",
+    TrailCaps="GlowTrailCaps", SmallCaps="GlowSmallCaps", MossMound="GlowMossMound", FernTuft="GlowFernTuft", HangingRoots="GlowHangRoots",
+    HangingVeil="GlowHangVeil"), against=(), hangs=("GlowHangRoots", "GlowHangVeil"),
+    weights=dict(GlowGreatCap=0.72, GlowArch=0.8, GlowFallenCap=0.85, GlowSmallCaps=1.3, GlowLantern=1.3))
+PACKS = {
+    "Zone4": ["GlowArch", "GlowFallenCap", "GlowLantern", "GlowPool", "GlowCurlFern", "GlowReeds", "GlowMossRock_A", "GlowMossRock_B", "GlowRootTangle", "GlowTrailCaps",
+              "GlowSmallCaps", "GlowMossMound", "GlowFernTuft", "GlowHangRoots", "GlowHangVeil"],
+    "Zone4Caps": ["GlowCap_A", "GlowCap_B", "GlowCap_C", "GlowCap_D", "GlowCapYoung"],
+    "Zone4Great": ["GlowGreatCap", "GlowHut"],
+}

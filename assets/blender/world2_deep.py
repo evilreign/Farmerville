@@ -338,7 +338,7 @@ def deepgate(s):
     lay(-20.2, -10.6, zu(20) + 3.0, zu(10.6) + 3.0, 1.93, 0.55, 1.9, tongues=3)
     lay(20.7, 25.3, 22.72, 22.72, 1.6, 0.7, 1.2, "deep_snow", tongues=2)
     lay(-25.3, -20.7, 22.72, 22.72, 1.6, 0.7, 1.1, "deep_snow", tongues=2)
-    s.weight = 0.9
+    s.weight = 1.0
 
 
 # ===========================================================================
@@ -367,7 +367,7 @@ def cliff_a(s):
     drape(s, c[2], 0.5, 1.7, tongues=2)
     shard(s.k, (6.0, -5.6, 3.4), (8.0, -7.2, 13.2), 1.45, "dk_gemviolet", turn=0.2)
     shard(s.k, (3.6, -6.0, 3.4), (1.6, -7.8, 9.4), 1.0, "dk_gemviolet", turn=0.9)
-    s.weight = 0.6
+    s.weight = 0.75
 
 
 def cliff_b(s):
@@ -384,7 +384,7 @@ def cliff_b(s):
     drape(s, b[2], 0.5, 1.8, tongues=2)
     shard(s.k, (8.6, -0.6, 10.8), (11.2, -2.0, 21.4), 1.45, "dk_gemcyan", turn=0.3)
     shard(s.k, (6.4, -1.6, 10.8), (5.6, -3.6, 16.8), 1.0, "dk_gemcyan", turn=1.0)
-    s.weight = 0.6
+    s.weight = 0.75
 
 
 def cliff_c(s):
@@ -405,7 +405,7 @@ def cliff_c(s):
     drape(s, t[1], 0.5, 1.6, tongues=2)
     shard(s.k, (1.0, -1.6, 4.0), (3.0, -3.6, 12.2), 1.3, "deep_pink", turn=0.2)
     shard(s.k, (-1.6, -2.0, 4.0), (-3.4, -4.2, 9.4), 0.95, "deep_pink", turn=0.8)
-    s.weight = 0.6
+    s.weight = 0.75
 
 
 # ===========================================================================
@@ -491,3 +491,9 @@ def grounded(fn, seed):
 
 MODELS = {n: grounded(f, seed) for n, f, seed in (("DeepGate", deepgate, 100), ("DeepCliff_A", cliff_a, 107), ("DeepCliff_B", cliff_b, 114), ("DeepCliff_C", cliff_c, 121),
                                       ("DeepMouth_A", mouth_a, 128), ("DeepMouth_B", mouth_b, 135))}
+MODELS = {n: trimmed(f, against=n != "DeepGate") for n, f in MODELS.items()}
+PACKS = {"Deep": ["DeepGate", "DeepCliff_A", "DeepCliff_B", "DeepCliff_C"], "DeepMouths": ["DeepMouth_A", "DeepMouth_B"]}
+
+
+def textures():
+    void_textures()

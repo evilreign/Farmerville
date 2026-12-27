@@ -3,9 +3,14 @@
 World 2 zones 4 (Glowcap Forest), 5 (Crystal Caverns) and 6 (Frozen Vault). Builders get a Site from world1_props.py.
 Alex has trypophobia: crystals are few, large and separate; caps are plain; nothing is dotted, pitted or crusted.
 """
+import functools
 import math
+import random
 
+import bmesh
+import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import buildings as B
 import world1 as W1
@@ -92,3 +97,85 @@ def cap(k, at, r, key, h=0.62, sides=20, rim=None, under="deep_stem", tilt=(0.0,
     else:
         k.lathe([(r * 0.93, -r * 0.16), (r, -r * 0.08), (r * 0.985, r * 0.05)], sides, key, M=M, caps=False)
     k.lathe([(r * 0.985, r * 0.05), (r * 0.88, r * h * 0.45), (r * 0.66, r * h * 0.76), (r * 0.36, r * h * 0.95), (0, r * h)], sides, key, M=M, caps=False)
+
+
+def to_object(kit, name):
+    """Kit.to_object for a finished kit: its normals are settled already, and turning them out again could flip the shells left open by `unseen`."""
+    me = bpy.data.meshes.new(name)
+    kit.bm.to_mesh(me)
+    kit.bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(38))
+    o = bpy.data.objects.new(name, me)
+    B.link_obj(o)
+    for key in kit.keys:
+        me.materials.append(B.paint_material(key))
+    return o
+
+
+LOOKS = [V(math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))
+         for e, n in ((0.06, 24), (0.3, 20), (0.6, 16), (0.95, 11), (1.45, 4), (-0.15, 18), (-0.5, 12), (-1.0, 8)) for a in (TAU * (i + 0.3 + e) / n for i in range(n))]
+
+
+def unseen(s, hangs=False, against=False):
+    """Take away every triangle nobody can see from anywhere: buried in rock, ice or snow, or flat on the floor.
+    against: it stands with its back to a wall, so nobody looks at that side."""
+    looks = [d for d in LOOKS if d.y < 0.15] if against else LOOKS
+    kits = [k for n, k in s.kits.items() if n != "Throat"]        # that one is seen from the inside
+    for kit in kits:
+        bmesh.ops.recalc_face_normals(kit.bm, faces=kit.bm.faces[:])
+        bmesh.ops.triangulate(kit.bm, faces=kit.bm.faces[:])
+    trees = [BVHTree.FromBMesh(kit.bm) for kit in kits]
+    for kit in kits:
+        dead = []
+        for f in kit.bm.faces:
+            n = f.normal
+            c = f.calc_center_median()
+            if n.length < 0.5 or f.calc_area() < 1e-6 or (against and n.y > 0.5):
+                dead.append(f)
+                continue
+            seen = False
+            A, C, D = (v.co for v in f.verts)
+            m = min(12, 2 + int(max(e.calc_length() for e in f.edges) / 0.8))              # big triangles are looked at in many places
+            spots = [(i, j) for i in range(m + 1) for j in range(m + 1 - i)]
+            for p in [c] + [c.lerp(A + (C - A) * (i / m) + (D - A) * (j / m), 0.985) for i, j in spots]:
+                o = p + n * 0.015
+                if not hangs and o.z < 0:
+                    continue
+                for d in looks:
+                    if d.dot(n) < 0.02:
+                        continue
+                    far = 400.0 if hangs or d.z >= 0 else o.z / -d.z
+                    if d.z < 0 and not hangs and far < 6:
+                        continue                             # only from under the floor
+                    if all(t.ray_cast(o, d, far)[0] is None for t in trees):
+                        seen = True
+                        break
+                if seen:
+                    break
+            if not seen:
+                dead.append(f)
+        bmesh.ops.delete(kit.bm, geom=dead, context="FACES")
+        kit.to_object = functools.partial(to_object, kit)
+
+
+def trimmed(fn, hangs=False, against=False):
+    def build(s):
+        fn(s)
+        unseen(s, hangs, against)
+    return build
+
+
+def named(models, names, against=(), hangs=(), weights={}):
+    """{name in the game: builder}, each with its own fixed random numbers, whatever else is in the pack.
+    weights: texture detail, relative to the other models in the same pack (1 if not given)."""
+    assert list(models) == list(names), "a model without a name, or in another place"
+
+    def steady(n, fn, seed):
+        def build(s):
+            s.seed, s.rng, s.g = seed, random.Random(seed), P.Site(seed).g
+            fn(s)
+            s.weight = weights.get(names[n], 1.0)
+        return build
+    return {names[n]: trimmed(steady(n, fn, 100 + i * 7), names[n] in hangs, names[n] in against) for i, (n, fn) in enumerate(models.items())}

@@ -1220,63 +1220,6 @@ def icecurtain(s):
     k.loft(rings, "frost_ice_hang2")
 
 
-def to_object(kit, name):
-    """Kit.to_object for a finished kit: its normals are settled already, and turning them out again could flip the shells left open by `unseen`."""
-    me = bpy.data.meshes.new(name)
-    kit.bm.to_mesh(me)
-    kit.bm.free()
-    for p in me.polygons:
-        p.use_smooth = True
-    me.set_sharp_from_angle(angle=math.radians(38))
-    o = bpy.data.objects.new(name, me)
-    B.link_obj(o)
-    for key in kit.keys:
-        me.materials.append(B.paint_material(key))
-    return o
-
-
-LOOKS = [V(math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))
-         for e, n in ((0.06, 24), (0.3, 20), (0.6, 16), (0.95, 11), (1.45, 4), (-0.15, 18), (-0.5, 12), (-1.0, 8)) for a in (TAU * (i + 0.3 + e) / n for i in range(n))]
-
-
-def unseen(s, hangs):
-    """Take away every triangle nobody can see from anywhere: buried in rock, ice or snow, or flat on the floor."""
-    for kit in s.kits.values():
-        bmesh.ops.recalc_face_normals(kit.bm, faces=kit.bm.faces[:])
-        bmesh.ops.triangulate(kit.bm, faces=kit.bm.faces[:])
-    trees = [BVHTree.FromBMesh(kit.bm) for kit in s.kits.values()]
-    for kit in s.kits.values():
-        dead = []
-        for f in kit.bm.faces:
-            n = f.normal
-            c = f.calc_center_median()
-            if n.length < 0.5 or f.calc_area() < 1e-6:
-                dead.append(f)
-                continue
-            seen = False
-            A, C, D = (v.co for v in f.verts)
-            m = min(12, 2 + int(max(e.calc_length() for e in f.edges) / 0.8))              # big triangles are looked at in many places
-            spots = [(i, j) for i in range(m + 1) for j in range(m + 1 - i)]
-            for p in [c] + [c.lerp(A + (C - A) * (i / m) + (D - A) * (j / m), 0.985) for i, j in spots]:
-                o = p + n * 0.015
-                if not hangs and o.z < 0:
-                    continue
-                for d in LOOKS:
-                    if d.dot(n) < 0.02:
-                        continue
-                    far = 400.0 if hangs or d.z >= 0 else o.z / -d.z
-                    if d.z < 0 and not hangs and far < 6:
-                        continue                             # only from under the floor
-                    if all(t.ray_cast(o, d, far)[0] is None for t in trees):
-                        seen = True
-                        break
-                if seen:
-                    break
-            if not seen:
-                dead.append(f)
-        bmesh.ops.delete(kit.bm, geom=dead, context="FACES")
-
-
 def finished(fn, hangs=False):
     def f(s):
         fn(s)
@@ -1284,9 +1227,6 @@ def finished(fn, hangs=False):
             for kit in s.kits.values():
                 for v in kit.bm.verts:
                     v.co.z = max(0.0, v.co.z)
-        unseen(s, hangs)
-        for kit in s.kits.values():
-            kit.to_object = functools.partial(to_object, kit)
     f.__name__, f.__doc__ = fn.__name__, fn.__doc__
     return f
 
@@ -1297,3 +1237,18 @@ MODELS = {n: finished(f, n.startswith("Ic") and n[:5] in ("Icicl", "IceCu")) for
     TreasureChest=treasurechest, IceBlockRelic=iceblockrelic, FrostLantern=frostlantern, ExplorerSled=explorersled,
     SnowRock_A=snowrock_a, SnowRock_B=snowrock_b, SnowDrift=snowdrift, SnowMound=snowmound, IceShards=iceshards, FrostGrass=frostgrass,
     Icicle_A=icicle_a, Icicle_B=icicle_b, IceCurtain=icecurtain).items()}
+
+# In the game every name starts with the zone's tag, and every model keeps the seed it was drawn with.
+MODELS = named(MODELS, dict(
+    VaultDoor="FrostVaultDoor", IcePillar_A="FrostIceTower_A", IcePillar_B="FrostIceTower_B", IceSpire="FrostSpire", FrostTree="FrostTree",
+    FrostTree_Small="FrostTreeSmall", IceArch="FrostArch", FrozenFalls="FrostFalls", IceLake="FrostLake", FrozenColumn="FrostColumn",
+    FrozenColumnFallen="FrostColumnFallen", TreasureChest="FrostChest", IceBlockRelic="FrostRelic", FrostLantern="FrostLantern",
+    ExplorerSled="FrostSled", SnowRock_A="FrostRock_A", SnowRock_B="FrostRock_B", SnowDrift="FrostDrift", SnowMound="FrostSnowMound",
+    IceShards="FrostShards", FrostGrass="FrostGrass", Icicle_A="FrostIcicle_A", Icicle_B="FrostIcicle_B", IceCurtain="FrostCurtain"), against=("FrostVaultDoor", "FrostFalls"), hangs=("FrostIcicle_A", "FrostIcicle_B", "FrostCurtain"),
+    weights=dict(FrostLantern=1.3, FrostIceTower_A=0.8, FrostIceTower_B=0.8))
+PACKS = {
+    "Zone6": ["FrostColumn", "FrostColumnFallen", "FrostChest", "FrostRelic", "FrostLantern", "FrostSled", "FrostRock_A", "FrostRock_B", "FrostDrift", "FrostSnowMound", "FrostShards", "FrostGrass"],
+    "Zone6Door": ["FrostVaultDoor"],
+    "Zone6Falls": ["FrostArch", "FrostFalls", "FrostLake"],
+    "Zone6Ice": ["FrostIceTower_A", "FrostIceTower_B", "FrostSpire", "FrostTree", "FrostTreeSmall", "FrostIcicle_A", "FrostIcicle_B", "FrostCurtain"],
+}

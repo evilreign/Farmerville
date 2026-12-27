@@ -823,3 +823,19 @@ MODELS = {
     "ShardSmall": shardsmall, "StoneSmall": stonesmall, "CaveGrass": cavegrass,
     "HangCrystal_A": hangcrystal_a, "HangCrystal_B": hangcrystal_b, "HangRock": hangrock,
 }
+
+# In the game every name starts with the zone's tag, and every model keeps the seed it was drawn with.
+MODELS = named(MODELS, dict(
+    Spire_Violet="CrystalSpireViolet", Spire_Cyan="CrystalSpireCyan", Spire_Rose="CrystalSpireRose", Spire_Twin="CrystalSpireTwin",
+    GiantBeam="CrystalBeam", HeartCrystal="CrystalHeart", CrystalArch="CrystalArch", MirrorPool="CrystalPool", CrystalFalls="CrystalFalls",
+    StoneShrine="CrystalShrine", RunePillar="CrystalRuneColumn", BrokenPillar="CrystalFallenColumn", CrystalLamp="CrystalLamp",
+    SplitBoulder="CrystalSplitBoulder", BalancedCrystal="CrystalBalanced", CaveRock_A="CrystalRock_A", CaveRock_B="CrystalRock_B",
+    ShardSmall="CrystalShards", StoneSmall="CrystalStones", CaveGrass="CrystalGrass", HangCrystal_A="CrystalHang_A", HangCrystal_B="CrystalHang_B",
+    HangRock="CrystalHangRock"), against=("CrystalFalls",), hangs=("CrystalHang_A", "CrystalHang_B", "CrystalHangRock"),
+    weights=dict(CrystalHeart=0.85, CrystalFalls=0.75, CrystalRock_A=0.8, CrystalSplitBoulder=0.85, CrystalBalanced=0.85, CrystalPool=0.9, CrystalLamp=1.3, CrystalShards=1.4, CrystalGrass=1.4, CrystalArch=0.9))
+PACKS = {
+    "Zone5": ["CrystalFalls", "CrystalPool", "CrystalRuneColumn", "CrystalFallenColumn", "CrystalLamp", "CrystalSplitBoulder", "CrystalBalanced", "CrystalRock_A", "CrystalRock_B",
+              "CrystalShards", "CrystalStones", "CrystalGrass"],
+    "Zone5Heart": ["CrystalHeart", "CrystalShrine"],
+    "Zone5Spires": ["CrystalSpireViolet", "CrystalSpireCyan", "CrystalSpireRose", "CrystalSpireTwin", "CrystalBeam", "CrystalArch", "CrystalHang_A", "CrystalHang_B", "CrystalHangRock"],
+}
