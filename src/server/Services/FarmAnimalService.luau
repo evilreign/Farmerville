@@ -2715,7 +2715,35 @@ end
 -------------------------------------------------------------------------------
 -- Lifecycle
 -------------------------------------------------------------------------------
--- The barn was moved or upgraded: the animals in it keep their place in it.
+-- The barn grows: every animal goes to where its pen or its place in the barn went (see
+-- PlotService.barnGrowers and BarnGrowth). One out on the leash only gets its new place.
+local function barnGrows(player: any): () -> ()
+	for _, a in farms[player] or {} do
+		if a.alive then
+			savePosition(a)
+		end
+	end
+	return function()
+		local plot, farm = plotOf(player), farms[player]
+		if not plot or not farm then
+			return
+		end
+		barns[player] = barnOf(plot)
+		pensBefore[player] = PlotService.pensOf(player) :: any
+		for _, a in farm do
+			local placed = a.rec.placed
+			if a.alive and not a.away and placed and not placed.loose then
+				Animals.halt(a.model)
+				local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+				a.model:PivotTo(upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z), a.up))
+				a.heading = -placed.yaw - math.pi / 2
+				a.interrupted = true
+			end
+		end
+	end
+end
+
+-- The barn was moved: the animals in it keep their place in it.
 local function barnMoved(player: any)
 	local plot, farm, old = plotOf(player), farms[player], barns[player]
 	local new = if plot then barnOf(plot) else nil
@@ -2987,6 +3015,7 @@ function FarmAnimalService.start()
 	folder = f :: Folder
 
 	table.insert(PlotService.penMovers, penMoved)
+	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
 		local old = pensBefore[player]
