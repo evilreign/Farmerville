@@ -1,6 +1,6 @@
 --!strict
 -- Fits a bag of feed to an avatar's hands, whatever its body shape and size.
---   FeedGrip.scale(character)       how big a bag its hands go round
+--   FeedGrip.scale(character)       how big a bag its hands go round: width, height, depth
 --   FeedGrip.inHand(character)      the bag (origin bottom centre, label +Z) in the right hand
 --   FeedGrip.pourAt(character, brim) -> "Pour" or "PourHigh" (the clip without "Feed_") for a trough
 --                                   this high, and how far ahead of the player the bag's mouth is
@@ -21,6 +21,7 @@ type Body = {
 	fore: Vector3, -- elbow to wrist
 	hand: Vector3, -- wrist to the hand's middle
 	width: number, -- of the hand
+	press: number, -- how far it sinks into the cloth
 }
 export type PourName = "Pour" | "PourHigh"
 type Pose = { lean: number, upper: number, fore: number, hand: number }
@@ -33,6 +34,7 @@ local USUAL: Body = {
 	fore = Vector3.new(0, -0.76, 0),
 	hand = Vector3.new(0, -0.125, 0),
 	width = 1,
+	press = 0,
 }
 
 local function measure(character: Instance): Body
@@ -66,6 +68,8 @@ local function measure(character: Instance): Body
 		fore = wrist - elbowIn,
 		hand = -wristIn,
 		width = hand.Size.X,
+		-- A modelled hand is long, and its thumb reaches further in than the palm.
+		press = if hand.Size.Y > hand.Size.X then Poses.press * hand.Size.X else 0,
 	}
 end
 
@@ -78,24 +82,27 @@ local function handAt(body: Body, pose: Pose): Vector3
 		+ turned(pose.lean, 0, body.torso)
 		+ turned(pose.upper, Poses.splay.upper, body.upper)
 		+ turned(pose.fore, Poses.splay.fore, body.fore)
-		+ turned(pose.hand, 0, body.hand)
+		+ turned(pose.hand, Poses.splay.hand, body.hand)
 end
 
-local function scaleOf(body: Body): number
-	local palms = 2 * (handAt(body, Poses.hold).X - body.width / 2)
-	return math.clamp(palms / Poses.gripWidth, 0.3, 3)
+local function scaleOf(body: Body): Vector3
+	local palms = 2 * (handAt(body, Poses.hold).X - body.width / 2 + body.press)
+	local wide = math.clamp(palms / Poses.gripWidth, 0.3, 3)
+	local tall = math.min(wide * Poses.slim, Poses.tallest)
+	return Vector3.new(wide, tall, tall)
 end
 
-function FeedGrip.scale(character: Instance): number
+function FeedGrip.scale(character: Instance): Vector3
 	return scaleOf(measure(character))
 end
 
 function FeedGrip.inHand(character: Instance): CFrame
 	local body = measure(character)
 	local scale = scaleOf(body)
-	return CFrame.new(-handAt(body, Poses.hold).X, 0, 0)
+	return CFrame.Angles(0, 0, math.rad(-Poses.splay.hand))
+		* CFrame.new(-handAt(body, Poses.hold).X, 0, 0)
 		* CFrame.Angles(math.rad(Poses.grip.pitch), 0, 0)
-		* CFrame.new(0, -Poses.grip.height * scale, -Poses.grip.depth * scale)
+		* CFrame.new(0, -Poses.grip.height * scale.Y, -Poses.grip.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
 end
 
@@ -106,8 +113,8 @@ local function pour(body: Body, name: PourName): (number, number)
 	local hand = handAt(body, pose)
 	local tilt = CFrame.Angles(math.rad(pose.hand + Poses.grip.pitch), 0, 0)
 	local up = Poses.mouth - Poses.grip.height
-	local mouth = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth) * scale)
-	local lip = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth - 0.33) * scale)
+	local mouth = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth) * scale.Y)
+	local lip = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth - 0.33) * scale.Y)
 	local arm = body.upper.Magnitude + body.fore.Magnitude
 	return math.min(lip.Y, mouth.Y) - MARGIN * arm, -mouth.Z
 end

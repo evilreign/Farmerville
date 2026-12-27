@@ -63,7 +63,8 @@ Both palms stay on the bag for every body shape and size:
   face each other and stay the same distance apart in every pose, however long the arms are.
   Keep to that when you edit a clip.
 - `src/shared/Models/FeedGrip.luau` works that distance out from the avatar's measurements when
-  the bag is taken out. It makes the bag that wide and sets the Tool's `Grip`. It also tells how
+  the bag is taken out. It makes the bag that wide, but never so tall that it hides the face, and
+  sets the Tool's `Grip`. Modelled hands sink a little into the cloth (`press`). It also tells how
   high a brim the avatar can pour over and how far from the trough to stand. It moves no joints.
 - The arm angles it needs are in `src/shared/Config/FeedPoses.luau`, which `feed_r15.py` writes
   together with the clips. The script stops if a palm leaves the bag on any of six measured bodies.

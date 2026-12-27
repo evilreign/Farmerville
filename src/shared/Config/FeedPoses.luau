@@ -3,14 +3,17 @@
 -- The arm angles in the Feed_ clips, for Models/FeedGrip.luau, in degrees about the
 -- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.
 return {
-	splay = { upper = 5, fore = -10 }, -- arms seen from the front, the same in every pose
+	splay = { upper = 3, fore = -16, hand = -10 }, -- arms seen from the front, the same in every pose
 	grip = { pitch = -153, height = 0.95, depth = 0 },
 	gripWidth = 1.7, -- the bag's width between the palms
+	press = 0.115, -- how far a modelled hand sinks into the cloth, in hand widths
+	tallest = 1.0, -- the bag gets wider than this, not taller, or it hides the face
+	slim = 1.25, -- how much taller for its width a narrow bag may be
 	mouth = 2.12, -- height of the open end
 	hold = { lean = 2, upper = 30, fore = 75, hand = 143 },
 	Pour = { lean = -7, upper = 87, fore = 92, hand = 49 },
 	PourHigh = { lean = -7, upper = 124, fore = 127, hand = 57 },
-	-- the bag relative to the left hand when the strip comes off, for a bag of scale 1.094
-	ripScale = 1.094,
-	bagInLeftHand = CFrame.new(2.0238, 1.5277, 0.8233, 0.9145, -0.3845, -0.1264, -0.2304, -0.7514, 0.6183, -0.3327, -0.5363, -0.7757),
+	-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag
+	tab = Vector3.new(-0.89, 2.32, 0.0),
+	tabInLeftHand = CFrame.new(0.3361, -0.0262, -0.1135, 0.9238, -0.3641, -0.118, -0.2284, -0.7717, 0.5935, -0.3072, -0.5214, -0.7961),
 }

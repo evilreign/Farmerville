@@ -15,7 +15,7 @@ longer arms put the hands somewhere else. Here both arms mirror each other, and
 seen from the front they never move: every part turns about the shoulder-to-shoulder
 axis only, on top of a fixed splay (SPLAY). So the palms stay flat, face each other,
 and stay the same distance apart all through holding and pouring, on any
-proportions. The bag is made as wide as that distance. The torso and head can turn
+proportions. The bag is made as wide as that distance (fit()). The torso and head can turn
 freely, because the arms and the bag go with them. Keep to this when editing: change
 arm angles through arms(), and both arms alike. Only the tear moves the left hand away.
 """
@@ -38,7 +38,9 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-SPLAY = (5, -10)            # upper arm out, forearm back in, degrees
+SPLAY = (3, -16, -10)       # upper arm out, forearm back in, fingers in, degrees
+PRESS = 0.115               # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
+TALLEST, SLIM = 1.0, 1.25   # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
 GRIP = dict(pitch=-153, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
@@ -103,11 +105,11 @@ def point(cf, v):
 def arms(pose, at, sides=("Right", "Left")):
     """Puts the arms at `at`'s world angles. Mirrored, and always with the same splay."""
     pose = dict(pose)
-    out, back = SPLAY
+    out, back, toe = SPLAY
     for side in sides:
         s = 1 if side == "Right" else -1
         fore = mat_mul(mat_mul(angles(0, 0, -s * out), angles(at["fore"] - at["upper"], 0, 0)), angles(0, 0, s * back))
-        hand = mat_mul(angles(0, 0, -s * back), angles(at["hand"] - at["fore"], 0, 0))
+        hand = mat_mul(mat_mul(angles(0, 0, -s * back), angles(at["hand"] - at["fore"], 0, 0)), angles(0, 0, s * toe))
         pose[side + "UpperArm"] = (at["upper"] - at["lean"], 0, s * out, 0, 0, 0)
         for joint, m in (("LowerArm", fore), ("Hand", hand)):
             pose[side + joint] = tuple(round(a, 3) + 0 for a in rig.mat_to_euler(m)) + (0, 0, 0)
@@ -124,16 +126,25 @@ def pose(at, turn=(0, 0, 0), head=(0, 0, 0), back=0.0, **change):
 
 
 def fit():
-    """(scale, middle of the right hand from the bag's middle) on the current body.
-    Models/FeedGrip.luau does the same sum."""
+    """(how wide, how tall, middle of the right hand from the bag's middle) on the current
+    body. Models/FeedGrip.luau does the same sum."""
     x = fk(pose(HOLD))["RightHand"][1][0]
-    return 2 * (x - rig.RIG["RightHand"][3][0] / 2) / GRIP_WIDTH, x
+    width, height, _ = rig.RIG["RightHand"][3]
+    press = PRESS * width if height > width else 0
+    wide = 2 * (x - width / 2 + press) / GRIP_WIDTH
+    return wide, min(wide * SLIM, TALLEST), x
 
 
 def bag_in_hand():
-    scale, x = fit()
-    turn = (angles(GRIP["pitch"], 0, 0), (-x, 0, 0))
-    return cf_mul(turn, cf_pos((0, -GRIP["height"] * scale, -GRIP["depth"] * scale)))
+    _, tall, x = fit()
+    turn = cf_mul((angles(0, 0, -SPLAY[2]), (0, 0, 0)), (angles(GRIP["pitch"], 0, 0), (-x, 0, 0)))
+    return cf_mul(turn, cf_pos((0, -GRIP["height"] * tall, -GRIP["depth"] * tall)))
+
+
+def on_bag(v):
+    """A point on the bag as modelled, on the bag as sized for the current body."""
+    wide, tall, _ = fit()
+    return (v[0] * wide, v[1] * tall, v[2] * tall)
 
 
 def bag(world):
@@ -154,7 +165,8 @@ def clip_tear():
     def at(left=None, tab=None, lh=(0, 0, 0), out=0.35, drop=0.25, **body):
         p = pose(HOLD, **body)
         if tab:
-            left = point(bag(fk(p)), (TAB[0] + tab[0], TAB[1] + tab[1], TAB[2] + tab[2]))
+            t = on_bag(TAB)
+            left = point(bag(fk(p)), (t[0] + tab[0], t[1] + tab[1], t[2] + tab[2]))
         p = grip(p, "L", left, out, drop, seed=(80, 0, 10, 60))
         p["LeftHand"] = (*lh, 0, 0, 0)
         return p
@@ -193,36 +205,35 @@ def samples(clip, n=40):
 
 def mouth(clip):
     """Lowest point of the open end over the clip, and how far ahead the lip is."""
-    scale, _ = fit()
     low, ahead = 9, 9
     for world in samples(clip):
         b = bag(world)
-        low = min(low, *(point(b, (sx * 0.8 * scale, MOUTH_Y * scale, sz * 0.33 * scale))[1] for sx in (-1, 1) for sz in (-1, 1)))
-        ahead = min(ahead, -point(b, (0, MOUTH_Y * scale, 0))[2])
+        low = min(low, *(point(b, on_bag((sx * 0.8, MOUTH_Y, sz * 0.33)))[1] for sx in (-1, 1) for sz in (-1, 1)))
+        ahead = min(ahead, -point(b, on_bag((0, MOUTH_Y, 0)))[2])
     return low, ahead
 
 
 def check(clips):
     """How far each palm is from the bag's side, in studs, on every body."""
-    print(f"{'body':8} {'bag':>5}  {'palm to bag side, furthest off (R, L)':38} {'palm slips':>10}  brim/reach low and high")
+    print(f"{'body':8} {'bag':>11}  {'palm to bag side, furthest off (R, L)':38} {'palm slips':>10}  brim/reach low and high")
     worst = 0
     for name in BODIES:
         use_body(name)
-        scale, _ = fit()
-        half, off, slip = rig.RIG["RightHand"][3][0] / 2, [0, 0], 0
+        wide, tall, x = fit()
+        off, slip = [0, 0], 0
         for clip in (clips[0], clips[2], clips[3]):
             for world in samples(clip):
                 b = inverse(bag(world))
                 for i, (side, s) in enumerate((("Right", 1), ("Left", -1))):
-                    palm = point(cf_mul(b, world[side + "Hand"]), (-s * half, 0, 0))
-                    off[i] = max(off[i], abs(abs(palm[0]) - GRIP_WIDTH * scale / 2))
-                    slip = max(slip, math.hypot(palm[1] - GRIP["height"] * scale, palm[2] - GRIP["depth"] * scale))
+                    hand = point(b, world[side + "Hand"][1])
+                    off[i] = max(off[i], abs(hand[0] - s * x))
+                    slip = max(slip, math.hypot(hand[1] - GRIP["height"] * tall, hand[2] - GRIP["depth"] * tall))
         worst = max(worst, *off, slip)
         tab = clips[1].keys[2].pose
         world = fk(tab)
-        reach = math.dist(world["LeftHand"][1], point(bag(world), tuple(v * scale for v in TAB)))
+        reach = math.dist(world["LeftHand"][1], point(bag(world), on_bag(TAB)))
         pours = "  ".join("%.2f / %.2f" % mouth(c) for c in clips[2:])
-        print(f"{name:8} {scale:5.3f}  {off[0]:.4f}, {off[1]:.4f} {'':22} {slip:10.4f}  {pours}   hand to tab {reach:.2f}")
+        print(f"{name:8} {wide:5.3f} {tall:5.3f}  {off[0]:.4f}, {off[1]:.4f} {'':22} {slip:10.4f}  {pours}   hand to tab {reach:.2f}")
     use_body("normal")
     if worst > 0.01:
         sys.exit("a palm leaves the bag")
@@ -230,28 +241,29 @@ def check(clips):
 
 def poses_luau(tear):
     world = fk(next(k for k in tear.keys if "Rip" in k.markers).pose)
-    r, p = cf_mul(inverse(world["LeftHand"]), bag(world))
-    # held by the tab, whatever the size of the hand that takes it
+    b = cf_mul(inverse(world["LeftHand"]), bag(world))
+    r, p = b[0], point(b, on_bag(TAB))
     n = ", ".join(f"{round(v, 4) + 0:g}" for v in [*p, *r[0], *r[1], *r[2]])
     row = lambda name, d: f"\t{name} = {{ " + ", ".join(f"{k} = {v:g}" for k, v in d.items()) + " },\n"
     return ("--!strict\n-- GENERATED by assets/animation/feed_r15.py -- do not edit by hand.\n"
             "-- The arm angles in the Feed_ clips, for Models/FeedGrip.luau, in degrees about the\n"
             "-- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.\n"
             "return {\n"
-            f"\tsplay = {{ upper = {SPLAY[0]}, fore = {SPLAY[1]} }}, -- arms seen from the front, the same in every pose\n"
-            + row("grip", GRIP) + f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tmouth = {MOUTH_Y}, -- height of the open end\n"
+            f"\tsplay = {{ upper = {SPLAY[0]}, fore = {SPLAY[1]}, hand = {SPLAY[2]} }}, -- arms seen from the front, the same in every pose\n"
+            + row("grip", GRIP) + f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tpress = {PRESS}, -- how far a modelled hand sinks into the cloth, in hand widths\n"
+            f"\ttallest = {TALLEST}, -- the bag gets wider than this, not taller, or it hides the face\n\tslim = {SLIM}, -- how much taller for its width a narrow bag may be\n\tmouth = {MOUTH_Y}, -- height of the open end\n"
             + row("hold", HOLD) + row("Pour", POUR) + row("PourHigh", POUR_HIGH)
-            + f"\t-- the bag relative to the left hand when the strip comes off, for a bag of scale {fit()[0]:.3f}\n"
-            + f"\tripScale = {fit()[0]:.4g},\n\tbagInLeftHand = CFrame.new({n}),\n}}\n")
+            + f"\t-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag\n"
+            + f"\ttab = Vector3.new({TAB[0]}, {TAB[1]}, {TAB[2]}),\n\ttabInLeftHand = CFrame.new({n}),\n}}\n")
 
 
 def draw_bag(plain):
     """Adds the bag to chase_r15's stick figure."""
     def draw(d, world, view, cx, cy, scale, offset_z=0.0):
         plain(d, world, view, cx, cy, scale, offset_z)
-        b, size = bag(world), fit()[0]
+        b = bag(world)
         r, u, _ = rig.camera(view)
-        pts = [point(b, (sx * size * BAG[0] / 2, y * size, sz * size * BAG[2] / 2)) for y in (0, BAG[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        pts = [point(b, on_bag((sx * BAG[0] / 2, y, sz * BAG[2] / 2))) for y in (0, BAG[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         s = [(cx + sum(q[i] * r[i] for i in range(3)) * scale, cy - sum(q[i] * u[i] for i in range(3)) * scale) for q in pts]
         for i in range(4):
             j = (i + 1) % 4

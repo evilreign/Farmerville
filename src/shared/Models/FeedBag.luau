@@ -27,8 +27,8 @@ local PILE_HEIGHT = 0.8
 -- or the ribs allow; otherwise it reaches into the walls.
 local PILE_INSET = { FeedTrough_Plastic = 0.075, FeedTrough_Aluminum = 0.04 } :: { [string]: number }
 
-function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
-	local size = scale or 1
+function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
+	local size = scale or Vector3.one
 	local tool = Instance.new("Tool")
 	tool.Name = bag.name
 	tool.CanBeDropped = false
@@ -42,15 +42,15 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	handle.Parent = tool
 
 	local model = Models.build(bag.id)
-	if size ~= 1 then
-		model:ScaleTo(model:GetScale() * size)
-	end
 	local pivot = model:GetPivot()
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			if open and d.Name == "Top" then
 				continue
 			end
+			local at = pivot:ToObjectSpace(d.CFrame)
+			-- the bag's width, height and depth along the part's own sides
+			d.Size *= at:VectorToObjectSpace(size):Abs()
 			d.Anchored = false
 			d.CanCollide = false
 			d.CanQuery = false
@@ -60,7 +60,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 			weld.Name = "BagWeld"
 			weld.Part0 = handle
 			weld.Part1 = d
-			weld.C0 = pivot:ToObjectSpace(d.CFrame)
+			weld.C0 = at.Rotation + at.Position * size
 			weld.Parent = d
 			d.Parent = tool
 		end
@@ -77,7 +77,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 		grain.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		grain.Color = ColorSequence.new(color)
 		grain.LightInfluence = 1
-		grain.Size = NumberSequence.new(0.32 * size, 0.24 * size)
+		grain.Size = NumberSequence.new(0.32 * size.Y, 0.24 * size.Y)
 		grain.Transparency = NumberSequence.new(0)
 		grain.Rate = 160 / #bag.colors
 		grain.Lifetime = NumberRange.new(0.4, 0.5)
@@ -113,10 +113,10 @@ function FeedBag.rip(tool: Tool, character: Instance)
 	top.Name = "TornStrip"
 	top.Parent = character
 	-- The left hand has the tab at this moment of the clip, so the strip carries on from there.
-	local inHand = FeedPoses.bagInLeftHand * CFrame.Angles(0, math.pi, 0)
-	local size = (tool:GetAttribute("BagScale") :: number?) or 1
+	local size = (tool:GetAttribute("BagScale") :: Vector3?) or Vector3.one
+	local bagInHand = FeedPoses.tabInLeftHand * CFrame.new(-FeedPoses.tab * size) * CFrame.Angles(0, math.pi, 0)
 	weld.Part0 = hand
-	weld.C0 = (inHand.Rotation + inHand.Position * size / FeedPoses.ripScale) * weld.C0
+	weld.C0 = bagInHand * weld.C0
 	task.delay(0.35, function()
 		if top.Parent then
 			weld:Destroy()
