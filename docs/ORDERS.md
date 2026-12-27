@@ -27,12 +27,14 @@ Walk up to Hank and press **E**:
   | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
   | 2 | Items their own animals give |
   | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
-  | 2 | Anything from Zone 1 up to the zone after their best one |
+  | 2 | Anything from the zones they have been to |
 
-  When there is nothing for one line, the next one makes that order. A new player with no animals
-  gets Zone 1 orders only.
-- At most 4 orders on a board ask for the same item (`SAME_MAX`), and at most 2 need something from
-  the zone after the player's best one (`NEXT_ZONE_MAX`). What a player holds changes which items are
+  When there is nothing for one line, the next one makes that order.
+- Orders never ask for something from a zone the player has never walked into (`deepestZone` in
+  PlayerData, set by TicketService at the gates). A new zone's items show up from the next board on.
+  Someone who hasn't been anywhere yet gets Zone 1 orders. Saves from before this was kept start at the
+  furthest zone their animals, items or animal index come from.
+- At most 4 orders on a board ask for the same item (`SAME_MAX`). What a player holds changes which items are
   asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The numbers of
@@ -40,6 +42,8 @@ Walk up to Hank and press **E**:
   ones add nothing.
   If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
+- **Fill Orders** fills everything the player can at once, with the items that give the highest total
+  payout (`Orders.fillAll`). It first warns that this uses their special items, and lists which.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
   than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
   just as it does when sold.

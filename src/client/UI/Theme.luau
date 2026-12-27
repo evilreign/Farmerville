@@ -149,6 +149,8 @@ Theme.ButtonStyles = {
 -- text bubble on the screen. The planks are drawn with the gradient alone (no
 -- images, no extra frames), so they fit a bubble of any size and rounding.
 --   C.button({ style = "wood" })   also "woodOn" (painted green), "woodOff" (painted red)
+--       planks = true adds the groove between two planks. It runs across the middle,
+--       so not on a button with words there.
 --   Theme.woodSign(frame, radius, style?)  a wooden background for any frame
 ---------------------------------------------------------------------------
 -- Top to bottom: a lit top edge, grain lines, and a groove between planks at

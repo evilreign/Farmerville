@@ -1,0 +1,300 @@
+-- Runs the real Loading and LoadingScreen against a small stand-in for Roblox.
+--   lune run tests/loading/check.luau
+-- The screen has to be covered before a portal trip starts and until the ground, the end of
+-- the pause and the models are there, and it must always come down again.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local Vector3 = require("@lune/roblox").Vector3
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+
+local clock, sleeping = 0, {}
+local task = {}
+function task.spawn(f, ...)
+	local co = if type(f) == "thread" then f else coroutine.create(f)
+	local ok, err = coroutine.resume(co, ...)
+	assert(ok, err)
+	return co
+end
+function task.wait(s)
+	table.insert(sleeping, { at = clock + math.max(s or 0, 0.016), co = coroutine.running() })
+	return coroutine.yield()
+end
+function task.delay(s, f)
+	return task.spawn(function()
+		task.wait(s)
+		f()
+	end)
+end
+local function pass(seconds: number)
+	local stop = clock + seconds
+	while clock < stop do
+		clock += 0.01
+		local due = {}
+		for i = #sleeping, 1, -1 do
+			if sleeping[i].at <= clock then
+				table.insert(due, table.remove(sleeping, i))
+			end
+		end
+		for _, one in due do
+			task.spawn(one.co)
+		end
+	end
+end
+
+local function any(): any -- stands for whatever the test doesn't look at
+	return setmetatable({}, { __index = function()
+		return any()
+	end, __call = function()
+		return any()
+	end })
+end
+
+local function world()
+	sleeping = {}
+	local w = { loadedX = {}, downloads = 0.5, preloaded = 0 } :: any
+	local onSpawn
+	local root = { Position = Vector3.new(0, 3, 0) }
+	w.root = root
+	local character = {
+		FindFirstChild = function()
+			return root
+		end,
+		WaitForChild = function()
+			return root
+		end,
+	}
+	w.player = {
+		Character = character,
+		GameplayPaused = false,
+		WaitForChild = any,
+		CharacterAdded = { Connect = function(_, fn)
+			onSpawn = fn
+		end },
+	}
+	w.respawn = function()
+		task.spawn(onSpawn, character)
+	end
+	local function part(name, x)
+		return { MeshId = name, TextureID = "", Name = name, Transparency = 0, Position = Vector3.new(x, 0, 0), Size = Vector3.one, IsA = function(_, class)
+			return class == "MeshPart"
+		end }
+	end
+	local services = {
+		Players = { LocalPlayer = w.player },
+		TweenService = { Create = any },
+		GuiService = { SetGameplayPausedNotificationEnabled = function(_, on)
+			w.robloxSign = on
+		end },
+		ContentProvider = { PreloadAsync = function(_, list)
+			task.wait(w.downloads)
+			w.preloaded += #list
+		end },
+	} :: any
+	local modules = {
+		State = { received = false, plotInfo = function()
+			return w.plot
+		end },
+		Bubble = { create = function()
+			w.sign = { frame = { Visible = false } }
+			return w.sign
+		end },
+		Components = { screen = function()
+			return nil, nil
+		end },
+		UIArt = { Portal = { Swirl = { id = "1" } } },
+	} :: any
+	w.state = modules.State
+	-- `require(script.Parent.X)`: a path that remembers its last name
+	local function node(name: string): any
+		return setmetatable({ last = name }, { __index = function(_, key)
+			if key == "WaitForChild" then
+				return function(_, child)
+					return node(child)
+				end
+			end
+			return node(key)
+		end })
+	end
+	local function load(path: string)
+		return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = setmetatable({
+			game = { GetService = function(_, name)
+				return services[name]
+			end },
+			workspace = {
+				Raycast = function(_, from)
+					return if w.loadedX[from.X] then {} else nil
+				end,
+				GetDescendants = function()
+					return { part("Tree", 5000), part("Tree", 5010), part("Rock", 5020), part("Far", 9000) }
+				end,
+			},
+			script = node("script"),
+			require = function(what)
+				return assert(modules[what.last], what.last)
+			end,
+			task = task,
+			os = { clock = function()
+				return clock
+			end },
+			Instance = { new = function()
+				return setmetatable({}, { __index = any })
+			end },
+			RaycastParams = { new = function()
+				return {}
+			end },
+			Enum = any(), UDim2 = any(), Vector2 = any(), Color3 = any(), ColorSequence = any(), ColorSequenceKeypoint = any(), Font = any(), TweenInfo = any(),
+			Vector3 = Vector3,
+		} :: any, { __index = getfenv() }) } :: any)()
+	end
+	w.screen = load("src/shared/LoadingScreen.luau")
+	modules.LoadingScreen = w.screen
+	services.ReplicatedStorage = node("ReplicatedStorage")
+	w.loading = load("src/client/Loading.luau")
+	w.shown = function()
+		return w.screen.isShown()
+	end
+	return w
+end
+
+local function joined()
+	local w = world()
+	w.state.received = true
+	w.loadedX[0] = true
+	w.loading.start(w.player)
+	pass(12)
+	assert(not w.shown(), "still joining")
+	return w
+end
+
+do -- joining
+	local w = world()
+	w.plot = { cframe = { Position = Vector3.new(5000, 0, 0) } }
+	w.screen.joining = w.screen.hold("Welcome", 0)
+	w.loading.start(w.player)
+	check("Roblox's own pause screen is off", w.robloxSign == false)
+	local told = false
+	w.screen.whenClear(function()
+		told = true
+	end)
+	pass(3)
+	w.state.received = true
+	w.loadedX[0] = true
+	pass(1)
+	check("joining: covered until the player is on their farm", w.shown())
+	w.root.Position = Vector3.new(5000, 3, 0)
+	pass(1)
+	check("joining: covered until the farm's ground is there", w.shown() and not told)
+	w.loadedX[5000] = true
+	pass(0.5)
+	check("joining: covered until the models are there", w.shown())
+	pass(1)
+	check("joining: then it goes, and the messages show", not w.shown() and told)
+	check("each model is loaded once, and only what is near", w.preloaded == 2, w.preloaded)
+end
+do
+	local w = world()
+	w.loading.start(w.player)
+	pass(40)
+	check("joining: goes by itself when nothing ever loads", not w.shown())
+end
+do -- a portal
+	local w = joined()
+	local coveredFirst, result = false, nil
+	task.spawn(function()
+		result = w.loading.travel("Going", nil, function()
+			coveredFirst = w.shown() and clock > 0.4
+			task.wait(2)
+			w.root.Position = Vector3.new(5000, 3, 0)
+			w.player.GameplayPaused = true
+			return { ok = true }
+		end)
+	end)
+	pass(1)
+	check("portal: covered before the server is asked", coveredFirst)
+	check("portal: a second trip doesn't start", w.loading.travel("Again", nil, error) == nil)
+	w.loadedX[5000] = true
+	pass(3)
+	check("portal: covered while Roblox has the game paused", w.shown() and result == nil)
+	w.player.GameplayPaused = false
+	pass(1.5)
+	check("portal: open once it is all there", not w.shown() and result.ok)
+	w.player.GameplayPaused = true
+	pass(0.3)
+	check("a short pause while walking shows nothing", not w.sign.frame.Visible)
+	pass(0.5)
+	check("a longer one shows the small sign, not the screen", w.sign.frame.Visible and not w.shown())
+	w.player.GameplayPaused = false
+	pass(0.2)
+	check("and it goes with the pause", not w.sign.frame.Visible)
+end
+do
+	local w = joined()
+	w.downloads = 100
+	local start, took = clock, nil
+	task.spawn(function()
+		w.loading.travel("Going", nil, function()
+			w.root.Position = Vector3.new(5000, 3, 0)
+			w.loadedX[5000] = true
+			return { ok = true }
+		end)
+		took = clock - start
+	end)
+	pass(9)
+	check("portal: never waits long for models that don't load", took ~= nil and took < 7.5 and not w.shown(), took)
+	task.spawn(function()
+		w.loading.travel("Going", nil, function()
+			return { ok = false }
+		end)
+	end)
+	pass(0.6)
+	check("a refused trip opens the screen at once", not w.shown())
+end
+do -- My Farm and Market
+	local w = joined()
+	local ever = false
+	local function go(seconds)
+		return function()
+			task.wait(seconds)
+			ever = ever or w.shown()
+			return { ok = true }
+		end
+	end
+	task.spawn(function()
+		w.loading.travel("Home", Vector3.new(0, 0, 0), go(0.3))
+	end)
+	pass(2)
+	check("a short trip over loaded land isn't covered", not ever and not w.shown())
+	task.spawn(function()
+		w.loading.travel("Home", Vector3.new(0, 0, 0), go(2))
+	end)
+	pass(1.5)
+	check("a slow one is, after a moment", w.shown())
+	pass(5)
+	check("and opens again", ever and not w.shown())
+	task.spawn(function()
+		w.loading.travel("Home", Vector3.new(777, 0, 0), go(0.1))
+	end)
+	pass(0.2)
+	check("a trip to land that isn't loaded is covered at once", w.shown())
+	pass(5)
+	w.root.Position = Vector3.new(777, 3, 0)
+	w.respawn()
+	check("respawning on land that isn't loaded is covered", w.shown())
+	w.loadedX[777] = true
+	pass(3)
+	check("until it is there", not w.shown())
+	w.respawn()
+	check("respawning on loaded land isn't", not w.shown())
+end
+
+if failed > 0 then
+	error(failed .. " checks failed")
+end
+print("all good")

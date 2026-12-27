@@ -2,6 +2,7 @@
 -- Each one is a Bubble, so it is as wide as its message.
 --   Notifications.init()
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
+local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.LoadingScreen)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Bubble = require(script.Parent.Bubble)
@@ -55,6 +56,13 @@ local function dismiss(toast: Frame)
 end
 
 function Notifications.show(message: string, kind: string?)
+	if LoadingScreen.isShown() then
+		-- Behind the loading screen nobody would see it.
+		LoadingScreen.whenClear(function()
+			Notifications.show(message, kind)
+		end)
+		return
+	end
 	if not container then
 		Notifications.init()
 	end
