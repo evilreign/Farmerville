@@ -379,6 +379,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 	-- noose grows to fit (Alex, 27 Dec: on a huge hippo the rope was "super
 	-- thick" from the swing to after the fight, at up to 1 stud).
 	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, TUNING.MAX_THICK)
+	-- Snug: the noose (Animals: on the neck's surface) out by half the rope,
+	-- so the rope's inside lies on the neck at any size (Alex, 27 Dec: it
+	-- floated round a big zebra's neck). tests/noose_gap checks it.
+	local snugR = neckRadius + thick * 0.5
+	local snugWide = (neckRadius * neckWide + thick * 0.5) / snugR
 	line:setThickness(thick)
 	coilLine:setThickness(thick)
 	loop:setThickness(thick)
@@ -906,9 +911,9 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			-- snug, then the rope pulls nearly straight.
 			loopPos = target + axis * neckRadius * landAbove * math.exp(-t * TUNING.CINCH_SLIDE)
 			local open = math.exp(-t * TUNING.CINCH_CLOSE)
-			local r = neckRadius * (1 + (TUNING.NOOSE_OPEN - 1) * open)
+			local r = snugR * (1 + (TUNING.NOOSE_OPEN - 1) * open)
 			-- Round while it is open, closing onto the neck's oval as it cinches.
-			local minor = r * (neckWide + (1 - neckWide) * open)
+			local minor = r * (snugWide + (1 - snugWide) * open)
 			tip = loop:place(loopPos, axis, hp, r, minor, neckUp)
 			if not finite(tip) then
 				tip = loopPos

@@ -49,8 +49,8 @@ local WALK_AWAY = 16 -- studs from the station before its card closes
 local CHEER = "LevelUp_Run" -- a level up during a round: only the arms, so it breaks no stride
 local LOOK_SECONDS = 4.6 -- the change of look after an upgrade, before the card comes back
 -- On auto a game runs from round to round by itself (Link.again). This is for one that
--- couldn't: just over Config.COOLDOWN, or the server says no.
-local AUTO_GAP = Config.COOLDOWN + 0.1
+-- couldn't: until the server has seen them back at the start, or it says no.
+local AUTO_GAP = 0.4
 
 type Game = {
 	-- Yields. True when the round was played to the end.
@@ -297,6 +297,10 @@ play = function(part, kind, station)
 	else
 		levelBar.destroy()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
+		-- It didn't start, or broke off: the card is back at once for another try.
+		if not stay.left and body() then
+			openSignUp(part)
+		end
 	end
 end
 

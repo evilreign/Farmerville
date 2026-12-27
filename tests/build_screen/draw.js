@@ -30,7 +30,10 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
   const pad = n => { const p = kids(n, 'UIPadding')[0]; return p ? [p.PaddingTop, p.PaddingRight, p.PaddingBottom, p.PaddingLeft].map(u => u[1]) : [0, 0, 0, 0]; };
   function sizeOf(n, w, h) {
     const most = kids(n, 'UISizeConstraint')[0], [x, y] = freeSize(n, w, h);
-    return most ? [Math.min(x, most.MaxSize[0]), Math.min(y, most.MaxSize[1])] : [x, y];
+    if (!most) return [x, y];
+    const [mostX, mostY] = most.MaxSize.map(v => v ?? Infinity); // no limit is written as null
+    if (x > mostX && /Y/.test(n.AutomaticSize)) return [mostX, Math.min(tall(n, mostX), mostY)]; // its text wraps
+    return [Math.min(x, mostX), Math.min(y, mostY)];
   }
   function freeSize(n, w, h) {
     const s = n.Size; let x = s[0] * w + s[1]; const y = s[2] * h + s[3];

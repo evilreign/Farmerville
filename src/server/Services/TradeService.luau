@@ -1,4 +1,4 @@
--- TradeService: two players in the same server swap animals, goods and items (docs/TRADING.md).
+-- TradeService: two players in the same server swap animals, goods, items and coins (docs/TRADING.md).
 --
 --   TradeService.start()
 --   TradeService.load(player)      after PlayerData.load: settles a trade that a server left half done
@@ -7,7 +7,7 @@
 -- Requests:
 --   AskTrade { userId }                 asks somebody. If they asked first, the trade opens
 --   AnswerTrade { userId, yes }         answers the one who asked
---   OfferTrade { kind, id, count }      "animal" (0 or 1), "good" or "item": how many of it to offer
+--   OfferTrade { kind, id, count }      "animal" (0 or 1), "good", "item" or "coins": how many of it to offer
 --   AcceptTrade { version, on }         yes to exactly these two offers; on = false takes it back
 --   LeaveTrade {}                       stops it. Nothing changes hands
 -- Trade remote, server -> client:
@@ -116,10 +116,12 @@ end
 -------------------------------------------------------------------------------
 -- Offers
 -------------------------------------------------------------------------------
--- How many of a good or an item they could give away.
+-- How many coins, or of a good or an item, they could give away.
 local function owned(player: any, kind: string, id: string): number
 	local data = PlayerData.get(player)
-	if kind == "good" then
+	if kind == "coins" then
+		return math.max(0, math.floor(data.coins))
+	elseif kind == "good" then
 		return GoodsService.count(player, id)
 	end
 	return math.max(0, Trading.sealed(data.inventory[id] or 0, data.feedOpen[id] ~= nil))
@@ -145,6 +147,10 @@ local function trim(player: any, offer: Trading.Offer): string?
 			end
 		end
 	end
+	if offer.coins > owned(player, "coins", Trading.COINS) then
+		offer.coins = owned(player, "coins", Trading.COINS)
+		gone = gone or "Some of the coins"
+	end
 	return gone
 end
 
@@ -159,7 +165,7 @@ local function show(player: any, offer: Trading.Offer): Trading.Shown
 	table.sort(animals, function(a, b)
 		return a.uid < b.uid
 	end)
-	return { animals = animals, goods = table.clone(offer.goods), items = table.clone(offer.items) }
+	return { animals = animals, goods = table.clone(offer.goods), items = table.clone(offer.items), coins = offer.coins }
 end
 
 local function push(trade: Trade)
@@ -194,7 +200,7 @@ local function stands(trade: Trade): boolean
 		local gone = trim(player, trade.offers[player])
 		if gone then
 			ok = false
-			Net.notify(player, gone .. " can't be traded any more, so it's out of your offer.", "info")
+			Net.notify(player, gone .. " can't be traded any more. Your offer changed.", "info")
 			Net.notify(otherOf(trade, player), string.format("%s's offer changed. Take another look.", player.DisplayName), "info")
 		end
 	end
@@ -305,7 +311,9 @@ local function handOver(player: any, offer: Trading.Offer, bundle: PlayerData.Bu
 		data.inventory[id] = if left > 0 then left else nil
 		bundle.items[id] = count
 	end
-	return all
+	bundle.coins = math.min(offer.coins, owned(player, "coins", Trading.COINS))
+	data.coins -= bundle.coins
+	return all and bundle.coins == offer.coins
 end
 
 local function copy(bundle: PlayerData.Bundle): PlayerData.Bundle
@@ -313,7 +321,7 @@ local function copy(bundle: PlayerData.Bundle): PlayerData.Bundle
 	for i, rec in bundle.animals do
 		animals[i] = table.clone(rec)
 	end
-	return { animals = animals, goods = table.clone(bundle.goods), items = table.clone(bundle.items) }
+	return { animals = animals, goods = table.clone(bundle.goods), items = table.clone(bundle.items), coins = bundle.coins }
 end
 
 -- What they hold and see, after things came or went. Never stops a swap halfway.
@@ -345,6 +353,7 @@ local function settle(player: any, id: string, answer: string): PlayerData.Bundl
 	for itemId, count in bundle.items do
 		data.inventory[itemId] = (data.inventory[itemId] or 0) + count
 	end
+	data.coins += bundle.coins -- not LevelService.earnCoins: they were earned already
 	PlayerData.markDirty(player)
 	refresh(player)
 	return bundle
@@ -374,7 +383,7 @@ local function swap(trade: Trade)
 	local gave = {}
 	local complete = true
 	for _, player in trade.players do
-		gave[player] = { animals = {}, goods = {}, items = {} }
+		gave[player] = { animals = {}, goods = {}, items = {}, coins = 0 }
 		complete = handOver(player, trade.offers[player], gave[player]) and complete
 	end
 	for _, player in trade.players do
@@ -525,12 +534,26 @@ local function offerThing(player: any, payload: any): any
 		return refusal
 	end
 	local kind, id = payload.kind, Net.check.string(payload.id)
+	local offer: any = trade.offers[player]
+	if kind == "coins" then
+		local coins = Net.check.int(payload.count, 0, Trading.MAX_COINS)
+		if not coins then
+			return Net.fail("That can't be traded.")
+		elseif owned(player, kind, Trading.COINS) < coins then
+			return Net.fail("You don't have that many coins.")
+		elseif offer.coins == 0 and coins > 0 and Trading.count(offer) >= Trading.MAX_KINDS then
+			return Net.fail(string.format("You can offer %d different things in one trade.", Trading.MAX_KINDS))
+		elseif offer.coins ~= coins then
+			offer.coins = coins
+			changed(trade)
+		end
+		return fine()
+	end
 	local count = Net.check.int(payload.count, 0, 1e9)
 	local listName = if type(kind) == "string" then Trading.KINDS[kind] else nil
 	if not listName or not id or not count then
 		return Net.fail("That can't be traded.")
 	end
-	local offer: any = trade.offers[player]
 	local list = offer[listName]
 	if count > 0 then
 		if kind == "animal" then

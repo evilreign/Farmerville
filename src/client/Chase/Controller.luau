@@ -34,6 +34,7 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
+local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -54,6 +55,7 @@ local Squint = require(script.Parent.Squint)
 local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
+local CrateShow = require(script.Parent.Parent.CrateShow)
 local State = require(script.Parent.Parent.State)
 local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
@@ -1226,7 +1228,7 @@ end
 -- Trigger
 -------------------------------------------------------------------------------
 local function canChase(): (Model?, Humanoid?, BasePart?)
-	if busy or Flight.isFlying() or NamingScreen.isOpen() or player:GetAttribute("InMinigame") then
+	if busy or Flight.isFlying() or NamingScreen.isOpen() or CrateShow.mine() or player:GetAttribute("InMinigame") then
 		return nil, nil, nil
 	end
 	local char = player.Character
@@ -1349,12 +1351,16 @@ local function triggerDistanceFor(animal: Model): number
 	return Difficulty.triggerDistance(ps, pt, as, at)
 end
 
+local function variantOf(animal: Model): string
+	return (animal:GetAttribute("Variant") :: string?) or animal.Name
+end
+
 local function mustAsk(animal: Model): boolean
 	local trip = player:GetAttribute("TripZone")
 	if type(trip) ~= "number" or animal:GetAttribute("OwnerUserId") then
 		return false -- no trip, or a runaway of your own
 	end
-	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
+	local variant = variantOf(animal)
 	return (zoneOfSpecies[Animals.speciesOf(variant)] or trip) < trip
 end
 
@@ -1421,12 +1427,21 @@ local function scan()
 				local d = flat(pivot - root.Position).Magnitude
 				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
 					local _, size = inst:GetBoundingBox()
-					local reach = triggerDistanceFor(inst) + math.max(size.X, size.Z) / 2
-					if mustAsk(inst) then
-						if d <= reach + ASK_EXTRA and d < toAskD then
+					local trigger = triggerDistanceFor(inst)
+					local reach = trigger + math.max(size.X, size.Z) / 2
+					local asks = mustAsk(inst)
+					local near = d <= (if asks then reach + ASK_EXTRA else reach)
+					if near and SnakeReach.is(Animals.speciesOf(variantOf(inst))) then
+						local look = flat(inst:GetPivot().LookVector)
+						look = if look.Magnitude > 1e-3 then look.Unit else Vector3.zAxis
+						local off = root.Position - pivot
+						near = SnakeReach.inside(Vector2.new(off.X, off.Z), Vector2.new(look.X, look.Z), AnimalNav.body(inst), if asks then trigger + ASK_EXTRA else trigger)
+					end
+					if asks then
+						if near and d < toAskD then
 							toAsk, toAskD, toAskReach = inst, d, reach + ASK_EXTRA
 						end
-					elseif d <= reach and d < bestD then
+					elseif near and d < bestD then
 						best, bestD = inst, d
 					end
 				end

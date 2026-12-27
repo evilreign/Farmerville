@@ -70,8 +70,16 @@ local function itemThing(id: string, count: number): Thing
 	return { kind = "item", id = id, name = if item then item.name else id, count = count }
 end
 
+-- The exact amount is the name: a shortened one could hide a lot.
+local function coinsThing(coins: number): Thing
+	return { kind = "coins", id = Trading.COINS, name = Util.commas(coins) }
+end
+
 local function thingsOf(offer: Trading.Shown): { Thing }
 	local out = {}
+	if offer.coins > 0 then
+		table.insert(out, coinsThing(offer.coins))
+	end
 	for _, rec in offer.animals do
 		table.insert(out, animalThing(rec))
 	end
@@ -104,7 +112,7 @@ local function ownThings(kind: string): { Thing }
 		for _, entry in Inventory.ownedGoods() do
 			table.insert(out, goodThing(entry.key, entry.count))
 		end
-	else
+	elseif kind == "item" then
 		for _, entry in Inventory.ownedItems(ITEM_CATEGORIES) do
 			table.insert(out, itemThing(entry.item.id, entry.count))
 		end
@@ -113,7 +121,9 @@ local function ownThings(kind: string): { Thing }
 end
 
 local function accentOf(thing: Thing): Color3
-	if thing.kind == "item" then
+	if thing.kind == "coins" then
+		return Colors.gold
+	elseif thing.kind == "item" then
 		local item = Catalog.get(thing.id)
 		return if item then ItemCard.accentFor(item) else Colors.leaf
 	end
@@ -165,9 +175,15 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 	local area = C.frame({ Name = "PreviewArea", Position = UDim2.fromOffset(5, 5), Size = if look.row then UDim2.fromOffset(side, side) else UDim2.new(1, -10, 1, -look.words - 9), ClipsDescendants = true, Parent = card })
 	Theme.corner(area, 8)
 	Viewport.backdrop(area, accent)
-	Viewport.create(area, function()
-		return build(thing)
-	end, { group = opts.group, ZIndex = 2, yaw = if thing.record then 55 else 24, pitch = 14, spin = false })
+	if thing.kind == "coins" then
+		C.icon(area, UIArt.Icons.Coins, "🪙", 0, 72)
+		local icon = area:FindFirstChild("Icon") :: GuiObject
+		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 2
+	else
+		Viewport.create(area, function()
+			return build(thing)
+		end, { group = opts.group, ZIndex = 2, yaw = if thing.record then 55 else 24, pitch = 14, spin = false })
+	end
 	if thing.record then
 		local class = AnimalInfo.sizeClass(thing.record.size)
 		AnimalCard.badges(area, if class then class.id else nil, thing.record.finish)
@@ -184,6 +200,8 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 		if name ~= label and name ~= AnimalInfo.label(rec.variant, rec.size, rec.finish) then
 			kind = label
 		end
+	elseif thing.kind == "coins" then
+		kind = "Coins"
 	elseif thing.kind == "good" then
 		local good, class, finishId = Goods.parse(thing.id)
 		local finish = Finishes.get(finishId)
@@ -200,7 +218,7 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 	})
 	local align = if look.row then Enum.TextXAlignment.Left else CENTER
 	local under = if kind then look.kind + 6 else 0
-	C.label({ Name = "ThingName", Text = name, FontFace = Fonts.bodyHeavy, TextSize = look.name, LineHeight = 0.9, TextColor3 = Colors.woodText, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 1, -under), Parent = text })
+	C.label({ Name = "ThingName", Text = name, FontFace = Fonts.bodyHeavy, TextSize = if thing.kind == "coins" and #name > 11 then look.name - 3 else look.name, LineHeight = 0.9, TextColor3 = Colors.woodText, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 1, -under), Parent = text })
 	if kind then
 		C.label({ Name = "Kind", Text = kind, FontFace = Fonts.bodyBold, TextSize = look.kind, TextColor3 = Colors.woodTextDim, TextXAlignment = align, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, under), Parent = text })
 	end
@@ -323,6 +341,8 @@ local function offered(kind: string, id: string): number
 			end
 		end
 		return 0
+	elseif kind == "coins" then
+		return view.mine.coins
 	end
 	return (if kind == "good" then view.mine.goods else view.mine.items)[id] or 0
 end
@@ -353,12 +373,111 @@ local function setOffer(kind: string, id: string, count: number)
 end
 
 local lastKind = "animal"
-local KIND_TABS = { { kind = "animal", name = "Animals" }, { kind = "good", name = "Goods" }, { kind = "item", name = "Items" } }
+local KIND_TABS = { { kind = "animal", name = "Animals" }, { kind = "good", name = "Goods" }, { kind = "item", name = "Items" }, { kind = "coins", name = "Coins" } }
 local NOTHING = {
 	animal = "You have no animals yet.",
 	good = "You have no goods yet. Collect them from your animals.",
 	item = "You have no items in your inventory.",
 }
+
+-- How many coins: a box to type in, and buttons that grow with what they have.
+local function coinPanel(sheet: Frame, layout: Layout, top: number)
+	local panel = C.frame({ Name = "Coins", Position = UDim2.fromOffset(10, top), Size = UDim2.new(1, -20, 1, -top - 10), Parent = sheet })
+	Theme.list(panel, Enum.FillDirection.Vertical, if layout.low then 8 else 16, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+	Theme.padding(panel, if layout.low then 4 else 24, 0, 0, 0)
+	local owns = C.label({ Name = "Owns", Text = "", FontFace = Fonts.western, TextSize = layout.text, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 1, Parent = panel })
+	local field = C.frame({ Name = "Field", Size = UDim2.fromOffset(440, 66), LayoutOrder = 2, Parent = panel })
+	Theme.woodSign(field, 12)
+	C.icon(field, UIArt.Icons.Coins, "🪙", 38, 48)
+	local box: TextBox = C.make("TextBox", {
+		Name = "Box",
+		Text = "",
+		PlaceholderText = "Type an amount",
+		PlaceholderColor3 = Colors.woodTextDim,
+		ClearTextOnFocus = false,
+		MultiLine = false,
+		ClipsDescendants = true,
+		FontFace = Fonts.numberHeavy,
+		TextSize = 28,
+		TextColor3 = Colors.woodText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(74, 0),
+		Size = UDim2.new(1, -86, 1, 0),
+		Parent = field,
+	})
+	local buttons = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 3, Parent = panel })
+	Theme.list(buttons, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	C.label({ Name = "Help", Text = "You can type 250,000 or 2.5M. The other player always sees the exact amount.", TextSize = layout.text - 3, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 4, Parent = panel })
+
+	local typing = false
+	local function most(): number
+		return math.min(math.floor(State.current.coins), Trading.MAX_COINS)
+	end
+	local function show()
+		local n = offered("coins", Trading.COINS)
+		box.Text = if n > 0 then Util.commas(n) else ""
+	end
+	local function put(n: number)
+		if view and not view.saving then
+			setOffer("coins", Trading.COINS, math.clamp(n, 0, most()))
+		end
+		show()
+	end
+	local function commit()
+		if not typing then
+			return
+		end
+		typing = false
+		local n = if string.match(box.Text, "%S") then Util.parseNumber(box.Text) else 0
+		if not n then
+			Notifications.show("Type a number, like 250,000 or 2.5M.", "info")
+			show()
+			return
+		elseif n > most() then
+			Notifications.show("That's more than you have, so all your coins are in.", "info")
+		end
+		put(n)
+	end
+	box.Focused:Connect(function()
+		typing = true
+	end)
+	box.FocusLost:Connect(commit)
+
+	-- With 3,400,000 coins: +10,000, +100,000 and +1M.
+	local steps = { 0, 0, 0 }
+	local stepButtons = {}
+	for i = 1, 3 do
+		local _, api = woodButton({ Name = "Plus" .. i, text = "", textSize = 20, Size = UDim2.fromOffset(100, 50), LayoutOrder = i, Parent = buttons, onClick = function()
+			commit()
+			put(offered("coins", Trading.COINS) + steps[i])
+		end })
+		stepButtons[i] = api
+	end
+	for i, choice in { { "Half", 0.5 }, { "All", 1 }, { "None", 0 } } :: { { any } } do
+		woodButton({ Name = choice[1], text = choice[1], textSize = 20, Size = UDim2.fromOffset(78, 50), LayoutOrder = 3 + i, Parent = buttons, onClick = function()
+			typing = false
+			put(math.floor(most() * choice[2]))
+		end })
+	end
+
+	return {
+		commit = commit,
+		set = function(shown: boolean)
+			panel.Visible = shown
+			owns.Text = "You have " .. Util.commas(State.current.coins) .. " coins"
+			local size = math.max(2, math.floor(math.log10(math.max(most(), 1)) + 1e-9))
+			for i, api in stepButtons do
+				steps[i] = 10 ^ (size - 3 + i)
+				api.setText("+" .. Util.compact(steps[i]))
+			end
+			if not typing then
+				show()
+			end
+		end,
+	}
+end
 
 -- The sheet over the board with everything the player could add. Returns its refresh.
 local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()): () -> ()
@@ -370,10 +489,10 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 	local order = 0
 	local tooltip = AnimalCard.tooltip(sheet)
 
-	local tabWidth = if layout.upright then 126 else 140
+	local tabWidth = if layout.upright then 108 else 140
 	local bar = 50
 	local tabs = C.frame({ Name = "Tabs", Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -150, 0, bar), Parent = sheet })
-	Theme.list(tabs, Enum.FillDirection.Horizontal, 8)
+	Theme.list(tabs, Enum.FillDirection.Horizontal, if layout.upright then 5 else 8)
 	local grid = tileGrid(sheet, layout.look, if layout.upright then 2 else 3, { Position = UDim2.fromOffset(8, bar + 14) })
 	local empty = C.label({ Name = "Empty", Text = "", TextSize = layout.text, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, Position = UDim2.new(0, 20, 0, bar + 50), Size = UDim2.new(1, -40, 0, 60), Parent = sheet })
 
@@ -424,6 +543,8 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 		})
 	end
 
+	local coins = coinPanel(sheet, layout, bar + 14)
+
 	local tabButtons = {}
 	local function select(to: string)
 		kind, lastKind, chosen = to, to, nil
@@ -445,11 +566,14 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 		tabButtons[tab.kind] = api
 	end
 	woodButton({ Name = "Done", text = "Done", style = "gold", art = true, textSize = layout.text, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(124, bar), Parent = sheet, onClick = function()
+		coins.commit()
 		sheet:Destroy()
 		onDone()
 	end })
 
 	function refresh()
+		coins.set(kind == "coins")
+		grid.Visible = kind ~= "coins"
 		local own = ownThings(kind)
 		local seen = {}
 		for _, thing in own do
@@ -497,7 +621,7 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 				end
 			end
 		end
-		empty.Text = if #own == 0 then NOTHING[kind] else ""
+		empty.Text = if #own == 0 then NOTHING[kind] or "" else ""
 		amount.Visible = chosen ~= nil
 		grid.Size = UDim2.new(1, -16, 1, -(bar + 22) - (if chosen then amount.Size.Y.Offset + 8 else 0))
 		if chosen then
@@ -540,7 +664,7 @@ local function side(parent: Frame, win: any, layout: Layout, title: string, unde
 		set = function(offer, yes, locked)
 			local seen = {}
 			for i, thing in thingsOf(offer) do
-				local key = thing.kind .. "/" .. thing.id
+				local key = thing.kind .. "/" .. (if thing.kind == "coins" then thing.name else thing.id) -- another amount, another tile
 				seen[key] = true
 				local one = tiles[key]
 				if not one then

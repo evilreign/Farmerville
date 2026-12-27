@@ -32,13 +32,14 @@
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
+--     crates = { [crate id] = count }   -- bought and not opened yet (CrateService)
 --     crateBuys = { window, bought = { [crate id] = count } }   -- bought from Diana's stock in
 --                             -- that restock window (ShopService)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
---                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {} }
+--                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -189,6 +190,7 @@ function PlayerData.defaultData()
 		autoTickets = false,
 		unlockedZone = 0,
 		orders = Orders.clean(nil),
+		crates = {},
 		crateBuys = { window = 0, bought = {} },
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
@@ -197,17 +199,24 @@ function PlayerData.defaultData()
 end
 
 -- What one side of a trade hands over.
-export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number } }
+export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number }, coins: number }
+
+-- { [crate id] = count }
+local function cleanCrates(raw: any): { [string]: number }
+	local out = {}
+	for id, count in if type(raw) == "table" then raw else {} do
+		if Catalog.CRATES_BY_ID[id] and finite(count) and count >= 1 then
+			out[id] = math.floor(count)
+		end
+	end
+	return out
+end
 
 local function cleanCrateBuys(raw: any)
 	local out = { window = 0, bought = {} }
 	if type(raw) == "table" and finite(raw.window) and type(raw.bought) == "table" then
 		out.window = raw.window
-		for id, count in raw.bought do
-			if Catalog.CRATES_BY_ID[id] and finite(count) and count >= 1 then
-				out.bought[id] = math.floor(count)
-			end
-		end
+		out.bought = cleanCrates(raw.bought)
 	end
 	return out
 end
@@ -249,7 +258,7 @@ local function currentId(id: any): any
 end
 
 local function cleanBundle(raw: any): Bundle
-	local out: Bundle = { animals = {}, goods = {}, items = {} }
+	local out: Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
 	if type(raw) ~= "table" then
 		return out
 	end
@@ -261,6 +270,7 @@ local function cleanBundle(raw: any): Bundle
 		end
 	end
 	out.goods = Goods.clean(raw.goods)
+	out.coins = if finite(raw.coins) then math.max(0, math.floor(raw.coins)) else 0
 	for savedId, count in if type(raw.items) == "table" then raw.items else {} do
 		local id = currentId(savedId)
 		if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
@@ -457,6 +467,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if not finite(raw.unlockedZone) then
 		data.orders.window = -1 -- made by the older rules: they get a new board
 	end
+	data.crates = cleanCrates(raw.crates)
 	data.crateBuys = cleanCrateBuys(raw.crateBuys)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
@@ -689,6 +700,7 @@ function PlayerData.serialize(data: any)
 		autoTickets = data.autoTickets,
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
+		crates = cleanCrates(data.crates),
 		crateBuys = cleanCrateBuys(data.crateBuys),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,

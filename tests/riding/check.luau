@@ -54,6 +54,10 @@ local function start(animals: { any })
 	server.PlotService.pensOf = function()
 		return nil
 	end
+	-- They stay where they are put: how far one had wandered off would decide what follows.
+	server.run("src/shared/PenWalk").leg = function()
+		return nil, 0, true
+	end
 	player = server.join(1)
 	World.run(12)
 	return store
