@@ -32,6 +32,11 @@ function Util.compact(n: number): string
 	return Util.commas(n)
 end
 
+-- In full up to ten million, then short: 1,234,567 but 12.3M.
+function Util.short(n: number): string
+	return if math.abs(n) >= 1e7 then Util.compact(n) else Util.commas(n)
+end
+
 -- seconds -> "4:05" or "1:02:03"
 function Util.clock(seconds: number): string
 	seconds = math.max(0, math.floor(seconds))

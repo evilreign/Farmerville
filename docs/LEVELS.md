@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.6% up to 120, 2.4% up to 200, 5.4% up to 250 and 1.2% after that |
+| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.6% up to 200 and 5.4% after that, without end |
 | Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at level 50 for the first two rebirths, 75 for the next two, 100 for the two after that, and 25 more every two (`Levels.rebirthLevel`); no coin price |
 | Rebirth resets | both levels and their XP |
@@ -62,8 +62,8 @@ A new player starts with no coins and one Zone 1 ticket, so all of these are ear
 animals.
 
 World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
-normal player who rebirths as soon as they can first catches a Zone 9 animal after about 3.5 hours, and one who trains
-to the limit before each rebirth after about 4.2. Past level 200 the levels get dearer. If the rebirth levels, the
+normal player who rebirths as soon as they can first catches a Zone 9 animal after about 3.9 hours, and one who trains
+to the limit before each rebirth after about 4.6. If the rebirth levels, the
 limit or the XP growth changes, check the simulation again.
 
 Simulated hours since the rebirth before, for a normal player who rebirths as soon as they can. These haven't been
@@ -72,9 +72,29 @@ checked by playing:
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level needed | 50 | 50 | 75 | 75 | 100 | 100 | 125 | 125 |
-| Hours | 1.2 | 0.5 | 0.4 | 0.4 | 0.3 | 0.5 | 0.6 | 0.6 |
+| Hours | 1.2 | 0.5 | 0.4 | 0.5 | 0.5 | 0.5 | 0.6 | 0.6 |
 
-After the first rebirth the levels take six rounds or fewer. The rest of that time goes to animals and orders.
+### Pace, by the minute
+
+Compare XP a minute, not a round (owner's request): a race takes 31 seconds on the first tier and 22 on the last, a
+ride 38 and 28. For an average player on Auto (83% of a flawless race, 73% of a flawless ride) a race gives 1.4 to 1.5 times the
+XP a minute of the same tier of bull up to the ninth, and 1.15 to 1.3 times after that.
+
+Levels a minute, with what the simulated player owns by then:
+
+| Level | Rebirths | Minigame tier | Boots or lasso tier | Race | Bull |
+|---|---|---|---|---|---|
+| 25 | 0 | 4 | 2 | 6 | 4 |
+| 50 | 1 | 6 | 4 | 17 | 13 |
+| 100 | 2 | 9 | 5 | 18 | 14 |
+| 150 | 3 | 12 | 6 | 19 | 17 |
+| 185 | 3 | 13 | 6 | 8 | 7 |
+
+Past 200 a level costs 5.4% more than the one before, for what is still to come. Two rebirths multiply XP by 3.24, and a level 25
+higher costs 3.7 times as much. So the pace slowly drops without new upgrades, and a new tier like
+today's (1.4 to 1.6 times the XP) is worth 6 to 9 levels.
+
+With every upgrade bought, a rebirth takes only one race and one ride.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
