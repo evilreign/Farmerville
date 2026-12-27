@@ -4,6 +4,7 @@
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 --   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
 --   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill, and text
+--   AnimalCard.sizeBadge("Big", opts) -> Frame   the size class in its colours; opts are those of C.pill
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -48,6 +49,13 @@ function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Fra
 	return pill
 end
 
+function AnimalCard.sizeBadge(classId: string, opts: { [string]: any }?): Frame
+	local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
+	local o: { [string]: any } = table.clone(opts or {})
+	o.Name = o.Name or "SizeClass"
+	return C.pill(string.upper(classId), colors[1], colors[2], o)
+end
+
 function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 	local corner = C.frame({
 		Name = "Badges",
@@ -62,8 +70,7 @@ function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 		AnimalCard.finishBadge(finishId :: string, { textSize = 14, ZIndex = 3, LayoutOrder = 1, Parent = corner })
 	end
 	if classId then
-		local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
-		C.pill(string.upper(classId), colors[1], colors[2], { Name = "SizeClass", textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
+		AnimalCard.sizeBadge(classId, { textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
 	end
 end
 

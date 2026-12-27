@@ -574,11 +574,44 @@ closed("inventory")
 
 local Naming = load("src/client/UI/NamingScreen")
 local mine = State.current.animals
-for _, s in { { "naming", PC, "open", mine[1] }, { "naming_gold_phone", PHONE, "open", mine[2] }, { "rename", PC, "rename", mine[3] }, { "rename_upright_phone", UPRIGHT, "rename", mine[2] } } do
+local Feed = load("src/shared/Config/Feed")
+local Zoo = load("src/shared/Animals")
+-- One animal of each rarity that has any, from the first zone with it.
+local ofRarity: { [string]: string } = {}
+for _, list in Zoo.ZONES do
+	local rarity = Feed.rarityOfSpecies(list[1])
+	ofRarity[rarity] = ofRarity[rarity] or list[1]
+end
+local screens = {
+	{ "naming", PC, "open", mine[1], "UNCOMMON" },
+	{ "naming_gold_phone", PHONE, "open", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
+	{ "rename", PC, "rename", mine[3], Feed.rarityOfSpecies("Frog"):upper() .. " GIGANTIC" },
+	{ "rename_upright_phone", UPRIGHT, "rename", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
+}
+for rarity, species in ofRarity do
+	table.insert(screens, { "naming_" .. rarity, PC, "open", record("r", species, species, 1), rarity:upper() })
+	-- The widest row there can be
+	table.insert(screens, { "naming_" .. rarity .. "_upright_phone", UPRIGHT, "open", record("r", species, species, 7, "Diamond"), rarity:upper() .. " GIGANTIC DIAMOND" })
+end
+for _, s in screens do
 	on(s[2])
 	Naming[s[3]](s[4])
 	look(s[1], s[2], { "FV_Naming" })
 	local gui = playerGui.FV_Naming
+	local badges = {}
+	for _, pill in find(gui, "Badges"):GetChildren() do
+		if pill:IsA("Frame") then
+			table.insert(badges, pill)
+		end
+	end
+	table.sort(badges, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	local words = {}
+	for _, pill in badges do
+		table.insert(words, find(pill, "Text").Text)
+	end
+	check(s[1] .. ": shows the rarity", table.concat(words, " ") == s[5], table.concat(words, " "))
 	find(gui, "NameBox").Text = "Daisy"
 	table.clear(asked)
 	fire(find(gui, "Confirm"), "Activated")

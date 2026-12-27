@@ -146,6 +146,11 @@ function Feed.tierOfSpecies(species: string): number
 	return tierOf[species] or 1
 end
 
+-- The rarity of an animal, by name: "Common" .. "Mythic".
+function Feed.rarityOfSpecies(species: string): string
+	return Feed.BAGS[Feed.tierOfSpecies(species)].rarity
+end
+
 -- Is there an animal yet that needs feed this good? If not, its card in the shop says so.
 function Feed.isNeeded(tier: number): boolean
 	return tier <= topTier
