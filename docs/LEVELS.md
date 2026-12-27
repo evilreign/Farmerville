@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 10.5% more than the one before up to level 30 (15, 17, 18, 20, ... 271), then 4.5% more up to 50, 5% up to 60, 4% up to 120, 2.4% up to 200, 6% up to 250 and 1.5% after that |
+| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.6% up to 120, 2.4% up to 200, 5.4% up to 250 and 1.2% after that |
 | Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -24,7 +24,7 @@ once. Players who rebirthed then keep their rebirths, levels and bonuses, and th
 The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 150, in five big steps. The minigame tiers
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 45, in five big steps. The minigame tiers
 are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
@@ -58,8 +58,8 @@ same skill.
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
 
-World 1 should take about three hours: a normal player first catches a Zone 9 animal after about 2.5, and is ready for
-the fourth rebirth, which matches all of them, after about 3. The owner asked for that pace. Past level 200 the levels get
+World 1 should take four to five hours: a normal player first catches a Zone 9 animal after about 4, and is ready for
+the fourth rebirth, which matches all of them, after about 4.5. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
 dearer, or later rebirths would take minutes. If the limit or the XP growth changes, check the simulation again.
 
 Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
@@ -68,9 +68,9 @@ test player in Studio on older numbers, and these haven't been checked by playin
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 0.8 | 0.7 | 0.5 | 0.9 | 0.5 | 0.5 | 0.4 | 0.2 |
-| Normal player | 1.0 | 0.7 | 0.5 | 0.7 | 0.6 | 0.8 | 0.6 | 0.4 |
-| Rounds, both minigames together, normal player | 21 | 12 | 9 | 10 | 6 | 12 | 12 | 12 |
+| Fast player | 1.2 | 1.1 | 1.0 | 0.6 | 0.5 | 0.7 | 0.3 | 0.5 |
+| Normal player | 1.4 | 1.1 | 1.1 | 1.0 | 0.6 | 0.4 | 0.4 | 0.5 |
+| Rounds, both minigames together, normal player | 31 | 24 | 21 | 16 | 9 | 15 | 18 | 24 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 5 minutes
