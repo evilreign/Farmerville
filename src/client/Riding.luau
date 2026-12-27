@@ -46,6 +46,7 @@ local PULL_UP = 0.35 -- and back
 local SLOWEST_TURN = 1.4 -- radians/s; giants would take ages otherwise
 local TURN = 0.8 -- of how fast it turns by itself: a rider sees every jerk
 local FADE = 0.25
+local CLEAR = 1 -- seconds a clip still gets to load after the ride
 local STEP_DOWN = 0.6 -- seconds to see to it that a passenger got off
 local BOB_REACH = 150 -- studs from the camera; further off nobody sees it
 local BOB_OFF = 0.015 -- of a stride out of step before it is put right
@@ -78,6 +79,7 @@ type Ride = {
 local current: Ride? = nil
 local mounts: { [Player]: Model } = {} -- what each rider was last seen on
 local lastSeats: { [Player]: { model: Model, place: number, size: number, seat: Rules.Seat? } } = {}
+local seen: { [Player]: Model } = {} -- who was on an animal last time, and their character
 local asking = false
 local lastStretch: number? = nil -- of the rides before, as a share of HipHeight / 2 over 1
 
@@ -358,11 +360,38 @@ local function movesOf(character: Model): ({ [number]: AnimationTrack }, Animati
 	return found, lift, size
 end
 
+-- After a ride: a clip that couldn't be loaded doesn't stop with the others. They would pile
+-- up until Roblox plays no more on that character (64 tracks).
+local function clearFailed(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	local failed: { AnimationTrack } = {}
+	for _, track in if animator then animator:GetPlayingAnimationTracks() else {} do
+		if track.Length <= 0 then
+			table.insert(failed, track)
+		end
+	end
+	task.delay(CLEAR, function()
+		for _, track in failed do
+			if track.Length <= 0 then -- not one that was only just loading
+				track:Stop(0)
+				track:Destroy()
+			end
+		end
+	end)
+end
+
 local function bobAll()
 	local camera = workspace.CurrentCamera
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local model, place = seatedOn(player)
+		if model then
+			seen[player] = character
+		elseif seen[player] then
+			clearFailed(seen[player])
+			seen[player] = nil
+		end
 		local mine = if current and current.character == character then current else nil
 		if not character or not model or not camera or (model:GetPivot().Position - camera.CFrame.Position).Magnitude > BOB_REACH then
 			continue
@@ -548,6 +577,7 @@ function Riding.start(player: Player, taken: () -> boolean)
 	RunService.Heartbeat:Connect(bobAll)
 	Players.PlayerRemoving:Connect(function(who)
 		mounts[who] = nil
+		seen[who] = nil
 		lastSeats[who] = nil
 	end)
 end
