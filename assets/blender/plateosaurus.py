@@ -59,9 +59,8 @@ class Plateosaurus(Dino):
 	LO, HI = (-2.1, -9.3, -0.1), (2.1, 9.1, 9.1)
 	SIZE = ((2.3, 3.6), (17, 18.6), (8.1, 9.0))
 	TOE, HEEL, SOLE = 0.75, -0.45, 1.0
+	SCALE = 0.05
 	TRIS = 5100
-	NET = (0.2, 0.1)
-	WRINKLES = 0.13
 	FACE_DETAIL = 0.2
 	GAIT = two_legs(5.2, walk=(34, 0.64, 0.6, 0.075), run=(20, 0.42, 0.66, 0.11), flee=(16, 0.36, 0.76, 0.13), track=0.035)
 	M = dict(graze=dict(hips=-20, chest=-7, neck=-88, head=46, crouch=0.12, up=0.17), run=dict(lift=-1), flee=dict(pitch=-4, neck=-14, lift=-1),
@@ -175,13 +174,6 @@ class Plateosaurus(Dino):
 		col = mix(np.tile(C["hide"], (len(P), 1)), C["back"], np.maximum(back * (1 - 0.6 * limb), 0.6 * foot * limb))
 		col = mix(col, C["belly"], low * (1 - limb) + 0.6 * inner * limb * (1 - foot))
 		return col * (1 + 0.32 * wob + 0.24 * wild)[:, None]
-
-	def relief(self, P, region):
-		"""The trunk's wrinkles go over softly into the rings round the limbs."""
-		limb = smoothstep(0.1, 0.7, self.heights(P, region)[1])
-		skull = np.isin(region, ["head", "jaw"])
-		net, wr = super().relief(P, np.where(skull, region, "torso"))
-		return net, 0.6 * wr * (1 - limb) + super().relief(P, np.where(skull, region, "leg"))[1] * limb
 
 	def pattern(self, P, N, region, C):
 		col = self.counter(P, N, region, C)

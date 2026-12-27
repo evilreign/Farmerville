@@ -10,7 +10,7 @@ are zone9_common.py's and the legs' solver is cat_legs.py's. This adds what dino
   * a mouth that is cut open along the lip line, so shut lips meet exactly and nothing stretches between open ones,
     with a lined inside, teeth and a tongue;
   * pieces: claws, teeth, spikes and plates as clean little meshes of their own, one bone each;
-  * a hide: soft folds, wrinkles and a faint net of skin over the species' own colour pattern. No spots, pits or bumps in
+  * a scaly hide (dino_skin.py) over the species' own colour pattern, on a 2048 texture. No spots, pits or bumps in
     clusters: they upset people with trypophobia;
   * all eight clips, tuned by M and extended in act(); Graze finds the ground by itself, the tail never enters it;
   * checks of every clip: knees that fold too far, legs out of reach, pieces that cut into the body, the pupil in Squint.
@@ -36,6 +36,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cat_legs  # noqa: E402
+import dino_skin  # noqa: E402
 import zone6_common as Z  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mix, noise3, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402, F401
 	sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
@@ -243,8 +244,10 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 	NOSTRILS = None  # (x, a, b, half length, half height, turn in degrees)
 	FOLDS: list = []  # skin folds: ([(y, z), ...], depth, width, side), see rhino.py
 	FOLD_X = 0.1  # none nearer to the middle than this
-	NET = (0.16, 0.14)  # the net of skin: size of a cell in studs, how dark its lines are
-	WRINKLES = 0.24
+	SCALE = 0.05  # size of a scale on the body, in studs: 5 texels at the least (the build prints how many it has)
+	WRINKLES = 1.0  # how wrinkled the hide is, 0..1.3
+	RINGS = 22  # wrinkles across a limb or the neck, to the length of a hind leg
+	EMBOSS = 0.5  # how strongly the relief of the hide is lit
 	COATS: dict = {}  # variant -> colours; needs hide, dark (creases), lid, iris, claw
 	KNEE_MIN, ANKLE_MIN = 66, 72  # degrees: no knee and no ankle folds further than this in a gait
 	FACE_DETAIL = 0.3  # how readily the face gives up triangles against the body: less keeps more
@@ -267,8 +270,8 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 	WIDE = 0.25
 	IRIS, PUPIL, SLIT = 54, 27, 1.0  # half angles; SLIT under 1: an upright pupil
 	TRIS, MAX_TRIS = 5200, 8500
-	TEX_RES = 896
-	MAX_KB = 2048
+	TEX_RES = 2048  # Roblox takes up to 4096
+	MAX_KB = 5120
 
 	# -- set up --
 	def __init__(self, voxel_scale=1.0):
@@ -860,6 +863,18 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.004)
 		bpy.ops.object.mode_set(mode="OBJECT")
 
+	def rasterize(self, ob, res):
+		me = ob.data
+		me.calc_loop_triangles()
+		uv = me.uv_layers.active.data
+		skin = [t for t in me.loop_triangles if max(self.kind[i] for i in t.vertices) == Z.BODY]
+		flat = lambda t: abs((uv[t.loops[1]].uv - uv[t.loops[0]].uv).cross(uv[t.loops[2]].uv - uv[t.loops[0]].uv)) / 2
+		fine = np.array([(t.area, flat(t)) for t in skin])
+		every = sum(flat(t) for t in me.loop_triangles)
+		sharp = np.median(np.sqrt(fine[:, 1] / np.maximum(fine[:, 0], 1e-9))) * res
+		print(f"texture: {sharp:.0f} texels a stud, {sharp * self.SCALE:.1f} a scale, {every:.0%} of it used", flush=True)
+		return super().rasterize(ob, res)
+
 	def uv_scale(self, c):
 		"""Twice the detail on the face."""
 		return 2.0 if np.linalg.norm(c - self.hp(0, self.HEAD_LONG * 0.55, 0)) < self.HEAD_LONG * 0.7 else 1.0
@@ -936,38 +951,68 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 		col = mix(col, C["belly"], low)
 		return col * (1 + 0.16 * wob + 0.12 * wild)[:, None]
 
-	def relief(self, P, region):
-		"""(net, wrinkles), 0..1: how deep a point lies in the fine lines of the skin."""
-		x, y, z = P.T
-		size = self.NET[0]
-		a, _ = self.head_ab(P)
-		head = np.isin(region, ["head", "jaw"])
-		W = P + 0.6 * size * np.stack([noise3(P / size * 0.45 + k) for k in (3, 17, 31)], 1)
-		net = 0
-		for f, k in ((1.0, 0.6), (0.55, 0.4)):
-			d1, d2 = cells(W / (size * f * np.where(head, 0.55, 1.0))[:, None])
-			net = net + k * smoothstep(0.2, 0.0, d2 - d1) * (0.3 + 0.9 * noise3(P / size * 0.5 + 11 * k))
-		line = lambda Q, w: smoothstep(w, 0.0, np.abs(noise3(Q) - 0.5))
-		s, _ = self.along(P)
-		limb = np.isin(region, ["leg", "foot", "arm"])
-		u = s * self.trunk.L[-1]
-		rings = line(np.stack([x * 0.5 / size * 0.2, u / size * 0.62, z / size * 0.1], 1) + 5, 0.075)
-		cross = line(np.stack([x / size * 0.2, y / size * 0.2, W[:, 2] / size * 0.7], 1) + 9, 0.085)
-		wr = np.where(limb, cross, rings) * smoothstep(0.35, 0.65, noise3(P / size * 0.22 + 60)) * ~head
-		return net, wr
+	def lie(self, P, region):
+		"""(U, A, share): length along the part of the body a point lies on, the way that part runs, and how wrinkled it is.
+		Wrinkles lie across it. Trunk and limbs pass over into each other."""
+		s, h = self.along(P)
+		T = self.trunk
+		q = s * T.L[-1]
+		U = q.copy()
+		A = np.stack([np.zeros(len(P)), np.interp(q, T.L, T.T[:, 0]), np.interp(q, T.L, T.T[:, 1])], 1)
+		neck, hips = T.length(self.FORE_CUTS[2]), T.length(self.FORE_CUTS[0])
+		share = 0.42 + 0.58 * smoothstep(neck - 0.12 * T.L[-1], neck + 0.02 * T.L[-1], q) + 0.3 * smoothstep(hips, hips - 0.12 * T.L[-1], q)
+		off = T(P)
+		limbs = [[(self.HIND["x"], *self.HIND[n]) for n in ("top", "knee", "ankle", "ball")]]
+		if self.BIPED:
+			limbs.append([self.ARM[n] for n in ("top", "joint", "foot", "tip")])
+		else:
+			limbs.append([(self.FRONT["x"], *self.FRONT[n]) for n in ("blade", "top", "joint", "foot")])
+		Q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
+		best, at, way = np.full(len(P), 9e9), np.zeros(len(P)), np.zeros((len(P), 3))
+		for pts in limbs:
+			pts, gone = np.array(pts, float), 0.0
+			for a, b in zip(pts, pts[1:]):
+				t = seg_t(Q, a, b)
+				d = _len(Q - a - t[:, None] * (b - a))
+				m = d < best
+				long = np.linalg.norm(b - a)
+				best[m], at[m], way[m] = d[m], (gone + t * long)[m], (b - a) / long
+				gone += long
+		way[:, 0] *= np.sign(P[:, 0])
+		limb = smoothstep(0.0, 0.07 * self.HIP, off - 0.02 * self.HIP) * ~np.isin(region, ["head", "jaw", "beak", "frill"])
+		# The two lengths can't be mixed where they meet: there the wrinkles fade out instead.
+		on = limb > 0.5
+		U[on], A[on] = at[on] + 40, way[on]
+		share = np.where(on, 0.75, share) * smoothstep(0.0, 0.9, np.abs(2 * limb - 1))
+		face = np.isin(region, ["head", "jaw", "beak", "frill"])
+		return U, A, np.where(face, 0.12, share)
+
+	def scales(self, P, region):
+		"""Size of a scale at each point, in studs: SCALE on the body, smaller on face, throat, hands and feet."""
+		k = np.where(np.isin(region, ["head", "jaw", "beak"]), 0.62, np.where(np.isin(region, ["foot", "arm", "hand"]), 0.8, 1.0))
+		return self.SCALE * k
 
 	def hide(self, P, N, region, C, col):
-		"""Folds, wrinkles, the faint net and the shade laid over the pattern."""
-		net, wr = self.once("relief", P, lambda: self.relief(P, region))
+		"""The reptile hide of dino_skin.py laid over the pattern: scales, wrinkles, creases and folds, lit from above."""
+		def f():
+			U, A, share = self.lie(P, region)
+			return dino_skin.hide(P, N, U, A, self.scales(P, region), self.WRINKLES * share, np.full(len(P), self.RINGS / self.HIP))
+		shade, seam, tone, ring, crease = self.once("scales", P, f)
 		smooth = self.smooth_skin(P, region)
-		col = mix(col, C["dark"], self.NET[1] * net * smooth)
-		col = mix(col, C["dark"], self.WRINKLES * wr * smooth)
+		cloud = self.once("cloud", P, lambda: fbm(P, 3.4 / self.HIP * 2, 4, 21) - 0.5)
+		dust = self.once("dust", P, lambda: smoothstep(0.42, 0.72, fbm(P, 1.5 / self.HIP * 2, 5, 33)))
+		# Weathered: no large patch of one flat colour, tops rubbed paler and warmer, every low place darker.
+		col = col * (1 + 0.42 * cloud * smooth)[:, None]
+		col = mix(col, col * np.array([1.2, 1.1, 0.96]), 0.55 * dust * smooth)
+		col = col * (1 + smooth * (0.2 * (tone - 0.5) + self.EMBOSS * np.clip(shade, -1, 1)))[:, None]
+		low = np.clip(0.3 * seam + 0.46 * np.clip(ring, 0, 1) + 0.18 * crease, 0, 0.75) * smooth
+		col = mix(col, mix(col * 0.42, C["dark"], 0.35), low)
 		if self.FOLDS:
 			groove, bulge = self.once("folds", P, lambda: self.fold_field(P))
 			deep = max(f[1] for f in self.FOLDS)
-			col = mix(col, C["dark"], 0.62 * np.clip(groove / deep, 0, 1) ** 1.4)
-			col = col * (1 + 0.1 * np.clip(bulge / deep, 0, 1))[:, None]
-		return col
+			col = mix(col, C["dark"], 0.55 * np.clip(groove / deep, 0, 1) ** 1.4)
+			col = col * (1 + 0.12 * np.clip(bulge / deep, 0, 1))[:, None]
+		return np.clip(col, 0, 1)
 
 	def smooth_skin(self, P, region):
 		"""How much of the net and the wrinkles shows, 0..1 (0 on a beak, for instance)."""

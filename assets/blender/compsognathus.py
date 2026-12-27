@@ -4,8 +4,8 @@
 
 A small, slender two-legged hunter, bigger than life: 4.4 studs long, more than half of it a thin whip of a tail held
 level, hips at 1.3, the crown at 2. A long S of a neck, a low pointed head with a large eye far back, long bird's legs with
-short thighs, short arms with two clawed fingers and a tiny third. Fine down is painted along the flow of the body; snout,
-shins, feet and hands are bare. The tail is ringed, like that of its relative Sinosauropteryx.
+short thighs, short arms with two clawed fingers and a tiny third. Small-scaled skin; the tail is ringed, like that of its
+relative Sinosauropteryx.
 
 Clips (24 fps): Idle 72 (a bird's snapping looks), Walk 20, Run 12, Graze 96 (pecks at something on the ground), Startle 33,
 Flee 10, Struggle 24, Exhausted 72, Squint 48.
@@ -43,12 +43,10 @@ class Compsognathus(Dino):
 	HEAD_LOOK = (0, 0.06, -0.03, 0.62)
 	NECK = dict(at=(0, 1.02, 1.64), axis=(0, 0.6, 0.8), reach=0.3)
 	GAIT = two_legs(1.3, walk=(20, 0.6, 0.72, 0.1), run=(12, 0.36, 0.8, 0.18), flee=(10, 0.3, 0.9, 0.2), track=0.03)
-	NET = (0.05, 0.1)
-	WRINKLES = 0.16
 	FOLD_X = 0.03
+	SCALE = 0.0125
 	TRIS = 4750
 	FACE_DETAIL = 0.5
-	TEX_RES = 1024
 	CLAW = rgb(58, 50, 44)
 	COATS = {
 		"Chestnut": dict(hide=rgb(156, 98, 56), back=rgb(98, 58, 36), belly=rgb(228, 206, 168), pale=rgb(226, 200, 158), ring=rgb(104, 60, 36), mask=rgb(74, 40, 28),
@@ -117,38 +115,19 @@ class Compsognathus(Dino):
 		return np.minimum(d, 1 - 0.55 * feet)
 
 	# -- coat --
-	def down(self, P, region):
-		"""Where the skin wears down, 0..1."""
-		a, _ = self.head_ab(P)
-		edge = 0.05 * (fbm(P, 14, 2, 4) - 0.5)
-		d = np.where(np.isin(region, ["head", "jaw"]), smoothstep(0.3, 0.12, a + edge), 1.0)
-		d = np.where(region == "leg", smoothstep(0.62, 0.84, P[:, 2] + 2 * edge), d)
-		d = np.where(region == "arm", smoothstep(1.0, 1.14, P[:, 2] + edge), d)
-		return np.where(region == "foot", 0.0, d)
-
 	def limbness(self, P, region):
 		"""0 where a limb still lies in the trunk's own skin, 1 where it stands free: limb and flank share their colours."""
 		limb = np.isin(region, ["leg", "arm", "foot"])
 		return self.once("limb", P, lambda: smoothstep(-0.01, 0.075, self.trunk(P)) * (limb | (region == "torso") & (np.abs(P[:, 0]) > 0.08)))
 
-	def strands(self, P, N, region):
-		"""Light and dark filaments, combed from the snout to the tail and down the legs."""
-		T = self.trunk
-		s = T.coords(P)[0]
-		t = np.stack([np.zeros(len(P)), -np.interp(s, T.L, T.T[:, 0]), -np.interp(s, T.L, T.T[:, 1])], 1)
-		t[:, 2] -= 0.22
-		t = mix(t, np.array([0, -0.45, -1.0]), self.limbness(P, region))
-		return 0.6 * Z.fur_strands(P, N, t, 0.012, 0.13, 9) + 0.4 * Z.fur_strands(P + 3, N, t, 0.024, 0.2, 9)
-
 	def pattern(self, P, N, region, C):
 		s, h = self.along(P)
-		down = self.once("down", P, lambda: self.down(P, region))
-		fur = self.once("fur", P, lambda: self.strands(P, N, region))
+		fine = self.once("fine", P, lambda: fbm(P, 16, 3, 4) - 0.5)
 		wob = self.once("wob", P, lambda: fbm(P, 3.2, 3, 1) - 0.5)
 		a, b = self.head_ab(P)
 		trunk = np.isin(region, ["torso", "head", "jaw"])
 		face = np.isin(region, ["head", "jaw"]) & self.in_face(P)
-		ragged = 0.18 * fur * down  # the filaments make every edge of the pattern a little ragged
+		ragged = 0.5 * fine  # no edge of the pattern is drawn with a ruler
 		n = len(P)
 		col = np.tile(C["hide"], (n, 1))
 		k = smoothstep(-0.03, 0.14, a) * (np.isin(region, ["head", "jaw"]) | (a > 0) & self.in_face(P))
@@ -161,21 +140,16 @@ class Compsognathus(Dino):
 		col = mix(col, C["belly"], low)
 		# Rings on the tail: they start faint behind the hips, on the back only, and close round it further out.
 		L = s * self.trunk.L[-1]
-		tail = trunk * (1 - limb) * smoothstep(2.35, 1.35, L + 0.3 * np.clip(-h, -1, 1) + 0.06 * fur)
-		ring = bands(L + 0.05 * wob + 0.018 * fur, 0.27, 0.46, 0.2)
+		tail = trunk * (1 - limb) * smoothstep(2.35, 1.35, L + 0.3 * np.clip(-h, -1, 1) + 0.12 * fine)
+		ring = bands(L + 0.05 * wob + 0.04 * fine, 0.27, 0.46, 0.2)
 		col = mix(col, mix(np.tile(C["pale"], (n, 1)), C["ring"], ring), 0.92 * tail)
 		# A dark mask through the eye, pale lips and throat.
 		mask = np.exp(-((b - 0.03 - 0.1 * (a - 0.2)) / 0.03) ** 2) * smoothstep(0.46, 0.3, a) * smoothstep(0.0, 0.1, a) * face
 		col = mix(col, C["mask"], 0.75 * mask)
-		# Bare skin of shins, feet and hands.
-		col = mix(col, C["bare"], np.where(np.isin(region, ["leg", "foot", "arm"]), 0.85 * (1 - down), 0))
+		# Shins, feet and hands.
+		col = mix(col, C["bare"], 0.85 * np.isin(region, ["leg", "foot", "arm"]) * smoothstep(1.0, 0.7, P[:, 2] + 0.1 * fine))
 		col = mix(col, C["mask"], 0.4 * smoothstep(0.5, 0.05, P[:, 2]) * np.isin(region, ["leg", "foot"]))
-		dense = np.where(trunk, 0.6 + 0.4 * smoothstep(-0.5, 0.6, h), 0.75) * down
-		col = col * (1 + 0.36 * dense * fur + 0.12 * wob)[:, None]
-		return col
-
-	def smooth_skin(self, P, region):
-		return 1 - 0.85 * self.once("down", P, lambda: self.down(P, region))
+		return col * (1 + 0.2 * wob)[:, None]
 
 	# -- motion --
 	def act(self, A, T, clip, t, f):

@@ -68,8 +68,8 @@ class Kentrosaurus(Dino):
 	EYE = dict(r=0.074, sink=0.48, origin=(0.02, 5.02, 2.63), aim=(1, 0.05, 0.12), gaze=(0.88, 0.46, 0.04))
 	HEAD_LOOK = (0, 0.1, -0.1, 1.9)
 	NECK = dict(at=(0, 3.72, 2.57), axis=(0, 1, 0.12), reach=1.4)
+	SCALE = 0.045
 	TRIS = 4400
-	NET, WRINKLES = (0.15, 0.1), 0.15
 	GAIT = four_legs(3.3, walk=(36, 0.68, 0.56, 0.07), run=(19, 0.48, 0.62, 0.11), flee=(15, 0.42, 0.7, 0.14))
 	FOLDS = [
 		([(4.3, 3.0), (4.12, 2.75), (4.05, 2.5), (4.15, 2.25)], 0.018, 0.045, -1),  # behind the jaw
@@ -93,7 +93,7 @@ class Kentrosaurus(Dino):
 		exhausted=dict(crouch=0.06, pitch=-2, neck=-24, head=2, jaw=0.4, heave=0.035))
 	HORN = dict(horn=rgb(176, 158, 124), root=rgb(132, 116, 88), tip=rgb(70, 58, 46), claw=rgb(92, 82, 68), beak=rgb(70, 62, 52), iris=rgb(196, 128, 48))
 	COATS = {
-		"Olive": dict(HORN, hide=rgb(128, 130, 84), back=rgb(96, 100, 62), belly=rgb(186, 178, 136), dark=rgb(44, 44, 32), band=rgb(52, 56, 38), lid=rgb(142, 138, 92)),
+		"Olive": dict(HORN, hide=rgb(134, 122, 82), back=rgb(100, 92, 60), belly=rgb(190, 174, 136), dark=rgb(44, 42, 32), band=rgb(58, 53, 38), lid=rgb(142, 138, 92)),
 		"Ochre": dict(HORN, hide=rgb(176, 128, 74), back=rgb(132, 86, 48), belly=rgb(216, 188, 140), dark=rgb(66, 40, 26), band=rgb(98, 58, 34), lid=rgb(184, 138, 86),
 			horn=rgb(188, 164, 124), root=rgb(156, 126, 88), tip=rgb(74, 50, 36)),
 		"Grey": dict(HORN, hide=rgb(144, 137, 126), back=rgb(108, 103, 97), belly=rgb(196, 188, 172), dark=rgb(48, 45, 44), band=rgb(84, 80, 77), lid=rgb(152, 145, 134),
@@ -224,7 +224,7 @@ class Kentrosaurus(Dino):
 		for name, flat, root, d, t, long, r in self.armour():  # low collars of skin
 			if flat:
 				R = np.stack([unit(np.cross(d, t)), unit(np.cross(d, np.cross(t, d))) * 1.0, d], 1)
-				self.add("collar", ell(root, (0.09 + 0.22 * r, 1.05 * r, 0.09), R), 0.16, self.collar_w(root), "torso")
+				self.add("collar", ell(root, (0.08 + 0.2 * r, 0.86 * r, 0.06), R), 0.26, self.collar_w(root), "torso")
 			else:
 				self.add("collar", cone(root - 0.1 * d, root + 0.07 * d, 1.35 * r, 1.05 * r), 0.8 * r + 0.03, self.collar_w(root), "torso")
 

@@ -2,10 +2,9 @@
 
     /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview     # options in zone6_common.py and dino_common.py
 
-The ostrich-like dinosaur: a small light head with big eyes and a long toothless beak on a slender S-shaped neck, a compact
-level body, a long stiff tail, thin arms held folded under the chest and very long running legs on three flat-clawed toes.
-Light plumage is painted as hair-fine streaks along the way it lies: long and shaggy on rump, thighs and upper arms, thin
-on the nape; the front of the neck, the face, shins, feet and hands are bare, fine-scaled skin.
+The ostrich-like dinosaur: a small light head with big eyes and a long toothless beak on a strong S-shaped neck, a deep
+sturdy body, a long stiff tail, arms held folded under the chest and long, muscular running legs on three flat-clawed toes.
+Its hide is scaly and deeply wrinkled, brown and earthy.
 15.5 studs long, 5.5 at the hips, 8.2 to the top of the head.
 """
 
@@ -25,32 +24,31 @@ class Gallimimus(Dino):
 	SPECIES = "Gallimimus"
 	VARIANTS = ["Brown", "Grey", "Russet", "Sand"]
 	SPINE = [
-		(-8.4, 5.12, 0.035, 0.04, 0.04), (-6.6, 5.02, 0.09, 0.1, 0.1), (-4.6, 4.98, 0.17, 0.2, 0.22), (-2.9, 4.98, 0.27, 0.35, 0.4),
-		(-1.5, 5.0, 0.42, 0.54, 0.64), (-0.2, 5.03, 0.58, 0.64, 0.88), (1.1, 5.0, 0.68, 0.62, 1.02), (2.2, 5.0, 0.62, 0.56, 0.98),
-		(3.1, 5.25, 0.42, 0.44, 0.66), (3.8, 5.72, 0.26, 0.29, 0.36), (4.32, 6.4, 0.185, 0.21, 0.23), (4.58, 7.12, 0.155, 0.175, 0.18),
-		(4.98, 7.72, 0.145, 0.155, 0.16), (5.42, 7.95, 0.15, 0.15, 0.16)]
+		(-7.9, 5.2, 0.06, 0.07, 0.07), (-6.4, 5.06, 0.19, 0.21, 0.22), (-4.6, 4.98, 0.36, 0.4, 0.45), (-2.9, 4.97, 0.54, 0.6, 0.72),
+		(-1.5, 5.0, 0.7, 0.8, 0.95), (-0.2, 5.03, 0.84, 0.88, 1.22), (1.1, 5.0, 1.02, 0.84, 1.6), (2.2, 5.04, 0.96, 0.84, 1.46),
+		(3.1, 5.34, 0.74, 0.72, 1.12), (3.8, 5.82, 0.52, 0.55, 0.74), (4.32, 6.45, 0.4, 0.43, 0.52), (4.62, 7.12, 0.335, 0.36, 0.4),
+		(5.0, 7.7, 0.295, 0.3, 0.33), (5.42, 7.94, 0.265, 0.255, 0.29)]
 	TAIL_CUTS = (4.5, 3.6, 2.8, 2.0, 1.1)
 	FORE_CUTS = (5.6, 6.8, 8.0, 8.9, 9.8, 10.7, 11.6, 12.6)
 	RIBS = (5.9, 8.0)  # clear of the thigh, whose skin has bones enough
-	HIND = dict(x=0.44, top=(0.0, 4.85), knee=(0.95, 3.35), ankle=(-0.35, 1.78), ball=(0.3, 0.26), ground=0.62, toe=0.4, soft=(0.26, 0.16, 0.1, 0.06))
-	ARM = dict(top=(0.5, 2.72, 4.5), joint=(0.64, 2.12, 3.42), foot=(0.56, 3.0, 3.12), tip=(0.52, 3.6, 2.72), soft=0.08)
+	HIND = dict(x=0.68, top=(0.0, 4.85), knee=(0.95, 3.35), ankle=(-0.35, 1.78), ball=(0.3, 0.26), ground=0.62, toe=0.4, soft=(0.26, 0.16, 0.1, 0.06))
+	ARM = dict(top=(0.72, 2.75, 4.5), joint=(0.9, 2.15, 3.3), foot=(0.8, 3.1, 2.98), tip=(0.74, 3.74, 2.55), soft=0.11)
 	HEAD_AT, TILT, HEAD_LONG = (5.4, 7.96), 9, 1.25
-	LIP = [(0.5, -0.1), (0.75, -0.105), (1.0, -0.1), (1.3, -0.115)]
-	JAW_AT = (0.2, -0.1)
-	MOUTH_DEPTH, MOUTH_INSET = (0.045, 0.05), 0.13
+	LIP = [(0.42, -0.13), (0.7, -0.14), (1.0, -0.13), (1.3, -0.145)]
+	JAW_AT = (0.14, -0.12)
+	MOUTH_DEPTH, MOUTH_INSET = (0.06, 0.07), 0.15
 	GAPE = 20
 	LID = dict(Dino.LID, open=54, close=48)
-	NOSTRILS = (0.07, 0.99, 0.005, 0.055, 0.018, 4)
-	NET, WRINKLES = (0.11, 0.1), 0.16
+	NOSTRILS = (0.095, 0.99, 0.005, 0.055, 0.018, 4)
 	EYE = dict(r=0.08, sink=0.68, origin=(0.02, 5.86, 7.97), aim=(1, 0.1, 0.12), gaze=(0.93, 0.34, 0.06))
 	NECK = dict(at=(0, 4.45, 6.7), axis=(0, 0.35, 0.94), reach=1.0)
 	HEAD_LOOK = (0, 0.05, -0.12, 1.15)
 	VOXEL = 0.034
-	LO, HI = (-1.4, -8.7, -0.1), (1.4, 7.1, 8.5)
-	SIZE = ((1.4, 2.4), (15.0, 16.0), (8.0, 8.5))
+	LO, HI = (-1.75, -8.7, -0.1), (1.75, 7.1, 8.6)
+	SIZE = ((2.0, 3.4), (15.0, 16.0), (8.0, 8.6))
 	TOE, HEEL, SOLE = 0.85, -0.2, 0.9
 	SNOUT_Y, SNOUT_MAX = 6.3, 0.2
-	TEX_RES = 1024
+	SCALE = 0.038
 	TRIS = 5400
 	GAIT = two_legs(4.85, walk=(27, 0.6, 0.72, 0.12), run=(15, 0.33, 0.86, 0.19), flee=(12, 0.27, 0.95, 0.22), track=0.07)
 	M = dict(quick=True, look=22, tail=3,
@@ -60,16 +58,16 @@ class Gallimimus(Dino):
 		graze=dict(hips=-25, chest=-10, neck=-84, head=30, crouch=0.05, bites=3, up=0.5, shares=(0.29, 0.26, 0.2, 0.14, 0.11)),
 		startle=dict(jump=0.16, pitch=7),
 		exhausted=dict(neck=-40, head=14))
-	# back, hide, belly: the plumage; skin: bare face, neck front, shins; beak; tail: the end of the tail; ring: its bands.
+	# flush: warm clouds on back and thighs; back: also the tail's bands.
 	COATS = {
-		"Brown": dict(hide=rgb(128, 98, 70), back=rgb(84, 62, 46), belly=rgb(216, 200, 174), tail=rgb(64, 48, 38), plume=rgb(228, 216, 194),
-			skin=rgb(176, 148, 128), leg=rgb(138, 118, 104), beak=rgb(92, 80, 70), dark=rgb(46, 34, 28), lid=rgb(148, 118, 98), iris=rgb(176, 104, 40), claw=rgb(66, 56, 50)),
-		"Grey": dict(hide=rgb(134, 134, 132), back=rgb(56, 58, 64), belly=rgb(222, 220, 212), tail=rgb(44, 45, 50), plume=rgb(212, 212, 208),
-			skin=rgb(160, 150, 150), leg=rgb(104, 104, 110), beak=rgb(66, 66, 72), dark=rgb(34, 32, 36), lid=rgb(126, 116, 116), iris=rgb(206, 138, 44), claw=rgb(48, 46, 48)),
-		"Russet": dict(hide=rgb(158, 84, 44), back=rgb(116, 54, 30), belly=rgb(226, 190, 144), tail=rgb(66, 34, 24), plume=rgb(206, 138, 84),
-			skin=rgb(178, 134, 108), leg=rgb(128, 96, 78), beak=rgb(74, 58, 50), dark=rgb(50, 28, 20), lid=rgb(146, 100, 76), iris=rgb(196, 118, 44), claw=rgb(58, 44, 38)),
-		"Sand": dict(hide=rgb(206, 180, 138), back=rgb(180, 146, 102), belly=rgb(238, 226, 200), tail=rgb(92, 66, 46), plume=rgb(234, 218, 186), ring=rgb(92, 66, 46),
-			skin=rgb(198, 168, 144), leg=rgb(166, 142, 118), beak=rgb(112, 92, 76), dark=rgb(70, 50, 38), lid=rgb(168, 130, 102), iris=rgb(150, 88, 36), claw=rgb(82, 66, 54)),
+		"Brown": dict(hide=rgb(138, 102, 68), back=rgb(74, 52, 36), belly=rgb(158, 136, 106), flush=rgb(170, 114, 62), leg=rgb(106, 82, 62),
+			beak=rgb(92, 74, 58), dark=rgb(34, 26, 20), lid=rgb(122, 96, 72), iris=rgb(176, 104, 40), claw=rgb(50, 42, 36)),
+		"Grey": dict(hide=rgb(118, 114, 108), back=rgb(56, 55, 56), belly=rgb(168, 163, 154), flush=rgb(140, 122, 102), leg=rgb(92, 88, 84),
+			beak=rgb(74, 72, 72), dark=rgb(28, 27, 28), lid=rgb(116, 110, 104), iris=rgb(206, 138, 44), claw=rgb(44, 42, 43)),
+		"Russet": dict(hide=rgb(148, 88, 54), back=rgb(80, 42, 28), belly=rgb(194, 160, 126), flush=rgb(182, 100, 50), leg=rgb(116, 70, 46),
+			beak=rgb(82, 58, 46), dark=rgb(40, 22, 16), lid=rgb(142, 90, 60), iris=rgb(196, 118, 44), claw=rgb(50, 38, 32)),
+		"Sand": dict(hide=rgb(186, 158, 118), back=rgb(118, 86, 58), belly=rgb(214, 198, 168), flush=rgb(204, 156, 102), leg=rgb(158, 128, 94), bands=0.85,
+			beak=rgb(122, 98, 76), dark=rgb(62, 44, 32), lid=rgb(172, 140, 104), iris=rgb(150, 88, 36), claw=rgb(74, 60, 48)),
 	}
 
 	# -- shape --
@@ -79,9 +77,9 @@ class Gallimimus(Dino):
 
 	def shape(self):
 		self.out[0].tau = 0.14
-		self.hind_leg((0.6, 0.27), 0.265, (0.2, 0.1), (0.108, 0.1), flat=0.62, k=0.42, lean=0.14)
-		self.toes("B", [(-24, 0.62), (0, 0.9), (24, 0.64)], (0.13, 0.075), k=0.06, claw=(0.22, 0.054))
-		self.arm_parts((0.22, 0.115), (0.12, 0.072), k=0.3)
+		self.hind_leg((0.98, 0.6), 0.6, (0.46, 0.29), (0.27, 0.25), flat=0.62, k=0.24, lean=0.1)
+		self.toes("B", [(-24, 0.62), (0, 0.9), (24, 0.64)], (0.215, 0.14), k=0.07, claw=(0.28, 0.1))
+		self.arm_parts((0.42, 0.22), (0.22, 0.135), k=0.24)
 		for s, sx in SIDES.items():
 			w = self.arm_w(s)
 			at = np.array(self.ARM["foot"]) * (sx, 1, 1)
@@ -89,14 +87,14 @@ class Gallimimus(Dino):
 			d = unit(tip - at)
 			down = np.cross(d, (1, 0, 0)) * -np.sign(np.cross(d, (1, 0, 0))[2])
 			R = np.stack([np.cross(d, down), d, down], 1)
-			self.add("palm" + s, ell(at + 0.16 * d, (0.066, 0.23, 0.115), R), 0.05, w, "hand")
-		self.head("skull", (0, 0.3, 0.03), (0.185, 0.36, 0.2), 0.12)
-		self.head("brow", (0.09, 0.47, 0.085), (0.085, 0.2, 0.085), 0.08, pair=True)
-		self.head_cone("cheek", (0.06, 0.22, -0.08), (0.075, 0.62, -0.08), 0.1, 0.065, 0.08, pair=True)
-		self.head_cone("snout", (0, 0.5, -0.0), (0, 1.12, -0.055), 0.15, 0.09, 0.08, region="beak", squash=(1.0, 0.95))
-		self.head("tip", (0, 1.13, -0.07), (0.115, 0.16, 0.075), 0.05, region="beak")
-		self.head_cone("jaw", (0, 0.25, -0.15), (0, 1.05, -0.165), 0.1, 0.065, 0.05, region="jaw", squash=(1.15, 0.8))
-		self.head("chin", (0, 1.11, -0.15), (0.1, 0.15, 0.05), 0.04, region="jaw")
+			self.add("palm" + s, ell(at + 0.16 * d, (0.1, 0.27, 0.17), R), 0.05, w, "hand")
+		self.head("skull", (0, 0.3, 0.03), (0.255, 0.4, 0.27), 0.14)
+		self.head("brow", (0.125, 0.47, 0.13), (0.1, 0.2, 0.095), 0.09, pair=True)
+		self.head_cone("cheek", (0.09, 0.22, -0.11), (0.1, 0.62, -0.11), 0.14, 0.085, 0.1, pair=True)
+		self.head_cone("snout", (0, 0.5, 0.0), (0, 1.12, -0.06), 0.2, 0.115, 0.1, region="beak", squash=(1.0, 0.98))
+		self.head("tip", (0, 1.13, -0.08), (0.145, 0.16, 0.1), 0.06, region="beak")
+		self.head_cone("jaw", (0, 0.2, -0.21), (0, 1.05, -0.215), 0.145, 0.085, 0.07, region="jaw", squash=(1.15, 0.85))
+		self.head("chin", (0, 1.11, -0.195), (0.125, 0.15, 0.065), 0.05, region="jaw")
 
 	def body_mesh(self):
 		"""Thinning out folds a few triangles over on neck and feet. There the points are smoothed and put back on the surface;
@@ -167,17 +165,17 @@ class Gallimimus(Dino):
 			d = unit(np.array(self.ARM["tip"]) * (sx, 1, 1) - at)
 			down = unit(np.array([0, -0.35, -1.0]) - (np.array([0, -0.35, -1.0]) @ d) * d)
 			for i, (off, long) in enumerate(((-1, 0.36), (0, 0.42), (1, 0.4))):
-				root = at + d * 0.2 + down * 0.052 * off
+				root = at + d * 0.24 + down * 0.085 * off
 				way = unit(d + down * (0.2 * off + 0.05) + np.array([sx * 0.06 * (i == 0), 0, 0]))
 				tip = root + way * (long + 0.1) + down * 0.05
 				mid = root + way * 0.55 * long - down * 0.015
-				self.spike(f"finger{s}{i}", [root, mid, tip, tip + way * 0.03 + down * 0.01], (0.052, 0.046, 0.036), f"LegF{s}_Hoof", self.hand_paint, 6)
+				self.spike(f"finger{s}{i}", [root, mid, tip, tip + way * 0.03 + down * 0.01], (0.08, 0.07, 0.054), f"LegF{s}_Hoof", self.hand_paint, 6)
 				c = [tip - way * 0.05, tip + way * 0.08 + down * 0.01, tip + way * 0.17 + down * 0.045, tip + way * 0.23 + down * 0.095]
 
 				def paint(P, N, C):
 					return np.tile(C["claw"], (len(P), 1)) * (0.9 + 0.35 * smoothstep(0, 0.9, N[:, 2]))[:, None]
-				self.spike(f"nail{s}{i}", c, (0.036, 0.031, 0.019), f"LegF{s}_Hoof", paint, 6)
-		self.tongue(0.55, 1.02, 0.045)
+				self.spike(f"nail{s}{i}", c, (0.052, 0.045, 0.028), f"LegF{s}_Hoof", paint, 6)
+		self.tongue(0.5, 1.02, 0.065)
 
 	def detail(self, P):
 		"""Neck, arms, ankles and feet are thin, and the groin bends far: they keep more triangles as well."""
@@ -228,76 +226,34 @@ class Gallimimus(Dino):
 		self.breathe(T, 0.01 * H * s(3))
 
 	# -- paint --
-	def plumage(self, P, N, region):
-		"""(how feathered 0..1, fine strands, long strands, share of thigh and shin, share of arm), once for all colours."""
-		s, h = self.along(P)
-		x, y, z = P.T
-		n = len(P)
-		one = np.ones(n)
-		# How much a point belongs to a limb: their plumage runs into the body's, without an edge.
-		far = self.trunk(P)
-		near = lambda names: np.min([p.sdf(P) for p in self.PARTS if p.name[:-1] in names], 0)
-		skin = np.isin(region, ["torso", "leg", "arm"])
-		leg, arm = near(("thigh", "calf", "shin", "foot")) - far, near(("arm", "forearm")) - far
-		soft = lambda d, k, more=0.0: np.where(skin, smoothstep(k, -k, d + more), np.isin(region, ["foot", "hand"]))
-		# It lies backwards, more and more downwards on the flanks, rump and thighs, and down the limbs.
-		side = smoothstep(0.7, -0.6, h)
-		flow = np.stack([0.12 * np.sign(x) * side, -one, -0.15 - 0.75 * side * smoothstep(-6, -1, y) * smoothstep(3.8, 2.6, y)], 1)
-		up = smoothstep(3.0, 3.9, y) * (z > 4.8)
-		flow = mix(flow, np.stack([0.1 * np.sign(x), -0.55 * one, -one], 1), up)
-		flow = mix(flow, np.stack([0 * x, -0.55 * one, -one], 1), np.maximum(soft(leg, 0.22), soft(arm, 0.15)))
-		fine = 0.6 * Z.fur_strands(P, N, flow, 0.02, 0.24) + 0.4 * Z.fur_strands(P, N, flow, 0.042, 0.5)
-		long = Z.fur_strands(P, N, flow, 0.1, 0.95)
-		rag = 0.16 * long + 0.1 * fine
-		leg = soft(leg, 0.2, 0.4 * rag) * (y < 2)
-		arm = soft(arm, 0.1, 0.5 * rag) * (y > 1.6)
-		neck = smoothstep(5.55, 6.6, z) * (y > 3.0)  # thins out up the neck, last on the nape
-		on = 1 - neck * smoothstep(0.55, -0.1, h - 0.35 * smoothstep(7.4, 6.2, z) + rag)
-		on = mix(on[:, None], smoothstep(2.7, 3.15, z + rag - 0.25 * (y - 0.4))[:, None], leg)[:, 0]
-		t = seg_t(np.stack([np.abs(x), y, z], 1), np.array(self.ARM["joint"]), np.array(self.ARM["foot"]))
-		on = mix(on[:, None], smoothstep(0.95, 0.65, t + rag)[:, None], arm)[:, 0]
-		a, b = self.head_ab(P)
-		on = np.where(region == "head", on * smoothstep(0.42, 0.1, a + rag * 0.8) * smoothstep(-0.05, 0.1, b), on)
-		on = np.where(np.isin(region, ["foot", "hand", "jaw", "beak"]), 0.0, on)
-		return on, fine, long, leg, arm
-
 	def pattern(self, P, N, region, C):
-		on, fine, long, leg, arm = self.once("coat", P, lambda: self.plumage(P, N, region))
 		s, h = self.along(P)
 		x, y, z = P.T
-		n = len(P)
-		wob = self.once("wob", P, lambda: fbm(P, 0.8, 3, 1) - 0.5)
+		wob = self.once("wob", P, lambda: fbm(P, 0.8, 4, 1) - 0.5)
+		wild = self.once("wild", P, lambda: fbm(P, 2.6, 4, 2) - 0.5)
 		a, b = self.head_ab(P)
-		col = np.tile(C["hide"], (n, 1))
-		col = mix(col, C["back"], smoothstep(-0.1, 0.75, h + 0.9 * wob + 0.18 * long))
-		col = mix(col, C["belly"], smoothstep(-0.25, -0.8, h + 0.7 * wob + 0.16 * long) * smoothstep(-7, -3, y))
-		thigh = mix(np.tile(C["hide"], (n, 1)), C["back"], np.maximum(0.8 * smoothstep(4.5, 5.4, z + wob + 0.15 * long), 0.22))
-		thigh = mix(thigh, C["belly"], 0.6 * smoothstep(3.6, 2.9, z + 0.3 * long))
-		col = mix(col, thigh, leg)
-		sleeve = mix(np.tile(C["hide"], (n, 1)), C["back"], 0.25)
-		t = seg_t(np.stack([np.abs(x), y, z], 1), np.array(self.ARM["top"]), np.array(self.ARM["joint"]))
-		col = mix(col, mix(sleeve, C["plume"], 0.45 * smoothstep(0.1, 0.8, t + 0.15 * long)), arm)
-		col = mix(col, C["tail"], smoothstep(*((-5.6, -7.4) if "ring" in C else (-4.2, -7.0)), y + 0.8 * wob + 0.4 * long))
-		if "ring" in C:
-			band = bands(y + 0.1 * long, 1.05, 0.42, 0.2) * smoothstep(-1.6, -3.0, y)
-			col = mix(col, C["ring"], 0.85 * band * smoothstep(-1.0, -0.2, h))
-		col = col * (1 + 0.27 * fine + 0.2 * long)[:, None]
-		# Bare skin.
-		skin = np.tile(C["skin"], (n, 1)) * (1 + 0.3 * wob)[:, None]
-		legs = np.isin(region, ["leg", "foot", "arm", "hand"])
-		skin = np.where(legs[:, None], C["leg"] * (1 + 0.25 * wob + 0.1 * smoothstep(-0.2, 0.9, N[:, 1]))[:, None], skin)
-		bill = (np.abs(b) < 0.6) * self.in_face(P) * smoothstep(0.62, 0.86, a + 0.25 * np.abs(b + 0.1))
-		horn = C["beak"] * (1 + 0.25 * (noise3(np.stack([x * 9, a * 3, b * 22], 1)) - 0.5) + 0.25 * smoothstep(1.0, 1.28, a))[:, None]
-		skin = mix(skin, horn, bill)
-		return mix(skin, col, on)
+		limb = self.once("limb", P, lambda: smoothstep(0.0, 0.45, self.trunk(P)) * ~np.isin(region, ["head", "jaw", "beak"]))
+		inner = smoothstep(0.3, -0.8, N[:, 0] * np.sign(x))
+		col = np.tile(C["hide"], (len(P), 1))
+		# A warm flush over back, rump and thighs, dark along the spine, greyer below.
+		col = mix(col, C["flush"], 0.75 * smoothstep(-0.12, 0.2, wob + 0.4 * wild) * smoothstep(-0.7, 0.2, h) * smoothstep(5.4, 3.2, y))
+		col = mix(col, C["back"], 0.85 * smoothstep(0.25, 0.95, h + 0.9 * wob + 0.4 * wild) * (1 - limb))
+		col = mix(col, C["belly"], np.maximum(0.8 * smoothstep(-0.1, -0.85, h + 0.7 * wob + 0.3 * wild) * (1 - limb) * (1 - 0.5 * self.in_face(P)), 0.5 * inner * limb))
+		col = mix(col, C["leg"], smoothstep(3.3, 2.0, z + 1.2 * wob) * limb)
+		col = mix(col, C["back"], 0.5 * smoothstep(0.8, 0.1, z + 0.5 * wild))
+		band = bands(y + 0.5 * wob + 0.15 * wild, 0.62, 0.42, 0.3) * smoothstep(-3.0, -5.2, y) * smoothstep(-0.7, 0.1, h)
+		col = mix(col, C["back"], C.get("bands", 0.6) * band)
+		col = col * (1 + 0.3 * wob + 0.24 * wild)[:, None]
+		horn = C["beak"] * (1 + 0.25 * (noise3(np.stack([x * 9, a * 3, b * 22], 1)) - 0.5) + 0.2 * smoothstep(1.0, 1.28, a))[:, None]
+		return mix(col, horn, self.bill(P))
 
-	def relief(self, P, region):
-		return super().relief(P, np.where(region == "beak", "head", region))
+	def bill(self, P):
+		"""1 on the horn of the beak."""
+		a, b = self.head_ab(P)
+		return (np.abs(b) < 0.6) * self.in_face(P) * smoothstep(0.72, 0.95, a + 0.25 * np.abs(b + 0.1))
 
 	def smooth_skin(self, P, region):
-		on = self.memo[next(k for k in self.memo if k[0] == "coat" and k[1] == len(P))][0]
-		a, _ = self.head_ab(P)
-		return (1 - on) * (1 - np.isin(region, ["beak", "jaw", "head"]) * smoothstep(0.62, 0.86, a))
+		return 1 - 0.85 * self.bill(P)
 
 
 if __name__ == "__main__":
