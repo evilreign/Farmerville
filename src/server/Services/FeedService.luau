@@ -279,6 +279,10 @@ end
 local function setAction(player: any, action: string?)
 	if player:GetAttribute("FeedAction") ~= action then
 		player:SetAttribute("FeedAction", action)
+		local tool = findTool(player)
+		if tool and tool.Parent == player.Character and action ~= "Tear" then
+			FeedBag.regrip(tool, player.Character, action :: any)
+		end
 	end
 end
 
