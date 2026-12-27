@@ -48,6 +48,7 @@ Walk up to Hank and press **E**:
 - **Fill Orders** fills everything the player can at once, with the items that give the highest total
   payout (`Orders.fillAll`). It first warns that this uses their special items, and lists which.
 - The list to advertise from shows every kind of item apart, with the inventory's size, Gold and Diamond badges.
+  The most valuable come first, with those bonuses counted (`Orders.price`), as in the sheets for handing in.
   Hank advertises the good itself, so the orders ask for an ordinary one and any kind fits.
 - Admins also have **Refresh**, which gives them a new board right away by the same rules.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
