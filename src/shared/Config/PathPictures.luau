@@ -1,9 +1,7 @@
 -- The pictures of the paths, seen from above, made in Blender (assets/blender/path_sheets.py,
 -- assets/textures/Path_*.png). Each is the number of the uploaded image.
 -- Models/PathSurface.luau draws the paths with them.
---
--- `turned` is the same picture upside down, for the two that don't look the same that way.
-export type Picture = { id: string, turned: string? }
+export type Picture = { id: string }
 
 local PathPictures = {
 	seam = "138020285080754", -- Path_seam.png
@@ -17,8 +15,8 @@ local PathPictures = {
 	path_log = { id = "114656035251327" },
 	path_mosaic = { id = "75146208761628" },
 	path_brook = { id = "122142774622216" },
-	path_cogs = { id = "85578024140706", turned = "107856752573969" }, -- Path_path_cogs.png, Path_path_cogs_turned.png
-	path_dragon = { id = "136070492089174", turned = "74033201964438" },
+	path_cogs = { id = "85578024140706" },
+	path_dragon = { id = "136070492089174" },
 }
 
 return PathPictures

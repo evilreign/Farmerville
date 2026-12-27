@@ -1,9 +1,10 @@
 -- How touching paths are drawn as one (src/shared/PathShape.luau, Models/PathSurface.luau).
 --   lune run tests/paths/joined.luau
 -- 1. The outline is drawn once all around, and nowhere inside; a seam wherever two kinds meet.
--- 2. The blocks and wedges cover exactly the square of a path, and the picture on every one of
---    them is where the shape says, as it was measured in Studio.
--- 3. How many parts big farms take.
+-- 2. Nowhere do two kinds lie over each other, and on every spot the newest path shows.
+-- 3. The blocks and wedges cover exactly what the shape says, and the picture on every one of them
+--    is where it should be, as it was measured in Studio.
+-- 4. How many parts big farms take.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -39,6 +40,12 @@ local function run(path: string): any
 	end
 	return loaded[path]
 end
+-- Lune doesn't know this property yet.
+roblox.implementProperty("Texture", "Rotation", function(texture)
+	return texture:GetAttribute("Rotation") or 0
+end, function(texture, value)
+	texture:SetAttribute("Rotation", value)
+end)
 loaded["src/shared/BarnPen"] = {}
 loaded["src/shared/Config/Catalog"] = {
 	get = function(id)
@@ -100,16 +107,26 @@ check("a gap stays a gap", near(rim, 64))
 
 -- Random farms: a point just outside every line isn't on a path of that kind, one just inside is,
 -- and every step along the sides of a tile that is an outline is drawn once.
+local function onFace(face: any, x: number, z: number, more: number): boolean
+	local least, most = math.huge, -math.huge
+	for n, a in face do
+		local b = face[n % #face + 1]
+		local size = math.max(math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2), 1e-9)
+		local d = ((b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x)) / size
+		least, most = math.min(least, d), math.max(most, d)
+	end
+	return least > -more or most < more
+end
 local function onKind(paths, shapes, k: string, x: number, z: number, more: number): boolean
 	for i, p in paths do
 		if shapes[i] and kind(p.id) == k then
-			local squares = { { x = p.x, z = p.z, yaw = p.yaw, size = PathShape.sizeOf(p.id) } }
-			for _, f in shapes[i].fill do
-				table.insert(squares, f)
+			local l = (CFrame.new(p.x, 0, p.z) * CFrame.Angles(0, p.yaw, 0)):PointToObjectSpace(Vector3.new(x, 0, z))
+			local half = PathShape.sizeOf(p.id) / 2 + more
+			if math.abs(l.X) < half and math.abs(l.Z) < half then
+				return true
 			end
-			for _, q in squares do
-				local l = (CFrame.new(q.x, 0, q.z) * CFrame.Angles(0, q.yaw, 0)):PointToObjectSpace(Vector3.new(x, 0, z))
-				if math.abs(l.X) < q.size / 2 + more and math.abs(l.Z) < q.size / 2 + more then
+			for _, face in shapes[i].more do
+				if onFace(face, x, z, more) then
 					return true
 				end
 			end
@@ -117,7 +134,8 @@ local function onKind(paths, shapes, k: string, x: number, z: number, more: numb
 	end
 	return false
 end
-local lines, inside, outside, missing, along, stuck = 0, 0, 0, 0, 0, 0
+local lines, inside, outside, missing, along = 0, 0, 0, 0, 0
+local spots, double, bare, older = 0, 0, 0, 0
 local seed = 5
 local function random(n: number): number
 	seed = (seed * 48271) % 2147483647
@@ -145,17 +163,51 @@ for farm = 1, 60 do
 				outside += 1
 			end
 		end
-		for _, f in if shapes[i] then shapes[i].fill else {} do -- fills cover only little steps
-			local back = f.size / 2 - 0.05
-			for _, side in { -1, 1 } do
-				local q = (CFrame.new(f.x, 0, f.z) * CFrame.Angles(0, f.yaw, 0)) * Vector3.new(side * back, 0, -back)
-				local plain = table.clone(shapes)
-				for n, shape in plain do
-					plain[n] = { fill = {} }
+	end
+	-- What shows on many spots.
+	for _ = 1, 400 do
+		local x, z = random(4000) / 100, random(4000) / 100
+		local top, kinds, some, filled, seen = nil, {}, 0, false, false
+		for i, p in paths do
+			if onKind({ p }, { { more = {} } }, kind(p.id), x, z, -0.03) then
+				top = kind(p.id)
+			end
+			local shape = shapes[i]
+			if not shape then
+				continue
+			end
+			local found = not shape.faces and onKind({ p }, { { more = {} } }, kind(p.id), x, z, -0.02)
+			for _, face in shape.faces or {} do
+				found = found or onFace(face, x, z, -0.02)
+				seen = seen or onFace(face, x, z, 0.02)
+			end
+			for _, face in shape.more do
+				if onFace(face, x, z, -0.02) then
+					found, filled = true, true
 				end
-				if not onKind(paths, plain, kind(p.id), q.X, q.Z, 1.4) then
-					stuck += 1
+			end
+			if found then
+				seen = true
+				if not kinds[kind(p.id)] then
+					kinds[kind(p.id)] = true
+					some += 1
 				end
+			end
+		end
+		local edge = false -- right on an edge it could be either
+		for _, p in paths do
+			local one, all = { p }, { { more = {} } }
+			edge = edge or onKind(one, all, kind(p.id), x, z, 0.04) ~= onKind(one, all, kind(p.id), x, z, -0.04)
+		end
+		if top and not edge then
+			spots += 1
+			if some > 1 then
+				double += 1
+			end
+			if not seen then
+				bare += 1
+			elseif some == 1 and not kinds[top] and not filled then
+				older += 1
 			end
 		end
 	end
@@ -193,14 +245,25 @@ end
 check("every line has its path on one side", inside == 0, inside .. " of " .. lines)
 check("and none of that kind on the other", outside <= lines * 0.01, outside .. " of " .. lines)
 check("the outline has no gaps", missing <= along * 0.005, missing .. " of " .. along)
-check("the squares over little steps stay on their path", stuck == 0, stuck)
+check("no two kinds over each other", double == 0, double .. " of " .. spots)
+check("nothing is bare", bare == 0, bare)
+check("the newest path shows", older == 0, older)
+
+-- Three tiles round a little gap.
+local more = 0
+for _, turn in { -5, 5 } do
+	local _, _, filled = edges({ at("path_brick", 0, 0), at("path_dirt", 8.33, 0, turn), at("path_brick", 4, 8) })
+	for _, shape in filled do
+		more += #shape.more
+	end
+end
+check("a little gap between paths is filled", more > 0, more)
 
 -- What a wedge or a block covers, seen from above, and where its picture is, as measured in Studio
 -- (edit mode, 27 December 2026): the top of a block and the sides of a wedge.
 local AXES = {
 	Top = { u = Vector3.new(-1, 0, 0), v = Vector3.new(0, 0, -1) },
 	Right = { u = Vector3.new(0, 0, -1), v = Vector3.new(0, -1, 0) },
-	Left = { u = Vector3.new(0, 0, 1), v = Vector3.new(0, -1, 0) },
 }
 local function covers(part: any, p: any): boolean
 	local l, h = part.CFrame:PointToObjectSpace(p), part.Size / 2
@@ -213,25 +276,43 @@ local function picture(part: any, p: any): (number, number)
 	local texture = part:FindFirstChildOfClass("Texture")
 	local axes = AXES[texture.Face.Name]
 	local l, h = part.CFrame:PointToObjectSpace(p), part.Size / 2
-	local function along(axis, offset: number, per: number): number
-		return ((l:Dot(axis) + math.abs(h:Dot(axis)) + offset) / per) % 1
+	local function along(at: number, half: number, offset: number, per: number): number
+		return ((at + half + offset) / per) % 1
 	end
-	return along(axes.u, texture.OffsetStudsU, texture.StudsPerTileU), along(axes.v, texture.OffsetStudsV, texture.StudsPerTileV)
+	-- It turns round the middle of the face, clockwise from above.
+	local turn = math.rad(texture.Rotation)
+	local a, b = l:Dot(axes.u), l:Dot(axes.v)
+	local c, d = math.cos(turn), math.sin(turn)
+	return along(a * c + b * d, math.abs(h:Dot(axes.u)), texture.OffsetStudsU, texture.StudsPerTileU), along(b * c - a * d, math.abs(h:Dot(axes.v)), texture.OffsetStudsV, texture.StudsPerTileV)
 end
 local function apart(a: number, b: number): number
 	local d = math.abs(a - b) % 1
 	return math.min(d, 1 - d)
 end
-local holes, wrong, flips, up = 0, 0, 0, 0
+local holes, wrong, up = 0, 0, 0
 for n = 1, 300 do
 	local id = ids[n % #ids + 1]
 	local rec = at(id, random(4000) / 100, random(4000) / 100, if n % 4 == 0 then random(4) * 90 else random(3600) / 10)
 	local frame = { x = random(4000) / 100, z = random(4000) / 100, yaw = math.rad(random(3600) / 10) }
 	local size = PathShape.sizeOf(id)
+	-- Every other one is cut into two triangles and a middle.
+	local faces = nil
+	if n % 2 == 0 then
+		local c, s, e = math.cos(rec.yaw), math.sin(rec.yaw), size / 2
+		local function spot(x: number, z: number)
+			return { x = rec.x + x * c + z * s, z = rec.z - x * s + z * c }
+		end
+		local k = e * (random(100) / 100 - 0.5)
+		faces = {
+			{ spot(-e, -e), spot(e, -e), spot(e, k) },
+			{ spot(-e, -e), spot(e, k), spot(e, e), spot(k, e) },
+			{ spot(-e, -e), spot(k, e), spot(-e, e) },
+		}
+	end
 	local model = roblox.Instance.new("Model")
 	local home = CFrame.new(100, 7, 30) * CFrame.Angles(0, 1.1, 0)
 	local stands = home * CFrame.new(rec.x, 0.02, rec.z) * CFrame.Angles(0, rec.yaw, 0)
-	PathSurface.apply(model, id, { frame = frame, lines = {}, fill = {}, whole = false }, rec, stands)
+	PathSurface.apply(model, id, { frame = frame, lines = {}, faces = faces, more = {}, whole = false }, rec, stands)
 	local parts = model:GetChildren()
 	local look = PathLayers.LOOKS[id]
 	for _ = 1, 30 do
@@ -239,24 +320,15 @@ for n = 1, 300 do
 		local p = stands * Vector3.new(x, look.top, z)
 		local found = 0
 		for _, part in parts do
-			if covers(part, p) then
+			if part.Name == "Surface" and covers(part, p) then
 				found += 1
-				local face = part.CFrame:VectorToWorldSpace(if part.ClassName == "Part" then Vector3.yAxis elseif part:FindFirstChildOfClass("Texture").Face.Name == "Right" then Vector3.xAxis else -Vector3.xAxis)
+				local face = part.CFrame:VectorToWorldSpace(if part.ClassName == "Part" then Vector3.yAxis else Vector3.xAxis)
 				if face.Y < 0.999 then
 					up += 1
 				end
-				local texture = part:FindFirstChildOfClass("Texture")
 				local u, v = picture(part, p)
 				local there = (home * CFrame.new(frame.x, 0, frame.z) * CFrame.Angles(0, frame.yaw, 0)):PointToObjectSpace(p)
 				local U, V = (look.cell / 2 - there.X) / look.cell, (look.cell / 2 - there.Z) / look.cell
-				-- Is this picture lying the right way round?
-				local su = part.CFrame:VectorToWorldSpace(AXES[texture.Face.Name].u)
-				local want = (home * CFrame.Angles(0, frame.yaw, 0)):VectorToWorldSpace(Vector3.new(-1, 0, 0))
-				if su:Dot(want) < 0 then
-					U, V = 1 - U, 1 - V
-				elseif su:Dot(want) < 0.999 then
-					flips += 1
-				end
 				if apart(u, U) > 0.002 or apart(v, V) > 0.002 then
 					wrong += 1
 				end
@@ -279,7 +351,7 @@ for n = 1, 300 do
 end
 check("the pieces cover the square and no more", holes == 0, holes)
 check("their pictures look up", up == 0, up)
-check("and lie where the shape says", wrong == 0 and flips == 0, wrong .. " wrong")
+check("and lie where the shape says", wrong == 0, wrong .. " wrong")
 
 -- Parts on big farms.
 local function parts(paths: { any }): number
@@ -288,10 +360,7 @@ local function parts(paths: { any }): number
 	for i, p in paths do
 		local shape = shapes[i]
 		if shape then
-			count += #PathShape.pieces(PathShape.sizeOf(p.id), p.yaw - shape.frame.yaw)
-			for _, f in shape.fill do
-				count += #PathShape.pieces(f.size, f.yaw - shape.frame.yaw)
-			end
+			count += #PathSurface.pieces(p.id, shape, p) + (if shape.faces and #shape.faces > 0 then 1 else 0)
 			for _, l in shape.lines do
 				count += if l.other or PathSurface.LOOSE[kind(p.id)].slope then 1 else 0
 			end

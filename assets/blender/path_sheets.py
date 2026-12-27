@@ -58,11 +58,6 @@ def sheet(name):
     bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(sc.render.filepath)
     px = np.array(im.pixels[:], dtype=np.float32)
-    if CELLS[name] == 8.0:  # upside down too: the game can't turn a picture (PathPictures.luau)
-        turn = bpy.data.images.new("turned", *im.size, alpha=False)
-        turn.pixels.foreach_set(px.reshape(-1, 4)[::-1].ravel())
-        turn.filepath_raw, turn.file_format = os.path.join(OUT, "Path_%s_turned.png" % name), "PNG"
-        turn.save()
     a = px.reshape(im.size[1], im.size[0], 4)[..., :3]
     print("%s seam %.4f, inside %.4f, mean %s" % (name, abs(a[0] - a[-1]).mean() + abs(a[:, 0] - a[:, -1]).mean(), abs(a[100] - a[101]).mean() + abs(a[:, 100] - a[:, 101]).mean(),
                                                   (a.mean((0, 1)) * 255).round()), flush=True)

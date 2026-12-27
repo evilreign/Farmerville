@@ -54,8 +54,8 @@ Paths of one kind that touch are one path, at any angle:
 - `src/shared/PathShape.luau` works out what to draw. All tiles of a kind that touch share one frame for their picture (that of most
   of them). Only the outside of the whole shape is an edge, little steps between turned tiles are evened out, and where two kinds
   meet there is a seam.
-- `src/shared/Models/PathSurface.luau` draws it with plain blocks and wedges. Each has a `Texture` lined up to the frame; a tile that is
-  turned from it becomes four wedges round a block, because a part can't turn its picture. A soft strip of the looser of the two
+- `src/shared/Models/PathSurface.luau` draws it with plain blocks and wedges. Each has a `Texture` lined up to the frame with its
+  offsets and its `Rotation`, so a tile is one block at any angle; what is left of a tile that was cut is wedges. A soft strip of the looser of the two
   materials (`LOOSE`, `BAND`) lies over a seam. No EditableMesh, so no game setting and no memory budget.
 - The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
   `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
@@ -63,9 +63,11 @@ Paths of one kind that touch are one path, at any angle:
 - The brook, the cogs and the dragon scales show their own model from `FarmPack_Paths.glb`, which moves, where no other path overlaps the
   tile and the picture lies as the tile does. Elsewhere they are the still picture. The other models in the pack are only what the
   pictures are taken from.
-- Different kinds that overlap lie on each other in thin layers (`PathLayers.lifts`). A new or moved path goes over the others; `items` in
-  a save lists the paths from the lowest to the highest. A tile that lies all under another kind goes into the ground, and long rows
-  move closer together, so nothing rises more than `MAX_LIFT`. What stands on a path moves with it (`PathLayers.settle`).
+- All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
+  nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
+  goes over the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under another kind
+  goes into the ground. Gaps of up to 5 square studs between paths are filled (`HOLE` in PathShape), so they don't look like holes.
+  What stands on a path is kept on it by `PathLayers.settle`.
 - After a change run `lune run tests/paths/check.luau`, `joined.luau`, `build.luau` and `old_saves.luau`.
 - No clustered dots, holes or pits, also not in gravel, seeds or stone.
 

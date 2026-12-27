@@ -771,9 +771,9 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- Paths of one kind that touch are drawn as one (see PathShape). Different kinds lie on each other
--- in thin layers, a new one over the others (see PathLayers): only their models are raised, the
--- records keep the ground they were laid on.
+-- Paths of one kind that touch are drawn as one (see PathShape). Where different
+-- kinds overlap, the new one shows and the others are cut to fit round it. One that is all
+-- covered is lowered out of sight, but only its model: the records keep the ground they were laid on.
 -- What stands on a path goes up and down with it, and that is in its record.
 local function settlePaths(state: PlotState)
 	if not state.data then

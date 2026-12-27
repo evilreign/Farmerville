@@ -69,91 +69,16 @@ check("a long path on the grid stays level", flat)
 check("gravel tile and yard are level", P.lifts({ at("land_gravel_yard", 0, 0), at("land_path_gravel", 8, 4) })[2] == 0)
 check("side by side stays level", P.lifts({ at("path_brick", 0, 0), at("path_cogs", 8, 0) })[2] == 0)
 check("one kind at any angle stays level", P.lifts({ at("path_brick", 0, 0), at("path_brick", 4.3, 0, 37) })[2] == 0)
-check("another kind goes on top", P.lifts({ at("path_brick", 0, 0), at("path_dirt", 4, 0) })[2] > 0)
-local cross = { at("path_dirt", 0, 0), at("path_dirt", 4, 0), at("path_dirt", 8, 0) }
-for i = -3, 3 do
-	table.insert(cross, at("path_brick", 4, i * 4))
-end
-local over = P.lifts(cross)
-local even = over[4] > 0
-for i = 5, 10 do
-	even = even and over[i] == over[4]
-end
-check("a path across another is one level from end to end", even)
--- Is every path over the ones listed before it that it overlaps?
-local function inOrder(paths, lifts): (number, number, number)
-	local seen, wrong, clashes = 0, 0, 0
-	for i, a in paths do
-		for j = 1, i - 1 do
-			local b = paths[j]
-			if P.overlaps(a, b) and kind(a.id) ~= kind(b.id) and lifts[i] >= 0 and lifts[j] >= 0 then
-				seen += 1
-				local la, lb = P.LOOKS[a.id], P.LOOKS[b.id]
-				if lifts[i] + la.top <= lifts[j] + lb.top then
-					wrong += 1
-				end
-				if lifts[i] + la.low <= lifts[j] + lb.top then
-					clashes += 1
-				end
-			end
-		end
-	end
-	return seen, wrong, clashes
-end
-
--- A new tile that overlaps several, on different layers.
-local layers = { at("path_dirt", 0, 0), at("path_brick", 4, 0), at("path_mosaic", 8, 0) }
-local was = P.lifts(layers)
-table.insert(layers, at("land_path_cobble", 4, 4))
+local layers = { at("path_dirt", 0, 0), at("path_brick", 4, 0), at("path_mosaic", 8, 0), at("land_path_cobble", 4, 4) }
 local now = P.lifts(layers)
-check("a new path goes over all it overlaps", now[4] > now[3] and select(2, inOrder(layers, now)) == 0 and select(3, inOrder(layers, now)) == 0)
-check("the others stay as they were", was[1] == now[1] and was[2] == now[2] and was[3] == now[3])
-local strip = { at("path_dirt", 0, 0), at("path_brick", 4, 2), at("path_dirt", 4, 0) }
-now = P.lifts(strip)
-check("also where it carries on a path that lies below", now[1] < now[2] and now[2] < now[3])
-
+check("all paths lie at one height", now[1] == 0 and now[2] == 0 and now[3] == 0 and now[4] == 0)
 local pile = {}
 for i = 1, 40 do
 	local id = ids[i % #ids + 1]
 	table.insert(pile, at(if id == "land_gravel_yard" then "path_brick" else id, 0, 0, i * 90)) -- the yard is wider
 end
 now = P.lifts(pile)
-check("a pile on one spot stays on the ground", now[40] == 0 and now[39] == P.HIDDEN and now[1] == P.HIDDEN)
-for _, step in { 4, 3 } do
-	local long = {}
-	local most, ordered = 0, true
-	for i = 1, 60 do
-		table.insert(long, at(if step == 4 then ids[i % #ids + 1] else "land_path_boardwalk", i * step, 0, i * 7))
-		local lifts = P.lifts(long)
-		most = math.max(most, table.unpack(lifts))
-		ordered = ordered and select(2, inOrder(long, lifts)) == 0
-	end
-	check(if step == 4 then "a long row, each tile over the last, stays low" else "and one of boards that bend", most <= P.MAX_LIFT + 1e-9, string.format("%.3f", most))
-	check("in its order", ordered)
-end
-
--- Random heaps: is everything in order, how many overlaps share a surface, how high it gets.
-local seed = 7
-local function random(n: number): number
-	seed = (seed * 48271) % 2147483647
-	return seed % n
-end
-local pairsSeen, wrong, clashes, highest = 0, 0, 0, 0
-for farm = 1, 60 do
-	local paths = {}
-	local free = farm % 2 == 0
-	for _ = 1, 24 do
-		local id = ids[random(#ids) + 1]
-		table.insert(paths, if free then at(id, random(6400) / 100, random(6400) / 100, random(360)) else at(id, random(17) * 4, random(17) * 4, random(4) * 90))
-	end
-	local lifts = P.lifts(paths)
-	highest = math.max(highest, table.unpack(lifts))
-	local a, b, c = inOrder(paths, lifts)
-	pairsSeen, wrong, clashes = pairsSeen + a, wrong + b, clashes + c
-end
-check("never higher than the models reach down", highest <= P.MAX_LIFT + 1e-9, string.format("%.3f", highest))
-check("random farms are in order", wrong == 0, wrong .. " of " .. pairsSeen .. " overlaps")
-check("and rarely have to move closer", clashes / pairsSeen < 0.5, string.format("%d of %d overlaps", clashes, pairsSeen))
+check("in a pile on one spot only the last shows", now[40] == 0 and now[39] == P.HIDDEN and now[1] == P.HIDDEN)
 
 -- Things on paths.
 local n = 0
@@ -173,16 +98,15 @@ table.insert(items, bench)
 table.insert(items, onBench)
 table.insert(items, grass)
 local before = P.lay(items)
-table.insert(items, 1, named(at("path_mosaic", 0, 4)))
+table.insert(items, named(at("path_mosaic", 0, 4)))
 P.settle(items, before)
 local up = top(items, "u2")
-check("a thing goes up with its path", up > 0.17 and math.abs(bench.y - up) < 1e-9, string.format("%.3f", bench.y))
-check("and what stands on it too", math.abs(onBench.y - up - 3) < 1e-9)
+check("a thing stays where it is with a path more", math.abs(bench.y - up) < 1e-9 and math.abs(onBench.y - up - 3) < 1e-9, string.format("%.3f", bench.y))
 check("what stands on the grass stays", grass.y == 0)
 before = P.lay(items)
-table.remove(items, 1)
+table.remove(items)
 P.settle(items, before)
-check("and down again", math.abs(bench.y - top(items, "u2")) < 1e-9 and math.abs(onBench.y - bench.y - 3) < 1e-9)
+check("and with it gone again", math.abs(bench.y - top(items, "u2")) < 1e-9 and math.abs(onBench.y - bench.y - 3) < 1e-9)
 before = P.lay(items)
 table.remove(items, table.find(items, dirt))
 P.settle(items, before)
@@ -193,6 +117,11 @@ P.settle(items, before)
 check("and then on the ground", bench.y == 0 and math.abs(onBench.y - 3) < 1e-9)
 
 -- The preview lies where the tile will: over the others.
+local seed = 7
+local function random(n: number): number
+	seed = (seed * 48271) % 2147483647
+	return seed % n
+end
 local shown = true
 for i = 1, 200 do
 	local a, b = at(ids[random(#ids) + 1], 0, 0), at(ids[random(#ids) + 1], 4, 0, random(4) * 90)
