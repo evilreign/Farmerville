@@ -1,6 +1,6 @@
 -- One game server for tests, on a clock of its own: the real main script, PlayerData,
--- AnimalService, LeadService, FarmAnimalService, LeashService and TravelService, with
--- stand-ins for Roblox, the farm plots and the other services.
+-- AnimalService, LeadService, FarmAnimalService, LeashService, RideService, LevelService and
+-- TravelService, with stand-ins for Roblox, the farm plots and the other services.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -162,8 +162,8 @@ end
 function Thing.GetExtentsSize()
 	return roblox.Vector3.new(3, 5, 7)
 end
-function Thing.GetDescendants()
-	return {}
+function Thing.GetDescendants(self)
+	return self.inside or {}
 end
 function Thing.IsA(self, class)
 	return class == "Model" or class == "BasePart"
@@ -196,7 +196,7 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "TravelService", "OfflineFarm" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "LevelService", "TravelService", "OfflineFarm" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
@@ -231,6 +231,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		Blockcast = function() end,
 		FindFirstChild = function() end,
 		FindFirstChildOfClass = function() end,
+		FallenPartsDestroyHeight = -500,
 	}, { __index = anything })
 	local services: any = {
 		Players = Players,
@@ -370,6 +371,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 					Font = roblox.Font,
 					BrickColor = roblox.BrickColor,
 					Enum = roblox.Enum,
+					PhysicalProperties = { new = function() end },
 					RaycastParams = { new = function()
 						return {}
 					end },
@@ -405,6 +407,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		model:SetAttribute("Species", Animals.speciesOf(variant))
 		model:SetAttribute("Size", size or 1)
 		model:SetAttribute("Finish", finish)
+		local mesh = thing("Mesh")
+		mesh.Anchored, mesh.CFrame = true, roblox.CFrame.new()
+		model.inside = { mesh }
 		return model
 	end
 
@@ -504,13 +509,14 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 
 	local function character(player: any)
 		local one = thing("Character")
-		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16 }
+		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
+		one.root.Size = roblox.Vector3.new(2, 2, 1)
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one
 	end
 	function server.join(userId: number): any
 		local player = thing("Player" .. userId)
-		player.UserId, player.Parent, player.CharacterRemoving = userId, Players, signal()
+		player.UserId, player.Parent, player.CharacterRemoving, player.CharacterAdded = userId, Players, signal(), signal()
 		function player.Kick(_, why)
 			player.kicked = why
 			server.leave(player)

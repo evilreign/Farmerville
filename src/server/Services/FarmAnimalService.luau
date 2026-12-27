@@ -10,13 +10,15 @@
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
+--   RideAnimal { uid, on }           on: its owner gets on its back; off: gets off again
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
---   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed,
+--   RiddenBy
 -- which is all the client's panel reads.
 --
 -- How they behave:
@@ -45,6 +47,8 @@
 --   * On the leash (LeashService) one animal at a time follows its owner anywhere
 --     in the farm world, until they teleport or respawn. `placed` stays its place on the farm all along, and its
 --     space there stays taken, so whatever happens it is saved at home.
+--   * Riding (RideService) is a walk on the leash with its owner on its back. Whoever gets
+--     off has it behind them on the leash, or in a pen on their own farm, back home.
 -- The server only decides one leg at a time (Animals.moveTo); nothing here
 -- runs per frame.
 
@@ -82,6 +86,7 @@ local WaterService = require(script.Parent.WaterService)
 local FeedService = require(script.Parent.FeedService)
 local LeadService = require(script.Parent.LeadService)
 local LeashService = require(script.Parent.LeashService)
+local RideService = require(script.Parent.RideService)
 local OfflineFarm = require(script.Parent.OfflineFarm)
 local TravelService = require(script.Parent.TravelService)
 
@@ -110,6 +115,7 @@ FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fen
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
 FarmAnimalService.INSIDE_TRIES = 4 -- to get into the barn from a pen that is too weak
+FarmAnimalService.GET_ON_SECONDS = 4 -- the longest wait for an animal to stand still for its rider
 FarmAnimalService.SEARCH_SECONDS = 0.003 -- of every frame, at most, for all animals looking for a way
 
 type Animal = {
@@ -149,6 +155,7 @@ type Animal = {
 	fedAt: number, -- when it last stopped eating or drinking
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
+	ride: {}?, -- its owner is on its back, or about to be: a new table every time. Only while on the leash
 	away: boolean, -- from the start of a walk until it is back: its place is rec.placed, not where it is
 }
 
@@ -1836,7 +1843,14 @@ end
 local warnWeak: (any, FarmPens.Farm?) -> () -- below
 local comeHome: (Animal) -> () -- below, with what it needs to know whether a spot is free
 
--- Out with its owner, until they let it off or leave the farm world.
+-- Has its owner got off in one of the pens on their own farm?
+local function backInPen(a: Animal): boolean
+	local p = positionOf(a)
+	return onLand(a.plot, p) and PlotService.penAt(a.player, p.X, p.Y) ~= nil
+end
+
+-- Out with its owner, behind them or under them, until they let it off or leave the farm
+-- world.
 local function walkOnLeash(a: Animal)
 	local leash = a.leash
 	a.outAt = nil
@@ -1847,10 +1861,26 @@ local function walkOnLeash(a: Animal)
 	a.places = {}
 	a.up = false
 	a.model:SetAttribute(AnimalHerd.LOFT, false)
-	if leash then
-		LeashService.follow(a.player, a.model, function()
-			return a.alive and a.leash == leash and TravelService.worldOf(a.player) == Worlds.HOME
+	local function going(): boolean
+		return a.alive and a.leash == leash and a.model.Parent ~= nil and TravelService.worldOf(a.player) == Worlds.HOME
+	end
+	while leash and going() do
+		local ride = a.ride
+		if not ride then
+			LeashService.follow(a.player, a.model, function()
+				return a.ride == nil and going()
+			end)
+			continue
+		end
+		local ending = RideService.ride(a.player, a.model, function()
+			return a.ride == ride and going()
 		end)
+		if a.ride == ride then
+			a.ride = nil
+		end
+		if ending == "fell" or (a.ride == nil and going() and backInPen(a)) then
+			break
+		end
 	end
 	if not a.alive or not a.model.Parent or a.leash ~= leash then
 		return -- gone, let off, or already on the next walk: live() looks again
@@ -1974,6 +2004,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		leaving = false,
 		patience = 0,
 		leash = nil,
+		ride = nil,
 		away = false,
 	}
 	model:SetAttribute(AnimalHerd.LOFT, a.up)
@@ -1989,6 +2020,9 @@ end
 -- Takes an animal's model out of the world; its record stays.
 local function takeIn(a: Animal)
 	a.alive = false
+	if RideService.isOn(a.player, a.model) then
+		RideService.getOff(a.player, true)
+	end
 	local farm = farms[a.player]
 	if farm and farm[a.rec.uid] == a then
 		farm[a.rec.uid] = nil
@@ -2264,33 +2298,96 @@ local function setLeash(a: Animal, on: boolean)
 		a.leash = {}
 	else
 		a.leash = nil
+		a.ride = nil
+		if RideService.isOn(a.player, a.model) then
+			RideService.getOff(a.player, true)
+		end
 	end
 	a.model:SetAttribute("Leashed", if on then true else nil)
 	a.interrupted = true -- live() takes it from here
 end
 
--- One animal at a time: the one that was on the leash goes home.
-local function leash(player: any, payload: any): any
+-- The animal a request is about, if it can be taken out. Otherwise why not.
+local function forWalk(player: any, payload: any): (Animal?, string)
 	local uid = Net.check.string(payload.uid)
 	local farm = farms[player]
 	local a = uid and farm and farm[uid]
 	if not a then
-		return Net.fail("That animal isn't on your farm.")
+		return nil, "That animal isn't on your farm."
+	elseif a.rec.placed.loose then
+		return nil, a.rec.name .. " is on the loose. You'll have to catch it first."
 	end
-	if a.rec.placed.loose then
-		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
-	end
-	local on = payload.on == true
-	if on and TravelService.worldOf(player) ~= Worlds.HOME then
-		return Net.fail("You can only walk your animals around Farmerville.")
-	end
-	if on ~= (a.leash ~= nil) then
-		for _, other in farm do
-			if on and other.leash then
-				setLeash(other, false)
-			end
+	return a, ""
+end
+
+-- One animal at a time: the one that was on the leash goes home.
+local function takeOut(a: Animal)
+	for _, other in farms[a.player] do
+		if other ~= a and other.leash then
+			setLeash(other, false)
 		end
-		setLeash(a, on)
+	end
+	if not a.leash then
+		setLeash(a, true)
+	end
+end
+
+local function leash(player: any, payload: any): any
+	local a, why = forWalk(player, payload)
+	if not a then
+		return Net.fail(why)
+	end
+	if payload.on ~= true then
+		if a.leash then
+			setLeash(a, false)
+		end
+	elseif TravelService.worldOf(player) ~= Worlds.HOME then
+		return Net.fail("You can only walk your animals around Farmerville.")
+	else
+		takeOut(a)
+	end
+	return { ok = true, noStateChange = true }
+end
+
+-- Getting on waits for the animal to stop what it is doing, so that nothing of that moves
+-- it once it is under its rider.
+local function rideAnimal(player: any, payload: any): any
+	local a, why = forWalk(player, payload)
+	if not a then
+		return Net.fail(why)
+	end
+	if payload.on ~= true then
+		a.ride = nil
+		if RideService.isOn(player, a.model) then
+			RideService.getOff(player, true)
+		end
+		return { ok = true, noStateChange = true }
+	end
+	if a.ride then
+		return { ok = true, noStateChange = true }
+	end
+	if TravelService.worldOf(player) ~= Worlds.HOME then
+		return Net.fail("You can only ride your animals around Farmerville.")
+	elseif a.up then
+		return Net.fail(a.rec.name .. " is up on the loft. Take it down on the leash first.")
+	end
+	local refusal = RideService.refusal(player, a.model)
+	if refusal then
+		return Net.fail(refusal)
+	end
+	local ride = {}
+	takeOut(a)
+	a.ride = ride
+	local giveUp = os.clock() + FarmAnimalService.GET_ON_SECONDS
+	while a.ride == ride and not RideService.isOn(player, a.model) do
+		if os.clock() >= giveUp then
+			a.ride = nil
+			break
+		end
+		task.wait()
+	end
+	if a.ride ~= ride then
+		return Net.fail(RideService.refusal(player, a.model) or "You couldn't get on. Try again.")
 	end
 	return { ok = true, noStateChange = true }
 end
@@ -2783,8 +2880,10 @@ function FarmAnimalService.start()
 	end)
 	table.insert(ChaseService.catchHandlers, caught)
 	LeadService.setHome(bringIn)
-	-- One out on the leash goes home when its owner teleports or respawns.
+	-- One out on the leash goes home when its owner teleports or respawns, also from under
+	-- them: they are about to be put somewhere else.
 	local function endWalk(player: any)
+		RideService.getOff(player, false)
 		for _, a in farms[player] or {} do
 			if a.leash then
 				setLeash(a, false)
@@ -2810,6 +2909,7 @@ function FarmAnimalService.start()
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
 	Net.register("LeashAnimal", leash)
+	Net.register("RideAnimal", rideAnimal)
 	Net.register("CollectGood", collect)
 	Net.register("GetEnclosure", getEnclosure)
 	Net.register("GetBarn", getBarn)

@@ -30,6 +30,7 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local BarnGate = require(Shared.BarnGate)
 local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
+local Riding = require(Shared.Riding)
 local Good = require(Shared.Models.Good)
 
 local Harvest = {}
@@ -364,10 +365,15 @@ local function yieldGates()
 	end
 end
 
+-- Its rider sits where the sign would be. The animal's panel still collects.
+local function wantsSign(model: Model): boolean
+	return Harvest.isReady(model) and not model:GetAttribute(Riding.RIDER)
+end
+
 local function check()
 	local folder = workspace:FindFirstChild("FarmAnimals")
 	for model in signs do
-		if model.Parent ~= folder or not Harvest.isReady(model) then
+		if model.Parent ~= folder or not wantsSign(model) then
 			removeSign(model)
 		end
 	end
@@ -375,7 +381,7 @@ local function check()
 		return
 	end
 	for _, model in folder:GetChildren() do
-		if model:IsA("Model") and not signs[model] and not busy[model] and Harvest.isReady(model) then
+		if model:IsA("Model") and not signs[model] and not busy[model] and wantsSign(model) then
 			local part = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 			if part then
 				addSign(model, part)
