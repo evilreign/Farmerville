@@ -55,6 +55,7 @@ export type PlayerState = {
 	isAdmin: boolean, -- has the admin perks now, such as flying
 	adminPanel: boolean, -- sees the Admin button, also with the perks turned off
 	tutorial: Tutorial.Saved, -- how far the player is in it
+	buildLesson: boolean, -- has had the lesson in build mode
 }
 
 local State = {}
@@ -120,6 +121,7 @@ State.current = {
 	isAdmin = false,
 	adminPanel = false,
 	tutorial = Tutorial.clean(nil),
+	buildLesson = false,
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -168,6 +170,7 @@ local function sanitize(raw: any): PlayerState
 		isAdmin = s.isAdmin == true,
 		adminPanel = s.adminPanel == true,
 		tutorial = Tutorial.clean(s.tutorial),
+		buildLesson = s.buildLesson == true,
 	}
 end
 

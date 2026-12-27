@@ -4,7 +4,8 @@
 -- the barn (its walls close a pen like a fence does, see Shared/FarmPens) and to the grid; directions snap to 15 degree steps unless Shift is held.
 --   local tool = FenceTool.new(ctx)
 --     ctx = { itemId, plotCF, groundY, landSize: () -> number, snapStep: () -> number,
---             itemsFolder: () -> Instance?, barn: () -> Instance?, notify: (string, string) -> () }
+--             itemsFolder: () -> Instance?, barn: () -> Instance?, notify: (string, string) -> (),
+--             count: (itemId) -> number, call: (name, payload) -> { ok, ... }   -- Net.call }
 --   tool:update(hitPosition?, freeAngle)   every frame
 --   tool:click()                           start / commit
 --   tool:endChain()                        stop chaining (Esc / right-click)
@@ -15,8 +16,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Placement = require(script.Parent.Placement)
-local Net = require(script.Parent.Parent.Net)
-local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Bubble = require(script.Parent.Parent.UI.Bubble)
@@ -385,7 +384,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		self:clearPreview()
 		self.labelGui.Enabled = true
 		self.label.TextColor3 = if inside then LABEL_TEXT else LABEL_BAD
-		local owned = State.count(self.itemId)
+		local owned = self.ctx.count(self.itemId)
 		self.setLabel(
 			if inside
 				then string.format("Click to start a fence  <font color=\"%s\">(own %d)</font>", HEX_FAINT, owned)
@@ -424,7 +423,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 			valid = false
 		end
 	end
-	local owned = State.count(self.itemId)
+	local owned = self.ctx.count(self.itemId)
 	local enough = owned >= n
 	self.runValid = valid
 
@@ -482,7 +481,7 @@ function FenceTool:click()
 		notify("That fence would go outside your land.", "error")
 		return
 	end
-	local owned = State.count(self.itemId)
+	local owned = self.ctx.count(self.itemId)
 	if owned < self.sections then
 		local item = Catalog.get(self.itemId)
 		notify(string.format("You need %d sections of %s but have %d. Buy more at Fenwick's Fencing.", self.sections, if item then item.name else "fence", owned), "error")
@@ -503,7 +502,7 @@ function FenceTool:click()
 			ys[i] = self:groundAt(a + dir * (length / n * (i - 0.5)))
 		end
 	end
-	local result = Net.call("PlaceFence", { itemId = self.itemId, a = a, b = b, ys = ys })
+	local result = self.ctx.call("PlaceFence", { itemId = self.itemId, a = a, b = b, ys = ys })
 	self.busy = false
 	if result.ok then
 		-- remember the new ends right away so the next run snaps before replication

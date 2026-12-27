@@ -99,6 +99,9 @@ node = function(path: string)
 	})
 end
 local services = {
+	GuiService = { GetGuiInset = function()
+		return Vector2.new(0, 58)
+	end },
 	ReplicatedStorage = { FindFirstChild = function(_, name)
 		return if name == "Shared" then node("src/shared") else nil
 	end },
@@ -124,6 +127,9 @@ local stubs = {
 		end,
 		cancelGroup = function() end,
 	},
+	["src/client/UI/LevelBars"] = { HEIGHT = 58 * 2 + 7 },
+	["src/client/UI/Notifications"] = { setTop = function() end },
+	["src/client/UI/KeyPictures"] = { HEIGHT = 128 },
 	["src/client/UI/ItemCard"] = {
 		accentFor = function()
 			return roblox.Color3.fromRGB(176, 136, 88)
@@ -211,6 +217,14 @@ for _, s in SCREENS do
 			and (l.controls >= l.bottom + Layout.HEIGHT + Layout.TABS or right <= w - 16 - 236 or l.bottom + Layout.HEIGHT <= l.controls)
 	else
 		ok = ok and l.bottom * ui >= 70 -- the hotbar
+	end
+	if touch and x > y then
+		-- The lesson's note stays clear of the buttons at the edge, and wide enough to read.
+		for _, wide in { 236, 180 } do
+			local limit = w - 16 - wide - 20
+			local note = Dock.note(true, w, h, 58 * 2 + 7, limit)
+			ok = ok and note.middle + note.width / 2 <= limit + 1e-6 and note.width >= 280
+		end
 	end
 	check(s[1], ok, string.format("board %.0f to %.0f of %.0f, top %.0f of %.0f", l.left, right, w, top, h))
 end
@@ -303,7 +317,7 @@ end
 
 local film = {}
 local first = "trough_wooden"
-for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" } } do
+for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" } } do
 	local ui = open(s[2], s[3], s[4], s[5])
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
 	if s[1] == "phone_fence" then
@@ -312,6 +326,18 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear("") }
 		end
 		ui:setActions(list)
+	end
+	if s[6] ~= "select" or s[1] == "phone_fence" then
+		-- With the lesson's note (Tutorial/BuildLesson.luau).
+		services.UserInputService = { TouchEnabled = s[5], KeyboardEnabled = not s[5] }
+		loaded["src/client/UI/TutorialCard"] = nil
+		local Card = load("src/client/UI/TutorialCard")
+		ui:setHelpShown(true)
+		local panel = if s[1] == "phone_fence" then 236 else 180
+		Card.show({ step = "10 of 14", text = if s[1] == "phone_fence" then "Press Gate" else "Drag it with your finger", detail = if s[1] == "phone_fence" then "It puts a gate in the fence." else "Use a second finger to look around.", onClose = function() end, right = if s[5] then s[2] / C.currentScale - 16 - panel - 20 else nil })
+		local screen = playerGui:FindFirstChild("FV_Tutorial")
+		find(screen, "Note").Parent = ui.root
+		screen:Destroy()
 	end
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(ui.gui) }
 	local touch, placing = s[5], s[6] == "place"

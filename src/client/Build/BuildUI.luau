@@ -2,13 +2,19 @@
 -- Tabs on top of it pick a kind of item. Next to them a computer shows the few keys
 -- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
---     callbacks: snap (on to start with?), touch, onSelectTool, onPickItem(itemId),
---                onSnap, onExit, onTurn(1 or -1), onConfirm, onCancel
+--     callbacks: snap (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
+--                onSnap, onExit, onTurn(1 or -1), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
+--                (keepTabs: also the tabs of what has run out),
+--                onTab(id), onHelp (the "?" button)
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
---   ui:setSnap(on)  ui:setTouch(bool)  ui:destroy()
---   ui:setActions(buttons?)     touch: what can be done with the selected item, in the same
+--   ui:setSnap(on)  ui:setTouch(bool)  ui:setPad(bool)  ui:setHelpShown(bool)  ui:destroy()
+--   ui:showAll()                every kind of item, from the first one
+--   ui:nextItem(1 or -1) -> itemId?   the one after or before the item in hand
+--   ui:setActions(buttons?, choose?)  choose: a gamepad starts on the main one
+--                               touch and gamepad: what can be done with the selected item, in the same
 --                               place as turn and place; { text, icon, emoji, fn }, the main one first
 --   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildLayout = require(script.Parent.BuildLayout)
@@ -63,6 +69,14 @@ local KEYS: { [string]: { { string } } } = {
 	move = { { "Click", "Place" }, { "R", "Turn" }, { "X", "Cancel" } },
 	drag = { { "R", "Turn" }, { "X", "Cancel" } },
 	fence = { { "Click", "Start / end" }, { "X", "Stop" } },
+}
+
+-- The same on a gamepad.
+local PAD_KEYS: { [string]: { { string } } } = {
+	select = { { "RT", "Pick" }, { "D-pad down", "Next item" } },
+	place = { { "RT", "Place" }, { "D-pad right", "Turn" }, { "B", "Cancel" } },
+	move = { { "RT", "Place" }, { "D-pad right", "Turn" }, { "B", "Cancel" } },
+	fence = { { "RT", "Start / end" }, { "B", "Stop" } },
 }
 
 local chosenGroup = "All" -- kept when build mode closes
@@ -147,6 +161,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.mode = "select"
 	self.itemId = nil
 	self.touch = callbacks.touch == true
+	self.pad = callbacks.pad == true
 	self.slots = {} :: { [string]: any }
 	self.tabs = {} :: { [string]: any }
 
@@ -229,13 +244,34 @@ function BuildUI.create(callbacks: { [string]: any })
 			Parent = self.tabsFrame,
 			onClick = function()
 				chosenGroup = group.id
+				if callbacks.onTab then
+					callbacks.onTab(group.id)
+				end
 				self:refreshSlots()
 				slotsFrame.CanvasPosition = Vector2.zero
 			end,
 		})
 		self.tabs[group.id] = { button = button, api = api }
 	end
+	self.helpButton = C.button({
+		Name = "Help",
+		text = "?",
+		style = "wood",
+		font = Fonts.western,
+		textSize = 30,
+		Size = UDim2.fromOffset(TAB.X, TAB.Y),
+		LayoutOrder = 99,
+		radius = 12,
+		Parent = self.tabsFrame,
+		onClick = callbacks.onHelp,
+	})
+	self.helpButton.Visible = false
 	self.keysFrame = shelf("Keys", 1)
+	-- What a gamepad aims with: the middle of the screen.
+	local dot = C.frame({ Name = "Aim", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Visible = self.pad, Parent = root })
+	Theme.corner(dot, 5)
+	Theme.stroke(dot, Colors.woodEdge, 2, 0)
+	self.aimDot = dot
 
 	---------------------------------------------------------------------------
 	-- Touch screens: turn, place and cancel, above the jump button
@@ -328,12 +364,22 @@ function BuildUI:arrange()
 	self.holder.Size = UDim2.fromOffset(layout.width, BuildLayout.HEIGHT)
 	self.holder.Position = UDim2.new(0, layout.left, 1, -layout.bottom)
 	self.touchControls.Position = UDim2.new(1, -16, 1, -layout.controls)
-	self.touchActions.Position = self.touchControls.Position
+	local over = if self.touch then layout.controls else layout.bottom + BuildLayout.HEIGHT + BuildLayout.TABS + 12
+	self.touchActions.Position = UDim2.new(1, -16, 1, -over)
+	-- The middle of the whole screen, also of what is under the top bar.
+	self.aimDot.Position = UDim2.new(0.5, 0, 0.5, -GuiService:GetGuiInset().Y / 2 / C.currentScale)
+end
+
+function BuildUI:inventory(): ({ [string]: any }, boolean?)
+	if self.callbacks.inventory then
+		return self.callbacks.inventory()
+	end
+	return State.current.inventory, false
 end
 
 function BuildUI:placeableItems(): { { item: Catalog.Item, count: number } }
 	local out = {}
-	for itemId, count in State.current.inventory do
+	for itemId, count in (self:inventory()) do
 		local item = Catalog.get(itemId)
 		local n = tonumber(count) or 0
 		if item and item.placeable and n > 0 then
@@ -427,6 +473,14 @@ function BuildUI:refreshSlots()
 			kinds += 1
 		end
 	end
+	local inventory, keepTabs = self:inventory()
+	for id in if keepTabs then inventory else {} do
+		local item = Catalog.get(id)
+		if item and not groups[groupOf(item)] then
+			groups[groupOf(item)] = true
+			kinds += 1
+		end
+	end
 	-- Only the tabs with something in them, and none for a single kind.
 	if not groups[chosenGroup] then
 		chosenGroup = "All"
@@ -447,6 +501,20 @@ function BuildUI:refreshSlots()
 	self:paintSlots()
 end
 
+function BuildUI:nextItem(way: number): string?
+	local list = {}
+	for _, entry in self:placeableItems() do
+		if self.slots[entry.item.id] and self.slots[entry.item.id].button.Visible then
+			table.insert(list, entry.item.id)
+		end
+	end
+	local at = table.find(list, self.itemId)
+	if #list == 0 then
+		return nil
+	end
+	return list[if at then (at - 1 + way) % #list + 1 elseif way > 0 then 1 else #list]
+end
+
 function BuildUI:paintSlots()
 	for id, slot in self.slots do
 		local selected = self:isPlacing(id)
@@ -464,7 +532,7 @@ function BuildUI:showControls()
 	for _, button in self.turnButtons do
 		button.Visible = self.mode ~= "fence"
 	end
-	local shown = if self.touch then "" else self.mode
+	local shown = if self.touch then "" elseif self.pad then "pad " .. self.mode else self.mode
 	if self.keysShown == shown then
 		return
 	end
@@ -474,7 +542,7 @@ function BuildUI:showControls()
 			child:Destroy()
 		end
 	end
-	for i, pair in KEYS[shown] or {} do
+	for i, pair in (if self.touch then nil elseif self.pad then PAD_KEYS[self.mode] else KEYS[self.mode]) or {} do
 		local sign = C.frame({ Name = pair[2], AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), LayoutOrder = i, Parent = self.keysFrame })
 		Theme.woodSign(sign, 999)
 		Theme.padding(sign, 0, 13, 0, 5)
@@ -495,13 +563,17 @@ function BuildUI:showControls()
 	end
 end
 
-function BuildUI:setActions(buttons: { { [string]: any } }?)
+function BuildUI:setActions(buttons: { { [string]: any } }?, choose: boolean?)
 	for _, child in self.touchActions:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
 	self.touchActions.Visible = buttons ~= nil
+	if self.chose then
+		self.chose = false
+		GuiService.SelectedObject = nil
+	end
 	-- In pairs from the bottom right up. The main one comes first, by the thumb, and
 	-- takes the whole bottom row when there's no pair for it.
 	local list = buttons or {}
@@ -509,7 +581,7 @@ function BuildUI:setActions(buttons: { { [string]: any } }?)
 	for i, b in list do
 		local place = if i == 1 then 0 else i - 1 + odd
 		local column, row = place % 2, place // 2
-		BuildUI.tile({
+		local tile = BuildUI.tile({
 			Name = b.text,
 			icon = b.icon,
 			emoji = b.emoji,
@@ -521,6 +593,10 @@ function BuildUI:setActions(buttons: { { [string]: any } }?)
 			Parent = self.touchActions,
 			onClick = b.fn,
 		})
+		if i == 1 and choose then
+			self.chose = true
+			GuiService.SelectedObject = tile
+		end
 	end
 end
 
@@ -545,6 +621,22 @@ function BuildUI:setTouch(on: boolean)
 	self:makeButtons()
 	self:showControls()
 	self:arrange()
+end
+
+function BuildUI:setPad(on: boolean)
+	self.pad = on
+	self.aimDot.Visible = on
+	self:showControls()
+end
+
+function BuildUI:setHelpShown(on: boolean)
+	self.helpButton.Visible = on
+end
+
+function BuildUI:showAll()
+	chosenGroup = "All"
+	self:refreshSlots()
+	self.slotsFrame.CanvasPosition = Vector2.zero
 end
 
 function BuildUI:destroy()

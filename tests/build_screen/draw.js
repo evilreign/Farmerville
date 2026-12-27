@@ -31,7 +31,23 @@ function draw({ tree, images, scale, width, height, top, back, bar, at }) {
       else if (!n.Text) x = Math.max(x, p[1] + p[3] + Math.max(0, ...n.children.filter(isGui).map(k => sizeOf(k, 0, y)[0])));
       else { pen.font = font(n); x = Math.max(x, p[1] + p[3] + pen.measureText(n.Text).width); }
     }
+    if (/Y/.test(n.AutomaticSize)) return [x, tall(n, x)];
     return [x, y];
+  }
+  // How high something is that grows with its text, or with what is in it from top to bottom.
+  function tall(n, w) {
+    const p = pad(n), list = kids(n, 'UIListLayout')[0];
+    if (list) {
+      const shown = n.children.filter(k => isGui(k) && k.Visible);
+      return p[0] + p[2] + shown.reduce((t, k, i) => t + sizeOf(k, w - p[1] - p[3], 0)[1] + (i ? list.Padding[1] : 0), 0);
+    }
+    pen.font = font(n);
+    let lines = 1, line = '';
+    for (const word of (n.Text || '').split(' ')) {
+      const next = line ? line + ' ' + word : word;
+      if (line && pen.measureText(next).width > w - p[1] - p[3]) { lines++; line = word; } else line = next;
+    }
+    return p[0] + p[2] + lines * n.TextSize * 1.2;
   }
   function put(n, x, y, w, h, parent) {
     const el = document.createElement('div'), st = el.style;
@@ -65,7 +81,14 @@ function draw({ tree, images, scale, width, height, top, back, bar, at }) {
     const iw = w - p[1] - p[3], ih = h - p[0] - p[2];
     const share = { Left: 0, Top: 0, Center: .5, Right: 1, Bottom: 1 };
     if (list || grid) shown.sort((a, b) => a.LayoutOrder - b.LayoutOrder);
-    if (list) {
+    if (list && list.FillDirection === 'Vertical') {
+      let cy = p[0];
+      for (const k of shown) {
+        const [kw, kh] = sizeOf(k, iw, ih);
+        put(k, p[3] + (iw - kw) * share[list.HorizontalAlignment], cy, kw, kh, n).to(el);
+        cy += kh + list.Padding[1];
+      }
+    } else if (list) {
       const sizes = shown.map(k => sizeOf(k, iw, ih)), gap = list.Padding[1];
       const all = sizes.reduce((t, s) => t + s[0], 0) + gap * (shown.length - 1);
       let cx = p[3] + (n.class === 'ScrollingFrame' ? 0 : (iw - all) * share[list.HorizontalAlignment]);
@@ -96,7 +119,7 @@ function draw({ tree, images, scale, width, height, top, back, bar, at }) {
   const browser = await chromium.launch();
   for (const [name, s] of Object.entries(screens)) {
     if (name === 'bar') continue;
-    const phone = name.startsWith('phone');
+    const phone = name.includes('phone');
     const page = await browser.newPage({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2 });
     await page.setContent(`<style>${faces}</style>`);
     await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));

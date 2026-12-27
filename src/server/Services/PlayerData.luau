@@ -33,6 +33,7 @@
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
+--     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -156,6 +157,7 @@ function PlayerData.defaultData()
 		unlockedZone = 0,
 		orders = Orders.clean(nil),
 		tutorial = Tutorial.fresh(),
+		buildLesson = false,
 	}
 end
 
@@ -371,6 +373,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
+	data.buildLesson = raw.buildLesson == true
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
@@ -490,6 +493,7 @@ function PlayerData.serialize(data: any)
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
 		tutorial = table.clone(data.tutorial),
+		buildLesson = data.buildLesson,
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end
