@@ -301,7 +301,7 @@ local function finish(player: Player, payload: any): any
 		local sim = (Games :: any).follow(round.kind, round.sim, round.next.seed, round.tier)
 		reply.next = start(player, round.kind, round.station, round.tier, round.next, sim, began, true, round.late).next
 	else
-		-- A level-up may play as soon as an auto round is over: no card is in its way.
+		-- An auto round has no result card to wait for.
 		stop(player, if payload.auto == true then 0 else RESULT_SECONDS)
 	end
 	TrainingService.Finished:Fire(player, round.kind, round.tier, result)

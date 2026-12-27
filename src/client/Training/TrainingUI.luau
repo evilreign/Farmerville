@@ -385,7 +385,7 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 		Parent = body,
 	})
 	local note = if reply.levelsGained > 0
-		then string.format("Level up! You're now %s level %d.", kind, reply.level)
+		then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
 		elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
 		else ""
 	C.label({ Text = note, TextSize = 17, FontFace = Fonts.bodyBold, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, 0, 0, 44), Parent = body })
