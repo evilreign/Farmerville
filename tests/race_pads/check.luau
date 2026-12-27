@@ -121,6 +121,7 @@ local services = {
 	end },
 }
 local stubs = {
+	["src/client/Training/Faces"] = {},
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
 	["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end },

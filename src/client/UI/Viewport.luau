@@ -6,6 +6,8 @@
 --           yaw (deg), pitch (deg), zoom (multiplier), speed (deg/s),
 --           clip (instead of the model's idle clip, if it has clips),
 --           sway (deg): swing this far to each side of yaw instead of turning round
+--           aim(model) -> (Vector3?, number): show this much of its height around this spot,
+--           for a close-up; the model stands at the origin, facing -Z. nil: all of it
 --   Viewport.setGroupActive(group, on)  only active groups spin
 --   The camera orbits the model (cheap) instead of moving its parts.
 local RunService = game:GetService("RunService")
@@ -33,6 +35,7 @@ type Entry = {
 	scroller: ScrollingFrame?,
 	scrollerChecked: boolean,
 	clip: string?,
+	aim: ((model: Model) -> (Vector3?, number))?,
 }
 
 local entries: { Entry } = {}
@@ -51,6 +54,17 @@ local function placeCamera(entry: Entry)
 end
 
 local function frameModel(entry: Entry, model: Model)
+	entry.camera.FieldOfView = FOV
+	if entry.aim then
+		local spot, height = entry.aim(model)
+		if spot then
+			entry.center = spot
+			entry.distance = height / 2 / math.tan(math.rad(FOV / 2)) * entry.zoom
+			entry.camera.Focus = CFrame.new(spot)
+			placeCamera(entry)
+			return
+		end
+	end
 	local root = model.PrimaryPart
 	local center: Vector3
 	local size: Vector3
@@ -70,7 +84,6 @@ local function frameModel(entry: Entry, model: Model)
 	-- height from the lowered centre, a little closer at the top.
 	local tall = (size.Y * 0.54 / math.tan(math.rad(FOV / 2)) + size.Y * 0.1 + math.max(size.X, size.Z) * 0.35) * 0.95
 	entry.distance = math.max(fit * 0.86, tall) * entry.zoom
-	entry.camera.FieldOfView = FOV
 	entry.camera.Focus = CFrame.new(center)
 	placeCamera(entry)
 end
@@ -210,6 +223,7 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		scroller = nil,
 		scrollerChecked = false,
 		clip = o.clip,
+		aim = o.aim,
 	}
 	table.insert(entries, entry)
 	table.insert(buildQueue, { entry = entry, build = build })
