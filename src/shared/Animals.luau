@@ -64,6 +64,12 @@ export type Neck = {
 	noose: number,
 	restCentre: Vector3,
 	restAxis: Vector3,
+	-- An oval throat noose (the frogs, the crocodile, the cheetah): noose is
+	-- its longer half-axis, wide shorter over longer, across when the longer
+	-- runs side to side. Fitted round the body where the loop sits, +6%
+	-- (Alex, 27 Dec: the round loop hung loose on a huge frog).
+	wide: number?,
+	across: boolean?,
 	-- Where the lasso rests: at the base of the neck, by the shoulders (Alex,
 	-- 26 Dec: "too high up on its neck"). Measured by
 	-- assets/blender/measure/base.py. restCentre is from `bone`'s rest
@@ -300,7 +306,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
 		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
-		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.345, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848) },
+		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.321, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848), wide = 0.70, across = true },
 		clipIds = {},
 	},
 	TreeFrog = {
@@ -311,7 +317,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 84, strength = 70 },
 		eyes = { left = Vector3.new(-0.45, 0.254, 0.194), right = Vector3.new(0.45, 0.254, 0.194), radius = 0.182, restLeft = Vector3.new(-0.45, 0.194, -0.254), restRight = Vector3.new(0.45, 0.194, -0.254) },
-		neck = { centre = Vector3.new(0, -0.027, -0.101), axis = Vector3.new(0, 0.848, 0.53), radius = 0.421, noose = 0.463, restCentre = Vector3.new(0, -0.101, 0.027), restAxis = Vector3.new(0, 0.53, -0.848) },
+		neck = { centre = Vector3.new(0, -0.027, -0.101), axis = Vector3.new(0, 0.848, 0.53), radius = 0.421, noose = 0.433, restCentre = Vector3.new(0, -0.101, 0.027), restAxis = Vector3.new(0, 0.53, -0.848), wide = 0.69, across = true },
 		clipIds = {},
 	},
 	Toucan = {
@@ -400,7 +406,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 128, strength = 146 },
 		eyes = { left = Vector3.new(-0.595, 0.902, 0.666), right = Vector3.new(0.595, 0.902, 0.666), radius = 0.15, restLeft = Vector3.new(-0.595, 0.636, -0.923), restRight = Vector3.new(0.595, 0.636, -0.923) },
-		neck = { centre = Vector3.new(0, -0.448, -0.073), axis = Vector3.new(0, 0.997, 0.082), radius = 1.16, noose = 1.276, restCentre = Vector3.new(0, -0.058, 0.451), restAxis = Vector3.new(0, 0.05, -0.999) },
+		neck = { centre = Vector3.new(0, -0.448, -0.073), axis = Vector3.new(0, 0.997, 0.082), radius = 1.16, noose = 1.158, restCentre = Vector3.new(0, -0.058, 0.451), restAxis = Vector3.new(0, 0.05, -0.999), wide = 0.83, across = true },
 		clipIds = {},
 	},
 	Hippo = {
@@ -602,7 +608,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 267, strength = 223 },
 		eyes = { left = Vector3.new(-0.147, 0.664, 0.164), right = Vector3.new(0.147, 0.664, 0.164), radius = 0.063, restLeft = Vector3.new(-0.147, 0.212, -0.651), restRight = Vector3.new(0.147, 0.212, -0.651) },
-		neck = { centre = Vector3.new(0, -0.137, -0.282), axis = Vector3.new(0, 0.682, 0.731), radius = 0.425, noose = 0.468, restCentre = Vector3.new(0, -0.291, 0.116), restAxis = Vector3.new(0, 0.779, -0.627) },
+		neck = { centre = Vector3.new(0, -0.137, -0.282), axis = Vector3.new(0, 0.682, 0.731), radius = 0.425, noose = 0.438, restCentre = Vector3.new(0, -0.291, 0.116), restAxis = Vector3.new(0, 0.779, -0.627), wide = 0.55 },
 		clipIds = {},
 	},
 	Rhino = {
