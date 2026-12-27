@@ -118,9 +118,9 @@ layouts.water = function(add)
 		local x = if i % 2 == 1 then 3.6 else -3.6
 		add({ kind = "item", id = trough.id, at = shelf(math.ceil(i / 2), x), box = Vector3.new(3.9, 1.3, 1.5), filled = true })
 	end
-	-- Everybody starts with the plastic bucket, so it isn't for sale.
-	for i, x in { 5.1, 3.7, -3.7, -5.1 } do
-		add({ kind = "gear", id = "bucket", tier = i + 1, at = counter(x), box = Vector3.one * 1.2 })
+	-- The golden bucket and the five above it: there is no room for all nine that are for sale.
+	for i, x in { 5.5, 4.3, 3.1, -3.1, -4.3, -5.5 } do
+		add({ kind = "gear", id = "bucket", tier = i + 4, at = counter(x), box = Vector3.one * 1.1 })
 	end
 	add({ kind = "item", id = "trough_plastic", at = Vector3.new(6.3, 0, -5.5), box = Vector3.new(3.4, 2, 2), yaw = 10, solid = true, filled = true })
 	add({ kind = "item", id = "trough_wooden", at = Vector3.new(-6.3, 0, -5.5), box = Vector3.new(3.4, 2, 2), yaw = -10, solid = true, filled = true })

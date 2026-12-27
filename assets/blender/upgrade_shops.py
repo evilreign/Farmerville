@@ -603,6 +603,20 @@ def check():
     print("CHECK ok: %d models, 1 texture" % len(at))
 
 
+def check_inside():
+    """For the packs of buckets: looks down into each one, and has to see its floor."""
+    fresh()
+    bpy.ops.import_scene.gltf(filepath=OUT)
+    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+        inv = o.matrix_world.inverted()
+        for x, y in ((0.1, 0.12), (-0.2, 0.15), (0.3, -0.2), (-0.1, -0.4)):
+            start = inv @ (o.matrix_world.translation + Vector((x, y, 1.5)))
+            hit, at, _, _ = o.ray_cast(start, inv.to_3x3() @ Vector((0, 0, -1)))
+            z = (o.matrix_world @ at).z
+            assert hit and abs(z - 0.1) < 0.02, "%s: something is in the way at %.2f" % (o.name, z)
+    print("CHECK ok: every bucket is open down to its floor")
+
+
 # ---------------------------------------------------------------------------
 # Previews (from the exported file, so they show what Studio gets)
 # ---------------------------------------------------------------------------

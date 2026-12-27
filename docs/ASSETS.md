@@ -129,9 +129,10 @@ versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 
-The other four buckets are one pack, `FarmPack_Buckets.glb`, made by `assets/blender/buckets.py`.
-Import it (scale 1, keep the names) and run `sortAssets()`, which replaces the old ones. No bake
-is needed. The game adds the water, so nothing in a bucket may cross its inside; the script checks that.
+The wooden, tin, copper and golden buckets are one pack, `FarmPack_Buckets.glb`, made by `assets/blender/buckets.py`, and
+the frost, molten, thunder, diamond and cosmic ones another, `FarmPack_HighBuckets.glb`, made by `high_buckets.py`.
+Import them (scale 1, keep the names) and run `sortAssets()`, which replaces the old ones. No bake
+is needed. The game adds the water, so nothing in a bucket may cross its inside; the scripts check that.
 
 ## Feed assets
 
