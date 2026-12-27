@@ -134,7 +134,7 @@ Small animals are a little bigger than life so they read well in a game.
 | Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
 | Crocodile | 2.8 tall, 14.4 long |
 | Baby Crocodile | 0.8 tall, 4.6 long (asset only, not in the game yet) |
-| Hippo | 4.4 tall, 10.2 long |
+| Hippo | 5.9 tall, 13.8 long (the file is 4.4 by 10.2; the game stands it 1.35 times as big, `scale` in `Animals.SPECIES`) |
 | Iguana | 1.4 to the top of the crest, 5.8 long with its tail |
 | Armadillo | 1.7 to the top of the shell, 5.1 long with its tail |
 | Vulture | 3.1 to the top, hunched, 3.3 long |

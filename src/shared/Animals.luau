@@ -129,7 +129,7 @@ export type Species = {
 	-- (x = right, y = up, -z = forward). Measured from the exported .glb.
 	eyes: { left: Vector3, right: Vector3, radius: number, restLeft: Vector3, restRight: Vector3 }?,
 	-- Where a lasso noose sits round the neck (the throat latch, just behind
-	-- the head), at size 1; multiply by the model's Size. centre and axis
+	-- the head), in the .glb; multiply by Animals.modelScale. centre and axis
 	-- (unit, pointing toward the head) are in the Head bone's frame at rest;
 	-- restCentre/restAxis are the same as offsets from the Head bone's
 	-- position in the model's frame (x = right, y = up, -z = forward).
@@ -413,7 +413,7 @@ Animals.SPECIES = {
 		walkSpeed = 2,
 		runSpeed = 8,
 		fleeSpeed = 13.5,
-		scale = 1,
+		scale = 1.35, -- 5.9 studs at the back, 13.8 long: a real hippo beside the rhino (7.2) and the elephant (12)
 		yawOffset = 0,
 		stats = { speed = 120, strength = 150 },
 		eyes = { left = Vector3.new(-0.656, 0.781, 0.956), right = Vector3.new(0.656, 0.781, 0.956), radius = 0.185, restLeft = Vector3.new(-0.656, 0.83, -0.914), restRight = Vector3.new(0.656, 0.83, -0.914) },
@@ -714,6 +714,13 @@ end
 -- roll theirs with AnimalInfo.rollSize.
 function Animals.sizeOf(model: Model): number
 	return (model:GetAttribute("Size") :: number?) or 1
+end
+
+-- How much bigger the model stands than its .glb: its size times its species'
+-- own scale. For everything measured on the .glb: neck, eyes, FaceFrames.
+function Animals.modelScale(model: Model): number
+	local spec = Animals.SPECIES[model:GetAttribute("Species") :: string]
+	return Animals.sizeOf(model) * (if spec then spec.scale else 1)
 end
 
 -- The ground speed at which a gait's clip matches the ground when it plays at
