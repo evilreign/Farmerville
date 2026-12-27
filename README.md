@@ -41,7 +41,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
-| **I** | Inventory: click an item to place it (this starts build mode) |
+| **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it |
 | **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
 | **B** | Build mode on/off (takes the hammer out and puts it away) |
 | In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |

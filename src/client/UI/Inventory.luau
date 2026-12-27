@@ -1,5 +1,6 @@
 -- The player's inventory: everything bought but not placed, the animals caught
--- and what they gave, shown against the inside of a bag.
+-- and what they gave, shown against the inside of a bag. The search bar narrows
+-- down whichever tab is open.
 --   Inventory.open() / Inventory.toggle()
 --   Inventory.setPlaceHandler(fn(itemId))   called by the Place buttons
 --   Inventory.setAnimalPlaceHandler(fn(uid))   the same for animals; they have
@@ -278,6 +279,108 @@ local function contents(tab: Tab)
 	return animals, Inventory.ownedItems(tab.categories), if tab.goods then Inventory.ownedGoods() else {}
 end
 
+-- The search: every word typed has to be somewhere in what a card says, in any order.
+local MAX_SEARCH = 40
+type Found = (...any) -> boolean
+local function searcher(query: string): Found
+	local words = string.split(string.lower(query), " ")
+	return function(...: any)
+		local text = ""
+		for i = 1, select("#", ...) do
+			text ..= " " .. string.lower((select(i, ...)) or "")
+		end
+		for _, word in words do
+			if not string.find(text, word, 1, true) then
+				return false
+			end
+		end
+		return true
+	end
+end
+
+local function animalFound(found: Found, rec: AnimalInfo.AnimalRecord): boolean
+	return found(rec.name, AnimalInfo.label(rec.variant, rec.size, rec.finish))
+end
+
+local function itemFound(found: Found, item: Catalog.Item): boolean
+	return found(item.name, item.rarity, ItemCard.CATEGORY_NAMES[item.category] or item.category)
+end
+
+local function goodFound(found: Found, key: string): boolean
+	return found(Goods.label(key))
+end
+
+-- How many cards of a tab the search finds.
+local function countFound(found: Found, tab: Tab): number
+	local animals, owned, goods = contents(tab)
+	local n = 0
+	for _, rec in animals do
+		n += if animalFound(found, rec) then 1 else 0
+	end
+	for _, entry in owned do
+		n += if itemFound(found, entry.item) then 1 else 0
+	end
+	for _, entry in goods do
+		n += if goodFound(found, entry.key) then 1 else 0
+	end
+	return n
+end
+
+-- A strip of paper left of the title. While it has the focus, letters only go into it:
+-- the game's keys all leave keys alone that a text box takes.
+local function searchBar(win: any, parent: Frame, onChange: (string) -> ())
+	local bar = C.frame({
+		Name = "Search",
+		Position = UDim2.fromOffset(INSET, INSET - 8),
+		Size = UDim2.new(0.5, -INSET - 118, 0, 44), -- up to the title in the middle
+		ZIndex = 4,
+		Parent = parent,
+	})
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(290, 44)
+	limit.Parent = bar
+	Theme.paper(bar, Theme.Radius.medium)
+	local box: TextBox = C.make("TextBox", {
+		Name = "Box",
+		Text = "",
+		PlaceholderText = "Search...",
+		PlaceholderColor3 = Theme.Colors.woodTextDim,
+		ClearTextOnFocus = false,
+		MultiLine = false,
+		ClipsDescendants = true,
+		FontFace = Fonts.bodyBold,
+		TextSize = 20,
+		TextColor3 = Theme.Colors.woodText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -58, 1, 0),
+		Parent = bar,
+	})
+	local clear = C.closeButton(bar, function()
+		box.Text = ""
+	end, true)
+	clear.Name = "Clear"
+	clear.Size = UDim2.fromOffset(30, 30)
+	clear.AnchorPoint = Vector2.new(1, 0.5)
+	clear.Position = UDim2.new(1, -7, 0.5, 0)
+	clear.Visible = false
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local text = box.Text
+		local cut = utf8.offset(text, MAX_SEARCH + 1)
+		if cut and cut <= #text then
+			box.Text = string.sub(text, 1, cut - 1) -- comes back here
+			return
+		end
+		clear.Visible = text ~= ""
+		onChange(string.match(text, "^%s*(.-)%s*$") or "")
+	end)
+	win.maid:give(function()
+		box:ReleaseFocus()
+	end)
+end
+
 local lastTab: Tab? = nil
 
 -- The tab used last, or the first one with something in it.
@@ -332,6 +435,7 @@ function Inventory.open()
 				Parent = panel,
 			})
 			local current = startTab()
+			local query = ""
 			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item id, animal uid or "good/" and its key
 			local tooltip = AnimalCard.tooltip(content)
 
@@ -368,11 +472,28 @@ function Inventory.open()
 
 			local function refresh()
 				local animals, owned, goods = contents(current)
+				local found = searcher(query)
+				local shown = 0
+				-- Cards the search leaves out are only hidden, so typing stays quick.
+				local function show(card: any, on: boolean)
+					if card then
+						card.holder.Visible = on
+						if not on then
+							tooltip.hide(card.holder)
+						end
+					end
+					shown += if on then 1 else 0
+				end
 				local seen = {}
 				for i, entry in owned do
 					local id = entry.item.id
 					seen[id] = true
 					local card = cards[id]
+					local on = itemFound(found, entry.item)
+					show(card, on)
+					if not card and not on then
+						continue -- made once it is found
+					end
 					if not card then
 						local holder, api = ItemCard.inventory(entry.item, {
 							group = win.group,
@@ -399,6 +520,11 @@ function Inventory.open()
 				for i, rec in animals do
 					seen[rec.uid] = true
 					local card = cards[rec.uid]
+					local on = animalFound(found, rec)
+					show(card, on)
+					if not card and not on then
+						continue -- made once it is found
+					end
 					if not card then
 						local holder, api = AnimalCard.create(rec, {
 							group = win.group,
@@ -423,6 +549,11 @@ function Inventory.open()
 					local id = "good/" .. entry.key
 					seen[id] = true
 					local card = cards[id]
+					local on = goodFound(found, entry.key)
+					show(card, on)
+					if not card and not on then
+						continue -- made once it is found
+					end
 					if not card then
 						local holder, api = GoodsCard.create(entry.key, { group = win.group, count = entry.count, Parent = scroll, onHold = onHold })
 						card = { holder = holder, api = api }
@@ -439,10 +570,30 @@ function Inventory.open()
 						cards[id] = nil
 					end
 				end
+				empty.Visible = shown == 0
+				if shown > 0 then
+					return
+				end
 				empty.Text = if current.animals then EMPTY_ANIMALS elseif current.goods then EMPTY_GOODS else EMPTY_ITEMS
-				empty.Visible = #owned + #animals + #goods == 0
+				if query ~= "" then
+					local elsewhere = {}
+					for _, tab in TABS do
+						if tab ~= current and countFound(found, tab) > 0 then
+							table.insert(elsewhere, tab.name)
+						end
+					end
+					empty.Text = string.format("Nothing matches \"%s\" in %s.", query, current.name)
+						.. (if #elsewhere > 0 then " Look in " .. table.concat(elsewhere, " or ") .. "." else "")
+				end
 			end
 
+			searchBar(win, panel, function(text)
+				if text ~= query then
+					query = text
+					scroll.CanvasPosition = Vector2.zero
+					refresh()
+				end
+			end)
 			local select = tabRow(panel, win.group, function(tab)
 				current = tab
 				lastTab = tab
