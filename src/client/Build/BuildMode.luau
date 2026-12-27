@@ -237,7 +237,7 @@ local function clearGhost()
 	s.ghostSize = nil
 	s.ghostSign = nil
 	s.lastCF = nil
-	s.aimed = nil
+	s.refusal = nil
 	s.valid = false
 end
 
@@ -310,30 +310,33 @@ local function setGhost(model: Model?)
 	ghost:PivotTo(CFrame.new(0, -500, 0))
 end
 
--- Says over the thing you hold that the barn is in its way.
-local function showInWall(on: boolean)
+-- Says over the thing you hold why it can't stand there (nil: it can).
+local function showRefusal(text: string?)
 	local s = session
-	if on and not s.ghostSign then
+	if text and not s.ghostSign then
 		local gui = Instance.new("BillboardGui")
-		gui.Name = "BarnInWay"
+		gui.Name = "Refusal"
 		gui.Size = UDim2.fromOffset(320, 60)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, s.ghostSize.Y / 2 + 2, 0)
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.MaxDistance = 600
 		gui.Adornee = s.ghost.PrimaryPart
-		Bubble.create({
-			text = "The barn is in the way",
+		local bubble = Bubble.create({
+			text = text,
 			kind = "error",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -4),
 			Parent = gui,
 		})
 		gui.Parent = s.ghost
-		s.ghostSign = gui
+		s.ghostSign = { gui = gui, setText = bubble.setText }
 	end
 	if s.ghostSign then
-		s.ghostSign.Enabled = on
+		s.ghostSign.gui.Enabled = text ~= nil
+		if text then
+			s.ghostSign.setText(text)
+		end
 	end
 end
 
@@ -832,23 +835,15 @@ local function update()
 		end
 		local stays = rest ~= nil or (drag ~= nil and not drag.away)
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
-		if s.lastCF == nil or s.aimed ~= cf then
-			s.aimed = cf
-			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
-			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
-			if s.inWall and not stays and not (s.moving and s.moving.ends) then
-				-- It slides along the wall instead of into it.
-				local beside = Placement.besideBarn(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY, exclude)
-				if beside then
-					cf, s.inWall = beside, false
-				end
-			end
-			showInWall(s.inWall)
+		if s.lastCF ~= cf then
 			s.lastCF = cf
 			s.ghost:PivotTo(if isPath and not stays then underPaths(cf, s.ghost, paths, s.plotCF) else cf)
-			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
-			s.valid = valid
-			Placement.setGhostValid(s.ghostHighlight, valid)
+			-- It stands where the player points, also where it can't be put: there it is red.
+			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+			s.refusal = Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+			s.valid = s.refusal == nil
+			showRefusal(if s.refusal then s.refusal.sign else nil)
+			Placement.setGhostValid(s.ghostHighlight, s.valid)
 		end
 	elseif s.mode == "fence" then
 		if s.fence then
@@ -947,7 +942,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "Place it inside your unlocked land (the glowing border).", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		local itemId = s.itemId
@@ -981,7 +976,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "It has to stay inside your unlocked land.", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		s.busy = true
