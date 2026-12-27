@@ -709,7 +709,6 @@ def ruler():
 def shop():
     """A market stall seen from the front: a striped awning over a wooden counter, with a gold coin."""
     white = material("cloth", "FFF4DC", 0.6)
-    blue = material("cloth_blue", "2F8FC4", 0.45, coat=0.25)
     bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
     back = rounded(0, -22, 168, 140, 5)
     counter = rounded(0, -76, 204, 56, 8)
@@ -737,7 +736,7 @@ def shop():
         slab(rounded(0, y, 186, 18, 4), wood(), 40, 18, 3)
     slab(rounded(0, -51, 214, 16, 5), wood_up(), 30, 40, 4)
     for i in range(n):
-        slab(stripe(i), blue if i % 2 == 0 else white, 50, 24, 5)
+        slab(stripe(i), red() if i % 2 == 0 else white, 50, 24, 5)
     slab(rounded(0, top, narrow + 12, 15, 6), wood_up(), 62, 26, 5)
     # the coin, in front of it all
     y, r = -26, 47
