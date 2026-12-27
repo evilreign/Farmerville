@@ -64,6 +64,7 @@ local GoodsService = require(Services.GoodsService)
 local LevelService = require(Services.LevelService)
 local OrderService = require(Services.OrderService)
 local ChaseService = require(Services.ChaseService)
+local LeadService = require(Services.LeadService)
 local WaterService = require(Services.WaterService)
 local FeedService = require(Services.FeedService)
 local FarmAnimalService = require(Services.FarmAnimalService)
@@ -137,6 +138,7 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	LeadService.bringHome(player) -- the animal on their lasso, while their farm and data are still here
 	FarmAnimalService.release(player)
 	PlotService.release(player)
 	TravelService.release(player)

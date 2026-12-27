@@ -547,6 +547,12 @@ function PlayerData.saveAll()
 	end
 end
 
+-- fn() runs when the server shuts down, before everyone is saved. It mustn't wait.
+local closing: { () -> () } = {}
+function PlayerData.onClosing(fn: () -> ())
+	table.insert(closing, fn)
+end
+
 -- Autosave dirty profiles every AUTOSAVE_SECONDS (driven by Heartbeat so it
 -- never blocks anything) and save everyone when the server shuts down.
 function PlayerData.start()
@@ -566,6 +572,12 @@ function PlayerData.start()
 	end)
 	pcall(function()
 		game:BindToClose(function()
+			for _, fn in closing do
+				local ok, err = pcall(fn)
+				if not ok then
+					warn("[PlayerData] closing failed:", err)
+				end
+			end
 			local threads = 0
 			for player in profiles do
 				threads += 1

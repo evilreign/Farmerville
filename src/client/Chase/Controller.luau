@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LoadingScreen = require(Shared:WaitForChild("LoadingScreen"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
@@ -77,7 +78,7 @@ local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
 
 -- Opens the naming screen for each claimed animal in turn, never over a
--- chase cinematic or another naming screen.
+-- chase cinematic, the loading screen of a teleport or another naming screen.
 local function openNextName()
 	if namingQueued or #pendingNames == 0 then
 		return
@@ -85,7 +86,7 @@ local function openNextName()
 	namingQueued = true
 	task.spawn(function()
 		while #pendingNames > 0 do
-			while inCinematic or NamingScreen.isOpen() do
+			while inCinematic or LoadingScreen.isShown() or NamingScreen.isOpen() do
 				task.wait(0.25)
 			end
 			NamingScreen.open(table.remove(pendingNames, 1))

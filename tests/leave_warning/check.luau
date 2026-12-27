@@ -140,7 +140,7 @@ watching.World1Zone()
 watching.LeadingAnimal()
 check("the question closes when it no longer fits", closed == 2)
 left, question = leave(2, "Cow")
-check("with an animal: the question about the animal", not left and string.find(question.warning, "Cow") ~= nil)
+check("with an animal: the question about the animal", not left and question.warning == "Your Cow is yours! It goes home to your farm." and question.last == "Your tickets are used up.", question.last)
 busy = true
 left, question = leave(2)
 check("in a chase: finish it first", not left and question == nil and shown == "Finish the chase first!")

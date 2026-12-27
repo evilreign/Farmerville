@@ -43,11 +43,12 @@
 --   * They keep out of each other's way (Shared/AnimalHerd.luau), and stand side
 --     by side at a trough. When it is full, the next one waits its turn.
 --   * On the leash (LeashService) one animal at a time follows its owner anywhere
---     in the farm world. `placed` stays its place on the farm all along, and its
+--     in the farm world, until they teleport or respawn. `placed` stays its place on the farm all along, and its
 --     space there stays taken, so whatever happens it is saved at home.
 -- The server only decides one leg at a time (Animals.moveTo); nothing here
 -- runs per frame.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -78,6 +79,7 @@ local ChaseService = require(script.Parent.ChaseService)
 local GoodsService = require(script.Parent.GoodsService)
 local WaterService = require(script.Parent.WaterService)
 local FeedService = require(script.Parent.FeedService)
+local LeadService = require(script.Parent.LeadService)
 local LeashService = require(script.Parent.LeashService)
 local OfflineFarm = require(script.Parent.OfflineFarm)
 local TravelService = require(script.Parent.TravelService)
@@ -2507,7 +2509,8 @@ end
 
 -- A place on the barn's ground floor for an animal, as near as can be. Nil when it
 -- doesn't fit in, or there is no space left.
-local function spotInBarn(a: Animal, here: Barn, p: Vector2, yaw: number): (Vector2?, number)
+type Newcomer = { player: any, plot: any, rec: any, side: number, spine: number }
+local function spotInBarn(a: Newcomer, here: Barn, p: Vector2, yaw: number): (Vector2?, number)
 	local room = BarnPen.edges(here.at, here.tier)
 	local middle = BarnPen.centre(here.at, here.tier)
 	for try = 0, 60 do
@@ -2521,6 +2524,54 @@ local function spotInBarn(a: Animal, here: Barn, p: Vector2, yaw: number): (Vect
 		end
 	end
 	return nil, yaw
+end
+
+-- For LeadService: an animal that was on the lasso when its owner left World 1 goes to
+-- the barn's ground floor, which holds every kind. False when it doesn't fit there: it
+-- stays in the bag.
+local ROOMY_TRIES = 6
+local function bringIn(player: any, rec: any): boolean
+	local plot, farm = plotOf(player), farms[player]
+	local here = if plot then barnOf(plot) else nil
+	local body = bodyOf(rec)
+	if not plot or not farm or not here or not body or rec.placed then
+		return false
+	end
+	local newcomer = { player = player, plot = plot, rec = rec, side = body.side, spine = body.spine }
+	local middle = BarnPen.centre(here.at, here.tier)
+	local spot: Vector2?, facing, room = nil, 0, -math.huge
+	for _ = 1, ROOMY_TRIES do
+		local from = middle + Vector2.new(rng:NextNumber(-14, 14), rng:NextNumber(-14, 14))
+		local q, turned = spotInBarn(newcomer, here, from, rng:NextNumber(-math.pi, math.pi))
+		if not q then
+			break
+		end
+		-- The one furthest from the others in there.
+		local nearest = math.huge
+		for _, a in farm do
+			local p, _, up = homeOf(a)
+			if a.alive and not up then
+				nearest = math.min(nearest, (p - q).Magnitude - a.side - a.spine)
+			end
+		end
+		if nearest > room then
+			spot, facing, room = q, turned, nearest
+		end
+	end
+	if not spot then
+		return false
+	end
+	rec.placed = { x = spot.X, z = spot.Y, yaw = facing }
+	local a = putOut(player, plot, rec)
+	if not a then
+		rec.placed = nil
+		return false
+	end
+	setPenned(a, true)
+	task.spawn(live, a)
+	PlayerData.markDirty(player)
+	FarmAnimalService.checkTroughs(player)
+	return true
 end
 
 -- After a change on the farm: a pen that was joined to the barn may be open now, or its
@@ -2689,6 +2740,25 @@ function FarmAnimalService.start()
 		end
 	end)
 	table.insert(ChaseService.catchHandlers, caught)
+	LeadService.setHome(bringIn)
+	-- One out on the leash goes home when its owner teleports or respawns.
+	local function endWalk(player: any)
+		for _, a in farms[player] or {} do
+			if a.leash then
+				setLeash(a, false)
+			end
+		end
+	end
+	TravelService.onTeleport(endWalk)
+	local function watch(player: Player)
+		player.CharacterRemoving:Connect(function()
+			endWalk(player)
+		end)
+	end
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerAdded:Connect(watch)
 	table.insert(FeedService.fillHandlers, function(player, uid)
 		filled(player, uid, FOOD)
 	end)

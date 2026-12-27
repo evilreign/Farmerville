@@ -31,8 +31,9 @@ Walk up to a wild horse or cow and a cinematic takes over:
    lasso. It is only yours once you walk it back through the Zone 1 barrier
    to the hub: then it goes into your bag and the naming screen opens. You stay
    in World 1 until you take the portal home, which brings you to your farm. You can
-   only bring back one animal at a time. Teleporting, dying or leaving the zone
-   any other way lets it go, and it turns wild again where it stands.
+   only bring back one animal at a time. If you teleport, die or leave the
+   game or the zone any other way, it goes home: into your barn, or into your bag when it
+   doesn't fit there. You name it once you're back.
    To let it go yourself, hold the red **LET GO** button for a second
    (Backspace, or View on a gamepad). It wanders off, your ticket stays good, and you can
    chase another one at once. The same animal is wary of you for 15 seconds.
@@ -241,7 +242,9 @@ server walks the animal after the player with `Animals.moveTo`, so it plays its
 normal Walk and Run clips. The rope doesn't pull anything.
 
 The claim happens on `World1Service.LeftZone(player, zone, how)`: `"barrier"`
-claims, anything else releases. `World1Service` and `TravelService` are looked
+claims. Anything else calls `LeadService.bringHome`: the same claim, and
+`FarmAnimalService` puts the animal on the barn's ground floor if there is room. Only letting go
+of it, or data that isn't loaded, makes it wild again. `World1Service` and `TravelService` are looked
 up by name. Without them, or when the Player attribute `World1Zone` isn't 1 or
 more, a catch is claimed at once. The claim fires the `AnimalClaimed` remote,
 and the client opens the naming screen after any cinematic. Nobody is

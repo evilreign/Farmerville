@@ -428,10 +428,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 **On the leash.** *Put on leash* in an animal's panel makes it follow its owner around the
 farm world, on the same rope as the lasso (`LeashService`, drawn for everyone by
 `src/client/Chase/LeadRopes.luau`). It takes the way its owner took, so it comes through the gate
-and not the fence, and appears next to them after a teleport. During training or a chase it waits,
+and not the fence, and appears next to them when it is far behind. During training or a chase it waits,
 without the rope. Its record keeps its place on the farm the whole time, and its space in the pen
 stays taken, so leaving the game in the middle of a walk simply puts it back home. *Take off leash*,
-going to another world, or leashing another animal sends it back to that place too; let off
+any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away.
