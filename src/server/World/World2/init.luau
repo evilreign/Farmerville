@@ -70,7 +70,19 @@ local SKINS: { [string]: Skin } = {
 			B = { model = "W2_CoreMouth_B", lamp = rgb(255, 206, 110), mist = { rgb(40, 28, 8), rgb(120, 88, 30) }, motes = rgb(255, 220, 130) },
 		},
 	},
+	-- Frozen Vault asks for this one with `skin`.
+	frost = {
+		gate = "W2_DeepGate",
+		cliffs = { { name = "W2_FrostCliff_A", width = 36 }, { name = "W2_FrostCliff_C", width = 46 }, { name = "W2_FrostCliff_B", width = 30 } },
+		mouths = {
+			A = { model = "W2_FrostMouth_A", lamp = rgb(170, 220, 255), mist = { rgb(22, 40, 58), rgb(84, 124, 156) }, motes = rgb(210, 236, 255) },
+			B = { model = "W2_FrostMouth_B", lamp = rgb(190, 214, 255), mist = { rgb(26, 32, 60), rgb(92, 108, 160) }, motes = rgb(222, 232, 255) },
+		},
+	},
 }
+local function skinOf(zone: Layout.Zone): Skin
+	return SKINS[SCENERY[zone.id].skin or zone.theme]
+end
 
 -- Parts that shine by themselves, by their name in Blender.
 local GLOWS: { [string]: Color3 } = {
@@ -96,16 +108,26 @@ end
 -- The floor of one zone frays into the next for a few studs.
 local FRAY = 14
 
-local function floorMaterial(x: number, z: number): Enum.Material
+-- The path along the valley is a mesh (assets/blender/world2_paths.py): terrain comes in
+-- blocks of 4 studs, which gives a path stepped edges. Without the meshes it is terrain.
+local PATH_SINK = 0.5 -- SINK in world2_paths.py
+local HUB_PATH_Z = -5 -- the middle of W2_Path_Hub
+local function hasPaths(): boolean
+	return Assets.get("World2", "W2_Path_Hub") ~= nil
+end
+
+local function floorMaterial(x: number, z: number, paths: boolean): Enum.Material
 	local edge = math.noise(x / 9, z / 9, 4.4) * 3
 	if z > Layout.BARRIER_Z then
 		local r = math.sqrt(x * x + z * z)
-		if r < Layout.HUB_PAVED_RADIUS + edge or (math.abs(x) + edge < 8 and z < Layout.PORTAL_CLEAR_RADIUS + 22) then
+		if paths then
+			return SCENERY[1].floor
+		elseif r < Layout.HUB_PAVED_RADIUS + edge or (math.abs(x) + edge < 8 and z < Layout.PORTAL_CLEAR_RADIUS + 22) then
 			return M.Ground
 		end
 		return SCENERY[1].floor
 	end
-	if math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
+	if not paths and math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
 		return M.Ground
 	end
 	local frayed = z + math.noise(x / 12, z / 12, 2.2) * FRAY * 2
@@ -130,6 +152,7 @@ local function buildTerrain()
 	local z0, z1 = down(Layout.VALLEY_END_Z - reach), Layout.HUB_RADIUS + reach
 	local n = CHUNK // VOXEL
 	local lastYield = os.clock()
+	local paths = hasPaths()
 	for cx = x0, x1, CHUNK do
 		for cz = z0, z1, CHUNK do
 			local floors, roofs, floorMats, wallMats = {}, {}, {}, {}
@@ -143,7 +166,7 @@ local function buildTerrain()
 						floors[idx] = Layout.groundHeight(x, z)
 						roofs[idx] = Layout.ceilingHeight(x, z)
 						local wall = if z > Layout.BARRIER_Z then SCENERY[1].wall else sceneryAt(z).wall
-						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z)
+						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z, paths)
 						wallMats[idx] = wall
 						top = math.max(top, roofs[idx], floors[idx])
 					else
@@ -275,6 +298,13 @@ local function put(name: string, folder: string, x: number, z: number, yaw: numb
 	return spawnAt(new(name), folder, Layout.toWorld(x, groundY(x, z) - sink, z), yaw, opts)
 end
 
+local function buildPaths()
+	put("W2_Path_Hub", "Paths", 0, HUB_PATH_Z, 0, { sink = PATH_SINK, flat = true })
+	for _, zone in Layout.ZONES do
+		put("W2_Path_" .. zone.id, "Paths", 0, (zone.top + zone.bottom) / 2, 0, { sink = PATH_SINK, flat = true })
+	end
+end
+
 -- Hangs one from the ceiling, its top a little way into the rock.
 local HANG_INTO = 2.5
 local function hang(name: string, x: number, z: number, yaw: number, opts: Types.Options?): Model?
@@ -316,8 +346,7 @@ local SWIRL_SPEED = -50 -- degrees a second
 local function buildTunnels(rng: Random)
 	for _, t in Layout.TUNNELS do
 		take(t.x, t.z, 24)
-		local theme = Layout.ZONES[t.zone].theme
-		local look = SKINS[theme].mouths[t.kind]
+		local look = skinOf(Layout.ZONES[t.zone]).mouths[t.kind]
 		local name = if new(look.model) then look.model else SKINS.mine.mouths[t.kind].model
 		local model = put(name, "Tunnels", t.x, t.z, facing(t.inward.X, t.inward.Z))
 		if model then
@@ -367,7 +396,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 	local s, last = 0, 0
 	while s < length do
 		local _, startZ = at(s)
-		local list = SKINS[Layout.zoneOfZ(startZ).theme].cliffs
+		local list = skinOf(Layout.zoneOfZ(startZ)).cliffs
 		if not new(list[1].name) then
 			list = SKINS.mine.cliffs
 		end
@@ -452,7 +481,7 @@ end
 local function buildGate(zone: Layout.Zone)
 	local z = zone.top
 	local title = "ZONE " .. zone.id
-	local skin = SKINS[zone.theme]
+	local skin = skinOf(zone)
 	local gate = put(if new(skin.gate) then skin.gate else SKINS.mine.gate, "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
@@ -690,12 +719,13 @@ function World2.build(parent: Instance?): Folder
 	table.clear(missing)
 	table.clear(World2.stats)
 	local world = Build.folder(World2.NAME)
-	for _, name in { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Boundary", "Looks" } do
+	for _, name in { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Boundary", "Looks", "Paths" } do
 		folders[name] = Build.folder(name, world)
 	end
 	writeLooks()
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
+	buildPaths()
 	buildTunnels(Random.new(SEED + 1))
 	for _, zone in Layout.ZONES do
 		buildGate(zone)
