@@ -5,6 +5,7 @@
 --             "both": each says which zone it lives in; `caught` is the species they just caught
 --   Goals.before(stat, levels), Goals.after(stat, levels, levelsGained)   a note about a minigame
 --   Goals.caught(species, levels), Goals.farewell(levels)
+--   Goals.special(variant)   what Big, Huge, Gigantic and Gold mean, shown on the animal they caught
 --
 -- Pure logic, tested in tests/tutorial/goals.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,12 +13,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local Finishes = require(Shared.Config.Finishes)
+local SizeWorth = require(Shared.Config.SizeWorth)
 
 local Goals = {}
 
 export type Stat = "speed" | "strength"
 export type Levels = { speed: number, strength: number }
-export type Goal = { species: string, name: string, line: string }
+export type Goal = {
+	species: string,
+	name: string,
+	line: string,
+	variant: string?, -- this colour of it
+	finish: string?,
+	share: number?, -- how large its picture is, of the whole; nil: larger than the one before it
+}
 export type Note = { text: string, detail: string, animals: { Goal } }
 
 -- What to dream of, weakest first.
@@ -110,6 +120,24 @@ function Goals.caught(species: string, levels: Levels): Note
 		text = string.format("You caught %s %s!", if string.find(name, "^[AEIOU]") then "an" else "a", name),
 		detail = "Keep training to catch bigger animals!",
 		animals = Goals.row("both", levels, species),
+	}
+end
+
+-- Only half of what such an animal gives is special too (Goods.SIZED_CHANCE), so: "up to".
+function Goals.special(variant: string): Note
+	local species = AnimalInfo.speciesOf(variant)
+	local function kind(name: string, times: number, share: number, finish: string?): Goal
+		return { species = species, variant = variant, name = name, line = string.format("Up to %gx", times), share = share, finish = finish }
+	end
+	return {
+		text = "Some animals are special!",
+		detail = "They're rare, and their items sell for more.",
+		animals = {
+			kind("Big", SizeWorth.Big, 0.5),
+			kind("Huge", SizeWorth.Huge, 0.75),
+			kind("Gigantic", SizeWorth.Gigantic, 1),
+			kind("Gold", Finishes.times("Gold"), 0.6, "Gold"),
+		},
 	}
 end
 
