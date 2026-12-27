@@ -717,7 +717,9 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	local hintBox = hintBoard.holder
 	hintBox.Name = "Hint"
 	hintBox.AnchorPoint = Vector2.new(0.5, 1)
-	hintBox.Position = UDim2.new(0.5, 0, 1, -16)
+	-- Above HOLD TO LEAVE (46 tall at 10 from the bottom), which covered its
+	-- middle: "CLOSE I[button] READY!" (Studio check, 27 Dec).
+	hintBox.Position = UDim2.new(0.5, 0, 1, -66)
 	hintBox.Visible = false
 	local hintText = label({
 		Size = UDim2.fromScale(1, 1),
@@ -728,6 +730,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		ZIndex = 96,
 	}, hintBoard.board)
 	stroke(hintText, INK, 2, 0.2, true)
+	fitText(hintText, 24)
 	local hintScale = uiScale(hintBox)
 
 	local function hint(_self: Ui, text: string?)
@@ -736,7 +739,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		end
 		if text and text ~= "" then
 			hintText.Text = string.upper(text)
-			hintBox.Size = UDim2.fromOffset(math.clamp(#text * 15 + 80, 240, 900), 46)
+			hintBox.Size = UDim2.fromOffset(math.clamp(#text * 15 + 80, 240, math.min(900, virtualW - 20)), 46)
 			hintBox.Visible = true
 			hintScale.Scale = 0.7
 			tween(hintScale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
