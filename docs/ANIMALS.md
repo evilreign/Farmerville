@@ -55,6 +55,11 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Compsognathus | `Compsognathus_Chestnut`, `Compsognathus_Olive`, `Compsognathus_Slate`, `Compsognathus_Sandy` | `Compsognathus_<Clip>` |
+| Protoceratops | `Protoceratops_Sand`, `Protoceratops_Ochre`, `Protoceratops_Olive`, `Protoceratops_Russet` | `Protoceratops_<Clip>` |
+| Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
+| Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
+| Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -183,6 +188,13 @@ The elephant, giraffe and rhino are 1.3 times the size they were first made at (
 the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
 so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
 barn. The elephant and giraffe walk with `steady_legs.py`.
+
+### The dinosaurs of The Breakthrough (World 2, zone 3)
+
+Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
+`assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
+`assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
+leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### See them move
 
@@ -383,7 +395,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   full ground floor takes no more animals even while the loft is empty. Farms
   saved with more on one floor keep those animals. The animals in the barn move
   along with it. Animals can be put on the loft floor too (aim at it from inside the
-  barn): they stay up there, wander the loft but not the stair opening, and
+  barn), as tall as fits under the roof there: they stay up there, wander the loft but not the stair opening, and
   eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
@@ -470,10 +482,12 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
 - The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
-  apart, and `Mount_Front` has them ahead on a back too wide to straddle. `fits` in AnimalSeats has the sizes each one
-  goes up to for every animal, and `Riding.pose` mixes the two nearest. `Mount_Lift` and `Mount_Bob` keep the rider on the
-  back as it goes up and down. Roblox stretches those two by the rider's HipHeight / 2, which `src/client/Riding.luau`
-  makes up for; the others must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+  apart, and `Mount_Front` has them ahead on a back too wide to straddle, mixed with `Mount_Uphill` or `Mount_Downhill` where the back slopes under them (`back` in AnimalSeats). `fits` in AnimalSeats has the sizes each one
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,
+  `Mount_Rock`, `Mount_Roll` and `Mount_Lift` move the rider with the back, standing, walking and running: each is one sine, weighted by what
+  `seat.py` measured on the animal's own clips. Each comes in two sizes, `Mount_Bob` and `Mount_Bob_Small`: Roblox leaves
+  out a track that weighs less than 0.001, and together they may not weigh over 1. `Riding.reach` picks the size. Roblox may stretch how far they move the hips by the rider's
+  HipHeight / 2; `src/client/Riding.luau` measures that and makes up for it. The seats must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
   game uses the bull rider's `Ride_Sit`.
 - Check: `lune run tests/riding/check.luau`.
 
@@ -583,6 +597,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
+# World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
+/tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

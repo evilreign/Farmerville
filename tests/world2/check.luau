@@ -228,7 +228,7 @@ local placed, zones = {}, {}
 for i in Layout.ZONES do
 	zones[i] = { triangles = 0, lights = 0, models = 0 }
 end
-local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate" }
+local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Paths" }
 local inTrail, inLane, inRoof, loosePillars = {}, {}, {}, {}
 for _, folder in FOLDERS do
 	for _, m in cave[folder]:GetChildren() do
@@ -305,7 +305,7 @@ if out and string.sub(out, 1, 2) ~= "--" then
 		for x = -124, 124, 4 do
 			local d = Layout.floorDistance(x, z)
 			if d < Layout.EDGE_WIDTH then
-				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0 })
+				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 and not cave.Paths:FindFirstChildWhichIsA("Model") then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0 })
 			end
 		end
 	end

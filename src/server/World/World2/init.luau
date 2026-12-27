@@ -96,16 +96,26 @@ end
 -- The floor of one zone frays into the next for a few studs.
 local FRAY = 14
 
-local function floorMaterial(x: number, z: number): Enum.Material
+-- The path along the valley is a mesh (assets/blender/world2_paths.py): terrain comes in
+-- blocks of 4 studs, which gives a path stepped edges. Without the meshes it is terrain.
+local PATH_SINK = 0.5 -- SINK in world2_paths.py
+local HUB_PATH_Z = -5 -- the middle of W2_Path_Hub
+local function hasPaths(): boolean
+	return Assets.get("World2", "W2_Path_Hub") ~= nil
+end
+
+local function floorMaterial(x: number, z: number, paths: boolean): Enum.Material
 	local edge = math.noise(x / 9, z / 9, 4.4) * 3
 	if z > Layout.BARRIER_Z then
 		local r = math.sqrt(x * x + z * z)
-		if r < Layout.HUB_PAVED_RADIUS + edge or (math.abs(x) + edge < 8 and z < Layout.PORTAL_CLEAR_RADIUS + 22) then
+		if paths then
+			return SCENERY[1].floor
+		elseif r < Layout.HUB_PAVED_RADIUS + edge or (math.abs(x) + edge < 8 and z < Layout.PORTAL_CLEAR_RADIUS + 22) then
 			return M.Ground
 		end
 		return SCENERY[1].floor
 	end
-	if math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
+	if not paths and math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
 		return M.Ground
 	end
 	local frayed = z + math.noise(x / 12, z / 12, 2.2) * FRAY * 2
@@ -130,6 +140,7 @@ local function buildTerrain()
 	local z0, z1 = down(Layout.VALLEY_END_Z - reach), Layout.HUB_RADIUS + reach
 	local n = CHUNK // VOXEL
 	local lastYield = os.clock()
+	local paths = hasPaths()
 	for cx = x0, x1, CHUNK do
 		for cz = z0, z1, CHUNK do
 			local floors, roofs, floorMats, wallMats = {}, {}, {}, {}
@@ -143,7 +154,7 @@ local function buildTerrain()
 						floors[idx] = Layout.groundHeight(x, z)
 						roofs[idx] = Layout.ceilingHeight(x, z)
 						local wall = if z > Layout.BARRIER_Z then SCENERY[1].wall else sceneryAt(z).wall
-						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z)
+						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z, paths)
 						wallMats[idx] = wall
 						top = math.max(top, roofs[idx], floors[idx])
 					else
@@ -273,6 +284,13 @@ end
 local function put(name: string, folder: string, x: number, z: number, yaw: number, opts: Types.Options?): Model?
 	local sink = if opts and opts.sink then opts.sink else 0
 	return spawnAt(new(name), folder, Layout.toWorld(x, groundY(x, z) - sink, z), yaw, opts)
+end
+
+local function buildPaths()
+	put("W2_Path_Hub", "Paths", 0, HUB_PATH_Z, 0, { sink = PATH_SINK, flat = true })
+	for _, zone in Layout.ZONES do
+		put("W2_Path_" .. zone.id, "Paths", 0, (zone.top + zone.bottom) / 2, 0, { sink = PATH_SINK, flat = true })
+	end
 end
 
 -- Hangs one from the ceiling, its top a little way into the rock.
@@ -690,12 +708,13 @@ function World2.build(parent: Instance?): Folder
 	table.clear(missing)
 	table.clear(World2.stats)
 	local world = Build.folder(World2.NAME)
-	for _, name in { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Boundary", "Looks" } do
+	for _, name in { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Boundary", "Looks", "Paths" } do
 		folders[name] = Build.folder(name, world)
 	end
 	writeLooks()
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
+	buildPaths()
 	buildTunnels(Random.new(SEED + 1))
 	for _, zone in Layout.ZONES do
 		buildGate(zone)
