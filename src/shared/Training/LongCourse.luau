@@ -25,8 +25,8 @@ local RADII = {
 	266.1, 277.8, 289.3, 294.9, 297.0, 300.0, 298.5, 286.2, 262.9, 242.4,
 }
 local START = math.rad(294) -- a race starts beside the oval, and the next one across the village
--- How high the track lies. The ground of the village is flat, at 0: level with it, the two
--- would flicker far off, and the grass would stick through.
+-- How high the track lies above the ground, which is flat all the way round: level with it,
+-- the two would flicker far off, and the grass would stick through.
 LongCourse.HEIGHT = 0.3
 
 local COUNT = #RADII
@@ -87,7 +87,8 @@ local function heading(i: number): Vector3
 end
 
 -- The point `s` studs along, looking the way you run, and `offset` studs to the left of the
--- middle line: the same lanes and rooster strip as TrainingLayout.trackAt.
+-- middle line: the same lanes and rooster strip as TrainingLayout.trackAt. Its height is above
+-- the ground: whoever puts something there adds the ground's own (about 2 in the farm world).
 function LongCourse.at(s: number, offset: number?): CFrame
 	local along = s / SPACING % POINTS
 	local i = math.floor(along) % POINTS

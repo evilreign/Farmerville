@@ -22,6 +22,7 @@ local Config = require(Shared.Training.Config)
 local LongCourse = require(Shared.Training.LongCourse)
 local Themes = require(Shared.Training.RaceThemes)
 local RoosterRace = require(Shared.Training.RoosterRace)
+local Ground = require(Shared.Util.Ground)
 local Models = require(Shared.Training.Models)
 local Layout = require(Shared.Config.TrainingLayout)
 local AnimationInfo = require(Shared.Chase.AnimationInfo)
@@ -85,8 +86,11 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	-- Round Farmerville, for the racer.
 	local start = startsAt
 	startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
+	-- The village is flat: what the terrain is at the start, it is all the way.
+	local first = LongCourse.at(start).Position
+	local courseY = Ground.terrainY(first.X, first.Z) or groundY
 	local function at(s: number, offset: number?): CFrame
-		return LongCourse.at(start + s, offset)
+		return LongCourse.at(start + s, offset) + Vector3.new(0, courseY, 0)
 	end
 	if not session:standIn() then
 		error("the character can't be copied")
@@ -100,7 +104,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	session.maid:give(function()
 		ClearWay.restore(own)
 	end)
-	local course = RaceCourse.new(tierIndex, session.folder, start)
+	local course = RaceCourse.new(tierIndex, session.folder, start, courseY)
 	local showAhead = math.min(SHOW_AHEAD, course.ahead - 20) -- never beyond the track that is up
 	TrainingUI.cut()
 	session.maid:give(TrainingUI.cut)

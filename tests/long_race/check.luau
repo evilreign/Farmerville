@@ -23,6 +23,7 @@ local CFrame = setmetatable({
 	end,
 }, { __index = roblox.CFrame }) :: any
 
+local GROUND = 2 -- how high the terrain is in the published place, all along the course
 local failed = 0
 local function check(name: string, ok: boolean, detail: any?)
 	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
@@ -191,7 +192,10 @@ fakes["src/shared/Animals"] = { TAG = "FV_Animal", speed = function()
 	return 14
 end }
 fakes["src/shared/AnimalNav"] = { ground = function()
-	return 2
+	return GROUND
+end }
+fakes["src/shared/Util/Ground"] = { terrainY = function()
+	return GROUND
 end }
 fakes["src/shared/Chase/AnimationInfo"] = {}
 fakes["src/client/AnimalAnimator"] = { setOverride = function() end }
@@ -279,7 +283,7 @@ end
 if #process.args >= 3 then
 	local tier, s = tonumber(process.args[1]) :: number, tonumber(process.args[2]) :: number
 	all = {}
-	local course = RaceCourse.new(tier, thing("Folder"), s)
+	local course = RaceCourse.new(tier, thing("Folder"), s, GROUND)
 	ClearWay.start()
 	for _ = 1, 40 do
 		course.follow(s)
@@ -320,8 +324,8 @@ if #process.args >= 3 then
 	fs.writeFile(process.args[3], serde.encode("json", {
 		things = out,
 		gone = gone,
-		runner = row(Course.at(s, Layout.laneOffset(2))),
-		rooster = row(Course.at(s + 6, Layout.ROOSTER_OFFSET)),
+		runner = row(Course.at(s, Layout.laneOffset(2)) + Vector3.new(0, GROUND, 0)),
+		rooster = row(Course.at(s + 6, Layout.ROOSTER_OFFSET) + Vector3.new(0, GROUND, 0)),
 		eye = row(CFrame.lookAt(Course.at(s - 15, 1).Position + Vector3.new(0, 9.5, 0), Course.at(s + 16, 1).Position + Vector3.new(0, 1.5, 0))),
 		high = row(CFrame.lookAt(Course.at(s - 48, 0).Position + Vector3.new(0, 34, 0), Course.at(s + 90, 0).Position)),
 	}))
@@ -479,6 +483,8 @@ for _, onPhone in { false, true } do
 		end, __newindex = held })
 		local real, cleanups = nil, {}
 		local worst, jump, gaps = 0, 0, 0
+		local lowest, highest = math.huge, -math.huge -- the racer's feet above the ground
+		local eye = math.huge
 		local session: any = {
 			character = thing("Model"), root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
 			camera = { FieldOfView = 70, CFrame = CFrame.new() },
@@ -516,6 +522,9 @@ for _, onPhone in { false, true } do
 					jump = math.max(jump, (seen - before).Magnitude)
 				end
 				before = seen
+				local feet = body.Position.Y - self.feet - GROUND
+				lowest, highest = math.min(lowest, feet), math.max(highest, feet)
+				eye = math.min(eye, self.camera.CFrame.Position.Y - GROUND)
 				-- How far each of the two has got.
 				local s = L - left
 				if not link.sim.done and link.sim.tick > 0 then
@@ -562,6 +571,28 @@ for _, onPhone in { false, true } do
 		check(name .. "racer and real character are equally far, in the same lane", worst < 0.6, worst)
 		check(name .. "nothing jumps, not even at the finish line", jump < 1.2, jump)
 		check(name .. "the farms along both races are asked for", #streamed == 8, #streamed)
+		-- What stands on the ground, what lies on it, and what stands on the track.
+		local buried = {}
+		for _, t in all do
+			local y = if t.ClassName == "Part" and t.CFrame then t.CFrame.Position.Y + t.Size.Y / 2 - GROUND else nil
+			if y and (y < 0.25 or y > 0.6) then
+				buried[t.Name] = y
+			elseif t.kind == "race" then
+				local up = t.Pivot.Position.Y - GROUND
+				local onGround = t.piece == "Rail" or t.piece == "Arch" or t.piece == "DecorB"
+				local ok_ = if onGround then math.abs(up) < 0.01 else up > 0.25 and up < 4.2 -- a roller turns about its middle
+				if not ok_ then
+					buried[t.piece] = up
+				end
+			end
+		end
+		local wrongs = {}
+		for what, y in buried do
+			table.insert(wrongs, string.format("%s at %.2f", tostring(what), y))
+		end
+		check(name .. "everything is at the height of the ground", #wrongs == 0, table.concat(wrongs, ", "))
+		check(name .. "the racer runs on top of the track", lowest > 0.25 and lowest < 0.4 and highest < 5.5, string.format("%.2f to %.2f", lowest, highest))
+		check(name .. "the camera and the rooster are above it", eye > 4 and math.abs(bird.Pivot.Position.Y - GROUND - Course.HEIGHT) < 0.01, eye)
 		check(name .. "track all the way", gaps == 0, gaps)
 		check(name .. "lengths of track are used again", slabs <= (if onPhone then 26 else 34), slabs .. " slabs")
 		check(name .. "the music hurries once a race", table.concat((function()
