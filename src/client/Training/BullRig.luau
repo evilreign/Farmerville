@@ -55,6 +55,7 @@ local SNORT_STEAM = 0.5 -- seconds into Bull_Snort
 local CHANGE = { cloud = 1.45, sink = 1.2, swap = 1.96, roar = 3.41 } -- seconds into Bull_Change
 BullRig.CHANGE_SECONDS = 4.35
 local HEARD = 110 -- studs
+local SMALL_MOOS = { "BullMooShort", "BullMooShort2", "BullMooShort3", "BullMooShort4" } -- any of them, but not the same one twice running
 local SMALL_MOO = { volume = 0.3, pitch = 1.2 } -- on every buck: soft, and about over by the next one
 local STEP_SNORT = 0.5 -- seconds after a step is over
 local PUFFS = 0.3 -- of the bucks come with a puff of steam
@@ -74,6 +75,7 @@ export type Rig = typeof(setmetatable(
 		carriers: { [string]: BasePart },
 		tracks: { [string]: AnimationTrack | false },
 		sounds: { [string]: Sound },
+		lastMoo: string?,
 		nostrils: { ParticleEmitter },
 		stacks: { ParticleEmitter },
 		cloud: ParticleEmitter,
@@ -219,6 +221,7 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 		carriers = carriers,
 		tracks = {},
 		sounds = {},
+		lastMoo = nil :: string?,
 		nostrils = nostrils,
 		stacks = stacks,
 		cloud = cloud,
@@ -591,6 +594,19 @@ function BullRig.mount(self: Rig, character: Model): Mounted
 	}
 end
 
+local function smallMoo(self: Rig): string
+	local choice: { string } = {}
+	for _, name in SMALL_MOOS do
+		if name ~= self.lastMoo and (SoundIds[name] or 0) ~= 0 then
+			table.insert(choice, name)
+		end
+	end
+	if #choice > 0 then -- or there is only the one
+		self.lastMoo = choice[rng:NextInteger(1, #choice)]
+	end
+	return self.lastMoo or SMALL_MOOS[1]
+end
+
 -- Every buck's clip starts early enough to land on its tick, and a step ends with
 -- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip, onHit(buck) for the
 -- moment it lands.
@@ -620,7 +636,7 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 				if self.rider ~= rider or not self.model.Parent then
 					return -- bucked off meanwhile
 				end
-				self:sound("BullMooShort", SMALL_MOO.volume, SMALL_MOO.pitch)
+				self:sound(smallMoo(self), SMALL_MOO.volume, SMALL_MOO.pitch)
 				if rng:NextNumber() < PUFFS then
 					self:steam(8)
 				end

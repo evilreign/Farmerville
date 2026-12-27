@@ -4,7 +4,8 @@
 -- thing from what you pressed.
 --
 -- Five steps of four bucks. You press the opposite way to each buck as it lands: it
--- bucks left, you press right. An arrow shows the button. Get it right and you pull yourself back up; get it wrong, or miss it,
+-- bucks left, you press right. A circle falls into the button to press, and is there just as the
+-- buck lands. Get it right and you pull yourself back up; get it wrong, or miss it,
 -- and you slide further off the side. All the way off and the ride is over.
 --
 -- The bucks come from the seed and tier only, never from what is pressed, so that
@@ -27,7 +28,8 @@ BullRide.STEPS = 5
 BullRide.BUCKS = 4 -- in each step
 BullRide.START = 36 -- ticks before the first gap; none when Auto carries on
 BullRide.REST = 48 -- after each step, while the bull spins round
-BullRide.LEAD = 30 -- the arrow shows this long before the buck, or less if they come quickly
+BullRide.EARLY = 8 -- a press this many ticks before it would count is too soon, and misses the buck; before that it does nothing
+BullRide.FALL = 1.65 -- how long a circle falls, in gaps between bucks: about two are in sight
 BullRide.PERFECT = 2 -- ticks either side
 BullRide.SLIDE = 0.55 -- how fast you slide or climb, in whole slips a second
 
@@ -59,7 +61,7 @@ BullRide.TIERS = {
 
 export type Buck = {
 	tick: number, -- when it lands
-	lead: number, -- ticks before that the arrow shows
+	lead: number, -- ticks before that from which a press is for this buck
 	way: number, -- the way the bull bucks: LEFT, RIGHT, UP or DOWN
 	press: number, -- the button that holds you on, always the opposite
 	step: number,
@@ -111,7 +113,7 @@ function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Si
 				repeats = 0
 			end
 			last = way
-			table.insert(bucks, { tick = tick, lead = math.min(BullRide.LEAD, gap - tier.good - 1), way = way, press = OPPOSITE[way], step = step })
+			table.insert(bucks, { tick = tick, lead = math.min(tier.good + BullRide.EARLY, gap - tier.good - 1), way = way, press = OPPOSITE[way], step = step })
 		end
 		tick += tier.good + 5
 		table.insert(stepEnds, tick)

@@ -12,6 +12,9 @@ return {
 	PosterWheel = 94161877614330, -- assets/audio/poster_wheel.ogg: the prize wheel's tick, stop and loss in one file
 	BullMooLong = 126934843347721, -- assets/audio/bull_moo_long.ogg: a long moo, when you are bucked off
 	BullMooShort = 89650950331380, -- assets/audio/bull_moo_short.ogg: a short one, played softly on every buck
+	BullMooShort2 = 0, -- assets/audio/bull_moo_short2.ogg: another; a buck plays any of the four
+	BullMooShort3 = 0, -- assets/audio/bull_moo_short3.ogg: another; a buck plays any of the four
+	BullMooShort4 = 0, -- assets/audio/bull_moo_short4.ogg: another; a buck plays any of the four
 	BullSnort = 84546283627881, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
 	BullMotor = 127281603223929, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
 	MusicFarm = 92443015555997, -- assets/audio/music_farm.ogg: looped background music of the farm world
