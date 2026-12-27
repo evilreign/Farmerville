@@ -42,6 +42,7 @@ type Barn = { x: number, z: number, yaw: number }
 type Segment = { id: any, a: Vector2, b: Vector2, tier: number? }
 export type OpenDoor = BarnPen.Door & { region: number }
 export type Farm = {
+	segments: { Segment }, -- the fences as they were given
 	graph: any, -- FenceGraph of the fences outside the barn, and the barn's walls
 	fences: { Segment }, -- the fences outside the barn, up to its walls
 	inside: { Segment }, -- what stands in the barn: it closes nothing off there
@@ -134,6 +135,7 @@ end
 
 function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.BarnTier?): Farm
 	local farm: Farm = {
+		segments = segments,
 		graph = nil,
 		fences = segments,
 		inside = {},
