@@ -4,6 +4,7 @@
 
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -30,7 +31,7 @@ local TEXT = {
 	},
 	speed = {
 		title = "Rooster race",
-		how = "Two laps against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
+		how = "One long run against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
 		start = "Line up",
 		icon = "🐓",
 		round = "race",
@@ -244,12 +245,23 @@ function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, s
 	end)
 end
 
+-- The camera is about to jump to another place: covers the screen now and clears it again.
+function TrainingUI.cut()
+	local gui, root = C.screen("TrainingCut", 39, true)
+	local cover = C.frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Colors.ink, Parent = root })
+	local tween = TweenService:Create(cover, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
+	tween.Completed:Once(function()
+		gui:Destroy()
+	end)
+	tween:Play()
+end
+
 -------------------------------------------------------------------------------
 -- Rooster race: the bar
 -------------------------------------------------------------------------------
 export type RaceBar = {
 	root: Frame,
-	update: (you: number, rooster: number, lap: number, laps: number) -> (),
+	update: (you: number, rooster: number, left: number) -> (), -- shares of the way, and the studs you have left
 	left: TextButton,
 	right: TextButton,
 	jump: TextButton,
@@ -261,7 +273,7 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 	local bar = C.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(560, 14), BackgroundTransparency = 0.1, BackgroundColor3 = Colors.ink, Parent = root })
 	Theme.corner(bar, 7)
 	Theme.stroke(bar, Colors.white, 3)
-	local lapLabel = big({ Text = "Lap 1 of 2", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(500, 30), Parent = bar })
+	local leftLabel = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(500, 30), Parent = bar })
 	C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 24), BackgroundTransparency = 0, BackgroundColor3 = Colors.white, Parent = bar })
 	local function token(text: string, color: Color3, z: number): Frame
 		local f = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 0, BackgroundColor3 = color, ZIndex = z, Parent = bar })
@@ -285,10 +297,10 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 		left = pad("<", Vector2.new(0, 1), UDim2.new(0, 36, 1, -46), 110),
 		right = pad(">", Vector2.new(0, 1), UDim2.new(0, 164, 1, -46), 110),
 		jump = pad("JUMP", Vector2.new(1, 1), UDim2.new(1, -36, 1, -46), 170),
-		update = function(you, rooster, lap, laps)
+		update = function(you, rooster, left)
 			youToken.Position = UDim2.fromScale(math.clamp(you, 0, 1), 0.5)
 			roosterToken.Position = UDim2.fromScale(math.clamp(rooster, 0, 1), 0.5)
-			lapLabel.Text = string.format("Lap %d of %d", lap, laps)
+			leftLabel.Text = string.format("%d studs to go", math.max(0, math.ceil(left / 10) * 10))
 			place.Text = if you >= rooster then "You're ahead!" else roosterName .. " is ahead"
 			place.TextColor3 = if you >= rooster then GREEN else Color3.fromRGB(255, 196, 180)
 		end,

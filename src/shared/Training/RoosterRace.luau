@@ -3,7 +3,8 @@
 -- The client steps it as you play; the server steps the same thing again from
 -- what you pressed, so it works out what you earned itself (docs/TRAINING.md).
 --
--- You run two laps by yourself. Left and right change lane, jump clears hurdles
+-- You run by yourself, on a long course of your own (LongCourse) that others see as laps
+-- of the oval. Left and right change lane, jump clears hurdles
 -- and mud. Bales have to be dodged, and so do rollers, which cross from lane to
 -- lane. Golden corn is a burst of speed, and so is clearing a hurdle at the last
 -- moment. Beat the rooster. (What each of them looks like depends on the tier:
@@ -21,7 +22,7 @@ local RoosterRace = {}
 RoosterRace.__index = RoosterRace
 
 local TICK = Config.TICK
-RoosterRace.LAPS = 2
+RoosterRace.LAPS = 3 -- of the oval, as others see it: a race starts and ends at its line
 RoosterRace.MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 RoosterRace.DISTANCE = Layout.TRACK_LENGTH * RoosterRace.LAPS
 RoosterRace.ACCEL = 17 -- studs per second squared
@@ -34,7 +35,7 @@ RoosterRace.BOOST_TICKS = 32
 RoosterRace.BOOST = 1.32
 RoosterRace.PERFECT_BOOST_TICKS = 15
 RoosterRace.SAFE_TICKS = 24 -- after a tumble nothing can trip you for this long
-RoosterRace.MAX_TICKS = 55 * 30
+RoosterRace.MAX_TICKS = 80 * 30 -- with the countdown and Config.LATE_SLACK, less than Config.ROUND_LIMIT
 RoosterRace.FIRST_ROW = 46
 RoosterRace.LAST_ROW = 22 -- nothing this close to the finish
 
