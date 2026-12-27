@@ -289,6 +289,9 @@ local function searcher(query: string): Found
 		for i = 1, select("#", ...) do
 			text ..= " " .. string.lower((select(i, ...)) or "")
 		end
+		if string.find(text, "gold", 1, true) then
+			text ..= " golden" -- cards say "Gold", players also type "golden"
+		end
 		for _, word in words do
 			if not string.find(text, word, 1, true) then
 				return false
