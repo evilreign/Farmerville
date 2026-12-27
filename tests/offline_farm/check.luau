@@ -139,8 +139,14 @@ local function herd(hungry: number, thirsty: number, fine: number): string?
 		for _ = 1, count do
 			local one = animal("Cow_Holstein", {}, {})
 			one.rec.food, one.rec.water = one.info.maxFood * food, one.info.maxWater * water
+			one.near = { food = false, water = false }
 			table.insert(list, one)
 		end
+	end
+	-- Low on both, but with a full trough of each to walk to.
+	add(2, 0, 0)
+	for _, one in list do
+		one.near = { food = true, water = true }
 	end
 	add(hungry, 0.2, 1)
 	add(thirsty, 1, 0)
