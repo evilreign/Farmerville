@@ -42,7 +42,6 @@ local UIArt = {
 		Garden = { id = "128099848154784", size = ICON },
 		Decor = { id = "79348180088180", size = ICON },
 		Path = { id = "116076332681316", size = ICON },
-		Ruler = { id = "74428755089327", size = ICON },
 	} :: { [string]: Picture },
 	-- The words in the clouds (assets/blender/welcome_clouds.py, assets/UI/Sky; client WelcomeClouds.luau).
 	-- They stay out of the sky until all three have an id.
