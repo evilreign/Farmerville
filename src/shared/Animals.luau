@@ -70,6 +70,11 @@ export type Neck = {
 	-- (Alex, 27 Dec: the round loop hung loose on a huge frog).
 	wide: number?,
 	across: boolean?,
+	-- How much a throat noose turns with the head rather than the neck bone
+	-- (0..1, 0.5 when left out). The meerkat stands up with its head bent
+	-- forward on an upright neck: following the head half tilted its loop
+	-- across the neck (Alex, 27 Dec), so it follows the neck.
+	follow: number?,
 	-- Where the lasso rests: at the base of the neck, by the shoulders (Alex,
 	-- 26 Dec: "too high up on its neck"). Measured by
 	-- assets/blender/measure/base.py. restCentre is from `bone`'s rest
@@ -541,7 +546,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 204, strength = 170 },
 		eyes = { left = Vector3.new(-0.099, 0.395, 0.154), right = Vector3.new(0.099, 0.395, 0.154), radius = 0.037, restLeft = Vector3.new(-0.099, 0.215, -0.365), restRight = Vector3.new(0.099, 0.215, -0.365) },
-		neck = { centre = Vector3.new(0, -0.225, -0.121), axis = Vector3.new(0, 0.721, 0.693), radius = 0.216, noose = 0.237, restCentre = Vector3.new(0, -0.156, 0.202), restAxis = Vector3.new(0, 0.8, -0.6) },
+		neck = { centre = Vector3.new(0, -0.225, -0.121), axis = Vector3.new(0, 0.721, 0.693), radius = 0.216, noose = 0.237, restCentre = Vector3.new(0, -0.156, 0.202), restAxis = Vector3.new(0, 0.8, -0.6), follow = 0.15 },
 		clipIds = {},
 	},
 	Zebra = {
