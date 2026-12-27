@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Training.Config)
 local Games = require(Shared.Training.Games)
+local Models = require(Shared.Training.Models)
 local Levels = require(Shared.Config.Levels)
 local Upgrades = require(Shared.Config.Upgrades)
 
@@ -130,6 +131,9 @@ local function round(kind: Config.Kind, station: number, stay: Stay): any
 		return nil
 	end
 	local tier = begun.tier
+	if kind == "speed" then
+		Models.preload(tier)
+	end
 	local home = root.CFrame
 	local session = Session.new(character, humanoid, root)
 	local link = Link.new(kind, begun, auto[kind])
@@ -280,6 +284,9 @@ openSignUp = function(part: BasePart)
 	Window.close()
 	local line = Config.LINES[kind]
 	local state = State.current :: any
+	if kind == "speed" then
+		Models.preload(state.upgrades[line.id]) -- they are likely to start: also after an upgrade
+	end
 	setCard(TrainingUI.signUp(kind, {
 		tier = state.upgrades[line.id],
 		coins = state.coins,
