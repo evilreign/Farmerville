@@ -258,15 +258,6 @@ local ORDER: { Step } = {
 		end,
 	},
 	{
-		id = "ruler",
-		done = function(look)
-			return look.did("PenSize")
-		end,
-		hint = function(look)
-			return onPlaced(look, FENCE, "fence", "Pen size", "Press Pen size", "It shows how much room your animals have.")
-		end,
-	},
-	{
 		id = "decor",
 		onBoard = true,
 		done = function(look)

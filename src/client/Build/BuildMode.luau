@@ -488,15 +488,6 @@ local function showActionBar(model: Model)
 		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
 		end })
-		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
-			if s.practice then
-				did("PenSize") -- there is no pen to measure
-				return
-			end
-			local camera = workspace.CurrentCamera
-			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
-			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
-		end })
 	end
 
 	if s.touchMode or s.padMode then
