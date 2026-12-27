@@ -9,7 +9,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
-| `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level })` someone levelled up or was reborn |
+| `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.

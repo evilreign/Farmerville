@@ -5,13 +5,18 @@
 --   LevelUp.start()
 --   LevelUp.hold(reason, on)   while on, your own celebrations wait
 --   LevelUp.sparkle(kind)      sparks round you now, without the clip or the banner
---   LevelUp.seen(kind, level)  you have been shown this level already (Training/LevelBar),
---                              so its celebration plays without the banner
+--   LevelUp.live(kind, on)     while on, Training/LevelBar shows the levels of this kind as they come
+--   LevelUp.seen(kind, level)  it has shown this one
 --
 -- The server tells everyone (Net.Celebration). Each client plays the clip for
 -- its own character only, because that replicates through the Animator; the
 -- light is made by every client near enough to see it. A celebration also waits
 -- while its player's InMinigame attribute is true.
+--
+-- A level earned in a minigame (info.training) has none of that: it is shown once, at the
+-- moment it is earned, and never again when the round is over. You see it on the level bar,
+-- and others see sparks round you. One that comes just as you leave, too late for the bar,
+-- gets its banner right then, without the clip.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -40,15 +45,12 @@ local GAP = 2.4 -- seconds between two celebrations of one player
 local localPlayer = Players.LocalPlayer
 local holds: { [string]: boolean } = {}
 local pending: { [number]: { [string]: number } } = {} -- userId -> kind -> newest level
-local alreadySeen: { [string]: number } = {}
+local onBar: { [string]: boolean } = {} -- kinds the level bar is showing now
+local earned: { [string]: number } = {} -- newest level a minigame gave you that you haven't been shown
 local started = false
 
 function LevelUp.hold(reason: string, on: boolean)
 	holds[reason] = if on then true else nil
-end
-
-function LevelUp.seen(kind: string, level: number)
-	alreadySeen[kind] = level
 end
 
 local function mustWait(player: Player): boolean
@@ -210,10 +212,7 @@ local function play(player: Player, kind: string, level: number)
 	end
 	task.wait(look.burstAt)
 	if mine then
-		if alreadySeen[kind] ~= level then
-			banner(look, level)
-		end
-		alreadySeen[kind] = nil
+		banner(look, level)
 	end
 	local camera = workspace.CurrentCamera
 	if alive and (root :: BasePart).Parent and camera then
@@ -247,12 +246,42 @@ local function run(player: Player)
 	pending[player.UserId] = nil
 end
 
-function LevelUp.sparkle(kind: string)
-	local character = localPlayer.Character
+local function sparkle(player: Player, kind: string)
+	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
+	local camera = workspace.CurrentCamera
+	if root and root:IsA("BasePart") and camera and (camera.CFrame.Position - root.Position).Magnitude < SEE_DISTANCE then
 		sparksRound(root, LOOKS[kind])
 	end
+end
+
+function LevelUp.sparkle(kind: string)
+	sparkle(localPlayer, kind)
+end
+
+local lastSeen: { [string]: number } = {}
+
+-- What the bar was too late for.
+local function showEarned(kind: string)
+	local level = earned[kind]
+	if level and not onBar[kind] then
+		earned[kind] = nil
+		lastSeen[kind] = level
+		banner(LOOKS[kind], level)
+		sparkle(localPlayer, kind)
+	end
+end
+
+function LevelUp.seen(kind: string, level: number)
+	lastSeen[kind] = level
+	if earned[kind] and earned[kind] <= level then
+		earned[kind] = nil
+	end
+end
+
+function LevelUp.live(kind: string, on: boolean)
+	onBar[kind] = on
+	showEarned(kind)
 end
 
 function LevelUp.start()
@@ -265,6 +294,19 @@ function LevelUp.start()
 		local level = tonumber(info.level)
 		if not player or not level or not LOOKS[info.kind] then
 			return
+		end
+		if info.training then
+			if player ~= localPlayer then
+				sparkle(player, info.kind)
+			elseif level > (lastSeen[info.kind] or 0) then -- the bar may have been first
+				earned[info.kind] = level
+				showEarned(info.kind)
+			end
+			return
+		end
+		if player == localPlayer and info.kind == "rebirth" then
+			table.clear(lastSeen) -- back at level 1
+			table.clear(earned)
 		end
 		local queue = pending[player.UserId]
 		if queue then
