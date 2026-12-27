@@ -3,6 +3,8 @@
 -- they go. The server's side is RideService, the rider's own is src/client/Riding.luau.
 --
 --   Riding.seat(model) -> Seat?          at the animal's real size; nil: nothing to sit on
+--   Riding.guests(model) -> number       how many can sit behind its rider
+--   Riding.guestSeat(model, n) -> Seat?  the n-th place behind the rider, from 1 on
 --   Riding.canCarry(model) -> boolean    big enough for a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
 --   Riding.gateReach(model) -> number    studs along the ground from the rider to a gate they can open
@@ -38,6 +40,15 @@ local FRONT_LIFT = 0.3 -- studs; the thighs lie on the back then (mount_r15.py h
 Riding.RIDER = "RiddenBy" -- on the animal: its rider's UserId
 Riding.RIDING = "Riding" -- on the player: the animal's uid
 Riding.SPEED = "RideSpeed" -- on the character: speedFactor, for LevelService
+Riding.WITH = "RidingWith" -- on a passenger: the UserId of the rider they sit behind
+Riding.PLACE = "RidePlace" -- on a passenger: which place, from 1 on
+Riding.GUESTS = "RideGuests" -- on the animal: how many passengers it has now
+Riding.ALONE = "RideAlone" -- on a player: they take no passengers
+
+Riding.MAX_GUESTS = 7
+local GAP = 1.8 -- studs from one to the next, each with their legs down the sides
+local GAP_FRONT = 2.6 -- when somebody has their legs ahead
+Riding.HOP_REACH = 7 -- studs from its body to hop on
 
 export type Seat = {
 	height: number, -- the top of its back above the ground, in the gait that holds it lowest
@@ -49,15 +60,80 @@ export type Seat = {
 	bob: { [string]: AnimalSeats.Bob },
 }
 
-function Riding.seat(model: Model): Seat?
+local function measured(model: Model): AnimalSeats.Seat?
 	local variant = tostring(model:GetAttribute("Variant") or model.Name)
-	local at = AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
+	return AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
+end
+
+local function scaled(at: AnimalSeats.Place, half: number, scale: number): Seat
+	local lift = if scale > at.fits[#at.fits] * SQUEEZE then FRONT_LIFT else 0
+	return { height = at.height * scale, lift = lift, z = at.z * scale, half = half * scale, scale = scale, fits = at.fits, bob = at.bob }
+end
+
+function Riding.seat(model: Model): Seat?
+	local at = measured(model)
+	return if at then scaled(at, at.half, Animals.modelScale(model)) else nil
+end
+
+-- What the back does between two of its measured places, `k` of the way from a to b. They go
+-- up and down as one sine each, at the same beat, so what is between them does too.
+local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number): AnimalSeats.Place
+	local function mix(x: number, y: number): number
+		return x + (y - x) * k
+	end
+	local bob, fits = {}, {}
+	for gait, one in a.bob do
+		local other = b.bob[gait]
+		local turnA, turnB = 2 * math.pi * one.phase, 2 * math.pi * other.phase
+		local x = mix(one.studs * math.cos(turnA), other.studs * math.cos(turnB))
+		local y = mix(one.studs * math.sin(turnA), other.studs * math.sin(turnB))
+		bob[gait] = { up = mix(one.up, other.up), studs = math.sqrt(x * x + y * y), times = one.times, phase = math.atan2(y, x) / (2 * math.pi) % 1 }
+	end
+	for i, size in a.fits do
+		fits[i] = mix(size, b.fits[i])
+	end
+	return { height = mix(a.height, b.height), z = mix(a.z, b.z), fits = fits, bob = bob }
+end
+
+-- Every place behind the rider, front to back.
+local function guestSeats(model: Model): { Seat }
+	local at = measured(model)
 	if not at then
-		return nil
+		return {}
 	end
 	local scale = Animals.modelScale(model)
-	local lift = if scale > at.fits[#at.fits] * SQUEEZE then FRONT_LIFT else 0
-	return { height = at.height * scale, lift = lift, z = at.z * scale, half = at.half * scale, scale = scale, fits = at.fits, bob = at.bob }
+	local rows: { AnimalSeats.Place } = { at }
+	for _, row in at.behind do
+		table.insert(rows, row)
+	end
+	local function lined(gap: number): ({ Seat }, boolean)
+		local seats, ahead = {}, scaled(at, at.half, scale).lift > 0
+		local n = 1
+		for i = 1, #rows - 1 do
+			local from, to = rows[i], rows[i + 1]
+			while n <= Riding.MAX_GUESTS and at.z + n * gap / scale <= to.z do
+				local place = between(from, to, (at.z + n * gap / scale - from.z) / (to.z - from.z))
+				local seat = scaled(place, at.half, scale)
+				ahead = ahead or seat.lift > 0
+				table.insert(seats, seat)
+				n += 1
+			end
+		end
+		return seats, ahead
+	end
+	local seats, ahead = lined(GAP)
+	if ahead then
+		seats = lined(GAP_FRONT)
+	end
+	return seats
+end
+
+function Riding.guests(model: Model): number
+	return if Riding.canCarry(model) then #guestSeats(model) else 0
+end
+
+function Riding.guestSeat(model: Model, n: number): Seat?
+	return guestSeats(model)[n]
 end
 
 function Riding.pose(seat: Seat): (string, string?, number)

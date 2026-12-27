@@ -11,6 +11,8 @@ at `phase`. The rider's root is fixed to the animal and doesn't move with it, so
 do (assets/animation/mount_r15.py). All in studs at size 1, from the pivot Animals.build gives it: the middle
 of its footprint, on the ground, -Z ahead.
 
+`behind` has the same for three places further back, up to the last one a passenger can sit on (REAR).
+
 `fits` is the size up to which a rider's legs go round it in Mount_Close, Mount_Round and Mount_Broad:
 the middle of a leg may go SINK studs under its skin, no more. Any bigger, and it takes Mount_Front.
 """
@@ -34,6 +36,7 @@ SHARE = 0.5
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')
 SINK = 0.05  # the middle of a leg 1 stud thick, under its skin
 SMALLEST = 0.1  # size to look at
+REAR = 1.4  # the last place on its back, times the way from the seat to the hips
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
 SHARES = dict.fromkeys(['Baboon', 'Chicken', 'Emu', 'Flamingo', 'Gazelle', 'Macaque', 'Turkey', 'Vulture'], 0.3)  # or the rider sits on the neck
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
@@ -177,11 +180,11 @@ class Animal:
         return size
 
 
-def wave(h):
+def wave(h, only=None):
     """The bounce that fits one loop best: h = mid + studs * sin(2 pi (times * t + phase))."""
     n = len(h)
     best = None
-    for times in (1, 2, 3):
+    for times in (only,) if only else (1, 2, 3):
         c = np.fft.fft(h)[times] * 2 / n
         studs, angle = abs(c), np.angle(c) + math.pi / 2  # cos -> sin
         if best is None or studs > best[0]:
@@ -194,14 +197,29 @@ def wave(h):
 def measure(name):
     a = Animal(name)
     z, rest = a.seat()
-    gaits = {}
+    long = (a.at('Hips')[2] - z) * REAR
+    places = [z + long * k / 3 for k in range(4)]
+    gaits = [{} for _ in places]
     for c in GAITS:
         frames, _ = clip(a.species, c)
-        frames = frames[:-1]  # the last one is the first again
-        h = np.array([a.height(a.posed(f), z) for f in frames])
-        gaits[c] = wave(h) + (float(np.mean(h)),)
-    fits = [a.fits(legs, z, rest) for legs in mount.LEGS]
-    return a, z, rest, min(g[4] for g in gaits.values()), a.half_width(z, rest), gaits, fits
+        posed = [a.posed(f) for f in frames[:-1]]  # the last one is the first again
+        for g, at in zip(gaits, places):
+            h = np.array([a.height(p, at) for p in posed])
+            # All of its back at one beat, so that the game can take what is between two places.
+            g[c] = wave(h, gaits[0][c][1] if g is not gaits[0] else None) + (float(np.mean(h)),)
+    out = []
+    for g, at in zip(gaits, places):
+        top = a.height(a.rest, at)
+        fits = [a.fits(legs, at, top) for legs in mount.LEGS]
+        out.append((at, min(w[4] for w in g.values()), g, [max(fits[:i + 1]) for i in range(3)]))
+    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]
+
+
+def row(z, low, gaits, fits, half=None):
+    moves = ', '.join(f'{c} = {{ up = {w[4] - low:.3f}, studs = {w[0]:.3f}, times = {w[1]}, phase = {w[2]:.2f} }}' for c, w in gaits.items())
+    sizes = ', '.join(f'{f:.2f}' for f in fits)
+    wide = f'half = {half:.2f}, ' if half is not None else ''
+    return f'height = {low:.3f}, z = {z:.2f}, {wide}fits = {{ {sizes} }}, bob = {{ {moves} }}'
 
 
 if __name__ == '__main__':
@@ -211,10 +229,11 @@ if __name__ == '__main__':
     for name in names:
         if name.split('_')[0] in SKIP:
             continue
-        a, z, rest, low, half, gaits, fits = measure(name)
-        moves = ', '.join(f'{c} = {{ up = {w[4] - low:.3f}, studs = {w[0]:.3f}, times = {w[1]}, phase = {w[2]:.2f} }}' for c, w in gaits.items())
-        sizes = ', '.join(f'{f:.2f}' for f in fits)
-        print(f'\t{name} = {{ height = {low:.3f}, z = {z:.2f}, half = {half:.2f}, fits = {{ {sizes} }}, bob = {{ {moves} }} }},')
+        a, z, rest, low, half, gaits, fits, behind = measure(name)
+        print(f'\t{name} = {{ {row(z, low, gaits, fits, half)}, behind = {{')
+        for at, height, g, sizes in behind:
+            print(f'\t\t{{ {row(at, height, g, sizes)} }},')
+        print('\t} },')
         if verbose:
             print(f"   rest {rest:.2f}, off by " + ', '.join(f'{c} {w[3]:.2f} (mid {w[4]:.2f})' for c, w in gaits.items())
                   + f" | tall {a.size[1]:.1f} long {a.size[2]:.1f} hips {a.at('Hips')[2]:.2f} head {a.at('Head')[2]:.2f}")

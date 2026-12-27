@@ -154,7 +154,7 @@ local function newTruck()
 			w.playing[clip] = track
 			return track
 		end },
-		["Parent.Riding"] = { animal = function()
+		["Parent.Riding"] = { behind = function() end, animal = function()
 			return w.riding
 		end },
 		["Parent.State"] = { Changed = { Connect = function(_, fn)
