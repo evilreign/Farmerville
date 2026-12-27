@@ -9,6 +9,8 @@
 -- Requests, all near the trader:
 --   FillOrder { window, index, items } -> { paid }   hand over the items of an order.
 --                                 items = one goods key for each single item, any size
+--   FillOrders { window, confirmed = true } -> { paid, count }   everything they can fill,
+--                                 for the highest total pay
 --   ShowGood { key }              -> {}         the next board asks for it a few times
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
@@ -179,6 +181,35 @@ local function fillOrder(player: any, payload: any): any
 	return { ok = true, paid = LevelService.earnCoins(player, Orders.payout(order, keys)) }
 end
 
+-- Fills everything at once, for the highest total pay (Orders.fillAll).
+local function fillOrders(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	if payload.confirmed ~= true then
+		return Net.fail("Confirm filling your orders first.")
+	end
+	if refresh(player, data) or payload.window ~= data.orders.window then
+		Net.pushState(player)
+		return Net.fail("New orders just came in. Take another look.")
+	end
+	local fills = Orders.fillAll(data.orders.list, data.goods)
+	if #fills == 0 then
+		return Net.fail("You don't have everything for any of these orders yet.")
+	end
+	local paid = 0
+	for _, fill in fills do
+		local order: Orders.Order = data.orders.list[fill.index]
+		for _, key in fill.keys do
+			GoodsService.take(player, key, 1)
+		end
+		order.done = true
+		paid += LevelService.earnCoins(player, Orders.payout(order, fill.keys))
+	end
+	return { ok = true, paid = paid, count = #fills }
+end
+
 local function showGood(player: any, payload: any): any
 	local data, refused = atTrader(player)
 	if not data then
@@ -272,6 +303,7 @@ end
 
 function OrderService.start()
 	Net.register("FillOrder", fillOrder)
+	Net.register("FillOrders", fillOrders)
 	Net.register("ShowGood", showGood)
 	Net.register("SellHeldGood", sellHeld)
 	Net.register("SellAllGoods", sellAll)

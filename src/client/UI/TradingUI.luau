@@ -190,13 +190,29 @@ local function ownedFor(ids: { string }): { string }
 	return keys
 end
 
+-- How many of the open orders they have everything for.
+local function fillable(): number
+	local n = 0
+	for _, order in State.current.orders.list do
+		if not order.done and Orders.canFill(order, State.current.goods) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- A paper sheet over the board, which can't be used while it is there.
+local function sheetOver(board: Frame, name: string, width: number, height: number): (TextButton, Frame)
+	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
+	return shade, paper({ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(width, height), Parent = shade })
+end
+
 -- Asks which ones to hand in, when the player has special ones that fit. The
 -- whole order's pay goes up with every one of them.
 local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (keys: { string }) -> ())
 	local units = Orders.units(order)
 	local keys = Orders.pick(order, State.current.goods) :: { string }
-	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
-	local sheet = paper({ Name = "Chooser", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 440), Parent = shade })
+	local shade, sheet = sheetOver(board, "Chooser", 620, 440)
 	centred({ Name = "Heading", Text = "Hand in something better?", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
 	centred({ Name = "Hint", Text = "Special items add up and multiply the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
 
@@ -301,6 +317,145 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 		refresh()
 	end)
 	win.maid:give(connection)
+end
+
+-- Asks before filling every order at once, because it spends the player's special items,
+-- and shows which ones. The server works out the same plan (Orders.fillAll).
+local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
+	local window = State.current.orders.window
+	local shade, sheet = sheetOver(board, "FillAll", 620, 440)
+	local heading = centred({ Name = "Heading", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
+	local warning = centred({ Name = "Warning", FontFace = Fonts.bodyHeavy, TextSize = 17, Position = UDim2.fromOffset(28, 52), Size = UDim2.new(1, -56, 0, 66), Parent = sheet })
+	local list = C.scroll({ Name = "Special", Position = UDim2.fromOffset(20, 124), Size = UDim2.new(1, -40, 0, 226), ScrollBarImageColor3 = Colors.woodEdge, Parent = sheet })
+	Theme.padding(list, 2, 10, 2, 4)
+	Theme.list(list, Enum.FillDirection.Vertical, 6)
+	centred({ Name = "PayLabel", Text = "Total payout", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, TextWrapped = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -56), Size = UDim2.fromOffset(100, 20), Parent = sheet })
+	local _, price = C.price(0, { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -18), Parent = sheet })
+
+	local connection: RBXScriptConnection
+	local function close()
+		connection:Disconnect()
+		shade:Destroy()
+	end
+	C.button({ Name = "Cancel", text = "Cancel", style = "wood", textSize = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -192, 1, -18), Size = UDim2.fromOffset(112, 48), Parent = sheet, onClick = close })
+	C.button({
+		Name = "Confirm",
+		text = "Fill Orders",
+		style = "woodOn",
+		textSize = 18,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -20, 1, -18),
+		Size = UDim2.fromOffset(160, 48),
+		Parent = sheet,
+		onClick = function()
+			close()
+			onDone()
+		end,
+	})
+
+	local drawn: string? = nil -- the plan on the sheet
+	-- False when there is nothing left to fill.
+	local function refresh(): boolean
+		local fills = Orders.fillAll(State.current.orders.list, State.current.goods)
+		if #fills == 0 or State.current.orders.window ~= window then
+			return false
+		end
+		local coins = 0
+		local plan = {}
+		local special: { [string]: number } = {}
+		for _, fill in fills do
+			coins += paid(Orders.payout(State.current.orders.list[fill.index], fill.keys))
+			table.insert(plan, fill.index .. "=" .. table.concat(fill.keys, ","))
+			for _, key in fill.keys do
+				if Orders.multiplier({ key }) > 1 then
+					special[key] = (special[key] or 0) + 1
+				end
+			end
+		end
+		price.set(coins)
+		local text = table.concat(plan, " ")
+		if text == drawn then
+			return true
+		end
+		drawn = text
+		for _, row in list:GetChildren() do
+			if row:IsA("Frame") then
+				row:Destroy()
+			end
+		end
+		local keys = {}
+		for key in special do
+			table.insert(keys, key)
+		end
+		table.sort(keys, function(a, b)
+			local pa, pb = Orders.price(a), Orders.price(b)
+			return if pa == pb then a < b else pa > pb
+		end)
+		heading.Text = string.format("Fill %s?", plural(#fills, "order"))
+		warning.Text = if #keys > 0
+			then "Warning: this uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to get the highest payout. You'll hand in:"
+			else "This gets you the highest payout. It won't use any special items."
+		warning.TextColor3 = if #keys > 0 then Colors.woodBad else Colors.woodTextDim
+		sheet.Size = UDim2.fromOffset(620, if #keys > 0 then 440 else 210)
+		list.Visible = #keys > 0
+		for i, key in keys do
+			local row = C.frame({ Name = "Row", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = i, BackgroundTransparency = 0, BackgroundColor3 = rgb(222, 198, 152), Parent = list })
+			Theme.corner(row, 10)
+			picture(row, win, key, 40, { Position = UDim2.fromOffset(8, 2) })
+			C.label({ Name = "Name", Text = Goods.label(key), FontFace = Fonts.bodyHeavy, TextSize = 17, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -130, 1, 0), Parent = row })
+			C.label({ Name = "Count", Text = "x" .. special[key], FontFace = Fonts.number, TextSize = 18, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -72, 0, 0), Size = UDim2.new(0, 58, 1, 0), Parent = row })
+		end
+		return true
+	end
+	connection = State.Changed:Connect(function()
+		if not refresh() then
+			close()
+		end
+	end)
+	win.maid:give(connection)
+	if not refresh() then
+		close()
+	end
+end
+
+-- The button that fills every order it can. Returns refresh().
+local function fillAllButton(win: any, board: Frame): () -> ()
+	local sending = false
+	local refresh: () -> ()
+	local _, api = C.button({
+		Name = "FillOrders",
+		text = "Fill Orders",
+		style = "woodOn",
+		font = Fonts.western,
+		textSize = 20,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -284, 0, 14),
+		Size = UDim2.fromOffset(176, 46),
+		ZIndex = 2,
+		Parent = board,
+		onClick = function()
+			if sending then
+				return
+			end
+			confirmFillAll(win, board, function()
+				sending = true
+				refresh()
+				local result = Net.call("FillOrders", { window = State.current.orders.window, confirmed = true })
+				sending = false
+				if result.ok then
+					Notifications.show(string.format("You filled %s for %s coins!", plural(result.count, "order"), Util.commas(result.paid)), "success")
+				end
+				if not win.closed then
+					refresh()
+				end
+			end)
+		end,
+	})
+	function refresh()
+		api.setEnabled(not sending and fillable() > 0)
+	end
+	refresh()
+	return refresh
 end
 
 -- One order: who wants it, what they want, what they pay and how much better
@@ -442,8 +597,8 @@ end
 
 -- World 1, 2, 3 along the top of the board. A world without orders yet is locked.
 local function worldTabs(board: Frame)
-	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(276, 18), Size = UDim2.fromOffset(500, 40), ZIndex = 2, Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(276, 18), Size = UDim2.fromOffset(400, 40), ZIndex = 2, Parent = board })
+	Theme.list(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	for _, world in Worlds.LIST do
 		if world.id == Worlds.HOME then
 			continue
@@ -454,8 +609,8 @@ local function worldTabs(board: Frame)
 			text = if ready then world.name else world.name .. ": locked",
 			style = if ready then "woodOn" else "wood",
 			font = Fonts.western,
-			textSize = 17,
-			Size = UDim2.fromOffset(if ready then 116 else 168, 38),
+			textSize = 15,
+			Size = UDim2.fromOffset(if ready then 92 else 142, 38),
 			LayoutOrder = world.id,
 			ZIndex = 2,
 			Parent = row,
@@ -673,9 +828,11 @@ function TradingUI.openOrders(anchor: BasePart?)
 			end
 			refresh()
 			local refreshShelf = advertiseShelf(win, board)
+			local refreshFillAll = fillAllButton(win, board)
 			win.maid:give(State.Changed:Connect(function()
 				refresh()
 				refreshShelf()
+				refreshFillAll()
 			end))
 			win.maid:give(RunService.Heartbeat:Connect(function()
 				local text = "New orders in " .. Util.clock(State.current.orders.endsAt - os.time())
@@ -694,16 +851,6 @@ end
 local function heldKey(): string?
 	local held = Context.player and Context.player:GetAttribute("HeldGood")
 	return if type(held) == "string" and Goods.parse(held) then held else nil
-end
-
-local function fillable(): number
-	local n = 0
-	for _, order in State.current.orders.list do
-		if not order.done and Orders.canFill(order, State.current.goods) then
-			n += 1
-		end
-	end
-	return n
 end
 
 -- A wide wooden button with a line of small print. Returns setText(title, detail) and the api.
@@ -792,7 +939,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					setAll("Yes, sell it all", string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))))
 				else
 					words.Text = "Howdy! Orders pay best, but I'll buy anything your animals give."
-					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "They pay two to three times as much")
+					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "2 to 3x payout")
 					setHeld("Sell what's in my hand", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
 					setAll("Sell everything", if count > 0 then string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))) else "You have no items yet")
 				end
