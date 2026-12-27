@@ -103,5 +103,33 @@ for _, zones in { 1, 2, 3, 9 } do
 		check(ok, text)
 	end
 end
+-- Orders lean towards the bag, but one item in it can't take over the board.
+local function filled(perZone: number, count: number): (number, number)
+	local pools = { bag = {}, animals = {}, rarity = {}, reach = {}, ahead = {}, zonesBack = {}, ownsNew = true, last = {} }
+	for i = 1, 5 * PER_ZONE do
+		local id = Goods.LIST[i].id
+		pools.zonesBack[id] = 4 - (i - 1) // PER_ZONE
+		table.insert(pools.reach, id)
+		if (i - 1) % PER_ZONE < perZone and (perZone > 1 or i > 4 * PER_ZONE) then
+			pools.bag[id] = count
+		else
+			table.insert(pools.rarity, id)
+		end
+	end
+	local ready, most = 0, 0
+	for _ = 1, BOARDS do
+		local n = 0
+		for _, order in Orders.generate(rng, pools) do
+			n += if Orders.canFill(order, pools.bag) then 1 else 0
+		end
+		ready += n
+		most = math.max(most, n)
+	end
+	return ready / BOARDS, most
+end
+local ready, most = filled(2, 8)
+check(ready > 3.5 and ready < 6.5, string.format("a mixed bag: %.1f of 10 orders ready, up to %d", ready, most))
+ready, most = filled(1, 60)
+check(most <= Orders.SAME_MAX, string.format("60 of one item: %.1f of 10 orders ready, up to %d", ready, most))
 assert(failed == 0, failed .. " failed")
 print("all good")

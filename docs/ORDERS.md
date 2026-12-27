@@ -30,6 +30,9 @@ Walk up to Hank and press **E**:
   | 2 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
+- Each order of the last two lines has a 35% chance to lean towards the bag as well (`LEAN_CHANCE`), from Zone 2 on: it takes items the
+  player has where the rules below allow, and never more than they have. The others stay random. With a well-filled bag
+  about 5 of the 10 orders can be filled at once. Holding a lot of one item doesn't make more orders ask for it than `SAME_MAX`.
 - An order with an item from one zone before the player's newest asks for at least 2 items, which can all be from that
   zone. One with an item from further back asks for at least 3 (`Orders.leastItems`), and at least one of them is from the
   newest zone (`Orders.NEEDS_NEW`), once the player owns an animal or item from there. So a cheap Zone 1 item comes as part of an order that pays well. New is the
