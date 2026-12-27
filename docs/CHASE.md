@@ -125,7 +125,7 @@ while it is on, no chase starts for that admin.
    require(game.Players.LocalPlayer.PlayerScripts.Client.Chase.Controller).devStats(20, 5)
    ```
 
-4. Walk up to it. The chase starts within about 4.5 studs of the animal's body, or closer
+4. Walk up to it. The chase starts within about 4.5 studs of the animal's body (3 for a snake, `SnakeReach`), or closer
    for an animal you outclass: from 1.25x its stats (your weaker one) it shrinks gradually to
    1.5 studs at 4x (`Difficulty.triggerDistance`). On a ticket for a
    later zone, animals of the zones before it show a prompt (E) instead, so brushing past one
