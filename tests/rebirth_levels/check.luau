@@ -3,7 +3,8 @@
 -- 1. Two rebirths at 50, two at 75, two at 100 and so on, and never more than a player can reach.
 -- 2. Nobody loses a level or a rebirth from when a rebirth needed the limit.
 -- 3. The advice names the level a rebirth needs, and is only for who is at the limit.
--- 4. Every run and bull gives clearly more XP than the one before.
+-- 4. Levels past 200 get dearer faster than rebirths raise XP, and every saved level still loads.
+-- 5. Every run and bull gives clearly more XP than the one before.
 local Levels = require("../../src/shared/Config/Levels")
 local fs = require("@lune/fs")
 
@@ -48,6 +49,13 @@ check("saved levels and rebirths stay", kept)
 check("no advice below the limit", Levels.maxedAdvice(saved(80, 10), 1, "speed") == nil)
 check("the other stat's goal", Levels.maxedAdvice(saved(150, 60), 2, "speed") == "Get Strength to level 75 too, then rebirth to go higher.", Levels.maxedAdvice(saved(150, 60), 2, "speed"))
 check("ready", Levels.maxedAdvice(saved(150, 75), 2, "speed") == "Rebirth to go higher!")
+
+local dearer = true
+for level = 200, 1000, 25 do
+	dearer = dearer and Levels.needed(level + 25) / Levels.needed(level) > Levels.REBIRTH_TRAINING ^ 2
+end
+check("25 levels on cost more than two rebirths make up for", dearer, Levels.needed(225) / Levels.needed(200))
+check("a level always has a price", Levels.needed(5000) < math.huge)
 
 local source = fs.readFile("src/shared/Config/Upgrades.luau")
 for _, id in { "race", "bull" } do

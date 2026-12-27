@@ -22,7 +22,7 @@ local GAIN_SHOWN = 1.4 -- seconds "+12 XP" stands in for the count
 
 -- "12/62 XP"
 local function progress(info: State.LevelInfo): string
-	return if info.level >= info.limit then "Max" else Util.commas(info.xp) .. "/" .. Util.commas(info.needed) .. " XP"
+	return if info.level >= info.limit then "Max" else Util.short(info.xp) .. "/" .. Util.short(info.needed) .. " XP"
 end
 
 local function pill(parent: Instance, icon: string, name: string, color: Color3, order: number)
@@ -103,7 +103,7 @@ local function pill(parent: Instance, icon: string, name: string, color: Color3,
 			shown += gained
 			token += 1
 			local mine = token
-			count.Text = "+" .. Util.commas(shown) .. " XP"
+			count.Text = "+" .. Util.short(shown) .. " XP"
 			count.TextColor3 = Colors.woodGood
 			task.delay(GAIN_SHOWN, function()
 				if token == mine then
