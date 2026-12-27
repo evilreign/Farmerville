@@ -29,43 +29,62 @@ once they have ids in `src/shared/Chase/SoundIds.luau`.
 
 ## Rooster race (speed)
 
-Two laps of an oval against a rooster on the inside. A and D (arrows, D-pad, buttons) change lane.
+One long run (910 studs, 22 to 35 seconds) against a rooster on the right. A and D (arrows, D-pad, buttons) change lane.
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
 one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is
 a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
-A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the last lap. On
+A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the home stretch, the last third. On
 auto it plays on from race to race. Only the racer hears them. The tune, "Cluck and Run", is our own: the
 notes are written out in `assets/audio/make_race_music.py`.
+
+### The long course
+
+Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a course
+as long as the whole race, with three gentle bends, in the look of the tier they own. It exists only on their own
+screen, 7,000 studs from the farm.
+
+- `src/shared/Training/LongCourse.luau` is its shape. A distance into the race is the same distance on both tracks,
+  so the lane, the jumps and the speed that others see are the real ones. To make races longer, change
+  `RoosterRace.LAPS` (whole laps, so that a race still ends at the line others see) and `BENDS`, and pay more XP
+  for the longer time (`race` in `src/shared/Config/Upgrades.luau`).
+- `src/client/Training/RaceCourse.luau` puts it up from the same models as the oval. It keeps about 340 studs of
+  track ahead, 250 on a phone, and uses what falls behind again.
+- The racer's real character runs the oval and that is what others get. What the racer sees on the long course is a
+  copy of it (`Session.standIn`) that plays the same clips.
+- On Auto the course starts again at the finish line, and everything on screen moves back with it, camera included,
+  so nothing is seen to jump.
+
+`lune run tests/long_race/check.luau` runs whole races on it.
 
 ## Upgrades
 
 Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
 coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 1.5 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
-A bull gives about twice what the course of the same tier does, because a ride takes about twice as long. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+A bull gives about a third more than the course of the same tier, because a ride takes longer. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Zone | Course | Coins | XP for a full race | Rooster | The course |
 |---|---|---|---|---|---|
-| 1 | Clucky's Farm Run | free | 50 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| 1 | Pippin's Apple Orchard | 100 | 75 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
-| 2 | Dusty's Cattle Trail | 600 | 115 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| 2 | Casey's Railroad | 2,500 | 175 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
-| 3 | Sheriff Strut's Main Street | 7,500 | 265 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| 3 | Six-Peck Pete's Canyon | 20,000 | 400 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
-| 4 | Nugget's Gold Mine | 50,000 | 600 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| 4 | Rumblebeak's Temple | 120,000 | 900 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
-| 5 | Mossbeak's Wild Wood | 250,000 | 1,350 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| 5 | Boocluck's Haunted Hollow | 500,000 | 2,050 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
-| 6 | Frostfeather's Glacier | 1,000,000 | 3,100 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| 6 | Captain Cluckbeard's Cove | 2,000,000 | 4,700 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
-| 7 | Magmaclaw's Volcano | 4,000,000 | 7,100 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| 7 | Cogsworth's Clockwork City | 8,000,000 | 10,700 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
-| 8 | Hydracluck's Castle | 12,000,000 | 16,100 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 24,200 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
-| 9 | Cosmocluck's Galaxy | 35,000,000 | 36,500 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
-| 9 | King Gemcluck's Palace | 60,000,000 | 55,000 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
+| 1 | Clucky's Farm Run | free | 75 | Clucky, white | the farm's own dirt, white rails, hay bales |
+| 1 | Pippin's Apple Orchard | 100 | 115 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
+| 2 | Dusty's Cattle Trail | 600 | 175 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| 2 | Casey's Railroad | 2,500 | 265 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
+| 3 | Sheriff Strut's Main Street | 7,500 | 400 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| 3 | Six-Peck Pete's Canyon | 20,000 | 600 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
+| 4 | Nugget's Gold Mine | 50,000 | 900 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| 4 | Rumblebeak's Temple | 120,000 | 1,350 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
+| 5 | Mossbeak's Wild Wood | 250,000 | 2,050 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| 5 | Boocluck's Haunted Hollow | 500,000 | 3,100 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
+| 6 | Frostfeather's Glacier | 1,000,000 | 4,700 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| 6 | Captain Cluckbeard's Cove | 2,000,000 | 7,100 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
+| 7 | Magmaclaw's Volcano | 4,000,000 | 10,700 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| 7 | Cogsworth's Clockwork City | 8,000,000 | 16,100 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
+| 8 | Hydracluck's Castle | 12,000,000 | 24,200 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 36,500 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
+| 9 | Cosmocluck's Galaxy | 35,000,000 | 55,000 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| 9 | King Gemcluck's Palace | 60,000,000 | 82,500 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
 
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
@@ -154,6 +173,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
 | bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb` |
 | the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
+| the long course the racer sees | `RaceCourse.luau` beside it, `src/shared/Training/LongCourse.luau` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
