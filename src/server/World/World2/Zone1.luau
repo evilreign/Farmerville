@@ -60,8 +60,8 @@ return {
 	wall = Enum.Material.Rock,
 	acrossTrail = {
 		{ name = "W2_MineTimberArch", along = 74, r = 22 },
-		{ name = "W2_MineTimberArch", along = 200, r = 22 },
-		{ name = "W2_MineTimberArch", along = 324, r = 22 },
+		{ name = "W2_MineTimberArch", along = 200, r = 22, lamp = false },
+		{ name = "W2_MineTimberArch", along = 324, r = 22, lamp = false },
 	},
 	props = {
 		{ name = "W2_MineCartTipped", count = 1, r = 8, near = 44 },

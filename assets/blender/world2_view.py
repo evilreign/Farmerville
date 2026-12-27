@@ -132,7 +132,7 @@ def main():
         bpy.data.objects.remove(o)
     look = data["looks"][ZONE - 1]
     ambient = SA.srgb(tuple(c * 255 for c in look["ambient"]))
-    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.7
+    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     for link in list(sc.world.node_tree.links):
         if link.to_node.type == "BACKGROUND":
             sc.world.node_tree.links.remove(link)
@@ -161,9 +161,9 @@ def main():
             o.visible_shadow = False
     rock(data, lo, hi)
     for name in ("Floor", "Ceiling"):
-        bpy.data.objects[name].visible_shadow = False
+        bpy.data.objects[name].visible_shadow = bpy.data.objects[name].visible_diffuse = False   # or they keep the ambient light out
     sun = bpy.data.lights.new("Sun", "SUN")
-    sun.energy, sun.use_shadow, sun.color = 2.2, False, tuple(look["tint"])
+    sun.energy, sun.use_shadow, sun.color = 3.0, False, tuple(look["tint"])
     so = bpy.data.objects.new("Sun", sun)
     so.rotation_euler = (math.radians(38), 0, math.radians(30))
     sc.collection.objects.link(so)
