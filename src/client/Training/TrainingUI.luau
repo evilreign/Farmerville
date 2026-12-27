@@ -21,13 +21,13 @@ local CENTER = Enum.TextXAlignment.Center
 local TEXT = {
 	strength = {
 		title = "Mechanical bull",
-		how = "Press the opposite way to every buck with %s: it bucks left, you press right. The arrow shows which. Get it wrong and you slide off, get it right and you climb back on.",
+		how = "The bull flings a disc with every buck. Press %s just as it falls into its loop. It's always the opposite way: he bucks left, you press right. Miss and you slide off, hit and you climb back.",
 		start = "Climb on",
 		icon = "🐂",
 		round = "ride",
 		keyboard = "W, A, S and D",
 		gamepad = "the D-pad",
-		touch = "the arrow buttons",
+		touch = "the loop",
 	},
 	speed = {
 		title = "Rooster race",
@@ -191,13 +191,37 @@ end
 -------------------------------------------------------------------------------
 export type Overlay = { root: Frame, gained: (text: string) -> (), destroy: () -> () }
 
--- Auto and Leave stay up from the first round to the last. They take the middle of
--- the bottom of the screen: 24 to 96 pixels up, 440 wide. LevelBar is right above.
+-- Calls fn now and whenever the size of the screen changes. corners: Auto and Leave are in the
+-- bottom corners, which leaves the middle to the bull's loops; a phone held upright is too
+-- narrow for that. height: of the screen, in the pixels of `root`.
+function TrainingUI.fit(root: Frame, fn: (corners: boolean, height: number) -> ())
+	local function measure()
+		local size = root.AbsoluteSize
+		if size.X < 1 then
+			local camera = workspace.CurrentCamera
+			size = if camera then camera.ViewportSize else Vector2.new(1280, 760)
+		end
+		size /= C.currentScale
+		fn(size.X >= 1100, size.Y)
+	end
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
+	measure()
+end
+
+-- Auto and Leave stay up from the first round to the last. In a race they take the middle of
+-- the bottom of the screen: 24 to 96 pixels up, 440 wide. LevelBar is right above. On the bull
+-- they are in the corners, away from the loops you tap.
 function TrainingUI.overlay(kind: Config.Kind, auto: boolean, onAuto: (on: boolean) -> (), onLeave: () -> ()): Overlay
 	local gui, root = C.screen("TrainingOverlay", 45)
 	C.freeMouse(root)
-	autoButton({ textSize = 30, radius = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 30, 1, -24), Size = UDim2.fromOffset(250, 72), Parent = root }, auto, onAuto)
-	C.button({ text = "Leave", textSize = 30, radius = 18, style = "neutral", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 44, 1, -24), Size = UDim2.fromOffset(176, 72), Parent = root, onClick = onLeave })
+	local autoToggle = autoButton({ textSize = 30, radius = 18, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(0.5, 30, 1, -24), Size = UDim2.fromOffset(250, 72), Parent = root }, auto, onAuto)
+	local leave = C.button({ text = "Leave", textSize = 30, radius = 18, style = "neutral", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 44, 1, -24), Size = UDim2.fromOffset(176, 72), Parent = root, onClick = onLeave })
+	if kind == "strength" then
+		TrainingUI.fit(root, function(corners)
+			autoToggle.Position = if corners then UDim2.new(0, 274, 1, -24) else UDim2.new(0.5, 30, 1, -24)
+			leave.Position = if corners then UDim2.new(1, -200, 1, -24) else UDim2.new(0.5, 44, 1, -24)
+		end)
+	end
 	return {
 		root = root,
 		gained = function(text)
@@ -225,8 +249,8 @@ end
 -------------------------------------------------------------------------------
 -- Countdown and pop-up words
 -------------------------------------------------------------------------------
-function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?)
-	local label = big({ Text = text, TextSize = 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
+function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?, x: number?)
+	local label = big({ Text = text, TextSize = 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x or 0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4
 	scale.Parent = label
