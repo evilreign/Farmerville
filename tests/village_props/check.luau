@@ -375,6 +375,18 @@ for _, kind in KINDS do
 	check(off < (if kind == "Cart" then 0.8 else 0.7) and worst < (if kind == "Cart" then 1.6 else 1.2), string.format("%s: at most %.2f from the old spot, middle %.2f", kind, off, worst))
 end
 
+-- Players have to fit between the stools: the tables in the world collide by their shape.
+local tables, open = 0, 0
+for _, d in world:GetDescendants() do
+	if d.Name == "CafeTable" and d:IsA("MeshPart") then
+		tables += 1
+		if d.CollisionFidelity == roblox.Enum.CollisionFidelity.PreciseConvexDecomposition then
+			open += 1
+		end
+	end
+end
+check(tables == before.count.CafeTable and open == tables, string.format("%d of %d cafe tables collide by their shape", open, tables))
+
 local again = VillageProps.swap(world)
 local later = look()
 check(again == 0 and later.parts == after.parts and later.text == after.text, "a second swap changes nothing (" .. again .. ")")
