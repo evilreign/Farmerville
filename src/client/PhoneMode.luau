@@ -54,6 +54,7 @@ local PLANT_FOLDERS = {
 	{ "Village", "Plants" },
 	{ "World1", "Plants" },
 	{ "World1", "Trees" },
+	{ "World2", "Small" },
 }
 local SMALL = 8 -- studs; what is bigger never disappears
 local SEEN_FROM = 32 -- times its own size, for one that is small

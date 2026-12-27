@@ -47,6 +47,7 @@ if WorldBuilder.isBaked() then
 		end)
 	end
 	WorldBuilder.ensureWorld1()
+	WorldBuilder.ensureWorld2()
 else
 	timed("World", function()
 		WorldBuilder.build()
