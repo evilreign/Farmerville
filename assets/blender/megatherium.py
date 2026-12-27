@@ -3,6 +3,9 @@
     /tmp/bvenv/bin/python assets/blender/megatherium.py --preview     # options in gem_common.py
 
 Megatherium americanum, the giant ground sloth of the Ice Age pampas: an adult on all fours.
+
+5.0 wide, 15.5 long and 7.2 studs high, in a coat of about 2,300 hanging locks of long hair. Ground speeds: Walk 1.8, Run 4.5,
+Flee 8.9 studs a second. Startle: it stands up and spreads its claws; Graze: it rakes in food with one hand and eats it.
 """
 
 from __future__ import annotations
@@ -123,18 +126,18 @@ class Megatherium(SteadyLegs, GemAnimal):
 			phase={"BL": 0.0, "BR": 0.14, "FL": 0.46, "FR": 0.61}),
 	}
 	VOXEL = 0.042
-	TRIS = 2800
-	MAX_TRIS = 11000  # with the hair
-	MAX_KB = 3072
+	TRIS = 2450
+	MAX_TRIS = 14000  # with the hair
+	MAX_KB = 3584
 	TEX_RES = 1024
 	LO, HI = (-2.7, -8.4, -0.1), (2.7, 7.5, 7.9)
 	SIZE = ((4.4, 5.9), (14.0, 15.6), (7.1, 7.9))
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.4, -0.4, 0.35, 1.0
 	IRIS = 38
 	SQUINT_COVER = (0.35, 0.72)
-	EYE = dict(r=0.105, sink=0.42, origin=tuple(from_head((0.05, 0.86, 0.13))), aim=(0.92, 0.38, 0.03), gaze=(0.84, 0.54, 0.02))
+	EYE = dict(r=0.112, sink=0.6, origin=tuple(from_head((0.05, 0.86, 0.13))), aim=(0.92, 0.38, 0.03), gaze=(0.84, 0.54, 0.02))
 	LID = dict(open=40, low=-42, close=43, low_close=14, angry=12)
-	LID_KIT = dict(angry=11, cover=0.42, rise=0.24, margin=14)
+	LID_KIT = dict(angry=11, cover=0.42, rise=0.24, margin=9)
 	NECK = dict(at=(0, 3.9, 5.2), axis=(0, 1, 0.08), reach=1.8)
 	HEAD_LOOK = (0, -0.1, -0.25, 3.0)
 	START_AIR = 0
@@ -344,6 +347,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		room = lambda q, z, h: sd_roundbox(q, (0, 1.35, z), (0.185, 0.36, h), 0.08)
 		up = np.maximum(np.maximum(self.shut_sdf(P), lip_z(H) - H[:, 2]), -room(H, -0.24, 0.17))
 		low = np.maximum(np.maximum(self.shut_sdf(from_head(C)), C[:, 2] - lip_z(C)), -room(C, -0.36, 0.15))
+		low = np.maximum(low, C[:, 1] - 1.85 + 0.5 * (C[:, 2] + 0.42) + 0.9 * C[:, 0] ** 2)  # a round lower lip behind the upper one
 		return up, low
 
 	def in_front(self, P):
@@ -391,7 +395,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		face = smoothstep(-0.1, 0.3, H[:, 1]) * (_len(H * (1, 0, 1)) < 1)
 		mouth = smoothstep(0.95, 1.15, H[:, 1]) * smoothstep(-0.0, -0.1, H[:, 2])
 		feet = smoothstep(1.1, 0.8, verts[:, 2]) * (verts[:, 1] > -4)
-		keep = np.max([0.72 * face, 0.92 * mouth, 0.5 * feet], 0)
+		keep = np.max([0.82 * face, 0.92 * mouth, 0.5 * feet], 0)
 		group = ob.vertex_groups.new(name="keep")
 		for i, w in enumerate(np.round(1 - keep, 2)):
 			group.add([i], float(w), "REPLACE")
@@ -457,8 +461,8 @@ class Megatherium(SteadyLegs, GemAnimal):
 
 	# -- the coat --
 	STRIP = 0.76  # the skin's share of the texture's height; the drawn locks lie above it
-	TONES, DRAWN = 8, 5  # colours and drawings of locks in that strip: DRAWN rows of TONES
-	LOCKS = 1500
+	TONES, DRAWN = 16, 5  # colours and drawings of locks in that strip: DRAWN rows of TONES
+	LOCKS, GAP = 2290, 0.84  # at most so many locks; GAP: how far apart
 
 	def lie(self, P, N, region):
 		"""The way the hair hangs: parted along the spine, back a little and down the sides, always down."""
@@ -494,18 +498,19 @@ class Megatherium(SteadyLegs, GemAnimal):
 		L = np.where(on("leg"), 1.45 - 0.45 * smoothstep(2.6, 1.0, z), L)
 		s = np.clip((-3.3 - y) / 4.45, 0, 1)
 		L = np.where(on("tail"), (1.45 - 0.5 * s) * (1 - 0.5 * under), L)
-		head = on("head") & (H[:, 1] < 0.74 + 0.1 * smoothstep(0.1, 0.35, H[:, 2]))
-		L = np.where(on("head"), np.where(head, 0.6 - 0.4 * smoothstep(-0.1, 0.65, H[:, 1]), 0), L)
+		head = on("head") & (H[:, 1] < 0.56 + 0.12 * smoothstep(0.1, 0.35, H[:, 2]))
+		L = np.where(on("head"), np.where(head, 0.62 - 0.36 * smoothstep(-0.1, 0.65, H[:, 1]), 0), L)
 		# Nothing may brush the ground, nor bury the hands and feet.
 		floor = np.where(on("arm"), 0.62, np.where(on("leg"), 0.5, np.where(on("tail"), 0.3, 1.35)))
 		L = np.minimum(L, (z - floor) / 0.85)
 		chance = (L > np.where(head, 0.12, 0.24)) * np.clip(0.105 / np.maximum(L * (0.1 + 0.115 * L), 0.05), 0.16, 1)  # as thick a coat of short hair as of long
 		chance = np.where(ax < 0.6, np.minimum(1, chance * (1 + 2.0 * smoothstep(0.5, 0.9, N[:, 2]))), chance)  # no bald parting
-		chance *= self.shut_sdf(P + N * 0.16) > 0.07  # not deep in a fold
+		chance *= self.shut_sdf(P + N * 0.12) > 0.045  # not deep in a fold
+		chance = np.where(head, chance * (1 - 0.15 * smoothstep(0.3, 0.6, H[:, 1])), chance)  # they thin out into the short hair of the face
 		for e in self.eyes.values():
 			chance *= _len(P - e["c"]) > 3.6 * e["r"]
 		for sx in (-1, 1):
-			chance *= _len(H - np.array((sx * 0.54, 0.16, 0.3))) > 0.24
+			chance *= _len(H - np.array((sx * 0.54, 0.16, 0.3))) > 0.23
 		return chance, np.maximum(L, 0.12), self.lie(P, N, region)
 
 	def shut_regions(self, P):
@@ -532,20 +537,36 @@ class Megatherium(SteadyLegs, GemAnimal):
 		return raster
 
 	def locks(self, ob, P0):
-		"""Grows the coat: locks of long hair, each a strip bent over the body by its own weight, with a raised spine and a
-		split or a single tip. They hang over the roots of the locks below them, like thatch."""
+		"""Grows the coat: slim locks of long hair that hang over the roots of the locks below them. Each is a ribbon with a
+		bend, split half-way into two or three thin tips of uneven length; the light on it is that of the body under it."""
 		me = ob.data
 		rng = np.random.default_rng(11)
-		S = fur_tufts.spread(me, (self.kind == Z.BODY) & (self.jaw < 0.01), self.LOCKS, self.sites, rng, 0.245)
-		P, N, D = S["P"], S["N"], S["lie"]
+
+		def fine(P):
+			"""1 on the neck and the head, where one looks closest: slimmer locks, closer together."""
+			return smoothstep(2.8, 3.8, P[:, 1]) * smoothstep(3.0, 3.6, P[:, 2])
+
+		def spaced(P, N):
+			"""As sites, but with the room a lock needs in place of its length."""
+			chance, L, D = self.sites(P, N)
+			crown = smoothstep(0.5, 0.2, np.abs(P[:, 0])) * smoothstep(0.25, 0.6, N[:, 2]) * (P[:, 1] < 4.8)
+			return chance, np.where(L < 0.62, 0.085 + 0.17 * L, 0.19 + 0.045 * L) * (1 - 0.25 * crown * (1 - fine(P))) * (1 - 0.26 * fine(P)), D
+		S = fur_tufts.spread(me, (self.kind == Z.BODY) & (self.jaw < 0.01), self.LOCKS, spaced, rng, self.GAP)
+		P, N = S["P"], S["N"]
+		_, L, D = self.sites(P, N)
 		n = len(P)
-		L = S["length"] * rng.uniform(0.8, 1.2, n)
+		L = L * rng.uniform(0.72, 1.22, n)
 		region = self.shut_regions(P)
-		head = np.isin(region, ["head"])
+		head = region == "head"
 		wave = np.stack([noise(P, 0.9, k) - 0.5 for k in (1, 2, 3)], 1)  # neighbours lean the same way
-		D = D + 0.55 * wave + rng.normal(0, 0.09, (n, 3))
+		D = D + 0.4 * wave + rng.normal(0, 0.06, (n, 3))
+		top = smoothstep(0.55, 0.15, np.abs(P[:, 0])) * smoothstep(0.25, 0.6, N[:, 2]) * np.isin(region, ["torso", "neck"])
+		side = np.where(np.abs(P[:, 0]) > 0.04, np.sign(P[:, 0]), rng.choice((-1.0, 1.0), n))
+		# Along the spine the hair lies backwards, over the roots of the next, and fans out to either side of a clean parting.
+		D = mix(D, np.stack([side * (0.16 + 2.2 * np.abs(P[:, 0])), np.full(n, -1.0), np.full(n, -0.25)], 1), top)
+		L = L * (1 - 0.4 * top) * (1 - 0.5 * smoothstep(-2.9, -3.5, P[:, 1]) * smoothstep(0.1, -0.4, N[:, 2]))  # short on the spine and under the tail
 		steps = 12
-		rise = L * rng.uniform(0.03, 0.17, n) + np.where(head, 0.008, 0.02)  # how far the end stands off
+		rise = np.where(head, 0.012 + 0.05 * L * rng.random(n), 0.03 + 0.1 * rng.random(n) ** 1.5 * np.minimum(L, 1.2)) * (1 - 0.9 * top)  # how far the end stands off
 		me.calc_loop_triangles()
 		tree = BVHTree.FromPolygons([tuple(q) for q in P0], [t.vertices[:] for t in me.loop_triangles])
 
@@ -557,12 +578,10 @@ class Megatherium(SteadyLegs, GemAnimal):
 					c, m, _, _ = tree.find_nearest(Vector(q))
 					d[i] = min(d[i], (Vector(q) - c).dot(m))
 			return d
-		top = smoothstep(0.45, 0.2, np.abs(P[:, 0])) * smoothstep(0.7, 0.9, N[:, 2]) * ~head
-		D[:, 0] += top * rng.uniform(-0.7, 0.7, n)  # over the spine they fall to either side
-		curl, bow = rng.uniform(0, TAU, n), rng.uniform(0.0, 0.35, n)
+		weight = np.where(head, 0.5, np.where(region == "tail", 0.18 + 0.4 * smoothstep(-0.2, 0.5, N[:, 2]), 1.0)) * (1 - 0.85 * top)
+		curl, bow = rng.uniform(0, TAU, n), rng.uniform(0.0, 0.22, n)
 		p, g = P.copy(), N.copy()
-		pts, nrm = [P - np.where(head, 0.02, 0.05)[:, None] * N], [N]
-		weight = np.where(head, 0.5, np.where(region == "tail", 0.18 + 0.4 * smoothstep(-0.2, 0.5, N[:, 2]), 1.0))
+		pts, nrm = [P - np.where(head, 0.015, 0.04 - 0.03 * top)[:, None] * N], [N]
 		for i in range(1, steps + 1):
 			k = i / steps
 			d = D - np.sum(D * g, 1)[:, None] * g
@@ -573,71 +592,94 @@ class Megatherium(SteadyLegs, GemAnimal):
 			p = p + d * (L / steps)[:, None]
 			f, h = over(p), rise * min(1.0, 1.6 * k) ** 0.8
 			q = self.normal(p)
-			p = p + q * (np.maximum(h - f, 0) - np.maximum(f - h, 0) * np.clip(1.4 * q[:, 2] + 0.2, 0, 0.8))[:, None]
+			p = p + q * (np.maximum(h - f, 0) - np.maximum(f - h, 0) * np.clip(1.4 * q[:, 2] + 0.2, 0, 0.9))[:, None]
 			g = q * 0.5 + g * 0.5
 			g /= _len(g)[:, None]
 			pts.append(p)
 			nrm.append(g)
 		pts, nrm = np.array(pts), np.array(nrm)  # step, lock, xyz
 		pts[..., 2] = np.maximum(pts[..., 2], 0.05)
-		wide = (0.11 + 0.125 * L) * rng.uniform(0.7, 1.35, n)
-		wide = np.where(head, 0.34 * L, wide)
-		rows = ((0, 0.95), (4, 0.95), (8, 0.68))  # step, width
+		wide = (0.15 + 0.085 * L) * rng.uniform(0.75, 1.25, n)
+		wide = np.where(head, 0.05 + 0.17 * L, wide)
+		wide = wide * (1 - 0.3 * fine(P))
+		three = (rng.random(n) < 0.3) & (L > 0.5) & (fine(P) < 0.5)
+		wide = np.where(three, 1.3 * wide, wide)
 		V, U, G = [], [], []
+		J = np.arange(n)
 
 		def at(step, across, up=0.0):
-			i = np.clip(step, 0, steps)
+			i = np.clip(step * np.ones(n), 0, steps)
 			a, b = np.floor(i).astype(int), np.minimum(np.floor(i).astype(int) + 1, steps)
 			f = (i - a)[:, None]
-			J = np.arange(n)
 			c = pts[a, J] * (1 - f) + pts[b, J] * f
 			m = nrm[np.round(i).astype(int), J]
 			d = pts[np.minimum(a + 1, steps), J] - pts[np.maximum(a - 1, 0), J]
 			s = np.cross(m, d)
 			s /= np.maximum(_len(s), 1e-6)[:, None]
 			V.append(c + s * (across * wide)[:, None] + m * (up * wide)[:, None])
-			U.append(np.stack([i / steps, across + 0.5], 1))
-			w = 0.4 * m + 0.6 * N + s * (0.4 * across)[:, None]
+			U.append(np.stack([i / steps, np.clip(across, -0.5, 0.5) + 0.5], 1))
+			w = 0.35 * m + 0.65 * N + s * (0.22 * across)[:, None]
 			G.append(w / _len(w)[:, None])
 		one = np.ones(n)
-		for step, w in rows:
-			for a in (-0.5, 0.5):
-				at(step * one, a * w * one)
-		at(steps * one, 0 * one)
-		V, U, G = np.stack(V, 1), np.stack(U, 1), np.stack(G, 1)  # lock, 7 vertices
-		long = L > 0.62  # a short one has no second bend: 3 triangles instead of 5
-		F = [(0, 1, 3), (0, 3, 2), (2, 3, 6), (2, 3, 5), (2, 5, 4), (4, 5, 6)]
-		if np.einsum("ij,ij->i", np.cross(V[:, 1] - V[:, 0], V[:, 3] - V[:, 0]), nrm[2]).sum() < 0:
-			F = [f[::-1] for f in F]
+		split = rng.uniform(4.6, 6.4, n)
+		# Where the straight run between two bends would cut through a round back, both ends are lifted.
+		half = lambda i: pts[np.round(i).astype(int), J]
+		low1 = np.maximum(0, 0.02 - over(0.5 * (half(0 * one) + half(split))))
+		low2 = np.maximum(0, 0.02 - over(0.5 * (half(split) + half(steps * one)) + nrm[6] * low1[:, None]))
+		k = np.arange(steps + 1)[:, None] / split
+		pts = pts + nrm * (np.minimum(low1, 0.08 - 0.045 * top) * np.interp(k, (0, 1, 2), (0.3, 1.7, 1.0)) + np.minimum(low2, 0.06 - 0.04 * top) * np.interp(k, (0, 1, 2), (0, 1.1, 1.0)))[..., None]
+		at(0, 0 * one)
+		for a, b in ((-0.5, -0.5), (rng.uniform(-0.12, 0.12, n), rng.uniform(-0.22, -0.12, n)), (0.5, rng.uniform(0.12, 0.22, n)), (0.5, 0.5)):
+			at(split + rng.uniform(-0.5, 0.5, n), np.where(three, b, a) * one, np.where(np.abs(np.where(three, b, a)) < 0.4, 0.07, 0.0))
+		tips = rng.uniform(0.72, 1.0, (n, 3))
+		tips[J, rng.integers(0, 2, n)] = 1.0
+		for i, (a, b) in enumerate(((-0.2, -0.34), (0.22, 0.02), (0.22, 0.34))):
+			at(steps * tips[:, i], (np.where(three, b, a) + rng.uniform(-0.2, 0.2, n)) * one)
+		crest = smoothstep(0.7, 0.45, np.abs(P[:, 0])) * smoothstep(0.15, 0.4, N[:, 2])  # nothing stands up along the nape and the spine
+		V = [v - N * (crest * np.maximum(0, over(v) - 0.045))[:, None] for v in V]
+		V, U, G = np.stack(V, 1), np.stack(U, 1), np.stack(G, 1)  # lock, 8 vertices
+		F2 = [(0, 2, 1), (0, 3, 2), (1, 2, 5), (2, 3, 6)]
+		F3 = [(0, 2, 1), (0, 3, 2), (0, 4, 3), (1, 2, 5), (2, 3, 6), (3, 4, 7)]
+		if np.einsum("ij,ij->i", np.cross(V[:, 2] - V[:, 0], V[:, 1] - V[:, 0]), nrm[2]).sum() < 0:
+			F2, F3 = [f[::-1] for f in F2], [f[::-1] for f in F3]
 		# Each lock takes one of a few tones (found among the colours of the coat, over all variants) and one drawing.
 		C = np.concatenate([self.tint(P, N, region, v) for v in self.VARIANTS], 1)
 		self.tone, self.tones = self.cluster(C, self.TONES)
 		cell = self.tone + self.TONES * rng.integers(0, self.DRAWN, n)
 		col, row = cell % self.TONES, cell // self.TONES
-		pad = 0.06
+		pad = 0.08
 		tu = (col[:, None] + pad / 2 + (1 - pad) * U[..., 0]) / self.TONES
-		tv = self.STRIP + 0.004 + (0.996 - self.STRIP) * (row[:, None] + 0.08 + 0.84 * np.clip(U[..., 1], 0, 1)) / self.DRAWN
+		share = np.clip(wide / 0.42, 0.25, 0.86)  # hairs equally thick on all: a slim lock shows a part of the drawing
+		start = 0.07 + (0.86 - share) * rng.random(n)
+		tv = self.STRIP + 0.004 + (0.996 - self.STRIP) * (row[:, None] + start[:, None] + share[:, None] * U[..., 1]) / self.DRAWN
+		used = np.array([np.unique(F2 if not q else F3) for q in three], object)
 		base = len(P0)
 		uvd = me.uv_layers.active.data
 		polys = [tuple(q.vertices) for q in me.polygons]
 		uvs = [tuple(uvd[i].uv) for q in me.polygons for i in q.loop_indices]
 		normals = [tuple(c.vector) for c in me.corner_normals]
+		verts, roots, m = [], [], base
 		for i in range(n):
-			for f in (F[0], F[1], *F[3:]) if long[i] else F[:3]:
-				polys.append(tuple(base + 7 * i + j for j in f))
+			new_i = {int(j): m + k for k, j in enumerate(used[i])}
+			verts += [tuple(V[i, j]) for j in new_i]
+			roots += [P[i]] * len(new_i)
+			m += len(new_i)
+			for f in F3 if three[i] else F2:
+				polys.append(tuple(new_i[j] for j in f))
 				uvs += [(tu[i, j], tv[i, j]) for j in f]
 				normals += [tuple(G[i, j]) for j in f]
 		new = bpy.data.meshes.new("Body")
-		new.from_pydata(P0.tolist() + V.reshape(-1, 3).tolist(), [], polys)
+		new.from_pydata(P0.tolist() + verts, [], polys)
 		new.uv_layers.new(name=me.uv_layers.active.name).data.foreach_set("uv", np.array(uvs, np.float32).ravel())
 		new.shade_smooth()
 		new.normals_split_custom_set(normals)
 		ob.data = new
-		self.roots = np.concatenate([P0, np.repeat(P, 7, 0)])
-		more = 7 * n
+		self.roots = np.concatenate([P0, np.array(roots)])
+		more = len(verts)
 		self.jaw = np.append(self.jaw, np.zeros(more))
 		self.kind, self.side = np.append(self.kind, np.zeros(more, int)), np.append(self.side, np.full(more, ""))
-		print(f"{self.SPECIES}: {n} locks of hair, {5 * long.sum() + 3 * (~long).sum()} triangles, lowest {V[..., 2].min():.2f}, highest {V[..., 2].max():.2f}")
+		z = np.array(verts)[:, 2]
+		print(f"{self.SPECIES}: {n} locks of hair, {4 * n + 2 * three.sum()} triangles, lowest {z.min():.2f}, highest {z.max():.2f}")
 
 	@staticmethod
 	def cluster(C, k, rounds=30):
@@ -724,7 +766,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		head = on("head", "muzzle", "nose", "ear")
 		col = self.tint(Q, N, region, variant)
 		bare = np.zeros(len(P))
-		col = np.where((head | on("hand", "foot"))[:, None], col, col * 0.56)  # the undercoat lies in the shade of the locks
+		col = np.where((head | on("hand", "foot"))[:, None], col, col * 0.92)  # the undercoat lies in the shade of the locks
 		# The face: short hair, darker round the eyes and down the muzzle to a bare dark nose and lips.
 		f = head * 1.0
 		col = mix(col, C["muzzle"], f * smoothstep(1.05, 1.6, hy + 0.05 * hair) * 0.9)
@@ -781,7 +823,6 @@ class Megatherium(SteadyLegs, GemAnimal):
 		y0 = int(res * self.STRIP) + 1
 		i = self.VARIANTS.index(variant)
 		rng = np.random.default_rng(4)
-		pale = variant == "Blond"
 		h, w = (res - y0) / self.DRAWN, res // self.TONES
 		for r in range(self.DRAWN):
 			a, b = y0 + round(r * h), y0 + round((r + 1) * h)
@@ -789,21 +830,19 @@ class Megatherium(SteadyLegs, GemAnimal):
 			u = (np.arange(w) + 0.5) / w
 			U, V = np.meshgrid(u, v)
 			tone = np.zeros_like(U)
-			for amp, count in ((0.45, 4), (0.42, 10), (0.42, 23)):  # clumps, then hairs, gently waving together
+			for amp, count in ((0.25, 6), (0.5, 15), (0.6, 26)):  # strands, then hairs, gently waving together
 				ph = rng.uniform(0, TAU, 3)
 				q = V * count + 0.05 * count * np.sin(2.4 * U + ph[0]) + 0.02 * count * np.sin(6 * U + ph[1])
 				j = np.floor(q).astype(int)
 				rnd = rng.uniform(-1, 1, 64)
 				g = q - j
 				tone += amp * (rnd[j % 64] * (1 - g) + rnd[(j + 1) % 64] * g) * 1.5
-			lo = 0.74 if pale else 0.58
-			root = lo + (1 - lo) * smoothstep(0.0, 0.55, U + 0.12 * tone)
-			tip = (0.08 if pale else 0.2) * smoothstep(0.4, 1.0, U + 0.25 * tone)
-			light = (root + tip) * (1 + (0.17 if pale else 0.27) * tone) * (0.93, 1.04, 0.98, 0.89, 1.1)[r]
+			light = 0.88 + 0.12 * smoothstep(0.0, 0.5, U + 0.12 * tone) + 0.07 * smoothstep(0.4, 1.0, U + 0.25 * tone)
+			light = light * (1 + 0.3 * tone) * (0.98, 1.02, 1.0, 0.965, 1.035)[r]
 			for t in range(self.TONES):
 				c = self.tones[t, 3 * i:3 * i + 3]
 				warm = c * light[..., None]
-				img[a:b, t * w:(t + 1) * w] = np.clip(warm + 0.025 * smoothstep(0.5, 1, U)[..., None], 0, 1)
+				img[a:b, t * w:(t + 1) * w] = np.clip(warm + 0.012 * smoothstep(0.5, 1, U)[..., None], 0, 1)
 		return img
 
 	def eye_look(self, variant):
@@ -911,8 +950,8 @@ class Megatherium(SteadyLegs, GemAnimal):
 			b["Hips"] = (Rx(-6), v(0, 0, -0.24))
 			b["Spine"] = (Rx(-6 + 0.4 * s(2)), None)
 			b["Chest"] = (Rz(-2) @ Rx(-9 + 3 * eat + 0.4 * s(2)), None)
-			b["Neck"] = (Rz(3 * s(1)) @ Rx(-29 + 14 * eat), None)
-			b["Head"] = (Rz(-4 + 3 * s(1, 0.1)) @ Ry(4 * s(2)) @ Rx(8 + 8 * eat + 1.2 * chew), None)
+			b["Neck"] = (Rz(3 * s(1)) @ Rx(-29 + 27 * eat), None)
+			b["Head"] = (Rz(-4 + 3 * s(1, 0.1)) @ Ry(4 * s(2)) @ Rx(8 - 1 * eat + 1.2 * chew), None)
 			b["Jaw"] = (Rx(-2.5 - 9 * lick - 4 * eat - 3.5 * chew), None)
 			b["Tongue1"] = (Rx(-4 * lick), v(0, 0.55 * lick, -0.05 * lick))
 			b["Tongue2"] = (Rx(-10 * lick), None)
@@ -981,9 +1020,9 @@ class Megatherium(SteadyLegs, GemAnimal):
 			u = (2 * t) % 1.0  # reach out, rake in, up to the mouth, hold there, back down
 			w = ease(max(0.0, min(1.0, spline(u, [(0, 0), (0.27, 0), (0.58, 1), (0.76, 1), (1.0, 0)]))))
 			reach = spline(u, [(0, 0.4), (0.1, 1), (0.28, 0), (0.6, 0), (1.0, 0.4)])
-			ground = Vector((1.45, 3.1 + 1.0 * reach, 1.55 + 0.35 * math.sin(math.pi * min(1, u / 0.1)) * (u < 0.1)))
-			F = ground.lerp(self.on(P, "Head", from_head((1.0, 1.62, -0.5))), w)
-			self.hold[key] = (Vector((0.5, -0.85, 0.1)).normalized(), 0.15 + 0.85 * w, -30, 65 * w)
+			ground = Vector((1.45, 3.1 + 1.0 * reach, 1.74 + 0.27 * math.sin(math.pi * min(1, u / 0.1)) * (u < 0.1)))
+			F = ground.lerp(self.on(P, "Head", from_head((0.85, 1.35, -1.3))), w)
+			self.hold[key] = (Vector((0.6, -0.6, -0.4)).normalized(), 0.15 + 0.85 * w, -30, 65 * w)
 			return F, 0.0
 		return None
 

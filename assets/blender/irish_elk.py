@@ -1,5 +1,15 @@
 """Farmerville Irish elk generator, Megaloceros giganteus (Blender 5.x, run as a Python module).
 
+A stag in its prime. Design units are metres of the real animal, times K studs: about 2.1 m at the hump over the shoulders,
+long slim legs, a strong neck that goes on from the hump in one line, and palmed antlers 3.3 m across, each with a brow
+point, five more along the front of the palm, one at its end and one behind. 11.5 studs to the tips of the antlers, about
+6.7 at the hump, 9.2 long, 10.2 across the antlers. Coats: Chestnut, Dark, Dun (with the dark hump and shoulder stripe of
+the cave paintings) and White.
+
+Clips (24 fps): Idle 72, Walk 30 (four-beat), Run 18 (a long high trot), Graze 96, Startle 33 (a snort and half a rear),
+Flee 14 (gallop), Struggle 30 (leans back and tosses its antlers), Exhausted 72, Squint 48; Blink is made by blink.py.
+Ground speeds of Walk, Run and Flee in studs per second: 4.4, 15, 25.
+
     python assets/blender/irish_elk.py --preview     # options in zone6_common.py and gem_common.py
 """
 
@@ -57,19 +67,19 @@ class IrishElk(Hoofed, GemAnimal):
 	VARIANTS = ["Chestnut", "Dark", "Dun", "White"]
 	K = 3.05  # so that a design unit is a metre of the real animal
 	VOXEL = 0.028
-	TRIS = 3200  # the skin without eyes, antlers, hooves and fur
+	TRIS = 3390  # the skin without eyes, antlers, hooves and fur
 	MAX_TRIS = 9000
 	MAX_KB = 3072
-	TUFTS, LONG_TUFTS = 880, 420
-	SIZE = ((9.8, 11.2), (8.6, 10.2), (10.4, 12.4))
-	LO, HI = (-1.25, -4.2, -0.08), (1.25, 5.9, 8.7)
+	TUFTS, LONG_TUFTS = 590, 860
+	SIZE = ((9.8, 11.2), (8.8, 10.6), (10.6, 12.8))
+	LO, HI = (-1.25, -4.2, -0.08), (1.25, 6.2, 9.0)
 	HEAD_LOOK = (0, 0.1, 0.0, 2.7)
 	CLIPS = {"Idle": 72, "Walk": 30, "Run": 18, "Graze": 96, "Startle": 33, "Flee": 14, "Struggle": 30, "Exhausted": 72}
-	HEAD0, HEAD_ANG, HS = (1.2, 2.52), -34.0, 0.62
-	NECK_BASE, POLL = (0.66, 1.6), (1.17, 2.4)
+	HEAD0, HEAD_ANG, HS = (1.31, 2.61), -34.0, 0.62
+	NECK_BASE, POLL = (0.66, 1.6), (1.28, 2.49)
 	NAPE = (0.66, 1.72)  # the middle of the neck's root, for the coat
 	BACK_Z = 1.72
-	FX, BX = 0.17, 0.17
+	FX, BX = 0.187, 0.178
 	FRONT = dict(top=(0.6, 1.62), joint=(0.635, 0.68), foot=(0.622, 0.205), ground=0.665, elbow=1.16)
 	BACK = dict(top=(-0.74, 1.7), joint=(-1.075, 0.72), foot=(-1.05, 0.205), ground=-1.0, stifle=(-0.74, 1.2))
 	HOOF = (0.115, 0.078, 0.052)
@@ -80,7 +90,7 @@ class IrishElk(Hoofed, GemAnimal):
 	CORNER = 0.735  # of the mouth
 	SLIT = 0.05  # studs: half the gap between the lips while the head is meshed; shut() closes it
 	HAND = ("hoof",)
-	SNOUT_Y, SNOUT_MAX = 5.1, 0.35
+	SNOUT_Y, SNOUT_MAX = 5.4, 0.35
 	START_AIR = 0.0
 	SPEED = {"Walk": 4.4, "Run": 15.0, "Flee": 25.0}
 	GAITS = {
@@ -88,13 +98,13 @@ class IrishElk(Hoofed, GemAnimal):
 			phase={"BL": 0.0, "FL": 0.24, "BR": 0.5, "FR": 0.74}),
 		"Run": dict(duty=0.36, reach=(0.62, 0.68), heel=(36, 30), lift=(0.36, 0.2), flex=(85, 50), peak=(0.42, 0.42),
 			phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}),
-		"Flee": dict(duty=0.22, reach=(0.56, 0.68), heel=(44, 38), lift=(0.36, 0.24), flex=(100, 60), peak=(0.34, 0.38),
-			phase={"BL": 0.0, "BR": 0.11, "FL": 0.36, "FR": 0.47}),
+		"Flee": dict(duty=0.24, reach=(0.74, 0.5), heel=(46, 48), lift=(0.36, 0.2), flex=(95, 45), peak=(0.36, 0.36),
+			phase={"BL": 0.0, "BR": 0.13, "FL": 0.42, "FR": 0.55}),
 	}
-	GRAZE = dict(hips=-2, spine=-1, chest=-3, neck=-120, head=79, drop=-0.008, feet={"FL": 0.37, "FR": -0.27})
+	GRAZE = dict(hips=-2, spine=-1, chest=-3, neck=-107, head=66, drop=-0.008, feet={"FL": 0.3, "FR": -0.16})
 	TIRED = dict(neck=-80, head=40)
-	NECK = dict(at=(0, 0.98 * 3.05, 2.08 * 3.05), axis=(0, 0.58, 0.815), reach=1.9)
-	LID_KIT = dict(cover=0.44, rise=0.30, angry=12)  # the squint's slit runs through the pupil's centre
+	NECK = dict(at=(0, 1.02 * 3.05, 2.13 * 3.05), axis=(0, 0.572, 0.82), reach=2.0)
+	LID_KIT = dict(cover=0.44, rise=0.30, angry=12, thick=(1.12, 1.06), strip=0.6)  # the squint's slit runs through the pupil's centre; thin lids, fine enough not to cut into each other in Blink
 	SQUINT_COVER = (0.3, 0.72)
 	SS = 1
 
@@ -115,15 +125,15 @@ class IrishElk(Hoofed, GemAnimal):
 		hs = lambda *r: tuple(np.array(r) * self.HS)
 		T, NW, H = self.torso_w, self.neck_w, {"Head": 1}
 		add("trunk", Loft((0, 0), 0, [
-			(-1.13, 1.76, 1.5, 0.09, 2.1, 0.5), (-1.02, 1.87, 1.36, 0.19, 2.15, 0.52), (-0.82, 1.915, 1.26, 0.255, 2.2, 0.55), (-0.56, 1.905, 1.215, 0.265, 2.2, 0.53),
-			(-0.28, 1.875, 1.185, 0.28, 2.2, 0.48), (0.0, 1.875, 1.13, 0.29, 2.2, 0.46), (0.25, 1.93, 1.095, 0.28, 2.2, 0.44), (0.46, 1.95, 1.095, 0.25, 2.2, 0.42),
-			(0.66, 1.94, 1.12, 0.215, 2.2, 0.42), (0.83, 1.82, 1.18, 0.17, 2.2, 0.45), (0.97, 1.64, 1.32, 0.1, 2.2, 0.5)], ends=(0.12, 0.12)), 0, T, "body")
-		add("hump", ell((0, 0.37, 1.985), (0.105, 0.5, 0.18), rot_x(5)), 0.16, T, "body")  # the tall spines that carry the neck's muscles
+			(-1.13, 1.76, 1.5, 0.09, 2.1, 0.5), (-1.02, 1.87, 1.36, 0.19, 2.15, 0.52), (-0.82, 1.92, 1.26, 0.255, 2.2, 0.55), (-0.56, 1.93, 1.2, 0.285, 2.2, 0.53),
+			(-0.28, 1.935, 1.15, 0.31, 2.2, 0.48), (0.0, 1.96, 1.075, 0.33, 2.2, 0.46), (0.25, 2.0, 1.02, 0.325, 2.2, 0.44), (0.46, 2.0, 1.005, 0.3, 2.2, 0.42),
+			(0.66, 1.98, 1.03, 0.26, 2.2, 0.42), (0.83, 1.87, 1.1, 0.205, 2.2, 0.45), (0.98, 1.68, 1.26, 0.11, 2.2, 0.5)], ends=(0.12, 0.12)), 0, T, "body")
+		add("hump", ell((0, 0.36, 2.02), (0.115, 0.5, 0.185), rot_x(6)), 0.18, T, "body")  # the tall spines that carry the neck's muscles
 		for s, sx in SIDES.items():
 			fl, bl = f"LegF{s}_Upper", f"LegB{s}_Upper"
-			add("blade", ell((sx * 0.15, 0.44, 1.72), (0.075, 0.13, 0.33), rot_x(24)), 0.1, {"Chest": 0.85, fl: 0.15}, "body")
-			add("shoulder", ell((sx * 0.185, 0.63, 1.48), (0.085, 0.16, 0.27), rot_x(28)), 0.09, {"Chest": 0.7, fl: 0.3}, "body")
-			add("triceps", ell((sx * 0.18, 0.52, 1.3), (0.09, 0.18, 0.2), rot_x(-22)), 0.07, {"Chest": 0.4, fl: 0.6}, "body")
+			add("blade", ell((sx * 0.17, 0.44, 1.72), (0.075, 0.13, 0.33), rot_x(24)), 0.1, {"Chest": 0.85, fl: 0.15}, "body")
+			add("shoulder", ell((sx * 0.205, 0.63, 1.46), (0.09, 0.16, 0.27), rot_x(28)), 0.09, {"Chest": 0.7, fl: 0.3}, "body")
+			add("triceps", ell((sx * 0.2, 0.51, 1.28), (0.09, 0.18, 0.2), rot_x(-22)), 0.07, {"Chest": 0.4, fl: 0.6}, "body")
 			add("pectoral", ell((sx * 0.09, 0.8, 1.32), (0.1, 0.13, 0.19)), 0.08, {"Chest": 0.9, fl: 0.1}, "body")
 			add("croup", ell((sx * 0.13, -0.68, 1.79), (0.13, 0.3, 0.15), rot_x(-5)), 0.1, {"Hips": 0.8, bl: 0.2}, "body")
 			add("quarter", ell((sx * 0.155, -0.8, 1.54), (0.145, 0.27, 0.33), rot_x(6)), 0.09, {"Hips": 0.55, bl: 0.45}, "body")
@@ -134,9 +144,17 @@ class IrishElk(Hoofed, GemAnimal):
 				w = 0.7 * smoothstep(-0.52, -0.78, P[:, 1])
 				return {"Hips": 1 - w, bl: w}
 			add("stifle", ell((sx * 0.175, -0.71, 1.27), (0.095, 0.13, 0.22), rot_x(-18)), 0.09, fold, "body")
-		add("neck", Loft((0.62, 1.6), 54.6, [
-			(-0.22, 0.3, -0.36, 0.2, 2.2, 0.45), (0.0, 0.37, -0.37, 0.205, 2.2, 0.45), (0.2, 0.33, -0.325, 0.18, 2.2, 0.45), (0.4, 0.262, -0.275, 0.155, 2.2, 0.45),
-			(0.6, 0.2, -0.225, 0.135, 2.2, 0.45), (0.8, 0.145, -0.18, 0.115, 2.2, 0.45), (0.95, 0.08, -0.12, 0.09, 2.2, 0.48)], ends=(0.14, 0.07)), 0.16, NW, "body")
+		# The neck as its nape and its throat, (y, z) from the root to the poll: the nape goes on from the hump in one line.
+		nape = ((0.3, 1.86), (0.42, 2.06), (0.56, 2.165), (0.72, 2.245), (0.88, 2.335), (1.04, 2.45), (1.2, 2.585), (1.33, 2.62))
+		throat = ((0.78, 1.18), (0.95, 1.36), (1.03, 1.58), (1.07, 1.79), (1.125, 1.99), (1.205, 2.17), (1.31, 2.32))
+		wide = (0.225, 0.235, 0.215, 0.178, 0.147, 0.118, 0.08)
+		a = 55.1
+		o, d, up = np.array((0.62, 1.6)), np.array((math.cos(math.radians(a)), math.sin(math.radians(a)))), np.array((-math.sin(math.radians(a)), math.cos(math.radians(a))))
+		keys = []
+		for s0, w in zip(np.linspace(-0.2, 1.1, 7), wide):
+			cut = lambda line: float(np.interp(s0, *zip(*[((np.array(p) - o) @ d, (np.array(p) - o) @ up) for p in line])))
+			keys.append((float(s0), cut(nape), cut(throat), w, 2.2, 0.45))
+		add("neck", Loft(tuple(o), a, keys, ends=(0.14, 0.07)), 0.15, NW, "body")
 		add("head", Loft(self.HEAD0, self.HEAD_ANG, [
 			(-0.06, -0.06, -0.24, 0.09, 2.3, 0.6), (0.04, 0.005, -0.35, 0.138, 2.3, 0.6), (0.14, 0.05, -0.43, 0.163, 2.4, 0.62), (0.26, 0.07, -0.465, 0.176, 2.4, 0.66), (0.36, 0.062, -0.455, 0.168, 2.4, 0.68),
 			(0.47, 0.044, -0.415, 0.14, 2.4, 0.66), (0.59, 0.03, -0.362, 0.114, 2.4, 0.62), (0.71, 0.025, -0.318, 0.098, 2.4, 0.58), (0.82, 0.022, -0.288, 0.094, 2.4, 0.55),
@@ -149,7 +167,7 @@ class IrishElk(Hoofed, GemAnimal):
 		for s, sx in SIDES.items():
 			a, _, R = self.ear(sx)
 			add("ear", lambda P, a=a, R=R: sd_leaf(P, a, R, self.EAR["length"], self.EAR["prof"]), 0.025, {"Ear" + s: 1}, "ear")
-		self.limbs(add, dict(arm=(0.122, 0.06), knee=0.06, cannon=0.038, fet=0.046, gaskin=(0.142, 0.06), hock=0.064, shank=0.043, w=0.88))
+		self.limbs(add, dict(arm=(0.138, 0.06), knee=0.06, cannon=0.038, fet=0.046, gaskin=(0.16, 0.058), hock=0.064, shank=0.043, w=0.88))
 		for fb, L, x0 in (("F", self.FRONT, self.FX), ("B", self.BACK, self.BX)):
 			fy, fz = L["foot"]
 			for s, sx in SIDES.items():
@@ -190,7 +208,8 @@ class IrishElk(Hoofed, GemAnimal):
 		"""Points of the finished head (studs), lips together, for points of the meshed one."""
 		t, u = self.lips(P / self.K)
 		d = np.abs(u) * self.K * self.HS
-		move = (self.SLIT - 0.003) * smoothstep(0.3, self.SLIT, d) * smoothstep(self.CORNER - 0.02, self.CORNER + 0.02, t) * (_len(P / self.K - self.hp(0.85, -0.15)) < 0.35)
+		move = (self.SLIT + 0.004) * smoothstep(0.3, self.SLIT, d) * smoothstep(self.CORNER - 0.06, self.CORNER - 0.01, t) * (_len(P / self.K - self.hp(0.85, -0.15)) < 0.35)
+		move = np.where(d < self.SLIT * 0.95, np.minimum(move, d), move)
 		return P - (move * np.sign(u))[:, None] * self.HF
 
 	halved = False  # while the skin is meshed: only the right half is needed
@@ -198,7 +217,7 @@ class IrishElk(Hoofed, GemAnimal):
 	def in_mouth(self, P):
 		"""0..1 for points in studs: how surely they lie on the inside of the lips."""
 		t, u = self.lips(P / self.K)
-		near = (np.abs(u) * self.K * self.HS < self.SLIT * 1.25) & (t > self.CORNER - 0.02)
+		near = (np.abs(u) * self.K * self.HS < self.SLIT * 3.2) & (t > self.CORNER - 0.02)  # (the thinned skin cuts across the arch)
 		out = np.zeros(len(P))
 		if near.any():
 			out[near] = smoothstep(-0.012, -0.04, self.solid(P[near]))
@@ -208,11 +227,11 @@ class IrishElk(Hoofed, GemAnimal):
 	# The antler, metres from the burr: its axis (x out, y forwards, z up), how wide and thick it is there, and where its
 	# front edge points. The first stations are the round beam, the rest the palm.
 	AXIS = ((0, 0, -0.03), (0.02, -0.004, 0.03), (0.1, -0.03, 0.095), (0.24, -0.075, 0.15), (0.43, -0.15, 0.19), (0.68, -0.26, 0.26), (0.92, -0.38, 0.38), (1.12, -0.49, 0.55), (1.28, -0.57, 0.75))
-	WIDE = ((0, 0.084), (0.8, 0.084), (1.0, 0.112), (1.25, 0.108), (1.42, 0.08), (2.0, 0.078), (3.0, 0.096), (4.0, 0.19), (5.0, 0.35), (6.0, 0.43), (7.0, 0.35), (8.0, 0.16))
-	THICK = ((0, 0.084), (0.8, 0.084), (1.0, 0.112), (1.25, 0.108), (1.42, 0.08), (2.0, 0.076), (3.0, 0.072), (4.0, 0.055), (5.0, 0.05), (6.0, 0.044), (7.0, 0.038), (8.0, 0.032))
+	WIDE = ((0, 0.086), (1.0, 0.086), (2.0, 0.08), (3.0, 0.096), (4.0, 0.19), (5.0, 0.35), (6.0, 0.43), (7.0, 0.35), (8.0, 0.16))
+	THICK = ((0, 0.086), (1.0, 0.086), (2.0, 0.078), (3.0, 0.072), (4.0, 0.055), (5.0, 0.05), (6.0, 0.044), (7.0, 0.038), (8.0, 0.032))
 	LEAD = ((0, (0.0, 1.0, 0.1)), (3, (0.0, 1.0, 0.25)), (4, (-0.05, 0.85, 0.55)), (5, (-0.1, 0.6, 0.8)), (6.5, (-0.25, 0.42, 0.87)), (8, (-0.5, 0.35, 0.8)))
 	# Points on the front edge: the stations (between which), length, direction at the root and at the tip, thickness.
-	STATIONS = (0, 0.8, 1.0, 1.22, 1.42, 1.75, 2.1, 2.55, 3.0, 3.35, 3.7, 4.05, 4.4, 4.75, 5.1, 5.4, 5.75, 6.1, 6.4, 6.75, 7.1, 7.4, 7.7, 8.0)
+	STATIONS = (0, 0.6, 1.1, 1.4, 1.7, 2.0, 2.3, 2.62, 3.0, 3.35, 3.7, 4.05, 4.4, 4.75, 5.1, 5.4, 5.75, 6.1, 6.4, 6.75, 7.1, 7.4, 7.7, 8.0)
 	TINES = (
 		(4, 0.36, (0.1, 1.0, 0.0), (-0.1, 0.75, 0.75), 0.025),
 		(8, 0.42, (0.05, 1.0, 0.35), (-0.05, 0.45, 1.0), 0.026),
@@ -229,7 +248,7 @@ class IrishElk(Hoofed, GemAnimal):
 		if hasattr(self, "_antler"):
 			return self._antler
 		at = lambda keys, s: spline(s, list(keys))
-		b = self.hp(0.115, 0.085, 0.125 * self.HS)
+		b = self.hp(0.115, 0.085, 0.128)
 		axis = lambda s: b + np.array([spline(s, [(i, p[k]) for i, p in enumerate(self.AXIS)]) for k in range(3)])
 		q = np.radians([157.5, 112.5, 67.5, 22.5, -22.5, -67.5, -112.5, -157.5])
 		round_ = np.stack([np.cos(q), np.sin(q)], 1)
@@ -308,6 +327,16 @@ class IrishElk(Hoofed, GemAnimal):
 		self._antler = V, T, lines
 		return self._antler
 
+	def burr(self):
+		"""The coronet at the root of the right antler: a smooth, slightly flared ring round the beam."""
+		pts = self.antler()[2][0][0]
+		c, d = pts[1], unit(pts[2] - pts[0])
+		u = unit(np.cross((1.0, 0, 0), d))
+		v = np.cross(d, u)
+		a = np.arange(16) * TAU / 16
+		way = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v
+		return outwards(*tube([c + d * h + way * r * (1 + 0.035 * np.sin(3 * a + 1))[:, None] for h, r in ((-0.026, 0.034), (-0.013, 0.052), (0.001, 0.059), (0.013, 0.051), (0.025, 0.035))]))
+
 	def claws(self):
 		"""The cloven hooves of the right legs: two claws to a foot, flat towards each other, pointed in front."""
 		out = []
@@ -325,21 +354,21 @@ class IrishElk(Hoofed, GemAnimal):
 		return out
 
 	def teeth(self):
-		"""The small front teeth of the lower jaw, on the right side: four, fanned round the front."""
-		out = []
-		for i, (x, t) in enumerate(((0.009, 0.957), (0.026, 0.952), (0.041, 0.94), (0.053, 0.922))):
+		"""The front teeth of the lower jaw, on the right side: one low, even row round the front."""
+		line = ((0.0, 0.957), (0.022, 0.953), (0.041, 0.941), (0.054, 0.922), (0.06, 0.899))
+		rings = []
+		for i, (x, t) in enumerate(line):
 			f = float(np.interp(t, *self.MOUTH))
-			w = 0.0082
-			c = lambda dx, dt, df: self.hp(t + dt, f + df, (x + dx) * self.HS)
-			low = [c(-w * 0.8, -0.012, -0.03), c(w * 0.8, -0.012, -0.03), c(w * 0.8, 0.008, -0.03), c(-w * 0.8, 0.008, -0.03)]
-			top = [c(-w, 0.004, 0.026), c(w, 0.004, 0.026), c(w, 0.012, 0.024), c(-w, 0.012, 0.024)]
-			V, F = tube([low, top])
-			F.append((4, 5, 6, 7))
-			out.append((*outwards(V, F), TOOTH))
-		return out
+			high = (0.042, 0.042, 0.04, 0.034, 0.02)[i]
+			back = unit(np.array((0.4 * x, 0.02))) * 0.012  # inwards
+			c = lambda k, df: self.hp(t - k * back[1], f + df, max(x - k * back[0], 0.0) * self.HS)
+			rings.append([c(0.1, -0.004), c(0.15, high), c(0.75, high - 0.002), c(1, -0.01)])
+		V, F = tube(rings)
+		F.append((16, 17, 18, 19))
+		return [(*outwards(V, F), TOOTH)]
 
 	def extra(self):
-		out = [(*self.antler()[:2], ANTLER)] + self.claws() + self.teeth()
+		out = [(*self.antler()[:2], ANTLER), (*self.burr(), ANTLER)] + self.claws() + self.teeth()
 		return [([np.array(v) * self.K for v in V], F, kind) for V, F, kind in out]
 
 	def mesh_half(self):
@@ -365,7 +394,7 @@ class IrishElk(Hoofed, GemAnimal):
 		t, f, _ = self.head_coords(at)
 		fine = np.maximum(smoothstep(0.0, 0.15, t) * smoothstep(-0.65, -0.5, f), 0.6 * smoothstep(1.0, 0.8, at[:, 2]))
 		group = ob.vertex_groups.new(name="thin")
-		for i, w in enumerate(1 - 0.75 * fine):
+		for i, w in enumerate(1 - 0.85 * fine):
 			group.add([i], float(w), "REPLACE")
 		mod.vertex_group = "thin"
 		me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -377,6 +406,12 @@ class IrishElk(Hoofed, GemAnimal):
 			v.co.x, v.co.z = max(v.co.x, 0.0), max(v.co.z, 0.0)
 		bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges[:])
 		bmesh.ops.triangulate(bm, faces=bm.faces[:])
+		for _ in range(4):  # the thinning can leave a tiny fold in the smooth face: iron it out
+			bm.normal_update()
+			t, f, _ = self.head_coords(np.array([v.co[:] for v in bm.verts]) / self.K)
+			for v, face in zip(bm.verts, (t > 0.4) & (t < 0.72) & (f > -0.2)):
+				if face and not v.is_boundary and min(q.normal.dot(v.normal) for q in v.link_faces) < 0.7:
+					v.co = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
 		bm.verts.index_update()
 		V = [tuple(v.co[:]) for v in bm.verts]
 		seen = {}
@@ -443,7 +478,7 @@ class IrishElk(Hoofed, GemAnimal):
 			me.update()
 			bpy.ops.object.mode_set(mode="EDIT")
 			bpy.ops.mesh.select_mode(type="FACE")
-			bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+			bpy.ops.uv.smart_project(angle_limit=math.radians(67 if g == "body" else 60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
 			bpy.ops.object.mode_set(mode="OBJECT")
 		uv = me.uv_layers.active.data
 		me.calc_loop_triangles()
@@ -470,11 +505,11 @@ class IrishElk(Hoofed, GemAnimal):
 	# -- coat --
 	COATS = {
 		"Chestnut": dict(coat=rgb(150, 92, 56), back=rgb(112, 64, 40), hump=rgb(92, 54, 36), mane=rgb(94, 58, 40), pale=rgb(212, 180, 140), leg=rgb(116, 78, 54), face=rgb(128, 82, 54), nose=rgb(48, 38, 37),
-			inner=rgb(214, 186, 160), hoof=rgb(56, 46, 43), antler=rgb(172, 138, 100), root=rgb(104, 76, 54), tip=rgb(236, 222, 194), lid=rgb(196, 152, 112)),
+			inner=rgb(214, 186, 160), hoof=rgb(56, 46, 43), antler=rgb(172, 138, 100), root=rgb(104, 76, 54), tip=rgb(236, 222, 194), lid=rgb(170, 122, 86)),
 		"Dark": dict(coat=rgb(78, 58, 48), back=rgb(54, 41, 37), hump=rgb(44, 34, 32), mane=rgb(46, 36, 33), pale=rgb(146, 122, 100), leg=rgb(62, 48, 42), face=rgb(70, 53, 45), nose=rgb(32, 27, 28),
-			inner=rgb(160, 134, 116), hoof=rgb(40, 34, 34), antler=rgb(138, 108, 80), root=rgb(76, 56, 43), tip=rgb(222, 206, 178), lid=rgb(146, 118, 98)),
+			inner=rgb(160, 134, 116), hoof=rgb(40, 34, 34), antler=rgb(138, 108, 80), root=rgb(76, 56, 43), tip=rgb(222, 206, 178), lid=rgb(116, 92, 78)),
 		"Dun": dict(coat=rgb(198, 162, 114), back=rgb(168, 128, 84), hump=rgb(76, 52, 40), mane=rgb(222, 194, 150), pale=rgb(238, 220, 186), leg=rgb(164, 130, 94), face=rgb(172, 136, 96), nose=rgb(52, 42, 40),
-			inner=rgb(236, 212, 184), hoof=rgb(66, 54, 48), antler=rgb(184, 152, 112), root=rgb(118, 88, 62), tip=rgb(242, 230, 204), lid=rgb(226, 196, 152), stripe=rgb(70, 48, 38)),
+			inner=rgb(236, 212, 184), hoof=rgb(66, 54, 48), antler=rgb(184, 152, 112), root=rgb(118, 88, 62), tip=rgb(242, 230, 204), lid=rgb(210, 176, 132), stripe=rgb(70, 48, 38)),
 		"White": dict(coat=rgb(240, 228, 208), back=rgb(222, 210, 190), hump=rgb(212, 196, 172), mane=rgb(224, 210, 188), pale=rgb(250, 246, 238), leg=rgb(226, 214, 198), face=rgb(232, 220, 204), nose=rgb(150, 112, 104),
 			inner=rgb(238, 206, 192), hoof=rgb(140, 118, 100), antler=rgb(206, 178, 138), root=rgb(150, 118, 86), tip=rgb(248, 240, 220), lid=rgb(202, 180, 156)),
 	}
@@ -576,8 +611,8 @@ class IrishElk(Hoofed, GemAnimal):
 		near = np.minimum(*[_len(P - e["c"]) / e["r"] for e in self.eyes.values()])
 		hc = mix(hc, C["pale"], 0.3 * smoothstep(2.7, 1.5, near + 0.35 * rag))
 		corner = _len((np.stack([t - 0.4, f + 0.108 + 0.12 * (t - 0.4)], 1)) / (0.04, 0.013))
-		hc = mix(hc, C["nose"], 0.5 * smoothstep(1.5, 0.3, corner))  # the gland in front of the eye
-		hc = mix(hc, C["nose"], 0.85 * smoothstep(1.5, 1.15, near))
+		hc = mix(hc, C["nose"], 0.4 * smoothstep(1.5, 0.3, corner))  # the gland in front of the eye
+		hc = mix(hc, C["nose"], 0.85 * smoothstep(1.36, 1.12, near))
 		col = mix(col, hc, k)
 
 		# Hair by hair, soft light, and the shade in the folds.
@@ -607,29 +642,32 @@ class IrishElk(Hoofed, GemAnimal):
 		return col
 
 	def paint_antler(self, P, N, C):
-		"""Bone with a soft grain along the beam, the palm and the points: dark at the burr, worn pale at the tips."""
+		"""Smooth bone with a few soft streaks along the palm: dark at the burr, worn pale at the tips."""
 		def make():
 			q = np.abs(P * (1, 0, 0)) + P * (0, 1, 1)
 			q = q / self.K
-			n = N * np.stack([np.sign(P[:, 0]), *[np.ones(len(P))] * 2], 1)
 			_, _, lines = self.antler()
-			best, flow, along, main_ = np.full(len(q), 9.0), np.zeros((len(q), 3)), np.zeros(len(q)), np.zeros(len(q))
+			best, along = np.full(len(q), 9.0), np.zeros(len(q))
 			for i, (pts, rad) in enumerate(lines):
 				d, seg, tt = sd_polyline(q, pts, rad, 9)
-				way = np.gradient(pts, axis=0)[seg]
 				s = (seg + tt) / (len(pts) - 1)
 				hit = d < best
 				best = np.where(hit, d, best)
-				flow = np.where(hit[:, None], way / _len(way)[:, None], flow)
 				along = np.where(hit, 0.0 if i == 0 else s, along)
-				main_ = np.where(hit & (i == 0), s, main_)
 			b = lines[0][0][1]
-			return along, _len(q - b), 0.6 * fur_strands(q, n, flow, 0.016, 0.4, 36) + 0.5 * fur_strands(q, n, flow, 0.05, 0.7, 24), noise(q * 4, 9)
+			# A few broad streaks that fan out from the root of the palm into the points.
+			root, end = lines[0][0][7], lines[0][0][-1]
+			fwd, out = unit(np.array((-0.1, 0.6, 0.8))), unit(end - root)
+			out = unit(out - (out @ fwd) * fwd)
+			w = q - (root - 0.25 * out)
+			ang = np.arctan2(w @ fwd, w @ out)
+			streak = noise(np.stack([ang * 5.5, np.full(len(q), 0.37), np.full(len(q), 0.61)], 1), 4)
+			return along, _len(q - b), streak * smoothstep(0.3, 0.75, _len(q - root)), noise(q * 2.2, 9)
 		tip, far, grain, soft = self.__dict__.setdefault("_bone", {}).setdefault(len(P), None) or self._bone.__setitem__(len(P), make()) or self._bone[len(P)]
 		col = np.tile(C["antler"], (len(P), 1))
-		col = mix(col, C["root"], 0.9 * smoothstep(0.55, 0.05, far + 0.05 * soft))
-		col = mix(col, C["tip"], 0.95 * smoothstep(0.35, 0.95, tip + 0.06 * grain))
-		return col * (1 + 0.1 * grain + 0.05 * soft - 0.08 * smoothstep(0.1, -0.9, N[:, 2]))[:, None]
+		col = mix(col, C["root"], 0.9 * smoothstep(0.55, 0.05, far))
+		col = mix(col, C["tip"], 0.95 * smoothstep(0.35, 0.95, tip))
+		return col * (1 + 0.07 * grain + 0.035 * soft - 0.08 * smoothstep(0.1, -0.9, N[:, 2]))[:, None]
 
 	def make_texture(self, raster, variant, folder):
 		"""The usual picture in steps of 4 per channel: nobody sees that in hair, and the file is half as big."""
@@ -660,7 +698,7 @@ class IrishElk(Hoofed, GemAnimal):
 		nape = neck * smoothstep(-0.1, -0.2, out)
 		belly = body * smoothstep(1.26, 1.15, z) * (N[:, 2] < 0.1) * smoothstep(0.85, 0.7, y)
 		rump = body * smoothstep(-0.98, -1.06, y) * smoothstep(1.35, 1.5, z)
-		L = np.where(body, 0.095, 0.0) + 0.045 * throat + 0.02 * hump + 0.005 * nape - 0.015 * belly - 0.02 * rump
+		L = np.where(body, 0.095, 0.0) + 0.085 * throat + 0.035 * hump + 0.03 * nape - 0.015 * belly - 0.02 * rump
 		L = np.where(leg & (z > 0.95), 0.05 + 0.035 * smoothstep(0.95, 1.25, z), L)
 		L = np.where(tail, 0.045, L)
 		t, f, _ = self.head_coords(q)
@@ -684,7 +722,12 @@ class IrishElk(Hoofed, GemAnimal):
 	def comb(self, me, n0, skin, rise, spine):
 		"""Lays the tufts from vertex n0 on along the coat, tips `rise` of their length above it: straight ones stand off a
 		rounded body like spines. spine: how high (of that) the ridge of a wedge lies, 0 for a blade."""
-		for i in range(n0, len(me.vertices), 4):
+		q = self.roots[n0::4] / self.K
+		out = (q[:, 1:] - np.array(self.NAPE)) @ (unit(np.array(self.POLL) - self.NAPE)[::-1] * (1, -1))
+		shag = 1 + (0 if spine is None else 1.3) * smoothstep(0.08, 0.24, out) * smoothstep(0.7, 0.9, q[:, 1]) * smoothstep(1.15, 1.35, q[:, 2])
+		base = rise
+		for i, more in zip(range(n0, len(me.vertices), 4), shag):
+			rise = base * more
 			v = [me.vertices[i + j] for j in range(4)]
 			long = (v[3].co - Vector(self.roots[i])).length
 			for w, h in ((v[0], 0.1 * rise * long), (v[1], 0.1 * rise * long), (v[3], rise * long)) + (((v[2], spine * rise * long),) if spine else ()):
@@ -704,7 +747,7 @@ class IrishElk(Hoofed, GemAnimal):
 		skin = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons if body[p.vertices[0]]])
 		self.roots = np.array([v.co[:] for v in me.vertices])
 		for count, sites, kw, rise in ((self.TUFTS, self.coat_sites, dict(width=0.34, lift=0.2, gap=0.42, stray=0.1, soft=0.85, blade=True), 0.13),
-				(self.LONG_TUFTS, self.long_sites, dict(width=0.23, lift=0.26, gap=0.33, stray=0.16, soft=0.75), 0.3)):
+				(self.LONG_TUFTS, self.long_sites, dict(width=0.2, lift=0.2, gap=0.2, stray=0.1, soft=0.85, blade=True), 0.14)):
 			n0 = len(me.vertices)
 			mask = np.concatenate([body, np.zeros(n0 - bare, bool)])
 			me, root = grow(me, mask, count, sites, seed=3 + count, **kw)
@@ -747,9 +790,21 @@ class IrishElk(Hoofed, GemAnimal):
 
 	# -- pictures --
 	def view(self, name):
-		c, L = np.array((0, 0.7, 5.3)), 14.0
+		c, L = np.array((0, 0.7, 5.75)), 15.4
 		d = dict(side=(1, 0.02, 0.1), q=(0.72, 0.75, 0.3), front=(0.02, 1, 0.1), top=(0.05, 0.05, 1), back=(0.6, -0.75, 0.35), air=(1, 0.02, 0.1))[name]
 		return camera(tuple(c + unit(d) * L * 1.45), tuple(c), lens=42)
+
+	def previews(self):
+		"""The usual pictures, with room for the antlers."""
+		box = self.LO, self.HI
+		self.LO, self.HI = (-3.6, *self.LO[1:]), (3.6, *self.HI[1:])
+		super().previews()
+		self.LO, self.HI = box
+		Z.render_setup((900, 500), 12)
+		self.load(os.path.join(Z.OUT_ANIMALS, f"{self.SPECIES}_{self.VARIANTS[0]}.glb"), (0, 0, 0), 0)
+		Z.capsule_player(0.0, self.HI[1] + 0.7)
+		camera((30, 1.6, 6.5), (0, 1.6, 5.4), lens=42)
+		Z.render(os.path.join(Z.OUT_PREV, f"{self.SPECIES.lower()}_scale.png"))
 
 	def load(self, path, loc, yaw):
 		"""For the pictures: the hair is seen from outside only, as in the game."""

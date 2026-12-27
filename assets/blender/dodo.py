@@ -41,6 +41,7 @@ import bird_common as bc  # noqa: E402
 import fur_locks  # noqa: E402
 import fur_tufts  # noqa: E402
 import skin_detail as sk  # noqa: E402
+import zone6_common as Z  # noqa: E402
 from bird_common import Rx, Ry, Rz, chain_w, const_w, mix, pulse, rgb, rot_x, sd_ellipsoid, sd_roundcone, sd_sphere, smin, smoothstep, soft_ell, spline  # noqa: E402
 from gem_common import SIDES, TAU, GemAnimal, main  # noqa: E402
 from zone6_common import BODY, EYE, Part  # noqa: E402
@@ -199,12 +200,16 @@ class DodoAnimator(bc.Animator):
 		return {}
 
 	def clip_startle(self, b, h, t, f):
-		legs = super().clip_startle(b, h, t, f)
+		super().clip_startle(b, h, t, f)
 		for s in ("WingL", "WingR"):  # stubby wings can't swing as high as a hen's
 			R, v = b[s + "_Upper"]
 			b[s + "_Upper"] = (Matrix.Identity(3).lerp(R, 0.8).to_quaternion().to_matrix(), v)
-		legs["air"]["dy"] = -0.03 * self.leglen * legs["air"]["dz"] / (0.22 * self.leglen)  # feet hang under the body, not ahead of it
-		return legs
+		# A heavy bird: a deep crouch and one low, short hop with the feet hanging under the body.
+		k = lambda pts: spline(f, pts, 30)
+		rise = k([(0, 0), (2, 0.02), (7, -0.15), (9, -0.13), (11, 0.08), (13, 0.30), (15, 0.37), (17, 0.29), (19, 0.05), (20, -0.02), (22, -0.13), (26, 0.01), (30, 0)])
+		b["Hips"] = (b["Hips"][0], Vector((0, 0, rise)))
+		air = k([(0, 0), (10, 0), (13, 1), (16, 1), (19, 0.1), (20, 0), (30, 0)])
+		return {"air": dict(dy=-0.01 * air, dz=0.13 * air, th=-30 * air)}
 
 
 # ---------------------------------------------------------------------------
@@ -222,14 +227,14 @@ class Dodo(GemAnimal):
 	LEGS = {s: (f"Leg{s}_Lower", f"Leg{s}_Foot", f"Leg{s}_Toe") for s in SIDES}
 	SOLE = 0.6
 	VOXEL = 0.02
-	TRIS = 2350
+	TRIS = 2050
 	MAX_TRIS = 9000
 	TEX_RES, MAX_KB = 1024, 3072
 	LO, HI = (-0.95, -1.45, -0.06), (0.95, 2.05, 4.2)
 	SIZE = ((1.0, 1.6), (2.4, 3.2), (3.15, 3.45))
 	EYE = dict(r=0.062, sink=0.62, origin=(0.03, 0.80, 3.065), aim=(1, 0.12, 0.06), gaze=(0.86, 0.5, 0.05))
 	LID = dict(open=46, low=-48, close=40, low_close=18, angry=12)
-	LID_KIT = dict(cover=0.44, rise=0.3, angry=12)
+	LID_KIT = dict(cover=0.44, rise=0.3, angry=12, thick=(1.11, 1.045), strip=0.6)  # the upper lid closes over the lower one
 	IRIS = 60
 	SQUINT_COVER = (0.36, 0.72)  # the slit runs through the pupil, so it stays in view
 	NECK = dict(at=(0, 0.63, 2.55), axis=(0, 0.0, 1.0), reach=0.6)
@@ -338,7 +343,7 @@ class Dodo(GemAnimal):
 		"""The bill, the tongue and the wings: (kind, vertices, faces, weights)."""
 		out = [(UPPER, *loft(bill_rings(BILL, True)), const_w(Head=1)), (LOWER, *loft(bill_rings(UNDER, False)), const_w(Jaw=1))]
 		rings = []
-		for y, z, w, h in ((0.90, 2.862, 0.052, 0.02), (1.02, 2.862, 0.062, 0.024), (1.16, 2.850, 0.056, 0.022), (1.28, 2.846, 0.042, 0.018), (1.36, 2.845, 0.018, 0.010)):
+		for y, z, w, h in ((0.90, 2.884, 0.052, 0.02), (1.02, 2.886, 0.062, 0.024), (1.16, 2.876, 0.056, 0.022), (1.28, 2.868, 0.042, 0.018), (1.36, 2.862, 0.018, 0.010)):
 			a = np.arange(8) * TAU / 8
 			rings.append(np.stack([w * np.cos(a), np.full(8, y), z + h * np.sin(a) - 0.012 * (np.abs(np.cos(a)) < 0.1) * (np.sin(a) > 0)], 1))
 		out.append((TONGUE, *loft(rings), const_w(Jaw=1)))
@@ -365,6 +370,8 @@ class Dodo(GemAnimal):
 		me = ob.data
 		V = [v.co[:] for v in me.vertices]
 		F = [tuple(p.vertices) for p in me.polygons]
+		for e in self.eyes.values():
+			V, F = self.eye_rim(e, V, F)
 		self.fixed = []  # (first, last vertex, weights) of what isn't skinned from the distance field
 		for kind, v, f, w in self.shells():
 			n = len(V)
@@ -380,6 +387,110 @@ class Dodo(GemAnimal):
 		bpy.data.meshes.remove(me)
 		new.name = "Body"
 		return ob
+
+	def eye_mesh(self, e):
+		"""The lids' turned-in edge stops just short of the ball, so that its facets don't cut through the lash line."""
+		V, F, K = super().eye_mesh(e)
+		r = e["r"]
+		for i, k in enumerate(K):
+			q = V[i] - e["c"]
+			if k in (Z.LID_UP, Z.LID_LOW) and np.linalg.norm(q) < 1.02 * r:
+				V[i] = e["c"] + q * 1.027 / 1.005
+		return V, F, K
+
+	def eye_rim(self, e, V, F):
+		"""A round fleshy rim of skin about the eye in place of the coarse faces there. The lids slide out from under it."""
+		r, c, n = e["r"], e["c"], 18
+		aim = unit(np.array(self.EYE["aim"]) * (e["sx"], 1, 1))
+		s = unit(np.cross((0, 0, 1.0), aim))
+		up = np.cross(aim, s)
+		q = np.array(V) - c
+		flat = np.stack([q @ s, q @ up], 1) / r
+		near = (q @ aim > -2.2 * r) & (np.linalg.norm(q, axis=1) < 12 * r)
+
+		def far(T):
+			"""How far a flat triangle is from the middle."""
+			d, inside = [], []
+			for a, b in zip(T, np.roll(T, -1, 0)):
+				t = np.clip(-a @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
+				d.append(np.linalg.norm(a + t * (b - a)))
+				inside.append(a[0] * b[1] - a[1] * b[0] > 0)
+			return 0.0 if len(set(inside)) == 1 else min(d)
+		out = [self.kind[f[0]] == BODY and all(near[i] for i in f) and far(flat[list(f)]) < 1.42 for f in F]
+		tree = BVHTree.FromPolygons([tuple(map(float, v)) for v in V], [f for f, o in zip(F, out) if o])
+		edges = {(f[i], f[(i + 1) % len(f)]) for f, o in zip(F, out) if o for i in range(len(f))}
+		after = {a: b for a, b in edges if (b, a) not in edges}
+		loop = [next(iter(after))]
+		while after[loop[-1]] != loop[0]:
+			loop.append(after[loop[-1]])
+		assert len(loop) == len(after), "the hole round the eye isn't one loop"
+		F = [f for f, o in zip(F, out) if not o]
+		phi = np.arange(n) * TAU / n
+		rings = []
+		for d, lift in ((1.36, 0.0), (1.05, 0.06), (0.80, 0.06), (0.775, None)):
+			ring = []
+			for a in phi:
+				o = c + r * d * (math.cos(a) * s + math.sin(a) * up)
+				hit = tree.ray_cast(Vector(o + 4 * r * aim), Vector(-aim))[0]
+				top = (np.array(hit) - o) @ aim / r
+				top = 0.42 if lift is None else max(top + lift, math.sqrt(max(1.15 ** 2 - d * d, 0)))
+				ring.append(len(V))
+				V.append(tuple(map(float, o + r * top * aim)))
+			rings.append(ring)
+		self.kind = np.append(self.kind, np.zeros(4 * n, int))
+		self.side = np.append(self.side, np.full(4 * n, ""))
+		for A, B in zip(rings, rings[1:]):
+			F += [(A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]) for i in range(n)]
+		# The hole's edge to the outer ring: triangles between the two, whichever is behind steps on.
+		ang = lambda i: math.atan2(flat[i][1], flat[i][0])
+		if sum((ang(b) - ang(a) + math.pi) % TAU - math.pi for a, b in zip(loop, loop[1:] + loop[:1])) < 0:
+			loop = loop[::-1]
+		k = min(range(len(loop)), key=lambda i: abs((ang(loop[i]) + math.pi) % TAU - math.pi))
+		loop = loop[k:] + loop[:k]
+		turn = [ang(loop[0])]
+		for a, b in zip(loop, loop[1:] + loop[:1]):
+			turn.append(turn[-1] + (ang(b) - ang(a) + math.pi) % TAU - math.pi)
+		i = j = 0
+		while i < len(loop) or j < n:
+			a, b = loop[i % len(loop)], rings[0][j % n]
+			c1, c2 = (np.linalg.norm(np.subtract(V[loop[(i + 1) % len(loop)]], V[b])), np.linalg.norm(np.subtract(V[a], V[rings[0][(j + 1) % n]])))
+			ahead = turn[min(i + 1, len(loop))] - (j + 1) * TAU / n  # the shorter edge, as long as neither side runs far ahead
+			if j == n or (i < len(loop) and ahead < 0.9 and (c1 < c2 or ahead < -0.9)):
+				i += 1
+				F.append((a, loop[i % len(loop)], b))
+			else:
+				j += 1
+				F.append((a, rings[0][j % n], b))
+		used = np.zeros(len(V), bool)
+		used[[i for f in F for i in f]] = True
+		new = np.cumsum(used) - 1
+		self.kind, self.side = self.kind[used], self.side[used]
+		return [v for v, u in zip(V, used) if u], [tuple(int(new[i]) for i in f) for f in F]
+
+	def unwrap(self, ob):
+		"""The lids' thin turned-in edge takes the colour of the lash line beside it: too thin for texels of its own."""
+		super().unwrap(ob)
+		me = ob.data
+		uv = me.uv_layers.active.data
+		lids = np.isin(self.kind, (Z.LID_UP, Z.LID_LOW))
+		co = np.array([v.co[:] for v in me.vertices])
+		lip = np.zeros(len(co), bool)
+		for s, e in self.eyes.items():
+			mine = lids & (self.side == s)
+			lip |= mine & (np.linalg.norm(co - e["c"], axis=1) < 1.035 * e["r"])
+		at = {}  # for each edge of the shells: where its two ends lie in the texture, a little inside the shell's face
+		for p in me.polygons:
+			if lids[p.vertices[0]] and not lip[list(p.vertices)].any():
+				mid = sum((uv[i].uv for i in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
+				ends = [(v, uv[i].uv.lerp(mid, 0.06)) for v, i in zip(p.vertices, p.loop_indices)]
+				for (v, q), (w, t) in zip(ends, ends[1:] + ends[:1]):
+					at[frozenset((v, w))] = {v: q, w: t}
+		for p in me.polygons:
+			if lids[p.vertices[0]] and lip[list(p.vertices)].any():
+				outer = [v for v in p.vertices if not lip[v]]
+				ends = at[frozenset(outer)]
+				for v, i in zip(p.vertices, p.loop_indices):
+					uv[i].uv = ends[v] if v in ends else ends[min(outer, key=lambda o: (co[o] - co[v]) @ (co[o] - co[v]))]
 
 	def uv_scale(self, c):
 		if c[1] > 0.55 and c[2] > 2.7:
@@ -408,12 +519,13 @@ class Dodo(GemAnimal):
 	@staticmethod
 	def hood_edge(z):
 		"""Where the bare face begins: behind the eye, then forward under the corner of the bill."""
-		return 0.66 + 0.22 * np.maximum(z - 3.0, 0) + 1.05 * np.maximum(2.96 - z, 0)
+		bend = lambda v: 0.05 * np.logaddexp(0, v / 0.05)
+		return 0.645 + 0.22 * bend(z - 3.0) + 1.05 * bend(2.95 - z)
 
 	def feathered(self, P, region):
 		"""1 where feathers grow: not on the face, the feet or under the folded wings."""
 		y, z = P[:, 1], P[:, 2]
-		face = np.isin(region, ["head", "neck"]) & (z > 2.72) & (y > self.hood_edge(z))
+		face = np.isin(region, ["head", "neck"]) & (z > 2.72) & (y > self.hood_edge(z) + 0.04 * (sk.noise(P, 18) - 0.5))
 		return ~face & ~np.isin(region, ["scale", "claw"]) & (z > 0.80)
 
 	def sites(self, P, N):
@@ -438,6 +550,7 @@ class Dodo(GemAnimal):
 		put(neck, 0.155, 0.12, 0.14)
 		put(neck & (t > 0.35), 0.13, 0.12, 0.14)
 		put(region == "head", 0.10, 0.13, 0.10)
+		put(np.isin(region, ["head", "neck"]) & (z > 2.72) & (y > self.hood_edge(z) - 0.07), 0.085, 0.13, 0.22)  # small and soft where the face begins
 		row[(y + 1.1 * (1.78 - z) + 1.2 * mess > 0.46) & (N[:, 1] > -0.35)] = 1
 		low = z - 0.10 * np.minimum(y, 0) + 0.7 * mess
 		row[(row == 0) & (low < 1.58)] = 5
@@ -536,7 +649,7 @@ class Dodo(GemAnimal):
 		hair = sk.fur(P, N, T, 34, 0.16)
 		col = base * (0.76 + 0.12 * pick + 0.22 * hair - 0.16 * under)[:, None]
 		# Bare skin of the face: soft folds round the eye and the corner of the bill, a blush towards the bill.
-		bare = body & ~self.feathered(P, region) & np.isin(region, ["head", "neck"])
+		bare = body & np.isin(region, ["head", "neck"]) & (z > 2.70) & (y > self.hood_edge(z) - 0.08)
 		skin = tile(C["skin"]) * (0.86 + 0.28 * sk.fbm(P, 5, 3))[:, None]
 		e = np.linalg.norm((np.stack([np.abs(x), y, z], 1) - self.eyes["R"]["c"]) * (0.5, 1, 1), axis=1)
 		wave = 0.012 * (sk.noise(P, 9) - 0.5)
@@ -545,11 +658,11 @@ class Dodo(GemAnimal):
 		skin = mix(skin, C["fold"], 0.35 * sk.folds(P, (0, 1.0, 0.25), 9) * smoothstep(3.02, 2.9, z))
 		root = mix(C["skin"], C["blush"], 0.45)  # the same colour on both sides of the bill's root
 		skin = mix(skin, root, smoothstep(0.84, 0.98, y))
-		skin = mix(skin, C["hood"], 0.75 * smoothstep(0.075, 0.0, y - self.hood_edge(z) + 0.05 * (hair - 0.5)))  # thin down at the edge of the hood
+		skin = mix(skin, C["hood"] * 0.92, smoothstep(0.035, -0.02, y - self.hood_edge(z) + 0.05 * (hair - 0.5)))  # thin down at the edge of the hood
 		gape = smoothstep(0.012, 0.003, np.abs(z - 2.917 - 0.9 * np.clip(0.985 - y, 0, 1) ** 1.5 * (y < 0.985))) * smoothstep(0.885, 0.97, y)
 		skin = mix(skin, C["fold"] * 0.6, 0.8 * gape)
 		mouth = rgb(126, 52, 52)
-		skin = mix(skin, mouth, smoothstep(0.972, 0.982, y) * smoothstep(0.050, 0.040, np.abs(z - 2.884)) * smoothstep(0.108, 0.098, np.abs(x)))
+		skin = mix(skin, mouth, smoothstep(0.972, 0.982, y) * smoothstep(0.086, 0.076, np.abs(z - 2.896)) * smoothstep(0.108, 0.098, np.abs(x) + 0.35 * np.maximum(2.865 - z, 0)))
 		col = np.where(bare[:, None], skin, col)
 		# Scaly legs: broad plates down the front, fine scales behind and on the toes.
 		scale = body & (np.isin(region, ["scale", "claw"]) | ((region == "leg") & (z <= 0.80)))
@@ -725,7 +838,7 @@ class Feathers:
 			ok, length, lie, row, lift, stray = sp.sites(P, N)
 			extra.update(P=P, row=row, lift=lift, stray=stray)
 			return ok, length, lie
-		S = fur_tufts.spread(me, mask, 1500, sites, rng, 0.388)
+		S = fur_tufts.spread(me, mask, 1500, sites, rng, 0.398)
 		at = {tuple(p): i for i, p in enumerate(extra["P"])}
 		tree = self.tree(mask)
 		for P, N, L, T in zip(S["P"], S["N"], S["length"], S["lie"]):
@@ -735,7 +848,37 @@ class Feathers:
 			row = extra["row"][i]
 			loose = extra["lift"][i] > 0.2
 			self.vane(tree, P, N, T, L * rng.uniform(0.88, 1.18), rng.uniform(0.25, 0.31) if loose else rng.uniform(0.30, 0.36), extra["lift"][i] * rng.uniform(0.7, 1.35), row, down=loose)
+		self.fringe(tree)
 		print(f"Dodo: {len(S['P'])} body feathers", flush=True)
+
+	def fringe(self, tree):
+		"""Two rows of small feathers along the edge of the bare face, so the plumage laps over the skin in a soft line."""
+		sp = self.sp
+		reach = np.linspace(0.45, 0, 901)[:, None]
+		for sx in SIDES.values():
+			rng = self.rng = np.random.default_rng(21)  # the same on both sides
+			for off, L, first in ((-0.045, 0.10, 0.5), (0.008, 0.078, 0.0)):
+				last = None
+				for a in np.radians(np.arange(2, 172, 1.0)):
+					d = np.array([sx * math.sin(a), 0, math.cos(a)])
+					p = np.array([0, 0.7, 2.96])
+					for _ in range(4):
+						line = p * (0, 1, 0) + (0, 0, 2.96) + reach * d
+						p = line[int(np.argmax(sp.sdf(line) < 0))]
+						p[1] = sp.hood_edge(p[2]) + off
+					if p[2] < 2.76:
+						break
+					if last is not None and np.linalg.norm(p - last) < 0.043:
+						continue
+					if last is None and a < math.radians(2 + 12 * first):
+						continue
+					last = p
+					q = p + (0, rng.normal(0, 0.007), 0)
+					loc, nrm, _, _ = tree.find_nearest(Vector(q))
+					N = np.array(nrm)
+					T = sp.flow(np.array(loc)[None])[0] + rng.normal(0, 0.12, 3)
+					T = unit(T - (T @ N) * N)
+					self.vane(tree, np.array(loc), N, T, L * rng.uniform(0.88, 1.15), 0.36, 0.13 * rng.uniform(0.8, 1.3), 3)
 
 	def blade(self, line, side, wide, row, weights, root, both=True):
 		"""A free feather, seen from both sides: a ribbon along `line` that is `wide` across, along `side`."""
