@@ -67,10 +67,10 @@ class IrishElk(Hoofed, GemAnimal):
 	VARIANTS = ["Chestnut", "Dark", "Dun", "White"]
 	K = 3.05  # so that a design unit is a metre of the real animal
 	VOXEL = 0.028
-	TRIS = 3390  # the skin without eyes, antlers, hooves and fur
+	TRIS = 2960  # the skin without ears, rims of the eyes, eyes, antlers, hooves and fur
 	MAX_TRIS = 9000
 	MAX_KB = 3072
-	TUFTS, LONG_TUFTS = 590, 860
+	TUFTS, LONG_TUFTS = 570, 830
 	SIZE = ((9.8, 11.2), (8.8, 10.6), (10.6, 12.8))
 	LO, HI = (-1.25, -4.2, -0.08), (1.25, 6.2, 9.0)
 	HEAD_LOOK = (0, 0.1, 0.0, 2.7)
@@ -84,13 +84,16 @@ class IrishElk(Hoofed, GemAnimal):
 	BACK = dict(top=(-0.74, 1.7), joint=(-1.075, 0.72), foot=(-1.05, 0.205), ground=-1.0, stifle=(-0.74, 1.2))
 	HOOF = (0.115, 0.078, 0.052)
 	TAIL = ((-1.09, 1.79), (-1.165, 1.72), (-1.185, 1.62), (-1.18, 1.52))
-	EAR = dict(at=(0.03, -0.13, 0.13), axis=(1.0, -0.5, 0.24), length=0.29, turn=0.45,
-		prof=((-0.16, 0, 0.14, 0.42, 0.68, 0.88, 1), (0.016, 0.028, 0.038, 0.06, 0.052, 0.028, 0.01), (0.016, 0.028, 0.032, 0.034, 0.028, 0.02, 0.011)))
-	MOUTH = ((0.6, 0.72, 0.8, 0.9, 1.02), (-0.285, -0.225, -0.195, -0.17, -0.155))  # height of the lips along the head
-	CORNER = 0.735  # of the mouth
+	EAR = dict(at=(0.03, -0.15, 0.13), axis=(1.0, -0.42, 0.26), length=0.33, turn=0.45,
+		prof=((-0.16, 0, 0.12, 0.28, 0.45, 0.62, 0.78, 0.9, 1), (0.03, 0.033, 0.042, 0.06, 0.071, 0.068, 0.05, 0.028, 0.004), (0.03, 0.033, 0.036, 0.04, 0.038, 0.032, 0.022, 0.012, 0.004)))
+	MOUTH = ((0.6, 0.72, 0.78, 0.84, 0.9, 1.02), (-0.335, -0.28, -0.25, -0.215, -0.19, -0.165))  # height of the lips along the head
+	CORNER = 0.775  # of the mouth
+	# The opening between the lids, seen along the gaze, in eye radii: to the front corner, to the back one, up and down; how
+	# far the front corner hangs (degrees), and how high the rim of skin stands (times the ball).
+	ALMOND, SLANT, RIM = (1.0, 0.88, 0.64, 0.5), 10, 1.165
 	SLIT = 0.05  # studs: half the gap between the lips while the head is meshed; shut() closes it
-	HAND = ("hoof",)
-	SNOUT_Y, SNOUT_MAX = 5.4, 0.35
+	HAND = ("hoof", "ear")
+	SNOUT_Y, SNOUT_MAX = 5.3, 0.35
 	START_AIR = 0.0
 	SPEED = {"Walk": 4.4, "Run": 15.0, "Flee": 25.0}
 	GAITS = {
@@ -104,12 +107,12 @@ class IrishElk(Hoofed, GemAnimal):
 	GRAZE = dict(hips=-2, spine=-1, chest=-3, neck=-107, head=66, drop=-0.008, feet={"FL": 0.3, "FR": -0.16})
 	TIRED = dict(neck=-80, head=40)
 	NECK = dict(at=(0, 1.02 * 3.05, 2.13 * 3.05), axis=(0, 0.572, 0.82), reach=2.0)
-	LID_KIT = dict(cover=0.44, rise=0.30, angry=12, thick=(1.12, 1.06), strip=0.6)  # the squint's slit runs through the pupil's centre; thin lids, fine enough not to cut into each other in Blink
+	LID_KIT = dict(cover=0.44, rise=0.30, angry=12, thick=(1.12, 1.06), strip=0.6, margin=10)  # the squint's slit runs through the pupil's centre; thin lids, fine enough not to cut into each other in Blink
 	SQUINT_COVER = (0.3, 0.72)
 	SS = 1
 
 	def __init__(self, voxel_scale=1.0):
-		self.EYE = dict(r=0.1, sink=0.6, origin=(0.06, *(self.eye_at(0.335, -0.08) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.9, 0.43, 0.05))
+		self.EYE = dict(r=0.118, sink=0.86, origin=(0.06, *(self.eye_at(0.35, -0.085) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.9, 0.43, 0.05))
 		self.RES = 1024 if voxel_scale == 1 else 512
 		super().__init__(1.0)  # always the fine mesh: a coarse one would lose the mouth
 		self.TOE, self.HEEL = 0.095 * self.K, -0.068 * self.K  # the ends of the claws
@@ -156,14 +159,18 @@ class IrishElk(Hoofed, GemAnimal):
 			keys.append((float(s0), cut(nape), cut(throat), w, 2.2, 0.45))
 		add("neck", Loft(tuple(o), a, keys, ends=(0.14, 0.07)), 0.15, NW, "body")
 		add("head", Loft(self.HEAD0, self.HEAD_ANG, [
-			(-0.06, -0.06, -0.24, 0.09, 2.3, 0.6), (0.04, 0.005, -0.35, 0.138, 2.3, 0.6), (0.14, 0.05, -0.43, 0.163, 2.4, 0.62), (0.26, 0.07, -0.465, 0.176, 2.4, 0.66), (0.36, 0.062, -0.455, 0.168, 2.4, 0.68),
-			(0.47, 0.044, -0.415, 0.14, 2.4, 0.66), (0.59, 0.03, -0.362, 0.114, 2.4, 0.62), (0.71, 0.025, -0.318, 0.098, 2.4, 0.58), (0.82, 0.022, -0.288, 0.094, 2.4, 0.55),
-			(0.92, 0.002, -0.258, 0.09, 2.4, 0.52), (1.0, -0.05, -0.215, 0.066, 2.2, 0.5)], ends=(0.05, 0.1), scale=self.HS), 0.05, self.jaw_w, "head")
+			(-0.06, -0.06, -0.24, 0.09, 2.3, 0.6), (0.04, 0.01, -0.36, 0.14, 2.3, 0.6), (0.14, 0.062, -0.45, 0.166, 2.4, 0.64), (0.25, 0.098, -0.5, 0.18, 2.3, 0.7), (0.345, 0.1, -0.505, 0.18, 2.3, 0.7),
+			(0.45, 0.08, -0.48, 0.152, 2.3, 0.66), (0.56, 0.057, -0.433, 0.124, 2.3, 0.6), (0.67, 0.038, -0.385, 0.102, 2.3, 0.54), (0.77, 0.022, -0.343, 0.09, 2.3, 0.5),
+			(0.86, 0.006, -0.31, 0.092, 2.3, 0.44), (0.93, -0.014, -0.285, 0.086, 2.3, 0.44), (0.98, -0.05, -0.25, 0.066, 2.3, 0.48)], ends=(0.05, 0.07), scale=self.HS), 0.05, self.jaw_w, "head")
+		add("chin", ell(hp(0.9, -0.25), hs(0.06, 0.075, 0.045), HR), 0.03, self.jaw_w, "head")
 		for sx in (-1, 1):
-			add("jowl", ell(hp(0.34, -0.28, sx * 0.09), hs(0.052, 0.17, 0.15), HR), 0.035, self.jaw_w, "head")
-			add("brow", ell(hp(0.3, 0.0, sx * 0.13), hs(0.05, 0.09, 0.036), HR), 0.025, H, "head")
-			add("pedicle", ell(hp(0.13, 0.05, sx * 0.12), hs(0.066, 0.07, 0.09), HR), 0.03, H, "head")
-			add("nostril", ell(hp(0.925, -0.06, sx * 0.062), hs(0.034, 0.055, 0.045), HR), 0.02, H, "head")
+			add("jowl", ell(hp(0.33, -0.31, sx * 0.085), hs(0.06, 0.17, 0.165), HR), 0.04, self.jaw_w, "head")
+			add("brow", ell(hp(0.315, 0.012, sx * 0.138), hs(0.05, 0.1, 0.04), HR), 0.03, H, "head")
+			add("cheekbone", ell(hp(0.42, -0.17, sx * 0.122), hs(0.04, 0.16, 0.045), HR), 0.07, H, "head")
+			add("pedicle", ell(hp(0.13, 0.06, sx * 0.12), hs(0.066, 0.07, 0.095), HR), 0.03, H, "head")
+			add("lip", ell(hp(0.9, -0.145, sx * 0.055), hs(0.048, 0.078, 0.05), HR), 0.025, self.jaw_w, "head")
+			add("nostril", ell(hp(0.92, -0.055, sx * 0.052), hs(0.036, 0.05, 0.042), HR), 0.02, H, "head")
+		add("nose", ell(hp(0.932, -0.092), hs(0.062, 0.055, 0.075), HR), 0.03, H, "head")
 		for s, sx in SIDES.items():
 			a, _, R = self.ear(sx)
 			add("ear", lambda P, a=a, R=R: sd_leaf(P, a, R, self.EAR["length"], self.EAR["prof"]), 0.025, {"Ear" + s: 1}, "ear")
@@ -233,7 +240,7 @@ class IrishElk(Hoofed, GemAnimal):
 	# Points on the front edge: the stations (between which), length, direction at the root and at the tip, thickness.
 	STATIONS = (0, 0.6, 1.1, 1.4, 1.7, 2.0, 2.3, 2.62, 3.0, 3.35, 3.7, 4.05, 4.4, 4.75, 5.1, 5.4, 5.75, 6.1, 6.4, 6.75, 7.1, 7.4, 7.7, 8.0)
 	TINES = (
-		(4, 0.36, (0.1, 1.0, 0.0), (-0.1, 0.75, 0.75), 0.025),
+		(3, 0.4, (0.1, 1.0, 0.0), (-0.05, 0.75, 0.75), 0.026),
 		(8, 0.42, (0.05, 1.0, 0.35), (-0.05, 0.45, 1.0), 0.026),
 		(11, 0.5, (0.05, 0.8, 0.7), (0.0, 0.2, 1.0), 0.027),
 		(14, 0.55, (0.1, 0.55, 0.85), (0.15, 0.0, 1.0), 0.027),
@@ -248,7 +255,7 @@ class IrishElk(Hoofed, GemAnimal):
 		if hasattr(self, "_antler"):
 			return self._antler
 		at = lambda keys, s: spline(s, list(keys))
-		b = self.hp(0.115, 0.085, 0.128)
+		b = self.hp(0.115, 0.1, 0.128)
 		axis = lambda s: b + np.array([spline(s, [(i, p[k]) for i, p in enumerate(self.AXIS)]) for k in range(3)])
 		q = np.radians([157.5, 112.5, 67.5, 22.5, -22.5, -67.5, -112.5, -157.5])
 		round_ = np.stack([np.cos(q), np.sin(q)], 1)
@@ -355,9 +362,11 @@ class IrishElk(Hoofed, GemAnimal):
 
 	def teeth(self):
 		"""The front teeth of the lower jaw, on the right side: one low, even row round the front."""
-		line = ((0.0, 0.957), (0.022, 0.953), (0.041, 0.941), (0.054, 0.922), (0.06, 0.899))
 		rings = []
-		for i, (x, t) in enumerate(line):
+		for i, x in enumerate((0.0, 0.021, 0.039, 0.052, 0.058)):
+			ts = np.linspace(0.8, 1.02, 221)  # just inside the edge of the lower lip
+			fs = np.interp(ts, *self.MOUTH) - 0.02
+			t = float(ts[np.nonzero(self.solid(self.K * np.array([self.hp(a, b, x) for a, b in zip(ts, fs)])) < 0)[0][-1]]) - (0.02 if i < 3 else 0.026)
 			f = float(np.interp(t, *self.MOUTH))
 			high = (0.042, 0.042, 0.04, 0.034, 0.02)[i]
 			back = unit(np.array((0.4 * x, 0.02))) * 0.012  # inwards
@@ -367,9 +376,145 @@ class IrishElk(Hoofed, GemAnimal):
 		F.append((16, 17, 18, 19))
 		return [(*outwards(V, F), TOOTH)]
 
+	def ear_mesh(self):
+		"""The right ear: a leaf rolled up at its root, closed at the back and hollow in front, with a thin smooth edge."""
+		a, _, R = self.ear(1)
+		E, rings = self.EAR, []
+		for t in (-0.12, 0.04, 0.16, 0.28, 0.41, 0.54, 0.67, 0.79, 0.89, 0.96):
+			w, h = (spline(t, list(zip(E["prof"][0], v))) for v in E["prof"][1:])
+			open_ = float(smoothstep(0.02, 0.3, t))
+			ring = []
+			for q in (180, 216, 252, 288, 324, 360):  # the back, from edge to edge
+				ring.append((w * math.cos(math.radians(q)), h * math.sin(math.radians(q))))
+			for x in (0.62, 0.0, -0.62):  # the inside
+				y = math.sqrt(1 - x * x)
+				ring.append((w * x, h * mix(y, 0.22 - 0.86 * y, open_)))
+			bend = -0.05 * t * t  # the tip leans back a little
+			rings.append([a + R @ np.array([x, y + bend, t * E["length"]]) for x, y in ring])
+		return outwards(*tube(rings, a + R @ np.array([0, -0.05, E["length"]])))
+
 	def extra(self):
-		out = [(*self.antler()[:2], ANTLER), (*self.burr(), ANTLER)] + self.claws() + self.teeth()
+		out = [(*self.ear_mesh(), BODY)] + [(*self.antler()[:2], ANTLER), (*self.burr(), ANTLER)] + self.claws() + self.teeth()
 		return [([np.array(v) * self.K for v in V], F, kind) for V, F, kind in out]
+
+	# -- the eyes: a ball under a rim of skin with an almond opening; the lids slide out from under the rim --
+	def eye_plane(self, P, e):
+		"""For points round the eye e, in eye radii as seen along its gaze: how far in front of the middle, how far above it
+		(both along the slant of the opening), how far out; and how they lie to the opening (1: on its edge, less: inside)."""
+		q = (np.atleast_2d(P) - e["c"]) / e["r"]
+		s = e["s"] * (1 if e["s"][1] > 0 else -1)
+		k = math.radians(self.SLANT)
+		a, b = q @ (math.cos(k) * s - math.sin(k) * e["u"]), q @ (math.sin(k) * s + math.cos(k) * e["u"])
+		A, B, U, D = self.ALMOND
+		rho = np.sqrt((a / np.where(a > 0, A, B)) ** 2 + (np.abs(b) / np.where(b > 0, U, D)) ** (2 / 1.3))
+		return a, b, q @ e["f"], rho
+
+	def setup_lid_kit(self):
+		"""The lids rest under the rim round the opening."""
+		def under(P):
+			e = self.eyes["R" if P[0, 0] > 0 else "L"]
+			_, _, d, rho = self.eye_plane(P, e)
+			return np.where((rho > 1) | (d < 0), -1.0, 1.0)
+		if getattr(self, "kit", None) is None:
+			self.sdf = under
+			try:
+				super().setup_lid_kit()
+			finally:
+				del self.sdf
+
+	def eye_rim(self, V, F, kind):
+		"""Skin round the right eye drawn ring by ring, from the edge of a hole in the coarse skin to the opening."""
+		e, n = self.eyes["R"], 20
+		c, r, f = e["c"], e["r"], e["f"]
+		aim = unit(unit(np.array(self.EYE["aim"])) + 0.6 * f)
+		s = unit(np.cross((0, 0, 1.0), aim))
+		up = np.cross(aim, s)
+		q = np.array(V) - c
+		flat = np.stack([q @ s, q @ up], 1) / r / (1.75, 1.45)
+		close = (q @ aim > -1.6 * r) & (_len(q) < 5 * r)
+
+		def far(T):
+			"""How far a flat triangle is from the middle."""
+			d, inside = [], []
+			for a, b in zip(T, np.roll(T, -1, 0)):
+				t = np.clip(-a @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
+				d.append(np.linalg.norm(a + t * (b - a)))
+				inside.append(a[0] * b[1] - a[1] * b[0] > 0)
+			return 0.0 if len(set(inside)) == 1 else min(d)
+		out = [kind[t[0]] == BODY and all(close[i] for i in t) and far(flat[list(t)]) < 1.06 for t in F]
+		edges = {(t[i], t[(i + 1) % 3]) for t, o in zip(F, out) if o for i in range(3)}
+		after = {a: b for a, b in edges if (b, a) not in edges}
+		loop = [next(iter(after))]
+		while after[loop[-1]] != loop[0]:
+			loop.append(after[loop[-1]])
+		assert len(loop) == len(after), "the hole round the eye isn't one loop"
+		V, F, kind = list(V), [t for t, o in zip(F, out) if not o], list(kind)
+
+		def skin(x, y):
+			"""The height (eye radii) of the skin over a point of the plane across the eye."""
+			h = np.linspace(-1.5, 2.5, 401)
+			d = self.solid(c + r * (x * s + y * up + h[:, None] * aim))
+			return float(h[np.nonzero(d < 0)[0][-1]])
+		k = math.radians(self.SLANT)
+		fw = e["s"] * (1 if e["s"][1] > 0 else -1)
+		e1, e2 = math.cos(k) * fw - math.sin(k) * e["u"], math.sin(k) * fw + math.cos(k) * e["u"]
+		A, B, U, D = self.ALMOND
+		rim = []
+		for a in np.arange(n) * TAU / n:
+			x, y = math.cos(a), math.sin(a)
+			x, y = x * (A if x > 0 else B), math.copysign(abs(y) ** 1.3, y) * (U if y > 0 else D)
+			rim.append(x * e1 + y * e2 + math.sqrt(self.RIM ** 2 - x * x - y * y) * f)
+		rim = np.array(rim)
+		plane = np.stack([rim @ s, rim @ up], 1)
+		if np.cross(np.append(plane[0], 0), np.append(plane[1], 0))[2] < 0:
+			rim, plane = rim[::-1], plane[::-1]
+		edge = plane / np.linalg.norm(plane / (1.75, 1.45), axis=1)[:, None]  # on the hole's oval, the same way out
+		rings = []
+		for share, puff in ((1.0, 0.0), (0.62, 0.02), (0.28, 0.05)):
+			ring = []
+			for p, o in zip(plane, edge):
+				x, y = p + (o - p) * share
+				h = skin(x, y) + puff
+				ball = math.sqrt(max((self.RIM + 0.035) ** 2 - x * x - y * y, 0.0))
+				h = h if share == 1 else float(np.log(np.exp(12 * h) + np.exp(12 * ball)) / 12) if ball > 0 else h
+				ring.append(c + r * (x * s + y * up + h * aim))
+			rings.append(ring)
+		rings += [c + r * rim, c + r * 0.96 * rim / self.RIM]
+		ids = []
+		for ring in rings:
+			ids.append(list(range(len(V), len(V) + n)))
+			V += [tuple(map(float, p)) for p in ring]
+			kind += [BODY] * n
+		for a, b in zip(ids, ids[1:]):
+			for i in range(n):
+				j = (i + 1) % n
+				F += [(a[i], a[j], b[j]), (a[i], b[j], b[i])]
+		# Between the hole's edge and the outer ring: triangles from the one or the other, whichever is behind.
+		ang = lambda p: math.atan2(p[1], p[0])
+		turned = lambda a, b: (b - a + math.pi) % TAU - math.pi
+		if sum(turned(ang(flat[a]), ang(flat[b])) for a, b in zip(loop, loop[1:] + loop[:1])) < 0:
+			loop = loop[::-1]
+		oval = [ang(p / (1.75, 1.45)) for p in edge]
+		at = min(range(len(loop)), key=lambda i: abs(turned(ang(flat[loop[i]]), oval[0])))
+		loop = loop[at:] + loop[:at]
+		ta, tb = [oval[0] + turned(oval[0], ang(flat[loop[0]]))], [oval[0]]
+		for a, b in zip(loop, loop[1:] + loop[:1]):
+			ta.append(ta[-1] + turned(ang(flat[a]), ang(flat[b])))
+		for i in range(n):
+			tb.append(tb[-1] + turned(oval[i], oval[(i + 1) % n]))
+		i = j = 0
+		while i < len(loop) or j < n:
+			a, b = loop[i % len(loop)], ids[0][j % n]
+			if j == n or (i < len(loop) and ta[i] + ta[i + 1] < tb[j] + tb[j + 1]):
+				i += 1
+				F.append((a, loop[i % len(loop)], b))
+			else:
+				j += 1
+				F.append((a, ids[0][j % n], b))
+		used = np.zeros(len(V), bool)
+		used[[i for t in F for i in t]] = True
+		new = np.cumsum(used) - 1
+		return [v for v, u in zip(V, used) if u], [tuple(int(new[i]) for i in t) for t in F], [k for k, u in zip(kind, used) if u]
 
 	def mesh_half(self):
 		"""The right half, thinned out and mirrored, as in savannah_hoofed.py; but the head and the lower legs keep more of
@@ -394,7 +539,7 @@ class IrishElk(Hoofed, GemAnimal):
 		t, f, _ = self.head_coords(at)
 		fine = np.maximum(smoothstep(0.0, 0.15, t) * smoothstep(-0.65, -0.5, f), 0.6 * smoothstep(1.0, 0.8, at[:, 2]))
 		group = ob.vertex_groups.new(name="thin")
-		for i, w in enumerate(1 - 0.85 * fine):
+		for i, w in enumerate(1 - 0.85 * fine - 0.11 * smoothstep(0.78, 0.88, t)):
 			group.add([i], float(w), "REPLACE")
 		mod.vertex_group = "thin"
 		me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -420,7 +565,7 @@ class IrishElk(Hoofed, GemAnimal):
 		F = [f for f in seen.values() if max(V[i][0] for i in f) > 1e-6]
 		bm.free()
 		bpy.data.objects.remove(ob)
-		kind = [BODY] * len(V)
+		V, F, kind = self.eye_rim(V, F, [BODY] * len(V))
 		for ev, ef, mark in self.extra():
 			F += [tuple(len(V) + i for i in f) for f in ef]
 			V += [tuple(float(x) for x in v) for v in ev]
@@ -601,18 +746,30 @@ class IrishElk(Hoofed, GemAnimal):
 		col = mix(col, C["pale"], tail * smoothstep(0.1, 0.5, N[:, 1]))
 		col = mix(col, C["back"], 0.8 * tail * smoothstep(0.3, -0.2, N[:, 1]))
 
-		# The face: darker down the nose, paler round the eyes, on the cheeks, the chin and the throat behind it.
+		# The face: darker down the nose, paler round the eyes, on the cheeks, the lips, the chin and the throat behind it.
 		hc = np.tile(C["face"], (n, 1))
-		hc = mix(hc, C["hump"], 0.55 * smoothstep(-0.05, 0.02, f + 0.02 * rag) * smoothstep(0.35, 0.6, t))
-		hc = mix(hc, C["pale"], 0.4 * smoothstep(-0.18, -0.32, f + 0.03 * rag) * smoothstep(0.1, 0.35, t))
-		hc = mix(hc, C["pale"], 0.8 * smoothstep(0.76, 0.86, t) * smoothstep(-0.16, -0.22, f + 0.012 * rag))
-		nose = smoothstep(0.91, 0.945, t + 0.5 * np.minimum(f + 0.05, 0) - 0.35 * np.maximum(hx - 0.05, 0) + 0.006 * rag) * smoothstep(-0.148, -0.125, f)
-		hc = mix(hc, C["pale"], 0.45 * smoothstep(0.8, 0.87, t) * smoothstep(-0.02, -0.08, f) * (1 - nose))
-		near = np.minimum(*[_len(P - e["c"]) / e["r"] for e in self.eyes.values()])
-		hc = mix(hc, C["pale"], 0.3 * smoothstep(2.7, 1.5, near + 0.35 * rag))
-		corner = _len((np.stack([t - 0.4, f + 0.108 + 0.12 * (t - 0.4)], 1)) / (0.04, 0.013))
-		hc = mix(hc, C["nose"], 0.4 * smoothstep(1.5, 0.3, corner))  # the gland in front of the eye
-		hc = mix(hc, C["nose"], 0.85 * smoothstep(1.36, 1.12, near))
+		hc = mix(hc, C["hump"], 0.5 * smoothstep(-0.07, 0.03, f + 0.02 * rag) * smoothstep(0.3, 0.55, t) * smoothstep(0.93, 0.84, t))
+		hc = mix(hc, C["hump"], 0.4 * smoothstep(0.075, 0.02, hx + 0.012 * rag) * smoothstep(0.3, 0.16, t) * smoothstep(-0.02, 0.03, f))  # the crown
+		hc = mix(hc, C["pale"], 0.45 * smoothstep(-0.2, -0.36, f + 0.03 * rag) * smoothstep(0.1, 0.35, t))
+		lips = smoothstep(0.79, 0.89, t - 0.35 * np.clip(f + 0.12, -0.1, 0.2) + 0.012 * rag)
+		hc = mix(hc, C["pale"], 0.8 * np.maximum(lips, smoothstep(0.7, 0.8, t + 0.015 * rag) * smoothstep(-0.2, -0.27, f + 0.012 * rag)))
+		# Bare skin only at the tip: broad above, narrow where it runs down to the lip.
+		wide = np.interp(f, (-0.165, -0.14, -0.11, -0.07, -0.03, 0.0), (0.014, 0.026, 0.054, 0.08, 0.082, 0.06))
+		line = np.array([(0.036, -0.092), (0.046, -0.078), (0.06, -0.066), (0.074, -0.066), (0.084, -0.076)])
+		hole = sd_polyline(np.stack([hx, f, 0 * f], 1), np.c_[line, 0 * line[:, 0]], np.array([0.015, 0.013, 0.009, 0.0065, 0.004]), 9)[0]
+		nose = smoothstep(0.012, -0.006, np.minimum(np.maximum(hx - wide, np.abs(f + 0.082) - 0.083), hole - 0.012) + 0.002 * rag) * smoothstep(0.875, 0.895, t)
+		near = np.full(n, 9.0)
+		rho, duct = near.copy(), near.copy()
+		for e in self.eyes.values():
+			mine = (np.sign(P[:, 0]) == e["sx"]) & (_len(P - e["c"]) < 6 * e["r"])
+			a, b, d, o = self.eye_plane(P[mine], e)
+			near[mine] = np.hypot(a / 1.25, b)
+			rho[mine] = np.where(d > 0, o, 9)
+			c = np.clip((a - 0.9) / 0.8, 0, 1)  # the gland runs forwards and down from the front corner, and fades
+			duct[mine] = np.where(d > 0, np.hypot(np.maximum(np.maximum(0.9 - a, a - 1.7), 0), b + 0.3 * c + 0.2 * c * c) / (0.34 - 0.1 * c) + 0.6 * c, 9)
+		hc = mix(hc, C["pale"], 0.5 * smoothstep(2.1, 1.1, near + 0.3 * rag))
+		hc = mix(hc, C["nose"], 0.65 * smoothstep(1.5, 0.1, duct))
+		hc = mix(hc, C["nose"] * 0.6, 0.95 * smoothstep(1.28, 1.1, rho))
 		col = mix(col, hc, k)
 
 		# Hair by hair, soft light, and the shade in the folds.
@@ -620,7 +777,11 @@ class IrishElk(Hoofed, GemAnimal):
 		col = col * (1 + amount * (0.1 * fine + 0.13 * clump) + 0.03 * soft)[:, None]
 		col = self.torso_shade(col, N) * (1 - 0.36 * crease * (region != "ear"))[:, None]
 		col = mix(col, C["nose"] * (1 + 0.25 * smoothstep(0.1, 0.9, N[:, 2]))[:, None], k * nose)
-		col = self.paint_muzzle(col, q, C["nose"] * 0.4, C["nose"] * 0.6, nostril=(0.94, -0.07, 0.066), size=0.024, mouth=self.CORNER)
+		# The nostrils: two commas, round next to the middle, with a tail that curls up and out to the side.
+		col = mix(col, C["nose"] * 0.25, 0.97 * smoothstep(0.004, -0.004, hole) * smoothstep(0.85, 0.88, t) * head)
+		# The line between the lips, soft towards the corner.
+		m = np.abs(f - np.interp(t, *self.MOUTH))
+		col = mix(col, C["nose"] * 0.7, 0.8 * head * smoothstep(0.013, 0.004, m) * smoothstep(self.CORNER - 0.015, self.CORNER + 0.05, t))
 		col = self.paint_ears(col, q, N, region, C["face"], C["inner"], C["back"], C["back"], rim=0.45, lines=0.25)
 		col = mix(col, C["hoof"], (region == "dew") * 0.9)
 		col = np.where((leg & (z < 0.2))[:, None], mix(col, C["hoof"] * 1.1, smoothstep(0.135, 0.115, z)), col)
@@ -705,6 +866,7 @@ class IrishElk(Hoofed, GemAnimal):
 		cheek = (region == "head") & (t < 0.12) & (f < -0.2)
 		L = np.where(cheek, 0.05, L)
 		L = np.where((t > 0.05) & (region != "head") & (f > -0.6), np.minimum(L, 0.05), L)
+		L = np.where((t > 0.12) & (f > -0.5), 0, L)  # the face has short hair, painted
 		ear = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0)
 		L = np.where((ear < 0.12) | (_len(q - self.hp(0.12, 0.05) - (0, 0, 0)) < 0.13), 0, L)
 		groin = smoothstep(0.2, 0.12, np.hypot(y + 0.52, 0.55 * (z - 1.3)))

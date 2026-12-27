@@ -38,7 +38,7 @@ NECK_A, NECK_B = (0, 2.5, 5.05), (0, 4.8, 5.45)
 
 # The head is drawn level, y forwards from the joint with the neck, and carried a little nose-down.
 HEAD_AT, HEAD_TILT = np.array((0, 4.8, 5.45)), rot_x(-11)
-HINGE = np.array((0, 0.98, -0.25))  # the corner of the mouth, where the jaw turns
+HINGE = np.array((0, 1.2, -0.27))  # the corner of the mouth, where the jaw turns
 GAPE = 20  # degrees the mouth is modelled open; skin folds it shut
 
 CLAW, TONGUE, TOOTH, LOCK = 4, 5, 6, 7  # vertex kinds after those of zone6_common
@@ -54,7 +54,7 @@ def from_head(p):
 
 def lip_z(H):
 	"""Height of the closed lips, head units: the long upper lip hangs over the lower in front; up a little to the corners."""
-	return -0.3 + 0.05 * smoothstep(1.6, 1.0, H[:, 1]) - 0.07 * smoothstep(1.55, 1.95, H[:, 1])
+	return -0.3 + 0.03 * smoothstep(1.55, 1.2, H[:, 1]) - 0.07 * smoothstep(1.6, 2.15, H[:, 1])
 
 
 def swing(H, deg):
@@ -66,6 +66,27 @@ def path(pts, n):
 	"""n points on a smooth curve through pts, each with as many numbers as they have."""
 	x = np.linspace(0, len(pts) - 1, n)
 	return np.array([[spline(v, [(i, p[a]) for i, p in enumerate(pts)]) for a in range(len(pts[0]))] for v in x])
+
+
+def loft(P, rows, n=2.4):
+	"""Distance to a body drawn by its outlines: rows of (y, half width, top, bottom), a rounded box of power n across."""
+	K = np.array(rows)
+	y = np.linspace(K[0, 0], K[-1, 0], 160)
+	a, top, low = (np.interp(P[:, 1], y, [spline(v, [(q[0], q[i]) for q in rows]) for v in y]) for i in (1, 2, 3))
+	b, x, z = np.maximum(top - low, 0.04) / 2, np.abs(P[:, 0]), np.abs(P[:, 2] - (top + low) / 2)
+	a = np.maximum(a, 0.02)
+	u, v = np.maximum(x / a, 1e-4), np.maximum(z / b, 1e-4)
+	k = (u ** n + v ** n) ** (1 / n)
+	g = np.hypot((u / k) ** (n - 1) / a, (v / k) ** (n - 1) / b)
+	return np.maximum(np.maximum((k - 1) / g, K[0, 0] - P[:, 1]), P[:, 1] - K[-1, 0])
+
+
+# The head's outlines, from the skull: a low brain-case, the narrowest muzzle of the ground sloths with a long toothless front,
+# and a lower jaw that bulges deep under the cheek teeth and runs out in a narrow spout. (y, half width, top, bottom)
+SKULL = [(-0.3, 0.38, 0.38, -0.4), (0.1, 0.42, 0.54, -0.5), (0.4, 0.44, 0.61, -0.52), (0.7, 0.405, 0.56, -0.52), (0.95, 0.335, 0.41, -0.52), (1.25, 0.265, 0.27, -0.5),
+	(1.6, 0.225, 0.21, -0.47), (1.85, 0.195, 0.17, -0.45), (2.0, 0.17, 0.125, -0.45), (2.1, 0.148, 0.07, -0.45), (2.19, 0.118, -0.015, -0.44), (2.26, 0.085, -0.11, -0.41), (2.31, 0.045, -0.22, -0.35)]
+JAW = [(0.0, 0.3, -0.1, -0.55), (0.4, 0.31, -0.1, -0.74), (0.8, 0.29, -0.1, -0.9), (1.1, 0.26, -0.1, -0.93), (1.35, 0.23, -0.14, -0.89), (1.6, 0.185, -0.18, -0.73),
+	(1.8, 0.16, -0.2, -0.58), (1.95, 0.13, -0.22, -0.51), (2.05, 0.09, -0.26, -0.45)]
 
 
 def horn(pts, r0, r1, sides=6, rings=5, flat=1.0):
@@ -126,18 +147,21 @@ class Megatherium(SteadyLegs, GemAnimal):
 			phase={"BL": 0.0, "BR": 0.14, "FL": 0.46, "FR": 0.61}),
 	}
 	VOXEL = 0.042
-	TRIS = 2450
+	TRIS = 2280
 	MAX_TRIS = 14000  # with the hair
 	MAX_KB = 3584
 	TEX_RES = 1024
 	LO, HI = (-2.7, -8.4, -0.1), (2.7, 7.5, 7.9)
 	SIZE = ((4.4, 5.9), (14.0, 15.6), (7.1, 7.9))
+	# The opening between the lids, seen along the gaze, in eye radii: to the front corner, to the back one, up and down; how
+	# far the front corner hangs (degrees), and how high the rim of skin stands (times the ball).
+	ALMOND, SLANT, RIM = (1.0, 0.9, 0.64, 0.52), 10, 1.165
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.4, -0.4, 0.35, 1.0
 	IRIS = 38
 	SQUINT_COVER = (0.35, 0.72)
-	EYE = dict(r=0.112, sink=0.6, origin=tuple(from_head((0.05, 0.86, 0.13))), aim=(0.92, 0.38, 0.03), gaze=(0.84, 0.54, 0.02))
+	EYE = dict(r=0.1, sink=0.86, origin=tuple(from_head((0.05, 0.82, 0.12))), aim=(0.92, 0.38, 0.03), gaze=(0.84, 0.54, 0.02))
 	LID = dict(open=40, low=-42, close=43, low_close=14, angry=12)
-	LID_KIT = dict(angry=11, cover=0.42, rise=0.24, margin=9)
+	LID_KIT = dict(cover=0.44, rise=0.30, angry=12, thick=(1.12, 1.06), strip=0.6, margin=10)
 	NECK = dict(at=(0, 3.9, 5.2), axis=(0, 1, 0.08), reach=1.8)
 	HEAD_LOOK = (0, -0.1, -0.25, 3.0)
 	START_AIR = 0
@@ -156,12 +180,12 @@ class Megatherium(SteadyLegs, GemAnimal):
 			"Chest": ((0, 0.6, 5.0), (0, 2.5, 5.05), "Spine"),
 			"Neck": (NECK_A, tuple(HEAD_AT), "Chest"),
 			"Head": (tuple(HEAD_AT), tuple(from_head((0, 2.0, 0))), "Neck"),
-			"Jaw": (tuple(from_head(HINGE)), tuple(from_head((0, 1.8, -0.42))), "Head"),
-			"Tongue1": (tuple(from_head((0, 0.7, -0.33))), tuple(from_head((0, 1.35, -0.33))), "Jaw"),
-			"Tongue2": (tuple(from_head((0, 1.35, -0.33))), tuple(from_head((0, 1.8, -0.33))), "Tongue1"),
+			"Jaw": (tuple(from_head(HINGE)), tuple(from_head((0, 1.95, -0.4))), "Head"),
+			"Tongue1": (tuple(from_head((0, 0.95, -0.35))), tuple(from_head((0, 1.5, -0.35))), "Jaw"),
+			"Tongue2": (tuple(from_head((0, 1.5, -0.35))), tuple(from_head((0, 1.86, -0.36))), "Tongue1"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = (tuple(from_head((sx * 0.4, 0.2, 0.2))), tuple(from_head((sx * 0.6, 0.12, 0.42))), "Head")
+			B["Ear" + s] = (tuple(from_head((sx * 0.36, 0.14, 0.24))), tuple(from_head((sx * 0.5, 0.1, 0.38))), "Head")
 		for fb, L, par in (("F", ARM, "Chest"), ("B", LEG, "Hips")):
 			for s, sx in SIDES.items():
 				at = lambda p: (sx * p[0], p[1], p[2] if len(p) > 2 else 0.0)
@@ -233,26 +257,19 @@ class Megatherium(SteadyLegs, GemAnimal):
 		return f
 
 	def head_parts(self, add, ell, cone):
-		"""Small, long and narrow: a low skull, strong cheekbones, a deep jaw and a blunt muzzle with a long upper lip."""
+		"""Small, long and low: see SKULL and JAW; small round ears, and a small bare nose over a pointed, overhanging upper lip."""
 		def head(name, sdf, k, region="head", bones=None):
 			add(name, lambda P: sdf(to_head(P)), k, bones or const_w(Head=1), region, 0.03)
-		head("skull", ell((0, 0.4, 0.12), (0.43, 0.62, 0.39)), 0.25)
+		head("skull", lambda P: loft(P, SKULL), 0.2)
+		head("jaw", lambda P: loft(P, JAW), 0.08)
 		for s, sx in SIDES.items():
-			head("cheek" + s, ell((sx * 0.24, 0.55, -0.16), (0.22, 0.46, 0.4)), 0.15)
-			head("brow" + s, cone((sx * 0.2, 1.0, 0.27), (sx * 0.34, 0.72, 0.3), 0.09, 0.09), 0.14)
-			head("zygoma" + s, cone((sx * 0.34, 1.0, -0.05), (sx * 0.41, 0.55, -0.05), 0.075, 0.1), 0.14)
-		head("bridge", cone((0, 0.75, 0.17), (0, 1.82, 0.11), 0.28, 0.23), 0.14)
-		head("muzzle", lambda P: sd_roundbox(P, (0, 1.45, -0.1), (0.31, 0.58, 0.31), 0.2), 0.32)
-		head("jaw", cone((0, 0.5, -0.36), (0, 1.45, -0.42), 0.34, 0.25, 0.95), 0.12)
-		head("jawfront", lambda P: sd_roundbox(P, (0, 1.4, -0.43), (0.275, 0.42, 0.17), 0.13), 0.1)
-		head("jawdeep", ell((0, 0.85, -0.52), (0.27, 0.5, 0.3)), 0.15)
-		head("lip", ell((0, 1.95, -0.14), (0.29, 0.2, 0.27)), 0.1, "muzzle")
-		head("chin", ell((0, 1.74, -0.44), (0.22, 0.16, 0.14)), 0.08, "muzzle")
-		head("nose", ell((0, 2.07, 0.1), (0.21, 0.12, 0.16), rot_x(-10)), 0.08, "nose")
+			head("brow" + s, cone((sx * 0.19, 1.02, 0.25), (sx * 0.31, 0.74, 0.29), 0.07, 0.08), 0.1)
+			head("zygoma" + s, cone((sx * 0.3, 0.98, -0.09), (sx * 0.385, 0.5, -0.06), 0.06, 0.09), 0.14)
+		head("nose", ell((0, 2.0, 0.035), (0.14, 0.125, 0.1), rot_x(-25)), 0.05, "nose")
 		for s, sx in SIDES.items():
-			a, b = np.array((sx * 0.4, 0.2, 0.2)), np.array((sx * 0.6, 0.12, 0.42))
+			a, b = np.array((sx * 0.36, 0.14, 0.24)), np.array((sx * 0.5, 0.1, 0.38))
 			w = (lambda a, b, n: lambda P: (lambda v: {n: v, "Head": 1 - v})(smoothstep(0.0, 0.5, seg_t(to_head(P), a, b))))(a, b, "Ear" + s)
-			head("ear" + s, ell((sx * 0.53, 0.14, 0.33), (0.11, 0.06, 0.16), rot_z(sx * -25) @ rot_y(sx * 40)), 0.05, "ear", w)
+			head("ear" + s, ell((sx * 0.47, 0.14, 0.4), (0.13, 0.06, 0.14), rot_z(sx * -30) @ rot_y(sx * 45)), 0.05, "ear", w)
 
 	def leg_parts(self, add, ell, cone):
 		for s, sx in SIDES.items():
@@ -316,12 +333,12 @@ class Megatherium(SteadyLegs, GemAnimal):
 			pts = [(gx - 0.24, gy + 0.9, 0.31), (gx - 0.27, gy + 1.25, 0.33), (gx - 0.36, gy + 1.52, 0.23), (gx - 0.5, gy + 1.7, 0.07)]
 			V, F = horn([(sx * a, b, c) for a, b, c in pts], 0.17, 0.035)
 			out.append((CLAW, {f"LegB{s}_Hoof": 1.0}, V, F))
-		V, F = horn([(0, 0.55, -0.36), (0, 0.95, -0.33), (0, 1.35, -0.32), (0, 1.66, -0.34)], 0.08, 0.065, sides=8, rings=8, flat=0.5)
+		V, F = horn([(0, 0.95, -0.4), (0, 1.25, -0.37), (0, 1.55, -0.355), (0, 1.82, -0.365)], 0.075, 0.045, sides=8, rings=8, flat=0.5)
 		out.append((TONGUE, None, V, F))
 		for up in (True, False):  # two low flat ridges of cheek teeth in each jaw, far back
 			for sx in (-1, 1):
 				z0, z1 = (-0.1, -0.265) if up else (-0.5, -0.305)
-				c = np.array([(sx * (0.13 + dx), y, z) for z, k in ((z0, 1.0), (z1, 0.82)) for dx, y in ((-0.042 * k, 1.1), (0.045 * k, 1.1), (0.042 * k, 1.46), (-0.04 * k, 1.46))])
+				c = np.array([(sx * (0.1 + dx), y, z) for z, k in ((z0, 1.0), (z1, 0.82)) for dx, y in ((-0.035 * k, 1.25), (0.038 * k, 1.25), (0.03 * k, 1.53), (-0.035 * k, 1.53))])
 				F = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
 				V, F = outward(c, F)
 				out.append((TOOTH, {"Head" if up else "Jaw": 1.0}, V, F))
@@ -337,29 +354,36 @@ class Megatherium(SteadyLegs, GemAnimal):
 		q[:, 0] = np.abs(q[:, 0])
 		near = (q[:, 1] > 1.7) & (q[:, 1] < 2.6) & (np.abs(q[:, 2]) < 0.6)
 		if near.any():  # nostrils
-			d[near] = -smin(-d[near], sd_ellipsoid(q[near], (0.095, 2.18, 0.1), (0.045, 0.08, 0.05), rot_z(-20)), 0.03)
+			d[near] = -smin(-d[near], sd_ellipsoid(q[near], (0.06, 2.15, 0.03), (0.032, 0.06, 0.036), rot_z(-20)), 0.03)
 		return np.maximum(d, -P[:, 2])
 
 	def halves(self, P):
 		"""Distances to the head over the lips and to the lowered jaw."""
 		H = to_head(P)
 		C = swing(H, GAPE)
-		room = lambda q, z, h: sd_roundbox(q, (0, 1.35, z), (0.185, 0.36, h), 0.08)
+		room = lambda q, z, h: sd_roundbox(q / np.stack([smoothstep(2.6, 1.0, q[:, 1]) * 0.9 + 0.1, np.ones(len(q)), np.ones(len(q))], 1), (0, 1.52, z), (0.165, 0.34, h), 0.07)
 		up = np.maximum(np.maximum(self.shut_sdf(P), lip_z(H) - H[:, 2]), -room(H, -0.24, 0.17))
 		low = np.maximum(np.maximum(self.shut_sdf(from_head(C)), C[:, 2] - lip_z(C)), -room(C, -0.36, 0.15))
-		low = np.maximum(low, C[:, 1] - 1.85 + 0.5 * (C[:, 2] + 0.42) + 0.9 * C[:, 0] ** 2)  # a round lower lip behind the upper one
+		low = np.maximum(low, C[:, 1] - 2.03 + 8 * np.clip(-0.41 - C[:, 2], 0, 0.14) ** 2 + 4 * C[:, 0] ** 2)  # a round lower lip behind the upper one
 		return up, low
 
-	def in_front(self, P):
-		H = to_head(P)
-		return (H[:, 1] > HINGE[1]) & (_len(H - HINGE) < 1.7)
+	@staticmethod
+	def give(H):
+		"""How much the skin of the throat, behind the corner of the mouth, goes with the jaw."""
+		return smoothstep(-0.1, -0.3, H[:, 2] - HINGE[2]) * smoothstep(HINGE[1] - 0.45, HINGE[1], H[:, 1])
 
 	def sdf(self, P):
-		d = self.shut_sdf(P)
-		m = self.in_front(P)
+		H = to_head(P)
+		near = (H[:, 1] > HINGE[1] - 0.45) & (_len(H - HINGE) < 1.7)
+		if not near.any():
+			return self.shut_sdf(P)
+		Q = P.copy()
+		Q[near] = self.fold(P[near], self.give(H[near]), GAPE)
+		d = self.shut_sdf(Q)
+		m = near & (H[:, 1] > HINGE[1])
 		if m.any():
 			up, low = self.halves(P[m])
-			d[m] = np.minimum(np.minimum(up, low), np.maximum(d[m], to_head(P[m])[:, 1] - HINGE[1]))
+			d[m] = np.minimum(np.minimum(up, low), np.maximum(d[m], H[m, 1] - HINGE[1]))
 		return np.maximum(d, -P[:, 2])
 
 	def jaw_w(self, P):
@@ -367,18 +391,144 @@ class Megatherium(SteadyLegs, GemAnimal):
 		only the skin under the throat gives."""
 		w = np.zeros(len(P))
 		H = to_head(P)
-		m = (H[:, 1] > HINGE[1] - 0.3) & (_len(H - HINGE) < 1.7) & (H[:, 2] < 0.4)
+		m = (H[:, 1] > HINGE[1] - 0.45) & (_len(H - HINGE) < 1.7) & (H[:, 2] < 0.4)
 		if m.any():
 			up, low = self.halves(P[m])
 			q = H[m]
-			deep = smoothstep(-0.1, -0.3, q[:, 2] - HINGE[2])
+			deep, ramp = smoothstep(-0.1, -0.3, q[:, 2] - HINGE[2]), self.give(q)
 			w[m] = np.where(q[:, 1] > HINGE[1] + 0.02, low < up, 0.0)
-			ramp = deep * smoothstep(HINGE[1] - 0.3, HINGE[1] + 0.12, q[:, 1])
 			w[m] = np.where(q[:, 1] < HINGE[1] + 0.12, np.where(q[:, 1] > HINGE[1] + 0.02, np.minimum(w[m], np.maximum(ramp, 0.0) + (deep <= 0.01) * w[m]), ramp), w[m])
 		return w
 
-	def fold(self, P, w, deg=GAPE + 1.0):
+	def fold(self, P, w, deg=GAPE + 2.2):
 		return P + w[:, None] * (from_head(swing(to_head(P), deg)) - P)
+
+	# -- the eyes, as in irish_elk.py: a ball under a rim of skin with an almond opening; the lids slide out from under it --
+	def eye_plane(self, P, e):
+		"""For points round the eye e, in eye radii as seen along its gaze: how far in front of the middle, how far above it
+		(both along the slant of the opening), how far out; and how they lie to the opening (1: on its edge, less: inside)."""
+		q = (np.atleast_2d(P) - e["c"]) / e["r"]
+		s = e["s"] * (1 if e["s"][1] > 0 else -1)
+		k = math.radians(self.SLANT)
+		a, b = q @ (math.cos(k) * s - math.sin(k) * e["u"]), q @ (math.sin(k) * s + math.cos(k) * e["u"])
+		A, B, U, D = self.ALMOND
+		rho = np.sqrt((a / np.where(a > 0, A, B)) ** 2 + (np.abs(b) / np.where(b > 0, U, D)) ** (2 / 1.3))
+		return a, b, q @ e["f"], rho
+
+	def setup_lid_kit(self):
+		"""The lids rest under the rim round the opening."""
+		def under(P):
+			e = self.eyes["R" if P[0, 0] > 0 else "L"]
+			_, _, d, rho = self.eye_plane(P, e)
+			return np.where((rho > 1) | (d < 0), -1.0, 1.0)
+		if getattr(self, "kit", None) is None:
+			self.sdf = under
+			try:
+				super().setup_lid_kit()
+			finally:
+				del self.sdf
+
+	def eye_rim(self, V, F, kind):
+		"""Skin round the right eye drawn ring by ring, from the edge of a hole in the coarse skin to the opening."""
+		e, n = self.eyes["R"], 16
+		c, r, f = e["c"], e["r"], e["f"]
+		aim = unit(unit(np.array(self.EYE["aim"])) + 0.6 * f)
+		s = unit(np.cross((0, 0, 1.0), aim))
+		up = np.cross(aim, s)
+		q = np.array(V) - c
+		flat = np.stack([q @ s, q @ up], 1) / r / (1.75, 1.45)
+		close = (q @ aim > -1.6 * r) & (_len(q) < 5 * r)
+
+		def far(T):
+			"""How far a flat triangle is from the middle."""
+			d, inside = [], []
+			for a, b in zip(T, np.roll(T, -1, 0)):
+				t = np.clip(-a @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
+				d.append(np.linalg.norm(a + t * (b - a)))
+				inside.append(a[0] * b[1] - a[1] * b[0] > 0)
+			return 0.0 if len(set(inside)) == 1 else min(d)
+		out = [kind[t[0]] == Z.BODY and all(close[i] for i in t) and far(flat[list(t)]) < 1.06 for t in F]
+		edges = {(t[i], t[(i + 1) % 3]) for t, o in zip(F, out) if o for i in range(3)}
+		after = {a: b for a, b in edges if (b, a) not in edges}
+		loop = [next(iter(after))]
+		while after[loop[-1]] != loop[0]:
+			loop.append(after[loop[-1]])
+		assert len(loop) == len(after), "the hole round the eye isn't one loop"
+		V, F, kind = list(V), [t for t, o in zip(F, out) if not o], list(kind)
+
+		def skin(x, y):
+			"""The height (eye radii) of the skin over a point of the plane across the eye."""
+			h = np.linspace(-1.5, 2.5, 401)
+			d = self.shut_sdf(c + r * (x * s + y * up + h[:, None] * aim))
+			return float(h[np.nonzero(d < 0)[0][-1]])
+		k = math.radians(self.SLANT)
+		fw = e["s"] * (1 if e["s"][1] > 0 else -1)
+		e1, e2 = math.cos(k) * fw - math.sin(k) * e["u"], math.sin(k) * fw + math.cos(k) * e["u"]
+		A, B, U, D = self.ALMOND
+		rim = []
+		for a in np.arange(n) * TAU / n:
+			x, y = math.cos(a), math.sin(a)
+			x, y = x * (A if x > 0 else B), math.copysign(abs(y) ** 1.3, y) * (U if y > 0 else D)
+			rim.append(x * e1 + y * e2 + math.sqrt(self.RIM ** 2 - x * x - y * y) * f)
+		rim = np.array(rim)
+		plane = np.stack([rim @ s, rim @ up], 1)
+		if np.cross(np.append(plane[0], 0), np.append(plane[1], 0))[2] < 0:
+			rim, plane = rim[::-1], plane[::-1]
+		edge = plane / np.linalg.norm(plane / (1.75, 1.45), axis=1)[:, None]  # on the hole's oval, the same way out
+		rings = []
+		for share, puff in ((1.0, 0.0), (0.62, 0.02), (0.28, 0.05)):
+			ring = []
+			for p, o in zip(plane, edge):
+				x, y = p + (o - p) * share
+				h = skin(x, y) + puff
+				ball = math.sqrt(max((self.RIM + 0.035) ** 2 - x * x - y * y, 0.0))
+				h = h if share == 1 else float(np.log(np.exp(12 * h) + np.exp(12 * ball)) / 12) if ball > 0 else h
+				ring.append(c + r * (x * s + y * up + h * aim))
+			rings.append(ring)
+		rings += [c + r * rim, c + r * 0.96 * rim / self.RIM]
+		ids = []
+		for ring in rings:
+			ids.append(list(range(len(V), len(V) + n)))
+			V += [tuple(map(float, p)) for p in ring]
+			kind += [Z.BODY] * n
+		for a, b in zip(ids, ids[1:]):
+			for i in range(n):
+				j = (i + 1) % n
+				F += [(a[i], a[j], b[j]), (a[i], b[j], b[i])]
+		# Between the hole's edge and the outer ring: triangles from the one or the other, whichever is behind.
+		ang = lambda p: math.atan2(p[1], p[0])
+		turned = lambda a, b: (b - a + math.pi) % TAU - math.pi
+		if sum(turned(ang(flat[a]), ang(flat[b])) for a, b in zip(loop, loop[1:] + loop[:1])) < 0:
+			loop = loop[::-1]
+		oval = [ang(p / (1.75, 1.45)) for p in edge]
+		at = min(range(len(loop)), key=lambda i: abs(turned(ang(flat[loop[i]]), oval[0])))
+		loop = loop[at:] + loop[:at]
+		ta, tb = [oval[0] + turned(oval[0], ang(flat[loop[0]]))], [oval[0]]
+		for a, b in zip(loop, loop[1:] + loop[:1]):
+			ta.append(ta[-1] + turned(ang(flat[a]), ang(flat[b])))
+		for i in range(n):
+			tb.append(tb[-1] + turned(oval[i], oval[(i + 1) % n]))
+		i = j = 0
+		while i < len(loop) or j < n:
+			a, b = loop[i % len(loop)], ids[0][j % n]
+			if j == n or (i < len(loop) and ta[i] + ta[i + 1] < tb[j] + tb[j + 1]):
+				i += 1
+				F.append((a, loop[i % len(loop)], b))
+			else:
+				j += 1
+				F.append((a, ids[0][j % n], b))
+		used = np.zeros(len(V), bool)
+		used[[i for t in F for i in t]] = True
+		new = np.cumsum(used) - 1
+		return [v for v, u in zip(V, used) if u], [tuple(int(new[i]) for i in t) for t in F], [k for k, u in zip(kind, used) if u]
+
+	def eye_rims(self, V, F):
+		"""eye_rim on both sides: the left eye is done in the mirror."""
+		flip = lambda V, F: ([(-v[0], v[1], v[2]) for v in V], [t[::-1] for t in F])
+		for _ in range(2):
+			V, F, _k = self.eye_rim(V, F, [Z.BODY] * len(V))
+			V, F = flip(V, F)
+		return V, F
 
 	# -- mesh --
 	def build_mesh(self):
@@ -393,9 +543,9 @@ class Megatherium(SteadyLegs, GemAnimal):
 		bpy.context.scene.collection.objects.link(ob)
 		H = to_head(verts)
 		face = smoothstep(-0.1, 0.3, H[:, 1]) * (_len(H * (1, 0, 1)) < 1)
-		mouth = smoothstep(0.95, 1.15, H[:, 1]) * smoothstep(-0.0, -0.1, H[:, 2])
+		mouth = smoothstep(1.1, 1.25, H[:, 1]) * smoothstep(-0.0, -0.1, H[:, 2])
 		feet = smoothstep(1.1, 0.8, verts[:, 2]) * (verts[:, 1] > -4)
-		keep = np.max([0.82 * face, 0.92 * mouth, 0.5 * feet], 0)
+		keep = np.max([0.86 * face, 0.95 * mouth, 0.99 * smoothstep(1.8, 1.9, H[:, 1]) * (_len(H * (1, 0, 1)) < 1), 0.5 * feet], 0)
 		group = ob.vertex_groups.new(name="keep")
 		for i, w in enumerate(np.round(1 - keep, 2)):
 			group.add([i], float(w), "REPLACE")
@@ -407,6 +557,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		V = [tuple(v.co[:2]) + (max(v.co.z, 0.0),) for v in me2.vertices]
 		F = [tuple(p.vertices) for p in me2.polygons]
 		bpy.data.objects.remove(ob)
+		V, F = self.eye_rims(V, F)
 		kind, side = [Z.BODY] * len(V), [""] * len(V)
 		self.jaw = list(self.jaw_w(np.array(V)))
 		self.extra = []
@@ -455,14 +606,58 @@ class Megatherium(SteadyLegs, GemAnimal):
 		scale = self.uv_scale
 		small = {tuple(np.round(p.center[:], 4)) for p in ob.data.polygons if kind[p.vertices[0]] > Z.LID_LOW}
 		self.uv_scale = lambda c: 2.0 if tuple(np.round(c, 4)) in small else scale(c)
-		super().unwrap(ob)
+		me = ob.data
+
+		def pack(*a, **kw):
+			"""Before the islands are packed: each side of the face in one piece, so that no seam crosses the cheek."""
+			bpy.ops.object.mode_set(mode="OBJECT")
+			co, uv = to_head([v.co[:] for v in me.vertices]), me.uv_layers.active.data
+			face, rest = {-1: [], 1: []}, []
+			for p in me.polygons:
+				c, sx = co[list(p.vertices)], np.sign(p.center.x)
+				if kind[p.vertices[0]] != Z.BODY or not 0.42 < c[:, 1].min() or c[:, 1].max() > 2.6:
+					continue
+				if p.normal.x * sx > 0.4:
+					face[int(sx)].append(p)
+				else:
+					rest.append(p)
+			area = lambda q: 0.5 * abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, np.roll(q, -1, 0))))
+			k = np.median([math.sqrt(area(np.array([uv[i].uv[:] for i in p.loop_indices])) / max(p.area, 1e-9)) for p in rest if p.area > 1e-4])
+			for sx, P in face.items():
+				for p in P:
+					for i, v in zip(p.loop_indices, p.vertices):
+						uv[i].uv = (k * (sx * co[v, 1] + 5 + 6 * sx), k * co[v, 2])
+			bpy.ops.object.mode_set(mode="EDIT")
+			bpy.ops.mesh.select_all(action="SELECT")
+			bpy.ops.uv.select_all(action="SELECT")
+			return bpy.ops.uv.pack_islands(*a, **kw)
+		self.pack = pack
+		self.unwrap_all(ob)
 		del self.uv_scale
 		self.kind = kind
+
+	def unwrap_all(self, ob):
+		"""unwrap of zone6_common.py, with self.pack for the last step."""
+		me = ob.data
+		bpy.context.view_layer.objects.active = ob
+		ob.select_set(True)
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		uv = me.uv_layers.active.data
+		for poly in me.polygons:
+			k = self.kind[poly.vertices[0]]
+			s = self.EYE_UV[0] if k == Z.EYE else self.EYE_UV[1] if k != Z.BODY else self.uv_scale(np.array(poly.center[:]))
+			for i in poly.loop_indices:
+				uv[i].uv = uv[i].uv * s
+		self.pack(rotate=True, scale=True, margin=0.006)
+		bpy.ops.object.mode_set(mode="OBJECT")
 
 	# -- the coat --
 	STRIP = 0.76  # the skin's share of the texture's height; the drawn locks lie above it
 	TONES, DRAWN = 16, 5  # colours and drawings of locks in that strip: DRAWN rows of TONES
-	LOCKS, GAP = 2290, 0.84  # at most so many locks; GAP: how far apart
+	LOCKS, GAP = 2255, 0.84  # at most so many locks; GAP: how far apart
 
 	def lie(self, P, N, region):
 		"""The way the hair hangs: parted along the spine, back a little and down the sides, always down."""
@@ -498,8 +693,10 @@ class Megatherium(SteadyLegs, GemAnimal):
 		L = np.where(on("leg"), 1.45 - 0.45 * smoothstep(2.6, 1.0, z), L)
 		s = np.clip((-3.3 - y) / 4.45, 0, 1)
 		L = np.where(on("tail"), (1.45 - 0.5 * s) * (1 - 0.5 * under), L)
-		head = on("head") & (H[:, 1] < 0.56 + 0.12 * smoothstep(0.1, 0.35, H[:, 2]))
-		L = np.where(on("head"), np.where(head, 0.62 - 0.36 * smoothstep(-0.1, 0.65, H[:, 1]), 0), L)
+		# On the head as far as the crown, the cheeks behind the eyes and the depth of the jaw; the face has short hair.
+		edge = 0.62 + 0.1 * smoothstep(0.35, 0.5, H[:, 2]) + 0.24 * smoothstep(-0.25, -0.6, H[:, 2])
+		head = on("head") & (H[:, 1] < edge)
+		L = np.where(on("head"), np.where(head, 0.6 - 0.28 * smoothstep(-0.6, 0.0, H[:, 1] - edge), 0), L)
 		# Nothing may brush the ground, nor bury the hands and feet.
 		floor = np.where(on("arm"), 0.62, np.where(on("leg"), 0.5, np.where(on("tail"), 0.3, 1.35)))
 		L = np.minimum(L, (z - floor) / 0.85)
@@ -510,7 +707,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		for e in self.eyes.values():
 			chance *= _len(P - e["c"]) > 3.6 * e["r"]
 		for sx in (-1, 1):
-			chance *= _len(H - np.array((sx * 0.54, 0.16, 0.3))) > 0.23
+			chance *= _len(H - np.array((sx * 0.48, 0.17, 0.41))) > 0.14
 		return chance, np.maximum(L, 0.12), self.lie(P, N, region)
 
 	def shut_regions(self, P):
@@ -711,7 +908,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		for n, m, W in self.extra:
 			if W is None:
 				y = to_head(co[n:n + m])[:, 1]
-				w2 = smoothstep(1.1, 1.55, y)
+				w2 = smoothstep(1.3, 1.7, y)
 				for i in range(m):
 					for b, w in (("Tongue1", 1 - w2[i]), ("Tongue2", w2[i])):
 						if w > 0.01:
@@ -721,7 +918,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 					G[b].add(list(range(n, n + m)), w, "REPLACE")
 
 	# -- colour --
-	SKIN = dict(nose=rgb(48, 38, 37), claw=rgb(92, 76, 60), tip=rgb(176, 156, 126), foot=rgb(66, 53, 46), iris=rgb(84, 50, 28))
+	SKIN = dict(nose=rgb(48, 38, 37), claw=rgb(92, 76, 60), tip=rgb(176, 156, 126), foot=rgb(66, 53, 46), iris=rgb(66, 40, 25))
 	COATS = {
 		"Brown": dict(SKIN, back=rgb(96, 66, 44), side=rgb(140, 101, 68), low=rgb(104, 73, 50), limb=rgb(88, 60, 42), neck=rgb(150, 112, 76), tail=rgb(98, 68, 46), face=rgb(134, 102, 74), muzzle=rgb(84, 64, 52)),
 		"Rust": dict(SKIN, back=rgb(126, 58, 28), side=rgb(178, 92, 44), low=rgb(134, 62, 30), limb=rgb(104, 46, 26), neck=rgb(188, 104, 52), tail=rgb(122, 54, 28), face=rgb(170, 100, 58), muzzle=rgb(104, 62, 46)),
@@ -756,7 +953,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		C = self.COATS[variant]
 		kinds = self.kinds
 		jaw = self.jaw_w(P) > 0.5
-		Q = self.fold(P, jaw.astype(float), GAPE)  # the closed head
+		Q = self.fold(P, self.jaw_w(P), GAPE)  # the closed head
 		H = to_head(Q)
 		ax, hy, hz = np.abs(H[:, 0]), H[:, 1], H[:, 2]
 		hair, crease = self.detail(P, N, region)
@@ -769,18 +966,24 @@ class Megatherium(SteadyLegs, GemAnimal):
 		col = np.where((head | on("hand", "foot"))[:, None], col, col * 0.92)  # the undercoat lies in the shade of the locks
 		# The face: short hair, darker round the eyes and down the muzzle to a bare dark nose and lips.
 		f = head * 1.0
-		col = mix(col, C["muzzle"], f * smoothstep(1.05, 1.6, hy + 0.05 * hair) * 0.9)
+		col = mix(col, C["muzzle"], f * smoothstep(1.1, 1.75, hy + 0.05 * hair) * 0.9)
 		eye = np.abs(np.array(to_head(self.eyes["R"]["c"][None])[0]))
-		col = mix(col, C["muzzle"], 0.75 * f * soft(eye + (0, 0.03, -0.02), (0.2, 0.24, 0.19), 0.5))
-		col = mix(col, C["muzzle"] * 0.5, f * soft(eye, (0.15, 0.15, 0.135), 0.15))
+		# The dark skin round a sloth's eyes, drawn out towards the nose and back over the cheek; darkest on the rim of the lids.
+		col = mix(col, C["muzzle"] * 0.85, 0.85 * f * soft(eye + (0, 0.05, -0.03), (0.26, 0.3, 0.19), 0.45))
+		col = mix(col, C["muzzle"] * 0.55, 0.85 * f * soft(eye, (0.15, 0.15, 0.125), 0.3))
+		col = mix(col, C["neck"] * 1.04, 0.5 * f * soft((0.0, 0.85, 0.5), (0.3, 0.33, 0.2), 0.6))  # a pale brow over them
+		for e in self.eyes.values():  # the bare edge of the lids
+			mine = (np.sign(P[:, 0]) == e["sx"]) & (_len(P - e["c"]) < 3 * e["r"])
+			_, _, d, rho = self.eye_plane(P[mine], e)
+			col[mine] = mix(col[mine], C["nose"] * 0.6, 0.95 * smoothstep(1.3, 1.1, np.where(d > 0, rho, 9)))
 		col = mix(col, C["neck"], 0.45 * f * soft(eye + (0, -0.02, 0.24), (0.14, 0.24, 0.07), 0.5))
-		col = mix(col, C["neck"], 0.4 * f * soft((0.3, 0.75, -0.3), (0.2, 0.35, 0.16), 0.6))
-		pad = np.maximum(smoothstep(1.9, 2.03, hy + 0.025 * hair) * smoothstep(-0.1, 0.0, hz), on("nose") * smoothstep(1.92, 2.02, hy)) * f
+		col = mix(col, C["neck"], 0.5 * f * soft((0.28, 0.85, -0.38), (0.2, 0.4, 0.22), 0.6))
+		pad = np.maximum(smoothstep(1.86, 1.98, hy + 0.02 * hair) * smoothstep(-0.16, -0.06, hz), on("nose") * smoothstep(1.88, 1.96, hy)) * f
 		seam = np.abs(hz - lip_z(H))
-		lips = f * smoothstep(0.085, 0.04, seam + 0.01 * hair) * smoothstep(1.0, 1.3, hy)
+		lips = f * smoothstep(0.085, 0.04, seam + 0.01 * hair) * smoothstep(1.2, 1.35, hy)
 		bare = np.maximum(pad, 0.85 * lips)
 		col = mix(col, C["nose"] * (1 + 0.45 * smoothstep(0.2, 0.9, nz))[:, None], bare)
-		hole = smoothstep(1.35, 0.85, _len((np.stack([ax, hy, hz], 1) - np.array((0.095, 2.17, 0.1))) / np.array((0.055, 0.12, 0.06))))
+		hole = smoothstep(1.35, 0.85, _len((np.stack([ax, hy, hz], 1) - np.array((0.06, 2.15, 0.03))) / np.array((0.038, 0.09, 0.042))))
 		col = mix(col, C["nose"] * 0.3, hole * f)
 		# Hands and feet: thinner, darker hair over tough skin.
 		foot = on("hand", "foot") * smoothstep(1.0, 0.55, Q[:, 2])
@@ -789,7 +992,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		amount = np.where(head, 0.34, np.where(on("hand", "foot"), 0.13, 0.6)) * (1 - bare)
 		col = col * (shade * (1 + amount * hair))[:, None]
 		# Inside the mouth: dark lips, then the palate and the floor.
-		m = f * (hy > HINGE[1]) * smoothstep(0.35, 0.1, seam) > 0
+		m = f * (hy > HINGE[1] + 0.06) * smoothstep(0.35, 0.1, seam) > 0
 		if m.any():
 			deep = -self.shut_sdf(Q[m])
 			c = mix(col[m], rgb(46, 26, 28), smoothstep(0.035, 0.055, deep))
@@ -846,7 +1049,7 @@ class Megatherium(SteadyLegs, GemAnimal):
 		return img
 
 	def eye_look(self, variant):
-		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=24, lid=0.75)
+		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=24, lid_rgb=self.COATS[variant]["muzzle"] * 0.92)
 
 	# -- clips --
 	def foot_ends(self, leg):

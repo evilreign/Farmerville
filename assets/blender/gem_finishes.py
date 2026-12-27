@@ -27,13 +27,14 @@ def bring(name, finish):
 			fur_locks.cull(m)
 	return out
 F.bring = bring
-what, args = sys.argv[1], sys.argv[2:]
-if what == "bake":
-	for n in args: F.bake_animal(n)
-elif what == "gold":
-	for n in args: F.bake_animal(n, stones=False)
-elif what == "preview": F.preview(args[0], args[1:])
-elif what == "goldbody":
-	for n in args: F.export_gold_body(n)
-elif what == "stone":
-	for n in args: F.export_stone(n, n.split("_")[0])
+if __name__ == "__main__":
+	what, args = sys.argv[1], sys.argv[2:]
+	if what == "bake":
+		for n in args: F.bake_animal(n)
+	elif what == "gold":
+		for n in args: F.bake_animal(n, stones=False)
+	elif what == "preview": F.preview(args[0], args[1:])
+	elif what == "goldbody":
+		for n in args: F.export_gold_body(n)
+	elif what == "stone":
+		for n in args: F.export_stone(n, n.split("_")[0])

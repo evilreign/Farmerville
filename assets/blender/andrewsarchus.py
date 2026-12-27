@@ -52,24 +52,24 @@ TAIL_S = (0.0, 0.25, 0.5, 0.75, 1.0)
 # The head has its own axes: y from the back of the skull (0) to the nose (1.87), z from the line of the lips.
 HEAD_AT, HEAD_PITCH, HEAD_S = np.array((0, 1.62, 2.5)), rot_x(-8), 1.08
 SKULL = [  # y -> half width, top, bottom
-	(-0.08, 0.2, 0.38, 0.0), (0.05, 0.3, 0.46, -0.1), (0.3, 0.35, 0.49, -0.14), (0.6, 0.33, 0.45, -0.14), (0.82, 0.3, 0.4, -0.18), (1.02, 0.25, 0.35, -0.24),
-	(1.25, 0.224, 0.32, -0.28), (1.48, 0.238, 0.31, -0.22), (1.64, 0.246, 0.295, -0.18), (1.75, 0.22, 0.268, -0.13), (1.81, 0.172, 0.24, -0.06), (1.86, 0.1, 0.2, 0.05)]
+	(-0.08, 0.2, 0.38, 0.0), (0.05, 0.3, 0.45, -0.1), (0.3, 0.35, 0.47, -0.12), (0.55, 0.335, 0.45, -0.12), (0.75, 0.27, 0.415, -0.14), (0.95, 0.225, 0.38, -0.16),
+	(1.2, 0.205, 0.345, -0.17), (1.42, 0.212, 0.318, -0.16), (1.6, 0.232, 0.3, -0.13), (1.72, 0.228, 0.284, -0.1), (1.81, 0.196, 0.262, -0.06), (1.87, 0.13, 0.225, 0.0)]
 JAW = [
-	(0.18, 0.2, 0.1, -0.33), (0.36, 0.27, 0.1, -0.45), (0.6, 0.265, 0.1, -0.46), (0.86, 0.23, 0.22, -0.43), (1.1, 0.204, 0.28, -0.365), (1.32, 0.19, 0.3, -0.31),
-	(1.5, 0.184, 0.3, -0.255), (1.63, 0.18, 0.3, -0.215), (1.73, 0.152, 0.28, -0.16), (1.8, 0.1, 0.24, -0.09)]
+	(0.18, 0.2, 0.1, -0.33), (0.36, 0.29, 0.1, -0.4), (0.6, 0.27, 0.1, -0.375), (0.86, 0.205, 0.22, -0.32), (1.1, 0.176, 0.25, -0.275), (1.32, 0.162, 0.26, -0.24),
+	(1.45, 0.162, 0.26, -0.232), (1.58, 0.19, 0.26, -0.222), (1.69, 0.19, 0.25, -0.2), (1.76, 0.155, 0.22, -0.155), (1.8, 0.1, 0.19, -0.1)]
 HINGE = np.array((0, 0.34, 0.03))  # of the jaw
-CORNER = 0.88  # of the mouth
+CORNER = 0.77  # of the mouth
 GAPE = 20  # degrees the mouth is modelled open; skin() folds it shut
-EAR, EAR_S = np.array((0.31, 0.13, 0.485)), 1.28
+EAR, EAR_S = np.array((0.36, 0.08, 0.4)), 1.15
 TOOTH_UP, TOOTH_LOW, EARS, HOOF = 4, 5, 6, 7  # vertex kinds besides those of the pipeline
 
 # root, tip, radius along the jaw, radius across; for the right side, lips closed.
-TEETH_UP = [((0.186, 1.55, 0.06), (0.192, 1.535, -0.178), 0.055, 0.044)]  # the canine, outside the lower jaw and behind its canine
-TEETH_UP += [((x, y, 0.07), (x * 1.02, y + 0.012, z), r, r) for x, y, z, r in ((0.03, 1.71, -0.1, 0.029), (0.082, 1.695, -0.1, 0.029), (0.118, 1.655, -0.1, 0.028))]
-TEETH_UP += [((x, y, 0.09), (x, y, -0.095), r, r * 0.8) for x, y, r in ((0.14, 1.39, 0.036), (0.143, 1.29, 0.042), (0.146, 1.185, 0.046), (0.152, 1.075, 0.049), (0.158, 0.96, 0.049))]
-TEETH_LOW = [((0.127, 1.605, -0.08), (0.134, 1.62, 0.14), 0.042, 0.037)]
-TEETH_LOW += [((x, y, -0.09), (x, y + 0.012, z), r, r) for x, y, z, r in ((0.028, 1.66, 0.062, 0.027), (0.08, 1.652, 0.062, 0.027))]
-TEETH_LOW += [((x, y, -0.1), (x, y, 0.045), r, r * 0.8) for x, y, r in ((0.108, 1.34, 0.036), (0.112, 1.238, 0.042), (0.115, 1.13, 0.045), (0.12, 1.018, 0.047))]
+TEETH_UP = [((0.196, 1.455, 0.06), (0.206, 1.445, -0.155), 0.046, 0.034)]  # the canine, outside the lower jaw and behind its canine
+TEETH_UP += [((x, y, 0.07), (x * 1.02, y + 0.012, z), r, r) for x, y, z, r in ((0.04, 1.682, -0.075, 0.027), (0.11, 1.65, -0.1, 0.034), (0.142, 1.585, -0.075, 0.024))]  # a half circle in front of it
+TEETH_UP += [((x, y, 0.09), (x, y, z), r, r * k) for x, y, z, r, k in ((0.128, 1.34, -0.06, 0.036, 0.6), (0.13, 1.225, -0.075, 0.042, 0.6), (0.135, 1.105, -0.075, 0.045, 0.75), (0.144, 0.99, -0.07, 0.049, 0.85), (0.152, 0.875, -0.065, 0.047, 0.85))]
+TEETH_LOW = [((0.11, 1.485, -0.08), (0.115, 1.535, 0.1), 0.034, 0.03)]
+TEETH_LOW += [((x, y, -0.09), (x, y + 0.02, z), r, r) for x, y, z, r in ((0.028, 1.612, 0.05, 0.025), (0.074, 1.585, 0.05, 0.024))]
+TEETH_LOW += [((x, y, -0.1), (x, y, 0.045), r, r * 0.7) for x, y, r in ((0.082, 1.4, 0.036), (0.084, 1.283, 0.04), (0.088, 1.165, 0.042), (0.095, 1.048, 0.045), (0.1, 0.93, 0.045))]
 
 
 def loft(table, n=2.3):
@@ -100,13 +100,13 @@ def from_head(p):
 
 def lip_z(q):
 	"""Height of the closed lips: level, but the upper lip hangs down over the canine."""
-	return -0.11 * smoothstep(0.07, 0.2, np.abs(q[:, 0])) * np.exp(-((q[:, 1] - 1.53) / 0.17) ** 2) - 0.02 * smoothstep(1.2, 0.9, q[:, 1])
+	return -0.08 * smoothstep(0.07, 0.2, np.abs(q[:, 0])) * np.exp(-((q[:, 1] - 1.455) / 0.19) ** 2) - 0.02 * smoothstep(1.2, 0.9, q[:, 1])
 
 
 def cavity(q):
 	"""1 inside the mouth, 0 at the lips and the gums."""
-	hw = np.interp(q[:, 1], [t[0] for t in JAW], [t[1] for t in JAW]) - 0.05
-	inset = np.minimum(np.minimum(hw - np.abs(q[:, 0]), 1.725 - q[:, 1]), q[:, 1] - CORNER - 0.015)
+	hw = np.interp(q[:, 1], [t[0] for t in JAW], [t[1] for t in JAW]) - 0.043
+	inset = np.minimum(np.minimum(hw - np.abs(q[:, 0]), 1.73 - q[:, 1]), q[:, 1] - CORNER - 0.015)
 	return smoothstep(0.0, 0.035, inset)
 
 
@@ -158,7 +158,7 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 	VARIANTS = ["Brown", "Grey", "Rust", "Pale"]
 	K = 1.9
 	VOXEL = 0.045
-	TRIS = 4180
+	TRIS = 4130
 	TUFTS, MANE_LOCKS = 985, 195
 	MAX_TRIS = 9000  # with the fur
 	TEX_RES = 1024
@@ -167,8 +167,8 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 	CAT, GAIT = SHAPE, style()
 	CLIPS = cat_legs.clips(GAIT, {"Idle": 72, "Graze": 96, "Startle": 36, "Struggle": 28, "Exhausted": 72})
 	GAITS0 = cat_legs.gaits(GAIT)
-	IRIS = 38
-	LID = dict(open=42, low=-42, close=43, low_close=14, angry=12)
+	IRIS = 34
+	LID = dict(open=36, low=-36, close=43, low_close=14, angry=12)
 	LID_KIT = dict(angry=12, cover=0.44, rise=0.3)
 	SQUINT_COVER = (0.35, 0.72)
 
@@ -178,9 +178,9 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 		self.TOE, self.HEEL, self.SHIFT_MAX, self.SOLE = 0.26 * k, -0.18 * k, 0.2 * k, 0.42 * k
 		self.LO, self.HI = (-1.0 * k, -2.95 * k, -0.06), (1.0 * k, 3.95 * k, 3.45 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = from_head((0, 1.7, 0))[1] * k, 0.4 * k
-		self.EYE = dict(r=0.064 * k, sink=0.5, origin=tuple(k * from_head((0.12, 0.83, 0.215))), aim=(0.93, 0.36, 0.06), gaze=(0.74, 0.67, 0.02))
+		self.EYE = dict(r=0.068 * k, sink=0.56, origin=tuple(k * from_head((0.12, 0.7, 0.27))), aim=(0.93, 0.36, 0.06), gaze=(0.9, 0.44, 0.03))
 		self.NECK = dict(at=(0, 1.42 * k, 2.5 * k), axis=(0, 0.97, 0.22), reach=1.5 * k)
-		self.HEAD_LOOK = (0, 0.05 * k, -0.12 * k, 2.35 * k)
+		self.HEAD_LOOK = (0, 0.2 * k, -0.12 * k, 2.35 * k)
 		if voxel_scale > 1:
 			self.TEX_RES = 512  # a quick look
 		super().__init__(voxel_scale)
@@ -309,21 +309,21 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 		add("hump", ell((0, 0.78, 2.72), (0.2, 0.62, 0.26), rot_x(-3)), 0.2, torso_w, "torso")
 		add("neck", cone(NECK_A + (0, -0.1, 0.03), NECK_B + (0, -0.02, 0.06), 0.53, 0.45), 0.28, neck_w, "torso")
 		add("throat", cone((0, 1.2, 2.08), (0, 1.86, 2.32), 0.38, 0.3), 0.22, neck_w, "torso")
-		# The head: a long flat box of a skull with a low crown and a ridge along it, cheekbones that flare, big jaw muscles.
-		head("skull", loft(SKULL, 2.5), 0.12)
-		head("ridge", cone((0, 0.0, 0.44), (0, 1.1, 0.29), 0.075, 0.05), 0.12)
+		# The head: a low crown with a slight crest, very wide flat cheekbones far back, and from them a long, narrow, even
+		# snout with an almost straight top line, a little wider again at the blunt front that holds the incisors.
+		head("skull", loft(SKULL, 2.4), 0.12)
+		head("ridge", cone((0, 0.0, 0.42), (0, 1.1, 0.29), 0.06, 0.03), 0.12)
 		for s, sx in SIDES.items():
 			m = lambda *p: (sx * p[0], *p[1:])
-			head("temple" + s, ell(m(0.2, 0.26, 0.34), (0.15, 0.3, 0.15)), 0.1)
-			head("zygoma" + s, ell(m(0.36, 0.44, 0.13), (0.17, 0.37, 0.14), rot_z(sx * 11)), 0.1)
-			head("masseter" + s, ell(m(0.29, 0.38, -0.15), (0.17, 0.31, 0.31), rot_x(14)), 0.12)
-			head("brow" + s, cone(m(0.17, 1.02, 0.3), m(0.265, 0.62, 0.335), 0.04, 0.055), 0.2)
-			head("cheekline" + s, cone(m(0.3, 0.74, 0.1), m(0.19, 1.26, 0.09), 0.075, 0.055), 0.1)
-			head("canine" + s, ell(m(0.175, 1.57, 0.05), (0.09, 0.17, 0.18)), 0.07, "muzzle")
-		head("nose", ell((0, 1.85, 0.165), (0.135, 0.07, 0.085), rot_x(-12)), 0.04, "nose")
+			head("temple" + s, ell(m(0.22, 0.24, 0.3), (0.15, 0.28, 0.15)), 0.1)
+			head("arch" + s, cone(m(0.27, 0.8, 0.13), m(0.52, 0.42, 0.12), 0.06, 0.1), 0.2)
+			head("zygoma" + s, cone(m(0.52, 0.42, 0.12), m(0.42, 0.12, 0.1), 0.1, 0.12), 0.2)
+			head("masseter" + s, ell(m(0.335, 0.34, -0.08), (0.2, 0.32, 0.28), rot_x(14)), 0.17)
+			head("brow" + s, cone(m(0.2, 0.86, 0.33), m(0.28, 0.58, 0.36), 0.035, 0.05), 0.12)
+			head("canine" + s, ell(m(0.182, 1.48, 0.0), (0.055, 0.2, 0.14)), 0.12, "muzzle")
+			head("wing" + s, ell(m(0.08, 1.78, 0.22), (0.08, 0.1, 0.055), rot_x(-12)), 0.08, "nose")
 		jaw = loft(JAW, 2.1)
 		add("jaw", lambda P: jaw(to_head(P)) * HEAD_S, 0.1, const_w(Head=1), "jaw")
-		add("chin", lambda P: sd_ellipsoid(to_head(P), (0, 1.58, -0.13), (0.105, 0.18, 0.09)) * HEAD_S, 0.08, const_w(Head=1), "jaw")
 		pts, rad, L = self.tail()
 
 		def tail_w(P):
@@ -341,7 +341,7 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 	@staticmethod
 	def ear_turn(sx):
 		"""Leaning out and back, open to the front and the side."""
-		return rot_z(-sx * 38) @ rot_y(sx * 30) @ rot_x(14)
+		return rot_z(-sx * 42) @ rot_y(sx * 48) @ rot_x(14)
 
 	def ear_mesh(self, sx, n=12):
 		"""One ear, a short leaf-shaped cup. (verts, faces), design units."""
@@ -419,7 +419,15 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 				low = np.maximum(self.union(c, ("jaw",)), K * HEAD_S * (lo[:, 2] - lip_z(lo) + (0.13 - 0.1 * tongue(lo)) * cavity(lo)))
 				d[f] = np.minimum(np.minimum(up, low), np.maximum(d[f], K * (u[:, 1] - CORNER)))
 			out[near] = d
+		if near.any():
+			out[near] += 0.03 * K * self.nostril(q, 1.1, 0.4)  # the nostrils are shallow hollows
 		return np.maximum(out, -P[:, 2])
+
+	@staticmethod
+	def nostril(H, a, b):
+		"""1 inside the nostril (within b of its size), 0 outside a: one slanting oval on each side, open to the front and the side."""
+		q = (np.stack([np.abs(H[:, 0]), H[:, 1], H[:, 2]], 1) - (0.125, 1.835, 0.2)) @ rot_y(-28)
+		return smoothstep(a, b, _len(q / (0.052, 0.09, 0.03)))
 
 	def tooth(self, root, tip, ry, rx, n, sharp):
 		"""One tooth as a cone (sharp) or a blunt peg. (verts, faces), head units."""
@@ -486,13 +494,13 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 	# -- coat --
 	COATS = {
 		"Brown": dict(coat=rgb(158, 116, 76), back=rgb(74, 51, 38), pale=rgb(196, 162, 118), band=rgb(96, 66, 46), sock=rgb(66, 46, 37), muzzle=rgb(62, 46, 40), cheek=rgb(170, 130, 88),
-			root=rgb(48, 33, 27), tip=rgb(112, 76, 50), tail=rgb(52, 36, 30), inner=rgb(170, 130, 108), iris=rgb(120, 72, 32)),
+			root=rgb(48, 33, 27), tip=rgb(112, 76, 50), tail=rgb(52, 36, 30), inner=rgb(170, 130, 108), iris=rgb(74, 48, 32)),
 		"Grey": dict(coat=rgb(138, 131, 123), back=rgb(74, 70, 68), pale=rgb(190, 182, 170), band=rgb(88, 83, 80), sock=rgb(58, 54, 53), muzzle=rgb(58, 54, 53), cheek=rgb(162, 154, 144),
-			root=rgb(46, 43, 43), tip=rgb(130, 124, 118), tail=rgb(52, 48, 48), inner=rgb(164, 142, 134), iris=rgb(128, 92, 44)),
+			root=rgb(46, 43, 43), tip=rgb(130, 124, 118), tail=rgb(52, 48, 48), inner=rgb(164, 142, 134), iris=rgb(74, 48, 32)),
 		"Rust": dict(coat=rgb(168, 86, 44), back=rgb(104, 46, 28), pale=rgb(210, 150, 98), band=rgb(122, 56, 32), sock=rgb(66, 36, 29), muzzle=rgb(72, 40, 32), cheek=rgb(190, 112, 62),
-			root=rgb(66, 30, 22), tip=rgb(156, 74, 36), tail=rgb(60, 32, 26), inner=rgb(204, 146, 116), iris=rgb(138, 82, 30)),
+			root=rgb(66, 30, 22), tip=rgb(156, 74, 36), tail=rgb(60, 32, 26), inner=rgb(204, 146, 116), iris=rgb(74, 48, 32)),
 		"Pale": dict(coat=rgb(224, 202, 164), back=rgb(196, 164, 120), pale=rgb(240, 226, 200), band=rgb(196, 164, 120), sock=rgb(158, 126, 92), muzzle=rgb(142, 110, 88), cheek=rgb(230, 210, 176),
-			root=rgb(140, 108, 76), tip=rgb(218, 188, 144), tail=rgb(148, 116, 82), inner=rgb(226, 180, 160), iris=rgb(96, 116, 128), nose=rgb(112, 80, 74), hoof=rgb(84, 66, 55)),
+			root=rgb(140, 108, 76), tip=rgb(218, 188, 144), tail=rgb(148, 116, 82), inner=rgb(226, 180, 160), iris=rgb(74, 48, 32), nose=rgb(112, 80, 74), hoof=rgb(84, 66, 55)),
 	}
 
 	def flow(self, q, region):
@@ -589,23 +597,23 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 			col[tail] = mix(col[tail], C["tail"], smoothstep(0.25, 0.7, L[seg]))
 		# The face: dark along the crown and the muzzle, light cheeks and brows.
 		f = face | (H[:, 1] > 0.45)
-		col = mix(col, C["cheek"], 0.8 * soft((0.4, 0.45, 0.0), (0.3, 0.42, 0.34), 0.6) * ~is_leg)
-		col = mix(col, C["back"], 0.75 * smoothstep(0.24, 0.42, hz) * smoothstep(1.2, 0.8, hy) * smoothstep(-0.1, 0.3, hy) * f)
-		col = mix(col, C["muzzle"], 0.92 * smoothstep(0.98, 1.42, hy + 0.35 * (hz - 0.1) * (1 - 0.8 * jaw)) * f)
+		col = mix(col, C["cheek"], 0.8 * soft((0.5, 0.4, 0.0), (0.36, 0.42, 0.34), 0.6) * ~is_leg)
+		col = mix(col, C["back"], 0.75 * smoothstep(0.24, 0.42, hz) * smoothstep(1.2, 0.8, hy) * smoothstep(-0.3, 0.1, hy) * ~is_leg)
+		col = mix(col, C["muzzle"], 0.92 * smoothstep(0.85, 1.6, hy + 0.35 * (hz - 0.1) * (1 - 0.8 * jaw)) * f)
 		col = mix(col, C["pale"], 0.45 * smoothstep(-0.2, -0.36, hz) * smoothstep(0.2, 0.4, hy) * smoothstep(1.35, 1.0, hy) * f)
 		eye = to_head(self.eyes["R"]["c"] / K)
 		col = col * (1 + 0.22 * jaw * f * smoothstep(1.2, 1.5, H[:, 1]))[:, None]  # the chin lies in the shade of the muzzle
-		col = mix(col, C["pale"], 0.4 * soft(eye + (-0.02, 0.02, 0.105), (0.09, 0.15, 0.045), 0.5) * f)
-		col = mix(col, C["muzzle"] * 0.8, 0.6 * soft(eye + (-0.03, 0.05, -0.03), (0.15, 0.2, 0.12), 0.6) * f)
-		col = mix(col, C["muzzle"] * 0.35, 0.95 * soft(eye, (0.1, 0.092, 0.082), 0.14) * f)
-		# Nose, nostrils and lips.
+		col = mix(col, C["pale"], 0.3 * soft(eye + (-0.02, 0.02, 0.1), (0.09, 0.14, 0.04), 0.5) * f)
+		col = mix(col, C["muzzle"], 0.22 * soft(eye + (-0.03, 0.03, 0), (0.15, 0.17, 0.12), 0.6) * f)
+		rim = _len(Q - self.eyes["R"]["c"] / K * np.stack([np.sign(x) + (x == 0), 0 * x + 1, 0 * x + 1], 1)) / (self.EYE["r"] / K)
+		col = mix(col, C["muzzle"] * 0.75, 0.3 * smoothstep(1.6, 1.1, rim) * f)
+		# Nose, nostrils and lips: bare skin in the muzzle's own colour, only darker towards the front; no disc.
 		black = C.get("nose", rgb(38, 31, 32))
-		nose = smoothstep(1.1, 0.95, _len((H - (0, 1.885, 0.165)) / (0.142, 0.115, 0.098))) * f
-		col = mix(col, black * (1 + 0.5 * smoothstep(0.3, 0.9, nz))[:, None], nose)
-		col = mix(col, black * 0.25, soft((0.07, 1.905, 0.16), (0.036, 0.06, 0.026), 0.25) * nose)
-		col = mix(col, black * 0.6, smoothstep(0.014, 0.006, np.abs(H[:, 0])) * smoothstep(1.78, 1.82, H[:, 1]) * (H[:, 2] < 0.1) * (H[:, 2] > lip_z(H)) * (jaw < 0.5) * f)
+		nose = smoothstep(1.66, 1.86, H[:, 1] + 0.25 * (H[:, 2] - 0.15)) * (jaw < 0.5) * f
+		col = mix(col, mix(C["muzzle"] * 0.8, black, 0.25), 0.8 * nose)
+		col = mix(col, black * 0.3, self.nostril(H, 0.95, 0.65) * f)
 		# Hair and light.
-		smooth = np.maximum(nose, self.on["hoof"])
+		smooth = np.maximum(0.8 * nose, self.on["hoof"])
 		hairy = (1 - smooth) * (1 - 0.35 * (region == "foot"))
 		light = 0.95 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.1 * smoothstep(0.0, -0.8, nz)
 		calm = np.where(face, 0.5, 1.0)  # the short hair of the face is more even
@@ -618,12 +626,14 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 		inn = (H[:, 1] > CORNER - 0.02) & (H[:, 2] - lip_z(H) > -0.15) & (H[:, 2] - lip_z(H) < 0.19) & ~self.on["ear"] & ~self.on["lid"]
 		if inn.any():
 			low = jaw[inn] > 0.5
-			depth = -np.maximum(self.union(shut[inn], ("jaw",)), self.union(shut[inn], ("head", "muzzle", "nose"))) / (K * HEAD_S)
+			bed = -self.union(shut[inn], ("jaw",)) / (K * HEAD_S)
+			low = low * smoothstep(0.008, 0.03, bed)  # the floor of the mouth, not the skin of the chin
+			depth = -np.maximum(-bed * (K * HEAD_S), self.union(shut[inn], ("head", "muzzle", "nose"))) / (K * HEAD_S)
 			h = H[inn]
-			depth = depth * ((h[:, 1] < 1.62) | (cavity(h) > 0) | (np.abs(h[:, 2] - lip_z(h)) < 0.03))  # not the skin of the chin
+			depth = depth * ((h[:, 1] < 1.2) | (cavity(h) > 0) | (np.abs(h[:, 2] - lip_z(h)) < 0.03))  # not the skin of the chin
 			c = mix(col[inn], black * 0.7, smoothstep(0.002, 0.012, depth))
 			c = mix(c, rgb(122, 58, 58), smoothstep(0.022, 0.05, depth))
-			c = mix(c, rgb(150, 74, 72) * (0.94 + 0.1 * np.sin(h[:, 1] * 62))[:, None], cavity(h) * ~low)
+			c = mix(c, rgb(150, 74, 72) * (0.94 + 0.1 * np.sin(h[:, 1] * 62))[:, None], cavity(h) * (jaw[inn] <= 0.5))
 			c = mix(c, rgb(98, 42, 44), cavity(h) * low)
 			c = mix(c, rgb(202, 112, 110) * (1 - 0.2 * smoothstep(0.012, 0.004, np.abs(h[:, 0])))[:, None], tongue(h) * cavity(h) * low)
 			col[inn] = c
@@ -646,7 +656,7 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 				q, nn = (h[m] - EAR * (sx, 1, 1)) @ T / EAR_S, n[m] @ T
 				rr = np.hypot(q[:, 0] / 0.1, q[:, 2] / 0.145)
 				inside = smoothstep(0.05, 0.3, nn[:, 1]) * smoothstep(1.02, 0.85, rr)
-				c = mix(np.tile(mix(C["back"], C["coat"], 0.25), (m.sum(), 1)), mix(C["inner"], C["coat"], 0.35) * 0.9, inside)
+				c = mix(np.tile(mix(C["back"], C["coat"], 0.25), (m.sum(), 1)), mix(C["inner"], C["coat"], 0.35) * (0.92, 0.82, 0.8), inside)
 				c = mix(c, C["muzzle"] * 0.55, 0.8 * inside * smoothstep(0.75, 0.2, np.hypot(q[:, 0] / 0.1, (q[:, 2] + 0.03) / 0.13)))
 				ec[m] = c * (0.9 + 0.2 * smoothstep(-0.12, 0.15, q[:, 2]))[:, None]
 			col[e] = ec
@@ -654,7 +664,17 @@ class Andrewsarchus(cat_legs.CatLegs, GemAnimal):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(super().eye_look(variant), iris=C["iris"], pupil=20, lid=0.8, lid_rgb=C["cheek"] * 0.78)
+		return dict(super().eye_look(variant), iris=C["iris"], pupil=25, ball=C["iris"] * 0.55, lid=0.86, lid_rgb=mix(C["coat"], C["back"], 0.5) * 0.92)
+
+	def paint_kit_ball(self, col, p, k, m, e, L):
+		"""The lids at rest, painted on the ball in the skin's colour: an almond opening with a thin dark edge."""
+		q = p[m] - e["c"]
+		n = q / _len(q)[:, None]
+		lon = np.degrees(np.arctan2(n @ e["u"], n @ e["f"]))
+		lat = np.degrees(np.arcsin(np.clip(n @ e["s"], -1, 1)))
+		edge = np.abs(lon) - self.face["open"] * np.sqrt(np.clip(1 - (lat / 56) ** 2, 0, 1))
+		lc = L["lid_rgb"] * np.where(lon > 0, 0.95, 1.0)[:, None]
+		col[m] = mix(mix(col[m], lc * 0.3, smoothstep(-3, 0, edge)), lc, smoothstep(2, 8, edge))
 
 	# -- fur --
 	def on_mane(self, q, N):

@@ -214,4 +214,5 @@ def main():
 		Z.grid_tiles(tiles, 520, 440, 5, out)
 
 
-main()
+if __name__ == "__main__":
+	main()

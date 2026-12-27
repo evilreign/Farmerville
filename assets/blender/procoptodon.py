@@ -39,7 +39,7 @@ from zone6_common import (Part, Rx, Ry, Rz, _len, const_w, mix, pulse, rgb, rot_
 
 # The skeleton: joints of the right side (x, y, z), and the middle of the tail.
 AXIS, LEAN = np.array((-0.46, 3.3)), 64  # the trunk's own axis: a point (y, z) low in the pelvis, and its slope
-HEAD0 = np.array((0, 0.62, 5.85))  # the joint of head and neck; the head is drawn from here
+HEAD0 = np.array((0, 0.68, 6.1))  # the joint of head and neck; the head is drawn from here
 ARM = dict(top=(0.82, 0.5, 4.96), joint=(1.36, 0.22, 4.19), foot=(1.05, 1.34, 3.66), tip=(0.93, 1.72, 2.78))
 LEG = dict(top=(0.62, -0.35, 3.35), knee=(0.86, 0.3, 2.3), hock=(0.67, -0.7, 0.86), ball=(0.62, 0.13, 0.2), ground=(0.61, 0.42))
 TAIL = [(0, -0.72, 2.92), (0, -1.1, 2.36), (0, -1.54, 1.8), (0, -2.04, 1.3), (0, -2.56, 0.92), (0, -3.08, 0.66)]
@@ -49,19 +49,20 @@ TOE, HEEL = 0.45, -0.3  # from the middle of the big toe to the points the foot 
 # The trunk along its axis: how far up, how far its back and its front stand off the axis, half width.
 TRUNK = np.array([
 	(-0.75, -0.38, 0.05, 0.2), (-0.5, -0.64, 0.5, 0.62), (-0.1, -0.8, 0.88, 0.92), (0.4, -0.84, 1.1, 1.0), (0.9, -0.88, 1.12, 0.92),
-	(1.4, -0.92, 1.04, 0.9), (1.8, -0.88, 0.84, 0.82), (2.15, -0.68, 0.54, 0.62), (2.4, -0.4, 0.22, 0.27)])
+	(1.4, -0.92, 1.04, 0.9), (1.8, -0.88, 0.84, 0.82), (2.15, -0.6, 0.54, 0.62), (2.4, -0.3, 0.22, 0.27)])
 # The head, from HEAD0.
-HINGE = np.array((0, 0.62, -0.31))  # the corners of the mouth: the jaw turns here
+HINGE = np.array((0, 0.83, -0.33))  # the corners of the mouth: the jaw turns here
 GAPE = 17  # degrees the mouth is modelled open
-EAR = np.array((0.275, 0.1, 0.9))  # middle of the right ear
+EAR = np.array((0.45, 0.08, 0.81))  # middle of the right ear
 # Incisors: upper or lower, root, tip, half width, thickness.
-TEETH = [(True, (0.036, 0.95, -0.24), (0.032, 0.955, -0.35), 0.03), (True, (0.09, 0.925, -0.24), (0.085, 0.93, -0.335), 0.023),
-	(False, (0.034, 0.88, -0.36), (0.03, 0.91, -0.205), 0.03)]
+TEETH = [(True, (0.034, 1.05, -0.225), (0.03, 1.055, -0.34), 0.028), (True, (0.085, 1.02, -0.225), (0.08, 1.025, -0.33), 0.022),
+	(False, (0.032, 0.98, -0.38), (0.028, 1.015, -0.21), 0.028)]
 
 
 def lips_z(q):
-	"""Height of the closed lips on the head: level in front, rising a little to the corners."""
-	return -0.3 + 0.1 * np.clip(np.abs(q[:, 0]) - 0.05, 0, 0.25)
+	"""Height of the closed lips on the head: highest under the split of the upper lip, lower at the sides of the snout, then
+	rising a little to the corners."""
+	return -0.285 - 0.06 * smoothstep(0.01, 0.15, np.abs(q[:, 0])) + 0.05 * np.clip(1.12 - q[:, 1], 0, 0.45)
 
 
 def mirror(P):
@@ -122,18 +123,18 @@ class Procoptodon(GemAnimal):
 	MAX_TRIS = 9000  # with the fur
 	TEX_RES = 1024
 	MAX_KB = 3072
-	LO, HI = (-1.8, -3.6, -0.06), (1.8, 2.05, 7.6)
+	LO, HI = (-1.8, -3.6, -0.06), (1.8, 2.2, 7.7)
 	SIZE = ((2.6, 3.4), (4.2, 5.4), (6.8, 7.5))
 	SOLE = 0.55
 	EYE_SEGS, LID_SEGS, EYE_UV = 16, 12, (3.4, 2.0)
 	IRIS = 35
-	EYE = dict(r=0.13, sink=0.74, origin=tuple(HEAD0 + (0.16, 0.42, 0.17)), aim=(0.5, 0.86, 0.0), gaze=(0.5, 0.86, 0.0))
-	LID = dict(open=39, low=-36, close=43, low_close=14, angry=14)
+	EYE = dict(r=0.142, sink=0.8, origin=tuple(HEAD0 + (0.1, 0.51, 0.15)), aim=(0.84, 0.54, 0.0), gaze=(0.8, 0.6, 0.0))
+	LID = dict(open=33, low=-36, close=43, low_close=14, angry=14)
 	LID_KIT = dict(cover=0.43, rise=0.23, angry=14, thick=(1.075, 1.035), strip=0.5, lash=5, crease=0)
 	SQUINT_COVER = (0.28, 0.7)
-	NECK = dict(at=(0, 0.55, 5.35), axis=(0, 0.45, 0.9), reach=1.4)
+	NECK = dict(at=(0, 0.48, 5.55), axis=(0, 0.45, 0.9), reach=1.4)
 	SNOUT_Y, SNOUT_MAX = None, 1.0
-	HEAD_LOOK = (0, -0.3, -0.05, 2.1)
+	HEAD_LOOK = (0, -0.15, -0.05, 2.1)
 	ACTION = (("Startle", (5, 11, 16, 20, 28), "side"), ("Flee", (0, 3, 6, 9, 12), "side"), ("Struggle", (3, 8, 14, 19, 24), "q"), ("Exhausted", (0, 9, 18, 36, 54), "q"))
 
 	# -- skeleton --
@@ -158,7 +159,7 @@ class Procoptodon(GemAnimal):
 		}
 		for s, sx in SIDES.items():
 			m = lambda p: (sx * p[0], *p[1:])
-			B["Ear" + s] = (h(sx * 0.24, 0.12, 0.66), h(sx * 0.33, 0.08, 1.3), "Head")
+			B["Ear" + s] = (h(sx * 0.25, 0.12, 0.46), h(sx * 0.6, 0.08, 1.14), "Head")
 			k = self.hand(sx)(0.3)
 			n = f"LegF{s}_"
 			B[n + "Upper"] = (m(ARM["top"]), m(ARM["joint"]), "Chest")
@@ -232,7 +233,7 @@ class Procoptodon(GemAnimal):
 			t = seg_t(P, (0, 0.45, 5.06), tuple(HEAD0))
 			wc, wh = smoothstep(0.55, -0.1, t), smoothstep(0.6, 1.15, t)
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone((0, 0.2, 4.95), (0, 0.62, 5.86), 0.72, 0.49), 0.34, neck_w, "neck")
+		add("neck", cone((0, 0.3, 4.95), (0, 0.62, 6.14), 0.6, 0.36), 0.26, neck_w, "neck")
 		pts, rad, S_ = self.tail()
 
 		def tail_w(P):
@@ -248,29 +249,30 @@ class Procoptodon(GemAnimal):
 			m = lambda *p: (sx * p[0], *p[1:])
 			self.arm_parts(add, m, s, sx)
 			self.leg_parts(add, m, s, sx)
-		# The head: a tall domed skull, heavy cheekbones, a short, deep, blunt muzzle and a very deep jaw.
-		on_head("skull", ell((0, 0.28, 0.27), (0.42, 0.5, 0.46)), 0.2)
-		on_head("forehead", ell((0, 0.56, 0.27), (0.3, 0.3, 0.24)), 0.18)
-		on_head("bridge", cone((0, 0.6, 0.23), (0, 1.0, 0.05), 0.2, 0.135), 0.14)
-		on_head("snout", ell((0, 0.52, -0.09), (0.36, 0.54, 0.3)), 0.16)
-		on_head("muzzle", box((0, 0.76, -0.1), (0.19, 0.33, 0.25), 0.18), 0.16)
-		on_head("jaw", box((0, 0.56, -0.41), (0.235, 0.44, 0.225), 0.19), 0.22)
+		# The head: a short, deep kangaroo's. A straight bridge runs from the forehead to a broad bare nose, the snout tapers
+		# to a blunt end, and the jaw is very deep under the cheeks, with a chin.
+		on_head("skull", ell((0, 0.22, 0.17), (0.36, 0.4, 0.38)), 0.2)
+		on_head("forehead", ell((0, 0.42, 0.24), (0.29, 0.3, 0.27)), 0.16)
+		on_head("bridge", cone((0, 0.5, 0.27), (0, 1.02, 0.0), 0.225, 0.155), 0.14)
+		on_head("snout", cone((0, 0.5, -0.1), (0, 0.96, -0.14), 0.35, 0.22), 0.14)
+		on_head("muzzle", box((0, 0.92, -0.16), (0.2, 0.24, 0.22), 0.16), 0.14)
+		on_head("jaw", box((0, 0.68, -0.42), (0.2, 0.36, 0.18), 0.165), 0.2)
 		for s, sx in SIDES.items():
-			on_head("masseter" + s, ell((sx * 0.31, 0.34, -0.21), (0.21, 0.36, 0.41), rot_x(-8)), 0.16)
-			on_head("cheekbone" + s, cone((sx * 0.27, 0.7, -0.01), (sx * 0.42, 0.28, 0.05), 0.11, 0.125), 0.13)
-			on_head("brow" + s, cone((sx * 0.17, 0.72, 0.285), (sx * 0.37, 0.5, 0.31), 0.06, 0.08), 0.12)
-			on_head("pad" + s, ell((sx * 0.095, 0.95, -0.15), (0.15, 0.175, 0.15)), 0.09, "muzzle")
-		on_head("nose", ell((0, 1.105, 0.04), (0.125, 0.07, 0.08), rot_x(20)), 0.05, "nose")
-		on_head("chin", ell((0, 0.86, -0.45), (0.15, 0.14, 0.12)), 0.12, "muzzle")
+			on_head("masseter" + s, ell((sx * 0.26, 0.27, -0.25), (0.18, 0.33, 0.42), rot_x(-10)), 0.16)
+			on_head("cheekbone" + s, cone((sx * 0.25, 0.7, -0.03), (sx * 0.36, 0.28, 0.05), 0.1, 0.12), 0.13)
+			on_head("brow" + s, cone((sx * 0.215, 0.62, 0.34), (sx * 0.31, 0.36, 0.3), 0.06, 0.08), 0.14)
+			on_head("pad" + s, ell((sx * 0.095, 1.05, -0.185), (0.125, 0.14, 0.14)), 0.07, "muzzle")
+		on_head("nose", ell((0, 1.115, 0.005), (0.145, 0.085, 0.09), rot_x(30)), 0.06, "nose")
+		on_head("chin", ell((0, 0.99, -0.49), (0.15, 0.125, 0.12)), 0.1, "muzzle")
 		for s, sx in SIDES.items():
 			on_head("ear" + s, self.ear_sdf(sx), 0.08, "ear",
-				(lambda n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.62, 0.84, P[:, 2] - HEAD0[2])))("Ear" + s))
+				(lambda n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.42, 0.62, P[:, 2] - HEAD0[2])))("Ear" + s))
 		return out
 
 	@staticmethod
 	def ear_turn(sx):
 		"""Upright, leaning out, open to the front and a little to the side."""
-		return rot_z(-sx * 30) @ rot_y(sx * 14) @ rot_x(4)
+		return rot_z(-sx * 28) @ rot_y(sx * 31) @ rot_x(5)
 
 	def ear_sdf(self, sx):
 		"""A cupped leaf: broad below, a blunt tip."""
@@ -278,10 +280,12 @@ class Procoptodon(GemAnimal):
 
 		def f(P):
 			q = (P - c) @ T
-			d = sd_ellipsoid(q, (0, 0, 0), (0.155, 0.1, 0.34))
-			d = smin(d, sd_roundcone(q, np.array((0, -0.01, -0.36)), np.array((0, 0, -0.1)), 0.1, 0.1), 0.06)
-			return np.maximum(d, -sd_ellipsoid(q, (0, 0.095, 0.015), (0.112, 0.1, 0.27)))
-		f.box = c - 0.45, c + 0.45
+			d = sd_ellipsoid(q, (0, 0, -0.07), (0.165, 0.1, 0.33))
+			f = q * (1, 1.6, 1)
+			d = smin(d, sd_roundcone(f, np.array((0, 0, 0.08)), np.array((0, 0, 0.41)), 0.125, 0.035) / 1.3, 0.06)
+			d = smin(d, sd_roundcone(q, np.array((0, -0.01, -0.42)), np.array((0, 0, -0.16)), 0.11, 0.11), 0.06)
+			return np.maximum(d, -sd_ellipsoid(q, (0, 0.1, 0.0), (0.122, 0.105, 0.33)))
+		f.box = c - 0.56, c + 0.56
 		return f
 
 	def arm_parts(self, add, m, s, sx):
@@ -387,7 +391,7 @@ class Procoptodon(GemAnimal):
 				own = d if own is None else smin(own, d, p.k)
 		t = smoothstep(HINGE[1] + 0.02, HINGE[1] + 0.14, c[:, 1])
 		low = np.maximum(self.form(C) * (1 - t) + own * t, c[:, 2] - lips_z(c))
-		up = np.maximum(up, -sd_ellipsoid(q, (0, 0.85, -0.29), (0.135, 0.14, 0.06)))  # a hollow palate
+		up = np.maximum(up, -sd_ellipsoid(q, (0, 0.95, -0.285), (0.115, 0.12, 0.055)))  # a hollow palate
 		return up, low
 
 	@staticmethod
@@ -523,13 +527,13 @@ class Procoptodon(GemAnimal):
 	# -- coat --
 	COATS = {
 		"Tawny": dict(coat=rgb(186, 142, 96), back=rgb(150, 106, 68), pale=rgb(232, 210, 174), dark=rgb(92, 66, 50), nose=rgb(46, 36, 36), claw=rgb(52, 44, 42),
-			inner=rgb(214, 170, 146), iris=rgb(142, 86, 42), lid=rgb(146, 108, 76)),
+			inner=rgb(214, 170, 146), iris=rgb(82, 54, 38), lid=rgb(125, 92, 65)),
 		"Grey": dict(coat=rgb(148, 142, 138), back=rgb(112, 106, 104), pale=rgb(212, 210, 208), dark=rgb(62, 60, 66), nose=rgb(36, 33, 37), claw=rgb(42, 40, 44),
-			inner=rgb(188, 160, 156), iris=rgb(136, 90, 50), lid=rgb(118, 113, 113)),
+			inner=rgb(188, 160, 156), iris=rgb(82, 54, 38), lid=rgb(101, 97, 97)),
 		"Rust": dict(coat=rgb(170, 84, 50), back=rgb(130, 56, 36), pale=rgb(226, 170, 124), dark=rgb(74, 38, 32), nose=rgb(42, 30, 32), claw=rgb(46, 38, 38),
-			inner=rgb(212, 150, 128), iris=rgb(158, 94, 36), lid=rgb(134, 66, 42)),
+			inner=rgb(212, 150, 128), iris=rgb(82, 54, 38), lid=rgb(115, 56, 36)),
 		"Cream": dict(coat=rgb(234, 209, 168), back=rgb(214, 180, 134), pale=rgb(250, 236, 210), dark=rgb(196, 160, 126), nose=rgb(204, 132, 122), claw=rgb(170, 144, 122),
-			inner=rgb(240, 192, 178), iris=rgb(112, 146, 164), lid=rgb(212, 176, 142)),
+			inner=rgb(240, 192, 178), iris=rgb(82, 54, 38), lid=rgb(182, 151, 122)),
 	}
 
 	def flow(self, q, region):
@@ -559,7 +563,7 @@ class Procoptodon(GemAnimal):
 			out[t] = unit(d[0]) if len(d) == 1 else d[np.minimum(sd_polyline(q[t], pts, rad)[1], len(d) - 1)]
 		face = np.isin(region, ["head", "muzzle", "nose"])
 		H = q - HEAD0
-		f = H - np.array([0, 1.0, 0.02])
+		f = H - np.array([0, 1.2, 0.02])
 		f[:, 2] -= 0.7 * smoothstep(0.3, 0.0, H[:, 1])
 		f = f / np.maximum(_len(f), 1e-6)[:, None]
 		w = smoothstep(0.35, -0.15, H[:, 1])[:, None]  # it runs on into the neck
@@ -617,13 +621,16 @@ class Procoptodon(GemAnimal):
 		pale = np.maximum(pale, 0.7 * is_("tail") * smoothstep(-0.05, -0.7, nz))
 		pale = np.maximum(pale, 0.85 * is_("neck", "arm") * smoothstep(1.6, 2.0, up) * smoothstep(0.0, 0.5, N[:, 1]) * smoothstep(0.46, 0.3, ax))
 		# The face: a dark bridge, a pale stripe from the lips to the cheek, pale throat and brows.
-		throat = smoothstep(-0.36, -0.5, HR[:, 2]) * head
-		stripe = soft((0.36, 0.52, -0.2), (0.16, 0.42, 0.11), 0.35, HR) * head
-		pale = np.maximum(pale, np.maximum(0.85 * throat, 0.35 * stripe))
-		pale = np.maximum(pale, 0.2 * soft((0.27, 0.72, 0.36), (0.14, 0.16, 0.06), 0.5, HR) * head)
-		bridge = smoothstep(0.2, 0.08, HR[:, 0]) * smoothstep(0.45, 0.8, HR[:, 1]) * smoothstep(-0.1, 0.05, HR[:, 2]) * head
-		col = mix(col, C["back"], 0.6 * smoothstep(0.35, 0.65, HR[:, 2]) * head)
-		col = mix(col, C["dark"], 0.55 * bridge)
+		y, z = HR[:, 1], HR[:, 2]
+		throat = smoothstep(-0.4, -0.54, z) * head
+		edge = np.interp(y, (0.2, 0.5, 0.8, 1.1), (-0.13, -0.1, -0.15, -0.21))  # the middle of the stripe
+		stripe = smoothstep(0.1, 0.02, np.abs(z - edge)) * smoothstep(0.15, 0.7, y) * smoothstep(0.1, 0.16, HR[:, 0]) * head
+		pale = np.maximum(pale, np.maximum(0.95 * throat, 0.9 * stripe))
+		under = smoothstep(0.02, -0.02, z - lips_z(HR)) * smoothstep(HINGE[1] - 0.25, HINGE[1] + 0.15, y) * head
+		pale = np.maximum(pale, 0.62 * under)
+		mask = smoothstep(0.55, 1.0, y) * smoothstep(edge - 0.02, edge + 0.05, z) * head
+		col = mix(col, C["back"], 0.55 * smoothstep(0.28, 0.5, z) * head)
+		col = mix(col, C["dark"], 0.8 * mask)
 		col = mix(col, C["pale"], pale)
 		# Dark hands, feet and tail tip, shading in from the coat.
 		pts, rad, S_ = self.tail()
@@ -648,21 +655,23 @@ class Procoptodon(GemAnimal):
 		col = np.where(ear[:, None], ec, col)
 		# Darker round the eye.
 		c = mirror((self.eyes["R"]["c"] - HEAD0)[None])[0]
-		col = mix(col, C["dark"], 0.42 * soft(c, (0.21, 0.21, 0.185), 0.4) * head * ~np.asarray(self.on_lid))
-		col = mix(col, C["dark"] * 0.45, 0.75 * soft(c, (0.142, 0.15, 0.137), 0.1) * head * ~np.asarray(self.on_lid))
+		col = mix(col, C["dark"], 0.3 * soft(c, (0.19, 0.2, 0.17), 0.4) * head * ~np.asarray(self.on_lid))
+		col = mix(col, C["dark"] * 0.45, 0.75 * soft(c + np.array((0, -0.005, 0.004)), (0.16, 0.182, 0.143), 0.12) * head * ~np.asarray(self.on_lid))
 		# Bare nose with two nostrils, the split under it and the lips.
-		nose = np.maximum(soft((0, 1.12, 0.05), (0.135, 0.13, 0.08), 0.08), soft((0, 1.1, -0.025), (0.055, 0.12, 0.07), 0.12)) * is_("nose", "muzzle", "head")
+		half = np.interp(H[:, 2], (-0.15, -0.1, -0.03, 0.03, 0.07, 0.09), (0.03, 0.055, 0.125, 0.14, 0.115, 0.05))  # wide above, a V to the split lip
+		nose = smoothstep(0.008, -0.008, H[:, 0] - half) * smoothstep(-0.145, -0.13, H[:, 2]) * smoothstep(0.1, 0.085, H[:, 2]) * smoothstep(1.03, 1.05, H[:, 1]) * is_("nose", "muzzle", "head")
 		col = mix(col, C["nose"], nose)
-		col = mix(col, C["nose"] * 0.35, soft((0.072, 1.14, 0.025), (0.028, 0.08, 0.02), 0.25) * nose)
-		line = smoothstep(0.012, 0.004, H[:, 0]) * smoothstep(0.9, 0.95, H[:, 1]) * (H[:, 2] < -0.04) * (H[:, 2] > -0.29)
+		comma = np.maximum(soft((0.094, 1.18, -0.008), (0.031, 0.09, 0.031), 0.2), soft((0.13, 1.13, 0.014), (0.036, 0.07, 0.016), 0.2))
+		col = mix(col, C["nose"] * 0.3, comma * nose)
+		line = smoothstep(0.012, 0.004, H[:, 0]) * smoothstep(0.98, 1.03, H[:, 1]) * (H[:, 2] < -0.1) * (H[:, 2] > -0.29)
 		lip = smoothstep(0.024, 0.01, np.abs(H[:, 2] - lips_z(H))) * smoothstep(HINGE[1], HINGE[1] + 0.07, H[:, 1]) * smoothstep(0.34, 0.26, H[:, 0])
 		col = mix(col, C["nose"] * 0.55, 0.85 * np.maximum(line, lip) * head)
 		# The inside of the mouth: a red palate and gums, a pink tongue.
 		gap = np.where(jaw > 0.5, lips_z(H) - H[:, 2] < 0.012, H[:, 2] - lips_z(H) < 0.012) & (H[:, 1] > HINGE[1] - 0.02) & (np.abs(nz) > 0.35) & (self.form(P) < -0.012)
-		hollow = _len((mirror(opened) - np.array((0, 0.85, -0.29))) / np.array((0.155, 0.16, 0.08))) < 1
+		hollow = _len((mirror(opened) - np.array((0, 0.95, -0.285))) / np.array((0.135, 0.14, 0.075))) < 1
 		wet = (gap | hollow & (jaw < 0.5)) & head
-		mouth = np.tile(rgb(142, 62, 66), (len(P), 1)) * (0.6 + 0.5 * smoothstep(0.55, 0.85, H[:, 1]))[:, None]
-		tongue = smoothstep(0.13, 0.1, H[:, 0]) * smoothstep(0.96, 0.92, H[:, 1]) * (jaw > 0.5)
+		mouth = np.tile(rgb(142, 62, 66), (len(P), 1)) * (0.6 + 0.5 * smoothstep(0.78, 1.03, H[:, 1]))[:, None]
+		tongue = smoothstep(0.13, 0.1, H[:, 0]) * smoothstep(1.06, 1.02, H[:, 1]) * (jaw > 0.5)
 		mouth = mix(mouth, rgb(214, 118, 120), 0.9 * tongue)
 		col = np.where(wet[:, None], mouth, col)
 		horn = is_("claw", "hoof")
@@ -700,7 +709,7 @@ class Procoptodon(GemAnimal):
 		length = length * (0.62 + 0.38 * small)
 		chance = np.where(on("leg"), chance * smoothstep(0.75, 1.0, q[:, 2]), chance)
 		chance = np.where(on("arm") & (seg_t(H + HEAD0, ARM["joint"], ARM["foot"]) > 0.9), 0, chance)
-		back = on("head") & (H[:, 1] < 0.42)  # the back of the head and the cheeks
+		back = on("head") & (H[:, 1] < 0.42 - 0.6 * smoothstep(0.3, 0.45, H[:, 2]))  # the back of the head and the cheeks
 		length = np.where(back, 0.17, length)
 		chance = np.where(back, 0.8, chance)
 		chance = np.where(self.jaw_w(P) > 0, 0, chance)
@@ -1036,7 +1045,7 @@ class Procoptodon(GemAnimal):
 			if side < 0:  # leans on this hand
 				return dict(world=(-0.72, 1.35, 0.3), elbow=(0.9, -0.7, 0.2), aim=(0.1, 0.95, -0.3), aim2=(0.05, 1.0, -0.06))
 			u = self.bite(t)
-			mouth, wrist = (self.on(self.now, "Head", p) for p in ((0.03, 1.62, 5.5), (0.5, 1.78, 4.66)))
+			mouth, wrist = (self.on(self.now, "Head", p) for p in (HEAD0 + (0.03, 1.12, -0.37), HEAD0 + (0.5, 1.36, -1.26)))
 			spot = Vector((0.55, 1.75, 0.45))
 			w = spot.lerp(wrist, u) + Vector((0.16, 0.0, 0.0)) * math.sin(math.pi * u)
 			curl = smoothstep(0.02, 0.3, u)

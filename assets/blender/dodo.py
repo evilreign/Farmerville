@@ -9,14 +9,16 @@ zone6_common.py (through gem_common.py), the bird's clips and leg and neck solvi
 
 Raphus cucullatus as today's science sees it: a sturdy, upright, pigeon-like ground bird, not the fat cartoon. 3.3 studs to the top
 of the head. As shares of that height (skeletons and life restorations): hip 0.48, hock 0.2, body depth 0.37, body length 0.57,
-bill 0.21 (longer than the head behind it), whole head with the bill 0.36, middle toe 0.16.
+bill from the corner of the mouth 0.27 (nearly twice the cranium), whole head with the bill 0.38, middle toe 0.16.
 
 The plumage is real feathers of geometry: soft round-tipped vanes that hug the body in overlapping rows, longer and looser on the
 rump, belly and thighs, short on the neck and the hood; pale flight feathers on the stubby wings and a tuft of curled plumes for a
-tail. Each takes its picture (shaft and barbs) from a strip along the top of the texture. The bill is two shells, with a hollow
-palate and a tongue between them. The face is bare to behind the eye.
+tail. Each takes its picture (shaft and barbs) from a strip along the top of the texture. The head follows the
+Oxford head and its life model: a high dome wider than long, bare skin to behind the eye, a bill that grows out of the face without a
+step, dips, and swells into a rounded horny hook over the lower bill. Face, bill and mouth lining are one skin of rings (head_skin()),
+joined to the body under the hood.
 
-Variants (colour only): Grey (the classic blue-grey), Brown, Dark, White (the pale one).
+Variants (colour only): Grey (a neutral grey), Brown, Dark, White (the pale one).
 
 Clips (24 fps): Idle 72, Walk 26, Run 14, Graze 96, Startle 30 (once), Flee 12, Struggle 24, Exhausted 72, Squint 48 (once, lids only).
 Ground speeds are printed at the end of a run (speeds() below).
@@ -33,6 +35,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from scipy.interpolate import PchipInterpolator
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -46,21 +49,41 @@ from bird_common import Rx, Ry, Rz, chain_w, const_w, mix, pulse, rgb, rot_x, sd
 from gem_common import SIDES, TAU, GemAnimal, main  # noqa: E402
 from zone6_common import BODY, EYE, Part  # noqa: E402
 
-UPPER, LOWER, TONGUE, WING = 4, 5, 6, 7  # kinds of vertices besides those in zone6_common
+MOUTH, TONGUE, WING = 4, 5, 6  # kinds of vertices besides those in zone6_common
 unit = fur_tufts._unit
 
 LX = 0.285
 HIP, KNEE, ANKLE, BALL = (-0.16, 1.58), (0.16, 1.22), (-0.20, 0.66), (0.04, 0.085)
 NECK = [(0, 0.34, 1.96), (0, 0.63, 2.36), (0, 0.60, 2.88)]
-HINGE = (0, 0.80, 2.93)  # of the lower bill
-TIP = (0, 1.635, 2.70)  # the hook of the bill
-# The bill: top and bottom (y, z) and half the width of each slice.
-BILL = [((0.80, 3.16), (0.80, 2.93), 0.125), ((0.95, 3.14), (0.95, 2.925), 0.140), ((1.08, 3.095), (1.08, 2.905), 0.127), ((1.21, 3.055), (1.21, 2.885), 0.110),
-	((1.33, 3.04), (1.325, 2.872), 0.104), ((1.45, 3.043), (1.42, 2.868), 0.107), ((1.565, 3.008), (1.49, 2.862), 0.102), ((1.645, 2.935), (1.535, 2.832), 0.084),
-	((1.675, 2.845), (1.568, 2.775), 0.058), ((1.666, 2.765), (1.592, 2.73), 0.034), ((1.645, 2.71), (1.612, 2.70), 0.014)]
-UNDER = [((0.82, 2.937), (0.82, 2.82), 0.112), ((0.96, 2.937), (0.96, 2.785), 0.131), ((1.09, 2.917), (1.09, 2.766), 0.119), ((1.21, 2.898), (1.21, 2.763), 0.104),
-	((1.32, 2.885), (1.32, 2.767), 0.098), ((1.40, 2.881), (1.40, 2.773), 0.095), ((1.455, 2.877), (1.455, 2.785), 0.082), ((1.495, 2.862), (1.49, 2.803), 0.056),
-	((1.512, 2.845), (1.51, 2.822), 0.022)]
+HINGE = (0, 0.755, 2.885)  # of the lower bill, at the corner of the mouth
+TIP = (0, 1.637, 2.786)  # the hook of the bill
+# The profile of face and bill (y, z), measured on the life model beside the Oxford head (Strickland & Melville 1848).
+curve = lambda *pts: PchipInterpolator(*np.array(pts, float).T, extrapolate=False)
+clamped = lambda c: lambda y: c(np.clip(y, c.x[0], c.x[-1]))
+CULMEN = clamped(curve((0.70, 3.17), (0.87, 3.185), (0.95, 3.178), (1.02, 3.158), (1.10, 3.142), (1.18, 3.135), (1.235, 3.138), (1.30, 3.158), (1.38, 3.180), (1.45, 3.186), (1.527, 3.172),
+	(1.596, 3.128), (1.654, 3.06)))
+LIP = clamped(curve((0.70, 2.868), (0.745, 2.870), (0.765, 2.895), (0.79, 2.917), (0.83, 2.936), (0.89, 2.950), (0.988, 2.956), (1.086, 2.953), (1.184, 2.943), (1.282, 2.930), (1.38, 2.922),
+	(1.478, 2.923), (1.566, 2.928), (1.62, 2.93)))
+CHIN = clamped(curve((0.70, 2.72), (0.86, 2.725), (0.954, 2.752), (1.02, 2.775), (1.10, 2.79), (1.184, 2.796), (1.282, 2.786), (1.38, 2.768), (1.43, 2.766), (1.478, 2.776), (1.537, 2.812), (1.586, 2.865)))
+GIRTH = clamped(curve((0.70, 0.158), (0.80, 0.166), (0.90, 0.152), (1.0, 0.125), (1.10, 0.104), (1.20, 0.092), (1.28, 0.090), (1.38, 0.104), (1.45, 0.114), (1.53, 0.111), (1.60, 0.098)))
+# The rings of the face from the corner of the mouth on: where each stands on the lips, the culmen and the chin (y).
+RINGS = [(0.748, 0.850, 0.865), (0.785, 0.895, 0.910), (0.835, 0.945, 0.955), (0.91, 1.000, 1.005), (1.00, 1.062, 1.065), (1.10, 1.115, 1.13), (1.20, 1.160, 1.21), (1.29, 1.195, 1.28),
+	(1.352, 1.222, 1.33), (1.372, 1.244, 1.35), (1.42, 1.310, 1.40), (1.47, 1.390, 1.45), (1.522, 1.470, 1.50), (1.566, 1.545, 1.55)]
+SHEATH = 9  # the first ring of the horny tip
+# The hook beyond them: crown and hollow side (y, z), half the width.
+HOOK = [((1.592, 3.131), (1.594, 2.916), 0.101), ((1.630, 3.092), (1.606, 2.900), 0.092), ((1.661, 3.040), (1.615, 2.881), 0.079), ((1.680, 2.980), (1.621, 2.862), 0.062), ((1.683, 2.912), (1.627, 2.838), 0.041),
+	((1.668, 2.848), (1.631, 2.812), 0.021), ((1.645, 2.796), (1.636, 2.788), 0.006)]
+CHIN_END = [((1.590, 2.922), (1.583, 2.862), 0.055), ((1.603, 2.915), (1.601, 2.895), 0.020)]  # the end of the lower bill, the same way
+UP, DOWN = 10, 8  # faces across the upper and the lower half of a ring
+
+
+def snout_sdf(P):
+	"""The face and the bill, closed: two half ellipses on the line of the lips."""
+	x, y, z = P.T
+	m, w = LIP(y), GIRTH(y)
+	h = np.where(z > m, CULMEN(y) - m, m - CHIN(y))
+	q = ((np.abs(x) / w) ** 2.15 + (np.abs(z - m) / h) ** 2.15) ** (1 / 2.15)
+	return bc.smax(bc.smax((q - 1) * 0.9 * w, 0.72 - y, 0.05), y - 1.64, 0.03)
 
 
 def torso_sdf(P):
@@ -96,23 +119,6 @@ def loft(rings):
 		for a, b in zip(f[1:], f[2:]):
 			vol += np.dot(V[f[0]], np.cross(V[a], V[b]))
 	return V, F if vol > 0 else [f[::-1] for f in F]
-
-
-def bill_rings(slices, up):
-	"""up: the upper bill, domed above and hollow below (the palate); else the lower one, a trough."""
-	out = []
-	for (ty, tz), (by, bz), w in slices:
-		T, B = np.array([0, ty, tz]), np.array([0, by, bz])
-		edge, crown = (B, T) if up else (T, B)
-		D = crown - edge
-		a = np.linspace(-1, 1, 9 if up else 7) * math.pi / 2
-		x = w * np.sign(a) * np.abs(np.sin(a)) ** (0.85 if up else 0.8)
-		h = np.cos(a) ** (0.72 if up else 0.62)
-		ring = [edge + np.array([xx, 0, 0]) + D * hh for xx, hh in zip(x, h)]
-		for xx, hh in ((0.72, 0.18), (0.0, 0.34), (-0.72, 0.18)):  # the inside
-			ring.append(edge + np.array([xx * w, 0, 0]) + D * hh)
-		out.append(np.array(ring))
-	return out
 
 
 def neck_t(P):
@@ -227,12 +233,12 @@ class Dodo(GemAnimal):
 	LEGS = {s: (f"Leg{s}_Lower", f"Leg{s}_Foot", f"Leg{s}_Toe") for s in SIDES}
 	SOLE = 0.6
 	VOXEL = 0.02
-	TRIS = 2050
+	TRIS = 1680
 	MAX_TRIS = 9000
 	TEX_RES, MAX_KB = 1024, 3072
-	LO, HI = (-0.95, -1.45, -0.06), (0.95, 2.05, 4.2)
+	LO, HI = (-0.95, -1.45, -0.06), (0.95, 2.05, 3.8)
 	SIZE = ((1.0, 1.6), (2.4, 3.2), (3.15, 3.45))
-	EYE = dict(r=0.062, sink=0.62, origin=(0.03, 0.80, 3.065), aim=(1, 0.12, 0.06), gaze=(0.86, 0.5, 0.05))
+	EYE = dict(r=0.052, sink=0.62, origin=(0.03, 0.815, 3.065), aim=(1, 0.12, 0.06), gaze=(0.86, 0.5, 0.05))
 	LID = dict(open=46, low=-48, close=40, low_close=18, angry=12)
 	LID_KIT = dict(cover=0.44, rise=0.3, angry=12, thick=(1.11, 1.045), strip=0.6)  # the upper lid closes over the lower one
 	IRIS = 60
@@ -247,17 +253,17 @@ class Dodo(GemAnimal):
 		run_head=(0.08, -0.05, 4.0), flee_head=(0.15, -0.11, 4.0))
 
 	COATS = {
-		"Grey": dict(mantle=rgb(104, 114, 130), mantle_e=rgb(150, 160, 174), breast=rgb(134, 142, 154), breast_e=rgb(178, 184, 192), down=rgb(164, 168, 174), down_e=rgb(204, 206, 208),
-			hood=rgb(84, 92, 106), hood_e=rgb(120, 128, 142), plume=rgb(236, 230, 214), skin=rgb(186, 164, 142), fold=rgb(140, 118, 104), bill=rgb(214, 196, 150), blush=rgb(196, 150, 116),
-			horn=rgb(74, 62, 54), leg=rgb(216, 166, 66), claw=rgb(62, 52, 46), iris=rgb(232, 210, 140), lid=rgb(194, 172, 146)),
+		"Grey": dict(mantle=rgb(118, 115, 111), mantle_e=rgb(166, 163, 158), breast=rgb(149, 146, 142), breast_e=rgb(192, 189, 184), down=rgb(174, 171, 166), down_e=rgb(210, 207, 201),
+			hood=rgb(98, 95, 92), hood_e=rgb(136, 133, 129), plume=rgb(236, 230, 214), skin=rgb(166, 157, 148), fold=rgb(110, 98, 92), bill=rgb(220, 208, 158),
+			horn=rgb(66, 56, 48), leg=rgb(216, 166, 66), claw=rgb(62, 52, 46), iris=rgb(242, 230, 186), lid=rgb(180, 170, 158)),
 		"Brown": dict(mantle=rgb(116, 84, 58), mantle_e=rgb(168, 130, 92), breast=rgb(150, 114, 80), breast_e=rgb(198, 162, 122), down=rgb(186, 154, 118), down_e=rgb(222, 198, 166),
-			hood=rgb(92, 66, 48), hood_e=rgb(134, 100, 72), plume=rgb(242, 228, 200), skin=rgb(190, 158, 128), fold=rgb(142, 108, 86), bill=rgb(206, 180, 122), blush=rgb(190, 132, 90),
+			hood=rgb(92, 66, 48), hood_e=rgb(134, 100, 72), plume=rgb(242, 228, 200), skin=rgb(190, 158, 128), fold=rgb(142, 108, 86), bill=rgb(206, 180, 122),
 			horn=rgb(70, 50, 38), leg=rgb(222, 158, 62), claw=rgb(58, 44, 36), iris=rgb(240, 196, 92), lid=rgb(228, 200, 164)),
 		"Dark": dict(mantle=rgb(50, 50, 60), mantle_e=rgb(88, 90, 104), breast=rgb(66, 66, 76), breast_e=rgb(108, 108, 120), down=rgb(88, 86, 94), down_e=rgb(132, 130, 138),
-			hood=rgb(40, 40, 48), hood_e=rgb(72, 72, 84), plume=rgb(212, 206, 196), skin=rgb(132, 120, 114), fold=rgb(92, 80, 78), bill=rgb(178, 164, 130), blush=rgb(150, 116, 98),
+			hood=rgb(40, 40, 48), hood_e=rgb(72, 72, 84), plume=rgb(212, 206, 196), skin=rgb(132, 120, 114), fold=rgb(92, 80, 78), bill=rgb(178, 164, 130),
 			horn=rgb(42, 36, 36), leg=rgb(196, 154, 74), claw=rgb(40, 34, 32), iris=rgb(240, 214, 116), lid=rgb(190, 176, 160)),
 		"White": dict(mantle=rgb(208, 194, 168), mantle_e=rgb(236, 226, 206), breast=rgb(222, 210, 188), breast_e=rgb(243, 235, 219), down=rgb(232, 223, 206), down_e=rgb(248, 243, 232),
-			hood=rgb(200, 182, 152), hood_e=rgb(230, 216, 192), plume=rgb(255, 251, 240), skin=rgb(224, 190, 164), fold=rgb(186, 142, 120), bill=rgb(238, 214, 158), blush=rgb(226, 166, 128),
+			hood=rgb(200, 182, 152), hood_e=rgb(230, 216, 192), plume=rgb(255, 251, 240), skin=rgb(224, 190, 164), fold=rgb(186, 142, 120), bill=rgb(238, 214, 158),
 			horn=rgb(118, 88, 64), leg=rgb(236, 180, 88), claw=rgb(108, 84, 66), iris=rgb(222, 178, 82), lid=rgb(196, 152, 126)),
 	}
 
@@ -304,16 +310,9 @@ class Dodo(GemAnimal):
 		n0, n1, n2 = NECK
 		add("neck", lambda P: smin(sd_roundcone(P, n0, n1, 0.29, 0.195), sd_roundcone(P, n1, n2, 0.195, 0.158), 0.1), 0.16, nw, "neck", 0.04)
 		H = const_w(Head=1)
-		add("skull", lambda P: sd_ellipsoid(P, (0, 0.70, 3.035), (0.178, 0.25, 0.212), rot_x(-6)), 0.09, H, "head")
-		add("face", lambda P: sd_ellipsoid(P, (0, 0.85, 2.972), (0.160, 0.185, 0.208)), 0.06, H, "head")
-
-		def cuff(P):
-			"""The skin ends in a soft rim round the root of the bill."""
-			q = (np.abs(P[:, 0]) / 0.158) ** 2.4 + (np.abs(P[:, 2] - 2.962 + 0.12 * (P[:, 1] - 0.95)) / 0.184) ** 2.4
-			return bc.smax((q ** (1 / 2.4) - 1) * 0.15, np.abs(P[:, 1] - 0.88) - 0.105, 0.05)
-		add("cuff", cuff, 0.09, H, "head")
-		for sx in SIDES.values():  # a low brow
-			add("brow", (lambda sx: lambda P: sd_roundcone(P, (sx * 0.105, 0.70, 3.165), (sx * 0.098, 0.88, 3.15), 0.045, 0.034))(sx), 0.05, H, "head")
+		add("skull", lambda P: sd_ellipsoid(P, (0, 0.655, 3.075), (0.208, 0.225, 0.220), rot_x(-6)), 0.09, H, "head")  # wider than long
+		add("forehead", lambda P: sd_ellipsoid(P, (0, 0.765, 3.095), (0.174, 0.170, 0.168)), 0.06, H, "head")
+		add("snout", snout_sdf, 0.075, H, "head")
 		for s, sx in SIDES.items():
 			x = sx * LX
 			lo, ft, toe = (f"Leg{s}_{n}" for n in ("Lower", "Foot", "Toe"))
@@ -340,12 +339,12 @@ class Dodo(GemAnimal):
 		return parts
 
 	def shells(self):
-		"""The bill, the tongue and the wings: (kind, vertices, faces, weights)."""
-		out = [(UPPER, *loft(bill_rings(BILL, True)), const_w(Head=1)), (LOWER, *loft(bill_rings(UNDER, False)), const_w(Jaw=1))]
-		rings = []
-		for y, z, w, h in ((0.90, 2.884, 0.052, 0.02), (1.02, 2.886, 0.062, 0.024), (1.16, 2.876, 0.056, 0.022), (1.28, 2.868, 0.042, 0.018), (1.36, 2.862, 0.018, 0.010)):
+		"""The tongue and the wings: (kind, vertices, faces, weights)."""
+		out, rings = [], []
+		for y, w, h in ((0.90, 0.050, 0.014), (1.02, 0.056, 0.017), (1.16, 0.048, 0.016), (1.30, 0.040, 0.014), (1.40, 0.018, 0.008)):
 			a = np.arange(8) * TAU / 8
-			rings.append(np.stack([w * np.cos(a), np.full(8, y), z + h * np.sin(a) - 0.012 * (np.abs(np.cos(a)) < 0.1) * (np.sin(a) > 0)], 1))
+			z = float(LIP(y)) - 0.018
+			rings.append(np.stack([w * np.cos(a), np.full(8, y), z + h * np.sin(a) - 0.008 * (np.abs(np.cos(a)) < 0.1) * (np.sin(a) > 0)], 1))
 		out.append((TONGUE, *loft(rings), const_w(Jaw=1)))
 		a, w, t = WING_LINE
 		for s, sx in SIDES.items():
@@ -370,6 +369,7 @@ class Dodo(GemAnimal):
 		me = ob.data
 		V = [v.co[:] for v in me.vertices]
 		F = [tuple(p.vertices) for p in me.polygons]
+		V, F = self.head_skin(V, F)
 		for e in self.eyes.values():
 			V, F = self.eye_rim(e, V, F)
 		self.fixed = []  # (first, last vertex, weights) of what isn't skinned from the distance field
@@ -380,6 +380,7 @@ class Dodo(GemAnimal):
 			self.fixed.append((n, len(V), w))
 			self.kind = np.append(self.kind, np.full(len(v), kind))
 			self.side = np.append(self.side, np.full(len(v), ""))
+			self.jaw = np.append(self.jaw, np.full(len(v), np.nan))
 		new = bpy.data.meshes.new("Body")
 		new.from_pydata(V, [], F)
 		new.shade_smooth()
@@ -397,6 +398,179 @@ class Dodo(GemAnimal):
 			if k in (Z.LID_UP, Z.LID_LOW) and np.linalg.norm(q) < 1.02 * r:
 				V[i] = e["c"] + q * 1.027 / 1.005
 		return V, F, K
+
+	@staticmethod
+	def back_edge(P):
+		"""How far a point lies in front of the line, under the hood, where the body's mesh ends and the face's begins."""
+		a = np.arctan2(np.abs(P[:, 0]), P[:, 2] - 2.92)
+		return P[:, 1] - Dodo.back_y(a)
+
+	@staticmethod
+	def back_y(a):
+		return np.where(a < math.pi / 2, 0.62 + 0.14 * np.cos(a), 0.62 + 0.20 * np.cos(a) ** 2)
+
+	def out_to_skin(self, o, d, far=0.42):
+		"""Where a ray from inside the head leaves it."""
+		t = np.linspace(0, far, 500)
+		v = self.sdf(o + t[:, None] * d)
+		i = int(np.argmax(v > 0))
+		assert i > 0, f"no skin from {o} along {d}"
+		return o + d * (t[i - 1] + (t[i] - t[i - 1]) * v[i - 1] / (v[i - 1] - v[i]))
+
+	def head_skin(self, V, F):
+		"""Face, bill and the lining of the mouth as one skin of rings, joined to the body's mesh under the hood.
+
+		Behind the corner of the mouth a ring is whole; before it the upper and the lower half have lips of their own."""
+		V = [tuple(v) for v in V]
+		co = np.array(V)
+		gone = (co[:, 2] > 2.6) & (self.back_edge(co) > -0.015) & (self.kind == BODY)
+		out = [any(gone[i] for i in f) for f in F]
+		loop = self.rim_of([f for f, o in zip(F, out) if o])[::-1]
+		F = [f for f, o in zip(F, out) if not o]
+		kinds, jaws = list(self.kind), [np.nan] * len(V)
+
+		def put(p, kind=BODY, jaw=0.0):
+			V.append(tuple(map(float, p)))
+			kinds.append(kind)
+			jaws.append(jaw)
+			return len(V) - 1
+		up, down = np.linspace(-90, 90, UP + 1), np.linspace(90, 270, DOWN + 1)
+
+		def ring(lip, top, chin, angles, back=False):
+			pts = []
+			for a in np.radians(angles):
+				c, s = math.cos(a), math.sin(a)
+				y = float(self.back_y(abs(a) if abs(a) <= math.pi else TAU - a)) if back else lip + ((top if c > 0 else chin) - lip) * abs(c) ** 1.3
+				z = 2.92 if back else float(LIP(y)) * abs(c) + float(LIP(lip)) * (1 - abs(c))
+				h = (CULMEN(y) if c > 0 else 2 * z - CHIN(y)) - z
+				d = unit(np.array([0.17 * s, 0, 0.22 * c]) if back else np.array([GIRTH(y) * s, 0, h * c]))
+				pts.append(self.out_to_skin(np.array([0, y, z]), d))
+			return np.array(pts)
+
+		def tooth_edge(pts, mid, drop, lift):  # the lining: three points between the lips
+			a, b = pts
+			c = (a + b) / 2
+			return [c + (a - c) * k + mid * (drop if k else lift) for k in (0.74, 0.0, -0.74)]
+		faces = []  # (face, a point inside it)
+
+		def strip(A, B, inside):
+			for k in range(len(A) - 1):
+				q = [A[k], A[k + 1], B[k + 1], B[k]]
+				faces.append((tuple(i for n, i in enumerate(q) if i not in q[:n]), inside))
+		whole = np.concatenate([up, down[1:-1]])
+		first = [put(p, jaw=np.nan) for p in ring(0, 0, 0, whole, True)]
+		corner = ring(*RINGS[0], whole)
+		second = [put(p, jaw=np.nan) for p in corner]
+		close = lambda r: r + r[:1]
+		strip(close(first), close(second), np.array([0, 0.72, 2.96]))
+		z = np.array([0, 0, 1.0])
+		U, D = second[:UP + 1], second[UP:] + second[:1]
+		P = Q = [put(p, MOUTH, 0.5) for p in tooth_edge((corner[0], corner[UP]), z, 0, 0)]
+		tops, bottoms = [ring(*r, up) for r in RINGS[1:]], [ring(*r, down) for r in RINGS[1:]]
+		for i, (t, b) in enumerate(zip(tops, bottoms), 1):
+			if i >= SHEATH:  # the horn stands a little proud of the skin
+				c = np.cos(np.radians(up))[:, None]
+				t += np.array([1, 0, 0]) * t * 0.025 + c * (0, 0, 0.005)
+				b += np.array([1, 0, 0]) * b * 0.02
+			b[:, 0] *= 1 - 0.035 * float(smoothstep(0.95, 1.2, RINGS[i][0]))  # shuts inside the upper one
+		for hook, rows, angles in ((HOOK, tops, up), (CHIN_END, bottoms, down)):
+			for crown, hollow, w in hook:
+				crown, hollow = np.array([0, *crown]), np.array([0, *hollow])
+				if rows is bottoms:
+					crown, hollow = hollow, crown
+				a = np.radians(angles)
+				rows.append(hollow + np.abs(np.cos(a))[:, None] * (crown - hollow) + np.stack([w * np.sin(a), 0 * a, 0 * a], 1))
+		for rows, last, lining, sign in ((tops, U, P, 1), (bottoms, D, Q, -1)):
+			for i, r in enumerate(rows, 1):
+				crown = r[len(r) // 2]
+				lip = (r[0] + r[-1]) / 2
+				deep = min(0.05, 0.34 * np.linalg.norm(crown - lip)) * min(1, i / 3)
+				ids = []
+				for k, p in enumerate(r):
+					edge = k in (0, len(r) - 1)  # (the chin's skin runs on into the throat)
+					ids.append(put(p, BODY, 0.0 if sign > 0 else 1.0 if edge else float(smoothstep(0, 1, (p[1] - 0.72) / (0.03 + 1.25 * max(LIP(p[1]) - p[2], 0))))))
+				new = [put(p, MOUTH, 0.0 if sign > 0 else 1.0) for p in tooth_edge((r[0], r[-1]), unit(crown - lip), 0.35 * deep, deep)]
+				inside = lip + 0.55 * (crown - lip)
+				strip(last, ids, inside)
+				strip([last[0], *lining, last[-1]], [ids[0], *new, ids[-1]], inside)
+				last, lining = ids, new
+			faces.append((tuple(last + lining[::-1]), inside - (0, 0.1 * (sign < 0), -0.1 * (sign > 0))))  # the blunt end
+		# Join the two meshes.
+		turn = lambda i: math.atan2(V[i][0], V[i][2] - 2.92)
+		for f in self.zip_loops(V, loop, turn, first):
+			faces.append((f, np.array([0, 0.62, 2.95])))
+		for f, inside in faces:
+			A = np.array([V[i] for i in f])
+			n = sum(np.cross(A[k] - A[0], A[k + 1] - A[0]) for k in range(1, len(A) - 1))
+			F.append(f if n @ (A.mean(0) - inside) > 0 else f[::-1])
+		self.kind, self.jaw = np.array(kinds), np.array(jaws, float)
+		self.side = np.append(self.side, np.full(len(V) - len(self.side), ""))
+		return self.tidy(V, F)
+
+	def smooth_face(self, me, normals):
+		"""Shades the face and the lips by the form they were cut from, so that no facet shows and the lips don't turn into the mouth."""
+		co = np.array([v.co[:] for v in me.vertices])
+		mine = (self.kind == BODY) & ~np.isnan(self.jaw) & (co[:, 1] < 1.33)
+		P = co[mine] + np.where(self.jaw[mine] > 0, -1, 1)[:, None] * (0, 0, 0.022) * (np.abs(co[mine][:, 2] - LIP(co[mine][:, 1])) < 0.02)[:, None]
+		G = unit(np.stack([self.sdf(P + d) - self.sdf(P - d) for d in np.eye(3) * 0.006], 1))
+		at = dict(zip(np.nonzero(mine)[0], G))
+		k = smoothstep(1.33, 1.2, co[:, 1]) * (1 - 0.4 * smoothstep(0.02, 0.005, np.abs(co[:, 2] - LIP(co[:, 1]))))
+		for p in me.polygons:
+			if not (self.kind[list(p.vertices)] == MOUTH).any():  # the lining keeps its own shading
+				for i, l in zip(p.vertices, p.loop_indices):
+					if i in at:
+						normals[l] = tuple(map(float, unit(mix(np.array(normals[l]), at[i], k[i]))))
+
+	@staticmethod
+	def rim_of(faces):
+		"""The edge of a patch of faces, as one loop."""
+		edges = {(f[i], f[(i + 1) % len(f)]) for f in faces for i in range(len(f))}
+		after = {a: b for a, b in edges if (b, a) not in edges}
+		loop = [next(iter(after))]
+		while after[loop[-1]] != loop[0]:
+			loop.append(after[loop[-1]])
+		assert len(loop) == len(after), "the hole isn't one loop"
+		return loop
+
+	@staticmethod
+	def zip_loops(V, loop, ang, ring):
+		"""Triangles between two loops round the same middle (ang: a vertex's angle about it): whichever is behind steps on."""
+		wrap = lambda a: (a + math.pi) % TAU - math.pi
+
+		def ahead(L):
+			t = [0.0]
+			for a, b in zip(L, L[1:] + L[:1]):
+				t.append(t[-1] + wrap(ang(b) - ang(a)))
+			return t
+		if ahead(ring)[-1] < 0:
+			ring = ring[::-1]
+		if ahead(loop)[-1] < 0:
+			loop = loop[::-1]
+		k = min(range(len(loop)), key=lambda i: abs(wrap(ang(loop[i]) - ang(ring[0]))))
+		loop = loop[k:] + loop[:k]
+		t0, t1 = wrap(ang(loop[0]) - ang(ring[0])) + np.array(ahead(loop)), ahead(ring)
+		far = lambda a, b: np.linalg.norm(np.subtract(V[a], V[b]))
+		i = j = 0
+		n, m = len(loop), len(ring)
+		out = []
+		while i < n or j < m:
+			a, b, a1, b1 = loop[i % n], ring[j % m], loop[(i + 1) % n], ring[(j + 1) % m]
+			lead = t0[min(i + 1, n)] - t1[min(j + 1, m)]  # the shorter edge, as long as neither side runs far ahead
+			if j == m or (i < n and lead < 0.9 and (far(a1, b) < far(a, b1) or lead < -0.9)):
+				i += 1
+				out.append((a, a1, b))
+			else:
+				j += 1
+				out.append((a, b1, b))
+		return out
+
+	def tidy(self, V, F):
+		"""Without the vertices that no face uses."""
+		used = np.zeros(len(V), bool)
+		used[[i for f in F for i in f]] = True
+		new = np.cumsum(used) - 1
+		self.kind, self.side, self.jaw = self.kind[used], self.side[used], self.jaw[used]
+		return [v for v, u in zip(V, used) if u], [tuple(int(new[i]) for i in f) for f in F]
 
 	def eye_rim(self, e, V, F):
 		"""A round fleshy rim of skin about the eye in place of the coarse faces there. The lids slide out from under it."""
@@ -418,54 +592,29 @@ class Dodo(GemAnimal):
 			return 0.0 if len(set(inside)) == 1 else min(d)
 		out = [self.kind[f[0]] == BODY and all(near[i] for i in f) and far(flat[list(f)]) < 1.42 for f in F]
 		tree = BVHTree.FromPolygons([tuple(map(float, v)) for v in V], [f for f, o in zip(F, out) if o])
-		edges = {(f[i], f[(i + 1) % len(f)]) for f, o in zip(F, out) if o for i in range(len(f))}
-		after = {a: b for a, b in edges if (b, a) not in edges}
-		loop = [next(iter(after))]
-		while after[loop[-1]] != loop[0]:
-			loop.append(after[loop[-1]])
-		assert len(loop) == len(after), "the hole round the eye isn't one loop"
+		loop = self.rim_of([f for f, o in zip(F, out) if o])
 		F = [f for f, o in zip(F, out) if not o]
 		phi = np.arange(n) * TAU / n
 		rings = []
 		for d, lift in ((1.36, 0.0), (1.05, 0.06), (0.80, 0.06), (0.775, None)):
 			ring = []
 			for a in phi:
-				o = c + r * d * (math.cos(a) * s + math.sin(a) * up)
+				d_ = d * (1 + 0.10 * math.cos(a) ** 2 - 0.07 * math.sin(a) ** 2) if d < 1 else d  # drawn out a little into corners
+				o = c + r * d_ * (math.cos(a) * s + math.sin(a) * up)
 				hit = tree.ray_cast(Vector(o + 4 * r * aim), Vector(-aim))[0]
 				top = (np.array(hit) - o) @ aim / r
-				top = 0.42 if lift is None else max(top + lift, math.sqrt(max(1.15 ** 2 - d * d, 0)))
+				top = 0.42 if lift is None else max(top + lift, math.sqrt(max(1.15 ** 2 - d_ * d_, 0)))
 				ring.append(len(V))
 				V.append(tuple(map(float, o + r * top * aim)))
 			rings.append(ring)
 		self.kind = np.append(self.kind, np.zeros(4 * n, int))
 		self.side = np.append(self.side, np.full(4 * n, ""))
+		self.jaw = np.append(self.jaw, np.full(4 * n, np.nan))
 		for A, B in zip(rings, rings[1:]):
 			F += [(A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]) for i in range(n)]
-		# The hole's edge to the outer ring: triangles between the two, whichever is behind steps on.
-		ang = lambda i: math.atan2(flat[i][1], flat[i][0])
-		if sum((ang(b) - ang(a) + math.pi) % TAU - math.pi for a, b in zip(loop, loop[1:] + loop[:1])) < 0:
-			loop = loop[::-1]
-		k = min(range(len(loop)), key=lambda i: abs((ang(loop[i]) + math.pi) % TAU - math.pi))
-		loop = loop[k:] + loop[:k]
-		turn = [ang(loop[0])]
-		for a, b in zip(loop, loop[1:] + loop[:1]):
-			turn.append(turn[-1] + (ang(b) - ang(a) + math.pi) % TAU - math.pi)
-		i = j = 0
-		while i < len(loop) or j < n:
-			a, b = loop[i % len(loop)], rings[0][j % n]
-			c1, c2 = (np.linalg.norm(np.subtract(V[loop[(i + 1) % len(loop)]], V[b])), np.linalg.norm(np.subtract(V[a], V[rings[0][(j + 1) % n]])))
-			ahead = turn[min(i + 1, len(loop))] - (j + 1) * TAU / n  # the shorter edge, as long as neither side runs far ahead
-			if j == n or (i < len(loop) and ahead < 0.9 and (c1 < c2 or ahead < -0.9)):
-				i += 1
-				F.append((a, loop[i % len(loop)], b))
-			else:
-				j += 1
-				F.append((a, rings[0][j % n], b))
-		used = np.zeros(len(V), bool)
-		used[[i for f in F for i in f]] = True
-		new = np.cumsum(used) - 1
-		self.kind, self.side = self.kind[used], self.side[used]
-		return [v for v, u in zip(V, used) if u], [tuple(int(new[i]) for i in f) for f in F]
+		where = {i: math.atan2(*flat[i][::-1]) for i in loop} | {i: a for i, a in zip(rings[0], phi)}
+		F += self.zip_loops(V, loop, where.get, rings[0])
+		return self.tidy(V, F)
 
 	def unwrap(self, ob):
 		"""The lids' thin turned-in edge takes the colour of the lash line beside it: too thin for texels of its own."""
@@ -518,9 +667,9 @@ class Dodo(GemAnimal):
 
 	@staticmethod
 	def hood_edge(z):
-		"""Where the bare face begins: behind the eye, then forward under the corner of the bill."""
-		bend = lambda v: 0.05 * np.logaddexp(0, v / 0.05)
-		return 0.645 + 0.22 * bend(z - 3.0) + 1.05 * bend(2.95 - z)
+		"""Where the bare face begins: high on the forehead, behind the eye, then forward under the corner of the mouth."""
+		up, low = np.maximum(z - 2.954, 0), np.maximum(2.954 - z, 0)
+		return 0.655 + 2.3 * up ** 2 + 3.3 * low ** 2 + 60 * low ** 4
 
 	def feathered(self, P, region):
 		"""1 where feathers grow: not on the face, the feet or under the folded wings."""
@@ -627,6 +776,16 @@ class Dodo(GemAnimal):
 			for b, a in W.items():
 				for k in np.nonzero(a / total > 0.02)[0]:
 					ob.vertex_groups[b].add([i + int(k)], float(a[k] / total[k]), "REPLACE")
+		names = [g.name for g in ob.vertex_groups]
+		for i in np.nonzero(~np.isnan(self.jaw[:F.base]))[0]:  # the bill: wholly the head's or the jaw's past the corner of the mouth
+			i, j = int(i), float(self.jaw[i])
+			old = {names[g.group]: g.weight for g in me.vertices[i].groups} if 0 < j < 1 and kind[i] == BODY else {"Head": 1.0}
+			for g in ob.vertex_groups:
+				g.remove([i])
+			for b in {*old, "Jaw"}:
+				a = old.get(b, 0) * (1 - j) + (b == "Jaw") * j
+				if a > 0.01:
+					ob.vertex_groups[b].add([i], a, "REPLACE")
 		me.vertices.foreach_set("co", co.ravel())
 		me.update()
 
@@ -653,17 +812,32 @@ class Dodo(GemAnimal):
 		skin = tile(C["skin"]) * (0.86 + 0.28 * sk.fbm(P, 5, 3))[:, None]
 		e = np.linalg.norm((np.stack([np.abs(x), y, z], 1) - self.eyes["R"]["c"]) * (0.5, 1, 1), axis=1)
 		wave = 0.012 * (sk.noise(P, 9) - 0.5)
-		for r0, a in ((0.088, 0.35), (0.118, 0.16)):
-			skin = mix(skin, C["fold"], a * smoothstep(0.013, 0.003, np.abs(e + wave - r0)) * smoothstep(0.02, -0.05, z - 3.06 + 0.3 * (y - 0.8)))
-		skin = mix(skin, C["fold"], 0.35 * sk.folds(P, (0, 1.0, 0.25), 9) * smoothstep(3.02, 2.9, z))
-		root = mix(C["skin"], C["blush"], 0.45)  # the same colour on both sides of the bill's root
-		skin = mix(skin, root, smoothstep(0.84, 0.98, y))
+		q = np.stack([y - self.eyes["R"]["c"][1], z - self.eyes["R"]["c"][2]], 1) / self.EYE["r"]
+		for r0, a in ((1.75, 0.40), (2.35, 0.22)):  # two soft folds under the eye
+			skin = mix(skin, C["fold"], a * smoothstep(0.22, 0.04, np.abs(np.hypot(q[:, 0] * 0.85, q[:, 1]) + 9 * wave - r0)) * smoothstep(-0.3, -1.1, q[:, 1]))
+		skin = mix(skin, C["fold"], 0.2 * sk.folds(P, (0, 1.0, 0.25), 9) * smoothstep(3.02, 2.9, z))
+		lip, h = LIP(y), np.where(z > LIP(y), CULMEN(y) - LIP(y), LIP(y) - CHIN(y))
+		h = np.clip(np.abs(z - lip) / h, 0, 1) ** 1.3
+		sheath = y - np.where(z > lip, 1.362 - 0.129 * h, 1.30 + 0.06 * h)  # in front of the edge of the horny tip
+		grain = sk.fur(P, N, (0, 1, -0.05), 26, 0.3, 3)
+		bill = tile(C["bill"]) * (0.92 + 0.14 * grain)[:, None] * (0.95 + 0.07 * smoothstep(-0.4, 0.8, nz))[:, None]
+		bill = mix(bill, C["fold"], 0.30 * smoothstep(0.045, 0.0, np.abs(z - 0.5 * (lip + CULMEN(y)) + 0.10 * (y - 1.1))) * smoothstep(0.95, 1.08, y))  # the long groove down to the nostril
+		skin = mix(skin, bill, smoothstep(0.90, 1.16, y + 0.10 * (sk.noise(P, 7, 5) - 0.5)))
 		skin = mix(skin, C["hood"] * 0.92, smoothstep(0.035, -0.02, y - self.hood_edge(z) + 0.05 * (hair - 0.5)))  # thin down at the edge of the hood
-		gape = smoothstep(0.012, 0.003, np.abs(z - 2.917 - 0.9 * np.clip(0.985 - y, 0, 1) ** 1.5 * (y < 0.985))) * smoothstep(0.885, 0.97, y)
-		skin = mix(skin, C["fold"] * 0.6, 0.8 * gape)
+		before = smoothstep(0.742, 0.765, y)
+		roll = np.abs(z - lip)
+		skin = mix(skin, np.minimum(C["bill"] * 1.06, 1), 0.55 * smoothstep(0.034, 0.016, roll) * before * smoothstep(1.25, 1.0, y))  # the rolled lips
+		skin = mix(skin, C["fold"], 0.45 * smoothstep(0.012, 0.0, np.abs(roll - 0.036)) * before * smoothstep(1.05, 0.9, y))
+		horn = mix(tile(C["horn"] * 0.58 + C["bill"] * 0.42), C["horn"], smoothstep(0.0, 0.20, sheath)) * (0.88 + 0.24 * grain)[:, None]
+		skin = mix(skin, C["fold"] * 0.75, 0.6 * smoothstep(0.012, 0.0, np.abs(sheath)) * smoothstep(0.99, 1.0, y))
+		skin = mix(skin, horn, smoothstep(-0.004, 0.006, sheath))
+		slot = np.stack([y - 1.268, z - 2.988], 1) @ np.array([[0.62, 0.785], [-0.785, 0.62]])  # nostril: one slit, low, just behind the horn
+		slot = np.hypot(slot[:, 0] / 0.046, slot[:, 1] / (0.0088 * (1 + 4 * np.clip(slot[:, 0], -0.05, 0.05))))
+		skin = mix(skin, np.minimum(C["bill"] * 1.08, 1), 0.5 * smoothstep(2.3, 1.4, slot) * (sheath < 0))
+		skin = mix(skin, C["horn"] * 0.4, 0.96 * smoothstep(1.15, 0.85, slot))
+		skin = mix(skin, C["fold"] * 0.45, 0.72 * smoothstep(0.014, 0.001, roll) * smoothstep(0.745, 0.755, y) * smoothstep(1.60, 1.57, y))
 		mouth = rgb(126, 52, 52)
-		skin = mix(skin, mouth, smoothstep(0.972, 0.982, y) * smoothstep(0.086, 0.076, np.abs(z - 2.896)) * smoothstep(0.108, 0.098, np.abs(x) + 0.35 * np.maximum(2.865 - z, 0)))
-		col = np.where(bare[:, None], skin, col)
+		col = np.where((bare | (body & (y > 1.0) & (z > 2.6)))[:, None], skin, col)
 		# Scaly legs: broad plates down the front, fine scales behind and on the toes.
 		scale = body & (np.isin(region, ["scale", "claw"]) | ((region == "leg") & (z <= 0.80)))
 		leg = tile(C["leg"])
@@ -685,22 +859,9 @@ class Dodo(GemAnimal):
 			along = o @ d
 			claw |= body & (along > 0) & (np.linalg.norm(o - along[:, None] * d, axis=1) < 0.07) & (along < 0.2)
 		col = np.where(claw[:, None], tile(C["claw"]) * (0.9 + 0.35 * smoothstep(0.0, 0.9, nz))[:, None], col)
-		# The bill: smooth and pale at the root, a heavy dark horny tip with a soft edge, fine growth lines.
-		s = np.where(K == LOWER, y + 0.13, y) + 0.10 * (3.0 - z) * (K == UPPER)
-		grain = sk.fur(P, N, (0, 1, -0.05), 26, 0.3, 3)
-		bill = mix(tile(root), C["bill"], smoothstep(0.98, 1.16, y))
-		bill = bill * (0.92 + 0.14 * grain)[:, None] * (0.93 + 0.10 * smoothstep(-0.4, 0.8, nz))[:, None]
-		horn = mix(tile(C["horn"]), C["horn"] * 0.62 + C["bill"] * 0.38, 0.55 * smoothstep(1.62, 1.42, s)) * (0.86 + 0.28 * grain)[:, None]
-		bill = mix(bill, horn, smoothstep(1.375, 1.435, s + 0.02 * (grain - 0.5)))
-		bill = mix(bill, C["fold"], 0.22 * smoothstep(0.03, 0.0, np.abs(s - 1.10 - 0.25 * (3.0 - z))) * (K == UPPER) * smoothstep(2.93, 3.0, z))  # the old edge of the sheath
-		slot = np.stack([np.abs(x), y, z], 1) - (0.098, 1.285, 2.945)  # nostril: a slanting oval slit far forward
-		along = slot[:, 1] * 0.94 + slot[:, 2] * 0.34
-		off = slot[:, 2] * 0.94 - slot[:, 1] * 0.34
-		bill = mix(bill, C["horn"] * 0.45, 0.95 * smoothstep(1.15, 0.85, np.hypot(along / 0.052, off / 0.0145)) * (K == UPPER))
-		inside = np.where(K == UPPER, nz < -0.35, nz > 0.35) & (y < np.where(K == UPPER, 1.52, 1.41)) & (np.abs(x) < 0.8 * np.interp(y, [b[0] for b, _, _ in BILL[:8]], [w for _, _, w in BILL[:8]]) - 0.006)
-		col = np.where(((K == UPPER) | (K == LOWER))[:, None], bill, col)
 		flesh = mix(tile(rgb(206, 124, 112)), mouth, smoothstep(1.2, 0.95, y))
-		col = np.where((((K == UPPER) | (K == LOWER)) & inside)[:, None], flesh * (0.9 + 0.12 * grain)[:, None], col)
+		flesh = mix(flesh, C["horn"], smoothstep(1.50, 1.58, y))
+		col = np.where((K == MOUTH)[:, None], flesh * (0.9 + 0.12 * grain)[:, None], col)
 		tongue = mix(tile(rgb(222, 132, 122)), rgb(170, 78, 76), 0.6 * smoothstep(0.012, 0.003, np.abs(x)) * (nz > 0.3))
 		col = np.where((K == TONGUE)[:, None], tongue, col)
 		wing = K == WING
@@ -709,7 +870,7 @@ class Dodo(GemAnimal):
 		return col * ((0.95 + 0.07 * smoothstep(-0.3, 0.8, nz)) * (1 - 0.34 * occ))[:, None]
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=31, ring=62, ball=rgb(96, 74, 52), lid_rgb=self.COATS[variant]["lid"])
+		return dict(iris=self.COATS[variant]["iris"], pupil=26, ring=62, ball=rgb(96, 74, 52), lid_rgb=self.COATS[variant]["lid"])
 
 	# -- motion --
 	def setup_animator(self):
@@ -838,7 +999,7 @@ class Feathers:
 			ok, length, lie, row, lift, stray = sp.sites(P, N)
 			extra.update(P=P, row=row, lift=lift, stray=stray)
 			return ok, length, lie
-		S = fur_tufts.spread(me, mask, 1500, sites, rng, 0.398)
+		S = fur_tufts.spread(me, mask, 1500, sites, rng, 0.412)
 		at = {tuple(p): i for i, p in enumerate(extra["P"])}
 		tree = self.tree(mask)
 		for P, N, L, T in zip(S["P"], S["N"], S["length"], S["lie"]):
@@ -978,6 +1139,7 @@ class Feathers:
 		polys = [tuple(p.vertices) for p in me.polygons]
 		uvs = [tuple(uvd[i].uv) for p in me.polygons for i in p.loop_indices]
 		normals = [tuple(c.vector) for c in me.corner_normals]
+		self.sp.smooth_face(me, normals)
 		V = np.concatenate(self.V)
 		V[:, 2] = np.maximum(V[:, 2], 0.01)
 		self.roots = np.concatenate(self.roots)
