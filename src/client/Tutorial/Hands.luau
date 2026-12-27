@@ -97,11 +97,15 @@ local function building(want: Want?, aim: Aim): Press?
 	local function confirm(): GuiObject?
 		return find(board, "Confirm")
 	end
+	-- On a touch screen Done is hidden while something is held.
+	local function leave(): Press?
+		return press(find(board, "Done"), "Press Done") or press(find(board, "Cancel"), "Tap the cross")
+	end
 	if want and want.kind == "place" then
 		if s.mode == "place" and s.itemId == want.id then
 			return spot(aim, ghost, confirm, "Tap the check mark")
 		end
-		return press(find(board, "Slot_" .. want.id), "Press this") or press(find(board, "All"), "Press this") or press(find(board, "Done"), "Press Done")
+		return press(find(board, "Slot_" .. want.id), "Press this") or press(find(board, "All"), "Press this") or leave()
 	elseif want and want.kind == "move" then
 		if s.mode == "move" then
 			return spot(aim, ghost, confirm, "Tap the check mark")
@@ -111,9 +115,9 @@ local function building(want: Want?, aim: Aim): Press?
 		if move then
 			return move
 		end
-		return if s.mode == "select" then nil else press(find(board, "Done"), "Press Done")
+		return if s.mode == "select" then nil else leave()
 	end
-	return press(find(board, "Done"), "Press Done")
+	return leave()
 end
 
 local function placingAnimal(want: Want?, aim: Aim): Press?

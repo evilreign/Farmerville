@@ -37,6 +37,10 @@ local SLOT = Vector2.new(108, 92)
 local TILE = Vector2.new(78, 90)
 local TAB = Vector2.new(50, 44)
 local TOUCH_TILE = 84
+local TOUCH_GAP = 12
+-- Buttons with a word on a touch screen: everything is about half as big on a phone.
+local TOUCH_WIDE = 112
+local TOUCH_TEXT = 23
 
 -- The kinds of item, in the order of the tabs. The emoji shows while a picture isn't uploaded.
 local GROUPS = {
@@ -95,7 +99,7 @@ local function picture(parent: Instance, icon: UIArt.Picture, emoji: string, siz
 	end
 end
 
--- opts: Name, icon, emoji, text (none: only the picture), Size, LayoutOrder, style, flipped, Parent, onClick
+-- opts: Name, icon, emoji, text (none: only the picture), textSize, Size, Position, AnchorPoint, LayoutOrder, style, flipped, Parent, onClick
 function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 	local size = opts.Size or TILE
 	local button, api = C.button({
@@ -103,6 +107,8 @@ function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 		text = "",
 		style = opts.style or "wood",
 		Size = UDim2.fromOffset(size.X, size.Y),
+		Position = opts.Position,
+		AnchorPoint = opts.AnchorPoint,
 		LayoutOrder = opts.LayoutOrder,
 		radius = 12,
 		Parent = opts.Parent,
@@ -112,21 +118,22 @@ function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 		picture(button, opts.icon, opts.emoji, math.min(size.X, size.Y) - 10, UDim.new(0.5, 0), opts.flipped)
 		return button, api
 	end
+	local textSize = opts.textSize or 14
 	local label = C.label({
 		Name = "Label",
 		Text = opts.text,
 		FontFace = Fonts.western,
-		TextSize = 14,
+		TextSize = textSize,
 		TextColor3 = Theme.ButtonText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -6),
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, 0, 0, textSize + 4),
 		ZIndex = 2,
 		Parent = button,
 	})
-	local free = size.Y - 24
+	local free = size.Y - textSize - 10
 	picture(button, opts.icon, opts.emoji, free - 8, UDim.new(0, free / 2 + 2), opts.flipped)
 	api.setText = function(text: string)
 		label.Text = text
@@ -163,20 +170,16 @@ function BuildUI.create(callbacks: { [string]: any })
 		Name = "Buttons",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -BEAM - 6, 0.5, 0),
-		Size = UDim2.fromOffset(TILE.X * 2 + 8, TILE.Y),
 		ZIndex = 2,
 		Parent = board,
 	})
 	Theme.list(buttons, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
-	local _, snapApi = BuildUI.tile({ Name = "Snap", icon = Icons.Magnet, emoji = "🧲", text = "Snap on", LayoutOrder = 1, Parent = buttons, onClick = callbacks.onSnap })
-	self.snapApi = snapApi
-	self:setSnap(callbacks.snap)
-	BuildUI.tile({ Name = "Done", icon = Icons.Check, emoji = "✔", text = "Done", LayoutOrder = 2, Parent = buttons, onClick = callbacks.onExit })
+	self.buttonsFrame = buttons
+	self.snap = callbacks.snap
 
 	local slotsFrame = C.scroll({
 		Name = "Slots",
 		Position = UDim2.fromOffset(BEAM + 2, BEAM),
-		Size = UDim2.new(1, -(BEAM * 2 + 2 + TILE.X * 2 + 8 + 16), 1, -BEAM * 2),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollBarThickness = 5,
@@ -196,7 +199,6 @@ function BuildUI.create(callbacks: { [string]: any })
 		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = slotsFrame.Position + UDim2.fromOffset(10, 0),
-		Size = slotsFrame.Size - UDim2.fromOffset(20, 0),
 		Visible = false,
 		ZIndex = 2,
 		Parent = board,
@@ -238,25 +240,24 @@ function BuildUI.create(callbacks: { [string]: any })
 	---------------------------------------------------------------------------
 	-- Touch screens: turn, place and cancel, above the jump button
 	---------------------------------------------------------------------------
-	local function corner(name: string, rows: number): Frame
-		local frame = C.frame({
+	local function corner(name: string, wide: number, rows: number): Frame
+		return C.frame({
 			Name = name,
 			AnchorPoint = Vector2.new(1, 1),
-			Size = UDim2.fromOffset(TOUCH_TILE * 2 + 12, TOUCH_TILE * rows + 12 * (rows - 1)),
+			Size = UDim2.fromOffset(wide * 2 + TOUCH_GAP, TOUCH_TILE * rows + TOUCH_GAP * (rows - 1)),
 			Visible = false,
 			Parent = root,
 		})
-		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
-		grid.CellPadding = UDim2.fromOffset(12, 12)
-		grid.SortOrder = Enum.SortOrder.LayoutOrder
-		grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-		grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
-		grid.Parent = frame
-		return frame
 	end
-	self.touchActions = corner("TouchActions", 3)
-	local touch = corner("TouchControls", 2)
+	self.touchActions = corner("TouchActions", TOUCH_WIDE, 3)
+	local touch = corner("TouchControls", TOUCH_TILE, 2)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
+	grid.CellPadding = UDim2.fromOffset(TOUCH_GAP, TOUCH_GAP)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	grid.Parent = touch
 	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
 	local function turn(way: number)
 		return function()
@@ -283,6 +284,7 @@ function BuildUI.create(callbacks: { [string]: any })
 		end),
 	}
 	self:refreshSlots()
+	self:makeButtons()
 	self:setMode("select", nil)
 	self:arrange()
 	-- Up from under the edge of the screen.
@@ -290,6 +292,31 @@ function BuildUI.create(callbacks: { [string]: any })
 	holder.Position = at + UDim2.fromOffset(0, 260)
 	Theme.tween(holder, 0.3, { Position = at }, Enum.EasingStyle.Back)
 	return self
+end
+
+-- Snap and Done, with bigger words on a touch screen.
+function BuildUI:makeButtons()
+	for _, child in self.buttonsFrame:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local size = Vector2.new(if self.touch then TOUCH_WIDE else TILE.X, TILE.Y)
+	local textSize = if self.touch then TOUCH_TEXT else nil
+	local _, snapApi = BuildUI.tile({ Name = "Snap", icon = Icons.Magnet, emoji = "🧲", text = "Snap on", textSize = textSize, Size = size, LayoutOrder = 1, Parent = self.buttonsFrame, onClick = self.callbacks.onSnap })
+	self.snapApi = snapApi
+	self:setSnap(self.snap)
+	self.doneButton = BuildUI.tile({ Name = "Done", icon = Icons.Check, emoji = "✔", text = "Done", textSize = textSize, Size = size, LayoutOrder = 2, Parent = self.buttonsFrame, onClick = self.callbacks.onExit })
+	self:fitSlots()
+end
+
+-- The slots get the room that Snap and Done leave.
+function BuildUI:fitSlots()
+	local wide = if self.touch then TOUCH_WIDE else TILE.X
+	local room = if self.doneButton.Visible then wide * 2 + 8 else wide
+	self.buttonsFrame.Size = UDim2.fromOffset(room, TILE.Y)
+	self.slotsFrame.Size = UDim2.new(1, -(BEAM * 2 + 2 + room + 16), 1, -BEAM * 2)
+	self.emptyLabel.Size = self.slotsFrame.Size - UDim2.fromOffset(20, 0)
 end
 
 function BuildUI:arrange()
@@ -431,6 +458,9 @@ end
 function BuildUI:showControls()
 	local holding = self.mode ~= "select" and self.mode ~= "drag"
 	self.touchControls.Visible = self.touch and holding
+	-- Its check mark would be the second one, next to the one that places.
+	self.doneButton.Visible = not self.touchControls.Visible
+	self:fitSlots()
 	for _, button in self.turnButtons do
 		button.Visible = self.mode ~= "fence"
 	end
@@ -472,9 +502,25 @@ function BuildUI:setActions(buttons: { { [string]: any } }?)
 		end
 	end
 	self.touchActions.Visible = buttons ~= nil
-	for i, b in buttons or {} do
-		-- The main one comes last: at the bottom right, by the thumb.
-		BuildUI.tile({ Name = b.text, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(TOUCH_TILE, TOUCH_TILE), LayoutOrder = -i, Parent = self.touchActions, onClick = b.fn })
+	-- In pairs from the bottom right up. The main one comes first, by the thumb, and
+	-- takes the whole bottom row when there's no pair for it.
+	local list = buttons or {}
+	local odd = #list % 2
+	for i, b in list do
+		local place = if i == 1 then 0 else i - 1 + odd
+		local column, row = place % 2, place // 2
+		BuildUI.tile({
+			Name = b.text,
+			icon = b.icon,
+			emoji = b.emoji,
+			text = b.text,
+			textSize = TOUCH_TEXT,
+			Size = Vector2.new(if i == 1 and odd == 1 then TOUCH_WIDE * 2 + TOUCH_GAP else TOUCH_WIDE, TOUCH_TILE),
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -column * (TOUCH_WIDE + TOUCH_GAP), 1, -row * (TOUCH_TILE + TOUCH_GAP)),
+			Parent = self.touchActions,
+			onClick = b.fn,
+		})
 	end
 end
 
@@ -486,6 +532,7 @@ function BuildUI:setMode(mode: string, itemId: string?)
 end
 
 function BuildUI:setSnap(on: boolean)
+	self.snap = on
 	self.snapApi.setText(if on then "Snap on" else "Snap off")
 	self.snapApi.setStyle(if on then "woodOn" else "wood")
 end
@@ -495,6 +542,7 @@ function BuildUI:setTouch(on: boolean)
 		return
 	end
 	self.touch = on
+	self:makeButtons()
 	self:showControls()
 	self:arrange()
 end
