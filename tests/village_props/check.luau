@@ -1,0 +1,387 @@
+-- The Blender props in the place of the part-built ones (src/server/World/VillageProps.luau).
+--   lune run tests/village_props/check.luau [dump.json]
+-- Builds the real village and market with stand-ins of the right size for the
+-- imported models, swaps, and checks that nothing part-built is left, that each new
+-- prop stands where the old one stood, that signs keep their text, that a second
+-- swap changes nothing, and that nothing at all happens while the pack is missing.
+-- With a file name it also writes every part before and after, to draw a picture from.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local Instance, CFrame0, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
+local failed = 0
+local function check(ok: boolean, what: string)
+	print((if ok then "ok    " else "FAIL  ") .. what)
+	if not ok then
+		failed += 1
+	end
+end
+
+-------------------------------------------------------------------------------
+-- What lune's Roblox library lacks
+-------------------------------------------------------------------------------
+local CFrame = setmetatable({
+	lookAt = function(at, to, up)
+		local back = (at - to).Unit
+		local right = (up or Vector3.yAxis):Cross(back)
+		right = if right.Magnitude < 1e-4 then Vector3.xAxis else right.Unit
+		return CFrame0.fromMatrix(at, right, back:Cross(right), back)
+	end,
+}, { __index = CFrame0 })
+
+local function partsOf(model)
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+local function bounds(parts, frame)
+	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, p in parts do
+		local c, h = frame:ToObjectSpace(p.CFrame), p.Size / 2
+		local r, u, b = c.RightVector * h.X, c.UpVector * h.Y, c.LookVector * h.Z
+		local reach = Vector3.new(math.abs(r.X) + math.abs(u.X) + math.abs(b.X), math.abs(r.Y) + math.abs(u.Y) + math.abs(b.Y), math.abs(r.Z) + math.abs(u.Z) + math.abs(b.Z))
+		lo, hi = lo:Min(c.Position - reach), hi:Max(c.Position + reach)
+	end
+	return lo, hi
+end
+
+local function getPivot(m)
+	if not m:IsA("Model") then
+		return m.CFrame
+	end
+	local root = m.PrimaryPart
+	return if root then root.CFrame * (root.PivotOffset or CFrame.new()) else m:GetAttribute("TestPivot") or CFrame.new()
+end
+local function pivotTo(m, cf)
+	local change = cf * getPivot(m):Inverse()
+	for _, p in partsOf(m) do
+		p.CFrame = change * p.CFrame
+	end
+	if not m.PrimaryPart then
+		m:SetAttribute("TestPivot", cf)
+	end
+end
+roblox.implementMethod("PVInstance", "GetPivot", getPivot)
+roblox.implementMethod("PVInstance", "PivotTo", pivotTo)
+roblox.implementMethod("Model", "GetScale", function(m)
+	return m:GetAttribute("TestScale") or 1
+end)
+roblox.implementMethod("Model", "ScaleTo", function(m, to)
+	local by, pivot = to / m:GetScale(), getPivot(m)
+	for _, p in partsOf(m) do
+		local at = pivot:ToObjectSpace(p.CFrame)
+		p.Size *= by
+		p.CFrame = pivot * (at + at.Position * (by - 1))
+	end
+	m:SetAttribute("TestScale", to)
+end)
+roblox.implementMethod("Model", "GetBoundingBox", function(m)
+	local frame = getPivot(m)
+	frame -= frame.Position
+	local lo, hi = bounds(partsOf(m), frame)
+	return frame * CFrame.new((lo + hi) / 2), hi - lo
+end)
+
+local Random = {}
+Random.__index = Random
+function Random.new(seed)
+	return setmetatable({ s = (seed or 1) % 2147483647 }, Random)
+end
+function Random:NextNumber(a, b)
+	self.s = (self.s * 16807 + 11) % 2147483647
+	return (a or 0) + ((b or 1) - (a or 0)) * self.s / 2147483647
+end
+function Random:NextInteger(a, b)
+	return math.min(b, a + math.floor(self:NextNumber() * (b - a + 1)))
+end
+
+-------------------------------------------------------------------------------
+-- The game's modules, loaded from src
+-------------------------------------------------------------------------------
+local stubs = { StallGoods = { dress = function() end } }
+local loaded = {}
+local env
+local function node(path)
+	local self = { Name = string.match(path, "[^/]+$") }
+	return setmetatable(self, {
+		__index = function(_, key)
+			if key == "Parent" then
+				return node((string.gsub(path, "/[^/]+$", "")))
+			elseif key == "FindFirstChild" or key == "WaitForChild" then
+				return function(_, name)
+					return if fs.isFile(path .. "/" .. name .. ".luau") or fs.isDir(path .. "/" .. name) then node(path .. "/" .. name) else nil
+				end
+			elseif key == "IsA" then
+				return function(_, class)
+					return class == "ModuleScript"
+				end
+			elseif key == "path" then
+				return path
+			end
+			return node(path .. "/" .. key)
+		end,
+	})
+end
+local function load(module)
+	local path = module.path
+	if stubs[module.Name] then
+		return stubs[module.Name]
+	end
+	if not loaded[path] then
+		local own = table.clone(env)
+		own.script = node(path)
+		loaded[path] = { luau.load(fs.readFile(path .. ".luau"), { debugName = path, environment = own, injectGlobals = true })() }
+	end
+	return loaded[path][1]
+end
+
+local assets = Instance.new("Folder")
+assets.Name = "Assets"
+local replicated = { Shared = node("src/shared") }
+function replicated:FindFirstChild(name)
+	return if name == "Assets" then assets elseif name == "Shared" then self.Shared else nil
+end
+replicated.WaitForChild = replicated.FindFirstChild
+local place = Instance.new("Folder")
+local quiet = setmetatable({}, {
+	__index = function()
+		return function()
+			return nil
+		end
+	end,
+})
+env = {
+	Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim,
+	Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, Rect = roblox.Rect, Region3 = roblox.Region3, PhysicalProperties = roblox.PhysicalProperties,
+	Random = Random, workspace = place, require = load, task = { wait = function() end, spawn = function() end, defer = function() end, delay = function() end },
+	warn = function(...)
+		print("warn:", ...)
+	end,
+	game = {
+		GetService = function(_, name)
+			return if name == "ReplicatedStorage" then replicated elseif name == "Workspace" then place else quiet
+		end,
+	},
+}
+
+-------------------------------------------------------------------------------
+-- Stand-ins for the imported models, at the size and place they have in the file
+-------------------------------------------------------------------------------
+local function category(name)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = assets
+	return f
+end
+local function template(folder, name, parts)
+	local m = Instance.new("Model")
+	m.Name = name
+	for part, box in parts do
+		local p = Instance.new("MeshPart")
+		p.Name = part
+		p.Size = box[2] - box[1]
+		p.CFrame = CFrame.new((box[1] + box[2]) / 2)
+		p.Anchored = true
+		p.Parent = m
+	end
+	local lo, hi = bounds(partsOf(m), CFrame.new())
+	m:SetAttribute("TestPivot", CFrame.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2))
+	m.Parent = folder
+end
+local function readGlb(path)
+	local data = fs.readFile(path)
+	local js = serde.decode("json", string.sub(data, 21, 20 + string.unpack("<I4", data, 13)))
+	local models = {}
+	for _, n in js.nodes do
+		if n.mesh then
+			local at = n.translation or { 0, 0, 0 }
+			local lo, hi
+			for _, prim in js.meshes[n.mesh + 1].primitives do
+				local a = js.accessors[prim.attributes.POSITION + 1]
+				local l, h = Vector3.new(a.min[1] + at[1], a.min[2] + at[2], a.min[3] + at[3]), Vector3.new(a.max[1] + at[1], a.max[2] + at[2], a.max[3] + at[3])
+				lo, hi = if lo then lo:Min(l) else l, if hi then hi:Max(h) else h
+			end
+			local model, part = string.match(n.name, "^(.-)__(.+)$")
+			if not model then
+				model, part = string.match(path, "([^/]+)%.glb$"), n.name
+			end
+			models[model] = models[model] or {}
+			models[model][part] = { lo, hi }
+		end
+	end
+	return models
+end
+
+local props = category("Props")
+-- What the world was baked with: plants, the buildings and the market's own props.
+for folder, into in { Props = props, Buildings = category("Buildings"), Flowers = category("Flowers"), Trees = category("Trees") } do
+	for _, file in fs.readDir("assets/" .. folder) do
+		if string.match(file, "%.glb$") and not string.match(file, "^FarmPack_") then
+			for name, parts in readGlb("assets/" .. folder .. "/" .. file) do
+				template(into, name, parts)
+			end
+		end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- The world as it was baked
+-------------------------------------------------------------------------------
+local world = Instance.new("Folder")
+world.Name = "World"
+world.Parent = place
+local shared = replicated.Shared
+load(node("src/server/World/Village")).build(world)
+load(node("src/server/World/Market")).build(world)
+load(shared.Util.Style).apply(world)
+check(world:FindFirstChild("Village") ~= nil and world:FindFirstChild("Market") ~= nil, "the village and the market are built")
+
+local KINDS = { "Barrel", "Crate", "HayBale", "MilkChurn", "Cart", "Trough", "Bench", "FlowerPot", "Planter", "Mailbox", "Signpost", "RailFence", "VegetableGarden", "Orchard", "CafeTable", "WaterTrough", "RoundBales", "SteppingStone" }
+local function look()
+	local seen = { count = {}, at = {}, parts = 0, basic = {}, text = 0, flowers = {} }
+	for _, d in world:GetDescendants() do
+		if d:IsA("BasePart") then
+			seen.parts += 1
+		end
+		if d:IsA("SurfaceGui") and d:FindFirstAncestor("Signposts") then
+			seen.text += 1
+		end
+		if d:GetAttribute("AssetCategory") == "Flowers" then
+			table.insert(seen.flowers, getPivot(d).Position)
+		end
+		if table.find(KINDS, d.Name) and (d:IsA("Model") or d.Name == "SteppingStone") then
+			seen.count[d.Name] = (seen.count[d.Name] or 0) + 1
+			seen.at[d.Name] = seen.at[d.Name] or {}
+			if d:IsA("Model") then
+				-- Without its Root: how big it is, and where.
+				local seenParts = {}
+				for _, p in partsOf(d) do
+					if p.Name ~= "Root" and p.Transparency < 1 then
+						table.insert(seenParts, p)
+						if not p:IsA("MeshPart") then
+							seen.basic[d.Name] = (seen.basic[d.Name] or 0) + 1
+						end
+					end
+				end
+				local lo, hi = bounds(seenParts, CFrame.new())
+				table.insert(seen.at[d.Name], { lo = lo, hi = hi, pivot = getPivot(d).Position })
+			else
+				table.insert(seen.at[d.Name], { lo = d.CFrame.Position - Vector3.one, hi = d.CFrame.Position + Vector3.one, pivot = d.CFrame.Position })
+				if not d:IsA("MeshPart") then
+					seen.basic.SteppingStone = (seen.basic.SteppingStone or 0) + 1
+				end
+			end
+		end
+	end
+	return seen
+end
+local function dump()
+	local out = {}
+	for _, d in world:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local asset = d:FindFirstAncestorWhichIsA("Model")
+			local c = { d.CFrame:GetComponents() }
+			table.insert(out, {
+				name = d.Name,
+				model = if asset then asset.Name else "",
+				asset = if asset then asset:GetAttribute("AssetName") else nil,
+				shape = if d:IsA("MeshPart") then "Mesh" elseif d:IsA("WedgePart") then "Wedge" elseif d.Shape == roblox.Enum.PartType.Cylinder then "Cylinder" elseif d.Shape == roblox.Enum.PartType.Ball then "Ball" else "Block",
+				size = { d.Size.X, d.Size.Y, d.Size.Z },
+				cf = c,
+				color = { d.Color.R, d.Color.G, d.Color.B },
+				alpha = 1 - d.Transparency,
+			})
+		end
+	end
+	return out
+end
+
+local VillageProps = load(node("src/server/World/VillageProps"))
+local before = look()
+local list = {}
+for _, kind in KINDS do
+	table.insert(list, string.format("%d %s", before.count[kind] or 0, kind))
+end
+print("      " .. table.concat(list, ", "))
+for _, kind in KINDS do
+	if kind ~= "Cart" and kind ~= "Bench" then
+		check((before.basic[kind] or 0) > 0, kind .. " is in the world, built from parts")
+	end
+end
+
+check(VillageProps.swap(world) == 0 and look().parts == before.parts, "without the pack nothing is touched")
+
+local models = readGlb("assets/Props/FarmPack_Village.glb")
+for name, parts in models do
+	template(props, name, parts)
+end
+local missing = {}
+for _, name in VillageProps.MODELS do
+	if not models["Prop_" .. name] then
+		table.insert(missing, name)
+	end
+end
+check(#missing == 0 and VillageProps.ready(), "every model it asks for is in the file " .. table.concat(missing, ", "))
+
+local pictures = { before = dump() }
+local swapped = VillageProps.swap(world)
+local after = look()
+pictures.after = dump()
+print(string.format("      %d swapped, %d parts before, %d after, %d flowers fewer", swapped, before.parts, after.parts, #before.flowers - #after.flowers))
+check(after.parts < before.parts, "the world has fewer parts")
+check(after.text == before.text and after.text > 0, "every sign has its text")
+local stuck = 0
+for _, kind in { "FlowerPot", "Planter" } do
+	for _, pot in after.at[kind] do
+		for _, f in after.flowers do
+			if f.X > pot.lo.X and f.X < pot.hi.X and f.Z > pot.lo.Z and f.Z < pot.hi.Z then
+				stuck += 1
+			end
+		end
+	end
+end
+check(stuck == 0, "no old flowers are left in the new pots and planters")
+for _, kind in KINDS do
+	local n = before.count[kind] or 0
+	check(after.count[kind] == before.count[kind] and (after.basic[kind] or 0) == 0, string.format("%s: %d of them, none from parts", kind, n))
+	-- Each still stands where one stood: same pivot, and about the same room taken up.
+	local worst, off = 0, 0
+	for _, b in before.at[kind] or {} do
+		local best, match = math.huge, nil
+		for _, a in after.at[kind] or {} do
+			local d = (Vector3.new(a.pivot.X, 0, a.pivot.Z) - Vector3.new(b.pivot.X, 0, b.pivot.Z)).Magnitude
+			if d < best then
+				best, match = d, a
+			end
+		end
+		if not match then
+			worst = math.huge
+			continue
+		end
+		off = math.max(off, best)
+		for _, axis in { "X", "Y", "Z" } do
+			worst = math.max(worst, math.abs((match.lo[axis] + match.hi[axis] - b.lo[axis] - b.hi[axis]) / 2), math.abs(match.lo.Y - b.lo.Y))
+		end
+	end
+	check(off < (if kind == "Cart" then 0.8 else 0.7) and worst < (if kind == "Cart" then 1.6 else 1.2), string.format("%s: at most %.2f from the old spot, middle %.2f", kind, off, worst))
+end
+
+local again = VillageProps.swap(world)
+local later = look()
+check(again == 0 and later.parts == after.parts and later.text == after.text, "a second swap changes nothing (" .. again .. ")")
+
+if process.args[1] then
+	fs.writeFile(process.args[1], serde.encode("json", pictures))
+end
+if failed > 0 then
+	error(failed .. " failed")
+end

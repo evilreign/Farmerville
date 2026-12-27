@@ -338,6 +338,22 @@ It doesn't need a bake. Until then the fences and gates are built from parts. Th
 of every mesh, which `FenceMesh.luau` uses to put a section of any length together. So after
 changing a fence, commit both files and import the pack again.
 
+## Village props
+
+One file, `assets/Props/FarmPack_Village.glb`, with two textures. It is a pack like the ones above
+and holds 40 models: hay bales, crates of produce, barrel, milk churn, water trough, wheelbarrow,
+watering can, ladder, flower pots and box, vegetable beds, mailboxes, signposts, rail fence, stepping
+stones and cafe tables. They take the place of the ones `Village.luau` and `Market.luau` build from parts.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`, and
+   the ones in the world are swapped at once, each where it stands. Save the place.
+
+It doesn't need a bake. A place that was saved before is swapped when the server starts, and a bake
+swaps them at its end (`src/server/World/VillageProps.luau`). Until the pack is imported the part-built ones
+stand in. The script is `assets/blender/village_props.py`; `lune run tests/village_props/check.luau` checks
+the swap.
+
 ## Lasso rope
 
 `assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles

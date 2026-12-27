@@ -41,6 +41,7 @@ import world1_trees as WT  # noqa: E402
 DRAFT = "--draft" in sys.argv
 OUT = "/tmp/w1draft" if DRAFT else os.path.join(SA.ROOT, "World1")
 SIZE = 1024 if DRAFT else 2048
+UV_GAP, UV_BLEED = 2.0, 4                                          # texels between the pieces on the texture, and how far each piece's colour runs over its edge
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
 PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
@@ -114,7 +115,7 @@ def bake(objs, weights, out_name):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=2.0 / SIZE)
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=UV_GAP / SIZE)
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(out_name, SIZE, SIZE, alpha=False)
     seen = set()
@@ -131,7 +132,7 @@ def bake(objs, weights, out_name):
     sc.cycles.samples = 2 if DRAFT else 8
     sc.render.threads_mode = "FIXED"
     sc.render.threads = 2
-    sc.render.bake.margin = 4
+    sc.render.bake.margin = UV_BLEED
     sc.render.bake.margin_type = "EXTEND"
     sc.render.bake.use_clear = True
     leaves = [o for o in sc.objects if o.type == "MESH" and o not in objs]
