@@ -1,6 +1,6 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
--- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
+-- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
 --       U rebirth menu, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -8,11 +8,13 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local WorldLayout = require(game:GetService("ReplicatedStorage").Shared.Config.WorldLayout)
 local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
 local Water = require(game:GetService("ReplicatedStorage").Shared.Config.Water)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
+local Loading = require(script.Parent.Loading)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
@@ -51,6 +53,7 @@ local TradingUI = require(script.Parent.UI.TradingUI)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
+local Hammer = require(script.Parent.Build.Hammer)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
@@ -75,8 +78,11 @@ local function teleportHome()
 	end
 	LeaveWarning.check(function()
 		Window.close()
-		local result = Net.call("TeleportHome", {})
-		if result.ok then
+		local plot = State.plotInfo()
+		local result = Loading.travel("Going to your farm...", plot and plot.cframe.Position, function()
+			return Net.call("TeleportHome", {})
+		end)
+		if result and result.ok then
 			Notifications.show("Welcome home!", "success")
 		end
 	end)
@@ -93,8 +99,10 @@ local function travelToMarket()
 	end
 	LeaveWarning.check(function()
 		Window.close()
-		local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
-		if result.ok then
+		local result = Loading.travel("Going to the market...", WorldLayout.MARKET_CENTER, function()
+			return Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
+		end)
+		if result and result.ok then
 			Notifications.show("Welcome to the farmers market!", "success")
 		end
 	end)
@@ -181,6 +189,8 @@ function App.start(player: Player?)
 	Context.player = localPlayer
 	Context.playerGui = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui")
 
+	Loading.start(localPlayer)
+
 	Net.setErrorHandler(function(message, kind)
 		Notifications.show(message, kind)
 	end)
@@ -198,6 +208,9 @@ function App.start(player: Player?)
 		onHome = teleportHome,
 		onRebirth = function()
 			if Training.isPlaying() then
+				if State.current.rebirth.ready then
+					RebirthGuide.go() -- there is no more XP to lose in the round
+				end
 				return
 			end
 			if BuildMode.active then
@@ -393,6 +406,9 @@ function App.start(player: Player?)
 		EnclosurePopup.hide()
 	end)
 
+	Hammer.start(localPlayer, function()
+		return not (Training.isPlaying() or Chase.isBusy() or NamingScreen.isOpen())
+	end)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
 	WorldUI.start(localPlayer)
@@ -410,7 +426,10 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
-	PhoneMode.start(Chase.isBusy)
+	PhoneMode.start(function()
+		-- A race is shown far from the farm, whose plants would all go and have to come back.
+		return Chase.isBusy() or Training.isPlaying()
+	end)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)

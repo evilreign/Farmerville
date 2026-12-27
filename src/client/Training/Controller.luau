@@ -9,6 +9,7 @@
 --   Controller.start()     once, from App
 --   Controller.isActive()  a card or a round is on screen
 --   Controller.isPlaying()  a round is on screen
+--   Controller.leave()     as if you pressed Leave, and closes the card; yields until it's over
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -19,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Training.Config)
 local Games = require(Shared.Training.Games)
 local Levels = require(Shared.Config.Levels)
+local Upgrades = require(Shared.Config.Upgrades)
 
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -38,6 +40,7 @@ local Controller = {}
 local player = Players.LocalPlayer
 local playing = false
 local closeCard: (() -> ())? = nil
+local leaveRound: (() -> ())? = nil -- while playing: what the Leave button does
 local started = false
 local WALK_AWAY = 16 -- studs from the station before its card closes
 local LOOK_SECONDS = 4.6 -- the change of look after an upgrade, before the card comes back
@@ -82,6 +85,16 @@ local function setCard(close: (() -> ())?)
 		old()
 	end
 	closeCard = close
+end
+
+function Controller.leave()
+	while playing do
+		if leaveRound then
+			leaveRound()
+		end
+		task.wait()
+	end
+	setCard(nil)
 end
 
 local function body(): (Model?, Humanoid?, BasePart?)
@@ -194,18 +207,20 @@ play = function(part, kind, station)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	local stay = { left = false } :: any
 	local levelBar = LevelBar.new(kind)
-	stay.overlay = TrainingUI.overlay(kind, auto[kind], function(on)
-		auto[kind] = on
-		if stay.link then
-			stay.link.auto = on
-		end
-	end, function()
+	local function leave()
 		auto[kind] = false
 		stay.left = true
 		if stay.session then
 			stay.session.alive = false
 		end
-	end)
+	end
+	leaveRound = leave
+	stay.overlay = TrainingUI.overlay(kind, auto[kind], function(on)
+		auto[kind] = on
+		if stay.link then
+			stay.link.auto = on
+		end
+	end, leave)
 	local reply: any
 	while true do
 		local _, _, before = body()
@@ -235,6 +250,7 @@ play = function(part, kind, station)
 	stay.overlay.destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
 	ProximityPromptService.Enabled = true
+	leaveRound = nil
 	playing = false
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
@@ -267,6 +283,7 @@ openSignUp = function(part: BasePart)
 	setCard(TrainingUI.signUp(kind, {
 		tier = state.upgrades[line.id],
 		coins = state.coins,
+		boost = state.trainingBoost[kind],
 		maxed = maxedAdvice(kind),
 		auto = auto[kind],
 		onStart = function()

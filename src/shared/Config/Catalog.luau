@@ -121,16 +121,16 @@ end
 ---------------------------------------------------------------------------
 local landscaping = {
 	-- Path Crate
-	{ "path_dirt", "Trodden Dirt Path", "Paths", "Common", 20, Vector3.new(8, 0.4, 8), 10, "Packed earth between two grassy edges." },
-	{ "land_path_gravel", "Gravel Path Tile", "Paths", "Common", 25, Vector3.new(8, 0.3, 8), 10, "Crunchy pea gravel with a timber edge." },
+	{ "path_dirt", "Trodden Dirt Path", "Paths", "Common", 20, Vector3.new(8, 0.4, 8), 10, "Packed earth that runs on from tile to tile." },
+	{ "land_path_gravel", "Gravel Path Tile", "Paths", "Common", 25, Vector3.new(8, 0.3, 8), 10, "Crunchy crushed stone, raked flat." },
 	{ "land_path_cobble", "Cobblestone Path Tile", "Paths", "Common", 40, Vector3.new(8, 0.4, 8), 8, "An 8x8 patch of rounded cobbles." },
 	{ "land_gravel_yard", "Gravel Yard", "Paths", "Common", 300, Vector3.new(16, 0.3, 16), 2, "A large gravel pad for work areas." },
 	{ "land_path_flagstone", "Flagstone Steps", "Paths", "Uncommon", 60, Vector3.new(8, 0.4, 8), 8, "Irregular slate stepping stones in grass." },
-	{ "land_path_boardwalk", "Boardwalk Tile", "Paths", "Uncommon", 75, Vector3.new(8, 0.8, 8), 8, "Weathered planks on low joists." },
+	{ "land_path_boardwalk", "Boardwalk Tile", "Paths", "Uncommon", 75, Vector3.new(8, 0.8, 8), 8, "Weathered planks, level with the ground." },
 	{ "path_brick", "Herringbone Brick Path", "Paths", "Uncommon", 90, Vector3.new(8, 0.4, 8), 8, "Warm red bricks laid zigzag." },
-	{ "path_log", "Log Slice Path", "Paths", "Rare", 240, Vector3.new(8, 0.4, 8), 6, "Slices of tree trunk set in bark." },
-	{ "path_mosaic", "Sunflower Mosaic", "Paths", "Rare", 320, Vector3.new(8, 0.4, 8), 4, "A sunflower laid in little painted tiles." },
-	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), 4, "Stepping stones over a brook where koi swim." },
+	{ "path_log", "Log Slice Path", "Paths", "Rare", 240, Vector3.new(8, 0.4, 8), 6, "Split logs laid flat in bark." },
+	{ "path_mosaic", "Sunflower Mosaic", "Paths", "Rare", 320, Vector3.new(8, 0.4, 8), 4, "Sunflowers laid in little painted tiles." },
+	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), 4, "Stepping stones in a brook where koi swim." },
 	{ "path_cogs", "Golden Clockwork Path", "Paths", "Legendary", 5000, Vector3.new(8, 0.4, 8), 4, "Golden bricks round turning cogs that race when you step on them." },
 	{ "path_dragon", "Dragon Scale Path", "Paths", "Mythic", 15000, Vector3.new(8, 0.4, 8), 4, "Dragon scales over glowing embers. They rise and flare under your feet." },
 	-- Garden Crate
@@ -366,6 +366,12 @@ end
 function Catalog.fenceNeed(species: string): string
 	local item = Catalog.fenceFor(species)
 	return string.format("%s (%s)", item.name, item.rarity or "Common") .. (if (item.stats :: any).tier < #fences then " or better" else "")
+end
+
+-- Food and water troughs.
+function Catalog.isTrough(id: string): boolean
+	local item = byId[id]
+	return item ~= nil and (item.category == "Water" or item.category == "FoodTrough")
 end
 
 function Catalog.byCategory(category: string): { Item }

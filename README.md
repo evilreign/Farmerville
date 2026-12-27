@@ -40,9 +40,11 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins with their perks on can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
-| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
+| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
 | **I** | Inventory: click an item to place it (this starts build mode) |
-| **B** | Build mode on/off |
+| **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
+| **B** | Build mode on/off (takes the hammer out and puts it away) |
+| In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
@@ -50,10 +52,12 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
+| In build mode: drag | Press one of your items and drag it to move it. Click the barn first, and on a touch screen tap the item first |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
-| **G** | Grid snap: 4 studs, 1 stud, free |
+| **G** | Snap on (every 4 studs) or off (anywhere) |
 | **M** / **Delete** | Move / store the selected item |
+| **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
@@ -64,7 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
 | In build mode: anything with an **E** sign | Works as usual, and while the sign is up **E** no longer turns your item (**Q**, **R** and **T** do). Starting a bull ride, a race or a chase, or opening a shop, the portal, the orders or the suggestion board leaves build mode by itself. So does clicking an animal, unless one of your items is in front of it. An item you were moving stays where it was, and one you were placing stays in your inventory |
-| In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
+| In build mode: select a fence, **Gate** / **No gate** | Choose where a pen's gate is |
 
 In Studio a **Dev: +100k coins** button appears for testing.
 
@@ -76,14 +80,14 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 
 - **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market's brick plaza (about 116 studs across, flush with the ground, ringed by a paved lane). There is no water: open meadow fills the countryside. Cottages, a windmill and gardens, scaled for a 5-stud player, fill the space in between, and woodland rings the village. Plots (their full 256 x 256 expansion area plus a margin and the approach to the gate) and the market are kept free of trees, bushes, flowers and rocks. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
 - **World 1** (`docs/WORLD1.md`): a hub and a long meadow valley, 5,000 studs to the east, where the wild animals live.
-- **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 paid expansions. Everything placed, including the barn, can be moved.
-- **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers (10 upgrades), each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
+- **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 steps, which come with rebirths. Everything placed, including the barn, can be moved.
+- **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers, which come with rebirths, each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Pen gates** (`src/shared/PenGates.luau`): every closed pen gets a gate of the same type as its fence, free. The server picks a long section in the middle of a straight side, facing the front of the farm and clear of other things. Animals never walk through a gate, open or not.
 - **Fence strength** (`FarmPens.strengthAt`, `Catalog.fenceFor`): each fence holds the animals of its own tier and below. Putting an animal behind a weaker one asks first, and then it walks out after a while. The barn holds every animal.
 - **Pens joined to the barn** (`src/shared/FarmPens.luau`): fences snap to the side of the barn. A closed pen over one of the barn's gates holds that gate open, animals walk between the two, and their space adds up.
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units. A closed pen holds twice the ground in it (`FarmPens.SPACE_MULTIPLIER`), like each floor of the barn (`BarnPen.SPACE_MULTIPLIER`): 24 x 24 studs is 72 Sq Ft.
-- **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, 4 in stock at a time, changing every 30 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
-- **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells every upgrade: lassos and boots that make training faster, buckets, pasture, farm size and barn tiers. The Rebirth button opens the rebirth menu.
+- **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, 4 in stock at a time, changing every 30 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs with buckets and wells, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
+- **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells lassos and boots that make training faster, and Marina's sells buckets and wells next to the troughs. Land and barns come with rebirths, or for coins with `Progression.BY_REBIRTH = false`. The Rebirth button opens the rebirth menu.
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 2,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.

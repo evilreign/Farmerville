@@ -4,14 +4,21 @@
 -- The obstacles exist only on the racer's own screen, so any number of players
 -- can race at once.
 --
+-- So does the course they run on: a long one, far from the farm (RaceCourse). Their
+-- real character goes round the oval meanwhile, just as far and in the same lane, and
+-- that is what everyone else sees. On the racer's screen a copy of it runs the long one.
+--
 --   RaceGame.run(session, seed, tier, station, link) -> finished?   (yields)
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
 local Config = require(Shared.Training.Config)
+local LongCourse = require(Shared.Training.LongCourse)
 local Themes = require(Shared.Training.RaceThemes)
 local RoosterRace = require(Shared.Training.RoosterRace)
 local Models = require(Shared.Training.Models)
@@ -21,6 +28,7 @@ local AnimationInfo = require(Shared.Chase.AnimationInfo)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Input = require(script.Parent.Input)
 local Link = require(script.Parent.Link)
+local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
 local RaceSound = require(script.Parent.RaceSound)
 local Session = require(script.Parent.Session)
@@ -28,7 +36,8 @@ local TrainingUI = require(script.Parent.TrainingUI)
 
 local RaceGame = {}
 
-local SHOW_AHEAD = 170 -- studs of track with obstacles on it
+local SHOW_AHEAD = 260 -- studs of track with obstacles on it
+local HOME_STRETCH = 2 / 3 -- the music hurries from this far into the race
 local SHOW_BEHIND = 14
 local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
@@ -50,10 +59,25 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local sound = RaceSound.new()
 	session.maid:give(sound.stop)
 
+	-- On the oval, for everyone else.
 	local groundY = AnimalNav.ground(Layout.trackAt(0).Position.X, Layout.trackAt(0).Position.Z, 0)
-	local function at(s: number, offset: number): CFrame
+	local function outside(s: number, offset: number): CFrame
 		return Layout.trackAt(s, offset) + Vector3.new(0, groundY, 0)
 	end
+	-- On the long course, for the racer.
+	local at = LongCourse.at
+	if not session:standIn() then
+		error("the character can't be copied")
+	end
+	local course = RaceCourse.new(tierIndex, session.folder)
+	local showAhead = math.min(SHOW_AHEAD, course.ahead - 20) -- never beyond the track that is up
+	TrainingUI.cut()
+	session.maid:give(TrainingUI.cut)
+	-- They still hear what is round their real character, their own feet included.
+	SoundService:SetListener(Enum.ListenerType.ObjectPosition, session.root)
+	session.maid:give(function()
+		SoundService:SetListener(Enum.ListenerType.Camera)
+	end)
 
 	-- The rooster ------------------------------------------------------------
 	RaceLook.showBird(false)
@@ -105,14 +129,15 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	-- Auto: the next race's obstacles, up before this one is over.
 	local coming: { seed: number, obstacles: { RoosterRace.Obstacle }, shown: { [number]: Model }, nextShown: number }? = nil
 	local clock = 0
-	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number): number
+	-- `start` is where their race starts: 0, or the finish line for the next one's.
+	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number, start: number): number
 		local nextUp = from
 		while true do
 			local o = obstacles[nextUp]
-			if not o or o.s > s + SHOW_AHEAD then
+			if not o or start + o.s > s + showAhead then
 				break
 			end
-			local cf = at(o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
+			local cf = at(start + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
 			local model = Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
 			if model then
 				for _, d in model:GetDescendants() do
@@ -135,15 +160,15 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		end
 	end
 	local function showObstacles(s: number, tick: number)
-		nextShown = raise(sim.obstacles, shown, nextShown, s)
+		nextShown = raise(sim.obstacles, shown, nextShown, s, 0)
 		local seed = link.nextSeed
-		if link.auto and seed and s + SHOW_AHEAD > RoosterRace.DISTANCE then
+		if link.auto and seed and s + showAhead > RoosterRace.DISTANCE then
 			if not coming or coming.seed ~= seed then
 				dropComing()
 				coming = { seed = seed, obstacles = RoosterRace.course(seed, tierIndex), shown = {}, nextShown = 1 }
 			end
 			local c = coming :: any
-			c.nextShown = raise(c.obstacles, c.shown, c.nextShown, s - RoosterRace.DISTANCE)
+			c.nextShown = raise(c.obstacles, c.shown, c.nextShown, s, RoosterRace.DISTANCE)
 		elseif coming then
 			dropComing()
 		end
@@ -176,7 +201,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	end
 
 	local function handle(event: RoosterRace.Event)
-		local here = session.root.Position - Vector3.new(0, session.feet, 0)
+		local here = session:body().Position - Vector3.new(0, session.feet, 0)
 		local kind = event.kind
 		local o = event.obstacle
 		if kind == "jump" then
@@ -211,10 +236,14 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local over, coast = 0, 0
 	local prevS, prevLane, prevRooster = 0, sim.lanePos, 0
 	local trail = 0 -- where the rooster still is from the race before, dying away
-	local lastLap = 1
+	local hurrying = false
 	local fov = session.camera.FieldOfView
 	session:play("Train_Set", 0.3)
 	showObstacles(0, 0)
+	-- The camera starts high up, with the whole way ahead in view, and comes down behind you.
+	local calm = GuiService.ReducedMotionEnabled -- their device setting
+	local high = Vector3.new(0, if calm then 9.5 else 34, 0)
+	session.camera.CFrame = CFrame.lookAt(at(if calm then -15 else -48, 0).Position + high, at(if calm then 16 else 90, 0).Position)
 
 	-- Auto: over the line and straight on into the next race.
 	local function runOn(): boolean
@@ -234,10 +263,17 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			coming = nil
 		end
 		dropComing()
+		-- The long course starts again where it ended, and nothing may be seen to jump:
+		-- what is on screen goes back with it.
+		course.back()
+		session.camera.CFrame -= LongCourse.SHIFT
+		for _, model in shown do
+			model:PivotTo(model:GetPivot() - LongCourse.SHIFT)
+		end
 		knocked, hitLane = {}, {}
 		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
-		lastLap = 1
-		sound.lap(false)
+		hurrying = false
+		sound.hurry(false)
 		return true
 	end
 
@@ -291,9 +327,12 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			local t = math.clamp((sim.jump - 1 + a) / RoosterRace.JUMP_TICKS, 0, 1)
 			height = 4 * JUMP_HEIGHT * t * (1 - t)
 		end
-		local spot = at(s, Layout.laneOffset(lane))
+		local spot, real = at(s, Layout.laneOffset(lane)), outside(s, Layout.laneOffset(lane))
 		local lean = (sim.lane - sim.lanePos) * 0.35
-		session:stand(spot * CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0), if sim.tick > 0 and not sim.done then spot.LookVector * sim.v else nil)
+		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0)
+		session:stand(real * pose, if sim.tick > 0 and not sim.done then real.LookVector * sim.v else nil)
+		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
+		course.follow(s)
 		if rooster then
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
 			trail *= math.exp(-2.5 * dt)
@@ -301,16 +340,15 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		end
 		showObstacles(s, sim.tick - 1 + a)
 
-		local lap = math.clamp(math.floor(s / Layout.TRACK_LENGTH) + 1, 1, RoosterRace.LAPS)
-		if lap ~= lastLap then
-			lastLap = lap
-			sound.lap(lap == RoosterRace.LAPS)
-			TrainingUI.pop(bar.root, "LAST LAP!", nil, 0.24, 0.8)
+		if not hurrying and s > RoosterRace.DISTANCE * HOME_STRETCH then
+			hurrying = true
+			sound.hurry(true)
+			TrainingUI.pop(bar.root, "HOME STRETCH!", nil, 0.24, 0.8)
 		end
-		bar.update(s / RoosterRace.DISTANCE, sim.rooster / RoosterRace.DISTANCE, lap, RoosterRace.LAPS)
+		bar.update(s / RoosterRace.DISTANCE, sim.rooster / RoosterRace.DISTANCE, RoosterRace.DISTANCE - s)
 
 		-- Behind and above, looking down the track. Wider when you're flying.
-		local swing = smooth(clock / 1.2)
+		local swing = smooth((clock - 0.8) / 1.6)
 		local from = at(s - 15, Layout.laneOffset(2) + (lane - 2) * 2.6)
 		local ahead = at(s + 16, Layout.laneOffset(2) + (lane - 2) * 2.2)
 		local view = CFrame.lookAt(from.Position + Vector3.new(0, 9.5, 0), ahead.Position + Vector3.new(0, 1.5, 0))

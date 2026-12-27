@@ -60,6 +60,7 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 		Name = id,
 		text = "",
 		style = "wood",
+		planks = true,
 		Size = UDim2.fromScale(1, 1),
 		radius = 14,
 		ZIndex = 1,
@@ -346,13 +347,12 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth (right side: under the Admin button on a touch screen, where the jump
-	-- button has the corner; in the bottom corner on a computer, under the player list)
+	-- Rebirth (the middle of the right side)
 	---------------------------------------------------------------------------
 	local rebirth = C.frame({
 		Name = "RebirthSpot",
-		AnchorPoint = Vector2.new(1, if touch then 0 else 1),
-		Position = if touch then UDim2.new(1, -DockLayout.EDGE, 0, DockLayout.REBIRTH_TOP) else UDim2.new(1, -DockLayout.EDGE, 1, -DockLayout.EDGE),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, 0),
 		Size = UDim2.fromOffset(size, size),
 		Parent = root,
 	})

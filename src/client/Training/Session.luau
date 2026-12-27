@@ -2,6 +2,10 @@
 -- What both minigames share while a round is on screen: the player's controls
 -- are off, the camera is ours, clips play through the character's Animator,
 -- and everything goes back to normal in cleanup(), however the round ended.
+--
+-- standIn() is for a game that shows you somewhere else than where everyone else sees
+-- you: a copy of your character, on your own screen, that plays every clip along with
+-- the real one. stand() moves the real one, body().CFrame the one on your screen.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -17,6 +21,9 @@ Session.active = 0 -- rounds on screen; anything else keeps off the camera meanw
 local RENDER_NAME = "FV_TrainingStep"
 local player = Players.LocalPlayer
 
+-- The copy of the character, and the tracks on it.
+type StandIn = { root: BasePart, humanoid: Humanoid, tracks: { [string]: AnimationTrack | false }, playing: AnimationTrack? }
+
 export type Session = typeof(setmetatable(
 	{} :: {
 		character: Model,
@@ -29,6 +36,7 @@ export type Session = typeof(setmetatable(
 		playing: AnimationTrack?,
 		feet: number, -- root height above the ground
 		alive: boolean,
+		double: StandIn?,
 		cameraGoal: CFrame?,
 	},
 	Session
@@ -65,6 +73,7 @@ function Session.new(character: Model, humanoid: Humanoid, root: BasePart): Sess
 		playing = nil :: AnimationTrack?,
 		feet = (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight) + root.Size.Y / 2,
 		alive = true,
+		double = nil :: StandIn?,
 		cameraGoal = nil :: CFrame?,
 	}, Session) :: any
 
@@ -149,6 +158,67 @@ function Session.run(self: Session, fn: (dt: number) -> boolean?): boolean
 	return coroutine.yield()
 end
 
+-- What of a character is no use on a copy that only has to look like it. The rest are
+-- things that would tie it to the real one.
+local LEAVE_OUT = { "LuaSourceContainer", "Sound", "BillboardGui", "ProximityPrompt", "RopeConstraint", "AlignPosition", "AlignOrientation", "BodyMover" }
+
+-- Puts a copy of the character in this round's folder. False if it can't be copied.
+function Session.standIn(self: Session): boolean
+	local character = self.character
+	local archivable = character.Archivable
+	character.Archivable = true
+	local copy = character:Clone()
+	character.Archivable = archivable
+	local root = copy and copy:FindFirstChild("HumanoidRootPart")
+	local humanoid = copy and copy:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid) then
+		return false
+	end
+	copy.Name = "Racer"
+	for _, tag in copy:GetTags() do
+		copy:RemoveTag(tag)
+	end
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = d == root
+			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+		else
+			for _, class in LEAVE_OUT do
+				if d:IsA(class) then
+					d:Destroy()
+					break
+				end
+			end
+		end
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.BreakJointsOnDeath = false
+	humanoid.RequiresNeck = false
+	copy.Parent = self.folder
+	self.double = { root = root, humanoid = humanoid, tracks = {}, playing = nil }
+	return true
+end
+
+-- The root of the character on your screen: the copy's, or your own.
+function Session.body(self: Session): BasePart
+	return if self.double then self.double.root else self.root
+end
+
+-- The same clip on the copy, if there is one.
+local function doubleTrack(self: Session, name: string): AnimationTrack?
+	local double = self.double
+	if not double then
+		return nil
+	end
+	local t = double.tracks[name]
+	if t == nil then
+		t = AnimationLibrary.loadClip(double.humanoid, name) or false
+		double.tracks[name] = t :: any
+	end
+	return if t then t :: AnimationTrack else nil
+end
+
 -- The clip by name, loaded on first use; nil if it can't play here.
 function Session.track(self: Session, name: string): AnimationTrack?
 	local t = self.tracks[name]
@@ -161,17 +231,30 @@ end
 
 -- Switches the main clip. The old one fades out.
 function Session.play(self: Session, name: string, fade: number?, speed: number?)
-	local t = self:track(name)
+	local t, copy = self:track(name), doubleTrack(self, name)
 	local old = self.playing
 	if t and old == t and t.IsPlaying then
 		t:AdjustSpeed(speed or 1)
+		if copy then
+			copy:AdjustSpeed(speed or 1)
+		end
 		return
 	end
+	local double = self.double
 	if old then
 		old:Stop(fade or 0.2)
 	end
+	if double and double.playing then
+		double.playing:Stop(fade or 0.2)
+	end
 	if t then
 		t:Play(fade or 0.2, 1, speed or 1)
+	end
+	if copy then
+		copy:Play(fade or 0.2, 1, speed or 1)
+	end
+	if double then
+		double.playing = copy
 	end
 	self.playing = t
 end
@@ -181,6 +264,10 @@ function Session.overlay(self: Session, name: string, fade: number?)
 	local t = self:track(name)
 	if t then
 		t:Play(fade or 0.08)
+	end
+	local copy = doubleTrack(self, name)
+	if copy then
+		copy:Play(fade or 0.08)
 	end
 end
 
@@ -195,7 +282,7 @@ end
 function Session.look(self: Session, goal: CFrame, dt: number, quick: number)
 	local from = self.camera.CFrame
 	self.camera.CFrame = from:Lerp(goal, 1 - math.exp(-quick * dt))
-	self.camera.Focus = CFrame.new(self.root.Position)
+	self.camera.Focus = CFrame.new(self:body().Position)
 end
 
 -- A quick puff of dirt.

@@ -1,5 +1,6 @@
--- Client-only build-mode overlay: glowing border of the unlocked land, a
--- subtle 4-stud grid inside it, and a faint outline of the full plot claim.
+-- Client-only build-mode overlay: glowing border of the unlocked land and a faint
+-- outline of the full plot claim. No lines across the land: from any distance they
+-- run together into a grey haze over the farm.
 --   Overlay.show(plotCF, landSize, groundY)   (re-call to resize)
 --   Overlay.hide()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,10 +15,7 @@ local Overlay = {}
 local folder: Folder? = nil
 local shownKey = ""
 
-local GRID = 4
 -- soft, light colours that read on the bright grass without looking harsh
-local MINOR_COLOR = Color3.fromRGB(255, 255, 248)
-local MAJOR_COLOR = Color3.fromRGB(238, 252, 224)
 local EDGE_COLOR = Color3.fromRGB(176, 236, 150)
 local CLAIM_COLOR = Color3.fromRGB(206, 232, 255)
 
@@ -60,18 +58,6 @@ function Overlay.show(plotCF: CFrame, landSize: number, groundY: number)
 	local half = landSize / 2
 	local rot = Placement.plotRotation(plotCF)
 	local base = CFrame.new(plotCF.Position.X, groundY, plotCF.Position.Z) * rot
-
-	-- grid lines (plot-local X and Z)
-	local count = math.floor(landSize / GRID)
-	for i = 1, count - 1 do
-		local offset = -half + i * GRID
-		local major = (math.floor(offset + 0.5) % 16) == 0
-		local thickness = if major then 0.14 else 0.07
-		local transparency = if major then 0.55 else 0.78
-		local color = if major then MAJOR_COLOR else MINOR_COLOR
-		linePart(f, base * CFrame.new(offset, 0.05, 0), Vector3.new(thickness, 0.04, landSize), color, transparency, false)
-		linePart(f, base * CFrame.new(0, 0.05, offset), Vector3.new(landSize, 0.04, thickness), color, transparency, false)
-	end
 
 	-- glowing border of the unlocked land, with corner posts
 	local edge = 0.35

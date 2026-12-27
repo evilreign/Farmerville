@@ -5,13 +5,14 @@
 --                               your own selected; false if this one can't be
 --   BuildMode.exit()
 --   BuildMode.active            boolean
+--   BuildMode.isHome()          is the player near their own farm?
 --   BuildMode.Changed           Signal(active)
 --   BuildMode.onClick           fn(viewportPosition, hit: BasePart?, touch) -> boolean, set by App:
 --                               looks at a click before anything is selected. True: it was
 --                               for something else, such as an animal
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
--- G cycle grid (4 / 1 / free), X / Esc / right-click cancel, Delete store,
+-- G snap on / off, press an item and drag to move it, X / Esc / right-click cancel, Delete store,
 -- M move selected, Enter confirm, Shift (fences) free angle.
 --
 -- Grounding: every model's pivot is its base (Build.root), so ghosts are
@@ -19,8 +20,10 @@
 -- placement raycast, then a downward probe at the snapped XZ). Moving an
 -- item or the barn re-grounds it under the cursor; the CFrame sent to the
 -- server is exactly the ghost's base CFrame.
+local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Placement = require(script.Parent.Placement)
@@ -41,19 +44,24 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local PathLayers = require(Shared.PathLayers)
 local Well = require(Shared.Models.Well)
+local UIArt = require(Shared.Config.UIArt)
 
 local BuildMode = {}
 BuildMode.active = false
 BuildMode.Changed = Signal.new()
 BuildMode.onClick = nil :: ((Vector2, BasePart?, boolean) -> boolean)?
 
-local SNAPS = {
-	{ step = 4, label = "4 studs", short = "4" },
-	{ step = 1, label = "1 stud", short = "1" },
-	{ step = 0.25, label = "free", short = "Free" },
-}
+local SNAP_ON, SNAP_OFF = 4, 0.25 -- studs
+local CLICK_SLOP = 8 -- pixels the mouse or a finger may move in a click; further is a drag
+local DRAG_START = 1 -- studs an item has to be dragged before it leaves its place
 
+local DRAG_ACTION = "FV_BuildDrag"
+
+local snapping = true -- kept when build mode closes
+
+local IN_WALL = "A trough can't stand in the barn's wall."
 local HOME_RANGE = 260 -- studs from the middle of your plot
 
 local session: any = nil
@@ -76,11 +84,16 @@ local function shiftDown(): boolean
 	return ok and down == true
 end
 
+-- On a phone the board needs the place where the hammer's slot is.
+local function showHotbar(on: boolean)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, on)
+end
+
 ---------------------------------------------------------------------------
 -- Session helpers
 ---------------------------------------------------------------------------
 local function snapStep(): number
-	return SNAPS[session.snapIndex].step
+	return if snapping then SNAP_ON else SNAP_OFF
 end
 
 local function itemsFolder(): Instance?
@@ -197,6 +210,10 @@ local function rotateSelected(degrees: number)
 		notify(if reason == "outside" then "There isn't room to turn it here - it would poke outside your land." else "Can't rotate it there.", "error")
 		return
 	end
+	if Placement.inBarnWall(model:GetAttribute("ItemId"), newCF, Placement.modelSize(model), s.plotCF) then
+		notify(IN_WALL, "error")
+		return
+	end
 	s.busy = true
 	Net.call("Move", { uid = sel.uid, cframe = newCF })
 	s.busy = false
@@ -250,25 +267,24 @@ local function showActionBar(model: Model)
 	local uid = model:GetAttribute("Uid")
 	local isBarn = uid == "barn"
 	local isFence = Placement.isFence(model)
+	local icons = UIArt.Icons
 	local buttons = {
-		{ text = "Move", style = "primary", fn = function()
+		{ text = "Move", icon = icons.Move, emoji = "✥", fn = function()
 			beginMove(model)
 		end },
 	}
 	if not isBarn then
-		table.insert(buttons, { text = "Rotate", style = "neutral", fn = function()
-			rotateSelected(90)
+		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
+			rotateSelected(-90)
 		end })
-	end
-	if not isBarn then
-		table.insert(buttons, { text = "Store", style = "danger", fn = storeSelected })
+		table.insert(buttons, { text = "Store", icon = icons.Store, emoji = "📦", fn = storeSelected })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
-		table.insert(buttons, { text = if isGate then "No gate" else "Add gate", style = "neutral", fn = function()
+		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
 		end })
-		table.insert(buttons, { text = "Pen info", style = "secondary", fn = function()
+		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
 			local camera = workspace.CurrentCamera
 			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
 			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
@@ -276,6 +292,7 @@ local function showActionBar(model: Model)
 	end
 
 	local scale = C.currentScale
+	local tile, gap = 76, 6
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FV_ActionBar"
 	gui.Adornee = root
@@ -285,19 +302,15 @@ local function showActionBar(model: Model)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 2000
 	gui.StudsOffsetWorldSpace = Vector3.new(0, root.Size.Y / 2 + 1.5, 0)
-	gui.Size = UDim2.fromOffset((#buttons * 96 + 16) * scale, 60 * scale)
+	gui.Size = UDim2.fromOffset((#buttons * (tile + gap) + 10) * scale, (tile + 16) * scale)
 	gui.ClipsDescendants = false
-	local frame = C.frame({ Name = "Bar", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.06, BackgroundColor3 = Theme.Colors.panel, Parent = gui })
-	Theme.corner(frame, 16)
-	Theme.stroke(frame, Theme.Colors.line, 1, 0)
+	local inner = C.frame({ Name = "Inner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 / scale, 1 / scale), Parent = gui })
 	local uiScale = Instance.new("UIScale")
 	uiScale.Scale = scale
-	local inner = C.frame({ Name = "Inner", Size = UDim2.fromScale(1 / scale, 1 / scale), Parent = frame })
 	uiScale.Parent = inner
-	Theme.padding(inner, 8)
-	Theme.list(inner, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	Theme.list(inner, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	for i, b in buttons do
-		C.button({ text = b.text, style = b.style, Size = UDim2.fromOffset(88, 44), textSize = 16, LayoutOrder = i, Parent = inner, onClick = b.fn })
+		BuildUI.tile({ Name = b.text, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(tile, tile), LayoutOrder = i, Parent = inner, onClick = b.fn })
 	end
 	gui.Parent = Context.playerGui
 	s.actionBar = gui
@@ -326,6 +339,8 @@ beginMove = function(model: Model)
 	end
 	destroyFence()
 	deselect()
+	s.hovered = nil
+	s.hoverHighlight.Enabled = false
 	local ghostModel: Model? = nil
 	local ok, err = pcall(function()
 		if uid == "barn" then
@@ -361,6 +376,7 @@ end
 
 local function endMove()
 	local s = session
+	s.drag = nil
 	if s.moving then
 		if s.moving.model then
 			Placement.setLocallyHidden(s.moving.model, false)
@@ -471,29 +487,52 @@ local function update()
 	if touchNow ~= s.touchMode then
 		s.touchMode = touchNow
 		s.ui:setTouch(touchNow)
+		showHotbar(not touchNow)
 	end
 	-- keep the selection valid
 	if s.selected and not s.selected.model.Parent then
 		deselect()
 	end
 
-	local ray = currentRay()
+	local drag = s.drag
+	local ray = if drag then Placement.screenRay(drag.at + drag.offset, not drag.touch) else currentRay()
 	if s.mode == "place" or s.mode == "move" then
-		if not s.ghost or not ray then
+		if not s.ghost or not ray or (drag and s.busy) then
 			return
 		end
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
-		local base = Placement.groundPoint(ray, snapStep(), s.plotCF, s.groundY, exclude)
+		-- A path lies on the ground, also over other paths: the server stacks them in thin layers.
+		local isPath = PathLayers.isPath(s.ghost:GetAttribute("ItemId") or "")
+		if isPath then
+			exclude = exclude or {}
+			local items = s.plotModel:FindFirstChild("Items")
+			for _, model in if items then items:GetChildren() else {} do
+				if PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+					table.insert(exclude :: { Instance }, model)
+				end
+			end
+		end
+		local base, hit = Placement.groundPoint(ray, snapStep(), s.plotCF, s.groundY, exclude)
 		if not base then
 			return
+		end
+		if drag and not drag.away then
+			-- Until it is really dragged it stays exactly where it stood.
+			local moved = (if hit then hit.Position else base) - drag.home
+			drag.away = Vector2.new(moved.X, moved.Z).Magnitude >= DRAG_START
+			if not drag.away then
+				base = drag.home
+			end
 		end
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(cf)
-			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+			s.ghost:PivotTo(if isPath then cf + Vector3.new(0, PathLayers.MAX_LIFT, 0) else cf)
+			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
+			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
 			s.valid = valid
 			Placement.setGhostValid(s.ghostHighlight, valid)
 		end
@@ -569,7 +608,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify("Place it inside your unlocked land (the glowing border).", "error")
+			notify(if s.inWall then IN_WALL else "Place it inside your unlocked land (the glowing border).", "error")
 			return
 		end
 		local itemId = s.itemId
@@ -596,7 +635,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify("It has to stay inside your unlocked land.", "error")
+			notify(if s.inWall then IN_WALL else "It has to stay inside your unlocked land.", "error")
 			return
 		end
 		s.busy = true
@@ -674,11 +713,10 @@ local function rotate(degrees: number)
 	end
 end
 
-local function cycleGrid()
+local function toggleSnap()
 	local s = session
-	s.snapIndex = s.snapIndex % #SNAPS + 1
-	local snap = SNAPS[s.snapIndex]
-	s.ui:setGrid(snap.label, snap.short)
+	snapping = not snapping
+	s.ui:setSnap(snapping)
 	s.lastCF = nil
 end
 
@@ -687,6 +725,73 @@ local function selectClicked(model: Model, viewportPos: Vector2)
 	selectModel(model)
 	if Placement.isFence(model) then
 		EnclosurePopup.show(model, viewportPos)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Dragging: press one of your items and move the mouse to carry it, let go to put
+-- it down. The barn is so big that a careless click could shift it, and a finger also
+-- turns the camera, so those have to be selected first.
+---------------------------------------------------------------------------
+local function ownItemAt(position: Vector2, touch: boolean): Model?
+	local s = session
+	if not s or s.mode ~= "select" or s.busy then
+		return nil
+	end
+	local ray = Placement.screenRay(position, not touch)
+	local result = ray and Placement.raycast(ray, "select", nil)
+	local model, plot = Placement.placedModelFrom(result and result.Instance)
+	if not model or plot ~= s.plotModel then
+		return nil
+	end
+	local selected = s.selected ~= nil and s.selected.model == model
+	return if selected or (not touch and model:GetAttribute("Uid") ~= "barn") then model else nil
+end
+
+local function startDrag(model: Model, from: Vector2, touch: boolean)
+	local s = session
+	if not s or s.mode ~= "select" or s.busy or not model.Parent then
+		return
+	end
+	-- Aim at the item's foot from wherever on it the press was, so it doesn't jump.
+	local camera = workspace.CurrentCamera
+	local home = model:GetPivot().Position
+	local foot = if touch then camera:WorldToScreenPoint(home) else camera:WorldToViewportPoint(home)
+	beginMove(model)
+	if s.mode == "move" then
+		s.ui:setMode("drag", nil)
+		s.drag = {
+			at = from,
+			offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero,
+			home = home,
+			touch = touch,
+			yaw = s.yaw, -- it may be turned on the way
+			away = false,
+		}
+	end
+end
+
+local function dragTo(position: Vector2)
+	local s = session
+	if s and s.drag and not s.busy then
+		s.drag.at = position
+	end
+end
+
+local function drop(position: Vector2)
+	local s = session
+	if not s or not s.drag or s.busy then
+		return
+	end
+	dragTo(position)
+	update()
+	local stays = not s.drag.away and s.yaw == s.drag.yaw
+	if not stays then
+		confirm()
+	end
+	-- Still in the hand: it wasn't moved, or it can't stand there.
+	if session == s and s.drag then
+		cancel()
 	end
 end
 
@@ -733,6 +838,14 @@ end
 ---------------------------------------------------------------------------
 -- Enter / exit
 ---------------------------------------------------------------------------
+-- Is the player at their own farm? Also true while that isn't known yet.
+function BuildMode.isHome(): boolean
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	local character = Context.player and Context.player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return not plotCF or not hrp or (hrp.Position - plotCF.Position).Magnitude <= HOME_RANGE
+end
+
 function BuildMode.enter(itemId: string?)
 	if session then
 		if itemId then
@@ -760,7 +873,6 @@ function BuildMode.enter(itemId: string?)
 		mode = "select",
 		itemId = nil,
 		yaw = 0,
-		snapIndex = 1,
 		busy = false,
 		touchMode = lastInputIsTouch(),
 		touchPoint = nil,
@@ -772,7 +884,7 @@ function BuildMode.enter(itemId: string?)
 	s.selectHighlight.Name = "SelectHighlight"
 	s.selectHighlight.FillColor = Placement.SELECT_COLOR
 	s.selectHighlight.OutlineColor = Placement.SELECT_COLOR
-	s.selectHighlight.FillTransparency = 0.82
+	s.selectHighlight.FillTransparency = 1
 	s.selectHighlight.OutlineTransparency = 0
 	s.selectHighlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	s.selectHighlight.Enabled = false
@@ -781,7 +893,7 @@ function BuildMode.enter(itemId: string?)
 	s.hoverHighlight.Name = "HoverHighlight"
 	s.hoverHighlight.FillColor = Placement.HOVER_COLOR
 	s.hoverHighlight.OutlineColor = Placement.HOVER_COLOR
-	s.hoverHighlight.FillTransparency = 0.93
+	s.hoverHighlight.FillTransparency = 1 -- a fill greys whatever the mouse is over
 	s.hoverHighlight.OutlineTransparency = 0.45
 	s.hoverHighlight.DepthMode = Enum.HighlightDepthMode.Occluded
 	s.hoverHighlight.Enabled = false
@@ -792,20 +904,28 @@ function BuildMode.enter(itemId: string?)
 			deselectAndMode("select")
 		end,
 		onPickItem = pickItem,
-		onCycleGrid = cycleGrid,
+		snap = snapping,
+		touch = s.touchMode,
+		onSnap = toggleSnap,
 		onExit = function()
 			BuildMode.exit()
 		end,
-		onRotate = rotate,
+		onTurn = function(way: number)
+			rotate(way * (if snapping then 90 else 15))
+		end,
 		onConfirm = confirm,
 		onCancel = function()
 			cancel()
 		end,
 	})
-	s.ui:setTouch(s.touchMode)
 	maid:give(function()
 		s.ui:destroy()
 	end)
+	local hotbar = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+	maid:give(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hotbar)
+	end)
+	showHotbar(not s.touchMode)
 
 	refreshPlot()
 	if not s.plotModel then
@@ -827,10 +947,7 @@ function BuildMode.enter(itemId: string?)
 	end
 
 	-- far from home? say how to get there
-	local player = Context.player
-	local character = player and player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > HOME_RANGE then
+	if not BuildMode.isHome() then
 		notify("Build mode works on your own farm. Press My Farm to go home.", "info")
 	end
 
@@ -870,6 +987,7 @@ function BuildMode.enter(itemId: string?)
 
 	-- input
 	local mouseDown: Vector2? = nil
+	local pressed: Model? = nil -- your own item under the mouse button
 	local rightDown: { pos: Vector2, t: number }? = nil
 	maid:give(UserInputService.InputBegan:Connect(function(input, processed)
 		if session ~= s then
@@ -878,7 +996,9 @@ function BuildMode.enter(itemId: string?)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 then
 			if not processed then
-				mouseDown = UserInputService:GetMouseLocation()
+				local at = UserInputService:GetMouseLocation()
+				mouseDown = at
+				pressed = ownItemAt(at, false)
 			end
 			return
 		elseif t == Enum.UserInputType.MouseButton2 then
@@ -898,7 +1018,7 @@ function BuildMode.enter(itemId: string?)
 			return
 		end
 		if key == Enum.KeyCode.G then
-			cycleGrid()
+			toggleSnap()
 		elseif key == Enum.KeyCode.R then
 			rotate(if shiftDown() then -15 else 15)
 		elseif key == Enum.KeyCode.T then
@@ -929,9 +1049,12 @@ function BuildMode.enter(itemId: string?)
 		if t == Enum.UserInputType.MouseButton1 then
 			local down = mouseDown
 			mouseDown = nil
-			if down then
+			pressed = nil
+			if s.drag and not s.drag.touch then
+				drop(UserInputService:GetMouseLocation())
+			elseif down then
 				local up = UserInputService:GetMouseLocation()
-				if (up - down).Magnitude <= 8 then
+				if (up - down).Magnitude <= CLICK_SLOP then
 					worldClick(up, true)
 				end
 			end
@@ -944,12 +1067,60 @@ function BuildMode.enter(itemId: string?)
 			end
 		end
 	end))
+	maid:give(UserInputService.InputChanged:Connect(function(input)
+		if session ~= s or input.UserInputType ~= Enum.UserInputType.MouseMovement then
+			return
+		end
+		local at = UserInputService:GetMouseLocation()
+		if s.drag and not s.drag.touch then
+			dragTo(at)
+		elseif pressed and mouseDown and (at - mouseDown).Magnitude > CLICK_SLOP then
+			local model, from = pressed, mouseDown
+			pressed, mouseDown = nil, nil
+			startDrag(model, from, false)
+			dragTo(at)
+		end
+	end))
+	-- A finger on the selected item carries it. Taken before the camera and the
+	-- thumbstick hear of it, or the view would turn along.
+	local finger: { input: InputObject, from: Vector2, model: Model }? = nil
+	ContextActionService:BindActionAtPriority(DRAG_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
+		local at = Vector2.new(input.Position.X, input.Position.Y)
+		if state == Enum.UserInputState.Begin then
+			local model = if finger then nil else ownItemAt(at, true)
+			if not model then
+				return Enum.ContextActionResult.Pass
+			end
+			finger = { input = input, from = at, model = model }
+			return Enum.ContextActionResult.Sink
+		elseif not finger or finger.input ~= input then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Change then
+			if not s.drag and (at - finger.from).Magnitude > CLICK_SLOP then
+				startDrag(finger.model, finger.from, true)
+			end
+			dragTo(at)
+		else
+			finger = nil
+			if s.drag and state == Enum.UserInputState.End then
+				task.spawn(drop, at)
+			elseif s.drag then
+				cancel()
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 1, Enum.UserInputType.Touch)
+	maid:give(function()
+		ContextActionService:UnbindAction(DRAG_ACTION)
+	end)
 	maid:give(UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
 		if session ~= s or processedByUI then
 			return
 		end
 		s.touchMode = true
 		s.ui:setTouch(true)
+		showHotbar(false)
 		worldClick(position, false)
 	end))
 

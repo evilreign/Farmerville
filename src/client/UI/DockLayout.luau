@@ -2,6 +2,7 @@
 -- Where the HUD's buttons go. The dock is on the left; Rebirth is by itself on the
 -- right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
+--   DockLayout.rebirthSignScale(width, height) -> number
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -14,16 +15,18 @@ DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
-DockLayout.REBIRTH_TOP = 60 -- on a touch screen: under the Admin button, clear of the jump button
+DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height: between the Admin button and the jump button
 DockLayout.EDGE = 16 -- from Rebirth to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of Rebirth.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
+DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
 DockLayout.COINS_GAP = 8 -- from the coins to what is under them
 local LEVELS_GAP = 14 -- from the level bars to the dock, on either side
 local BOTTOM = 8 -- kept free under the dock
 local SMALLEST = 0.5
+local MIDDLE = 248 -- half of what the bull ride needs in the middle, on a screen 760 high
 
 export type Layout = {
 	top: number, -- of the dock
@@ -44,6 +47,16 @@ function DockLayout.touch(height: number, count: number, levelsHeight: number): 
 	end
 	local scale = math.clamp((height - under - BOTTOM) / length, SMALLEST, largest)
 	return { top = under, scale = scale, beside = DockLayout.BUTTON * scale + LEVELS_GAP }
+end
+
+-- How large the "Time to rebirth!" sign is on this screen. On a narrow phone held sideways it
+-- shrinks to stay out of the middle, where the bull's discs fall.
+function DockLayout.rebirthSignScale(width: number, height: number): number
+	if height > width then
+		return 1
+	end
+	local middle = MIDDLE * math.clamp(height / 760, 0.93, 1.2) -- as BullUI sizes it
+	return math.clamp((width / 2 - DockLayout.RIGHT_CLEAR - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
 end
 
 return DockLayout

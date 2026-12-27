@@ -27,12 +27,14 @@ Walk up to Hank and press **E**:
   | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
   | 2 | Items their own animals give |
   | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
-  | 2 | Anything from Zone 1 up to the zone after their best one |
+  | 2 | Anything from the zones they have been to |
 
-  When there is nothing for one line, the next one makes that order. A new player with no animals
-  gets Zone 1 orders only.
-- At most 4 orders on a board ask for the same item (`SAME_MAX`), and at most 2 need something from
-  the zone after the player's best one (`NEXT_ZONE_MAX`). What a player holds changes which items are
+  When there is nothing for one line, the next one makes that order.
+- Orders never ask for something from a zone the player has never walked into (`deepestZone` in
+  PlayerData, set by TicketService at the gates). A new zone's items show up from the next board on.
+  Someone who hasn't been anywhere yet gets Zone 1 orders. Saves from before this was kept start at the
+  furthest zone their animals, items or animal index come from.
+- At most 4 orders on a board ask for the same item (`SAME_MAX`). What a player holds changes which items are
   asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
   for, and the pay for the whole order goes up: Big 1.5x, Huge 2x, Gigantic 3x. The numbers of
@@ -40,6 +42,8 @@ Walk up to Hank and press **E**:
   ones add nothing.
   If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
+- **Fill Orders** fills everything the player can at once, with the items that give the highest total
+  payout (`Orders.fillAll`). It first warns that this uses their special items, and lists which.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
   than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
   just as it does when sold.
@@ -61,19 +65,19 @@ Coins for one ordinary item without an order:
 
 | Zone 1 (trip 150) | | Zone 2 (trip 2,000) | | Zone 3 (trip 10,000) | |
 |---|---|---|---|---|---|
-| Frog | 130 | Sheep | 480 | Cow | 1,300 |
-| Duck | 135 | Goat | 500 | Emu | 1,450 |
-| Chicken | 170 | Pig | 530 | Horse | 1,750 |
-| Rabbit | 175 | Llama | 780 | Ostrich | 1,850 |
-| Turkey | 300 | Donkey | 830 | Buffalo | 2,200 |
+| Frog | 260 | Sheep | 1,450 | Cow | 5,200 |
+| Duck | 270 | Goat | 1,500 | Emu | 5,800 |
+| Chicken | 340 | Pig | 1,600 | Horse | 7,000 |
+| Rabbit | 350 | Llama | 2,350 | Ostrich | 7,400 |
+| Turkey | 600 | Donkey | 2,500 | Buffalo | 8,800 |
 
 They follow from how long each animal's item takes to grow (1 to 2 minutes in Zone 1, 3 to 4 in
-Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about 1 minute,
-a quarter of an hour and 40 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
+Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about half a minute,
+5 minutes and 10 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-Zones 4 to 9 follow the same rule, at 30 to 45 minutes a trip: from 9,000 (Tree Frog) in Zone 4 to
-2,900,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
+Zones 4 to 9 follow the same rule, at about 10 minutes a trip: from 36,000 (Tree Frog) in Zone 4 to
+11,500,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times

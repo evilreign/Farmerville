@@ -9,6 +9,8 @@
 -- Requests, all near the trader:
 --   FillOrder { window, index, items } -> { paid }   hand over the items of an order.
 --                                 items = one goods key for each single item, any size
+--   FillOrders { window, confirmed = true } -> { paid, count }   everything they can fill,
+--                                 for the highest total pay
 --   ShowGood { key }              -> {}         the next board asks for it a few times
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
@@ -24,7 +26,6 @@ local Animals = require(Shared.Animals)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
-local Worlds = require(Shared.Config.Worlds)
 
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
@@ -65,43 +66,33 @@ end
 local function poolsFor(data: any): Orders.Pools
 	local bag: { [string]: number } = {}
 	local fromAnimals: { [string]: boolean } = {}
-	local topZone = 0
 	local rarities: { [number]: boolean } = {}
-	local function has(good: Goods.Good)
-		topZone = math.max(topZone, zoneOf(good))
-		rarities[rarityOf(good)] = true
-	end
 	for key, count in data.goods do
 		local good = Goods.parse(key)
 		if good and count > 0 then
 			bag[good.id] = (bag[good.id] or 0) + count
-			has(good)
+			rarities[rarityOf(good)] = true
 		end
 	end
 	for _, animal in data.animals do
 		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
 		if good then
 			fromAnimals[good.id] = true
-			has(good)
+			rarities[rarityOf(good)] = true
 		end
 	end
-	local nextZone = Worlds.zone(Orders.WORLDS[1], topZone + 1)
-	local reachZone = if nextZone and nextZone.open then topZone + 1 else topZone
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, nextZone = {}, shown = data.orders.shown }
+	-- Someone who hasn't been anywhere yet starts in the first zone.
+	local reachZone = math.max(1, data.deepestZone)
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, shown = data.orders.shown }
 	for _, good in Goods.LIST do
 		local id = good.id
 		if fromAnimals[id] then
 			table.insert(pools.animals, id)
 		end
-		local zoneId = zoneOf(good)
-		if zoneId <= reachZone then
+		if zoneOf(good) <= reachZone then
 			table.insert(pools.reach, id)
 			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
 				table.insert(pools.rarity, id)
-			end
-			-- Someone with nothing yet starts in the first zone: that isn't far.
-			if zoneId > math.max(1, topZone) then
-				pools.nextZone[id] = true
 			end
 		end
 	end
@@ -188,6 +179,35 @@ local function fillOrder(player: any, payload: any): any
 	end
 	order.done = true
 	return { ok = true, paid = LevelService.earnCoins(player, Orders.payout(order, keys)) }
+end
+
+-- Fills everything at once, for the highest total pay (Orders.fillAll).
+local function fillOrders(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	if payload.confirmed ~= true then
+		return Net.fail("Confirm filling your orders first.")
+	end
+	if refresh(player, data) or payload.window ~= data.orders.window then
+		Net.pushState(player)
+		return Net.fail("New orders just came in. Take another look.")
+	end
+	local fills = Orders.fillAll(data.orders.list, data.goods)
+	if #fills == 0 then
+		return Net.fail("You don't have everything for any of these orders yet.")
+	end
+	local paid = 0
+	for _, fill in fills do
+		local order: Orders.Order = data.orders.list[fill.index]
+		for _, key in fill.keys do
+			GoodsService.take(player, key, 1)
+		end
+		order.done = true
+		paid += LevelService.earnCoins(player, Orders.payout(order, fill.keys))
+	end
+	return { ok = true, paid = paid, count = #fills }
 end
 
 local function showGood(player: any, payload: any): any
@@ -283,6 +303,7 @@ end
 
 function OrderService.start()
 	Net.register("FillOrder", fillOrder)
+	Net.register("FillOrders", fillOrders)
 	Net.register("ShowGood", showGood)
 	Net.register("SellHeldGood", sellHeld)
 	Net.register("SellAllGoods", sellAll)

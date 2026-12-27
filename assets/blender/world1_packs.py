@@ -94,8 +94,9 @@ def build_model(pack, name):
     return parts, site.weight if site else 1.0
 
 
-def bake(objs, weights, out_name):
-    """One shared texture for every solid in the pack."""
+def bake(objs, weights, out_name, unwrapped=None):
+    """One shared texture for every solid in the pack. unwrapped(objs) may change the objects once they have their places on the
+    texture (copies then share the place of what they copy) and returns the ones to bake."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -116,6 +117,12 @@ def bake(objs, weights, out_name):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=2.0 / SIZE)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if unwrapped:
+        objs = unwrapped(objs)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
     img = bpy.data.images.new(out_name, SIZE, SIZE, alpha=False)
     seen = set()
     for o in objs:

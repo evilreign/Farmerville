@@ -1,7 +1,7 @@
 -- Puts the Blender pictures of Shared/Config/UIArt.luau on the screen. Every function
 -- returns nil or false while a picture has not been uploaded, so the caller can draw
 -- the plain look instead.
---   Art.board(frame)                     planks with a beam frame and iron corners
+--   Art.board(frame, scale?)             planks with a beam frame and iron corners. scale: thinner beams for a small board
 --   Art.back(frame, picture, scale)      a stretching picture behind what is in the frame
 --   Art.icon(parent, picture, props)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,17 +42,18 @@ function Art.back(frame: GuiObject, picture: UIArt.Picture, scale: number): Imag
 	return label
 end
 
-function Art.board(frame: GuiObject): boolean
+function Art.board(frame: GuiObject, scale: number?): boolean
+	local k = scale or 1
 	if UIArt.Kit.Planks.id == "" or UIArt.Kit.Frame.id == "" then
 		return false
 	end
 	local planks = image(frame, UIArt.Kit.Planks, "Planks") :: ImageLabel
 	planks.ScaleType = Enum.ScaleType.Tile
-	planks.TileSize = UDim2.new(1, 0, 0, PLANKS_HEIGHT)
-	planks.Position = UDim2.fromOffset(8, 8)
-	planks.Size = UDim2.new(1, -16, 1, -16)
+	planks.TileSize = UDim2.new(1, 0, 0, PLANKS_HEIGHT * k)
+	planks.Position = UDim2.fromOffset(8 * k, 8 * k)
+	planks.Size = UDim2.new(1, -16 * k, 1, -16 * k)
 	planks.ZIndex = -1
-	Art.back(frame, UIArt.Kit.Frame, BOARD_SCALE)
+	Art.back(frame, UIArt.Kit.Frame, BOARD_SCALE * k)
 	return true
 end
 

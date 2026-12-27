@@ -19,6 +19,7 @@ local LeaveWarning = require(script.Parent.LeaveWarning)
 local Notifications = require(script.Parent.Notifications)
 local Window = require(script.Parent.Window)
 local Building = require(script.Parent.Parent.Build.Building)
+local Loading = require(script.Parent.Parent.Loading)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 
@@ -105,27 +106,7 @@ local function ticketTag(card: Frame, win: any)
 	win.maid:give(State.Changed:Connect(refresh))
 end
 
----------------------------------------------------------------------------
--- Travelling: the swirl grows over the screen, and lets go in the other world
----------------------------------------------------------------------------
-local cover: { flash: Frame, swirl: ImageLabel? }? = nil
 local travelling = false
-
-local function covered(): { flash: Frame, swirl: ImageLabel? }
-	if cover then
-		return cover
-	end
-	local _, root = C.screen("FV_PortalFlash", 60, true)
-	local flash = C.frame({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = root })
-	Theme.gradientSeq(flash, { { 0, Color3.fromRGB(190, 232, 255) }, { 0.5, Color3.fromRGB(70, 150, 240) }, { 1, Color3.fromRGB(190, 232, 255) } }, 35)
-	local swirl = Art.icon(root, ART.Swirl, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0, 0), ZIndex = 2 })
-	if swirl then
-		swirl.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	end
-	local made = { flash = flash, swirl = swirl }
-	cover = made
-	return made
-end
 
 local function travelTo(world: Worlds.World)
 	if travelling then
@@ -133,26 +114,12 @@ local function travelTo(world: Worlds.World)
 	end
 	travelling = true
 	Window.close()
-	local screen = covered()
-	local swirl = screen.swirl
-	if swirl then
-		swirl.Size = UDim2.fromScale(0, 0)
-		swirl.Rotation = 0
-		swirl.ImageTransparency = 0
-		-- 1.3 screens wide: past the corners of any screen that is wider than tall
-		Theme.tween(swirl, 0.45, { Size = UDim2.fromScale(1.3, 1.3) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Theme.tween(swirl, 8, { Rotation = 1080 }, Enum.EasingStyle.Linear)
-	end
-	Theme.tween(screen.flash, 0.45, { BackgroundTransparency = 0 }).Completed:Wait()
-	local result = Net.call("UsePortal", { worldId = world.id })
-	if result.ok then
-		task.wait(0.25) -- the character's new position reaches us just after the reply
+	local result = Loading.travel("Traveling to " .. world.name .. "...", nil, function()
+		return Net.call("UsePortal", { worldId = world.id })
+	end, world.id)
+	if result and result.ok then
 		Notifications.show("Welcome to " .. world.name .. "!", "success")
 	end
-	if swirl then
-		Theme.tween(swirl, 0.6, { ImageTransparency = 1 })
-	end
-	Theme.tween(screen.flash, 0.6, { BackgroundTransparency = 1 })
 	travelling = false
 end
 

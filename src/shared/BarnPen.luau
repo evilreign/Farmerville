@@ -15,6 +15,7 @@
 --   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
 --   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
 --   BarnPen.covers(barn, tier, x, z)   -> inside the building or in its walls (not on the porch)?
+--   BarnPen.inWall(barn, tier, spot, y) -> does that rectangle on the ground run into one of its walls?
 --   BarnPen.outline(barn, tier)        -> the outside of its walls, in pieces, every doorway one of them
 --   BarnPen.nearest(barn, tier, p)     -> the closest point on the outside of its walls
 --   BarnPen.doors(barn, tier)          -> its ground-floor doorways
@@ -97,6 +98,45 @@ end
 
 function BarnPen.covers(barn: Barn, tier: Tier, x: number, z: number): boolean
 	return within(tier, BarnPen.toBuilding(barn, tier, x, z), 0)
+end
+
+local TOUCH = 0.05 -- something standing right against a wall isn't in it
+
+-- `spot` is { x, z, yaw, sx, sz } like BarnPen.building, and `y` its height above the
+-- barn's ground. A doorway counts as wall: the gate swings through it. The loft goes
+-- over the porch, so upstairs the walls are a plain rectangle.
+function BarnPen.inWall(barn: Barn, tier: Tier, spot: { x: number, z: number, yaw: number, sx: number, sz: number }, y: number): boolean
+	local W, D = tier.width / 2, tier.depth / 2
+	local walls = { { -W, -D, -W + WALL, D }, { W - WALL, -D, W, D }, { -W, D - WALL, W, D } } -- x0, z0, x1, z1
+	local halfWidth, depth = porch(tier)
+	if depth == 0 or y >= tier.groundHeight - 1 then
+		table.insert(walls, { -W, -D, W, -D + WALL })
+	else
+		for side = -1, 1, 2 do
+			local near, far, thick = side * halfWidth, side * W, side * (halfWidth + WALL)
+			table.insert(walls, { math.min(near, far), -D, math.max(near, far), -D + WALL })
+			table.insert(walls, { math.min(near, thick), -D, math.max(near, thick), -D + depth + WALL })
+		end
+		table.insert(walls, { -halfWidth, -D + depth, halfWidth, -D + depth + WALL })
+	end
+	local p = BarnPen.toBuilding(barn, tier, spot.x, spot.z)
+	local turned = spot.yaw - barn.yaw
+	local c, s = math.cos(turned), math.sin(turned)
+	local hx, hz = spot.sx / 2 - TOUCH, spot.sz / 2 - TOUCH
+	for _, w in walls do
+		local dx, dz = (w[1] + w[3]) / 2 - p.X, (w[2] + w[4]) / 2 - p.Y
+		local wx, wz = (w[3] - w[1]) / 2, (w[4] - w[2]) / 2
+		-- They overlap unless there is a gap between them along one of their four sides.
+		if
+			math.abs(dx) < wx + hx * math.abs(c) + hz * math.abs(s)
+			and math.abs(dz) < wz + hx * math.abs(s) + hz * math.abs(c)
+			and math.abs(dx * c - dz * s) < hx + wx * math.abs(c) + wz * math.abs(s)
+			and math.abs(dx * s + dz * c) < hz + wx * math.abs(s) + wz * math.abs(c)
+		then
+			return true
+		end
+	end
+	return false
 end
 
 -- The corners of the building, `inset` studs in from the outside of its walls.

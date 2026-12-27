@@ -4,6 +4,7 @@
 
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -30,7 +31,7 @@ local TEXT = {
 	},
 	speed = {
 		title = "Rooster race",
-		how = "Two laps against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
+		how = "One long run against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
 		start = "Line up",
 		icon = "🐓",
 		round = "race",
@@ -44,6 +45,13 @@ local function controlsText(kind: string): string
 	local last = UserInputService:GetLastInputType()
 	local text = (TEXT :: any)[kind]
 	return if last == Enum.UserInputType.Touch then text.touch elseif last == Enum.UserInputType.Gamepad1 then text.gamepad else text.keyboard
+end
+
+-- What a flawless round pays this player, worked out as the server does it
+-- (TrainingService pay, LevelService.award).
+function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
+	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
+	return if xp >= 1e7 then Util.compact(xp) else Util.commas(xp)
 end
 
 function TrainingUI.gainText(gained: number): string
@@ -101,6 +109,7 @@ end
 export type SignUp = {
 	tier: number,
 	coins: number,
+	boost: number, -- what the player's gear and rebirths multiply the XP by
 	maxed: string?, -- what to do about being at the limit (Levels.maxedAdvice)
 	auto: boolean,
 	onStart: () -> (),
@@ -131,13 +140,13 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		Parent = body,
 	})
 
-	local function tierRow(y: number, title: string, tier: any): Frame
+	local function tierRow(y: number, title: string, tier: number): Frame
 		local row = C.inset({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 76), Parent = body })
 		C.label({ Text = title, FontFace = Fonts.heading, TextSize = 20, Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -190, 0, 26), Parent = row })
-		C.label({ Text = string.format("Up to %s XP a %s", Util.commas(tier.value), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
+		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
 		return row
 	end
-	local mine = tierRow(134, now.name, now)
+	local mine = tierRow(134, now.name, o.tier)
 	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.textDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, if o.onCycle then 0.25 else 0.5, 0), Size = UDim2.fromOffset(160, 24), Parent = mine })
 	local cycle = o.onCycle
 	if cycle then
@@ -148,7 +157,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		end
 	end
 	if after then
-		local row = tierRow(218, after.name, after)
+		local row = tierRow(218, after.name, o.tier + 1)
 		local _, buy = C.button({
 			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
 			textSize = 17,
@@ -236,12 +245,23 @@ function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, s
 	end)
 end
 
+-- The camera is about to jump to another place: covers the screen now and clears it again.
+function TrainingUI.cut()
+	local gui, root = C.screen("TrainingCut", 39, true)
+	local cover = C.frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Colors.ink, Parent = root })
+	local tween = TweenService:Create(cover, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
+	tween.Completed:Once(function()
+		gui:Destroy()
+	end)
+	tween:Play()
+end
+
 -------------------------------------------------------------------------------
 -- Rooster race: the bar
 -------------------------------------------------------------------------------
 export type RaceBar = {
 	root: Frame,
-	update: (you: number, rooster: number, lap: number, laps: number) -> (),
+	update: (you: number, rooster: number, left: number) -> (), -- shares of the way, and the studs you have left
 	left: TextButton,
 	right: TextButton,
 	jump: TextButton,
@@ -253,7 +273,7 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 	local bar = C.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(560, 14), BackgroundTransparency = 0.1, BackgroundColor3 = Colors.ink, Parent = root })
 	Theme.corner(bar, 7)
 	Theme.stroke(bar, Colors.white, 3)
-	local lapLabel = big({ Text = "Lap 1 of 2", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(500, 30), Parent = bar })
+	local leftLabel = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(500, 30), Parent = bar })
 	C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 24), BackgroundTransparency = 0, BackgroundColor3 = Colors.white, Parent = bar })
 	local function token(text: string, color: Color3, z: number): Frame
 		local f = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 0, BackgroundColor3 = color, ZIndex = z, Parent = bar })
@@ -277,10 +297,10 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 		left = pad("<", Vector2.new(0, 1), UDim2.new(0, 36, 1, -46), 110),
 		right = pad(">", Vector2.new(0, 1), UDim2.new(0, 164, 1, -46), 110),
 		jump = pad("JUMP", Vector2.new(1, 1), UDim2.new(1, -36, 1, -46), 170),
-		update = function(you, rooster, lap, laps)
+		update = function(you, rooster, left)
 			youToken.Position = UDim2.fromScale(math.clamp(you, 0, 1), 0.5)
 			roosterToken.Position = UDim2.fromScale(math.clamp(rooster, 0, 1), 0.5)
-			lapLabel.Text = string.format("Lap %d of %d", lap, laps)
+			leftLabel.Text = string.format("%d studs to go", math.max(0, math.ceil(left / 10) * 10))
 			place.Text = if you >= rooster then "You're ahead!" else roosterName .. " is ahead"
 			place.TextColor3 = if you >= rooster then GREEN else Color3.fromRGB(255, 196, 180)
 		end,

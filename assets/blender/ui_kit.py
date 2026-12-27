@@ -336,22 +336,86 @@ def button(face, rim):
 
 
 # ---------------------------------------------------------------- icons, 256 x 256
-def rebirth():
-    """Two golden arrows running in a circle around a star."""
+def chisel(rings, mat, z, height, smooth=False):
+    """A cut face like a sheriff's star: each strip runs from an edge at z up to a ridge.
+    rings: strips of (edge point, ridge point) pairs, in pixels, in order along the edge."""
+    verts, faces = [], []
+    for strip in rings:
+        n = len(verts)
+        for (ex, ey), (rx, ry) in strip:
+            verts += [(ex / K, ey / K, z / K), (rx / K, ry / K, (z + height) / K)]
+        faces += [(n + 2 * i, n + 2 * i + 2, n + 2 * i + 3, n + 2 * i + 1) for i in range(len(strip) - 1)]
+    me = bpy.data.meshes.new("chisel")
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    me.materials.append(mat)
+    o = bpy.data.objects.new("chisel", me)
+    bpy.context.collection.objects.link(o)
+    for f in me.polygons:
+        if f.normal.z < 0:  # toward the viewer
+            f.flip()
+        f.use_smooth = smooth
+    return o
+
+
+def turned(pts, degrees):
+    t = math.radians(degrees)
+    return [(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in pts]
+
+
+def arrows(r=82, wide=1.0, neck=100, tip=151):
+    """Two golden arrows racing in a circle, cut with a sharp ridge. wide: of the arrows; neck
+    and tip: where the head starts and ends."""
+    bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
+    tail = -5  # degrees, along the arrow
+
+    def at(radius, degrees):
+        a = math.radians(degrees)
+        return (radius * math.cos(a), radius * math.sin(a))
+
+    def arrow(inset):
+        """Edges of one arrow, made `inset` pixels smaller: outer side, inner side, ridge."""
+        steps = 40
+        start, end = tail + inset * 1.4, neck - 0.2 * inset
+        outer, inner, ridge = [], [], []
+        for i in range(steps + 1):
+            k = i / steps
+            a = start + (end - start) * k
+            half = max(wide * (8 + 15 * k ** 0.7) - inset, 1.0)  # thin at the tail, wide at the head
+            outer.append(at(r + half, a))
+            inner.append(at(r - half, a))
+            ridge.append(at(r, a))
+        barb = 37 * wide - 1.9 * inset
+        point = at(r - 4, tip - 1.3 * inset)
+        back = neck + 0.6 * inset
+        return outer, inner, ridge, at(r + barb, back + 3), at(r - barb, back - 6), point
+
+    def edge(inset):
+        outer, inner, _, high, low, point = arrow(inset)
+        return outer + [high, point, low] + inner[::-1]
+
     for turn in (0, 180):
-        a0, a1, r, half = 8, 122, 82, 18
-        arc = [math.radians(a0 + (a1 - a0) * i / 28) for i in range(29)]
-        pts = [((r + half) * math.cos(a), (r + half) * math.sin(a)) for a in arc]
-        end, tip = math.radians(a1 - 2), math.radians(a1 + 50)
-        pts += [((r + 48) * math.cos(end), (r + 48) * math.sin(end)), ((r + 2) * math.cos(tip), (r + 2) * math.sin(tip)), ((r - 46) * math.cos(end), (r - 46) * math.sin(end))]
-        pts += [((r - half) * math.cos(a), (r - half) * math.sin(a)) for a in reversed(arc)]
-        t = math.radians(turn)
-        pts = [(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in pts]
-        pts = fit([pts], 11)[0]
-        outline(pts, by=6)
-        slab(pts, gold(), 0, 30, 7)
-    outline(star(0, -2, 38, 0.52), by=6)
-    slab(star(0, -2, 38, 0.52), red(), 4, 30, 6)
+        whole = turned(edge(0), turn)
+        outline(whole, by=8)
+        slab(whole, gold_deep(), 0, 26, 2.5)
+        outer, inner, ridge, high, low, point = arrow(6)
+        neck_ridge = ridge[-1]
+        head = [(outer[-1], neck_ridge), (high, neck_ridge), (point, neck_ridge), (low, neck_ridge), (inner[-1], neck_ridge)]
+        shaft = [list(zip(outer, ridge)), list(zip(inner, ridge))]
+        for strips, smooth in ((shaft, True), ([head], False)):
+            chisel([[tuple(turned(pair, turn)) for pair in strip] for strip in strips], bright, 26, 15, smooth)
+
+
+def rebirth():
+    """The two arrows round a red star."""
+    ruby = material("ruby", "E8321F", 0.22, coat=0.6)
+    arrows()
+    size, waist = 45, 0.47
+    whole = star(0, -2, size, waist)
+    outline(whole, by=7, z=0)
+    slab(whole, gold_deep(), 14, 26, 2)
+    points = star(0, -2, size - 9, waist)
+    chisel([[(q, (0, -2)) for q in points + points[:1]]], ruby, 40, 20)
 
 
 def bolt():
@@ -409,7 +473,7 @@ def dumbbell():
         slab(pts, mat, z, 54, 5, 7)
 
 
-def farm():
+def farm(lawn=True):
     """A red barn seen from the front, with white trim and crossed doors, on a bit of grass."""
     white = material("trim", "FFF4DC", 0.6)
     green = material("grass", "6DB04A", 0.7, grain=(3, 3), dark="569539", bump=0.15)
@@ -418,7 +482,7 @@ def farm():
     # The roof: a thick band along the top of the walls, hanging over a little.
     top = [(-94, 10), (-62, 78), (0, 116), (62, 78), (94, 10)]
     under = [(74, 2), (48, 60), (0, 89), (-48, 60), (-74, 2)]
-    outline(walls, top + under, grass)
+    outline(walls, top + under, *([grass] if lawn else []))
     slab(walls, red(), 0, 30, 5)
     slab(top + under, wood_edge(), 14, 44, 6)
     slab([rounded(0, 34, 46, 42, 8), rounded(0, 34, 28, 24, 4)], white, 26, 16, 3)
@@ -430,11 +494,275 @@ def farm():
             a = math.radians(62 * turn)
             bar = [(x * math.cos(a) - y * math.sin(a) + s * 22, x * math.sin(a) + y * math.cos(a) - 42) for x, y in rounded(0, 0, 70, 9, 3)]
             slab(bar, white, 42 + turn, 9, 2)
-    slab(grass, green, 50, 26, 6)
+    if lawn:
+        slab(grass, green, 50, 26, 6)
+
+
+def cut(pts, within):
+    """The part of a shape that is inside another one."""
+    part = Polygon(pts).intersection(Polygon(within))
+    return list(part.exterior.coords)[:-1]
+
+
+def moved(build, x, y, z, k):
+    """Builds something k times as large, somewhere else."""
+    before = set(bpy.context.scene.objects)
+    build()
+    for o in set(bpy.context.scene.objects) - before:
+        o.scale = tuple(v * k for v in o.scale)
+        o.location = (o.location.x * k + x / K, o.location.y * k + y / K, o.location.z * k + z / K)
+
+
+def wheat(x, y, height, lean):
+    """One golden ear on its stalk."""
+    straw, grain = material("straw", "D9A23A", 0.6), material("grain", "FFC94A", 0.45, coat=0.2)
+    def place(pts):
+        return shifted(turned(pts, lean), x, y)
+    slab(place(rounded(0, height / 2, 6, height, 2)), straw, 60, 8, 1.2)
+    for i in range(4):
+        for s in (1, -1):
+            slab(place(shifted(turned(soften([(0, -9), (6, 0), (0, 11), (-6, 0)], 4), -28 * s), s * 6, height - 26 + i * 11)), grain, 64 + i, 12, 3)
+    slab(place(shifted(soften([(0, -9), (6, 0), (0, 12), (-6, 0)], 4), 0, height + 18)), grain, 68, 12, 3)
+
+
+def rebirth_farm():
+    """The farm at sunrise, with the two golden arrows racing round it (UI/RebirthReady.luau)."""
+    sky = circle(0, 0, 150, 96)
+    dawn, ray = material("dawn", "FFB765", 0.8), material("ray", "FFE08A", 0.8)
+    far, near = material("far", "8CC152", 0.75, grain=(3, 3), dark="7AB045", bump=0.1), material("near", "5FA541", 0.7, grain=(3, 3), dark="4C8E34", bump=0.15)
+    slab(circle(0, 0, 160, 96), leather_dark(), -60, 20, 5)
+    slab(sky, dawn, -50, 20, 4)
+    for i in range(12):
+        a = [math.radians(30 * i + d) for d in (-7.5, 7.5)]
+        slab(cut([(0, -10)] + [(300 * math.cos(t), -10 + 300 * math.sin(t)) for t in a], circle(0, 0, 146, 96)), ray, -32, 6, 1.5)
+    slab(cut(circle(0, -10, 104, 64), sky), material("sun", "FFF0B0", 0.7), -30, 12, 4)
+    slab(cut(circle(-95, -190, 170, 96), circle(0, 0, 146, 96)), far, -24, 14, 5)
+    slab(cut(circle(95, -200, 170, 96), circle(0, 0, 146, 96)), far, -22, 14, 5)
+    slab(cut(circle(0, -330, 270, 128), circle(0, 0, 146, 96)), near, -10, 24, 7)
+    moved(lambda: farm(lawn=False), 0, 8, 0, 0.95)
+    slab(cut(circle(0, -330, 262, 128), circle(0, 0, 146, 96)), near, 50, 26, 7)
+    for x, y, height, lean in ((-100, -98, 66, 8), (-80, -112, 78, 2), (-117, -80, 46, 16), (100, -98, 66, -8), (80, -112, 78, -2), (117, -80, 46, -16)):
+        wheat(x, y, height, lean)
+    arrows(184, 1.12, 112, 146)
+
+
+# ------------------------------------------------ build mode's icons, 256 x 256
+def leaf_green():
+    return material("leaf", "7CC142", 0.4, coat=0.3)
+
+
+def shifted(pts, x, y):
+    return [(px + x, py + y) for px, py in pts]
+
+
+def hammer():
+    """The building hammer (assets/blender/hammer.py) seen from the side."""
+    steel = material("steel", "C9D3DE", 0.3, 0.35)
+    a = -38
+    handle = turned([(-15, 60), (15, 60), (18, -20), (20, -96), (14, -108), (-14, -108), (-20, -96), (-18, -20)], a)
+    head = turned([(-32, 44), (42, 44), (42, 92), (-20, 92), (-60, 84), (-88, 56), (-100, 16), (-74, 14), (-62, 38), (-46, 46)], a)
+    end = turned([(38, 36), (74, 36), (74, 98), (38, 98)], a)
+    handle, head, end = (shifted(p, -4, -6) for p in (handle, head, end))
+    outline(handle, head, end)
+    slab(handle, wood_edge(), 0, 40, 10)
+    slab(shifted(turned(rounded(0, -62, 44, 76, 8), a), -4, -6), red(), 6, 44, 8)
+    for y in (-42, -62, -82):
+        slab(shifted(turned(rounded(0, y, 46, 5, 2), a), -4, -6), red_deep(), 46, 8, 1.5)
+    slab(soften(head, 6), iron(), 16, 46, 9)
+    slab(soften(end, 9), steel, 12, 56, 10)
+    ball(*shifted(turned([(8, 68)], a), -4, -6)[0], 62, 11, gold())
+
+
+def move():
+    """A gold cross of four arrows."""
+    pts = []
+    for turn in (0, -90, -180, -270):
+        pts += turned([(-19, 19), (-19, 56), (-46, 56), (0, 112), (46, 56), (19, 56)], turn)
+    pts = fit([pts], 9)[0]
+    outline(pts)
+    slab(pts, gold_deep(), 0, 22, 3)
+    inner = Polygon(pts).buffer(-5, 8)
+    slab(list(inner.exterior.coords)[:-1], gold(), 12, 24, 5, 7)
+
+
+def turn():
+    """One gold arrow round to the right. Mirrored in the game for the other way."""
+    r, w = 70, 17
+    arc = [math.radians(d) for d in range(230, -11, -8)]
+    body = [((r + w) * math.cos(t), (r + w) * math.sin(t)) for t in arc] + [((r - w) * math.cos(t), (r - w) * math.sin(t)) for t in reversed(arc)]
+    head = [(r - 48, 4), (r + 48, 4), (r + 6, -62)]
+    whole = unary_union([Polygon(body), Polygon(head)]).buffer(0.5)
+    pts = fit([[(x - 4, y + 2) for x, y in list(whole.exterior.coords)[:-1]]], 8)[0]
+    outline(pts)
+    slab(pts, gold_deep(), 0, 22, 3)
+    slab(list(Polygon(pts).buffer(-5, 8).exterior.coords)[:-1], gold(), 12, 26, 8)
+
+
+def store():
+    """A wooden crate with an arrow going in."""
+    crate = rounded(0, -50, 190, 104, 8)
+    arrow = fit([shifted([(-19, 60), (19, 60), (19, 12), (48, 12), (0, -42), (-48, 12), (-19, 12)], 0, 52)], 6)[0]
+    outline(crate, arrow)
+    slab(rounded(0, -50, 180, 96, 4), leather_dark(), 0, 14, 3)
+    for y in (-18, -50, -82):
+        slab(rounded(0, y, 182, 28, 4), wood(), 8, 20, 4)
+    for s in (1, -1):
+        slab(rounded(s * 80, -50, 28, 104, 6), wood_up(), 20, 24, 6)
+        for y in (-18, -82):
+            ball(s * 80, y, 45, 6, nail())
+    slab(arrow, leaf_green(), 44, 26, 8)
+
+
+def magnet():
+    """A horseshoe magnet, its ends up, with two sparks."""
+    white = material("steel", "DDE4EC", 0.3, 0.3)
+    def shoe(y0, y1):
+        arc = [math.radians(d) for d in range(180, 361, 6)]
+        return [(-76, y1), (-76, y0)] + [(76 * math.cos(t), y0 + 76 * math.sin(t)) for t in arc] + [(76, y0), (76, y1), (30, y1), (30, y0)] + [(30 * math.cos(t), y0 + 30 * math.sin(t)) for t in reversed(arc)] + [(-30, y0), (-30, y1)]
+    whole = turned(shoe(-26, 58), 0)
+    outline(whole)
+    slab(whole, red(), 0, 46, 11, 7)
+    for s in (1, -1):
+        slab(rounded(s * 53, 38, 48, 44, 7), white, 2, 50, 9)
+        for x, y, a in ((s * 53, 88, 0), (s * 90, 80, -s * 35), (s * 22, 84, s * 25)):
+            spark = shifted(turned(rounded(0, 0, 12, 24, 5), a), x, y)
+            outline(spark, by=5)
+            slab(spark, gold(), 4, 14, 2.5)
+
+
+def check():
+    pts = fit([[(-92, -2), (-62, 30), (-24, -10), (62, 84), (94, 52), (-24, -76)]], 9)[0]
+    outline(pts)
+    slab(pts, leaf_green(), 0, 38, 12, 7)
+
+
+def cross():
+    pts = []
+    for i in range(4):
+        pts += turned([(-19, 19), (-19, 92), (19, 92)], -90 * i)
+    pts = fit([turned(pts, 45)], 8)[0]
+    outline(pts)
+    slab(pts, red(), 0, 38, 12, 7)
+
+
+def picket(x, top=66, w=36):
+    return [(x - w / 2, -82), (x + w / 2, -82), (x + w / 2, top - 22), (x, top), (x - w / 2, top - 22)]
+
+
+def fence():
+    posts = [picket(x) for x in (-78, -26, 26, 78)]
+    rails = [rounded(0, y, 226, 24, 6) for y in (18, -42)]
+    outline(*posts, *rails)
+    for r in rails:
+        slab(r, wood_edge(), 0, 26, 6)
+    for p in posts:
+        slab(p, wood(), 20, 24, 7)
+    for x in (-78, -26, 26, 78):
+        for y in (18, -42):
+            ball(x, y, 44, 5, nail())
+
+
+def gate():
+    """A farm gate: two posts, a frame and its cross brace."""
+    posts = [rounded(s * 92, 0, 32, 180, 7) for s in (1, -1)]
+    bars = [rounded(0, y, 160, 22, 5) for y in (50, 2, -46)]
+    brace = turned(rounded(0, 0, 176, 20, 4), 31)
+    outline(*posts, *bars, shifted(brace, 0, 2))
+    slab(shifted(brace, 0, 2), wood_edge(), 0, 22, 5)
+    for b in bars:
+        slab(b, wood(), 12, 24, 6)
+    for p in posts:
+        slab(p, wood_up(), 6, 44, 9)
+    for y in (50, -46):
+        slab(rounded(-66, y, 50, 14, 4), iron(), 36, 12, 3)
+    ball(62, 2, 40, 9, gold())
+
+
+def trough():
+    """A wooden trough full of water, seen from the front."""
+    water = material("water", "4FB4E6", 0.12, coat=0.6)
+    side = [(-108, 34), (108, 34), (90, -56), (-90, -56)]
+    legs = [[(s * 62 - 14, -50), (s * 62 + 14, -50), (s * 62 + 18, -92), (s * 62 - 10, -92)] for s in (1, -1)]
+    top = [(108 * math.cos(math.radians(d)), 34 + 34 * math.sin(math.radians(d))) for d in range(0, 181, 6)]
+    drop = soften([(0, 118), (22, 84), (0, 70), (-22, 84)], 14)
+    outline(side, top, *legs, drop)
+    slab(top + [(-108, 30), (108, 30)], wood_edge(), 0, 18, 5)
+    slab([(88 * math.cos(math.radians(d)), 34 + 23 * math.sin(math.radians(d))) for d in range(0, 181, 6)] + [(-88, 26), (88, 26)], water, 14, 12, 3)
+    for leg in legs:
+        slab(leg, wood_up(), 0, 24, 5)
+    for i in range(3):
+        y1, y0 = 34 - i * 30, 6 - i * 30
+        half = lambda y: 90 + 18 * (y + 56) / 90
+        slab([(-half(y1), y1), (half(y1), y1), (half(y0), y0), (-half(y0), y0)], wood(), 20, 24, 5)
+    for s in (1, -1):
+        slab([(s * 70 - 9, 38), (s * 70 + 9, 38), (s * 64 + 9, -60), (s * 64 - 9, -60)], iron(), 40, 12, 3)
+    slab(drop, water, 20, 26, 9)
+
+
+def garden():
+    """A flower in a clay pot."""
+    clay = material("clay", "D5713F", 0.6)
+    petal = material("petal", "FF7E9D", 0.45, coat=0.2)
+    pot = [(-46, -40), (46, -40), (34, -108), (-34, -108)]
+    rim = rounded(0, -36, 112, 26, 7)
+    stem = rounded(0, 0, 13, 80, 5)
+    leaves = [soften([(s * 4, -22), (s * 34, 10), (s * 68, 8), (s * 44, -18)], 16) for s in (1, -1)]
+    petals = [shifted(circle(0, 0, 24, 24), 38 * math.cos(math.radians(72 * i + 90)), 53 + 38 * math.sin(math.radians(72 * i + 90))) for i in range(5)]
+    outline(pot, rim, stem, *leaves, *petals)
+    slab(stem, leaf_green(), 0, 16, 5)
+    for l in leaves:
+        slab(l, leaf_green(), 6, 18, 6)
+    for p in petals:
+        slab(p, petal, 14, 26, 11, 7)
+    slab(circle(0, 53, 22), gold(), 34, 22, 9)
+    slab(pot, clay, 6, 36, 8)
+    slab(rim, clay, 14, 42, 9)
+
+
+def path():
+    """Paving stones that wind up through the grass."""
+    stone = material("paving", "CFC3AE", 0.75, grain=(2, 2), dark="B3A68F", bump=0.12)
+    green = material("grass", "6DB04A", 0.7, grain=(3, 3), dark="569539", bump=0.15)
+    turf = soften([(-104, -96), (104, -96), (72, 96), (-72, 96)], 40)
+    stones = [(-34, -66, 74, 44, 4), (40, -58, 62, 42, -8), (6, -16, 84, 34, 6), (-34, 22, 52, 32, -6), (26, 26, 54, 30, 5), (-4, 62, 62, 26, -4)]
+    outline(turf)
+    slab(turf, green, 0, 26, 9)
+    for x, y, w, h, a in stones:
+        slab(shifted(turned(rounded(0, 0, w, h, 12), a), x, y), stone, 16, 22, 7)
+
+
+def decor():
+    """A lantern."""
+    glow = material("glow", "FFE48A", 0.3, coat=0.4)
+    cap = [(-58, 40), (58, 40), (26, 76), (-26, 76)]
+    body = [(-46, 40), (46, 40), (38, -62), (-38, -62)]
+    base = rounded(0, -76, 124, 30, 8)
+    ring = [circle(0, 90, 26), circle(0, 90, 14)]
+    outline(cap, body, base, ring[0])
+    slab(ring, iron(), 0, 16, 4)
+    slab(body, glow, 0, 26, 6)
+    slab(soften([(0, 24), (18, -14), (0, -40), (-18, -14)], 14), material("flame", "FF9A2E", 0.4, coat=0.3), 24, 14, 5)
+    for s in (1, -1):
+        slab([(s * 48 - 7, 42), (s * 48 + 7, 42), (s * 40 + 7, -64), (s * 40 - 7, -64)], iron(), 14, 26, 5)
+    slab(cap, red(), 16, 34, 8)
+    slab(base, red(), 10, 40, 8)
+
+
+def ruler():
+    """How big a pen is: a yellow rule."""
+    a = 35
+    bar = turned(rounded(0, 0, 226, 70, 8), a)
+    outline(bar)
+    slab(bar, gold(), 0, 30, 7)
+    for i in range(9):
+        long = i % 2 == 0
+        h = 34 if long else 20
+        slab(turned(rounded(-88 + i * 22, 33 - h / 2, 7, h, 2), a), leather_dark(), 28, 6, 1.5)
+
 
 
 PIECES = {
-    # name: (width, height, build)
+    # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
     "Frame": (512, 512, frame),
     "Sign": (768, 160, sign),
@@ -442,13 +770,29 @@ PIECES = {
     "ButtonGold": (512, 160, lambda: button(gold(), gold_deep())),
     "ButtonWood": (512, 160, lambda: button(wood(), wood_edge())),
     "ButtonRed": (512, 160, lambda: button(red(), red_deep())),  # the chase's LEAVE button
-    "Rebirth": (256, 256, rebirth),
+    "Rebirth": (256, 256, rebirth, 2),
     "Bolt": (256, 256, bolt),
     "Coins": (256, 256, coins),
     "Trophy": (256, 256, trophy),
     "Boot": (256, 256, boot),
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
+    "RebirthFarm": (472, 472, rebirth_farm, 2),
+    # Build mode (src/client/Build/BuildUI.luau)
+    "Hammer": (256, 256, hammer),
+    "Move": (256, 256, move),
+    "Turn": (256, 256, turn),
+    "Store": (256, 256, store),
+    "Magnet": (256, 256, magnet),
+    "Check": (256, 256, check),
+    "Cross": (256, 256, cross),
+    "Fence": (256, 256, fence),
+    "Gate": (256, 256, gate),
+    "Trough": (256, 256, trough),
+    "Garden": (256, 256, garden),
+    "Decor": (256, 256, decor),
+    "Path": (256, 256, path),
+    "Ruler": (256, 256, ruler),
 }
 
 
@@ -457,8 +801,9 @@ def main():
     out = args[0] if args else OUT
     os.makedirs(out, exist_ok=True)
     for name in args[1:] or PIECES:
-        w, h, build = PIECES[name]
+        w, h, build, *times = PIECES[name]
         new_scene(w, h)
+        bpy.context.scene.render.resolution_percentage = 100 * (times[0] if times else 1)
         build()
         bpy.context.scene.render.filepath = os.path.join(os.path.abspath(out), name + ".png")
         bpy.ops.render.render(write_still=True)
