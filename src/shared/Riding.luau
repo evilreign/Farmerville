@@ -6,6 +6,7 @@
 --   Riding.canCarry(model) -> boolean    big enough for a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
 --   Riding.gateReach(model) -> number    studs along the ground from the rider to a gate they can open
+--   Riding.pose(seat) -> clip, clip?, number   how the rider's legs go: the second clip takes that share
 --   Riding.sitting(character) -> number  studs from what they sit on up to the middle of their root part
 
 local Animals = require(script.Parent.Animals)
@@ -25,18 +26,26 @@ Riding.MIN_SEAT = 2
 local FASTEST = 28 -- studs/s of a fleeing animal that gives all of the bonus
 local BONUS = 0.5
 
--- How far the Mount_Bob clip goes either way at full weight (BOB in assets/animation/mount_r15.py).
+-- How far the Mount_Bob clip goes either way, and Mount_Lift up, at full weight (BOB in
+-- assets/animation/mount_r15.py).
 Riding.BOB = 4
+
+-- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
+local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }
+local SQUEEZE = 1.1 -- this much bigger than Mount_Broad fits still does
+local FRONT_LIFT = 0.3 -- studs; the thighs lie on the back then (mount_r15.py has it too)
 
 Riding.RIDER = "RiddenBy" -- on the animal: its rider's UserId
 Riding.RIDING = "Riding" -- on the player: the animal's uid
 Riding.SPEED = "RideSpeed" -- on the character: speedFactor, for LevelService
 
 export type Seat = {
-	height: number, -- the top of its back above the ground
+	height: number, -- the top of its back above the ground, in the gait that holds it lowest
+	lift: number, -- how much higher the rider sits, for their legs
 	z: number, -- behind the middle of its feet
 	half: number, -- half its width there
-	scale: number, -- of the model, for `bob`
+	scale: number, -- of the model, for `fits` and `bob`
+	fits: { number },
 	bob: { [string]: AnimalSeats.Bob },
 }
 
@@ -47,7 +56,25 @@ function Riding.seat(model: Model): Seat?
 		return nil
 	end
 	local scale = Animals.modelScale(model)
-	return { height = at.height * scale, z = at.z * scale, half = at.half * scale, scale = scale, bob = at.bob }
+	local lift = if scale > at.fits[#at.fits] * SQUEEZE then FRONT_LIFT else 0
+	return { height = at.height * scale, lift = lift, z = at.z * scale, half = at.half * scale, scale = scale, fits = at.fits, bob = at.bob }
+end
+
+function Riding.pose(seat: Seat): (string, string?, number)
+	if seat.lift > 0 then
+		return "Mount_Front", nil, 0
+	end
+	local before = 0
+	for i, fits in seat.fits do
+		if seat.scale <= fits then
+			if i == 1 then
+				break
+			end
+			return STRADDLE[i - 1], STRADDLE[i], (seat.scale - before) / (fits - before)
+		end
+		before = fits
+	end
+	return if before == 0 then STRADDLE[1] else STRADDLE[#STRADDLE], nil, 0
 end
 
 function Riding.canCarry(model: Model): boolean

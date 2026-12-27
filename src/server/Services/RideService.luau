@@ -154,7 +154,7 @@ local function getOn(player: Player, animal: Model): boolean
 	Animals.halt(animal) -- also what it was in the middle of would move it later on
 	local at = upright(animal:GetPivot())
 	animal:PivotTo(at)
-	local lift = seat.height + Riding.sitting(character)
+	local lift = seat.height + seat.lift + Riding.sitting(character)
 	local rootAt = at * CFrame.new(0, lift, seat.z)
 
 	local ride: Ride = {
