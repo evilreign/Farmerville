@@ -4,7 +4,7 @@
 --   RebirthMenu.toggle()
 --
 -- The rules and numbers are in Shared/Config/Levels.luau, and the land and barn of each
--- rebirth in Progression.luau.
+-- rebirth in Progression.luau. Where everything goes is in RebirthLayout.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +15,7 @@ local UIArt = require(Shared.Config.UIArt)
 local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local RebirthLayout = require(script.Parent.RebirthLayout)
 local Window = require(script.Parent.Window)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -27,16 +28,9 @@ local Fonts = Theme.Fonts
 local CENTER = Enum.TextXAlignment.Center
 
 local WINDOW_NAME = "Rebirth"
-local WIDTH, HEIGHT = 920, 590 -- as tall as a phone has room for
-local EDGE = C.BOARD_EDGE
-local POSTER_WIDTH = 500
-local TOP, CARDS_HEIGHT = 84, 268
--- The rows of what a rebirth raises: lower when land and barn have one too.
-local ROW_TOP, ROW_STEP = 50, 70
-if Progression.BY_REBIRTH then
-	ROW_TOP, ROW_STEP = 46, 54
-end
-local ROW_HEIGHT = ROW_STEP - 8
+
+type Look = RebirthLayout.Look
+type Box = RebirthLayout.Box
 
 local function times(n: number): string
 	return Util.trimNumber(n, 2) .. "x"
@@ -48,24 +42,24 @@ local function paperArt(frame: Frame)
 	end
 end
 
-local function paper(parent: Instance, name: string, position: UDim2, size: UDim2): Frame
-	local _, body = C.panel({ Name = name, Position = position, Size = size, style = "paper", radius = 8, shadowStrength = 0.8, Parent = parent })
+local function paper(parent: Instance, name: string, box: Box): Frame
+	local _, body = C.panel({ Name = name, Position = UDim2.fromOffset(box.x, box.y), Size = UDim2.fromOffset(box.w, box.h), style = "paper", radius = 8, shadowStrength = 0.8, Parent = parent })
 	paperArt(body)
 	return body
 end
 
 -- A row with a picture and a name, `right` pixels of it left free for what it raises.
-local function posterRow(poster: Frame, order: number, picture: UIArt.Picture, emoji: string, name: string, right: number): Frame
-	local row = C.frame({ Name = name, Position = UDim2.fromOffset(18, ROW_TOP + (order - 1) * ROW_STEP), Size = UDim2.new(1, -36, 0, ROW_HEIGHT), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = poster })
+local function posterRow(poster: Frame, look: Look, order: number, picture: UIArt.Picture, emoji: string, name: string, right: number): Frame
+	local row = C.frame({ Name = name, Position = UDim2.fromOffset(18, look.rowTop + (order - 1) * look.rowStep), Size = UDim2.new(1, -36, 0, look.rowHeight), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = poster })
 	Theme.corner(row, 8)
-	C.icon(row, picture, emoji, 34, ROW_HEIGHT - 8)
-	C.label({ Name = "Name", Text = name, FontFace = Fonts.western, TextSize = if ROW_HEIGHT < 60 then 18 else 19, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(66, 0), Size = UDim2.new(1, -66 - right, 1, 0), Parent = row })
+	C.icon(row, picture, emoji, 34, look.rowHeight - 8)
+	C.label({ Name = "Name", Text = name, FontFace = Fonts.western, TextSize = if look.rowHeight < 60 then 18 else 19, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(66, 0), Size = UDim2.new(1, -66 - right, 1, 0), Parent = row })
 	return row
 end
 
 -- One thing a rebirth raises: "1x > 1.8x". Returns what sets the two numbers.
-local function gainRow(poster: Frame, order: number, picture: UIArt.Picture, emoji: string, name: string): (string, string) -> ()
-	local row = posterRow(poster, order, picture, emoji, name, 244)
+local function gainRow(poster: Frame, look: Look, order: number, picture: UIArt.Picture, emoji: string, name: string): (string, string) -> ()
+	local row = posterRow(poster, look, order, picture, emoji, name, 244)
 	local now = C.label({ Name = "Now", FontFace = Fonts.numberHeavy, TextSize = 24, TextColor3 = Colors.woodTextDim, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -168, 0, 0), Size = UDim2.new(0, 84, 1, 0), Parent = row })
 	C.label({ Name = "Arrow", Text = "→", FontFace = Fonts.bodyHeavy, TextSize = 28, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -128, 0, 0), Size = UDim2.new(0, 36, 1, 0), Parent = row })
 	local after = C.label({ Name = "After", FontFace = Fonts.numberHeavy, TextSize = 34, TextColor3 = Colors.woodGood, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), Size = UDim2.new(0, 120, 1, 0), Parent = row })
@@ -76,12 +70,12 @@ local function gainRow(poster: Frame, order: number, picture: UIArt.Picture, emo
 end
 
 -- The farm a rebirth gives: the land on one line, the barn under it.
-local function farmRow(poster: Frame, order: number): (land: string, barn: string) -> ()
-	local row = posterRow(poster, order, UIArt.Icons.Farm, "🏡", "Your farm", 284)
+local function farmRow(poster: Frame, look: Look, order: number): (land: string, barn: string) -> ()
+	local row = posterRow(poster, look, order, UIArt.Icons.Farm, "🏡", "Your farm", 284)
 	local function line(name: string, y: number): TextLabel
 		return C.label({ Name = name, FontFace = Fonts.bodyHeavy, TextSize = 17, TextColor3 = Colors.woodGood, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, y), Size = UDim2.fromOffset(270, 20), Parent = row })
 	end
-	local landText, barnText = line("Land", 3), line("Barn", 23)
+	local landText, barnText = line("Land", look.rowHeight / 2 - 20), line("Barn", look.rowHeight / 2)
 	return function(land, barn)
 		landText.Text = land
 		barnText.Text = barn
@@ -89,24 +83,25 @@ local function farmRow(poster: Frame, order: number): (land: string, barn: strin
 end
 
 -- A card with a title and a few lines.
-local function listCard(board: Frame, title: string, color: Color3, y: number, height: number): (lines: { string }) -> ()
-	local body = paper(board, title, UDim2.fromOffset(EDGE + POSTER_WIDTH + 14, y), UDim2.new(1, -EDGE * 2 - POSTER_WIDTH - 14, 0, height))
-	C.label({ Name = "Title", Text = title, FontFace = Fonts.western, TextSize = 20, TextColor3 = color, Position = UDim2.fromOffset(28, 9), Size = UDim2.new(1, -56, 0, 26), Parent = body })
-	local list = C.label({ Name = "List", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.woodText, LineHeight = 1.1, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(28, 38), Size = UDim2.new(1, -36, 1, -44), Parent = body })
+local function listCard(board: Frame, look: Look, title: string, color: Color3, box: Box): (lines: { string }) -> ()
+	local body = paper(board, title, box)
+	local y = look.listTop
+	C.label({ Name = "Title", Text = title, FontFace = Fonts.western, TextSize = 20, TextColor3 = color, Position = UDim2.fromOffset(28, y), Size = UDim2.new(1, -56, 0, 26), Parent = body })
+	local list = C.label({ Name = "List", FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.woodText, LineHeight = 1.1, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(28, y + look.listLines), Size = UDim2.new(1, -36, 1, -y - look.listLines - 2), Parent = body })
 	return function(lines)
 		list.Text = "• " .. table.concat(lines, "\n• ")
 	end
 end
 
 -- How far a stat is on the way to the level a rebirth needs.
-local function goalBar(board: Frame, stat: Levels.Stat, picture: UIArt.Picture, emoji: string, color: Color3, x: UDim): (level: number, needed: number) -> ()
-	local body = C.frame({ Name = stat, Position = UDim2.new(x, UDim.new(0, TOP + CARDS_HEIGHT + 12)), Size = UDim2.new(0.5, -EDGE - 7, 0, 66), Parent = board })
+local function goalBar(board: Frame, look: Look, stat: Levels.Stat, picture: UIArt.Picture, emoji: string, color: Color3, box: Box): (level: number, needed: number) -> ()
+	local body = C.frame({ Name = stat, Position = UDim2.fromOffset(box.x, box.y), Size = UDim2.fromOffset(box.w, box.h), Parent = board })
 	Theme.paper(body, 8)
 	paperArt(body)
-	C.icon(body, picture, emoji, 42, 50)
-	C.label({ Name = "Name", Text = Levels.NAMES[stat], FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(76, 7), Size = UDim2.fromOffset(110, 26), Parent = body })
-	local count = C.label({ Name = "Count", FontFace = Fonts.bodyHeavy, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.fromOffset(186, 7), Size = UDim2.new(1, -212, 0, 26), Parent = body })
-	local track = C.frame({ Name = "Track", Position = UDim2.fromOffset(76, 37), Size = UDim2.new(1, -102, 0, 16), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodGroove, Parent = body })
+	C.icon(body, picture, emoji, 42, math.min(50, box.h - 6))
+	C.label({ Name = "Name", Text = Levels.NAMES[stat], FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(76, look.barText), Size = UDim2.fromOffset(110, 26), Parent = body })
+	local count = C.label({ Name = "Count", FontFace = Fonts.bodyHeavy, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.fromOffset(186, look.barText), Size = UDim2.new(1, -212, 0, 26), Parent = body })
+	local track = C.frame({ Name = "Track", Position = UDim2.fromOffset(76, look.barTrack), Size = UDim2.new(1, -102, 0, look.barThick), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodGroove, Parent = body })
 	Theme.corner(track, Theme.Radius.pill)
 	Theme.stroke(track, Colors.woodEdge, 2, 0)
 	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, Parent = track })
@@ -120,28 +115,37 @@ local function goalBar(board: Frame, stat: Levels.Stat, picture: UIArt.Picture, 
 	end
 end
 
-local function build(win: any)
-	local board, countText = C.board(win.content, { title = "Rebirth", icon = UIArt.Icons.Rebirth, emoji = "🔄", onClose = win.close })
+local function build(win: any, look: Look)
+	local canvas = C.frame({ Name = "Canvas", Size = UDim2.fromScale(1 / look.scale, 1 / look.scale), Parent = win.content })
+	local scale = Instance.new("UIScale")
+	scale.Scale = look.scale
+	scale.Parent = canvas
+	local board, countText = C.board(canvas, { title = "Rebirth", icon = UIArt.Icons.Rebirth, emoji = "🔄", onClose = win.close })
 
-	local poster = paper(board, "Poster", UDim2.fromOffset(EDGE, TOP), UDim2.fromOffset(POSTER_WIDTH, CARDS_HEIGHT))
-	C.label({ Name = "Title", Text = "YOURS FOR GOOD", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 9), Size = UDim2.new(1, 0, 0, 34), Parent = poster })
-	local setTraining = gainRow(poster, 1, UIArt.Icons.Bolt, "⚡", "Training XP")
-	local setCoins = gainRow(poster, 2, UIArt.Icons.Coins, "💰", "Coins you earn")
-	local setLimit = gainRow(poster, 3, UIArt.Icons.Trophy, "🏆", "Highest Speed and Strength")
-	local setFarm = if Progression.BY_REBIRTH then farmRow(poster, 4) else nil
+	local poster = paper(board, "Poster", look.poster)
+	C.label({ Name = "Title", Text = "YOURS FOR GOOD", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, look.posterTitle), Size = UDim2.new(1, 0, 0, 34), Parent = poster })
+	local setTraining = gainRow(poster, look, 1, UIArt.Icons.Bolt, "⚡", "Training XP")
+	local setCoins = gainRow(poster, look, 2, UIArt.Icons.Coins, "💰", "Coins you earn")
+	local setLimit = gainRow(poster, look, 3, UIArt.Icons.Trophy, "🏆", "Highest Speed and Strength")
+	local setFarm = if Progression.BY_REBIRTH then farmRow(poster, look, 4) else nil
 
-	local setLost = listCard(board, "You start over with", Colors.coralDeep, TOP, 100)
-	local setKept = listCard(board, "You keep", Colors.leafDeep, TOP + 112, CARDS_HEIGHT - 112)
+	local setLost = listCard(board, look, "You start over with", Colors.coralDeep, look.lost)
+	local setKept = listCard(board, look, "You keep", Colors.leafDeep, look.kept)
 
-	local setSpeed = goalBar(board, "speed", UIArt.Icons.Boot, "👟", Colors.sky, UDim.new(0, EDGE))
-	local setStrength = goalBar(board, "strength", UIArt.Icons.Dumbbell, "💪", Colors.coral, UDim.new(0.5, 7))
+	local setSpeed = goalBar(board, look, "speed", UIArt.Icons.Boot, "👟", Colors.sky, look.speed)
+	local setStrength = goalBar(board, look, "strength", UIArt.Icons.Dumbbell, "💪", Colors.coral, look.strength)
 
-	local status = C.label({ Name = "Status", FontFace = Fonts.western, TextSize = 18, TextXAlignment = CENTER, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, EDGE, 1, -98), Size = UDim2.new(1, -EDGE * 2, 0, 30), Parent = board })
+	local statusRow = C.frame({ Name = "StatusRow", Position = UDim2.fromOffset(look.status.x, look.status.y), Size = UDim2.fromOffset(look.status.w, look.status.h), Parent = board })
+	if look.statusPaper then
+		Theme.paper(statusRow, 8)
+		paperArt(statusRow)
+	end
+	local status = C.label({ Name = "Status", FontFace = Fonts.western, TextSize = 18, TextXAlignment = CENTER, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = statusRow })
 
 	local confirming, sending = false, false
 	local refresh: () -> ()
-	local row = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -34), Size = UDim2.new(1, 0, 0, 62), Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local row = C.frame({ Name = "Buttons", Position = UDim2.fromOffset(look.buttons.x, look.buttons.y), Size = UDim2.fromOffset(look.buttons.w, look.buttons.h), Parent = board })
+	Theme.list(row, Enum.FillDirection.Horizontal, 14, look.buttonsAt, Enum.VerticalAlignment.Center)
 	local cancelButton = C.button({
 		Name = "Cancel",
 		text = "Not yet",
@@ -149,7 +153,7 @@ local function build(win: any)
 		art = true,
 		font = Fonts.western,
 		textSize = 22,
-		Size = UDim2.fromOffset(190, 58),
+		Size = UDim2.fromOffset(look.cancelWidth, look.buttonHeight),
 		LayoutOrder = 1,
 		Parent = row,
 		onClick = function()
@@ -163,7 +167,7 @@ local function build(win: any)
 		art = true,
 		font = Fonts.western,
 		textSize = 26,
-		Size = UDim2.fromOffset(320, 58),
+		Size = UDim2.fromOffset(look.goWidth, look.buttonHeight),
 		LayoutOrder = 2,
 		Parent = row,
 		onClick = function()
@@ -222,16 +226,36 @@ local function build(win: any)
 			elseif not s.rebirth.ready then s.rebirth.reason or "You can't rebirth yet."
 			else "You're ready to start again, stronger."
 		cancelButton.Visible = confirming and not sending
+		statusRow.Size = UDim2.fromOffset(if cancelButton.Visible then look.statusAsking else look.status.w, look.status.h)
 		go.setText(if sending then "Starting over..." elseif confirming then "Yes, rebirth" else "Rebirth")
 		go.setStyle(if confirming then "danger" else "gold")
 		go.setEnabled(s.rebirth.ready and not sending)
 	end
 	refresh()
 	win.maid:give(State.Changed:Connect(refresh))
+	-- A phone turned over needs the other layout.
+	win.maid:give(win.holder.Parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local room = Window.room()
+		local other = RebirthLayout.of(room.X, room.Y)
+		if not win.closed and not sending and (other.name ~= look.name or other.height ~= look.height or other.width ~= look.width) then
+			RebirthMenu.open()
+		end
+	end))
 end
 
 function RebirthMenu.open()
-	Window.open({ name = WINDOW_NAME, bare = true, clear = true, width = WIDTH, height = HEIGHT, build = build })
+	local room = Window.room()
+	local look = RebirthLayout.of(room.X, room.Y)
+	Window.open({
+		name = WINDOW_NAME,
+		bare = true,
+		clear = true,
+		width = look.width,
+		height = look.height,
+		build = function(win)
+			build(win, look)
+		end,
+	})
 end
 
 function RebirthMenu.toggle()

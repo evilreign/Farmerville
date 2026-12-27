@@ -93,7 +93,8 @@ The first better well is meant to take a while: it is a goal for after the first
 
 ## Rebirth
 
-The menu (`src/client/UI/RebirthMenu.luau`) shows what a rebirth raises for good, what starts over,
+The menu (`src/client/UI/RebirthMenu.luau`, with a layout each for computers, phones on their side and upright phones in
+`RebirthLayout.luau`; check: `lune run tests/rebirth_menu/check.luau`) shows what a rebirth raises for good, what starts over,
 what stays, and how far Speed and Strength are from the limit. It asks twice. The rules are in docs/LEVELS.md. When both stats reach the limit,
 `src/client/RebirthGuide.luau` says so at once and marks the side button until the player has rebirthed.
 In a race or a bull ride a sign pops up beside that button (`UI/RebirthSign.luau`) and the round goes on; its
