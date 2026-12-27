@@ -158,7 +158,10 @@ function Models.build(itemId: string): Model
 	local model = Build.model(item.name)
 	local builder = itemBuilders[itemId]
 	local template = Models.assetTemplate(itemId)
-	if buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
+	local drawn = PathSurface.ready(itemId)
+	if drawn and not PathSurface.moves(itemId) then
+		PathSurface.alone(model, itemId, item.size.X)
+	elseif buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
 		-- built from the imported asset
 	elseif builder then
 		local ok, err = pcall(builder, model, item.size, Random.new(seedFor(itemId)))

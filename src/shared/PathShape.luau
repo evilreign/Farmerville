@@ -6,7 +6,9 @@
 -- Only the outside of the whole shape gets an edge, and where two kinds meet a soft strip runs
 -- over the seam.
 --
---   PathShape.join(paths, lifts)   what to draw for each path (see Shape)
+--   PathShape.join(paths, lifts, known?)   what to draw for each path (see Shape). `known` is a
+--                                table that the caller keeps between calls: it makes them quick
+--   PathShape.alone(size)          what to draw for one path that touches nothing
 --   PathShape.pieces(size, turn)   the square as blocks and wedges along the picture
 
 local Catalog = require(script.Parent.Config.Catalog)
@@ -22,7 +24,9 @@ export type Frame = { x: number, z: number, yaw: number }
 export type Line = { x1: number, z1: number, x2: number, z2: number, nx: number, nz: number, other: string? }
 -- `fill`: more squares of the same surface, over the little steps that turned paths leave.
 export type Square = { x: number, z: number, yaw: number, size: number }
-export type Shape = { frame: Frame, lines: { Line }, fill: { Square } }
+-- `whole`: nothing overlaps the path and the picture lies as it does, so its moving parts can show.
+export type Shape = { frame: Frame, lines: { Line }, fill: { Square }, whole: boolean }
+export type Known = { [string]: { Line } }
 -- A block, or a wedge whose right angle is in the corner (cx, cz) of its box, each -1 or 1.
 -- Places and sizes are in the directions of the picture, from the middle of the path.
 export type Piece = { x: number, z: number, sx: number, sz: number, cx: number?, cz: number? }
@@ -38,6 +42,7 @@ local SLOPE = 3 -- over at most this many times its depth
 local function sizeOf(id: string): number
 	return (Catalog.get(id) :: any).size.X
 end
+PathShape.sizeOf = sizeOf
 
 local function kind(id: string): string
 	return PathLayers.LOOKS[id].like or id
@@ -149,7 +154,7 @@ local function evenOut(a: Shape, b: Shape)
 	end
 end
 
-function PathShape.join(paths: { Record }, lifts: { number }): { Shape? }
+function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { Shape? }
 	local count = #paths
 	local shown = {}
 	for i in paths do
@@ -225,8 +230,8 @@ function PathShape.join(paths: { Record }, lifts: { number }): { Shape? }
 		return j > i
 	end
 
-	local out: { Shape? } = {}
-	for _, i in shown do
+	-- The sides of one path that show, before little steps are evened out.
+	local function outline(i: number): { Line }
 		local p = paths[i]
 		local half = sizeOf(p.id) / 2
 		local c, s = math.cos(p.yaw), math.sin(p.yaw)
@@ -294,7 +299,39 @@ function PathShape.join(paths: { Record }, lifts: { number }): { Shape? }
 				table.remove(lines, n)
 			end
 		end
-		out[i] = { frame = frameOf[first(i)], lines = lines, fill = {} }
+		return lines
+	end
+
+	-- Only the paths round a change have to be looked at again.
+	local marks: { string } = {}
+	for _, i in shown do
+		local p = paths[i]
+		marks[i] = string.format("%s %.3f %.3f %.4f %.4f", p.id, p.x, p.z, p.yaw, lifts[i])
+	end
+	local fresh: Known = {}
+	local out: { Shape? } = {}
+	for _, i in shown do
+		local p = paths[i]
+		local around = { marks[i] }
+		local whole = sameFrame(p.id, frameOf[first(i)], p)
+		for _, j in close[i] do
+			table.insert(around, (if j > i then ">" else "<") .. marks[j])
+			whole = whole and not PathLayers.overlaps(p, paths[j])
+		end
+		local mark = table.concat(around, "|")
+		local lines = (known and known[mark]) or outline(i)
+		fresh[mark] = lines
+		local copy = table.create(#lines)
+		for n, l in lines do
+			copy[n] = table.clone(l)
+		end
+		out[i] = { frame = frameOf[first(i)], lines = copy, fill = {}, whole = whole }
+	end
+	if known then
+		table.clear(known)
+		for mark, lines in fresh do
+			known[mark] = lines
+		end
 	end
 	for _, i in shown do
 		for _, j in close[i] do
@@ -304,6 +341,21 @@ function PathShape.join(paths: { Record }, lifts: { number }): { Shape? }
 		end
 	end
 	return out
+end
+
+function PathShape.alone(size: number): Shape
+	local h = size / 2
+	return {
+		frame = { x = 0, z = 0, yaw = 0 },
+		lines = {
+			{ x1 = h, z1 = -h, x2 = h, z2 = h, nx = 1, nz = 0 },
+			{ x1 = h, z1 = h, x2 = -h, z2 = h, nx = 0, nz = 1 },
+			{ x1 = -h, z1 = h, x2 = -h, z2 = -h, nx = -1, nz = 0 },
+			{ x1 = -h, z1 = -h, x2 = h, z2 = -h, nx = 0, nz = -1 },
+		} :: { Line },
+		fill = {},
+		whole = true,
+	}
 end
 
 -- A square that is turned by `turn` from its picture, as four wedges round a block. All of them
