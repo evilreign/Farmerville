@@ -6,12 +6,15 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Util = require(script.Parent.Parent.Util)
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Training"):WaitForChild("Config"))
+local UIArt = require(Shared:WaitForChild("Config"):WaitForChild("UIArt"))
 
-local ResultLayout = require(script.Parent.ResultLayout)
+local CardLayout = require(script.Parent.CardLayout)
 
 local TrainingUI = {}
 
@@ -94,15 +97,68 @@ local function big(props: { [string]: any }): TextLabel
 	return label
 end
 
-local function card(name: string, height: number): (ScreenGui, Frame)
+local EDGE_SCALE = 0.7 -- of the board's frame
+
+local function paperArt(frame: Frame)
+	Theme.paper(frame, 8)
+	if Art.back(frame, UIArt.Kit.Paper, 0.3) then
+		(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	end
+end
+
+type Card = { gui: ScreenGui, body: Frame, sign: TextLabel, put: (parts: { [string]: GuiObject }, place: (width: number, height: number, ui: number, touch: boolean) -> CardLayout.Place) -> () }
+
+-- A wooden board with its title on a sign. Everything on it stands where CardLayout says.
+local function card(name: string, title: string): Card
 	local gui, root = C.screen(name, 60)
-	local holder = C.frame({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(460, height), Parent = root })
+	local holder = C.frame({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Parent = root })
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
 	Theme.shadow(holder, Theme.Radius.large)
 	C.freeMouse(holder)
 	local body = C.frame({ Name = "Body", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = holder })
-	Theme.frostedPanel(body)
-	Theme.padding(body, 22)
-	return gui, body
+	if not Art.board(body, EDGE_SCALE) then
+		Theme.woodWall(body, Theme.Radius.large)
+	end
+	local plate = C.frame({ Name = "Sign", ZIndex = 4, Parent = body })
+	Theme.shadow(plate, 12, 0.8, 4)
+	local wood = C.frame({ Name = "Wood", Size = UDim2.fromScale(1, 1), Parent = plate })
+	if not Art.back(wood, UIArt.Kit.Sign, 0.3) then
+		Theme.woodSign(wood, 12)
+	end
+	local sign = C.label({ Name = "Title", Text = title, FontFace = Fonts.western, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -64, 1, 0), ZIndex = 2, Parent = wood })
+
+	local function stand(part: GuiObject, box: CardLayout.Box)
+		part.AnchorPoint = Vector2.zero
+		part.Position = UDim2.fromOffset(box.x, box.y)
+		part.Size = UDim2.fromOffset(box.width, box.height)
+		if box.size and (part:IsA("TextLabel") or part:IsA("TextButton")) then
+			part.TextSize = box.size
+			local face = part:FindFirstChild("Text") -- a button with a picture has its words on a label
+			if face and face:IsA("TextLabel") then
+				face.TextSize = box.size
+			end
+		end
+	end
+	return {
+		gui = gui,
+		body = body,
+		sign = sign,
+		put = function(parts, place)
+			local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			TrainingUI.fit(root, function(_, height, width)
+				local at = place(width, height, C.currentScale, touch)
+				holder.Position = UDim2.fromOffset(at.x, at.y)
+				holder.Size = UDim2.fromOffset(at.look.width, at.look.height)
+				scale.Scale = at.scale
+				stand(plate, at.look.sign)
+				sign.TextSize = at.look.sign.size :: number
+				for key, part in parts do
+					stand(part, at.look.boxes[key])
+				end
+			end)
+		end,
+	}
 end
 
 -------------------------------------------------------------------------------
@@ -126,65 +182,76 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	local text = TEXT[kind]
 	local line = Config.LINES[kind]
 	local now, after = line.tiers[o.tier], line.tiers[o.tier + 1]
-	local gui, body = card("TrainingSignUp", 424)
+	local board = card("TrainingSignUp", text.title)
+	local body = board.body
+	local parts: { [string]: GuiObject } = {}
 
-	C.label({ Text = `{text.icon}  {text.title}`, FontFace = Fonts.headingHeavy, TextSize = 28, Size = UDim2.new(1, -44, 0, 34), Parent = body })
-	local close = C.closeButton(body, o.onClose)
+	local close = C.closeButton(body, o.onClose, true)
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromScale(1, 0)
-	C.label({
-		Text = string.format(text.how, controlsText(kind)),
-		TextSize = 17,
-		TextColor3 = Colors.textDim,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Position = UDim2.fromOffset(0, 42),
-		Size = UDim2.new(1, 0, 0, 84),
-		Parent = body,
-	})
+	close.Position = UDim2.new(1, -4, 0, -10)
+	close.ZIndex = 5
+	local paper = C.frame({ Name = "Paper", Parent = body })
+	paperArt(paper)
+	parts.Paper = paper
+	parts.How = C.label({ Name = "How", Text = string.format(text.how, controlsText(kind)), TextColor3 = Colors.woodText, FontFace = Fonts.bodyBold, ZIndex = 2, Parent = body })
 
-	local function tierRow(y: number, title: string, tier: number): Frame
-		local row = C.inset({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 76), Parent = body })
-		C.label({ Text = title, FontFace = Fonts.heading, TextSize = 20, Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -190, 0, 26), Parent = row })
-		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
+	local function tierRow(name: string, title: string, tier: number, right: number): Frame -- right: kept free there
+		local row = C.frame({ Name = name, Parent = body })
+		paperArt(row)
+		C.icon(row, if kind == "speed" then UIArt.Icons.Boot else UIArt.Icons.Dumbbell, text.icon, 42, 46)
+		-- The longest name, "Thunderplume's Cloud Kingdom", has to shrink to fit beside the button.
+		local called = C.label({ Name = "Name", Text = title, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(74, 12), Size = UDim2.new(1, -74 - right, 0, 26), Parent = row })
+		local largest = Instance.new("UITextSizeConstraint")
+		largest.MaxTextSize = 17
+		largest.Parent = called
+		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, Position = UDim2.fromOffset(74, 38), Size = UDim2.new(1, -74 - right, 0, 22), Parent = row })
 		return row
 	end
-	local mine = tierRow(134, now.name, o.tier)
-	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.textDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, if o.onCycle then 0.25 else 0.5, 0), Size = UDim2.fromOffset(160, 24), Parent = mine })
+	local mine = tierRow("Mine", now.name, o.tier, 124)
+	parts.Mine = mine
+	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, FontFace = Fonts.bodyBold, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.woodTextDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, if o.onCycle then 0.25 else 0.5, 0), Size = UDim2.fromOffset(104, 24), Parent = mine })
 	local cycle = o.onCycle
 	if cycle then
 		for i, step in { -1, 1 } do
-			C.button({ text = if step < 0 then "<" else ">", textSize = 22, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, if i == 1 then -70 else -12, 1, -8), Size = UDim2.fromOffset(52, 36), Parent = mine, onClick = function()
+			C.button({ text = if step < 0 then "<" else ">", textSize = 22, style = "wood", art = true, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, if i == 1 then -74 else -16, 1, -7), Size = UDim2.fromOffset(52, 34), Parent = mine, onClick = function()
 				cycle(step)
 			end })
 		end
 	end
 	if after then
-		local row = tierRow(218, after.name, o.tier + 1)
+		local row = tierRow("Next", after.name, o.tier + 1, 150)
+		parts.Next = row
 		local _, buy = C.button({
 			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
-			textSize = 17,
+			textSize = 16,
 			style = "gold",
+			art = true,
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
-			Size = UDim2.fromOffset(150, 56),
+			Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(128, 54),
 			Parent = row,
 			onClick = o.onUpgrade,
 		})
 		buy.setEnabled(o.coins >= after.cost)
 	end
-	C.label({
+	local maxed = C.label({
+		Name = "Maxed",
 		Text = if o.maxed then "Maxed out: no XP counts. " .. o.maxed else "",
-		TextSize = 15,
+		FontFace = Fonts.bodyHeavy,
 		TextXAlignment = CENTER,
-		TextColor3 = Colors.coralDeep,
-		Position = UDim2.fromOffset(0, 298),
-		Size = UDim2.new(1, 0, 0, 22),
+		TextColor3 = Colors.woodBad,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Colors.paperInset,
+		Visible = o.maxed ~= nil,
 		Parent = body,
 	})
-	autoButton({ textSize = 19, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.34, -6, 0, 54), Parent = body }, o.auto, o.onAuto)
-	C.button({ Name = "Start", text = text.start, textSize = 22, AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.66, -6, 0, 54), Parent = body, onClick = o.onStart })
+	Theme.corner(maxed, 8)
+	parts.Maxed = maxed
+	parts.Auto = autoButton({ Name = "Auto", Parent = body }, o.auto, o.onAuto)
+	parts.Start = C.button({ Name = "Start", text = text.start, style = "gold", art = true, font = Fonts.western, Parent = body, onClick = o.onStart })
+	board.put(parts, CardLayout.signUp)
 	return function()
-		gui:Destroy()
+		board.gui:Destroy()
 	end
 end
 
@@ -369,55 +436,49 @@ end
 -------------------------------------------------------------------------------
 -- Result card
 -------------------------------------------------------------------------------
+-- One of the three stars, in its third of the row. The middle one is a little larger.
+local function starAt(row: Frame, i: number, won: boolean)
+	local size = if i == 2 then 1 else 0.84
+	local third = C.frame({ Name = "Star" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((i - 0.5) / 3, if i == 2 then 0.48 else 0.56), Size = UDim2.fromScale(size / 3 * 1.08, size), Parent = row })
+	local picture = if won then UIArt.Icons.Star else UIArt.Icons.StarEmpty
+	if not Art.icon(third, picture, {}) then
+		C.label({ Text = if won then "★" else "☆", TextScaled = true, TextColor3 = Colors.goldDark, TextXAlignment = CENTER, Size = UDim2.fromScale(1, 1), Parent = third })
+	end
+end
+
 -- reply is the server's answer, with `maxed` as on the sign-up card; title and line come from the game's describe().
 function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply: { [string]: any }, onAgain: () -> (), onClose: () -> ()): () -> ()
-	local gui, body = card("TrainingResult", 344)
-	local holder = body.Parent :: Frame
-	local root = holder.Parent :: Frame
-	local scale = Instance.new("UIScale")
-	scale.Parent = holder
-	local inside = body:FindFirstChildOfClass("UIPadding") :: UIPadding
+	local board = card("TrainingResult", title)
+	local body = board.body
+	local parts: { [string]: GuiObject } = {}
+	local paper = C.frame({ Name = "Paper", Parent = body })
+	paperArt(paper)
+	parts.Paper = paper
 
-	local function words(name: string, text: string, color: Color3?, font: Font?): TextLabel
-		return C.label({ Name = name, Text = text, TextSize = 17, FontFace = font, TextColor3 = color, TextXAlignment = CENTER, Parent = body })
+	local function words(name: string, text: string, color: Color3, font: Font)
+		parts[name] = C.label({ Name = name, Text = text, FontFace = font, TextColor3 = color, TextXAlignment = CENTER, ZIndex = 2, Parent = body })
 	end
-	local top = words("Title", title, nil, Fonts.headingHeavy)
-	local stars = words("Stars", string.rep("★", reply.stars) .. string.rep("☆", 3 - reply.stars), Colors.gold)
-	local how = words("Line", line, Colors.textDim)
-	local gain = words("Gain", if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned", Colors.leafDeep, Fonts.headingHeavy)
-	local note = words(
+	local stars = C.frame({ Name = "Stars", ZIndex = 2, Parent = body })
+	for i = 1, 3 do
+		starAt(stars, i, i <= reply.stars)
+	end
+	parts.Stars = stars
+	words("Line", line, Colors.woodTextDim, Fonts.bodyBold)
+	words("Gain", if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned", Colors.woodGood, Fonts.western)
+	words(
 		"Note",
 		if reply.levelsGained > 0
 			then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
 			elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
 			else "",
-		nil,
-		Fonts.bodyBold
+		Colors.woodText,
+		Fonts.bodyHeavy
 	)
-	local again = C.button({ text = "Go again", textSize = 20, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onAgain })
-	local done = C.button({ Name = "Done", text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
-
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	TrainingUI.fit(root, function(_, height, width)
-		local place = ResultLayout.place(width, height, C.currentScale, touch)
-		local look = place.look
-		holder.Position = UDim2.fromOffset(place.x, place.y)
-		holder.Size = UDim2.fromOffset(look.width, look.height)
-		scale.Scale = place.scale
-		local edge = UDim.new(0, look.padding)
-		inside.PaddingLeft, inside.PaddingRight, inside.PaddingTop, inside.PaddingBottom = edge, edge, edge, edge
-		for label, slot in { [top] = look.title, [stars] = look.stars, [how] = look.line, [gain] = look.gain, [note] = look.note } do
-			label.Position = UDim2.fromOffset(0, slot.y)
-			label.Size = UDim2.new(1, 0, 0, slot.height)
-			label.TextSize = slot.size
-		end
-		top.TextXAlignment = if look.inline then Enum.TextXAlignment.Left else CENTER
-		stars.TextXAlignment = if look.inline then Enum.TextXAlignment.Right else CENTER
-		again.Size = UDim2.new(0.5, -6, 0, look.button)
-		done.Size = UDim2.new(0.5, -6, 0, look.button)
-	end)
+	parts.Again = C.button({ Name = "Again", text = "Go again", style = "gold", art = true, font = Fonts.western, Parent = body, onClick = onAgain })
+	parts.Done = C.button({ Name = "Done", text = "Done", style = "wood", art = true, font = Fonts.western, Parent = body, onClick = onClose })
+	board.put(parts, CardLayout.result)
 	return function()
-		gui:Destroy()
+		board.gui:Destroy()
 	end
 end
 

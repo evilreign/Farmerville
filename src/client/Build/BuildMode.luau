@@ -58,9 +58,11 @@ local Context = require(script.Parent.Parent.Context)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = require(script.Parent.Parent.UI.Components)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
+local Bubble = require(script.Parent.Parent.UI.Bubble)
 local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local BarnWalls = require(Shared.BarnWalls)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
@@ -88,7 +90,6 @@ local AIM_FAR, AIM_AHEAD = 90, 10 -- studs from the player where a new item star
 
 local snapping = true -- kept when build mode closes
 
-local IN_WALL = "A trough can't stand in the barn's wall."
 local BARN_STAYS = "The barn can't be moved."
 local HOME_RANGE = 260 -- studs from the middle of your plot
 
@@ -234,7 +235,9 @@ local function clearGhost()
 	s.ghost = nil
 	s.ghostHighlight = nil
 	s.ghostSize = nil
+	s.ghostSign = nil
 	s.lastCF = nil
+	s.aimed = nil
 	s.valid = false
 end
 
@@ -305,6 +308,33 @@ local function setGhost(model: Model?)
 	s.ghostSize = Placement.modelSize(ghost)
 	-- start out of sight until the first update positions it
 	ghost:PivotTo(CFrame.new(0, -500, 0))
+end
+
+-- Says over the thing you hold that the barn is in its way.
+local function showInWall(on: boolean)
+	local s = session
+	if on and not s.ghostSign then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "BarnInWay"
+		gui.Size = UDim2.fromOffset(320, 60)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, s.ghostSize.Y / 2 + 2, 0)
+		gui.AlwaysOnTop = true
+		gui.LightInfluence = 0
+		gui.MaxDistance = 600
+		gui.Adornee = s.ghost.PrimaryPart
+		Bubble.create({
+			text = "The barn is in the way",
+			kind = "error",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Parent = gui,
+		})
+		gui.Parent = s.ghost
+		s.ghostSign = gui
+	end
+	if s.ghostSign then
+		s.ghostSign.Enabled = on
+	end
 end
 
 local function destroyFence()
@@ -380,7 +410,7 @@ local function rotateSelected(degrees: number)
 		return
 	end
 	if Placement.inBarnWall(model:GetAttribute("ItemId"), newCF, Placement.modelSize(model), s.plotCF) then
-		notify(IN_WALL, "error")
+		notify(BarnWalls.MESSAGE, "error")
 		return
 	end
 	s.busy = true
@@ -811,11 +841,20 @@ local function update()
 		end
 		local stays = rest ~= nil or (drag ~= nil and not drag.away)
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
-		if s.lastCF ~= cf then
-			s.lastCF = cf
-			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
+		if s.lastCF == nil or s.aimed ~= cf then
+			s.aimed = cf
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
 			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
+			if s.inWall and not stays and not (s.moving and s.moving.ends) then
+				-- It slides along the wall instead of into it.
+				local beside = Placement.besideBarn(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY, exclude)
+				if beside then
+					cf, s.inWall = beside, false
+				end
+			end
+			showInWall(s.inWall)
+			s.lastCF = cf
+			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
 			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
 			s.valid = valid
 			Placement.setGhostValid(s.ghostHighlight, valid)
@@ -917,7 +956,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then IN_WALL else "Place it inside your unlocked land (the glowing border).", "error")
+			notify(if s.inWall then BarnWalls.MESSAGE else "Place it inside your unlocked land (the glowing border).", "error")
 			return
 		end
 		local itemId = s.itemId
@@ -951,7 +990,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then IN_WALL else "It has to stay inside your unlocked land.", "error")
+			notify(if s.inWall then BarnWalls.MESSAGE else "It has to stay inside your unlocked land.", "error")
 			return
 		end
 		s.busy = true

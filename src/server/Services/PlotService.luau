@@ -36,7 +36,7 @@ local PathShape = require(Shared.PathShape)
 local PathSurface = require(Shared.Models.PathSurface)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
-local BarnPen = require(Shared.BarnPen)
+local BarnWalls = require(Shared.BarnWalls)
 
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
@@ -1171,16 +1171,6 @@ local function ownPlot(player: any): (PlotState?, string?)
 	return state, nil
 end
 
--- A food or water trough may stand in the barn, but not in its walls.
-local function troughInWall(rec: any, barn: any, tierInfo: any): boolean
-	if not barn or not Catalog.isTrough(rec.id) then
-		return false
-	end
-	local sx, sz = itemFootprint(rec)
-	return BarnPen.inWall(barn, tierInfo, { x = rec.x, z = rec.z, yaw = rec.yaw, sx = sx, sz = sz }, rec.y)
-end
-local IN_WALL = "A trough can't stand in the barn's wall."
-
 local function removeRecordFromData(data: any, uid: string)
 	for i, rec in data.items do
 		if rec.uid == uid then
@@ -1242,8 +1232,8 @@ Net.register("Place", function(player, payload)
 	if not recordValid(rec, landHalf(data.landTier)) then
 		return Net.fail("That spot is outside your land.")
 	end
-	if troughInWall(rec, data.barn, barnTierInfo(data)) then
-		return Net.fail(IN_WALL)
+	if BarnWalls.blocks(data.barn, barnTierInfo(data), rec) then
+		return Net.fail(BarnWalls.MESSAGE)
 	end
 	data.inventory[item.id] -= 1
 	if data.inventory[item.id] <= 0 then
@@ -1332,6 +1322,9 @@ Net.register("PlaceFence", function(player, payload)
 	if length < 1 then
 		return Net.fail("That fence is too short.")
 	end
+	if data.barn and BarnWalls.blocksRun(data.barn, barnTierInfo(data), a, b) then
+		return Net.fail(BarnWalls.MESSAGE)
+	end
 	local n = math.ceil(length / SECTION - 1e-3)
 	local have = data.inventory[item.id] or 0
 	if have < n then
@@ -1407,8 +1400,8 @@ local function moveBarn(state: PlotState, cf: CFrame)
 				return Net.fail("Something inside the barn would end up outside your land.")
 			end
 			table.insert(moves, { rec = rec, to = moved })
-		elseif troughInWall(rec, new, tierInfo) then
-			return Net.fail("A trough stands where the barn's wall would go. Move it first.")
+		elseif BarnWalls.blocks(new, tierInfo, rec) and not BarnWalls.blocks(old, tierInfo, rec) then
+			return Net.fail("Something stands where the barn would go. Move it first.")
 		end
 	end
 	data.barn = new
@@ -1458,8 +1451,8 @@ Net.register("Move", function(player, payload)
 	if not recordValid(moved, landHalf(state.data.landTier)) then
 		return Net.fail("That spot is outside your land.")
 	end
-	if troughInWall(moved, state.data.barn, barnTierInfo(state.data)) then
-		return Net.fail(IN_WALL)
+	if BarnWalls.blocks(state.data.barn, barnTierInfo(state.data), moved) then
+		return Net.fail(BarnWalls.MESSAGE)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
 	if not isPath then

@@ -24,6 +24,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
 local Progression = require(Shared.Config.Progression)
+local BarnWalls = require(Shared.BarnWalls)
 local FarmPens = require(Shared.FarmPens)
 
 local FenceTool = {}
@@ -78,6 +79,7 @@ function FenceTool.new(ctx: { [string]: any })
 	self.endsDirty = true
 	self.onBarn = false -- the cursor is on the barn's wall
 	self.startOnBarn = false
+	self.barnInWay = false
 	self.lastEndsScan = 0
 	self.preview = nil :: Model?
 	self.previewKey = ""
@@ -206,7 +208,8 @@ function FenceTool:nearestEnd(point: Vector3): Vector3?
 end
 
 -- The spot on the side of the barn to end a fence at, when `point` is close to it.
--- `start` is the fence's other end, to come in straight.
+-- `start` is the fence's other end, to come in straight. A fence inside the barn ends on
+-- the inner side of its walls.
 local function wallSpot(barn: Instance?, point: Vector3, start: Vector3?): Vector3?
 	local tier = barn and Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
 	if not barn or not tier then
@@ -218,12 +221,47 @@ local function wallSpot(barn: Instance?, point: Vector3, start: Vector3?): Vecto
 		local rel = pivot:PointToObjectSpace(p)
 		return Vector2.new(rel.X, rel.Z)
 	end
-	local spot = FarmPens.snap({ x = 0, z = 0, yaw = 0 }, tier, flatIn(point), BARN_SNAP, if start then flatIn(start) else nil)
+	local own = { x = 0, z = 0, yaw = 0 }
+	local at = flatIn(point)
+	local spot
+	if BarnWalls.inside(own, tier, flatIn(start or point)) then
+		spot = BarnWalls.nearestInside(own, tier, at)
+		if (spot - at).Magnitude > BARN_SNAP then
+			spot = nil
+		end
+	else
+		spot = FarmPens.snap(own, tier, at, BARN_SNAP, if start then flatIn(start) else nil)
+	end
 	return if spot then flat(pivot:PointToWorldSpace(Vector3.new(spot.X, 0, spot.Y)), point.Y) else nil
 end
 
 function FenceTool:barnWall(point: Vector3, start: Vector3?): Vector3?
 	return wallSpot(self.ctx.barn(), point, start)
+end
+
+-- Is the barn in the way of the fence from the start to `point`? If so, also the spot on
+-- its wall where the fence can end, unless that is right at the start.
+function FenceTool:barnBetween(point: Vector3): (boolean, Vector3?)
+	local plotCF: CFrame = self.ctx.plotCF
+	local barn, tier = Placement.barnOn(self.ctx.barn(), plotCF)
+	if not barn then
+		return false, nil
+	end
+	local function on(p: Vector3): Vector2
+		local rel = plotCF:PointToObjectSpace(p)
+		return Vector2.new(rel.X, rel.Z)
+	end
+	local a, b = on(self.start), on(point)
+	if not BarnWalls.blocksRun(barn, tier, a, b) then
+		return false, nil
+	end
+	local stop = BarnWalls.stop(barn, tier, a, b)
+	local world = flat(plotCF:PointToWorldSpace(Vector3.new(stop.X, 0, stop.Y)), point.Y)
+	local wall = self:barnWall(world, nil) or world -- beside a doorway, not in front of it
+	if (on(wall) - a).Magnitude < 1 or BarnWalls.blocksRun(barn, tier, a, on(wall)) then
+		return true, nil
+	end
+	return true, wall
 end
 
 -- opts: point (its middle, where it is aimed), yaw (degrees), length, ends (FenceTool.ends of
@@ -370,6 +408,17 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 			self.onBarn = true
 		end
 	end
+	self.barnInWay = false
+	if self.start then
+		-- It goes no further than the first wall of the barn.
+		local blocked, wall = self:barnBetween(point)
+		if wall then
+			point, snappedEnd = wall, nil
+			self.onBarn = true
+		else
+			self.barnInWay = blocked
+		end
+	end
 	point = flat(point, self:groundAt(point))
 	self.finish = point
 	self.cursorMarker.CFrame = CFrame.new(point + Vector3.new(0, 0.4, 0))
@@ -412,7 +461,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	local dir = Vector3.new(delta.X, 0, delta.Z).Unit
 	local height = self:height()
 
-	local valid = true
+	local valid = not self.barnInWay
 	local cfs = {}
 	for i = 1, n do
 		local center = self.start + dir * (len * (i - 0.5))
@@ -449,7 +498,9 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 	self.labelGui.Enabled = true
 	local good = valid and enough
 	self.label.TextColor3 = if good then LABEL_TEXT else LABEL_BAD
-	local status = if not valid then string.format("  <font color=\"%s\">outside your land</font>", HEX_BAD) elseif not enough then string.format("  <font color=\"%s\">need more</font>", HEX_BAD) else ""
+	local status = if self.barnInWay
+		then string.format("  <font color=\"%s\">the barn is in the way</font>", HEX_BAD)
+		elseif not valid then string.format("  <font color=\"%s\">outside your land</font>", HEX_BAD) elseif not enough then string.format("  <font color=\"%s\">need more</font>", HEX_BAD) else ""
 	self.setLabel(string.format("%s studs  ·  %d section%s  ·  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status))
 end
 
@@ -478,7 +529,7 @@ function FenceTool:click()
 		return
 	end
 	if not self.runValid then
-		notify("That fence would go outside your land.", "error")
+		notify(if self.barnInWay then BarnWalls.MESSAGE else "That fence would go outside your land.", "error")
 		return
 	end
 	local owned = self.ctx.count(self.itemId)
