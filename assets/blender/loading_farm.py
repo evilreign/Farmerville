@@ -7,6 +7,7 @@ Run (Blender 5.x as a Python module):
 
   Farm      the farm in the morning, seen through its gate (2048 x 1152). The windmill has no
             blades here; where they go is printed, for BLADES in LoadingScreen.luau
+  Farm_1..4 the same in quarters of 1024 x 576, because Roblox makes a larger picture smaller
   Blades    the windmill's blades (512 x 512), which turn in the game
   Chicken   a walking chicken, 8 pictures in 4 x 2 (1024 x 512)
 
@@ -295,7 +296,16 @@ def farm():
     a = world_to_camera_view(sc, cam, hub)
     b = world_to_camera_view(sc, cam, hub + Vector((reach, 0, 0)))
     print("BLADES: middle (%.4f, %.4f), size %.4f of the width" % (a.x, 1 - a.y, 2 * (b.x - a.x)))
-    pm.save(render("Farm", FULL if not pm.FAST else (1024, 576)).convert("RGB"), "Farm")
+    whole = render("Farm", FULL if not pm.FAST else (1024, 576)).convert("RGB")
+    pm.save(whole, "Farm")
+    quarters(whole)
+
+
+def quarters(whole):
+    w, tall = whole.width // 2, whole.height // 2
+    for i in range(4):
+        x, y = i % 2 * w, i // 2 * tall
+        pm.save(whole.crop((x, y, x + w, y + tall)), "Farm_%d" % (i + 1))
 
 
 CAMERA = (0, -60, 11)

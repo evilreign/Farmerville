@@ -122,8 +122,19 @@ local function farmLook(): Look
 	})
 	local art = UIArt.Loading
 	local scene = picture(art.Farm, { Name = "Scene", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), ZIndex = 1, Parent = root })
+	-- The sharp quarters lie over the small one, which is there sooner and hides their seams.
+	local tiles = {}
+	for i = 1, 4 do
+		tiles[i] = picture(art["Farm_" .. i], {
+			Name = "Tile" .. i,
+			Position = UDim2.fromScale((i - 1) % 2 / 2, (i - 1) // 2 / 2),
+			Size = UDim2.fromScale(0.5, 0.5),
+			Parent = scene,
+		})
+	end
 	local blades = picture(art.Blades, {
 		Name = "Blades",
+		ZIndex = 2,
 		AnchorPoint = MIDDLE,
 		Position = BLADES.at,
 		Size = UDim2.fromScale(BLADES.size, BLADES.size),
@@ -156,7 +167,7 @@ local function farmLook(): Look
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
-	return {
+	local look = {
 		root = root,
 		label = label,
 		seen = {
@@ -183,6 +194,10 @@ local function farmLook(): Look
 			chicken.ImageRectSize = Vector2.new(if back then -256 else 256, 256)
 		end,
 	}
+	for _, tile in tiles do
+		table.insert(look.seen, { what = tile :: any, property = "ImageTransparency", shown = 0 })
+	end
+	return look
 end
 
 local function portalLook(): Look

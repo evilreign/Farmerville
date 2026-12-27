@@ -56,8 +56,13 @@ local UIArt = {
 	} :: { [string]: Picture },
 	-- The farm on the loading screen (assets/blender/loading_farm.py, assets/UI/Loading)
 	Loading = {
-		Farm = { id = "", size = Vector2.new(2048, 1152) },
-		Blades = { id = "", size = Vector2.new(512, 512) }, -- of the windmill in it
+		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
+		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
+		Farm_1 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_2 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_3 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_4 = { id = "", size = Vector2.new(1024, 576) },
+		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
 		Chicken = { id = "", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 	} :: { [string]: Picture },
 }
