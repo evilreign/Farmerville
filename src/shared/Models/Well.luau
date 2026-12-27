@@ -24,7 +24,8 @@ function Well.position(wallX: number, doorZ: number, doorWidth: number): Vector3
 	return Vector3.new(wallX + Well.WALL_GAP, 0, doorZ - doorWidth)
 end
 
-local function fromParts(model: Model, info: Water.Well)
+-- The well from parts, at the origin, until its mesh is imported.
+function Well.fromParts(model: Model, info: Water.Well)
 	local stone, wood = info.stone, info.wood
 	Build.cylinder({ Name = "Stone", Height = 3.3, Diameter = 4.2, CFrame = CFrame.new(0, 1.65, 0), Material = Enum.Material.Limestone, Color = stone, Parent = model })
 	Build.cylinder({ Name = "Coping", Height = 0.3, Diameter = 4.6, CFrame = CFrame.new(0, 3.35, 0), Material = Enum.Material.Limestone, Color = stone, Parent = model })
@@ -49,7 +50,7 @@ local function spawn(parent: Instance, cf: CFrame, tier: number): Model
 		model = Assets.spawn(template, cf, 1, nil)
 	else
 		model = Build.model("Well")
-		fromParts(model, info)
+		Well.fromParts(model, info)
 		Build.offset(model, cf)
 	end
 	model.Name = "Well"
