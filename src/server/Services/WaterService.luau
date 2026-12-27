@@ -289,6 +289,7 @@ local function refreshPlot(player: any)
 	end
 	refreshPrompts(player)
 end
+WaterService.refresh = refreshPlot
 
 -------------------------------------------------------------------------------
 -- Moving water

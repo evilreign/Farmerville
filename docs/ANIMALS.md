@@ -406,8 +406,13 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
   thirsty (`src/client/NeedBubbles.luau`). It is gone once the animal has had enough. Which feed each
   species eats: `docs/FEED.md`.
-- Hunger, thirst and growing only run while the owner is in the game and the
-  animal is at home. The rates are in `src/shared/AnimalInfo.luau`.
+- Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
+  rates are in `src/shared/AnimalInfo.luau`.
+- They go on while the owner is out of the game: at 25% of the usual speed, items grow
+  (`OFFLINE_GROWTH`), and animals get hungry and thirsty and empty their troughs
+  (`OFFLINE_APPETITE`). It is worked out when the owner joins, from the time of the last save
+  (`src/server/Services/OfflineFarm.luau`, `tests/offline_farm`). An animal holds one item at a
+  time, offline too. Nothing runs off while its owner is away.
 
 **On the leash.** *Put on leash* in an animal's panel makes it follow its owner around the
 farm world, on the same rope as the lasso (`LeashService`, drawn for everyone by

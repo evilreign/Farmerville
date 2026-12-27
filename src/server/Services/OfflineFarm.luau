@@ -1,0 +1,63 @@
+--!strict
+-- What happened on a farm while its owner was out of the game: items kept growing, and
+-- animals got hungry and thirsty and used up what was in their troughs. The speeds are
+-- AnimalInfo.OFFLINE_GROWTH and OFFLINE_APPETITE. Only numbers, no Roblox services.
+--
+--   OfflineFarm.run(animals, seconds)   changes the animals' records, and calls `take` on
+--                                       their troughs for all they ate and drank
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
+
+local OfflineFarm = {}
+
+-- Takes up to `amount` out of a trough, and returns what there was.
+export type Take = (amount: number) -> number
+export type Resident = {
+	rec: any, -- its AnimalRecord
+	info: AnimalInfo.Needs,
+	appetite: number, -- 1, or less with a better pasture
+	water: { Take }, -- the troughs it can use, the nearest first
+	food: { Take },
+}
+
+-- The time is gone through in steps, so that animals share a trough that runs out. Short
+-- ones first, while items still grow. After that a few long ones do, however long it was.
+local SHORT_STEP = 60
+local SHORT_STEPS = 120
+local LONG_STEPS = 100
+
+-- What is left in it after using `used`. Like in the game, it goes to a trough once it is
+-- needy, and fills up. In a long step that can be several times over.
+local function after(level: number, max: number, used: number, troughs: { Take }): number
+	level -= used
+	if AnimalInfo.isNeedy(level, max) then
+		for _, take in troughs do
+			level += take(max - level)
+			if level >= max - 1e-6 then
+				break
+			end
+		end
+	end
+	return math.clamp(level, 0, max)
+end
+
+function OfflineFarm.run(animals: { Resident }, seconds: number)
+	local left = seconds
+	local steps = 0
+	local long = math.max(SHORT_STEP, (seconds - SHORT_STEP * SHORT_STEPS) / LONG_STEPS)
+	while left > 0 do
+		local dt = math.min(left, if steps < SHORT_STEPS then SHORT_STEP else long)
+		steps += 1
+		left -= dt
+		for _, a in animals do
+			local rec, info = a.rec, a.info
+			local hours = dt / 3600 * AnimalInfo.OFFLINE_APPETITE * a.appetite
+			rec.water = after(rec.water, info.maxWater, info.waterPerHour * hours, a.water)
+			rec.food = after(rec.food, info.maxFood, info.foodPerHour * hours, a.food)
+			rec.grow = math.min(info.growSeconds, rec.grow + dt * AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food))
+		end
+	end
+end
+
+return OfflineFarm
