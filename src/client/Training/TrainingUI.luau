@@ -180,7 +180,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		Parent = body,
 	})
 	autoButton({ textSize = 19, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.34, -6, 0, 54), Parent = body }, o.auto, o.onAuto)
-	C.button({ text = text.start, textSize = 22, AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.66, -6, 0, 54), Parent = body, onClick = o.onStart })
+	C.button({ Name = "Start", text = text.start, textSize = 22, AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.66, -6, 0, 54), Parent = body, onClick = o.onStart })
 	return function()
 		gui:Destroy()
 	end
@@ -390,7 +390,7 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 		else ""
 	C.label({ Text = note, TextSize = 17, FontFace = Fonts.bodyBold, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, 0, 0, 44), Parent = body })
 	C.button({ text = "Go again", textSize = 20, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onAgain })
-	C.button({ text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
+	C.button({ Name = "Done", text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
 	return function()
 		gui:Destroy()
 	end

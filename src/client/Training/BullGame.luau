@@ -22,6 +22,7 @@ local BullLook = require(script.Parent.BullLook)
 local BullRig = require(script.Parent.BullRig)
 local BullUI = require(script.Parent.BullUI)
 local Input = require(script.Parent.Input)
+local Lesson = require(script.Parent.Lesson)
 local Link = require(script.Parent.Link)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
@@ -30,6 +31,10 @@ local BullGame = {}
 
 local GOOD, GREAT, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 170, 150)
 local HOLDS = { "Ride_Sit", "Ride_Slip1", "Ride_Slip2", "Ride_Slip3" }
+-- The first disc gets a tip in the tutorial this many ticks before the buck lands: before the
+-- bull starts to move, and before a press would count.
+local DISC_TIP = 24
+local GRIP_TIP = 3 -- ticks after a missed buck that the tip about it comes
 local FALL_SECONDS = 0.55 -- from the saddle to the mat: Thud in Ride_Fall
 local LANDS = CFrame.new(4.1, 0.46, -1.2) -- on the mat, on the side they slip down
 local REMOUNT = 0.45 -- how long a bucked-off rider takes back into the saddle on Auto
@@ -93,6 +98,9 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		end
 	end
 
+	local lesson = Lesson.new("bull", session, link, hud.root, nil, rig.model)
+	local missedAt: number? = nil -- the tick of the first miss, until its tip has come
+
 	local show = BullRig.newShow(sim)
 	local clock, behind = 0, 0
 	local count = Config.COUNTDOWN + 1
@@ -132,6 +140,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		end
 		if kind == "early" or kind == "wrong" or kind == "missed" then
 			kick = math.max(kick, 0.5)
+			missedAt = missedAt or (event.buck :: BullRide.Buck).tick
 			if sim.slipTo >= 0.7 then
 				TrainingUI.pop(hud.root, "HOLD ON!", BAD, 0.2, 0.45)
 			end
@@ -167,11 +176,27 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	hud.grip(0)
 	hud.steps(0)
 
+	local function teach()
+		local buck = sim.bucks[sim.at]
+		if buck and buck.tick - sim.tick <= DISC_TIP and buck.tick - sim.tick > buck.lead then
+			lesson.offer("disc", buck.press)
+		elseif missedAt and sim.tick >= missedAt + sim.tier.good + GRIP_TIP then
+			lesson.offer("grip")
+			missedAt = nil
+		end
+	end
+
 	return session:run(function(dt)
+		dt = lesson.pass(dt)
 		clock += dt
-		if sim.done then
+		if lesson.paused then
+			-- Everything below draws the same moment again.
+		elseif sim.done then
 			over += dt
 		elseif clock < Config.COUNTDOWN then
+			if clock > 0.9 then
+				lesson.offer("bull")
+			end
 			local n = math.ceil(Config.COUNTDOWN - clock)
 			if n < count then
 				count = n
@@ -200,6 +225,9 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 					show = BullRig.newShow(sim)
 					hud.steps(0)
 				end
+			end
+			if not sim.done and not lesson.paused then
+				teach()
 			end
 		end
 

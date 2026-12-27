@@ -8,6 +8,8 @@
 --
 -- A step that needs something the player doesn't have shows how to get that first
 -- (buying feed without the coins for it says to sell something), so nobody gets stuck.
+-- Every view is one small thing to do, and shows where: a marker in the world, a button on the
+-- left, or, once a screen is open, the button on it (Hands.luau, by `want`).
 -- There is no way to skip a step, so each has to be possible, or done, for everyone.
 
 local Steps = {}
@@ -41,6 +43,7 @@ export type Look = {
 	building: boolean, -- placing something now
 	leading: string?, -- the animal on the lasso
 	inBag: number, -- animals that aren't out on the farm
+	bagged: string?, -- the uid of one of them
 	speedMaxed: boolean, -- at the level limit, where training pays nothing
 	strengthMaxed: boolean,
 	waterFull: boolean, -- no trough that works has room for more
@@ -51,60 +54,60 @@ export type Look = {
 	ticketPrice: number,
 	troughPrice: number,
 	feedPrice: number,
-	feedName: string,
+	feedId: string,
+	waterTroughId: string, -- the cheapest ones, to buy
+	feedTroughId: string,
 	waterTrough: Trough?,
 	feedTrough: Trough?,
-	ownsWaterTrough: boolean, -- in the inventory
-	ownsFeedTrough: boolean,
+	ownsWaterTrough: string?, -- the id of one in the inventory
+	ownsFeedTrough: string?,
 	harvest: { name: string, at: Vector3, ready: boolean, seconds: number }?,
 	stall: { id: string, name: string }?, -- the next one to visit
 	at: { [string]: Vector3? }, -- race, bull, portal, seller, gate, wild, barn, well, hank, stall, loose, and the shops "water" and "feed"
 }
 
 export type View = {
-	text: string, -- what to do, in a few words
-	detail: string?, -- a second, smaller line, only where it can't do without
+	text: string, -- the one thing to do now, in a few words a child knows
+	detail: string?, -- a second, smaller line: why
 	at: Vector3?, -- where the marker goes
 	label: string?, -- on the marker
 	button: string?, -- the button on the left to press: "Home", "Market" or "Inventory"
+	want: any?, -- what to do on the screens that open on the way (Hands.Want)
 }
 
 Steps.STALLS = { "training", "decor", "fences", "water", "feed" } -- once round, ending at the feed
 local STALL_LINES = {
-	training = "Meet Dusty: training gear",
-	decor = "Meet Diana: decorations",
-	fences = "Meet Fenwick: fences",
-	water = "Meet Marina: water troughs",
-	feed = "Meet Aemion: animal feed",
+	training = "Dusty sells boots and lassos.",
+	decor = "Diana sells pretty things for your farm.",
+	fences = "Fenwick sells fences.",
+	water = "Marina sells water troughs.",
+	feed = "Aemion sells animal food.",
 }
 
-local function toMarket(look: Look, text: string, spot: string, label: string): View
+local function toMarket(look: Look, text: string, detail: string?, spot: string, label: string, want: any?): View
 	if look.inWorld1 or not look.nearMarket then
-		return { text = "Press Market", button = "Market" }
+		return { text = "Press Market", button = "Market", want = want }
 	end
-	return { text = text, at = look.at[spot], label = label }
+	return { text = text, detail = detail, at = look.at[spot], label = label, want = want }
 end
 
 -- nil when the player is on their farm already.
-local function goHome(look: Look): View?
+local function goHome(look: Look, want: any?): View?
 	if not look.hasFarm then
 		return { text = "All farms are taken", detail = "Join again later to get your own." }
 	end
 	if look.inWorld1 or not look.nearFarm then
-		return { text = "Press My Farm", button = "Home" }
+		return { text = "Press My Farm", button = "Home", want = want }
 	end
 	return nil
 end
 
--- Putting something from the bag into the barn.
-local function intoBarn(look: Look, what: string): View
-	if look.building then
-		return { text = "Place it in your barn" }
+-- Putting something from the bag into the barn: from here on Hands points at each button.
+local function intoBarn(look: Look, what: string, want: any): View
+	if not look.inBarn and not look.building then
+		return { text = "Walk into your barn", detail = string.format("Your %s goes in there.", what), at = look.at.barn, label = "Your barn", want = want }
 	end
-	if not look.inBarn then
-		return { text = "Walk into your barn", at = look.at.barn, label = "Your barn" }
-	end
-	return { text = "Press Inventory", detail = string.format("Place your %s.", what), button = "Inventory" }
+	return { text = "Press Inventory", detail = string.format("Your %s is in there.", what), button = "Inventory", want = want }
 end
 
 local views: { [string]: (Look) -> View } = {}
@@ -112,16 +115,16 @@ local views: { [string]: (Look) -> View } = {}
 -- Selling something first, for a player who can't pay for what the step needs.
 local function forCoins(look: Look, what: string, price: number): View
 	local view = table.clone(views.sell(look))
-	view.detail = view.detail or string.format("You need %d more coins for %s.", price - look.counts.coins, what)
+	view.detail = string.format("You need %d more coins for %s.", price - look.counts.coins, what)
 	return view
 end
 
 function views.race(look: Look): View
-	return toMarket(look, "Race a rooster", "race", "Rooster race")
+	return toMarket(look, "Walk to the rooster race", "Races make you faster.", "race", "Rooster race", { kind = "train" })
 end
 
 function views.bull(look: Look): View
-	return toMarket(look, "Ride the bull", "bull", "Mechanical bull")
+	return toMarket(look, "Walk to the bull", "Riding it makes you stronger.", "bull", "Mechanical bull", { kind = "train" })
 end
 
 function views.ticket(look: Look): View
@@ -132,27 +135,28 @@ function views.ticket(look: Look): View
 	end
 	if not look.inWorld1 then
 		-- With nothing to earn coins from, the ticket is free (TicketService.isStuck).
-		return toMarket(look, "Take the portal to World 1", "portal", "World portal")
+		return toMarket(look, "Walk to the portal", "Wild animals live on the other side.", "portal", "World portal", { kind = "travel" })
 	end
 	if look.hasTicket then
-		return { text = "Walk through the gate", at = look.at.gate, label = "Zone 1" }
+		return { text = "Walk through the gate", detail = "Animals live behind it.", at = look.at.gate, label = "Zone 1" }
 	end
 	return {
-		text = if look.freeTicket then "Get your free ticket" elseif short then "Sell a ticket you don't need" else "Buy a Zone 1 ticket",
-		detail = if short then string.format("You need %d more coins.", look.ticketPrice - look.counts.coins) else nil,
+		text = if short then "Sell Tilly a ticket" else "Walk to Tilly",
+		detail = if look.freeTicket then "She has a free ticket for you." elseif short then string.format("You need %d more coins.", look.ticketPrice - look.counts.coins) else "Buy a ticket to go in.",
 		at = look.at.seller,
 		label = "Tilly",
+		want = { kind = if short then "refund" else "ticket" },
 	}
 end
 
 function views.catch(look: Look): View
 	if look.leading then
-		return { text = "Lead it out through the gate", at = look.at.gate, label = "Meadow Gate" }
+		return { text = "Walk back through the gate", detail = "Your animal follows you.", at = look.at.gate, label = "Meadow Gate" }
 	end
 	if look.counts.zone < 1 then
 		return views.ticket(look)
 	end
-	return { text = "Walk up to an animal", at = look.at.wild, label = "Wild animal" }
+	return { text = "Walk up to an animal", detail = "Then catch it!", at = look.at.wild or look.at.gate, label = "Wild animal" }
 end
 
 function views.place(look: Look): View
@@ -160,26 +164,29 @@ function views.place(look: Look): View
 		return views.catch(look)
 	end
 	if look.inBag < 1 then
-		return { text = "Catch your runaway animal", at = look.at.loose, label = "Your animal" }
+		return { text = "Walk to your animal", detail = "It ran away. Catch it again!", at = look.at.loose or look.at.barn, label = "Your animal" }
 	end
-	return goHome(look) or intoBarn(look, "animal")
+	local want = { kind = "animal", id = look.bagged }
+	return goHome(look, want) or intoBarn(look, "animal", want)
 end
 
 -- A trough of the player's that works, or how to get one.
-local function needTrough(look: Look, kind: "water" | "food", trough: Trough?, owned: boolean): View?
+local function needTrough(look: Look, kind: "water" | "food", trough: Trough?, owned: string?): View?
 	if trough and trough.works then
 		return nil
 	end
 	if trough then
-		return { text = "Move this trough into your barn", at = trough.at, label = "Trough" }
+		return { text = "Click this trough", detail = "It has to stand in your barn.", at = trough.at, label = "Click here", want = { kind = "move" } }
 	end
 	if owned then
-		return intoBarn(look, kind .. " trough")
+		return intoBarn(look, kind .. " trough", { kind = "place", id = owned })
 	end
 	if look.counts.coins < look.troughPrice then
 		return forCoins(look, "a trough", look.troughPrice)
 	end
-	return toMarket(look, string.format("Buy a %s trough", kind), if kind == "water" then "water" else "feed", if kind == "water" then "Marina" else "Aemion")
+	return if kind == "water"
+		then toMarket(look, "Walk to Marina", "Buy a water trough to drink from.", "water", "Marina", { kind = "buy", id = look.waterTroughId, page = "Water Troughs" })
+		else toMarket(look, "Walk to Aemion", "Buy a food trough to eat from.", "feed", "Aemion", { kind = "buy", id = look.feedTroughId, page = "Food Troughs" })
 end
 
 function views.water(look: Look): View
@@ -190,9 +197,9 @@ function views.water(look: Look): View
 		return view
 	end
 	if look.bucketWater < 1 then
-		return { text = "Fill your bucket", at = look.at.well, label = "Your well" }
+		return { text = "Walk to your well", detail = "Fill your bucket with water.", at = look.at.well, label = "Your well" }
 	end
-	return { text = "Pour the water in the trough", at = (look.waterTrough :: Trough).at, label = "Water trough" }
+	return { text = "Walk to the water trough", detail = "Pour the water in. Animals drink it.", at = (look.waterTrough :: Trough).at, label = "Water trough" }
 end
 
 function views.collect(look: Look): View
@@ -205,13 +212,14 @@ function views.collect(look: Look): View
 	end
 	local harvest = look.harvest
 	if not harvest then
-		return { text = "Wait for your animal's item" }
+		return { text = "Wait for your animal", detail = "It is making something for you.", at = look.at.barn, label = "Your barn" }
 	end
 	if harvest.ready then
-		return { text = "Collect the item", at = harvest.at, label = "Ready!" }
+		return { text = "Walk to your animal", detail = "It made something for you!", at = harvest.at, label = "Ready!" }
 	end
 	return {
-		text = string.format("Item ready in %d seconds", math.max(5, math.ceil(harvest.seconds / 5) * 5)),
+		text = string.format("Wait %d seconds", math.max(5, math.ceil(harvest.seconds / 5) * 5)),
+		detail = "Your animal is making something.",
 		at = harvest.at,
 		label = harvest.name,
 	}
@@ -221,7 +229,7 @@ function views.sell(look: Look): View
 	if look.counts.goods < 1 then
 		return views.collect(look)
 	end
-	return toMarket(look, "Sell your items to Hank", "hank", "Hank")
+	return toMarket(look, "Walk to Hank", "He gives you coins for your things.", "hank", "Hank", { kind = "sell" })
 end
 
 function views.market(look: Look): View
@@ -229,14 +237,14 @@ function views.market(look: Look): View
 	if not stall then
 		return { text = "You've met everyone!" }
 	end
-	return toMarket(look, STALL_LINES[stall.id], "stall", stall.name)
+	return toMarket(look, "Walk to " .. stall.name, STALL_LINES[stall.id], "stall", stall.name)
 end
 
 function views.buy(look: Look): View
 	if look.counts.coins >= look.feedPrice then
-		return toMarket(look, "Buy " .. look.feedName, "feed", "Aemion")
+		return toMarket(look, "Walk to Aemion", "Buy food for your animals.", "feed", "Aemion", { kind = "buy", id = look.feedId, page = "Animal Feed" })
 	end
-	return forCoins(look, "feed", look.feedPrice)
+	return forCoins(look, "food", look.feedPrice)
 end
 
 function views.feed(look: Look): View
@@ -246,7 +254,7 @@ function views.feed(look: Look): View
 	local view = if look.feedTrough or look.ownsFeedTrough then goHome(look) else nil
 	return view
 		or needTrough(look, "food", look.feedTrough, look.ownsFeedTrough)
-		or { text = "Pour the feed in the trough", at = (look.feedTrough :: Trough).at, label = "Food trough" }
+		or { text = "Walk to the food trough", detail = "Pour the food in. Animals eat it.", at = (look.feedTrough :: Trough).at, label = "Food trough" }
 end
 
 function Steps.view(step: string, look: Look): View

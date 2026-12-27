@@ -22,6 +22,13 @@ function Tutorial.indexOf(step: any): number?
 	return if step == Tutorial.DONE then #Tutorial.STEPS + 1 else table.find(Tutorial.STEPS, step)
 end
 
+-- Whether someone at `step` still gets the tips that go with `lesson`, the step a minigame is
+-- played for: also when they play it earlier than the tutorial asks.
+function Tutorial.teaches(step: any, lesson: string): boolean
+	local at = Tutorial.indexOf(step)
+	return at ~= nil and at <= (Tutorial.indexOf(lesson) :: number)
+end
+
 function Tutorial.after(step: string): string
 	return Tutorial.STEPS[(Tutorial.indexOf(step) or #Tutorial.STEPS) + 1] or Tutorial.DONE
 end

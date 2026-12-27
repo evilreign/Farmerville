@@ -8,6 +8,8 @@
 --    character on the oval stay level, nothing on screen jumps at the finish line, there is
 --    always track underfoot and ahead, and no parts are made once it is under way.
 -- 4. The slowest race still ends before the server gives up on it.
+-- 5. In the tutorial everything stands still for each tip, which comes before what it is about
+--    is too close to do anything about.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -94,6 +96,7 @@ local anything: any = setmetatable({}, {
 })
 
 local phone = false
+local now_ = 0
 local popped = {}
 local streamed = {}
 local listener = "Camera"
@@ -160,6 +163,9 @@ local function load(path: string): any
 			Instance = { new = thing },
 			Vector3 = Vector3, Vector2 = roblox.Vector2, CFrame = CFrame, Color3 = Color3, Enum = Enum,
 			task = { spawn = function(f) f() end },
+			os = { clock = function()
+				return now_
+			end },
 			NumberRange = roblox.NumberRange, Random = Random, workspace = workspace_,
 			warn = print,
 		}, { __index = getfenv() }) :: any,
@@ -212,8 +218,12 @@ fakes["src/client/Training/RaceLook"] = { showBird = function() end, buildBird =
 	return bird
 end }
 local hurried = {}
+local quietNow, quieted = false, 0
 fakes["src/client/Training/RaceSound"] = { new = function()
-	return { go = function() end, stop = function() end, hurry = function(on)
+	return { go = function() end, stop = function() end, pause = function(on)
+		quietNow = on
+		quieted += if on then 1 else 0
+	end, hurry = function(on)
 		table.insert(hurried, on)
 	end }
 end }
@@ -229,6 +239,19 @@ fakes["src/client/Training/TrainingUI"] = {
 		end }
 	end,
 }
+
+local cards = {}
+fakes["src/client/UI/TutorialCard"] = { tip = function(words)
+	table.insert(cards, words.text)
+	return { ready = function() end, close = function() end }
+end }
+local input
+services.UserInputService = { TouchEnabled = false, KeyboardEnabled = true, GetLastInputType = function()
+	return { Name = "Keyboard" }
+end, InputBegan = { Connect = function(_, f)
+	input = f
+	return { Disconnect = function() end }
+end } }
 
 local Rules = load("src/shared/Training/RoosterRace")
 local Layout = load("src/shared/Config/TrainingLayout")
@@ -612,6 +635,129 @@ for _, onPhone in { false, true } do
 		end
 		check(name .. "the camera hears again afterwards", listener == "Camera")
 	end
+end
+
+-- 5. -------------------------------------------------------------------------------------
+local Tips = load("src/client/Tutorial/Tips")
+for _, tier in { 1, 9, 18 } do
+	Tips.begin("race")
+	all, popped, cards, quieted = {}, {}, {}, 0
+	local link: any = { sim = Rules.new(11 + tier, tier), auto = false, clear = function() end, refused = false, paused = 0 }
+	function link.step()
+		-- Does what the tips teach, as soon as it can be seen.
+		local sim, action = link.sim, nil
+		local row = {}
+		for i = sim.nextObstacle, #sim.obstacles do
+			local o = sim.obstacles[i]
+			if o.row > 0 then
+				if row[1] and row[1].row ~= o.row then
+					break
+				end
+				table.insert(row, o)
+			end
+		end
+		if row[1] and row[1].s - sim.s < 30 then
+			local cost = { 0, 0, 0 }
+			for _, o in row do
+				if o.kind == "roller" then
+					for lane = 1, 3 do
+						cost[lane] = if math.abs(lane - Rules.laneOf(o, sim.tier, sim.tick + (o.s - sim.s) / (sim.v * Config.TICK))) < 0.9 then 9 else 0
+					end
+				else
+					cost[o.lane] = if o.kind == "bale" then 9 elseif o.kind == "corn" then -1 else 1
+				end
+			end
+			local best = 1
+			for lane = 2, 3 do
+				if cost[lane] < cost[best] then
+					best = lane
+				end
+			end
+			if best ~= sim.lane then
+				action = if best > sim.lane then Rules.LEFT else Rules.RIGHT
+			elseif cost[best] == 1 and row[1].s - sim.s < sim.v * 8 * Config.TICK then
+				action = Rules.JUMP
+			end
+		end
+		sim:step(action)
+	end
+	function link.again()
+		return false
+	end
+	function link.pause(on)
+		link.paused += if on then 1 else -1
+	end
+	local held: any = { CFrame = CFrame.new() }
+	local body: any = setmetatable({}, { __index = function(_, k)
+		return if k == "Position" then held.CFrame.Position else held[k]
+	end, __newindex = held })
+	local moved, seconds, tooClose, loud = 0, 0, math.huge, false
+	local clock_ = 0
+	local session: any = {
+		character = thing("Model"), root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
+		camera = { FieldOfView = 70, CFrame = CFrame.new() }, maid = { give = function() end },
+		standIn = function()
+			return true
+		end,
+		body = function()
+			return body
+		end,
+		track = function()
+			return {}
+		end,
+		play = function() end, overlay = function() end, puff = function() end,
+		stand = function(self, _, velocity)
+			self.velocity = velocity
+		end,
+		look = function(self, goal, dt, quick)
+			self.camera.CFrame = self.camera.CFrame:Lerp(goal, 1 - math.exp(-quick * dt))
+		end,
+	}
+	function session:run(fn)
+		local wasOpen, before, view, open = 0, nil, nil, 0
+		while true do
+			clock_ += 1 / 60
+			now_ = clock_
+			local ended = fn(1 / 60)
+			if link.paused == 1 then
+				seconds += 1 / 60
+				if before and #cards == wasOpen then
+					moved = math.max(moved, (body.Position - before).Magnitude, (self.camera.CFrame.Position - view).Magnitude)
+					loud = loud or not quietNow or self.velocity ~= nil
+				elseif link.sim.tick > 0 then
+					for i = link.sim.nextObstacle, #link.sim.obstacles do
+						local o = link.sim.obstacles[i]
+						if o.row > 0 then
+							tooClose = math.min(tooClose, (o.s - link.sim.s) / link.sim.v)
+							break
+						end
+					end
+				end
+				wasOpen, before, view = #cards, body.Position, self.camera.CFrame.Position
+				open += 1
+				if open % 180 == 0 then
+					input({ UserInputType = { Name = "Keyboard" }, KeyCode = "Space" })
+				end
+			else
+				before, open = nil, 0
+				loud = loud or quietNow
+			end
+			if ended then
+				return true
+			end
+		end
+	end
+	local ok, result = pcall(RaceGame.run, session, 11, tier, 1, link)
+	local name = `tier {tier} in the tutorial: `
+	local first = { "Beat the rooster!", "Press A or D to go around", "Press Space to jump", "Grab it to run faster!" }
+	local right = #cards >= 4 and #cards <= 5
+	for i, text in first do
+		right = right and table.find(cards, text) ~= nil
+	end
+	check(name .. "a tip about each new thing", ok and result == true and right, if ok then table.concat(cards, " / ") else result)
+	check(name .. "racer and camera stand still, and the music", moved < 1e-3 and not loud and quieted == #cards, moved)
+	check(name .. "there is time to do it afterwards", tooClose > 0.6, string.format("%.2f seconds", tooClose))
+	check(name .. "who does what they say never falls", link.sim.hits == 0, link.sim.hits)
 end
 
 -- 4. -------------------------------------------------------------------------------------

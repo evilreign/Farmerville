@@ -53,6 +53,7 @@ local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local State = require(script.Parent.Parent.State)
+local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
 local Controller = {}
 
@@ -1223,6 +1224,18 @@ end
 
 local function tryBegin(animal: Model)
 	busy = true
+	-- The server and everyone near see a chase run, so it can't pause. In the tutorial the
+	-- tip comes before the first one.
+	if Tips.wants("catch") then
+		local ctl = controls()
+		if ctl then
+			ctl:Disable()
+		end
+		Tips.wait("catch")
+		if ctl then
+			ctl:Enable()
+		end
+	end
 	local result = Net.request("ChaseBegin", { animal = animal })
 	if not result.ok then
 		if result.outmatched then

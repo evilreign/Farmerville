@@ -5,6 +5,7 @@
 --   AnimalPlacer.start(uid)   uid of an AnimalRecord that is in the bag
 --   AnimalPlacer.stop()
 --   AnimalPlacer.active       boolean
+--   AnimalPlacer.aim()        where the animal would go now, if it can
 --
 -- Click to place, R / Shift+R / Q / E to turn (E only with no prompt in reach), X / Esc / right-click to cancel.
 -- On touch screens a tap aims and the Place button confirms.
@@ -351,6 +352,11 @@ local function update()
 	end
 	s.status.Text = if problem then problem elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif weak then "Too weak: needs " .. Catalog.fenceFor(AnimalInfo.speciesOf(s.record.variant)).name elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
 	s.status.TextColor3 = if safe and not problem then Colors.leafDeep else Colors.coralDeep
+end
+
+function AnimalPlacer.aim(): Vector3?
+	local s = session
+	return if s and s.valid and not s.problem and s.cf then s.cf.Position else nil
 end
 
 function AnimalPlacer.start(uid: string)

@@ -10,6 +10,7 @@
 --   RaceTier      the course, so the right chicken at the right speed
 --   RaceRolling   it goes straight on from their last one (auto)
 --   RaceBegan     server time of its first step, corrected as their steps come in
+--   RacePaused    server time they paused, while they read a tip of the tutorial
 -- How far a rooster has got follows from those alone (RoosterRace.roosterAt).
 
 local Players = game:GetService("Players")
@@ -81,7 +82,8 @@ local function show(racer: Player, groundY: number, dt: number)
 		return
 	end
 	local rolling = racer:GetAttribute("RaceRolling") == true
-	local tick = (Workspace:GetServerTimeNow() - LAG - began) / Config.TICK
+	local paused = tonumber(racer:GetAttribute("RacePaused"))
+	local tick = (math.min(Workspace:GetServerTimeNow() - LAG, paused or math.huge) - began) / Config.TICK
 	local s = RoosterRace.roosterAt(tier, tick, rolling)
 	local w = watched[racer]
 	if w and (w.tier ~= tier or (w.race ~= race and not rolling)) then
@@ -103,7 +105,7 @@ local function show(racer: Player, groundY: number, dt: number)
 	now.race, now.began = race, began
 	now.slide *= math.exp(-SETTLE * dt)
 	now.s = s + now.slide
-	now.running = s > 0 and s < RoosterRace.DISTANCE
+	now.running = not paused and s > 0 and s < RoosterRace.DISTANCE
 	now.model:PivotTo(Layout.trackAt(now.s, Layout.ROOSTER_OFFSET) + Vector3.new(0, groundY, 0))
 end
 

@@ -2,6 +2,9 @@
 -- large words. A gold rim beats round it, and it pops when there is something new to do.
 --   TutorialCard.show({ step?, text, detail?, button?, onButton? })   step: "3 of 11"
 --   TutorialCard.hide()
+--   TutorialCard.tip({ text, detail? }) -> tip     a note over a minigame, while it waits
+--       tip.ready(text)   what to do to go on, at the top right
+--       tip.close()
 -- The messages at the top of the screen go under it meanwhile (Notifications.setTop).
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -18,6 +21,8 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local RIM = 5
 local GAP = 12 -- from the note to the messages under it
+-- A tip is under the bars at the top of a minigame and above what comes at you in it.
+local TIP_TOP, TIP_WIDTH = 130, 760
 
 export type Note = { step: string?, text: string, detail: string?, button: string?, onButton: (() -> ())? }
 
@@ -30,9 +35,8 @@ local function isTouch(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
-local function build(): Card
-	-- Under every window and panel, so it never covers a button of theirs.
-	local gui, root = C.screen("FV_Tutorial", 8)
+local function build(name: string, order: number): Card
+	local gui, root = C.screen(name, order)
 	local touch = isTouch()
 	local note = C.frame({
 		Name = "Note",
@@ -102,7 +106,8 @@ local function arrange(c: Card)
 end
 
 function TutorialCard.show(note: Note)
-	local c = card or build()
+	-- Under every window and panel, so it never covers a button of theirs.
+	local c = card or build("FV_Tutorial", 8)
 	card = c
 	pressed = note.onButton or function() end
 	c.gui.Enabled = true
@@ -128,6 +133,28 @@ function TutorialCard.hide()
 		card.gui.Enabled = false
 		Notifications.setTop(nil)
 	end
+end
+
+export type Tip = { ready: (text: string) -> (), close: () -> () }
+
+function TutorialCard.tip(note: { text: string, detail: string? }): Tip
+	local c = build("FV_TutorialTip", 46) -- over the minigames' own screens
+	c.text.Text = note.text
+	c.detail.Text = note.detail or ""
+	c.detail.Visible = note.detail ~= nil
+	c.buttonFrame.Visible = false
+	c.note.Position = UDim2.new(0.5, 0, 0, TIP_TOP)
+	c.note.Size = UDim2.fromOffset(math.min(TIP_WIDTH, c.gui.AbsoluteSize.X / C.currentScale - 32), 0)
+	c.scale.Scale = 0.7
+	Theme.tween(c.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	return {
+		ready = function(text)
+			c.step.Text = text
+		end,
+		close = function()
+			c.gui:Destroy()
+		end,
+	}
 end
 
 return TutorialCard
