@@ -73,6 +73,7 @@ local TUG_BLEND = 0.6 -- seconds for the animal to swing from its flee line into
 local TUG_ANGLE = math.rad(50) -- how far off the rope line the animal's body points as it pulls
 local LUNGE_ANGLE = math.rad(28) -- how far to the side the rope swings when it lunges
 local LUNGE_TIME = 0.55 -- seconds a lunge's bolt lasts (it then settles back)
+local hasControls = false -- walking is switched off for a chase, or for the tip before one
 local inCinematic = false -- a chase cinematic is on screen
 local pendingNames: { any } = {} -- claimed animals to name once it ends
 local namingQueued = false
@@ -184,6 +185,7 @@ local function run(animal: Model, info: { [string]: any })
 	local ctl = controls()
 	if ctl then
 		pcall(function()
+			hasControls = true
 			ctl:Disable()
 		end)
 	end
@@ -764,6 +766,7 @@ local function run(animal: Model, info: { [string]: any })
 		if ctl then
 			pcall(function()
 				ctl:Enable()
+				hasControls = false
 			end)
 		end
 		pcall(function()
@@ -1247,11 +1250,13 @@ local function tryBegin(animal: Model)
 	if Tips.wants("catch") then
 		local ctl = controls()
 		if ctl then
+			hasControls = true
 			ctl:Disable()
 		end
 		Tips.wait("catch")
 		if ctl then
 			ctl:Enable()
+			hasControls = false
 		end
 	end
 	local result = Net.request("ChaseBegin", { animal = animal })
@@ -1303,6 +1308,7 @@ local function tryBegin(animal: Model)
 			local ctl = controls()
 			if ctl then
 				ctl:Enable()
+				hasControls = false
 			end
 			GuiService.TouchControlsEnabled = true
 			local cam = workspace.CurrentCamera
@@ -1444,6 +1450,11 @@ end
 
 function Controller.isBusy(): boolean
 	return busy
+end
+
+-- Walking is switched off: the keys are the chase's.
+function Controller.hasControls(): boolean
+	return hasControls
 end
 
 function Controller.start()
