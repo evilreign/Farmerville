@@ -190,7 +190,7 @@ def breach(s):
         z = 13 + 20.5 * math.sin(a) if 0.1 < a < 3.04 else 6
         x = -math.cos(a) * 29.6
         r = rng.uniform(5.2, 7.0)
-        rock(s, (r * 1.15, 8.6, r), (x, 0.2, z - r * 0.25), "break_rock_bare" if i % 3 else "break_fresh", tilt=0.0, bevel=0.10)
+        rock(s, (r * 1.15, 7.0, r), (x, 0, z - r * 0.25), "break_rock_bare" if i % 3 else "break_fresh", tilt=0.0, bevel=0.10)
     for e in (-1, 1):
         rock(s, (8.4, 10.5, 9.0), (e * 31.6, 0, 0), "break_rock_bare", yaw=0.0, bevel=0.10)
         rock(s, (6.4, 9.0, 6.6), (e * 30.4, 0.4, 8.0), "break_rock_bare", bevel=0.10)
@@ -525,19 +525,10 @@ def lookout(s):
 
 def footprint(s):
     """One huge three-toed track, painted flat on the ground (never a pit). It walks towards -Y."""
-    k = s.k
-
-    def pad(a, L, w, o, h, key):
-        """A long leaf shape from o in direction a."""
-        d = V(math.cos(a), math.sin(a), 0)
-        n = V(-d.y, d.x, 0)
-        side = [(L * (0.5 - 0.5 * math.cos(math.pi * i / 7)), w * q) for i, q in enumerate((0, 0.62, 0.92, 1.0, 0.86, 0.56, 0.24, 0))]      # wide at the back, a claw at the tip
-        ring = [Vector(o) + d * t + n * q for t, q in side] + [Vector(o) + d * t - n * q for t, q in side[-2:0:-1]]
-        k.loft([ring, [p + UP * h for p in ring]], key)
-    toes = ((0.0, 6.0, 0.95), (-0.52, 4.7, 0.85), (0.52, 4.7, 0.85))
-    for j, (a, L, w) in enumerate(toes):
-        pad(a - math.pi / 2, L + 1.2, w, (0, 0, 0), 0.09 + 0.01 * j, "break_track")
-    pad(-math.pi / 2, 3.4, 1.25, (0, 1.5, 0), 0.12, "break_track")
+    half = [(0.0, 1.9), (0.7, 1.6), (1.05, 0.7), (1.35, -0.4), (2.05, -1.6), (2.9, -2.9), (3.5, -4.1), (2.55, -3.5), (1.6, -2.4), (0.95, -1.7),
+            (1.02, -2.9), (0.8, -4.2), (0.36, -5.2), (0.0, -6.0)]
+    ring = [V(x, y, 0) for x, y in half] + [V(-x, y, 0) for x, y in half[-2:0:-1]]
+    s.k.loft([ring, [p + UP * 0.08 for p in ring]], "break_track")
     s.weight = 0.7
 
 
