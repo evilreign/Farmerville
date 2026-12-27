@@ -58,12 +58,12 @@ local function near(p, x, z): boolean
 	return math.abs(p.X - x) < 0.02 and math.abs(p.Z - z) < 0.02
 end
 local function isHidden(model): boolean
-	return F.hidden[model] == true
+	return F.hidden[model:GetAttribute("Uid")] == true
 end
-F.hidden = {}
+F.hidden = {} -- by uid: Lune before 0.11 gives the same model as another key every time
 local hide = Placement.setLocallyHidden
 Placement.setLocallyHidden = function(model, on)
-	F.hidden[model] = on or nil
+	F.hidden[model:GetAttribute("Uid")] = on or nil
 	hide(model, on)
 end
 
