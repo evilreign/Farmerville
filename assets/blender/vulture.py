@@ -30,6 +30,7 @@ from bird_common import (Part, SIDES, Rx, Ry, Rz, chain_w, const_w, mix, paint_e
 	sd_roundcone, sd_sphere, smax, smin, smoothstep, soft_ell)
 
 LX = 0.31
+WING_GAP = 0.045  # between a folded wing and the body: wider than two voxels, or they fuse
 DY, DZ = 0.1, -0.18  # the head and the top of the neck sit this much forward and down: a hunched look
 
 COATS = {
@@ -97,6 +98,20 @@ class Vulture(bc.Bird):
 		d = smin(d, sd_ellipsoid(P, (0, -0.1, 1.46), (0.42, 0.5, 0.28)), 0.2)
 		return d
 
+	def near_wings_sdf(self, P):
+		"""The body with the thighs and the tail: all that a folded wing lies against."""
+		d = self.torso_sdf(P)
+		for sx in SIDES.values():
+			d = smin(d, sd_ellipsoid(P, (sx * LX, -0.02, 1.26), (0.22, 0.3, 0.32)), 0.12)
+		for i in range(-2, 3):
+			d = smin(d, self.tail_feather_sdf(P, i), 0.04 if i > -2 else 0.08)
+		return d
+
+	def tail_feather_sdf(self, P, i):
+		a = 8 * i
+		c = (0.27 * math.sin(math.radians(a)) * 1.7, -1.16 + 0.03 * abs(i), 1.44)
+		return sd_ellipsoid(P, c, (0.105, 0.52, 0.05), rot_z(a) @ rot_x(30))
+
 	def build_parts(self):
 		B = self.bone_table()
 		parts = []
@@ -138,9 +153,11 @@ class Vulture(bc.Bird):
 			slope = lambda P: P[:, 2] - 0.36 * (P[:, 1] + 0.1)
 
 			def wing_sdf(P, sx=sx):
-				gap = 0.04 * smoothstep(2.12, 1.98, slope(P))
+				# The gap goes round the thighs and the tail too: where a wing is joined to them it
+				# tears open in strips with holes between them when it spreads.
+				gap = WING_GAP * smoothstep(2.12, 1.98, slope(P))
 				th = 0.09
-				shell = np.abs(self.torso_sdf(P) - gap - th / 2) - th / 2
+				shell = np.abs(self.near_wings_sdf(P) - gap - th / 2) - th / 2
 				return smax(shell, bc.wing_patch(P, (sx * 0.5, -0.16, 1.82), (0.36, 0.72, 0.4), 20), 0.05)
 			wwt = chain_w([wa, wb, wc], [f"Wing{s}_Upper", f"Wing{s}_Lower"], blend=0.35)
 
@@ -170,9 +187,7 @@ class Vulture(bc.Bird):
 			t1, t2 = smoothstep(-0.75, -0.95, P[:, 1]), smoothstep(-1.1, -1.35, P[:, 1])
 			return {"Hips": 1 - t1, "Tail1": t1 * (1 - t2), "Tail2": t1 * t2}
 		for i in range(-2, 3):
-			a = 8 * i
-			c = (0.27 * math.sin(math.radians(a)) * 1.7, -1.16 + 0.03 * abs(i), 1.44)
-			add(f"tail{i}", (lambda c, a: lambda P: sd_ellipsoid(P, c, (0.105, 0.52, 0.05), rot_z(a) @ rot_x(30)))(c, a), 0.04 if i > -2 else 0.08, tail_w, "tail", tau=0.015)
+			add(f"tail{i}", (lambda i: lambda P: self.tail_feather_sdf(P, i))(i), 0.04 if i > -2 else 0.08, tail_w, "tail", tau=0.015)
 		# Legs in feathered trousers.
 		for s, sx in SIDES.items():
 			x = sx * LX

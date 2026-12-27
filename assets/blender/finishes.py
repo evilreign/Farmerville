@@ -35,6 +35,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from combine_variants import TURNED, turn_bones
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ANIMALS = os.path.join(ROOT, "assets", "Animals")
@@ -664,29 +667,6 @@ def jpeg(path, size=None):
         im = im.resize((size, size), Image.LANCZOS)
     b = io.BytesIO(); im.save(b, "JPEG", quality=92, subsampling=0)
     return b.getvalue()
-
-
-# The ordinary animals of these species were imported when Studio turned every bone half round
-# its own length, and their clips are fitted to that. A cut body imported today has to be turned
-# in the file, or it moves the wrong way (the goat lifted its head to graze).
-TURNED = {"Goat", "Chicken", "RaceChicken", "Crocodile", "Duck", "Flamingo", "GiantTortoise", "Hippo", "Koala", "Lemur",
-          "Ostrich", "Sloth", "Toucan", "TreeFrog", "Turkey", "Vulture", "Warthog"}
-
-
-def turn_bones(g):
-    """Turns every bone of a glTF 180 degrees about its own Y. The skeleton keeps its shape."""
-    joints = set(g["skins"][0]["joints"])
-    parent = {c: i for i, n in enumerate(g["nodes"]) for c in n.get("children", [])}
-    for i, n in enumerate(g["nodes"]):
-        x, y, z, w = n.get("rotation", (0, 0, 0, 1))
-        if parent.get(i) in joints:  # undo the parent's turn: T^-1 * local
-            a, b, c = n.get("translation", (0, 0, 0))
-            n["translation"] = [-a, b, -c]
-            x, y, z, w = -z, -w, x, y
-        if i in joints:  # local * T
-            x, y, z, w = -z, w, x, -y
-        if i in joints or parent.get(i) in joints:
-            n["rotation"] = [x, y, z, w]
 
 
 def export_stone(variant, body):

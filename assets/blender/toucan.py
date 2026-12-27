@@ -31,6 +31,7 @@ from bird_common import (  # noqa: E402
 )
 
 LX = 0.17
+WING_GAP = 0.033  # between a folded wing and the body: wider than two voxels, or they fuse
 NARROW = np.array([1.75, 1.0, 1.0])  # the bill is much narrower than it is deep
 BILL = [((0, 0.46, 1.71), 0.15), ((0, 0.78, 1.745), 0.15), ((0, 1.08, 1.7), 0.115), ((0, 1.3, 1.575), 0.045)]
 LOWER = [((0, 0.46, 1.59), 0.085), ((0, 0.82, 1.58), 0.075), ((0, 1.18, 1.545), 0.035)]
@@ -105,6 +106,9 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 		d = sd_ellipsoid(P, (0, -0.1, 0.9), (0.34, 0.5, 0.35), rot_x(32))
 		return smin(d, sd_ellipsoid(P, (0, 0.08, 1.02), (0.32, 0.32, 0.36)), 0.14)
 
+	def tail_sdf(self, P):
+		return sd_roundcone(P * np.array([0.62, 1, 1.5]), (0, -0.42, 0.72 * 1.5), (0, -0.98, 0.37 * 1.5), 0.11, 0.09) / 1.5
+
 	def build_parts(self):
 		B = self.bone_table()
 		parts = []
@@ -115,7 +119,7 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 			wh, wc = smoothstep(0.0, -0.25, y), smoothstep(0.0, 0.22, y)
 			return {"Hips": wh, "Chest": wc, "Spine": np.maximum(1 - wh - wc, 0)}
 		add("torso", self.torso_sdf, 0, torso_w, "body")
-		add("tail", lambda P: sd_roundcone(P * np.array([0.62, 1, 1.5]), (0, -0.42, 0.72 * 1.5), (0, -0.98, 0.37 * 1.5), 0.11, 0.09) / 1.5, 0.08,
+		add("tail", self.tail_sdf, 0.08,
 			chain_w([(0, -0.34, 0.76), (0, -0.5, 0.66), (0, -0.72, 0.52), (0, -1.0, 0.36)], ["Hips", "Tail1", "Tail2"], blend=0.3), "tail")
 		npts = [(0, 0.08, 1.12), (0, 0.13, 1.4), (0, 0.24, 1.62), (0, 0.3, 1.72)]
 		add("neck", lambda P: smin(sd_roundcone(P, npts[0], npts[1], 0.27, 0.215), sd_roundcone(P, npts[1], npts[2], 0.215, 0.2), 0.08), 0.1,
@@ -128,8 +132,10 @@ class Toucan(z4.EyedAnimal, bc.Bird):
 			wa, wb, wc = B[f"Wing{s}_Upper"][0], B[f"Wing{s}_Lower"][0], B[f"Wing{s}_Lower"][1]
 
 			def wing_sdf(P, sx=sx):
-				gap = 0.03 * smoothstep(1.12, 0.98, P[:, 2] - 0.5 * (P[:, 1] + 0.1))
-				shell = np.abs(self.torso_sdf(P) - gap - 0.026) - 0.026
+				# The gap goes round the tail's root too: a wing tip joined to the tail tears
+				# open in long strips with holes between them when the wing spreads.
+				gap = WING_GAP * smoothstep(1.12, 0.98, P[:, 2] - 0.5 * (P[:, 1] + 0.1))
+				shell = np.abs(smin(self.torso_sdf(P), self.tail_sdf(P), 0.08) - gap - 0.026) - 0.026
 				return smax(shell, sd_ellipsoid(P, (sx * 0.33, -0.16, 0.92), (0.24, 0.47, 0.2), slope), 0.03)
 			base = chain_w([wa, wb, wc], [f"Wing{s}_Upper", f"Wing{s}_Lower"], blend=0.35)
 
