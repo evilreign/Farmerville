@@ -239,3 +239,9 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `TrainCancel` | `{ token }` | – |
 | `TrainPause` | `{ token, tick, on }` stops the round's clock for a tip, or lets it go on. Only in the tutorial (docs/TUTORIAL.md) | – |
 | `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |
+
+## Walking (WalkService)
+
+| action | payload | extra result fields |
+|---|---|---|
+| `WalkStopped` | `{ what: "Lost" \| "Focus" \| "Paused" \| "Frozen" }` what stopped a player who held a walking key (client `KeepWalking`). Counted as the custom event `WalkStopped_<what>` on the Creator Dashboard | – |
