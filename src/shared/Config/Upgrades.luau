@@ -25,8 +25,9 @@ export type Line = {
 }
 
 -- The bucket's own numbers are in Water.BUCKETS.
--- Each costs about 10 to 30 minutes of what a player earns at that point (docs/UPGRADES.md).
-local BUCKET_COSTS = { 0, 10000, 100000, 1000000, 50000000 }
+-- Ten times as much each time, up to the molten one. Then about an hour of what a player earns by then
+-- (docs/UPGRADES.md).
+local BUCKET_COSTS = { 0, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 4000000000, 12000000000, 40000000000 }
 local bucketTiers: { Tier } = {}
 for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
