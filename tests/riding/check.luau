@@ -247,6 +247,83 @@ for _, size in { 1, 8 } do
 	check("  one held open for a pen is left alone", shut:GetAttribute("Open") == false)
 end
 
+print("-- passengers")
+do
+	start({ { "Horse_Bay", 1 }, { "Goat_White", 1 }, { "Hippo_Grey", 8 } })
+	local friends = { server.join(2), server.join(3) }
+	World.run(3)
+	local function send(who: any, name: string, payload: any): any
+		local answer: any = nil
+		server.ask(name, who, payload, function(result)
+			answer = result
+		end)
+		World.run(0.1)
+		return answer
+	end
+	local function hop(who: any): any
+		who.Character:PivotTo(CFrame.new(1007, 3, -30))
+		return send(who, "HopOn", { rider = 1 })
+	end
+	local function off(who: any): string?
+		local humanoid = who.Character.humanoid
+		if who:GetAttribute(Riding.WITH) ~= nil or who:GetAttribute(Riding.PLACE) ~= nil then
+			return "still with them"
+		elseif humanoid.HipHeight ~= 2 or humanoid.Sit then
+			return "still sitting"
+		elseif (who.Character.root.RootPriority or 0) ~= 0 then
+			return "still light"
+		end
+		return nil
+	end
+	local one, two = friends[1], friends[2]
+	stand(5, -30)
+	check("nobody rides yet", not hop(one).ok)
+	check("on a goat", ask("RideAnimal", "a2", true).ok)
+	check("  no room for another", not hop(one).ok and off(one) == nil)
+	check("on a horse", ask("RideAnimal", "a1", true).ok)
+	local ridden = animal("a1")
+	local result = hop(one)
+	check("  one fits behind", result.ok and one:GetAttribute(Riding.WITH) == 1 and one:GetAttribute(Riding.PLACE) == 1 and one.Character.humanoid.Sit == true, result.error)
+	check("  the animal knows", ridden:GetAttribute(Riding.GUESTS) == 1)
+	local gap = player.Character.root.CFrame:PointToObjectSpace(one.Character.root.Position)
+	check("  right behind, not in the rider", math.abs(gap.X) < 0.01 and gap.Z > 1.7 and gap.Z < 2.7 and math.abs(gap.Y) < 0.6, gap)
+	check("  asking again changes nothing", hop(one).ok and ridden:GetAttribute(Riding.GUESTS) == 1)
+	check("  no room for a third", not hop(two).ok and two:GetAttribute(Riding.WITH) == nil)
+	check("a passenger can't be ridden along with", not send(two, "HopOn", { rider = 2 }).ok and not send(player, "HopOn", { rider = 1 }).ok)
+	check("getting off", send(one, "HopOff", {}).ok and off(one) == nil and ridden:GetAttribute(Riding.GUESTS) == nil, off(one))
+	check("  back on the ground, beside it", (one.Character.root.Position - ridden:GetPivot().Position).Magnitude < 8 and one.Character.root.Position.Y < 5, one.Character.root.Position)
+	check("  now the other fits", hop(two).ok)
+	two.Character.humanoid.Sit = false
+	two.Character.humanoid.GetPropertyChangedSignal():Fire()
+	check("  jumping gets off too", off(two) == nil, off(two))
+
+	print("-- the ride ends")
+	local function both(): boolean
+		stand(5, -30)
+		World.run(1)
+		return ask("RideAnimal", "a3", true).ok and hop(one).ok and hop(two).ok
+	end
+	check("two on a giant hippo", both() and two:GetAttribute(Riding.PLACE) == 2)
+	server.TravelService.leaving(player, 0)
+	check("the rider teleports: both off, not taken along", off(one) == nil and off(two) == nil and free("a3") == nil, off(one) or off(two) or free("a3"))
+	check("  beside each other", (one.Character.root.Position - two.Character.root.Position).Magnitude > 2)
+	World.run(3)
+	check("the rider gets off", both() and ask("RideAnimal", "a3", false).ok and off(one) == nil and off(two) == nil, off(one) or off(two))
+	check("a passenger teleports: only they go", both() and (server.TravelService.leaving(one, 0) or true) and off(one) == nil and off(two) ~= nil and free("a3") ~= nil)
+	one.Character:PivotTo(CFrame.new(5000, 3, 0))
+	World.run(1)
+	check("  the animal stays with its rider", (animal("a3"):GetPivot().Position - player.Character.root.Position).Magnitude < 60)
+	server.leave(two)
+	check("a passenger leaves the game", animal("a3"):GetAttribute(Riding.GUESTS) == nil)
+	check("riding alone: the passenger gets off", hop(one).ok and send(player, "RideAlone", { alone = true }).ok and off(one) == nil, off(one))
+	check("  and nobody gets on", not hop(one).ok)
+	send(player, "RideAlone", { alone = false })
+	check("  until they may again", hop(one).ok)
+	ask("StoreAnimal", "a3", false)
+	check("the animal is put away under them", off(one) == nil, off(one))
+	check("no errors on the way", #World.errors == 0, World.errors[1])
+end
+
 local store = start({ { "Horse_Bay", 1 } })
 stand(5, -30)
 ask("RideAnimal", "a1", true)
@@ -401,6 +478,39 @@ check("every animal at every size and gait: on its back all the time", worst < 0
 check("also where Roblox doesn't stretch it", off("Hippo_Grey", 8, "Run", 1, 17) < 0.1, off("Hippo_Grey", 8, "Run", 1, 17))
 check("  or by something else", off("Horse_Bay", 3, "Run", 5, 9) < 0.1, off("Horse_Bay", 3, "Run", 5, 9))
 check("nothing to measure: nothing learned", Client.learn(17, 0.01, 0) == 17 and Client.learn(17, 0.001, 0.0001) == 17)
+
+local function guests(variant: string, size: number): number
+	return Riding.guests(Animals.build(variant, size))
+end
+check("room behind the rider: a horse 1, a goat none, a giant 7", guests("Horse_Bay", 1) == 1 and guests("Goat_White", 1) == 0 and guests("Hippo_Grey", 8) == 7, guests("Hippo_Grey", 8))
+do
+	local wrong = nil
+	for name in Seats do
+		local before = 0
+		for size = 1, 14 do
+			local model = Animals.build(name, size)
+			local n = Riding.guests(model)
+			local at = Riding.seat(model)
+			for i = 1, n do
+				local seat = Riding.guestSeat(model, i)
+				-- Never into the one ahead, and on its back wherever that goes.
+				if not seat or seat.z - at.z < 1.79 or seat.height < Riding.MIN_SEAT * 0.6 then
+					wrong = `{name} {size}x place {i}`
+				end
+				at = seat
+			end
+			if n < before - 2 then
+				wrong = `{name} {size}x has room for {n}, {size - 1}x for {before}`
+			end
+			before = n
+		end
+	end
+	check("everybody has a place of their own", wrong == nil, wrong)
+	local model = Animals.build("Horse_Bay", 1)
+	local rows, seat = Seats.Horse.behind, Riding.guestSeat(model, 1)
+	local low, high = math.min(rows[2].height, rows[3].height), math.max(rows[2].height, rows[3].height)
+	check("between two measured places: between their heights", seat.height >= low - 1e-6 and seat.height <= high + 1e-6 and seat.bob.Run.times == rows[2].bob.Run.times, seat.height)
+end
 
 -- The seats must not move the hips: Roblox would throw them up by the height of the animal.
 do

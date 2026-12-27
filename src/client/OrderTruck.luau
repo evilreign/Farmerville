@@ -175,7 +175,7 @@ local function setSolid(on: boolean)
 			return
 		end
 		local p = truckFrame():PointToObjectSpace(at.CFrame.Position)
-		local beside = if Riding.animal() then BESIDE_RIDING else BESIDE
+		local beside = if Riding.animal() or Riding.behind() then BESIDE_RIDING else BESIDE
 		if math.abs(p.X) < Config.SIZE.X / 2 + beside and math.abs(p.Z) < Config.SIZE.Z / 2 + beside and math.abs(p.Y) < 14 then
 			return
 		end

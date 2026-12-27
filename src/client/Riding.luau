@@ -3,7 +3,9 @@
 -- (RideService).
 --   Riding.start(player, taken)   once; taken(): something else has the controls now
 --   Riding.animal() -> Model?     the one you are on
---   Riding.getOn(model) -> boolean / Riding.getOff()   ask the server, and wait for it
+--   Riding.behind() -> Model?     the one you sit on as somebody's passenger
+--   Riding.hopOn(model) -> boolean   behind its rider
+--   Riding.getOn(model) -> boolean / Riding.getOff()   ask the server, and wait for it; getOff also as a passenger
 --
 -- Steering: the same keys, thumbstick or gamepad as walking say where to go. An animal can't
 -- turn on the spot as a player does, so it swings round at its own rate and goes where its
@@ -13,6 +15,8 @@
 -- best, mixed, with Mount_Lift and Mount_Bob to go up and down with the animal's own gait. Those play on
 -- your own character, and Roblox shows them to everyone; other players' animals aren't at the
 -- same point of their stride here as there, so `bobAll` puts every rider in step.
+--
+-- A passenger only has the clips: the server hangs them behind the rider, sitting.
 --
 -- Roblox plays a move of the hips HipHeight / 2 times as large as it is in the clip, and a
 -- rider's HipHeight is the height of the animal: 17 times on an 8x hippo, which threw the
@@ -53,8 +57,9 @@ type Ride = {
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
-	align: AlignOrientation,
-	hold: Attachment,
+	place: number, -- 0: they steer; from 1 on: the passengers
+	align: AlignOrientation?,
+	hold: Attachment?,
 	yaw: number, -- where its nose points
 	pace: number, -- 0 to 1 of full speed
 	turn: number, -- radians/s
@@ -64,6 +69,7 @@ type Ride = {
 
 local current: Ride? = nil
 local mounts: { [Player]: Model } = {} -- what each rider was last seen on
+local lastSeats: { [Player]: { model: Model, place: number, size: number, seat: Rules.Seat? } } = {}
 local asking = false
 
 -- The animal a player is on, once it has streamed in.
@@ -89,6 +95,26 @@ local function riddenBy(player: Player): Model?
 		end
 	end
 	return nil
+end
+
+-- What a player sits on and where: 0 is the rider's own place.
+local function seatedOn(player: Player): (Model?, number)
+	local rider = player:GetAttribute(Rules.WITH)
+	if not rider then
+		return riddenBy(player), 0
+	end
+	local front = Players:GetPlayerByUserId(rider)
+	return if front then riddenBy(front) else nil, (player:GetAttribute(Rules.PLACE) :: number?) or 1
+end
+
+local function seatAt(player: Player, model: Model, place: number): Rules.Seat?
+	local size, last = Animals.sizeOf(model), lastSeats[player]
+	if last and last.model == model and last.place == place and last.size == size then
+		return last.seat
+	end
+	local seat = if place == 0 then Rules.seat(model) else Rules.guestSeat(model, place)
+	lastSeats[player] = { model = model, place = place, size = size, seat = seat }
+	return seat
 end
 
 -- One frame of steering. `want`: where to, on the ground, up to 1 long. Returns the new
@@ -129,7 +155,21 @@ function Riding.learn(stretch: number, hips: number, clips: number): number
 end
 
 function Riding.animal(): Model?
-	return current and current.model
+	return if current and current.place == 0 then current.model else nil
+end
+
+function Riding.behind(): Model?
+	return if current and current.place > 0 then current.model else nil
+end
+
+function Riding.hopOn(model: Model): boolean
+	if asking then
+		return false
+	end
+	asking = true
+	local result = Net.call("HopOn", { rider = model:GetAttribute(Rules.RIDER) })
+	asking = false
+	return result.ok == true
 end
 
 function Riding.getOn(model: Model): boolean
@@ -144,7 +184,11 @@ end
 
 function Riding.getOff()
 	local model = Riding.animal()
-	if model and not asking then
+	if Riding.behind() and not asking then
+		asking = true
+		Net.call("HopOff", {})
+		asking = false
+	elseif model and not asking then
 		asking = true
 		Net.call("RideAnimal", { uid = model:GetAttribute("AnimalUid"), on = false })
 		asking = false
@@ -229,12 +273,13 @@ end
 local function bobAll()
 	local camera = workspace.CurrentCamera
 	for _, player in Players:GetPlayers() do
-		local character, model = player.Character, riddenBy(player)
+		local character = player.Character
+		local model, place = seatedOn(player)
 		local mine = if current and current.character == character then current else nil
 		if not character or not model or not camera or (model:GetPivot().Position - camera.CFrame.Position).Magnitude > BOB_REACH then
 			continue
 		end
-		local seat = Rules.seat(model)
+		local seat = seatAt(player, model, place)
 		local track = if mine then mine.tracks.bob else bobOf(character)
 		if not seat or not track then
 			continue
@@ -271,15 +316,19 @@ local function finish()
 		return
 	end
 	current = nil
-	r.align:Destroy()
-	r.hold:Destroy()
+	if r.align then
+		r.align:Destroy()
+	end
+	if r.hold then
+		r.hold:Destroy()
+	end
 	for _, track in r.tracks :: { [string]: any } do
 		track:Stop(FADE)
 		task.delay(FADE + 0.1, function()
 			track:Destroy()
 		end)
 	end
-	if r.humanoid.Parent then
+	if r.place == 0 and r.humanoid.Parent then
 		r.humanoid.AutoRotate = true
 		for _, state in ACTIONS_OFF do
 			r.humanoid:SetStateEnabled(state, true)
@@ -287,54 +336,58 @@ local function finish()
 	end
 end
 
-local function begin(model: Model, character: Model)
+local function begin(player: Player, model: Model, character: Model, place: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
-	local seat = Rules.seat(model)
+	local seat = seatAt(player, model, place)
 	if not humanoid or not root or not root:IsA("BasePart") or not seat then
 		return
 	end
 	Flight.setEnabled(false)
-	local hold = Instance.new("Attachment")
-	hold.Name = "RideHeading"
-	hold.Parent = root
-	local yaw = yawOf(model:GetPivot())
-	local align = Instance.new("AlignOrientation")
-	align.Name = "RideHeading"
-	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	align.Attachment0 = hold
-	align.RigidityEnabled = true -- steer() has already made it a smooth turn
-	align.CFrame = CFrame.Angles(0, yaw, 0)
-	align.Parent = root
-	humanoid.AutoRotate = false
-	for _, state in ACTIONS_OFF do
-		humanoid:SetStateEnabled(state, false) -- none of them fits somebody on a horse
-	end
-	current = {
+	local ride: Ride = {
 		model = model,
 		character = character,
 		humanoid = humanoid,
 		root = root,
-		align = align,
-		hold = hold,
-		yaw = yaw,
+		place = place,
+		yaw = yawOf(model:GetPivot()),
 		pace = 0,
 		turn = math.max(SLOWEST_TURN, Animals.turnRate(Animals.sizeOf(model)) * TURN),
 		stretch = math.max(1, humanoid.HipHeight / 2),
 		tracks = sit(humanoid, seat),
 	}
+	current = ride
+	if place > 0 then
+		return
+	end
+	local hold = Instance.new("Attachment")
+	hold.Name = "RideHeading"
+	hold.Parent = root
+	local align = Instance.new("AlignOrientation")
+	align.Name = "RideHeading"
+	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	align.Attachment0 = hold
+	align.RigidityEnabled = true -- steer() has already made it a smooth turn
+	align.CFrame = CFrame.Angles(0, ride.yaw, 0)
+	align.Parent = root
+	ride.align, ride.hold = align, hold
+	humanoid.AutoRotate = false
+	for _, state in ACTIONS_OFF do
+		humanoid:SetStateEnabled(state, false) -- none of them fits somebody on a horse
+	end
 end
 
 function Riding.start(player: Player, taken: () -> boolean)
 	local function look()
-		local model, character = riddenBy(player), player.Character
+		local character = player.Character
+		local model, place = seatedOn(player)
 		local r = current
-		if r and (r.model ~= model or r.character ~= character or not r.root.Parent) then
+		if r and (r.model ~= model or r.character ~= character or r.place ~= place or not r.root.Parent) then
 			finish()
 			r = nil
 		end
 		if not r and model and character then
-			begin(model, character)
+			begin(player, model, character, place)
 		end
 	end
 
@@ -343,8 +396,8 @@ function Riding.start(player: Player, taken: () -> boolean)
 	RunService:BindToRenderStep("FV_Riding", Enum.RenderPriority.Input.Value + 2, function(dt)
 		look()
 		local r = current
-		if not r then
-			return
+		if not r or not r.align then
+			return -- on foot, or somebody else steers
 		end
 		local camera = workspace.CurrentCamera
 		local move = if taken() or not camera then Vector3.zero else KeepWalking.vector()
@@ -360,6 +413,7 @@ function Riding.start(player: Player, taken: () -> boolean)
 	RunService.Heartbeat:Connect(bobAll)
 	Players.PlayerRemoving:Connect(function(who)
 		mounts[who] = nil
+		lastSeats[who] = nil
 	end)
 end
 

@@ -213,6 +213,9 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
+| `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |
+| `HopOff` | `{}` puts you on the ground beside it | – |
+| `RideAlone` | `{ alone }` whether you ride without passengers; the ones you have get off | – |
 | `OpenGate` | `{ gate: Model }` opens or closes a barn or fence gate that the animal you ride stands at (BarnGateService). On foot it is the gate's own prompt | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |

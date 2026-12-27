@@ -197,7 +197,7 @@ local function begin(player: Player, payload: any): any
 	if not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
 		return Net.fail("You can't train right now.")
 	end
-	if player:GetAttribute(Riding.RIDING) then
+	if player:GetAttribute(Riding.RIDING) or player:GetAttribute(Riding.WITH) then
 		return Net.fail("Get off your animal first.")
 	end
 	if (root.Position - station.Position).Magnitude > Config.REACH then
