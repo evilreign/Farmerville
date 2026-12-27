@@ -14,7 +14,7 @@ Walk up to a wild horse or cow and a cinematic takes over:
    `assets/animation/chase_faces.py` into `Shared/Chase/FaceFrames.luau`, seen
    three-quarters on so an animal's side-set eyes show), with a sign in the
    black bar above them that says how lucky the find is: its rarity and the
-   odds of meeting it (`Shared/WildOdds.luau`), a low shot over
+   odds of meeting one like it, such as a Big Zebra (`Shared/WildOdds.luau`), a low shot over
    your rope hand with a WANTED poster comparing your Speed and Strength with
    its own, and then the draw: the animal bolts and you launch after it.
 3. **Sprint and throw.** You close in for a couple of seconds (no keys), then
