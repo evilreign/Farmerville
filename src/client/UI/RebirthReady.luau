@@ -42,7 +42,8 @@ local function build(win: any)
 	local board = C.board(win.content, { title = "Time to rebirth!", icon = UIArt.Icons.Rebirth, emoji = "🔄", onClose = win.close, signWidth = 540 })
 
 	local left = paper(board, "Picture", UDim2.fromOffset(EDGE, TOP), UDim2.fromOffset(PICTURE, TALL))
-	C.icon(C.frame({ Name = "Holder", Size = UDim2.new(1, 0, 1, -50), Position = UDim2.fromOffset(0, 8), Parent = left }), UIArt.Icons.Rebirth, "🔄", PICTURE / 2, 184)
+	local farm = UIArt.Icons.RebirthFarm
+	C.icon(C.frame({ Name = "Holder", Size = UDim2.new(1, 0, 1, -50), Position = UDim2.fromOffset(0, 8), Parent = left }), if farm.id ~= "" then farm else UIArt.Icons.Rebirth, "🔄", PICTURE / 2, 196)
 	C.label({ Name = "Count", Text = "Rebirth " .. (count + 1), FontFace = Fonts.western, TextSize = 24, TextColor3 = Colors.woodText, TextXAlignment = CENTER, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -14), Size = UDim2.new(1, 0, 0, 32), Parent = left })
 
 	local right = paper(board, "Gains", UDim2.fromOffset(EDGE + PICTURE + 14, TOP), UDim2.new(1, -EDGE * 2 - PICTURE - 14, 0, TALL))
