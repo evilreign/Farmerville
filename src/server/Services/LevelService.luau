@@ -119,7 +119,7 @@ local toldMaxed: { [any]: { [string]: number } } = setmetatable({}, { __mode = "
 
 local function tellMaxed(player: any, data: any, stat: Levels.Stat)
 	local limit = Levels.limit(data.rebirths)
-	local advice = Levels.maxedAdvice(data.levels, limit, stat)
+	local advice = Levels.maxedAdvice(data.levels, data.rebirths, stat)
 	local told = toldMaxed[player] or {}
 	toldMaxed[player] = told
 	local now = os.clock()

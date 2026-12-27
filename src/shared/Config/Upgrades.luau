@@ -110,10 +110,11 @@ Upgrades.LINES = {
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round. A race gives as much as the same tier of bull at first and a tenth more from the middle
-	-- on, in less time: a quarter to a half more XP a minute (owner's request).
+	-- round. A race gives a little more than the same tier of bull up to the ninth and
+	-- less from there on, 78% on the last seven, which with its shorter time is about the same XP
+	-- a minute (owner's request: too fast at high levels).
 	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
-	-- around the time a player gets there. Each gives half as much again as the one before.
+	-- around the time a player gets there. Each gives 1.4 to 1.6 times the one before.
 	{
 		id = "race",
 		shop = "race",
@@ -129,17 +130,17 @@ Upgrades.LINES = {
 			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 570 },
 			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 870 },
 			{ name = "Nugget's Gold Mine", cost = 50000, value = 1320 },
-			{ name = "Rumblebeak's Temple", cost = 120000, value = 2000 },
-			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 3050 },
-			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 4650 },
-			{ name = "Frostfeather's Glacier", cost = 1000000, value = 7050 },
-			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 10700 },
-			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 16100 },
-			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 24200 },
-			{ name = "Hydracluck's Castle", cost = 12000000, value = 36300 },
-			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 54500 },
-			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 82000 },
-			{ name = "King Gemcluck's Palace", cost = 60000000, value = 123000 },
+			{ name = "Rumblebeak's Temple", cost = 120000, value = 1850 },
+			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 2650 },
+			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 3750 },
+			{ name = "Frostfeather's Glacier", cost = 1000000, value = 5300 },
+			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 7500 },
+			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 11300 },
+			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 17000 },
+			{ name = "Hydracluck's Castle", cost = 12000000, value = 25400 },
+			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 38200 },
+			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 57400 },
+			{ name = "King Gemcluck's Palace", cost = 60000000, value = 86100 },
 		},
 	},
 	{
@@ -233,7 +234,7 @@ function Upgrades.toSave(tiers: Tiers): { [string]: number }
 end
 
 -- How much more XP this tier of a training line gives than the one before: "1.8x the XP
--- you got before". Nil for the farm's lines. Every step should be at least 1.5, or a
+-- you got before". Nil for the farm's lines. Every step should be at least 1.4, or a
 -- player can't feel it.
 function Upgrades.xpStep(line: Line, tier: number): string?
 	if tier < 2 or not (line.stat or line.shop == "race" or line.shop == "bull") then

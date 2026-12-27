@@ -98,8 +98,8 @@ local function listCard(board: Frame, title: string, color: Color3, y: number, h
 	end
 end
 
--- How far a stat is on the way to the limit.
-local function goalBar(board: Frame, stat: Levels.Stat, picture: UIArt.Picture, emoji: string, color: Color3, x: UDim): (level: number, limit: number) -> ()
+-- How far a stat is on the way to the level a rebirth needs.
+local function goalBar(board: Frame, stat: Levels.Stat, picture: UIArt.Picture, emoji: string, color: Color3, x: UDim): (level: number, needed: number) -> ()
 	local body = C.frame({ Name = stat, Position = UDim2.new(x, UDim.new(0, TOP + CARDS_HEIGHT + 12)), Size = UDim2.new(0.5, -EDGE - 7, 0, 66), Parent = board })
 	Theme.paper(body, 8)
 	paperArt(body)
@@ -111,11 +111,11 @@ local function goalBar(board: Frame, stat: Levels.Stat, picture: UIArt.Picture, 
 	Theme.stroke(track, Colors.woodEdge, 2, 0)
 	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, Parent = track })
 	Theme.corner(fill, Theme.Radius.pill)
-	return function(level, limit)
-		local done = level >= limit
-		fill.Size = UDim2.fromScale(math.clamp(level / limit, 0, 1), 1)
+	return function(level, needed)
+		local done = level >= needed
+		fill.Size = UDim2.fromScale(math.clamp(level / needed, 0, 1), 1)
 		fill.BackgroundColor3 = if done then Colors.leaf else color
-		count.Text = if done then string.format("Level %d, ready!", level) else string.format("Level %d of %d", level, limit)
+		count.Text = if done then string.format("Level %d, ready!", level) else string.format("Level %d of %d", level, needed)
 		count.TextColor3 = if done then Colors.woodGood else Colors.woodText
 	end
 end
@@ -210,8 +210,9 @@ local function build(win: any)
 
 		setLost({ "Speed and Strength at level 1", "Your first running speed" })
 		setKept({ "All your coins", "Your land, barn and buildings", string.format("Your animals (%d), bag and tickets", #s.animals), "Every upgrade you bought" })
-		setSpeed(s.levels.speed.level, now.limit)
-		setStrength(s.levels.strength.level, now.limit)
+		local needed = Levels.rebirthLevel(rebirths)
+		setSpeed(s.levels.speed.level, needed)
+		setStrength(s.levels.strength.level, needed)
 
 		if not s.rebirth.ready then
 			confirming = false
