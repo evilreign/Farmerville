@@ -1,7 +1,8 @@
--- Dusty's stall in the market: training gear (lassos, boots) and farm upgrades (bucket,
--- well). Land and barn have a page too when they are sold (Progression.BY_REBIRTH is
--- false). Rebirth has its own menu (RebirthMenu.luau).
---   UpgradeUI.open(shop)   ShopWindow opens it at the stall
+-- Upgrades in the market's shops: the whole of Dusty's stall (lassos, boots), and the page
+-- with buckets and wells at Marina's. Land and barn have a page at Dusty's too when they
+-- are sold (Progression.BY_REBIRTH is false). Rebirth has its own menu (RebirthMenu.luau).
+--   UpgradeUI.open(shop)                ShopWindow opens it at Dusty's stall
+--   UpgradeUI.lines(win, parent, shop)  fills `parent` with what a shop sells (Upgrades.soldAt)
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
 -- barn tiers are in Progression.luau.
@@ -145,7 +146,7 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	win.maid:give(State.Changed:Connect(refresh))
 end
 
-local function linesView(win: any, parent: Instance, shopId: string)
+function UpgradeUI.lines(win: any, parent: Instance, shopId: string)
 	local lines = Upgrades.soldAt(shopId)
 	for i, line in lines do
 		lineCard(win, parent, line, i, #lines)
@@ -157,10 +158,7 @@ end
 ---------------------------------------------------------------------------
 local PAGES = {
 	{ name = "Training Gear", build = function(win: any, page: Frame)
-		linesView(win, page, "training")
-	end },
-	{ name = "Farm Upgrades", build = function(win: any, page: Frame)
-		linesView(win, page, "farm")
+		UpgradeUI.lines(win, page, "training")
 	end },
 }
 if not Progression.BY_REBIRTH then
@@ -176,6 +174,10 @@ function UpgradeUI.open(shop: any)
 		width = 1040,
 		height = 720,
 		build = function(win)
+			if #PAGES == 1 then
+				PAGES[1].build(win, win.content)
+				return
+			end
 			local names, frames = {}, {}
 			for i, page in PAGES do
 				names[i] = page.name

@@ -3,8 +3,9 @@
 | Where | What |
 |---|---|
 | **The Rebirth menu** (side button or U) | Only the rebirth |
-| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time. Dusty sells the same ones |
-| **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on two pages: Training Gear (lassos for Strength XP, boots for Speed XP) and Farm Upgrades (bucket, well) |
+| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time. Marina sells the same ones |
+| **Dusty's Training Gear** (stall 5 of the market) | Lassos for Strength XP and boots for Speed XP |
+| **Wells & Troughs**, Marina's stall (stall 3) | Buckets and wells, on the page Wells & Buckets beside the troughs |
 | **Rebirthing** | More land and a bigger barn, see below |
 
 ## Prices
@@ -56,7 +57,7 @@ The prices of the last two were set as the biggest goals, for after the sixth re
 
 ## The pasture
 
-The pasture is no longer sold: the well took its place at the stall. Players who bought
+The pasture is no longer sold: the well took its place. Players who bought
 a tier keep it and what it saves.
 
 ## How prices are set
@@ -101,11 +102,11 @@ until the player has rebirthed.
 
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
-- `src/client/UI/UpgradeUI.luau`: Dusty's stall. `LandBarn.luau` is the land and barn page, for when they are sold.
+- `src/client/UI/UpgradeUI.luau`: Dusty's stall, and Marina's page of buckets and wells. `LandBarn.luau` is the land and barn page, for when they are sold.
 - `src/server/Services/WornGearService.luau`: puts the boots a player owns on their feet
   (`src/shared/Models/WornBoots.luau`; tier 1 is the avatar's own shoes) and sets their attribute
   `LassoTier`, which `src/client/Chase/RopeMesh.luau` reads to draw that lasso.
-- The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
+- The stalls are ordinary market stalls: `Shops.luau` and `src/server/World/Market.luau`.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
   beside the barn.
