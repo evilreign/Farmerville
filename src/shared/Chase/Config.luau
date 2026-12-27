@@ -23,6 +23,9 @@ Config.TRIGGER_DISTANCE = 4.5
 Config.TRIGGER_DISTANCE_MIN = 1.5
 Config.TRIGGER_OUTLEVEL_FROM = 1.25
 Config.TRIGGER_OUTLEVEL_FULL = 4
+-- Snakes let you come closer still: this much of the distance above, and measured from
+-- the body itself rather than in a circle as wide as it is long (SnakeReach).
+Config.SNAKE_TRIGGER = 2 / 3
 -- After a chase ends (caught or escaped) the player can't start another for
 -- this long. An animal that got away can't be chased by that player for
 -- ESCAPE_COOLDOWN, counted from the moment it got away (FAIL_LENGTH of it is

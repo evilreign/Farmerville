@@ -20,20 +20,22 @@ Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
--- Each level costs this many times the one before, up to the level in `to`. It is
--- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
--- they come slower and no rebirth helps yet, so it eases off, and again later on.
--- Past 300 it only has to keep up with what is still to come. A rebirth raises the limit
--- by 100 and more, and its top levels then cost 1.8 to 2.1 times as much, for 1.8 times the
--- XP. So each takes a bit longer than the one before, until there are new tiers like today's.
+-- Each level costs this many times the one before, up to the level in `to`. That keeps step
+-- with the upgrades (Config/Upgrades.luau): with the ones a player can pay for by then, levels come
+-- as fast as they should, and with old ones many times slower, so players have to go and earn
+-- coins (owner's request). Make the one steeper and the other has to follow, or the game takes longer
+-- to beat. Past 350 there is only gear left to buy, one for every rebirth or two. The top levels
+-- of each rebirth then cost at least 2.6 times as much, for 1.8 times the XP.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
-	{ to = 30, times = 1.12 },
-	{ to = 50, times = 1.06 },
-	{ to = 60, times = 1.065 },
-	{ to = 120, times = 1.042 },
-	{ to = 200, times = 1.034 },
-	{ to = 300, times = 1.022 },
+	{ to = 15, times = 1.255 },
+	{ to = 30, times = 1.158 },
+	{ to = 50, times = 1.118 },
+	{ to = 100, times = 1.092 },
+	{ to = 175, times = 1.083 },
+	{ to = 250, times = 1.05 },
+	{ to = 350, times = 1.0348 },
+	{ to = 1300, times = 1.0096 },
 	{ to = math.huge, times = 1.006 },
 }
 
@@ -69,7 +71,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 17, 19, 22, ... 519 at 30.
+-- XP to go from `level` to the next one: 15, 19, 24, 30, ... 3,256 at 30.
 function Levels.needed(level: number): number
 	local cost, from = Levels.FIRST_COST, 1
 	for _, band in Levels.GROWTH do

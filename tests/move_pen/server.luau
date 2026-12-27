@@ -299,7 +299,39 @@ for _, one in pen(LEFT - 16, LOW, 16, 16) do
 end
 farm(yard)
 check("the barn closes this one", areaAt(LEFT - 8, LOW + 8) > 0)
-check("and so it stays", moveAll(yard[1], -20, 0).error == "The barn is part of this pen, and it can't be moved.")
+check("and so it stays", moveAll(yard[1], -20, 0).error == "The barn is one side of this pen, so it can't move all at once. Move or store its fences one by one.")
+
+-- The barn grew over a pen.
+local loft = TIER.groundHeight
+local over = pen(LEFT - 8, LOW + 4, 16, 16)
+local out, inBarn, up = rec("trough_wooden", LEFT - 4, LOW + 12), rec("trough_wooden", LEFT + 4, LOW + 12), rec("trough_wooden", LEFT + 4, LOW + 12)
+up.y = loft
+farm(over, { out, inBarn, up })
+before = copy()
+result = moveAll(over[1], -30, 0)
+check("a pen that the barn grew over comes out", result.ok and over[1].x == before[over[1].uid].x - 30, result.error)
+check("with what stands outside, and not what is in the barn", out.x == before[out.uid].x - 30 and inBarn.x == before[inBarn.uid].x and up.x == before[up.uid].x)
+over = pen(LEFT + 4, LOW + 4, 16, 16)
+inBarn, up = rec("trough_wooden", LEFT + 12, LOW + 12), rec("trough_wooden", LEFT + 12, LOW + 12)
+up.y = loft
+farm(over, { inBarn, up })
+before = copy()
+result = moveAll(over[1], -40, 0)
+check("one that is all in the barn too, with what is in it", result.ok and inBarn.x == before[inBarn.uid].x - 40 and up.x == before[up.uid].x, result.error)
+local WIDE, DEEP = 72, 56
+over = pen(LEFT - 10, LOW - 8, WIDE, DEEP)
+inBarn = rec("trough_wooden", LEFT + 12, LOW + 12)
+farm(over, { inBarn })
+before = copy()
+result = moveAll(over[1], 2, 0)
+check("a pen round the barn can go a bit", result.ok and over[1].x == before[over[1].uid].x + 2 and inBarn.x == before[inBarn.uid].x, result.error)
+check("but its fences don't go through the barn", not moveAll(over[1], 20, 0).ok)
+result = nil
+for _, one in pen(LEFT - 4, LOW + 4, 8, 8) do
+	farm({ one })
+	result = result or if handlers.Store(player, { uid = one.uid }).ok then nil else one.uid
+end
+check("every fence in the barn's walls can be stored", result == nil)
 
 -- Paths and heights.
 walls = pen(-80, -80, 16, 16)
