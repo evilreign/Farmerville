@@ -374,6 +374,20 @@ local function cafeTable(m: Model, at: CFrame)
 	clear(parts)
 end
 
+-- Their pole would otherwise make one big cone of table and stools. The template
+-- has this from Assets.prepareTemplates, but the copies in the world don't always
+-- take it over. It can only be set from the Command Bar (sortAssets, bake); when the
+-- game runs it quietly does nothing.
+local function openTables(decor: Instance?)
+	for _, d in if decor then decor:GetDescendants() else {} do
+		if d.Name == "CafeTable" and d:IsA("MeshPart") then
+			pcall(function()
+				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			end)
+		end
+	end
+end
+
 local function roundBales(m: Model, at: CFrame)
 	local parts = built(m)
 	add(m, "HayBaleRound", at, 3.2 / 3.1, true)
@@ -464,7 +478,9 @@ function VillageProps.swap(world: Instance?): number
 			count += steppingStones(footpaths)
 		end
 	end
-	visit(market and market:FindFirstChild("Decor"))
+	local decor = market and market:FindFirstChild("Decor")
+	visit(decor)
+	openTables(decor)
 	if count > 0 then
 		print(string.format("[Farmerville] Put Blender props in the place of %d part-built ones", count))
 	end
