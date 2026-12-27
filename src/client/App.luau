@@ -1,6 +1,6 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
--- Keys: B build, I inventory (pick an item to build it), K teleport to the market, H home,
+-- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
 --       U rebirth menu, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -52,6 +52,7 @@ local TradingUI = require(script.Parent.UI.TradingUI)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
+local Hammer = require(script.Parent.Build.Hammer)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
@@ -401,6 +402,9 @@ function App.start(player: Player?)
 		EnclosurePopup.hide()
 	end)
 
+	Hammer.start(localPlayer, function()
+		return not (Training.isPlaying() or Chase.isBusy() or NamingScreen.isOpen())
+	end)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
 	WorldUI.start(localPlayer)

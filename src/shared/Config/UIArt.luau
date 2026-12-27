@@ -24,6 +24,21 @@ local UIArt = {
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
+		-- build mode
+		Hammer = { id = "", size = ICON },
+		Move = { id = "", size = ICON },
+		Turn = { id = "", size = ICON },
+		Store = { id = "", size = ICON },
+		Magnet = { id = "", size = ICON },
+		Check = { id = "", size = ICON },
+		Cross = { id = "", size = ICON },
+		Fence = { id = "", size = ICON },
+		Gate = { id = "", size = ICON },
+		Trough = { id = "", size = ICON },
+		Garden = { id = "", size = ICON },
+		Decor = { id = "", size = ICON },
+		Path = { id = "", size = ICON },
+		Ruler = { id = "", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
