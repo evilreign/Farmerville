@@ -1,40 +1,75 @@
 --!strict
--- What shows while you ride the bull: the arrow to press for the coming buck with a ring
--- that closes on it, how well you're holding on, and the five steps.
+-- What shows while you ride the bull: the discs it flings off, which fall into four open loops of
+-- rope at the bottom of the screen, how well you're holding on, and the five steps. A disc
+-- falls to the loop of the button to press, and fills it just as the buck lands. The loops are
+-- what you tap or click.
+--
+-- The pictures are Ride in Shared/Config/UIArt.luau. Until they are uploaded, plain shapes stand in.
 
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UIArt = require(Shared.Config.UIArt)
+local BullRide = require(Shared.Training.BullRide)
+
+local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local TrainingUI = require(script.Parent.TrainingUI)
 
 local BullUI = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
 local GREEN, AMBER, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(250, 190, 70), Color3.fromRGB(232, 82, 66)
-local TURN = { 180, 0, -90, 90 } -- the arrow is drawn pointing right
-local KEYS = { "A", "D", "W", "S" }
-local RING = 96
+local SPENT = Color3.fromRGB(120, 116, 112) -- a disc that was missed
+
+local ROPE, RED_FACE, DUST = Color3.fromRGB(233, 200, 140), Color3.fromRGB(210, 58, 40), Color3.fromRGB(214, 184, 140)
+
+-- The buttons as BullRide numbers them: left, right, up, down. place: from the left, 1 to 4.
+-- turn: the plain arrow is drawn pointing right.
+local BUTTONS = {
+	{ name = "Left", place = 1, key = "A", turn = 180 },
+	{ name = "Right", place = 4, key = "D", turn = 0 },
+	{ name = "Up", place = 3, key = "W", turn = -90 },
+	{ name = "Down", place = 2, key = "S", turn = 90 },
+}
+
+-- The part of the screen the discs fall through, in its own pixels.
+local AREA = Vector2.new(560, 380)
+local LOOP_Y, BULL_Y, APART = 310, -25, 132 -- where the loops are, where the bull lets go, and between two loops
+local LOOP, DISC = 108, 96
+local FLUNG = 0.34 -- of the way is the fling, from the bull out to above the loop; then it falls straight down
+local GONE = -0.16 -- how far past its loop a disc is still drawn
+
+local function placeX(place: number): number
+	return AREA.X / 2 + (place - 2.5) * APART
+end
+
+-- far: 1 as the bull lets go, 0 in the loop. Returns where a disc is and how large.
+local function at(far: number, place: number): (number, number, number)
+	local out = math.clamp((1 - far) / FLUNG, 0, 1)
+	local eased = 1 - (1 - out) ^ 2
+	local y = LOOP_Y + (BULL_Y - LOOP_Y) * far - 34 * math.sin(out * math.pi) -- up a little first
+	return AREA.X / 2 + (placeX(place) - AREA.X / 2) * eased, y, 0.35 + 0.65 * eased
+end
 
 -- An arrow of three bars, turned the way it should point.
-local function arrow(parent: Instance, size: number, color: Color3, z: number): Frame
-	local holder = C.frame({ Name = "Arrow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = z, Parent = parent })
-	local function bar(x: number, y: number, length: number, turn: number)
+local function arrow(parent: Instance, share: number, turn: number, color: Color3)
+	local holder = C.frame({ Name = "Arrow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(share, share), Rotation = turn, Parent = parent })
+	for _, b in { { 0.48, 0.5, 0.76, 0 }, { 0.7, 0.36, 0.5, 45 }, { 0.7, 0.64, 0.5, -45 } } do
 		local f = C.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, y),
-			Size = UDim2.fromScale(length, 0.18),
-			Rotation = turn,
+			Position = UDim2.fromScale(b[1], b[2]),
+			Size = UDim2.fromScale(b[3], 0.18),
+			Rotation = b[4],
 			BackgroundTransparency = 0,
 			BackgroundColor3 = color,
-			ZIndex = z,
 			Parent = holder,
 		})
 		Theme.corner(f, 99)
 	end
-	bar(0.48, 0.5, 0.76, 0)
-	bar(0.7, 0.36, 0.5, 45)
-	bar(0.7, 0.64, 0.5, -45)
-	return holder
 end
 
 local function shout(props: { [string]: any }): TextLabel
@@ -46,18 +81,27 @@ local function shout(props: { [string]: any }): TextLabel
 	return label
 end
 
+type Buck = BullRide.Buck
+
 export type Hud = {
 	root: Frame,
-	-- button: the one to press, 1 to 4, or nil for nothing. left: 1 when the arrow appears, 0 as the buck lands.
-	prompt: (button: number?, left: number, now: boolean) -> (),
-	judged: (good: boolean) -> (),
+	-- Puts the discs where they are at `tick`, for the bucks of this ride and, on Auto, of the
+	-- `coming` one, which starts at `ends`. rolled: ticks since the first ride began.
+	scroll: (tick: number, bucks: { Buck }, coming: { Buck }?, ends: number, rolled: number) -> (),
+	pressed: (button: number, down: boolean) -> (),
+	judged: (button: number, good: boolean) -> (),
+	loops: (shown: boolean) -> (),
 	grip: (slip: number) -> (),
 	steps: (done: number) -> (),
 	pads: { TextButton }, -- left, right, up, down
 	destroy: () -> (),
 }
 
-function BullUI.new(title: string, steps: number): Hud
+type Loop = { ring: Frame, scale: UIScale, fill: Frame, down: boolean, lit: boolean }
+type Disc = { frame: Frame, picture: ImageLabel?, born: number }
+
+-- fall: ticks a disc takes from the bull to its loop. good: ticks either side of the buck that count.
+function BullUI.new(title: string, steps: number, fall: number, good: number): Hud
 	local gui, root = C.screen("BullRide", 40)
 
 	-- The grip, along the top, with the steps under it.
@@ -84,61 +128,188 @@ function BullUI.new(title: string, steps: number): Hud
 		pips[i] = pip
 	end
 
-	-- The coming buck. The Auto and Leave buttons and the level bar are below it, up to 132.
-	local target = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -236), Size = UDim2.fromOffset(RING, RING), BackgroundTransparency = 0.15, BackgroundColor3 = Colors.ink, Visible = false, Parent = root })
-	Theme.corner(target, 999)
-	local edge = Theme.stroke(target, Colors.white, 5)
-	local pointing = arrow(target, 62, Colors.white, 5)
-	local closing = C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = target })
-	Theme.corner(closing, 999)
-	local closingStroke = Theme.stroke(closing, Colors.gold, 6)
-	local key = shout({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 8), Size = UDim2.fromOffset(80, 28), Parent = target })
+	-- Everything that falls and what it falls into, right above the level bar.
+	local area = C.frame({ Name = "Loops", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(AREA.X, AREA.Y), Visible = false, Parent = root })
+	local areaScale = Instance.new("UIScale")
+	areaScale.Parent = area
+	TrainingUI.fit(root, function(corners, height)
+		area.Position = UDim2.new(0.5, 0, 1, if corners then -48 else -140)
+		areaScale.Scale = math.clamp(height / 760, 0.93, 1.2)
+	end)
 
-	-- Thumb buttons on touch screens.
+	-- The loops, each with a tall patch to tap.
+	local loops: { Loop } = {}
 	local pads: { TextButton } = {}
-	local middle = UDim2.new(1, -150, 1, -240)
-	for i, at in { Vector2.new(-84, 0), Vector2.new(84, 0), Vector2.new(0, -84), Vector2.new(0, 84) } do
-		local pad = C.button({ text = "", style = "gold", AnchorPoint = Vector2.new(0.5, 0.5), Position = middle + UDim2.fromOffset(at.X, at.Y), Size = UDim2.fromOffset(82, 82), radius = 24, Parent = root })
-		arrow(pad, 46, Colors.ink, 6).Rotation = TURN[i]
-		pad.Visible = UserInputService.TouchEnabled
+	local keys: { TextLabel } = {}
+	for i, b in BUTTONS do
+		local x = placeX(b.place)
+		local ring = C.frame({ Name = "Loop" .. b.name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, LOOP_Y), Size = UDim2.fromOffset(LOOP, LOOP), ZIndex = 3, Parent = area })
+		local scale = Instance.new("UIScale")
+		scale.Parent = ring
+		local inside = C.frame({ Name = "Fill", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), BackgroundTransparency = 0.45, BackgroundColor3 = Colors.ink, ZIndex = 0, Parent = ring })
+		Theme.corner(inside, 999)
+		if not Art.icon(ring, (UIArt.Ride :: any)["Loop" .. b.name], {}) then
+			Theme.stroke(inside, ROPE, 9)
+			arrow(ring, 0.42, b.turn, ROPE)
+		end
+		loops[i] = { ring = ring, scale = scale, fill = inside, down = false, lit = false }
+		keys[i] = shout({ Name = "Key", Text = b.key, TextSize = 22, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, LOOP_Y + 60), Size = UDim2.fromOffset(40, 26), ZIndex = 6, Parent = area })
+		local pad = Instance.new("TextButton")
+		pad.Name = "Pad" .. b.name
+		pad.Text = ""
+		pad.AutoButtonColor = false
+		pad.Selectable = false
+		pad.BackgroundTransparency = 1
+		pad.AnchorPoint = Vector2.new(0.5, 0.5)
+		pad.Position = UDim2.fromOffset(x, LOOP_Y - 15)
+		pad.Size = UDim2.fromOffset(APART, 180)
+		pad.ZIndex = 8
+		pad.Parent = area
 		pads[i] = pad
 	end
+	local function showKeys(last: Enum.UserInputType)
+		local typed = last == Enum.UserInputType.Keyboard or last == Enum.UserInputType.MouseMovement or last == Enum.UserInputType.MouseButton1
+		for _, key in keys do
+			key.Visible = typed
+		end
+	end
+	showKeys(UserInputService:GetLastInputType())
+	local watching = UserInputService.LastInputTypeChanged:Connect(showKeys)
 
-	local flash = 0
+	-- The discs: one for each buck in sight. Ones that are done wait to be used again.
+	local discs: { [Buck]: Disc } = {}
+	local spare: { { Disc } } = { {}, {}, {}, {} }
+	local function newDisc(button: number): Disc
+		local b = BUTTONS[button]
+		local frame = C.frame({ Name = "Disc" .. b.name, AnchorPoint = Vector2.new(0.5, 0.5), Parent = area })
+		local face = Art.icon(frame, (UIArt.Ride :: any)["Disc" .. b.name], {})
+		if not face then
+			frame.BackgroundTransparency = 0
+			Theme.corner(frame, 999)
+			Theme.stroke(frame, Colors.gold, 6)
+			arrow(frame, 0.55, b.turn, Colors.white)
+		end
+		return { frame = frame, picture = face, born = 0 }
+	end
+	local function drop(buck: Buck, disc: Disc)
+		disc.frame.Visible = false
+		discs[buck] = nil
+		table.insert(spare[buck.press], disc)
+	end
+	local function place(buck: Buck, left: number, rolled: number)
+		local far = left / fall
+		local disc = discs[buck]
+		if far > 1 or far < GONE or (buck.quality or 0) > 0 then
+			if disc then
+				drop(buck, disc)
+			end
+			return
+		end
+		local spent = buck.quality ~= nil
+		if not disc then
+			disc = table.remove(spare[buck.press]) or newDisc(buck.press)
+			disc.born = rolled
+			disc.frame.Visible = true
+			discs[buck] = disc
+		end
+		if disc.picture then
+			disc.picture.ImageColor3 = if spent then SPENT else Colors.white
+		else
+			disc.frame.BackgroundColor3 = if spent then SPENT else RED_FACE
+		end
+		local x, y, size = at(far, BUTTONS[buck.press].place)
+		-- Grows in when it appears, and a missed one shrinks away below the loops.
+		local grown = math.clamp((rolled - disc.born) / 5 + 0.2, 0, 1)
+		local leaving = if spent then math.clamp((far - GONE) / 0.08, 0, 1) else 1
+		local wide = DISC * size * grown * leaving
+		disc.frame.Position = UDim2.fromOffset(x, y)
+		disc.frame.Size = UDim2.fromOffset(wide, wide)
+		-- It tumbles off the bull, and is upright well before its arrow matters.
+		disc.frame.Rotation = if far > 1 - FLUNG then (x - AREA.X / 2) * 0.9 * (1 - (1 - far) / FLUNG) else 0
+		disc.frame.ZIndex = if far > 0.5 then 4 else 5
+		if not spent and math.abs(left) <= good then
+			loops[buck.press].lit = true
+		end
+	end
+
+	-- Dust flies from a loop when its disc is caught.
+	local function dust(loop: Loop)
+		for i = 1, 7 do
+			local angle = math.rad(i * 360 / 7 + 12)
+			local puff = C.frame({ Name = "Dust", AnchorPoint = Vector2.new(0.5, 0.5), Position = loop.ring.Position, Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 0.2, BackgroundColor3 = DUST, ZIndex = 2, Parent = area })
+			Theme.corner(puff, 999)
+			Theme.tween(puff, 0.4, { Position = loop.ring.Position + UDim2.fromOffset(math.cos(angle) * 84, math.sin(angle) * 60 - 8), Size = UDim2.fromOffset(58, 58), BackgroundTransparency = 1 })
+			task.delay(0.42, function()
+				puff:Destroy()
+			end)
+		end
+	end
+
+	-- So that the first disc isn't still loading when it should be seen.
+	task.spawn(function()
+		local ids: { string } = {}
+		for _, art in UIArt.Ride do
+			if art.id ~= "" then
+				table.insert(ids, "rbxassetid://" .. art.id)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(ids :: any)
+		end)
+	end)
+
 	return {
 		root = root,
 		pads = pads,
-		prompt = function(button, left, now)
-			if not button then
-				if flash == 0 then
-					target.Visible = false
+		scroll = function(tick, bucks, coming, ends, rolled)
+			for _, loop in loops do
+				loop.lit = false
+			end
+			local seen: { [Buck]: boolean } = {}
+			for _, buck in bucks do
+				seen[buck] = true
+				place(buck, buck.tick - tick, rolled)
+			end
+			if coming then
+				for _, buck in coming do
+					seen[buck] = true
+					place(buck, ends + buck.tick - tick, rolled)
 				end
+			end
+			for buck, disc in discs do
+				if not seen[buck] then
+					drop(buck, disc) -- of a ride that is over
+				end
+			end
+			for _, loop in loops do
+				loop.fill.BackgroundColor3 = if loop.down then Colors.white elseif loop.lit then Colors.gold else Colors.ink
+				loop.fill.BackgroundTransparency = if loop.down then 0.45 elseif loop.lit then 0.2 else 0.45
+			end
+		end,
+		-- The rope pulls tight round what it caught.
+		pressed = function(button, down)
+			local loop = loops[button]
+			loop.down = down
+			Theme.tween(loop.scale, 0.07, { Scale = if down then 0.86 else 1 })
+		end,
+		judged = function(button, well)
+			local loop = loops[button]
+			if well then
+				dust(loop)
 				return
 			end
-			flash = 0
-			target.Visible = true
-			target.BackgroundColor3 = Colors.ink
-			pointing.Rotation = TURN[button]
-			local s = 1 + math.max(left, 0) * 1.5
-			closing.Visible = true
-			closing.Size = UDim2.fromScale(s, s)
-			closingStroke.Color = if now then GREEN else Colors.gold
-			edge.Color = if now then GREEN else Colors.white
-			key.Text = if UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard then KEYS[button] else ""
-		end,
-		judged = function(good)
-			flash += 1
-			local this = flash
-			target.Visible = true
-			target.BackgroundColor3 = if good then GREEN else RED
-			edge.Color = Colors.white
-			closing.Visible = false
-			task.delay(0.22, function()
-				if flash == this and target.Parent then
-					flash = 0
-					target.Visible = false
-				end
+			-- A red ring round the loop that was missed.
+			local ring = C.frame({ Name = "Missed", AnchorPoint = Vector2.new(0.5, 0.5), Position = loop.ring.Position, Size = UDim2.fromOffset(LOOP, LOOP), BackgroundTransparency = 0.5, BackgroundColor3 = RED, ZIndex = 6, Parent = area })
+			Theme.corner(ring, 999)
+			local stroke = Theme.stroke(ring, RED, 6)
+			Theme.tween(ring, 0.35, { BackgroundTransparency = 1 })
+			Theme.tween(stroke, 0.35, { Transparency = 1 })
+			task.delay(0.37, function()
+				ring:Destroy()
 			end)
+		end,
+		loops = function(shown)
+			area.Visible = shown
 		end,
 		grip = function(slip)
 			local left = math.clamp(1 - slip, 0, 1)
@@ -151,6 +322,7 @@ function BullUI.new(title: string, steps: number): Hud
 			end
 		end,
 		destroy = function()
+			watching:Disconnect()
 			gui:Destroy()
 		end,
 	}
