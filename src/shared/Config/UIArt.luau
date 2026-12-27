@@ -25,6 +25,13 @@ local UIArt = {
 		Farm = { id = "80527241255305", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
 	} :: { [string]: Picture },
+	-- The words in the clouds (assets/blender/welcome_clouds.py, assets/UI/Sky; client WelcomeClouds.luau).
+	-- They stay out of the sky until all three have an id.
+	Sky = {
+		Welcome = { id = "", size = Vector2.new(1024, 205) },
+		Farme = { id = "", size = Vector2.new(1024, 407) },
+		Rville = { id = "", size = Vector2.new(1024, 372) },
+	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
 		World_0 = { id = "110457260684150", size = Vector2.new(512, 512) }, -- World_<id>: the look through the portal

@@ -389,3 +389,7 @@ in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with
 `python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
 group of the same file. All eleven are needed: until then the portals are drawn in code.
+
+`assets/UI/Sky` holds the clouds that spell "Welcome to Farmerville" over the farms, made by
+`python assets/blender/welcome_clouds.py`. Upload the three as images and put their numbers in the `Sky` group.
+Until then the sky is empty. `src/client/WelcomeClouds.luau` hangs them up; where and how big is at the top of it.
