@@ -7,7 +7,7 @@
 --   course.follow(s)       every frame: puts up what is ahead of `s`
 --
 -- The farm world is all round it, so this is only the track, its fence, an arch at each
--- line and, not on a phone, the tier's small scenery along the fence. The track comes in
+-- line, a bridge over each dirt path (Shared/Training/Bridges) and, not on a phone, the tier's small scenery along the fence. The track comes in
 -- lengths that go round: what falls behind is used again ahead, so a race makes no new parts
 -- once it is under way. Everything goes when `parent` is destroyed.
 
@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bridges = require(Shared.Training.Bridges)
 local Layout = require(Shared.Config.TrainingLayout)
 local LongCourse = require(Shared.Training.LongCourse)
 local Models = require(Shared.Training.Models)
@@ -34,12 +35,15 @@ local PER_FRAME = 1 -- ...and new ones made in each frame after it
 local DOWN = -LongCourse.HEIGHT -- the fence and the scenery stand on the ground, below the track
 local NEAR, FAR = 13, 13.8 -- studs from the middle of the track to the small scenery, along the fence
 local SMALL = 2 -- pieces of it on each side of a length
+local ON_DECK = 0.36 -- how much the boards of a bridge lie above LongCourse.at without its HEIGHT
+local BOARD = Color3.fromRGB(196, 150, 98)
 local CHALK = Color3.fromRGB(240, 232, 212)
 
 export type Course = { follow: (s: number) -> (), ahead: number }
 
--- One thing in a length: `along` studs into it, `offset` studs to the left of the middle.
-type Thing = { move: (CFrame) -> (), along: number, offset: number, up: number, turn: number, loose: boolean }
+-- One thing in a length: `along` studs into it, `offset` studs to the left of the middle and
+-- `long` studs of the way. `slab`: a piece of track, which stops where a bridge starts.
+type Thing = { move: (CFrame) -> (), along: number, offset: number, long: number, up: number, turn: number, loose: boolean, slab: Part? }
 type Stretch = { Thing }
 
 function RaceCourse.new(tier: number, parent: Instance, start: number, ground: number): Course
@@ -77,22 +81,46 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		line.CFrame = at * CFrame.new(0, 0.11, 0)
 	end
 
+	-- The bridges stay up the whole race: there are six.
+	for _, bridge in Bridges.LIST do
+		local at = LongCourse.at(bridge.s)
+		local base = at + Vector3.new(0, ground - at.Position.Y, 0)
+		local model = Models.bridge(bridge.model, base * CFrame.new(bridge.x, 0, bridge.z), folder)
+		if model then
+			for _, d in if phone then model:GetDescendants() else {} do
+				if d:IsA("BasePart") then
+					d.CastShadow = false
+				end
+			end
+			continue
+		end
+		-- Not imported yet: only boards, so that nobody runs on air.
+		local count = 24
+		local length = 2 * Bridges.REACH / count
+		for i = 0, count - 1 do
+			local board = slab("Board", Vector3.new(Layout.TRACK_WIDTH + 3.5, 0.5, length * 1.08), Enum.Material.Wood, BOARD)
+			board.CFrame = LongCourse.lying(bridge.s - Bridges.REACH + (i + 0.5) * length, 0, length) * CFrame.new(0, ground - 0.19, 0)
+		end
+	end
+
 	-- What goes round --------------------------------------------------------
 	local up: { [number]: Stretch } = {} -- by number, counted from the start line
 	local spare: { Stretch } = {}
 
 	local function make(): Stretch
 		local out: Stretch = {}
-		local function part(p: Part, along: number, offset: number, high: number)
+		local function part(p: Part, along: number, offset: number, high: number, track: boolean)
 			table.insert(out, {
 				move = function(cf)
 					p.CFrame = cf
 				end,
 				along = along,
 				offset = offset,
+				long = p.Size.Z,
 				up = high,
 				turn = 0,
 				loose = false,
+				slab = if track then p else nil,
 			})
 		end
 		local function model(m: Model?, along: number, offset: number, turn: number, loose: boolean)
@@ -104,6 +132,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 					end,
 					along = along,
 					offset = offset,
+					long = LENGTH / 3,
 					up = DOWN,
 					turn = turn,
 					loose = loose,
@@ -114,11 +143,11 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 			-- A bit longer than its share, so a bend has no gaps; one a hair higher than
 			-- the other, so the overlaps don't flicker.
 			local color = track.colors[i % #track.colors + 1]
-			part(slab("Track", Vector3.new(Layout.TRACK_WIDTH, 0.8, LENGTH / 2 * 1.12), track.material, color), (i + 0.5) * LENGTH / 2, 0, -0.34 + i * 0.015)
+			part(slab("Track", Vector3.new(Layout.TRACK_WIDTH, 0.8, LENGTH / 2 * 1.12), track.material, color), (i + 0.5) * LENGTH / 2, 0, -0.34 + i * 0.015, true)
 			for _, lane in { 0.5, 1.5, 2.5 } do
 				local line = slab("Line", Vector3.new(0.24, 0.06, 4.5), if theme.track then Enum.Material.Neon else Enum.Material.SmoothPlastic, if theme.track then theme.glow else CHALK)
 				line.Transparency = if theme.track then 0.35 else 0.25
-				part(line, (i + 0.5) * LENGTH / 2, Layout.laneOffset(lane), 0.09)
+				part(line, (i + 0.5) * LENGTH / 2, Layout.laneOffset(lane), 0.09, false)
 			end
 		end
 		for _, side in { 1, -1 } do
@@ -133,6 +162,23 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		return out
 	end
 
+	-- A piece of track, less what of it a bridge takes the place of.
+	local function layTrack(part: Part, s: number, long: number, up: number)
+		local from, to = s - long / 2, s + long / 2
+		local bridge = Bridges.between(from, to)
+		if bridge then
+			if bridge.s > s then
+				to = math.max(from, bridge.s - Bridges.REACH)
+			else
+				from = math.min(to, bridge.s + Bridges.REACH)
+			end
+		end
+		local left = to - from
+		part.Transparency = if left < 0.1 then 1 else 0
+		part.Size = Vector3.new(part.Size.X, part.Size.Y, math.max(left, 0.1))
+		part.CFrame = LongCourse.at((from + to) / 2) + Vector3.new(0, ground + up, 0)
+	end
+
 	local function place(stretch: Stretch, index: number)
 		local rng = Random.new(tier * 1000 + 500 + index % COUNT) -- the same each time round
 		for _, thing in stretch do
@@ -142,7 +188,20 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 				offset *= rng:NextNumber(NEAR, FAR)
 				turn = rng:NextNumber(0, math.pi * 2)
 			end
-			thing.move(LongCourse.at(index * LENGTH + along, offset) * CFrame.new(0, ground + thing.up, 0) * CFrame.Angles(0, turn, 0))
+			local s = (index * LENGTH + along) % LongCourse.LOOP
+			local up = thing.up
+			if thing.slab then
+				layTrack(thing.slab, s, thing.long, up)
+				continue
+			end
+			local bridge = Bridges.between(s - 4, s + 4)
+			if bridge and thing.loose then
+				up -= 60 -- nowhere to stand: out of sight, under the ground
+			elseif bridge and up < 0 then
+				up += math.min(Bridges.height(s), ON_DECK) -- a fence that stands on the boards
+			end
+			local at = if thing.loose then LongCourse.at(s, offset) else LongCourse.lying(s, offset, thing.long)
+			thing.move((at + Vector3.new(0, ground + up, 0)) * CFrame.Angles(0, turn, 0))
 		end
 	end
 

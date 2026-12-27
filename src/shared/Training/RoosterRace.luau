@@ -15,6 +15,7 @@
 --
 -- Only + - * / and comparisons, so every machine gets the same answer.
 
+local Bridges = require(script.Parent.Bridges)
 local Config = require(script.Parent.Config)
 local Layout = require(script.Parent.Parent.Config.TrainingLayout)
 
@@ -125,6 +126,16 @@ export type Sim = typeof(setmetatable(
 	RoosterRace
 ))
 
+-- Which half of the way round Farmerville a race runs: 0 or 1. The server picks the seeds
+-- so that they take turns (TrainingService).
+function RoosterRace.half(seed: number): number
+	return seed % 2
+end
+
+-- Rows stay off the ramps of a bridge, and this far from where they start and end. The
+-- level part on top has one row.
+local BEFORE_RAMP, AFTER_RAMP = 4, 6
+
 -- Rows of obstacles. Every row leaves a way through: a free lane or something
 -- to jump.
 function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
@@ -141,7 +152,18 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	local mixed = hurdles + tier.mixed
 	local corn = mixed + tier.corn
 	local total = corn + tier.rollers
+	local from = RoosterRace.half(seed) * RoosterRace.DISTANCE
+	local onTop = nil :: Bridges.Bridge? -- the bridge that has had its row
 	while s < RoosterRace.DISTANCE - RoosterRace.LAST_ROW do
+		local bridge = Bridges.between(from + s - AFTER_RAMP, from + s + BEFORE_RAMP)
+		if bridge then
+			if bridge == onTop then
+				s = bridge.s + Bridges.REACH + AFTER_RAMP - from
+			else
+				onTop = bridge
+				s = bridge.s - from
+			end
+		end
 		row += 1
 		-- The first rows teach one thing each: dodge, jump, corn.
 		local roll = rng:NextNumber() * total

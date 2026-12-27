@@ -49,9 +49,6 @@ local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", r
 local ROLLER_RADIUS = 1.9
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
--- A race is half the way round Farmerville. The next one takes the other half.
-local startsAt = 0
-
 -- Asks for the farms and houses along a race, in case this device has let go of them.
 local STREAM_EVERY = 230
 local function streamIn(from: number)
@@ -69,7 +66,7 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
-function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number, _station: number, link: Link.Link): boolean
+function RaceGame.run(session: Session.Session, seed: number, tierIndex: number, _station: number, link: Link.Link): boolean
 	local theme = Themes[tierIndex]
 	local sim = link.sim :: RoosterRace.Sim
 	local tier = sim.tier
@@ -84,8 +81,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		return Layout.trackAt(s, offset) + Vector3.new(0, groundY, 0)
 	end
 	-- Round Farmerville, for the racer.
-	local start = startsAt
-	startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
+	local start = LongCourse.startOf(seed) -- a race is half the way round
 	-- The village is flat: what the terrain is at the start, it is all the way.
 	local first = LongCourse.at(start).Position
 	local courseY = Ground.terrainY(first.X, first.Z) or groundY
@@ -196,11 +192,11 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	end
 	local function showObstacles(s: number, tick: number)
 		nextShown = raise(sim.obstacles, shown, nextShown, s, 0)
-		local seed = link.nextSeed
-		if link.auto and seed and s + showAhead > RoosterRace.DISTANCE then
-			if not coming or coming.seed ~= seed then
+		local following = link.nextSeed
+		if link.auto and following and s + showAhead > RoosterRace.DISTANCE then
+			if not coming or coming.seed ~= following then
 				dropComing()
-				coming = { seed = seed, obstacles = RoosterRace.course(seed, tierIndex), shown = {}, nextShown = 1 }
+				coming = { seed = following, obstacles = RoosterRace.course(following, tierIndex), shown = {}, nextShown = 1 }
 			end
 			local c = coming :: any
 			c.nextShown = raise(c.obstacles, c.shown, c.nextShown, s, RoosterRace.DISTANCE)
@@ -304,8 +300,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		end
 		dropComing()
 		-- The finish line is where the next race starts: from here on, `s` counts from it.
+		-- (The server's seeds take turns at the two halves: RoosterRace.half.)
 		start += LongCourse.LENGTH
-		startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
 		streamIn(start)
 		knocked, hitLane = {}, {}
 		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
@@ -389,7 +385,11 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		local swing = smooth((clock - 0.8) / 1.6)
 		local from = at(s - 15, Layout.laneOffset(2) + (lane - 2) * 2.6)
 		local ahead = at(s + 16, Layout.laneOffset(2) + (lane - 2) * 2.2)
-		local view = CFrame.lookAt(from.Position + Vector3.new(0, 9.5, 0), ahead.Position + Vector3.new(0, 1.5, 0))
+		-- Over a bridge it rises and falls more slowly than you do.
+		local behindY, aheadY = from.Position.Y, ahead.Position.Y
+		local eye = Vector3.new(0, (behindY + 2 * spot.Position.Y + aheadY) / 4 - behindY + 9.5, 0)
+		local target = Vector3.new(0, (spot.Position.Y + aheadY) / 2 - aheadY + 1.5, 0)
+		local view = CFrame.lookAt(from.Position + eye, ahead.Position + target)
 		if sim.done then
 			view = CFrame.lookAt(at(s + 11, 5).Position + Vector3.new(0, 4.5, 0), spot.Position + Vector3.new(0, 3, 0))
 		end

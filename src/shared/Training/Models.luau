@@ -9,6 +9,9 @@
 --   Models.race(tier, piece, cframe, parent?) -> Model?
 --        a piece of that tier's course: Hurdle, Bale, Mud, Boost, Roller, Rail,
 --        Arch, DecorA or DecorB. nil if the look has no such piece.
+--   Models.bridge(name, cframe, parent?) -> Model?
+--        a bridge of W1Pack_RaceBridges (race_bridges.py), the middle of its box at
+--        cframe. nil until the pack is imported.
 
 local Shared = script.Parent.Parent
 local Assets = require(Shared.Util.Assets)
@@ -120,6 +123,34 @@ function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instan
 	model.PrimaryPart = nil
 	model.WorldPivot = cframe
 	model.Parent = parent
+	return model
+end
+
+local LANTERN = rgb(255, 206, 120)
+
+function Models.bridge(name: string, cframe: CFrame, parent: Instance?): Model?
+	local template = Assets.get("World1", name)
+	if not template then
+		return nil
+	end
+	local model = Assets.spawn(template, cframe * CFrame.Angles(0, math.pi, 0), nil, parent)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+			if d.Name == "Glow" then
+				local skin = d:FindFirstChildOfClass("SurfaceAppearance")
+				if skin then
+					skin:Destroy()
+				end
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				d.Material = M.Neon
+				d.Color = LANTERN
+				d.CastShadow = false
+			end
+		end
+	end
 	return model
 end
 

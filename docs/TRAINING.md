@@ -61,6 +61,18 @@ the tier they own. A race is half of it. The next race takes the other half, on 
   (`Session.standIn`) that plays the same clips; the real one is hidden from them, because the course passes the oval.
 - The server takes the grass blades off the ground under it (`Training.clearBlades`), the only change others can see.
 
+It crosses the dirt path of each farm on a bridge, three in every race, so that the paths stay open. They are on the
+racer's screen only, like the track.
+
+- `src/shared/Training/Bridges.luau` says where they stand, how high and how long they are. `LongCourse.at` rises with
+  them, so the racer, the rooster, the obstacles and the camera do too.
+- `assets/blender/race_bridges.py` reads those numbers, the course and the paths, and bakes one model for each bridge,
+  bent to the course and turned to its path. After a change to any of them, run it, copy the lines it prints into
+  `Bridges.LIST` and import the pack again. Until it is imported, plain boards stand in.
+- No row of obstacles is on a ramp or right beside one. One is on the level part on top (`RoosterRace.course`).
+- Which bridges a race has follows from its half of the way round, and that from its seed: the server's seeds take
+  turns at being even and odd (`TrainingService`).
+
 `lune run tests/long_race/check.luau` runs whole races on it, and measures how far it keeps from what stands in the
 published place (`tests/long_race/farm.json`). Update that file when a house or a gate moves.
 
@@ -185,6 +197,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
 | the other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
+| the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb` |
 | the other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
