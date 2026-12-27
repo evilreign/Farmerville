@@ -19,6 +19,7 @@ local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
 local Harvest = require(script.Parent.Parent.Harvest)
+local Riding = require(script.Parent.Parent.Riding)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
@@ -26,6 +27,7 @@ local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
 local Animals = require(Shared.Animals)
+local RidingRules = require(Shared.Riding)
 
 local AnimalPanel = {}
 local Colors = Theme.Colors
@@ -220,6 +222,37 @@ function AnimalPanel.show(model: Model)
 	})
 	-- Side by side, so the panel stays short enough for a phone.
 	local actions = C.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 7, Parent = body })
+	-- One that is too small to ride has the other two over the whole width.
+	local canRide = RidingRules.canCarry(model)
+	local rideWide = if canRide then 0.27 else 0
+	local rideApi: any = nil
+	if canRide then
+		local _
+		_, rideApi = C.button({
+			Name = "Ride",
+			text = "Ride",
+			style = "wood",
+			art = true,
+			font = Fonts.western,
+			Size = UDim2.new(rideWide, -4, 1, 0),
+			textSize = 15,
+			Parent = actions,
+			onClick = function()
+				rideApi.setBusy(true)
+				local on = Riding.animal() ~= model
+				local done = false
+				if on then
+					done = Riding.getOn(model)
+				else
+					Riding.getOff()
+				end
+				rideApi.setBusy(false)
+				if done and current and current.model == model then
+					AnimalPanel.hide()
+				end
+			end,
+		})
+	end
 	local leashButton, leashApi
 	leashButton, leashApi = C.button({
 		Name = "Leash",
@@ -227,7 +260,8 @@ function AnimalPanel.show(model: Model)
 		style = "wood",
 		art = true,
 		font = Fonts.western,
-		Size = UDim2.new(0.5, -4, 1, 0),
+		Position = UDim2.new(rideWide, if canRide then 4 else 0, 0, 0),
+		Size = UDim2.new((1 - rideWide) / 2, if canRide then -6 else -4, 1, 0),
 		textSize = 15,
 		Parent = actions,
 		onClick = function()
@@ -247,13 +281,13 @@ function AnimalPanel.show(model: Model)
 	local bagButton, bagApi
 	bagButton, bagApi = C.button({
 		Name = "ToBag",
-		text = "Put in inventory",
+		text = if canRide then "Put away" else "Put in inventory",
 		style = "wood",
 		art = true,
 		font = Fonts.western,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.5, -4, 1, 0),
+		Size = UDim2.new((1 - rideWide) / 2, if canRide then -6 else -4, 1, 0),
 		textSize = 15,
 		Parent = actions,
 		onClick = function()
@@ -307,9 +341,16 @@ function AnimalPanel.show(model: Model)
 		if leashApi.enabled then -- not while it says "..."
 			leashApi.setText(if leashed then "Take off leash" else "Put on leash")
 		end
+		local ridden = model:GetAttribute(RidingRules.RIDER) ~= nil
+		if rideApi and rideApi.enabled then
+			rideApi.setText(if ridden then "Get off" else "Ride")
+		end
 		if loose then
 			status.Text = "On the loose! Win the chase to get it back."
 			status.TextColor3 = Colors.woodBad
+		elseif ridden then
+			status.Text = "You're riding it"
+			status.TextColor3 = Colors.woodGood
 		elseif leashed then
 			status.Text = "On a walk with you"
 			status.TextColor3 = Colors.woodGood

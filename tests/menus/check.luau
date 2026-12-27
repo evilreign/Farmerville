@@ -184,6 +184,7 @@ local State = {
 	end,
 }
 local asked = {}
+local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
@@ -224,6 +225,16 @@ local stubs = {
 		return model:GetAttribute("Ready") == true
 	end, collect = function()
 		table.insert(asked, "Collect")
+	end },
+	["src/client/Riding"] = { animal = function()
+		return riding
+	end, getOn = function(model)
+		table.insert(asked, "On")
+		riding = model
+		return true
+	end, getOff = function()
+		table.insert(asked, "Off")
+		riding = nil
 	end },
 	["src/client/Flight"] = { Changed = signal("Flight"), toggle = function() end, setAllowed = function() end },
 	["src/client/UI/PhoneStats"] = none,
@@ -307,6 +318,12 @@ local stubs = {
 		end,
 		sizeOf = function(model)
 			return model:GetAttribute("Size")
+		end,
+		modelScale = function(model)
+			return model:GetAttribute("Size")
+		end,
+		speciesOf = function(name)
+			return string.match(name, "^[^_]+")
 		end,
 		finishOf = function(model)
 			return model:GetAttribute("Finish")
@@ -518,6 +535,17 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	check(s[1] .. ": leash", asked[1] == "LeashAnimal", asked[1])
 	AnimalPanel.show(s[3])
 	table.clear(asked)
+	fire(find(root, "Ride"), "Activated")
+	check(s[1] .. ": getting on closes it", asked[1] == "On" and find(root, "AnimalPanel") == nil, asked[1])
+	s[3]:SetAttribute("RiddenBy", 1)
+	AnimalPanel.show(s[3])
+	check(s[1] .. ": says you ride it", string.find(find(root, "Status").Text, "You're riding it", 1, true) == 1)
+	fire(find(root, "Ride"), "Activated")
+	check(s[1] .. ": getting off", asked[2] == "Off", asked[2])
+	s[3]:SetAttribute("RiddenBy", nil)
+	AnimalPanel.hide()
+	AnimalPanel.show(s[3])
+	table.clear(asked)
 	if s[3] == llama then
 		fire(find(root, "Collect"), "Activated")
 	end
@@ -526,6 +554,17 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
+end
+
+do
+	on(PC)
+	local root = playerGui.FV_AnimalPanel
+	AnimalPanel.show(animal("Chicken_White", "Peck", 1, { Food = 6, Water = 2, Grow = 100 }))
+	check("animal: a small one can't be ridden", find(root, "Ride") == nil and find(root, "Leash") ~= nil)
+	AnimalPanel.hide()
+	AnimalPanel.show(animal("Chicken_White", "Pecker", 2.5, { Food = 6, Water = 2, Grow = 100 }))
+	check("animal: a big one of the same kind can", find(root, "Ride") ~= nil)
+	AnimalPanel.hide()
 end
 
 local AnimalPlacer = load("src/client/Build/AnimalPlacer")

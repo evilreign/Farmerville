@@ -7,6 +7,7 @@
 -- by side when it is both. Over an animal that is also ready, they float above that
 -- bubble. They show while its food or water is low (AnimalInfo.isLow) and
 -- there is none that it can get to: the server sets FoodNear and WaterNear when there is.
+-- Not while somebody rides it, who sits right there.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +21,7 @@ local Harvest = require(script.Parent.Harvest)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Feed = require(Shared.Config.Feed)
+local Riding = require(Shared.Riding)
 local Models = require(Shared.Models)
 
 local NeedBubbles = {}
@@ -34,7 +36,7 @@ local started = false
 
 function NeedBubbles.needs(model: Model): (boolean, boolean)
 	local variant = model:GetAttribute("Variant")
-	if type(variant) ~= "string" or model:GetAttribute("Loose") == true or model:GetAttribute("OwnerUserId") ~= Players.LocalPlayer.UserId then
+	if type(variant) ~= "string" or model:GetAttribute("Loose") == true or model:GetAttribute(Riding.RIDER) or model:GetAttribute("OwnerUserId") ~= Players.LocalPlayer.UserId then
 		return false, false
 	end
 	local info = AnimalInfo.derive(variant, tonumber(model:GetAttribute("Size")) or 1)

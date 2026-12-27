@@ -3,6 +3,8 @@
 -- a key that is still down: they only listen for the press, so one from before they were
 -- switched off (a chase) or cancelled counts for nothing until it is pressed again.
 --   KeepWalking.start(player, taken)   once; taken(): a minigame has the walking keys now
+--   KeepWalking.vector() -> Vector3    where the player wants to go this frame, as Roblox's
+--                                      controls count it (-Z ahead of the camera), lost keys included
 --
 -- It also tells the server when something stops a walk (WalkStopped), so that a player's "it
 -- stops at random" can be looked up:
@@ -33,6 +35,14 @@ local WAYS: { [Enum.KeyCode]: Vector3 } = {
 	[Enum.KeyCode.A] = Vector3.new(-1, 0, 0),
 	[Enum.KeyCode.D] = Vector3.new(1, 0, 0),
 }
+
+local mending: Vector3? = nil -- what this walks on with, while the controls have lost a key
+local controlsOf: (() -> any)? = nil
+
+function KeepWalking.vector(): Vector3
+	local controls = if controlsOf then controlsOf() else nil
+	return mending or (if controls then controls:GetMoveVector() else Vector3.zero)
+end
 
 -- Where the keys that are down lead, as Roblox's controls count it.
 function KeepWalking.wanted(held: { [Enum.KeyCode]: boolean }): Vector3
@@ -81,6 +91,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 		end
 		return controls
 	end
+	controlsOf = getControls
 
 	UserInputService.InputBegan:Connect(function(input)
 		-- A key pressed in a minigame or a text box is not for walking, also not afterwards.
@@ -111,6 +122,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 	end)
 
 	local function step(dt: number)
+		mending = nil
 		if taken() then
 			takenAt = os.clock()
 			lostFor, frozenFor = 0, 0
@@ -154,6 +166,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 			if os.clock() - takenAt > AFTER_MINIGAME then
 				report("Lost")
 			end
+			mending = mended
 			player:Move(mended, true)
 		end
 	end

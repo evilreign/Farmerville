@@ -9,6 +9,9 @@
 -- registered with AnimationClipProvider (that only works in Studio; publish
 -- the clips before going live, docs/ANIMALS.md).
 --
+-- One that is being ridden hangs from its rider on the server's welds (RideService): it is
+-- never moved here, only its legs go as fast as the rider does.
+--
 -- Animals have no collisions. The server picks legs on which they stay clear of
 -- each other (AnimalHerd); nothing here has to.
 --
@@ -33,11 +36,13 @@
 -- stays hidden for a moment until it has them, or it would glide.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
+local Riding = require(Shared:WaitForChild("Riding"))
 
 local AnimalAnimator = {}
 
@@ -48,6 +53,7 @@ local CATCH_UP = 8 -- how quickly it closes the gap to where the server has it, 
 local JUMP = 16 -- studs (more for big ones): a gap wider than this is a real teleport
 local STEADY = 0.25 -- seconds the legs keep going after a leg, as the next one is on its way
 local FADE = 0.25 -- seconds to blend from one clip to the next
+local RIDDEN_EASE = 10 -- how quickly a ridden one's legs follow its rider's speed, per second
 local UNSEEN_INTERVAL = 0.2 -- seconds between moves of one that is out of view
 -- Blinks: the Blink clip keys only the eyelids, so it plays over whatever the
 -- animal is doing. Squint has a higher priority and wins over it.
@@ -366,6 +372,16 @@ function AnimalAnimator.track(model: Model, clip: string): AnimationTrack?
 	return track(e, clip)
 end
 
+-- The clip an animal is playing now, and its track. Nil while it isn't animated.
+function AnimalAnimator.playing(model: Model): (string?, AnimationTrack?)
+	local e = entries[model]
+	local clip = e and e.current
+	if not e or not clip then
+		return nil, nil
+	end
+	return clip, e.tracks[clip]
+end
+
 -- A colour's texture downloads the first time an animal of that colour
 -- reaches this client, and until then Roblox draws the mesh plain grey.
 -- Animals stream in up to StreamingTargetRadius away, far beyond where you
@@ -568,7 +584,7 @@ end
 -- Remember that as where it stands, and leave it where it is shown for now.
 local function keep(e: Entry)
 	local shown = e.shown
-	if not shown then
+	if not shown or e.model:GetAttribute(Riding.RIDER) then
 		return
 	end
 	local pivot = e.model:GetPivot()
@@ -670,6 +686,31 @@ local function move(e: Entry, state: string, dt: number, now: number): (string, 
 	return Animals.gaitAt(e.species, math.max(v, turning), size, e.current)
 end
 
+-- The clip and rate for one with a rider on its back.
+local function carry(e: Entry, userId: any, dt: number): (string, number)
+	local model = e.model
+	local size = Animals.sizeOf(model)
+	local rider = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
+	local root = rider and rider.Character and rider.Character:FindFirstChild("HumanoidRootPart")
+	local v = 0
+	if root and root:IsA("BasePart") then
+		local velocity = root.AssemblyLinearVelocity
+		v = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	end
+	-- Smoothed: for other players it comes in steps.
+	e.speed += (v - e.speed) * (1 - math.exp(-RIDDEN_EASE * dt))
+	local yaw = yawOf(model:GetPivot())
+	local turned = (yaw - e.yaw + math.pi) % (2 * math.pi) - math.pi
+	e.yaw = yaw
+	local stride = Animals.speed(e.species, "Walk", size)
+	-- Its feet go round when it turns on the spot.
+	v = math.max(e.speed, math.min(math.abs(turned) / math.max(dt, 1e-3), 4) * stride * 0.5)
+	if v < math.max(0.5, stride * 0.15) then
+		return "Idle", 1
+	end
+	return Animals.gaitAt(e.species, v, size, e.current)
+end
+
 -- Could any of it be on screen? Generous: its shadow and its turn count too.
 local function inView(camera: Camera, cf: CFrame, at: Vector3, size: number): boolean
 	local p = cf:PointToObjectSpace(at)
@@ -734,17 +775,21 @@ local function step(dt: number)
 		if not override then
 			e.owed += dt
 			local shown = e.shown
-			if shown and e.owed < UNSEEN_INTERVAL and not inView(camera, camera.CFrame, shown.Position, Animals.sizeOf(model)) then
+			if shown and not model:GetAttribute(Riding.RIDER) and e.owed < UNSEEN_INTERVAL and not inView(camera, camera.CFrame, shown.Position, Animals.sizeOf(model)) then
 				continue
 			end
 			passed = e.owed
 		end
 		e.owed = 0
 		local state = (model:GetAttribute("AnimalState") :: string?) or "Idle"
+		local riderId = model:GetAttribute(Riding.RIDER)
 		local clip: string, rate: number
 		if override then
 			clip, rate = override(dt)
 			e.shown = nil -- the caller moves it; carry on from there when it lets go
+		elseif riderId then
+			e.shown = nil
+			clip, rate = carry(e, riderId, passed)
 		else
 			clip, rate = move(e, state, passed, now)
 		end
