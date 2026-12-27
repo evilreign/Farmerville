@@ -22,12 +22,12 @@ local pressed: () -> () = function() end
 local function build(): Card
 	-- Under every window and panel, so it never covers a button of theirs.
 	local gui, root = C.screen("FV_Tutorial", 8)
-	-- Phones: up high, clear of the jump button and left of Rebirth. Computers: clear of the list of players.
+	-- Phones: up high, clear of the jump button. Computers: clear of the list of players. Always left of Rebirth.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local note = C.frame({
 		Name = "Note",
 		AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(1, 0.5),
-		Position = if touch then UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0, 60) else UDim2.new(1, -16, 0.46, 0),
+		Position = if touch then UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0, 60) else UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0.46, 0),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = root,
