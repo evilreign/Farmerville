@@ -181,7 +181,7 @@ local function build(kit: Types.Kit, zone)
 	end
 	for _, along in TILES do
 		local z = zone.top - along
-		kit.put("W2_GoldStreetTile", layout.trailX(z), z, 0, { scale = 1.9, flat = true, sink = -0.12 })
+		kit.put("W2_GoldStreetTile", layout.trailX(z), z, 0, { scale = 1.9, flat = true, sink = -0.26 })
 	end
 	for _, spot in LANTERNS do
 		kit.hang("W2_GoldHangingLight", spot[1], zone.top - spot[2], 0, { scale = spot[3], lamp = false })
