@@ -9,6 +9,11 @@
 -- A step that needs something the player doesn't have shows how to get that first
 -- (buying feed without the coins for it says to sell something), so nobody gets stuck.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Progression = require(Shared.Config.Progression)
+
 local Steps = {}
 
 -- Only ever compared with what they were, except for a new player (isDone).
@@ -62,10 +67,12 @@ export type View = {
 
 Steps.STALLS = { "training", "decor", "fences", "water", "feed" } -- once round, ending at the feed
 local STALL_LINES = {
-	training = "Dusty sells every upgrade: boots and lassos for faster training, better buckets, more land and a bigger barn.",
+	training = if Progression.BY_REBIRTH
+		then "Dusty sells boots and lassos for faster training. Your land and barn grow when you rebirth."
+		else "Dusty sells boots and lassos for faster training, more land and a bigger barn.",
 	decor = "Diana sells crates with decorations and paths for your farm. She gets different crates in every 30 minutes.",
 	fences = "Fenwick sells fences. Build a closed pen for animals you want outside the barn. Rarer animals need stronger fences.",
-	water = "Marina sells water troughs. Bigger ones hold more, so you fill them less often.",
+	water = "Marina sells water troughs, bigger buckets and faster wells. Bigger troughs hold more, so you fill them less often.",
 	feed = "Aemion sells food troughs and animal feed. Rarer animals need better feed.",
 }
 

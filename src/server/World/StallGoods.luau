@@ -118,6 +118,10 @@ layouts.water = function(add)
 		local x = if i % 2 == 1 then 3.6 else -3.6
 		add({ kind = "item", id = trough.id, at = shelf(math.ceil(i / 2), x), box = Vector3.new(3.9, 1.3, 1.5), filled = true })
 	end
+	-- Everybody starts with the plastic bucket, so it isn't for sale.
+	for i, x in { 5.1, 3.7, -3.7, -5.1 } do
+		add({ kind = "gear", id = "bucket", tier = i + 1, at = counter(x), box = Vector3.one * 1.2 })
+	end
 	add({ kind = "item", id = "trough_plastic", at = Vector3.new(6.3, 0, -5.5), box = Vector3.new(3.4, 2, 2), yaw = 10, solid = true, filled = true })
 	add({ kind = "item", id = "trough_wooden", at = Vector3.new(-6.3, 0, -5.5), box = Vector3.new(3.4, 2, 2), yaw = -10, solid = true, filled = true })
 end
@@ -139,20 +143,19 @@ layouts.feed = function(add)
 	end
 end
 
--- Lassos on their pegs, buckets under them, boots at the bottom.
+-- Lassos on their pegs, all the boots at the bottom and the best ones again between them.
 layouts.training = function(add)
 	for tier, x in { 5.2, 3.1, 1.05, -1.05, -3.1, -5.2 } do
 		add({ kind = "gear", id = "lasso", tier = tier, at = Vector3.new(x, 7.02, 3.1), box = Vector3.one * 1.5 })
 	end
-	-- Everybody starts with the plastic bucket, so it isn't for sale.
 	for i, x in { 5, 2.8, -2.8, -5 } do
-		add({ kind = "gear", id = "bucket", tier = i + 1, at = shelf(2, x), box = room(1.4) })
+		add({ kind = "gear", id = "boots", tier = i + 2, at = shelf(2, x), box = room(1.4) })
 	end
 	for tier, x in { 5.4, 3.75, 2.1, -2.1, -3.75, -5.4 } do
 		add({ kind = "gear", id = "boots", tier = tier, at = shelf(1, x), box = Vector3.new(1.25, 1.35, SHELF_ROOM.Z) })
 	end
 	add({ kind = "gear", id = "boots", tier = 4, at = counter(4.7), box = Vector3.one * 1.4, yaw = 8 })
-	add({ kind = "gear", id = "bucket", tier = 2, at = counter(-4.7), box = Vector3.one * 1.5, yaw = -10 })
+	add({ kind = "gear", id = "boots", tier = 6, at = counter(-4.7), box = Vector3.one * 1.4, yaw = -8 })
 	add({ kind = "gear", id = "lasso", tier = 2, at = Vector3.new(6.9, 1.09, -5.4), box = Vector3.one * 1.5, yaw = -10 }) -- on the hay bale
 end
 

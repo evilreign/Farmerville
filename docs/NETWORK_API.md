@@ -28,8 +28,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
+  trainingBoost = { speed, strength }, -- what gear and rebirths multiply training XP by, together
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown is the id of the good being advertised
-  upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau)
+  upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau); pasture is no longer sold
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
   adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
@@ -54,8 +55,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
-| `UpgradeLand` | `{}` | – |
-| `UpgradeBarn` | `{}` | – |
+| `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
+| `UpgradeBarn` | `{}` the same | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
 | `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `GetBarn` | `{ plotId }` of any plot in use | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |
@@ -156,7 +157,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
-| `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal | – |
+| `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |
 | `AllowAutoTicket` | `{ worldId, zoneId }` auto-buy may buy this ticket on this trip, though the zone is too hard | – |
@@ -213,11 +214,12 @@ changes goods with `GoodsService.count`, `add` and `take`.
 
 ## Orders and selling (docs/ORDERS.md)
 
-All four are refused more than `Orders.REACH` studs from the trader. `paid` includes the rebirth bonus.
+All of them are refused more than `Orders.REACH` studs from the trader. `paid` includes the rebirth bonus.
 
 | action | payload | extra result fields |
 |---|---|---|
 | `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`), and gold and diamond ones their own share of it | `paid` |
+| `FillOrders` | `{ window, confirmed = true }` fills every order it can with the items that pay the most in total (`Orders.fillAll`), special ones included | `paid, count` |
 | `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |

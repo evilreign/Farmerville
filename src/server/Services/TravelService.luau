@@ -10,6 +10,8 @@
 --       teleport now (ChaseService: in the middle of a chase)
 --   TravelService.setFarmSpot(fn)  fn(player) -> CFrame? on the ground: where the portal to
 --       the farm world puts a player (PlotService: their farm). nil = beside the portal there
+--   TravelService.loadAhead(player, position) -> (ok, message?)   before any teleport the player
+--       asks for: sends them the land there first. Waits; false = they can no longer go
 --   TravelService.blocked(player) -> message?   ask this before any teleport the player asks for
 --
 -- World 1's own spots come from Shared/Config/World1Layout (ARRIVAL_CFRAME,
@@ -136,6 +138,23 @@ end
 
 local travelling: { [any]: boolean } = {}
 
+function TravelService.loadAhead(player: any, position: Vector3): (boolean, string?)
+	if travelling[player] then
+		return false, "You're already on your way."
+	end
+	travelling[player] = true
+	pcall(function()
+		player:RequestStreamAroundAsync(position, TravelService.STREAM_TIMEOUT)
+	end)
+	travelling[player] = nil
+	-- They may have died, left or started a chase in the meantime.
+	if not rootOf(player) then
+		return false, "You can't travel right now."
+	end
+	local why = TravelService.blocked(player)
+	return why == nil, why
+end
+
 function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	local world = Worlds.get(worldId)
 	if not world then
@@ -143,9 +162,6 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	end
 	if not TravelService.isReady(worldId) then
 		return false, world.name .. " isn't open yet."
-	end
-	if travelling[player] then
-		return false, "You're already on your way."
 	end
 	if not rootOf(player) then
 		return false, "You can't travel right now."
@@ -155,12 +171,10 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 		return false, why
 	end
 	local arrival = arrivalFor(player, worldId)
-	travelling[player] = true
-	pcall(function()
-		player:RequestStreamAroundAsync(arrival.Position, TravelService.STREAM_TIMEOUT)
-	end)
-	travelling[player] = nil
-	-- They may have died or left while the area was streaming in.
+	local ok, message = TravelService.loadAhead(player, arrival.Position)
+	if not ok then
+		return false, message
+	end
 	local character = rootOf(player)
 	if not character then
 		return false, "You can't travel right now."

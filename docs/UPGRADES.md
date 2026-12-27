@@ -3,12 +3,14 @@
 | Where | What |
 |---|---|
 | **The Rebirth menu** (side button or U) | Only the rebirth |
-| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time |
-| **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on three pages: training gear (lassos for Strength XP, boots for Speed XP), farm gear (bucket, pasture), land and barn |
+| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time. Marina sells the same ones |
+| **Dusty's Training Gear** (stall 5 of the market) | Lassos for Strength XP and boots for Speed XP |
+| **Wells & Troughs**, Marina's stall (stall 3) | Buckets and wells, on the page Wells & Buckets beside the troughs |
+| **Rebirthing** | More land and a bigger barn, see below |
 
 ## Prices
 
-The prices and boosts are a first guess, meant to be changed. Farm size and barn
+The prices and boosts are a first guess, meant to be changed. Land and barns
 are in `src/shared/Config/Progression.luau`; everything else is in
 `src/shared/Config/Upgrades.luau`, except how much a bucket holds and how much
 more water a well gives (`src/shared/Config/Water.luau`).
@@ -22,12 +24,41 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | 5 | 400,000 | 19x | 5,000,000 | 2,000 | 25,000,000 | 40% less |
 | 6 | 5,000,000 | 32x | | | | |
 
-Land and barns, from the first upgrade to the last:
+## Land and barns
+
+They come with rebirths (owner's request) and aren't sold. The table is `REBIRTH_TIERS` in
+`src/shared/Config/Progression.luau`:
+
+| Rebirths | Land, studs | Barn |
+|---|---|---|
+| 0 | 96 x 96 | Homestead Shed |
+| 1 | 128 x 128 | Farmstead Barn |
+| 2 | 160 x 160 | Bank Barn |
+| 3 | 192 x 192 | Grand Gambrel |
+| 4 | 208 x 208 | Dairy Hall |
+| 5 | 224 x 224 | Estate Barn |
+| 6 | 240 x 240 | Manor Barn |
+| 7 and up | 256 x 256 | Royal Stables |
+
+The first steps are the biggest because the first rebirths take the longest. Nobody loses anything: who has more
+land or a better barn than their rebirths give keeps it, and it grows again once the table passes it. Who has
+rebirthed before gets theirs when they join (`PlotService.growForRebirths`).
+
+To sell them for coins again, set `Progression.BY_REBIRTH` to `false`. That brings back the Land & Barn page at Dusty's
+stall (`LandBarn.luau`) and the old texts, and rebirths stop giving them. Players keep what they have. The prices, from
+the first upgrade to the last:
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Land | 1,000 | 3,000 | 10,000 | 35,000 | 100,000 | 300,000 | 1M | 5M | 30M | 500M |
 | Barn | 1,500 | 5,000 | 18,000 | 60,000 | 200,000 | 600,000 | 2M | 12M | 75M | 1B |
+
+The prices of the last two were set as the biggest goals, for after the sixth rebirth.
+
+## The pasture
+
+The pasture is no longer sold: the well took its place. Players who bought
+a tier keep it and what it saves.
 
 ## How prices are set
 
@@ -38,7 +69,7 @@ A normal player's income in coins an hour, from the simulation (docs/LEVELS.md),
 | Coins an hour | 25,000 | 95,000 | 200,000 | 600,000 | 2M | 6M | 15M | 60M | 150M | 500M | 1.5B | 2.8B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
-The last land and barn are the biggest goals, for after the sixth rebirth. Change an animal's price (docs/ORDERS.md)
+Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 
 | Well | Price | Water at a time | Fills any bucket in |
@@ -71,11 +102,11 @@ until the player has rebirthed.
 
 - `src/server/Services/UpgradeService.luau`: checks and charges `BuyUpgrade`, and
   gives LevelService the lasso and boots boost.
-- `src/client/UI/UpgradeUI.luau`: Dusty's stall. `LandBarn.luau` is the land and barn page.
+- `src/client/UI/UpgradeUI.luau`: Dusty's stall, and Marina's page of buckets and wells. `LandBarn.luau` is the land and barn page, for when they are sold.
 - `src/server/Services/WornGearService.luau`: puts the boots a player owns on their feet
   (`src/shared/Models/WornBoots.luau`; tier 1 is the avatar's own shoes) and sets their attribute
   `LassoTier`, which `src/client/Chase/RopeMesh.luau` reads to draw that lasso.
-- The stall is an ordinary market stall: `Shops.luau` and `src/server/World/Market.luau`.
+- The stalls are ordinary market stalls: `Shops.luau` and `src/server/World/Market.luau`.
 - `src/client/UI/EnclosurePopup.luau`: the sign for a clicked fence, barn or well. It sells the well.
 - `src/shared/Models/Well.luau` builds the well. `WaterService` puts the owner's tier
   beside the barn.

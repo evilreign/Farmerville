@@ -1,5 +1,5 @@
 --!strict
--- What Dusty's stall, the minigames and the well sell (docs/UPGRADES.md).
+-- What Dusty's and Marina's stalls, the minigames and the well sell (docs/UPGRADES.md).
 -- Every price and boost is here; land and barn tiers are in Progression.luau.
 --
 -- A line is bought one tier at a time and never lost, not even by a rebirth.
@@ -12,9 +12,10 @@ local Upgrades = {}
 export type Tier = { name: string, cost: number, value: number }
 export type Line = {
 	id: string,
-	-- "training" and "farm": two pages of Dusty's stall (client UpgradeUI). "race", "bull"
-	-- and "well" are bought at the thing itself.
-	shop: "farm" | "training" | "race" | "bull" | "well",
+	-- "training": Dusty's stall. "water": a page of Marina's (client UpgradeUI). The well is
+	-- there and also at the well itself. "race" and "bull" are bought at the thing
+	-- itself. "none": no longer sold, but who has it keeps it.
+	shop: "water" | "training" | "race" | "bull" | "none",
 	title: string,
 	blurb: string,
 	stat: string?, -- "speed" or "strength": value multiplies the XP from training it
@@ -41,7 +42,7 @@ end
 Upgrades.LINES = {
 	{
 		id = "bucket",
-		shop = "farm",
+		shop = "water",
 		title = "Bucket",
 		blurb = "Carry more water in one trip. Filling up takes no longer.",
 		effect = "Holds %s water",
@@ -50,7 +51,7 @@ Upgrades.LINES = {
 	},
 	{
 		id = "well",
-		shop = "well",
+		shop = "water",
 		title = "Well",
 		blurb = "Draw more water at a time, so your bucket fills sooner.",
 		effect = "%sx water at a time",
@@ -59,7 +60,7 @@ Upgrades.LINES = {
 	},
 	{
 		id = "pasture",
-		shop = "farm",
+		shop = "none", -- the well took its place (owner's request)
 		title = "Pasture",
 		blurb = "Richer grazing. Every animal on your farm gets hungry and thirsty more slowly.",
 		effect = "Animals eat and drink %s%% less",

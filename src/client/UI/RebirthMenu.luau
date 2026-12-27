@@ -3,11 +3,13 @@
 --   RebirthMenu.open()
 --   RebirthMenu.toggle()
 --
--- The rules and numbers are in Shared/Config/Levels.luau.
+-- The rules and numbers are in Shared/Config/Levels.luau, and the land and barn of each
+-- rebirth in Progression.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Levels = require(Shared.Config.Levels)
+local Progression = require(Shared.Config.Progression)
 local UIArt = require(Shared.Config.UIArt)
 
 local Art = require(script.Parent.Art)
@@ -29,6 +31,12 @@ local WIDTH, HEIGHT = 920, 590 -- as tall as a phone has room for
 local EDGE = C.BOARD_EDGE
 local POSTER_WIDTH = 500
 local TOP, CARDS_HEIGHT = 84, 268
+-- The rows of what a rebirth raises: lower when land and barn have one too.
+local ROW_TOP, ROW_STEP = 50, 70
+if Progression.BY_REBIRTH then
+	ROW_TOP, ROW_STEP = 46, 54
+end
+local ROW_HEIGHT = ROW_STEP - 8
 
 local function times(n: number): string
 	return Util.trimNumber(n, 2) .. "x"
@@ -46,18 +54,37 @@ local function paper(parent: Instance, name: string, position: UDim2, size: UDim
 	return body
 end
 
+-- A row with a picture and a name, `right` pixels of it left free for what it raises.
+local function posterRow(poster: Frame, order: number, picture: UIArt.Picture, emoji: string, name: string, right: number): Frame
+	local row = C.frame({ Name = name, Position = UDim2.fromOffset(18, ROW_TOP + (order - 1) * ROW_STEP), Size = UDim2.new(1, -36, 0, ROW_HEIGHT), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = poster })
+	Theme.corner(row, 8)
+	C.icon(row, picture, emoji, 34, ROW_HEIGHT - 8)
+	C.label({ Name = "Name", Text = name, FontFace = Fonts.western, TextSize = if ROW_HEIGHT < 60 then 18 else 19, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(66, 0), Size = UDim2.new(1, -66 - right, 1, 0), Parent = row })
+	return row
+end
+
 -- One thing a rebirth raises: "1x > 1.8x". Returns what sets the two numbers.
 local function gainRow(poster: Frame, order: number, picture: UIArt.Picture, emoji: string, name: string): (string, string) -> ()
-	local row = C.frame({ Name = name, Position = UDim2.fromOffset(18, 50 + (order - 1) * 70), Size = UDim2.new(1, -36, 0, 62), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = poster })
-	Theme.corner(row, 8)
-	C.icon(row, picture, emoji, 34, 54)
-	C.label({ Name = "Name", Text = name, FontFace = Fonts.western, TextSize = 19, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(66, 0), Size = UDim2.new(1, -310, 1, 0), Parent = row })
+	local row = posterRow(poster, order, picture, emoji, name, 244)
 	local now = C.label({ Name = "Now", FontFace = Fonts.numberHeavy, TextSize = 24, TextColor3 = Colors.woodTextDim, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -168, 0, 0), Size = UDim2.new(0, 84, 1, 0), Parent = row })
 	C.label({ Name = "Arrow", Text = "→", FontFace = Fonts.bodyHeavy, TextSize = 28, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -128, 0, 0), Size = UDim2.new(0, 36, 1, 0), Parent = row })
 	local after = C.label({ Name = "After", FontFace = Fonts.numberHeavy, TextSize = 34, TextColor3 = Colors.woodGood, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), Size = UDim2.new(0, 120, 1, 0), Parent = row })
 	return function(before: string, next_: string)
 		now.Text = before
 		after.Text = next_
+	end
+end
+
+-- The farm a rebirth gives: the land on one line, the barn under it.
+local function farmRow(poster: Frame, order: number): (land: string, barn: string) -> ()
+	local row = posterRow(poster, order, UIArt.Icons.Farm, "🏡", "Your farm", 284)
+	local function line(name: string, y: number): TextLabel
+		return C.label({ Name = name, FontFace = Fonts.bodyHeavy, TextSize = 17, TextColor3 = Colors.woodGood, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, y), Size = UDim2.fromOffset(270, 20), Parent = row })
+	end
+	local landText, barnText = line("Land", 3), line("Barn", 23)
+	return function(land, barn)
+		landText.Text = land
+		barnText.Text = barn
 	end
 end
 
@@ -101,6 +128,7 @@ local function build(win: any)
 	local setTraining = gainRow(poster, 1, UIArt.Icons.Bolt, "⚡", "Training XP")
 	local setCoins = gainRow(poster, 2, UIArt.Icons.Coins, "💰", "Coins you earn")
 	local setLimit = gainRow(poster, 3, UIArt.Icons.Trophy, "🏆", "Highest Speed and Strength")
+	local setFarm = if Progression.BY_REBIRTH then farmRow(poster, 4) else nil
 
 	local setLost = listCard(board, "You start over with", Colors.coralDeep, TOP, 100)
 	local setKept = listCard(board, "You keep", Colors.leafDeep, TOP + 112, CARDS_HEIGHT - 112)
@@ -170,6 +198,15 @@ local function build(win: any)
 		setTraining(times(now.trainingMultiplier), times(after.trainingMultiplier))
 		setCoins(times(now.coinMultiplier), times(after.coinMultiplier))
 		setLimit(tostring(now.limit), tostring(after.limit))
+		if setFarm then
+			local landTier, barnTier = Progression.tiersAt(rebirths + 1, s.landTier, s.barnTier)
+			local size, nextSize = Progression.LAND_TIERS[s.landTier].size, Progression.LAND_TIERS[landTier].size
+			local barn = Progression.BARN_TIERS[barnTier].name
+			setFarm(
+				if landTier > s.landTier then string.format("%s → %s land", string.gsub(Util.feet(size, size), " Ft$", ""), Util.feet(nextSize, nextSize)) else Util.feet(size, size) .. " land, as now",
+				if barnTier > s.barnTier then "New barn: " .. barn else barn .. ", as now"
+			)
+		end
 
 		setLost({ "Speed and Strength at level 1", "Your first running speed" })
 		setKept({ "All your coins", "Your land, barn and buildings", string.format("Your animals (%d), bag and tickets", #s.animals), "Every upgrade you bought" })

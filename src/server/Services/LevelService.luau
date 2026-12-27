@@ -184,7 +184,8 @@ local function rebirth(player: any, payload: any): any
 	if blocker then
 		return Net.fail(blocker)
 	end
-	-- Only these two fields. Coins, the farm, animals, gear and upgrades stay.
+	-- Only these two fields. Coins, the farm, animals, gear and upgrades stay, and
+	-- PlotService makes the farm bigger (Rebirthed).
 	data.rebirths += 1
 	data.levels = Levels.fresh()
 	toldMaxed[player] = nil
@@ -228,6 +229,11 @@ function LevelService.start()
 			reason = blocker,
 			trainingMultiplier = now.trainingMultiplier,
 			coinMultiplier = now.coinMultiplier,
+		}
+		-- The very multiplier award() uses, so a sign-up card can say what a round pays.
+		state.trainingBoost = {
+			speed = LevelService.trainingMultiplier(player, "speed"),
+			strength = LevelService.trainingMultiplier(player, "strength"),
 		}
 	end)
 end

@@ -47,6 +47,7 @@ export type PlayerState = {
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
+	trainingBoost: { speed: number, strength: number }, -- everything that multiplies XP, gear and rebirths together
 	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
@@ -78,6 +79,11 @@ local function rebirthInfo(raw: any): RebirthInfo
 	}
 end
 
+local function trainingBoost(raw: any): { speed: number, strength: number }
+	local s = if type(raw) == "table" then raw else {}
+	return { speed = tonumber(s.speed) or 1, strength = tonumber(s.strength) or 1 }
+end
+
 local function upgradeTiers(raw: any): { [string]: number }
 	local out = {}
 	for _, line in Upgrades.LINES do
@@ -105,6 +111,7 @@ State.current = {
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
+	trainingBoost = trainingBoost(nil),
 	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
@@ -146,6 +153,7 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
+		trainingBoost = trainingBoost(s.trainingBoost),
 		orders = {
 			window = tonumber(orders.window) or -1,
 			endsAt = tonumber(orders.endsAt) or 0,

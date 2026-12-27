@@ -1,7 +1,7 @@
 # Training grounds: the strength and speed minigames
 
 Both are in the farm world (`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot
-and press E. The card shows the course you own, what a full round pays, the next upgrade and its
+and press E. The card shows the course you own, what a flawless round pays you with your gear and rebirths, the next upgrade and its
 price, and the Auto button (red is off, green is on). XP is paid a little at a time,
 as each step of a round is passed.
 

@@ -12,7 +12,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
 | Rebirth keeps | everything else: coins, farm, barn, items, animals, tickets, gear, minigame upgrades |
-| Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones |
+| Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
 XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
