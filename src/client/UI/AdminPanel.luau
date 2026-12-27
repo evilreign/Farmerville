@@ -22,7 +22,12 @@ local AdminPanel = {}
 
 local WIDTH = 296
 local ROW, GAP = 32, 4 -- how high a button is, and what is between two
+local TOP = 54 + C.PANEL_SIGN
 local HALF = UDim2.new(0.5, -4, 0, ROW)
+-- From the top of the screen to the page: the menu's place, its sign, the numbers and the perks
+-- switch. Then the frame under the page.
+local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
+local BELOW = C.PANEL_EDGE + 4
 local started = false
 
 function AdminPanel.init()
@@ -37,7 +42,7 @@ function AdminPanel.init()
 	menu, body = C.panel({
 		Name = "Menu",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 54 + C.PANEL_SIGN),
+		Position = UDim2.new(1, -20, 0, TOP),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		style = "board",
@@ -53,26 +58,44 @@ function AdminPanel.init()
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 0, Visible = false, Parent = body })
 	Theme.list(header, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
 
+	-- As high as its page, or what the screen has room for: then the page scrolls.
+	local view = C.scroll({ Name = "Pages", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2, Visible = false, ScrollBarImageColor3 = Theme.Colors.woodEdge, ScrollBarImageTransparency = 0, Parent = body })
+
 	-- The pages, and the numbered buttons under the sign that switch them.
 	local pages: { Frame } = {}
 	local tabs: { any } = {}
 	local shownPage = 1
+	local function fit()
+		local content = -GAP
+		for _, item in pages[shownPage]:GetChildren() do
+			if item:IsA("GuiObject") then
+				content += item.Size.Y.Offset + GAP
+			end
+		end
+		local room = root.AbsoluteSize.Y / C.currentScale - ABOVE - BELOW
+		local scrolls = content > room
+		view.Size = UDim2.new(1, 0, 0, math.min(content, math.max(room, ROW * 2)))
+		view.ScrollingEnabled = scrolls
+		pages[shownPage].Size = UDim2.new(1, if scrolls then -6 else 0, 0, 0) -- beside the scroll bar
+	end
 	-- With the perks off there are no pages, only the switch to turn them on.
 	local function showPage(number: number)
 		shownPage = number
 		header.Visible = State.current.isAdmin
+		view.Visible = State.current.isAdmin
 		for i, frame in pages do
 			frame.Visible = State.current.isAdmin and i == number
 			tabs[i].setStyle(if i == number then "gold" else "wood")
 		end
+		fit()
 	end
 	local function newPage(number: number): Frame
 		local frame = C.frame({
 			Name = "Page" .. number,
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			LayoutOrder = number + 1, -- under the perks switch
-			Parent = body,
+			LayoutOrder = number,
+			Parent = view,
 		})
 		Theme.list(frame, Enum.FillDirection.Vertical, GAP)
 		local _, tab = C.button({
@@ -85,6 +108,7 @@ function AdminPanel.init()
 			LayoutOrder = number,
 			Parent = header,
 			onClick = function()
+				view.CanvasPosition = Vector2.zero
 				showPage(number)
 			end,
 		})
@@ -92,7 +116,6 @@ function AdminPanel.init()
 		return frame
 	end
 	local page1, page2 = newPage(1), newPage(2)
-	showPage(1)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -336,6 +359,8 @@ function AdminPanel.init()
 	end
 	State.Changed:Connect(refresh)
 	refresh()
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	root:GetPropertyChangedSignal("Size"):Connect(fit) -- the menus' scale changed
 end
 
 return AdminPanel

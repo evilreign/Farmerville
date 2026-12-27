@@ -515,7 +515,7 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 end
 
 local AnimalPlacer = load("src/client/Build/AnimalPlacer")
-for _, s in { { "place", PC }, { "place_phone", PHONE } } do
+for _, s in { { "place", PC }, { "place_phone", PHONE }, { "place_small_phone", SMALL }, { "place_upright_phone", UPRIGHT } } do
 	on(s[2])
 	AnimalPlacer.start("b")
 	send("RenderStepped")
@@ -545,15 +545,20 @@ fire(find(playerGui.FV_Windows, "Section_Normal"), "Activated")
 closed("index")
 windows("index_phone", PHONE, Index.open)
 windows("index_upright_phone", UPRIGHT, Index.open)
+windows("index_small_phone", SMALL, Index.open)
 
 local Suggestions = load("src/client/UI/SuggestionUI")
 local function board()
 	Suggestions.open({ Position = Vector3.zero })
 end
+windows("suggestions_read_small_phone", SMALL, board)
+windows("suggestions_read_upright_phone", UPRIGHT, board)
 windows("suggestions_read", PC, board)
 closed("suggestions")
 State.current.isAdmin = false
 windows("suggestions", PC, board)
+windows("suggestions_small_phone", SMALL, board)
+windows("suggestions_upright_phone", UPRIGHT, board)
 windows("suggestions_phone", PHONE, board)
 local note = find(playerGui.FV_Windows, "Note")
 note.Text = "More ducks"
@@ -565,6 +570,8 @@ closed("suggestions_phone")
 
 local Inventory = load("src/client/UI/Inventory")
 Inventory.setAnimalPlaceHandler(function() end)
+windows("inventory_small_phone", SMALL, Inventory.open)
+windows("inventory_upright_phone", UPRIGHT, Inventory.open)
 windows("inventory", PC, Inventory.open)
 fire(find(playerGui.FV_Windows, "Tab_Food & Water"), "Activated")
 look("inventory_items", PC, { "FV_Windows" })
@@ -587,6 +594,8 @@ local screens = {
 	{ "naming_gold_phone", PHONE, "open", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
 	{ "rename", PC, "rename", mine[3], Feed.rarityOfSpecies("Frog"):upper() .. " GIGANTIC" },
 	{ "rename_upright_phone", UPRIGHT, "rename", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
+	{ "rename_small_phone", SMALL, "rename", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
+	{ "naming_gold_small_phone", SMALL, "open", mine[2], Feed.rarityOfSpecies("Llama"):upper() .. " BIG GOLD" },
 }
 for rarity, species in ofRarity do
 	table.insert(screens, { "naming_" .. rarity, PC, "open", record("r", species, species, 1), rarity:upper() })
@@ -627,11 +636,22 @@ look("admin", PC, { "FV_Admin" })
 fire(find(admin, "Tab2"), "Activated")
 check("admin: second page", find(admin, "Page2").Visible and not find(admin, "Page1").Visible)
 look("admin_2", PC, { "FV_Admin" })
-on(PHONE)
-look("admin_2_phone", PHONE, { "FV_Admin" })
-fire(find(admin, "Tab1"), "Activated")
-look("admin_phone", PHONE, { "FV_Admin" })
+for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
+	on(screen)
+	fire(admin.Root, ".AbsoluteSize")
+	for page = 1, 2 do
+		fire(find(admin, "Tab" .. page), "Activated")
+		look((if page == 1 then "admin_" else "admin_2_") .. name, screen, { "FV_Admin" })
+		-- What is over the page, the page and the frame under it.
+		local view = find(admin, "Pages")
+		local bottom = find(admin, "Menu").Position.Y.Offset + 39 + 28 + 4 + 32 + 4 + view.Size.Y.Offset + C.PANEL_EDGE
+		local height = (screen[2] - screen[3]) / C.currentScale
+		check(string.format("admin_%s: page %d ends on the screen", name, page), bottom <= height, string.format("%d of %d", bottom, height))
+		check(string.format("admin_%s: page %d scrolls if it has to", name, page), view.ScrollingEnabled == (screen == SMALL))
+	end
+end
 on(PC)
+fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
 send("State")
 look("admin_perks_off", PC, { "FV_Admin" })
