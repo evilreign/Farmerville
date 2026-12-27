@@ -24,7 +24,6 @@ local Animals = require(Shared.Animals)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
-local Worlds = require(Shared.Config.Worlds)
 
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
@@ -65,43 +64,33 @@ end
 local function poolsFor(data: any): Orders.Pools
 	local bag: { [string]: number } = {}
 	local fromAnimals: { [string]: boolean } = {}
-	local topZone = 0
 	local rarities: { [number]: boolean } = {}
-	local function has(good: Goods.Good)
-		topZone = math.max(topZone, zoneOf(good))
-		rarities[rarityOf(good)] = true
-	end
 	for key, count in data.goods do
 		local good = Goods.parse(key)
 		if good and count > 0 then
 			bag[good.id] = (bag[good.id] or 0) + count
-			has(good)
+			rarities[rarityOf(good)] = true
 		end
 	end
 	for _, animal in data.animals do
 		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
 		if good then
 			fromAnimals[good.id] = true
-			has(good)
+			rarities[rarityOf(good)] = true
 		end
 	end
-	local nextZone = Worlds.zone(Orders.WORLDS[1], topZone + 1)
-	local reachZone = if nextZone and nextZone.open then topZone + 1 else topZone
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, nextZone = {}, shown = data.orders.shown }
+	-- Someone who hasn't been anywhere yet starts in the first zone.
+	local reachZone = math.max(1, data.deepestZone)
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, shown = data.orders.shown }
 	for _, good in Goods.LIST do
 		local id = good.id
 		if fromAnimals[id] then
 			table.insert(pools.animals, id)
 		end
-		local zoneId = zoneOf(good)
-		if zoneId <= reachZone then
+		if zoneOf(good) <= reachZone then
 			table.insert(pools.reach, id)
 			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
 				table.insert(pools.rarity, id)
-			end
-			-- Someone with nothing yet starts in the first zone: that isn't far.
-			if zoneId > math.max(1, topZone) then
-				pools.nextZone[id] = true
 			end
 		end
 	end

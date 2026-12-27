@@ -38,14 +38,12 @@ Orders.MIX = {
 	{ from = "bag", orders = 3 }, -- items in their bag right now, never more than they have
 	{ from = "animals", orders = 2 }, -- items their own animals give
 	{ from = "rarity", orders = 3 }, -- items they don't have, from animals as rare as theirs
-	{ from = "reach", orders = 2 }, -- any item up to the zone after their best one
+	{ from = "reach", orders = 2 }, -- any item from a zone they have been to
 } :: { { from: string, orders: number } }
 
 -- One board asks for the same item in at most this many orders, however much of it
 -- a player has, so emptying the bag of everything else can't fill the board with one thing.
 Orders.SAME_MAX = 4
--- And at most this many orders need something from the zone after their best one.
-Orders.NEXT_ZONE_MAX = 2
 
 Orders.TRADER = {
 	name = "Hank",
@@ -319,14 +317,12 @@ export type Pools = {
 	animals: { string },
 	rarity: { string },
 	reach: { string },
-	nextZone: { [string]: boolean }, -- the ones that count for NEXT_ZONE_MAX
 	shown: string?, -- the one they are showing off
 }
 
 function Orders.generate(rng: Random, pools: Pools): { Order }
 	local left = table.clone(pools.bag) -- what no order has asked for yet
 	local asked: { [string]: number } = {} -- orders that ask for each good
-	local nextZoneOrders = 0
 
 	-- A good for the order that already asks for `counts`, or nil when that line has none.
 	local function choose(from: string, counts: { [string]: number }): string?
@@ -341,15 +337,9 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		else
 			ids = (pools :: any)[from]
 		end
-		local hasNextZone = false
-		for id in counts do
-			hasNextZone = hasNextZone or pools.nextZone[id] == true
-		end
 		local open = {}
 		for _, id in ids do
-			local tooMany = not counts[id] and (asked[id] or 0) >= Orders.SAME_MAX
-			local tooFar = pools.nextZone[id] and not hasNextZone and nextZoneOrders >= Orders.NEXT_ZONE_MAX
-			if not tooMany and not tooFar then
+			if counts[id] or (asked[id] or 0) < Orders.SAME_MAX then
 				table.insert(open, id)
 			end
 		end
@@ -361,7 +351,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	local function leastAsked(): string
 		local best: string? = nil
 		for _, id in pools.reach do
-			if not pools.nextZone[id] and (not best or (asked[id] or 0) < (asked[best] or 0)) then
+			if not best or (asked[id] or 0) < (asked[best] or 0) then
 				best = id
 			end
 		end
@@ -403,13 +393,8 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 				add(leastAsked())
 			end
 		end
-		local needsNextZone = false
 		for id in counts do
 			asked[id] = (asked[id] or 0) + 1
-			needsNextZone = needsNextZone or pools.nextZone[id] == true
-		end
-		if needsNextZone then
-			nextZoneOrders += 1
 		end
 		local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
 		return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }

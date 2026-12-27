@@ -59,6 +59,14 @@ local function coveredZone(player: any, worldId: number): number
 	return if trip and trip.worldId == worldId then trip.covers else 0
 end
 
+-- Remembers how far a player has been (data.deepestZone): orders ask for nothing beyond it.
+local function beenTo(player: any, data: any, worldId: number, zoneId: number)
+	if worldId == BARRIER_WORLD and zoneId > data.deepestZone then
+		data.deepestZone = zoneId
+		PlayerData.markDirty(player)
+	end
+end
+
 local function held(data: any, worldId: number, zoneId: number): number
 	return data.tickets[Worlds.ticketKey(worldId, zoneId)] or 0
 end
@@ -197,6 +205,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 
 	if AdminList.isAdmin(player) then
 		trips[player] = { worldId = worldId, covers = zoneId }
+		beenTo(player, data, worldId, zoneId)
 		syncAttributes(player, data)
 		Net.notify(player, string.format("You used a %s ticket.", zone.name), "success")
 		return true, nil
@@ -237,6 +246,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 		message = string.format("You used a %s ticket.", zone.name)
 	end
 	trips[player] = { worldId = worldId, covers = zoneId }
+	beenTo(player, data, worldId, zoneId)
 	syncAttributes(player, data)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
