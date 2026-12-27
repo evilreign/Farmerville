@@ -17,8 +17,8 @@ local Gear = {}
 local rgb = Color3.fromRGB
 
 -- Stand-in colours, by tier.
-local LASSO = { rgb(196, 160, 108), rgb(222, 170, 90), rgb(160, 82, 60), rgb(112, 70, 44), rgb(196, 204, 214), rgb(240, 192, 72) }
-local BOOTS = { rgb(150, 150, 156), rgb(74, 130, 84), rgb(150, 112, 72), rgb(128, 72, 42), rgb(74, 62, 66), rgb(240, 192, 72) }
+local LASSO = { rgb(196, 160, 108), rgb(222, 170, 90), rgb(160, 82, 60), rgb(112, 70, 44), rgb(196, 204, 214), rgb(240, 192, 72), rgb(150, 208, 244), rgb(255, 122, 26), rgb(84, 82, 148), rgb(190, 214, 250), rgb(124, 62, 196) }
+local BOOTS = { rgb(150, 150, 156), rgb(74, 130, 84), rgb(150, 112, 72), rgb(128, 72, 42), rgb(74, 62, 66), rgb(240, 192, 72), rgb(116, 188, 238), rgb(74, 54, 56), rgb(84, 82, 148), rgb(190, 214, 250), rgb(66, 38, 136) }
 Gear.COLORS = { lasso = LASSO, boots = BOOTS }
 
 local function lasso(model: Model, tier: number)

@@ -89,6 +89,11 @@ Upgrades.LINES = {
 			{ name = "Leather Lasso", cost = 30000, value = 14 },
 			{ name = "Silver Lasso", cost = 400000, value = 25 },
 			{ name = "Golden Lasso", cost = 5000000, value = 45 },
+			{ name = "Frost Lasso", cost = 1000000000, value = 65 },
+			{ name = "Molten Lasso", cost = 4000000000, value = 95 },
+			{ name = "Thunder Lasso", cost = 12000000000, value = 135 },
+			{ name = "Diamond Lasso", cost = 30000000000, value = 190 },
+			{ name = "Cosmic Lasso", cost = 75000000000, value = 270 },
 		},
 	},
 	{
@@ -106,6 +111,11 @@ Upgrades.LINES = {
 			{ name = "Cowboy Boots", cost = 30000, value = 14 },
 			{ name = "Spurred Boots", cost = 400000, value = 25 },
 			{ name = "Winged Boots", cost = 5000000, value = 45 },
+			{ name = "Frost Boots", cost = 1000000000, value = 65 },
+			{ name = "Molten Boots", cost = 4000000000, value = 95 },
+			{ name = "Thunder Boots", cost = 12000000000, value = 135 },
+			{ name = "Diamond Boots", cost = 30000000000, value = 190 },
+			{ name = "Cosmic Boots", cost = 75000000000, value = 270 },
 		},
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A

@@ -1,6 +1,6 @@
 --!strict
--- Written by assets/blender/worn_gear.py. Don't edit by hand.
--- Every boot mesh in FarmPack_Worn: { middle x, y, z, size x, y, z } in studs. The sole
+-- Written by assets/blender/worn_gear.py and high_gear.py. Don't edit by hand.
+-- Every boot mesh in FarmPack_Worn and FarmPack_HighGear: { middle x, y, z, size x, y, z } in studs. The sole
 -- is at Y = 0 and the toe points to +Z. They fit a foot of FOOT with a lower leg of LEG on it.
 return {
 	FOOT = Vector3.new(1, 0.3, 1),
@@ -36,6 +36,36 @@ return {
 			FootR = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
 			ShaftL = { 0.005, 0.875, 0.002, 1.189, 1.325, 1.244 },
 			ShaftR = { -0.004, 0.875, 0.002, 1.189, 1.325, 1.244 },
+		},
+		[7] = {
+			FootL = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			FootR = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			ShaftL = { 0.005, 0.909, 0.002, 1.189, 1.258, 1.244 },
+			ShaftR = { -0.004, 0.909, 0.002, 1.19, 1.258, 1.244 },
+		},
+		[8] = {
+			FootL = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			FootR = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			ShaftL = { 0.006, 0.909, -0.08, 1.191, 1.258, 1.42 },
+			ShaftR = { -0.004, 0.909, -0.081, 1.189, 1.258, 1.418 },
+		},
+		[9] = {
+			FootL = { 0, 0.337, 0.282, 0.751, 0.675, 1.626 },
+			FootR = { 0, 0.337, 0.282, 0.751, 0.675, 1.626 },
+			ShaftL = { 0.068, 0.893, -0.084, 1.316, 1.29, 1.541 },
+			ShaftR = { -0.068, 0.893, -0.084, 1.317, 1.29, 1.541 },
+		},
+		[10] = {
+			FootL = { 0, 0.337, 0.179, 0.751, 0.675, 1.833 },
+			FootR = { 0, 0.337, 0.179, 0.751, 0.675, 1.833 },
+			ShaftL = { 0.022, 0.909, 0.002, 1.223, 1.258, 1.282 },
+			ShaftR = { -0.021, 0.909, 0.002, 1.223, 1.258, 1.282 },
+		},
+		[11] = {
+			FootL = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			FootR = { 0, 0.337, 0.305, 0.751, 0.675, 1.58 },
+			ShaftL = { 0.124, 0.86, -0.018, 1.427, 1.355, 1.284 },
+			ShaftR = { -0.124, 0.86, -0.018, 1.428, 1.355, 1.284 },
 		},
 	} :: { [number]: { [string]: { number } } },
 }

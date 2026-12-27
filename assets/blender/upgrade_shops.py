@@ -230,7 +230,8 @@ def boot(a, T, tier, side):
     if cowboy:  # pull straps, stitching and a star
         for sx in (-1, 1):
             a.add(box(0.06, 0.2, 0.34, 0.02), T @ M(sx * 0.33, 0.06, top - 0.06), trim)
-        star(a, T @ M(0, -0.3, top - 0.4, rx=-3), 0.15, trim)
+        if tier <= 6:  # the higher ones have a charm of their own (high_gear.py)
+            star(a, T @ M(0, -0.3, top - 0.4, rx=-3), 0.15, trim)
     if tier == 5:  # spurs
         for sx in (-1, 1):
             a.add(tube([(sx * 0.24, -0.12, 0.5), (sx * 0.27, 0.2, 0.47), (sx * 0.1, 0.42, 0.46)], 0.035, 5), T, "silver", "cyl")

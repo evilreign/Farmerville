@@ -23,6 +23,11 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
 | 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
 | 6 | 5,000,000 | 45x | | | | |
+| 7, Frost | 1 billion | 65x | | | | |
+| 8, Molten | 4 billion | 95x | | | | |
+| 9, Thunder | 12 billion | 135x | | | | |
+| 10, Diamond | 30 billion | 190x | | | | |
+| 11, Cosmic | 75 billion | 270x | | | | |
 
 ## Land and barns
 
@@ -69,6 +74,8 @@ A normal player's income in coins an hour, from the simulation (docs/LEVELS.md),
 | Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
+Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 hours and the
+last after about 15, when they earn 1.5 billion and 60 to 80 billion an hour. They don't change how long World 1 takes.
 Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 
