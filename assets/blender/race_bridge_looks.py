@@ -497,7 +497,7 @@ def preview(look):
     T.clear_scene()
     bpy.ops.import_scene.gltf(filepath=os.path.join(WP.OUT, "W1Pack_%s.glb" % pack))
     neon = RC.flat("neon", GLOW[look], 2.2)
-    spots = {"BridgeBoards": (-7.6, -3.2, 0.35), "BridgeGate": (-1.0, -2.4, 0.3), "BridgeTop": (4.4, -3.0, 0.3), "BridgeLine": (0, 6.5, 0), "BridgeSwing": (10.0, 1.5, 3.3), "BridgeSkin": (8.6, -3.4, 0.02)}
+    spots = {"BridgeBoards": (-7.6, -3.2, 0.35), "BridgeGate": (-1.0, -2.4, 0.3), "BridgeTop": (4.4, -3.0, 0.3), "BridgeLine": (0, 6.5, 0), "BridgeSwing": (10.0, 1.5, 3.3)}
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         name, part = o.name.split("__")
         piece = name.split("_")[3]

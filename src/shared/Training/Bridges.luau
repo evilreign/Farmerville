@@ -27,7 +27,7 @@ export type Bridge = { s: number, model: string, x: number, z: number, slant: nu
 Bridges.LIST = {
 	{ s = 160.0, model = "W1_Race_Bridge_1", x = 0.67, z = 0.09, slant = 0.181 },
 	{ s = 476.4, model = "W1_Race_Bridge_2", x = 0.71, z = 0.09, slant = 0.612 },
-	{ s = 743.0, model = "W1_Race_Bridge_3", x = 0.35, z = -0.12, slant = -0.256 },
+	{ s = 743.0, model = "W1_Race_Bridge_3", x = 0.35, z = -0.11, slant = -0.256 },
 	{ s = 1051.4, model = "W1_Race_Bridge_4", x = 0.09, z = -0.09, slant = -0.135 },
 	{ s = 1365.7, model = "W1_Race_Bridge_5", x = 1.01, z = 0.44, slant = 0.099 },
 	{ s = 1656.6, model = "W1_Race_Bridge_6", x = 0.58, z = -0.15, slant = -0.458 },
