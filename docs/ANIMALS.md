@@ -139,7 +139,9 @@ thick and muscular, with its head modelled by `RELIEF` (bumps and hollows laid o
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
 hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
 Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so the
-jaguar has 8,500 triangles and the tiger 9,300, with a 1024 texture.
+jaguar and the tiger have 9,300 triangles each, with a 1024 texture. The jaguar's head has its own parts, measured on photos of
+real jaguars: the eyes 38 %, the nose 72 % and the mouth 86 % of the way down, a muzzle half as wide as the cheeks, one straight
+slope from the brow to the nose, and its own strokes for the spots on the face (`jaguar_face`).
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),

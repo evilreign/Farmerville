@@ -45,11 +45,6 @@ GAPE = 17  # degrees the mouth is modelled open
 CANINES = (((0.11, 0.81, -0.15 + MZ), (0.108, 0.8, -0.33 + MZ), 0.037), ((0.082, 0.785, -0.26 + MZ), (0.082, 0.775, -0.1 + MZ), 0.032))  # upper, lower: root, tip, radius
 
 
-def lips_z(q):
-	"""Height of the closed lips (head units): the upper lip hangs lower at the sides, and down to the corners of the mouth."""
-	return MZ - 0.2 - 0.3 * np.clip(np.abs(q[:, 0]) - 0.03, 0, 0.17) - 0.02 * smoothstep(0.75, 0.4, q[:, 1])
-
-
 def mirror(P):
 	return np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
 
@@ -138,7 +133,7 @@ class JungleCat(Z.Animal):
 		at = lambda *p: tuple(self.from_head(np.array(p, float)) * k)
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.74, 0)[1], 0.4 * k
-		self.EYE = dict(r=0.082 * h, sink=0.6, origin=at(0.18, 0.2, 0.13), aim=(0.05, 1, 0), gaze=(0.25, 0.97, -0.02))
+		self.EYE = dict(r=0.082 * h, sink=0.6 if self.TIGER else 0.68, origin=at(*self.EYE_AT), aim=(0.05, 1, 0), gaze=(0.25, 0.97, -0.02))
 		self.LID = dict(open=27, low=-36, close=17, low_close=25, angry=17)  # shut: +10 and -11 degrees, so the middle of the pupil stays in sight
 		self.NECK = dict(at=(0, 1.75 * k, 2.5 * k), axis=(0, 0.9, 0.43), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.2 * h, -0.1 * h, 1.75 * h)
@@ -153,7 +148,7 @@ class JungleCat(Z.Animal):
 	def make_eye(self, sx):
 		"""The lids slant down towards the nose: the hard stare of a big cat."""
 		e = super().make_eye(sx)
-		a = sx * math.radians(15)
+		a = sx * math.radians(self.EYE_SLANT)
 		u, s = e["u"], e["s"]
 		e["s"], e["u"] = s * math.cos(a) + u * math.sin(a), u * math.cos(a) - s * math.sin(a)
 		return e
@@ -180,7 +175,7 @@ class JungleCat(Z.Animal):
 			"Chest": ((0, *self.RIBS), (0, *self.NAPE), "Spine"),
 			"Neck": ((0, *self.NAPE), (0, *self.HEAD), "Chest"),
 			"Head": ((0, *self.HEAD), h(0, 1.0, 0), "Neck"),
-			"Jaw": (h(*self.HINGE), h(0, 1.0, MZ - 0.3), "Head"),
+			"Jaw": (h(*self.HINGE), h(0, 1.0, self.LZ - 0.3), "Head"),
 		}
 		for s, sx in SIDES.items():
 			B["Ear" + s] = (h(sx * (EAR[0] - 0.04), 0.09, EAR[2] - 0.08), h(sx * (EAR[0] + 0.02), 0.07, EAR[2] + 0.14), "Head")
@@ -285,31 +280,57 @@ class JungleCat(Z.Animal):
 		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.1, tail_w, "tail")
 		# The head, in head units: a broad, rather flat skull, the eyes a third of the way down the face, a straight bridge
 		# down to a nose that hangs low, a wide, deep, square muzzle and a heavy chin.
-		on_head("skull", ell((0, 0.2, 0.08), (0.45 * W, 0.42, 0.375)), 0.18)
-		on_head("forehead", ell((0, 0.38, 0.17), (0.34 * W, 0.25, 0.2)), 0.16)
-		on_head("bridge", cone((0, 0.46, 0.1), (0, 0.8, MZ + 0.02), 0.2, 0.16), 0.12)
-		on_head("muzzle", lambda P: sd_roundbox(P, (0, 0.61, MZ - 0.12), (0.26 * W, 0.27, 0.23), 0.16), 0.13)
-		on_head("jaw", lambda P: sd_roundbox(P, (0, 0.44, MZ - 0.29), (0.23 * W, 0.37, 0.155), 0.135), 0.13)
+		if tiger:
+			on_head("skull", ell((0, 0.2, 0.08), (0.45 * W, 0.42, 0.375)), 0.18)
+			on_head("forehead", ell((0, 0.38, 0.17), (0.34 * W, 0.25, 0.2)), 0.16)
+			on_head("bridge", cone((0, 0.46, 0.1), (0, 0.8, self.MZ + 0.02), 0.2, 0.16), 0.12)
+			on_head("muzzle", lambda P: sd_roundbox(P, (0, 0.61, self.MZ - 0.12), (0.26 * W, 0.27, 0.23), 0.16), 0.13)
+			on_head("jaw", lambda P: sd_roundbox(P, (0, 0.44, self.LZ - 0.29), (0.23 * W, 0.37, 0.155), 0.135), 0.13)
+			for s, sx in SIDES.items():
+				on_head("cheekbone" + s, ell((sx * 0.31 * W, 0.33, -0.05), (0.21, 0.27, 0.27)), 0.14)
+				on_head("masseter" + s, ell((sx * 0.3 * W, 0.18, -0.27), (0.22, 0.3, 0.29)), 0.16)
+				on_head("brow" + s, cone((sx * 0.11, 0.59, 0.2), (sx * 0.31, 0.49, 0.22), 0.075, 0.07), 0.08)
+				on_head("pad" + s, ell((sx * 0.14 * W, 0.765, self.MZ - 0.12), (0.17 * W, 0.18, 0.175), rot_x(-6)), 0.06, "muzzle")
+		else:  # a jaguar: the eyes further down, a long plain bridge to a low nose, a short deep muzzle half as wide as the round cheeks
+			on_head("skull", ell((0, 0.16, 0.05), (0.43, 0.42, 0.375)), 0.18)
+			on_head("forehead", ell((0, 0.4, 0.13), (0.29, 0.26, 0.21)), 0.16)
+			on_head("bridge", lambda P: sd_roundbox((P - (0, 0.625, -0.13)) @ rot_x(-46), (0, 0, 0), (0.145, 0.31, 0.16), 0.09), 0.08)
+			on_head("muzzle", lambda P: sd_roundbox(P, (0, 0.64, self.LZ - 0.1), (0.23, 0.25, 0.175), 0.15), 0.12)
+			on_head("jaw", lambda P: sd_roundbox(P, (0, 0.46, self.LZ - 0.23), (0.205, 0.36, 0.13), 0.115), 0.12)
+			for s, sx in SIDES.items():
+				on_head("cheekbone" + s, ell((sx * 0.27, 0.34, -0.04), (0.205, 0.27, 0.25)), 0.16)
+				on_head("masseter" + s, ell((sx * 0.265, 0.16, -0.25), (0.215, 0.32, 0.3)), 0.18)
+				on_head("brow" + s, cone((sx * 0.12, 0.6, 0.14), (sx * 0.31, 0.46, 0.14), 0.065, 0.06), 0.1)
+				on_head("pad" + s, ell((sx * 0.12, 0.79, self.LZ - 0.125), (0.145, 0.17, 0.125), rot_x(-6)), 0.06, "muzzle")
 		for s, sx in SIDES.items():
-			on_head("cheekbone" + s, ell((sx * 0.31 * W, 0.33, -0.05), (0.21, 0.27, 0.27)), 0.14)
-			on_head("masseter" + s, ell((sx * 0.3 * W, 0.18, -0.27), (0.22, 0.3, 0.29)), 0.16)
-			on_head("brow" + s, cone((sx * 0.11, 0.59, 0.2), (sx * 0.31, 0.49, 0.22), 0.075, 0.07), 0.08)
-			on_head("pad" + s, ell((sx * 0.14 * W, 0.765, MZ - 0.12), (0.17 * W, 0.18, 0.175), rot_x(-6)), 0.06, "muzzle")
 			if tiger:  # the ruff: longer fur behind the cheeks, down to the jaw
 				for i, (y, z, w, r) in enumerate(((0.08, 0.02, 0.51, 0.2), (0.05, -0.22, 0.62, 0.24), (0.08, -0.48, 0.55, 0.24))):
 					on_head(f"ruff{s}{i}", cone((sx * 0.34, y + 0.08, z + 0.05), (sx * w, y - 0.1, z - 0.11), r, 0.1), 0.17, "ruff")
 			c = np.array((sx * EAR[0], *EAR[1:]))
 			turn = rot_z(-sx * 24) @ rot_y(sx * 28)
-			hollow = c + (sx * 0.022, 0.09, 0.022)
+			E = self.EAR_S
+			hollow = c + np.array((sx * 0.022, 0.09, 0.022)) * E
 			ear = (lambda n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(EAR[2] - 0.09, EAR[2], P[:, 2])))("Ear" + s)
-			on_head("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.13, 0.085, 0.135), t), -sd_ellipsoid(P, h, (0.088, 0.08, 0.093), t)))(tuple(c), tuple(hollow), turn), 0.07, "ear", ear)
-		on_head("nose", ell((0, 0.92, MZ), (0.125, 0.055, 0.07), rot_x(-10)), 0.04, "nose")
-		on_head("chin", ell((0, 0.71, MZ - 0.35), (0.18 * W, 0.13, 0.13)), 0.09, "muzzle")
+			on_head("ear" + s, (lambda c, h, t: lambda P: np.maximum(sd_ellipsoid(P, c, (0.13 * E, 0.085, 0.135 * E), t), -sd_ellipsoid(P, h, (0.088 * E, 0.08 * E, 0.093 * E), t)))(tuple(c), tuple(hollow), turn), 0.07, "ear", ear)
+		on_head("nose", ell((0, 0.92, self.MZ), (0.125, 0.055, 0.07), rot_x(-10)), 0.04, "nose")
+		on_head("chin", ell((0, 0.71, self.LZ - 0.35), (0.18 * W, 0.13, 0.13)) if tiger else ell((0, 0.75, self.LZ - 0.265), (0.15, 0.125, 0.105)), 0.09, "muzzle")
 		return out
 
 	# Modelling on the head, over the parts: soft bumps (+) and hollows (-) as (middle, reach, height), in head units, for x > 0.
 	RELIEF: tuple = ()
 	HINGE = np.array((0, 0.33, -0.21 + MZ))  # of the jaw, head units; the mouth is cut back to here
+
+	EAR_S = 1.0  # size of the ears
+	EYE_AT, EYE_SLANT = (0.18, 0.2, 0.13), 15
+	MZ, LZ = MZ, MZ  # where this cat's nose and its mouth hang
+	LIPS = (0.17, -0.02)  # how far out the upper lip keeps sinking, and how the line of the mouth ends at its corners
+
+	def canines(self):
+		return tuple(((*a[:2], a[2] + self.LZ - MZ), (*b[:2], b[2] + self.LZ - MZ), r) for a, b, r in CANINES)
+
+	def lips_z(self, q):
+		"""Height of the closed lips (head units): the upper lip hangs lower at the sides, up to the corners of the mouth."""
+		return self.LZ - 0.2 - 0.3 * np.clip(np.abs(q[:, 0]) - 0.03, 0, self.LIPS[0]) + self.LIPS[1] * smoothstep(0.75, 0.4, q[:, 1])
 
 	def relief(self, P):
 		"""How far RELIEF raises the skin at each point."""
@@ -334,7 +355,7 @@ class JungleCat(Z.Animal):
 		"""Distances to the head above the lips and to the lowered jaw."""
 		k = self.K * self.HEAD_S
 		q = self.to_head(P / self.K)
-		up = np.maximum(self.form(P), (lips_z(q) - q[:, 2]) * k)
+		up = np.maximum(self.form(P), (self.lips_z(q) - q[:, 2]) * k)
 		C = self.swing(P, GAPE)
 		c = self.to_head(C / self.K)
 		own = None  # the head alone: the throat doesn't swing with the jaw
@@ -344,10 +365,10 @@ class JungleCat(Z.Animal):
 				own = d if own is None else smin(own, d, p.k)
 		own = own - self.relief(C)
 		t = smoothstep(self.HINGE[1] + 0.02, self.HINGE[1] + 0.16, c[:, 1])
-		low = np.maximum(self.form(C) * (1 - t) + own * t, (c[:, 2] - lips_z(c)) * k)
-		up = np.maximum(up, -k * sd_ellipsoid(q, (0, 0.63, MZ - 0.205), (0.14, 0.18, 0.055)))  # a hollow palate
+		low = np.maximum(self.form(C) * (1 - t) + own * t, (c[:, 2] - self.lips_z(c)) * k)
+		up = np.maximum(up, -k * sd_ellipsoid(q, (0, 0.63, self.LZ - 0.205), (0.14, 0.18, 0.055)))  # a hollow palate
 		if canines:
-			up, low = (np.minimum(d, k * sd_roundcone(mirror(p), a, b, r, 0.006)) for d, p, (a, b, r) in zip((up, low), (q, c), CANINES))
+			up, low = (np.minimum(d, k * sd_roundcone(mirror(p), a, b, r, 0.006)) for d, p, (a, b, r) in zip((up, low), (q, c), self.canines()))
 		return up, low
 
 	def near_mouth(self, P, back):
@@ -380,7 +401,7 @@ class JungleCat(Z.Animal):
 		ob = super().build_mesh()
 		V, F = [tuple(v.co) for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons]
 		n0 = len(V)
-		for up, (a, b, r) in zip((True, False), CANINES):
+		for up, (a, b, r) in zip((True, False), self.canines()):
 			for sx in (-1, 1):
 				a1, b1 = np.array(a) * (sx, 1, 1), np.array(b) * (sx, 1, 1)
 				d = unit(b1 - a1)
@@ -440,10 +461,11 @@ class JungleCat(Z.Animal):
 		head = np.isin(region, ["head", "muzzle", "nose", "ear"]) | (y > 2.15)
 		legs = np.isin(region, ["leg", "paw"]) & (z < 1.7 + 0.3 * (Z.noise3(P * 2) - 0.5)) | (z < 1.15)
 		sizes = np.where(head, 0.075 + 0.045 * Z.noise3(P * 3), np.where(legs, 0.16, np.where(region == "tail", 0.2, np.where(y > 1.5, 0.24, 0.34))))
+		drawn = np.isin(region, ["head", "muzzle", "nose"]) & (self.to_head(P)[:, 1] > 0.0)  # the face has its own markings (FACE)
 		C, G, m = np.zeros((4000, 3)), np.zeros(4000), 0
 		for i in order[:14000]:
 			p, g = P[i], sizes[i]
-			if m == 4000 or region[i] in ("muzzle", "nose", "ear") or (m and (_len(C[:m] - p) < np.maximum(G[:m], g) * 0.88).any()):
+			if m == 4000 or drawn[i] or region[i] == "ear" or (m and (_len(C[:m] - p) < np.maximum(G[:m], g) * 0.88).any()):
 				continue
 			C[m], G[m] = p, g
 			m += 1
@@ -462,6 +484,9 @@ class JungleCat(Z.Animal):
 			centre = smoothstep(0.1, 0.06, _len(q - C[j] - np.array([0, 0.03, 0.02])) / g) * (j % 3 != 0)
 			dark[a:a + 8000] = np.where(big, np.maximum(ring, centre), smoothstep(0.36, 0.28, d))
 			inner[a:a + 8000] = big * smoothstep(0.42, 0.34, d)
+		H = mirror(self.to_head(P + 0.6 * warp * 0.05))
+		face = np.nonzero(drawn | np.isin(region, ["head", "muzzle"]) & (H[:, 1] > -0.1))[0]
+		dark[face] = np.maximum(dark[face], smoothstep(-0.006, 0.006, stroke_field(H[face], [self.on_skin(p, w) for p, w in self.FACE])))
 		cache[len(P)] = dark, inner
 		return dark, inner
 
@@ -565,7 +590,7 @@ class JungleCat(Z.Animal):
 			out[t] = d[np.minimum(sd_polyline(q[t], pts, rad)[1], len(d) - 1)]
 		face = np.isin(region, ["head", "muzzle", "nose", "ruff", "ear"])
 		H = self.to_head(q)
-		out[face] = (H - np.array([0, 0.92, MZ + 0.04]))[face]
+		out[face] = (H - np.array([0, 0.92, self.MZ + 0.04]))[face]
 		ruff = region == "ruff"
 		out[ruff] = np.stack([0.55 * np.sign(x), np.full(len(q), -0.75), -0.25 - 0.9 * smoothstep(0.1, -0.35, H[:, 2])], 1)[ruff]
 		return unit(out) if out.ndim == 1 else out / np.maximum(_len(out), 1e-6)[:, None]
@@ -611,16 +636,20 @@ class JungleCat(Z.Animal):
 		if self.TIGER:
 			pale = np.maximum(pale, 0.7 * (region == "tail") * smoothstep(-2.3, -2.9, y))
 		h = head | (H[:, 1] > 0.35)
-		muzzle = np.maximum(soft((0.15, 0.77, MZ - 0.15), (0.235, 0.23, 0.175), 0.18), smoothstep(MZ - 0.22, MZ - 0.3, H[:, 2]) * smoothstep(0.0, 0.25, H[:, 1])) * h
+		dz = self.EYE_AT[2] - 0.13  # what is painted round the eyes goes with them
+		muzzle = np.maximum(soft((0.15, 0.77, self.LZ - 0.15), (0.235, 0.23, 0.175), 0.18), smoothstep(self.LZ - 0.22, self.LZ - 0.3, H[:, 2]) * smoothstep(0.0, 0.25, H[:, 1])) * h
+		if not self.TIGER:  # white along the lips only, and the chin
+			muzzle = np.maximum(soft((0.15, 0.77, self.LZ - 0.18), (0.235, 0.24, 0.13), 0.35), smoothstep(self.LZ - 0.22, self.LZ - 0.3, H[:, 2]) * smoothstep(0.0, 0.25, H[:, 1])) * h
 		pale = np.maximum(pale, muzzle)
-		pale = np.maximum(pale, (0.95 if self.TIGER else 0.55) * soft((0.225, 0.52, 0.26), (0.14, 0.2, 0.08), 0.4, HR) * h)
+		pale = np.maximum(pale, (0.95 if self.TIGER else 0.3) * soft((0.225, 0.52, 0.26 + dz), (0.14, 0.2, 0.08), 0.4, HR) * h)
 		if self.TIGER:
 			pale = np.maximum(pale, soft((0.48, 0.24, -0.24), (0.2, 0.3, 0.3), 0.4, HR) * h)
 			pale = np.maximum(pale, 0.7 * soft((0.27, 0.58, 0.0), (0.12, 0.16, 0.055), 0.7) * h)
 			dark = self.stripes(R, region)
 		else:
 			dark, inner = self.rosettes(R, region)
-			dark = dark * (1 - smoothstep(0.3, 0.7, muzzle * (H[:, 1] > 0.5)))
+			pale = np.maximum(pale, 0.85 * soft((0.4, 0.32, -0.4), (0.22, 0.36, 0.2), 0.6, HR) * h)  # lower cheeks
+			pale = np.maximum(pale, 0.7 * soft((0.27, 0.6, 0.0 + dz), (0.12, 0.14, 0.04), 0.7) * h)  # under the eyes
 			dark *= 1 - soft(self.to_head(self.eyes["R"]["c"] / self.K), (0.17, 0.2, 0.17), 0.1)  # nothing near the eye that could hide the lid
 			col = mix(col, C["rosette"], inner * (1 - pale))
 		col = mix(col, C["pale"], pale)
@@ -631,35 +660,53 @@ class JungleCat(Z.Animal):
 		col = mix(col, C["mark"], tip * C.get("marks", 1.0))
 		# Ears: dark backs with a pale spot, soft inside.
 		e = np.array(EAR)
-		ear = (region == "ear") | (region == "head") & (soft(e + (0.022, 0.09, 0.022), (0.092, 0.085, 0.097), 0.02) > 0.5)  # and what shows of the head at the bottom of it
-		inside = 0.9 * soft(e + (0.02, 0.08, -0.01), (0.115, 0.1, 0.13), 0.12) * smoothstep(-0.1, 0.3, N[:, 1])
+		ear = (region == "ear") | (region == "head") & (soft(e + np.array((0.022, 0.09, 0.022)) * self.EAR_S, np.array((0.092, 0.085, 0.097)) * self.EAR_S, 0.02) > 0.5)  # and what shows of the head at the bottom of it
+		inside = 0.9 * soft(e + (0.02, 0.08, -0.01), np.array((0.115, 0.1, 0.13)) * self.EAR_S, 0.12) * smoothstep(-0.1, 0.3, N[:, 1])
 		ec = mix(mix(np.tile(C["ear"], (len(P), 1)), C["pale"], (0.6 if self.TIGER else 0.25) * soft(e + (0.01, -0.09, 0.0), (0.05, 0.08, 0.05), 0.5)), C["inner"], inside)
 		col = np.where(ear[:, None], ec, col)
 		# Nose, the split under it, the lips and whisker dots.
-		nose = np.maximum(soft((0, 0.95, MZ + 0.01), (0.13, 0.09, 0.062), 0.1), soft((0, 0.95, MZ - 0.035), (0.065, 0.09, 0.055), 0.15)) * np.isin(region, ["nose", "muzzle", "head"])
+		nose = np.maximum(soft((0, 0.95, self.MZ + 0.01), (0.13, 0.09, 0.062), 0.1), soft((0, 0.95, self.MZ - 0.035), (0.065, 0.09, 0.055), 0.15)) * np.isin(region, ["nose", "muzzle", "head"])
+		if not self.TIGER:  # wide at the top, drawn in to the split of the lip
+			wide = np.interp(H[:, 2] - self.MZ, (-0.115, -0.08, -0.04, 0.0, 0.04, 0.07), (0.01, 0.028, 0.06, 0.092, 0.11, 0.114))
+			nose = smoothstep(0.008, -0.008, H[:, 0] - wide) * smoothstep(0.05, 0.04, H[:, 2] - self.MZ - 0.2 * H[:, 0]) * (H[:, 2] > self.MZ - 0.12) * smoothstep(0.86, 0.89, H[:, 1]) * np.isin(region, ["nose", "muzzle", "head"])
 		col = mix(col, C["nose"], nose)
-		col = mix(col, C["nose"] * 0.25, soft((0.07, 0.975, MZ - 0.02), (0.032, 0.06, 0.022)) * nose)
-		line = smoothstep(0.016, 0.006, H[:, 0]) * smoothstep(0.8, 0.85, H[:, 1]) * (H[:, 2] < MZ - 0.05) * (H[:, 2] > MZ - 0.215)
-		lip = smoothstep(0.024, 0.01, np.abs(H[:, 2] - lips_z(H))) * smoothstep(0.42, 0.56, H[:, 1]) * smoothstep(0.38, 0.28, np.abs(H[:, 0]))
+		if self.TIGER:
+			col = mix(col, C["nose"] * 0.25, soft((0.07, 0.975, self.MZ - 0.02), (0.032, 0.06, 0.022)) * nose)
+		else:  # the nostrils: slits that curl up and out beyond the leather, whose rim is dark
+			slit = stroke_field(H, [self.on_skin(((0.052, 0.98, self.MZ - 0.012), (0.082, 0.97, self.MZ - 0.006), (0.118, 0.945, self.MZ + 0.012), (0.15, 0.88, self.MZ + 0.045)), (0.01, 0.017, 0.018, 0.006))])
+			edge = nose * smoothstep(0.02, 0.0, wide - H[:, 0])
+			col = mix(col, C["mouth"] * 0.55, np.maximum(0.95 * smoothstep(-0.004, 0.006, slit) * h, 0.55 * edge))
+			col = mix(col, C["pale"], 0.55 * soft((0, 0.92, self.MZ + 0.075), (0.11, 0.12, 0.03), 0.6) * (1 - nose) * h)
+		line = smoothstep(0.016, 0.006, H[:, 0]) * smoothstep(0.8, 0.85, H[:, 1]) * smoothstep(self.MZ - 0.05, self.MZ - (0.0501 if self.TIGER else 0.09), H[:, 2]) * (H[:, 2] > self.LZ - 0.215)
+		lip = smoothstep(0.024, 0.01, np.abs(H[:, 2] - self.lips_z(H))) * smoothstep(0.42, 0.56, H[:, 1]) * smoothstep(0.38, 0.28, np.abs(H[:, 0]))
 		col = mix(col, C["mouth"], 0.9 * np.maximum(line, lip) * h)
 		for dy, dz in ((0.0, 0.03), (-0.075, 0.04), (-0.15, 0.04), (0.0, -0.035), (-0.075, -0.03), (-0.15, -0.025)):
-			p = self.to_head(self.march(self.from_head(np.array([0.1, 0.79 + dy, MZ - 0.12 + dz])) * self.K, (1, 0.35, 0)) / self.K)
+			p = self.to_head(self.march(self.from_head(np.array([0.1, 0.79 + dy, self.LZ - 0.12 + dz])) * self.K, (1, 0.35, 0)) / self.K)
 			col = mix(col, C["mouth"], 0.7 * soft(p, (0.04, 0.014, 0.014)) * h)
 		# Black round the eye, down along the nose and back from the outer corner.
 		c = self.to_head(self.eyes["R"]["c"] / self.K)
-		col = mix(col, C["liner"], 0.95 * soft(c, (0.1, 0.13, 0.094), 0.06) * h * ~self.on_lid)
-		for a, b, w in (((-0.06, 0.06, -0.04), (-0.085, 0.17, -0.12), 0.016), ((0.06, 0.04, 0.025), (0.17, -0.02, 0.075), 0.022)):
-			d = stroke_field(H, [self.on_skin([c + a, c + (np.array(a) + b) / 2, c + b], (w + 0.02, w + 0.01, 0.014))])
+		if self.TIGER:
+			col = mix(col, C["liner"], 0.95 * soft(c, (0.1, 0.13, 0.094), 0.06) * h * ~self.on_lid)
+		else:  # a thin black rim, drawn out at both corners, inside a ring of pale fur that is widest below the eye
+			e = self.eyes["R"]
+			q = (mirror(P) - e["c"] / self.K) / (e["r"] / self.K)
+			a, b = q @ e["s"], q @ e["u"]
+			near = h * (_len(q) < 3.2) * (q @ e["f"] > -0.6)
+			oval = lambda w, up, low, edge: smoothstep(1 + edge, 1 - edge, np.sqrt((a / w) ** 2 + (b / np.where(b > 0, up, low)) ** 2))
+			col = mix(col, C["pale"], np.where(b > 0, 0.45, 0.8) * oval(1.75, 1.35, 1.6, 0.25) * near)
+			col = mix(col, C["liner"], 0.95 * oval(1.2, 0.76, 0.86, 0.07) * near * ~self.on_lid)
+		for a, b, w in (((-0.06, 0.06, -0.04), (-0.085, 0.17, -0.12) if self.TIGER else (-0.075, 0.2, -0.16), 0.016 if self.TIGER else 0.006), ((0.06, 0.04, 0.025), (0.17, -0.02, 0.075) if self.TIGER else (0.1, 0.01, 0.035), 0.022 if self.TIGER else 0.01)):
+			d = stroke_field(H, [self.on_skin([c + a, c + (np.array(a) + b) / 2, c + b], (w + 0.02, w + 0.01, min(w, 0.014)))])
 			col = mix(col, C["liner"], 0.9 * smoothstep(-0.01, 0.012, d) * h)
 		col = np.where(np.reshape(self.on_lid, (-1, 1)), C.get("lid", mix(C["coat"], C["pale"], 0.35) * 1.06), col)  # light lids, so that a squint shows
 		# The inside of the mouth: what faces the gap between the open jaws.
-		gap = np.where(jaw > 0.5, lips_z(H) - H[:, 2] < 0.012, H[:, 2] - lips_z(H) < 0.012) & (H[:, 1] > self.HINGE[1] + 0.08) & (np.abs(nz) > 0.35) & (H[:, 1] < 0.86)
-		hollow = _len((mirror(opened) - np.array((0, 0.63, MZ - 0.205))) / np.array((0.16, 0.21, 0.075))) < 1
+		gap = np.where(jaw > 0.5, self.lips_z(H) - H[:, 2] < 0.012, H[:, 2] - self.lips_z(H) < 0.012) & (H[:, 1] > self.HINGE[1] + 0.08) & (np.abs(nz) > 0.35) & (H[:, 1] < 0.86)
+		hollow = _len((mirror(opened) - np.array((0, 0.63, self.LZ - 0.205))) / np.array((0.16, 0.21, 0.075))) < 1
 		col = np.where((gap | (hollow & (jaw < 0.5)))[:, None], rgb(150, 66, 70) * (0.75 + 0.35 * smoothstep(0.42, 0.8, H[:, 1]))[:, None], col)
 		tooth = np.zeros(len(P), bool)
-		for up, (a, b, r) in zip((True, False), CANINES):
+		for up, (a, b, r) in zip((True, False), self.canines()):
 			tooth |= (sd_roundcone(H, a, b, r, 0.006) < 0.004) & ((jaw < 0.5) == up) & (H[:, 1] > 0.75)
-		inside_lips = tooth & (np.abs(H[:, 0] - 0.1) < 0.05) & gap | tooth & (sd_roundcone(H, *CANINES[0][:2], CANINES[0][2] * 0.95, 0.004) < 0.004) & (H[:, 2] < lips_z(H))
+		inside_lips = tooth & (np.abs(H[:, 0] - 0.1) < 0.05) & gap | tooth & (sd_roundcone(H, *self.canines()[0][:2], self.canines()[0][2] * 0.95, 0.004) < 0.004) & (H[:, 2] < self.lips_z(H))
 		col = np.where(inside_lips[:, None], rgb(250, 244, 226), col)
 		# Toes.
 		paw = (region == "paw") * smoothstep(0.42, 0.18, z)
@@ -697,9 +744,9 @@ class JungleCat(Z.Animal):
 		chance = np.maximum(chance, np.maximum(np.maximum(0.8 * low, throat), np.maximum(0.7 * nape, 0.9 * rear)))
 		chance *= np.where(on("leg"), smoothstep(0.5, 0.95, z), 1)
 		cheek = on("head") & (H[:, 1] < 0.3) & (H[:, 2] < 0.42)  # the back of the cheeks and the head
-		length = np.where(cheek, np.where(H[:, 2] < 0.2, 0.2, 0.15), length)
+		length = np.where(cheek, np.where(H[:, 2] < 0.2, 0.2, 0.15) * (1 if self.TIGER else 0.7), length)
 		chance = np.where(cheek, 0.9, chance)
-		chance = np.where((H[:, 1] > np.where((H[:, 0] ** 2 > 0.14) & bool(self.RELIEF), 0.47, 0.32)) & on("head", "ruff", "muzzle", "nose") | (self.jaw_w(P) > 0), 0, chance)
+		chance = np.where((H[:, 1] > np.where((H[:, 0] ** 2 > 0.14) & self.TIGER, 0.47, 0.32)) & on("head", "ruff", "muzzle", "nose") | (self.jaw_w(P) > 0), 0, chance)
 		bald = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0)
 		chance = np.where(bald < 0.1 * self.K, 0, chance)
 		for e in self.eyes.values():
@@ -724,6 +771,8 @@ class JungleCat(Z.Animal):
 
 	def eye_look(self, variant):
 		"""A big cat's round iris with white showing on both sides of it, also between the lids of the hardest squint."""
+		if not self.TIGER:  # a jaguar's iris fills the eye
+			return dict(iris=self.COATS[variant]["iris"], pupil=15, ring=60, ball=rgb(70, 52, 40), lid=0.95)
 		return dict(iris=self.COATS[variant]["iris"], pupil=16, ring=33, ball=rgb(250, 247, 240), lid=0.95)
 
 	# -- posing --
@@ -1001,6 +1050,38 @@ class JungleCat(Z.Animal):
 				errors.append(f"{clip}: a foot is {self.miss:.2f} units out of reach")
 
 
+def jaguar_face():
+	"""The markings of a jaguar's face as brush strokes (see JungleCat.FACE): rows of dashes that fan out from the brows over
+	the forehead, none on the bridge of the nose, and blots that grow towards the back of the cheeks."""
+	out = []
+	for x0, x1, first, n in ((0.0, 0.0, 0.0, 6), (0.042, 0.085, -0.09, 7), (0.09, 0.175, -0.02, 7), (0.15, 0.27, 0.12, 6), (0.22, 0.36, 0.2, 4)):  # forehead
+		for i in range(n):
+			t = first + i * 0.15
+			at = lambda t: (x0 + (x1 - x0) * min(t, 1.0), 0.64 - 0.56 * t, 0.15 + 0.43 * t - 0.12 * t * t)
+			w = 0.013 + 0.016 * min(t, 1.0)
+			out.append(((at(t), at(t + 0.045), at(t + 0.085)), (w * 0.7, w, w * 0.6)))
+	out.append((((0.14, 0.67, 0.11), (0.15, 0.62, 0.18), (0.17, 0.56, 0.24)), (0.01, 0.022, 0.008)))  # the bar over the inner eye
+	rng = random.Random(4)
+	for row, d in enumerate((0.15, 0.25, 0.36, 0.48, 0.6, 0.72)):  # cheeks: rows round the eye, looser and heavier towards the back
+		a, step = 72.0 - 9 * (row % 2), math.degrees((0.066 + 0.05 * d) / d)
+		while a > -88:
+			c, n = math.cos(math.radians(a)), math.sin(math.radians(a))
+			y, z = 0.57 - d * c + rng.uniform(-0.012, 0.012), 0.03 + d * n + rng.uniform(-0.012, 0.012)
+			a -= step * rng.uniform(0.92, 1.12)
+			if math.hypot(y - EAR[1] - 0.05, z - EAR[2]) < 0.2 or y > 0.44 or z > 0.36 or (z < -0.5 and y > 0.2):
+				continue
+			w, l = (0.014 + 0.03 * d) * rng.uniform(0.85, 1.15), (0.012 + 0.045 * d) * rng.uniform(0.8, 1.2)
+			ty, tz = -c - 0.5 * n, 0.6 * n - 0.35  # they lie back and a little down, like the hair
+			x = 0.5 - 0.6 * max(0.0, y - 0.35)
+			out.append((((x, y - l * ty, z - l * tz), (x, y, z), (x, y + l * ty, z + l * tz)), (w * 0.75, w, w * 0.65)))
+	for x, y, z, w in ((0.3, 0.62, -0.09, 0.012), (0.36, 0.56, -0.06, 0.014), (0.41, 0.49, -0.03, 0.016), (0.28, 0.62, -0.16, 0.012), (0.34, 0.57, -0.15, 0.015),
+			(0.4, 0.49, -0.13, 0.018), (0.33, 0.57, -0.24, 0.014), (0.39, 0.49, -0.23, 0.019), (0.37, 0.5, -0.33, 0.018), (0.2, 0.62, 0.19, 0.012), (0.265, 0.58, 0.2, 0.013),
+			(0.33, 0.52, 0.18, 0.015), (0.38, 0.47, 0.11, 0.016)):  # the front of the cheeks, and over the eyes
+		out.append((((x - w, y + w, z + 0.3 * w), (x, y, z), (x + 1.2 * w, y - 1.2 * w, z - 0.5 * w)), (w * 0.8, w, w * 0.7)))
+	out.append((((0.24, 0.56, -0.49), (0.28, 0.47, -0.5), (0.32, 0.38, -0.49)), (0.012, 0.034, 0.012)))  # the dark corner of the mouth
+	return out
+
+
 COMMON = dict(nose=rgb(176, 100, 94), mouth=rgb(58, 38, 38), liner=rgb(36, 27, 28), inner=rgb(226, 196, 170), pale=rgb(246, 238, 222), iris=rgb(214, 160, 52))
 
 
@@ -1023,14 +1104,40 @@ class Jaguar(JungleCat):
 	CLIPS = dict(JungleCat.CLIPS, Walk=36, Run=15, Flee=13)
 	GAITS0 = {c: dict(g, exc=g["exc"] * m) for (c, g), m in zip(JungleCat.GAITS0.items(), (0.94, 0.92, 0.93))}
 	VARIANTS = ["Golden", "Black", "White", "Red"]
+	TRIS, MAX_TRIS = 5700, 9300  # more of them for the face
+	# Measured on photos of jaguars facing the camera and from the side: the eyes 38 %, the nose 72 % and the mouth 86 % of the
+	# way down the head, the muzzle half as wide as the cheeks. The shapes run softly into each other.
+	EAR_S = 1.16
+	EYE_AT, EYE_SLANT, MZ, LZ = (0.207, 0.2, 0.06), 15, -0.31, -0.26
+	HINGE = np.array((0, 0.42, -0.47))
+	LIPS = (0.1, 0.004)
+	RELIEF = (
+		((0.25, 0.6, 0.165), (0.17, 0.13, 0.06), 0.05),  # brow, over
+		((0.225, 0.66, 0.06), (0.12, 0.1, 0.07), -0.03),  # the eye socket
+		((0.15, 0.72, 0.02), (0.045, 0.13, 0.07), -0.03),  # its inner corner, beside the nose
+		((0.27, 0.62, -0.05), (0.13, 0.12, 0.045), -0.02),  # under the eye
+		((0.0, 0.52, 0.28), (0.05, 0.26, 0.14), -0.02),  # furrow up the forehead
+		((0.12, 0.46, 0.3), (0.08, 0.18, 0.09), 0.012),  # and the brow bones beside it
+		((0.21, 0.76, -0.17), (0.05, 0.15, 0.11), -0.025),  # the sides of the broad, flat bridge
+		((0.1, 0.99, -0.31), (0.035, 0.08, 0.02), -0.025),  # nostrils
+		((0.0, 0.98, -0.31), (0.05, 0.1, 0.05), 0.012),  # the leather between them
+		((0.39, 0.47, -0.07), (0.14, 0.2, 0.09), 0.035),  # cheekbone
+		((0.29, 0.62, -0.33), (0.08, 0.12, 0.13), -0.045),  # where the cheek meets the muzzle
+		((0.13, 0.9, -0.38), (0.11, 0.12, 0.08), 0.02),  # whisker pads
+		((0.0, 0.98, -0.42), (0.025, 0.12, 0.05), -0.045),  # the split under the nose
+		((0.0, 0.84, -0.57), (0.12, 0.1, 0.07), 0.02),  # chin
+		((0.42, 0.26, -0.33), (0.14, 0.2, 0.15), 0.025),  # jaw muscle
+		((0.46, -0.08, -0.3), (0.25, 0.13, 0.42), -0.05),  # the neck goes in behind the jaw
+	)
+	FACE = jaguar_face()
 	SIZE = ((1.1, 2.0), (7.4, 10.5), (3.2, 4.1))
 	COATS = {
-		"Golden": dict(COMMON, coat=rgb(218, 160, 82), back=rgb(196, 132, 58), rosette=rgb(178, 112, 50), mark=rgb(40, 30, 29), ear=rgb(56, 42, 42), paw=rgb(248, 214, 150)),
+		"Golden": dict(COMMON, nose=rgb(108, 70, 64), iris=rgb(206, 172, 108), coat=rgb(218, 160, 82), back=rgb(196, 132, 58), rosette=rgb(178, 112, 50), mark=rgb(40, 30, 29), ear=rgb(56, 42, 42), paw=rgb(248, 214, 150)),
 		"Black": dict(COMMON, coat=rgb(62, 58, 74), back=rgb(74, 70, 90), rosette=rgb(50, 46, 62), mark=rgb(32, 29, 40), pale=rgb(80, 74, 92), ear=rgb(44, 40, 52),
 			paw=rgb(54, 50, 64), nose=rgb(96, 78, 90), mouth=rgb(24, 20, 28), liner=rgb(26, 23, 32), inner=rgb(116, 92, 106), iris=rgb(250, 206, 60), lid=rgb(142, 132, 158)),
 		"White": dict(COMMON, coat=rgb(242, 240, 238), back=rgb(228, 228, 234), rosette=rgb(204, 206, 218), mark=rgb(104, 106, 124), pale=rgb(255, 253, 250), ear=rgb(112, 114, 132),
 			paw=rgb(252, 250, 248), nose=rgb(232, 156, 156), inner=rgb(246, 206, 204), iris=rgb(94, 176, 226)),
-		"Red": dict(COMMON, coat=rgb(176, 98, 60), back=rgb(152, 76, 46), rosette=rgb(126, 60, 40), mark=rgb(52, 28, 28), pale=rgb(250, 222, 192), ear=rgb(74, 40, 38),
+		"Red": dict(COMMON, nose=rgb(122, 66, 62), coat=rgb(176, 98, 60), back=rgb(152, 76, 46), rosette=rgb(126, 60, 40), mark=rgb(52, 28, 28), pale=rgb(250, 222, 192), ear=rgb(74, 40, 38),
 			paw=rgb(228, 150, 104), iris=rgb(166, 196, 70)),
 	}
 
