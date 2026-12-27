@@ -33,6 +33,27 @@ local RopeShape = luau.load(fs.readFile(process.args[3] or "src/client/Chase/Rop
 })()
 
 local scenarios = serde.decode("json", fs.readFile(process.args[1]))
+
+-- The rope's thickness, as Lasso.luau sets it: it stops at MAX_THICK however
+-- big the animal (a huge hippo's rope was up to 1 stud thick, 27 Dec).
+local lassoSource = fs.readFile("src/client/Chase/Lasso.luau")
+local MAX_THICK = tonumber(string.match(lassoSource, "MAX_THICK = ([%d%.]+)")) :: number
+assert(MAX_THICK and string.find(lassoSource, "0.06 + neckRadius * 0.1, 0.08, TUNING.MAX_THICK", 1, true), "Lasso.luau's rope thickness changed: update this check")
+local function thickOf(noose: number): number
+	return math.clamp(0.06 + noose * 0.1, 0.08, MAX_THICK)
+end
+do
+	local worst = 0
+	for _, s in scenarios do
+		-- every animal's noose at Gigantic's top size too (about 7x)
+		worst = math.max(worst, thickOf(s.noose), thickOf(s.noose / (s.size or 1) * 7))
+	end
+	print(string.format("thickest rope: %.2f studs (limit %.2f)", worst, MAX_THICK))
+	if worst > 0.2 + 1e-6 then
+		print("FAIL: the rope gets thicker than 0.2 studs on big animals")
+		process.exit(1)
+	end
+end
 local old = process.args[2] == "old"
 local function v(t)
 	return Vector3.new(t[1], t[2], t[3])
@@ -63,7 +84,7 @@ local function shapeRope(s, hand: Vector3, nod: number, side)
 		local u = (i - 1) / (N - 1)
 		pts[i] = hand:Lerp(tip, u) - Vector3.new(0, sag * 4 * u * (1 - u), 0)
 	end
-	local thick = math.clamp(0.06 + s.noose * 0.1, 0.08, 1.0)
+	local thick = thickOf(s.noose)
 	local body = CFrame.new(v(s.body))
 	local head = if s.head and not old then v(s.head) + Vector3.new(0, nod, 0) else nil
 	local opts = {

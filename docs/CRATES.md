@@ -12,9 +12,12 @@ Lights 55% and 2, Water 45% and 1, Whimsy 30% and 1, Grand Festival 15% and 1. A
 Ids of items are saved in players' farms and inventories: never rename one, and keep an item's `size`. To take an item out of the
 game, move its id to `Catalog.REMOVED` with what one is worth: a save that still has some gets those coins for them when it loads.
 
-Prices: Path 1,000, Garden 2,500, Rustic 5,000, Leisure 10,000, Lights 25,000, Water 75,000, Whimsy 250,000 and the Grand
-Festival Crate 50,000,000. The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%),
-Epic (30%), Legendary (20%) and Mythic (10%) decorations.
+Prices: Path 5,000, Garden 20,000, Rustic 75,000, Leisure 250,000, Lights 1,000,000, Water 4,000,000, Whimsy 15,000,000 and
+the Grand Festival Crate 50,000,000. Each is about four times the one before and some 15 minutes of what a player earns when they
+get to it: about 20 minutes into the game for the first, then a new one every 40 minutes or so, by the simulated player. Buying all that
+Diana restocks costs about 90 million an hour on average, which players earn from their third rebirth on. Nothing from a crate can be sold.
+The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%), Epic (30%), Legendary (20%)
+and Mythic (10%) decorations.
 
 ## Where a decoration comes from
 

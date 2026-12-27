@@ -919,6 +919,13 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
 				introFlags.eyesAnimal = true
+				-- It holds still from here (animalPose). Not wherever Idle happens to be:
+				-- a hippo caught in its yawn stood there with its mouth wide open. Every
+				-- Idle starts with the mouth shut, and the cut to the close-up hides the jump.
+				local idle = AnimalAnimator.track(animal, "Idle")
+				if idle and idle.Length > 0 then
+					idle.TimePosition = 0
+				end
 				cine:event("standoffEyes", { who = "animal" })
 				squintAnimal = Squint.animal(animal)
 			end

@@ -271,13 +271,14 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 		local list = C.scroll({ Name = "Choices", Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 1, -100), ScrollBarImageColor3 = Colors.woodEdge, Parent = column })
 		Theme.padding(list, 2, 10, 2, 10)
 		Theme.list(list, Enum.FillDirection.Vertical, 6)
-		for row, key in ownedFor({ id }) do
+		local choices = ownedFor({ id })
+		for row, key in choices do
 			local _, api = C.button({
 				Name = key,
 				text = choiceText(key),
 				style = "wood",
 				textSize = 16,
-				LayoutOrder = row,
+				LayoutOrder = #choices - row, -- the most valuable on top
 				Size = UDim2.new(1, 0, 0, 36),
 				Parent = list,
 				onClick = function()
@@ -563,7 +564,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		end
 		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, look.top + (i - 1) * look.line), Size = UDim2.new(1, -16, 0, look.line), Parent = note })
 		picture(line, win, item.key, look.line, { Position = UDim2.fromOffset(2, 0) })
-		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = look.item, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(look.line + 5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 1, 0), Parent = line })
+		-- As high as its text, and smaller for "Komodo Dragon Scale".
+		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextScaled = true, TextColor3 = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, look.line + 5, 0.5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 0, look.item + 1), Parent = line })
 		counts[i] = {
 			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = look.item, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -look.item * 2 - 4, 0, 0), Size = UDim2.new(0, look.item * 2 + 4, 1, 0), Parent = line }),
 			item = item,
@@ -736,8 +738,7 @@ local function idOf(key: string): string
 	return (Goods.parse(key) :: Goods.Good).id
 end
 
--- Every kind of item they own, the dearest goods first. The sizes and finishes of a
--- good stand together, the most valuable first.
+-- Every kind of item they own, the most valuable first.
 local function ownedGoods(): { string }
 	local keys = {}
 	for key, count in State.current.goods do
@@ -746,12 +747,8 @@ local function ownedGoods(): { string }
 		end
 	end
 	table.sort(keys, function(a, b)
-		local ia, ib = idOf(a), idOf(b)
-		local pa, pb = Orders.price(ia), Orders.price(ib)
-		if ia == ib then
-			pa, pb = Orders.price(a), Orders.price(b)
-		end
-		return if pa ~= pb then pa > pb elseif ia ~= ib then ia < ib else a < b
+		local pa, pb = Orders.price(a), Orders.price(b)
+		return if pa == pb then a < b else pa > pb
 	end)
 	return keys
 end
@@ -824,13 +821,13 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 			owned[key] = true
 			local tile = tiles[key]
 			if not tile then
-				-- A special one is wider, with the inventory's badges beside its picture.
+				-- A special one has the inventory's badges beside its picture, and is as wide as they need.
 				local _, class, finish = Goods.parse(key)
 				local special = class ~= nil or finish ~= nil
 				local button, api = C.button({
 					Name = key,
 					style = "wood",
-					Size = UDim2.fromOffset(if special then 164 else 72, 72),
+					Size = UDim2.fromOffset(if special then 160 else 72, 72),
 					Parent = list,
 					onClick = function()
 						chosen = key
@@ -839,7 +836,12 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 				})
 				picture(button, win, key, 60, { Position = UDim2.fromOffset(6, 2) })
 				if special then
-					AnimalCard.badges(C.frame({ Name = "Modifiers", Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 0, if class and finish then 60 else 48), Parent = button }), class, finish)
+					local widest = 0
+					local place = C.frame({ Name = "Modifiers", Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, if class and finish then 60 else 48), Parent = button })
+					AnimalCard.badges(place, class, finish, function(width)
+						widest = math.max(widest, width)
+						button.Size = UDim2.fromOffset(65 + widest + 9, 72)
+					end)
 				end
 				local badge = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(if special then 0 else 1, 1), Position = UDim2.fromScale(if special then 0 else 1, 1), ZIndex = 4, Parent = button })
 				tile = { button = button, api = api, count = badge:FindFirstChild("Text") :: TextLabel }

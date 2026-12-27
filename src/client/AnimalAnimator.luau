@@ -322,8 +322,9 @@ local function play(e: Entry, clip: string, rate: number)
 		old:Stop(FADE)
 	end
 	t:Play(FADE, 1, rate)
-	-- Start idle-type loops at a random point so herds don't move in sync.
-	if clip == "Idle" or clip == "Graze" or clip == "Exhausted" then
+	-- Start idle-type loops at a random point so herds don't move in sync. One that is
+	-- held still (the chase's standoff) stays at its start, where the mouth is shut.
+	if rate ~= 0 and (clip == "Idle" or clip == "Graze" or clip == "Exhausted") then
 		t.TimePosition = math.random() * math.max(t.Length, 0.1)
 	end
 	e.current = clip
