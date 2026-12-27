@@ -436,7 +436,8 @@ stays taken, so leaving the game in the middle of a walk simply puts it back hom
 any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
 
-Click one of your animals for its panel. It closes once you walk about 30 studs away.
+Click one of your animals for its panel. It closes once you walk about 30 studs away,
+or click something else: another animal, an item, a fence, the barn or the well.
 
 ## What they give
 

@@ -1,6 +1,7 @@
 -- The corner panel for one of your own animals: click it to open.
 --   AnimalPanel.animals() -> { Model }   your animals that are out, which can be clicked
 --   AnimalPanel.show(model) / AnimalPanel.hide()
+--   AnimalPanel.shown() -> Model?   the one it is open for
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
@@ -53,6 +54,10 @@ function AnimalPanel.animals(): { Model }
 		end
 	end
 	return list
+end
+
+function AnimalPanel.shown(): Model?
+	return current and current.model
 end
 
 function AnimalPanel.hide()

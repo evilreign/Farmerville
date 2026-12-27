@@ -66,7 +66,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
-| Click one of your animals | Its name, hunger, thirst and time until harvestable |
+| Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |

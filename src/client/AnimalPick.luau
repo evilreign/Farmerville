@@ -3,7 +3,8 @@
 --   AnimalPick.at(point, radius, animals, range, onlyOnIt?) -> Model?
 --       point: viewport point. radius: pixels round an animal's middle that
 --       always count, however small or far away it is.
---       onlyOnIt: only a click on the animal itself, not one near it.
+--       onlyOnIt: only a click on the animal itself, not one near it. For a click
+--       that is on something else too, so that one isn't taken from it.
 --
 -- A raycast only knows the shape an animal's mesh was imported in, not the pose
 -- it is in: a lowered head or a lifted leg is missed. So the bones count too, as
@@ -24,6 +25,9 @@ local EDGE = 8 -- pixels round an animal that is already bigger than `radius`
 -- A tiny animal standing in front of a big one: this near its middle (as a
 -- share of its target) the tap was for the tiny one.
 local BULLSEYE = 0.35
+-- Bones count as thick as the body, which is far too much for a head over a trough.
+-- With onlyOnIt they are this share of it; the raycast finds the rest of the body.
+local THIN = 0.5
 local SEE_THROUGH = 0.9 -- transparency from which a part hides nothing
 local MAX_LAYERS = 16
 
@@ -149,6 +153,14 @@ function AnimalPick.at(point: Vector2, radius: number, animals: { Model }, range
 			end
 		end
 	end
+	if onlyOnIt and direct then
+		-- The ray may have met a raised head that is really down in a trough.
+		local _, size = direct:GetBoundingBox()
+		local body = onBody(camera, point, direct, size, 0)
+		if body and body > 1 then
+			direct = nil
+		end
+	end
 
 	local near: { Near } = {}
 	for _, animal in animals do
@@ -174,7 +186,7 @@ function AnimalPick.at(point: Vector2, radius: number, animals: { Model }, range
 				score = math.min(score, AnimalPick.score(point, low, high, radius))
 			end
 		end
-		if score <= (if direct then BULLSEYE else 1) then
+		if score <= (if direct then BULLSEYE elseif onlyOnIt then THIN else 1) then
 			table.insert(near, { animal = animal, score = score, frame = frame, size = size, touched = touched })
 		end
 	end
