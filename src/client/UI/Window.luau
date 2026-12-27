@@ -34,6 +34,7 @@ local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
 local SUBTITLE_EDGE = 84 -- keeps it clear of the close button
 local WINDOW_WIDTH, WINDOW_HEIGHT = 0.94, 0.92 -- of the screen, at most
+local NARROW = 800 -- a window with less room than this is narrow: a phone held upright
 
 function Window.init()
 	if screenRoot then
@@ -164,12 +165,14 @@ function Window.open(def: { [string]: any })
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	local short = def.stall ~= nil and Window.room().Y < height - 60
+	local room = Window.room()
+	local short = def.stall ~= nil and room.Y < height - 60
 	local win = {
 		id = serial,
 		name = def.name or def.title,
 		group = group,
 		short = short,
+		narrow = room.X < NARROW,
 		holder = holder,
 		body = body,
 		scale = scale,
