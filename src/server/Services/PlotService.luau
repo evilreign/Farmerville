@@ -552,11 +552,13 @@ local function gateSignText(state: PlotState): string
 	return "Plot " .. state.info.id
 end
 
--- Western lettering: Roblox's "Antique" face (a wanted-poster slab serif),
--- dark brown on the cream board with a light inline. A claimed plot reads
+-- Western lettering: "Special Elite", an old printed slab serif. Its numbers are
+-- as tall as its capitals and stand on the same line. (Roblox's Antique and
+-- Merriweather have old-style numbers, where the 5 in "PLOT 5" hangs below the
+-- word.) Dark brown on the cream board with a light inline. A claimed plot reads
 -- "<NAME>'S" big on top and "FARM" under it; a free one "PLOT <id>" filling
 -- the board. TextScaled keeps the longest names (20 letters) on the board.
-local SIGN_FONT = Font.fromEnum(Enum.Font.Antique)
+local SIGN_FONT = Font.fromEnum(Enum.Font.SpecialElite)
 local SIGN_INK = Color3.fromRGB(78, 42, 22)
 local SIGN_INLINE = Color3.fromRGB(255, 236, 196)
 local SIGN_ACCENT = Color3.fromRGB(150, 52, 32)
