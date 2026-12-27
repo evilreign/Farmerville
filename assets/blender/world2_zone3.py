@@ -9,6 +9,7 @@ Nothing here has clusters of holes, spots or small round things: carvings are ra
 """
 import math
 
+import bmesh
 from mathutils import Matrix, Vector
 
 import buildings as B
@@ -134,7 +135,7 @@ def pick(k, foot, head, r=0.13, side=V(1, 0, 0)):
 
 def masonry(s, x0, x1, top, gap=lambda z: 0.0, d=8.0, H=5.0, yaw=0.0):
     """Courses of big blocks from x0 to x1. top(x) is how high the wall stands there and gap(z) half the opening round x = 0."""
-    k, rng = s.k, s.rng
+    k, rng, laid, old = s.k, s.rng, [], set(s.k.bm.faces)
     for row in range(12):
         z, x = row * H, x0 - (3.6 if row % 2 else 0)
         while x < x1 - 0.5:
@@ -159,6 +160,19 @@ def masonry(s, x0, x1, top, gap=lambda z: 0.0, d=8.0, H=5.0, yaw=0.0):
             key = "break_fresh" if broken else ("break_block" if rng.random() < 0.62 else "break_block_b")
             M = Matrix.Translation(((a + b) / 2, rng.uniform(-0.18, 0.18), z + H / 2)) @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "Y")
             k.box((b - a - 0.14, q, H - 0.12), (0, 0, 0), key, 0.34, M=M)
+            laid.append((a, b, z, z + H))
+
+    def hidden(f):
+        """A side that lies against other blocks or the ground: nobody sees it, and it would take texture from those that show."""
+        n = f.normal
+        if abs(n.y) > 0.1 or max(abs(n.x), abs(n.z)) < 0.95 or f.calc_area() < 6:
+            return False
+        c = f.calc_center_median()
+        pts = [c.lerp(v.co, 0.9) + n * 0.5 for v in f.verts]
+        return all(p.z < 0 or any(a < p.x < b and z0 < p.z < z1 for a, b, z0, z1 in laid) for p in pts)
+    k.bm.normal_update()
+    new = [f for f in k.bm.faces if f not in old]
+    bmesh.ops.delete(k.bm, geom=[f for f in new if hidden(f)], context="FACES_ONLY")
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +228,6 @@ def breach(s):
         fern(s, (x, y, z), 9, L, L * 0.42, inner=4)
     for x, z, L in ((-29.5, 41.0, 8.0), (29.8, 38.0, 8.6), (-40.0, 34.0, 7.0)):
         s.hang(x, -4.6, z, L, 4.6)
-    s.weight = 0.46
 
 
 def wall_a(s):
@@ -230,7 +243,6 @@ def wall_a(s):
     s.hang(-5.4, -4.1, 32.4, 7.4, 4.4)
     rock(s, (5.4, 4.4, 3.2), (8.0, -6.0, 0), "break_rock")
     rock(s, (3.2, 2.8, 1.8), (4.4, -6.8, 0), "break_rock")
-    s.weight = 0.6
 
 
 def wall_b(s):
@@ -243,7 +255,6 @@ def wall_b(s):
     for x, y, z, L in ((-7.6, 0, 20, 5.0), (1.2, 0, 25, 4.6), (9.0, 0.4, 30, 5.0), (1.6, -6.6, 0.1, 4.4)):
         fern(s, (x, y, z), 9, L, L * 0.42, inner=4)
     s.hang(5.6, -3.9, 27.6, 7.6, 4.4)
-    s.weight = 0.6
 
 
 # ---------------------------------------------------------------------------
@@ -293,7 +304,6 @@ def drill(s):
     for x, L in ((-0.8, 1.8), (0.0, 2.2), (0.8, 1.6)):
         k.tube([(x, 5.4, 6.2), (x + 0.1, 5.9, 6.2 + L)], [0.09, 0.09], "break_steel", 5)
     lantern(s, 0, -4.4, 8.7, 0.72)
-    s.weight = 0.8
 
 
 def scaffold(s):
@@ -458,7 +468,6 @@ def fossilslab(s):
     k.tube(sm([V(-9.0, -3.8, 0.1), V(-7.6, -3.3, 3.0), V(-7.0, -2.0, 6.0)]), 0.12, "break_rope", 5)
     lantern(s, 7.6, -3.4, 0, 0.75)
     fern(s, (-8.4, -2.8, 0.1), 9, 3.8, 1.6, inner=3)
-    s.weight = 0.8
 
 
 def warningsign(s):
@@ -508,7 +517,6 @@ def lookout(s):
         k.tube([V(0, 1.4, H + 3.4), V(0, 1.4, H + 0.3) + polar(a * TAU / 3 + 0.5, 1.2)], 0.12, "break_timber_v", 5)
     k.tube([(0, 2.9, H + 3.2), (0, 0.6, H + 3.9), (0, 0.6, H + 3.9), (0, -1.2, H + 4.45)], [0.24, 0.24, 0.36, 0.42], "break_brass", 10)
     lantern(s, 3.2, -4.0, H + 4.2, 0.78, 1.5)
-    s.weight = 0.8
 
 
 # ---------------------------------------------------------------------------
@@ -672,10 +680,21 @@ def in_jungle_leaves(fn):
 
 
 FOLIAGE = "w1_jungle_foliage"
-MODELS = {
-    "BreachArch": breach, "WallA": wall_a, "WallB": wall_b, "Drill": drill, "ScaffoldFrame": scaffold, "Rubble": rubble, "BlastBox": blastbox, "RailEnd": railend,
-    "LanternPost": lanternpost, "DigFrame": digsite, "FossilSlab": fossilslab, "WarningSign": warningsign, "LookoutFrame": lookout, "Footprint": footprint,
-    "Cycad": cycad, "TreeFern": treefern, "FernBush": fernbush, "Horsetails": horsetails, "GreatPine": greatpine, "FallenTrunk": fallentrunk,
-    "Amber": amber, "Sunstone": sunstone, "Vines": vines, "Sprout": sprout, "Chips": chips,
+# Three packs, so that every texture is as sharp as World 1's: this module's is what the miners left, and
+# world2_zone3wall.py and world2_zone3wild.py hand out the other two.
+WALL = {"BreachArch": breach, "WallA": wall_a, "WallB": wall_b}
+MINERS = {
+    "Drill": drill, "ScaffoldFrame": scaffold, "Rubble": rubble, "BlastBox": blastbox, "RailEnd": railend, "LanternPost": lanternpost,
+    "DigFrame": digsite, "WarningSign": warningsign, "LookoutFrame": lookout,
 }
-MODELS = {"Break" + name: in_jungle_leaves(fn) for name, fn in MODELS.items()}
+WILD = {
+    "FossilSlab": fossilslab, "Footprint": footprint, "Cycad": cycad, "TreeFern": treefern, "FernBush": fernbush, "Horsetails": horsetails,
+    "GreatPine": greatpine, "FallenTrunk": fallentrunk, "Amber": amber, "Sunstone": sunstone, "Vines": vines, "Sprout": sprout, "Chips": chips,
+}
+
+
+def pack(models):
+    return {"Break" + name: in_jungle_leaves(fn) for name, fn in models.items()}
+
+
+MODELS = pack(MINERS)
