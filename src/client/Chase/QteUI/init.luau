@@ -173,6 +173,13 @@ local function uiScale(parent: Instance, s: number?): UIScale
 	return new("UIScale", { Scale = s or 1 }, parent)
 end
 
+-- Text at `max` size, shrinking only when it wouldn't fit its box (longer
+-- words on some inputs, or a bigger size than the box was laid out for).
+local function fitText(l: TextLabel, max: number): UITextSizeConstraint
+	l.TextScaled = true
+	return new("UITextSizeConstraint", { MaxTextSize = max, MinTextSize = 8 }, l)
+end
+
 local function tween(inst: Instance, t: number, props: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?): Tween
 	local tw = TweenService:Create(inst, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
 	tw:Play()
@@ -1635,8 +1642,14 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	-- middle when there's no room beside it. On PC and wide phones (where
 	-- everything already fit) nothing moves. Only the look changes: the
 	-- tug's pace, and the tap areas' size, stay the same.
+	-- Alex, 27 Dec: "make the bar and the text bigger". Up to 1.3x where
+	-- the bolt prompt still fits above it at 0.9 or more; never below 1x
+	-- (or the width) on short screens, which keep the size they had.
+	local TUG_BIG = 1.3
 	local function gaugeFit(): number
-		return math.min(1, (virtualW - 20) / GAUGE_W)
+		local byWidth = (virtualW - 20) / GAUGE_W
+		local byHeight = (virtualH - 64 - 10 - 40 - 450 * 0.9) / GAUGE_H
+		return math.min(byWidth, math.max(1, math.min(TUG_BIG, byHeight)))
 	end
 	-- Root y (from the top) of the gauge's top edge.
 	local function gaugeTop(): number
@@ -1723,12 +1736,17 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		}, tugLayer)
 		tween(gauge, 0.3, { Position = GAUGE_POS, GroupTransparency = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		local gaugeScale = uiScale(gauge, gaugeFit())
+		-- The gauge's text and stopwatch grow on top of the gauge's own scale,
+		-- so text ends up about 1.35x what it was wherever the gauge itself
+		-- can't grow that much (phones held upright, short screens).
+		local gaugeTexts: { { any } } = {}
+		local watchGrow: UIScale? = nil
 
 		-- hint lines (fade after a few seconds)
 		local hintMain = label({
 			AnchorPoint = MID,
-			Position = UDim2.fromOffset(GAUGE_W / 2, 24),
-			Size = UDim2.fromOffset(600, 38),
+			Position = UDim2.fromOffset(GAUGE_W / 2, 26),
+			Size = UDim2.fromOffset(600, 48),
 			Text = " ",
 			TextSize = 32,
 			FontFace = CONDENSED,
@@ -1736,10 +1754,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 60,
 		}, gauge)
 		local hintMainStroke = stroke(hintMain, INK, 4, 0, true)
+		table.insert(gaugeTexts, { fitText(hintMain, 32), 32 })
 		local hintSub = label({
 			AnchorPoint = MID,
-			Position = UDim2.fromOffset(GAUGE_W / 2, 56),
-			Size = UDim2.fromOffset(600, 24),
+			Position = UDim2.fromOffset(GAUGE_W / 2, 64),
+			Size = UDim2.fromOffset(600, 32),
 			Text = " ",
 			TextSize = 20,
 			FontFace = TYPE,
@@ -1747,6 +1766,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 60,
 		}, gauge)
 		local hintSubStroke = stroke(hintSub, INK, 3, 0, true)
+		table.insert(gaugeTexts, { fitText(hintSub, 20), 20 })
 		local hintScale = uiScale(hintMain, 0.6)
 		tween(hintScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		after(3.6, function()
@@ -1802,7 +1822,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			local l = label({
 				AnchorPoint = Vector2.new(if left then 0 else 1, 0.5),
 				Position = UDim2.fromOffset(if left then ROPE_X0 - 6 else ROPE_X0 + ROPE_LEN + 6, 98),
-				Size = UDim2.fromOffset(150, 28),
+				Size = UDim2.fromOffset(200, 40),
 				Text = text,
 				TextSize = 26,
 				FontFace = CONDENSED,
@@ -1811,6 +1831,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				ZIndex = 40,
 			}, gauge)
 			stroke(l, INK, 3, 0, true)
+			table.insert(gaugeTexts, { fitText(l, 26), 26 })
 			return l, uiScale(l)
 		end
 		zoneLabel("HAUL IN", Color3.fromRGB(176, 214, 104), true)
@@ -1851,7 +1872,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local youText = label({
 			AnchorPoint = MID,
 			Position = UDim2.new(0.5, 0, 0.5, 20),
-			Size = UDim2.fromOffset(64, 20),
+			Size = UDim2.fromOffset(90, 27),
 			Text = "YOU",
 			TextSize = 18,
 			FontFace = CONDENSED,
@@ -1859,6 +1880,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 25,
 		}, you)
 		stroke(youText, INK, 2, 0, true)
+		table.insert(gaugeTexts, { fitText(youText, 18), 18 })
 
 		-- animal badge (right): a red disc with a steer's head
 		local it = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(ROPE_X0 + ROPE_LEN + 50, ROPE_Y), Size = UDim2.fromOffset(84, 84), ZIndex = 20 }, gauge)
@@ -1890,7 +1912,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local itText = label({
 			AnchorPoint = MID,
 			Position = UDim2.new(0.5, 0, 0.5, 20),
-			Size = UDim2.fromOffset(64, 20),
+			Size = UDim2.fromOffset(90, 27),
 			Text = "IT",
 			TextSize = 18,
 			FontFace = CONDENSED,
@@ -1898,9 +1920,13 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 25,
 		}, it)
 		stroke(itText, INK, 2, 0, true)
+		table.insert(gaugeTexts, { fitText(itText, 18), 18 })
 
 		-- pocket watch (top right) for the time left
-		local watch = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(GAUGE_W - 50, 54), Size = UDim2.fromOffset(72, 72), ZIndex = 30 }, gauge)
+		-- (in a holder whose scale makes it bigger on narrow screens)
+		local watchHolder = frame({ AnchorPoint = MID, Position = UDim2.fromOffset(GAUGE_W - 52, 54), Size = UDim2.fromOffset(72, 72), ZIndex = 30 }, gauge)
+		watchGrow = uiScale(watchHolder, 1)
+		local watch = frame({ AnchorPoint = MID, Position = CENTER, Size = UDim2.fromOffset(72, 72), ZIndex = 30 }, watchHolder)
 		local watchScale = uiScale(watch)
 		local bow = frame({ AnchorPoint = MID, Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(20, 18), ZIndex = 30 }, watch)
 		corner(bow)
@@ -1931,8 +1957,8 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		-- "+0.75s" floats up beside the watch when a braced lunge winds it back
 		local bonusText = label({
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromOffset(GAUGE_W - 92, 54),
-			Size = UDim2.fromOffset(90, 30),
+			Position = UDim2.fromOffset(GAUGE_W - 104, 54),
+			Size = UDim2.fromOffset(110, 36),
 			Text = "",
 			TextSize = 24,
 			FontFace = CONDENSED,
@@ -1942,6 +1968,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 37,
 		}, gauge)
 		local bonusStroke = stroke(bonusText, INK, 2, 1, false)
+		table.insert(gaugeTexts, { fitText(bonusText, 24), 24 })
 
 		-- the braided rope (beads of two-strand twist) and the brass knot
 		local ropeHolder = frame({ Size = UDim2.fromScale(1, 1), ZIndex = 14 }, gauge)
@@ -2051,14 +2078,15 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			local tap = label({
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -40, 1, -60),
-				Size = UDim2.fromOffset(190, 80),
+				Size = UDim2.fromOffset(250, 104),
 				Text = "TAP!",
-				TextSize = 64,
+				TextSize = 86,
 				FontFace = CONDENSED,
 				TextColor3 = BRASS_LIGHT,
 				ZIndex = 75,
 			}, holder)
 			stroke(tap, INK, 5, 0, true)
+			fitText(tap, 86)
 			tapScale = uiScale(tap)
 			sideCaps.left = button("LEFT", 132, Vector2.new(0, 1), UDim2.new(0, 30, 1, -270), IRON, function()
 				braceIn("left")
@@ -2073,6 +2101,14 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local function layoutFit()
 			local k = gaugeFit()
 			gaugeScale.Scale = k
+			local mul = math.clamp(1.35 / k, 1, 1.5)
+			for _, t in gaugeTexts do
+				t[1].MaxTextSize = t[2] * mul
+			end
+			local ws = watchGrow
+			if ws then
+				ws.Scale = math.min(mul, 1.3)
+			end
 			local top = gaugeTop()
 			local sideY = top - 10 - virtualH -- bottom edge, as an offset from the bottom
 			local l, r = sideCaps.left, sideCaps.right
@@ -2087,7 +2123,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			if tap then
 				-- the bolt prompt says what to tap while it's up
 				tap.Visible = activeBrace == nil
-				if (virtualW - GAUGE_W * k) / 2 >= 230 then
+				if (virtualW - GAUGE_W * k) / 2 >= 290 then
 					tap.AnchorPoint = Vector2.new(1, 1)
 					tap.Position = UDim2.new(1, -40, 1, -60)
 				else
@@ -2407,7 +2443,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		-- side buttons' tops on short screens): shrink if it must, move in
 		-- toward the middle, and up from 38% of the height.
 		local roomH = gaugeTop() - 10
-		local fit = math.min(1, (virtualW - 16) / W, (roomH - 40) / H) -- 40: clear of Roblox's top bar
+		local fit = math.min(1.1, (virtualW - 16) / W, (roomH - 40) / H) -- 40: clear of Roblox's top bar
 		local offX = math.min(350, virtualW / 2 - W * fit / 2 - 8)
 		local cy = math.min(0.38 * virtualH, roomH - H * fit / 2)
 		if m == "touch" and cy + H * fit / 2 > roomH - 132 then
@@ -2444,12 +2480,13 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		tween(group, 0.16, { GroupTransparency = 0, Position = basePos }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
 		-- the shout
-		local head, headScale = title(group, if left then "IT'S BOLTING LEFT!" else "IT'S BOLTING RIGHT!", 58, W - 10, 80, 50, {
+		local head, headScale = title(group, if left then "IT'S BOLTING LEFT!" else "IT'S BOLTING RIGHT!", 74, W - 10, 90, 50, {
 			font = CONDENSED,
 			fill = Western.colors({ { 0, CREAM }, { 0.5, SUN }, { 1, RED } }),
 			outlineSize = 5,
 		})
 		head.Position = UDim2.fromOffset(W / 2, 44)
+		fitText(head, 74)
 
 		-- the key on a dark leather sheriff star inside the countdown ring
 		local core = frame({ AnchorPoint = MID, Position = coreLocal, Size = UDim2.fromOffset(320, 320), ZIndex = 1 }, group)
@@ -2501,15 +2538,16 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			else if left then "PRESS A TO BRACE" else "PRESS D TO BRACE"
 		local howLabel = label({
 			AnchorPoint = MID,
-			Position = UDim2.fromOffset(W / 2, H - 22),
-			Size = UDim2.fromOffset(W - 20, 30),
+			Position = UDim2.fromOffset(W / 2, H - 25),
+			Size = UDim2.fromOffset(W - 10, 42),
 			Text = how,
-			TextSize = 26,
+			TextSize = 36,
 			FontFace = TYPE,
 			TextColor3 = CREAM,
 			ZIndex = 50,
 		}, group)
 		stroke(howLabel, INK, 3, 0, true)
+		fitText(howLabel, 36)
 		dustPuff(corePos + UDim2.fromOffset(0, 120), 4, 90, nil, tugLayer)
 
 		local elapsed = 0

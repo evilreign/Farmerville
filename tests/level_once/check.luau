@@ -164,7 +164,7 @@ local stubs = {
 	["src/client/Training/TrainingUI"] = { fit = function(_, place)
 		place(false)
 	end },
-	["src/client/Training/ResultLayout"] = { BAR_UP = 12 },
+	["src/client/Training/CardLayout"] = { BAR_UP = 12 },
 	["src/client/Chase/AnimationLibrary"] = { loadClip = function()
 		table.insert(shown, "clip")
 		return nil

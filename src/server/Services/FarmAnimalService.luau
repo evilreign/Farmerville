@@ -96,6 +96,7 @@ FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about a
 -- Making room for each other.
 FarmAnimalService.WAIT_SECONDS = 0.6 -- between two looks at whether others are out of the way
 FarmAnimalService.WAIT_TRIES = 5
+FarmAnimalService.FED_SECONDS = 60 -- after a meal or a drink it doesn't graze for this long: that looks as if it were still eating
 FarmAnimalService.BACK_REACH = 30 -- studs from a trough: as far back as they still eat and drink when it is full round it
 FarmAnimalService.CLOSE = 8 -- studs from it: one that stands this close then stays where it is
 FarmAnimalService.QUEUE_RETRY = 3 -- seconds before one that was still waiting tries again
@@ -144,6 +145,7 @@ type Animal = {
 	reach: { [string]: boolean }, -- by trough: whether it can get there (lookAtTroughs)
 	near: { [string]: boolean }, -- by need: it is low on it, and can get to some (seeNear)
 	stuck: number, -- times in a row it found no room to walk
+	fedAt: number, -- when it last stopped eating or drinking
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
 	away: boolean, -- from the start of a walk until it is back: its place is rec.placed, not where it is
@@ -907,13 +909,14 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local others = AnimalHerd.near(a.model, longest)
 	local roll = rng:NextNumber()
 	local crowded = AnimalHerd.crowded(a.model, others)
+	local fed = os.clock() - a.fedAt < FarmAnimalService.FED_SECONDS
 	-- One that stands in another gets out of there soon, whatever it takes.
 	local ease = if crowded then a.stuck * 4 else a.stuck
 	if a.leaving or crowded or (penned and atGate(a, p)) then
 		roll = 0.5 -- walk on
 	end
 	if roll < (if penned then 0.25 else 0.12) then
-		Animals.setState(a.model, "Graze")
+		Animals.setState(a.model, if fed then "Idle" else "Graze")
 		rest(a, rng:NextNumber(4, if penned then 10 else 6))
 		return
 	elseif roll < (if penned then 0.45 else 0.3) then
@@ -958,8 +961,8 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	if not heading then
 		-- No room to walk. One that stands in another looks again soon; the rest take
 		-- their time, or a full barn does nothing but change its mind.
-		if a.model:GetAttribute("AnimalState") ~= "Graze" then
-			Animals.setState(a.model, if crowded then "Idle" else "Graze")
+		if fed or a.model:GetAttribute("AnimalState") ~= "Graze" then
+			Animals.setState(a.model, if crowded or fed then "Idle" else "Graze")
 		end
 		rest(a, if crowded then rng:NextNumber(1, 2) else rng:NextNumber(5, 9))
 		return
@@ -1342,8 +1345,16 @@ local function takeFrom(a: Animal, trough: any, need: Need, ground: boolean)
 		rec[need.stat] = math.min(full, rec[need.stat] + taken)
 		a.model:SetAttribute(need.attribute, rec[need.stat])
 		PlayerData.markDirty(a.player)
+		if taken < sip - 1e-6 then
+			break -- that was the last of it
+		end
 	end
 	GroundSpill.hide(spill)
+	-- Its head comes up with the last bite, also when it can't walk off yet.
+	a.fedAt = os.clock()
+	if a.alive then
+		Animals.setState(a.model, "Idle")
+	end
 end
 
 -- Is it close enough to one of these, within `studs`, to eat or drink from where it stands?
@@ -1957,6 +1968,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		reach = {},
 		near = {},
 		stuck = 0,
+		fedAt = -math.huge,
 		noWay = 0,
 		leaving = false,
 		patience = 0,

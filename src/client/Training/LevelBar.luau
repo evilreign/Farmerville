@@ -19,7 +19,7 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
 
-local ResultLayout = require(script.Parent.ResultLayout)
+local CardLayout = require(script.Parent.CardLayout)
 local TrainingUI = require(script.Parent.TrainingUI)
 
 local LevelBar = {}
@@ -63,7 +63,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	})
 	local lowered = false
 	local function place(corners: boolean)
-		bar.Position = UDim2.new(0.5, 0, 1, if lowered or (corners and kind == "strength") then -ResultLayout.BAR_UP else -102)
+		bar.Position = UDim2.new(0.5, 0, 1, if lowered or (corners and kind == "strength") then -CardLayout.BAR_UP else -102)
 	end
 	TrainingUI.fit(root, place)
 	Theme.corner(bar, 14)

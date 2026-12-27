@@ -357,6 +357,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   round (`furtherBack`, up to `BACK_REACH` studs), or stay where they are when they are close
   already or can't get through, and eat or drink from the ground in front of them. Filling a
   trough calls all the hungry or thirsty ones that can use it (`fillHandlers`).
+- The Graze clip ends with the last bite or sip. For `FED_SECONDS` after it they don't graze for
+  fun either, or it looks as if they were still eating.
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
   stands at an angle where there is no room to stand straight on, and backs out where it
   can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
