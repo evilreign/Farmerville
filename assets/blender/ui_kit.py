@@ -546,6 +546,21 @@ def rebirth_farm():
     arrows(184, 1.12, 112, 146)
 
 
+def prize_star(won=True):
+    """A cut golden star, or the wooden hollow that waits for one."""
+    size, waist = 108, 0.52
+    whole = star(0, -8, size, waist)
+    if won:
+        outline(whole, by=9, z=-14)
+        slab(whole, gold_deep(), 0, 34, 5)
+        points = star(0, -8, size - 17, waist)
+        chisel([[(q, (0, -8)) for q in points + points[:1]]], material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5), 34, 34)
+    else:
+        rim = Polygon(whole).buffer(9, 8)
+        slab([list(rim.exterior.coords)[:-1], star(0, -8, size - 22, waist)], wood_edge(), 0, 30, 6)
+        slab(star(0, -8, size - 10, waist), material("hollow", "8A5A30", 0.8), -10, 14, 2)
+
+
 # ------------------------------------------------ build mode's icons, 256 x 256
 def leaf_green():
     return material("leaf", "7CC142", 0.4, coat=0.3)
@@ -868,6 +883,8 @@ PIECES = {
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
 
+    "Star": (256, 256, prize_star),
+    "StarEmpty": (256, 256, lambda: prize_star(False)),
     "RebirthFarm": (472, 472, rebirth_farm, 2),
     # Build mode (src/client/Build/BuildUI.luau)
     "Hammer": (256, 256, hammer),
