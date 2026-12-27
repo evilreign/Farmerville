@@ -23,6 +23,7 @@ local UIArt = {
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
+		RebirthFarm = { id = "", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
 		Dumbbell = { id = "99583695440621", size = ICON },
 		-- build mode
 		Hammer = { id = "128909505047698", size = ICON },
