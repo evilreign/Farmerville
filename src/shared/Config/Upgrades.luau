@@ -110,9 +110,10 @@ Upgrades.LINES = {
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round. A race gives a little more than the same tier of bull up to the ninth and
-	-- less from there on, 78% on the last seven, which with its shorter time is about the same XP
-	-- a minute (owner's request: too fast at high levels).
+	-- round. A race is shorter than a ride, so it gives less: 87% to 91% of the same tier of bull up to
+	-- the seventh, 84% to 86% up to the eleventh and about 79% on the rest. Both then come to about the
+	-- same XP a minute, and a tier up in one beats the other (owner's request). Check that with both games'
+	-- real lengths when either changes.
 	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
 	-- around the time a player gets there. Each gives 1.4 to 1.6 times the one before.
 	{
@@ -151,16 +152,16 @@ Upgrades.LINES = {
 		effect = "Up to %s Strength XP a ride",
 		color = Color3.fromRGB(222, 96, 70),
 		tiers = {
-			{ name = "Barrel Buck", cost = 0, value = 100 },
-			{ name = "Haystack Hank", cost = 100, value = 150 },
-			{ name = "Rusty Bucker", cost = 600, value = 230 },
-			{ name = "Tractor Toro", cost = 2500, value = 350 },
-			{ name = "Ranch Hereford", cost = 7500, value = 530 },
-			{ name = "Prairie Bison", cost = 20000, value = 800 },
-			{ name = "Saloon Bronco", cost = 50000, value = 1200 },
-			{ name = "Carousel King", cost = 120000, value = 1800 },
-			{ name = "Rodeo Champion", cost = 250000, value = 2700 },
-			{ name = "Cactus Jack", cost = 500000, value = 4100 },
+			{ name = "Barrel Buck", cost = 0, value = 110 },
+			{ name = "Haystack Hank", cost = 100, value = 175 },
+			{ name = "Rusty Bucker", cost = 600, value = 275 },
+			{ name = "Tractor Toro", cost = 2500, value = 425 },
+			{ name = "Ranch Hereford", cost = 7500, value = 655 },
+			{ name = "Prairie Bison", cost = 20000, value = 1000 },
+			{ name = "Saloon Bronco", cost = 50000, value = 1520 },
+			{ name = "Carousel King", cost = 120000, value = 2200 },
+			{ name = "Rodeo Champion", cost = 250000, value = 3100 },
+			{ name = "Cactus Jack", cost = 500000, value = 4400 },
 			{ name = "Iron Longhorn", cost = 1000000, value = 6200 },
 			{ name = "Frozen Fury", cost = 2000000, value = 9400 },
 			{ name = "Midnight Outlaw", cost = 4000000, value = 14200 },
