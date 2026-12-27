@@ -46,6 +46,7 @@ function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Fra
 		{ 0.62, Theme.tint(finish.color, 0.15) },
 		{ 1, Theme.shade(finish.color, -0.12) },
 	}, 20)
+	C.fitPill(pill, o.onWidth)
 	return pill
 end
 
@@ -53,10 +54,13 @@ function AnimalCard.sizeBadge(classId: string, opts: { [string]: any }?): Frame
 	local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
 	local o: { [string]: any } = table.clone(opts or {})
 	o.Name = o.Name or "SizeClass"
-	return C.pill(string.upper(classId), colors[1], colors[2], o)
+	local pill = C.pill(string.upper(classId), colors[1], colors[2], o)
+	C.fitPill(pill, o.onWidth)
+	return pill
 end
 
-function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
+-- onWidth(width) hears the width of each badge once its text is measured.
+function AnimalCard.badges(area: Instance, classId: string?, finishId: string?, onWidth: ((number) -> ())?)
 	local corner = C.frame({
 		Name = "Badges",
 		AnchorPoint = Vector2.new(0, 1),
@@ -67,10 +71,10 @@ function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 	})
 	Theme.list(corner, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 	if Finishes.get(finishId) then
-		AnimalCard.finishBadge(finishId :: string, { textSize = 14, ZIndex = 3, LayoutOrder = 1, Parent = corner })
+		AnimalCard.finishBadge(finishId :: string, { textSize = 14, tight = true, onWidth = onWidth, ZIndex = 3, LayoutOrder = 1, Parent = corner })
 	end
 	if classId then
-		AnimalCard.sizeBadge(classId, { textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
+		AnimalCard.sizeBadge(classId, { textSize = 14, tight = true, onWidth = onWidth, ZIndex = 3, LayoutOrder = 2, Parent = corner })
 	end
 end
 
