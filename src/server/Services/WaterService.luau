@@ -32,6 +32,9 @@ local PlotService = require(script.Parent.PlotService)
 
 local WaterService = {}
 
+-- Called with the player and the trough's uid after water was poured into it.
+WaterService.fillHandlers = {} :: { (any, string) -> () }
+
 local SURFACE_COLOR = Color3.fromRGB(92, 170, 196)
 local REACH_SLACK = 4 -- extra studs allowed while a hold is running
 local MIN_HOLD = 0.25
@@ -353,6 +356,11 @@ function finishHold(player: any, completed: boolean)
 	end
 	holds[player] = nil
 	refreshPrompts(player)
+	if hold.uid then
+		for _, handler in WaterService.fillHandlers do
+			handler(player, hold.uid)
+		end
+	end
 end
 
 function WaterService.step(dt: number)
@@ -424,6 +432,26 @@ function WaterService.troughs(player: any): { any }
 	return out
 end
 
+-- A whole herd drinks from one trough at the same time, so it is drawn again a few times a
+-- second and not for every sip.
+local SHOW_EVERY = 0.25
+local showing: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- by record
+local function showSoon(player: any, uid: string)
+	local rec = troughOf(player, uid)
+	if showing[rec] then
+		return
+	end
+	showing[rec] = true
+	task.delay(SHOW_EVERY, function()
+		showing[rec] = nil
+		local now, model, info = troughOf(player, uid)
+		if now == rec and model and info then
+			showWater(model, info, rec.water or 0)
+			refreshPrompts(player)
+		end
+	end)
+end
+
 function WaterService.drink(player: any, uid: string, amount: number): number
 	local rec, model, info = troughOf(player, uid)
 	if not rec or not model or not info or not (amount > 0) or not penKeyOf(player, rec) then
@@ -435,9 +463,8 @@ function WaterService.drink(player: any, uid: string, amount: number): number
 		return 0
 	end
 	rec.water = water - taken
-	showWater(model, info, rec.water)
 	PlayerData.markDirty(player)
-	refreshPrompts(player)
+	showSoon(player, uid)
 	return taken
 end
 

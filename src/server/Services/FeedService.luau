@@ -36,6 +36,9 @@ local PlotService = require(script.Parent.PlotService)
 
 local FeedService = {}
 
+-- Called with the player and the trough's uid after some feed was poured into it.
+FeedService.fillHandlers = {} :: { (any, string) -> () }
+
 local REACH_SLACK = 4 -- extra studs allowed while a hold is running
 local MIN_HOLD = 0.25
 local HOLD_GRACE = 2 -- seconds past the ring filling up before a hold is dropped
@@ -414,6 +417,9 @@ function finishHold(player: any, completed: boolean)
 	end
 	refreshPrompts(player)
 	Net.pushState(player)
+	for _, handler in FeedService.fillHandlers do
+		handler(player, hold.uid)
+	end
 end
 
 function FeedService.step(dt: number)
@@ -461,6 +467,26 @@ function FeedService.troughs(player: any): { any }
 	return out
 end
 
+-- A whole herd eats from one trough at the same time, so it is drawn again a few times a
+-- second and not for every bite.
+local SHOW_EVERY = 0.25
+local showing: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- by record
+local function showSoon(player: any, uid: string)
+	local rec = troughOf(player, uid)
+	if showing[rec] then
+		return
+	end
+	showing[rec] = true
+	task.delay(SHOW_EVERY, function()
+		showing[rec] = nil
+		local now, model, info = troughOf(player, uid)
+		if now == rec and model and info then
+			showFeed(model, info, rec.feed)
+			refreshPrompts(player)
+		end
+	end)
+end
+
 function FeedService.eat(player: any, uid: string, tier: number, amount: number): number
 	local rec, model, info = troughOf(player, uid)
 	if not rec or not model or not info or not rec.feed or not (amount > 0) or not penKeyOf(player, rec) then
@@ -471,9 +497,8 @@ function FeedService.eat(player: any, uid: string, tier: number, amount: number)
 		if not next(rec.feed) then
 			rec.feed = nil
 		end
-		showFeed(model, info, rec.feed)
 		PlayerData.markDirty(player)
-		refreshPrompts(player)
+		showSoon(player, uid)
 	end
 	return eaten
 end

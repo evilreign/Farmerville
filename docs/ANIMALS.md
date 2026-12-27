@@ -353,6 +353,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   what leaves the trough is exactly what the animal gains.
 - One that is both hungry and thirsty picks what it needs most and sticks to it until it is
   full or gives up (`goalOf`), so it never goes back and forth between the two.
+- Nobody waits for its turn at a trough. When the rim is full they stand in rings behind it, all
+  round (`furtherBack`, up to `BACK_REACH` studs), or stay where they are when they are close
+  already or can't get through, and eat or drink from the ground in front of them. Filling a
+  trough calls all the hungry or thirsty ones that can use it (`fillHandlers`).
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
   stands at an angle where there is no room to stand straight on, and backs out where it
   can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
