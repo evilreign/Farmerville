@@ -66,11 +66,6 @@ local function world()
 		end, FindFirstChild = function()
 			return root
 		end },
-		FindFirstChildOfClass = function()
-			return { FindFirstChild = function()
-				return module
-			end }
-		end,
 		GetPropertyChangedSignal = function()
 			return paused
 		end,
@@ -94,11 +89,11 @@ local function world()
 		game = { GetService = function(_, name)
 			return services[name]
 		end },
-		script = { Parent = { Net = "Net" } },
+		script = { Parent = { Net = "Net", Controls = "Controls" } },
 		require = function(what)
 			return if what == "Net" then { request = function(_, payload)
 				table.insert(w.sent, payload.what)
-			end } else what
+			end } elseif what == "Controls" then { get = module.GetControls } else what
 		end,
 		task = { spawn = function(fn, ...)
 			fn(...)
