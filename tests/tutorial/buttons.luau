@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 -- What has to be in each file, as it is written there.
 local WRITTEN = {
 	["src/client/Build/BuildUI.luau"] = { 'C.screen("FV_Build"', 'Name = "Confirm"', 'Name = "Done"', 'Name = "Slot_" .. item.id', 'id = "All"', "Name = b.text" },
-	["src/client/Build/BuildMode.luau"] = { 'gui.Name = "FV_ActionBar"', 'text = "Move"', "s.lastCF = cf", "s.valid = valid", "s.itemId = itemId", "function BuildMode.getSession()" },
+	["src/client/Build/BuildMode.luau"] = { 'gui.Name = "FV_ActionBar"', 'text = "Move"', "s.lastCF = cf", "s.valid = s.refusal == nil", "s.itemId = itemId", "function BuildMode.getSession()" },
 	["src/client/Build/AnimalPlacer.luau"] = { 'C.screen("FV_AnimalPlacer"', 'C.screen("FV_AnimalWarning"', 'text = "Pick another spot"', 'text = "Place"', 'text = "Cancel"', "function AnimalPlacer.aim()" },
 	["src/client/UI/NamingScreen.luau"] = { 'C.screen("FV_Naming"', 'Name = "Confirm"' },
 	["src/client/UI/Inventory.luau"] = { 'local WINDOW_NAME = "Inventory"', 'Name = "Tab_" .. tab.name', 'name = "Animals"', 'name = "Food & Water"' },
