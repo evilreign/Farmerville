@@ -16,6 +16,7 @@
 --   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
 --   BarnPen.covers(barn, tier, x, z)   -> inside the building or in its walls (not on the porch)?
 --   BarnPen.inWall(barn, tier, spot, y) -> does that rectangle on the ground run into one of its walls?
+--                                      (BarnWalls says what may stand where)
 --   BarnPen.outline(barn, tier)        -> the outside of its walls, in pieces, every doorway one of them
 --   BarnPen.nearest(barn, tier, p)     -> the closest point on the outside of its walls
 --   BarnPen.doors(barn, tier)          -> its ground-floor doorways
@@ -38,6 +39,7 @@ BarnPen.SPACE_MULTIPLIER = 2 -- each floor holds twice its area (owner's request
 local STAIR_CLEAR = 0.8
 
 local WALL = 1
+BarnPen.WALL = WALL -- studs the walls are thick
 local PORCH_TIER = 9
 local PORCH_DEPTH = 5
 
@@ -91,6 +93,7 @@ local function within(tier: Tier, p: Vector2, inset: number): boolean
 	local halfWidth, depth = porch(tier)
 	return depth == 0 or not (math.abs(p.X) <= halfWidth + inset and p.Y < -tier.depth / 2 + depth + inset)
 end
+BarnPen.within = within
 
 function BarnPen.contains(barn: Barn, tier: Tier, x: number, z: number): boolean
 	return within(tier, BarnPen.toBuilding(barn, tier, x, z), WALL)
@@ -154,6 +157,7 @@ local function corners(tier: Tier, inset: number): { Vector2 }
 	table.insert(out, Vector2.new(x, z))
 	return out
 end
+BarnPen.corners = corners
 
 -- A ground-floor doorway. `centre` is on the outside of the wall, `out` points away
 -- from the building, and `half` is half its width. `leaf` is how far an open gate
