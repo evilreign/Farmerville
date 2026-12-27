@@ -495,6 +495,56 @@ AnimalStats.SPECIES = {
 			tagline = "It never forgets a lasso",
 		},
 	},
+	Compsognathus = {
+		cinematic = {
+			displayName = "Wild Compsognathus",
+			dustColor = Color3.fromRGB(186, 152, 108),
+			buck = 0.6,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Small, quick and always hungry",
+		},
+	},
+	Protoceratops = {
+		cinematic = {
+			displayName = "Wild Protoceratops",
+			dustColor = Color3.fromRGB(196, 160, 112),
+			buck = 0.7,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Headstrong, frill and all",
+		},
+	},
+	Gallimimus = {
+		cinematic = {
+			displayName = "Wild Gallimimus",
+			dustColor = Color3.fromRGB(190, 156, 112),
+			buck = 0.6,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Built to outrun everything",
+		},
+	},
+	Plateosaurus = {
+		cinematic = {
+			displayName = "Wild Plateosaurus",
+			dustColor = Color3.fromRGB(176, 146, 106),
+			buck = 0.75,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Slow to anger, hard to stop",
+		},
+	},
+	Kentrosaurus = {
+		cinematic = {
+			displayName = "Wild Kentrosaurus",
+			dustColor = Color3.fromRGB(170, 142, 104),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Watch the spikes",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).
