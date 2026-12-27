@@ -7,7 +7,9 @@
 -- 3. A whole race and the next one on auto: the racer round Farmerville and their real
 --    character on the oval stay level, nothing on screen jumps at the finish line, there is
 --    always track underfoot and ahead, and no parts are made once it is under way.
--- 4. The slowest race still ends before the server gives up on it.
+-- 4. A bridge stands wherever it crosses a farm's path, high enough to walk under. Each has
+--    one of its own obstacles on top, and every row near it is seen in good time.
+-- 5. The slowest race still ends before the server gives up on it.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -175,7 +177,15 @@ local function model(kind: string)
 		return m
 	end
 end
-fakes["src/shared/Training/Models"] = { race = model("race") }
+local imported = true
+fakes["src/shared/Training/Models"] = { race = model("race"), bridge = function(_, name, cf)
+	if not imported then
+		return nil
+	end
+	local m = thing("Model")
+	m.Pivot, m.kind, m.piece = cf, "bridge", name
+	return m
+end }
 fakes["src/shared/Training/RaceSigns"] = { write = function() end }
 fakes["src/shared/Util/Assets"] = { place = function(category, rng, at, o)
 	local m = thing("Model")
@@ -234,6 +244,7 @@ local Rules = load("src/shared/Training/RoosterRace")
 local Layout = load("src/shared/Config/TrainingLayout")
 local Config = load("src/shared/Training/Config")
 local Course = load("src/shared/Training/LongCourse")
+local Bridges = load("src/shared/Training/Bridges")
 local ClearWay = load("src/client/Training/ClearWay")
 local WorldLayout = load("src/shared/Config/WorldLayout")
 local RaceCourse = load("src/client/Training/RaceCourse")
@@ -314,22 +325,39 @@ if #process.args >= 3 then
 		end
 	end
 	local piece = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
-	for _, o in Rules.course(12345, tier) do
+	local special = { hurdle = "BridgeBoards", bale = "BridgeGate" }
+	for _, o in Rules.course((if s >= L then 1 else 0) + 2 * (tonumber(process.args[4] or "0") :: number), tier) do
 		o.s += if s >= L then L else 0
 		if o.s > s - 10 and o.s < s + 260 then
-			put({ kind = "race", piece = piece[o.kind], Scale = 1 }, Course.at(o.s, Layout.laneOffset(Rules.laneOf(o, Rules.TIERS[tier], 0))) * CFrame.Angles(0, math.pi, 0))
+			local back = CFrame.Angles(0, math.pi, 0)
+			local across = Layout.laneOffset(Rules.laneOf(o, Rules.TIERS[tier], 0))
+			local up = Vector3.new(0, GROUND, 0)
+			if o.swings then
+				local hook = (Course.at(o.s, 1) + up) * back * CFrame.new(0, Bridges.HOOK, 0) * CFrame.Angles(0, 0, math.asin((across - 1) / 10.8))
+				put({ kind = "race", piece = "BridgeGantry", Scale = 1 }, (Course.at(o.s) + up) * back)
+				put({ kind = "race", piece = "BridgeSwing", Scale = 1 }, hook * CFrame.new(0, -Bridges.ROPE, 0))
+				put({ kind = "race", piece = "Roller", Scale = 1 }, hook * CFrame.new(0, -12.7, 0))
+			else
+				put({ kind = "race", piece = o.bridge and special[o.kind] or piece[o.kind], Scale = 1 }, (Course.lying(o.s, across, 3) + up) * back)
+			end
 		end
 	end
 	local function row(cf)
 		return { cf:GetComponents() }
+	end
+	-- From `ds` studs on and `up` studs high, to another such point.
+	local function look(ds, offset, up, ds2, offset2, up2)
+		return row(CFrame.lookAt(Course.at(s + ds, offset).Position + Vector3.new(0, GROUND + up, 0), Course.at(s + ds2, offset2).Position + Vector3.new(0, GROUND + up2, 0)))
 	end
 	fs.writeFile(process.args[3], serde.encode("json", {
 		things = out,
 		gone = gone,
 		runner = row(Course.at(s, Layout.laneOffset(2)) + Vector3.new(0, GROUND, 0)),
 		rooster = row(Course.at(s + 6, Layout.ROOSTER_OFFSET) + Vector3.new(0, GROUND, 0)),
-		eye = row(CFrame.lookAt(Course.at(s - 15, 1).Position + Vector3.new(0, 9.5, 0), Course.at(s + 16, 1).Position + Vector3.new(0, 1.5, 0))),
-		high = row(CFrame.lookAt(Course.at(s - 48, 0).Position + Vector3.new(0, 34, 0), Course.at(s + 90, 0).Position)),
+		eye = look(-15, 1, 9.5, 16, 1, 1.5),
+		high = look(-48, 0, 34, 90, 0, 0),
+		beside = look(-30, -40, 15, 2, 0, 3), -- with `s` the middle of a bridge: from the village's side
+		path = look(-3, -44, 6, 1, 0, 4), -- and as someone on the path sees it
 	}))
 	process.exit(0)
 end
@@ -339,7 +367,7 @@ local bend, step_ = 0, 0
 for s = -100, L * 2, 1 do
 	local a, b = Course.at(s), Course.at(s + 1)
 	bend = math.max(bend, math.deg(math.acos(math.clamp(a.LookVector:Dot(b.LookVector), -1, 1))))
-	step_ = math.max(step_, math.abs((b.Position - a.Position).Magnitude - 1))
+	step_ = math.max(step_, math.abs(((b.Position - a.Position) * Vector3.new(1, 0, 1)).Magnitude - 1))
 end
 check("a stud along the course is a stud", step_ < 0.005, step_)
 check("the bends are gentle, with no kinks", bend < 0.6, string.format("%.2f degrees a stud", bend))
@@ -421,7 +449,7 @@ for _, item in farm do
 	local gone = item.part.Transparency == 1
 	if gone then
 		kinds[item.folder] = (kinds[item.folder] or 0) + 1
-		if item.folder == "Village.Buildings" or item.folder == "Village.Gates" or distance(item) > 14 then
+		if item.folder == "Village.Buildings" or item.folder == "Village.Gates" or distance(item) > 16 then
 			wrong += 1
 		end
 	elseif string.find(item.folder, "^[NV]") and distance(item) < Layout.RAIL_OFFSET then
@@ -462,11 +490,12 @@ local RaceGame = load("src/client/Training/RaceGame")
 for _, onPhone in { false, true } do
 	for _, tier in { 1, 9, 18 } do
 		phone = onPhone
+		imported = tier ~= 9 -- or boards stand in for the bridges
 		all, popped, hurried = {}, {}, {}
 		listener = "Camera"
 		table.clear(streamed)
 		local races = 0
-		local link: any = { sim = Rules.new(11, tier), auto = true, nextSeed = 12, clear = function() end }
+		local link: any = { sim = Rules.new(12, tier), auto = true, nextSeed = 13, clear = function() end }
 		function link.step()
 			link.sim:step(nil)
 		end
@@ -475,7 +504,7 @@ for _, onPhone in { false, true } do
 			if races > 1 then
 				return false
 			end
-			link.sim = Rules.carryOn(link.sim, 12, tier)
+			link.sim = Rules.carryOn(link.sim, 13, tier)
 			link.auto, link.nextSeed = false, nil
 			return true
 		end
@@ -487,6 +516,7 @@ for _, onPhone in { false, true } do
 		local worst, jump, gaps = 0, 0, 0
 		local lowest, highest = math.huge, -math.huge -- the racer's feet above the ground
 		local eye = math.huge
+		local top, turn, look = 0, 0, nil
 		local session: any = {
 			character = thing("Model"), root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
 			camera = { FieldOfView = 70, CFrame = CFrame.new() },
@@ -524,9 +554,18 @@ for _, onPhone in { false, true } do
 					jump = math.max(jump, (seen - before).Magnitude)
 				end
 				before = seen
-				local feet = body.Position.Y - self.feet - GROUND
+				local s = L - left
+				local up = if link.sim.tick > 0 and not link.sim.done then Bridges.height((math.min(races, 1) * L + s) % Course.LOOP) else nil
+				local feet = body.Position.Y - self.feet - GROUND - (up or 0)
+				if up then
+					top = math.max(top, up)
+					turn = math.max(turn, if look then math.deg(math.acos(math.clamp(look:Dot(self.camera.CFrame.LookVector), -1, 1))) else 0)
+					look = if frames > 200 then self.camera.CFrame.LookVector else nil
+				end
+				feet = if up or link.sim.tick == 0 then feet else Course.HEIGHT
 				lowest, highest = math.min(lowest, feet), math.max(highest, feet)
-				eye = math.min(eye, self.camera.CFrame.Position.Y - GROUND)
+				local under = Course.nearest(self.camera.CFrame.Position.X, self.camera.CFrame.Position.Z)
+				eye = math.min(eye, self.camera.CFrame.Position.Y - GROUND - Bridges.height(under))
 				-- How far each of the two has got.
 				local s = L - left
 				if not link.sim.done and link.sim.tick > 0 then
@@ -538,9 +577,9 @@ for _, onPhone in { false, true } do
 				if frames > 60 and frames % 20 == 0 then
 					for ahead = -20, (if onPhone then 220 else 310), 5 do
 						local at = Course.at(math.min(races, 1) * L + s + ahead)
-						local found = false
+						local found = imported and Bridges.height((math.min(races, 1) * L + s + ahead) % Course.LOOP) > 0
 						for _, t in all do
-							if t.Name == "Track" then
+							if (t.Name == "Track" and t.Transparency == 0) or t.Name == "Board" then
 								local p = t.CFrame:PointToObjectSpace(at.Position)
 								if math.abs(p.X) < 1.5 and math.abs(p.Z) <= t.Size.Z / 2 then
 									found = true
@@ -562,7 +601,7 @@ for _, onPhone in { false, true } do
 			end
 		end
 		local slabs = 0
-		local ok, result = pcall(RaceGame.run, session, 11, tier, 1, link)
+		local ok, result = pcall(RaceGame.run, session, 12, tier, 1, link)
 		for _, t in all do
 			if t.Name == "Track" then
 				slabs += 1
@@ -576,13 +615,22 @@ for _, onPhone in { false, true } do
 		-- What stands on the ground, what lies on it, and what stands on the track.
 		local buried = {}
 		for _, t in all do
-			local y = if t.ClassName == "Part" and t.CFrame then t.CFrame.Position.Y + t.Size.Y / 2 - GROUND else nil
+			local at = if t.CFrame then t.CFrame else t.Pivot
+			local s = Course.nearest(at.Position.X, at.Position.Z)
+			local up_ = Bridges.height(s)
+			local y = if t.ClassName == "Part" and t.CFrame then t.CFrame.Position.Y + t.Size.Y / 2 - GROUND - up_ else nil
+			if y and t.Name == "Track" and t.Transparency == 0 and up_ > 0.05 then
+				buried["track on a bridge"] = up_
+			end
 			if y and (y < 0.25 or y > 0.6) then
 				buried[t.Name] = y
 			elseif t.kind == "race" then
-				local up = t.Pivot.Position.Y - GROUND
-				local onGround = t.piece == "Rail" or t.piece == "Arch" or t.piece == "DecorB"
-				local ok_ = if onGround then math.abs(up) < 0.01 else up > 0.25 and up < 4.2 -- a roller turns about its middle
+				local up = t.Pivot.Position.Y - GROUND - up_
+				local onGround = t.piece == "Rail" or t.piece == "Arch"
+				local ok_ = if string.sub(t.piece, 1, 6) == "Bridge" then up > -2.5 and up < 9 -- on the piers, or on the boards
+					elseif t.piece == "DecorB" then math.abs(up) < 0.01 or up < -40 and up_ >= 0
+					elseif onGround then math.abs(up - math.min(up_, 0.36)) < 0.35
+					else up > 0.05 and up < 4.2 -- a roller turns about its middle
 				if not ok_ then
 					buried[t.piece] = up
 				end
@@ -594,6 +642,7 @@ for _, onPhone in { false, true } do
 		end
 		check(name .. "everything is at the height of the ground", #wrongs == 0, table.concat(wrongs, ", "))
 		check(name .. "the racer runs on top of the track", lowest > 0.25 and lowest < 0.4 and highest < 5.5, string.format("%.2f to %.2f", lowest, highest))
+		check(name .. "over the bridges, and the camera turns gently", top > Bridges.TOP - 0.01 and turn < 2, string.format("%.1f studs up, %.2f degrees a frame", top, turn))
 		check(name .. "the camera and the rooster are above it", eye > 4 and math.abs(bird.Pivot.Position.Y - GROUND - Course.HEIGHT) < 0.01, eye)
 		check(name .. "track all the way", gaps == 0, gaps)
 		check(name .. "lengths of track are used again", slabs <= (if onPhone then 26 else 34), slabs .. " slabs")
@@ -614,7 +663,108 @@ for _, onPhone in { false, true } do
 	end
 end
 
+imported = true
+
 -- 4. -------------------------------------------------------------------------------------
+do
+	-- Where the middle of each path meets the middle of the track, and how wide the way is.
+	local crossings = {}
+	local inside = false
+	for s = 0, Course.LOOP, 0.5 do
+		local p = Course.at(s).Position
+		local d = WorldLayout.distanceToPath(p.X, p.Z)
+		if d < 0 and not inside then
+			table.insert(crossings, { from = s, to = s })
+		end
+		inside = d < 0
+		if inside then
+			crossings[#crossings].to = s
+		end
+	end
+	local off, low = 0, math.huge
+	for i, c in crossings do
+		local bridge = Bridges.LIST[i]
+		off = math.max(off, if bridge then math.abs((c.from + c.to) / 2 - bridge.s) else math.huge)
+		low = math.min(low, Bridges.height(c.from), Bridges.height(c.to))
+	end
+	check("a bridge over the middle of every path", #crossings == #Bridges.LIST and off < 3, string.format("%d paths, at most %.1f studs off", #crossings, off))
+	check("a player can walk under all of it", low - 0.9 > 4.8 and Bridges.TOP - 0.5 > 5.5, low)
+	local steep = 0
+	for s = 0, Course.LOOP, 0.5 do
+		steep = math.max(steep, math.abs(Course.at(s + 0.5).Position.Y - Course.at(s).Position.Y) * 2)
+	end
+	check("the ramps are gentle", steep < 0.32, string.format("%.1f degrees", math.deg(math.atan(steep))))
+
+	-- The racer's eyes `ahead` studs before a row, as RaceGame has the camera, over the track.
+	local function high(s)
+		return Course.HEIGHT + Bridges.height(s % Course.LOOP)
+	end
+	local function seen(at: number, ahead: number): boolean
+		local s = at - ahead
+		local x0, y0 = s - 15, (high(s - 15) + 2 * high(s) + high(s + 16)) / 4 + 9.5
+		local y1 = high(at) + 1 -- half of the lowest thing you have to jump
+		for x = s, at - 1 do
+			if y0 + (y1 - y0) * (x - x0) / (at - x0) < high(x) then
+				return false
+			end
+		end
+		return true
+	end
+	local tight, fewest, rows, count, tops = math.huge, math.huge, 0, 0, 0
+	local latest, lone, own = math.huge, 0, { hurdle = 0, bale = 0, roller = 0 } :: { [string]: number }
+	local hung = true
+	for tier = 1, #Rules.TIERS do
+		local T = Rules.TIERS[tier]
+		for seed = 1, 200 do
+			local from = Rules.half(seed) * L
+			local last, lastRow = nil, 0
+			local n, swinging = 0, 0
+			for _, o in Rules.course(seed, tier) do
+				local at = from + o.s
+				local bridge = Bridges.between(at, at)
+				hung = hung and (not o.swings or o.kind == "roller" and bridge ~= nil and at == bridge.s and o.bridge)
+				if o.row > lastRow then
+					if bridge and at == bridge.s then
+						tops += 1
+						own[o.kind] = (own[o.kind] or 0) + 1
+						swinging += if o.swings then 1 else 0
+					end
+					if Bridges.between(at - 60, at) then
+						local ahead = 5
+						while ahead < 90 and seen(at, ahead + 1) do
+							ahead += 1
+						end
+						latest = math.min(latest, ahead / T.speed)
+					end
+					tight = math.min(tight, if last then (o.s - last) / T.gap else 9)
+					last, lastRow = o.s, o.row
+					n += 1
+				end
+			end
+			lone += if T.rollers > 0 and swinging ~= 1 then 1 else 0
+			fewest = math.min(fewest, n)
+			rows += n
+			count += 1
+		end
+	end
+	check("rows are as far apart as ever", tight >= 0.899, tight)
+	check("every row by a bridge is in sight for more than a second", latest > 1, string.format("%.2f seconds", latest))
+	check("a row on top of each bridge, of its own kinds", tops == 3 * count and own.hurdle + own.bale + own.roller == tops, string.format("%d to jump, %d to go round, %d swinging", own.hurdle, own.bale, own.roller))
+	check("something swings once a race, and only from a bridge", hung and lone == 0)
+	check("as many rows as ever", fewest >= 20 and rows / count > 24.5, string.format("%.1f on average, at least %d", rows / count, fewest))
+	local far, quick = 0, 0
+	for tier, T in Rules.TIERS do
+		local o = { kind = "roller", swings = true, phase = 0, lane = 2 }
+		for tick = 0, 400 do
+			local lane, after = Rules.laneOf(o, T, tick), Rules.laneOf(o, T, tick + 1)
+			far = math.max(far, math.abs(lane - 2))
+			quick = math.max(quick, math.abs(after - lane) / Config.TICK / math.max(T.rollSpeed, 0.01))
+		end
+	end
+	check("it swings from lane to lane, hardly quicker than things roll", far > 0.98 and far <= 1 and quick < 1.25, string.format("%.2f times", quick))
+end
+
+-- 5. -------------------------------------------------------------------------------------
 local longest = 0
 for tier = 1, #Rules.TIERS do
 	for seed = 1, 12 do

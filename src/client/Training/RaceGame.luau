@@ -18,6 +18,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
+local Bridges = require(Shared.Training.Bridges)
 local Config = require(Shared.Training.Config)
 local LongCourse = require(Shared.Training.LongCourse)
 local Themes = require(Shared.Training.RaceThemes)
@@ -46,11 +47,12 @@ local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
 local KICKS = { "Train_Hurdle", "Train_Hurdle_R" } -- a jump kicks out to the left or the right
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
+-- The same three, as they are on a bridge.
+local ON_BRIDGE: { [string]: string } = { hurdle = "BridgeBoards", bale = "BridgeGate" }
+local BRIDGE_HITS: { [string]: string } = { hurdle = "SPROING!", bale = "GATE'S SHUT!" }
 local ROLLER_RADIUS = 1.9
+local WEIGHT = Bridges.ROPE - 0.5 + ROLLER_RADIUS -- from the hook to the middle of what swings: the claw reaches over it
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
-
--- A race is half the way round Farmerville. The next one takes the other half.
-local startsAt = 0
 
 -- Asks for the farms and houses along a race, in case this device has let go of them.
 local STREAM_EVERY = 230
@@ -69,7 +71,7 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
-function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number, _station: number, link: Link.Link): boolean
+function RaceGame.run(session: Session.Session, seed: number, tierIndex: number, _station: number, link: Link.Link): boolean
 	local theme = Themes[tierIndex]
 	local sim = link.sim :: RoosterRace.Sim
 	local tier = sim.tier
@@ -84,8 +86,7 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		return Layout.trackAt(s, offset) + Vector3.new(0, groundY, 0)
 	end
 	-- Round Farmerville, for the racer.
-	local start = startsAt
-	startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
+	local start = LongCourse.startOf(seed) -- a race is half the way round
 	-- The village is flat: what the terrain is at the start, it is all the way.
 	local first = LongCourse.at(start).Position
 	local courseY = Ground.terrainY(first.X, first.Z) or groundY
@@ -163,30 +164,58 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	end))
 
 	-- Obstacles --------------------------------------------------------------
-	local shown: { [number]: Model } = {}
+	-- What hangs from above has its rope and the gantry it hangs from with it.
+	type Shown = { model: Model, rope: Model?, gantry: Model? }
+	local shown: { [number]: Shown } = {}
 	local nextShown = 1
 	local knocked: { [number]: number } = {} -- index -> when it was hit
 	local hitLane: { [number]: number } = {}
 	-- Auto: the next race's obstacles, up before this one is over.
-	local coming: { seed: number, obstacles: { RoosterRace.Obstacle }, shown: { [number]: Model }, nextShown: number }? = nil
+	local coming: { seed: number, obstacles: { RoosterRace.Obstacle }, shown: { [number]: Shown }, nextShown: number }? = nil
 	local clock = 0
+	local function drop(it: Shown)
+		it.model:Destroy()
+		if it.rope and it.gantry then
+			it.rope:Destroy()
+			it.gantry:Destroy()
+		end
+	end
+	-- Where a roller is at a step. `s` is where it crosses.
+	local function roll(it: Shown, o: RoosterRace.Obstacle, s: number, tick: number)
+		local middle = Layout.laneOffset(2)
+		local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
+		-- It faces you, so its right is the outside: it turns the way it goes.
+		local back = CFrame.Angles(0, math.pi, 0)
+		if it.rope then
+			local hook = at(s, middle) * back * CFrame.new(0, Bridges.HOOK, 0) * CFrame.Angles(0, 0, math.asin((across - middle) / WEIGHT))
+			it.rope:PivotTo(hook * CFrame.new(0, -Bridges.ROPE, 0))
+			it.model:PivotTo(hook * CFrame.new(0, -WEIGHT - ROLLER_RADIUS, 0))
+		else
+			it.model:PivotTo(at(s, across) * back * CFrame.new(0, ROLLER_RADIUS, 0) * CFrame.Angles(0, 0, -across / ROLLER_RADIUS) * CFrame.new(0, -ROLLER_RADIUS, 0))
+		end
+	end
 	-- `line` is where their race starts: 0, or the finish line for the next one's.
-	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Model }, from: number, s: number, line: number): number
+	local function raise(obstacles: { RoosterRace.Obstacle }, models: { [number]: Shown }, from: number, s: number, line: number): number
 		local nextUp = from
 		while true do
 			local o = obstacles[nextUp]
 			if not o or line + o.s > s + showAhead then
 				break
 			end
-			local cf = at(line + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
-			local model = Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
+			-- It tips with the ramp of a bridge.
+			local cf = (LongCourse.lying(start + line + o.s, Layout.laneOffset(o.lane), 3) + Vector3.new(0, courseY, 0)) * CFrame.Angles(0, math.pi, 0)
+			local special = if o.bridge then ON_BRIDGE[o.kind] else nil
+			local model = (if special then Models.race(tierIndex, special, cf, session.folder) else nil) or Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
 			if model then
-				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.CanCollide = false
-					end
+				local it: Shown = { model = model }
+				if o.swings then
+					it.rope = Models.race(tierIndex, "BridgeSwing", cf, session.folder)
+					it.gantry = it.rope and Models.race(tierIndex, "BridgeGantry", at(line + o.s) * CFrame.Angles(0, math.pi, 0), session.folder)
 				end
-				models[o.index] = model
+				if o.kind == "roller" then
+					roll(it, o, line + o.s, 0)
+				end
+				models[o.index] = it
 			end
 			nextUp += 1
 		end
@@ -194,29 +223,29 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	end
 	local function dropComing()
 		if coming then
-			for _, model in coming.shown do
-				model:Destroy()
+			for _, it in coming.shown do
+				drop(it)
 			end
 			coming = nil
 		end
 	end
 	local function showObstacles(s: number, tick: number)
 		nextShown = raise(sim.obstacles, shown, nextShown, s, 0)
-		local seed = link.nextSeed
-		if link.auto and seed and s + showAhead > RoosterRace.DISTANCE then
-			if not coming or coming.seed ~= seed then
+		local following = link.nextSeed
+		if link.auto and following and s + showAhead > RoosterRace.DISTANCE then
+			if not coming or coming.seed ~= following then
 				dropComing()
-				coming = { seed = seed, obstacles = RoosterRace.course(seed, tierIndex), shown = {}, nextShown = 1 }
+				coming = { seed = following, obstacles = RoosterRace.course(following, tierIndex), shown = {}, nextShown = 1 }
 			end
 			local c = coming :: any
 			c.nextShown = raise(c.obstacles, c.shown, c.nextShown, s, RoosterRace.DISTANCE)
 		elseif coming then
 			dropComing()
 		end
-		for i, model in shown do
-			local o = sim.obstacles[i]
+		for i, it in shown do
+			local o, model = sim.obstacles[i], it.model
 			if o.s < s - SHOW_BEHIND then
-				model:Destroy()
+				drop(it)
 				shown[i] = nil
 				continue
 			end
@@ -224,10 +253,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			if o.kind == "corn" then
 				local spot = at(o.s, Layout.laneOffset(o.lane))
 				model:PivotTo(spot * CFrame.new(0, 1.2 + math.sin(clock * 3 + i) * 0.3, 0) * CFrame.Angles(0, clock * 2.4, 0))
-			elseif o.kind == "roller" and not hitAt then
-				local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
-				-- It faces you, so its right is the outside: it turns the way it goes.
-				model:PivotTo(at(o.s, across) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, ROLLER_RADIUS, 0) * CFrame.Angles(0, 0, -across / ROLLER_RADIUS) * CFrame.new(0, -ROLLER_RADIUS, 0))
+			elseif o.kind == "roller" and (it.rope or not hitAt) then -- what hangs swings on
+				roll(it, o, o.s, tick)
 			elseif hitAt and o.kind ~= "mud" then
 				local t = math.min((clock - hitAt) / 0.5, 1)
 				local spot = at(o.s + t * 6, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
@@ -253,9 +280,9 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			session:puff(here, 5, 1.4)
 			sprint(0.08)
 		elseif kind == "corn" and o then
-			local model = shown[o.index]
-			if model then
-				model:Destroy()
+			local it = shown[o.index]
+			if it then
+				drop(it)
 				shown[o.index] = nil
 			end
 			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, theme.glow)
@@ -269,7 +296,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 			session:puff(here, 16, 2.6, theme.tint)
 			-- Jumped at something that can only be run round? Say so.
 			local tooTall = sim.jump > 0 and (kind == "bale" or kind == "roller")
-			TrainingUI.pop(bar.root, if tooTall then "TOO TALL! GO AROUND!" else theme.hits[kind], BAD, 0.3, if tooTall then 0.9 else 0.5)
+			local hit = (if o.bridge then BRIDGE_HITS[kind] else nil) or theme.hits[kind]
+			TrainingUI.pop(bar.root, if tooTall then "TOO TALL! GO AROUND!" else hit, BAD, 0.3, if tooTall then 0.9 else 0.5)
 		end
 	end
 
@@ -299,8 +327,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		end
 		TrainingUI.pop(bar.root, if won then "YOU WIN! NEXT RACE!" else theme.rooster .. " wins! NEXT RACE!", if won then GOOD else BAD, 0.3, 1)
 		trail += rooster_ - RoosterRace.DISTANCE
-		for _, model in shown do
-			model:Destroy()
+		for _, it in shown do
+			drop(it)
 		end
 		sim = link.sim
 		shown, nextShown = {}, 1
@@ -310,8 +338,8 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		end
 		dropComing()
 		-- The finish line is where the next race starts: from here on, `s` counts from it.
+		-- (The server's seeds take turns at the two halves: RoosterRace.half.)
 		start += LongCourse.LENGTH
-		startsAt = (start + LongCourse.LENGTH) % LongCourse.LOOP
 		streamIn(start)
 		knocked, hitLane = {}, {}
 		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
@@ -395,7 +423,11 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		local swing = smooth((clock - 0.8) / 1.6)
 		local from = at(s - 15, Layout.laneOffset(2) + (lane - 2) * 2.6)
 		local ahead = at(s + 16, Layout.laneOffset(2) + (lane - 2) * 2.2)
-		local view = CFrame.lookAt(from.Position + Vector3.new(0, 9.5, 0), ahead.Position + Vector3.new(0, 1.5, 0))
+		-- Over a bridge it rises and falls more slowly than you do.
+		local behindY, aheadY = from.Position.Y, ahead.Position.Y
+		local eye = Vector3.new(0, (behindY + 2 * spot.Position.Y + aheadY) / 4 - behindY + 9.5, 0)
+		local target = Vector3.new(0, (spot.Position.Y + aheadY) / 2 - aheadY + 1.5, 0)
+		local view = CFrame.lookAt(from.Position + eye, ahead.Position + target)
 		if sim.done then
 			view = CFrame.lookAt(at(s + 11, 5).Position + Vector3.new(0, 4.5, 0), spot.Position + Vector3.new(0, 3, 0))
 		end

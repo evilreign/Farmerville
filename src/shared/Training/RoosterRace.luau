@@ -15,6 +15,7 @@
 --
 -- Only + - * / and comparisons, so every machine gets the same answer.
 
+local Bridges = require(script.Parent.Bridges)
 local Config = require(script.Parent.Config)
 local Layout = require(script.Parent.Parent.Config.TrainingLayout)
 
@@ -88,7 +89,8 @@ RoosterRace.TIERS = {
 export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller"
 -- row: which row it belongs to; 0 = a loose corn between rows.
 -- phase: where in its crossing a roller starts.
-export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number }
+-- bridge: it stands on one, and looks the part. swings: a roller that hangs from above.
+export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number, bridge: boolean, swings: boolean }
 export type Event = { kind: string, obstacle: Obstacle? }
 
 export type Sim = typeof(setmetatable(
@@ -125,27 +127,62 @@ export type Sim = typeof(setmetatable(
 	RoosterRace
 ))
 
+-- Which half of the way round Farmerville a race runs: 0 or 1. The server picks the seeds
+-- so that they take turns (TrainingService).
+function RoosterRace.half(seed: number): number
+	return seed % 2
+end
+
 -- Rows of obstacles. Every row leaves a way through: a free lane or something
--- to jump.
+-- to jump. There is one on top of every bridge, and never one just over the top, where
+-- you would see it late: those next to it are a normal gap away.
+local CLOSEST, FURTHEST = 0.9, 1.25 -- of the tier's gap
+local ON_BOARDS = 2 -- studs onto a bridge from its foot
 function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	local tier = RoosterRace.TIERS[tierIndex]
 	local rng = Random.new(seed)
 	local out: { Obstacle } = {}
 	local s = RoosterRace.FIRST_ROW
 	local row = 0
-	local function add(at: number, lane: number, kind: ObstacleKind, inRow: number, phase: number?)
-		table.insert(out, { s = at, lane = lane, kind = kind, index = #out + 1, row = inRow, phase = phase or 0 })
+	local from = RoosterRace.half(seed) * RoosterRace.DISTANCE
+	local function add(at: number, lane: number, kind: ObstacleKind, inRow: number, phase: number?, swings: boolean?)
+		local there = from + at
+		table.insert(out, {
+			s = at,
+			lane = lane,
+			kind = kind,
+			index = #out + 1,
+			row = inRow,
+			phase = phase or 0,
+			bridge = Bridges.between(there + ON_BOARDS, there - ON_BOARDS) ~= nil,
+			swings = swings == true,
+		})
 	end
 	local bales = tier.bales
 	local hurdles = bales + tier.hurdles
 	local mixed = hurdles + tier.mixed
 	local corn = mixed + tier.corn
 	local total = corn + tier.rollers
+	-- What is on top of the bridges takes turns: something to go round, something to jump
+	-- and, where things roll at all, something that swings.
+	local turn = rng:NextInteger(0, 2)
+	local bridge = Bridges.after(from) -- the next one to come
 	while s < RoosterRace.DISTANCE - RoosterRace.LAST_ROW do
+		local top = false
+		if bridge and from + s > bridge.s - tier.gap * CLOSEST then
+			s = bridge.s - from
+			bridge = Bridges.after(bridge.s)
+			turn += 1
+			top = true
+		end
 		row += 1
 		-- The first rows teach one thing each: dodge, jump, corn.
 		local roll = rng:NextNumber() * total
-		roll = if row == 1 then 0 elseif row == 2 then bales elseif row == 3 then mixed else roll
+		roll = if top then ({ 0, bales, if tier.rollers > 0 then corn else hurdles })[turn % 3 + 1]
+			elseif row == 1 then 0
+			elseif row == 2 then bales
+			elseif row == 3 then mixed
+			else roll
 		local free = rng:NextInteger(1, 3)
 		if roll < bales then -- blocked in every lane but one
 			for lane = 1, 3 do
@@ -166,20 +203,26 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			add(s, free, "corn", row)
 			add(s, free % 3 + 1, "mud", row)
 		else
-			add(s, 2, "roller", row, rng:NextNumber(0, 4))
+			add(s, 2, "roller", row, rng:NextNumber(0, 4), top)
 		end
 		if roll < mixed and rng:NextNumber() < 0.3 then
 			add(s + tier.gap * 0.5, rng:NextInteger(1, 3), "corn", 0)
 		end
-		s += tier.gap * rng:NextNumber(0.9, 1.25)
+		s += tier.gap * rng:NextNumber(CLOSEST, FURTHEST)
 	end
 	return out
 end
 
 -- Which lane an obstacle is in at a step (fractions while a roller crosses).
+local SWING = 0.8 -- how long it takes for one swing, so that it is not much quicker than a roller
 function RoosterRace.laneOf(o: Obstacle, tier: Tier, tick: number): number
 	if o.kind ~= "roller" then
 		return o.lane
+	end
+	if o.swings then -- slow at the ends and quick in the middle, like anything on a rope
+		local w = (o.phase + tick * TICK * tier.rollSpeed * SWING) % 4
+		local u = if w < 2 then w / 2 else 2 - w / 2
+		return 1 + 2 * u * u * (3 - 2 * u)
 	end
 	local t = (o.phase + tick * TICK * tier.rollSpeed) % 4
 	return if t < 2 then 1 + t else 5 - t

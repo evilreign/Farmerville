@@ -59,6 +59,7 @@ local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
 local lastEnd: { [Player]: number } = {}
+local lastSeed: { [Player]: number } = {} -- of a race
 local nextToken = 0
 local seeds = Random.new()
 
@@ -95,9 +96,15 @@ local function stop(player: Player, busyFor: number)
 	end
 end
 
-local function ticket(): { token: number, seed: number }
+-- Seeds take turns at being odd and even: that is which half of the way round Farmerville
+-- a race runs (RoosterRace.half), and on auto the next one goes on where the last one ended.
+local function ticket(after: number?): { token: number, seed: number }
 	nextToken += 1
-	return { token = nextToken, seed = seeds:NextInteger(1, 2 ^ 31 - 1) }
+	local seed = seeds:NextInteger(1, 2 ^ 31 - 2)
+	if after and seed % 2 == after % 2 then
+		seed += 1
+	end
+	return { token = nextToken, seed = seed }
 end
 
 -- Tells other players' screens when a race's rooster set off (client Training/RaceWatch).
@@ -115,7 +122,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		sim = sim,
 		began = began,
 		late = late,
-		next = ticket(),
+		next = ticket(this.seed),
 		paid = 0,
 		total = 0,
 		levelsGained = 0,
@@ -131,6 +138,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
 		station:SetAttribute("Rider", player.UserId)
 	else
+		lastSeed[player] = this.seed
 		player:SetAttribute("RaceTier", tier)
 		player:SetAttribute("RaceRolling", again) -- it carries on from the last one (auto)
 		tellRace(player, round)
@@ -180,7 +188,7 @@ local function begin(player: Player, payload: any): any
 	end
 	stop(player, 0)
 	local tier = PlayerData.get(player).upgrades[Config.LINES[kind :: Config.Kind].id]
-	local this = ticket()
+	local this = ticket(if kind == "speed" then lastSeed[player] else nil)
 	local round = start(player, kind :: Config.Kind, station, tier, this, rules.new(this.seed, tier), os.clock() + Config.COUNTDOWN, false, 0)
 	return { ok = true, noStateChange = true, token = this.token, seed = this.seed, tier = tier, next = round.next }
 end
@@ -310,6 +318,7 @@ function TrainingService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player, 0)
 		lastEnd[player] = nil
+		lastSeed[player] = nil
 	end)
 end
 

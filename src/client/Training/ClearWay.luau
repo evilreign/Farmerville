@@ -14,11 +14,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared.Config.TrainingLayout)
+local Bridges = require(Shared.Training.Bridges)
 local LongCourse = require(Shared.Training.LongCourse)
 
 local ClearWay = {}
 
 local HALF = Layout.RAIL_OFFSET + 1.5 -- studs on each side of the middle line that are kept clear
+local AT_BRIDGE = 14.5 -- and beside a bridge, which has stone piers
 local PLACES = { "Nature", "Village" } -- the folders of Workspace.World with things out in the open
 local PER_FRAME = 12
 
@@ -84,7 +86,7 @@ function ClearWay.inTheWay(item: Instance): boolean
 	s, offset = LongCourse.nearest(box.Position.X, box.Position.Z)
 	local across = LongCourse.at(s).RightVector
 	local reach = (math.abs(across:Dot(box.RightVector)) * size.X + math.abs(across:Dot(box.UpVector)) * size.Y + math.abs(across:Dot(box.LookVector)) * size.Z) / 2
-	return math.abs(offset) - reach < HALF
+	return math.abs(offset) - reach < (if Bridges.between(s, s) then AT_BRIDGE else HALF)
 end
 
 function ClearWay.start(): Way
