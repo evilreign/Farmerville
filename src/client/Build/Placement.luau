@@ -418,13 +418,18 @@ function Placement.isFence(model: Instance): boolean
 end
 
 -- How far along the ray a model's visible parts are, or nil if it only passes
--- between them, such as through the gap between two rails.
+-- between them, such as through the gap between two rails. Many decorations have
+-- no visible part that a ray can hit: their Root box counts instead.
 function Placement.seenAt(ray: Ray, model: Model): number?
 	local parts = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.9 then
+		if d:IsA("BasePart") and d.Transparency < 0.9 and d.CanQuery then
 			table.insert(parts, d)
 		end
+	end
+	local root = model:FindFirstChild("Root")
+	if #parts == 0 and root and root:IsA("BasePart") and not Placement.isFence(model) then
+		table.insert(parts, root)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include

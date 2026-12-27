@@ -4,6 +4,8 @@
 --   Scout.start()        once, from App
 --   Scout.animals() -> { Model }   the wild animals that can be clicked
 --   Scout.show(animal)   gives a clicked one the sign, from any distance
+--   Scout.release()      something else was clicked: back to the nearest one
+--   Scout.clicked() -> Model?   the one that has the sign because of a click
 --
 -- The nearest animal in view gets the sign by itself. One you click or tap
 -- keeps it for a while instead. The sign is a normal screen element that follows
@@ -325,6 +327,17 @@ end
 function Scout.show(animal: Model)
 	picked = { animal = animal, untilTime = os.clock() + PICK_TIME }
 	refresh()
+end
+
+function Scout.release()
+	if picked then
+		picked = nil
+		refresh()
+	end
+end
+
+function Scout.clicked(): Model?
+	return if picked and os.clock() < picked.untilTime then picked.animal else nil
 end
 
 function Scout.start()
