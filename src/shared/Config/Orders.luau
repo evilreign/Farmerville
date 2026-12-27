@@ -39,12 +39,16 @@ Orders.MIX = {
 	{ from = "bag", orders = 3 }, -- items in their bag right now, never more than they have
 	{ from = "animals", orders = 2 }, -- items their own animals give
 	{ from = "rarity", orders = 3 }, -- items they don't have, from animals as rare as theirs
-	{ from = "reach", orders = 2 }, -- any item from a zone they have been to
+	{ from = "reach", orders = 2 }, -- any item from the zones they have unlocked
 } :: { { from: string, orders: number } }
 
 -- One board asks for the same item in at most this many orders, however much of it
 -- a player has, so emptying the bag of everything else can't fill the board with one thing.
 Orders.SAME_MAX = 4
+
+-- Now and then a board has one order that asks for an item from the zone after the ones
+-- they have unlocked, never from further ahead. This is the chance of it, for each board.
+Orders.AHEAD_CHANCE = 0.35
 
 Orders.TRADER = {
 	name = "Hank",
@@ -433,6 +437,7 @@ export type Pools = {
 	animals: { string },
 	rarity: { string },
 	reach: { string },
+	ahead: { string }, -- from the next zone (AHEAD_CHANCE)
 	shown: string?, -- the one they are showing off
 }
 
@@ -474,7 +479,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		return best or Goods.LIST[1].id
 	end
 
-	local function makeOrder(buyer: string, line: number, shown: string?): Order
+	local function makeOrder(buyer: string, line: number, first: string?): Order
 		local total = rng:NextInteger(1, Orders.MAX_ITEMS)
 		local counts: { [string]: number } = {}
 		local items: { Item } = {}
@@ -494,8 +499,8 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 				end
 			end
 		end
-		if shown then
-			add(shown)
+		if first then
+			add(first)
 		end
 		while n < total do
 			local id = choose(Orders.MIX[line].from, counts)
@@ -531,7 +536,11 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	-- The shown item takes the first lines, so what goes with it is something they have.
 	local list = {}
 	for i = 1, Orders.COUNT do
-		list[i] = makeOrder(buyers[i], lines[i], if i <= shownOrders then pools.shown else nil)
+		local first = if i <= shownOrders then pools.shown else nil
+		if i == Orders.COUNT and #pools.ahead > 0 and rng:NextNumber() < Orders.AHEAD_CHANCE then
+			first = pools.ahead[rng:NextInteger(1, #pools.ahead)]
+		end
+		list[i] = makeOrder(buyers[i], lines[i], first)
 	end
 	rng:Shuffle(list)
 	return list

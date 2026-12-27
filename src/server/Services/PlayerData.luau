@@ -25,7 +25,8 @@
 --                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
---     deepestZone = number     -- the furthest World 1 zone they have walked into, 0 = none (TicketService)
+--     unlockedZone = number    -- the furthest World 1 zone they have had a ticket for, 0 = none (TicketService).
+--                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
@@ -56,6 +57,8 @@ local Tutorial = require(Config.Tutorial)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
 local Worlds = require(Config.Worlds)
+
+local AdminList = require(script.Parent.AdminList)
 
 local PlayerData = {}
 
@@ -147,7 +150,7 @@ function PlayerData.defaultData()
 		tickets = table.clone(Worlds.STARTING_TICKETS),
 		ticketsPaid = {},
 		autoTickets = false,
-		deepestZone = 0,
+		unlockedZone = 0,
 		orders = Orders.clean(nil),
 		tutorial = Tutorial.fresh(),
 	}
@@ -189,7 +192,7 @@ local function currentId(id: any): any
 	return if feeder then feeder.id else Water.REPLACED[id] or id
 end
 
--- For saves from before deepestZone: the furthest zone that something of theirs comes from.
+-- For saves from before zones were kept: the furthest zone that something of theirs comes from.
 -- Animals can only be caught by walking into their zone, past all the zones before it.
 local function deepestFrom(data: any): number
 	local has: { [string]: boolean } = {} -- species
@@ -205,13 +208,7 @@ local function deepestFrom(data: any): number
 		end
 	end
 	for variant in data.index do
-		-- One that is caught in every section was filled in by an admin (AnimalIndex.fill).
-		for _, section in AnimalIndex.SECTIONS do
-			if AnimalIndex.count(data.index, variant, section.id) < 1 then
-				has[AnimalInfo.speciesOf(variant)] = true
-				break
-			end
-		end
+		has[AnimalInfo.speciesOf(variant)] = true
 	end
 	local deepest = 0
 	for zoneId, list in Animals.ZONES do
@@ -224,8 +221,24 @@ local function deepestFrom(data: any): number
 	return deepest
 end
 
--- Fills missing fields and drops anything invalid from loaded data.
-function PlayerData.sanitize(raw: any)
+-- The furthest zone unlocked, for a save from before unlockedZone. An admin's index, animals
+-- and visits can all come from testing, so for them only the tickets they hold count.
+local function unlockedFrom(raw: any, data: any, listedAdmin: boolean?): number
+	local unlocked = 0
+	for zoneId in Animals.ZONES do
+		if (data.tickets[Worlds.ticketKey(Orders.WORLDS[1], zoneId)] or 0) > 0 then
+			unlocked = math.max(unlocked, zoneId)
+		end
+	end
+	if listedAdmin then
+		return unlocked
+	end
+	return math.max(unlocked, if finite(raw.deepestZone) then raw.deepestZone else deepestFrom(data))
+end
+
+-- Fills missing fields and drops anything invalid from loaded data. `listedAdmin` = the
+-- save of someone in Admins.luau.
+function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	local data = PlayerData.defaultData()
 	if type(raw) ~= "table" then
 		return data
@@ -328,8 +341,12 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 	end
-	data.deepestZone = if finite(raw.deepestZone) then math.clamp(math.floor(raw.deepestZone), 0, #Animals.ZONES) else deepestFrom(data)
+	local unlocked = if finite(raw.unlockedZone) then raw.unlockedZone else unlockedFrom(raw, data, listedAdmin)
+	data.unlockedZone = math.clamp(math.floor(unlocked), 0, #Animals.ZONES)
 	data.orders = Orders.clean(raw.orders)
+	if not finite(raw.unlockedZone) then
+		data.orders.window = -1 -- made by the older rules: they get a new board
+	end
 	-- Saves from before there was a tutorial: only for a player who never got an animal or coins.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
@@ -364,7 +381,7 @@ function PlayerData.load(player: any)
 				end
 			end
 		end
-		profile.data = PlayerData.sanitize(raw)
+		profile.data = PlayerData.sanitize(raw, AdminList.isListed(player))
 		profile.canSave = loaded
 		if not loaded and not storeUnavailable then
 			warn("[PlayerData] could not load data for " .. key .. "; this session will not be saved")
@@ -443,7 +460,7 @@ function PlayerData.serialize(data: any)
 		tickets = table.clone(data.tickets),
 		ticketsPaid = Worlds.cleanPaid(data.ticketsPaid, data.tickets),
 		autoTickets = data.autoTickets,
-		deepestZone = data.deepestZone,
+		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
 		tutorial = table.clone(data.tutorial),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
