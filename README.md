@@ -40,7 +40,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins with their perks on can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
-| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
+| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
 | **I** | Inventory: click an item to place it (this starts build mode) |
 | **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
 | **B** | Build mode on/off (takes the hammer out and puts it away) |

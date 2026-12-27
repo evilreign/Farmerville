@@ -36,6 +36,19 @@ Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
 -- to pay for a trip gets the first zone's ticket free (TicketService.isStuck).
 Worlds.STARTING_TICKETS = { ["1_1"] = 1 } :: { [string]: number }
 
+-- What a ticket cost, at least, in the saves from before the price was kept with it
+-- (Worlds.cleanPaid). Not today's prices: leave these alone when those change.
+local OLD_PRICES = {
+	["1_2"] = 1850,
+	["1_3"] = 8000,
+	["1_4"] = 30000,
+	["1_5"] = 110000,
+	["1_6"] = 350000,
+	["1_7"] = 1000000,
+	["1_8"] = 3000000,
+	["1_9"] = 3500000,
+} :: { [string]: number }
+
 Worlds.TICKET_SELLER = {
 	name = "Tilly",
 	title = "Zone Tickets",
@@ -159,6 +172,31 @@ function Worlds.cleanTickets(raw: any): { [string]: number }
 					end
 				end
 			end
+		end
+	end
+	return out
+end
+
+-- A clean copy of what was paid for the tickets in `tickets` (from Worlds.cleanTickets):
+-- a price for each one that wasn't free, the oldest first. Older saves don't have it.
+-- There a Zone 1 ticket can be a free one, so it counts as free.
+function Worlds.cleanPaid(raw: any, tickets: { [string]: number }): { [string]: { number } }
+	local out = {}
+	for key, count in tickets do
+		local prices = {}
+		if type(raw) ~= "table" then
+			if OLD_PRICES[key] then
+				prices = table.create(count, OLD_PRICES[key])
+			end
+		elseif type(raw[key]) == "table" then
+			for _, price in raw[key] do
+				if #prices < count and type(price) == "number" and price >= 1 and price < math.huge then
+					table.insert(prices, math.floor(price))
+				end
+			end
+		end
+		if #prices > 0 then
+			out[key] = prices
 		end
 	end
 	return out

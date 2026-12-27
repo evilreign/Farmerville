@@ -184,18 +184,19 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				price.Visible = ready
 				price.Parent = body
 
-				local buying = false
+				-- Side by side, also without a ticket to give back: Buy must not turn into Refund under a second tap.
+				local buying, refunding = false, false
 				local refresh
 				local _, buy = C.button({
 					Name = "Buy",
 					style = "woodOn",
 					textSize = 20,
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.fromScale(0.5, 1),
-					Size = UDim2.new(1, 0, 0, 50),
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.fromScale(0, 1),
+					Size = UDim2.new(0.5, -4, 0, 50),
 					Parent = body,
 					onClick = function()
-						if buying then
+						if buying or refunding then
 							return
 						end
 						local levels = State.current.levels
@@ -225,6 +226,30 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 						end
 					end,
 				})
+				local _, refund = C.button({
+					Name = "Refund",
+					style = "wood",
+					textSize = 18,
+					AnchorPoint = Vector2.new(1, 1),
+					Position = UDim2.fromScale(1, 1),
+					Size = UDim2.new(0.5, -4, 0, 50),
+					Parent = body,
+					onClick = function()
+						if buying or refunding then
+							return
+						end
+						refunding = true
+						refresh()
+						local result = Net.call("RefundTicket", { worldId = world.id, zoneId = zone.id })
+						refunding = false
+						if result.ok then
+							Notifications.show(string.format("%s ticket sold back for %s coins.", zone.name, Util.commas(result.coins)), "success")
+						end
+						if not win.closed then
+							refresh()
+						end
+					end,
+				})
 				function refresh()
 					local tickets = State.current.tickets
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
@@ -232,7 +257,10 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 					local full = cost > 0 and Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
 					local afford = State.current.coins >= cost
 					local admin = State.current.isAdmin
-					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count else "Coming soon"
+					local paid = State.current.ticketsPaid[Worlds.ticketKey(world.id, zone.id)] or {}
+					local free = count - #paid
+					local note = if free < 1 then "" elseif #paid == 0 then " (free)" else string.format(" (%d free)", free)
+					owned.Text = if ready and admin then "You have unlimited" elseif ready then "You have " .. count .. note else "Coming soon"
 					priceApi.set(cost, afford)
 					if needs and needed then
 						local levels = State.current.levels
@@ -240,7 +268,12 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 						needed.TextColor3 = if able then Colors.woodGood else Colors.woodBad
 					end
 					buy.setText(if not ready then "Coming soon" elseif admin then "Unlimited" elseif buying then "Buying..." elseif full then "Tickets full" elseif not afford then "Not enough coins" elseif cost == 0 then "Take free ticket" else "Buy ticket")
-					buy.setEnabled(ready and not admin and not buying and not full and afford)
+					buy.setEnabled(ready and not admin and not buying and not refunding and not full and afford)
+					local sells = ready and not admin
+					buy.button.Size = UDim2.new(if sells then 0.5 else 1, if sells then -4 else 0, 0, 50)
+					refund.button.Visible = sells
+					refund.setText(if refunding then "Refunding..." elseif #paid > 0 then "Refund\n" .. Util.commas(paid[#paid]) else "Refund")
+					refund.setEnabled(#paid > 0 and not buying and not refunding)
 				end
 				table.insert(refreshers, refresh)
 			end
