@@ -154,6 +154,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		end
 	end
 
+	LevelUp.live(kind, true)
 	label()
 	fill.Size = UDim2.fromScale(shareOf(goal), 1)
 	local changed = (State.Changed :: any):Connect(function(state: any)
@@ -169,6 +170,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 				alive = false
 				changed:Disconnect()
 				gui:Destroy()
+				LevelUp.live(kind, false) -- shows a level that the bar was still filling up to
 			end
 		end,
 	}

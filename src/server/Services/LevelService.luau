@@ -57,10 +57,11 @@ local function describe(entry: Levels.Entry, rebirths: number)
 	}
 end
 
--- Everyone gets it, so nearby players see the effects too.
-local function celebrate(player: any, kind: string, level: number)
+-- Everyone gets it, so nearby players see the effects too. training: earned in a minigame,
+-- where it shows at once (client LevelUp).
+local function celebrate(player: any, kind: string, level: number, training: boolean?)
 	for _, other in Players:GetPlayers() do
-		Net.fireCelebration(other, { userId = player.UserId, kind = kind, level = level })
+		Net.fireCelebration(other, { userId = player.UserId, kind = kind, level = level, training = training })
 	end
 end
 
@@ -88,7 +89,7 @@ function LevelService.info(player: any, stat: Levels.Stat): any
 end
 
 -- `gained` is the final XP, multipliers included.
-local function apply(player: any, data: any, stat: Levels.Stat, gained: number): any
+local function apply(player: any, data: any, stat: Levels.Stat, gained: number, training: boolean?): any
 	local limit = Levels.limit(data.rebirths)
 	local before: Levels.Entry = data.levels[stat]
 	local after, levelsGained = Levels.add(before, gained, limit)
@@ -99,7 +100,7 @@ local function apply(player: any, data: any, stat: Levels.Stat, gained: number):
 		Net.pushState(player)
 	end
 	if levelsGained > 0 then
-		celebrate(player, stat, after.level)
+		celebrate(player, stat, after.level, training)
 		LevelService.LevelledUp:Fire(player, stat, after.level)
 	end
 	local result: any = describe(after, data.rebirths)
@@ -143,7 +144,7 @@ function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 		end
 		return apply(player, data, stat, 0)
 	end
-	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat))
+	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat), true)
 end
 
 -- Admin menu: up some levels in a stat, never past the limit.

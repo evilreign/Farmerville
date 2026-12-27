@@ -105,7 +105,8 @@ than a player has saved in it, the rest goes on to the next level. No level is e
 - `src/client/LevelUp.luau` plays the celebration. It waits while the player's
   `InMinigame` attribute is true.
 - `src/client/Training/LevelBar.luau` shows the bar and each level up live during training.
-  A level seen there is celebrated afterwards without the banner (`LevelUp.seen`).
+  Such a level is not shown again after the round: no clip, no burst, no banner. Only one that comes
+  just as you leave, too late for the bar, gets its banner right then. Check: `lune run tests/level_once/check.luau`.
 
 ## The level-up animation
 
