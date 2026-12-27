@@ -9,8 +9,8 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import finishes as F
-EYES = {"Dodo": (0.062, (0.184, 0.194, -0.238)), "Procoptodon": (0.13, (0.327, 0.17, -0.708)), "IrishElk": (0.1, (0.332, -0.1, -0.587)),
-	"Megatherium": (0.112, (0.393, -0.026, -1.028)), "Andrewsarchus": (0.1216, (0.615, 0.069, -1.51))}
+EYES = {"Dodo": (0.052, (0.183, 0.194, -0.25)), "Procoptodon": (0.122, (0.314, 0.236, -0.814)), "IrishElk": (0.118, (0.328, -0.123, -0.609)),
+	"Megatherium": (0.088, (0.376, 0.2, -1.172)), "Andrewsarchus": (0.1254, (0.815, 0.215, -1.204))}
 F.eyes_of = lambda s: (EYES[s][0], [[-EYES[s][1][0], *EYES[s][1][1:]], list(EYES[s][1])])
 F.SPOTTED |= set(EYES)
 F.SLEEK.update({s: 16 for s in EYES}); F.SLEEK["Dodo"] = 8

@@ -35,6 +35,19 @@ ANIMALS = {
 	"Andrewsarchus": ("andrewsarchus", "Andrewsarchus", "giant hoofed meat-eater", "Brown Grey Rust Pale", 3.4, 0.2, 0.25, 0.8),
 	"Megatherium": ("megatherium", "Megatherium", "giant sloth", "Brown Rust Dark Blond", 2.1, 0.25, 0.5, 0.2),
 }
+# To compare the head with: a folder of pictures (REFS), and per animal two of them: label, file, the part to show (0 to 1), mirrored.
+REFS = os.environ.get("REFS", "/tmp/gems/refs")
+COMPARE = {
+	"Dodo": (("Old scientific drawing of a dodo", "im/dodo_8452b0c7b506cec7.jpg", (0.04, 0.44, 0.99, 0.82), False),
+		("Museum dodo", "im/dodo_ef14662cd1c2d115.jpg", (0.1, 0, 0.45, 0.36), True)),
+	"Procoptodon": (("Your picture, side", "alex_procoptodon_side.jpg", (0, 0, 0.31, 0.23), True),
+		("Your picture, front", "alex_procoptodon_front.jpg", (0.5, 0.03, 0.88, 0.4), False)),
+	"IrishElk": (("Your picture, head", "alex_irish_elk.jpg", (0.54, 0.26, 0.8, 0.5), False), ("Your picture, body", "alex_irish_elk.jpg", (0, 0, 1, 1), False)),
+	"Andrewsarchus": (("Your picture", "alex_andrewsarchus.jpg", (0.7, 0.04, 1, 0.66), False),
+		("Skull of a relative, Archaeotherium", "t/ent_3f9dd17bb0e53681.jpg", (0, 0.05, 1, 1), False)),
+	"Megatherium": (("Your picture, head", "alex_megatherium_head.jpg", (0.48, 0.03, 0.9, 0.27), False),
+		("Your picture, side", "alex_megatherium_side.jpg", (0.01, 0.01, 0.3, 0.33), True)),
+}
 SIDE, THREE = (1, 0, 0.12), (1, 0.62, 0.28)
 
 
@@ -89,7 +102,7 @@ def clips_of(name, wanted):
 def main():
 	folder, name = sys.argv[1:3]
 	samples = int(sys.argv[3]) if len(sys.argv) > 3 else 24
-	only = {int(i) for i in sys.argv[4].split(",")} if len(sys.argv) > 4 else set(range(15))
+	only = {int(i) for i in sys.argv[4].split(",")} if len(sys.argv) > 4 else set(range(16))
 	os.makedirs(TILES, exist_ok=True)
 	os.makedirs(folder, exist_ok=True)
 	file, title, what, colours, size, out, walk, run = ANIMALS[name]
@@ -97,7 +110,7 @@ def main():
 	usual = colours[0]
 	tile = lambda i: f"{TILES}/{name}_{i:02d}.png"
 	labels = ["Side", "Front", "Back, three-quarter", "Face close-up", "Squint", "Next to a player", "Walking", "Running", "Mouth open"]
-	labels += [f"Colour {i + 1}: {c}{' (bluish)' if (name, c) == ('Dodo', 'Grey') else ''}" for i, c in enumerate(colours)] + ["Gold", "Diamond"]
+	labels += [f"Colour {i + 1}: {c}" for i, c in enumerate(colours)] + ["Gold", "Diamond", "Head comparison: ours"] + [c[0] for c in COMPARE[name]]
 
 	def scene(colour=usual):
 		P.stage((W, H), samples)
@@ -123,7 +136,7 @@ def main():
 			Z.pose_at(arm, act, round(act.frame_range[1] * part))
 			fit((1, 0.2, 0.12))
 			Z.render(tile(i))
-	if only & {3, 4, 8}:
+	if only & {3, 4, 8, 15}:
 		arm = scene()
 		for a in list(bpy.data.actions):
 			bpy.data.actions.remove(a)
@@ -137,7 +150,7 @@ def main():
 		at = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
 		eyes = (at("LidL") + at("LidR")) / 2
 		look = eyes + Vector((0, size * out, -size * 0.12))
-		for i, way, near in ((3, (0.9, 0.6, 0.1), 1), (4, (0.75, 0.75, 0.15), 0.62), (8, (0.95, 0.5, 0.05), 1)):
+		for i, way, near in ((3, (0.9, 0.6, 0.1), 1), (4, (0.75, 0.75, 0.15), 0.62), (8, (0.95, 0.5, 0.05), 1), (15, (1, 0, 0.02), 1)):
 			if i not in only:
 				continue
 			arm.animation_data.action = None
@@ -169,7 +182,7 @@ def main():
 	# The sheet
 	big, sub, small = (ImageFont.truetype(FONT % w, s) for w, s in (("ExtraBold", 150), ("SemiBold", 62), ("Bold", 46)))
 	gap, bar, top = 24, 76, 330
-	sheet = Image.new("RGB", (W * 3 + gap * 4, top + 5 * (H + bar + gap)), (24, 28, 38))
+	sheet = Image.new("RGB", (W * 3 + gap * 4, top + 6 * (H + bar + gap)), (24, 28, 38))
 	d = ImageDraw.Draw(sheet)
 	d.text((gap + 10, 30), title, font=big, fill="white")
 	d.text((gap + 16, 220), f"{what[0].upper()}{what[1:]}, World 2: Gem Tunnels", font=sub, fill=(160, 215, 255))
@@ -182,7 +195,18 @@ def main():
 		x, y = gap + (i % 3) * (W + gap), top + i // 3 * (H + bar + gap)
 		d.rectangle((x, y, x + W - 1, y + bar - 1), fill=(52, 62, 84))
 		d.text((x + 20, y + bar / 2), label, font=small, fill="white", anchor="lm")
-		sheet.paste(Image.open(tile(i)).convert("RGB"), (x, y + bar))
+		if i < 16:
+			sheet.paste(Image.open(tile(i)).convert("RGB"), (x, y + bar))
+			continue
+		_, path, part, mirrored = COMPARE[name][i - 16]
+		im = Image.open(os.path.join(REFS, path)).convert("RGB")
+		im = im.crop([round(p * im.size[k % 2]) for k, p in enumerate(part)])
+		if mirrored:
+			im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+		k = min(W / im.width, H / im.height)
+		im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+		d.rectangle((x, y + bar, x + W - 1, y + bar + H - 1), fill="white")
+		sheet.paste(im, (x + (W - im.width) // 2, y + bar + (H - im.height) // 2))
 	sheet.save(os.path.join(folder, file + ".jpg"), quality=90)
 
 
