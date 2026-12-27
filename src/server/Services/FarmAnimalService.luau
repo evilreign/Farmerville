@@ -136,6 +136,8 @@ type Animal = {
 	places: { [string]: { [number]: { Stand } } }, -- by trough and share of its body: where it fits (usable)
 	waits: { [string]: number }, -- by need: since when others have kept it from every trough
 	been: { [string]: boolean }, -- the troughs it has got to since the farm last changed
+	reach: { [string]: boolean }, -- by trough: whether it can get there (lookAtTroughs)
+	near: { [string]: boolean }, -- by need: it is low on it, and can get to some (seeNear)
 	stuck: number, -- times in a row it found no room to walk
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
@@ -1204,6 +1206,7 @@ type Need = {
 	attribute: string, -- on its model
 	max: string, -- in its AnimalInfo
 	word: string,
+	near: string, -- on its model: true while it is low on it, and can get to some
 	troughs: (Animal) -> { any },
 	holds: (Animal, any) -> number, -- what of use to this animal is in a trough
 	take: (Animal, string, number) -> number,
@@ -1214,6 +1217,7 @@ local WATER: Need = {
 	attribute = "Water",
 	max = "maxWater",
 	word = "water",
+	near = "WaterNear",
 	troughs = function(a)
 		return WaterService.troughs(a.player)
 	end,
@@ -1230,6 +1234,7 @@ local FOOD: Need = {
 	attribute = "Food",
 	max = "maxFood",
 	word = "food",
+	near = "FoodNear",
 	troughs = function(a)
 		return FeedService.troughs(a.player)
 	end,
@@ -1260,10 +1265,11 @@ local function backOff(a: Animal, heading: number, distance: number)
 end
 
 -- The troughs in the pen an animal is in that have what it needs, nearest first. Not the
--- ones on the other side of a barn gate that it doesn't go through.
-local function troughsFor(a: Animal, p: Vector2, pen: any, need: Need): { any }
+-- ones on the other side of a barn gate that it doesn't go through. `all`: need.troughs(a),
+-- for a caller that has it already.
+local function troughsFor(a: Animal, p: Vector2, pen: any, need: Need, all: { any }?): { any }
 	local troughs: { any } = {}
-	for _, t in need.troughs(a) do
+	for _, t in all or need.troughs(a) do
 		-- In the barn, only troughs on the same floor.
 		local sameFloor = pen.key ~= BarnPen.KEY or ((t.y or 0) >= 5) == a.up
 		if t.penKey == pen.key and sameFloor and need.holds(a, t) > 0 and sameSide(a, p, Vector2.new(t.x, t.z)) then
@@ -1274,6 +1280,29 @@ local function troughsFor(a: Animal, p: Vector2, pen: any, need: Need): { any }
 		return (Vector2.new(q.x, q.z) - p).Magnitude < (Vector2.new(r.x, r.z) - p).Magnitude
 	end)
 	return troughs
+end
+
+local LOST_AFTER = 4 -- times in a row it found no way to a trough
+
+-- For each need it is low on: is there some that it can get to? Then it only has to walk
+-- there, or to wait for its turn, and its owner needn't do anything (client/NeedBubbles.luau, OfflineFarm.report).
+-- `all` keeps the player's troughs, so that a big farm goes through them only once.
+local function seeNear(a: Animal, all: { [Need]: { any } })
+	for _, need in { WATER, FOOD } do
+		local near = false
+		if a.alive and not a.away and AnimalInfo.isLow(a.rec[need.stat], a.info[need.max]) then
+			local p = positionOf(a)
+			local pen = PlotService.penAt(a.player, p.X, p.Y)
+			if pen then
+				all[need] = all[need] or need.troughs(a)
+				for _, t in troughsFor(a, p, pen, need, all[need]) do
+					near = near or a.been[t.uid] == true or (a.reach[t.uid] == true and a.noWay < LOST_AFTER)
+				end
+			end
+		end
+		a.near[need.stat] = near
+		a.model:SetAttribute(need.near, if near then true else nil)
+	end
 end
 
 -- Goes to the nearest trough in the same pen that has what it needs, and drinks
@@ -1356,7 +1385,7 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 	end
 	-- It may only have stood awkwardly. Once it keeps failing, look at the troughs again.
 	a.noWay += 1
-	if a.noWay == 4 then
+	if a.noWay == LOST_AFTER then
 		FarmAnimalService.checkTroughs(a.player)
 	end
 	return "none"
@@ -1374,6 +1403,7 @@ end
 local CHECK_AFTER = 1.5 -- seconds without another change
 local CHECK_AGAIN = 30 -- seconds, as long as there is one out of reach
 local checks: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local joined: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- not told yet who is hungry
 local fails: { [any]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any -- by trough, in a row
 
 -- Can it get there from where it is, if no other animal were in the way? Nil when
@@ -1429,6 +1459,7 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 	end
 	local blocked: { [string]: string } = {} -- by trough, whom for
 	local all: { any } = {}
+	local reach: { [Animal]: { [string]: boolean } } = {}
 	for _, need in { WATER, FOOD } do
 		local troughs = need.troughs({ player = player } :: any)
 		for _, t in troughs do
@@ -1438,7 +1469,7 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 			end
 		end
 		-- By pen and floor: who lives there, and who gets where.
-		local seen: { [string]: { a: Animal, pen: any, names: { string } } } = {}
+		local seen: { [string]: { a: Animal, pen: any, names: { string }, herd: { Animal } } } = {}
 		for _, a in farm do
 			if a.alive and not a.away then
 				local p = positionOf(a)
@@ -1449,11 +1480,12 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 					local same = seen[kind]
 					if same then
 						table.insert(same.names, a.rec.name)
+						table.insert(same.herd, a)
 						if a.rec.size > same.a.rec.size then
 							same.a = a
 						end
 					else
-						seen[kind] = { a = a, pen = pen, names = { a.rec.name } }
+						seen[kind] = { a = a, pen = pen, names = { a.rec.name }, herd = { a } }
 					end
 				end
 			end
@@ -1470,6 +1502,10 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 					local ok = canReach(kind.a, kind.pen, t)
 					if stale() then
 						return
+					end
+					for _, one in kind.herd do
+						reach[one] = reach[one] or {}
+						reach[one][t.uid] = ok == true
 					end
 					if ok then
 						reached[t.uid], any = true, true
@@ -1497,6 +1533,25 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 				local more = #names - 3
 				blocked[uid] = table.concat(names, ", ", 1, math.min(#names, 3)) .. (if more > 0 then " and " .. more .. " more" else "")
 			end
+		end
+	end
+
+	for a, troughs in reach do
+		a.reach = troughs
+	end
+	if joined[player] then
+		joined[player] = nil
+		local home: { Animal } = {}
+		local cache = {}
+		for _, a in farm do
+			if a.alive and not a.away then
+				seeNear(a, cache)
+				table.insert(home, a)
+			end
+		end
+		local needy = OfflineFarm.report(home)
+		if needy then
+			Net.notify(player, needy, "error") -- the client keeps it until the loading screen is gone
 		end
 	end
 
@@ -1793,6 +1848,8 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		places = {},
 		waits = {},
 		been = {},
+		reach = {},
+		near = {},
 		stuck = 0,
 		noWay = 0,
 		leaving = false,
@@ -2011,6 +2068,7 @@ function comeHome(a: Animal)
 	a.away = false
 	savePosition(a)
 	PlayerData.markDirty(a.player)
+	FarmAnimalService.checkTroughs(a.player)
 end
 
 -- With `check` it only answers whether the spot is fine, for the placing bar.
@@ -2275,6 +2333,7 @@ local function clockLoop()
 		end
 		for player, farm in farms do
 			local appetite = appetiteOf(player)
+			local troughs = {}
 			for _, a in farm do
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
@@ -2290,6 +2349,7 @@ local function clockLoop()
 						a.model:SetAttribute("Grow", a.rec.grow) -- ready: say so at once
 					end
 				end
+				seeNear(a, troughs)
 				if sync then
 					a.model:SetAttribute("Appetite", appetite)
 					syncStats(a)
@@ -2468,11 +2528,7 @@ function FarmAnimalService.load(player: any)
 		end
 	end
 	catchUp(player, plot, home)
-	-- The client keeps it until the loading screen is gone.
-	local needy = OfflineFarm.report(home)
-	if needy then
-		Net.notify(player, needy, "error")
-	end
+	joined[player] = true
 	for _, a in home do
 		task.spawn(live, a)
 	end

@@ -407,7 +407,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   at the usual speed again. The panel shows the speed it is eating at.
 - At 20% of full or less (`AnimalInfo.LOW_AT`) its owner sees a bubble over it, like the one for
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
-  thirsty (`src/client/NeedBubbles.luau`). It is gone once there is more than that again. Which feed each
+  thirsty (`src/client/NeedBubbles.luau`). It is gone as soon as there is some that
+  it can get to in its pen, before it has walked there (`FoodNear`, `WaterNear`), and back if that
+  runs out first. Which feed each
   species eats: `docs/FEED.md`.
 - Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
   rates are in `src/shared/AnimalInfo.luau`.
@@ -416,7 +418,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`OFFLINE_APPETITE`). It is worked out when the owner joins, from the time of the last save
   (`src/server/Services/OfflineFarm.luau`, `tests/offline_farm`). An animal holds one item at a
   time, offline too. Nothing runs off while its owner is away. Once the loading screen is gone,
-  a message says how many animals are hungry and how many are thirsty, if any
+  a message says how many animals are hungry and how many are thirsty, if any, by the same rule
   (`OfflineFarm.report`).
 
 **On the leash.** *Put on leash* in an animal's panel makes it follow its owner around the

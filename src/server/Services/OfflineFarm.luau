@@ -64,11 +64,12 @@ function OfflineFarm.run(animals: { Resident }, seconds: number)
 	end
 end
 
-function OfflineFarm.report(animals: { { rec: any, info: AnimalInfo.Needs } }): string?
+-- `near`, by "food" and "water": it can get to some, so its owner needn't do anything.
+function OfflineFarm.report(animals: { { rec: any, info: AnimalInfo.Needs, near: { [string]: boolean } } }): string?
 	local hungry, thirsty = 0, 0
 	for _, a in animals do
-		hungry += if AnimalInfo.isLow(a.rec.food, a.info.maxFood) then 1 else 0
-		thirsty += if AnimalInfo.isLow(a.rec.water, a.info.maxWater) then 1 else 0
+		hungry += if AnimalInfo.isLow(a.rec.food, a.info.maxFood) and not a.near.food then 1 else 0
+		thirsty += if AnimalInfo.isLow(a.rec.water, a.info.maxWater) and not a.near.water then 1 else 0
 	end
 	if hungry == 0 and thirsty == 0 then
 		return nil
