@@ -9,7 +9,7 @@ An adult in its winter coat, on the bones and foot work of the jungle cats (jung
 a sliding shoulder blade). Measured on side-on and front-on photos, as shares of the shoulder height: belly 0.45 to 0.5
 above the ground, feet 0.85 to 1.0 apart, chest to rump 1.3, head 0.38 long with the muzzle half of it, face 0.31 wide
 with its fur, eyes half the face's width apart, ears 0.23 high, forearm 0.11 and wrist 0.07 thick, hock 0.25 above the
-ground, brush 0.95 to 1.1 long and 0.2 to 0.3 thick. Lengths below are in design units (the shoulder is 3 high), K studs
+ground, brush 0.95 to 1.1 long and 0.2 to 0.3 thick (0.3 and more in winter, as here). Lengths below are in design units (the shoulder is 3 high), K studs
 each; the head is drawn in its own units round its joint.
 
 The mouth is modelled open and folded shut for the rest pose, with a palate, a tongue and teeth in both jaws. The coat is
@@ -69,7 +69,7 @@ class RedFox(JungleCat):
 	TRIS, TUFTS, MAX_TRIS = 4700, 1720, 9500
 	HINGE = np.array((0, 0.35, -0.225))
 	SIZE = ((0.75, 1.3), (5.4, 6.3), (3.2, 3.7))
-	LID_KIT = dict(cover=0.44, rise=0.3, angry=11)
+	LID_KIT = dict(cover=0.36, rise=0.2, angry=9, lash=4)
 	CLIPS = {"Idle": 72, "Walk": 16, "Run": 14, "Graze": 96, "Startle": 36, "Flee": 12, "Struggle": 26, "Exhausted": 72}
 	GAITS0 = {
 		"Walk": dict(duty=0.53, exc=1.5, ahead=(0.47, 0.45), lift=(0.17, 0.2), top=(0.42, 0.5), off=(0.8, 0.8), land=(0.6, 0.4), phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}),
@@ -97,11 +97,18 @@ class RedFox(JungleCat):
 		self.HEAD_LOOK = (0, -0.18 * h, -0.02 * h, 1.75 * h)
 		Z.Animal.__init__(self, voxel_scale)
 
+	def setup_lid_kit(self):
+		"""Lids that reach further back into the head, so that they still cover the eye's rim when a blink turns them past the squint."""
+		if getattr(self, "kit", None) is None:
+			super().setup_lid_kit()
+			self.kit["back_up"] += 28
+			self.kit["back_low"] -= 28
+
 	# -- anatomy --
 	def tail(self):
 		"""The brush: down from the rump and out behind, clear of the hocks and of the ground."""
 		pts = [(-1.8, 2.56), (-2.12, 2.42), (-2.45, 2.12), (-2.78, 1.74), (-3.12, 1.38), (-3.48, 1.1), (-3.84, 0.95), (-4.12, 0.92)]
-		rad = [0.17, 0.21, 0.28, 0.34, 0.375, 0.36, 0.26, 0.07]
+		rad = [0.17, 0.23, 0.33, 0.42, 0.465, 0.44, 0.31, 0.08]
 		x = np.linspace(0, len(pts) - 1, 26)
 		key = lambda i: [spline(v, [(j, p[i]) for j, p in enumerate(pts)]) for v in x]
 		out = np.array([np.zeros(len(x)), key(0), key(1)]).T
@@ -384,9 +391,19 @@ class RedFox(JungleCat):
 				flat += abs((b - a).cross(c - a)) * (2 if len(p.vertices) == 4 else 1)
 			f = s * math.sqrt(sum(p.area for p in ps) / max(flat, 1e-9)) * 0.1
 			for p in ps:
-				g = f * (1.25 if self.kind[p.vertices[0]] == Z.EYE else 1)
+				g = f
 				for i in p.loop_indices:
 					uv[i].uv = uv[i].uv * g
+		# Each eyeball is one round piece, opened out from the pupil: no seams or overlaps where it shows.
+		for p in me.polygons:
+			if self.kind[p.vertices[0]] != Z.EYE:
+				continue
+			e = min(self.eyes.values(), key=lambda e: _len(np.array(p.center) - e["c"]))
+			for i, v in zip(p.loop_indices, p.vertices):
+				q = np.array(me.vertices[v].co) - e["c"]
+				a, b, c = q @ e["s"], q @ e["u"], q @ e["f"]
+				w = 0.44 * e["r"] * math.atan2(math.hypot(a, b), c) / max(math.hypot(a, b), 1e-9)
+				uv[i].uv = (w * a, w * b)
 		# The teeth are one colour: they share a few texels in a strip along the top.
 		teeth = kind == TOOTH
 		me.polygons.foreach_set("select", ~teeth)
@@ -403,7 +420,8 @@ class RedFox(JungleCat):
 		"""Is this point of the open model on the inside of the mouth?"""
 		jaw = self.jaw_w(P)
 		H = self.to_head((P + jaw[:, None] * (self.swing(P, GAPE) - P)) / self.K)
-		gap = np.where(jaw > 0.5, lips_z(H) - H[:, 2] < 0.014, H[:, 2] - lips_z(H) < 0.014) & (H[:, 1] > self.HINGE[1] + 0.05) & (np.where(jaw > 0.5, 1, -1) * N[:, 2] > turn) & (H[:, 1] < 0.95) & (H[:, 2] < -0.1)
+		off = np.where(jaw > 0.5, 1, -1) * (lips_z(H) - H[:, 2])  # into its own half, away from the lips
+		gap = (off < 0.014) & (off > -0.06) & (H[:, 1] > self.HINGE[1] + 0.05) & (np.where(jaw > 0.5, 1, -1) * N[:, 2] > turn) & (H[:, 1] < 0.95) & (H[:, 2] < -0.1)
 		opened = self.to_head(P / self.K)
 		throat = (np.abs(opened[:, 1] - self.HINGE[1]) < 0.05) & (N[:, 1] > 0.5) & (np.abs(opened[:, 0]) < 0.13) & (np.abs(opened[:, 2] + 0.285) < 0.035)
 		return gap | throat | ((self.palate(opened) < 0.012) & (jaw < 0.5))
@@ -476,12 +494,15 @@ class RedFox(JungleCat):
 		col = mix(col, C["flank"], 0.75 * smoothstep(2.45, 1.95, rz) * torso)
 		col = mix(col, C["back"], 0.85 * smoothstep(2.5, 2.8, rz + 0.12 * (big - 0.5)) * smoothstep(1.9, 1.3, ry) * (torso | (region == "leg")))
 		if "cross" in C:
-			spine = smoothstep(0.3, 0.14, rx + 0.05 * big) * smoothstep(2.4, 2.65, rz)
-			wave = 0.3 * (S.noise(P, 2.6, 9) - 0.5) + 0.12 * (locks - 0.5)  # no two hairs of its edge end together
-			wide = 0.2 + 0.2 * smoothstep(1.9, 2.7, rz)
-			band = smoothstep(wide + 0.17, wide - 0.13, np.abs(ry - 0.98 + 0.22 * (rz - 2.4)) + wave) * smoothstep(1.5, 2.0, rz + wave)
-			rump = 0.6 * smoothstep(-1.1, -1.7, ry) * smoothstep(2.0, 2.4, rz)
-			col = mix(col, C["dark"], 0.9 * np.max([spine, band, rump], 0) * (torso | leg) * (H[:, 1] < 0.0))
+			# How dark: most along the backbone and over the withers, less and less down the shoulder, wide soft edges.
+			wave = 0.22 * (S.noise(P, 1.9, 9) - 0.5)
+			spine = smoothstep(0.42, 0.04, rx + wave) * smoothstep(2.2, 2.7, rz) * smoothstep(1.75, 1.2, ry)
+			down = smoothstep(1.45, 2.6, rz + wave)
+			band = smoothstep(0.34 + 0.3 * down, 0.0, np.abs(ry - 0.92 + 0.3 * (rz - 2.4) + 0.5 * wave)) * (0.12 + 0.88 * down)
+			rump = 0.55 * smoothstep(-1.0, -1.8, ry) * smoothstep(1.9, 2.5, rz)
+			dark = 1 - (1 - spine) * (1 - band) * (1 - rump)
+			dark = np.clip(dark + 1.1 * (0.65 * locks + 0.35 * hairs - 0.5) * 4 * dark * (1 - dark), 0, 1)  # it goes over into the coat hair by hair
+			col = mix(col, C["dark"], 0.9 * dark * (torso | leg | tail) * (H[:, 1] < 0.0))
 			shade = smoothstep(1.9, 1.5, rz) * (torso | leg)
 			col = mix(col, C["belly"], 0.85 * shade)
 		under = smoothstep(1.85, 1.55, rz + 0.25 * nz) * torso

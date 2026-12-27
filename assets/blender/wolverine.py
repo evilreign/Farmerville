@@ -46,8 +46,8 @@ TOES = (-2, -1, 0, 1, 2)
 TAIL = [(-1.62, 1.86, 0.17), (-1.9, 1.75, 0.18), (-2.15, 1.53, 0.2), (-2.35, 1.27, 0.2), (-2.5, 1.02, 0.15), (-2.62, 0.84, 0.05)]
 TAIL_S = (0.0, 0.33, 0.66, 1.0)
 NECK_A, NECK_B = (0, 0.62, 1.74), (0, 1.22, 1.9)
-EAR, EAR_R = np.array((0.325, 1.22, 2.165)), np.array((0.14, 0.07, 0.14))
-EAR_HOLLOW, HOLLOW_R = np.array((0, 0.075, 0.0)), np.array((0.1, 0.08, 0.105))
+EAR, EAR_R = np.array((0.33, 1.2, 2.105)), np.array((0.14, 0.07, 0.14)) * 0.82
+EAR_HOLLOW, HOLLOW_R = np.array((0, 0.075, 0.0)) * 0.82, np.array((0.1, 0.08, 0.105)) * 0.82
 HINGE, GAPE = np.array((0, 1.5, 1.7)), 19  # the jaw's hinge, and how far open the mouth is modelled (degrees)
 TOOTH, CLAW, EARS = 4, 5, 6  # vertex kinds until the skin is on
 
@@ -115,7 +115,7 @@ class Wolverine(Zone8Animal):
 	SPECIES = "Wolverine"
 	VARIANTS = ["Brown", "Dark", "Blonde", "Grey"]
 	VOXEL = 0.021
-	TRIS = 2620
+	TRIS = 2590
 	MAX_TRIS = 9500  # with the fur
 	LOCKS = 900
 	TEX_RES = 1024
@@ -135,7 +135,8 @@ class Wolverine(Zone8Animal):
 	HEAD_KEEP = 0.7  # how much dearer the face's triangles are to the decimation
 	EYE = dict(r=0.056, sink=0.6, origin=(0.08, 1.62, 2.02), aim=(0.5, 0.83, 0.12), gaze=(0.52, 0.85, 0.05))
 	LID = dict(open=40, low=-41, close=43, low_close=14, angry=20)
-	LID_KIT = dict(angry=13, cover=0.51, rise=0.28, thick=(1.19, 1.06), seg=14)
+	LID_KIT = dict(angry=13, cover=0.39, rise=0.18, thick=(1.13, 1.05), seg=14)
+	SQUINT_COVER = (0.3, 0.72)  # the pupil has to show in the dark mask
 	NECK = dict(at=(0, 0.98, 1.84), axis=(0, 0.95, 0.3), reach=1.2)
 	SNOUT_Y, SNOUT_MAX = 1.92, 0.35
 	HEAD_LOOK = (0, -0.22, -0.08, 1.35)
@@ -175,7 +176,7 @@ class Wolverine(Zone8Animal):
 			"Jaw": (tuple(HINGE), (0, 2.0, 1.68), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.28, 1.21, 2.07), (sx * 0.36, 1.2, 2.3), "Head")
+			B["Ear" + s] = ((sx * 0.29, 1.19, 2.03), (sx * 0.365, 1.18, 2.22), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
@@ -216,7 +217,7 @@ class Wolverine(Zone8Animal):
 		add("skull", ell((0, 1.32, 1.99), (0.4, 0.44, 0.28), rot_x(-4)), 0.12, H, "head")
 		for s, sx in SIDES.items():
 			add("cheek" + s, ell((sx * 0.23, 1.36, 1.83), (0.215, 0.33, 0.24)), 0.12, H, "head")
-			add("brow" + s, cone((sx * 0.1, 1.72, 2.1), (sx * 0.24, 1.6, 2.13), 0.055, 0.05), 0.09, H, "head")
+			add("brow" + s, cone((sx * 0.1, 1.72, 2.095), (sx * 0.22, 1.58, 2.1), 0.055, 0.05), 0.12, H, "head")
 			add("lip" + s, ell((sx * 0.072, 1.89, 1.79), (0.088, 0.16, 0.085)), 0.06, H, "muzzle")
 		add("bridge", cone((0, 1.6, 2.04), (0, 1.95, 1.915), 0.15, 0.11), 0.1, H, "head")
 		add("muzzle", cone((0, 1.55, 1.86), (0, 1.9, 1.83), 0.215, 0.138), 0.1, H, "muzzle")
@@ -317,7 +318,7 @@ class Wolverine(Zone8Animal):
 		a, b, _ = EAR_R
 		q = [(0.07, -1), (0.12, -1), (0.143, 0), (0.128, 1), (0.1, 2), (0.055, 2), (0.0, 2)]  # radius; back, edge, front or hollow
 		V, F = [], []
-		for rho, kind in [(0.0, -1)] + q:
+		for rho, kind in [(0.0, -1)] + [(0.82 * a, k) for a, k in q]:
 			for i in range(n if rho else 1):
 				u, w = rho * math.cos(TAU * i / n), rho * math.sin(TAU * i / n)
 				y = b * math.sqrt(max(0.0, 1 - (rho / a) ** 2))
@@ -549,16 +550,19 @@ class Wolverine(Zone8Animal):
 		L = L - 0.2 * smoothstep(-0.5, -0.9, N[:, 2]) * smoothstep(1.2, 1.0, z)  # the underside
 		L = np.where(leg, 0.2 + 0.24 * smoothstep(0.45, 1.0, z), L)
 		L = np.where(tail, 0.56, L)
-		L = np.where(head, 0.14 + 0.17 * smoothstep(1.55, 1.15, y), L)
+		L = np.where(head, 0.17 + 0.16 * smoothstep(1.5, 1.15, y), L)
 		throat = body * smoothstep(0.72, 0.86, y) * smoothstep(1.7, 1.55, z)
 		L = L + (0.33 - L) * throat
-		on = body | tail | (leg & (z > 0.4)) | (head & (y < 1.58 - 0.14 * smoothstep(1.95, 2.1, z)))
-		ear = np.min([_len((P - EAR * (sx, 1, 1)) / (0.15, 0.09, 0.16)) for sx in (-1, 1)], 0)
+		on = body | tail | (leg & (z > 0.4)) | (head & (y < 1.54 - 0.24 * smoothstep(1.95, 2.1, z)))
+		ear = np.min([_len((P - EAR * (sx, 1, 1)) / (0.115, 0.08, 0.125)) for sx in (-1, 1)], 0)
 		on &= (ear > 1) & (self.jaw_w(P) <= 0)
 		for e in self.eyes.values():
 			on &= _len(P - e["c"]) > 3.6 * e["r"]
 		on &= self.shut_sdf(P + N * 0.05) > 0.02  # not down in a fold
-		W = np.where(head, 0.024, 0.034 + 0.062 * L) * (1 - 0.35 * throat)
+		on &= ~(tail & (np.sum(N * self.flow(P, region), 1) > 0.35))  # nor on the blunt end of the tail: the hair before it covers that
+		low = body * smoothstep(1.55, 1.2, z)
+		L = L * (1 - 0.12 * low)
+		W = np.where(head, 0.016 + 0.01 * smoothstep(1.45, 1.15, y), 0.034 + 0.062 * L) * (1 - 0.35 * throat) * (1 - 0.25 * low)
 		return np.where(on, L, 0), W
 
 	def comb(self, me, rng):
@@ -591,10 +595,11 @@ class Wolverine(Zone8Animal):
 		region = self.regions(P)
 		tail, head = region == "tail", region == "head"
 		rand = lambda a, b: rng.uniform(a, b, n)
-		L = L * rand(0.78, 1.28)
+		low = np.where(region == "torso", smoothstep(1.6, 1.25, P[:, 2]), 0)
+		L = L * (rand(0.78, 1.28) * (1 - low) + rand(0.5, 1.3) * low)
 		W = W * rand(0.8, 1.25)
-		lift = L * np.where(tail, rand(0.26, 0.5), np.where(head, rand(0.04, 0.1) + 0.12 * smoothstep(1.35, 1.1, P[:, 1]), rand(0.1, 0.24)))
-		turn, curl = rand(-13, 13), rand(-9, 9)
+		lift = L * np.where(tail, rand(0.26, 0.5), np.where(head, rand(0.02, 0.07) + 0.14 * smoothstep(1.35, 1.1, P[:, 1]), rand(0.1, 0.24)))
+		turn, curl = rand(-13, 13) * (1 + 0.5 * low), rand(-9, 9) * (1 + 0.7 * low)
 		self.earless = True
 
 		def normal(p):
@@ -607,17 +612,20 @@ class Wolverine(Zone8Animal):
 				p = p - normal(p) * (off * np.where(off > 0, pull, 1))[:, None]
 			return p
 		steps = 4
-		p = onto(P, np.where(head, -0.006, 0.01), np.ones(n))
+		p = onto(P, np.where(head, 0.0, 0.01), np.ones(n))
 		pts, nrm = [p], [N]
-		free = np.where(region == "torso", smoothstep(1.55, 1.15, P[:, 2]), np.where(region == "leg", 0.5, 0))
+		free = np.where(region == "torso", 0.8 * smoothstep(1.55, 1.15, P[:, 2]), np.where(region == "leg", 0.5, 0))
+		end = np.zeros(n)
+		if tail.any():  # past its tip the tail's locks run on instead of curling round it
+			end[tail] = smoothstep(0.55, 0.85, self.tail_s(P[tail]))
 		for i in range(1, steps):
 			f, g = self.flow(p, region), nrm[-1]
 			f = f - np.sum(f * g, 1)[:, None] * g * (1 - 0.6 * free)[:, None]
-			f = f + np.array((0, 0, -0.5)) * free[:, None]
+			f = f + np.array((0, -0.12, -0.42)) * free[:, None]
 			f /= np.maximum(_len(f), 1e-6)[:, None]
 			q = np.radians(turn + curl * i)[:, None]
 			f = f * np.cos(q) + np.cross(g, f) * np.sin(q)
-			p = onto(p + f * (L / (steps - 1))[:, None], lift * (i / (steps - 1)) ** 1.4 + np.where(head, 0.006, 0.014), np.where(tail, 0.6, 1 - 0.85 * free) / 1.6)
+			p = onto(p + f * (L / (steps - 1))[:, None], lift * (i / (steps - 1)) ** 1.4 + np.where(head, 0.006, 0.014), np.where(tail, 0.6 * (1 - end), 1 - 0.85 * free) / 1.6)
 			p[:, 2] = np.maximum(p[:, 2], np.minimum(P[:, 2] - 0.04, 0.42))
 			pts.append(p)
 			q = normal(p)
@@ -626,9 +634,9 @@ class Wolverine(Zone8Animal):
 		pts, nrm = np.stack(pts, 1), np.stack(nrm, 1)
 		ok = np.ones(n, bool)
 		for sx in (-1, 1):  # none may lie across the front of an ear
-			near = _len((pts - EAR * (sx, 1, 1)) / (0.15, 0.13, 0.15)).min(1) < 1
+			near = _len((pts - EAR * (sx, 1, 1)) / (0.12, 0.11, 0.11)).min(1) < 1
 			ok &= ~(near & (P[:, 1] > EAR[1] - 0.03))
-		self.hair = dict(p=pts[ok], g=nrm[ok], w=W[ok], root=P[ok], region=region[ok], n=int(ok.sum()))
+		self.hair = dict(p=pts[ok], g=nrm[ok], w=W[ok], root=P[ok], region=region[ok], low=low[ok], n=int(ok.sum()))
 
 	def rasterize(self, ob, res):
 		"""The hair grows once the skin has its UVs and its texels."""
@@ -640,6 +648,7 @@ class Wolverine(Zone8Animal):
 		p, g, W = H["p"], H["g"], H["w"]
 		n, steps = p.shape[:2]
 		shape = np.array((0.45, 1.0, 0.85))
+		slim = np.array((0.5, 1.0, 0.62))  # the hanging ones taper
 		uvd = me.uv_layers.active.data
 		V, polys, uvs = [v.co[:] for v in me.vertices], [tuple(q.vertices) for q in me.polygons], [tuple(d.uv) for d in uvd]
 		base = len(V)
@@ -656,7 +665,7 @@ class Wolverine(Zone8Animal):
 				if i < steps - 1:
 					for e in (-1, 1) if i < steps - 2 else (-1, 1, 0):
 						up.append(unit(g[k, i] + 0.32 * e * s))  # lit as if it were round
-						verts.append(p[k, i] + e * s * W[k] * (shape[i] if i or H["region"][k] != "head" else 0.12) - 0.25 * W[k] * g[k, i])
+						verts.append(p[k, i] + e * s * W[k] * ((slim if H["low"][k] > 0.5 else shape)[i] if i or H["region"][k] != "head" else 0.12) - (0.25 if i or H["region"][k] != "head" else 0.05) * W[k] * g[k, i])
 				else:
 					d, short = p[k, i] - p[k, i - 1], rng.integers(0, 2)
 					for j, e in enumerate((-1, 1)):
@@ -702,13 +711,13 @@ class Wolverine(Zone8Animal):
 	# -- coat --
 	COATS = {
 		"Brown": dict(base=rgb(62, 40, 29), back=rgb(50, 32, 25), warm=rgb(112, 68, 40), band=rgb(190, 138, 82), rump=rgb(168, 114, 64), dark=rgb(36, 25, 22), mask=rgb(46, 34, 31), brow=rgb(194, 148, 100),
-			crown=rgb(104, 66, 44), throat=rgb(238, 210, 156), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(66, 38, 24)),
+			crown=rgb(104, 66, 44), throat=rgb(238, 210, 156), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(116, 71, 39)),
 		"Dark": dict(base=rgb(37, 29, 28), back=rgb(29, 23, 24), warm=rgb(56, 40, 35), band=rgb(136, 96, 64), rump=rgb(108, 74, 50), dark=rgb(24, 19, 20), mask=rgb(30, 24, 25), brow=rgb(146, 116, 90),
-			crown=rgb(48, 36, 32), throat=rgb(222, 184, 128), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(58, 34, 24), thin=0.62),
+			crown=rgb(48, 36, 32), throat=rgb(222, 184, 128), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(110, 68, 39), thin=0.62),
 		"Blonde": dict(base=rgb(152, 106, 64), back=rgb(126, 84, 50), warm=rgb(172, 124, 76), band=rgb(222, 184, 126), rump=rgb(210, 166, 108), dark=rgb(98, 66, 44), mask=rgb(92, 64, 48), brow=rgb(230, 198, 146),
-			crown=rgb(178, 134, 86), throat=rgb(252, 238, 206), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(92, 54, 28)),
+			crown=rgb(178, 134, 86), throat=rgb(252, 238, 206), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(124, 76, 39)),
 		"Grey": dict(base=rgb(94, 90, 90), back=rgb(74, 71, 74), warm=rgb(122, 116, 112), band=rgb(176, 170, 162), rump=rgb(156, 150, 144), dark=rgb(48, 45, 48), mask=rgb(56, 52, 55), brow=rgb(186, 180, 172),
-			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(70, 48, 36), frost=1.0),
+			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(114, 78, 49), frost=1.0),
 	}
 
 	def hue(self, P, N, region, rag, C):
@@ -724,9 +733,9 @@ class Wolverine(Zone8Animal):
 		col = mix(col, C["back"], 0.9 * smoothstep(2.05, 2.3, z + 0.1 * rag) * smoothstep(0.55, 0.2, y) * smoothstep(0.5, 0.25, ax + 0.06 * rag))
 		col = mix(col, C["dark"], 0.85 * smoothstep(1.25, 0.95, z + 0.12 * rag))
 		# The pale band: narrow behind the shoulder, along the flank, up over the haunch and wide across the rump to the tail.
-		mid = at((-1.9, -1.55, -1.1, -0.6, 0.0, 0.6), (1.95, 1.93, 1.75, 1.52, 1.42, 1.48))
-		half = at((-1.9, -1.5, -1.0, -0.4, 0.2, 0.65), (0.34, 0.27, 0.21, 0.17, 0.12, 0.05)) * C.get("thin", 1.0)
-		band = smoothstep(1.35, 0.7, np.abs(z - mid + 0.05 * rag) / half + 0.22 * rag) * smoothstep(0.62, 0.25, y + 0.15 * rag)
+		mid = at((-1.9, -1.55, -1.1, -0.6, 0.0, 0.6), (1.95, 1.95, 1.83, 1.68, 1.61, 1.66))
+		half = at((-1.9, -1.5, -1.0, -0.4, 0.2, 0.65), (0.34, 0.27, 0.2, 0.16, 0.135, 0.08)) * C.get("thin", 1.0)
+		band = smoothstep(1.35, 0.7, np.abs(z - mid + 0.05 * rag) / half + 0.22 * rag) * smoothstep(0.72, 0.35, y + 0.15 * rag)
 		band = band * (1 - smoothstep(0.32, 0.14, ax + 0.05 * rag) * smoothstep(2.0, 2.15, z) * smoothstep(-1.75, -1.35, y))
 		band = np.where(np.isin(region, ["torso", "leg"]), band, 0)
 		col = mix(col, mix(C["band"][None], C["rump"], smoothstep(-0.7, -1.6, y)), 0.92 * band)
@@ -739,8 +748,8 @@ class Wolverine(Zone8Animal):
 		leg = np.isin(region, ["leg", "paw"])
 		col = mix(col, C["dark"], leg * 0.95 * smoothstep(1.1, 0.65, z + 0.1 * rag))
 		# The throat patch.
-		patch = smoothstep(1.3, 0.75, _len((P - np.array((0, 1.1, 1.27))) / np.array((0.21, 0.42, 0.12))) + 0.25 * rag + 0.5 * slow) * smoothstep(0.55, 0.8, y)
-		col = mix(col, C["throat"], 0.85 * patch * (region == "torso") * smoothstep(0.15, -0.25, N[:, 2]))
+		patch = smoothstep(1.3, 0.75, _len((P - np.array((0, 1.1, 1.27))) / np.array((0.21, 0.42, 0.12))) + 0.5 * rag + 0.5 * slow) * smoothstep(0.55, 0.8, y)
+		col = mix(col, C["throat"], 0.72 * patch * (region == "torso") * smoothstep(0.15, -0.25, N[:, 2]))
 		# The head: a pale band over the brow, down the temples and across the cheeks, between the dark mask and the ears.
 		fore = smoothstep(0.98, 1.24, y + 0.06 * rag) * smoothstep(1.38, 1.56, z + 0.05 * rag)
 		head = np.isin(region, ["head", "muzzle", "nose"])
@@ -776,7 +785,9 @@ class Wolverine(Zone8Animal):
 		col = col * np.where(furry, 0.72, 1.0)[:, None]
 		# A darker line from the eye to the nose, a paler frost on the muzzle's sides.
 		for e in self.eyes.values():
-			col = mix(col, C["mask"] * 0.5, 0.85 * soft(e["c"], (0.085, 0.085, 0.075), 0.2) * face)
+			col = mix(col, C["mask"] * 0.45, 0.85 * soft(e["c"], (0.074, 0.074, 0.07), 0.1) * face)
+			rim = _len(P - e["c"]) / e["r"]
+			col = mix(col, C["mask"] * 1.15 + 0.2 * C["brow"], (0.2 + 0.25 * smoothstep(0.2, 0.9, (P[:, 2] - e["c"][2]) / np.maximum(_len(P - e["c"]), 1e-6))) * smoothstep(1.18, 1.32, rim + 0.05 * rag) * smoothstep(2.1, 1.5, rim + 0.05 * rag) * face)
 			col = mix(col, C["brow"], 0.35 * soft(e["c"] + np.array([e["sx"] * 0.0, -0.02, 0.115]), (0.09, 0.09, 0.03), 0.5) * face)
 		# Ears: dark, with a pale rim and long pale hair in front.
 		if ear.any():
@@ -786,8 +797,8 @@ class Wolverine(Zone8Animal):
 			for sx in (-1, 1):
 				q = (P - EAR * (sx, 1, 1)) @ self.ear_turn(sx)
 				m = x * sx > 0
-				r = np.where(m, np.hypot(q[:, 0], q[:, 2]) / 0.143, r)
-				front = np.where(m, smoothstep(-0.02, 0.03, q[:, 1] + 0.05 * (np.hypot(q[:, 0], q[:, 2]) < 0.12)), front)
+				r = np.where(m, np.hypot(q[:, 0], q[:, 2]) / 0.117, r)
+				front = np.where(m, smoothstep(-0.02, 0.03, q[:, 1] + 0.05 * (np.hypot(q[:, 0], q[:, 2]) < 0.098)), front)
 			ec = mix(ec, C["rim"], 0.9 * smoothstep(0.84, 0.97, r + 0.03 * rag))
 			ec = mix(ec, C["ear"] * 0.6, 0.7 * front * smoothstep(0.75, 0.3, r + 0.1 * rag))
 			col = np.where(ear[:, None], ec, col)
@@ -832,7 +843,8 @@ class Wolverine(Zone8Animal):
 		s = np.linspace(0, 1, grow)
 		pts = np.stack([np.stack([np.interp(s * 3, range(4), H["p"][k, :, i]) for i in range(3)], 1) for k in range(n)])  # (n, 7, 3)
 		root = H["root"]
-		Q = root[:, None] + 0.35 * (pts - root[:, None])  # a lock keeps most of its root's colour
+		keep = 0.35 + 0.35 * smoothstep(1.75, 1.45, root[:, 2]) * (H["region"] == "torso")  # a lock keeps most of its root's colour, but darkens where it hangs below the band
+		Q = root[:, None] + keep[:, None, None] * (pts - root[:, None])
 		rag = np.repeat(rng.normal(0, 0.55, n), grow)
 		reg = np.repeat(H["region"], grow)
 		c = self.hue(Q.reshape(-1, 3), np.repeat(H["g"][:, 0], grow, 0), reg, rag, C).reshape(n, grow, 3)
@@ -844,6 +856,7 @@ class Wolverine(Zone8Animal):
 		occ = self.occlusion(root, H["g"][:, 0], reach=(0.25, 0.5))
 		tone = np.exp(rng.normal(0, 0.1, n)) * (1 - 0.3 * occ)
 		k = (ends[None, :, None] * edge[None, None] * (1 + hairs)) * tone[:, None, None]
+		k = np.where(k > 1.05, 1.05 + 0.4 * (k - 1.05), k)  # no single lock may flash white
 		out = along[:, :, None] * k[..., None]
 		tip = smoothstep(0.55, 1.0, v)[None, :, None, None] * np.clip(0.5 + 2.2 * hairs, 0, 1)[..., None]
 		out = mix(out, np.minimum(out * 1.12 + (0.05 if "frost" not in C else 0.12), 1), 0.45 * tip[..., 0])
@@ -867,7 +880,7 @@ class Wolverine(Zone8Animal):
 		return mat
 
 	def eye_look(self, variant):
-		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=24, lid=0.7, lid_rgb=np.minimum(self.COATS[variant]["mask"] * 1.75, 1))
+		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=25, lid=0.7, lid_rgb=np.minimum(self.COATS[variant]["mask"] * 1.12, 1))
 
 	def skin(self, ob, arm):
 		"""The mouth folds shut, and every lock moves with the skin at its root."""

@@ -50,13 +50,13 @@ class BighornSheep(Hoofed):
 	VARIANTS = ["Brown", "Desert", "Dark", "White"]
 	K = 3.0
 	VOXEL = 0.024
-	TRIS = 4000
+	TRIS = 4600
 	MAX_TRIS = 9500
 	MAX_KB = 3072
-	TUFTS = 1560
+	TUFTS = 1500
 	FACE = 0.1  # how much finer the face is meshed than the body
-	SIZE = ((1.8, 2.5), (5.2, 6.0), (4.8, 5.4))
-	LO, HI = (-1.15, -2.7, -0.06), (1.15, 3.55, 5.4)
+	SIZE = ((1.8, 2.6), (5.2, 6.0), (4.6, 5.2))
+	LO, HI = (-1.3, -2.7, -0.06), (1.3, 3.55, 5.4)
 	HEAD_LOOK = (0, -0.12, -0.02, 2.5)
 	CLIPS = dict(Hoofed.CLIPS, Run=14, Flee=12, Startle=33)
 	HEAD0, HEAD_ANG, HS = (0.765, 1.47), -47.0, 0.475
@@ -67,7 +67,7 @@ class BighornSheep(Hoofed):
 	BACK = dict(top=(-0.5, 1.1), joint=(-0.7, 0.485), foot=(-0.668, 0.118), ground=-0.635, stifle=(-0.505, 0.79))
 	HOOF = (0.082, 0.062, 0.05)
 	TAIL = ((-0.7, 1.16), (-0.79, 1.11), (-0.822, 1.03), (-0.825, 0.95))
-	EAR = dict(at=(0.06, -0.12, 0.165), axis=(1.0, -0.42, 0.22), length=0.175, turn=0.25,
+	EAR = dict(at=(0.07, -0.15, 0.165), axis=(1.0, -0.36, 0.0), length=0.175, turn=0.25,
 		prof=((-0.16, 0, 0.16, 0.45, 0.7, 0.88, 1), (0.018, 0.024, 0.032, 0.041, 0.036, 0.024, 0.011), (0.016, 0.022, 0.026, 0.027, 0.023, 0.017, 0.01)))
 	MOUTH = ((0.6, 0.735, 0.86, 1.03), (-0.245, -0.215, -0.185, -0.17))
 	SNOUT_Y, SNOUT_MAX = 3.0, 0.35
@@ -85,15 +85,16 @@ class BighornSheep(Hoofed):
 	}
 	HOCK = {"Walk": 120, "Run": 104, "Flee": 100}  # the least a hock closes in a stride, degrees
 	NECK = dict(at=(0, 0.56 * 3, 1.225 * 3), axis=(0, 0.72, 0.69), reach=1.4)
-	GRAZE = dict(hips=-2.5, spine=-3, chest=-6, neck=-94, head=66, drop=-0.008, feet={"FL": 0.24, "FR": -0.09})
+	GRAZE = dict(hips=-1, spine=0, chest=-6, neck=-90, head=42, drop=0.0, feet={"FL": 0.18, "FR": -0.16}, slide=(0.32, -0.36))
 	TIRED = dict(neck=-52, head=24)
 	KICK = dict(y=0.5, z=0.3)
-	LID = dict(Hoofed.LID, open=31, low=-46)
-	LID_KIT = dict(cover=0.42, rise=0.27, angry=12)
+	LID = dict(Hoofed.LID, open=24, low=-37)
+	LID_KIT = dict(cover=0.36, rise=0.24, angry=9, crease=0)
 	SQUINT_COVER = (0.3, 0.72)
+	GAPES = {}
 
 	def __init__(self, voxel_scale=1.0):
-		self.EYE = dict(r=0.09, sink=0.6, origin=(0.06, *(self.eye_at(0.375, -0.06) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.92, 0.37, 0.05))
+		self.EYE = dict(r=0.094, sink=0.72, origin=(0.06, *(self.eye_at(0.375, -0.06) * self.K)), aim=(1, 0.1, 0.05), gaze=(0.92, 0.37, 0.05))
 		super().__init__(voxel_scale)
 
 	# -- mouth --
@@ -136,10 +137,10 @@ class BighornSheep(Hoofed):
 		return d
 
 	# -- horns --
-	HORN_AT = [(0.05, 0.785, 1.375), (0.07, 0.808, 1.46), (0.1, 0.79, 1.565), (0.15, 0.7, 1.632), (0.208, 0.585, 1.61), (0.255, 0.5, 1.52), (0.283, 0.478, 1.405),
-		(0.298, 0.51, 1.29), (0.31, 0.595, 1.205), (0.325, 0.7, 1.168), (0.345, 0.79, 1.18), (0.366, 0.85, 1.225)]
-	HORN_R = [0.078, 0.082, 0.081, 0.078, 0.073, 0.067, 0.06, 0.052, 0.044, 0.035, 0.026, 0.016]
-	SWELLS, HORN_N, HORN_SIDES = 8, 37, 10
+	HORN_AT = [(0.05, 0.79, 1.375), (0.068, 0.787, 1.445), (0.1, 0.742, 1.505), (0.15, 0.662, 1.53), (0.208, 0.578, 1.503), (0.26, 0.515, 1.432), (0.298, 0.486, 1.342),
+		(0.322, 0.496, 1.25), (0.336, 0.548, 1.17), (0.344, 0.625, 1.122), (0.354, 0.71, 1.116), (0.37, 0.787, 1.148), (0.39, 0.84, 1.205)]
+	HORN_R = [0.08, 0.084, 0.084, 0.082, 0.078, 0.072, 0.065, 0.057, 0.049, 0.041, 0.032, 0.024, 0.015]
+	SWELLS, HORN_N, HORN_SIDES = 9, 41, 12
 
 	def horn(self, sx=1.0, n=None):
 		n = n or self.HORN_N
@@ -159,16 +160,18 @@ class BighornSheep(Hoofed):
 		n, side = self.HORN_N, self.HORN_SIDES
 		pts, rad = self.horn()
 		s = np.linspace(0, 1, n)
-		r = rad * (1 + 0.17 * (self.swell(s) - 0.5) * smoothstep(1.0, 0.8, s))
+		r = rad * (1 + 0.12 * (self.swell(s) - 0.5) * smoothstep(1.0, 0.8, s))
 		d = np.gradient(pts, axis=0)
-		V, F = [], []
-		mid = np.array([0.2, 0.64, 1.4])
+		F = []
+		mid = np.array([0.2, 0.655, 1.31])
+		tube = np.empty((n, side, 3))
 		for i in range(n):
 			R = frame_of(d[i], mid - pts[i])  # y points into the curl
 			flat = 0.8 + 0.12 * min(1, i / 8)  # at the root narrower across the head, so that the two horns part over the brow
 			for j in range(side):
 				q = TAU * (j + 0.5) / side
-				V.append(pts[i] + r[i] * (flat * math.cos(q) * R[:, 0] + (1.0 if math.sin(q) < 0 else 0.92) * math.sin(q) * R[:, 1]))
+				tube[i, j] = pts[i] + r[i] * (flat * math.cos(q) * R[:, 0] + (1.0 if math.sin(q) < 0 else 0.92) * math.sin(q) * R[:, 1])
+		V = list(self.seat(tube, pts).reshape(-1, 3))
 		for i in range(n - 1):
 			for j in range(side):
 				a, b = i * side + j, i * side + (j + 1) % side
@@ -176,6 +179,34 @@ class BighornSheep(Hoofed):
 		V.append(pts[-1] + 0.55 * rad[-1] * d[-1] / np.linalg.norm(d[-1]))
 		F += [((n - 1) * side + j, (n - 1) * side + (j + 1) % side, n * side) for j in range(side)]
 		return V, F
+
+	SEAT_ROWS = 10
+
+	def seat(self, tube, pts):
+		"""Every line down the horn ends where it meets the skin, in a small even rim, so the coarse skin can't cut a ragged
+		edge into it: row 0 lies under the skin, row 1 is the rim, and the next rows spread out from there."""
+		n, side, _ = tube.shape
+		m = self.SEAT_ROWS
+		fine = np.linspace(0, m, 201)
+		out = tube.copy()
+		at = lambda j, v: np.array([np.interp(v, np.arange(n), tube[:, j, k]) for k in range(3)])
+		cross = []
+		for j in range(side):
+			line = np.stack([at(j, v) for v in fine])
+			under = np.nonzero(self.sdf(line * self.K) < 0)[0]
+			under = under[fine[under] < m - 3]
+			cross.append(fine[under[-1]] if len(under) else 0.0)
+		cross = np.array(cross)
+		cross = 0.5 * cross + 0.25 * (np.roll(cross, 1) + np.roll(cross, -1))  # an even line round the horn
+		for j, c in enumerate(cross):
+			for i in range(1, m):
+				v = c + (m - c) * (i - 1) / (m - 1)
+				p = at(j, v)
+				axis = np.array([np.interp(v, np.arange(n), pts[:, k]) for k in range(3)])
+				out[i, j] = axis + (p - axis) * (1 + (0.1 if i == 1 else 0.04 if i == 2 else 0))
+			axis = np.array([np.interp(c, np.arange(n), pts[:, k]) for k in range(3)])
+			out[0, j] = axis + (at(j, c) - axis) * 0.75 - 0.03 * (pts[1] - pts[0]) / _len(pts[1] - pts[0])
+		return out
 
 	# -- teeth and tongue, drawn with the mouth shut --
 	def mouth_meshes(self):
@@ -372,7 +403,7 @@ class BighornSheep(Hoofed):
 		bpy.ops.object.mode_set(mode="EDIT")
 		bpy.ops.mesh.select_all(action="SELECT")
 		bpy.ops.uv.select_all(action="SELECT")
-		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.006)
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=0.005)
 		bpy.ops.object.mode_set(mode="OBJECT")
 
 	def uv_scale(self, c):
@@ -535,9 +566,9 @@ class BighornSheep(Hoofed):
 		col = mix(col, C["dark"], 0.6 * body * smoothstep(0.76, 0.66, z + 0.04 * rag) * smoothstep(-0.55, -0.35, y))
 		# Legs: dark down the front, white down the back; the belly behind is white and so is the rump.
 		col = mix(col, C["dark"], 0.9 * leg * smoothstep(0.78, 0.5, z + 0.07 * rag))
-		stripe = leg * smoothstep(0.12, 0.42, -N[:, 1] + 0.18 * rag - 0.1 * np.abs(N[:, 0])) * smoothstep(0.7, 0.56, z + 0.05 * rag) * smoothstep(0.09, 0.14, z)
+		stripe = (leg | body & (y < -0.45)) * smoothstep(0.12, 0.42, -N[:, 1] + 0.18 * rag - 0.1 * np.abs(N[:, 0])) * np.where(y < 0, smoothstep(0.9, 0.78, z + 0.05 * rag), smoothstep(0.7, 0.56, z + 0.05 * rag)) * smoothstep(0.09, 0.14, z)
 		inner = (leg | body) * smoothstep(0.25, 0.7, inward + 0.15 * rag) * smoothstep(0.86, 0.72, z) * smoothstep(0.45, 0.62, z) * (y < 0)
-		rear = smoothstep(-0.018, 0.018, self.rump(x, y, z) + 0.045 * rag) * (body | leg | (region == "tail")) * smoothstep(0.64, 0.74, z + 0.05 * rag)
+		rear = smoothstep(-0.018, 0.018, self.rump(x, y, z) + 0.045 * rag) * (body | leg | (region == "tail")) * smoothstep(0.58, 0.68, z + 0.05 * rag)
 		belly = body * smoothstep(-0.55, -0.85, N[:, 2] + 0.12 * rag) * smoothstep(0.1, -0.15, y)
 		white = np.maximum.reduce([stripe, inner, rear, 0.8 * belly])
 		col = mix(col, C["white"], white)
@@ -554,28 +585,32 @@ class BighornSheep(Hoofed):
 		# Light, hair, creases.
 		hair = 1 + (0.085 * fine + (0.13 - 0.07 * face) * lock) * (0.55 if variant == "White" else 1.0)
 		col = self.torso_shade(col, N) * (hair * (1 - (0.36 if variant != "White" else 0.27) * crease * (region != "ear")))[:, None]
-		# Rim of the eye, drawn out a little to the front and back.
+		# A soft dark line where the horn comes out of the skin.
+		pts, rad = self.horn(1.0, 60)
+		pts, rad = pts[:16], rad[:16]
+		near = np.full(n, 1.0)
+		at = np.nonzero(face > 0.05)[0]
+		near[at] = np.min([_len(np.abs(P[at]) - q) - 0.88 * r for q, r in zip(pts, rad)], 0)
+		col = mix(col, C["ring"] * 0.62, (0.4 if variant == "White" else 0.75) * face * smoothstep(0.014, 0.0, near + 0.004 * rag))
+		# Rim of the eye: only a soft shade where the lids meet the ball; the lash line itself is on the ball.
 		for e in self.eyes.values():
-			q = P - e["c"] / self.K
-			r = e["r"] / self.K
-			d1, d2 = q @ e["s"], q @ e["u"]
-			o = np.sqrt((d1 / 1.22) ** 2 + d2 ** 2) / r
-			on = (P[:, 0] * e["sx"] > 0) * head * smoothstep(1.7, 1.45, _len(q) / r)
-			col = mix(col, C["nose"] * 0.8, 0.9 * on * smoothstep(1.1, 0.98, o))
+			q = _len(P - e["c"] / self.K) / (e["r"] / self.K)
+			col = mix(col, C["nose"], 0.35 * (P[:, 0] * e["sx"] > 0) * head * smoothstep(1.12, 1.0, q))
+		upper = self.jaw_w(opened)["Head"] > 0.5
 		# Nose: a small bare patch between two soft slanting nostrils, a groove under it, and the lips.
 		nose = head * smoothstep(1.35, 0.6, np.hypot(hx / np.interp(f, (-0.13, -0.05), (0.014, 0.07)), (f + 0.088) / 0.045) + 0.1 * rag) * smoothstep(0.93, 0.96, t)
 		col = mix(col, C["nose"], 0.62 * nose)
 		dt, df = t - 0.975, f + 0.062
 		slot = np.sqrt(((dt + 0.7 * df) / 1.5) ** 2 + (df - 0.45 * dt) ** 2 + ((hx - 0.082) * 0.55) ** 2)
 		col = mix(col, C["nose"] * 0.4, 0.95 * head * smoothstep(0.036, 0.02, slot))
-		col = mix(col, C["nose"], 0.6 * head * smoothstep(0.011, 0.004, hx) * smoothstep(0.96, 0.98, t) * (f > self.lips(t)) * (f < -0.12))
+		col = mix(col, C["nose"], 0.6 * head * smoothstep(0.011, 0.004, hx) * smoothstep(0.96, 0.98, t) * (f > self.lips(t)) * (f < -0.12) * upper)
 		lip = np.abs(f - self.lips(t))
-		col = mix(col, C["nose"], 0.7 * head * smoothstep(0.011, 0.004, lip) * smoothstep(CORNER - 0.035, CORNER + 0.01, t))
+		col = mix(col, C["nose"], 0.7 * head * 0.55 * smoothstep(0.006, 0.002, lip) * smoothstep(CORNER - 0.035, CORNER + 0.01, t) * upper)
 		# Inside the mouth.
 		inn = head & (np.abs(self.head_coords(opened)[1] - self.lips(t) + 0.03) < 0.09) & (t > CORNER - 0.03) & (solid < -0.006)
-		c = mix(np.tile(C["nose"] * 0.7, (n, 1)), rgb(116, 52, 54), smoothstep(0.02, 0.06, -solid))
+		c = mix(np.tile(mix(C["nose"], C["white"], 0.3), (n, 1)), rgb(116, 52, 54), smoothstep(0.03, 0.07, -solid))
 		c = mix(c, rgb(54, 24, 27), smoothstep(0.86, 0.75, t))
-		col = np.where(inn[:, None], mix(col, c, smoothstep(0.006, 0.018, -solid)), col)
+		col = np.where(inn[:, None], mix(col, c, smoothstep(0.012, 0.03, -solid)), col)
 		col = self.paint_ears(col, P, N, region, mix(C["coat"], C["back"], 0.4), C["inner"], C["back"], mix(C["inner"], C["dark"], 0.55), rim=0.4, lines=0.0) if (region == "ear").any() else col
 		col = np.where((region == "ear")[:, None], col * (1 + 0.1 * rag)[:, None], col)
 		# Hooves: dark, a lighter coronet, the cleft between the claws.
@@ -613,7 +648,7 @@ class BighornSheep(Hoofed):
 		s = np.clip((j + ((Q - pts[j]) * d[j]).sum(1) / step_) / (m - 1), 0, 1)
 		wob = noise(P * 9, 21)
 		s2 = s + 0.006 * wob
-		col = mix(np.tile(C["ring"], (len(P), 1)), C["horn"], smoothstep(0.02, 0.6, self.swell(s2)))
+		col = mix(np.tile(C["ring"], (len(P), 1)), C["horn"], 0.62 + 0.38 * smoothstep(0.0, 0.8, self.swell(s2)))
 		col = mix(C["horn"] * 0.9, col, 0.25 + 0.6 * smoothstep(1.0, 0.75, s))
 		lines = noise(np.stack([s2 * 150, 0 * s, 0 * s], 1), 4) * 0.6 + 0.4 * noise(np.stack([s2 * 330, 1.5 * wob, 0 * s], 1), 5)
 		col = col * (1 + 0.075 * lines + 0.05 * wob)[:, None]
@@ -628,44 +663,93 @@ class BighornSheep(Hoofed):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		lid = dict(Brown=mix(C["face"], C["white"], 0.42), Desert=mix(C["face"], C["dark"], 0.35), Dark=mix(C["face"], C["white"], 0.3), White=rgb(196, 172, 150))[variant]
-		return dict(iris=C["iris"], pupil=13, slit=2.3, ring=self.IRIS, lid_rgb=lid, lid=0.6)
+		return dict(iris=C["iris"] * (0.86, 0.74, 0.62), pupil=14, slit=2.2, ring=self.IRIS, ball=C["nose"] * 0.55, lid_rgb=self.lid_skin(C) * 0.84)
+
+	def lid_skin(self, C):
+		"""The skin round the eye: the lids are a part of the face and not a thing of their own."""
+		return mix(C["face"], mix(C["pale"], C["white"], 0.3), 0.4)
+
+	def paint_kit_ball(self, col, p, k, m, e, L):
+		"""The lids at rest, painted on the ball in the colour of the face round it, with one fine lash line."""
+		n = (p[m] - e["c"]) / _len(p[m] - e["c"])[:, None]
+		lon, lat = np.degrees(np.arctan2(n @ e["u"], n @ e["f"])), np.degrees(np.arcsin(np.clip(n @ e["s"], -1, 1)))
+		d = _len(p - e["c"]) / e["r"]
+		skin = np.median(col[(k == BODY) & (d > 1.25) & (d < 1.7)], 0)
+		sub = col[m]
+		for edge, lash in ((lon - self.face["open"], 1.0), (self.face["low"] - lon, 0.7)):
+			on = (edge > 0) & (np.abs(lat) < 64)
+			c = np.tile(skin, (len(sub), 1)) * (0.93 - 0.12 * smoothstep(16, 6, edge))[:, None]
+			c = mix(c, rgb(34, 25, 25), lash * smoothstep(9, 4, edge))
+			sub = np.where(on[:, None], c, sub)
+		col[m] = sub
 
 	# -- fur --
 	def coat_sites(self, P, N):
-		"""Short blades that lie close: longer on the neck, breast, belly and rump. None on the face, ears, lower legs,
+		"""Short blades that lie close: longer on the neck, breast, belly and rump. None on the flanks, face, ears, legs
 		or under the horns' roots."""
 		region = self.regions(P)
-		clear = self.sdf(P + N * 0.07) > 0.03  # not down in a fold
+		clear = (self.sdf(P + N * 0.07) > 0.03) & (self.sdf(P + N * 0.3) > 0.18)  # not down in a fold
 		q = P / self.K
 		x, y, z = q.T
-		neck = smoothstep(0.3, 0.55, y - 0.3 * (z - 1.05))
-		length = 0.26 + 0.08 * neck + 0.07 * smoothstep(0.85, 0.68, z) * (y > 0.35) + 0.05 * (N[:, 2] < -0.35) + 0.05 * smoothstep(-0.55, -0.68, y)
-		leg = (region == "leg") & (z > 0.56)
-		length = np.where(leg, 0.17, length)
+		neck = smoothstep(0.3, 0.5, y - 0.3 * (z - 1.05))
+		breast = (y > 0.35) * smoothstep(0.95, 0.75, z)
+		belly = smoothstep(-0.25, -0.6, N[:, 2]) * (z < 0.95)
+		rump = smoothstep(-0.56, -0.66, y) * (z > 0.7)
+		length = 0.24 + 0.1 * neck + 0.08 * breast + 0.07 * belly + 0.06 * rump
+		# Only where it breaks the outline; the flanks carry a painted coat and no blades.
+		edge = smoothstep(0.9, 0.55, np.abs(N[:, 0]))
+		chance = np.maximum.reduce([neck * (0.12 + 0.88 * edge), breast * (0.2 + 0.8 * edge), belly, rump * edge])
 		tail = region == "tail"
 		length = np.where(tail, 0.15, length)
 		pts, rad = self._horn_line = getattr(self, "_horn_line", None) or self.horn(1.0, 60)
 		far = np.min([_len(np.abs(q) - p) - r for p, r in zip(pts, rad)], 0) if len(q) < 200000 else 1
-		ok = ((region == "body") & (self.faceness(q, region) < 0.45) | leg | tail) & clear & (far > 0.03)
-		return ok * np.where(leg, 0.8, 1.0), length, self.flow(q, region) + 0.12 * N
+		ok = ((region == "body") & (self.faceness(q, region) < 0.45) | tail) & clear & (far > 0.06)
+		return ok * np.where(tail, 1.0, chance), length, self.flow(q, region) + 0.12 * N
 
 	def rasterize(self, ob, res):
 		"""The fur grows once the body has its UVs: the blades take their colour from the skin they stand on."""
-		raster = super().rasterize(ob, res)
+		raster = self.hem(ob, super().rasterize(ob, res))
 		body = self.kind == BODY
 		bare = len(body)
 		skin = BVHTree.FromPolygons([v.co[:] for v in ob.data.vertices], [p.vertices[:] for p in ob.data.polygons if self.kind[p.vertices[0]] == BODY])
-		ob.data, self.roots = fur_tufts.grow(ob.data, body, self.TUFTS, self.coat_sites, width=0.33, lift=0.16, gap=0.3, stray=0.09, soft=0.92, blade=True)
-		normals = [c.vector[:] for c in ob.data.corner_normals]
+		ob.data, self.roots = fur_tufts.grow(ob.data, body, self.TUFTS, self.coat_sites, width=0.33, lift=0.16, gap=0.2, stray=0.09, soft=0.92, blade=True)
 		self.comb(ob.data, bare, skin)
+		self.drop(ob, bare, self.dye(ob.data, bare))
+		normals = [c.vector[:] for c in ob.data.corner_normals]
 		self.light(ob.data, bare, normals)
 		more = len(self.roots) - bare
 		print(f"{self.SPECIES}: {more // 4} blades of fur")
 		self.kind, self.side = np.append(self.kind, np.full(more, BODY)), np.append(self.side, np.full(more, ""))
 		return raster
 
-	def comb(self, me, n0, skin, rise=0.12):
+	def hem(self, ob, raster, wide=2.5):
+		"""Paints a rim of texels round every island with the skin next to it, slivers too thin for a texel as well: a hairline
+		of another island's colour shows along the cut otherwise."""
+		P, N, M, K, S = raster
+		me, res = ob.data, len(M)
+		uvd = me.uv_layers.active.data
+		best = np.where(M, 0.0, wide)
+		for tri in me.loop_triangles:
+			uv = np.array([uvd[li].uv[:] for li in tri.loops]) * res - 0.5
+			lo = np.maximum(np.floor(uv.min(0) - wide).astype(int), 0)
+			hi = np.minimum(np.ceil(uv.max(0) + wide).astype(int), res - 1)
+			free = np.argwhere(~M[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1] | (best[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1] > 0)) + lo[::-1]
+			if not len(free):
+				continue
+			q = free[:, ::-1].astype(float)
+			co, vn = (np.array([getattr(me.vertices[v], k)[:] for v in tri.vertices]) for k in ("co", "normal"))
+			for i, j in ((0, 1), (1, 2), (2, 0)):
+				d = uv[j] - uv[i]
+				u = np.clip((q - uv[i]) @ d / max(d @ d, 1e-12), 0, 1)[:, None]
+				far = _len(q - uv[i] - u * d)
+				ok = far < best[free[:, 0], free[:, 1]]
+				at = tuple(free[ok].T)
+				n = vn[i] + u[ok] * (vn[j] - vn[i])
+				best[at], P[at], N[at], M[at] = far[ok], co[i] + u[ok] * (co[j] - co[i]), n / _len(n)[:, None], True
+				K[at], S[at] = self.kind[tri.vertices[0]], SIDES.get(self.side[tri.vertices[0]], 0)
+		return P, N, M, K, S
+
+	def comb(self, me, n0, skin, rise=0.09):
 		"""Lays the blades from vertex n0 on along the coat, as on the lion: the tips stop rise of their length above it, and
 		the edges lie nearly flat, so that whole blades show and not just their tips."""
 		for i in range(n0, len(me.vertices), 4):
@@ -677,7 +761,50 @@ class BighornSheep(Hoofed):
 				n = (w.co - at).normalized() if (w.co - at).dot(n) > 0.02 else n
 				w.co = at + n * h
 
-	def light(self, me, n0, normals, share=0.85):
+	def dye(self, me, n0):
+		"""Every corner of a blade takes the colour of the coat right under it, so that the blade melts into it.
+		Returns the blades that stand on a cut in the coat's texture and can't."""
+		body = [p for p in me.polygons if p.vertices[0] < n0 and self.kind[p.vertices[0]] == BODY]
+		skin = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in body])
+		uv = me.uv_layers.active.data
+		dense = np.median([(uv[p.loop_indices[0]].uv - uv[p.loop_indices[1]].uv).length / max((me.vertices[p.vertices[0]].co - me.vertices[p.vertices[1]].co).length, 1e-6) for p in body])
+		new, lost = {}, []
+
+		def under(p):
+			at, _, k, _ = skin.find_nearest(p)
+			w = poly_3d_calc([me.vertices[q].co for q in body[k].vertices], at)
+			return sum((x * uv[li].uv for x, li in zip(w, body[k].loop_indices)), Vector((0, 0)))
+		for i in range(n0, len(me.vertices), 4):
+			at4 = [under(me.vertices[i + j].co) for j in range(4)]
+			keep = all((at4[a] - at4[b]).length < 2.5 * dense * (me.vertices[i + a].co - me.vertices[i + b].co).length + 0.004 for a in range(4) for b in range(a))
+			# Nor may it reach over a gap between two pieces of the texture, where there is no coat at all.
+			keep = keep and all((under(me.vertices[i + a].co.lerp(me.vertices[i + b].co, u)) - at4[a].lerp(at4[b], u)).length < 0.2 * (at4[a] - at4[b]).length + 0.003 for a in range(4) for b in range(a) for u in (0.25, 0.5, 0.75))
+			if keep:
+				new.update((i + j, q) for j, q in enumerate(at4))
+			else:
+				lost.append(i)
+		for p in me.polygons:
+			for li, v in zip(p.loop_indices, p.vertices):
+				if v in new:
+					uv[li].uv = new[v]
+		return lost
+
+	def drop(self, ob, n0, lost):
+		"""Takes the blades that start at the vertices lost off the mesh."""
+		me = ob.data
+		gone = {i + j for i in lost for j in range(4)}
+		kept = [i for i in range(len(me.vertices)) if i not in gone]
+		at = {v: i for i, v in enumerate(kept)}
+		faces = [p for p in me.polygons if p.vertices[0] not in gone]
+		loops = [li for p in faces for li in p.loop_indices]
+		new = bpy.data.meshes.new(me.name)
+		new.from_pydata([me.vertices[i].co[:] for i in kept], [], [tuple(at[v] for v in p.vertices) for p in faces])
+		new.uv_layers.new(name=me.uv_layers.active.name).data.foreach_set("uv", np.array([me.uv_layers.active.data[li].uv[:] for li in loops], np.float32).ravel())
+		new.shade_smooth()
+		new.normals_split_custom_set([me.corner_normals[li].vector[:] for li in loops])
+		ob.data, self.roots = new, self.roots[kept]
+
+	def light(self, me, n0, normals, share=1.0):
 		"""Lights the blades like the coat under them (share of it), or each shows as a light and a dark chip. normals: the
 		corners' normals as grown."""
 		body = [p for p in me.polygons if p.vertices[0] < n0 and self.kind[p.vertices[0]] == BODY]
@@ -738,9 +865,11 @@ class BighornSheep(Hoofed):
 		if clip == "Graze":
 			G, chew = self.GRAZE, math.sin(TAU * 8 * t)
 			lift, tear = pulse(t, 0.62, 0.2), pulse(t, 0.2, 0.04) + pulse(t, 0.36, 0.04)
-			b["Neck"] = (Rz(4 * math.sin(TAU * t)) @ Rx(G["neck"] + 5 * lift + 2.5 * tear), None)
-			b["Head"] = (Rz(3 * math.sin(TAU * (t + 0.1))) @ Ry(2 * math.sin(TAU * 2 * t)) @ Rx(G["head"] - 3 * lift + 5 * tear + 1.2 * chew), None)
+			b["Neck"] = (Rz(2 * math.sin(TAU * t)) @ Rx(G["neck"] + 5 * lift + 2.5 * tear), Vector((0, *G["slide"])))  # the neck slides out on the shoulders, so the forelegs stay straight
+			b["Head"] = (Rz(math.sin(TAU * (t + 0.1))) @ Ry(1 * math.sin(TAU * 2 * t)) @ Rx(G["head"] - 3 * lift + 5 * tear + 1.2 * chew), None)
 			b["Jaw"] = (Ry(4 * math.sin(TAU * (8 * t + 0.25))) @ Rx(-4 - 4 * chew), None)  # chews round, not just up and down
+		else:  # it never gapes
+			b["Jaw"] = (Rx(self.GAPES.get(clip, 0.7) * math.degrees(b["Jaw"][0].to_euler().x)), None)
 		return b
 
 	def swish(self, t):
@@ -786,7 +915,7 @@ class BighornSheep(Hoofed):
 		z = curve(w, (0, -0.045), (0.12, -0.06), (0.3, 0.08), (0.42, 0.1), (0.58, -0.02), (0.66, -0.06), (0.84, -0.03), (1, -0.045))
 		kick = curve(w, (0, 0), (0.24, 0), (0.4, 1), (0.48, 0.85), (0.6, 0), (1, 0))
 		put(Rx(pitch) @ Rz(7 * s(1, 0.05)) @ Ry(4 * s(1, -0.1)), Rx(-4 * kick) @ Rz(-4 * s(1, 0.05)), Rz(-5 * s(1, 0.05)) @ Ry(-4 * s(1, -0.1)),
-			Rz(16 * s(1, 0.2)) @ Rx(-14 + 15 * s(2, 0.12)), Rz(10 * s(1, 0.12)) @ Ry(-18 * s(1, 0.14)) @ Rx(-9 + 12 * s(2, 0.02)), -8 - 6 * s(2, 0.3),
+			Rz(4 * s(1, 0.2)) @ Rx(-14 + 15 * s(2, 0.12)), Rz(7 * s(1, 0.12)) @ Ry(-13 * s(1, 0.14)) @ Rx(-9 + 12 * s(2, 0.02)), -8 - 6 * s(2, 0.3),
 			(Rx(26 + 8 * s(2)), Rx(26 - 8 * s(2))), (Rx(-24 - 18 * kick) @ Rz(14 * s(2)), Rx(-10 * kick) @ Rz(12 * s(2, -0.14)), Rz(12 * s(2, -0.28))), at=(y, z))
 
 

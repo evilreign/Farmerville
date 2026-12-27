@@ -9,7 +9,7 @@ nose to rump 1.6 to 2.0, head length 0.5, eye at 0.43 of the head from the nose,
 width 0.65 of its length, clear leg under the belly 0.23, body as wide as it is high, the plume 0.6 wide and 1.2 or
 more long, the front claws 0.1.
 
-The fur is all geometry on one texture: long locks that lie along the body (body_locks), and the plume's own curved, three-sided
+The fur is all geometry on one texture: long locks that lie along the body (body_locks), and the plume's own curved, two-pointed
 locks round a thick core (plume_locks), painted in a strip of their own at the top of the texture. The mouth is modelled
 open, with teeth and a tongue, then folded shut for the rest pose, as on the lion.
 
@@ -40,7 +40,7 @@ FRONT = dict(top=(0.4, 0.86), joint=(0.25, 0.48), foot=(0.42, 0.13), ground=0.48
 BACK = dict(top=(-0.98, 0.92), joint=(-0.83, 0.51), foot=(-1.07, 0.13), ground=-0.95)
 NECK_A, NECK_B = (0, 0.45, 0.96), (0, 0.98, 1.08)
 # (y, z, radius of the core) along the plume.
-TAIL = [(-1.36, 1.17, 0.22), (-1.66, 1.38, 0.23), (-1.86, 1.66, 0.31), (-2.02, 1.96, 0.35), (-2.27, 2.2, 0.34), (-2.6, 2.27, 0.29), (-2.9, 2.13, 0.2), (-3.09, 1.91, 0.08)]
+TAIL = [(-1.36, 1.17, 0.23), (-1.66, 1.38, 0.29), (-1.86, 1.66, 0.39), (-2.02, 1.94, 0.45), (-2.27, 2.17, 0.45), (-2.6, 2.23, 0.4), (-2.9, 2.08, 0.29), (-3.09, 1.86, 0.13)]
 TAILS = 5
 TAIL_S = np.linspace(0, 1, TAILS + 1)
 
@@ -90,7 +90,7 @@ class Skunk(Zone8Animal):
 	SPECIES = "Skunk"
 	VARIANTS = ["Striped", "Brown", "Cream", "Smoke"]
 	VOXEL = 0.0125
-	TRIS = 2980
+	TRIS = 2900
 	MAX_TRIS = 9500
 	TEX_RES = 1024
 	MAX_KB = 3072
@@ -104,15 +104,15 @@ class Skunk(Zone8Animal):
 	}
 	TOE, HEEL, SHIFT_MAX, SOLE = 0.17, -0.14, 0.12, 0.3
 	IRIS = 40
-	EYE = dict(r=0.045, sink=0.56, origin=from_head((0.02, 0.2, 0.052)), aim=tuple(HEAD_R @ unit((0.9, 0.3, 0.1))), gaze=tuple(unit((0.74, 0.66, 0.12))))
+	EYE = dict(r=0.05, sink=0.66, origin=from_head((0.02, 0.2, 0.052)), aim=tuple(HEAD_R @ unit((0.9, 0.3, 0.1))), gaze=tuple(unit((0.74, 0.66, 0.12))))
 	LID = dict(open=42, low=-42, close=46, low_close=14, angry=14)
-	LID_KIT = dict(angry=10, cover=0.5, rise=0.22, lift=0.13)
+	LID_KIT = dict(angry=8, cover=0.5, rise=0.18, thick=(1.075, 1.05))
 	NECK = dict(at=(0, 0.84, 1.04), axis=(0, 0.93, 0.36), reach=1.0)
 	SNOUT_Y, SNOUT_MAX = 1.58, 0.14
 	HEAD_LOOK = (0, -0.05, -0.05, 1.25)
 	STRIP = 0.93  # the body's share of the texture's height; the plume's locks are painted above it
 	CELLS = 8  # locks in each of the strip's two rows: dark ones, white ones
-	BODY_LOCKS, PLUME_LOCKS = 960, 250
+	BODY_LOCKS, PLUME_LOCKS = 940, 510
 
 	def make_eye(self, sx):
 		"""The eyes slant down a little towards the nose."""
@@ -484,7 +484,7 @@ class Skunk(Zone8Animal):
 			fix = math.sqrt(sum(p.area for p in ps) / max(flat, 1e-9))
 			for p in ps:
 				s = dense.get(int(g), 1.0)
-				if g == 0 and to_head(np.array(p.center[:])[None])[0, 1] > -0.12:
+				if g == 0 and to_head(np.array(p.center[:])[None])[0, 1] > -0.3:
 					s = 1.8
 				for i in p.loop_indices:
 					uv[i].uv = uv[i].uv * (fix * s * 0.2)
@@ -506,10 +506,10 @@ class Skunk(Zone8Animal):
 
 	# -- the coat --
 	COATS = {
-		"Striped": dict(coat=rgb(27, 24, 26), sheen=rgb(82, 73, 74), warm=rgb(44, 32, 29), white=rgb(243, 239, 229), root=rgb(196, 184, 164), nose=rgb(38, 32, 34), inner=rgb(92, 72, 70), claw=rgb(206, 184, 164), iris=rgb(52, 32, 24)),
-		"Brown": dict(coat=rgb(66, 41, 29), sheen=rgb(128, 90, 63), warm=rgb(84, 50, 32), white=rgb(240, 222, 184), root=rgb(206, 174, 126), nose=rgb(48, 33, 29), inner=rgb(128, 88, 74), claw=rgb(210, 184, 152), iris=rgb(66, 38, 24)),
-		"Cream": dict(coat=rgb(206, 164, 112), sheen=rgb(238, 207, 160), warm=rgb(190, 140, 88), white=rgb(253, 250, 242), root=rgb(232, 212, 178), nose=rgb(158, 104, 94), inner=rgb(226, 172, 150), claw=rgb(236, 218, 194), iris=rgb(74, 42, 28)),
-		"Smoke": dict(coat=rgb(98, 100, 110), sheen=rgb(158, 161, 172), warm=rgb(88, 86, 96), white=rgb(246, 246, 246), root=rgb(200, 201, 206), nose=rgb(56, 54, 60), inner=rgb(140, 124, 128), claw=rgb(214, 206, 200), iris=rgb(48, 38, 36)),
+		"Striped": dict(coat=rgb(27, 24, 26), sheen=rgb(82, 73, 74), warm=rgb(44, 32, 29), white=rgb(243, 239, 229), root=rgb(196, 184, 164), nose=rgb(38, 32, 34), inner=rgb(92, 72, 70), claw=rgb(206, 184, 164), iris=rgb(84, 53, 36)),
+		"Brown": dict(coat=rgb(66, 41, 29), sheen=rgb(128, 90, 63), warm=rgb(84, 50, 32), white=rgb(240, 222, 184), root=rgb(206, 174, 126), nose=rgb(48, 33, 29), inner=rgb(128, 88, 74), claw=rgb(210, 184, 152), iris=rgb(100, 64, 40)),
+		"Cream": dict(coat=rgb(206, 164, 112), sheen=rgb(238, 207, 160), warm=rgb(190, 140, 88), white=rgb(253, 250, 242), root=rgb(232, 212, 178), nose=rgb(158, 104, 94), inner=rgb(226, 172, 150), claw=rgb(236, 218, 194), iris=rgb(112, 72, 48), lid=rgb(160, 118, 82)),
+		"Smoke": dict(coat=rgb(103, 100, 101), sheen=rgb(164, 160, 160), warm=rgb(90, 85, 86), white=rgb(246, 246, 246), root=rgb(200, 201, 206), nose=rgb(56, 54, 60), inner=rgb(140, 124, 128), claw=rgb(214, 206, 200), iris=rgb(88, 66, 52)),
 	}
 
 	def flow(self, P, region):
@@ -557,18 +557,20 @@ class Skunk(Zone8Animal):
 		torso, leg, head = region == "torso", region == "leg", region == "head"
 		length = 0.3 + 0.08 * smoothstep(0.35, 0.7, y) * (z > 1.0) + 0.06 * smoothstep(-0.8, -1.3, y) - 0.1 * smoothstep(0.85, 1.05, y)
 		length = np.where(leg | (z < 0.55), 0.14 + 0.14 * smoothstep(0.3, 0.7, z), length)
-		length = np.where(head | (q[:, 1] > -0.2), 0.15, length)
-		ok = (torso & (q[:, 1] < -0.06) & (z > 0.34)) | (leg & (z > 0.32)) | (head & (q[:, 1] < -0.02))
+		# On the head it gets shorter and shorter towards the face, and ends behind the eyes on a wavering line.
+		length = np.minimum(length, np.interp(q[:, 1], (-0.3, -0.12, 0.02, 0.12), (0.3, 0.18, 0.13, 0.1)))
+		front = 0.1 - 0.05 * smoothstep(0.02, 0.14, q[:, 2]) + 0.035 * np.sin(41 * q[:, 2]) * np.sin(23 * np.abs(q[:, 0]) + 1)
+		ok = (torso & (q[:, 1] < front) & (z > 0.34)) | (leg & (z > 0.32)) | (head & (q[:, 1] < front))
 		ok &= self.shut_sdf(P + N * 0.07) > 0.035  # not down in a fold
 		for sx in (-1, 1):
-			ok &= _len(q - EAR * (sx, 1, 1)) > 0.14
+			ok &= _len(q - EAR * (sx, 1, 1)) > np.where(q[:, 1] < EAR[1] - 0.03, 0.085, 0.115)
 		ok &= self.jaw_w(P) == 0
-		return ok * np.where(N[:, 2] < -0.75, 0.4, 1.0), length, self.flow(P, region)
+		return ok * np.where(N[:, 2] < -0.75, 0.4, 1.0) * np.where(q[:, 1] > -0.2, 1.0, 0.6), length, self.flow(P, region)
 
 	def plume_sites(self, P, N):
 		s, D, _ = self.tail_at(P)
 		on = (self.regions(P) == "tail") & (s > 0.03)
-		length = np.interp(s, (0, 0.12, 0.35, 0.7, 0.9, 1), (0.32, 0.48, 0.68, 0.72, 0.64, 0.56))
+		length = np.interp(s, (0, 0.12, 0.35, 0.7, 0.9, 1), (0.34, 0.46, 0.62, 0.66, 0.6, 0.52))
 		return on * np.interp(s, (0, 0.2, 1), (0.7, 1, 1)), length, D
 
 	def add_faces(self, me, V, faces, uvs, normals):
@@ -601,10 +603,10 @@ class Skunk(Zone8Animal):
 		T = fur_tufts._unit(S["lie"] / _len(S["lie"])[:, None] + rng.normal(0, 0.12, (n, 3)))
 		T = fur_tufts._unit(T - (T * N).sum(1, keepdims=True) * N)
 		B = np.cross(N, T)
-		w = 0.1 * L * rng.uniform(0.8, 1.25, (n, 1)) + 0.012
+		w = 0.1 * L * rng.uniform(0.8, 1.25, (n, 1)) + 0.012 * np.minimum(1, L / 0.2)
 		bend = B * rng.normal(0, 0.06, (n, 1)) * L
 		free = np.stack([P - B * w, P + B * w, P + T * L * 0.42 + 0.3 * bend, P + T * L + bend], 1)
-		high = np.array([-0.03, -0.03, 0.16, 0.14])[None, :, None] * L[:, None]
+		high = np.array([-0.03, -0.03, 0.16, 0.14])[None, :, None] * L[:, None] * np.interp(L, (0.1, 0.2), (0.6, 1))[:, None]
 		skin = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons if body[p.vertices[0]]])
 		V = np.empty_like(free)
 		NV = np.empty_like(free)
@@ -641,39 +643,69 @@ class Skunk(Zone8Animal):
 		return me, np.repeat(P, 4, 0), n
 
 	def plume_locks(self, me, body):
-		"""The plume: long curved three-sided locks all round the core, that rise from it, bend along it and hang a little."""
+		"""The plume: slim locks that lie over one another all round the core like shingles, bend with it, and part into two long
+		points of their own length and swing. They take their light from the round of the plume, so they melt into one brush."""
 		rng = np.random.default_rng(8)
-		S = fur_tufts.spread(me, body, self.PLUME_LOCKS, self.plume_sites, rng, 0.14)
+		S = fur_tufts.spread(me, body, self.PLUME_LOCKS, self.plume_sites, rng, 0.07)
 		n = len(S["P"])
 		one = lambda sd: rng.normal(0, sd, (n, 1))
 		P, N = S["P"], S["N"]
 		s, _, ang = self.tail_at(P)
-		L = S["length"][:, None] * rng.uniform(0.8, 1.2, (n, 1))
-		T = S["lie"] + rng.normal(0, 0.12, (n, 3))
+		L = S["length"][:, None] * np.clip(1 + one(0.16), 0.7, 1.25)
+		T = S["lie"] + rng.normal(0, 0.1, (n, 3))
 		T = fur_tufts._unit(T - (T * N).sum(1, keepdims=True) * N * smoothstep(0.98, 0.85, s)[:, None])
-		up = np.radians(np.interp(s, (0, 0.15, 0.5, 1), (22, 35, 37, 20))[:, None] + one(6))
+		up = np.radians(np.maximum(np.interp(s, (0, 0.15, 0.5, 1), (10, 14, 14, 11))[:, None] + one(5), 5))
 		sag = np.array([0, 0, -1.0])
 		d1 = T * np.cos(up) + N * np.sin(up)
-		d2 = fur_tufts._unit(T * np.cos(up - 0.45) + N * np.sin(up - 0.45) + 0.3 * sag)
-		B = fur_tufts._unit(np.cross(N, T))
-		w = 0.062 * L ** 0.5 * rng.uniform(0.85, 1.25, (n, 1))
+		B = fur_tufts._unit(np.cross(N, T) + N * one(0.3))
+		w = 0.075 * L ** 0.5 * rng.uniform(0.8, 1.2, (n, 1))
 		over = N * np.cos(up) - T * np.sin(up)
-		foot, mid = P - 0.03 * N, P + d1 * L * 0.5 + B * one(0.02)
-		tip = mid + d2 * L * 0.58 + B * one(0.06)
-		V = np.stack([foot - B * w, foot + over * w, foot + B * w, mid - B * w, mid + over * w * 0.7, mid + B * w, tip], 1)
-		C = V[:, :6].mean(1, keepdims=True)
-		nrm = fur_tufts._unit(0.62 * N[:, None] + 0.38 * fur_tufts._unit(V - C))
-		base = [f for i, j in ((0, 1), (1, 2), (2, 0)) for f in ((i, j, j + 3), (i, j + 3, i + 3), (i + 3, j + 3, 6))]
-		faces = []
-		for v in V:
-			c = v[:6].mean(0)
-			faces.append([f if np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]) @ (v[list(f)].mean(0) - c) > 0 else f[::-1] for f in base])
-		white = rng.random(n) < 0.08 + 0.87 * self.tail_white(s, ang)
+		mid = P + d1 * L * 0.45
+		swing = one(0.05)  # both points curl the same way
+		pts, _, S0 = self.tail()  # the points follow the plume round its bend
+		on, G = np.minimum(s + 0.5 * L[:, 0] / _len(np.diff(pts, axis=0)).sum(), 1), np.gradient(pts, axis=0)
+		D = fur_tufts._unit(np.stack([np.interp(on, S0, G[:, i]) for i in range(3)], 1))
+		T2 = fur_tufts._unit(T + 0.5 * (D - S["lie"]))
+		tips = []
+		for side in (-1, 1):
+			turn = 0.2 + one(0.1)
+			d = fur_tufts._unit(T2 * np.cos(up - turn) + N * np.sin(up - turn) + (0.22 + 0.5 * np.abs(one(0.12))) * sag)
+			tips.append(mid + d * L * rng.uniform(0.4, 0.66, (n, 1)) + B * (side * w * 0.75 + swing + one(0.025)))
+		foot = P - 0.03 * N
+		V = np.stack([foot - B * w * 0.8, foot + B * w * 0.8, mid - B * w, mid + over * w * 0.45, mid + B * w, *tips], 1)
+		round_ = N + 0.35 * T * smoothstep(0.7, 1.0, s)[:, None]
+		tilt = np.array([-0.3, 0.3, -0.4, 0, 0.4, -0.25, 0.25])[None, :, None]
+		nrm = fur_tufts._unit(round_[:, None] + tilt * B[:, None])
+		faces = [(0, 1, 3), (0, 3, 2), (1, 4, 3), (2, 3, 5), (3, 4, 6)]
+		if np.cross(V[0, 1] - V[0, 0], V[0, 3] - V[0, 0]) @ N[0] < 0:
+			faces = [f[::-1] for f in faces]
+		# Black and white lie in broad streaks that fray at their edges; no lone lock of the other colour inside one.
+		tw = self.tail_white(s, ang)
+		streak = tw + 0.9 * (noise3(np.stack([ang / 11, 2.5 * s, 4 + np.sign(P[:, 0])], 1)) - 0.5) + rng.normal(0, 0.06, n)
+		white = np.where(tw > 0.68, True, np.where(tw < 0.15, False, streak > 0.5))
 		cell = rng.integers(0, self.CELLS, n)
-		across, along = np.array((0.08, 0.5, 0.92, 0.12, 0.5, 0.88, 0.5)), np.array((0.03, 0.03, 0.03, 0.5, 0.5, 0.5, 0.97))
+		across, along = np.array((0.15, 0.85, 0.06, 0.5, 0.94, 0.25, 0.75)), np.array((0.03, 0.03, 0.48, 0.48, 0.48, 0.97, 0.97))
 		high = (1 - self.STRIP) / 2
 		UV = np.stack([(cell[:, None] + along) / self.CELLS, self.STRIP + high * white[:, None] + high * (0.09 + 0.82 * across)], 2)
-		return self.add_faces(me, V, faces, UV, nrm), np.repeat(P, 7, 0), n
+		return self.add_faces(me, V, tuple(faces), UV, nrm), np.repeat(P, 7, 0), n
+
+	def flat_lids(self, me):
+		"""The lids are caps of a ball. When they are shut they are lit like the face round them, not like a ball."""
+		class Turn:
+			basis = staticmethod(lambda name, R: np.array(R))
+		had, self.rig = getattr(self, "rig", None), Turn
+		turn = {}
+		self.lid_basis(turn, 1, 1)
+		self.rig = had
+		nrm = np.array([c.vector[:] for c in me.corner_normals])
+		at = np.array([l.vertex_index for l in me.loops])
+		for s, e in self.eyes.items():
+			face = unit(np.array(self.EYE["aim"]) * (e["sx"], 1, 1))
+			for kind, name in ((Z.LID_UP, "Lid" + s), (Z.LID_LOW, "LidLow" + s)):
+				k = (self.kind[at] == kind) & (self.side[at] == s)
+				R = turn[name]
+				nrm[k] = fur_tufts._unit(0.35 * nrm[k] @ R.T + 0.65 * face) @ R
+		me.normals_split_custom_set(nrm.tolist())
 
 	def rasterize(self, ob, res):
 		"""The fur grows once the body has its UVs."""
@@ -690,6 +722,7 @@ class Skunk(Zone8Animal):
 		self.root_at = np.concatenate([skin, r1, r2])
 		more = len(self.root_at) - n0
 		self.kind, self.side = np.append(self.kind, np.zeros(more, int)), np.append(self.side, np.full(more, ""))
+		self.flat_lids(me)
 		print(f"{self.SPECIES}: {a} locks on the body, {b} in the plume", flush=True)
 		return raster
 
@@ -753,7 +786,7 @@ class Skunk(Zone8Animal):
 		col = mix(col, C["sheen"], (0.26 + 0.3 * smoothstep(-0.1, 0.8, nz)) * (1 - 0.6 * face) * smoothstep(0.05, 0.9, hair))
 		col = mix(col, C["sheen"], 0.1 * smoothstep(0.1, 0.6, q[:, 1]) * face)  # the short hair of the face is a little greyer
 		# White, looked up a little way along the hair, so that it ends in hairs.
-		rag = np.where(face, 0.018, 0.075)[:, None] * (0.6 * fine + 0.6 * lock)[:, None]
+		rag = np.where(face, 0.018, 0.075 - 0.045 * smoothstep(-0.45, -0.2, q[:, 1]))[:, None] * (np.where(face, 0.6, 0.2) * fine + np.where(face, 0.6, 0.85) * lock)[:, None]
 		R = P + d * rag
 		t = region == "tail"
 		w = self.stripes(R)
@@ -779,7 +812,7 @@ class Skunk(Zone8Animal):
 		for e in self.eyes.values():  # the dark rims of the eyes, and a touch of light round them so that they show on a dark face
 			r = _len(P - e["c"]) / e["r"]
 			col = mix(col, mix(C["coat"], C["sheen"], 0.75), 0.28 * smoothstep(2.6, 1.4, r) * face)
-			col = mix(col, C["nose"] * 0.35, smoothstep(1.32, 1.12, r) * face)
+			col = mix(col, C["nose"] * 0.35, smoothstep(1.26, 1.08, r) * face)
 		# Inside the mouth.
 		inn = self.in_mouth(open_at) * (on == Z.BODY)
 		deep = smoothstep(0.42, 0.16, q[:, 1])
@@ -816,7 +849,8 @@ class Skunk(Zone8Animal):
 		return self.jaw_w(P) > 0.5
 
 	def eye_look(self, variant):
-		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=23, lid=0.8, ball=rgb(20, 15, 16))
+		C = self.COATS[variant]
+		return dict(super().eye_look(variant), iris=C["iris"], pupil=22, lid=0.8, ball=rgb(20, 15, 16), lid_rgb=C.get("lid", mix(C["coat"], C["sheen"], 0.3)))
 
 	# -- skin --
 	def skin(self, ob, arm):
@@ -1031,6 +1065,7 @@ class Skunk(Zone8Animal):
 
 	# -- pictures --
 	def sheet(self, shots, w, h, cols, out, poser):
+		bpy.context.scene.cycles.transparent_max_bounces = 64  # rays pass many culled back sides in the fur
 		def pose(clip, f):
 			if clip == "Squint":  # it keys only the lids: put the rest of the body back first
 				poser("Idle", 0)
