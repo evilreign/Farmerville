@@ -1,6 +1,7 @@
 -- "Congratulations! Name your new animal!" shown after a catch, over a blurred
 -- world. The box starts with the animal's own name, already selected, so
--- typing replaces it. The animal keeps that name if the player leaves it.
+-- typing replaces it. Keys that were already down, such as W while walking up to the
+-- gate, have to be let go first. The animal keeps that name if the player leaves it.
 --   NamingScreen.open(record)     record: AnimalInfo.AnimalRecord
 --   NamingScreen.rename(record)   the same box for an animal you already have,
 --                                 over the open window, with a way back to its
@@ -13,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local AnimalCard = require(script.Parent.AnimalCard)
+local HeldKeys = require(script.Parent.HeldKeys)
 local Notifications = require(script.Parent.Notifications)
 local Window = require(script.Parent.Window)
 local Net = require(script.Parent.Parent.Net)
@@ -28,6 +30,7 @@ local BLUR_SIZE = 28
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 local ERROR_COLOR = Color3.fromRGB(255, 176, 160)
+local LET_GO = "Let go of your keys to type a name."
 
 local open = false
 
@@ -134,7 +137,11 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		Parent = column,
 	})
 
+	local stopWaiting: (() -> ())? = nil
 	local function close()
+		if stopWaiting then
+			stopWaiting()
+		end
 		Theme.tween(blur, 0.25, { Size = 0 })
 		task.delay(0.25, function()
 			blur:Destroy()
@@ -156,6 +163,7 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		end
 		busy = true
 		message.Text = ""
+		message.TextColor3 = ERROR_COLOR
 		confirm.setBusy(true)
 		local result = Net.request("RenameAnimal", { uid = record.uid, name = name })
 		busy = false
@@ -229,16 +237,32 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 			submit()
 		end
 	end)
-	-- On a phone this would put the keyboard over the screen straight away.
-	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-		task.defer(function()
-			if box.Parent then
+	-- On a phone taking the focus would put the keyboard over the screen straight away.
+	local takesFocus = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+	task.defer(function()
+		if not box.Parent then
+			return
+		end
+		local ready = false
+		stopWaiting = HeldKeys.released(function()
+			ready = true
+			box.TextEditable = true
+			if message.Text == LET_GO then
+				message.Text = ""
+				message.TextColor3 = ERROR_COLOR
+			end
+			if takesFocus then
 				box:CaptureFocus()
 				box.SelectionStart = 1
 				box.CursorPosition = #box.Text + 1
 			end
 		end)
-	end
+		if not ready then
+			box.TextEditable = false -- also when they click it
+			message.TextColor3 = WHITE
+			message.Text = LET_GO
+		end
+	end)
 end
 
 function NamingScreen.open(record: AnimalInfo.AnimalRecord)
