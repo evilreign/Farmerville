@@ -64,6 +64,20 @@ function AnimalInfo.growthPace(water: number, food: number): number
 	return if water > 0 and food > 0 then 1 else AnimalInfo.STARVED_GROWTH
 end
 
+-- How fast an animal goes through food while its item waits to be harvested, of the usual
+-- speed. Water goes on as usual.
+AnimalInfo.READY_APPETITE = 0.5
+
+-- How many seconds of eating at the usual speed `seconds` come to. `growth` is how much its
+-- item grows in a second: it slows down from the moment that is ready.
+function AnimalInfo.eatingSeconds(info: Needs, grow: number, growth: number, seconds: number): number
+	if not info.product then
+		return seconds -- never has anything to harvest
+	end
+	local before = math.clamp((info.growSeconds - grow) / growth, 0, seconds)
+	return before + (seconds - before) * AnimalInfo.READY_APPETITE
+end
+
 -- How fast a farm goes on while its owner is out of the game, of the usual speed
 -- (server/Services/OfflineFarm.luau): items growing, and animals getting hungry and
 -- thirsty and emptying their troughs.

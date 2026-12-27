@@ -81,7 +81,7 @@ check("four times the harvest time makes it ready", near(cow.rec.grow, 300), cow
 
 cow = animal("Cow_Holstein", {}, {})
 OfflineFarm.run({ cow }, HOUR)
-check("an hour takes a quarter of the usual water and food", near(cow.rec.water, 130) and near(cow.rec.food, 113.75), cow.rec.water .. ", " .. cow.rec.food)
+check("an hour takes a quarter of the usual, and half of that in food once the item is ready", near(cow.rec.water, 130) and near(cow.rec.food, 120 - 6.25 * (1200 + 2400 / 2) / 3600), cow.rec.water .. ", " .. cow.rec.food)
 
 cow = animal("Cow_Holstein", {}, {}, 0.5)
 OfflineFarm.run({ cow }, HOUR)
@@ -100,8 +100,21 @@ for _, days in { 1 / 24, 1, 7, 365 } do
 	OfflineFarm.run({ cow }, days * DAY)
 	local drunk = 1e7 - w.left + 140 - cow.rec.water
 	local eaten = 1e7 - f.left + 120 - cow.rec.food
-	check(string.format("%.2f days: uses exactly 25%%, and is fed", days), near(drunk, 10 * 24 * days) and near(eaten, 6.25 * 24 * days) and cow.rec.water > 105 and cow.rec.food > 90, drunk .. ", " .. eaten)
+	check(string.format("%.2f days: uses exactly 25%%, and is fed", days), near(drunk, 10 * 24 * days) and near(eaten, 6.25 * (1200 + (days * DAY - 1200) / 2) / 3600) and cow.rec.water > 105 and cow.rec.food > 90, drunk .. ", " .. eaten)
 end
+
+local f = trough(1000)
+local ready, growing = animal("Cow_Holstein", {}, { f }), animal("Cow_Holstein", {}, { f })
+ready.rec.grow = 300
+OfflineFarm.run({ ready, growing }, 600)
+check("at one trough each eats at its own speed", near(120 - ready.rec.food, 6.25 / 12) and near(120 - growing.rec.food, 6.25 / 6), ready.rec.food .. ", " .. growing.rec.food)
+ready.rec.grow = 0
+local before = ready.rec.food
+OfflineFarm.run({ ready }, 600)
+check("harvested, it eats as usual again", near(before - ready.rec.food, 6.25 / 6))
+local none = table.clone(growing.info)
+none.product = nil
+check("one that gives nothing never slows down", AnimalInfo.eatingSeconds(none, 300, 1, 60) == 60)
 
 local w1, w2 = trough(50), trough(100)
 local a, b = animal("Cow_Holstein", { w1, w2 }, {}), animal("Cow_Holstein", { w1, w2 }, {})

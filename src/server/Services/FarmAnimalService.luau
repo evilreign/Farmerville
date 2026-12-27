@@ -2192,9 +2192,10 @@ end
 
 -- Once a second for every animal at home on its farm.
 function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetite: number?)
-	local used = seconds / 3600 * (appetite or 1)
-	rec.water = math.max(0, rec.water - info.waterPerHour * used)
-	rec.food = math.max(0, rec.food - info.foodPerHour * used)
+	local perHour = (appetite or 1) / 3600
+	local eating = AnimalInfo.eatingSeconds(info, rec.grow, AnimalInfo.growthPace(rec.water, rec.food), seconds)
+	rec.water = math.max(0, rec.water - info.waterPerHour * seconds * perHour)
+	rec.food = math.max(0, rec.food - info.foodPerHour * eating * perHour)
 	rec.grow = math.min(info.growSeconds, rec.grow + seconds * AnimalInfo.growthPace(rec.water, rec.food))
 end
 
