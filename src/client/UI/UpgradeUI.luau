@@ -1,5 +1,6 @@
--- Dusty's stall in the market, where every upgrade is sold: training gear (lassos, boots),
--- farm gear (bucket, well), and land and barn. Rebirth has its own menu (RebirthMenu.luau).
+-- Dusty's stall in the market: training gear (lassos, boots) and farm upgrades (bucket,
+-- well). Land and barn have a page too when they are sold (Progression.BY_REBIRTH is
+-- false). Rebirth has its own menu (RebirthMenu.luau).
 --   UpgradeUI.open(shop)   ShopWindow opens it at the stall
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
@@ -7,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gear = require(Shared.Models.Gear)
 
@@ -154,14 +156,16 @@ end
 -- The stall
 ---------------------------------------------------------------------------
 local PAGES = {
-	{ name = "Training gear", build = function(win: any, page: Frame)
+	{ name = "Training Gear", build = function(win: any, page: Frame)
 		linesView(win, page, "training")
 	end },
-	{ name = "Farm gear", build = function(win: any, page: Frame)
+	{ name = "Farm Upgrades", build = function(win: any, page: Frame)
 		linesView(win, page, "farm")
 	end },
-	{ name = "Land & barn", build = LandBarn.mount },
 }
+if not Progression.BY_REBIRTH then
+	table.insert(PAGES, { name = "Land & Barn", build = LandBarn.mount })
+end
 
 function UpgradeUI.open(shop: any)
 	Window.open({

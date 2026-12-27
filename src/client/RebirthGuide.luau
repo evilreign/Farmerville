@@ -5,6 +5,11 @@
 --
 -- The card waits for a quiet moment. It comes up once each time a rebirth
 -- becomes possible, and once when a player who can already rebirth joins.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Progression = require(Shared.Config.Progression)
+
 local Theme = require(script.Parent.UI.Theme)
 local C = require(script.Parent.UI.Components)
 local Window = require(script.Parent.UI.Window)
@@ -32,7 +37,9 @@ local function busy(player: Player): boolean
 end
 
 local function showCard()
-	local rebirth = State.current.rebirth
+	local s = State.current
+	local rebirth = s.rebirth
+	local land, barn = Progression.tiersAt(rebirth.count + 1, s.landTier, s.barnTier)
 	Window.open({
 		name = "RebirthReady",
 		title = "Time to rebirth!",
@@ -44,7 +51,8 @@ local function showCard()
 			C.label({
 				Name = "Body",
 				Text = string.format(
-					"Start over at level 1 with a higher level limit, faster training and more coins for everything you earn. Your farm, animals and gear stay yours.\n\nRebirths so far: %s",
+					"Start over at level 1 with a higher level limit, faster training and more coins for everything you earn.%s Your farm, animals and gear stay yours.\n\nRebirths so far: %s",
+					if land > s.landTier or barn > s.barnTier then " Your land and barn grow too." else "",
 					Util.commas(rebirth.count)
 				),
 				TextSize = 18,

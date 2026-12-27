@@ -23,8 +23,37 @@ Progression.STARTING_COINS = 0
 Progression.MAX_BUILD_HEIGHT = 90
 
 ---------------------------------------------------------------------------
+-- How land and barns grow: true = they come with rebirths, by the table below, and
+-- aren't sold. false = they are bought with coins at Dusty's stall, for the `cost` of
+-- each tier. Nobody loses land or a barn they have, whichever it is and was.
+---------------------------------------------------------------------------
+Progression.BY_REBIRTH = true
+
+-- The land and barn tier a player has from that many rebirths on. The barn tier's
+-- minLandTier must fit the land (tests/rebirth_farm checks).
+Progression.REBIRTH_TIERS = {
+	[0] = { land = 1, barn = 1 },
+	[1] = { land = 3, barn = 3 },
+	[2] = { land = 5, barn = 5 },
+	[3] = { land = 7, barn = 7 },
+	[4] = { land = 8, barn = 8 },
+	[5] = { land = 9, barn = 9 },
+	[6] = { land = 10, barn = 10 },
+	[7] = { land = 11, barn = 11 },
+} :: { [number]: { land: number, barn: number } }
+
+-- The land and barn tier of a player with this many rebirths who has these tiers now.
+function Progression.tiersAt(rebirths: number, landTier: number, barnTier: number): (number, number)
+	if not Progression.BY_REBIRTH then
+		return landTier, barnTier
+	end
+	local given = Progression.REBIRTH_TIERS[math.min(rebirths, #Progression.REBIRTH_TIERS)]
+	return math.max(landTier, given.land), math.max(barnTier, given.barn)
+end
+
+---------------------------------------------------------------------------
 -- Land: the usable square of the plot grows from the centre outwards.
--- Tier 1 is free; there are 10 paid expansions up to the full 256 x 256 claim.
+-- Tier 1 is free; there are 10 expansions up to the full 256 x 256 claim.
 ---------------------------------------------------------------------------
 export type LandTier = { tier: number, size: number, cost: number }
 
@@ -45,7 +74,7 @@ Progression.LAND_TIERS = {
 ---------------------------------------------------------------------------
 -- Barn: every tier has two levels (ground floor + upper floor) and an attached
 -- outdoor pen (paddock) on its right-hand side. Tier 1 is free; there are 10
--- paid upgrades. Sizes are in studs.
+-- upgrades. Sizes are in studs.
 --   width  = along the barn front (local X)
 --   depth  = front to back (local Z)
 --   penDepth = how far the outdoor pen extends out from the barn's right wall

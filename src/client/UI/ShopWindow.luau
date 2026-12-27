@@ -665,7 +665,7 @@ local function openComingSoon(shop: Shops.Shop)
 				Parent = card,
 			})
 			C.label({
-				Text = "This stall is being set up. In the meantime, visit Dusty's stall to grow your land and raise a bigger barn, and get your pens ready!",
+				Text = "This stall is being set up. In the meantime, visit Dusty's stall for better gear, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
 				TextColor3 = Colors.woodTextDim,
