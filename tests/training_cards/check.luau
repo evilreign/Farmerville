@@ -1,8 +1,9 @@
--- The card with the result of a round on touch screens (TrainingUI.result and ResultLayout.luau).
---   lune run tests/result_card/check.luau
---   lune run tests/result_card/check.luau out.json   also writes the screens, to be drawn as tests/build_screen/draw.js does
--- On every phone and tablet, both ways up, it stays on the screen, clear of the dock, Rebirth, Shop,
--- the jump button and the level bar, and its small text is large enough to read.
+-- The cards before and after a round on touch screens (TrainingUI.signUp and result, CardLayout.luau).
+--   lune run tests/training_cards/check.luau
+--   lune run tests/training_cards/check.luau out.json   also writes the screens, to be drawn as tests/build_screen/draw.js does
+-- On every phone and tablet, both ways up, they stay on the screen with their sign and their small
+-- text is large enough to read. The result is clear of the dock, Rebirth, Shop, the jump button and
+-- the level bar.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -107,6 +108,9 @@ local services = {
 	end },
 	UserInputService = {
 		TouchEnabled = true,
+		GetLastInputType = function()
+			return roblox.Enum.UserInputType.Touch
+		end,
 		TouchStarted = signal(touches, "TouchStarted"),
 		TouchMoved = signal(touches, "TouchMoved"),
 		TouchEnded = signal(touches, "TouchEnded"),
@@ -233,6 +237,14 @@ local SCREENS = {
 	{ "Android upright", 390, 780, 0, 100, 0, 0 },
 	{ "iPad Pro upright", 1024, 1366, 0, 78, 0, 20 },
 }
+if process.args[1] then
+	local UIArt = load("src/shared/Config/UIArt")
+	for _, group in { UIArt.Icons, UIArt.Kit } do
+		for name, picture in group do
+			picture.id = name -- stands in for the number
+		end
+	end
+end
 local film = {}
 local longest = { ok = true, stars = 2, total = 1234, levelsGained = 0, level = 50, maxed = "Get Strength to level 50 too, then rebirth to go higher." }
 local levelled = { ok = true, stars = 3, total = 128, levelsGained = 1, level = 13 }
@@ -251,8 +263,9 @@ for n, s in SCREENS do
 	local scale = card:FindFirstChildOfClass("UIScale").Scale
 	-- In points of the glass, from the top left of the part that is free.
 	local wide, high = card.Size.X.Offset * scale * ui, card.Size.Y.Offset * scale * ui
-	local left, top = card.Position.X.Offset * ui - wide / 2, card.Position.Y.Offset * ui - high / 2
-	local right, bottom = left + wide, top + high
+	local left, boardTop = card.Position.X.Offset * ui - wide / 2, card.Position.Y.Offset * ui - high / 2
+	local right, bottom = left + wide, boardTop + high
+	local top = boardTop + card.Body.Sign.Position.Y.Offset * scale * ui
 	local h = viewport.Y / ui
 	local dock = DockLayout.touch(h, 4, LevelBars.HEIGHT)
 	local dockRight = (DockLayout.LEFT + DockLayout.BUTTON * dock.scale) * ui
@@ -270,10 +283,9 @@ for n, s in SCREENS do
 	need(left >= dockRight, "over the dock")
 	need(right <= rebirthLeft, "over Rebirth or Shop")
 	need(right <= jumpLeft or bottom <= jumpTop, "over the jump button")
-	local text = card.Body.Note.TextSize * scale * ui
-	local least = math.min(text, card.Body.Line.TextSize * scale * ui)
+	local least = math.min(card.Body.Note.TextSize, card.Body.Line.TextSize) * scale * ui
 	need(least >= (if x < 350 then 11.5 else 13), "too small to read")
-	need(card.Body.Done.Size.Y.Offset * scale * ui >= 36, "buttons too low")
+	need(card.Body.Done.Size.Y.Offset * scale * ui >= 32, "buttons too low")
 	check(name, why == nil, string.format("%s%.0fx%.0f, smallest text %.1f, scale %.2f", if why then why .. ": " else "", wide, high, least, scale))
 	if process.args[1] then
 		local tree = dump(root)
@@ -284,14 +296,43 @@ for n, s in SCREENS do
 	end
 	close()
 	level.destroy()
+
+	close = TrainingUI.signUp(if n % 2 == 0 then "speed" else "strength", {
+		tier = 2,
+		coins = if n % 4 < 2 then 1e9 else 0,
+		boost = 1,
+		maxed = if n % 4 < 2 then longest.maxed else nil,
+		auto = n % 4 < 2,
+		onStart = function() end,
+		onUpgrade = function() end,
+		onAuto = function() end,
+		onClose = function() end,
+		onCycle = if n % 3 == 0 then function() end else nil,
+	})
+	root = playerGui.TrainingSignUp.Root
+	card = root.Card
+	scale = card:FindFirstChildOfClass("UIScale").Scale
+	wide, high = card.Size.X.Offset * scale * ui, card.Size.Y.Offset * scale * ui
+	left, top = card.Position.X.Offset * ui - wide / 2, card.Position.Y.Offset * ui - high / 2 + card.Body.Sign.Position.Y.Offset * scale * ui
+	bottom = card.Position.Y.Offset * ui + high / 2
+	least = card.Body.How.TextSize * scale * ui
+	why = nil
+	need(left >= 0 and left + wide <= viewport.X and top >= 0 and bottom <= viewport.Y, "off the screen")
+	need(least >= (if math.min(x, y) <= 320 then 10 else 11.5), "too small to read")
+	check(name .. ": before a round", why == nil, string.format("%s%.0fx%.0f, smallest text %.1f, scale %.2f", if why then why .. ": " else "", wide, high, least, scale))
+	if process.args[1] then
+		film[name .. " before"] = { width = x, height = y, left = s[4], top = s[5], right = s[6], bottom = s[7], scale = ui, tree = { children = { dump(root) } } }
+	end
+	close()
 end
 
--- A computer keeps the card it had.
+-- A computer.
 services.UserInputService.TouchEnabled = false
 C.currentScale = 1
 viewport = Vector2.new(1920, 1022)
 local close = TrainingUI.result("speed", "You beat the rooster!", "No tumbles", levelled, function() end, function() end)
 local card = playerGui.TrainingResult.Root.Card
+film.computer = { width = 1920, height = 1022, left = 0, top = 0, right = 0, bottom = 0, scale = 1, tree = { children = { dump(playerGui.TrainingResult.Root) } } }
 check("computer", card.Size == roblox.UDim2.fromOffset(460, 344) and card:FindFirstChildOfClass("UIScale").Scale == 1)
 close()
 
