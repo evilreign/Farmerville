@@ -114,7 +114,7 @@ def timberarch(s):
         k.box((4.3, 6.6, 0.8), (-18.4 + 4.6 * i, 0.1 * (-1) ** i, 29.1), "mine_deck", 0.12)
     for x in (-11.0, 0, 11.0):
         k.box((1.4, 5.3, 1.6), (x, 0, 27.6), "mine_iron", 0.12)
-    s.weight = 0.85
+    s.weight = 0.8
 
 
 def pillar(s):
@@ -325,3 +325,4 @@ MODELS = {
     "MineSignpost": signpost, "MineSpoil": spoil, "MineBoulders": boulders, "MinePowderStore": powderstore,
     "MineHangLantern": hanglantern, "MineHangRock": hangrock, "MineStones": stones, "MinePlanks": planks, "MineFern": fern,
 }
+PACKS = {"Zone1": [n for n in MODELS if n != "MineTippleHouse"], "Zone1House": ["MineTippleHouse"]}

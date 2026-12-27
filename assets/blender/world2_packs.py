@@ -5,6 +5,10 @@
     python assets/blender/world2_packs.py --sheet Zone1          # a picture of every model in a finished pack
 Options: --models A,B (only these, for a quick look; use it with --draft)
 
+One texture sheet serves a whole pack, so a full pack is a blurry one. World 1's props have 18 pixels a stud or more, its rocks 8 or more.
+The export prints this for each model. To sharpen a pack, spread it: PACKS = {"Zone1": [...], "Zone1House": ["MineTippleHouse"]} beside MODELS
+gives every named pack a sheet of its own. --only Zone1 builds them all.
+
 A pack's models come from MODELS in world2_zone<N>.py, world2_mine.py, world2_deep.py or world2_core.py:
 {"MineCart": builder} becomes W2_MineCart. A builder gets a world1_props.Site, as in World 1; the pack rules are
 those of world1_packs.py, which does the baking.
@@ -16,6 +20,7 @@ import os
 import sys
 
 import bpy
+import bmesh  # after bpy, which brings it
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,23 +63,50 @@ def build_model(pack, name, fn, seed):
             for v in o.data.vertices:
                 v.co.z = max(v.co.z, 0.0)
         lo = 0.0
+    for o in parts.values():                                 # a face with no area can take the whole texture sheet
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-5], context="FACES_ONLY")
+        bm.to_mesh(o.data)
+        bm.free()
     for part, o in parts.items():
         o.data.transform(Matrix.Translation((0, 0, -lo)))
         o.name = o.data.name = "W2_%s__%s" % (name, part)
     return parts, site.weight
 
 
-def build_pack(pack, only=None):
+def packs_of(source):
+    """{pack: names of its models}; every model of the source is in exactly one."""
+    mod = module(source)
+    packs = getattr(mod, "PACKS", None) or {source: list(mod.MODELS)}
+    assert sorted(n for names in packs.values() for n in names) == sorted(mod.MODELS), "PACKS and MODELS differ in world2_%s" % source.lower()
+    return packs
+
+
+def sharpness(objs):
+    """Texture pixels a stud, by model."""
+    found = {}
+    for o in objs:
+        me, uv = o.data, o.data.uv_layers.active.data
+        me.calc_loop_triangles()
+        area, texels = found.get(o.name.split("__")[0], (0, 0))
+        for t in me.loop_triangles:
+            a, b, c = (uv[i].uv for i in t.loops)
+            area += t.area
+            texels += abs((b - a).cross(c - a)) / 2 * W1P.SIZE ** 2
+        found[o.name.split("__")[0]] = (area, texels)
+    return {n: (t / a) ** 0.5 for n, (a, t) in found.items() if a}
+
+
+def build_pack(source, pack, members, only=None):
     T.clear_scene()
-    mod = module(pack)
-    if hasattr(mod, "textures"):
-        mod.textures()
+    mod = module(source)
     names = sorted(mod.MODELS)
     x, solids, weights, everything, total = 0.0, [], [], [], 0
     for i, name in enumerate(names):
-        if only and name not in only:
+        if name not in members or (only and name not in only):
             continue
-        parts, w = build_model(pack, name, mod.MODELS[name], 300 + i * 7 + sum(map(ord, pack)))
+        parts, w = build_model(source, name, mod.MODELS[name], 300 + i * 7 + sum(map(ord, source)))
         pts = [v.co for o in parts.values() for v in o.data.vertices]
         lo, hi = Vector(map(min, zip(*pts))), Vector(map(max, zip(*pts)))
         x += -lo.x
@@ -90,6 +122,9 @@ def build_pack(pack, only=None):
         print("W2_%-24s %5.1f x %5.1f x %5.1f  %6d tris  %s" % (name, *(hi - lo), sum(tri.values()), tri))
     os.makedirs(OUT, exist_ok=True)
     W1P.bake(solids, weights, "w2_%s" % pack.lower())
+    print("PIXELS A STUD %s: %s" % (pack, ", ".join("%s %.0f" % (n[3:], v) for n, v in sorted(sharpness([o for o in solids if "__Glow" not in o.name]).items()))))
+    if not DRAFT:
+        assert all(v > 4 for v in sharpness(solids).values()), "blurry: one stretched piece fills the sheet"
     bpy.context.scene.name = "W2Pack_" + pack
     bpy.ops.object.select_all(action="DESELECT")
     for o in everything:
@@ -99,10 +134,10 @@ def build_pack(pack, only=None):
                               export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
     print("PACK %s: %d meshes, %d tris, %.1f MB" % (pack, len(everything), total, os.path.getsize(path) / 1e6), flush=True)
     if not only:
-        check(pack, path)
+        check(pack, path, members)
 
 
-def check(pack, path):
+def check(pack, path, members):
     """Reads the file back the way the game does."""
     d = open(path, "rb").read()
     js = json.loads(d[20:20 + int.from_bytes(d[12:16], "little")])
@@ -112,7 +147,7 @@ def check(pack, path):
         assert len(js["meshes"][n["mesh"]]["primitives"]) == 1, n["name"]
         first.setdefault(n["name"].split("__")[0], []).append(n.get("translation", [0, 0, 0])[0])
     order = sorted(first, key=lambda k: sum(first[k]) / len(first[k]))
-    assert order == sorted(order) == sorted("W2_" + n for n in module(pack).MODELS), order
+    assert order == sorted(order) == sorted("W2_" + n for n in members), order
     print("CHECK %s ok: %d models, textures: %s" % (pack, len(order), [i["name"] for i in js.get("images", [])]))
 
 
@@ -178,7 +213,11 @@ def main():
         return
     only = arg("--models")
     for pack in (arg("--only") or "Mine,Zone1").split(","):
-        build_pack(pack, only and only.split(","))
+        if hasattr(module(pack), "textures"):
+            module(pack).textures()
+        for name, members in packs_of(pack).items():
+            if not only or set(members) & set(only.split(",")):
+                build_pack(pack, name, members, only and only.split(","))
 
 
 if __name__ == "__main__":

@@ -444,3 +444,8 @@ MODELS = {
     "MineGate": minegate, "MineCliff_A": cliff_a, "MineCliff_B": cliff_b, "MineCliff_C": cliff_c, "MineMouth_A": mouth_a, "MineMouth_B": mouth_b,
     "MineLanternPost": lanternpost, "MineCrates": crates, "MineBarrels": barrels, "MineToolRack": toolrack, "MineOfficeHouse": officehouse, "MineHeadFrame": headframe,
 }
+PACKS = {
+    "Mine": [n for n in MODELS if not n.startswith(("MineCliff", "MineMouth"))],
+    "MineCliffs": [n for n in MODELS if n.startswith("MineCliff")],
+    "MineMouths": [n for n in MODELS if n.startswith("MineMouth")],
+}
