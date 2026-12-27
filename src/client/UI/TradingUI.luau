@@ -153,6 +153,13 @@ local function timesText(times: number): string
 	return Util.commas(hundredths // 100) .. rest .. "x"
 end
 
+-- "Big", "Gold" or "Big Gold".
+local function modifierText(key: string): string
+	local _, class, finishId = Goods.parse(key)
+	local finish = Finishes.get(finishId)
+	return if class and finish then class .. " " .. finish.name elseif finish then finish.name else class or "Normal"
+end
+
 -- What the special items among these do for the pay, or nil when all are ordinary:
 -- "Big 1.5x for the whole order!" or "1.5x + 1.75x = 3.25x for the whole order!"
 local function bonusText(keys: { string }): string?
@@ -676,19 +683,29 @@ local function biggerBanner(board: Frame)
 	end
 end
 
--- Ids of the goods they own in any size or finish, the most valuable first.
+-- The good a key is one of, without its size and finish.
+local function idOf(key: string): string
+	return (Goods.parse(key) :: Goods.Good).id
+end
+
+-- Every kind of item they own, the dearest goods first. The sizes and finishes of a
+-- good stand together, the most valuable first.
 local function ownedGoods(): { string }
-	local ids = {}
-	for _, good in Goods.LIST do
-		if Orders.countAll(State.current.goods, good.id) > 0 then
-			table.insert(ids, good.id)
+	local keys = {}
+	for key, count in State.current.goods do
+		if count > 0 and Goods.parse(key) then
+			table.insert(keys, key)
 		end
 	end
-	table.sort(ids, function(a, b)
-		local pa, pb = Orders.price(a), Orders.price(b)
-		return if pa == pb then a < b else pa > pb
+	table.sort(keys, function(a, b)
+		local ia, ib = idOf(a), idOf(b)
+		local pa, pb = Orders.price(ia), Orders.price(ib)
+		if ia == ib then
+			pa, pb = Orders.price(a), Orders.price(b)
+		end
+		return if pa ~= pb then pa > pb elseif ia ~= ib then ia < ib else a < b
 	end)
-	return ids
+	return keys
 end
 
 -- The shelf under the board: pick an item you own and advertise it.
@@ -716,7 +733,7 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 	Theme.list(list, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
 	local none = C.label({ Name = "None", Text = "You have no items yet. Collect some from your animals first.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(410, 14), Size = UDim2.new(1, -410 - 190, 0, 88), Parent = shelf })
 
-	local chosen: string? = State.current.orders.shown
+	local chosen: string? = State.current.orders.shown -- a key; Hank advertises its good, whatever the size or finish
 	local sending = false
 	local refresh: () -> ()
 	local _, go = C.button({
@@ -738,7 +755,7 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 			local result = Net.call("ShowGood", { key = key })
 			sending = false
 			if result.ok then
-				Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(key)), "success")
+				Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(idOf(key))), "success")
 			end
 			if not win.closed then
 				refresh()
@@ -757,10 +774,13 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 			owned[key] = true
 			local tile = tiles[key]
 			if not tile then
+				-- A special one is wider, with the inventory's badges beside its picture.
+				local _, class, finish = Goods.parse(key)
+				local special = class ~= nil or finish ~= nil
 				local button, api = C.button({
 					Name = key,
 					style = "wood",
-					Size = UDim2.fromOffset(72, 72),
+					Size = UDim2.fromOffset(if special then 164 else 72, 72),
 					Parent = list,
 					onClick = function()
 						chosen = key
@@ -768,12 +788,15 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 					end,
 				})
 				picture(button, win, key, 60, { Position = UDim2.fromOffset(6, 2) })
-				local badge = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), ZIndex = 4, Parent = button })
+				if special then
+					AnimalCard.badges(C.frame({ Name = "Modifiers", Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 0, if class and finish then 60 else 48), Parent = button }), class, finish)
+				end
+				local badge = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(if special then 0 else 1, 1), Position = UDim2.fromScale(if special then 0 else 1, 1), ZIndex = 4, Parent = button })
 				tile = { button = button, api = api, count = badge:FindFirstChild("Text") :: TextLabel }
 				tiles[key] = tile
 			end
 			tile.button.LayoutOrder = i
-			tile.count.Text = Util.compact(Orders.countAll(State.current.goods, key))
+			tile.count.Text = Util.compact(State.current.goods[key])
 			tile.api.setStyle(if key == chosen then "woodOn" else "wood")
 		end
 		for key, tile in tiles do
@@ -782,9 +805,19 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 				tiles[key] = nil
 			end
 		end
-		if chosen and not owned[chosen] and chosen ~= shown then
-			chosen = nil
+		if chosen and not owned[chosen] then
+			-- Another one of the same good, or only its picture while Hank still advertises it.
+			local id = idOf(chosen)
+			chosen = if id == shown then id else nil
+			for _, key in keys do
+				if idOf(key) == id then
+					chosen = key
+					break
+				end
+			end
 		end
+		local id = if chosen then idOf(chosen) else nil
+		local advertised = id ~= nil and id == shown
 		none.Visible = #keys == 0
 		if chosen ~= slotKey then
 			slotKey = chosen
@@ -797,12 +830,14 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 			end
 		end
 		slotText.Visible = chosen == nil
-		hint.Text = if chosen and chosen == shown
-			then string.format("Hank is telling everyone about your %s!", Goods.label(chosen))
+		local times = if chosen then Orders.multiplier({ chosen }) else 1
+		hint.Text = if advertised
+			then string.format("Hank is telling everyone about your %s!", Goods.label(id :: string))
+			elseif chosen and times > 1 then string.format("At least %d of the next orders will ask for %s. Your %s one fits, for %s the pay.", Orders.SHOWN_MIN, Goods.label(id :: string), modifierText(chosen), timesText(times))
 			elseif chosen then string.format("At least %d of the next orders will ask for %s. You keep the item.", Orders.SHOWN_MIN, Goods.label(chosen))
 			else string.format("At least %d of the next orders will ask for it. You keep the item.", Orders.SHOWN_MIN)
-		go.setText(if sending then "..." elseif chosen and chosen == shown then "Advertised!" else "Advertise")
-		go.setEnabled(chosen ~= nil and chosen ~= shown and not sending)
+		go.setText(if sending then "..." elseif advertised then "Advertised!" else "Advertise")
+		go.setEnabled(chosen ~= nil and not advertised and not sending)
 	end
 	refresh()
 	return refresh
