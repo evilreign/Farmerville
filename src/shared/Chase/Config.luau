@@ -24,9 +24,11 @@ Config.TRIGGER_DISTANCE_MIN = 1.5
 Config.TRIGGER_OUTLEVEL_FROM = 1.25
 Config.TRIGGER_OUTLEVEL_FULL = 4
 -- After a chase ends (caught or escaped) the player can't start another for
--- this long, and an escaped animal ignores that player for ESCAPE_COOLDOWN.
-Config.PLAYER_COOLDOWN = 4
-Config.ESCAPE_COOLDOWN = 20
+-- this long. An animal that got away can't be chased by that player for
+-- ESCAPE_COOLDOWN, counted from the moment it got away (FAIL_LENGTH of it is
+-- the last scene). Anyone else can chase it at once (Wary).
+Config.PLAYER_COOLDOWN = 2.5
+Config.ESCAPE_COOLDOWN = 15
 
 -- Intro timeline (seconds from the start of the cinematic): a western
 -- standoff, then the draw.
