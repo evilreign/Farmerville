@@ -241,6 +241,84 @@ check("the server counts it, not twice in a row", #logged == 1 and logged[1] == 
 check("and saves nothing for it", reply.ok and reply.noStateChange)
 check("it refuses anything else", not handler(someone, { what = "Other" }).ok and not handler(someone, {}).ok and #logged == 1)
 
+-- Roblox's own controls, in both places they can be (src/client/Controls.luau).
+do
+	local function folder(children: any)
+		local one = {}
+		function one.FindFirstChild(_, name)
+			return children[name]
+		end
+		function one.FindFirstChildOfClass(_, name)
+			return children[name]
+		end
+		function one.IsA(_, class)
+			return class == "ModuleScript"
+		end
+		one.Parent = true
+		return one
+	end
+	local function controls(player: any, starter: any)
+		return load("src/client/Controls.luau", {
+			game = { GetService = function(_, name)
+				return if name == "Players" then { LocalPlayer = player } else starter
+			end },
+			typeof = function(value: any)
+				return if type(value) == "table" and value.vector2 then "Vector2" else typeof(value)
+			end,
+			require = function(module)
+				return module.returns
+			end,
+		})
+	end
+	local nothing = folder({})
+
+	local on = true
+	local oldModule = folder({})
+	oldModule.returns = { GetControls = function()
+		return { Enable = function()
+			on = true
+		end, Disable = function()
+			on = false
+		end, GetMoveVector = function()
+			return Vector3.new(0, 0, -1)
+		end }
+	end }
+	local scripts = {}
+	local old = controls(folder({ PlayerScripts = folder(scripts) }), nothing)
+	check("no controls yet: nil", old.get() == nil)
+	scripts.PlayerModule = oldModule
+	local c = old.get()
+	check("the old controls, once they are there", c ~= nil and c:GetMoveVector() == Vector3.new(0, 0, -1))
+	c:Disable()
+	local off = on == false
+	c:Enable()
+	check("  switched off and on", off and on)
+	check("  the same ones every time", old.get() == c)
+
+	local module = { Enabled = true }
+	local state: any = { vector2 = true, X = 0, Y = 1 }
+	local action = { Parent = true, GetState = function()
+		return state
+	end }
+	local newModule = folder({ InputContexts = folder({ CharacterContext = folder({ MoveAction = action }) }) })
+	newModule.returns = { ControlModule = module }
+	local new = controls(folder({ PlayerScripts = nothing }), folder({ PlayerModule = newModule }))
+	c = new.get()
+	check("the new controls: ahead is -Z", c ~= nil and c:GetMoveVector() == Vector3.new(0, 0, -1))
+	state = { vector2 = true, X = 1, Y = 0 }
+	check("  right is X", c:GetMoveVector() == Vector3.new(1, 0, 0))
+	c:Disable()
+	check("  off: nowhere", module.Enabled == false and c:GetMoveVector() == Vector3.zero)
+	c:Enable()
+	check("  and on", module.Enabled == true and c:GetMoveVector() == Vector3.new(1, 0, 0))
+
+	local broken = folder({})
+	broken.returns = {}
+	new = controls(folder({ PlayerScripts = folder({ PlayerModule = broken }) }), folder({ PlayerModule = newModule }))
+	c = new.get()
+	check("an old module without GetControls: the new ones", c ~= nil and c:GetMoveVector() == Vector3.new(1, 0, 0))
+end
+
 if failed > 0 then
 	error(failed .. " failed")
 end
