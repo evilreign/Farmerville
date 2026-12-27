@@ -46,6 +46,16 @@ function Tutorial.fresh(): Saved
 	return Tutorial.at(Tutorial.ASK)
 end
 
+-- As it is stored. Place version 81 doesn't know what comes before the first step, and would
+-- end the tutorial there: for its servers that is the first step.
+function Tutorial.toSave(saved: Saved): any
+	local out: any = table.clone(saved)
+	if (Tutorial.indexOf(saved.step) :: number) < 1 then
+		out.step, out.before = Tutorial.STEPS[1], saved.step
+	end
+	return out
+end
+
 -- A clean copy of what was saved. Anything unknown ends it. `isNew`: for a save from before
 -- there was a tutorial, whether its player has yet to begin.
 function Tutorial.clean(raw: any, isNew: boolean?): Saved
@@ -55,7 +65,8 @@ function Tutorial.clean(raw: any, isNew: boolean?): Saved
 	if type(raw) ~= "table" or not Tutorial.indexOf(raw.step) then
 		return Tutorial.at(Tutorial.DONE)
 	end
-	return Tutorial.at(raw.step, raw.replay == true)
+	local before = raw.step == Tutorial.STEPS[1] and (raw.before == Tutorial.ASK or raw.before == Tutorial.BASICS)
+	return Tutorial.at(if before then raw.before else raw.step, raw.replay == true)
 end
 
 return Tutorial

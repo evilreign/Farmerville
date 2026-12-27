@@ -199,8 +199,9 @@ end
 local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "TravelService", "OfflineFarm" }
 local ids = 0
 
--- `swap`: other files to run in place of these, by path.
-function World.newServer(store: any, swap: { [string]: string }?): any
+-- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
+-- another version of the game, for a server that runs that one.
+function World.newServer(store: any, swap: { [string]: string }?, root: string?): any
 	local server: any = { told = {}, named = {}, requests = {}, removed = 0, loose = 0 }
 	local loaded: { [string]: any } = {}
 	local tagged: { [string]: { [any]: boolean } } = {}
@@ -321,9 +322,10 @@ function World.newServer(store: any, swap: { [string]: string }?): any
 				loaded[path] = anything
 				return anything
 			end
-			local file = (if swap then swap[path] else nil) or path .. ".luau"
+			local at = (if root then root .. "/" else "") .. path
+			local file = (if swap then swap[path] else nil) or at .. ".luau"
 			if not fs.isFile(file) then
-				file = path .. "/init.luau"
+				file = at .. "/init.luau"
 			end
 			loaded[path] = luau.load(fs.readFile(file), {
 				debugName = path,
@@ -506,6 +508,10 @@ function World.newServer(store: any, swap: { [string]: string }?): any
 	function server.join(userId: number): any
 		local player = thing("Player" .. userId)
 		player.UserId, player.Parent, player.CharacterRemoving = userId, Players, signal()
+		function player.Kick(_, why)
+			player.kicked = why
+			server.leave(player)
+		end
 		character(player)
 		table.insert(players, player)
 		Players.PlayerAdded:Fire(player)

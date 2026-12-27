@@ -44,6 +44,10 @@
 -- else has taken over from doesn't write any more, so an old save never replaces a newer one.
 -- `fresh = true`: made by loading, nothing saved yet.
 --
+-- Up to place version 81 servers know nothing of visits: they save without `session`, and
+-- wait for nobody. Around a publish they run beside these. So a save without one is loaded
+-- at once, and one that such a server writes just after that is newer: checkOlder.
+--
 -- Profiles are keyed by the player object, so the logic works with any
 -- table that has UserId and Name (used by the offline tests).
 
@@ -83,6 +87,10 @@ PlayerData.LOAD_RETRIES = 4
 PlayerData.HANDOVER_SECONDS = 30 -- longer than FINAL_WAITS together
 PlayerData.CLOSE_SECONDS = 28 -- Roblox gives a closing server 30
 local HANDOVER_RETRY = 2 -- seconds between two looks
+-- How soon after loading a save of version 81 that server's last one can still come in, and
+-- when to look for it.
+local OLDER_SECONDS = 20
+local OLDER_LOOKS = { 5, 15 }
 -- Seconds between the tries of one save. The last one, when they leave, has more of them.
 local SAVE_WAITS = { 1, 2 }
 local FINAL_WAITS = { 1, 2, 4, 6, 8 }
@@ -100,7 +108,10 @@ type Profile = {
 	saving: boolean,
 	lastSave: number,
 	session: string,
+	loadedAt: number, -- os.clock()
+	loadedSave: number, -- the savedAt of what was loaded
 	releasing: boolean, -- they left: the last save is on its way
+	leftAt: number?, -- os.time() then
 }
 
 local profiles: { [any]: Profile } = {}
@@ -395,6 +406,50 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	return data
 end
 
+-- `old` is what the store has now: did a server that doesn't know about visits write it since
+-- this one loaded, and is it newer? Right after loading it is the end of the visit before
+-- this one, and after they left it is from a visit after it.
+local function isOlderServers(p: Profile, old: any): boolean
+	if type(old) ~= "table" or type(old.session) == "table" then
+		return false
+	end
+	local savedAt = if finite(old.savedAt) then old.savedAt else 0
+	return (os.clock() - p.loadedAt < OLDER_SECONDS and savedAt >= p.loadedSave) or (p.leftAt ~= nil and savedAt > p.leftAt)
+end
+
+-- Their farm here is from before the end of their last visit. Nothing has happened to it
+-- yet, so they load it again.
+local function sendAway(player: any, p: Profile)
+	p.canSave = false
+	if not p.releasing then
+		pcall(function()
+			player:Kick("Your farm was still being saved by the server you came from. It's safe now, so please join again!")
+		end)
+	end
+end
+
+-- After loading a save of version 81.
+local function checkOlder(player: any, p: Profile)
+	for _, after in OLDER_LOOKS do
+		task.delay(after, function()
+			local ds = getStore()
+			if profiles[player] ~= p or p.releasing or not p.canSave or not ds then
+				return
+			end
+			local newer = false
+			pcall(function()
+				ds:UpdateAsync(keyFor(player.UserId), function(old)
+					newer = isOlderServers(p, old)
+					return nil -- changes nothing
+				end)
+			end)
+			if newer and profiles[player] == p then
+				sendAway(player, p)
+			end
+		end)
+	end
+end
+
 -- Loads (or creates) a player's data. Yields while the DataStore answers, and while the
 -- server they just left is still saving (see "One server at a time" above). Nil when
 -- wanted() says that they left during that wait.
@@ -402,7 +457,8 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 	if profiles[player] then
 		return profiles[player].data
 	end
-	local profile: Profile = { data = nil, dirty = false, canSave = false, saving = false, lastSave = os.clock(), session = HttpService:GenerateGUID(false), releasing = false }
+	local profile: Profile = { data = nil, dirty = false, canSave = false, saving = false, lastSave = os.clock(), session = HttpService:GenerateGUID(false), loadedAt = 0, loadedSave = 0, releasing = false }
+	local fromOlder = false
 	local ds = getStore()
 	if ds then
 		loading += 1
@@ -424,7 +480,13 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 						return nil -- changes nothing
 					end
 					raw = old
-					local new = if type(old) == "table" then table.clone(old) else { fresh = true }
+					local new: any
+					if type(old) == "table" then
+						new = table.clone(old)
+					else
+						new = PlayerData.serialize(PlayerData.defaultData()) -- one that every version can load
+						new.fresh = true
+					end
 					new.session = { id = profile.session, open = true }
 					return new
 				end)
@@ -452,6 +514,11 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 		if not loaded or (type(raw) == "table" and raw.fresh) then
 			raw = nil
 		end
+		if type(raw) == "table" then
+			fromOlder = type(raw.session) ~= "table"
+			profile.loadedSave = if finite(raw.savedAt) then raw.savedAt else 0
+		end
+		profile.loadedAt = os.clock()
 		profile.data = PlayerData.sanitize(raw, AdminList.isListed(player))
 		profile.canSave = loaded
 		loading -= 1
@@ -462,6 +529,9 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 		profile.data = PlayerData.defaultData()
 	end
 	profiles[player] = profile
+	if fromOlder then
+		checkOlder(player, profile)
+	end
 	return profile.data
 end
 
@@ -547,7 +617,7 @@ function PlayerData.serialize(data: any)
 		autoTickets = data.autoTickets,
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
-		tutorial = table.clone(data.tutorial),
+		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
@@ -576,7 +646,7 @@ function PlayerData.save(player: any, final: boolean?): boolean
 		ok, err = pcall(function()
 			ds:UpdateAsync(key, function(old)
 				local session = if type(old) == "table" then old.session else nil
-				taken = type(session) == "table" and session.id ~= p.session
+				taken = type(session) == "table" and session.id ~= p.session or isOlderServers(p, old)
 				return if taken then nil else snapshot
 			end)
 		end)
@@ -595,7 +665,7 @@ function PlayerData.save(player: any, final: boolean?): boolean
 	end
 	p.saving = false
 	if taken then
-		p.canSave = false
+		sendAway(player, p)
 		warn("[PlayerData] another server has " .. key .. " now, so this one no longer saves it")
 		return false
 	end
@@ -635,6 +705,7 @@ function PlayerData.release(player: any)
 		return
 	end
 	p.releasing = true
+	p.leftAt = os.time()
 	if PlayerData.isUnsaved(player) then
 		endVisit(player, p.session)
 	else
