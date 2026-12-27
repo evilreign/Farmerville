@@ -67,35 +67,49 @@ end
 
 -- What this player's orders can be made from (Orders.MIX).
 local function poolsFor(data: any): Orders.Pools
-	-- Zone 1 is always unlocked. An admin can own things from zones that aren't: those don't count.
-	local unlocked = math.max(1, data.unlockedZone)
+	-- Unlocked: every zone up to the furthest one they had a ticket for, Zone 1 always, and the
+	-- zone of each animal they own, however they got it. Items from other zones don't count.
+	local ticketZone = math.max(1, data.unlockedZone)
+	local unlocked: { [number]: boolean } = {}
+	for zoneId = 1, ticketZone do
+		unlocked[zoneId] = true
+	end
+	for _, animal in data.animals do
+		local zoneId = zoneOfSpecies[AnimalInfo.speciesOf(animal.variant)]
+		if zoneId then
+			unlocked[zoneId] = true
+		end
+	end
 	local bag: { [string]: number } = {}
 	local fromAnimals: { [string]: boolean } = {}
 	local rarities: { [number]: boolean } = {}
 	for key, count in data.goods do
 		local good = Goods.parse(key)
-		if good and count > 0 and zoneOf(good) <= unlocked then
+		if good and count > 0 and unlocked[zoneOf(good)] then
 			bag[good.id] = (bag[good.id] or 0) + count
 			rarities[rarityOf(good)] = true
 		end
 	end
 	for _, animal in data.animals do
 		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
-		if good and zoneOf(good) <= unlocked then
+		if good then
 			fromAnimals[good.id] = true
 			rarities[rarityOf(good)] = true
 		end
 	end
-	local nextZone = Worlds.zone(Orders.WORLDS[1], unlocked + 1)
+	local nextZone = Worlds.zone(Orders.WORLDS[1], ticketZone + 1)
 	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown }
 	for _, good in Goods.LIST do
 		local id = good.id
 		if fromAnimals[id] then
 			table.insert(pools.animals, id)
 		end
-		if nextZone and nextZone.open and zoneOf(good) == nextZone.id then
-			table.insert(pools.ahead, id)
-		elseif zoneOf(good) <= unlocked then
+		local zoneId = zoneOf(good)
+		if not unlocked[zoneId] then
+			if nextZone and nextZone.open and zoneId == nextZone.id then
+				table.insert(pools.ahead, id)
+			end
+		else
 			table.insert(pools.reach, id)
 			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
 				table.insert(pools.rarity, id)

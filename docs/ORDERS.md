@@ -32,7 +32,8 @@ Walk up to Hank and press **E**:
   When there is nothing for one line, the next one makes that order.
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is
-  always unlocked. About one board in three has one order for an item from the zone after that
+  always unlocked. Owning an animal, however they got it, unlocks its own zone too, but not the ones in between, for
+  as long as they own it. About one board in three has one order for an item from the zone after the furthest one with a ticket
   (`AHEAD_CHANCE`), and nothing is ever asked for from further ahead.
 - Walking in on admin perks unlocks nothing. Saves from before this was kept start at the furthest zone the player
   had been to. An admin's starts at the tickets they hold, because their index and animals can come from testing.
