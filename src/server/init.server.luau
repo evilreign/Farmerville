@@ -81,6 +81,7 @@ local HammerService = require(Services.HammerService)
 
 PlayerData.start()
 ShopService.init()
+timed("Farm gates", require(script.World.PlotSign).swap) -- before the plots write their names on them
 timed("Plots", PlotService.init)
 ShopService.start()
 HammerService.start()

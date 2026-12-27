@@ -40,6 +40,7 @@ local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
+local PlotSign = require(script.Parent.Parent.World.PlotSign)
 
 local PlotService = {}
 
@@ -552,6 +553,7 @@ local function gateSignText(state: PlotState): string
 	return "Plot " .. state.info.id
 end
 
+-- The new gates have carved letters (World/PlotSign.luau). This is for the older ones.
 -- Western lettering: "Special Elite", an old printed slab serif. Its numbers are
 -- as tall as its capitals and stand on the same line. (Roblox's Antique and
 -- Merriweather have old-style numbers, where the 5 in "PLOT 5" hangs below the
@@ -627,6 +629,10 @@ local function updateSign(state: PlotState)
 		return
 	end
 	board:SetAttribute("SignText", gateSignText(state))
+	local gate = board:FindFirstAncestorWhichIsA("Model")
+	if gate and PlotSign.write(gate, if state.owner then PlotSign.farm(tostring(state.owner.Name)) else PlotSign.plot(state.info.id)) then
+		return -- carved letters
+	end
 	for _, gui in board:GetChildren() do
 		if gui:IsA("SurfaceGui") then
 			writeSign(gui, state)

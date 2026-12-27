@@ -365,6 +365,20 @@ swaps them at its end (`src/server/World/VillageProps.luau`). Until the pack is 
 stand in. The script is `assets/blender/village_props.py`; `lune run tests/village_props/check.luau` checks
 the swap.
 
+
+## The farms' gates and signs
+
+One file, `assets/Props/FarmPack_PlotGate.glb`, with one texture. It holds two models: `Prop_PlotGate`, and
+`Prop_SignLetters` with one mesh per letter, which the game sets on both sides of the sign (`PLOT 5`, or the
+player's name and `FARM`). Until it is imported the old gates stay, with ordinary text on them.
+
+1. **File > Import**, choose the file, keep the default settings and the names.
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`, the six gates in
+   the world are swapped where they stand (it prints "New gates for 6 farms"), and no new bake is needed. Save the place.
+
+The script is `assets/blender/plot_gate.py`. The letters are drawn from the typeface Rye (SIL Open Font License) by
+`plot_gate_letters.py`. `lune run tests/plot_sign/check.luau` checks what the signs say, `tests/village_props` the swap.
+
 ## Lasso rope
 
 `assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles

@@ -1,0 +1,50 @@
+--!strict
+-- The carved letters of the plot signs. Written by assets/blender/plot_gate.py: don't edit by hand.
+-- For a letter one stud tall: w is how far on the next one starts, x and y the middle
+-- of the mesh from where the letter starts on its line, sx and sy its size.
+local SignLetters = {
+	DEPTH = 0.12,
+	LETTERS = {
+		["A"] = { part = "LetterA", w = 0.9406, x = 0.4718, y = 0.4935, sx = 1.0261, sy = 1.0129 },
+		["B"] = { part = "LetterB", w = 0.9813, x = 0.5118, y = 0.4942, sx = 0.9266, sy = 1.0238 },
+		["C"] = { part = "LetterC", w = 0.8516, x = 0.4438, y = 0.4926, sx = 0.8316, sy = 1.0239 },
+		["D"] = { part = "LetterD", w = 1.0258, x = 0.5320, y = 0.4945, sx = 0.9670, sy = 1.0225 },
+		["E"] = { part = "LetterE", w = 0.9297, x = 0.4750, y = 0.4928, sx = 0.8532, sy = 1.0507 },
+		["F"] = { part = "LetterF", w = 0.8716, x = 0.4535, y = 0.5036, sx = 0.8101, sy = 1.0329 },
+		["G"] = { part = "LetterG", w = 0.9503, x = 0.4827, y = 0.4922, sx = 0.8973, sy = 1.0230 },
+		["H"] = { part = "LetterH", w = 1.1103, x = 0.5549, y = 0.4935, sx = 1.0088, sy = 1.0129 },
+		["I"] = { part = "LetterI", w = 0.5794, x = 0.2880, y = 0.4933, sx = 0.4793, sy = 1.0124 },
+		["J"] = { part = "LetterJ", w = 0.7955, x = 0.3795, y = 0.4914, sx = 0.7582, sy = 1.0173 },
+		["K"] = { part = "LetterK", w = 0.9942, x = 0.5373, y = 0.4935, sx = 0.9778, sy = 1.0128 },
+		["L"] = { part = "LetterL", w = 0.8716, x = 0.4516, y = 0.4850, sx = 0.8063, sy = 1.0288 },
+		["M"] = { part = "LetterM", w = 1.3510, x = 0.6746, y = 0.4938, sx = 1.2569, sy = 1.0125 },
+		["N"] = { part = "LetterN", w = 1.0697, x = 0.5364, y = 0.4934, sx = 0.9816, sy = 1.0133 },
+		["O"] = { part = "LetterO", w = 1.0161, x = 0.5096, y = 0.4935, sx = 0.9427, sy = 1.0257 },
+		["P"] = { part = "LetterP", w = 0.9187, x = 0.4930, y = 0.4970, sx = 0.8893, sy = 1.0188 },
+		["Q"] = { part = "LetterQ", w = 1.0161, x = 0.5635, y = 0.3975, sx = 1.0505, sy = 1.2177 },
+		["R"] = { part = "LetterR", w = 1.0019, x = 0.5313, y = 0.4967, sx = 0.9657, sy = 1.0193 },
+		["S"] = { part = "LetterS", w = 0.8097, x = 0.4183, y = 0.4995, sx = 0.6924, sy = 1.0487 },
+		["T"] = { part = "LetterT", w = 0.9742, x = 0.4874, y = 0.5068, sx = 0.9283, sy = 1.0392 },
+		["U"] = { part = "LetterU", w = 0.9987, x = 0.5103, y = 0.4913, sx = 0.9497, sy = 1.0167 },
+		["V"] = { part = "LetterV", w = 0.9142, x = 0.4579, y = 0.4759, sx = 0.9996, sy = 1.0482 },
+		["W"] = { part = "LetterW", w = 1.3942, x = 0.6996, y = 0.4746, sx = 1.4845, sy = 1.0509 },
+		["X"] = { part = "LetterX", w = 0.8884, x = 0.4433, y = 0.4935, sx = 0.9767, sy = 1.0129 },
+		["Y"] = { part = "LetterY", w = 0.8755, x = 0.4395, y = 0.4936, sx = 0.9651, sy = 1.0128 },
+		["Z"] = { part = "LetterZ", w = 0.9213, x = 0.4625, y = 0.4935, sx = 0.8674, sy = 1.0415 },
+		["0"] = { part = "Letter0", w = 0.9439, x = 0.4733, y = 0.4935, sx = 0.8786, sy = 1.0129 },
+		["1"] = { part = "Letter1", w = 0.5955, x = 0.3213, y = 0.4926, sx = 0.4797, sy = 1.0100 },
+		["2"] = { part = "Letter2", w = 0.8381, x = 0.4452, y = 0.4965, sx = 0.7106, sy = 1.0419 },
+		["3"] = { part = "Letter3", w = 0.8032, x = 0.4279, y = 0.4944, sx = 0.7393, sy = 1.0457 },
+		["4"] = { part = "Letter4", w = 0.9187, x = 0.4456, y = 0.4922, sx = 0.8842, sy = 1.0156 },
+		["5"] = { part = "Letter5", w = 0.8303, x = 0.4362, y = 0.4843, sx = 0.7532, sy = 1.0315 },
+		["6"] = { part = "Letter6", w = 0.9426, x = 0.4936, y = 0.5082, sx = 0.8965, sy = 1.0486 },
+		["7"] = { part = "Letter7", w = 0.8065, x = 0.4241, y = 0.5202, sx = 0.7040, sy = 1.0664 },
+		["8"] = { part = "Letter8", w = 0.9077, x = 0.4551, y = 0.4914, sx = 0.8690, sy = 1.0149 },
+		["9"] = { part = "Letter9", w = 0.9426, x = 0.4723, y = 0.4756, sx = 0.8780, sy = 1.0459 },
+		["'"] = { part = "Apostrophe", w = 0.3755, x = 0.1882, y = 0.7634, sx = 0.3069, sy = 0.4730 },
+		["_"] = { part = "Underscore", w = 0.6200, x = 0.3100, y = 0.0650, sx = 0.5400, sy = 0.1300 },
+		["~"] = { part = "Flourish", w = 2.3000, x = 1.1500, y = 0.5000, sx = 2.1000, sy = 0.5600 },
+	} :: { [string]: { part: string, w: number, x: number, y: number, sx: number, sy: number } },
+}
+
+return SignLetters
