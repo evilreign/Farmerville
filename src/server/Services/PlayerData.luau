@@ -21,11 +21,16 @@
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
 --     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth, saved by Upgrades.toSave
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
+--     ticketsPaid = { ["<world>_<zone>"] = { price } }   -- what each of those cost, the oldest
+--                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
+--     deepestZone = number     -- the furthest World 1 zone they have walked into, 0 = none (TicketService)
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
+--     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
+--                              -- until FarmAnimalService has caught the farm up from then on
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -38,6 +43,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
+local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
 local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
@@ -139,7 +145,9 @@ function PlayerData.defaultData()
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
 		tickets = table.clone(Worlds.STARTING_TICKETS),
+		ticketsPaid = {},
 		autoTickets = false,
+		deepestZone = 0,
 		orders = Orders.clean(nil),
 		tutorial = Tutorial.fresh(),
 	}
@@ -179,6 +187,41 @@ end
 local function currentId(id: any): any
 	local feeder = Feed.REPLACED[id]
 	return if feeder then feeder.id else Water.REPLACED[id] or id
+end
+
+-- For saves from before deepestZone: the furthest zone that something of theirs comes from.
+-- Animals can only be caught by walking into their zone, past all the zones before it.
+local function deepestFrom(data: any): number
+	local has: { [string]: boolean } = {} -- species
+	for _, animal in data.animals do
+		has[AnimalInfo.speciesOf(animal.variant)] = true
+	end
+	for key, count in data.goods do
+		local good = Goods.parse(key)
+		if good and count > 0 then
+			for _, species in good.species do
+				has[species] = true
+			end
+		end
+	end
+	for variant in data.index do
+		-- One that is caught in every section was filled in by an admin (AnimalIndex.fill).
+		for _, section in AnimalIndex.SECTIONS do
+			if AnimalIndex.count(data.index, variant, section.id) < 1 then
+				has[AnimalInfo.speciesOf(variant)] = true
+				break
+			end
+		end
+	end
+	local deepest = 0
+	for zoneId, list in Animals.ZONES do
+		for _, species in list do
+			if has[species] then
+				deepest = math.max(deepest, zoneId)
+			end
+		end
+	end
+	return deepest
 end
 
 -- Fills missing fields and drops anything invalid from loaded data.
@@ -273,6 +316,7 @@ function PlayerData.sanitize(raw: any)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
+	data.ticketsPaid = Worlds.cleanPaid(raw.ticketsPaid, data.tickets)
 	if type(raw.autoTickets) == "boolean" then
 		data.autoTickets = raw.autoTickets
 	else
@@ -284,10 +328,12 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 	end
+	data.deepestZone = if finite(raw.deepestZone) then math.clamp(math.floor(raw.deepestZone), 0, #Animals.ZONES) else deepestFrom(data)
 	data.orders = Orders.clean(raw.orders)
 	-- Saves from before there was a tutorial: only for a player who never got an animal or coins.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
+	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
 
@@ -395,10 +441,12 @@ function PlayerData.serialize(data: any)
 		rebirths = data.rebirths,
 		upgrades = Upgrades.toSave(data.upgrades),
 		tickets = table.clone(data.tickets),
+		ticketsPaid = Worlds.cleanPaid(data.ticketsPaid, data.tickets),
 		autoTickets = data.autoTickets,
+		deepestZone = data.deepestZone,
 		orders = Orders.clean(data.orders),
 		tutorial = table.clone(data.tutorial),
-		savedAt = os.time(),
+		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end
 

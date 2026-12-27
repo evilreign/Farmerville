@@ -64,6 +64,12 @@ function AnimalInfo.growthPace(water: number, food: number): number
 	return if water > 0 and food > 0 then 1 else AnimalInfo.STARVED_GROWTH
 end
 
+-- How fast a farm goes on while its owner is out of the game, of the usual speed
+-- (server/Services/OfflineFarm.luau): items growing, and animals getting hungry and
+-- thirsty and emptying their troughs.
+AnimalInfo.OFFLINE_GROWTH = 0.25
+AnimalInfo.OFFLINE_APPETITE = 0.25
+
 -- Hungry or thirsty at this share of full or less: it goes to eat or drink, and
 -- its owner sees a bubble over it (client/NeedBubbles.luau).
 AnimalInfo.NEEDY_AT = 0.75

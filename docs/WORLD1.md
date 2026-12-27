@@ -57,6 +57,9 @@ A zone with no player in or near it rests: its animals stand still and none come
 - **Auto-buy**, a button at the bottom of the screen in World 1 and in the ticket window
   (`UI/AutoTickets`), buys a missing ticket as you walk through the gate if you have the coins. It
   is off until the player turns it on, and is saved.
+- Tilly takes back a ticket that isn't used yet for the coins it cost (`RefundTicket`). The price is
+  saved with each ticket, so a price change can't be used to earn coins, and a free ticket can't be
+  sold. A trip uses free tickets before bought ones.
 - Before a ticket is bought for a zone where your stats are below what every animal needs
   (`ZoneNeeds.tooHard`), you are asked if you are sure: in the ticket window, and at the gate with
   auto-buy on, once a trip. The server refuses without that yes.

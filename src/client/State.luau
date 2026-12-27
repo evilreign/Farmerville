@@ -41,12 +41,14 @@ export type PlayerState = {
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
 	autoTickets: boolean, -- buy a missing zone ticket when walking through its gate
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
+	trainingBoost: { speed: number, strength: number }, -- everything that multiplies XP, gear and rebirths together
 	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
 	isStudio: boolean,
@@ -78,6 +80,11 @@ local function rebirthInfo(raw: any): RebirthInfo
 	}
 end
 
+local function trainingBoost(raw: any): { speed: number, strength: number }
+	local s = if type(raw) == "table" then raw else {}
+	return { speed = tonumber(s.speed) or 1, strength = tonumber(s.strength) or 1 }
+end
+
 local function upgradeTiers(raw: any): { [string]: number }
 	local out = {}
 	for _, line in Upgrades.LINES do
@@ -99,12 +106,14 @@ State.current = {
 	goods = {},
 	index = {},
 	tickets = {},
+	ticketsPaid = {},
 	freeTicket = false,
 	autoTickets = false,
 	ticketsOnSale = {},
 	worlds = {},
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
+	trainingBoost = trainingBoost(nil),
 	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
@@ -137,6 +146,7 @@ local function sanitize(raw: any): PlayerState
 		goods = if type(s.goods) == "table" then s.goods else {},
 		index = if type(s.index) == "table" then s.index else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},
 		freeTicket = s.freeTicket == true,
 		autoTickets = s.autoTickets == true,
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
@@ -146,6 +156,7 @@ local function sanitize(raw: any): PlayerState
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),
 		},
 		rebirth = rebirthInfo(s.rebirth),
+		trainingBoost = trainingBoost(s.trainingBoost),
 		orders = {
 			window = tonumber(orders.window) or -1,
 			endsAt = tonumber(orders.endsAt) or 0,

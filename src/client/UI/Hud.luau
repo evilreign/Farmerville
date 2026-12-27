@@ -1,5 +1,5 @@
--- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory / Rebirth /
--- Market / My Farm / Animal Index), a "Flying" indicator and Studio dev tools. All of it is
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
+-- Market / My Farm / Animal Index), Rebirth on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -34,6 +34,7 @@ local Fonts = Theme.Fonts
 type DockButton = { button: TextButton, api: any, label: TextLabel, halo: Frame?, setActive: (boolean) -> () }
 
 local dock: { [string]: DockButton } = {}
+local rebirthSpot: Frame? = nil
 local flyIndicator: Frame? = nil
 local flyIndicatorText: TextLabel? = nil
 
@@ -43,8 +44,6 @@ local function isTouch(): boolean
 	end)
 	return ok and touch == true
 end
-
-Hud.BUTTON_SIZE = 80
 
 -- A square dock button: two nailed planks with an icon, a label (long ones go
 -- on two lines) and a key hint.
@@ -61,6 +60,7 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 		Name = id,
 		text = "",
 		style = "wood",
+		planks = true,
 		Size = UDim2.fromScale(1, 1),
 		radius = 14,
 		ZIndex = 1,
@@ -290,14 +290,18 @@ function Hud.init(handlers: { [string]: any })
 	-- Dock (left side, under the levels; on a phone next to them, see DockLayout)
 	---------------------------------------------------------------------------
 	local touch = isTouch()
-	local size = if touch then DockLayout.BUTTON else Hud.BUTTON_SIZE
+	local size = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
 	local stack = C.frame({
 		Name = "Buttons",
 		Parent = root,
 	})
 	local top = 12 + 56 + 8 + LevelBars.HEIGHT + 14
 	stack.Position = UDim2.fromOffset(16, top)
-	stack.Size = UDim2.new(0, size * 2 + 14, 1, -top - 8)
+	local stackScale = Instance.new("UIScale")
+	stackScale.Scale = DockLayout.COMPUTER_SCALE
+	stackScale.Parent = stack
+	-- Down to the bottom of the screen; the scale also works on the stack's own size.
+	stack.Size = UDim2.new(0, size * 2 + 14, 1 / stackScale.Scale, -(top + 8) / stackScale.Scale)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(size, size)
 	grid.CellPadding = UDim2.fromOffset(14, DockLayout.GAP)
@@ -316,10 +320,9 @@ function Hud.init(handlers: { [string]: any })
 		end
 	end
 	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
-	hudButton(stack, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 2, call("onRebirth"))
-	hudButton(stack, "Market", "🧺", "Market", "K", 3, call("onMarket"))
-	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 4, call("onHome"))
-	hudButton(stack, "Index", "📖", "Animal Index", "J", 5, call("onIndex"))
+	hudButton(stack, "Market", "🧺", "Market", "K", 2, call("onMarket"))
+	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 3, call("onHome"))
+	hudButton(stack, "Index", "📖", "Animal Index", "J", 4, call("onIndex"))
 
 	if touch then
 		local count = 0
@@ -328,8 +331,6 @@ function Hud.init(handlers: { [string]: any })
 		end
 		-- One column. The extra gap is slack: rounded to pixels, an exact fit could still wrap.
 		stack.Size = UDim2.fromOffset(size, DockLayout.length(count) + DockLayout.GAP)
-		local stackScale = Instance.new("UIScale")
-		stackScale.Parent = stack
 		local function arrange()
 			local height = gui.AbsoluteSize.Y / C.currentScale
 			if height <= 1 then
@@ -344,6 +345,19 @@ function Hud.init(handlers: { [string]: any })
 		root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
 		arrange()
 	end
+
+	---------------------------------------------------------------------------
+	-- Rebirth (the middle of the right side)
+	---------------------------------------------------------------------------
+	local rebirth = C.frame({
+		Name = "RebirthSpot",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, 0),
+		Size = UDim2.fromOffset(size, size),
+		Parent = root,
+	})
+	hudButton(rebirth, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 1, call("onRebirth"))
+	rebirthSpot = rebirth
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)
@@ -403,6 +417,10 @@ function Hud.setBuildActive(on: boolean)
 	if b then
 		b.setActive(on)
 	end
+	-- On a touch screen the turn and place buttons need that side.
+	if rebirthSpot then
+		rebirthSpot.Visible = not (on and isTouch())
+	end
 end
 
 function Hud.setMarketActive(on: boolean)
@@ -428,8 +446,8 @@ function Hud.setRebirthAlert(on: boolean)
 		Name = "RebirthAlert",
 		textSize = 15,
 		stroke = Colors.goldDark,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(1, 8, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0, -8, 0.5, 0),
 		ZIndex = 4,
 		Parent = b.button,
 	})

@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Training.Config)
 local Games = require(Shared.Training.Games)
 local Levels = require(Shared.Config.Levels)
+local Upgrades = require(Shared.Config.Upgrades)
 
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -267,6 +268,7 @@ openSignUp = function(part: BasePart)
 	setCard(TrainingUI.signUp(kind, {
 		tier = state.upgrades[line.id],
 		coins = state.coins,
+		boost = state.trainingBoost[kind],
 		maxed = maxedAdvice(kind),
 		auto = auto[kind],
 		onStart = function()

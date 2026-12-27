@@ -29,10 +29,13 @@ local WIDTH, HEIGHT = 1060, 700 -- four cards side by side
 
 local CATEGORY_TITLES = {
 	Fence = "Fences",
-	Water = "Water",
+	Water = "Water Troughs",
 	FoodTrough = "Food Troughs",
 	Food = "Animal Feed",
 }
+
+-- Shops with a page of upgrades after their wares, and what its tab says.
+local UPGRADE_TABS = { water = "Wells & Buckets" } :: { [string]: string }
 
 local CATEGORY_TIPS = {
 	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. A pen is only as strong as its weakest fence. Animals from later zones need stronger fences, and walk out of weak ones.",
@@ -607,11 +610,12 @@ local function openStock(shop: Shops.Shop)
 		height = HEIGHT,
 		build = function(win)
 			local categories = shop.categories
+			local upgrades = UPGRADE_TABS[shop.id]
 			if #categories == 0 then
 				local holder = C.frame({ Name = "Empty", Size = UDim2.fromScale(1, 1), Parent = win.content })
 				Theme.padding(holder, 8, 14, 14, 8)
 				comingSoonBanner(holder, "New stock is on its way!")
-			elseif #categories == 1 then
+			elseif #categories == 1 and not upgrades then
 				categoryPage(win.content, win, categories[1])
 			else
 				local names = {}
@@ -621,8 +625,15 @@ local function openStock(shop: Shops.Shop)
 					table.insert(names, n)
 					byName[n] = cat
 				end
+				if upgrades then
+					table.insert(names, upgrades)
+				end
 				tabbedPages(win, names, function(name, page)
-					categoryPage(page, win, byName[name])
+					if name == upgrades then
+						UpgradeUI.lines(win, page, shop.id)
+					else
+						categoryPage(page, win, byName[name])
+					end
 				end)
 			end
 		end,
@@ -665,7 +676,7 @@ local function openComingSoon(shop: Shops.Shop)
 				Parent = card,
 			})
 			C.label({
-				Text = "This stall is being set up. In the meantime, visit Dusty's stall to grow your land and raise a bigger barn, and get your pens ready!",
+				Text = "This stall is being set up. In the meantime, visit Dusty's stall for better gear, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
 				TextColor3 = Colors.woodTextDim,

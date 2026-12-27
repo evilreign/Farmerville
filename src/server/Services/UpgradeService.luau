@@ -1,6 +1,7 @@
--- UpgradeService: buying farm gear, lassos and boots
--- (Shared/Config/Upgrades.luau). Land and barn tiers are bought through
--- PlotService's UpgradeLand and UpgradeBarn; a rebirth is LevelService's.
+-- UpgradeService: buying buckets, wells, lassos and boots
+-- (Shared/Config/Upgrades.luau). Land and barn tiers are PlotService's:
+-- they come with a rebirth, or are bought (Progression.BY_REBIRTH). A rebirth is
+-- LevelService's.
 --
 -- Request: BuyUpgrade { id, tier } -> { tier }
 --   tier is the one the player was shown, so a double click or an old window
@@ -25,7 +26,7 @@ end
 local function buy(player: any, payload: any): any
 	local id = Net.check.string(payload.id, 16)
 	local line = id and Upgrades.BY_ID[id]
-	if not line then
+	if not line or line.shop == "none" then
 		return Net.fail("That upgrade doesn't exist.")
 	end
 	local data = PlayerData.get(player)

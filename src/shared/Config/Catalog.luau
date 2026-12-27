@@ -368,6 +368,12 @@ function Catalog.fenceNeed(species: string): string
 	return string.format("%s (%s)", item.name, item.rarity or "Common") .. (if (item.stats :: any).tier < #fences then " or better" else "")
 end
 
+-- Food and water troughs.
+function Catalog.isTrough(id: string): boolean
+	local item = byId[id]
+	return item ~= nil and (item.category == "Water" or item.category == "FoodTrough")
+end
+
 function Catalog.byCategory(category: string): { Item }
 	local out = {}
 	for _, item in items do

@@ -17,13 +17,28 @@ local UIArt = {
 		ButtonRed = { id = "92685629555194", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) }, -- the chase's LEAVE button
 	} :: { [string]: Picture },
 	Icons = {
-		Rebirth = { id = "81492331930709", size = ICON },
+		Rebirth = { id = "117132766321747", size = Vector2.new(512, 512) },
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
+		-- build mode
+		Hammer = { id = "128909505047698", size = ICON },
+		Move = { id = "103699430267594", size = ICON },
+		Turn = { id = "97269766546449", size = ICON },
+		Store = { id = "87666185231696", size = ICON },
+		Magnet = { id = "109471904374065", size = ICON },
+		Check = { id = "78038335981548", size = ICON },
+		Cross = { id = "101401309061184", size = ICON },
+		Fence = { id = "136284155644857", size = ICON },
+		Gate = { id = "136464490880455", size = ICON },
+		Trough = { id = "91003782124611", size = ICON },
+		Garden = { id = "128099848154784", size = ICON },
+		Decor = { id = "79348180088180", size = ICON },
+		Path = { id = "116076332681316", size = ICON },
+		Ruler = { id = "74428755089327", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {

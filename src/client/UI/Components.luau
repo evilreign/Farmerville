@@ -236,7 +236,8 @@ local HOVER = Color3.fromRGB(255, 255, 255)
 local PRESSED = Color3.fromRGB(220, 220, 220)
 
 -- opts: text, style, size, position, anchor, textSize, font, onClick, parent, layoutOrder, radius,
--- art (the Blender button pictures, for the styles gold, danger, wood and disabled)
+-- art (the Blender button pictures, for the styles gold, danger, wood and disabled),
+-- planks (a groove across the middle of a wood button, for one without words there)
 function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 	local styleName = opts.style or "primary"
 	local btn = C.make("TextButton", {
@@ -283,7 +284,7 @@ function C.button(opts: { [string]: any }): (TextButton, ButtonApi)
 		if face then
 			face(shown)
 		end
-		gradient.Color = s.planks or ColorSequence.new(s.top, s.bottom)
+		gradient.Color = (if opts.planks then s.planks else s.sign) or ColorSequence.new(s.top, s.bottom)
 		stroke.Color = s.stroke
 		stroke.Thickness = s.thickness or 1.5
 	end

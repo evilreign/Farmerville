@@ -5,6 +5,7 @@
 --   Orders.price(key)              what the trader pays for one item without an order
 --   Orders.generate(rng, options)  a fresh list of orders
 --   Orders.pick(order, goods)     which of the player's items would fill an order
+--   Orders.fillAll(orders, goods) which orders to fill with which items for the most coins
 --   Orders.multiplier(keys)       how many times the pay these items make it
 --   Orders.payout(order, keys)    what it pays for exactly those items
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
@@ -38,14 +39,12 @@ Orders.MIX = {
 	{ from = "bag", orders = 3 }, -- items in their bag right now, never more than they have
 	{ from = "animals", orders = 2 }, -- items their own animals give
 	{ from = "rarity", orders = 3 }, -- items they don't have, from animals as rare as theirs
-	{ from = "reach", orders = 2 }, -- any item up to the zone after their best one
+	{ from = "reach", orders = 2 }, -- any item from a zone they have been to
 } :: { { from: string, orders: number } }
 
 -- One board asks for the same item in at most this many orders, however much of it
 -- a player has, so emptying the bag of everything else can't fill the board with one thing.
 Orders.SAME_MAX = 4
--- And at most this many orders need something from the zone after their best one.
-Orders.NEXT_ZONE_MAX = 2
 
 Orders.TRADER = {
 	name = "Hank",
@@ -59,65 +58,65 @@ Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
--- share. One animal earns back a trip to its zone (Worlds.costTo) in about 1 minute of plain
--- selling in Zone 1, a quarter of an hour in Zone 2 and 40 minutes in Zone 3, and in
+-- share. One animal earns back a trip to its zone (Worlds.costTo) in half a minute of plain
+-- selling in Zone 1, 5 minutes in Zone 2 and about 10 minutes from Zone 3 on, and in
 -- about half that with orders, if every item is collected as soon as it is ready. Zones 1 and 2 are generous on purpose: a new player should
 -- be ready for Zone 2 in 15 to 20 minutes. A price does nothing until its species has a good in Goods.luau.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
-	Frog = 130,
-	Duck = 135,
-	Chicken = 170,
-	Rabbit = 175,
-	Turkey = 300,
+	Frog = 260,
+	Duck = 270,
+	Chicken = 340,
+	Rabbit = 350,
+	Turkey = 600,
 	-- Zone 2
-	Sheep = 480,
-	Goat = 500,
-	Pig = 530,
-	Llama = 780,
-	Donkey = 830,
+	Sheep = 1450,
+	Goat = 1500,
+	Pig = 1600,
+	Llama = 2350,
+	Donkey = 2500,
 	-- Zone 3
-	Emu = 1450,
-	Cow = 1300,
-	Horse = 1750,
-	Ostrich = 1850,
-	Buffalo = 2200,
+	Emu = 5800,
+	Cow = 5200,
+	Horse = 7000,
+	Ostrich = 7400,
+	Buffalo = 8800,
 	-- Zone 4
-	TreeFrog = 9000,
-	Toucan = 10000,
-	Koala = 11500,
-	Sloth = 14000,
-	Lemur = 12000,
+	TreeFrog = 36000,
+	Toucan = 40000,
+	Koala = 46000,
+	Sloth = 56000,
+	Lemur = 48000,
 	-- Zone 5
-	Flamingo = 33000,
-	Macaque = 38000,
-	GiantTortoise = 53000,
-	Crocodile = 46000,
-	Hippo = 48000,
+	Flamingo = 130000,
+	Macaque = 150000,
+	GiantTortoise = 210000,
+	Crocodile = 185000,
+	Hippo = 190000,
 	-- Zone 6
-	KomodoDragon = 130000,
-	Anaconda = 135000,
-	Gorilla = 145000,
-	Jaguar = 150000,
-	Tiger = 180000,
+	KomodoDragon = 520000,
+	Anaconda = 540000,
+	Gorilla = 580000,
+	Jaguar = 600000,
+	Tiger = 720000,
 	-- Zone 7
-	Iguana = 300000,
-	Armadillo = 340000,
-	Vulture = 370000,
-	Warthog = 375000,
-	Baboon = 410000,
+	Iguana = 1200000,
+	Armadillo = 1350000,
+	Vulture = 1500000,
+	Warthog = 1500000,
+	Baboon = 1650000,
 	-- Zone 8
-	Meerkat = 940000,
-	Zebra = 1100000,
-	Gazelle = 1000000,
-	Hyena = 1160000,
-	KingCobra = 1300000,
+	Meerkat = 3750000,
+	Zebra = 4400000,
+	Gazelle = 4000000,
+	Hyena = 4650000,
+	KingCobra = 5200000,
 	-- Zone 9
-	Giraffe = 2350000,
-	Cheetah = 2400000,
-	Rhino = 2650000,
-	Lion = 2500000,
-	Elephant = 2900000,
+	Giraffe = 9400000,
+	Cheetah = 9600000,
+	Rhino = 10500000,
+	Lion = 10000000,
+	Elephant = 11500000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
@@ -304,6 +303,121 @@ function Orders.payout(order: Order, keys: { string }): number
 	return math.floor(order.pay * Orders.multiplier(keys) + 0.5)
 end
 
+export type Fill = { index: number, keys: { string } } -- the order's place on the board, and one key for each unit
+
+-- Which open orders to fill, and with which of the player's items, for the highest total
+-- pay there is, and that total. Empty when they can't fill any.
+--
+-- Every order is tried three ways: with the most valuable items left, with the least
+-- valuable, or not at all. Going from the best paid order down, the most valuable item left
+-- is always right for the first way, because its number multiplies the largest pay. The least
+-- valuable leave the special ones for others, and an order without any still gets its full pay.
+function Orders.fillAll(list: { Order }, goods: { [string]: number }): ({ Fill }, number)
+	type Open = { index: number, order: Order, units: { string }, most: number }
+	type Pile = { keys: { string }, times: { number }, first: number, last: number, wanted: number }
+	local piles: { [string]: Pile } = {} -- by good id: every single item they have, the least valuable first
+	local open: { Open } = {}
+	for index, order in list do
+		if not order.done and Orders.canFill(order, goods) then
+			table.insert(open, { index = index, order = order, units = Orders.units(order), most = 0 })
+		end
+	end
+	table.sort(open, function(a, b)
+		return if a.order.pay == b.order.pay then a.index < b.index else a.order.pay > b.order.pay
+	end)
+	for _, o in open do
+		for _, id in o.units do
+			local pile = piles[id]
+			if not pile then
+				pile = { keys = {}, times = {}, first = 1, last = 0, wanted = 0 }
+				piles[id] = pile
+			end
+			pile.wanted += 1
+		end
+	end
+	for id, pile in piles do
+		for _, key in Orders.keysOf(id) do
+			local times = Orders.multiplier({ key })
+			for _ = 1, math.min(goods[key] or 0, pile.wanted) do -- the orders can't use more than that
+				table.insert(pile.keys, key)
+				table.insert(pile.times, if times > 1 then times else 0) -- ordinary ones add nothing
+			end
+		end
+		pile.last = #pile.keys
+	end
+	-- The most each order could pay by itself, to give up early on ways that can't win.
+	local rest = table.create(#open + 1, 0)
+	for i = #open, 1, -1 do
+		local o = open[i]
+		local taken: { [string]: number } = {}
+		local times = 0
+		for _, id in o.units do
+			local pile = piles[id]
+			times += pile.times[pile.last - (taken[id] or 0)]
+			taken[id] = (taken[id] or 0) + 1
+		end
+		o.most = o.order.pay * math.max(1, times)
+		rest[i] = rest[i + 1] + o.most
+	end
+
+	local best, bestFills = 0, {} :: { Fill }
+	local fills: { Fill } = {}
+	local try: (i: number, pay: number) -> ()
+
+	-- Fills order i from the valuable or the plain end of the piles, and goes on from there.
+	local function fill(i: number, pay: number, valuable: boolean)
+		local o = open[i]
+		local keys, times = {}, 0
+		for unit, id in o.units do
+			local pile = piles[id]
+			if pile.first > pile.last then
+				break
+			end
+			local at = if valuable then pile.last else pile.first
+			if valuable then
+				pile.last -= 1
+			else
+				pile.first += 1
+			end
+			keys[unit] = pile.keys[at]
+			times += pile.times[at]
+		end
+		-- Without anything special to hand in, the valuable end is no better than the plain one.
+		if #keys == #o.units and (times > 0 or not valuable) then
+			table.insert(fills, { index = o.index, keys = keys })
+			try(i + 1, pay + o.order.pay * math.max(1, times))
+			table.remove(fills)
+		end
+		for unit = 1, #keys do
+			local pile = piles[o.units[unit]]
+			if valuable then
+				pile.last += 1
+			else
+				pile.first -= 1
+			end
+		end
+	end
+
+	function try(i: number, pay: number)
+		if pay > best then
+			best, bestFills = pay, table.clone(fills)
+		end
+		if i > #open or pay + rest[i] <= best then
+			return
+		end
+		fill(i, pay, true)
+		fill(i, pay, false)
+		try(i + 1, pay)
+	end
+	try(1, 0)
+
+	local total = 0
+	for _, f in bestFills do
+		total += Orders.payout(list[f.index], f.keys)
+	end
+	return bestFills, total
+end
+
 -- What an order's items would sell for in their ordinary size.
 function Orders.sellValue(order: Order): number
 	local coins = 0
@@ -319,14 +433,12 @@ export type Pools = {
 	animals: { string },
 	rarity: { string },
 	reach: { string },
-	nextZone: { [string]: boolean }, -- the ones that count for NEXT_ZONE_MAX
 	shown: string?, -- the one they are showing off
 }
 
 function Orders.generate(rng: Random, pools: Pools): { Order }
 	local left = table.clone(pools.bag) -- what no order has asked for yet
 	local asked: { [string]: number } = {} -- orders that ask for each good
-	local nextZoneOrders = 0
 
 	-- A good for the order that already asks for `counts`, or nil when that line has none.
 	local function choose(from: string, counts: { [string]: number }): string?
@@ -341,15 +453,9 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		else
 			ids = (pools :: any)[from]
 		end
-		local hasNextZone = false
-		for id in counts do
-			hasNextZone = hasNextZone or pools.nextZone[id] == true
-		end
 		local open = {}
 		for _, id in ids do
-			local tooMany = not counts[id] and (asked[id] or 0) >= Orders.SAME_MAX
-			local tooFar = pools.nextZone[id] and not hasNextZone and nextZoneOrders >= Orders.NEXT_ZONE_MAX
-			if not tooMany and not tooFar then
+			if counts[id] or (asked[id] or 0) < Orders.SAME_MAX then
 				table.insert(open, id)
 			end
 		end
@@ -361,7 +467,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	local function leastAsked(): string
 		local best: string? = nil
 		for _, id in pools.reach do
-			if not pools.nextZone[id] and (not best or (asked[id] or 0) < (asked[best] or 0)) then
+			if not best or (asked[id] or 0) < (asked[best] or 0) then
 				best = id
 			end
 		end
@@ -403,13 +509,8 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 				add(leastAsked())
 			end
 		end
-		local needsNextZone = false
 		for id in counts do
 			asked[id] = (asked[id] or 0) + 1
-			needsNextZone = needsNextZone or pools.nextZone[id] == true
-		end
-		if needsNextZone then
-			nextZoneOrders += 1
 		end
 		local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
 		return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }

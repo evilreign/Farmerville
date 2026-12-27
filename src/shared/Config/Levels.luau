@@ -23,15 +23,15 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- Each level costs this many times the one before, up to the level in `to`. It is
 -- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
 -- they come slower and no rebirth helps yet, so it eases off, and again later on.
--- Over the 50 levels of a late rebirth the last number comes to 1.8 times, the same as
--- REBIRTH_TRAINING, so each rebirth takes about as long as the one before.
+-- Up to 200 it is quick, because World 1 should take four to five hours. Past 200 there
+-- are no new animals, so levels get dearer to keep the later rebirths from flying by.
 Levels.GROWTH = {
-	{ to = 30, times = 1.13 },
-	{ to = 50, times = 1.068 },
-	{ to = 60, times = 1.075 },
-	{ to = 120, times = 1.05 },
+	{ to = 30, times = 1.12 },
+	{ to = 50, times = 1.06 },
+	{ to = 60, times = 1.065 },
+	{ to = 120, times = 1.046 },
 	{ to = 200, times = 1.024 },
-	{ to = 250, times = 1.04 }, -- the last tiers of everything are bought around here
+	{ to = 250, times = 1.054 },
 	{ to = math.huge, times = 1.012 },
 }
 

@@ -1,12 +1,15 @@
 --!strict
 -- A bag of feed in a player's hands, as a Tool, and the feed lying in a trough.
 --   FeedBag.tool(bag, open, scale?) -> Tool   (bag from Config/Feed BAGS)
---   FeedBag.fit(tool, character)       puts it between the palms in the Feed_ clips
+--   FeedBag.fit(tool, character)       puts it between the palms, as carried
+--   FeedBag.regrip(tool, character, name?) slides it to how the clip Feed_<name> pours it, or back
 --   FeedBag.rip(tool, character)       the strip comes off in the left hand and drops
 --   FeedBag.pour(tool, on)             feed runs out of the mouth
 --   FeedBag.showPile(model, trough, mix)
 -- The shapes come from Models/Items/FeedBags.luau or the imported meshes: upright,
 -- origin at the bottom, label at +Z, with the parts Bag, Trim, Top and Feed.
+
+local TweenService = game:GetService("TweenService")
 
 local Shared = script.Parent.Parent
 local Models = require(Shared.Models)
@@ -14,7 +17,6 @@ local FeedGrip = require(script.Parent.FeedGrip)
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local Feed = require(Shared.Config.Feed)
-local FeedPoses = require(Shared.Config.FeedPoses)
 local Water = require(Shared.Config.Water)
 
 local FeedBag = {}
@@ -22,35 +24,47 @@ local FeedBag = {}
 -- Where Roblox's rigs attach a tool to the right hand.
 local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 local MOUTH = Vector3.new(0, 2.05, 0.23) -- the lip on the label side
+local REGRIP = TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- while the arms go up
 local PILE_HEIGHT = 0.8
 -- Studs the heap stays off each wall where they are thinner than the heap's corners
 -- or the ribs allow; otherwise it reaches into the walls.
 local PILE_INSET = { FeedTrough_Plastic = 0.075, FeedTrough_Aluminum = 0.04 } :: { [string]: number }
 
-function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
-	local size = scale or 1
+function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
+	local size = scale or Vector3.one
 	local tool = Instance.new("Tool")
 	tool.Name = bag.name
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
 	tool.ManualActivationOnly = true
 	tool:SetAttribute("FV_FeedBag", bag.id)
-	tool:SetAttribute("BagScale", size)
 	local handle = Build.part({ Name = "Handle", Size = Vector3.new(0.3, 0.3, 0.3), CFrame = CFrame.new(), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
 	handle.Anchored = false
 	handle.Massless = true
 	handle.Parent = tool
 
 	local model = Models.build(bag.id)
-	if size ~= 1 then
-		model:ScaleTo(model:GetScale() * size)
-	end
+	-- The model is centred with its pull tab and charm; the hands need the bag itself centred.
 	local pivot = model:GetPivot()
+	local body = model:FindFirstChild("Bag", true)
+	if body and body:IsA("BasePart") then
+		local at = pivot:PointToObjectSpace(body.Position)
+		pivot *= CFrame.new(at.X, 0, at.Z)
+		-- Imported bags have the label at -Z, like every asset's front, and the stand-ins at +Z.
+		-- The pull tab tells them apart: seen from the label, it sticks out on the right.
+		local top = model:FindFirstChild("Top", true)
+		if top and top:IsA("BasePart") and pivot:PointToObjectSpace(top.Position).X < -0.005 then
+			pivot *= CFrame.Angles(0, math.pi, 0)
+		end
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			if open and d.Name == "Top" then
 				continue
 			end
+			local at = pivot:ToObjectSpace(d.CFrame)
+			-- the bag's width, height and depth along the part's own sides
+			d.Size *= at:VectorToObjectSpace(size):Abs()
 			d.Anchored = false
 			d.CanCollide = false
 			d.CanQuery = false
@@ -60,7 +74,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 			weld.Name = "BagWeld"
 			weld.Part0 = handle
 			weld.Part1 = d
-			weld.C0 = pivot:ToObjectSpace(d.CFrame)
+			weld.C0 = at.Rotation + at.Position * size
 			weld.Parent = d
 			d.Parent = tool
 		end
@@ -77,7 +91,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 		grain.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		grain.Color = ColorSequence.new(color)
 		grain.LightInfluence = 1
-		grain.Size = NumberSequence.new(0.32 * size, 0.24 * size)
+		grain.Size = NumberSequence.new(0.32 * size.Y, 0.24 * size.Y)
 		grain.Transparency = NumberSequence.new(0)
 		grain.Rate = 160 / #bag.colors
 		grain.Lifetime = NumberRange.new(0.4, 0.5)
@@ -92,11 +106,25 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: number?): Tool
 	return tool
 end
 
-function FeedBag.fit(tool: Tool, character: Instance)
+local function gripFor(character: Instance, name: FeedGrip.PourName?): CFrame
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	local at = if grip and grip:IsA("Attachment") then grip.CFrame else HAND_GRIP
-	tool.Grip = FeedGrip.inHand(character):Inverse() * at
+	return FeedGrip.inHand(character, name):Inverse() * at
+end
+
+function FeedBag.fit(tool: Tool, character: Instance)
+	tool.Grip = gripFor(character)
+end
+
+-- Moves the weld Roblox holds the tool with, not the arms. Tool.Grip stays as carried, so
+-- that taking the bag out again starts from there.
+function FeedBag.regrip(tool: Tool, character: Instance, name: FeedGrip.PourName?)
+	local hand = character:FindFirstChild("RightHand")
+	local weld = hand and hand:FindFirstChild("RightGrip")
+	if weld and weld:IsA("Weld") then
+		TweenService:Create(weld, REGRIP, { C1 = gripFor(character, name) }):Play()
+	end
 end
 
 function FeedBag.rip(tool: Tool, character: Instance)
@@ -113,10 +141,8 @@ function FeedBag.rip(tool: Tool, character: Instance)
 	top.Name = "TornStrip"
 	top.Parent = character
 	-- The left hand has the tab at this moment of the clip, so the strip carries on from there.
-	local inHand = FeedPoses.bagInLeftHand * CFrame.Angles(0, math.pi, 0)
-	local size = (tool:GetAttribute("BagScale") :: number?) or 1
 	weld.Part0 = hand
-	weld.C0 = (inHand.Rotation + inHand.Position * size / FeedPoses.ripScale) * weld.C0
+	weld.C0 = FeedGrip.inLeftHand(character) * weld.C0
 	task.delay(0.35, function()
 		if top.Parent then
 			weld:Destroy()

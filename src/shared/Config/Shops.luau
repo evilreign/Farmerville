@@ -1,7 +1,10 @@
 --!strict
 -- The shop stalls in the central farmers market: 5 stalls around a fountain.
 -- stall = which market slot (1 faces spawn, then clockwise seen from above).
--- Dusty sells every upgrade, land and barn included (docs/UPGRADES.md).
+-- Dusty sells lassos and boots, and Marina buckets and wells (docs/UPGRADES.md). Dusty sells
+-- land and barns too when Progression.BY_REBIRTH is false.
+
+local Progression = require(script.Parent.Progression)
 
 export type Shop = {
 	id: string,
@@ -48,7 +51,7 @@ local Shops: { Shop } = {
 		stall = 3,
 		title = "Wells & Troughs",
 		npcName = "Marina",
-		tagline = "Six troughs, from plastic to marble. Fence one in and fill it from your well.",
+		tagline = "Troughs from plastic to marble, bigger buckets and faster wells.",
 		open = true,
 		accent = Color3.fromRGB(70, 130, 180),
 		figure = "NPC_Water",
@@ -72,12 +75,14 @@ local Shops: { Shop } = {
 		stall = 5,
 		title = "Dusty's Training Gear",
 		npcName = "Dusty",
-		tagline = "Lassos, boots and buckets, richer pasture, more land and a bigger barn. I sell every upgrade.",
+		tagline = if Progression.BY_REBIRTH
+			then "Lassos for Strength and boots for Speed. The better they are, the faster you train."
+			else "Lassos for Strength, boots for Speed, more land and a bigger barn.",
 		open = true,
 		accent = Color3.fromRGB(196, 80, 66),
 		figure = "NPC_Training",
 		outfit = { shirt = Color3.fromRGB(204, 74, 66), pants = Color3.fromRGB(86, 112, 150), skin = Color3.fromRGB(196, 144, 108) },
-		categories = {}, -- sells the upgrades in Config/Upgrades.luau, land and barn
+		categories = {}, -- sells the upgrades in Config/Upgrades.luau (client UpgradeUI)
 	},
 
 }
