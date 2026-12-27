@@ -251,6 +251,14 @@ function FarmPens.regionAt(farm: Farm, x: number, z: number): number | "barn"
 	return FenceGraph.faceAt(farm.graph, x, z) or 0
 end
 
+-- Studs of ground in one part of the farm: a closed pen, or the barn's ground floor.
+function FarmPens.areaOf(farm: Farm, region: number | "barn"): number
+	if region == "barn" then
+		return if farm.tier then farm.tier.width * farm.tier.depth else 0
+	end
+	return if region == 0 then 0 else FenceGraph.areaOf(farm.graph, region :: number)
+end
+
 -- The tier of animal that the fences around a point still hold: 0 outside any pen, and
 -- any tier in the barn itself.
 function FarmPens.strengthAt(farm: Farm, x: number, z: number): number
