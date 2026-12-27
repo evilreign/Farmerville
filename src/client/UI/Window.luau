@@ -12,7 +12,8 @@
 --     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
 --   Window.close(), Window.current
---   Window.room()              the most a window can take of this screen, as a Vector2 in its own pixels
+--   Window.room()                       the largest a window can be on this screen, for a menu with
+--                                       its own layout for phones
 --   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
 local RunService = game:GetService("RunService")
 
