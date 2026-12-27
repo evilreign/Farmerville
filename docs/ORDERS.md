@@ -30,12 +30,13 @@ Walk up to Hank and press **E**:
   | 2 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
-- An order with an item from one zone before the player's newest asks for at least 2 items, and one with an item from
-  further back for at least 3 (`Orders.leastItems`). At least one of them is from the newest zone. So a cheap Zone 1 item comes as
-  part of an order that pays well, and nobody gets an order with only old items. New is the furthest zone with a
-  ticket, and the zone of an animal from further on.
-- Each board aims for 7 orders with old and new items and 3 with only new ones (`Orders.AGES`).
-- Until a player has something from their newest zone, none of the orders made from their bag can be filled at once.
+- An order with an item from one zone before the player's newest asks for at least 2 items, which can all be from that
+  zone. One with an item from further back asks for at least 3 (`Orders.leastItems`), and at least one of them is from the
+  newest zone (`Orders.NEEDS_NEW`), once the player owns an animal or item from there. So a cheap Zone 1 item comes as part of an order that pays well. New is the
+  furthest zone with a ticket, and the zone of an animal from further on.
+- Each board aims for 5 orders with old and new items, 3 with only new ones and 2 from the zone before (`Orders.AGES`).
+- Right after buying a ticket, the orders made from a player's bag and animals ask for anything they have, in those same
+  numbers, so they can still fill some. The other orders already ask for items from the new zone.
 - The items the fewest orders ask for so far are picked first, and those that weren't on the last board before those that were.
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is

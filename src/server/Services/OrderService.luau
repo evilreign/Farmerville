@@ -98,7 +98,7 @@ local function poolsFor(data: any): Orders.Pools
 		end
 	end
 	local nextZone = Worlds.zone(Orders.WORLDS[1], ticketZone + 1)
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, last = {} }
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, ownsNew = false, last = {} }
 	for _, order in data.orders.list do
 		for _, item in order.items do
 			pools.last[item.key] = true
@@ -111,6 +111,7 @@ local function poolsFor(data: any): Orders.Pools
 		end
 		local zoneId = zoneOf(good)
 		pools.zonesBack[id] = math.max(0, ticketZone - zoneId) -- an animal from further on is new too
+		pools.ownsNew = pools.ownsNew or (zoneId >= ticketZone and (fromAnimals[id] == true or bag[id] ~= nil))
 		if not unlocked[zoneId] then
 			if nextZone and nextZone.open and zoneId == nextZone.id then
 				table.insert(pools.ahead, id)
