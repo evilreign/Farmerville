@@ -12,6 +12,7 @@
 --     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
 --   Window.close(), Window.current
+--   Window.room()              the most a window can take of this screen, as a Vector2 in its own pixels
 --   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
 local RunService = game:GetService("RunService")
 
@@ -31,7 +32,7 @@ local screenRoot: Frame? = nil -- windows (respects the top bar)
 local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
 local SUBTITLE_EDGE = 84 -- keeps it clear of the close button
-local WINDOW_HEIGHT = 0.92 -- of the screen, at most
+local WINDOW_WIDTH, WINDOW_HEIGHT = 0.94, 0.92 -- of the screen, at most
 
 function Window.init()
 	if screenRoot then
@@ -102,14 +103,13 @@ function Window.closeWhenFar(win: any, position: Vector3)
 	end))
 end
 
--- How tall a window can be on this screen.
-local function roomFor(): number
-	local root = screenRoot :: Frame
-	local pixels = root.AbsoluteSize.Y
-	if pixels < 1 then
-		pixels = workspace.CurrentCamera.ViewportSize.Y -- not laid out yet
+function Window.room(): Vector2
+	Window.init()
+	local pixels = (screenRoot :: Frame).AbsoluteSize
+	if pixels.Y < 1 then
+		pixels = workspace.CurrentCamera.ViewportSize -- not laid out yet
 	end
-	return pixels / C.currentScale * WINDOW_HEIGHT
+	return Vector2.new(pixels.X * WINDOW_WIDTH, pixels.Y * WINDOW_HEIGHT) / C.currentScale
 end
 
 function Window.isOpen(): boolean
@@ -137,7 +137,7 @@ function Window.open(def: { [string]: any })
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 18),
-		Size = UDim2.fromScale(0.94, WINDOW_HEIGHT),
+		Size = UDim2.fromScale(WINDOW_WIDTH, WINDOW_HEIGHT),
 		ZIndex = 5,
 		shadowStrength = 1.6,
 		shadowOffset = 10,
@@ -163,7 +163,7 @@ function Window.open(def: { [string]: any })
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	local short = def.stall ~= nil and roomFor() < height - 60
+	local short = def.stall ~= nil and Window.room().Y < height - 60
 	local win = {
 		id = serial,
 		name = def.name or def.title,
