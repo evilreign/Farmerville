@@ -761,6 +761,51 @@ def ruler():
 
 
 
+# ---------------------------------------------------------------- the bull ride
+WAYS = {"Left": 180, "Down": -90, "Up": 90, "Right": 0}
+
+
+def way_arrow(turn, size):
+    pts = [(1, 0), (0.12, 0.86), (0.12, 0.36), (-0.9, 0.36), (-0.9, -0.36), (0.12, -0.36), (0.12, -0.86)]
+    return soften(turned([(x * size, y * size) for x, y in pts], turn), size * 0.16)
+
+
+def ride_disc(turn):
+    """What the bull flings at you: a brass concho with a red leather face, stitched, and an arrow."""
+    cream = material("cream", "FFF1D2", 0.45, coat=0.2)
+    slab(circle(0, 0, 122), leather_dark(), -16, 24, 6)
+    slab(circle(0, 0, 114), gold(), 0, 36, 13)
+    slab(circle(0, 0, 91), red_deep(), 22, 20, 4)
+    slab(circle(0, 0, 86), material("red_leather", "D23A28", 0.5, grain=(2, 2), dark="B82D1E", bump=0.12, coat=0.15), 28, 28, 10)
+    for i in range(20):
+        a = 360 / 20 * i
+        slab(turned(rounded(74, 0, 5, 13, 2.4), a), cream, 52, 8, 1.6)
+    slab(way_arrow(turn, 49), red_deep(), 50, 14, 3)
+    slab(way_arrow(turn, 43), cream, 58, 16, 5)
+
+
+def ride_loop(turn):
+    """The open button: a loop of rope, clear inside but for a faint arrow."""
+    ropes = [material("rope%d" % i, c, 0.85, grain=(3, 3), dark=d, bump=0.2) for i, (c, d) in enumerate((("E9C88C", "D2AC6C"), ("DDB878", "C49C5C"), ("F0D49E", "DAB87C")))]
+    slab([circle(0, 0, 125), circle(0, 0, 88)], leather_dark(), -30, 20, 5)
+    n, twists, big, small = 720, 17, 106.5, 7.6
+    for k, mat in enumerate(ropes):
+        c = bpy.data.curves.new("strand", "CURVE")
+        c.dimensions = "3D"
+        c.bevel_depth, c.bevel_resolution = 9.4 / K, 5
+        s = c.splines.new("POLY")
+        s.points.add(n - 1)
+        for i, q in enumerate(s.points):
+            a = 2 * math.pi * i / n
+            b = twists * a + 2 * math.pi * k / 3
+            r = big + small * math.cos(b)
+            q.co = (r * math.cos(a) / K, r * math.sin(a) / K, (12 + small * math.sin(b)) / K, 1)
+        s.use_cyclic_u = True
+        c.materials.append(mat)
+        bpy.context.collection.objects.link(bpy.data.objects.new("strand", c))
+    slab(way_arrow(turn, 40), ropes[2], 0, 16, 5)
+
+
 PIECES = {
     # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
@@ -777,6 +822,10 @@ PIECES = {
     "Boot": (256, 256, boot),
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
+    # The bull ride (Ride in UIArt.luau)
+    **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
+    **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
+
     "RebirthFarm": (472, 472, rebirth_farm, 2),
     # Build mode (src/client/Build/BuildUI.luau)
     "Hammer": (256, 256, hammer),
@@ -803,7 +852,7 @@ def main():
     for name in args[1:] or PIECES:
         w, h, build, *times = PIECES[name]
         new_scene(w, h)
-        bpy.context.scene.render.resolution_percentage = 100 * (times[0] if times else 1)
+        bpy.context.scene.render.resolution_percentage = round(100 * (times[0] if times else 1))
         build()
         bpy.context.scene.render.filepath = os.path.join(os.path.abspath(out), name + ".png")
         bpy.ops.render.render(write_still=True)

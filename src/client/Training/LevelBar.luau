@@ -18,6 +18,8 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
 
+local TrainingUI = require(script.Parent.TrainingUI)
+
 local LevelBar = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
@@ -46,7 +48,8 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	local look = LOOKS[kind]
 	local gui, root = C.screen("TrainingLevel", 46)
 
-	-- Between the Auto and Leave buttons (up to 96) and the bull's arrow (from 132).
+	-- Right above the Auto and Leave buttons (up to 96). On the bull those are in the corners,
+	-- and it is at the very bottom, under the loops (from 48).
 	local bar = C.frame({
 		Name = "LevelBar",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -56,6 +59,11 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		BackgroundColor3 = Colors.ink,
 		Parent = root,
 	})
+	if kind == "strength" then
+		TrainingUI.fit(root, function(corners)
+			bar.Position = UDim2.new(0.5, 0, 1, if corners then -12 else -102)
+		end)
+	end
 	Theme.corner(bar, 14)
 	local edge = Theme.stroke(bar, Colors.white, 3)
 	local fill = C.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, BackgroundColor3 = look.fill, Parent = bar })
