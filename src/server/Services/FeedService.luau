@@ -272,6 +272,7 @@ local function refreshPlot(player: any)
 	end
 	refreshPrompts(player)
 end
+FeedService.refresh = refreshPlot
 
 -------------------------------------------------------------------------------
 -- Tearing and pouring

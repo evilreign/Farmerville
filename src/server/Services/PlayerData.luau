@@ -26,6 +26,8 @@
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
+--     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
+--                              -- until FarmAnimalService has caught the farm up from then on
 --   }
 --
 -- Profiles are keyed by the player object, so the logic works with any
@@ -284,6 +286,7 @@ function PlayerData.sanitize(raw: any)
 	-- Saves from before there was a tutorial: only for a player who never got an animal or coins.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
+	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
 
@@ -393,7 +396,7 @@ function PlayerData.serialize(data: any)
 		autoTickets = data.autoTickets,
 		orders = Orders.clean(data.orders),
 		tutorial = table.clone(data.tutorial),
-		savedAt = os.time(),
+		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end
 

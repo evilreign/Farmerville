@@ -77,6 +77,7 @@ local GoodsService = require(script.Parent.GoodsService)
 local WaterService = require(script.Parent.WaterService)
 local FeedService = require(script.Parent.FeedService)
 local LeashService = require(script.Parent.LeashService)
+local OfflineFarm = require(script.Parent.OfflineFarm)
 local TravelService = require(script.Parent.TravelService)
 
 local FarmAnimalService = {}
@@ -2197,6 +2198,51 @@ function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetit
 	rec.grow = math.min(info.growSeconds, rec.grow + seconds * AnimalInfo.growthPace(rec.water, rec.food))
 end
 
+-- Lets the time since the farm was last saved pass for these animals, before they start
+-- to move. They use the same troughs as always: in their pen, on their floor and side.
+local function catchUp(player: any, plot: any, home: { Animal })
+	local data = PlayerData.get(player)
+	local since = data.awaySince
+	data.awaySince = nil
+	local seconds = if since then os.time() - since else 0
+	if seconds <= 0 or #home == 0 then
+		return
+	end
+	local appetite = appetiteOf(player)
+	local residents: { OfflineFarm.Resident } = {}
+	for _, a in home do
+		local p = positionOf(a)
+		local pen = PlotService.penAt(player, p.X, p.Y)
+		local water: { OfflineFarm.Take }, food: { OfflineFarm.Take } = {}, {}
+		for _, trough in if pen then troughsFor(a, p, pen, WATER) else {} do
+			local rec = plot.records[trough.uid]
+			table.insert(water, function(amount: number): number
+				local taken = math.min(amount, rec.water or 0)
+				rec.water = (rec.water or 0) - taken
+				return taken
+			end)
+		end
+		for _, trough in if pen then troughsFor(a, p, pen, FOOD) else {} do
+			local rec = plot.records[trough.uid]
+			table.insert(food, function(amount: number): number
+				local eaten = if rec.feed then Feed.take(rec.feed, a.feedTier, amount) else 0
+				if rec.feed and not next(rec.feed) then
+					rec.feed = nil
+				end
+				return eaten
+			end)
+		end
+		table.insert(residents, { rec = a.rec, info = a.info, appetite = appetite, water = water, food = food })
+	end
+	OfflineFarm.run(residents, seconds)
+	for _, a in home do
+		syncStats(a)
+	end
+	WaterService.refresh(player)
+	FeedService.refresh(player)
+	PlayerData.markDirty(player)
+end
+
 -- Says that an animal has just run out of water or food, but not for each one of a
 -- thirsty barn.
 local toldAt: { [Need]: { [any]: number } } = {
@@ -2392,6 +2438,7 @@ function FarmAnimalService.load(player: any)
 	farms[player] = {}
 	barns[player] = barnOf(plot)
 	pensBefore[player] = PlotService.pensOf(player) :: any
+	local home: { Animal } = {}
 	for _, rec in data.animals do
 		if rec.placed then
 			local loose = rec.placed.loose
@@ -2415,9 +2462,13 @@ function FarmAnimalService.load(player: any)
 				end
 				ChaseService.setLoose(a.model, at.Position, 14)
 			else
-				task.spawn(live, a)
+				table.insert(home, a)
 			end
 		end
+	end
+	catchUp(player, plot, home)
+	for _, a in home do
+		task.spawn(live, a)
 	end
 	FarmAnimalService.checkTroughs(player)
 	-- Twice: once they can see their farm, and again before the first one goes.
