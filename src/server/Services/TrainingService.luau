@@ -68,7 +68,6 @@ local LESSONS = { speed = "race", strength = "bull" } -- the tutorial's steps fo
 local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
-local lastEnd: { [Player]: number } = {}
 local lastSeed: { [Player]: number } = {} -- of a race
 local nextToken = 0
 local seeds = Random.new()
@@ -88,7 +87,6 @@ local function stop(player: Player, busyFor: number)
 		return
 	end
 	rounds[player] = nil
-	lastEnd[player] = os.clock()
 	if round.kind == "strength" then
 		round.station:SetAttribute("Rider", nil)
 		round.station:SetAttribute("RidePaused", nil)
@@ -202,9 +200,6 @@ local function begin(player: Player, payload: any): any
 	end
 	if (root.Position - station.Position).Magnitude > Config.REACH then
 		return Net.fail("Walk up to it first.")
-	end
-	if os.clock() - (lastEnd[player] or 0) < Config.COOLDOWN then
-		return Net.fail("Catch your breath first.")
 	end
 	-- Everyone can race at once, but a bull takes one rider at a time.
 	if kind == "strength" then
@@ -391,7 +386,6 @@ function TrainingService.start()
 	Net.register("TrainPause", pause)
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player, 0)
-		lastEnd[player] = nil
 		lastSeed[player] = nil
 	end)
 end

@@ -18,16 +18,16 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 45x | | | | |
-| 7, Frost | 1 billion | 65x | | | | |
-| 8, Molten | 4 billion | 95x | | | | |
-| 9, Thunder | 12 billion | 135x | | | | |
-| 10, Diamond | 30 billion | 190x | | | | |
-| 11, Cosmic | 75 billion | 270x | | | | |
+| 2 | 1,000 | 4x | 10,000 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 16x | 100,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 64x | 1,000,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 250x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 1,000x | | | | |
+| 7, Frost | 1 billion | 3,000x | | | | |
+| 8, Molten | 4 billion | 9,000x | | | | |
+| 9, Thunder | 12 billion | 27,000x | | | | |
+| 10, Diamond | 30 billion | 80,000x | | | | |
+| 11, Cosmic | 75 billion | 240,000x | | | | |
 
 ## Land and barns
 

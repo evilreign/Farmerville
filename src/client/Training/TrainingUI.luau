@@ -60,7 +60,8 @@ end
 
 function TrainingUI.gainText(gained: number): string
 	-- Rounded down, like the XP bar.
-	return string.format("+%d XP", math.max(1, math.floor(gained + 1e-6)))
+	local xp = math.max(1, math.floor(gained + 1e-6))
+	return string.format("+%s XP", if xp >= 1e5 then Util.compact(xp) else Util.commas(xp))
 end
 
 -- Red when off, green when on.

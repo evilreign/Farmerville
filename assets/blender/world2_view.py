@@ -115,7 +115,7 @@ def main():
     out = arg("--out") or SA.PREV
     names = (arg("--view") or "start,middle,back,side").split(",")
     T.clear_scene()
-    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 48)
+    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 24)
     sc = bpy.context.scene
     sc.render.threads_mode = "AUTO"
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
@@ -171,6 +171,17 @@ def main():
     B.figure(trail(TOP - 62) + 3, -(TOP - 62))
     B.figure(trail(TOP - 235) - 4, -(TOP - 235))
     haze(sc, SA.srgb(tuple(c * 255 for c in look["haze"])), look["density"])
+    for z in (lo, hi):                                       # haze, not sky, where the picture's part of the cave ends
+        me = bpy.data.meshes.new("End")
+        me.from_pydata([at(x, y, z) for x, y in ((-140, -20), (140, -20), (140, 110), (-140, 110))], [], [(0, 1, 2, 3)])
+        m = bpy.data.materials.new("End")
+        em = m.node_tree.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = SA.srgb(tuple(c * 255 for c in look["haze"]))
+        m.node_tree.links.new(em.outputs[0], m.node_tree.nodes["Material Output"].inputs["Surface"])
+        me.materials.append(m)
+        o = bpy.data.objects.new("End", me)
+        o.visible_diffuse = o.visible_shadow = False
+        sc.collection.objects.link(o)
     os.makedirs(out, exist_ok=True)
     for name in names:
         eye, aim, lens = VIEWS[name]
