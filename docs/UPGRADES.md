@@ -18,10 +18,10 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 3x | 1,500 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 7x | 8,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 14x | 60,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 5,000,000 | 2,000 | 25,000,000 | 40% less |
+| 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 25x | 50,000,000 | 2,000 | 25,000,000 | 40% less |
 | 6 | 5,000,000 | 45x | | | | |
 
 ## Land and barns
@@ -75,12 +75,12 @@ and these have to move with it. Nothing bought with coins can be sold back.
 | Well | Price | Water at a time | Fills any bucket in |
 |---|---|---|---|
 | Stone Well | free | 1x | 8 seconds |
-| Brick Well | 25,000 | 1.5x | 5.3 seconds |
-| Copper Well | 100,000 | 2x | 4 seconds |
-| Marble Well | 1,000,000 | 3x | 2.7 seconds |
-| Golden Well | 10,000,000 | 4x | 2 seconds |
+| Brick Well | 100,000 | 1.5x | 5.3 seconds |
+| Copper Well | 1,000,000 | 2x | 4 seconds |
+| Marble Well | 10,000,000 | 3x | 2.7 seconds |
+| Golden Well | 100,000,000 | 4x | 2 seconds |
 
-The first better well is meant to take a while: about an hour of play, by the table above.
+The first better well is meant to take a while: it is a goal for after the first hour, by the table above.
 
 - The bull and the rooster race have 17 coin upgrades each, two for every zone of World 1, bought at the minigame itself
   (docs/TRAINING.md).

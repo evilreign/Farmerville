@@ -25,15 +25,16 @@ export type Line = {
 }
 
 -- The bucket's own numbers are in Water.BUCKETS.
-local BUCKET_COSTS = { 0, 1500, 8000, 60000, 5000000 }
+-- Each costs about 10 to 30 minutes of what a player earns at that point (docs/UPGRADES.md).
+local BUCKET_COSTS = { 0, 10000, 100000, 1000000, 50000000 }
 local bucketTiers: { Tier } = {}
 for i, bucket in Water.BUCKETS do
 	bucketTiers[i] = { name = bucket.name, cost = BUCKET_COSTS[i], value = bucket.capacity }
 end
 
--- So are the well's, in Water.WELLS. The first one is a goal for about an hour in (owner's
--- request): it should take a while to get.
-local WELL_COSTS = { 0, 25000, 100000, 1000000, 10000000 }
+-- So are the well's, in Water.WELLS. The first one is a goal for after the first hour
+-- (owner's request): it should take a while to get.
+local WELL_COSTS = { 0, 100000, 1000000, 10000000, 100000000 }
 local wellTiers: { Tier } = {}
 for i, well in Water.WELLS do
 	wellTiers[i] = { name = well.name, cost = WELL_COSTS[i], value = well.draw }

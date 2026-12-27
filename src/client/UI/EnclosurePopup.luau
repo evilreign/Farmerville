@@ -428,7 +428,7 @@ local function wellOffer(sign: Sign, line: Upgrades.Line): () -> ()
 	Theme.woodSign(offer, 12)
 	Theme.padding(offer, 8, 12, 8, 12)
 	Theme.list(offer, Enum.FillDirection.Horizontal, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local _, price = C.price(0, { textSize = 22, color = Colors.woodText, LayoutOrder = 1, Parent = offer })
+	local _, price = C.price(0, { textSize = 22, compactFrom = 1e7, color = Colors.woodText, LayoutOrder = 1, Parent = offer })
 	local buying = false
 	local refresh: () -> ()
 	local _, buy = C.button({
