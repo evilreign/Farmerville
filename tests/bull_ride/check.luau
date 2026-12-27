@@ -439,7 +439,7 @@ if folder then
 		local sim = r.link.sim
 		local buck = sim.bucks[sim.at]
 		-- Rides well, but for the seventh buck.
-		if buck and sim.tick + 1 == buck.tick + 1 and sim.at ~= 7 and judged ~= sim.at then
+		if buck and sim.tick == buck.tick + (if sim.at % 3 == 2 then 4 else 0) and sim.at ~= 7 and judged ~= sim.at then
 			judged = sim.at
 			press(buck.press)
 		end
@@ -518,6 +518,38 @@ do
 	check("the way of the buck itself is wrong", kindOf(0, function(b)
 		return b.way
 	end) == "wrong")
+	-- The rating shows once, over the right loop, clear of the loop and of the ones beside it.
+	do
+		table.clear(playerGui.children)
+		local r = ride(false)
+		local sim = r.link.sim
+		local plan = { perfect = 0, good = 5, early = -10, wrong = 0, missed = 99 }
+		local texts = { perfect = "Perfect!", good = "Good!", early = "Early!", wrong = "Wrong!", missed = "Missed!" }
+		local order = { "perfect", "good", "early", "wrong", "missed", "good", "perfect" }
+		local names = { "Left", "Right", "Up", "Down" }
+		local pressedAt = 0
+		for i, how in order do
+			local buck = sim.bucks[i]
+			while buck.quality == nil do
+				if sim.tick >= buck.tick + plan[how] - 1 and pressedAt ~= i then
+					pressedAt = i
+					press(if how == "wrong" then buck.way else buck.press)
+				end
+				r.step()
+			end
+			local area = r.hud:FindFirstChild("Loops")
+			local found = {}
+			for _, c in area.children do
+				if c.Name == "Rating" and c.Text == texts[how] then
+					table.insert(found, c)
+				end
+			end
+			local loop = area:FindFirstChild("Loop" .. names[buck.press])
+			local label = found[#found]
+			check(`rating {how} is right above its loop`, label ~= nil and label.Position.X.Offset == loop.Position.X.Offset and label.Position.Y.Offset + 17 <= loop.Position.Y.Offset - loop.Size.Y.Offset / 2 and label.ZIndex < 4)
+		end
+		playerGui:FindFirstChild("BullRide"):Destroy()
+	end
 	-- Hammering all the buttons, or one, has to end in the dirt.
 	for _, every in { 1, 3, 5, 10 } do
 		local fell = 0
