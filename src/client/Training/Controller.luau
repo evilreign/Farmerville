@@ -27,6 +27,7 @@ local Upgrades = require(Shared.Config.Upgrades)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 local Flight = require(script.Parent.Parent.Flight)
+local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local Building = require(script.Parent.Parent.Build.Building)
 local Window = require(script.Parent.Parent.UI.Window)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
@@ -257,12 +258,12 @@ play = function(part, kind, station)
 		end
 	end
 	stay.overlay.destroy()
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
 	ProximityPromptService.Enabled = true
 	leaveRound = nil
 	playing = false
 	if reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
+		levelBar.lower()
 		-- The bar stays with the card: the last XP comes in just before it opens.
 		reply.maxed = maxedAdvice(kind)
 		local close = TrainingUI.result(kind, title, line, reply, function()
@@ -273,9 +274,11 @@ play = function(part, kind, station)
 		setCard(function()
 			close()
 			levelBar.destroy()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools) -- the bar and the card had its place
 		end)
 	else
 		levelBar.destroy()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
 	end
 end
 
@@ -376,6 +379,10 @@ function Controller.start()
 			openSignUp(prompt.Parent)
 		end
 	end)
+	-- The result card has the tool bar hidden, which build mode puts back as it found it.
+	BuildMode.onStart = function()
+		setCard(nil)
+	end
 	RaceWatch.start()
 	local changed: any = State.Changed
 	changed:Connect(dress)
