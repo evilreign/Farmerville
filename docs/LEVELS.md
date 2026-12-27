@@ -42,7 +42,7 @@ are 17 smaller ones that come in between:
 | 8 | 4 | 120,000 | 1,850 | 2,200 | 70 to 80 |
 | 9 | 5 | 250,000 | 2,650 | 3,100 | 85 to 90 |
 | 10 | 5 | 500,000 | 3,750 | 4,400 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 5,300 | 6,200 | 90 to 110 |
+| 11 | 6 | 1,000,000 | 5,300 | 6,600 | 90 to 110 |
 | 12 | 6 | 2,000,000 | 7,500 | 9,400 | 120 to 130 |
 | 13 | 7 | 4,000,000 | 11,300 | 14,200 | 140 |
 | 14 | 7 | 8,000,000 | 17,000 | 21,400 | around the third rebirth |
@@ -54,7 +54,7 @@ are 17 smaller ones that come in between:
 Every tier of the minigames, boots and lassos gives at least 1.4 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 86% up to the eleventh and about 79% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
+A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
 A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
@@ -76,24 +76,25 @@ plays the minigames better. These haven't been checked by playing:
 ### Pace, by the minute
 
 Compare XP a minute, not a round (owner's request): a race takes 31 seconds on the first tier and 22 on the last, a
-ride 38 and 28. For an average player on Auto (83% of a flawless race, 73% of a flawless ride) a race gives 1.4 to 1.5 times the
-XP a minute of the same tier of bull up to the ninth, and 1.15 to 1.3 times after that.
+ride 37 and 28. With Auto on and the same skill in both, the same tier of race and bull give about the same XP a minute: within
+6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
+about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
-Levels a minute, with what the simulated player owns by then:
+Levels a minute in the race, with what the simulated player owns by then (the bull comes to about the same):
 
-| Level | Rebirths | Minigame tier | Boots or lasso tier | Race | Bull |
-|---|---|---|---|---|---|
-| 25 | 0 | 4 | 2 | 6 | 4 |
-| 50 | 1 | 6 | 4 | 18 | 13 |
-| 100 | 2 | 9 | 5 | 21 | 16 |
-| 150 | 2 | 11 | 5 | 9 | 8 |
-| 175 | 3 | 12 | 6 | 17 | 15 |
-| 185 | 3 | 13 | 6 | 18 | 16 |
-| 250 | 4 | 17 | 6 | 34 | 30 |
-| 350 | 5 | 18 | 6 | 31 | 27 |
-| 450 | 6 | 18 | 6 | 31 | 27 |
+| Level | Rebirths | Minigame tier | Boots or lasso tier | Race |
+|---|---|---|---|---|
+| 25 | 0 | 4 | 2 | 6 |
+| 50 | 1 | 6 | 4 | 18 |
+| 100 | 2 | 9 | 5 | 21 |
+| 150 | 2 | 11 | 5 | 9 |
+| 175 | 3 | 12 | 6 | 17 |
+| 185 | 3 | 13 | 6 | 18 |
+| 250 | 4 | 17 | 6 | 34 |
+| 350 | 5 | 18 | 6 | 31 |
+| 450 | 6 | 18 | 6 | 31 |
 
-It is slowest just before a rebirth: 9 and 6 at level 90, 6 and 5 at 165, 19 and 17 at 340.
+It is slowest just before a rebirth: 9 at level 90, 6 at 165, 19 at 340.
 
 Past 300 a level costs 0.6% more than the one before, for what is still to come. A rebirth raises the limit by 100 and more, which makes its
 top levels cost 1.8 to 2.1 times as much, for 1.8 times the XP. So with every upgrade bought each rebirth takes a bit longer than

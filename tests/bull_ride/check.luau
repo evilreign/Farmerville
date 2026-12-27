@@ -580,6 +580,37 @@ do
 		end
 		check(`hammering every {every} ticks doesn't ride it out`, fell >= 38, `{fell} of 40 fell`)
 	end
+	-- What a ride pays (docs/LEVELS.md, "Pace, by the minute"): being a little late costs little, mashing pays little.
+	for _, tier in { 1, 14, 18 } do
+		local function perMinute(press: (sim: any, n: number) -> number?): number
+			local share, ticks = 0, 0
+			for seed = 1, 60 do
+				local sim = BullRide.new(seed, tier, true)
+				local n = 0
+				while not sim.done do
+					n += 1
+					sim:step(press(sim, n))
+				end
+				share += sim.share
+				ticks += sim.tick
+			end
+			return share / ticks
+		end
+		local function late(by: number)
+			return function(sim)
+				local buck = sim.bucks[sim.at]
+				return if buck and sim.tick + 1 == buck.tick + by then buck.press else nil
+			end
+		end
+		local best = perMinute(late(0))
+		local good = perMinute(late(BullRide.PERFECT + 1)) / best
+		check(`bull {tier}: only Good presses pay over 0.9 of only Perfect ones, and less than them`, good > 0.9 and good < 1, good)
+		check(`bull {tier}: sitting there pays nothing`, perMinute(function() return nil end) == 0)
+		for _, every in { 1, 3, 5, 10, 16 } do
+			local mashed = perMinute(function(_, n) return if n % every == 0 then n // every % 4 + 1 else nil end) / best
+			check(`bull {tier}: hammering every {every} ticks pays under a third of a good ride`, mashed < 1 / 3, mashed)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------

@@ -121,7 +121,7 @@ Upgrades.LINES = {
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
 	-- round. A race is shorter than a ride, so it gives less: 87% to 91% of the same tier of bull up to
-	-- the seventh, 84% to 86% up to the eleventh and about 79% on the rest. Both then come to about the
+	-- the seventh, 84% to 85% up to the tenth and about 80% on the rest. Both then come to about the
 	-- same XP a minute, and a tier up in one beats the other (owner's request). Check that with both games'
 	-- real lengths when either changes.
 	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
@@ -172,7 +172,7 @@ Upgrades.LINES = {
 			{ name = "Carousel King", cost = 120000, value = 2200 },
 			{ name = "Rodeo Champion", cost = 250000, value = 3100 },
 			{ name = "Cactus Jack", cost = 500000, value = 4400 },
-			{ name = "Iron Longhorn", cost = 1000000, value = 6200 },
+			{ name = "Iron Longhorn", cost = 1000000, value = 6600 },
 			{ name = "Frozen Fury", cost = 2000000, value = 9400 },
 			{ name = "Midnight Outlaw", cost = 4000000, value = 14200 },
 			{ name = "Bone Rattler", cost = 8000000, value = 21400 },

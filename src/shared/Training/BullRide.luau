@@ -34,7 +34,16 @@ BullRide.PERFECT = 2 -- ticks either side
 BullRide.SLIDE = 0.55 -- how fast you slide or climb, in whole slips a second
 
 local GAIN_PERFECT, GAIN_GOOD = 0.22, 0.13 -- how much a well-ridden buck puts you back up
-local STEP_SHARE, FINISH_SHARE = 0.15, 0.25 -- of the full XP: five steps, and finishing
+-- Of the full XP: five steps, and finishing. A step that a fall cuts short pays for its bucks so far.
+-- A good press is worth nearly as much as a perfect one, and a fall costs little but the time to come:
+-- the chicken run forgives as much, and both should level a player about equally fast (docs/TRAINING.md).
+local STEP_SHARE, FINISH_SHARE = 0.18, 0.1
+local GOOD = 0.9
+-- What part of a step's or the finish's XP is earned, from how well its bucks went, 0 to 1. Missing
+-- some still pays a fair part. Missing them all pays nothing, or sitting there on Auto would.
+local function earned(quality: number): number
+	return if quality > 0 then 0.25 + 0.75 * quality else 0
+end
 
 type Tier = { gap: number, good: number, slip: number }
 -- gap: ticks between bucks. good: ticks either side that count. slip: how far a mistake throws you.
@@ -65,7 +74,7 @@ export type Buck = {
 	way: number, -- the way the bull bucks: LEFT, RIGHT, UP or DOWN
 	press: number, -- the button that holds you on, always the opposite
 	step: number,
-	quality: number?, -- once judged: 1 perfect, 0.6 good, 0 missed
+	quality: number?, -- once judged: 1 perfect, a bit less for good (GOOD), 0 missed
 }
 export type Event = { kind: "perfect" | "good" | "early" | "wrong" | "missed" | "step" | "fall" | "win", buck: Buck?, step: number? }
 
@@ -182,7 +191,7 @@ function BullRide.step(self: Sim, input: number?)
 			elseif math.abs(off) <= BullRide.PERFECT then
 				judge(self, buck, "perfect", 1)
 			else
-				judge(self, buck, "good", 0.6)
+				judge(self, buck, "good", GOOD)
 			end
 		elseif off > self.tier.good then
 			judge(self, buck, "missed", 0)
@@ -194,6 +203,9 @@ function BullRide.step(self: Sim, input: number?)
 	if self.slip >= 0.999 then
 		self.slip = 1
 		self.done = true
+		for i = self.stepsDone * BullRide.BUCKS + 1, self.at - 1 do
+			self.share += STEP_SHARE / BullRide.BUCKS * (self.bucks[i].quality or 0)
+		end
 		tell(self, { kind = "fall" })
 		return
 	end
@@ -204,10 +216,10 @@ function BullRide.step(self: Sim, input: number?)
 		for i = (self.stepsDone - 1) * BullRide.BUCKS + 1, self.stepsDone * BullRide.BUCKS do
 			sum += self.bucks[i].quality or 0
 		end
-		self.share += STEP_SHARE * (0.25 + 0.75 * sum / BullRide.BUCKS)
+		self.share += STEP_SHARE * earned(sum / BullRide.BUCKS)
 		tell(self, { kind = "step", step = self.stepsDone })
 		if self.stepsDone >= BullRide.STEPS then
-			self.share = math.min(1, self.share + FINISH_SHARE * (0.25 + 0.75 * self.quality / #self.bucks))
+			self.share = math.min(1, self.share + FINISH_SHARE * earned(self.quality / #self.bucks))
 			self.done = true
 			self.won = true
 			tell(self, { kind = "win" })
