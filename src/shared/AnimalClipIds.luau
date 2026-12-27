@@ -5,6 +5,7 @@
 -- clips built in Studio, which only works in Studio.
 return {
 	Anaconda = {
+		Blink = "rbxassetid://91732486520141",
 		Exhausted = "rbxassetid://118081682043577",
 		Flee = "rbxassetid://123173786286031",
 		Graze = "rbxassetid://115105548847855",
@@ -16,6 +17,7 @@ return {
 		Walk = "rbxassetid://90733332281121",
 	},
 	Armadillo = {
+		Blink = "rbxassetid://83936173064233",
 		Exhausted = "rbxassetid://98425423181019",
 		Flee = "rbxassetid://126595527344210",
 		Graze = "rbxassetid://117160987532044",
@@ -27,6 +29,7 @@ return {
 		Walk = "rbxassetid://133628063894328",
 	},
 	Baboon = {
+		Blink = "rbxassetid://101039457318331",
 		Exhausted = "rbxassetid://79348737161429",
 		Flee = "rbxassetid://104712278350894",
 		Graze = "rbxassetid://72158906330850",
@@ -38,6 +41,7 @@ return {
 		Walk = "rbxassetid://126863719588182",
 	},
 	Buffalo = {
+		Blink = "rbxassetid://79237332189388",
 		Exhausted = "rbxassetid://112213713945647",
 		Flee = "rbxassetid://122258310931516",
 		Graze = "rbxassetid://136355544293873",
@@ -49,6 +53,7 @@ return {
 		Walk = "rbxassetid://90241798980531",
 	},
 	Cheetah = {
+		Blink = "rbxassetid://100660300503842",
 		Exhausted = "rbxassetid://128653999980044",
 		Flee = "rbxassetid://93893030038336",
 		Graze = "rbxassetid://113818704119379",
@@ -60,6 +65,7 @@ return {
 		Walk = "rbxassetid://132035060930914",
 	},
 	Chicken = {
+		Blink = "rbxassetid://71210709261313",
 		Exhausted = "rbxassetid://102132734544679",
 		Flee = "rbxassetid://118842256158095",
 		Graze = "rbxassetid://116456502270917",
@@ -71,6 +77,7 @@ return {
 		Walk = "rbxassetid://103937627529918",
 	},
 	Cow = {
+		Blink = "rbxassetid://71109449877638",
 		Exhausted = "rbxassetid://136026690764800",
 		Flee = "rbxassetid://124821045607316",
 		Graze = "rbxassetid://86612794989231",
@@ -82,6 +89,7 @@ return {
 		Walk = "rbxassetid://117599648748422",
 	},
 	Crocodile = {
+		Blink = "rbxassetid://133296051702311",
 		Exhausted = "rbxassetid://86150954462921",
 		Flee = "rbxassetid://115452868589937",
 		Graze = "rbxassetid://91686951477134",
@@ -93,6 +101,7 @@ return {
 		Walk = "rbxassetid://85612867211861",
 	},
 	Donkey = {
+		Blink = "rbxassetid://121489202095721",
 		Exhausted = "rbxassetid://119674701764830",
 		Flee = "rbxassetid://86769772720382",
 		Graze = "rbxassetid://77438010919533",
@@ -104,6 +113,7 @@ return {
 		Walk = "rbxassetid://123104219941485",
 	},
 	Duck = {
+		Blink = "rbxassetid://114110693816458",
 		Exhausted = "rbxassetid://135039567083744",
 		Flee = "rbxassetid://103235821207655",
 		Graze = "rbxassetid://108752436477848",
@@ -115,6 +125,7 @@ return {
 		Walk = "rbxassetid://105110129592719",
 	},
 	Elephant = {
+		Blink = "rbxassetid://79379076104195",
 		Exhausted = "rbxassetid://110422411584935",
 		Flee = "rbxassetid://98724538197002",
 		Graze = "rbxassetid://127988592289321",
@@ -126,6 +137,7 @@ return {
 		Walk = "rbxassetid://119211553168766",
 	},
 	Emu = {
+		Blink = "rbxassetid://94214428165354",
 		Exhausted = "rbxassetid://113279050634470",
 		Flee = "rbxassetid://75694054356657",
 		Graze = "rbxassetid://138098041064629",
@@ -137,6 +149,7 @@ return {
 		Walk = "rbxassetid://123174461661510",
 	},
 	Flamingo = {
+		Blink = "rbxassetid://73891173971956",
 		Exhausted = "rbxassetid://98146531455145",
 		Flee = "rbxassetid://100108851652181",
 		Graze = "rbxassetid://82644260933760",
@@ -148,6 +161,7 @@ return {
 		Walk = "rbxassetid://78601278857173",
 	},
 	Frog = {
+		Blink = "rbxassetid://85579778053353",
 		Exhausted = "rbxassetid://109690318005671",
 		Flee = "rbxassetid://73966246239595",
 		Graze = "rbxassetid://93539112474027",
@@ -159,6 +173,7 @@ return {
 		Walk = "rbxassetid://125824692782942",
 	},
 	Gazelle = {
+		Blink = "rbxassetid://89312710610740",
 		Exhausted = "rbxassetid://88321464629010",
 		Flee = "rbxassetid://129042451451608",
 		Graze = "rbxassetid://84229245137615",
@@ -170,6 +185,7 @@ return {
 		Walk = "rbxassetid://112226057557545",
 	},
 	GiantTortoise = {
+		Blink = "rbxassetid://78898847052675",
 		Exhausted = "rbxassetid://134034371518497",
 		Flee = "rbxassetid://102947338007114",
 		Graze = "rbxassetid://103528224894589",
@@ -181,6 +197,7 @@ return {
 		Walk = "rbxassetid://114311582055897",
 	},
 	Giraffe = {
+		Blink = "rbxassetid://82659758110504",
 		Exhausted = "rbxassetid://90806339469136",
 		Flee = "rbxassetid://136039246149886",
 		Graze = "rbxassetid://93658417194801",
@@ -192,6 +209,7 @@ return {
 		Walk = "rbxassetid://96424272207593",
 	},
 	Goat = {
+		Blink = "rbxassetid://121523713670531",
 		Exhausted = "rbxassetid://131146363226844",
 		Flee = "rbxassetid://96358996925532",
 		Graze = "rbxassetid://126957814409092",
@@ -203,6 +221,7 @@ return {
 		Walk = "rbxassetid://75327215415762",
 	},
 	Gorilla = {
+		Blink = "rbxassetid://118314814665668",
 		Exhausted = "rbxassetid://124098438756830",
 		Flee = "rbxassetid://120260353747356",
 		Graze = "rbxassetid://70538220320777",
@@ -214,6 +233,7 @@ return {
 		Walk = "rbxassetid://128894088934237",
 	},
 	Hippo = {
+		Blink = "rbxassetid://102740736665465",
 		Exhausted = "rbxassetid://138314682184227",
 		Flee = "rbxassetid://137064540840550",
 		Graze = "rbxassetid://79923461037130",
@@ -225,6 +245,7 @@ return {
 		Walk = "rbxassetid://108103880162019",
 	},
 	Horse = {
+		Blink = "rbxassetid://97774966730017",
 		Exhausted = "rbxassetid://139809214910920",
 		Flee = "rbxassetid://89022590790185",
 		Graze = "rbxassetid://109097808183120",
@@ -236,6 +257,7 @@ return {
 		Walk = "rbxassetid://117011195575618",
 	},
 	Hyena = {
+		Blink = "rbxassetid://107412390652270",
 		Exhausted = "rbxassetid://111105272345880",
 		Flee = "rbxassetid://109204053259194",
 		Graze = "rbxassetid://88208292615928",
@@ -247,6 +269,7 @@ return {
 		Walk = "rbxassetid://115662153584770",
 	},
 	Iguana = {
+		Blink = "rbxassetid://123765276450802",
 		Exhausted = "rbxassetid://73038072434250",
 		Flee = "rbxassetid://72838022549560",
 		Graze = "rbxassetid://109899722333322",
@@ -258,6 +281,7 @@ return {
 		Walk = "rbxassetid://133718800186857",
 	},
 	Jaguar = {
+		Blink = "rbxassetid://92536404099963",
 		Exhausted = "rbxassetid://86241992539391",
 		Flee = "rbxassetid://97992214612726",
 		Graze = "rbxassetid://85111334752262",
@@ -269,6 +293,7 @@ return {
 		Walk = "rbxassetid://119998810598280",
 	},
 	KingCobra = {
+		Blink = "rbxassetid://101958615684194",
 		Exhausted = "rbxassetid://101689473776737",
 		Flee = "rbxassetid://129058450095302",
 		Graze = "rbxassetid://112637439292367",
@@ -280,6 +305,7 @@ return {
 		Walk = "rbxassetid://111220545370840",
 	},
 	Koala = {
+		Blink = "rbxassetid://121456351032306",
 		Exhausted = "rbxassetid://128156599887509",
 		Flee = "rbxassetid://79174069564869",
 		Graze = "rbxassetid://108099112098771",
@@ -291,6 +317,7 @@ return {
 		Walk = "rbxassetid://84676168655235",
 	},
 	KomodoDragon = {
+		Blink = "rbxassetid://135973592363254",
 		Exhausted = "rbxassetid://112966165307251",
 		Flee = "rbxassetid://83683733934051",
 		Graze = "rbxassetid://86932735444154",
@@ -302,6 +329,7 @@ return {
 		Walk = "rbxassetid://78939872655131",
 	},
 	Lemur = {
+		Blink = "rbxassetid://81622091624380",
 		Exhausted = "rbxassetid://131845867249597",
 		Flee = "rbxassetid://86547872552830",
 		Graze = "rbxassetid://93973129828537",
@@ -313,6 +341,7 @@ return {
 		Walk = "rbxassetid://92522634934380",
 	},
 	Lion = {
+		Blink = "rbxassetid://88916285930903",
 		Exhausted = "rbxassetid://92030149837361",
 		Flee = "rbxassetid://90133490599548",
 		Graze = "rbxassetid://123452390467997",
@@ -324,6 +353,7 @@ return {
 		Walk = "rbxassetid://108954561935024",
 	},
 	Llama = {
+		Blink = "rbxassetid://128092464522324",
 		Exhausted = "rbxassetid://84908034020936",
 		Flee = "rbxassetid://90390630420020",
 		Graze = "rbxassetid://125664497614957",
@@ -335,6 +365,7 @@ return {
 		Walk = "rbxassetid://73332424958499",
 	},
 	Macaque = {
+		Blink = "rbxassetid://129597473229778",
 		Exhausted = "rbxassetid://117773415197557",
 		Flee = "rbxassetid://84454119834214",
 		Graze = "rbxassetid://96196373325085",
@@ -346,6 +377,7 @@ return {
 		Walk = "rbxassetid://74030676988620",
 	},
 	Meerkat = {
+		Blink = "rbxassetid://76564189696403",
 		Exhausted = "rbxassetid://118339023701271",
 		Flee = "rbxassetid://136999621201140",
 		Graze = "rbxassetid://139378567454079",
@@ -357,6 +389,7 @@ return {
 		Walk = "rbxassetid://132249628577009",
 	},
 	Ostrich = {
+		Blink = "rbxassetid://96260756065740",
 		Exhausted = "rbxassetid://92396488204849",
 		Flee = "rbxassetid://110683735075817",
 		Graze = "rbxassetid://116463856831229",
@@ -368,6 +401,7 @@ return {
 		Walk = "rbxassetid://99020072243885",
 	},
 	Pig = {
+		Blink = "rbxassetid://92716642340250",
 		Exhausted = "rbxassetid://85641428648243",
 		Flee = "rbxassetid://107188720688940",
 		Graze = "rbxassetid://123094758012289",
@@ -379,6 +413,7 @@ return {
 		Walk = "rbxassetid://134416406691601",
 	},
 	Rabbit = {
+		Blink = "rbxassetid://83714428175534",
 		Exhausted = "rbxassetid://111204200303111",
 		Flee = "rbxassetid://74550282361883",
 		Graze = "rbxassetid://117131910277900",
@@ -390,6 +425,7 @@ return {
 		Walk = "rbxassetid://111959315953929",
 	},
 	Rhino = {
+		Blink = "rbxassetid://75200727757450",
 		Exhausted = "rbxassetid://92280180564360",
 		Flee = "rbxassetid://123006760322263",
 		Graze = "rbxassetid://75099834194079",
@@ -401,6 +437,7 @@ return {
 		Walk = "rbxassetid://125199431054752",
 	},
 	Sheep = {
+		Blink = "rbxassetid://93316211760706",
 		Exhausted = "rbxassetid://73908488815613",
 		Flee = "rbxassetid://105095965015108",
 		Graze = "rbxassetid://103423116806965",
@@ -412,6 +449,7 @@ return {
 		Walk = "rbxassetid://85436453603639",
 	},
 	Sloth = {
+		Blink = "rbxassetid://124051666293558",
 		Exhausted = "rbxassetid://113095120378168",
 		Flee = "rbxassetid://100892743940145",
 		Graze = "rbxassetid://105669929498614",
@@ -423,6 +461,7 @@ return {
 		Walk = "rbxassetid://110585268900379",
 	},
 	Tiger = {
+		Blink = "rbxassetid://121390041387144",
 		Exhausted = "rbxassetid://85414080783616",
 		Flee = "rbxassetid://123560921932146",
 		Graze = "rbxassetid://100967647295620",
@@ -434,6 +473,7 @@ return {
 		Walk = "rbxassetid://85247709668082",
 	},
 	Toucan = {
+		Blink = "rbxassetid://101026348657466",
 		Exhausted = "rbxassetid://115269804485470",
 		Flee = "rbxassetid://92779123728729",
 		Graze = "rbxassetid://121518825708886",
@@ -445,6 +485,7 @@ return {
 		Walk = "rbxassetid://113716401687857",
 	},
 	TreeFrog = {
+		Blink = "rbxassetid://110898812113392",
 		Exhausted = "rbxassetid://104813029157677",
 		Flee = "rbxassetid://107214979066652",
 		Graze = "rbxassetid://108031750343979",
@@ -456,6 +497,7 @@ return {
 		Walk = "rbxassetid://101720866246983",
 	},
 	Turkey = {
+		Blink = "rbxassetid://106053615360558",
 		Exhausted = "rbxassetid://70653681811447",
 		Flee = "rbxassetid://77449300977607",
 		Graze = "rbxassetid://73788477702053",
@@ -467,6 +509,7 @@ return {
 		Walk = "rbxassetid://132556602188020",
 	},
 	Vulture = {
+		Blink = "rbxassetid://95189998238531",
 		Exhausted = "rbxassetid://99586024760220",
 		Flee = "rbxassetid://109817501693344",
 		Graze = "rbxassetid://110012176865922",
@@ -478,6 +521,7 @@ return {
 		Walk = "rbxassetid://86291447369439",
 	},
 	Warthog = {
+		Blink = "rbxassetid://107496339172668",
 		Exhausted = "rbxassetid://114955038238676",
 		Flee = "rbxassetid://125747092444292",
 		Graze = "rbxassetid://120132740254089",
@@ -489,6 +533,7 @@ return {
 		Walk = "rbxassetid://73004458956848",
 	},
 	Zebra = {
+		Blink = "rbxassetid://110256486352938",
 		Exhausted = "rbxassetid://106855243348755",
 		Flee = "rbxassetid://120382516947427",
 		Graze = "rbxassetid://131401974614320",
