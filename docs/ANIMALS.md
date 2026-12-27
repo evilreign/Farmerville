@@ -402,9 +402,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
   and one for food, and the panel says so.
-- From 25% below full (`AnimalInfo.NEEDY_AT`) its owner sees a bubble over it, like the one for
+- At 20% of full or less (`AnimalInfo.LOW_AT`) its owner sees a bubble over it, like the one for
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
-  thirsty (`src/client/NeedBubbles.luau`). It is gone once the animal has had enough. Which feed each
+  thirsty (`src/client/NeedBubbles.luau`). It is gone once there is more than that again. Which feed each
   species eats: `docs/FEED.md`.
 - Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
   rates are in `src/shared/AnimalInfo.luau`.

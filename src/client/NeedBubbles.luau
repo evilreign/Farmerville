@@ -5,7 +5,7 @@
 -- Like the one over an animal that is ready to harvest (Harvest.luau): a bag of the
 -- plainest feed it eats when it is hungry, a drop of water when it is thirsty, side
 -- by side when it is both. Over an animal that is also ready, they float above that
--- bubble. They go away once it has eaten or drunk enough (AnimalInfo.isNeedy).
+-- bubble. They show while its food or water is low (AnimalInfo.isLow).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,7 +38,7 @@ function NeedBubbles.needs(model: Model): (boolean, boolean)
 	end
 	local info = AnimalInfo.derive(variant, tonumber(model:GetAttribute("Size")) or 1)
 	local food, water = tonumber(model:GetAttribute("Food")), tonumber(model:GetAttribute("Water"))
-	return food ~= nil and AnimalInfo.isNeedy(food, info.maxFood), water ~= nil and AnimalInfo.isNeedy(water, info.maxWater)
+	return food ~= nil and AnimalInfo.isLow(food, info.maxFood), water ~= nil and AnimalInfo.isLow(water, info.maxWater)
 end
 
 local function disc(gui: BillboardGui, color: Color3, order: number): Frame

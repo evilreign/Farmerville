@@ -70,12 +70,19 @@ end
 AnimalInfo.OFFLINE_GROWTH = 0.25
 AnimalInfo.OFFLINE_APPETITE = 0.25
 
--- Hungry or thirsty at this share of full or less: it goes to eat or drink, and
--- its owner sees a bubble over it (client/NeedBubbles.luau).
+-- At this share of full or less it goes to eat or drink.
 AnimalInfo.NEEDY_AT = 0.75
 
 function AnimalInfo.isNeedy(amount: number, max: number): boolean
 	return amount <= max * AnimalInfo.NEEDY_AT
+end
+
+-- At this share of full or less its owner is told: a bubble over it
+-- (client/NeedBubbles.luau), and the count on joining (OfflineFarm.report).
+AnimalInfo.LOW_AT = 0.2
+
+function AnimalInfo.isLow(amount: number, max: number): boolean
+	return amount <= max * AnimalInfo.LOW_AT
 end
 
 -- Every species at size 1. Everything except growSeconds is multiplied by the
