@@ -1,4 +1,6 @@
-# World 1
+# World 1 Earth
+
+Players see it as "World 1 Earth" (`name` in `src/shared/Config/Worlds.luau`). In the code and these docs it is World 1 for short.
 
 A separate area of the same place, 5,000 studs east of the farm world. You arrive in a
 small **hub**, walk through the see-through **Zone 1** barrier, and you are in the **valley**,
