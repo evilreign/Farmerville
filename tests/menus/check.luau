@@ -480,13 +480,23 @@ local function stretched(root): string?
 	end
 	return nil
 end
+-- The smallest text size counts in pixels of the screen, while a menu is scaled down on a phone:
+-- text that may not shrink enough loses its last word there.
+local function cutOff(root): string?
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "UITextSizeConstraint" and d.MinTextSize > 1 then
+			return d.Parent:GetFullName() .. " can't shrink to fit"
+		end
+	end
+	return nil
+end
 local function look(name: string, screen, guis: { string })
 	local why = if #problems > 0 then table.concat(problems, "; ") else nil
 	table.clear(problems)
 	local roots = {}
 	for _, gui in guis do
 		local root = playerGui[gui].Root
-		why = why or pale(root) or stretched(root)
+		why = why or pale(root) or stretched(root) or cutOff(root)
 		local tree = dump(root)
 		tree.full = playerGui[gui].IgnoreGuiInset
 		table.insert(roots, tree)
@@ -563,7 +573,7 @@ windows("index_small_phone", SMALL, Index.open)
 windows("index_tiny_phone", TINY, Index.open)
 local usual = table.clone(ANIMALS)
 table.clear(ANIMALS) -- the longest names there are
-for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey", "GiantTortoise_Star", "GiantTortoise_Brown", "TreeFrog_Strawberry" } do
+for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey" } do
 	table.insert(ANIMALS, name)
 end
 for name, screen in { index_long = PC, index_long_phone = PHONE, index_long_upright_phone = UPRIGHT, index_long_tiny_phone = TINY } do

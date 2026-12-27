@@ -104,8 +104,9 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
     if (typeof n.Text === 'string' && n.Text && !n.TextTransparency) {
       const t = document.createElement('div'), p = pad(n);
       if (n.TextScaled) { // the largest that fits on one line
-        n.TextSize = (kids(n, 'UITextSizeConstraint')[0] || { MaxTextSize: 100 }).MaxTextSize;
-        for (; n.TextSize > 14; n.TextSize--) { pen.font = font(n); if (pen.measureText(plain(n)).width <= w) break; }
+        const most = kids(n, 'UITextSizeConstraint')[0]; // in pixels of the screen, not of the scaled menu
+        n.TextSize = Math.floor(Math.min(h, most ? most.MaxTextSize / scale : 100));
+        for (; n.TextSize > 1; n.TextSize--) { pen.font = font(n); if (pen.measureText(plain(n)).width <= w) break; }
       }
       if (n.RichText) t.innerHTML = n.Text.replace(/<font([^>]*)>/g, (_, a) => `<span style="${(a.match(/color="([^"]*)"/) || [, ''])[1] && 'color:' + a.match(/color="([^"]*)"/)[1]};${/size="/.test(a) ? 'font-size:' + a.match(/size="([^"]*)"/)[1] + 'px' : ''}">`).replace(/<\/font>/g, '</span>');
       else t.textContent = n.Text;
