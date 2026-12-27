@@ -257,6 +257,8 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 			wide = 1
 		end
 		local lUp = hUp
+		-- The head's share (Animals Neck.follow); the neck bone has the rest.
+		local hw = if type(measured.follow) == "number" then math.clamp(measured.follow, 0, 1) else 0.5
 		return function(): (Vector3, Vector3, Vector3?)
 			local cf = hb.TransformedWorldCFrame
 			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
@@ -268,10 +270,10 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 				-- following the head and following the neck, so a head pitched
 				-- down (the tug's Struggle) doesn't swing it off the neck.
 				local ncf = n.TransformedWorldCFrame
-				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 0.5)
-				dir = (dir + ncf:VectorToWorldSpace(nAxis)).Unit
+				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 1 - hw)
+				dir = (dir * hw + ncf:VectorToWorldSpace(nAxis) * (1 - hw)).Unit
 				if up then
-					up = (up + ncf:VectorToWorldSpace(nUp)).Unit
+					up = (up * hw + ncf:VectorToWorldSpace(nUp) * (1 - hw)).Unit
 				end
 			end
 			return at, dir, up
