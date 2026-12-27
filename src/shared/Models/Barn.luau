@@ -514,7 +514,7 @@ local function wallLantern(cf: CFrame, x: number, y: number, rangeStuds: number)
 end
 
 -- Lantern hanging on a chain from `top` (world point on a beam underside).
-local function hangingLantern(top: Vector3, chain: number)
+local function hangingLantern(top: Vector3, chain: number, range: number?)
 	local metal = S.gilded and PAL.gold or PAL.iron
 	blk(V3(0.12, chain, 0.12), CF(top - V3(0, chain / 2, 0)), MAT.Metal, PAL.iron, DECOR)
 	local c = top - V3(0, chain + 0.6, 0)
@@ -522,7 +522,7 @@ local function hangingLantern(top: Vector3, chain: number)
 	blk(V3(0.75, 0.95, 0.75), CF(c), MAT.Glass, Color3.fromRGB(255, 226, 170), { decor = true, tr = 0.35 })
 	blk(V3(0.85, 0.2, 0.85), CF(c - V3(0, 0.55, 0)), MAT.Metal, metal, DECOR)
 	local bulb = ball(c, 0.34, MAT.Neon, PAL.lamp, DECOR)
-	Build.light(bulb, "Point", { Range = 18, Brightness = 1.5, Color = PAL.lamp, Shadows = false })
+	Build.light(bulb, "Point", { Range = range or 18, Brightness = 1.5, Color = PAL.lamp, Shadows = false })
 end
 
 ---------------------------------------------------------------------------
@@ -1212,7 +1212,8 @@ function Barn.build(model: Model, tier: any, rng: Random)
 			end
 		end
 	end
-	-- wall posts at each bent on both storeys, and roof trusses above
+	-- wall posts at each bent on both storeys. Nothing crosses the loft: tall animals and
+	-- things stand up there, right up to the roof (owner's request)
 	for _, z in bents do
 		local onStairs = z > zBot - 0.6 and z < zTop + 0.6
 		local overOpening = z > zo1 - 0.6 and z < zTop + 0.6
@@ -1226,24 +1227,6 @@ function Barn.build(model: Model, tier: any, rng: Random)
 			blk(V3(0.7, U, 0.9), CF(xi0 + 0.35, G + U / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
 		end
 		blk(V3(0.7, U, 0.9), CF(xi1 - 0.35, G + U / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-		-- tie beam at the eaves
-		blk(V3(iw, 0.8, 0.7), CF(bx, E - 0.1, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-		if S.gambrel then
-			local ka, kb = prof[2][1], prof[2][2]
-			for s = -1, 1, 2 do
-				local kx = s < 0 and (x0 + ka + 0.6) or (x1 - ka - 0.6)
-				blk(V3(0.6, kb - 0.6, 0.6), CF(kx, E + (kb - 0.6) / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-			end
-			blk(V3(W - 2 * ka - 0.6, 0.7, 0.6), CF(bx, E + kb - 0.8, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-			local kpH = Rh - kb - 0.6
-			blk(V3(0.6, kpH, 0.6), CF(bx, E + kb - 0.45 + kpH / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-		else
-			local kpH = Rh - 1.2
-			blk(V3(0.6, kpH, 0.6), CF(bx, E + kpH / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-			for s = -1, 1, 2 do
-				bar(V3(bx, E + 0.6, z), V3(bx + s * W * 0.25, E + Rh * 0.5 - 0.9, z), 0.5, 0.5, MAT.Wood, vary(PAL.timber, 0.05), DECOR)
-			end
-		end
 	end
 	-- ridge beam inside
 	blk(V3(0.7, 0.8, id), CF(bx, ridgeY - 1.1, 0), MAT.Wood, vary(PAL.timber, 0.04), DECOR)
@@ -1257,7 +1240,12 @@ function Barn.build(model: Model, tier: any, rng: Random)
 		hangingLantern(V3(lanternX, G - deckT, 0), 2.2)
 	end
 	local upperZ = bents[math.max(1, math.floor(#bents / 2))] or 0
-	hangingLantern(V3(bx, E - 0.5, upperZ), 1.2)
+	-- two by the side walls, out of the way
+	for s = -1, 1, 2 do
+		local wx = if s < 0 then xi0 else xi1
+		blk(V3(1.5, 0.3, 0.3), CF(wx - s * 0.75, E - 0.7, upperZ), MAT.Wood, vary(PAL.timber, 0.04), DECOR)
+		hangingLantern(V3(wx - s * 1.2, E - 0.85, upperZ), 0.4, math.max(18, W * 0.6))
+	end
 
 	-- Roof -----------------------------------------------------------------------------
 	roof(prof)

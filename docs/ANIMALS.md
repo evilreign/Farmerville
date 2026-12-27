@@ -395,7 +395,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   full ground floor takes no more animals even while the loft is empty. Farms
   saved with more on one floor keep those animals. The animals in the barn move
   along with it. Animals can be put on the loft floor too (aim at it from inside the
-  barn): they stay up there, wander the loft but not the stair opening, and
+  barn), as tall as fits under the roof there: they stay up there, wander the loft but not the stair opening, and
   eat and drink only from troughs on the loft. A gate in each doorway lets players
   through (`BarnGateService`, `src/client/BarnGates.luau`). E collects from an
   animal that is ready first: until then the gate's own prompt is hidden.
