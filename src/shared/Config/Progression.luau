@@ -28,6 +28,9 @@ Progression.MAX_BUILD_HEIGHT = 90
 -- each tier. Nobody loses land or a barn they have, whichever it is and was.
 ---------------------------------------------------------------------------
 Progression.BY_REBIRTH = true
+-- May players move their barn in build mode? Off for now (Alex). Barns that were moved
+-- before stay where they are, and a bigger barn still finds its own room.
+Progression.BARN_MOVES = false
 
 -- The land and barn tier a player has from that many rebirths on. The barn tier's
 -- minLandTier must fit the land (tests/rebirth_farm checks).

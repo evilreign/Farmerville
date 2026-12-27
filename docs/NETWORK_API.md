@@ -53,7 +53,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (the crate must be in stock) |
 | `Place` | `{ itemId, cframe }` world CFrame of the model pivot | `uid` |
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section) |
-| `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |
+| `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
