@@ -249,12 +249,15 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if finite(raw.coins) then
 		data.coins = math.max(0, math.floor(raw.coins))
 	end
+	local refund = 0 -- for things that are no longer in the game (Catalog.REMOVED)
 	if type(raw.inventory) == "table" then
 		local inv = {}
 		for savedId, count in raw.inventory do
 			local id = currentId(savedId)
 			if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
 				inv[id] = (inv[id] or 0) + math.floor(count)
+			elseif Catalog.REMOVED[savedId] and finite(count) and count >= 1 then
+				refund += Catalog.REMOVED[savedId] * math.floor(count)
 			end
 		end
 		data.inventory = inv
@@ -271,7 +274,10 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if type(raw.items) == "table" then
 		local items, seen = {}, {}
 		for _, rec in raw.items do
-			if
+			if type(rec) == "table" and type(rec.uid) == "string" and not seen[rec.uid] and Catalog.REMOVED[rec.id] then
+				seen[rec.uid] = true
+				refund += Catalog.REMOVED[rec.id]
+			elseif
 				type(rec) == "table"
 				and type(rec.uid) == "string"
 				and not seen[rec.uid]
@@ -302,6 +308,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		end
 		data.items = items
 	end
+	data.coins += math.ceil(refund - 1e-6)
 	if type(raw.bucket) == "table" and finite(raw.bucket.tier) and finite(raw.bucket.water) then
 		local tier = math.clamp(math.floor(raw.bucket.tier), 1, #Water.BUCKETS)
 		data.bucket = { tier = tier, water = math.clamp(raw.bucket.water, 0, Water.BUCKETS[tier].capacity) }

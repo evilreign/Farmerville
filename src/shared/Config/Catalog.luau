@@ -137,7 +137,6 @@ local landscaping = {
 	{ "land_hedge", "Boxwood Hedge", "Garden", "Common", 120, Vector3.new(8, 4, 3), 6, "A neatly clipped low hedge." },
 	{ "land_stone_wall", "Dry Stone Wall", "Garden", "Common", 260, Vector3.new(8, 4, 2.5), 4, "Stacked fieldstone, decorative only." },
 	{ "land_planter", "Planter Box", "Garden", "Common", 180, Vector3.new(4, 3, 4), 4, "A square planter with a shrub." },
-	{ "land_grass_mound", "Grass Mound", "Garden", "Common", 200, Vector3.new(12, 3, 12), 3, "A gentle grassy hillock." },
 	{ "land_hedge_tall", "Tall Privet Hedge", "Garden", "Uncommon", 220, Vector3.new(8, 9, 3.5), 6, "A dense, tall hedge for privacy." },
 	{ "land_flower_bed", "Raised Flower Bed", "Garden", "Uncommon", 350, Vector3.new(8, 2.5, 4), 3, "Timber bed bursting with flowers." },
 	{ "land_tree_oak", "Young Oak Tree", "Garden", "Uncommon", 600, Vector3.new(14, 22, 14), 2, "A sturdy oak with a full canopy." },
@@ -292,6 +291,12 @@ Catalog.CRATES_BY_ID = cratesById
 -- Finished but not given out: no crate rolls or shows them, and the chances of the rest fill up
 -- the 100%. Take an item out of this list to put it in its crates.
 Catalog.HELD_BACK = {} :: { [string]: boolean }
+
+-- Items that are no longer in the game, with the coins each one is worth. PlayerData takes them
+-- out of a save when it loads and pays for them, rounded up to whole coins in all.
+Catalog.REMOVED = {
+	land_grass_mound = 2500 / 3, -- three came in a Garden Crate of 2,500
+} :: { [string]: number }
 
 function Catalog.isCrateItem(item: Item): boolean
 	return item.category == "Landscaping" or item.category == "Decoration"

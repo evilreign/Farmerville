@@ -464,9 +464,6 @@ return {
 			{ "FlyCR", "FlyC", Vector3.new(-2, 2, -0.695) },
 		},
 	},
-	land_grass_mound = {
-		height = 2.924,
-	},
 	land_gravel_yard = {
 		height = 0.705,
 		sink = 0.55,
