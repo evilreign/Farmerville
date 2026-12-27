@@ -915,7 +915,6 @@ local function run(animal: Model, info: { [string]: any })
 			if not introFlags.eyesPlayer and phaseTime >= I.eyesPlayer then
 				introFlags.eyesPlayer = true
 				cine:event("standoffEyes", { who = "player" })
-				ui:odds({ variant = variantName, size = animalScale, finish = Animals.finishOf(animal) })
 				squint = Squint.player(character)
 			end
 			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
@@ -928,6 +927,8 @@ local function run(animal: Model, info: { [string]: any })
 					idle.TimePosition = 0
 				end
 				cine:event("standoffEyes", { who = "animal" })
+				-- Stays up until the wide shot, whichever close-up comes first.
+				ui:odds({ variant = variantName, size = animalScale, finish = Animals.finishOf(animal) })
 				squintAnimal = Squint.animal(animal)
 			end
 			if not introFlags.wide and phaseTime >= I.wide then
