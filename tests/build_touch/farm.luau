@@ -138,17 +138,11 @@ local actions = {}
 local GuiService = { TouchControlsEnabled = true, GetGuiInset = function()
 	return INSET
 end }
-local hotbar = true
 local rendered = signal()
 local services = {
 	UserInputService = UIS,
 	GuiService = GuiService,
 	RunService = { RenderStepped = rendered },
-	StarterGui = { SetCoreGuiEnabled = function(_, _, on)
-		hotbar = on
-	end, GetCoreGuiEnabled = function()
-		return hotbar
-	end },
 	ContextActionService = {
 		BindActionAtPriority = function(_, name, f)
 			actions[name] = f
@@ -413,7 +407,7 @@ local parts = {
 	pivotOf = pivotOf, build = build, buildFence = buildFence, put = put,
 	frame = frame, down = down, move = move, up = up, tap = tap, drag = drag, screen = screen,
 	hotbar = function()
-		return hotbar
+		return load("src/client/UI/HotbarShown").get()
 	end,
 }
 for name, value in parts do

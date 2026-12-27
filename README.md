@@ -42,7 +42,9 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
 | **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it |
-| **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
+| **1** to **9** (or click or tap the slot) | Use what is in that slot of the bar at the bottom: hold it, or start placing it. The same again puts it away. On a gamepad **LB** and **RB** go through what can be held |
+| Drag something from the inventory to the bar | Keeps it in that slot, also the next time you play. Drag a slot to another to swap them, or off the bar to put it back in the inventory. On a touch screen, hold it for a moment first; a swipe still scrolls. Check: `lune run tests/hotbar/check.luau` |
+| The hammer, in slot **1** until you move it | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
 | **B** | Build mode on/off (takes the hammer out and puts it away) |
 | In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
