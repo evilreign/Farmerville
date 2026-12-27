@@ -196,6 +196,57 @@ result = ask("RideAnimal", "nobody", true)
 check("one that isn't theirs", not result.ok)
 check("none of that left one out", animal("a2"):GetAttribute("Leashed") == nil and animal("a3"):GetAttribute("Leashed") == nil)
 
+print("-- gates")
+local function gate(x: number, y: number, z: number): any
+	local base = { Name = "GateBase", Position = Vector3.new(1000 + x, y, z), IsA = function()
+		return true
+	end }
+	local one: any = setmetatable({ Name = "BarnGate", isGate = true }, { __index = getmetatable(player).__index })
+	one.attributes = { Label = "Fence gate" }
+	function one.FindFirstChild(_, name)
+		return if name == "GateBase" then base else nil
+	end
+	function one.FindFirstChildWhichIsA()
+		return base
+	end
+	function one.GetChildren()
+		return {}
+	end
+	function one.IsDescendantOf()
+		return true
+	end
+	function one.GetBoundingBox()
+		return CFrame.new(base.Position)
+	end
+	return setmetatable(one, getmetatable(player))
+end
+local BarnGate = server.run("src/shared/BarnGate")
+local function open(one: any): any
+	local answer: any = nil
+	server.ask("OpenGate", player, { gate = one }, function(result)
+		answer = result
+	end)
+	World.run(0.1)
+	return answer
+end
+for _, size in { 1, 8 } do
+	start({ { "Elephant_Gray", size, { x = 5, z = -30, yaw = 0 } } })
+	stand(5, -30)
+	local shut, far, loft = gate(5, 0, -44), gate(5, 0, -300), gate(5, 20 * size, -30)
+	for _, one in { shut, far, loft } do
+		server.tag(one, BarnGate.TAG)
+	end
+	check(size .. "x elephant: not on foot", not open(shut).ok and shut:GetAttribute("Open") == false)
+	local on = ask("RideAnimal", "a1", true)
+	check("  open from its back", on.ok and open(shut).ok and shut:GetAttribute("Open") == true, on.error)
+	check("  and shut", open(shut).ok and shut:GetAttribute("Open") == false)
+	check("  not one far away, or a floor up", not open(far).ok and not open(loft).ok)
+	check("  nor something that is no gate", not open(gate(5, 0, -44)).ok and not open(nil).ok)
+	shut:SetAttribute(BarnGate.HELD, true)
+	open(shut)
+	check("  one held open for a pen is left alone", shut:GetAttribute("Open") == false)
+end
+
 local store = start({ { "Horse_Bay", 1 } })
 stand(5, -30)
 ask("RideAnimal", "a1", true)
@@ -275,6 +326,20 @@ yaw, pace = go(1, 1, Vector3.zero, 1)
 check("letting go: it stops, facing the same way", near(yaw, 1) and pace == 0, pace)
 _, pace = go(0, 0, AHEAD * 0.5, 1)
 check("half a thumbstick: half as fast", near(pace, 0.5), pace)
+
+local Gates = luau.load(fs.readFile("src/client/RideGates.luau"), {
+	debugName = "RideGates",
+	environment = { game = anything, script = anything, Vector2 = roblox.Vector2, Vector3 = Vector3, math = math, Enum = roblox.Enum, require = function()
+		return BarnGate
+	end },
+})()
+do
+	local near1, near2, up, held = gate(0, 0, 6), gate(0, 0, 9), gate(0, 14, 1), gate(0, 0, 2)
+	held:SetAttribute(BarnGate.HELD, true)
+	local rider = Vector3.new(1000, 85, 0)
+	check("the nearest gate, however high up they sit", Gates.nearest({ near2, up, held, near1 }, rider, 0, 12) == near1)
+	check("none in reach", Gates.nearest({ near1, near2 }, rider, 0, 5) == nil)
+end
 
 print("-- up and down with its back")
 check("a narrow back, a wide one", Client.width(0.5) == 0 and Client.width(2) == 1)

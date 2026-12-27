@@ -455,6 +455,8 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
   through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
 - Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
+  because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
 - The rider's clips are `Mount_Sit` (narrow backs), `Mount_Wide` (wide ones, mixed by the width of the back) and `Mount_Bob`
