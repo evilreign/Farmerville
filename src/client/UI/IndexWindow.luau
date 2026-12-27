@@ -64,29 +64,24 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local preview = Viewport.create(area, function()
 		return Animals.build(variant, nil, finishId)
 	end, { group = group, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	local kind = C.label({
+	C.label({
 		Name = "Kind",
 		Text = AnimalInfo.label(variant, nil, finishId),
 		FontFace = Fonts.western,
-		TextSize = 15,
 		TextColor3 = Colors.woodText,
-		TextScaled = true, -- "Diamond Komodo Dragon" has to fit too
+		TextScaled = true, -- as high as the label, and smaller for "Diamond Komodo Dragon"
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(1, 8, 0, 20),
+		Size = UDim2.new(1, 8, 0, 16),
 		LayoutOrder = 2,
 		Parent = body,
 	})
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize = 12
-	limit.MaxTextSize = 15
-	limit.Parent = kind
 	local status = C.label({
 		Name = "Status",
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, 0, 0, 22),
 		LayoutOrder = 3,
 		Parent = body,
 	})
