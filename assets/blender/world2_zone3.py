@@ -1,4 +1,4 @@
-"""World 2, Zone 3: The Breakthrough. The shapes behind W2Pack_Zone3.
+"""World 2, Zone 3: The Breakthrough. The shapes behind W2Pack_Zone3, Zone3Wall and Zone3Wild.
 
 The miners dug until they hit a wall nobody had built for them: huge old blocks with animals carved in them that no one had ever
 seen. They broke through, and green light came out. Near the gate it is still the mine (drill, rails, scaffolds); beyond the
@@ -525,8 +525,8 @@ def lookout(s):
 
 def footprint(s):
     """One huge three-toed track, painted flat on the ground (never a pit). It walks towards -Y."""
-    half = [(0.0, 1.9), (0.7, 1.6), (1.05, 0.7), (1.35, -0.4), (2.05, -1.6), (2.9, -2.9), (3.5, -4.1), (2.55, -3.5), (1.6, -2.4), (0.95, -1.7),
-            (1.02, -2.9), (0.8, -4.2), (0.36, -5.2), (0.0, -6.0)]
+    half = [(0.0, 1.9), (0.75, 1.6), (1.1, 0.7), (1.45, -0.4), (2.3, -1.6), (2.95, -3.0), (3.0, -4.3), (2.3, -3.9), (1.6, -2.9), (1.05, -2.1),
+            (1.2, -3.2), (1.05, -4.5), (0.5, -5.6), (0.0, -6.1)]
     ring = [V(x, y, 0) for x, y in half] + [V(-x, y, 0) for x, y in half[-2:0:-1]]
     s.k.loft([ring, [p + UP * 0.08 for p in ring]], "break_track")
     s.weight = 0.7
@@ -671,8 +671,6 @@ def in_jungle_leaves(fn):
 
 
 FOLIAGE = "w1_jungle_foliage"
-# Three packs, so that every texture is as sharp as World 1's: this module's is what the miners left, and
-# world2_zone3wall.py and world2_zone3wild.py hand out the other two.
 WALL = {"BreachArch": breach, "WallA": wall_a, "WallB": wall_b}
 MINERS = {
     "Drill": drill, "ScaffoldFrame": scaffold, "Rubble": rubble, "BlastBox": blastbox, "RailEnd": railend, "LanternPost": lanternpost,
@@ -682,10 +680,5 @@ WILD = {
     "FossilSlab": fossilslab, "Footprint": footprint, "Cycad": cycad, "TreeFern": treefern, "FernBush": fernbush, "Horsetails": horsetails,
     "GreatPine": greatpine, "FallenTrunk": fallentrunk, "Amber": amber, "Sunstone": sunstone, "Vines": vines, "Sprout": sprout, "Chips": chips,
 }
-
-
-def pack(models):
-    return {"Break" + name: in_jungle_leaves(fn) for name, fn in models.items()}
-
-
-MODELS = pack(MINERS)
+MODELS = {"Break" + name: in_jungle_leaves(fn) for name, fn in {**WALL, **MINERS, **WILD}.items()}
+PACKS = {pack: ["Break" + name for name in names] for pack, names in (("Zone3", MINERS), ("Zone3Wall", WALL), ("Zone3Wild", WILD))}
