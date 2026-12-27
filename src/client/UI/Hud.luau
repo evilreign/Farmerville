@@ -1,10 +1,10 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth on the right side, a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), Rebirth and Shop on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onDevCoins })
+--   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -34,7 +34,7 @@ local Fonts = Theme.Fonts
 type DockButton = { button: TextButton, api: any, label: TextLabel, halo: Frame?, setActive: (boolean) -> () }
 
 local dock: { [string]: DockButton } = {}
-local rebirthSpot: Frame? = nil
+local rightButtons: Frame? = nil
 local flyIndicator: Frame? = nil
 local flyIndicatorText: TextLabel? = nil
 
@@ -347,17 +347,22 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth (the middle of the right side)
+	-- Rebirth and Shop (the middle of the right side)
 	---------------------------------------------------------------------------
-	local rebirth = C.frame({
-		Name = "RebirthSpot",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, 0),
-		Size = UDim2.fromOffset(size, size),
-		Parent = root,
-	})
-	hudButton(rebirth, "Rebirth", if UIArt.Icons.Rebirth.id ~= "" then UIArt.Icons.Rebirth else "🔄", "Rebirth", "U", 1, call("onRebirth"))
-	rebirthSpot = rebirth
+	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
+	local function rightButton(id: string, picture: UIArt.Picture, emoji: string, label: string, key: string, offset: number, onClick: () -> ())
+		local spot = C.frame({
+			Name = id .. "Spot",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, offset),
+			Size = UDim2.fromOffset(size, size),
+			Parent = right,
+		})
+		hudButton(spot, id, if picture.id ~= "" then picture else emoji, label, key, 1, onClick)
+	end
+	rightButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "Rebirth", "U", 0, call("onRebirth"))
+	rightButton("Shop", UIArt.Icons.Shop, "🛒", "Shop", "P", DockLayout.shopOffset(touch), call("onShop"))
+	rightButtons = right
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)
@@ -418,8 +423,8 @@ function Hud.setBuildActive(on: boolean)
 		b.setActive(on)
 	end
 	-- On a touch screen the turn and place buttons need that side.
-	if rebirthSpot then
-		rebirthSpot.Visible = not (on and isTouch())
+	if rightButtons then
+		rightButtons.Visible = not (on and isTouch())
 	end
 end
 
