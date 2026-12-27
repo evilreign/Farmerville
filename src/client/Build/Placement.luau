@@ -6,7 +6,7 @@ local GuiService = game:GetService("GuiService")
 local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
-local BarnPen = require(Shared.BarnPen)
+local BarnWalls = require(Shared.BarnWalls)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -98,22 +98,75 @@ function Placement.isValid(cf: CFrame, size: Vector3, plotCF: CFrame, landSize: 
 	return true, nil
 end
 
--- Is this item a trough that would stand in a wall of the player's own barn?
--- Mirrors the server check.
+-- A barn model as BarnWalls wants it: { x, z, yaw } on the plot, and its tier.
+function Placement.barnOn(barn: Instance?, plotCF: CFrame): (any, any)
+	local tier = barn and Progression.BARN_TIERS[tonumber(barn:GetAttribute("BarnTier")) or 0]
+	if not barn or not barn:IsA("Model") or not tier then
+		return nil, nil
+	end
+	local pivot = barn:GetPivot()
+	local at = plotCF:ToObjectSpace(pivot)
+	return { x = at.X, z = at.Z, yaw = math.rad(Placement.yawOf(pivot, plotCF)) }, tier
+end
+
+-- Would this item go through the player's own barn? Mirrors the server check.
 function Placement.inBarnWall(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame): boolean
 	local plot = State.plotModel()
-	local barn = plot and plot:FindFirstChild("Barn")
-	local tier = barn and Progression.BARN_TIERS[tonumber(barn:GetAttribute("BarnTier")) or 0]
-	if not itemId or not Catalog.isTrough(itemId) or not barn or not barn:IsA("Model") or not tier then
+	local barn, tier = Placement.barnOn(plot and plot:FindFirstChild("Barn"), plotCF)
+	local item = itemId and Catalog.get(itemId)
+	if not barn or not item then
 		return false
 	end
-	local at, item = plotCF:ToObjectSpace(barn:GetPivot()), plotCF:ToObjectSpace(cf)
-	return BarnPen.inWall(
-		{ x = at.X, z = at.Z, yaw = math.rad(Placement.yawOf(barn:GetPivot(), plotCF)) },
-		tier,
-		{ x = item.X, z = item.Z, yaw = math.rad(Placement.yawOf(cf, plotCF)), sx = size.X, sz = size.Z },
-		item.Y
-	)
+	local at = plotCF:ToObjectSpace(cf)
+	return BarnWalls.blocks(barn, tier, {
+		id = item.id,
+		x = at.X,
+		y = at.Y,
+		z = at.Z,
+		yaw = math.rad(Placement.yawOf(cf, plotCF)),
+		len = if item.category == "Fence" then size.X else nil,
+	})
+end
+
+-- The nearest spot beside the wall that `cf` is in, up to SLIDE studs away and on the
+-- same floor; nil when there is none. `exclude` is for Placement.surfaceYAt.
+local SLIDE, SLIDE_STEP = 4, 0.25
+local SLIDE_PROBES = 8 -- free spots to try for one on the same floor
+local slides: { Vector3 } = {}
+for x = -SLIDE, SLIDE, SLIDE_STEP do
+	for z = -SLIDE, SLIDE, SLIDE_STEP do
+		-- Straight out of a wall in fine steps, out of a corner in coarser ones.
+		if (x == 0) ~= (z == 0) or (x ~= 0 and x % 0.5 == 0 and z % 0.5 == 0) then
+			table.insert(slides, Vector3.new(x, 0, z))
+		end
+	end
+end
+table.sort(slides, function(a, b)
+	local da, db = a:Dot(a), b:Dot(b)
+	if da ~= db then
+		return da < db
+	end
+	return if a.X ~= b.X then a.X < b.X else a.Z < b.Z
+end)
+function Placement.besideBarn(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame, landSize: number, groundY: number, exclude: { Instance }?): CFrame?
+	local probes = 0
+	for _, by in slides do
+		local to = cf + plotCF:VectorToWorldSpace(by)
+		if not Placement.inBarnWall(itemId, to, size, plotCF) and Placement.isValid(to, size, plotCF, landSize, groundY) then
+			probes += 1
+			local y = Placement.surfaceYAt(to.X, to.Z, to.Y + Placement.PROBE_UP, exclude)
+			if y and math.abs(y - to.Y) <= Placement.PROBE_UP then
+				to += Vector3.new(0, y - to.Y, 0)
+				if not Placement.inBarnWall(itemId, to, size, plotCF) then
+					return to
+				end
+			end
+			if probes >= SLIDE_PROBES then
+				return nil
+			end
+		end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@ local camera, INSET, UIS, GuiService, actions = F.camera, F.INSET, F.UIS, F.GuiS
 local ui, State, items, HALF, SIZES, load = F.ui, F.State, F.items, F.HALF, F.SIZES, F.load
 local pivotOf, build, buildFence, put = F.pivotOf, F.build, F.buildFence, F.put
 local frame, down, move, up, tap, drag, screen = F.frame, F.down, F.move, F.up, F.tap, F.drag, F.screen
+F.stubs["src/client/Util"] = setmetatable({ round1 = tostring }, { __index = F.stubs["src/client/Util"] })
 local BuildMode = load("src/client/Build/BuildMode")
 
 local failed = 0
@@ -229,6 +230,95 @@ mouseDrag(screen(-5.5, 2.5, 4), screen(4.2, 2.5, 4.4))
 check("a mouse drag puts a fence in line at once", #F.sent == 1 and (pivotOf(a).Position - Vector3.new(4.5, 0, 4)).Magnitude < 0.01, at(a))
 mouseDrag(screen(4.5, 4, 4), screen(-5.2, 4, 4.3))
 check("and back", (pivotOf(a).Position - home).Magnitude < 0.01, at(a))
+
+---------------------------------------------------------------------------
+-- The barn is in the way
+---------------------------------------------------------------------------
+-- Straight down on its left wall (at x = -W). Its walls and roof are looked through.
+local Progression = load("src/shared/Config/Progression")
+local TIER = Progression.BARN_TIERS[1]
+barn = F.barn()
+barn:PivotTo(CFrame.new(0, 0, 10))
+barn.PrimaryPart.Size = Vector3.new(0.1, 0.1, 0.1)
+local LEFT, MIDDLE = -(TIER.width + TIER.penDepth) / 2, 10
+local INNER = LEFT + 1
+for _, model in items:GetChildren() do
+	model:Destroy()
+end
+frame()
+local function aim(tool, x, z)
+	tool:update(Vector3.new(x, 0, z), false)
+	return tool.finish
+end
+local function near(p, x, z): boolean
+	return math.abs(p.X - x) < 0.02 and math.abs(p.Z - z) < 0.02
+end
+local called = {}
+local function newTool()
+	return FenceTool.new({
+		itemId = "fence_t1", plotCF = CFrame.new(), groundY = 0,
+		landSize = function() return HALF * 2 end, snapStep = function() return 4 end,
+		itemsFolder = function() return items end, barn = function() return barn end,
+		notify = function(text) table.insert(F.notices, text) end, count = function() return 99 end,
+		call = function(_, payload)
+			table.insert(called, payload)
+			return { ok = true }
+		end,
+	})
+end
+local tool = newTool()
+aim(tool, LEFT - 12, MIDDLE - 2)
+tool:click()
+local start = tool.start
+local finish = aim(tool, 24, start.Z)
+check("a fence drawn across the barn ends at its wall", near(finish, LEFT, start.Z) and tool.runValid, finish)
+tool:click()
+check("and is built up to there", #called == 1 and near(called[1].b, LEFT, start.Z))
+F.notices = {}
+aim(tool, 0, start.Z)
+tool:click()
+check("from the wall it can't go on inwards", #called == 1 and F.notices[1] == "The barn is in the way.", F.notices[1])
+tool:destroy()
+tool = newTool()
+aim(tool, -8, MIDDLE + 2)
+tool:click()
+start = tool.start
+finish = aim(tool, LEFT - 12, start.Z)
+check("a fence in the barn ends at the inside of its wall", near(finish, INNER, start.Z) and tool.runValid, finish)
+tool:destroy()
+
+camera.CFrame = CFrame.new(LEFT, 60, MIDDLE) * CFrame.Angles(math.rad(-90), 0, 0)
+frame()
+local thing = put("thing", build("deco_gnome", SIZES.deco_gnome), LEFT - 14, MIDDLE)
+frame()
+local function halfOf(axis: string): number
+	return load("src/shared/Config/Catalog").get("deco_gnome").size[axis] / 2
+end
+mouseDrag(screen(LEFT - 14, 0, MIDDLE), screen(LEFT, 0, MIDDLE))
+local where = pivotOf(thing).Position
+check("a thing dragged into the wall stands beside it", near(where, LEFT - halfOf("X"), where.Z) or near(where, INNER + halfOf("X"), where.Z), at(thing))
+thing:PivotTo(CFrame.new(LEFT, 0, MIDDLE))
+mouse(screen(LEFT, 0, MIDDLE) + INSET)
+F.sent = {}
+mouseDrag(screen(LEFT, 0, MIDDLE), screen(LEFT - 14, 0, MIDDLE))
+check("one that is in the wall already can be moved away", #F.sent == 1 and pivotOf(thing).Position.X < LEFT - 8, at(thing))
+thing:PivotTo(CFrame.new(LEFT - 14, 0, MIDDLE))
+local pine = CFrame.new(-8, 0, MIDDLE)
+check("a tree in the barn is in its way", Placement.inBarnWall("land_tree_pine", pine, Vector3.one, CFrame.new()))
+check("and has no place beside it", Placement.besideBarn("land_tree_pine", pine, Vector3.one, CFrame.new(), HALF * 2, 0) == nil)
+-- With no room to slide to, the thing you hold says why it is red.
+local slide = Placement.besideBarn
+Placement.besideBarn = function() return nil end
+State.current.inventory.deco_gnome = 1
+BuildMode.enter("deco_gnome")
+mouse(screen(LEFT, 0, MIDDLE) + INSET)
+local held = BuildMode.getSession()
+check("a sign over it says so", held.inWall and not held.valid and held.ghostSign ~= nil and held.ghostSign.Enabled)
+mouse(screen(LEFT - 14, 0, MIDDLE) + INSET)
+check("and goes away again", held.valid and not held.ghostSign.Enabled)
+Placement.besideBarn = slide
+mouse(screen(LEFT, 0, MIDDLE) + INSET)
+check("a new one slides beside the wall", held.valid and math.abs(held.lastCF.Position.X - LEFT) >= halfOf("X"), held.lastCF.Position)
 BuildMode.exit()
 check("closed", actions.FV_BuildDrag == nil and F.hotbar() and GuiService.TouchControlsEnabled)
 check("no warnings", #F.problems == 0, table.concat(F.problems, "; "))
