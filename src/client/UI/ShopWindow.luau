@@ -492,7 +492,7 @@ local function cratesPage(win, page: Frame)
 	Theme.padding(header, 0, 14, 0, 14)
 	C.label({
 		Name = "Blurb",
-		Text = "Restocked every 30 minutes. Rarer crates come in less often.",
+		Text = "Restocked every 10 minutes. Rarer crates come in less often.",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.paperTop,

@@ -136,7 +136,7 @@ Net.register("BuyCrate", function(player, payload)
 	end
 	local data = PlayerData.get(player)
 	if not ShopService.stockFor(data).stock[crate.id] then
-		return Net.fail("That crate is sold out. Diana restocks every 30 minutes.")
+		return Net.fail("That crate is sold out. Diana restocks every 10 minutes.")
 	end
 	if data.coins < crate.price then
 		return Net.needCoins(crate.price - data.coins)
