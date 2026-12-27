@@ -24,17 +24,18 @@ Walk up to Hank and press **E**:
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
+  | 3 | Items in their bag at that moment, never more than they have, except where the rule below asks for a newer item |
   | 2 | Items their own animals give |
   | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
   | 2 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
-- Each board mixes old and new (`Orders.AGES`). New is the furthest zone with a ticket, and the zone of an animal
-  from further on. The aim is 5 orders that ask for a new item together with an old one from any earlier zone, 3 with
-  only new items, and 2 with only old ones from the two zones before the newest (`RECENT_ZONES`). So a cheap Zone 1 item comes as
-  part of an order that pays well. What the player has goes first: the bag and animals lines never ask for something else to
-  reach those numbers.
+- An order with an item from one zone before the player's newest asks for at least 2 items, and one with an item from
+  further back for at least 3 (`Orders.leastItems`). At least one of them is from the newest zone. So a cheap Zone 1 item comes as
+  part of an order that pays well, and nobody gets an order with only old items. New is the furthest zone with a
+  ticket, and the zone of an animal from further on.
+- Each board aims for 7 orders with old and new items and 3 with only new ones (`Orders.AGES`).
+- Until a player has something from their newest zone, none of the orders made from their bag can be filled at once.
 - The items the fewest orders ask for so far are picked first, and those that weren't on the last board before those that were.
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is

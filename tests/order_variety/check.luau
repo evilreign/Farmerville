@@ -62,16 +62,16 @@ for _, zones in { 1, 2, 3, 9 } do
 			end
 		end
 		local kinds = { mixed = 0, new = 0, old = 0 }
-		local goods, far, most, valid = 0, 0, 0, true
+		local goods, most, valid = 0, 0, true
 		for _ = 1, BOARDS do
 			local list = Orders.generate(rng, pools)
 			local asked = {}
 			for _, order in list do
-				local new, old, count, far_ = false, false, 0, false
+				local new, old, count, oldest = false, false, 0, 0
 				for _, item in order.items do
 					local back = pools.zonesBack[item.key]
 					valid = valid and back ~= nil
-					new, old, far_ = new or back == 0, old or back > 0, far_ or back > Orders.RECENT_ZONES
+					new, old, oldest = new or back == 0, old or back > 0, math.max(oldest, back)
 					asked[item.key] = (asked[item.key] or 0) + 1
 					count += item.count
 				end
@@ -79,7 +79,8 @@ for _, zones in { 1, 2, 3, 9 } do
 				valid = valid and count >= 1 and count <= Orders.MAX_ITEMS and times >= 2 and order.pay <= Orders.sellValue(order) * 3 + 5
 				local kind = if new and old then "mixed" elseif new then "new" else "old"
 				kinds[kind] += 1
-				far += if kind == "old" and far_ then 1 else 0
+				-- One zone back: at least 2 items. Further back: at least 3. One of them new.
+				valid = valid and new and count >= math.min(3, 1 + oldest)
 			end
 			valid = valid and #list == Orders.COUNT
 			pools.last = {}
@@ -89,13 +90,11 @@ for _, zones in { 1, 2, 3, 9 } do
 				pools.last[id] = true
 			end
 		end
-		local mixed, new, old = kinds.mixed / BOARDS, kinds.new / BOARDS, kinds.old / BOARDS
-		local text = string.format("%d zones, animals: %-8s %.1f goods, %.1f mixed, %.1f new, %.1f old orders", zones, farm, goods / BOARDS, mixed, new, old)
+		local mixed, new = kinds.mixed / BOARDS, kinds.new / BOARDS
+		local text = string.format("%d zones, animals: %-8s %.1f goods, %.1f mixed, %.1f new orders", zones, farm, goods / BOARDS, mixed, new)
 		local ok = valid and (most <= Orders.SAME_MAX or zones == 1)
 		if zones > 1 then
-			ok = ok and goods / BOARDS >= 9 and mixed >= 3 and new >= 0.8 and old >= 0.5
-			-- Only what they have themselves makes an old order from far back.
-			ok = ok and (farm == "oldest" or far == 0)
+			ok = ok and goods / BOARDS >= 9 and mixed >= 4 and new >= 2
 		end
 		check(ok, text)
 	end

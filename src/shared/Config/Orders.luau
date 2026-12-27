@@ -43,14 +43,18 @@ Orders.MIX = {
 } :: { { from: string, orders: number } }
 
 -- Old and new on one board: how many orders to aim for of each kind. "New" items are from
--- the furthest zone the player has unlocked, old ones from the zones before it. What they
--- have decides first: the bag and animals lines never ask for something else to get here.
+-- the furthest zone the player has unlocked, old ones from the zones before it. An order
+-- with an old item always asks for a new one too.
 Orders.AGES = {
-	mixed = 5, -- a new item together with an old one, from any zone back to Zone 1
-	new = 3,
-	recent = 2, -- only old ones, from RECENT_ZONES, so that they still pay well next to the rest
+	mixed = 7, -- old and new together, from any zone back to Zone 1
+	new = 3, -- only new ones
 } :: { [string]: number }
-Orders.RECENT_ZONES = 2 -- how many zones before the newest
+
+-- The least items an order asks for when its oldest one is from this many zones before the
+-- newest: 1 from the newest, 2 from the zone before it, 3 from further back.
+function Orders.leastItems(zonesBack: number): number
+	return math.clamp(1 + zonesBack, 1, Orders.MAX_ITEMS)
+end
 
 -- One board asks for the same item in at most this many orders, however much of it
 -- a player has, so emptying the bag of everything else can't fill the board with one thing.
@@ -450,7 +454,7 @@ export type Pools = {
 	reach: { string },
 	ahead: { string }, -- from the next zone (AHEAD_CHANCE)
 	shown: string?, -- the one they are showing off
-	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new
+	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new, less is from the next zone
 	last: { [string]: boolean }, -- what the board before this one asked for
 }
 
@@ -467,11 +471,9 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	local function fits(id: string, age: string?): boolean
 		local back = pools.zonesBack[id] or 0
 		if age == "new" then
-			return back <= 0
+			return back == 0
 		elseif age == "old" then
 			return back > 0
-		elseif age == "recent" then
-			return back > 0 and back <= Orders.RECENT_ZONES
 		end
 		return true
 	end
@@ -504,15 +506,13 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		return if #open > 0 then open[rng:NextInteger(1, #open)] else nil
 	end
 
-	-- The same, but what the line is for comes before the age for items they have, and
-	-- the age comes first for the others.
-	-- `strict` never settles for another age.
-	local function chooseFor(from: string, age: string?, counts: { [string]: number }, strict: boolean?): string?
+	-- The same, but the rarity line takes an item of another rarity when it has none of this age.
+	local function chooseFor(from: string, age: string?, counts: { [string]: number }): string?
 		local id = choose(from, age, counts)
 		if not id and age and from == "rarity" then
 			id = choose("reach", age, counts)
 		end
-		return id or (if strict then nil else choose(from, nil, counts))
+		return id
 	end
 
 	-- The kind of order the board is shortest of, or nil when everything they have unlocked is new.
@@ -521,7 +521,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 			return nil
 		end
 		local kinds, most = {}, -math.huge
-		for _, kind in { "mixed", "new", "recent" } do
+		for _, kind in { "mixed", "new" } do
 			if ages[kind] > most then
 				kinds, most = {}, ages[kind]
 			end
@@ -534,14 +534,20 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 
 	-- When every line is at its limits, which happens with only Zone 1's few items
 	-- to choose from: the one the fewest orders ask for.
-	local function leastAsked(): string
+	local function leastAsked(age: string?): string
 		local best: string? = nil
 		for _, id in pools.reach do
-			if not best or (asked[id] or 0) < (asked[best] or 0) then
+			if fits(id, age) and (not best or (asked[id] or 0) < (asked[best] or 0)) then
 				best = id
 			end
 		end
 		return best or Goods.LIST[1].id
+	end
+
+	-- An item the order has to have, from the line it is made from if that has one, or
+	-- else from their animals, or else any.
+	local function must(from: string, age: string?, counts: { [string]: number }): string
+		return choose(from, age, counts) or choose("animals", age, counts) or chooseFor("rarity", age, counts) or choose("reach", age, counts) or leastAsked(age)
 	end
 
 	local function makeOrder(buyer: string, line: number, first: string?): Order
@@ -551,8 +557,9 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 		-- Two at least to mix, but not when the line has nothing to mix with: that would only make it longer.
 		local from = Orders.MIX[line].from
-		local canMix = kind == "mixed" and chooseFor(from, "new", {}, true) ~= nil and chooseFor(from, "old", {}, true) ~= nil
+		local canMix = kind == "mixed" and chooseFor(from, "new", {}) ~= nil and chooseFor(from, "old", {}) ~= nil
 		local total = rng:NextInteger(if canMix then 2 else 1, Orders.MAX_ITEMS)
+		local least = 1
 		local hasNew, hasOld = false, false
 		local counts: { [string]: number } = {}
 		local items: { Item } = {}
@@ -562,11 +569,10 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 			left[id] = (left[id] or 0) - 1
 			value += Orders.price(id)
 			n += 1
-			if fits(id, "old") then
-				hasOld = true
-			else
-				hasNew = true
-			end
+			least = math.max(least, Orders.leastItems(pools.zonesBack[id] or 0))
+			total = math.max(total, least)
+			hasOld = hasOld or fits(id, "old")
+			hasNew = hasNew or fits(id, "new")
 			if counts[id] == 1 then
 				table.insert(items, { key = id, count = 1 })
 			else
@@ -580,28 +586,29 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		if first then
 			add(first)
 		end
-		while n < total do
+		while n < total or (hasOld and not hasNew) do
+			if hasOld and not hasNew then
+				add(must(from, "new", counts))
+				continue
+			end
 			local age = kind
 			if kind == "mixed" then
 				-- One of each, and after that either.
-				age = if hasNew and hasOld then nil elseif hasNew then "old" elseif hasOld then "new" else (if rng:NextNumber() < 0.5 then "new" else "old")
+				age = if hasNew and hasOld then nil elseif hasNew then "old" else (if rng:NextNumber() < 0.5 then "new" else "old")
 			end
-			local id = chooseFor(Orders.MIX[line].from, age, counts)
+			local id = chooseFor(from, age, counts) or choose(from, nil, counts)
 			if id then
 				add(id)
-			elseif n > 0 then
-				break -- a shorter order, rather than one that mixes in something out of reach
-			elseif line < #Orders.MIX then
-				line += 1
+			elseif n < least or n == 0 then
+				add(must(from, nil, counts))
 			else
-				add(leastAsked())
+				break -- a shorter order, rather than one that mixes in something out of reach
 			end
 		end
 		for id in counts do
 			asked[id] = (asked[id] or 0) + 1
 		end
-		local made = if hasNew and hasOld then "mixed" elseif hasOld then "recent" else "new"
-		ages[made] -= 1
+		ages[if hasOld then "mixed" else "new"] -= 1
 		local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
 		return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
 	end
