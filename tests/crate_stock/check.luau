@@ -1,0 +1,197 @@
+-- Diana's stock of crates: how often each one is there, how many a player can buy, and saves.
+--   lune run tests/crate_stock/check.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+
+-- Stands for the services that these checks don't need.
+local anything: any
+anything = setmetatable({}, {
+	__index = function()
+		return anything
+	end,
+	__call = function()
+		return anything
+	end,
+})
+
+-- Modules: a path stands for a ModuleScript, `require` runs the file.
+-- A plain generator in place of Roblox's Random.
+local Random = {
+	new = function(seed: number?)
+		local x = ((seed or 1) * 48271 + 11) % 2147483647
+		local function step(): number
+			x = x * 16807 % 2147483647
+			return x / 2147483647
+		end
+		for _ = 1, 5 do
+			step()
+		end
+		return {
+			NextNumber = step,
+			NextInteger = function(_, lo: number, hi: number)
+				return lo + math.floor(step() * (hi - lo + 1))
+			end,
+		}
+	end,
+}
+local now = 1_800_000_000
+local clock = setmetatable({ time = function()
+	return now
+end }, { __index = os })
+local actions: { [string]: any } = {}
+local provider: any
+local Net = {
+	check = {
+		string = function(v)
+			return if type(v) == "string" then v else nil
+		end,
+	},
+	fail = function(message)
+		return { ok = false, message = message }
+	end,
+	needCoins = function(n)
+		return { ok = false, message = "coins", missing = n }
+	end,
+	register = function(name, fn)
+		actions[name] = fn
+	end,
+	fireCrate = function() end,
+	addStateProvider = function(fn)
+		provider = fn
+	end,
+}
+
+local loaded: { [string]: any } = {}
+loaded["src/server/Services/Net"] = Net
+loaded["src/server/Services/FeedService"] = anything
+loaded["src/shared/AnimalNav"] = anything
+local function node(path: string)
+	return setmetatable({ path = path }, {
+		__index = function(_, key)
+			if key == "FindFirstChild" then
+				return function() end
+			end
+			return node(if key == "Parent" then string.match(path, "^(.*)/") :: string else path .. "/" .. key)
+		end,
+	})
+end
+local function run(path: string): any
+	if loaded[path] == nil then
+		loaded[path] = luau.load(fs.readFile(path .. ".luau"), {
+			debugName = path,
+			injectGlobals = true,
+			environment = {
+				game = { GetService = function(_, name)
+					return if name == "ReplicatedStorage" then { Shared = node("src/shared") } else anything
+				end },
+				script = node(path),
+				require = function(n)
+					return run(n.path)
+				end,
+				Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
+				Random = Random, os = clock, task = anything, RaycastParams = anything, OverlapParams = anything, workspace = anything, Instance = anything,
+			},
+		})()
+	end
+	return loaded[path]
+end
+local Catalog = run("src/shared/Config/Catalog")
+local PlayerData = run("src/server/Services/PlayerData")
+local ShopService = run("src/server/Services/ShopService")
+
+-- Every crate by its own chance, and the dearer the fewer
+local WINDOWS = 20000
+local there, most, total = {}, {}, {}
+for w = 1, WINDOWS do
+	for id, n in ShopService.stockForWindow(w) do
+		there[id] = (there[id] or 0) + 1
+		most[id] = math.max(most[id] or 0, n)
+		total[id] = (total[id] or 0) + n
+	end
+end
+local byPrice = table.clone(Catalog.CRATES)
+table.sort(byPrice, function(a, b)
+	return a.price < b.price
+end)
+for i, crate in byPrice do
+	local share = (there[crate.id] or 0) / WINDOWS * 100
+	check(crate.name .. " is there as often as it says", math.abs(share - crate.stockChance) < 1.5, string.format("%.1f%%, up to %d", share, most[crate.id]))
+	check(crate.name .. " never more than its most", most[crate.id] == crate.stockMax)
+	local before = byPrice[i - 1]
+	check(crate.name .. " no commoner than a cheaper one", not before or (crate.stockChance < before.stockChance and crate.stockMax <= before.stockMax))
+end
+check("3 of the least rare, 1 of the rarest", byPrice[1].stockMax == 3 and byPrice[#byPrice].stockMax == 1)
+local again = ShopService.stockForWindow(77)
+for id, n in ShopService.stockForWindow(77) do
+	check("the same on every server: " .. id, again[id] == n)
+end
+
+-- Buying
+local data = PlayerData.defaultData()
+data.coins = 1e12
+local other = PlayerData.defaultData()
+local players = { [1] = data, [2] = other }
+PlayerData.get = function(player)
+	return players[player]
+end
+ShopService.init()
+local function stock(player): any
+	local state = {}
+	provider(player, state)
+	return state.crateShop
+end
+local crate, soldOut = nil, nil
+while not (crate and soldOut) do
+	now += Catalog.ROTATION_SECONDS
+	crate, soldOut = nil, nil
+	for _, c in Catalog.CRATES do
+		local n = stock(1).stock[c.id]
+		if n and n > 1 then
+			crate = c
+		elseif not n then
+			soldOut = c
+		end
+	end
+end
+local first = stock(1)
+local n = first.stock[crate.id]
+check("the next restock is ahead", first.endsAt > now and first.endsAt - now <= Catalog.ROTATION_SECONDS)
+local coins = data.coins
+check("a crate that isn't there", not actions.BuyCrate(1, { crateId = soldOut.id }).ok and data.coins == coins)
+for i = 1, n do
+	check("crate " .. i .. " of " .. n, actions.BuyCrate(1, { crateId = crate.id }).ok == true)
+end
+check("then it is sold out", not actions.BuyCrate(1, { crateId = crate.id }).ok and stock(1).stock[crate.id] == nil)
+check("paid for those only", data.coins == coins - n * crate.price)
+check("others still have theirs", stock(2).stock[crate.id] == n)
+check("no coins, nothing taken", not actions.BuyCrate(2, { crateId = crate.id }).ok and stock(2).stock[crate.id] == n)
+
+data = PlayerData.sanitize(PlayerData.serialize(data))
+players[1] = data
+check("leaving doesn't fill it up", stock(1).stock[crate.id] == nil)
+now += Catalog.ROTATION_SECONDS
+local fresh, all = stock(1).stock, ShopService.stockForWindow(ShopService.windowAt(now))
+local same = true
+for _, c in Catalog.CRATES do
+	same = same and fresh[c.id] == all[c.id]
+end
+check("the next restock does", same)
+local old = PlayerData.serialize(PlayerData.defaultData())
+old.crateBuys = nil
+check("a save from before", PlayerData.sanitize(old).crateBuys.window == 0)
+old.crateBuys = { window = 0 / 0, bought = 5 }
+check("a broken one", PlayerData.sanitize(old).crateBuys.window == 0)
+
+if failed > 0 then
+	error(failed .. " checks failed")
+end
+print("all good")
