@@ -114,6 +114,7 @@ local function poolsFor(data: any): Orders.Pools
 		if not unlocked[zoneId] then
 			if nextZone and nextZone.open and zoneId == nextZone.id then
 				table.insert(pools.ahead, id)
+				pools.zonesBack[id] = -1
 			end
 		else
 			table.insert(pools.reach, id)
