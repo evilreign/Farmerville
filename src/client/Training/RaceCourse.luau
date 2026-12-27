@@ -7,7 +7,9 @@
 --   course.follow(s)       every frame: puts up what is ahead of `s`
 --
 -- The farm world is all round it, so this is only the track, its fence, an arch at each
--- line, a bridge over each dirt path (Shared/Training/Bridges) and, not on a phone, the tier's small scenery along the fence. The track comes in
+-- line, a bridge over each dirt path (Shared/Training/Bridges) and, not on a phone, the
+-- tier's small scenery along the fence. The bridges are in the tier's materials, with its
+-- own things on their piers and, not on a phone, strung between them. The track comes in
 -- lengths that go round: what falls behind is used again ahead, so a race makes no new parts
 -- once it is under way. Everything goes when `parent` is destroyed.
 
@@ -37,6 +39,7 @@ local NEAR, FAR = 13, 13.8 -- studs from the middle of the track to the small sc
 local SMALL = 2 -- pieces of it on each side of a length
 local ON_DECK = 0.36 -- how much the boards of a bridge lie above LongCourse.at without its HEIGHT
 local BOARD = Color3.fromRGB(196, 150, 98)
+local LINE_OUT = 1 -- how far out on the piers the poles of what is strung between them stand
 local CHALK = Color3.fromRGB(240, 232, 212)
 
 export type Course = { follow: (s: number) -> (), ahead: number }
@@ -85,11 +88,37 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 	for _, bridge in Bridges.LIST do
 		local at = LongCourse.at(bridge.s)
 		local base = at + Vector3.new(0, ground - at.Position.Y, 0)
-		local model = Models.bridge(bridge.model, base * CFrame.new(bridge.x, 0, bridge.z), folder)
+		local model = Models.bridge(tier, bridge.model, base * CFrame.new(bridge.x, 0, bridge.z), folder)
 		if model then
-			for _, d in if phone then model:GetDescendants() else {} do
-				if d:IsA("BasePart") then
-					d.CastShadow = false
+			-- A sill at each end: the track is laid in straight lengths and the bridge bends,
+			-- so where they meet there would be a wedge of nothing.
+			for _, far in { -1, 1 } do
+				local sill = slab("Sill", Vector3.new(Layout.TRACK_WIDTH + 3.6, 0.3, 1.3), Enum.Material.Wood, track.colors[1]:Lerp(Color3.new(), 0.25))
+				sill.CFrame = LongCourse.at(bridge.s + far * (Bridges.REACH + 0.2)) * CFrame.new(0, ground - 0.03, 0)
+			end
+			local pieces = { model }
+			for _, side in { 1, -1 } do
+				local tops = {}
+				for i, far in { -1, 1 } do
+					local s, offset, up = Bridges.pier(bridge, side, far)
+					local top = LongCourse.at(s, offset)
+					top += Vector3.new(0, ground + up - top.Position.Y, 0)
+					local ornament = Models.race(tier, "BridgeTop", top * CFrame.Angles(0, math.pi, 0), folder)
+					if ornament then
+						table.insert(pieces, ornament)
+					end
+					tops[i] = (top * CFrame.new(-side * LINE_OUT, 0, 0)).Position
+				end
+				if not phone then
+					local along = CFrame.lookAt((tops[1] + tops[2]) / 2, tops[2])
+					Models.race(tier, "BridgeLine", along * CFrame.Angles(0, math.pi / 2, 0), folder)
+				end
+			end
+			for _, piece in if phone then pieces else {} do
+				for _, d in piece:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CastShadow = false
+					end
 				end
 			end
 			continue

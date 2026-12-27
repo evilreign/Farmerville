@@ -241,7 +241,10 @@ models), `W1Pack_RaceD.glb` (orchard, railroad and bandit canyon, 26 models), `W
 hollow and pirate cove, 27 models) and `W1Pack_RaceF.glb` (clockwork city, cloud kingdom and diamond palace, 27 models) are what the rooster race looks like after each upgrade. Import them the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
 the player who owns that course. The 17 roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the first three packs and `race_courses2.py` the others.
-`race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville.
+`race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (6 models), and
+`race_bridge_looks.py` makes `W1Pack_RaceBridgeA.glb` (36 models), `W1Pack_RaceBridgeB.glb` and `W1Pack_RaceBridgeC.glb`
+(42 each): what the bridges look like on each course, and the obstacles on them. Import all four together. The square
+`BridgeSkin` tiles in them carry the bridges' textures.
 
 ## Dusty's Training Gear
 

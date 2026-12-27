@@ -1,16 +1,21 @@
 """The six bridges on which a racer crosses the village's dirt paths, as one pack to import: W1Pack_RaceBridges.
 
-    python assets/blender/race_bridges.py              # pack, texture, pictures
+    python assets/blender/race_bridges.py              # pack, textures, pictures
     python assets/blender/race_bridges.py --draft      # quick low-quality run into /tmp/w1draft
-Options: --no-preview, --no-build
+Options: --no-preview, --no-build, --only Ice,Lava (with --draft: only the textures of those)
+
+There is one model and a texture for each look of the course (its materials: race_bridge_looks.py). The pack carries the
+farm's; the others travel in the packs of race_bridge_looks.py, and the game puts them on. Blender doesn't lay out the
+texture the same way twice, so all of them are made in one go, and after it race_bridge_looks.py has to be run too.
 
 One bridge is made straight and flat-footed, unwrapped and baked. Six copies of it are then turned at the opening to run
 along their path, and bent to the course: they share one place on the texture. The way of the course is read from
 src/shared/Training/LongCourse.luau, the bridges from Bridges.luau beside it and the paths from
 src/shared/Config/PathNetwork.luau. At the end it prints the x and z that Bridges.luau needs.
 
-A bridge has a deck of boards on beams, two ramps with fieldstone sides, and a lantern at each corner of the opening. The
-course's own fence runs over it. The pack rules are those of world1_packs.py.
+A bridge has a deck of boards on beams, two ramps with stone sides, and a pier at each corner of the opening with room for
+something on top (race_bridge_looks.py). The course's own fence runs over it. A quarter of it and eight of its boards have
+their own place on the texture and the rest shares it. The pack rules are those of world1_packs.py.
 """
 import math
 import os
@@ -18,11 +23,13 @@ import re
 import sys
 
 import bpy
+import bmesh  # after bpy, which brings it
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import buildings as B  # noqa: E402
+import race_bridge_looks as LOOKS  # noqa: E402
 import small_assets as SA  # noqa: E402
 import trees as T  # noqa: E402
 import world1_packs as WP  # noqa: E402
@@ -131,75 +138,189 @@ def deck(y):
     return LAY + 0.06 + rise(y)
 
 
-wood = lambda c0, c1: ("planks", dict(c0=c0, c1=c1, w=900.0, mode="v", gap=(110, 78, 54), grain=1.1))
-B.PAINTS.update({
-    "rb_a": wood((190, 138, 74), (224, 176, 102)), "rb_b": wood((204, 154, 88), (236, 192, 118)), "rb_c": wood((176, 124, 64), (210, 160, 92)),
-    "rb_beam": wood((120, 74, 42), (158, 104, 62)),
-    "rb_stone": ("stone", dict(c0=(164, 150, 138), c1=(214, 200, 182), mortar=(228, 216, 198), scale=0.72)),
-    "rb_block": P.sol((186, 172, 156), (226, 214, 196), 0.8),
-    "rb_glow": P.sol((255, 226, 160), (255, 236, 190)),
-})
+COUNT = 48                                                       # boards
+OWN = 8                                                          # of them with a place of their own on the texture
+SLOTS = ("a", "b", "c", "beam", "trim", "stone", "block", "rock")
+SKIN = 512 if WP.DRAFT else 1024
+B.PAINTS.update({"rb_" + slot: P.sol((200, 200, 200), (220, 220, 220)) for slot in SLOTS})    # stand-ins, swapped before each bake
 
 
-def bridge(s):
-    boards, frame, stone, glow = s.part("Deck"), s.part("Frame"), s.part("Stone"), s.part("Glow")
-    # Boards, side by side with no gaps between them.
-    count = 48
-    wide = 2 * REACH / count
-    for i in range(count):
-        y0, y1 = -REACH + i * wide, -REACH + (i + 1) * wide
-        z0, z1 = deck(y0), deck(y1)
-        L = math.hypot(wide, z1 - z0)
-        over = 0.12 * ((i * 7) % 5 - 2) / 2                      # their ends are not quite in line
-        M = Matrix.Translation((over, (y0 + y1) / 2, (z0 + z1) / 2 - BOARD / 2 - 0.012 * (i % 2))) @ Matrix.Rotation(math.atan2(z1 - z0, wide), 4, "X")
-        boards.box((2 * SIDE + 0.3, L * 1.05, BOARD), (0, 0, 0), ("rb_a", "rb_b", "rb_c", "rb_b", "rb_a", "rb_c", "rb_b")[i % 7], 0.05, M=M)
+def board(i):
+    """Where board i lies, and how long it is along the way."""
+    wide = 2 * REACH / COUNT
+    y0, y1 = -REACH + i * wide, -REACH + (i + 1) * wide
+    z0, z1 = deck(y0), deck(y1)
+    L = math.hypot(wide, z1 - z0)
+    over = 0.12 * ((i * 7) % 5 - 2) / 2                          # their ends are not quite in line
+    M = Matrix.Translation((over, (y0 + y1) / 2, (z0 + z1) / 2 - BOARD / 2 - 0.012 * (i % 2))) @ Matrix.Rotation(math.atan2(z1 - z0, wide), 4, "X")
+    if i // OWN % 2:                                             # the same boards again, turned round
+        M = M @ Matrix.Rotation(math.pi, 4, "Z")
+    return M @ Matrix.Diagonal((1, L * COUNT / (2 * REACH), 1, 1))
+
+
+def quarter(s):
+    """Everything but the boards, for x > 0 and y > 0."""
+    frame, stone = s.part("Frame"), s.part("Stone")
+    # Stones at the foot of the wall, smaller towards the end of the ramp. First, while the
+    # kit is empty: blob() can recolour faces that were bevelled before it.
+    for y1, size in ((12.4, 1.5), (18.2, 1.15), (25.0, 0.9)):
+        s.rock((size * 1.15, size * 1.5, size), (SIDE + 0.35, y1, 0), "rb_rock", kit=stone)
 
     def under(ys, x0, x1, top, low, key, kit):
         """A long piece from x0 to x1 that follows the deck: from `top` below it down to low(y)."""
-        kit.loft([[(x0, y, low(y)), (x1, y, low(y)), (x1, y, max(low(y) + 0.02, deck(y) - top)), (x0, y, max(low(y) + 0.02, deck(y) - top))] for y in ys], key)
+        kit.loft([[(x0, y, low(y)), (x1, y, low(y)), (x1, y, max(low(y) + 0.02, deck(y) - top)), (x0, y, max(low(y) + 0.02, deck(y) - top))] for y in ys], key, caps=False)
 
-    span = [-OPEN - 0.6 + i * (2 * OPEN + 1.2) / 10 for i in range(11)]
-    for x in (-9, -4.5, 0, 4.5, 9):
-        under(span, x - 0.35, x + 0.35, BOARD - 0.02, lambda y: deck(y) - BOARD - BEAM, "rb_beam", frame)
+    for x in (2.4, 7.2):
+        under([(OPEN + 0.6) * i / 5 for i in range(6)], x - 0.35, x + 0.35, BOARD - 0.02, lambda y: deck(y) - BOARD - BEAM, "rb_beam", frame)
     # The edge beam runs from foot to foot, and a kerb on top of it.
-    run = [-REACH + 0.6 + i * (2 * REACH - 1.2) / 44 for i in range(45)]
-    for e in (-1, 1):
-        under(run, e * SIDE - 0.02, e * (SIDE + 0.5), 0.04, lambda y: max(0.0, deck(y) - 1.0), "rb_beam", frame)
-        under(run, e * (SIDE - 0.28), e * (SIDE + 0.56), -0.3, lambda y: deck(y) - 0.06, "rb_beam", frame)
-        # A curved brace from each side of the opening up to the beam.
-        for f in (-1, 1):
-            pts = []
-            for i in range(8):
-                a = i / 7 * math.pi / 2
-                pts.append((e * (SIDE + 0.24), f * (OPEN + 0.1 - 5.2 * (1 - math.cos(a))), deck(0) - 4.1 + 3.2 * math.sin(a)))
-            frame.tube(pts, 0.34, "rb_beam", 8)
-    # The ramps: solid, with stone all round.
-    for f in (-1, 1):
-        ys = [f * (OPEN + i * (REACH - 1.6 - OPEN) / 15) for i in range(16)]
-        rings = []
-        for y in ys:
-            z = max(0.03, deck(y) - BOARD - 0.06)
-            rings.append([(-SIDE + 0.12, y, 0), (SIDE - 0.12, y, 0), (SIDE - 0.12, y, z), (-SIDE + 0.12, y, z)])
-        stone.loft(rings, "rb_stone")
-        for e in (-1, 1):
-            # The corner of the opening: a pier of dressed blocks up to a lantern, clear of the fence.
-            x, y, z = e * (SIDE + 0.75), f * (OPEN + 0.95), 0.0
-            for i in range(6):
-                h = (deck(OPEN) + 1.0) / 6
-                w = 2.05 if i % 2 else 1.85
-                stone.box((w, w, h * 1.01), (x, y, z + h / 2), "rb_block", 0.13, rz=0.03 * ((i * 5) % 3 - 1))
-                z += h
-            stone.box((2.5, 2.5, 0.4), (x, y, z + 0.18), "rb_block", 0.14)
-            z += 0.38
-            frame.box((1.25, 1.25, 0.2), (x, y, z + 0.1), "rb_beam", 0.05)
-            glow.box((0.8, 0.8, 1.05), (x, y, z + 0.7), "rb_glow", 0.06)
-            for a in (-1, 1):
-                for b in (-1, 1):
-                    frame.box((0.14, 0.14, 1.15), (x + a * 0.47, y + b * 0.47, z + 0.7), "rb_beam", 0.02)
-            frame.lathe([(0.98, 0), (0.62, 0.34), (0.14, 0.66), (0.1, 0.9), (0, 0.98)], 4, "rb_beam", at=(x, y, z + 1.26), rot=math.pi / 4)
-            # Mossy stones at the foot of the wall, smaller towards the end of the ramp.
-            for y1, size in ((12.4, 1.5), (18.2, 1.15), (25.0, 0.9)):
-                s.rock((size * 1.15, size * 1.5, size), (e * (SIDE + 0.35), f * y1, 0), "mossrock", kit=stone)
+    run = [(REACH - 0.6) * i / 22 for i in range(23)]
+    under(run, SIDE - 0.02, SIDE + 0.5, 0.04, lambda y: max(0.0, deck(y) - 1.0), "rb_beam", frame)
+    under(run, SIDE - 0.28, SIDE + 0.56, -0.3, lambda y: deck(y) - 0.06, "rb_trim", frame)
+    # A curved brace from each side of the opening up to the beam.
+    pts = []
+    for i in range(8):
+        a = i / 7 * math.pi / 2
+        pts.append((SIDE + 0.24, OPEN + 0.1 - 5.2 * (1 - math.cos(a)), deck(0) - 4.1 + 3.2 * math.sin(a)))
+    frame.tube(pts, 0.34, "rb_beam", 8)
+    # The ramp: stone on the side and at the opening.
+    high = lambda y: max(0.03, deck(y) - BOARD - 0.06)
+    ys = [OPEN + i * (REACH - 1.6 - OPEN) / 15 for i in range(16)]
+    stone.loft([[(SIDE - 0.5, y, 0), (SIDE - 0.12, y, 0), (SIDE - 0.12, y, high(y)), (SIDE - 0.5, y, high(y))] for y in ys], "rb_stone", caps=False)
+    stone.box((SIDE - 0.12, 0.4, high(OPEN)), ((SIDE - 0.12) / 2, OPEN + 0.2, high(OPEN) / 2), "rb_stone", 0.0)
+    # The corner of the opening: a pier of dressed blocks, clear of the fence.
+    x, y, z = SIDE + PIER_OUT, OPEN + PIER_BACK, 0.0
+    for i in range(6):
+        h = (deck(OPEN) + 1.0) / 6
+        w = 2.05 if i % 2 else 1.85
+        stone.box((w, w, h * 1.01), (x, y, z + h / 2), "rb_block", 0.13, rz=0.03 * ((i * 5) % 3 - 1))
+        z += h
+    stone.box((2.5, 2.5, 0.4), (x, y, z + 0.18), "rb_trim", 0.14)
+
+
+PIER_OUT, PIER_BACK = 0.75, 0.95
+PIER_TOP = deck(OPEN) + 1.0 + 0.38
+
+
+def tidy(o, hidden):
+    """Leaves out the faces nobody can see."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if hidden(f.calc_center_median(), f.normal)], context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def joined(objs, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    objs[0].name = objs[0].data.name = name
+    return objs[0]
+
+
+def master():
+    """The straight bridge, unwrapped: the objects with a place of their own on the texture, and all of it as {part: objects}.
+    Its materials are the paints rb_*."""
+    s = P.Site(4100)
+    first = 3 * OWN                                              # the own boards are on top, where they are level
+    own = []
+    for i in range(first, first + OWN):
+        kit = B.Kit("Deck%d" % i)
+        kit.box((2 * SIDE + 0.3, 2 * REACH / COUNT, BOARD), (0, 0, 0), ("rb_a", "rb_b", "rb_c", "rb_b", "rb_a", "rb_c", "rb_b", "rb_a")[i % OWN], 0.05)
+        o = kit.to_object(kit.name)
+        tidy(o, lambda c, n: n.z < -0.9)
+        own.append(o)
+    quarter(s)
+    parts = {name: kit.to_object(name) for name, kit in s.kits.items()}
+    for o in parts.values():
+        for v in o.data.vertices:
+            v.co.z = max(v.co.z, 0.0)
+    tidy(parts["Stone"], lambda c, n: abs(n.z) > 0.95 and (c.z < 0.02 or c.x < SIDE - 0.1) or n.x < -0.95 and c.x < SIDE - 0.4 or n.y > 0.95 and c.x < SIDE - 0.2)
+    unwrap(own + list(parts.values()), [1.25] * OWN + [1.0] * len(parts))
+    decks = []
+    for i in range(COUNT):
+        o = own[i % OWN]
+        if not first <= i < first + OWN:
+            o = o.copy()
+            o.data = o.data.copy()
+            bpy.context.scene.collection.objects.link(o)
+        decks.append((o, board(i)))
+    for o, M in decks:
+        o.data.transform(M)
+    decks = [o for o, _ in decks]
+    own += parts.values()
+    out = {"Deck": decks}
+    for name, o in parts.items():
+        copies = [o]
+        for x, y in ((-1, 1), (1, -1), (-1, -1)):
+            c = o.copy()
+            c.data = o.data.copy()
+            bpy.context.scene.collection.objects.link(c)
+            c.data.transform(Matrix.Diagonal((x, y, 1, 1)))
+            if x * y < 0:
+                c.data.flip_normals()
+            copies.append(c)
+        out[name] = copies
+    return own, out
+
+
+def unwrap(objs, weights):
+    """As WP.bake does."""
+    def pick(mode):
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if mode == "EDIT":
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+        o.data.uv_layers.new(name="UVMap")
+    bpy.context.view_layer.objects.active = objs[0]
+    pick("EDIT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=0.0)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    pick("OBJECT")
+    for o, w in zip(objs, weights):
+        for d in o.data.uv_layers.active.data:
+            d.uv = d.uv * w
+    pick("EDIT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=2.0 / SKIN)
+    pick("OBJECT")
+
+
+def skins(objs):
+    """A texture for each look, painted with its materials. The rest of the bridge only shades these."""
+    slots = [[m.name.split("_")[-1] for m in o.data.materials] for o in objs]
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if WP.DRAFT and "--only" in sys.argv else LOOKS.MATERIALS
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 2 if WP.DRAFT else 8
+    sc.render.bake.margin = 4
+    sc.render.bake.margin_type = "EXTEND"
+    sc.render.bake.use_clear = True
+    for look in only:
+        img = bpy.data.images.new("skin_" + look, SKIN, SKIN, alpha=False)
+        for o, names in zip(objs, slots):
+            for i, slot in enumerate(names):
+                m = B.paint_material(LOOKS.key(look, slot, slot in ("beam", "trim")))
+                o.data.materials[i] = m
+                n = m.node_tree.nodes.new("ShaderNodeTexImage")
+                n.image = img
+                m.node_tree.nodes.active = n
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.bake(type="EMIT")
+        img.filepath_raw = LOOKS.skin_path(look)
+        img.file_format = "PNG"
+        img.save()
+        print("SKIN", look, flush=True)
 
 
 def shape(o, s):
@@ -223,25 +344,25 @@ def shape(o, s):
     o.data.update()
 
 
-WP.PROPS[PACK] = {"Race_Bridge_%d" % (i + 1): bridge for i in range(len(SPOTS))}
+WP.PROPS[PACK] = {"Race_Bridge_%d" % (i + 1): None for i in range(len(SPOTS))}
 
 
 def build():
     T.clear_scene()
-    site = P.Site(4100)
-    bridge(site)
-    master = {}
-    for part, kit in site.kits.items():
-        o = kit.to_object(part)
-        for v in o.data.vertices:
-            v.co.z = max(v.co.z, 0.0)
+    own, parts_ = master()
+    skins(own)
+    skin = SA.tex_material("w1_racebridge_farm", LOOKS.skin_path("Farm"), rough=0.85)
+    parts_ = {part: joined(objs, part) for part, objs in parts_.items()}
+    for part, o in parts_.items():
         o.name = o.data.name = "W1_Race_Bridge_0__" + part
-        master[part] = o
-    WP.bake(list(master.values()), [1.0] * len(master), "w1_racebridges")
+        o.data.materials.clear()
+        for p in o.data.polygons:
+            p.material_index = 0
+        o.data.materials.append(skin)
     lines, everything, row = [], [], 0.0
     for i, s in enumerate(SPOTS):
         name, parts = "W1_Race_Bridge_%d" % (i + 1), []
-        for part, m in master.items():
+        for part, m in parts_.items():
             o = m.copy()
             o.data = m.data.copy()
             o.name = o.data.name = "%s__%s" % (name, part)
@@ -252,14 +373,14 @@ def build():
         lo, hi = [min(p[a] for p in pts) for a in range(3)], [max(p[a] for p in pts) for a in range(3)]
         assert abs(lo[2]) < 1e-4
         # Blender's x is the runner's left and y is behind them; in LongCourse.at's frame x is right and z is behind.
-        lines.append('\t{ s = %.1f, model = "%s", x = %.2f, z = %.2f },' % (s, name, -(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2))
+        lines.append('\t{ s = %.1f, model = "%s", x = %.2f, z = %.2f, slant = %.3f },' % (s, name, -(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, slant(s)))
         row -= lo[0]
         for o in parts:
             o.location.x = row
             everything.append(o)
         row += hi[0] + WP.GAP
         print("%s: %.1f x %.1f x %.1f, %d tris, path slants %.2f" % (name, hi[0] - lo[0], hi[1] - lo[1], hi[2], sum(SA.tri_count(o) for o in parts), slant(s)))
-    for o in master.values():
+    for o in parts_.values():
         bpy.data.objects.remove(o)
     os.makedirs(WP.OUT, exist_ok=True)
     bpy.context.scene.name = "W1Pack_" + PACK

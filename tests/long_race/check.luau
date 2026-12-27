@@ -7,8 +7,8 @@
 -- 3. A whole race and the next one on auto: the racer round Farmerville and their real
 --    character on the oval stay level, nothing on screen jumps at the finish line, there is
 --    always track underfoot and ahead, and no parts are made once it is under way.
--- 4. A bridge stands wherever it crosses a farm's path, high enough to walk under, and no
---    obstacle is on a ramp or too close to one.
+-- 4. A bridge stands wherever it crosses a farm's path, high enough to walk under. Each has
+--    one of its own obstacles on top, and every row near it is seen in good time.
 -- 5. The slowest race still ends before the server gives up on it.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -178,7 +178,7 @@ local function model(kind: string)
 	end
 end
 local imported = true
-fakes["src/shared/Training/Models"] = { race = model("race"), bridge = function(name, cf)
+fakes["src/shared/Training/Models"] = { race = model("race"), bridge = function(_, name, cf)
 	if not imported then
 		return nil
 	end
@@ -323,10 +323,21 @@ if #process.args >= 3 then
 		end
 	end
 	local piece = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
-	for _, o in Rules.course(if s >= L then 12345 else 12344, tier) do
+	local special = { hurdle = "BridgeBoards", bale = "BridgeGate" }
+	for _, o in Rules.course((if s >= L then 1 else 0) + 2 * (tonumber(process.args[4] or "0") :: number), tier) do
 		o.s += if s >= L then L else 0
 		if o.s > s - 10 and o.s < s + 260 then
-			put({ kind = "race", piece = piece[o.kind], Scale = 1 }, Course.at(o.s, Layout.laneOffset(Rules.laneOf(o, Rules.TIERS[tier], 0))) * CFrame.Angles(0, math.pi, 0))
+			local back = CFrame.Angles(0, math.pi, 0)
+			local across = Layout.laneOffset(Rules.laneOf(o, Rules.TIERS[tier], 0))
+			local up = Vector3.new(0, GROUND, 0)
+			if o.swings then
+				local hook = (Course.at(o.s, 1) + up) * back * CFrame.new(0, Bridges.HOOK, 0) * CFrame.Angles(0, 0, math.asin((across - 1) / 10.8))
+				put({ kind = "race", piece = "BridgeGantry", Scale = 1 }, (Course.at(o.s) + up) * back)
+				put({ kind = "race", piece = "BridgeSwing", Scale = 1 }, hook * CFrame.new(0, -Bridges.ROPE, 0))
+				put({ kind = "race", piece = "Roller", Scale = 1 }, hook * CFrame.new(0, -12.7, 0))
+			else
+				put({ kind = "race", piece = o.bridge and special[o.kind] or piece[o.kind], Scale = 1 }, (Course.lying(o.s, across, 3) + up) * back)
+			end
 		end
 	end
 	local function row(cf)
@@ -614,9 +625,10 @@ for _, onPhone in { false, true } do
 			elseif t.kind == "race" then
 				local up = t.Pivot.Position.Y - GROUND - up_
 				local onGround = t.piece == "Rail" or t.piece == "Arch"
-				local ok_ = if t.piece == "DecorB" then math.abs(up) < 0.01 or up < -40 and up_ >= 0
+				local ok_ = if string.sub(t.piece, 1, 6) == "Bridge" then up > -2.5 and up < 9 -- on the piers, or on the boards
+					elseif t.piece == "DecorB" then math.abs(up) < 0.01 or up < -40 and up_ >= 0
 					elseif onGround then math.abs(up - math.min(up_, 0.36)) < 0.35
-					else up > 0.25 and up < 4.2 -- a roller turns about its middle
+					else up > 0.05 and up < 4.2 -- a roller turns about its middle
 				if not ok_ then
 					buried[t.piece] = up
 				end
@@ -681,33 +693,73 @@ do
 	end
 	check("the ramps are gentle", steep < 0.32, string.format("%.1f degrees", math.deg(math.atan(steep))))
 
-	local ramp, tight, fewest, rows, count, tops = 0, math.huge, math.huge, 0, 0, 0
+	-- The racer's eyes `ahead` studs before a row, as RaceGame has the camera, over the track.
+	local function high(s)
+		return Course.HEIGHT + Bridges.height(s % Course.LOOP)
+	end
+	local function seen(at: number, ahead: number): boolean
+		local s = at - ahead
+		local x0, y0 = s - 15, (high(s - 15) + 2 * high(s) + high(s + 16)) / 4 + 9.5
+		local y1 = high(at) + 1 -- half of the lowest thing you have to jump
+		for x = s, at - 1 do
+			if y0 + (y1 - y0) * (x - x0) / (at - x0) < high(x) then
+				return false
+			end
+		end
+		return true
+	end
+	local tight, fewest, rows, count, tops = math.huge, math.huge, 0, 0, 0
+	local latest, lone, own = math.huge, 0, { hurdle = 0, bale = 0, roller = 0 } :: { [string]: number }
+	local hung = true
 	for tier = 1, #Rules.TIERS do
+		local T = Rules.TIERS[tier]
 		for seed = 1, 200 do
 			local from = Rules.half(seed) * L
 			local last, lastRow = nil, 0
-			local n = 0
+			local n, swinging = 0, 0
 			for _, o in Rules.course(seed, tier) do
-				local bridge = Bridges.between(from + o.s, from + o.s)
-				if o.row > 0 and bridge then
-					local d = math.abs(from + o.s - bridge.s)
-					ramp = math.max(ramp, d)
-					tops += if o.row ~= lastRow then 1 else 0
-				end
+				local at = from + o.s
+				local bridge = Bridges.between(at, at)
+				hung = hung and (not o.swings or o.kind == "roller" and bridge ~= nil and at == bridge.s and o.bridge)
 				if o.row > lastRow then
-					tight = math.min(tight, if last then (o.s - last) / Rules.TIERS[tier].gap else 9)
+					if bridge and at == bridge.s then
+						tops += 1
+						own[o.kind] = (own[o.kind] or 0) + 1
+						swinging += if o.swings then 1 else 0
+					end
+					if Bridges.between(at - 60, at) then
+						local ahead = 5
+						while ahead < 90 and seen(at, ahead + 1) do
+							ahead += 1
+						end
+						latest = math.min(latest, ahead / T.speed)
+					end
+					tight = math.min(tight, if last then (o.s - last) / T.gap else 9)
 					last, lastRow = o.s, o.row
 					n += 1
 				end
 			end
+			lone += if T.rollers > 0 and swinging ~= 1 then 1 else 0
 			fewest = math.min(fewest, n)
 			rows += n
 			count += 1
 		end
 	end
-	check("rows only on the level part of a bridge", ramp <= Bridges.FLAT, ramp)
 	check("rows are as far apart as ever", tight >= 0.899, tight)
-	check("still plenty of rows, three of them on bridges", fewest >= 15 and tops == 3 * count, string.format("%.1f on average, at least %d", rows / count, fewest))
+	check("every row by a bridge is in sight for more than a second", latest > 1, string.format("%.2f seconds", latest))
+	check("a row on top of each bridge, of its own kinds", tops == 3 * count and own.hurdle + own.bale + own.roller == tops, string.format("%d to jump, %d to go round, %d swinging", own.hurdle, own.bale, own.roller))
+	check("something swings once a race, and only from a bridge", hung and lone == 0)
+	check("as many rows as ever", fewest >= 20 and rows / count > 24.5, string.format("%.1f on average, at least %d", rows / count, fewest))
+	local far, quick = 0, 0
+	for tier, T in Rules.TIERS do
+		local o = { kind = "roller", swings = true, phase = 0, lane = 2 }
+		for tick = 0, 400 do
+			local lane, after = Rules.laneOf(o, T, tick), Rules.laneOf(o, T, tick + 1)
+			far = math.max(far, math.abs(lane - 2))
+			quick = math.max(quick, math.abs(after - lane) / Config.TICK / math.max(T.rollSpeed, 0.01))
+		end
+	end
+	check("it swings from lane to lane, hardly quicker than things roll", far > 0.98 and far <= 1 and quick < 1.25, string.format("%.2f times", quick))
 end
 
 -- 5. -------------------------------------------------------------------------------------

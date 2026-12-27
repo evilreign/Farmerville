@@ -69,7 +69,12 @@ racer's screen only, like the track.
 - `assets/blender/race_bridges.py` reads those numbers, the course and the paths, and bakes one model for each bridge,
   bent to the course and turned to its path. After a change to any of them, run it, copy the lines it prints into
   `Bridges.LIST` and import the pack again. Until it is imported, plain boards stand in.
-- No row of obstacles is on a ramp or right beside one. One is on the level part on top (`RoosterRace.course`).
+- A bridge has one shape and 18 looks. Its materials are a texture for each tier, which `Models.bridge` puts on; on its
+  piers and between them (not on phones) are the tier's own `BridgeTop` and `BridgeLine`. `race_bridge_looks.py` makes
+  all of it, as `W1Pack_RaceBridgeA` to `C`. Run it after every run of `race_bridges.py`, which lays out the textures anew.
+- Every bridge has one row of obstacles on top, and these are only met on bridges: boards that have sprung up (a hurdle
+  in all but looks), a toll gate (a bale) and, from tier 4, the tier's roller swinging from a gantry. A race has each of
+  the three once. The test checks that every row by a bridge is in sight for over a second before you reach it.
 - Which bridges a race has follows from its half of the way round, and that from its seed: the server's seeds take
   turns at being even and odd (`TrainingService`).
 
@@ -197,7 +202,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
 | the other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
-| the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb` |
+| the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb`, `race_bridge_looks.py` writes `W1Pack_RaceBridgeA.glb` to `C` |
 | the other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
