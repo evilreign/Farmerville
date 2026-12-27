@@ -139,7 +139,15 @@ local function build(thing: Thing): Model?
 	return ItemCard.buildPreview(thing.id)
 end
 
-export type Look = { tile: Vector2, name: number } -- the size of a tile, and of the words on it
+export type Look = {
+	row: boolean, -- the words beside the picture (phones), not under it
+	width: number, -- of a tile; rows share the width there is
+	height: number,
+	words: number, -- the height of the words under a picture
+	name: number, -- the size of the words
+	kind: number,
+	pill: number,
+}
 
 -- A paper card with a picture and a name. opts: group, Parent, LayoutOrder, onClick, removable, tooltip
 local function tile(thing: Thing, look: Look, opts: { [string]: any })
@@ -149,13 +157,12 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 		Text = "",
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(look.tile.X, look.tile.Y),
-		LayoutOrder = opts.LayoutOrder or 0,
+		LayoutOrder = opts.LayoutOrder or 0, -- the grid gives it its size
 	})
 	Theme.paper(card, 10)
 	local border = card:FindFirstChildOfClass("UIStroke")
-	local words = look.name * 2 + 8
-	local area = C.frame({ Name = "PreviewArea", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -words - 9), ClipsDescendants = true, Parent = card })
+	local side = look.height - 10 -- of a square picture
+	local area = C.frame({ Name = "PreviewArea", Position = UDim2.fromOffset(5, 5), Size = if look.row then UDim2.fromOffset(side, side) else UDim2.new(1, -10, 1, -look.words - 9), ClipsDescendants = true, Parent = card })
 	Theme.corner(area, 8)
 	Viewport.backdrop(area, accent)
 	Viewport.create(area, function()
@@ -168,24 +175,36 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 		local _, class, finishId = Goods.parse(thing.id)
 		AnimalCard.badges(area, class, finishId)
 	end
-	local function line(props: { [string]: any })
-		for key, value in { LineHeight = 0.9, TextColor3 = Colors.woodText, TextXAlignment = CENTER, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Parent = card } :: { [string]: any } do
-			props[key] = props[key] or value
-		end
-		C.label(props)
-	end
-	-- Under the name an animal was given stands what it really is, so nobody can pass off a frog as a lion.
+	-- Under its name stands what an animal really is, so nobody can pass off a frog as a lion,
+	-- and what is special about a good.
+	local name, kind = thing.name, nil :: string?
 	local rec = thing.record
-	local kind = rec and AnimalInfo.label(rec.variant, nil, rec.finish)
-	if rec and kind ~= thing.name and AnimalInfo.label(rec.variant, rec.size, rec.finish) ~= thing.name then
-		local half = words / 2
-		line({ Name = "ThingName", Text = thing.name, FontFace = Fonts.bodyHeavy, TextSize = look.name - 2, TextWrapped = false, Position = UDim2.new(0, 4, 1, -3 - half), Size = UDim2.new(1, -8, 0, half) })
-		line({ Name = "Kind", Text = kind, FontFace = Fonts.bodyBold, TextSize = look.name - 3, TextColor3 = Colors.woodTextDim, TextWrapped = false, Position = UDim2.new(0, 4, 1, -3), Size = UDim2.new(1, -8, 0, half) })
-	else
-		-- a long name still fits on two lines
-		line({ Name = "ThingName", Text = thing.name, FontFace = Fonts.bodyHeavy, TextSize = if #thing.name > 16 then look.name - 4 else look.name, Position = UDim2.new(0, 4, 1, -3), Size = UDim2.new(1, -8, 0, words) })
+	if rec then
+		local label = AnimalInfo.label(rec.variant, nil, rec.finish)
+		if name ~= label and name ~= AnimalInfo.label(rec.variant, rec.size, rec.finish) then
+			kind = label
+		end
+	elseif thing.kind == "good" then
+		local good, class, finishId = Goods.parse(thing.id)
+		local finish = Finishes.get(finishId)
+		if good and (class or finish) then
+			name = good.name
+			kind = if class and finish then class .. " " .. finish.name elseif finish then finish.name else class
+		end
 	end
-	local pill = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 2), ZIndex = 4, textSize = if thing.record then look.name - 2 else look.name + 1, Parent = area })
+	local text = C.frame({
+		Name = "Words",
+		Position = if look.row then UDim2.fromOffset(side + 16, 6) else UDim2.new(0, 4, 1, -look.words - 4),
+		Size = if look.row then UDim2.new(1, -side - 26, 1, -12) else UDim2.new(1, -8, 0, look.words),
+		Parent = card,
+	})
+	local align = if look.row then Enum.TextXAlignment.Left else CENTER
+	local under = if kind then look.kind + 6 else 0
+	C.label({ Name = "ThingName", Text = name, FontFace = Fonts.bodyHeavy, TextSize = look.name, LineHeight = 0.9, TextColor3 = Colors.woodText, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 1, -under), Parent = text })
+	if kind then
+		C.label({ Name = "Kind", Text = kind, FontFace = Fonts.bodyBold, TextSize = look.kind, TextColor3 = Colors.woodTextDim, TextXAlignment = align, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, under), Parent = text })
+	end
+	local pill = C.woodPill("", { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 2), ZIndex = 4, textSize = if thing.record then look.pill - 3 else look.pill, Parent = area })
 	local pillText = pill:FindFirstChild("Text") :: TextLabel
 	local cross: GuiObject? = nil
 	if opts.removable then
@@ -235,13 +254,14 @@ local function tile(thing: Thing, look: Look, opts: { [string]: any })
 	return api
 end
 
-local function tileGrid(parent: Instance, look: Look, props: { [string]: any }): ScrollingFrame
+-- columns: how many rows of words fit beside each other, on phones.
+local function tileGrid(parent: Instance, look: Look, columns: number, props: { [string]: any }): ScrollingFrame
 	props.Name = "Grid"
 	props.Parent = parent
 	local scroll = C.scroll(props)
 	Theme.padding(scroll, 8, 10, 10, 8)
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromOffset(look.tile.X, look.tile.Y)
+	layout.CellSize = if look.row then UDim2.new(1 / columns, -10, 0, look.height) else UDim2.fromOffset(look.width, look.height)
 	layout.CellPadding = UDim2.fromOffset(10, 10)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
@@ -268,7 +288,9 @@ local function layoutNow(): Layout
 		upright = upright,
 		low = low,
 		phone = phone,
-		look = if phone then { tile = Vector2.new(124, 142), name = 18 } else { tile = Vector2.new(118, 136), name = 15 },
+		look = if phone
+			then { row = true, width = 0, height = 98, words = 0, name = 22, kind = 19, pill = 19 }
+			else { row = false, width = 134, height = 160, words = 56, name = 16, kind = 14, pill = 16 },
 		top = if low then 60 else 76,
 		text = if phone then 22 else 18,
 	}
@@ -352,7 +374,7 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 	local bar = 50
 	local tabs = C.frame({ Name = "Tabs", Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -150, 0, bar), Parent = sheet })
 	Theme.list(tabs, Enum.FillDirection.Horizontal, 8)
-	local grid = tileGrid(sheet, layout.look, { Position = UDim2.fromOffset(8, bar + 14) })
+	local grid = tileGrid(sheet, layout.look, if layout.upright then 2 else 3, { Position = UDim2.fromOffset(8, bar + 14) })
 	local empty = C.label({ Name = "Empty", Text = "", TextSize = layout.text, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, Position = UDim2.new(0, 20, 0, bar + 50), Size = UDim2.new(1, -40, 0, 60), Parent = sheet })
 
 	-- How many of a pile
@@ -462,7 +484,7 @@ local function picker(board: Frame, win: any, layout: Layout, onDone: () -> ()):
 				chosen = thing
 			end
 			local n = offered(thing.kind, thing.id)
-			local text = if thing.count then (if n > 0 then string.format("%s of %s", Util.compact(n), Util.compact(thing.count)) else "x" .. Util.compact(thing.count)) elseif n > 0 then "Offered" elseif thing.home then "On farm" else nil
+			local text = if thing.count then (if n > 0 then string.format(if layout.look.row then "%s/%s" else "%s of %s", Util.compact(n), Util.compact(thing.count)) else "x" .. Util.compact(thing.count)) elseif n > 0 then "Offered" elseif thing.home then "On farm" else nil
 			one.set(text, n > 0)
 		end
 		for id, one in tiles do
@@ -500,12 +522,17 @@ local function side(parent: Frame, win: any, layout: Layout, title: string, unde
 		C.label({ Name = "Account", Text = under, FontFace = Fonts.bodyBold, TextSize = if layout.phone then 16 else 14, TextColor3 = Colors.woodTextDim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(14, head - 15), Size = UDim2.new(1, -140, 0, 18), Parent = parent })
 	end
 	local yesPill = C.pill("Accepted", Color3.fromRGB(150, 206, 116), Colors.woodText, { Name = "Yes", textSize = layout.text - 3, stroke = Colors.leafDeep, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9), ZIndex = 3, Parent = parent })
-	local grid = tileGrid(parent, layout.look, { Position = UDim2.fromOffset(6, head + 8), Size = UDim2.new(1, -12, 1, -head - 14) })
+	local grid = tileGrid(parent, layout.look, if layout.upright then 2 else 1, { Position = UDim2.fromOffset(6, head + 8), Size = UDim2.new(1, -12, 1, -head - 14) })
 	local add: TextButton? = nil
 	if onAdd then
-		add = woodButton({ Name = "Add", text = "+ Add", textSize = layout.text + 1, Size = UDim2.fromOffset(layout.look.tile.X, layout.look.tile.Y), LayoutOrder = 1000, Parent = grid, onClick = onAdd })
+		if layout.look.row then
+			-- beside the title, where it takes no room from the rows
+			add = woodButton({ Name = "Add", text = "+ Add", textSize = layout.text, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -134, 0, 6), Size = UDim2.fromOffset(112, 44), Parent = parent, onClick = onAdd })
+		else
+			add = woodButton({ Name = "Add", text = "+ Add", textSize = layout.text + 1, LayoutOrder = 1000, Parent = grid, onClick = onAdd })
+		end
 	end
-	local empty = C.label({ Name = "Empty", Text = if onAdd then "" else "Nothing yet", TextSize = layout.text, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, Position = UDim2.new(0, 10, 0, head), Size = UDim2.new(1, -20, 1, -head), Parent = parent })
+	local empty = C.label({ Name = "Empty", Text = if not onAdd then "Nothing yet" elseif layout.look.row then "Tap + Add to offer something" else "", TextSize = layout.text, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, Position = UDim2.new(0, 10, 0, head), Size = UDim2.new(1, -20, 1, -head), Parent = parent })
 	local tiles: { [string]: any } = {}
 	local border = parent:FindFirstChildOfClass("UIStroke")
 	local usual = border and border.Color
@@ -686,7 +713,7 @@ local function openTrade()
 		clear = true,
 		keepOpen = true,
 		width = 1080,
-		height = 680,
+		height = if layoutNow().upright then 960 else 680,
 		build = buildTrade,
 		onClose = function()
 			refreshTrade = nil
@@ -718,7 +745,7 @@ local function openResult(message: string, got: Trading.Shown)
 			Theme.paper(paper, 10)
 			local things = thingsOf(got)
 			C.label({ Name = "Message", Text = message .. (if #things > 0 then " You got:" else " You gave it all away. How kind!"), FontFace = Fonts.western, TextSize = layout.text, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 52), Parent = paper })
-			local grid = tileGrid(paper, layout.look, { Position = UDim2.fromOffset(6, 60), Size = UDim2.new(1, -12, 1, -66) })
+			local grid = tileGrid(paper, layout.look, 2, { Position = UDim2.fromOffset(6, 60), Size = UDim2.new(1, -12, 1, -66) })
 			for i, thing in things do
 				tile(thing, layout.look, { group = win.group, Parent = grid, LayoutOrder = i })
 			end
@@ -745,7 +772,7 @@ local function openList()
 			local board = C.board(win.content, { title = "Trade", icon = UIArt.Icons.Trade, emoji = "🤝", signWidth = 300, onClose = win.close })
 			local paper = C.frame({ Name = "Players", Position = UDim2.fromOffset(EDGE, layout.top), Size = UDim2.new(1, -EDGE * 2, 1, -layout.top - EDGE + 4), Parent = board })
 			Theme.paper(paper, 10)
-			C.label({ Name = "Title", Text = "Who do you want to trade with?", FontFace = Fonts.western, TextSize = layout.text + 2, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 36), Parent = paper })
+			local title = C.label({ Name = "Title", Text = "", FontFace = Fonts.western, TextSize = layout.text + 2, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 36), Parent = paper })
 			local scroll = C.scroll({ Name = "List", Position = UDim2.fromOffset(8, 46), Size = UDim2.new(1, -16, 1, -54), Parent = paper })
 			Theme.padding(scroll, 4, 10, 8, 6)
 			Theme.list(scroll, Enum.FillDirection.Vertical, 8)
@@ -779,11 +806,11 @@ local function openList()
 					here[other] = true
 					rows[other] = rows[other] or addRow(other)
 					local one = rows[other]
-					one.row.LayoutOrder = i
 					local asksMe = false
 					for _, asker in askers do
 						asksMe = asksMe or asker.userId == other.UserId
 					end
+					one.row.LayoutOrder = if asksMe then i - 1000 else i -- on top
 					local text, on = "Ask to trade", true
 					if other:GetAttribute(Trading.ATTRIBUTE) then
 						text, on = "Trading", false
@@ -804,6 +831,7 @@ local function openList()
 					end
 				end
 				empty.Visible = next(rows) == nil
+				title.Text = if askers[1] then askers[1].displayName .. " wants to trade with you!" else "Who do you want to trade with?"
 			end
 			task.spawn(function()
 				while not win.closed do
@@ -854,7 +882,9 @@ function showQuestion()
 			table.remove(askers, i)
 		end
 	end
-	local asker = if view or isBusy() then nil else askers[1]
+	-- The list of players says it itself, and has the button to say yes.
+	local listed = Window.current ~= nil and Window.current.name == LIST
+	local asker = if view or listed or isBusy() then nil else askers[1]
 	if question and (not asker or question.userId ~= asker.userId) then
 		question.gui:Destroy()
 		question = nil
