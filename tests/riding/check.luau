@@ -610,6 +610,21 @@ do
 	check("  not once they are there, or walk on", not Client.still(from, spot, spot) and not Client.still(from, Vector3.new(9, 3, 2), spot))
 end
 
+print("-- clips that never loaded")
+do
+	local modules = Riding :: any -- everything Client requires is this table here
+	modules.contentId = function(name: string): string
+		return "id:" .. name
+	end
+	local function track(id: string, length: number)
+		return { Length = length, Animation = { AnimationId = id } }
+	end
+	local tracks = { track("id:Mount_Bob_Small", 0), track("id:Mount_Lift", 0), track("id:Mount_Uphill", 0), track("id:Mount_Bob", 1), track("rbxassetid://14618196485", 0), { Length = 0 } }
+	local failed = Client.failed(tracks)
+	check("only the riding clips are cleared", #failed == 3 and failed[1] == tracks[1] and failed[2] == tracks[2] and failed[3] == tracks[3], #failed)
+	modules.contentId = nil
+end
+
 print("-- legs ahead, on a slope")
 do
 	local flat, uphill = Riding.seat(Animals.build("Hippo_Grey", 8)), Riding.seat(Animals.build("Horse_Bay", 8))

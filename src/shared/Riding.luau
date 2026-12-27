@@ -54,6 +54,7 @@ Riding.LIFT = "Mount_Lift" -- holds them `bob` studs up
 
 -- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
 local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }
+Riding.SEATS = { "Mount_Close", "Mount_Round", "Mount_Broad", "Mount_Front", "Mount_Uphill", "Mount_Downhill" }
 local SQUEEZE = 1.1 -- this much bigger than Mount_Broad fits still does
 -- Where the back goes up or down ahead of them, Mount_Front mixes with these, made for so many degrees.
 local UPHILL, DOWNHILL = 60, -30
