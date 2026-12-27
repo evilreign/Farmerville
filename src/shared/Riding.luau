@@ -7,7 +7,7 @@
 --   Riding.guestSeat(model, n) -> Seat?  the n-th place behind the rider, from 1 on
 --   Riding.canCarry(model) -> boolean    big enough for a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
---   Riding.gateReach(model) -> number    studs along the ground from the rider to a gate they can open
+--   Riding.gateReach(model) -> number    studs along the ground from the middle of the animal to a gate its rider can open
 --   Riding.pose(seat) -> clip, clip?, number   how the rider's legs go: the second clip takes that share
 --   Riding.sitting(character) -> number  studs from what they sit on up to the middle of their root part
 
@@ -15,6 +15,7 @@ local Animals = require(script.Parent.Animals)
 local AnimalNav = require(script.Parent.AnimalNav)
 local BarnGate = require(script.Parent.BarnGate)
 local AnimalSeats = require(script.Parent.Config.AnimalSeats)
+local Hips = require(script.Parent.Util.Hips)
 
 local Riding = {}
 
@@ -28,9 +29,23 @@ Riding.MIN_SEAT = 2
 local FASTEST = 28 -- studs/s of a fleeing animal that gives all of the bonus
 local BONUS = 0.5
 
--- How far the Mount_Bob clip goes either way, and Mount_Lift up, at full weight (BOB in
--- assets/animation/mount_r15.py).
-Riding.BOB = 4
+-- The clips that move the rider with the animal's back (assets/animation/mount_r15.py), in the
+-- order of the sines in AnimalSeats: how far each goes either way at full weight, and whether
+-- that is in studs, which grow with the animal, or in degrees, which don't.
+Riding.BOB = 20
+local TILT = 90
+Riding.MOVES = {
+	{ clip = "Mount_Bob", full = Riding.BOB, studs = true },
+	{ clip = "Mount_Bob2", full = Riding.BOB, studs = true },
+	{ clip = "Mount_Sway", full = Riding.BOB, studs = true },
+	{ clip = "Mount_Surge", full = Riding.BOB, studs = true },
+	{ clip = "Mount_Rock", full = TILT, studs = false },
+	{ clip = "Mount_Roll", full = TILT, studs = false },
+}
+-- What it does under a rider in place of Idle, where that would throw them off: a meerkat
+-- stands up on its hind legs. Its Idle in AnimalSeats is measured on this.
+Riding.STILL = { Meerkat = "Graze" } :: { [string]: string }
+Riding.LIFT = "Mount_Lift" -- holds them BOB studs up
 
 -- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
 local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }
@@ -46,7 +61,7 @@ Riding.GUESTS = "RideGuests" -- on the animal: how many passengers it has now
 Riding.ALONE = "RideAlone" -- on a player: they take no passengers
 
 Riding.MAX_GUESTS = 7
-local GAP = 1.8 -- studs from one to the next, each with their legs down the sides
+local GAP = 1.6 -- studs from one to the next, each with their legs down the sides
 local GAP_FRONT = 2.6 -- when somebody has their legs ahead
 Riding.HOP_REACH = 7 -- studs from its body to hop on
 
@@ -84,10 +99,15 @@ local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number): A
 	local bob, fits = {}, {}
 	for gait, one in a.bob do
 		local other = b.bob[gait]
-		local turnA, turnB = 2 * math.pi * one.phase, 2 * math.pi * other.phase
-		local x = mix(one.studs * math.cos(turnA), other.studs * math.cos(turnB))
-		local y = mix(one.studs * math.sin(turnA), other.studs * math.sin(turnB))
-		bob[gait] = { up = mix(one.up, other.up), studs = math.sqrt(x * x + y * y), times = one.times, phase = math.atan2(y, x) / (2 * math.pi) % 1 }
+		local waves: { { number } } = {}
+		for i, wave in one.waves do
+			local times, muchA, muchB = wave[1], wave[2], other.waves[i][2]
+			local turnA, turnB = 2 * math.pi * wave[3], 2 * math.pi * other.waves[i][3]
+			local x = mix(muchA * math.cos(turnA), muchB * math.cos(turnB))
+			local y = mix(muchA * math.sin(turnA), muchB * math.sin(turnB))
+			waves[i] = { times, math.sqrt(x * x + y * y), math.atan2(y, x) / (2 * math.pi) % 1 }
+		end
+		bob[gait] = { up = mix(one.up, other.up), waves = waves }
 	end
 	for i, size in a.fits do
 		fits[i] = mix(size, b.fits[i])
@@ -170,14 +190,6 @@ function Riding.gateReach(model: Model): number
 	return math.min(BarnGate.REACH + body.side + body.spine, LONGEST)
 end
 
-function Riding.sitting(character: Model): number
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local lower = character:FindFirstChild("LowerTorso")
-	local joint = lower and lower:FindFirstChild("Root")
-	if lower and lower:IsA("BasePart") and joint and joint:IsA("Motor6D") then
-		return joint.C1.Y - joint.C0.Y + lower.Size.Y / 2
-	end
-	return if root and root:IsA("BasePart") then root.Size.Y / 2 else 1
-end
+Riding.sitting = Hips.sitting
 
 return Riding

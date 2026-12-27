@@ -707,7 +707,7 @@ local function carry(e: Entry, userId: any, dt: number): (string, number)
 	-- Its feet go round when it turns on the spot.
 	v = math.max(e.speed, math.min(math.abs(turned) / math.max(dt, 1e-3), 4) * stride * 0.5)
 	if v < math.max(0.5, stride * 0.15) then
-		return "Idle", 1
+		return Riding.STILL[e.species] or "Idle", 1
 	end
 	return Animals.gaitAt(e.species, v, size, e.current)
 end

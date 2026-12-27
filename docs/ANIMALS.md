@@ -466,9 +466,10 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
 - The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
   apart, and `Mount_Front` has them ahead on a back too wide to straddle. `fits` in AnimalSeats has the sizes each one
-  goes up to for every animal, and `Riding.pose` mixes the two nearest. `Mount_Lift` and `Mount_Bob` keep the rider on the
-  back as it goes up and down. Roblox stretches those two by the rider's HipHeight / 2, which `src/client/Riding.luau`
-  makes up for; the others must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,
+  `Mount_Rock`, `Mount_Roll` and `Mount_Lift` move the rider with the back, standing, walking and running: each is one sine, weighted by what
+  `seat.py` measured on the animal's own clips. Roblox may stretch how far they move the hips by the rider's
+  HipHeight / 2; `src/client/Riding.luau` measures that and makes up for it. The seats must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
   game uses the bull rider's `Ride_Sit`.
 - Check: `lune run tests/riding/check.luau`.
 

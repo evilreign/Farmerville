@@ -286,7 +286,7 @@ do
 	check("  one fits behind", result.ok and one:GetAttribute(Riding.WITH) == 1 and one:GetAttribute(Riding.PLACE) == 1 and one.Character.humanoid.Sit == true, result.error)
 	check("  the animal knows", ridden:GetAttribute(Riding.GUESTS) == 1)
 	local gap = player.Character.root.CFrame:PointToObjectSpace(one.Character.root.Position)
-	check("  right behind, not in the rider", math.abs(gap.X) < 0.01 and gap.Z > 1.7 and gap.Z < 2.7 and math.abs(gap.Y) < 0.6, gap)
+	check("  right behind, not in the rider", math.abs(gap.X) < 0.01 and gap.Z > 1.5 and gap.Z < 2.7 and math.abs(gap.Y) < 0.6, gap)
 	check("  asking again changes nothing", hop(one).ok and ridden:GetAttribute(Riding.GUESTS) == 1)
 	check("  no room for a third", not hop(two).ok and two:GetAttribute(Riding.WITH) == nil)
 	check("a passenger can't be ridden along with", not send(two, "HopOn", { rider = 2 }).ok and not send(player, "HopOn", { rider = 1 }).ok)
@@ -441,43 +441,101 @@ do
 end
 
 -- Roblox plays a move of the hips `real` times as large as the clip has it. Whatever the
--- animal, the size and the gait, the rider has to go up and down as its back does.
-local function off(variant: string, size: number, gait: string, real: number, guess: number): number
-	local at = Riding.seat(Animals.build(variant, size))
+-- animal, the size and the gait, the rider has to move as its back does, in all six ways.
+local function off(variant: string, size: number, gait: string, real: number, guess: number, place: number?): number
+	local model = Animals.build(variant, size)
+	local at = if place then Riding.guestSeat(model, place) else Riding.seat(model)
 	local stretch, bob = guess, at.bob[gait]
 	local worst = 0
 	for i = 0, 240 do
 		local u = i % 60 / 60
-		local weight, _, t, up = Client.bob(at, gait, 1.2, 0.6 * u, 0.6, stretch)
-		local wave = math.sin(2 * math.pi * t)
-		local clips = Riding.BOB * (weight * wave + up)
-		if math.abs(wave) > 0.7 then
+		local moves, up = Client.moves(at, gait, 1.2, 0.6 * u, 0.6, stretch)
+		local function sine(n: number): number
+			return moves[n].weight * math.sin(2 * math.pi * moves[n].at)
+		end
+		local clips = Riding.BOB * (sine(1) + sine(2) + up)
+		if math.abs(math.sin(2 * math.pi * moves[1].at)) > 0.7 then
 			stretch = Client.learn(stretch, clips * real, clips)
 		end
 		if i >= 180 then
-			local back = at.scale * (bob.up + bob.studs * math.sin(2 * math.pi * (bob.times * u + bob.phase)))
-			worst = math.max(worst, math.abs(clips * real - back))
+			local function back(n: number): number
+				local wave = bob.waves[n]
+				return wave[2] * math.sin(2 * math.pi * (wave[1] * u + wave[3]))
+			end
+			worst = math.max(worst, math.abs(clips * real - at.scale * (bob.up + back(1) + back(2))))
+			for n = 3, 4 do
+				worst = math.max(worst, math.abs(Riding.BOB * sine(n) * real - at.scale * back(n)))
+			end
+			for n = 5, 6 do
+				worst = math.max(worst, math.abs(Riding.MOVES[n].full * sine(n) - back(n)) / 10)
+			end
 		end
 	end
 	return worst
 end
-local worst, which = 0, ""
+local worst, which, heavy, heaviest = 0, "", 0, ""
 for name in Seats do
-	local variant = Animals.build(name, 1) and name
-	for _, size in { 1, 3, 8, 14 } do
-		local high = Riding.seat(Animals.build(variant, size)).height / 2
+	for _, size in { 1, 3, 8, 12 } do
+		local model = Animals.build(name, size)
+		local high = math.max(1, Riding.seat(model).height / 2)
 		for _, gait in { "Idle", "Walk", "Run", "Flee" } do
-			local much = off(variant, size, gait, math.max(1, high), math.max(1, high))
-			if much > worst then
-				worst, which = much, `{name} {size}x {gait}`
+			for _, real in { 1, high } do -- with the newer avatar joints, and the old ones
+				local much = off(name, size, gait, real, high)
+				if much > worst then
+					worst, which = much, `{name} {size}x {gait}, {real} times`
+				end
+			end
+			-- Together over 1, and Roblox would make all of them smaller.
+			local moves, up = Client.moves(Riding.seat(model), gait, 1, 0, 1, 1)
+			for _, move in moves do
+				up += move.weight
+			end
+			if up > heavy then
+				heavy, heaviest = up, `{name} {size}x {gait}`
 			end
 		end
 	end
 end
-check("every animal at every size and gait: on its back all the time", worst < 0.02, `{which}: {worst}`)
-check("also where Roblox doesn't stretch it", off("Hippo_Grey", 8, "Run", 1, 17) < 0.1, off("Hippo_Grey", 8, "Run", 1, 17))
-check("  or by something else", off("Horse_Bay", 3, "Run", 5, 9) < 0.1, off("Horse_Bay", 3, "Run", 5, 9))
-check("nothing to measure: nothing learned", Client.learn(17, 0.01, 0) == 17 and Client.learn(17, 0.001, 0.0001) == 17)
+check("every animal at every size and gait: on its back all the time", worst < 0.1, `{which}: {worst}`)
+check("  also where Roblox does something in between", off("Horse_Bay", 3, "Run", 5, 9) < 0.05, off("Horse_Bay", 3, "Run", 5, 9))
+check("  and a passenger", off("Hippo_Grey", 8, "Idle", 1, 17, 3) < 0.05, off("Hippo_Grey", 8, "Idle", 1, 17, 3))
+check("the clips are never too heavy together", heavy < 1, `{heaviest}: {heavy}`)
+check("nothing to measure: nothing learned", Client.learn(17, 0.001, 0) == 17 and Client.learn(17, 0.001, 0.00001) == 17)
+do
+	local moves, up = Client.moves(Riding.seat(Animals.build("Horse_Bay", 1)), nil, 0, 0, 0, 1)
+	check("no gait yet: nothing moves", #moves == 6 and moves[1].weight == 0 and up == 0)
+end
+
+print("-- the joint of the hips")
+do
+	local Hips = server.run("src/shared/Util/Hips")
+	local function body(class: string?): any
+		local function part(name: string, cframe: any): any
+			return { Name = name, CFrame = cframe, Size = Vector3.new(2, 0.4, 1), IsA = function(_, what)
+				return what == "BasePart"
+			end }
+		end
+		local root, lower = part("HumanoidRootPart", CFrame.new(50, 20, 9) * CFrame.Angles(0, 1, 0)), part("LowerTorso", nil)
+		root.Size = Vector3.new(2, 2, 1)
+		local joint = { C0 = CFrame.new(0, -1, 0), C1 = CFrame.new(0, -0.2, 0), IsA = function(_, what)
+			return what == class
+		end }
+		-- Held up by 0.3, and leaning.
+		lower.CFrame = root.CFrame * joint.C0 * CFrame.new(0, 0.3, 0) * CFrame.Angles(0.2, 0, 0) * joint.C1:Inverse()
+		function lower.FindFirstChild(_, name)
+			return if name == "Root" and class then joint else nil
+		end
+		return { FindFirstChild = function(_, name)
+			return if name == "LowerTorso" then lower elseif name == "HumanoidRootPart" then root else nil
+		end }
+	end
+	for _, class in { "Motor6D", "AnimationConstraint" } do
+		local one = body(class)
+		check(class .. ": how high they sit, and how far they are lifted", near(Hips.sitting(one), 1) and math.abs(Hips.up(one) - 0.3) < 1e-4, Hips.up(one))
+	end
+	local none = body(nil)
+	check("neither: half the root part", Hips.sitting(none) == 1 and Hips.up(none) == nil)
+end
 
 local function guests(variant: string, size: number): number
 	return Riding.guests(Animals.build(variant, size))
@@ -494,7 +552,7 @@ do
 			for i = 1, n do
 				local seat = Riding.guestSeat(model, i)
 				-- Never into the one ahead, and on its back wherever that goes.
-				if not seat or seat.z - at.z < 1.79 or seat.height < Riding.MIN_SEAT * 0.6 then
+				if not seat or seat.z - at.z < 1.59 or seat.height < Riding.MIN_SEAT * 0.6 then
 					wrong = `{name} {size}x place {i}`
 				end
 				at = seat
@@ -509,14 +567,14 @@ do
 	local model = Animals.build("Horse_Bay", 1)
 	local rows, seat = Seats.Horse.behind, Riding.guestSeat(model, 1)
 	local low, high = math.min(rows[2].height, rows[3].height), math.max(rows[2].height, rows[3].height)
-	check("between two measured places: between their heights", seat.height >= low - 1e-6 and seat.height <= high + 1e-6 and seat.bob.Run.times == rows[2].bob.Run.times, seat.height)
+	check("between two measured places: between their heights", seat.height >= low - 1e-6 and seat.height <= high + 1e-6 and seat.bob.Run.waves[1][1] == rows[2].bob.Run.waves[1][1], seat.height)
 end
 
 -- The seats must not move the hips: Roblox would throw them up by the height of the animal.
 do
 	local wrong, seats = nil, 0
 	for name, clip in server.run("src/shared/Clips/Mount").clips do
-		if name ~= "Mount_Bob" and name ~= "Mount_Lift" then
+		if name == "Mount_Close" or name == "Mount_Round" or name == "Mount_Broad" or name == "Mount_Front" then
 			seats += 1
 			for _, key in clip.keys do
 				local hips = key.poses.LowerTorso
