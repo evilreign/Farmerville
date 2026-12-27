@@ -108,11 +108,16 @@ local function floorMaterial(x: number, z: number): Enum.Material
 	if math.abs(x - Layout.trailX(z)) + edge < 7 and z > Layout.VALLEY_END_Z + 60 then
 		return M.Ground
 	end
-	local look = sceneryAt(z + math.noise(x / 12, z / 12, 2.2) * FRAY * 2)
-	if look.patch and math.noise(x / 24, z / 24, 6.6) > 0.3 then
-		return look.patch
+	local frayed = z + math.noise(x / 12, z / 12, 2.2) * FRAY * 2
+	local look = sceneryAt(frayed)
+	local floor, patch = look.floor, look.patch
+	if look.beyond and frayed < Layout.zoneOfZ(frayed).top - look.beyond.along then
+		floor, patch = look.beyond.floor, look.beyond.patch
 	end
-	return look.floor
+	if patch and math.noise(x / 24, z / 24, 6.6) > 0.3 then
+		return patch
+	end
+	return floor
 end
 
 local function buildTerrain()

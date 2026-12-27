@@ -87,7 +87,7 @@ def flat(name, color, trail=None):
 def rock(data, lo, hi):
     """The floor, walls and ceiling between two local z, from the grid the game's layout gave."""
     look = data["looks"][ZONE - 1]
-    mats = [flat("floor", look["floor"], look["trail"]), flat("wall", look["wall"])]
+    mats = [flat("floor", look["floor"], look["trail"]), flat("wall", look["wall"]), flat("beyond", look.get("beyond") or look["floor"], look["trail"])]
     cells = {(x, z): (f, c, k) for x, z, f, c, k in data["grid"] if lo - 8 <= z <= hi + 8}
     for name, pick in (("Floor", 0), ("Ceiling", 1)):
         index, verts, faces, kinds = {}, [], [], []
@@ -98,7 +98,7 @@ def rock(data, lo, hi):
             quad = [(x, z), (x + 4, z), (x + 4, z - 4), (x, z - 4)]
             if all(q in index for q in quad):
                 faces.append([index[q] for q in quad])
-                kinds.append(1 if pick or cell[2] == 2 else 0)
+                kinds.append(1 if pick or cell[2] == 2 else 2 if cell[2] == 3 else 0)
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         for m in mats:
@@ -115,13 +115,13 @@ def main():
     out = arg("--out") or SA.PREV
     names = (arg("--view") or "start,middle,back,side").split(",")
     T.clear_scene()
-    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 48)
+    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 24)
     sc = bpy.context.scene
     sc.render.threads_mode = "AUTO"
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
     for o in list(sc.objects):
         bpy.data.objects.remove(o)
-    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 60)
+    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 300)
     models = {}
     for f in sorted(glob.glob(os.path.join(arg("--packs") or os.path.join(SA.ROOT, "World2"), "*.glb"))):
         bpy.ops.import_scene.gltf(filepath=f)
@@ -171,6 +171,17 @@ def main():
     B.figure(trail(TOP - 62) + 3, -(TOP - 62))
     B.figure(trail(TOP - 235) - 4, -(TOP - 235))
     haze(sc, SA.srgb(tuple(c * 255 for c in look["haze"])), look["density"])
+    for z in (lo, hi):                                       # haze, not sky, where the picture's part of the cave ends
+        me = bpy.data.meshes.new("End")
+        me.from_pydata([at(x, y, z) for x, y in ((-140, -20), (140, -20), (140, 110), (-140, 110))], [], [(0, 1, 2, 3)])
+        m = bpy.data.materials.new("End")
+        em = m.node_tree.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = SA.srgb(tuple(c * 255 for c in look["haze"]))
+        m.node_tree.links.new(em.outputs[0], m.node_tree.nodes["Material Output"].inputs["Surface"])
+        me.materials.append(m)
+        o = bpy.data.objects.new("End", me)
+        o.visible_diffuse = o.visible_shadow = False
+        sc.collection.objects.link(o)
     os.makedirs(out, exist_ok=True)
     for name in names:
         eye, aim, lens = VIEWS[name]

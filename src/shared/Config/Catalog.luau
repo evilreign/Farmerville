@@ -25,7 +25,6 @@ export type Item = {
 	name: string,
 	category: "Fence" | "Water" | "FoodTrough" | "Food" | "Landscaping" | "Decoration",
 	theme: string?, -- landscaping and decorations: the crate it comes out of
-	crateCount: number?, -- how many a crate gives at once (1 if nil)
 	grandOnly: boolean?, -- only the Grand Festival Crate has it, not its theme's own crate
 	rarity: string?, -- nil for troughs
 	price: number,
@@ -116,35 +115,35 @@ for _, bag in Feed.BAGS do
 end
 
 ---------------------------------------------------------------------------
--- Landscaping: what you need a lot of, so a crate gives several at once.
--- { id, name, theme, rarity, price, size, crateCount, description }
+-- Landscaping: paths, hedges and trees.
+-- { id, name, theme, rarity, price, size, description }
 ---------------------------------------------------------------------------
 local landscaping = {
 	-- Path Crate
-	{ "path_dirt", "Trodden Dirt Path", "Paths", "Common", 20, Vector3.new(8, 0.4, 8), 10, "Packed earth that runs on from tile to tile." },
-	{ "land_path_gravel", "Gravel Path Tile", "Paths", "Common", 25, Vector3.new(8, 0.3, 8), 10, "Crunchy crushed stone, raked flat." },
-	{ "land_path_cobble", "Cobblestone Path Tile", "Paths", "Common", 40, Vector3.new(8, 0.4, 8), 8, "An 8x8 patch of rounded cobbles." },
-	{ "land_gravel_yard", "Gravel Yard", "Paths", "Common", 300, Vector3.new(16, 0.3, 16), 2, "A large gravel pad for work areas." },
-	{ "land_path_flagstone", "Flagstone Steps", "Paths", "Uncommon", 60, Vector3.new(8, 0.4, 8), 8, "Irregular slate stepping stones in grass." },
-	{ "land_path_boardwalk", "Boardwalk Tile", "Paths", "Uncommon", 75, Vector3.new(8, 0.8, 8), 8, "Weathered planks, level with the ground." },
-	{ "path_brick", "Herringbone Brick Path", "Paths", "Uncommon", 90, Vector3.new(8, 0.4, 8), 8, "Warm red bricks laid zigzag." },
-	{ "path_log", "Log Slice Path", "Paths", "Rare", 240, Vector3.new(8, 0.4, 8), 6, "Split logs laid flat in bark." },
-	{ "path_mosaic", "Sunflower Mosaic", "Paths", "Rare", 320, Vector3.new(8, 0.4, 8), 4, "Sunflowers laid in little painted tiles." },
-	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), 4, "Stepping stones in a brook where koi swim." },
-	{ "path_cogs", "Golden Clockwork Path", "Paths", "Legendary", 5000, Vector3.new(8, 0.4, 8), 4, "Golden bricks round turning cogs that race when you step on them." },
-	{ "path_dragon", "Dragon Scale Path", "Paths", "Mythic", 15000, Vector3.new(8, 0.4, 8), 4, "Dragon scales over glowing embers. They rise and flare under your feet." },
+	{ "path_dirt", "Trodden Dirt Path", "Paths", "Common", 20, Vector3.new(8, 0.4, 8), "Packed earth that runs on from tile to tile." },
+	{ "land_path_gravel", "Gravel Path Tile", "Paths", "Common", 25, Vector3.new(8, 0.3, 8), "Crunchy crushed stone, raked flat." },
+	{ "land_path_cobble", "Cobblestone Path Tile", "Paths", "Common", 40, Vector3.new(8, 0.4, 8), "An 8x8 patch of rounded cobbles." },
+	{ "land_gravel_yard", "Gravel Yard", "Paths", "Common", 300, Vector3.new(16, 0.3, 16), "A large gravel pad for work areas." },
+	{ "land_path_flagstone", "Flagstone Steps", "Paths", "Uncommon", 60, Vector3.new(8, 0.4, 8), "Irregular slate stepping stones in grass." },
+	{ "land_path_boardwalk", "Boardwalk Tile", "Paths", "Uncommon", 75, Vector3.new(8, 0.8, 8), "Weathered planks, level with the ground." },
+	{ "path_brick", "Herringbone Brick Path", "Paths", "Uncommon", 90, Vector3.new(8, 0.4, 8), "Warm red bricks laid zigzag." },
+	{ "path_log", "Log Slice Path", "Paths", "Rare", 240, Vector3.new(8, 0.4, 8), "Split logs laid flat in bark." },
+	{ "path_mosaic", "Sunflower Mosaic", "Paths", "Rare", 320, Vector3.new(8, 0.4, 8), "Sunflowers laid in little painted tiles." },
+	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), "Stepping stones in a brook where koi swim." },
+	{ "path_cogs", "Golden Clockwork Path", "Paths", "Legendary", 5000, Vector3.new(8, 0.4, 8), "Golden bricks round turning cogs that race when you step on them." },
+	{ "path_dragon", "Dragon Scale Path", "Paths", "Mythic", 15000, Vector3.new(8, 0.4, 8), "Dragon scales over glowing embers. They rise and flare under your feet." },
 	-- Garden Crate
-	{ "land_hedge", "Boxwood Hedge", "Garden", "Common", 120, Vector3.new(8, 4, 3), 6, "A neatly clipped low hedge." },
-	{ "land_stone_wall", "Dry Stone Wall", "Garden", "Common", 260, Vector3.new(8, 4, 2.5), 4, "Stacked fieldstone, decorative only." },
-	{ "land_planter", "Planter Box", "Garden", "Common", 180, Vector3.new(4, 3, 4), 4, "A square planter with a shrub." },
-	{ "land_hedge_tall", "Tall Privet Hedge", "Garden", "Uncommon", 220, Vector3.new(8, 9, 3.5), 6, "A dense, tall hedge for privacy." },
-	{ "land_flower_bed", "Raised Flower Bed", "Garden", "Uncommon", 350, Vector3.new(8, 2.5, 4), 3, "Timber bed bursting with flowers." },
-	{ "land_tree_oak", "Young Oak Tree", "Garden", "Uncommon", 600, Vector3.new(14, 22, 14), 2, "A sturdy oak with a full canopy." },
-	{ "land_tree_pine", "Scots Pine", "Garden", "Uncommon", 650, Vector3.new(10, 30, 10), 2, "A tall evergreen pine." },
-	{ "land_tree_birch", "Silver Birch", "Garden", "Uncommon", 700, Vector3.new(10, 26, 10), 2, "A slender white-barked birch." },
-	{ "land_shed", "Garden Shed", "Garden", "Rare", 4000, Vector3.new(10, 11, 8), 1, "A timber shed with a shingle roof." },
+	{ "land_hedge", "Boxwood Hedge", "Garden", "Common", 120, Vector3.new(8, 4, 3), "A neatly clipped low hedge." },
+	{ "land_stone_wall", "Dry Stone Wall", "Garden", "Common", 260, Vector3.new(8, 4, 2.5), "Stacked fieldstone, decorative only." },
+	{ "land_planter", "Planter Box", "Garden", "Common", 180, Vector3.new(4, 3, 4), "A square planter with a shrub." },
+	{ "land_hedge_tall", "Tall Privet Hedge", "Garden", "Uncommon", 220, Vector3.new(8, 9, 3.5), "A dense, tall hedge for privacy." },
+	{ "land_flower_bed", "Raised Flower Bed", "Garden", "Uncommon", 350, Vector3.new(8, 2.5, 4), "Timber bed bursting with flowers." },
+	{ "land_tree_oak", "Young Oak Tree", "Garden", "Uncommon", 600, Vector3.new(14, 22, 14), "A sturdy oak with a full canopy." },
+	{ "land_tree_pine", "Scots Pine", "Garden", "Uncommon", 650, Vector3.new(10, 30, 10), "A tall evergreen pine." },
+	{ "land_tree_birch", "Silver Birch", "Garden", "Uncommon", 700, Vector3.new(10, 26, 10), "A slender white-barked birch." },
+	{ "land_shed", "Garden Shed", "Garden", "Rare", 4000, Vector3.new(10, 11, 8), "A timber shed with a shingle roof." },
 	-- Water Feature Crate
-	{ "land_pond", "Small Pond", "Water", "Uncommon", 2500, Vector3.new(16, 1.5, 12), 1, "A reed-fringed pond with lily pads." },
+	{ "land_pond", "Small Pond", "Water", "Uncommon", 2500, Vector3.new(16, 1.5, 12), "A reed-fringed pond with lily pads." },
 }
 for _, l in landscaping do
 	add({
@@ -156,8 +155,7 @@ for _, l in landscaping do
 		price = l[5],
 		placeable = true,
 		size = l[6],
-		crateCount = l[7],
-		description = l[8],
+		description = l[7],
 	})
 end
 
@@ -249,7 +247,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Crates: all that Diana sells. Opening one rolls a rarity, then one of the
--- crate's items of that rarity, each as likely as the next.
+-- crate's items of that rarity, each as likely as the next, and gives one of it.
 ---------------------------------------------------------------------------
 export type Crate = {
 	id: string,
@@ -267,7 +265,7 @@ export type Crate = {
 -- Each costs about four times the one before, up to the Grand one: some 15 minutes of what a
 -- player earns by the time they get to it (docs/CRATES.md).
 Catalog.CRATES = {
-	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 5000, stockChance = 95, stockMax = 3, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, several tiles at a time." },
+	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 5000, stockChance = 95, stockMax = 3, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, from dirt to dragon scales." },
 	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 20000, stockChance = 85, stockMax = 3, color = Color3.fromRGB(120, 180, 90), description = "Hedges, trees, pots, topiary and arches." },
 	{ id = "crate_lighting", name = "Lights Crate", themes = { "Lighting" }, price = 1000000, stockChance = 55, stockMax = 2, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
 	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 75000, stockChance = 75, stockMax = 2, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
@@ -310,7 +308,7 @@ end
 
 -- What a crate can give, rarest last, and the exact chance of each (0 to 1, adding
 -- up to 1). The server rolls from this and the shop shows it, so they always agree.
-export type Odd = { item: Item, count: number, chance: number }
+export type Odd = { item: Item, chance: number }
 local oddsCache: { [string]: { Odd } } = {}
 
 function Catalog.crateOdds(crate: Crate): { Odd }
@@ -349,7 +347,7 @@ function Catalog.crateOdds(crate: Crate): { Odd }
 	for _, info in Rarity.LIST do
 		local pool = pools[info.name]
 		for _, item in pool do
-			table.insert(out, { item = item, count = item.crateCount or 1, chance = weight(info) / total / #pool })
+			table.insert(out, { item = item, chance = weight(info) / total / #pool })
 		end
 	end
 	oddsCache[crate.id] = out
