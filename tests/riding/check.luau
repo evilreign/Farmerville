@@ -120,7 +120,7 @@ check("  it hangs from the rider", horse.inside[1].Anchored == false and horse.i
 check("  and is on the leash", horse:GetAttribute("Leashed") == true)
 local humanoid = player.Character.humanoid
 local seat = Riding.seat(horse)
-check("  held up at its back", near(humanoid.HipHeight, seat.height + Riding.sitting(player.Character) - 1), humanoid.HipHeight)
+check("  held up at its back", near(humanoid.HipHeight, seat.height + seat.lift + Riding.sitting(player.Character) - 1), humanoid.HipHeight)
 check("  faster than on foot", speed() > before * 1.3 and speed() < before * 1.6, speed())
 server.run("src/server/Services/LevelService").refreshRunSpeed(player)
 check("  also after a level", speed() > before * 1.3)
@@ -247,6 +247,83 @@ for _, size in { 1, 8 } do
 	check("  one held open for a pen is left alone", shut:GetAttribute("Open") == false)
 end
 
+print("-- passengers")
+do
+	start({ { "Horse_Bay", 1 }, { "Goat_White", 1 }, { "Hippo_Grey", 8 } })
+	local friends = { server.join(2), server.join(3) }
+	World.run(3)
+	local function send(who: any, name: string, payload: any): any
+		local answer: any = nil
+		server.ask(name, who, payload, function(result)
+			answer = result
+		end)
+		World.run(0.1)
+		return answer
+	end
+	local function hop(who: any): any
+		who.Character:PivotTo(CFrame.new(1007, 3, -30))
+		return send(who, "HopOn", { rider = 1 })
+	end
+	local function off(who: any): string?
+		local humanoid = who.Character.humanoid
+		if who:GetAttribute(Riding.WITH) ~= nil or who:GetAttribute(Riding.PLACE) ~= nil then
+			return "still with them"
+		elseif humanoid.HipHeight ~= 2 or humanoid.Sit then
+			return "still sitting"
+		elseif (who.Character.root.RootPriority or 0) ~= 0 then
+			return "still light"
+		end
+		return nil
+	end
+	local one, two = friends[1], friends[2]
+	stand(5, -30)
+	check("nobody rides yet", not hop(one).ok)
+	check("on a goat", ask("RideAnimal", "a2", true).ok)
+	check("  no room for another", not hop(one).ok and off(one) == nil)
+	check("on a horse", ask("RideAnimal", "a1", true).ok)
+	local ridden = animal("a1")
+	local result = hop(one)
+	check("  one fits behind", result.ok and one:GetAttribute(Riding.WITH) == 1 and one:GetAttribute(Riding.PLACE) == 1 and one.Character.humanoid.Sit == true, result.error)
+	check("  the animal knows", ridden:GetAttribute(Riding.GUESTS) == 1)
+	local gap = player.Character.root.CFrame:PointToObjectSpace(one.Character.root.Position)
+	check("  right behind, not in the rider", math.abs(gap.X) < 0.01 and gap.Z > 1.7 and gap.Z < 2.7 and math.abs(gap.Y) < 0.6, gap)
+	check("  asking again changes nothing", hop(one).ok and ridden:GetAttribute(Riding.GUESTS) == 1)
+	check("  no room for a third", not hop(two).ok and two:GetAttribute(Riding.WITH) == nil)
+	check("a passenger can't be ridden along with", not send(two, "HopOn", { rider = 2 }).ok and not send(player, "HopOn", { rider = 1 }).ok)
+	check("getting off", send(one, "HopOff", {}).ok and off(one) == nil and ridden:GetAttribute(Riding.GUESTS) == nil, off(one))
+	check("  back on the ground, beside it", (one.Character.root.Position - ridden:GetPivot().Position).Magnitude < 8 and one.Character.root.Position.Y < 5, one.Character.root.Position)
+	check("  now the other fits", hop(two).ok)
+	two.Character.humanoid.Sit = false
+	two.Character.humanoid.GetPropertyChangedSignal():Fire()
+	check("  jumping gets off too", off(two) == nil, off(two))
+
+	print("-- the ride ends")
+	local function both(): boolean
+		stand(5, -30)
+		World.run(1)
+		return ask("RideAnimal", "a3", true).ok and hop(one).ok and hop(two).ok
+	end
+	check("two on a giant hippo", both() and two:GetAttribute(Riding.PLACE) == 2)
+	server.TravelService.leaving(player, 0)
+	check("the rider teleports: both off, not taken along", off(one) == nil and off(two) == nil and free("a3") == nil, off(one) or off(two) or free("a3"))
+	check("  beside each other", (one.Character.root.Position - two.Character.root.Position).Magnitude > 2)
+	World.run(3)
+	check("the rider gets off", both() and ask("RideAnimal", "a3", false).ok and off(one) == nil and off(two) == nil, off(one) or off(two))
+	check("a passenger teleports: only they go", both() and (server.TravelService.leaving(one, 0) or true) and off(one) == nil and off(two) ~= nil and free("a3") ~= nil)
+	one.Character:PivotTo(CFrame.new(5000, 3, 0))
+	World.run(1)
+	check("  the animal stays with its rider", (animal("a3"):GetPivot().Position - player.Character.root.Position).Magnitude < 60)
+	server.leave(two)
+	check("a passenger leaves the game", animal("a3"):GetAttribute(Riding.GUESTS) == nil)
+	check("riding alone: the passenger gets off", hop(one).ok and send(player, "RideAlone", { alone = true }).ok and off(one) == nil, off(one))
+	check("  and nobody gets on", not hop(one).ok)
+	send(player, "RideAlone", { alone = false })
+	check("  until they may again", hop(one).ok)
+	ask("StoreAnimal", "a3", false)
+	check("the animal is put away under them", off(one) == nil, off(one))
+	check("no errors on the way", #World.errors == 0, World.errors[1])
+end
+
 local store = start({ { "Horse_Bay", 1 } })
 stand(5, -30)
 ask("RideAnimal", "a1", true)
@@ -270,7 +347,7 @@ for name in Animals.SPECIES do
 end
 for name, one in Seats do
 	local species = Animals.speciesOf(name)
-	if not Animals.SPECIES[species] or not (one.bob.Walk and one.bob.Run and one.bob.Flee) or one.height <= 0 then
+	if not Animals.SPECIES[species] or #one.fits ~= 3 or one.fits[1] > one.fits[2] or one.fits[2] > one.fits[3] or not (one.bob.Idle and one.bob.Walk and one.bob.Run and one.bob.Flee) or one.height <= 0 then
 		check(name .. "'s seat", false)
 	end
 end
@@ -342,17 +419,115 @@ do
 end
 
 print("-- up and down with its back")
-check("a narrow back, a wide one", Client.width(0.5) == 0 and Client.width(2) == 1)
-local at = Riding.seat(Animals.build("Horse_Bay", 1))
-local worst = 0
-for i = 0, 20 do
-	-- What the clip does at that moment has to be what the back does.
-	local weight, _, t = Client.bob(at, "Run", 1.2, 0.6 * i / 20, 0.6)
-	local back = at.bob.Run.studs * math.sin(2 * math.pi * (at.bob.Run.times * i / 20 + at.bob.Run.phase))
-	worst = math.max(worst, math.abs(weight * Riding.BOB * math.sin(2 * math.pi * t) - back))
+local function pose(variant: string, size: number): (string, string?, number)
+	return Riding.pose(Riding.seat(Animals.build(variant, size)))
 end
-check("in step with it", worst < 1e-3, worst)
-check("standing: still", Client.bob(at, "Idle", 1, 0.3, 2) == 0)
+check("a goat: legs close to it", pose("Goat_White", 1) == "Mount_Close", pose("Goat_White", 1))
+check("a hippo is too wide to straddle", pose("Hippo_Grey", 1) == "Mount_Front", pose("Hippo_Grey", 1))
+check("so is a giant horse", pose("Horse_Bay", 8) == "Mount_Front", pose("Horse_Bay", 8))
+do
+	-- Growing, the legs only ever go further out, without a jump until they go ahead.
+	local place = { Mount_Close = 0, Mount_Round = 1, Mount_Broad = 2, Mount_Front = 3 }
+	local before, wrong = 0, nil
+	for size = 0.3, 3, 0.01 do
+		local one, other, k = pose("Horse_Bay", size)
+		local now = place[one] + (if other then k else 0)
+		if now < before - 1e-6 or (now ~= 3 and now > before + 0.2) or (other and place[other] ~= place[one] + 1) then
+			wrong = wrong or size
+		end
+		before = now
+	end
+	check("the bigger, the further out", wrong == nil and before == 3, wrong)
+end
+
+-- Roblox plays a move of the hips `real` times as large as the clip has it. Whatever the
+-- animal, the size and the gait, the rider has to go up and down as its back does.
+local function off(variant: string, size: number, gait: string, real: number, guess: number): number
+	local at = Riding.seat(Animals.build(variant, size))
+	local stretch, bob = guess, at.bob[gait]
+	local worst = 0
+	for i = 0, 240 do
+		local u = i % 60 / 60
+		local weight, _, t, up = Client.bob(at, gait, 1.2, 0.6 * u, 0.6, stretch)
+		local wave = math.sin(2 * math.pi * t)
+		local clips = Riding.BOB * (weight * wave + up)
+		if math.abs(wave) > 0.7 then
+			stretch = Client.learn(stretch, clips * real, clips)
+		end
+		if i >= 180 then
+			local back = at.scale * (bob.up + bob.studs * math.sin(2 * math.pi * (bob.times * u + bob.phase)))
+			worst = math.max(worst, math.abs(clips * real - back))
+		end
+	end
+	return worst
+end
+local worst, which = 0, ""
+for name in Seats do
+	local variant = Animals.build(name, 1) and name
+	for _, size in { 1, 3, 8, 14 } do
+		local high = Riding.seat(Animals.build(variant, size)).height / 2
+		for _, gait in { "Idle", "Walk", "Run", "Flee" } do
+			local much = off(variant, size, gait, math.max(1, high), math.max(1, high))
+			if much > worst then
+				worst, which = much, `{name} {size}x {gait}`
+			end
+		end
+	end
+end
+check("every animal at every size and gait: on its back all the time", worst < 0.02, `{which}: {worst}`)
+check("also where Roblox doesn't stretch it", off("Hippo_Grey", 8, "Run", 1, 17) < 0.1, off("Hippo_Grey", 8, "Run", 1, 17))
+check("  or by something else", off("Horse_Bay", 3, "Run", 5, 9) < 0.1, off("Horse_Bay", 3, "Run", 5, 9))
+check("nothing to measure: nothing learned", Client.learn(17, 0.01, 0) == 17 and Client.learn(17, 0.001, 0.0001) == 17)
+
+local function guests(variant: string, size: number): number
+	return Riding.guests(Animals.build(variant, size))
+end
+check("room behind the rider: a horse 1, a goat none, a giant 7", guests("Horse_Bay", 1) == 1 and guests("Goat_White", 1) == 0 and guests("Hippo_Grey", 8) == 7, guests("Hippo_Grey", 8))
+do
+	local wrong = nil
+	for name in Seats do
+		local before = 0
+		for size = 1, 14 do
+			local model = Animals.build(name, size)
+			local n = Riding.guests(model)
+			local at = Riding.seat(model)
+			for i = 1, n do
+				local seat = Riding.guestSeat(model, i)
+				-- Never into the one ahead, and on its back wherever that goes.
+				if not seat or seat.z - at.z < 1.79 or seat.height < Riding.MIN_SEAT * 0.6 then
+					wrong = `{name} {size}x place {i}`
+				end
+				at = seat
+			end
+			if n < before - 2 then
+				wrong = `{name} {size}x has room for {n}, {size - 1}x for {before}`
+			end
+			before = n
+		end
+	end
+	check("everybody has a place of their own", wrong == nil, wrong)
+	local model = Animals.build("Horse_Bay", 1)
+	local rows, seat = Seats.Horse.behind, Riding.guestSeat(model, 1)
+	local low, high = math.min(rows[2].height, rows[3].height), math.max(rows[2].height, rows[3].height)
+	check("between two measured places: between their heights", seat.height >= low - 1e-6 and seat.height <= high + 1e-6 and seat.bob.Run.times == rows[2].bob.Run.times, seat.height)
+end
+
+-- The seats must not move the hips: Roblox would throw them up by the height of the animal.
+do
+	local wrong, seats = nil, 0
+	for name, clip in server.run("src/shared/Clips/Mount").clips do
+		if name ~= "Mount_Bob" and name ~= "Mount_Lift" then
+			seats += 1
+			for _, key in clip.keys do
+				local hips = key.poses.LowerTorso
+				if hips and (hips[4] ~= 0 or hips[5] ~= 0 or hips[6] ~= 0) then
+					wrong = name
+				end
+			end
+		end
+	end
+	check("the four seats leave the hips where they are", seats == 4 and wrong == nil, wrong or seats)
+end
 
 print(if failed == 0 then "all fine" else failed .. " failed")
 if failed > 0 then

@@ -249,7 +249,7 @@ end
 local playerGui = make("PlayerGui")
 stubs["src/client/Training/Faces"] = {}
 stubs["src/client/Context"] = { playerGui = playerGui }
-stubs["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end }
+stubs["src/client/LevelUp"] = { live = function() end, seen = function() end, shine = function() end }
 stubs["src/client/State"] = { current = { levels = { strength = { level = 12, limit = 50, xp = 340, needed = 900 } }, rebirth = { ready = false } }, Changed = signal() }
 stubs["src/shared/Training/BullModels"] = { LOOKS = setmetatable({}, { __index = function()
 	return { steam = Color3.new(1, 1, 1) }
@@ -754,13 +754,13 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1280, 720), Vector2.new(84
 		local x, y = o.Position.X.Scale * w + o.Position.X.Offset - o.AnchorPoint.X * ow, o.Position.Y.Scale * h + o.Position.Y.Offset - o.AnchorPoint.Y * oh
 		return { x, y, x + ow, y + oh, name = o.Name }
 	end
-	local boxes = { box(r.hud:FindFirstChild("Loops")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")) }
+	local boxes = { box(r.hud:FindFirstChild("Loops")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelUp")) }
 	for _, o in playerGui:FindFirstChild("TrainingOverlay").children[1].children do
 		if o.Name == "Button" then
 			table.insert(boxes, box(o))
 		end
 	end
-	local ok, why = #boxes == 4, ""
+	local ok, why = #boxes == 5, ""
 	for i, a in boxes do
 		if a[1] < 0 or a[2] < 0 or a[3] > w or a[4] > h then
 			ok, why = false, a.name .. " is off the screen"

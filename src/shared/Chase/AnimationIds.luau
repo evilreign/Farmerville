@@ -104,7 +104,10 @@ return {
 	Truck_PullAway = 92759636964781,
 	Truck_Brake = 138974797024885,
 	Truck_Wave = 112567005510860,
-	Mount_Sit = 83895110356186,
-	Mount_Wide = 91316446676106,
+	Mount_Close = 0,
+	Mount_Round = 0,
+	Mount_Broad = 0,
+	Mount_Front = 0,
+	Mount_Lift = 0,
 	Mount_Bob = 70493511824801,
 } :: { [string]: number }

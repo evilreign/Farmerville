@@ -455,12 +455,20 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
   through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
 - Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
+  gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
+  (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
+  the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
+  ground beside the animal whenever the ride ends, also when the rider teleports or leaves.
 - Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
-- The rider's clips are `Mount_Sit` (narrow backs), `Mount_Wide` (wide ones, mixed by the width of the back) and `Mount_Bob`
-  (up and down with the animal's stride), made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+- The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
+  apart, and `Mount_Front` has them ahead on a back too wide to straddle. `fits` in AnimalSeats has the sizes each one
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. `Mount_Lift` and `Mount_Bob` keep the rider on the
+  back as it goes up and down. Roblox stretches those two by the rider's HipHeight / 2, which `src/client/Riding.luau`
+  makes up for; the others must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
   game uses the bull rider's `Ride_Sit`.
 - Check: `lune run tests/riding/check.luau`.
 

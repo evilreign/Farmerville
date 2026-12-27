@@ -1,4 +1,6 @@
--- The button for getting off the animal you ride. On screen only while you are on one.
+-- The button for getting off the animal you ride, also as somebody's passenger. On screen only
+-- while you are on one. Over it, on an animal with room for more, one that says whether
+-- others may hop on behind you.
 --   GetOff.start(player)
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
@@ -10,14 +12,16 @@ local Theme = require(script.Parent.Theme)
 local Window = require(script.Parent.Window)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local Net = require(script.Parent.Parent.Net)
 local Riding = require(script.Parent.Parent.Riding)
+local Rules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Riding"))
 
 local GetOff = {}
 
 local ACTION = "FV_GetOff"
 local WIDTH, HEIGHT = 190, 48
 local FINGER = 40 -- real pixels it is always tall, however small our own scale gets
-local GAP = 10 -- above the auto-buy button
+local GAP = 10 -- above the auto-buy button, and between the two
 
 local function wording(): string
 	local last = UserInputService:GetLastInputType()
@@ -43,6 +47,22 @@ function GetOff.start(player: Player)
 		Parent = root,
 		onClick = Riding.getOff,
 	})
+	local others, othersApi = C.button({
+		Name = "Passengers",
+		text = "Passengers: on",
+		style = "wood",
+		art = true,
+		font = Theme.Fonts.western,
+		textSize = 16,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		Parent = root,
+		onClick = function()
+			Net.call("RideAlone", { alone = not player:GetAttribute(Rules.ALONE) })
+		end,
+	})
+	others.Visible = false
+	others.Selectable = false
 	button.Visible = false
 	button.Selectable = false -- a gamepad has its own button for it, and may not get stuck on this one
 
@@ -60,12 +80,19 @@ function GetOff.start(player: Player)
 	task.spawn(function()
 		while true do
 			-- Building and placing have their own use for X and B.
-			local on = Riding.animal() ~= nil and not (BuildMode.active or AnimalPlacer.active or Window.isOpen() or NamingScreen.isOpen())
+			local mine = Riding.animal()
+			local on = (mine or Riding.behind()) ~= nil and not (BuildMode.active or AnimalPlacer.active or Window.isOpen() or NamingScreen.isOpen())
 			if on then
-				button.Size = UDim2.fromOffset(WIDTH, math.ceil(math.max(HEIGHT, FINGER / C.currentScale)))
-				button.Position = UDim2.new(0.5, 0, 1, -AutoTickets.top(player) - GAP)
+				local tall = math.ceil(math.max(HEIGHT, FINGER / C.currentScale))
+				local bottom = AutoTickets.top(player) + GAP
+				button.Size = UDim2.fromOffset(WIDTH, tall)
+				button.Position = UDim2.new(0.5, 0, 1, -bottom)
 				api.setText(wording())
+				others.Size = button.Size
+				others.Position = UDim2.new(0.5, 0, 1, -bottom - tall - GAP)
+				othersApi.setText(if player:GetAttribute(Rules.ALONE) then "Passengers: off" else "Passengers: on")
 			end
+			others.Visible = on and mine ~= nil and Rules.guests(mine) > 0
 			if on ~= shown then
 				shown = on
 				button.Visible = on

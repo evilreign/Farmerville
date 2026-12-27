@@ -124,7 +124,7 @@ local stubs = {
 	["src/client/Training/Faces"] = {},
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
-	["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end },
+	["src/client/LevelUp"] = { live = function() end, seen = function() end, shine = function() end },
 	["src/client/TouchTap"] = { under = function(at)
 		return at.X < 0, at.Y < 0 -- the test says so with a place outside the screen
 	end },
@@ -266,6 +266,20 @@ for _, s in SCREENS do
 		if ok and not yes then
 			ok, why = false, what
 		end
+	end
+	-- "LEVEL UP!" is on the screen, clear of the buttons, the race's bar and the words in the middle.
+	local up = playerGui.TrainingLevel.Root.LevelUp
+	local k = up:FindFirstChildOfClass("UIScale").Scale
+	local w, h = up.Size.X.Offset * k * ui, up.Size.Y.Offset * k * ui
+	local cx, cy = viewport.X * up.Position.X.Scale + up.Position.X.Offset * ui, viewport.Y * up.Position.Y.Scale + up.Position.Y.Offset * ui
+	local words: Box = { x0 = cx - w / 2, y0 = cy - h / 2, x1 = cx + w / 2, y1 = cy + h / 2 }
+	need(words.x0 >= 5 and words.x1 <= viewport.X - 5, "LEVEL UP! is off the screen")
+	need(w >= 130, "LEVEL UP! is too small")
+	local function strip(wide: number, y0: number, y1: number): Box
+		return { x0 = viewport.X / 2 - wide * ui / 2, y0 = y0, x1 = viewport.X / 2 + wide * ui / 2, y1 = y1 }
+	end
+	for what, o in { ["the race's bar"] = strip(560, 0, 124 * ui), ["TOO TALL! GO AROUND!"] = strip(600, viewport.Y * 0.3 - 24 * ui, viewport.Y * 0.3 + 24 * ui), Left = pads[1], Right = pads[2], Jump = pads[3] } do
+		need(words.x1 <= o.x0 or o.x1 <= words.x0 or words.y1 <= o.y0 or o.y1 <= words.y0, "LEVEL UP! is over " .. what)
 	end
 	for i, p in pads do
 		need(p.x0 >= 5 and p.x1 <= viewport.X - 5 and p.y0 >= 0 and p.y1 <= viewport.Y, "off the screen")

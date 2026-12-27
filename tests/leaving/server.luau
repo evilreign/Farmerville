@@ -533,6 +533,10 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	local function character(player: any)
 		local one = thing("Character")
 		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
+		local satChanged = signal()
+		function one.humanoid.GetPropertyChangedSignal()
+			return satChanged
+		end
 		one.root.Size = roblox.Vector3.new(2, 2, 1)
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one
