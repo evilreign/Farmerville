@@ -68,7 +68,10 @@ local LESSONS = { speed = "race", strength = "bull" } -- the tutorial's steps fo
 local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
-local lastEnd: { [Player]: number } = {}
+-- Where a player's last round was, and when it ended. The round has only just put them back
+-- there, and it can take the server a moment to see it.
+local lastPlace: { [Player]: { station: BasePart, at: number } } = {}
+local PUT_BACK_SECONDS = 3
 local lastSeed: { [Player]: number } = {} -- of a race
 local nextToken = 0
 local seeds = Random.new()
@@ -88,7 +91,7 @@ local function stop(player: Player, busyFor: number)
 		return
 	end
 	rounds[player] = nil
-	lastEnd[player] = os.clock()
+	lastPlace[player] = { station = round.station, at = os.clock() }
 	if round.kind == "strength" then
 		round.station:SetAttribute("Rider", nil)
 		round.station:SetAttribute("RidePaused", nil)
@@ -200,11 +203,11 @@ local function begin(player: Player, payload: any): any
 	if player:GetAttribute(Riding.RIDING) or player:GetAttribute(Riding.WITH) then
 		return Net.fail("Get off your animal first.")
 	end
-	if (root.Position - station.Position).Magnitude > Config.REACH then
+	-- A round that is still on ends below: word that they left it can come after this.
+	local current, last = rounds[player], lastPlace[player]
+	local putBack = (current ~= nil and current.station == station) or (last ~= nil and last.station == station and os.clock() - last.at < PUT_BACK_SECONDS)
+	if not putBack and (root.Position - station.Position).Magnitude > Config.REACH then
 		return Net.fail("Walk up to it first.")
-	end
-	if os.clock() - (lastEnd[player] or 0) < Config.COOLDOWN then
-		return Net.fail("Catch your breath first.")
 	end
 	-- Everyone can race at once, but a bull takes one rider at a time.
 	if kind == "strength" then
@@ -391,8 +394,8 @@ function TrainingService.start()
 	Net.register("TrainPause", pause)
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player, 0)
-		lastEnd[player] = nil
 		lastSeed[player] = nil
+		lastPlace[player] = nil
 	end)
 end
 

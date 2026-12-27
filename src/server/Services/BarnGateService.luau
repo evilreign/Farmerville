@@ -123,11 +123,11 @@ local function openGate(player: Player, payload: any): any
 	local gate = if typeof(model) == "Instance" then gates[model :: Model] else nil
 	local base = gate and BarnGate.base(model)
 	local animal = RideService.animalOf(player)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not gate or not base or not animal or not root or not root:IsA("BasePart") then
+	if not gate or not base or not animal then
 		return Net.fail("You can't open that right now.")
 	end
-	if BarnGate.away(base.Position, root.Position, animal:GetPivot().Position.Y) > Riding.gateReach(animal) + SLACK then
+	local at = animal:GetPivot().Position
+	if BarnGate.away(base.Position, at, at.Y) > Riding.gateReach(animal) + SLACK then
 		return Net.fail("Ride up to the gate first.")
 	end
 	if not model:GetAttribute(BarnGate.HELD) then

@@ -1,4 +1,4 @@
--- The player's inventory: everything bought but not placed, the animals caught
+-- The player's inventory: everything bought but not placed or opened, the animals caught
 -- and what they gave, shown against the inside of a bag. The search bar narrows
 -- down whichever tab is open.
 --   Inventory.open() / Inventory.toggle()
@@ -13,10 +13,12 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
+local CrateCard = require(script.Parent.CrateCard)
 local GoodsCard = require(script.Parent.GoodsCard)
 local NamingScreen = require(script.Parent.NamingScreen)
 local BagBackground = require(script.Parent.BagBackground)
 local Viewport = require(script.Parent.Viewport)
+local CrateShow = require(script.Parent.Parent.CrateShow)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
 
@@ -44,7 +46,7 @@ function Inventory.setAnimalPlaceHandler(fn: (string) -> ())
 end
 
 -- The tabs across the top. Every item category belongs to exactly one of them.
-type Tab = { name: string, icon: () -> Model?, categories: { string }, animals: boolean?, goods: boolean? }
+type Tab = { name: string, icon: () -> Model?, categories: { string }, animals: boolean?, goods: boolean?, crates: boolean? }
 local group: ({ string }) -> Model
 local TABS: { Tab } = {
 	{
@@ -83,6 +85,7 @@ local TABS: { Tab } = {
 			return group({ "land_tree_oak", "deco_lamp_post" })
 		end,
 		categories = { "Landscaping", "Decoration" },
+		crates = true,
 	},
 }
 
@@ -126,6 +129,21 @@ function Inventory.ownedItems(categories: { string }): { { item: Catalog.Item, c
 			return ra < rb
 		end
 		return a.item.name < b.item.name
+	end)
+	return out
+end
+
+-- Crates that aren't opened yet, the dearest first.
+function Inventory.ownedCrates(): { { crate: Catalog.Crate, count: number } }
+	local out = {}
+	for _, crate in Catalog.CRATES do
+		local n = tonumber(State.current.crates[crate.id]) or 0
+		if n > 0 then
+			table.insert(out, { crate = crate, count = n })
+		end
+	end
+	table.sort(out, function(a, b)
+		return a.crate.price > b.crate.price
 	end)
 	return out
 end
@@ -277,7 +295,7 @@ end
 
 local function contents(tab: Tab)
 	local animals = if tab.animals then Inventory.baggedAnimals() else {}
-	return animals, Inventory.ownedItems(tab.categories), if tab.goods then Inventory.ownedGoods() else {}
+	return animals, Inventory.ownedItems(tab.categories), if tab.goods then Inventory.ownedGoods() else {}, if tab.crates then Inventory.ownedCrates() else {}
 end
 
 -- The search: every word typed has to be somewhere in what a card says, in any order.
@@ -314,9 +332,13 @@ local function goodFound(found: Found, key: string): boolean
 	return found(Goods.label(key))
 end
 
+local function crateFound(found: Found, crate: Catalog.Crate): boolean
+	return found(crate.name)
+end
+
 -- How many cards of a tab the search finds.
 local function countFound(found: Found, tab: Tab): number
-	local animals, owned, goods = contents(tab)
+	local animals, owned, goods, crates = contents(tab)
 	local n = 0
 	for _, rec in animals do
 		n += if animalFound(found, rec) then 1 else 0
@@ -326,6 +348,9 @@ local function countFound(found: Found, tab: Tab): number
 	end
 	for _, entry in goods do
 		n += if goodFound(found, entry.key) then 1 else 0
+	end
+	for _, entry in crates do
+		n += if crateFound(found, entry.crate) then 1 else 0
 	end
 	return n
 end
@@ -393,8 +418,8 @@ local function startTab(): Tab
 		return lastTab
 	end
 	for _, tab in TABS do
-		local animals, owned, goods = contents(tab)
-		if #animals + #owned + #goods > 0 then
+		local animals, owned, goods, crates = contents(tab)
+		if #animals + #owned + #goods + #crates > 0 then
 			return tab
 		end
 	end
@@ -440,7 +465,7 @@ function Inventory.open()
 			})
 			local current = startTab()
 			local query = ""
-			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item id, animal uid or "good/" and its key
+			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item or crate id, animal uid or "good/" and its key
 			local tooltip = AnimalCard.tooltip(content)
 
 			local scroll = C.scroll({ Name = "Grid", Size = UDim2.fromScale(1, 1), ScrollBarImageColor3 = CREAM, Parent = content })
@@ -474,8 +499,16 @@ function Inventory.open()
 				end
 			end
 
+			local function onHoldCrate(id: string)
+				if player:GetAttribute("HeldCrate") == id then
+					Net.call("HoldCrate", {})
+				elseif Net.call("HoldCrate", { crateId = id }).ok then
+					win.close()
+				end
+			end
+
 			local function refresh()
-				local animals, owned, goods = contents(current)
+				local animals, owned, goods, crates = contents(current)
 				local found = searcher(query)
 				local shown = 0
 				-- Cards the search leaves out are only hidden, so typing stays quick.
@@ -519,7 +552,7 @@ function Inventory.open()
 						cards[id] = card
 					end
 					card.api.setCount(entry.count)
-					card.holder.LayoutOrder = #animals + i
+					card.holder.LayoutOrder = #animals + #crates + i
 				end
 				for i, rec in animals do
 					seen[rec.uid] = true
@@ -547,6 +580,24 @@ function Inventory.open()
 						cards[rec.uid] = card
 					end
 					card.api.set(rec)
+					card.holder.LayoutOrder = i
+				end
+				for i, entry in crates do
+					local id = entry.crate.id
+					seen[id] = true
+					local card = cards[id]
+					local on = crateFound(found, entry.crate)
+					show(card, on)
+					if not card and not on then
+						continue -- made once it is found
+					end
+					if not card then
+						local holder, api = CrateCard.create(entry.crate, { group = win.group, count = entry.count, Parent = scroll, onOpen = CrateShow.open, onHold = onHoldCrate })
+						card = { holder = holder, api = api }
+						cards[id] = card
+					end
+					card.api.setCount(entry.count)
+					card.api.setHeld(player:GetAttribute("HeldCrate") == id)
 					card.holder.LayoutOrder = i
 				end
 				for i, entry in goods do
@@ -607,6 +658,7 @@ function Inventory.open()
 			select(current)
 			win.maid:give(State.Changed:Connect(refresh))
 			win.maid:give(player:GetAttributeChangedSignal("HeldGood"):Connect(refresh))
+			win.maid:give(player:GetAttributeChangedSignal("HeldCrate"):Connect(refresh))
 		end,
 	})
 end

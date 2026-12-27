@@ -15,14 +15,8 @@ local Water = require(Shared.Config.Water)
 
 local Well = {}
 
-Well.SIZE = Vector3.new(5.38, 10.975, 4.8) -- X along the roof ridge; no tier is bigger
-Well.WALL_GAP = 5.2 -- wall face to the middle of the well
-
--- Middle of the well in barn space (front faces -Z, ground at Y = 0).
---   wallX: outer face of the right wall; doorZ, doorWidth: the first side door
-function Well.position(wallX: number, doorZ: number, doorWidth: number): Vector3
-	return Vector3.new(wallX + Well.WALL_GAP, 0, doorZ - doorWidth)
-end
+Well.SIZE = Water.WELL_SIZE
+Well.position = Water.wellPosition
 
 -- The well from parts, at the origin, until its mesh is imported.
 function Well.fromParts(model: Model, info: Water.Well)

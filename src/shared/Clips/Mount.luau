@@ -251,6 +251,120 @@ return {
 				} },
 			},
 		},
+		Mount_Uphill = {
+			loop = true,
+			priority = 2,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -15, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { -147.6, -22.6, -106.8, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 141.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { -147.6, 22.6, 106.8, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 141.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 170, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 170, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.2, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 21.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -16.2, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { -147.2, -21.2, -107.2, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 144.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { -147.2, 21.2, 107.2, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 144.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 170, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 170, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.4, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 20, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -15, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { -147.6, -22.6, -106.8, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 141.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { -147.6, 22.6, 106.8, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 141.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 170, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 170, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Mount_Downhill = {
+			loop = true,
+			priority = 2,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 2, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -3, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { 20.2, -22, 23.6, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 32.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { 20.2, 22, -23.6, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 32.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 80, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 80, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.2, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 3.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -4.2, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { 21, -21.2, 24, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 31.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { 21, 21.2, -24, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 31.4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 80, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 80, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 2.4, markers = {  }, poses = {
+					LowerTorso = { 4, 0, 0, 0, 0, 0, 5, 2, 1 },
+					UpperTorso = { 2, 0, 0, 0, 0, 0, 5, 2, 1 },
+					Head = { -3, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperArm = { 20.2, -22, 23.6, 0, 0, 0, 5, 2, 1 },
+					LeftLowerArm = { 32.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperArm = { 20.2, 22, -23.6, 0, 0, 0, 5, 2, 1 },
+					RightLowerArm = { 32.6, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightHand = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftUpperLeg = { 80, 0, -7, 0, 0, 0, 5, 2, 1 },
+					LeftLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					LeftFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightUpperLeg = { 80, 0, 7, 0, 0, 0, 5, 2, 1 },
+					RightLowerLeg = { -55, 0, 0, 0, 0, 0, 5, 2, 1 },
+					RightFoot = { -12, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
 		Mount_Bob = {
 			loop = true,
 			priority = 3,
@@ -258,57 +372,1184 @@ return {
 				{ t = 0, markers = {  }, poses = {
 					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
-				{ t = 0.0625, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 1.530734, 0, 0, 0, 1 },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 10, 0, 0, 0, 1 },
 				} },
 				{ t = 0.125, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, 14.142136, 0, 0, 0, 1 },
 				} },
-				{ t = 0.1875, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 3.695518, 0, 0, 0, 1 },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 19.318517, 0, 0, 0, 1 },
 				} },
 				{ t = 0.25, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 4, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, 20, 0, 0, 0, 1 },
 				} },
-				{ t = 0.3125, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 3.695518, 0, 0, 0, 1 },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 17.320508, 0, 0, 0, 1 },
 				} },
 				{ t = 0.375, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, 14.142136, 0, 0, 0, 1 },
 				} },
-				{ t = 0.4375, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, 1.530734, 0, 0, 0, 1 },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 5.176381, 0, 0, 0, 1 },
 				} },
 				{ t = 0.5, markers = {  }, poses = {
 					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
-				{ t = 0.5625, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -1.530734, 0, 0, 0, 1 },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -10, 0, 0, 0, 1 },
 				} },
 				{ t = 0.625, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, -14.142136, 0, 0, 0, 1 },
 				} },
-				{ t = 0.6875, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -3.695518, 0, 0, 0, 1 },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -19.318517, 0, 0, 0, 1 },
 				} },
 				{ t = 0.75, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -4, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, -20, 0, 0, 0, 1 },
 				} },
-				{ t = 0.8125, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -3.695518, 0, 0, 0, 1 },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -17.320508, 0, 0, 0, 1 },
 				} },
 				{ t = 0.875, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+					LowerTorso = { -5, 0, 0, 0, -14.142136, 0, 0, 0, 1 },
 				} },
-				{ t = 0.9375, markers = {  }, poses = {
-					LowerTorso = { -5, 0, 0, 0, -1.530734, 0, 0, 0, 1 },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -5.176381, 0, 0, 0, 1 },
 				} },
 				{ t = 1, markers = {  }, poses = {
 					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 			},
 		},
+		Mount_Bob2 = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 14.142136, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 20, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 14.142136, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -14.142136, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -20, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -19.318517, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -17.320508, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -14.142136, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -10, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -5.176381, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Sway = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 5.176381, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 10, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 14.142136, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 17.320508, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 19.318517, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 20, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 19.318517, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 17.320508, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 14.142136, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 10, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 5.176381, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -5.176381, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -10, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -14.142136, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -17.320508, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -19.318517, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -20, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -19.318517, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -17.320508, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -14.142136, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -10, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -5.176381, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Surge = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 5.176381, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 10, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 14.142136, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 17.320508, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 19.318517, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 20, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 19.318517, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 17.320508, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 14.142136, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 10, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 5.176381, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -5.176381, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -10, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -14.142136, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -17.320508, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -19.318517, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -20, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -19.318517, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -17.320508, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -14.142136, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -10, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -5.176381, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Rock = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { 18.293714, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -17.811543, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 0.176571, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { 40, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -29.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -5.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { 58.63961, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -40.001786, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -9.909903, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { 72.942286, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -47.868257, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -13.485572, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { 81.933324, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -52.813328, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -15.733331, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { 85, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -54.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -16.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { 81.933324, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -52.813328, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -15.733331, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { 72.942286, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -47.868257, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -13.485572, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { 58.63961, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -40.001786, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -9.909903, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { 40, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -29.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { -5.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { 18.293714, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -17.811543, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 0.176571, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -28.293714, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 7.811543, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 11.823429, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -50, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 19.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 17.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -68.63961, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 30.001786, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 21.909903, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -82.942286, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 37.868257, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 25.485572, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -91.933324, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 42.813328, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 27.733331, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -95, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 44.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 28.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -91.933324, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 42.813328, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 27.733331, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -82.942286, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 37.868257, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 25.485572, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -68.63961, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 30.001786, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 21.909903, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -50, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 19.75, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 17.25, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -28.293714, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 7.811543, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 11.823429, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Roll = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 23.293714, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -12.811543, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -5.823429, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 45, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -24.75, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -11.25, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 63.63961, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -35.001786, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -15.909903, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 77.942286, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -42.868257, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -19.485572, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 86.933324, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -47.813328, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -21.733331, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 90, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -49.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -22.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 86.933324, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -47.813328, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -21.733331, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 77.942286, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -42.868257, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -19.485572, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 63.63961, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -35.001786, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -15.909903, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 45, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -24.75, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -11.25, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 23.293714, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -12.811543, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -5.823429, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -23.293714, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 12.811543, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 5.823429, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -45, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 24.75, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 11.25, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -63.63961, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 35.001786, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 15.909903, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -77.942286, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 42.868257, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 19.485572, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -86.933324, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 47.813328, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 21.733331, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -90, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 49.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 22.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -86.933324, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 47.813328, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 21.733331, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -77.942286, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 42.868257, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 19.485572, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -63.63961, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 35.001786, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 15.909903, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -45, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 24.75, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 11.25, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -23.293714, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 12.811543, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 5.823429, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
 		Mount_Lift = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 20, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 20, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Bob_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 4, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -4, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Bob2_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 4, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -4, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.863703, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -3.464102, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2.828427, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -2, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, -1.035276, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Sway_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 1.035276, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 2, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 2.828427, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 3.464102, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 3.863703, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 4, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 3.863703, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 3.464102, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 2.828427, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 2, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 1.035276, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -1.035276, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -2, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -2.828427, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -3.464102, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -3.863703, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -4, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -3.863703, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -3.464102, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -2.828427, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -2, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, -1.035276, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Surge_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 1.035276, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 2, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 2.828427, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 3.464102, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 3.863703, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 4, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 3.863703, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 3.464102, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 2.828427, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 2, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 1.035276, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -1.035276, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -2, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -2.828427, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -3.464102, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -3.863703, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -4, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -3.863703, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -3.464102, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -2.828427, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -2, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, -1.035276, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Rock_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { 0.176381, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -7.847009, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 4.705905, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { 5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -10.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 3.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { 9.142136, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -12.778175, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 2.464466, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { 12.320508, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -14.526279, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 1.669873, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { 14.318517, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -15.625184, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 1.170371, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { 15, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -16, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 1, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { 14.318517, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -15.625184, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 1.170371, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { 12.320508, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -14.526279, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 1.669873, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { 9.142136, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -12.778175, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 2.464466, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { 5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -10.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 3.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { 0.176381, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -7.847009, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 4.705905, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -10.176381, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -2.152991, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 7.294095, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -15, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 0.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 8.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -19.142136, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 2.778175, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 9.535534, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -22.320508, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 4.526279, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 10.330127, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -24.318517, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 5.625184, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 10.829629, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -25, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 11, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -24.318517, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 5.625184, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 10.829629, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -22.320508, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 4.526279, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 10.330127, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -19.142136, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 2.778175, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 9.535534, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -15, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { 0.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 8.5, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -10.176381, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -2.152991, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 7.294095, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Roll_Small = {
+			loop = true,
+			priority = 3,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.041667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 5.176381, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -2.847009, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -1.294095, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.083333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 10, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -5.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -2.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.125, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 14.142136, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -7.778175, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -3.535534, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.166667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 17.320508, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -9.526279, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -4.330127, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.208333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 19.318517, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -10.625184, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -4.829629, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.25, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 20, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -11, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.291667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 19.318517, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -10.625184, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -4.829629, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 17.320508, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -9.526279, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -4.330127, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.375, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 14.142136, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -7.778175, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -3.535534, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.416667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 10, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -5.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -2.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.458333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 5.176381, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, -2.847009, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, -1.294095, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.541667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -5.176381, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 2.847009, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 1.294095, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.583333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -10, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 5.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 2.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.625, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -14.142136, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 7.778175, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 3.535534, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.666667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -17.320508, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 9.526279, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 4.330127, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.708333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -19.318517, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 10.625184, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 4.829629, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.75, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -20, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 11, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.791667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -19.318517, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 10.625184, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 4.829629, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.833333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -17.320508, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 9.526279, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 4.330127, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.875, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -14.142136, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 7.778175, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 3.535534, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.916667, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -10, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 5.5, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 2.5, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.958333, markers = {  }, poses = {
+					LowerTorso = { -5, 0, -5.176381, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 2.847009, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 1.294095, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					LowerTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					UpperTorso = { -5, 0, 0, 0, 0, 0, 0, 0, 1 },
+					Head = { 6, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+			},
+		},
+		Mount_Lift_Small = {
 			loop = true,
 			priority = 3,
 			keys = {
