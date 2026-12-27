@@ -101,8 +101,8 @@ Water.BUCKETS = {
 	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
 } :: { Bucket }
 
--- Wells, by tier. Clicking your own well sells the later ones (prices in
--- Upgrades.luau). A better well gives more water at a time: `draw` multiplies
+-- Wells, by tier. The Upgrade prompt at your own well, or a click on it, sells the later
+-- ones (prices in Upgrades.luau). A better well gives more water at a time: `draw` multiplies
 -- the bucket's fillRate, so a bucket fills in 8 / draw seconds. Every mesh has
 -- the same footprint (Well.SIZE).
 export type Well = {
@@ -126,6 +126,7 @@ Water.WELLS = {
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough
 Water.PROMPT_TAG = "FV_WaterPrompt" -- prompts that only their OwnerUserId may see
+Water.WELL_UPGRADE_PROMPT = "WellUpgradePrompt" -- the prompt at a well that opens its upgrade sign
 Water.BLOCKED_TAG = "FV_TroughBlocked" -- troughs that animals can't get to
 Water.INACTIVE_MESSAGE = "Enclose a fence around the trough to activate it!"
 

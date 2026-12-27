@@ -9,6 +9,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
 local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
+local Water = require(game:GetService("ReplicatedStorage").Shared.Config.Water)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
@@ -308,6 +309,14 @@ function App.start(player: Player?)
 		end
 		if type(shopId) == "string" then
 			ShopWindow.open(shopId, prompt.Parent)
+		end
+		-- Other players' prompts are hidden, so this is always your own well.
+		if prompt.Name == Water.WELL_UPGRADE_PROMPT then
+			Building.stop()
+			local well = prompt:FindFirstAncestor("Well")
+			if well and mayInspect() then
+				EnclosurePopup.showWell(well, nil, true)
+			end
 		end
 	end)
 
