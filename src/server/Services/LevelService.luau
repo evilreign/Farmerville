@@ -230,6 +230,11 @@ function LevelService.start()
 			trainingMultiplier = now.trainingMultiplier,
 			coinMultiplier = now.coinMultiplier,
 		}
+		-- The very multiplier award() uses, so a sign-up card can say what a round pays.
+		state.trainingBoost = {
+			speed = LevelService.trainingMultiplier(player, "speed"),
+			strength = LevelService.trainingMultiplier(player, "strength"),
+		}
 	end)
 end
 

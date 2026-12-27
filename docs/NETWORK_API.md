@@ -28,6 +28,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
+  trainingBoost = { speed, strength }, -- what gear and rebirths multiply training XP by, together
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown is the id of the good being advertised
   upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau); pasture is no longer sold
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
