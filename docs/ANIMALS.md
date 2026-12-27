@@ -402,6 +402,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
   and one for food, and the panel says so.
+- While its item waits to be harvested an animal goes through food at half speed
+  (`AnimalInfo.READY_APPETITE`), offline too. Water goes on as usual. Once it is harvested it eats
+  at the usual speed again. The panel shows the speed it is eating at.
 - From 25% below full (`AnimalInfo.NEEDY_AT`) its owner sees a bubble over it, like the one for
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
   thirsty (`src/client/NeedBubbles.luau`). It is gone once the animal has had enough. Which feed each

@@ -54,9 +54,11 @@ function OfflineFarm.run(animals: { Resident }, seconds: number)
 		left -= dt
 		for _, a in animals do
 			local rec, info = a.rec, a.info
-			local hours = dt / 3600 * AnimalInfo.OFFLINE_APPETITE * a.appetite
-			rec.water = after(rec.water, info.maxWater, info.waterPerHour * hours, a.water)
-			rec.food = after(rec.food, info.maxFood, info.foodPerHour * hours, a.food)
+			local perHour = AnimalInfo.OFFLINE_APPETITE * a.appetite / 3600
+			local growth = AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food)
+			local eating = AnimalInfo.eatingSeconds(info, rec.grow, growth, dt)
+			rec.water = after(rec.water, info.maxWater, info.waterPerHour * dt * perHour, a.water)
+			rec.food = after(rec.food, info.maxFood, info.foodPerHour * eating * perHour, a.food)
 			rec.grow = math.min(info.growSeconds, rec.grow + dt * AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food))
 		end
 	end

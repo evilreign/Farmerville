@@ -289,6 +289,9 @@ function AnimalPanel.show(model: Model)
 		-- Less than 1 with a better pasture (Config/Upgrades.luau).
 		local appetite = tonumber(model:GetAttribute("Appetite")) or 1
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
+		if info.product and attr(model, "Grow") >= info.growSeconds then
+			foodRate *= AnimalInfo.READY_APPETITE
+		end
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
 		local water, food = attr(model, "Water"), attr(model, "Food")
