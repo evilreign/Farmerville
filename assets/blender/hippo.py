@@ -11,7 +11,7 @@ Shaped after a real river hippo: a long barrel on very short legs with the belly
 straight back, and a head a third as long as the body, carried low. The skull is narrow in the middle and widens
 into a square muzzle that hangs over the lower jaw; nostrils, eyes and ears all sit on top, for looking out of
 the water. Deep jowls, folds round the neck and over the legs, four spread toes. About 4.4 studs at the back,
-9.9 long, 3.7 wide. The mouth is a real slit with a pink cavity and ivory tusks behind the lips (Jaw).
+9.9 long, 3.7 wide. (The game stands it 1.35 times as big: `scale` in Animals.SPECIES.) The mouth is a real slit with a pink cavity and ivory tusks behind the lips (Jaw).
 
 Variants: Grey (purple-grey, pink-brown below and round the eyes and ears), Brown (mud brown), Pink (a pale,
 leucistic one with grey freckles), Spotted (dark slate, its pink underside breaking up into mottles).
@@ -41,6 +41,8 @@ FRONT = dict(top=(0.7, 2.1), knee=(0.82, 1.1), ankle=(0.72, 0.34), toe=(1.1, 0.0
 BACK = dict(top=(-2.75, 2.2), knee=(-2.6, 1.15), ankle=(-2.85, 0.34), toe=(-2.48, 0.06))
 LIP = 0.042  # half thickness of the closed mouth's line
 CORNER = 3.0  # y of the corner of the mouth
+CUT = 3.3  # the lips part from here on; the cheek between CORNER and this stretches
+ROOF = 0.62  # how far the palate arches over the lip line: clear of the tusks, so that they never fuse with it
 
 # y, half width, top, bottom, squareness
 BODY = K.Loft([
@@ -62,21 +64,21 @@ def mouth_z(y):
 def cavity(P):
 	"""0 at the lips .. 1 well inside the mouth."""
 	y = P[:, 1]
-	side = np.abs(P[:, 0]) - (np.minimum(HEAD.at(y)[0], JAW.at(y)[0]) - 0.2)
-	return smoothstep(0.0, -0.13, np.maximum(np.maximum(side, y - 5.08), CORNER + 0.45 - y))
+	side = np.abs(P[:, 0]) - (np.minimum(HEAD.at(y)[0], JAW.at(y)[0]) - 0.13 - 0.13 * smoothstep(4.3, 3.8, y))  # thicker cheeks at the back
+	return smoothstep(0.0, -0.13, np.maximum(np.maximum(side, y - 5.12), CORNER + 0.45 - y))
 
 
 def tongue(P):
-	return smoothstep(0.6, 0.36, np.abs(P[:, 0])) * smoothstep(4.68, 4.4, P[:, 1])
+	return smoothstep(0.42, 0.24, np.abs(P[:, 0])) * smoothstep(4.62, 4.34, P[:, 1])
 
 
 def mouth_sdf(P):
 	dz = P[:, 2] - mouth_z(P[:, 1])
 	c = cavity(P)
 	x = np.abs(P[:, 0])
-	high = LIP + 0.42 * c
+	high = LIP + ROOF * c
 	low = -(LIP + 0.07 * c) + 0.3 * tongue(P) * c
-	back = CORNER + 0.5 * smoothstep(0.78, 0.55, x)  # cheeks: between them the mouth ends sooner
+	back = CUT + 0.2 * smoothstep(0.78, 0.55, x)  # cheeks: between them the mouth ends sooner
 	return np.maximum(np.maximum(dz - high, low - dz), back - P[:, 1])
 
 
@@ -97,12 +99,18 @@ def build_mesh(sp, parts, make=L.kit.build_mesh):
 			q = q - g * L.kit.full_sdf(parts, q[None])[0] / max(g @ g, 0.25)
 		ob.data.vertices[i].co = q
 	print(f"put back {len(lost)} stray vertices")
+	# The voxels need a gap of two cells between the lips; now that they are apart, bring them nearly together.
+	for v in ob.data.vertices:
+		q = np.array(v.co)[None]
+		dz = q[0, 2] - mouth_z(q[0, 1])
+		near = smoothstep(0.16, 0.05, abs(dz)) * smoothstep(CUT, CUT + 0.3, q[0, 1]) * (1 - cavity(q)[0])
+		v.co.z -= math.copysign(0.026, dz) * near
 	return ob
 
 
 L.kit.build_mesh = build_mesh
 
-TEETH = ((0.62, 4.62, 0.34, 0.13), (0.2, 4.8, 0.17, 0.09))  # x, y, height, radius: tusk, front tooth
+TEETH = ((0.56, 4.66, 0.34, 0.12), (0.19, 4.84, 0.17, 0.09))  # x, y, height, radius: tusk, front tooth
 TOOTH_Z = 1.72
 
 
@@ -296,10 +304,21 @@ class Hippo(L.Quad):
 		return parts
 
 	def weight_fix(self, P, W):
-		"""The teeth stand inside the uncarved muzzle, so the parts alone would give them to the head."""
-		t = (teeth_sdf(P) < 0.045) & (P[:, 2] > TOOTH_Z + 0.02) & (P[:, 2] < TOOTH_Z + 0.58)
+		"""Past the corner of the mouth a point belongs to one jaw and nothing else: what is under the gap (the lower lip,
+		the floor of the mouth, the tongue) and the teeth to Jaw, what is over it to Head. The parts alone get this wrong
+		here and there (the flews and the bigger head part reach over the lower lip), and a few such points stretch the
+		skin like a curtain between the lips when the mouth opens. Only the throat, at the back, stretches."""
+		y, dz = P[:, 1], P[:, 2] - mouth_z(P[:, 1])
+		c = cavity(P)
+		front = smoothstep(CUT - 0.25, CUT + 0.05, y)
+		jaw = smoothstep(0.005, -0.005, dz - 0.3 * tongue(P) * c)
+		throat = (np.abs(P[:, 0]) < 0.8) * (y < CORNER + 0.62) * (np.abs(mouth_sdf(P)) < 0.06)
+		jaw = np.where(throat, smoothstep(0.5, -0.05, dz), jaw)
+		jaw = np.where((teeth_sdf(P) < 0.04) & (P[:, 2] < TOOTH_Z + 0.62), 1.0, jaw)
+		total = np.maximum(sum(W.values()), 1e-9)
 		for b in W:
-			W[b] = np.where(t, float(b == "Jaw"), W[b])
+			own = jaw if b == "Jaw" else 1 - jaw if b == "Head" else 0.0
+			W[b] = W[b] / total * (1 - front) + own * front
 
 	def protect(self, P):
 		near = smoothstep(0.1, 0.0, np.abs(mouth_sdf(P))) * smoothstep(2.8, 3.1, P[:, 1])
@@ -383,13 +402,14 @@ class Hippo(L.Quad):
 		# Inside of the mouth: deep pink, darker at the back, the tongue's pad paler on the floor.
 		dz = z - mouth_z(y)
 		c_in = cavity(P)
-		inside = (np.abs(mouth_sdf(P)) < 0.05) & (np.abs(dz) < 0.06 + 0.42 * c_in) & (c_in > 0.02) & (y > CORNER - 0.05)
+		hull = np.minimum(HEAD(P), JAW(P))  # how deep a point is under the outer skin: the lining of the mouth is, the lips aren't
+		inside = (mouth_sdf(P) < 0.13) & (hull < -0.1) & (np.abs(dz) < 0.14 + ROOF * c_in) & (y > CUT)
 		flesh = mix(np.tile(rgb(206, 104, 112), (n, 1)), rgb(118, 44, 56), smoothstep(4.4, 3.3, y))
 		flesh = mix(flesh, rgb(226, 138, 140), 0.8 * smoothstep(0.55, 0.38, ax) * smoothstep(4.72, 4.5, y) * (dz < 0))
-		flesh = mix(np.tile(rgb(104, 40, 50), (n, 1)), flesh, smoothstep(0.15, 0.7, c_in))
+		flesh = mix(np.tile(rgb(104, 40, 50), (n, 1)), flesh, smoothstep(0.1, 0.6, c_in))
 		col = np.where(inside[:, None], flesh, col)
-		line = smoothstep(LIP + 0.05, LIP, np.abs(dz)) * (y > CORNER) * ~inside * (region == "head")
-		col = mix(col, c["dark"] * 0.45, 0.9 * line)
+		line = smoothstep(LIP + 0.05, LIP, np.abs(dz)) * smoothstep(CUT - 0.1, CUT + 0.04, y) * ~inside * (region == "head")
+		col = mix(col, mix(c["dark"] * 0.45, rgb(88, 40, 46), 0.5), 0.9 * line)
 		tooth = (teeth_sdf(P) < 0.035) & (z > TOOTH_Z + 0.08) & (z < TOOTH_Z + 0.6)
 		ivory = mix(rgb(206, 176, 118), rgb(244, 232, 200), smoothstep(TOOTH_Z + 0.1, TOOTH_Z + 0.4, z))
 		return np.clip(np.where(tooth[:, None], ivory, col), 0, 1)
