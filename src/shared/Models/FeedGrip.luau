@@ -1,7 +1,8 @@
 --!strict
 -- Fits a bag of feed to an avatar's hands, whatever its body shape and size.
 --   FeedGrip.scale(character)       how big a bag its hands go round: width, height, depth
---   FeedGrip.inHand(character)      the bag (origin bottom centre, label +Z) in the right hand
+--   FeedGrip.inHand(character, name?) the bag (origin bottom centre, label +Z) in the right hand,
+--                                   carried, or poured in the clip Feed_<name>
 --   FeedGrip.pourAt(character, brim) -> "Pour" or "PourHigh" (the clip without "Feed_") for a trough
 --                                   this high, and how far ahead of the player the bag's mouth is
 -- In the Feed_ clips both arms mirror each other and only turn about the shoulder axis, so the
@@ -24,7 +25,7 @@ type Body = {
 	press: number, -- how far it sinks into the cloth
 }
 export type PourName = "Pour" | "PourHigh"
-type Pose = { lean: number, upper: number, fore: number, hand: number }
+type Pose = { lean: number, upper: number, fore: number, hand: number, pitch: number, height: number, depth: number }
 
 -- The usual blocky avatar, for a character that isn't put together as R15.
 local USUAL: Body = {
@@ -96,13 +97,14 @@ function FeedGrip.scale(character: Instance): Vector3
 	return scaleOf(measure(character))
 end
 
-function FeedGrip.inHand(character: Instance): CFrame
+function FeedGrip.inHand(character: Instance, name: PourName?): CFrame
 	local body = measure(character)
+	local pose: Pose = if name then Poses[name] else Poses.hold
 	local scale = scaleOf(body)
 	return CFrame.Angles(0, 0, math.rad(-Poses.splay.hand))
 		* CFrame.new(-handAt(body, Poses.hold).X, 0, 0)
-		* CFrame.Angles(math.rad(Poses.grip.pitch), 0, 0)
-		* CFrame.new(0, -Poses.grip.height * scale.Y, -Poses.grip.depth * scale.Z)
+		* CFrame.Angles(math.rad(pose.pitch), 0, 0)
+		* CFrame.new(0, -pose.height * scale.Y, -pose.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
 end
 
@@ -111,10 +113,10 @@ local function pour(body: Body, name: PourName): (number, number)
 	local pose: Pose = Poses[name]
 	local scale = scaleOf(body)
 	local hand = handAt(body, pose)
-	local tilt = CFrame.Angles(math.rad(pose.hand + Poses.grip.pitch), 0, 0)
-	local up = Poses.mouth - Poses.grip.height
-	local mouth = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth) * scale.Y)
-	local lip = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth - 0.33) * scale.Y)
+	local tilt = CFrame.Angles(math.rad(pose.hand + pose.pitch), 0, 0)
+	local up = Poses.mouth - pose.height
+	local mouth = hand + tilt * (Vector3.new(0, up, -pose.depth) * scale.Y)
+	local lip = hand + tilt * (Vector3.new(0, up, -pose.depth - 0.33) * scale.Y)
 	local arm = body.upper.Magnitude + body.fore.Magnitude
 	return math.min(lip.Y, mouth.Y) - MARGIN * arm, -mouth.Z
 end

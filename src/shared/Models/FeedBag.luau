@@ -1,12 +1,15 @@
 --!strict
 -- A bag of feed in a player's hands, as a Tool, and the feed lying in a trough.
 --   FeedBag.tool(bag, open, scale?) -> Tool   (bag from Config/Feed BAGS)
---   FeedBag.fit(tool, character)       puts it between the palms in the Feed_ clips
+--   FeedBag.fit(tool, character)       puts it between the palms, as carried
+--   FeedBag.regrip(tool, character, name?) slides it to how the clip Feed_<name> pours it, or back
 --   FeedBag.rip(tool, character)       the strip comes off in the left hand and drops
 --   FeedBag.pour(tool, on)             feed runs out of the mouth
 --   FeedBag.showPile(model, trough, mix)
 -- The shapes come from Models/Items/FeedBags.luau or the imported meshes: upright,
 -- origin at the bottom, label at +Z, with the parts Bag, Trim, Top and Feed.
+
+local TweenService = game:GetService("TweenService")
 
 local Shared = script.Parent.Parent
 local Models = require(Shared.Models)
@@ -22,6 +25,7 @@ local FeedBag = {}
 -- Where Roblox's rigs attach a tool to the right hand.
 local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 local MOUTH = Vector3.new(0, 2.05, 0.23) -- the lip on the label side
+local REGRIP = TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- while the arms go up
 local PILE_HEIGHT = 0.8
 -- Studs the heap stays off each wall where they are thinner than the heap's corners
 -- or the ribs allow; otherwise it reaches into the walls.
@@ -48,6 +52,12 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
 	if body and body:IsA("BasePart") then
 		local at = pivot:PointToObjectSpace(body.Position)
 		pivot *= CFrame.new(at.X, 0, at.Z)
+		-- Imported bags have the label at -Z, like every asset's front, and the stand-ins at +Z.
+		-- The pull tab tells them apart: seen from the label, it sticks out on the right.
+		local top = model:FindFirstChild("Top", true)
+		if top and top:IsA("BasePart") and pivot:PointToObjectSpace(top.Position).X < -0.005 then
+			pivot *= CFrame.Angles(0, math.pi, 0)
+		end
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
@@ -98,11 +108,25 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
 	return tool
 end
 
-function FeedBag.fit(tool: Tool, character: Instance)
+local function gripFor(character: Instance, name: FeedGrip.PourName?): CFrame
 	local hand = character:FindFirstChild("RightHand")
 	local grip = hand and hand:FindFirstChild("RightGripAttachment")
 	local at = if grip and grip:IsA("Attachment") then grip.CFrame else HAND_GRIP
-	tool.Grip = FeedGrip.inHand(character):Inverse() * at
+	return FeedGrip.inHand(character, name):Inverse() * at
+end
+
+function FeedBag.fit(tool: Tool, character: Instance)
+	tool.Grip = gripFor(character)
+end
+
+-- Moves the weld Roblox holds the tool with, not the arms. Tool.Grip stays as carried, so
+-- that taking the bag out again starts from there.
+function FeedBag.regrip(tool: Tool, character: Instance, name: FeedGrip.PourName?)
+	local hand = character:FindFirstChild("RightHand")
+	local weld = hand and hand:FindFirstChild("RightGrip")
+	if weld and weld:IsA("Weld") then
+		TweenService:Create(weld, REGRIP, { C1 = gripFor(character, name) }):Play()
+	end
 end
 
 function FeedBag.rip(tool: Tool, character: Instance)

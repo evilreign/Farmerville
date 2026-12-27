@@ -38,16 +38,18 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-SPLAY = (3, -15, -25)       # upper arm out, forearm back in, fingers in, degrees
+SPLAY = (3, -13, -31)       # upper arm out, forearm back in, fingers in, degrees
 PRESS = 0.14                # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
 TALLEST, SLIM = 0.92, 1.25  # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
-GRIP = dict(pitch=-145, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
-# The bag's tilt is hand + GRIP pitch: 0 upright, -90 lying with its top ahead.
-HOLD = dict(lean=2, upper=30, fore=68, hand=131)
-POUR = dict(lean=-7, upper=87, fore=92, hand=41)
-POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=50)
+# pitch is the bag's turn in the hand, so its tilt is hand + pitch: 0 upright, -90 lying with
+# its top ahead. height and depth say where on the bag the palms are (depth - is the label side).
+# Each clip has its own grip: carried with the fingers round the front corners, poured with them
+# lower along the sides. FeedBag.fit slides the bag from one to the other while the arms go up.
+HOLD = dict(lean=2, upper=41, fore=60, hand=96, pitch=-109, height=0.9, depth=-0.2)
+POUR = dict(lean=-7, upper=87, fore=90, hand=38, pitch=-140, height=0.9, depth=-0.05)
+POUR_HIGH = dict(lean=-7, upper=122, fore=125, hand=52, pitch=-148, height=0.75, depth=0.0)
 
 # Only the upper body, so the legs keep walking under a carried bag.
 UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
@@ -135,10 +137,10 @@ def fit():
     return wide, min(wide * SLIM, TALLEST), x
 
 
-def bag_in_hand():
+def bag_in_hand(at):
     _, tall, x = fit()
-    turn = cf_mul((angles(0, 0, -SPLAY[2]), (0, 0, 0)), (angles(GRIP["pitch"], 0, 0), (-x, 0, 0)))
-    return cf_mul(turn, cf_pos((0, -GRIP["height"] * tall, -GRIP["depth"] * tall)))
+    turn = cf_mul((angles(0, 0, -SPLAY[2]), (0, 0, 0)), (angles(at["pitch"], 0, 0), (-x, 0, 0)))
+    return cf_mul(turn, cf_pos((0, -at["height"] * tall, -at["depth"] * tall)))
 
 
 def on_bag(v):
@@ -147,8 +149,8 @@ def on_bag(v):
     return (v[0] * wide, v[1] * tall, v[2] * tall)
 
 
-def bag(world):
-    return cf_mul(world["RightHand"], bag_in_hand())
+def bag(world, at):
+    return cf_mul(world["RightHand"], bag_in_hand(at))
 
 
 # ---- the clips -------------------------------------------------------------
@@ -166,7 +168,7 @@ def clip_tear():
         p = pose(HOLD, **body)
         if tab:
             t = on_bag(TAB)
-            left = point(bag(fk(p)), (t[0] + tab[0], t[1] + tab[1], t[2] + tab[2]))
+            left = point(bag(fk(p), HOLD), (t[0] + tab[0], t[1] + tab[1], t[2] + tab[2]))
         p = grip(p, "L", left, out, drop, seed=(80, 0, 10, 60))
         p["LeftHand"] = (*lh, 0, 0, 0)
         return p
@@ -203,11 +205,14 @@ def samples(clip, n=40):
     return [rig.fk_sample(clip.sample(clip.length * i / n)) for i in range(n + 1)]
 
 
+GRIPS = {"Feed_Hold": HOLD, "Feed_Tear": HOLD, "Feed_Pour": POUR, "Feed_PourHigh": POUR_HIGH}
+
+
 def mouth(clip):
     """Lowest point of the open end over the clip, and how far ahead the lip is."""
     low, ahead = 9, 9
     for world in samples(clip):
-        b = bag(world)
+        b = bag(world, GRIPS[clip.name])
         low = min(low, *(point(b, on_bag((sx * 0.8, MOUTH_Y, sz * 0.33)))[1] for sx in (-1, 1) for sz in (-1, 1)))
         ahead = min(ahead, -point(b, on_bag((0, MOUTH_Y, 0)))[2])
     return low, ahead
@@ -222,16 +227,17 @@ def check(clips):
         wide, tall, x = fit()
         off, slip = [0, 0], 0
         for clip in (clips[0], clips[2], clips[3]):
+            at = GRIPS[clip.name]
             for world in samples(clip):
-                b = inverse(bag(world))
+                b = inverse(bag(world, at))
                 for i, (side, s) in enumerate((("Right", 1), ("Left", -1))):
                     hand = point(b, world[side + "Hand"][1])
                     off[i] = max(off[i], abs(hand[0] - s * x))
-                    slip = max(slip, math.hypot(hand[1] - GRIP["height"] * tall, hand[2] - GRIP["depth"] * tall))
+                    slip = max(slip, math.hypot(hand[1] - at["height"] * tall, hand[2] - at["depth"] * tall))
         worst = max(worst, *off, slip)
         tab = clips[1].keys[2].pose
         world = fk(tab)
-        reach = math.dist(world["LeftHand"][1], point(bag(world), on_bag(TAB)))
+        reach = math.dist(world["LeftHand"][1], point(bag(world, HOLD), on_bag(TAB)))
         pours = "  ".join("%.2f / %.2f" % mouth(c) for c in clips[2:])
         print(f"{name:8} {wide:5.3f} {tall:5.3f}  {off[0]:.4f}, {off[1]:.4f} {'':22} {slip:10.4f}  {pours}   hand to tab {reach:.2f}")
     use_body("normal")
@@ -241,27 +247,28 @@ def check(clips):
 
 def poses_luau(tear):
     world = fk(next(k for k in tear.keys if "Rip" in k.markers).pose)
-    b = cf_mul(inverse(world["LeftHand"]), bag(world))
+    b = cf_mul(inverse(world["LeftHand"]), bag(world, HOLD))
     r, p = b[0], point(b, on_bag(TAB))
     n = ", ".join(f"{round(v, 4) + 0:g}" for v in [*p, *r[0], *r[1], *r[2]])
     row = lambda name, d: f"\t{name} = {{ " + ", ".join(f"{k} = {v:g}" for k, v in d.items()) + " },\n"
     return ("--!strict\n-- GENERATED by assets/animation/feed_r15.py -- do not edit by hand.\n"
-            "-- The arm angles in the Feed_ clips, for Models/FeedGrip.luau, in degrees about the\n"
+            "-- The arm angles in the Feed_ clips and how the bag sits in the hands, for\n"
+            "-- Models/FeedGrip.luau. Angles are in degrees about the\n"
             "-- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.\n"
             "return {\n"
             f"\tsplay = {{ upper = {SPLAY[0]}, fore = {SPLAY[1]}, hand = {SPLAY[2]} }}, -- arms seen from the front, the same in every pose\n"
-            + row("grip", GRIP) + f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tpress = {PRESS}, -- how far a modelled hand sinks into the cloth, in hand widths\n"
+            f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tpress = {PRESS}, -- how far a modelled hand sinks into the cloth, in hand widths\n"
             f"\ttallest = {TALLEST}, -- the bag gets wider than this, not taller, or it hides the face\n\tslim = {SLIM}, -- how much taller for its width a narrow bag may be\n\tmouth = {MOUTH_Y}, -- height of the open end\n"
             + row("hold", HOLD) + row("Pour", POUR) + row("PourHigh", POUR_HIGH)
             + f"\t-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag\n"
             + f"\ttab = Vector3.new({TAB[0]}, {TAB[1]}, {TAB[2]}),\n\ttabInLeftHand = CFrame.new({n}),\n}}\n")
 
 
-def draw_bag(plain):
+def draw_bag(plain, at):
     """Adds the bag to chase_r15's stick figure."""
     def draw(d, world, view, cx, cy, scale, offset_z=0.0):
         plain(d, world, view, cx, cy, scale, offset_z)
-        b = bag(world)
+        b = bag(world, at)
         r, u, _ = rig.camera(view)
         pts = [point(b, on_bag((sx * BAG[0] / 2, y, sz * BAG[2] / 2))) for y in (0, BAG[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         s = [(cx + sum(q[i] * r[i] for i in range(3)) * scale, cy - sum(q[i] * u[i] for i in range(3)) * scale) for q in pts]
@@ -285,9 +292,10 @@ def main(argv):
         fh.write(poses_luau(clips[1]))
     print("wrote", os.path.relpath(OUT, rig.ROOT), "and", os.path.relpath(OUT_POSES, rig.ROOT))
     if "--preview" in argv:
-        rig.draw_figure = draw_bag(rig.draw_figure)
+        plain = rig.draw_figure
         font = rig.load_font()
         for c in clips:
+            rig.draw_figure = draw_bag(plain, GRIPS[c.name])
             path = os.path.join(rig.PREVIEW_DIR, c.name.lower() + ".png")
             rig.render_sheet(c, path, font=font)
             print("preview", os.path.relpath(path, rig.ROOT))
