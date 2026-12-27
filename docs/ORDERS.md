@@ -42,6 +42,8 @@ Walk up to Hank and press **E**:
   ones add nothing.
   If they own a bigger one that fits, **Fill** asks which to hand in.
   A banner on the board gives the rule.
+- **Fill Orders** fills everything the player can at once, with the items that give the highest total
+  payout (`Orders.fillAll`). It first warns that this uses their special items, and lists which.
 - Gold and diamond items do the same: Gold 1.75x and Diamond 2.75x, a little more than Big and a little less
   than Gigantic. An item that is both, such as a Big Gold one, counts for the two added together (1.5 + 1.75 = 3.25x),
   just as it does when sold.
