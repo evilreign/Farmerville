@@ -11,10 +11,10 @@ return {
 	tallest = 0.88, -- the bag gets wider than this, not taller, or it hides the face
 	slim = 1.25, -- how much taller for its width a narrow bag may be
 	mouth = 2.12, -- height of the open end
-	hold = { lean = 2, upper = 52, fore = 56, hand = 96, pitch = -109, height = 1.08, depth = -0.27, splay = { upper = 3, fore = -39, hand = -34 } },
+	hold = { lean = 2, upper = 52, fore = 56, hand = 96, pitch = -109, height = 1.2, depth = -0.04, splay = { upper = 3, fore = -39, hand = -34 } },
 	Pour = { lean = -7, upper = 87, fore = 90, hand = 38, pitch = -140, height = 0.9, depth = -0.05, splay = { upper = 3, fore = -42.5, hand = -20 } },
 	PourHigh = { lean = -7, upper = 126, fore = 129, hand = 52, pitch = -148, height = 0.75, depth = 0, splay = { upper = 3, fore = -42.5, hand = -20 } },
 	-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag
 	tab = Vector3.new(-0.89, 2.32, 0.0),
-	tabInLeftHand = CFrame.new(0.0523, -0.1217, -0.1882, 0.5953, -0.7137, 0.3692, -0.802, -0.4992, 0.3282, -0.0499, -0.4914, -0.8695),
+	tabInLeftHand = CFrame.new(0.1694, -0.1321, -0.1414, 0.7501, -0.6062, 0.2641, -0.6242, -0.5174, 0.5853, -0.2182, -0.604, -0.7666),
 }
