@@ -8,6 +8,7 @@ local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
+local Hotbar = require(Shared.Config.Hotbar)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
 local Tutorial = require(Shared.Config.Tutorial)
@@ -42,6 +43,7 @@ export type PlayerState = {
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
+	hotbar: Hotbar.Slots, -- what the numbered bar's slots are for
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
@@ -110,6 +112,7 @@ State.current = {
 	animals = {},
 	goods = {},
 	index = {},
+	hotbar = {},
 	tickets = {},
 	ticketsPaid = {},
 	freeTicket = false,
@@ -153,6 +156,7 @@ local function sanitize(raw: any): PlayerState
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},
 		index = if type(s.index) == "table" then s.index else {},
+		hotbar = Hotbar.clean(s.hotbar),
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},
 		freeTicket = s.freeTicket == true,

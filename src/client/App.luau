@@ -1,6 +1,6 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
--- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
+-- Keys: 1 to 9 the numbered bar, with the hammer (build mode) in 1 at first, B build, I inventory (pick an item to build it), K teleport to the market, H home,
 --       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
 --       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
@@ -42,6 +42,7 @@ local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
 local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
+local Hotbar = require(script.Parent.UI.Hotbar)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
@@ -349,16 +350,39 @@ function App.start(player: Player?)
 		inspectAt(point, radius, false)
 		return true
 	end
-	Inventory.setPlaceHandler(function(itemId)
-		BuildMode.enter(itemId)
-	end)
-	Inventory.setAnimalPlaceHandler(function(uid)
+	local function placeAnimal(uid: string)
 		if BuildMode.active then
 			BuildMode.exit()
 		end
 		AnimalPanel.hide()
 		AnimalPlacer.start(uid)
+	end
+	Inventory.setPlaceHandler(function(itemId)
+		BuildMode.enter(itemId)
 	end)
+	Inventory.setAnimalPlaceHandler(placeAnimal)
+	-- The same slot again stops placing.
+	local placing: string? = nil
+	Hotbar.start(localPlayer, {
+		place = function(itemId)
+			local session = BuildMode.getSession()
+			if session and session.itemId == itemId then
+				BuildMode.exit()
+			else
+				AnimalPlacer.stop()
+				BuildMode.enter(itemId)
+			end
+		end,
+		placeAnimal = function(uid)
+			if AnimalPlacer.active and placing == uid then
+				AnimalPlacer.stop()
+			else
+				placing = uid
+				placeAnimal(uid)
+			end
+		end,
+		away = Chase.isBusy,
+	})
 
 	-- network
 	local welcomed = false
