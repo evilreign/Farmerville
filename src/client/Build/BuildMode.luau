@@ -319,7 +319,7 @@ local function storeSelected()
 		return
 	end
 	if sel.uid == "barn" then
-		notify("The barn can be moved but not stored.", "info")
+		notify("The barn can't be stored.", "info")
 		return
 	end
 	s.busy = true

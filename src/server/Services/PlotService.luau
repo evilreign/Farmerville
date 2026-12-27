@@ -1470,7 +1470,7 @@ Net.register("Store", function(player, payload)
 		return Net.fail("Bad request.")
 	end
 	if uid == "barn" then
-		return Net.fail("The barn can't be stored, but you can move it.")
+		return Net.fail("The barn can't be stored.")
 	end
 	local rec = state.records[uid]
 	if not rec then
