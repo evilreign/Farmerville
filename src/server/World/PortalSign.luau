@@ -1,7 +1,6 @@
 --!strict
 -- PortalSign.luau
--- The wooden arrows that say NEW ANIMALS and point at the world portal: one by every
--- farm's gate, where players start and come back to, and a few round the market.
+-- The wooden arrows that say NEW ANIMALS and point at the world portal, round the market.
 -- Where they stand is WorldLayout.PORTAL_SIGNS.
 --
 --   PortalSign.ensure(world?): number   puts up the ones that aren't there yet, returns how many

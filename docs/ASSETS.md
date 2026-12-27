@@ -386,12 +386,12 @@ The script is `assets/blender/plot_gate.py`. The letters are drawn from the type
 ## The signs to the portal
 
 One file, `assets/Props/FarmPack_PortalSign.glb`, with one texture. It holds one model, `Prop_PortalSign`: a wooden arrow that
-says NEW ANIMALS, with a little portal on top. `src/server/World/PortalSign.luau` puts up nine of them, one past every farm's
-gate and three round the market, each pointing at the world portal. Until it is imported there are none.
+says NEW ANIMALS, with a little portal on top. `src/server/World/PortalSign.luau` puts up three of them round
+the market, each pointing at the world portal. Until it is imported there are none.
 
 1. **File > Import**, choose the file, keep the default settings and the names.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The model lands in `Props` and the signs go up (it prints
-   "Put up 9 signs to the portal"). No new bake is needed. Save the place.
+   "Put up 3 signs to the portal"). No new bake is needed. Save the place.
 
 Where they stand is `PORTAL_SIGNS` in `src/shared/Config/WorldLayout.luau`. Signs already in the world are left alone, so after
 moving one there, or importing a changed model, delete the old ones (`PortalSign_...` in `World.Village.Signposts`) and run step 2
