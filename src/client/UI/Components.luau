@@ -213,11 +213,9 @@ local function boardBack(holder: Frame, body: Frame, opts: { [string]: any }): T
 	if not Art.back(wood, UIArt.Kit.Sign, SIGN_HEIGHT / UIArt.Kit.Sign.size.Y) then
 		Theme.woodSign(wood, 12)
 	end
-	local title = C.label({ Name = "Title", Text = opts.sign, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(32, 5), Size = UDim2.new(1, -64, 1, -10), ZIndex = 2, Parent = wood })
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = opts.signTextSize or 23
-	limit.MinTextSize = Theme.TextSize.label
-	limit.Parent = title
+	-- As high as the label, and smaller for a long name. (A UITextSizeConstraint counts in pixels
+	-- of the screen, not of the scaled menu: on a phone it would cut the name off.)
+	local title = C.label({ Name = "Title", Text = opts.sign, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 32, 0.5, 0), Size = UDim2.new(1, -64, 0, (opts.signTextSize or 23) + 2), ZIndex = 2, Parent = wood })
 	return title
 end
 

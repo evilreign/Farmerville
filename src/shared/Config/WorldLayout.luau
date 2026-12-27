@@ -58,11 +58,12 @@ do
 end
 WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT kept clear for it
 
--- The signs that point at it (server/World/PortalSign.luau): just one, by the
--- spawn. The owner found more than that too many. One that is taken off this list is taken down.
--- tests/village_props checks that it points at it and is clear of the paths and the course.
+-- The signs that point at it (server/World/PortalSign.luau): one by the spawn
+-- and one across the market. The owner found three too many. One that is taken off this list is taken down.
+-- tests/village_props checks that they point at it and are clear of the paths and the course.
 WorldLayout.PORTAL_SIGNS = {
 	{ name = "Spawn", x = -7.7, z = 73.6 },
+	{ name = "Opposite", x = -2, z = -73 },
 }
 
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of

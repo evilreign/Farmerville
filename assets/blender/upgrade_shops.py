@@ -1,12 +1,12 @@
 """Farmerville upgrade shop and training shop: two stalls, their shopkeepers, and
-everything they sell (six lassos, six pairs of boots, four buckets), in ONE file.
+what they sell (six lassos, six pairs of boots), in ONE file. The buckets are in buckets.py.
 
 Run (Blender 5.x as a Python module):
     python assets/blender/upgrade_shops.py                      # atlas, export, check, previews
     python assets/blender/upgrade_shops.py --previews upgrades --scale 50 --no-export
 Options: --no-export  --no-preview  --previews upgrades,training,keepers,gear,backs  --scale 50
 
-Writes assets/Shops/FarmPack_Shops.glb: one import and one texture for 20 models. Same pack
+Writes assets/Shops/FarmPack_Shops.glb: one import and one texture for 16 models. Same pack
 rules as world1_packs.py (Assets.splitPacks takes it apart in Studio): every mesh is called
 <Model>__<Part>, and the models stand in one row along +X in alphabetical order.
 
@@ -258,7 +258,8 @@ def bucket(a, T, kind):
     a.add(lathe([(0.5, 0), (0.53, 0.05), (0.7, 1.2), (0.7, 1.24), (0.62, 1.24), (0.6, 1.14), (0.47, 0.1), (0, 0.1)], 20, True, False), T, body, "cyl", u_repeat=2)
     for z in (0.22, 0.86):
         r = 0.53 + 0.148 * (z - 0.05)
-        a.add(lathe([(r - 0.02, 0), (r + 0.04, 0.015), (r + 0.055, 0.115), (r - 0.01, 0.13)], 20, True, True), T @ M(0, 0, z), band, "cyl")
+        # no caps: they would close the bucket like a lid, over the water
+        a.add(lathe([(r - 0.02, 0), (r + 0.04, 0.015), (r + 0.055, 0.115), (r - 0.01, 0.13)], 20, False, False), T @ M(0, 0, z), band, "cyl")
     for sx in (-1, 1):
         a.add(box(0.12, 0.24, 0.26, 0.03), T @ M(sx * 0.73, 0, 1.03), band)
     a.add(tube([(0.77 * math.cos(math.pi * i / 12), 0, 1.05 + 0.95 * math.sin(math.pi * i / 12)) for i in range(13)], 0.035, 6), T, "iron", "cyl")
@@ -549,7 +550,6 @@ def single(fn, *args):
 MODELS = {"Stall_Upgrades": make_upgrades, "Stall_Training": make_training, "NPC_Upgrades": make_juniper, "NPC_Training": make_dusty}
 MODELS.update({"Gear_Lasso_%d" % t: single(lasso, t) for t in range(1, 7)})
 MODELS.update({"Gear_Boots_%d" % t: single(boots, t) for t in range(1, 7)})
-MODELS.update({"Bucket_" + kind: single(bucket, kind) for kind in BUCKETS})
 
 
 def fresh():
@@ -656,8 +656,6 @@ def layout(kind, place):
         for t in range(1, 7):
             place("Gear_Lasso_%d" % t, -6.25 + 2.5 * (t - 1), 2.6, 1.6)
             place("Gear_Boots_%d" % t, -6.25 + 2.5 * (t - 1), 0)
-        for i, b in enumerate(BUCKETS):
-            place("Bucket_" + b, -4.2 + 2.8 * i, -3)
     else:
         place("Stall_Upgrades", 11)
         place("Stall_Training", -11)

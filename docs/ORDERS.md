@@ -24,12 +24,20 @@ Walk up to Hank and press **E**:
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
+  | 3 | Items in their bag at that moment, never more than they have, except where the rule below asks for a newer item |
   | 2 | Items their own animals give |
   | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
   | 2 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
+- An order with an item from one zone before the player's newest asks for at least 2 items, which can all be from that
+  zone. One with an item from further back asks for at least 3 (`Orders.leastItems`), and at least one of them is from the
+  newest zone (`Orders.NEEDS_NEW`), once the player owns an animal or item from there. So a cheap Zone 1 item comes as part of an order that pays well. New is the
+  furthest zone with a ticket, and the zone of an animal from further on.
+- Each board aims for 5 orders with old and new items, 3 with only new ones and 2 from the zone before (`Orders.AGES`).
+- Right after buying a ticket, the orders made from a player's bag and animals ask for anything they have, in those same
+  numbers, so they can still fill some. The other orders already ask for items from the new zone.
+- The items the fewest orders ask for so far are picked first, and those that weren't on the last board before those that were.
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is
   always unlocked. Owning an animal, however they got it, unlocks its own zone too, but not the ones in between, for
@@ -66,6 +74,20 @@ At the bottom of the board a player picks an item and presses **Advertise**. At 
 next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
 
+## The delivery truck
+
+Hank's truck stands beside the order board with its tailgate down, on the grass between the board and the big oak.
+
+- Every order you fill hops into the bed as one box. The truck holds 18.
+- 30 seconds after the last box it shuts its tailgate, the driver waves, and it drives south over the meadow and fades out.
+  An empty truck just waits. A full one leaves after 2 seconds.
+- 20 seconds later it comes back empty, turns and backs into its place. Orders can be filled all the time: boxes for a truck that is
+  away or full wait on the grass beside its place, and it comes back after 3 seconds to get them.
+- Everyone has a truck of their own that only they see, because everyone has their own orders. It is only for show: the server
+  and the pay know nothing of it, and it starts empty when you join.
+- It is solid only while it is parked, and not until you have stepped away from it, so it can't hit you or shut you in.
+- Until its models are imported ([ASSETS.md](ASSETS.md)) there is no truck.
+
 ## Prices
 
 Coins for one ordinary item without an order:
@@ -96,4 +118,7 @@ one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 time
 - `src/server/Services/OrderService.luau`: checks and pays. The player must be near Hank.
 - `src/server/World/TradingPost.luau`: builds the stall, Hank, the board and the barrel.
 - `src/client/UI/TradingUI.luau`: the windows.
+- `src/client/OrderTruck.luau`: the delivery truck. Its road, times and boxes are in `src/shared/Config/OrderTruck.luau`, its
+  model in `assets/blender/order_truck.py`, its clips (`Truck_...`) in `assets/animation/decor_truck.py`, and
+  `tests/order_truck` checks it.
 - `docs/NETWORK_API.md`, "Orders and selling": the requests and state.

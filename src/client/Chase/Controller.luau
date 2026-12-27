@@ -898,7 +898,7 @@ local function run(animal: Model, info: { [string]: any })
 		-- Intro cues.
 		if phase == "intro" then
 			if not introFlags.notice then
-				-- The standoff: square up, whistle, eyes, eyes, then the draw.
+				-- The standoff: square up, whistle, the animal's eyes, the player's, then the draw.
 				introFlags.notice = true
 				play("Chase_Standoff", 0.25)
 				cine:event("standoffStart")
@@ -919,12 +919,22 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
 				introFlags.eyesAnimal = true
+				-- It holds still from here (animalPose). Not wherever Idle happens to be:
+				-- a hippo caught in its yawn stood there with its mouth wide open. Every
+				-- Idle starts with the mouth shut, and the cut to the close-up hides the jump.
+				local idle = AnimalAnimator.track(animal, "Idle")
+				if idle and idle.Length > 0 then
+					idle.TimePosition = 0
+				end
 				cine:event("standoffEyes", { who = "animal" })
+				-- Stays up until the wide shot, whichever close-up comes first.
+				ui:odds({ variant = variantName, size = animalScale, finish = Animals.finishOf(animal) })
 				squintAnimal = Squint.animal(animal)
 			end
 			if not introFlags.wide and phaseTime >= I.wide then
 				introFlags.wide = true
 				cine:event("standoffWide")
+				ui:odds(nil) -- its bar goes away, and the poster comes
 				ui:title(profile, chase, { speed = info.playerSpeed :: number, strength = info.playerStrength :: number })
 			end
 			if not introFlags.bolt and phaseTime >= Config.INTRO.bolt then

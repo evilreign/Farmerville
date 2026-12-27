@@ -25,6 +25,8 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local CARD = Vector2.new(174, 178)
+local CARD_SMALL = Vector2.new(174, 194) -- on a phone: the name is larger, on two lines if it is long
+local SMALL_SCREEN = 0.8 -- the menus' scale under which it is one
 local TAB_HEIGHT = 56 -- two lines, so that six tabs fit a phone too
 local TAB_GAP = 8
 local SHADOW = Color3.new(0, 0, 0) -- tints an uncaught animal into a dark shape
@@ -45,9 +47,10 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local variant = info.variant
 	local finish = Finishes.get(finishId)
 	local accent = if finish then finish.color else Colors.leaf
+	local small = C.currentScale < SMALL_SCREEN
 	local holder, body = C.panel({
 		Name = "Index_" .. variant,
-		Size = UDim2.fromOffset(CARD.X, CARD.Y),
+		Size = if small then UDim2.fromOffset(CARD_SMALL.X, CARD_SMALL.Y) else UDim2.fromOffset(CARD.X, CARD.Y),
 		style = "paper",
 		radius = 10,
 		shadowStrength = 0.6,
@@ -57,7 +60,7 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local border = body:FindFirstChildOfClass("UIStroke")
 	Theme.padding(body, 7)
 	Theme.list(body, Enum.FillDirection.Vertical, 3, Enum.HorizontalAlignment.Center)
-	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 114), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
+	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, if small then 100 else 114), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	Theme.corner(area, Theme.Radius.medium)
 	local lit = Viewport.backdrop(area, accent)
 	local unlit = Viewport.backdrop(area, Colors.woodAccent)
@@ -69,9 +72,10 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 		Text = AnimalInfo.label(variant, nil, finishId),
 		FontFace = Fonts.western,
 		TextColor3 = Colors.woodText,
-		TextScaled = true, -- as high as the label, and smaller for "Diamond Komodo Dragon"
+		TextSize = 18,
+		TextScaled = not small, -- as high as the label, and smaller for "Diamond Komodo Dragon"
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(1, 8, 0, 16),
+		Size = UDim2.new(1, 8, 0, if small then 46 else 16),
 		LayoutOrder = 2,
 		Parent = body,
 	})
@@ -79,7 +83,7 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 		Name = "Status",
 		Text = "",
 		FontFace = Fonts.bodyBold,
-		TextSize = 15,
+		TextSize = if small then 17 else 15,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 22),
 		LayoutOrder = 3,
@@ -156,7 +160,8 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, s
 	})
 	local grid = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = block })
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromOffset(CARD.X, CARD.Y)
+	local card = if C.currentScale < SMALL_SCREEN then CARD_SMALL else CARD
+	layout.CellSize = UDim2.fromOffset(card.X, card.Y)
 	layout.CellPadding = UDim2.fromOffset(12, 12)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
@@ -169,7 +174,8 @@ end
 local function describe(section: AnimalIndex.Section): string
 	local finish = Finishes.get(section.finish)
 	if finish then
-		return string.format("About 1 in %d wild animals, at any size. Half of what they give is %s too, worth %sx.", math.round(1 / finish.chance), string.lower(finish.name), tostring(finish.times))
+		-- Short, because an upright phone has it on one line.
+		return string.format("1 in %s wild animals. Half their items sell for %sx.", Util.commas(math.round(1 / finish.chance)), tostring(finish.times))
 	elseif not section.above then
 		return "Ordinary sizes, from 1x up to " .. AnimalInfo.sizeText(AnimalIndex.SECTIONS[2].above :: number) .. "."
 	end

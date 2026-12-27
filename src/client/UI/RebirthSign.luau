@@ -6,6 +6,7 @@
 -- It stands to the left of the Rebirth button: clear of the race's and the bull's buttons
 -- and of what each game shows in the middle.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local UIArt = require(Shared.Config.UIArt)
@@ -30,7 +31,7 @@ function RebirthSign.show(onGo: () -> ()): Sign
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -DockLayout.RIGHT_CLEAR, DockLayout.REBIRTH_AT, 0),
+		Position = UDim2.new(1, -DockLayout.RIGHT_CLEAR, DockLayout.REBIRTH_AT, 0), -- fit() puts it beside the button
 		Size = UDim2.fromOffset(DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT),
 		Parent = root,
 	})
@@ -59,11 +60,13 @@ function RebirthSign.show(onGo: () -> ()): Sign
 		onClick = onGo,
 	})
 
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- as the HUD does
 	local function fit(): number
 		local screen = root.AbsoluteSize / C.currentScale
 		if screen.X < 1 then
 			screen = workspace.CurrentCamera.ViewportSize / C.currentScale -- not laid out yet
 		end
+		sign.Position = UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0, DockLayout.right(touch, screen.X, screen.Y, C.currentScale).rebirth)
 		return DockLayout.rebirthSignScale(screen.X, screen.Y)
 	end
 	Theme.tween(scale, 0.4, { Scale = fit() }, Enum.EasingStyle.Back)

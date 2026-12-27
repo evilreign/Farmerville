@@ -33,6 +33,7 @@ export type OrderBoard = {
 export type PlayerState = {
 	coins: number,
 	inventory: { [string]: number },
+	feedOpen: { [string]: number }, -- what is left in opened bags of feed, by bag
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
@@ -99,6 +100,7 @@ State.received = false -- true once the server has sent a state
 State.current = {
 	coins = 0,
 	inventory = {},
+	feedOpen = {},
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
@@ -137,6 +139,7 @@ local function sanitize(raw: any): PlayerState
 	return {
 		coins = tonumber(s.coins) or 0,
 		inventory = if type(s.inventory) == "table" then s.inventory else {},
+		feedOpen = if type(s.feedOpen) == "table" then s.feedOpen else {},
 		plotId = plotId,
 		landTier = math.clamp(tonumber(s.landTier) or 1, 1, #Progression.LAND_TIERS),
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),

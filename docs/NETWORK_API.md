@@ -10,6 +10,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
+| `Trade` | RemoteEvent | server → client | `{ kind = "ask", userId, name, displayName, seconds }`, `{ kind = "askOver", userId }`, `{ kind = "view", view: Trading.View }` whenever the trade changes, `{ kind = "over", done, message, got? }` |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -20,6 +21,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 {
   coins = number,
   inventory = { [itemId] = count },   -- unplaced items (incl. fence sections) and food portions
+  feedOpen = { [itemId] = units },     -- what is left in opened bags of feed
   plotId = number?,                    -- 1..12, nil if no free plot
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
@@ -80,6 +82,11 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
+| `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
+| `AnswerTrade` | `{ userId, yes }` | – |
+| `OfferTrade` | `{ kind: "animal" \| "good" \| "item", id, count }` how many of it you offer, 0 for none. Any change takes back both yeses | – |
+| `AcceptTrade` | `{ version, on }` yes to the two offers of that `version`; `on = false` takes it back | – |
+| `LeaveTrade` | `{}` stops the trade. Nothing changes hands | – |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 | `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. On sets your Player attribute `AdminPerksOn`. Without it, as in every new visit, the game treats you as a regular player and refuses every other admin action | – |
@@ -99,6 +106,8 @@ cframe for nice alignment.
 The server checks the item's rotated footprint is inside the unlocked land
 square and that it is between the ground and `Progression.MAX_BUILD_HEIGHT`.
 Items may overlap and may be stacked on barns, floors or other items.
+
+While somebody trades, their Player has the attribute `Trading` (true or nil).
 
 ## Plots in the workspace
 
@@ -203,13 +212,14 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
+| `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Finish` (`Gold`, `Diamond` or nil), `Water`, `Food`, `Grow` (seconds of
-growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, and `FoodNear` and
+growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, `RiddenBy` (its rider's UserId; the player has `Riding`, the animal's uid), and `FoodNear` and
 `WaterNear` (true while it is low on food or water and can get to some). A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.

@@ -520,6 +520,31 @@ return {
 	land_tree_pine = {
 		height = 28.2,
 	},
+	order_box_a = {
+		height = 1.445,
+	},
+	order_box_b = {
+		height = 1.32,
+	},
+	order_box_c = {
+		height = 2.08,
+	},
+	order_truck = {
+		height = 6.94,
+		plain = { GlassTruck = Color3.fromRGB(196, 228, 240), TruckEyes = Color3.fromRGB(255, 253, 248), TruckLamps = Color3.fromRGB(255, 226, 150), TruckPupils = Color3.fromRGB(38, 28, 34), TruckTail = Color3.fromRGB(232, 70, 54) },
+		idle = "Truck_Parked",
+		joints = {
+			{ "TruckBody", "HumanoidRootPart", Vector3.new(0, 1.7, -0.02) },
+			{ "TruckGate", "TruckBody", Vector3.new(0, 2.7, 6.9) },
+			{ "TruckArm", "TruckBody", Vector3.new(-1.52, 4.42, -1.02) },
+			{ "TruckHubL", "HumanoidRootPart", Vector3.new(-2, 1.18, -4.37) },
+			{ "TruckHubR", "HumanoidRootPart", Vector3.new(2, 1.18, -4.37) },
+			{ "TruckWheelFL", "TruckHubL", Vector3.new(-2.42, 1.18, -4.37) },
+			{ "TruckWheelFR", "TruckHubR", Vector3.new(2.42, 1.18, -4.37) },
+			{ "TruckWheelsBack", "HumanoidRootPart", Vector3.new(0, 1.18, 3.98) },
+		},
+		welds = { { "GlassTruck", "TruckBody" }, { "TruckLamps", "TruckBody" }, { "TruckTail", "TruckBody" }, { "TruckEyes", "TruckBody" }, { "TruckPupils", "TruckBody" } },
+	},
 	path_brick = {
 		height = 0.722,
 		sink = 0.55,

@@ -1,6 +1,6 @@
 -- One game server for tests, on a clock of its own: the real main script, PlayerData,
--- AnimalService, LeadService, FarmAnimalService, LeashService and TravelService, with
--- stand-ins for Roblox, the farm plots and the other services.
+-- AnimalService, GoodsService, LeadService, FarmAnimalService, LeashService, RideService, LevelService,
+-- TravelService and TradeService, with stand-ins for Roblox, the farm plots and the other services.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -18,6 +18,7 @@ local order = 0
 World.errors = {} :: { string }
 World.warnings = {} :: { string }
 
+local DEAD = "dead" -- what a thread of a crashed server waits for
 local function schedule(seconds: number, thread: thread, ...)
 	order += 1
 	table.insert(queue, { at = now + seconds, order = order, thread = thread, args = { ... } })
@@ -28,7 +29,7 @@ local function step(thread: thread, ...)
 		table.insert(World.errors, tostring(seconds) .. "\n" .. debug.traceback(thread))
 	elseif coroutine.status(thread) == "suspended" and type(seconds) == "number" then
 		schedule(math.max(seconds, 1 / 60), thread, seconds)
-	elseif coroutine.status(thread) == "suspended" then
+	elseif coroutine.status(thread) == "suspended" and seconds ~= DEAD then
 		table.insert(World.errors, "waits for something that isn't on this clock\n" .. debug.traceback(thread))
 	end
 end
@@ -79,12 +80,12 @@ end
 -------------------------------------------------------------------------------
 -- The data store, shared by every server. Saves go through JSON
 -------------------------------------------------------------------------------
--- slow(verb) -> seconds an answer takes; fails(verb, n) -> "before", "after" (it was
+-- slow(verb) -> seconds an answer takes; fails(n, key) -> "before", "after" (it was
 -- written, but says it failed) or nil
 function World.newStore(): any
 	local store = { saved = {} :: { [string]: string }, writes = 0, calls = 0, slow = function(): number
 		return 0.2
-	end, fails = function(_n: number): string?
+	end, fails = function(_n: number, _key: string): string?
 		return nil
 	end }
 	function store.read(key: string): any
@@ -98,7 +99,7 @@ function World.newStore(): any
 		store.calls += 1
 		local n = store.calls
 		task.wait(store.slow())
-		local how = store.fails(n)
+		local how = store.fails(n, key)
 		if how == "before" then
 			error("502: API Services rejected request with error")
 		end
@@ -162,9 +163,10 @@ end
 function Thing.GetExtentsSize()
 	return roblox.Vector3.new(3, 5, 7)
 end
-function Thing.GetDescendants()
-	return {}
+function Thing.GetDescendants(self)
+	return self.inside or {}
 end
+Thing.GetChildren = Thing.GetDescendants
 function Thing.IsA(self, class)
 	return class == "Model" or class == "BasePart"
 end
@@ -196,13 +198,13 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "TravelService", "OfflineFarm" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
 -- another version of the game, for a server that runs that one.
 function World.newServer(store: any, swap: { [string]: string }?, root: string?): any
-	local server: any = { told = {}, named = {}, requests = {}, removed = 0, loose = 0 }
+	local server: any = { told = {}, named = {}, trade = {}, requests = {}, removed = 0, loose = 0, dead = false }
 	local loaded: { [string]: any } = {}
 	local tagged: { [string]: { [any]: boolean } } = {}
 	local gone: { [string]: any } = {}
@@ -231,12 +233,18 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		Blockcast = function() end,
 		FindFirstChild = function() end,
 		FindFirstChildOfClass = function() end,
+		FallenPartsDestroyHeight = -500,
 	}, { __index = anything })
 	local services: any = {
 		Players = Players,
 		Workspace = workspace,
 		DataStoreService = { GetDataStore = function()
-			return store
+			return { UpdateAsync = function(_, key, change)
+				if server.dead then
+					coroutine.yield(DEAD)
+				end
+				return store:UpdateAsync(key, change)
+			end }
 		end },
 		HttpService = { GenerateGUID = function()
 			ids += 1
@@ -287,6 +295,16 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 				of(gone, tag):Fire(self)
 			end
 		end
+	end
+
+	-- After server.dead = true (a crash) nothing on it goes on past its next wait or save.
+	local ownTask = table.clone(task)
+	function ownTask.wait(seconds: number?)
+		local waited = coroutine.yield(seconds or 0)
+		if server.dead then
+			coroutine.yield(DEAD)
+		end
+		return waited
 	end
 
 	local run
@@ -340,7 +358,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 					require = function(at)
 						return if at == anything then anything else run(at.path)
 					end,
-					task = task,
+					task = ownTask,
 					os = setmetatable({ clock = function()
 						return now
 					end, time = function()
@@ -370,6 +388,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 					Font = roblox.Font,
 					BrickColor = roblox.BrickColor,
 					Enum = roblox.Enum,
+					PhysicalProperties = { new = function() end },
 					RaycastParams = { new = function()
 						return {}
 					end },
@@ -389,6 +408,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	loaded["src/shared/FinishLook"] = anything
 	loaded["src/shared/AnimalClipBuilder"] = anything
 	loaded["src/shared/Models/GroundSpill"] = anything
+	loaded["src/shared/Models/Good"] = anything
 	local AnimalNav = run("src/shared/AnimalNav")
 	function AnimalNav.body()
 		return { side = 2, spine = 2, height = 5 }
@@ -405,6 +425,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		model:SetAttribute("Species", Animals.speciesOf(variant))
 		model:SetAttribute("Size", size or 1)
 		model:SetAttribute("Finish", finish)
+		local mesh = thing("Mesh")
+		mesh.Anchored, mesh.CFrame = true, roblox.CFrame.new()
+		model.inside = { mesh }
 		return model
 	end
 
@@ -418,8 +441,8 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	end }
 	local Check = setmetatable({ string = function(value)
 		return if type(value) == "string" then value else nil
-	end, int = function(value)
-		return if type(value) == "number" then value else nil
+	end, int = function(value, min, max)
+		return if type(value) == "number" and value % 1 == 0 and value >= min and value <= max then value else nil
 	end }, { __index = anything })
 	loaded["src/server/Services/Net"] = setmetatable({ check = Check, register = function(name, f)
 		server.requests[name] = f
@@ -427,6 +450,8 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		table.insert(server.told, text)
 	end, fireClaimed = function(_, record)
 		table.insert(server.named, record)
+	end, fireTrade = function(player, info)
+		server.trade[player] = info
 	end, fail = function(message)
 		return { ok = false, error = message }
 	end, pushState = function() end, addStateProvider = function() end }, { __index = anything })
@@ -504,13 +529,15 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 
 	local function character(player: any)
 		local one = thing("Character")
-		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16 }
+		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
+		one.root.Size = roblox.Vector3.new(2, 2, 1)
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one
 	end
 	function server.join(userId: number): any
 		local player = thing("Player" .. userId)
-		player.UserId, player.Parent, player.CharacterRemoving = userId, Players, signal()
+		player.UserId, player.Parent, player.CharacterRemoving, player.CharacterAdded = userId, Players, signal(), signal()
+		player.DisplayName = player.Name
 		function player.Kick(_, why)
 			player.kicked = why
 			server.leave(player)
