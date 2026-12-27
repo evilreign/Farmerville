@@ -27,16 +27,16 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 |---|---|---|---|
 | Common | 200 | 100 | Zones 1–2 |
 | Uncommon | 2,200 | 175 | Zones 1–4 |
-| Rare | 50,000 | 250 | Zones 1–6 |
-| Epic | 460,000 | 350 | Zones 1–8 |
-| Legendary | 3,600,000 | 475 | Zones 1–10 |
-| Mythic | 28,000,000 | 650 | every zone |
+| Rare | 40,000 | 250 | Zones 1–6 |
+| Epic | 280,000 | 350 | Zones 1–8 |
+| Legendary | 1,800,000 | 475 | Zones 1–10 |
+| Mythic | 12,000,000 | 650 | every zone |
 
 There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet, and its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its
-rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 65,000, Iguana 600,000, Giraffe 4,700,000.
+rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 52,000, Iguana 360,000, Giraffe 2,350,000.
 Change a payout (docs/ORDERS.md) and the feed follows. Mythic has no animal yet, so it goes on by the same step as from
 Epic to Legendary.
 
