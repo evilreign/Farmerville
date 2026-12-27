@@ -11,7 +11,7 @@ Shaped after a real river hippo: a long barrel on very short legs with the belly
 straight back, and a head a third as long as the body, carried low. The skull is narrow in the middle and widens
 into a square muzzle that hangs over the lower jaw; nostrils, eyes and ears all sit on top, for looking out of
 the water. Deep jowls, folds round the neck and over the legs, four spread toes. About 4.4 studs at the back,
-9.9 long, 3.7 wide. (The game stands it 1.35 times as big: `scale` in Animals.SPECIES.) The mouth is a real slit with a pink cavity and ivory tusks behind the lips (Jaw).
+9.9 long, 3.7 wide. (The game stands it 1.35 times as big: `scale` in Animals.SPECIES.) The mouth is a real slit with a pink cavity and ivory tusks and front teeth in both jaws (Jaw, Head).
 
 Variants: Grey (purple-grey, pink-brown below and round the eyes and ears), Brown (mud brown), Pink (a pale,
 leucistic one with grey freckles), Spotted (dark slate, its pink underside breaking up into mottles).
@@ -99,10 +99,17 @@ def build_mesh(sp, parts, make=L.kit.build_mesh):
 			q = q - g * L.kit.full_sdf(parts, q[None])[0] / max(g @ g, 0.25)
 		ob.data.vertices[i].co = q
 	print(f"put back {len(lost)} stray vertices")
+	P = np.array([v.co for v in ob.data.vertices])
+	each = upper_each(P, 3)
+	for i in np.nonzero((each.min(0) < 0.05) & (P[:, 2] < UPPER_ROOT) & (P[:, 2] > 1.95))[0]:
+		_, _, _, short, long = UPPER[each[:, i].argmin()]
+		ob.data.vertices[i].co.z = UPPER_ROOT - (UPPER_ROOT - P[i, 2]) * (UPPER_ROOT - long) / (UPPER_ROOT - short)
 	# The voxels need a gap of two cells between the lips; now that they are apart, bring them nearly together.
 	for v in ob.data.vertices:
 		q = np.array(v.co)[None]
 		dz = q[0, 2] - mouth_z(q[0, 1])
+		if is_upper(q)[0]:
+			continue
 		near = smoothstep(0.16, 0.05, abs(dz)) * smoothstep(CUT, CUT + 0.3, q[0, 1]) * (1 - cavity(q)[0])
 		v.co.z -= math.copysign(0.026, dz) * near
 	return ob
@@ -112,11 +119,27 @@ L.kit.build_mesh = build_mesh
 
 TEETH = ((0.56, 4.66, 0.34, 0.12), (0.19, 4.84, 0.17, 0.09))  # x, y, height, radius: tusk, front tooth
 TOOTH_Z = 1.72
+# The upper teeth hang from the palate: x, y, radius, z of the tip as meshed (clear of the floor and the lower teeth,
+# or the voxels would fuse them) and at last (build_mesh draws them out to it), down past the lip.
+UPPER = ((0.56, 4.3, 0.13, 2.02, 1.79), (0.4, 4.87, 0.085, 2.2, 1.85), (0.19, 4.58, 0.085, 2.16, 1.84))  # tusk, two front teeth
+UPPER_ROOT = 2.42  # where they come out of the palate
+UPPER_Z = 2.56  # their roots, in the palate
 
 
 def teeth_sdf(P):
 	q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
 	return np.min([sd_roundcone(q, (x, y, TOOTH_Z), (x + 0.03, y + 0.06, TOOTH_Z + 0.1 + h), r, r * 0.62) for x, y, h, r in TEETH], 0)
+
+
+def upper_each(P, tip):
+	"""Distance to each upper tooth; tip: 3 as meshed, 4 drawn out."""
+	q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
+	return np.array([sd_roundcone(q, (t[0], t[1], UPPER_Z), (t[0], t[1] + 0.03, t[tip] + t[2] * 0.6), t[2], t[2] * 0.6) for t in UPPER])
+
+
+def is_upper(P):
+	"""Is a point of the finished mesh on an upper tooth (and not on the floor of the mouth just under its tip)?"""
+	return (upper_each(P, 4).min(0) < 0.035) & (P[:, 2] < UPPER_ROOT) & (P[:, 2] > 1.77)
 
 
 def by_side(fn):
@@ -145,7 +168,7 @@ class Hippo(L.Quad):
 	SPECIES = "Hippo"
 	VARIANTS = ["Grey", "Brown", "Pink", "Spotted"]
 	VOXEL = 0.045
-	TARGET_TRIS = 3750
+	TARGET_TRIS = 3850
 	SIZE_RANGE = ((3.4, 4.0), (9.4, 10.4), (4.1, 4.8))
 	GRID_LO = (-2.1, -4.95, -0.1)
 	GRID_HI = (2.1, 5.65, 4.75)
@@ -261,6 +284,7 @@ class Hippo(L.Quad):
 			add("cup" + s, ell(c + np.array([sx * 0.02, 0.11, 0.04]), (0.12, 0.09, 0.17), R), 0.03, None, "cup", op="sub")
 		add("mouth", mouth_sdf, 0.02, None, "mouth", op="sub")
 		add("teeth", teeth_sdf, 0.02, const_w(Jaw=1), "tooth", tau=0.01)
+		add("upper teeth", lambda P: upper_each(P, 3).min(0), 0.02, const_w(Head=1), "tooth", tau=0.01)
 		# A short flat tail with a brush of bristles at the end.
 		t0, t1, t2, t3 = (np.array(q) for q in (B["Tail1"][0], B["Tail2"][0], B["Tail3"][0], B["Tail3"][1]))
 
@@ -316,6 +340,7 @@ class Hippo(L.Quad):
 		jaw = np.where(throat, smoothstep(0.5, -0.05, dz), jaw)
 		jaw = np.where((teeth_sdf(P) < 0.04) & (P[:, 2] < TOOTH_Z + 0.62), 1.0, jaw)
 		total = np.maximum(sum(W.values()), 1e-9)
+		jaw = np.where(is_upper(P), 0.0, jaw)
 		for b in W:
 			own = jaw if b == "Jaw" else 1 - jaw if b == "Head" else 0.0
 			W[b] = W[b] / total * (1 - front) + own * front
@@ -325,6 +350,7 @@ class Hippo(L.Quad):
 		face = 0.45 * smoothstep(2.5, 2.9, P[:, 1])
 		ear = 0.6 * (P[:, 2] > 3.85) * (P[:, 1] > 1.9)
 		tooth = 0.75 * (teeth_sdf(P) < 0.03) * (P[:, 2] > TOOTH_Z + 0.05) * (P[:, 2] < TOOTH_Z + 0.6)
+		tooth = np.maximum(tooth, 0.75 * (upper_each(P, 3).min(0) < 0.03) * (P[:, 2] < UPPER_Z))
 		return np.clip(np.max([0.6 * near, face, ear, tooth, 0.25 * folds(P)], 0), 0, 1)
 
 	def uv_boost(self, c):
@@ -412,7 +438,10 @@ class Hippo(L.Quad):
 		col = mix(col, mix(c["dark"] * 0.45, rgb(88, 40, 46), 0.5), 0.9 * line)
 		tooth = (teeth_sdf(P) < 0.035) & (z > TOOTH_Z + 0.08) & (z < TOOTH_Z + 0.6)
 		ivory = mix(rgb(206, 176, 118), rgb(244, 232, 200), smoothstep(TOOTH_Z + 0.1, TOOTH_Z + 0.4, z))
-		return np.clip(np.where(tooth[:, None], ivory, col), 0, 1)
+		col = np.where(tooth[:, None], ivory, col)
+		upper = is_upper(P)
+		ivory = mix(rgb(244, 232, 200), rgb(206, 176, 118), smoothstep(2.15, UPPER_ROOT, z))
+		return np.clip(np.where(upper[:, None], ivory, col), 0, 1)
 
 	# -- motion --
 	def planted_shift(self, clip, t, key):
