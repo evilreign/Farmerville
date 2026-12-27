@@ -6,6 +6,7 @@
 --   LevelBars.star(parent, layoutOrder)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local DockLayout = require(script.Parent.DockLayout)
 local Levels = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Levels)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
@@ -14,7 +15,7 @@ local LevelBars = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WIDTH, HEIGHT = 340, 58
+local WIDTH, HEIGHT = DockLayout.LEVELS_WIDTH, 58
 local GAP = 7
 LevelBars.HEIGHT = HEIGHT * 2 + GAP -- one above the other, clear of the messages at the top centre
 local GAIN_SHOWN = 1.4 -- seconds "+12 XP" stands in for the count

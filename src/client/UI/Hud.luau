@@ -9,7 +9,7 @@
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
---   Hud.setHint(id?)   a pulsing gold rim round one button ("Home", "Market"...), or none (the tutorial)
+--   Hud.setHint(id?)   a pulsing gold rim round one button of the dock and an arrow beside it ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
 -- that way; a short window on a computer wraps it into a second column. A new button
@@ -455,7 +455,7 @@ function Hud.setRebirthAlert(on: boolean)
 		textSize = 15,
 		stroke = Colors.goldDark,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0, -DockLayout.READY_GAP, 0.5, 0),
+		Position = UDim2.new(0, -8, 0.5, 0),
 		ZIndex = 4,
 		Parent = b.button,
 	})
@@ -466,11 +466,13 @@ function Hud.setRebirthAlert(on: boolean)
 	rebirthAlert = { badge = badge, pulse = pulse }
 end
 
-local hint: { id: string, rim: Frame, pulse: Tween }? = nil
+local hint: { id: string, rim: Frame, arrow: TextLabel, pulse: Tween, nudge: Tween }? = nil
 function Hud.setHint(id: string?)
 	if hint and hint.id ~= id then
 		hint.pulse:Cancel()
 		hint.rim:Destroy()
+		hint.nudge:Cancel()
+		hint.arrow:Destroy()
 		hint = nil
 	end
 	local b = if id then dock[id] else nil
@@ -490,7 +492,24 @@ function Hud.setHint(id: string?)
 	Theme.corner(rim, 18)
 	local pulse = TweenService:Create(rim, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(1, 20, 1, 20), BackgroundTransparency = 0.35 })
 	pulse:Play()
-	hint = { id = id, rim = rim, pulse = pulse }
+	-- The same arrow as on the marker in the world, lying on its side.
+	local arrow = C.label({
+		Name = "HintArrow",
+		Text = "▼",
+		Rotation = 90,
+		TextSize = 60,
+		TextColor3 = Colors.gold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 8, 0.5, 0),
+		Size = UDim2.fromOffset(60, 60),
+		ZIndex = 5,
+		Parent = b.button.Parent,
+	})
+	Theme.textStroke(arrow, Colors.woodEdge, 3, 0)
+	local nudge = TweenService:Create(arrow, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(1, 26, 0.5, 0) })
+	nudge:Play()
+	hint = { id = id, rim = rim, arrow = arrow, pulse = pulse, nudge = nudge }
 end
 
 function Hud.setFlying(on: boolean, fast: boolean?)

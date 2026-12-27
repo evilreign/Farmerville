@@ -270,8 +270,8 @@ local function obey(g)
 	elseif g.hint == "Home" then
 		g.position, g.attributes.World1Zone = plot.cframe * Vector3.new(0, 3, -58), nil
 	elseif g.hint == "Inventory" then
-		local text = g.note.text
-		if string.find(text, "Animals") then
+		local text = g.note.detail
+		if string.find(text, "animal") then
 			s.animals[1].placed = { x = 0, z = 0 }
 			table.clear(g.farm)
 			g.farm = { model(plot.center, { Variant = "Duck_Mallard", AnimalName = "Duck", Grow = 30 }) }
@@ -357,10 +357,10 @@ local everything = table.concat(Tutorial.STEPS, " ") .. " done"
 do
 	local g = newGame()
 	g.start()
-	check("starts with the race, far from it: the Market button", g.hint == "Market" and g.note.step == "Step 1 of 11", g.note.text)
+	check("starts with the race, far from it: the Market button", g.hint == "Market" and g.note.step == "1 of 11", g.note.text)
 	local order = playThrough(g)
 	check("a new player gets through all of it in order", table.concat(order, " ") == everything, table.concat(order, " "))
-	check("ends with a last word", g.note ~= nil and g.note.button == "Got it", g.note and g.note.title)
+	check("ends with a last word", g.note ~= nil and g.note.button == "Got it", g.note and g.note.text)
 	pass(30)
 	check("which goes away by itself", g.note == nil and g.at == nil and g.hint == nil)
 end
@@ -387,7 +387,7 @@ do
 	g.state.tutorial = { step = "water" }
 	g.state.animals = { { uid = "a", variant = "Duck_Mallard", placed = { x = 0, z = 0 } } }
 	g.start()
-	check("goes on where they left", g.note.step == "Step 6 of 11", g.note.title)
+	check("goes on where they left", g.note.step == "6 of 11", g.note.text)
 end
 do
 	local g = newGame()
@@ -424,7 +424,7 @@ local function goesThrough(name: string, change: ((any) -> ())?, expected: strin
 end
 do
 	local g = veteran()
-	check("a player from before starts at the race, with nothing to skip it", g.note.step == "Step 1 of 11" and g.note.button == nil)
+	check("a player from before starts at the race, with nothing to skip it", g.note.step == "1 of 11" and g.note.button == nil)
 	pass(5)
 	check("and has to finish one", g.state.tutorial.step == "race")
 end
@@ -476,7 +476,7 @@ do
 	g.state.tutorial = Tutorial.at("race", true)
 	g.push()
 	pass(1)
-	check("the Admin menu's replay starts right away", g.note ~= nil and g.note.step == "Step 1 of 11")
+	check("the Admin menu's replay starts right away", g.note ~= nil and g.note.step == "1 of 11")
 end
 
 ---------------------------------------------------------------------------
@@ -493,7 +493,7 @@ do
 		return rng // 65536 % n
 	end
 	for _ = 1, 60000 do
-		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedName = "Mix", counts = {} }
+		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedName = "Gourmet Harvest Medley", counts = {} }
 		for _, key in { "speed", "strength", "zone", "animals", "placed", "water", "feed", "poured", "fed", "goods", "bags" } do
 			look.counts[key] = some(2)
 		end
@@ -509,12 +509,12 @@ do
 		for _, step in Tutorial.STEPS do
 			looks += 1
 			local ok, view = pcall(Steps.view, step, look)
-			if not ok or #view.text < 10 or #view.text > 230 then
+			if not ok or #view.text < 8 or #view.text > 34 or #(view.detail or "") > 44 then
 				bad = bad or (step .. ": " .. (if ok then view.text else tostring(view)))
 			end
 		end
 	end
-	check("every look gives something to do", bad == nil, bad or looks)
+	check("every look gives something to do, in few words", bad == nil, bad or looks)
 end
 do
 	local function is(saved, step, replay)

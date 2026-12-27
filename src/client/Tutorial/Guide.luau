@@ -374,9 +374,9 @@ function Guide.start(who: Player)
 	local function showStep(view: Steps.View, praise: boolean)
 		if noteFits() then
 			TutorialCard.show({
-				step = string.format("Step %d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
-				title = if praise then "Well done!" else view.title,
-				text = if praise then "On to the next one." else view.text,
+				step = string.format("%d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
+				text = if praise then "Well done!" else view.text,
+				detail = if praise then nil else view.detail,
 			})
 		else
 			TutorialCard.hide()
@@ -399,8 +399,8 @@ function Guide.start(who: Player)
 				Pointer.set(nil)
 				Hud.setHint(nil)
 				TutorialCard.show({
-					title = "You're a farmer now!",
-					text = "Keep training, catch stronger animals in the next zones, and grow your farm. Bubbles over your animals show when they're hungry or thirsty.",
+					text = "You're a farmer now!",
+					detail = "Train, catch better animals, and grow your farm.",
 					button = "Got it",
 					onButton = function()
 						farewellUntil = 0

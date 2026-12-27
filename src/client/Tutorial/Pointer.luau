@@ -101,21 +101,21 @@ local function show(): Shown
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
-	gui.Size = UDim2.fromOffset(320, 74)
+	gui.Size = UDim2.fromOffset(420, 104)
 	local root = C.frame({ Name = "Root", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), Parent = gui })
 	local scale = Instance.new("UIScale")
 	scale.Scale = math.max(C.currentScale, 0.7) -- still readable on a phone
 	scale.Parent = root
-	local pill = C.woodPill("", { Name = "Label", textSize = 18, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Parent = root })
+	local pill = C.woodPill("", { Name = "Label", textSize = 26, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40), Parent = root })
 	local tip = C.label({
 		Name = "Tip",
 		Text = "▼",
-		TextSize = 30,
+		TextSize = 46,
 		TextColor3 = Theme.Colors.gold,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 28),
+		Size = UDim2.new(1, 0, 0, 42),
 		Parent = root,
 	})
 	Theme.textStroke(tip, Theme.Colors.woodEdge, 2, 0)
