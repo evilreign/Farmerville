@@ -7,7 +7,10 @@ trims are bands, windows are few and tall.
 """
 import math
 
+import bpy  # noqa: F401
+import bmesh  # after bpy, which brings it
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import buildings as B
 import world2_core_kit as CK
@@ -52,8 +55,8 @@ B.PAINTS.update({
     "gold_rose": ("citystone", dict(c0=(222, 176, 138), c1=(250, 218, 186))),
     "gold_pale": sol((236, 216, 178), (255, 246, 224), 0.4),
     "gold_sand": sol((206, 164, 110), (238, 204, 150), 0.4),
-    "gold_leaf": ("goldleaf", dict(deep=(188, 112, 34), mid=(240, 176, 56), light=(255, 226, 128))),
-    "gold_rich": ("goldleaf", dict(deep=(158, 88, 32), mid=(212, 142, 44), light=(246, 194, 88))),
+    "gold_leaf": ("goldleaf", dict(deep=(218, 142, 44), mid=(248, 190, 66), light=(255, 230, 134))),
+    "gold_rich": ("goldleaf", dict(deep=(196, 118, 40), mid=(234, 164, 54), light=(252, 208, 104))),
     "gold_teal": sol((28, 122, 134), (58, 164, 170), 0.4), "gold_teal_deep": sol((22, 88, 104), (38, 122, 134), 0.4),
     "gold_teal_pale": sol((96, 186, 186), (146, 216, 208), 0.4),
     "gold_wood": sol((116, 72, 48), (160, 108, 72), 0.5), "gold_coral": sol((196, 86, 62), (226, 120, 86), 0.4),
@@ -945,6 +948,31 @@ def streettile(s):
         rays(k, TEAL if i % 2 else GOLD, F, TAU * i / 8, 1.25, 2.32, 0.86, 0.0, 0.11)
 
 
+def sunplaza(s):
+    """A great sun laid into a square: a disc, rays and a ring of pale stone, flat enough to run over."""
+    k = s.k
+    F = Rot(PI / 2, 4, "X")
+    k.lathe([(17.0, 0), (16.9, 0.08), (15.2, 0.08)], 40, GOLD, caps=False)
+    k.lathe([(15.25, 0), (15.2, 0.12), (0, 0.12)], 40, PALE)
+    k.lathe([(13.6, 0.10), (13.55, 0.16), (12.9, 0.16), (12.85, 0.10)], 40, TEAL, caps=False)
+    k.lathe([(4.6, 0.10), (4.5, 0.20), (0, 0.20)], 28, GOLD)
+    for i in range(16):
+        rays(k, GOLD if i % 2 == 0 else TEAL, F, TAU * i / 16, 5.1, 12.2 if i % 2 == 0 else 9.4, 2.6 if i % 2 == 0 else 1.6, 0.0, 0.17)
+    s.weight = 0.55
+
+
+def pavement(s):
+    """A stretch of side street: pale slabs between golden kerbs. It runs along Y."""
+    k = s.k
+    for x in (-4.6, 4.6):
+        k.box((0.8, 16.0, 0.16), (x, 0, 0.08), GOLD, 0.0)
+    for i in range(4):
+        for x in ((-2.1, 2.1) if i % 2 else (0,)):
+            w = 4.1 if i % 2 else 8.3
+            k.box((w, 3.85, 0.11), (x, -6 + 4 * i, 0.055), PALE if i % 2 else "gold_rose", 0.0)
+    s.weight = 0.7
+
+
 def hanginglight(s):
     """A big lotus lantern on a long golden rod-chain; the top is at the highest z."""
     k, g = s.k, s.part("Glow")
@@ -974,4 +1002,127 @@ MODELS = {
     "Colonnade": colonnade, "Pavilion": pavilion, "TerraceWall": terracewall, "SunFountain": sunfountain, "GoldStatue": goldstatue,
     "StreetLamp": streetlamp, "MarketStall": marketstall, "Banner": banner, "Planter": planter, "TreasureHeap": treasure,
     "StreetTile": streettile, "HangingLight": hanginglight,
+    "SunPlaza": sunplaza, "Pavement": pavement,
+}
+
+
+# ---------------------------------------------------------------------------
+# Only what a player can see: every wall, tower and roof is a solid that stands in another one, and the buried faces would take
+# more than half of the texture sheets.
+# ---------------------------------------------------------------------------
+
+def sphere(n):
+    """n directions, evenly spread."""
+    return [Vector((math.cos(i * 2.39996) * math.sqrt(1 - z * z), math.sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i in range(n) for z in (1 - (2 * i + 1) / n,)]
+
+
+def mesh(kit, name):
+    """Kit.to_object, for a kit whose faces already look outwards: loose strips would be turned at random."""
+    bmesh.ops.triangulate(kit.bm, faces=kit.bm.faces[:])
+    me = bpy.data.meshes.new(name)
+    kit.bm.to_mesh(me)
+    kit.bm.free()
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    me.set_sharp_from_angle(angle=math.radians(38))
+    o = bpy.data.objects.new(name, me)
+    B.link_obj(o)
+    for k in kit.keys:
+        me.materials.append(B.paint_material(k))
+    return o
+
+
+def seen(fn, front_only=False):
+    """The builder, without the faces nobody can see. front_only: its back stands against the rock."""
+    dirs = [d for d in sphere(170) if d.z > -0.92 and not (front_only and d.y > 0.12)]
+
+    def solid(kits):
+        verts, tris = [], []
+        for n, bm in kits.items():
+            if n != "Water":
+                bm.verts.ensure_lookup_table()
+                bm.verts.index_update()
+                base = len(verts)
+                verts += [v.co.copy() for v in bm.verts]
+                tris += [[base + loop.vert.index for loop in t] for t in bm.calc_loop_triangles()]
+        return BVHTree.FromPolygons(verts, tris)
+
+    def visible(tree, points, nrm):
+        for d in dirs:
+            if d.dot(nrm) > 0.04:
+                for q in points:
+                    if q.z + d.z * 10 > 0.8 and tree.ray_cast(q, d)[0] is None:
+                        return True
+        return False
+
+    def hollow(bm, tree):
+        """Tops and undersides that only show a rim lose their middle."""
+        for f in [f for f in bm.faces if abs(f.normal.z) > 0.95 and len(f.verts) > 3 and f.calc_area() > 8]:
+            vs, nrm = [v.co.copy() for v in f.verts], f.normal.copy()
+            lo, hi = Vector(map(min, zip(*vs))), Vector(map(max, zip(*vs)))
+            c, half = (lo + hi) / 2, (hi - lo) / 2
+            for t in (0.7, 1.3, 2.2, 3.5, 5.5, 8.0):
+                if min(half.x, half.y) < t + 0.8:
+                    break
+                q = Vector(((half.x - t) / half.x, (half.y - t) / half.y, 1))
+                inner = [Vector((c.x + (v.x - c.x) * q.x, c.y + (v.y - c.y) * q.y, v.z)) for v in vs]
+                pts = [c.lerp(v, w) + nrm * 0.02 for v in inner for w in (0.25, 0.5, 0.75, 1.0)]
+                pts += [c.lerp(v.lerp(u, 0.5), w) + nrm * 0.02 for v, u in zip(inner, inner[1:] + inner[:1]) for w in (0.3, 0.6, 0.85, 1.0)]
+                if visible(tree, pts, nrm):
+                    continue
+                mat = f.material_index
+                bm.faces.remove(f)
+                sides = {}                                     # in four strips: a ring would waste its middle on the sheet
+                for i, v in enumerate(vs):
+                    j = (i + 1) % len(vs)
+                    m = ((v + vs[j]) / 2 - c)
+                    side = sides.setdefault((abs(m.x) / half.x > abs(m.y) / half.y, m.x > 0 if abs(m.x) / half.x > abs(m.y) / half.y else m.y > 0), {})
+                    at = lambda k, r: side.setdefault((k, r), None) or side.__setitem__((k, r), bm.verts.new((vs, inner)[r][k])) or side[k, r]
+                    strip = bm.faces.new((at(i, 0), at(j, 0), at(j, 1), at(i, 1)))
+                    strip.material_index = mat
+                    strip.normal_update()
+                    if strip.normal.dot(nrm) < 0:
+                        strip.normal_flip()
+                break
+
+    def build(s):
+        fn(s)
+        for kit in s.kits.values():
+            bmesh.ops.recalc_face_normals(kit.bm, faces=kit.bm.faces[:])
+        tree = solid({n: kit.bm for n, kit in s.kits.items()})
+        for n, kit in s.kits.items():
+            hollow(kit.bm, tree)
+            kit.bm.normal_update()
+        objs = {n: mesh(kit, n) for n, kit in s.kits.items() if len(kit.bm.faces)}
+        for o in objs.values():
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.normal_update()
+            gone = []
+            for f in bm.faces:
+                a, b, c = (v.co for v in f.verts)
+                m = 2 + min(10, int(math.sqrt(f.calc_area()) * 1.2))    # points all over the face, more on a big one
+                pts = [a * u + b * v + c * (1 - u - v) + f.normal * 0.02 for i in range(m) for j in range(m - i)
+                       for u, v in (((i + 0.12) / (m - 1 + 0.36), (j + 0.12) / (m - 1 + 0.36)),)]
+                if not visible(tree, pts, f.normal):
+                    gone.append(f)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+        s.kits.clear()
+        s.extras.append(lambda: list(objs.values()))
+    return build
+
+
+# The game's rule for names (Assets.luau): with Arch, Gate or House in it you can walk under, into or up a model, so the stairs of the
+# palace, the columns and the garden house have one.
+NAMES = {"SunPalace": "SunPalaceGate", "Colonnade": "ColonnadeArch", "Pavilion": "PavilionArch", "GoldStatue": "Statue"}
+MODELS = {"Gold" + NAMES.get(n, n): seen(fn, n == "SunPalace") for n, fn in MODELS.items()}     # W2_GoldHouse_A, W2_GoldStatue
+PACKS = {                                                      # a texture sheet each
+    "Zone9Palace": ["GoldSunPalaceGate"],
+    "Zone9Houses": ["GoldHouse_A", "GoldHouse_B"],
+    "Zone9Towers": ["GoldHouse_C", "GoldTower"],
+    "Zone9Gate": ["GoldCityGateArch"],
+    "Zone9Garden": ["GoldColonnadeArch", "GoldPavilionArch", "GoldSunPlaza", "GoldPavement"],
+    "Zone9Street": ["GoldStatue", "GoldStreetLamp", "GoldMarketStall", "GoldBanner", "GoldPlanter", "GoldTreasureHeap", "GoldStreetTile", "GoldHangingLight",
+                    "GoldSunFountain", "GoldTerraceWall"],
 }

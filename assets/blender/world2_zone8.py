@@ -24,7 +24,7 @@ def k_sheen(N, c0, c1, sheen):
 
 
 B.KINDS.update(lava_sheen=k_sheen)
-BAS = dict(c0=(66, 55, 64), c1=(128, 107, 110), band=(58, 47, 56))
+BAS = dict(c0=(76, 63, 72), c1=(144, 121, 122), band=(66, 54, 63))
 B.PAINTS.update({
     "lava_streak": sol((255, 196, 70), (255, 222, 120), 0.4),
     "lava_basalt": ("sunrock", dict(**BAS, g0=(150, 124, 110), g1=(178, 148, 128), moss=1.9)),
@@ -34,7 +34,7 @@ B.PAINTS.update({
     "lava_warm": sol((150, 116, 100), (194, 156, 130), 0.3),
     "lava_slab": sol((104, 88, 94), (146, 124, 122), 0.25),              # smooth worn tops and dressed stone
     "lava_dark": sol((60, 50, 60), (90, 76, 84), 0.3),
-    "lava_glass": ("lava_sheen", dict(c0=(34, 26, 48), c1=(74, 56, 104), sheen=(154, 120, 206))),
+    "lava_glass": ("lava_sheen", dict(c0=(52, 40, 76), c1=(100, 78, 142), sheen=(176, 142, 226))),
     "lava_petal": sol((134, 26, 36), (190, 48, 42), 0.3), "lava_petal_mid": sol((206, 66, 38), (240, 112, 48), 0.3),
     "lava_petal_in": sol((240, 132, 48), (255, 184, 84), 0.3), "lava_leaf": sol((92, 42, 60), (140, 66, 74), 0.3),
     "lava_iron": sol((72, 72, 86), (118, 118, 132), 0.4), "lava_bronze": sol((176, 112, 54), (226, 164, 88), 0.4),
@@ -246,8 +246,12 @@ def lantern(k, g, at, q=1.0, ribs=4):
 # Flat lava on the floor
 # ---------------------------------------------------------------------------
 
-def river(s, path, half, streaks, stones, bank=1.5, n=26, H=0.44):
-    """A walk-over stream: stone bank, lava a little lower, long gold streaks. Never above 0.5."""
+RIVER_W, BANK = 3.3, 1.5                                     # half the lava's width and the bank beside it, the same at every piece's ends
+
+
+def river(s, path, half, streaks, stones, bank=BANK, n=26, H=0.44):
+    """A walk-over stream: stone bank, lava a little lower, long gold streaks. Never above 0.5. The pieces are open at both ends, all
+    RIVER_W wide there, so that Zone8.luau can lay them end to end (its RIVER table has their ends); the lava runs a little past the bank."""
     c = Curve(path)
     P = [Vector(c(i / n)) for i in range(n + 1)]
     D = [(P[min(i + 1, n)] - P[max(i - 1, 0)]).normalized() for i in range(n + 1)]
@@ -255,43 +259,56 @@ def river(s, path, half, streaks, stones, bank=1.5, n=26, H=0.44):
     f = s.rng.uniform(0, TAU)
     m = 7                                                    # points round each end
 
-    def ring(off, z, rough=0.0):
+    def ring(off, z):
         L, R, E0, E1 = [], [], [], []
-        g = lambda q: off + rough * (0.6 * math.sin(q * TAU * 3 + f) + 0.4 * math.sin(q * TAU * 5 + 2 * f))
         for i in range(n + 1):
             nn = Vector((-D[i].y, D[i].x))
-            L.append(P[i] + nn * (W[i] + g(i / n * 0.5)))
-            R.append(P[i] - nn * (W[i] + g(1 - i / n * 0.5)))
+            L.append(P[i] + nn * (W[i] + off))
+            R.append(P[i] - nn * (W[i] + off))
         for i in range(1, m):
             a = math.pi * i / m
-            for E, j, e, q in ((E1, n, 1, 0.5), (E0, 0, -1, 0.0)):
+            for E, j, e in ((E1, n, 1), (E0, 0, -1)):
                 nn = Vector((-D[j].y, D[j].x))
-                E.append(P[j] + (nn * math.cos(a) * e + D[j] * math.sin(a) * e) * (W[j] + g(q)))
+                E.append(P[j] + (nn * math.cos(a) * e + D[j] * math.sin(a) * e) * (W[j] + off))
         return [V(p.x, p.y, z) for p in L + E1 + R[::-1] + E0]
     k, g = s.k, s.part("GlowLava")
-    k.loft([ring(bank, 0, 0.35), ring(bank * 0.88, H * 0.66, 0.35), ring(bank * 0.62, H, 0.25), ring(bank * 0.2, H, 0.05), ring(-0.10, H * 0.62), ring(-0.30, 0.02)], "lava_slab", caps=False)
+    for e in (-1, 1):                                        # the two banks
+        rows = []
+        for i in range(n + 1):
+            t = i / n
+            nn, q = Vector((-D[i].y, D[i].x)) * e, min(1, 5 * t, 5 - 5 * t)
+            p = P[i] + D[i] * (0.35 if i == n else -0.35 if i == 0 else 0)
+            more = 0.35 * q * (0.6 * math.sin(t * 9 + f + e) + 0.4 * math.sin(t * 16 + 2 * f))
+            rows.append([V(*(p + nn * (W[i] + off + r * more)), z) for off, z, r in
+                         ((bank, 0, 1), (bank * 0.88, H * 0.66, 1), (bank * 0.62, H, 0.7), (bank * 0.2, H, 0.15), (-0.10, H * 0.62, 0), (-0.30, 0.0, 0))])
+        k.loft(rows, "lava_slab")
     g.loft([ring(0.0, 0.05), ring(-0.05, 0.22), ring(-0.7, 0.30), ring(-1.5, 0.335)], LAVA)
     fl = Flow(FLAT, path, half, crown=0.0, ends=(False, False))
     fl.top = lambda u, t: (fl.at(u, t)[0] + V(0, 0, 0.33), V(0, 0, 1))
     fl.mesh = [(i / n, [fl.top(-1 + j, i / n)[0] for j in range(3)]) for i in range(n + 1)]
     y = s.part("GlowGold")
     for us, t0, t1, hw in streaks:
-        fl.streak(y, us, t0, t1, hw, lift=0.10, n=16)
+        fl.streak(y, us, t0, t1, hw, lift=0.15, n=16)
     for t, side, w, d, yaw in stones:                         # broad flat stones let into the bank
         p, _ = fl.at(side, t, 0, fl.w(t) + bank * 0.95)
         slab(s, (p.x, p.y, 0), (w, d, 0.49), "lava_basalt", bev=0.2, yaw=yaw, n=16, wob=0.08, low=False, p=2.6)
 
 
 def river_a(s):
-    river(s, [(-23, -4.5), (-15, -6.0), (-6, -1.0), (3, 4.8), (12, 3.6), (23, -2.8)], [(0, 2.7), (0.3, 3.6), (0.6, 3.1), (1, 3.4)],
+    """46 long, bowed 5 to one side; its ends run straight on."""
+    river(s, [(-23 + 46 * i / 8, 2.5 * (1 - math.cos(TAU * i / 8)) - 2.5) for i in range(9)], [(0, RIVER_W), (0.28, 3.7), (0.5, 3.0), (0.75, 3.6), (1, RIVER_W)],
           [([(0, 0.25), (0.5, -0.35), (1, 0.1)], 0.03, 0.46, 0.34), ([(0, -0.4), (0.5, 0.35), (1, 0.35)], 0.36, 0.80, 0.40), ([(0, -0.3), (1, -0.1)], 0.66, 0.98, 0.32)],
-          [(0.16, 1.0, 5.2, 3.0, 0.1), (0.47, -1.0, 5.6, 3.2, 0.7), (0.80, 1.0, 4.8, 2.8, -0.4)])
+          [(0.18, 1.0, 5.2, 3.0, 0.4), (0.80, -1.0, 5.4, 3.0, -0.4)])
+
+
+BEND_R, BEND = 30.0, math.radians(48)
 
 
 def river_b(s):
-    river(s, [(-18, 3.6), (-9, 4.6), (0, 0.0), (8, -4.4), (18, -3.2)], [(0, 3.6), (0.35, 2.9), (0.75, 4.1), (1, 3.2)],
-          [([(0, -0.2), (0.6, 0.35), (1, 0.0)], 0.02, 0.52, 0.38), ([(0, -0.45), (0.5, -0.2), (1, 0.3)], 0.42, 0.97, 0.42)],
-          [(0.28, -1.0, 5.4, 3.2, -0.1), (0.62, 1.0, 5.8, 3.2, -0.4)])
+    """A bend: a piece of a circle, turning left by BEND."""
+    arc = [(BEND_R * math.sin(BEND * q), BEND_R * (1 - math.cos(BEND * q))) for q in [i / 8 - 0.5 for i in range(9)]]
+    river(s, arc, [(0, RIVER_W), (0.5, 3.8), (1, RIVER_W)],
+          [([(0, -0.2), (0.6, 0.35), (1, 0.0)], 0.02, 0.56, 0.38), ([(0, -0.45), (0.5, -0.2), (1, 0.3)], 0.42, 0.97, 0.42)], [(0.5, -1.0, 5.6, 3.2, 0.0)], n=20)
 
 
 def oval(cx, cy, rx, ry, wob=0.04, f=0.0, p=2.3, n=36):
@@ -310,7 +327,7 @@ def oval(cx, cy, rx, ry, wob=0.04, f=0.0, p=2.3, n=36):
     return ring
 
 
-def swirl(k, pts, z, hw, key=GOLD, n=16, lift=0.12):
+def swirl(k, pts, z, hw, key=GOLD, n=16, lift=0.18):
     """A long flat streak on a pool, through (x, y) points."""
     fl = Flow(FLAT, pts, [(0, hw), (1, hw)], crown=0.0, ends=(False, False))
     rows = []
@@ -321,18 +338,24 @@ def swirl(k, pts, z, hw, key=GOLD, n=16, lift=0.12):
     k.loft(rows, key)
 
 
+def dip(ring, z, x, half):
+    """The front of a rim brought down to height z round x, `half` to each side: the lava goes through there."""
+    return [V(p.x, p.y, p.z + (min(p.z, z) - p.z) * math.exp(-((p.x - x) / (half * 1.12)) ** 8)) if p.y < 0 else p for p in ring]
+
+
 def lavapool(s):
+    """A pool level with the rivers, open at the front for one to run into."""
     k, g, y = s.k, s.part("GlowLava"), s.part("GlowGold")
     r = oval(0, 0, 8.9, 8.1, f=1.0)
-    k.loft([r(2.1, 0, 0.16), r(1.95, 0.7, 0.16), r(1.4, 1.15, 0.12), r(0.5, 1.2, 0.05), r(0.0, 0.9), r(-0.2, 0.1)], "lava_slab", caps=False)
-    g.loft([r(0.1, 0.1), r(0.05, 0.62), r(-1.0, 0.74), r(-2.6, 0.8)], LAVA)
-    for a, w, d, h in ((0.5, 6.4, 3.0, 1.6), (2.5, 7.0, 3.2, 2.0), (4.0, 5.6, 2.8, 1.55), (5.5, 5.8, 2.8, 1.7)):   # four broad rim stones
+    k.loft([dip(q, 0.10, 0, 3.3) for q in (r(2.1, 0, 0.16), r(1.95, 0.45, 0.16), r(1.4, 0.72, 0.12), r(0.5, 0.76, 0.05), r(0.0, 0.55), r(-0.2, 0.05))], "lava_slab", caps=False)
+    g.loft([r(0.1, 0.05), r(0.05, 0.22), r(-1.0, 0.31), r(-2.6, 0.345)], LAVA)
+    for a, w, d, h in ((0.5, 6.4, 3.0, 1.6), (2.5, 7.0, 3.2, 2.0), (3.9, 5.6, 2.8, 1.55), (5.6, 5.8, 2.8, 1.7)):   # four broad rim stones
         p = polar(a, 9.8)
         slab(s, (p.x, p.y * 0.92, 0), (w, d, h), "lava_top", bev=0.6, yaw=a + math.pi / 2, wob=0.06, p=2.8, low=False)
     boulder(s, (2.0, 2.2, 0.5), (3.5, 2.9, 3.3), yaw=0.4, flat=0.1)
-    swirl(y, [(-6.6, 1.6), (-5.0, -3.0), (-0.4, -5.4), (4.6, -4.2)], 0.80, 0.42)
-    swirl(y, [(-4.0, 3.6), (-2.6, 0.2), (0.6, -2.0), (4.2, -1.8), (6.6, 0.8)], 0.80, 0.36)
-    swirl(y, [(-3.6, 5.4), (0.0, 6.4), (3.6, 5.9)], 0.76, 0.3)
+    swirl(y, [(-6.6, 1.6), (-5.0, -3.0), (-0.4, -5.4), (4.6, -4.2)], 0.345, 0.42)
+    swirl(y, [(-4.0, 3.6), (-2.6, 0.2), (0.6, -2.0), (4.2, -1.8), (6.6, 0.8)], 0.345, 0.36)
+    swirl(y, [(-3.6, 5.4), (0.0, 6.4), (3.6, 5.9)], 0.33, 0.3)
 
 
 # ---------------------------------------------------------------------------
@@ -379,10 +402,13 @@ def lavafalls(s):
             [(0, 3.2), (0.35, 3.1), (0.6, 4.0), (1, 4.6)], 12, sway=0.4,
             streaks=(([(0, 0.35), (0.6, 0.05), (1, 0.4)], 0.16, 0.92, 0.5), ([(0, -0.5), (1, -0.5)], 0.48, 0.97, 0.4)))
     # the pool
-    r = oval(0, -8.0, 25.4, 5.4, 0.02, 0.6, p=3.0, n=48)
-    k.loft([r(2.3, 0, 0.16), r(2.15, 1.2, 0.16), r(1.5, 1.8, 0.12), r(0.6, 1.85, 0.05), r(0.0, 1.4), r(-0.3, 0.1)], "lava_slab", caps=False)
+    r = oval(0, -8.0, 25.4, 5.4, 0.02, 0.6, p=3.0, n=44)
+    k.loft([dip(q, 1.02, 0.4, 4.6) for q in (r(2.3, 0, 0.16), r(2.15, 1.2, 0.16), r(1.5, 1.8, 0.12), r(0.6, 1.85, 0.05), r(0.0, 1.4), r(-0.3, 0.1))], "lava_slab", caps=False)
+    c = Curve([(-11.6, 1.08), (-13.2, 1.16), (-14.8, 1.14), (-15.8, 0.80), (-16.7, 0.36), (-18.6, 0.22)])       # over the rim, into the first river
+    fl = Flow(lambda a, t: V(a, *c(t / c.length)), [(0.4, c.length * i / 4) for i in range(5)], [(0, 3.2), (1, RIVER_W)], 0.22, (False, False), (0, -0.4, 1))
+    fl.build(g, n=9, m=4, deep=1.0)
     g.loft([r(0.1, 0.1), r(0.05, 1.0), r(-0.9, 1.14), r(-2.0, 1.2)], LAVA)
-    for x, yy, w, d, h, yaw in ((-22.5, -13.4, 9, 4.0, 2.6, -0.25), (-8.6, -14.8, 8.5, 3.4, 2.2, 0.05), (9.6, -14.6, 9.5, 3.6, 2.7, -0.04), (23.4, -13.0, 8, 4.0, 3.4, 0.35)):
+    for x, yy, w, d, h, yaw in ((-22.5, -13.4, 9, 4.0, 2.6, -0.25), (-7.9, -14.8, 8.5, 3.4, 2.2, 0.05), (9.2, -14.6, 9.5, 3.6, 2.7, -0.04), (23.4, -13.0, 8, 4.0, 3.4, 0.35)):
         slab(s, (x, yy, 0), (w, d, h), "lava_top", bev=0.9, yaw=yaw, low=False, p=2.8)
     boulder(s, (13.4, -8.4, 0.8), (3.0, 2.2, 3.0), flat=0.1)
     for x, w, yy in ((0, 9.4, -9.6), (-19, 5.6, -6.7), (19, 5.8, -6.7)):                     # light spreading at the foot of each fall
@@ -539,7 +565,7 @@ def emberarch(s):
     r = oval(19.6, -8.0, 3.7, 2.1, 0.03, 0.7, n=24)          # a small puddle at the foot
     k.loft([r(1.1, 0, 0.1), r(1.0, 0.45, 0.1), r(0.6, 0.72, 0.05), r(0.15, 0.72), r(-0.1, 0.1)], "lava_slab", caps=False)
     g.loft([r(0.0, 0.05), r(-0.02, 0.45), r(-0.7, 0.55)], LAVA)
-    s.weight = 0.7
+    s.weight = 0.95
 
 
 def obsidianshards(s):
@@ -683,9 +709,9 @@ def hangingbasalt(s):
         zs = [22 - L * q for q in (0.03, 0.08, 0.16, 0.28, 0.42, 0.56, 0.70, 0.82, 0.90, 0.955, 0.985, 1.0)]
         k.loft([[S(TAU * j / n, z) for j in range(n)] for z in zs], "lava_basalt" if i % 2 == 0 else "lava_basalt")
         if i == 0:
-            fl = Flow(lambda a, z: S(a / 3, z), [(3 * (-math.pi / 2 + 0.5), 14.5), (3 * (-math.pi / 2 + 0.15), 11), (3 * (-math.pi / 2 - 0.15), 7), (3 * (-math.pi / 2 + 0.05), 3.6), (3 * (-math.pi / 2), 1.6)], [(0, 0.35), (0.6, 0.6), (1, 0.5)], 0.28, (True, True))
-            fl.edge(k, 0.28, n=16, rise=0.1)
-            fl.build(g, n=16, m=4, deep=0.3)
+            fl = Flow(lambda a, z: S(a / 3, z), [(3 * (-math.pi / 2 + 0.1), 21.2), (3 * (-math.pi / 2 + 0.45), 16), (3 * (-math.pi / 2 + 0.15), 11), (3 * (-math.pi / 2 - 0.15), 7), (3 * (-math.pi / 2 + 0.05), 3.6), (3 * (-math.pi / 2), 1.6)], [(0, 0.75), (0.3, 0.5), (0.7, 0.65), (1, 0.5)], 0.28, (False, True))
+            fl.edge(k, 0.28, n=20, rise=0.1)
+            fl.build(g, n=20, m=4, deep=0.3)
 
 
 def emberstone(s):
@@ -702,7 +728,13 @@ def basaltboulders(s):
 
 
 MODELS = {
-    "LavaFalls": lavafalls, "LavaRiver_A": river_a, "LavaRiver_B": river_b, "LavaPool": lavapool, "StoneBridge": stonebridge, "BasaltSteps": basaltsteps,
-    "VolcanoCone": volcanocone, "EmberArch": emberarch, "ObsidianShards": obsidianshards, "FireLily": firelily, "MagmaForge": magmaforge, "LavaLamp": lavalamp,
-    "HangingBasalt": hangingbasalt, "EmberStone": emberstone, "BasaltBoulders": basaltboulders, "LavaCascade": lavacascade,
+    "LavaFalls": lavafalls, "LavaRiver_A": river_a, "LavaRiver_B": river_b, "LavaPool": lavapool, "LavaStoneBridge": stonebridge, "LavaBasaltSteps": basaltsteps,
+    "LavaVolcanoCone": volcanocone, "LavaEmberArch": emberarch, "LavaObsidianShards": obsidianshards, "LavaFireLily": firelily, "LavaMagmaForge": magmaforge, "LavaLamp": lavalamp,
+    "LavaHangingBasalt": hangingbasalt, "LavaEmberStone": emberstone, "LavaBasaltBoulders": basaltboulders, "LavaCascade": lavacascade,
+}
+PACKS = {
+    "Zone8": ["LavaRiver_A", "LavaRiver_B", "LavaPool", "LavaBasaltSteps", "LavaObsidianShards", "LavaFireLily", "LavaLamp", "LavaEmberStone"],
+    "Zone8Forge": ["LavaMagmaForge", "LavaStoneBridge", "LavaHangingBasalt", "LavaBasaltBoulders"],
+    "Zone8Cone": ["LavaVolcanoCone", "LavaEmberArch", "LavaCascade"],
+    "Zone8Falls": ["LavaFalls"],
 }

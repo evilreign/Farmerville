@@ -185,12 +185,11 @@ def block(s, x, y, w, d, z, h, yaw=0.0, key=ROCK, slope=0.04, flip=False):
     side = {i: (w if abs(i) == 1 else d) / 2 * rng.uniform(0.94, 1.06) for i in (-1, 1, -2, 2)}
     for sx, sy, first in ((1, 1, 0), (-1, 1, 1), (-1, -1, 0), (1, -1, 1)):
         c = u * rng.uniform(0.10, 0.42)
-        cx = cy = c                                           # 45 degrees, so that every face shades flat
-        X, Y = side[sx], side[2 * sy]
-        q = [V(sx * X, sy * (Y - cy), 0), V(sx * (X - cx), sy * Y, 0)]
+        X, Y = side[sx], side[2 * sy]                         # 45 degrees everywhere, and edges set in evenly, so that every face shades flat
+        q = [(V(sx * X, sy * (Y - c), 0), V(sx, sy * 0.414, 0)), (V(sx * (X - c), sy * Y, 0), V(sx * 0.414, sy, 0))]
         pts += reversed(q) if first else q
     c = 0.06 if flip else min(0.28 * h, 0.06 * u)
-    ring = lambda g, zz: [M @ (p - V(p.x / w, p.y / d, 0) * 2 * g + UP * (h - zz if flip else zz)) for p in pts]
+    ring = lambda g, zz: [M @ (p - e * g + UP * (h - zz if flip else zz)) for p, e in pts]
     s.k.loft([ring(-slope * h, 0), ring(0, h - c), ring(c, h)], key)
 
 
@@ -366,6 +365,10 @@ def giant_skeleton(s):
         limb(k, [M @ V(e * 2.7, 2.2, -1.4), M @ V(e * 2.7, -2.4, -2.0), M @ V(e * 1.9, -6.0, -1.95), M @ V(0, -7.3, -1.8)], [1.0, 0.95, 0.85, 0.8], BONE, 9, 8, ends=(1, 0))
         eyelid(k, me, M, (e * 3.0, -0.75, 1.05), 1.35, e * math.radians(76), 0.24)
     lantern(k, s.part("Glow"), 25.4, -11.6, 4.6, 1.7)          # someone left a light for it
+    for kit in s.kits.values():                                # mirrored: it stands east of the trail, and its face is for those who come in
+        for v in kit.bm.verts:
+            v.co.x = -v.co.x
+        bmesh.ops.reverse_faces(kit.bm, faces=kit.bm.faces[:])
 
 
 def foot(k, p, d, u):
@@ -503,8 +506,9 @@ def spineridge(s):
 def giantleg(s):
     """One leg of a giant, still standing between the rocks."""
     k = s.k
-    longbone(k, (0.4, 0.8, 10.4), (-0.6, 0.6, 17.4), 1.45, bend=(0.5, 0.3, 0), knob=1.5, sides=12)
-    egg(k, (0.4, -1.0, 9.9), (1.2, 0.75, 1.4), BONE, 12, 6)               # knee cap
+    limb(k, [(0.4, 0.8, 10.4), (0.7, 1.0, 13.6), (0.4, 0.8, 16.2), (0.0, 0.8, 18.4)], [1.9, 1.4, 1.45, 1.5], BONE, 12, 9)
+    limb(k, [(-5.2, 1.6, 17.0), (-2.4, 1.0, 18.9), (1.6, 0.9, 18.9), (5.0, 1.5, 20.2)], [1.5, 2.0, 2.1, 1.7], BONE, 12, 9, flat=0.5, side=(0, 1, 0))       # a piece of the hip on top
+    egg(k, (0.4, -0.75, 9.9), (1.3, 0.55, 1.6), BONE, 12, 6)               # knee cap
     longbone(k, (0.3, 0.6, 9.0), (0.0, 0.8, 2.8), 1.2, bend=(-0.3, -0.3, 0), knob=1.45, sides=12)
     foot(k, V(0, 0.6, 2.2), V(0, -1, 0), 1.0)
     layers(s, -4.6, 2.2, 6.0, 5.6, 8.6, 2, 0.2, 0.2)
@@ -514,17 +518,14 @@ def giantleg(s):
 
 
 def bonehalf(s):
-    """One big bone, half in the ground."""
+    """Two ribs and a small one, curving up out of a drift of dust."""
     k = s.k
-    a, b = V(-2.6, 0.2, 0.2), V(2.0, -0.2, 4.4)
-    limb(k, [a, (a + b) / 2 + V(-0.2, 0, 0.3), b], [0.95, 0.72, 0.72, 0.85], BONE, 11, 6, ends=(1, 0))
-    d = (b - a).normalized()
-    c = V(-d.z, 0, d.x)
-    for e in (-1, 1):
-        egg(k, b + d * 0.5 + c * e * 0.78, (1.1, 1.1, 1.1), BONE, 12, 7)
-    dust(s, -2.2, 0, 3.4, 2.8, 0.9)
-    rock(s, (2.6, 2.2, 1.4), (-3.4, -1.7, 0))
-    rock(s, (1.8, 1.6, 0.9), (0.6, 1.9, 0))
+    limb(k, [(-3.4, 0.6, 0.0), (-3.9, 0.5, 3.2), (-2.2, 0.2, 6.2), (1.0, -0.2, 7.0)], [0.95, 0.9, 0.66, 0.2], BONE, 11, 9, flat=0.8, side=(0, 1, 0), ends=(0, 1))
+    limb(k, [(0.2, -0.9, 0.0), (-0.1, -1.0, 2.2), (1.2, -1.3, 4.3), (3.6, -1.6, 4.8)], [0.85, 0.8, 0.58, 0.18], BONE, 11, 8, flat=0.8, side=(0, 1, 0), ends=(0, 1))
+    limb(k, [(3.6, 0.6, 0.0), (3.6, 0.5, 1.3), (4.5, 0.3, 2.7), (6.2, 0.1, 3.1)], [0.74, 0.7, 0.5, 0.16], BONE, 11, 7, flat=0.8, side=(0, 1, 0), ends=(0, 1))
+    dust(s, 0, 0, 5.8, 3.2, 1.0)
+    rock(s, (2.6, 2.2, 1.4), (-5.0, -1.3, 0))
+    rock(s, (1.9, 1.7, 1.0), (2.2, 1.8, 0))
 
 
 # ---------------------------------------------------------------------------
@@ -586,6 +587,15 @@ def canyonpillar(s):
     layers(s, 5.8, -2.4, 7.0, 6.6, 7.6, 2, 0.3, 0.16)
     layers(s, 3.6, 5.0, 7.0, 6.0, 19.0, 3, 0.1, 0.2)
     rock(s, (4.4, 3.6, 2.4), (0.8, -7.2, 0))
+
+
+def canyoncap(s):
+    """The head of a column: rock that widens in steps up to the ceiling. Hangs; closed underneath."""
+    block(s, 0, 0, 12.6, 12.0, 0, 3.2, 0.1, flip=True)
+    block(s, 0.2, 0.1, 13.2, 12.4, 3.0, 1.0, 0.0, WARM, 0, flip=True)
+    block(s, 0.3, 0.2, 16.0, 15.0, 3.8, 3.2, -0.15, flip=True)
+    block(s, 0, 0, 16.4, 15.4, 6.8, 1.0, 0.0, WARM, 0, flip=True)
+    block(s, 0, 0, 20.0, 18.4, 7.6, 3.6, 0.12, flip=True)
 
 
 def canyonrock(s):
@@ -695,24 +705,26 @@ def digcamp(s):
     rock(s, (3.0, 2.6, 1.7), (9.4, -1.6, 0))
 
 
-def sharp(px, fn):
-    """The builder, with a share of its texture sheet: about px pixels a stud, next to the others of its pack."""
+def sharp(px, seed, fn):
+    """The builder, with a share of its texture sheet: about px pixels a stud, next to the others of its pack.
+    seed: its own random numbers, so that its rocks stay as they are when models are added or renamed."""
     def build(s):
+        s.rng.seed(seed)
         fn(s)
         s.weight = px / 18
     return build
 
 
 MODELS = {
-    "GiantSkeletonFrame": sharp(18, giant_skeleton), "RibArch": sharp(16, ribarch), "RibCageArch": sharp(19, ribcage), "DragonSkull": sharp(22, dragonskull),
-    "TuskPair": sharp(19, tuskpair), "SpineRidge": sharp(19, spineridge), "GiantLeg": sharp(19, giantleg), "BoneHalf": sharp(23, bonehalf),
-    "FossilSlab": sharp(22, fossilslab), "FossilSlabLeaf": sharp(22, fossilleaf), "DigCamp": sharp(19, digcamp), "BoneLantern": sharp(25, bonelantern),
-    "CanyonPillar": sharp(11, canyonpillar), "CanyonRock": sharp(16, canyonrock), "StoneDrip": sharp(13, stonedrip), "BonePebble": sharp(23, bonepebble),
+    "BoneGiantSkeletonFrame": sharp(18, 837, giant_skeleton), "BoneRibArch": sharp(16, 844, ribarch), "BoneRibCageArch": sharp(19, 851, ribcage), "BoneDragonSkull": sharp(22, 809, dragonskull),
+    "BoneTuskPair": sharp(19, 872, tuskpair), "BoneSpineRidge": sharp(19, 858, spineridge), "BoneGiantLeg": sharp(19, 830, giantleg), "BoneHalf": sharp(23, 767, bonehalf),
+    "BoneFossilSlab": sharp(22, 816, fossilslab), "BoneFossilSlabLeaf": sharp(22, 823, fossilleaf), "BoneDigCamp": sharp(19, 802, digcamp), "BoneLantern": sharp(25, 774, bonelantern),
+    "BoneCanyonPillar": sharp(11, 788, canyonpillar), "BoneCanyonCap": sharp(11, 879, canyoncap), "BoneCanyonRock": sharp(16, 795, canyonrock), "BoneStoneDrip": sharp(13, 865, stonedrip), "BonePebble": sharp(23, 781, bonepebble),
 }
 # Each has a texture sheet of its own (world2_packs.py).
 PACKS = {
-    "Zone7": ["RibArch", "SpineRidge", "TuskPair", "GiantLeg", "BoneHalf", "BonePebble"],
-    "Zone7Camp": ["DigCamp", "FossilSlab", "FossilSlabLeaf", "BoneLantern"],
-    "Zone7Skull": ["DragonSkull", "RibCageArch", "CanyonPillar", "CanyonRock", "StoneDrip"],
-    "Zone7Giant": ["GiantSkeletonFrame"],
+    "Zone7": ["BoneRibArch", "BoneSpineRidge", "BoneTuskPair", "BoneGiantLeg", "BoneHalf", "BonePebble"],
+    "Zone7Camp": ["BoneDigCamp", "BoneFossilSlab", "BoneFossilSlabLeaf", "BoneLantern"],
+    "Zone7Skull": ["BoneDragonSkull", "BoneRibCageArch", "BoneCanyonPillar", "BoneCanyonCap", "BoneCanyonRock", "BoneStoneDrip"],
+    "Zone7Giant": ["BoneGiantSkeletonFrame"],
 }
