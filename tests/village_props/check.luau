@@ -478,6 +478,15 @@ for _, spot in spots do
 		string.format("%s points at the portal, %.1f from a path, %.1f from the course's middle, %.1f from anything tall", spot.name, path, course, thing))
 end
 check(PortalSign.ensure(world) == 0, "a second time puts up no more")
+-- A place that was saved with more of them, and one that was moved by hand.
+local kept = signs.PortalSign_Spawn
+pivotTo(kept, getPivot(kept) + Vector3.new(3, 0, 0))
+local moved, others = getPivot(kept).Position, #signs:GetChildren()
+for _, name in { "MarketNorth", "MarketWest" } do
+	PortalSign.spawn(Vector3.new(26, 2, -69), Vector3.new(75, 2, 63), signs).Name = "PortalSign_" .. name
+end
+check(PortalSign.ensure(world) == 2 and #signs:GetChildren() == others and kept.Parent == signs and (getPivot(kept).Position - moved).Magnitude < 0.01,
+	"signs that are off the list come down, and nothing else changes")
 
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", pictures))
