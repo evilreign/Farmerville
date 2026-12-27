@@ -36,6 +36,9 @@
 --                             -- that restock window (ShopService)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
+--     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
+--                              -- outcome isn't settled yet: neither side has these things until then
+--                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {} }
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -189,8 +192,12 @@ function PlayerData.defaultData()
 		crateBuys = { window = 0, bought = {} },
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
+		trades = {},
 	}
 end
+
+-- What one side of a trade hands over.
+export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number } }
 
 local function cleanCrateBuys(raw: any)
 	local out = { window = 0, bought = {} }
@@ -239,6 +246,41 @@ end
 local function currentId(id: any): any
 	local feeder = Feed.REPLACED[id]
 	return if feeder then feeder.id else Water.REPLACED[id] or id
+end
+
+local function cleanBundle(raw: any): Bundle
+	local out: Bundle = { animals = {}, goods = {}, items = {} }
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, rec in if type(raw.animals) == "table" then raw.animals else {} do
+		local animal = cleanAnimal(rec)
+		if animal then
+			animal.placed = nil
+			table.insert(out.animals, animal)
+		end
+	end
+	out.goods = Goods.clean(raw.goods)
+	for savedId, count in if type(raw.items) == "table" then raw.items else {} do
+		local id = currentId(savedId)
+		if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then
+			out.items[id] = (out.items[id] or 0) + math.floor(count)
+		end
+	end
+	return out
+end
+
+-- For loading and for saving: a copy that shares nothing with `raw`.
+local function cleanTrades(raw: any)
+	local out = {}
+	if type(raw) == "table" then
+		for id, trade in raw do
+			if type(id) == "string" and type(trade) == "table" then
+				out[id] = { gave = cleanBundle(trade.gave), got = cleanBundle(trade.got), with = if type(trade.with) == "string" then trade.with else "" }
+			end
+		end
+	end
+	return out
 end
 
 -- For saves from before zones were kept: the furthest zone that something of theirs comes from.
@@ -420,6 +462,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
+	data.trades = cleanTrades(raw.trades)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
@@ -576,6 +619,17 @@ function PlayerData.isUnsaved(player: any): boolean
 	return p ~= nil and not p.canSave and not storeUnavailable
 end
 
+-- False in Studio without DataStores: nothing is saved there, and that is fine.
+function PlayerData.keepsSaves(): boolean
+	return getStore() ~= nil and not storeUnavailable
+end
+
+-- True from the moment they leave.
+function PlayerData.isLeaving(player: any): boolean
+	local p = profiles[player]
+	return p == nil or p.releasing or closing
+end
+
 -- A plain copy of the data as stored.
 function PlayerData.serialize(data: any)
 	local inv = {}
@@ -638,6 +692,7 @@ function PlayerData.serialize(data: any)
 		crateBuys = cleanCrateBuys(data.crateBuys),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
+		trades = cleanTrades(data.trades),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end

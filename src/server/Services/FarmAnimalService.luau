@@ -5,6 +5,8 @@
 --   FarmAnimalService.start()          after ChaseService exists
 --   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
 --   FarmAnimalService.release(player)  before PlotService.release: saves where they stand
+--   FarmAnimalService.keptBy(player, rec) -> string?   why this animal can't be given away now
+--   FarmAnimalService.toBag(player, rec)               takes it off the farm, if it is out
 --
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
@@ -2248,10 +2250,31 @@ local function store(player: any, payload: any): any
 	if a.rec.placed.loose then
 		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
 	end
-	takeIn(a)
-	a.rec.placed = nil
-	FarmAnimalService.checkTroughs(player)
+	FarmAnimalService.toBag(player, a.rec)
 	return { ok = true }
+end
+
+-- For trades. Anything else that has hold of an animal on a farm belongs in here too.
+function FarmAnimalService.keptBy(player: any, rec: any): string?
+	if not rec.placed then
+		return nil
+	end
+	local a = farms[player] and farms[player][rec.uid]
+	if rec.placed.loose then
+		return rec.name .. " is on the loose. You'll have to catch it first."
+	elseif a and a.leash then
+		return rec.name .. " is on a walk with you. Send it home first."
+	end
+	return nil
+end
+
+function FarmAnimalService.toBag(player: any, rec: any)
+	local a = farms[player] and farms[player][rec.uid]
+	if a then
+		takeIn(a)
+	end
+	rec.placed = nil
+	FarmAnimalService.checkTroughs(player)
 end
 
 local function setLeash(a: Animal, on: boolean)
