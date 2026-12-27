@@ -34,6 +34,26 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	crate_grand = {
+		height = 4.435,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
+	crate_leisure = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
 	crate_lighting = {
 		height = 4,
 		plain = { CrateBulbs = Color3.fromRGB(255, 214, 130), CrateGlow = Color3.fromRGB(255, 214, 130) },
@@ -54,6 +74,16 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	crate_rustic = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
 	crate_water = {
 		height = 3.974,
 		plain = { CrateGlow = Color3.fromRGB(140, 236, 240), WaterCrateLid = Color3.fromRGB(96, 196, 214) },
@@ -63,6 +93,16 @@ return {
 			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
 		},
 		welds = { { "CrateGlow", "CrateBody" }, { "WaterCrateLid", "CrateLid" } },
+	},
+	crate_whimsy = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
 	},
 	deco_aurora_beacon = {
 		height = 19.67,

@@ -278,95 +278,123 @@ return {
 				} },
 			},
 		},
-		Crate_Open = {
+		Crate_Drop = {
 			loop = false,
 			priority = 2,
 			keys = {
 				{ t = 0, markers = {  }, poses = {
+					CrateBody = { 14, 0, -16, 0, 13, 0, 5, 0, 1 },
+					CrateLid = { 2, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.4, markers = {  }, poses = {
+					CrateLid = { 13, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 0.55, markers = { "Land" }, poses = {
+					CrateBody = { -3, 0, 5, 0, 0, 0, 5, 1, 1 },
+					CrateLid = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 0.7, markers = {  }, poses = {
+					CrateLid = { 30, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 0.79, markers = {  }, poses = {
+					CrateBody = { 5, 0, -5, 0, 1.55, 0, 5, 0, 1 },
+				} },
+				{ t = 0.9, markers = {  }, poses = {
+					CrateLid = { 20, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 1.02, markers = { "Again" }, poses = {
+					CrateBody = { 0, 0, -2.5, 0, 0, 0, 5, 1, 1 },
+					CrateLid = { 0, 0, 0, 0, 0, 0, 5, 1, 1 },
+				} },
+				{ t = 1.12, markers = {  }, poses = {
+					CrateBody = { 0, 0, 2, 0, 0.32, 0, 5, 0, 1 },
+					CrateLid = { 10, 0, 0, 0, 0, 0, 5, 0, 1 },
+				} },
+				{ t = 1.22, markers = {  }, poses = {
 					CrateBody = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.1, markers = {  }, poses = {
-					CrateBody = { 0.7, 0, 1.925, 0, 0.091, 0, 5, 2, 1 },
-					CrateLid = { 8.2, 0, 0, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.34, markers = {  }, poses = {
+					CrateBody = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					CrateLid = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.175, markers = {  }, poses = {
-					CrateBody = { 0, 0, -0.7, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.42, markers = {  }, poses = {
+					CrateBody = { 0.9, 0, 2.7, 0, 0.126, 0, 5, 2, 1 },
+					CrateLid = { 10.3, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.49, markers = {  }, poses = {
+					CrateBody = { 0, 0, -0.9, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.25, markers = {  }, poses = {
-					CrateBody = { -0.917, 0, -2.521, 0, 0.119, 0, 5, 2, 1 },
-					CrateLid = { 9.5, 0, 0, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.56, markers = {  }, poses = {
+					CrateBody = { -1.267, 0, -3.8, 0, 0.177, 0, 5, 2, 1 },
+					CrateLid = { 12.867, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.325, markers = {  }, poses = {
-					CrateBody = { 0, 0, 0.917, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.63, markers = {  }, poses = {
+					CrateBody = { 0, 0, 1.267, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.4, markers = {  }, poses = {
-					CrateBody = { 1.133, 0, 3.117, 0, 0.147, 0, 5, 2, 1 },
-					CrateLid = { 10.8, 0, 0, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.7, markers = {  }, poses = {
+					CrateBody = { 1.633, 0, 4.9, 0, 0.229, 0, 5, 2, 1 },
+					CrateLid = { 15.433, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.475, markers = {  }, poses = {
-					CrateBody = { 0, 0, -1.133, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.77, markers = {  }, poses = {
+					CrateBody = { 0, 0, -1.633, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.55, markers = {  }, poses = {
-					CrateBody = { -1.35, 0, -3.713, 0, 0.176, 0, 5, 2, 1 },
-					CrateLid = { 12.1, 0, 0, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.84, markers = {  }, poses = {
+					CrateBody = { -2, 0, -6, 0, 0.28, 0, 5, 2, 1 },
+					CrateLid = { 18, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.625, markers = {  }, poses = {
-					CrateBody = { 0, 0, 1.35, 0, 0, 0, 5, 2, 1 },
+				{ t = 1.91, markers = {  }, poses = {
+					CrateBody = { 0, 0, 2, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 0.7, markers = {  }, poses = {
-					CrateBody = { 1.567, 0, 4.308, 0, 0.204, 0, 5, 2, 1 },
-					CrateLid = { 13.4, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 0.775, markers = {  }, poses = {
-					CrateBody = { 0, 0, -1.567, 0, 0, 0, 5, 2, 1 },
-					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 0.85, markers = {  }, poses = {
-					CrateBody = { -1.783, 0, -4.904, 0, 0.232, 0, 5, 2, 1 },
-					CrateLid = { 14.7, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 0.925, markers = {  }, poses = {
-					CrateBody = { 0, 0, 1.783, 0, 0, 0, 5, 2, 1 },
-					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 1, markers = {  }, poses = {
-					CrateBody = { 2, 0, 5.5, 0, 0.26, 0, 5, 2, 1 },
-					CrateLid = { 16, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 1.075, markers = {  }, poses = {
-					CrateBody = { 0, 0, -2, 0, 0, 0, 5, 2, 1 },
-					CrateLid = { 1, 0, 0, 0, 0, 0, 5, 2, 1 },
-				} },
-				{ t = 1.28, markers = {  }, poses = {
+				{ t = 2.02, markers = {  }, poses = {
 					CrateBody = { 0, 0, 0, 0, -0.1, 0, 5, 0, 1 },
 					CrateLid = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
 				} },
-				{ t = 1.44, markers = { "Open" }, poses = {
-					CrateBody = { -4, 0, 0, 0, 0.55, 0, 5, 0, 1 },
+				{ t = 2.15, markers = { "Open" }, poses = {
+					CrateBody = { -5, 0, 0, 0, 0.6, 0, 5, 0, 1 },
 				} },
-				{ t = 1.5, markers = {  }, poses = {
-					CrateLid = { 122, 0, 0, 0, 0, 0, 5, 1, 1 },
+				{ t = 2.21, markers = {  }, poses = {
+					CrateLid = { 124, 0, 0, 0, 0, 0, 5, 1, 1 },
 				} },
-				{ t = 1.62, markers = {  }, poses = {
+				{ t = 2.32, markers = {  }, poses = {
 					CrateBody = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 1.7, markers = {  }, poses = {
+				{ t = 2.4, markers = {  }, poses = {
 					CrateBody = { 1.5, 0, 0, 0, 0.08, 0, 5, 2, 1 },
+				} },
+				{ t = 2.42, markers = {  }, poses = {
 					CrateLid = { 98, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 1.8, markers = {  }, poses = {
+				{ t = 2.5, markers = {  }, poses = {
 					CrateBody = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 1.9, markers = {  }, poses = {
+				{ t = 2.62, markers = {  }, poses = {
 					CrateLid = { 108, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 2.2, markers = {  }, poses = {
+				{ t = 3, markers = {  }, poses = {
 					CrateBody = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
+					CrateLid = { 105, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Crate_Lid_Open = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					CrateBody = { 0.5, 0, 0.6, 0, 0, 0, 5, 2, 1 },
+					CrateLid = { 105, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					CrateBody = { -0.5, 0, -0.6, 0, 0, 0, 5, 2, 1 },
+					CrateLid = { 101, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+				{ t = 3, markers = {  }, poses = {
+					CrateBody = { 0.5, 0, 0.6, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 105, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 			},
