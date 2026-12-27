@@ -4,7 +4,7 @@
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.shopOffset(touch) -> number
---   DockLayout.note(touch, width, height, levelsHeight) -> { middle, top, width }
+--   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -77,7 +77,8 @@ export type Note = { middle: number, top: number, width: number }
 -- Where the tutorial's note goes: at the top, in the middle where there is room for that, and
 -- else between the level bars and the buttons on the right. On a phone held upright it goes
 -- under the level bars, between the dock and the edge: Shop is far below it there.
-function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number): Note
+-- limit: something else is at the right edge, from there on.
+function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number, limit: number?): Note
 	local upright = touch and height > width
 	local left, right, top = DockLayout.LEFT, width - DockLayout.RIGHT_CLEAR, NOTE_TOP
 	if upright then
@@ -88,7 +89,7 @@ function DockLayout.note(touch: boolean, width: number, height: number, levelsHe
 		left += DockLayout.LEVELS_WIDTH + if touch then DockLayout.touch(height, 4, levelsHeight).beside or 0 else 0
 	end
 	left += NOTE_GAP
-	right -= if upright then NOTE_GAP / 2 else 0
+	right = math.min(right - (if upright then NOTE_GAP / 2 else 0), limit or math.huge)
 	local size = math.min(NOTE_WIDTH, right - left)
 	return { middle = math.clamp(width / 2, left + size / 2, right - size / 2), top = top, width = size }
 end

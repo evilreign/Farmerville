@@ -74,6 +74,21 @@ swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any 
 - A tip ends 286 units down the screen, or 252 without a second line, above what comes at the player. On a phone held
   sideways it goes over the bars at the top instead, except the one about the grip bar.
 
+## The lesson in build mode
+
+The first time a player is in build mode with empty hands, fourteen short steps go through every button: pick, move,
+turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence, Gate, Pen size, Snap and Done
+(`client/Tutorial/BuildLesson.luau`). It has the same note and arrows, and the words for a phone, a computer or a gamepad.
+
+- **Nothing can get lost.** The player gets a gnome and three pieces of fence to practise with, which only they can
+  see. `client/Build/Practice.luau` answers in the server's place, and their own things can't be picked up meanwhile.
+- **The tutorial for new players goes first**, and so does something the player is already placing.
+- **The X closes it**, and so does the **?** on the board, which also starts it again. Leaving build mode half way goes
+  on from that step next time. Finished or closed, it is saved as `buildLesson = true` and doesn't come by itself
+  again. Players from before the lesson get it once.
+- Test: `lune run tests/build_lesson/check.luau` does what every note says on all three, stops at every step, and
+  presses anything but the right thing.
+
 ## Files
 
 | what | where |

@@ -1,7 +1,8 @@
 -- The tutorial's note at the top of the screen: which step it is and what to do, in a few
 -- large words. A gold rim beats round it, and it pops when there is something new to do.
---   TutorialCard.show({ step?, text, detail?, picture?, animals?, button?, onButton? })
---       step: "3 of 11"; picture: a name from KeyPictures; animals: for AnimalRow, in its place
+--   TutorialCard.show({ step?, text, detail?, picture?, animals?, button?, onButton?, onClose?, right? })
+--       step: "3 of 11"; picture: a name from KeyPictures; animals: for AnimalRow, in its place;
+--       onClose: it has an X; right: how far right it may go, in the units of C.screen
 --   TutorialCard.hide()
 --   TutorialCard.tip({ text, detail?, low? }) -> tip     a note over a minigame, while it waits
 --       low: always under the bars at the top, for a tip that is about one of them
@@ -24,17 +25,21 @@ local TutorialCard = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local RIM = 5
+local CLOSE = 48 -- the X
+local TAG_WIDTH = 380 -- a narrower note with an X has no room for the word TUTORIAL
 local GAP = 12 -- from the note to the messages under it
 -- A tip is under the bars at the top of a minigame and above what comes at you in it. On a
 -- phone held sideways there is no room between those, so there it goes over the bars.
 local TIP_TOP, TIP_WIDTH = 130, 760
 local SHORT, SHORT_TOP = 750, 14 -- lower than this is short
 
-export type Note = { step: string?, text: string, detail: string?, picture: string?, animals: { AnimalRow.Entry }?, button: string?, onButton: (() -> ())? }
+export type Note = { step: string?, text: string, detail: string?, picture: string?, animals: { AnimalRow.Entry }?, button: string?, onButton: (() -> ())?, onClose: (() -> ())?, right: number? }
 
-type Card = { gui: ScreenGui, note: Frame, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, picture: Frame, buttonFrame: GuiObject, button: any }
+type Card = { gui: ScreenGui, note: Frame, close: GuiObject, tag: GuiObject, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, picture: Frame, buttonFrame: GuiObject, button: any }
 local card: Card? = nil
 local pressed: () -> () = function() end
+local closed: () -> () = function() end
+local limit: number? = nil
 local said = "" -- the last thing to do, without its numbers: those count down
 
 local drawn: string? = nil -- the picture that is on it
@@ -85,7 +90,7 @@ local function build(name: string, order: number): Card
 	scale.Parent = note
 
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 1, Parent = note })
-	C.pill("TUTORIAL", Colors.gold, Colors.text, { Name = "Tutorial", textSize = 26, stroke = Colors.goldDark, Parent = header })
+	local tag = C.pill("TUTORIAL", Colors.gold, Colors.text, { Name = "Tutorial", textSize = 26, stroke = Colors.goldDark, Parent = header })
 	local step = C.label({
 		Name = "Step",
 		Text = "",
@@ -96,6 +101,13 @@ local function build(name: string, order: number): Card
 		Size = UDim2.fromScale(1, 1),
 		Parent = header,
 	})
+	local close = C.closeButton(header, function()
+		closed()
+	end)
+	close.AnchorPoint = Vector2.new(1, 0.5)
+	close.Position = UDim2.new(1, 6, 0.5, 0)
+	close.Size = UDim2.fromOffset(CLOSE, CLOSE)
+	close.Visible = false
 	local function line(name: string, order: number, font: Font, size: number, color: Color3): TextLabel
 		return C.label({
 			Name = name,
@@ -124,14 +136,15 @@ local function build(name: string, order: number): Card
 			pressed()
 		end,
 	})
-	return { gui = gui, note = note, scale = scale, step = step, text = text, detail = detail, picture = picture, buttonFrame = buttonFrame, button = button }
+	return { gui = gui, note = note, close = close, tag = tag, scale = scale, step = step, text = text, detail = detail, picture = picture, buttonFrame = buttonFrame, button = button }
 end
 
 local function arrange(c: Card)
 	local size = c.gui.AbsoluteSize / C.currentScale
-	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT)
+	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, limit)
 	c.note.Position = UDim2.fromOffset(place.middle, place.top)
 	c.note.Size = UDim2.fromOffset(place.width, 0)
+	c.tag.Visible = not c.close.Visible or place.width >= TAG_WIDTH
 	-- Lower down, on a phone held upright, there is room for messages above it.
 	Notifications.setTop(if place.top < 100 then place.top + c.note.AbsoluteSize.Y / C.currentScale / c.scale.Scale + GAP else nil)
 end
@@ -141,6 +154,10 @@ function TutorialCard.show(note: Note)
 	local c = card or build("FV_Tutorial", 8)
 	card = c
 	pressed = note.onButton or function() end
+	closed = note.onClose or function() end
+	limit = note.right
+	c.close.Visible = note.onClose ~= nil
+	c.step.Size = UDim2.new(1, if note.onClose then -CLOSE - 4 else 0, 1, 0)
 	c.gui.Enabled = true
 	local saying = (note.step or "") .. string.gsub(note.text, "%d+", "")
 	if said ~= saying then
