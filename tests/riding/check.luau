@@ -290,7 +290,7 @@ do
 	check("  asking again changes nothing", hop(one).ok and ridden:GetAttribute(Riding.GUESTS) == 1)
 	check("  no room for a third", not hop(two).ok and two:GetAttribute(Riding.WITH) == nil)
 	check("a passenger can't be ridden along with", not send(two, "HopOn", { rider = 2 }).ok and not send(player, "HopOn", { rider = 1 }).ok)
-	check("getting off", send(one, "HopOff", {}).ok and off(one) == nil and ridden:GetAttribute(Riding.GUESTS) == nil, off(one))
+	check("getting off: beside it, and their client knows where", send(one, "HopOff", {}).ok and typeof(one:GetAttribute(Riding.SPOT)) ~= "nil" and off(one) == nil and ridden:GetAttribute(Riding.GUESTS) == nil, off(one))
 	check("  back on the ground, beside it", (one.Character.root.Position - ridden:GetPivot().Position).Magnitude < 8 and one.Character.root.Position.Y < 5, one.Character.root.Position)
 	check("  now the other fits", hop(two).ok)
 	two.Character.humanoid.Sit = false
@@ -596,6 +596,14 @@ do
 		end
 	end
 	check("the six seats leave the hips where they are", seats == 6 and wrong == nil, wrong or seats)
+end
+
+print("-- a passenger's own client puts them beside it")
+do
+	local from, spot = Vector3.new(0, 12, 0), Vector3.new(5, 3, 0)
+	check("still on its back: over they go", Client.still(from, Vector3.new(0.4, 11, 0.2), spot))
+	check("  also when they dropped straight down", Client.still(from, Vector3.new(0, 3, 0), spot))
+	check("  not once they are there, or walk on", not Client.still(from, spot, spot) and not Client.still(from, Vector3.new(9, 3, 2), spot))
 end
 
 print("-- legs ahead, on a slope")

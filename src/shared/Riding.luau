@@ -65,6 +65,7 @@ Riding.RIDING = "Riding" -- on the player: the animal's uid
 Riding.SPEED = "RideSpeed" -- on the character: speedFactor, for LevelService
 Riding.WITH = "RidingWith" -- on a passenger: the UserId of the rider they sit behind
 Riding.PLACE = "RidePlace" -- on a passenger: which place, from 1 on
+Riding.SPOT = "RideSpot" -- on a passenger who gets off: the CFrame beside the animal to stand at
 Riding.GUESTS = "RideGuests" -- on the animal: how many passengers it has now
 Riding.ALONE = "RideAlone" -- on a player: they take no passengers
 

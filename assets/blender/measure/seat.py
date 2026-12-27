@@ -39,7 +39,7 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
-    'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.3,
+    'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')
 STILL = {'Meerkat': 'Graze'}  # in place of Idle (Shared/Riding.luau): it stands up on its hind legs
@@ -247,10 +247,11 @@ def tilt(before, after, at):
 
 def moves(a, posed, at, first):
     """-> the six sines of one gait at one place, and how far off the height is."""
-    h = np.array([a.height(p, at) for p in posed])
     top = a.height(a.rest, at)
     k = patch(a, at, top)
     skin = [tilt(a.rest[k], p[k], np.array([0, top, at])) for p in posed]
+    # All of that skin, not the one spot right under them: there a mane or a crest slides past.
+    h = np.array([top + s[0][1] for s in skin])
     beat = [w[0] for w in first] if first else [None] * 6
     one = wave(h, beat[0])
     two = wave(h, beat[1], one[1])
