@@ -1,7 +1,8 @@
 --!strict
--- Where the HUD's buttons go. The dock is on the left; Rebirth is by itself on the
+-- Where the HUD's buttons go. The dock is on the left; Rebirth and Shop are on the
 -- right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
+--   DockLayout.right(height, count, touch) -> how far down the middle of the right side's buttons is
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -14,9 +15,8 @@ DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
-DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height: between the Admin button and the jump button
-DockLayout.EDGE = 16 -- from Rebirth to the edge of the screen
--- What else belongs at the right edge stays this far from it, to the left of Rebirth.
+DockLayout.EDGE = 16 -- from the buttons on the right to the edge of the screen
+-- What else belongs at the right edge stays this far from it, to the left of those buttons.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
@@ -24,6 +24,7 @@ DockLayout.COINS_GAP = 8 -- from the coins to what is under them
 local LEVELS_GAP = 14 -- from the level bars to the dock, on either side
 local BOTTOM = 8 -- kept free under the dock
 local SMALLEST = 0.5
+local JUMP_TOP = 172 -- on a phone: from the bottom of the screen to clear of Roblox's jump button
 
 export type Layout = {
 	top: number, -- of the dock
@@ -44,6 +45,13 @@ function DockLayout.touch(height: number, count: number, levelsHeight: number): 
 	end
 	local scale = math.clamp((height - under - BOTTOM) / length, SMALLEST, largest)
 	return { top = under, scale = scale, beside = DockLayout.BUTTON * scale + LEVELS_GAP }
+end
+
+-- Halfway down the screen, or a little higher on a phone so low that the last button
+-- would reach the jump button.
+function DockLayout.right(height: number, count: number, touch: boolean): number
+	local middle = height / 2
+	return if touch then math.min(middle, height - JUMP_TOP - DockLayout.length(count) / 2) else middle
 end
 
 return DockLayout

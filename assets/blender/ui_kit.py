@@ -706,6 +706,48 @@ def ruler():
 
 
 
+def shop():
+    """A market stall seen from the front: a striped awning over a wooden counter, with a gold coin."""
+    white = material("cloth", "FFF4DC", 0.6)
+    blue = material("cloth_blue", "2F8FC4", 0.45, coat=0.25)
+    bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
+    back = rounded(0, -22, 168, 140, 5)
+    counter = rounded(0, -76, 204, 56, 8)
+    top, low, drop = 106, 34, 20  # the awning: its ridge, where the scallops start, how far they hang
+    n, narrow, wide = 5, 178, 226
+
+    def side(i, y):
+        """The x of the seam left of stripe i, at height y."""
+        k = min(max((top - y) / (top - low), 0), 1)
+        return ((narrow + (wide - narrow) * k) * (i / n - 0.5))
+
+    def stripe(i):
+        a, b = side(i, low), side(i + 1, low)
+        mid, half = (a + b) / 2, (b - a) / 2
+        hang = [(mid + half * math.cos(math.radians(d)), low + drop * math.sin(math.radians(d))) for d in range(0, -181, -12)]
+        return [(side(i, top), top), (side(i + 1, top), top)] + hang
+
+    outline(back, counter, *[stripe(i) for i in range(n)], by=8, z=-20)
+    slab(back, leather_dark(), -8, 14, 2)
+    for s in (1, -1):
+        slab(rounded(s * 84, -10, 18, 120, 4), wood_up(), 0, 26, 4)
+    # the counter: two planks and a top
+    slab(counter, wood_edge(), 18, 34, 5)
+    for y in (-68, -89):
+        slab(rounded(0, y, 186, 18, 4), wood(), 40, 18, 3)
+    slab(rounded(0, -51, 214, 16, 5), wood_up(), 30, 40, 4)
+    for i in range(n):
+        slab(stripe(i), blue if i % 2 == 0 else white, 50, 24, 5)
+    slab(rounded(0, top, narrow + 12, 15, 6), wood_up(), 62, 26, 5)
+    # the coin, in front of it all
+    y, r = -26, 47
+    slab(circle(0, y, r + 6, 72), leather_dark(), 72, 14, 3)
+    slab(circle(0, y, r, 72), gold_deep(), 80, 22, 3)
+    slab([circle(0, y, r - 1, 72), circle(0, y, r - 9, 72)], bright, 96, 14, 3)
+    points = star(0, y - 1, r - 14, 0.5)
+    chisel([[(q, (0, y - 1)) for q in points + points[:1]]], bright, 102, 14)
+
+
 PIECES = {
     # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
@@ -722,6 +764,7 @@ PIECES = {
     "Boot": (256, 256, boot),
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
+    "Shop": (256, 256, shop, 2),
     # Build mode (src/client/Build/BuildUI.luau)
     "Hammer": (256, 256, hammer),
     "Move": (256, 256, move),
