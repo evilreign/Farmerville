@@ -22,6 +22,8 @@ local Animator = require(script.Parent.Animator)
 local AnimalPick = require(script.Parent.AnimalPick)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
+local CrateHands = require(script.Parent.CrateHands)
+local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
@@ -40,7 +42,6 @@ local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
 local ShopWindow = require(script.Parent.UI.ShopWindow)
 local Inventory = require(script.Parent.UI.Inventory)
-local CrateReveal = require(script.Parent.UI.CrateReveal)
 local WaterUI = require(script.Parent.UI.WaterUI)
 local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
@@ -68,6 +69,7 @@ local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 local Scout = require(script.Parent.Chase.Scout)
 local World1 = require(script.Parent.World1)
+local World2Light = require(script.Parent.World2Light)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
@@ -132,7 +134,8 @@ local CLICK_RADIUS, TAP_RADIUS = 24, 44
 local PICK_RANGE = 900
 
 local function mayInspect(): boolean
-	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy())
+	-- With a crate in your arms a click opens that.
+	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.mine())
 end
 
 -- The animal on or near a click, and what shows how it is doing. Another player's
@@ -383,9 +386,10 @@ function App.start(player: Player?)
 	Net.Notify:Connect(function(message, kind)
 		Notifications.show(message, kind)
 	end)
-	Net.CrateOpened:Connect(function(info)
-		CrateReveal.fromServer(info)
-	end)
+	local function mayOpenCrate(): boolean
+		return not (BuildMode.active or AnimalPlacer.active or NamingScreen.isOpen() or Training.isPlaying() or Chase.isBusy())
+	end
+	CrateShow.start(localPlayer, mayOpenCrate) -- before the first event can come
 	Net.init()
 
 	-- shops
@@ -494,6 +498,7 @@ function App.start(player: Player?)
 	end)
 	WaterUI.start(localPlayer)
 	FeedBag.start(localPlayer)
+	CrateHands.start(localPlayer, mayOpenCrate)
 	WorldUI.start(localPlayer)
 	AutoTickets.start(localPlayer)
 	LetGo.start(localPlayer)
@@ -530,6 +535,7 @@ function App.start(player: Player?)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)
+	World2Light.start()
 	LevelUp.start()
 	Training.start()
 	Music.start(localPlayer)

@@ -94,41 +94,41 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 ## Upgrades
 
 Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
-coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 1.4 to 1.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
+coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.5 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Zone | Course | Coins | XP for a full race | Rooster | The course |
 |---|---|---|---|---|---|
 | 1 | Clucky's Farm Run | free | 100 | Clucky, white | the farm's own dirt, white rails, hay bales |
-| 1 | Pippin's Apple Orchard | 100 | 155 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
-| 2 | Dusty's Cattle Trail | 600 | 240 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| 2 | Casey's Railroad | 2,500 | 370 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
-| 3 | Sheriff Strut's Main Street | 7,500 | 570 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| 3 | Six-Peck Pete's Canyon | 20,000 | 870 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
-| 4 | Nugget's Gold Mine | 50,000 | 1,320 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| 4 | Rumblebeak's Temple | 120,000 | 1,850 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
-| 5 | Mossbeak's Wild Wood | 250,000 | 2,650 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
-| 5 | Boocluck's Haunted Hollow | 500,000 | 3,750 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
-| 6 | Frostfeather's Glacier | 1,000,000 | 5,300 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| 6 | Captain Cluckbeard's Cove | 2,000,000 | 7,500 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
-| 7 | Magmaclaw's Volcano | 4,000,000 | 11,300 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| 7 | Cogsworth's Clockwork City | 8,000,000 | 17,000 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
-| 8 | Hydracluck's Castle | 12,000,000 | 25,400 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 38,200 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
-| 9 | Cosmocluck's Galaxy | 35,000,000 | 57,400 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
-| 9 | King Gemcluck's Palace | 60,000,000 | 86,100 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
+| 1 | Pippin's Apple Orchard | 100 | 250 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
+| 2 | Dusty's Cattle Trail | 600 | 625 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
+| 2 | Casey's Railroad | 2,500 | 1,600 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
+| 3 | Sheriff Strut's Main Street | 7,500 | 3,900 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| 3 | Six-Peck Pete's Canyon | 20,000 | 9,800 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
+| 4 | Nugget's Gold Mine | 50,000 | 24,000 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| 4 | Rumblebeak's Temple | 120,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
+| 5 | Mossbeak's Wild Wood | 250,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| 5 | Boocluck's Haunted Hollow | 500,000 | 380,000 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
+| 6 | Frostfeather's Glacier | 1,000,000 | 950,000 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| 6 | Captain Cluckbeard's Cove | 2,000,000 | 2,400,000 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
+| 7 | Magmaclaw's Volcano | 4,000,000 | 6,000,000 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| 7 | Cogsworth's Clockwork City | 8,000,000 | 15,000,000 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
+| 8 | Hydracluck's Castle | 12,000,000 | 37,000,000 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 93,000,000 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
+| 9 | Cosmocluck's Galaxy | 35,000,000 | 230,000,000 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| 9 | King Gemcluck's Palace | 60,000,000 | 580,000,000 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
 
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
-| 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 175 |
-| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 275, 425 |
-| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 655, 1,000 |
-| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 1,520, 2,200 |
-| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 3,100, 4,400 |
-| 6 | Iron Longhorn, Frozen Fury | 1,000,000, 2,000,000 | 6,600, 9,400 |
-| 7 | Midnight Outlaw, Bone Rattler | 4,000,000, 8,000,000 | 14,200, 21,400 |
-| 8 | Molten Diablo, Emerald Dragon | 12,000,000, 20,000,000 | 32,200, 48,400 |
-| 9 | Thunder Titan, Cosmic Taurus | 35,000,000, 60,000,000 | 73,000, 110,000 |
+| 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 280 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 715, 1,800 |
+| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 4,500, 11,000 |
+| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 28,000, 73,000 |
+| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 180,000, 450,000 |
+| 6 | Iron Longhorn, Frozen Fury | 1,000,000, 2,000,000 | 1,200,000, 3,000,000 |
+| 7 | Midnight Outlaw, Bone Rattler | 4,000,000, 8,000,000 | 7,500,000, 19,000,000 |
+| 8 | Molten Diablo, Emerald Dragon | 12,000,000, 20,000,000 | 47,000,000, 120,000,000 |
+| 9 | Thunder Titan, Cosmic Taurus | 35,000,000, 60,000,000 | 290,000,000, 740,000,000 |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

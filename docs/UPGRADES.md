@@ -18,16 +18,16 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 45x | | | | |
-| 7, Frost | 1 billion | 65x | | | | |
-| 8, Molten | 4 billion | 95x | | | | |
-| 9, Thunder | 12 billion | 135x | | | | |
-| 10, Diamond | 30 billion | 190x | | | | |
-| 11, Cosmic | 75 billion | 270x | | | | |
+| 2 | 1,000 | 4x | 10,000 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 16x | 100,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 64x | 1,000,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 250x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 1,000x | | | | |
+| 7, Frost | 1 billion | 3,000x | | | | |
+| 8, Molten | 4 billion | 9,000x | | | | |
+| 9, Thunder | 12 billion | 27,000x | | | | |
+| 10, Diamond | 30 billion | 80,000x | | | | |
+| 11, Cosmic | 75 billion | 240,000x | | | | |
 
 ## Land and barns
 
@@ -48,6 +48,14 @@ They come with rebirths (owner's request) and aren't sold. The table is `REBIRTH
 The first steps are the biggest because the first rebirths take the longest. Nobody loses anything: who has more
 land or a better barn than their rebirths give keeps it, and it grows again once the table passes it. Who has
 rebirthed before gets theirs when they join (`PlotService.growForRebirths`).
+
+Everything in and around the barn goes along when it grows (`BarnGrowth.luau`). What stands at a wall keeps its distance
+to that wall, inside and outside, and what is on the loft goes up with it. A pen moves as one, with its animals and all
+that is in it, and stays joined to the barn's doorway. Fences that go round the barn, and paths, get longer: the extra
+sections and tiles are free. If something has no room any more it goes to the nearest free spot, or back to the
+inventory, and the player is told. In farms
+whose barn grew over things before this was there, those are taken out when the player joins
+(`PlotService.repairBarn`).
 
 To sell them for coins again, set `Progression.BY_REBIRTH` to `false`. That brings back the Land & Barn page at Dusty's
 stall (`LandBarn.luau`) and the old texts, and rebirths stop giving them. Players keep what they have. The prices, from

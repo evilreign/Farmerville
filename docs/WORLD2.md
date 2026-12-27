@@ -1,0 +1,27 @@
+# World 2: The Lost Mine
+
+One cave, nine zones in a row, each 400 studs long, running to -Z from the arrival hub. It is closed to players until `Worlds.luau` opens it.
+
+| Zones | Area | Skin (gates, wall rocks, tunnels) |
+|---|---|---|
+| 1 Mine Entrance, 2 Gem Tunnels, 3 The Breakthrough | the mine | `world2_mine.py` |
+| 4 Glowcap Forest, 5 Crystal Caverns, 6 Frozen Vault | the Crystal Deep | the Deep pack |
+| 7 Bone Canyon, 8 Lava Fields, 9 Golden City of Agartha | the Core | `world2_core.py` |
+
+## Where things are
+- `src/shared/Config/World2Layout.luau`: the shape. Zone positions, trail, walls, ceiling, tunnels. Server and client both read it.
+- `src/server/World/World2/init.luau`: builds the cave from the shape. `ZoneN.luau` says what stands in zone N; `Types.luau` explains each field.
+- `src/client/World2Light.luau`: the cave's light, for the player who is in it.
+- `assets/blender/world2_*.py`: the models. `world2_packs.py` exports them, `world2_view.py` takes pictures of a zone as the game would place it.
+
+## Change a zone
+1. Edit its models and `ZoneN.luau`.
+2. `python assets/blender/world2_packs.py --only Zone1 --draft` writes quick packs to `/tmp/w2draft`.
+3. `lune run tests/world2/check.luau /tmp/w2.json --packs=/tmp/w2draft` checks that the trail and tunnels are clear, the ceiling is not pierced and the zone is light enough for phones, and writes where everything stands. Send its output to a file: a pipe to `head` stops it before it has written.
+4. `python assets/blender/world2_view.py --zone 1 --data /tmp/w2.json --packs /tmp/w2draft --draft`
+5. Without `--draft`, `world2_packs.py` writes the real packs to `assets/World2/`.
+
+Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
+
+## Into Studio
+Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). The builder warns with the names of models that are missing and leaves them out.

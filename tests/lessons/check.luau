@@ -444,6 +444,13 @@ local function begin(kind)
 	stations[1].attributes.Kind = kind
 	return ask("TrainBegin", { kind = kind, station = 1 })
 end
+for _, kind in { "speed", "strength" } do
+	local first = begin(kind)
+	ask("TrainCancel", { token = first.token })
+	local second = ask("TrainBegin", { kind = kind, station = 1 })
+	check(kind .. ": the next round can start at once", second.ok and second.token ~= first.token, second.error)
+	ask("TrainCancel", { token = second.token })
+end
 do
 	data.tutorial = Tutorial.at("done")
 	Tips.begin("race")

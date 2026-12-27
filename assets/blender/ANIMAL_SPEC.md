@@ -30,6 +30,8 @@ Roblox runtime (`src/client/Animals.luau`) can drive them all.
 Variants differ only in colour: the same mesh, rig and animation, with a
 different texture. 3 to 4 per species.
 
+Dinosaurs have a scaly hide on a 2048 x 2048 texture: see `DINOSAUR_SKIN.md`.
+
 ## Mesh
 
 - One mesh object named `Body`, one material, one texture (eyes, hooves,

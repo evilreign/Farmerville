@@ -86,20 +86,24 @@ def crate_clips():
                       (2.6, (0, 0, -2.4, 0, 0.16, 0), SPEED_UP), (2.75, z, SMOOTH), (4, z, SMOOTH)],
         "CrateLid": [(0, z, SMOOTH), (2.05, z, SMOOTH), (2.3, (11, 0, 0), SMOOTH), (2.5, (1, 0, 0), SMOOTH), (2.65, (6, 0, 0), SMOOTH), (2.85, z, SMOOTH), (4, z, SMOOTH)],
     })
-    # Rattles harder and harder, squats, and throws its lid open. CrateReveal shows the prize at Open.
-    body, lid = [(0, z, SMOOTH)], [(0, z, SMOOTH)]
-    t = 0.1
-    for i in range(7):
-        k = 0.35 + 0.65 * i / 6
+    # What somebody sees who opens one (client/CrateShow.luau): it falls to the ground, bounces with its lid flapping, rattles
+    # harder and harder, squats, and throws the lid open. The times of the markers are in UI/CrateSpin.luau.
+    body = [(0, (14, 0, -16, 0, 13, 0), SPEED_UP), (0.55, (-3, 0, 5, 0, 0, 0), SLOW_DOWN), (0.79, (5, 0, -5, 0, 1.55, 0), SPEED_UP), (1.02, (0, 0, -2.5, 0, 0, 0), SLOW_DOWN),
+            (1.12, (0, 0, 2, 0, 0.32, 0), SPEED_UP), (1.22, z, SMOOTH), (1.34, z, SMOOTH)]
+    lid = [(0, (2, 0, 0), SMOOTH), (0.4, (13, 0, 0), SPEED_UP), (0.55, z, SLOW_DOWN), (0.7, (30, 0, 0), SMOOTH), (0.9, (20, 0, 0), SPEED_UP), (1.02, z, SLOW_DOWN), (1.12, (10, 0, 0), SPEED_UP),
+           (1.22, z, SMOOTH), (1.34, z, SMOOTH)]
+    t = 1.42
+    for i in range(4):
+        k = 0.45 + 0.55 * i / 3
         s = 1 if i % 2 == 0 else -1
-        body.append((round(t, 3), (2 * k * s, 0, 5.5 * k * s, 0, 0.26 * k, 0), SMOOTH))
-        lid.append((round(t, 3), (4 + 12 * k, 0, 0), SMOOTH))
-        body.append((round(t + 0.075, 3), (0, 0, -2 * k * s), SMOOTH))
-        lid.append((round(t + 0.075, 3), (1, 0, 0), SMOOTH))
-        t += 0.15
-    body += [(1.28, (0, 0, 0, 0, -0.1, 0), SPEED_UP), (1.44, (-4, 0, 0, 0, 0.55, 0), SPEED_UP), (1.62, z, SMOOTH), (1.7, (1.5, 0, 0, 0, 0.08, 0), SMOOTH), (1.8, z, SMOOTH), (2.2, z, SMOOTH)]
-    lid += [(1.28, z, SPEED_UP), (1.5, (122, 0, 0), SLOW_DOWN), (1.7, (98, 0, 0), SMOOTH), (1.9, (108, 0, 0), SMOOTH), (2.2, (105, 0, 0), SMOOTH)]
-    clip("Crate_Open", {"CrateBody": body, "CrateLid": lid}, loop=False, markers=[(1.44, "Open")])
+        body += [(round(t, 3), (2 * k * s, 0, 6 * k * s, 0, 0.28 * k, 0), SMOOTH), (round(t + 0.07, 3), (0, 0, -2 * k * s), SMOOTH)]
+        lid += [(round(t, 3), (4 + 14 * k, 0, 0), SMOOTH), (round(t + 0.07, 3), (1, 0, 0), SMOOTH)]
+        t += 0.14
+    body += [(2.02, (0, 0, 0, 0, -0.1, 0), SPEED_UP), (2.15, (-5, 0, 0, 0, 0.6, 0), SPEED_UP), (2.32, z, SMOOTH), (2.4, (1.5, 0, 0, 0, 0.08, 0), SMOOTH), (2.5, z, SMOOTH), (3, z, SMOOTH)]
+    lid += [(2.02, z, SPEED_UP), (2.21, (124, 0, 0), SLOW_DOWN), (2.42, (98, 0, 0), SMOOTH), (2.62, (108, 0, 0), SMOOTH), (3, (105, 0, 0), SMOOTH)]
+    clip("Crate_Drop", {"CrateBody": body, "CrateLid": lid}, loop=False, markers=[(0.55, "Land"), (1.02, "Again"), (2.15, "Open")])
+    # Open, with the wheel turning over it
+    clip("Crate_Lid_Open", {"CrateBody": sway(3, (0.5, 0, 0.6)), "CrateLid": sway(3, (105, 0, 0))[:1] + [(1.5, (101, 0, 0), SMOOTH), (3, (105, 0, 0), SMOOTH)]})
 
 
 def beats(seconds, *keys):
