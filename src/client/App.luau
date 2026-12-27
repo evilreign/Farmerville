@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U rebirth menu, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
+--       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
 --       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -57,6 +57,7 @@ local WorldUI = require(script.Parent.UI.WorldUI)
 local TradingUI = require(script.Parent.UI.TradingUI)
 local OrderTruck = require(script.Parent.OrderTruck)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
+local TradeUI = require(script.Parent.UI.TradeUI)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
 local Hammer = require(script.Parent.Build.Hammer)
@@ -249,6 +250,15 @@ function App.start(player: Player?)
 	Notifications.init()
 	Window.init()
 
+	local function toggleTrade()
+		if Training.isPlaying() or Chase.isBusy() then
+			return
+		end
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		TradeUI.toggle()
+	end
 	Hud.init({
 		onInventory = function()
 			if Training.isPlaying() then
@@ -288,6 +298,7 @@ function App.start(player: Player?)
 			end
 			IndexWindow.toggle()
 		end,
+		onTrade = toggleTrade,
 		onDevCoins = devCoins,
 	})
 
@@ -425,6 +436,8 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			ShopMenu.toggle()
+		elseif key == Enum.KeyCode.T and not BuildMode.active and not AnimalPlacer.active then -- T turns what is being placed
+			toggleTrade()
 		elseif key == Enum.KeyCode.J then
 			if BuildMode.active then
 				BuildMode.exit()
@@ -486,6 +499,14 @@ function App.start(player: Player?)
 	TradingUI.start(localPlayer)
 	OrderTruck.start(localPlayer)
 	SuggestionUI.start(localPlayer)
+	TradeUI.start(localPlayer, function()
+		return Training.isPlaying() or Chase.isBusy()
+	end, function()
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		AnimalPlacer.stop()
+	end)
 	Animator.start()
 	DecorClips.start()
 	AnimalAnimator.start()

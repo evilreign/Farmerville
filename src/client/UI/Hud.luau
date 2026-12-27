@@ -1,13 +1,14 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth and Shop on the right side, a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), Rebirth, Shop and Trade on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onDevCoins })
+--   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
+--   Hud.setTradeActive(on)
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
 --   Hud.button(id)       one button of the dock ("Home", "Market"...)
 --   Hud.setHint(id?)   a pulsing gold rim round one button of the dock and an arrow beside it ("Home", "Market"...), or none (the tutorial)
@@ -349,24 +350,39 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth and Shop (the middle of the right side)
+	-- Rebirth, Shop and Trade (the middle of the right side)
 	---------------------------------------------------------------------------
 	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
-	local function rightButton(id: string, picture: UIArt.Picture, emoji: string, label: string, key: string, offset: number, onClick: () -> ())
+	local spots: { [string]: { frame: Frame, scale: UIScale } } = {}
+	local function rightButton(at: string, id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ())
 		local spot = C.frame({
 			Name = id .. "Spot",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, offset),
 			Size = UDim2.fromOffset(size, size),
 			Parent = right,
 		})
 		local spotScale = Instance.new("UIScale")
-		spotScale.Scale = DockLayout.RIGHT_SCALE
 		spotScale.Parent = spot
-		hudButton(spot, id, if picture.id ~= "" then picture else emoji, label, key, 1, onClick)
+		spots[at] = { frame = spot, scale = spotScale }
+		hudButton(spot, id, if picture.id ~= "" then picture else emoji, id, key, 1, onClick)
 	end
-	rightButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "Rebirth", "U", 0, call("onRebirth"))
-	rightButton("Shop", UIArt.Icons.Shop, "🛒", "Shop", "P", DockLayout.shopOffset(touch), call("onShop"))
+	rightButton("rebirth", "Rebirth", UIArt.Icons.Rebirth, "🔄", "U", call("onRebirth"))
+	rightButton("shop", "Shop", UIArt.Icons.Shop, "🛒", "P", call("onShop"))
+	rightButton("trade", "Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
+	local function arrangeRight()
+		local screen = gui.AbsoluteSize / C.currentScale
+		if screen.Y <= 1 then
+			return -- not laid out yet
+		end
+		local layout: any = DockLayout.right(touch, screen.X, screen.Y, C.currentScale)
+		for at, spot in spots do
+			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE, 0, layout[at])
+			spot.scale.Scale = layout.scale
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrangeRight)
+	root:GetPropertyChangedSignal("Size"):Connect(arrangeRight) -- C.currentScale changed
+	arrangeRight()
 	rightButtons = right
 
 	---------------------------------------------------------------------------
@@ -435,6 +451,14 @@ end
 
 function Hud.setMarketActive(on: boolean)
 	local b = dock.Market
+	if b then
+		b.setActive(on)
+	end
+end
+
+-- Lit up while the player is trading.
+function Hud.setTradeActive(on: boolean)
+	local b = dock.Trade
 	if b then
 		b.setActive(on)
 	end

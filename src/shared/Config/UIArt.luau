@@ -19,6 +19,7 @@ local UIArt = {
 	Icons = {
 		Rebirth = { id = "117132766321747", size = Vector2.new(512, 512) },
 		Shop = { id = "82741795083891", size = Vector2.new(512, 512) },
+		Trade = { id = "", size = Vector2.new(512, 512) },
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },

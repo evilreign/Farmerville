@@ -10,6 +10,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
+| `Trade` | RemoteEvent | server → client | `{ kind = "ask", userId, name, displayName, seconds }`, `{ kind = "askOver", userId }`, `{ kind = "view", view: Trading.View }` whenever the trade changes, `{ kind = "over", done, message, got? }` |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -20,6 +21,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 {
   coins = number,
   inventory = { [itemId] = count },   -- unplaced items (incl. fence sections) and food portions
+  feedOpen = { [itemId] = units },     -- what is left in opened bags of feed
   plotId = number?,                    -- 1..12, nil if no free plot
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
@@ -80,6 +82,11 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
+| `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
+| `AnswerTrade` | `{ userId, yes }` | – |
+| `OfferTrade` | `{ kind: "animal" \| "good" \| "item", id, count }` how many of it you offer, 0 for none. Any change takes back both yeses | – |
+| `AcceptTrade` | `{ version, on }` yes to the two offers of that `version`; `on = false` takes it back | – |
+| `LeaveTrade` | `{}` stops the trade. Nothing changes hands | – |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
 | `AdminSetBattles` | `{ on: boolean }` admins only, sets your Player attribute `BattlesOff` (true or nil); no chase starts for you while it is set | – |
 | `AdminSetPerks` | `{ on: boolean }` listed admins only, also with the perks off. On sets your Player attribute `AdminPerksOn`. Without it, as in every new visit, the game treats you as a regular player and refuses every other admin action | – |
@@ -99,6 +106,8 @@ cframe for nice alignment.
 The server checks the item's rotated footprint is inside the unlocked land
 square and that it is between the ground and `Progression.MAX_BUILD_HEIGHT`.
 Items may overlap and may be stacked on barns, floors or other items.
+
+While somebody trades, their Player has the attribute `Trading` (true or nil).
 
 ## Plots in the workspace
 

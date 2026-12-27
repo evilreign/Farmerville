@@ -94,6 +94,7 @@ local camera = {
 	end,
 }
 local player = {
+	DisplayName = "Alex",
 	UserId = 1,
 	GetAttribute = function() end,
 	GetAttributeChangedSignal = function(_, name)
@@ -111,6 +112,7 @@ function input.GetLastInputType()
 	return Enum.UserInputType.MouseMovement
 end
 
+local others, serverTime = { player } :: { any }, 1000
 local node
 node = function(path: string)
 	return setmetatable({ path = path }, {
@@ -131,7 +133,12 @@ node = function(path: string)
 	})
 end
 local services = {
-	Players = { LocalPlayer = player },
+	Players = { LocalPlayer = player, PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
+		return others
+	end },
+	Workspace = { GetServerTimeNow = function()
+		return serverTime
+	end },
 	UserInputService = input,
 	GuiService = { TouchControlsEnabled = true },
 	Lighting = Instance.new("Folder"),
@@ -172,6 +179,7 @@ local State = {
 		adminPanel = true,
 		plotId = 1,
 		upgrades = { speed = 2, strength = 3, race = 2, bull = 3 },
+		feedOpen = { food_common = 3 },
 		inventory = { trough_wooden = 2, feedtrough_wooden = 1, food_common = 12, fence_t2 = 40 },
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
@@ -201,7 +209,9 @@ local answers = {
 		},
 	},
 }
+local lastArgs: any = nil
 local function ask(name: string, args: any)
+	lastArgs = args
 	table.insert(asked, name)
 	return answers[name] or { ok = true, size = 1, count = 1, coins = 1, speed = 1, strength = 1 }
 end
@@ -218,11 +228,12 @@ end })
 local stubs = {
 	["src/client/Context"] = { playerGui = playerGui, player = player },
 	["src/client/State"] = State,
-	["src/client/Net"] = { call = function(name, args)
+	["src/client/Net"] = { Trade = signal("Trade"), call = function(name, args)
 		return ask(name, args)
 	end, request = function(name, args)
 		return ask(name, args)
 	end },
+	["src/client/UI/Hud"] = { setTradeActive = function() end },
 	["src/client/Harvest"] = { isReady = function(model)
 		return model:GetAttribute("Ready") == true
 	end, collect = function()
@@ -755,6 +766,83 @@ for _, s in screens do
 	table.clear(asked)
 	fire(find(gui, "Confirm"), "Activated")
 	check(s[1] .. ": saves the name", asked[1] == "RenameAnimal" and not Naming.isOpen(), asked[1])
+end
+
+-- Trading
+local Trade = load("src/client/UI/TradeUI")
+Trade.start(player, function()
+	return false
+end, function() end)
+local function another(id: number, display: string, name: string, attributes: any)
+	return { UserId = id, DisplayName = display, Name = name, GetAttribute = function(_, key)
+		return attributes[key]
+	end }
+end
+local marina = { userId = 2, name = "marina_farms", displayName = "Marina" }
+local function offers(mine: any, theirs: any, more: any?)
+	local v = { version = 1, partner = marina, mine = mine, theirs = theirs, accepted = false, theyAccepted = false, acceptFrom = 0, saving = false }
+	for key, value in more or {} do
+		v[key] = value
+	end
+	send("Trade", { kind = "view", view = v })
+end
+local nothing = { animals = {}, goods = {}, items = {} }
+local cows = { animals = { mine[1], mine[2] }, goods = { cow_milk = 4 }, items = { fence_t2 = 12 } }
+local frogs = { animals = { record("z", "Frog_Tree", "Hopscotch the Magnificent", 6, "Diamond") }, goods = { ["llama_wool:Big:Gold"] = 2 }, items = {} }
+for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_upright_phone", UPRIGHT } } :: { { any } } do
+	local to, screen = s[1], s[2]
+	others = { player }
+	windows("trade_nobody" .. to, screen, Trade.toggle)
+	Window.close()
+	others = { player, marina and another(2, "Marina", "marina_farms", {}), another(3, "TheLongestDisplayName", "a_name_as_long_as_20", { Trading = true }), another(4, "Dusty", "dusty77", { InMinigame = true }) }
+	windows("trade_list" .. to, screen, Trade.toggle)
+	table.clear(asked)
+	fire(find(find(playerGui.FV_Windows, "Player_2"), "Ask"), "Activated")
+	check("trade" .. to .. ": asks", asked[1] == "AskTrade" and lastArgs.userId == 2)
+	Window.close()
+	send("Trade", { kind = "ask", userId = 2, name = marina.name, displayName = marina.displayName, seconds = 30 })
+	look("trade_question" .. to, screen, { "FV_TradeAsk" })
+	fire(find(playerGui.FV_TradeAsk, "Yes"), "Activated")
+	check("trade" .. to .. ": says yes", asked[2] == "AnswerTrade" and lastArgs.yes == true and playerGui:FindFirstChild("FV_TradeAsk") == nil)
+	offers(nothing, nothing)
+	check("trade" .. to .. ": opens by itself", Window.current ~= nil and Window.current.name == "Trade")
+	look("trade_empty" .. to, screen, { "FV_Windows" })
+	offers(cows, frogs, { acceptFrom = serverTime + 2 })
+	look("trade_wait" .. to, screen, { "FV_Windows" })
+	offers(cows, nothing)
+	check("trade" .. to .. ": a renamed animal shows its kind", string.find(find(find(playerGui.FV_Windows, "Tile_b"), "Kind").Text, "Llama") ~= nil and find(find(playerGui.FV_Windows, "Tile_a"), "Kind") == nil)
+	check("trade" .. to .. ": warns about nothing", string.find(find(playerGui.FV_Windows, "Line").Text, "you get nothing") ~= nil)
+	offers(cows, frogs, { theyAccepted = true, version = 7 })
+	look("trade_offers" .. to, screen, { "FV_Windows" })
+	fire(find(playerGui.FV_Windows, "Accept"), "Activated")
+	check("trade" .. to .. ": accepts what is shown", asked[#asked] == "AcceptTrade" and lastArgs.version == 7 and lastArgs.on == true)
+	fire(find(playerGui.FV_Windows, "Tile_a"), "Activated")
+	check("trade" .. to .. ": a tap takes it out", asked[#asked] == "OfferTrade" and lastArgs.id == "a" and lastArgs.count == 0)
+	fire(find(playerGui.FV_Windows, "Add"), "Activated")
+	local sheet = find(playerGui.FV_Windows, "Picker")
+	look("trade_animals" .. to, screen, { "FV_Windows" })
+	fire(find(sheet, "Tile_c"), "Activated")
+	check("trade" .. to .. ": offers an animal", lastArgs.kind == "animal" and lastArgs.id == "c" and lastArgs.count == 1)
+	fire(find(sheet, "Tab_Items"), "Activated")
+	fire(find(sheet, "Tile_food_common"), "Activated")
+	fire(find(sheet, "StepAll"), "Activated")
+	check("trade" .. to .. ": the open bag stays", lastArgs.id == "food_common" and lastArgs.count == 11, lastArgs.count)
+	fire(find(sheet, "Tile_fence_t2"), "Activated")
+	look("trade_amount" .. to, screen, { "FV_Windows" })
+	fire(find(sheet, "Step+10"), "Activated")
+	check("trade" .. to .. ": ten more", lastArgs.id == "fence_t2" and lastArgs.count == 22, lastArgs.count)
+	fire(find(sheet, "Tab_Animals"), "Activated")
+	fire(find(sheet, "Done"), "Activated")
+	check("trade" .. to .. ": back to the offers", find(playerGui.FV_Windows, "Picker") == nil)
+	offers(cows, frogs, { accepted = true, theyAccepted = true, saving = true })
+	look("trade_saving" .. to, screen, { "FV_Windows" })
+	send("Trade", { kind = "over", done = true, message = "You traded with Marina!", got = frogs })
+	look("trade_done" .. to, screen, { "FV_Windows" })
+	fire(find(playerGui.FV_Windows, "Great"), "Activated")
+	offers(cows, frogs)
+	table.clear(asked)
+	fire(find(playerGui.FV_Windows, "Close"), "Activated")
+	check("trade" .. to .. ": closing leaves", asked[1] == "LeaveTrade" and Window.current == nil, asked[1])
 end
 
 State.current.isAdmin = true

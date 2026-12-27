@@ -50,6 +50,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
+| **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
@@ -98,6 +99,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 1,500; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
+- **Trading** (`docs/TRADING.md`): two players in a server swap animals, goods and items. Both see both offers and both accept.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
 - **Tutorial** (`docs/TUTORIAL.md`): eleven steps that take a new player round training, the first ticket, the first animal, watering, the market and feeding.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.
