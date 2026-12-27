@@ -6,6 +6,8 @@
 --   EnclosurePopup.showBarn(barnModel, screenPosition?)   the whole barn, or from inside it the floor you are on
 --   EnclosurePopup.showWell(wellModel, screenPosition?, mine)   mine: the player's own
 --   EnclosurePopup.hide()
+-- Space shows only on your own farm (owner's request): show and showBarn do nothing on
+-- someone else's, and the server doesn't answer for one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -47,6 +49,11 @@ local function ensureScreen()
 		screen = gui
 		root = r
 	end
+end
+
+local function isMine(model: Model): boolean
+	local plot = State.plotModel()
+	return plot ~= nil and model:IsDescendantOf(plot)
 end
 
 -- Fence sections connected end-to-end with the given one (same folder).
@@ -381,7 +388,7 @@ end
 
 function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	local tier = Progression.BARN_TIERS[barn:GetAttribute("BarnTier")]
-	if not tier then
+	if not tier or not isMine(barn) then
 		return
 	end
 	local name = string.format("\n%s (Tier %d)", plain(tier.name), tier.tier)
@@ -391,8 +398,7 @@ function EnclosurePopup.showBarn(barn: Model, screenPosition: Vector2?)
 	local sign = openSign(BarnPen.KEY, screenPosition, title, "woodOn", "Measuring the barn...")
 	outline(sign.maid, sign.maid:give(if floor then barnRoom(barn, tier, up) else barnShell(barn, tier)), PEN_GREEN)
 
-	local plot = barn.Parent
-	keepAsking(sign, "GetBarn", { plotId = plot and plot:GetAttribute("PlotId") }, function(result)
+	keepAsking(sign, "GetBarn", {}, function(result)
 		if not result.ok then
 			sign.setText(plain(result.error or "Couldn't measure this barn."))
 			return
@@ -518,7 +524,7 @@ end
 
 function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	local uid = fence:GetAttribute("Uid")
-	if type(uid) ~= "string" then
+	if type(uid) ~= "string" or not isMine(fence) then
 		return
 	end
 	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
