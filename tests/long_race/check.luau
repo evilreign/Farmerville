@@ -350,6 +350,9 @@ for _, onPhone in { false, true } do
 			return body
 		end
 		function session:play() end
+		function session:track()
+			return {}
+		end
 		function session:overlay() end
 		function session:puff() end
 		function session:stand(cf)
