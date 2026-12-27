@@ -17,9 +17,10 @@ DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
 DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height: between the Admin button and the jump button
+DockLayout.RIGHT_SCALE = 1.2 -- of Rebirth and Shop
 DockLayout.EDGE = 16 -- from Rebirth and Shop to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of Rebirth and Shop.
-DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
+DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE + 14
 DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
@@ -63,7 +64,8 @@ end
 -- How far Shop's middle is below Rebirth's. On a touch screen it is above it: the jump
 -- button is below. On a computer the list of players is above.
 function DockLayout.shopOffset(touch: boolean): number
-	return if touch then -(DockLayout.BUTTON + DockLayout.GAP) else DockLayout.COMPUTER_BUTTON + DockLayout.GAP
+	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
+	return (button * DockLayout.RIGHT_SCALE + DockLayout.GAP) * (if touch then -1 else 1)
 end
 
 return DockLayout

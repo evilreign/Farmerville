@@ -358,6 +358,9 @@ function Hud.init(handlers: { [string]: any })
 			Size = UDim2.fromOffset(size, size),
 			Parent = right,
 		})
+		local spotScale = Instance.new("UIScale")
+		spotScale.Scale = DockLayout.RIGHT_SCALE
+		spotScale.Parent = spot
 		hudButton(spot, id, if picture.id ~= "" then picture else emoji, label, key, 1, onClick)
 	end
 	rightButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "Rebirth", "U", 0, call("onRebirth"))
