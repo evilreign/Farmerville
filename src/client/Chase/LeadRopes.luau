@@ -32,6 +32,7 @@ local TAG = "FV_Lassoed"
 local MAX_DRAW_DISTANCE = 220 -- studs from the camera
 local LEAD_GAP = 3.5 -- studs from the leader to the animal's nose at rest
 local HAND_HEIGHT = 3
+local ROPE_HALF = 0.1 -- half the lead rope's thickness (RopeMesh THICK)
 
 type Drawn = {
 	animal: Model,
@@ -183,7 +184,8 @@ local function step(dt: number)
 		d.line:setVisible(true)
 		d.loop:setVisible(true)
 		d.shown = true
-		local tip = d.loop:place(neckPos, axis, hp, d.radius, d.radius * d.wide, neckUp)
+		-- Out by half the rope (RopeMesh's 0.2), so its inside lies on the neck.
+		local tip = d.loop:place(neckPos, axis, hp, d.radius + ROPE_HALF, d.radius * d.wide + ROPE_HALF, neckUp)
 		local dist = (tip - hp).Magnitude
 		-- Slack rope hangs; a taut one is nearly straight.
 		local sag = math.clamp((d.slack - dist) * 0.45, 0.08, 2.2)
