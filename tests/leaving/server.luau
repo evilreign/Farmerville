@@ -198,7 +198,7 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
@@ -221,7 +221,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	end
 	local function newInstance(class: string): any
 		local made = thing(class)
-		made.Event = signal()
+		made.Event, made.Triggered = signal(), signal()
 		return made
 	end
 	local workspace: any = setmetatable({
@@ -523,6 +523,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.plots = plots
 	server.PlotService = loaded["src/server/Services/PlotService"]
 	server.run = run
+	function server.tag(one: any, tag: string)
+		services.CollectionService:AddTag(one, tag)
+	end
 	function server.animals(): { any }
 		return services.CollectionService:GetTagged(Animals.TAG)
 	end
@@ -530,6 +533,10 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	local function character(player: any)
 		local one = thing("Character")
 		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
+		local satChanged = signal()
+		function one.humanoid.GetPropertyChangedSignal()
+			return satChanged
+		end
 		one.root.Size = roblox.Vector3.new(2, 2, 1)
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one

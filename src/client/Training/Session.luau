@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
+local Controls = require(script.Parent.Parent.Controls)
 local Maid = require(script.Parent.Parent.Maid)
 
 local Session = {}
@@ -42,15 +43,6 @@ export type Session = typeof(setmetatable(
 	Session
 ))
 
-local function controls(): any
-	local ok, c = pcall(function()
-		local scripts = player:FindFirstChildOfClass("PlayerScripts")
-		local module = scripts and scripts:FindFirstChild("PlayerModule")
-		return if module then ((require :: any)(module)):GetControls() else nil
-	end)
-	return if ok then c else nil
-end
-
 function Session.new(character: Model, humanoid: Humanoid, root: BasePart): Session
 	local maid: any = Maid.new()
 	Session.active += 1
@@ -77,7 +69,7 @@ function Session.new(character: Model, humanoid: Humanoid, root: BasePart): Sess
 		cameraGoal = nil :: CFrame?,
 	}, Session) :: any
 
-	local ctl = controls()
+	local ctl = Controls.get()
 	if ctl then
 		pcall(function()
 			ctl:Disable()

@@ -110,6 +110,15 @@ export type Hud = {
 type Loop = { ring: Frame, scale: UIScale, fill: Frame, down: boolean, lit: boolean, rating: TextLabel? }
 type Disc = { frame: Frame, picture: ImageLabel?, born: number }
 
+local function loopsScale(height: number): number
+	return math.clamp(height / 760, 0.93, 1.2)
+end
+
+-- How much of the middle of the screen the loops take, on one this high (in units of C.screen).
+function BullUI.loopsWidth(height: number): number
+	return AREA.X * loopsScale(height)
+end
+
 -- fall: ticks a disc takes from the bull to its loop. good: ticks either side of the buck that count.
 function BullUI.new(title: string, steps: number, fall: number, good: number): Hud
 	local gui, root = C.screen("BullRide", 40)
@@ -144,7 +153,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 	areaScale.Parent = area
 	TrainingUI.fit(root, function(corners, height)
 		area.Position = UDim2.new(0.5, 0, 1, if corners then -48 else -140)
-		areaScale.Scale = math.clamp(height / 760, 0.93, 1.2)
+		areaScale.Scale = loopsScale(height)
 	end)
 
 	-- The loops, each with a tall patch to tap.

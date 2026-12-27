@@ -5,11 +5,16 @@
     python3 seat.py -v Horse   # its back, stud by stud
 
 The seat is the top of the back, over the spine, SHARE of the way from the hips to where the
-neck (or the head) begins. Its height is the middle of what it does in Run and Flee, and `bob` how it goes
-up and down from there in each gait: `times` a loop, `studs` either way, starting at `phase`. The rider's
-root is fixed to the animal and doesn't move with it, so Mount_Bob does (assets/animation/mount_r15.py). All in
-studs at size 1, from the pivot Animals.build gives it: the middle of its footprint,
-on the ground, -Z ahead.
+neck (or the head) begins. Its height is the middle of what it does in the gait that holds it lowest, and
+`bob` what each gait does from there: `up` higher, and up and down `times` a loop, `studs` either way, starting
+at `phase`. The rider's root is fixed to the animal and doesn't move with it, so Mount_Lift and Mount_Bob
+do (assets/animation/mount_r15.py). All in studs at size 1, from the pivot Animals.build gives it: the middle
+of its footprint, on the ground, -Z ahead.
+
+`behind` has the same for three places further back, up to the last one a passenger can sit on (REAR).
+
+`fits` is the size up to which a rider's legs go round it in Mount_Close, Mount_Round and Mount_Broad:
+the middle of a leg may go SINK studs under its skin, no more. Any bigger, and it takes Mount_Front.
 """
 import base64
 import glob
@@ -19,13 +24,20 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'animation'))
 import numpy as np
+import mount_r15 as mount
 from glb import GLB, quat_mat
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 FILES = os.path.join(ROOT, 'assets', 'Animals', 'Combined')
 CLIPS = os.path.join(ROOT, 'src', 'server', 'AnimalClipData')
 SHARE = 0.5
+GAITS = ('Idle', 'Walk', 'Run', 'Flee')
+SINK = 0.05  # the middle of a leg 1 stud thick, under its skin
+SMALLEST = 0.1  # size to look at
+REAR = 1.4  # the last place on its back, times the way from the seat to the hips
+WIDEST = 2.2  # studs, half an animal that anybody can straddle
 SHARES = dict.fromkeys(['Baboon', 'Chicken', 'Emu', 'Flamingo', 'Gazelle', 'Macaque', 'Turkey', 'Vulture'], 0.3)  # or the rider sits on the neck
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
@@ -130,12 +142,49 @@ class Animal:
         near = (abs(P[:, 2] - z) < 0.12 * self.size[2]) & (P[:, 1] < y) & (P[:, 1] > y - 1.6)
         return float(abs(P[near, 0]).max()) if near.any() else 0.0
 
+    def side(self, z, y):
+        """How far its body goes out to the side at this height and place."""
+        T = self.rest[self.m['I']].reshape(-1, 3, 3)
+        A = np.concatenate([T[:, 0], T[:, 1], T[:, 2]])
+        B = np.concatenate([T[:, 1], T[:, 2], T[:, 0]])
+        cut = (A[:, 2] - z) * (B[:, 2] - z) < 0
+        t = (z - A[cut, 2]) / (B[cut, 2] - A[cut, 2])
+        p = (A[cut] + t[:, None] * (B[cut] - A[cut]))[:, :2]  # two ends for each triangle cut
+        n = len(T)
+        of = np.nonzero(cut)[0] % n
+        p = p[np.argsort(of, kind='stable')].reshape(-1, 2, 2)
+        a, b = p[:, 0], p[:, 1]
+        hit = (a[:, 1] - y) * (b[:, 1] - y) < 0
+        a, b = a[hit], b[hit]
+        x = a[:, 0] + (y - a[:, 1]) / (b[:, 1] - a[:, 1]) * (b[:, 0] - a[:, 0])
+        return float(abs(x).max()) if len(x) else 0.0
 
-def wave(h):
+    def fits(self, legs, z, top):
+        """The biggest size a rider's legs still go round it, posed as mount.LEGS[legs]."""
+        knee, ankle = (np.array(v) - (0, 2, 0) for v in mount.leg(legs))
+        hip = np.array([0.5, 0, 0])
+        points = [hip + (knee - hip) * t for t in (0.7, 1)] + [knee + (ankle - knee) * t for t in (0.25, 0.5, 0.75, 1)]
+
+        def sunk(size):
+            worst = -9.0
+            for p in points:
+                y, at = top + p[1] / size, z + p[2] / size
+                over = self.top(self.rest, p[0] / size, at)
+                up, out = ((over or 0) - y) * size, self.side(at, y) * size - p[0]
+                if up > 0 and out > 0:
+                    worst = max(worst, up * out / math.hypot(up, out))  # about how far to the skin
+            return worst
+        size, biggest = SMALLEST, WIDEST / self.half_width(z, top)
+        while size < biggest and sunk(size) <= SINK:
+            size *= 1.03
+        return size
+
+
+def wave(h, only=None):
     """The bounce that fits one loop best: h = mid + studs * sin(2 pi (times * t + phase))."""
     n = len(h)
     best = None
-    for times in (1, 2, 3):
+    for times in (only,) if only else (1, 2, 3):
         c = np.fft.fft(h)[times] * 2 / n
         studs, angle = abs(c), np.angle(c) + math.pi / 2  # cos -> sin
         if best is None or studs > best[0]:
@@ -148,15 +197,29 @@ def wave(h):
 def measure(name):
     a = Animal(name)
     z, rest = a.seat()
-    gaits, mids = {}, []
-    for c in ('Walk', 'Run', 'Flee'):
+    long = (a.at('Hips')[2] - z) * REAR
+    places = [z + long * k / 3 for k in range(4)]
+    gaits = [{} for _ in places]
+    for c in GAITS:
         frames, _ = clip(a.species, c)
-        frames = frames[:-1]  # the last one is the first again
-        h = np.array([a.height(a.posed(f), z) for f in frames])
-        gaits[c] = wave(h) + (float(np.mean(h)),)
-        mids.append(np.mean(h))
-    # Between a run and a flee: that is what a ridden one does.
-    return a, z, rest, float(np.mean(mids[1:])), a.half_width(z, rest), gaits
+        posed = [a.posed(f) for f in frames[:-1]]  # the last one is the first again
+        for g, at in zip(gaits, places):
+            h = np.array([a.height(p, at) for p in posed])
+            # All of its back at one beat, so that the game can take what is between two places.
+            g[c] = wave(h, gaits[0][c][1] if g is not gaits[0] else None) + (float(np.mean(h)),)
+    out = []
+    for g, at in zip(gaits, places):
+        top = a.height(a.rest, at)
+        fits = [a.fits(legs, at, top) for legs in mount.LEGS]
+        out.append((at, min(w[4] for w in g.values()), g, [max(fits[:i + 1]) for i in range(3)]))
+    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]
+
+
+def row(z, low, gaits, fits, half=None):
+    moves = ', '.join(f'{c} = {{ up = {w[4] - low:.3f}, studs = {w[0]:.3f}, times = {w[1]}, phase = {w[2]:.2f} }}' for c, w in gaits.items())
+    sizes = ', '.join(f'{f:.2f}' for f in fits)
+    wide = f'half = {half:.2f}, ' if half is not None else ''
+    return f'height = {low:.3f}, z = {z:.2f}, {wide}fits = {{ {sizes} }}, bob = {{ {moves} }}'
 
 
 if __name__ == '__main__':
@@ -166,9 +229,11 @@ if __name__ == '__main__':
     for name in names:
         if name.split('_')[0] in SKIP:
             continue
-        a, z, rest, mid, half, gaits = measure(name)
-        moves = ', '.join(f'{c} = {{ studs = {w[0]:.2f}, times = {w[1]}, phase = {w[2]:.2f} }}' for c, w in gaits.items())
-        print(f'\t{name} = {{ height = {mid:.2f}, z = {z:.2f}, half = {half:.2f}, bob = {{ {moves} }} }},')
+        a, z, rest, low, half, gaits, fits, behind = measure(name)
+        print(f'\t{name} = {{ {row(z, low, gaits, fits, half)}, behind = {{')
+        for at, height, g, sizes in behind:
+            print(f'\t\t{{ {row(at, height, g, sizes)} }},')
+        print('\t} },')
         if verbose:
             print(f"   rest {rest:.2f}, off by " + ', '.join(f'{c} {w[3]:.2f} (mid {w[4]:.2f})' for c, w in gaits.items())
                   + f" | tall {a.size[1]:.1f} long {a.size[2]:.1f} hips {a.at('Hips')[2]:.2f} head {a.at('Head')[2]:.2f}")

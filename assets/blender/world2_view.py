@@ -121,7 +121,7 @@ def main():
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
     for o in list(sc.objects):
         bpy.data.objects.remove(o)
-    lo, hi = TOP - 470, TOP + (140 if ZONE == 1 else 60)
+    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 60)
     models = {}
     for f in sorted(glob.glob(os.path.join(arg("--packs") or os.path.join(SA.ROOT, "World2"), "*.glb"))):
         bpy.ops.import_scene.gltf(filepath=f)

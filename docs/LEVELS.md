@@ -27,22 +27,22 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 45, in five big steps. The minigame tiers
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 270, in ten big steps: up to 45 in World 1, and five more after it. The minigame tiers
 are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
 |---|---|---|---|---|---|
-| 1 | 1 | free | 100 | 100 |  |
-| 2 | 1 | 100 | 155 | 150 | 5 |
-| 3 | 2 | 600 | 240 | 230 | 10 to 15 |
-| 4 | 2 | 2,500 | 370 | 350 | 15 to 20 |
-| 5 | 3 | 7,500 | 570 | 530 | 30 to 35 |
-| 6 | 3 | 20,000 | 870 | 800 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 1,320 | 1,200 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 1,850 | 1,800 | 70 to 80 |
-| 9 | 5 | 250,000 | 2,650 | 2,700 | 85 to 90 |
-| 10 | 5 | 500,000 | 3,750 | 4,100 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 5,300 | 6,200 | 90 to 110 |
+| 1 | 1 | free | 100 | 110 |  |
+| 2 | 1 | 100 | 155 | 175 | 5 |
+| 3 | 2 | 600 | 240 | 275 | 10 to 15 |
+| 4 | 2 | 2,500 | 370 | 425 | 15 to 20 |
+| 5 | 3 | 7,500 | 570 | 655 | 30 to 35 |
+| 6 | 3 | 20,000 | 870 | 1,000 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 1,320 | 1,520 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 1,850 | 2,200 | 70 to 80 |
+| 9 | 5 | 250,000 | 2,650 | 3,100 | 85 to 90 |
+| 10 | 5 | 500,000 | 3,750 | 4,400 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 5,300 | 6,600 | 90 to 110 |
 | 12 | 6 | 2,000,000 | 7,500 | 9,400 | 120 to 130 |
 | 13 | 7 | 4,000,000 | 11,300 | 14,200 | 140 |
 | 14 | 7 | 8,000,000 | 17,000 | 21,400 | around the third rebirth |
@@ -54,8 +54,8 @@ are 17 smaller ones that come in between:
 Every tier of the minigames, boots and lassos gives at least 1.4 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A race gives a little more than the bull of the same tier up to the ninth, and less after that, down to 78% on the last seven (the owner found it too fast at high levels). It is
-shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last), so for the same skill Speed comes in a quarter to a half faster than Strength at first and about as fast on the last tiers.
+A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
+A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
@@ -64,39 +64,42 @@ World 1 should take four to five hours: the owner found 8 hours too slow and 3 h
 normal player first catches a Zone 9 animal after about 4.7 hours, during the fourth rebirth's levels. If the limits or the XP growth
 change, check the simulation again.
 
-Simulated hours since the rebirth before. The fast player trains without breaks. These haven't been checked by playing:
+Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 270x). The skilled player
+plays the minigames better. These haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
-| Fast player | 1.1 | 1.2 | 1.6 | 1.3 | 0.8 | 0.9 | 1.3 | 1.6 |
-| Normal player | 1.2 | 1.4 | 1.7 | 1.4 | 0.9 | 1.1 | 1.5 | 1.9 |
+| Skilled player | 1.0 | 1.1 | 1.6 | 0.8 | 0.8 | 0.6 | 0.8 | 0.8 |
+| Normal player | 1.2 | 1.1 | 1.8 | 1.0 | 0.7 | 0.7 | 0.9 | 0.9 |
 
 ### Pace, by the minute
 
 Compare XP a minute, not a round (owner's request): a race takes 31 seconds on the first tier and 22 on the last, a
-ride 38 and 28. For an average player on Auto (83% of a flawless race, 73% of a flawless ride) a race gives 1.4 to 1.5 times the
-XP a minute of the same tier of bull up to the ninth, and 1.15 to 1.3 times after that.
+ride 37 and 28. With Auto on and the same skill in both, the same tier of race and bull give about the same XP a minute: within
+6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
+about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
-Levels a minute, with what the simulated player owns by then:
+Levels a minute in the race, with what the simulated player owns by then (the bull comes to about the same):
 
-| Level | Rebirths | Minigame tier | Boots or lasso tier | Race | Bull |
-|---|---|---|---|---|---|
-| 25 | 0 | 4 | 2 | 6 | 4 |
-| 50 | 1 | 6 | 4 | 18 | 13 |
-| 100 | 2 | 9 | 5 | 21 | 16 |
-| 150 | 2 | 11 | 5 | 9 | 8 |
-| 175 | 3 | 12 | 6 | 17 | 15 |
-| 185 | 3 | 13 | 6 | 18 | 16 |
-| 250 | 4 | 17 | 6 | 34 | 30 |
-| 350 | 5 | 18 | 6 | 31 | 27 |
-| 450 | 6 | 18 | 6 | 31 | 27 |
+| Level | Rebirths | Minigame tier | Boots or lasso tier | Race |
+|---|---|---|---|---|
+| 25 | 0 | 4 | 2 | 6 |
+| 50 | 1 | 6 | 4 | 18 |
+| 100 | 2 | 9 | 5 | 21 |
+| 150 | 2 | 11 | 5 | 9 |
+| 175 | 3 | 12 | 6 | 17 |
+| 185 | 3 | 13 | 6 | 18 |
+| 250 | 4 | 17 | 6 | 34 |
+| 350 | 5 | 18 | 6 | 31 |
+| 450 | 6 | 18 | 6 | 31 |
 
-It is slowest just before a rebirth: 9 and 6 at level 90, 6 and 5 at 165, 19 and 17 at 340.
+It is slowest just before a rebirth: 9 at level 90, 6 at 165, 19 at 340.
 
 Past 300 a level costs 0.6% more than the one before, for what is still to come. A rebirth raises the limit by 100 and more, which makes its
 top levels cost 1.8 to 2.1 times as much, for 1.8 times the XP. So with every upgrade bought each rebirth takes a bit longer than
-the one before (2.6 hours for the ninth), and new tiers like today's bring that down again.
+the one before. The boots and lassos of tiers 7 to 11 come in between and slow that down: a normal player's ninth takes 1.1 hours and the twelfth 1.9,
+where they took 2.3 and 8 before.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
@@ -110,7 +113,7 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
 | 0 | 50 | All of Zone 2, and the Emu, the Cow and the Horse. The Ostrich is hard, the Buffalo close to impossible |
-| 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are hard |
+| 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are very hard |
 | 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
 | 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
 | 4 and up | 350 and up | Everything in World 1 |
@@ -128,13 +131,15 @@ than a player has saved in it, the rest goes on to the next level. No level is e
   `src/client/UI/LevelBars.luau`.
 - `src/client/LevelUp.luau` plays the celebration. It waits while the player's
   `InMinigame` attribute is true.
-- `src/client/Training/LevelBar.luau` shows the bar and each level up live during training.
+- `src/client/Training/LevelBar.luau` shows the bar and each level up live during training:
+  "LEVEL UP!", light round the body you see (in a race that is your copy on the long course, not your
+  real character on the oval), and `LevelUp_Run`, a clip of the arms and head only.
   Such a level is not shown again after the round: no clip, no burst, no banner. Only one that comes
   just as you leave, too late for the bar, gets its banner right then. Check: `lune run tests/level_once/check.luau`.
 
 ## The level-up animation
 
-Two standard clips, `LevelUp_Strength` and `LevelUp_Speed`, made by
+Three standard clips, `LevelUp_Strength`, `LevelUp_Speed` and `LevelUp_Run` (during a round), made by
 `assets/animation/level_r15.py` into `src/shared/Clips/LevelUp.luau`. Edit and
 publish them exactly like the chase clips (docs/CHASE.md, "Animations"); a live
 game needs their ids in `src/shared/Chase/AnimationIds.luau`. A rebirth plays the

@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 local Signal = require(script.Parent.Signal)
 local Context = require(script.Parent.Context)
+local Controls = require(script.Parent.Controls)
 
 local Flight = {}
 
@@ -59,8 +60,6 @@ local fast = false
 local verticalInput = 0 -- from mobile buttons
 local player: Player? = nil
 local initialised = false
-local controls: any = nil
-local controlsLookedUp = false
 
 local function getCharacterParts(): (Model?, Humanoid?, BasePart?)
 	local p = player or Context.player
@@ -74,26 +73,6 @@ local function getCharacterParts(): (Model?, Humanoid?, BasePart?)
 		return character, nil, nil
 	end
 	return character, humanoid, root
-end
-
--- The default PlayerModule's controls give a camera-local move vector that
--- keeps working while the humanoid is PlatformStanding. Found lazily and
--- never waited on; Humanoid.MoveDirection is the fallback.
-local function getControls(): any
-	if controlsLookedUp then
-		return controls
-	end
-	controlsLookedUp = true
-	pcall(function()
-		local p = player or Context.player
-		local scripts = p and p:FindFirstChildOfClass("PlayerScripts")
-		local module = scripts and scripts:FindFirstChild("PlayerModule")
-		if module and module:IsA("ModuleScript") then
-			local playerModule = (require :: any)(module)
-			controls = playerModule:GetControls()
-		end
-	end)
-	return controls
 end
 
 local function textBoxFocused(): boolean
@@ -113,7 +92,9 @@ end
 -- World-space direction the player wants to move in (length 0..1).
 local function moveDirection(humanoid: Humanoid): Vector3
 	local camera = Workspace.CurrentCamera
-	local c = getControls()
+	-- Roblox's controls keep working while the humanoid is PlatformStanding; its MoveDirection
+	-- is the fallback.
+	local c = Controls.get()
 	if c and camera then
 		local ok, mv = pcall(function()
 			return c:GetMoveVector()
@@ -256,7 +237,7 @@ function Flight.setEnabled(on: boolean)
 		Flight.Changed:Fire(false, fast)
 		return
 	end
-	if not allowed or Players.LocalPlayer:GetAttribute("InMinigame") or Players.LocalPlayer:GetAttribute("Riding") then
+	if not allowed or Players.LocalPlayer:GetAttribute("InMinigame") or Players.LocalPlayer:GetAttribute("Riding") or Players.LocalPlayer:GetAttribute("RidingWith") then
 		return
 	end
 	local character, humanoid, root = getCharacterParts()

@@ -249,7 +249,7 @@ end
 local playerGui = make("PlayerGui")
 stubs["src/client/Training/Faces"] = {}
 stubs["src/client/Context"] = { playerGui = playerGui }
-stubs["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end }
+stubs["src/client/LevelUp"] = { live = function() end, seen = function() end, shine = function() end }
 stubs["src/client/State"] = { current = { levels = { strength = { level = 12, limit = 50, xp = 340, needed = 900 } }, rebirth = { ready = false } }, Changed = signal() }
 stubs["src/shared/Training/BullModels"] = { LOOKS = setmetatable({}, { __index = function()
 	return { steam = Color3.new(1, 1, 1) }
@@ -580,6 +580,37 @@ do
 		end
 		check(`hammering every {every} ticks doesn't ride it out`, fell >= 38, `{fell} of 40 fell`)
 	end
+	-- What a ride pays (docs/LEVELS.md, "Pace, by the minute"): being a little late costs little, mashing pays little.
+	for _, tier in { 1, 14, 18 } do
+		local function perMinute(press: (sim: any, n: number) -> number?): number
+			local share, ticks = 0, 0
+			for seed = 1, 60 do
+				local sim = BullRide.new(seed, tier, true)
+				local n = 0
+				while not sim.done do
+					n += 1
+					sim:step(press(sim, n))
+				end
+				share += sim.share
+				ticks += sim.tick
+			end
+			return share / ticks
+		end
+		local function late(by: number)
+			return function(sim)
+				local buck = sim.bucks[sim.at]
+				return if buck and sim.tick + 1 == buck.tick + by then buck.press else nil
+			end
+		end
+		local best = perMinute(late(0))
+		local good = perMinute(late(BullRide.PERFECT + 1)) / best
+		check(`bull {tier}: only Good presses pay over 0.9 of only Perfect ones, and less than them`, good > 0.9 and good < 1, good)
+		check(`bull {tier}: sitting there pays nothing`, perMinute(function() return nil end) == 0)
+		for _, every in { 1, 3, 5, 10, 16 } do
+			local mashed = perMinute(function(_, n) return if n % every == 0 then n // every % 4 + 1 else nil end) / best
+			check(`bull {tier}: hammering every {every} ticks pays under a third of a good ride`, mashed < 1 / 3, mashed)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -723,13 +754,13 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1280, 720), Vector2.new(84
 		local x, y = o.Position.X.Scale * w + o.Position.X.Offset - o.AnchorPoint.X * ow, o.Position.Y.Scale * h + o.Position.Y.Offset - o.AnchorPoint.Y * oh
 		return { x, y, x + ow, y + oh, name = o.Name }
 	end
-	local boxes = { box(r.hud:FindFirstChild("Loops")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")) }
+	local boxes = { box(r.hud:FindFirstChild("Loops")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelUp")) }
 	for _, o in playerGui:FindFirstChild("TrainingOverlay").children[1].children do
 		if o.Name == "Button" then
 			table.insert(boxes, box(o))
 		end
 	end
-	local ok, why = #boxes == 4, ""
+	local ok, why = #boxes == 5, ""
 	for i, a in boxes do
 		if a[1] < 0 or a[2] < 0 or a[3] > w or a[4] > h then
 			ok, why = false, a.name .. " is off the screen"

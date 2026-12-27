@@ -84,7 +84,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
-| `OfferTrade` | `{ kind: "animal" \| "good" \| "item", id, count }` how many of it you offer, 0 for none. Any change takes back both yeses | – |
+| `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |
 | `AcceptTrade` | `{ version, on }` yes to the two offers of that `version`; `on = false` takes it back | – |
 | `LeaveTrade` | `{}` stops the trade. Nothing changes hands | – |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
@@ -213,6 +213,10 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
+| `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |
+| `HopOff` | `{}` puts you on the ground beside it | – |
+| `RideAlone` | `{ alone }` whether you ride without passengers; the ones you have get off | – |
+| `OpenGate` | `{ gate: Model }` opens or closes a barn or fence gate that the animal you ride stands at (BarnGateService). On foot it is the gate's own prompt | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |

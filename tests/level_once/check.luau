@@ -163,8 +163,9 @@ local stubs = {
 	["src/shared/Riding"] = { SPEED = "RideSpeed" },
 	["src/client/Net"] = Net,
 	["src/client/Training/TrainingUI"] = { fit = function(_, place)
-		place(false)
+		place(false, 720, 1280)
 	end },
+	["src/client/Training/BullUI"] = {},
 	["src/client/Training/CardLayout"] = { BAR_UP = 12 },
 	["src/client/Chase/AnimationLibrary"] = { loadClip = function()
 		table.insert(shown, "clip")
@@ -192,7 +193,7 @@ env.Instance = { new = function(class: string)
 		table.insert(shown, "sparks")
 	elseif class == "CanvasGroup" then
 		table.insert(shown, "banner")
-	elseif class == "Part" then
+	elseif class == "Part" or class == "Weld" then
 		return setmetatable({}, { __newindex = function() end })
 	end
 	return inst
@@ -242,10 +243,21 @@ local function expect(name: string, wanted: string)
 	check(name, got == wanted, got)
 	table.clear(shown)
 end
+-- In a race you see yourself as a copy, far from your real character.
+local racer = me.root:Clone()
+do
+	local copy, humanoid = Instance.new("Model"), Instance.new("Humanoid")
+	humanoid.RigType, humanoid.HipHeight = roblox.Enum.HumanoidRigType.R15, 2
+	humanoid.Parent, racer.Parent = copy, copy
+end
 local bar
 local function begin()
 	me.setBusy(true)
-	bar = LevelBar.new("speed")
+	bar = LevelBar.new("speed", { body = function()
+		return racer
+	end, cheer = function()
+		table.insert(shown, "cheer")
+	end })
 end
 local function over()
 	bar.destroy()
@@ -257,12 +269,13 @@ begin()
 state(4)
 celebration(4)
 pass(1)
-expect("in the round: on the bar", "bar 4, sparks")
+expect("in the round: on the bar", "bar 4, sparks, cheer")
+check("the light is on the racer you see", racer:FindFirstChild("FV_LevelUpSparks") ~= nil and racer.FV_LevelUpSparks:FindFirstChildOfClass("ParticleEmitter").LockedToPart and me.root:FindFirstChild("FV_LevelUpSparks") == nil)
 pass(30)
 state(5)
 celebration(5)
 pass(1)
-expect("the next round on Auto", "bar 5, sparks")
+expect("the next round on Auto", "bar 5, sparks, cheer")
 over()
 expect("nothing when it is over", "")
 
@@ -300,14 +313,14 @@ pass(1)
 over()
 celebration(10)
 pass(20)
-expect("seen on the bar, and word of the level after leaving", "bar 10, sparks")
+expect("seen on the bar, and word of the level after leaving", "bar 10, sparks, cheer")
 
 begin()
 state(12)
 celebration(12)
 pass(3)
 over()
-expect("two levels at once", "bar 11, bar 12, sparks")
+expect("two levels at once", "bar 11, bar 12, sparks, cheer")
 
 other.setBusy(true)
 celebration(4, 2)

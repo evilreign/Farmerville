@@ -5,9 +5,9 @@ Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All n
 
 ## Troughs
 
-The same six as for water, with the same size and capacity. The first two also cost the same; from the third on the
-food ones cost more. Each takes about 10 to 40 minutes to earn when a player wants it (income table in
-docs/UPGRADES.md). The price doesn't go up with how many a player has.
+The same six as for water, with the same size, capacity and price (`src/shared/Config/Water.luau`). By the income
+table in docs/UPGRADES.md each one from the third on takes about 15 to 50 minutes to earn: Aluminum after 1 hour of
+play, Concrete after 2, Gilded after 4 and Marble after 5. The price doesn't go up with how many a player has.
 
 | Trough | Price | Holds |
 |---|---|---|
