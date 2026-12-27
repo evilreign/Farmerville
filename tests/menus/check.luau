@@ -184,6 +184,7 @@ local State = {
 		plotId = 1,
 		upgrades = { speed = 2, strength = 3, race = 2, bull = 3 },
 		feedOpen = { food_common = 3 },
+		crates = { crate_water = 1, crate_grand = 12 },
 		inventory = { trough_wooden = 2, feedtrough_wooden = 1, food_common = 12, fence_t2 = 40 },
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
@@ -253,6 +254,9 @@ local stubs = {
 		table.insert(asked, "Off")
 		riding = nil
 	end },
+	["src/client/CrateShow"] = { open = function(id)
+		table.insert(asked, "Open " .. id)
+	end },
 	["src/client/Flight"] = { Changed = signal("Flight"), toggle = function() end, setAllowed = function() end },
 	["src/client/UI/PhoneStats"] = none,
 	["src/client/UI/Notifications"] = none,
@@ -316,7 +320,7 @@ local stubs = {
 	["src/shared/FinishLook"] = { has = function()
 		return true
 	end },
-	["src/shared/Models"] = { build = picture.of, buildFence = picture.of },
+	["src/shared/Models"] = { build = picture.of, buildFence = picture.of, buildCrate = picture.of },
 	["src/shared/Models/Good"] = { build = picture.of },
 	["src/shared/Animals"] = {
 		ZONES = luau.load("return " .. string.match(fs.readFile("src/shared/Animals.luau"), "Animals%.ZONES = (%b{})") :: string)(),
@@ -691,6 +695,19 @@ look("inventory_items", PC, { "FV_Windows" })
 fire(find(playerGui.FV_Windows, "Tab_Goods"), "Activated")
 look("inventory_goods", PC, { "FV_Windows" })
 closed("inventory")
+for name, screen in { inventory_crates = PC, inventory_crates_phone = PHONE, inventory_crates_small_phone = SMALL, inventory_crates_upright_phone = UPRIGHT } do
+	on(screen)
+	Inventory.open()
+	fire(find(playerGui.FV_Windows, "Tab_Landscape & Decor"), "Activated")
+	look(name, screen, { "FV_Windows" })
+	table.clear(asked)
+	local card = find(playerGui.FV_Windows, "Crate_crate_water")
+	fire(find(card, "Open"), "Activated")
+	check(name .. ": opens the one that was picked", asked[1] == "Open crate_water", asked[1])
+	if Window.current then
+		closed(name)
+	end
+end
 
 -- The order board, with the longest names of items there are.
 local Trading = load("src/client/UI/TradingUI")
