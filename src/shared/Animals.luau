@@ -123,8 +123,10 @@ export type Species = {
 	--   Zone 7  166-210, strength 178-210  Iguana, Armadillo, Vulture, Warthog, Baboon
 	--   Zone 8  204-240, strength 213-235  Meerkat, Zebra, Gazelle, Hyena, KingCobra
 	--   Zone 9  226-270, strength 239-270  Giraffe, Cheetah, Rhino, Lion, Elephant
+	-- World 2:
+	--   Zone 3 (The Breakthrough)  350-402, strength 355-400  Compsognathus, Protoceratops, Gallimimus, Plateosaurus, Kentrosaurus
 	-- The weakest animal of a zone is always stronger than the strongest one of the zone before
-	-- (Alex; tests/zone_strength). So the next zone starts above 270 (docs/CHASE.md).
+	-- (Alex; tests/zone_strength). So World 2's first zone starts above 270 (docs/CHASE.md).
 	stats: { speed: number, strength: number },
 	-- Published animation ids by clip name, for the live game (docs/ANIMALS.md,
 	-- "Publishing"). In Studio the imported clips play without them.
@@ -649,6 +651,62 @@ Animals.SPECIES = {
 		stats = { speed = 242, strength = 270 },
 		eyes = { left = Vector3.new(-1.115, 2.053, -0.163), right = Vector3.new(1.115, 2.053, -0.163), radius = 0.26, restLeft = Vector3.new(-1.115, 0.057, -2.059), restRight = Vector3.new(1.115, 0.057, -2.059) },
 		neck = { centre = Vector3.new(0, -0.533, -0.062), axis = Vector3.new(0, 0.989, 0.145), radius = 1.487, noose = 1.637, restCentre = Vector3.new(0, -0.12, 0.523), restAxis = Vector3.new(0, 0.25, -0.968) },
+		clipIds = {},
+	},
+	-- World 2, zone 3 (The Breakthrough). In no zone list until that map is built, so none come out yet.
+	Compsognathus = {
+		walkSpeed = 1.87,
+		runSpeed = 5.78,
+		fleeSpeed = 9.36,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 372, strength = 355 },
+		eyes = { left = Vector3.new(-0.076, 0.293, 0.059), right = Vector3.new(0.076, 0.293, 0.059), radius = 0.043, restLeft = Vector3.new(-0.076, 0.032, -0.297), restRight = Vector3.new(0.076, 0.032, -0.297) },
+		neck = { centre = Vector3.new(0, -0.179, -0.236), axis = Vector3.new(0, 0.523, 0.852), radius = 0.075, noose = 0.083, restCentre = Vector3.new(0, -0.219, 0.2), restAxis = Vector3.new(0, 0.8, -0.6), base = { bone = "Neck", restCentre = Vector3.new(-0.001, 0.071, -0.157), restAxis = Vector3.new(0.000, 0.557, -0.830), noose = 0.106, wide = 0.79, head = Vector3.new(0.001, -0.041, -0.386), headRadius = 0.176, land = 1.5 } },
+		clipIds = {},
+	},
+	Protoceratops = {
+		walkSpeed = 1.47,
+		runSpeed = 4.55,
+		fleeSpeed = 7.67,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 350, strength = 366 },
+		eyes = { left = Vector3.new(-0.376, 0.708, 0.312), right = Vector3.new(0.376, 0.708, 0.312), radius = 0.097, restLeft = Vector3.new(-0.376, 0.066, -0.771), restRight = Vector3.new(0.376, 0.066, -0.771) },
+		neck = { centre = Vector3.new(0, -0.04, -0.119), axis = Vector3.new(0, 0.888, 0.461), radius = 0.560, noose = 0.531, restCentre = Vector3.new(0, -0.1, 0.076), restAxis = Vector3.new(0, 0.148, -0.989) },
+		clipIds = {},
+	},
+	Gallimimus = {
+		walkSpeed = 5.17,
+		runSpeed = 20.22,
+		fleeSpeed = 34.13,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 402, strength = 377 },
+		eyes = { left = Vector3.new(-0.253, 0.643, 0.183), right = Vector3.new(0.253, 0.643, 0.183), radius = 0.08, restLeft = Vector3.new(-0.253, 0.141, -0.653), restRight = Vector3.new(0.253, 0.141, -0.653) },
+		neck = { centre = Vector3.new(0, -0.697, -1.209), axis = Vector3.new(0, 0.288, 0.958), radius = 0.448, noose = 0.493, restCentre = Vector3.new(0, -1.162, 0.773), restAxis = Vector3.new(0, 0.937, -0.349), base = { bone = "Neck2", restCentre = Vector3.new(0.003, 0.108, -0.241), restAxis = Vector3.new(0.000, 0.704, -0.710), noose = 0.637, wide = 0.79, head = Vector3.new(-0.004, -0.064, -0.838), headRadius = 0.442, land = 1.5 } },
+		clipIds = {},
+	},
+	Plateosaurus = {
+		walkSpeed = 3.44,
+		runSpeed = 9.81,
+		fleeSpeed = 16.47,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 368, strength = 389 },
+		eyes = { left = Vector3.new(-0.185, 0.86, 0.195), right = Vector3.new(0.185, 0.86, 0.195), radius = 0.088, restLeft = Vector3.new(-0.185, 0.065, -0.879), restRight = Vector3.new(0.185, 0.065, -0.879) },
+		neck = { centre = Vector3.new(0, -1.242, -1.647), axis = Vector3.new(0, 0.668, 0.744), radius = 0.477, noose = 0.524, restCentre = Vector3.new(0, -1.444, 1.473), restAxis = Vector3.new(0, 0.636, -0.771), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.053, -0.422), restAxis = Vector3.new(0.000, 0.466, -0.885), noose = 0.793, wide = 0.84, head = Vector3.new(-0.001, -0.206, -1.121), headRadius = 0.399, land = 1.5 } },
+		clipIds = {},
+	},
+	Kentrosaurus = {
+		walkSpeed = 1.81,
+		runSpeed = 5.38,
+		fleeSpeed = 8.80,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 360, strength = 400 },
+		eyes = { left = Vector3.new(-0.246, 0.843, 0.244), right = Vector3.new(0.246, 0.843, 0.244), radius = 0.074, restLeft = Vector3.new(-0.246, 0.005, -0.878), restRight = Vector3.new(0.246, 0.005, -0.878) },
+		neck = { centre = Vector3.new(0, -0.409, -0.227), axis = Vector3.new(0, 0.923, 0.385), radius = 0.489, noose = 0.542, wide = 0.75, restCentre = Vector3.new(0, -0.107, 0.455), restAxis = Vector3.new(0, 0.119, -0.993) },
 		clipIds = {},
 	},
 } :: { [string]: Species }

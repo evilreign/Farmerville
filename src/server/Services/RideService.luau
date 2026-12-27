@@ -406,6 +406,7 @@ function RideService.hopOff(player: Player, beside: boolean)
 		return
 	end
 	guestOf[player] = nil
+	player:SetAttribute(Riding.SPOT, nil)
 	for place, guest in table.clone(ride.guests) do
 		if guest.player ~= player then
 			continue
@@ -422,14 +423,16 @@ function RideService.hopOff(player: Player, beside: boolean)
 		guest.humanoid.HipHeight = guest.hip
 		guest.humanoid.Sit = false
 		if player.Character == guest.character and guest.humanoid.Health > 0 then
+			if beside then
+				local at = upright(ride.animal:GetPivot())
+				local spot = Ground.characterCFrame(guest.character, spotBeside(ride.animal, at * CFrame.new(0, 0, guest.z)), at.LookVector)
+				guest.character:PivotTo(spot)
+				guest.root.AssemblyLinearVelocity = Vector3.zero
+				player:SetAttribute(Riding.SPOT, spot) -- their client goes there too
+			end
 			pcall(function()
 				guest.root:SetNetworkOwner(player)
 			end)
-			if beside then
-				local at = upright(ride.animal:GetPivot())
-				guest.character:PivotTo(Ground.characterCFrame(guest.character, spotBeside(ride.animal, at * CFrame.new(0, 0, guest.z)), at.LookVector))
-				guest.root.AssemblyLinearVelocity = Vector3.zero
-			end
 		end
 	end
 	player:SetAttribute(Riding.WITH, nil)

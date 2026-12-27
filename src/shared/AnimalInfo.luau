@@ -466,6 +466,46 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 50,
 		growSeconds = 900,
 	},
+	Compsognathus = {
+		space = 12,
+		maxWater = 60,
+		maxFood = 70,
+		waterPerHour = 18,
+		foodPerHour = 14,
+		growSeconds = 840,
+	},
+	Protoceratops = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 140,
+		waterPerHour = 36,
+		foodPerHour = 28,
+		growSeconds = 870,
+	},
+	Gallimimus = {
+		space = 38,
+		maxWater = 170,
+		maxFood = 190,
+		waterPerHour = 46,
+		foodPerHour = 38,
+		growSeconds = 900,
+	},
+	Plateosaurus = {
+		space = 44,
+		maxWater = 210,
+		maxFood = 240,
+		waterPerHour = 56,
+		foodPerHour = 46,
+		growSeconds = 930,
+	},
+	Kentrosaurus = {
+		space = 46,
+		maxWater = 220,
+		maxFood = 250,
+		waterPerHour = 58,
+		foodPerHour = 48,
+		growSeconds = 960,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".

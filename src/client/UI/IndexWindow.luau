@@ -195,6 +195,7 @@ function IndexWindow.open()
 	for _, model in Animals.list() do
 		table.insert(variants, model.Name)
 	end
+	variants = AnimalIndex.inZones(variants, Animals.ZONES)
 	Window.open({
 		name = WINDOW_NAME,
 		title = "Animal Index",
