@@ -72,7 +72,7 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	nextEffect.TextColor3 = Colors.woodGood
 
 	local bottom = C.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 7, Parent = body })
-	local _, price = C.price(0, { textSize = 22, color = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Parent = bottom })
+	local _, price = C.price(0, { textSize = 22, compactFrom = 1e7, color = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Parent = bottom })
 
 	local buying = false
 	local shownTier = 0
