@@ -22,12 +22,12 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | 3 | 6,000 | 16x | 20,000 | 20% less |
 | 4 | 30,000 | 64x | 150,000 | 30% less |
 | 5 | 400,000 | 250x | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 1,000x | | |
-| 7, Frost | 1 billion | 3,000x | | |
-| 8, Molten | 4 billion | 9,000x | | |
-| 9, Thunder | 12 billion | 27,000x | | |
-| 10, Diamond | 30 billion | 80,000x | | |
-| 11, Cosmic | 75 billion | 240,000x | | |
+| 6 | 7,000,000 | 1,000x | | |
+| 7, Frost | 400 million | 3,000x | | |
+| 8, Molten | 1.2 billion | 9,000x | | |
+| 9, Thunder | 4 billion | 27,000x | | |
+| 10, Diamond | 12 billion | 80,000x | | |
+| 11, Cosmic | 35 billion | 240,000x | | |
 
 | Bucket | Holds | Price | A normal player buys it after |
 |---|---|---|---|
@@ -94,13 +94,18 @@ a tier keep it and what it saves.
 
 A normal player's income in coins an hour, from the simulation (docs/LEVELS.md), with the coins kept at each rebirth:
 
-| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
+| After, before the prices of Zones 4 to 9 were lowered | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
 |---|---|---|---|---|---|---|---|---|
 | Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
-Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 hours and the
-last after about 15, when they earn 1.5 billion and 60 to 80 billion an hour. They don't change how long World 1 takes.
+Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 to 6 hours
+and tier 9 after about 9. They don't change how long World 1 takes.
+
+The last runs, bulls, boots and lassos are priced by what one order board pays a full farm. An upgrade should wait for the zone it belongs to
+(owner's request). A farm with a couple of Zone 8 animals and the rest from Zones 6 and 7, with some Huge and gold items, makes about 80 to 160 million coins from
+a board of 5 minutes. For it the last run or bull is about 4 boards, and both together 9. The two for Zone 9 come to 1.4 billion for race and bull together. With a
+farm full of Zone 9 animals a board pays about 300 million.
 Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 
