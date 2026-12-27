@@ -564,7 +564,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		end
 		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, look.top + (i - 1) * look.line), Size = UDim2.new(1, -16, 0, look.line), Parent = note })
 		picture(line, win, item.key, look.line, { Position = UDim2.fromOffset(2, 0) })
-		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = look.item, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(look.line + 5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 1, 0), Parent = line })
+		-- As high as its text, and smaller for "Komodo Dragon Scale".
+		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextScaled = true, TextColor3 = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, look.line + 5, 0.5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 0, look.item + 1), Parent = line })
 		counts[i] = {
 			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = look.item, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -look.item * 2 - 4, 0, 0), Size = UDim2.new(0, look.item * 2 + 4, 1, 0), Parent = line }),
 			item = item,

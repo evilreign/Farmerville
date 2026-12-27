@@ -436,11 +436,12 @@ local function shown(inst, top): boolean
 	end
 	return true
 end
--- (The inventory's bag covers the panel that it is in, and the pills are a rarity's own color.)
+-- (The inventory's bag and the order board cover the panel that they are in, the pills are a rarity's own color,
+-- a coin has a shine, and a button that is switched off is gray on purpose.)
 -- A surface that is light and has hardly any colour: what the old menus were made of.
 local function pale(root): string?
 	for _, d in root:GetDescendants() do
-		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and not d:FindFirstChild("Bag", true) and shown(d, root) then
+		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and d.Name ~= "Shine" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and d:FindFirstChild("BiggerBanner", true)) and shown(d, root) then
 			local gradient = d:FindFirstChildOfClass("UIGradient")
 			local points = if gradient then gradient.Color.Keypoints else { { Value = Color3.new(1, 1, 1) } }
 			local tint = d.BackgroundColor3
@@ -617,6 +618,33 @@ look("inventory_items", PC, { "FV_Windows" })
 fire(find(playerGui.FV_Windows, "Tab_Goods"), "Activated")
 look("inventory_goods", PC, { "FV_Windows" })
 closed("inventory")
+
+-- The order board, with the longest names of items there are.
+local Trading = load("src/client/UI/TradingUI")
+local wanted = { "komodo_scale", "tortoise_egg", "cheetah_fur", "cow_milk", "zebra_hair", "tree_frog_slime" }
+local orders = { window = 1, endsAt = os.time() + 200, list = {} }
+for i = 1, 10 do
+	local items = {}
+	for j = 1, 3 do
+		items[j] = { key = wanted[(i + j - 2) % #wanted + 1], count = j }
+	end
+	local order = { buyer = "Farmer " .. i, items = items, pay = 0, done = false }
+	order.pay = math.floor(load("src/shared/Config/Orders").sellValue(order) * (2 + i / 10))
+	orders.list[i] = order
+end
+State.current.orders = orders
+State.current.rebirth = { coinMultiplier = 1 }
+for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SMALL, orders_upright_phone = UPRIGHT } do
+	windows(name, screen, Trading.openOrders)
+	local names = 0
+	for _, d in playerGui.FV_Windows:GetDescendants() do
+		if d.Name == "Name" and d:IsA("TextLabel") and d.Text == "Komodo Dragon Scale" then
+			names += if d.TextScaled then 1 else 0
+		end
+	end
+	check(name .. ": long names shrink", names > 0, names)
+	closed(name)
+end
 
 local Naming = load("src/client/UI/NamingScreen")
 local mine = State.current.animals
