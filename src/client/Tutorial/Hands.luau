@@ -80,8 +80,10 @@ local function spot(aim: Aim, ghost: Vector3?, confirm: () -> GuiObject?, name: 
 			return button
 		end
 	end
-	local word = if aim.touch then "Tap" else "Click"
-	return { text = word .. " the floor of your barn", at = aim.floor, label = word .. " here" }
+	if aim.touch then
+		return { text = "Drag it into your barn", at = aim.floor, label = "Drag it here" }
+	end
+	return { text = "Click the floor of your barn", at = aim.floor, label = "Click here" }
 end
 
 -- In build mode.
@@ -104,7 +106,8 @@ local function building(want: Want?, aim: Aim): Press?
 		if s.mode == "move" then
 			return spot(aim, ghost, confirm, "Tap the check mark")
 		end
-		local move = press(find(screen("FV_ActionBar"), "Move"), "Press Move")
+		-- Over the trough, or on a touch screen at the edge with the other buttons.
+		local move = press(find(screen("FV_ActionBar"), "Move") or find(board, "Move"), "Press Move")
 		if move then
 			return move
 		end
