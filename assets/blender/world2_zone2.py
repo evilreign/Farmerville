@@ -293,7 +293,6 @@ def gemwall_a(s):
     vein(s, f, ((-18, 8.5), (-13, 12.5), (-7, 11.0), (-1, 14.5), (5, 19.0), (9, 23.5)), 2.6)
     vein(s, f, ((-1, 14.5), (5, 12.0), (11, 13.5), (17, 11.0)), 1.7)
     wallgem(s, f, -4.0, 6.6, "gem_ruby", 9.4, 2.4, lean=0.15, second=(-1, 0.55))
-    s.weight = 0.8
 
 
 def gemwall_b(s):
@@ -309,7 +308,6 @@ def gemwall_b(s):
         lash(k, (e * 7.62, -7.0, 13.5), (0, 0, 1), 1.04, 0.7)
     k.tube([(-10.8, -7.0, 15.3), (0, -7.0, 15.5), (10.8, -7.0, 15.2)], [0.96, 1.04, 0.96], "gem_pitwood", 10)
     lantern(s, (-5.0, -7.2, 10.4), 0.62, hang=2.6)
-    s.weight = 0.85
 
 
 def gemwall_c(s):
@@ -321,7 +319,6 @@ def gemwall_c(s):
     vein(s, f, ((3, 24), (8, 19.5), (13, 17.5), (20, 19)), 2.0)
     wallgem(s, f, -16.0, 9.2, "gem_sapphire", 10.0, 2.6, lean=-0.1, second=(1, 0.52))
     wallgem(s, f, 9.6, 9.8, "gem_amethyst", 9.0, 2.4, lean=0.2)
-    s.weight = 0.75
 
 
 def motherlode(s):
@@ -353,7 +350,6 @@ def motherlode(s):
     ladder(k, (x0 - 2.0, y0 - 2.4, 0), (x0 - 1.0, y0 + 0.2, 14.0))
     lantern(s, (x1 - 1.2, y0 + 1.0, 12.2), 0.7)
     lantern(s, (x0 + 1.0, y0 + 0.6, 6.6), 0.6)
-    s.weight = 0.7
 
 
 def ladder(k, a, b, w=1.9):
@@ -391,7 +387,6 @@ def strongroom(s):
     k.box((3.2, 3.2, 1.6), (4.2, 1.3, 1.1), "gem_board", 0.1)
     cutgem(s, "gem_ruby", V(4.2, 1.3, 2.95), 1.25)
     lantern(s, (0.6, -2.2, 10.8), 0.62, hang=3.4)
-    s.weight = 0.8
 
 
 # ===========================================================================
@@ -412,7 +407,6 @@ def tunnelframe(s):
             s.rock((a, b, c), (e * x, y, 0), "gem_rock")
         lantern(s, (e * 7.4, -7.0, 17.6), 0.85, hang=4.9)
     crystal(s, "gem_topaz", V(18.2, 2.4, 6.0), V(-0.12, -0.45, 1), 5.4, 1.4)
-    s.weight = 1.0
 
 
 def gemarch(s):
@@ -434,7 +428,6 @@ def gemarch(s):
     cutgem(s, "gem_ruby", V(0, y - 0.3, 27.6), 3.3, V(0, -1, 0.05), sides=8, spin=TAU / 16)
     heart(s, "gem_ruby", V(0, y, 27.6))
     k.tube([V(math.cos(TAU * i / 16) * 3.35, y + 0.1, 27.6 + math.sin(TAU * i / 16) * 3.35) for i in range(16)], 0.52, "gem_gold", 7, closed=True)
-    s.weight = 0.7
 
 
 # ===========================================================================
@@ -449,7 +442,6 @@ def gemcart(s):
     k.box((3.7, 6.2, 0.6), (0, 0, top - 1.1), "gem_ballast", 0.1, M=M)
     cutgem(s, "gem_sapphire", M @ V(0.1, -1.6, top + 0.15), 1.75, V(0.35, -0.55, 1))
     cutgem(s, "gem_ruby", M @ V(-0.2, 1.75, top + 0.05), 1.45, V(-0.55, 0.2, 1), spin=0.5)
-    s.weight = 1.1
 
 
 def goldcart(s):
@@ -460,7 +452,6 @@ def goldcart(s):
     for x, y, a, b, c, kk in ((0, -1.9, 3.6, 3.0, 2.2, "gem_rock"), (0.2, 1.9, 3.5, 3.1, 2.0, "gem_rock"), (-0.1, 0.1, 3.0, 3.0, 3.1, "gem_gold")):
         s.rock((a, b, c), M @ V(x, y, top - 1.0), kk, bevel=0.12)
     s.rock((1.9, 1.8, 1.4), (4.6, -3.2, 0), "gem_gold", bevel=0.14)
-    s.weight = 1.1
 
 
 def tippedcart(s):
@@ -469,7 +460,6 @@ def tippedcart(s):
     crystal(s, "gem_emerald", V(5.4, -1.0, 1.0), V(0.8, -0.5, 0.42), 4.6, 1.25)
     s.rock((3.4, 3.0, 1.7), (4.2, 1.9, 0), "gem_rock")
     s.rock((2.2, 2.0, 1.2), (3.4, -2.9, 0), "gem_gold", bevel=0.14)
-    s.weight = 1.1
 
 
 def rails(s):
@@ -521,7 +511,6 @@ def gemlift(s):
     k.beam((6.0, -3.1, 3.4), (7.0, -3.1, 4.9), 0.35, 0.35, (0, -1, 0), "gem_iron", 0.05)
     k.tube([(7.0, -3.0, 4.9), (7.0, -4.2, 4.9)], 0.2, "gem_pitwood", 7)
     lantern(s, (2.6, -3.6, 0.72), 0.7)
-    s.weight = 1.0
 
 
 def gemstand(key, L, r, lean, second=None, gold=False):
@@ -571,7 +560,6 @@ def pillar(s):
     y = min(p.y for p in (f.at(-2.6, z)[0] for z in (11.5, 12.8)) if p is not None)
     lantern(s, (-2.6, y - 1.8, 8.6), 0.7, hang=2.2)
     k.beam((-2.6, y + 0.8, 12.8), (-2.6, y - 2.2, 12.8), 0.5, 0.5, (0, 0, 1), "gem_iron", 0.05)
-    s.weight = 0.8
 
 
 def spire(s, up=True):
@@ -679,16 +667,16 @@ def toolrack(s):
     cutgem(s, "gem_topaz", V(3.7, -2.0, 2.5), 1.0, V(-0.3, -0.5, 1))
 
 
-MODELS = {"Gem" + _n: _fn for _n, _fn in dict(
-    # over the trail
-    FrameArch=tunnelframe, Arch=gemarch,
-    # in the walls
-    Wall_A=gemwall_a, Wall_B=gemwall_b, Wall_C=gemwall_c, Motherlode=motherlode, Strongroom=strongroom,
-    # on the floor
-    Cart=gemcart, GoldCart=goldcart, TippedCart=tippedcart, Rails=rails, RailsEnd=railsend, Lift=gemlift, Pillar=pillar, Stalagmite=spire, Sluice=sluice,
+def named(**models):
+    return {"Gem" + n: fn for n, fn in models.items()}
+
+
+# Three packs, so that each has a texture as sharp as World 1's: what stands on the floor, what the trail
+# leads under or past (world2_zone2arches.py) and what is set into the walls (world2_zone2walls.py).
+MODELS = named(
+    Cart=gemcart, GoldCart=goldcart, TippedCart=tippedcart, Rails=rails, RailsEnd=railsend, Lift=gemlift, Stalagmite=spire, Stalactite=hangingspire, Sluice=sluice,
     Ruby=gemstand("gem_ruby", 7.2, 1.7, 0.12, (1, 0.52)), Sapphire=gemstand("gem_sapphire", 9.6, 2.2, -0.08), Emerald=gemstand("gem_emerald", 6.2, 1.6, -0.16, (-1, 0.5), True),
     Amethyst=gemstand("gem_amethyst", 11.0, 2.5, 0.08, (-1, 0.46)), Topaz=gemstand("gem_topaz", 5.2, 1.4, 0.18, None, True),
-    GoldRock=goldrock, GoldRubble=rubble, Stones=pebbles, GoldStack=goldstack, Scale=gemscale, Lantern=lanternpost, ToolRack=toolrack,
-    # from the roof
-    Stalactite=hangingspire,
-).items()}
+    GoldRock=goldrock, GoldRubble=rubble, Stones=pebbles, GoldStack=goldstack, Scale=gemscale, Lantern=lanternpost, ToolRack=toolrack)
+ARCHES = named(FrameArch=tunnelframe, Arch=gemarch, Pillar=pillar, Strongroom=strongroom)
+WALLS = named(Wall_A=gemwall_a, Wall_B=gemwall_b, Wall_C=gemwall_c, Motherlode=motherlode)
