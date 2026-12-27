@@ -66,6 +66,20 @@ At the bottom of the board a player picks an item and presses **Advertise**. At 
 next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
 
+## The delivery truck
+
+Hank's truck stands beside the order board with its tailgate down, on the grass between the board and the big oak.
+
+- Every order you fill hops into the bed as one box. The truck holds 18.
+- 30 seconds after the last box it shuts its tailgate, the driver waves, and it drives south over the meadow and fades out.
+  An empty truck just waits. A full one leaves after 2 seconds.
+- 20 seconds later it comes back empty, turns and backs into its place. Orders can be filled all the time: boxes for a truck that is
+  away or full wait on the grass beside its place, and it comes back after 3 seconds to get them.
+- Everyone has a truck of their own that only they see, because everyone has their own orders. It is only for show: the server
+  and the pay know nothing of it, and it starts empty when you join.
+- It is solid only while it is parked, and not until you have stepped away from it, so it can't hit you or shut you in.
+- Until its models are imported ([ASSETS.md](ASSETS.md)) there is no truck.
+
 ## Prices
 
 Coins for one ordinary item without an order:
@@ -96,4 +110,7 @@ one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 time
 - `src/server/Services/OrderService.luau`: checks and pays. The player must be near Hank.
 - `src/server/World/TradingPost.luau`: builds the stall, Hank, the board and the barrel.
 - `src/client/UI/TradingUI.luau`: the windows.
+- `src/client/OrderTruck.luau`: the delivery truck. Its road, times and boxes are in `src/shared/Config/OrderTruck.luau`, its
+  model in `assets/blender/order_truck.py`, its clips (`Truck_...`) in `assets/animation/decor_truck.py`, and
+  `tests/order_truck` checks it.
 - `docs/NETWORK_API.md`, "Orders and selling": the requests and state.
