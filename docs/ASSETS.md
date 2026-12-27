@@ -273,6 +273,17 @@ boot, commit both files, import the pack again and publish the code and the mode
 The boots replace the player's own feet and lower legs (hidden while boots are on), so they can
 have a slim ankle and a pointed toe. `assets/previews/worn_player.png` shows them on players.
 
+### The building hammer
+
+One file, `assets/Shops/Hammer_Farm.glb`, with one texture: the hammer players hold in build mode.
+
+1. Import it (scale 1, keep the names `Body` and `Face`).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. It lands in `Gear`.
+
+It doesn't need a bake. Until then a hammer made of simple parts stands in. The script is
+`assets/blender/hammer.py`, and `src/shared/Models/Hammer.luau` makes the tool. The picture on the
+hotbar is the `Hammer` icon below. Check: `lune run tests/hammer/check.luau`.
+
 ## Hank's Trading Post
 
 One file, `assets/Shops/FarmPack_Trading.glb`, with one texture. It is a pack like the ones
@@ -385,6 +396,9 @@ Rules for new assets:
 menu shares, and the icons. Upload each as an image and put its number in `src/shared/Config/UIArt.luau`. Until
 then the game draws its plain look. Menus use them through `C.board`, `C.icon` and `C.button({ art = true })`
 in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
+
+Build mode has 14 of the icons (`Hammer` to `Ruler` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
+`lune run tests/build_screen/check.luau` checks it on common screens, and `tests/build_screen/draw.js` draws it.
 
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with
 `python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
