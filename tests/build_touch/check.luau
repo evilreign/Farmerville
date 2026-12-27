@@ -271,7 +271,12 @@ aim(tool, LEFT - 12, MIDDLE - 2)
 tool:click()
 local start = tool.start
 local finish = aim(tool, 24, start.Z)
-check("a fence drawn across the barn ends at its wall", near(finish, LEFT, start.Z) and tool.runValid, finish)
+F.notices = {}
+tool:click()
+check("a fence drawn across the barn is red to where you point", near(finish, 24, start.Z) and not tool.runValid and tool.cursorMarker.Color == Placement.INVALID_COLOR, finish)
+check("a press then builds nothing and says why", #called == 0 and F.notices[1] == "The barn is in the way.", F.notices[1])
+finish = aim(tool, LEFT + 1.5, start.Z)
+check("pointed at the wall it ends there", near(finish, LEFT, start.Z) and tool.runValid, finish)
 tool:click()
 check("and is built up to there", #called == 1 and near(called[1].b, LEFT, start.Z))
 F.notices = {}
@@ -283,7 +288,7 @@ tool = newTool()
 aim(tool, -8, MIDDLE + 2)
 tool:click()
 start = tool.start
-finish = aim(tool, LEFT - 12, start.Z)
+finish = aim(tool, LEFT - 0.5, start.Z)
 check("a fence in the barn ends at the inside of its wall", near(finish, INNER, start.Z) and tool.runValid, finish)
 tool:destroy()
 
@@ -291,12 +296,9 @@ camera.CFrame = CFrame.new(LEFT, 60, MIDDLE) * CFrame.Angles(math.rad(-90), 0, 0
 frame()
 local thing = put("thing", build("deco_gnome", SIZES.deco_gnome), LEFT - 14, MIDDLE)
 frame()
-local function halfOf(axis: string): number
-	return load("src/shared/Config/Catalog").get("deco_gnome").size[axis] / 2
-end
+F.sent, F.notices = {}, {}
 mouseDrag(screen(LEFT - 14, 0, MIDDLE), screen(LEFT, 0, MIDDLE))
-local where = pivotOf(thing).Position
-check("a thing dragged into the wall stands beside it", near(where, LEFT - halfOf("X"), where.Z) or near(where, INNER + halfOf("X"), where.Z), at(thing))
+check("a thing dropped in the wall goes back, and the player hears why", #F.sent == 0 and near(pivotOf(thing).Position, LEFT - 14, MIDDLE) and F.notices[1] == "The barn is in the way.", at(thing))
 thing:PivotTo(CFrame.new(LEFT, 0, MIDDLE))
 mouse(screen(LEFT, 0, MIDDLE) + INSET)
 F.sent = {}
@@ -305,20 +307,22 @@ check("one that is in the wall already can be moved away", #F.sent == 1 and pivo
 thing:PivotTo(CFrame.new(LEFT - 14, 0, MIDDLE))
 local pine = CFrame.new(-8, 0, MIDDLE)
 check("a tree in the barn is in its way", Placement.inBarnWall("land_tree_pine", pine, Vector3.one, CFrame.new()))
-check("and has no place beside it", Placement.besideBarn("land_tree_pine", pine, Vector3.one, CFrame.new(), HALF * 2, 0) == nil)
--- With no room to slide to, the thing you hold says why it is red.
-local slide = Placement.besideBarn
-Placement.besideBarn = function() return nil end
 State.current.inventory.deco_gnome = 1
 BuildMode.enter("deco_gnome")
 mouse(screen(LEFT, 0, MIDDLE) + INSET)
 local held = BuildMode.getSession()
-check("a sign over it says so", held.inWall and not held.valid and held.ghostSign ~= nil and held.ghostSign.Enabled)
+local function isRed(): boolean
+	return held.ghostHighlight.FillColor == Placement.INVALID_COLOR and held.ghostHighlight.FillTransparency < 0.5
+end
+check("a thing in the wall is where you point, and red", isRed() and not held.valid and math.abs(held.lastCF.Position.X - LEFT) <= 2)
+check("a sign over it says why", held.ghostSign.gui.Enabled and held.refusal.sign == "The barn is in the way", held.refusal.sign)
 mouse(screen(LEFT - 14, 0, MIDDLE) + INSET)
-check("and goes away again", held.valid and not held.ghostSign.Enabled)
-Placement.besideBarn = slide
-mouse(screen(LEFT, 0, MIDDLE) + INSET)
-check("a new one slides beside the wall", held.valid and math.abs(held.lastCF.Position.X - LEFT) >= halfOf("X"), held.lastCF.Position)
+check("it is fine again beside it", held.valid and not isRed() and not held.ghostSign.gui.Enabled)
+mouse(screen(LEFT - 34, 0, MIDDLE) + INSET)
+F.sent, F.notices = {}, {}
+check("over the edge of the land it is red too", isRed() and held.refusal.sign == "Outside your land", held.lastCF.Position)
+ui.callbacks.onConfirm()
+check("and a press places nothing and says why", #F.sent == 0 and string.find(F.notices[1], "inside your unlocked land") ~= nil, F.notices[1])
 BuildMode.exit()
 check("closed", actions.FV_BuildDrag == nil and F.hotbar() and GuiService.TouchControlsEnabled)
 check("no warnings", #F.problems == 0, table.concat(F.problems, "; "))

@@ -438,6 +438,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	local count = 0
 	loaded["src/server/Services/PlotService"] = setmetatable({
 		LayoutChanged = { Event = signal() },
+		penMovers = {},
 		claim = function(player)
 			local data = PlayerData.get(player)
 			if data then
@@ -495,6 +496,8 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.Animals = Animals
 	server.portal = run("src/shared/Config/World1Layout").ARRIVAL_CFRAME
 	server.plots = plots
+	server.PlotService = loaded["src/server/Services/PlotService"]
+	server.run = run
 	function server.animals(): { any }
 		return services.CollectionService:GetTagged(Animals.TAG)
 	end

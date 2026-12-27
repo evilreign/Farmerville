@@ -37,6 +37,7 @@ local PathSurface = require(Shared.Models.PathSurface)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
 local BarnWalls = require(Shared.BarnWalls)
+local PenGroup = require(Shared.PenGroup)
 
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
@@ -55,6 +56,9 @@ PlotService.GROUND_SNAP = 0.15 -- requested heights within this of the ground sn
 PlotService.debugFills = nil :: { any }?
 -- Fires (player) whenever something on that player's plot is placed, moved,
 -- stored or upgraded, after the change is made.
+-- Called with (player, group, motion) when a whole pen moves, after its things and before
+-- LayoutChanged: whoever keeps something in a pen takes it along (see PenGroup).
+PlotService.penMovers = {} :: { (any, PenGroup.Group, PenGroup.Motion) -> () }
 PlotService.LayoutChanged = Instance.new("BindableEvent")
 local CLAIM = WorldLayout.PLOT_MAX_SIZE
 local CLAIM_HALF = CLAIM / 2
@@ -1466,6 +1470,54 @@ Net.register("Move", function(player, payload)
 	syncModel(state, rec)
 	layoutChanged(state)
 	return { ok = true }
+end)
+
+-- "Move all": the closed pen that fence `uid` belongs to, with all that is in it. `cframe` is
+-- where that fence goes, and the rest goes along. Either all of it moves or nothing.
+Net.register("MovePen", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	end
+	local uid = Net.check.string(payload.uid)
+	local cf = Net.check.cframe(payload.cframe)
+	local fence = uid and state.records[uid]
+	if not fence or not cf or Catalog.get(fence.id).category ~= "Fence" then
+		return Net.fail("That isn't a fence.")
+	end
+	local group, why = PenGroup.of(pensOf(state), uid)
+	if not group then
+		return Net.fail(PenGroup.WHY[why])
+	end
+	local data = state.data
+	local barn, tierInfo = data.barn, barnTierInfo(data)
+	local x, _, z, yaw = toLocal(state, cf)
+	local motion = PenGroup.motion(fence, { x = x, z = z, yaw = yaw })
+	local members = PenGroup.members(group, state.records)
+	local problem = PenGroup.problem(group, state.records, members, motion, barn, tierInfo, landHalf(data.landTier))
+	if problem then
+		return Net.fail(problem)
+	end
+	-- From here on nothing can fail, and nothing waits.
+	local heights = PenGroup.heights(members, state.laid or {}, motion, barn, tierInfo)
+	local paths, others = {}, {}
+	for _, rec in data.items do
+		table.insert(if members[rec.uid] and PathLayers.isPath(rec.id) then paths else others, rec)
+	end
+	data.items = table.move(paths, 1, #paths, #others + 1, others) -- over the ones that are there
+	local moved = {}
+	for _, rec in members do
+		rec.x, rec.z = PenGroup.moved(motion, rec.x, rec.z)
+		rec.y, rec.yaw = heights[rec.uid] or rec.y, normYaw(rec.yaw + motion.turn)
+		syncModel(state, rec)
+		table.insert(moved, rec)
+	end
+	pathsMovedAlong(state, moved)
+	for _, mover in PlotService.penMovers do
+		mover(player, group, motion)
+	end
+	layoutChanged(state)
+	return { ok = true, moved = #moved }
 end)
 
 Net.register("Store", function(player, payload)

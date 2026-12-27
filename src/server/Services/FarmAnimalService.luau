@@ -61,6 +61,7 @@ local AnimalHerd = require(Shared.AnimalHerd)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
 local FarmPens = require(Shared.FarmPens)
+local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
@@ -2519,6 +2520,27 @@ local function barnMoved(player: any)
 	end
 end
 
+-- A whole pen was moved ("Move all"): the animals that live in it keep their place in it.
+-- One out on the leash finds its place there when it comes back.
+local function penMoved(player: any, group: PenGroup.Group, motion: PenGroup.Motion)
+	for _, a in farms[player] or {} do
+		local p, yaw, up = homeOf(a)
+		if not a.alive or up or not PenGroup.holds(group, p.X, p.Y) then
+			continue
+		end
+		local x, z = PenGroup.moved(motion, p.X, p.Y)
+		local turned = yaw + motion.turn
+		a.rec.placed.x, a.rec.placed.z, a.rec.placed.yaw = x, z, turned
+		a.interrupted = true
+		if not a.away then
+			Animals.halt(a.model)
+			local upright = a.plot.info.cframe * CFrame.Angles(0, turned, 0)
+			a.model:PivotTo(upright - upright.Position + groundPoint(a.plot, Vector2.new(x, z), false))
+			a.heading = -turned - math.pi / 2
+		end
+	end
+end
+
 -- A place on the barn's ground floor for an animal, as near as can be. Nil when it
 -- doesn't fit in, or there is no space left.
 type Newcomer = { player: any, plot: any, rec: any, side: number, spine: number }
@@ -2735,6 +2757,7 @@ function FarmAnimalService.start()
 	end
 	folder = f :: Folder
 
+	table.insert(PlotService.penMovers, penMoved)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
 		local old = pensBefore[player]
