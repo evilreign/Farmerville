@@ -46,6 +46,13 @@ local function controlsText(kind: string): string
 	return if last == Enum.UserInputType.Touch then text.touch elseif last == Enum.UserInputType.Gamepad1 then text.gamepad else text.keyboard
 end
 
+-- What a flawless round pays this player, worked out as the server does it
+-- (TrainingService pay, LevelService.award).
+function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
+	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
+	return if xp >= 1e7 then Util.compact(xp) else Util.commas(xp)
+end
+
 function TrainingUI.gainText(gained: number): string
 	-- Rounded down, like the XP bar.
 	return string.format("+%d XP", math.max(1, math.floor(gained + 1e-6)))
@@ -101,6 +108,7 @@ end
 export type SignUp = {
 	tier: number,
 	coins: number,
+	boost: number, -- what the player's gear and rebirths multiply the XP by
 	maxed: string?, -- what to do about being at the limit (Levels.maxedAdvice)
 	auto: boolean,
 	onStart: () -> (),
@@ -131,13 +139,13 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		Parent = body,
 	})
 
-	local function tierRow(y: number, title: string, tier: any): Frame
+	local function tierRow(y: number, title: string, tier: number): Frame
 		local row = C.inset({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 76), Parent = body })
 		C.label({ Text = title, FontFace = Fonts.heading, TextSize = 20, Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -190, 0, 26), Parent = row })
-		C.label({ Text = string.format("Up to %s XP a %s", Util.commas(tier.value), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
+		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -190, 0, 22), Parent = row })
 		return row
 	end
-	local mine = tierRow(134, now.name, now)
+	local mine = tierRow(134, now.name, o.tier)
 	C.label({ Text = string.format("Tier %d of %d", o.tier, #line.tiers), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Colors.textDim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, if o.onCycle then 0.25 else 0.5, 0), Size = UDim2.fromOffset(160, 24), Parent = mine })
 	local cycle = o.onCycle
 	if cycle then
@@ -148,7 +156,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		end
 	end
 	if after then
-		local row = tierRow(218, after.name, after)
+		local row = tierRow(218, after.name, o.tier + 1)
 		local _, buy = C.button({
 			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
 			textSize = 17,
