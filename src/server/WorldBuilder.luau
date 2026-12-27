@@ -659,6 +659,10 @@ function WorldBuilder.build(opts: BuildOptions?): Folder
 		end)
 	end
 
+	timed("Village props", function()
+		WorldBuilder.swapProps(world)
+	end)
+
 	local parts = countParts(world)
 	WorldBuilder.lastStats = {
 		seconds = os.clock() - t0,
@@ -673,6 +677,13 @@ function WorldBuilder.build(opts: BuildOptions?): Folder
 		log(string.format("world ready in %.2fs (%d parts)", os.clock() - t0, parts))
 	end
 	return world
+end
+
+-- Blender props in the place of the part-built ones (World/VillageProps.luau).
+function WorldBuilder.swapProps(world: Instance?): number
+	local modules = worldModules()
+	local module = modules and modules:FindFirstChild("VillageProps")
+	return if module then (require(module) :: any).swap(world) else 0
 end
 
 -- Adds World 1 to a world that was baked before it existed.
@@ -856,9 +867,14 @@ end
 
 -- Command bar: require(game.ServerScriptService.Server.Fresh).sortAssets()
 -- Moves freshly imported asset models from Workspace into ReplicatedStorage.Assets.
+-- When the village's props are among them, the world gets them right away.
 function WorldBuilder.sortAssets(): number
 	local Assets = require(game:GetService("ReplicatedStorage").Shared.Util.Assets)
-	return Assets.sortImported(workspace)
+	local moved = Assets.sortImported(workspace)
+	if WorldBuilder.swapProps() > 0 then
+		print("[Farmerville] The world has new props. Save the place to keep them.")
+	end
+	return moved
 end
 
 return WorldBuilder

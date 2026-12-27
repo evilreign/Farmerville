@@ -45,6 +45,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
+local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
 local Finishes = require(Config.Finishes)
 local Goods = require(Config.Goods)
@@ -280,6 +281,9 @@ function PlayerData.sanitize(raw: any)
 				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed })
 			end
 		end
+		if raw.flatPaths ~= true then
+			PathLayers.fromOldTiles(items, data.barn, Progression.BARN_TIERS[data.barnTier])
+		end
 		data.items = items
 	end
 	if type(raw.bucket) == "table" and finite(raw.bucket.tier) and finite(raw.bucket.water) then
@@ -426,6 +430,7 @@ function PlayerData.serialize(data: any)
 		barnTier = data.barnTier,
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
+		flatPaths = true, -- the farm has been through PathLayers.fromOldTiles
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		feedOpen = table.clone(data.feedOpen),
 		animals = animals,

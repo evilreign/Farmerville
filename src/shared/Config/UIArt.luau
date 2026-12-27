@@ -18,11 +18,13 @@ local UIArt = {
 	} :: { [string]: Picture },
 	Icons = {
 		Rebirth = { id = "117132766321747", size = Vector2.new(512, 512) },
+		Shop = { id = "82741795083891", size = Vector2.new(512, 512) },
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
+		RebirthFarm = { id = "124892489399924", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
 		Dumbbell = { id = "99583695440621", size = ICON },
 		-- build mode
 		Hammer = { id = "128909505047698", size = ICON },
@@ -40,6 +42,24 @@ local UIArt = {
 		Path = { id = "116076332681316", size = ICON },
 		Ruler = { id = "74428755089327", size = ICON },
 	} :: { [string]: Picture },
+	-- The words in the clouds (assets/blender/welcome_clouds.py, assets/UI/Sky; client WelcomeClouds.luau).
+	-- They stay out of the sky until all three have an id.
+	Sky = {
+		Welcome = { id = "88550912416678", size = Vector2.new(1024, 205) },
+		Farme = { id = "120001013879511", size = Vector2.new(1024, 407) },
+		Rville = { id = "87326661339496", size = Vector2.new(1024, 372) },
+	} :: { [string]: Picture },
+	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
+	Ride = {
+		DiscLeft = { id = "111828186692888", size = ICON },
+		DiscDown = { id = "129510210502945", size = ICON },
+		DiscUp = { id = "120822425140308", size = ICON },
+		DiscRight = { id = "75359704236742", size = ICON },
+		LoopLeft = { id = "92442434624769", size = ICON },
+		LoopDown = { id = "95270945534237", size = ICON },
+		LoopUp = { id = "113562782284313", size = ICON },
+		LoopRight = { id = "114574503088038", size = ICON },
+	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
 		World_0 = { id = "110457260684150", size = Vector2.new(512, 512) }, -- World_<id>: the look through the portal
@@ -53,6 +73,17 @@ local UIArt = {
 		Lock = { id = "138832543950467", size = Vector2.new(512, 512) },
 		Ticket = { id = "77603646898319", size = ICON },
 		PortalIcon = { id = "94029321917121", size = ICON },
+	} :: { [string]: Picture },
+	-- The farm on the loading screen (assets/blender/loading_farm.py, assets/UI/Loading)
+	Loading = {
+		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
+		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
+		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) },
+		Farm_2 = { id = "84966424036985", size = Vector2.new(1024, 576) },
+		Farm_3 = { id = "135046149640904", size = Vector2.new(1024, 576) },
+		Farm_4 = { id = "80523108351804", size = Vector2.new(1024, 576) },
+		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
+		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 	} :: { [string]: Picture },
 }
 

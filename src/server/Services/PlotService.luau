@@ -31,6 +31,7 @@ local FenceGraph = require(Shared.FenceGraph)
 local PenGates = require(Shared.PenGates)
 local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
+local PathLayers = require(Shared.PathLayers)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
@@ -758,6 +759,24 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
+-- Paths that overlap lie on each other in thin layers, the newest on top (see PathLayers).
+-- Only the models are raised; the records keep the ground they were laid on.
+local function settlePaths(state: PlotState)
+	local paths = {}
+	for _, rec in if state.data then state.data.items else {} do
+		if PathLayers.isPath(rec.id) and state.models[rec.uid] then
+			table.insert(paths, rec)
+		end
+	end
+	for i, lift in PathLayers.lifts(paths) do
+		local cf = recordCF(state, paths[i]) + Vector3.new(0, lift, 0)
+		local model = state.models[paths[i].uid]
+		if (model:GetPivot().Position - cf.Position).Magnitude > 1e-3 then
+			model:PivotTo(cf)
+		end
+	end
+end
+
 -- A plot's pens, the barn included (see FarmPens), in plot-local XZ. Worked out
 -- once and kept until something on the plot changes.
 local function pensOf(state: PlotState): FarmPens.Farm
@@ -849,6 +868,7 @@ end
 -- gets a gate, which also covers farms from before there were gates.
 local function layoutChanged(state: PlotState)
 	state.pens = nil
+	settlePaths(state)
 	if state.owner then
 		for _, new in missingGates(state, gatesOf(state)) do
 			setGate(state, state.records[new.id], new.side)
@@ -1166,6 +1186,7 @@ Net.register("Place", function(player, payload)
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
 	end
+	rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
 	table.insert(data.items, rec)
 	spawnItem(state, rec)
 	layoutChanged(state)
@@ -1356,6 +1377,9 @@ Net.register("Move", function(player, payload)
 		return Net.fail("That item isn't on your farm.")
 	end
 	local x, y, z, yaw = toLocal(state, cf)
+	if PathLayers.isPath(rec.id) and y > rec.y and y - rec.y <= PathLayers.MAX_LIFT + 0.01 then
+		y = rec.y -- turned where it lies: that is its layer, not its ground
+	end
 	local moved = { uid = rec.uid, id = rec.id, x = x, y = y, z = z, yaw = yaw, len = rec.len }
 	if not recordValid(moved, landHalf(state.data.landTier)) then
 		return Net.fail("That spot is outside your land.")
@@ -1364,6 +1388,12 @@ Net.register("Move", function(player, payload)
 		return Net.fail(IN_WALL)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
+	if PathLayers.isPath(rec.id) then
+		-- What was moved last lies on top, like what was placed last.
+		removeRecordFromData(state.data, rec.uid)
+		rec.y = PathLayers.ground(rec, state.data.items, state.data.barn, barnTierInfo(state.data))
+		table.insert(state.data.items, rec)
+	end
 	syncModel(state, rec)
 	layoutChanged(state)
 	return { ok = true }

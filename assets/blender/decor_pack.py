@@ -642,6 +642,27 @@ def crate(s, rng, sign, top, wood=("crate_w", "crate_v", "crate_t"), iron="crate
 # Build
 # ---------------------------------------------------------------------------
 
+def face_up(me):
+    """Turns every loose piece of a mesh so that it looks up."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    left = set(bm.faces)
+    while left:
+        piece, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            piece.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in left:
+                        left.remove(g)
+                        todo.append(g)
+        if sum(f.normal.z * f.calc_area() for f in piece) < 0:
+            bmesh.ops.reverse_faces(bm, faces=piece)
+    bm.to_mesh(me)
+    bm.free()
+
+
 class RoundKit(B.Kit):
     """A Kit that gives whatever is meant to look round more sides than its model script asks for."""
     more = 1.0
@@ -661,14 +682,20 @@ class Pack:
     sizes: {id: (width, depth, height)}, the most a model may take up. joints: {part: (x, y, z)}.
     plain: {part: colour}. weight: {id or part: share of the texture compared to its size}."""
 
-    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None, more=1.0, ready=None, pictures=None):
+    def __init__(self, name, sheets, sizes, joints, plain, weight=None, loose=(), hang=None, more=1.0, ready=None, pictures=None,
+                 prefix="Item_", folder="Decor", gap=None, sink=None):
         self.name, self.sheets, self.sizes, self.joints, self.plain, self.weight = name, sheets, sizes, joints, plain, weight or {}
+        self.sink = sink or {}                                     # {item: studs it reaches into the ground}. Its ground is z = 0 all the same, and joints are given from there
+        self.repeats = []                                          # (object, copies, body): see s.repeat below
         self.ready = ready or {}                                   # {item: {part: function(where)}} of meshes that bring their own pictures (woods.py)
         self.pictures = pictures                                   # how many the file has, when it isn't one per sheet and two per ready part
         self.more = more                                           # sides of round things, compared to what the script asks
         self.hang = hang or {}                                     # {part: the joint it follows}, for the previews
         self.loose = set(loose)                                    # parts that may stand outside the item (a bird on its way)
-        self.out = os.path.join(OUT_DIR, "FarmPack_%s.glb" % name)
+        self.prefix = prefix                                       # five letters: what a model's name begins with, which says where the game puts it
+        self.gap = gap                                             # texels between the pieces on the texture; more than 2 keeps slim pieces clear of their neighbours' colour
+        self.dir = OUT_DIR if DRAFT else os.path.join(SA.ROOT, folder)
+        self.out = os.path.join(self.dir, "FarmPack_%s.glb" % name)
         self.fns = {i: f for fns in sheets.values() for i, f in fns.items()}
         assert set(self.fns) == set(sizes), set(self.fns) ^ set(sizes)
         if ONLY:
@@ -680,13 +707,22 @@ class Pack:
         return Vector(self.joints.get(part, (0, 0, 0)))
 
     def model(self, name):
-        """{part: object} standing at the origin."""
-        kits = {}
+        """{part: object} standing at the origin, its lowest point at z = 0.
+        s.repeat(part, copies, tag) is a Kit whose shapes stand at each of the matrices in copies and share one place on the texture.
+        The last copy is the one that gets painted, so put one from the middle there."""
+        kits, copied = {}, {}                                      # copied: {(part, tag): (Kit, copies)}
         def s(part):
             if part not in kits:
                 kits[part] = RoundKit(part)
                 kits[part].more = self.more
             return kits[part]
+        def repeat(part, copies, tag=""):
+            s(part)
+            if (part, tag) not in copied:
+                copied[part, tag] = (RoundKit(part + "+" + tag), copies)
+                copied[part, tag][0].more = self.more
+            return copied[part, tag][0]
+        s.repeat = repeat
         B.PAINTS.update({n: ("solid", dict(c0=c, c1=c)) for n, c in self.plain.items()})
         self.fns[name](s, random.Random(name))
         out = {}
@@ -714,18 +750,58 @@ class Pack:
             out[part] = o
         for part, make in self.ready.get(name, {}).items():
             out[part] = make(os.path.join(OUT_DIR if DRAFT else SA.TEX if hasattr(SA, "TEX") else OUT_DIR, "%s_%s" % (name, part)))
+        up = Matrix.Translation((0, 0, self.sink.get(name, 0.0)))
+        for o in out.values():
+            o.data.transform(up)
+        self.copied = []                                           # (part, object, copies)
+        for (part, tag), (kit, copies) in copied.items():
+            o = kit.to_object(part + "+" + tag)
+            o.data.transform(up)
+            self.copied.append((part, o, [up @ M @ up.inverted() for M in copies]))
+        if name in self.sink:                                      # what lies in the ground has no underside: everything looks up
+            for o in [o for part, o in out.items() if part not in self.joints] + [c[1] for c in self.copied]:
+                face_up(o.data)
         return out
+
+    def join_copies(self, objs):
+        """After unwrapping: puts every copy where it belongs and joins it to its part."""
+        for o, copies, body in self.repeats:
+            if o not in objs:
+                continue
+            uvs = o.data.uv_layers.active.data                     # a copy ends in the middle of another one: keep its rim off the neighbours on the texture
+            mid = sum((Vector(d.uv) for d in uvs), Vector((0, 0))) / len(uvs)
+            wide = max(max(abs(d.uv[i] - mid[i]) for d in uvs) for i in range(2))
+            if len(o.data.polygons) <= 2:
+                for d in uvs:
+                    d.uv = mid + (Vector(d.uv) - mid) * (1 - 2 / SIZE / wide)
+            bm = bmesh.new()
+            for M in copies:
+                me = o.data.copy()
+                me.transform(M)
+                bm.from_mesh(me)
+                bpy.data.meshes.remove(me)
+            bm.to_mesh(o.data)
+            bm.free()
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            body.select_set(True)
+            bpy.context.view_layer.objects.active = body
+            objs = [q for q in objs if q is not o]
+            bpy.ops.object.join()
+        return objs
 
     def export(self):
         SA.clear_scene()
-        os.makedirs(OUT_DIR, exist_ok=True)
+        os.makedirs(self.dir, exist_ok=True)
         everything, x = [], 0.0
         sheets_ = {n: ([], []) for n in self.sheets}
-        for name in sorted(self.fns, key=lambda n: "Item_" + n):
+        for name in sorted(self.fns, key=lambda n: self.prefix + n):
             parts = self.model(name)
             w, d, h = self.sizes[name]
             verts = [v for q, o in parts.items() if q not in self.loose for v in o.data.vertices]
             pts = [v.co for v in verts]
+            for _, o, copies in self.copied:
+                pts += [M @ v.co for v in o.data.vertices for M in copies]
             lo, hi = [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
             box = ((-w / 2, w / 2), (-d / 2, d / 2), (0, h))
             if all(a > e[0] - 0.3 and b < e[1] + 0.3 for a, b, e in zip(lo, hi, box)):
@@ -737,10 +813,11 @@ class Pack:
             tris = {}
             for part, o in parts.items():
                 tris[part] = SA.tri_count(o)
+                tris[part] += sum(SA.tri_count(c) * len(copies) for q, c, copies in self.copied if q == part)
                 j = self.at(part)
                 o.data.transform(Matrix.Translation(-j))
                 o.location = j + Vector((x, 0, 0))
-                o.name = o.data.name = "Item_%s__%s" % (name, part)
+                o.name = o.data.name = "%s%s__%s" % (self.prefix, name, part)
                 everything.append(o)
                 if part in self.plain:
                     m = bpy.data.materials.new("plain_" + part)
@@ -751,14 +828,21 @@ class Pack:
                     objs, weights = sheets_[next(n for n, fns in self.sheets.items() if name in fns)]
                     objs.append(o)
                     weights.append(self.weight.get(name, 1.0) * self.weight.get(part, 1.0))
+                    for c, copies in [c[1:] for c in self.copied if c[0] == part]:
+                        c.location = o.location
+                        self.repeats.append((c, copies, o))
+                        objs.append(c)
+                        weights.append(weights[-1])
             x += w / 2 + GAP
             print("%-22s %6d triangles, %.1f x %.1f x %.1f %s" % (name, sum(tris.values()), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], tris), flush=True)
         bpy.context.view_layer.update()
         import world1_packs as WP
-        WP.SIZE, WP.DRAFT, WP.OUT = SIZE, DRAFT, OUT_DIR
+        WP.SIZE, WP.DRAFT, WP.OUT = SIZE, DRAFT, self.dir
+        if self.gap:
+            WP.UV_GAP, WP.UV_BLEED = self.gap, int(self.gap / 2)
         for out, (objs, weights) in sheets_.items():
             if objs:                                               # none when every part brings its own pictures
-                WP.bake(objs, weights, out + ("_draft" if DRAFT else ""))
+                WP.bake(objs, weights, out + ("_draft" if DRAFT else ""), self.join_copies)
         bpy.context.scene.name = "FarmPack_" + self.name
         bpy.ops.object.select_all(action="DESELECT")
         for o in everything:
@@ -782,14 +866,14 @@ class Pack:
             assert textured == (part not in self.plain), n["name"]
             assert part not in self.joints or max(abs(a - b) for a, b in zip(n.get("translation", [0, 0, 0])[1:], (self.joints[part][2], -self.joints[part][1]))) < 1e-3, n["name"]
             at.setdefault(name, n.get("translation", [0])[0] - self.at(part)[0])
-        want = sorted("Item_" + n for n in self.sizes)
+        want = sorted(self.prefix + n for n in self.sizes)
         assert sorted(at, key=at.get) == want, at
         want = self.pictures or len(self.sheets) + 2 * sum(len(q) for i, q in self.ready.items() if i in self.fns)
         assert len(js["images"]) == want, len(js["images"])
         print("CHECK ok: %d models, %d meshes, %d textures" % (len(at), len(js["nodes"]), len(js["images"])))
 
     def load(self, places, pose=None):
-        """The models from the exported file at {id: (x, y, yaw) or a list of them}, see-through and glowing like in the game.
+        """The models from the exported file at {id: (x, y, yaw) or (x, y, yaw, height) or a list of them}, see-through and glowing like in the game.
         pose: {joint: Matrix}."""
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=self.out)
@@ -798,7 +882,7 @@ class Pack:
             if "__" not in o.name:
                 continue
             name, part = o.name.split("__")
-            name, part = name[5:], part.split(".")[0]
+            name, part = name[len(self.prefix):], part.split(".")[0]
             if name in places:
                 X = Matrix.Identity(4)                             # each joint on the way up turns about its own place
                 q = part
@@ -808,14 +892,14 @@ class Pack:
                     q = self.hang.get(q)
                 rot = o.matrix_world.to_3x3().to_4x4()
                 copies = places[name]
-                for (x, y, yaw) in copies if isinstance(copies, list) else [copies]:
+                for (x, y, yaw, *up) in copies if isinstance(copies, list) else [copies]:
                     c = o.copy()
                     bpy.context.scene.collection.objects.link(c)
-                    c.matrix_world = Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(yaw, 4, "Z") @ X @ Matrix.Translation(self.at(part)) @ rot
+                    c.matrix_world = Matrix.Translation((x, y, *(up or [0.0]))) @ Matrix.Rotation(yaw, 4, "Z") @ X @ Matrix.Translation(self.at(part)) @ rot
                 if part in self.plain:
                     b = o.data.materials[0].node_tree.nodes["Principled BSDF"]
                     if part.startswith(("Water", "Glass", "Gem", "Veil")):
-                        b.inputs["Alpha"].default_value = 0.4 if part.startswith("Water") else 0.28 if part.startswith("Glass") else 0.4 if part.startswith("Veil") else 0.75
+                        b.inputs["Alpha"].default_value = 0.15 if part.startswith("WaterSkim") else 0.4 if part.startswith("Water") else 0.28 if part.startswith("Glass") else 0.4 if part.startswith("Veil") else 0.75
                         b.inputs["Roughness"].default_value = 0.05
                     if not part.startswith(("Water", "Glass", "Gem")):
                         b.inputs["Emission Color"].default_value = srgb(self.plain[part])

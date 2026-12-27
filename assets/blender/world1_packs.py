@@ -41,6 +41,7 @@ import world1_trees as WT  # noqa: E402
 DRAFT = "--draft" in sys.argv
 OUT = "/tmp/w1draft" if DRAFT else os.path.join(SA.ROOT, "World1")
 SIZE = 1024 if DRAFT else 2048
+UV_GAP, UV_BLEED = 2.0, 4                                          # texels between the pieces on the texture, and how far each piece's colour runs over its edge
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
 PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
@@ -94,8 +95,9 @@ def build_model(pack, name):
     return parts, site.weight if site else 1.0
 
 
-def bake(objs, weights, out_name):
-    """One shared texture for every solid in the pack."""
+def bake(objs, weights, out_name, unwrapped=None):
+    """One shared texture for every solid in the pack. unwrapped(objs) may change the objects once they have their places on the
+    texture (copies then share the place of what they copy) and returns the ones to bake."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -114,8 +116,14 @@ def bake(objs, weights, out_name):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=2.0 / SIZE)
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="FRACTION", margin=UV_GAP / SIZE)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if unwrapped:
+        objs = unwrapped(objs)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
     img = bpy.data.images.new(out_name, SIZE, SIZE, alpha=False)
     seen = set()
     for o in objs:
@@ -131,7 +139,7 @@ def bake(objs, weights, out_name):
     sc.cycles.samples = 2 if DRAFT else 8
     sc.render.threads_mode = "FIXED"
     sc.render.threads = 2
-    sc.render.bake.margin = 4
+    sc.render.bake.margin = UV_BLEED
     sc.render.bake.margin_type = "EXTEND"
     sc.render.bake.use_clear = True
     leaves = [o for o in sc.objects if o.type == "MESH" and o not in objs]

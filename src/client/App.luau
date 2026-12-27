@@ -23,6 +23,7 @@ local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
 local DecorClips = require(script.Parent.DecorClips)
 local Fountain = require(script.Parent.Fountain)
+local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
@@ -39,6 +40,7 @@ local WaterUI = require(script.Parent.UI.WaterUI)
 local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local RebirthMenu = require(script.Parent.UI.RebirthMenu)
+local ShopMenu = require(script.Parent.UI.ShopMenu)
 local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
@@ -217,6 +219,15 @@ function App.start(player: Player?)
 			end
 			RebirthMenu.toggle()
 		end,
+		onShop = function()
+			if Training.isPlaying() then
+				return
+			end
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			ShopMenu.toggle()
+		end,
 		onIndex = function()
 			if Training.isPlaying() then
 				return
@@ -356,6 +367,11 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			RebirthMenu.toggle()
+		elseif key == Enum.KeyCode.P then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			ShopMenu.toggle()
 		elseif key == Enum.KeyCode.J then
 			if BuildMode.active then
 				BuildMode.exit()
@@ -420,6 +436,7 @@ function App.start(player: Player?)
 	AnimalAnimator.start()
 	BarnGates.start()
 	Fountain.start()
+	WelcomeClouds.start()
 	Harvest.start()
 	NeedBubbles.start()
 	TroughSigns.start()

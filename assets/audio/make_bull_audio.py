@@ -9,6 +9,7 @@ Where the recordings come from is in recordings/SOURCES.md. All are Creative Com
 Outputs (in the same folder as this script):
     bull_moo_long.ogg   ~1.9 s  a long moo (bucked off, a change of look)
     bull_moo_short.ogg  ~1.2 s  a short one (softly, on every buck)
+    bull_moo_short2.ogg, 3, 4   three more short ones, from the same cow's other moos: a buck plays any of the four
     bull_snort.ogg      ~1.1 s  two blasts of breath (when the steam comes out)
     bull_motor.ogg      ~2.0 s  loop: soft motor while somebody rides (synthesised)
     previews/bull_audio.png     a spectrogram of each
@@ -89,10 +90,14 @@ def lay(seconds, *parts):
 NEARER = ((70, -4), (110, -6), (150, 2), (250, 4), (330, 6), (450, 1), (800, 5), (1100, 1), (1600, 6), (2000, 5), (2500, -2), (4500, -3), (6000, -6), (9000, -6))
 
 
-def moo(pitch, seconds):
-    x = take("cow_moos", 12.28, 13.84, pitch, seconds)
+# The cow's other moos are closer and hollower: less of the "oo", more of the edge, until they sit beside the first.
+HOLLOW = ((70, 0), (150, 2), (250, -6), (400, -4), (520, 2), (900, 7), (1600, 10), (2500, 9), (4000, 7), (9000, 4))
+
+
+def moo(pitch, seconds, part=(12.28, 13.84), tone=NEARER):
+    x = take("cow_moos", *part, pitch, seconds)
     f = np.fft.rfftfreq(len(x), 1 / SR)
-    gain = np.interp(np.log(np.maximum(f, 1)), np.log([p[0] for p in NEARER]), [p[1] for p in NEARER])
+    gain = np.interp(np.log(np.maximum(f, 1)), np.log([p[0] for p in tone]), [p[1] for p in tone])
     x = np.fft.irfft(np.fft.rfft(x) * 10 ** (gain / 20), len(x))
     level = np.sqrt(smooth(x ** 2, 40))
     want = curve([(0, 0), (0.05, 0.1), (0.12, 0.3), (0.24, 0.6), (0.4, 0.75), (0.75, 1), (0.9, 0.9), (1, 0)], 1000, 0.5)
@@ -107,8 +112,8 @@ def moo_long():
     return normalise(fade(air(lay(s + 0.05, (0.02, 1, x), (0, 0.06 * ROBOT, servo(0.22, 420, 800, 3)), (s - 0.12, 0.06 * ROBOT, servo(0.16, 760, 400, 4))), 0.1), 0.01, 0.1))
 
 
-def moo_short():
-    return normalise(fade(air(body(moo(1.39, 0.93), ROBOT), 0.08), 0.01, 0.08))
+def moo_short(pitch=1.39, seconds=0.93, *which):
+    return normalise(fade(air(body(moo(pitch, seconds, *which), ROBOT), 0.08), 0.01, 0.08))
 
 
 def snort():
@@ -132,7 +137,11 @@ def motor():
     return normalise(run / run.std() + 0.22 * gears / gears.std() + (0.1 + 0.4 * ROBOT) * whine / whine.std(), -6)
 
 
-SOUNDS = {"bull_moo_long": moo_long, "bull_moo_short": moo_short, "bull_snort": snort, "bull_motor": motor}
+SOUNDS = {"bull_moo_long": moo_long, "bull_moo_short": moo_short,
+          "bull_moo_short2": lambda: moo_short(1.0, 0.9, (1.05, 2.32), HOLLOW),
+          "bull_moo_short3": lambda: moo_short(1.1, 0.85, (6.05, 7.8), HOLLOW),
+          "bull_moo_short4": lambda: moo_short(1.05, 0.95, (9.95, 11.33), HOLLOW),
+          "bull_snort": snort, "bull_motor": motor}
 
 
 def preview(out):

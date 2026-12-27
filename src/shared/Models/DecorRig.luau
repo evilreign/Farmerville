@@ -19,6 +19,7 @@ local LOW = 1 -- items lower than this are ground: no shadow, and nothing on the
 
 -- Parts without a texture get their material by name: the first of these their name begins with.
 local PLAIN = {
+	{ "WaterSkim", Enum.Material.Glass, 0.85 }, -- only a shine over painted water
 	{ "Water", Enum.Material.Glass, 0.45 },
 	{ "Glass", Enum.Material.Glass, 0.6 },
 	{ "Gem", Enum.Material.Glass, 0.2 },
@@ -60,7 +61,8 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 		copy:ScaleTo(copy:GetScale() * scale)
 	end
 	-- Sorted assets have their front at +Z and their pivot on the ground (Assets.splitPacks).
-	copy:PivotTo(CFrame.Angles(0, math.pi, 0))
+	-- A path reaches a little into the ground.
+	copy:PivotTo(CFrame.new(0, -(rig and rig.sink or 0), 0) * CFrame.Angles(0, math.pi, 0))
 
 	local low = size.Y * scale <= LOW
 	local parts: { [string]: BasePart } = {}

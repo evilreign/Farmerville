@@ -261,27 +261,51 @@ local function run(animal: Model, info: { [string]: any })
 			to = target,
 			seconds = walkTime + 0.15 + Config.STANDOFF_TURN + Config.STANDOFF_HOLD,
 		})
-		-- At a walk, whatever their Speed (a fast player's run speed covered
-		-- the gap in a blink and read as no walk at all). Animate plays the
-		-- walk clip at this speed, and it replicates to everyone watching.
-		local oldWalk = humanoid.WalkSpeed
-		humanoid.WalkSpeed = math.min(oldWalk, Config.STANDOFF_WALK_SPEED)
-		humanoid.AutoRotate = true
-		humanoid:MoveTo(target)
+		-- At a walk, whatever their Speed. The walk is driven here, like the
+		-- rest of the chase moves the player (root CFrame each frame, with
+		-- the velocity, so it replicates to everyone watching), and the
+		-- avatar's own walk clip plays: Humanoid:MoveTo left real players
+		-- standing still (Alex, 27 Dec), whatever stopped it.
+		local walkTrack: AnimationTrack? = nil
+		pcall(function()
+			local animate = character:FindFirstChild("Animate")
+			local walkValue = animate and animate:FindFirstChild("walk")
+			local anim = walkValue and walkValue:FindFirstChildWhichIsA("Animation")
+			local animator = humanoid:FindFirstChildOfClass("Animator")
+			if anim and animator then
+				local tr = animator:LoadAnimation(anim)
+				tr.Looped = true
+				tr.Priority = Enum.AnimationPriority.Movement
+				-- The R15 walk is made for 8 studs a second at its own speed (Animate's normalizedWalkSpeed).
+				tr:Play(0.2, 1, Config.STANDOFF_WALK_SPEED / 8)
+				walkTrack = tr
+			end
+		end)
+		local walkFrom = root.Position
+		local look = CFrame.lookAt(Vector3.zero, dir)
 		local t0 = os.clock()
-		while os.clock() - t0 < Config.STANDOFF_WALK_MAX do
-			frame()
+		local walked = 0
+		local need = goal - away.Magnitude
+		while walked < need and os.clock() - t0 < Config.STANDOFF_WALK_MAX + 0.5 do
 			if not character.Parent or not root.Parent or humanoid.Health <= 0 or not animal.Parent then
 				break
 			end
-			if apart().Magnitude >= goal - 0.5 then
-				break
-			end
+			walked = math.min(need, (os.clock() - t0) * Config.STANDOFF_WALK_SPEED)
+			local flatPos = walkFrom + dir * walked
+			local pos = Vector3.new(flatPos.X, groundY(flatPos) + hipOffset, flatPos.Z)
+			root.CFrame = CFrame.new(pos) * look
+			root.AssemblyLinearVelocity = dir * Config.STANDOFF_WALK_SPEED
+			frame()
 		end
-		humanoid:MoveTo(root.Position)
-		humanoid.AutoRotate = false
-		if humanoid.WalkSpeed == math.min(oldWalk, Config.STANDOFF_WALK_SPEED) then
-			humanoid.WalkSpeed = oldWalk -- unless the server set a new one meanwhile
+		if root.Parent then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+		local wt = walkTrack
+		if wt then
+			wt:Stop(0.25)
+			task.delay(0.5, function()
+				wt:Destroy()
+			end)
 		end
 		t0 = os.clock()
 		while os.clock() - t0 < 0.15 and root.Parent do -- the last step settles before the turn

@@ -42,6 +42,21 @@ Until a pack is imported, `Models` builds the old version out of parts.
 - Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
   trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.
 
+## Paths
+
+Paths (`paths.py`) are made to be laid over each other:
+
+- No borders. A pattern repeats every 4 studs, build mode's grid, and looks the same after a quarter turn (bricks and boards: a half
+  turn). Two of a kind that overlap on the grid then show the same picture in the same place. Colours come from `k_pic` and
+  `k_tint`, which repeat too; `s.repeat(part, quarters())` builds one 2 x 2 corner and shares its place on the texture.
+- The surface is less than 0.2 studs above the grass and the model reaches 0.55 studs into the ground (`DEPTH` in
+  `assets/animation/decor_paths.py`, `sink` in `DecorRigs`).
+- `src/shared/PathLayers.luau` raises paths that overlap and don't match by a few hundredths of a stud, the newest on top, so nothing
+  flickers. The dragon path is always on top, because its scales rise. After changing a height in `paths.py`, change `LOOKS` there and
+  run `lune run tests/paths/check.luau`.
+- The code and the imported pack belong together: publish both at once.
+- No clustered dots, holes or pits, also not in gravel, seeds or stone.
+
 ## The spirit tree
 
 It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look ember` sculpts it (into `/tmp/spirit`), `spirit_pack.py`
