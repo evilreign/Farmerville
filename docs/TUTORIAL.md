@@ -36,6 +36,18 @@ player has really done it.
   count then, so every step waits until you do it again. Only what can't be done now is passed over: training at the
   level limit, and pouring into troughs that are full. Turn the perks off afterwards to use real tickets.
 
+## The basics, for someone who has never played Roblox
+
+Before the first step a new player is asked one question: "Have you played Roblox before?" (`client/UI/PlayedBefore.luau`).
+**Yes** goes to the first step. **No, teach me** goes through the basics first (`client/Tutorial/Basics.luau`): walk, look
+around, jump, zoom, walk to a gold ball and use its prompt, open the bag, close it, and open and close Roblox's own menu.
+
+- Each shows how on their device: moving pictures of the keys, mouse or gamepad on the note (`client/UI/KeyPictures.luau`),
+  or a finger that moves where theirs should go (`client/UI/FingerHint.luau`). They are drawn with plain frames.
+- A step ends when they have done it, or by itself after 40 seconds. Without room for the ball that step is left out.
+- The question and the basics are saved as the steps `ask` and `basics`, before the first one, so the question comes once.
+  Leaving in the middle of the basics starts them again. **Replay the tutorial** starts with the question too.
+
 ## Tips in the minigames
 
 The first race and the first bull ride stop for a tip when something new comes up: what to do and with which key,
@@ -62,6 +74,7 @@ swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any 
 | the note | `src/client/UI/TutorialCard.luau` |
 | saving | `src/server/Services/TutorialService.luau` |
 | test: `lune run tests/tutorial/check.luau` | plays all of it without Roblox |
+| test: `lune run tests/tutorial/basics.luau` | the basics on a computer, a phone and a gamepad |
 | test: `lune run tests/tutorial/buttons.luau` | the buttons that Hands looks for exist |
 | test: `lune run tests/lessons/check.luau` | the pause, with the real server code and a slow network |
 

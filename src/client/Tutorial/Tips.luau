@@ -25,7 +25,7 @@ local Tips = {}
 local ARM_SECONDS = 0.9 -- keys that were already being mashed don't close it
 local OPEN_SECONDS = 60 -- then it goes on by itself (less than PAUSE_LIMIT in TrainingService)
 
-type Device = "keys" | "touch" | "pad"
+export type Device = "keys" | "touch" | "pad"
 type Words = { text: string, detail: string? }
 
 -- The bull's buttons as BullRide numbers them: left, right, up, down.
@@ -111,7 +111,7 @@ Tips.step = Tutorial.DONE :: string
 local shown: { [string]: boolean } = {}
 local open: { card: TutorialCard.Tip, since: number, armed: boolean, gone: boolean, device: Device, listening: RBXScriptConnection }? = nil
 
-local function deviceNow(): Device
+function Tips.device(): Device
 	local last = UserInputService:GetLastInputType()
 	if last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then
 		return "touch"
@@ -134,7 +134,7 @@ end
 function Tips.open(id: string, button: number?)
 	Tips.close()
 	shown[id] = true
-	local device = deviceNow()
+	local device = Tips.device()
 	local this: any = { card = TutorialCard.tip(Tips.LIST[id].say(device, button)), since = os.clock(), armed = false, gone = false, device = device }
 	-- The minigames keep their keys from everything else, but not from this.
 	this.listening = UserInputService.InputBegan:Connect(function(input)

@@ -9,6 +9,7 @@
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
 --   Hud.setRebirthAlert(on)   marks the Rebirth button while the player can rebirth
+--   Hud.button(id)       one button of the dock ("Home", "Market"...)
 --   Hud.setHint(id?)   a pulsing gold rim round one button of the dock and an arrow beside it ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
 -- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
@@ -468,6 +469,10 @@ function Hud.setRebirthAlert(on: boolean)
 end
 
 local hint: { id: string, rim: Frame, arrow: TextLabel, pulse: Tween, nudge: Tween }? = nil
+function Hud.button(id: string): TextButton?
+	return dock[id] and dock[id].button
+end
+
 function Hud.setHint(id: string?)
 	if hint and hint.id ~= id then
 		hint.pulse:Cancel()

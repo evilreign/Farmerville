@@ -3,7 +3,7 @@
 -- nothing to check but that it goes forward.
 --
 --   TutorialService.start()
---   TutorialService.replay(player)   from the first step again (AdminService)
+--   TutorialService.replay(player)   from the question before it again (AdminService)
 --
 -- Request TutorialStep { step }: the step the player is at now, or "done".
 
@@ -17,7 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local TutorialService = {}
 
 function TutorialService.replay(player: any)
-	PlayerData.get(player).tutorial = Tutorial.at(Tutorial.STEPS[1], true)
+	PlayerData.get(player).tutorial = Tutorial.at(Tutorial.ASK, true)
 end
 
 Net.register("TutorialStep", function(player, payload)

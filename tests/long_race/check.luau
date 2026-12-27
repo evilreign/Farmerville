@@ -892,6 +892,7 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 		while true do
 			clock_ += 1 / 60
 			now_ = clock_
+			local ticked = link.sim.tick
 			local ended = fn(1 / 60)
 			if link.paused == 1 then
 				seconds += 1 / 60
@@ -931,8 +932,9 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 					input({ UserInputType = { Name = "Keyboard" }, KeyCode = "Space" })
 				end
 			else
+				-- The server is told a moment before the game goes on: until then the music waits too.
 				before, open = nil, 0
-				loud = loud or quietNow
+				loud = loud or (quietNow and link.sim.tick ~= ticked)
 			end
 			if ended then
 				return true
