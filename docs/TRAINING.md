@@ -186,6 +186,10 @@ While a round is on, the Player attribute `InMinigame` is true. The level-up ani
 it, and chases and flying are off. `LevelService` owns levels, limits and multipliers
 (docs/LEVELS.md).
 
+In the tutorial the client can stop a round for a tip (`TrainPause`, `client/Training/Lesson.luau`). The server moves
+the start of the round on by as long as the pause was, so the check above stays as strict. Others' screens stop with it:
+`RacePaused` on the racer and `RidePaused` on the bull's station say since when.
+
 ## Files
 
 | what | where |

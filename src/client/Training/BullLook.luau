@@ -36,7 +36,7 @@ local SNORT_EVERY = NumberRange.new(5, 11)
 local player = Players.LocalPlayer
 local rng = Random.new()
 
-type Guest = { userId: number, began: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, fell: boolean, nextLook: number }
+type Guest = { userId: number, began: number, seed: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, fell: boolean, nextLook: number }
 
 local rigs: { BullRig.Rig } = {}
 local guests: { [number]: Guest } = {}
@@ -103,16 +103,20 @@ local function follow(index: number, rig: BullRig.Rig)
 		end
 		return
 	end
+	local seed = (part :: BasePart):GetAttribute("RideSeed")
+	if guest and guest.userId == userId and guest.seed == seed then
+		guest.began = began -- later than it was, if they paused
+	end
 	if not guest or guest.userId ~= userId or guest.began ~= began then
 		if guest then
 			drop(index)
 		end
-		local seed, tier = (part :: BasePart):GetAttribute("RideSeed"), (part :: BasePart):GetAttribute("RideTier")
+		local tier = (part :: BasePart):GetAttribute("RideTier")
 		local again = (part :: BasePart):GetAttribute("RideAgain") == true -- straight on from their last one
 		if type(seed) ~= "number" or type(tier) ~= "number" or not BullRide.TIERS[tier] then
 			return
 		end
-		local new: Guest = { userId = userId, began = began, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, fell = false, nextLook = 0 }
+		local new: Guest = { userId = userId, began = began, seed = seed, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, fell = false, nextLook = 0 }
 		guest = new
 		guests[index] = new
 	end
@@ -138,7 +142,8 @@ local function follow(index: number, rig: BullRig.Rig)
 			return
 		end
 	end
-	rig:follow(guest.show, (Workspace:GetServerTimeNow() - began - Config.COUNTDOWN) / Config.TICK)
+	local now = math.min(Workspace:GetServerTimeNow(), tonumber((part :: BasePart):GetAttribute("RidePaused")) or math.huge)
+	rig:follow(guest.show, (now - began - Config.COUNTDOWN) / Config.TICK)
 	root.CFrame = rig:saddle(character)
 end
 

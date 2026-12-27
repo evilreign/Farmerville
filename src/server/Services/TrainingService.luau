@@ -14,6 +14,8 @@
 --                 with again = true (auto) the next round is already on, and the
 --                 reply has the `next` of that one
 --   TrainCancel { token }
+--   TrainPause  { token, tick, on }      stops the round's clock, and starts it again: while a
+--                 tip of the tutorial is up, so only for a player who is still in it
 --   TrainSetTier { kind, tier }          admins only: switch to any tier, free
 -- inputs is { tick, input, tick, input, ... } since the last request; tick is how
 -- far the client has got. pay is { gained, level, atLimit }. next is { token, seed }
@@ -26,6 +28,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Tutorial = require(Shared:WaitForChild("Config"):WaitForChild("Tutorial"))
 local TrainingShared = Shared:WaitForChild("Training")
 local Config = require(TrainingShared:WaitForChild("Config"))
 local Games = require(TrainingShared:WaitForChild("Games"))
@@ -47,6 +50,9 @@ type Round = {
 	sim: any,
 	began: number, -- when its first step was due
 	late: number, -- how far behind that the player's steps come in
+	ends: number, -- when it is dropped if nobody has finished it
+	pausedAt: number?,
+	pauses: number, -- so far
 	next: { token: number, seed: number },
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
@@ -55,6 +61,9 @@ type Round = {
 
 local RESULT_SECONDS = 4 -- how long the result shows before the level-up animation may play
 local LATE_CHANGE = 0.1 -- seconds a race may be off before watchers are told
+-- A little more than a tip stays up by itself (client Tutorial/Tips), and more than there are tips.
+local PAUSE_LIMIT, MAX_PAUSES = 70, 10
+local LESSONS = { speed = "race", strength = "bull" } -- the tutorial's steps for them
 local MAX_BATCH = 300 -- steps in one request (10 seconds)
 
 local rounds: { [Player]: Round } = {}
@@ -81,8 +90,10 @@ local function stop(player: Player, busyFor: number)
 	lastEnd[player] = os.clock()
 	if round.kind == "strength" then
 		round.station:SetAttribute("Rider", nil)
+		round.station:SetAttribute("RidePaused", nil)
 	else
 		player:SetAttribute("Race", nil)
+		player:SetAttribute("RacePaused", nil)
 	end
 	local function free()
 		if not rounds[player] then
@@ -112,6 +123,11 @@ local function tellRace(player: Player, round: Round)
 	player:SetAttribute("RaceBegan", workspace:GetServerTimeNow() + round.began + round.late - os.clock())
 end
 
+-- The same for everyone who sees a bull being ridden (client Training/BullLook).
+local function tellRide(round: Round)
+	round.station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + round.began - os.clock() - Config.COUNTDOWN)
+end
+
 -- `began` is when its first step is due, by os.clock().
 local function start(player: Player, kind: Config.Kind, station: BasePart, tier: number, this: { token: number, seed: number }, sim: any, began: number, again: boolean, late: number): Round
 	local round: Round = {
@@ -122,6 +138,9 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		sim = sim,
 		began = began,
 		late = late,
+		ends = os.clock() + Config.ROUND_LIMIT,
+		pausedAt = nil,
+		pauses = 0,
 		next = ticket(this.seed),
 		paid = 0,
 		total = 0,
@@ -130,12 +149,12 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 	rounds[player] = round
 	player:SetAttribute(Config.BUSY_ATTRIBUTE, true)
 	if kind == "strength" then
-		-- Everyone else's screen makes the bull buck from these. A new RideBegan is what
-		-- tells them it is a new ride, so it comes after what describes it.
+		-- Everyone else's screen makes the bull buck from these. A new RideBegan with a new
+		-- RideSeed is a new ride, so it comes after what describes it.
 		station:SetAttribute("RideAgain", again) -- it carries on from the last one (auto)
 		station:SetAttribute("RideSeed", this.seed)
 		station:SetAttribute("RideTier", tier)
-		station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
+		tellRide(round)
 		station:SetAttribute("Rider", player.UserId)
 	else
 		lastSeed[player] = this.seed
@@ -144,9 +163,14 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		tellRace(player, round)
 		player:SetAttribute("Race", this.token) -- last: a new number is a new race
 	end
-	task.delay(Config.ROUND_LIMIT, function()
-		if rounds[player] == round then
-			stop(player, 0)
+	task.spawn(function()
+		while rounds[player] == round do
+			local left = round.ends - os.clock()
+			if left <= 0 then
+				stop(player, 0)
+			else
+				task.wait(left)
+			end
 		end
 	end)
 	return round
@@ -201,7 +225,7 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 	if not to or type(inputs) ~= "table" or #inputs % 2 ~= 0 or #inputs > MAX_BATCH * 2 then
 		return false
 	end
-	local played = os.clock() - round.began - to * Config.TICK
+	local played = (round.pausedAt or os.clock()) - round.began - to * Config.TICK
 	if played < -Config.EARLY_SLACK or played > Config.LATE_SLACK then
 		return false
 	end
@@ -296,6 +320,53 @@ local function cancel(player: Player, payload: any): any
 	return { ok = true, noStateChange = true }
 end
 
+local function pause(player: Player, payload: any): any
+	local round = rounds[player]
+	if not round or payload.token ~= round.token then
+		return Net.fail("That round is already over.")
+	end
+	local now = os.clock()
+	local since = round.pausedAt
+	if payload.on == true then
+		if since then
+			return { ok = true, noStateChange = true }
+		end
+		if round.pauses >= MAX_PAUSES or not Tutorial.teaches(PlayerData.get(player).tutorial.step, LESSONS[round.kind]) then
+			return Net.fail("You can't pause now.")
+		end
+		round.pauses += 1
+		round.pausedAt = now
+		round.ends += PAUSE_LIMIT
+		local shown = workspace:GetServerTimeNow()
+		if round.kind == "strength" then
+			round.station:SetAttribute("RidePaused", shown)
+		else
+			player:SetAttribute("RacePaused", shown)
+		end
+	elseif since then
+		local tick = Net.check.int(payload.tick, round.sim.tick, round.sim.tick + MAX_BATCH)
+		if not tick then
+			return Net.fail("Bad request.")
+		end
+		local passed = math.min(now - since, PAUSE_LIMIT)
+		round.pausedAt = nil
+		round.ends += passed - PAUSE_LIMIT
+		round.began += passed
+		if tick > 0 then
+			-- The next step is due now. Word of the pause may have come quicker than this did.
+			round.began = math.min(round.began, now - tick * Config.TICK)
+		end
+		if round.kind == "strength" then
+			tellRide(round)
+			round.station:SetAttribute("RidePaused", nil)
+		else
+			tellRace(player, round)
+			player:SetAttribute("RacePaused", nil)
+		end
+	end
+	return { ok = true, noStateChange = true }
+end
+
 local function setTier(player: Player, payload: any): any
 	if not AdminList.isAdmin(player) then
 		return Net.fail("Only admins can do that.")
@@ -315,6 +386,7 @@ function TrainingService.start()
 	Net.register("TrainStep", step)
 	Net.register("TrainResult", finish)
 	Net.register("TrainCancel", cancel)
+	Net.register("TrainPause", pause)
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player, 0)
 		lastEnd[player] = nil

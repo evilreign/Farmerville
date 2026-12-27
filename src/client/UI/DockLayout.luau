@@ -4,7 +4,7 @@
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.shopOffset(touch) -> number
---   DockLayout.note(touch, width, height, levelsHeight, ready) -> (right, top?)
+--   DockLayout.note(touch, width, height, levelsHeight) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -22,10 +22,11 @@ DockLayout.RIGHT_SCALE = 1.2 -- of Rebirth and Shop
 DockLayout.EDGE = 16 -- from Rebirth and Shop to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of Rebirth and Shop.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE + 14
-DockLayout.READY_GAP = 8 -- between Rebirth and its "Ready!", in the button's own units
-local READY_WIDTH = 84 -- of that at its largest, in the same units
 DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
+DockLayout.LEVELS_WIDTH = 340 -- of the level bars
+local NOTE_WIDTH, NOTE_TOP = 540, 14 -- the tutorial's note, and room for its beating rim
+local NOTE_GAP = 20 -- from it to what is beside it
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
 DockLayout.COINS_GAP = 8 -- from the coins to what is under them
 local LEVELS_GAP = 14 -- from the level bars to the dock, on either side
@@ -71,16 +72,25 @@ function DockLayout.shopOffset(touch: boolean): number
 	return (button * DockLayout.RIGHT_SCALE + DockLayout.GAP) * (if touch then -1 else 1)
 end
 
--- Where the tutorial's note goes: how far its right edge is from the screen's, always left of
--- Rebirth and Shop, and of "Ready!" when that is there; and how far down its top is, nil for
--- halfway down. Phones: up high, clear of the jump button. On one held upright it goes under
--- the level bars, which is above Shop. Computers: clear of the list of players.
-function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number, ready: boolean): (number, number?)
-	if touch and height > width then
-		return DockLayout.RIGHT_CLEAR, DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP + levelsHeight + LEVELS_GAP
+export type Note = { middle: number, top: number, width: number }
+
+-- Where the tutorial's note goes: at the top, in the middle where there is room for that, and
+-- else between the level bars and the buttons on the right. On a phone held upright it goes
+-- under the level bars, between the dock and the edge: Shop is far below it there.
+function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number): Note
+	local upright = touch and height > width
+	local left, right, top = DockLayout.LEFT, width - DockLayout.RIGHT_CLEAR, NOTE_TOP
+	if upright then
+		left += DockLayout.BUTTON * DockLayout.LARGEST
+		right = width - DockLayout.EDGE
+		top = DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP + levelsHeight + LEVELS_GAP
+	else
+		left += DockLayout.LEVELS_WIDTH + if touch then DockLayout.touch(height, 4, levelsHeight).beside or 0 else 0
 	end
-	local right = DockLayout.RIGHT_CLEAR + if ready then (DockLayout.READY_GAP + READY_WIDTH) * DockLayout.RIGHT_SCALE else 0
-	return right, if touch then 60 else nil
+	left += NOTE_GAP
+	right -= if upright then NOTE_GAP / 2 else 0
+	local size = math.min(NOTE_WIDTH, right - left)
+	return { middle = math.clamp(width / 2, left + size / 2, right - size / 2), top = top, width = size }
 end
 
 return DockLayout

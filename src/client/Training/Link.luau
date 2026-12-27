@@ -14,6 +14,8 @@
 --                     countdown; the last one is paid in the background. If false,
 --                     end the round as usual.
 --   link.nextSeed     the seed of the round that would follow (nil until it is known)
+--   link.pause(on)    stops the round's clock on the server, and starts it again
+--   link.refused      the server wouldn't pause it
 --   link.cancel()     drops the round
 --   link.Finished     Signal: (reply) a round that again() left behind has been paid
 --   link.Paid         Signal: (pay) each time something was earned
@@ -40,6 +42,8 @@ export type Link = {
 	step: () -> (),
 	finish: () -> any,
 	again: () -> boolean,
+	pause: (on: boolean) -> (),
+	refused: boolean,
 	cancel: () -> (),
 	Paid: any,
 	Finished: any,
@@ -52,6 +56,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 	local inputs: { number } = {}
 	local sentTick, sentShare = 0, 0
 	local sending, broken = false, false
+	local pausing = 0 -- pauses the server hasn't answered yet: no steps meanwhile
 	local settling = false -- the round before this one isn't paid yet: nothing about this one may be sent
 	local token, coming = round.token, round.next
 	local self: Link
@@ -99,12 +104,12 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			sim:step(input)
 			local waited = sim.tick - sentTick
 			-- The last step goes with finish().
-			if not sending and not settling and not broken and not sim.done and waited >= (if sim.share > sentShare then QUICK else SLOW) then
+			if not sending and not settling and pausing == 0 and not broken and not sim.done and waited >= (if sim.share > sentShare then QUICK else SLOW) then
 				task.spawn(send)
 			end
 		end,
 		finish = function()
-			while sending or settling do
+			while sending or settling or pausing > 0 do
 				task.wait()
 			end
 			local last = message() :: any
@@ -124,7 +129,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			sentTick, sentShare = 0, 0
 			self.sim, self.nextSeed = sim, nil
 			task.spawn(function()
-				while sending do
+				while sending or pausing > 0 do
 					task.wait()
 				end
 				local reply = Net.request("TrainResult", last)
@@ -144,9 +149,25 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			end)
 			return true
 		end,
+		refused = false,
+		pause = function(on)
+			local tick = sim.tick
+			local turn = pausing
+			pausing += 1
+			task.spawn(function()
+				while sending or settling or turn > 0 and pausing > 1 do
+					task.wait()
+				end
+				local reply = Net.request("TrainPause", { token = token, tick = tick, on = on })
+				pausing -= 1
+				if on and not reply.ok then
+					self.refused = true
+				end
+			end)
+		end,
 		cancel = function()
 			task.spawn(function()
-				while sending or settling do
+				while sending or settling or pausing > 0 do
 					task.wait() -- so that it reaches the server last
 				end
 				Net.request("TrainCancel", { token = token })

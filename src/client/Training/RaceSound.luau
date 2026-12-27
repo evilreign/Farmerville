@@ -5,6 +5,7 @@
 --   local sound = RaceSound.new()   while the countdown runs, so both have loaded by "GO!"
 --   sound.go()                      the shot, and the band right after it
 --   sound.hurry(on)                 whether this is the home stretch
+--   sound.pause(on)                 holds the music where it is, and lets it go on
 --   sound.stop()                    fades out and tidies up; calling it again does nothing
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +21,7 @@ local BAND_WAITS = 0.35 -- seconds after the shot
 local HURRY = 1.1 -- how much faster (and higher) the home stretch is
 local FADE = 1.2
 
-export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), stop: () -> () }
+export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), pause: (on: boolean) -> (), stop: () -> () }
 
 -- Nil until it has been uploaded.
 local function make(name: string, volume: number): Sound?
@@ -59,6 +60,15 @@ function RaceSound.new(): RaceSound
 		hurry = function(on)
 			if music and not stopped then
 				TweenService:Create(music, TweenInfo.new(0.4), { PlaybackSpeed = if on then HURRY else 1 }):Play()
+			end
+		end,
+		pause = function(on)
+			if music and not stopped then
+				if on then
+					music:Pause()
+				elseif music.TimePosition > 0 then
+					music:Resume()
+				end
 			end
 		end,
 		stop = function()

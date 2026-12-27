@@ -2,6 +2,7 @@
 -- Each one is a Bubble, so it is as wide as its message.
 --   Notifications.init()
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
+--   Notifications.setTop(top?)   starts them lower while something else is up there; nil: back
 local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.LoadingScreen)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -13,6 +14,8 @@ local container: Frame? = nil
 local counter = 0
 local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
+local TOP = 14
+local top = TOP
 
 -- Seconds each kind stays up.
 local KINDS = { info = 3.5, success = 3.2, error = 4.5 }
@@ -25,12 +28,19 @@ function Notifications.init()
 	local holder = C.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14),
+		Position = UDim2.new(0.5, 0, 0, top),
 		Size = UDim2.new(0, 520, 0.6, 0),
 		Parent = root,
 	})
 	Theme.list(holder, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 	container = holder
+end
+
+function Notifications.setTop(to: number?)
+	top = to or TOP
+	if container then
+		container.Position = UDim2.new(0.5, 0, 0, top)
+	end
 end
 
 local function dismiss(toast: Frame)

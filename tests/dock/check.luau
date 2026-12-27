@@ -44,27 +44,36 @@ for _, s in SCREENS do
 		failed += 1
 	end
 end
--- The tutorial's note, 330 wide and at most NOTE_HEIGHT high on a phone, stays off the level bars,
--- Rebirth, Shop and "Ready!".
-local NOTE_WIDTH, NOTE_HEIGHT, LEVELS_WIDTH = 330, 260, 340
+-- The tutorial's note, at most NOTE_HEIGHT high, stays off the coins, the level bars, the dock,
+-- Rebirth, Shop and the thumbstick and jump button at the bottom, and wide enough to read.
+local NOTE_HEIGHT = 190
+local function checkNote(name: string, width: number, height: number, touch: boolean)
+	local n = Layout.note(touch, width, height, LEVELS)
+	local left, right, bottom = n.middle - n.width / 2, n.middle + n.width / 2, n.top + NOTE_HEIGHT
+	local l = if touch then Layout.touch(height, BUTTONS, LEVELS) else { scale = Layout.COMPUTER_SCALE, beside = nil, top = 213 }
+	local levelsRight = Layout.LEFT + (l.beside or 0) + Layout.LEVELS_WIDTH
+	local levelsBottom = Layout.COINS_BOTTOM + Layout.COINS_GAP + LEVELS
+	local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * Layout.RIGHT_SCALE
+	local rebirth = height * Layout.REBIRTH_AT
+	local rightTop = math.min(rebirth, rebirth + Layout.shopOffset(touch)) - button / 2
+	local ok = (left > levelsRight or n.top > levelsBottom)
+		and left > Layout.LEFT + Layout.BUTTON * l.scale
+		and right < width - 8
+		and (right < width - Layout.EDGE - button or bottom < rightTop)
+		and n.width >= 400
+		and bottom < height * 0.55
+	print(string.format("%s%s: note from %.0f to %.0f of %.0f, %.0f down", if ok then "ok    " else "FAIL  ", name, left, right, width, n.top))
+	if not ok then
+		failed += 1
+	end
+end
 for _, s in SCREENS do
 	local ui = math.clamp(math.min(s[2] / 1280, s[3] / 760), 0.55, 1.25)
-	local width, height = s[2] / ui, (s[3] - s[4]) / ui
-	local l = Layout.touch(height, BUTTONS, LEVELS)
-	for _, ready in { false, true } do
-		local right, top = Layout.note(true, width, height, LEVELS, ready)
-		local left, bottom = width - right - NOTE_WIDTH, top + NOTE_HEIGHT
-		local levelsRight = Layout.LEFT + (l.beside or 0) + LEVELS_WIDTH
-		local levelsBottom = Layout.COINS_BOTTOM + Layout.COINS_GAP + LEVELS
-		local tag = Layout.EDGE + (Layout.BUTTON + Layout.READY_GAP + 81) * Layout.RIGHT_SCALE
-		local ok = (left >= levelsRight or top >= levelsBottom)
-			and left >= Layout.LEFT + Layout.BUTTON * l.scale
-			and (not ready or right >= tag or bottom < height * Layout.REBIRTH_AT - 20)
-		print(string.format("%s%s: note%s from %.0f to %.0f, %.0f down", if ok then "ok    " else "FAIL  ", s[1], if ready then " beside Ready!" else "", left, width - right, top))
-		if not ok then
-			failed += 1
-		end
-	end
+	checkNote(s[1], s[2] / ui, (s[3] - s[4]) / ui, true)
+end
+for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 1024, 768 } } do
+	local ui = math.clamp(math.min(s[1] / 1280, s[2] / 760), 0.55, 1.25)
+	checkNote(string.format("computer %d x %d", s[1], s[2]), s[1] / ui, (s[2] - 58) / ui, false)
 end
 if failed > 0 then
 	error(failed .. " failed")

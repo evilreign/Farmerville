@@ -3,6 +3,8 @@
 -- where they are, shows the step they are at, and goes on when they have done it.
 --   Guide.start(player)   once, from App, after the HUD
 --
+-- Hands.luau finds the button to press when a screen is open, and near a prompt (the "E"
+-- buttons in the world) the note says which key that is.
 -- Steps.luau has the words and the rules, Pointer.luau the marker and the arrow, and
 -- UI/TutorialCard.luau the note. The step is saved by the server (TutorialService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,11 +33,15 @@ local Chase = require(script.Parent.Parent.Chase.Controller)
 local Scout = require(script.Parent.Parent.Chase.Scout)
 local Training = require(script.Parent.Parent.Training.Controller)
 local AnimalPanel = require(script.Parent.Parent.UI.AnimalPanel)
+local Prompts = require(script.Parent.Parent.Build.Prompts)
+local ButtonHint = require(script.Parent.Parent.UI.ButtonHint)
 local Hud = require(script.Parent.Parent.UI.Hud)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local TutorialCard = require(script.Parent.Parent.UI.TutorialCard)
+local Hands = require(script.Parent.Hands)
 local Pointer = require(script.Parent.Pointer)
 local Steps = require(script.Parent.Steps)
+local Tips = require(script.Parent.Tips)
 
 local Guide = {}
 
@@ -51,6 +57,8 @@ local FULL = 0.9 -- a trough this full has no room worth pouring into
 -- seconds of walking around in it, rounds and standing still not counted.
 local GIVE_UP_SECONDS = 10 * 60
 local WALKED = 0.5 -- studs between two looks
+local PROMPT_REACH = 16 -- studs from the marker to the prompt it is about
+local CLEAR = 8 -- studs from the spot in the barn we point at to anything that stands there
 local TOO_STRONG = 40 -- studs that every level an animal is above you counts for
 
 local player: Player
@@ -110,18 +118,43 @@ local function findWild(from: Vector3): Model?
 	return best
 end
 
--- The middle of the barn, and whether a point is inside it.
-local function lookAtBarn(plot: Model, plotCF: CFrame, position: Vector3): (Vector3?, boolean)
+-- The middle of the barn, and what tells whether a point is inside it.
+local function lookAtBarn(plot: Model, plotCF: CFrame): (Vector3?, (Vector3) -> boolean)
 	local model = plot:FindFirstChild("Barn")
 	local tier = model and Progression.BARN_TIERS[model:GetAttribute("BarnTier") :: number]
 	if not model or not model:IsA("Model") or not tier then
-		return nil, false
+		return nil, function()
+			return false
+		end
 	end
 	local rel = plotCF:ToObjectSpace(model:GetPivot())
 	local barn = { x = rel.X, z = rel.Z, yaw = math.atan2(-rel.LookVector.X, -rel.LookVector.Z) }
 	local middle = BarnPen.centre(barn, tier)
-	local p = plotCF:PointToObjectSpace(position)
-	return plotCF:PointToWorldSpace(Vector3.new(middle.X, 8, middle.Y)), BarnPen.contains(barn, tier, p.X, p.Z)
+	return plotCF:PointToWorldSpace(Vector3.new(middle.X, 8, middle.Y)), function(position)
+		local p = plotCF:PointToObjectSpace(position)
+		return BarnPen.contains(barn, tier, p.X, p.Z)
+	end
+end
+
+-- Where nothing stands yet, as near to the middle of the barn as there is. Otherwise the middle.
+local function freeSpot(middle: Vector3, taken: { Vector3 }, isInside: (Vector3) -> boolean): Vector3
+	local low = middle - Vector3.new(0, 7, 0)
+	for ring = 0, 4 do
+		for i = 1, if ring == 0 then 1 else 8 do
+			local at = low + CFrame.Angles(0, i * math.pi / 4, 0) * Vector3.new(ring * 4, 0, 0)
+			local free = true
+			for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+				free = free and isInside(at + side * 4)
+			end
+			for _, other in taken do
+				free = free and ((other - at) * Vector3.new(1, 0, 1)).Magnitude >= CLEAR
+			end
+			if free then
+				return at
+			end
+		end
+	end
+	return low
 end
 
 local function lookAtHarvest(): any
@@ -188,12 +221,52 @@ local function total(counts: { [string]: number }): number
 	return sum
 end
 
--- Everything Steps.luau wants to know. nil while the player has no body.
-local function look(step: string): Steps.Look?
+local function isTouch(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- At the prompt the marker is about, or a barn door that is shut in their way: which key to use.
+local function atPrompt(view: Steps.View): Steps.View?
+	if not view.at then
+		return nil
+	end
+	local best, nearest = nil, PROMPT_REACH
+	for _, prompt in Prompts.all() do
+		local part = prompt.Parent
+		local at = if part and part:IsA("Attachment") then part.WorldPosition elseif part and part:IsA("BasePart") then part.Position else nil
+		if not at or not prompt.Enabled or prompt.Name == Water.WELL_UPGRADE_PROMPT then
+			continue
+		end
+		local away = ((at - view.at) * Vector3.new(1, 0, 1)).Magnitude
+		if prompt.ActionText == "Open" and view.label == "Your barn" then
+			best = prompt
+			break
+		elseif away < nearest and prompt.ActionText ~= "Open" and prompt.ActionText ~= "Close" then
+			best, nearest = prompt, away
+		end
+	end
+	if not best then
+		return nil
+	end
+	local hold = best.HoldDuration > 0
+	local key = if string.find(UserInputService:GetLastInputType().Name, "^Gamepad")
+		then string.gsub(best.GamepadKeyCode.Name, "^Button", "")
+		else best.KeyboardKeyCode.Name
+	local shown = table.clone(view)
+	shown.text = if isTouch() then (if hold then "Hold your finger on the sign" else "Tap the sign") else (if hold then "Hold " else "Press ") .. key
+	shown.detail = best.ActionText
+	return shown
+end
+
+-- Everything Steps.luau wants to know, and Hands.luau about placing. nil while the player has no body.
+local function look(step: string): (Steps.Look?, Hands.Aim)
+	local aim: Hands.Aim = { floor = nil, touch = isTouch(), inBarn = function()
+		return false
+	end }
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
-		return nil
+		return nil, aim
 	end
 	local s = State.current
 	local position = root.Position
@@ -207,13 +280,18 @@ local function look(step: string): Steps.Look?
 	local room = { water = 0, feed = 0 } -- in the emptiest one that works, as a share of it
 	local inBarn = false
 	if plot and plotInfo then
-		at.barn, inBarn = lookAtBarn(plot, plotInfo.cframe, position)
+		at.barn, aim.inBarn = lookAtBarn(plot, plotInfo.cframe)
+		inBarn = aim.inBarn(position)
+		local taken = {}
 		local well = plot:FindFirstChild("WellSpot", true)
 		at.well = if well and well:IsA("BasePart") then above(well.Position, 7) else at.barn
 		local folder = plot:FindFirstChild("Items")
 		local items: { Instance } = if folder then folder:GetChildren() else {}
 		for _, model in items do
 			local id = tostring(model:GetAttribute("ItemId"))
+			if model:IsA("Model") then
+				table.insert(taken, model:GetPivot().Position)
+			end
 			local kind = if Water.TROUGHS_BY_ID[id] then "water" elseif Feed.TROUGHS_BY_ID[id] then "feed" else nil
 			if not kind or not model:IsA("Model") then
 				continue
@@ -231,24 +309,28 @@ local function look(step: string): Steps.Look?
 				(troughs :: any)[kind] = { at = above(model:GetPivot().Position, 6), works = works }
 			end
 		end
+		if at.barn then
+			aim.floor = freeSpot(at.barn, taken, aim.inBarn)
+		end
 	end
 
-	local placed, inBag = 0, 0
+	local placed, inBag, bagged = 0, 0, nil :: string?
 	for _, animal in s.animals do
 		if not animal.placed then
 			inBag += 1
+			bagged = bagged or animal.uid
 		end
 		if animal.placed and not animal.placed.loose then
 			placed += 1
 		end
 	end
-	local bags, ownsWater, ownsFeed = 0, false, false
+	local bags, ownsWater, ownsFeed = 0, nil :: string?, nil :: string?
 	for id, n in s.inventory :: { [string]: number } do
 		if Feed.BAGS_BY_ID[id] then
 			bags += n
 		end
-		ownsWater = ownsWater or Water.TROUGHS_BY_ID[id] ~= nil
-		ownsFeed = ownsFeed or Feed.TROUGHS_BY_ID[id] ~= nil
+		ownsWater = if n > 0 and Water.TROUGHS_BY_ID[id] then id else ownsWater
+		ownsFeed = if n > 0 and Feed.TROUGHS_BY_ID[id] then id else ownsFeed
 	end
 
 	local zone = player:GetAttribute("World1Zone")
@@ -293,6 +375,7 @@ local function look(step: string): Steps.Look?
 		building = BuildMode.active or AnimalPlacer.active,
 		leading = if leading then tostring(leading) else nil,
 		inBag = inBag,
+		bagged = bagged,
 		speedMaxed = s.levels.speed.level >= s.levels.speed.limit,
 		strengthMaxed = s.levels.strength.level >= s.levels.strength.limit,
 		waterFull = troughs.water ~= nil and troughs.water.works and room.water < 1 - FULL,
@@ -303,7 +386,9 @@ local function look(step: string): Steps.Look?
 		ticketPrice = (Worlds.zone(1, 1) :: Worlds.Zone).price,
 		troughPrice = math.max(Water.TROUGHS[1].price, Feed.TROUGHS[1].price),
 		feedPrice = bag.price,
-		feedName = bag.name,
+		feedId = bag.id,
+		waterTroughId = Water.TROUGHS[1].id,
+		feedTroughId = Feed.TROUGHS[1].id,
 		waterTrough = troughs.water,
 		feedTrough = troughs.feed,
 		ownsWaterTrough = ownsWater,
@@ -311,24 +396,25 @@ local function look(step: string): Steps.Look?
 		harvest = lookAtHarvest(),
 		stall = if stallId then { id = stallId, name = keeperOf(stallId) } else nil,
 		at = at,
-	}
+	}, aim
 end
 
--- A round, a chase or a naming box has the whole screen: nothing shows and nothing moves on.
+-- A round or a chase has the whole screen: nothing shows and nothing moves on. So it is while
+-- they name an animal, but for a hint at the button there.
 local function busy(): boolean
-	return player:GetAttribute("InMinigame") == true or Training.isActive() or Chase.isBusy() or NamingScreen.isOpen()
+	return player:GetAttribute("InMinigame") == true or Tips.isOpen() or Training.isPlaying() or Chase.isBusy() or NamingScreen.isOpen()
 end
 
 local function hide()
 	TutorialCard.hide()
 	Pointer.set(nil)
 	Hud.setHint(nil)
+	ButtonHint.set(nil)
 end
 
 -- On a phone the turning buttons of build mode are where the note is.
 local function noteFits(): boolean
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	return not (touch and BuildMode.active)
+	return not (isTouch() and BuildMode.active)
 end
 
 function Guide.start(who: Player)
@@ -344,6 +430,7 @@ function Guide.start(who: Player)
 
 	local function goTo(to: string)
 		step = to
+		Tips.step = to
 		began, praiseUntil = nil, nil
 		visited, atStall = 0, 0
 		walked = 0
@@ -374,15 +461,29 @@ function Guide.start(who: Player)
 	local function showStep(view: Steps.View, praise: boolean)
 		if noteFits() then
 			TutorialCard.show({
-				step = string.format("Step %d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
-				title = if praise then "Well done!" else view.title,
-				text = if praise then "On to the next one." else view.text,
+				step = string.format("%d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
+				text = if praise then "Well done!" else view.text,
+				detail = if praise then nil else view.detail,
 			})
 		else
 			TutorialCard.hide()
 		end
 		Pointer.set(if praise then nil else view.at, view.label)
 		Hud.setHint(if praise then nil else view.button)
+	end
+
+	-- The one thing to do now: a button on the screen that is open, or else a key at the marker,
+	-- or else the way there.
+	local function showNext(seen: Steps.Look, aim: Hands.Aim, praise: boolean)
+		local view = Steps.view(step, seen)
+		local press = Hands.next(view.want, aim)
+		ButtonHint.set(if press and not praise then press.button else nil, if press then press.text else nil)
+		if press then
+			view = { text = press.text, at = press.at, label = press.label }
+		else
+			view = atPrompt(view) or view
+		end
+		showStep(view, praise)
 	end
 
 	-- One look at the game. False when the tutorial is over.
@@ -398,9 +499,10 @@ function Guide.start(who: Player)
 			else
 				Pointer.set(nil)
 				Hud.setHint(nil)
+				ButtonHint.set(nil)
 				TutorialCard.show({
-					title = "You're a farmer now!",
-					text = "Keep training, catch stronger animals in the next zones, and grow your farm. Bubbles over your animals show when they're hungry or thirsty.",
+					text = "You're a farmer now!",
+					detail = "Train, catch better animals, and grow your farm.",
 					button = "Got it",
 					onButton = function()
 						farewellUntil = 0
@@ -410,9 +512,16 @@ function Guide.start(who: Player)
 			return true
 		end
 		watchPouring()
-		local seen = if busy() then nil else look(step)
+		local seen, aim
+		if not busy() then
+			seen, aim = look(step)
+		end
 		if not seen then
 			hide()
+			local naming = if NamingScreen.isOpen() then Hands.naming() else nil
+			if naming then
+				ButtonHint.set(naming.button, naming.text)
+			end
 			return true
 		end
 		if step == "market" and seen.stall and not seen.inWorld1 then
@@ -447,7 +556,7 @@ function Guide.start(who: Player)
 			goTo(firstToDo(Tutorial.after(step), seen))
 			return true
 		end
-		showStep(Steps.view(step, seen), praise)
+		showNext(seen, aim, praise)
 		return true
 	end
 
@@ -486,6 +595,7 @@ function Guide.start(who: Player)
 		local replayed = saved.replay == true and saved.step == Tutorial.STEPS[1]
 		if (first or replayed) and saved.step ~= Tutorial.DONE then
 			step, replay = saved.step, saved.replay == true
+			Tips.begin(step)
 			began, praiseUntil = nil, nil
 			visited, atStall = 0, 0
 			walked = 0

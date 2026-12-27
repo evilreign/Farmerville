@@ -10,6 +10,8 @@
 -- 4. A bridge stands wherever it crosses a farm's path, high enough to walk under. Each has
 --    one of its own obstacles on top, and every row near it is seen in good time.
 -- 5. The slowest race still ends before the server gives up on it.
+-- 6. In the tutorial everything stands still for each tip, the weight that swings from a bridge
+--    too, and a tip comes before what it is about is too close to do anything about.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -96,6 +98,7 @@ local anything: any = setmetatable({}, {
 })
 
 local phone = false
+local now_ = 0
 local popped = {}
 local streamed = {}
 local listener = "Camera"
@@ -162,6 +165,9 @@ local function load(path: string): any
 			Instance = { new = thing },
 			Vector3 = Vector3, Vector2 = roblox.Vector2, CFrame = CFrame, Color3 = Color3, Enum = Enum,
 			task = { spawn = function(f) f() end },
+			os = { clock = function()
+				return now_
+			end },
 			NumberRange = roblox.NumberRange, Random = Random, workspace = workspace_,
 			warn = print,
 		}, { __index = getfenv() }) :: any,
@@ -222,8 +228,12 @@ fakes["src/client/Training/RaceLook"] = { showBird = function() end, buildBird =
 	return bird
 end }
 local hurried = {}
+local quietNow, quieted = false, 0
 fakes["src/client/Training/RaceSound"] = { new = function()
-	return { go = function() end, stop = function() end, hurry = function(on)
+	return { go = function() end, stop = function() end, pause = function(on)
+		quietNow = on
+		quieted += if on then 1 else 0
+	end, hurry = function(on)
 		table.insert(hurried, on)
 	end }
 end }
@@ -239,6 +249,20 @@ fakes["src/client/Training/TrainingUI"] = {
 		end }
 	end,
 }
+
+local cards, cardEnds = {}, 0
+fakes["src/client/UI/TutorialCard"] = { tip = function(words)
+	table.insert(cards, words.text)
+	cardEnds = if words.detail then 286 else 252 -- 130 down, and the lines in it on a touch screen
+	return { ready = function() end, close = function() end }
+end }
+local input
+services.UserInputService = { TouchEnabled = false, KeyboardEnabled = true, GetLastInputType = function()
+	return { Name = "Keyboard" }
+end, InputBegan = { Connect = function(_, f)
+	input = f
+	return { Disconnect = function() end }
+end } }
 
 local Rules = load("src/shared/Training/RoosterRace")
 local Layout = load("src/shared/Config/TrainingLayout")
@@ -780,6 +804,159 @@ for tier = 1, #Rules.TIERS do
 end
 check("someone who never presses anything still finishes", longest < Rules.MAX_TICKS * Config.TICK, string.format("%.0f seconds", longest))
 check("the longest race fits in the server's limit", Config.COUNTDOWN + Rules.MAX_TICKS * Config.TICK + Config.LATE_SLACK < Config.ROUND_LIMIT)
+
+-- 6. -------------------------------------------------------------------------------------
+local Tips = load("src/client/Tutorial/Tips")
+local everSwung, highest = false, math.huge
+for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
+	local tier, seed = case[1], case[2]
+	Tips.begin("race")
+	all, popped, cards, quieted = {}, {}, {}, 0
+	local link: any = { sim = Rules.new(seed, tier), auto = false, clear = function() end, refused = false, paused = 0 }
+	function link.step()
+		-- Does what the tips teach, as soon as it can be seen.
+		local sim, action = link.sim, nil
+		local row = {}
+		for i = sim.nextObstacle, #sim.obstacles do
+			local o = sim.obstacles[i]
+			if o.row > 0 then
+				if row[1] and row[1].row ~= o.row then
+					break
+				end
+				table.insert(row, o)
+			end
+		end
+		if row[1] and row[1].s - sim.s < 30 then
+			local cost = { 0, 0, 0 }
+			for _, o in row do
+				if o.kind == "roller" then
+					for lane = 1, 3 do
+						cost[lane] = if math.abs(lane - Rules.laneOf(o, sim.tier, sim.tick + (o.s - sim.s) / (sim.v * Config.TICK))) < 0.9 then 9 else 0
+					end
+				else
+					cost[o.lane] = if o.kind == "bale" then 9 elseif o.kind == "corn" then -1 else 1
+				end
+			end
+			local best = 1
+			for lane = 2, 3 do
+				if cost[lane] < cost[best] then
+					best = lane
+				end
+			end
+			if best ~= sim.lane then
+				action = if best > sim.lane then Rules.LEFT else Rules.RIGHT
+			elseif cost[best] == 1 and row[1].s - sim.s < sim.v * 8 * Config.TICK then
+				action = Rules.JUMP
+			end
+		end
+		sim:step(action)
+	end
+	function link.again()
+		return false
+	end
+	function link.pause(on)
+		link.paused += if on then 1 else -1
+	end
+	local held: any = { CFrame = CFrame.new() }
+	local body: any = setmetatable({}, { __index = function(_, k)
+		return if k == "Position" then held.CFrame.Position else held[k]
+	end, __newindex = held })
+	local moved, seconds, tooClose, loud = 0, 0, math.huge, false
+	local clock_ = 0
+	local session: any = {
+		character = thing("Model"), root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
+		camera = { FieldOfView = 70, CFrame = CFrame.new() }, maid = { give = function() end },
+		standIn = function()
+			return true
+		end,
+		body = function()
+			return body
+		end,
+		track = function()
+			return {}
+		end,
+		play = function() end, overlay = function() end, puff = function() end,
+		stand = function(self, _, velocity)
+			self.velocity = velocity
+		end,
+		look = function(self, goal, dt, quick)
+			self.camera.CFrame = self.camera.CFrame:Lerp(goal, 1 - math.exp(-quick * dt))
+		end,
+	}
+	function session:run(fn)
+		local wasOpen, before, view, open = 0, nil, nil, 0
+		local stood = {} -- where every model was
+		while true do
+			clock_ += 1 / 60
+			now_ = clock_
+			local ended = fn(1 / 60)
+			if link.paused == 1 then
+				seconds += 1 / 60
+				if before and #cards == wasOpen then
+					moved = math.max(moved, (body.Position - before).Magnitude, (self.camera.CFrame.Position - view).Magnitude)
+					loud = loud or not quietNow or self.velocity ~= nil
+					for t, at in if open % 20 == 0 then stood else {} do
+						moved = math.max(moved, (t.Pivot.Position - at.Position).Magnitude, (t.Pivot.UpVector - at.UpVector).Magnitude)
+					end
+				elseif link.sim.tick > 0 then
+					for i = link.sim.nextObstacle, #link.sim.obstacles do
+						local o = link.sim.obstacles[i]
+						if o.row > 0 then
+							tooClose = math.min(tooClose, (o.s - link.sim.s) / link.sim.v)
+							everSwung = everSwung or o.swings
+							-- How far down the screen the top of it is, in units of the menus, and the tip.
+							local top = Course.at(Rules.half(seed) * L + o.s).Position + Vector3.new(0, 4, 0)
+							local seen = self.camera.CFrame:PointToObjectSpace(top)
+							for _, high in { 682, 760, 1212 } do
+								highest = math.min(highest, high / 2 * (1 - seen.Y / -seen.Z / math.tan(math.rad(self.camera.FieldOfView) / 2)) - cardEnds)
+							end
+							break
+						end
+					end
+				end
+				if not before or #cards ~= wasOpen then
+					table.clear(stood)
+					for _, t in all do
+						if t.ClassName == "Model" and not t.gone then
+							stood[t] = t.Pivot
+						end
+					end
+				end
+				wasOpen, before, view = #cards, body.Position, self.camera.CFrame.Position
+				open += 1
+				if open % 180 == 0 then
+					input({ UserInputType = { Name = "Keyboard" }, KeyCode = "Space" })
+				end
+			else
+				before, open = nil, 0
+				loud = loud or quietNow
+			end
+			if ended then
+				return true
+			end
+		end
+	end
+	local ok, result = pcall(RaceGame.run, session, seed, tier, 1, link)
+	local name = `tier {tier}, seed {seed} in the tutorial: `
+	local WORDS = { bale = "Press A or D to go around", hurdle = "Press Space to jump", corn = "Grab it to run faster!", roller = "It moves! Go around it" }
+	local wanted = { ["Beat the rooster!"] = true }
+	for _, o in link.sim.obstacles do
+		if o.row > 0 and WORDS[o.kind] then
+			wanted[WORDS[o.kind]] = true
+		end
+	end
+	local right = true
+	for _, text in cards do
+		right = right and wanted[text]
+		wanted[text] = nil
+	end
+	check(name .. "a tip about each new thing", ok and result == true and right and next(wanted) == nil, if ok then table.concat(cards, " / ") else result)
+	check(name .. "racer, camera and every obstacle stand still, and the music", moved < 1e-3 and not loud and quieted == #cards, moved)
+	check(name .. "there is time to do it afterwards", tooClose > 0.6, string.format("%.2f seconds", tooClose))
+	check(name .. "who does what they say never falls", link.sim.hits == 0, link.sim.hits)
+end
+check("one of those tips was about a weight that swings", everSwung)
+check("no tip covers what it is about", highest > 3, highest)
 
 print(if failed == 0 then "all good" else failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

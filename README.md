@@ -95,7 +95,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
-- **Tutorial** (`docs/TUTORIAL.md`): eleven steps that take every player once round training, the first ticket, the first animal, watering, the market and feeding.
+- **Tutorial** (`docs/TUTORIAL.md`): eleven steps that take a new player round training, the first ticket, the first animal, watering, the market and feeding.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.
 - **Orders and selling** (`docs/ORDERS.md`): Hank's Trading Post buys what the animals give. Ten orders, new every 5 minutes, pay 2 to 3 times the normal price.
 - **Items** (`src/shared/Config/Catalog.luau`, models in `src/shared/Models/`): items are modelled from parts. Trees, bushes, flowers, grass, rocks and lamps are Blender meshes from `assets/` (see `docs/ASSETS.md`).

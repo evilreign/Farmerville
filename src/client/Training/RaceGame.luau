@@ -31,6 +31,7 @@ local AnimationInfo = require(Shared.Chase.AnimationInfo)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local ClearWay = require(script.Parent.ClearWay)
 local Input = require(script.Parent.Input)
+local Lesson = require(script.Parent.Lesson)
 local Link = require(script.Parent.Link)
 local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
@@ -51,6 +52,9 @@ local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", r
 local ON_BRIDGE: { [string]: string } = { hurdle = "BridgeBoards", bale = "BridgeGate" }
 local BRIDGE_HITS: { [string]: string } = { hurdle = "SPROING!", bale = "GATE'S SHUT!" }
 local ROLLER_RADIUS = 1.9
+-- The first of each of these gets a tip in the tutorial, this long before you reach it.
+local TIPS = { bale = "tall", hurdle = "jump", corn = "boost", roller = "roller" }
+local TIP_SECONDS = 0.95
 local WEIGHT = Bridges.ROPE - 0.5 + ROLLER_RADIUS -- from the hook to the middle of what swings: the claw reaches over it
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
@@ -115,6 +119,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		SoundService:SetListener(Enum.ListenerType.Camera)
 	end)
 
+	local lesson = Lesson.new("race", session, link, bar.root, sound.pause)
+
 	-- The rooster ------------------------------------------------------------
 	RaceLook.showBird(false)
 	session.maid:give(function()
@@ -132,7 +138,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if (sim.tick == 0 and not sim.rolling) or sim.done or sim.rooster >= RoosterRace.DISTANCE then
 				return "Idle", 1
 			end
-			return "Flee", math.min(tier.speed / natural, RoosterRace.MAX_LEG_RATE)
+			return "Flee", if lesson.paused then 0 else math.min(tier.speed / natural, RoosterRace.MAX_LEG_RATE)
 		end)
 		session.maid:give(function()
 			AnimalAnimator.setOverride(model, nil)
@@ -348,9 +354,30 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		return true
 	end
 
+	-- The next row, if there is something new in it and it is close. Corn between two rows can wait.
+	local function teach()
+		local row = 0
+		for i = sim.nextObstacle, #sim.obstacles do
+			local o = sim.obstacles[i]
+			if o.s > sim.s + sim.v * TIP_SECONDS or (row > 0 and o.row ~= row) then
+				return
+			end
+			row = o.row
+			if row > 0 and TIPS[o.kind] and lesson.offer(TIPS[o.kind]) then
+				return
+			end
+		end
+	end
+
 	local ok = session:run(function(dt)
+		dt = lesson.pass(dt)
 		clock += dt
-		if clock < Config.COUNTDOWN then
+		if lesson.paused then
+			-- Everything below draws the same moment again.
+		elseif clock < Config.COUNTDOWN then
+			if clock > 0.5 then
+				lesson.offer("race")
+			end
 			local n = math.ceil(Config.COUNTDOWN - clock)
 			if n < count then
 				count = n
@@ -376,7 +403,10 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 					runOn()
 				end
 			end
-			if sim.jump == 0 and not sim.done then
+			if not sim.done then
+				teach()
+			end
+			if sim.jump == 0 and not sim.done and not lesson.paused then
 				sprint()
 			end
 			if sim.done then
@@ -401,7 +431,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		local spot, real = at(s, Layout.laneOffset(lane)), outside(s, Layout.laneOffset(lane))
 		local lean = (sim.lane - sim.lanePos) * 0.35
 		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0)
-		session:stand(real * pose, if sim.tick > 0 and not sim.done then real.LookVector * sim.v else nil)
+		session:stand(real * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
 		way.follow()
 		course.follow(start + s)
