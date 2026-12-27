@@ -94,7 +94,7 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 ## Upgrades
 
 Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
-coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.5 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
+coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.2 to 2.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Zone | Course | Coins | XP for a full race | Rooster | The course |
@@ -109,14 +109,14 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | 4 | Rumblebeak's Temple | 120,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
 | 5 | Mossbeak's Wild Wood | 250,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | 5 | Boocluck's Haunted Hollow | 500,000 | 380,000 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
-| 6 | Frostfeather's Glacier | 1,000,000 | 950,000 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
-| 6 | Captain Cluckbeard's Cove | 2,000,000 | 2,400,000 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
-| 7 | Magmaclaw's Volcano | 4,000,000 | 6,000,000 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
-| 7 | Cogsworth's Clockwork City | 8,000,000 | 15,000,000 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
-| 8 | Hydracluck's Castle | 12,000,000 | 37,000,000 | Hydracluck, three heads | turrets, battlements, rolling barrels |
-| 8 | Thunderplume's Cloud Kingdom | 20,000,000 | 93,000,000 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
-| 9 | Cosmocluck's Galaxy | 35,000,000 | 230,000,000 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
-| 9 | King Gemcluck's Palace | 60,000,000 | 580,000,000 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
+| 6 | Frostfeather's Glacier | 1,500,000 | 950,000 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
+| 6 | Captain Cluckbeard's Cove | 3,000,000 | 2,400,000 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
+| 7 | Magmaclaw's Volcano | 7,000,000 | 6,000,000 | Magmaclaw, molten | small volcanoes, chains, lava boulders |
+| 7 | Cogsworth's Clockwork City | 14,000,000 | 14,000,000 | Cogsworth, brass, with a key in his back | clock towers, pipes, rolling gears |
+| 8 | Hydracluck's Castle | 30,000,000 | 31,000,000 | Hydracluck, three heads | turrets, battlements, rolling barrels |
+| 8 | Thunderplume's Cloud Kingdom | 70,000,000 | 68,000,000 | Thunderplume, a storm cloud with lightning for a tail | marble columns, floating islands, balloons, rolling thunder |
+| 9 | Cosmocluck's Galaxy | 200,000,000 | 150,000,000 | Cosmocluck, made of stars | crashed rockets, laser fence, rolling planets |
+| 9 | King Gemcluck's Palace | 500,000,000 | 330,000,000 | King Gemcluck, cut diamond and a crown | crystal towers, a rainbow, gem trees, a rolling gem |
 
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
@@ -125,10 +125,10 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 4,500, 11,000 |
 | 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 28,000, 73,000 |
 | 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 180,000, 450,000 |
-| 6 | Iron Longhorn, Frozen Fury | 1,000,000, 2,000,000 | 1,200,000, 3,000,000 |
-| 7 | Midnight Outlaw, Bone Rattler | 4,000,000, 8,000,000 | 7,500,000, 19,000,000 |
-| 8 | Molten Diablo, Emerald Dragon | 12,000,000, 20,000,000 | 47,000,000, 120,000,000 |
-| 9 | Thunder Titan, Cosmic Taurus | 35,000,000, 60,000,000 | 290,000,000, 740,000,000 |
+| 6 | Iron Longhorn, Frozen Fury | 1,500,000, 3,000,000 | 1,200,000, 3,000,000 |
+| 7 | Midnight Outlaw, Bone Rattler | 7,000,000, 14,000,000 | 7,500,000, 18,000,000 |
+| 8 | Molten Diablo, Emerald Dragon | 30,000,000, 70,000,000 | 40,000,000, 87,000,000 |
+| 9 | Thunder Titan, Cosmic Taurus | 200,000,000, 500,000,000 | 190,000,000, 420,000,000 |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

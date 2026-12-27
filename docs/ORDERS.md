@@ -106,8 +106,8 @@ Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.cos
 8 minutes and 20 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-Zones 4 to 9 follow the same rule, at about 20 minutes a trip: from 18,000 (Tree Frog) in Zone 4 to
-5,750,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
+Zones 4 to 9 follow the same rule, at 20 to 30 minutes a trip: from 16,000 (Tree Frog) in Zone 4 to
+2,900,000 (Elephant) in Zone 9. What one board pays a full farm sets the prices of the late upgrades ([UPGRADES.md](UPGRADES.md)), so change them together. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
