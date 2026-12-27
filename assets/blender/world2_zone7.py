@@ -366,7 +366,6 @@ def giant_skeleton(s):
         limb(k, [M @ V(e * 2.7, 2.2, -1.4), M @ V(e * 2.7, -2.4, -2.0), M @ V(e * 1.9, -6.0, -1.95), M @ V(0, -7.3, -1.8)], [1.0, 0.95, 0.85, 0.8], BONE, 9, 8, ends=(1, 0))
         eyelid(k, me, M, (e * 3.0, -0.75, 1.05), 1.35, e * math.radians(76), 0.24)
     lantern(k, s.part("Glow"), 25.4, -11.6, 4.6, 1.7)          # someone left a light for it
-    s.weight = 0.42
 
 
 def foot(k, p, d, u):
@@ -399,7 +398,6 @@ def ribarch(s):
         layers(s, e * 18.9, -4.6, 8.0, 7.2, 4.4 if e < 0 else 6.6, 2, e * 0.2, 0.12)
         layers(s, e * 19.4, 4.2, 8.6, 8.4, 7.6 if e < 0 else 4.6, 2, -e * 0.1, 0.16)
         rock(s, (3.8, 3.2, 2.0), (e * 23.4, -8.0, 0))
-    s.weight = 0.7
 
 
 def ribcage(s):
@@ -425,7 +423,6 @@ def ribcage(s):
     block(s, 4.8, -8.0, 3.0, 2.6, 0, 1.3, -0.3)
     for i in (1, 2, 4):
         dust(s, -8.2 + 4.4 * i, -7.8, 1.9, 1.6, 0.7)
-    s.weight = 0.8
 
 
 def horned_skull(tris=1050):
@@ -472,7 +469,6 @@ def dragonskull(s):
     rock(s, (4.2, 3.6, 2.4), (-5.4, -4.2, 0))
     block(s, 5.8, -4.2, 3.8, 3.0, 0, 1.6, 0.3)
     dust(s, 0, -4.4, 7.4, 4.2, 1.0)
-    s.weight = 0.9
 
 
 def tuskpair(s):
@@ -489,7 +485,6 @@ def tuskpair(s):
     rock(s, (4.6, 4.0, 2.2), (0.2, 0.8, 0))
     rock(s, (2.6, 2.2, 1.3), (-7.4, -1.8, 0))
     dust(s, 0.4, -2.8, 5.8, 2.6, 0.7)
-    s.weight = 1.0
 
 
 def spineridge(s):
@@ -503,7 +498,6 @@ def spineridge(s):
         dust(s, x, 0, 7.6, 4.8, 1.7)
     for x, y, a, b, c in ((-15.6, 1.2, 4.4, 4.6, 2.8), (15.8, 1.6, 4.8, 5.0, 3.2), (-4.4, -4.4, 3.4, 2.6, 1.6), (6.0, 4.6, 4.0, 3.0, 2.0)):
         rock(s, (a, b, c), (x, y, 0))
-    s.weight = 0.9
 
 
 def giantleg(s):
@@ -563,7 +557,6 @@ def fossilslab(s):
         L([a, b], [0.40, 0.32], 2)
         L([b, c], [0.34, 0.28], 2)
         L([c, e], [0.30, 0.26], 2)
-    s.weight = 1.2
 
 
 def fossilleaf(s):
@@ -584,7 +577,6 @@ def fossilleaf(s):
         for e in (-1, 1):
             a, b = ctr(t), ctr(min(0.97, t + 0.17)) + c * e * w(min(0.97, t + 0.06)) * 0.80
             limb(k, [F @ (a + V(0, -0.27, 0)), F @ (a.lerp(b, 0.55) + c * e * 0.2 + V(0, -0.27, 0)), F @ (b + V(0, -0.25, 0))], [0.22, 0.19, 0.12], BONE, 8, 3)
-    s.weight = 1.2
 
 
 def canyonpillar(s):
@@ -594,7 +586,6 @@ def canyonpillar(s):
     layers(s, 5.8, -2.4, 7.0, 6.6, 7.6, 2, 0.3, 0.16)
     layers(s, 3.6, 5.0, 7.0, 6.0, 19.0, 3, 0.1, 0.2)
     rock(s, (4.4, 3.6, 2.4), (0.8, -7.2, 0))
-    s.weight = 0.6
 
 
 def canyonrock(s):
@@ -702,11 +693,26 @@ def digcamp(s):
     k.beam((7.7, -4.85, 5.65), (8.9, -4.85, 5.65), 0.28, 0.28, (0, 1, 0), "bone_wood_h", 0.05)
     k.prism([(-0.75, 1.5), (0.75, 1.5), (0.75, 0.3), (0, -0.2), (-0.75, 0.3)], -0.1, 0.1, "metal", axis="Y", bevel=0.05, M=T((8.3, -6.5, 0.2)) @ R(-0.3, 4, "X"))
     rock(s, (3.0, 2.6, 1.7), (9.4, -1.6, 0))
-    s.weight = 0.9
+
+
+def sharp(px, fn):
+    """The builder, with a share of its texture sheet: about px pixels a stud, next to the others of its pack."""
+    def build(s):
+        fn(s)
+        s.weight = px / 18
+    return build
 
 
 MODELS = {
-    "GiantSkeleton": giant_skeleton, "RibArch": ribarch, "RibCage": ribcage, "DragonSkull": dragonskull, "TuskPair": tuskpair, "SpineRidge": spineridge,
-    "GiantLeg": giantleg, "BoneHalf": bonehalf, "FossilSlab": fossilslab, "FossilSlabLeaf": fossilleaf, "DigCamp": digcamp, "BoneLantern": bonelantern,
-    "CanyonPillar": canyonpillar, "CanyonRock": canyonrock, "StoneDrip": stonedrip, "BonePebble": bonepebble,
+    "GiantSkeletonFrame": sharp(18, giant_skeleton), "RibArch": sharp(16, ribarch), "RibCageArch": sharp(19, ribcage), "DragonSkull": sharp(22, dragonskull),
+    "TuskPair": sharp(19, tuskpair), "SpineRidge": sharp(19, spineridge), "GiantLeg": sharp(19, giantleg), "BoneHalf": sharp(23, bonehalf),
+    "FossilSlab": sharp(22, fossilslab), "FossilSlabLeaf": sharp(22, fossilleaf), "DigCamp": sharp(19, digcamp), "BoneLantern": sharp(25, bonelantern),
+    "CanyonPillar": sharp(11, canyonpillar), "CanyonRock": sharp(16, canyonrock), "StoneDrip": sharp(13, stonedrip), "BonePebble": sharp(23, bonepebble),
+}
+# Each has a texture sheet of its own (world2_packs.py).
+PACKS = {
+    "Zone7": ["RibArch", "SpineRidge", "TuskPair", "GiantLeg", "BoneHalf", "BonePebble"],
+    "Zone7Camp": ["DigCamp", "FossilSlab", "FossilSlabLeaf", "BoneLantern"],
+    "Zone7Skull": ["DragonSkull", "RibCageArch", "CanyonPillar", "CanyonRock", "StoneDrip"],
+    "Zone7Giant": ["GiantSkeletonFrame"],
 }

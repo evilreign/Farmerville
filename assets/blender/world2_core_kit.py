@@ -35,6 +35,7 @@ B.PAINTS.update({
     "core_rock_warm": ("sunrock", dict(c0=(122, 92, 80), c1=(196, 156, 126), band=(108, 80, 74), g0=(206, 172, 132), g1=(232, 202, 160), moss=0.84)),
     "core_ember": ("sunrock", dict(c0=(92, 56, 54), c1=(176, 92, 66), band=(78, 48, 52), g0=(214, 122, 66), g1=(240, 160, 88), moss=1.9)),
     "core_dust": sol((176, 146, 116), (214, 184, 148), 0.5),
+    "core_throat": sol((58, 44, 48), (92, 70, 70), 0.4),
     # bone: smooth, warm ivory, no pores
     "core_bone": sol((214, 194, 160), (252, 240, 214), 0.45), "core_bone_dark": sol((172, 146, 116), (216, 190, 154), 0.45),
     # gold and pale stone
@@ -52,8 +53,8 @@ def tunnel(s, tag):
     """The inside of an animal tunnel, as in World 1, with swirl w2_void_<tag>.png in the dark. Returns (half width, spring height)."""
     H, S = W1.CAVE_HALF, W1.CAVE_SPRING
     t = s.kits["Throat"] = W1.InsideKit("Throat")
-    t.loft([W1.arch(y, H * q, S * q) for y, q in ((-9.6, 1.06), (-7, 1.0), (-3, 0.98), (2, 0.97), (9, 0.95))], "throat", caps=False)
-    t.loft([W1.arch(9.0, H * 0.95, S * 0.95), W1.arch(9.05, 0.2, 0.2)], "throat", caps=False)
+    t.loft([W1.arch(y, H * q, S * q) for y, q in ((-9.6, 1.06), (-7, 1.0), (-3, 0.98), (2, 0.97), (9, 0.95))], "core_throat", caps=False)
+    t.loft([W1.arch(9.0, H * 0.95, S * 0.95), W1.arch(9.05, 0.2, 0.2)], "core_throat", caps=False)
 
     def voids():
         out = W1.void_discs()
