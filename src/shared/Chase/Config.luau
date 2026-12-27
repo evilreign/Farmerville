@@ -34,8 +34,9 @@ Config.ESCAPE_COOLDOWN = 15
 -- standoff, then the draw.
 Config.INTRO = {
 	notice = 0, -- the standoff starts: wide shot, the whistle
-	eyesPlayer = 1.0, -- close-up on the player's face as they squint (2.4 s, so the squint reads)
-	eyesAnimal = 3.4, -- and on the animal's (3.2 s: eyes wide, then the push-in onto one eye as it squints, and a hold)
+	-- The animal's eyes first, then the player's (Alex, 27 Dec).
+	eyesAnimal = 1.0, -- close-up on the animal's face (3.2 s: eyes wide, then the push-in onto one eye as it squints, and a hold)
+	eyesPlayer = 4.2, -- then on the player's as they squint back (2.4 s, so the squint reads)
 	wide = 6.6, -- low over the player's hip; the WANTED poster
 	bolt = 7.8, -- the draw: the animal turns and bolts
 	launch = 8.5, -- the player launches after it
