@@ -69,7 +69,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminClearIndex` | `{}` admins only, shows you an empty animal index while your perks are on; the real one is kept | – |
 | `AdminFillIndex` | `{}` admins only, shows you an index with every animal caught at every size, in gold and in diamond, while your perks are on; the real one is kept | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
-| `Rebirth` | `{ confirmed = true }` both stats must be at `Levels.rebirthLevel`; resets both levels | `rebirths` |
+| `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
