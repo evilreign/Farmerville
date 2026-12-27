@@ -34,12 +34,14 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
+local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
 local AnimationInfo = require(ChaseShared:WaitForChild("AnimationInfo"))
 
 local Net = require(script.Parent.Parent.Net)
+local Controls = require(script.Parent.Parent.Controls)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Flight = require(script.Parent.Parent.Flight)
 local Building = require(script.Parent.Parent.Build.Building)
@@ -143,19 +145,6 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- The default PlayerModule's controls, to switch walking off during the chase.
-local function controls(): any
-	local ok, c = pcall(function()
-		local scripts = player:FindFirstChildOfClass("PlayerScripts")
-		local module = scripts and scripts:FindFirstChild("PlayerModule")
-		if module and module:IsA("ModuleScript") then
-			return ((require :: any)(module)):GetControls()
-		end
-		return nil
-	end)
-	return if ok then c else nil
-end
-
 -------------------------------------------------------------------------------
 -- One chase
 -------------------------------------------------------------------------------
@@ -182,7 +171,7 @@ local function run(animal: Model, info: { [string]: any })
 	end
 
 	-- Character setup: no walking, no auto-turn, no touch thumbstick.
-	local ctl = controls()
+	local ctl = Controls.get()
 	if ctl then
 		pcall(function()
 			hasControls = true
@@ -898,7 +887,7 @@ local function run(animal: Model, info: { [string]: any })
 		-- Intro cues.
 		if phase == "intro" then
 			if not introFlags.notice then
-				-- The standoff: square up, whistle, eyes, eyes, then the draw.
+				-- The standoff: square up, whistle, the animal's eyes, the player's, then the draw.
 				introFlags.notice = true
 				play("Chase_Standoff", 0.25)
 				cine:event("standoffStart")
@@ -919,12 +908,22 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
 				introFlags.eyesAnimal = true
+				-- It holds still from here (animalPose). Not wherever Idle happens to be:
+				-- a hippo caught in its yawn stood there with its mouth wide open. Every
+				-- Idle starts with the mouth shut, and the cut to the close-up hides the jump.
+				local idle = AnimalAnimator.track(animal, "Idle")
+				if idle and idle.Length > 0 then
+					idle.TimePosition = 0
+				end
 				cine:event("standoffEyes", { who = "animal" })
+				-- Stays up until the wide shot, whichever close-up comes first.
+				ui:odds({ variant = variantName, size = animalScale, finish = Animals.finishOf(animal) })
 				squintAnimal = Squint.animal(animal)
 			end
 			if not introFlags.wide and phaseTime >= I.wide then
 				introFlags.wide = true
 				cine:event("standoffWide")
+				ui:odds(nil) -- its bar goes away, and the poster comes
 				ui:title(profile, chase, { speed = info.playerSpeed :: number, strength = info.playerStrength :: number })
 			end
 			if not introFlags.bolt and phaseTime >= Config.INTRO.bolt then
@@ -1248,7 +1247,7 @@ local function tryBegin(animal: Model)
 	-- The server and everyone near see a chase run, so it can't pause. In the tutorial the
 	-- tip comes before the first one.
 	if Tips.wants("catch") then
-		local ctl = controls()
+		local ctl = Controls.get()
 		if ctl then
 			hasControls = true
 			ctl:Disable()
@@ -1305,7 +1304,7 @@ local function tryBegin(animal: Model)
 			if fx then
 				fx:Destroy()
 			end
-			local ctl = controls()
+			local ctl = Controls.get()
 			if ctl then
 				ctl:Enable()
 				hasControls = false
@@ -1351,12 +1350,16 @@ local function triggerDistanceFor(animal: Model): number
 	return Difficulty.triggerDistance(ps, pt, as, at)
 end
 
+local function variantOf(animal: Model): string
+	return (animal:GetAttribute("Variant") :: string?) or animal.Name
+end
+
 local function mustAsk(animal: Model): boolean
 	local trip = player:GetAttribute("TripZone")
 	if type(trip) ~= "number" or animal:GetAttribute("OwnerUserId") then
 		return false -- no trip, or a runaway of your own
 	end
-	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
+	local variant = variantOf(animal)
 	return (zoneOfSpecies[Animals.speciesOf(variant)] or trip) < trip
 end
 
@@ -1423,12 +1426,21 @@ local function scan()
 				local d = flat(pivot - root.Position).Magnitude
 				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
 					local _, size = inst:GetBoundingBox()
-					local reach = triggerDistanceFor(inst) + math.max(size.X, size.Z) / 2
-					if mustAsk(inst) then
-						if d <= reach + ASK_EXTRA and d < toAskD then
+					local trigger = triggerDistanceFor(inst)
+					local reach = trigger + math.max(size.X, size.Z) / 2
+					local asks = mustAsk(inst)
+					local near = d <= (if asks then reach + ASK_EXTRA else reach)
+					if near and SnakeReach.is(Animals.speciesOf(variantOf(inst))) then
+						local look = flat(inst:GetPivot().LookVector)
+						look = if look.Magnitude > 1e-3 then look.Unit else Vector3.zAxis
+						local off = root.Position - pivot
+						near = SnakeReach.inside(Vector2.new(off.X, off.Z), Vector2.new(look.X, look.Z), AnimalNav.body(inst), if asks then trigger + ASK_EXTRA else trigger)
+					end
+					if asks then
+						if near and d < toAskD then
 							toAsk, toAskD, toAskReach = inst, d, reach + ASK_EXTRA
 						end
-					elseif d <= reach and d < bestD then
+					elseif near and d < bestD then
 						best, bestD = inst, d
 					end
 				end

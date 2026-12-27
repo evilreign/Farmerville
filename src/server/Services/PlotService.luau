@@ -32,9 +32,13 @@ local PenGates = require(Shared.PenGates)
 local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
 local PathLayers = require(Shared.PathLayers)
+local PathShape = require(Shared.PathShape)
+local PathSurface = require(Shared.Models.PathSurface)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
+local BarnGrowth = require(Shared.BarnGrowth)
 local BarnWalls = require(Shared.BarnWalls)
+local PenGroup = require(Shared.PenGroup)
 
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
@@ -53,6 +57,12 @@ PlotService.GROUND_SNAP = 0.15 -- requested heights within this of the ground sn
 PlotService.debugFills = nil :: { any }?
 -- Fires (player) whenever something on that player's plot is placed, moved,
 -- stored or upgraded, after the change is made.
+-- Called with (player, group, motion) when a whole pen moves, after its things and before
+-- LayoutChanged: whoever keeps something in a pen takes it along (see PenGroup).
+PlotService.penMovers = {} :: { (any, PenGroup.Group, PenGroup.Motion) -> () }
+-- Called with (player) just before a barn grows. The answer is called when the new barn
+-- stands there, before LayoutChanged. The saved spots of the animals went along in between.
+PlotService.barnGrowers = {} :: { (any) -> () -> () }
 PlotService.LayoutChanged = Instance.new("BindableEvent")
 local CLAIM = WorldLayout.PLOT_MAX_SIZE
 local CLAIM_HALF = CLAIM / 2
@@ -89,6 +99,7 @@ type PlotState = {
 	visualTier: number,
 	pens: FarmPens.Farm?, -- cached, nil after a change
 	laid: { [string]: PathLayers.Laid }?, -- where the paths lay after the last change
+	joined: PathShape.Known?, -- what PathShape keeps between changes
 }
 
 local plots: { PlotState } = {}
@@ -244,11 +255,80 @@ local function nudgeInside(barn: any, tierInfo: any, half: number, margin: numbe
 	return { x = math.clamp(barn.x, -limX, limX), z = math.clamp(barn.z, -limZ, limZ), yaw = barn.yaw }
 end
 
+local function freshUid(taken: (string) -> boolean): string
+	for _ = 1, 20 do
+		local uid = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 10)
+		if not taken(uid) and uid ~= "barn" then
+			return uid
+		end
+	end
+	return tostring(os.clock()) .. tostring(math.random(1, 1e9))
+end
+
+-- What changed on a farm when its barn grew: records that went elsewhere, those of them that
+-- need a new model, new ones, and the ones that are in the inventory now.
+type Growth = { moved: { any }, redrawn: { any }, added: { any }, stored: { any } }
+
+-- Puts everything where the plan says, in the save. What has no room any more goes into the
+-- inventory. Never yields, so a save has all of it or nothing.
+local function carryOut(data: any, plan: BarnGrowth.Plan): Growth
+	local growth: Growth = { moved = {}, redrawn = {}, added = {}, stored = {} }
+	local uids: { [string]: boolean } = {}
+	for _, rec in data.items do
+		uids[rec.uid] = true
+	end
+	local more: { [string]: { any } } = {}
+	for _, new in plan.more do
+		local rec = { id = new.id, x = new.x, y = new.y, z = new.z, yaw = normYaw(new.yaw), len = new.len } :: any
+		rec.uid = freshUid(function(uid)
+			return uids[uid] == true
+		end)
+		uids[rec.uid] = true
+		more[new.after] = more[new.after] or {}
+		table.insert(more[new.after], rec)
+		table.insert(growth.added, rec)
+	end
+	local items = {}
+	for _, rec in data.items do
+		local spot = plan.spots[rec.uid]
+		if spot then
+			if rec.x ~= spot.x or rec.y ~= spot.y or rec.z ~= spot.z or rec.yaw ~= spot.yaw or rec.len ~= spot.len then
+				table.insert(if rec.len ~= spot.len then growth.redrawn else growth.moved, rec)
+				rec.x, rec.y, rec.z, rec.yaw, rec.len = spot.x, spot.y, spot.z, normYaw(spot.yaw), spot.len
+			end
+			table.insert(items, rec)
+		else
+			table.insert(growth.stored, rec)
+			data.inventory[rec.id] = (data.inventory[rec.id] or 0) + 1
+			Feed.giveBack(data, rec.feed)
+		end
+		table.move(more[rec.uid] or {}, 1, #(more[rec.uid] or {}), #items + 1, items)
+	end
+	data.items = items
+	for _, animal in data.animals or {} do
+		local placed = animal.placed
+		if placed and not placed.loose then
+			placed.x, placed.z = plan.carry(placed.x, placed.z, placed.up)
+		end
+	end
+	return growth
+end
+
+-- A plan changes nothing yet. If one can't be made the farm still has to load, so then
+-- everything stays where it is.
+local function planned(make: (...any) -> BarnGrowth.Plan?, ...: any): BarnGrowth.Plan?
+	local ok, result = pcall(make, ...)
+	if not ok then
+		warn("[PlotService] could not work out where things go with the barn:", result)
+		return nil
+	end
+	return result
+end
+
 -- Puts a bigger barn in the save where the old one is, pulled inward if it wouldn't
--- fit the land there. What is inside the old one shifts with it. False, and nothing
--- changes, if there is no room. An item that would end up outside the land counts as
--- no room too, unless `leave`: then it stays where it is.
-local function growBarn(data: any, nextTier: any, leave: boolean?): (boolean, { any })
+-- fit the land there. What stands in and around the old one goes with its walls, animals
+-- too (BarnGrowth). Nil, and nothing changes, if there is no room for the barn.
+local function growBarn(data: any, nextTier: any): Growth?
 	local half = landHalf(data.landTier)
 	local barn = data.barn
 	local target = barn
@@ -258,47 +338,47 @@ local function growBarn(data: any, nextTier: any, leave: boolean?): (boolean, { 
 			target = nudgeInside(barn, nextTier, half, 0)
 		end
 		if not target or not barnFits(target, nextTier, half) then
-			return false, {}
+			return nil
 		end
 	end
-	local dx, dz = target.x - barn.x, target.z - barn.z
-	local moved = {}
-	if math.abs(dx) > 1e-6 or math.abs(dz) > 1e-6 then
-		local current = barnTierInfo(data)
-		for _, rec in data.items do
-			if insideBarn(barn, current, rec.x, rec.z) then
-				local to = { id = rec.id, x = rec.x + dx, y = rec.y, z = rec.z + dz, yaw = rec.yaw, len = rec.len }
-				if recordValid(to, half) then
-					table.insert(moved, rec)
-				elseif not leave then
-					return false, {}
-				end
-			end
-		end
-	end
-	for _, rec in moved do
-		rec.x += dx
-		rec.z += dz
-	end
+	local plan = planned(BarnGrowth.plan, data.items, barn, barnTierInfo(data), target, nextTier, half)
+	local growth: Growth = if plan then carryOut(data, plan) else { moved = {}, redrawn = {}, added = {}, stored = {} }
 	data.barnTier = nextTier.tier
 	data.barn = { x = target.x, z = target.z, yaw = target.yaw }
-	return true, moved
+	return growth
+end
+
+-- Barns used to grow over what stood around them, and what was on the loft stayed at the height
+-- of the old one. Puts that right in a save. Returns whether anything changed, how many things
+-- came out of the barn's way, and how many of those are in the inventory now.
+function PlotService.repairBarn(data: any): (boolean, number, number)
+	local tierInfo = barnTierInfo(data)
+	local sunken = BarnGrowth.sunken(data.items, data.barn, tierInfo)
+	for rec, up in sunken do
+		rec.y += up
+	end
+	local plan = planned(BarnGrowth.repair, data.items, data.barn, tierInfo, landHalf(data.landTier))
+	local growth = if plan then carryOut(data, plan) else nil
+	if not growth then
+		return next(sunken) ~= nil, 0, 0
+	end
+	return true, #growth.moved + #growth.redrawn + #growth.stored, #growth.stored
 end
 
 -- Gives a save the land and barn of its rebirths (Progression.tiersAt), if that is
--- more than it has. Returns whether each grew, and the items that shifted.
-function PlotService.growForRebirths(data: any): (boolean, boolean, { any })
+-- more than it has. Returns whether the land grew, and what changed if the barn did.
+function PlotService.growForRebirths(data: any): (boolean, Growth?)
 	local landTier, barnTier = Progression.tiersAt(data.rebirths, data.landTier, data.barnTier)
 	local landGrew = landTier > data.landTier
 	data.landTier = landTier
 	if barnTier == data.barnTier then
-		return landGrew, false, {}
+		return landGrew, nil
 	end
-	local barnGrew, moved = growBarn(data, Progression.BARN_TIERS[barnTier], true)
-	if not barnGrew then
+	local growth = growBarn(data, Progression.BARN_TIERS[barnTier])
+	if not growth then
 		warn("[PlotService] no room for the barn of", data.rebirths, "rebirths")
 	end
-	return landGrew, barnGrew, moved
+	return landGrew, growth
 end
 
 -- Fence section ends in plot-local XZ (Vector2 x, z).
@@ -310,13 +390,9 @@ end
 PlotService.fenceEnds = fenceEnds
 
 local function newUid(state: PlotState): string
-	for _ = 1, 20 do
-		local uid = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 10)
-		if not state.records[uid] and uid ~= "barn" then
-			return uid
-		end
-	end
-	return tostring(os.clock()) .. tostring(math.random(1, 1e9))
+	return freshUid(function(uid)
+		return state.records[uid] ~= nil
+	end)
 end
 
 -------------------------------------------------------------------------------
@@ -768,8 +844,9 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- Paths that overlap lie on each other in thin layers, a new one under the others (see
--- PathLayers). Only their models are raised; the records keep the ground they were laid on.
+-- Paths of one kind that touch are drawn as one (see PathShape). Where different
+-- kinds overlap, the new one shows and the others are cut to fit round it. One that is all
+-- covered is lowered out of sight, but only its model: the records keep the ground they were laid on.
 -- What stands on a path goes up and down with it, and that is in its record.
 local function settlePaths(state: PlotState)
 	if not state.data then
@@ -787,6 +864,7 @@ local function settlePaths(state: PlotState)
 	for _, rec in changed do
 		syncModel(state, rec)
 	end
+	local paths, lifts = {}, {}
 	for _, rec in items do
 		local p, model = laid[rec.uid], state.models[rec.uid]
 		if p and model then
@@ -794,6 +872,17 @@ local function settlePaths(state: PlotState)
 			if (model:GetPivot().Position - cf.Position).Magnitude > 1e-3 then
 				model:PivotTo(cf)
 			end
+			table.insert(paths, rec)
+			table.insert(lifts, p.lift)
+		end
+	end
+	state.joined = state.joined or {}
+	local shapes = PathShape.join(paths, lifts, state.joined)
+	for i, rec in paths do
+		local shape = shapes[i]
+		if shape then
+			local model = state.models[rec.uid]
+			PathSurface.apply(model, rec.id, shape, rec, model:GetPivot())
 		end
 	end
 	state.laid = laid
@@ -911,7 +1000,40 @@ local function layoutChanged(state: PlotState)
 	end
 end
 
-local function tellGrown(player: any, data: any, landGrew: boolean, barnGrew: boolean)
+-- Runs `grow` and then puts the bigger barn on the plot, with all that went along.
+local function growOnPlot(state: PlotState, grow: () -> Growth?): Growth?
+	local after = {}
+	for _, grower in PlotService.barnGrowers do
+		table.insert(after, grower(state.owner))
+	end
+	local growth = grow()
+	if not growth then
+		return nil
+	end
+	for _, rec in growth.moved do
+		syncModel(state, rec)
+	end
+	for _, rec in growth.stored do
+		despawnItem(state, rec.uid)
+	end
+	for _, rec in growth.redrawn do
+		despawnItem(state, rec.uid)
+		spawnItem(state, rec)
+	end
+	for _, rec in growth.added do
+		spawnItem(state, rec)
+	end
+	state.pens = nil
+	state.laid = nil -- everything is at its new height already
+	spawnBarn(state)
+	for _, done in after do
+		done()
+	end
+	return growth
+end
+
+local function tellGrown(player: any, data: any, landGrew: boolean, growth: Growth?)
+	local barnGrew = growth ~= nil
 	local barn = Progression.BARN_TIERS[data.barnTier].name
 	if landGrew and barnGrew then
 		Net.notify(player, string.format("Your farm grew with your rebirths! You have more land and a new barn, the %s.", barn), "success")
@@ -919,6 +1041,10 @@ local function tellGrown(player: any, data: any, landGrew: boolean, barnGrew: bo
 		Net.notify(player, "Your farm grew with your rebirths! You have more land.", "success")
 	elseif barnGrew then
 		Net.notify(player, string.format("Your farm grew with your rebirths! You have a new barn, the %s.", barn), "success")
+	end
+	local stored = if growth then #growth.stored else 0
+	if stored > 0 then
+		Net.notify(player, (if stored == 1 then "1 item" else stored .. " items") .. " didn't fit next to your new barn and went back to your inventory.", "info")
 	end
 end
 
@@ -929,24 +1055,22 @@ local function rebirthed(player: any)
 		return
 	end
 	local data = state.data
-	local landGrew, barnGrew, moved = PlotService.growForRebirths(data)
-	if not landGrew and not barnGrew then
-		return
-	end
-	if landGrew then
-		refreshLand(state, data.landTier)
-	end
-	if barnGrew then
-		for _, rec in moved do
-			syncModel(state, rec)
+	local landGrew = false
+	local growth = growOnPlot(state, function()
+		local more, grown = PlotService.growForRebirths(data)
+		landGrew = more
+		if landGrew then
+			refreshLand(state, data.landTier) -- the barn stands on it
 		end
-		pathsMovedAlong(state, moved)
-		spawnBarn(state)
+		return grown
+	end)
+	if not landGrew and not growth then
+		return
 	end
 	layoutChanged(state)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
-	tellGrown(player, data, landGrew, barnGrew)
+	tellGrown(player, data, landGrew, growth)
 end
 
 -------------------------------------------------------------------------------
@@ -1084,9 +1208,13 @@ function PlotService.claim(player: any): number?
 		data.barn = PlotService.defaultBarn(data)
 	end
 	PlotService.straightenBarn(data)
+	local repaired, freed, putAway = PlotService.repairBarn(data)
+	if repaired then
+		PlayerData.markDirty(player)
+	end
 	-- For rebirths from before they gave land and barns.
-	local landGrew, barnGrew = PlotService.growForRebirths(data)
-	if landGrew or barnGrew then
+	local landGrew, growth = PlotService.growForRebirths(data)
+	if landGrew or growth then
 		PlayerData.markDirty(player)
 	end
 	refreshLand(state, data.landTier)
@@ -1100,7 +1228,11 @@ function PlotService.claim(player: any): number?
 	layoutChanged(state)
 	hookCharacter(player)
 	Net.notify(player, string.format("Welcome to your farm on plot %d!", state.info.id), "success")
-	tellGrown(player, data, landGrew, barnGrew)
+	if freed > 0 then
+		local stored = if putAway == 0 then "" else string.format(" %s to your inventory.", if putAway == 1 then "1 item that didn't fit went back" else putAway .. " items that didn't fit went back")
+		Net.notify(player, "Your barn had grown over some of your things, so they were moved out to its walls." .. stored, "info")
+	end
+	tellGrown(player, data, landGrew, growth)
 	return state.info.id
 end
 
@@ -1225,11 +1357,10 @@ Net.register("Place", function(player, payload)
 	end
 	if PathLayers.isPath(rec.id) then
 		rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
-		table.insert(data.items, 1, rec) -- under the others
 	else
 		rec.y = heightOnPath(state, rec, cf)
-		table.insert(data.items, rec)
 	end
+	table.insert(data.items, rec)
 	spawnItem(state, rec)
 	layoutChanged(state)
 	return { ok = true, uid = rec.uid }
@@ -1443,14 +1574,62 @@ Net.register("Move", function(player, payload)
 	if not isPath then
 		rec.y = heightOnPath(state, rec, cf)
 	elseif not turned then
-		-- It goes under the others, like a new one.
+		-- It goes over other kinds, like a new one.
 		removeRecordFromData(state.data, rec.uid)
 		rec.y = PathLayers.ground(rec, state.data.items, state.data.barn, barnTierInfo(state.data))
-		table.insert(state.data.items, 1, rec)
+		table.insert(state.data.items, rec)
 	end
 	syncModel(state, rec)
 	layoutChanged(state)
 	return { ok = true }
+end)
+
+-- "Move all": the closed pen that fence `uid` belongs to, with all that is in it. `cframe` is
+-- where that fence goes, and the rest goes along. Either all of it moves or nothing.
+Net.register("MovePen", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	end
+	local uid = Net.check.string(payload.uid)
+	local cf = Net.check.cframe(payload.cframe)
+	local fence = uid and state.records[uid]
+	if not fence or not cf or Catalog.get(fence.id).category ~= "Fence" then
+		return Net.fail("That isn't a fence.")
+	end
+	local group, why = PenGroup.of(pensOf(state), uid)
+	if not group then
+		return Net.fail(PenGroup.WHY[why])
+	end
+	local data = state.data
+	local barn, tierInfo = data.barn, barnTierInfo(data)
+	local x, _, z, yaw = toLocal(state, cf)
+	local motion = PenGroup.motion(fence, { x = x, z = z, yaw = yaw })
+	local members = PenGroup.members(group, state.records)
+	local problem = PenGroup.problem(group, state.records, members, motion, barn, tierInfo, landHalf(data.landTier))
+	if problem then
+		return Net.fail(problem)
+	end
+	-- From here on nothing can fail, and nothing waits.
+	local heights = PenGroup.heights(members, state.laid or {}, motion, barn, tierInfo)
+	local paths, others = {}, {}
+	for _, rec in data.items do
+		table.insert(if members[rec.uid] and PathLayers.isPath(rec.id) then paths else others, rec)
+	end
+	data.items = table.move(paths, 1, #paths, #others + 1, others) -- over the ones that are there
+	local moved = {}
+	for _, rec in members do
+		rec.x, rec.z = PenGroup.moved(motion, rec.x, rec.z)
+		rec.y, rec.yaw = heights[rec.uid] or rec.y, normYaw(rec.yaw + motion.turn)
+		syncModel(state, rec)
+		table.insert(moved, rec)
+	end
+	pathsMovedAlong(state, moved)
+	for _, mover in PlotService.penMovers do
+		mover(player, group, motion)
+	end
+	layoutChanged(state)
+	return { ok = true, moved = #moved }
 end)
 
 Net.register("Store", function(player, payload)
@@ -1540,17 +1719,15 @@ Net.register("UpgradeBarn", function(player)
 		local size = Progression.LAND_TIERS[nextTier.minLandTier].size
 		return Net.fail(string.format("Expand your land to %dx%d first", size, size))
 	end
-	local grew, moved = growBarn(data, nextTier)
-	if not grew then
+	local growth = growOnPlot(state, function()
+		return growBarn(data, nextTier)
+	end)
+	if not growth then
 		return Net.fail("There isn't room for a bigger barn here. Move the barn or expand your land.")
 	end
 	data.coins -= nextTier.cost
-	for _, rec in moved do
-		syncModel(state, rec)
-	end
-	pathsMovedAlong(state, moved)
-	spawnBarn(state)
 	layoutChanged(state)
+	tellGrown(player, data, false, growth)
 	return { ok = true }
 end)
 

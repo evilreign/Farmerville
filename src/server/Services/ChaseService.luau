@@ -56,9 +56,11 @@ local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
+local Riding = require(Shared:WaitForChild("Riding"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
+local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -452,6 +454,9 @@ local function begin(player: Player, payload: any): any
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end
+	if player:GetAttribute(Riding.RIDING) or player:GetAttribute(Riding.WITH) then
+		return failFor("Get off your animal first.", SOON)
+	end
 	if LeadService.isLeading(player) then
 		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")
 	end
@@ -533,7 +538,10 @@ local function begin(player: Player, payload: any): any
 	cancelMove(animal)
 	-- The standoff: it stares the player down until the draw.
 	local toPlayer = Vector3.new(root.Position.X - here.Position.X, 0, root.Position.Z - here.Position.Z)
-	animal:PivotTo(if toPlayer.Magnitude > 0.1 then CFrame.lookAt(here.Position, here.Position + toPlayer) else here)
+	-- A snake may have the player right beside it, where its head would swing through them.
+	-- It turns once they have walked off, on the chaser's client (onSync).
+	local turns = toPlayer.Magnitude > 0.1 and not SnakeReach.is(Animals.speciesOf(variant))
+	animal:PivotTo(if turns then CFrame.lookAt(here.Position, here.Position + toPlayer) else here)
 	Animals.setState(animal, "Idle")
 	-- It bolts on the intro's cue, for everyone watching. A chaser's client that
 	-- streams the animal (onSync, from the standoff on) says when itself.

@@ -537,7 +537,7 @@ for _, onPhone in { false, true } do
 			return if k == "Position" then held.CFrame.Position else held[k]
 		end, __newindex = held })
 		local real, cleanups = nil, {}
-		local worst, jump, gaps = 0, 0, 0
+		local worst, jump, gaps, missing = 0, 0, 0, 0
 		local lowest, highest = math.huge, -math.huge -- the racer's feet above the ground
 		local eye = math.huge
 		local top, turn, look = 0, 0, nil
@@ -617,6 +617,18 @@ for _, onPhone in { false, true } do
 					end
 				end
 				if ended then
+					-- The camera has turned round by now: all of it is still there, and so are the obstacles.
+					for back = 0, (if onPhone then 240 else 330), 5 do
+						local at = Course.at(math.min(races, 1) * L + s - back)
+						local found = imported and Bridges.height((math.min(races, 1) * L + s - back) % Course.LOOP) > 0
+						for _, t in all do
+							if (t.Name == "Track" and t.Transparency == 0) or t.Name == "Board" then
+								local p = t.CFrame:PointToObjectSpace(at.Position)
+								found = found or (math.abs(p.X) < 1.5 and math.abs(p.Z) <= t.Size.Z / 2)
+							end
+						end
+						missing += if found then 0 else 1
+					end
 					return true
 				end
 				if frames > 60 * 200 then
@@ -681,7 +693,8 @@ for _, onPhone in { false, true } do
 		check(name .. "over the bridges, and the camera turns gently", top > Bridges.TOP - 0.01 and turn < 2, string.format("%.1f studs up, %.2f degrees a frame", top, turn))
 		check(name .. "the camera and the rooster are above it", eye > 4 and math.abs(bird.Pivot.Position.Y - GROUND - Course.HEIGHT) < 0.01, eye)
 		check(name .. "track all the way", gaps == 0, gaps)
-		check(name .. "lengths of track are used again", slabs <= (if onPhone then 26 else 34), slabs .. " slabs")
+		check(name .. "track all the way back from the finish", missing == 0, missing)
+		check(name .. "lengths of track are used again", slabs <= (if onPhone then 50 else 66), slabs .. " slabs")
 		check(name .. "the music hurries once a race", table.concat((function()
 			local t = {}
 			for _, on in hurried do

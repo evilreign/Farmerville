@@ -139,7 +139,9 @@ thick and muscular, with its head modelled by `RELIEF` (bumps and hollows laid o
 other animals': `LegF*_Shoulder`, the shoulder blade that slides on the ribs, and `LegB*_Hock`, the long upright
 hind foot. Import both files again if you had the old ones: the bones and the bodies changed.
 Their fur is 1,180 real locks of hair (`fur_tufts.py`, the short-coat `blade` kind) over a coat painted hair by hair, so the
-jaguar has 8,500 triangles and the tiger 9,300, with a 1024 texture.
+jaguar and the tiger have 9,300 triangles each, with a 1024 texture. The jaguar's head has its own parts, measured on photos of
+real jaguars: the eyes 38 %, the nose 72 % and the mouth 86 % of the way down, a muzzle half as wide as the cheeks, one straight
+slope from the brow to the nose, and its own strokes for the spots on the face (`jaguar_face`).
 
 The anaconda has no legs. Its Walk, Run and Flee send a wave back along the body at the speed it moves
 forward, so every part follows the same track. It keeps the bones the game needs (`Root`, `Hips`, `Head`),
@@ -372,6 +374,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
+- On its walks in a pen an animal looks at a few ways to go and takes the one that ends
+  furthest from the others and not right at a fence (`WALK_CHOICES`), so they spread out.
 - A closed fence has room for twice the ground in it (`FarmPens.SPACE_MULTIPLIER`).
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
@@ -387,7 +391,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`src/shared/FarmPens.luau`). A pen that covers one of the barn's gates is joined to the
   barn: that gate stands open (`BarnGate.HELD`), animals that fit through walk in and out
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
-  are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
+  are one space, `penAt(...).key == BarnPen.KEY` in all of it. They share the barn's
+  ground floor and the joined pens by floor space, counted by the space each animal takes
+  up: the fewer there are on the other side for its size, the likelier one goes there, at
+  most `VISITORS` at a time unless they are off to eat or drink (`visitTo`). Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
   The barn holds every rarity. One that a joined pen can't hold never goes out to it and only
   uses troughs it can get to; if it is out there already (a saved farm, a fence that was
@@ -438,6 +445,37 @@ without the rope. Its record keeps its place on the farm the whole time, and its
 stays taken, so leaving the game in the middle of a walk simply puts it back home. *Take off leash*,
 any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
+
+**Riding.** *Ride* in an animal's panel puts its owner on its back, anywhere in the farm world
+(`RideAnimal`). It is a walk on the leash with the owner on top, so all of the above holds: one at a
+time, its place at home stays taken, and a teleport or respawn takes them off and sends it home. The *Get
+off* button (X, B on a gamepad) puts them down beside it. In a pen on their own farm that is the end of the walk;
+anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
+
+- Who can be ridden: every animal whose back is at least `MIN_SEAT` (2 studs) high at its real size
+  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden). So a big chicken can, a small one can't. Snakes
+  have no seat.
+- Speed: the player's own running speed times 1.1 to 1.5, the most for the fastest animals.
+- How it moves (`RideService`): the player's own Humanoid, held up by `HipHeight` at the height of the back, with the
+  animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
+  through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
+- Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
+  gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
+  (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
+  the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
+  ground beside the animal whenever the ride ends, also when the rider teleports or leaves.
+- Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
+  because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
+- Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
+  change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
+  apart, and `Mount_Front` has them ahead on a back too wide to straddle. `fits` in AnimalSeats has the sizes each one
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. `Mount_Lift` and `Mount_Bob` keep the rider on the
+  back as it goes up and down. Roblox stretches those two by the rider's HipHeight / 2, which `src/client/Riding.luau`
+  makes up for; the others must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+  game uses the bull rider's `Ride_Sit`.
+- Check: `lune run tests/riding/check.luau`.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
 or click something else: another animal, an item, a fence, the barn or the well.

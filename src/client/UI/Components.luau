@@ -1,4 +1,6 @@
 -- Reusable UI building blocks in the Farmerville style.
+local TextService = game:GetService("TextService")
+
 local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Context = require(script.Parent.Parent.Context)
@@ -211,11 +213,9 @@ local function boardBack(holder: Frame, body: Frame, opts: { [string]: any }): T
 	if not Art.back(wood, UIArt.Kit.Sign, SIGN_HEIGHT / UIArt.Kit.Sign.size.Y) then
 		Theme.woodSign(wood, 12)
 	end
-	local title = C.label({ Name = "Title", Text = opts.sign, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(32, 5), Size = UDim2.new(1, -64, 1, -10), ZIndex = 2, Parent = wood })
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = opts.signTextSize or 23
-	limit.MinTextSize = Theme.TextSize.label
-	limit.Parent = title
+	-- As high as the label, and smaller for a long name. (A UITextSizeConstraint counts in pixels
+	-- of the screen, not of the scaled menu: on a phone it would cut the name off.)
+	local title = C.label({ Name = "Title", Text = opts.sign, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 32, 0.5, 0), Size = UDim2.new(1, -64, 0, (opts.signTextSize or 23) + 2), ZIndex = 2, Parent = wood })
 	return title
 end
 
@@ -535,13 +535,14 @@ end
 ---------------------------------------------------------------------------
 -- Pills, rarity tags, dividers
 ---------------------------------------------------------------------------
+-- opts.tight: a smaller margin around the text, for a badge on a picture.
 function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?): Frame
 	local o = opts or {}
 	local textSize = math.max(o.textSize or 14, Theme.TextSize.label)
 	local pill = C.frame({
 		Name = o.Name or "Pill",
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, textSize + 10),
+		Size = UDim2.fromOffset(0, textSize + if o.tight then 6 else 10),
 		BackgroundTransparency = o.transparency or 0,
 		BackgroundColor3 = bg,
 		LayoutOrder = o.LayoutOrder or 0,
@@ -554,7 +555,8 @@ function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?):
 	else
 		Theme.corner(pill, 999)
 	end
-	Theme.padding(pill, 0, 10, 0, 10)
+	local margin = if o.tight then 7 else 10
+	Theme.padding(pill, 0, margin, 0, margin)
 	if o.stroke and not o.wood then
 		Theme.stroke(pill, o.stroke, 1.5, 0)
 	end
@@ -573,6 +575,35 @@ function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?):
 	})
 	pill.Parent = o.Parent
 	return pill
+end
+
+-- Gives a pill whose words stay the same the measured width of its text, and passes that
+-- width on. Until then, or when measuring fails, it keeps its automatic width.
+function C.fitPill(pill: Frame, onWidth: ((number) -> ())?)
+	local label = pill:FindFirstChild("Text") :: TextLabel
+	local padding = pill:FindFirstChildOfClass("UIPadding") :: UIPadding
+	task.spawn(function()
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = label.Text
+		params.Font = label.FontFace
+		params.Size = label.TextSize
+		params.Width = 10000
+		local ok, bounds = pcall(function()
+			return TextService:GetTextBoundsAsync(params)
+		end)
+		if not ok then
+			return
+		end
+		-- a little spare, because UI scaling rounds letter widths
+		local width = math.ceil(bounds.X * 1.01) + 1 + padding.PaddingLeft.Offset + padding.PaddingRight.Offset
+		pill.AutomaticSize = Enum.AutomaticSize.None
+		pill.Size = UDim2.fromOffset(width, pill.Size.Y.Offset)
+		label.AutomaticSize = Enum.AutomaticSize.None
+		label.Size = UDim2.fromScale(1, 1)
+		if onWidth then
+			onWidth(width)
+		end
+	end)
 end
 
 -- Readable rarity badge: a light tint of the rarity colour, a rarity-coloured

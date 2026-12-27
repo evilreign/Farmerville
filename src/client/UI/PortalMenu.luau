@@ -91,21 +91,6 @@ local function portalPicture(holder: Frame, world: Worlds.World, open: boolean, 
 	Art.icon(holder, arch, { ZIndex = 3 })
 end
 
--- How many tickets you carry, at the top right of the world they are for.
-local function ticketTag(card: Frame, win: any)
-	local tag = C.frame({ Name = "Tickets", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 6), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 5, Parent = card })
-	Theme.woodSign(tag, Theme.Radius.pill)
-	Theme.padding(tag, 0, 14, 0, 8)
-	Theme.list(tag, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	C.icon(C.frame({ Name = "IconHolder", Size = UDim2.new(0, 36, 1, 0), LayoutOrder = 1, Parent = tag }), ART.Ticket, "🎟️", 18, 36)
-	local count = C.label({ Name = "Count", FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.woodText, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 2, Parent = tag })
-	local function refresh()
-		count.Text = if State.current.isAdmin then "Unlimited" else string.format("%d of %d", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
-	end
-	refresh()
-	win.maid:give(State.Changed:Connect(refresh))
-end
-
 local travelling = false
 
 local function travelTo(world: Worlds.World)
@@ -145,7 +130,7 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 	if Art.back(paper, UIArt.Kit.Paper, 0.4) then
 		(paper:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	C.label({ Name = "World", Text = string.upper(world.name), FontFace = Fonts.western, TextSize = 25, TextColor3 = Colors.woodText, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 30), Parent = paper })
+	C.label({ Name = "World", Text = string.upper(world.name), FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -16, 0, 25), Parent = paper })
 	local lower = if world.subtitle then 20 else 0 -- the blurb makes room for the second line
 	if world.subtitle then
 		C.label({ Name = "Subtitle", Text = world.subtitle, FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 22), Parent = paper })
@@ -202,9 +187,6 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 			Theme.tween(scale, 0.15, { Scale = 1 })
 		end)
 		portal.Activated:Connect(go)
-		if #world.zones > 0 then
-			ticketTag(card, win)
-		end
 	end
 end
 

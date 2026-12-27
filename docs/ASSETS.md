@@ -129,6 +129,10 @@ versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 
+The other four buckets are one pack, `FarmPack_Buckets.glb`, made by `assets/blender/buckets.py`.
+Import it (scale 1, keep the names) and run `sortAssets()`, which replaces the old ones. No bake
+is needed. The game adds the water, so nothing in a bucket may cross its inside; the script checks that.
+
 ## Feed assets
 
 `assets/Feed` holds 18 files. `assets/blender/feed_bags.py` makes the bags and `feed.py` the rest: six food troughs (`FeedTrough_…`, the same
@@ -249,12 +253,11 @@ the player who owns that course. The 17 roosters are in `assets/Animals` (see
 ## Dusty's Training Gear
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
-ones above and holds 20 models: Dusty and the stall, 6 lassos, 6 pairs of boots and 4
-buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
+ones above and holds 16 models: Dusty and the stall, 6 lassos and 6 pairs of boots, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
 
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
-   `Stalls`, `NPCs`, `Gear` and `Water`.
+   `Stalls`, `NPCs` and `Gear`.
 3. Re-bake the world.
 
 Until then the stall and gear are simple shapes built from parts. The script is
@@ -276,6 +279,19 @@ boot, commit both files, import the pack again and publish the code and the mode
 
 The boots replace the player's own feet and lower legs (hidden while boots are on), so they can
 have a slim ankle and a pointed toe. `assets/previews/worn_player.png` shows them on players.
+
+### The boots and lassos above the golden ones
+
+One file, `assets/Shops/FarmPack_HighGear.glb`, with two textures: frost, molten, thunder, diamond and cosmic, tiers 7 to 11.
+It is a pack like the ones above and holds 30 models: for each tier the boots and lasso in the shop, the boots to wear, and the rope,
+noose and coil.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Gear` and `Lasso`.
+
+It doesn't need a bake, and the older two packs don't have to be imported again. Until then simple shapes in each tier's colour
+stand in. The script is `assets/blender/high_gear.py`, which uses the shapes of `upgrade_shops.py` and `worn_gear.py` and also
+writes these boots into `src/shared/Models/WornShapes.luau`. Pictures: `assets/previews/high_gear_*.png`.
 
 ### The building hammer
 
@@ -328,7 +344,7 @@ Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`
 
 ## Diana's decorations
 
-One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb`, the `FarmPack_Lights` ones and the
+One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb` and `FarmPack_Sundial.glb`, the `FarmPack_Lights` ones and the
 `FarmPack_Water` ones. They are packs like the ones above; the models are called `Item_<id in the catalog>`, and the crate
 itself is in there too.
 
@@ -338,6 +354,12 @@ itself is in there too.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Items`.
 
 Until then the old versions, built from parts, stand in, and nothing moves. [CRATES.md](CRATES.md) says how they are made.
+
+## The delivery truck
+
+One file, `assets/Decor/FarmPack_OrderTruck.glb`, with one texture: Hank's truck and three kinds of box, `Item_order_truck` and
+`Item_order_box_a` to `_c`. Import it like Diana's decorations above; the models land in `Items`. Until then there is no truck.
+The script is `assets/blender/order_truck.py`. [ORDERS.md](ORDERS.md) says what the truck does.
 
 ## The players' fences and gates
 
@@ -387,11 +409,11 @@ The script is `assets/blender/plot_gate.py`. The letters are drawn from the type
 
 One file, `assets/Props/FarmPack_PortalSign.glb`, with one texture. It holds one model, `Prop_PortalSign`: a wooden arrow that
 says NEW ANIMALS, with a little portal on top. `src/server/World/PortalSign.luau` puts up one by the
-spawn, pointing at the world portal. Until it is imported there are none.
+spawn and one across the market, pointing at the world portal. Until it is imported there are none.
 
 1. **File > Import**, choose the file, keep the default settings and the names.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The model lands in `Props` and the signs go up (it prints
-   "Put up 1 signs to the portal"). No new bake is needed. Save the place.
+   "Put up 2 signs to the portal"). No new bake is needed. Save the place.
 
 Where they stand is `PORTAL_SIGNS` in `src/shared/Config/WorldLayout.luau`. Signs already in the world are left alone, so after
 moving one there, or importing a changed model, delete the old ones (`PortalSign_...` in `World.Village.Signposts`) and run step 2
@@ -445,7 +467,7 @@ menu shares, and the icons. Upload each as an image and put its number in `src/s
 then the game draws its plain look. Menus use them through `C.board`, `C.icon` and `C.button({ art = true })`
 in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
 
-Build mode has 14 of the icons (`Hammer` to `Ruler` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
+Build mode has 13 of the icons (`Hammer` to `Path` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
 `lune run tests/build_screen/check.luau` checks it on common screens, and `tests/build_screen/draw.js` draws it.
 
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with

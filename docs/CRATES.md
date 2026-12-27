@@ -12,9 +12,12 @@ Lights 55% and 2, Water 45% and 1, Whimsy 30% and 1, Grand Festival 15% and 1. A
 Ids of items are saved in players' farms and inventories: never rename one, and keep an item's `size`. To take an item out of the
 game, move its id to `Catalog.REMOVED` with what one is worth: a save that still has some gets those coins for them when it loads.
 
-Prices: Path 1,000, Garden 2,500, Rustic 5,000, Leisure 10,000, Lights 25,000, Water 75,000, Whimsy 250,000 and the Grand
-Festival Crate 50,000,000. The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%),
-Epic (30%), Legendary (20%) and Mythic (10%) decorations.
+Prices: Path 5,000, Garden 20,000, Rustic 75,000, Leisure 250,000, Lights 1,000,000, Water 4,000,000, Whimsy 15,000,000 and
+the Grand Festival Crate 50,000,000. Each is about four times the one before and some 15 minutes of what a player earns when they
+get to it: about 20 minutes into the game for the first, then a new one every 40 minutes or so, by the simulated player. Buying all that
+Diana restocks costs about 90 million an hour on average, which players earn from their third rebirth on. Nothing from a crate can be sold.
+The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%), Epic (30%), Legendary (20%)
+and Mythic (10%) decorations.
 
 ## Where a decoration comes from
 
@@ -43,25 +46,34 @@ Until a pack is imported, `Models` builds the old version out of parts.
   neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
+- The Bronze Sundial has a pack of its own, `FarmPack_Sundial.glb` from `garden_sundial.py`, so it can change without the rest of the garden. Its shape is
+  still in `garden.py`.
 
 - Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
   trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.
 
 ## Paths
 
-Paths (`paths.py`) are made to be laid over each other:
+Paths of one kind that touch are one path, at any angle:
 
-- No borders. A pattern repeats every 4 studs, build mode's grid, and looks the same after a quarter turn (bricks and boards: a half
-  turn). Two of a kind that overlap on the grid then show the same picture in the same place. Colours come from `k_pic` and
-  `k_tint`, which repeat too; `s.repeat(part, quarters())` builds one 2 x 2 corner and shares its place on the texture.
-- The surface is less than 0.2 studs above the grass and the model reaches 0.55 studs into the ground (`DEPTH` in
-  `assets/animation/decor_paths.py`, `sink` in `DecorRigs`).
-- `src/shared/PathLayers.luau` raises paths that overlap and don't match by a few hundredths of a stud, so nothing flickers. A new or
-  moved path goes under the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under
-  another one goes into the ground, and long rows move closer together, so nothing rises more than `MAX_LIFT`. What stands on a path
-  moves with it (`PathLayers.settle`). After changing a height in `paths.py`, change `LOOKS` there and run
-  `lune run tests/paths/check.luau`, `build.luau` and `old_saves.luau`.
-- The code and the imported pack belong together: publish both at once.
+- `src/shared/PathShape.luau` works out what to draw. All tiles of a kind that touch share one frame for their picture (that of most
+  of them). Only the outside of the whole shape is an edge, little steps between turned tiles are evened out, and where two kinds
+  meet there is a seam.
+- `src/shared/Models/PathSurface.luau` draws it with plain blocks and wedges. Each has a `Texture` lined up to the frame with its
+  offsets and its `Rotation`, so a tile is one block at any angle; what is left of a tile that was cut is wedges. A soft strip of the looser of the two
+  materials (`LOOSE`, `BAND`) lies over a seam. No EditableMesh, so no game setting and no memory budget.
+- The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
+  `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
+  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
+- The brook, the cogs and the dragon scales show their own model from `FarmPack_Paths.glb`, which moves, where no other path overlaps the
+  tile and the picture lies as the tile does. Elsewhere they are the still picture. The other models in the pack are only what the
+  pictures are taken from.
+- All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
+  nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
+  goes over the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under another kind
+  goes into the ground. Gaps of up to 5 square studs between paths are filled (`HOLE` in PathShape), so they don't look like holes.
+  What stands on a path is kept on it by `PathLayers.settle`.
+- After a change run `lune run tests/paths/check.luau`, `joined.luau`, `build.luau` and `old_saves.luau`.
 - No clustered dots, holes or pits, also not in gravel, seeds or stone.
 
 ## The spirit tree

@@ -5,7 +5,6 @@
 --
 --   BarnWalls.blocks(barn, tier, rec)      would { id, x, y, z, yaw, len? } go through the barn?
 --   BarnWalls.blocksRun(barn, tier, a, b, y?)  would a fence from a to b?
---   BarnWalls.stop(barn, tier, a, b)       how far a fence from a gets on its way to b
 --   BarnWalls.inside(barn, tier, p)        is that point inside, or right against a wall from there?
 --   BarnWalls.nearestInside(barn, tier, p) the closest point on the inner side of the walls
 --
@@ -137,15 +136,6 @@ function BarnWalls.nearestInside(barn: Barn, tier: Tier, p: Vector2): Vector2
 		end
 	end
 	return BarnPen.fromBuilding(barn, tier, best)
-end
-
--- Returns b itself when nothing is in the way.
-function BarnWalls.stop(barn: Barn, tier: Tier, a: Vector2, b: Vector2): Vector2
-	if not BarnWalls.blocksRun(barn, tier, a, b) then
-		return b
-	end
-	local hit = a + (b - a) * inWalls(barn, tier, a, b)[1].from
-	return if BarnWalls.inside(barn, tier, hit) then BarnWalls.nearestInside(barn, tier, hit) else BarnPen.nearest(barn, tier, hit)
 end
 
 return BarnWalls

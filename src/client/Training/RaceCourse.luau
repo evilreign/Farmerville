@@ -4,7 +4,8 @@
 --
 --   local course = RaceCourse.new(tier, parent, s, ground)   put up from `s` on; the rest follows.
 --                          `ground` is how high the ground under it is
---   course.follow(s)       every frame: puts up what is ahead of `s`
+--   course.follow(s, back?)   every frame: puts up what is ahead of `s`, and leaves up what
+--                          is up to `back` studs behind it. At the finish the camera looks back
 --
 -- The farm world is all round it, so this is only the track, its fence, an arch at each
 -- line, a bridge over each dirt path (Shared/Training/Bridges) and, not on a phone, the
@@ -42,7 +43,7 @@ local BOARD = Color3.fromRGB(196, 150, 98)
 local LINE_OUT = 1 -- how far out on the piers the poles of what is strung between them stand
 local CHALK = Color3.fromRGB(240, 232, 212)
 
-export type Course = { follow: (s: number) -> (), ahead: number }
+export type Course = { follow: (s: number, back: number?) -> (), ahead: number }
 
 -- One thing in a length: `along` studs into it, `offset` studs to the left of the middle and
 -- `long` studs of the way. `slab`: a piece of track, which stops where a bridge starts.
@@ -237,8 +238,8 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		end
 	end
 
-	local function follow(s: number, atOnce: number)
-		local from, to = math.floor((s - BEHIND) / LENGTH), math.floor((s + ahead) / LENGTH)
+	local function follow(s: number, atOnce: number, back: number)
+		local from, to = math.floor((s - BEHIND - back) / LENGTH), math.floor((s + ahead) / LENGTH)
 		for index, stretch in up do
 			if index < from or index > to then
 				up[index] = nil
@@ -249,7 +250,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 			if up[index] then
 				continue
 			end
-			local stretch = table.remove(spare)
+			local stretch = table.remove(spare, 1) -- the one that fell behind first
 			if not stretch then
 				if atOnce <= 0 then
 					break
@@ -262,12 +263,12 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		end
 	end
 
-	follow(start, AT_ONCE)
+	follow(start, AT_ONCE, 0)
 	folder.Parent = parent
 	return {
 		ahead = ahead,
-		follow = function(s)
-			follow(s, PER_FRAME)
+		follow = function(s, back)
+			follow(s, PER_FRAME, back or 0)
 		end,
 	}
 end

@@ -160,6 +160,7 @@ stubs["src/server/Services/PlayerData"] = { get = function()
 	return data
 end }
 stubs["src/server/Services/AdminList"] = {}
+stubs["src/shared/Riding"] = { RIDING = "Riding" }
 local paid = 0
 stubs["src/server/Services/LevelService"] = { award = function(_, _, xp)
 	paid += xp

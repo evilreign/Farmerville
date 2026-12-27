@@ -47,6 +47,7 @@ local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local Fingers = require(script.Parent.Fingers)
+local PenMove = require(script.Parent.PenMove)
 local BuildUI = require(script.Parent.BuildUI)
 local Practice = require(script.Parent.Practice)
 local Prompts = require(script.Parent.Prompts)
@@ -67,6 +68,7 @@ local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 local PathLayers = require(Shared.PathLayers)
+local PenGroup = require(Shared.PenGroup)
 local Well = require(Shared.Models.Well)
 local UIArt = require(Shared.Config.UIArt)
 
@@ -237,7 +239,7 @@ local function clearGhost()
 	s.ghostSize = nil
 	s.ghostSign = nil
 	s.lastCF = nil
-	s.aimed = nil
+	s.refusal = nil
 	s.valid = false
 end
 
@@ -310,30 +312,33 @@ local function setGhost(model: Model?)
 	ghost:PivotTo(CFrame.new(0, -500, 0))
 end
 
--- Says over the thing you hold that the barn is in its way.
-local function showInWall(on: boolean)
+-- Says over the thing you hold why it can't stand there (nil: it can).
+local function showRefusal(text: string?)
 	local s = session
-	if on and not s.ghostSign then
+	if text and not s.ghostSign then
 		local gui = Instance.new("BillboardGui")
-		gui.Name = "BarnInWay"
+		gui.Name = "Refusal"
 		gui.Size = UDim2.fromOffset(320, 60)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, s.ghostSize.Y / 2 + 2, 0)
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.MaxDistance = 600
 		gui.Adornee = s.ghost.PrimaryPart
-		Bubble.create({
-			text = "The barn is in the way",
+		local bubble = Bubble.create({
+			text = text,
 			kind = "error",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -4),
 			Parent = gui,
 		})
 		gui.Parent = s.ghost
-		s.ghostSign = gui
+		s.ghostSign = { gui = gui, setText = bubble.setText }
 	end
 	if s.ghostSign then
-		s.ghostSign.Enabled = on
+		s.ghostSign.gui.Enabled = text ~= nil
+		if text then
+			s.ghostSign.setText(text)
+		end
 	end
 end
 
@@ -460,6 +465,7 @@ local function toggleGate(gate: boolean)
 end
 
 local beginMove: (Model) -> ()
+local beginPenMove: (Model) -> ()
 
 local function showActionBar(model: Model)
 	hideActionBar()
@@ -477,6 +483,14 @@ local function showActionBar(model: Model)
 			beginMove(model)
 		end },
 	}
+	if isFence and not s.practice and s.plotModel then
+		local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+		if pen or why ~= "open" then
+			table.insert(buttons, { text = "Move all", icon = icons.Move, emoji = "✥", fn = function()
+				beginPenMove(model)
+			end })
+		end
+	end
 	if not isBarn then
 		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
 			rotateSelected(-90)
@@ -487,15 +501,6 @@ local function showActionBar(model: Model)
 		local isGate = model:GetAttribute("Gate") ~= nil
 		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
-		end })
-		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
-			if s.practice then
-				did("PenSize") -- there is no pen to measure
-				return
-			end
-			local camera = workspace.CurrentCamera
-			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
-			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
 		end })
 	end
 
@@ -600,12 +605,47 @@ beginMove = function(model: Model)
 	end
 end
 
+-- "Move all": the closed pen that this fence belongs to, with all that is in it.
+beginPenMove = function(model: Model)
+	local s = session
+	if not s or s.busy or not model.Parent or not s.plotModel then
+		return
+	end
+	local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+	if not pen then
+		notify(PenGroup.WHY[why], "info")
+		return
+	end
+	destroyFence()
+	deselect()
+	dropAim()
+	s.hovered = nil
+	s.hoverHighlight.Enabled = false
+	s.mode = "move"
+	s.moving = { model = model, uid = model:GetAttribute("Uid"), y = s.groundY, pen = pen }
+	s.yaw = 0
+	setGhost(pen:ghost())
+	s.restAt = pen.home
+	for _, part in pen.models do
+		Placement.setLocallyHidden(part, true)
+	end
+	s.movingConn = model.AncestryChanged:Connect(function(_, parent)
+		if parent == nil and session and session.moving and session.moving.model == model then
+			deselectAndMode("select")
+		end
+	end)
+	s.ui:setMode("move", nil)
+	if s.touchMode then
+		tellFingers()
+	end
+end
+
 local function endMove()
 	local s = session
 	s.drag = nil
 	if s.moving then
-		if s.moving.model then
-			Placement.setLocallyHidden(s.moving.model, false)
+		for _, model in if s.moving.pen then s.moving.pen.models else { s.moving.model } do
+			Placement.setLocallyHidden(model, false)
 		end
 		s.moving = nil
 	end
@@ -744,8 +784,8 @@ local function surfacePoint(ray: Ray, exclude: { Instance }?): Vector3?
 	return Placement.rayPlane(ray, s.groundY)
 end
 
--- Where the preview of a path shows: under the ones that are there, as it will lie.
-local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
+-- Where the preview of a path shows: over the ones that are there, as it will lie.
+local function overPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
 	local function lying(at: CFrame, model: Model): any
 		local l = plotCF:ToObjectSpace(at)
 		local _, yaw = l:ToOrientation()
@@ -759,7 +799,7 @@ local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CF
 		end
 	end
 	local rec = lying(cf, ghost)
-	return cf + Vector3.new(0, PathLayers.under(rec, laid) - rec.y, 0)
+	return cf + Vector3.new(0, PathLayers.over(rec, laid) - rec.y, 0)
 end
 
 local function update()
@@ -825,6 +865,15 @@ local function update()
 				landSize = s.landSize,
 				groundY = s.groundY,
 			})
+		elseif s.moving and s.moving.pen and not rest then
+			-- A pen goes along the ground, from where the mouse took hold of it.
+			local pen = s.moving.pen
+			at = Placement.rayPlane(ray :: Ray, s.groundY)
+			if at and not s.touchMode then
+				pen.grip = pen.grip or at - pen.home
+				at -= pen.grip
+			end
+			base = at and Placement.snapPoint(at, snapStep(), s.plotCF)
 		elseif not rest then
 			base, hit = Placement.groundPoint(ray :: Ray, snapStep(), s.plotCF, s.groundY, exclude)
 		end
@@ -841,23 +890,17 @@ local function update()
 		end
 		local stays = rest ~= nil or (drag ~= nil and not drag.away)
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
-		if s.lastCF == nil or s.aimed ~= cf then
-			s.aimed = cf
-			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
-			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
-			if s.inWall and not stays and not (s.moving and s.moving.ends) then
-				-- It slides along the wall instead of into it.
-				local beside = Placement.besideBarn(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY, exclude)
-				if beside then
-					cf, s.inWall = beside, false
-				end
-			end
-			showInWall(s.inWall)
+		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(if isPath and not stays then underPaths(cf, s.ghost, paths, s.plotCF) else cf)
-			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
-			s.valid = valid
-			Placement.setGhostValid(s.ghostHighlight, valid)
+			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
+			-- It stands where the player points, also where it can't be put: there it is red.
+			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+			s.refusal = if s.moving and s.moving.pen
+				then s.moving.pen:refusal(cf, s.landSize)
+				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+			s.valid = s.refusal == nil
+			showRefusal(if s.refusal then s.refusal.sign else nil)
+			Placement.setGhostValid(s.ghostHighlight, s.valid)
 		end
 	elseif s.mode == "fence" then
 		if s.fence then
@@ -956,7 +999,7 @@ local function confirm()
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "Place it inside your unlocked land (the glowing border).", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		local itemId = s.itemId
@@ -985,18 +1028,18 @@ local function confirm()
 		if not s.lastCF or not s.moving then
 			return
 		end
-		if s.touchMode and not s.drag and not s.aimRay and s.yaw == modelYaw(s.moving.model) then
+		if s.touchMode and not s.drag and not s.aimRay and s.yaw == (if s.moving.pen then 0 else modelYaw(s.moving.model)) then
 			cancel() -- it is still where it was
 			return
 		end
 		if not s.valid then
-			notify(if s.inWall then BarnWalls.MESSAGE else "It has to stay inside your unlocked land.", "error")
+			notify(s.refusal.notice, "error")
 			return
 		end
 		s.busy = true
 		local cf = s.lastCF
-		local uid = s.moving.uid
-		local result = call("Move", { uid = uid, cframe = cf })
+		local uid, pen = s.moving.uid, s.moving.pen
+		local result = if pen then call("MovePen", { uid = uid, cframe = pen:fenceAt(cf) }) else call("Move", { uid = uid, cframe = cf })
 		s.busy = false
 		if result.ok and session == s then
 			pcall(sparkleAt, cf.Position)

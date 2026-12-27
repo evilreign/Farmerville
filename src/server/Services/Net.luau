@@ -50,6 +50,7 @@ function Net.createRemotes()
 		CrateOpened = ensure("RemoteEvent", "CrateOpened"),
 		AnimalClaimed = ensure("RemoteEvent", "AnimalClaimed"),
 		Celebration = ensure("RemoteEvent", "Celebration"),
+		Trade = ensure("RemoteEvent", "Trade"),
 		-- The chaser's client streams where its animal is (ChaseService), so
 		-- everyone watching sees the chase as the chaser does.
 		ChaseSync = ensure("UnreliableRemoteEvent", "ChaseSync"),
@@ -237,6 +238,7 @@ function Net.buildState(player: any)
 	local state = {
 		coins = data.coins,
 		inventory = inv,
+		feedOpen = data.feedOpen,
 		plotId = nil,
 		landTier = data.landTier,
 		barnTier = data.barnTier,
@@ -272,6 +274,11 @@ end
 -- Someone levelled up or was reborn: { userId, kind = "speed" | "strength" | "rebirth", level }.
 function Net.fireCelebration(player: any, info: any)
 	fire("Celebration", player, info)
+end
+
+-- What the trade screens show (TradeService).
+function Net.fireTrade(player: any, info: any)
+	fire("Trade", player, info)
 end
 
 function Net.forget(player: any)

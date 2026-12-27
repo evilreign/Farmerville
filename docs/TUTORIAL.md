@@ -80,8 +80,8 @@ swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any 
 
 ## The lesson in build mode
 
-The first time a player is in build mode with empty hands, fourteen short steps go through every button: pick, move,
-turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence, Gate, Pen size, Snap and Done
+The first time a player is in build mode with empty hands, thirteen short steps go through every button: pick, move,
+turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence, Gate, Snap and Done
 (`client/Tutorial/BuildLesson.luau`). It has the same note and arrows, and the words for a phone, a computer or a gamepad.
 
 - **Nothing can get lost.** The player gets a gnome and three pieces of fence to practise with, which only they can

@@ -1,20 +1,18 @@
 --!strict
 -- How paths lie on each other. Pure logic on saved records { id, x, y, z, yaw }, no instances.
 --
--- Every path is drawn with a pattern that repeats every 4 studs, the grid of build mode. So two
--- paths of one kind that overlap on the grid show the same picture in the same place, and stay
--- level. Any others would flicker where they meet: those get thin layers. A new path goes under
--- the ones that are there, so the paths in a save are listed from the lowest to the highest.
+-- Paths of one kind that touch are one path. Different kinds that overlap are cut to fit each
+-- other (PathShape), so all of them lie at one height. A new path goes over the ones that are
+-- there: the paths in a save are listed from the lowest to the highest.
 --
 --   PathLayers.isPath(id)
---   PathLayers.lifts(paths)        studs to raise each one, given from the lowest to the highest
+--   PathLayers.lifts(paths)        0 for each one that shows, HIDDEN for one that lies all under another
 --   PathLayers.settle(items, before, barn, tier)  where every path of a farm lies, { [uid] = Laid };
 --                                what stands on them goes up and down with them
---   PathLayers.under(rec, paths)   the height at which a path would show under those
+--   PathLayers.over(rec, paths)    the height at which a path would show over those
 --   PathLayers.standsOn(rec, laid, barn, tier)  the path that a thing stands on
 --   PathLayers.ground(rec, items, barn, tier)  what a path stands on, not counting other paths
 --   PathLayers.fromOldTiles(items, barn, tier) lowers a farm laid with the thick tiles from before
---   PathLayers.fromNewestOnTop(items, barn, tier) for farms from when a new path went on top
 --
 -- `barn` and `tier` are the farm's barn (see BarnPen). Its floor is higher than the grass, so a
 -- tile in the barn is never brought level with one outside.
@@ -27,35 +25,36 @@ local PathLayers = {}
 export type Record = { id: string, x: number, y: number, z: number, yaw: number }
 export type Laid = { id: string, x: number, y: number, z: number, yaw: number, lift: number, floor: string }
 
--- The models reach 0.55 studs into the ground (DEPTH in assets/animation/decor_paths.py), so
--- raised by less than that they still show no gap underneath.
-PathLayers.MAX_LIFT = 0.47
 PathLayers.HIDDEN = -1 -- the lift of a path that lies all under another one
 
 local CELL = 4 -- studs after which a pattern repeats
-local GAP = 0.008 -- studs between the highest point of one layer and the lowest of the next
+local GAP = 0.02 -- studs that a preview shows over the paths
 local TOUCH = 0.05 -- edges closer than this lie side by side
 local FAR = 23 -- studs between the middles of two paths that can't touch
 local SAME_FLOOR = 1 -- studs of height within which two paths are on the same floor
 local QUARTER, HALF = math.pi / 2, math.pi
 
--- The lowest and highest surface of each path (assets/blender/paths.py), and the turn after
--- which its pattern is the same again; without one it never matches another tile, because it
--- moves. `water`: nearly all that is seen of it is its lowest surface.
-type Look = { low: number, top: number, turn: number?, like: string?, water: boolean? }
+-- The surface of every path. Its picture repeats every `cell` studs and is the same again after
+-- `turn`. `like`: it is one path with those.
+local SURFACE = 0.16
+local OLD_SURFACE = 0.79 -- the highest that a path's surface has been, in older saves
+type Look = { top: number, turn: number, cell: number, like: string? }
+local function flat(turn: number, cell: number, like: string?): Look
+	return { top = SURFACE, turn = turn, cell = cell, like = like }
+end
 local LOOKS: { [string]: Look } = {
-	path_dirt = { low = 0.12, top = 0.15, turn = QUARTER },
-	land_path_gravel = { low = 0.13, top = 0.16, turn = QUARTER },
-	land_gravel_yard = { low = 0.13, top = 0.16, turn = QUARTER, like = "land_path_gravel" },
-	land_path_cobble = { low = 0.1, top = 0.18, turn = QUARTER },
-	land_path_flagstone = { low = 0.1, top = 0.18, turn = QUARTER },
-	land_path_boardwalk = { low = 0.12, top = 0.185, turn = HALF },
-	path_brick = { low = 0.12, top = 0.18, turn = HALF },
-	path_log = { low = 0.1, top = 0.185, turn = QUARTER },
-	path_mosaic = { low = 0.12, top = 0.18, turn = QUARTER },
-	path_brook = { low = 0.1, top = 0.3, turn = QUARTER, water = true },
-	path_cogs = { low = 0.1, top = 0.2 },
-	path_dragon = { low = 0.105, top = 0.27 },
+	path_dirt = flat(QUARTER, CELL),
+	land_path_gravel = flat(QUARTER, CELL),
+	land_gravel_yard = flat(QUARTER, CELL, "land_path_gravel"),
+	land_path_cobble = flat(QUARTER, CELL),
+	land_path_flagstone = flat(QUARTER, CELL),
+	land_path_boardwalk = flat(HALF, CELL),
+	path_brick = flat(HALF, CELL),
+	path_log = flat(QUARTER, CELL),
+	path_mosaic = flat(QUARTER, CELL),
+	path_brook = flat(QUARTER, CELL),
+	path_cogs = flat(2 * math.pi, 2 * CELL),
+	path_dragon = flat(2 * math.pi, 2 * CELL),
 }
 PathLayers.LOOKS = LOOKS
 
@@ -74,43 +73,25 @@ local function offset(a: Record, b: Record): (number, number)
 	return dx * c - dz * s, dx * s + dz * c
 end
 
-local function overlaps(a: Record, b: Record): boolean
+local function overlaps(a: Record, b: Record, more: number?): boolean
+	local slack = more or -TOUCH
 	local sa, sb = (Catalog.get(a.id) :: any).size, (Catalog.get(b.id) :: any).size
 	local c, s = math.abs(math.cos(a.yaw - b.yaw)), math.abs(math.sin(a.yaw - b.yaw))
 	-- Is there a line between them along a side of `a`, or of `b`?
 	local x, z = offset(a, b)
-	if math.abs(x) > (sa.X + c * sb.X + s * sb.Z) / 2 - TOUCH or math.abs(z) > (sa.Z + s * sb.X + c * sb.Z) / 2 - TOUCH then
+	if math.abs(x) > (sa.X + c * sb.X + s * sb.Z) / 2 + slack or math.abs(z) > (sa.Z + s * sb.X + c * sb.Z) / 2 + slack then
 		return false
 	end
 	x, z = offset(b, a)
-	return math.abs(x) <= (sb.X + c * sa.X + s * sa.Z) / 2 - TOUCH and math.abs(z) <= (sb.Z + s * sa.X + c * sa.Z) / 2 - TOUCH
+	return math.abs(x) <= (sb.X + c * sa.X + s * sa.Z) / 2 + slack and math.abs(z) <= (sb.Z + s * sa.X + c * sa.Z) / 2 + slack
 end
 
-local function near(value: number, step: number, slack: number): boolean
-	return math.abs(value - math.round(value / step) * step) < slack
+-- Do they overlap or lie side by side?
+function PathLayers.touches(a: Record, b: Record): boolean
+	return overlaps(a, b, TOUCH)
 end
 
--- Do the patterns of two overlapping paths fall on each other?
-local function matches(a: Record, b: Record): boolean
-	local turn = LOOKS[a.id].turn
-	if not turn or kind(a.id) ~= kind(b.id) or not near(a.yaw - b.yaw, turn, 0.002) then
-		return false
-	end
-	local x, z = offset(a, b)
-	return near(x, CELL, 0.01) and near(z, CELL, 0.01)
-end
-PathLayers.overlaps, PathLayers.matches = overlaps, matches
-
--- Is a's pattern carried on by `b`, overlapping it or side by side?
-local function continues(a: Record, b: Record): boolean
-	if a.y ~= b.y or not matches(a, b) then
-		return false
-	end
-	local x, z = offset(a, b)
-	local reach = ((Catalog.get(a.id) :: any).size.X + (Catalog.get(b.id) :: any).size.X) / 2 + TOUCH
-	x, z = math.abs(x), math.abs(z)
-	return x < reach and z < reach and not (x > reach - 2 * TOUCH and z > reach - 2 * TOUCH)
-end
+PathLayers.overlaps = overlaps
 
 -- Paths on one floor are in order; where the ground itself is higher, so is the path.
 local function groundStep(p: Record): number
@@ -125,261 +106,30 @@ local function hides(cover: Record, a: Record): boolean
 	return math.abs(x) + (c * sa.X + s * sa.Z) / 2 < sc.X / 2 + TOUCH and math.abs(z) + (s * sa.X + c * sa.Z) / 2 < sc.Z / 2 + TOUCH
 end
 
--- How much higher than `a` a path `b` has to be raised to lie over it: entirely, or at least so
--- that its own highest places are the higher ones (without the gap; below 0 if they always are).
-local function over(a: Record, b: Record): (number, number)
-	local la, lb = LOOKS[a.id], LOOKS[b.id]
-	local up = a.y - b.y
-	return math.max(la.top + GAP - lb.low + up, 0), la.top - lb.top + up
-end
-
-type Edge = { from: number, to: number, full: number, least: number }
-
--- The longest way to each group from below, and from each group up, by what `cost` says.
-local function longest(order: { number }, up: { [number]: { Edge } }, cost: (Edge) -> number): ({ [number]: number }, { [number]: number }, number)
-	local below: { [number]: number }, above: { [number]: number } = {}, {}
-	local most = 0
-	for _, g in order do
-		below[g] = below[g] or 0
-		most = math.max(most, below[g])
-		for _, e in up[g] or {} do
-			below[e.to] = math.max(below[e.to] or 0, below[g] + cost(e))
-		end
-	end
-	for i = #order, 1, -1 do
-		local g = order[i]
-		local best = 0
-		for _, e in up[g] or {} do
-			best = math.max(best, cost(e) + above[e.to])
-		end
-		above[g] = best
-	end
-	return below, above, most
-end
-
 function PathLayers.lifts(paths: { Record }): { number }
-	local count = #paths
-	local lifts: { number } = table.create(count, 0)
-	-- From the lowest to the highest.
-	local sorted: { number } = {}
-	for i in paths do
-		sorted[i] = i
-	end
-	table.sort(sorted, function(a, b)
-		local ga, gb = groundStep(paths[a]), groundStep(paths[b])
-		if ga ~= gb then
-			return ga < gb
-		end
-		return a < b
-	end)
-
-	-- Who touches whom. What lies all under another path isn't seen: it goes into the ground, so
-	-- that a pile on one spot never grows.
-	local hidden: { boolean } = table.create(count, false)
-	local meets: { { number } } = {} -- the ones over it that it overlaps
-	local like: { { number } } = {} -- the ones over it whose pattern it carries on
-	for n, i in sorted do
-		local p = paths[i]
-		meets[i], like[i] = {}, {}
-		for m = n + 1, count do
-			local j = sorted[m]
+	local lifts: { number } = table.create(#paths, 0)
+	for i, p in paths do
+		for j = i + 1, #paths do
 			local q = paths[j]
-			if math.abs(q.x - p.x) < FAR and math.abs(q.z - p.z) < FAR and math.abs(q.y - p.y) < SAME_FLOOR then
-				if continues(p, q) then
-					table.insert(like[i], j)
-				elseif overlaps(p, q) then
-					if groundStep(p) == groundStep(q) and hides(q, p) then
-						hidden[i] = true
-						lifts[i] = PathLayers.HIDDEN
-						break
-					end
-					table.insert(meets[i], j)
-				end
+			if math.abs(q.x - p.x) < FAR and math.abs(q.z - p.z) < FAR and groundStep(p) == groundStep(q) and kind(p.id) ~= kind(q.id) and hides(q, p) then
+				lifts[i] = PathLayers.HIDDEN
+				break
 			end
-		end
-	end
-
-	local function seen(list: { number }): { number }
-		local out = {}
-		for _, j in list do
-			if not hidden[j] then
-				table.insert(out, j)
-			end
-		end
-		return out
-	end
-	for i in paths do
-		meets[i] = if hidden[i] then {} else seen(meets[i])
-		like[i] = if hidden[i] then {} else seen(like[i])
-	end
-
-	-- What carries on one pattern lies level, as one path: a group. Not where that would bring a
-	-- path over one that it lies under.
-	local group: { number } = {}
-	local up: { [number]: { [number]: boolean } } = {}
-	for i in paths do
-		group[i] = i
-		up[i] = {}
-		for _, j in meets[i] do
-			up[i][j] = true
-		end
-	end
-	local function first(i: number): number
-		while group[i] ~= i do
-			group[i] = group[group[i]]
-			i = group[i]
-		end
-		return i
-	end
-	local function leadsTo(from: number, to: number): boolean
-		local been = { [from] = true }
-		local todo = { from }
-		while #todo > 0 do
-			for other in up[table.remove(todo) :: number] do
-				local g = first(other)
-				if g == to then
-					return true
-				elseif not been[g] then
-					been[g] = true
-					table.insert(todo, g)
-				end
-			end
-		end
-		return false
-	end
-	for n = count, 1, -1 do
-		local i = sorted[n]
-		for _, j in like[i] do
-			local a, b = first(i), first(j)
-			if a ~= b and not leadsTo(a, b) and not leadsTo(b, a) then
-				group[a] = b
-				for other in up[a] do
-					up[b][other] = true
-				end
-			end
-		end
-	end
-
-	-- How far each group has to be over the ones it lies on.
-	local edges: { [number]: { Edge } } = {}
-	local known: { [number]: { [number]: Edge } } = {}
-	local waits: { [number]: number } = {}
-	local part: { number } = {} -- groups that touch, straight or by others, belong together
-	for i in paths do
-		part[i] = i
-	end
-	local function partOf(g: number): number
-		while part[g] ~= g do
-			part[g] = part[part[g]]
-			g = part[g]
-		end
-		return g
-	end
-	for i in paths do
-		if hidden[i] then
-			continue
-		end
-		local a = first(i)
-		known[a], edges[a] = known[a] or {}, edges[a] or {}
-		for _, j in meets[i] do
-			local b = first(j)
-			local full, least = over(paths[i], paths[j])
-			local edge = known[a][b]
-			if edge then
-				edge.full, edge.least = math.max(edge.full, full), math.max(edge.least, least)
-			else
-				edge = { from = a, to = b, full = full, least = least }
-				known[a][b] = edge
-				table.insert(edges[a], edge)
-				waits[b] = (waits[b] or 0) + 1
-				part[partOf(a)] = partOf(b)
-			end
-		end
-	end
-	local order: { [number]: { number } } = {}
-	local ready: { number } = {}
-	for i in paths do
-		if not hidden[i] and first(i) == i and not waits[i] then
-			table.insert(ready, i)
-		end
-	end
-	local at = 1
-	while ready[at] do
-		local g = ready[at]
-		at += 1
-		local k = partOf(g)
-		order[k] = order[k] or {}
-		table.insert(order[k], g)
-		for _, e in edges[g] do
-			waits[e.to] -= 1
-			if waits[e.to] == 0 then
-				table.insert(ready, e.to)
-			end
-		end
-	end
-
-	local level: { [number]: number } = {}
-	for _, groups in order do
-		local below, _, most = longest(groups, edges, function(e)
-			return e.full
-		end)
-		if most > PathLayers.MAX_LIFT then
-			-- Too many over each other: they move closer, the longest rows the most, so that the
-			-- highest never gets higher. The order stays, only low places like joints fill up.
-			local gap = GAP
-			local base, high
-			repeat
-				base, _, high = longest(groups, edges, function(e)
-					return e.least + gap
-				end)
-				gap /= 2
-			until high <= PathLayers.MAX_LIFT or gap < GAP / 20
-			local room = math.max(PathLayers.MAX_LIFT - high, 0)
-			local function extra(e: Edge): number
-				return math.max(e.full - e.least - GAP, 0)
-			end
-			local under, onward = longest(groups, edges, extra)
-			local rest = longest(groups, edges, function(e)
-				local row = under[e.from] + extra(e) + onward[e.to]
-				return if row > room then extra(e) * room / row else extra(e)
-			end)
-			for _, g in groups do
-				below[g] = math.min(base[g] + rest[g], PathLayers.MAX_LIFT)
-			end
-		end
-		for _, g in groups do
-			level[g] = below[g]
-		end
-	end
-	for i in paths do
-		if not hidden[i] then
-			lifts[i] = level[first(i)]
 		end
 	end
 	return lifts
 end
 
--- The height for the preview of a path at `rec`, in studs like rec.y: just under the paths it
--- overlaps (their `y` with their lift), or level with those that carry on its pattern.
-function PathLayers.under(rec: Record, paths: { Laid }): number
-	local y: number? = nil
-	local level: number? = nil
+-- The height for the preview of a path at `rec`, in studs like rec.y: just over the paths it
+-- overlaps (their `y` with their lift).
+function PathLayers.over(rec: Record, paths: { Laid }): number
+	local y = rec.y
 	for _, p in paths do
 		if p.lift >= 0 and math.abs(p.y - rec.y) < SAME_FLOOR and overlaps(rec, p) then
-			if matches(rec, p) then
-				level = math.min(level or math.huge, p.y + p.lift)
-			elseif groundStep(p) <= groundStep(rec) then
-				y = math.min(y or math.huge, p.y + p.lift + LOOKS[p.id].low - GAP - LOOKS[rec.id].top)
-			end
+			y = math.max(y, p.y + p.lift + GAP)
 		end
 	end
-	local height = math.min(y or math.huge, level or math.huge)
-	if height == math.huge then
-		return rec.y
-	end
-	-- Beside them its highest places still show over the grass. The brook has to show its water,
-	-- so its stones can come through a flat path.
-	return if LOOKS[rec.id].water then math.max(height, rec.y + 0.03 - LOOKS[rec.id].low) else height
+	return y
 end
 
 -- Which floor something stands on.
@@ -440,7 +190,7 @@ end
 function PathLayers.standsOn(rec: Record, laid: { [string]: Laid }, barn: any, tier: any): (string?, Laid?)
 	return highest(rec, floorOf(rec.x, rec.y, rec.z, barn, tier), laid, function(p)
 		local up = rec.y - p.y - p.lift
-		return up > LOOKS[p.id].low - 0.02 and up < LOOKS[p.id].top + 0.02
+		return up > LOOKS[p.id].top - 0.02 and up < LOOKS[p.id].top + 0.02
 	end)
 end
 
@@ -512,7 +262,7 @@ local function carry(items: { any }, before: { [string]: Laid }?, after: { [stri
 			_, on = PathLayers.standsOn(rec, before, barn, tier)
 		else
 			_, on = highest(rec, floor, after, function(p)
-				return rec.y - p.y > STEP and rec.y - p.y < PathLayers.MAX_LIFT + LOOKS[p.id].top + 0.02
+				return rec.y - p.y > STEP and rec.y - p.y < OLD_SURFACE
 			end)
 		end
 		-- Or on another thing.
@@ -589,54 +339,6 @@ function PathLayers.settle(items: { any }, before: { [string]: Laid }?, barn: an
 		table.insert(list, rec)
 	end
 	return laid, list
-end
-
--- A new path used to go on top, as did all that carried on its pattern, and the dragon path on
--- top of everything. Puts the paths of such a farm in the order in which they were seen, and
--- what stands on them on their surface.
-function PathLayers.fromNewestOnTop(items: { any }, barn: any, tier: any)
-	local places, paths = {}, {}
-	for i, rec in items do
-		if PathLayers.isPath(rec.id) then
-			table.insert(places, i)
-			table.insert(paths, rec)
-		end
-	end
-	local group: { number } = {}
-	local function first(i: number): number
-		while group[i] ~= i do
-			i = group[i]
-		end
-		return i
-	end
-	for i, p in paths do
-		group[i] = i
-		for j = 1, i - 1 do
-			local q = paths[j]
-			if math.abs(q.x - p.x) < FAR and math.abs(q.z - p.z) < FAR and continues(p, q) then
-				group[first(j)] = i -- the newest stands for all
-			end
-		end
-	end
-	local order = {}
-	for i in paths do
-		order[i] = i
-	end
-	table.sort(order, function(a, b)
-		local da, db = paths[a].id == "path_dragon", paths[b].id == "path_dragon"
-		if da ~= db then
-			return db
-		end
-		local ga, gb = first(a), first(b)
-		if ga ~= gb then
-			return ga < gb
-		end
-		return a < b
-	end)
-	for n, i in order do
-		items[places[n]] = paths[i]
-	end
-	PathLayers.settle(items, nil, barn, tier)
 end
 
 function PathLayers.ground(rec: Record, items: { any }, barn: any, tier: any): number

@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Training"):WaitForChild("Config"))
 local UIArt = require(Shared:WaitForChild("Config"):WaitForChild("UIArt"))
 
 local CardLayout = require(script.Parent.CardLayout)
+local Faces = require(script.Parent.Faces)
 
 local TrainingUI = {}
 
@@ -28,7 +29,6 @@ local TEXT = {
 		title = "Mechanical bull",
 		how = "The bull flings a disc with every buck. Press %s just as it falls into its loop. It's always the opposite way: he bucks left, you press right. Miss and you slide off, hit and you climb back.",
 		start = "Climb on",
-		icon = "🐂",
 		round = "ride",
 		keyboard = "W, A, S and D",
 		gamepad = "the D-pad",
@@ -38,7 +38,6 @@ local TEXT = {
 		title = "Rooster race",
 		how = "One long run against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
 		start = "Line up",
-		icon = "🐓",
 		round = "race",
 		keyboard = "A and D",
 		gamepad = "the D-pad",
@@ -56,7 +55,7 @@ end
 -- (TrainingService pay, LevelService.award).
 function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
 	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
-	return Util.short(xp)
+	return if xp >= 1e5 then Util.compact(xp) else Util.commas(xp) -- short: it stands beside the Upgrade button
 end
 
 function TrainingUI.gainText(gained: number): string
@@ -198,13 +197,21 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	local function tierRow(name: string, title: string, tier: number, right: number): Frame -- right: kept free there
 		local row = C.frame({ Name = name, Parent = body })
 		paperArt(row)
-		C.icon(row, if kind == "speed" then UIArt.Icons.Boot else UIArt.Icons.Dumbbell, text.icon, 42, 46)
+		Faces.portrait(row, kind, tier, { Position = UDim2.new(0, 11, 0.5, -27), Size = UDim2.fromOffset(54, 54) })
 		-- The longest name, "Thunderplume's Cloud Kingdom", has to shrink to fit beside the button.
 		local called = C.label({ Name = "Name", Text = title, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(74, 12), Size = UDim2.new(1, -74 - right, 0, 26), Parent = row })
 		local largest = Instance.new("UITextSizeConstraint")
 		largest.MaxTextSize = 17
 		largest.Parent = called
-		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, Position = UDim2.fromOffset(74, 38), Size = UDim2.new(1, -74 - right, 0, 22), Parent = row })
+		local gives = C.frame({ Name = "Gives", Position = UDim2.fromOffset(74, 38), Size = UDim2.new(1, -74 - right, 0, 22), Parent = row })
+		local list = Instance.new("UIListLayout")
+		list.FillDirection = Enum.FillDirection.Horizontal
+		list.VerticalAlignment = Enum.VerticalAlignment.Center
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Padding = UDim.new(0, 3)
+		list.Parent = gives
+		C.label({ Name = "Xp", Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, LayoutOrder = 1, Size = UDim2.new(0, 0, 1, 0), Parent = gives })
+		Art.icon(gives, if kind == "speed" then UIArt.Icons.Boot else UIArt.Icons.Dumbbell, { LayoutOrder = 2, Size = UDim2.fromOffset(22, 22) })
 		return row
 	end
 	local mine = tierRow("Mine", now.name, o.tier, 124)
@@ -219,7 +226,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		end
 	end
 	if after then
-		local row = tierRow("Next", after.name, o.tier + 1, 150)
+		local row = tierRow("Next", after.name, o.tier + 1, 138)
 		parts.Next = row
 		local _, buy = C.button({
 			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
@@ -228,7 +235,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 			art = true,
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -14, 0.5, 0),
-			Size = UDim2.fromOffset(128, 54),
+			Size = UDim2.fromOffset(120, 54),
 			Parent = row,
 			onClick = o.onUpgrade,
 		})

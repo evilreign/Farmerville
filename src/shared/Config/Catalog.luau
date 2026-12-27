@@ -176,7 +176,7 @@ local decorations = {
 	{ "deco_birdhouse", "Painted Birdhouse", "Garden", "Uncommon", 800, Vector3.new(3, 8, 3), "A little cottage on a post." },
 	{ "deco_topiary", "Topiary Spiral", "Garden", "Uncommon", 1100, Vector3.new(4, 9, 4), "A boxwood clipped into a spiral." },
 	{ "deco_rose_arch", "Rose Arbor Arch", "Garden", "Rare", 3000, Vector3.new(8, 11, 4), "A white arch climbing with roses." },
-	{ "deco_sundial", "Bronze Sundial", "Garden", "Rare", 2400, Vector3.new(4, 4, 4), "A bronze dial on a stone plinth." },
+	{ "deco_sundial", "Bronze Sundial", "Garden", "Rare", 2400, Vector3.new(4, 6, 4), "A bronze dial on a stone plinth." },
 	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13, 10), "Glass panes, white iron and potted plants." },
 	{ "deco_golden_maple", "Golden Maple", "Garden", "Legendary", 32000, Vector3.new(18, 22, 18), "A painted autumn tree in warm gold and amber." },
 	{ "deco_grand_oak", "Grand Old Oak", "Garden", "Mythic", 120000, Vector3.new(24, 30, 24), "A huge storybook oak that crowns any farm." },
@@ -264,14 +264,16 @@ export type Crate = {
 	description: string,
 }
 
+-- Each costs about four times the one before, up to the Grand one: some 15 minutes of what a
+-- player earns by the time they get to it (docs/CRATES.md).
 Catalog.CRATES = {
-	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 1000, stockChance = 95, stockMax = 3, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, several tiles at a time." },
-	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 2500, stockChance = 85, stockMax = 3, color = Color3.fromRGB(120, 180, 90), description = "Hedges, trees, pots, topiary and arches." },
-	{ id = "crate_lighting", name = "Lights Crate", themes = { "Lighting" }, price = 25000, stockChance = 55, stockMax = 2, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
-	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 5000, stockChance = 75, stockMax = 2, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
-	{ id = "crate_water", name = "Water Feature Crate", themes = { "Water" }, price = 75000, stockChance = 45, stockMax = 1, color = Color3.fromRGB(86, 168, 220), description = "Birdbaths, wells, ponds and fountains." },
-	{ id = "crate_leisure", name = "Leisure Crate", themes = { "Leisure" }, price = 10000, stockChance = 65, stockMax = 2, color = Color3.fromRGB(214, 120, 96), description = "Benches, swings, gazebos and bandstands." },
-	{ id = "crate_whimsy", name = "Whimsy Crate", themes = { "Whimsy" }, price = 250000, stockChance = 30, stockMax = 1, color = Color3.fromRGB(190, 120, 230), description = "Fairy houses, balloons, topiary dragons and rainbows." },
+	{ id = "crate_path", name = "Path Crate", themes = { "Paths" }, price = 5000, stockChance = 95, stockMax = 3, color = Color3.fromRGB(196, 158, 108), description = "Paths of every kind, several tiles at a time." },
+	{ id = "crate_garden", name = "Garden Crate", themes = { "Garden" }, price = 20000, stockChance = 85, stockMax = 3, color = Color3.fromRGB(120, 180, 90), description = "Hedges, trees, pots, topiary and arches." },
+	{ id = "crate_lighting", name = "Lights Crate", themes = { "Lighting" }, price = 1000000, stockChance = 55, stockMax = 2, color = Color3.fromRGB(250, 196, 92), description = "Lanterns, lamps, fire pits and glowing wonders." },
+	{ id = "crate_rustic", name = "Rustic Crate", themes = { "Rustic" }, price = 75000, stockChance = 75, stockMax = 2, color = Color3.fromRGB(176, 124, 72), description = "Barrels, wagons, windmills and farmyard charm." },
+	{ id = "crate_water", name = "Water Feature Crate", themes = { "Water" }, price = 4000000, stockChance = 45, stockMax = 1, color = Color3.fromRGB(86, 168, 220), description = "Birdbaths, wells, ponds and fountains." },
+	{ id = "crate_leisure", name = "Leisure Crate", themes = { "Leisure" }, price = 250000, stockChance = 65, stockMax = 2, color = Color3.fromRGB(214, 120, 96), description = "Benches, swings, gazebos and bandstands." },
+	{ id = "crate_whimsy", name = "Whimsy Crate", themes = { "Whimsy" }, price = 15000000, stockChance = 30, stockMax = 1, color = Color3.fromRGB(190, 120, 230), description = "Fairy houses, balloons, topiary dragons and rainbows." },
 	{
 		id = "crate_grand",
 		name = "Grand Festival Crate",
@@ -299,7 +301,7 @@ Catalog.HELD_BACK = {} :: { [string]: boolean }
 -- Items that are no longer in the game, with the coins each one is worth. PlayerData takes them
 -- out of a save when it loads and pays for them, rounded up to whole coins in all.
 Catalog.REMOVED = {
-	land_grass_mound = 2500 / 3, -- three came in a Garden Crate of 2,500
+	land_grass_mound = 2500 / 3, -- three came in a Garden Crate, which was 2,500 then
 } :: { [string]: number }
 
 function Catalog.isCrateItem(item: Item): boolean

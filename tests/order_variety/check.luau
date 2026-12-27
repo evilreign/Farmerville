@@ -1,0 +1,174 @@
+-- The order board mixes old and new items and doesn't repeat the same few.
+--   lune run tests/order_variety/check.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local cache = {}
+local parent = setmetatable({}, {
+	__index = function(_, name)
+		return name
+	end,
+})
+local function load(name: string): any
+	if not cache[name] then
+		cache[name] = luau.load(fs.readFile("src/shared/Config/" .. name .. ".luau"), {
+			debugName = name,
+			environment = { script = { Parent = parent }, require = load, Color3 = roblox.Color3 },
+		})()
+	end
+	return cache[name]
+end
+local Orders, Goods = load("Orders"), load("Goods")
+
+-- Lune has no Random.
+local rng = {}
+function rng:NextInteger(a, b)
+	return math.random(a, b)
+end
+function rng:NextNumber(a, b)
+	return (a or 0) + math.random() * ((b or 1) - (a or 0))
+end
+function rng:Shuffle(list)
+	for i = #list, 2, -1 do
+		local j = math.random(1, i)
+		list[i], list[j] = list[j], list[i]
+	end
+end
+math.randomseed(4)
+
+local failed = 0
+local function check(ok: boolean, what: string)
+	print((if ok then "ok    " else "FAIL  ") .. what)
+	failed += if ok then 0 else 1
+end
+
+local BOARDS = 1000
+local PER_ZONE = 5
+
+-- The goods stand in for five from each zone; which ones they are makes no difference.
+-- `owns(zonesBack, i)` says which ones the player has animals of, with 6 of each in the bag.
+local function poolsFor(zones: number, owns: (number, number) -> boolean): any
+	local pools = { bag = {}, animals = {}, rarity = {}, reach = {}, ahead = {}, zonesBack = {}, special = {}, last = {} }
+	for i = 1, zones * PER_ZONE do
+		local id = Goods.LIST[i].id
+		local back = zones - 1 - (i - 1) // PER_ZONE
+		pools.zonesBack[id] = back
+		table.insert(pools.reach, id)
+		if owns(back, (i - 1) % PER_ZONE + 1) then
+			table.insert(pools.animals, id)
+			pools.bag[id] = 6
+		else
+			table.insert(pools.rarity, id)
+		end
+	end
+	return pools
+end
+
+type Result = { goods: number, ready: number, mixed: number, most: number, valid: boolean, sizes: { number }, zones: { [number]: number } }
+-- zones: the share of the items that are from each zone, by how far back it is.
+local function play(pools: any, watch: ((order: any) -> ())?): Result
+	local r = { goods = 0, ready = 0, mixed = 0, most = 0, valid = true, sizes = { 0, 0, 0 }, zones = {} }
+	local units = 0
+	for _ = 1, BOARDS do
+		local list = Orders.generate(rng, pools)
+		local asked = {}
+		for _, order in list do
+			local new, old, count = false, false, 0
+			for _, item in order.items do
+				local back = pools.zonesBack[item.key]
+				new, old = new or back == 0, old or back > 0
+				asked[item.key] = (asked[item.key] or 0) + 1
+				count += item.count
+				r.zones[back] = (r.zones[back] or 0) + item.count
+			end
+			units += count
+			local sells = Orders.sellValue(order)
+			r.valid = r.valid and count >= 1 and count <= Orders.MAX_ITEMS and order.pay >= 2 * sells and order.pay <= 3 * sells + 5
+			r.sizes[count] += 1 / BOARDS
+			r.mixed += if new and old then 1 / BOARDS else 0
+			r.ready += if Orders.canFill(order, pools.bag) then 1 / BOARDS else 0
+			if watch then
+				watch(order)
+			end
+		end
+		r.valid = r.valid and #list == Orders.COUNT
+		pools.last = {}
+		for id, n in asked do
+			r.goods += 1 / BOARDS
+			r.most = math.max(r.most, n)
+			pools.last[id] = true
+		end
+	end
+	for back, n in r.zones do
+		r.zones[back] = n / units
+	end
+	return r
+end
+
+local farms = {
+	nothing = function()
+		return false
+	end,
+	newest = function(back)
+		return back == 0
+	end,
+	everything = function(_, i)
+		return i <= 2
+	end,
+	-- just bought a ticket
+	arrived = function(back, i)
+		return back > 0 and i <= 3
+	end,
+}
+for _, zones in { 1, 2, 5, 9 } do
+	for _, farm in { "nothing", "newest", "everything", "arrived" } do
+		local r = play(poolsFor(zones, farms[farm]))
+		local newest, least = r.zones[0] or 0, 1
+		for back = 0, zones - 1 do
+			least = math.min(least, r.zones[back] or 0)
+		end
+		local ok = r.valid and (r.most <= Orders.SAME_MAX or zones == 1) and r.sizes[3] <= 2.01 and r.goods >= 4.5
+		if zones > 1 then
+			ok = ok and r.mixed >= 1 and least >= 0.008
+			for back = 1, zones - 1 do
+				ok = ok and (farm == "arrived" or newest > r.zones[back])
+			end
+		end
+		if farm == "arrived" and zones > 1 then
+			ok = ok and r.ready >= 4
+		end
+		check(
+			ok,
+			string.format("%d zones, has %-10s %.1f/%.1f/%.1f orders of 1/2/3, newest zone %2.0f%%, rarest zone %.1f%%, %.1f mixed, %.1f goods, %.1f ready", zones, farm, r.sizes[1], r.sizes[2], r.sizes[3], newest * 100, least * 100, r.mixed, r.goods, r.ready)
+		)
+	end
+end
+
+-- An old item that is Big, gold and so on finds an order soon.
+local pools = poolsFor(9, function(_, i)
+	return i <= 3
+end)
+local id = pools.animals[1]
+pools.special[id] = true
+pools.bag[id] = 1
+local usable = 0
+play(pools, function(order)
+	for _, item in order.items do
+		if item.key == id and Orders.canFill(order, pools.bag) then
+			usable += 1 / BOARDS
+		end
+	end
+end)
+check(usable > 0.6, string.format("a special Zone 1 item in Zone 9: usable on %.0f%% of boards", usable * 100))
+
+-- A pile of one item can't take over the board.
+pools = poolsFor(5, function(back, i)
+	return back == 0 and i == 1
+end)
+pools.bag[pools.animals[1]] = 60
+local pile = play(pools)
+check(pile.most <= Orders.SAME_MAX, string.format("60 of one item: %.1f orders ready", pile.ready))
+
+assert(failed == 0, failed .. " failed")
+print("all good")

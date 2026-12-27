@@ -1,0 +1,176 @@
+-- The "Move all" button and its preview, played through the real BuildMode with a mouse, a
+-- finger and a gamepad on the small farm of tests/build_touch/farm.luau.
+--   lune run tests/move_pen/client.luau
+local roblox = require("@lune/roblox")
+local F = require("../build_touch/farm")
+local CFrame, Vector2, Vector3, Enum = roblox.CFrame, roblox.Vector2, roblox.Vector3, roblox.Enum
+F.services.CollectionService = { GetTags = function()
+	return {}
+end }
+F.stubs["src/client/Util"] = setmetatable({ round1 = tostring }, { __index = F.stubs["src/client/Util"] })
+local BuildMode, Placement = F.load("src/client/Build/BuildMode"), F.load("src/client/Build/Placement")
+local ui, items, UIS, INSET = F.ui, F.items, F.UIS, F.INSET
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+local barn = F.barn()
+F.barn = nil
+barn.PrimaryPart.Size = Vector3.new(0.1, 0.1, 0.1)
+
+-- A pen of 16 by 16 with a gnome in it, a fence that is part of none, and a tree.
+local fences = {}
+local function fence(x, z, yaw, gate)
+	table.insert(fences, F.put("f" .. #fences + 1, F.buildFence("fence_t1", 8, gate), x, z, yaw))
+end
+for _, z in { -24, -8 } do
+	fence(-4, z, 0, if z == -24 then 1 else nil)
+	fence(4, z, 0)
+end
+for _, z in { -20, -12 } do
+	fence(-8, z, 90)
+	fence(8, z, 90)
+end
+fence(-30, -20, 0)
+local loose = fences[#fences]
+local gnome = F.put("gnome", F.build("deco_gnome", F.SIZES.deco_gnome), 0, -16)
+local outside = F.put("outside", F.build("deco_gnome", F.SIZES.deco_gnome), 30, -16)
+F.camera.CFrame = CFrame.new(0, 80, -10) * CFrame.Angles(math.rad(-90), 0, 0)
+
+local function press(name: string): boolean
+	for _, b in ui.actions or {} do
+		if b.text == name then
+			b.fn()
+			F.frame()
+			return true
+		end
+	end
+	return false
+end
+local function session()
+	return BuildMode.getSession()
+end
+local function near(p, x, z): boolean
+	return math.abs(p.X - x) < 0.02 and math.abs(p.Z - z) < 0.02
+end
+local function isHidden(model): boolean
+	return F.hidden[model:GetAttribute("Uid")] == true
+end
+F.hidden = {} -- by uid: Lune before 0.11 gives the same model as another key every time
+local hide = Placement.setLocallyHidden
+Placement.setLocallyHidden = function(model, on)
+	F.hidden[model:GetAttribute("Uid")] = on or nil
+	hide(model, on)
+end
+
+---------------------------------------------------------------------------
+-- A finger
+---------------------------------------------------------------------------
+BuildMode.enter()
+F.frame()
+F.tap(F.screen(-30, 2, -20))
+check("a loose fence has no Move all", session().selected.uid == loose:GetAttribute("Uid") and not press("Move all"))
+F.tap(F.screen(-4, 2, -8))
+check("a fence of a pen has it", session().selected ~= nil and press("Move all"))
+local s = session()
+check("the whole pen is in the hand", s.mode == "move" and #s.moving.pen.models == 9, s.mode)
+check("where it stood, and fine", near(s.lastCF.Position, 0, -16) and s.valid, s.lastCF.Position)
+local hidden = 0
+for _, model in items:GetChildren() do
+	hidden += if isHidden(model) then 1 else 0
+end
+check("the real one is hidden meanwhile", hidden == 9 and not isHidden(outside), hidden)
+F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+check("a finger drags it over the grid", near(s.lastCF.Position, -20, -8) and s.valid, s.lastCF.Position)
+F.drag(F.screen(-20, 0, -8), F.screen(28, 0, -16))
+check("over something else it is red, with the reason", not s.valid and s.ghostHighlight.FillColor == Placement.INVALID_COLOR and s.ghostSign.gui.Enabled, s.refusal and s.refusal.sign)
+F.sent, F.notices = {}, {}
+ui.callbacks.onConfirm()
+check("and a press moves nothing", #F.sent == 0 and #F.notices == 1, F.notices[1])
+F.drag(F.screen(28, 0, -16), F.screen(-20, 0, -8))
+ui.callbacks.onTurn(1)
+F.frame()
+ui.callbacks.onConfirm()
+F.frame()
+local sent = F.sent[1]
+-- The fence at (-4, -8) was 4 left of and 8 behind the middle, and turned a quarter with the pen.
+local at = sent and sent.payload.cframe
+check("the check mark sends one request for all of it", #F.sent == 1 and sent.name == "MovePen" and near(at.Position, -20 + 8, -8 + 4), at and at.Position)
+check("then it is out of the hand and nothing is hidden", session().mode == "select" and next(F.hidden) == nil)
+
+---------------------------------------------------------------------------
+-- Cancel, and leaving build mode half way
+---------------------------------------------------------------------------
+F.sent = {}
+F.tap(F.screen(-4, 2, -8))
+press("Move all")
+ui.callbacks.onConfirm()
+check("not moved, the check mark just puts it back", #F.sent == 0 and session().mode == "select" and next(F.hidden) == nil)
+press("Move all")
+F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+BuildMode.exit()
+check("leaving build mode puts it back", #F.sent == 0 and next(F.hidden) == nil)
+
+---------------------------------------------------------------------------
+-- A mouse, and a gamepad
+---------------------------------------------------------------------------
+F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.MouseMovement, true, false
+local function mouse(to)
+	F.mouseAt = to + INSET
+	UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseMovement })
+	F.frame()
+end
+local function click(to)
+	mouse(to)
+	UIS.InputBegan:Fire({ UserInputType = Enum.UserInputType.MouseButton1 }, false)
+	UIS.InputEnded:Fire({ UserInputType = Enum.UserInputType.MouseButton1 })
+	F.frame()
+end
+-- The buttons over the item go to the screen here, so that the test can press them.
+local tiles = {}
+F.stubs["src/client/Build/BuildUI"].tile = function(opts)
+	tiles[opts.text] = opts.onClick
+end
+BuildMode.enter()
+click(F.screen(-4, 2, -8))
+check("with a mouse the button is over the fence", tiles["Move all"] ~= nil)
+if tiles["Move all"] then
+	tiles["Move all"]()
+end
+mouse(F.screen(-4, 0, -7))
+s = session()
+check("it doesn't jump to the mouse", near(s.lastCF.Position, 0, -16), s.lastCF.Position)
+mouse(F.screen(-24, 0, 1))
+check("but follows it", near(s.lastCF.Position, -20, -8), s.lastCF.Position)
+F.sent = {}
+click(F.screen(-24, 0, 1))
+check("a click puts it down", #F.sent == 1 and F.sent[1].name == "MovePen" and near(F.sent[1].payload.cframe.Position, -24, 0))
+BuildMode.exit()
+
+F.lastInput = Enum.UserInputType.Gamepad1
+local function pad(key)
+	F.actions.FV_BuildPad("FV_BuildPad", Enum.UserInputState.Begin, { KeyCode = key })
+	F.frame()
+end
+BuildMode.enter()
+F.camera.CFrame = CFrame.new(-4, 80, -8) * CFrame.Angles(math.rad(-90), 0, 0)
+F.frame()
+pad(Enum.KeyCode.ButtonR2)
+check("a gamepad finds it among the buttons", press("Move all"))
+s = session()
+F.camera.CFrame = CFrame.new(-24, 80, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+F.frame()
+check("looking elsewhere carries it", near(s.lastCF.Position, -20, -8), s.lastCF.Position)
+F.sent = {}
+pad(Enum.KeyCode.ButtonR2)
+check("RT puts it down", #F.sent == 1 and F.sent[1].name == "MovePen")
+BuildMode.exit()
+
+check("no warnings", #F.problems == 0, table.concat(F.problems, "; "))
+if failed > 0 then
+	error(failed .. " failed")
+end

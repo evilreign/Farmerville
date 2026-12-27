@@ -290,6 +290,21 @@ local function setAction(player: any, action: string?)
 	end
 end
 
+-- Bags came or went without being bought or poured (a trade): one that is no longer theirs
+-- leaves their hands.
+function FeedService.bagsChanged(player: any)
+	local data = PlayerData.get(player)
+	if data and holds[player] and owned(data, holds[player].bag.id) < 1 then
+		holds[player] = nil -- it was about to be poured
+		setAction(player, nil)
+	end
+	local tool = findTool(player)
+	if data and tool and owned(data, tool:GetAttribute("FV_FeedBag") :: string) < 1 then
+		putAway(player)
+	end
+	refreshPrompts(player)
+end
+
 local function openBag(player: any, data: any, bag: Feed.Bag)
 	if data.feedOpen[bag.id] == nil then
 		data.feedOpen[bag.id] = bag.units
