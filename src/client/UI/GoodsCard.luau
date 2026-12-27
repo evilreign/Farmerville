@@ -28,8 +28,8 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	local holder, body = C.panel({
 		Name = "Good_" .. key,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		style = "paper",
+		radius = 10,
 		shadowStrength = 0.7,
 		shadowOffset = 3,
 	})
@@ -48,13 +48,11 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	Viewport.create(area, function()
 		return Good.build(Goods.key(good.id, nil, finishId)) -- the same picture at every size; the badge tells them apart
 	end, { group = opts.group, ZIndex = 2, yaw = 24, pitch = 16 })
-	local countPill = C.pill("x0", Colors.white, Colors.text, {
+	local countPill = C.woodPill("x0", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -5, 0, 5),
 		ZIndex = 3,
 		textSize = 15,
-		transparency = 0.05,
-		stroke = Colors.line,
 		Parent = area,
 	})
 	local countText = countPill:FindFirstChild("Text") :: TextLabel
@@ -62,7 +60,8 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	C.label({
 		Name = "GoodName",
 		Text = Goods.label(key),
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
+		TextColor3 = Colors.woodText,
 		TextSize = 15,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Size = UDim2.new(1, 0, 0, 38),
@@ -72,7 +71,7 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	local _, hold = C.button({
 		Name = "Hold",
 		text = "Hold",
-		style = "primary",
+		style = "woodOn",
 		Size = UDim2.new(1, 0, 0, 36),
 		textSize = 16,
 		LayoutOrder = 3,
@@ -88,7 +87,7 @@ function GoodsCard.create(key: string, opts: { [string]: any })
 	end
 	function api.setHeld(on: boolean)
 		hold.setText(if on then "Put away" else "Hold")
-		hold.setStyle(if on then "neutral" else "primary")
+		hold.setStyle(if on then "wood" else "woodOn")
 	end
 	api.setCount(opts.count or 0)
 	holder.Parent = opts.Parent

@@ -1,5 +1,6 @@
 -- Modal window manager. One window is open at a time.
---   Window.open({ title, subtitle, accent, width, height, build = function(win) end, onClose })
+--   Window.open({ title, subtitle, icon, emoji, signWidth, width, height, build = function(win) end, onClose })
+--     a wooden board with the title on a sign (Components.board, which explains icon to signWidth)
 --   Window.open({ name, bare = true, ... })   no header or margins: win.content is
 --     the whole panel, and build adds its own title and close button. clear = true as well
 --     leaves out the white panel behind it, for a board with its own shape
@@ -23,13 +24,13 @@ local Context = require(script.Parent.Parent.Context)
 
 local Window = {}
 local Colors = Theme.Colors
-local Fonts = Theme.Fonts
 
 Window.current = nil :: any
 
 local screenRoot: Frame? = nil -- windows (respects the top bar)
 local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
+local SUBTITLE_EDGE = 84 -- keeps it clear of the close button
 local WINDOW_HEIGHT = 0.92 -- of the screen, at most
 
 function Window.init()
@@ -129,7 +130,6 @@ function Window.open(def: { [string]: any })
 		end
 	end
 	serial += 1
-	local accent: Color3 = def.accent or Colors.leaf
 	local width = def.width or 1000
 	local height = def.height or 640
 
@@ -151,132 +151,19 @@ function Window.open(def: { [string]: any })
 	scale.Scale = 0.9
 	scale.Parent = holder
 
-	local header: Frame? = nil
+	local header: Frame? = nil -- of a stall; a board has its own close button
 	local title: TextLabel? = nil
 	local subtitle: TextLabel? = nil
 	local maid = Maid.new()
 	local group = "window" .. serial
-	local contentTop, margin = 92, 18
-	local short = def.stall ~= nil and roomFor() < height - 60
-	if def.stall then
-		local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Parent = body })
-		title, subtitle, contentTop = Stall.dress(board, def, group, maid, width, short)
-		header = board
-		margin = 22
-	elseif def.bare then
-		contentTop, margin = 0, 0
-		if def.clear then
-			body.BackgroundTransparency = 1
-			(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-		end
-	else
-		-- Header: a soft wash of the shop's accent colour over the frosted panel,
-		-- an accent badge, dark slate title text and a hairline underneath.
-		header = C.frame({
-			Name = "Header",
-			Size = UDim2.new(1, 0, 0, 74),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 2,
-			Parent = body,
-		})
-		Theme.corner(header, Theme.Radius.large)
-		local wash = Theme.tint(accent, 0.8)
-		Theme.gradientSeq(header, {
-			{ 0, wash },
-			{ 0.6, Theme.tint(accent, 0.9) },
-			{ 1, Colors.panel },
-		}, 0)
-		-- square off the header's bottom corners
-		local headerFill = C.frame({
-			Name = "Fill",
-			Size = UDim2.new(1, 0, 0, 18),
-			Position = UDim2.new(0, 0, 1, -18),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 2,
-			Parent = header,
-		})
-		Theme.gradientSeq(headerFill, {
-			{ 0, wash },
-			{ 0.6, Theme.tint(accent, 0.9) },
-			{ 1, Colors.panel },
-		}, 0)
-		local hairline = C.frame({
-			Name = "Hairline",
-			Size = UDim2.new(1, 0, 0, 2),
-			Position = UDim2.new(0, 0, 1, 0),
-			BackgroundTransparency = 0.35,
-			BackgroundColor3 = accent,
-			ZIndex = 3,
-			Parent = header,
-		})
-		local hairFade = Instance.new("UIGradient")
-		hairFade.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.7, 0.4),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		hairFade.Parent = hairline
-		-- accent badge
-		local badge = C.frame({
-			Name = "Badge",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 20, 0.5, 0),
-			Size = UDim2.fromOffset(10, 40),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = accent,
-			ZIndex = 3,
-			Parent = header,
-		})
-		Theme.corner(badge, 999)
-		Theme.gradient(badge, Theme.shade(accent, 0.2), Theme.shade(accent, -0.15))
-
-		local titleBlock = C.frame({
-			Name = "TitleBlock",
-			Position = UDim2.fromOffset(42, 8),
-			Size = UDim2.new(1, -110, 1, -12),
-			ZIndex = 3,
-			Parent = header,
-		})
-		Theme.list(titleBlock, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-		title = C.label({
-			Name = "Title",
-			Text = def.title or "",
-			FontFace = Fonts.headingHeavy,
-			TextSize = 26,
-			TextColor3 = Colors.text,
-			TextWrapped = false,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Size = UDim2.new(1, 0, 0, 32),
-			LayoutOrder = 1,
-			ZIndex = 3,
-			Parent = titleBlock,
-		})
-		subtitle = C.label({
-			Name = "Subtitle",
-			Text = def.subtitle or "",
-			FontFace = Fonts.bodyBold,
-			TextSize = 16,
-			TextColor3 = Colors.textDim,
-			TextWrapped = false,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Size = UDim2.new(1, 0, 0, 20),
-			LayoutOrder = 2,
-			Visible = def.subtitle ~= nil,
-			ZIndex = 3,
-			Parent = titleBlock,
-		})
+	local contentTop, margin = 0, 0
+	local contentBottom = 16
+	-- Leaves out the white panel, for what has its own shape.
+	local function plain()
+		body.BackgroundTransparency = 1
+		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-
-	local content = C.frame({
-		Name = "Content",
-		Position = UDim2.fromOffset(margin, contentTop),
-		Size = UDim2.new(1, -margin * 2, 1, -contentTop - (if def.bare then 0 else 16)),
-		ZIndex = 2,
-		Parent = body,
-	})
-
+	local short = def.stall ~= nil and roomFor() < height - 60
 	local win = {
 		id = serial,
 		name = def.name or def.title,
@@ -284,15 +171,11 @@ function Window.open(def: { [string]: any })
 		short = short,
 		holder = holder,
 		body = body,
-		content = content,
 		scale = scale,
-		title = title,
-		subtitle = subtitle,
 		maid = maid,
 		onClose = def.onClose,
 		closed = false,
-		close = nil :: any,
-	}
+	} :: any
 	local myId = serial
 	win.close = function()
 		if Window.current and Window.current.id == myId then
@@ -300,11 +183,46 @@ function Window.open(def: { [string]: any })
 		end
 	end
 
+	if def.stall then
+		local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Parent = body })
+		title, subtitle, contentTop = Stall.dress(board, def, group, maid, width, short)
+		header = board
+		margin = 22
+	elseif def.bare then
+		if def.clear then
+			plain()
+		end
+	else
+		-- A wooden board, with the title on its sign and the subtitle under that.
+		plain()
+		local board
+		board, subtitle = C.board(body, { title = def.title or "", icon = def.icon, emoji = def.emoji, signWidth = def.signWidth, onClose = win.close })
+		title = board:FindFirstChild("Text", true) :: TextLabel
+		local line = subtitle :: TextLabel
+		line.Text = def.subtitle or ""
+		line.Size = UDim2.new(1, -SUBTITLE_EDGE * 2, 0, 24)
+		line.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = line.TextSize
+		limit.Parent = line
+		contentTop, margin, contentBottom = 88, C.BOARD_EDGE, 34
+	end
+
+	local content = C.frame({
+		Name = "Content",
+		Position = UDim2.fromOffset(margin, contentTop),
+		Size = UDim2.new(1, -margin * 2, 1, -contentTop - (if def.bare then 0 else contentBottom)),
+		ZIndex = 2,
+		Parent = body,
+	})
+
+	win.content, win.title, win.subtitle = content, title, subtitle
+
 	if header then
-		local close = C.closeButton(header, win.close, def.stall ~= nil)
+		local close = C.closeButton(header, win.close, true)
 		close.AnchorPoint = Vector2.new(1, 0.5)
-		close.Position = if def.stall then UDim2.new(1, -14, 0, 28) else UDim2.new(1, -18, 0.5, 0)
-		close.ZIndex = if def.stall then 5 else 4
+		close.Position = UDim2.new(1, -14, 0, 28)
+		close.ZIndex = 5
 	end
 
 	C.freeMouse(holder)

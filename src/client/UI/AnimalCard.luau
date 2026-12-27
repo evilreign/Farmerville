@@ -4,6 +4,7 @@
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 --   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
 --   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill, and text
+--   AnimalCard.sizeBadge("Big", opts) -> Frame   the size class in its colours; opts are those of C.pill
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -48,6 +49,13 @@ function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Fra
 	return pill
 end
 
+function AnimalCard.sizeBadge(classId: string, opts: { [string]: any }?): Frame
+	local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
+	local o: { [string]: any } = table.clone(opts or {})
+	o.Name = o.Name or "SizeClass"
+	return C.pill(string.upper(classId), colors[1], colors[2], o)
+end
+
 function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 	local corner = C.frame({
 		Name = "Badges",
@@ -62,8 +70,7 @@ function AnimalCard.badges(area: Instance, classId: string?, finishId: string?)
 		AnimalCard.finishBadge(finishId :: string, { textSize = 14, ZIndex = 3, LayoutOrder = 1, Parent = corner })
 	end
 	if classId then
-		local colors = AnimalCard.CLASS_COLORS[classId] or AnimalCard.CLASS_COLORS.Big
-		C.pill(string.upper(classId), colors[1], colors[2], { Name = "SizeClass", textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
+		AnimalCard.sizeBadge(classId, { textSize = 14, ZIndex = 3, LayoutOrder = 2, Parent = corner })
 	end
 end
 
@@ -74,8 +81,8 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	local holder, body = C.panel({
 		Name = "Animal_" .. record.uid,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		style = "paper",
+		radius = 10,
 		shadowStrength = 0.7,
 		shadowOffset = 3,
 	})
@@ -100,13 +107,11 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	Viewport.create(area, function()
 		return Animals.build(record.variant, nil, record.finish)
 	end, { group = opts.group, ZIndex = 2, yaw = 55, pitch = 12 })
-	C.pill(AnimalInfo.sizeText(record.size), Colors.white, Colors.text, {
+	C.woodPill(AnimalInfo.sizeText(record.size), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -5, 0, 5),
 		ZIndex = 3,
 		textSize = 15,
-		transparency = 0.05,
-		stroke = Colors.line,
 		Parent = area,
 	})
 	local class = AnimalInfo.sizeClass(record.size)
@@ -114,7 +119,8 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	local nameLabel = C.label({
 		Name = "AnimalName",
 		Text = record.name,
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
+		TextColor3 = Colors.woodText,
 		TextSize = 15,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextYAlignment = Enum.TextYAlignment.Top,
@@ -127,7 +133,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		Text = AnimalInfo.label(record.variant, nil, record.finish), -- the badge says how big
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 3,
 		Parent = body,
@@ -139,7 +145,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		C.button({
 			Name = "Place",
 			text = "Place",
-			style = "primary",
+			style = "woodOn",
 			Size = buttonSize,
 			textSize = 16,
 			LayoutOrder = 1,
@@ -153,7 +159,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		C.button({
 			Name = "Rename",
 			text = "Rename",
-			style = "neutral",
+			style = "wood",
 			Size = buttonSize,
 			textSize = 16,
 			LayoutOrder = 2,

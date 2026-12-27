@@ -21,15 +21,15 @@ local Net = require(script.Parent.Parent.Net)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
 
 local NamingScreen = {}
+local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local BLUR_SIZE = 28
-local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
-local ERROR_COLOR = Color3.fromRGB(255, 176, 160)
 local LET_GO = "Let go of your keys to type a name."
 
 local open = false
@@ -71,37 +71,42 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	-- Darker over a window, which the blur doesn't reach.
 	Theme.tween(dim, 0.35, { BackgroundTransparency = if renaming then 0.2 else 0.6 })
 
-	local column = C.frame({
-		Name = "Column",
+	local _, column = C.panel({
+		Name = "Board",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.new(1, -40, 0, 330),
+		Size = UDim2.fromOffset(580, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		style = "board",
+		sign = if renaming then "Rename your pet" else "Congratulations!",
+		signTextSize = 30,
 		ZIndex = 2,
 		Parent = root,
 	})
-	Theme.list(column, Enum.FillDirection.Vertical, 14, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	Theme.list(column, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Center)
 
-	if finish then
-		AnimalCard.finishBadge(finish.id, { textSize = 24, LayoutOrder = 0, Parent = column })
-	end
-	C.label({
-		Name = "Congratulations",
-		Text = if renaming then "Rename your pet" else "Congratulations!",
-		FontFace = Fonts.headingHeavy,
-		TextSize = 58,
-		TextColor3 = WHITE,
-		TextStrokeTransparency = 0.7,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		LayoutOrder = 1,
+	-- What was caught: its rarity, then its size and its finish if they're special.
+	local badges = C.frame({
+		Name = "Badges",
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 0,
 		Parent = column,
 	})
+	Theme.list(badges, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	C.rarityPill(Feed.rarityOfSpecies(AnimalInfo.speciesOf(record.variant)), { textSize = 26, LayoutOrder = 1, Parent = badges })
+	local class = AnimalInfo.sizeClass(record.size)
+	if class then
+		AnimalCard.sizeBadge(class.id, { textSize = 20, LayoutOrder = 2, Parent = badges })
+	end
+	if finish then
+		AnimalCard.finishBadge(finish.id, { textSize = 20, LayoutOrder = 3, Parent = badges })
+	end
 	C.label({
 		Name = "Prompt",
 		Text = if renaming then AnimalInfo.label(record.variant, record.size, record.finish) else "Name your new " .. AnimalInfo.withClass(if finish then string.lower(finish.name) .. " animal" else "animal", record.size) .. "!",
-		FontFace = Fonts.heading,
-		TextSize = 28,
-		TextColor3 = if finish then finish.color else WHITE,
-		TextStrokeTransparency = 0.7,
+		FontFace = Fonts.western,
+		TextSize = 24,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 2,
 		Parent = column,
@@ -110,28 +115,29 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		Name = "NameBox",
 		Text = record.name,
 		PlaceholderText = default,
-		PlaceholderColor3 = Color3.fromRGB(150, 150, 150),
+		PlaceholderColor3 = Colors.woodTextDim,
 		ClearTextOnFocus = false,
 		MultiLine = false,
 		ClipsDescendants = true,
 		FontFace = Fonts.bodyBold,
 		TextSize = 28,
-		TextColor3 = WHITE,
-		BackgroundColor3 = BLACK,
+		TextColor3 = Colors.woodText,
+		BackgroundColor3 = Colors.paperInset,
 		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(460, 64),
+		Size = UDim2.new(1, -30, 0, 60),
 		LayoutOrder = 3,
 		Parent = column,
 	})
-	Theme.corner(box, Theme.Radius.medium)
+	Theme.corner(box, 8)
+	Theme.stroke(box, Colors.woodEdge, 2.5, 0)
 	Theme.padding(box, 0, 16, 0, 16)
 	local message = C.label({
 		Name = "Message",
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 18,
-		TextColor3 = ERROR_COLOR,
+		TextColor3 = Colors.woodBad,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 4,
 		Parent = column,
@@ -163,7 +169,7 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		end
 		busy = true
 		message.Text = ""
-		message.TextColor3 = ERROR_COLOR
+		message.TextColor3 = Colors.woodBad
 		confirm.setBusy(true)
 		local result = Net.request("RenameAnimal", { uid = record.uid, name = name })
 		busy = false
@@ -177,12 +183,14 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	end
 
 	local buttons = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 5, Parent = column })
-	Theme.list(buttons, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
+	Theme.list(buttons, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center)
 	local _
 	_, confirm = C.button({
 		Name = "Confirm",
 		text = if renaming then "Save" else "Done",
-		style = "primary",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.fromOffset(if renaming then 150 else 200, 50),
 		textSize = 20,
 		LayoutOrder = 1,
@@ -194,7 +202,9 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 			C.button({
 				Name = "Default",
 				text = "Default name",
-				style = "neutral",
+				style = "wood",
+				art = true,
+				font = Fonts.western,
 				Size = UDim2.fromOffset(170, 50),
 				textSize = 20,
 				LayoutOrder = 2,
@@ -209,7 +219,9 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		C.button({
 			Name = "Cancel",
 			text = "Cancel",
-			style = "danger",
+			style = "wood",
+			art = true,
+			font = Fonts.western,
 			Size = UDim2.fromOffset(150, 50),
 			textSize = 20,
 			LayoutOrder = 3,
@@ -249,7 +261,7 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 			box.TextEditable = true
 			if message.Text == LET_GO then
 				message.Text = ""
-				message.TextColor3 = ERROR_COLOR
+				message.TextColor3 = Colors.woodBad
 			end
 			if takesFocus then
 				box:CaptureFocus()
@@ -259,7 +271,7 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 		end)
 		if not ready then
 			box.TextEditable = false -- also when they click it
-			message.TextColor3 = WHITE
+			message.TextColor3 = Colors.woodText
 			message.Text = LET_GO
 		end
 	end)
