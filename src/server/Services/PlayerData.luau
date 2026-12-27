@@ -15,7 +15,10 @@
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again; up = on the barn's loft
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
---     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau
+--     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau. Real catches only
+--     indexAdmin = the same?   -- the index an admin filled or cleared from the admin panel. It is
+--                              -- shown in place of theirs while their perks are on (AnimalService)
+--     indexReal = true         -- saved since those two are apart
 --     sizeBands = number       -- the PlayerData.SIZE_BANDS it was saved with
 --     levels = { speed = { level, xp }, strength = { level, xp }, scale }, rebirths = number
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
@@ -322,6 +325,14 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	end
 	data.goods = Goods.clean(raw.goods)
 	data.index = AnimalIndex.clean(raw.index, data.animals)
+	if listedAdmin and raw.indexReal ~= true and type(raw.index) == "table" then
+		-- The admin buttons used to change the real index. Theirs is made again from the
+		-- animals they own, and the old one becomes the one shown with the perks on.
+		data.indexAdmin = data.index
+		data.index = AnimalIndex.fromOwned(data.animals)
+	elseif type(raw.indexAdmin) == "table" then
+		data.indexAdmin = AnimalIndex.clean(raw.indexAdmin, {})
+	end
 	if raw.sizeBands ~= PlayerData.SIZE_BANDS then
 		AnimalIndex.addOwned(data.index, data.animals)
 	end
@@ -435,9 +446,12 @@ function PlayerData.serialize(data: any)
 			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose, up = rec.placed.up } or nil,
 		})
 	end
-	local index = {}
-	for variant, sizes in data.index do
-		index[variant] = table.clone(sizes)
+	local function copyIndex(caught: AnimalIndex.Caught): AnimalIndex.Caught
+		local copy = {}
+		for variant, sizes in caught do
+			copy[variant] = table.clone(sizes)
+		end
+		return copy
 	end
 	return {
 		version = PlayerData.SCHEMA_VERSION,
@@ -453,7 +467,9 @@ function PlayerData.serialize(data: any)
 		animals = animals,
 		goods = table.clone(data.goods),
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
-		index = index,
+		index = copyIndex(data.index),
+		indexAdmin = data.indexAdmin and copyIndex(data.indexAdmin) or nil,
+		indexReal = true,
 		sizeBands = PlayerData.SIZE_BANDS,
 		rebirths = data.rebirths,
 		upgrades = Upgrades.toSave(data.upgrades),
