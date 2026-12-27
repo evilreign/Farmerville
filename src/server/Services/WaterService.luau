@@ -1,7 +1,8 @@
 -- WaterService: the well, the player's bucket, and the water in troughs.
 --
 --   * Holding E at your own well brings out your bucket and fills it slowly.
---     A better well (data.upgrades.well) gives more water at a time.
+--     A better well (data.upgrades.well) gives more water at a time. A second
+--     prompt there opens the sign that sells it (client App.luau).
 --   * Holding E at your own trough pours the bucket into it.
 --   * A trough only works inside a closed fence (PlotService.penAt).
 --
@@ -202,6 +203,28 @@ local function ensurePrompt(player: any, parent: BasePart, reach: number, kind: 
 	return prompt
 end
 
+-- The prompt under "Fill bucket" that offers the next well. Gone at the last one.
+local function refreshUpgradePrompt(player: any, spot: BasePart, data: any)
+	local prompt = spot:FindFirstChild(Water.WELL_UPGRADE_PROMPT) :: ProximityPrompt?
+	if not prompt then
+		local new = Instance.new("ProximityPrompt")
+		new.Name = Water.WELL_UPGRADE_PROMPT
+		new.ActionText = "Upgrade well"
+		new.KeyboardKeyCode = Enum.KeyCode.Y -- its own buttons, so both prompts show at once
+		new.GamepadKeyCode = Enum.KeyCode.ButtonY
+		new.UIOffset = Vector2.new(0, 80)
+		new.RequiresLineOfSight = false
+		new.MaxActivationDistance = Water.WELL_REACH
+		new:SetAttribute("OwnerUserId", player.UserId)
+		new:AddTag(Water.PROMPT_TAG)
+		new.Parent = spot
+		prompt = new
+	end
+	local nextWell = Water.WELLS[data.upgrades.well + 1]
+	prompt.Enabled = nextWell ~= nil
+	prompt.ObjectText = if nextWell then "Next: " .. nextWell.name else ""
+end
+
 -- Sets every prompt's text, hold time and whether it shows. The ring on a
 -- prompt fills in exactly the time the water needs. Left alone during a hold,
 -- because changing a prompt then would cancel it.
@@ -219,6 +242,7 @@ local function refreshPrompts(player: any)
 		prompt.ObjectText = wellInfo(data).name
 		prompt.ActionText = if missing > 0 then "Fill bucket" else "Bucket is full"
 		prompt.HoldDuration = math.max(missing / fillRate(data), MIN_HOLD)
+		refreshUpgradePrompt(player, spot, data)
 	end
 	for uid, rec in state.records do
 		local info = Water.TROUGHS_BY_ID[rec.id]

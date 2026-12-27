@@ -59,6 +59,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
+| Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
 | Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |

@@ -3,7 +3,7 @@
 | Where | What |
 |---|---|
 | **The Rebirth menu** (side button or U) | Only the rebirth |
-| **Your well** (click it) | A better well, which gives more water at a time |
+| **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time |
 | **Dusty's Training Gear** (stall 5 of the market) | Every other upgrade, on three pages: training gear (lassos for Strength XP, boots for Speed XP), farm gear (bucket, pasture), land and barn |
 
 ## Prices
@@ -44,10 +44,12 @@ and these have to move with it. Nothing bought with coins can be sold back.
 | Well | Price | Water at a time | Fills any bucket in |
 |---|---|---|---|
 | Stone Well | free | 1x | 8 seconds |
-| Brick Well | 2,500 | 1.5x | 5.3 seconds |
-| Copper Well | 15,000 | 2x | 4 seconds |
-| Marble Well | 100,000 | 3x | 2.7 seconds |
+| Brick Well | 25,000 | 1.5x | 5.3 seconds |
+| Copper Well | 100,000 | 2x | 4 seconds |
+| Marble Well | 1,000,000 | 3x | 2.7 seconds |
 | Golden Well | 10,000,000 | 4x | 2 seconds |
+
+The first better well is meant to take a while: about an hour of play, by the table above.
 
 - The bull and the rooster race have 17 coin upgrades each, two for every zone of World 1, bought at the minigame itself
   (docs/TRAINING.md).
