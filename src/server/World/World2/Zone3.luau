@@ -91,9 +91,9 @@ local function build(kit: Types.Kit, zone: { top: number, bottom: number })
 	grow("W2_BreakFossilSlab", 2, 11, 11, 24, 1, 1.1, { inward = true })
 	grow("W2_BreakDigFrame", 2, 9, 11, 30, 1, 1, { inward = true })
 	grow("W2_BreakGreatPine", 6, 6, 18, 30, 0.82, 0.95)
-	grow("W2_BreakTreeFern", 15, 3.5, 15, 44, 0.7, 1)
+	grow("W2_BreakTreeFern", 13, 3.5, 15, 44, 0.7, 1)
 	grow("W2_BreakCycad", 11, 4, 11.5, 48, 0.8, 1.1)
-	grow("W2_BreakFernBush", 28, 3.5, 7, 52, 0.8, 1.3, { flat = true })
+	grow("W2_BreakFernBush", 24, 3.5, 7, 52, 0.8, 1.3, { flat = true })
 end
 
 return {
@@ -104,12 +104,13 @@ return {
 		tint = Color3.fromRGB(255, 246, 214),
 	},
 	floor = Enum.Material.Asphalt,
+	beyond = { along = WALL, floor = Enum.Material.LeafyGrass, patch = Enum.Material.Asphalt },
 	wall = Enum.Material.Rock,
 	props = {
 		{ name = "W2_BreakFallenTrunk", count = 3, r = 9, near = 40 },
 		{ name = "W2_BreakAmber", count = 6, r = 6, near = 44, inward = true },
 		{ name = "W2_BreakHorsetails", count = 9, r = 4.5, near = 42, scale = NumberRange.new(0.85, 1.3) },
-		{ name = "W2_BreakLanternPost", count = 3, r = 3, near = 60, inward = true },
+		{ name = "W2_BreakLanternPost", count = 2, r = 3, near = 60, inward = true },
 	},
 	hanging = {
 		{ name = "W2_BreakSunstone", count = 7, r = 12, scale = NumberRange.new(0.9, 1.3) },

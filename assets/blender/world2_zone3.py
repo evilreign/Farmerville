@@ -46,7 +46,7 @@ B.PAINTS.update({
     "break_stem": sol((86, 146, 78), (136, 190, 96), 0.4), "break_stem_dark": sol((60, 108, 66), (84, 134, 78), 0.4),
     "break_amber": sol((222, 132, 36), (255, 200, 92), 0.25),
     "break_earth": sol((150, 116, 86), (180, 146, 112), 0.4),
-    "break_track": sol((116, 82, 58), (136, 98, 70), 0.3),
+    "break_track": sol((146, 112, 82), (164, 128, 96), 0.3),
     "break_paper": sol((232, 216, 176), (250, 240, 208), 0.5), "break_rope": sol((196, 164, 112), (224, 198, 148), 0.8),
     "break_glow": sol((255, 206, 134), (255, 224, 164), 0.4),
 })
@@ -523,13 +523,13 @@ def footprint(s):
         """A long leaf shape from o in direction a."""
         d = V(math.cos(a), math.sin(a), 0)
         n = V(-d.y, d.x, 0)
-        side = [(L * (0.5 - 0.5 * math.cos(math.pi * i / 7)), w * math.sin(math.pi * i / 7) ** 0.7) for i in range(8)]
+        side = [(L * (0.5 - 0.5 * math.cos(math.pi * i / 7)), w * q) for i, q in enumerate((0, 0.62, 0.92, 1.0, 0.86, 0.56, 0.24, 0))]      # wide at the back, a claw at the tip
         ring = [Vector(o) + d * t + n * q for t, q in side] + [Vector(o) + d * t - n * q for t, q in side[-2:0:-1]]
         k.loft([ring, [p + UP * h for p in ring]], key)
-    toes = ((0.0, 5.4, 1.0), (-0.72, 4.3, 0.86), (0.72, 4.3, 0.86))
+    toes = ((0.0, 6.0, 0.95), (-0.52, 4.7, 0.85), (0.52, 4.7, 0.85))
     for j, (a, L, w) in enumerate(toes):
         pad(a - math.pi / 2, L + 1.2, w, (0, 0, 0), 0.09 + 0.01 * j, "break_track")
-    pad(math.pi / 2, 3.2, 1.5, (0, -1.0, 0), 0.12, "break_track")
+    pad(-math.pi / 2, 3.4, 1.25, (0, 1.5, 0), 0.12, "break_track")
     s.weight = 0.7
 
 
@@ -556,7 +556,7 @@ def treefern(s):
 
 
 def fernbush(s):
-    fern(s, (0, 0, 0.1), 12, 5.6, 2.4, 1.3, 0.78, "fern", 7)
+    fern(s, (0, 0, 0.1), 10, 5.6, 2.5, 1.3, 0.78, "fern", 5)
     fern(s, (2.9, -1.6, 0.1), 8, 3.6, 1.6, 1.3, 0.75, "fern", 4)
     rock(s, (2.4, 2.0, 1.3), (-2.4, -1.4, 0), "break_rock")
 
@@ -614,12 +614,13 @@ def fallentrunk(s):
 
 
 def amber(s):
-    """Three great lumps of amber; the smallest one glows."""
+    """Three great lumps of amber; two lumps in front that glow."""
     k = s.k
     rock(s, (9.0, 6.6, 2.4), (0, 0.4, 0), "break_rock")
     rock(s, (5.2, 4.4, 8.6), (-0.6, 0.4, 1.4), "break_amber", yaw=0.0, bevel=0.12)
     rock(s, (3.2, 2.9, 4.0), (-3.7, -0.7, 0.9), "break_amber", yaw=0.6, tilt=-0.1, bevel=0.14)
-    rock(s, (3.4, 3.0, 5.0), (2.9, -0.9, 0.9), "break_amber", yaw=-0.4, tilt=0.12, bevel=0.14, kit=s.part("GlowGold"))
+    for x, y, h, r, lean in ((2.9, -0.9, 5.0, 1.45, 0.5), (1.0, -2.6, 2.6, 0.95, -0.1)):
+        s.part("GlowGold").tube([(x, y, 0.8), (x + lean * 0.3, y, 1.0 + h * 0.3), (x + lean * 0.7, y, 1.0 + h * 0.7), (x + lean, y, 1.0 + h)], [r * 0.86, r, r * 0.72, r * 0.16], "break_glow", 7)
     fern(s, (-5.2, -2.4, 0.1), 8, 3.2, 1.4, inner=3)
     fern(s, (4.9, 1.4, 0.1), 8, 3.2, 1.4, inner=3)
 
@@ -634,10 +635,10 @@ def sunstone(s):
     """The light of the lost world: five long golden crystals hanging from the roof. The roof is at its top."""
     k, g = s.k, s.part("GlowGold")
     top = 17.0
-    for i in range(6):
-        a = i * TAU / 6
-        c = polar(a, 4.2, top - 4.0)
-        rock(s, (6.4, 5.6, 4.0), c, "break_rock_bare", yaw=a)
+    for i in range(4):
+        a = i * TAU / 4 + 0.4
+        c = polar(a, 4.0, top - 4.0)
+        rock(s, (7.6, 6.4, 4.0), c, "break_rock_bare", yaw=a)
     rock(s, (7.4, 7.4, 3.4), (0, 0, top - 3.4), "break_rock_bare")
     for x, y, L, r, lx, ly in ((0, 0, 15.6, 1.9, 0, 0), (3.0, 0.8, 11.0, 1.35, 2.2, 0.6), (-2.8, 1.4, 10.0, 1.25, -2.2, 1.0), (0.8, -3.0, 9.0, 1.15, 0.7, -2.2), (-1.8, -2.4, 7.0, 0.95, -1.7, -1.9)):
         shard(g, (x, y, top - 2.6), (x + lx, y + ly, top - L), r, "break_glow")
