@@ -41,6 +41,13 @@ local UIArt = {
 		Path = { id = "116076332681316", size = ICON },
 		Ruler = { id = "74428755089327", size = ICON },
 	} :: { [string]: Picture },
+	-- The words in the clouds (assets/blender/welcome_clouds.py, assets/UI/Sky; client WelcomeClouds.luau).
+	-- They stay out of the sky until all three have an id.
+	Sky = {
+		Welcome = { id = "88550912416678", size = Vector2.new(1024, 205) },
+		Farme = { id = "120001013879511", size = Vector2.new(1024, 407) },
+		Rville = { id = "87326661339496", size = Vector2.new(1024, 372) },
+	} :: { [string]: Picture },
 	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {
 		DiscLeft = { id = "111828186692888", size = ICON },
