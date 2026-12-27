@@ -20,29 +20,24 @@ Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
--- Each level costs this many times the one before, up to the level in `to`. It keeps step with
--- the upgrades (Config/Upgrades.luau), which double or triple the XP: with the tiers a player
--- can pay for by then, a level takes about as long as it did before the upgrades got bigger.
--- Past 300 it only has to keep up with what is still to come: the top levels of the next
--- rebirth cost more than the 1.8 times XP it gives.
+-- Each level costs this many times the one before, up to the level in `to`. That keeps step
+-- with the upgrades (Config/Upgrades.luau): with the ones a player can pay for by then, levels come
+-- as fast as they should, and with old ones many times slower, so players have to go and earn
+-- coins (owner's request). Make the one steeper and the other has to follow, or the game takes longer
+-- to beat. Past 350 there is only gear left to buy, one for every rebirth or two. The top levels
+-- of each rebirth then cost at least 2.6 times as much, for 1.8 times the XP.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
-	{ to = 30, times = 1.15 },
-	{ to = 50, times = 1.112 },
-	{ to = 60, times = 1.097 },
-	{ to = 120, times = 1.073 },
-	{ to = 200, times = 1.055 },
-	{ to = 300, times = 1.037 },
-	{ to = 1000, times = 1.009 },
+	{ to = 15, times = 1.255 },
+	{ to = 30, times = 1.158 },
+	{ to = 50, times = 1.118 },
+	{ to = 100, times = 1.092 },
+	{ to = 175, times = 1.083 },
+	{ to = 250, times = 1.05 },
+	{ to = 350, times = 1.0348 },
+	{ to = 1300, times = 1.0096 },
 	{ to = math.huge, times = 1.006 },
 }
-
--- Each tier of the minigames and Dusty's gear trains up to a level (Upgrades.reach). From there
--- every level halves what XP counts for, down to DROP_LEAST. A player is then stuck until
--- they have earned the coins for the next upgrade (owner's request). It has to stay so low
--- that training on is never quicker than earning those: tests/training_wall.
-Levels.DROP = 0.5
-Levels.DROP_LEAST = 0.01
 
 -- The level both stats need for a rebirth, which is also as high as they go before it:
 -- 50, 100, 175, 250, 350, 450, 575, 700 and so on. The step to the next one grows by 25
@@ -76,7 +71,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 17, 19, 22, ... 519 at 30.
+-- XP to go from `level` to the next one: 15, 19, 24, 30, ... 3,256 at 30.
 function Levels.needed(level: number): number
 	local cost, from = Levels.FIRST_COST, 1
 	for _, band in Levels.GROWTH do
@@ -106,35 +101,18 @@ function Levels.fresh(): Saved
 	return { speed = { level = 1, xp = 0 }, strength = { level = 1, xp = 0 }, scale = SCALE }
 end
 
--- What part of XP counts at this level, with upgrades that train up to `reach`.
-function Levels.counts(level: number, reach: number): number
-	return if level < reach then 1 else math.max(Levels.DROP_LEAST, Levels.DROP ^ (level - reach + 1))
-end
-
 -- Adds XP to one stat, going up as many levels as it pays for. At the limit
--- XP stops at 0. reach: the level it drops off from (Levels.counts), or nil for never.
--- Returns the new entry, the levels gained and how much of the XP counted.
-function Levels.add(entry: Entry, xp: number, limit: number, reach: number?): (Entry, number, number)
-	local level, have = entry.level, entry.xp
-	local left, counted = xp, 0
-	while level < limit do
-		local part = if reach then Levels.counts(level, reach) else 1
-		local missing = Levels.needed(level) - have
-		if left * part < missing - 1e-6 then -- rounding may not cost a level
-			have += left * part
-			counted += left * part
-			break
-		end
-		-- A save can hold more than a level now needs; that is XP to go on with.
-		left -= missing / (if missing > 0 then part else 1)
-		counted += math.max(0, missing)
-		have = 0
+-- XP stops at 0. Returns the new entry and the levels gained.
+function Levels.add(entry: Entry, xp: number, limit: number): (Entry, number)
+	local level, have = entry.level, entry.xp + xp
+	while level < limit and have >= Levels.needed(level) do
+		have -= Levels.needed(level)
 		level += 1
 	end
 	if level >= limit then
 		have = 0
 	end
-	return { level = level, xp = have }, level - entry.level, counted
+	return { level = level, xp = have }, level - entry.level
 end
 
 -- Why this player can't rebirth yet, or nil if they can.

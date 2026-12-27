@@ -75,14 +75,6 @@ function UpgradeService.start()
 		end
 		return boost
 	end)
-	-- How far a player's tiers train them, and what to buy after that.
-	LevelService.setReach(function(player, stat, level)
-		local data = PlayerData.get(player)
-		if not data then
-			return math.huge, nil
-		end
-		return Upgrades.reach(data.upgrades, stat), Upgrades.slowAdvice(data.upgrades, stat, level)
-	end)
 end
 
 return UpgradeService
