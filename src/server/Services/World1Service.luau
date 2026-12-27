@@ -25,9 +25,8 @@
 -- be chased on its way there. Animals spawned by other code (the admin panel)
 -- aren't counted, but they leave the same way.
 --
--- Now and then one is gold or diamond (Config/Finishes.luau). It stays longer, and
--- players are told as it comes out: everybody in World 1 about a diamond one, the
--- players in its zone about a gold one.
+-- Now and then one is gold or diamond (Config/Finishes.luau). It stays longer. Nobody is
+-- told: players find it by looking.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -66,9 +65,6 @@ local LONGEST_WALK_HOME = 40 -- the same for the way back to a tunnel
 
 -- How often the species of a zone turn up, from its weakest to its strongest.
 local WEIGHTS = { 10, 9, 7, 5, 3 }
-
--- Which finishes everybody in World 1 hears about, not just the players in the zone.
-local TELL_ALL: { [string]: boolean } = { Diamond = true }
 
 type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean, leaving: boolean, tries: number }
 local residents: { Resident } = {}
@@ -243,22 +239,6 @@ local function moveIn(model: Model, zone: number, rng: Random): Resident
 	return r
 end
 
--- One notice for a gold or diamond animal that has just come out. The ones that are
--- there when the server starts aren't announced: nobody is in World 1 yet.
-local function announce(model: Model, zone: number)
-	local finish = Finishes.get(Animals.finishOf(model))
-	if not finish then
-		return
-	end
-	-- The name always starts with a size or the finish, so "A" is right.
-	local text = string.format("A %s just came out in Zone %d!", AnimalInfo.label(model.Name, Animals.sizeOf(model), finish.id), zone)
-	for player, p in presence do
-		if p.zone and (p.zone == zone or TELL_ALL[finish.id]) then
-			Net.notify(player, text, "info")
-		end
-	end
-end
-
 -- Walking, or a trot if that would take too long.
 local function marchGait(model: Model, to: Vector3): "Walk" | "Run"
 	local distance = (to - model:GetPivot().Position).Magnitude
@@ -326,7 +306,6 @@ local function comeOut(zone: number, rng: Random)
 		if model.Parent then
 			Animals.leavePortal(model)
 			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90), ROAM)
-			announce(model, zone)
 		end
 		resident.busy = false
 	end)
