@@ -5,16 +5,16 @@
 -- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.
 return {
 	gripWidth = 1.7, -- the bag's width between the palms
-	press = 0.42, -- how far a modelled hand sinks into the cloth, in hand widths
-	pressBlock = 0.1, -- the same for a plain block hand
+	press = 0.57, -- how far a modelled hand sinks into the cloth, in hand widths
+	pressBlock = 0.15, -- the same for a plain block hand
 	narrowest = 0.5, -- long, thin arms hug it a little tighter
 	tallest = 0.88, -- the bag gets wider than this, not taller, or it hides the face
 	slim = 1.25, -- how much taller for its width a narrow bag may be
 	mouth = 2.12, -- height of the open end
-	hold = { lean = 2, upper = 47, fore = 50, hand = 96, pitch = -109, height = 1, depth = -0.3, splay = { upper = 3, fore = -30, hand = -34 } },
-	Pour = { lean = -7, upper = 87, fore = 90, hand = 38, pitch = -140, height = 0.9, depth = -0.05, splay = { upper = 3, fore = -33, hand = -20 } },
-	PourHigh = { lean = -7, upper = 122, fore = 125, hand = 52, pitch = -148, height = 0.75, depth = 0, splay = { upper = 3, fore = -33, hand = -20 } },
+	hold = { lean = 2, upper = 52, fore = 56, hand = 96, pitch = -109, height = 1.08, depth = -0.27, splay = { upper = 3, fore = -39, hand = -34 } },
+	Pour = { lean = -7, upper = 87, fore = 90, hand = 38, pitch = -140, height = 0.9, depth = -0.05, splay = { upper = 3, fore = -42.5, hand = -20 } },
+	PourHigh = { lean = -7, upper = 126, fore = 129, hand = 52, pitch = -148, height = 0.75, depth = 0, splay = { upper = 3, fore = -42.5, hand = -20 } },
 	-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag
 	tab = Vector3.new(-0.89, 2.32, 0.0),
-	tabInLeftHand = CFrame.new(-0.005, -0.1303, -0.0643, 0.5395, -0.7586, 0.3654, -0.8418, -0.494, 0.2176, 0.0154, -0.4249, -0.9051),
+	tabInLeftHand = CFrame.new(0.0523, -0.1217, -0.1882, 0.5953, -0.7137, 0.3692, -0.802, -0.4992, 0.3282, -0.0499, -0.4914, -0.8695),
 }
