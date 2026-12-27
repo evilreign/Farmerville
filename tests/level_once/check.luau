@@ -160,6 +160,7 @@ local services = {
 local stubs = {
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
+	["src/shared/Riding"] = { SPEED = "RideSpeed" },
 	["src/client/Net"] = Net,
 	["src/client/Training/TrainingUI"] = { fit = function(_, place)
 		place(false)

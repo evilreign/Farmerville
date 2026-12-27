@@ -28,6 +28,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Riding = require(Shared:WaitForChild("Riding"))
 local Tutorial = require(Shared:WaitForChild("Config"):WaitForChild("Tutorial"))
 local TrainingShared = Shared:WaitForChild("Training")
 local Config = require(TrainingShared:WaitForChild("Config"))
@@ -195,6 +196,9 @@ local function begin(player: Player, payload: any): any
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
 		return Net.fail("You can't train right now.")
+	end
+	if player:GetAttribute(Riding.RIDING) then
+		return Net.fail("Get off your animal first.")
 	end
 	if (root.Position - station.Position).Magnitude > Config.REACH then
 		return Net.fail("Walk up to it first.")

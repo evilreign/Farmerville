@@ -212,13 +212,14 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
+| `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Finish` (`Gold`, `Diamond` or nil), `Water`, `Food`, `Grow` (seconds of
-growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, and `FoodNear` and
+growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, `RiddenBy` (its rider's UserId; the player has `Riding`, the animal's uid), and `FoodNear` and
 `WaterNear` (true while it is low on food or water and can get to some). A loose animal also has the
 `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.

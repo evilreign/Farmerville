@@ -56,6 +56,7 @@ local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
+local Riding = require(Shared:WaitForChild("Riding"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
@@ -451,6 +452,9 @@ local function begin(player: Player, payload: any): any
 	end
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
+	end
+	if player:GetAttribute(Riding.RIDING) then
+		return failFor("Get off your animal first.", SOON)
 	end
 	if LeadService.isLeading(player) then
 		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")

@@ -37,6 +37,7 @@ local rgb = Color3.fromRGB
 
 local MENU, BOARD = "Trading menu", "Order board"
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
+local SHORT_FROM = 1e6 -- coins: from here on a note says "31.2M", which stays clear of its button
 local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
 
 -- How the order board is laid out, by the room the screen has for it.
@@ -564,7 +565,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		end
 		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, look.top + (i - 1) * look.line), Size = UDim2.new(1, -16, 0, look.line), Parent = note })
 		picture(line, win, item.key, look.line, { Position = UDim2.fromOffset(2, 0) })
-		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = look.item, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(look.line + 5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 1, 0), Parent = line })
+		-- As high as its text, and smaller for "Komodo Dragon Scale".
+		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextScaled = true, TextColor3 = Colors.woodText, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, look.line + 5, 0.5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 0, look.item + 1), Parent = line })
 		counts[i] = {
 			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = look.item, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -look.item * 2 - 4, 0, 0), Size = UDim2.new(0, look.item * 2 + 4, 1, 0), Parent = line }),
 			item = item,
@@ -581,7 +583,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		return false
 	end
 	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = look.more, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -look.fill.Y - 14), Size = UDim2.new(1, -16, 0, look.more + 4), Parent = note })
-	local _, price = C.price(paid(order.pay), { textSize = look.price, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
+	local _, price = C.price(paid(order.pay), { textSize = look.price, compactFrom = SHORT_FROM, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
 	local sending = false
 	local refresh: () -> ()
 	local function send(keys: { string })
@@ -640,7 +642,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 			count.label.Visible = not current.done
 		end
 		price.set(paid(order.pay))
-		more.Text = string.format("+%s more than selling", Util.commas(paid(order.pay) - paid(sells)))
+		local extra = paid(order.pay) - paid(sells)
+		more.Text = string.format("+%s more than selling", if extra >= SHORT_FROM then Util.compact(extra) else Util.commas(extra))
 		stamp.Visible = current.done
 		star.Visible = not current.done
 		more.Visible = not current.done

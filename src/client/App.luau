@@ -1,7 +1,8 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: 1 the hammer (build mode), B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying.
+--       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
+--       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
@@ -26,6 +27,7 @@ local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
 local KeepWalking = require(script.Parent.KeepWalking)
+local Riding = require(script.Parent.Riding)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
 local PhoneMode = require(script.Parent.PhoneMode)
@@ -48,6 +50,7 @@ local NamingScreen = require(script.Parent.UI.NamingScreen)
 local AdminPanel = require(script.Parent.UI.AdminPanel)
 local AutoTickets = require(script.Parent.UI.AutoTickets)
 local LetGo = require(script.Parent.UI.LetGo)
+local GetOff = require(script.Parent.UI.GetOff)
 local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local FlightControls = require(script.Parent.UI.FlightControls)
 local WorldUI = require(script.Parent.UI.WorldUI)
@@ -491,6 +494,7 @@ function App.start(player: Player?)
 	WorldUI.start(localPlayer)
 	AutoTickets.start(localPlayer)
 	LetGo.start(localPlayer)
+	GetOff.start(localPlayer)
 	TradingUI.start(localPlayer)
 	SuggestionUI.start(localPlayer)
 	TradeUI.start(localPlayer, function()
@@ -511,9 +515,11 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
-	KeepWalking.start(localPlayer, function()
+	local function minigame(): boolean
 		return Chase.hasControls() or Training.isPlaying()
-	end)
+	end
+	KeepWalking.start(localPlayer, minigame)
+	Riding.start(localPlayer, minigame)
 	PhoneMode.start(Chase.isBusy)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()

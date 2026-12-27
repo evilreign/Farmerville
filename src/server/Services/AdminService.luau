@@ -72,6 +72,7 @@ AdminService.CRATES_TO_TRY = { crate_path = true, crate_garden = true, crate_lig
 
 local WATCH_INTERVAL = 0.5
 local GROUND_REACH = 14 -- studs below the character that count as standing or jumping
+local WALKING_HIP = 3 -- HipHeight of the tallest avatars on foot, about
 local MAX_AIR_TIME = 4 -- seconds; a real fall from 500 studs takes about 2.3
 local FIND_GROUND = 5000
 
@@ -322,7 +323,9 @@ local function watch(player: Player, now: number)
 		return
 	end
 	local params = castParams(character)
-	if Workspace:Blockcast(CFrame.new(root.Position), Vector3.new(4, 1, 4), Vector3.new(0, -GROUND_REACH, 0), params) then
+	-- On a tall animal the server itself holds them up (RideService).
+	local reach = GROUND_REACH + math.max(0, humanoid.HipHeight - WALKING_HIP)
+	if Workspace:Blockcast(CFrame.new(root.Position), Vector3.new(4, 1, 4), Vector3.new(0, -reach, 0), params) then
 		airborneSince[player] = nil
 		return
 	end

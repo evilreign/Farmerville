@@ -439,6 +439,27 @@ stays taken, so leaving the game in the middle of a walk simply puts it back hom
 any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
 
+**Riding.** *Ride* in an animal's panel puts its owner on its back, anywhere in the farm world
+(`RideAnimal`). It is a walk on the leash with the owner on top, so all of the above holds: one at a
+time, its place at home stays taken, and a teleport or respawn takes them off and sends it home. The *Get
+off* button (X, B on a gamepad) puts them down beside it. In a pen on their own farm that is the end of the walk;
+anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
+
+- Who can be ridden: every animal whose back is at least `MIN_SEAT` (2 studs) high at its real size
+  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden). So a big chicken can, a small one can't. Snakes
+  have no seat.
+- Speed: the player's own running speed times 1.1 to 1.5, the most for the fastest animals.
+- How it moves (`RideService`): the player's own Humanoid, held up by `HipHeight` at the height of the back, with the
+  animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
+  through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
+- Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
+  change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- The rider's clips are `Mount_Sit` (narrow backs), `Mount_Wide` (wide ones, mixed by the width of the back) and `Mount_Bob`
+  (up and down with the animal's stride), made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+  game uses the bull rider's `Ride_Sit`.
+- Check: `lune run tests/riding/check.luau`.
+
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
 or click something else: another animal, an item, a fence, the barn or the well.
 
