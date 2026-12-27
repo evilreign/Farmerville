@@ -1120,10 +1120,6 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 		notify(BARN_STAYS)
 	elseif model and plot == s.plotModel and plot ~= nil then
 		selectClicked(model, viewportPos)
-	elseif model and Placement.isFence(model) then
-		-- someone else's fence: just show the pen info
-		deselect()
-		EnclosurePopup.show(model, viewportPos)
 	else
 		deselect()
 	end
