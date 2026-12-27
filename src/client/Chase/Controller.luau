@@ -40,6 +40,7 @@ local Path = require(ChaseShared:WaitForChild("Path"))
 local AnimationInfo = require(ChaseShared:WaitForChild("AnimationInfo"))
 
 local Net = require(script.Parent.Parent.Net)
+local Controls = require(script.Parent.Parent.Controls)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Flight = require(script.Parent.Parent.Flight)
 local Building = require(script.Parent.Parent.Build.Building)
@@ -143,19 +144,6 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- The default PlayerModule's controls, to switch walking off during the chase.
-local function controls(): any
-	local ok, c = pcall(function()
-		local scripts = player:FindFirstChildOfClass("PlayerScripts")
-		local module = scripts and scripts:FindFirstChild("PlayerModule")
-		if module and module:IsA("ModuleScript") then
-			return ((require :: any)(module)):GetControls()
-		end
-		return nil
-	end)
-	return if ok then c else nil
-end
-
 -------------------------------------------------------------------------------
 -- One chase
 -------------------------------------------------------------------------------
@@ -182,7 +170,7 @@ local function run(animal: Model, info: { [string]: any })
 	end
 
 	-- Character setup: no walking, no auto-turn, no touch thumbstick.
-	local ctl = controls()
+	local ctl = Controls.get()
 	if ctl then
 		pcall(function()
 			hasControls = true
@@ -1258,7 +1246,7 @@ local function tryBegin(animal: Model)
 	-- The server and everyone near see a chase run, so it can't pause. In the tutorial the
 	-- tip comes before the first one.
 	if Tips.wants("catch") then
-		local ctl = controls()
+		local ctl = Controls.get()
 		if ctl then
 			hasControls = true
 			ctl:Disable()
@@ -1315,7 +1303,7 @@ local function tryBegin(animal: Model)
 			if fx then
 				fx:Destroy()
 			end
-			local ctl = controls()
+			local ctl = Controls.get()
 			if ctl then
 				ctl:Enable()
 				hasControls = false
