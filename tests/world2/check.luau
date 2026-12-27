@@ -57,9 +57,6 @@ end
 local function getPivot(m)
 	return if m:IsA("Model") then m:GetAttribute("TestPivot") or CFrame.new() else m.CFrame
 end
-roblox.implementProperty("BasePart", "Position", function(p)
-	return p.CFrame.Position
-end, function() end)
 roblox.implementMethod("PVInstance", "GetPivot", getPivot)
 roblox.implementMethod("PVInstance", "PivotTo", function(m, cf)
 	local change = cf * getPivot(m):Inverse()
@@ -122,6 +119,8 @@ local function node(path)
 		end,
 	})
 end
+-- Lune's parts have no Position. What the builders call the parts they ask for it:
+local PART_NAMES = { "part", "void", "throat", "board", "glow", "d" }
 local function load(module)
 	local path = module.path
 	if stubs[module.Name] then
@@ -131,7 +130,11 @@ local function load(module)
 		local own = table.clone(env)
 		own.script = node(path)
 		local file = if fs.isFile(path .. ".luau") then path .. ".luau" else path .. "/init.luau"
-		loaded[path] = { luau.load(fs.readFile(file), { debugName = file, environment = own, injectGlobals = true })() }
+		local source = fs.readFile(file)
+		for _, name in PART_NAMES do
+			source = string.gsub(source, "%f[%w_]" .. name .. "%.Position", name .. ".CFrame.Position")
+		end
+		loaded[path] = { luau.load(source, { debugName = file, environment = own, injectGlobals = true })() }
 	end
 	return loaded[path][1]
 end
