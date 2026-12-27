@@ -630,6 +630,9 @@ for i = 1, 10 do
 	end
 	local order = { buyer = "Farmer " .. i, items = items, pay = 0, done = false }
 	order.pay = math.floor(load("src/shared/Config/Orders").sellValue(order) * (2 + i / 10))
+	if i == 10 then
+		order.items, order.pay = { { key = "cow_milk", count = 1 } }, 999999
+	end
 	orders.list[i] = order
 end
 State.current.orders = orders
@@ -643,6 +646,9 @@ for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SM
 		end
 	end
 	check(name .. ": long names shrink", names > 0, names)
+	local first, last = find(playerGui.FV_Windows, "Order1"), find(playerGui.FV_Windows, "Order10")
+	local much, little = find(first, "Amount").Text, find(last, "Amount").Text
+	check(name .. ": prices", string.match(much, "^%d+%.?%d*M$") ~= nil and string.match(find(first, "More").Text, "^%+%d+%.?%d*M more") ~= nil and little == "999,999", much .. " and " .. little)
 	closed(name)
 end
 

@@ -37,6 +37,7 @@ local rgb = Color3.fromRGB
 
 local MENU, BOARD = "Trading menu", "Order board"
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
+local SHORT_FROM = 1e6 -- coins: from here on a note says "31.2M", which stays clear of its button
 local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
 
 -- How the order board is laid out, by the room the screen has for it.
@@ -582,7 +583,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		return false
 	end
 	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = look.more, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -look.fill.Y - 14), Size = UDim2.new(1, -16, 0, look.more + 4), Parent = note })
-	local _, price = C.price(paid(order.pay), { textSize = look.price, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
+	local _, price = C.price(paid(order.pay), { textSize = look.price, compactFrom = SHORT_FROM, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
 	local sending = false
 	local refresh: () -> ()
 	local function send(keys: { string })
@@ -641,7 +642,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 			count.label.Visible = not current.done
 		end
 		price.set(paid(order.pay))
-		more.Text = string.format("+%s more than selling", Util.commas(paid(order.pay) - paid(sells)))
+		local extra = paid(order.pay) - paid(sells)
+		more.Text = string.format("+%s more than selling", if extra >= SHORT_FROM then Util.compact(extra) else Util.commas(extra))
 		stamp.Visible = current.done
 		star.Visible = not current.done
 		more.Visible = not current.done
