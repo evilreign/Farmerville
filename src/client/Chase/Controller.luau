@@ -55,6 +55,7 @@ local Squint = require(script.Parent.Squint)
 local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
+local CrateShow = require(script.Parent.Parent.CrateShow)
 local State = require(script.Parent.Parent.State)
 local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
@@ -1227,7 +1228,7 @@ end
 -- Trigger
 -------------------------------------------------------------------------------
 local function canChase(): (Model?, Humanoid?, BasePart?)
-	if busy or Flight.isFlying() or NamingScreen.isOpen() or player:GetAttribute("InMinigame") then
+	if busy or Flight.isFlying() or NamingScreen.isOpen() or CrateShow.mine() or player:GetAttribute("InMinigame") then
 		return nil, nil, nil
 	end
 	local char = player.Character

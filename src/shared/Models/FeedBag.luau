@@ -21,8 +21,6 @@ local Water = require(Shared.Config.Water)
 
 local FeedBag = {}
 
--- Where Roblox's rigs attach a tool to the right hand.
-local HAND_GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 local MOUTH = Vector3.new(0, 2.05, 0.23) -- the lip on the label side
 local REGRIP = TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- while the arms go up
 local PILE_HEIGHT = 0.8
@@ -107,10 +105,7 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
 end
 
 local function gripFor(character: Instance, name: FeedGrip.PourName?): CFrame
-	local hand = character:FindFirstChild("RightHand")
-	local grip = hand and hand:FindFirstChild("RightGripAttachment")
-	local at = if grip and grip:IsA("Attachment") then grip.CFrame else HAND_GRIP
-	return FeedGrip.inHand(character, name):Inverse() * at
+	return FeedGrip.toolGrip(character, FeedGrip.inHand(character, name))
 end
 
 function FeedBag.fit(tool: Tool, character: Instance)
