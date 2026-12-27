@@ -68,7 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
-| Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
+| Click your own fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
 | In build mode: anything with an **E** sign | Works as usual, and while the sign is up **E** no longer turns your item (**Q**, **R** and **T** do). Starting a bull ride, a race or a chase, or opening a shop, the portal, the orders or the suggestion board leaves build mode by itself. So does clicking an animal, unless one of your items is in front of it. An item you were moving stays where it was, and one you were placing stays in your inventory |
 | In build mode: select a fence, **Gate** / **No gate** | Choose where a pen's gate is |

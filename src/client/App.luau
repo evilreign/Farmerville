@@ -146,8 +146,8 @@ end
 
 -- Outside build mode a click on or near one of your animals shows how it is
 -- doing, a click on or near a wild one shows its Speed and Strength, a click on
--- something you placed opens build mode with it selected, and a click on any
--- fence section or barn shows how much space it gives.
+-- something you placed opens build mode with it selected, and a click on your barn
+-- shows how much space it gives. Any well shows its tier.
 local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 	if not mayInspect() then
 		return
@@ -258,7 +258,7 @@ function App.start(player: Player?)
 	end)
 	-- A click in build mode does what it does outside when it is on an animal in
 	-- front of the item there, or when there is nothing to select and it is near an
-	-- animal or on someone else's barn or well. (One click on a fence opens build
+	-- animal or on someone else's well. (One click on a fence opens build
 	-- mode, so without this the next click on an animal would go to what is behind.)
 	BuildMode.onClick = function(point, hit, touch)
 		local radius = if touch then TAP_RADIUS else CLICK_RADIUS
@@ -274,7 +274,9 @@ function App.start(player: Player?)
 			return true
 		end
 		local _, show = animalAt(point, radius)
-		if not show and not Placement.barnModelFrom(hit) then
+		local barn = Placement.barnModelFrom(hit)
+		local well = barn and barn:FindFirstChild("Well")
+		if not show and not (well and hit:IsDescendantOf(well)) then
 			return false
 		end
 		BuildMode.exit()
