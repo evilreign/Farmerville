@@ -5,7 +5,8 @@ Diana sells crates and nothing else. `Config/Catalog.luau` has the crates and sa
 server's roll and the shop's "See what's inside" page read. The rarest thing in a crate is a 1% find
 (`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. Four crates are in stock at a time and change every half hour.
 
-Ids of items are saved in players' farms and inventories: never rename or remove one, and keep an item's `size`.
+Ids of items are saved in players' farms and inventories: never rename one, and keep an item's `size`. To take an item out of the
+game, move its id to `Catalog.REMOVED` with what one is worth: a save that still has some gets those coins for them when it loads.
 
 Prices: Path 1,000, Garden 2,500, Rustic 5,000, Leisure 10,000, Lights 25,000, Water 75,000, Whimsy 250,000 and the Grand
 Festival Crate 50,000,000. The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%),

@@ -241,37 +241,6 @@ def land_planter(s, rng):
         stalk(k, rng, x * 0.95, y * 0.95, 1.05, rng.uniform(0.35, 0.55), ("daisy", "violet", "rose_p", "tulip_y")[i % 4], "five" if i % 2 else "daisy", 0.19)
 
 
-def land_grass_mound(s, rng):
-    k = s("Body")
-    n = 24
-    def z(x, y):
-        r = min(math.hypot(x, y) / (5.75 + 0.18 * math.sin(3 * math.atan2(y, x) + 1)), 1.0)
-        return 2.28 * (1 - r * r) ** 1.35 * (1 + 0.04 * math.sin(1.4 * x) * math.cos(1.2 * y))
-    rings = []
-    for i in range(9):
-        r = 5.95 * (1 - i / 8)
-        rings.append([(r * math.cos(TAU * j / n), r * math.sin(TAU * j / n), z(r * math.cos(TAU * j / n), r * math.sin(TAU * j / n))) for j in range(n)] if r > 0 else [(0, 0, z(0, 0))])
-    v = [[k.bm.verts.new(p) for p in ring] for ring in rings]
-    idx = k.mi("turf")
-    start = len(k.bm.faces)
-    for a, b in zip(v, v[1:]):
-        for j in range(n):
-            q = (j + 1) % n
-            f = (a[j], a[q], b[q], b[j]) if len(b) > 1 else (a[j], a[q], b[0])
-            k.bm.faces.new(f).material_index = idx
-    k.lathe([(5.93, 0.0), (0.0, 0.0)], 14, "turf", caps=False)
-    for p, nn in scatter(rng, faces_of(k, start)[:n * 8], 0.52):
-        if math.hypot(p.x, p.y) < 5.5:
-            blades(k, rng, p.x, p.y, p.z - 0.02, rng.choice(("turf", "turf_l", "moss")), 4, 0.42, p.z + 0.5)
-    for _ in range(84):
-        a, r = rng.uniform(0, TAU), 5.2 * math.sqrt(rng.random())
-        x, y = r * math.cos(a), r * math.sin(a)
-        stalk(k, rng, x, y, z(x, y), rng.uniform(0.36, 0.55), rng.choice(("daisy", "daisy", "tulip_y", "sky_f", "rose_p", "violet")), "daisy", 0.29, 0.06)
-    for a, r, q in ((0.6, 4.6, 0.55), (0.95, 4.9, 0.32), (3.7, 4.4, 0.5), (4.1, 4.8, 0.3)):
-        x, y = r * math.cos(a), r * math.sin(a)
-        ball(k, (x, y, z(x, y) + q * 0.2), q, rng.choice(("grey_s", "cob_a")), 8, 5, 0.7, wob=lambda d: 1 + 0.14 * math.sin(4 * d.x + 2) * math.cos(3 * d.y))
-
-
 # ---------------------------------------------------------------------------
 # Uncommon
 # ---------------------------------------------------------------------------
@@ -779,11 +748,11 @@ for _k in list(D.B.PAINTS):
         D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.5, edge_amt=0.0, top=0.04)
 
 SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, deco_sundial, land_planter, land_flower_bed, crate_garden)}
-BIG = {f.__name__: f for f in (deco_greenhouse, land_shed, land_stone_wall, land_hedge, land_hedge_tall, land_grass_mound)}
+BIG = {f.__name__: f for f in (deco_greenhouse, land_shed, land_stone_wall, land_hedge, land_hedge_tall)}
 TREES = {f.__name__: f for f in (deco_golden_maple, land_tree_pine)}
 SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11), deco_sundial=(4, 4, 4), deco_greenhouse=(14, 10, 13),
              deco_golden_maple=(18, 18, 22), land_planter=(4, 4, 3), land_flower_bed=(8, 4, 2.5), land_shed=(10, 8, 11), land_stone_wall=(8, 2.5, 4), land_hedge=(8, 3, 4),
-             land_hedge_tall=(8, 3.5, 9), land_grass_mound=(12, 12, 3), land_tree_pine=(10, 10, 30), crate_garden=(4.1, 4.1, 4))
+             land_hedge_tall=(8, 3.5, 9), land_tree_pine=(10, 10, 30), crate_garden=(4.1, 4.1, 4))
 WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, deco_sundial=1.3, BirdhouseBird=1.5)
 HANG = {"CrateLid": "CrateBody", "CrateGlow": "CrateBody", "GlassL": "VentL", "GlassR": "VentR"}
 HANG.update({"Fly%s%s" % (f, q): "Fly" + f for f in "ABC" for q in "LR"})
@@ -808,7 +777,7 @@ def previews(pack):
                "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0), "deco_greenhouse": (11.4, 1, 0)})
     D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
-    pack.load({"deco_golden_maple": (-13, 4, 0), "land_tree_pine": (10, 6, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0), "land_grass_mound": (21, -8, 0),
+    pack.load({"deco_golden_maple": (-13, 4, 0), "land_tree_pine": (10, 6, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0),
                "crate_garden": (-2.8, -11, yaw)})
     D.shot("garden_big", (0, -66, 21), (0, 0, 10.5), 34)
 
