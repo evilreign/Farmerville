@@ -4,8 +4,8 @@
 -- thing from what you pressed.
 --
 -- Five steps of four bucks. You press the opposite way to each buck as it lands: it
--- bucks left, you press right. A circle falls into the button to press, and is there just as the
--- buck lands. Get it right and you pull yourself back up; get it wrong, or miss it,
+-- bucks left, you press right. A disc falls into the loop of the button to press, and is there just as
+-- the buck lands. Get it right and you pull yourself back up; get it wrong, or miss it,
 -- and you slide further off the side. All the way off and the ride is over.
 --
 -- The bucks come from the seed and tier only, never from what is pressed, so that
@@ -29,7 +29,7 @@ BullRide.BUCKS = 4 -- in each step
 BullRide.START = 36 -- ticks before the first gap; none when Auto carries on
 BullRide.REST = 48 -- after each step, while the bull spins round
 BullRide.EARLY = 8 -- a press this many ticks before it would count is too soon, and misses the buck; before that it does nothing
-BullRide.FALL = 1.65 -- how long a circle falls, in gaps between bucks: about two are in sight
+BullRide.FALL = 1.65 -- how long a disc falls, in gaps between bucks: about two are in sight
 BullRide.PERFECT = 2 -- ticks either side
 BullRide.SLIDE = 0.55 -- how fast you slide or climb, in whole slips a second
 

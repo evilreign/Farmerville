@@ -36,9 +36,8 @@ local REMOUNT = 0.45 -- how long a bucked-off rider takes back into the saddle o
 local WIN_OUTRO, FALL_OUTRO = 2.1, 2.5
 -- In front of the bull and on the side the rider slips down, so both faces show.
 local EYE, AIM = Vector3.new(6, 7.4, -13.5), Vector3.new(0, 4.7, -0.3)
--- While the board is up it covers the bottom of the screen, so the camera is further back and
--- aims lower, which puts the bull above it.
-local RIDE_EYE, RIDE_AIM = Vector3.new(7, 8, -15.8), Vector3.new(0, 1.5, -0.3)
+-- During the ride it aims lower, which puts the bull above the loops at the bottom of the screen.
+local RIDE_AIM = Vector3.new(0, 3, -0.3)
 -- Each buck (LEFT, RIGHT, UP, DOWN) knocks the camera the other way, which makes it
 -- look bigger, and a spring brings it back. All the while the camera drifts round the bull's face.
 local KNOCKS = { Vector3.new(1, -0.25, 0), Vector3.new(-1, -0.25, 0), Vector3.new(0, -1, 0.5), Vector3.new(0, 1, -0.6) }
@@ -101,8 +100,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local hanging = 0 -- how far down the side they still are after a fall on Auto
 	local auto = false -- the next ride has taken over from this one
 	local rolled = 0 -- ticks of the rides before this one
-	local streak = 0 -- bucks held in a row, from ride to ride
-	local coming: BullRide.Sim? = nil -- on Auto, the ride after this one: its circles are on their way before it starts
+	local coming: BullRide.Sim? = nil -- on Auto, the ride after this one: its discs are on their way before it starts
 	local comingSeed: number? = nil
 	local kick = 0 -- camera shake, dying away
 	local knock, knockSpeed = Vector3.zero, Vector3.zero
@@ -127,7 +125,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		kick = math.max(kick, 0.6)
 	end
 
-	-- How each press went, beside the board, where it hides neither the circles nor the rider. On a
+	-- How each press went, beside the loops, where it hides neither the discs nor the rider. On a
 	-- phone held upright there is no room beside it, but plenty above the rider.
 	local wordsX, wordsY = 0.2, 0.58
 	TrainingUI.fit(hud.root, function(corners)
@@ -137,10 +135,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local function handle(event: BullRide.Event)
 		local kind = event.kind
 		if event.buck then
-			local held = (event.buck.quality or 0) > 0
-			streak = if held then streak + 1 else 0
-			hud.judged(event.buck.press, held)
-			hud.streak(streak)
+			hud.judged(event.buck.press, (event.buck.quality or 0) > 0)
 		end
 		if kind == "perfect" then
 			TrainingUI.pop(hud.root, "YEE-HAW!", GREAT, wordsY, 0.45, wordsX)
@@ -246,8 +241,8 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		session.root.AssemblyLinearVelocity = Vector3.zero
 		session.root.AssemblyAngularVelocity = Vector3.zero
 
-		-- The circles -------------------------------------------------------------
-		hud.board(not sim.done)
+		-- The discs ---------------------------------------------------------------
+		hud.loops(not sim.done)
 		if not sim.done then
 			local seed = if link.auto then link.nextSeed else nil
 			if seed ~= comingSeed then
@@ -275,7 +270,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			aim = Vector3.new(0, 6, 0)
 		end
 		local around = PAN * drift * (0.7 * math.sin(clock * 0.55) + 0.3 * math.sin(clock * 0.23 + 1))
-		local eye = CFrame.Angles(0, around, 0) * (if sim.done then EYE else RIDE_EYE):Lerp(if sim.done then aim else AIM, close)
+		local eye = CFrame.Angles(0, around, 0) * EYE:Lerp(if sim.done then aim else AIM, close)
 		eye += Vector3.new(0, 0.9 * drift * math.sin(clock * 0.37), 0)
 		view = view:Lerp(CFrame.lookAt(pad * eye, pad * aim), 1 - math.exp(-6 * dt))
 		-- On top of the smooth view, so that the smoothing doesn't swallow it.

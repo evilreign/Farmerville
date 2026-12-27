@@ -49,7 +49,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	local gui, root = C.screen("TrainingLevel", 46)
 
 	-- Right above the Auto and Leave buttons (up to 96). On the bull those are in the corners,
-	-- and it is at the very bottom, under the board (from 48).
+	-- and it is at the very bottom, under the loops (from 48).
 	local bar = C.frame({
 		Name = "LevelBar",
 		AnchorPoint = Vector2.new(0.5, 1),

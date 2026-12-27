@@ -20,13 +20,13 @@ local CENTER = Enum.TextXAlignment.Center
 local TEXT = {
 	strength = {
 		title = "Mechanical bull",
-		how = "Circles fall into the open buttons. Press each with %s just as it lands. It's always the opposite way: the bull bucks left, you press right. Miss and you slide off, hit and you climb back.",
+		how = "The bull flings a disc with every buck. Press %s just as it falls into its loop. It's always the opposite way: he bucks left, you press right. Miss and you slide off, hit and you climb back.",
 		start = "Climb on",
 		icon = "🐂",
 		round = "ride",
 		keyboard = "W, A, S and D",
 		gamepad = "the D-pad",
-		touch = "a tap",
+		touch = "the loop",
 	},
 	speed = {
 		title = "Rooster race",
@@ -191,7 +191,7 @@ end
 export type Overlay = { root: Frame, gained: (text: string) -> (), destroy: () -> () }
 
 -- Calls fn now and whenever the size of the screen changes. corners: Auto and Leave are in the
--- bottom corners, which leaves the middle to the bull's board; a phone held upright is too
+-- bottom corners, which leaves the middle to the bull's loops; a phone held upright is too
 -- narrow for that. height: of the screen, in the pixels of `root`.
 function TrainingUI.fit(root: Frame, fn: (corners: boolean, height: number) -> ())
 	local function measure()
@@ -209,7 +209,7 @@ end
 
 -- Auto and Leave stay up from the first round to the last. In a race they take the middle of
 -- the bottom of the screen: 24 to 96 pixels up, 440 wide. LevelBar is right above. On the bull
--- they are in the corners, away from the buttons you tap.
+-- they are in the corners, away from the loops you tap.
 function TrainingUI.overlay(kind: Config.Kind, auto: boolean, onAuto: (on: boolean) -> (), onLeave: () -> ()): Overlay
 	local gui, root = C.screen("TrainingOverlay", 45)
 	C.freeMouse(root)

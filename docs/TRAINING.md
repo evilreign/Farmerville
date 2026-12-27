@@ -8,11 +8,11 @@ as each step of a round is passed.
 ## Mechanical bull (strength)
 
 A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
-five steps of four bucks. Circles fall down a board with four lanes into the open buttons at its near end, about two in
-sight at a time. Press a button (A, S, W, D, arrows, D-pad, or tap the open button itself) just as its circle fills it, which is
+five steps of four bucks. The bull flings off a disc for every buck, and it falls into one of four open loops of rope at the bottom
+of the screen. About two are in sight at a time. Press the button of that loop (A, S, W, D, arrows, D-pad, or tap the loop) just as the disc fills it, which is
 the moment the buck lands. It is always the opposite way to the buck: it bucks left, you press right; it rears up, you press
 down. Left and right are as you see them on the screen, where the bull faces you. A press a little too early misses
-the buck; one while the circle is still far up does nothing. Miss, and you slide further down the side
+the buck; one while the disc is still far up does nothing. Miss, and you slide further down the side
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 
@@ -107,7 +107,7 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 **Go again** on the result card starts the next round at once.
 
-Auto and Leave are big buttons at the bottom of the screen for the whole visit; on the bull they are in the corners, away from the open buttons. Auto never plays: you still have
+Auto and Leave are big buttons at the bottom of the screen for the whole visit; on the bull they are in the corners, away from the loops. Auto never plays: you still have
 to press the buttons. When a round ends it runs straight into the next one, with no countdown, card or
 pause, until you turn it off or press Leave.
 
@@ -117,7 +117,7 @@ result of the last one behind the player's back. The server starts its copy from
 round ended. Rules can have a `carryOn(old, seed, tier)` that starts the next round from how the last
 one ended: the racer keeps their lane and speed. The race also puts up the next race's obstacles early.
 The bull keeps bucking, a rider who was thrown off is back in the saddle in half a second, and the next
-ride's circles are already on their way down before the last one ends. Other players' screens know such a ride by the station's `RideAgain`.
+ride's discs are already on their way down before the last one ends. Other players' screens know such a ride by the station's `RideAgain`.
 
 ## Watching a race
 
@@ -152,7 +152,7 @@ it, and chases and flying are off. `LevelService` owns levels, limits and multip
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
-| the board, circles and open buttons | `assets/blender/ui_kit.py` writes `assets/UI/Ride`; the image ids go in `Ride` in `src/shared/Config/UIArt.luau`. Until then plain shapes stand in |
+| the discs and loops | `assets/blender/ui_kit.py` writes `assets/UI/Ride`; the image ids go in `Ride` in `src/shared/Config/UIArt.luau`. Until then plain shapes stand in |
 | checks of the bull ride | `lune run tests/bull_ride/check.luau` |
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |

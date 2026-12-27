@@ -25,17 +25,16 @@ local UIArt = {
 		Farm = { id = "80527241255305", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
 	} :: { [string]: Picture },
-	-- The bull ride (assets/UI/Ride): the board, the circles that fall down it and the open buttons
+	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {
-		Board = { id = "", size = Vector2.new(1008, 684) },
-		NoteLeft = { id = "", size = ICON },
-		NoteDown = { id = "", size = ICON },
-		NoteUp = { id = "", size = ICON },
-		NoteRight = { id = "", size = ICON },
-		OpenLeft = { id = "", size = ICON },
-		OpenDown = { id = "", size = ICON },
-		OpenUp = { id = "", size = ICON },
-		OpenRight = { id = "", size = ICON },
+		DiscLeft = { id = "", size = ICON },
+		DiscDown = { id = "", size = ICON },
+		DiscUp = { id = "", size = ICON },
+		DiscRight = { id = "", size = ICON },
+		LoopLeft = { id = "", size = ICON },
+		LoopDown = { id = "", size = ICON },
+		LoopUp = { id = "", size = ICON },
+		LoopRight = { id = "", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {

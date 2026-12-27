@@ -1,10 +1,10 @@
 -- Rides the bull with the real BullGame, BullUI, Link and BullRide against a small stand-in for Roblox.
 --   lune run tests/bull_ride/check.luau
--- 1. A circle is in the lane of the button to press, opposite to the buck, and inside its
---    open button just as the buck lands.
--- 2. Pressing then holds you on; a press long before does nothing, just before or in the wrong lane it misses.
--- 3. On Auto the circles of the next ride come down before it starts, and don't jump when it does.
--- 4. Auto, Leave, the level bar and the board don't cover each other on a computer or a phone.
+-- 1. A disc is in the loop of the button to press, opposite to the buck,
+--    just as the buck lands.
+-- 2. Pressing then holds you on; a press long before does nothing, just before or the wrong button misses.
+-- 3. On Auto the discs of the next ride come down before it starts, and don't jump when it does.
+-- 4. Auto, Leave, the level bar and the loops don't cover each other on a computer or a phone.
 -- 5. The server, stepping the same presses, gets the same ride.
 -- With a folder and a screen size it also writes what is on the screen, for a picture:
 --   lune run tests/bull_ride/check.luau /tmp/shots 1280 760
@@ -366,10 +366,10 @@ local function press(button: number)
 	bound[KEYS[button]](nil, Enum.UserInputState.End)
 end
 
-local function circles(hud): { any }
+local function discs(hud): { any }
 	local out = {}
-	for _, c in hud:FindFirstChild("Board").children do
-		if string.sub(c.Name, 1, 4) == "Note" and c.Visible then
+	for _, c in hud:FindFirstChild("Loops").children do
+		if string.sub(c.Name, 1, 4) == "Disc" and c.Visible then
 			table.insert(out, c)
 		end
 	end
@@ -461,35 +461,35 @@ for _, t in { 1, 9, 18 } do
 	tier = t
 	local r = ride(false)
 	local sim = r.link.sim
-	local worst, wrongLane, seenAtOnce, opposite = 0, 0, 0, true
+	local worst, wrongLoop, seenAtOnce, opposite = 0, 0, 0, true
 	local judged = 0
 	while not sim.done do
 		local buck = sim.bucks[sim.at]
 		if buck and sim.tick == buck.tick and judged ~= sim.at then
-			-- Halfway through the tick of the buck: the circle is in its button.
+			-- Halfway through the tick of the buck: the disc is in its button.
 			judged = sim.at
 			opposite = opposite and buck.press == OPPOSITE[buck.way]
 			local best: any = nil
-			for _, c in circles(r.hud) do
+			for _, c in discs(r.hud) do
 				if best == nil or c.Position.Y.Offset > best.Position.Y.Offset then
 					best = c
 				end
 			end
 			local names = { "Left", "Right", "Up", "Down" }
-			local open = r.hud:FindFirstChild("Board"):FindFirstChild("Open" .. names[buck.press])
+			local open = r.hud:FindFirstChild("Loops"):FindFirstChild("Loop" .. names[buck.press])
 			worst = math.max(worst, math.abs(best.Position.Y.Offset - open.Position.Y.Offset))
 			if math.abs(best.Position.X.Offset - open.Position.X.Offset) > 6 then
-				wrongLane += 1
+				wrongLoop += 1
 			end
 			press(buck.press)
 		end
-		seenAtOnce = math.max(seenAtOnce, #circles(r.hud))
+		seenAtOnce = math.max(seenAtOnce, #discs(r.hud))
 		r.step()
 	end
 	check(`tier {t}: every press is opposite to the buck`, opposite)
-	check(`tier {t}: circles are in the open button as the buck lands`, worst < 16 and wrongLane == 0, `{math.round(worst)} px off at most`)
+	check(`tier {t}: discs are in the loop as the buck lands`, worst < 16 and wrongLoop == 0, `{math.round(worst)} px off at most`)
 	check(`tier {t}: pressing then holds on to the end, all perfect`, sim.won and sim.perfects == 20, sim.perfects)
-	check(`tier {t}: two or three circles in sight`, seenAtOnce >= 2 and seenAtOnce <= 3, seenAtOnce)
+	check(`tier {t}: two or three discs in sight`, seenAtOnce >= 2 and seenAtOnce <= 3, seenAtOnce)
 	local ended = 0
 	while not r.step() do
 		ended += 1
@@ -511,7 +511,7 @@ do
 	local right = function(b)
 		return b.press
 	end
-	check("a press while the circle is far away does nothing", kindOf(16, right) == nil and kindOf(40, right) == nil)
+	check("a press while the disc is far away does nothing", kindOf(16, right) == nil and kindOf(40, right) == nil)
 	check("a press just before it counts is too soon", kindOf(8, right) == "early" and kindOf(15, right) == "early")
 	check("a press at the edge of the button is good", kindOf(7, right) == "good" and kindOf(-7, right) == "good")
 	check("a press on the dot is perfect", kindOf(0, right) == "perfect")
@@ -550,18 +550,18 @@ do
 			press(buck.press)
 		end
 		if not buck then
-			early = math.max(early, #circles(r.hud))
+			early = math.max(early, #discs(r.hud))
 		end
 		r.step()
 		local swapped = r.link.sim ~= sim
 		local now = {}
-		for _, c in circles(r.hud) do
+		for _, c in discs(r.hud) do
 			now[c.Name .. math.round(c.Position.X.Offset / 8)] = c.Position.Y.Offset
 		end
 		if swapped then
 			gained[rides] = sim
 			if rides == 1 then
-				-- Every circle that was there is still there, only a bit further down.
+				-- Every disc that was there is still there, only a bit further down.
 				local kept = 0
 				for name, y in before do
 					for name2, y2 in now do
@@ -581,7 +581,7 @@ do
 		end
 		before = now
 	end
-	check("Auto: the next ride's circles are on their way before it starts", early >= 1, early)
+	check("Auto: the next ride's discs are on their way before it starts", early >= 1, early)
 	check("Auto: and don't jump as it does", jump == 0)
 	check("Auto: rides on after a fall", gained[1].won and not gained[2].won and gained[3].won)
 	local same = #server.done == 3
@@ -616,7 +616,7 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1280, 720), Vector2.new(84
 		local x, y = o.Position.X.Scale * w + o.Position.X.Offset - o.AnchorPoint.X * ow, o.Position.Y.Scale * h + o.Position.Y.Offset - o.AnchorPoint.Y * oh
 		return { x, y, x + ow, y + oh, name = o.Name }
 	end
-	local boxes = { box(r.hud:FindFirstChild("Board")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")) }
+	local boxes = { box(r.hud:FindFirstChild("Loops")), box(playerGui:FindFirstChild("TrainingLevel").children[1]:FindFirstChild("LevelBar")) }
 	for _, o in playerGui:FindFirstChild("TrainingOverlay").children[1].children do
 		if o.Name == "Button" then
 			table.insert(boxes, box(o))

@@ -492,64 +492,49 @@ def farm():
     slab(grass, green, 50, 26, 6)
 
 
-# ---------------------------------------------------------------- the bull ride's falling circles
-# Lanes from left to right: press left, down, up, right.
-LANES = {"Left": (180, "4FB84A", "1F6B2A"), "Down": (-90, "E8432F", "7E1A10"), "Up": (90, "FFC42E", "9A6206"), "Right": (0, "3E97E8", "17498A")}
-# The board seen from above and behind: how large things are at a height y of the picture. These are the
-# sums of `at()` in src/client/Training/BullUI.luau, on its 560 x 380 board.
-BOARD = (560, 380)
-LINE_Y, FAR_Y, FAR_SCALE, LANE = 310, 30, 0.42, 112
+# ---------------------------------------------------------------- the bull ride
+WAYS = {"Left": 180, "Down": -90, "Up": 90, "Right": 0}
 
 
-def lane_scale(y):
-    vanish = (FAR_Y - LINE_Y * FAR_SCALE) / (1 - FAR_SCALE)
-    return (y - vanish) / (LINE_Y - vanish)
-
-
-def lane_arrow(turn, size):
+def way_arrow(turn, size):
     pts = [(1, 0), (0.12, 0.86), (0.12, 0.36), (-0.9, 0.36), (-0.9, -0.36), (0.12, -0.36), (0.12, -0.86)]
     return soften(turned([(x * size, y * size) for x, y in pts], turn), size * 0.16)
 
 
-def note(way):
-    """A circle that falls: a coloured dome in a cream rim, with the arrow of its lane."""
-    turn, color, dark = LANES[way]
-    face = material("note_" + way, color, 0.28, coat=0.5)
+def ride_disc(turn):
+    """What the bull flings at you: a brass concho with a red leather face, stitched, and an arrow."""
+    cream = material("cream", "FFF1D2", 0.45, coat=0.2)
     slab(circle(0, 0, 122), leather_dark(), -16, 24, 6)
-    slab(circle(0, 0, 114), material("note_rim", "FFF1D2", 0.4, coat=0.3), 0, 34, 12)
-    slab(circle(0, 0, 92), material("note_deep_" + way, dark, 0.5), 20, 20, 4)
-    slab(circle(0, 0, 87), face, 26, 44, 20, 10)
-    slab(lane_arrow(turn, 50), material("note_deep_" + way, dark, 0.5), 60, 14, 3)
-    slab(lane_arrow(turn, 44), material("note_rim", "FFF1D2", 0.4, coat=0.3), 68, 16, 5)
+    slab(circle(0, 0, 114), gold(), 0, 36, 13)
+    slab(circle(0, 0, 91), red_deep(), 22, 20, 4)
+    slab(circle(0, 0, 86), material("red_leather", "D23A28", 0.5, grain=(2, 2), dark="B82D1E", bump=0.12, coat=0.15), 28, 28, 10)
+    for i in range(20):
+        a = 360 / 20 * i
+        slab(turned(rounded(74, 0, 5, 13, 2.4), a), cream, 52, 8, 1.6)
+    slab(way_arrow(turn, 49), red_deep(), 50, 14, 3)
+    slab(way_arrow(turn, 43), cream, 58, 16, 5)
 
 
-def open_button(way):
-    """The open button a circle falls into: an iron ring lined with the lane's colour, clear inside."""
-    turn, color, dark = LANES[way]
-    paint = material("open_" + way, color, 0.35, coat=0.4)
-    slab([circle(0, 0, 125), circle(0, 0, 92)], iron(), 0, 40, 9)
-    slab([circle(0, 0, 112), circle(0, 0, 86)], paint, 28, 24, 8)
-    slab(lane_arrow(turn, 46), paint, 0, 16, 5)
-
-
-def lane_board():
-    """The board the circles slide down: four dark planks that run away from you between two rails."""
-    w, h = BOARD
-    def at(lanes, y):  # picture pixels, y down, to the middle of the scene, y up
-        return (lanes * LANE * lane_scale(y), h / 2 - y)
-    def strip(a, b, top, bottom):
-        return [at(a, top), at(b, top), at(b, bottom), at(a, bottom)]
-    top, bottom = 14, h - 8
-    dark = material("lane", "4C2F1B", 0.65, grain=(5, 0.35), dark="3C2414", bump=0.3)
-    dark2 = material("lane2", "583922", 0.65, grain=(5, 0.35), dark="472C19", bump=0.3)
-    slab(strip(-2.1, 2.1, top, bottom), leather_dark(), -20, 20, 2)
-    for i in range(4):
-        slab(strip(i - 1.975, i - 1.025, top, bottom), dark if i % 2 else dark2, 0, 16, 3)
-    for s in (1, -1):
-        slab(strip(2.0 if s > 0 else -2.2, 2.2 if s > 0 else -2.0, top - 4, bottom + 4), gold_deep(), 0, 44, 2.6)
-        for y in (60, 118, 196, 296):
-            x, up = at(s * 2.1, y)
-            ball(x, up, 45, 5.5 * lane_scale(y), nail())
+def ride_loop(turn):
+    """The open button: a loop of rope, clear inside but for a faint arrow."""
+    ropes = [material("rope%d" % i, c, 0.85, grain=(3, 3), dark=d, bump=0.2) for i, (c, d) in enumerate((("E9C88C", "D2AC6C"), ("DDB878", "C49C5C"), ("F0D49E", "DAB87C")))]
+    slab([circle(0, 0, 125), circle(0, 0, 88)], leather_dark(), -30, 20, 5)
+    n, twists, big, small = 720, 17, 106.5, 7.6
+    for k, mat in enumerate(ropes):
+        c = bpy.data.curves.new("strand", "CURVE")
+        c.dimensions = "3D"
+        c.bevel_depth, c.bevel_resolution = 9.4 / K, 5
+        s = c.splines.new("POLY")
+        s.points.add(n - 1)
+        for i, q in enumerate(s.points):
+            a = 2 * math.pi * i / n
+            b = twists * a + 2 * math.pi * k / 3
+            r = big + small * math.cos(b)
+            q.co = (r * math.cos(a) / K, r * math.sin(a) / K, (12 + small * math.sin(b)) / K, 1)
+        s.use_cyclic_u = True
+        c.materials.append(mat)
+        bpy.context.collection.objects.link(bpy.data.objects.new("strand", c))
+    slab(way_arrow(turn, 40), ropes[2], 0, 16, 5)
 
 
 PIECES = {
@@ -569,9 +554,8 @@ PIECES = {
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
     # The bull ride (Ride in UIArt.luau)
-    "Ride/Board": (*BOARD, lane_board, 1.8),
-    **{"Ride/Note" + way: (256, 256, lambda way=way: note(way)) for way in LANES},
-    **{"Ride/Open" + way: (256, 256, lambda way=way: open_button(way)) for way in LANES},
+    **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
+    **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
 }
 
 
