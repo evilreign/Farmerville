@@ -10,7 +10,7 @@ are zone9_common.py's and the legs' solver is cat_legs.py's. This adds what dino
   * a mouth that is cut open along the lip line, so shut lips meet exactly and nothing stretches between open ones,
     with a lined inside, teeth and a tongue;
   * pieces: claws, teeth, spikes and plates as clean little meshes of their own, one bone each;
-  * a scaly hide (dino_skin.py) over the species' own colour pattern, on a 2048 texture. No spots, pits or bumps in
+  * a scaly hide (dino_skin.py) over the species' own colour pattern, on a 2048 texture. The rules are in DINOSAUR_SKIN.md. No spots, pits or bumps in
     clusters: they upset people with trypophobia;
   * all eight clips, tuned by M and extended in act(); Graze finds the ground by itself, the tail never enters it;
   * checks of every clip: knees that fold too far, legs out of reach, pieces that cut into the body, the pupil in Squint.
@@ -24,8 +24,11 @@ Besides zone6_common.py's options, --draft takes --mouth (the open jaws) and --c
 
 from __future__ import annotations
 
+import io
+import json
 import math
 import os
+import struct
 import sys
 from collections import defaultdict
 
@@ -33,6 +36,7 @@ import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cat_legs  # noqa: E402
@@ -221,6 +225,35 @@ def four_legs(hip, walk=(30, 0.66, 0.6, 0.09), run=(16, 0.45, 0.75, 0.18), flee=
 	return out
 
 
+def jpeg_images(path):
+	"""Packs the textures inside a GLB as JPEG: a scaly 2048 texture is 5 MB as a PNG and looks the same at a third of that.
+	The PNG in assets/textures stays the original."""
+	raw = open(path, "rb").read()
+	n = int.from_bytes(raw[12:16], "little")
+	js, binary = json.loads(raw[20:20 + n]), raw[28 + n:]
+	images = {im["bufferView"]: im for im in js.get("images", []) if im["mimeType"] == "image/png"}
+	if not images:
+		return
+	out = bytearray()
+	for i, v in enumerate(js["bufferViews"]):
+		at = v.get("byteOffset", 0)
+		data = binary[at:at + v["byteLength"]]
+		if i in images:
+			b = io.BytesIO()
+			Image.open(io.BytesIO(data)).convert("RGB").save(b, "JPEG", quality=95, subsampling=0)
+			data, images[i]["mimeType"] = b.getvalue(), "image/jpeg"
+		out += b"\0" * (-len(out) % 4)
+		v["byteOffset"], v["byteLength"] = len(out), len(data)
+		out += data
+	out += b"\0" * (-len(out) % 4)
+	js["buffers"][0]["byteLength"] = len(out)
+	head = json.dumps(js, separators=(",", ":")).encode()
+	head += b" " * (-len(head) % 4)
+	with open(path, "wb") as f:
+		f.write(b"glTF" + struct.pack("<II", 2, 28 + len(head) + len(out)))
+		f.write(struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(out), b"BIN\0") + out)
+
+
 class Dino(cat_legs.CatLegs, Zone9Animal):
 	BIPED = True
 	K = 1.0  # cat_legs.py's design scale: everything here is in studs
@@ -271,7 +304,7 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 	IRIS, PUPIL, SLIT = 54, 27, 1.0  # half angles; SLIT under 1: an upright pupil
 	TRIS, MAX_TRIS = 5200, 8500
 	TEX_RES = 2048  # Roblox takes up to 4096
-	MAX_KB = 5120
+	MAX_KB = 7168
 
 	# -- set up --
 	def __init__(self, voxel_scale=1.0):
@@ -1480,7 +1513,10 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 		bad = self.self_check()
 		if bad:
 			raise SystemExit("fix these first")
-		return super().export_all()
+		paths = super().export_all()
+		for p in paths:
+			jpeg_images(p)
+		return paths
 
 	def luau(self):
 		"""Lines that go round the neck itself: pieces are no part of it."""

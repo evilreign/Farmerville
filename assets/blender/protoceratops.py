@@ -50,6 +50,7 @@ class Protoceratops(Dino):
 	LO, HI = (-1.15, -3.6, -0.08), (1.15, 3.35, 3.15)
 	SIZE = ((1.5, 2.2), (6.1, 6.7), (2.7, 3.05))
 	SCALE = 0.021
+	EMBOSS = 0.28  # its pale hide would look beady
 	TRIS = 5000
 	EYE_SEGS, LID_SEGS = 16, 13
 	TOE, HEEL, SOLE = 0.3, -0.18, 0.42
@@ -77,7 +78,7 @@ class Protoceratops(Dino):
 		([(0.16, 1.02), (-0.2, 0.92), (-0.55, 0.98)], 0.022, 0.035, 1),  # knee
 	]
 	COATS = {
-		"Sand": dict(shapes=False, bands=0.68, hide=rgb(204, 166, 112), back=rgb(172, 130, 80), belly=rgb(226, 208, 172), mark=rgb(96, 66, 42), frill=rgb(212, 172, 114), bloom=rgb(112, 70, 40),
+		"Sand": dict(shapes=False, bands=0.68, hide=rgb(196, 162, 118), back=rgb(166, 128, 84), belly=rgb(226, 208, 172), mark=rgb(96, 66, 42), frill=rgb(212, 172, 114), bloom=rgb(112, 70, 40),
 			dark=rgb(66, 48, 34), lid=rgb(172, 138, 98), iris=rgb(168, 108, 44), claw=rgb(74, 60, 48), beak=rgb(62, 52, 45)),
 		"Ochre": dict(shapes=True, bands=0.6, hide=rgb(184, 126, 60), back=rgb(150, 90, 34), belly=rgb(228, 192, 128), mark=rgb(84, 52, 26), frill=rgb(206, 148, 66), bloom=rgb(142, 58, 30),
 			dark=rgb(58, 36, 22), lid=rgb(172, 118, 56), iris=rgb(176, 116, 46), claw=rgb(62, 48, 38), beak=rgb(50, 40, 34)),
