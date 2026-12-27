@@ -95,8 +95,10 @@ The first better well is meant to take a while: about an hour of play, by the ta
 
 The menu (`src/client/UI/RebirthMenu.luau`) shows what a rebirth raises for good, what starts over,
 what stays, and how far Speed and Strength are from the limit. It asks twice. The rules are in docs/LEVELS.md. When both stats reach the limit,
-`src/client/RebirthGuide.luau` shows a card that leads there and marks the side button
-until the player has rebirthed.
+`src/client/RebirthGuide.luau` says so at once and marks the side button until the player has rebirthed.
+In a race or a bull ride a sign pops up beside that button (`UI/RebirthSign.luau`) and the round goes on; its
+"Let's go" leaves the round for the menu. After the round, or right away outside training, comes the full
+screen (`UI/RebirthReady.luau`). Check: `lune run tests/rebirth_sign/check.luau`.
 
 ## Code
 
