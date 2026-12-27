@@ -13,7 +13,7 @@ Models/FeedGrip.luau uses to size and place the bag for each avatar.
 Why both palms stay on the bag on any avatar: a clip only holds joint angles, so
 longer arms put the hands somewhere else. Here both arms mirror each other, and
 seen from the front they never move: every part turns about the shoulder-to-shoulder
-axis only, on top of a fixed splay (SPLAY). So the palms stay flat, face each other,
+axis only, on top of a fixed splay (SPLAY). So the palms face each other, fingers turned in to grip,
 and stay the same distance apart all through holding and pouring, on any
 proportions. The bag is made as wide as that distance (fit()). The torso and head can turn
 freely, because the arms and the bag go with them. Keep to this when editing: change
@@ -38,16 +38,16 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-SPLAY = (3, -16, -20)       # upper arm out, forearm back in, fingers in, degrees
-PRESS = 0.115               # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
+SPLAY = (3, -15, -25)       # upper arm out, forearm back in, fingers in, degrees
+PRESS = 0.14                # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
 TALLEST, SLIM = 0.92, 1.25  # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
-GRIP = dict(pitch=-153, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
+GRIP = dict(pitch=-145, height=0.95, depth=0.0)  # the bag's turn in the hand, and where on it the palms are
 
 # Angles about the shoulder axis as seen in the world: 0 hangs down, 90 points ahead.
 # The bag's tilt is hand + GRIP pitch: 0 upright, -90 lying with its top ahead.
-HOLD = dict(lean=2, upper=30, fore=68, hand=139)
-POUR = dict(lean=-7, upper=87, fore=92, hand=49)
-POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=57)
+HOLD = dict(lean=2, upper=30, fore=68, hand=131)
+POUR = dict(lean=-7, upper=87, fore=92, hand=41)
+POUR_HIGH = dict(lean=-7, upper=124, fore=127, hand=50)
 
 # Only the upper body, so the legs keep walking under a carried bag.
 UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
