@@ -8,9 +8,13 @@
 --   PathLayers.isPath(id)
 --   PathLayers.lifts(paths)        studs to raise each one, given from the oldest to the newest.
 --                                What carries on one pattern is one path, as new as its last tile
---   PathLayers.ground(rec, items)  what a path stands on, not counting other paths
---   PathLayers.fromOldTiles(items) lowers a farm laid with the thick tiles from before
+--   PathLayers.ground(rec, items, barn, tier)  what a path stands on, not counting other paths
+--   PathLayers.fromOldTiles(items, barn, tier) lowers a farm laid with the thick tiles from before
+--
+-- `barn` and `tier` are the farm's barn (see BarnPen). Its floor is higher than the grass, so a
+-- tile in the barn is never brought level with one outside.
 
+local BarnPen = require(script.Parent.BarnPen)
 local Catalog = require(script.Parent.Config.Catalog)
 
 local PathLayers = {}
@@ -203,11 +207,31 @@ function PathLayers.lifts(paths: { Record }): { number }
 	return lifts
 end
 
-function PathLayers.ground(rec: Record, items: { any }): number
+-- Which floor something stands on.
+local function floorOf(x: number, y: number, z: number, barn: any, tier: any): string
+	if barn and tier then
+		if y >= tier.groundHeight - 1 then
+			return "loft"
+		elseif BarnPen.contains(barn, tier, x, z) then
+			return "barn"
+		end
+	end
+	return "grass"
+end
+
+function PathLayers.ground(rec: Record, items: { any }, barn: any, tier: any): number
 	local y = rec.y
 	if PathLayers.isPath(rec.id) then
+		local floor = floorOf(rec.x, rec.y, rec.z, barn, tier)
 		for _, other in items do
-			if other ~= rec and PathLayers.isPath(other.id) and other.y < y and rec.y - other.y < SAME_FLOOR and overlaps(rec, other) then
+			if
+				other ~= rec
+				and PathLayers.isPath(other.id)
+				and other.y < y
+				and rec.y - other.y < SAME_FLOOR
+				and floorOf(other.x, other.y, other.z, barn, tier) == floor
+				and overlaps(rec, other)
+			then
 				y = other.y
 			end
 		end
@@ -215,31 +239,137 @@ function PathLayers.ground(rec: Record, items: { any }): number
 	return y
 end
 
--- The tiles used to be 0.3 to 0.8 studs thick and were piled up on each other. Paths go back to
--- the ground, and what stood on one comes down to where its surface is now.
-function PathLayers.fromOldTiles(items: { any })
-	local paths = {}
-	for _, rec in items do
-		if PathLayers.isPath(rec.id) then
-			table.insert(paths, { rec = rec, was = rec.y })
-			rec.y = PathLayers.ground(rec, items)
+-- The lowest and highest surface of the tiles from before.
+local OLD_TOPS: { [string]: { number } } = {
+	path_dirt = { 0.136, 0.377 },
+	land_path_gravel = { 0.222, 0.3 },
+	land_gravel_yard = { 0.222, 0.3 },
+	land_path_cobble = { 0.2, 0.38 },
+	land_path_flagstone = { 0.22, 0.36 },
+	land_path_boardwalk = { 0.774, 0.785 },
+	path_brick = { 0.24, 0.36 },
+	path_log = { 0.2, 0.399 },
+	path_mosaic = { 0.27, 0.36 },
+	path_brook = { 0.08, 0.4 },
+	path_cogs = { 0.07, 0.4 },
+	path_dragon = { 0.06, 0.395 },
+}
+local STEP = 0.04 -- something this much higher than another may stand on it
+local TILE_SLACK = 0.1 -- how far the top of an old tile may be above its size in the catalog
+local ITEM_SLACK = 0.6 -- the same for other items
+
+type Old = {
+	rec: any,
+	was: number,
+	order: number,
+	size: Vector3,
+	path: boolean,
+	floor: string,
+	up: boolean?, -- on something that isn't a path, itself or by the tiles under it
+}
+
+-- How well `other` explains the height of `old`, the more the better, or nil if it can't be what
+-- `old` stands on. Counts in this order: it is under its middle and not just its edge, its top
+-- is there, it is the highest, its top is the nearest.
+local function support(old: Old, other: Old): { number }?
+	local up = old.was - other.was
+	if up <= STEP or up > other.size.Y + (if other.path then TILE_SLACK else ITEM_SLACK) then
+		return nil
+	end
+	local x, z = offset(other.rec, old.rec)
+	local inside = math.min(other.size.X / 2 - math.abs(x), other.size.Z / 2 - math.abs(z))
+	if inside < -0.01 then
+		return nil
+	end
+	local far = math.abs(up - other.size.Y)
+	local tops = OLD_TOPS[other.rec.id]
+	local there = 1 -- it may have a lower place to stand on
+	if tops then
+		there = if up > tops[1] - 0.01 and up < tops[2] + 0.01 then 1 else 0
+	elseif far < 0.02 then
+		there = 2
+	end
+	return { if inside > 0.01 then 1 else 0, there, math.round(other.was * 50), -far }
+end
+
+local function better(a: { number }, b: { number }): boolean
+	for i, value in a do
+		if value ~= b[i] then
+			return value > b[i]
 		end
 	end
-	for _, rec in items do
-		local item = Catalog.get(rec.id)
-		if PathLayers.isPath(rec.id) or not item or item.category == "Fence" then
-			continue
-		end
-		local y: number? = nil
-		for _, path in paths do
-			local p = path.rec
-			local size = (Catalog.get(p.id) :: any).size
-			local x, z = offset(p, rec)
-			if math.abs(x) <= size.X / 2 and math.abs(z) <= size.Z / 2 and math.abs(rec.y - path.was - size.Y) < 0.06 then
-				y = p.y + LOOKS[p.id].top
+	return false
+end
+
+-- The tiles used to be 0.3 to 0.8 studs thick and were piled up on each other. Paths go back to
+-- the ground, and what stood on one comes down to where its surface is now, with all that stands
+-- on that. Goes from the lowest to the highest, so whatever carries something is done first.
+-- Only heights change. Fences always stood on the ground.
+function PathLayers.fromOldTiles(items: { any }, barn: any, tier: any)
+	local olds: { Old } = {}
+	local tallest = 0
+	-- Nothing in the barn is brought lower than the lowest thing in there: its floor may be
+	-- raised, where the ground is.
+	local barnFloor = math.huge
+	for i, rec in items do
+		local item: any = Catalog.get(rec.id)
+		if item and item.category ~= "Fence" then
+			local floor = floorOf(rec.x, rec.y, rec.z, barn, tier)
+			table.insert(olds, { rec = rec, was = rec.y, order = i, size = item.size, path = PathLayers.isPath(rec.id), floor = floor })
+			tallest = math.max(tallest, item.size.Y)
+			if floor == "barn" then
+				barnFloor = math.min(barnFloor, rec.y)
 			end
 		end
-		rec.y = y or rec.y
+	end
+	table.sort(olds, function(a, b)
+		if a.was ~= b.was then
+			return a.was < b.was
+		end
+		return a.order < b.order
+	end)
+	for i, old in olds do
+		local rec = old.rec
+		local under: Old? = nil
+		local best: { number }? = nil
+		local beside: number? = nil -- the ground of the tiles a tile overlaps
+		for j = i - 1, 1, -1 do
+			local other = olds[j]
+			local up = old.was - other.was
+			if up > tallest + ITEM_SLACK then
+				break
+			end
+			if math.abs(other.rec.x - rec.x) > FAR or math.abs(other.rec.z - rec.z) > FAR then
+				continue
+			end
+			if (other.floor == "loft") == (old.floor == "loft") then
+				local how = support(old, other)
+				if how and (not best or better(how, best)) then
+					under, best = other, how
+				end
+			end
+			if old.path and other.path and up > STEP and up < SAME_FLOOR and other.floor == old.floor and overlaps(rec, other.rec) then
+				beside = math.min(beside or math.huge, other.rec.y)
+			end
+		end
+		if under and not under.path then
+			old.up = true
+			rec.y = old.was + under.rec.y - under.was
+		elseif under then
+			old.up = under.up
+			if not old.path then
+				rec.y = under.rec.y + LOOKS[under.rec.id].top
+			elseif under.up or under.floor == old.floor then
+				rec.y = under.rec.y
+			else
+				rec.y = 0 -- on a tile that reaches through the barn's wall: down to its own floor
+			end
+		elseif beside then
+			rec.y = beside
+		end
+		if old.floor == "barn" then
+			rec.y = math.max(rec.y, barnFloor)
+		end
 	end
 end
 

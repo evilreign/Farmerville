@@ -282,7 +282,7 @@ function PlayerData.sanitize(raw: any)
 			end
 		end
 		if raw.flatPaths ~= true then
-			PathLayers.fromOldTiles(items)
+			PathLayers.fromOldTiles(items, data.barn, Progression.BARN_TIERS[data.barnTier])
 		end
 		data.items = items
 	end
