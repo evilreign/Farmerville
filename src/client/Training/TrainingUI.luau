@@ -248,8 +248,8 @@ end
 -------------------------------------------------------------------------------
 -- Countdown and pop-up words
 -------------------------------------------------------------------------------
-function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?)
-	local label = big({ Text = text, TextSize = 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
+function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?, x: number?)
+	local label = big({ Text = text, TextSize = 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x or 0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4
 	scale.Parent = label
