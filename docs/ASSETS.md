@@ -280,6 +280,19 @@ boot, commit both files, import the pack again and publish the code and the mode
 The boots replace the player's own feet and lower legs (hidden while boots are on), so they can
 have a slim ankle and a pointed toe. `assets/previews/worn_player.png` shows them on players.
 
+### The boots and lassos above the golden ones
+
+One file, `assets/Shops/FarmPack_HighGear.glb`, with two textures: frost, molten, thunder, diamond and cosmic, tiers 7 to 11.
+It is a pack like the ones above and holds 30 models: for each tier the boots and lasso in the shop, the boots to wear, and the rope,
+noose and coil.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Gear` and `Lasso`.
+
+It doesn't need a bake, and the older two packs don't have to be imported again. Until then simple shapes in each tier's colour
+stand in. The script is `assets/blender/high_gear.py`, which uses the shapes of `upgrade_shops.py` and `worn_gear.py` and also
+writes these boots into `src/shared/Models/WornShapes.luau`. Pictures: `assets/previews/high_gear_*.png`.
+
 ### The building hammer
 
 One file, `assets/Shops/Hammer_Farm.glb`, with one texture: the hammer players hold in build mode.

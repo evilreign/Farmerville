@@ -27,7 +27,7 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 45, in five big steps. The minigame tiers
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 270, in ten big steps: up to 45 in World 1, and five more after it. The minigame tiers
 are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
@@ -64,13 +64,14 @@ World 1 should take four to five hours: the owner found 8 hours too slow and 3 h
 normal player first catches a Zone 9 animal after about 4.7 hours, during the fourth rebirth's levels. If the limits or the XP growth
 change, check the simulation again.
 
-Simulated hours since the rebirth before. The fast player trains without breaks. These haven't been checked by playing:
+Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 270x). The skilled player
+plays the minigames better. These haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
-| Fast player | 1.1 | 1.2 | 1.6 | 1.3 | 0.8 | 0.9 | 1.3 | 1.6 |
-| Normal player | 1.2 | 1.4 | 1.7 | 1.4 | 0.9 | 1.1 | 1.5 | 1.9 |
+| Skilled player | 1.0 | 1.1 | 1.6 | 0.8 | 0.8 | 0.6 | 0.8 | 0.8 |
+| Normal player | 1.2 | 1.1 | 1.8 | 1.0 | 0.7 | 0.7 | 0.9 | 0.9 |
 
 ### Pace, by the minute
 
@@ -96,7 +97,8 @@ It is slowest just before a rebirth: 9 and 6 at level 90, 6 and 5 at 165, 19 and
 
 Past 300 a level costs 0.6% more than the one before, for what is still to come. A rebirth raises the limit by 100 and more, which makes its
 top levels cost 1.8 to 2.1 times as much, for 1.8 times the XP. So with every upgrade bought each rebirth takes a bit longer than
-the one before (2.6 hours for the ninth), and new tiers like today's bring that down again.
+the one before. The boots and lassos of tiers 7 to 11 come in between and slow that down: a normal player's ninth takes 1.1 hours and the twelfth 1.9,
+where they took 2.3 and 8 before.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
