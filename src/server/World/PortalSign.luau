@@ -1,9 +1,10 @@
 --!strict
 -- PortalSign.luau
--- The wooden arrows that say NEW ANIMALS and point at the world portal, round the market.
--- Where they stand is WorldLayout.PORTAL_SIGNS.
+-- The wooden arrow by the spawn that says NEW ANIMALS and points at the world portal.
+-- Where it stands (there can be more than one) is WorldLayout.PORTAL_SIGNS.
 --
---   PortalSign.ensure(world?): number   puts up the ones that aren't there yet, returns how many
+--   PortalSign.ensure(world?): number   puts up the ones that aren't there yet and takes down the ones
+--                                       that are no longer on the list, returns how many it changed
 --   PortalSign.ready(): boolean         is the model imported?
 --
 -- The model is Prop_PortalSign in assets/Props/FarmPack_PortalSign.glb, made by
@@ -113,8 +114,25 @@ function PortalSign.ensure(world: Instance?): number
 	local root = world or Workspace:FindFirstChild("World")
 	local village = root and root:FindFirstChild("Village")
 	local signs = village and village:FindFirstChild("Signposts")
-	if not (root and signs and PortalSign.ready()) then
+	if not (root and signs) then
 		return 0
+	end
+	local listed = {}
+	for _, spot in WorldLayout.PORTAL_SIGNS do
+		listed["PortalSign_" .. spot.name] = true
+	end
+	local gone = 0
+	for _, sign in signs:GetChildren() do
+		if sign:GetAttribute("AssetName") == ASSET and string.match(sign.Name, "^PortalSign_") and not listed[sign.Name] then
+			sign:Destroy()
+			gone += 1
+		end
+	end
+	if gone > 0 then
+		print(string.format("[Farmerville] Took down %d signs to the portal", gone))
+	end
+	if not PortalSign.ready() then
+		return gone
 	end
 	local target = portalAt(root)
 	local count = 0
@@ -129,7 +147,7 @@ function PortalSign.ensure(world: Instance?): number
 	if count > 0 then
 		print(string.format("[Farmerville] Put up %d signs to the portal", count))
 	end
-	return count
+	return count + gone
 end
 
 return PortalSign
