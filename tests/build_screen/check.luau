@@ -230,6 +230,27 @@ for _, s in SCREENS do
 	check(s[1], ok, string.format("board %.0f to %.0f of %.0f, top %.0f of %.0f", l.left, right, w, top, h))
 end
 
+-- The tutorial's arrow at a button: clear of the note above it, on the screen, and as big as it can be.
+do
+	local Hint = load("src/client/UI/ButtonHint")
+	local bad = nil
+	for _, height in { 476, 604, 760, 1352 } do
+		for clear = 0, 190, 10 do
+			for top = 100, height - 60, 7 do
+				local bottom = top + 50
+				local side, big = Hint.place(top, bottom, height, clear)
+				local far = if side < 0 then top - 222 * big else bottom + 222 * big -- at the end of its bounce
+				if clear > 0 and height > 500 and top > clear + 60 and (if side < 0 then far < clear else far > height) then
+					bad = bad or string.format("height %d, note to %d, button at %d: %d %.2f", height, clear, top, side, big)
+				end
+			end
+		end
+	end
+	check("the arrow stays clear of the note", bad == nil, bad)
+	local side, big = Hint.place(350, 440, 476, 185) -- Snap on the smallest phone
+	check("also on the smallest phone", side == -1 and 350 - 222 * big >= 185 and big > 0.7, big)
+end
+
 ---------------------------------------------------------------------------
 -- 2. The real screen
 ---------------------------------------------------------------------------
