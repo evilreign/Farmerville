@@ -2,7 +2,8 @@
 -- Where the HUD's buttons go. The dock is on the left; Rebirth and Shop are on the
 -- right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
---   DockLayout.right(height, count, touch) -> how far down the middle of the right side's buttons is
+--   DockLayout.rebirthSignScale(width, height) -> number
+--   DockLayout.shopOffset(touch) -> number
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -15,16 +16,18 @@ DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
-DockLayout.EDGE = 16 -- from the buttons on the right to the edge of the screen
--- What else belongs at the right edge stays this far from it, to the left of those buttons.
+DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height: between the Admin button and the jump button
+DockLayout.EDGE = 16 -- from Rebirth and Shop to the edge of the screen
+-- What else belongs at the right edge stays this far from it, to the left of Rebirth and Shop.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
+DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
 DockLayout.COINS_GAP = 8 -- from the coins to what is under them
 local LEVELS_GAP = 14 -- from the level bars to the dock, on either side
 local BOTTOM = 8 -- kept free under the dock
 local SMALLEST = 0.5
-local JUMP_TOP = 172 -- on a phone: from the bottom of the screen to clear of Roblox's jump button
+local MIDDLE = 248 -- half of what the bull ride needs in the middle, on a screen 760 high
 
 export type Layout = {
 	top: number, -- of the dock
@@ -47,11 +50,20 @@ function DockLayout.touch(height: number, count: number, levelsHeight: number): 
 	return { top = under, scale = scale, beside = DockLayout.BUTTON * scale + LEVELS_GAP }
 end
 
--- Halfway down the screen, or a little higher on a phone so low that the last button
--- would reach the jump button.
-function DockLayout.right(height: number, count: number, touch: boolean): number
-	local middle = height / 2
-	return if touch then math.min(middle, height - JUMP_TOP - DockLayout.length(count) / 2) else middle
+-- How large the "Time to rebirth!" sign is on this screen. On a narrow phone held sideways it
+-- shrinks to stay out of the middle, where the bull's discs fall.
+function DockLayout.rebirthSignScale(width: number, height: number): number
+	if height > width then
+		return 1
+	end
+	local middle = MIDDLE * math.clamp(height / 760, 0.93, 1.2) -- as BullUI sizes it
+	return math.clamp((width / 2 - DockLayout.RIGHT_CLEAR - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
+end
+
+-- How far Shop's middle is below Rebirth's. On a touch screen it is above it: the jump
+-- button is below. On a computer the list of players is above.
+function DockLayout.shopOffset(touch: boolean): number
+	return if touch then -(DockLayout.BUTTON + DockLayout.GAP) else DockLayout.COMPUTER_BUTTON + DockLayout.GAP
 end
 
 return DockLayout

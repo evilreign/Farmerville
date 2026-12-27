@@ -2,9 +2,10 @@
 -- under them, and the models and pictures round them. Without it they see Roblox's gray
 -- "Gameplay Paused" screen and things without their pictures.
 --   Loading.start(player)              once, first of all: joining and respawning
---   Loading.travel(text, to, go)       -> go()'s result, or nil when already on the way.
+--   Loading.travel(text, to, go, worldId?)   -> go()'s result, or nil when already on the way.
 --       go() asks the server for the teleport. `to` is where it ends: with the ground there
---       loaded already, the screen is only covered if the server takes long. nil: always covered
+--       loaded already, the screen is only covered if the server takes long. nil: always covered.
+--       worldId: a trip through a portal to that world, which has its own look (LoadingScreen)
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -126,7 +127,7 @@ local function settle(limit: number)
 	end
 end
 
-function Loading.travel(text: string, to: Vector3?, go: () -> any): any
+function Loading.travel(text: string, to: Vector3?, go: () -> any, worldId: number?): any
 	if travelling then
 		return nil
 	end
@@ -138,11 +139,11 @@ function Loading.travel(text: string, to: Vector3?, go: () -> any): any
 	if to and groundAt(to) then
 		task.delay(SLOW, function()
 			if asking then
-				release = LoadingScreen.hold(text, COVER)
+				release = LoadingScreen.hold(text, COVER, worldId)
 			end
 		end)
 	else
-		release = LoadingScreen.hold(text, COVER)
+		release = LoadingScreen.hold(text, COVER, worldId)
 		task.wait(COVER)
 	end
 	local ok, result = pcall(go)

@@ -349,32 +349,20 @@ function Hud.init(handlers: { [string]: any })
 	---------------------------------------------------------------------------
 	-- Rebirth and Shop (the middle of the right side)
 	---------------------------------------------------------------------------
-	local RIGHT_COUNT = 2
-	local right = C.frame({
-		Name = "RightButtons",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -DockLayout.EDGE, 0.5, 0),
-		Size = UDim2.fromOffset(size, RIGHT_COUNT * size + (RIGHT_COUNT - 1) * DockLayout.GAP),
-		Parent = root,
-	})
-	local function rightButton(id: string, picture: UIArt.Picture, emoji: string, label: string, key: string, order: number, onClick: () -> ())
-		local spot = C.frame({ Name = id .. "Spot", Position = UDim2.fromOffset(0, (order - 1) * (size + DockLayout.GAP)), Size = UDim2.fromOffset(size, size), Parent = right })
-		hudButton(spot, id, if picture.id ~= "" then picture else emoji, label, key, order, onClick)
+	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
+	local function rightButton(id: string, picture: UIArt.Picture, emoji: string, label: string, key: string, offset: number, onClick: () -> ())
+		local spot = C.frame({
+			Name = id .. "Spot",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -DockLayout.EDGE, DockLayout.REBIRTH_AT, offset),
+			Size = UDim2.fromOffset(size, size),
+			Parent = right,
+		})
+		hudButton(spot, id, if picture.id ~= "" then picture else emoji, label, key, 1, onClick)
 	end
-	rightButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "Rebirth", "U", 1, call("onRebirth"))
-	rightButton("Shop", UIArt.Icons.Shop, "🛒", "Shop", "P", 2, call("onShop"))
+	rightButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "Rebirth", "U", 0, call("onRebirth"))
+	rightButton("Shop", UIArt.Icons.Shop, "🛒", "Shop", "P", DockLayout.shopOffset(touch), call("onShop"))
 	rightButtons = right
-	if touch then
-		local function arrangeRight()
-			local height = gui.AbsoluteSize.Y / C.currentScale
-			if height > 1 then
-				right.Position = UDim2.new(1, -DockLayout.EDGE, 0, DockLayout.right(height, RIGHT_COUNT, true))
-			end
-		end
-		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrangeRight)
-		root:GetPropertyChangedSignal("Size"):Connect(arrangeRight)
-		arrangeRight()
-	end
 
 	---------------------------------------------------------------------------
 	-- Flying indicator (top right, left of the Admin button)

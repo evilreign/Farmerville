@@ -1840,8 +1840,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = filter
 	-- Other animals and characters (a giant horse's body is a huge part) and
-	-- see-through parts (a zone gate's barrier) are hidden whatever their size
-	-- and never stop the camera. Cached per part.
+	-- see-through parts (a zone gate's barrier) never stop the camera, and
+	-- are hidden whatever their size, except people (isPerson). Cached per part.
 	local alwaysHide: { [BasePart]: boolean } = {}
 	local function isAlwaysHide(part: BasePart): boolean
 		local v = alwaysHide[part]
@@ -1862,8 +1862,36 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		return part.Size.Magnitude < (limit or TUNING.collision.hideSize) or isAlwaysHide(part)
 	end
+	-- People (other players, Tilly at the gate and other NPCs: a model with a
+	-- Humanoid or a HumanoidRootPart that isn't an animal) are never hidden: Tilly vanished at the start
+	-- of every chase from the gate (Alex, 27 Dec). The camera still passes
+	-- through them rather than stopping at them.
+	local person: { [BasePart]: boolean } = {}
+	local function isPerson(part: BasePart): boolean
+		local v = person[part]
+		if v == nil then
+			v = false
+			local model = part:FindFirstAncestorOfClass("Model")
+			local animal = false
+			while model do
+				if model:GetAttribute("Species") ~= nil then
+					animal = true
+				end
+				-- Tilly is a mesh model with a HumanoidRootPart (Portal), not a Humanoid.
+				if model:FindFirstChildOfClass("Humanoid") or model:FindFirstChild("HumanoidRootPart") then
+					v = true
+				end
+				model = model:FindFirstAncestorOfClass("Model")
+			end
+			v = v and not animal
+			person[part] = v
+		end
+		return v
+	end
 	local function markHidden(part: BasePart)
-		hideNow[part] = true
+		if not isPerson(part) then
+			hideNow[part] = true
+		end
 	end
 	-- Parts the box and ray queries can't see (CanQuery off: World 1's
 	-- bushes, flowers and grass clumps), listed once, and the ones near the

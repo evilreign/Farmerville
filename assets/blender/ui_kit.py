@@ -363,11 +363,11 @@ def turned(pts, degrees):
     return [(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in pts]
 
 
-def rebirth():
-    """Two golden arrows racing in a circle round a red star, all cut with a sharp ridge."""
+def arrows(r=82, wide=1.0, neck=100, tip=151):
+    """Two golden arrows racing in a circle, cut with a sharp ridge. wide: of the arrows; neck
+    and tip: where the head starts and ends."""
     bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
-    ruby = material("ruby", "E8321F", 0.22, coat=0.6)
-    r, tail, neck, tip = 82, -5, 100, 151  # degrees, along the arrow
+    tail = -5  # degrees, along the arrow
 
     def at(radius, degrees):
         a = math.radians(degrees)
@@ -381,11 +381,11 @@ def rebirth():
         for i in range(steps + 1):
             k = i / steps
             a = start + (end - start) * k
-            half = max(8 + 15 * k ** 0.7 - inset, 1.0)  # thin at the tail, wide at the head
+            half = max(wide * (8 + 15 * k ** 0.7) - inset, 1.0)  # thin at the tail, wide at the head
             outer.append(at(r + half, a))
             inner.append(at(r - half, a))
             ridge.append(at(r, a))
-        barb = 37 - 1.9 * inset
+        barb = 37 * wide - 1.9 * inset
         point = at(r - 4, tip - 1.3 * inset)
         back = neck + 0.6 * inset
         return outer, inner, ridge, at(r + barb, back + 3), at(r - barb, back - 6), point
@@ -405,6 +405,11 @@ def rebirth():
         for strips, smooth in ((shaft, True), ([head], False)):
             chisel([[tuple(turned(pair, turn)) for pair in strip] for strip in strips], bright, 26, 15, smooth)
 
+
+def rebirth():
+    """The two arrows round a red star."""
+    ruby = material("ruby", "E8321F", 0.22, coat=0.6)
+    arrows()
     size, waist = 45, 0.47
     whole = star(0, -2, size, waist)
     outline(whole, by=7, z=0)
@@ -468,7 +473,7 @@ def dumbbell():
         slab(pts, mat, z, 54, 5, 7)
 
 
-def farm():
+def farm(lawn=True):
     """A red barn seen from the front, with white trim and crossed doors, on a bit of grass."""
     white = material("trim", "FFF4DC", 0.6)
     green = material("grass", "6DB04A", 0.7, grain=(3, 3), dark="569539", bump=0.15)
@@ -477,7 +482,7 @@ def farm():
     # The roof: a thick band along the top of the walls, hanging over a little.
     top = [(-94, 10), (-62, 78), (0, 116), (62, 78), (94, 10)]
     under = [(74, 2), (48, 60), (0, 89), (-48, 60), (-74, 2)]
-    outline(walls, top + under, grass)
+    outline(walls, top + under, *([grass] if lawn else []))
     slab(walls, red(), 0, 30, 5)
     slab(top + under, wood_edge(), 14, 44, 6)
     slab([rounded(0, 34, 46, 42, 8), rounded(0, 34, 28, 24, 4)], white, 26, 16, 3)
@@ -489,7 +494,57 @@ def farm():
             a = math.radians(62 * turn)
             bar = [(x * math.cos(a) - y * math.sin(a) + s * 22, x * math.sin(a) + y * math.cos(a) - 42) for x, y in rounded(0, 0, 70, 9, 3)]
             slab(bar, white, 42 + turn, 9, 2)
-    slab(grass, green, 50, 26, 6)
+    if lawn:
+        slab(grass, green, 50, 26, 6)
+
+
+def cut(pts, within):
+    """The part of a shape that is inside another one."""
+    part = Polygon(pts).intersection(Polygon(within))
+    return list(part.exterior.coords)[:-1]
+
+
+def moved(build, x, y, z, k):
+    """Builds something k times as large, somewhere else."""
+    before = set(bpy.context.scene.objects)
+    build()
+    for o in set(bpy.context.scene.objects) - before:
+        o.scale = tuple(v * k for v in o.scale)
+        o.location = (o.location.x * k + x / K, o.location.y * k + y / K, o.location.z * k + z / K)
+
+
+def wheat(x, y, height, lean):
+    """One golden ear on its stalk."""
+    straw, grain = material("straw", "D9A23A", 0.6), material("grain", "FFC94A", 0.45, coat=0.2)
+    def place(pts):
+        return shifted(turned(pts, lean), x, y)
+    slab(place(rounded(0, height / 2, 6, height, 2)), straw, 60, 8, 1.2)
+    for i in range(4):
+        for s in (1, -1):
+            slab(place(shifted(turned(soften([(0, -9), (6, 0), (0, 11), (-6, 0)], 4), -28 * s), s * 6, height - 26 + i * 11)), grain, 64 + i, 12, 3)
+    slab(place(shifted(soften([(0, -9), (6, 0), (0, 12), (-6, 0)], 4), 0, height + 18)), grain, 68, 12, 3)
+
+
+def rebirth_farm():
+    """The farm at sunrise, with the two golden arrows racing round it (UI/RebirthReady.luau)."""
+    sky = circle(0, 0, 150, 96)
+    dawn, ray = material("dawn", "FFB765", 0.8), material("ray", "FFE08A", 0.8)
+    far, near = material("far", "8CC152", 0.75, grain=(3, 3), dark="7AB045", bump=0.1), material("near", "5FA541", 0.7, grain=(3, 3), dark="4C8E34", bump=0.15)
+    slab(circle(0, 0, 160, 96), leather_dark(), -60, 20, 5)
+    slab(sky, dawn, -50, 20, 4)
+    for i in range(12):
+        a = [math.radians(30 * i + d) for d in (-7.5, 7.5)]
+        slab(cut([(0, -10)] + [(300 * math.cos(t), -10 + 300 * math.sin(t)) for t in a], circle(0, 0, 146, 96)), ray, -32, 6, 1.5)
+    slab(cut(circle(0, -10, 104, 64), sky), material("sun", "FFF0B0", 0.7), -30, 12, 4)
+    slab(cut(circle(-95, -190, 170, 96), circle(0, 0, 146, 96)), far, -24, 14, 5)
+    slab(cut(circle(95, -200, 170, 96), circle(0, 0, 146, 96)), far, -22, 14, 5)
+    slab(cut(circle(0, -330, 270, 128), circle(0, 0, 146, 96)), near, -10, 24, 7)
+    moved(lambda: farm(lawn=False), 0, 8, 0, 0.95)
+    slab(cut(circle(0, -330, 262, 128), circle(0, 0, 146, 96)), near, 50, 26, 7)
+    for x, y, height, lean in ((-100, -98, 66, 8), (-80, -112, 78, 2), (-117, -80, 46, 16), (100, -98, 66, -8), (80, -112, 78, -2), (117, -80, 46, -16)):
+        wheat(x, y, height, lean)
+    arrows(184, 1.12, 112, 146)
+
 
 # ------------------------------------------------ build mode's icons, 256 x 256
 def leaf_green():
@@ -764,6 +819,7 @@ PIECES = {
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
     "Shop": (256, 256, shop, 2),
+    "RebirthFarm": (472, 472, rebirth_farm, 2),
     # Build mode (src/client/Build/BuildUI.luau)
     "Hammer": (256, 256, hammer),
     "Move": (256, 256, move),

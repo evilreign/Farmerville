@@ -30,13 +30,14 @@ for _, s in SCREENS do
 	local l = Layout.touch(height, BUTTONS, LEVELS)
 	local bottom = l.top + Layout.length(BUTTONS) * l.scale
 	local pixels = Layout.BUTTON * l.scale * ui
-	local right = Layout.right(height, 2, true)
+	local rebirth = height * Layout.REBIRTH_AT
+	local shop = rebirth + Layout.shopOffset(true)
 	local ok = bottom <= height
 		and l.top >= Layout.COINS_BOTTOM
 		and (if l.beside then l.beside >= Layout.BUTTON * l.scale + 10 else l.top >= 76 + LEVELS)
 		and pixels >= (if full then 55 else 46)
-		and right - Layout.length(2) / 2 >= 60 -- the Admin button ends at 50
-		and (right + Layout.length(2) / 2) * ui < y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
+		and math.min(rebirth, shop) - Layout.BUTTON / 2 >= 60 -- the Admin button ends at 50
+		and (math.max(rebirth, shop) + Layout.BUTTON / 2) * ui < y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
 	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above"))
 	if not ok then
 		failed += 1

@@ -24,6 +24,7 @@ local UIArt = {
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
+		RebirthFarm = { id = "124892489399924", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
 		Dumbbell = { id = "99583695440621", size = ICON },
 		-- build mode
 		Hammer = { id = "128909505047698", size = ICON },
@@ -54,6 +55,17 @@ local UIArt = {
 		Lock = { id = "138832543950467", size = Vector2.new(512, 512) },
 		Ticket = { id = "77603646898319", size = ICON },
 		PortalIcon = { id = "94029321917121", size = ICON },
+	} :: { [string]: Picture },
+	-- The farm on the loading screen (assets/blender/loading_farm.py, assets/UI/Loading)
+	Loading = {
+		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
+		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
+		Farm_1 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_2 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_3 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_4 = { id = "", size = Vector2.new(1024, 576) },
+		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
+		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 	} :: { [string]: Picture },
 }
 

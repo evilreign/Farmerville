@@ -208,6 +208,9 @@ function App.start(player: Player?)
 		onHome = teleportHome,
 		onRebirth = function()
 			if Training.isPlaying() then
+				if State.current.rebirth.ready then
+					RebirthGuide.go() -- there is no more XP to lose in the round
+				end
 				return
 			end
 			if BuildMode.active then
