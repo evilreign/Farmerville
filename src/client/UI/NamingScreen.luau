@@ -21,6 +21,7 @@ local Net = require(script.Parent.Parent.Net)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
 
 local NamingScreen = {}
@@ -84,8 +85,21 @@ local function show(record: AnimalInfo.AnimalRecord, renaming: boolean)
 	})
 	Theme.list(column, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Center)
 
+	-- What was caught: its rarity, then its size and its finish if they're special.
+	local badges = C.frame({
+		Name = "Badges",
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 0,
+		Parent = column,
+	})
+	Theme.list(badges, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	C.rarityPill(Feed.rarityOfSpecies(AnimalInfo.speciesOf(record.variant)), { textSize = 26, LayoutOrder = 1, Parent = badges })
+	local class = AnimalInfo.sizeClass(record.size)
+	if class then
+		AnimalCard.sizeBadge(class.id, { textSize = 20, LayoutOrder = 2, Parent = badges })
+	end
 	if finish then
-		AnimalCard.finishBadge(finish.id, { textSize = 20, LayoutOrder = 0, Parent = column })
+		AnimalCard.finishBadge(finish.id, { textSize = 20, LayoutOrder = 3, Parent = badges })
 	end
 	C.label({
 		Name = "Prompt",
