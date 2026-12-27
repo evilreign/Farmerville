@@ -1,5 +1,5 @@
 --!strict
--- The tutorial for new players (docs/TUTORIAL.md): looks at what the player has and
+-- The tutorial (docs/TUTORIAL.md): looks at what the player has and
 -- where they are, shows the step they are at, and goes on when they have done it.
 --   Guide.start(player)   once, from App, after the HUD
 --
@@ -31,11 +31,9 @@ local Chase = require(script.Parent.Parent.Chase.Controller)
 local Scout = require(script.Parent.Parent.Chase.Scout)
 local Training = require(script.Parent.Parent.Training.Controller)
 local AnimalPanel = require(script.Parent.Parent.UI.AnimalPanel)
-local AreYouSure = require(script.Parent.Parent.UI.AreYouSure)
 local Hud = require(script.Parent.Parent.UI.Hud)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local TutorialCard = require(script.Parent.Parent.UI.TutorialCard)
-local Window = require(script.Parent.Parent.UI.Window)
 local Pointer = require(script.Parent.Pointer)
 local Steps = require(script.Parent.Steps)
 
@@ -48,11 +46,18 @@ local MARKET_REACH = 260 -- studs from the middle of the market that count as ne
 local FARM_REACH = 190 -- from the middle of your farm
 local STALL_REACH, STALL_SECONDS = 18, 2.5 -- how close, and how long, counts as visiting a stall
 local KEEP_WILD = 40 -- studs another wild animal has to be nearer by before the marker moves over
+local FULL = 0.9 -- a trough this full has no room worth pouring into
+-- Nobody can skip, so a step that somehow can't be done ends by itself: after this many
+-- seconds of walking around in it, rounds and standing still not counted.
+local GIVE_UP_SECONDS = 10 * 60
+local WALKED = 0.5 -- studs between two looks
 local TOO_STRONG = 40 -- studs that every level an animal is above you counts for
 
 local player: Player
 local wild: Model? = nil
 local visited, atStall = 0, 0 -- stalls, seconds
+local poured, fed = 0, 0 -- out of the bucket and out of bags of feed
+local bucketBefore, bagBefore, bagLeftBefore = 0, nil :: any, 0
 
 local function above(position: Vector3, height: number): Vector3
 	return position + Vector3.new(0, height, 0)
@@ -144,6 +149,37 @@ local function lookAtHarvest(): any
 	return best
 end
 
+local function looseSpot(): Vector3?
+	for _, model in AnimalPanel.animals() do
+		if model:GetAttribute("Loose") then
+			local _, size = model:GetBoundingBox()
+			return above(model:GetPivot().Position, size.Y + 1)
+		end
+	end
+	return nil
+end
+
+-- The plainest feed that one of their animals eats.
+local function feedFor(animals: { any }): Feed.Bag
+	local tier = nil
+	for _, animal in animals do
+		tier = math.min(tier or math.huge, Feed.tierOfSpecies(AnimalInfo.speciesOf(animal.variant)))
+	end
+	return Feed.BAGS[tier or 1]
+end
+
+-- A bucket only empties by pouring, and so does a bag that stays in your hands.
+local function watchPouring()
+	local bucket = tonumber(player:GetAttribute("BucketWater")) or 0
+	poured += math.max(0, bucketBefore - bucket)
+	bucketBefore = bucket
+	local bag, left = player:GetAttribute("FeedBag"), tonumber(player:GetAttribute("FeedLeft")) or 0
+	if bag ~= nil and bag == bagBefore then
+		fed += math.max(0, bagLeftBefore - left)
+	end
+	bagBefore, bagLeftBefore = bag, left
+end
+
 local function total(counts: { [string]: number }): number
 	local sum = 0
 	for _, n in counts do
@@ -168,6 +204,7 @@ local function look(step: string): Steps.Look?
 	at.water, at.feed = shopSpot("water"), shopSpot("feed")
 	local water, feed = 0, 0
 	local troughs: { water: Steps.Trough?, feed: Steps.Trough? } = {}
+	local room = { water = 0, feed = 0 } -- in the emptiest one that works, as a share of it
 	local inBarn = false
 	if plot and plotInfo then
 		at.barn, inBarn = lookAtBarn(plot, plotInfo.cframe, position)
@@ -182,18 +219,25 @@ local function look(step: string): Steps.Look?
 				continue
 			end
 			local works = model:GetAttribute("TroughActive") == true
+			local holds = (Water.TROUGHS_BY_ID[id] or Feed.TROUGHS_BY_ID[id]).capacity
+			local share = 1 - (tonumber(model:GetAttribute(if kind == "water" then "Water" else "Feed")) or 0) / holds
 			if works then
 				water += tonumber(model:GetAttribute("Water")) or 0
 				feed += tonumber(model:GetAttribute("Feed")) or 0
 			end
-			if not (troughs :: any)[kind] or (works and not (troughs :: any)[kind].works) then
+			local best = (troughs :: any)[kind]
+			if not best or (works and (not best.works or share > (room :: any)[kind])) then
+				(room :: any)[kind] = if works then share else 0
 				(troughs :: any)[kind] = { at = above(model:GetPivot().Position, 6), works = works }
 			end
 		end
 	end
 
-	local placed = 0
+	local placed, inBag = 0, 0
 	for _, animal in s.animals do
+		if not animal.placed then
+			inBag += 1
+		end
 		if animal.placed and not animal.placed.loose then
 			placed += 1
 		end
@@ -220,6 +264,10 @@ local function look(step: string): Steps.Look?
 	if stallId then
 		at.stall = shopSpot(stallId)
 	end
+	if #s.animals > 0 and placed + inBag == 0 then
+		at.loose = looseSpot()
+	end
+	local bag = feedFor(s.animals)
 	local tickets = player:GetAttribute("TicketsZone1")
 	return {
 		counts = {
@@ -230,6 +278,8 @@ local function look(step: string): Steps.Look?
 			placed = placed,
 			water = water,
 			feed = feed,
+			poured = poured,
+			fed = fed,
 			goods = total(s.goods),
 			coins = s.coins,
 			bags = bags,
@@ -242,12 +292,18 @@ local function look(step: string): Steps.Look?
 		inBarn = inBarn,
 		building = BuildMode.active or AnimalPlacer.active,
 		leading = if leading then tostring(leading) else nil,
+		inBag = inBag,
+		speedMaxed = s.levels.speed.level >= s.levels.speed.limit,
+		strengthMaxed = s.levels.strength.level >= s.levels.strength.limit,
+		waterFull = troughs.water ~= nil and troughs.water.works and room.water < 1 - FULL,
+		feedFull = troughs.feed ~= nil and troughs.feed.works and room.feed < 1 - FULL,
 		hasTicket = type(tickets) == "number" and tickets > 0,
 		freeTicket = s.freeTicket,
 		bucketWater = tonumber(player:GetAttribute("BucketWater")) or 0,
 		ticketPrice = (Worlds.zone(1, 1) :: Worlds.Zone).price,
-		feedPrice = Feed.BAGS[1].price,
-		feedName = Feed.BAGS[1].name,
+		troughPrice = math.max(Water.TROUGHS[1].price, Feed.TROUGHS[1].price),
+		feedPrice = bag.price,
+		feedName = bag.name,
 		waterTrough = troughs.water,
 		feedTrough = troughs.feed,
 		ownsWaterTrough = ownsWater,
@@ -284,12 +340,17 @@ function Guide.start(who: Player)
 	local praiseUntil: number? = nil
 	local farewellUntil = 0
 	local running = false
+	local walked, lastAt = 0, nil :: Vector3? -- seconds of walking around in this step
 
 	local function goTo(to: string)
 		step = to
 		began, praiseUntil = nil, nil
 		visited, atStall = 0, 0
+		walked = 0
 		wild = nil
+		if to == Tutorial.DONE then
+			farewellUntil = os.clock() + FAREWELL_SECONDS
+		end
 		task.spawn(function()
 			-- Left unsaved, a finished tutorial would be back next time.
 			for _ = 1, 4 do
@@ -301,32 +362,13 @@ function Guide.start(who: Player)
 		end)
 	end
 
-	local function askSkip()
-		if Window.isOpen() then
-			return
+	-- From this step on, past every one that is done already.
+	local function firstToDo(from: string, seen: Steps.Look): string
+		local to = from
+		while to ~= Tutorial.DONE and Steps.isDone(to, seen, seen.counts, replay) do
+			to = Tutorial.after(to)
 		end
-		local asked = step
-		AreYouSure.ask({
-			name = "SkipTutorial",
-			subtitle = "Skipping the tutorial",
-			warning = "Skip only this step, or the whole tutorial?",
-			detail = "The rest of the steps show you around the game.",
-			last = "Close this window to keep going.",
-			noText = "Skip this step",
-			yesText = "Skip it all",
-			no = function()
-				if step == asked then
-					goTo(Tutorial.after(step))
-					if step == Tutorial.DONE then
-						hide()
-					end
-				end
-			end,
-			yes = function()
-				goTo(Tutorial.DONE)
-				hide()
-			end,
-		})
+		return to
 	end
 
 	local function showStep(view: Steps.View, praise: boolean)
@@ -335,8 +377,6 @@ function Guide.start(who: Player)
 				step = string.format("Step %d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
 				title = if praise then "Well done!" else view.title,
 				text = if praise then "On to the next one." else view.text,
-				button = "Skip",
-				onButton = askSkip,
 			})
 		else
 			TutorialCard.hide()
@@ -369,6 +409,7 @@ function Guide.start(who: Player)
 			end
 			return true
 		end
+		watchPouring()
 		local seen = if busy() then nil else look(step)
 		if not seen then
 			hide()
@@ -383,18 +424,27 @@ function Guide.start(who: Player)
 				visited, atStall = visited + 1, 0
 			end
 		end
+		if not began then
+			local to = firstToDo(step, seen)
+			if to ~= step then
+				goTo(to)
+				return true
+			end
+		end
+		local here = (player.Character :: Model):GetPivot().Position
+		if lastAt and (here - lastAt).Magnitude > WALKED then
+			walked += dt
+		end
+		lastAt = here
 		local start = began or table.clone(seen.counts)
 		began = start
 		Steps.lower(start, seen.counts)
-		if not praiseUntil and Steps.isDone(step, seen, start, replay) then
+		if not praiseUntil and (walked >= GIVE_UP_SECONDS or Steps.isDone(step, seen, start, replay)) then
 			praiseUntil = now + PRAISE_SECONDS
 		end
 		local praise = praiseUntil ~= nil
 		if praiseUntil and now >= praiseUntil then
-			goTo(Tutorial.after(step))
-			if step == Tutorial.DONE then
-				farewellUntil = now + FAREWELL_SECONDS
-			end
+			goTo(firstToDo(Tutorial.after(step), seen))
 			return true
 		end
 		showStep(Steps.view(step, seen), praise)
@@ -438,6 +488,7 @@ function Guide.start(who: Player)
 			step, replay = saved.step, saved.replay == true
 			began, praiseUntil = nil, nil
 			visited, atStall = 0, 0
+			walked = 0
 			run()
 		end
 	end

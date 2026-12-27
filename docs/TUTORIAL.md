@@ -1,4 +1,4 @@
-# The tutorial for new players
+# The tutorial
 
 A note at the right edge of the screen says what to do next, a marker floats over the place to go to, and a
 gold arrow on the ground turns towards it. When a button on the left helps (Market, My Farm, Inventory), it
@@ -18,12 +18,18 @@ gets a pulsing gold rim. A step ends when the player has really done it.
 
 - **Nobody gets stuck.** A step that needs something the player lacks shows how to get that first: without the
   coins for feed it sends them to collect and sell, and after a lost ticket to Tilly for the free one.
-- **Skip** asks whether to skip this step or all of it.
-- **Saved** as `tutorial = { step, replay? }` in the player's data. Leaving half way goes on from that step.
-- **Who gets it**: new players, and older saves that never had an animal, coins or a rebirth.
+- **It can't be skipped.** Steps that are done already are passed over without a word. Should a step somehow be
+  impossible, it ends by itself after ten minutes of walking around in it (`GIVE_UP_SECONDS` in `Guide.luau`).
+- **Saved** as `tutorial = { step, replay?, round }` in the player's data. Leaving half way goes on from that step.
+- **Who gets it**: everyone, once for each `Tutorial.ROUND`. Raise that number to give it to all players again.
+- **Players who have been playing already** (`replay`) do the race, the bull, the watering, the market and the
+  feeding once more. The rest counts as done when they have it: a ticket and an animal would cost them coins.
+  Training counts as done at the level limit, where it pays no XP, and so does watering or feeding when the
+  troughs are full, and feeding without a bag when there is feed in a trough. Someone who was half way in the
+  round before only gets the steps they hadn't done.
 - It hides during a chase, a training round and while naming an animal, and on phones in build mode.
-- **To see it again**: Admin menu, Admin perks on, page 2, **Replay the tutorial**. What you already have doesn't
-  count then, so every step waits until you do it. Turn the perks off afterwards to use real tickets.
+- **To see it again**: Admin menu, Admin perks on, page 2, **Replay the tutorial**. It goes as for any
+  player who has been playing already.
 
 ## Files
 
