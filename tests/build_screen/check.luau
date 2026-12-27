@@ -207,7 +207,7 @@ for _, s in SCREENS do
 		ok = ok and (right <= w - jump[1] / ui or l.bottom >= jump[2] / ui) -- the jump button
 			and (l.left >= dockRight or top >= dockBottom)
 			and l.controls >= jump[2] / ui
-			and l.controls + 180 <= h -- turn, cancel and place stay on the screen
+			and l.controls + 276 <= h -- turn, cancel and place stay on the screen, and three rows for a fence
 			and (l.controls >= l.bottom + Layout.HEIGHT + Layout.TABS or right <= w - 16 - 180 or l.bottom + Layout.HEIGHT <= l.controls)
 	else
 		ok = ok and l.bottom * ui >= 70 -- the hotbar
@@ -354,6 +354,14 @@ local said = table.concat(heard, ", ")
 check("buttons", said == "pick " .. first .. ", select, snap, turn 1, turn -1, cancel, confirm, exit", said)
 ui:setSnap(false)
 check("snap says off", find(find(ui.gui, "Snap"), "Label").Text == "Snap off")
+heard = {}
+ui:setActions({ { text = "Move", icon = UIArt.Icons.Move, emoji = "", fn = hear("move") }, { text = "Store", icon = UIArt.Icons.Store, emoji = "", fn = hear("store") } })
+local actions = find(ui.gui, "TouchActions")
+fire(find(actions, "Move"), "Activated")
+fire(find(actions, "Store"), "Activated")
+check("touch: buttons for the selected item", actions.Visible and table.concat(heard, ", ") == "move, store")
+ui:setActions(nil)
+check("and they go away", not actions.Visible and find(actions, "Move") == nil)
 ui:setMode("fence", "x")
 check("no turning while drawing a fence", not find(ui.gui, "TurnLeft").Visible)
 State.current.inventory = {}

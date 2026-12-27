@@ -6,6 +6,8 @@
 --                onSnap, onExit, onTurn(1 or -1), onConfirm, onCancel
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
 --   ui:setSnap(on)  ui:setTouch(bool)  ui:destroy()
+--   ui:setActions(buttons?)     touch: what can be done with the selected item, in the same
+--                               place as turn and place; { text, icon, emoji, fn }, the main one first
 --   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -236,20 +238,25 @@ function BuildUI.create(callbacks: { [string]: any })
 	---------------------------------------------------------------------------
 	-- Touch screens: turn, place and cancel, above the jump button
 	---------------------------------------------------------------------------
-	local touch = C.frame({
-		Name = "TouchControls",
-		AnchorPoint = Vector2.new(1, 1),
-		Size = UDim2.fromOffset(TOUCH_TILE * 2 + 12, TOUCH_TILE * 2 + 12),
-		Visible = false,
-		Parent = root,
-	})
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
-	grid.CellPadding = UDim2.fromOffset(12, 12)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	grid.Parent = touch
+	local function corner(name: string, rows: number): Frame
+		local frame = C.frame({
+			Name = name,
+			AnchorPoint = Vector2.new(1, 1),
+			Size = UDim2.fromOffset(TOUCH_TILE * 2 + 12, TOUCH_TILE * rows + 12 * (rows - 1)),
+			Visible = false,
+			Parent = root,
+		})
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
+		grid.CellPadding = UDim2.fromOffset(12, 12)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		grid.Parent = frame
+		return frame
+	end
+	self.touchActions = corner("TouchActions", 3)
+	local touch = corner("TouchControls", 2)
 	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
 	local function turn(way: number)
 		return function()
@@ -294,6 +301,7 @@ function BuildUI:arrange()
 	self.holder.Size = UDim2.fromOffset(layout.width, BuildLayout.HEIGHT)
 	self.holder.Position = UDim2.new(0, layout.left, 1, -layout.bottom)
 	self.touchControls.Position = UDim2.new(1, -16, 1, -layout.controls)
+	self.touchActions.Position = self.touchControls.Position
 end
 
 function BuildUI:placeableItems(): { { item: Catalog.Item, count: number } }
@@ -457,6 +465,19 @@ function BuildUI:showControls()
 	end
 end
 
+function BuildUI:setActions(buttons: { { [string]: any } }?)
+	for _, child in self.touchActions:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	self.touchActions.Visible = buttons ~= nil
+	for i, b in buttons or {} do
+		-- The main one comes last: at the bottom right, by the thumb.
+		BuildUI.tile({ Name = b.text, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(TOUCH_TILE, TOUCH_TILE), LayoutOrder = -i, Parent = self.touchActions, onClick = b.fn })
+	end
+end
+
 function BuildUI:setMode(mode: string, itemId: string?)
 	self.mode = mode
 	self.itemId = itemId
@@ -486,6 +507,7 @@ function BuildUI:destroy()
 	Viewport.cancelGroup("buildbar")
 	local gui = self.gui
 	self.touchControls.Visible = false
+	self.touchActions.Visible = false
 	Theme.tween(self.holder, 0.2, { Position = self.holder.Position + UDim2.fromOffset(0, 260) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	task.delay(0.2, function()
 		gui:Destroy()

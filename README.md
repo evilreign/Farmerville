@@ -54,6 +54,8 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
+| In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold follows a finger anywhere on the screen, or goes where you tap, and stays there until the check button. Meanwhile the thumbstick is off and a second finger looks around. Check: `lune run tests/build_touch/check.luau` |
+| In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
