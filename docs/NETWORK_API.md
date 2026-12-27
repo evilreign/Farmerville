@@ -54,8 +54,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
-| `UpgradeLand` | `{}` | – |
-| `UpgradeBarn` | `{}` | – |
+| `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
+| `UpgradeBarn` | `{}` the same | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
 | `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `GetBarn` | `{ plotId }` of any plot in use | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |

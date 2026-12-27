@@ -60,6 +60,7 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 		Name = id,
 		text = "",
 		style = "wood",
+		planks = true,
 		Size = UDim2.fromScale(1, 1),
 		radius = 14,
 		ZIndex = 1,

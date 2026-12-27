@@ -1,12 +1,15 @@
--- Dusty's stall in the market, where every upgrade is sold: training gear (lassos, boots),
--- farm gear (bucket, well), and land and barn. Rebirth has its own menu (RebirthMenu.luau).
---   UpgradeUI.open(shop)   ShopWindow opens it at the stall
+-- Upgrades in the market's shops: the whole of Dusty's stall (lassos, boots), and the page
+-- with buckets and wells at Marina's. Land and barn have a page at Dusty's too when they
+-- are sold (Progression.BY_REBIRTH is false). Rebirth has its own menu (RebirthMenu.luau).
+--   UpgradeUI.open(shop)                ShopWindow opens it at Dusty's stall
+--   UpgradeUI.lines(win, parent, shop)  fills `parent` with what a shop sells (Upgrades.soldAt)
 --
 -- What is sold, and for how much, is in Shared/Config/Upgrades.luau; land and
 -- barn tiers are in Progression.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
 local Gear = require(Shared.Models.Gear)
 
@@ -143,7 +146,7 @@ local function lineCard(win: any, parent: Instance, line: Upgrades.Line, order: 
 	win.maid:give(State.Changed:Connect(refresh))
 end
 
-local function linesView(win: any, parent: Instance, shopId: string)
+function UpgradeUI.lines(win: any, parent: Instance, shopId: string)
 	local lines = Upgrades.soldAt(shopId)
 	for i, line in lines do
 		lineCard(win, parent, line, i, #lines)
@@ -154,14 +157,13 @@ end
 -- The stall
 ---------------------------------------------------------------------------
 local PAGES = {
-	{ name = "Training gear", build = function(win: any, page: Frame)
-		linesView(win, page, "training")
+	{ name = "Training Gear", build = function(win: any, page: Frame)
+		UpgradeUI.lines(win, page, "training")
 	end },
-	{ name = "Farm gear", build = function(win: any, page: Frame)
-		linesView(win, page, "farm")
-	end },
-	{ name = "Land & barn", build = LandBarn.mount },
 }
+if not Progression.BY_REBIRTH then
+	table.insert(PAGES, { name = "Land & Barn", build = LandBarn.mount })
+end
 
 function UpgradeUI.open(shop: any)
 	Window.open({
@@ -172,6 +174,10 @@ function UpgradeUI.open(shop: any)
 		width = 1040,
 		height = 720,
 		build = function(win)
+			if #PAGES == 1 then
+				PAGES[1].build(win, win.content)
+				return
+			end
 			local names, frames = {}, {}
 			for i, page in PAGES do
 				names[i] = page.name

@@ -20,7 +20,7 @@ local SuggestionUI = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local WINDOW_NAME = "Suggestions"
-local WRITE, READ = "Write a note", "Read notes"
+local WRITE, READ = "Write A Note", "Read Notes"
 local BUTTON_ROW = 56
 
 -- What is being written, kept when the window closes: on a phone a tap beside the
