@@ -2,12 +2,13 @@
 -- "Welcome to Farmerville", written in the sky in clouds.
 --
 -- The words are three pictures of real fog, made by assets/blender/welcome_clouds.py. They
--- hang on one invisible sheet that keeps its distance from the camera, so they look as far
--- away as the other clouds: walking doesn't bring them closer, and they always read the
--- right way round. Trees and houses still pass in front of them.
+-- hang on one invisible sheet at a real place in the sky, past the edge of the map: they shift,
+-- grow and turn as you walk, and drift slowly by themselves. Nobody can get behind the sheet,
+-- because the invisible wall round the village (WorldLayout.BOUNDARY_RADIUS) is in front of it,
+-- so the words never read backwards.
 --
--- Each player sees them in the direction they face when they arrive at their own farm, or,
--- without a farm, when they spawn facing the market. World 1 has its own sky without them.
+-- Each player has them behind their own farm, straight ahead on arriving there, or, without a
+-- farm, straight ahead of the spawn. World 1 is too far away to see them.
 --
 --   WelcomeClouds.start()   once
 local ContentProvider = game:GetService("ContentProvider")
@@ -23,12 +24,15 @@ local State = require(script.Parent.State)
 
 local WelcomeClouds = {}
 
-local DISTANCE = 420 -- studs from the camera: near enough that the haze doesn't swallow them
-local WIDTH = 370 -- studs, about 48 degrees of the view
-local HEIGHT = math.rad(21) -- how far above the horizon the middle is
-local SWAY, SWAY_TIME = math.rad(1.5), 90 -- they drift this far to each side, and back, in this many seconds
+local RADIUS = 950 -- studs from the market. Has to stay well outside WorldLayout.BOUNDARY_RADIUS
+local WIDTH = 0.88 -- times the distance from where you arrive: about 47 degrees of the view
+local HEIGHT = math.rad(21) -- how far above the horizon the middle is from there
+local SEEN_FROM = 2500 -- studs; the far side of the village is 1,750 away, World 1 more than 3,000
+-- The wind: studs to each side, and seconds there and back.
+local DRIFT, DRIFT_TIME = 45, 100
+local LIFT, LIFT_TIME = 7, 37
+local SLIDE, SLIDE_TIME = 0.008, 61 -- "Welcome to" slides over "Farmerville", as a part of the width
 local FADE = 4 -- seconds to form
-local FARMS_REACH = 1500 -- studs from the market; farther out is another world
 
 -- Printed by welcome_clouds.py: the middle (y up, from the middle of the sign) and size of each picture.
 local SIZE = Vector2.new(551.0, 184.8)
@@ -40,10 +44,9 @@ local LAYERS: { [string]: { at: Vector2, size: Vector2 } } = {
 
 local started = false
 
-local function buildSheet(): (Part, { ImageLabel })
+local function buildSheet(): (Part, { [string]: ImageLabel })
 	local sheet = Instance.new("Part")
 	sheet.Name = "WelcomeClouds"
-	sheet.Size = Vector3.new(WIDTH, WIDTH * SIZE.Y / SIZE.X, 0.05)
 	sheet.Transparency = 1
 	sheet.Anchored = true
 	sheet.CanCollide = false
@@ -56,7 +59,7 @@ local function buildSheet(): (Part, { ImageLabel })
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = SIZE * 2
 	gui.LightInfluence = 0 -- the sunlight is already in the pictures
-	gui.MaxDistance = DISTANCE * 4
+	gui.MaxDistance = SEEN_FROM
 	gui.Active = false
 	gui.Parent = sheet
 
@@ -72,16 +75,23 @@ local function buildSheet(): (Part, { ImageLabel })
 		label.ImageTransparency = 1
 		label.Active = false
 		label.Parent = gui
-		table.insert(labels, label)
+		labels[name] = label
 	end
 	return sheet, labels
 end
 
--- The level direction the player looks in when they arrive.
-local function arrivalLook(): Vector3
+-- Where the middle of the words hangs, facing the place the player arrives at, and how wide they are.
+local function place(): (CFrame, number)
 	local plot = State.current.plotId and WorldLayout.PLOTS[State.current.plotId]
 	-- At home you stand at the gate and look into the farm; the plot itself looks out of the gate.
-	return if plot then -plot.cframe.LookVector else WorldLayout.SPAWN_CFRAME.LookVector
+	local from = if plot then plot.front else WorldLayout.SPAWN_CFRAME.Position
+	local look = if plot then -plot.cframe.LookVector else WorldLayout.SPAWN_CFRAME.LookVector
+	from = Vector3.new(from.X, WorldLayout.GROUND_Y, from.Z)
+	-- Straight on from there until RADIUS studs from the market.
+	local along = from:Dot(look)
+	local distance = math.sqrt(along * along + RADIUS * RADIUS - from:Dot(from)) - along
+	local at = from + look * distance
+	return CFrame.lookAt(at, from) + Vector3.new(0, distance * math.tan(HEIGHT), 0), distance * WIDTH
 end
 
 function WelcomeClouds.start()
@@ -100,27 +110,37 @@ function WelcomeClouds.start()
 			task.wait(0.5)
 		end
 		local sheet, labels = buildSheet()
-		ContentProvider:PreloadAsync(labels)
-
-		local look = arrivalLook()
+		local home: CFrame
+		local function hang()
+			local width
+			home, width = place()
+			sheet.Size = Vector3.new(width, width * SIZE.Y / SIZE.X, 0.05)
+		end
+		hang()
 		State.Changed:Connect(function(new, old)
 			if new.plotId ~= old.plotId then
-				look = arrivalLook()
+				hang()
 			end
 		end)
 
-		RunService:BindToRenderStep("FV_WelcomeClouds", Enum.RenderPriority.Camera.Value + 3, function()
-			local camera = Workspace.CurrentCamera
-			local from = camera and camera.CFrame.Position
-			if not from or Vector2.new(from.X, from.Z).Magnitude > FARMS_REACH then
-				sheet.Parent = nil
-				return
-			end
-			local yaw = math.atan2(-look.X, -look.Z) + SWAY * math.sin(os.clock() / SWAY_TIME * math.pi * 2)
-			-- Out along the look and up, then turned round so that the front faces the camera.
-			sheet.CFrame = CFrame.new(from) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(HEIGHT, 0, 0) * CFrame.new(0, 0, -DISTANCE) * CFrame.Angles(0, math.pi, 0)
-			sheet.Parent = Workspace
+		local top = labels.Welcome
+		local topAt = top.Position
+		local began = os.clock()
+		local function wave(period: number): number
+			return math.sin((os.clock() - began) / period * math.pi * 2)
+		end
+		RunService.RenderStepped:Connect(function()
+			sheet.CFrame = home * CFrame.new(DRIFT * wave(DRIFT_TIME), LIFT * wave(LIFT_TIME), 0)
+			top.Position = topAt + UDim2.fromScale(SLIDE * wave(SLIDE_TIME), 0)
 		end)
+		sheet.CFrame = home
+		sheet.Parent = Workspace
+
+		local pictures = {}
+		for _, label in labels do
+			table.insert(pictures, label)
+		end
+		ContentProvider:PreloadAsync(pictures)
 		for _, label in labels do
 			TweenService:Create(label, TweenInfo.new(FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
 		end
