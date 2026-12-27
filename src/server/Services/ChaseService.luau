@@ -346,8 +346,10 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 	animal:SetAttribute("ChasedBy", nil)
 	if caught then
 		AnimalHerd.wayDone(animal)
-		animal:SetAttribute("LassoBy", nil)
-		animal:SetAttribute("LassoState", nil)
+		-- The chase rope stays on for onlookers (Watch) until it's settled
+		-- below: a catch that goes on the lasso hands it straight to the lead
+		-- rope (LeadService), so there's one rope at every moment.
+		animal:SetAttribute("LassoState", "tight")
 		local pos, dir = session.sampler:at(math.clamp(distance or 0, 0, session.sampler.length))
 		if session.lastPos and session.lastLook then
 			-- Where the tug dragged it to, as everyone sees it.
@@ -385,6 +387,10 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 				-- Outside World 1 there is no barrier: claimed straight away.
 				record = LeadService.claim(session.player, animal, variant, size)
 			end
+		end
+		if not leading then
+			animal:SetAttribute("LassoBy", nil)
+			animal:SetAttribute("LassoState", nil)
 		end
 		ChaseService.Caught:Fire(session.player, variant, profile)
 		if not leading then
