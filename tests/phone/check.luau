@@ -6,6 +6,8 @@
 -- 3. An animal out of view is moved, but only now and then.
 -- 4. Far plants go and come back, a slow phone goes down to level 3 and no further,
 --    one at 30 frames a second to level 2, and a computer changes nothing.
+-- 5. Animals close by blink now and then, not together, without disturbing the clip
+--    they are playing. One far off or behind the camera doesn't.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -67,7 +69,7 @@ local loaded: { [string]: boolean } = {}
 
 local Enum = {
 	AssetFetchStatus = { Success = "Success", Failure = "Failure" },
-	AnimationPriority = { Core = 0 },
+	AnimationPriority = { Core = 0, Idle = 1 },
 }
 local env
 local function world(touch: boolean)
@@ -233,6 +235,7 @@ local function cow(at)
 		})
 		function t:Play()
 			t.IsPlaying = true
+			t.playedAt = clock
 		end
 		function t:Stop()
 			t.IsPlaying = false
@@ -358,6 +361,53 @@ do
 	check("15 frames a second: level 3", mode.level() == 3, mode.level())
 	mode, w, near, far = phone(15, false)
 	check("a computer changes nothing", mode.level() == 0 and w.lighting.PrioritizeLightingQuality and far.LocalTransparencyModifier == 0 and far.CastShadow)
+end
+
+-- 5
+do
+	local w = world(true)
+	w.camera.CFrame = CFrame.new(0, 10, 30)
+	local AnimalAnimator = module("src/client/AnimalAnimator.luau")
+	AnimalAnimator.start()
+	local near, other, far, behind = cow(Vector3.new(0, 0, 0)), cow(Vector3.new(8, 0, 0)), cow(Vector3.new(0, 0, -100)), cow(Vector3.new(0, 0, 70))
+	local herd = { near, other, far, behind }
+	local blinks = {}
+	for _, m in herd do
+		w.added:Fire(m)
+		blinks[m] = {}
+	end
+	local disturbed = false
+	frames(w, 120, 1 / 60, function()
+		for _, m in herd do
+			local loop = false
+			for _, t in m.animator.tracks do
+				if t.id == "rbxassetid://CowBlink" then
+					local list = blinks[m]
+					if t.playedAt == clock then
+						table.insert(list, clock)
+					elseif t.IsPlaying and clock - t.playedAt > 0.33 then
+						t.IsPlaying = false -- it plays once
+					end
+				elseif t.IsPlaying then
+					loop = true
+				end
+			end
+			if m == near and #blinks[m] > 0 and not loop then
+				disturbed = true
+			end
+		end
+	end)
+	check("blinks in two minutes", #blinks[near] >= 18 and #blinks[near] <= 45, #blinks[near])
+	check("the other one too", #blinks[other] >= 18 and #blinks[other] <= 45, #blinks[other])
+	check("not one far off or behind you", #blinks[far] == 0 and #blinks[behind] == 0, #blinks[far] + #blinks[behind])
+	local together = 0
+	for _, a in blinks[near] do
+		for _, b in blinks[other] do
+			together += if math.abs(a - b) < 0.05 then 1 else 0
+		end
+	end
+	check("they don't blink together", together <= 5, together)
+	check("the clip under it goes on", not disturbed)
 end
 
 if failed > 0 then

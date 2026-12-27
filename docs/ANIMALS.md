@@ -58,7 +58,10 @@ species.
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
-while held, worn out after the catch). `Squint` (the chase standoff's narrowed eyes, eyelids only) and `Startle` play once; the rest loop.
+while held, worn out after the catch). `Squint` (the chase standoff's narrowed eyes, eyelids only), `Blink` (eyelids only) and `Startle` play once; the rest loop.
+
+Every animal near the camera blinks every few seconds, each at its own random moments (`blink` in
+`src/client/AnimalAnimator.luau`), over whatever else it is doing.
 
 `Cow_Bull` and `Pig_Hog` have their own body but share their species' rig,
 clips, speeds and stats, so they play the `Cow_*` and `Pig_*` clips. Birds
@@ -543,6 +546,7 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
+/tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```
 
