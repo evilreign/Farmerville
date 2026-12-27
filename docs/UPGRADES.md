@@ -49,6 +49,14 @@ The first steps are the biggest because the first rebirths take the longest. Nob
 land or a better barn than their rebirths give keeps it, and it grows again once the table passes it. Who has
 rebirthed before gets theirs when they join (`PlotService.growForRebirths`).
 
+Everything in and around the barn goes along when it grows (`BarnGrowth.luau`). What stands at a wall keeps its distance
+to that wall, inside and outside, and what is on the loft goes up with it. A pen moves as one, with its animals and all
+that is in it, and stays joined to the barn's doorway. Fences that go round the barn, and paths, get longer: the extra
+sections and tiles are free. If something has no room any more it goes to the nearest free spot, or back to the
+inventory, and the player is told. In farms
+whose barn grew over things before this was there, those are taken out when the player joins
+(`PlotService.repairBarn`).
+
 To sell them for coins again, set `Progression.BY_REBIRTH` to `false`. That brings back the Land & Barn page at Dusty's
 stall (`LandBarn.luau`) and the old texts, and rebirths stop giving them. Players keep what they have. The prices, from
 the first upgrade to the last:
