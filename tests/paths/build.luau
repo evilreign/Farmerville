@@ -1,7 +1,8 @@
 -- Laying, moving and taking up paths on a farm, with the real server code (PlotService).
 --   lune run tests/paths/build.luau
 -- 1. A new or a moved path goes under all it overlaps, the others keep their order.
--- 2. What stands on a path stays on its surface, whatever goes under it or is taken away.
+-- 2. What stands on a path stays on its surface, whatever goes under it or is taken away. A path
+--    laid under all of a thing on the grass lifts it too.
 -- 3. The models stand where a farm loaded from the same save would have them.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -178,6 +179,14 @@ for _, uid in { dirt, brick, mosaic } do
 end
 check("with every path taken up, things are on the ground", height(state, planter) == 0 and math.abs(height(state, pot) - 3) < 1e-4 and height(state, tree) == 0)
 
+local under = place(player, "path_dirt", 30, 0)
+check("a path laid under a thing lifts it", math.abs(height(state, tree) - surface(state, under)) < 1e-4)
+place(player, "path_brick", 31, 3)
+check("and another one lifts it again", math.abs(height(state, tree) - surface(state, under)) < 1e-4 and height(state, under) > 0)
+local shed = place(player, "land_planter", -30, 0)
+place(player, "path_dirt", -27, 0)
+check("one under a part of it doesn't", height(state, shed) == 0)
+
 local barn = BARN.x - Progression.barnFootprint(Progression.BARN_TIERS[3]).X / 2 + 4
 local inside = place(player, "path_dirt", barn, 60, 0, 0.4)
 local inBarn = place(player, "land_planter", barn, 60, 0, surface(state, inside))
@@ -209,7 +218,7 @@ for run = 1, 40 do
 			if PathLayers.LOOKS[rec.id] and height(state, uid) > -0.5 then
 				local size = Catalog.get(rec.id).size
 				local l = (CFrame.new(rec.x, 0, rec.z) * CFrame.Angles(0, rec.yaw, 0)):PointToObjectSpace(roblox.Vector3.new(x, 0, z))
-				if math.abs(l.X) < size.X / 2 - 0.01 and math.abs(l.Z) < size.Z / 2 - 0.01 then
+				if math.abs(l.X) < size.X / 2 + 0.01 and math.abs(l.Z) < size.Z / 2 + 0.01 then
 					best = math.max(best or -1, surface(state, uid))
 				end
 			end
@@ -242,8 +251,10 @@ for run = 1, 40 do
 			assert(handlers.Store(player, { uid = paths[math.random(#paths)] }).ok)
 		else
 			local y = top(x + 0.5, z + 0.5)
-			if y then
-				on[place(player, "deco_flowerpot", x + 0.5, z + 0.5, 0, y)] = true
+			if not y then
+				on[place(player, "deco_flowerpot", x + 0.5, z + 0.5)] = "grass"
+			else
+				on[place(player, "deco_flowerpot", x + 0.5, z + 0.5, 0, y)] = "path"
 			end
 		end
 		local function bad(text: string)
@@ -252,10 +263,18 @@ for run = 1, 40 do
 		for uid in on do
 			local rec = state.records[uid]
 			local y = top(rec.x, rec.z) or 0
-			if not top(rec.x, rec.z) then
-				on[uid] = nil -- on the grass: a path laid there later goes round it
+			-- On the grass, with paths under only a part of it, it stays there.
+			if on[uid] == "grass" then
+				local all = true
+				for _, corner in { { 0, 0 }, { -1.5, -1.5 }, { -1.5, 1.5 }, { 1.5, -1.5 }, { 1.5, 1.5 } } do
+					all = all and top(rec.x + corner[1], rec.z + corner[2]) ~= nil
+				end
+				y = if all then y else 0
+				on[uid] = if all then "path" else "grass"
+			elseif not top(rec.x, rec.z) then
+				on[uid] = "grass"
 			end
-			if math.abs(height(state, uid) - y) > 1e-3 then
+			if math.abs(height(state, uid) - y) > 3e-3 then -- a model is left where it is for less than 1e-3
 				bad(string.format("a thing is at %.3f, the surface at %.3f", height(state, uid), y))
 			end
 		end

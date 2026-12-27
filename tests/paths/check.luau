@@ -200,7 +200,7 @@ for i = 1, 200 do
 	b.lift = random(40) / 100
 	local y = P.under(a, { b })
 	local la, lb = P.LOOKS[a.id], P.LOOKS[b.id]
-	shown = shown and y + la.low > 0 and (P.matches(a, b) and y == b.lift or y + la.top < b.lift + lb.top or y + la.low < 0.031)
+	shown = shown and y + la.top > 0.05 and (P.matches(a, b) and y == b.lift or y + la.top < b.lift + lb.low or a.id == "path_brook" and y + la.low > 0.029)
 end
 check("the preview shows under the others", shown)
 check("and on the ground where there are none", P.under(at("path_brick", 0, 0), {}) == 0)
