@@ -45,7 +45,7 @@ end
 
 -- Whether a screen point is in the thumbstick's area, and whether a button or
 -- panel lies over it there.
-local function under(position: Vector2): (boolean, boolean)
+function TouchTap.under(position: Vector2): (boolean, boolean)
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local onStick, covered = false, false
 	if gui then
@@ -92,7 +92,7 @@ function TouchTap.connect(ready: () -> boolean, tapped: (point: Vector2, onStick
 			return
 		end
 		local start = at(input)
-		local onStick, covered = under(start)
+		local onStick, covered = TouchTap.under(start)
 		-- The thumbstick may claim the touch; anything else that does is UI.
 		if processed and (covered or not onStick) then
 			return

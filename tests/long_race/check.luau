@@ -201,7 +201,9 @@ fakes["src/shared/Chase/AnimationInfo"] = {}
 fakes["src/client/AnimalAnimator"] = { setOverride = function() end }
 fakes["src/client/Training/Input"] = { bind = function()
 	return function() end
-end, hold = function() end }
+end, hold = function() end, swipe = function()
+	return function() end
+end }
 fakes["src/client/Training/Link"] = {}
 fakes["src/client/Training/Session"] = {}
 local bird

@@ -155,6 +155,12 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	Input.hold(bar.left, on(RoosterRace.LEFT))
 	Input.hold(bar.right, on(RoosterRace.RIGHT))
 	Input.hold(bar.jump, on(RoosterRace.JUMP))
+	local ways = { left = RoosterRace.LEFT, right = RoosterRace.RIGHT, up = RoosterRace.JUMP }
+	session.maid:give(Input.swipe(function(way)
+		if ways[way] then
+			link.press(ways[way])
+		end
+	end))
 
 	-- Obstacles --------------------------------------------------------------
 	local shown: { [number]: Model } = {}
