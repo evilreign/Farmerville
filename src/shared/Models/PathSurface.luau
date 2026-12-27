@@ -2,8 +2,8 @@
 -- Draws the paths of a farm so that all that touch become one (what goes where: PathShape). Only
 -- blocks and wedges with a repeating picture, so it needs no meshes made while the game runs.
 --
---   PathSurface.ready(id)               are the pictures uploaded (Config/PathPictures)?
---   PathSurface.apply(model, id, shape, rec)  draws a path of the farm; does nothing if it is drawn
+--   PathSurface.moves(id)               does it have moving parts, from its own model?
+--   PathSurface.apply(model, id, shape, rec, at)  draws a path of the farm; does nothing if it is drawn
 --                                       like that already
 --   PathSurface.alone(model, id, size)  draws one that touches nothing, for the shop and previews
 --   PathSurface.texture(piece, id)      where the picture lies on a piece: offsets and is it upside down
@@ -17,8 +17,8 @@ local PathSurface = {}
 
 local rgb = Color3.fromRGB
 local DEEP = 0.5 -- how far a path reaches into the ground
-local BAND = 1.5 -- width of the strip over a seam
-local BAND_REPEAT = 3
+local BAND = 0.75 -- width of the strip over a seam
+local BAND_REPEAT = 2
 local BAND_LIFT = 0.008
 local LOOK = "PathLook" -- attribute: how the path is drawn now
 local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
@@ -46,19 +46,6 @@ local MOVING = { path_brook = true, path_cogs = true, path_dragon = true }
 
 local function kind(id: string): string
 	return PathLayers.LOOKS[id].like or id
-end
-
-local complete = true
-for key, picture in PathPictures do
-	if key == "seam" then
-		complete = complete and picture ~= ""
-	else
-		complete = complete and picture.id ~= "" and picture.turned ~= ""
-	end
-end
-
-function PathSurface.ready(id: string): boolean
-	return complete and PathLayers.isPath(id)
 end
 
 function PathSurface.moves(id: string): boolean
@@ -123,7 +110,7 @@ local function square(pool: Pool, id: string, base: CFrame, x: number, z: number
 	local cell = PathLayers.LOOKS[id].cell
 	local height = top + DEEP
 	for _, piece in PathShape.pieces(size, turn) do
-		if math.min(piece.sx, piece.sz) < 0.05 then
+		if math.min(piece.sx, piece.sz) < 0.02 then
 			continue
 		end
 		local there = table.clone(piece)
@@ -218,8 +205,8 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 	end
 end
 
--- `rec` and the shape are in the plot's own places; the model stands where it belongs already.
-function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number })
+-- `rec` and the shape are in the plot's own places; the model stands at `at`.
+function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }, at: CFrame)
 	local frame = shape.frame
 	local c, s = math.cos(rec.yaw), math.sin(rec.yaw)
 	local function from(x: number, z: number): string
@@ -238,7 +225,7 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		return
 	end
 	model:SetAttribute(LOOK, look)
-	draw(model, id, shape, rec, model:GetPivot() * CFrame.Angles(0, -rec.yaw, 0) * CFrame.new(-rec.x, 0, -rec.z))
+	draw(model, id, shape, rec, at * CFrame.Angles(0, -rec.yaw, 0) * CFrame.new(-rec.x, 0, -rec.z))
 end
 
 function PathSurface.alone(model: Model, id: string, size: number)

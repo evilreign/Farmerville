@@ -712,8 +712,8 @@ local function surfacePoint(ray: Ray, exclude: { Instance }?): Vector3?
 	return Placement.rayPlane(ray, s.groundY)
 end
 
--- Where the preview of a path shows: under the ones that are there, as it will lie.
-local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
+-- Where the preview of a path shows: over the ones that are there, as it will lie.
+local function overPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
 	local function lying(at: CFrame, model: Model): any
 		local l = plotCF:ToObjectSpace(at)
 		local _, yaw = l:ToOrientation()
@@ -727,7 +727,7 @@ local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CF
 		end
 	end
 	local rec = lying(cf, ghost)
-	return cf + Vector3.new(0, PathLayers.under(rec, laid) - rec.y, 0)
+	return cf + Vector3.new(0, PathLayers.over(rec, laid) - rec.y, 0)
 end
 
 local function update()
@@ -811,7 +811,7 @@ local function update()
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(if isPath and not stays then underPaths(cf, s.ghost, paths, s.plotCF) else cf)
+			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
 			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
 			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall

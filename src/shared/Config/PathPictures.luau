@@ -1,6 +1,6 @@
 -- The pictures of the paths, seen from above, made in Blender (assets/blender/path_sheets.py,
--- assets/textures/Path_*.png). Each is the number of the uploaded image. While any of them is "",
--- paths are the single tiles they were before (Models/PathSurface.luau).
+-- assets/textures/Path_*.png). Each is the number of the uploaded image.
+-- Models/PathSurface.luau draws the paths with them.
 --
 -- `turned` is the same picture upside down, for the two that don't look the same that way.
 export type Picture = { id: string, turned: string? }

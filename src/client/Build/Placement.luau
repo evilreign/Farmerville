@@ -470,6 +470,8 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 			elseif d.Transparency < 1 then
 				d.Transparency = 0.4 + d.Transparency * 0.6
 			end
+		elseif d:IsA("Texture") and d.Transparency < 1 then
+			d.Transparency = 0.4 + d.Transparency * 0.6
 		elseif d:IsA("ParticleEmitter") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
 			d.Enabled = false
 		elseif d:IsA("Light") then

@@ -246,7 +246,10 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 			local cuts = { 0, 2 * half }
 			for _, j in close[i] do
 				for _, away in { -BESIDE, BESIDE } do
-					local from, to = crossing(paths[j], x + nx * away, z + nz * away, dx, dz, EDGE)
+					local from, to = crossing(paths[j], x + nx * away, z + nz * away, dx, dz, 0)
+					if not from then
+						from, to = crossing(paths[j], x + nx * away, z + nz * away, dx, dz, EDGE)
+					end
 					for _, t in { from or 0, to or 0 } do
 						if t > 0 and t < 2 * half then
 							table.insert(cuts, t)
@@ -366,39 +369,19 @@ function PathShape.pieces(size: number, turn: number): { Piece }
 		return { { x = 0, z = 0, sx = size, sz = size } }
 	end
 	local long, short = size * math.cos(a), size * math.sin(a)
-	local reach = (long + short) / 2 -- of the box round the turned square
+	-- The corners of the square, in the box round it.
+	local e = (long + short) / 2
+	local corners = { { -e, -e + short }, { e - short, -e }, { e, e - short }, { -e + short, e } }
 	local out: { Piece } = {}
-	for q = 0, 3 do
-		-- One wedge on each side: its long side is a side of the square.
-		local sx, sz = if q % 2 == 0 then long else short, if q % 2 == 0 then short else long
-		local cx, cz
-		if q == 0 then -- on the -z side
-			cx, cz = 1, 1
-		elseif q == 1 then -- +x
-			cx, cz = -1, 1
-		elseif q == 2 then -- +z
-			cx, cz = -1, -1
-		else
-			cx, cz = 1, -1
+	for q, p in corners do
+		-- One wedge on each side: its long side is a side of the square, its right angle is inside.
+		local r = corners[q % 4 + 1]
+		local x, z = (p[1] + r[1]) / 2, (p[2] + r[2]) / 2
+		local cx, cz = math.sign(p[1] - x), math.sign(r[2] - z)
+		if cx * x + cz * z > 0 then
+			cx, cz = -cx, -cz
 		end
-		table.insert(out, { x = 0, z = 0, sx = sx, sz = sz, cx = cx, cz = cz })
-	end
-	-- The corners of the square, seen along the picture.
-	local e = reach
-	local corners = { { -e + short, -e }, { e, -e + short }, { e - short, e }, { -e, e - short } }
-	for q, piece in out do
-		local p, r = corners[q], corners[q % 4 + 1]
-		piece.x, piece.z = (p[1] + r[1]) / 2, (p[2] + r[2]) / 2
-		-- The right angle is on the side of the middle.
-		local mx, mz = (p[1] + r[1]) / 2, (p[2] + r[2]) / 2
-		piece.sx, piece.sz = math.abs(p[1] - r[1]), math.abs(p[2] - r[2])
-		local one = p[1] * mx + r[2] * mz -- the corner (p.x, r.z) or (r.x, p.z), whichever is nearer
-		local two = r[1] * mx + p[2] * mz
-		if one < two then
-			piece.cx, piece.cz = math.sign(p[1] - mx), math.sign(r[2] - mz)
-		else
-			piece.cx, piece.cz = math.sign(r[1] - mx), math.sign(p[2] - mz)
-		end
+		table.insert(out, { x = x, z = z, sx = math.abs(p[1] - r[1]), sz = math.abs(p[2] - r[2]), cx = cx, cz = cz })
 	end
 	local middle = math.abs(long - short)
 	if middle > 0.001 then

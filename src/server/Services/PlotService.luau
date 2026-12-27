@@ -32,6 +32,8 @@ local PenGates = require(Shared.PenGates)
 local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
 local PathLayers = require(Shared.PathLayers)
+local PathShape = require(Shared.PathShape)
+local PathSurface = require(Shared.Models.PathSurface)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
@@ -89,6 +91,7 @@ type PlotState = {
 	visualTier: number,
 	pens: FarmPens.Farm?, -- cached, nil after a change
 	laid: { [string]: PathLayers.Laid }?, -- where the paths lay after the last change
+	joined: PathShape.Known?, -- what PathShape keeps between changes
 }
 
 local plots: { PlotState } = {}
@@ -768,8 +771,9 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- Paths that overlap lie on each other in thin layers, a new one under the others (see
--- PathLayers). Only their models are raised; the records keep the ground they were laid on.
+-- Paths of one kind that touch are drawn as one (see PathShape). Different kinds lie on each other
+-- in thin layers, a new one over the others (see PathLayers): only their models are raised, the
+-- records keep the ground they were laid on.
 -- What stands on a path goes up and down with it, and that is in its record.
 local function settlePaths(state: PlotState)
 	if not state.data then
@@ -787,6 +791,7 @@ local function settlePaths(state: PlotState)
 	for _, rec in changed do
 		syncModel(state, rec)
 	end
+	local paths, lifts = {}, {}
 	for _, rec in items do
 		local p, model = laid[rec.uid], state.models[rec.uid]
 		if p and model then
@@ -794,6 +799,17 @@ local function settlePaths(state: PlotState)
 			if (model:GetPivot().Position - cf.Position).Magnitude > 1e-3 then
 				model:PivotTo(cf)
 			end
+			table.insert(paths, rec)
+			table.insert(lifts, p.lift)
+		end
+	end
+	state.joined = state.joined or {}
+	local shapes = PathShape.join(paths, lifts, state.joined)
+	for i, rec in paths do
+		local shape = shapes[i]
+		if shape then
+			local model = state.models[rec.uid]
+			PathSurface.apply(model, rec.id, shape, rec, model:GetPivot())
 		end
 	end
 	state.laid = laid
@@ -1235,11 +1251,10 @@ Net.register("Place", function(player, payload)
 	end
 	if PathLayers.isPath(rec.id) then
 		rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
-		table.insert(data.items, 1, rec) -- under the others
 	else
 		rec.y = heightOnPath(state, rec, cf)
-		table.insert(data.items, rec)
 	end
+	table.insert(data.items, rec)
 	spawnItem(state, rec)
 	layoutChanged(state)
 	return { ok = true, uid = rec.uid }
@@ -1450,10 +1465,10 @@ Net.register("Move", function(player, payload)
 	if not isPath then
 		rec.y = heightOnPath(state, rec, cf)
 	elseif not turned then
-		-- It goes under the others, like a new one.
+		-- It goes over other kinds, like a new one.
 		removeRecordFromData(state.data, rec.uid)
 		rec.y = PathLayers.ground(rec, state.data.items, state.data.barn, barnTierInfo(state.data))
-		table.insert(state.data.items, 1, rec)
+		table.insert(state.data.items, rec)
 	end
 	syncModel(state, rec)
 	layoutChanged(state)
