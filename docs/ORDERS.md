@@ -35,7 +35,8 @@ Walk up to Hank and press **E**:
   part of an order that pays well, and nobody gets an order with only old items. New is the furthest zone with a
   ticket, and the zone of an animal from further on.
 - Each board aims for 7 orders with old and new items and 3 with only new ones (`Orders.AGES`).
-- Until a player has something from their newest zone, none of the orders made from their bag can be filled at once.
+- After buying a ticket, the zone before still counts as the newest until the player has an animal or item from the
+  new one. Its items already turn up as extras.
 - The items the fewest orders ask for so far are picked first, and those that weren't on the last board before those that were.
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is

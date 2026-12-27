@@ -454,7 +454,7 @@ export type Pools = {
 	reach: { string },
 	ahead: { string }, -- from the next zone (AHEAD_CHANCE)
 	shown: string?, -- the one they are showing off
-	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new, less is from the next zone
+	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new, less is from a zone they have nothing from yet
 	last: { [string]: boolean }, -- what the board before this one asked for
 }
 
