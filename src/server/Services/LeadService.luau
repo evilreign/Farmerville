@@ -87,7 +87,18 @@ end
 
 -- The rope is drawn by every client (src/client/Chase/LeadRopes.luau) from
 -- the Blender rope pieces, for each animal with this tag and LedBy set.
+-- The chase rope (LassoBy, drawn by onlookers' Watch) comes off in the same
+-- step the lead rope goes on, so every client swaps one for the other in one
+-- frame. The catcher's own chase rope waits for this tag too (LeadRopes.handover).
+local function chaseRopeOff(animal: Model)
+	if animal.Parent then
+		animal:SetAttribute("LassoBy", nil)
+		animal:SetAttribute("LassoState", nil)
+	end
+end
+
 local function makeRope(lead: Lead)
+	chaseRopeOff(lead.animal)
 	CollectionService:AddTag(lead.animal, LeadService.ROPE_TAG)
 	lead.roped = true
 end
@@ -98,6 +109,7 @@ local function stop(lead: Lead)
 		leads[lead.player] = nil
 	end
 	local animal = lead.animal
+	chaseRopeOff(animal) -- ended before the lead rope went on
 	if lead.roped then
 		lead.roped = false
 		CollectionService:RemoveTag(animal, LeadService.ROPE_TAG)

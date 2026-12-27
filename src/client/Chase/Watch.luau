@@ -20,6 +20,7 @@ local RopeMesh = require(script.Parent.RopeMesh)
 local Watch = {}
 
 local WILD_TAG = "FV_WildAnimal" -- ChaseService.TAG
+local LEAD_TAG = "FV_Lassoed" -- LeadService.ROPE_TAG: the lead rope is on
 local SCAN_EVERY = 0.25
 
 type Watched = { lasso: Lasso.Lasso, state: string, character: Model }
@@ -74,7 +75,7 @@ local function scan()
 				local state = animal:GetAttribute("LassoState")
 				local chaser = if type(by) == "number" then Players:GetPlayerByUserId(by) else nil
 				local character = chaser and chaser.Character
-				if chaser and chaser ~= me and character and type(state) == "string" and animal:IsDescendantOf(workspace) then
+				if chaser and chaser ~= me and character and type(state) == "string" and animal:IsDescendantOf(workspace) and not animal:HasTag(LEAD_TAG) then
 					local w = watched[animal]
 					if w and w.character ~= character then
 						stopWatching(animal)
@@ -127,6 +128,11 @@ function Watch.start()
 			end
 		end
 		for animal, w in watched do
+			-- The lead rope (LeadRopes) takes over the frame its tag arrives.
+			if animal:HasTag(LEAD_TAG) then
+				stopWatching(animal)
+				continue
+			end
 			local ok = pcall(function()
 				w.lasso:update(dt)
 			end)

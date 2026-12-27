@@ -482,6 +482,10 @@ local function run(animal: Model, info: { [string]: any })
 	local promptTimer: thread? = nil
 	local reported = false
 	local caughtOnServer: boolean? = nil
+	-- Whether the server put the catch on the lasso (a lead rope follows);
+	-- nil until its answer arrives.
+	local serverLed: boolean? = nil
+	local handedOver = false -- the chase rope went to LeadRopes at cleanup
 
 	local function setPhase(p: Types.Phase)
 		phase = p
@@ -503,6 +507,10 @@ local function run(animal: Model, info: { [string]: any })
 				distance = animalS,
 			})
 			caughtOnServer = r.ok and r.caught == true
+			serverLed = caughtOnServer and r.led == true
+			if handedOver and not serverLed then
+				LeadRopes.drop(animal) -- no lead rope is coming
+			end
 			-- The naming screen comes through Net.AnimalClaimed: straight
 			-- after the cinematic outside World 1, at the barrier inside it.
 			if success and not caughtOnServer then
@@ -614,6 +622,7 @@ local function run(animal: Model, info: { [string]: any })
 		-- The tug starts as the noose cinches: say what to press first.
 		ui:mashSoon()
 		lasso = Lasso.new(character, animal, workspace, RopeMesh.tierOf(player))
+		LeadRopes.hold(animal) -- this chase draws the only rope on it
 		if tracks.Chase_Lasso then
 			play("Chase_Lasso", 0.2, 1, Config.THROW_FROM)
 		else
@@ -721,12 +730,20 @@ local function run(animal: Model, info: { [string]: any })
 			pcall(snd.Destroy, snd)
 		end
 		table.clear(sounds)
+		-- One rope at every moment: after a catch that goes on the lasso, the
+		-- chase rope stays until the lead rope arrives (LeadRopes.handover).
 		local l = lasso
-		if l then
-			pcall(function()
-				l:destroy()
-			end)
-			lasso = nil
+		lasso = nil
+		if l and phase == "success" and serverLed ~= false then
+			handedOver = true
+			LeadRopes.handover(animal, l)
+		else
+			if l then
+				pcall(function()
+					l:destroy()
+				end)
+			end
+			LeadRopes.drop(animal)
 		end
 		pcall(function()
 			ui:destroy()
