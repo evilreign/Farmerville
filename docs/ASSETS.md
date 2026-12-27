@@ -445,7 +445,7 @@ menu shares, and the icons. Upload each as an image and put its number in `src/s
 then the game draws its plain look. Menus use them through `C.board`, `C.icon` and `C.button({ art = true })`
 in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
 
-Build mode has 14 of the icons (`Hammer` to `Ruler` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
+Build mode has 13 of the icons (`Hammer` to `Path` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
 `lune run tests/build_screen/check.luau` checks it on common screens, and `tests/build_screen/draw.js` draws it.
 
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with

@@ -146,6 +146,10 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 		(paper:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
 	C.label({ Name = "World", Text = string.upper(world.name), FontFace = Fonts.western, TextSize = 25, TextColor3 = Colors.woodText, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 30), Parent = paper })
+	local lower = if world.subtitle then 20 else 0 -- the blurb makes room for the second line
+	if world.subtitle then
+		C.label({ Name = "Subtitle", Text = world.subtitle, FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(0, 57), Size = UDim2.new(1, 0, 0, 22), Parent = paper })
+	end
 	C.label({
 		Name = "Blurb",
 		Text = world.blurb,
@@ -153,8 +157,8 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 		TextSize = 17,
 		TextColor3 = Colors.woodText,
 		TextXAlignment = CENTER,
-		Position = UDim2.fromOffset(20, 58),
-		Size = UDim2.new(1, -40, 0, 64),
+		Position = UDim2.fromOffset(20, 58 + lower),
+		Size = UDim2.new(1, -40, 0, 64 - lower),
 		Parent = paper,
 	})
 	local _, button = C.button({

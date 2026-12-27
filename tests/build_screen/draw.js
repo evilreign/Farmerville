@@ -75,6 +75,8 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
     const el = document.createElement('div'), st = el.style;
     Object.assign(st, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', boxSizing: 'border-box', zIndex: n.ZIndex });
     if (n.class === 'ScrollingFrame' || n.ClipsDescendants) st.overflow = 'hidden';
+    if (n.class === 'ScrollingFrame') el.dataset.scrolls = '';
+    if (n.class === 'TextButton') el.dataset.button = n.Text || n.name;
     const corner = kids(n, 'UICorner')[0], stroke = kids(n, 'UIStroke')[0], grad = kids(n, 'UIGradient')[0];
     if (corner) st.borderRadius = (corner.CornerRadius[0] ? Math.min(w, h) * corner.CornerRadius[0] : corner.CornerRadius[1]) + 'px';
     if (n.BackgroundTransparency < 1) {
@@ -160,6 +162,12 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
     await page.setContent(`<style>${faces}</style>`);
     await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
     await page.evaluate(draw, { ...s, images, sizes, back: phone ? 'farm_phone' : 'farm_pc', bar: phone || name.endsWith('placing') ? null : screens.bar, at: phone ? [575, 170] : [872, 320] });
+    // A button that nobody can press: it, or the scrolling area that it is in, sticks out of the screen.
+    const lost = await page.evaluate(() => [...document.querySelectorAll('[data-button]')].filter(b => {
+      const box = (b.closest('[data-scrolls]') || b).getBoundingClientRect();
+      return box.left < -8 || box.top < -8 || box.right > innerWidth + 8 || box.bottom > innerHeight + 8;
+    }).map(b => b.dataset.button));
+    if (lost.length) { console.log(`${name}: off the screen: ${lost.join(', ')}`); process.exitCode = 1; }
     await page.screenshot({ path: path.join(out, name + '.png') });
   }
   await browser.close();

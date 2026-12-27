@@ -64,19 +64,22 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local preview = Viewport.create(area, function()
 		return Animals.build(variant, nil, finishId)
 	end, { group = group, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	C.label({
+	local kind = C.label({
 		Name = "Kind",
 		Text = AnimalInfo.label(variant, nil, finishId),
 		FontFace = Fonts.western,
 		TextSize = 15,
 		TextColor3 = Colors.woodText,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextScaled = true, -- "Diamond Komodo Dragon" has to fit too
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 8, 0, 20),
 		LayoutOrder = 2,
 		Parent = body,
 	})
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = 12
+	limit.MaxTextSize = 15
+	limit.Parent = kind
 	local status = C.label({
 		Name = "Status",
 		Text = "",
@@ -126,8 +129,8 @@ local function facts(group: AnimalIndex.SpeciesGroup): string
 end
 
 -- A species: its name and facts, then its cards: one for each of its colours, or
--- in gold and diamond one for each of its bodies.
-local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, cards: { Card })
+-- in gold and diamond one for each of its bodies. In a narrow window the facts go under the name.
+local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, cards: { Card }, narrow: boolean)
 	local infos = AnimalIndex.cards(group.variants, section)
 	if #infos == 0 then
 		return
@@ -140,19 +143,20 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, s
 		Parent = parent,
 	})
 	Theme.list(block, Enum.FillDirection.Vertical, 8)
-	local sign = C.frame({ Name = "Sign", Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = block })
+	local sign = C.frame({ Name = "Sign", Size = if narrow then UDim2.fromScale(1, 0) else UDim2.fromOffset(0, 36), AutomaticSize = if narrow then Enum.AutomaticSize.Y else Enum.AutomaticSize.X, LayoutOrder = 1, Parent = block })
 	Theme.woodSign(sign, Theme.Radius.small)
-	Theme.padding(sign, 0, 14, 0, 14)
+	local edge = if narrow then 6 else 0
+	Theme.padding(sign, edge, 14, edge, 14)
 	C.label({
 		Name = "Heading",
 		RichText = true,
-		Text = string.format("%s   <font size=\"15\" color=\"%s\">%s</font>", AnimalInfo.speciesName(group.species), Theme.hex(Colors.woodTextDim), facts(group)),
+		Text = string.format("%s%s<font size=\"15\" color=\"%s\">%s</font>", AnimalInfo.speciesName(group.species), if narrow then "\n" else "   ", Theme.hex(Colors.woodTextDim), facts(group)),
 		FontFace = Fonts.western,
 		TextSize = 20,
 		TextColor3 = Colors.woodText,
-		TextWrapped = false,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
+		TextWrapped = narrow,
+		AutomaticSize = if narrow then Enum.AutomaticSize.Y else Enum.AutomaticSize.X,
+		Size = if narrow then UDim2.fromScale(1, 0) else UDim2.fromScale(0, 1),
 		Parent = sign,
 	})
 	local grid = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = block })
@@ -207,7 +211,8 @@ function IndexWindow.open()
 			end
 
 			local row = C.frame({ Name = "Sections", Size = UDim2.new(1, 0, 0, TAB_HEIGHT), Parent = win.content })
-			Theme.list(row, Enum.FillDirection.Horizontal, TAB_GAP)
+			local gap = if win.narrow then 4 else TAB_GAP
+			Theme.list(row, Enum.FillDirection.Horizontal, gap)
 			local top = TAB_HEIGHT + 8
 			local function pageFor(section: AnimalIndex.Section): Page
 				local id = section.finish or "Sizes"
@@ -218,7 +223,7 @@ function IndexWindow.open()
 					local page: Page = { scroll = scroll, cards = {} }
 					pages[id] = page
 					for i, group in groups do
-						speciesBlock(scroll, group, section, i, win.group, page.cards)
+						speciesBlock(scroll, group, section, i, win.group, page.cards, win.narrow)
 					end
 				end
 				return pages[id]
@@ -258,8 +263,8 @@ function IndexWindow.open()
 					style = "wood",
 					art = true,
 					font = Fonts.western,
-					textSize = 17,
-					Size = UDim2.new(1 / n, -TAB_GAP * (n - 1) / n, 1, 0),
+					textSize = if win.narrow then 14 else 17,
+					Size = UDim2.new(1 / n, -gap * (n - 1) / n, 1, 0),
 					LayoutOrder = i,
 					Parent = row,
 					onClick = function()

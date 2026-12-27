@@ -191,22 +191,23 @@ function group(itemIds: { string }): Model
 	return model
 end
 
-local function tabIcon(tile: GuiObject, tab: Tab, viewportGroup: string)
+local function tabIcon(tile: GuiObject, tab: Tab, viewportGroup: string, height: number)
 	Viewport.create(tile, tab.icon, {
 		Name = "Icon",
 		group = viewportGroup,
 		spin = false,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 4),
-		Size = UDim2.new(1, -20, 0, 86),
+		Size = UDim2.new(1, -20, 0, height),
 		yaw = 28,
 		pitch = 14,
 		zoom = 0.9,
 	})
 end
 
--- One big icon tile per tab, sharing the full width. Returns select(tab).
-local function tabRow(parent: Frame, viewportGroup: string, onSelect: (Tab) -> ()): (Tab) -> ()
+-- One big icon tile per tab, sharing the full width. In a narrow window a long name takes
+-- two lines. Returns select(tab).
+local function tabRow(parent: Frame, viewportGroup: string, narrow: boolean, onSelect: (Tab) -> ()): (Tab) -> ()
 	local row = C.frame({
 		Name = "Tabs",
 		Position = UDim2.fromOffset(INSET, INSET + TITLE_HEIGHT),
@@ -242,17 +243,17 @@ local function tabRow(parent: Frame, viewportGroup: string, onSelect: (Tab) -> (
 		})
 		Theme.corner(tile, Theme.Radius.medium)
 		local stroke = Theme.stroke(tile, RIM, 2)
-		tabIcon(tile, tab, viewportGroup)
+		tabIcon(tile, tab, viewportGroup, if narrow then 72 else 86)
 		C.label({
 			Name = "Label",
 			Text = tab.name,
 			FontFace = Fonts.bodyHeavy,
-			TextSize = if #TABS > 4 then 17 else 19,
+			TextSize = if narrow then 15 elseif #TABS > 4 then 17 else 19,
 			TextColor3 = Theme.ButtonText,
-			TextWrapped = false,
+			TextWrapped = narrow,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Position = UDim2.new(0, 0, 1, -32),
-			Size = UDim2.new(1, 0, 0, 26),
+			Position = UDim2.new(0, 0, 1, if narrow then -43 else -32),
+			Size = UDim2.new(1, 0, 0, if narrow then 38 else 26),
 			Parent = tile,
 		})
 		paint[tab] = function(hover: boolean)
@@ -597,7 +598,7 @@ function Inventory.open()
 					refresh()
 				end
 			end)
-			local select = tabRow(panel, win.group, function(tab)
+			local select = tabRow(panel, win.group, win.narrow, function(tab)
 				current = tab
 				lastTab = tab
 				tooltip.hide()
