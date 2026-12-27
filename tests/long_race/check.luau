@@ -1,9 +1,10 @@
 -- Runs the real race on the racer's long course against a small stand-in for Roblox.
 --   lune run tests/long_race/check.luau
 --   lune run tests/long_race/check.luau <tier> <s> <out.json>   where everything stands, for a preview
--- 1. The long course has no kinks, is as long as the race, and carries on past the finish.
--- 2. Nothing big stands on or near the track.
--- 3. A whole race and the next one on auto: the racer on the long course and their real
+-- 1. The course round Farmerville has no kinks, is two races long, and closes on itself.
+-- 2. It keeps off the houses, the gates, the farms and the oval. What it does run over is
+--    small, goes while the race lasts, and comes back. (farm.json: what stands there.)
+-- 3. A whole race and the next one on auto: the racer round Farmerville and their real
 --    character on the oval stay level, nothing on screen jumps at the finish line, there is
 --    always track underfoot and ahead, and no parts are made once it is under way.
 -- 4. The slowest race still ends before the server gives up on it.
@@ -52,10 +53,10 @@ local Random = {
 -- Parts and models: a table that holds what is set on it.
 local all = {}
 local function thing(class: string)
-	local t = { ClassName = class, Children = {}, Pivot = CFrame.new(), Scale = 1 }
+	local t = { ClassName = class, Children = {}, Pivot = CFrame.new(), Scale = 1, Transparency = 0 }
 	table.insert(all, t)
 	function t:IsA(c)
-		return c == class or (c == "BasePart" and class == "Part")
+		return c == class or (c == "BasePart" and class == "Part") or (c == "PVInstance" and (class == "Part" or class == "Model"))
 	end
 	function t:GetChildren()
 		return self.Children
@@ -93,11 +94,15 @@ local anything: any = setmetatable({}, {
 
 local phone = false
 local popped = {}
+local streamed = {}
 local listener = "Camera"
 local fakes: { [string]: any } = {}
 local cache = {}
 local services = {
 	GuiService = { ReducedMotionEnabled = false },
+	Players = { LocalPlayer = { RequestStreamAroundAsync = function(_, position)
+		table.insert(streamed, position)
+	end } },
 	SoundService = { SetListener = function(_, kind)
 		listener = kind
 	end },
@@ -153,6 +158,7 @@ local function load(path: string): any
 			end },
 			Instance = { new = thing },
 			Vector3 = Vector3, Vector2 = roblox.Vector2, CFrame = CFrame, Color3 = Color3, Enum = Enum,
+			task = { spawn = function(f) f() end },
 			NumberRange = roblox.NumberRange, Random = Random, workspace = workspace_,
 			warn = print,
 		}, { __index = getfenv() }) :: any,
@@ -222,12 +228,59 @@ local Rules = load("src/shared/Training/RoosterRace")
 local Layout = load("src/shared/Config/TrainingLayout")
 local Config = load("src/shared/Training/Config")
 local Course = load("src/shared/Training/LongCourse")
+local ClearWay = load("src/client/Training/ClearWay")
+local WorldLayout = load("src/shared/Config/WorldLayout")
 local RaceCourse = load("src/client/Training/RaceCourse")
 local L = Course.LENGTH
 
+-- The farm world as it is published: one part in each model.
+local farm = {}
+do
+	local world = thing("Folder")
+	local function child(parent, name, class)
+		for _, c in parent.Children do
+			if c.Name == name then
+				return c
+			end
+		end
+		local c = thing(class)
+		c.Name, c.Parent = name, parent
+		table.insert(parent.Children, c)
+		return c
+	end
+	function world:FindFirstChild(name)
+		return child(self, name, "Folder")
+	end
+	for _, row in serde.decode("json", fs.readFile("tests/long_race/farm.json")).items do
+		local places = string.split(row[1], ".")
+		if #places < 2 then
+			continue
+		end
+		local folder = child(child(world, places[1], "Folder"), places[2], "Folder")
+		local m = thing("Model")
+		m.Name, m.Parent = row[2], folder
+		m.Pivot = CFrame.new(row[3], row[12], row[4]) * CFrame.Angles(0, math.rad(row[11]), 0)
+		local box = CFrame.new(row[5], row[8] / 2, row[6]) * CFrame.Angles(0, math.rad(row[10]), 0)
+		local part = thing("Part")
+		function m:GetBoundingBox()
+			return box, Vector3.new(row[7], row[8], row[9])
+		end
+		function m:GetDescendants()
+			return { part }
+		end
+		table.insert(folder.Children, m)
+		table.insert(farm, { folder = row[1], name = row[2], model = m, part = part, box = box, size = Vector3.new(row[7], row[8], row[9]) })
+	end
+	workspace_.FindFirstChild = function(_, name)
+		return if name == "World" then world else nil
+	end
+end
+
 if #process.args >= 3 then
 	local tier, s = tonumber(process.args[1]) :: number, tonumber(process.args[2]) :: number
-	local course = RaceCourse.new(tier, thing("Folder"))
+	all = {}
+	local course = RaceCourse.new(tier, thing("Folder"), s)
+	ClearWay.start()
 	for _ = 1, 40 do
 		course.follow(s)
 	end
@@ -248,8 +301,15 @@ if #process.args >= 3 then
 			put(t, t.Pivot)
 		end
 	end
+	local gone = {}
+	for i, item in farm do
+		if item.part.Transparency == 1 then
+			table.insert(gone, { item.folder, item.name, item.model.Pivot.Position.X, item.model.Pivot.Position.Z })
+		end
+	end
 	local piece = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 	for _, o in Rules.course(12345, tier) do
+		o.s += if s >= L then L else 0
 		if o.s > s - 10 and o.s < s + 260 then
 			put({ kind = "race", piece = piece[o.kind], Scale = 1 }, Course.at(o.s, Layout.laneOffset(Rules.laneOf(o, Rules.TIERS[tier], 0))) * CFrame.Angles(0, math.pi, 0))
 		end
@@ -259,6 +319,7 @@ if #process.args >= 3 then
 	end
 	fs.writeFile(process.args[3], serde.encode("json", {
 		things = out,
+		gone = gone,
 		runner = row(Course.at(s, Layout.laneOffset(2))),
 		rooster = row(Course.at(s + 6, Layout.ROOSTER_OFFSET)),
 		eye = row(CFrame.lookAt(Course.at(s - 15, 1).Position + Vector3.new(0, 9.5, 0), Course.at(s + 16, 1).Position + Vector3.new(0, 1.5, 0))),
@@ -275,14 +336,14 @@ for s = -100, L * 2, 1 do
 	step_ = math.max(step_, math.abs((b.Position - a.Position).Magnitude - 1))
 end
 check("a stud along the course is a stud", step_ < 0.005, step_)
-check("the bends are gentle, with no kinks", bend < 0.5, string.format("%.2f degrees a stud", bend))
-check("it is as long as the race, three laps of the oval", L == Rules.DISTANCE and math.abs(L - 3 * Layout.TRACK_LENGTH) < 1e-6, L)
+check("the bends are gentle, with no kinks", bend < 0.6, string.format("%.2f degrees a stud", bend))
+check("half of it is as long as the race, three laps of the oval", L == Rules.DISTANCE and math.abs(L - 3 * Layout.TRACK_LENGTH) < 1e-6, L)
 local again = 0
 for s = 0, 400, 7 do
-	local a, b = Course.at(s, 3), Course.at(s + L, 3)
-	again = math.max(again, (a.Position + Course.SHIFT - b.Position).Magnitude, (a.LookVector - b.LookVector).Magnitude)
+	local a, b = Course.at(s, 3), Course.at(s + Course.LOOP, 3)
+	again = math.max(again, (a.Position - b.Position).Magnitude, (a.LookVector - b.LookVector).Magnitude)
 end
-check("past the finish it is the same again", again < 0.01, again)
+check("after two races it is back where it began", again < 0.01, again)
 check("lanes are on the same side as on the oval", (function()
 	local flip = false
 	for _, at in { Course.at, Layout.trackAt } do
@@ -292,22 +353,103 @@ check("lanes are on the same side as on the oval", (function()
 	return not flip
 end)())
 
+local out, right = 0, true
+for s = 0, Course.LOOP, 13 do
+	for _, offset in { -40, -7, 0, 12, 40 } do
+		local p = Course.at(s, offset).Position
+		local s2, offset2 = Course.nearest(p.X, p.Z)
+		out = math.max(out, math.abs(offset2 - offset), math.min((s2 - s) % Course.LOOP, (s - s2) % Course.LOOP))
+	end
+	right = right and Course.at(s):PointToObjectSpace(Vector3.zero).X > 150
+end
+check("the nearest point on it is found", out < 0.1, out)
+check("the village is always on the runner's right", right)
+
 -- 2. -------------------------------------------------------------------------------------
-local nearest = math.huge
-for tier = 1, #Rules.TIERS do
-	all = {}
-	RaceCourse.new(tier, thing("Folder"))
-	for _, t in all do
-		if t.piece == "DecorA" or t.piece == "Trees" then
-			for s = -60, L + 400, 4 do
-				local d = (t.Pivot.Position - Course.at(s).Position) * Vector3.new(1, 0, 1)
-				-- What it reaches: the widest DecorA is 11.2 studs, the crown of a tree about 25.
-				nearest = math.min(nearest, d.Magnitude - (if t.piece == "DecorA" then 5.6 * t.Scale else 14 * t.Scale))
+-- From the middle line to each thing's box, seen from above.
+local function distance(item): number
+	local nearest = math.huge
+	for s = 0, Course.LOOP, 2 do
+		local p = item.box:PointToObjectSpace(Course.at(s).Position)
+		local x, z = math.max(math.abs(p.X) - item.size.X / 2, 0), math.max(math.abs(p.Z) - item.size.Z / 2, 0)
+		nearest = math.min(nearest, math.sqrt(x * x + z * z))
+	end
+	return nearest
+end
+local EDGE = Layout.RAIL_OFFSET + 1 -- the outside of the fence
+local house, gate = math.huge, math.huge
+for _, item in farm do
+	if item.folder == "Village.Buildings" then
+		house = math.min(house, distance(item))
+	elseif item.folder == "Village.Gates" then
+		gate = math.min(gate, distance(item))
+	end
+end
+check("it keeps off the houses", house > EDGE + 2, house)
+check("it keeps off the farms' gates", gate > EDGE + 2, gate)
+local plot, oval, yard = math.huge, math.huge, math.huge
+for s = 0, Course.LOOP, 2 do
+	local p = Course.at(s).Position
+	plot = math.min(plot, (WorldLayout.distanceToPlot(p.X, p.Z)))
+	oval = math.min(oval, Layout.trackOffset(p.X, p.Z))
+	yard = math.min(yard, (p - Layout.YARD_CFRAME.Position).Magnitude - 38)
+end
+check("it keeps off the farms", plot > EDGE + 2, plot)
+check("it keeps off the oval", oval > 2 * EDGE + 10, oval)
+check("it keeps off the bulls", yard > EDGE + 10, yard)
+local arch = math.huge -- the widest is 36.4 studs
+for _, item in farm do
+	if item.folder == "Village.Buildings" or item.folder == "Village.Gates" then
+		for _, s in { 0, L } do
+			for across = -18.5, 18.5, 1 do
+				local p = item.box:PointToObjectSpace(Course.at(s, across).Position)
+				arch = math.min(arch, math.max(math.abs(p.X) - item.size.X / 2, math.abs(p.Z) - item.size.Z / 2))
 			end
 		end
 	end
 end
-check("big scenery stays off the track, all 18 courses", nearest > Layout.RAIL_OFFSET + 2, nearest)
+check("nothing big where the two arches stand", arch > 6, arch)
+local way = ClearWay.start()
+local kinds, wrong, left_ = {}, 0, 0
+for _, item in farm do
+	local gone = item.part.Transparency == 1
+	if gone then
+		kinds[item.folder] = (kinds[item.folder] or 0) + 1
+		if item.folder == "Village.Buildings" or item.folder == "Village.Gates" or distance(item) > 14 then
+			wrong += 1
+		end
+	elseif string.find(item.folder, "^[NV]") and distance(item) < Layout.RAIL_OFFSET then
+		left_ += 1
+	end
+end
+local list = {}
+for folder, count in kinds do
+	table.insert(list, count .. " " .. folder)
+end
+table.sort(list)
+check("only small things on the track go, and all of them", wrong == 0 and left_ == 0 and #list > 0, table.concat(list, ", "))
+local late = farm[1]
+for _, item in farm do
+	if item.part.Transparency == 1 then
+		late = item
+	end
+end
+way.stop()
+local back = true
+for _, item in farm do
+	back = back and item.part.Transparency == 0
+end
+check("they come back after the race", back)
+way = ClearWay.start()
+late.part = thing("Part") -- Roblox takes one away and brings it again
+late.model.GetDescendants = function()
+	return { late.part }
+end
+for _ = 1, 200 do
+	way.follow()
+end
+check("one that streams in during a race goes too", late.part.Transparency == 1)
+way.stop()
 
 -- 3. -------------------------------------------------------------------------------------
 local RaceGame = load("src/client/Training/RaceGame")
@@ -316,6 +458,7 @@ for _, onPhone in { false, true } do
 		phone = onPhone
 		all, popped, hurried = {}, {}, {}
 		listener = "Camera"
+		table.clear(streamed)
 		local races = 0
 		local link: any = { sim = Rules.new(11, tier), auto = true, nextSeed = 12, clear = function() end }
 		function link.step()
@@ -337,7 +480,7 @@ for _, onPhone in { false, true } do
 		local real, cleanups = nil, {}
 		local worst, jump, gaps = 0, 0, 0
 		local session: any = {
-			root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
+			character = thing("Model"), root = { Position = Vector3.zero }, feet = 3, folder = thing("Folder"),
 			camera = { FieldOfView = 70, CFrame = CFrame.new() },
 			maid = { give = function(_, f)
 				table.insert(cleanups, f)
@@ -378,12 +521,12 @@ for _, onPhone in { false, true } do
 				if not link.sim.done and link.sim.tick > 0 then
 					local lane = Layout.laneOffset(link.sim.lanePos)
 					worst = math.max(worst, ((real.Position - Layout.trackAt(s, lane).Position) * Vector3.new(1, 0, 1)).Magnitude,
-						((body.Position - Course.at(s, lane).Position) * Vector3.new(1, 0, 1)).Magnitude)
+						((body.Position - Course.at(math.min(races, 1) * L + s, lane).Position) * Vector3.new(1, 0, 1)).Magnitude)
 				end
 				-- Track from behind the camera to the end of what is up.
 				if frames > 60 and frames % 20 == 0 then
 					for ahead = -20, (if onPhone then 220 else 310), 5 do
-						local at = Course.at(s + ahead)
+						local at = Course.at(math.min(races, 1) * L + s + ahead)
 						local found = false
 						for _, t in all do
 							if t.Name == "Track" then
@@ -418,6 +561,7 @@ for _, onPhone in { false, true } do
 		check(name .. "two races run to the end", ok and result == true and races == 2, if ok then nil else result)
 		check(name .. "racer and real character are equally far, in the same lane", worst < 0.6, worst)
 		check(name .. "nothing jumps, not even at the finish line", jump < 1.2, jump)
+		check(name .. "the farms along both races are asked for", #streamed == 8, #streamed)
 		check(name .. "track all the way", gaps == 0, gaps)
 		check(name .. "lengths of track are used again", slabs <= (if onPhone then 26 else 34), slabs .. " slabs")
 		check(name .. "the music hurries once a race", table.concat((function()

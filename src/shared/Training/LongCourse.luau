@@ -1,65 +1,116 @@
 --!strict
--- The shape of the course the racer sees. It is as long as the whole race, with three
--- gentle bends instead of the oval's tight ones, and it exists only on their own screen
--- (client/Training/RaceCourse), far from everything else. Everyone else sees them go
--- round the oval in the farm world: `s` studs into a race is the same `s` on both
+-- The way the racer runs on their own screen: once round Farmerville, between the village
+-- and the farms, past every farm's gate. A race is half of it, and it closes on itself, so
+-- on Auto the next race runs straight on over the line. Everyone else sees them go round
+-- the oval instead: `s` studs into a race is the same `s` on both
 -- (Config/TrainingLayout.trackAt), so their distance, lane and jumps match.
 --
--- It repeats: past the finish comes the same course again, moved along by SHIFT and facing
--- the same way. Auto runs straight on over the line, and the client then moves everything
--- back by SHIFT, so it never gets further away.
+-- The village lies on the runner's right, which is the rooster's side. The track itself is
+-- only on the racer's screen (client/Training/RaceCourse); nothing is built in the world.
+--
+-- To move it, change RADII and run tests/long_race/check.luau: it measures how far the
+-- track stays from the houses, the gates and the farms.
 
 local RoosterRace = require(script.Parent.RoosterRace)
 
 local LongCourse = {}
 
-LongCourse.LENGTH = RoosterRace.DISTANCE
+LongCourse.LENGTH = RoosterRace.DISTANCE -- one race
+LongCourse.LOOP = 2 * LongCourse.LENGTH -- all the way round
 
--- Past the farm and World 1 in z, and running away from both, so that neither is in view.
-local START = CFrame.new(0, 0, -7000)
--- Studs along the middle line, and degrees it turns left in them. They add up to no turn at all.
--- The last piece, straight, is whatever is left of LENGTH.
-local BENDS = { { 170, 0 }, { 110, 35 }, { 130, 0 }, { 170, -60 }, { 110, 0 }, { 80, 25 } }
+-- Studs from the middle of the market to the middle of the track, every 18 degrees from
+-- +Z towards +X. A smooth line runs through them.
+local RADII = {
+	237.4, 259.1, 316.3, 344.1, 318.6, 291.1, 279.4, 272.3, 262.4, 259.3,
+	266.1, 277.8, 289.3, 294.9, 297.0, 300.0, 298.5, 286.2, 262.9, 242.4,
+}
+local START = math.rad(294) -- a race starts beside the oval, and the next one across the village
+-- How high the track lies. The ground of the village is flat, at 0: level with it, the two
+-- would flicker far off, and the grass would stick through.
+LongCourse.HEIGHT = 0.3
 
-type Piece = { from: number, at: CFrame, curve: number } -- curve: radians to the left per stud
+local COUNT = #RADII
+local STEP = 2 * math.pi / COUNT
 
--- `d` studs on from `at`, along a curve.
-local function along(at: CFrame, curve: number, d: number): CFrame
-	if curve == 0 then
-		return at * CFrame.new(0, 0, -d)
+-- The second derivatives of a cubic spline through RADII that closes on itself.
+local bends = table.create(COUNT, 0)
+for _ = 1, 40 do
+	for i = 1, COUNT do
+		local before, after = (i - 2) % COUNT + 1, i % COUNT + 1
+		bends[i] = (6 * (RADII[before] - 2 * RADII[i] + RADII[after]) / STEP ^ 2 - bends[before] - bends[after]) / 4
 	end
-	local a = curve * d
-	return at * CFrame.new((math.cos(a) - 1) / curve, 0, -math.sin(a) / curve) * CFrame.Angles(0, a, 0)
 end
 
-local pieces: { Piece } = {}
+local function radius(angle: number): number
+	local at = angle / STEP % COUNT
+	local i = math.floor(at) % COUNT + 1
+	local j = i % COUNT + 1
+	local b = at - math.floor(at)
+	local a = 1 - b
+	return a * RADII[i] + b * RADII[j] + ((a ^ 3 - a) * bends[i] + (b ^ 3 - b) * bends[j]) * STEP ^ 2 / 6
+end
+
+-- The way round as points a stud or so apart, evenly. An angle that goes down keeps the
+-- market on the right.
+local POINTS = math.floor(LongCourse.LOOP + 0.5)
+local SPACING = LongCourse.LOOP / POINTS
+local points: { Vector3 } = {}
+local sAtDegree: { number } = {} -- roughly how far along you are at each degree
 do
-	local s, at = 0, START
-	for _, bend in BENDS do
-		local curve = math.rad(bend[2]) / bend[1]
-		table.insert(pieces, { from = s, at = at, curve = curve })
-		at = along(at, curve, bend[1])
-		s += bend[1]
+	local FINE = POINTS * 4
+	local function pointAt(i: number): Vector3
+		local angle = START - i / FINE * 2 * math.pi
+		return Vector3.new(math.sin(angle), 0, math.cos(angle)) * radius(angle)
 	end
-	-- Rounding must not leave it facing a hair to the side: every lap would add to it.
-	table.insert(pieces, { from = s, at = CFrame.new(at.Position), curve = 0 })
+	local length = 0
+	for i = 1, FINE do
+		length += (pointAt(i) - pointAt(i - 1)).Magnitude
+	end
+	-- It must be two races long to the hair. RADII are a few thousandths off that.
+	local fit = LongCourse.LOOP / length
+	local gone, before = 0, pointAt(0) * fit
+	points[1] = before
+	for i = 1, FINE do
+		local here = pointAt(i) * fit
+		local piece = (here - before).Magnitude
+		while #points < POINTS and #points * SPACING <= gone + piece do
+			table.insert(points, before:Lerp(here, (#points * SPACING - gone) / piece))
+		end
+		gone += piece
+		before = here
+		sAtDegree[math.floor(math.deg(START - i / FINE * 2 * math.pi) % 360) + 1] = gone
+	end
 end
-local last = pieces[#pieces]
-LongCourse.SHIFT = along(last.at, 0, LongCourse.LENGTH - last.from).Position - START.Position
+
+local function heading(i: number): Vector3
+	return points[(i + 1) % POINTS + 1] - points[(i - 1) % POINTS + 1]
+end
 
 -- The point `s` studs along, looking the way you run, and `offset` studs to the left of the
 -- middle line: the same lanes and rooster strip as TrainingLayout.trackAt.
 function LongCourse.at(s: number, offset: number?): CFrame
-	local rounds = math.floor(s / LongCourse.LENGTH)
-	local d = s - rounds * LongCourse.LENGTH
-	local piece = pieces[1]
-	for i = #pieces, 1, -1 do
-		if d >= pieces[i].from then
-			piece = pieces[i]
+	local along = s / SPACING % POINTS
+	local i = math.floor(along) % POINTS
+	local part = along - math.floor(along)
+	local at = points[i + 1]:Lerp(points[(i + 1) % POINTS + 1], part) + Vector3.new(0, LongCourse.HEIGHT, 0)
+	local way = heading(i):Lerp(heading((i + 1) % POINTS), part)
+	return CFrame.lookAt(at, at + way) * CFrame.new(-(offset or 0), 0, 0)
+end
+
+-- Where (x, z) is along the loop, and how many studs to the left of its middle line.
+-- Right for anything within 60 studs or so of it; further off, only that it is far.
+function LongCourse.nearest(x: number, z: number): (number, number)
+	local s = sAtDegree[math.floor(math.deg(math.atan2(x, z)) % 360) + 1]
+	local here = Vector3.new(x, 0, z)
+	local to = Vector3.zero
+	for _ = 1, 5 do
+		to = LongCourse.at(s):PointToObjectSpace(here)
+		if math.abs(to.X) > 120 then
 			break
 		end
+		s -= to.Z
 	end
-	return along(piece.at, piece.curve, d - piece.from) * CFrame.new(-(offset or 0), 0, 0) + LongCourse.SHIFT * rounds
+	return s % LongCourse.LOOP, -to.X
 end
 
 return LongCourse

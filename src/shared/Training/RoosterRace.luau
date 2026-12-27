@@ -3,8 +3,8 @@
 -- The client steps it as you play; the server steps the same thing again from
 -- what you pressed, so it works out what you earned itself (docs/TRAINING.md).
 --
--- You run by yourself, on a long course of your own (LongCourse) that others see as laps
--- of the oval. Left and right change lane, jump clears hurdles
+-- You run by yourself, on a course of your own round Farmerville (LongCourse) that others
+-- see as laps of the oval. Left and right change lane, jump clears hurdles
 -- and mud. Bales have to be dodged, and so do rollers, which cross from lane to
 -- lane. Golden corn is a burst of speed, and so is clearing a hurdle at the last
 -- moment. Beat the rooster. (What each of them looks like depends on the tier:
