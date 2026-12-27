@@ -29,31 +29,32 @@ are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
 |---|---|---|---|---|---|
-| 1 | 1 | free | 75 | 100 |  |
-| 2 | 1 | 100 | 115 | 150 | 5 |
-| 3 | 2 | 600 | 175 | 230 | 10 to 15 |
-| 4 | 2 | 2,500 | 265 | 350 | 15 to 20 |
-| 5 | 3 | 7,500 | 400 | 530 | 30 to 35 |
-| 6 | 3 | 20,000 | 600 | 800 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 900 | 1,200 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 1,350 | 1,800 | 70 to 80 |
-| 9 | 5 | 250,000 | 2,050 | 2,700 | 85 to 90 |
-| 10 | 5 | 500,000 | 3,100 | 4,100 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 4,700 | 6,200 | 90 to 110 |
-| 12 | 6 | 2,000,000 | 7,100 | 9,400 | 120 to 130 |
-| 13 | 7 | 4,000,000 | 10,700 | 14,200 | 140 |
-| 14 | 7 | 8,000,000 | 16,100 | 21,400 | around the third rebirth |
-| 15 | 8 | 12,000,000 | 24,200 | 32,200 | 120, after the third rebirth |
-| 16 | 8 | 20,000,000 | 36,500 | 48,400 | around the fourth rebirth |
-| 17 | 9 | 35,000,000 | 55,000 | 73,000 | 140 to 220 |
-| 18 | 9 | 60,000,000 | 82,500 | 110,000 | 220 to 250 |
+| 1 | 1 | free | 100 | 100 |  |
+| 2 | 1 | 100 | 155 | 150 | 5 |
+| 3 | 2 | 600 | 240 | 230 | 10 to 15 |
+| 4 | 2 | 2,500 | 370 | 350 | 15 to 20 |
+| 5 | 3 | 7,500 | 570 | 530 | 30 to 35 |
+| 6 | 3 | 20,000 | 870 | 800 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 1,320 | 1,200 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 2,000 | 1,800 | 70 to 80 |
+| 9 | 5 | 250,000 | 3,050 | 2,700 | 85 to 90 |
+| 10 | 5 | 500,000 | 4,650 | 4,100 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 7,050 | 6,200 | 90 to 110 |
+| 12 | 6 | 2,000,000 | 10,700 | 9,400 | 120 to 130 |
+| 13 | 7 | 4,000,000 | 16,100 | 14,200 | 140 |
+| 14 | 7 | 8,000,000 | 24,200 | 21,400 | around the third rebirth |
+| 15 | 8 | 12,000,000 | 36,300 | 32,200 | 120, after the third rebirth |
+| 16 | 8 | 20,000,000 | 54,500 | 48,400 | around the fourth rebirth |
+| 17 | 9 | 35,000,000 | 82,000 | 73,000 | 140 to 220 |
+| 18 | 9 | 60,000,000 | 123,000 | 110,000 | 220 to 250 |
 
 Every tier of the minigames, boots and lassos gives at least 1.5 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A bull gives about a third more than the race because a ride takes longer (36 seconds against
-32 on the first tier, 28 against 22 on the last). On Auto both come to about the same XP a minute, for the
-same skill.
+A race gives as much XP as the same tier of bull at first and a tenth more from the middle on, and is
+shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last). For the same skill, Speed comes in
+a quarter to a half faster than Strength (owner's request). World 1 takes about as long as before, because the
+animals need both.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
