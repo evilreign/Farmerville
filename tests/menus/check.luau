@@ -55,7 +55,7 @@ end
 local function fire(inst, name: string, ...)
 	send(idOf(inst) .. "/" .. name, ...)
 end
-for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, TextBox = { "FocusLost" }, Instance = { "Destroying" } } do
+for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, TextBox = { "Focused", "FocusLost" }, Instance = { "Destroying" } } do
 	for _, name in names do
 		roblox.implementProperty(class, name, function(self)
 			return signal(idOf(self) .. "/" .. name)
@@ -81,8 +81,12 @@ roblox.implementMethod("Model", "GetExtentsSize", function()
 	return Vector3.new(4, 4, 4)
 end)
 local viewport = Vector2.new(1280, 720)
-roblox.implementProperty("GuiBase2d", "TestSize", function()
-	return viewport
+local measured: { [string]: { Vector2 } } = {} -- by name: size and position on the screen, where a test needs them
+roblox.implementProperty("GuiBase2d", "TestSize", function(self)
+	return if measured[self.Name] then measured[self.Name][1] else viewport
+end)
+roblox.implementProperty("GuiBase2d", "TestPosition", function(self)
+	return if measured[self.Name] then measured[self.Name][2] else Vector2.zero
 end)
 
 local problems = {}
@@ -402,6 +406,7 @@ local function load(path: string)
 		end
 		-- Lune knows AbsoluteSize, but nothing here works it out.
 		local source = string.gsub(fs.readFile(path .. ".luau"), "%.AbsoluteSize", ".TestSize")
+		source = string.gsub(source, "%.AbsolutePosition", ".TestPosition")
 		source = string.gsub(source, "IsDescendantOf%(workspace%)", 'IsA("Model")') -- workspace is only a table here
 		loaded[path] = luau.load(source, { debugName = path, environment = own })()
 	end
@@ -768,6 +773,24 @@ for _, s in screens do
 	check(s[1] .. ": saves the name", asked[1] == "RenameAnimal" and not Naming.isOpen(), asked[1])
 end
 
+-- Where an animal's details stand, for every place a card can have
+local Card = load("src/client/UI/AnimalCard")
+local worst = nil
+for _, area in { Vector2.new(990, 540), Vector2.new(990, 350), Vector2.new(605, 860), Vector2.new(620, 300) } do
+	for _, size in { Vector2.new(134, 160), Vector2.new(290, 98), Vector2.new(440, 98) } do
+		for x = 0, area.X - size.X, 20 do
+			for y = -60, area.Y - 40, 20 do
+				local anchor, spot = Card.tooltipSpot(Vector2.new(x, y), size, area)
+				local corner = spot - anchor * Vector2.new(300, 185)
+				if corner.X < 0 or corner.Y < 0 or corner.X + 300 > area.X or corner.Y + 185 > area.Y then
+					worst = string.format("card %s at %d, %d in %s: %s", tostring(size), x, y, tostring(area), tostring(corner))
+				end
+			end
+		end
+	end
+end
+check("an animal's details stay on the board", worst == nil, worst)
+
 -- Trading
 local Trade = load("src/client/UI/TradeUI")
 Trade.start(player, function()
@@ -786,9 +809,9 @@ local function offers(mine: any, theirs: any, more: any?)
 	end
 	send("Trade", { kind = "view", view = v })
 end
-local nothing = { animals = {}, goods = {}, items = {} }
-local cows = { animals = { mine[1], mine[2] }, goods = { cow_milk = 4 }, items = { fence_t2 = 12 } }
-local frogs = { animals = { record("z", "Frog_Tree", "Montgomery the Thunderer", 6, "Diamond") }, goods = { ["llama_wool:Big:Gold"] = 2 }, items = {} }
+local nothing = { animals = {}, goods = {}, items = {}, coins = 0 }
+local cows = { animals = { mine[1], mine[2] }, goods = { cow_milk = 4 }, items = { fence_t2 = 12 }, coins = 1500 }
+local frogs = { animals = { record("z", "Frog_Tree", "Montgomery the Thunderer", 6, "Diamond") }, goods = { ["llama_wool:Big:Gold"] = 2 }, items = {}, coins = 50000000000 }
 for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_upright_phone", UPRIGHT } } :: { { any } } do
 	local to, screen = s[1], s[2]
 	others = { player }
@@ -824,6 +847,22 @@ for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_up
 	check("trade" .. to .. ": warns about nothing", string.find(find(playerGui.FV_Windows, "Line").Text, "you get nothing") ~= nil)
 	offers(cows, frogs, { theyAccepted = true, version = 7 })
 	look("trade_offers" .. to, screen, { "FV_Windows" })
+	-- Their animal, on the right (below, on an upright phone), in a window that is scaled.
+	local board = if to == "_upright_phone" then Vector2.new(709, 960) elseif to == "_small_phone" then Vector2.new(980, 470) elseif to == "_phone" then Vector2.new(1080, 560) else Vector2.new(1080, 680)
+	local from = Vector2.new(30, 20)
+	local at = if to == "" then Vector2.new(702, 133) elseif to == "_upright_phone" then Vector2.new(353, 540) elseif to == "_small_phone" then Vector2.new(509, 231) else Vector2.new(558, 230)
+	local size = if to == "" then Vector2.new(139, 165) elseif to == "_upright_phone" then Vector2.new(290, 108) elseif to == "_small_phone" then Vector2.new(410, 103) else Vector2.new(460, 103)
+	measured = { Ruler = { Vector2.new(100, 100) * C.currentScale, from }, Board = { board * C.currentScale, from }, Tile_z = { size * C.currentScale, from + at * C.currentScale } }
+	fire(find(playerGui.FV_Windows, "Tile_z"), "MouseEnter")
+	measured = {}
+	local tip = nil
+	for _, d in playerGui.FV_Windows:GetDescendants() do
+		tip = if d.Name == "AnimalTooltip" and d.Visible then d else tip
+	end
+	local left = if tip then tip.Position.X.Offset - tip.AnchorPoint.X * 300 else -1
+	check("trade" .. to .. ": an animal's details are on the board", tip ~= nil and left >= 0 and left + 300 <= board.X and tip.Position.Y.Offset >= 0 and tip.Position.Y.Offset <= board.Y, if tip then tostring(tip.Position) else "not shown")
+	look("trade_details" .. to, screen, { "FV_Windows" })
+	fire(find(playerGui.FV_Windows, "Tile_z"), "MouseLeave")
 	fire(find(playerGui.FV_Windows, "Accept"), "Activated")
 	check("trade" .. to .. ": accepts what is shown", asked[#asked] == "AcceptTrade" and lastArgs.version == 7 and lastArgs.on == true)
 	fire(find(playerGui.FV_Windows, "Tile_a"), "Activated")
@@ -841,6 +880,24 @@ for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_up
 	look("trade_amount" .. to, screen, { "FV_Windows" })
 	fire(find(sheet, "Step+10"), "Activated")
 	check("trade" .. to .. ": ten more", lastArgs.id == "fence_t2" and lastArgs.count == 22, lastArgs.count)
+	fire(find(sheet, "Tab_Coins"), "Activated")
+	look("trade_coins" .. to, screen, { "FV_Windows" })
+	check("trade" .. to .. ": shows the coins offered", find(sheet, "Box").Text == "1,500", find(sheet, "Box").Text)
+	for _, typed in { { "2,000", 2000 }, { "3.5k", 3500 }, { "9b", 125000 }, { "", 0 } } :: { { any } } do
+		fire(find(sheet, "Box"), "Focused")
+		find(sheet, "Box").Text = typed[1]
+		fire(find(sheet, "Box"), "FocusLost")
+		check("trade" .. to .. ": typing " .. typed[1], lastArgs.kind == "coins" and lastArgs.count == typed[2], lastArgs.count)
+	end
+	fire(find(sheet, "Plus2"), "Activated")
+	check("trade" .. to .. ": more coins with a button", lastArgs.count == 11500, lastArgs.count)
+	fire(find(sheet, "All"), "Activated")
+	check("trade" .. to .. ": all coins", lastArgs.count == 125000, lastArgs.count)
+	fire(find(sheet, "Box"), "Focused")
+	find(sheet, "Box").Text = "many"
+	local before = #asked
+	fire(find(sheet, "Box"), "FocusLost")
+	check("trade" .. to .. ": words are no amount", #asked == before and find(sheet, "Box").Text == "1,500")
 	fire(find(sheet, "Tab_Animals"), "Activated")
 	fire(find(sheet, "Done"), "Activated")
 	check("trade" .. to .. ": back to the offers", find(playerGui.FV_Windows, "Picker") == nil)

@@ -84,7 +84,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
-| `OfferTrade` | `{ kind: "animal" \| "good" \| "item", id, count }` how many of it you offer, 0 for none. Any change takes back both yeses | – |
+| `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |
 | `AcceptTrade` | `{ version, on }` yes to the two offers of that `version`; `on = false` takes it back | – |
 | `LeaveTrade` | `{}` stops the trade. Nothing changes hands | – |
 | `AdminMatchStats` | `{ on: boolean }` admins only, sets your Player attribute `MatchAnimalStats` (true or nil): chases use the animal's stats for yours | – |
