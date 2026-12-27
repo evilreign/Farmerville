@@ -122,7 +122,7 @@ end)
 
 F.lastInput, F.mouseAt = Enum.UserInputType.Touch, Vector2.zero
 local UIS = { TouchEnabled = true, MouseEnabled = false }
-for _, name in { "InputBegan", "InputChanged", "InputEnded", "TouchMoved", "TouchEnded" } do
+for _, name in { "InputBegan", "InputChanged", "InputEnded", "TouchMoved", "TouchEnded", "WindowFocusReleased" } do
 	UIS[name] = signal()
 end
 function UIS.GetLastInputType()
@@ -274,6 +274,7 @@ local stubs = {
 				ui.actions = buttons
 			end,
 			setTouch = function() end,
+			setPad = function() end,
 			setSnap = function() end,
 			destroy = function() end,
 		}
