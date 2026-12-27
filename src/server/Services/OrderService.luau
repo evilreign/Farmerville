@@ -26,6 +26,7 @@ local Animals = require(Shared.Animals)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
+local Worlds = require(Shared.Config.Worlds)
 
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
@@ -64,32 +65,35 @@ end
 
 -- What this player's orders can be made from (Orders.MIX).
 local function poolsFor(data: any): Orders.Pools
+	-- Zone 1 is always unlocked. An admin can own things from zones that aren't: those don't count.
+	local unlocked = math.max(1, data.unlockedZone)
 	local bag: { [string]: number } = {}
 	local fromAnimals: { [string]: boolean } = {}
 	local rarities: { [number]: boolean } = {}
 	for key, count in data.goods do
 		local good = Goods.parse(key)
-		if good and count > 0 then
+		if good and count > 0 and zoneOf(good) <= unlocked then
 			bag[good.id] = (bag[good.id] or 0) + count
 			rarities[rarityOf(good)] = true
 		end
 	end
 	for _, animal in data.animals do
 		local good = Goods.forSpecies(AnimalInfo.speciesOf(animal.variant))
-		if good then
+		if good and zoneOf(good) <= unlocked then
 			fromAnimals[good.id] = true
 			rarities[rarityOf(good)] = true
 		end
 	end
-	-- Someone who hasn't been anywhere yet starts in the first zone.
-	local reachZone = math.max(1, data.deepestZone)
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, shown = data.orders.shown }
+	local nextZone = Worlds.zone(Orders.WORLDS[1], unlocked + 1)
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown }
 	for _, good in Goods.LIST do
 		local id = good.id
 		if fromAnimals[id] then
 			table.insert(pools.animals, id)
 		end
-		if zoneOf(good) <= reachZone then
+		if nextZone and nextZone.open and zoneOf(good) == nextZone.id then
+			table.insert(pools.ahead, id)
+		elseif zoneOf(good) <= unlocked then
 			table.insert(pools.reach, id)
 			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
 				table.insert(pools.rarity, id)

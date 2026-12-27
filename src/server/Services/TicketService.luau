@@ -61,10 +61,11 @@ local function coveredZone(player: any, worldId: number): number
 	return if trip and trip.worldId == worldId then trip.covers else 0
 end
 
--- Remembers how far a player has been (data.deepestZone): orders ask for nothing beyond it.
-local function beenTo(player: any, data: any, worldId: number, zoneId: number)
-	if worldId == BARRIER_WORLD and zoneId > data.deepestZone then
-		data.deepestZone = zoneId
+-- A ticket unlocks its zone's items, and those of the zones before it, for orders
+-- (data.unlockedZone). An admin's free pass doesn't, so testing leaves their own orders alone.
+local function unlock(player: any, data: any, worldId: number, zoneId: number)
+	if worldId == BARRIER_WORLD and zoneId > data.unlockedZone then
+		data.unlockedZone = zoneId
 		PlayerData.markDirty(player)
 	end
 end
@@ -224,7 +225,6 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 
 	if AdminList.isAdmin(player) then
 		trips[player] = { worldId = worldId, covers = zoneId }
-		beenTo(player, data, worldId, zoneId)
 		syncAttributes(player, data)
 		Net.notify(player, string.format("You used a %s ticket.", zone.name), "success")
 		return true, nil
@@ -265,7 +265,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 		message = string.format("You used a %s ticket.", zone.name)
 	end
 	trips[player] = { worldId = worldId, covers = zoneId }
-	beenTo(player, data, worldId, zoneId)
+	unlock(player, data, worldId, zoneId)
 	syncAttributes(player, data)
 	PlayerData.markDirty(player)
 	Net.pushState(player)
@@ -321,6 +321,7 @@ Net.register("BuyTicket", function(player, payload)
 	end
 	data.coins -= price
 	change(data, worldId :: number, zoneId :: number, 1)
+	unlock(player, data, worldId :: number, zoneId :: number)
 	if price > 0 then
 		local key = Worlds.ticketKey(worldId :: number, zoneId :: number)
 		data.ticketsPaid[key] = data.ticketsPaid[key] or {}

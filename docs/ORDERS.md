@@ -27,13 +27,15 @@ Walk up to Hank and press **E**:
   | 3 | Items in their bag at that moment, never more than they have, so they can be filled at once |
   | 2 | Items their own animals give |
   | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
-  | 2 | Anything from the zones they have been to |
+  | 2 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
-- Orders never ask for something from a zone the player has never walked into (`deepestZone` in
-  PlayerData, set by TicketService at the gates). A new zone's items show up from the next board on.
-  Someone who hasn't been anywhere yet gets Zone 1 orders. Saves from before this was kept start at the
-  furthest zone their animals, items or animal index come from.
+- Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
+  zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is
+  always unlocked. About one board in three has one order for an item from the zone after that
+  (`AHEAD_CHANCE`), and nothing is ever asked for from further ahead.
+- Walking in on admin perks unlocks nothing. Saves from before this was kept start at the furthest zone the player
+  had been to. An admin's starts at the tickets they hold, because their index and animals can come from testing.
 - At most 4 orders on a board ask for the same item (`SAME_MAX`). What a player holds changes which items are
   asked for, never the 2 to 3 times pay.
 - Orders never ask for a size. A player can hand in a bigger item where an ordinary one is asked
