@@ -5,9 +5,12 @@
 --   Riding.seat(model) -> Seat?          at the animal's real size; nil: nothing to sit on
 --   Riding.canCarry(model) -> boolean    big enough for a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
+--   Riding.gateReach(model) -> number    studs along the ground from the rider to a gate they can open
 --   Riding.sitting(character) -> number  studs from what they sit on up to the middle of their root part
 
 local Animals = require(script.Parent.Animals)
+local AnimalNav = require(script.Parent.AnimalNav)
+local BarnGate = require(script.Parent.BarnGate)
 local AnimalSeats = require(script.Parent.Config.AnimalSeats)
 
 local Riding = {}
@@ -55,6 +58,13 @@ end
 function Riding.speedFactor(model: Model): number
 	local flee = Animals.pace(model:GetAttribute("Species") :: string, "Flee", Animals.sizeOf(model))
 	return 1 + BONUS * math.min(1, flee / FASTEST)
+end
+
+-- Its nose is at the gate long before its rider is.
+local LONGEST = 40
+function Riding.gateReach(model: Model): number
+	local body = AnimalNav.body(model)
+	return math.min(BarnGate.REACH + body.side + body.spine, LONGEST)
 end
 
 function Riding.sitting(character: Model): number

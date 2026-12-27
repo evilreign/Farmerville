@@ -198,7 +198,7 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
@@ -221,7 +221,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	end
 	local function newInstance(class: string): any
 		local made = thing(class)
-		made.Event = signal()
+		made.Event, made.Triggered = signal(), signal()
 		return made
 	end
 	local workspace: any = setmetatable({
@@ -523,6 +523,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.plots = plots
 	server.PlotService = loaded["src/server/Services/PlotService"]
 	server.run = run
+	function server.tag(one: any, tag: string)
+		services.CollectionService:AddTag(one, tag)
+	end
 	function server.animals(): { any }
 		return services.CollectionService:GetTagged(Animals.TAG)
 	end
