@@ -58,6 +58,22 @@ do
 end
 WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT kept clear for it
 
+-- The signs that point at it (server/World/PortalSign.luau). Every player starts just inside
+-- their own farm's gate, so one stands past each gate, beside the path, where the arrow shows best
+-- on the way out and the gate doesn't hide it. Farms 4, 5 and 6 have the race course before theirs.
+-- tests/village_props checks that they point at it and are clear of the paths and the course.
+WorldLayout.PORTAL_SIGNS = {
+	{ name = "Farm1", x = -111.7, z = -282.8 },
+	{ name = "Farm2", x = -319.3, z = -44.9 },
+	{ name = "Farm3", x = -179.7, z = 235.1 },
+	{ name = "Farm4", x = 160.1, z = 225.8 },
+	{ name = "Farm5", x = 266, z = 26.5 },
+	{ name = "Farm6", x = 162.1, z = -237.6 },
+	{ name = "Spawn", x = -7.7, z = 73.6 },
+	{ name = "MarketNorth", x = 26.5, z = -69.1 },
+	{ name = "MarketWest", x = -70.4, z = 22.9 },
+}
+
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
 -- the spawn, turned a little towards it. On the ground, LookVector = front.
 do

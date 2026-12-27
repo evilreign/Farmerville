@@ -427,6 +427,58 @@ for id = 1, 6 do
 end
 check(PlotSign.swap(world) == 0, "a second swap leaves the gates alone")
 
+-- The arrows to the portal (src/server/World/PortalSign.luau).
+local PortalSign = load(node("src/server/World/PortalSign"))
+local Layout, Course, Training = load(shared.Config.WorldLayout), load(shared.Training.LongCourse), load(shared.Config.TrainingLayout)
+check(PortalSign.ensure(world) == 0, "without their model there are no signs to the portal")
+for name, parts in readGlb("assets/Props/FarmPack_PortalSign.glb") do
+	template(props, name, parts)
+end
+-- An importer may have turned the model any way round.
+for turn = 0, 3 do
+	local at, to = Vector3.new(30, 2, -40), Vector3.new(-50, 2, 90)
+	local model = props.Prop_PortalSign
+	pivotTo(model, CFrame.Angles(0, turn * math.pi / 2, 0) * getPivot(model))
+	local s = PortalSign.spawn(at, to)
+	local post, arrow = s:FindFirstChild("Post", true).CFrame.Position, s:FindFirstChild("Arrow", true).CFrame.Position
+	local way = (arrow - post) * Vector3.new(1, 0, 1)
+	check(way.Unit:Dot((to - at).Unit) > 0.999 and ((post - at) * Vector3.new(1, 0, 1)).Magnitude < 0.01, string.format("turned %d degrees in the file, a sign still stands on its spot and points right", turn * 90))
+end
+local signs, spots = world.Village.Signposts, Layout.PORTAL_SIGNS
+check(PortalSign.ensure(world) == #spots, #spots .. " signs to the portal go up")
+local farm = serde.decode("json", fs.readFile("tests/long_race/farm.json")).items
+for _, spot in spots do
+	local s = signs:FindFirstChild("PortalSign_" .. spot.name)
+	local post, arrow = s:FindFirstChild("Post", true), s:FindFirstChild("Arrow", true)
+	local here = post.CFrame.Position * Vector3.new(1, 0, 1)
+	local to = Layout.PORTAL_CFRAME.Position - here
+	local way = ((arrow.CFrame.Position - post.CFrame.Position) * Vector3.new(1, 0, 1)).Unit
+	local path, course, thing = math.huge, math.huge, math.huge
+	for reach = -4, 8, 2 do
+		local p = here + way * reach
+		if math.abs(reach) < 2 then
+			path = math.min(path, Layout.distanceToPath(p.X, p.Z))
+		end
+		local along, off = Course.nearest(p.X, p.Z)
+		local real = (Course.at(along).Position - p) * Vector3.new(1, 0, 1)
+		course = math.min(course, math.max(math.abs(off), real.Magnitude))
+		for _, row in farm do
+			local box = CFrame.new(row[5], 0, row[6]) * CFrame.Angles(0, math.rad(row[10]), 0)
+			local q = box:PointToObjectSpace(p)
+			if row[8] > 4 and not string.find(row[2], "Tree") then
+				thing = math.min(thing, Vector3.new(math.max(math.abs(q.X) - row[7] / 2, 0), 0, math.max(math.abs(q.Z) - row[9] / 2, 0)).Magnitude)
+			end
+		end
+	end
+	local solid = 0
+	for _, p in partsOf(s) do
+		solid += if p.CanCollide then 1 else 0
+	end
+	check(way:Dot(to.Unit) > 0.999 and path > 2 and course > Training.RAIL_OFFSET + 4 and thing > 0.8 and solid == 1,
+		string.format("%s points at the portal, %.1f from a path, %.1f from the course's middle, %.1f from anything tall", spot.name, path, course, thing))
+end
+check(PortalSign.ensure(world) == 0, "a second time puts up no more")
+
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", pictures))
 end
