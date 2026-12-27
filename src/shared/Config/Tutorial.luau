@@ -6,15 +6,24 @@
 local Tutorial = {}
 
 export type Saved = {
-	step: string, -- an id from STEPS, or DONE
+	step: string, -- an id from STEPS, or ASK, BASICS or DONE
 	replay: boolean?, -- an admin is going through it again: what they already have doesn't count
 }
 
 Tutorial.STEPS = { "race", "bull", "ticket", "catch", "place", "water", "collect", "sell", "market", "buy", "feed" }
+-- What comes before them: whether they have played Roblox before, and if not, how to
+-- (client/Tutorial/Basics.luau).
+Tutorial.ASK, Tutorial.BASICS = "ask", "basics"
 Tutorial.DONE = "done"
 
--- 1 for the first step. DONE comes after the last one. nil: there is no such step.
+-- 1 for the first step, less for what comes before it. DONE comes after the last one.
+-- nil: there is no such step.
 function Tutorial.indexOf(step: any): number?
+	if step == Tutorial.ASK then
+		return -1
+	elseif step == Tutorial.BASICS then
+		return 0
+	end
 	return if step == Tutorial.DONE then #Tutorial.STEPS + 1 else table.find(Tutorial.STEPS, step)
 end
 
@@ -34,7 +43,7 @@ function Tutorial.at(step: string, replay: boolean?): Saved
 end
 
 function Tutorial.fresh(): Saved
-	return Tutorial.at(Tutorial.STEPS[1])
+	return Tutorial.at(Tutorial.ASK)
 end
 
 -- A clean copy of what was saved. Anything unknown ends it. `isNew`: for a save from before

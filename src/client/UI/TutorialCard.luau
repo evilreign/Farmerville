@@ -1,6 +1,7 @@
 -- The tutorial's note at the top of the screen: which step it is and what to do, in a few
 -- large words. A gold rim beats round it, and it pops when there is something new to do.
---   TutorialCard.show({ step?, text, detail?, button?, onButton? })   step: "3 of 11"
+--   TutorialCard.show({ step?, text, detail?, picture?, button?, onButton? })
+--       step: "3 of 11"; picture: a name from KeyPictures
 --   TutorialCard.hide()
 --   TutorialCard.tip({ text, detail? }) -> tip     a note over a minigame, while it waits
 --       tip.ready(text)   what to do to go on, at the top right
@@ -12,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
+local KeyPictures = require(script.Parent.KeyPictures)
 local LevelBars = require(script.Parent.LevelBars)
 local Notifications = require(script.Parent.Notifications)
 
@@ -24,12 +26,25 @@ local GAP = 12 -- from the note to the messages under it
 -- A tip is under the bars at the top of a minigame and above what comes at you in it.
 local TIP_TOP, TIP_WIDTH = 130, 760
 
-export type Note = { step: string?, text: string, detail: string?, button: string?, onButton: (() -> ())? }
+export type Note = { step: string?, text: string, detail: string?, picture: string?, button: string?, onButton: (() -> ())? }
 
-type Card = { gui: ScreenGui, note: Frame, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, buttonFrame: GuiObject, button: any }
+type Card = { gui: ScreenGui, note: Frame, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, picture: Frame, buttonFrame: GuiObject, button: any }
 local card: Card? = nil
 local pressed: () -> () = function() end
 local said = "" -- the last thing to do, without its numbers: those count down
+
+local drawn: string? = nil -- the picture that is on it
+local clearPicture: () -> () = function() end
+
+local function setPicture(c: Card, name: string?)
+	if drawn == name then
+		return
+	end
+	clearPicture()
+	clearPicture = if name then KeyPictures.draw(name, c.picture) else function() end
+	drawn = name
+	c.picture.Visible = name ~= nil
+end
 
 local function isTouch(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -81,19 +96,20 @@ local function build(name: string, order: number): Card
 		})
 	end
 	local text = line("Text", 2, Fonts.western, if touch then 40 else 36, Colors.woodText)
-	local detail = line("Detail", 3, Fonts.bodyBold, if touch then 28 else 22, Colors.woodTextDim)
+	local picture = C.frame({ Name = "Pictures", Size = UDim2.new(1, 0, 0, KeyPictures.HEIGHT), LayoutOrder = 3, Visible = false, Parent = note })
+	local detail = line("Detail", 4, Fonts.bodyBold, if touch then 28 else 22, Colors.woodTextDim)
 	local buttonFrame, button = C.button({
 		Name = "Button",
 		style = "wood",
 		textSize = 22,
 		Size = UDim2.fromOffset(150, if touch then 60 else 44),
-		LayoutOrder = 4,
+		LayoutOrder = 5,
 		Parent = note,
 		onClick = function()
 			pressed()
 		end,
 	})
-	return { gui = gui, note = note, scale = scale, step = step, text = text, detail = detail, buttonFrame = buttonFrame, button = button }
+	return { gui = gui, note = note, scale = scale, step = step, text = text, detail = detail, picture = picture, buttonFrame = buttonFrame, button = button }
 end
 
 local function arrange(c: Card)
@@ -121,6 +137,7 @@ function TutorialCard.show(note: Note)
 	c.text.Text = note.text
 	c.detail.Visible = note.detail ~= nil
 	c.detail.Text = note.detail or ""
+	setPicture(c, note.picture)
 	c.buttonFrame.Visible = note.button ~= nil
 	if note.button then
 		c.button.setText(note.button)
@@ -131,6 +148,7 @@ end
 function TutorialCard.hide()
 	if card and card.gui.Enabled then
 		card.gui.Enabled = false
+		setPicture(card, nil)
 		Notifications.setTop(nil)
 	end
 end

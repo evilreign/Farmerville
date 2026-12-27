@@ -170,7 +170,7 @@ local function newGame()
 		animals = {},
 		freeTicket = false,
 		levels = { speed = { level = 1, xp = 0, limit = 50 }, strength = { level = 1, xp = 0, limit = 50 } },
-		tutorial = Tutorial.fresh(),
+		tutorial = Tutorial.at("race"), -- as after the question
 	}
 	g.barn = model(plot.cframe, { BarnTier = 1 })
 	local plotModel = { FindFirstChild = function(_, name)
@@ -222,6 +222,15 @@ local function newGame()
 	stubs["src/client/Build/Prompts"] = { all = function()
 		return {}
 	end }
+	stubs["src/client/UI/PlayedBefore"] = { ask = function(answered)
+		g.ask = answered
+	end, close = function()
+		g.ask = nil
+	end }
+	stubs["src/client/UI/FingerHint"] = { set = function() end }
+	stubs["src/client/Tutorial/Basics"] = { look = function()
+		return if g.lesson then { step = "1 of 8", text = g.lesson } else nil
+	end, stop = function() end }
 	stubs["src/client/UI/ButtonHint"] = { set = function() end }
 	stubs["src/client/Tutorial/Tips"] = { begin = function() end, isOpen = function()
 		return false
@@ -439,6 +448,38 @@ do
 	check("nothing for a player who is done", g.note == nil)
 end
 
+do
+	local g = newGame()
+	g.state.tutorial = Tutorial.fresh()
+	g.start()
+	check("a new player is asked whether they have played before", g.ask ~= nil and g.note == nil and g.at == nil)
+	local answer = g.ask
+	g.ask = nil
+	answer(true)
+	pass(1)
+	check("yes: straight to the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 11" and g.ask == nil)
+	check("and nobody is asked twice", not table.find(g.sent, "ask"))
+end
+do
+	local g = newGame()
+	g.state.tutorial = Tutorial.fresh()
+	g.start()
+	g.lesson = "Hold these keys to walk"
+	g.ask(false)
+	pass(1)
+	check("no: the basics first", g.state.tutorial.step == "basics" and g.note.text == g.lesson)
+	g.lesson = nil
+	pass(1)
+	check("and then the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 11")
+end
+do
+	local g = newGame()
+	g.state.tutorial = Tutorial.at("basics")
+	g.lesson = "Hold these keys to walk"
+	g.start()
+	check("left in the basics: back to them without the question", g.ask == nil and g.note.text == g.lesson)
+end
+
 -- An admin who has been playing and goes through it again: `change` makes them who they are.
 local function veteran(change: ((any) -> ())?)
 	local g = newGame()
@@ -524,10 +565,13 @@ do
 	local g = veteran(function(g)
 		g.state.tutorial = Tutorial.at(Tutorial.DONE)
 	end)
-	g.state.tutorial = Tutorial.at("race", true)
+	g.state.tutorial = Tutorial.at(Tutorial.ASK, true)
 	g.push()
 	pass(1)
-	check("the Admin menu's replay starts right away", g.note ~= nil and g.note.step == "1 of 11")
+	check("the Admin menu's replay starts with the question", g.ask ~= nil)
+	g.ask(true)
+	pass(1)
+	check("and then has every step", g.state.tutorial.step == "race" and g.state.tutorial.replay == true)
 end
 
 ---------------------------------------------------------------------------
@@ -576,7 +620,7 @@ do
 		return saved.step == step and saved.replay == replay
 	end
 	check("a save from before the tutorial: they never get it", is(Tutorial.clean(nil, false), "done", nil))
-	check("one who never began gets it", is(Tutorial.clean(nil, true), "race", nil))
+	check("one who never began gets it", is(Tutorial.clean(nil, true), "ask", nil))
 	check("finished or skipped stays done", is(Tutorial.clean({ step = "done" }, false), "done", nil))
 	check("half way goes on from there", is(Tutorial.clean({ step = "sell" }, false), "sell", nil))
 	check("half way in a replay too", is(Tutorial.clean({ step = "sell", replay = true }, false), "sell", true))

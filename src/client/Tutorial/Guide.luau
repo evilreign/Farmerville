@@ -35,9 +35,12 @@ local Training = require(script.Parent.Parent.Training.Controller)
 local AnimalPanel = require(script.Parent.Parent.UI.AnimalPanel)
 local Prompts = require(script.Parent.Parent.Build.Prompts)
 local ButtonHint = require(script.Parent.Parent.UI.ButtonHint)
+local FingerHint = require(script.Parent.Parent.UI.FingerHint)
 local Hud = require(script.Parent.Parent.UI.Hud)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
+local PlayedBefore = require(script.Parent.Parent.UI.PlayedBefore)
 local TutorialCard = require(script.Parent.Parent.UI.TutorialCard)
+local Basics = require(script.Parent.Basics)
 local Hands = require(script.Parent.Hands)
 local Pointer = require(script.Parent.Pointer)
 local Steps = require(script.Parent.Steps)
@@ -407,6 +410,7 @@ end
 
 local function hide()
 	TutorialCard.hide()
+	FingerHint.set(nil)
 	Pointer.set(nil)
 	Hud.setHint(nil)
 	ButtonHint.set(nil)
@@ -486,6 +490,33 @@ function Guide.start(who: Player)
 		showStep(view, praise)
 	end
 
+	-- What comes before the first step. A new player is asked whether they need the basics.
+	local function tickBefore(dt: number)
+		if busy() then
+			PlayedBefore.close()
+			hide()
+		elseif step == Tutorial.ASK then
+			hide()
+			PlayedBefore.ask(function(yes)
+				if step == Tutorial.ASK then
+					goTo(if yes then Tutorial.STEPS[1] else Tutorial.BASICS)
+				end
+			end)
+		else
+			local view = Basics.look(player, dt)
+			if not view then
+				hide()
+				goTo(Tutorial.STEPS[1])
+				return
+			end
+			TutorialCard.show({ step = view.step, text = view.text, detail = view.detail, picture = view.picture })
+			FingerHint.set(view.finger)
+			Pointer.set(view.at, view.label)
+			Hud.setHint(view.hint)
+			ButtonHint.set(view.button, view.buttonText)
+		end
+	end
+
 	-- One look at the game. False when the tutorial is over.
 	local function tick(dt: number): boolean
 		local now = os.clock()
@@ -509,6 +540,10 @@ function Guide.start(who: Player)
 					end,
 				})
 			end
+			return true
+		end
+		if step == Tutorial.ASK or step == Tutorial.BASICS then
+			tickBefore(dt)
 			return true
 		end
 		watchPouring()
@@ -592,10 +627,12 @@ function Guide.start(who: Player)
 		end
 		local first = fromServer == nil
 		fromServer = saved
-		local replayed = saved.replay == true and saved.step == Tutorial.STEPS[1]
+		local replayed = saved.replay == true and saved.step == Tutorial.ASK
 		if (first or replayed) and saved.step ~= Tutorial.DONE then
 			step, replay = saved.step, saved.replay == true
 			Tips.begin(step)
+			Basics.stop()
+			PlayedBefore.close()
 			began, praiseUntil = nil, nil
 			visited, atStall = 0, 0
 			walked = 0
