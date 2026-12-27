@@ -43,6 +43,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
+local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 local PathLayers = require(Shared.PathLayers)
 local Well = require(Shared.Models.Well)
@@ -62,6 +63,7 @@ local DRAG_ACTION = "FV_BuildDrag"
 local snapping = true -- kept when build mode closes
 
 local IN_WALL = "A trough can't stand in the barn's wall."
+local BARN_STAYS = "The barn can't be moved."
 local HOME_RANGE = 260 -- studs from the middle of your plot
 
 local session: any = nil
@@ -87,6 +89,11 @@ end
 -- On a phone the board needs the place where the hammer's slot is.
 local function showHotbar(on: boolean)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, on)
+end
+
+-- The barn, while it can't be moved.
+local function isFixed(model: Model): boolean
+	return model:GetAttribute("Uid") == "barn" and not Progression.BARN_MOVES
 end
 
 ---------------------------------------------------------------------------
@@ -337,6 +344,10 @@ beginMove = function(model: Model)
 	if type(uid) ~= "string" then
 		return
 	end
+	if isFixed(model) then
+		notify(BARN_STAYS)
+		return
+	end
 	destroyFence()
 	deselect()
 	s.hovered = nil
@@ -572,7 +583,7 @@ local function update()
 			local result = Placement.raycast(ray, "select", nil)
 			if result then
 				local model, plot = Placement.placedModelFrom(result.Instance)
-				if model and plot == s.plotModel then
+				if model and plot == s.plotModel and not isFixed(model) then
 					hovered = model
 				end
 			end
@@ -848,7 +859,10 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 	if BuildMode.onClick and BuildMode.onClick(viewportPos, result and result.Instance, not isViewportPoint) then
 		return
 	end
-	if model and plot == s.plotModel and plot ~= nil then
+	if model and plot == s.plotModel and plot ~= nil and isFixed(model) then
+		deselect()
+		notify(BARN_STAYS)
+	elseif model and plot == s.plotModel and plot ~= nil then
 		selectClicked(model, viewportPos)
 	elseif model and Placement.isFence(model) then
 		-- someone else's fence: just show the pen info

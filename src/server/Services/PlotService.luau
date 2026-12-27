@@ -1423,6 +1423,9 @@ Net.register("Move", function(player, payload)
 		return Net.fail("Bad move request.")
 	end
 	if uid == "barn" then
+		if not Progression.BARN_MOVES then
+			return Net.fail("The barn can't be moved.")
+		end
 		return moveBarn(state, cf)
 	end
 	local rec = state.records[uid]
