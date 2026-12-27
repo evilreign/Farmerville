@@ -36,11 +36,42 @@ local Fonts = Theme.Fonts
 local rgb = Color3.fromRGB
 
 local MENU, BOARD = "Trading menu", "Order board"
-local COLUMNS = 5
-local NOTES_HEIGHT = 448 -- two rows of notes with three items each
 local PINS = { rgb(204, 74, 66), rgb(232, 190, 98), rgb(96, 156, 208) }
 local GOLD_TOP, GOLD_BOTTOM = rgb(255, 240, 178), rgb(250, 206, 104) -- the best order's paper
-local LINE = 33 -- height of one item on a note
+
+-- How the order board is laid out, by the room the screen has for it.
+type Note = {
+	columns: number,
+	row: number, -- height of a row of notes with three items each
+	top: number, -- where the items start on a note
+	line: number, -- height of one item
+	buyer: number, item: number, more: number, price: number, -- text sizes
+	fill: Vector2, fillText: number,
+}
+type Layout = {
+	id: string,
+	size: Vector2, -- of the board, at most
+	upright: boolean, -- everything under each other, for a phone held upright
+	tight: boolean, -- a small phone on its side: a shorter header
+	shelfScrolls: boolean, -- too low for the shelf to stay in view, so it goes under the notes
+	header: number, -- height of what is above the notes
+	shelf: number, -- height of the shelf
+	note: Note,
+}
+local WIDE_NOTE: Note = { columns = 5, row = 224, top = 36, line = 33, buyer = 16, item = 15, more = 14, price = 20, fill = Vector2.new(72, 34), fillText = 16 }
+local TIGHT_NOTE = table.clone(WIDE_NOTE)
+TIGHT_NOTE.columns = 4
+local UPRIGHT_NOTE: Note = { columns = 2, row = 274, top = 46, line = 40, buyer = 21, item = 20, more = 17, price = 25, fill = Vector2.new(98, 44), fillText = 20 }
+
+local function layoutFor(room: Vector2): Layout
+	if room.X < 960 then
+		return { id = "upright", size = Vector2.new(720, 1240), upright = true, tight = false, shelfScrolls = room.Y < 800, header = 258, shelf = 204, note = UPRIGHT_NOTE }
+	end
+	local tight = room.X < 1130
+	local low = room.Y < 500
+	return { id = (if tight then "tight" else "wide") .. (if low then " low" else ""), size = Vector2.new(1160, 730), upright = false, tight = tight, shelfScrolls = low, header = 104, shelf = 116, note = if tight then TIGHT_NOTE else WIDE_NOTE }
+end
+
 -- What the player is really paid, with the rebirth bonus.
 local function paid(coins: number): number
 	return math.floor(coins * State.current.rebirth.coinMultiplier + 0.5)
@@ -209,9 +240,13 @@ local function fillable(): number
 end
 
 -- A paper sheet over the board, which can't be used while it is there.
-local function sheetOver(board: Frame, name: string, width: number, height: number): (TextButton, Frame)
+local function sheetOver(board: Frame, name: string, width: number, height: number): (TextButton, Frame, UISizeConstraint)
 	local shade = C.make("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Colors.woodEdge, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = board })
-	return shade, paper({ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(width, height), Parent = shade })
+	local sheet = paper({ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 1, -12), Parent = shade })
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(width, height)
+	limit.Parent = sheet
+	return shade, sheet, limit
 end
 
 -- Asks which ones to hand in, when the player has special ones that fit. The
@@ -224,16 +259,16 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 	centred({ Name = "Hint", Text = "Special items add up and multiply the pay for the whole order.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 22), Parent = sheet })
 
 	local refresh: () -> ()
-	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 0, 270), Parent = sheet })
-	Theme.list(columns, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
+	local columns = C.frame({ Name = "Columns", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -32, 1, -170), Parent = sheet })
+	Theme.list(columns, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	local buttons: { { unit: number, key: string, api: any } } = {}
 	local columnOf: { Frame } = {}
 	local pictures: { { key: string, view: ViewportFrame } } = {}
 	for i, id in units do
-		local column = C.frame({ Name = "Unit" .. i, Size = UDim2.fromOffset(180, 270), LayoutOrder = i, Parent = columns })
+		local column = C.frame({ Name = "Unit" .. i, Size = UDim2.new(1 / 3, -8, 1, 0), LayoutOrder = i, Parent = columns })
 		columnOf[i] = column
 		centred({ Name = "Name", Text = Goods.label(id), FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 74), Size = UDim2.new(1, 0, 0, 22), Parent = column })
-		local list = C.scroll({ Name = "Choices", Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 170), ScrollBarImageColor3 = Colors.woodEdge, Parent = column })
+		local list = C.scroll({ Name = "Choices", Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 1, -100), ScrollBarImageColor3 = Colors.woodEdge, Parent = column })
 		Theme.padding(list, 2, 10, 2, 10)
 		Theme.list(list, Enum.FillDirection.Vertical, 6)
 		for row, key in ownedFor({ id }) do
@@ -255,7 +290,7 @@ local function chooser(win: any, board: Frame, order: Orders.Order, onDone: (key
 	end
 
 	local _, price = C.price(paid(order.pay), { textSize = 28, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -52), Parent = sheet })
-	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -8), Size = UDim2.fromOffset(280, 42), Parent = sheet })
+	local bonus = C.label({ Name = "Bonus", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.woodGood, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -8), Size = UDim2.new(1, -320, 0, 42), Parent = sheet })
 	local connection: RBXScriptConnection
 	local function close()
 		connection:Disconnect()
@@ -330,10 +365,10 @@ end
 -- and shows which ones. The server works out the same plan (Orders.fillAll).
 local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
 	local window = State.current.orders.window
-	local shade, sheet = sheetOver(board, "FillAll", 620, 440)
+	local shade, sheet, limit = sheetOver(board, "FillAll", 620, 440)
 	local heading = centred({ Name = "Heading", FontFace = Fonts.western, TextSize = 26, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 34), Parent = sheet })
 	local warning = centred({ Name = "Warning", FontFace = Fonts.bodyHeavy, TextSize = 17, Position = UDim2.fromOffset(28, 52), Size = UDim2.new(1, -56, 0, 66), Parent = sheet })
-	local list = C.scroll({ Name = "Special", Position = UDim2.fromOffset(20, 124), Size = UDim2.new(1, -40, 0, 226), ScrollBarImageColor3 = Colors.woodEdge, Parent = sheet })
+	local list = C.scroll({ Name = "Special", Position = UDim2.fromOffset(20, 124), Size = UDim2.new(1, -40, 1, -214), ScrollBarImageColor3 = Colors.woodEdge, Parent = sheet })
 	Theme.padding(list, 2, 10, 2, 4)
 	Theme.list(list, Enum.FillDirection.Vertical, 6)
 	centred({ Name = "PayLabel", Text = "Total payout", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, TextWrapped = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -56), Size = UDim2.fromOffset(100, 20), Parent = sheet })
@@ -403,7 +438,7 @@ local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
 			then "Warning: this uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to get the highest payout. You'll hand in:"
 			else "This gets you the highest payout. It won't use any special items."
 		warning.TextColor3 = if #keys > 0 then Colors.woodBad else Colors.woodTextDim
-		sheet.Size = UDim2.fromOffset(620, if #keys > 0 then 440 else 210)
+		limit.MaxSize = Vector2.new(620, if #keys > 0 then 440 else 210)
 		list.Visible = #keys > 0
 		for i, key in keys do
 			local row = C.frame({ Name = "Row", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = i, BackgroundTransparency = 0, BackgroundColor3 = rgb(222, 198, 152), Parent = list })
@@ -426,7 +461,7 @@ local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
 end
 
 -- The button that fills every order it can. Returns refresh().
-local function fillAllButton(win: any, board: Frame): () -> ()
+local function fillAllButton(win: any, board: Frame, layout: Layout): () -> ()
 	local sending = false
 	local refresh: () -> ()
 	local _, api = C.button({
@@ -434,10 +469,11 @@ local function fillAllButton(win: any, board: Frame): () -> ()
 		text = "Fill Orders",
 		style = "woodOn",
 		font = Fonts.western,
-		textSize = 20,
+		textSize = if layout.upright then 24 else 20,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -284, 0, 14),
-		Size = UDim2.fromOffset(if State.current.adminPanel then 136 else 176, 46), -- room for refreshButton
+		Position = if layout.upright then UDim2.new(1, -34, 0, 66) else UDim2.new(1, if layout.tight then -218 else -284, 0, 14),
+		-- With room for refreshButton.
+		Size = if layout.upright then UDim2.new(1, if State.current.adminPanel then -208 else -68, 0, 52) else UDim2.fromOffset(if State.current.adminPanel or layout.tight then 136 else 176, 46),
 		ZIndex = 2,
 		Parent = board,
 		onClick = function()
@@ -466,17 +502,17 @@ local function fillAllButton(win: any, board: Frame): () -> ()
 end
 
 -- Admins get a new board without waiting. The server checks who asks.
-local function refreshButton(win: any, board: Frame)
+local function refreshButton(win: any, board: Frame, layout: Layout)
 	local api: any
 	local _, made = C.button({
 		Name = "Refresh",
 		text = "Refresh",
 		style = "wood",
 		font = Fonts.western,
-		textSize = 17,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -428, 0, 14),
-		Size = UDim2.fromOffset(88, 46),
+		textSize = if layout.upright then 20 else 17,
+		AnchorPoint = Vector2.new(if layout.upright then 0 else 1, 0),
+		Position = if layout.upright then UDim2.fromOffset(34, 66) else UDim2.new(1, if layout.tight then -362 else -428, 0, 14),
+		Size = if layout.upright then UDim2.fromOffset(130, 52) else UDim2.fromOffset(88, 46),
 		ZIndex = 2,
 		Parent = board,
 		onClick = function()
@@ -493,12 +529,12 @@ end
 -- One order: who wants it, what they want, what they pay and how much better
 -- that is than selling. `best` marks the best deal.
 -- Returns refresh().
-local function orderNote(win: any, board: Frame, parent: Instance, index: number, order: Orders.Order, best: boolean): () -> ()
-	local column, row = (index - 1) % COLUMNS, (index - 1) // COLUMNS
+local function orderNote(win: any, board: Frame, parent: Instance, index: number, order: Orders.Order, best: boolean, look: Note): () -> ()
+	local column, row = (index - 1) % look.columns, (index - 1) // look.columns
 	local note = paper({
 		Name = "Order" .. index,
-		Position = UDim2.new(column / COLUMNS, 6, row / 2, 10),
-		Size = UDim2.new(1 / COLUMNS, -12, 0.5, -16),
+		Position = UDim2.new(column / look.columns, 6, 0, row * look.row + 10),
+		Size = UDim2.new(1 / look.columns, -12, 0, look.row - 16),
 		Rotation = if index % 2 == 0 then 0.6 else -0.6, -- pinned up by hand
 		Parent = parent,
 	}, if best then GOLD_TOP else nil, if best then GOLD_BOTTOM else nil)
@@ -509,7 +545,7 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		Theme.corner(pin, 999)
 		Theme.stroke(pin, Theme.shade(pin.BackgroundColor3, -0.4), 1.5, 0)
 	end
-	C.label({ Name = "Buyer", Text = order.buyer, FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 11), Size = UDim2.new(1, -60, 0, 22), Parent = note })
+	C.label({ Name = "Buyer", Text = order.buyer, FontFace = Fonts.western, TextSize = look.buyer, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 11), Size = UDim2.new(1, -60, 0, look.buyer + 6), Parent = note })
 	local sells = Orders.sellValue(order)
 	local star = burst(note, shownTimes(order))
 	if best then
@@ -525,11 +561,11 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		if not good then
 			continue
 		end
-		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, 36 + (i - 1) * LINE), Size = UDim2.new(1, -16, 0, LINE), Parent = note })
-		picture(line, win, item.key, LINE, { Position = UDim2.fromOffset(2, 0) })
-		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = 15, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -72, 1, 0), Parent = line })
+		local line = C.frame({ Name = "Item" .. i, Position = UDim2.fromOffset(8, look.top + (i - 1) * look.line), Size = UDim2.new(1, -16, 0, look.line), Parent = note })
+		picture(line, win, item.key, look.line, { Position = UDim2.fromOffset(2, 0) })
+		C.label({ Name = "Name", Text = good.name, FontFace = Fonts.bodyHeavy, TextSize = look.item, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(look.line + 5, 0), Size = UDim2.new(1, -look.line - 5 - look.item * 2 - 4, 1, 0), Parent = line })
 		counts[i] = {
-			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -34, 0, 0), Size = UDim2.new(0, 34, 1, 0), Parent = line }),
+			label = C.label({ Name = "Count", FontFace = Fonts.number, TextSize = look.item, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.new(1, -look.item * 2 - 4, 0, 0), Size = UDim2.new(0, look.item * 2 + 4, 1, 0), Parent = line }),
 			item = item,
 		}
 	end
@@ -543,8 +579,8 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		end
 		return false
 	end
-	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = 14, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -48), Size = UDim2.new(1, -16, 0, 18), Parent = note })
-	local _, price = C.price(paid(order.pay), { textSize = 20, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
+	local more = C.label({ Name = "More", FontFace = Fonts.bodyHeavy, TextSize = look.more, TextColor3 = Colors.woodGood, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -look.fill.Y - 14), Size = UDim2.new(1, -16, 0, look.more + 4), Parent = note })
+	local _, price = C.price(paid(order.pay), { textSize = look.price, color = Colors.woodText, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -14), Parent = note })
 	local sending = false
 	local refresh: () -> ()
 	local function send(keys: { string })
@@ -568,10 +604,10 @@ local function orderNote(win: any, board: Frame, parent: Instance, index: number
 		Name = "Fill",
 		text = "Fill",
 		style = "woodOn",
-		textSize = 16,
+		textSize = look.fillText,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -8, 1, -10),
-		Size = UDim2.fromOffset(72, 34),
+		Size = UDim2.fromOffset(look.fill.X, look.fill.Y),
 		Parent = note,
 		onClick = function()
 			local keys = Orders.pick(order, State.current.goods)
@@ -628,9 +664,11 @@ local function bestOrder(list: { Orders.Order }): number
 end
 
 -- The worlds along the top of the board. A world without orders yet is locked.
-local function worldTabs(board: Frame)
-	local row = C.frame({ Name = "Worlds", Position = UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 18), Size = UDim2.fromOffset(406, 40), ZIndex = 2, Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+local function worldTabs(board: Frame, layout: Layout)
+	local position = if layout.upright then UDim2.fromOffset(34, 126) elseif layout.tight then UDim2.fromOffset(184, 14) else UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 14)
+	local gap, letter = if layout.tight then 4 else 6, if layout.tight then 8.4 else 9 -- letter: room for one, in pixels
+	local row = C.frame({ Name = "Worlds", Position = position, Size = UDim2.fromOffset(406, 46), ZIndex = 2, Parent = board })
+	Theme.list(row, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	for _, world in Worlds.LIST do
 		if world.id == Worlds.HOME then
 			continue
@@ -638,11 +676,11 @@ local function worldTabs(board: Frame)
 		local ready = table.find(Orders.WORLDS, world.id) ~= nil
 		local _, api = C.button({
 			Name = "World" .. world.id,
-			text = if ready then world.name else world.name .. ": locked",
+			text = if ready then world.name else world.name .. "\nlocked",
 			style = if ready then "woodOn" else "wood",
 			font = Fonts.western,
-			textSize = 15,
-			Size = UDim2.fromOffset(if ready then 122 else 136, 38),
+			textSize = if layout.tight then 14 else 15,
+			Size = UDim2.fromOffset(math.max(76, math.ceil(#world.name * letter) + 5), 46), -- fits a longer name in Worlds.luau,
 			LayoutOrder = world.id,
 			ZIndex = 2,
 			Parent = row,
@@ -654,12 +692,22 @@ end
 
 -- The rule about bigger items, and gold and diamond ones once those are in the
 -- game or the player's bag, across the board above the notes.
-local function biggerBanner(board: Frame)
-	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(34, 64), Size = UDim2.new(1, -68, 0, 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
+local function biggerBanner(board: Frame, layout: Layout)
+	-- Upright the rule stands above the sizes.
+	local upright = layout.upright
+	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(if upright then 24 else 34, if upright then 180 else 64), Size = UDim2.new(1, if upright then -48 else -68, 0, if upright then 70 else 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
 	Theme.corner(banner, 10)
-	Theme.list(banner, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local tags = banner
+	if upright then
+		tags = C.frame({ Name = "Tags", Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 28), Parent = banner })
+	end
+	Theme.list(tags, Enum.FillDirection.Horizontal, if upright then 5 elseif layout.tight then 8 else 12, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	local function rule(text: string, order: number)
-		C.label({ Name = "Rule", Text = text, FontFace = Fonts.western, TextSize = 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = order, Parent = banner })
+		if upright then
+			centred({ Name = "Rule", Text = text, FontFace = Fonts.western, TextSize = 21, TextColor3 = Colors.paperTop, TextWrapped = false, Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 28), Parent = banner })
+			return
+		end
+		C.label({ Name = "Rule", Text = text, FontFace = Fonts.western, TextSize = if layout.tight then 16 else 18, TextColor3 = Colors.paperTop, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = order, Parent = banner })
 	end
 	local finishes = {}
 	for i = #Finishes.LIST, 1, -1 do -- rarest first there
@@ -676,10 +724,10 @@ local function biggerBanner(board: Frame)
 	-- The least valuable first.
 	for i, size in Orders.SIZES do
 		local colors = AnimalCard.CLASS_COLORS[size.id]
-		C.pill(sizeText(size), colors[1], colors[2], { Name = size.id, textSize = 13 + i * 2, LayoutOrder = math.round(size.times * 100), Parent = banner }) -- bigger sizes, bigger tags
+		C.pill(sizeText(size), colors[1], colors[2], { Name = size.id, textSize = if upright then 14 else 13 + i * 2, LayoutOrder = math.round(size.times * 100), Parent = tags }) -- bigger sizes, bigger tags
 	end
 	for _, finish in finishes do
-		C.pill(finishText(finish), finish.color, finish.ink, { Name = finish.id, textSize = 17, LayoutOrder = math.round(finish.times * 100), Parent = banner })
+		C.pill(finishText(finish), finish.color, finish.ink, { Name = finish.id, textSize = if upright then 14 else 17, LayoutOrder = math.round(finish.times * 100), Parent = tags })
 	end
 end
 
@@ -709,20 +757,22 @@ local function ownedGoods(): { string }
 end
 
 -- The shelf under the board: pick an item you own and advertise it.
-local function advertiseShelf(win: any, board: Frame): () -> ()
-	local shelf = paper({ Name = "Advertise", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 34, 1, -26), Size = UDim2.new(1, -68, 0, 116), Parent = board })
-	C.label({ Name = "Heading", Text = "Advertise an item", FontFace = Fonts.western, TextSize = 20, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(260, 26), Parent = shelf })
-	local hint = C.label({ Name = "Hint", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 38), Size = UDim2.fromOffset(270, 72), Parent = shelf })
+local function advertiseShelf(win: any, parent: Instance, position: UDim2, size: UDim2, upright: boolean): () -> ()
+	-- Upright the slot comes first, with the words beside it and the items and button below.
+	local shelf = paper({ Name = "Advertise", Position = position, Size = size, Parent = parent })
+	C.label({ Name = "Heading", Text = "Advertise an item", FontFace = Fonts.western, TextSize = if upright then 24 else 20, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(if upright then 118 else 16, 10), Size = UDim2.fromOffset(260, if upright then 30 else 26), Parent = shelf })
+	local hint = C.label({ Name = "Hint", FontFace = Fonts.bodyBold, TextSize = if upright then 18 else 15, TextColor3 = Colors.woodTextDim, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(if upright then 118 else 16, if upright then 42 else 38), Size = if upright then UDim2.new(1, -134, 0, 64) else UDim2.fromOffset(270, 72), Parent = shelf })
 
-	local slot = C.frame({ Name = "Slot", Position = UDim2.fromOffset(300, 14), Size = UDim2.fromOffset(88, 88), BackgroundTransparency = 0, BackgroundColor3 = rgb(222, 198, 152), Parent = shelf })
+	local slot = C.frame({ Name = "Slot", Position = UDim2.fromOffset(if upright then 16 else 300, 14), Size = UDim2.fromOffset(88, 88), BackgroundTransparency = 0, BackgroundColor3 = rgb(222, 198, 152), Parent = shelf })
 	Theme.corner(slot, 12)
 	Theme.stroke(slot, Colors.woodEdge, 2.5, 0)
 	local slotText = centred({ Name = "Empty", Text = "Pick an item", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, Size = UDim2.fromScale(1, 1), Parent = slot })
 
+	local left, top = if upright then 12 else 402, if upright then 110 else 14
 	local list = C.scroll({
 		Name = "Owned",
-		Position = UDim2.fromOffset(402, 14),
-		Size = UDim2.new(1, -402 - 190, 0, 88),
+		Position = UDim2.fromOffset(left, top),
+		Size = UDim2.new(1, -left - 190, 0, 88),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
@@ -731,7 +781,7 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 	})
 	Theme.padding(list, 4)
 	Theme.list(list, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
-	local none = C.label({ Name = "None", Text = "You have no items yet. Collect some from your animals first.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(410, 14), Size = UDim2.new(1, -410 - 190, 0, 88), Parent = shelf })
+	local none = C.label({ Name = "None", Text = "You have no items yet. Collect some from your animals first.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(left + 8, top), Size = UDim2.new(1, -left - 8 - 190, 0, 88), Parent = shelf })
 
 	local chosen: string? = State.current.orders.shown -- a key; Hank advertises its good, whatever the size or finish
 	local sending = false
@@ -742,7 +792,7 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 		font = Fonts.western,
 		textSize = 18,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 0),
+		Position = UDim2.new(1, -16, 0, top + 44),
 		Size = UDim2.fromOffset(160, 56),
 		Parent = shelf,
 		onClick = function()
@@ -844,30 +894,42 @@ local function advertiseShelf(win: any, board: Frame): () -> ()
 end
 
 function TradingUI.openOrders(anchor: BasePart?)
+	local layout = layoutFor(Window.room())
 	Window.open({
 		name = BOARD,
 		bare = true,
-		width = 1160,
-		height = 730,
+		width = layout.size.X,
+		height = layout.size.Y,
 		build = function(win)
 			local board = woodenWindow(win, "Order Board")
 			stayNear(win, anchor)
-			worldTabs(board)
-			biggerBanner(board)
+			-- Turning the phone needs the other layout.
+			win.maid:give(win.holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				if not win.closed and layoutFor(Window.room()).id ~= layout.id then
+					TradingUI.openOrders(anchor)
+				end
+			end))
+			if layout.tight then
+				(board:FindFirstChild("Title") :: TextLabel).TextSize = 24
+			end
+			worldTabs(board, layout)
+			biggerBanner(board, layout)
 			local clock = C.woodPill("", { Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 22), textSize = 17, ZIndex = 2, Parent = board })
 			local clockText = clock:FindFirstChild("Text") :: TextLabel
 
 			-- The notes keep their height; on a small screen they scroll.
+			local notesHeight = math.ceil(Orders.COUNT / layout.note.columns) * layout.note.row
+			local below = if layout.shelfScrolls then 22 else layout.shelf + 32
 			local pane = C.scroll({
 				Name = "Pane",
-				Position = UDim2.fromOffset(28, 104),
-				Size = UDim2.new(1, -48, 1, -104 - 148), -- 8 wider than the notes, for the stars on their corners
-				CanvasSize = UDim2.fromOffset(0, NOTES_HEIGHT),
+				Position = UDim2.fromOffset(28, layout.header),
+				Size = UDim2.new(1, -48, 1, -layout.header - below), -- 8 wider than the notes, for the stars on their corners
+				CanvasSize = UDim2.fromOffset(0, notesHeight + (if layout.shelfScrolls then layout.shelf + 12 else 0)),
 				AutomaticCanvasSize = Enum.AutomaticSize.None,
 				ScrollBarImageColor3 = Colors.woodEdge,
 				Parent = board,
 			})
-			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, NOTES_HEIGHT), Parent = pane })
+			local notes = C.frame({ Name = "Notes", Size = UDim2.new(1, -8, 0, notesHeight), Parent = pane })
 			local refreshNotes: { () -> () } = {}
 			local shownBoard: string? = nil
 			local shownBest = 0
@@ -884,7 +946,7 @@ function TradingUI.openOrders(anchor: BasePart?)
 					notes:ClearAllChildren()
 					table.clear(refreshNotes)
 					for i, order in orders.list do
-						refreshNotes[i] = orderNote(win, board, notes, i, order, i == best)
+						refreshNotes[i] = orderNote(win, board, notes, i, order, i == best, layout.note)
 					end
 				end
 				for _, fn in refreshNotes do
@@ -892,10 +954,12 @@ function TradingUI.openOrders(anchor: BasePart?)
 				end
 			end
 			refresh()
-			local refreshShelf = advertiseShelf(win, board)
-			local refreshFillAll = fillAllButton(win, board)
+			local refreshShelf = if layout.shelfScrolls
+				then advertiseShelf(win, pane, UDim2.fromOffset(6, notesHeight + 4), UDim2.new(1, -20, 0, layout.shelf), layout.upright)
+				else advertiseShelf(win, board, UDim2.new(0, 34, 1, -26 - layout.shelf), UDim2.new(1, -68, 0, layout.shelf), layout.upright)
+			local refreshFillAll = fillAllButton(win, board, layout)
 			if State.current.adminPanel then
-				refreshButton(win, board)
+				refreshButton(win, board, layout)
 			end
 			win.maid:give(State.Changed:Connect(function()
 				refresh()
@@ -903,7 +967,7 @@ function TradingUI.openOrders(anchor: BasePart?)
 				refreshFillAll()
 			end))
 			win.maid:give(RunService.Heartbeat:Connect(function()
-				local text = "New orders in " .. Util.clock(State.current.orders.endsAt - os.time())
+				local text = (if layout.tight then "New in " else "New orders in ") .. Util.clock(State.current.orders.endsAt - os.time())
 				if clockText.Text ~= text then
 					clockText.Text = text
 				end
