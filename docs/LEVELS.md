@@ -9,7 +9,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Level 1 to 2 | 15 XP |
 | Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.6% up to 120, 2.4% up to 200, 5.4% up to 250 and 1.2% after that |
 | Level limit | 50, plus 50 for each rebirth: 100, 150, 200 and so on. Rebirthing puts both stats back to level 1 |
-| Rebirth needs | both stats at the limit; no coin price |
+| Rebirth needs | both stats at level 50 for the first two rebirths, 75 for the next two, 100 for the two after that, and 25 more every two (`Levels.rebirthLevel`); no coin price |
 | Rebirth resets | both levels and their XP |
 | Rebirth keeps | everything else: coins, farm, barn, items, animals, tickets, gear, minigame upgrades |
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
@@ -17,7 +17,11 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 
 XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
 minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The limits were lower
-once. Players who rebirthed then keep their rebirths, levels and bonuses, and their next rebirth is at the new limit.
+once. Players who rebirthed then keep their rebirths, levels and bonuses.
+
+From the second rebirth on it needs less than the limit. A player can rebirth as soon as it is ready, or go on training
+up to the limit for the harder animals and rebirth later. Levels above what it needs stay until then.
+Check: `lune run tests/rebirth_levels/check.luau`.
 
 ## How the numbers fit together
 
@@ -36,42 +40,41 @@ are 17 smaller ones that come in between:
 | 5 | 3 | 7,500 | 570 | 530 | 30 to 35 |
 | 6 | 3 | 20,000 | 870 | 800 | 40, or just after the first rebirth |
 | 7 | 4 | 50,000 | 1,320 | 1,200 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 2,000 | 1,800 | 70 to 80 |
-| 9 | 5 | 250,000 | 3,050 | 2,700 | 85 to 90 |
-| 10 | 5 | 500,000 | 4,650 | 4,100 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 7,050 | 6,200 | 90 to 110 |
-| 12 | 6 | 2,000,000 | 10,700 | 9,400 | 120 to 130 |
-| 13 | 7 | 4,000,000 | 16,100 | 14,200 | 140 |
-| 14 | 7 | 8,000,000 | 24,200 | 21,400 | around the third rebirth |
-| 15 | 8 | 12,000,000 | 36,300 | 32,200 | 120, after the third rebirth |
-| 16 | 8 | 20,000,000 | 54,500 | 48,400 | around the fourth rebirth |
-| 17 | 9 | 35,000,000 | 82,000 | 73,000 | 140 to 220 |
-| 18 | 9 | 60,000,000 | 123,000 | 110,000 | 220 to 250 |
+| 8 | 4 | 120,000 | 1,850 | 1,800 | 70 to 80 |
+| 9 | 5 | 250,000 | 2,650 | 2,700 | 85 to 90 |
+| 10 | 5 | 500,000 | 3,750 | 4,100 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 5,300 | 6,200 | 90 to 110 |
+| 12 | 6 | 2,000,000 | 7,500 | 9,400 | 120 to 130 |
+| 13 | 7 | 4,000,000 | 11,300 | 14,200 | 140 |
+| 14 | 7 | 8,000,000 | 17,000 | 21,400 | around the third rebirth |
+| 15 | 8 | 12,000,000 | 25,400 | 32,200 | 120, after the third rebirth |
+| 16 | 8 | 20,000,000 | 38,200 | 48,400 | around the fourth rebirth |
+| 17 | 9 | 35,000,000 | 57,400 | 73,000 | 140 to 220 |
+| 18 | 9 | 60,000,000 | 86,100 | 110,000 | 220 to 250 |
 
-Every tier of the minigames, boots and lassos gives at least 1.5 times the XP of the one before, so a player
+Every tier of the minigames, boots and lassos gives at least 1.4 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A race gives as much XP as the same tier of bull at first and a tenth more from the middle on, and is
-shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last). For the same skill, Speed comes in
-a quarter to a half faster than Strength (owner's request). World 1 takes about as long as before, because the
-animals need both.
+A race gives a little more than the bull of the same tier up to the ninth, and less after that, down to 78% on the last seven (the owner found it too fast at high levels). It is
+shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last), so for the same skill Speed comes in a quarter to a half faster than Strength at first and about as fast on the last tiers.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
 
-World 1 should take four to five hours: a normal player first catches a Zone 9 animal after a bit over 4, and is ready for
-the fourth rebirth, which matches all of them, after about 4.7. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
-dearer, or later rebirths would take minutes. If the limit or the XP growth changes, check the simulation again.
+World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
+normal player who rebirths as soon as they can first catches a Zone 9 animal after about 3.5 hours, and one who trains
+to the limit before each rebirth after about 4.2. Past level 200 the levels get dearer. If the rebirth levels, the
+limit or the XP growth changes, check the simulation again.
 
-Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
-test player in Studio on older numbers, and these haven't been checked by playing:
+Simulated hours since the rebirth before, for a normal player who rebirths as soon as they can. These haven't been
+checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 1.0 | 1.2 | 1.0 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
-| Normal player | 1.2 | 1.3 | 1.2 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
-| Rounds, both minigames together, normal player | 27 | 28 | 25 | 15 | 9 | 13 | 12 | 15 |
+| Level needed | 50 | 50 | 75 | 75 | 100 | 100 | 125 | 125 |
+| Hours | 1.2 | 0.5 | 0.4 | 0.4 | 0.3 | 0.5 | 0.6 | 0.6 |
+
+After the first rebirth the levels take six rounds or fewer. The rest of that time goes to animals and orders.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes

@@ -1,4 +1,4 @@
--- Tells the player when it is time to rebirth, once both stats reach the level limit.
+-- Tells the player when it is time to rebirth, once both stats reach the level it needs.
 --   RebirthGuide.start(player)   once, from App, after the HUD
 --   RebirthGuide.go()            ends a training round if there is one and opens the rebirth menu
 --
