@@ -43,6 +43,7 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WL = require(Shared.Config.WorldLayout)
+local PlotSign = require(script.Parent.PlotSign)
 
 local Village = {}
 
@@ -1046,8 +1047,12 @@ local function plotGate(plot, _path, rng: Random)
 	local HALFW = 9.5
 	local soils = {}
 	local ranch = Assets.get("Props", "Prop_Ranch_Gate")
+	local new = PlotSign.ready()
 	local gate: Model
-	if ranch then
+	if new then -- assets/blender/plot_gate.py
+		gate = PlotSign.spawn(gcf, plot.id, F.gates)
+		HALFW = 11 -- flowers grow along its wings, so it needs none of ours
+	elseif ranch then
 		-- The ranch gate made in Blender (assets/blender/market.py,
 		-- P_ranch_gate): log posts, cross beam and a hanging sign board.
 		gate = ranchGate(ranch, gcf, plot.id)
@@ -1119,7 +1124,7 @@ local function plotGate(plot, _path, rng: Random)
 	occAdd(Gc.X - R.X * HALFW, Gc.Z - R.Z * HALFW, 4)
 	occAdd(Gc.X + R.X * HALFW, Gc.Z + R.Z * HALFW, 4)
 	occAdd(Gc.X, Gc.Z, 6)
-	if ranch then -- the split-rail wings
+	if new or ranch then -- the split-rail wings
 		occAdd(Gc.X - R.X * 15, Gc.Z - R.Z * 15, 3)
 		occAdd(Gc.X + R.X * 15, Gc.Z + R.Z * 15, 3)
 	end

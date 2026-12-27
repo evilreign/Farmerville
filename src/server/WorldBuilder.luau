@@ -683,7 +683,8 @@ end
 function WorldBuilder.swapProps(world: Instance?): number
 	local modules = worldModules()
 	local module = modules and modules:FindFirstChild("VillageProps")
-	return if module then (require(module) :: any).swap(world) else 0
+	local signs = modules and modules:FindFirstChild("PlotSign") -- and the farms' new gates
+	return (if module then (require(module) :: any).swap(world) else 0) + (if signs then (require(signs) :: any).swap(world) else 0)
 end
 
 -- Adds World 1 to a world that was baked before it existed.

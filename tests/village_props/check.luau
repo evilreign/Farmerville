@@ -391,6 +391,42 @@ local again = VillageProps.swap(world)
 local later = look()
 check(again == 0 and later.parts == after.parts and later.text == after.text, "a second swap changes nothing (" .. again .. ")")
 
+-- The farms' new gates (src/server/World/PlotSign.luau).
+local PlotSign = load(node("src/server/World/PlotSign"))
+local gates = world.Village.Gates
+local stood = {}
+for _, g in gates:GetChildren() do
+	stood[g.Name] = getPivot(g)
+end
+check(PlotSign.swap(world) == 0, "without their pack the gates stay as they are")
+for name, parts in readGlb("assets/Props/FarmPack_PlotGate.glb") do
+	template(props, name, parts)
+end
+check(PlotSign.swap(world) == 6 and #gates:GetChildren() == 6, "all six gates are swapped")
+for id = 1, 6 do
+	local g = gates:FindFirstChild("PlotGate_" .. id)
+	local here, was = getPivot(g), stood[g.Name]
+	local lo, hi = bounds(partsOf(g), here)
+	local board, lettering = g:FindFirstChild("PlotSign"), g:FindFirstChild("Lettering")
+	check((here.Position - was.Position).Magnitude < 0.3 and math.abs(here.LookVector:Dot(was.LookVector)) > 0.999 and hi.X - lo.X < 35.4 and hi.Z - lo.Z < 3.1,
+		string.format("gate %d stands where the old one stood, %.1f by %.1f by %.1f", id, hi.X - lo.X, hi.Y - lo.Y, hi.Z - lo.Z))
+	local blo, bhi = bounds({ board }, here)
+	local off, sides = 0, { 0, 0 }
+	for _, letter in lettering:GetChildren() do
+		local llo, lhi = bounds({ letter }, here)
+		local front = (llo.Z + lhi.Z) / 2 > (blo.Z + bhi.Z) / 2
+		sides[if front then 1 else 2] += 1
+		off = math.max(off, math.abs(if front then llo.Z - bhi.Z else blo.Z - lhi.Z))
+		if llo.X < blo.X or lhi.X > bhi.X or llo.Y < blo.Y or lhi.Y > bhi.Y then
+			off = math.huge
+		end
+	end
+	check(sides[1] == 5 and sides[2] == 5 and off < 0.01, string.format("gate %d has five letters flat on each side of its board", id))
+	PlotSign.write(g, PlotSign.farm("Alex"))
+	check(#g.Lettering:GetChildren() == 2 * 12, string.format("gate %d takes a player's name in their place", id))
+end
+check(PlotSign.swap(world) == 0, "a second swap leaves the gates alone")
+
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", pictures))
 end
