@@ -788,7 +788,7 @@ local function offers(mine: any, theirs: any, more: any?)
 end
 local nothing = { animals = {}, goods = {}, items = {} }
 local cows = { animals = { mine[1], mine[2] }, goods = { cow_milk = 4 }, items = { fence_t2 = 12 } }
-local frogs = { animals = { record("z", "Frog_Tree", "Hopscotch the Magnificent", 6, "Diamond") }, goods = { ["llama_wool:Big:Gold"] = 2 }, items = {} }
+local frogs = { animals = { record("z", "Frog_Tree", "Montgomery the Thunderer", 6, "Diamond") }, goods = { ["llama_wool:Big:Gold"] = 2 }, items = {} }
 for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_upright_phone", UPRIGHT } } :: { { any } } do
 	local to, screen = s[1], s[2]
 	others = { player }
@@ -799,6 +799,16 @@ for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_up
 	table.clear(asked)
 	fire(find(find(playerGui.FV_Windows, "Player_2"), "Ask"), "Activated")
 	check("trade" .. to .. ": asks", asked[1] == "AskTrade" and lastArgs.userId == 2)
+	Window.close()
+	send("Trade", { kind = "ask", userId = 2, name = marina.name, displayName = marina.displayName, seconds = 30 })
+	Trade.toggle()
+	send("Trade", { kind = "askOver", userId = 2 })
+	send("Trade", { kind = "ask", userId = 2, name = marina.name, displayName = marina.displayName, seconds = 30 })
+	check("trade" .. to .. ": no question over the list", playerGui:FindFirstChild("FV_TradeAsk") == nil)
+	Window.close()
+	Trade.toggle()
+	look("trade_asked" .. to, screen, { "FV_Windows" })
+	check("trade" .. to .. ": the list says who asks", find(find(playerGui.FV_Windows, "Players"), "Title").Text == "Marina wants to trade with you!" and find(find(playerGui.FV_Windows, "Player_2"), "Ask").Text == "Say yes!")
 	Window.close()
 	send("Trade", { kind = "ask", userId = 2, name = marina.name, displayName = marina.displayName, seconds = 30 })
 	look("trade_question" .. to, screen, { "FV_TradeAsk" })
