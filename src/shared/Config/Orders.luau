@@ -42,6 +42,11 @@ Orders.MIX = {
 	{ from = "reach", orders = 2 }, -- any item from the zones they have unlocked
 } :: { { from: string, orders: number } }
 
+-- The chance that an order of the rarity and reach lines leans towards the bag too: it takes
+-- items they have right now where those fit, and never more than they have. The rest stay random.
+-- Not with only Zone 1 unlocked, whose few items make most orders fit anyway.
+Orders.LEAN_CHANCE = 0.35
+
 -- Old and new on one board: how many orders to aim for of each kind. "New" items are from
 -- the furthest zone the player has unlocked, old ones from the zones before it. What they have
 -- decides first: with nothing new in the bag, the orders made from it ask for items from the
@@ -566,6 +571,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 		-- Two at least to mix, but not when the line has nothing to mix with: that would only make it longer.
 		local from = Orders.MIX[line].from
+		local leans = anyOld and (from == "rarity" or from == "reach") and rng:NextNumber() < Orders.LEAN_CHANCE
 		if anyOld and (from == "bag" or from == "animals") then
 			if not pools.ownsNew then
 				kind = nil -- anything they have
@@ -608,7 +614,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 		while n < total or needsNew() do
 			if needsNew() then
-				add(must(from, "new", counts))
+				add(must(if leans then "bag" else from, "new", counts))
 				continue
 			end
 			local age = kind
@@ -618,7 +624,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 			end
 			-- The bag and animals lines stay with what the player has, whatever its age, but an
 			-- order from the zone before stays free of older items, which would need a new one.
-			local id = chooseFor(from, age, counts) or (if kind == "recent" then nil else choose(from, nil, counts))
+			local id = (if leans then choose("bag", age, counts) else nil) or chooseFor(from, age, counts) or (if kind == "recent" then nil else choose(from, nil, counts))
 			if id then
 				add(id)
 			elseif n < least or n == 0 then
