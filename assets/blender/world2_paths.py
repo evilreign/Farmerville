@@ -40,7 +40,7 @@ LOOKS = {
 }
 # What each zone's path runs through: (from this many studs in, floor)
 FLOORS = {1: [(0, "asphalt")], 2: [(0, "asphalt")], 3: [(0, "asphalt"), (62, "leafygrass")], 4: [(0, "limestone")], 5: [(0, "limestone")],
-          6: [(0, "ice")], 7: [(0, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement")]}
+          6: [(0, "ice")], 7: [(0, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement"), (58, "brick")]}
 PIECE = 100                                                  # studs in one part, so the far ones can be drawn simply
 # Across the path: (place, -1 to 1; height over the floor)
 SHAPE = ((-1.0, -0.42), (-0.9, 0.05), (-0.72, 0.16), (-0.54, 0.17), (-0.42, 0.07), (-0.3, 0.18), (0, 0.22),
