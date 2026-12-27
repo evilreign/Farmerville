@@ -5,8 +5,20 @@ Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All n
 
 ## Troughs
 
-The same six as for water: same size, price and capacity (200 to 8,000). They cost 500, 2,000, 8,000, 40,000,
-250,000 and 2,500,000. They only work inside
+The same six as for water, with the same size and capacity. The first two also cost the same; from the third on the
+food ones cost more. Each takes about 10 to 40 minutes to earn when a player wants it (income table in
+docs/UPGRADES.md). The price doesn't go up with how many a player has.
+
+| Trough | Price | Holds |
+|---|---|---|
+| Plastic | 500 | 200 |
+| Wooden | 2,000 | 600 |
+| Aluminum | 50,000 | 1,500 |
+| Concrete | 750,000 | 3,000 |
+| Gilded | 10,000,000 | 5,000 |
+| Marble | 100,000,000 | 8,000 |
+
+They only work inside
 a closed fence or in the barn. One trough can hold several kinds of feed at once.
 
 ## Feed
