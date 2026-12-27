@@ -247,6 +247,7 @@ local function load(path: string)
 end
 
 local playerGui = make("PlayerGui")
+stubs["src/client/Training/Faces"] = {}
 stubs["src/client/Context"] = { playerGui = playerGui }
 stubs["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end }
 stubs["src/client/State"] = { current = { levels = { strength = { level = 12, limit = 50, xp = 340, needed = 900 } }, rebirth = { ready = false } }, Changed = signal() }

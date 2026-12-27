@@ -23,6 +23,8 @@ local Water = require(script.Parent.Config.Water)
 local Assets = require(script.Parent.Util.Assets)
 local FenceMesh = require(script.FenceMesh)
 local DecorRig = require(script.DecorRig)
+local PathLayers = require(script.Parent.PathLayers)
+local PathSurface = require(script.PathSurface)
 
 -- A builder adds parts to `model`, built around the origin with the base at Y = 0,
 -- staying inside `size`. rng is seeded per item id so the same item always
@@ -158,7 +160,9 @@ function Models.build(itemId: string): Model
 	local model = Build.model(item.name)
 	local builder = itemBuilders[itemId]
 	local template = Models.assetTemplate(itemId)
-	if buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
+	if PathLayers.isPath(itemId) and not PathSurface.moves(itemId) then
+		PathSurface.alone(model, itemId, item.size.X)
+	elseif buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
 		-- built from the imported asset
 	elseif builder then
 		local ok, err = pcall(builder, model, item.size, Random.new(seedFor(itemId)))
