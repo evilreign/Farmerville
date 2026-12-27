@@ -12,7 +12,7 @@ five steps of four bucks. The bull flings off a disc for every buck, and it fall
 of the screen. About two are in sight at a time. Press the button of that loop (A, S, W, D, arrows, D-pad, or tap the loop) just as the disc fills it, which is
 the moment the buck lands. It is always the opposite way to the buck: it bucks left, you press right; it rears up, you press
 down. Left and right are as you see them on the screen, where the bull faces you. A press a little too early misses
-the buck; one while the disc is still far up does nothing. Miss, and you slide further down the side
+the buck; one while the disc is still far up does nothing. Right above the loop it says how you did: Perfect, Good, Early, Wrong or Missed. Miss, and you slide further down the side
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it, and holding on to the end pays a bit more.
 

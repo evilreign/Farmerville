@@ -43,6 +43,16 @@ local LOOP, DISC = 108, 96
 local FLUNG = 0.34 -- of the way is the fling, from the bull out to above the loop; then it falls straight down
 local GONE = -0.16 -- how far past its loop a disc is still drawn
 
+-- What it says right above a loop when its disc is judged. Short, so that it stays between its neighbours.
+local RATINGS: { [string]: { text: string, color: Color3, size: number } } = {
+	perfect = { text = "Perfect!", color = Color3.fromRGB(255, 222, 96), size = 28 },
+	good = { text = "Good!", color = Color3.fromRGB(170, 240, 130), size = 26 },
+	early = { text = "Early!", color = Color3.fromRGB(255, 170, 150), size = 26 },
+	wrong = { text = "Wrong!", color = Color3.fromRGB(255, 170, 150), size = 26 },
+	missed = { text = "Missed!", color = Color3.fromRGB(255, 170, 150), size = 26 },
+}
+local RATING_Y, RATING_SECONDS = LOOP_Y - 76, 0.5
+
 local function placeX(place: number): number
 	return AREA.X / 2 + (place - 2.5) * APART
 end
@@ -89,7 +99,7 @@ export type Hud = {
 	-- `coming` one, which starts at `ends`. rolled: ticks since the first ride began.
 	scroll: (tick: number, bucks: { Buck }, coming: { Buck }?, ends: number, rolled: number) -> (),
 	pressed: (button: number, down: boolean) -> (),
-	judged: (button: number, good: boolean) -> (),
+	judged: (button: number, how: string) -> (), -- how: the kind of BullRide's event
 	loops: (shown: boolean) -> (),
 	grip: (slip: number) -> (),
 	steps: (done: number) -> (),
@@ -97,7 +107,7 @@ export type Hud = {
 	destroy: () -> (),
 }
 
-type Loop = { ring: Frame, scale: UIScale, fill: Frame, down: boolean, lit: boolean }
+type Loop = { ring: Frame, scale: UIScale, fill: Frame, down: boolean, lit: boolean, rating: TextLabel? }
 type Disc = { frame: Frame, picture: ImageLabel?, born: number }
 
 -- fall: ticks a disc takes from the bull to its loop. good: ticks either side of the buck that count.
@@ -152,7 +162,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			Theme.stroke(inside, ROPE, 9)
 			arrow(ring, 0.42, b.turn, ROPE)
 		end
-		loops[i] = { ring = ring, scale = scale, fill = inside, down = false, lit = false }
+		loops[i] = { ring = ring, scale = scale, fill = inside, down = false, lit = false, rating = nil }
 		keys[i] = shout({ Name = "Key", Text = b.key, TextSize = 22, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, LOOP_Y + 60), Size = UDim2.fromOffset(40, 26), ZIndex = 6, Parent = area })
 		local pad = Instance.new("TextButton")
 		pad.Name = "Pad" .. b.name
@@ -226,7 +236,8 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		disc.frame.Size = UDim2.fromOffset(wide, wide)
 		-- It tumbles off the bull, and is upright well before its arrow matters.
 		disc.frame.Rotation = if far > 1 - FLUNG then (x - AREA.X / 2) * 0.9 * (1 - (1 - far) / FLUNG) else 0
-		disc.frame.ZIndex = if far > 0.5 then 4 else 5
+		-- Over the ratings, except one that is done with: that goes behind its own.
+		disc.frame.ZIndex = if spent then 2 elseif far > 0.5 then 4 else 5
 		if not spent and math.abs(left) <= good then
 			loops[buck.press].lit = true
 		end
@@ -243,6 +254,27 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 				puff:Destroy()
 			end)
 		end
+	end
+
+	local function rate(button: number, how: string)
+		local rating, loop = RATINGS[how], loops[button]
+		if loop.rating then
+			loop.rating:Destroy()
+		end
+		local x = placeX(BUTTONS[button].place)
+		local label = shout({ Name = "Rating", Text = rating.text, TextSize = rating.size, TextColor3 = rating.color, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, RATING_Y), Size = UDim2.fromOffset(APART, 34), ZIndex = 3, Parent = area })
+		loop.rating = label
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.5
+		scale.Parent = label
+		Theme.tween(scale, 0.12, { Scale = 1 }, Enum.EasingStyle.Back)
+		Theme.tween(label, RATING_SECONDS, { Position = UDim2.fromOffset(x, RATING_Y - 12) })
+		task.delay(RATING_SECONDS, function()
+			if loop.rating == label then
+				loop.rating = nil
+				label:Destroy()
+			end
+		end)
 	end
 
 	-- So that the first disc isn't still loading when it should be seen.
@@ -292,10 +324,22 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			loop.down = down
 			Theme.tween(loop.scale, 0.07, { Scale = if down then 0.86 else 1 })
 		end,
-		judged = function(button, well)
+		judged = function(button, how)
 			local loop = loops[button]
-			if well then
+			rate(button, how)
+			if how == "perfect" or how == "good" then
 				dust(loop)
+				if how == "perfect" then
+					-- A gold ring spreads from the loop as well.
+					local ring = C.frame({ Name = "Shine", AnchorPoint = Vector2.new(0.5, 0.5), Position = loop.ring.Position, Size = UDim2.fromOffset(LOOP, LOOP), ZIndex = 2, Parent = area })
+					Theme.corner(ring, 999)
+					local stroke = Theme.stroke(ring, Colors.goldBright, 8)
+					Theme.tween(ring, 0.3, { Size = UDim2.fromOffset(LOOP * 1.35, LOOP * 1.35) })
+					Theme.tween(stroke, 0.3, { Transparency = 1 })
+					task.delay(0.32, function()
+						ring:Destroy()
+					end)
+				end
 				return
 			end
 			-- A red ring round the loop that was missed.
