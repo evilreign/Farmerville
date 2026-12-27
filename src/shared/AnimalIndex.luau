@@ -10,11 +10,12 @@
 --   AnimalIndex.record(caught, "Horse_Bay", 2.3, "Gold")  a new catch: counts in Big and in Gold
 --   AnimalIndex.count(caught, "Horse_Bay", "Big") -> how many were caught
 --   AnimalIndex.cards(variants, section)          -> the cards on that section's page
+--   AnimalIndex.inZones(variants, zones)          -> only those that live in a zone
 --   AnimalIndex.group(variants, zones)            -> variants by species, in zone order
 --
 -- Nothing here lists animals or sizes: the sections follow
 -- AnimalInfo.SIZE_CLASSES and Finishes.LIST, and the animals are whatever is imported
--- (Animals.list) and lives in a zone (Animals.zoneOf), so new ones show up in the index by themselves.
+-- (Animals.list) and lives in a zone (AnimalIndex.inZones), so new ones show up in the index by themselves.
 
 local AnimalInfo = require(script.Parent.AnimalInfo)
 local Finishes = require(script.Parent.Config.Finishes)
@@ -183,6 +184,21 @@ function AnimalIndex.addOwned(caught: Caught, owned: { AnimalInfo.AnimalRecord }
 			end
 		end
 	end
+end
+
+-- The variants of species that live in a zone. The others can't be met yet.
+function AnimalIndex.inZones(variants: { string }, zones: { { string } }): { string }
+	local out = {}
+	for _, variant in variants do
+		local species = AnimalInfo.speciesOf(variant)
+		for _, list in zones do
+			if table.find(list, species) then
+				table.insert(out, variant)
+				break
+			end
+		end
+	end
+	return out
 end
 
 -- Variants grouped by species: zone by zone in the order `zones` lists them

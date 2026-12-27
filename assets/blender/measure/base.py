@@ -99,7 +99,7 @@ def measure(b, force=None):
     bone=ch[k]; bp=J[k]
     return dict(b=b,ch=ch,s=pick['s'],C=pick['C'],ax=pick['ax'],R=R,req=pick['req'],ref=ref,bone=bone,bonePos=bp,J=J,m=m,out=out)
 
-F={"Horse":("Horse_Bay",0.28),"Donkey":("Donkey_Grey",0.25),"Zebra":("Zebra_Brown",0.28),"Llama":("Llama_Black",0.32),"Giraffe":("Giraffe_Dark",0.25),"Gazelle":("Gazelle_Dama",0.4),"Emu":("Emu_Brown",0.2),"Ostrich":("Ostrich_Black",0.2),"Flamingo":("Flamingo_Pink",0.25),"Chicken":("Chicken_White",0.5),"Turkey":("Turkey_White",0.55),"Duck":("Duck_White",0.38),"Compsognathus":("Compsognathus_Chestnut",0.25),"Gallimimus":("Gallimimus_Brown",0.3),"Plateosaurus":("Plateosaurus_Olive",0.3)}
+F={"Horse":("Horse_Bay",0.28),"Donkey":("Donkey_Grey",0.25),"Zebra":("Zebra_Brown",0.28),"Llama":("Llama_Black",0.32),"Giraffe":("Giraffe_Dark",0.25),"Gazelle":("Gazelle_Dama",0.4),"Emu":("Emu_Brown",0.2),"Ostrich":("Ostrich_Black",0.2),"Flamingo":("Flamingo_Pink",0.25),"Chicken":("Chicken_White",0.5),"Turkey":("Turkey_White",0.55),"Duck":("Duck_White",0.38),"Compsognathus":("Compsognathus_Chestnut",0.25),"Gallimimus":("Gallimimus_Brown",0.3),"Plateosaurus":("Plateosaurus_Olive",0.1)}
 f=lambda a:", ".join(f"{x:.3f}" for x in a)
 LAND_ABOVE, OPEN = 1.5, 1.6
 for sp,(b,s) in F.items():
