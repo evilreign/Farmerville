@@ -77,10 +77,10 @@ local UIArt = {
 	Loading = {
 		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
 		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
-		Farm_1 = { id = "", size = Vector2.new(1024, 576) },
-		Farm_2 = { id = "", size = Vector2.new(1024, 576) },
-		Farm_3 = { id = "", size = Vector2.new(1024, 576) },
-		Farm_4 = { id = "", size = Vector2.new(1024, 576) },
+		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) },
+		Farm_2 = { id = "84966424036985", size = Vector2.new(1024, 576) },
+		Farm_3 = { id = "135046149640904", size = Vector2.new(1024, 576) },
+		Farm_4 = { id = "80523108351804", size = Vector2.new(1024, 576) },
 		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
 		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 	} :: { [string]: Picture },
