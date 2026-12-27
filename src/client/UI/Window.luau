@@ -12,6 +12,8 @@
 --     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
 --   Window.close(), Window.current
+--   Window.room()                       the largest a window can be on this screen, for a menu with
+--                                       its own layout for phones
 --   Window.closeWhenFar(win, position)   for a stall's window: closes it when the player walks off
 local RunService = game:GetService("RunService")
 
@@ -103,13 +105,13 @@ function Window.closeWhenFar(win: any, position: Vector3)
 	end))
 end
 
--- How wide and how tall a window can be on this screen.
-local function roomFor(): (number, number)
-	local size = (screenRoot :: Frame).AbsoluteSize
-	if size.Y < 1 then
-		size = workspace.CurrentCamera.ViewportSize -- not laid out yet
+function Window.room(): Vector2
+	Window.init()
+	local pixels = (screenRoot :: Frame).AbsoluteSize
+	if pixels.Y < 1 then
+		pixels = workspace.CurrentCamera.ViewportSize -- not laid out yet
 	end
-	return size.X / C.currentScale * WINDOW_WIDTH, size.Y / C.currentScale * WINDOW_HEIGHT
+	return Vector2.new(pixels.X * WINDOW_WIDTH, pixels.Y * WINDOW_HEIGHT) / C.currentScale
 end
 
 function Window.isOpen(): boolean
@@ -163,14 +165,14 @@ function Window.open(def: { [string]: any })
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	local roomX, roomY = roomFor()
-	local short = def.stall ~= nil and roomY < height - 60
+	local room = Window.room()
+	local short = def.stall ~= nil and room.Y < height - 60
 	local win = {
 		id = serial,
 		name = def.name or def.title,
 		group = group,
 		short = short,
-		narrow = roomX < NARROW,
+		narrow = room.X < NARROW,
 		holder = holder,
 		body = body,
 		scale = scale,
