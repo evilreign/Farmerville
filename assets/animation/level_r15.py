@@ -90,8 +90,26 @@ def clip_speed():
                 note="High knees on the spot, then a split leap with a fist in the air.")
 
 
+def clip_run():
+    # For a level earned in the middle of a race or a ride. Only the arms and the head, so the
+    # legs, the lean and the seat stay with the clip under it: both fists punch the air three times.
+    def arms(lift, elbow, open_, head):
+        return P(hd=(head, 0, 0), lua=(lift, 0, -open_), lla=(elbow, 0, 0), lh=(0, 0, 0),
+                 rua=(lift, 0, open_), rla=(elbow, 0, 0), rh=(0, 0, 0))
+    chest = arms(50, 110, 14, 6)
+    up = arms(176, 6, 26, 24)
+    dip = arms(140, 74, 34, 14)
+    keys = [K(0.00, chest, EASE_ACCEL), K(0.16, up, EASE_SETTLE, markers=["Burst"])]
+    for i in range(2):
+        keys += [K(round(0.42 + i * 0.32, 3), dip, EASE_ACCEL), K(round(0.56 + i * 0.32, 3), up, EASE_SETTLE)]
+    keys += [K(1.16, up, EASE_SMOOTH), K(1.40, chest, EASE_SMOOTH)]
+    return Clip("LevelUp_Run", keys, priority="Action3", floor=False,
+                joints=["Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand"],
+                note="Arms and head only: both fists punch the air, over whatever the legs are doing.")
+
+
 def main(argv):
-    clips = [floor_fix(clip_strength()), floor_fix(clip_speed())]
+    clips = [floor_fix(clip_strength()), floor_fix(clip_speed()), clip_run()]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write(rig.data_luau(clips).replace("chase_r15.py", "level_r15.py")
