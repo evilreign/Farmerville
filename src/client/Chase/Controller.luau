@@ -915,6 +915,7 @@ local function run(animal: Model, info: { [string]: any })
 			if not introFlags.eyesPlayer and phaseTime >= I.eyesPlayer then
 				introFlags.eyesPlayer = true
 				cine:event("standoffEyes", { who = "player" })
+				ui:odds({ variant = variantName, size = animalScale, finish = Animals.finishOf(animal) })
 				squint = Squint.player(character)
 			end
 			if not introFlags.eyesAnimal and phaseTime >= I.eyesAnimal then
@@ -932,6 +933,7 @@ local function run(animal: Model, info: { [string]: any })
 			if not introFlags.wide and phaseTime >= I.wide then
 				introFlags.wide = true
 				cine:event("standoffWide")
+				ui:odds(nil) -- its bar goes away, and the poster comes
 				ui:title(profile, chase, { speed = info.playerSpeed :: number, strength = info.playerStrength :: number })
 			end
 			if not introFlags.bolt and phaseTime >= Config.INTRO.bolt then

@@ -40,6 +40,7 @@ local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"))
+local WildOdds = require(Shared:WaitForChild("WildOdds"))
 
 local ChaseService = require(script.Parent.ChaseService)
 local Net = require(script.Parent.Net)
@@ -62,9 +63,6 @@ local ROAM = 36 -- how far it wanders round its spot
 local LONGEST_WALK_OUT = 11 -- seconds; slower animals trot out instead
 local LONGEST_WAIT_INSIDE = 12 -- seconds one waits in the tunnel while others stand in front of it
 local LONGEST_WALK_HOME = 40 -- the same for the way back to a tunnel
-
--- How often the species of a zone turn up, from its weakest to its strongest.
-local WEIGHTS = { 10, 9, 7, 5, 3 }
 
 type Resident = { model: Model, zone: number, leaveAt: number, busy: boolean, resting: boolean, leaving: boolean, tries: number }
 local residents: { Resident } = {}
@@ -179,27 +177,6 @@ end
 -------------------------------------------------------------------------------
 -- Animals
 -------------------------------------------------------------------------------
-local function pickVariant(rng: Random, zone: number): Model?
-	local choices: { { list: { Model }, weight: number } } = {}
-	local total = 0
-	for i, species in Animals.ZONES[zone] or {} do
-		local list = Animals.list(species)
-		if #list > 0 then
-			local weight = WEIGHTS[math.min(i, #WEIGHTS)]
-			table.insert(choices, { list = list, weight = weight })
-			total += weight
-		end
-	end
-	local roll = rng:NextNumber() * total
-	for i, choice in choices do
-		roll -= choice.weight
-		if roll <= 0 or i == #choices then
-			return choice.list[rng:NextInteger(1, #choice.list)]
-		end
-	end
-	return nil
-end
-
 -- Forget the ones that were caught or are gone.
 local function tidy()
 	for i = #residents, 1, -1 do
@@ -277,7 +254,7 @@ local function tunnelsOf(zone: number): { Layout.Tunnel }
 end
 
 local function comeOut(zone: number, rng: Random)
-	local variant = pickVariant(rng, zone)
+	local variant = WildOdds.pick(rng, zone)
 	if not variant then
 		return
 	end
@@ -478,7 +455,7 @@ end
 
 local function populate(zone: number, rng: Random)
 	for _ = 1, START_ANIMALS do
-		local variant = pickVariant(rng, zone)
+		local variant = WildOdds.pick(rng, zone)
 		if not variant then
 			return
 		end
