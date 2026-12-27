@@ -436,11 +436,12 @@ local function shown(inst, top): boolean
 	end
 	return true
 end
--- (The inventory's bag and the order board cover the panel that they are in, and the pills are a rarity's own color.)
+-- (The inventory's bag and the order board cover the panel that they are in, the pills are a rarity's own color,
+-- and a button that is switched off is gray on purpose.)
 -- A surface that is light and has hardly any colour: what the old menus were made of.
 local function pale(root): string?
 	for _, d in root:GetDescendants() do
-		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and d:FindFirstChild("BiggerBanner", true)) and shown(d, root) then
+		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and d:FindFirstChild("BiggerBanner", true)) and shown(d, root) then
 			local gradient = d:FindFirstChildOfClass("UIGradient")
 			local points = if gradient then gradient.Color.Keypoints else { { Value = Color3.new(1, 1, 1) } }
 			local tint = d.BackgroundColor3
