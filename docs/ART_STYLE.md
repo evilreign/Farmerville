@@ -80,6 +80,19 @@ cards against a plank wall. `src/client/UI/Stall.luau` draws it.
 A new catalog category needs no drawing of its own: list it in the shop's `categories`.
 Preview: `assets/previews/shop_menus.png`.
 
+## Other menus
+
+No menu is white or see-through. They are all wood and paper, in the art from `UIArt.Kit`:
+
+- `Window.open({ title, subtitle, signWidth, ... })` is a big wooden board with its title on a sign.
+- A small menu or a question is `C.panel({ style = "board", sign = "Title", onClose = f })`: paper in a
+  wooden frame. Leave out `sign` or `onClose` for a board without them. The padding is built in.
+- Buttons on boards are `C.button({ art = true, style = "gold" })` for the main one, `"wood"` for the
+  rest and `"danger"` for something you could regret.
+- Words are the same as on the shop menus, with `Colors.woodGood` and `woodBad` for good and bad news.
+
+`lune run tests/menus/check.luau` builds each of them and fails if one has a white surface.
+
 ## Engine features
 
 - Lighting is set in `default.project.json` (Future, soft shadows, bright

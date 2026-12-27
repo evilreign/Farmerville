@@ -171,8 +171,58 @@ end
 ---------------------------------------------------------------------------
 -- Panels
 ---------------------------------------------------------------------------
+-- Paper on the back of a frame, with the picture once it is uploaded. Nothing else may
+-- lay out the children of that frame.
+local function paperBack(frame: Frame)
+	Theme.paper(frame, 8)
+	if Art.back(frame, UIArt.Kit.Paper, 0.3) then
+		(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	end
+end
+
+local FRAME_SCALE = 0.6 -- of a small board's frame
+C.PANEL_EDGE = Art.BEAM * FRAME_SCALE + 13 -- from the edge of a small board to what is on its paper
+C.PANEL_SIGN = 18 -- how far its sign sticks out over the top
+local SIGN_HEIGHT = 48
+
+-- A small menu for beside the game: a sheet of paper in a wooden frame, with a sign over
+-- its top edge and a close button on the corner. The large one, for a window, is C.board.
+local function boardBack(holder: Frame, body: Frame, opts: { [string]: any }): TextLabel?
+	local back = C.frame({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = holder })
+	if not Art.board(back, FRAME_SCALE) then
+		Theme.woodSign(back, Theme.Radius.medium)
+	end
+	local beam = Art.BEAM * FRAME_SCALE - 2
+	paperBack(C.frame({ Name = "Paper", Position = UDim2.fromOffset(beam, beam), Size = UDim2.new(1, -beam * 2, 1, -beam * 2), ZIndex = 0, Parent = holder }))
+	Theme.padding(body, if opts.sign then SIGN_HEIGHT - C.PANEL_SIGN + 9 else C.PANEL_EDGE, C.PANEL_EDGE, C.PANEL_EDGE, C.PANEL_EDGE)
+	if opts.onClose then
+		local close = C.closeButton(holder, opts.onClose, true)
+		close.Size = UDim2.fromOffset(36, 36)
+		close.AnchorPoint = Vector2.new(1, 0)
+		close.Position = UDim2.new(1, 6, 0, -10)
+		close.ZIndex = 5
+	end
+	if not opts.sign then
+		return nil
+	end
+	local plate = C.frame({ Name = "Sign", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -C.PANEL_SIGN), Size = UDim2.new(1, -76, 0, SIGN_HEIGHT), ZIndex = 4, Parent = holder })
+	Theme.shadow(plate, 12, 0.8, 4)
+	local wood = C.frame({ Name = "Wood", Size = UDim2.fromScale(1, 1), Parent = plate })
+	if not Art.back(wood, UIArt.Kit.Sign, SIGN_HEIGHT / UIArt.Kit.Sign.size.Y) then
+		Theme.woodSign(wood, 12)
+	end
+	local title = C.label({ Name = "Title", Text = opts.sign, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(32, 5), Size = UDim2.new(1, -64, 1, -10), ZIndex = 2, Parent = wood })
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = opts.signTextSize or 23
+	limit.MinTextSize = Theme.TextSize.label
+	limit.Parent = title
+	return title
+end
+
 -- Returns (holder, body). The holder carries the soft shadow; put content in body.
-function C.panel(opts: { [string]: any }): (Frame, Frame)
+-- style: "paper", "board", "card" or the plain light panel. A "board" already has its padding,
+-- takes sign = "Title" and onClose = fn, and returns the sign's label as well.
+function C.panel(opts: { [string]: any }): (Frame, Frame, TextLabel?)
 	local holder = C.frame({
 		Name = opts.Name or "Panel",
 		Size = opts.Size or UDim2.fromOffset(300, 200),
@@ -196,7 +246,10 @@ function C.panel(opts: { [string]: any }): (Frame, Frame)
 		Active = opts.active ~= false,
 		Parent = holder,
 	})
-	if opts.style == "paper" then
+	local title: TextLabel? = nil
+	if opts.style == "board" then
+		title = boardBack(holder, body, opts)
+	elseif opts.style == "paper" then
 		Theme.paper(body, radius)
 	elseif opts.style == "parchment" or opts.style == "card" then
 		Theme.cardPanel(body, radius)
@@ -204,7 +257,7 @@ function C.panel(opts: { [string]: any }): (Frame, Frame)
 	else
 		Theme.frostedPanel(body, radius)
 	end
-	return holder, body
+	return holder, body, title
 end
 
 -- An inset area (a soft grey-green well), used inside frosted panels.

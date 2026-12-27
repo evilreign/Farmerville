@@ -331,8 +331,8 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	local holder, body = C.panel({
 		Name = "Inv_" .. item.id,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		style = "paper",
+		radius = 10,
 		shadowStrength = 0.7,
 		shadowOffset = 3,
 		LayoutOrder = opts.LayoutOrder or 0,
@@ -346,13 +346,11 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	Theme.padding(body, 7)
 	Theme.list(body, Enum.FillDirection.Vertical, 4, Enum.HorizontalAlignment.Center)
 	local area = previewArea(body, item, opts.group, 112, 1)
-	local countPill = C.pill("x0", Colors.white, Colors.text, {
+	local countPill = C.woodPill("x0", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -5, 0, 5),
 		ZIndex = 3,
 		textSize = 15,
-		transparency = 0.05,
-		stroke = Colors.line,
 		Parent = area,
 	})
 	local countText = countPill:FindFirstChild("Text") :: TextLabel
@@ -362,9 +360,9 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 	C.label({
 		Name = "ItemName",
 		Text = item.name,
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 15,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Size = UDim2.new(1, 0, 0, 38),
@@ -376,7 +374,7 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 		Text = if item.category == "Decoration" then (item.theme or "") .. " decoration" else ItemCard.CATEGORY_NAMES[item.category] or item.category,
 		FontFace = Fonts.bodyBold,
 		TextSize = 14,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(1, 0, 0, 18),
 		LayoutOrder = 3,
 		Parent = body,
@@ -390,7 +388,7 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 		C.button({
 			Name = "Place",
 			text = "Place",
-			style = "primary",
+			style = "woodOn",
 			Size = UDim2.new(1, 0, 0, 36),
 			textSize = 16,
 			LayoutOrder = 4,
@@ -412,7 +410,7 @@ function ItemCard.inventory(item: Catalog.Item, opts: { [string]: any })
 		C.button({
 			Name = "Hold",
 			text = "Hold",
-			style = "primary",
+			style = "woodOn",
 			Size = UDim2.new(1, 0, 0, 36),
 			textSize = 16,
 			LayoutOrder = 4,

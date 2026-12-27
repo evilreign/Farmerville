@@ -439,7 +439,9 @@ local function wellOffer(sign: Sign, line: Upgrades.Line): () -> ()
 	local refresh: () -> ()
 	local _, buy = C.button({
 		Name = "Upgrade",
-		style = "primary",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		textSize = 18,
 		Size = UDim2.fromOffset(170, 44),
 		LayoutOrder = 2,
