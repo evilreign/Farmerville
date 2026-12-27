@@ -31,6 +31,7 @@ return {
 	Train_Tired = 129373385255172,
 	Train_Set = 106339268865477,
 	Train_Hurdle = 100373942414012,
+	Train_Hurdle_R = 0,
 	Ride_Sit = 137759596122185,
 	Ride_Slip1 = 125580229036776,
 	Ride_Slip2 = 77244948428358,

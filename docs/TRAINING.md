@@ -35,7 +35,7 @@ One long run (910 studs, 22 to 35 seconds) against a rooster on the right. A and
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
 one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is
-a last-moment jump over a hurdle. The obstacles are only on the racer's own screen, so everyone can
+a last-moment jump over a hurdle. Each jump kicks out to the left or the right at random (`Train_Hurdle`, `Train_Hurdle_R`). The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
 A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the home stretch, the last third. On

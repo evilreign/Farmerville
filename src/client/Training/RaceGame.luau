@@ -41,6 +41,7 @@ local HOME_STRETCH = 2 / 3 -- the music hurries from this far into the race
 local SHOW_BEHIND = 14
 local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
+local KICKS = { "Train_Hurdle", "Train_Hurdle_R" } -- a jump kicks out to the left or the right
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 local ROLLER_RADIUS = 1.9
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
@@ -205,7 +206,9 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 		local kind = event.kind
 		local o = event.obstacle
 		if kind == "jump" then
-			session:play("Train_Hurdle", 0.06)
+			-- Others see the same side: the real character plays the same clip.
+			local kick = KICKS[math.random(#KICKS)]
+			session:play(if session:track(kick) then kick else KICKS[1], 0.06)
 		elseif kind == "land" then
 			session:puff(here, 5, 1.4)
 			sprint(0.08)
@@ -239,6 +242,9 @@ function RaceGame.run(session: Session.Session, _seed: number, tierIndex: number
 	local hurrying = false
 	local fov = session.camera.FieldOfView
 	session:play("Train_Set", 0.3)
+	for _, kick in KICKS do
+		session:track(kick) -- so that it has downloaded by the first jump
+	end
 	showObstacles(0, 0)
 	-- The camera starts high up, with the whole way ahead in view, and comes down behind you.
 	local calm = GuiService.ReducedMotionEnabled -- their device setting

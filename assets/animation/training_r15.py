@@ -16,7 +16,7 @@ import sys
 
 import chase_r15 as rig
 from chase_r15 import (ANKLE_H, EASE_LINEAR, EASE_SETTLE, EASE_SMOOTH,
-                       Clip, K, P, add, arm_ik, floor_fix, ik_leg, sole, stand)
+                       Clip, K, P, add, arm_ik, floor_fix, ik_leg, mirror, sole, stand)
 
 OUT = os.path.join(rig.ROOT, "src", "shared", "Clips", "Training.luau")
 
@@ -68,8 +68,15 @@ def clip_hurdle():
     ], priority="Action2", floor=False, note="Hurdle clearance: lead leg straight, trail leg tucked out to the side. Same length as the jump.")
 
 
+def clip_hurdle_r():
+    # The same jump the other way round: the kick goes out to the right.
+    left = clip_hurdle()
+    return Clip("Train_Hurdle_R", [K(k.t, mirror(k.pose), k.ease) for k in left.keys], priority=left.priority, floor=False,
+                note="Train_Hurdle mirrored: the trail leg goes out to the right.")
+
+
 def main(argv):
-    clips = [c() for c in (clip_tired, clip_set, clip_hurdle)]
+    clips = [c() for c in (clip_tired, clip_set, clip_hurdle, clip_hurdle_r)]
     clips = [floor_fix(c) if c.floor else c for c in clips]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
