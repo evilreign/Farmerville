@@ -2,11 +2,11 @@
 
     python assets/blender/split_lid_channels.py
 
-The Squint clip must key only the four lid bones (LidL, LidR, LidLowL,
+The Squint and Blink clips must key only the four lid bones (LidL, LidR, LidLowL,
 LidLowR) so the game can play it over Idle, and no other clip may key them,
 or it would hold the lids open over a squint. Some exporter settings write a
 constant channel for every bone into every action, so this strips:
-  * every non-lid channel from the Squint action,
+  * every non-lid channel from the Squint and Blink actions,
   * every lid channel from all other actions.
 Standard library only; safe to run twice. Run it after the generators and
 before name_animal_roots.py.
@@ -34,7 +34,7 @@ def fix(path: str) -> int:
 	nodes = js.get("nodes", [])
 	removed = 0
 	for anim in js.get("animations", []):
-		squint = anim.get("name") == "Squint"
+		squint = anim.get("name") in ("Squint", "Blink")
 		keep, used = [], set()
 		for ch in anim.get("channels", []):
 			node = ch.get("target", {}).get("node")

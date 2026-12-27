@@ -51,11 +51,11 @@ local Finishes = require(script.Parent.Config.Finishes)
 local Animals = {}
 
 Animals.TAG = "FV_Animal"
-Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint" }
+Animals.CLIPS = { "Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint", "Blink" }
 -- The ones that carry it somewhere.
 Animals.GAITS = { Walk = true, Run = true, Flee = true } :: { [string]: boolean }
 -- Clips that play once instead of looping.
-Animals.ONE_SHOT = { Startle = true, Squint = true } :: { [string]: boolean }
+Animals.ONE_SHOT = { Startle = true, Squint = true, Blink = true } :: { [string]: boolean }
 
 export type Neck = {
 	centre: Vector3,
