@@ -25,8 +25,8 @@ local UIArt = {
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
 		RebirthFarm = { id = "124892489399924", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
-		Star = { id = "", size = ICON }, -- the result card of the training minigames
-		StarEmpty = { id = "", size = ICON },
+		Star = { id = "132417963972917", size = ICON }, -- the result card of the training minigames
+		StarEmpty = { id = "72453081027198", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
 		-- build mode
 		Hammer = { id = "128909505047698", size = ICON },
