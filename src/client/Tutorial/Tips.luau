@@ -116,7 +116,10 @@ local function deviceNow(): Device
 	if last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then
 		return "touch"
 	end
-	return if string.find(last.Name, "^Gamepad") then "pad" else "keys"
+	if string.find(last.Name, "^Gamepad") then
+		return "pad"
+	end
+	return "keys"
 end
 
 function Tips.begin(step: string)
@@ -131,7 +134,7 @@ end
 function Tips.open(id: string, button: number?)
 	Tips.close()
 	shown[id] = true
-	local device = deviceNow() :: Device
+	local device = deviceNow()
 	local this: any = { card = TutorialCard.tip(Tips.LIST[id].say(device, button)), since = os.clock(), armed = false, gone = false, device = device }
 	-- The minigames keep their keys from everything else, but not from this.
 	this.listening = UserInputService.InputBegan:Connect(function(input)
