@@ -14,11 +14,11 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 | Bag | Price | Holds | Feeds animals from |
 |---|---|---|---|
 | Common | 200 | 100 | Zones 1–2 |
-| Uncommon | 4,500 | 150 | Zones 1–4 |
-| Rare | 100,000 | 200 | Zones 1–6 |
-| Epic | 920,000 | 250 | Zones 1–8 |
-| Legendary | 7,200,000 | 350 | Zones 1–10 |
-| Mythic | 57,000,000 | 500 | every zone |
+| Uncommon | 4,500 | 175 | Zones 1–4 |
+| Rare | 100,000 | 250 | Zones 1–6 |
+| Epic | 920,000 | 350 | Zones 1–8 |
+| Legendary | 7,200,000 | 475 | Zones 1–10 |
+| Mythic | 57,000,000 | 650 | every zone |
 
 There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet, and its card
 in the shop says so (`Feed.isNeeded`).
@@ -28,8 +28,8 @@ rarity pays for one item without an order: Frog 260, Emu 5,800, Flamingo 130,000
 Change a payout (docs/ORDERS.md) and the feed follows. Mythic has no animal yet, so it goes on by the same step as from
 Epic to Legendary.
 
-From Zone 3 up, the first animal of each rarity spends 0.5 to 1.7% of its earnings on feed, and no animal more than
-2.2%. In Zones 1 and 2 it is under 0.2%. In the simulation a player always has the coins for the first bag when they
+From Zone 3 up, the first animal of each rarity spends 0.4 to 1.3% of its earnings on feed, and no animal more than
+1.7%. In Zones 1 and 2 it is under 0.2%. In the simulation a player always has the coins for the first bag when they
 catch the first animal of a rarity.
 
 The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). Water has no rarity.
