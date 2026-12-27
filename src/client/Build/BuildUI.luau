@@ -1,13 +1,17 @@
--- Build mode screen UI: bottom toolbar with placeable items from the inventory,
--- a hint line with the controls, and on-screen buttons for touch devices.
+-- Build mode's screen: a wooden board with the items you can place, Snap and Done.
+-- Tabs on top of it pick a kind of item. Next to them a computer shows the few keys
+-- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
---     callbacks: snap (on to start with?), onSelectTool, onPickItem(itemId), onSnap, onExit,
---                onRotate(degrees), onConfirm, onCancel
---   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "fence"
+--     callbacks: snap (on to start with?), touch, onSelectTool, onPickItem(itemId),
+--                onSnap, onExit, onTurn(1 or -1), onConfirm, onCancel
+--   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
 --   ui:setSnap(on)  ui:setTouch(bool)  ui:destroy()
+--   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BuildLayout = require(script.Parent.BuildLayout)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
 local Viewport = require(script.Parent.Parent.UI.Viewport)
 local ItemCard = require(script.Parent.Parent.UI.ItemCard)
@@ -17,34 +21,125 @@ local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Rarity = require(Shared.Config.Rarity)
+local UIArt = require(Shared.Config.UIArt)
 
 local BuildUI = {}
 BuildUI.__index = BuildUI
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
+local Icons = UIArt.Icons
 
-local CATEGORY_ORDER = { Fence = 1, Water = 2, FoodTrough = 3, Landscaping = 4, Decoration = 5 }
+local BEAM = 18 -- how much of the board its frame covers
+local BOARD_SCALE = 0.7
+local SLOT = Vector2.new(108, 92)
+local TILE = Vector2.new(78, 90)
+local TAB = Vector2.new(50, 44)
+local TOUCH_TILE = 84
 
-local HINTS = {
-	select = "Click an item to select it, or drag it to move it  ·  pick something below to place it  ·  B to leave",
-	place = "Click to place (snaps to the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G snap  ·  X put away",
-	move = "Click to drop it here (follows the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G snap  ·  X cancel",
-	fence = "Click to start, click again to finish (keeps chaining)  ·  Shift: free angle  ·  G snap  ·  X stop",
+-- The kinds of item, in the order of the tabs. The emoji shows while a picture isn't uploaded.
+local GROUPS = {
+	{ id = "All", icon = Icons.Hammer, emoji = "🔨" },
+	{ id = "Fence", icon = Icons.Fence, emoji = "🚧" },
+	{ id = "Trough", icon = Icons.Trough, emoji = "💧" },
+	{ id = "Path", icon = Icons.Path, emoji = "🧱" },
+	{ id = "Garden", icon = Icons.Garden, emoji = "🌷" },
+	{ id = "Decor", icon = Icons.Decor, emoji = "🏮" },
 }
-local TOUCH_HINTS = {
-	select = "Tap an item on your farm to select it, or pick something below to place it",
-	place = "Tap the ground to aim, rotate, then press the check to place",
-	move = "Tap where it should go, rotate, then press the check",
-	fence = "Tap a point, press the check to start; tap the end point and press the check again",
+local ORDER: { [string]: number } = {}
+for i, group in GROUPS do
+	ORDER[group.id] = i
+end
+
+-- What does what on a computer: { key, what it does }.
+local KEYS: { [string]: { { string } } } = {
+	select = { { "Drag", "Move" } },
+	place = { { "Click", "Place" }, { "R", "Turn" }, { "X", "Cancel" } },
+	move = { { "Click", "Place" }, { "R", "Turn" }, { "X", "Cancel" } },
+	drag = { { "R", "Turn" }, { "X", "Cancel" } },
+	fence = { { "Click", "Start / end" }, { "X", "Stop" } },
 }
+
+local chosenGroup = "All" -- kept when build mode closes
+
+local function groupOf(item: Catalog.Item): string
+	if item.category == "Fence" then
+		return "Fence"
+	elseif Catalog.isTrough(item.id) then
+		return "Trough"
+	elseif item.category == "Landscaping" then
+		return if item.theme == "Paths" then "Path" else "Garden"
+	end
+	return "Decor"
+end
+
+local function picture(parent: Instance, icon: UIArt.Picture, emoji: string, size: number, y: UDim, flipped: boolean?)
+	local props = { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(UDim.new(0.5, 0), y), Size = UDim2.fromOffset(size, size), ZIndex = 2 } :: { [string]: any }
+	if flipped then
+		props.ImageRectOffset = Vector2.new(icon.size.X, 0)
+		props.ImageRectSize = Vector2.new(-icon.size.X, icon.size.Y)
+	end
+	if not Art.icon(parent, icon, props) then
+		C.label({
+			Name = "Icon",
+			Text = emoji,
+			TextSize = math.floor(size * 0.72),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = props.AnchorPoint,
+			Position = props.Position,
+			Size = props.Size,
+			ZIndex = 2,
+			Parent = parent,
+		})
+	end
+end
+
+-- opts: Name, icon, emoji, text (none: only the picture), Size, LayoutOrder, style, flipped, Parent, onClick
+function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
+	local size = opts.Size or TILE
+	local button, api = C.button({
+		Name = opts.Name,
+		text = "",
+		style = opts.style or "wood",
+		Size = UDim2.fromOffset(size.X, size.Y),
+		LayoutOrder = opts.LayoutOrder,
+		radius = 12,
+		Parent = opts.Parent,
+		onClick = opts.onClick,
+	})
+	if not opts.text then
+		picture(button, opts.icon, opts.emoji, math.min(size.X, size.Y) - 10, UDim.new(0.5, 0), opts.flipped)
+		return button, api
+	end
+	local label = C.label({
+		Name = "Label",
+		Text = opts.text,
+		FontFace = Fonts.western,
+		TextSize = 14,
+		TextColor3 = Theme.ButtonText,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -6),
+		Size = UDim2.new(1, 0, 0, 18),
+		ZIndex = 2,
+		Parent = button,
+	})
+	local free = size.Y - 24
+	picture(button, opts.icon, opts.emoji, free - 8, UDim.new(0, free / 2 + 2), opts.flipped)
+	api.setText = function(text: string)
+		label.Text = text
+	end
+	return button, api
+end
 
 function BuildUI.create(callbacks: { [string]: any })
 	local self = setmetatable({}, BuildUI)
 	self.callbacks = callbacks
 	self.mode = "select"
 	self.itemId = nil
-	self.touch = false
+	self.touch = callbacks.touch == true
 	self.slots = {} :: { [string]: any }
+	self.tabs = {} :: { [string]: any }
 
 	local gui, root = C.screen("FV_Build", 15)
 	C.freeMouse(root)
@@ -52,189 +147,153 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.root = root
 
 	---------------------------------------------------------------------------
-	-- Toolbar
+	-- The board
 	---------------------------------------------------------------------------
-	local barHolder, bar = C.panel({
-		Name = "Toolbar",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 130),
-		Size = UDim2.new(0.8, 0, 0, 118),
-		shadowStrength = 1.3,
-		Parent = root,
-	})
-	local constraint = Instance.new("UISizeConstraint")
-	constraint.MaxSize = Vector2.new(1000, 118)
-	constraint.MinSize = Vector2.new(640, 118)
-	constraint.Parent = barHolder
-	self.barHolder = barHolder
-	Theme.tween(barHolder, 0.3, { Position = UDim2.new(0.5, 0, 1, -12) }, Enum.EasingStyle.Back)
+	local holder = C.frame({ Name = "Toolbar", AnchorPoint = Vector2.new(0, 1), Parent = root })
+	self.holder = holder
+	-- Active, so that a click on the board never goes through to the farm.
+	local board = C.frame({ Name = "Board", Size = UDim2.fromScale(1, 1), Active = true, Parent = holder })
+	if not Art.board(board, BOARD_SCALE) then
+		Theme.woodSign(board, 14)
+	end
 
-	local selectBtn, selectApi = C.button({
-		Name = "SelectTool",
-		text = "",
-		style = "primary",
-		Size = UDim2.fromOffset(92, 92),
-		Position = UDim2.fromOffset(13, 13),
-		radius = 14,
-		Parent = bar,
-		onClick = function()
-			callbacks.onSelectTool()
-		end,
-	})
-	self.selectApi = selectApi
-	C.label({ Text = "✋", TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 40), ZIndex = 2, Parent = selectBtn })
-	self.selectLabel = C.label({
-		Text = "Select",
-		FontFace = Fonts.bodyHeavy,
-		TextSize = 15,
-		TextColor3 = Theme.ButtonText,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -8),
-		Size = UDim2.new(1, 0, 0, 18),
+	local buttons = C.frame({
+		Name = "Buttons",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -BEAM - 6, 0.5, 0),
+		Size = UDim2.fromOffset(TILE.X * 2 + 8, TILE.Y),
 		ZIndex = 2,
-		Parent = selectBtn,
+		Parent = board,
 	})
+	Theme.list(buttons, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+	local _, snapApi = BuildUI.tile({ Name = "Snap", icon = Icons.Magnet, emoji = "🧲", text = "Snap on", LayoutOrder = 1, Parent = buttons, onClick = callbacks.onSnap })
+	self.snapApi = snapApi
+	self:setSnap(callbacks.snap)
+	BuildUI.tile({ Name = "Done", icon = Icons.Check, emoji = "✔", text = "Done", LayoutOrder = 2, Parent = buttons, onClick = callbacks.onExit })
 
 	local slotsFrame = C.scroll({
 		Name = "Slots",
-		Position = UDim2.fromOffset(118, 6),
-		Size = UDim2.new(1, -118 - 132, 1, -12),
+		Position = UDim2.fromOffset(BEAM + 2, BEAM),
+		Size = UDim2.new(1, -(BEAM * 2 + 2 + TILE.X * 2 + 8 + 16), 1, -BEAM * 2),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		ScrollBarThickness = 6,
-		Parent = bar,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = Colors.woodEdge,
+		ScrollBarImageTransparency = 0,
+		ZIndex = 2,
+		Parent = board,
 	})
-	slotsFrame.HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar
-	Theme.padding(slotsFrame, 7, 6, 4, 4)
+	Theme.padding(slotsFrame, 1, 4, 6, 4)
 	Theme.list(slotsFrame, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	self.slotsFrame = slotsFrame
 	self.emptyLabel = C.label({
 		Name = "Empty",
-		Text = "Your inventory has nothing to place yet. Visit the farmers market (K)!",
-		FontFace = Fonts.bodyBold,
-		TextSize = 16,
-		TextColor3 = Colors.textDim,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(118, 0),
-		Size = UDim2.new(1, -250, 1, 0),
-		Visible = false,
-		Parent = bar,
-	})
-
-	local right = C.frame({
-		Name = "Right",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(112, 96),
-		Parent = bar,
-	})
-	Theme.list(right, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local _, snapApi = C.button({
-		Name = "Snap",
-		style = "neutral",
-		Size = UDim2.fromOffset(112, 40),
-		textSize = 15,
-		LayoutOrder = 1,
-		Parent = right,
-		onClick = function()
-			callbacks.onSnap()
-		end,
-	})
-	self.snapApi = snapApi
-	self:setSnap(callbacks.snap)
-	C.button({
-		Name = "Done",
-		text = "Done",
-		style = "success",
-		Size = UDim2.fromOffset(112, 44),
-		textSize = 17,
-		LayoutOrder = 2,
-		Parent = right,
-		onClick = function()
-			callbacks.onExit()
-		end,
-	})
-
-	---------------------------------------------------------------------------
-	-- Hint line above the toolbar
-	---------------------------------------------------------------------------
-	local hint = C.frame({
-		Name = "Hint",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -142),
-		Size = UDim2.fromOffset(0, 34),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Active = true,
-		Parent = root,
-	})
-	Theme.woodSign(hint, 999)
-	Theme.padding(hint, 0, 18, 0, 18)
-	self.hintText = C.label({
-		Name = "Text",
-		Text = "",
+		Text = "Nothing to place yet. The market sells fences, troughs and crates!",
 		FontFace = Fonts.western,
-		TextSize = 15,
+		TextSize = 16,
 		TextColor3 = Colors.woodText,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
-		TextWrapped = false,
-		Parent = hint,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = slotsFrame.Position + UDim2.fromOffset(10, 0),
+		Size = slotsFrame.Size - UDim2.fromOffset(20, 0),
+		Visible = false,
+		ZIndex = 2,
+		Parent = board,
 	})
-	local titlePill = C.woodPill("BUILD MODE", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -6),
-		textSize = 14,
-		Parent = hint,
-	})
-	self.titlePillText = titlePill:FindFirstChild("Text") :: TextLabel
 
 	---------------------------------------------------------------------------
-	-- Touch controls (right side, above the jump button)
+	-- On top of the board: the tabs, and the keys on a computer
+	---------------------------------------------------------------------------
+	local function shelf(name: string, side: number): Frame
+		local frame = C.frame({
+			Name = name,
+			AnchorPoint = Vector2.new(side, 1),
+			Position = UDim2.new(side, if side == 0 then 14 else -14, 0, -6),
+			Size = UDim2.new(0.5, 40, 0, TAB.Y),
+			Parent = holder,
+		})
+		Theme.list(frame, Enum.FillDirection.Horizontal, 7, if side == 0 then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+		return frame
+	end
+	self.tabsFrame = shelf("Tabs", 0)
+	for i, group in GROUPS do
+		local button, api = BuildUI.tile({
+			Name = group.id,
+			icon = group.icon,
+			emoji = group.emoji,
+			Size = TAB,
+			LayoutOrder = i,
+			Parent = self.tabsFrame,
+			onClick = function()
+				chosenGroup = group.id
+				self:refreshSlots()
+				slotsFrame.CanvasPosition = Vector2.zero
+			end,
+		})
+		self.tabs[group.id] = { button = button, api = api }
+	end
+	self.keysFrame = shelf("Keys", 1)
+
+	---------------------------------------------------------------------------
+	-- Touch screens: turn, place and cancel, above the jump button
 	---------------------------------------------------------------------------
 	local touch = C.frame({
 		Name = "TouchControls",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.42, 0),
-		Size = UDim2.fromOffset(176, 250),
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(TOUCH_TILE * 2 + 12, TOUCH_TILE * 2 + 12),
 		Visible = false,
 		Parent = root,
 	})
-	local touchGrid = Instance.new("UIGridLayout")
-	touchGrid.CellSize = UDim2.fromOffset(80, 72)
-	touchGrid.CellPadding = UDim2.fromOffset(12, 10)
-	touchGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	touchGrid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	touchGrid.Parent = touch
-	local function touchButton(text: string, style: string, order: number, fn: () -> ())
-		C.button({ Name = "T" .. order, text = text, style = style, textSize = 22, LayoutOrder = order, radius = 16, Parent = touch, onClick = fn })
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
+	grid.CellPadding = UDim2.fromOffset(12, 12)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	grid.Parent = touch
+	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
+	local function turn(way: number)
+		return function()
+			callbacks.onTurn(way)
+		end
 	end
-	touchButton("↺ 15°", "neutral", 1, function()
-		callbacks.onRotate(-15)
-	end)
-	touchButton("↻ 15°", "neutral", 2, function()
-		callbacks.onRotate(15)
-	end)
-	touchButton("↺ 90°", "neutral", 3, function()
-		callbacks.onRotate(-90)
-	end)
-	touchButton("↻ 90°", "neutral", 4, function()
-		callbacks.onRotate(90)
-	end)
-	touchButton("✔", "success", 5, function()
-		callbacks.onConfirm()
-	end)
-	touchButton("✖", "danger", 6, function()
-		callbacks.onCancel()
-	end)
+	self.turnButtons = {
+		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
+		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
+	}
+	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
+	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
 	self.touchControls = touch
 
-	self.stateConn = State.Changed:Connect(function()
-		self:refreshSlots()
-	end)
+	self.conns = {
+		State.Changed:Connect(function()
+			self:refreshSlots()
+		end),
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			self:arrange()
+		end),
+		root:GetPropertyChangedSignal("Size"):Connect(function() -- C.currentScale changed
+			self:arrange()
+		end),
+	}
 	self:refreshSlots()
 	self:setMode("select", nil)
+	self:arrange()
+	-- Up from under the edge of the screen.
+	local at = holder.Position
+	holder.Position = at + UDim2.fromOffset(0, 260)
+	Theme.tween(holder, 0.3, { Position = at }, Enum.EasingStyle.Back)
 	return self
+end
+
+function BuildUI:arrange()
+	local size = self.gui.AbsoluteSize / C.currentScale
+	if size.Y <= 1 or self.closing then
+		return -- not laid out yet
+	end
+	local layout = BuildLayout.place(size.X, size.Y, C.currentScale, self.touch)
+	self.holder.Size = UDim2.fromOffset(layout.width, BuildLayout.HEIGHT)
+	self.holder.Position = UDim2.new(0, layout.left, 1, -layout.bottom)
+	self.touchControls.Position = UDim2.new(1, -16, 1, -layout.controls)
 end
 
 function BuildUI:placeableItems(): { { item: Catalog.Item, count: number } }
@@ -247,9 +306,9 @@ function BuildUI:placeableItems(): { { item: Catalog.Item, count: number } }
 		end
 	end
 	table.sort(out, function(a, b)
-		local ca, cb = CATEGORY_ORDER[a.item.category] or 9, CATEGORY_ORDER[b.item.category] or 9
-		if ca ~= cb then
-			return ca < cb
+		local ga, gb = ORDER[groupOf(a.item)], ORDER[groupOf(b.item)]
+		if ga ~= gb then
+			return ga < gb
 		end
 		local ra, rb = Rarity.get(a.item.rarity or "Common").order, Rarity.get(b.item.rarity or "Common").order
 		if ra ~= rb then
@@ -261,73 +320,63 @@ function BuildUI:placeableItems(): { { item: Catalog.Item, count: number } }
 end
 
 function BuildUI:makeSlot(item: Catalog.Item)
-	local accent = ItemCard.accentFor(item)
+	local accent = Theme.shade(ItemCard.accentFor(item), -0.1)
 	local btn = C.make("TextButton", {
 		Name = "Slot_" .. item.id,
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Size = UDim2.fromOffset(92, 92),
-		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(SLOT.X, SLOT.Y),
+		ZIndex = 2,
 	})
-	Theme.corner(btn, 14)
-	Theme.gradient(btn, Theme.tint(accent, 0.88), Theme.tint(accent, 0.6))
-	local stroke = Theme.stroke(btn, Theme.shade(accent, -0.1), 2, 0.1)
+	Theme.paper(btn, 10)
+	local stroke = btn:FindFirstChildOfClass("UIStroke")
+	stroke.Color = accent
 	Viewport.create(btn, function()
 		return ItemCard.buildPreview(item.id)
-	end, { group = "buildbar", spin = false, ZIndex = 2, yaw = 30, pitch = 22 })
-	local countPill = C.pill("x0", Colors.white, Colors.text, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -4, 0, 4),
-		textSize = 14,
-		transparency = 0.05,
-		stroke = Colors.line,
-		ZIndex = 3,
-		Parent = btn,
-	})
-	-- name on a frosted strip so it reads over the 3D preview
-	local nameStrip = C.frame({
-		Name = "NameStrip",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 3, 1, -3),
-		Size = UDim2.new(1, -6, 0, 20),
-		BackgroundColor3 = Colors.white,
-		BackgroundTransparency = 0.12,
-		ZIndex = 3,
-		Parent = btn,
-	})
-	Theme.corner(nameStrip, 8)
+	end, { group = "buildbar", spin = false, ZIndex = 2, yaw = 30, pitch = 22, Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 1, -36) })
 	C.label({
+		Name = "ItemName",
 		Text = item.name,
 		FontFace = Fonts.bodyHeavy,
 		TextSize = 14,
-		TextColor3 = Theme.ButtonText,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(3, 0),
-		Size = UDim2.new(1, -6, 1, 0),
+		LineHeight = 0.9,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 4, 1, -2),
+		Size = UDim2.new(1, -8, 0, 32), -- two lines
 		ZIndex = 3,
-		Parent = nameStrip,
+		Parent = btn,
 	})
+	local count = C.keyHint("x0", { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), ZIndex = 3, Parent = btn })
 	local scale = Instance.new("UIScale")
 	scale.Parent = btn
 	btn.MouseEnter:Connect(function()
-		Theme.tween(scale, 0.1, { Scale = 1.06 })
+		Theme.tween(scale, 0.1, { Scale = 1.04 })
 	end)
 	btn.MouseLeave:Connect(function()
 		Theme.tween(scale, 0.12, { Scale = 1 })
 	end)
 	btn.Activated:Connect(function()
-		self.callbacks.onPickItem(item.id)
+		-- The same item again puts it away.
+		if self:isPlacing(item.id) then
+			self.callbacks.onSelectTool()
+		else
+			self.callbacks.onPickItem(item.id)
+		end
 	end)
 	btn.Parent = self.slotsFrame
-	return { button = btn, stroke = stroke, countText = countPill:FindFirstChild("Text"), accent = accent }
+	return { button = btn, stroke = stroke, countText = count:FindFirstChild("Text"), accent = accent, group = groupOf(item) }
+end
+
+function BuildUI:isPlacing(itemId: string): boolean
+	return (self.mode == "place" or self.mode == "fence") and self.itemId == itemId
 end
 
 function BuildUI:refreshSlots()
 	local list = self:placeableItems()
-	local seen = {}
+	local seen, groups, kinds = {}, {}, 0
 	for i, entry in list do
 		local id = entry.item.id
 		seen[id] = true
@@ -338,9 +387,23 @@ function BuildUI:refreshSlots()
 		end
 		slot.button.LayoutOrder = i
 		slot.countText.Text = "x" .. Util.compact(entry.count)
+		if not groups[slot.group] then
+			groups[slot.group] = true
+			kinds += 1
+		end
+	end
+	-- Only the tabs with something in them, and none for a single kind.
+	if not groups[chosenGroup] then
+		chosenGroup = "All"
+	end
+	for id, tab in self.tabs do
+		tab.button.Visible = kinds > 1 and (id == "All" or groups[id] == true)
+		tab.api.setStyle(if id == chosenGroup then "woodOn" else "wood")
 	end
 	for id, slot in self.slots do
-		if not seen[id] then
+		if seen[id] then
+			slot.button.Visible = chosenGroup == "All" or slot.group == chosenGroup
+		else
 			slot.button:Destroy()
 			self.slots[id] = nil
 		end
@@ -351,39 +414,59 @@ end
 
 function BuildUI:paintSlots()
 	for id, slot in self.slots do
-		local selected = (self.mode == "place" or self.mode == "fence") and self.itemId == id
-		slot.stroke.Color = if selected then Colors.leafDark else Theme.shade(slot.accent, -0.1)
+		local selected = self:isPlacing(id)
+		slot.stroke.Color = if selected then Colors.leafDark else slot.accent
 		slot.stroke.Thickness = if selected then 4 else 2
 	end
-	local selecting = self.mode == "select"
-	self.selectApi.setStyle(if selecting then "primary" else "neutral")
 end
 
-function BuildUI:updateHint()
-	local hints = if self.touch then TOUCH_HINTS else HINTS
-	local text = hints[self.mode] or ""
-	self.hintText.Text = text
-	local item = self.itemId and Catalog.get(self.itemId)
-	if self.mode == "place" or self.mode == "fence" then
-		self.titlePillText.Text = string.upper("Placing: " .. (if item then item.name else "item"))
-	elseif self.mode == "move" then
-		self.titlePillText.Text = "MOVING"
-	else
-		self.titlePillText.Text = "BUILD MODE"
+function BuildUI:showControls()
+	local holding = self.mode ~= "select" and self.mode ~= "drag"
+	self.touchControls.Visible = self.touch and holding
+	for _, button in self.turnButtons do
+		button.Visible = self.mode ~= "fence"
+	end
+	local shown = if self.touch then "" else self.mode
+	if self.keysShown == shown then
+		return
+	end
+	self.keysShown = shown
+	for _, child in self.keysFrame:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for i, pair in KEYS[shown] or {} do
+		local sign = C.frame({ Name = pair[2], AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), LayoutOrder = i, Parent = self.keysFrame })
+		Theme.woodSign(sign, 999)
+		Theme.padding(sign, 0, 13, 0, 5)
+		Theme.list(sign, Enum.FillDirection.Horizontal, 7, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+		C.keyHint(pair[1], { Name = "Key", LayoutOrder = 1, Parent = sign })
+		C.label({
+			Name = "What",
+			Text = pair[2],
+			FontFace = Fonts.western,
+			TextSize = 15,
+			TextColor3 = Colors.woodText,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			TextWrapped = false,
+			LayoutOrder = 2,
+			Parent = sign,
+		})
 	end
 end
 
 function BuildUI:setMode(mode: string, itemId: string?)
 	self.mode = mode
 	self.itemId = itemId
-	self.touchControls.Visible = self.touch and mode ~= "select"
-	self:updateHint()
+	self:showControls()
 	self:paintSlots()
 end
 
 function BuildUI:setSnap(on: boolean)
 	self.snapApi.setText(if on then "Snap on" else "Snap off")
-	self.snapApi.setStyle(if on then "primary" else "neutral")
+	self.snapApi.setStyle(if on then "woodOn" else "wood")
 end
 
 function BuildUI:setTouch(on: boolean)
@@ -391,17 +474,19 @@ function BuildUI:setTouch(on: boolean)
 		return
 	end
 	self.touch = on
-	self.touchControls.Visible = on and self.mode ~= "select"
-	self:updateHint()
+	self:showControls()
+	self:arrange()
 end
 
 function BuildUI:destroy()
-	if self.stateConn then
-		self.stateConn:Disconnect()
+	self.closing = true
+	for _, conn in self.conns do
+		conn:Disconnect()
 	end
 	Viewport.cancelGroup("buildbar")
 	local gui = self.gui
-	Theme.tween(self.barHolder, 0.2, { Position = UDim2.new(0.5, 0, 1, 130) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	self.touchControls.Visible = false
+	Theme.tween(self.holder, 0.2, { Position = self.holder.Position + UDim2.fromOffset(0, 260) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	task.delay(0.2, function()
 		gui:Destroy()
 	end)

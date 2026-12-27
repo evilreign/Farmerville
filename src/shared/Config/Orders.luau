@@ -58,65 +58,65 @@ Orders.WORLDS = { 1 }
 
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
--- share. One animal earns back a trip to its zone (Worlds.costTo) in about 1 minute of plain
--- selling in Zone 1, a quarter of an hour in Zone 2 and 40 minutes in Zone 3, and in
+-- share. One animal earns back a trip to its zone (Worlds.costTo) in half a minute of plain
+-- selling in Zone 1, 5 minutes in Zone 2 and about 10 minutes from Zone 3 on, and in
 -- about half that with orders, if every item is collected as soon as it is ready. Zones 1 and 2 are generous on purpose: a new player should
 -- be ready for Zone 2 in 15 to 20 minutes. A price does nothing until its species has a good in Goods.luau.
 Orders.SPECIES_PRICE = {
 	-- Zone 1
-	Frog = 130,
-	Duck = 135,
-	Chicken = 170,
-	Rabbit = 175,
-	Turkey = 300,
+	Frog = 260,
+	Duck = 270,
+	Chicken = 340,
+	Rabbit = 350,
+	Turkey = 600,
 	-- Zone 2
-	Sheep = 480,
-	Goat = 500,
-	Pig = 530,
-	Llama = 780,
-	Donkey = 830,
+	Sheep = 1450,
+	Goat = 1500,
+	Pig = 1600,
+	Llama = 2350,
+	Donkey = 2500,
 	-- Zone 3
-	Emu = 1450,
-	Cow = 1300,
-	Horse = 1750,
-	Ostrich = 1850,
-	Buffalo = 2200,
+	Emu = 5800,
+	Cow = 5200,
+	Horse = 7000,
+	Ostrich = 7400,
+	Buffalo = 8800,
 	-- Zone 4
-	TreeFrog = 9000,
-	Toucan = 10000,
-	Koala = 11500,
-	Sloth = 14000,
-	Lemur = 12000,
+	TreeFrog = 36000,
+	Toucan = 40000,
+	Koala = 46000,
+	Sloth = 56000,
+	Lemur = 48000,
 	-- Zone 5
-	Flamingo = 33000,
-	Macaque = 38000,
-	GiantTortoise = 53000,
-	Crocodile = 46000,
-	Hippo = 48000,
+	Flamingo = 130000,
+	Macaque = 150000,
+	GiantTortoise = 210000,
+	Crocodile = 185000,
+	Hippo = 190000,
 	-- Zone 6
-	KomodoDragon = 130000,
-	Anaconda = 135000,
-	Gorilla = 145000,
-	Jaguar = 150000,
-	Tiger = 180000,
+	KomodoDragon = 520000,
+	Anaconda = 540000,
+	Gorilla = 580000,
+	Jaguar = 600000,
+	Tiger = 720000,
 	-- Zone 7
-	Iguana = 300000,
-	Armadillo = 340000,
-	Vulture = 370000,
-	Warthog = 375000,
-	Baboon = 410000,
+	Iguana = 1200000,
+	Armadillo = 1350000,
+	Vulture = 1500000,
+	Warthog = 1500000,
+	Baboon = 1650000,
 	-- Zone 8
-	Meerkat = 940000,
-	Zebra = 1100000,
-	Gazelle = 1000000,
-	Hyena = 1160000,
-	KingCobra = 1300000,
+	Meerkat = 3750000,
+	Zebra = 4400000,
+	Gazelle = 4000000,
+	Hyena = 4650000,
+	KingCobra = 5200000,
 	-- Zone 9
-	Giraffe = 2350000,
-	Cheetah = 2400000,
-	Rhino = 2650000,
-	Lion = 2500000,
-	Elephant = 2900000,
+	Giraffe = 9400000,
+	Cheetah = 9600000,
+	Rhino = 10500000,
+	Lion = 10000000,
+	Elephant = 11500000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 

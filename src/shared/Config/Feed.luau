@@ -62,7 +62,7 @@ end
 
 -- What a bag costs: this many times what the first animal of its rarity pays for one item,
 -- sold without an order (Orders.SPECIES_PRICE). The first animal is the weakest one of the
--- first zone with that rarity. 0.77 makes Common feed 100 coins. Every price follows when
+-- first zone with that rarity. 0.77 makes Common feed 200 coins. Every price follows when
 -- the payouts change.
 Feed.PAYOUTS_PER_BAG = 0.77
 
