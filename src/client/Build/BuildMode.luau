@@ -44,6 +44,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local PathLayers = require(Shared.PathLayers)
 local Well = require(Shared.Models.Well)
 local UIArt = require(Shared.Config.UIArt)
 
@@ -502,6 +503,17 @@ local function update()
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
+		-- A path lies on the ground, also over other paths: the server stacks them in thin layers.
+		local isPath = PathLayers.isPath(s.ghost:GetAttribute("ItemId") or "")
+		if isPath then
+			exclude = exclude or {}
+			local items = s.plotModel:FindFirstChild("Items")
+			for _, model in if items then items:GetChildren() else {} do
+				if PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+					table.insert(exclude :: { Instance }, model)
+				end
+			end
+		end
 		local base, hit = Placement.groundPoint(ray, snapStep(), s.plotCF, s.groundY, exclude)
 		if not base then
 			return
@@ -517,7 +529,7 @@ local function update()
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(cf)
+			s.ghost:PivotTo(if isPath then cf + Vector3.new(0, PathLayers.MAX_LIFT, 0) else cf)
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
 			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
 			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
